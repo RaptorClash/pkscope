@@ -31,7 +31,15 @@ jobs:
           sudo apt-get install -y libsqlite3-dev
 
       - name: Run Dart Analyzer
-        run: dart analyze --fatal-infos
+        run: |
+          dart analyze --fatal-infos packages/pokevault_core packages/pokevault_cli packages/pokevault_tui
+          dart analyze --fatal-infos
+
+      - name: Run Workspace Pure-Dart Package Tests
+        run: |
+          dart test packages/pokevault_core/test/calculators_i18n_events_test.dart packages/pokevault_core/test/database_and_session_test.dart packages/pokevault_core/test/identity_and_config_test.dart
+          dart test packages/pokevault_cli/test/cli_commands_test.dart packages/pokevault_cli/test/dual_gateway_test.dart
+          dart test packages/pokevault_tui/test/render_and_theme_test.dart packages/pokevault_tui/test/input_and_sync_test.dart
 
       - name: Run Release Tool Tests (Python Stdlib)
         # All test suites in test/tool exclusively use Python standard library modules

@@ -237,7 +237,19 @@ PokéVault v1.7.0 features an automated localization and documentation pipeline:
 
 PokéVault enforces strict quality standards through test-driven development (TDD) and automated quality gates:
 
-- **Automated Tests**: Over **1,380+ tests** (`flutter test`) with a **100% pass rate** across unit, widget, integration, boundary, and challenger suites, plus standalone Python unit tests (`test/tool/`).
-- **Static Analysis**: `flutter analyze` and `dart analyze --fatal-infos` with **0 errors, 0 warnings, and 0 lints**.
-- **Cross-Platform Resilience**: Boundary stress tests for extreme screen dimensions (320x480 up to 4K), rapid gesture cancellations, and runtime language switching.
+- **Automated Tests**: Over **1,880+ tests** (`flutter test`) plus pure-Dart workspace package tests (`dart test` in `pokevault_core`, `pokevault_cli`, `pokevault_tui`) with a **100% pass rate**, plus standalone Python unit tests (`test/tool/`).
+- **Static Analysis**: `flutter analyze` and `dart analyze --fatal-infos` across all workspace packages with **0 errors, 0 warnings, and 0 lints**.
+- **Cross-Platform Resilience**: Boundary stress tests for extreme screen dimensions (320x480 up to 4K), terminal buffer sizes (40x12 up to 160x50), rapid gesture cancellations, and runtime language/style switching.
 - **GitHub Actions CI**: Automated CI quality gate executed on every commit and pull request (`.github/workflows/ci.yml`).
+
+---
+
+## 10. Dart Pub Workspace, CLI, TUI & Local Live-API (`v1.7.0+`)
+
+To achieve a **Single Source of Truth** across the Flutter GUI, native CLI, and multi-style TUI, PokéVault uses a Dart Pub Workspace:
+- **`packages/pokevault_core`** (100% pure Dart): Houses `AppIdentity`, `CliConfig` (with alias collision/cycle validation), domain models (`Pokemon`, `UserDex`, `ShinyHunt`, `Ribbon`, `SpecialDexModels`), `sqflite_common`-based DAOs, `CoreDatabaseService` (SQLite WAL + `PRAGMA data_version`), `CoreCalculators`, `CoreI18n`, `PathInstaller`, `ServerSessionStore`, `ApiEvent`, and `PokeVaultApiClient`.
+- **`lib/services/api/local_api_server.dart`**: Authenticated loopback (`127.0.0.1`) HTTP + WebSocket server running inside the desktop GUI, secured with a per-session 256-bit Bearer token (`.runtime/server_session.json`), strict WebSocket `Origin` verification, and explicit opt-in LAN protection.
+- **`packages/pokevault_cli`** (`pokevault`): Cross-platform native CLI (`dart build cli`) with `--json`, interactive `shell` REPL, custom command aliases, `gui`/`tui` launchers, and `install-path`.
+- **`packages/pokevault_tui`** (`pokevault-tui`): Flicker-free double-buffered ANSI terminal UI with 4 switchable render profiles (`modern`, `purist`, `classic`, `high-contrast`), SGR mouse support, optional half-block pixel art, and live synchronization via WebSocket `/ws` or SQLite `PRAGMA data_version` polling.
+
+Full usage and API details are documented in [docs/CLI_AND_API.md](docs/CLI_AND_API.md).
