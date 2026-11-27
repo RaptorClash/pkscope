@@ -1,0 +1,130 @@
+import 'dart:async';
+import 'package:pokevault_core/pokevault_core.dart';
+
+/// Coordinates dual-mode real-time synchronization for the TUI:
+/// - **Live GUI Mode:** Connects to `/ws` on the running GUI `LocalApiServer` (<10 ms updates).
+/// - **Direct SQLite WAL Mode:** Polls `PRAGMA data_version` lightly (~300 ms) so external
+///   CLI commands or another process appear immediately without blocking.
+class TuiLiveSync {
+  final String databaseDirectory;
+  final bool forceOffline;
+  final Duration pollInterval;
+
+  final StreamController<ApiEvent> _changeController =
+      StreamController<ApiEvent>.broadcast();
+
+  PokeVaultApiClient? _apiClient;
+  CoreDatabaseService? _dbService;
+  StreamSubscription<ApiEvent>? _wsSub;
+  Timer? _pollTimer;
+  int _lastDataVersion = -1;
+  bool _disposed = false;
+
+  TuiLiveSync({
+    required this.databaseDirectory,
+    this.forceOffline = false,
+    this.pollInterval = const Duration(milliseconds: 300),
+  });
+
+  Stream<ApiEvent> get changes => _changeController.stream;
+  bool get isLiveGuiConnected => _apiClient != null;
+  PokeVaultApiClient? get apiClient => _apiClient;
+  CoreDatabaseService get dbService =>
+      _dbService ??= CoreDatabaseService(databaseDirectory: databaseDirectory);
+
+  Future<void> start() async {
+    await _connectBestAvailable();
+  }
+
+  Future<void> _connectBestAvailable() async {
+    if (_disposed) return;
+
+    if (!forceOffline) {
+      final client = await PokeVaultApiClient.discover(
+        databaseDirectory: databaseDirectory,
+      );
+      if (client != null) {
+        try {
+          final stream = await client.connectEvents();
+          _apiClient = client;
+          _pollTimer?.cancel();
+          _pollTimer = null;
+          _wsSub = stream.listen(
+            (evt) {
+              if (!_disposed) _changeController.add(evt);
+            },
+            onDone: _handleWsDisconnected,
+            onError: (_) => _handleWsDisconnected(),
+            cancelOnError: true,
+          );
+          return;
+        } catch (_) {
+          client.close();
+        }
+      }
+    }
+
+    await _startSqliteWatcher();
+  }
+
+  void _handleWsDisconnected() {
+    _wsSub?.cancel();
+    _wsSub = null;
+    _apiClient?.close();
+    _apiClient = null;
+    if (!_disposed) {
+      unawaited(_startSqliteWatcher());
+    }
+  }
+
+  Future<void> _startSqliteWatcher() async {
+    if (_disposed) return;
+    await dbService.userDatabase;
+    _lastDataVersion = await dbService.readUserDataVersion();
+    _pollTimer?.cancel();
+    _pollTimer = Timer.periodic(pollInterval, (_) async {
+      if (_disposed) return;
+      try {
+        // Periodically check if GUI came online while TUI was open
+        if (!forceOffline) {
+          final maybeClient = await PokeVaultApiClient.discover(
+            databaseDirectory: databaseDirectory,
+            pingTimeout: const Duration(milliseconds: 120),
+          );
+          if (maybeClient != null) {
+            maybeClient.close();
+            _pollTimer?.cancel();
+            await _connectBestAvailable();
+            _changeController.add(
+              ApiEvent(
+                type: ApiEventType.dexUpdated,
+                timestamp: DateTime.now().toUtc(),
+              ),
+            );
+            return;
+          }
+        }
+
+        final ver = await dbService.readUserDataVersion();
+        if (ver != _lastDataVersion) {
+          _lastDataVersion = ver;
+          _changeController.add(
+            ApiEvent(
+              type: ApiEventType.dexUpdated,
+              timestamp: DateTime.now().toUtc(),
+            ),
+          );
+        }
+      } catch (_) {}
+    });
+  }
+
+  Future<void> dispose() async {
+    _disposed = true;
+    _pollTimer?.cancel();
+    await _wsSub?.cancel();
+    _apiClient?.close();
+    await _dbService?.close();
+    await _changeController.close();
+  }
+}

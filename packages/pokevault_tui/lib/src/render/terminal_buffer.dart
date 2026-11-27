@@ -1,0 +1,263 @@
+import 'tui_theme.dart';
+
+class TerminalCell {
+  String char;
+  RgbColor? fg;
+  RgbColor? bg;
+  bool bold;
+  bool dim;
+
+  TerminalCell({
+    this.char = ' ',
+    this.fg,
+    this.bg,
+    this.bold = false,
+    this.dim = false,
+  });
+
+  TerminalCell copy() =>
+      TerminalCell(char: char, fg: fg, bg: bg, bold: bold, dim: dim);
+
+  @override
+  bool operator ==(Object other) =>
+      other is TerminalCell &&
+      other.char == char &&
+      other.fg == fg &&
+      other.bg == bg &&
+      other.bold == bold &&
+      other.dim == dim;
+
+  @override
+  int get hashCode => Object.hash(char, fg, bg, bold, dim);
+}
+
+/// Double-buffered 2D terminal cell grid with flicker-free ANSI diff emission.
+class TerminalBuffer {
+  int width;
+  int height;
+
+  late List<TerminalCell> _back;
+  late List<TerminalCell> _front;
+
+  TerminalBuffer({required int width, required int height})
+    : width = width < 1 ? 1 : width,
+      height = height < 1 ? 1 : height {
+    _allocate();
+  }
+
+  void _allocate() {
+    final len = width * height;
+    _back = List.generate(len, (_) => TerminalCell());
+    _front = List.generate(len, (_) => TerminalCell(char: '\x00'));
+  }
+
+  void resize(int newWidth, int newHeight) {
+    final w = newWidth < 1 ? 1 : newWidth;
+    final h = newHeight < 1 ? 1 : newHeight;
+    if (w == width && h == height) return;
+    width = w;
+    height = h;
+    _allocate();
+  }
+
+  void clear({RgbColor? bg}) {
+    for (final cell in _back) {
+      cell.char = ' ';
+      cell.fg = null;
+      cell.bg = bg;
+      cell.bold = false;
+      cell.dim = false;
+    }
+  }
+
+  void setCell(
+    int x,
+    int y,
+    String ch, {
+    RgbColor? fg,
+    RgbColor? bg,
+    bool bold = false,
+    bool dim = false,
+  }) {
+    if (x < 0 || y < 0 || x >= width || y >= height) return;
+    final idx = y * width + x;
+    final cell = _back[idx];
+    cell.char = ch.isEmpty ? ' ' : ch;
+    cell.fg = fg;
+    cell.bg = bg;
+    cell.bold = bold;
+    cell.dim = dim;
+  }
+
+  void drawText(
+    int x,
+    int y,
+    String text, {
+    RgbColor? fg,
+    RgbColor? bg,
+    bool bold = false,
+    bool dim = false,
+    int? maxWidth,
+  }) {
+    if (y < 0 || y >= height) return;
+    final limit = maxWidth != null ? (x + maxWidth).clamp(0, width) : width;
+    var col = x;
+    for (final rune in text.runes) {
+      if (col >= limit) break;
+      if (col >= 0) {
+        setCell(
+          col,
+          y,
+          String.fromCharCode(rune),
+          fg: fg,
+          bg: bg,
+          bold: bold,
+          dim: dim,
+        );
+      }
+      col++;
+    }
+  }
+
+  void fillRect(
+    int x,
+    int y,
+    int w,
+    int h, {
+    RgbColor? bg,
+    RgbColor? fg,
+    String char = ' ',
+  }) {
+    for (var row = y; row < y + h; row++) {
+      for (var col = x; col < x + w; col++) {
+        setCell(col, row, char, fg: fg, bg: bg);
+      }
+    }
+  }
+
+  void drawBox(
+    int x,
+    int y,
+    int w,
+    int h, {
+    required TuiTheme theme,
+    String? title,
+    RgbColor? borderColor,
+    RgbColor? bg,
+  }) {
+    if (w < 2 || h < 2) return;
+    final bColor = borderColor ?? theme.border;
+    setCell(x, y, theme.topLeft, fg: bColor, bg: bg);
+    setCell(x + w - 1, y, theme.topRight, fg: bColor, bg: bg);
+    setCell(x, y + h - 1, theme.bottomLeft, fg: bColor, bg: bg);
+    setCell(x + w - 1, y + h - 1, theme.bottomRight, fg: bColor, bg: bg);
+
+    for (var col = x + 1; col < x + w - 1; col++) {
+      setCell(col, y, theme.horizontal, fg: bColor, bg: bg);
+      setCell(col, y + h - 1, theme.horizontal, fg: bColor, bg: bg);
+    }
+    for (var row = y + 1; row < y + h - 1; row++) {
+      setCell(x, row, theme.vertical, fg: bColor, bg: bg);
+      setCell(x + w - 1, row, theme.vertical, fg: bColor, bg: bg);
+    }
+
+    if (title != null && title.isNotEmpty && w > 4) {
+      drawText(
+        x + 2,
+        y,
+        ' $title ',
+        fg: theme.accent,
+        bg: bg,
+        bold: true,
+        maxWidth: w - 4,
+      );
+    }
+  }
+
+  /// Renders the current back buffer to plain text lines (ideal for headless tests).
+  String toPlainText() {
+    final sb = StringBuffer();
+    for (var row = 0; row < height; row++) {
+      for (var col = 0; col < width; col++) {
+        sb.write(_back[row * width + col].char);
+      }
+      if (row < height - 1) sb.writeln();
+    }
+    return sb.toString();
+  }
+
+  /// Produces minimal ANSI escape sequences updating only cells changed since the last flush.
+  String flushDiff({
+    bool forceFullRedraw = false,
+    bool useColor = true,
+    bool useTrueColor = true,
+  }) {
+    final out = StringBuffer();
+    if (forceFullRedraw) {
+      out.write('\x1b[2J\x1b[H');
+    }
+
+    int? lastX;
+    int? lastY;
+    RgbColor? activeFg;
+    RgbColor? activeBg;
+    var activeBold = false;
+    var activeDim = false;
+    var styleDirty = true;
+
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        final idx = y * width + x;
+        final next = _back[idx];
+        final prev = _front[idx];
+
+        if (!forceFullRedraw && next == prev) continue;
+
+        if (lastY != y || lastX != x - 1) {
+          out.write('\x1b[${y + 1};${x + 1}H');
+        }
+
+        if (styleDirty ||
+            next.fg != activeFg ||
+            next.bg != activeBg ||
+            next.bold != activeBold ||
+            next.dim != activeDim) {
+          out.write('\x1b[0m');
+          if (useColor) {
+            if (next.bold) out.write('\x1b[1m');
+            if (next.dim) out.write('\x1b[2m');
+            if (next.fg != null) {
+              out.write(
+                useTrueColor
+                    ? '\x1b[38;2;${next.fg!.r};${next.fg!.g};${next.fg!.b}m'
+                    : '\x1b[${next.fg!.ansi16Code}m',
+              );
+            }
+            if (next.bg != null) {
+              out.write(
+                useTrueColor
+                    ? '\x1b[48;2;${next.bg!.r};${next.bg!.g};${next.bg!.b}m'
+                    : '\x1b[${next.bg!.ansi16Code + 10}m',
+              );
+            }
+          }
+          activeFg = next.fg;
+          activeBg = next.bg;
+          activeBold = next.bold;
+          activeDim = next.dim;
+          styleDirty = false;
+        }
+
+        out.write(next.char);
+        _front[idx] = next.copy();
+        lastX = x;
+        lastY = y;
+      }
+    }
+
+    if (out.isNotEmpty) {
+      out.write('\x1b[0m');
+    }
+    return out.toString();
+  }
+}
