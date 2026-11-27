@@ -46,7 +46,9 @@ class DatabaseService {
   late final CloudSyncDao cloudSyncDao;
 
   DatabaseService._init() {
-    pokemonDao = PokemonDao(() => appDatabase);
+    DatabaseMigrator.onLog ??= (msg) => debugPrint(msg);
+    DatabaseMigrator.onError ??= (msg) => NotificationHelper.showError(msg);
+    pokemonDao = PokemonDao(() => appDatabase, onLog: (msg) => debugPrint(msg));
     userDexDao = UserDexDao(() => userDatabase);
     shinyHuntDao = ShinyHuntDao(() => userDatabase);
     cloudSyncDao = CloudSyncDao(() => userDatabase);

@@ -1,0 +1,219 @@
+import 'package:path/path.dart' as p;
+import 'package:universal_io/io.dart';
+import '../identity/app_identity.dart';
+
+/// Result of a PATH installation or removal operation.
+class PathInstallResult {
+  final bool success;
+  final bool alreadyPresent;
+  final String directory;
+  final String message;
+
+  const PathInstallResult({
+    required this.success,
+    required this.alreadyPresent,
+    required this.directory,
+    required this.message,
+  });
+}
+
+/// Cross-platform user-level PATH installer shared by CLI (`install-path`) and GUI Settings.
+class PathInstaller {
+  PathInstaller._();
+
+  /// Resolves the directory containing the CLI executable.
+  static String defaultBinDirectory({String? executablePath}) {
+    final exe = executablePath ?? Platform.resolvedExecutable;
+    return File(exe).parent.path;
+  }
+
+  /// Adds [directory] to the current user's PATH cleanly without elevating privileges.
+  static Future<PathInstallResult> installToUserPath(
+    String directory, {
+    bool dryRun = false,
+  }) async {
+    final normalized = p.normalize(directory);
+    if (Platform.isWindows) {
+      return _installWindows(normalized, dryRun: dryRun);
+    }
+    if (Platform.isLinux || Platform.isMacOS) {
+      return _installPosix(normalized, dryRun: dryRun);
+    }
+    return PathInstallResult(
+      success: false,
+      alreadyPresent: false,
+      directory: normalized,
+      message: 'PATH installation is only supported on desktop platforms.',
+    );
+  }
+
+  /// Removes [directory] from the current user's PATH.
+  static Future<PathInstallResult> uninstallFromUserPath(
+    String directory, {
+    bool dryRun = false,
+  }) async {
+    final normalized = p.normalize(directory);
+    if (Platform.isWindows) {
+      return _uninstallWindows(normalized, dryRun: dryRun);
+    }
+    if (Platform.isLinux || Platform.isMacOS) {
+      return _uninstallPosix(normalized, dryRun: dryRun);
+    }
+    return PathInstallResult(
+      success: false,
+      alreadyPresent: false,
+      directory: normalized,
+      message: 'PATH removal is only supported on desktop platforms.',
+    );
+  }
+
+  static Future<PathInstallResult> _installWindows(
+    String dir, {
+    required bool dryRun,
+  }) async {
+    if (dryRun) {
+      return PathInstallResult(
+        success: true,
+        alreadyPresent: false,
+        directory: dir,
+        message: 'Dry-run: would add "$dir" to Windows HKCU User PATH.',
+      );
+    }
+    final script = '''
+\$target = '${dir.replaceAll("'", "''")}'
+\$current = [Environment]::GetEnvironmentVariable('Path', 'User')
+if (\$null -eq \$current) { \$current = '' }
+\$parts = \$current -split ';' | Where-Object { \$_ -ne '' }
+if (\$parts -contains \$target) {
+  Write-Output 'ALREADY_PRESENT'
+  exit 0
+}
+\$newPath = (\$parts + \$target) -join ';'
+[Environment]::SetEnvironmentVariable('Path', \$newPath, 'User')
+Write-Output 'UPDATED'
+''';
+    final res = await Process.run('powershell', [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      script,
+    ]);
+    if (res.exitCode != 0) {
+      return PathInstallResult(
+        success: false,
+        alreadyPresent: false,
+        directory: dir,
+        message: 'Failed to update Windows User PATH: ${res.stderr}',
+      );
+    }
+    final out = res.stdout.toString().trim();
+    final already = out.contains('ALREADY_PRESENT');
+    return PathInstallResult(
+      success: true,
+      alreadyPresent: already,
+      directory: dir,
+      message: already
+          ? '"$dir" is already in your Windows User PATH.'
+          : 'Added "$dir" to your Windows User PATH. Open a new terminal to use "${AppIdentity.cliCommand}".',
+    );
+  }
+
+  static Future<PathInstallResult> _uninstallWindows(
+    String dir, {
+    required bool dryRun,
+  }) async {
+    if (dryRun) {
+      return PathInstallResult(
+        success: true,
+        alreadyPresent: false,
+        directory: dir,
+        message: 'Dry-run: would remove "$dir" from Windows HKCU User PATH.',
+      );
+    }
+    final script = '''
+\$target = '${dir.replaceAll("'", "''")}'
+\$current = [Environment]::GetEnvironmentVariable('Path', 'User')
+if (\$null -eq \$current) { \$current = '' }
+\$parts = \$current -split ';' | Where-Object { \$_ -ne '' -and \$_ -ne \$target }
+\$newPath = \$parts -join ';'
+[Environment]::SetEnvironmentVariable('Path', \$newPath, 'User')
+''';
+    final res = await Process.run('powershell', [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      script,
+    ]);
+    return PathInstallResult(
+      success: res.exitCode == 0,
+      alreadyPresent: false,
+      directory: dir,
+      message: res.exitCode == 0
+          ? 'Removed "$dir" from Windows User PATH.'
+          : 'Failed to remove "$dir" from Windows User PATH: ${res.stderr}',
+    );
+  }
+
+  static Future<PathInstallResult> _installPosix(
+    String dir, {
+    required bool dryRun,
+  }) async {
+    final home = Platform.environment['HOME'] ?? '';
+    final localBin = p.join(home, '.local', 'bin');
+    final cliLink = p.join(localBin, AppIdentity.cliCommand);
+    final tuiLink = p.join(localBin, AppIdentity.tuiCommand);
+    if (dryRun) {
+      return PathInstallResult(
+        success: true,
+        alreadyPresent: false,
+        directory: localBin,
+        message: 'Dry-run: would symlink binaries into $localBin.',
+      );
+    }
+
+    Directory(localBin).createSync(recursive: true);
+    for (final entry in {
+      cliLink: p.join(dir, AppIdentity.cliCommand),
+      tuiLink: p.join(dir, AppIdentity.tuiCommand),
+    }.entries) {
+      if (File(entry.value).existsSync()) {
+        final link = Link(entry.key);
+        if (link.existsSync()) link.deleteSync();
+        link.createSync(entry.value);
+      }
+    }
+    return PathInstallResult(
+      success: true,
+      alreadyPresent: false,
+      directory: localBin,
+      message:
+          'Linked commands into "$localBin". Ensure "$localBin" is in your shell PATH.',
+    );
+  }
+
+  static Future<PathInstallResult> _uninstallPosix(
+    String dir, {
+    required bool dryRun,
+  }) async {
+    final home = Platform.environment['HOME'] ?? '';
+    final localBin = p.join(home, '.local', 'bin');
+    if (dryRun) {
+      return PathInstallResult(
+        success: true,
+        alreadyPresent: false,
+        directory: localBin,
+        message: 'Dry-run: would remove symlinks from $localBin.',
+      );
+    }
+    for (final name in [AppIdentity.cliCommand, AppIdentity.tuiCommand]) {
+      final link = Link(p.join(localBin, name));
+      if (link.existsSync()) link.deleteSync();
+    }
+    return PathInstallResult(
+      success: true,
+      alreadyPresent: false,
+      directory: localBin,
+      message: 'Removed command symlinks from "$localBin".',
+    );
+  }
+}

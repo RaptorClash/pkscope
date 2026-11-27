@@ -1,0 +1,185 @@
+import 'package:path/path.dart' as p;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:universal_io/io.dart';
+import '../dao/cloud_sync_dao.dart';
+import '../dao/database_migrator.dart';
+import '../dao/pokemon_dao.dart';
+import '../dao/shiny_hunt_dao.dart';
+import '../dao/user_dex_dao.dart';
+import '../models/pokemon.dart';
+import 'core_database_path_helper.dart';
+
+/// Pure-Dart SQLite database service for CLI, TUI, and headless operations.
+///
+/// Opens `user_data.sqlite` in WAL mode with a 5-second busy timeout so concurrent
+/// readers/writers stay safe, and exposes `PRAGMA data_version` for offline live watching.
+class CoreDatabaseService {
+  final String databaseDirectory;
+  final DatabaseFactory _factory;
+  final void Function(String message)? onLog;
+
+  Database? _appDatabase;
+  Database? _userDatabase;
+
+  late final PokemonDao pokemonDao;
+  late final UserDexDao userDexDao;
+  late final ShinyHuntDao shinyHuntDao;
+  late final CloudSyncDao cloudSyncDao;
+
+  CoreDatabaseService({
+    String? databaseDirectory,
+    DatabaseFactory? databaseFactory,
+    this.onLog,
+  }) : databaseDirectory = CoreDatabasePathHelper.resolveDatabaseDirectory(
+         overrideDirectory: databaseDirectory,
+       ),
+       _factory = databaseFactory ?? _initFfiFactory() {
+    pokemonDao = PokemonDao(() => appDatabase, onLog: onLog);
+    userDexDao = UserDexDao(() => userDatabase);
+    shinyHuntDao = ShinyHuntDao(() => userDatabase);
+    cloudSyncDao = CloudSyncDao(() => userDatabase);
+  }
+
+  static DatabaseFactory _initFfiFactory() {
+    sqfliteFfiInit();
+    return databaseFactoryFfi;
+  }
+
+  String get userDatabasePath => p.join(databaseDirectory, 'user_data.sqlite');
+
+  String get appDatabasePath {
+    final resolved = CoreDatabasePathHelper.resolveReferencePokedexPath(
+      databaseDirectory,
+    );
+    return resolved ?? p.join(databaseDirectory, 'pokedex.sqlite');
+  }
+
+  Future<Database> get userDatabase async {
+    if (_userDatabase != null && _userDatabase!.isOpen) return _userDatabase!;
+    _userDatabase = await _factory.openDatabase(
+      userDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 13,
+        onCreate: DatabaseMigrator.createUserDataTables,
+        onUpgrade: DatabaseMigrator.upgradeUserDataTables,
+        onDowngrade: DatabaseMigrator.downgradeUserDataTables,
+        onOpen: (db) async {
+          await db.rawQuery('PRAGMA busy_timeout = 5000;');
+          await db.rawQuery('PRAGMA journal_mode = WAL;');
+          await db.rawQuery('PRAGMA synchronous = NORMAL;');
+          await DatabaseMigrator.cleanOrphanedUserDataBeforeFk(db);
+          await db.rawQuery('PRAGMA foreign_keys = ON;');
+          await DatabaseMigrator.ensureUserDataIndexes(db);
+        },
+      ),
+    );
+    return _userDatabase!;
+  }
+
+  Future<Database> get appDatabase async {
+    if (_appDatabase != null && _appDatabase!.isOpen) return _appDatabase!;
+    final path = appDatabasePath;
+    if (!File(path).existsSync()) {
+      throw StateError(
+        'Reference pokedex.sqlite not found at "$path". '
+        'Run the Flutter app once or point POKEVAULT_DB_DIR to a valid database directory.',
+      );
+    }
+    _appDatabase = await _factory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 1,
+        readOnly: true,
+        onOpen: (db) async {
+          await db.rawQuery('PRAGMA busy_timeout = 5000;');
+        },
+      ),
+    );
+    return _appDatabase!;
+  }
+
+  /// Returns SQLite's `PRAGMA data_version` counter for `user_data.sqlite`,
+  /// which increments whenever *another* database connection commits a change.
+  Future<int> readUserDataVersion() async {
+    final db = await userDatabase;
+    final rows = await db.rawQuery('PRAGMA data_version;');
+    if (rows.isEmpty) return 0;
+    final val = rows.first.values.first;
+    return (val as num?)?.toInt() ?? 0;
+  }
+
+  /// Searches Pokémon across National Dex ID (`#6`, `6`) and all 9 franchise language columns.
+  Future<List<Pokemon>> searchPokemon(String rawQuery, {int limit = 30}) async {
+    final q = rawQuery.trim();
+    if (q.isEmpty) return const [];
+
+    final db = await appDatabase;
+    final numericCandidate = q.startsWith('#') ? q.substring(1).trim() : q;
+    final parsedId = int.tryParse(numericCandidate);
+
+    List<Map<String, Object?>> pokeMaps;
+    if (parsedId != null) {
+      pokeMaps = await db.query(
+        'pokemon',
+        where: 'id = ?',
+        whereArgs: [parsedId],
+        limit: limit,
+      );
+    } else {
+      final like = '%$q%';
+      pokeMaps = await db.query(
+        'pokemon',
+        where: '''
+          LOWER(name_de) LIKE LOWER(?) OR
+          LOWER(name_en) LIKE LOWER(?) OR
+          LOWER(name_fr) LIKE LOWER(?) OR
+          LOWER(name_es) LIKE LOWER(?) OR
+          LOWER(name_it) LIKE LOWER(?) OR
+          name_ja LIKE ? OR
+          name_ko LIKE ? OR
+          name_zh_hans LIKE ? OR
+          name_zh_hant LIKE ?
+        ''',
+        whereArgs: [like, like, like, like, like, like, like, like, like],
+        orderBy: 'id ASC',
+        limit: limit,
+      );
+    }
+
+    if (pokeMaps.isEmpty) return const [];
+
+    final ids = pokeMaps.map((m) => (m['id'] as num).toInt()).toList();
+    final placeholders = List.filled(ids.length, '?').join(', ');
+    final formMaps = await db.query(
+      'forms',
+      where: 'pokemon_id IN ($placeholders)',
+      whereArgs: ids,
+    );
+
+    final formsByPoke = <int, List<PokemonForm>>{};
+    for (final f in formMaps) {
+      final pId = (f['pokemon_id'] as num?)?.toInt() ?? 0;
+      formsByPoke.putIfAbsent(pId, () => []).add(PokemonForm.fromMap(f));
+    }
+
+    return pokeMaps
+        .map(
+          (p) => Pokemon.fromMap(
+            p,
+            formsByPoke[(p['id'] as num?)?.toInt() ?? 0] ?? const [],
+          ),
+        )
+        .toList();
+  }
+
+  Future<void> close() async {
+    if (_userDatabase != null && _userDatabase!.isOpen) {
+      await _userDatabase!.close();
+      _userDatabase = null;
+    }
+    if (_appDatabase != null && _appDatabase!.isOpen) {
+      await _appDatabase!.close();
+      _appDatabase = null;
+    }
+  }
+}
