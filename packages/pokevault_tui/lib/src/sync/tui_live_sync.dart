@@ -9,6 +9,8 @@ class TuiLiveSync {
   final String databaseDirectory;
   final bool forceOffline;
   final Duration pollInterval;
+  final Uri? overrideApiUri;
+  final String? overrideToken;
 
   final StreamController<ApiEvent> _changeController =
       StreamController<ApiEvent>.broadcast();
@@ -24,6 +26,8 @@ class TuiLiveSync {
     required this.databaseDirectory,
     this.forceOffline = false,
     this.pollInterval = const Duration(milliseconds: 300),
+    this.overrideApiUri,
+    this.overrideToken,
   });
 
   Stream<ApiEvent> get changes => _changeController.stream;
@@ -36,13 +40,29 @@ class TuiLiveSync {
     await _connectBestAvailable();
   }
 
+  Future<PokeVaultApiClient?> _discoverOrOverride() async {
+    if (overrideApiUri != null) {
+      var token = overrideToken ?? '';
+      if (token.isEmpty) {
+        final session = await ServerSessionStore(
+          databaseDirectory: databaseDirectory,
+        ).readSession();
+        token = session?.token ?? '';
+      }
+      if (token.isNotEmpty) {
+        final c = PokeVaultApiClient(baseUri: overrideApiUri!, token: token);
+        if (await c.ping()) return c;
+        c.close();
+      }
+    }
+    return PokeVaultApiClient.discover(databaseDirectory: databaseDirectory);
+  }
+
   Future<void> _connectBestAvailable() async {
     if (_disposed) return;
 
     if (!forceOffline) {
-      final client = await PokeVaultApiClient.discover(
-        databaseDirectory: databaseDirectory,
-      );
+      final client = await _discoverOrOverride();
       if (client != null) {
         try {
           final stream = await client.connectEvents();
@@ -87,10 +107,7 @@ class TuiLiveSync {
       try {
         // Periodically check if GUI came online while TUI was open
         if (!forceOffline) {
-          final maybeClient = await PokeVaultApiClient.discover(
-            databaseDirectory: databaseDirectory,
-            pingTimeout: const Duration(milliseconds: 120),
-          );
+          final maybeClient = await _discoverOrOverride();
           if (maybeClient != null) {
             maybeClient.close();
             _pollTimer?.cancel();

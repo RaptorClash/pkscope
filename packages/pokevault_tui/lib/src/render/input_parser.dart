@@ -88,11 +88,45 @@ class InputParser {
         continue;
       }
 
+      // Windows console raw scan code prefix (0x00 or 0xE0 followed by scan code)
+      if ((b == 0x00 || b == 0xE0) && i + 1 < bytes.length) {
+        final scan = bytes[i + 1];
+        final mapped = switch (scan) {
+          72 => TuiKey.up,
+          80 => TuiKey.down,
+          75 => TuiKey.left,
+          77 => TuiKey.right,
+          73 => TuiKey.pageUp,
+          81 => TuiKey.pageDown,
+          _ => TuiKey.none,
+        };
+        if (mapped != TuiKey.none) {
+          events.add(TuiInputEvent.key(mapped));
+          i += 2;
+          continue;
+        }
+      }
+
       if (b == 27) {
         if (i + 1 >= bytes.length) {
           events.add(const TuiInputEvent.key(TuiKey.escape));
           i++;
           continue;
+        }
+        // SS3 sequences (ESC O A/B/C/D) used by Windows cmd.exe / application cursor mode
+        if (bytes[i + 1] == 79 && i + 2 < bytes.length) {
+          final ss3 = switch (bytes[i + 2]) {
+            65 => TuiKey.up,
+            66 => TuiKey.down,
+            67 => TuiKey.right,
+            68 => TuiKey.left,
+            _ => TuiKey.none,
+          };
+          if (ss3 != TuiKey.none) {
+            events.add(TuiInputEvent.key(ss3));
+            i += 3;
+            continue;
+          }
         }
         if (bytes[i + 1] == 91 && i + 2 < bytes.length) {
           // SGR Mouse sequence: ESC [ < btn ; x ; y M/m

@@ -429,7 +429,7 @@ void main() {
     );
     expect(badAuth.statusCode, 401);
 
-    // 3. LAN bind without explicit custom token is rejected
+    // 3. LAN bind or custom non-loopback IP without explicit custom token is rejected
     final unsafeLan = LocalApiServer(
       backend: backend,
       databaseDirectory: tempDir.path,
@@ -438,6 +438,26 @@ void main() {
       port: 0,
     );
     await expectLater(unsafeLan.start(), throwsArgumentError);
+
+    final unsafeCustomIp = LocalApiServer(
+      backend: backend,
+      databaseDirectory: tempDir.path,
+      bindHost: '192.168.1.50',
+      customToken: '',
+      port: 0,
+    );
+    await expectLater(unsafeCustomIp.start(), throwsArgumentError);
+
+    // 4. Custom loopback bindHost + custom port works cleanly
+    final customPortServer = LocalApiServer(
+      backend: backend,
+      databaseDirectory: tempDir.path,
+      bindHost: '127.0.0.1',
+      port: 0,
+    );
+    await customPortServer.start();
+    expect(customPortServer.effectiveBindHost, '127.0.0.1');
+    await customPortServer.stop();
 
     // 4. WebSocket upgrade with foreign Origin -> rejected
     final wsUri = 'ws://127.0.0.1:${server.port}/ws';

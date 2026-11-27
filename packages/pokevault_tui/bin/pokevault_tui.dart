@@ -11,6 +11,9 @@ Future<void> main(List<String> args) async {
     ..addFlag('offline', negatable: false, help: 'Force direct SQLite WAL mode instead of Live GUI API.')
     ..addFlag('no-color', negatable: false, help: 'Disable ANSI colors.')
     ..addOption('db-dir', help: 'Override portable database directory.')
+    ..addOption('host', help: 'Optional API server host/IP override (e.g. 127.0.0.1).')
+    ..addOption('port', help: 'Optional API server port override (e.g. 59123).')
+    ..addOption('token', help: 'Optional API Bearer token override.')
     ..addOption('style', allowed: ['modern', 'purist', 'classic', 'high-contrast'], help: 'Override TUI render profile.');
 
   ArgResults parsed;
@@ -40,6 +43,18 @@ Future<void> main(List<String> args) async {
   final noColorEnv = Platform.environment.containsKey(AppIdentity.noColorEnvVar);
   final noColor = (parsed['no-color'] as bool) || noColorEnv;
   final styleStr = parsed['style'] as String?;
+  final hostOpt = parsed['host'] as String?;
+  final portOpt = int.tryParse((parsed['port'] as String?) ?? '');
+  final tokenOpt = parsed['token'] as String?;
+  final overrideUri = (hostOpt != null || portOpt != null)
+      ? Uri(
+          scheme: 'http',
+          host: (hostOpt != null && hostOpt.trim().isNotEmpty)
+              ? hostOpt.trim()
+              : AppIdentity.defaultApiHost,
+          port: portOpt ?? AppIdentity.defaultApiPort,
+        )
+      : null;
 
   final cols = stdout.hasTerminal ? stdout.terminalColumns : 100;
   final rows = stdout.hasTerminal ? stdout.terminalLines : 30;
@@ -49,6 +64,8 @@ Future<void> main(List<String> args) async {
     forceOffline: parsed['offline'] as bool,
     noColorOverride: noColor,
     styleOverride: styleStr != null ? TuiStyle.fromId(styleStr) : null,
+    overrideApiUri: overrideUri,
+    overrideToken: tokenOpt,
     width: cols,
     height: rows,
     onAnsiFrame: (ansi) => stdout.write(ansi),

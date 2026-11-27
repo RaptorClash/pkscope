@@ -60,6 +60,7 @@ class LocalApiServer {
   final LocalApiBackend backend;
   final String databaseDirectory;
   final int requestedPort;
+  final String bindHost;
   final bool allowLan;
   final String? customToken;
 
@@ -73,6 +74,7 @@ class LocalApiServer {
     required this.databaseDirectory,
     this.requestedPort = AppIdentity.defaultApiPort,
     int? port,
+    this.bindHost = '',
     this.allowLan = false,
     this.customToken,
   }) : _requestedPort = port ?? requestedPort {
@@ -86,13 +88,25 @@ class LocalApiServer {
   String get activeToken => _activeToken;
   int get connectedClientCount => _wsClients.length;
 
+  String get effectiveBindHost {
+    final trimmed = bindHost.trim();
+    if (trimmed.isNotEmpty) return trimmed;
+    return allowLan ? '0.0.0.0' : AppIdentity.defaultApiHost;
+  }
+
+  static bool isLoopbackHost(String host) {
+    final h = host.trim().toLowerCase();
+    return h == '127.0.0.1' || h == 'localhost' || h == '::1';
+  }
+
   Future<void> start() async {
     if (_server != null) return;
 
+    final targetHost = effectiveBindHost;
     final custom = customToken?.trim() ?? '';
-    if (allowLan && custom.isEmpty) {
+    if ((allowLan || !isLoopbackHost(targetHost)) && custom.isEmpty) {
       throw ArgumentError(
-        'LAN binding (0.0.0.0) requires a non-empty custom Auth Token for security.',
+        'Non-loopback or LAN binding ($targetHost) requires a non-empty custom Auth Token for security.',
       );
     }
 
@@ -100,10 +114,17 @@ class LocalApiServer {
         ? custom
         : ServerSessionStore.generateSecureToken();
 
-    final bindHost = allowLan ? InternetAddress.anyIPv4 : InternetAddress.loopbackIPv4;
-    _server = await HttpServer.bind(bindHost, _requestedPort);
+    final parsedAddr = InternetAddress.tryParse(targetHost);
+    if (parsedAddr == null) {
+      throw ArgumentError('Invalid bind IP address "$targetHost".');
+    }
 
-    final advertisedHost = allowLan ? InternetAddress.loopbackIPv4.address : bindHost.address;
+    _server = await HttpServer.bind(parsedAddr, _requestedPort);
+
+    final advertisedHost =
+        parsedAddr.address == '0.0.0.0' || parsedAddr.address == '::'
+        ? AppIdentity.defaultApiHost
+        : parsedAddr.address;
     await _sessionStore.writeSession(
       ServerSessionInfo(
         host: advertisedHost,

@@ -3,11 +3,13 @@ import 'package:pokevault_core/pokevault_core.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../services/api/local_api_lifecycle.dart';
+import '../../../services/api/local_api_server.dart';
 import '../../../utils/notification_helper.dart';
 import '../../../utils/tracker_platform_helper.dart';
 import 'settings_helper.dart';
 
-/// Desktop settings card for the authenticated Local Live-API server and CLI/TUI PATH setup.
+/// Desktop settings card for the authenticated Local Live-API server (custom Host/Port/Security)
+/// and CLI/TUI PATH setup.
 class CliApiSettingsCard extends StatefulWidget {
   const CliApiSettingsCard({super.key});
 
@@ -16,12 +18,16 @@ class CliApiSettingsCard extends StatefulWidget {
 }
 
 class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
+  final TextEditingController _hostController = TextEditingController();
+  final TextEditingController _portController = TextEditingController();
   final TextEditingController _tokenController = TextEditingController();
   bool _allowLanDraft = false;
   bool _initialized = false;
 
   @override
   void dispose() {
+    _hostController.dispose();
+    _portController.dispose();
     _tokenController.dispose();
     super.dispose();
   }
@@ -41,6 +47,8 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
       builder: (context, _) {
         if (!_initialized) {
           _initialized = true;
+          _hostController.text = apiLifecycle.configuredHost;
+          _portController.text = '${apiLifecycle.configuredPort}';
           _allowLanDraft = apiLifecycle.allowLan;
           _tokenController.text = apiLifecycle.customToken;
         }
@@ -65,12 +73,12 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                     ),
                     title: Text(
                       isDe
-                          ? 'Lokaler Live-Sync-Server (CLI / TUI / Lua)'
-                          : 'Local Live Sync Server (CLI / TUI / Lua)',
+                          ? 'Lokaler Live-Sync-Server (CLI / TUI / WebSocket)'
+                          : 'Local Live Sync Server (CLI / TUI / WebSocket)',
                     ),
                     subtitle: Text(
                       isRunning
-                          ? 'http://${AppIdentity.defaultApiHost}:${apiLifecycle.activePort} (Bearer Token aktiv)'
+                          ? 'http://${apiLifecycle.activeHost}:${apiLifecycle.activePort} (Bearer Token aktiv)'
                           : (isDe
                               ? 'Nur Loopback (127.0.0.1), Token-geschützt'
                               : 'Loopback only (127.0.0.1), token-protected'),
@@ -109,17 +117,12 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                     leading: const Icon(Icons.security),
                     title: Text(
                       isDe
-                          ? 'Erweiterte Server-Sicherheit (LAN)'
-                          : 'Advanced Server Security (LAN)',
+                          ? 'Netzwerk & Sicherheit (Host IP, Port, Token)'
+                          : 'Network & Security (Host IP, Port, Token)',
                     ),
                     subtitle: Text(
-                      _allowLanDraft
-                          ? (isDe
-                              ? 'LAN-Zugriff aktiv (eigener Token Pflicht)'
-                              : 'LAN access enabled (custom token required)')
-                          : (isDe
-                              ? 'Sicherer Standard: nur 127.0.0.1'
-                              : 'Secure default: 127.0.0.1 only'),
+                      '${apiLifecycle.configuredHost}:${apiLifecycle.configuredPort} • '
+                      '${_allowLanDraft ? (isDe ? 'LAN aktiv' : 'LAN enabled') : (isDe ? 'Standard: 127.0.0.1' : 'Default: 127.0.0.1')}',
                     ),
                     children: [
                       Padding(
@@ -127,6 +130,34 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  flex: 2,
+                                  child: TextField(
+                                    controller: _hostController,
+                                    decoration: InputDecoration(
+                                      labelText: isDe ? 'Bind IP / Host' : 'Bind IP / Host',
+                                      hintText: AppIdentity.defaultApiHost,
+                                      border: const OutlineInputBorder(),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: TextField(
+                                    controller: _portController,
+                                    keyboardType: TextInputType.number,
+                                    decoration: InputDecoration(
+                                      labelText: isDe ? 'Port (WebSocket & REST)' : 'Port (WS & REST)',
+                                      hintText: '${AppIdentity.defaultApiPort}',
+                                      border: const OutlineInputBorder(),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
                             SwitchListTile(
                               contentPadding: EdgeInsets.zero,
                               title: Text(
@@ -136,11 +167,20 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                               ),
                               subtitle: Text(
                                 isDe
-                                    ? 'Nur aktivieren, wenn externe Geräte zugreifen sollen. Benötigt einen eigenen Auth-Token.'
-                                    : 'Enable only if remote devices need access. Requires a custom auth token.',
+                                    ? 'Für externe IPs oder LAN-Zugriff ist ein eigener Auth-Token Pflicht.'
+                                    : 'Non-loopback IPs or LAN access require a custom auth token.',
                               ),
                               value: _allowLanDraft,
-                              onChanged: (v) => setState(() => _allowLanDraft = v),
+                              onChanged: (v) {
+                                setState(() {
+                                  _allowLanDraft = v;
+                                  if (v && _hostController.text.trim() == AppIdentity.defaultApiHost) {
+                                    _hostController.text = '0.0.0.0';
+                                  } else if (!v && _hostController.text.trim() == '0.0.0.0') {
+                                    _hostController.text = AppIdentity.defaultApiHost;
+                                  }
+                                });
+                              },
                             ),
                             const SizedBox(height: 8),
                             TextField(
@@ -148,8 +188,8 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                               obscureText: true,
                               decoration: InputDecoration(
                                 labelText: isDe
-                                    ? 'Eigener Auth-Token (optional für Loopback, Pflicht für LAN)'
-                                    : 'Custom Auth Token (optional for loopback, required for LAN)',
+                                    ? 'Eigener Auth-Token (optional für Loopback, Pflicht für LAN/Custom IP)'
+                                    : 'Custom Auth Token (optional for loopback, required for LAN/custom IP)',
                                 border: const OutlineInputBorder(),
                               ),
                             ),
@@ -158,26 +198,42 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                               alignment: Alignment.centerRight,
                               child: FilledButton(
                                 onPressed: () async {
-                                  if (_allowLanDraft &&
-                                      _tokenController.text.trim().isEmpty) {
+                                  final host = _hostController.text.trim();
+                                  final port = int.tryParse(_portController.text.trim());
+                                  if (port == null || port < 1024 || port > 65535) {
                                     NotificationHelper.showWarning(
                                       isDe
-                                          ? 'Für LAN-Zugriff muss ein eigener Token gesetzt werden.'
-                                          : 'A custom token is required for LAN access.',
+                                          ? 'Bitte einen gültigen Port (1024–65535) eingeben.'
+                                          : 'Please enter a valid port (1024–65535).',
                                     );
                                     return;
                                   }
-                                  await apiLifecycle.setSecurity(
-                                    allowLan: _allowLanDraft,
-                                    customToken: _tokenController.text.trim(),
-                                  );
-                                  NotificationHelper.showSuccess(
-                                    isDe
-                                        ? 'Server-Sicherheit gespeichert.'
-                                        : 'Server security saved.',
-                                  );
+                                  if ((_allowLanDraft || !LocalApiServer.isLoopbackHost(host)) &&
+                                      _tokenController.text.trim().isEmpty) {
+                                    NotificationHelper.showWarning(
+                                      isDe
+                                          ? 'Für LAN- oder Custom-IP-Zugriff muss ein eigener Token gesetzt werden.'
+                                          : 'A custom token is required for LAN or non-loopback IP access.',
+                                    );
+                                    return;
+                                  }
+                                  try {
+                                    await apiLifecycle.setNetworkConfig(
+                                      host: host,
+                                      port: port,
+                                      allowLan: _allowLanDraft,
+                                      customToken: _tokenController.text.trim(),
+                                    );
+                                    NotificationHelper.showSuccess(
+                                      isDe
+                                          ? 'Server-Konfiguration (${apiLifecycle.configuredHost}:${apiLifecycle.configuredPort}) gespeichert.'
+                                          : 'Server configuration (${apiLifecycle.configuredHost}:${apiLifecycle.configuredPort}) saved.',
+                                    );
+                                  } catch (e) {
+                                    NotificationHelper.showError(e.toString());
+                                  }
                                 },
-                                child: Text(isDe ? 'Speichern' : 'Save'),
+                                child: Text(isDe ? 'Speichern & Neustarten' : 'Save & Restart'),
                               ),
                             ),
                           ],

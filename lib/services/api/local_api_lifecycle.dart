@@ -10,7 +10,7 @@ import '../database_path_helper.dart';
 import 'local_api_server.dart';
 import 'provider_local_api_backend.dart';
 
-/// Coordinates the lifecycle and persisted security settings of [LocalApiServer] on desktop platforms.
+/// Coordinates the lifecycle and persisted security/network settings of [LocalApiServer] on desktop platforms.
 class LocalApiLifecycle extends ChangeNotifier {
   LocalApiLifecycle._();
   static final LocalApiLifecycle instance = LocalApiLifecycle._();
@@ -20,13 +20,16 @@ class LocalApiLifecycle extends ChangeNotifier {
   bool _starting = false;
 
   bool _enabled = true;
+  String _host = AppIdentity.defaultApiHost;
   int _port = AppIdentity.defaultApiPort;
   bool _allowLan = false;
   String _customToken = '';
 
   bool get isRunning => _server?.isRunning ?? false;
   int get activePort => _server?.port ?? _port;
+  String get activeHost => _server?.effectiveBindHost ?? _host;
   bool get enabled => _enabled;
+  String get configuredHost => _host;
   int get configuredPort => _port;
   bool get allowLan => _allowLan;
   String get customToken => _customToken;
@@ -44,6 +47,7 @@ class LocalApiLifecycle extends ChangeNotifier {
 
     final prefs = await SharedPreferences.getInstance();
     _enabled = prefs.getBool('localApiEnabled') ?? true;
+    _host = prefs.getString('localApiHost') ?? AppIdentity.defaultApiHost;
     _port = prefs.getInt('localApiPort') ?? AppIdentity.defaultApiPort;
     _allowLan = prefs.getBool('localApiAllowLan') ?? false;
     _customToken = prefs.getString('localApiCustomToken') ?? '';
@@ -65,23 +69,37 @@ class LocalApiLifecycle extends ChangeNotifier {
     await _syncServerState();
   }
 
-  Future<void> setPort(int port) async {
-    if (port < 1024 || port > 65535) return;
-    _port = port;
-    notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('localApiPort', port);
-    await _syncServerState();
-  }
-
-  Future<void> setSecurity({
+  Future<void> setNetworkConfig({
+    required String host,
+    required int port,
     required bool allowLan,
     required String customToken,
   }) async {
+    final normalizedHost = host.trim().isEmpty
+        ? (allowLan ? '0.0.0.0' : AppIdentity.defaultApiHost)
+        : host.trim();
+    if (port < 1024 || port > 65535) {
+      throw ArgumentError('Port must be between 1024 and 65535.');
+    }
+    if (InternetAddress.tryParse(normalizedHost) == null) {
+      throw ArgumentError('Invalid IP address "$normalizedHost".');
+    }
+    if ((allowLan || !LocalApiServer.isLoopbackHost(normalizedHost)) &&
+        customToken.trim().isEmpty) {
+      throw ArgumentError(
+        'Non-loopback / LAN binding requires a custom Auth Token.',
+      );
+    }
+
+    _host = normalizedHost;
+    _port = port;
     _allowLan = allowLan;
     _customToken = customToken.trim();
     notifyListeners();
+
     final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('localApiHost', _host);
+    await prefs.setInt('localApiPort', _port);
     await prefs.setBool('localApiAllowLan', _allowLan);
     await prefs.setString('localApiCustomToken', _customToken);
     await _syncServerState();
@@ -96,9 +114,14 @@ class LocalApiLifecycle extends ChangeNotifier {
         return;
       }
 
-      if (_allowLan && _customToken.trim().isEmpty) {
+      final effectiveHost = _allowLan && LocalApiServer.isLoopbackHost(_host)
+          ? '0.0.0.0'
+          : _host;
+
+      if ((_allowLan || !LocalApiServer.isLoopbackHost(effectiveHost)) &&
+          _customToken.trim().isEmpty) {
         debugPrint(
-          'LocalApiLifecycle: LAN mode skipped until a custom auth token is configured.',
+          'LocalApiLifecycle: non-loopback mode skipped until a custom auth token is configured.',
         );
         return;
       }
@@ -106,6 +129,7 @@ class LocalApiLifecycle extends ChangeNotifier {
       final needsRestart =
           _server != null &&
           (_server!.requestedPort != _port ||
+              _server!.effectiveBindHost != effectiveHost ||
               _server!.allowLan != _allowLan ||
               (_server!.customToken ?? '') != _customToken);
 
@@ -119,6 +143,7 @@ class LocalApiLifecycle extends ChangeNotifier {
           backend: _backend!,
           databaseDirectory: dbDir,
           port: _port,
+          bindHost: effectiveHost,
           allowLan: _allowLan,
           customToken: _customToken,
         );

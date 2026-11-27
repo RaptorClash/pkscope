@@ -18,6 +18,16 @@ void main() {
       expect(parser.parseBytes([27, 91, 66]), [const TuiInputEvent.key(TuiKey.down)]);
       expect(parser.parseBytes([27, 91, 67]), [const TuiInputEvent.key(TuiKey.right)]);
       expect(parser.parseBytes([27, 91, 68]), [const TuiInputEvent.key(TuiKey.left)]);
+      // SS3 sequences (Windows cmd.exe / application cursor mode)
+      expect(parser.parseBytes([27, 79, 65]), [const TuiInputEvent.key(TuiKey.up)]);
+      expect(parser.parseBytes([27, 79, 66]), [const TuiInputEvent.key(TuiKey.down)]);
+      expect(parser.parseBytes([27, 79, 67]), [const TuiInputEvent.key(TuiKey.right)]);
+      expect(parser.parseBytes([27, 79, 68]), [const TuiInputEvent.key(TuiKey.left)]);
+      // Windows raw console scan codes (0xE0 / 0x00 + scan code)
+      expect(parser.parseBytes([0xE0, 72]), [const TuiInputEvent.key(TuiKey.up)]);
+      expect(parser.parseBytes([0xE0, 80]), [const TuiInputEvent.key(TuiKey.down)]);
+      expect(parser.parseBytes([0x00, 75]), [const TuiInputEvent.key(TuiKey.left)]);
+      expect(parser.parseBytes([0x00, 77]), [const TuiInputEvent.key(TuiKey.right)]);
       expect(parser.parseBytes([9]), [const TuiInputEvent.key(TuiKey.tab)]);
       expect(parser.parseBytes([13]), [const TuiInputEvent.key(TuiKey.enter)]);
       expect(parser.parseBytes([3]), [const TuiInputEvent.key(TuiKey.ctrlC)]);
@@ -159,7 +169,24 @@ void main() {
       app.handleInput(const TuiInputEvent.char('2')); // Home
       expect(app.renderFrameText(), contains('Kanto Test'));
 
-      app.handleInput(const TuiInputEvent.char('3')); // Shiny Hunt
+      // Verify collapsible folder/dex tree & body mouse clicks
+      await app.seedFolderAndTreeForTest('Kalos', 'kanto_child');
+      app.handleInput(const TuiInputEvent.char('2')); // Home
+      final treeFrame = app.renderFrameText();
+      expect(treeFrame, contains('Kalos'));
+      expect(treeFrame, isNot(contains('📁'))); // No emoji tofu in cmd.exe
+      expect(treeFrame, contains('Kanto Test'));
+      // Collapse folder with Enter / Left on row 0
+      app.handleInput(const TuiInputEvent.key(TuiKey.left));
+      final collapsedFrame = app.renderFrameText();
+      expect(collapsedFrame, contains('Kalos'));
+      expect(collapsedFrame, isNot(contains('Kanto Test')));
+      // Expand again with Right
+      app.handleInput(const TuiInputEvent.key(TuiKey.right));
+      expect(app.renderFrameText(), contains('Kanto Test'));
+
+      // Mouse click on Tab 3 ([3] Shiny Hunt) in header row y=1
+      app.handleInput(const TuiInputEvent.mouse(mouseAction: TuiMouseAction.leftDown, x: 34, y: 1));
       app.handleInput(const TuiInputEvent.char('+')); // +1 encounter
       expect(app.renderFrameText(), contains('Pikachu'));
 
