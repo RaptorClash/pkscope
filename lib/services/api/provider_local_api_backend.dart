@@ -1,0 +1,509 @@
+import 'package:pokevault_core/pokevault_core.dart';
+import 'package:uuid/uuid.dart';
+import '../../providers/dex_provider.dart';
+import '../../providers/settings_provider.dart';
+import '../../providers/shiny_hunt_provider.dart';
+import '../../utils/dex_logic_helper.dart';
+import '../desktop_tracker/desktop_tracker_service.dart';
+import '../desktop_tracker/window_detector.dart';
+import 'local_api_server.dart';
+
+/// Connects [LocalApiServer] to live Flutter providers and broadcasts GUI changes
+/// back to connected CLI/TUI WebSocket subscribers.
+class ProviderLocalApiBackend implements LocalApiBackend {
+  final DexProvider dexProvider;
+  final ShinyHuntProvider shinyHuntProvider;
+  final SettingsProvider settingsProvider;
+
+  LocalApiServer? _server;
+  bool _suppressNextDexBroadcast = false;
+  bool _suppressNextHuntBroadcast = false;
+  bool _suppressNextSettingsBroadcast = false;
+
+  ProviderLocalApiBackend({
+    required this.dexProvider,
+    required this.shinyHuntProvider,
+    required this.settingsProvider,
+  }) {
+    dexProvider.addListener(_onDexChanged);
+    shinyHuntProvider.addListener(_onHuntsChanged);
+    settingsProvider.addListener(_onSettingsChanged);
+  }
+
+  void attachServer(LocalApiServer server) {
+    _server = server;
+  }
+
+  void dispose() {
+    dexProvider.removeListener(_onDexChanged);
+    shinyHuntProvider.removeListener(_onHuntsChanged);
+    settingsProvider.removeListener(_onSettingsChanged);
+  }
+
+  void _onDexChanged() {
+    if (_suppressNextDexBroadcast) {
+      _suppressNextDexBroadcast = false;
+      return;
+    }
+    _server?.broadcastEvent(
+      ApiEvent(type: ApiEventType.dexUpdated, timestamp: DateTime.now().toUtc()),
+    );
+  }
+
+  void _onHuntsChanged() {
+    if (_suppressNextHuntBroadcast) {
+      _suppressNextHuntBroadcast = false;
+      return;
+    }
+    _server?.broadcastEvent(
+      ApiEvent(type: ApiEventType.huntUpdated, timestamp: DateTime.now().toUtc()),
+    );
+  }
+
+  void _onSettingsChanged() {
+    if (_suppressNextSettingsBroadcast) {
+      _suppressNextSettingsBroadcast = false;
+      return;
+    }
+    _server?.broadcastEvent(
+      ApiEvent(
+        type: ApiEventType.settingsChanged,
+        timestamp: DateTime.now().toUtc(),
+        payload: {
+          'uiLanguage': settingsProvider.currentLanguage,
+          'pokemonLanguage': settingsProvider.pokemonLanguage,
+        },
+      ),
+    );
+  }
+
+  @override
+  Future<Map<String, dynamic>> getStatus() async {
+    await dexProvider.initialized;
+    await shinyHuntProvider.initialized;
+    return {
+      'app': AppIdentity.appName,
+      'version': AppIdentity.appVersion,
+      'uiLanguage': settingsProvider.currentLanguage,
+      'pokemonLanguage': settingsProvider.pokemonLanguage,
+      'effectivePokemonLanguage': settingsProvider.effectivePokemonLanguage,
+      'dexCount': dexProvider.userDexes.length,
+      'activeHuntCount': shinyHuntProvider.activeHunts.length,
+      'trackerRunning': DesktopTrackerService.instance.isTrackingActive,
+    };
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> listDexes() async {
+    await dexProvider.initialized;
+    return dexProvider.userDexes.map((d) => d.toJson()).toList();
+  }
+
+  @override
+  Future<Map<String, dynamic>> createDex(Map<String, dynamic> body) async {
+    await dexProvider.initialized;
+    _suppressNextDexBroadcast = true;
+    final title = body['title']?.toString().trim();
+    final region = body['region']?.toString().trim();
+    final beforeIds = dexProvider.userDexes.map((d) => d.id).toSet();
+    dexProvider.createDex(
+      (title == null || title.isEmpty) ? 'New Dex' : title,
+      (region == null || region.isEmpty) ? 'national_overall' : region,
+      (body['includeGenders'] as bool?) ?? false,
+      (body['includeRegional'] as bool?) ?? false,
+      (body['includeMega'] as bool?) ?? false,
+      (body['includeGMax'] as bool?) ?? false,
+      (body['includeOther'] as bool?) ?? false,
+      (body['isShinyDex'] as bool?) ?? false,
+      body['folderId']?.toString() ?? 'root',
+      includeTrades: (body['includeTrades'] as bool?) ?? false,
+      includeGifts: (body['includeGifts'] as bool?) ?? false,
+      includeGlitch: (body['includeGlitch'] as bool?) ?? false,
+    );
+    final created = dexProvider.userDexes
+        .where((d) => !beforeIds.contains(d.id))
+        .firstOrNull;
+    return created?.toJson() ?? const {};
+  }
+
+  @override
+  Future<Map<String, dynamic>?> updateDex(
+    String dexId,
+    Map<String, dynamic> body,
+  ) async {
+    await dexProvider.initialized;
+    final existing = dexProvider.userDexes.where((d) => d.id == dexId).firstOrNull;
+    if (existing == null) return null;
+    _suppressNextDexBroadcast = true;
+    dexProvider.updateDex(
+      dexId,
+      body['title']?.toString() ?? existing.title,
+      (body['includeGenders'] as bool?) ?? existing.includeGenders,
+      (body['includeRegional'] as bool?) ?? existing.includeRegional,
+      (body['includeMega'] as bool?) ?? existing.includeMega,
+      (body['includeGMax'] as bool?) ?? existing.includeGMax,
+      (body['includeOther'] as bool?) ?? existing.includeOther,
+      (body['isShinyDex'] as bool?) ?? existing.isShinyDex,
+      includeTrades: (body['includeTrades'] as bool?) ?? existing.includeTrades,
+      includeGifts: (body['includeGifts'] as bool?) ?? existing.includeGifts,
+      includeGlitch: (body['includeGlitch'] as bool?) ?? existing.includeGlitch,
+    );
+    final updated = dexProvider.userDexes.where((d) => d.id == dexId).firstOrNull;
+    return updated?.toJson();
+  }
+
+  @override
+  Future<bool> deleteDex(String dexId) async {
+    await dexProvider.initialized;
+    final exists = dexProvider.userDexes.any((d) => d.id == dexId);
+    if (!exists) return false;
+    _suppressNextDexBroadcast = true;
+    dexProvider.deleteDex(dexId);
+    return true;
+  }
+
+  @override
+  Future<Map<String, dynamic>?> getDexEntries(String dexId) async {
+    await dexProvider.initialized;
+    final dex = dexProvider.userDexes.where((d) => d.id == dexId).firstOrNull;
+    if (dex == null) return null;
+
+    final special = await dexProvider.db.getSpecialObtainables();
+    final lang = settingsProvider.effectivePokemonLanguage;
+    final entries = await DexLogicHelper.buildEntriesInBackground(
+      dex,
+      dexProvider.allPokemon,
+      lang,
+      special,
+    );
+    return {
+      'dex': dex.toJson(),
+      'entries': entries
+          .map(
+            (e) => {
+              'uniqueId': e.uniqueId,
+              'pokemonId': e.pokemon.id,
+              'name': e.pokemon.getName(lang),
+              'displaySuffix': e.displaySuffix,
+              'form': e.resolvedForm?.name ?? 'normal',
+              'types': e.resolvedForm?.types ?? const <String>[],
+              'isCaught': DexLogicHelper.isPokemonCaught(dex, e.uniqueId),
+              'isShiny': DexLogicHelper.isPokemonShiny(dex, e.uniqueId),
+              'isAlpha': dex.alphaIds.contains(e.uniqueId),
+            },
+          )
+          .toList(),
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>?> markPokemon(Map<String, dynamic> body) async {
+    await dexProvider.initialized;
+    final dexId = body['dexId']?.toString() ?? '';
+    final dex = dexProvider.userDexes.where((d) => d.id == dexId).firstOrNull;
+    if (dex == null) return null;
+
+    var uniqueId = body['uniqueId']?.toString().trim() ?? '';
+    final pokeId = (body['pokemonId'] as num?)?.toInt();
+    if (uniqueId.isEmpty && pokeId != null) {
+      final form = body['form']?.toString().trim() ?? 'normal';
+      final gender = body['gender']?.toString().trim();
+      uniqueId = gender != null && gender.isNotEmpty
+          ? '${pokeId}_${form}_$gender'
+          : '${pokeId}_$form';
+    }
+    if (uniqueId.isEmpty) return null;
+
+    final wantCaught = body['caught'] as bool?;
+    final wantShiny = body['shiny'] as bool?;
+    final wantAlpha = body['alpha'] as bool?;
+
+    _suppressNextDexBroadcast = true;
+    final currentCaught = DexLogicHelper.isPokemonCaught(dex, uniqueId);
+    final currentShiny = DexLogicHelper.isPokemonShiny(dex, uniqueId);
+
+    if (wantCaught != null && wantCaught != currentCaught) {
+      dexProvider.togglePokemon(dexId, uniqueId);
+    }
+    if (wantShiny != null && wantShiny != currentShiny) {
+      dexProvider.toggleShiny(dexId, uniqueId);
+    }
+    if (wantAlpha != null && wantAlpha != dex.alphaIds.contains(uniqueId)) {
+      await dexProvider.toggleAlpha(dexId, uniqueId);
+    }
+
+    return {
+      'dexId': dexId,
+      'uniqueId': uniqueId,
+      'isCaught': DexLogicHelper.isPokemonCaught(dex, uniqueId),
+      'isShiny': DexLogicHelper.isPokemonShiny(dex, uniqueId),
+      'isAlpha': dex.alphaIds.contains(uniqueId),
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> listFolders() async {
+    await dexProvider.initialized;
+    return {
+      'folders': dexProvider.folders.map((f) => f.toJson()).toList(),
+      'structure': dexProvider.structure,
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> createFolder(String title) async {
+    await dexProvider.initialized;
+    _suppressNextDexBroadcast = true;
+    final beforeIds = dexProvider.folders.map((f) => f.id).toSet();
+    dexProvider.createFolder(title, 'root');
+    final created = dexProvider.folders
+        .where((f) => !beforeIds.contains(f.id))
+        .firstOrNull;
+    return created?.toJson() ?? const {};
+  }
+
+  @override
+  Future<bool> deleteFolder(String folderId, {bool recursive = false}) async {
+    await dexProvider.initialized;
+    if (!dexProvider.folders.any((f) => f.id == folderId)) return false;
+    _suppressNextDexBroadcast = true;
+    await dexProvider.deleteFolder(folderId, recursive);
+    return true;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> searchPokemon(String query) async {
+    await dexProvider.initialized;
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return const [];
+    final numeric = q.startsWith('#') ? q.substring(1).trim() : q;
+    final id = int.tryParse(numeric);
+    final lang = settingsProvider.effectivePokemonLanguage;
+
+    return dexProvider.allPokemon
+        .where((p) {
+          if (id != null) return p.id == id;
+          return p.names.values.any((n) => n.toLowerCase().contains(q));
+        })
+        .take(30)
+        .map(
+          (p) => {
+            'id': p.id,
+            'name': p.getName(lang),
+            'nameDe': p.nameDe,
+            'nameEn': p.nameEn,
+            'names': p.names,
+            'captureRate': p.captureRate,
+            'eggGroups': p.eggGroups,
+          },
+        )
+        .toList();
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> listShinyHunts() async {
+    await shinyHuntProvider.initialized;
+    return shinyHuntProvider.hunts
+        .where((h) => h.deletedAt == 0)
+        .map((h) => h.toJson())
+        .toList();
+  }
+
+  @override
+  Future<Map<String, dynamic>> createShinyHunt(Map<String, dynamic> body) async {
+    await shinyHuntProvider.initialized;
+    final now = DateTime.now().toUtc();
+    final hunt = ShinyHunt(
+      id: body['id']?.toString() ?? const Uuid().v4(),
+      title: body['title']?.toString() ?? 'Shiny Hunt',
+      pokemonId: (body['pokemonId'] as num?)?.toInt() ?? 25,
+      pokemonName: body['pokemonName']?.toString() ?? 'Pikachu',
+      pokemonFormId: (body['pokemonFormId'] as num?)?.toInt(),
+      targetDexId: body['targetDexId']?.toString(),
+      targetUniqueId: body['targetUniqueId']?.toString(),
+      game: body['game']?.toString() ?? 'Scarlet',
+      generation: (body['generation'] as num?)?.toDouble() ?? 9.0,
+      method: body['method']?.toString() ?? 'Wild',
+      hasShinyCharm: (body['hasShinyCharm'] as bool?) ?? false,
+      baseOdds: (body['baseOdds'] as num?)?.toDouble() ?? 4096.0,
+      spawnsPerEncounter: (body['spawnsPerEncounter'] as num?)?.toInt() ?? 1,
+      incrementStep: (body['incrementStep'] as num?)?.toInt() ?? 1,
+      createdAt: now,
+      updatedAt: now,
+    );
+    _suppressNextHuntBroadcast = true;
+    await shinyHuntProvider.createHunt(hunt);
+    return hunt.toJson();
+  }
+
+  @override
+  Future<Map<String, dynamic>?> updateShinyHunt(
+    String id,
+    Map<String, dynamic> body,
+  ) async {
+    await shinyHuntProvider.initialized;
+    final existing = shinyHuntProvider.getHuntById(id);
+    if (existing == null) return null;
+    _suppressNextHuntBroadcast = true;
+    final updated = existing.copyWith(
+      title: body['title']?.toString(),
+      status: body['status']?.toString(),
+      notes: body['notes']?.toString(),
+      ballUsed: body['ballUsed']?.toString(),
+      incrementStep: (body['incrementStep'] as num?)?.toInt(),
+      updatedAt: DateTime.now().toUtc(),
+    );
+    await shinyHuntProvider.updateHunt(updated);
+    return updated.toJson();
+  }
+
+  @override
+  Future<bool> deleteShinyHunt(String id) async {
+    await shinyHuntProvider.initialized;
+    if (shinyHuntProvider.getHuntById(id) == null) return false;
+    _suppressNextHuntBroadcast = true;
+    await shinyHuntProvider.deleteHunt(id);
+    return true;
+  }
+
+  @override
+  Future<Map<String, dynamic>?> incrementShinyHunt({
+    String? huntId,
+    String? instanceId,
+    int step = 1,
+  }) async {
+    await shinyHuntProvider.initialized;
+    final target = (huntId != null && huntId.isNotEmpty)
+        ? shinyHuntProvider.getHuntById(huntId)
+        : shinyHuntProvider.activeHunts.firstOrNull;
+    if (target == null) return null;
+    _suppressNextHuntBroadcast = true;
+    if (step < 0) {
+      shinyHuntProvider.decrementAuto(target.id, delta: step.abs());
+    } else {
+      shinyHuntProvider.incrementAuto(
+        target.id,
+        delta: step,
+        resumeIfPaused: true,
+      );
+    }
+    return shinyHuntProvider.getHuntById(target.id)?.toJson();
+  }
+
+  @override
+  Future<Map<String, dynamic>?> addShinyPhase({
+    required String huntId,
+    int? caughtPokemonId,
+    String? caughtPokemonName,
+    int? encounters,
+    bool caught = false,
+  }) async {
+    await shinyHuntProvider.initialized;
+    final target = shinyHuntProvider.getHuntById(huntId);
+    if (target == null) return null;
+    _suppressNextHuntBroadcast = true;
+    await shinyHuntProvider.recordPhaseShiny(
+      huntId,
+      caughtPokemonId: caughtPokemonId,
+      caughtPokemonName: caughtPokemonName ?? 'Phase Shiny',
+    );
+    if (caught && caughtPokemonId != null && target.targetDexId != null) {
+      await dexProvider.markPokemonCaughtAndShiny(
+        target.targetDexId!,
+        '$caughtPokemonId',
+      );
+    }
+    return shinyHuntProvider.getHuntById(huntId)?.toJson();
+  }
+
+  @override
+  Future<Map<String, dynamic>> exportData({String format = 'json'}) async {
+    await dexProvider.initialized;
+    await shinyHuntProvider.initialized;
+    if (format == 'csv') {
+      final buf = StringBuffer('dex_id,title,region,caught_count,shiny_count\n');
+      for (final d in dexProvider.userDexes) {
+        final safeTitle = d.title.replaceAll('"', '""');
+        buf.writeln(
+          '${d.id},"$safeTitle",${d.region},${d.caughtIds.length},${d.shinyIds.length}',
+        );
+      }
+      return {'format': 'csv', 'content': buf.toString()};
+    }
+    return {
+      'format': 'json',
+      'dexes': dexProvider.userDexes.map((d) => d.toJson()).toList(),
+      'folders': dexProvider.folders.map((f) => f.toJson()).toList(),
+      'structure': dexProvider.structure,
+      'shiny_hunts': shinyHuntProvider.hunts.map((h) => h.toMap()).toList(),
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> triggerSync() async {
+    await dexProvider.syncCoordinator.executeSilentUpload();
+    return {'synced': true};
+  }
+
+  @override
+  Future<Map<String, dynamic>> getSettings() async => {
+    'uiLanguage': settingsProvider.currentLanguage,
+    'pokemonLanguage': settingsProvider.pokemonLanguage,
+    'effectivePokemonLanguage': settingsProvider.effectivePokemonLanguage,
+  };
+
+  @override
+  Future<Map<String, dynamic>> updateSettings(Map<String, dynamic> body) async {
+    _suppressNextSettingsBroadcast = true;
+    final uiLang = body['uiLanguage']?.toString();
+    if (uiLang != null && uiLang.isNotEmpty) {
+      settingsProvider.setLanguage(uiLang);
+    }
+    final pokeLang = body['pokemonLanguage']?.toString();
+    if (pokeLang != null && pokeLang.isNotEmpty) {
+      settingsProvider.setPokemonLanguage(pokeLang);
+    }
+    return getSettings();
+  }
+
+  @override
+  Future<Map<String, dynamic>> getTrackerStatus() async {
+    final svc = DesktopTrackerService.instance;
+    return {
+      'running': svc.isTrackingActive,
+      'paused': svc.isPausedNotifier.value,
+      'activeDexId': svc.activeDexId,
+      'window': svc.activeWindowNotifier.value?.title,
+    };
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> listTrackerWindows() async {
+    final windows = await WindowDetector().getOpenWindowsAsync();
+    return windows
+        .map(
+          (w) => {
+            'id': w.id,
+            'hwnd': w.hwnd,
+            'title': w.title,
+            'processName': w.processName,
+            'emulatorType': w.emulatorType.name,
+          },
+        )
+        .toList();
+  }
+
+  @override
+  Future<Map<String, dynamic>> startTracker(Map<String, dynamic> body) async {
+    return {
+      'running': DesktopTrackerService.instance.isTrackingActive,
+      'note': 'Use the Desktop Tracker screen or pre-configured source to stream OCR events.',
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> stopTracker() async {
+    await DesktopTrackerService.instance.stopTracking();
+    return {'running': false};
+  }
+}
