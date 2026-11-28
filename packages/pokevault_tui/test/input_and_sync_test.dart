@@ -45,6 +45,24 @@ void main() {
       final wheel = parser.parseBytes(utf8.encode('\x1b[<65;10;5M'));
       expect(wheel.first.mouseAction, TuiMouseAction.wheelDown);
 
+      // SGR press + release in one chunk emits only leftDown press
+      final pressRelease = parser.parseBytes(utf8.encode('\x1b[<0;15;8M\x1b[<0;15;8m'));
+      expect(pressRelease, hasLength(1));
+      expect(pressRelease.first.mouseAction, TuiMouseAction.leftDown);
+      expect(pressRelease.first.x, 14);
+      expect(pressRelease.first.y, 7);
+
+      // SGR left click with Ctrl modifier bit (16) and wheel with Shift modifier bit (4)
+      final modClick = parser.parseBytes(utf8.encode('\x1b[<16;5;3M'));
+      expect(modClick, hasLength(1));
+      expect(modClick.first.mouseAction, TuiMouseAction.leftDown);
+      expect(modClick.first.x, 4);
+      expect(modClick.first.y, 2);
+
+      final modWheel = parser.parseBytes(utf8.encode('\x1b[<68;5;3M'));
+      expect(modWheel, hasLength(1));
+      expect(modWheel.first.mouseAction, TuiMouseAction.wheelUp);
+
       // Shift+Tab, Home, End, Delete, modified xterm CSI arrows
       expect(parser.parseBytes(utf8.encode('\x1b[Z')), [const TuiInputEvent.key(TuiKey.shiftTab)]);
       expect(parser.parseBytes(utf8.encode('\x1b[H')), [const TuiInputEvent.key(TuiKey.home)]);
@@ -294,7 +312,8 @@ void main() {
       // Settings: Mouse toggle fires onMouseModeChanged, Pixel-Art cycles emblem->sprites->off
       app.handleInput(const TuiInputEvent.key(TuiKey.down)); // row 1: Mouse
       app.handleInput(const TuiInputEvent.key(TuiKey.enter));
-      expect(mouseEvents, [false]);
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter)); // toggle back ON
+      expect(mouseEvents, [false, true]);
       app.handleInput(const TuiInputEvent.key(TuiKey.down)); // row 2: Pixel-Art
       app.handleInput(const TuiInputEvent.key(TuiKey.enter)); // emblem -> sprites
       expect(app.config.tuiPixelArtMode, TuiPixelArtMode.sprites);
@@ -313,6 +332,23 @@ void main() {
       expect(app.renderFrameText(), contains('Pikachu'));
       app.handleInput(const TuiInputEvent.key(TuiKey.enter));
       expect(app.renderFrameText(), contains('Catch Calculator'));
+
+      // End-to-end parsed mouse click on Tab 3 ([3] Shiny Hunt) & Tab 5 ([5] Settings)
+      final parser = InputParser();
+      app.renderFrameText();
+      for (final ev in parser.parseBytes(utf8.encode('\x1b[<0;30;2M\x1b[<0;30;2m'))) {
+        app.handleInput(ev);
+      }
+      expect(app.renderFrameText(), contains('Shiny Hunt Counter'));
+
+      // Arrow keys navigate Hunt actions/list and Shift+Tab moves back to Home (Tab 2)
+      final beforeEnc = app.activeHunt!.currentEncounters;
+      app.handleInput(const TuiInputEvent.char('+'));
+      expect(app.activeHunt!.currentEncounters, beforeEnc + 1);
+      for (final ev in parser.parseBytes(utf8.encode('\x1b[Z'))) {
+        app.handleInput(ev);
+      }
+      expect(app.renderFrameText(), contains('Folders & Pokédexes'));
     });
   });
 }

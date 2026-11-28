@@ -296,25 +296,23 @@ class InputParser {
     final row = int.tryParse(parts[2]);
     if (btn == null || col == null || row == null) return null;
 
-    if (btn == 64) {
+    final px = (col - 1).clamp(0, 9999);
+    final py = (row - 1).clamp(0, 9999);
+
+    // Wheel up/down (bit 64 set, bit 0 differentiates up vs down; ignore modifier bits 4/8/16)
+    if ((btn & 64) != 0) {
       return TuiInputEvent.mouse(
-        mouseAction: TuiMouseAction.wheelUp,
-        x: (col - 1).clamp(0, 9999),
-        y: (row - 1).clamp(0, 9999),
+        mouseAction: (btn & 1) == 0 ? TuiMouseAction.wheelUp : TuiMouseAction.wheelDown,
+        x: px,
+        y: py,
       );
     }
-    if (btn == 65) {
-      return TuiInputEvent.mouse(
-        mouseAction: TuiMouseAction.wheelDown,
-        x: (col - 1).clamp(0, 9999),
-        y: (row - 1).clamp(0, 9999),
-      );
-    }
-    if (isPress && btn == 0) {
+    // Left mouse press (button bits 0..1 == 0, not motion bit 32; allow modifier bits 4/8/16)
+    if (isPress && (btn & 3) == 0 && (btn & 32) == 0) {
       return TuiInputEvent.mouse(
         mouseAction: TuiMouseAction.leftDown,
-        x: (col - 1).clamp(0, 9999),
-        y: (row - 1).clamp(0, 9999),
+        x: px,
+        y: py,
       );
     }
     return null;

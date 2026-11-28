@@ -60,8 +60,10 @@ Future<void> main(List<String> args) async {
 
   final cols = stdout.hasTerminal ? stdout.terminalColumns : 100;
   final rows = stdout.hasTerminal ? stdout.terminalLines : 30;
+  final winConsole = WindowsConsole();
 
   void applyMouseMode(bool enabled) {
+    winConsole.setMouseEnabled(enabled);
     stdout.write(enabled ? '\x1b[?1000h\x1b[?1006h' : '\x1b[?1006l\x1b[?1000l');
   }
 
@@ -104,22 +106,27 @@ Future<void> main(List<String> args) async {
   } catch (_) {}
 
   void enterTerminalModes() {
-    // Alternate screen, hide cursor, enable SGR mouse if configured
-    stdout.write('\x1b[?1049h\x1b[?25l');
-    if (app.config.tuiMouseEnabled) {
-      applyMouseMode(true);
-    }
-    // CRITICAL on Windows Dart VM: lineMode MUST be disabled BEFORE echoMode.
+    // CRITICAL on Windows Dart VM: lineMode MUST be disabled BEFORE echoMode,
+    // and WindowsConsole.enterRawMode MUST run AFTER Dart's setters so
+    // ENABLE_VIRTUAL_TERMINAL_INPUT & ENABLE_MOUSE_INPUT stay active.
     try {
       stdin.lineMode = false;
     } catch (_) {}
     try {
       stdin.echoMode = false;
     } catch (_) {}
+    winConsole.enterRawMode(mouseEnabled: app.config.tuiMouseEnabled);
+
+    // Alternate screen, hide cursor, enable SGR mouse if configured
+    stdout.write('\x1b[?1049h\x1b[?25l');
+    if (app.config.tuiMouseEnabled) {
+      stdout.write('\x1b[?1000h\x1b[?1006h');
+    }
   }
 
   void restoreTerminalModes() {
     stdout.write('\x1b[?1006l\x1b[?1000l\x1b[?25h\x1b[?1049l\x1b[0m');
+    winConsole.restore();
     try {
       stdin.echoMode = prevEcho;
     } catch (_) {}
