@@ -14,7 +14,8 @@ Future<void> main(List<String> args) async {
     ..addOption('host', help: 'Optional API server host/IP override (e.g. 127.0.0.1).')
     ..addOption('port', help: 'Optional API server port override (e.g. 59123).')
     ..addOption('token', help: 'Optional API Bearer token override.')
-    ..addOption('style', allowed: ['modern', 'purist', 'classic', 'high-contrast'], help: 'Override TUI render profile.');
+    ..addOption('style', allowed: ['modern', 'purist', 'classic', 'high-contrast'], help: 'Override TUI render profile.')
+    ..addOption('pixel-art', allowed: ['off', 'emblem', 'sprites'], help: 'Override detail-panel pixel-art mode.');
 
   ArgResults parsed;
   try {
@@ -43,6 +44,7 @@ Future<void> main(List<String> args) async {
   final noColorEnv = Platform.environment.containsKey(AppIdentity.noColorEnvVar);
   final noColor = (parsed['no-color'] as bool) || noColorEnv;
   final styleStr = parsed['style'] as String?;
+  final pixelArtStr = parsed['pixel-art'] as String?;
   final hostOpt = parsed['host'] as String?;
   final portOpt = int.tryParse((parsed['port'] as String?) ?? '');
   final tokenOpt = parsed['token'] as String?;
@@ -59,22 +61,27 @@ Future<void> main(List<String> args) async {
   final cols = stdout.hasTerminal ? stdout.terminalColumns : 100;
   final rows = stdout.hasTerminal ? stdout.terminalLines : 30;
 
+  void applyMouseMode(bool enabled) {
+    stdout.write(enabled ? '\x1b[?1000h\x1b[?1006h' : '\x1b[?1006l\x1b[?1000l');
+  }
+
   final app = TuiApp(
     databaseDirectory: dbDir,
     forceOffline: parsed['offline'] as bool,
     noColorOverride: noColor,
     styleOverride: styleStr != null ? TuiStyle.fromId(styleStr) : null,
+    pixelArtOverride: pixelArtStr != null ? TuiPixelArtMode.fromId(pixelArtStr) : null,
     overrideApiUri: overrideUri,
     overrideToken: tokenOpt,
     width: cols,
     height: rows,
     onAnsiFrame: (ansi) => stdout.write(ansi),
+    onMouseModeChanged: applyMouseMode,
   );
 
   await app.initialize();
 
   if (!stdin.hasTerminal) {
-    // Non-interactive fallback: print plain snapshot and exit cleanly
     stdout.writeln(app.renderFrameText());
     await app.dispose();
     exit(0);
@@ -84,32 +91,40 @@ Future<void> main(List<String> args) async {
   StreamSubscription<List<int>>? stdinSub;
   StreamSubscription<ProcessSignal>? sigintSub;
   Timer? resizeTimer;
+  Timer? escapeFlushTimer;
   final exitCompleter = Completer<void>();
 
   var prevEcho = true;
   var prevLine = true;
   try {
-    prevEcho = stdin.echoMode;
     prevLine = stdin.lineMode;
+  } catch (_) {}
+  try {
+    prevEcho = stdin.echoMode;
   } catch (_) {}
 
   void enterTerminalModes() {
     // Alternate screen, hide cursor, enable SGR mouse if configured
     stdout.write('\x1b[?1049h\x1b[?25l');
     if (app.config.tuiMouseEnabled) {
-      stdout.write('\x1b[?1000h\x1b[?1006h');
+      applyMouseMode(true);
     }
+    // CRITICAL on Windows Dart VM: lineMode MUST be disabled BEFORE echoMode.
+    try {
+      stdin.lineMode = false;
+    } catch (_) {}
     try {
       stdin.echoMode = false;
-      stdin.lineMode = false;
     } catch (_) {}
   }
 
   void restoreTerminalModes() {
     stdout.write('\x1b[?1006l\x1b[?1000l\x1b[?25h\x1b[?1049l\x1b[0m');
     try {
-      stdin.lineMode = prevLine;
       stdin.echoMode = prevEcho;
+    } catch (_) {}
+    try {
+      stdin.lineMode = prevLine;
     } catch (_) {}
   }
 
@@ -131,8 +146,21 @@ Future<void> main(List<String> args) async {
     });
 
     stdinSub = stdin.listen((bytes) {
+      escapeFlushTimer?.cancel();
       for (final ev in inputParser.parseBytes(bytes)) {
         app.handleInput(ev);
+      }
+      if (inputParser.hasPending) {
+        escapeFlushTimer = Timer(const Duration(milliseconds: 50), () {
+          for (final ev in inputParser.flushPending()) {
+            app.handleInput(ev);
+          }
+          if (app.shouldQuit) {
+            if (!exitCompleter.isCompleted) exitCompleter.complete();
+          } else {
+            app.render();
+          }
+        });
       }
       if (app.shouldQuit) {
         if (!exitCompleter.isCompleted) exitCompleter.complete();
@@ -143,6 +171,7 @@ Future<void> main(List<String> args) async {
 
     await exitCompleter.future;
   } finally {
+    escapeFlushTimer?.cancel();
     resizeTimer?.cancel();
     await stdinSub?.cancel();
     await sigintSub?.cancel();

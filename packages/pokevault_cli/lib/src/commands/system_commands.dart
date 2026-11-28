@@ -447,6 +447,7 @@ class _ConfigGetCommand extends Command<int> {
       'tui.style' || 'tuiStyle' => cfg.tuiStyle.id,
       'tui.mouse' || 'tuiMouseEnabled' => '${cfg.tuiMouseEnabled}',
       'tui.pixelArt' || 'tuiPixelArtEnabled' => '${cfg.tuiPixelArtEnabled}',
+      'tui.pixelArtMode' || 'tuiPixelArtMode' => cfg.tuiPixelArtMode.id,
       'ui.language' || 'uiLanguage' => cfg.uiLanguage,
       'pokemon.language' || 'pokemonLanguage' => cfg.pokemonLanguage,
       'output.json' || 'defaultOutputJson' => '${cfg.defaultOutputJson}',
@@ -487,6 +488,8 @@ class _ConfigSetCommand extends Command<int> {
         cfg.tuiMouseEnabled = val.toLowerCase() == 'true';
       case 'tui.pixelArt' || 'tuiPixelArtEnabled':
         cfg.tuiPixelArtEnabled = val.toLowerCase() == 'true';
+      case 'tui.pixelArtMode' || 'tuiPixelArtMode':
+        cfg.tuiPixelArtMode = TuiPixelArtMode.fromId(val);
       case 'ui.language' || 'uiLanguage':
         cfg.uiLanguage = val;
       case 'pokemon.language' || 'pokemonLanguage':

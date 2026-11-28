@@ -9,11 +9,15 @@ enum TuiKey {
   right,
   enter,
   tab,
+  shiftTab,
   backspace,
   escape,
   ctrlC,
   pageUp,
   pageDown,
+  home,
+  end,
+  delete,
 }
 
 enum TuiMouseAction { none, leftDown, wheelUp, wheelDown }
@@ -58,9 +62,27 @@ class TuiInputEvent {
 }
 
 /// Parses raw terminal stdin byte streams into structured keyboard & SGR mouse events.
+/// Buffers incomplete escape/scan sequences cleanly across chunk boundaries.
 class InputParser {
-  List<TuiInputEvent> parseBytes(List<int> bytes) {
-    if (bytes.isEmpty) return const [];
+  final List<int> _pending = [];
+
+  bool get hasPending => _pending.isNotEmpty;
+
+  List<TuiInputEvent> flushPending() {
+    if (_pending.isEmpty) return const [];
+    final hadEsc = _pending.first == 27;
+    _pending.clear();
+    if (hadEsc) {
+      return const [TuiInputEvent.key(TuiKey.escape)];
+    }
+    return const [];
+  }
+
+  List<TuiInputEvent> parseBytes(List<int> incoming) {
+    if (incoming.isEmpty && _pending.isEmpty) return const [];
+    final bytes = _pending.isEmpty ? incoming : [..._pending, ...incoming];
+    _pending.clear();
+
     final events = <TuiInputEvent>[];
     var i = 0;
 
@@ -89,7 +111,11 @@ class InputParser {
       }
 
       // Windows console raw scan code prefix (0x00 or 0xE0 followed by scan code)
-      if ((b == 0x00 || b == 0xE0) && i + 1 < bytes.length) {
+      if (b == 0x00 || b == 0xE0) {
+        if (i + 1 >= bytes.length) {
+          _pending.add(b);
+          break;
+        }
         final scan = bytes[i + 1];
         final mapped = switch (scan) {
           72 => TuiKey.up,
@@ -98,6 +124,9 @@ class InputParser {
           77 => TuiKey.right,
           73 => TuiKey.pageUp,
           81 => TuiKey.pageDown,
+          71 => TuiKey.home,
+          79 => TuiKey.end,
+          83 => TuiKey.delete,
           _ => TuiKey.none,
         };
         if (mapped != TuiKey.none) {
@@ -109,17 +138,24 @@ class InputParser {
 
       if (b == 27) {
         if (i + 1 >= bytes.length) {
-          events.add(const TuiInputEvent.key(TuiKey.escape));
-          i++;
-          continue;
+          _pending.add(27);
+          break;
         }
-        // SS3 sequences (ESC O A/B/C/D) used by Windows cmd.exe / application cursor mode
-        if (bytes[i + 1] == 79 && i + 2 < bytes.length) {
+
+        final next = bytes[i + 1];
+        // SS3 sequences (ESC O A/B/C/D/H/F)
+        if (next == 79) {
+          if (i + 2 >= bytes.length) {
+            _pending.addAll(bytes.sublist(i));
+            break;
+          }
           final ss3 = switch (bytes[i + 2]) {
             65 => TuiKey.up,
             66 => TuiKey.down,
             67 => TuiKey.right,
             68 => TuiKey.left,
+            72 => TuiKey.home,
+            70 => TuiKey.end,
             _ => TuiKey.none,
           };
           if (ss3 != TuiKey.none) {
@@ -127,56 +163,66 @@ class InputParser {
             i += 3;
             continue;
           }
+          events.add(const TuiInputEvent.key(TuiKey.escape));
+          i++;
+          continue;
         }
-        if (bytes[i + 1] == 91 && i + 2 < bytes.length) {
+
+        // CSI sequences: ESC [ ...
+        if (next == 91) {
+          if (i + 2 >= bytes.length) {
+            _pending.addAll(bytes.sublist(i));
+            break;
+          }
+
           // SGR Mouse sequence: ESC [ < btn ; x ; y M/m
           if (bytes[i + 2] == 60) {
             final endIdx = _findMouseTerminator(bytes, i + 3);
-            if (endIdx != -1) {
-              final raw = ascii.decode(
-                bytes.sublist(i + 3, endIdx),
-                allowInvalid: true,
-              );
-              final isPress = bytes[endIdx] == 77; // 'M'
-              final parsed = _parseSgrMouse(raw, isPress);
-              if (parsed != null) events.add(parsed);
-              i = endIdx + 1;
+            if (endIdx == -1) {
+              if (bytes.length - i < 32) {
+                _pending.addAll(bytes.sublist(i));
+                break;
+              }
+              events.add(const TuiInputEvent.key(TuiKey.escape));
+              i++;
               continue;
             }
+            final raw = ascii.decode(
+              bytes.sublist(i + 3, endIdx),
+              allowInvalid: true,
+            );
+            final isPress = bytes[endIdx] == 77; // 'M'
+            final parsed = _parseSgrMouse(raw, isPress);
+            if (parsed != null) events.add(parsed);
+            i = endIdx + 1;
+            continue;
           }
 
-          final code = bytes[i + 2];
-          if (code == 65) {
-            events.add(const TuiInputEvent.key(TuiKey.up));
-            i += 3;
+          // General CSI sequence ends with a byte in 0x40..0x7E
+          final finalIdx = _findCsiFinalByte(bytes, i + 2);
+          if (finalIdx == -1) {
+            if (bytes.length - i < 24) {
+              _pending.addAll(bytes.sublist(i));
+              break;
+            }
+            events.add(const TuiInputEvent.key(TuiKey.escape));
+            i++;
             continue;
           }
-          if (code == 66) {
-            events.add(const TuiInputEvent.key(TuiKey.down));
-            i += 3;
-            continue;
+
+          final params = ascii.decode(
+            bytes.sublist(i + 2, finalIdx),
+            allowInvalid: true,
+          );
+          final finalByte = bytes[finalIdx];
+          final mapped = _mapCsi(params, finalByte);
+          if (mapped != TuiKey.none) {
+            events.add(TuiInputEvent.key(mapped));
           }
-          if (code == 67) {
-            events.add(const TuiInputEvent.key(TuiKey.right));
-            i += 3;
-            continue;
-          }
-          if (code == 68) {
-            events.add(const TuiInputEvent.key(TuiKey.left));
-            i += 3;
-            continue;
-          }
-          if (code == 53 && i + 3 < bytes.length && bytes[i + 3] == 126) {
-            events.add(const TuiInputEvent.key(TuiKey.pageUp));
-            i += 4;
-            continue;
-          }
-          if (code == 54 && i + 3 < bytes.length && bytes[i + 3] == 126) {
-            events.add(const TuiInputEvent.key(TuiKey.pageDown));
-            i += 4;
-            continue;
-          }
+          i = finalIdx + 1;
+          continue;
         }
+
         events.add(const TuiInputEvent.key(TuiKey.escape));
         i++;
         continue;
@@ -193,6 +239,46 @@ class InputParser {
     }
 
     return events;
+  }
+
+  static int _findCsiFinalByte(List<int> bytes, int start) {
+    for (var j = start; j < bytes.length; j++) {
+      final b = bytes[j];
+      if (b >= 0x40 && b <= 0x7E) return j;
+      if (b < 0x20 || b > 0x3F) return -1;
+    }
+    return -1;
+  }
+
+  static TuiKey _mapCsi(String params, int finalByte) {
+    switch (finalByte) {
+      case 65: // A
+        return TuiKey.up;
+      case 66: // B
+        return TuiKey.down;
+      case 67: // C
+        return TuiKey.right;
+      case 68: // D
+        return TuiKey.left;
+      case 72: // H
+        return TuiKey.home;
+      case 70: // F
+        return TuiKey.end;
+      case 90: // Z (Shift+Tab)
+        return TuiKey.shiftTab;
+      case 126: // ~
+        final code = params.split(';').first;
+        return switch (code) {
+          '1' || '7' => TuiKey.home,
+          '3' => TuiKey.delete,
+          '4' || '8' => TuiKey.end,
+          '5' => TuiKey.pageUp,
+          '6' => TuiKey.pageDown,
+          _ => TuiKey.none,
+        };
+      default:
+        return TuiKey.none;
+    }
   }
 
   static int _findMouseTerminator(List<int> bytes, int start) {

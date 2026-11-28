@@ -6,6 +6,7 @@ class TerminalCell {
   RgbColor? bg;
   bool bold;
   bool dim;
+  bool isContinuation;
 
   TerminalCell({
     this.char = ' ',
@@ -13,10 +14,17 @@ class TerminalCell {
     this.bg,
     this.bold = false,
     this.dim = false,
+    this.isContinuation = false,
   });
 
-  TerminalCell copy() =>
-      TerminalCell(char: char, fg: fg, bg: bg, bold: bold, dim: dim);
+  TerminalCell copy() => TerminalCell(
+    char: char,
+    fg: fg,
+    bg: bg,
+    bold: bold,
+    dim: dim,
+    isContinuation: isContinuation,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -25,13 +33,14 @@ class TerminalCell {
       other.fg == fg &&
       other.bg == bg &&
       other.bold == bold &&
-      other.dim == dim;
+      other.dim == dim &&
+      other.isContinuation == isContinuation;
 
   @override
-  int get hashCode => Object.hash(char, fg, bg, bold, dim);
+  int get hashCode => Object.hash(char, fg, bg, bold, dim, isContinuation);
 }
 
-/// Double-buffered 2D terminal cell grid with flicker-free ANSI diff emission.
+/// Double-buffered 2D terminal cell grid with wide-glyph tracking and flicker-free ANSI diff emission.
 class TerminalBuffer {
   int width;
   int height;
@@ -43,6 +52,37 @@ class TerminalBuffer {
     : width = width < 1 ? 1 : width,
       height = height < 1 ? 1 : height {
     _allocate();
+  }
+
+  /// Returns terminal column display width (2 for CJK/Hangul/Fullwidth glyphs, 1 otherwise).
+  static int runeDisplayWidth(int r) {
+    if (r < 0x1100) return 1;
+    if ((r >= 0x1100 && r <= 0x115F) ||
+        r == 0x2329 ||
+        r == 0x232A ||
+        (r >= 0x2E80 && r <= 0x303E) ||
+        (r >= 0x3040 && r <= 0x33FF) ||
+        (r >= 0x3400 && r <= 0x4DBF) ||
+        (r >= 0x4E00 && r <= 0xA4CF) ||
+        (r >= 0xAC00 && r <= 0xD7A3) ||
+        (r >= 0xF900 && r <= 0xFAFF) ||
+        (r >= 0xFE10 && r <= 0xFE6F) ||
+        (r >= 0xFF01 && r <= 0xFF60) ||
+        (r >= 0xFFE0 && r <= 0xFFE6) ||
+        (r >= 0x1F300 && r <= 0x1FAFF) ||
+        (r >= 0x20000 && r <= 0x3FFFF)) {
+      return 2;
+    }
+    return 1;
+  }
+
+  /// Computes total terminal column width of [text].
+  static int textDisplayWidth(String text) {
+    var total = 0;
+    for (final r in text.runes) {
+      total += runeDisplayWidth(r);
+    }
+    return total;
   }
 
   void _allocate() {
@@ -67,6 +107,7 @@ class TerminalBuffer {
       cell.bg = bg;
       cell.bold = false;
       cell.dim = false;
+      cell.isContinuation = false;
     }
   }
 
@@ -78,15 +119,17 @@ class TerminalBuffer {
     RgbColor? bg,
     bool bold = false,
     bool dim = false,
+    bool isContinuation = false,
   }) {
     if (x < 0 || y < 0 || x >= width || y >= height) return;
     final idx = y * width + x;
     final cell = _back[idx];
-    cell.char = ch.isEmpty ? ' ' : ch;
+    cell.char = isContinuation ? '' : (ch.isEmpty ? ' ' : ch);
     cell.fg = fg;
     cell.bg = bg;
     cell.bold = bold;
     cell.dim = dim;
+    cell.isContinuation = isContinuation;
   }
 
   void drawText(
@@ -103,7 +146,8 @@ class TerminalBuffer {
     final limit = maxWidth != null ? (x + maxWidth).clamp(0, width) : width;
     var col = x;
     for (final rune in text.runes) {
-      if (col >= limit) break;
+      final w = runeDisplayWidth(rune);
+      if (col + w > limit) break;
       if (col >= 0) {
         setCell(
           col,
@@ -114,8 +158,20 @@ class TerminalBuffer {
           bold: bold,
           dim: dim,
         );
+        if (w == 2 && col + 1 < limit) {
+          setCell(
+            col + 1,
+            y,
+            '',
+            fg: fg,
+            bg: bg,
+            bold: bold,
+            dim: dim,
+            isContinuation: true,
+          );
+        }
       }
-      col++;
+      col += w;
     }
   }
 
@@ -133,6 +189,59 @@ class TerminalBuffer {
         setCell(col, row, char, fg: fg, bg: bg);
       }
     }
+  }
+
+  void drawHorizontalLine(
+    int x,
+    int y,
+    int w, {
+    String char = '─',
+    RgbColor? fg,
+    RgbColor? bg,
+  }) {
+    if (y < 0 || y >= height || w <= 0) return;
+    for (var col = x; col < x + w; col++) {
+      setCell(col, y, char, fg: fg, bg: bg);
+    }
+  }
+
+  void drawProgressBar(
+    int x,
+    int y,
+    int barWidth,
+    double ratio, {
+    required RgbColor fillFg,
+    required RgbColor emptyFg,
+    RgbColor? bg,
+  }) {
+    if (barWidth <= 0 || y < 0 || y >= height) return;
+    final clamped = ratio.clamp(0.0, 1.0);
+    final filled = (clamped * barWidth).round().clamp(0, barWidth);
+    for (var i = 0; i < barWidth; i++) {
+      final isFill = i < filled;
+      setCell(
+        x + i,
+        y,
+        isFill ? '█' : '░',
+        fg: isFill ? fillFg : emptyFg,
+        bg: bg,
+      );
+    }
+  }
+
+  int drawBadge(
+    int x,
+    int y,
+    String text, {
+    required RgbColor fg,
+    required RgbColor bg,
+    bool bold = true,
+    int? maxWidth,
+  }) {
+    final padded = ' $text ';
+    drawText(x, y, padded, fg: fg, bg: bg, bold: bold, maxWidth: maxWidth);
+    final drawn = textDisplayWidth(padded);
+    return maxWidth != null ? drawn.clamp(0, maxWidth) : drawn;
   }
 
   void drawBox(
@@ -179,7 +288,10 @@ class TerminalBuffer {
     final sb = StringBuffer();
     for (var row = 0; row < height; row++) {
       for (var col = 0; col < width; col++) {
-        sb.write(_back[row * width + col].char);
+        final cell = _back[row * width + col];
+        if (!cell.isContinuation) {
+          sb.write(cell.char);
+        }
       }
       if (row < height - 1) sb.writeln();
     }
@@ -212,6 +324,10 @@ class TerminalBuffer {
         final prev = _front[idx];
 
         if (!forceFullRedraw && next == prev) continue;
+        if (next.isContinuation) {
+          _front[idx] = next.copy();
+          continue;
+        }
 
         if (lastY != y || lastX != x - 1) {
           out.write('\x1b[${y + 1};${x + 1}H');
@@ -250,7 +366,10 @@ class TerminalBuffer {
 
         out.write(next.char);
         _front[idx] = next.copy();
-        lastX = x;
+        final cellWidth = next.char.runes.isEmpty
+            ? 1
+            : runeDisplayWidth(next.char.runes.first);
+        lastX = x + cellWidth - 1;
         lastY = y;
       }
     }

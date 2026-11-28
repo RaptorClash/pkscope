@@ -42,6 +42,7 @@ void main() {
       final cfg = CliConfig.defaults();
       expect(cfg.tuiStyle, TuiStyle.modern);
       expect(cfg.tuiMouseEnabled, isTrue);
+      expect(cfg.tuiPixelArtMode, TuiPixelArtMode.emblem);
       expect(cfg.tuiPixelArtEnabled, isTrue);
       expect(cfg.defaultOutputJson, isFalse);
       expect(cfg.uiLanguage, 'de');
@@ -49,25 +50,59 @@ void main() {
       expect(cfg.aliases, isEmpty);
     });
 
-    test('round-trips JSON serialization losslessly', () {
+    test('round-trips JSON serialization losslessly including TuiPixelArtMode', () {
       final cfg = CliConfig(
         tuiStyle: TuiStyle.classic,
         tuiMouseEnabled: false,
-        tuiPixelArtEnabled: false,
+        tuiPixelArtMode: TuiPixelArtMode.sprites,
         defaultOutputJson: true,
         uiLanguage: 'en',
         pokemonLanguage: 'ja',
         aliases: {'f': 'mark --caught', 's': 'shiny inc'},
       );
 
-      final parsed = CliConfig.fromJson(cfg.toJson());
+      final json = cfg.toJson();
+      expect(json['tuiPixelArtMode'], 'sprites');
+      expect(json['tuiPixelArtEnabled'], isTrue);
+
+      final parsed = CliConfig.fromJson(json);
       expect(parsed.tuiStyle, TuiStyle.classic);
       expect(parsed.tuiMouseEnabled, isFalse);
-      expect(parsed.tuiPixelArtEnabled, isFalse);
+      expect(parsed.tuiPixelArtMode, TuiPixelArtMode.sprites);
+      expect(parsed.tuiPixelArtEnabled, isTrue);
       expect(parsed.defaultOutputJson, isTrue);
       expect(parsed.uiLanguage, 'en');
       expect(parsed.pokemonLanguage, 'ja');
       expect(parsed.aliases, {'f': 'mark --caught', 's': 'shiny inc'});
+    });
+
+    test('maintains backward compatibility with legacy tuiPixelArtEnabled JSON flag', () {
+      final legacyOff = CliConfig.fromJson({'tuiPixelArtEnabled': false});
+      expect(legacyOff.tuiPixelArtMode, TuiPixelArtMode.off);
+      expect(legacyOff.tuiPixelArtEnabled, isFalse);
+
+      final legacyOn = CliConfig.fromJson({'tuiPixelArtEnabled': true});
+      expect(legacyOn.tuiPixelArtMode, TuiPixelArtMode.emblem);
+      expect(legacyOn.tuiPixelArtEnabled, isTrue);
+
+      final cfg = CliConfig.defaults();
+      cfg.tuiPixelArtEnabled = false;
+      expect(cfg.tuiPixelArtMode, TuiPixelArtMode.off);
+      cfg.tuiPixelArtEnabled = true;
+      expect(cfg.tuiPixelArtMode, TuiPixelArtMode.emblem);
+      expect(TuiPixelArtMode.fromId('sprites'), TuiPixelArtMode.sprites);
+      expect(TuiPixelArtMode.fromId('unknown'), TuiPixelArtMode.emblem);
+    });
+
+    test('CoreI18n resolves DE and EN filter and modal keys cleanly', () {
+      expect(CoreI18n.tr('de', 'filter_all'), isNot('filter_all'));
+      expect(CoreI18n.tr('de', 'filter_caught'), isNot('filter_caught'));
+      expect(CoreI18n.tr('de', 'filter_missing'), isNot('filter_missing'));
+      expect(CoreI18n.tr('de', 'filter_shiny'), isNot('filter_shiny'));
+      expect(CoreI18n.tr('de', 'modal_create_dex'), isNot('modal_create_dex'));
+      expect(CoreI18n.tr('en', 'modal_create_dex'), isNot('modal_create_dex'));
+      expect(CoreI18n.tr('en', 'btn_confirm'), isNot('btn_confirm'));
+      expect(CoreI18n.tr('en', 'btn_cancel'), isNot('btn_cancel'));
     });
 
     test('rejects invalid aliases, built-in collisions, duplicates, and loops', () {

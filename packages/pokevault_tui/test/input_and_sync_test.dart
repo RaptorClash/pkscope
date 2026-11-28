@@ -44,6 +44,26 @@ void main() {
       // SGR mouse wheel down (button 65)
       final wheel = parser.parseBytes(utf8.encode('\x1b[<65;10;5M'));
       expect(wheel.first.mouseAction, TuiMouseAction.wheelDown);
+
+      // Shift+Tab, Home, End, Delete, modified xterm CSI arrows
+      expect(parser.parseBytes(utf8.encode('\x1b[Z')), [const TuiInputEvent.key(TuiKey.shiftTab)]);
+      expect(parser.parseBytes(utf8.encode('\x1b[H')), [const TuiInputEvent.key(TuiKey.home)]);
+      expect(parser.parseBytes(utf8.encode('\x1b[F')), [const TuiInputEvent.key(TuiKey.end)]);
+      expect(parser.parseBytes(utf8.encode('\x1b[3~')), [const TuiInputEvent.key(TuiKey.delete)]);
+      expect(parser.parseBytes(utf8.encode('\x1b[1;5A')), [const TuiInputEvent.key(TuiKey.up)]);
+      expect(parser.parseBytes([0xE0, 71]), [const TuiInputEvent.key(TuiKey.home)]);
+      expect(parser.parseBytes([0xE0, 79]), [const TuiInputEvent.key(TuiKey.end)]);
+      expect(parser.parseBytes([0xE0, 83]), [const TuiInputEvent.key(TuiKey.delete)]);
+
+      // Fragmented escape sequence across multiple chunks does not emit spurious Escape
+      expect(parser.parseBytes([27]), isEmpty);
+      expect(parser.parseBytes([91]), isEmpty);
+      expect(parser.parseBytes([65]), [const TuiInputEvent.key(TuiKey.up)]);
+
+      // Standalone Escape flushes cleanly
+      expect(parser.parseBytes([27]), isEmpty);
+      expect(parser.hasPending, isTrue);
+      expect(parser.flushPending(), [const TuiInputEvent.key(TuiKey.escape)]);
     });
   });
 
@@ -204,6 +224,95 @@ void main() {
       expect(app.config.uiLanguage, isNot('de'));
       final nextSettings = app.renderFrameText();
       expect(nextSettings, contains('Settings'));
+    });
+
+    test('supports filters, Shift+Tab, modals, runtime mouse callback, and extreme sizes', () async {
+      final mouseEvents = <bool>[];
+      final app = TuiApp(
+        databaseDirectory: tempDir.path,
+        forceOffline: true,
+        width: 110,
+        height: 34,
+        onMouseModeChanged: mouseEvents.add,
+      );
+      await app.initialize();
+      addTearDown(app.dispose);
+
+      // Empty state across all tabs & extreme terminal sizes renders cleanly
+      for (final (w, h) in [(40, 12), (60, 18), (120, 40), (200, 60)]) {
+        app.resize(w, h);
+        for (var tab = 0; tab < 5; tab++) {
+          app.handleInput(TuiInputEvent.char('${tab + 1}'));
+          expect(app.renderFrameText(), isNotEmpty);
+        }
+      }
+      app.resize(110, 34);
+
+      // Create Dex via Home modal ([n] -> type name -> Enter)
+      app.handleInput(const TuiInputEvent.char('2')); // Home
+      app.handleInput(const TuiInputEvent.char('n'));
+      expect(app.renderFrameText(), contains('Neuen Pokédex erstellen'));
+      for (final ch in 'Modal Kanto'.split('')) {
+        app.handleInput(TuiInputEvent.char(ch));
+      }
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      await app.flushPendingWrites();
+      expect(app.dexes.any((d) => d.title == 'Modal Kanto'), isTrue);
+
+      // Rename Dex via modal ([r])
+      app.handleInput(const TuiInputEvent.char('r'));
+      app.handleInput(const TuiInputEvent.char('!'));
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      await app.flushPendingWrites();
+      expect(app.dexes.any((d) => d.title == 'Modal Kanto!'), isTrue);
+
+      // Create Folder via modal ([f])
+      app.handleInput(const TuiInputEvent.char('f'));
+      for (final ch in 'Favs'.split('')) {
+        app.handleInput(TuiInputEvent.char(ch));
+      }
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      await app.flushPendingWrites();
+      expect(app.renderFrameText(), contains('Favs'));
+
+      // Pokédex tab: catch, alpha toggle, filter cycling, Shift+Tab
+      app.handleInput(const TuiInputEvent.char('1'));
+      app.handleInput(const TuiInputEvent.char(' ')); // catch #25
+      app.handleInput(const TuiInputEvent.char('a')); // toggle alpha #25
+      expect(app.activeDex?.alphaIds, contains('25'));
+      app.handleInput(const TuiInputEvent.char('f')); // caught -> shows Pikachu
+      expect(app.renderFrameText(), contains('Pikachu'));
+      app.handleInput(const TuiInputEvent.char('f')); // missing -> Pikachu hidden
+      expect(app.renderFrameText(), isNot(contains('#025')));
+      app.handleInput(const TuiInputEvent.char('f')); // shiny
+      app.handleInput(const TuiInputEvent.char('f')); // all
+
+      // Shift+Tab cycles backwards (0 -> 4 Settings)
+      app.handleInput(const TuiInputEvent.key(TuiKey.shiftTab));
+      expect(app.renderFrameText(), contains('Einstellungen'));
+
+      // Settings: Mouse toggle fires onMouseModeChanged, Pixel-Art cycles emblem->sprites->off
+      app.handleInput(const TuiInputEvent.key(TuiKey.down)); // row 1: Mouse
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      expect(mouseEvents, [false]);
+      app.handleInput(const TuiInputEvent.key(TuiKey.down)); // row 2: Pixel-Art
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter)); // emblem -> sprites
+      expect(app.config.tuiPixelArtMode, TuiPixelArtMode.sprites);
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter)); // sprites -> off
+      expect(app.config.tuiPixelArtMode, TuiPixelArtMode.off);
+
+      // Shiny Hunt modal ([n] on Tab 3) & Tools Pokémon Picker ([p] on Tab 4)
+      app.handleInput(const TuiInputEvent.char('3'));
+      app.handleInput(const TuiInputEvent.char('n'));
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      await app.flushPendingWrites();
+      expect(app.hunts, isNotEmpty);
+
+      app.handleInput(const TuiInputEvent.char('4'));
+      app.handleInput(const TuiInputEvent.char('p'));
+      expect(app.renderFrameText(), contains('Pikachu'));
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      expect(app.renderFrameText(), contains('Catch Calculator'));
     });
   });
 }

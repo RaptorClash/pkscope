@@ -24,11 +24,31 @@ enum TuiStyle {
   }
 }
 
+/// Detail-panel visual preview mode for the TUI.
+enum TuiPixelArtMode {
+  off('off'),
+  emblem('emblem'),
+  sprites('sprites');
+
+  final String id;
+  const TuiPixelArtMode(this.id);
+
+  static TuiPixelArtMode fromId(String? value) {
+    final normalized = (value ?? '').trim().toLowerCase();
+    for (final mode in TuiPixelArtMode.values) {
+      if (mode.id == normalized || mode.name.toLowerCase() == normalized) {
+        return mode;
+      }
+    }
+    return TuiPixelArtMode.emblem;
+  }
+}
+
 /// Persistent CLI/TUI configuration stored alongside portable app data (`cli_config.json`).
 class CliConfig {
   TuiStyle tuiStyle;
   bool tuiMouseEnabled;
-  bool tuiPixelArtEnabled;
+  TuiPixelArtMode tuiPixelArtMode;
   bool defaultOutputJson;
   String uiLanguage;
   String pokemonLanguage;
@@ -37,12 +57,28 @@ class CliConfig {
   CliConfig({
     this.tuiStyle = TuiStyle.modern,
     this.tuiMouseEnabled = true,
-    this.tuiPixelArtEnabled = true,
+    TuiPixelArtMode? tuiPixelArtMode,
+    bool? tuiPixelArtEnabled,
     this.defaultOutputJson = false,
     this.uiLanguage = 'de',
     this.pokemonLanguage = 'auto',
     Map<String, String>? aliases,
-  }) : aliases = Map<String, String>.from(aliases ?? const {});
+  }) : tuiPixelArtMode =
+           tuiPixelArtMode ??
+           (tuiPixelArtEnabled == false
+               ? TuiPixelArtMode.off
+               : TuiPixelArtMode.emblem),
+       aliases = Map<String, String>.from(aliases ?? const {});
+
+  bool get tuiPixelArtEnabled => tuiPixelArtMode != TuiPixelArtMode.off;
+
+  set tuiPixelArtEnabled(bool enabled) {
+    tuiPixelArtMode = enabled
+        ? (tuiPixelArtMode == TuiPixelArtMode.off
+              ? TuiPixelArtMode.emblem
+              : tuiPixelArtMode)
+        : TuiPixelArtMode.off;
+  }
 
   factory CliConfig.defaults() => CliConfig();
 
@@ -59,10 +95,18 @@ class CliConfig {
       }
     }
 
+    final rawMode = json['tuiPixelArtMode']?.toString();
+    final legacyEnabled = json['tuiPixelArtEnabled'] as bool?;
+    final resolvedMode = rawMode != null && rawMode.trim().isNotEmpty
+        ? TuiPixelArtMode.fromId(rawMode)
+        : (legacyEnabled == false
+              ? TuiPixelArtMode.off
+              : TuiPixelArtMode.emblem);
+
     return CliConfig(
       tuiStyle: TuiStyle.fromId(json['tuiStyle']?.toString()),
       tuiMouseEnabled: (json['tuiMouseEnabled'] as bool?) ?? true,
-      tuiPixelArtEnabled: (json['tuiPixelArtEnabled'] as bool?) ?? true,
+      tuiPixelArtMode: resolvedMode,
       defaultOutputJson: (json['defaultOutputJson'] as bool?) ?? false,
       uiLanguage: json['uiLanguage']?.toString() ?? 'de',
       pokemonLanguage: json['pokemonLanguage']?.toString() ?? 'auto',
@@ -73,6 +117,7 @@ class CliConfig {
   Map<String, dynamic> toJson() => {
     'tuiStyle': tuiStyle.id,
     'tuiMouseEnabled': tuiMouseEnabled,
+    'tuiPixelArtMode': tuiPixelArtMode.id,
     'tuiPixelArtEnabled': tuiPixelArtEnabled,
     'defaultOutputJson': defaultOutputJson,
     'uiLanguage': uiLanguage,

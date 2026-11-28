@@ -1,6 +1,63 @@
+import 'dart:io';
+import 'dart:typed_data';
 import 'package:pokevault_core/pokevault_core.dart';
 import 'package:pokevault_tui/pokevault_tui.dart';
 import 'package:test/test.dart';
+
+Uint8List _buildTestRgbaPng(int width, int height, List<int> rgbaPixels) {
+  final crcTable = List<int>.generate(256, (n) {
+    var c = n;
+    for (var k = 0; k < 8; k++) {
+      c = (c & 1) != 0 ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    }
+    return c;
+  });
+
+  int crc32(List<int> data) {
+    var c = 0xffffffff;
+    for (final b in data) {
+      c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
+    }
+    return (c ^ 0xffffffff) & 0xffffffff;
+  }
+
+  List<int> chunk(String type, List<int> data) {
+    final typeBytes = type.codeUnits;
+    final lenBytes = ByteData(4)..setUint32(0, data.length);
+    final crcVal = crc32([...typeBytes, ...data]);
+    final crcBytes = ByteData(4)..setUint32(0, crcVal);
+    return [
+      ...lenBytes.buffer.asUint8List(),
+      ...typeBytes,
+      ...data,
+      ...crcBytes.buffer.asUint8List(),
+    ];
+  }
+
+  final ihdr = ByteData(13)
+    ..setUint32(0, width)
+    ..setUint32(4, height)
+    ..setUint8(8, 8) // bit depth
+    ..setUint8(9, 6) // RGBA
+    ..setUint8(10, 0)
+    ..setUint8(11, 0)
+    ..setUint8(12, 0);
+
+  final scanlines = <int>[];
+  for (var y = 0; y < height; y++) {
+    scanlines.add(0); // filter None
+    final rowStart = y * width * 4;
+    scanlines.addAll(rgbaPixels.sublist(rowStart, rowStart + width * 4));
+  }
+  final compressed = zlib.encode(scanlines);
+
+  return Uint8List.fromList([
+    137, 80, 78, 71, 13, 10, 26, 10,
+    ...chunk('IHDR', ihdr.buffer.asUint8List()),
+    ...chunk('IDAT', compressed),
+    ...chunk('IEND', const []),
+  ]);
+}
 
 void main() {
   group('TerminalBuffer Double-Buffering & Diff Rendering', () {
@@ -86,6 +143,118 @@ void main() {
         enabled: true,
       );
       expect(classicArt.every((line) => !line.contains('▀')), isTrue);
+    });
+
+    test('TerminalBuffer handles CJK wide glyphs without misaligning box borders', () {
+      final buf = TerminalBuffer(width: 24, height: 4);
+      final theme = TuiTheme.forStyle(TuiStyle.modern);
+      buf.drawBox(0, 0, 24, 4, theme: theme, title: 'Dex');
+      buf.drawText(2, 1, 'ピカチュウ', maxWidth: 20);
+      buf.drawText(2, 2, '피카츄', maxWidth: 20);
+
+      final plain = buf.toPlainText().split('\n');
+      expect(plain[1].endsWith('│'), isTrue);
+      expect(plain[2].endsWith('│'), isTrue);
+      expect(TerminalBuffer.runeDisplayWidth('ピ'.runes.first), 2);
+      expect(TerminalBuffer.runeDisplayWidth('A'.runes.first), 1);
+
+      buf.drawProgressBar(2, 3, 10, 0.5, fillFg: theme.success, emptyFg: theme.muted);
+      expect(buf.toPlainText(), contains('█████░░░░░'));
+    });
+
+    test('TuiTheme exposes surface colors and all 18 Pokémon type colors', () {
+      final theme = TuiTheme.forStyle(TuiStyle.modern);
+      expect(theme.bg, isNotNull);
+      expect(theme.surfaceBg, isNotNull);
+      expect(theme.surfaceAltBg, isNotNull);
+      expect(theme.borderFocus, isNotNull);
+      expect(theme.danger, isNotNull);
+
+      const types = [
+        'normal', 'fire', 'water', 'grass', 'electric', 'ice',
+        'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug',
+        'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy',
+      ];
+      for (final t in types) {
+        expect(theme.typeColor(t), isNot(equals(theme.fg)));
+        expect(theme.typeFgColor(t), isNotNull);
+      }
+    });
+
+    test('SpritePixelDecoder decodes valid PNGs into half-block grids and rejects corrupt bytes', () {
+      // 2x2 RGBA PNG: top row red/blue, bottom row green/transparent
+      final png = _buildTestRgbaPng(2, 2, [
+        255, 0, 0, 255, 0, 0, 255, 255,
+        0, 255, 0, 255, 0, 0, 0, 0,
+      ]);
+      final grid = SpritePixelDecoder.decodePng(png, targetWidth: 2, targetHeight: 1);
+      expect(grid, isNotNull);
+      expect(grid!, hasLength(1));
+      expect(grid[0], hasLength(2));
+      expect(grid[0][0].top?.r, 255);
+      expect(grid[0][0].bottom?.g, 255);
+      expect(grid[0][1].top?.b, 255);
+      expect(grid[0][1].bottom, isNull);
+
+      expect(SpritePixelDecoder.decodePng(Uint8List.fromList([1, 2, 3])), isNull);
+    });
+
+    test('PixelArtRenderer supports off, emblem, and sprites modes with fallback', () {
+      final theme = TuiTheme.forStyle(TuiStyle.modern);
+      expect(
+        PixelArtRenderer.renderColoredArt(
+          pokemonId: 25,
+          types: ['electric'],
+          shiny: true,
+          theme: theme,
+          mode: TuiPixelArtMode.off,
+        ),
+        isEmpty,
+      );
+
+      final emblem = PixelArtRenderer.renderColoredArt(
+        pokemonId: 6,
+        types: ['fire', 'flying'],
+        shiny: false,
+        theme: theme,
+        mode: TuiPixelArtMode.emblem,
+      );
+      expect(emblem, isNotEmpty);
+
+      final tempDir = Directory.systemTemp.createTempSync('pokevault_sprite_test_');
+      try {
+        // Without cached sprite -> falls back to emblem cleanly
+        final fallback = PixelArtRenderer.renderColoredArt(
+          pokemonId: 25,
+          types: ['electric'],
+          shiny: false,
+          theme: theme,
+          mode: TuiPixelArtMode.sprites,
+          databaseDirectory: tempDir.path,
+        );
+        expect(fallback, isNotEmpty);
+
+        // Write cached PNG -> uses decoded sprite pixels
+        final cachePath = SpritePixelDecoder.cachePathFor(tempDir.path, 25, shiny: false);
+        File(cachePath)
+          ..parent.createSync(recursive: true)
+          ..writeAsBytesSync(_buildTestRgbaPng(2, 2, [
+            255, 210, 0, 255, 255, 210, 0, 255,
+            255, 100, 0, 255, 255, 100, 0, 255,
+          ]));
+        final fromCache = PixelArtRenderer.renderColoredArt(
+          pokemonId: 25,
+          types: ['electric'],
+          shiny: false,
+          theme: theme,
+          mode: TuiPixelArtMode.sprites,
+          databaseDirectory: tempDir.path,
+        );
+        expect(fromCache, isNotEmpty);
+        expect(fromCache.first.any((c) => c.top?.r == 255 && c.top?.g == 210), isTrue);
+      } finally {
+        tempDir.deleteSync(recursive: true);
+      }
     });
   });
 }

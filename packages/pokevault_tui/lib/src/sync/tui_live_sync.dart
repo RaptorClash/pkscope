@@ -20,6 +20,8 @@ class TuiLiveSync {
   StreamSubscription<ApiEvent>? _wsSub;
   Timer? _pollTimer;
   int _lastDataVersion = -1;
+  int _pollTickCount = 0;
+  bool _isPolling = false;
   bool _disposed = false;
 
   TuiLiveSync({
@@ -101,23 +103,28 @@ class TuiLiveSync {
     if (_disposed) return;
     await dbService.userDatabase;
     _lastDataVersion = await dbService.readUserDataVersion();
+    _pollTickCount = 0;
     _pollTimer?.cancel();
     _pollTimer = Timer.periodic(pollInterval, (_) async {
-      if (_disposed) return;
+      if (_disposed || _isPolling) return;
+      _isPolling = true;
       try {
-        // Periodically check if GUI came online while TUI was open
-        if (!forceOffline) {
+        _pollTickCount++;
+        // Throttle GUI-reconnection discovery to once every ~3s (10 ticks)
+        if (!forceOffline && _pollTickCount % 10 == 0) {
           final maybeClient = await _discoverOrOverride();
           if (maybeClient != null) {
             maybeClient.close();
             _pollTimer?.cancel();
             await _connectBestAvailable();
-            _changeController.add(
-              ApiEvent(
-                type: ApiEventType.dexUpdated,
-                timestamp: DateTime.now().toUtc(),
-              ),
-            );
+            if (!_disposed) {
+              _changeController.add(
+                ApiEvent(
+                  type: ApiEventType.dexUpdated,
+                  timestamp: DateTime.now().toUtc(),
+                ),
+              );
+            }
             return;
           }
         }
@@ -125,14 +132,19 @@ class TuiLiveSync {
         final ver = await dbService.readUserDataVersion();
         if (ver != _lastDataVersion) {
           _lastDataVersion = ver;
-          _changeController.add(
-            ApiEvent(
-              type: ApiEventType.dexUpdated,
-              timestamp: DateTime.now().toUtc(),
-            ),
-          );
+          if (!_disposed) {
+            _changeController.add(
+              ApiEvent(
+                type: ApiEventType.dexUpdated,
+                timestamp: DateTime.now().toUtc(),
+              ),
+            );
+          }
         }
-      } catch (_) {}
+      } catch (_) {
+      } finally {
+        _isPolling = false;
+      }
     });
   }
 

@@ -321,4 +321,367 @@ void main() {
       expect(out.toString(), contains('Pikachu'));
     });
   });
+
+  group('CLI Complete Command & Error Path Coverage', () {
+    test('status, --version, help, and unknown command exit codes', () async {
+      final (cv, outV, _) = await runCli(['--version']);
+      expect(cv, 0);
+      expect(outV.trim(), isNotEmpty);
+
+      final (ch, outH, _) = await runCli(['help']);
+      expect(ch, 0);
+      expect(outH, contains('dex'));
+      expect(outH, contains('shiny'));
+
+      final (csPlain, outStatusPlain, _) = await runCli(['status']);
+      expect(csPlain, 0);
+      expect(outStatusPlain, contains('direct-sqlite-wal'));
+
+      final (csJson, outStatusJson, _) = await runCli(['status', '--json']);
+      expect(csJson, 0);
+      expect(jsonDecode(outStatusJson)['mode'], 'direct-sqlite-wal');
+
+      final (cBad, _, errBad) = await runCli(['nonexistent-cmd']);
+      expect(cBad, 64);
+      expect(errBad, isNotEmpty);
+    });
+
+    test('dex show, rename, flags, and missing/invalid argument errors', () async {
+      // Missing args -> 64
+      expect((await runCli(['dex', 'show'])).$1, 64);
+      expect((await runCli(['dex', 'rename', 'only-one'])).$1, 64);
+      expect((await runCli(['dex', 'delete'])).$1, 64);
+
+      // Unknown dex -> 1
+      expect((await runCli(['dex', 'show', 'missing-id'])).$1, 1);
+      expect((await runCli(['dex', 'rename', 'missing-id', 'New'])).$1, 1);
+      expect((await runCli(['dex', 'delete', 'missing-id'])).$1, 1);
+
+      // Create with all optional flags
+      final (cCreate, outCreate, _) = await runCli([
+        'dex',
+        'create',
+        '--name',
+        'Full Dex',
+        '--region',
+        'national_overall',
+        '--shiny',
+        '--genders',
+        '--regional',
+        '--mega',
+        '--gmax',
+        '--other',
+        '--json',
+      ]);
+      expect(cCreate, 0);
+      final created = jsonDecode(outCreate) as Map<String, dynamic>;
+      expect(created['isShinyDex'], isTrue);
+      expect(created['includeGenders'], isTrue);
+      expect(created['includeRegional'], isTrue);
+      expect(created['includeMega'], isTrue);
+      expect(created['includeGMax'], isTrue);
+      expect(created['includeOther'], isTrue);
+      final dexId = created['id'] as String;
+
+      // Plain list & show
+      final (cList, outList, _) = await runCli(['dex', 'list']);
+      expect(cList, 0);
+      expect(outList, contains('Full Dex'));
+
+      final (cShow, outShow, _) = await runCli(['dex', 'show', dexId]);
+      expect(cShow, 0);
+      expect(outShow, contains('Full Dex'));
+
+      final (cShowJson, outShowJson, _) = await runCli(['dex', 'show', dexId, '--json']);
+      expect(cShowJson, 0);
+      expect(jsonDecode(outShowJson)['dex']['id'], dexId);
+
+      // Rename plain & JSON
+      final (cRen, outRen, _) = await runCli(['dex', 'rename', dexId, 'Renamed Dex']);
+      expect(cRen, 0);
+      expect(outRen, contains('Renamed Dex'));
+
+      final (cRenJson, outRenJson, _) = await runCli(['dex', 'rename', dexId, 'Final Dex', '--json']);
+      expect(cRenJson, 0);
+      expect(jsonDecode(outRenJson)['title'], 'Final Dex');
+    });
+
+    test('folder list, create, and delete (recursive & non-recursive)', () async {
+      expect((await runCli(['folder', 'create'])).$1, 64);
+      expect((await runCli(['folder', 'delete'])).$1, 64);
+
+      final (cEmpty, outEmpty, _) = await runCli(['folder', 'list']);
+      expect(cEmpty, 0);
+      expect(outEmpty, contains('No folders'));
+
+      final (c1, out1, _) = await runCli(['folder', 'create', 'Johto', '--json']);
+      expect(c1, 0);
+      final folderId = jsonDecode(out1)['id'] as String;
+
+      final (cList, outList, _) = await runCli(['folder', 'list']);
+      expect(cList, 0);
+      expect(outList, contains('Johto'));
+
+      final (cListJson, outListJson, _) = await runCli(['folder', 'list', '--json']);
+      expect(cListJson, 0);
+      expect((jsonDecode(outListJson)['folders'] as List), hasLength(1));
+
+      final (cDel, outDel, _) = await runCli(['folder', 'delete', folderId, '--recursive', '--json']);
+      expect(cDel, 0);
+      expect(jsonDecode(outDel)['deleted'], isTrue);
+    });
+
+    test('search and mark cover forms, gender, alpha, unmarking, and errors', () async {
+      expect((await runCli(['search'])).$1, 64);
+      final (cNoMatch, outNoMatch, _) = await runCli(['search', 'ZzzNotAPokemon']);
+      expect(cNoMatch, 0);
+      expect(outNoMatch, contains('No Pokémon matched'));
+
+      final (cPlain, outPlain, _) = await runCli(['search', 'Métamorph']);
+      expect(cPlain, 0);
+      expect(outPlain, contains('Ditto'));
+
+      final (_, outDex, _) = await runCli(['dex', 'create', '--name', 'MarkDex', '--json']);
+      final dexId = jsonDecode(outDex)['id'] as String;
+
+      final (cm1, outM1, _) = await runCli([
+        'mark',
+        '--dex',
+        dexId,
+        '--pokemon',
+        'Pikachu',
+        '--caught',
+        '--shiny',
+        '--alpha',
+        '--form',
+        'alola',
+        '--gender',
+        'f',
+        '--json',
+      ]);
+      expect(cm1, 0);
+      final m1 = jsonDecode(outM1) as Map<String, dynamic>;
+      expect(m1['uniqueId'], '25_alola_f');
+      expect(m1['isCaught'], isTrue);
+      expect(m1['isShiny'], isTrue);
+      expect(m1['isAlpha'], isTrue);
+
+      final (cm2, outM2, _) = await runCli([
+        'mark',
+        '--dex',
+        dexId,
+        '--pokemon',
+        '25',
+        '--no-caught',
+        '--no-shiny',
+        '--form',
+        'alola',
+        '--gender',
+        'f',
+      ]);
+      expect(cm2, 0);
+      expect(outM2, contains('caught=false'));
+      expect(outM2, contains('shiny=false'));
+
+      // Unknown dex -> 1
+      expect(
+        (await runCli(['mark', '--dex', 'no-such-dex', '--pokemon', '25'])).$1,
+        1,
+      );
+    });
+
+    test('shiny list, inc negative/default, complete, and delete', () async {
+      final (cEmpty, outEmpty, _) = await runCli(['shiny', 'list']);
+      expect(cEmpty, 0);
+      expect(outEmpty, contains('No Shiny Hunts'));
+
+      expect((await runCli(['shiny', 'complete'])).$1, 64);
+      expect((await runCli(['shiny', 'delete'])).$1, 64);
+      expect((await runCli(['shiny', 'inc'])).$1, 1);
+
+      final (_, outCreate, _) = await runCli([
+        'shiny',
+        'create',
+        '--pokemon',
+        'Ditto',
+        '--title',
+        'Custom Ditto',
+        '--game',
+        'Violet',
+        '--gen',
+        '9',
+        '--method',
+        'Masuda',
+        '--odds',
+        '512',
+        '--step',
+        '2',
+        '--charm',
+        '--json',
+      ]);
+      final huntId = jsonDecode(outCreate)['id'] as String;
+
+      // Default active hunt without --id & negative --step undo
+      final (ci1, outInc1, _) = await runCli(['shiny', 'inc', '--step', '10', '--instance', 'emu_1', '--json']);
+      expect(ci1, 0);
+      expect(jsonDecode(outInc1)['current_encounters'], 10);
+
+      final (ci2, outInc2, _) = await runCli(['shiny', 'inc', '--step', '-3', '--json']);
+      expect(ci2, 0);
+      expect(jsonDecode(outInc2)['current_encounters'], 7);
+
+      final (cl, outList, _) = await runCli(['shiny', 'list']);
+      expect(cl, 0);
+      expect(outList, contains('Custom Ditto'));
+
+      final (cc, outComp, _) = await runCli(['shiny', 'complete', huntId, '--json']);
+      expect(cc, 0);
+      expect(jsonDecode(outComp)['status'], 'completed');
+
+      final (cd, outDel, _) = await runCli(['shiny', 'delete', huntId, '--json']);
+      expect(cd, 0);
+      expect(jsonDecode(outDel)['deleted'], isTrue);
+    });
+
+    test('calc catch/breed/odds, guide list/show, and CSV/JSON export', () async {
+      // Master ball -> 100%
+      final (cMaster, outMaster, _) = await runCli([
+        'calc',
+        'catch',
+        '--pokemon',
+        '132',
+        '--ball',
+        'master',
+        '--hp',
+        '100',
+        '--status',
+        'sleep',
+        '--json',
+      ]);
+      expect(cMaster, 0);
+      expect(jsonDecode(outMaster)['catchChancePercent'], 100.0);
+
+      // Plain catch output with great/quick/dusk & para
+      for (final ball in ['poke', 'great', 'quick', 'dusk']) {
+        final (cBall, outBall, _) = await runCli([
+          'calc',
+          'catch',
+          '--pokemon',
+          '25',
+          '--ball',
+          ball,
+          '--hp',
+          '50',
+          '--status',
+          'para',
+        ]);
+        expect(cBall, 0);
+        expect(outBall, contains('Pikachu'));
+      }
+
+      // Odds
+      final (cOdds, outOdds, _) = await runCli(['calc', 'odds', '--odds', '512', '--rolls', '512', '--json']);
+      expect(cOdds, 0);
+      expect(jsonDecode(outOdds)['probabilityPercent'], greaterThan(60.0));
+
+      final (cOddsPlain, outOddsPlain, _) = await runCli(['calc', 'odds', '--rolls', '100']);
+      expect(cOddsPlain, 0);
+      expect(outOddsPlain, contains('100 rolls'));
+
+      // Guide show valid, missing arg, unknown
+      expect((await runCli(['guide', 'show'])).$1, 64);
+      expect((await runCli(['guide', 'show', 'gen99'])).$1, 1);
+      final (cg, outG, _) = await runCli(['guide', 'show', 'gen9']);
+      expect(cg, 0);
+      expect(outG, contains('Gen 9'));
+      final (cgJson, outGJson, _) = await runCli(['guide', 'show', 'gen1', '--json']);
+      expect(cgJson, 0);
+      expect(jsonDecode(outGJson)['id'], 'gen1');
+
+      // CSV export stdout & file
+      await runCli(['dex', 'create', '--name', 'CsvDex']);
+      final (cCsv, outCsv, _) = await runCli(['export', '--format', 'csv']);
+      expect(cCsv, 0);
+      expect(outCsv, contains('dex_id,title,region,caught_count,shiny_count'));
+      expect(outCsv, contains('CsvDex'));
+
+      final csvPath = p.join(tempDir.path, 'backup.csv');
+      final (cCsvFile, outCsvFile, _) = await runCli(['export', '--format', 'csv', '--out', csvPath, '--json']);
+      expect(cCsvFile, 0);
+      expect(jsonDecode(outCsvFile)['format'], 'csv');
+      expect(File(csvPath).readAsStringSync(), contains('CsvDex'));
+    });
+
+    test('config list/get/set, alias force/remove, offline tracker/sync, and system commands', () async {
+      expect((await runCli(['config', 'get'])).$1, 64);
+      expect((await runCli(['config', 'set', 'only-key'])).$1, 64);
+      expect((await runCli(['config', 'get', 'bad.key'])).$1, 1);
+      expect((await runCli(['config', 'set', 'bad.key', 'val'])).$1, 1);
+
+      expect((await runCli(['config', 'set', 'tui.style', 'purist'])).$1, 0);
+      expect((await runCli(['config', 'set', 'tui.mouse', 'false'])).$1, 0);
+      expect((await runCli(['config', 'set', 'tui.pixelArtMode', 'sprites'])).$1, 0);
+      expect((await runCli(['config', 'set', 'ui.language', 'en'])).$1, 0);
+      expect((await runCli(['config', 'set', 'pokemon.language', 'ja'])).$1, 0);
+
+      final (cCfgList, outCfgList, _) = await runCli(['config', 'list', '--json']);
+      expect(cCfgList, 0);
+      final cfgJson = jsonDecode(outCfgList) as Map<String, dynamic>;
+      expect(cfgJson['tuiStyle'], 'purist');
+      expect(cfgJson['tuiMouseEnabled'], isFalse);
+      expect(cfgJson['tuiPixelArtMode'], 'sprites');
+      expect(cfgJson['uiLanguage'], 'en');
+      expect(cfgJson['pokemonLanguage'], 'ja');
+
+      expect((await runCli(['config', 'get', 'tui.pixelArtMode'])).$2.trim(), 'sprites');
+
+      // Alias list, add --force, remove
+      expect((await runCli(['alias', 'list'])).$2, contains('No custom aliases'));
+      expect((await runCli(['alias', 'add', 'q', 'dex list'])).$1, 0);
+      expect((await runCli(['alias', 'add', 'q', 'shiny list'])).$1, 1);
+      expect((await runCli(['alias', 'add', '--force', 'q', 'shiny list'])).$1, 0);
+      expect((await runCli(['alias', 'list', '--json'])).$2, contains('shiny list'));
+      expect((await runCli(['alias', 'remove', 'q'])).$1, 0);
+      expect((await runCli(['alias', 'remove', 'q'])).$1, 1);
+
+      // Offline GUI-only commands
+      expect((await runCli(['sync'])).$1, 1);
+      expect((await runCli(['tracker', 'windows'])).$1, 1);
+      expect((await runCli(['tracker', 'start'])).$1, 1);
+      final (cTrStat, outTrStat, _) = await runCli(['tracker', 'status', '--json']);
+      expect(cTrStat, 0);
+      expect(jsonDecode(outTrStat)['running'], isFalse);
+      expect((await runCli(['tracker', 'stop', '--json'])).$1, 0);
+
+      // uninstall-path dry-run & missing gui/tui binary error
+      final (cUninst, outUninst, _) = await runCli(['uninstall-path', '--dry-run']);
+      expect(cUninst, 0);
+      expect(outUninst, contains('Dry-run'));
+      expect((await runCli(['gui'])).$1, 1);
+      expect((await runCli(['tui'])).$1, 1);
+    });
+
+    test('shell handles quoted tokens, aliases, and invalid commands without crashing', () async {
+      await runCli(['alias', 'add', 'mkdex', 'dex create --name']);
+      final out = StringBuffer();
+      final err = StringBuffer();
+      final lines = Stream<String>.fromIterable([
+        'mkdex "Quoted Shell Dex"',
+        'unknown-shell-cmd',
+        'dex list --json',
+        'quit',
+      ]);
+
+      final code = await runPokeVaultCli(
+        ['--db-dir', tempDir.path, '--offline', 'shell'],
+        out: out,
+        err: err,
+        inputLines: lines,
+      );
+      expect(code, 0);
+      expect(err.toString(), isNotEmpty);
+      expect(out.toString(), contains('Quoted Shell Dex'));
+      expect(out.toString(), contains('Bye!'));
+    });
+  });
 }
