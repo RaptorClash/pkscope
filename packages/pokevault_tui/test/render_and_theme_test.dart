@@ -160,6 +160,16 @@ void main() {
 
       buf.drawProgressBar(2, 3, 10, 0.5, fillFg: theme.success, emptyFg: theme.muted);
       expect(buf.toPlainText(), contains('█████░░░░░'));
+
+      final wrapped = TerminalBuffer.wrapText('Hello PokéVault world from terminal', 14);
+      expect(wrapped.length, greaterThanOrEqualTo(3));
+      expect(wrapped.every((l) => TerminalBuffer.textDisplayWidth(l) <= 14), isTrue);
+
+      final cjkWrapped = TerminalBuffer.wrapText('ピカチュウ ピカチュウ', 10);
+      expect(cjkWrapped, ['ピカチュウ', 'ピカチュウ']);
+
+      final nlWrapped = TerminalBuffer.wrapText('Line 1\nLine 2', 20);
+      expect(nlWrapped, ['Line 1', 'Line 2']);
     });
 
     test('TuiTheme exposes surface colors and all 18 Pokémon type colors', () {

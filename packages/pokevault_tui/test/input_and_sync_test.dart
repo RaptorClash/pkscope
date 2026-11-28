@@ -350,5 +350,74 @@ void main() {
       }
       expect(app.renderFrameText(), contains('Folders & Pokédexes'));
     });
+
+    test('supports dex switcher, search reset, form flags modal, phase modal, and tools sub-modes', () async {
+      final app = TuiApp(
+        databaseDirectory: tempDir.path,
+        forceOffline: true,
+        width: 110,
+        height: 36,
+      );
+      await app.initialize();
+      addTearDown(app.dispose);
+
+      await app.createQuickDex('Alpha Dex');
+      // Create second dex with Regional form flag via modal
+      app.handleInput(const TuiInputEvent.char('2')); // Home
+      app.handleInput(const TuiInputEvent.char('n')); // Create Dex modal
+      for (final ch in 'Beta Dex'.split('')) {
+        app.handleInput(TuiInputEvent.char(ch));
+      }
+      app.handleInput(const TuiInputEvent.key(TuiKey.down)); // Region
+      app.handleInput(const TuiInputEvent.key(TuiKey.down)); // Form flags
+      app.handleInput(const TuiInputEvent.char(' ')); // Toggle Regional
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      await app.flushPendingWrites();
+      final beta = app.dexes.firstWhere((d) => d.title == 'Beta Dex');
+      expect(beta.includeRegional, isTrue);
+
+      // Pokédex tab: < / > switches dexes, / search + Esc resets search
+      app.handleInput(const TuiInputEvent.char('1'));
+      final firstTitle = app.activeDex!.title;
+      app.handleInput(const TuiInputEvent.char('>'));
+      final secondTitle = app.activeDex!.title;
+      expect(secondTitle, isNot(firstTitle));
+      app.handleInput(const TuiInputEvent.char('<'));
+      expect(app.activeDex?.title, firstTitle);
+
+      app.handleInput(const TuiInputEvent.char('/'));
+      for (final ch in 'pika'.split('')) {
+        app.handleInput(TuiInputEvent.char(ch));
+      }
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      expect(app.renderFrameText(), contains('Search: "pika"'));
+      app.handleInput(const TuiInputEvent.key(TuiKey.escape));
+      expect(app.searchQuery, isEmpty);
+
+      // Shiny Hunt: step size [s], pause/resume [P], phase modal [p]
+      await app.createQuickHunt(25);
+      app.handleInput(const TuiInputEvent.char('3'));
+      app.handleInput(const TuiInputEvent.char('s'));
+      expect(app.activeHunt?.incrementStep, 2);
+      app.handleInput(const TuiInputEvent.char('P'));
+      expect(app.activeHunt?.status, 'paused');
+      app.handleInput(const TuiInputEvent.char('P'));
+      expect(app.activeHunt?.status, 'active');
+
+      app.handleInput(const TuiInputEvent.char('p')); // Open phase Pokémon picker modal
+      expect(app.renderFrameText(), contains('Pikachu'));
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      await app.flushPendingWrites();
+      expect(app.activeHunt?.phase, 2);
+      expect(app.activeHunt?.phaseHistory.last.caughtPokemonName, 'Pikachu');
+
+      // Tools tab: switch sub-modes (Catch -> Odds -> Breed) & wrapped guide summary
+      app.handleInput(const TuiInputEvent.char('4'));
+      expect(app.renderFrameText(), contains('Catch Calculator'));
+      app.handleInput(const TuiInputEvent.char('m'));
+      expect(app.renderFrameText(), contains('Shiny Odds'));
+      app.handleInput(const TuiInputEvent.char('m'));
+      expect(app.renderFrameText(), contains('Breeding Chain'));
+    });
   });
 }

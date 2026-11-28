@@ -3,6 +3,7 @@ import 'package:args/command_runner.dart';
 import 'package:path/path.dart' as p;
 import 'package:pokevault_core/pokevault_core.dart';
 import 'package:universal_io/io.dart';
+import '../render/cli_table.dart';
 import '../shell/interactive_shell.dart';
 import 'cli_commands.dart';
 
@@ -250,9 +251,16 @@ class _GuideListCommand extends Command<int> {
     if (ctx.isJson() || (argResults?['json'] == true)) {
       ctx.writeJson({'guides': CoreCalculators.shinyGuides});
     } else {
-      for (final g in CoreCalculators.shinyGuides) {
-        ctx.out.writeln('${g['id']?.padRight(8)}  |  ${g['title']}  (${g['odds']})');
-      }
+      ctx.out.writeln(
+        CliTable.render(
+          headers: const ['ID', 'Title', 'Odds'],
+          rows: [
+            for (final g in CoreCalculators.shinyGuides)
+              ['${g['id']}', '${g['title']}', '${g['odds']}'],
+          ],
+          useColor: ctx.useColor,
+        ),
+      );
     }
     return 0;
   }
@@ -420,7 +428,16 @@ class _ConfigListCommand extends Command<int> {
     if (ctx.isJson() || (argResults?['json'] == true)) {
       ctx.writeJson(cfg.toJson());
     } else {
-      cfg.toJson().forEach((k, v) => ctx.out.writeln('$k = $v'));
+      final map = cfg.toJson();
+      ctx.out.writeln(
+        CliTable.render(
+          headers: const ['Key', 'Value'],
+          rows: [
+            for (final e in map.entries) [e.key, '${e.value}'],
+          ],
+          useColor: ctx.useColor,
+        ),
+      );
     }
     return 0;
   }
@@ -538,7 +555,15 @@ class _AliasListCommand extends Command<int> {
     } else if (cfg.aliases.isEmpty) {
       ctx.out.writeln('No custom aliases configured.');
     } else {
-      cfg.aliases.forEach((k, v) => ctx.out.writeln('$k -> $v'));
+      ctx.out.writeln(
+        CliTable.render(
+          headers: const ['Alias', 'Command'],
+          rows: [
+            for (final e in cfg.aliases.entries) [e.key, e.value],
+          ],
+          useColor: ctx.useColor,
+        ),
+      );
     }
     return 0;
   }
@@ -725,5 +750,62 @@ class UninstallPathCommand extends Command<int> {
     }
     ctx.err.writeln(res.message);
     return 1;
+  }
+}
+
+class CompletionCommand extends Command<int> {
+  @override
+  final name = 'completion';
+  @override
+  final description = 'Generate shell autocompletion script (powershell, bash, zsh).';
+  final CliContext ctx;
+
+  CompletionCommand(this.ctx);
+
+  @override
+  Future<int> run() async {
+    final rest = argResults?.rest ?? const [];
+    if (rest.isEmpty) {
+      ctx.err.writeln('Usage: completion <powershell|bash|zsh>');
+      return 64;
+    }
+    final shell = rest.first.trim().toLowerCase();
+    final commands = ctx.builtInCommands.toList()..sort();
+    final cmdList = commands.join(' ');
+
+    switch (shell) {
+      case 'powershell' || 'pwsh':
+        final psArray = commands.map((c) => "'$c'").join(', ');
+        ctx.out.writeln('''
+Register-ArgumentCompleter -Native -CommandName ${AppIdentity.cliCommand} -ScriptBlock {
+  param(\$wordToComplete, \$commandAst, \$cursorPosition)
+  \$commands = @($psArray)
+  \$commands | Where-Object { \$_ -like "\$wordToComplete*" } | ForEach-Object {
+    [System.Management.Automation.CompletionResult]::new(\$_, \$_, 'ParameterValue', \$_)
+  }
+}''');
+        return 0;
+      case 'bash':
+        ctx.out.writeln('''
+_${AppIdentity.cliCommand}_completions() {
+  local cur="\${COMP_WORDS[COMP_CWORD]}"
+  COMPREPLY=( \$(compgen -W "$cmdList" -- "\$cur") )
+}
+complete -F _${AppIdentity.cliCommand}_completions ${AppIdentity.cliCommand}''');
+        return 0;
+      case 'zsh':
+        ctx.out.writeln('''
+#compdef ${AppIdentity.cliCommand}
+_${AppIdentity.cliCommand}() {
+  local -a commands
+  commands=($cmdList)
+  _describe 'command' commands
+}
+compdef _${AppIdentity.cliCommand} ${AppIdentity.cliCommand}''');
+        return 0;
+      default:
+        ctx.err.writeln('Unsupported shell "$shell". Expected: powershell, bash, zsh.');
+        return 64;
+    }
   }
 }

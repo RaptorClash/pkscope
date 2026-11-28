@@ -2,55 +2,17 @@ import 'dart:async';
 import 'package:pokevault_core/pokevault_core.dart';
 import 'package:uuid/uuid.dart';
 import '../render/input_parser.dart';
-import '../render/pixel_art_renderer.dart';
-import '../render/sprite_pixel_decoder.dart';
 import '../render/terminal_buffer.dart';
 import '../render/tui_theme.dart';
 import '../sync/tui_live_sync.dart';
+import '../views/dex_view.dart';
+import '../views/home_view.dart';
+import '../views/settings_view.dart';
+import '../views/shiny_view.dart';
+import '../views/tools_view.dart';
+import '../views/tui_view_context.dart';
+import 'tui_dex_entry.dart';
 import 'tui_modal.dart';
-
-enum DexFilterMode {
-  all,
-  caught,
-  missing,
-  shiny;
-
-  DexFilterMode next() =>
-      DexFilterMode.values[(index + 1) % DexFilterMode.values.length];
-}
-
-class _HomeTreeNode {
-  final String id;
-  final bool isFolder;
-  final DexFolder? folder;
-  final UserDex? dex;
-  final int depth;
-  final String prefix;
-  final bool expanded;
-
-  const _HomeTreeNode({
-    required this.id,
-    required this.isFolder,
-    this.folder,
-    this.dex,
-    required this.depth,
-    required this.prefix,
-    this.expanded = true,
-  });
-}
-
-class _RectHitbox {
-  final int x;
-  final int y;
-  final int w;
-  final int h;
-  final void Function() onClick;
-
-  const _RectHitbox(this.x, this.y, this.w, this.h, this.onClick);
-
-  bool contains(int px, int py) =>
-      px >= x && px < x + w && py >= y && py < y + h;
-}
 
 /// Full-screen, double-buffered PokéVault Terminal User Interface (Modern Dashboard).
 class TuiApp {
@@ -98,14 +60,18 @@ class TuiApp {
   bool _disposed = false;
   TuiModalState? _activeModal;
   final Set<Future<void>> _pendingWrites = {};
+  final List<TuiHitbox> _hitboxes = [];
 
-  final List<_RectHitbox> _hitboxes = [];
-
-  // Catch-rate quick interactive parameters on Tools tab
+  // Tools tab parameters (Catch, Shiny Odds, Breeding)
+  int _toolsSubMode = 0; // 0: Catch, 1: Odds, 2: Breed
   int? _calcPokemonId;
   int _calcHpPercent = 25;
   int _calcBallIndex = 2;
   int _calcStatusIndex = 0;
+  int _oddsPresetIndex = 0;
+  int _oddsRolls = 250;
+  int? _breedStartId;
+  int? _breedTargetId;
 
   static const List<(String, double)> _calcBalls = [
     ('Poké Ball', 1.0),
@@ -122,6 +88,9 @@ class TuiApp {
     ('Sleep', 2.5),
     ('Freeze', 2.5),
   ];
+
+  static const List<double> _oddsPresets = [4096.0, 1365.0, 512.0, 8192.0];
+  static const List<int> _huntStepOptions = [1, 2, 4, 5, 10];
 
   TuiApp({
     required this.databaseDirectory,
@@ -166,12 +135,8 @@ class TuiApp {
 
   Future<void> initialize() async {
     config = await CliConfig.loadFromDirectory(databaseDirectory);
-    if (styleOverride != null) {
-      config.tuiStyle = styleOverride!;
-    }
-    if (pixelArtOverride != null) {
-      config.tuiPixelArtMode = pixelArtOverride!;
-    }
+    if (styleOverride != null) config.tuiStyle = styleOverride!;
+    if (pixelArtOverride != null) config.tuiPixelArtMode = pixelArtOverride!;
     _rebuildTheme();
 
     _liveSync = TuiLiveSync(
@@ -245,10 +210,9 @@ class TuiApp {
     final result = <String, List<String>>{'root': []};
     if (raw is Map) {
       for (final entry in raw.entries) {
-        final key = entry.key.toString();
         final val = entry.value;
         if (val is List) {
-          result[key] = val.map((e) => e.toString()).toList();
+          result[entry.key.toString()] = val.map((e) => e.toString()).toList();
         }
       }
     }
@@ -265,20 +229,36 @@ class TuiApp {
     await reloadData(redraw: false);
   }
 
-  Future<void> createQuickDex(String title, {String region = 'kanto_regional'}) async {
+  Future<void> createQuickDex(
+    String title, {
+    String region = 'kanto_regional',
+    bool includeGenders = false,
+    bool includeRegional = false,
+    bool includeMega = false,
+    bool includeGMax = false,
+    bool isShinyDex = false,
+  }) async {
     if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
-      await _liveSync.apiClient!.createDex({'title': title, 'region': region});
+      await _liveSync.apiClient!.createDex({
+        'title': title,
+        'region': region,
+        'includeGenders': includeGenders,
+        'includeRegional': includeRegional,
+        'includeMega': includeMega,
+        'includeGMax': includeGMax,
+        'isShinyDex': isShinyDex,
+      });
     } else {
       final dex = UserDex(
         id: const Uuid().v4(),
         title: title,
         region: region,
-        includeGenders: false,
-        includeRegional: false,
-        includeMega: false,
-        includeGMax: false,
+        includeGenders: includeGenders,
+        includeRegional: includeRegional,
+        includeMega: includeMega,
+        includeGMax: includeGMax,
         includeOther: false,
-        isShinyDex: false,
+        isShinyDex: isShinyDex,
       );
       await _liveSync.dbService.userDexDao.saveUserDex(dex);
       final struct = await _liveSync.dbService.userDexDao.getStructure();
@@ -331,7 +311,7 @@ class TuiApp {
     config.pokemonLanguage,
   );
 
-  List<Pokemon> _baseEntriesForDex(UserDex? dex) {
+  List<Pokemon> _baseSpeciesForDex(UserDex? dex) {
     final order = dex != null ? _dexOrders[dex.region] : null;
     if (order != null && order.isNotEmpty) {
       final byId = {for (final p in _catalog) p.id: p};
@@ -343,11 +323,40 @@ class TuiApp {
     return _catalog;
   }
 
-  List<_HomeTreeNode> _buildHomeTreeNodes() {
+  List<TuiDexEntry> _allEntriesForDex(UserDex? dex) {
+    if (dex == null) return const [];
+    return TuiDexEntryBuilder.buildEntries(dex, _baseSpeciesForDex(dex));
+  }
+
+  List<TuiDexEntry> _filteredEntriesForActiveDex() {
+    final dex = activeDex;
+    if (dex == null) return const [];
+    var base = _allEntriesForDex(dex);
+
+    base = switch (_dexFilter) {
+      DexFilterMode.all => base,
+      DexFilterMode.caught => base.where((e) => e.isCaughtIn(dex)).toList(),
+      DexFilterMode.missing => base.where((e) => !e.isCaughtIn(dex)).toList(),
+      DexFilterMode.shiny => base.where((e) => e.isShinyIn(dex)).toList(),
+    };
+
+    if (_searchQuery.trim().isEmpty) return base;
+    final q = _searchQuery.trim().toLowerCase();
+    return base
+        .where(
+          (e) =>
+              '${e.pokemon.id}' == q ||
+              e.displayName(_effPokeLang).toLowerCase().contains(q) ||
+              e.pokemon.names.values.any((n) => n.toLowerCase().contains(q)),
+        )
+        .toList();
+  }
+
+  List<HomeTreeNode> _buildHomeTreeNodes() {
     final folderById = {for (final f in _folders) f.id: f};
     final dexById = {for (final d in _dexes) d.id: d};
     final visited = <String>{};
-    final nodes = <_HomeTreeNode>[];
+    final nodes = <HomeTreeNode>[];
 
     final ownedByFolder = <String>{};
     for (final entry in _structure.entries) {
@@ -374,7 +383,7 @@ class TuiApp {
         if (folder != null) {
           final expanded = _expandedFolders[folder.id] ?? true;
           nodes.add(
-            _HomeTreeNode(
+            HomeTreeNode(
               id: folder.id,
               isFolder: true,
               folder: folder,
@@ -383,16 +392,14 @@ class TuiApp {
               expanded: expanded,
             ),
           );
-          if (expanded) {
-            walk(folder.id, depth + 1, nextAncestor);
-          }
+          if (expanded) walk(folder.id, depth + 1, nextAncestor);
           continue;
         }
 
         final dex = dexById[childId];
         if (dex != null) {
           nodes.add(
-            _HomeTreeNode(
+            HomeTreeNode(
               id: dex.id,
               isFolder: false,
               dex: dex,
@@ -411,7 +418,7 @@ class TuiApp {
         visited.add(f.id);
         final expanded = _expandedFolders[f.id] ?? true;
         nodes.add(
-          _HomeTreeNode(
+          HomeTreeNode(
             id: f.id,
             isFolder: true,
             folder: f,
@@ -427,7 +434,7 @@ class TuiApp {
       if (!visited.contains(d.id) && !ownedByFolder.contains(d.id)) {
         visited.add(d.id);
         nodes.add(
-          _HomeTreeNode(
+          HomeTreeNode(
             id: d.id,
             isFolder: false,
             dex: d,
@@ -441,33 +448,6 @@ class TuiApp {
     return nodes;
   }
 
-  List<Pokemon> _filteredEntriesForActiveDex() {
-    final dex = activeDex;
-    var base = _baseEntriesForDex(dex);
-
-    if (dex != null) {
-      base = switch (_dexFilter) {
-        DexFilterMode.all => base,
-        DexFilterMode.caught =>
-          base.where((p) => dex.caughtIds.contains('${p.id}')).toList(),
-        DexFilterMode.missing =>
-          base.where((p) => !dex.caughtIds.contains('${p.id}')).toList(),
-        DexFilterMode.shiny =>
-          base.where((p) => dex.shinyIds.contains('${p.id}')).toList(),
-      };
-    }
-
-    if (_searchQuery.trim().isEmpty) return base;
-    final q = _searchQuery.trim().toLowerCase();
-    return base
-        .where(
-          (p) =>
-              '${p.id}' == q ||
-              p.names.values.any((n) => n.toLowerCase().contains(q)),
-        )
-        .toList();
-  }
-
   void resize(int width, int height) {
     buffer.resize(width, height);
     render(forceFullRedraw: true);
@@ -475,8 +455,7 @@ class TuiApp {
 
   void cycleStyle() {
     const all = TuiStyle.values;
-    final nextIdx = (all.indexOf(config.tuiStyle) + 1) % all.length;
-    config.tuiStyle = all[nextIdx];
+    config.tuiStyle = all[(all.indexOf(config.tuiStyle) + 1) % all.length];
     _rebuildTheme();
     _trackWrite(config.saveToDirectory(databaseDirectory));
     _setStatus('Theme: ${config.tuiStyle.id}');
@@ -484,23 +463,21 @@ class TuiApp {
 
   void cyclePixelArtMode() {
     const all = TuiPixelArtMode.values;
-    final nextIdx = (all.indexOf(config.tuiPixelArtMode) + 1) % all.length;
-    config.tuiPixelArtMode = all[nextIdx];
+    config.tuiPixelArtMode = all[(all.indexOf(config.tuiPixelArtMode) + 1) % all.length];
     _trackWrite(config.saveToDirectory(databaseDirectory));
     _setStatus('Pixel-Art: ${config.tuiPixelArtMode.id}');
   }
 
   void cycleUiLanguage() {
     const langs = CoreI18n.supportedAppLanguages;
-    final idx = langs.indexOf(config.uiLanguage);
-    config.uiLanguage = langs[(idx + 1) % langs.length];
+    config.uiLanguage = langs[(langs.indexOf(config.uiLanguage) + 1) % langs.length];
     _trackWrite(config.saveToDirectory(databaseDirectory));
   }
 
   void cyclePokemonLanguage() {
     final options = ['auto', ...CoreI18n.pokemonFranchiseLanguages];
-    final idx = options.indexOf(config.pokemonLanguage);
-    config.pokemonLanguage = options[(idx + 1) % options.length];
+    config.pokemonLanguage =
+        options[(options.indexOf(config.pokemonLanguage) + 1) % options.length];
     _trackWrite(config.saveToDirectory(databaseDirectory));
   }
 
@@ -521,9 +498,7 @@ class TuiApp {
         catalog: _catalog,
         pokeLang: _effPokeLang,
       );
-      if (action != null) {
-        _finishModal(action.confirmed);
-      }
+      if (action != null) _finishModal(action.confirmed);
       return;
     }
 
@@ -538,7 +513,11 @@ class TuiApp {
     }
 
     if (_isSearching) {
-      if (ev.key == TuiKey.escape || ev.key == TuiKey.enter) {
+      if (ev.key == TuiKey.escape) {
+        _searchQuery = '';
+        _selectedSlotIndex = 0;
+        _isSearching = false;
+      } else if (ev.key == TuiKey.enter) {
         _isSearching = false;
       } else if (ev.key == TuiKey.backspace) {
         if (_searchQuery.isNotEmpty) {
@@ -549,6 +528,13 @@ class TuiApp {
         _searchQuery += ev.char!;
         _selectedSlotIndex = 0;
       }
+      return;
+    }
+
+    if (ev.key == TuiKey.escape && _activeTab == 0 && _searchQuery.isNotEmpty) {
+      _searchQuery = '';
+      _selectedSlotIndex = 0;
+      _setStatus('Search cleared');
       return;
     }
 
@@ -602,11 +588,9 @@ class TuiApp {
     }
     if (ev.mouseAction != TuiMouseAction.leftDown) return;
 
-    // Reverse iteration ensures top-most overlay/modal hitboxes match first.
     for (var i = _hitboxes.length - 1; i >= 0; i--) {
-      final hit = _hitboxes[i];
-      if (hit.contains(ev.x, ev.y)) {
-        hit.onClick();
+      if (_hitboxes[i].contains(ev.x, ev.y)) {
+        _hitboxes[i].onClick();
         return;
       }
     }
@@ -624,7 +608,17 @@ class TuiApp {
             : 'Dex ${_dexes.length + 1}';
         final region = TuiModalState.dexRegions[
             modal.selectedOptionIndex % TuiModalState.dexRegions.length];
-        _trackWrite(createQuickDex(title, region: region));
+        _trackWrite(
+          createQuickDex(
+            title,
+            region: region,
+            includeGenders: modal.includeGenders,
+            includeRegional: modal.includeRegional,
+            includeMega: modal.includeMega,
+            includeGMax: modal.includeGMax,
+            isShinyDex: modal.isShinyDex,
+          ),
+        );
         _setStatus('✓ Created "$title"');
       case TuiModalKind.createFolder:
         final title = modal.inputText.trim().isNotEmpty
@@ -670,12 +664,35 @@ class TuiApp {
           ),
         );
         _setStatus('✓ Started Hunt');
+      case TuiModalKind.logPhaseShiny:
+        final hunt = _hunts.where((h) => h.id == modal.targetId).firstOrNull ?? activeHunt;
+        if (hunt != null) {
+          final matches = modal.filterCatalog(_catalog, _effPokeLang);
+          final chosen = matches.isNotEmpty
+              ? matches[modal.selectedOptionIndex.clamp(0, matches.length - 1)]
+              : null;
+          _trackWrite(_recordPhase(hunt, caughtPokemon: chosen));
+        }
       case TuiModalKind.pickCalcPokemon:
         final matches = modal.filterCatalog(_catalog, _effPokeLang);
         if (matches.isNotEmpty) {
           final chosen = matches[modal.selectedOptionIndex.clamp(0, matches.length - 1)];
           _calcPokemonId = chosen.id;
           _setStatus('Calculator: #${chosen.id} ${chosen.getName(_effPokeLang)}');
+        }
+      case TuiModalKind.pickBreedStart:
+        final matches = modal.filterCatalog(_catalog, _effPokeLang);
+        if (matches.isNotEmpty) {
+          final chosen = matches[modal.selectedOptionIndex.clamp(0, matches.length - 1)];
+          _breedStartId = chosen.id;
+          _setStatus('Breed Start: #${chosen.id} ${chosen.getName(_effPokeLang)}');
+        }
+      case TuiModalKind.pickBreedTarget:
+        final matches = modal.filterCatalog(_catalog, _effPokeLang);
+        if (matches.isNotEmpty) {
+          final chosen = matches[modal.selectedOptionIndex.clamp(0, matches.length - 1)];
+          _breedTargetId = chosen.id;
+          _setStatus('Breed Target: #${chosen.id} ${chosen.getName(_effPokeLang)}');
         }
     }
   }
@@ -744,12 +761,13 @@ class TuiApp {
     await reloadData(redraw: false);
   }
 
-  Future<void> _completeHunt(ShinyHunt hunt) async {
+  Future<void> _persistHuntUpdate(ShinyHunt hunt) async {
     if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
-      await _liveSync.apiClient!.updateShinyHunt(hunt.id, {'status': 'completed'});
+      await _liveSync.apiClient!.updateShinyHunt(hunt.id, {
+        'status': hunt.status,
+        'incrementStep': hunt.incrementStep,
+      });
     } else {
-      hunt.status = 'completed';
-      hunt.completedAt = DateTime.now().toUtc();
       hunt.updatedAt = DateTime.now().toUtc();
       await _liveSync.dbService.shinyHuntDao.saveShinyHunt(hunt);
     }
@@ -774,6 +792,12 @@ class TuiApp {
     }
   }
 
+  void _switchDexByDelta(int delta) {
+    if (_dexes.length <= 1) return;
+    _selectedDexIndex = (_selectedDexIndex + delta + _dexes.length) % _dexes.length;
+    _selectedSlotIndex = 0;
+  }
+
   void _openCreateDexModal() {
     _activeModal = TuiModalState(
       kind: TuiModalKind.createDex,
@@ -796,6 +820,14 @@ class TuiApp {
   }
 
   void _handleDexKey(TuiInputEvent ev) {
+    if (ev.char == '<' || ev.char == ',') {
+      _switchDexByDelta(-1);
+      return;
+    }
+    if (ev.char == '>' || ev.char == '.') {
+      _switchDexByDelta(1);
+      return;
+    }
     if (ev.char == 'v') {
       _isBoxView = !_isBoxView;
       return;
@@ -835,7 +867,7 @@ class TuiApp {
     } else if (ev.key == TuiKey.end) {
       _selectedSlotIndex = maxIdx;
     } else if (ev.char == ' ' || ev.char == 's' || ev.char == 'a') {
-      _togglePokemonFlag(
+      _toggleEntryFlag(
         entries[_selectedSlotIndex.clamp(0, maxIdx)],
         toggleCaught: ev.char == ' ',
         toggleShiny: ev.char == 's',
@@ -844,39 +876,42 @@ class TuiApp {
     }
   }
 
-  void _togglePokemonFlag(
-    Pokemon poke, {
+  void _toggleEntryFlag(
+    TuiDexEntry entry, {
     bool toggleCaught = false,
     bool toggleShiny = false,
     bool toggleAlpha = false,
   }) {
     final dex = activeDex;
     if (dex == null) return;
-    final uid = '${poke.id}';
-    final nextCaught = toggleCaught ? !dex.caughtIds.contains(uid) : null;
-    final nextShiny = toggleShiny ? !dex.shinyIds.contains(uid) : null;
-    final nextAlpha = toggleAlpha ? !dex.alphaIds.contains(uid) : null;
+    final uid = entry.uniqueId;
+    final nextCaught = toggleCaught ? !entry.isCaughtIn(dex) : null;
+    final nextShiny = toggleShiny ? !entry.isShinyIn(dex) : null;
+    final nextAlpha = toggleAlpha ? !entry.isAlphaIn(dex) : null;
 
     if (nextCaught == true && !dex.caughtIds.contains(uid)) {
       dex.caughtIds.add(uid);
     } else if (nextCaught == false) {
       dex.caughtIds.remove(uid);
+      if (entry.isBaseNormal) dex.caughtIds.remove('${entry.pokemon.id}_normal');
     }
     if (nextShiny == true && !dex.shinyIds.contains(uid)) {
       dex.shinyIds.add(uid);
     } else if (nextShiny == false) {
       dex.shinyIds.remove(uid);
+      if (entry.isBaseNormal) dex.shinyIds.remove('${entry.pokemon.id}_normal');
     }
     if (nextAlpha == true && !dex.alphaIds.contains(uid)) {
       dex.alphaIds.add(uid);
     } else if (nextAlpha == false) {
       dex.alphaIds.remove(uid);
+      if (entry.isBaseNormal) dex.alphaIds.remove('${entry.pokemon.id}_normal');
     }
 
     _trackWrite(
-      _persistPokemonMark(dex.id, poke.id, uid, nextCaught, nextShiny, nextAlpha),
+      _persistPokemonMark(dex.id, entry.pokemon.id, uid, nextCaught, nextShiny, nextAlpha),
     );
-    _setStatus('✓ #${poke.id.toString().padLeft(4, '0')} ${poke.getName(_effPokeLang)}');
+    _setStatus('✓ #${entry.pokemon.id.toString().padLeft(4, '0')} ${entry.displayName(_effPokeLang)}');
   }
 
   Future<void> _persistPokemonMark(
@@ -1002,9 +1037,24 @@ class TuiApp {
       hunt.currentEncounters = (hunt.currentEncounters - hunt.incrementStep).clamp(0, 9999999);
       _trackWrite(_persistHuntInc(hunt, -hunt.incrementStep));
     } else if (ev.char == 'p') {
-      _trackWrite(_recordPhase(hunt));
+      _activeModal = TuiModalState(
+        kind: TuiModalKind.logPhaseShiny,
+        title: 'Log Phase Shiny (Phase ${hunt.phase})',
+        targetId: hunt.id,
+      );
+    } else if (ev.char == 's') {
+      final curIdx = _huntStepOptions.indexOf(hunt.incrementStep);
+      hunt.incrementStep = _huntStepOptions[(curIdx + 1) % _huntStepOptions.length];
+      _trackWrite(_persistHuntUpdate(hunt));
+      _setStatus('Step: +${hunt.incrementStep}');
+    } else if (ev.char == 'P') {
+      hunt.status = hunt.isPaused ? 'active' : 'paused';
+      _trackWrite(_persistHuntUpdate(hunt));
+      _setStatus('Hunt: ${hunt.status}');
     } else if (ev.char == 'c') {
-      _trackWrite(_completeHunt(hunt));
+      hunt.status = 'completed';
+      hunt.completedAt = DateTime.now().toUtc();
+      _trackWrite(_persistHuntUpdate(hunt));
       _setStatus('✓ Completed hunt');
     } else if (ev.char == 'd' || ev.key == TuiKey.delete) {
       _activeModal = TuiModalState(
@@ -1026,18 +1076,23 @@ class TuiApp {
     }
   }
 
-  Future<void> _recordPhase(ShinyHunt hunt) async {
+  Future<void> _recordPhase(ShinyHunt hunt, {Pokemon? caughtPokemon}) async {
+    final pokeId = caughtPokemon?.id;
+    final pokeName = caughtPokemon?.getName(_effPokeLang) ?? 'Phase Shiny';
+
     if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
       await _liveSync.apiClient!.addShinyPhase(
         huntId: hunt.id,
-        caughtPokemonName: 'Phase Shiny',
+        caughtPokemonId: pokeId,
+        caughtPokemonName: pokeName,
       );
     } else {
       hunt.phaseHistory.add(
         ShinyPhaseEntry(
           phaseNumber: hunt.phase,
           encounters: hunt.currentEncounters,
-          caughtPokemonName: 'Phase Shiny',
+          caughtPokemonId: pokeId,
+          caughtPokemonName: pokeName,
           completedAt: DateTime.now().toUtc(),
         ),
       );
@@ -1047,7 +1102,7 @@ class TuiApp {
       hunt.updatedAt = DateTime.now().toUtc();
       await _liveSync.dbService.shinyHuntDao.saveShinyHunt(hunt);
     }
-    _setStatus('★ Phase ${hunt.phase} logged');
+    _setStatus('★ Phase ${hunt.phase}: $pokeName');
     await reloadData(redraw: true);
   }
 
@@ -1057,19 +1112,45 @@ class TuiApp {
       _selectedGuideIndex = (_selectedGuideIndex + 1).clamp(0, guides.length - 1);
     } else if (ev.key == TuiKey.up || ev.char == 'k') {
       _selectedGuideIndex = (_selectedGuideIndex - 1).clamp(0, guides.length - 1);
-    } else if (ev.char == 'p') {
-      _activeModal = TuiModalState(
-        kind: TuiModalKind.pickCalcPokemon,
-        title: CoreI18n.tr(config.uiLanguage, 'modal_pick_pokemon'),
-      );
-    } else if (ev.char == 'b') {
-      _calcBallIndex = (_calcBallIndex + 1) % _calcBalls.length;
-    } else if (ev.char == 't') {
-      _calcStatusIndex = (_calcStatusIndex + 1) % _calcStatuses.length;
-    } else if (ev.char == '-' || ev.char == '[') {
-      _calcHpPercent = (_calcHpPercent - 10).clamp(1, 100);
-    } else if (ev.char == '+' || ev.char == ']') {
-      _calcHpPercent = (_calcHpPercent + 10).clamp(1, 100);
+    } else if (ev.char == 'm' || ev.key == TuiKey.right) {
+      _toolsSubMode = (_toolsSubMode + 1) % 3;
+    } else if (ev.key == TuiKey.left) {
+      _toolsSubMode = (_toolsSubMode + 2) % 3;
+    } else if (_toolsSubMode == 0) {
+      if (ev.char == 'p') {
+        _activeModal = TuiModalState(
+          kind: TuiModalKind.pickCalcPokemon,
+          title: CoreI18n.tr(config.uiLanguage, 'modal_pick_pokemon'),
+        );
+      } else if (ev.char == 'b') {
+        _calcBallIndex = (_calcBallIndex + 1) % _calcBalls.length;
+      } else if (ev.char == 't') {
+        _calcStatusIndex = (_calcStatusIndex + 1) % _calcStatuses.length;
+      } else if (ev.char == '-' || ev.char == '[') {
+        _calcHpPercent = (_calcHpPercent - 10).clamp(1, 100);
+      } else if (ev.char == '+' || ev.char == ']') {
+        _calcHpPercent = (_calcHpPercent + 10).clamp(1, 100);
+      }
+    } else if (_toolsSubMode == 1) {
+      if (ev.char == 'o') {
+        _oddsPresetIndex = (_oddsPresetIndex + 1) % _oddsPresets.length;
+      } else if (ev.char == '-' || ev.char == '[') {
+        _oddsRolls = (_oddsRolls - 50).clamp(1, 100000);
+      } else if (ev.char == '+' || ev.char == ']') {
+        _oddsRolls = (_oddsRolls + 50).clamp(1, 100000);
+      }
+    } else if (_toolsSubMode == 2) {
+      if (ev.char == 'p') {
+        _activeModal = TuiModalState(
+          kind: TuiModalKind.pickBreedStart,
+          title: 'Breeding Start Pokémon',
+        );
+      } else if (ev.char == 't') {
+        _activeModal = TuiModalState(
+          kind: TuiModalKind.pickBreedTarget,
+          title: 'Breeding Target Pokémon',
+        );
+      }
     }
   }
 
@@ -1124,6 +1205,29 @@ class TuiApp {
     }
   }
 
+  Pokemon _resolveCalcPokemon(int? id, {int fallbackIndex = 0}) {
+    if (id != null) {
+      final match = _catalog.where((p) => p.id == id).firstOrNull;
+      if (match != null) return match;
+    }
+    if (_catalog.isNotEmpty) {
+      return _catalog[fallbackIndex.clamp(0, _catalog.length - 1)];
+    }
+    return Pokemon(
+      id: 25,
+      nameDe: 'Pikachu',
+      nameEn: 'Pikachu',
+      hasGenderDifferences: true,
+      genderRate: 4,
+      captureRate: 190,
+      evolutionChainId: 10,
+      eggGroups: const ['field'],
+      weight: 6.0,
+      speed: 90,
+      forms: const [],
+    );
+  }
+
   void _paintFrame() {
     final w = buffer.width;
     final h = buffer.height;
@@ -1135,7 +1239,6 @@ class TuiApp {
       _statusExpiresAt = null;
     }
 
-    // Header bar
     buffer.fillRect(0, 0, w, 2, bg: theme.headerBg);
     final syncLabel = _liveSync.isLiveGuiConnected
         ? CoreI18n.tr(config.uiLanguage, 'mode_live')
@@ -1166,7 +1269,7 @@ class TuiApp {
       final labelW = TerminalBuffer.textDisplayWidth(label);
       if (tx < w) {
         final tabIndex = i;
-        _hitboxes.add(_RectHitbox(tx, 1, labelW, 1, () => _activeTab = tabIndex));
+        _hitboxes.add(TuiHitbox(tx, 1, labelW, 1, () => _activeTab = tabIndex));
       }
       buffer.drawText(
         tx,
@@ -1180,22 +1283,151 @@ class TuiApp {
       tx += labelW + 1;
     }
 
+    final viewCtx = TuiViewContext(
+      buffer: buffer,
+      theme: theme,
+      uiLanguage: config.uiLanguage,
+      pokeLanguage: _effPokeLang,
+      addHitbox: _hitboxes.add,
+    );
+
     const bodyY = 2;
     final bodyH = (h - 3).clamp(3, h);
     switch (_activeTab) {
       case 0:
-        _paintDexTab(bodyY, bodyH);
+        DexView.paint(
+          viewCtx,
+          y: bodyY,
+          h: bodyH,
+          dex: activeDex,
+          dexCount: _dexes.length,
+          allDexEntries: _allEntriesForDex(activeDex),
+          filteredEntries: _filteredEntriesForActiveDex(),
+          selectedSlotIndex: _selectedSlotIndex,
+          isBoxView: _isBoxView,
+          dexFilter: _dexFilter,
+          searchQuery: _searchQuery,
+          pixelArtMode: config.tuiPixelArtMode,
+          databaseDirectory: databaseDirectory,
+          forceOffline: forceOffline,
+          onSwitchDex: _switchDexByDelta,
+          onSetFilter: (mode) {
+            _dexFilter = mode;
+            _selectedSlotIndex = 0;
+          },
+          onToggleView: () => _isBoxView = !_isBoxView,
+          onClearSearch: () {
+            _searchQuery = '';
+            _selectedSlotIndex = 0;
+          },
+          onSelectSlot: (idx) => _selectedSlotIndex = idx,
+          onToggleEntry: (entry, {toggleCaught = false, toggleShiny = false}) =>
+              _toggleEntryFlag(entry, toggleCaught: toggleCaught, toggleShiny: toggleShiny),
+          onRequestRedraw: () {
+            if (!_disposed) render();
+          },
+        );
       case 1:
-        _paintHomeTab(bodyY, bodyH);
+        final nodes = _buildHomeTreeNodes();
+        HomeView.paint(
+          viewCtx,
+          y: bodyY,
+          h: bodyH,
+          nodes: nodes,
+          selectedHomeIndex: _selectedHomeIndex,
+          scrollOffset: _homeScrollOffset,
+          onUpdateScroll: (nextScroll) => _homeScrollOffset = nextScroll,
+          totalEntriesForDex: (d) => _allEntriesForDex(d).length,
+          caughtCountForDex: (d) =>
+              _allEntriesForDex(d).where((e) => e.isCaughtIn(d)).length,
+          onClickNode: (nodeIdx, node) {
+            final wasSelected = _selectedHomeIndex == nodeIdx;
+            _selectedHomeIndex = nodeIdx;
+            if (node.isFolder) {
+              _expandedFolders[node.id] = !node.expanded;
+            } else if (wasSelected && node.dex != null) {
+              _openDexInTab(node.dex!);
+            }
+          },
+          onCreateDex: _openCreateDexModal,
+          onCreateFolder: _openCreateFolderModal,
+          onRenameSelected: () {
+            if (nodes.isNotEmpty) {
+              final cur = nodes[_selectedHomeIndex.clamp(0, nodes.length - 1)];
+              if (!cur.isFolder && cur.dex != null) {
+                _activeModal = TuiModalState(
+                  kind: TuiModalKind.renameDex,
+                  title: CoreI18n.tr(config.uiLanguage, 'modal_rename_dex'),
+                  inputText: cur.dex!.title,
+                  targetId: cur.dex!.id,
+                );
+              }
+            }
+          },
+          onDeleteSelected: () {
+            if (nodes.isNotEmpty) {
+              final cur = nodes[_selectedHomeIndex.clamp(0, nodes.length - 1)];
+              _activeModal = TuiModalState(
+                kind: TuiModalKind.confirmDelete,
+                title: CoreI18n.tr(config.uiLanguage, 'modal_delete_confirm'),
+                targetId: cur.id,
+                targetLabel: cur.isFolder ? cur.folder!.title : cur.dex!.title,
+                deleteTargetType: cur.isFolder ? 'folder' : 'dex',
+              );
+            }
+          },
+        );
       case 2:
-        _paintShinyTab(bodyY, bodyH);
+        ShinyView.paint(
+          viewCtx,
+          y: bodyY,
+          h: bodyH,
+          hunts: _hunts,
+          selectedHuntIndex: _selectedHuntIndex,
+          activeHunt: activeHunt,
+          onSelectHunt: (idx) => _selectedHuntIndex = idx,
+          onNewHunt: _openCreateHuntModal,
+          onActionChar: (ch) => _handleShinyKey(TuiInputEvent.char(ch)),
+        );
       case 3:
-        _paintToolsTab(bodyY, bodyH);
+        final ball = _calcBalls[_calcBallIndex];
+        final status = _calcStatuses[_calcStatusIndex];
+        ToolsView.paint(
+          viewCtx,
+          y: bodyY,
+          h: bodyH,
+          subMode: _toolsSubMode,
+          calcPokemon: _resolveCalcPokemon(_calcPokemonId),
+          ballName: ball.$1,
+          ballMultiplier: ball.$2,
+          hpPercent: _calcHpPercent,
+          statusName: status.$1,
+          statusMultiplier: status.$2,
+          oddsBase: _oddsPresets[_oddsPresetIndex],
+          oddsRolls: _oddsRolls,
+          breedStart: _resolveCalcPokemon(_breedStartId),
+          breedTarget: _resolveCalcPokemon(_breedTargetId, fallbackIndex: 1),
+          catalog: _catalog,
+          selectedGuideIndex: _selectedGuideIndex,
+          onSetSubMode: (mode) => _toolsSubMode = mode,
+          onActionChar: (ch) => _handleToolsKey(TuiInputEvent.char(ch)),
+          onSelectGuide: (idx) => _selectedGuideIndex = idx,
+        );
       case 4:
-        _paintSettingsTab(bodyY, bodyH);
+        SettingsView.paint(
+          viewCtx,
+          y: bodyY,
+          h: bodyH,
+          config: config,
+          selectedRow: _selectedSettingsRow,
+          isLiveConnected: isLiveConnected,
+          onActivateRow: (row) {
+            _selectedSettingsRow = row;
+            _handleSettingsKey(const TuiInputEvent.key(TuiKey.enter));
+          },
+        );
     }
 
-    // Footer status bar
     final footerY = (h - 1).clamp(0, h - 1);
     buffer.fillRect(0, footerY, w, 1, bg: theme.headerBg);
     final hint = _isSearching
@@ -1234,8 +1466,11 @@ class TuiApp {
         pokeLang: _effPokeLang,
         catalog: _catalog,
       );
+      for (final (rect, fn) in rects.extraClicks) {
+        _hitboxes.add(TuiHitbox(rect.$1, rect.$2, rect.$3, rect.$4, fn));
+      }
       _hitboxes.add(
-        _RectHitbox(
+        TuiHitbox(
           rects.cancelRect.$1,
           rects.cancelRect.$2,
           rects.cancelRect.$3,
@@ -1244,7 +1479,7 @@ class TuiApp {
         ),
       );
       _hitboxes.add(
-        _RectHitbox(
+        TuiHitbox(
           rects.confirmRect.$1,
           rects.confirmRect.$2,
           rects.confirmRect.$3,
@@ -1255,921 +1490,11 @@ class TuiApp {
     }
   }
 
-  void _paintDexTab(int y, int h) {
-    final w = buffer.width;
-    final dex = activeDex;
-    if (dex == null) {
-      buffer.fillRect(0, y, w, h, bg: theme.surfaceBg);
-      buffer.drawBox(0, y, w, h, theme: theme, title: 'Pokédex', bg: theme.surfaceBg);
-      buffer.drawText(
-        2,
-        y + 2,
-        CoreI18n.tr(config.uiLanguage, 'no_dexes'),
-        fg: theme.muted,
-        bg: theme.surfaceBg,
-        maxWidth: w - 4,
-      );
-      return;
-    }
-
-    final splitDetail = w >= 72;
-    final leftW = splitDetail ? (w * 2 ~/ 3) : w;
-    final baseEntries = _baseEntriesForDex(dex);
-    final entries = _filteredEntriesForActiveDex();
-    final safeIdx = entries.isEmpty ? 0 : _selectedSlotIndex.clamp(0, entries.length - 1);
-
-    final totalBoxes = entries.isEmpty ? 1 : ((entries.length - 1) ~/ 30) + 1;
-    final currentBox = entries.isEmpty ? 1 : (safeIdx ~/ 30) + 1;
-    final modeStr = _isBoxView ? 'Box $currentBox/$totalBoxes' : 'List';
-
-    buffer.fillRect(0, y, leftW, h, bg: theme.surfaceBg);
-    buffer.drawBox(
-      0,
-      y,
-      leftW,
-      h,
-      theme: theme,
-      title: '${dex.title} · $modeStr',
-      borderColor: theme.borderFocus,
-      bg: theme.surfaceBg,
-    );
-
-    // Filter chips row (y + 1)
-    if (h >= 5) {
-      var fx = 2;
-      final filters = [
-        (DexFilterMode.all, CoreI18n.tr(config.uiLanguage, 'filter_all')),
-        (DexFilterMode.caught, CoreI18n.tr(config.uiLanguage, 'filter_caught')),
-        (DexFilterMode.missing, CoreI18n.tr(config.uiLanguage, 'filter_missing')),
-        (DexFilterMode.shiny, '★ ${CoreI18n.tr(config.uiLanguage, 'filter_shiny')}'),
-      ];
-      for (final (mode, label) in filters) {
-        final active = mode == _dexFilter;
-        final chipW = TerminalBuffer.textDisplayWidth(label) + 2;
-        if (fx + chipW < leftW - 2) {
-          _hitboxes.add(
-            _RectHitbox(fx, y + 1, chipW, 1, () {
-              _dexFilter = mode;
-              _selectedSlotIndex = 0;
-            }),
-          );
-          buffer.drawBadge(
-            fx,
-            y + 1,
-            label,
-            fg: active ? theme.fg : theme.muted,
-            bg: active ? theme.selectionBg : theme.surfaceAltBg,
-            bold: active,
-            maxWidth: leftW - 2 - fx,
-          );
-          fx += chipW + 1;
-        }
-      }
-
-      final viewLabel = _isBoxView ? '[v] List' : '[v] Box';
-      final viewW = TerminalBuffer.textDisplayWidth(viewLabel) + 2;
-      final vx = (leftW - 2 - viewW).clamp(fx + 1, leftW);
-      if (vx + viewW <= leftW - 1) {
-        _hitboxes.add(_RectHitbox(vx, y + 1, viewW, 1, () => _isBoxView = !_isBoxView));
-        buffer.drawBadge(vx, y + 1, viewLabel, fg: theme.fg, bg: theme.surfaceAltBg);
-      }
-    }
-
-    // Progress bar row (y + 2)
-    final totalCount = baseEntries.isNotEmpty ? baseEntries.length : _catalog.length;
-    final ratio = totalCount > 0 ? dex.caughtIds.length / totalCount : 0.0;
-    if (h >= 6) {
-      final barW = ((leftW - 26).clamp(8, 24));
-      buffer.drawProgressBar(
-        2,
-        y + 2,
-        barW,
-        ratio,
-        fillFg: theme.success,
-        emptyFg: theme.border,
-        bg: theme.surfaceBg,
-      );
-      final pct = (ratio * 100).round();
-      buffer.drawText(
-        2 + barW + 1,
-        y + 2,
-        '$pct% (${dex.caughtIds.length}/$totalCount) ★${dex.shinyIds.length}',
-        fg: theme.muted,
-        bg: theme.surfaceBg,
-        maxWidth: (leftW - 4 - barW).clamp(0, leftW),
-      );
-    }
-
-    final contentY = y + (h >= 6 ? 3 : 1);
-    final contentH = (y + h - 1 - contentY).clamp(1, h);
-
-    if (entries.isEmpty) {
-      buffer.drawText(
-        2,
-        contentY + 1,
-        'No entries match filter.',
-        fg: theme.muted,
-        bg: theme.surfaceBg,
-        maxWidth: leftW - 4,
-      );
-    } else if (_isBoxView) {
-      final boxIdx = safeIdx ~/ 30;
-      final start = boxIdx * 30;
-      final cellW = ((leftW - 4) ~/ 6).clamp(5, 18);
-      final cellH = contentH >= 11 ? 2 : 1;
-
-      for (var slot = 0; slot < 30; slot++) {
-        final idx = start + slot;
-        final row = slot ~/ 6;
-        final col = slot % 6;
-        final drawY = contentY + row * cellH;
-        if (drawY >= y + h - 1) break;
-        if (idx >= entries.length) break;
-
-        final p = entries[idx];
-        final uid = '${p.id}';
-        final caught = dex.caughtIds.contains(uid);
-        final shiny = dex.shinyIds.contains(uid);
-        final selected = idx == safeIdx;
-        final mark = shiny ? '★' : (caught ? '✓' : '·');
-        final drawX = 2 + col * cellW;
-        final innerCellW = (cellW - 1).clamp(4, 17);
-        final cellBg = selected ? theme.selectionBg : theme.surfaceAltBg;
-        final cellFg = shiny ? theme.gold : (caught ? theme.success : theme.muted);
-
-        _hitboxes.add(
-          _RectHitbox(drawX, drawY, innerCellW, cellH, () {
-            if (_selectedSlotIndex == idx) {
-              _togglePokemonFlag(p, toggleCaught: true);
-            } else {
-              _selectedSlotIndex = idx;
-            }
-          }),
-        );
-
-        if (cellH == 2 && drawY + 1 < y + h - 1) {
-          final idStr = '#${p.id.toString().padLeft(3, '0')}';
-          final padLen = (innerCellW - idStr.length - 1).clamp(0, innerCellW);
-          final topLine = '$idStr${' ' * padLen}$mark';
-          buffer.fillRect(drawX, drawY, innerCellW, 2, bg: cellBg);
-          buffer.drawText(
-            drawX,
-            drawY,
-            topLine,
-            fg: selected ? theme.fg : cellFg,
-            bg: cellBg,
-            bold: selected,
-            maxWidth: innerCellW,
-          );
-          buffer.drawText(
-            drawX,
-            drawY + 1,
-            p.getName(_effPokeLang),
-            fg: selected ? theme.fg : cellFg,
-            bg: cellBg,
-            bold: selected,
-            maxWidth: innerCellW,
-          );
-        } else {
-          final label = '#${p.id}$mark';
-          buffer.drawText(
-            drawX,
-            drawY,
-            label.padRight(innerCellW),
-            fg: cellFg,
-            bg: cellBg,
-            bold: selected,
-            maxWidth: innerCellW,
-          );
-        }
-      }
-    } else {
-      final visibleRows = contentH;
-      final start = (safeIdx - visibleRows ~/ 2).clamp(
-        0,
-        (entries.length - visibleRows).clamp(0, entries.length),
-      );
-      for (var i = 0; i < visibleRows && start + i < entries.length; i++) {
-        final idx = start + i;
-        final p = entries[idx];
-        final uid = '${p.id}';
-        final caught = dex.caughtIds.contains(uid);
-        final shiny = dex.shinyIds.contains(uid);
-        final selected = idx == safeIdx;
-        final mark = '${caught ? '[✓]' : '[ ]'} ${shiny ? '★' : ' '}';
-        final line = '$mark #${p.id.toString().padLeft(4, '0')} ${p.getName(_effPokeLang)}';
-        final rowY = contentY + i;
-        final rowBg = selected ? theme.selectionBg : theme.surfaceBg;
-
-        _hitboxes.add(
-          _RectHitbox(2, rowY, leftW - 4, 1, () {
-            if (_selectedSlotIndex == idx) {
-              _togglePokemonFlag(p, toggleCaught: true);
-            } else {
-              _selectedSlotIndex = idx;
-            }
-          }),
-        );
-
-        buffer.fillRect(2, rowY, (leftW - 4).clamp(0, leftW), 1, bg: rowBg);
-        buffer.drawText(
-          2,
-          rowY,
-          line,
-          fg: selected ? theme.fg : (shiny ? theme.gold : (caught ? theme.success : theme.muted)),
-          bg: rowBg,
-          bold: selected,
-          maxWidth: (leftW - 18).clamp(8, leftW - 4),
-        );
-
-        final types = p.forms.firstOrNull?.types ?? const <String>[];
-        if (types.isNotEmpty && leftW >= 42) {
-          final t = types.first;
-          final badgeW = t.length + 2;
-          buffer.drawBadge(
-            leftW - 2 - badgeW,
-            rowY,
-            t.toUpperCase(),
-            fg: theme.typeFgColor(t),
-            bg: theme.typeColor(t),
-          );
-        }
-      }
-    }
-
-    if (splitDetail && entries.isNotEmpty) {
-      final rightW = w - leftW;
-      final poke = entries[safeIdx];
-      final uid = '${poke.id}';
-      final caught = dex.caughtIds.contains(uid);
-      final shiny = dex.shinyIds.contains(uid);
-      final alpha = dex.alphaIds.contains(uid);
-      final types = poke.forms.firstOrNull?.types ?? const <String>[];
-
-      buffer.fillRect(leftW, y, rightW, h, bg: theme.surfaceBg);
-      buffer.drawBox(
-        leftW,
-        y,
-        rightW,
-        h,
-        theme: theme,
-        title: '#${poke.id} ${poke.getName(_effPokeLang)}',
-        bg: theme.surfaceBg,
-      );
-      var dy = y + 2;
-
-      if (config.tuiPixelArtMode == TuiPixelArtMode.sprites) {
-        SpritePixelDecoder.prefetchSpriteIfNeeded(
-          dbDir: databaseDirectory,
-          pokemonId: poke.id,
-          shiny: shiny,
-          forceOffline: forceOffline,
-          onReady: () {
-            if (!_disposed) render();
-          },
-        );
-      }
-
-      final artGrid = PixelArtRenderer.renderColoredArt(
-        pokemonId: poke.id,
-        types: types,
-        shiny: shiny,
-        theme: theme,
-        mode: config.tuiPixelArtMode,
-        databaseDirectory: databaseDirectory,
-        width: (rightW - 6).clamp(8, 16),
-        height: 5,
-      );
-
-      for (final row in artGrid) {
-        if (dy >= y + h - 6) break;
-        for (var col = 0; col < row.length && col < rightW - 4; col++) {
-          final cell = row[col];
-          buffer.setCell(
-            leftW + 2 + col,
-            dy,
-            cell.glyph,
-            fg: cell.fg ?? theme.fg,
-            bg: cell.bg ?? theme.surfaceBg,
-          );
-        }
-        dy++;
-      }
-      if (artGrid.isNotEmpty) dy++;
-
-      // Colored Type Pills
-      if (dy < y + h - 3) {
-        var bx = leftW + 2;
-        if (types.isEmpty) {
-          buffer.drawText(bx, dy, 'Types: —', fg: theme.muted, bg: theme.surfaceBg);
-        } else {
-          for (final t in types) {
-            final bw = buffer.drawBadge(
-              bx,
-              dy,
-              t.toUpperCase(),
-              fg: theme.typeFgColor(t),
-              bg: theme.typeColor(t),
-              maxWidth: (leftW + rightW - 2 - bx).clamp(0, rightW),
-            );
-            bx += bw + 1;
-          }
-        }
-        dy += 2;
-      }
-
-      if (dy < y + h - 2) {
-        buffer.drawText(
-          leftW + 2,
-          dy++,
-          '${CoreI18n.tr(config.uiLanguage, 'status_caught')}: ${caught ? '✓' : '—'} | ★: ${shiny ? 'Yes' : 'No'} | α: ${alpha ? 'Yes' : 'No'}',
-          fg: caught ? theme.success : theme.muted,
-          bg: theme.surfaceBg,
-          maxWidth: rightW - 4,
-        );
-      }
-      if (dy < y + h - 2) {
-        buffer.drawText(
-          leftW + 2,
-          dy++,
-          'Catch Rate: ${poke.captureRate} / 255',
-          fg: theme.fg,
-          bg: theme.surfaceBg,
-          maxWidth: rightW - 4,
-        );
-      }
-      if (dy < y + h - 2) {
-        buffer.drawText(
-          leftW + 2,
-          dy,
-          'Eggs: ${poke.eggGroups.isEmpty ? '—' : poke.eggGroups.join(', ')}',
-          fg: theme.muted,
-          bg: theme.surfaceBg,
-          maxWidth: rightW - 4,
-        );
-      }
-
-      // Clickable Action Buttons at bottom of detail panel
-      if (h >= 12) {
-        final btnY = y + h - 2;
-        var ax = leftW + 2;
-        final cLabel = '[Space] ${CoreI18n.tr(config.uiLanguage, 'hint_mark')}';
-        final cW = TerminalBuffer.textDisplayWidth(cLabel) + 2;
-        if (ax + cW < leftW + rightW - 1) {
-          _hitboxes.add(
-            _RectHitbox(ax, btnY, cW, 1, () => _togglePokemonFlag(poke, toggleCaught: true)),
-          );
-          buffer.drawBadge(
-            ax,
-            btnY,
-            cLabel,
-            fg: caught ? theme.bg : theme.fg,
-            bg: caught ? theme.success : theme.surfaceAltBg,
-          );
-          ax += cW + 1;
-        }
-        const sLabel = '[s] ★';
-        final sW = TerminalBuffer.textDisplayWidth(sLabel) + 2;
-        if (ax + sW < leftW + rightW - 1) {
-          _hitboxes.add(
-            _RectHitbox(ax, btnY, sW, 1, () => _togglePokemonFlag(poke, toggleShiny: true)),
-          );
-          buffer.drawBadge(
-            ax,
-            btnY,
-            sLabel,
-            fg: shiny ? theme.bg : theme.gold,
-            bg: shiny ? theme.gold : theme.surfaceAltBg,
-          );
-        }
-      }
-    }
-  }
-
-  void _paintHomeTab(int y, int h) {
-    final w = buffer.width;
-    buffer.fillRect(0, y, w, h, bg: theme.surfaceBg);
-    buffer.drawBox(
-      0,
-      y,
-      w,
-      h,
-      theme: theme,
-      title: 'Folders & Pokédexes (Tree View)',
-      borderColor: theme.borderFocus,
-      bg: theme.surfaceBg,
-    );
-
-    final nodes = _buildHomeTreeNodes();
-    if (nodes.isEmpty) {
-      buffer.drawText(
-        2,
-        y + 2,
-        CoreI18n.tr(config.uiLanguage, 'no_dexes'),
-        fg: theme.muted,
-        bg: theme.surfaceBg,
-        maxWidth: w - 4,
-      );
-    } else {
-      _selectedHomeIndex = _selectedHomeIndex.clamp(0, nodes.length - 1);
-      final visibleRows = (h - 4).clamp(1, h);
-      if (_selectedHomeIndex < _homeScrollOffset) {
-        _homeScrollOffset = _selectedHomeIndex;
-      } else if (_selectedHomeIndex >= _homeScrollOffset + visibleRows) {
-        _homeScrollOffset = _selectedHomeIndex - visibleRows + 1;
-      }
-      _homeScrollOffset = _homeScrollOffset.clamp(
-        0,
-        (nodes.length - visibleRows).clamp(0, nodes.length),
-      );
-
-      final labelColWidth = (w - 38).clamp(16, 44);
-
-      for (var i = 0; i < visibleRows && _homeScrollOffset + i < nodes.length; i++) {
-        final nodeIdx = _homeScrollOffset + i;
-        final node = nodes[nodeIdx];
-        final sel = nodeIdx == _selectedHomeIndex;
-        final rowY = y + 1 + i;
-        final rowBg = sel ? theme.selectionBg : theme.surfaceBg;
-
-        _hitboxes.add(
-          _RectHitbox(2, rowY, (w - 4).clamp(1, w), 1, () {
-            final wasSelected = _selectedHomeIndex == nodeIdx;
-            _selectedHomeIndex = nodeIdx;
-            if (node.isFolder) {
-              _expandedFolders[node.id] = !node.expanded;
-            } else if (wasSelected && node.dex != null) {
-              _openDexInTab(node.dex!);
-            }
-          }),
-        );
-
-        buffer.fillRect(2, rowY, (w - 4).clamp(1, w), 1, bg: rowBg);
-        if (node.isFolder) {
-          final icon = node.expanded ? '▾ [+]' : '▸ [+]';
-          final line = '${sel ? '▸' : ' '} ${node.prefix}$icon ${node.folder!.title}';
-          buffer.drawText(
-            2,
-            rowY,
-            line,
-            fg: theme.gold,
-            bg: rowBg,
-            bold: true,
-            maxWidth: w - 4,
-          );
-        } else {
-          final d = node.dex!;
-          final dexBadge = d.isShinyDex ? '★' : '•';
-          final rawTitle = '${node.prefix}$dexBadge ${d.title}';
-          final clippedTitle = rawTitle.length > labelColWidth
-              ? '${rawTitle.substring(0, labelColWidth - 1)}…'
-              : rawTitle.padRight(labelColWidth);
-          final regionEntries = _baseEntriesForDex(d);
-          final total = regionEntries.isNotEmpty ? regionEntries.length : _catalog.length;
-          final pct = total == 0 ? 0 : ((d.caughtIds.length / total) * 100).round().clamp(0, 100);
-          final filled = (pct ~/ 10).clamp(0, 10);
-          final bar = '${'█' * filled}${'░' * (10 - filled)}';
-          final line = '${sel ? '▸' : ' '} $clippedTitle [$bar] ${d.caughtIds.length.toString().padLeft(4)}/$total ($pct%)';
-          buffer.drawText(
-            2,
-            rowY,
-            line,
-            fg: sel ? theme.fg : (d.isShinyDex ? theme.gold : theme.muted),
-            bg: rowBg,
-            bold: sel,
-            maxWidth: w - 4,
-          );
-        }
-      }
-    }
-
-    // Bottom Action Bar
-    if (h >= 5) {
-      final btnY = y + h - 2;
-      var bx = 2;
-      final actions = [
-        ('[n] +Dex', _openCreateDexModal, theme.success),
-        ('[f] +Folder', _openCreateFolderModal, theme.accent),
-        (
-          '[r] Rename',
-          () {
-            if (nodes.isNotEmpty) {
-              final cur = nodes[_selectedHomeIndex.clamp(0, nodes.length - 1)];
-              if (!cur.isFolder && cur.dex != null) {
-                _activeModal = TuiModalState(
-                  kind: TuiModalKind.renameDex,
-                  title: CoreI18n.tr(config.uiLanguage, 'modal_rename_dex'),
-                  inputText: cur.dex!.title,
-                  targetId: cur.dex!.id,
-                );
-              }
-            }
-          },
-          theme.gold,
-        ),
-        (
-          '[d] Delete',
-          () {
-            if (nodes.isNotEmpty) {
-              final cur = nodes[_selectedHomeIndex.clamp(0, nodes.length - 1)];
-              _activeModal = TuiModalState(
-                kind: TuiModalKind.confirmDelete,
-                title: CoreI18n.tr(config.uiLanguage, 'modal_delete_confirm'),
-                targetId: cur.id,
-                targetLabel: cur.isFolder ? cur.folder!.title : cur.dex!.title,
-                deleteTargetType: cur.isFolder ? 'folder' : 'dex',
-              );
-            }
-          },
-          theme.danger,
-        ),
-      ];
-      for (final (label, fn, color) in actions) {
-        final bw = TerminalBuffer.textDisplayWidth(label) + 2;
-        if (bx + bw >= w - 1) break;
-        _hitboxes.add(_RectHitbox(bx, btnY, bw, 1, fn));
-        buffer.drawBadge(bx, btnY, label, fg: color, bg: theme.surfaceAltBg);
-        bx += bw + 1;
-      }
-    }
-  }
-
-  void _paintShinyTab(int y, int h) {
-    final w = buffer.width;
-    final split = w >= 68;
-    final sideW = split ? (w ~/ 3).clamp(22, 34) : 0;
-    final mainX = split ? sideW : 0;
-    final mainW = w - mainX;
-
-    if (split) {
-      buffer.fillRect(0, y, sideW, h, bg: theme.surfaceBg);
-      buffer.drawBox(
-        0,
-        y,
-        sideW,
-        h,
-        theme: theme,
-        title: 'Hunts (${_hunts.length})',
-        bg: theme.surfaceBg,
-      );
-      for (var i = 0; i < _hunts.length && y + 1 + i < y + h - 2; i++) {
-        final item = _hunts[i];
-        final sel = i == _selectedHuntIndex;
-        final rowY = y + 1 + i;
-        final bg = sel ? theme.selectionBg : theme.surfaceBg;
-        _hitboxes.add(_RectHitbox(1, rowY, sideW - 2, 1, () => _selectedHuntIndex = i));
-        buffer.fillRect(1, rowY, sideW - 2, 1, bg: bg);
-        final statusDot = item.isCompleted ? '✓' : '●';
-        final text = '${sel ? '▸' : ' '} $statusDot ${item.title} (${item.currentEncounters})';
-        buffer.drawText(
-          2,
-          rowY,
-          text,
-          fg: sel ? theme.fg : (item.isCompleted ? theme.success : theme.muted),
-          bg: bg,
-          bold: sel,
-          maxWidth: sideW - 4,
-        );
-      }
-      if (h >= 5) {
-        const newLabel = '[n] New Hunt';
-        final nw = TerminalBuffer.textDisplayWidth(newLabel) + 2;
-        _hitboxes.add(_RectHitbox(2, y + h - 2, nw, 1, _openCreateHuntModal));
-        buffer.drawBadge(2, y + h - 2, newLabel, fg: theme.bg, bg: theme.success);
-      }
-    }
-
-    final hunt = activeHunt;
-    buffer.fillRect(mainX, y, mainW, h, bg: theme.surfaceBg);
-    buffer.drawBox(
-      mainX,
-      y,
-      mainW,
-      h,
-      theme: theme,
-      title: 'Shiny Hunt Counter',
-      borderColor: theme.borderFocus,
-      bg: theme.surfaceBg,
-    );
-    if (hunt == null) {
-      buffer.drawText(
-        mainX + 2,
-        y + 2,
-        CoreI18n.tr(config.uiLanguage, 'no_hunts'),
-        fg: theme.muted,
-        bg: theme.surfaceBg,
-        maxWidth: mainW - 4,
-      );
-      return;
-    }
-
-    buffer.drawText(
-      mainX + 2,
-      y + 1,
-      '${hunt.title} — ${hunt.pokemonName} (#${hunt.pokemonId}) | ${hunt.game} | ${hunt.method}',
-      fg: theme.accent,
-      bg: theme.surfaceBg,
-      bold: true,
-      maxWidth: mainW - 4,
-    );
-
-    final big = PixelArtRenderer.renderBigNumber(hunt.currentEncounters);
-    for (var i = 0; i < big.length && y + 3 + i < y + h - 3; i++) {
-      buffer.drawText(
-        mainX + 4,
-        y + 3 + i,
-        big[i],
-        fg: theme.gold,
-        bg: theme.surfaceBg,
-        bold: true,
-        maxWidth: mainW - 6,
-      );
-    }
-
-    final prob = CoreCalculators.shinyProbability(hunt.baseOdds, hunt.currentPhaseRolls);
-    final pct = (prob * 100.0).toStringAsFixed(2);
-    if (y + 7 < y + h - 2) {
-      buffer.drawText(
-        mainX + 2,
-        y + 7,
-        'Phase: ${hunt.phase} | Odds: 1:${hunt.baseOdds.round()} | Chance: $pct% | Total: ${hunt.totalEncounters}',
-        fg: theme.success,
-        bg: theme.surfaceBg,
-        maxWidth: mainW - 4,
-      );
-    }
-    if (y + 8 < y + h - 2 && mainW >= 32) {
-      buffer.drawProgressBar(
-        mainX + 2,
-        y + 8,
-        (mainW - 6).clamp(10, 36),
-        prob,
-        fillFg: theme.gold,
-        emptyFg: theme.border,
-        bg: theme.surfaceBg,
-      );
-    }
-    if (y + 10 < y + h - 2 && hunt.phaseHistory.isNotEmpty) {
-      final last = hunt.phaseHistory.last;
-      buffer.drawText(
-        mainX + 2,
-        y + 10,
-        'Last Phase: P${last.phaseNumber} ★ ${last.caughtPokemonName ?? 'Shiny'} (${last.encounters} enc.)',
-        fg: theme.gold,
-        bg: theme.surfaceBg,
-        maxWidth: mainW - 4,
-      );
-    }
-
-    if (h >= 6) {
-      final btnY = y + h - 2;
-      var bx = mainX + 2;
-      final actions = [
-        ('[+] +${hunt.incrementStep}', () => _handleShinyKey(const TuiInputEvent.char('+')), theme.success),
-        ('[-] -${hunt.incrementStep}', () => _handleShinyKey(const TuiInputEvent.char('-')), theme.fg),
-        ('[p] Phase', () => _handleShinyKey(const TuiInputEvent.char('p')), theme.gold),
-        ('[c] Complete', () => _handleShinyKey(const TuiInputEvent.char('c')), theme.accent),
-        ('[d] Delete', () => _handleShinyKey(const TuiInputEvent.char('d')), theme.danger),
-      ];
-      for (final (label, fn, color) in actions) {
-        final bw = TerminalBuffer.textDisplayWidth(label) + 2;
-        if (bx + bw >= mainX + mainW - 1) break;
-        _hitboxes.add(_RectHitbox(bx, btnY, bw, 1, fn));
-        buffer.drawBadge(bx, btnY, label, fg: color, bg: theme.surfaceAltBg);
-        bx += bw + 1;
-      }
-    }
-  }
-
-  void _paintToolsTab(int y, int h) {
-    final w = buffer.width;
-    final split = w >= 74;
-    final leftW = split ? (w ~/ 2) : w;
-    final samplePoke = _catalog.where((p) => p.id == _calcPokemonId).firstOrNull ??
-        _catalog.firstOrNull ??
-        Pokemon(
-          id: 25,
-          nameDe: 'Pikachu',
-          nameEn: 'Pikachu',
-          hasGenderDifferences: true,
-          genderRate: 4,
-          captureRate: 190,
-          evolutionChainId: 10,
-          eggGroups: const ['field'],
-          weight: 6.0,
-          speed: 90,
-          forms: const [],
-        );
-    final ball = _calcBalls[_calcBallIndex];
-    final status = _calcStatuses[_calcStatusIndex];
-    final chance = CoreCalculators.estimateCatchChancePercent(
-      pokemon: samplePoke,
-      ballMultiplier: ball.$2,
-      hpPercent: _calcHpPercent.toDouble(),
-      statusMultiplier: status.$2,
-    );
-
-    buffer.fillRect(0, y, leftW, h, bg: theme.surfaceBg);
-    buffer.drawBox(
-      0,
-      y,
-      leftW,
-      h,
-      theme: theme,
-      title: 'Tools & Guides — Catch Calculator',
-      borderColor: theme.borderFocus,
-      bg: theme.surfaceBg,
-    );
-
-    final lines = [
-      'Pokémon: #${samplePoke.id} ${samplePoke.getName(_effPokeLang)} (Rate: ${samplePoke.captureRate})',
-      'Ball: ${ball.$1} (${ball.$2}x)  |  Status: ${status.$1} (${status.$2}x)',
-      'HP: $_calcHpPercent%  =>  Catch Chance: ${chance.toStringAsFixed(2)}%',
-    ];
-    for (var i = 0; i < lines.length && y + 2 + i < y + h - 2; i++) {
-      buffer.drawText(
-        2,
-        y + 2 + i,
-        lines[i],
-        fg: i == 2 ? theme.success : theme.gold,
-        bg: theme.surfaceBg,
-        bold: i == 2,
-        maxWidth: leftW - 4,
-      );
-    }
-    if (h >= 9) {
-      buffer.drawProgressBar(
-        2,
-        y + 5,
-        (leftW - 6).clamp(8, 28),
-        chance / 100.0,
-        fillFg: theme.success,
-        emptyFg: theme.border,
-        bg: theme.surfaceBg,
-      );
-    }
-
-    if (h >= 10) {
-      var bx = 2;
-      final btnY = y + 7;
-      final btns = [
-        ('[p] Pokémon', () => _handleToolsKey(const TuiInputEvent.char('p'))),
-        ('[b] Ball', () => _handleToolsKey(const TuiInputEvent.char('b'))),
-        ('[t] Status', () => _handleToolsKey(const TuiInputEvent.char('t'))),
-        ('[-]', () => _handleToolsKey(const TuiInputEvent.char('-'))),
-        ('[+]', () => _handleToolsKey(const TuiInputEvent.char('+'))),
-      ];
-      for (final (label, fn) in btns) {
-        final bw = TerminalBuffer.textDisplayWidth(label) + 2;
-        if (bx + bw >= leftW - 1) break;
-        _hitboxes.add(_RectHitbox(bx, btnY, bw, 1, fn));
-        buffer.drawBadge(bx, btnY, label, fg: theme.fg, bg: theme.surfaceAltBg);
-        bx += bw + 1;
-      }
-    }
-
-    final guides = CoreCalculators.shinyGuides;
-    final gx = split ? leftW : 0;
-    final gw = split ? (w - leftW) : w;
-    final gy = split ? y : (y + 9);
-    final gh = split ? h : (h - 9).clamp(3, h);
-
-    if (split) {
-      buffer.fillRect(gx, gy, gw, gh, bg: theme.surfaceBg);
-      buffer.drawBox(gx, gy, gw, gh, theme: theme, title: 'Shiny Hunting Guides', bg: theme.surfaceBg);
-    }
-
-    for (var i = 0; i < guides.length && gy + 1 + i < gy + gh - 3; i++) {
-      final g = guides[i];
-      final sel = i == _selectedGuideIndex;
-      final rowY = gy + 1 + i;
-      final rowBg = sel ? theme.selectionBg : theme.surfaceBg;
-      _hitboxes.add(_RectHitbox(gx + 1, rowY, gw - 2, 1, () => _selectedGuideIndex = i));
-      buffer.fillRect(gx + 1, rowY, (gw - 2).clamp(1, gw), 1, bg: rowBg);
-      buffer.drawText(
-        gx + 2,
-        rowY,
-        '${sel ? '▸' : ' '} ${g['title']} (${g['odds']})',
-        fg: sel ? theme.fg : theme.muted,
-        bg: rowBg,
-        bold: sel,
-        maxWidth: gw - 4,
-      );
-    }
-    final activeGuide = guides[_selectedGuideIndex.clamp(0, guides.length - 1)];
-    if (gh > 5) {
-      buffer.drawText(
-        gx + 2,
-        gy + gh - 2,
-        activeGuide['summary'] ?? '',
-        fg: theme.accent,
-        bg: theme.surfaceBg,
-        maxWidth: gw - 4,
-      );
-    }
-  }
-
-  void _paintSettingsTab(int y, int h) {
-    final w = buffer.width;
-    final uiLang = config.uiLanguage;
-    buffer.fillRect(0, y, w, h, bg: theme.surfaceBg);
-    buffer.drawBox(
-      0,
-      y,
-      w,
-      h,
-      theme: theme,
-      title: CoreI18n.tr(uiLang, 'nav_settings'),
-      borderColor: theme.borderFocus,
-      bg: theme.surfaceBg,
-    );
-
-    final rows = [
-      (
-        CoreI18n.tr(uiLang, 'settings_style'),
-        '◂ ${config.tuiStyle.id} ▸  (modern | purist | classic | high-contrast)',
-        theme.gold,
-      ),
-      (
-        CoreI18n.tr(uiLang, 'settings_mouse'),
-        config.tuiMouseEnabled ? '[● ON]' : '[○ OFF]',
-        config.tuiMouseEnabled ? theme.success : theme.muted,
-      ),
-      (
-        CoreI18n.tr(uiLang, 'settings_pixel_art'),
-        '◂ ${config.tuiPixelArtMode.id} ▸  (off | emblem | sprites)',
-        theme.gold,
-      ),
-      (
-        CoreI18n.tr(uiLang, 'settings_ui_lang'),
-        '◂ ${config.uiLanguage.toUpperCase()} ▸',
-        theme.fg,
-      ),
-      (
-        CoreI18n.tr(uiLang, 'settings_poke_lang'),
-        '◂ ${config.pokemonLanguage.toUpperCase()} (eff: ${_effPokeLang.toUpperCase()}) ▸',
-        theme.fg,
-      ),
-      (
-        'Cloud Sync',
-        isLiveConnected ? '● GUI Live — [Enter] Sync' : '○ Offline',
-        isLiveConnected ? theme.success : theme.muted,
-      ),
-    ];
-
-    for (var i = 0; i < rows.length && y + 2 + i < y + h - 2; i++) {
-      final sel = i == _selectedSettingsRow;
-      final rowY = y + 2 + i;
-      final rowBg = sel ? theme.selectionBg : theme.surfaceBg;
-      final rowIndex = i;
-      _hitboxes.add(
-        _RectHitbox(2, rowY, (w - 4).clamp(1, w), 1, () {
-          _selectedSettingsRow = rowIndex;
-          _handleSettingsKey(const TuiInputEvent.key(TuiKey.enter));
-        }),
-      );
-      buffer.fillRect(2, rowY, (w - 4).clamp(1, w), 1, bg: rowBg);
-      final label = '${sel ? '▸' : ' '} ${rows[i].$1}:';
-      buffer.drawText(
-        2,
-        rowY,
-        label,
-        fg: sel ? theme.fg : theme.muted,
-        bg: rowBg,
-        bold: sel,
-        maxWidth: 28,
-      );
-      buffer.drawText(
-        30,
-        rowY,
-        rows[i].$2,
-        fg: rows[i].$3,
-        bg: rowBg,
-        bold: sel,
-        maxWidth: (w - 32).clamp(0, w),
-      );
-    }
-
-    if (y + 10 < y + h - 1) {
-      final aliasText = config.aliases.isEmpty
-          ? 'none'
-          : config.aliases.entries.map((e) => '${e.key}->${e.value}').join(', ');
-      buffer.drawText(
-        2,
-        y + 10,
-        '${CoreI18n.tr(uiLang, 'settings_aliases')}: $aliasText',
-        fg: theme.gold,
-        bg: theme.surfaceBg,
-        maxWidth: w - 4,
-      );
-    }
-  }
-
   void _paintHelpOverlay() {
     final w = buffer.width;
     final h = buffer.height;
-    final bw = (w - 8).clamp(24, 66);
-    final bh = (h - 6).clamp(8, 14);
+    final bw = (w - 8).clamp(24, 68);
+    final bh = (h - 6).clamp(8, 15);
     final bx = (w - bw) ~/ 2;
     final by = (h - bh) ~/ 2;
     buffer.fillRect(bx, by, bw, bh, bg: theme.surfaceBg);
@@ -2188,9 +1513,10 @@ class TuiApp {
       'Tab / Shift+Tab / 1-5  Switch Views (Dex, Home, Shiny, Tools, Settings)',
       'Arrows / hjkl / PgUp   Navigate Tree, 6x5 Box Grid & Lists',
       'Enter / Space / s / a  Open / Catch / Shiny / Alpha',
-      'v / f / / / [ ]        Box<->List / Filter / Search / Box Page',
+      'v / f / / / Esc / </>  Box<->List / Filter / Search / Clear / Switch Dex',
       'n / f / r / d          Create Dex/Folder/Hunt, Rename, Delete',
-      '+ / - / p / c          Shiny Hunt +1 / -1 / Phase / Complete',
+      '+ / - / p / s / P / c  Hunt +1/-1 / Log Phase / Step / Pause / Done',
+      'm / o / b / t          Tools Mode (Catch/Odds/Breed) & Options',
       'q / Ctrl+C             Quit cleanly (restores terminal)',
     ];
     for (var i = 0; i < lines.length && by + 2 + i < by + bh - 1; i++) {

@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'package:args/command_runner.dart';
+import 'package:pokevault_core/pokevault_core.dart';
+import 'package:universal_io/io.dart';
 import '../gateway/data_gateway.dart';
+import '../render/cli_table.dart';
 
 /// Shared execution context passed to every CLI command.
 class CliContext {
@@ -25,6 +28,11 @@ class CliContext {
     required this.dispatchNested,
     this.inputLines,
   });
+
+  bool get useColor =>
+      !isNoColor() &&
+      !Platform.environment.containsKey(AppIdentity.noColorEnvVar) &&
+      (!identical(out, stdout) || stdout.hasTerminal);
 
   void writeJson(Object data) {
     const encoder = JsonEncoder.withIndent('  ');
@@ -83,11 +91,22 @@ class _DexListCommand extends BaseCliCommand {
       ctx.out.writeln('No Dexes found. Create one with: dex create --name "Kanto"');
       return 0;
     }
-    for (final d in dexes) {
-      final caught = (d['caughtIds'] as List?)?.length ?? 0;
-      final shiny = (d['shinyIds'] as List?)?.length ?? 0;
-      ctx.out.writeln('${d['id']}  |  ${d['title']}  [${d['region']}]  (Caught: $caught, Shiny: $shiny)');
-    }
+    ctx.out.writeln(
+      CliTable.render(
+        headers: const ['ID', 'Title', 'Region', 'Caught', 'Shiny'],
+        rows: [
+          for (final d in dexes)
+            [
+              '${d['id']}',
+              '${d['title']}',
+              '${d['region']}',
+              '${(d['caughtIds'] as List?)?.length ?? 0}',
+              '${(d['shinyIds'] as List?)?.length ?? 0}',
+            ],
+        ],
+        useColor: ctx.useColor,
+      ),
+    );
     return 0;
   });
 }
@@ -260,9 +279,15 @@ class _FolderListCommand extends BaseCliCommand {
       ctx.out.writeln('No folders.');
       return 0;
     }
-    for (final f in folders) {
-      ctx.out.writeln('${f['id']}  |  ${f['title']}');
-    }
+    ctx.out.writeln(
+      CliTable.render(
+        headers: const ['ID', 'Title'],
+        rows: [
+          for (final f in folders) ['${f['id']}', '${f['title']}'],
+        ],
+        useColor: ctx.useColor,
+      ),
+    );
     return 0;
   });
 }
@@ -355,9 +380,22 @@ class SearchCommand extends BaseCliCommand {
         ctx.out.writeln('No Pokémon matched "${rest.join(' ')}".');
         return 0;
       }
-      for (final p in results) {
-        ctx.out.writeln('#${p['id'].toString().padLeft(4, '0')}  ${p['name'] ?? p['nameEn']}  (DE: ${p['nameDe']} | EN: ${p['nameEn']} | CatchRate: ${p['captureRate']})');
-      }
+      ctx.out.writeln(
+        CliTable.render(
+          headers: const ['ID', 'Name', 'DE', 'EN', 'CatchRate'],
+          rows: [
+            for (final p in results)
+              [
+                '#${p['id'].toString().padLeft(4, '0')}',
+                '${p['name'] ?? p['nameEn']}',
+                '${p['nameDe']}',
+                '${p['nameEn']}',
+                '${p['captureRate']}',
+              ],
+          ],
+          useColor: ctx.useColor,
+        ),
+      );
       return 0;
     });
   }
@@ -440,11 +478,23 @@ class _ShinyListCommand extends BaseCliCommand {
       ctx.out.writeln('No Shiny Hunts found.');
       return 0;
     }
-    for (final h in hunts) {
-      ctx.out.writeln(
-        '${h['id']}  |  ${h['title']} (#${h['pokemon_id']} ${h['pokemon_name']})  |  Phase ${h['phase']}  |  Encounters: ${h['current_encounters']}  |  [${h['status']}]',
-      );
-    }
+    ctx.out.writeln(
+      CliTable.render(
+        headers: const ['ID', 'Title', 'Pokémon', 'Phase', 'Encounters', 'Status'],
+        rows: [
+          for (final h in hunts)
+            [
+              '${h['id']}',
+              '${h['title']}',
+              '#${h['pokemon_id']} ${h['pokemon_name']}',
+              '${h['phase']}',
+              '${h['current_encounters']}',
+              '${h['status']}',
+            ],
+        ],
+        useColor: ctx.useColor,
+      ),
+    );
     return 0;
   });
 }

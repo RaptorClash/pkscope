@@ -76,6 +76,7 @@ Future<int> runPokeVaultCli(
     'tui',
     'install-path',
     'uninstall-path',
+    'completion',
     'help',
   };
 
@@ -154,6 +155,7 @@ class PokeVaultCommandRunner extends CommandRunner<int> {
     addCommand(TuiCommand(ctx));
     addCommand(InstallPathCommand(ctx));
     addCommand(UninstallPathCommand(ctx));
+    addCommand(CompletionCommand(ctx));
   }
 
   @override

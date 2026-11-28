@@ -85,6 +85,80 @@ class TerminalBuffer {
     return total;
   }
 
+  /// Wraps [text] cleanly onto lines not exceeding [maxWidth] display columns.
+  static List<String> wrapText(String text, int maxWidth) {
+    if (maxWidth <= 0) return const [];
+    final lines = <String>[];
+    for (final paragraph in text.split('\n')) {
+      final trimmed = paragraph.trim();
+      if (trimmed.isEmpty) {
+        lines.add('');
+        continue;
+      }
+      final words = trimmed.split(RegExp(r'\s+'));
+      final current = StringBuffer();
+      var currentW = 0;
+
+      for (final word in words) {
+        final wordW = textDisplayWidth(word);
+        if (currentW == 0) {
+          if (wordW <= maxWidth) {
+            current.write(word);
+            currentW = wordW;
+          } else {
+            // Split oversized word cleanly by rune width
+            var chunk = StringBuffer();
+            var chunkW = 0;
+            for (final r in word.runes) {
+              final rw = runeDisplayWidth(r);
+              if (chunkW + rw > maxWidth && chunkW > 0) {
+                lines.add(chunk.toString());
+                chunk = StringBuffer();
+                chunkW = 0;
+              }
+              chunk.writeCharCode(r);
+              chunkW += rw;
+            }
+            if (chunkW > 0) {
+              current.write(chunk.toString());
+              currentW = chunkW;
+            }
+          }
+        } else if (currentW + 1 + wordW <= maxWidth) {
+          current.write(' ');
+          current.write(word);
+          currentW += 1 + wordW;
+        } else {
+          lines.add(current.toString());
+          current.clear();
+          if (wordW <= maxWidth) {
+            current.write(word);
+            currentW = wordW;
+          } else {
+            var chunk = StringBuffer();
+            var chunkW = 0;
+            for (final r in word.runes) {
+              final rw = runeDisplayWidth(r);
+              if (chunkW + rw > maxWidth && chunkW > 0) {
+                lines.add(chunk.toString());
+                chunk = StringBuffer();
+                chunkW = 0;
+              }
+              chunk.writeCharCode(r);
+              chunkW += rw;
+            }
+            currentW = chunkW;
+            current.write(chunk.toString());
+          }
+        }
+      }
+      if (current.isNotEmpty) {
+        lines.add(current.toString());
+      }
+    }
+    return lines;
+  }
+
   void _allocate() {
     final len = width * height;
     _back = List.generate(len, (_) => TerminalCell());

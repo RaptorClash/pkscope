@@ -9,7 +9,10 @@ enum TuiModalKind {
   renameDex,
   confirmDelete,
   createHunt,
+  logPhaseShiny,
   pickCalcPokemon,
+  pickBreedStart,
+  pickBreedTarget,
 }
 
 class TuiModalAction {
@@ -23,6 +26,13 @@ class TuiModalState {
   String inputText;
   int selectedOptionIndex;
   int selectedPresetIndex;
+  int createDexFocusSection; // 0: Name, 1: Region, 2: Form flags
+  int createDexFlagCursor; // 0..4 (Regional, Mega, GMax, Genders, Shiny)
+  bool includeRegional = false;
+  bool includeMega = false;
+  bool includeGMax = false;
+  bool includeGenders = false;
+  bool isShinyDex = false;
   final String? targetId;
   final String? targetLabel;
   final String? deleteTargetType; // 'dex' | 'folder' | 'hunt'
@@ -53,10 +63,19 @@ class TuiModalState {
     this.inputText = '',
     this.selectedOptionIndex = 0,
     this.selectedPresetIndex = 0,
+    this.createDexFocusSection = 0,
+    this.createDexFlagCursor = 0,
     this.targetId,
     this.targetLabel,
     this.deleteTargetType,
   });
+
+  bool get _isPokemonPicker =>
+      kind == TuiModalKind.createHunt ||
+      kind == TuiModalKind.logPhaseShiny ||
+      kind == TuiModalKind.pickCalcPokemon ||
+      kind == TuiModalKind.pickBreedStart ||
+      kind == TuiModalKind.pickBreedTarget;
 
   List<Pokemon> filterCatalog(List<Pokemon> catalog, String pokeLang) {
     final source = catalog.isNotEmpty
@@ -89,8 +108,21 @@ class TuiModalState {
         .toList();
   }
 
-  /// Handles keyboard input inside the active modal.
-  /// Returns `TuiModalAction` if the modal should close, or `null` to stay open.
+  void _toggleCreateDexFlag(int idx) {
+    switch (idx) {
+      case 0:
+        includeRegional = !includeRegional;
+      case 1:
+        includeMega = !includeMega;
+      case 2:
+        includeGMax = !includeGMax;
+      case 3:
+        includeGenders = !includeGenders;
+      case 4:
+        isShinyDex = !isShinyDex;
+    }
+  }
+
   TuiModalAction? handleKey(
     TuiInputEvent ev, {
     required List<Pokemon> catalog,
@@ -114,18 +146,47 @@ class TuiModalState {
     }
 
     if (kind == TuiModalKind.createDex) {
-      if (ev.key == TuiKey.left) {
-        selectedOptionIndex =
-            (selectedOptionIndex - 1 + dexRegions.length) % dexRegions.length;
+      if (ev.key == TuiKey.down || ev.key == TuiKey.tab) {
+        createDexFocusSection = (createDexFocusSection + 1) % 3;
         return null;
       }
-      if (ev.key == TuiKey.right) {
-        selectedOptionIndex = (selectedOptionIndex + 1) % dexRegions.length;
+      if (ev.key == TuiKey.up || ev.key == TuiKey.shiftTab) {
+        createDexFocusSection = (createDexFocusSection + 2) % 3;
+        return null;
+      }
+      if (createDexFocusSection == 1) {
+        if (ev.key == TuiKey.left) {
+          selectedOptionIndex =
+              (selectedOptionIndex - 1 + dexRegions.length) % dexRegions.length;
+          return null;
+        }
+        if (ev.key == TuiKey.right) {
+          selectedOptionIndex = (selectedOptionIndex + 1) % dexRegions.length;
+          return null;
+        }
+      }
+      if (createDexFocusSection == 2) {
+        if (ev.key == TuiKey.left) {
+          createDexFlagCursor = (createDexFlagCursor + 4) % 5;
+          return null;
+        }
+        if (ev.key == TuiKey.right) {
+          createDexFlagCursor = (createDexFlagCursor + 1) % 5;
+          return null;
+        }
+        if (ev.char == ' ') {
+          _toggleCreateDexFlag(createDexFlagCursor);
+          return null;
+        }
+        if (ev.char != null && RegExp(r'^[1-5]$').hasMatch(ev.char!)) {
+          _toggleCreateDexFlag(int.parse(ev.char!) - 1);
+          return null;
+        }
         return null;
       }
     }
 
-    if (kind == TuiModalKind.createHunt || kind == TuiModalKind.pickCalcPokemon) {
+    if (_isPokemonPicker) {
       final matches = filterCatalog(catalog, pokeLang);
       if (ev.key == TuiKey.down && matches.isNotEmpty) {
         selectedOptionIndex = (selectedOptionIndex + 1).clamp(0, matches.length - 1);
@@ -151,26 +212,22 @@ class TuiModalState {
     if (ev.key == TuiKey.backspace) {
       if (inputText.isNotEmpty) {
         inputText = inputText.substring(0, inputText.length - 1);
-        if (kind == TuiModalKind.createHunt || kind == TuiModalKind.pickCalcPokemon) {
-          selectedOptionIndex = 0;
-        }
+        if (_isPokemonPicker) selectedOptionIndex = 0;
       }
       return null;
     }
 
     if (ev.char != null && ev.char!.isNotEmpty) {
       inputText += ev.char!;
-      if (kind == TuiModalKind.createHunt || kind == TuiModalKind.pickCalcPokemon) {
-        selectedOptionIndex = 0;
-      }
+      if (_isPokemonPicker) selectedOptionIndex = 0;
     }
     return null;
   }
 
-  /// Renders the modal box and returns `(confirmRect, cancelRect)` for mouse hitboxes.
   ({
     (int x, int y, int w, int h) confirmRect,
     (int x, int y, int w, int h) cancelRect,
+    List<((int x, int y, int w, int h) rect, void Function() onClick)> extraClicks,
   }) render(
     TerminalBuffer buffer,
     TuiTheme theme, {
@@ -180,14 +237,15 @@ class TuiModalState {
   }) {
     final w = buffer.width;
     final h = buffer.height;
-    final bw = (w - 8).clamp(30, 60);
+    final bw = (w - 8).clamp(30, 64);
     final bh = switch (kind) {
-      TuiModalKind.createHunt || TuiModalKind.pickCalcPokemon => (h - 4).clamp(11, 16),
-      TuiModalKind.createDex => (h - 4).clamp(10, 12),
+      _ when _isPokemonPicker => (h - 4).clamp(11, 16),
+      TuiModalKind.createDex => (h - 3).clamp(11, 14),
       _ => (h - 4).clamp(8, 10),
     };
     final bx = (w - bw) ~/ 2;
     final by = (h - bh) ~/ 2;
+    final extraClicks = <((int, int, int, int), void Function())>[];
 
     buffer.fillRect(bx, by, bw, bh, bg: theme.surfaceBg);
     buffer.drawBox(
@@ -202,104 +260,144 @@ class TuiModalState {
     );
 
     final innerW = bw - 4;
-    switch (kind) {
-      case TuiModalKind.createDex:
-        buffer.drawText(bx + 2, by + 2, 'Name:', fg: theme.muted, bg: theme.surfaceBg);
-        buffer.fillRect(bx + 2, by + 3, innerW, 1, bg: theme.bg);
+    if (kind == TuiModalKind.createDex) {
+      buffer.drawText(
+        bx + 2,
+        by + 2,
+        'Name:${createDexFocusSection == 0 ? ' (editing)' : ''}',
+        fg: createDexFocusSection == 0 ? theme.accent : theme.muted,
+        bg: theme.surfaceBg,
+      );
+      buffer.fillRect(bx + 2, by + 3, innerW, 1, bg: theme.bg);
+      buffer.drawText(
+        bx + 2,
+        by + 3,
+        ' $inputText${createDexFocusSection == 0 ? '_' : ''}',
+        fg: theme.fg,
+        bg: theme.bg,
+        maxWidth: innerW,
+      );
+      final reg = dexRegions[selectedOptionIndex % dexRegions.length];
+      buffer.drawText(
+        bx + 2,
+        by + 5,
+        'Region (←/→):',
+        fg: createDexFocusSection == 1 ? theme.accent : theme.muted,
+        bg: theme.surfaceBg,
+      );
+      buffer.drawText(
+        bx + 2,
+        by + 6,
+        '◂ $reg ▸',
+        fg: theme.gold,
+        bg: createDexFocusSection == 1 ? theme.selectionBg : theme.surfaceAltBg,
+        bold: true,
+        maxWidth: innerW,
+      );
+
+      if (bh >= 12) {
         buffer.drawText(
           bx + 2,
-          by + 3,
-          ' ${inputText}_',
-          fg: theme.fg,
-          bg: theme.bg,
-          maxWidth: innerW,
-        );
-        final reg = dexRegions[selectedOptionIndex % dexRegions.length];
-        buffer.drawText(
-          bx + 2,
-          by + 5,
-          'Region (←/→):',
-          fg: theme.muted,
+          by + 8,
+          'Forms (↓/Space):',
+          fg: createDexFocusSection == 2 ? theme.accent : theme.muted,
           bg: theme.surfaceBg,
         );
+        final flags = [
+          ('Reg', includeRegional, 0),
+          ('Mega', includeMega, 1),
+          ('GMax', includeGMax, 2),
+          ('Sex', includeGenders, 3),
+          ('★', isShinyDex, 4),
+        ];
+        var fx = bx + 2;
+        for (final (label, on, idx) in flags) {
+          final text = '${on ? '[✓]' : '[ ]'} $label';
+          final fw = TerminalBuffer.textDisplayWidth(text) + 2;
+          if (fx + fw >= bx + bw - 1) break;
+          final focused = createDexFocusSection == 2 && createDexFlagCursor == idx;
+          extraClicks.add(((fx, by + 9, fw, 1), () => _toggleCreateDexFlag(idx)));
+          buffer.drawBadge(
+            fx,
+            by + 9,
+            text,
+            fg: on ? theme.bg : (focused ? theme.fg : theme.muted),
+            bg: on
+                ? theme.success
+                : (focused ? theme.selectionBg : theme.surfaceAltBg),
+          );
+          fx += fw + 1;
+        }
+      }
+    } else if (kind == TuiModalKind.createFolder || kind == TuiModalKind.renameDex) {
+      buffer.drawText(bx + 2, by + 2, 'Title:', fg: theme.muted, bg: theme.surfaceBg);
+      buffer.fillRect(bx + 2, by + 3, innerW, 1, bg: theme.bg);
+      buffer.drawText(
+        bx + 2,
+        by + 3,
+        ' ${inputText}_',
+        fg: theme.fg,
+        bg: theme.bg,
+        maxWidth: innerW,
+      );
+    } else if (kind == TuiModalKind.confirmDelete) {
+      buffer.drawText(
+        bx + 2,
+        by + 2,
+        'Delete "${targetLabel ?? targetId ?? ''}"?',
+        fg: theme.danger,
+        bg: theme.surfaceBg,
+        bold: true,
+        maxWidth: innerW,
+      );
+      buffer.drawText(
+        bx + 2,
+        by + 4,
+        'This removes the item from your tracker.',
+        fg: theme.muted,
+        bg: theme.surfaceBg,
+        maxWidth: innerW,
+      );
+    } else if (_isPokemonPicker) {
+      buffer.drawText(
+        bx + 2,
+        by + 2,
+        'Search: ${inputText}_',
+        fg: theme.fg,
+        bg: theme.bg,
+        maxWidth: innerW,
+      );
+      final matches = filterCatalog(catalog, pokeLang);
+      final safeSel = matches.isEmpty ? 0 : selectedOptionIndex.clamp(0, matches.length - 1);
+      final listRows = (bh - (kind == TuiModalKind.createHunt ? 8 : 6)).clamp(1, 7);
+      final start = (safeSel - listRows ~/ 2).clamp(
+        0,
+        (matches.length - listRows).clamp(0, matches.length),
+      );
+      for (var i = 0; i < listRows && start + i < matches.length; i++) {
+        final p = matches[start + i];
+        final sel = start + i == safeSel;
         buffer.drawText(
           bx + 2,
-          by + 6,
-          '◂ $reg ▸',
+          by + 4 + i,
+          '${sel ? '▸' : ' '} #${p.id.toString().padLeft(4, '0')} ${p.getName(pokeLang)}'.padRight(innerW),
+          fg: sel ? theme.fg : theme.muted,
+          bg: sel ? theme.selectionBg : theme.surfaceBg,
+          bold: sel,
+          maxWidth: innerW,
+        );
+      }
+      if (kind == TuiModalKind.createHunt && bh >= 12) {
+        final preset = huntPresets[selectedPresetIndex % huntPresets.length];
+        buffer.drawText(
+          bx + 2,
+          by + bh - 4,
+          'Method (←/→): ◂ ${preset.$1} ▸',
           fg: theme.gold,
-          bg: theme.selectionBg,
-          bold: true,
-          maxWidth: innerW,
-        );
-      case TuiModalKind.createFolder || TuiModalKind.renameDex:
-        buffer.drawText(bx + 2, by + 2, 'Title:', fg: theme.muted, bg: theme.surfaceBg);
-        buffer.fillRect(bx + 2, by + 3, innerW, 1, bg: theme.bg);
-        buffer.drawText(
-          bx + 2,
-          by + 3,
-          ' ${inputText}_',
-          fg: theme.fg,
-          bg: theme.bg,
-          maxWidth: innerW,
-        );
-      case TuiModalKind.confirmDelete:
-        buffer.drawText(
-          bx + 2,
-          by + 2,
-          'Delete "${targetLabel ?? targetId ?? ''}"?',
-          fg: theme.danger,
-          bg: theme.surfaceBg,
-          bold: true,
-          maxWidth: innerW,
-        );
-        buffer.drawText(
-          bx + 2,
-          by + 4,
-          'This removes the item from your tracker.',
-          fg: theme.muted,
           bg: theme.surfaceBg,
           maxWidth: innerW,
         );
-      case TuiModalKind.createHunt || TuiModalKind.pickCalcPokemon:
-        buffer.drawText(
-          bx + 2,
-          by + 2,
-          'Search: ${inputText}_',
-          fg: theme.fg,
-          bg: theme.bg,
-          maxWidth: innerW,
-        );
-        final matches = filterCatalog(catalog, pokeLang);
-        final safeSel = matches.isEmpty ? 0 : selectedOptionIndex.clamp(0, matches.length - 1);
-        final listRows = (bh - (kind == TuiModalKind.createHunt ? 8 : 6)).clamp(1, 7);
-        final start = (safeSel - listRows ~/ 2).clamp(
-          0,
-          (matches.length - listRows).clamp(0, matches.length),
-        );
-        for (var i = 0; i < listRows && start + i < matches.length; i++) {
-          final p = matches[start + i];
-          final sel = start + i == safeSel;
-          buffer.drawText(
-            bx + 2,
-            by + 4 + i,
-            '${sel ? '▸' : ' '} #${p.id.toString().padLeft(4, '0')} ${p.getName(pokeLang)}'.padRight(innerW),
-            fg: sel ? theme.fg : theme.muted,
-            bg: sel ? theme.selectionBg : theme.surfaceBg,
-            bold: sel,
-            maxWidth: innerW,
-          );
-        }
-        if (kind == TuiModalKind.createHunt && bh >= 12) {
-          final preset = huntPresets[selectedPresetIndex % huntPresets.length];
-          buffer.drawText(
-            bx + 2,
-            by + bh - 4,
-            'Method (←/→): ◂ ${preset.$1} ▸',
-            fg: theme.gold,
-            bg: theme.surfaceBg,
-            maxWidth: innerW,
-          );
-        }
+      }
     }
 
     final cancelLabel = '[Esc] ${CoreI18n.tr(uiLang, 'btn_cancel')}';
@@ -330,6 +428,7 @@ class TuiModalState {
     return (
       confirmRect: (confirmX, btnY, confirmW, 1),
       cancelRect: (cancelX, btnY, cancelW, 1),
+      extraClicks: extraClicks,
     );
   }
 }

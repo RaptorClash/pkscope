@@ -683,5 +683,58 @@ void main() {
       expect(out.toString(), contains('Quoted Shell Dex'));
       expect(out.toString(), contains('Bye!'));
     });
+
+    test('CliTable formats aligned tables, respects --no-color, and generates shell completions', () async {
+      final tableColor = CliTable.render(
+        headers: ['ID', 'Title'],
+        rows: [
+          ['1', 'Kanto'],
+          ['25', 'Pikachu'],
+        ],
+        useColor: true,
+      );
+      expect(tableColor, contains('\x1b['));
+      expect(tableColor, contains('Pikachu'));
+
+      final tablePlain = CliTable.render(
+        headers: ['ID', 'Title'],
+        rows: [
+          ['1', 'Kanto'],
+        ],
+        useColor: false,
+      );
+      expect(tablePlain, isNot(contains('\x1b[')));
+      expect(tablePlain, contains('Kanto'));
+
+      await runCli(['dex', 'create', '--name', 'TableDex']);
+      final outNoColor = StringBuffer();
+      final codeNoColor = await runPokeVaultCli(
+        ['--db-dir', tempDir.path, '--offline', '--no-color', 'dex', 'list'],
+        out: outNoColor,
+      );
+      expect(codeNoColor, 0);
+      expect(outNoColor.toString(), isNot(contains('\x1b[')));
+      expect(outNoColor.toString(), contains('TableDex'));
+
+      // Shell completion scripts
+      final (cps, outPs, _) = await runCli(['completion', 'powershell']);
+      expect(cps, 0);
+      expect(outPs, contains('Register-ArgumentCompleter'));
+      expect(outPs, contains('shiny'));
+
+      final (cbash, outBash, _) = await runCli(['completion', 'bash']);
+      expect(cbash, 0);
+      expect(outBash, contains('complete -F'));
+
+      final (czsh, outZsh, _) = await runCli(['completion', 'zsh']);
+      expect(czsh, 0);
+      expect(outZsh, contains('compdef _pokevault'));
+
+      expect((await runCli(['completion'])).$1, 64);
+      expect((await runCli(['completion', 'fish-unknown'])).$1, 64);
+
+      // Alias collision protection includes completion
+      expect((await runCli(['alias', 'add', 'completion', 'dex list'])).$1, 1);
+    });
   });
 }
