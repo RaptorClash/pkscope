@@ -161,11 +161,14 @@ class ShinyView {
     if (h >= 6) {
       final btnY = y + h - 2;
       var bx = mainX + 2;
+      const stepOptions = [1, 2, 4, 5, 10];
+      final stepIdx = stepOptions.indexOf(hunt.incrementStep);
+      final nextStep = stepOptions[(stepIdx + 1) % stepOptions.length];
       final actions = [
         ('[+] +${hunt.incrementStep}', '+', theme.success),
         ('[-] -${hunt.incrementStep}', '-', theme.fg),
         ('[p] Phase', 'p', theme.gold),
-        ('[s] Step', 's', theme.fg),
+        ('[s] Step +${hunt.incrementStep}->+$nextStep', 's', theme.fg),
         (hunt.isPaused ? '[P] Resume' : '[P] Pause', 'P', theme.accent),
         ('[c] Done', 'c', theme.success),
         ('[d] Del', 'd', theme.danger),

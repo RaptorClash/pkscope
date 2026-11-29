@@ -62,7 +62,7 @@ class ExportCommand extends BaseCliCommand {
       return 0;
     }
 
-    ctx.out.writeln(content);
+    ctx.out.write(content);
     return 0;
   });
 }
@@ -677,12 +677,29 @@ Future<int> _launchSibling(
   required String fallbackHint,
   bool inheritStdio = false,
 }) async {
-  final dir = File(Platform.resolvedExecutable).parent.path;
-  final candidate = File(p.join(dir, binaryName));
-  if (!candidate.existsSync()) {
+  final envBinDir = Platform.environment['POKEVAULT_BIN_DIR']?.trim() ?? '';
+  final exeDir = File(Platform.resolvedExecutable).parent.path;
+  final searchDirs = <String>[
+    if (envBinDir.isNotEmpty) envBinDir,
+    exeDir,
+  ];
+  File? candidate;
+  for (final dir in searchDirs) {
+    final f = File(p.join(dir, binaryName));
+    if (f.existsSync()) {
+      candidate = f;
+      break;
+    }
+  }
+  if (candidate == null) {
+    final exeBase = p.basename(Platform.resolvedExecutable).toLowerCase();
+    final isDevDart = exeBase == 'dart' || exeBase == 'dart.exe';
     ctx.err.writeln(
-      'Could not find "$binaryName" next to CLI executable ($dir). '
-      'In dev mode run: $fallbackHint',
+      isDevDart
+          ? 'Could not find "$binaryName" (running via Dart SDK). '
+                'Set POKEVAULT_BIN_DIR or run in dev mode: $fallbackHint'
+          : 'Could not find "$binaryName" in ${searchDirs.join(', ')}. '
+                'In dev mode run: $fallbackHint',
     );
     return 1;
   }
@@ -770,36 +787,77 @@ class CompletionCommand extends Command<int> {
       return 64;
     }
     final shell = rest.first.trim().toLowerCase();
-    final commands = ctx.builtInCommands.toList()..sort();
-    final cmdList = commands.join(' ');
+    final topCommands = (runner?.commands.keys.toList() ?? ctx.builtInCommands.toList())
+      ..sort();
+    final subcommandMap = <String, List<String>>{};
+    final runnerCmds = runner?.commands ?? const <String, Command<int>>{};
+    for (final cmdName in topCommands) {
+      final sub = runnerCmds[cmdName]?.subcommands.keys.toList() ?? const <String>[];
+      if (sub.isNotEmpty) {
+        subcommandMap[cmdName] = [...sub]..sort();
+      }
+    }
+    final cmdList = topCommands.join(' ');
 
     switch (shell) {
       case 'powershell' || 'pwsh':
-        final psArray = commands.map((c) => "'$c'").join(', ');
+        final psTop = topCommands.map((c) => "'$c'").join(', ');
+        final psSubEntries = subcommandMap.entries
+            .map((e) => "    '${e.key}' = @(${e.value.map((s) => "'$s'").join(', ')})")
+            .join('\n');
         ctx.out.writeln('''
 Register-ArgumentCompleter -Native -CommandName ${AppIdentity.cliCommand} -ScriptBlock {
   param(\$wordToComplete, \$commandAst, \$cursorPosition)
-  \$commands = @($psArray)
-  \$commands | Where-Object { \$_ -like "\$wordToComplete*" } | ForEach-Object {
+  \$topCommands = @($psTop)
+  \$subcommands = @{
+$psSubEntries
+  }
+  \$tokens = @(\$commandAst.CommandElements | ForEach-Object { \$_.Extent.Text })
+  \$candidates = if (\$tokens.Count -ge 2 -and \$subcommands.ContainsKey(\$tokens[1])) {
+    \$subcommands[\$tokens[1]]
+  } else {
+    \$topCommands
+  }
+  \$candidates | Where-Object { \$_ -like "\$wordToComplete*" } | ForEach-Object {
     [System.Management.Automation.CompletionResult]::new(\$_, \$_, 'ParameterValue', \$_)
   }
 }''');
         return 0;
       case 'bash':
+        final bashCases = subcommandMap.entries
+            .map((e) => '      ${e.key})\n        COMPREPLY=( \$(compgen -W "${e.value.join(' ')}" -- "\$cur") )\n        return 0\n        ;;')
+            .join('\n');
         ctx.out.writeln('''
 _${AppIdentity.cliCommand}_completions() {
   local cur="\${COMP_WORDS[COMP_CWORD]}"
+  local prev="\${COMP_WORDS[1]:-}"
+  if [[ \$COMP_CWORD -ge 2 ]]; then
+    case "\$prev" in
+$bashCases
+    esac
+  fi
   COMPREPLY=( \$(compgen -W "$cmdList" -- "\$cur") )
 }
 complete -F _${AppIdentity.cliCommand}_completions ${AppIdentity.cliCommand}''');
         return 0;
       case 'zsh':
+        final zshCases = subcommandMap.entries
+            .map((e) => '        ${e.key}) local -a sub; sub=(${e.value.join(' ')}); _describe "subcommand" sub ;;')
+            .join('\n');
         ctx.out.writeln('''
 #compdef ${AppIdentity.cliCommand}
 _${AppIdentity.cliCommand}() {
   local -a commands
   commands=($cmdList)
-  _describe 'command' commands
+  if (( CURRENT == 2 )); then
+    _describe 'command' commands
+    return
+  fi
+  if (( CURRENT >= 3 )); then
+    case "\$words[2]" in
+$zshCases
+    esac
+  fi
 }
 compdef _${AppIdentity.cliCommand} ${AppIdentity.cliCommand}''');
         return 0;

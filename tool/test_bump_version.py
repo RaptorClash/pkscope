@@ -5,7 +5,12 @@ import os
 # Add project root to sys.path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tool.bump_version import parse_version, calculate_next_version, update_pubspec_content
+from tool.bump_version import (
+    parse_version,
+    calculate_next_version,
+    update_pubspec_content,
+    update_app_identity_version,
+)
 
 class TestBumpVersion(unittest.TestCase):
     def test_parse_version(self):
@@ -56,6 +61,20 @@ environment:
         updated = update_pubspec_content(sample, "1.6.0+7")
         self.assertIn("version: 1.6.0+7\n", updated)
         self.assertIn("name: pokevault\n", updated)
+
+    def test_update_app_identity_version(self):
+        sample = """class AppIdentity {
+  static const String appName = 'PokéVault';
+  static const String appVersion = '1.7.0';
+  static const String cliCommand = 'pokevault';
+}
+"""
+        updated = update_app_identity_version(sample, "1.8.0-beta.1")
+        self.assertIn("static const String appVersion = '1.8.0-beta.1';", updated)
+        self.assertIn("static const String appName = 'PokéVault';", updated)
+
+        with self.assertRaises(ValueError):
+            update_app_identity_version("class AppIdentity {}", "1.8.0")
 
 if __name__ == '__main__':
     unittest.main()

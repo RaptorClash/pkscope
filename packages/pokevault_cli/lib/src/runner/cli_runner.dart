@@ -23,6 +23,8 @@ Future<int> runPokeVaultCli(
     ..addOption('db-dir')
     ..addFlag('version', abbr: 'v', negatable: false);
 
+  final (initialGlobalFlags, initialCommandTokens) = _extractGlobalFlags(args);
+
   String? explicitDbDir;
   var globalJson = false;
   var globalNoColor = false;
@@ -30,7 +32,7 @@ Future<int> runPokeVaultCli(
   var showVersion = false;
 
   try {
-    final pre = preParser.parse(_extractLeadingOptions(args));
+    final pre = preParser.parse(initialGlobalFlags);
     explicitDbDir = pre['db-dir'] as String?;
     globalJson = pre['json'] as bool;
     globalNoColor = pre['no-color'] as bool;
@@ -40,7 +42,7 @@ Future<int> runPokeVaultCli(
     // Let CommandRunner produce clean usage errors
   }
 
-  if (showVersion && !args.contains('help')) {
+  if (showVersion && !initialCommandTokens.contains('help')) {
     outSink.writeln('${AppIdentity.cliCommand} ${AppIdentity.appVersion}');
     return 0;
   }
@@ -51,10 +53,19 @@ Future<int> runPokeVaultCli(
   final config = await CliConfig.loadFromDirectory(dbDir);
   if (config.defaultOutputJson) globalJson = true;
 
-  // Separate leading global flags from command tokens before alias expansion
-  final (leadingFlags, commandTokens) = _splitGlobalFlags(args);
-  final expandedCommandTokens = config.resolveCommandArgs(commandTokens);
-  final effectiveArgs = [...leadingFlags, ...expandedCommandTokens];
+  final expandedCommandTokens = config.resolveCommandArgs(initialCommandTokens);
+  final (expandedGlobalFlags, finalCommandTokens) = _extractGlobalFlags(
+    expandedCommandTokens,
+  );
+  if (expandedGlobalFlags.contains('--json')) globalJson = true;
+  if (expandedGlobalFlags.contains('--no-color')) globalNoColor = true;
+  if (expandedGlobalFlags.contains('--offline')) globalOffline = true;
+
+  final effectiveArgs = [
+    ...initialGlobalFlags,
+    ...expandedGlobalFlags,
+    ...finalCommandTokens,
+  ];
 
   late final PokeVaultCommandRunner runner;
   final builtInNames = <String>{
@@ -93,13 +104,26 @@ Future<int> runPokeVaultCli(
     builtInCommands: builtInNames,
     inputLines: inputLines,
     dispatchNested: (nestedTokens) async {
-      final nestedConfig = await CliConfig.loadFromDirectory(dbDir);
-      final resolved = nestedConfig.resolveCommandArgs(nestedTokens);
+      final prevJson = globalJson;
+      final prevNoColor = globalNoColor;
+      final prevOffline = globalOffline;
       try {
-        return await runner.run(resolved) ?? 0;
+        final (nestedFlags, nestedCmd) = _extractGlobalFlags(nestedTokens);
+        final nestedConfig = await CliConfig.loadFromDirectory(dbDir);
+        final resolvedRaw = nestedConfig.resolveCommandArgs(nestedCmd);
+        final (resolvedFlags, finalNestedCmd) = _extractGlobalFlags(resolvedRaw);
+        final allFlags = [...nestedFlags, ...resolvedFlags];
+        if (allFlags.contains('--json')) globalJson = true;
+        if (allFlags.contains('--no-color')) globalNoColor = true;
+        if (allFlags.contains('--offline')) globalOffline = true;
+        return await runner.run(finalNestedCmd) ?? 0;
       } catch (e) {
         errSink.writeln('Error: $e');
         return 1;
+      } finally {
+        globalJson = prevJson;
+        globalNoColor = prevNoColor;
+        globalOffline = prevOffline;
       }
     },
   );
@@ -164,44 +188,43 @@ class PokeVaultCommandRunner extends CommandRunner<int> {
   }
 }
 
-List<String> _extractLeadingOptions(List<String> args) {
-  final out = <String>[];
-  for (var i = 0; i < args.length; i++) {
-    final a = args[i];
-    if (a == '--db-dir' && i + 1 < args.length) {
-      out.addAll([a, args[i + 1]]);
-      i++;
-    } else if (a.startsWith('--db-dir=') ||
-        a == '--json' ||
-        a == '--no-color' ||
-        a == '--offline' ||
-        a == '--version' ||
-        a == '-v') {
-      out.add(a);
-    }
-  }
-  return out;
-}
-
-(List<String>, List<String>) _splitGlobalFlags(List<String> args) {
-  final leading = <String>[];
+/// Extracts global CLI flags from anywhere before `--` so trailing flags
+/// like `pokevault dex list --json` work reliably alongside alias expansion.
+(List<String>, List<String>) _extractGlobalFlags(List<String> args) {
+  final globalFlags = <String>[];
+  final remaining = <String>[];
   var idx = 0;
+  var pastEndOfOptions = false;
   while (idx < args.length) {
     final a = args[idx];
+    if (pastEndOfOptions) {
+      remaining.add(a);
+      idx++;
+      continue;
+    }
+    if (a == '--') {
+      pastEndOfOptions = true;
+      remaining.add(a);
+      idx++;
+      continue;
+    }
     if (a == '--db-dir' && idx + 1 < args.length) {
-      leading.addAll([a, args[idx + 1]]);
+      globalFlags.addAll([a, args[idx + 1]]);
       idx += 2;
       continue;
     }
     if (a.startsWith('--db-dir=') ||
         a == '--json' ||
         a == '--no-color' ||
-        a == '--offline') {
-      leading.add(a);
+        a == '--offline' ||
+        a == '--version' ||
+        a == '-v') {
+      globalFlags.add(a);
       idx++;
       continue;
     }
-    break;
+    remaining.add(a);
+    idx++;
   }
-  return (leading, args.sublist(idx));
+  return (globalFlags, remaining);
 }

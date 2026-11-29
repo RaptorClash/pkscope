@@ -212,38 +212,73 @@ class DataGateway {
   }
 
   Future<Pokemon> resolveSinglePokemon(String token) async {
-    final coreDb = dbService ?? CoreDatabaseService(databaseDirectory: databaseDirectory);
-    try {
-      final results = await coreDb.searchPokemon(token, limit: 10);
-      if (results.isEmpty) {
+    if (isLive) {
+      final apiResults = await apiClient!.searchPokemon(token);
+      if (apiResults.isEmpty) {
         throw StateError('Unknown Pokémon "$token".');
       }
-      final exact = results
+      final parsed = apiResults.map(_pokemonFromApiMap).toList();
+      final normToken = token.replaceFirst('#', '').trim().toLowerCase();
+      final exact = parsed
           .where(
             (p) =>
-                '${p.id}' == token.replaceFirst('#', '').trim() ||
-                p.names.values.any(
-                  (n) => n.toLowerCase() == token.trim().toLowerCase(),
-                ),
+                '${p.id}' == normToken ||
+                p.names.values.any((n) => n.toLowerCase() == normToken),
           )
           .firstOrNull;
-      return exact ?? results.first;
-    } finally {
-      if (dbService == null) {
-        await coreDb.close();
+      return exact ?? parsed.first;
+    }
+
+    final results = await _db.searchPokemon(token, limit: 10);
+    if (results.isEmpty) {
+      throw StateError('Unknown Pokémon "$token".');
+    }
+    final exact = results
+        .where(
+          (p) =>
+              '${p.id}' == token.replaceFirst('#', '').trim() ||
+              p.names.values.any(
+                (n) => n.toLowerCase() == token.trim().toLowerCase(),
+              ),
+        )
+        .firstOrNull;
+    return exact ?? results.first;
+  }
+
+  static Pokemon _pokemonFromApiMap(Map<String, dynamic> m) {
+    final rawNames = m['names'];
+    final names = <String, String>{};
+    if (rawNames is Map) {
+      for (final entry in rawNames.entries) {
+        names[entry.key.toString()] = entry.value.toString();
       }
     }
+    final nameDe = m['nameDe']?.toString() ?? m['name']?.toString() ?? '';
+    final nameEn = m['nameEn']?.toString() ?? m['name']?.toString() ?? '';
+    if (nameDe.isNotEmpty) names.putIfAbsent('de', () => nameDe);
+    if (nameEn.isNotEmpty) names.putIfAbsent('en', () => nameEn);
+    final rawEgg = m['eggGroups'];
+    final eggGroups = rawEgg is List
+        ? rawEgg.map((e) => e.toString()).toList()
+        : const <String>[];
+    return Pokemon(
+      id: (m['id'] as num?)?.toInt() ?? 0,
+      nameDe: nameDe,
+      nameEn: nameEn,
+      names: names,
+      hasGenderDifferences: (m['hasGenderDifferences'] as bool?) ?? false,
+      genderRate: (m['genderRate'] as num?)?.toInt() ?? -1,
+      captureRate: (m['captureRate'] as num?)?.toInt() ?? 45,
+      evolutionChainId: (m['evolutionChainId'] as num?)?.toInt() ?? 0,
+      eggGroups: eggGroups,
+      weight: (m['weight'] as num?)?.toDouble() ?? 0.0,
+      speed: (m['speed'] as num?)?.toInt() ?? 0,
+      forms: const [],
+    );
   }
 
   Future<List<Pokemon>> loadCatalogForCalc() async {
-    final coreDb = dbService ?? CoreDatabaseService(databaseDirectory: databaseDirectory);
-    try {
-      return await coreDb.pokemonDao.getAllPokemon();
-    } finally {
-      if (dbService == null) {
-        await coreDb.close();
-      }
-    }
+    return _db.pokemonDao.getAllPokemon();
   }
 
   Future<Map<String, dynamic>> markPokemon({
@@ -372,9 +407,18 @@ class DataGateway {
       );
     }
     final hunts = await _db.shinyHuntDao.getAllShinyHunts();
-    final target = (huntId != null && huntId.isNotEmpty)
-        ? hunts.where((h) => h.id == huntId).firstOrNull
-        : hunts.where((h) => h.isActive).firstOrNull;
+    final ShinyHunt? target;
+    if (huntId != null && huntId.trim().isNotEmpty) {
+      target = hunts.where((h) => h.id == huntId.trim()).firstOrNull;
+    } else {
+      final active = hunts.where((h) => h.isActive).toList();
+      if (active.length > 1) {
+        throw StateError(
+          'Multiple active shiny hunts found. Specify --id: ${active.map((h) => '${h.id} (${h.title})').join(', ')}',
+        );
+      }
+      target = active.firstOrNull;
+    }
     if (target == null) throw StateError('No active Shiny Hunt found.');
 
     target.currentEncounters = (target.currentEncounters + step).clamp(
@@ -410,7 +454,19 @@ class DataGateway {
       );
     }
 
-    final hunt = await _db.shinyHuntDao.getShinyHunt(huntId);
+    ShinyHunt? hunt;
+    if (huntId.trim().isNotEmpty) {
+      hunt = await _db.shinyHuntDao.getShinyHunt(huntId.trim());
+    } else {
+      final allHunts = await _db.shinyHuntDao.getAllShinyHunts();
+      final active = allHunts.where((h) => h.isActive).toList();
+      if (active.length > 1) {
+        throw StateError(
+          'Multiple active shiny hunts found. Specify --id: ${active.map((h) => '${h.id} (${h.title})').join(', ')}',
+        );
+      }
+      hunt = active.firstOrNull;
+    }
     if (hunt == null) throw StateError('Shiny Hunt "$huntId" not found.');
 
     final phaseEnc = encounters ?? hunt.currentEncounters;
@@ -435,7 +491,19 @@ class DataGateway {
     if (isLive) {
       return apiClient!.updateShinyHunt(huntId, {'status': 'completed'});
     }
-    final hunt = await _db.shinyHuntDao.getShinyHunt(huntId);
+    ShinyHunt? hunt;
+    if (huntId.trim().isNotEmpty) {
+      hunt = await _db.shinyHuntDao.getShinyHunt(huntId.trim());
+    } else {
+      final allHunts = await _db.shinyHuntDao.getAllShinyHunts();
+      final active = allHunts.where((h) => h.isActive).toList();
+      if (active.length > 1) {
+        throw StateError(
+          'Multiple active shiny hunts found. Specify --id: ${active.map((h) => '${h.id} (${h.title})').join(', ')}',
+        );
+      }
+      hunt = active.firstOrNull;
+    }
     if (hunt == null) throw StateError('Shiny Hunt "$huntId" not found.');
     hunt.status = 'completed';
     hunt.completedAt = DateTime.now().toUtc();

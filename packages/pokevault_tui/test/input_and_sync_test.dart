@@ -419,5 +419,75 @@ void main() {
       app.handleInput(const TuiInputEvent.char('m'));
       expect(app.renderFrameText(), contains('Breeding Chain'));
     });
+
+    test('createDex modal isolates Region input, guards narrow terminals, coalesces reloads, clears search on dex switch, shows empty search hint & next shiny step, and memoizes entries', () async {
+      final app = TuiApp(
+        databaseDirectory: tempDir.path,
+        forceOffline: true,
+        width: 110,
+        height: 36,
+      );
+      await app.initialize();
+      addTearDown(app.dispose);
+
+      // 1. createDex modal section 1 (Region) must NOT leak letters/backspace into inputText
+      app.handleInput(const TuiInputEvent.char('2')); // Home
+      app.handleInput(const TuiInputEvent.char('n')); // Open createDex modal
+      for (final ch in 'MyDex'.split('')) {
+        app.handleInput(TuiInputEvent.char(ch));
+      }
+      app.handleInput(const TuiInputEvent.key(TuiKey.down)); // Focus Region (section 1)
+      app.handleInput(const TuiInputEvent.char('a'));
+      app.handleInput(const TuiInputEvent.char('s'));
+      app.handleInput(const TuiInputEvent.key(TuiKey.backspace));
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      await app.flushPendingWrites();
+      expect(app.dexes.any((d) => d.title == 'MyDex'), isTrue);
+
+      // 2. Narrow terminal (25x8) renders graceful notice without throwing
+      app.resize(25, 8);
+      final narrowFrame = app.renderFrameText();
+      expect(narrowFrame, contains('Terminal too small'));
+      app.resize(110, 36);
+
+      // 3. Concurrent reloadData() calls coalesce safely
+      await Future.wait([
+        app.reloadData(redraw: false),
+        app.reloadData(redraw: false),
+        app.reloadData(redraw: false),
+      ]);
+      expect(app.dexes, isNotEmpty);
+
+      // 4. Switching Dex (< / >) clears searchQuery & resets slot index; empty search shows Esc hint
+      await app.createQuickDex('Second Dex');
+      app.handleInput(const TuiInputEvent.char('1'));
+      app.handleInput(const TuiInputEvent.char('/'));
+      for (final ch in 'zzznomatch'.split('')) {
+        app.handleInput(TuiInputEvent.char(ch));
+      }
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      final emptySearchFrame = app.renderFrameText();
+      expect(emptySearchFrame, contains('Esc'));
+
+      app.handleInput(const TuiInputEvent.char('>'));
+      expect(app.searchQuery, isEmpty);
+
+      // 5. Memoized filtered entries return identical list until invalidated
+      final firstEntries = app.activeFilteredEntries;
+      final secondEntries = app.activeFilteredEntries;
+      expect(identical(firstEntries, secondEntries), isTrue);
+      app.handleInput(const TuiInputEvent.char('f')); // Change filter
+      final filteredAfter = app.activeFilteredEntries;
+      expect(identical(firstEntries, filteredAfter), isFalse);
+      app.handleInput(const TuiInputEvent.char('f'));
+      app.handleInput(const TuiInputEvent.char('f'));
+      app.handleInput(const TuiInputEvent.char('f'));
+
+      // 6. ShinyView displays next step cycle value on [s] badge
+      await app.createQuickHunt(25);
+      app.handleInput(const TuiInputEvent.char('3'));
+      final shinyFrame = app.renderFrameText();
+      expect(shinyFrame, contains('+1->+2'));
+    });
   });
 }

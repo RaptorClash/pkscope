@@ -1,7 +1,6 @@
 import 'package:pokevault_core/pokevault_core.dart';
 import '../app/tui_dex_entry.dart';
 import '../render/pixel_art_renderer.dart';
-import '../render/sprite_pixel_decoder.dart';
 import '../render/terminal_buffer.dart';
 import 'tui_view_context.dart';
 
@@ -32,14 +31,12 @@ class DexView {
     required String searchQuery,
     required TuiPixelArtMode pixelArtMode,
     required String databaseDirectory,
-    required bool forceOffline,
     required void Function(int delta) onSwitchDex,
     required void Function(DexFilterMode mode) onSetFilter,
     required void Function() onToggleView,
     required void Function() onClearSearch,
     required void Function(int idx) onSelectSlot,
     required void Function(TuiDexEntry entry, {bool toggleCaught, bool toggleShiny}) onToggleEntry,
-    required void Function() onRequestRedraw,
   }) {
     final buf = ctx.buffer;
     final theme = ctx.theme;
@@ -181,13 +178,16 @@ class DexView {
     final contentH = (y + h - 1 - contentY).clamp(1, h);
 
     if (filteredEntries.isEmpty) {
+      final emptyMsg = searchQuery.trim().isNotEmpty
+          ? 'No matches for "${searchQuery.trim()}" — press [Esc] to clear'
+          : 'No entries match filter.';
       buf.drawText(
         2,
         contentY + 1,
-        'No entries match filter.',
-        fg: theme.muted,
+        emptyMsg,
+        fg: searchQuery.trim().isNotEmpty ? theme.gold : theme.muted,
         bg: theme.surfaceBg,
-        maxWidth: leftW - 4,
+        maxWidth: (leftW - 4).clamp(0, leftW),
       );
     } else if (isBoxView) {
       final boxIdx = safeIdx ~/ 30;
@@ -331,16 +331,6 @@ class DexView {
         bg: theme.surfaceBg,
       );
       var dy = y + 2;
-
-      if (pixelArtMode == TuiPixelArtMode.sprites) {
-        SpritePixelDecoder.prefetchSpriteIfNeeded(
-          dbDir: databaseDirectory,
-          pokemonId: entry.spriteId,
-          shiny: shiny,
-          forceOffline: forceOffline,
-          onReady: onRequestRedraw,
-        );
-      }
 
       final artGrid = PixelArtRenderer.renderColoredArt(
         pokemonId: entry.spriteId,

@@ -13,7 +13,17 @@ import sys
 import argparse
 import subprocess
 
-PUBSPEC_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "pubspec.yaml")
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PUBSPEC_PATH = os.path.join(ROOT_DIR, "pubspec.yaml")
+APP_IDENTITY_PATH = os.path.join(
+    ROOT_DIR,
+    "packages",
+    "pokevault_core",
+    "lib",
+    "src",
+    "identity",
+    "app_identity.dart",
+)
 
 def parse_version(version_str: str) -> tuple[str, int]:
     """Parses '1.5.0+6' or '1.5.0' into ('1.5.0', 6)."""
@@ -59,6 +69,13 @@ def update_pubspec_content(content: str, new_version: str) -> str:
     if not re.search(pattern, content, flags=re.MULTILINE):
         raise ValueError("Could not find 'version: ...' line in pubspec.yaml")
     return re.sub(pattern, rf'\g<1>{new_version}', content, flags=re.MULTILINE)
+
+def update_app_identity_version(content: str, new_version_name: str) -> str:
+    """Replaces AppIdentity.appVersion in app_identity.dart content."""
+    pattern = r"(static const String appVersion\s*=\s*')([^']+)(';)"
+    if not re.search(pattern, content):
+        raise ValueError("Could not find 'appVersion' constant in app_identity.dart")
+    return re.sub(pattern, rf"\g<1>{new_version_name}\g<3>", content, count=1)
 
 def get_current_pubspec_version(pubspec_path: str = PUBSPEC_PATH) -> str:
     """Reads the current version from pubspec.yaml."""
@@ -131,6 +148,9 @@ def main():
 
     if args.dry_run:
         print("[DRY-RUN] Es wurden keine Dateien geändert.")
+        print(f"Würde aktualisieren: {PUBSPEC_PATH} -> {new_ver}")
+        if os.path.exists(APP_IDENTITY_PATH):
+            print(f"Würde aktualisieren: {APP_IDENTITY_PATH} -> {new_v_name}")
         print("Vorgeschlagener Git-Commit:")
         print(f'  git commit -am "chore(release): bump version to {new_ver}"')
         print(f'  git tag -a v{new_v_name} -m "Release v{new_v_name}"')
@@ -147,12 +167,22 @@ def main():
 
     print(f"Erfolgreich aktualisiert: {PUBSPEC_PATH}")
 
+    updated_files = [PUBSPEC_PATH]
+    if os.path.exists(APP_IDENTITY_PATH):
+        with open(APP_IDENTITY_PATH, "r", encoding="utf-8") as f:
+            identity_content = f.read()
+        new_identity_content = update_app_identity_version(identity_content, new_v_name)
+        with open(APP_IDENTITY_PATH, "w", encoding="utf-8") as f:
+            f.write(new_identity_content)
+        print(f"Erfolgreich aktualisiert: {APP_IDENTITY_PATH}")
+        updated_files.append(APP_IDENTITY_PATH)
+
     commit_msg = f"chore(release): bump version to {new_ver}"
     tag_name = f"v{new_v_name}"
 
     if args.commit:
         try:
-            subprocess.run(["git", "add", PUBSPEC_PATH], check=True)
+            subprocess.run(["git", "add", *updated_files], check=True)
             subprocess.run(["git", "commit", "-m", commit_msg], check=True)
             print(f"Git-Commit erfolgreich erstellt: '{commit_msg}'")
         except subprocess.CalledProcessError as e:

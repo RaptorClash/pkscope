@@ -1,3 +1,5 @@
+import 'package:universal_io/io.dart';
+import 'package:path/path.dart' as p;
 import 'package:pokevault_core/pokevault_core.dart';
 import 'package:test/test.dart';
 
@@ -171,6 +173,44 @@ void main() {
         ['dex', 'list'],
       );
       expect(cfg.resolveCommandArgs([]), isEmpty);
+    });
+  });
+
+  group('PathInstaller', () {
+    test('ensureShellProfileExportsLocalBin appends ~/.local/bin export idempotently', () async {
+      final tmp = await Directory.systemTemp.createTemp('pokevault_path_test_');
+      addTearDown(() => tmp.delete(recursive: true));
+
+      final zshrc = File(p.join(tmp.path, '.zshrc'));
+      await zshrc.writeAsString('# Existing config\nexport LANG=en_US.UTF-8\n');
+
+      final added = PathInstaller.ensureShellProfileExportsLocalBin(
+        profileFile: zshrc,
+        localBinDir: '/Users/tester/.local/bin',
+        currentPathEnv: '/usr/bin:/bin',
+      );
+      expect(added, isTrue);
+      final firstContent = await zshrc.readAsString();
+      expect(firstContent, contains(r'export PATH="$HOME/.local/bin:$PATH"'));
+
+      // Second invocation must be idempotent
+      final addedAgain = PathInstaller.ensureShellProfileExportsLocalBin(
+        profileFile: zshrc,
+        localBinDir: '/Users/tester/.local/bin',
+        currentPathEnv: '/usr/bin:/bin',
+      );
+      expect(addedAgain, isFalse);
+      expect(await zshrc.readAsString(), firstContent);
+
+      // Already in PATH -> do not touch profile
+      final freshProfile = File(p.join(tmp.path, '.zshrc_fresh'));
+      final skipped = PathInstaller.ensureShellProfileExportsLocalBin(
+        profileFile: freshProfile,
+        localBinDir: '/Users/tester/.local/bin',
+        currentPathEnv: '/Users/tester/.local/bin:/usr/bin',
+      );
+      expect(skipped, isFalse);
+      expect(freshProfile.existsSync(), isFalse);
     });
   });
 }

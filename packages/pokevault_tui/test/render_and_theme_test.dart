@@ -266,5 +266,25 @@ void main() {
         tempDir.deleteSync(recursive: true);
       }
     });
+
+    test('TuiModalState renders cleanly on very narrow terminal (25x8) without negative bounds', () {
+      final buf = TerminalBuffer(width: 25, height: 8);
+      final theme = TuiTheme.forStyle(TuiStyle.modern);
+      final modal = TuiModalState(
+        kind: TuiModalKind.createDex,
+        title: 'Create Dex',
+        inputText: 'Kanto',
+      );
+      expect(
+        () => modal.render(
+          buf,
+          theme,
+          uiLang: 'en',
+          pokeLang: 'en',
+          catalog: const [],
+        ),
+        returnsNormally,
+      );
+    });
   });
 }

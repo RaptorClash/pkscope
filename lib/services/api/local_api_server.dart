@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:pokevault_core/pokevault_core.dart';
 import 'package:universal_io/io.dart';
 
+class _PayloadTooLargeException implements Exception {}
+
 /// Domain adapter contract bridging [LocalApiServer] HTTP/WS requests to PokéVault state.
 abstract class LocalApiBackend {
   Future<Map<String, dynamic>> getStatus();
@@ -57,6 +59,8 @@ abstract class LocalApiBackend {
 /// - Validates WebSocket `Origin` headers to prevent browser localhost-CSRF / DNS-rebinding.
 /// - Emits no wildcard CORS headers (`Access-Control-Allow-Origin: *`).
 class LocalApiServer {
+  static const int maxJsonBodyBytes = 1024 * 1024;
+
   final LocalApiBackend backend;
   final String databaseDirectory;
   final int requestedPort;
@@ -182,6 +186,14 @@ class LocalApiServer {
     res.headers.set('X-Content-Type-Options', 'nosniff');
     res.headers.set('Cache-Control', 'no-store');
 
+    if (!_isAllowedHost(request)) {
+      res.statusCode = HttpStatus.forbidden;
+      res.headers.contentType = ContentType.json;
+      res.write(jsonEncode({'error': 'Forbidden host'}));
+      await res.close();
+      return;
+    }
+
     // Enforce Bearer token authentication on every route (including /ws)
     if (!_isAuthorized(request)) {
       res.statusCode = HttpStatus.unauthorized;
@@ -199,11 +211,27 @@ class LocalApiServer {
 
     try {
       await _routeRest(request);
+    } on _PayloadTooLargeException {
+      await _sendJson(request, HttpStatus.requestEntityTooLarge, {
+        'error': 'Payload too large (max $maxJsonBodyBytes bytes)',
+      });
+    } on FormatException {
+      await _sendJson(request, HttpStatus.badRequest, {
+        'error': 'Invalid JSON payload',
+      });
+    } on ArgumentError catch (e) {
+      await _sendJson(request, HttpStatus.badRequest, {
+        'error': e.message?.toString() ?? e.toString(),
+      });
+    } on StateError catch (e) {
+      await _sendJson(request, HttpStatus.badRequest, {
+        'error': e.message,
+      });
     } catch (e) {
-      res.statusCode = HttpStatus.internalServerError;
-      res.headers.contentType = ContentType.json;
-      res.write(jsonEncode({'error': e.toString()}));
-      await res.close();
+      debugPrint('LocalApiServer unhandled error: $e');
+      await _sendJson(request, HttpStatus.internalServerError, {
+        'error': 'Internal server error',
+      });
     }
   }
 
@@ -232,11 +260,50 @@ class LocalApiServer {
     );
   }
 
+  bool _isAllowedHost(HttpRequest request) {
+    final rawHost = request.headers.value(HttpHeaders.hostHeader);
+    if (rawHost == null || rawHost.trim().isEmpty) return false;
+    final host = _extractHostnameFromHostHeader(rawHost);
+    if (host.isEmpty) return false;
+
+    if (isLoopbackHost(host)) return true;
+
+    final activeHost = effectiveBindHost.trim().toLowerCase();
+    if (host == activeHost) return true;
+
+    // When explicitly bound to a wildcard address (0.0.0.0 / ::), allow literal
+    // local/LAN IP headers while still rejecting arbitrary DNS domain names.
+    if (activeHost == '0.0.0.0' || activeHost == '::') {
+      return InternetAddress.tryParse(host) != null;
+    }
+    return false;
+  }
+
+  static String _extractHostnameFromHostHeader(String rawHost) {
+    final trimmed = rawHost.trim().toLowerCase();
+    if (trimmed.startsWith('[')) {
+      final closeIdx = trimmed.indexOf(']');
+      if (closeIdx <= 1) return '';
+      return trimmed.substring(1, closeIdx);
+    }
+    final colonIdx = trimmed.indexOf(':');
+    if (colonIdx == -1) return trimmed;
+    // If multiple colons without brackets, treat as unbracketed IPv6 literal
+    if (trimmed.indexOf(':', colonIdx + 1) != -1) return trimmed;
+    return trimmed.substring(0, colonIdx);
+  }
+
   bool _isAllowedOrigin(String rawOrigin) {
     final uri = Uri.tryParse(rawOrigin.trim());
     if (uri == null) return false;
     final host = uri.host.toLowerCase();
-    return host == '127.0.0.1' || host == 'localhost' || host == '::1';
+    if (isLoopbackHost(host)) return true;
+    final activeHost = effectiveBindHost.trim().toLowerCase();
+    if (host == activeHost) return true;
+    if (activeHost == '0.0.0.0' || activeHost == '::') {
+      return InternetAddress.tryParse(host) != null;
+    }
+    return false;
   }
 
   bool _isAuthorized(HttpRequest request) {
@@ -251,12 +318,15 @@ class LocalApiServer {
   static bool _constantTimeEquals(String a, String b) {
     final bytesA = utf8.encode(a);
     final bytesB = utf8.encode(b);
-    if (bytesA.length != bytesB.length || bytesA.isEmpty) {
+    if (bytesA.isEmpty || bytesB.isEmpty) {
       return false;
     }
-    var diff = 0;
-    for (var i = 0; i < bytesA.length; i++) {
-      diff |= bytesA[i] ^ bytesB[i];
+    final maxLen = bytesA.length > bytesB.length ? bytesA.length : bytesB.length;
+    var diff = bytesA.length ^ bytesB.length;
+    for (var i = 0; i < maxLen; i++) {
+      final va = i < bytesA.length ? bytesA[i] : 0;
+      final vb = i < bytesB.length ? bytesB[i] : 0;
+      diff |= va ^ vb;
     }
     return diff == 0;
   }
@@ -437,13 +507,23 @@ class LocalApiServer {
   }
 
   Future<Map<String, dynamic>> _readJsonBody(HttpRequest request) async {
-    final raw = await utf8.decoder.bind(request).join();
-    if (raw.trim().isEmpty) return const {};
+    if (request.contentLength > maxJsonBodyBytes) {
+      throw _PayloadTooLargeException();
+    }
+    final builder = BytesBuilder(copy: false);
+    await for (final chunk in request) {
+      if (builder.length + chunk.length > maxJsonBodyBytes) {
+        throw _PayloadTooLargeException();
+      }
+      builder.add(chunk);
+    }
+    final raw = utf8.decode(builder.takeBytes()).trim();
+    if (raw.isEmpty) return const {};
     final decoded = jsonDecode(raw);
     if (decoded is Map) {
       return Map<String, dynamic>.from(decoded);
     }
-    return const {};
+    throw const FormatException('JSON body must be an object.');
   }
 
   Future<void> _sendJson(

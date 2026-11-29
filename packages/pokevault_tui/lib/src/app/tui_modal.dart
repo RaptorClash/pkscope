@@ -164,6 +164,7 @@ class TuiModalState {
           selectedOptionIndex = (selectedOptionIndex + 1) % dexRegions.length;
           return null;
         }
+        return null;
       }
       if (createDexFocusSection == 2) {
         if (ev.key == TuiKey.left) {
@@ -237,14 +238,15 @@ class TuiModalState {
   }) {
     final w = buffer.width;
     final h = buffer.height;
-    final bw = (w - 8).clamp(30, 64);
-    final bh = switch (kind) {
+    final bw = w <= 30 ? w.clamp(1, w) : (w - 8).clamp(30, 64);
+    final rawBh = switch (kind) {
       _ when _isPokemonPicker => (h - 4).clamp(11, 16),
       TuiModalKind.createDex => (h - 3).clamp(11, 14),
       _ => (h - 4).clamp(8, 10),
     };
-    final bx = (w - bw) ~/ 2;
-    final by = (h - bh) ~/ 2;
+    final bh = rawBh.clamp(1, h);
+    final bx = ((w - bw) ~/ 2).clamp(0, (w - 1).clamp(0, w));
+    final by = ((h - bh) ~/ 2).clamp(0, (h - 1).clamp(0, h));
     final extraClicks = <((int, int, int, int), void Function())>[];
 
     buffer.fillRect(bx, by, bw, bh, bg: theme.surfaceBg);
@@ -258,6 +260,14 @@ class TuiModalState {
       borderColor: theme.borderFocus,
       bg: theme.surfaceBg,
     );
+
+    if (bw < 10 || bh < 5) {
+      return (
+        confirmRect: (bx, by, bw, bh),
+        cancelRect: (0, 0, 0, 0),
+        extraClicks: extraClicks,
+      );
+    }
 
     final innerW = bw - 4;
     if (kind == TuiModalKind.createDex) {

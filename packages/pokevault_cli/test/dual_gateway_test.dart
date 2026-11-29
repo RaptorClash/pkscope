@@ -47,6 +47,23 @@ void main() {
         await req.response.close();
         return;
       }
+      if (req.uri.path == '/api/pokemon/search') {
+        req.response.headers.contentType = ContentType.json;
+        req.response.write(jsonEncode({
+          'results': [
+            {
+              'id': 25,
+              'name': 'Pikachu',
+              'nameDe': 'Pikachu',
+              'nameEn': 'Pikachu',
+              'names': {'de': 'Pikachu', 'en': 'Pikachu'},
+              'captureRate': 190,
+            },
+          ],
+        }));
+        await req.response.close();
+        return;
+      }
       req.response.statusCode = 404;
       await req.response.close();
     });
@@ -70,6 +87,10 @@ void main() {
     expect(res['current_encounters'], 99);
     expect(hitStatus, greaterThanOrEqualTo(1));
     expect(hitInc, 1);
+
+    final resolved = await gateway.resolveSinglePokemon('25');
+    expect(resolved.id, 25);
+    expect(resolved.nameEn, 'Pikachu');
   });
 
   test('DataGateway falls back to Direct SQLite WAL when forceOffline is true even if session exists', () async {

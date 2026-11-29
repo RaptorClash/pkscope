@@ -182,13 +182,53 @@ if (\$null -eq \$current) { \$current = '' }
         link.createSync(entry.value);
       }
     }
+    var macUpdated = false;
+    if (Platform.isMacOS && home.isNotEmpty) {
+      macUpdated = ensureShellProfileExportsLocalBin(
+        profileFile: File(p.join(home, '.zshrc')),
+        localBinDir: localBin,
+        currentPathEnv: Platform.environment['PATH'],
+      );
+    }
     return PathInstallResult(
       success: true,
       alreadyPresent: false,
       directory: localBin,
-      message:
-          'Linked commands into "$localBin". Ensure "$localBin" is in your shell PATH.',
+      message: macUpdated
+          ? 'Linked commands into "$localBin" and added it to ~/.zshrc PATH.'
+          : 'Linked commands into "$localBin". Ensure "$localBin" is in your shell PATH.',
     );
+  }
+
+  /// Idempotently appends `export PATH="$HOME/.local/bin:$PATH"` to [profileFile]
+  /// when [localBinDir] is missing from [currentPathEnv].
+  static bool ensureShellProfileExportsLocalBin({
+    required File profileFile,
+    required String localBinDir,
+    String? currentPathEnv,
+  }) {
+    final pathParts = (currentPathEnv ?? '')
+        .split(':')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet();
+    if (pathParts.contains(localBinDir)) {
+      return false;
+    }
+
+    const exportLine = r'export PATH="$HOME/.local/bin:$PATH"';
+    const marker = '# Added by PokéVault CLI';
+    final existing = profileFile.existsSync() ? profileFile.readAsStringSync() : '';
+    if (existing.contains(r'$HOME/.local/bin') || existing.contains(localBinDir)) {
+      return false;
+    }
+
+    profileFile.parent.createSync(recursive: true);
+    final prefix = existing.isEmpty || existing.endsWith('\n') ? '' : '\n';
+    profileFile.writeAsStringSync(
+      '$existing$prefix$marker\n$exportLine\n',
+    );
+    return true;
   }
 
   static Future<PathInstallResult> _uninstallPosix(

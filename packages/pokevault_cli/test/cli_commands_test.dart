@@ -736,5 +736,100 @@ void main() {
       // Alias collision protection includes completion
       expect((await runCli(['alias', 'add', 'completion', 'dex list'])).$1, 1);
     });
+
+    test('supports trailing global flags, per-line shell flags, positional mark, multi-hunt guard, nested completions, table maxWidth, and clean export', () async {
+      // 1. Trailing global flags (--db-dir, --offline, --json, --no-color after command)
+      await runCli(['dex', 'create', '--name', 'TrailingDex', '--json']);
+      final outTrail = StringBuffer();
+      final cTrail = await runPokeVaultCli(
+        ['dex', 'list', '--db-dir', tempDir.path, '--offline', '--json', '--no-color'],
+        out: outTrail,
+      );
+      expect(cTrail, 0);
+      final trailJson = jsonDecode(outTrail.toString()) as Map<String, dynamic>;
+      expect((trailJson['dexes'] as List).first['title'], 'TrailingDex');
+      final dexId = (trailJson['dexes'] as List).first['id'] as String;
+
+      // 2. Positional mark <dexId> <pokemonToken>
+      final (cPosMark, outPosMark, _) = await runCli([
+        'mark',
+        dexId,
+        '25',
+        '--caught',
+        '--shiny',
+        '--json',
+      ]);
+      expect(cPosMark, 0);
+      final posMarkJson = jsonDecode(outPosMark) as Map<String, dynamic>;
+      expect(posMarkJson['isCaught'], isTrue);
+      expect(posMarkJson['isShiny'], isTrue);
+
+      // Missing dex/pokemon returns usage code 64
+      expect((await runCli(['mark'])).$1, 64);
+
+      // 3. Per-line --json inside InteractiveShell without leaking into next command
+      final shellOut = StringBuffer();
+      final shellCode = await runPokeVaultCli(
+        ['--db-dir', tempDir.path, '--offline', 'shell'],
+        out: shellOut,
+        inputLines: Stream<String>.fromIterable([
+          'dex list --json',
+          'quit',
+        ]),
+      );
+      expect(shellCode, 0);
+      expect(shellOut.toString(), contains('"dexes"'));
+
+      // 4. Ambiguous multi-hunt shiny inc without --id fails with active hunt list
+      final (_, outH1, _) = await runCli(['shiny', 'create', '-p', '25', '--title', 'Hunt Alpha', '--json']);
+      final (_, outH2, _) = await runCli(['shiny', 'create', '-p', '132', '--title', 'Hunt Beta', '--json']);
+      final h1Id = jsonDecode(outH1)['id'] as String;
+      final h2Id = jsonDecode(outH2)['id'] as String;
+
+      final (cAmbig, _, errAmbig) = await runCli(['shiny', 'inc']);
+      expect(cAmbig, isNonZero);
+      expect(errAmbig, contains(h1Id));
+      expect(errAmbig, contains(h2Id));
+      expect(errAmbig, contains('Hunt Alpha'));
+      expect(errAmbig, contains('Hunt Beta'));
+
+      final (cTargeted, outTargeted, _) = await runCli(['shiny', 'inc', '--id', h1Id, '--json']);
+      expect(cTargeted, 0);
+      expect(jsonDecode(outTargeted)['current_encounters'], 1);
+
+      // 5. Nested subcommand completions
+      final (_, outBash, _) = await runCli(['completion', 'bash']);
+      expect(outBash, contains('list'));
+      expect(outBash, contains('create'));
+      expect(outBash, contains('phase'));
+
+      final (_, outZsh, _) = await runCli(['completion', 'zsh']);
+      expect(outZsh, contains('list'));
+      expect(outZsh, contains('phase'));
+
+      final (_, outPs, _) = await runCli(['completion', 'powershell']);
+      expect(outPs, contains('list'));
+      expect(outPs, contains('phase'));
+
+      // 6. CliTable maxWidth truncation
+      final narrowTable = CliTable.render(
+        headers: ['ID', 'Long Title', 'Region'],
+        rows: [
+          ['dex_1234567890', 'A Very Long Pokédex Title That Exceeds Width', 'national_overall'],
+        ],
+        useColor: false,
+        maxWidth: 40,
+      );
+      for (final line in narrowTable.split('\n')) {
+        expect(line.length, lessThanOrEqualTo(40));
+      }
+      expect(narrowTable, contains('…'));
+
+      // 7. Pure JSON stdout on export without --out
+      final (cExp, outExp, _) = await runCli(['export', '--format', 'json']);
+      expect(cExp, 0);
+      final expJson = jsonDecode(outExp) as Map<String, dynamic>;
+      expect(expJson['dexes'], isA<List>());
+    });
   });
 }

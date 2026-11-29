@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -74,6 +75,7 @@ class _FakeApiBackend implements LocalApiBackend {
   String uiLanguage = 'de';
   String pokemonLanguage = 'auto';
   bool syncTriggered = false;
+  bool throwOnSync = false;
   bool trackerRunning = false;
   String? trackerWindow;
   final List<String> seenInstances = [];
@@ -282,6 +284,14 @@ class _FakeApiBackend implements LocalApiBackend {
     String? instanceId,
     int step = 1,
   }) async {
+    if (huntId == null || huntId.trim().isEmpty) {
+      final active = hunts.where((h) => h.isActive).toList();
+      if (active.length > 1) {
+        throw StateError(
+          'Multiple active shiny hunts found. Specify huntId: ${active.map((h) => '${h.id} (${h.title})').join(', ')}',
+        );
+      }
+    }
     final hunt = huntId != null
         ? hunts.where((h) => h.id == huntId).firstOrNull
         : hunts.where((h) => h.isActive).firstOrNull;
@@ -331,6 +341,9 @@ class _FakeApiBackend implements LocalApiBackend {
 
   @override
   Future<Map<String, dynamic>> triggerSync() async {
+    if (throwOnSync) {
+      throw Exception('Sensitive /Users/secret/database/user_data.sqlite failure');
+    }
     syncTriggered = true;
     return {'synced': true};
   }
@@ -545,5 +558,90 @@ void main() {
         ApiEventType.syncCompleted,
       ]),
     );
+  });
+
+  test('rejects DNS-rebinding Host headers, enforces 1MB body cap, masks 500 errors, and surfaces multi-hunt StateError as 400', () async {
+    await server.start();
+    final baseUri = Uri.parse('http://127.0.0.1:${server.port}');
+
+    // 1. DNS-rebinding Host header -> 403
+    final client = HttpClient();
+    addTearDown(client.close);
+    final reqEvil = await client.get('127.0.0.1', server.port, '/api/status');
+    reqEvil.headers.set('Authorization', 'Bearer ${server.activeToken}');
+    reqEvil.headers.set('Host', 'evil.example.com:${server.port}');
+    final resEvil = await reqEvil.close();
+    expect(resEvil.statusCode, 403);
+    await resEvil.drain<void>();
+
+    // Loopback localhost Host header -> 200
+    final reqLocalhost = await client.get('127.0.0.1', server.port, '/api/status');
+    reqLocalhost.headers.set('Authorization', 'Bearer ${server.activeToken}');
+    reqLocalhost.headers.set('Host', 'localhost:${server.port}');
+    final resLocalhost = await reqLocalhost.close();
+    expect(resLocalhost.statusCode, 200);
+    await resLocalhost.drain<void>();
+
+    // Wildcard 0.0.0.0 server allows literal LAN IP Host headers
+    final lanServer = LocalApiServer(
+      backend: backend,
+      databaseDirectory: tempDir.path,
+      allowLan: true,
+      customToken: 'lan-secret-token-123456',
+      port: 0,
+    );
+    await lanServer.start();
+    addTearDown(lanServer.stop);
+
+    final reqLanIp = await client.get('127.0.0.1', lanServer.port, '/api/status');
+    reqLanIp.headers.set('Authorization', 'Bearer lan-secret-token-123456');
+    reqLanIp.headers.set('Host', '192.168.1.42:${lanServer.port}');
+    final resLanIp = await reqLanIp.close();
+    expect(resLanIp.statusCode, 200);
+    await resLanIp.drain<void>();
+
+    final reqLanEvil = await client.get('127.0.0.1', lanServer.port, '/api/status');
+    reqLanEvil.headers.set('Authorization', 'Bearer lan-secret-token-123456');
+    reqLanEvil.headers.set('Host', 'attacker.invalid:${lanServer.port}');
+    final resLanEvil = await reqLanEvil.close();
+    expect(resLanEvil.statusCode, 403);
+    await resLanEvil.drain<void>();
+
+    // 2. Oversized JSON body (> 1 MB) -> 413
+    final bigPayload = jsonEncode({'title': 'x' * (1024 * 1024 + 512)});
+    final bigRes = await http.post(
+      baseUri.replace(path: '/api/dexes'),
+      headers: {
+        'Authorization': 'Bearer ${server.activeToken}',
+        'Content-Type': 'application/json',
+      },
+      body: bigPayload,
+    );
+    expect(bigRes.statusCode, 413);
+
+    // 3. Unexpected backend exception -> 500 without leaking raw exception details
+    backend.throwOnSync = true;
+    final errRes = await http.post(
+      baseUri.replace(path: '/api/sync'),
+      headers: {'Authorization': 'Bearer ${server.activeToken}'},
+    );
+    expect(errRes.statusCode, 500);
+    expect(errRes.body, isNot(contains('Sensitive')));
+    expect(errRes.body, isNot(contains('user_data.sqlite')));
+    backend.throwOnSync = false;
+
+    // 4. Multiple active hunts without huntId -> 400 listing active hunt IDs
+    await backend.createShinyHunt({'id': 'hunt_2', 'title': 'Eevee Hunt', 'pokemonId': 133});
+    final ambigRes = await http.post(
+      baseUri.replace(path: '/api/shiny/inc'),
+      headers: {
+        'Authorization': 'Bearer ${server.activeToken}',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({'step': 1}),
+    );
+    expect(ambigRes.statusCode, 400);
+    expect(ambigRes.body, contains('hunt_1'));
+    expect(ambigRes.body, contains('hunt_2'));
   });
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:pokevault_core/pokevault_core.dart';
 import 'package:uuid/uuid.dart';
 import '../render/input_parser.dart';
+import '../render/sprite_pixel_decoder.dart';
 import '../render/terminal_buffer.dart';
 import '../render/tui_theme.dart';
 import '../sync/tui_live_sync.dart';
@@ -13,6 +14,7 @@ import '../views/tools_view.dart';
 import '../views/tui_view_context.dart';
 import 'tui_dex_entry.dart';
 import 'tui_modal.dart';
+import 'tui_tools_state.dart';
 
 /// Full-screen, double-buffered PokéVault Terminal User Interface (Modern Dashboard).
 class TuiApp {
@@ -62,34 +64,17 @@ class TuiApp {
   final Set<Future<void>> _pendingWrites = {};
   final List<TuiHitbox> _hitboxes = [];
 
-  // Tools tab parameters (Catch, Shiny Odds, Breeding)
-  int _toolsSubMode = 0; // 0: Catch, 1: Odds, 2: Breed
-  int? _calcPokemonId;
-  int _calcHpPercent = 25;
-  int _calcBallIndex = 2;
-  int _calcStatusIndex = 0;
-  int _oddsPresetIndex = 0;
-  int _oddsRolls = 250;
-  int? _breedStartId;
-  int? _breedTargetId;
+  final TuiToolsState _tools = TuiToolsState();
+  bool _isReloading = false;
+  bool _reloadQueued = false;
+  bool _queuedRedraw = false;
+  int _dataRevision = 0;
 
-  static const List<(String, double)> _calcBalls = [
-    ('Poké Ball', 1.0),
-    ('Great Ball', 1.5),
-    ('Ultra Ball', 2.0),
-    ('Quick Ball', 5.0),
-    ('Dusk Ball', 3.0),
-    ('Master Ball', 255.0),
-  ];
+  final Map<String, (int revision, List<TuiDexEntry> entries)> _allEntriesCache = {};
+  (String dexId, int revision, DexFilterMode filter, String query, String lang, List<TuiDexEntry> entries)?
+      _filteredEntriesCache;
+  (int revision, List<HomeTreeNode> nodes)? _homeTreeCache;
 
-  static const List<(String, double)> _calcStatuses = [
-    ('None', 1.0),
-    ('Paralyzed', 1.5),
-    ('Sleep', 2.5),
-    ('Freeze', 2.5),
-  ];
-
-  static const List<double> _oddsPresets = [4096.0, 1365.0, 512.0, 8192.0];
   static const List<int> _huntStepOptions = [1, 2, 4, 5, 10];
 
   TuiApp({
@@ -112,6 +97,7 @@ class TuiApp {
   String get searchQuery => _searchQuery;
   List<UserDex> get dexes => List.unmodifiable(_dexes);
   List<ShinyHunt> get hunts => List.unmodifiable(_hunts);
+  List<TuiDexEntry> get activeFilteredEntries => _filteredEntriesForActiveDex();
   UserDex? get activeDex =>
       _dexes.isNotEmpty ? _dexes[_selectedDexIndex.clamp(0, _dexes.length - 1)] : null;
   ShinyHunt? get activeHunt =>
@@ -159,51 +145,77 @@ class TuiApp {
 
   Future<void> reloadData({bool redraw = true}) async {
     if (_disposed) return;
-    try {
-      final db = _liveSync.dbService;
-      if (_catalog.isEmpty) {
-        try {
-          _catalog = await db.pokemonDao.getAllPokemon();
-          _dexOrders = await db.pokemonDao.getAllDexOrders();
-        } catch (_) {
-          _catalog = const [];
-          _dexOrders = const {};
-        }
-      }
-
-      if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
-        final rawDexes = await _liveSync.apiClient!.listDexes();
-        _dexes = rawDexes.map((m) => UserDex.fromJson(m)).toList();
-        final rawFolders = await _liveSync.apiClient!.listFolders();
-        final fList = rawFolders['folders'] as List? ?? const [];
-        _folders = fList
-            .whereType<Map>()
-            .map((m) => DexFolder.fromJson(Map<String, dynamic>.from(m)))
-            .toList();
-        _structure = _parseStructure(rawFolders['structure']);
-        final rawHunts = await _liveSync.apiClient!.listShinyHunts();
-        _hunts = rawHunts.map((m) => ShinyHunt.fromMap(m)).toList();
-      } else {
-        _dexes = await db.userDexDao.getAllUserDexes();
-        _folders = await db.userDexDao.getAllFolders();
-        _structure = await db.userDexDao.getStructure();
-        _hunts = await db.shinyHuntDao.getAllShinyHunts();
-      }
-
-      for (final f in _folders) {
-        _expandedFolders.putIfAbsent(f.id, () => true);
-      }
-
-      if (_selectedDexIndex >= _dexes.length) {
-        _selectedDexIndex = (_dexes.length - 1).clamp(0, 9999);
-      }
-      if (_selectedHuntIndex >= _hunts.length) {
-        _selectedHuntIndex = (_hunts.length - 1).clamp(0, 9999);
-      }
-    } catch (e) {
-      _setStatus('Sync error: $e');
+    if (_isReloading) {
+      _reloadQueued = true;
+      _queuedRedraw = _queuedRedraw || redraw;
+      return;
     }
-    if (redraw) render();
+
+    _isReloading = true;
+    var shouldRedraw = redraw;
+    try {
+      while (!_disposed) {
+        _reloadQueued = false;
+        _queuedRedraw = false;
+        try {
+          final db = _liveSync.dbService;
+          if (_catalog.isEmpty) {
+            try {
+              _catalog = await db.pokemonDao.getAllPokemon();
+              _dexOrders = await db.pokemonDao.getAllDexOrders();
+            } catch (_) {
+              _catalog = const [];
+              _dexOrders = const {};
+            }
+          }
+
+          if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
+            final rawDexes = await _liveSync.apiClient!.listDexes();
+            _dexes = rawDexes.map((m) => UserDex.fromJson(m)).toList();
+            final rawFolders = await _liveSync.apiClient!.listFolders();
+            final fList = rawFolders['folders'] as List? ?? const [];
+            _folders = fList
+                .whereType<Map>()
+                .map((m) => DexFolder.fromJson(Map<String, dynamic>.from(m)))
+                .toList();
+            _structure = _parseStructure(rawFolders['structure']);
+            final rawHunts = await _liveSync.apiClient!.listShinyHunts();
+            _hunts = rawHunts.map((m) => ShinyHunt.fromMap(m)).toList();
+          } else {
+            _dexes = await db.userDexDao.getAllUserDexes();
+            _folders = await db.userDexDao.getAllFolders();
+            _structure = await db.userDexDao.getStructure();
+            _hunts = await db.shinyHuntDao.getAllShinyHunts();
+          }
+
+          for (final f in _folders) {
+            _expandedFolders.putIfAbsent(f.id, () => true);
+          }
+
+          if (_selectedDexIndex >= _dexes.length) {
+            _selectedDexIndex = (_dexes.length - 1).clamp(0, 9999);
+          }
+          if (_selectedHuntIndex >= _hunts.length) {
+            _selectedHuntIndex = (_hunts.length - 1).clamp(0, 9999);
+          }
+          _invalidateDataCache();
+        } catch (e) {
+          _setStatus('Sync error: $e');
+        }
+        if (!_reloadQueued) break;
+        shouldRedraw = shouldRedraw || _queuedRedraw;
+      }
+    } finally {
+      _isReloading = false;
+    }
+    if (shouldRedraw && !_disposed) render();
+  }
+
+  void _invalidateDataCache() {
+    _dataRevision++;
+    _allEntriesCache.clear();
+    _filteredEntriesCache = null;
+    _homeTreeCache = null;
   }
 
   static Map<String, List<String>> _parseStructure(dynamic raw) {
@@ -325,12 +337,32 @@ class TuiApp {
 
   List<TuiDexEntry> _allEntriesForDex(UserDex? dex) {
     if (dex == null) return const [];
-    return TuiDexEntryBuilder.buildEntries(dex, _baseSpeciesForDex(dex));
+    final cached = _allEntriesCache[dex.id];
+    if (cached != null && cached.$1 == _dataRevision) {
+      return cached.$2;
+    }
+    final built = List<TuiDexEntry>.unmodifiable(
+      TuiDexEntryBuilder.buildEntries(dex, _baseSpeciesForDex(dex)),
+    );
+    _allEntriesCache[dex.id] = (_dataRevision, built);
+    return built;
   }
 
   List<TuiDexEntry> _filteredEntriesForActiveDex() {
     final dex = activeDex;
     if (dex == null) return const [];
+    final lang = _effPokeLang;
+    final query = _searchQuery.trim().toLowerCase();
+    final cached = _filteredEntriesCache;
+    if (cached != null &&
+        cached.$1 == dex.id &&
+        cached.$2 == _dataRevision &&
+        cached.$3 == _dexFilter &&
+        cached.$4 == query &&
+        cached.$5 == lang) {
+      return cached.$6;
+    }
+
     var base = _allEntriesForDex(dex);
 
     base = switch (_dexFilter) {
@@ -340,19 +372,27 @@ class TuiApp {
       DexFilterMode.shiny => base.where((e) => e.isShinyIn(dex)).toList(),
     };
 
-    if (_searchQuery.trim().isEmpty) return base;
-    final q = _searchQuery.trim().toLowerCase();
-    return base
-        .where(
-          (e) =>
-              '${e.pokemon.id}' == q ||
-              e.displayName(_effPokeLang).toLowerCase().contains(q) ||
-              e.pokemon.names.values.any((n) => n.toLowerCase().contains(q)),
-        )
-        .toList();
+    final result = query.isEmpty
+        ? base
+        : base
+            .where(
+              (e) =>
+                  '${e.pokemon.id}' == query ||
+                  e.displayName(lang).toLowerCase().contains(query) ||
+                  e.pokemon.names.values.any((n) => n.toLowerCase().contains(query)),
+            )
+            .toList();
+
+    final frozen = List<TuiDexEntry>.unmodifiable(result);
+    _filteredEntriesCache = (dex.id, _dataRevision, _dexFilter, query, lang, frozen);
+    return frozen;
   }
 
   List<HomeTreeNode> _buildHomeTreeNodes() {
+    final cached = _homeTreeCache;
+    if (cached != null && cached.$1 == _dataRevision) {
+      return cached.$2;
+    }
     final folderById = {for (final f in _folders) f.id: f};
     final dexById = {for (final d in _dexes) d.id: d};
     final visited = <String>{};
@@ -445,7 +485,9 @@ class TuiApp {
       }
     }
 
-    return nodes;
+    final frozen = List<HomeTreeNode>.unmodifiable(nodes);
+    _homeTreeCache = (_dataRevision, frozen);
+    return frozen;
   }
 
   void resize(int width, int height) {
@@ -677,21 +719,21 @@ class TuiApp {
         final matches = modal.filterCatalog(_catalog, _effPokeLang);
         if (matches.isNotEmpty) {
           final chosen = matches[modal.selectedOptionIndex.clamp(0, matches.length - 1)];
-          _calcPokemonId = chosen.id;
+          _tools.calcPokemonId = chosen.id;
           _setStatus('Calculator: #${chosen.id} ${chosen.getName(_effPokeLang)}');
         }
       case TuiModalKind.pickBreedStart:
         final matches = modal.filterCatalog(_catalog, _effPokeLang);
         if (matches.isNotEmpty) {
           final chosen = matches[modal.selectedOptionIndex.clamp(0, matches.length - 1)];
-          _breedStartId = chosen.id;
+          _tools.breedStartId = chosen.id;
           _setStatus('Breed Start: #${chosen.id} ${chosen.getName(_effPokeLang)}');
         }
       case TuiModalKind.pickBreedTarget:
         final matches = modal.filterCatalog(_catalog, _effPokeLang);
         if (matches.isNotEmpty) {
           final chosen = matches[modal.selectedOptionIndex.clamp(0, matches.length - 1)];
-          _breedTargetId = chosen.id;
+          _tools.breedTargetId = chosen.id;
           _setStatus('Breed Target: #${chosen.id} ${chosen.getName(_effPokeLang)}');
         }
     }
@@ -796,6 +838,8 @@ class TuiApp {
     if (_dexes.length <= 1) return;
     _selectedDexIndex = (_selectedDexIndex + delta + _dexes.length) % _dexes.length;
     _selectedSlotIndex = 0;
+    _searchQuery = '';
+    _isSearching = false;
   }
 
   void _openCreateDexModal() {
@@ -908,6 +952,7 @@ class TuiApp {
       if (entry.isBaseNormal) dex.alphaIds.remove('${entry.pokemon.id}_normal');
     }
 
+    _invalidateDataCache();
     _trackWrite(
       _persistPokemonMark(dex.id, entry.pokemon.id, uid, nextCaught, nextShiny, nextAlpha),
     );
@@ -1004,10 +1049,13 @@ class TuiApp {
     if (current.isFolder) {
       if (ev.key == TuiKey.left || ev.char == 'h') {
         _expandedFolders[current.id] = false;
+        _invalidateDataCache();
       } else if (ev.key == TuiKey.right || ev.char == 'l') {
         _expandedFolders[current.id] = true;
+        _invalidateDataCache();
       } else if (ev.key == TuiKey.enter || ev.char == ' ') {
         _expandedFolders[current.id] = !current.expanded;
+        _invalidateDataCache();
       }
       return;
     }
@@ -1113,33 +1161,33 @@ class TuiApp {
     } else if (ev.key == TuiKey.up || ev.char == 'k') {
       _selectedGuideIndex = (_selectedGuideIndex - 1).clamp(0, guides.length - 1);
     } else if (ev.char == 'm' || ev.key == TuiKey.right) {
-      _toolsSubMode = (_toolsSubMode + 1) % 3;
+      _tools.nextSubMode();
     } else if (ev.key == TuiKey.left) {
-      _toolsSubMode = (_toolsSubMode + 2) % 3;
-    } else if (_toolsSubMode == 0) {
+      _tools.prevSubMode();
+    } else if (_tools.subMode == 0) {
       if (ev.char == 'p') {
         _activeModal = TuiModalState(
           kind: TuiModalKind.pickCalcPokemon,
           title: CoreI18n.tr(config.uiLanguage, 'modal_pick_pokemon'),
         );
       } else if (ev.char == 'b') {
-        _calcBallIndex = (_calcBallIndex + 1) % _calcBalls.length;
+        _tools.cycleBall();
       } else if (ev.char == 't') {
-        _calcStatusIndex = (_calcStatusIndex + 1) % _calcStatuses.length;
+        _tools.cycleStatus();
       } else if (ev.char == '-' || ev.char == '[') {
-        _calcHpPercent = (_calcHpPercent - 10).clamp(1, 100);
+        _tools.adjustHp(-10);
       } else if (ev.char == '+' || ev.char == ']') {
-        _calcHpPercent = (_calcHpPercent + 10).clamp(1, 100);
+        _tools.adjustHp(10);
       }
-    } else if (_toolsSubMode == 1) {
+    } else if (_tools.subMode == 1) {
       if (ev.char == 'o') {
-        _oddsPresetIndex = (_oddsPresetIndex + 1) % _oddsPresets.length;
+        _tools.cycleOddsPreset();
       } else if (ev.char == '-' || ev.char == '[') {
-        _oddsRolls = (_oddsRolls - 50).clamp(1, 100000);
+        _tools.adjustRolls(-50);
       } else if (ev.char == '+' || ev.char == ']') {
-        _oddsRolls = (_oddsRolls + 50).clamp(1, 100000);
+        _tools.adjustRolls(50);
       }
-    } else if (_toolsSubMode == 2) {
+    } else if (_tools.subMode == 2) {
       if (ev.char == 'p') {
         _activeModal = TuiModalState(
           kind: TuiModalKind.pickBreedStart,
@@ -1205,34 +1253,20 @@ class TuiApp {
     }
   }
 
-  Pokemon _resolveCalcPokemon(int? id, {int fallbackIndex = 0}) {
-    if (id != null) {
-      final match = _catalog.where((p) => p.id == id).firstOrNull;
-      if (match != null) return match;
-    }
-    if (_catalog.isNotEmpty) {
-      return _catalog[fallbackIndex.clamp(0, _catalog.length - 1)];
-    }
-    return Pokemon(
-      id: 25,
-      nameDe: 'Pikachu',
-      nameEn: 'Pikachu',
-      hasGenderDifferences: true,
-      genderRate: 4,
-      captureRate: 190,
-      evolutionChainId: 10,
-      eggGroups: const ['field'],
-      weight: 6.0,
-      speed: 90,
-      forms: const [],
-    );
-  }
-
   void _paintFrame() {
     final w = buffer.width;
     final h = buffer.height;
     buffer.clear(bg: theme.bg);
     _hitboxes.clear();
+
+    if (w < 40 || h < 12) {
+      const msg = 'Terminal too small (min 40x12)';
+      final msgW = TerminalBuffer.textDisplayWidth(msg);
+      final mx = ((w - msgW) ~/ 2).clamp(0, (w - 1).clamp(0, w));
+      final my = (h ~/ 2).clamp(0, (h - 1).clamp(0, h));
+      buffer.drawText(mx, my, msg, fg: theme.gold, bg: theme.bg, bold: true, maxWidth: w);
+      return;
+    }
 
     if (_statusExpiresAt != null && DateTime.now().isAfter(_statusExpiresAt!)) {
       _statusMessage = '';
@@ -1295,6 +1329,23 @@ class TuiApp {
     final bodyH = (h - 3).clamp(3, h);
     switch (_activeTab) {
       case 0:
+        final filtered = _filteredEntriesForActiveDex();
+        if (activeDex != null &&
+            filtered.isNotEmpty &&
+            config.tuiPixelArtMode == TuiPixelArtMode.sprites &&
+            w >= 72) {
+          final safeIdx = _selectedSlotIndex.clamp(0, filtered.length - 1);
+          final entry = filtered[safeIdx];
+          SpritePixelDecoder.prefetchSpriteIfNeeded(
+            dbDir: databaseDirectory,
+            pokemonId: entry.spriteId,
+            shiny: entry.isShinyIn(activeDex!),
+            forceOffline: forceOffline,
+            onReady: () {
+              if (!_disposed) render();
+            },
+          );
+        }
         DexView.paint(
           viewCtx,
           y: bodyY,
@@ -1302,14 +1353,13 @@ class TuiApp {
           dex: activeDex,
           dexCount: _dexes.length,
           allDexEntries: _allEntriesForDex(activeDex),
-          filteredEntries: _filteredEntriesForActiveDex(),
+          filteredEntries: filtered,
           selectedSlotIndex: _selectedSlotIndex,
           isBoxView: _isBoxView,
           dexFilter: _dexFilter,
           searchQuery: _searchQuery,
           pixelArtMode: config.tuiPixelArtMode,
           databaseDirectory: databaseDirectory,
-          forceOffline: forceOffline,
           onSwitchDex: _switchDexByDelta,
           onSetFilter: (mode) {
             _dexFilter = mode;
@@ -1323,9 +1373,6 @@ class TuiApp {
           onSelectSlot: (idx) => _selectedSlotIndex = idx,
           onToggleEntry: (entry, {toggleCaught = false, toggleShiny = false}) =>
               _toggleEntryFlag(entry, toggleCaught: toggleCaught, toggleShiny: toggleShiny),
-          onRequestRedraw: () {
-            if (!_disposed) render();
-          },
         );
       case 1:
         final nodes = _buildHomeTreeNodes();
@@ -1345,6 +1392,7 @@ class TuiApp {
             _selectedHomeIndex = nodeIdx;
             if (node.isFolder) {
               _expandedFolders[node.id] = !node.expanded;
+              _invalidateDataCache();
             } else if (wasSelected && node.dex != null) {
               _openDexInTab(node.dex!);
             }
@@ -1390,26 +1438,26 @@ class TuiApp {
           onActionChar: (ch) => _handleShinyKey(TuiInputEvent.char(ch)),
         );
       case 3:
-        final ball = _calcBalls[_calcBallIndex];
-        final status = _calcStatuses[_calcStatusIndex];
+        final ball = _tools.currentBall;
+        final status = _tools.currentStatus;
         ToolsView.paint(
           viewCtx,
           y: bodyY,
           h: bodyH,
-          subMode: _toolsSubMode,
-          calcPokemon: _resolveCalcPokemon(_calcPokemonId),
+          subMode: _tools.subMode,
+          calcPokemon: _tools.resolvePokemon(_catalog, _tools.calcPokemonId),
           ballName: ball.$1,
           ballMultiplier: ball.$2,
-          hpPercent: _calcHpPercent,
+          hpPercent: _tools.calcHpPercent,
           statusName: status.$1,
           statusMultiplier: status.$2,
-          oddsBase: _oddsPresets[_oddsPresetIndex],
-          oddsRolls: _oddsRolls,
-          breedStart: _resolveCalcPokemon(_breedStartId),
-          breedTarget: _resolveCalcPokemon(_breedTargetId, fallbackIndex: 1),
+          oddsBase: _tools.currentOddsPreset,
+          oddsRolls: _tools.oddsRolls,
+          breedStart: _tools.resolvePokemon(_catalog, _tools.breedStartId),
+          breedTarget: _tools.resolvePokemon(_catalog, _tools.breedTargetId, fallbackIndex: 1),
           catalog: _catalog,
           selectedGuideIndex: _selectedGuideIndex,
-          onSetSubMode: (mode) => _toolsSubMode = mode,
+          onSetSubMode: (mode) => _tools.subMode = mode,
           onActionChar: (ch) => _handleToolsKey(TuiInputEvent.char(ch)),
           onSelectGuide: (idx) => _selectedGuideIndex = idx,
         );

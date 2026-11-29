@@ -373,9 +373,18 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     int step = 1,
   }) async {
     await shinyHuntProvider.initialized;
-    final target = (huntId != null && huntId.isNotEmpty)
-        ? shinyHuntProvider.getHuntById(huntId)
-        : shinyHuntProvider.activeHunts.firstOrNull;
+    final ShinyHunt? target;
+    if (huntId != null && huntId.trim().isNotEmpty) {
+      target = shinyHuntProvider.getHuntById(huntId.trim());
+    } else {
+      final active = shinyHuntProvider.activeHunts;
+      if (active.length > 1) {
+        throw StateError(
+          'Multiple active shiny hunts found. Specify huntId (--id): ${active.map((h) => '${h.id} (${h.title})').join(', ')}',
+        );
+      }
+      target = active.firstOrNull;
+    }
     if (target == null) return null;
     _suppressNextHuntBroadcast = true;
     if (step < 0) {
@@ -399,11 +408,23 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     bool caught = false,
   }) async {
     await shinyHuntProvider.initialized;
-    final target = shinyHuntProvider.getHuntById(huntId);
+    final ShinyHunt? target;
+    final trimmedId = huntId.trim();
+    if (trimmedId.isNotEmpty) {
+      target = shinyHuntProvider.getHuntById(trimmedId);
+    } else {
+      final active = shinyHuntProvider.activeHunts;
+      if (active.length > 1) {
+        throw StateError(
+          'Multiple active shiny hunts found. Specify huntId (--id): ${active.map((h) => '${h.id} (${h.title})').join(', ')}',
+        );
+      }
+      target = active.firstOrNull;
+    }
     if (target == null) return null;
     _suppressNextHuntBroadcast = true;
     await shinyHuntProvider.recordPhaseShiny(
-      huntId,
+      target.id,
       caughtPokemonId: caughtPokemonId,
       caughtPokemonName: caughtPokemonName ?? 'Phase Shiny',
     );
@@ -413,7 +434,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
         '$caughtPokemonId',
       );
     }
-    return shinyHuntProvider.getHuntById(huntId)?.toJson();
+    return shinyHuntProvider.getHuntById(target.id)?.toJson();
   }
 
   @override
