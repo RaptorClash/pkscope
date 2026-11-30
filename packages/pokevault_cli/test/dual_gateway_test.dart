@@ -64,6 +64,24 @@ void main() {
         await req.response.close();
         return;
       }
+      if (req.uri.path == '/api/dexes/dex_1/entries') {
+        req.response.headers.contentType = ContentType.json;
+        req.response.write(jsonEncode({
+          'dex': {
+            'id': 'dex_1',
+            'title': 'Kanto',
+            'region': 'kanto_regional',
+            'caughtIds': ['25'],
+            'shinyIds': ['25'],
+          },
+          'entries': [
+            {'uniqueId': '25', 'pokemonId': 25, 'isCaught': true, 'isShiny': true},
+            {'uniqueId': '4', 'pokemonId': 4, 'isCaught': false, 'isShiny': false},
+          ],
+        }));
+        await req.response.close();
+        return;
+      }
       req.response.statusCode = 404;
       await req.response.close();
     });
@@ -91,6 +109,11 @@ void main() {
     final resolved = await gateway.resolveSinglePokemon('25');
     expect(resolved.id, 25);
     expect(resolved.nameEn, 'Pikachu');
+
+    final shown = await gateway.showDex('dex_1');
+    expect(shown['dex'], isA<Map>());
+    expect(shown['caughtCount'], 1);
+    expect(shown['shinyCount'], 1);
   });
 
   test('DataGateway falls back to Direct SQLite WAL when forceOffline is true even if session exists', () async {

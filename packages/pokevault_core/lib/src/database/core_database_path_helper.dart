@@ -38,9 +38,16 @@ class CoreDatabasePathHelper {
       }
     }
 
-    // Portable mode next to executable
+    // Portable mode next to executable (or parent directory when exe resides in bin/)
     final exe = executablePath ?? Platform.resolvedExecutable;
     final exeDir = File(exe).parent.path;
+    if (p.basename(exeDir).toLowerCase() == 'bin') {
+      final parentDir = Directory(exeDir).parent.path;
+      final parentDbDir = p.join(parentDir, 'database');
+      if (_isDirectoryWritable(parentDbDir)) {
+        return parentDbDir;
+      }
+    }
     final portableDbDir = p.join(exeDir, 'database');
     if (_isDirectoryWritable(portableDbDir)) {
       return portableDbDir;
@@ -62,6 +69,17 @@ class CoreDatabasePathHelper {
     if (inDbDir.existsSync()) return inDbDir.path;
 
     final exeDir = File(executablePath ?? Platform.resolvedExecutable).parent.path;
+    if (p.basename(exeDir).toLowerCase() == 'bin') {
+      final parentDir = Directory(exeDir).parent.path;
+      final nearParentFlutterAsset = File(
+        p.join(parentDir, 'data', 'flutter_assets', 'assets', 'db', 'pokedex.sqlite'),
+      );
+      if (nearParentFlutterAsset.existsSync()) return nearParentFlutterAsset.path;
+
+      final nearParentDb = File(p.join(parentDir, 'database', 'pokedex.sqlite'));
+      if (nearParentDb.existsSync()) return nearParentDb.path;
+    }
+
     final nearExe = File(p.join(exeDir, 'data', 'flutter_assets', 'assets', 'db', 'pokedex.sqlite'));
     if (nearExe.existsSync()) return nearExe.path;
 

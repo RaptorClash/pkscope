@@ -2470,5 +2470,32 @@
   "shiny_auto_transition_none_warning": "En el modo «Solo cambio de imagen», actualmente no está activo ni el reinicio de pantalla negra ni el de pantalla blanca. Activa al menos una transición o selecciona otro modo.",
   "multi_hunt_slot_default_suffix": "(Estándar)",
   "tutorial_steps_count": "{count} pasos",
-  "tutorial_chapters_count": "{count} capítulos"
+  "tutorial_chapters_count": "{count} capítulos",
+  "cli_api": {
+    "section_title": "CLI, TUI y API local en vivo",
+    "server_title": "Servidor local de sincronización (CLI / TUI / WebSocket)",
+    "server_subtitle_running": "http://{host}:{port} (token Bearer activo)",
+    "server_subtitle_stopped": "Solo loopback (127.0.0.1), protegido con token",
+    "path_title": "Añadir CLI y TUI al PATH del sistema",
+    "path_subtitle": "Permite ejecutar \"{cli}\" y \"{tui}\" desde cualquier terminal",
+    "install_button": "Instalar",
+    "uninstall_button": "Desinstalar",
+    "network_title": "Red y Seguridad (IP, Puerto, Token)",
+    "network_subtitle": "{host}:{port} • {mode}",
+    "network_mode_lan": "LAN habilitado",
+    "network_mode_default": "Predeterminado: 127.0.0.1",
+    "bind_host_label": "IP / Host de enlace",
+    "port_label": "Puerto (WS y REST)",
+    "allow_lan_title": "Permitir acceso LAN (0.0.0.0)",
+    "allow_lan_subtitle": "Las IP externas o acceso LAN requieren un token personalizado.",
+    "custom_token_label": "Token personalizado (opcional en loopback, obligatorio en LAN)",
+    "toggle_token_visibility_tooltip": "Mostrar / ocultar token",
+    "generate_token_tooltip": "Generar token aleatorio seguro",
+    "copy_tui_command": "Copiar comando TUI",
+    "tui_command_copied": "Comando TUI copiado al portapapeles.",
+    "save_and_restart": "Guardar y Reiniciar",
+    "invalid_port_warning": "Introduce un puerto válido (1024–65535).",
+    "token_required_warning": "Se requiere un token personalizado para LAN o IP externa.",
+    "config_saved_success": "Configuración del servidor ({host}:{port}) guardada."
+  }
 }

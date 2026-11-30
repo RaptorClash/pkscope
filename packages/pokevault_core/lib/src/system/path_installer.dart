@@ -21,10 +21,26 @@ class PathInstallResult {
 class PathInstaller {
   PathInstaller._();
 
-  /// Resolves the directory containing the CLI executable.
+  /// Resolves the directory containing the CLI/TUI executables.
+  /// When invoked from a GUI executable placed next to a `bin/` subfolder, prefers `<exeDir>/bin`.
   static String defaultBinDirectory({String? executablePath}) {
     final exe = executablePath ?? Platform.resolvedExecutable;
-    return File(exe).parent.path;
+    final exeDir = File(exe).parent.path;
+    final subBin = p.join(exeDir, 'bin');
+    if (Directory(subBin).existsSync()) {
+      const candidates = [
+        AppIdentity.cliCommand,
+        '${AppIdentity.cliCommand}.exe',
+        AppIdentity.tuiCommand,
+        '${AppIdentity.tuiCommand}.exe',
+      ];
+      for (final name in candidates) {
+        if (File(p.join(subBin, name)).existsSync()) {
+          return subBin;
+        }
+      }
+    }
+    return exeDir;
   }
 
   /// Adds [directory] to the current user's PATH cleanly without elevating privileges.
@@ -79,25 +95,24 @@ class PathInstaller {
         message: 'Dry-run: would add "$dir" to Windows HKCU User PATH.',
       );
     }
-    final script = '''
-\$target = '${dir.replaceAll("'", "''")}'
-\$current = [Environment]::GetEnvironmentVariable('Path', 'User')
-if (\$null -eq \$current) { \$current = '' }
-\$parts = \$current -split ';' | Where-Object { \$_ -ne '' }
-if (\$parts -contains \$target) {
+    const script = r'''
+$target = $env:POKEVAULT_PATH_TARGET.TrimEnd('\')
+$current = [Environment]::GetEnvironmentVariable('Path', 'User')
+if ($null -eq $current) { $current = '' }
+$parts = $current -split ';' | Where-Object { $_ -ne '' }
+if ($parts | Where-Object { $_.TrimEnd('\') -ieq $target }) {
   Write-Output 'ALREADY_PRESENT'
   exit 0
 }
-\$newPath = (\$parts + \$target) -join ';'
-[Environment]::SetEnvironmentVariable('Path', \$newPath, 'User')
+$newPath = ($parts + $target) -join ';'
+[Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
 Write-Output 'UPDATED'
 ''';
-    final res = await Process.run('powershell', [
-      '-NoProfile',
-      '-NonInteractive',
-      '-Command',
-      script,
-    ]);
+    final res = await Process.run(
+      'powershell',
+      ['-NoProfile', '-NonInteractive', '-Command', script],
+      environment: {'POKEVAULT_PATH_TARGET': dir},
+    );
     if (res.exitCode != 0) {
       return PathInstallResult(
         success: false,
@@ -130,20 +145,19 @@ Write-Output 'UPDATED'
         message: 'Dry-run: would remove "$dir" from Windows HKCU User PATH.',
       );
     }
-    final script = '''
-\$target = '${dir.replaceAll("'", "''")}'
-\$current = [Environment]::GetEnvironmentVariable('Path', 'User')
-if (\$null -eq \$current) { \$current = '' }
-\$parts = \$current -split ';' | Where-Object { \$_ -ne '' -and \$_ -ne \$target }
-\$newPath = \$parts -join ';'
-[Environment]::SetEnvironmentVariable('Path', \$newPath, 'User')
+    const script = r'''
+$target = $env:POKEVAULT_PATH_TARGET.TrimEnd('\')
+$current = [Environment]::GetEnvironmentVariable('Path', 'User')
+if ($null -eq $current) { $current = '' }
+$parts = $current -split ';' | Where-Object { $_ -ne '' -and ($_.TrimEnd('\') -ine $target) }
+$newPath = $parts -join ';'
+[Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
 ''';
-    final res = await Process.run('powershell', [
-      '-NoProfile',
-      '-NonInteractive',
-      '-Command',
-      script,
-    ]);
+    final res = await Process.run(
+      'powershell',
+      ['-NoProfile', '-NonInteractive', '-Command', script],
+      environment: {'POKEVAULT_PATH_TARGET': dir},
+    );
     return PathInstallResult(
       success: res.exitCode == 0,
       alreadyPresent: false,
@@ -182,20 +196,34 @@ if (\$null -eq \$current) { \$current = '' }
         link.createSync(entry.value);
       }
     }
-    var macUpdated = false;
-    if (Platform.isMacOS && home.isNotEmpty) {
-      macUpdated = ensureShellProfileExportsLocalBin(
-        profileFile: File(p.join(home, '.zshrc')),
-        localBinDir: localBin,
-        currentPathEnv: Platform.environment['PATH'],
-      );
+    var profileUpdated = false;
+    String? updatedProfileName;
+    if (home.isNotEmpty) {
+      if (Platform.isMacOS) {
+        updatedProfileName = '~/.zshrc';
+        profileUpdated = ensureShellProfileExportsLocalBin(
+          profileFile: File(p.join(home, '.zshrc')),
+          localBinDir: localBin,
+          currentPathEnv: Platform.environment['PATH'],
+        );
+      } else if (Platform.isLinux) {
+        final bashrc = File(p.join(home, '.bashrc'));
+        final profile = File(p.join(home, '.profile'));
+        final targetProfile = bashrc.existsSync() ? bashrc : profile;
+        updatedProfileName = bashrc.existsSync() ? '~/.bashrc' : '~/.profile';
+        profileUpdated = ensureShellProfileExportsLocalBin(
+          profileFile: targetProfile,
+          localBinDir: localBin,
+          currentPathEnv: Platform.environment['PATH'],
+        );
+      }
     }
     return PathInstallResult(
       success: true,
       alreadyPresent: false,
       directory: localBin,
-      message: macUpdated
-          ? 'Linked commands into "$localBin" and added it to ~/.zshrc PATH.'
+      message: profileUpdated
+          ? 'Linked commands into "$localBin" and added it to $updatedProfileName PATH.'
           : 'Linked commands into "$localBin". Ensure "$localBin" is in your shell PATH.',
     );
   }

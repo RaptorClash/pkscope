@@ -2505,6 +2505,41 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get multi_hunt_slot_default_suffix => '(표준)';
 	@override String get tutorial_steps_count => '{count}단계';
 	@override String get tutorial_chapters_count => '{count}개 챕터';
+	@override late final _Translations$cli_api$ko cli_api = _Translations$cli_api$ko._(_root);
+}
+
+// Path: cli_api
+class _Translations$cli_api$ko extends Translations$cli_api$de {
+	_Translations$cli_api$ko._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get section_title => 'CLI, TUI 및 로컬 라이브 API';
+	@override String get server_title => '로컬 라이브 동기화 서버 (CLI / TUI / WebSocket)';
+	@override String get server_subtitle_running => 'http://{host}:{port} (Bearer 토큰 활성)';
+	@override String get server_subtitle_stopped => '루프백 전용 (127.0.0.1), 토큰 보호';
+	@override String get path_title => 'CLI 및 TUI를 시스템 PATH에 추가';
+	@override String get path_subtitle => '모든 터미널에서 "{cli}" 및 "{tui}" 실행 허용';
+	@override String get install_button => '설치';
+	@override String get uninstall_button => '제거';
+	@override String get network_title => '네트워크 및 보안 (호스트 IP, 포트, 토큰)';
+	@override String get network_subtitle => '{host}:{port} • {mode}';
+	@override String get network_mode_lan => 'LAN 활성화됨';
+	@override String get network_mode_default => '기본값: 127.0.0.1';
+	@override String get bind_host_label => '바인드 IP / 호스트';
+	@override String get port_label => '포트 (WS & REST)';
+	@override String get allow_lan_title => 'LAN 액세스 허용 (0.0.0.0)';
+	@override String get allow_lan_subtitle => '외부 IP 또는 LAN 액세스에는 사용자 지정 토큰이 필요합니다.';
+	@override String get custom_token_label => '사용자 지정 토큰 (루프백은 선택, LAN은 필수)';
+	@override String get toggle_token_visibility_tooltip => '토큰 표시 / 숨기기';
+	@override String get generate_token_tooltip => '보안 랜덤 토큰 생성';
+	@override String get copy_tui_command => 'TUI 명령 복사';
+	@override String get tui_command_copied => 'TUI 명령이 클립보드에 복사되었습니다.';
+	@override String get save_and_restart => '저장 및 재시작';
+	@override String get invalid_port_warning => '올바른 포트(1024–65535)를 입력하세요.';
+	@override String get token_required_warning => 'LAN 또는 외부 IP 액세스에는 사용자 지정 토큰이 필요합니다.';
+	@override String get config_saved_success => '서버 설정({host}:{port})이 저장되었습니다.';
 }
 
 /// The flat map containing all translations for locale <ko>.
@@ -4989,6 +5024,31 @@ extension on TranslationsKo {
 			'multi_hunt_slot_default_suffix' => '(표준)',
 			'tutorial_steps_count' => '{count}단계',
 			'tutorial_chapters_count' => '{count}개 챕터',
+			'cli_api.section_title' => 'CLI, TUI 및 로컬 라이브 API',
+			'cli_api.server_title' => '로컬 라이브 동기화 서버 (CLI / TUI / WebSocket)',
+			'cli_api.server_subtitle_running' => 'http://{host}:{port} (Bearer 토큰 활성)',
+			'cli_api.server_subtitle_stopped' => '루프백 전용 (127.0.0.1), 토큰 보호',
+			'cli_api.path_title' => 'CLI 및 TUI를 시스템 PATH에 추가',
+			'cli_api.path_subtitle' => '모든 터미널에서 "{cli}" 및 "{tui}" 실행 허용',
+			'cli_api.install_button' => '설치',
+			'cli_api.uninstall_button' => '제거',
+			'cli_api.network_title' => '네트워크 및 보안 (호스트 IP, 포트, 토큰)',
+			'cli_api.network_subtitle' => '{host}:{port} • {mode}',
+			'cli_api.network_mode_lan' => 'LAN 활성화됨',
+			'cli_api.network_mode_default' => '기본값: 127.0.0.1',
+			'cli_api.bind_host_label' => '바인드 IP / 호스트',
+			'cli_api.port_label' => '포트 (WS & REST)',
+			'cli_api.allow_lan_title' => 'LAN 액세스 허용 (0.0.0.0)',
+			'cli_api.allow_lan_subtitle' => '외부 IP 또는 LAN 액세스에는 사용자 지정 토큰이 필요합니다.',
+			'cli_api.custom_token_label' => '사용자 지정 토큰 (루프백은 선택, LAN은 필수)',
+			'cli_api.toggle_token_visibility_tooltip' => '토큰 표시 / 숨기기',
+			'cli_api.generate_token_tooltip' => '보안 랜덤 토큰 생성',
+			'cli_api.copy_tui_command' => 'TUI 명령 복사',
+			'cli_api.tui_command_copied' => 'TUI 명령이 클립보드에 복사되었습니다.',
+			'cli_api.save_and_restart' => '저장 및 재시작',
+			'cli_api.invalid_port_warning' => '올바른 포트(1024–65535)를 입력하세요.',
+			'cli_api.token_required_warning' => 'LAN 또는 외부 IP 액세스에는 사용자 지정 토큰이 필요합니다.',
+			'cli_api.config_saved_success' => '서버 설정({host}:{port})이 저장되었습니다.',
 			_ => null,
 		};
 	}

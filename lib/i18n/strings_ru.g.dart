@@ -2505,6 +2505,41 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get multi_hunt_slot_default_suffix => '(Стандарт)';
 	@override String get tutorial_steps_count => '{count} шагов';
 	@override String get tutorial_chapters_count => '{count} глав';
+	@override late final _Translations$cli_api$ru cli_api = _Translations$cli_api$ru._(_root);
+}
+
+// Path: cli_api
+class _Translations$cli_api$ru extends Translations$cli_api$de {
+	_Translations$cli_api$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get section_title => 'CLI, TUI и локальный Live API';
+	@override String get server_title => 'Локальный сервер синхронизации (CLI / TUI / WebSocket)';
+	@override String get server_subtitle_running => 'http://{host}:{port} (Bearer-токен активен)';
+	@override String get server_subtitle_stopped => 'Только loopback (127.0.0.1), защита токеном';
+	@override String get path_title => 'Добавить CLI и TUI в системный PATH';
+	@override String get path_subtitle => 'Позволяет запускать "{cli}" и "{tui}" из любого терминала';
+	@override String get install_button => 'Установить';
+	@override String get uninstall_button => 'Удалить';
+	@override String get network_title => 'Сеть и безопасность (IP хоста, порт, токен)';
+	@override String get network_subtitle => '{host}:{port} • {mode}';
+	@override String get network_mode_lan => 'LAN включён';
+	@override String get network_mode_default => 'По умолчанию: 127.0.0.1';
+	@override String get bind_host_label => 'IP / Хост привязки';
+	@override String get port_label => 'Порт (WS и REST)';
+	@override String get allow_lan_title => 'Разрешить доступ по LAN (0.0.0.0)';
+	@override String get allow_lan_subtitle => 'Для внешних IP или LAN требуется свой токен авторизации.';
+	@override String get custom_token_label => 'Свой токен (необязательно для loopback, обязателен для LAN)';
+	@override String get toggle_token_visibility_tooltip => 'Показать / скрыть токен';
+	@override String get generate_token_tooltip => 'Сгенерировать надёжный случайный токен';
+	@override String get copy_tui_command => 'Копировать команду TUI';
+	@override String get tui_command_copied => 'Команда TUI скопирована в буфер обмена.';
+	@override String get save_and_restart => 'Сохранить и перезапустить';
+	@override String get invalid_port_warning => 'Введите корректный порт (1024–65535).';
+	@override String get token_required_warning => 'Для LAN или внешнего IP необходимо указать свой токен.';
+	@override String get config_saved_success => 'Конфигурация сервера ({host}:{port}) сохранена.';
 }
 
 /// The flat map containing all translations for locale <ru>.
@@ -4989,6 +5024,31 @@ extension on TranslationsRu {
 			'multi_hunt_slot_default_suffix' => '(Стандарт)',
 			'tutorial_steps_count' => '{count} шагов',
 			'tutorial_chapters_count' => '{count} глав',
+			'cli_api.section_title' => 'CLI, TUI и локальный Live API',
+			'cli_api.server_title' => 'Локальный сервер синхронизации (CLI / TUI / WebSocket)',
+			'cli_api.server_subtitle_running' => 'http://{host}:{port} (Bearer-токен активен)',
+			'cli_api.server_subtitle_stopped' => 'Только loopback (127.0.0.1), защита токеном',
+			'cli_api.path_title' => 'Добавить CLI и TUI в системный PATH',
+			'cli_api.path_subtitle' => 'Позволяет запускать "{cli}" и "{tui}" из любого терминала',
+			'cli_api.install_button' => 'Установить',
+			'cli_api.uninstall_button' => 'Удалить',
+			'cli_api.network_title' => 'Сеть и безопасность (IP хоста, порт, токен)',
+			'cli_api.network_subtitle' => '{host}:{port} • {mode}',
+			'cli_api.network_mode_lan' => 'LAN включён',
+			'cli_api.network_mode_default' => 'По умолчанию: 127.0.0.1',
+			'cli_api.bind_host_label' => 'IP / Хост привязки',
+			'cli_api.port_label' => 'Порт (WS и REST)',
+			'cli_api.allow_lan_title' => 'Разрешить доступ по LAN (0.0.0.0)',
+			'cli_api.allow_lan_subtitle' => 'Для внешних IP или LAN требуется свой токен авторизации.',
+			'cli_api.custom_token_label' => 'Свой токен (необязательно для loopback, обязателен для LAN)',
+			'cli_api.toggle_token_visibility_tooltip' => 'Показать / скрыть токен',
+			'cli_api.generate_token_tooltip' => 'Сгенерировать надёжный случайный токен',
+			'cli_api.copy_tui_command' => 'Копировать команду TUI',
+			'cli_api.tui_command_copied' => 'Команда TUI скопирована в буфер обмена.',
+			'cli_api.save_and_restart' => 'Сохранить и перезапустить',
+			'cli_api.invalid_port_warning' => 'Введите корректный порт (1024–65535).',
+			'cli_api.token_required_warning' => 'Для LAN или внешнего IP необходимо указать свой токен.',
+			'cli_api.config_saved_success' => 'Конфигурация сервера ({host}:{port}) сохранена.',
 			_ => null,
 		};
 	}

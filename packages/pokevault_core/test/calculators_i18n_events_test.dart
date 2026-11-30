@@ -17,6 +17,68 @@ void main() {
       expect(CoreI18n.tr('en', 'mode_live'), contains('Live'));
       expect(CoreI18n.tr('xx', 'nav_home'), CoreI18n.tr('en', 'nav_home'));
     });
+
+    test('translates all TUI keys across all 13 supported languages including zh-Hans and zh-Hant', () {
+      const requiredKeys = [
+        'nav_home',
+        'nav_dex',
+        'nav_shiny',
+        'nav_tools',
+        'nav_settings',
+        'mode_live',
+        'mode_direct',
+        'status_caught',
+        'status_shiny',
+        'status_alpha',
+        'status_missing',
+        'hint_help',
+        'hint_quit',
+        'settings_style',
+        'settings_mouse',
+        'settings_pixel_art',
+        'settings_ui_lang',
+        'settings_poke_lang',
+        'no_dexes',
+        'no_hunts',
+        'filter_all',
+        'filter_caught',
+        'filter_missing',
+        'filter_shiny',
+        'modal_create_dex',
+        'modal_create_folder',
+        'modal_rename_dex',
+        'modal_delete_confirm',
+        'modal_create_hunt',
+        'modal_pick_pokemon',
+        'modal_jump_to',
+        'toast_live_connected',
+        'toast_direct_mode',
+        'btn_confirm',
+        'btn_cancel',
+        'pixel_art_off',
+        'pixel_art_emblem',
+        'pixel_art_sprites',
+      ];
+      for (final lang in CoreI18n.supportedAppLanguages) {
+        for (final key in requiredKeys) {
+          final val = CoreI18n.tr(lang, key);
+          expect(val, isNot(key), reason: 'Missing $key for $lang');
+          expect(val.trim(), isNotEmpty, reason: 'Empty $key for $lang');
+          if (lang != 'en') {
+            expect(
+              CoreI18n.tr(lang, 'nav_settings'),
+              isNot(CoreI18n.tr('en', 'nav_settings')),
+              reason: '$lang fell back to English for nav_settings',
+            );
+          }
+        }
+      }
+      expect(
+        CoreI18n.tr('zh-Hans', 'nav_settings'),
+        isNot(CoreI18n.tr('zh-Hant', 'nav_settings')),
+      );
+      expect(CoreI18n.tr('zh_Hant', 'nav_settings'), CoreI18n.tr('zh-Hant', 'nav_settings'));
+    });
   });
 
   group('CoreCalculators', () {
@@ -121,6 +183,81 @@ void main() {
       );
       expect(directPaths, isNotEmpty);
       expect(directPaths.first, [133, 25]);
+    });
+
+    test('provides centralized ball and status catch multipliers', () {
+      expect(CoreCalculators.ballMultiplierFor('master'), 255.0);
+      expect(CoreCalculators.ballMultiplierFor('ULTRA'), 2.0);
+      expect(CoreCalculators.ballMultiplierFor('great'), 1.5);
+      expect(CoreCalculators.ballMultiplierFor('quick'), 5.0);
+      expect(CoreCalculators.ballMultiplierFor('dusk'), 3.0);
+      expect(CoreCalculators.ballMultiplierFor('poke'), 1.0);
+      expect(CoreCalculators.ballMultiplierFor('unknown'), 1.0);
+
+      expect(CoreCalculators.statusMultiplierFor('sleep'), 2.5);
+      expect(CoreCalculators.statusMultiplierFor('freeze'), 2.5);
+      expect(CoreCalculators.statusMultiplierFor('para'), 1.5);
+      expect(CoreCalculators.statusMultiplierFor('burn'), 1.5);
+      expect(CoreCalculators.statusMultiplierFor('poison'), 1.5);
+      expect(CoreCalculators.statusMultiplierFor('none'), 1.0);
+    });
+  });
+
+  group('UserDex.copyWith', () {
+    test('updates title while preserving all flags, ids, sort modes, and metadata maps', () {
+      final original = UserDex(
+        id: 'dex_1',
+        title: 'Old Title',
+        region: 'paldea',
+        includeGenders: true,
+        includeRegional: true,
+        includeMega: false,
+        includeGMax: true,
+        includeOther: true,
+        includeTrades: true,
+        includeGifts: true,
+        includeGlitch: false,
+        isShinyDex: true,
+        caughtIds: ['25', '6'],
+        shinyIds: ['6'],
+        ignoredIds: ['1'],
+        alphaIds: ['25'],
+        viewMode: 'grid',
+        sortMode: 'name',
+        megaSort: 'dex',
+        gmaxSort: 'dex',
+        regionalSort: 'origin',
+        caughtRibbons: {'25': ['champion']},
+        caughtTeraTypes: {'25': ['electric']},
+        caughtLanguages: {'25': ['de', 'en']},
+        customBoxes: [CustomBoxState(title: 'Box 1', pokemonIds: ['25'])],
+      );
+
+      final copy = original.copyWith(title: 'New Title');
+      expect(copy.id, 'dex_1');
+      expect(copy.title, 'New Title');
+      expect(copy.region, 'paldea');
+      expect(copy.includeGenders, isTrue);
+      expect(copy.includeRegional, isTrue);
+      expect(copy.includeGMax, isTrue);
+      expect(copy.includeOther, isTrue);
+      expect(copy.includeTrades, isTrue);
+      expect(copy.includeGifts, isTrue);
+      expect(copy.isShinyDex, isTrue);
+      expect(copy.caughtIds, ['25', '6']);
+      expect(copy.shinyIds, ['6']);
+      expect(copy.ignoredIds, ['1']);
+      expect(copy.alphaIds, ['25']);
+      expect(copy.viewMode, 'grid');
+      expect(copy.sortMode, 'name');
+      expect(copy.megaSort, 'dex');
+      expect(copy.gmaxSort, 'dex');
+      expect(copy.regionalSort, 'origin');
+      expect(copy.caughtRibbons, {'25': ['champion']});
+      expect(copy.caughtTeraTypes, {'25': ['electric']});
+      expect(copy.caughtLanguages, {'25': ['de', 'en']});
+      expect(copy.customBoxes.length, 1);
+      expect(copy.customBoxes.first.title, 'Box 1');
     });
   });
 

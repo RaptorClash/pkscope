@@ -121,20 +121,9 @@ class _CalcCatchCommand extends BaseCliCommand {
     final poke = await gw.resolveSinglePokemon(r['pokemon'] as String);
     final hp = double.tryParse(r['hp'] as String) ?? 100.0;
     final ball = (r['ball'] as String).toLowerCase();
-    final ballMult = switch (ball) {
-      'master' => 255.0,
-      'ultra' => 2.0,
-      'great' => 1.5,
-      'quick' => 5.0,
-      'dusk' => 3.0,
-      _ => 1.0,
-    };
+    final ballMult = CoreCalculators.ballMultiplierFor(ball);
     final status = (r['status'] as String).toLowerCase();
-    final statusMult = switch (status) {
-      'sleep' || 'freeze' => 2.5,
-      'para' || 'burn' || 'poison' => 1.5,
-      _ => 1.0,
-    };
+    final statusMult = CoreCalculators.statusMultiplierFor(status);
     final chance = CoreCalculators.estimateCatchChancePercent(
       pokemon: poke,
       ballMultiplier: ballMult,

@@ -159,6 +159,67 @@ class UserDex {
     customBoxes: [],
   );
 
+  /// Returns a deep-enough copy of this [UserDex] preserving all flags, tracking lists, and metadata maps.
+  UserDex copyWith({
+    String? id,
+    String? title,
+    String? region,
+    bool? includeGenders,
+    bool? includeRegional,
+    bool? includeMega,
+    bool? includeGMax,
+    bool? includeOther,
+    bool? includeTrades,
+    bool? includeGifts,
+    bool? includeGlitch,
+    bool? isShinyDex,
+    List<String>? caughtIds,
+    List<String>? shinyIds,
+    List<String>? ignoredIds,
+    List<String>? alphaIds,
+    String? viewMode,
+    String? sortMode,
+    String? megaSort,
+    String? gmaxSort,
+    String? regionalSort,
+    Map<String, List<String>>? caughtRibbons,
+    Map<String, List<String>>? caughtTeraTypes,
+    Map<String, List<String>>? caughtLanguages,
+    List<CustomBoxState>? customBoxes,
+  }) {
+    Map<String, List<String>> cloneListMap(Map<String, List<String>> source) => {
+      for (final e in source.entries) e.key: List<String>.from(e.value),
+    };
+
+    return UserDex(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      region: region ?? this.region,
+      includeGenders: includeGenders ?? this.includeGenders,
+      includeRegional: includeRegional ?? this.includeRegional,
+      includeMega: includeMega ?? this.includeMega,
+      includeGMax: includeGMax ?? this.includeGMax,
+      includeOther: includeOther ?? this.includeOther,
+      includeTrades: includeTrades ?? this.includeTrades,
+      includeGifts: includeGifts ?? this.includeGifts,
+      includeGlitch: includeGlitch ?? this.includeGlitch,
+      isShinyDex: isShinyDex ?? this.isShinyDex,
+      caughtIds: caughtIds ?? this.caughtIds,
+      shinyIds: shinyIds ?? this.shinyIds,
+      ignoredIds: ignoredIds ?? this.ignoredIds,
+      alphaIds: alphaIds ?? this.alphaIds,
+      viewMode: viewMode ?? this.viewMode,
+      sortMode: sortMode ?? this.sortMode,
+      megaSort: megaSort ?? this.megaSort,
+      gmaxSort: gmaxSort ?? this.gmaxSort,
+      regionalSort: regionalSort ?? this.regionalSort,
+      caughtRibbons: caughtRibbons != null ? cloneListMap(caughtRibbons) : cloneListMap(this.caughtRibbons),
+      caughtTeraTypes: caughtTeraTypes != null ? cloneListMap(caughtTeraTypes) : cloneListMap(this.caughtTeraTypes),
+      caughtLanguages: caughtLanguages != null ? cloneListMap(caughtLanguages) : cloneListMap(this.caughtLanguages),
+      customBoxes: customBoxes ?? this.customBoxes.map((b) => b.copyWith()).toList(),
+    );
+  }
+
   factory UserDex.fromMap(Map<String, dynamic> map) {
     return UserDex(
       id: map['id']?.toString() ?? '',

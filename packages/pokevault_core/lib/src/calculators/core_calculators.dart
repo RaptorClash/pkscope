@@ -7,6 +7,27 @@ import '../models/pokemon.dart';
 class CoreCalculators {
   CoreCalculators._();
 
+  /// Resolves the standard Gen 6–9 Poké Ball catch multiplier for a ball key.
+  static double ballMultiplierFor(String ball) {
+    return switch (ball.trim().toLowerCase()) {
+      'master' => 255.0,
+      'ultra' => 2.0,
+      'great' => 1.5,
+      'quick' => 5.0,
+      'dusk' => 3.0,
+      _ => 1.0,
+    };
+  }
+
+  /// Resolves the Gen 6–9 status condition catch multiplier.
+  static double statusMultiplierFor(String status) {
+    return switch (status.trim().toLowerCase()) {
+      'sleep' || 'freeze' => 2.5,
+      'para' || 'burn' || 'poison' => 1.5,
+      _ => 1.0,
+    };
+  }
+
   /// Cumulative binomial probability `P(X >= 1) = 1 - (1 - 1/baseOdds)^rolls`.
   static double shinyProbability(double baseOdds, int rolls) {
     if (rolls <= 0 || baseOdds <= 0) return 0.0;

@@ -2505,6 +2505,41 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get multi_hunt_slot_default_suffix => '(Standard)';
 	@override String get tutorial_steps_count => '{count} étapes';
 	@override String get tutorial_chapters_count => '{count} chapitres';
+	@override late final _Translations$cli_api$fr cli_api = _Translations$cli_api$fr._(_root);
+}
+
+// Path: cli_api
+class _Translations$cli_api$fr extends Translations$cli_api$de {
+	_Translations$cli_api$fr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override String get section_title => 'CLI, TUI & API locale en direct';
+	@override String get server_title => 'Serveur de synchronisation local (CLI / TUI / WebSocket)';
+	@override String get server_subtitle_running => 'http://{host}:{port} (jeton Bearer actif)';
+	@override String get server_subtitle_stopped => 'Loopback uniquement (127.0.0.1), protégé par jeton';
+	@override String get path_title => 'Ajouter CLI & TUI au PATH système';
+	@override String get path_subtitle => 'Permet d\'exécuter "{cli}" et "{tui}" depuis n\'importe quel terminal';
+	@override String get install_button => 'Installer';
+	@override String get uninstall_button => 'Désinstaller';
+	@override String get network_title => 'Réseau & Sécurité (IP hôte, port, jeton)';
+	@override String get network_subtitle => '{host}:{port} • {mode}';
+	@override String get network_mode_lan => 'LAN activé';
+	@override String get network_mode_default => 'Par défaut : 127.0.0.1';
+	@override String get bind_host_label => 'IP / Hôte d\'écoute';
+	@override String get port_label => 'Port (WS & REST)';
+	@override String get allow_lan_title => 'Autoriser l\'accès LAN (0.0.0.0)';
+	@override String get allow_lan_subtitle => 'Un jeton personnalisé est requis pour les IP externes ou le LAN.';
+	@override String get custom_token_label => 'Jeton personnalisé (optionnel en loopback, requis en LAN)';
+	@override String get toggle_token_visibility_tooltip => 'Afficher / masquer le jeton';
+	@override String get generate_token_tooltip => 'Générer un jeton aléatoire sécurisé';
+	@override String get copy_tui_command => 'Copier la commande TUI';
+	@override String get tui_command_copied => 'Commande TUI copiée dans le presse-papiers.';
+	@override String get save_and_restart => 'Enregistrer & Redémarrer';
+	@override String get invalid_port_warning => 'Veuillez saisir un port valide (1024–65535).';
+	@override String get token_required_warning => 'Un jeton personnalisé est requis pour le LAN ou une IP externe.';
+	@override String get config_saved_success => 'Configuration serveur ({host}:{port}) enregistrée.';
 }
 
 /// The flat map containing all translations for locale <fr>.
@@ -4989,6 +5024,31 @@ extension on TranslationsFr {
 			'multi_hunt_slot_default_suffix' => '(Standard)',
 			'tutorial_steps_count' => '{count} étapes',
 			'tutorial_chapters_count' => '{count} chapitres',
+			'cli_api.section_title' => 'CLI, TUI & API locale en direct',
+			'cli_api.server_title' => 'Serveur de synchronisation local (CLI / TUI / WebSocket)',
+			'cli_api.server_subtitle_running' => 'http://{host}:{port} (jeton Bearer actif)',
+			'cli_api.server_subtitle_stopped' => 'Loopback uniquement (127.0.0.1), protégé par jeton',
+			'cli_api.path_title' => 'Ajouter CLI & TUI au PATH système',
+			'cli_api.path_subtitle' => 'Permet d\'exécuter "{cli}" et "{tui}" depuis n\'importe quel terminal',
+			'cli_api.install_button' => 'Installer',
+			'cli_api.uninstall_button' => 'Désinstaller',
+			'cli_api.network_title' => 'Réseau & Sécurité (IP hôte, port, jeton)',
+			'cli_api.network_subtitle' => '{host}:{port} • {mode}',
+			'cli_api.network_mode_lan' => 'LAN activé',
+			'cli_api.network_mode_default' => 'Par défaut : 127.0.0.1',
+			'cli_api.bind_host_label' => 'IP / Hôte d\'écoute',
+			'cli_api.port_label' => 'Port (WS & REST)',
+			'cli_api.allow_lan_title' => 'Autoriser l\'accès LAN (0.0.0.0)',
+			'cli_api.allow_lan_subtitle' => 'Un jeton personnalisé est requis pour les IP externes ou le LAN.',
+			'cli_api.custom_token_label' => 'Jeton personnalisé (optionnel en loopback, requis en LAN)',
+			'cli_api.toggle_token_visibility_tooltip' => 'Afficher / masquer le jeton',
+			'cli_api.generate_token_tooltip' => 'Générer un jeton aléatoire sécurisé',
+			'cli_api.copy_tui_command' => 'Copier la commande TUI',
+			'cli_api.tui_command_copied' => 'Commande TUI copiée dans le presse-papiers.',
+			'cli_api.save_and_restart' => 'Enregistrer & Redémarrer',
+			'cli_api.invalid_port_warning' => 'Veuillez saisir un port valide (1024–65535).',
+			'cli_api.token_required_warning' => 'Un jeton personnalisé est requis pour le LAN ou une IP externe.',
+			'cli_api.config_saved_success' => 'Configuration serveur ({host}:{port}) enregistrée.',
 			_ => null,
 		};
 	}

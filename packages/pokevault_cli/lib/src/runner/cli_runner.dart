@@ -72,6 +72,7 @@ Future<int> runPokeVaultCli(
     'status',
     'dex',
     'folder',
+    'info',
     'search',
     'mark',
     'shiny',
@@ -164,6 +165,7 @@ class PokeVaultCommandRunner extends CommandRunner<int> {
     addCommand(StatusCommand(ctx));
     addCommand(DexCommand(ctx));
     addCommand(FolderCommand(ctx));
+    addCommand(InfoCommand(ctx));
     addCommand(SearchCommand(ctx));
     addCommand(MarkCommand(ctx));
     addCommand(ShinyCommand(ctx));

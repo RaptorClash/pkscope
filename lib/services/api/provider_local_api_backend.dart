@@ -16,9 +16,9 @@ class ProviderLocalApiBackend implements LocalApiBackend {
   final SettingsProvider settingsProvider;
 
   LocalApiServer? _server;
-  bool _suppressNextDexBroadcast = false;
-  bool _suppressNextHuntBroadcast = false;
-  bool _suppressNextSettingsBroadcast = false;
+  int _dexSuppressDepth = 0;
+  int _huntSuppressDepth = 0;
+  int _settingsSuppressDepth = 0;
 
   ProviderLocalApiBackend({
     required this.dexProvider,
@@ -40,31 +40,49 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     settingsProvider.removeListener(_onSettingsChanged);
   }
 
-  void _onDexChanged() {
-    if (_suppressNextDexBroadcast) {
-      _suppressNextDexBroadcast = false;
-      return;
+  Future<T> _runSuppressedDex<T>(Future<T> Function() action) async {
+    _dexSuppressDepth++;
+    try {
+      return await action();
+    } finally {
+      _dexSuppressDepth--;
     }
+  }
+
+  Future<T> _runSuppressedHunt<T>(Future<T> Function() action) async {
+    _huntSuppressDepth++;
+    try {
+      return await action();
+    } finally {
+      _huntSuppressDepth--;
+    }
+  }
+
+  Future<T> _runSuppressedSettings<T>(Future<T> Function() action) async {
+    _settingsSuppressDepth++;
+    try {
+      return await action();
+    } finally {
+      _settingsSuppressDepth--;
+    }
+  }
+
+  void _onDexChanged() {
+    if (_dexSuppressDepth > 0) return;
     _server?.broadcastEvent(
       ApiEvent(type: ApiEventType.dexUpdated, timestamp: DateTime.now().toUtc()),
     );
   }
 
   void _onHuntsChanged() {
-    if (_suppressNextHuntBroadcast) {
-      _suppressNextHuntBroadcast = false;
-      return;
-    }
+    if (_huntSuppressDepth > 0) return;
     _server?.broadcastEvent(
       ApiEvent(type: ApiEventType.huntUpdated, timestamp: DateTime.now().toUtc()),
     );
   }
 
   void _onSettingsChanged() {
-    if (_suppressNextSettingsBroadcast) {
-      _suppressNextSettingsBroadcast = false;
-      return;
-    }
+    if (_settingsSuppressDepth > 0) return;
     _server?.broadcastEvent(
       ApiEvent(
         type: ApiEventType.settingsChanged,
@@ -102,28 +120,29 @@ class ProviderLocalApiBackend implements LocalApiBackend {
   @override
   Future<Map<String, dynamic>> createDex(Map<String, dynamic> body) async {
     await dexProvider.initialized;
-    _suppressNextDexBroadcast = true;
-    final title = body['title']?.toString().trim();
-    final region = body['region']?.toString().trim();
-    final beforeIds = dexProvider.userDexes.map((d) => d.id).toSet();
-    dexProvider.createDex(
-      (title == null || title.isEmpty) ? 'New Dex' : title,
-      (region == null || region.isEmpty) ? 'national_overall' : region,
-      (body['includeGenders'] as bool?) ?? false,
-      (body['includeRegional'] as bool?) ?? false,
-      (body['includeMega'] as bool?) ?? false,
-      (body['includeGMax'] as bool?) ?? false,
-      (body['includeOther'] as bool?) ?? false,
-      (body['isShinyDex'] as bool?) ?? false,
-      body['folderId']?.toString() ?? 'root',
-      includeTrades: (body['includeTrades'] as bool?) ?? false,
-      includeGifts: (body['includeGifts'] as bool?) ?? false,
-      includeGlitch: (body['includeGlitch'] as bool?) ?? false,
-    );
-    final created = dexProvider.userDexes
-        .where((d) => !beforeIds.contains(d.id))
-        .firstOrNull;
-    return created?.toJson() ?? const {};
+    return _runSuppressedDex(() async {
+      final title = body['title']?.toString().trim();
+      final region = body['region']?.toString().trim();
+      final beforeIds = dexProvider.userDexes.map((d) => d.id).toSet();
+      dexProvider.createDex(
+        (title == null || title.isEmpty) ? 'New Dex' : title,
+        (region == null || region.isEmpty) ? 'national_overall' : region,
+        (body['includeGenders'] as bool?) ?? false,
+        (body['includeRegional'] as bool?) ?? false,
+        (body['includeMega'] as bool?) ?? false,
+        (body['includeGMax'] as bool?) ?? false,
+        (body['includeOther'] as bool?) ?? false,
+        (body['isShinyDex'] as bool?) ?? false,
+        body['folderId']?.toString() ?? 'root',
+        includeTrades: (body['includeTrades'] as bool?) ?? false,
+        includeGifts: (body['includeGifts'] as bool?) ?? false,
+        includeGlitch: (body['includeGlitch'] as bool?) ?? false,
+      );
+      final created = dexProvider.userDexes
+          .where((d) => !beforeIds.contains(d.id))
+          .firstOrNull;
+      return created?.toJson() ?? const {};
+    });
   }
 
   @override
@@ -134,22 +153,23 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     await dexProvider.initialized;
     final existing = dexProvider.userDexes.where((d) => d.id == dexId).firstOrNull;
     if (existing == null) return null;
-    _suppressNextDexBroadcast = true;
-    dexProvider.updateDex(
-      dexId,
-      body['title']?.toString() ?? existing.title,
-      (body['includeGenders'] as bool?) ?? existing.includeGenders,
-      (body['includeRegional'] as bool?) ?? existing.includeRegional,
-      (body['includeMega'] as bool?) ?? existing.includeMega,
-      (body['includeGMax'] as bool?) ?? existing.includeGMax,
-      (body['includeOther'] as bool?) ?? existing.includeOther,
-      (body['isShinyDex'] as bool?) ?? existing.isShinyDex,
-      includeTrades: (body['includeTrades'] as bool?) ?? existing.includeTrades,
-      includeGifts: (body['includeGifts'] as bool?) ?? existing.includeGifts,
-      includeGlitch: (body['includeGlitch'] as bool?) ?? existing.includeGlitch,
-    );
-    final updated = dexProvider.userDexes.where((d) => d.id == dexId).firstOrNull;
-    return updated?.toJson();
+    return _runSuppressedDex(() async {
+      dexProvider.updateDex(
+        dexId,
+        body['title']?.toString() ?? existing.title,
+        (body['includeGenders'] as bool?) ?? existing.includeGenders,
+        (body['includeRegional'] as bool?) ?? existing.includeRegional,
+        (body['includeMega'] as bool?) ?? existing.includeMega,
+        (body['includeGMax'] as bool?) ?? existing.includeGMax,
+        (body['includeOther'] as bool?) ?? existing.includeOther,
+        (body['isShinyDex'] as bool?) ?? existing.isShinyDex,
+        includeTrades: (body['includeTrades'] as bool?) ?? existing.includeTrades,
+        includeGifts: (body['includeGifts'] as bool?) ?? existing.includeGifts,
+        includeGlitch: (body['includeGlitch'] as bool?) ?? existing.includeGlitch,
+      );
+      final updated = dexProvider.userDexes.where((d) => d.id == dexId).firstOrNull;
+      return updated?.toJson();
+    });
   }
 
   @override
@@ -157,8 +177,9 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     await dexProvider.initialized;
     final exists = dexProvider.userDexes.any((d) => d.id == dexId);
     if (!exists) return false;
-    _suppressNextDexBroadcast = true;
-    dexProvider.deleteDex(dexId);
+    await _runSuppressedDex(() async {
+      dexProvider.deleteDex(dexId);
+    });
     return true;
   }
 
@@ -218,19 +239,20 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     final wantShiny = body['shiny'] as bool?;
     final wantAlpha = body['alpha'] as bool?;
 
-    _suppressNextDexBroadcast = true;
-    final currentCaught = DexLogicHelper.isPokemonCaught(dex, uniqueId);
-    final currentShiny = DexLogicHelper.isPokemonShiny(dex, uniqueId);
+    await _runSuppressedDex(() async {
+      final currentCaught = DexLogicHelper.isPokemonCaught(dex, uniqueId);
+      final currentShiny = DexLogicHelper.isPokemonShiny(dex, uniqueId);
 
-    if (wantCaught != null && wantCaught != currentCaught) {
-      dexProvider.togglePokemon(dexId, uniqueId);
-    }
-    if (wantShiny != null && wantShiny != currentShiny) {
-      dexProvider.toggleShiny(dexId, uniqueId);
-    }
-    if (wantAlpha != null && wantAlpha != dex.alphaIds.contains(uniqueId)) {
-      await dexProvider.toggleAlpha(dexId, uniqueId);
-    }
+      if (wantCaught != null && wantCaught != currentCaught) {
+        dexProvider.togglePokemon(dexId, uniqueId);
+      }
+      if (wantShiny != null && wantShiny != currentShiny) {
+        dexProvider.toggleShiny(dexId, uniqueId);
+      }
+      if (wantAlpha != null && wantAlpha != dex.alphaIds.contains(uniqueId)) {
+        await dexProvider.toggleAlpha(dexId, uniqueId);
+      }
+    });
 
     return {
       'dexId': dexId,
@@ -253,21 +275,23 @@ class ProviderLocalApiBackend implements LocalApiBackend {
   @override
   Future<Map<String, dynamic>> createFolder(String title) async {
     await dexProvider.initialized;
-    _suppressNextDexBroadcast = true;
-    final beforeIds = dexProvider.folders.map((f) => f.id).toSet();
-    dexProvider.createFolder(title, 'root');
-    final created = dexProvider.folders
-        .where((f) => !beforeIds.contains(f.id))
-        .firstOrNull;
-    return created?.toJson() ?? const {};
+    return _runSuppressedDex(() async {
+      final beforeIds = dexProvider.folders.map((f) => f.id).toSet();
+      dexProvider.createFolder(title, 'root');
+      final created = dexProvider.folders
+          .where((f) => !beforeIds.contains(f.id))
+          .firstOrNull;
+      return created?.toJson() ?? const {};
+    });
   }
 
   @override
   Future<bool> deleteFolder(String folderId, {bool recursive = false}) async {
     await dexProvider.initialized;
     if (!dexProvider.folders.any((f) => f.id == folderId)) return false;
-    _suppressNextDexBroadcast = true;
-    await dexProvider.deleteFolder(folderId, recursive);
+    await _runSuppressedDex(() async {
+      await dexProvider.deleteFolder(folderId, recursive);
+    });
     return true;
   }
 
@@ -331,8 +355,9 @@ class ProviderLocalApiBackend implements LocalApiBackend {
       createdAt: now,
       updatedAt: now,
     );
-    _suppressNextHuntBroadcast = true;
-    await shinyHuntProvider.createHunt(hunt);
+    await _runSuppressedHunt(() async {
+      await shinyHuntProvider.createHunt(hunt);
+    });
     return hunt.toJson();
   }
 
@@ -344,7 +369,6 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     await shinyHuntProvider.initialized;
     final existing = shinyHuntProvider.getHuntById(id);
     if (existing == null) return null;
-    _suppressNextHuntBroadcast = true;
     final updated = existing.copyWith(
       title: body['title']?.toString(),
       status: body['status']?.toString(),
@@ -353,7 +377,9 @@ class ProviderLocalApiBackend implements LocalApiBackend {
       incrementStep: (body['incrementStep'] as num?)?.toInt(),
       updatedAt: DateTime.now().toUtc(),
     );
-    await shinyHuntProvider.updateHunt(updated);
+    await _runSuppressedHunt(() async {
+      await shinyHuntProvider.updateHunt(updated);
+    });
     return updated.toJson();
   }
 
@@ -361,8 +387,9 @@ class ProviderLocalApiBackend implements LocalApiBackend {
   Future<bool> deleteShinyHunt(String id) async {
     await shinyHuntProvider.initialized;
     if (shinyHuntProvider.getHuntById(id) == null) return false;
-    _suppressNextHuntBroadcast = true;
-    await shinyHuntProvider.deleteHunt(id);
+    await _runSuppressedHunt(() async {
+      await shinyHuntProvider.deleteHunt(id);
+    });
     return true;
   }
 
@@ -386,17 +413,19 @@ class ProviderLocalApiBackend implements LocalApiBackend {
       target = active.firstOrNull;
     }
     if (target == null) return null;
-    _suppressNextHuntBroadcast = true;
-    if (step < 0) {
-      shinyHuntProvider.decrementAuto(target.id, delta: step.abs());
-    } else {
-      shinyHuntProvider.incrementAuto(
-        target.id,
-        delta: step,
-        resumeIfPaused: true,
-      );
-    }
-    return shinyHuntProvider.getHuntById(target.id)?.toJson();
+    final resolved = target;
+    await _runSuppressedHunt(() async {
+      if (step < 0) {
+        shinyHuntProvider.decrementAuto(resolved.id, delta: step.abs());
+      } else {
+        shinyHuntProvider.incrementAuto(
+          resolved.id,
+          delta: step,
+          resumeIfPaused: true,
+        );
+      }
+    });
+    return shinyHuntProvider.getHuntById(resolved.id)?.toJson();
   }
 
   @override
@@ -422,19 +451,23 @@ class ProviderLocalApiBackend implements LocalApiBackend {
       target = active.firstOrNull;
     }
     if (target == null) return null;
-    _suppressNextHuntBroadcast = true;
-    await shinyHuntProvider.recordPhaseShiny(
-      target.id,
-      caughtPokemonId: caughtPokemonId,
-      caughtPokemonName: caughtPokemonName ?? 'Phase Shiny',
-    );
-    if (caught && caughtPokemonId != null && target.targetDexId != null) {
-      await dexProvider.markPokemonCaughtAndShiny(
-        target.targetDexId!,
-        '$caughtPokemonId',
+    final resolved = target;
+    await _runSuppressedHunt(() async {
+      await shinyHuntProvider.recordPhaseShiny(
+        resolved.id,
+        caughtPokemonId: caughtPokemonId,
+        caughtPokemonName: caughtPokemonName ?? 'Phase Shiny',
       );
-    }
-    return shinyHuntProvider.getHuntById(target.id)?.toJson();
+      if (caught && caughtPokemonId != null && resolved.targetDexId != null) {
+        await _runSuppressedDex(() async {
+          await dexProvider.markPokemonCaughtAndShiny(
+            resolved.targetDexId!,
+            '$caughtPokemonId',
+          );
+        });
+      }
+    });
+    return shinyHuntProvider.getHuntById(resolved.id)?.toJson();
   }
 
   @override
@@ -475,15 +508,16 @@ class ProviderLocalApiBackend implements LocalApiBackend {
 
   @override
   Future<Map<String, dynamic>> updateSettings(Map<String, dynamic> body) async {
-    _suppressNextSettingsBroadcast = true;
-    final uiLang = body['uiLanguage']?.toString();
-    if (uiLang != null && uiLang.isNotEmpty) {
-      settingsProvider.setLanguage(uiLang);
-    }
-    final pokeLang = body['pokemonLanguage']?.toString();
-    if (pokeLang != null && pokeLang.isNotEmpty) {
-      settingsProvider.setPokemonLanguage(pokeLang);
-    }
+    await _runSuppressedSettings(() async {
+      final uiLang = body['uiLanguage']?.toString();
+      if (uiLang != null && uiLang.isNotEmpty) {
+        settingsProvider.setLanguage(uiLang);
+      }
+      final pokeLang = body['pokemonLanguage']?.toString();
+      if (pokeLang != null && pokeLang.isNotEmpty) {
+        settingsProvider.setPokemonLanguage(pokeLang);
+      }
+    });
     return getSettings();
   }
 

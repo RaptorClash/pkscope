@@ -212,5 +212,51 @@ void main() {
       expect(skipped, isFalse);
       expect(freshProfile.existsSync(), isFalse);
     });
+
+    test('ensureShellProfileExportsLocalBin works idempotently for Linux .bashrc and .profile', () async {
+      final tmp = await Directory.systemTemp.createTemp('pokevault_linux_path_');
+      addTearDown(() => tmp.delete(recursive: true));
+
+      final bashrc = File(p.join(tmp.path, '.bashrc'));
+      await bashrc.writeAsString('# ~/.bashrc\n');
+      expect(
+        PathInstaller.ensureShellProfileExportsLocalBin(
+          profileFile: bashrc,
+          localBinDir: '/home/tester/.local/bin',
+          currentPathEnv: '/usr/local/bin:/usr/bin',
+        ),
+        isTrue,
+      );
+      expect(
+        PathInstaller.ensureShellProfileExportsLocalBin(
+          profileFile: bashrc,
+          localBinDir: '/home/tester/.local/bin',
+          currentPathEnv: '/usr/local/bin:/usr/bin',
+        ),
+        isFalse,
+      );
+      expect(
+        await bashrc.readAsString(),
+        contains(r'export PATH="$HOME/.local/bin:$PATH"'),
+      );
+    });
+
+    test('defaultBinDirectory prefers <exeDir>/bin when CLI/TUI binaries exist inside bin/', () async {
+      final tmp = await Directory.systemTemp.createTemp('pokevault_bindir_test_');
+      addTearDown(() => tmp.delete(recursive: true));
+
+      final guiExe = File(p.join(tmp.path, 'PokeVault.exe'))..writeAsStringSync('');
+      expect(
+        p.normalize(PathInstaller.defaultBinDirectory(executablePath: guiExe.path)),
+        p.normalize(tmp.path),
+      );
+
+      final binDir = Directory(p.join(tmp.path, 'bin'))..createSync();
+      File(p.join(binDir.path, AppIdentity.cliCommand)).writeAsStringSync('');
+      expect(
+        p.normalize(PathInstaller.defaultBinDirectory(executablePath: guiExe.path)),
+        p.normalize(binDir.path),
+      );
+    });
   });
 }

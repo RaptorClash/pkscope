@@ -2470,5 +2470,32 @@
   "shiny_auto_transition_none_warning": "在“仅图片切换”模式下，目前未激活黑屏或白屏重置。请至少启用一个过渡效果或选择其他模式。",
   "multi_hunt_slot_default_suffix": "（默认）",
   "tutorial_steps_count": "{count} 步",
-  "tutorial_chapters_count": "{count} 章节"
+  "tutorial_chapters_count": "{count} 章节",
+  "cli_api": {
+    "section_title": "CLI、TUI 与本地实时 API",
+    "server_title": "本地实时同步服务器 (CLI / TUI / WebSocket)",
+    "server_subtitle_running": "http://{host}:{port} (Bearer 令牌已启用)",
+    "server_subtitle_stopped": "仅限回环地址 (127.0.0.1)，令牌保护",
+    "path_title": "将 CLI 与 TUI 添加到系统 PATH",
+    "path_subtitle": "允许在任意终端中直接运行 \"{cli}\" 与 \"{tui}\"",
+    "install_button": "安装",
+    "uninstall_button": "移除",
+    "network_title": "网络与安全 (主机 IP、端口、令牌)",
+    "network_subtitle": "{host}:{port} • {mode}",
+    "network_mode_lan": "已启用局域网",
+    "network_mode_default": "默认: 127.0.0.1",
+    "bind_host_label": "绑定 IP / 主机",
+    "port_label": "端口 (WS 与 REST)",
+    "allow_lan_title": "允许局域网访问 (0.0.0.0)",
+    "allow_lan_subtitle": "外部 IP 或局域网访问必须设置自定义认证令牌。",
+    "custom_token_label": "自定义令牌 (回环地址可选，局域网/自定义 IP 必填)",
+    "toggle_token_visibility_tooltip": "显示 / 隐藏令牌",
+    "generate_token_tooltip": "生成安全随机令牌",
+    "copy_tui_command": "复制 TUI 命令",
+    "tui_command_copied": "TUI 命令已复制到剪贴板。",
+    "save_and_restart": "保存并重启",
+    "invalid_port_warning": "请输入有效端口 (1024–65535)。",
+    "token_required_warning": "局域网或非回环 IP 访问必须设置自定义令牌。",
+    "config_saved_success": "服务器配置 ({host}:{port}) 已保存。"
+  }
 }

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:pokevault_cli/pokevault_cli.dart';
+import 'package:pokevault_core/pokevault_core.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:test/test.dart';
 
@@ -830,6 +831,180 @@ void main() {
       expect(cExp, 0);
       final expJson = jsonDecode(outExp) as Map<String, dynamic>;
       expect(expJson['dexes'], isA<List>());
+    });
+
+    test('supports info, bulk mark with ID ranges, dex missing, and shiny pause/resume', () async {
+      // 1. pokevault info <pokemon>
+      final (cInfo, outInfo, _) = await runCli(['info', '25', '--json']);
+      expect(cInfo, 0);
+      final infoJson = jsonDecode(outInfo) as Map<String, dynamic>;
+      expect(infoJson['id'], 25);
+      expect(infoJson['nameEn'], 'Pikachu');
+      expect(infoJson['captureRate'], 190);
+      expect(infoJson['eggGroups'], containsAll(['field', 'fairy']));
+
+      final (cInfoText, outInfoText, _) = await runCli(['info', 'Ditto']);
+      expect(cInfoText, 0);
+      expect(outInfoText, contains('#0132'));
+      expect(outInfoText, contains('Ditto'));
+
+      expect((await runCli(['info', 'MissingNoXYZ'])).$1, isNonZero);
+
+      // 2. dex missing before and after bulk mark
+      final (_, outDex, _) = await runCli([
+        'dex',
+        'create',
+        '--name',
+        'MissingTest',
+        '--region',
+        'national_overall',
+        '--json',
+      ]);
+      final dexId = jsonDecode(outDex)['id'] as String;
+
+      final (cMiss1, outMiss1, _) = await runCli(['dex', 'missing', dexId, '--json']);
+      expect(cMiss1, 0);
+      final miss1 = jsonDecode(outMiss1) as Map<String, dynamic>;
+      expect(miss1['missingCount'], 2);
+      expect((miss1['missing'] as List).map((e) => e['id']), containsAll([25, 132]));
+
+      // Bulk mark multiple tokens + ID range
+      final (cBulk, outBulk, _) = await runCli([
+        'mark',
+        dexId,
+        '25',
+        '132',
+        '--caught',
+        '--json',
+      ]);
+      expect(cBulk, 0);
+      final bulkJson = jsonDecode(outBulk) as Map<String, dynamic>;
+      expect((bulkJson['updated'] as List), hasLength(2));
+
+      final (cMiss2, outMiss2, _) = await runCli(['dex', 'missing', dexId, '--json']);
+      expect(cMiss2, 0);
+      expect(jsonDecode(outMiss2)['missingCount'], 0);
+
+      // Missing shiny check + range expansion
+      final (cMissShiny, outMissShiny, _) = await runCli([
+        'dex',
+        'missing',
+        dexId,
+        '--shiny',
+        '--limit',
+        '1',
+        '--json',
+      ]);
+      expect(cMissShiny, 0);
+      final missShinyJson = jsonDecode(outMissShiny) as Map<String, dynamic>;
+      expect(missShinyJson['missingCount'], 2);
+      expect((missShinyJson['missing'] as List), hasLength(1));
+
+      final (cRange, outRange, _) = await runCli([
+        'mark',
+        dexId,
+        '25-25',
+        '--shiny',
+        '--json',
+      ]);
+      expect(cRange, 0);
+      expect(jsonDecode(outRange)['isShiny'], isTrue);
+
+      // Invalid reversed range fails with exit 64
+      expect((await runCli(['mark', dexId, '10-5', '--caught'])).$1, 64);
+
+      // 3. shiny pause & resume
+      final (_, outH, _) = await runCli(['shiny', 'create', '-p', '25', '--title', 'PauseTest', '--json']);
+      final hId = jsonDecode(outH)['id'] as String;
+
+      final (cPause, outPause, _) = await runCli(['shiny', 'pause', hId, '--json']);
+      expect(cPause, 0);
+      expect(jsonDecode(outPause)['status'], 'paused');
+
+      final (cResume, outResume, _) = await runCli(['shiny', 'resume', hId, '--json']);
+      expect(cResume, 0);
+      expect(jsonDecode(outResume)['status'], 'active');
+
+      // 4. Completions include new commands & subcommands
+      final (_, outBash, _) = await runCli(['completion', 'bash']);
+      expect(outBash, contains('info'));
+      expect(outBash, contains('missing'));
+      expect(outBash, contains('pause'));
+      expect(outBash, contains('resume'));
+    });
+
+    test('renameDex preserves all UserDex metadata and customBoxes, and calc catch matches CoreCalculators', () async {
+      final db = CoreDatabaseService(databaseDirectory: tempDir.path);
+      addTearDown(db.close);
+      final seeded = UserDex(
+        id: 'dex_meta_keep',
+        title: 'Before Rename',
+        region: 'paldea',
+        includeGenders: true,
+        includeRegional: true,
+        includeMega: false,
+        includeGMax: true,
+        includeOther: true,
+        includeTrades: true,
+        includeGifts: true,
+        includeGlitch: false,
+        isShinyDex: true,
+        caughtIds: ['25'],
+        shinyIds: ['25'],
+        alphaIds: ['25'],
+        viewMode: 'grid',
+        sortMode: 'name',
+        megaSort: 'dex',
+        gmaxSort: 'dex',
+        regionalSort: 'origin',
+        customBoxes: [CustomBoxState(title: 'Main Box', pokemonIds: ['25'])],
+      );
+      await db.userDexDao.saveUserDex(seeded);
+      await db.userDexDao.savePokemonStatus(
+        'dex_meta_keep',
+        '25',
+        isCaught: true,
+        isShiny: true,
+        isAlpha: true,
+      );
+      await db.close();
+
+      final (cRen, outRen, _) = await runCli(['dex', 'rename', 'dex_meta_keep', 'After Rename', '--json']);
+      expect(cRen, 0);
+      final renamedJson = jsonDecode(outRen) as Map<String, dynamic>;
+      expect(renamedJson['title'], 'After Rename');
+      expect(renamedJson['megaSort'], 'dex');
+      expect(renamedJson['gmaxSort'], 'dex');
+      expect(renamedJson['regionalSort'], 'origin');
+      expect(renamedJson['caughtIds'], ['25']);
+      expect(renamedJson['shinyIds'], ['25']);
+      expect(renamedJson['alphaIds'], ['25']);
+      expect((renamedJson['customBoxes'] as List).first['title'], 'Main Box');
+
+      // Verify showDex returns caughtCount & shinyCount consistently
+      final (cShow, outShow, _) = await runCli(['dex', 'show', 'dex_meta_keep', '--json']);
+      expect(cShow, 0);
+      final showJson = jsonDecode(outShow) as Map<String, dynamic>;
+      expect(showJson['caughtCount'], 1);
+      expect(showJson['shinyCount'], 1);
+
+      // Verify calc catch matches CoreCalculators
+      final (cCalc, outCalc, _) = await runCli([
+        'calc',
+        'catch',
+        '-p',
+        '25',
+        '--ball',
+        'quick',
+        '--status',
+        'sleep',
+        '--hp',
+        '50',
+        '--json',
+      ]);
+      expect(cCalc, 0);
+      final calcJson = jsonDecode(outCalc) as Map<String, dynamic>;
+      expect(calcJson['catchChancePercent'], 100.0);
     });
   });
 }

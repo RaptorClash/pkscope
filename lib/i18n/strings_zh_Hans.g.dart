@@ -2505,6 +2505,41 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get multi_hunt_slot_default_suffix => '（默认）';
 	@override String get tutorial_steps_count => '{count} 步';
 	@override String get tutorial_chapters_count => '{count} 章节';
+	@override late final Translations$cli_api$zh_Hans cli_api = Translations$cli_api$zh_Hans.internal(_root);
+}
+
+// Path: cli_api
+class Translations$cli_api$zh_Hans extends Translations$cli_api$de {
+	Translations$cli_api$zh_Hans.internal(TranslationsZhHans root) : this._root = root, super.internal(root);
+
+	final TranslationsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get section_title => 'CLI、TUI 与本地实时 API';
+	@override String get server_title => '本地实时同步服务器 (CLI / TUI / WebSocket)';
+	@override String get server_subtitle_running => 'http://{host}:{port} (Bearer 令牌已启用)';
+	@override String get server_subtitle_stopped => '仅限回环地址 (127.0.0.1)，令牌保护';
+	@override String get path_title => '将 CLI 与 TUI 添加到系统 PATH';
+	@override String get path_subtitle => '允许在任意终端中直接运行 "{cli}" 与 "{tui}"';
+	@override String get install_button => '安装';
+	@override String get uninstall_button => '移除';
+	@override String get network_title => '网络与安全 (主机 IP、端口、令牌)';
+	@override String get network_subtitle => '{host}:{port} • {mode}';
+	@override String get network_mode_lan => '已启用局域网';
+	@override String get network_mode_default => '默认: 127.0.0.1';
+	@override String get bind_host_label => '绑定 IP / 主机';
+	@override String get port_label => '端口 (WS 与 REST)';
+	@override String get allow_lan_title => '允许局域网访问 (0.0.0.0)';
+	@override String get allow_lan_subtitle => '外部 IP 或局域网访问必须设置自定义认证令牌。';
+	@override String get custom_token_label => '自定义令牌 (回环地址可选，局域网/自定义 IP 必填)';
+	@override String get toggle_token_visibility_tooltip => '显示 / 隐藏令牌';
+	@override String get generate_token_tooltip => '生成安全随机令牌';
+	@override String get copy_tui_command => '复制 TUI 命令';
+	@override String get tui_command_copied => 'TUI 命令已复制到剪贴板。';
+	@override String get save_and_restart => '保存并重启';
+	@override String get invalid_port_warning => '请输入有效端口 (1024–65535)。';
+	@override String get token_required_warning => '局域网或非回环 IP 访问必须设置自定义令牌。';
+	@override String get config_saved_success => '服务器配置 ({host}:{port}) 已保存。';
 }
 
 /// The flat map containing all translations for locale <zh-Hans>.
@@ -4989,6 +5024,31 @@ extension on TranslationsZhHans {
 			'multi_hunt_slot_default_suffix' => '（默认）',
 			'tutorial_steps_count' => '{count} 步',
 			'tutorial_chapters_count' => '{count} 章节',
+			'cli_api.section_title' => 'CLI、TUI 与本地实时 API',
+			'cli_api.server_title' => '本地实时同步服务器 (CLI / TUI / WebSocket)',
+			'cli_api.server_subtitle_running' => 'http://{host}:{port} (Bearer 令牌已启用)',
+			'cli_api.server_subtitle_stopped' => '仅限回环地址 (127.0.0.1)，令牌保护',
+			'cli_api.path_title' => '将 CLI 与 TUI 添加到系统 PATH',
+			'cli_api.path_subtitle' => '允许在任意终端中直接运行 "{cli}" 与 "{tui}"',
+			'cli_api.install_button' => '安装',
+			'cli_api.uninstall_button' => '移除',
+			'cli_api.network_title' => '网络与安全 (主机 IP、端口、令牌)',
+			'cli_api.network_subtitle' => '{host}:{port} • {mode}',
+			'cli_api.network_mode_lan' => '已启用局域网',
+			'cli_api.network_mode_default' => '默认: 127.0.0.1',
+			'cli_api.bind_host_label' => '绑定 IP / 主机',
+			'cli_api.port_label' => '端口 (WS 与 REST)',
+			'cli_api.allow_lan_title' => '允许局域网访问 (0.0.0.0)',
+			'cli_api.allow_lan_subtitle' => '外部 IP 或局域网访问必须设置自定义认证令牌。',
+			'cli_api.custom_token_label' => '自定义令牌 (回环地址可选，局域网/自定义 IP 必填)',
+			'cli_api.toggle_token_visibility_tooltip' => '显示 / 隐藏令牌',
+			'cli_api.generate_token_tooltip' => '生成安全随机令牌',
+			'cli_api.copy_tui_command' => '复制 TUI 命令',
+			'cli_api.tui_command_copied' => 'TUI 命令已复制到剪贴板。',
+			'cli_api.save_and_restart' => '保存并重启',
+			'cli_api.invalid_port_warning' => '请输入有效端口 (1024–65535)。',
+			'cli_api.token_required_warning' => '局域网或非回环 IP 访问必须设置自定义令牌。',
+			'cli_api.config_saved_success' => '服务器配置 ({host}:{port}) 已保存。',
 			_ => null,
 		};
 	}

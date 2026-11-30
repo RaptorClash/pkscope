@@ -92,6 +92,7 @@ Future<void> main(List<String> args) async {
   final inputParser = InputParser();
   StreamSubscription<List<int>>? stdinSub;
   StreamSubscription<ProcessSignal>? sigintSub;
+  StreamSubscription<ProcessSignal>? sigtermSub;
   Timer? resizeTimer;
   Timer? escapeFlushTimer;
   final exitCompleter = Completer<void>();
@@ -142,6 +143,11 @@ Future<void> main(List<String> args) async {
     sigintSub = ProcessSignal.sigint.watch().listen((_) {
       if (!exitCompleter.isCompleted) exitCompleter.complete();
     });
+    if (!Platform.isWindows) {
+      sigtermSub = ProcessSignal.sigterm.watch().listen((_) {
+        if (!exitCompleter.isCompleted) exitCompleter.complete();
+      });
+    }
 
     resizeTimer = Timer.periodic(const Duration(milliseconds: 250), (_) {
       if (!stdout.hasTerminal) return;
@@ -182,6 +188,7 @@ Future<void> main(List<String> args) async {
     resizeTimer?.cancel();
     await stdinSub?.cancel();
     await sigintSub?.cancel();
+    await sigtermSub?.cancel();
     restoreTerminalModes();
     await app.dispose();
   }

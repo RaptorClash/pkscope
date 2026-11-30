@@ -2470,5 +2470,32 @@
   "shiny_auto_transition_none_warning": "在“僅切換圖像”模式下，目前既沒有黑屏重置也沒有白屏重置。請至少啟用一個過渡或選擇其他模式。",
   "multi_hunt_slot_default_suffix": "(標準)",
   "tutorial_steps_count": "{count} 步",
-  "tutorial_chapters_count": "{count} 章節"
+  "tutorial_chapters_count": "{count} 章節",
+  "cli_api": {
+    "section_title": "CLI、TUI 與本機即時 API",
+    "server_title": "本機即時同步伺服器 (CLI / TUI / WebSocket)",
+    "server_subtitle_running": "http://{host}:{port} (Bearer 權杖已啟用)",
+    "server_subtitle_stopped": "僅限本機迴路 (127.0.0.1)，權杖保護",
+    "path_title": "將 CLI 與 TUI 加入系統 PATH",
+    "path_subtitle": "允許在任意終端機直接執行 \"{cli}\" 與 \"{tui}\"",
+    "install_button": "安裝",
+    "uninstall_button": "移除",
+    "network_title": "網路與安全 (主機 IP、連接埠、權杖)",
+    "network_subtitle": "{host}:{port} • {mode}",
+    "network_mode_lan": "已啟用區域網路",
+    "network_mode_default": "預設: 127.0.0.1",
+    "bind_host_label": "繫結 IP / 主機",
+    "port_label": "連接埠 (WS 與 REST)",
+    "allow_lan_title": "允許區域網路存取 (0.0.0.0)",
+    "allow_lan_subtitle": "外部 IP 或區域網路存取必須設定自訂驗證權杖。",
+    "custom_token_label": "自訂權杖 (本機迴路可選，區域網路/自訂 IP 必填)",
+    "toggle_token_visibility_tooltip": "顯示 / 隱藏權杖",
+    "generate_token_tooltip": "產生安全隨機權杖",
+    "copy_tui_command": "複製 TUI 指令",
+    "tui_command_copied": "已將 TUI 指令複製到剪貼簿。",
+    "save_and_restart": "儲存並重新啟動",
+    "invalid_port_warning": "請輸入有效的連接埠 (1024–65535)。",
+    "token_required_warning": "區域網路或非本機迴路 IP 存取必須設定自訂權杖。",
+    "config_saved_success": "伺服器設定 ({host}:{port}) 已儲存。"
+  }
 }

@@ -50,8 +50,8 @@ class UserDexDao {
   }
 
   /// Inserts or updates the [dex] configuration non-destructively in local SQLite.
-  Future<void> saveUserDex(UserDex dex) async {
-    final db = await _getDatabase();
+  Future<void> saveUserDex(UserDex dex, {DatabaseExecutor? executor}) async {
+    final db = executor ?? await _getDatabase();
     Map<String, dynamic> dexMap = dex.toMap();
     dexMap.remove('caught_ids');
     dexMap.remove('shiny_ids');
@@ -264,8 +264,8 @@ class UserDexDao {
     }
   }
 
-  Future<Map<String, List<String>>> getStructure() async {
-    final db = await _getDatabase();
+  Future<Map<String, List<String>>> getStructure({DatabaseExecutor? executor}) async {
+    final db = executor ?? await _getDatabase();
     final maps = await db.query(
       'folder_structure',
       where: 'deleted_at = ?',
@@ -284,8 +284,11 @@ class UserDexDao {
     return structure;
   }
 
-  Future<void> saveStructure(Map<String, List<String>> structure) async {
-    final db = await _getDatabase();
+  Future<void> saveStructure(
+    Map<String, List<String>> structure, {
+    DatabaseExecutor? executor,
+  }) async {
+    final db = executor ?? await _getDatabase();
     int now = DateTime.now().toUtc().millisecondsSinceEpoch;
 
     await db.update('folder_structure', {'deleted_at': now, 'updated_at': now});

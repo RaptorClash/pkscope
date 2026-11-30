@@ -288,4 +288,51 @@ void main() {
       expect(await store.readSession(), isNull);
     });
   });
+
+  group('CoreDatabasePathHelper (bin/ layout)', () {
+    test('resolves parent database/ and reference pokedex.sqlite when exe lives in bin/', () async {
+      final appRoot = Directory(p.join(tempDir.path, 'app_bundle'));
+      final binDir = Directory(p.join(appRoot.path, 'bin'))..createSync(recursive: true);
+      final parentDbDir = Directory(p.join(appRoot.path, 'database'))..createSync(recursive: true);
+      final fakeExe = p.join(binDir.path, 'pokevault.exe');
+
+      final resolvedDbDir = CoreDatabasePathHelper.resolveDatabaseDirectory(
+        environment: const {},
+        currentDirectory: tempDir.path,
+        executablePath: fakeExe,
+      );
+      expect(p.normalize(resolvedDbDir), p.normalize(parentDbDir.path));
+
+      final parentPokedex = File(p.join(parentDbDir.path, 'pokedex.sqlite'))
+        ..writeAsStringSync('stub');
+      expect(
+        p.normalize(
+          CoreDatabasePathHelper.resolveReferencePokedexPath(
+            resolvedDbDir,
+            currentDirectory: tempDir.path,
+            executablePath: fakeExe,
+          )!,
+        ),
+        p.normalize(parentPokedex.path),
+      );
+
+      // Also resolves parent/data/flutter_assets/assets/db/pokedex.sqlite when database/pokedex.sqlite is absent
+      parentPokedex.deleteSync();
+      final flutterDb = File(
+        p.join(appRoot.path, 'data', 'flutter_assets', 'assets', 'db', 'pokedex.sqlite'),
+      )..createSync(recursive: true);
+      flutterDb.writeAsStringSync('stub_asset');
+
+      expect(
+        p.normalize(
+          CoreDatabasePathHelper.resolveReferencePokedexPath(
+            resolvedDbDir,
+            currentDirectory: tempDir.path,
+            executablePath: fakeExe,
+          )!,
+        ),
+        p.normalize(flutterDb.path),
+      );
+    });
+  });
 }

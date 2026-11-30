@@ -69,6 +69,7 @@ class ServerSessionStore {
     if (!runtimeDir.existsSync()) {
       runtimeDir.createSync(recursive: true);
     }
+    await _restrictDirPermissions(runtimeDir.path);
     const encoder = JsonEncoder.withIndent('  ');
     await sessionFile.writeAsString('${encoder.convert(info.toJson())}\n');
     await _restrictPermissions(sessionFile.path);
@@ -101,6 +102,16 @@ class ServerSessionStore {
     try {
       await sessionFile.delete();
     } catch (_) {}
+  }
+
+  static Future<void> _restrictDirPermissions(String dirPath) async {
+    try {
+      if (Platform.isLinux || Platform.isMacOS) {
+        await Process.run('chmod', ['700', dirPath]);
+      }
+    } catch (_) {
+      // Best-effort OS ACL hardening; ignore on constrained sandboxes
+    }
   }
 
   static Future<void> _restrictPermissions(String filePath) async {

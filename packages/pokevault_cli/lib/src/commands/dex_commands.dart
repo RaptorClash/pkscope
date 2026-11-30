@@ -11,6 +11,7 @@ class DexCommand extends Command<int> {
   DexCommand(CliContext ctx) {
     addSubcommand(_DexListCommand(ctx));
     addSubcommand(_DexShowCommand(ctx));
+    addSubcommand(_DexMissingCommand(ctx));
     addSubcommand(_DexCreateCommand(ctx));
     addSubcommand(_DexRenameCommand(ctx));
     addSubcommand(_DexDeleteCommand(ctx));
@@ -90,6 +91,62 @@ class _DexShowCommand extends BaseCliCommand {
       } else {
         ctx.out.writeln('Caught: ${data['caughtCount']} | Shiny: ${data['shinyCount']}');
       }
+      return 0;
+    });
+  }
+}
+
+class _DexMissingCommand extends BaseCliCommand {
+  @override
+  final name = 'missing';
+  @override
+  final description = 'List missing Pokémon (or missing Shinies) in a Pokédex.';
+
+  _DexMissingCommand(super.ctx) {
+    argParser
+      ..addFlag('shiny', defaultsTo: false, help: 'Show missing Shiny Pokémon instead of caught.')
+      ..addOption('limit', defaultsTo: '50', help: 'Max entries to display (0 = all).')
+      ..addFlag('json', negatable: false, help: 'Output as JSON.');
+  }
+
+  @override
+  Future<int> run() async {
+    final rest = argResults?.rest ?? const [];
+    if (rest.isEmpty) {
+      ctx.err.writeln('Usage: dex missing <dexId> [--shiny] [--limit 50]');
+      return 64;
+    }
+    final shiny = argResults!['shiny'] as bool;
+    final limit = int.tryParse(argResults!['limit'] as String) ?? 50;
+    return withGateway((gw) async {
+      final data = await gw.listMissingDexEntries(
+        rest.first,
+        shiny: shiny,
+        limit: limit,
+      );
+      if (ctx.isJson() || (argResults?['json'] == true)) {
+        ctx.writeJson(data);
+        return 0;
+      }
+      final items = (data['missing'] as List).cast<Map<String, dynamic>>();
+      final modeLabel = shiny ? 'Shiny' : 'Caught';
+      ctx.out.writeln(
+        '${data['title']} (${data['dexId']}) — $modeLabel: ${data['presentCount']}/${data['totalCount']}, Missing: ${data['missingCount']}',
+      );
+      if (items.isEmpty) {
+        ctx.out.writeln('All entries complete!');
+        return 0;
+      }
+      ctx.out.writeln(
+        CliTable.render(
+          headers: const ['ID', 'UniqueID', 'Name'],
+          rows: [
+            for (final e in items)
+              ['#${e['id'].toString().padLeft(4, '0')}', '${e['uniqueId']}', '${e['name']}'],
+          ],
+          useColor: ctx.useColor,
+        ),
+      );
       return 0;
     });
   }

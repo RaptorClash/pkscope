@@ -2505,6 +2505,41 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get multi_hunt_slot_default_suffix => '（標準）';
 	@override String get tutorial_steps_count => '{count} ステップ';
 	@override String get tutorial_chapters_count => '{count} チャプター';
+	@override late final _Translations$cli_api$ja cli_api = _Translations$cli_api$ja._(_root);
+}
+
+// Path: cli_api
+class _Translations$cli_api$ja extends Translations$cli_api$de {
+	_Translations$cli_api$ja._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get section_title => 'CLI・TUI・ローカルライブAPI';
+	@override String get server_title => 'ローカルライブ同期サーバー (CLI / TUI / WebSocket)';
+	@override String get server_subtitle_running => 'http://{host}:{port} (Bearerトークン有効)';
+	@override String get server_subtitle_stopped => 'ループバック専用 (127.0.0.1)、トークン保護';
+	@override String get path_title => 'CLIとTUIをシステムPATHに追加';
+	@override String get path_subtitle => '任意の端末から "{cli}" と "{tui}" を実行可能にします';
+	@override String get install_button => 'インストール';
+	@override String get uninstall_button => '削除';
+	@override String get network_title => 'ネットワークとセキュリティ (ホストIP・ポート・トークン)';
+	@override String get network_subtitle => '{host}:{port} • {mode}';
+	@override String get network_mode_lan => 'LAN有効';
+	@override String get network_mode_default => '標準: 127.0.0.1';
+	@override String get bind_host_label => 'バインド IP / ホスト';
+	@override String get port_label => 'ポート (WS & REST)';
+	@override String get allow_lan_title => 'LANアクセスを許可 (0.0.0.0)';
+	@override String get allow_lan_subtitle => '外部IPまたはLANアクセスにはカスタムトークンが必要です。';
+	@override String get custom_token_label => 'カスタムトークン (ループバックでは任意、LANでは必須)';
+	@override String get toggle_token_visibility_tooltip => 'トークンの表示 / 非表示';
+	@override String get generate_token_tooltip => '安全なランダムトークンを生成';
+	@override String get copy_tui_command => 'TUIコマンドをコピー';
+	@override String get tui_command_copied => 'TUIコマンドをクリップボードにコピーしました。';
+	@override String get save_and_restart => '保存して再起動';
+	@override String get invalid_port_warning => '有効なポート (1024–65535) を入力してください。';
+	@override String get token_required_warning => 'LANまたは外部IPアクセスにはカスタムトークンが必要です。';
+	@override String get config_saved_success => 'サーバー設定 ({host}:{port}) を保存しました。';
 }
 
 /// The flat map containing all translations for locale <ja>.
@@ -4989,6 +5024,31 @@ extension on TranslationsJa {
 			'multi_hunt_slot_default_suffix' => '（標準）',
 			'tutorial_steps_count' => '{count} ステップ',
 			'tutorial_chapters_count' => '{count} チャプター',
+			'cli_api.section_title' => 'CLI・TUI・ローカルライブAPI',
+			'cli_api.server_title' => 'ローカルライブ同期サーバー (CLI / TUI / WebSocket)',
+			'cli_api.server_subtitle_running' => 'http://{host}:{port} (Bearerトークン有効)',
+			'cli_api.server_subtitle_stopped' => 'ループバック専用 (127.0.0.1)、トークン保護',
+			'cli_api.path_title' => 'CLIとTUIをシステムPATHに追加',
+			'cli_api.path_subtitle' => '任意の端末から "{cli}" と "{tui}" を実行可能にします',
+			'cli_api.install_button' => 'インストール',
+			'cli_api.uninstall_button' => '削除',
+			'cli_api.network_title' => 'ネットワークとセキュリティ (ホストIP・ポート・トークン)',
+			'cli_api.network_subtitle' => '{host}:{port} • {mode}',
+			'cli_api.network_mode_lan' => 'LAN有効',
+			'cli_api.network_mode_default' => '標準: 127.0.0.1',
+			'cli_api.bind_host_label' => 'バインド IP / ホスト',
+			'cli_api.port_label' => 'ポート (WS & REST)',
+			'cli_api.allow_lan_title' => 'LANアクセスを許可 (0.0.0.0)',
+			'cli_api.allow_lan_subtitle' => '外部IPまたはLANアクセスにはカスタムトークンが必要です。',
+			'cli_api.custom_token_label' => 'カスタムトークン (ループバックでは任意、LANでは必須)',
+			'cli_api.toggle_token_visibility_tooltip' => 'トークンの表示 / 非表示',
+			'cli_api.generate_token_tooltip' => '安全なランダムトークンを生成',
+			'cli_api.copy_tui_command' => 'TUIコマンドをコピー',
+			'cli_api.tui_command_copied' => 'TUIコマンドをクリップボードにコピーしました。',
+			'cli_api.save_and_restart' => '保存して再起動',
+			'cli_api.invalid_port_warning' => '有効なポート (1024–65535) を入力してください。',
+			'cli_api.token_required_warning' => 'LANまたは外部IPアクセスにはカスタムトークンが必要です。',
+			'cli_api.config_saved_success' => 'サーバー設定 ({host}:{port}) を保存しました。',
 			_ => null,
 		};
 	}

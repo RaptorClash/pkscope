@@ -2470,5 +2470,32 @@
   "shiny_auto_transition_none_warning": "Neither black-screen nor white-screen reset is enabled in Screen Transition Only mode. Enable at least one transition or choose another mode.",
   "multi_hunt_slot_default_suffix": " (Default)",
   "tutorial_steps_count": "{count} steps",
-  "tutorial_chapters_count": "{count} chapters"
+  "tutorial_chapters_count": "{count} chapters",
+  "cli_api": {
+    "section_title": "CLI, TUI & Local Live API",
+    "server_title": "Local Live Sync Server (CLI / TUI / WebSocket)",
+    "server_subtitle_running": "http://{host}:{port} (Bearer token active)",
+    "server_subtitle_stopped": "Loopback only (127.0.0.1), token-protected",
+    "path_title": "Add CLI & TUI to System PATH",
+    "path_subtitle": "Allows running \"{cli}\" and \"{tui}\" from any terminal",
+    "install_button": "Install",
+    "uninstall_button": "Uninstall",
+    "network_title": "Network & Security (Host IP, Port, Token)",
+    "network_subtitle": "{host}:{port} • {mode}",
+    "network_mode_lan": "LAN enabled",
+    "network_mode_default": "Default: 127.0.0.1",
+    "bind_host_label": "Bind IP / Host",
+    "port_label": "Port (WS & REST)",
+    "allow_lan_title": "Allow LAN access (0.0.0.0)",
+    "allow_lan_subtitle": "Non-loopback IPs or LAN access require a custom auth token.",
+    "custom_token_label": "Custom Auth Token (optional for loopback, required for LAN/custom IP)",
+    "toggle_token_visibility_tooltip": "Show / hide token",
+    "generate_token_tooltip": "Generate secure random token",
+    "copy_tui_command": "Copy TUI Command",
+    "tui_command_copied": "TUI command copied to clipboard.",
+    "save_and_restart": "Save & Restart",
+    "invalid_port_warning": "Please enter a valid port (1024–65535).",
+    "token_required_warning": "A custom token is required for LAN or non-loopback IP access.",
+    "config_saved_success": "Server configuration ({host}:{port}) saved."
+  }
 }

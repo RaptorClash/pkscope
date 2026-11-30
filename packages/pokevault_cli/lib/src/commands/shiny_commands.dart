@@ -13,6 +13,8 @@ class ShinyCommand extends Command<int> {
     addSubcommand(_ShinyCreateCommand(ctx));
     addSubcommand(_ShinyIncCommand(ctx));
     addSubcommand(_ShinyPhaseCommand(ctx));
+    addSubcommand(_ShinyPauseCommand(ctx));
+    addSubcommand(_ShinyResumeCommand(ctx));
     addSubcommand(_ShinyCompleteCommand(ctx));
     addSubcommand(_ShinyDeleteCommand(ctx));
   }
@@ -162,6 +164,62 @@ class _ShinyPhaseCommand extends BaseCliCommand {
     }
     return 0;
   });
+}
+
+class _ShinyPauseCommand extends BaseCliCommand {
+  @override
+  final name = 'pause';
+  @override
+  final description = 'Pause an active Shiny Hunt.';
+  _ShinyPauseCommand(super.ctx) {
+    argParser.addFlag('json', negatable: false, help: 'Output as JSON.');
+  }
+
+  @override
+  Future<int> run() async {
+    final rest = argResults?.rest ?? const [];
+    if (rest.isEmpty) {
+      ctx.err.writeln('Usage: shiny pause <huntId>');
+      return 64;
+    }
+    return withGateway((gw) async {
+      final res = await gw.setShinyHuntStatus(rest.first, 'paused');
+      if (ctx.isJson() || (argResults?['json'] == true)) {
+        ctx.writeJson(res);
+      } else {
+        ctx.out.writeln('Paused hunt ${res['id']}.');
+      }
+      return 0;
+    });
+  }
+}
+
+class _ShinyResumeCommand extends BaseCliCommand {
+  @override
+  final name = 'resume';
+  @override
+  final description = 'Resume a paused Shiny Hunt.';
+  _ShinyResumeCommand(super.ctx) {
+    argParser.addFlag('json', negatable: false, help: 'Output as JSON.');
+  }
+
+  @override
+  Future<int> run() async {
+    final rest = argResults?.rest ?? const [];
+    if (rest.isEmpty) {
+      ctx.err.writeln('Usage: shiny resume <huntId>');
+      return 64;
+    }
+    return withGateway((gw) async {
+      final res = await gw.setShinyHuntStatus(rest.first, 'active');
+      if (ctx.isJson() || (argResults?['json'] == true)) {
+        ctx.writeJson(res);
+      } else {
+        ctx.out.writeln('Resumed hunt ${res['id']}.');
+      }
+      return 0;
+    });
+  }
 }
 
 class _ShinyCompleteCommand extends BaseCliCommand {

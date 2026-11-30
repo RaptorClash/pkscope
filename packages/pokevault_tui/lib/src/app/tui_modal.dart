@@ -13,6 +13,7 @@ enum TuiModalKind {
   pickCalcPokemon,
   pickBreedStart,
   pickBreedTarget,
+  jumpTo,
 }
 
 class TuiModalAction {
@@ -339,8 +340,13 @@ class TuiModalState {
           fx += fw + 1;
         }
       }
-    } else if (kind == TuiModalKind.createFolder || kind == TuiModalKind.renameDex) {
-      buffer.drawText(bx + 2, by + 2, 'Title:', fg: theme.muted, bg: theme.surfaceBg);
+    } else if (kind == TuiModalKind.createFolder ||
+        kind == TuiModalKind.renameDex ||
+        kind == TuiModalKind.jumpTo) {
+      final prompt = kind == TuiModalKind.jumpTo
+          ? 'Target (#ID, Name, or b5 / box 5):'
+          : 'Title:';
+      buffer.drawText(bx + 2, by + 2, prompt, fg: theme.muted, bg: theme.surfaceBg, maxWidth: innerW);
       buffer.fillRect(bx + 2, by + 3, innerW, 1, bg: theme.bg);
       buffer.drawText(
         bx + 2,

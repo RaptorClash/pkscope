@@ -251,6 +251,7 @@ class LocalApiServer {
     }
 
     final ws = await WebSocketTransformer.upgrade(request);
+    ws.pingInterval = const Duration(seconds: 30);
     _wsClients.add(ws);
     ws.listen(
       (_) {},

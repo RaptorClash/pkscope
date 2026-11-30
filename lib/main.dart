@@ -85,6 +85,18 @@ class PokedexApp extends StatefulWidget {
 
 class _PokedexAppState extends State<PokedexApp> {
   bool _apiLifecycleAttached = false;
+  AppLifecycleListener? _appLifecycleListener;
+
+  @override
+  void initState() {
+    super.initState();
+    _appLifecycleListener = AppLifecycleListener(
+      onExitRequested: () async {
+        await LocalApiLifecycle.instance.stop();
+        return AppExitResponse.exit;
+      },
+    );
+  }
 
   @override
   void didChangeDependencies() {
@@ -108,6 +120,7 @@ class _PokedexAppState extends State<PokedexApp> {
 
   @override
   void dispose() {
+    _appLifecycleListener?.dispose();
     LocalApiLifecycle.instance.stop();
     super.dispose();
   }

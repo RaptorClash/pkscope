@@ -489,5 +489,75 @@ void main() {
       final shinyFrame = app.renderFrameText();
       expect(shinyFrame, contains('+1->+2'));
     });
+
+    test('supports g jump-to-ID/box modal, 13-language UI rendering, and live-sync status toast', () async {
+      // Seed #132 Ditto so Dex has multiple entries (#25, #132)
+      final pdb = await databaseFactoryFfi.openDatabase(
+        p.join(tempDir.path, 'pokedex.sqlite'),
+        options: OpenDatabaseOptions(singleInstance: false),
+      );
+      await pdb.insert('pokemon', {
+        'id': 132,
+        'name_de': 'Ditto',
+        'name_en': 'Ditto',
+        'name_fr': 'Métamorph',
+        'name_es': 'Ditto',
+        'name_it': 'Ditto',
+        'name_ja': 'メタモン',
+        'name_ko': '메타몽',
+        'name_zh_hans': '百变怪',
+        'name_zh_hant': '百變怪',
+        'has_gender_differences': 0,
+        'gender_rate': -1,
+        'capture_rate': 35,
+        'evolution_chain_id': 66,
+        'egg_groups': 'ditto',
+        'weight': 4.0,
+        'speed': 48,
+        'catch_rate_tags': '',
+      });
+      await pdb.close();
+
+      final app = TuiApp(
+        databaseDirectory: tempDir.path,
+        forceOffline: true,
+        width: 110,
+        height: 36,
+      );
+      await app.initialize();
+      addTearDown(app.dispose);
+
+      await app.createQuickDex('Jump Dex');
+      app.handleInput(const TuiInputEvent.char('1'));
+      expect(app.selectedSlotIndex, 0);
+
+      // Jump to #132 via [g]
+      app.handleInput(const TuiInputEvent.char('g'));
+      expect(app.renderFrameText(), contains('Springe zu'));
+      for (final ch in '#132'.split('')) {
+        app.handleInput(TuiInputEvent.char(ch));
+      }
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      expect(app.selectedSlotIndex, 1);
+
+      // Jump back to box 1 via [g] -> "b1"
+      app.handleInput(const TuiInputEvent.char('g'));
+      for (final ch in 'b1'.split('')) {
+        app.handleInput(TuiInputEvent.char(ch));
+      }
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      expect(app.selectedSlotIndex, 0);
+
+      // 13-language rendering (Japanese)
+      app.config.uiLanguage = 'ja';
+      app.handleInput(const TuiInputEvent.char('5'));
+      expect(app.renderFrameText(), contains('設定'));
+
+      // Live-sync mode transition toast
+      app.notifyLiveSyncTransition(true);
+      expect(app.statusMessage, CoreI18n.tr('ja', 'toast_live_connected'));
+      app.notifyLiveSyncTransition(false);
+      expect(app.statusMessage, CoreI18n.tr('ja', 'toast_direct_mode'));
+    });
   });
 }

@@ -1,6 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokevault_core/pokevault_core.dart';
 import 'package:provider/provider.dart';
+import '../../../i18n/strings.g.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../services/api/local_api_lifecycle.dart';
 import '../../../services/api/local_api_server.dart';
@@ -22,6 +24,7 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
   final TextEditingController _portController = TextEditingController();
   final TextEditingController _tokenController = TextEditingController();
   bool _allowLanDraft = false;
+  bool _obscureToken = true;
   bool _initialized = false;
 
   @override
@@ -32,15 +35,38 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
     super.dispose();
   }
 
+  String _buildTuiConnectCommand(LocalApiLifecycle apiLifecycle) {
+    final rawHost = _hostController.text.trim();
+    final effectiveHost = rawHost == '0.0.0.0' || rawHost == '::'
+        ? AppIdentity.defaultApiHost
+        : (rawHost.isNotEmpty ? rawHost : apiLifecycle.activeHost);
+    final port = _portController.text.trim().isNotEmpty
+        ? _portController.text.trim()
+        : '${apiLifecycle.activePort}';
+    final token = _tokenController.text.trim().isNotEmpty
+        ? _tokenController.text.trim()
+        : apiLifecycle.activeToken;
+
+    final parts = <String>[AppIdentity.tuiCommand];
+    if (effectiveHost != AppIdentity.defaultApiHost ||
+        port != '${AppIdentity.defaultApiPort}') {
+      parts.addAll(['--host', effectiveHost, '--port', port]);
+    }
+    if (token.isNotEmpty) {
+      parts.addAll(['--token', token]);
+    }
+    return parts.join(' ');
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!TrackerPlatformHelper.isDesktop || TrackerPlatformHelper.isWeb) {
       return const SizedBox.shrink();
     }
 
-    final settings = context.watch<SettingsProvider>();
+    context.watch<SettingsProvider>();
+    final strings = t.cli_api;
     final apiLifecycle = LocalApiLifecycle.instance;
-    final isDe = settings.currentLanguage.toLowerCase().startsWith('de');
 
     return ListenableBuilder(
       listenable: apiLifecycle,
@@ -60,7 +86,7 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
           children: [
             SettingsHelper.buildSectionHeader(
               context,
-              isDe ? 'CLI, TUI & Lokaler Live-Server' : 'CLI, TUI & Local Live API',
+              strings.section_title,
               Icons.terminal,
             ),
             Card(
@@ -71,58 +97,88 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                       isRunning ? Icons.wifi_tethering : Icons.portable_wifi_off,
                       color: isRunning ? Colors.green : null,
                     ),
-                    title: Text(
-                      isDe
-                          ? 'Lokaler Live-Sync-Server (CLI / TUI / WebSocket)'
-                          : 'Local Live Sync Server (CLI / TUI / WebSocket)',
-                    ),
-                    subtitle: Text(
-                      isRunning
-                          ? 'http://${apiLifecycle.activeHost}:${apiLifecycle.activePort} (Bearer Token aktiv)'
-                          : (isDe
-                              ? 'Nur Loopback (127.0.0.1), Token-geschützt'
-                              : 'Loopback only (127.0.0.1), token-protected'),
-                    ),
+                    title: Text(strings.server_title),
+                    subtitle: (!isRunning &&
+                            apiLifecycle.lastError != null &&
+                            apiLifecycle.lastError!.isNotEmpty)
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(strings.server_subtitle_stopped),
+                              const SizedBox(height: 2),
+                              Text(
+                                apiLifecycle.lastError!,
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.error,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          )
+                        : Text(
+                            isRunning
+                                ? strings.server_subtitle_running
+                                    .replaceAll('{host}', apiLifecycle.activeHost)
+                                    .replaceAll('{port}', '${apiLifecycle.activePort}')
+                                : strings.server_subtitle_stopped,
+                          ),
                     value: apiLifecycle.enabled,
                     onChanged: (val) => apiLifecycle.setEnabled(val),
                   ),
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.add_to_queue),
-                    title: Text(
-                      isDe
-                          ? 'CLI & TUI zum System-PATH hinzufügen'
-                          : 'Add CLI & TUI to System PATH',
-                    ),
+                    title: Text(strings.path_title),
                     subtitle: Text(
-                      isDe
-                          ? 'Ermöglicht "${AppIdentity.cliCommand}" und "${AppIdentity.tuiCommand}" in jedem Terminal'
-                          : 'Allows running "${AppIdentity.cliCommand}" and "${AppIdentity.tuiCommand}" from any terminal',
+                      strings.path_subtitle
+                          .replaceAll('{cli}', AppIdentity.cliCommand)
+                          .replaceAll('{tui}', AppIdentity.tuiCommand),
                     ),
-                    trailing: FilledButton.tonal(
-                      onPressed: () async {
-                        final dir = PathInstaller.defaultBinDirectory();
-                        final result = await PathInstaller.installToUserPath(dir);
-                        if (result.success) {
-                          NotificationHelper.showSuccess(result.message);
-                        } else {
-                          NotificationHelper.showError(result.message);
-                        }
-                      },
-                      child: Text(isDe ? 'Installieren' : 'Install'),
+                    trailing: Wrap(
+                      spacing: 8,
+                      children: [
+                        FilledButton.tonal(
+                          onPressed: () async {
+                            final dir = PathInstaller.defaultBinDirectory();
+                            final result = await PathInstaller.installToUserPath(dir);
+                            if (result.success) {
+                              NotificationHelper.showSuccess(result.message);
+                            } else {
+                              NotificationHelper.showError(result.message);
+                            }
+                          },
+                          child: Text(strings.install_button),
+                        ),
+                        OutlinedButton(
+                          onPressed: () async {
+                            final dir = PathInstaller.defaultBinDirectory();
+                            final result = await PathInstaller.uninstallFromUserPath(dir);
+                            if (result.success) {
+                              NotificationHelper.showSuccess(result.message);
+                            } else {
+                              NotificationHelper.showError(result.message);
+                            }
+                          },
+                          child: Text(strings.uninstall_button),
+                        ),
+                      ],
                     ),
                   ),
                   const Divider(height: 1),
                   ExpansionTile(
                     leading: const Icon(Icons.security),
-                    title: Text(
-                      isDe
-                          ? 'Netzwerk & Sicherheit (Host IP, Port, Token)'
-                          : 'Network & Security (Host IP, Port, Token)',
-                    ),
+                    title: Text(strings.network_title),
                     subtitle: Text(
-                      '${apiLifecycle.configuredHost}:${apiLifecycle.configuredPort} • '
-                      '${_allowLanDraft ? (isDe ? 'LAN aktiv' : 'LAN enabled') : (isDe ? 'Standard: 127.0.0.1' : 'Default: 127.0.0.1')}',
+                      strings.network_subtitle
+                          .replaceAll('{host}', apiLifecycle.configuredHost)
+                          .replaceAll('{port}', '${apiLifecycle.configuredPort}')
+                          .replaceAll(
+                            '{mode}',
+                            _allowLanDraft
+                                ? strings.network_mode_lan
+                                : strings.network_mode_default,
+                          ),
                     ),
                     children: [
                       Padding(
@@ -137,7 +193,7 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                                   child: TextField(
                                     controller: _hostController,
                                     decoration: InputDecoration(
-                                      labelText: isDe ? 'Bind IP / Host' : 'Bind IP / Host',
+                                      labelText: strings.bind_host_label,
                                       hintText: AppIdentity.defaultApiHost,
                                       border: const OutlineInputBorder(),
                                     ),
@@ -149,7 +205,7 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                                     controller: _portController,
                                     keyboardType: TextInputType.number,
                                     decoration: InputDecoration(
-                                      labelText: isDe ? 'Port (WebSocket & REST)' : 'Port (WS & REST)',
+                                      labelText: strings.port_label,
                                       hintText: '${AppIdentity.defaultApiPort}',
                                       border: const OutlineInputBorder(),
                                     ),
@@ -160,16 +216,8 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                             const SizedBox(height: 8),
                             SwitchListTile(
                               contentPadding: EdgeInsets.zero,
-                              title: Text(
-                                isDe
-                                    ? 'Zugriff aus lokalem Netzwerk erlauben (0.0.0.0)'
-                                    : 'Allow LAN access (0.0.0.0)',
-                              ),
-                              subtitle: Text(
-                                isDe
-                                    ? 'Für externe IPs oder LAN-Zugriff ist ein eigener Auth-Token Pflicht.'
-                                    : 'Non-loopback IPs or LAN access require a custom auth token.',
-                              ),
+                              title: Text(strings.allow_lan_title),
+                              subtitle: Text(strings.allow_lan_subtitle),
                               value: _allowLanDraft,
                               onChanged: (v) {
                                 setState(() {
@@ -184,57 +232,92 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                             ),
                             const SizedBox(height: 8),
                             TextField(
+                              key: const Key('cli_api_token_field'),
                               controller: _tokenController,
-                              obscureText: true,
+                              obscureText: _obscureToken,
                               decoration: InputDecoration(
-                                labelText: isDe
-                                    ? 'Eigener Auth-Token (optional für Loopback, Pflicht für LAN/Custom IP)'
-                                    : 'Custom Auth Token (optional for loopback, required for LAN/custom IP)',
+                                labelText: strings.custom_token_label,
                                 border: const OutlineInputBorder(),
+                                suffixIcon: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      key: const Key('cli_api_toggle_token_visibility'),
+                                      tooltip: strings.toggle_token_visibility_tooltip,
+                                      icon: Icon(
+                                        _obscureToken ? Icons.visibility : Icons.visibility_off,
+                                      ),
+                                      onPressed: () {
+                                        setState(() => _obscureToken = !_obscureToken);
+                                      },
+                                    ),
+                                    IconButton(
+                                      key: const Key('cli_api_generate_token'),
+                                      tooltip: strings.generate_token_tooltip,
+                                      icon: const Icon(Icons.key),
+                                      onPressed: () {
+                                        setState(() {
+                                          _tokenController.text =
+                                              ServerSessionStore.generateSecureToken();
+                                        });
+                                      },
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                             const SizedBox(height: 12),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: FilledButton(
-                                onPressed: () async {
-                                  final host = _hostController.text.trim();
-                                  final port = int.tryParse(_portController.text.trim());
-                                  if (port == null || port < 1024 || port > 65535) {
-                                    NotificationHelper.showWarning(
-                                      isDe
-                                          ? 'Bitte einen gültigen Port (1024–65535) eingeben.'
-                                          : 'Please enter a valid port (1024–65535).',
-                                    );
-                                    return;
-                                  }
-                                  if ((_allowLanDraft || !LocalApiServer.isLoopbackHost(host)) &&
-                                      _tokenController.text.trim().isEmpty) {
-                                    NotificationHelper.showWarning(
-                                      isDe
-                                          ? 'Für LAN- oder Custom-IP-Zugriff muss ein eigener Token gesetzt werden.'
-                                          : 'A custom token is required for LAN or non-loopback IP access.',
-                                    );
-                                    return;
-                                  }
-                                  try {
-                                    await apiLifecycle.setNetworkConfig(
-                                      host: host,
-                                      port: port,
-                                      allowLan: _allowLanDraft,
-                                      customToken: _tokenController.text.trim(),
-                                    );
-                                    NotificationHelper.showSuccess(
-                                      isDe
-                                          ? 'Server-Konfiguration (${apiLifecycle.configuredHost}:${apiLifecycle.configuredPort}) gespeichert.'
-                                          : 'Server configuration (${apiLifecycle.configuredHost}:${apiLifecycle.configuredPort}) saved.',
-                                    );
-                                  } catch (e) {
-                                    NotificationHelper.showError(e.toString());
-                                  }
-                                },
-                                child: Text(isDe ? 'Speichern & Neustarten' : 'Save & Restart'),
-                              ),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              alignment: WrapAlignment.end,
+                              children: [
+                                OutlinedButton.icon(
+                                  key: const Key('cli_api_copy_tui_command'),
+                                  icon: const Icon(Icons.content_copy, size: 18),
+                                  label: Text(strings.copy_tui_command),
+                                  onPressed: () async {
+                                    final cmd = _buildTuiConnectCommand(apiLifecycle);
+                                    await Clipboard.setData(ClipboardData(text: cmd));
+                                    NotificationHelper.showSuccess(strings.tui_command_copied);
+                                  },
+                                ),
+                                FilledButton(
+                                  onPressed: () async {
+                                    final host = _hostController.text.trim();
+                                    final port = int.tryParse(_portController.text.trim());
+                                    if (port == null || port < 1024 || port > 65535) {
+                                      NotificationHelper.showWarning(
+                                        strings.invalid_port_warning,
+                                      );
+                                      return;
+                                    }
+                                    if ((_allowLanDraft || !LocalApiServer.isLoopbackHost(host)) &&
+                                        _tokenController.text.trim().isEmpty) {
+                                      NotificationHelper.showWarning(
+                                        strings.token_required_warning,
+                                      );
+                                      return;
+                                    }
+                                    try {
+                                      await apiLifecycle.setNetworkConfig(
+                                        host: host,
+                                        port: port,
+                                        allowLan: _allowLanDraft,
+                                        customToken: _tokenController.text.trim(),
+                                      );
+                                      NotificationHelper.showSuccess(
+                                        strings.config_saved_success
+                                            .replaceAll('{host}', apiLifecycle.configuredHost)
+                                            .replaceAll('{port}', '${apiLifecycle.configuredPort}'),
+                                      );
+                                    } catch (e) {
+                                      NotificationHelper.showError(e.toString());
+                                    }
+                                  },
+                                  child: Text(strings.save_and_restart),
+                                ),
+                              ],
                             ),
                           ],
                         ),

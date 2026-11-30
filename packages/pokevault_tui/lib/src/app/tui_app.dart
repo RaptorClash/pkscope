@@ -68,6 +68,7 @@ class TuiApp {
   bool _isReloading = false;
   bool _reloadQueued = false;
   bool _queuedRedraw = false;
+  bool _lastKnownLiveConnected = false;
   int _dataRevision = 0;
 
   final Map<String, (int revision, List<TuiDexEntry> entries)> _allEntriesCache = {};
@@ -93,6 +94,8 @@ class TuiApp {
 
   bool get shouldQuit => _shouldQuit;
   bool get isLiveConnected => _liveSync.isLiveGuiConnected;
+  int get selectedSlotIndex => _selectedSlotIndex;
+  String get statusMessage => _statusMessage;
   DexFilterMode get dexFilter => _dexFilter;
   String get searchQuery => _searchQuery;
   List<UserDex> get dexes => List.unmodifiable(_dexes);
@@ -132,11 +135,25 @@ class TuiApp {
       overrideToken: overrideToken,
     );
     await _liveSync.start();
+    _lastKnownLiveConnected = _liveSync.isLiveGuiConnected;
     _syncSub = _liveSync.changes.listen((_) {
       unawaited(reloadData(redraw: true));
     });
 
     await reloadData(redraw: false);
+  }
+
+  /// Updates connection state tracking and emits a localized toast when switching
+  /// between Live GUI API mode and Direct SQLite WAL mode.
+  void notifyLiveSyncTransition(bool liveConnected) {
+    if (liveConnected == _lastKnownLiveConnected) return;
+    _lastKnownLiveConnected = liveConnected;
+    _setStatus(
+      CoreI18n.tr(
+        config.uiLanguage,
+        liveConnected ? 'toast_live_connected' : 'toast_direct_mode',
+      ),
+    );
   }
 
   void _rebuildTheme() {
@@ -198,6 +215,7 @@ class TuiApp {
           if (_selectedHuntIndex >= _hunts.length) {
             _selectedHuntIndex = (_hunts.length - 1).clamp(0, 9999);
           }
+          notifyLiveSyncTransition(_liveSync.isLiveGuiConnected);
           _invalidateDataCache();
         } catch (e) {
           _setStatus('Sync error: $e');
@@ -736,6 +754,51 @@ class TuiApp {
           _tools.breedTargetId = chosen.id;
           _setStatus('Breed Target: #${chosen.id} ${chosen.getName(_effPokeLang)}');
         }
+      case TuiModalKind.jumpTo:
+        _applyJumpTarget(modal.inputText);
+    }
+  }
+
+  void _applyJumpTarget(String raw) {
+    final entries = _filteredEntriesForActiveDex();
+    if (entries.isEmpty) {
+      _setStatus('No entries to jump to');
+      return;
+    }
+    final q = raw.trim().toLowerCase();
+    if (q.isEmpty) return;
+
+    final boxMatch = RegExp(r'^(?:b|box)\s*(\d+)$').firstMatch(q);
+    if (boxMatch != null) {
+      final boxNum = int.tryParse(boxMatch.group(1)!) ?? 1;
+      final target = ((boxNum - 1) * 30).clamp(0, entries.length - 1);
+      _selectedSlotIndex = target;
+      _setStatus('Box $boxNum');
+      return;
+    }
+
+    final idNum = int.tryParse(q.replaceFirst('#', ''));
+    if (idNum != null) {
+      final idx = entries.indexWhere((e) => e.pokemon.id == idNum);
+      if (idx != -1) {
+        _selectedSlotIndex = idx;
+        _setStatus('#${idNum.toString().padLeft(4, '0')} ${entries[idx].displayName(_effPokeLang)}');
+      } else {
+        _setStatus('#$idNum not in current view');
+      }
+      return;
+    }
+
+    final nameIdx = entries.indexWhere(
+      (e) =>
+          e.displayName(_effPokeLang).toLowerCase().contains(q) ||
+          e.pokemon.names.values.any((n) => n.toLowerCase().contains(q)),
+    );
+    if (nameIdx != -1) {
+      _selectedSlotIndex = nameIdx;
+      _setStatus(entries[nameIdx].displayName(_effPokeLang));
+    } else {
+      _setStatus('Not found: "$q"');
     }
   }
 
@@ -883,6 +946,13 @@ class TuiApp {
     }
     if (ev.char == '/') {
       _isSearching = true;
+      return;
+    }
+    if (ev.char == 'g' && activeDex != null) {
+      _activeModal = TuiModalState(
+        kind: TuiModalKind.jumpTo,
+        title: CoreI18n.tr(config.uiLanguage, 'modal_jump_to'),
+      );
       return;
     }
     if (ev.char == 'n' && _dexes.isEmpty) {
@@ -1561,7 +1631,7 @@ class TuiApp {
       'Tab / Shift+Tab / 1-5  Switch Views (Dex, Home, Shiny, Tools, Settings)',
       'Arrows / hjkl / PgUp   Navigate Tree, 6x5 Box Grid & Lists',
       'Enter / Space / s / a  Open / Catch / Shiny / Alpha',
-      'v / f / / / Esc / </>  Box<->List / Filter / Search / Clear / Switch Dex',
+      'v / f / / / g / </>    Box<->List / Filter / Search / Jump / Switch Dex',
       'n / f / r / d          Create Dex/Folder/Hunt, Rename, Delete',
       '+ / - / p / s / P / c  Hunt +1/-1 / Log Phase / Step / Pause / Done',
       'm / o / b / t          Tools Mode (Catch/Odds/Breed) & Options',

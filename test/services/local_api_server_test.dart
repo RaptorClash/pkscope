@@ -1,8 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:pokevault/providers/dex_provider.dart';
+import 'package:pokevault/providers/settings_provider.dart';
+import 'package:pokevault/providers/shiny_hunt_provider.dart';
 import 'package:pokevault/services/api/local_api_server.dart';
+import 'package:pokevault/services/api/provider_local_api_backend.dart';
 import 'package:pokevault_core/pokevault_core.dart';
 
 class _FakeApiBackend implements LocalApiBackend {
@@ -644,4 +649,144 @@ void main() {
     expect(ambigRes.body, contains('hunt_1'));
     expect(ambigRes.body, contains('hunt_2'));
   });
+
+  test('ProviderLocalApiBackend suppression depth prevents leaked/swallowed broadcasts on no-op and multi-flag updates', () async {
+    final fakeDex = _TestDexProvider([
+      UserDex(
+        id: 'dex_1',
+        title: 'Kanto',
+        region: 'kanto_regional',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+        caughtIds: ['1'],
+      ),
+    ]);
+    final fakeHunts = _TestShinyHuntProvider();
+    final fakeSettings = _TestSettingsProvider();
+
+    final provBackend = ProviderLocalApiBackend(
+      dexProvider: fakeDex,
+      shinyHuntProvider: fakeHunts,
+      settingsProvider: fakeSettings,
+    );
+    addTearDown(provBackend.dispose);
+
+    final provServer = LocalApiServer(
+      backend: provBackend,
+      databaseDirectory: tempDir.path,
+      port: 0,
+    );
+    provBackend.attachServer(provServer);
+    await provServer.start();
+    addTearDown(provServer.stop);
+
+    final received = <ApiEvent>[];
+    final client = PokeVaultApiClient(
+      baseUri: Uri.parse('http://127.0.0.1:${provServer.port}'),
+      token: provServer.activeToken,
+    );
+    final eventsStream = await client.connectEvents();
+    final sub = eventsStream.listen(received.add);
+    addTearDown(sub.cancel);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+
+    // 1. No-op markPokemon (already caught '1') must NOT swallow the next GUI change
+    await provBackend.markPokemon({
+      'dexId': 'dex_1',
+      'uniqueId': '1',
+      'caught': true,
+    });
+    fakeDex.togglePokemon('dex_1', '4');
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    expect(
+      received.where((e) => e.type == ApiEventType.dexUpdated).length,
+      1,
+      reason: 'GUI change after a no-op API call must still broadcast',
+    );
+
+    received.clear();
+
+    // 2. Multi-flag markPokemon (2 notifyListeners calls) must NOT emit a spurious dexUpdated broadcast
+    await provBackend.markPokemon({
+      'dexId': 'dex_1',
+      'uniqueId': '25',
+      'caught': true,
+      'shiny': true,
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    expect(
+      received.where((e) => e.type == ApiEventType.dexUpdated),
+      isEmpty,
+      reason: 'API-originated multi-flag update must suppress all internal provider notifications',
+    );
+  });
+}
+
+class _TestDexProvider extends ChangeNotifier implements DexProvider {
+  final List<UserDex> _dexes;
+  _TestDexProvider(this._dexes);
+
+  @override
+  Future<void> get initialized => Future.value();
+
+  @override
+  List<UserDex> get userDexes => _dexes;
+
+  @override
+  void togglePokemon(String dexId, String pokemonUniqueId, {bool? targetState}) {
+    final dex = _dexes.firstWhere((d) => d.id == dexId);
+    final currentlyCaught = dex.caughtIds.contains(pokemonUniqueId);
+    final next = targetState ?? !currentlyCaught;
+    if (next && !currentlyCaught) {
+      dex.caughtIds.add(pokemonUniqueId);
+    } else if (!next && currentlyCaught) {
+      dex.caughtIds.remove(pokemonUniqueId);
+    }
+    notifyListeners();
+  }
+
+  @override
+  void toggleShiny(String dexId, String pokemonUniqueId, {bool? targetState}) {
+    final dex = _dexes.firstWhere((d) => d.id == dexId);
+    final currentlyShiny = dex.shinyIds.contains(pokemonUniqueId);
+    final next = targetState ?? !currentlyShiny;
+    if (next && !currentlyShiny) {
+      dex.shinyIds.add(pokemonUniqueId);
+    } else if (!next && currentlyShiny) {
+      dex.shinyIds.remove(pokemonUniqueId);
+    }
+    notifyListeners();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _TestShinyHuntProvider extends ChangeNotifier implements ShinyHuntProvider {
+  @override
+  Future<void> get initialized => Future.value();
+
+  @override
+  List<ShinyHunt> get activeHunts => const [];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _TestSettingsProvider extends ChangeNotifier implements SettingsProvider {
+  @override
+  String get currentLanguage => 'en';
+
+  @override
+  String get pokemonLanguage => 'en';
+
+  @override
+  String get effectivePokemonLanguage => 'en';
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

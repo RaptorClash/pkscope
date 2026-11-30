@@ -24,6 +24,7 @@ class LocalApiLifecycle extends ChangeNotifier {
   int _port = AppIdentity.defaultApiPort;
   bool _allowLan = false;
   String _customToken = '';
+  String? _lastError;
 
   bool get isRunning => _server?.isRunning ?? false;
   int get activePort => _server?.port ?? _port;
@@ -33,6 +34,14 @@ class LocalApiLifecycle extends ChangeNotifier {
   int get configuredPort => _port;
   bool get allowLan => _allowLan;
   String get customToken => _customToken;
+  String get activeToken => _server?.activeToken ?? _customToken;
+  String? get lastError => _lastError;
+
+  @visibleForTesting
+  void setLastErrorForTesting(String? error) {
+    _lastError = error;
+    notifyListeners();
+  }
 
   Future<void> attachAndSync({
     required DexProvider dexProvider,
@@ -138,6 +147,7 @@ class LocalApiLifecycle extends ChangeNotifier {
       }
 
       if (_server == null) {
+        _lastError = null;
         final dbDir = await DatabasePathHelper.resolveDatabaseDirectory();
         final srv = LocalApiServer(
           backend: _backend!,
@@ -154,12 +164,15 @@ class LocalApiLifecycle extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('LocalApiLifecycle sync error: $e');
+      _lastError = e.toString();
+      notifyListeners();
     } finally {
       _starting = false;
     }
   }
 
   Future<void> stop() async {
+    _lastError = null;
     final srv = _server;
     _server = null;
     if (srv != null) {

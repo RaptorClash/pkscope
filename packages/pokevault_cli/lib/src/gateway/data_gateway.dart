@@ -103,10 +103,13 @@ class DataGateway {
       includeOther: includeOther,
       isShinyDex: isShinyDex,
     );
-    await _db.userDexDao.saveUserDex(dex);
-    final structure = await _db.userDexDao.getStructure();
-    structure.putIfAbsent('root', () => []).add(dex.id);
-    await _db.userDexDao.saveStructure(structure);
+    final db = await _db.userDatabase;
+    await db.transaction((txn) async {
+      await _db.userDexDao.saveUserDex(dex, executor: txn);
+      final structure = await _db.userDexDao.getStructure(executor: txn);
+      structure.putIfAbsent('root', () => []).add(dex.id);
+      await _db.userDexDao.saveStructure(structure, executor: txn);
+    });
     return dex.toJson();
   }
 
@@ -115,27 +118,7 @@ class DataGateway {
     final dexes = await _db.userDexDao.getAllUserDexes();
     final existing = dexes.where((d) => d.id == dexId).firstOrNull;
     if (existing == null) throw StateError('Dex "$dexId" not found.');
-    final updated = UserDex(
-      id: existing.id,
-      title: newTitle,
-      region: existing.region,
-      includeGenders: existing.includeGenders,
-      includeRegional: existing.includeRegional,
-      includeMega: existing.includeMega,
-      includeGMax: existing.includeGMax,
-      includeOther: existing.includeOther,
-      includeTrades: existing.includeTrades,
-      includeGifts: existing.includeGifts,
-      includeGlitch: existing.includeGlitch,
-      isShinyDex: existing.isShinyDex,
-      caughtIds: existing.caughtIds,
-      shinyIds: existing.shinyIds,
-      ignoredIds: existing.ignoredIds,
-      alphaIds: existing.alphaIds,
-      viewMode: existing.viewMode,
-      sortMode: existing.sortMode,
-      customBoxes: existing.customBoxes,
-    );
+    final updated = existing.copyWith(title: newTitle);
     await _db.userDexDao.saveUserDex(updated);
     return updated.toJson();
   }
@@ -153,11 +136,33 @@ class DataGateway {
   }
 
   Future<Map<String, dynamic>> showDex(String dexId) async {
-    if (isLive) return apiClient!.getDexEntries(dexId);
+    if (isLive) {
+      final data = await apiClient!.getDexEntries(dexId);
+      final dex = (data['dex'] as Map?)?.cast<String, dynamic>() ?? const {};
+      final entries = (data['entries'] as List?)
+          ?.whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+      final caughtCount = entries != null
+          ? entries.where((e) => e['isCaught'] == true).length
+          : (dex['caughtIds'] as List?)?.length ?? 0;
+      final shinyCount = entries != null
+          ? entries.where((e) => e['isShiny'] == true).length
+          : (dex['shinyIds'] as List?)?.length ?? 0;
+      return {
+        ...data,
+        'caughtCount': caughtCount,
+        'shinyCount': shinyCount,
+      };
+    }
     final dexes = await _db.userDexDao.getAllUserDexes();
     final dex = dexes.where((d) => d.id == dexId).firstOrNull;
     if (dex == null) throw StateError('Dex "$dexId" not found.');
-    return {'dex': dex.toJson(), 'caughtCount': dex.caughtIds.length, 'shinyCount': dex.shinyIds.length};
+    return {
+      'dex': dex.toJson(),
+      'caughtCount': dex.caughtIds.length,
+      'shinyCount': dex.shinyIds.length,
+    };
   }
 
   Future<Map<String, dynamic>> listFolders() async {
@@ -277,6 +282,101 @@ class DataGateway {
     );
   }
 
+  Future<Map<String, dynamic>> getPokemonInfo(String token) async {
+    final p = await resolveSinglePokemon(token);
+    return {
+      'id': p.id,
+      'nameDe': p.nameDe,
+      'nameEn': p.nameEn,
+      'names': p.names,
+      'captureRate': p.captureRate,
+      'eggGroups': p.eggGroups,
+      'weight': p.weight,
+      'speed': p.speed,
+      'genderRate': p.genderRate,
+      'hasGenderDifferences': p.hasGenderDifferences,
+    };
+  }
+
+  Future<Map<String, dynamic>> listMissingDexEntries(
+    String dexId, {
+    bool shiny = false,
+    int limit = 50,
+  }) async {
+    if (isLive) {
+      final data = await apiClient!.getDexEntries(dexId);
+      final dex = (data['dex'] as Map?)?.cast<String, dynamic>() ?? const {};
+      final entries = (data['entries'] as List? ?? const [])
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+      final missing = entries
+          .where((e) => shiny ? e['isShiny'] != true : e['isCaught'] != true)
+          .toList();
+      final capped = limit > 0 ? missing.take(limit).toList() : missing;
+      return {
+        'dexId': dexId,
+        'title': dex['title'] ?? dexId,
+        'shinyMode': shiny,
+        'totalCount': entries.length,
+        'presentCount': entries.length - missing.length,
+        'missingCount': missing.length,
+        'missing': capped
+            .map(
+              (e) => {
+                'id': e['pokemonId'] ?? e['id'],
+                'uniqueId': e['uniqueId'] ?? '${e['pokemonId'] ?? e['id']}',
+                'name': e['name'] ?? '',
+              },
+            )
+            .toList(),
+      };
+    }
+
+    final dexes = await _db.userDexDao.getAllUserDexes();
+    final dex = dexes.where((d) => d.id == dexId).firstOrNull;
+    if (dex == null) throw StateError('Dex "$dexId" not found.');
+
+    final allPokemon = await _db.pokemonDao.getAllPokemon();
+    final dexOrders = await _db.pokemonDao.getAllDexOrders();
+    final order = dexOrders[dex.region];
+    final species = (order != null && order.isNotEmpty)
+        ? [
+            for (final id in order)
+              ...allPokemon.where((p) => p.id == id),
+          ]
+        : allPokemon;
+
+    final cfg = await CliConfig.loadFromDirectory(databaseDirectory);
+    final lang = CoreI18n.resolveEffectivePokemonLanguage(
+      cfg.uiLanguage,
+      cfg.pokemonLanguage,
+    );
+
+    final set = (shiny ? dex.shinyIds : dex.caughtIds).toSet();
+    final missing = <Map<String, dynamic>>[];
+    for (final p in species) {
+      final has = set.contains('${p.id}') || set.contains('${p.id}_normal');
+      if (!has) {
+        missing.add({
+          'id': p.id,
+          'uniqueId': '${p.id}',
+          'name': p.getName(lang),
+        });
+      }
+    }
+    final capped = limit > 0 ? missing.take(limit).toList() : missing;
+    return {
+      'dexId': dex.id,
+      'title': dex.title,
+      'shinyMode': shiny,
+      'totalCount': species.length,
+      'presentCount': species.length - missing.length,
+      'missingCount': missing.length,
+      'missing': capped,
+    };
+  }
+
   Future<List<Pokemon>> loadCatalogForCalc() async {
     return _db.pokemonDao.getAllPokemon();
   }
@@ -394,6 +494,32 @@ class DataGateway {
     return hunt.toJson();
   }
 
+  Future<ShinyHunt> _resolveHunt(
+    String? huntId, {
+    String emptyActiveMessage = 'No active Shiny Hunt found.',
+  }) async {
+    final trimmed = huntId?.trim() ?? '';
+    if (trimmed.isNotEmpty) {
+      final hunt = await _db.shinyHuntDao.getShinyHunt(trimmed);
+      if (hunt == null) {
+        throw StateError('Shiny Hunt "$trimmed" not found.');
+      }
+      return hunt;
+    }
+    final allHunts = await _db.shinyHuntDao.getAllShinyHunts();
+    final active = allHunts.where((h) => h.isActive).toList();
+    if (active.length > 1) {
+      throw StateError(
+        'Multiple active shiny hunts found. Specify --id: ${active.map((h) => '${h.id} (${h.title})').join(', ')}',
+      );
+    }
+    final target = active.firstOrNull;
+    if (target == null) {
+      throw StateError(emptyActiveMessage);
+    }
+    return target;
+  }
+
   Future<Map<String, dynamic>> incrementShinyHunt({
     String? huntId,
     String? instanceId,
@@ -406,20 +532,7 @@ class DataGateway {
         step: step,
       );
     }
-    final hunts = await _db.shinyHuntDao.getAllShinyHunts();
-    final ShinyHunt? target;
-    if (huntId != null && huntId.trim().isNotEmpty) {
-      target = hunts.where((h) => h.id == huntId.trim()).firstOrNull;
-    } else {
-      final active = hunts.where((h) => h.isActive).toList();
-      if (active.length > 1) {
-        throw StateError(
-          'Multiple active shiny hunts found. Specify --id: ${active.map((h) => '${h.id} (${h.title})').join(', ')}',
-        );
-      }
-      target = active.firstOrNull;
-    }
-    if (target == null) throw StateError('No active Shiny Hunt found.');
+    final target = await _resolveHunt(huntId);
 
     target.currentEncounters = (target.currentEncounters + step).clamp(
       0,
@@ -454,20 +567,10 @@ class DataGateway {
       );
     }
 
-    ShinyHunt? hunt;
-    if (huntId.trim().isNotEmpty) {
-      hunt = await _db.shinyHuntDao.getShinyHunt(huntId.trim());
-    } else {
-      final allHunts = await _db.shinyHuntDao.getAllShinyHunts();
-      final active = allHunts.where((h) => h.isActive).toList();
-      if (active.length > 1) {
-        throw StateError(
-          'Multiple active shiny hunts found. Specify --id: ${active.map((h) => '${h.id} (${h.title})').join(', ')}',
-        );
-      }
-      hunt = active.firstOrNull;
-    }
-    if (hunt == null) throw StateError('Shiny Hunt "$huntId" not found.');
+    final hunt = await _resolveHunt(
+      huntId,
+      emptyActiveMessage: 'Shiny Hunt "$huntId" not found.',
+    );
 
     final phaseEnc = encounters ?? hunt.currentEncounters;
     hunt.phaseHistory.add(
@@ -487,27 +590,26 @@ class DataGateway {
     return hunt.toJson();
   }
 
-  Future<Map<String, dynamic>> completeShinyHunt(String huntId) async {
+  Future<Map<String, dynamic>> completeShinyHunt(String huntId) =>
+      setShinyHuntStatus(huntId, 'completed');
+
+  Future<Map<String, dynamic>> setShinyHuntStatus(
+    String huntId,
+    String status,
+  ) async {
     if (isLive) {
-      return apiClient!.updateShinyHunt(huntId, {'status': 'completed'});
+      return apiClient!.updateShinyHunt(huntId, {'status': status});
     }
-    ShinyHunt? hunt;
-    if (huntId.trim().isNotEmpty) {
-      hunt = await _db.shinyHuntDao.getShinyHunt(huntId.trim());
-    } else {
-      final allHunts = await _db.shinyHuntDao.getAllShinyHunts();
-      final active = allHunts.where((h) => h.isActive).toList();
-      if (active.length > 1) {
-        throw StateError(
-          'Multiple active shiny hunts found. Specify --id: ${active.map((h) => '${h.id} (${h.title})').join(', ')}',
-        );
-      }
-      hunt = active.firstOrNull;
+    final hunt = await _resolveHunt(
+      huntId,
+      emptyActiveMessage: 'Shiny Hunt "$huntId" not found.',
+    );
+    final now = DateTime.now().toUtc();
+    hunt.status = status;
+    if (status == 'completed') {
+      hunt.completedAt = now;
     }
-    if (hunt == null) throw StateError('Shiny Hunt "$huntId" not found.');
-    hunt.status = 'completed';
-    hunt.completedAt = DateTime.now().toUtc();
-    hunt.updatedAt = DateTime.now().toUtc();
+    hunt.updatedAt = now;
     await _db.shinyHuntDao.saveShinyHunt(hunt);
     return hunt.toJson();
   }
