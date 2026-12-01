@@ -5,7 +5,14 @@ import os
 # Add project root to sys.path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tool.bump_version import parse_version, calculate_next_version, update_pubspec_content
+from tool.bump_version import (
+    WORKSPACE_PUBSPEC_PATHS,
+    parse_version,
+    calculate_next_version,
+    update_pubspec_content,
+    update_app_identity_version,
+    sync_workspace_pubspecs,
+)
 
 class TestBumpVersion(unittest.TestCase):
     def test_parse_version(self):
@@ -56,6 +63,40 @@ environment:
         updated = update_pubspec_content(sample, "1.6.0+7")
         self.assertIn("version: 1.6.0+7\n", updated)
         self.assertIn("name: pokevault\n", updated)
+
+    def test_update_app_identity_version(self):
+        sample = """class AppIdentity {
+  static const String appName = 'PokéVault';
+  static const String appVersion = '1.7.0';
+  static const String cliCommand = 'pokevault';
+}
+"""
+        updated = update_app_identity_version(sample, "1.8.0-beta.1")
+        self.assertIn("static const String appVersion = '1.8.0-beta.1';", updated)
+        self.assertIn("static const String appName = 'PokéVault';", updated)
+
+        with self.assertRaises(ValueError):
+            update_app_identity_version("class AppIdentity {}", "1.8.0")
+
+    def test_sync_workspace_pubspecs(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            pkg_paths = []
+            for name in ("pokevault_core", "pokevault_cli", "pokevault_tui"):
+                p_dir = os.path.join(tmp, name)
+                os.makedirs(p_dir, exist_ok=True)
+                p_file = os.path.join(p_dir, "pubspec.yaml")
+                with open(p_file, "w", encoding="utf-8") as f:
+                    f.write(f"name: {name}\nversion: 1.7.0\npublish_to: 'none'\n")
+                pkg_paths.append(p_file)
+
+            updated = sync_workspace_pubspecs("1.8.0-beta.1", pkg_paths)
+            self.assertEqual(updated, pkg_paths)
+            for p_file in pkg_paths:
+                with open(p_file, "r", encoding="utf-8") as f:
+                    self.assertIn("version: 1.8.0-beta.1\n", f.read())
+
+        self.assertEqual(len(WORKSPACE_PUBSPEC_PATHS), 3)
 
 if __name__ == '__main__':
     unittest.main()

@@ -143,13 +143,42 @@ jobs:
       - name: Build Windows Application
         run: flutter build windows --release
 
-      - name: Package Windows Zip
+      - name: Build CLI & TUI Native Binaries (Windows)
+        shell: pwsh
+        run: |
+          dart build cli -t packages/pokevault_cli/bin/pokevault.dart -o build/cli_out
+          dart build cli -t packages/pokevault_tui/bin/pokevault_tui.dart -o build/tui_out
+
+      - name: Package Windows Zip (GUI + CLI/TUI & Headless Archive)
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist
           $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([^\s+]+)').Matches.Groups[1].Value
           $releaseDir = "build\windows\x64\runner\Release"
+          New-Item -ItemType Directory -Force -Path "$releaseDir\bin" | Out-Null
+          New-Item -ItemType Directory -Force -Path "$releaseDir\lib" | Out-Null
+          Copy-Item "build\cli_out\bundle\bin\pokevault.exe" -Destination "$releaseDir\bin\pokevault.exe" -Force
+          $tuiSrc = if (Test-Path "build\tui_out\bundle\bin\pokevault_tui.exe") { "build\tui_out\bundle\bin\pokevault_tui.exe" } else { "build\tui_out\bundle\bin\pokevault-tui.exe" }
+          Copy-Item $tuiSrc -Destination "$releaseDir\bin\pokevault-tui.exe" -Force
+          if (Test-Path "build\cli_out\bundle\lib") { Copy-Item "build\cli_out\bundle\lib\*" -Destination "$releaseDir\lib" -Force }
+          if (Test-Path "build\tui_out\bundle\lib") { Copy-Item "build\tui_out\bundle\lib\*" -Destination "$releaseDir\lib" -Force }
           Compress-Archive -Path "$releaseDir\*" -DestinationPath "dist\PokeVault_V${version}_Windows.zip" -Force
+
+          New-Item -ItemType Directory -Force -Path "build\headless_win\bin" | Out-Null
+          New-Item -ItemType Directory -Force -Path "build\headless_win\lib" | Out-Null
+          New-Item -ItemType Directory -Force -Path "build\headless_win\database" | Out-Null
+          Copy-Item "build\cli_out\bundle\bin\pokevault.exe" -Destination "build\headless_win\bin\pokevault.exe" -Force
+          Copy-Item $tuiSrc -Destination "build\headless_win\bin\pokevault-tui.exe" -Force
+          if (Test-Path "build\cli_out\bundle\lib") { Copy-Item "build\cli_out\bundle\lib\*" -Destination "build\headless_win\lib" -Force }
+          if (Test-Path "build\tui_out\bundle\lib") { Copy-Item "build\tui_out\bundle\lib\*" -Destination "build\headless_win\lib" -Force }
+          if (Test-Path "assets\db\pokedex.sqlite") { Copy-Item "assets\db\pokedex.sqlite" -Destination "build\headless_win\database\pokedex.sqlite" -Force }
+
+          & "build\headless_win\bin\pokevault.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw "CLI binary smoke test failed with exit code $LASTEXITCODE" }
+          & "build\headless_win\bin\pokevault-tui.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw "TUI binary smoke test failed with exit code $LASTEXITCODE" }
+
+          Compress-Archive -Path "build\headless_win\*" -DestinationPath "dist\PokeVault_CLI_TUI_V${version}_Windows.zip" -Force
 
       - name: Upload Windows Artifact
         uses: actions/upload-artifact@v4
@@ -190,11 +219,38 @@ jobs:
       - name: Build Linux Application
         run: flutter build linux --release
 
-      - name: Package Standalone Tar.gz
+      - name: Build CLI & TUI Native Binaries (Linux)
         run: |
-          mkdir -p dist
+          dart build cli -t packages/pokevault_cli/bin/pokevault.dart -o build/cli_out
+          dart build cli -t packages/pokevault_tui/bin/pokevault_tui.dart -o build/tui_out
+
+      - name: Package Standalone Tar.gz (GUI + CLI/TUI & Headless Archive)
+        run: |
+          mkdir -p dist build/linux/x64/release/bundle/bin build/linux/x64/release/bundle/lib
+          mkdir -p build/headless_linux/bin build/headless_linux/lib build/headless_linux/database
           VERSION=$(python3 -c "import re; print(re.search(r'^version:\s*([^\s+]+)', open('pubspec.yaml').read(), re.M).group(1))")
+          cp build/cli_out/bundle/bin/pokevault build/linux/x64/release/bundle/bin/pokevault
+          TUI_SRC="build/tui_out/bundle/bin/pokevault_tui"
+          if [ ! -f "$TUI_SRC" ]; then TUI_SRC="build/tui_out/bundle/bin/pokevault-tui"; fi
+          cp "$TUI_SRC" build/linux/x64/release/bundle/bin/pokevault-tui
+          if [ -d "build/cli_out/bundle/lib" ]; then
+            cp -r build/cli_out/bundle/lib/* build/linux/x64/release/bundle/lib/ || true
+            cp -r build/cli_out/bundle/lib/* build/headless_linux/lib/ || true
+          fi
+          if [ -d "build/tui_out/bundle/lib" ]; then
+            cp -r build/tui_out/bundle/lib/* build/linux/x64/release/bundle/lib/ || true
+            cp -r build/tui_out/bundle/lib/* build/headless_linux/lib/ || true
+          fi
+          cp build/cli_out/bundle/bin/pokevault build/headless_linux/bin/pokevault
+          cp "$TUI_SRC" build/headless_linux/bin/pokevault-tui
+          chmod +x build/headless_linux/bin/pokevault build/headless_linux/bin/pokevault-tui
+          ./build/headless_linux/bin/pokevault --version
+          ./build/headless_linux/bin/pokevault-tui --version
+          if [ -f "assets/db/pokedex.sqlite" ]; then
+            cp assets/db/pokedex.sqlite build/headless_linux/database/pokedex.sqlite
+          fi
           tar -czvf "dist/PokeVault_V${VERSION}.tar.gz" -C build/linux/x64/release/bundle .
+          tar -czvf "dist/PokeVault_CLI_TUI_V${VERSION}_Linux.tar.gz" -C build/headless_linux .
 
       - name: Build AppImage
         continue-on-error: true

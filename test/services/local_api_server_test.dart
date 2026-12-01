@@ -1,0 +1,900 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:pokevault/providers/dex_provider.dart';
+import 'package:pokevault/providers/settings_provider.dart';
+import 'package:pokevault/providers/shiny_hunt_provider.dart';
+import 'package:pokevault/services/api/local_api_lifecycle.dart';
+import 'package:pokevault/services/api/local_api_server.dart';
+import 'package:pokevault/services/api/provider_local_api_backend.dart';
+import 'package:pokevault_core/pokevault_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeApiBackend implements LocalApiBackend {
+  final List<UserDex> dexes = [
+    UserDex(
+      id: 'dex_kanto',
+      title: 'Kanto Living Dex',
+      region: 'kanto_regional',
+      includeGenders: false,
+      includeRegional: false,
+      includeMega: false,
+      includeGMax: false,
+      includeOther: false,
+      isShinyDex: false,
+      caughtIds: ['1'],
+    ),
+  ];
+  final List<DexFolder> folders = [DexFolder(id: 'folder_1', title: 'Main')];
+  final Map<String, List<String>> structure = {
+    'root': ['folder_1'],
+    'folder_1': ['dex_kanto'],
+  };
+  final List<ShinyHunt> hunts = [
+    ShinyHunt(
+      id: 'hunt_1',
+      title: 'Charmander Reset',
+      pokemonId: 4,
+      pokemonName: 'Glumanda',
+      game: 'FireRed',
+      generation: 3.0,
+      method: 'Soft Reset',
+      baseOdds: 8192.0,
+      currentEncounters: 10,
+      incrementStep: 1,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    ),
+  ];
+  final List<Pokemon> catalog = [
+    Pokemon(
+      id: 4,
+      nameDe: 'Glumanda',
+      nameEn: 'Charmander',
+      names: {'de': 'Glumanda', 'en': 'Charmander', 'ja': 'ヒトカゲ'},
+      hasGenderDifferences: false,
+      genderRate: 1,
+      captureRate: 45,
+      evolutionChainId: 2,
+      eggGroups: ['monster', 'dragon'],
+      weight: 8.5,
+      speed: 65,
+      forms: [],
+    ),
+    Pokemon(
+      id: 25,
+      nameDe: 'Pikachu',
+      nameEn: 'Pikachu',
+      names: {'de': 'Pikachu', 'en': 'Pikachu', 'ja': 'ピカチュウ'},
+      hasGenderDifferences: true,
+      genderRate: 4,
+      captureRate: 190,
+      evolutionChainId: 10,
+      eggGroups: ['field', 'fairy'],
+      weight: 6.0,
+      speed: 90,
+      forms: [],
+    ),
+  ];
+
+  String uiLanguage = 'de';
+  String pokemonLanguage = 'auto';
+  bool syncTriggered = false;
+  bool throwOnSync = false;
+  bool trackerRunning = false;
+  String? trackerWindow;
+  final List<String> seenInstances = [];
+
+  @override
+  Future<Map<String, dynamic>> getStatus() async => {
+    'app': AppIdentity.appName,
+    'version': AppIdentity.appVersion,
+    'uiLanguage': uiLanguage,
+    'pokemonLanguage': pokemonLanguage,
+    'dexCount': dexes.length,
+    'activeHuntCount': hunts.where((h) => h.isActive).length,
+    'trackerRunning': trackerRunning,
+  };
+
+  @override
+  Future<List<Map<String, dynamic>>> listDexes() async =>
+      dexes.map((d) => d.toJson()).toList();
+
+  @override
+  Future<Map<String, dynamic>> createDex(Map<String, dynamic> body) async {
+    final dex = UserDex(
+      id: body['id']?.toString() ?? 'dex_${dexes.length + 1}',
+      title: body['title']?.toString() ?? 'New Dex',
+      region: body['region']?.toString() ?? 'kanto_regional',
+      includeGenders: (body['includeGenders'] as bool?) ?? false,
+      includeRegional: (body['includeRegional'] as bool?) ?? false,
+      includeMega: (body['includeMega'] as bool?) ?? false,
+      includeGMax: (body['includeGMax'] as bool?) ?? false,
+      includeOther: (body['includeOther'] as bool?) ?? false,
+      isShinyDex: (body['isShinyDex'] as bool?) ?? false,
+    );
+    dexes.add(dex);
+    return dex.toJson();
+  }
+
+  @override
+  Future<Map<String, dynamic>?> updateDex(
+    String dexId,
+    Map<String, dynamic> body,
+  ) async {
+    final idx = dexes.indexWhere((d) => d.id == dexId);
+    if (idx == -1) return null;
+    final old = dexes[idx];
+    final updated = UserDex(
+      id: old.id,
+      title: body['title']?.toString() ?? old.title,
+      region: old.region,
+      includeGenders: (body['includeGenders'] as bool?) ?? old.includeGenders,
+      includeRegional: (body['includeRegional'] as bool?) ?? old.includeRegional,
+      includeMega: (body['includeMega'] as bool?) ?? old.includeMega,
+      includeGMax: (body['includeGMax'] as bool?) ?? old.includeGMax,
+      includeOther: (body['includeOther'] as bool?) ?? old.includeOther,
+      isShinyDex: (body['isShinyDex'] as bool?) ?? old.isShinyDex,
+      caughtIds: old.caughtIds,
+      shinyIds: old.shinyIds,
+      ignoredIds: old.ignoredIds,
+    );
+    dexes[idx] = updated;
+    return updated.toJson();
+  }
+
+  @override
+  Future<bool> deleteDex(String dexId) async {
+    final before = dexes.length;
+    dexes.removeWhere((d) => d.id == dexId);
+    return dexes.length < before;
+  }
+
+  @override
+  Future<Map<String, dynamic>?> getDexEntries(String dexId) async {
+    final dex = dexes.where((d) => d.id == dexId).firstOrNull;
+    if (dex == null) return null;
+    return {
+      'dex': dex.toJson(),
+      'entries': catalog.map((p) {
+        final uid = '${p.id}';
+        return {
+          'uniqueId': uid,
+          'pokemonId': p.id,
+          'name': p.getName(
+            CoreI18n.resolveEffectivePokemonLanguage(uiLanguage, pokemonLanguage),
+          ),
+          'isCaught': dex.caughtIds.contains(uid),
+          'isShiny': dex.shinyIds.contains(uid),
+        };
+      }).toList(),
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>?> markPokemon(Map<String, dynamic> body) async {
+    final dexId = body['dexId']?.toString() ?? '';
+    final dex = dexes.where((d) => d.id == dexId).firstOrNull;
+    if (dex == null) return null;
+
+    final uid = body['uniqueId']?.toString() ?? body['pokemonId']?.toString() ?? '';
+    if (uid.isEmpty) return null;
+
+    final caught = body['caught'] as bool?;
+    final shiny = body['shiny'] as bool?;
+    if (caught == true && !dex.caughtIds.contains(uid)) {
+      dex.caughtIds.add(uid);
+    } else if (caught == false) {
+      dex.caughtIds.remove(uid);
+    }
+    if (shiny == true && !dex.shinyIds.contains(uid)) {
+      dex.shinyIds.add(uid);
+    } else if (shiny == false) {
+      dex.shinyIds.remove(uid);
+    }
+    return {
+      'dexId': dexId,
+      'uniqueId': uid,
+      'isCaught': dex.caughtIds.contains(uid),
+      'isShiny': dex.shinyIds.contains(uid),
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> listFolders() async => {
+    'folders': folders.map((f) => f.toJson()).toList(),
+    'structure': structure,
+  };
+
+  @override
+  Future<Map<String, dynamic>> createFolder(String title) async {
+    final folder = DexFolder(id: 'folder_${folders.length + 1}', title: title);
+    folders.add(folder);
+    structure['root'] = [...(structure['root'] ?? []), folder.id];
+    return folder.toJson();
+  }
+
+  @override
+  Future<bool> deleteFolder(String folderId, {bool recursive = false}) async {
+    final before = folders.length;
+    folders.removeWhere((f) => f.id == folderId);
+    return folders.length < before;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> searchPokemon(String query) async {
+    final q = query.trim().toLowerCase();
+    return catalog
+        .where(
+          (p) =>
+              '${p.id}' == q ||
+              p.names.values.any((n) => n.toLowerCase().contains(q)),
+        )
+        .map(
+          (p) => {
+            'id': p.id,
+            'nameDe': p.nameDe,
+            'nameEn': p.nameEn,
+            'names': p.names,
+            'captureRate': p.captureRate,
+          },
+        )
+        .toList();
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> listShinyHunts() async =>
+      hunts.map((h) => h.toJson()).toList();
+
+  @override
+  Future<Map<String, dynamic>> createShinyHunt(Map<String, dynamic> body) async {
+    final hunt = ShinyHunt(
+      id: body['id']?.toString() ?? 'hunt_${hunts.length + 1}',
+      title: body['title']?.toString() ?? 'Hunt',
+      pokemonId: (body['pokemonId'] as num?)?.toInt() ?? 25,
+      pokemonName: body['pokemonName']?.toString() ?? 'Pikachu',
+      game: body['game']?.toString() ?? 'Scarlet',
+      generation: (body['generation'] as num?)?.toDouble() ?? 9.0,
+      method: body['method']?.toString() ?? 'Wild',
+      baseOdds: (body['baseOdds'] as num?)?.toDouble() ?? 4096.0,
+      createdAt: DateTime.now().toUtc(),
+      updatedAt: DateTime.now().toUtc(),
+    );
+    hunts.add(hunt);
+    return hunt.toJson();
+  }
+
+  @override
+  Future<Map<String, dynamic>?> updateShinyHunt(
+    String id,
+    Map<String, dynamic> body,
+  ) async {
+    final hunt = hunts.where((h) => h.id == id).firstOrNull;
+    if (hunt == null) return null;
+    if (body['title'] != null) hunt.title = body['title'].toString();
+    if (body['status'] != null) hunt.status = body['status'].toString();
+    return hunt.toJson();
+  }
+
+  @override
+  Future<bool> deleteShinyHunt(String id) async {
+    final before = hunts.length;
+    hunts.removeWhere((h) => h.id == id);
+    return hunts.length < before;
+  }
+
+  @override
+  Future<Map<String, dynamic>?> incrementShinyHunt({
+    String? huntId,
+    String? instanceId,
+    int step = 1,
+  }) async {
+    if (huntId == null || huntId.trim().isEmpty) {
+      final active = hunts.where((h) => h.isActive).toList();
+      if (active.length > 1) {
+        throw StateError(
+          'Multiple active shiny hunts found. Specify huntId: ${active.map((h) => '${h.id} (${h.title})').join(', ')}',
+        );
+      }
+    }
+    final hunt = huntId != null
+        ? hunts.where((h) => h.id == huntId).firstOrNull
+        : hunts.where((h) => h.isActive).firstOrNull;
+    if (hunt == null) return null;
+    hunt.currentEncounters = (hunt.currentEncounters + step).clamp(0, 9999999);
+    if (instanceId != null) seenInstances.add(instanceId);
+    return hunt.toJson();
+  }
+
+  @override
+  Future<Map<String, dynamic>?> addShinyPhase({
+    required String huntId,
+    int? caughtPokemonId,
+    String? caughtPokemonName,
+    int? encounters,
+    bool caught = false,
+  }) async {
+    final hunt = hunts.where((h) => h.id == huntId).firstOrNull;
+    if (hunt == null) return null;
+    final enc = encounters ?? hunt.currentEncounters;
+    hunt.phaseHistory.add(
+      ShinyPhaseEntry(
+        phaseNumber: hunt.phase,
+        encounters: enc,
+        caughtPokemonId: caughtPokemonId,
+        caughtPokemonName: caughtPokemonName,
+        completedAt: DateTime.now().toUtc(),
+      ),
+    );
+    hunt.priorPhaseEncounters += enc;
+    hunt.currentEncounters = 0;
+    hunt.phase += 1;
+    return hunt.toJson();
+  }
+
+  @override
+  Future<Map<String, dynamic>> exportData({String format = 'json'}) async {
+    if (format == 'csv') {
+      return {'format': 'csv', 'content': 'dex_id,title\ndex_kanto,Kanto Living Dex\n'};
+    }
+    return {
+      'format': 'json',
+      'dexes': dexes.map((d) => d.toJson()).toList(),
+      'hunts': hunts.map((h) => h.toJson()).toList(),
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> triggerSync() async {
+    if (throwOnSync) {
+      throw Exception('Sensitive /Users/secret/database/user_data.sqlite failure');
+    }
+    syncTriggered = true;
+    return {'synced': true};
+  }
+
+  @override
+  Future<Map<String, dynamic>> getSettings() async => {
+    'uiLanguage': uiLanguage,
+    'pokemonLanguage': pokemonLanguage,
+  };
+
+  @override
+  Future<Map<String, dynamic>> updateSettings(Map<String, dynamic> body) async {
+    if (body['uiLanguage'] != null) uiLanguage = body['uiLanguage'].toString();
+    if (body['pokemonLanguage'] != null) {
+      pokemonLanguage = body['pokemonLanguage'].toString();
+    }
+    return getSettings();
+  }
+
+  @override
+  Future<Map<String, dynamic>> getTrackerStatus() async => {
+    'running': trackerRunning,
+    'window': trackerWindow,
+  };
+
+  @override
+  Future<List<Map<String, dynamic>>> listTrackerWindows() async => [
+    {'title': 'mGBA - Pokemon FireRed', 'pid': 1234},
+  ];
+
+  @override
+  Future<Map<String, dynamic>> startTracker(Map<String, dynamic> body) async {
+    trackerRunning = true;
+    trackerWindow = body['window']?.toString() ?? 'mGBA';
+    return getTrackerStatus();
+  }
+
+  @override
+  Future<Map<String, dynamic>> stopTracker() async {
+    trackerRunning = false;
+    return getTrackerStatus();
+  }
+}
+
+void main() {
+  late Directory tempDir;
+  late _FakeApiBackend backend;
+  late LocalApiServer server;
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('pokevault_api_test_');
+    backend = _FakeApiBackend();
+    server = LocalApiServer(
+      backend: backend,
+      databaseDirectory: tempDir.path,
+      port: 0,
+    );
+  });
+
+  tearDown(() async {
+    await server.stop();
+    if (tempDir.existsSync()) {
+      await tempDir.delete(recursive: true);
+    }
+  });
+
+  test('writes secure session file on start and removes it on stop', () async {
+    await server.start();
+    expect(server.isRunning, isTrue);
+    expect(server.port, greaterThan(0));
+
+    final store = ServerSessionStore(databaseDirectory: tempDir.path);
+    final session = await store.readSession();
+    expect(session, isNotNull);
+    expect(session!.port, server.port);
+    expect(session.token.length, greaterThanOrEqualTo(43));
+
+    await server.stop();
+    expect(server.isRunning, isFalse);
+    expect(await store.readSession(), isNull);
+  });
+
+  test('enforces Bearer token auth, omits wildcard CORS, and rejects malicious WS Origin', () async {
+    await server.start();
+    final baseUri = Uri.parse('http://127.0.0.1:${server.port}');
+
+    // 1. Missing token -> 401
+    final noAuth = await http.get(baseUri.replace(path: '/api/status'));
+    expect(noAuth.statusCode, 401);
+    expect(noAuth.headers['access-control-allow-origin'], isNull);
+
+    // 2. Wrong token -> 401
+    final badAuth = await http.get(
+      baseUri.replace(path: '/api/status'),
+      headers: {'Authorization': 'Bearer wrong-token'},
+    );
+    expect(badAuth.statusCode, 401);
+
+    // 3. LAN bind or custom non-loopback IP without explicit custom token is rejected
+    final unsafeLan = LocalApiServer(
+      backend: backend,
+      databaseDirectory: tempDir.path,
+      allowLan: true,
+      customToken: '',
+      port: 0,
+    );
+    await expectLater(unsafeLan.start(), throwsArgumentError);
+
+    final unsafeCustomIp = LocalApiServer(
+      backend: backend,
+      databaseDirectory: tempDir.path,
+      bindHost: '192.168.1.50',
+      customToken: '',
+      port: 0,
+    );
+    await expectLater(unsafeCustomIp.start(), throwsArgumentError);
+
+    // 4. Custom loopback bindHost + custom port works cleanly
+    final customPortServer = LocalApiServer(
+      backend: backend,
+      databaseDirectory: tempDir.path,
+      bindHost: '127.0.0.1',
+      port: 0,
+    );
+    await customPortServer.start();
+    expect(customPortServer.effectiveBindHost, '127.0.0.1');
+    await customPortServer.stop();
+
+    // 4. WebSocket upgrade with foreign Origin -> rejected
+    final wsUri = 'ws://127.0.0.1:${server.port}/ws';
+    await expectLater(
+      WebSocket.connect(
+        wsUri,
+        headers: {
+          'Authorization': 'Bearer ${server.activeToken}',
+          'Origin': 'https://evil.example',
+        },
+      ),
+      throwsA(isA<WebSocketException>()),
+    );
+  });
+
+  test('supports full REST CRUD, search, multi-instance shiny inc/phase, export, sync, tracker & WS events', () async {
+    await server.start();
+    final client = await PokeVaultApiClient.discover(
+      databaseDirectory: tempDir.path,
+    );
+    expect(client, isNotNull);
+    addTearDown(client!.close);
+
+    final eventStream = await client.connectEvents();
+    final receivedEvents = <ApiEvent>[];
+    final sub = eventStream.listen(receivedEvents.add);
+    addTearDown(sub.cancel);
+
+    final status = await client.getStatus();
+    expect(status['dexCount'], 1);
+
+    // Search
+    final found = await client.searchPokemon('ヒトカゲ');
+    expect(found.map((e) => e['id']), [4]);
+
+    // Mark Pokemon
+    final marked = await client.markPokemon({
+      'dexId': 'dex_kanto',
+      'uniqueId': '25',
+      'caught': true,
+      'shiny': true,
+    });
+    expect(marked['isCaught'], isTrue);
+    expect(marked['isShiny'], isTrue);
+
+    // Multi-emulator Shiny increment
+    final incRes = await client.incrementShinyHunt(
+      huntId: 'hunt_1',
+      instanceId: 'emu_3',
+      step: 4,
+    );
+    expect(incRes['current_encounters'], 14);
+    expect(backend.seenInstances, contains('emu_3'));
+
+    // Phase log
+    final phaseRes = await client.addShinyPhase(
+      huntId: 'hunt_1',
+      caughtPokemonId: 41,
+      caughtPokemonName: 'Zubat',
+    );
+    expect(phaseRes['phase'], 2);
+    expect(phaseRes['current_encounters'], 0);
+
+    // Export & Sync & Settings & Tracker
+    final csvExport = await client.exportData(format: 'csv');
+    expect(csvExport['format'], 'csv');
+    await client.triggerSync();
+    expect(backend.syncTriggered, isTrue);
+
+    final settings = await client.updateSettings({'pokemonLanguage': 'ja'});
+    expect(settings['pokemonLanguage'], 'ja');
+
+    final tracker = await client.startTracker({'window': 'mGBA'});
+    expect(tracker['running'], isTrue);
+
+    // Give WebSocket loop a moment to deliver broadcast frames
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(
+      receivedEvents.map((e) => e.type),
+      containsAll([
+        ApiEventType.pokemonMarked,
+        ApiEventType.huntUpdated,
+        ApiEventType.huntPhaseAdded,
+        ApiEventType.settingsChanged,
+        ApiEventType.syncCompleted,
+      ]),
+    );
+  });
+
+  test('rejects DNS-rebinding Host headers, enforces 1MB body cap, masks 500 errors, and surfaces multi-hunt StateError as 400', () async {
+    await server.start();
+    final baseUri = Uri.parse('http://127.0.0.1:${server.port}');
+
+    // 1. DNS-rebinding Host header -> 403
+    final client = HttpClient();
+    addTearDown(client.close);
+    final reqEvil = await client.get('127.0.0.1', server.port, '/api/status');
+    reqEvil.headers.set('Authorization', 'Bearer ${server.activeToken}');
+    reqEvil.headers.set('Host', 'evil.example.com:${server.port}');
+    final resEvil = await reqEvil.close();
+    expect(resEvil.statusCode, 403);
+    await resEvil.drain<void>();
+
+    // Loopback localhost Host header -> 200
+    final reqLocalhost = await client.get('127.0.0.1', server.port, '/api/status');
+    reqLocalhost.headers.set('Authorization', 'Bearer ${server.activeToken}');
+    reqLocalhost.headers.set('Host', 'localhost:${server.port}');
+    final resLocalhost = await reqLocalhost.close();
+    expect(resLocalhost.statusCode, 200);
+    await resLocalhost.drain<void>();
+
+    // Wildcard 0.0.0.0 server allows literal LAN IP Host headers
+    final lanServer = LocalApiServer(
+      backend: backend,
+      databaseDirectory: tempDir.path,
+      allowLan: true,
+      customToken: 'lan-secret-token-123456',
+      port: 0,
+    );
+    await lanServer.start();
+    addTearDown(lanServer.stop);
+
+    final reqLanIp = await client.get('127.0.0.1', lanServer.port, '/api/status');
+    reqLanIp.headers.set('Authorization', 'Bearer lan-secret-token-123456');
+    reqLanIp.headers.set('Host', '192.168.1.42:${lanServer.port}');
+    final resLanIp = await reqLanIp.close();
+    expect(resLanIp.statusCode, 200);
+    await resLanIp.drain<void>();
+
+    final reqLanEvil = await client.get('127.0.0.1', lanServer.port, '/api/status');
+    reqLanEvil.headers.set('Authorization', 'Bearer lan-secret-token-123456');
+    reqLanEvil.headers.set('Host', 'attacker.invalid:${lanServer.port}');
+    final resLanEvil = await reqLanEvil.close();
+    expect(resLanEvil.statusCode, 403);
+    await resLanEvil.drain<void>();
+
+    // 2. Oversized JSON body (> 1 MB) -> 413
+    final bigPayload = jsonEncode({'title': 'x' * (1024 * 1024 + 512)});
+    final bigRes = await http.post(
+      baseUri.replace(path: '/api/dexes'),
+      headers: {
+        'Authorization': 'Bearer ${server.activeToken}',
+        'Content-Type': 'application/json',
+      },
+      body: bigPayload,
+    );
+    expect(bigRes.statusCode, 413);
+
+    // 3. Unexpected backend exception -> 500 without leaking raw exception details
+    backend.throwOnSync = true;
+    final errRes = await http.post(
+      baseUri.replace(path: '/api/sync'),
+      headers: {'Authorization': 'Bearer ${server.activeToken}'},
+    );
+    expect(errRes.statusCode, 500);
+    expect(errRes.body, isNot(contains('Sensitive')));
+    expect(errRes.body, isNot(contains('user_data.sqlite')));
+    backend.throwOnSync = false;
+
+    // 4. Multiple active hunts without huntId -> 400 listing active hunt IDs
+    await backend.createShinyHunt({'id': 'hunt_2', 'title': 'Eevee Hunt', 'pokemonId': 133});
+    final ambigRes = await http.post(
+      baseUri.replace(path: '/api/shiny/inc'),
+      headers: {
+        'Authorization': 'Bearer ${server.activeToken}',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({'step': 1}),
+    );
+    expect(ambigRes.statusCode, 400);
+    expect(ambigRes.body, contains('hunt_1'));
+    expect(ambigRes.body, contains('hunt_2'));
+  });
+
+  test('ProviderLocalApiBackend suppression depth prevents leaked/swallowed broadcasts on no-op and multi-flag updates', () async {
+    final fakeDex = _TestDexProvider([
+      UserDex(
+        id: 'dex_1',
+        title: 'Kanto',
+        region: 'kanto_regional',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+        caughtIds: ['1'],
+      ),
+    ]);
+    final fakeHunts = _TestShinyHuntProvider();
+    final fakeSettings = _TestSettingsProvider();
+
+    final provBackend = ProviderLocalApiBackend(
+      dexProvider: fakeDex,
+      shinyHuntProvider: fakeHunts,
+      settingsProvider: fakeSettings,
+    );
+    addTearDown(provBackend.dispose);
+
+    final provServer = LocalApiServer(
+      backend: provBackend,
+      databaseDirectory: tempDir.path,
+      port: 0,
+    );
+    provBackend.attachServer(provServer);
+    await provServer.start();
+    addTearDown(provServer.stop);
+
+    final received = <ApiEvent>[];
+    final client = PokeVaultApiClient(
+      baseUri: Uri.parse('http://127.0.0.1:${provServer.port}'),
+      token: provServer.activeToken,
+    );
+    final eventsStream = await client.connectEvents();
+    final sub = eventsStream.listen(received.add);
+    addTearDown(sub.cancel);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+
+    // 1. No-op markPokemon (already caught '1') must NOT swallow the next GUI change
+    await provBackend.markPokemon({
+      'dexId': 'dex_1',
+      'uniqueId': '1',
+      'caught': true,
+    });
+    fakeDex.togglePokemon('dex_1', '4');
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    expect(
+      received.where((e) => e.type == ApiEventType.dexUpdated).length,
+      1,
+      reason: 'GUI change after a no-op API call must still broadcast',
+    );
+
+    received.clear();
+
+    // 2. Multi-flag markPokemon (2 notifyListeners calls) must NOT emit a spurious dexUpdated broadcast
+    await provBackend.markPokemon({
+      'dexId': 'dex_1',
+      'uniqueId': '25',
+      'caught': true,
+      'shiny': true,
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    expect(
+      received.where((e) => e.type == ApiEventType.dexUpdated),
+      isEmpty,
+      reason: 'API-originated multi-flag update must suppress all internal provider notifications',
+    );
+  });
+
+  test('enforces per-IP rate limiting (429 + Retry-After) and explicit malformed JSON 400', () async {
+    final limitedServer = LocalApiServer(
+      backend: backend,
+      databaseDirectory: tempDir.path,
+      port: 0,
+      maxRequestsPerSecond: 5,
+    );
+    await limitedServer.start();
+    addTearDown(limitedServer.stop);
+
+    final headers = {'Authorization': 'Bearer ${limitedServer.activeToken}'};
+
+    // Malformed JSON -> 400 with clear message
+    final badJsonRes = await http.post(
+      Uri.parse('http://127.0.0.1:${limitedServer.port}/api/dexes'),
+      headers: {...headers, 'Content-Type': 'application/json'},
+      body: '{not-valid-json',
+    );
+    expect(badJsonRes.statusCode, 400);
+    expect(jsonDecode(badJsonRes.body)['error'], contains('Invalid JSON'));
+
+    // Burst of 8 status requests (total 9 within 1s) -> hits 429 after 5 requests
+    final statuses = <http.Response>[];
+    for (var i = 0; i < 8; i++) {
+      statuses.add(
+        await http.get(
+          Uri.parse('http://127.0.0.1:${limitedServer.port}/api/status'),
+          headers: headers,
+        ),
+      );
+    }
+    expect(statuses.any((r) => r.statusCode == 429), isTrue);
+    final rejected = statuses.firstWhere((r) => r.statusCode == 429);
+    expect(rejected.headers['retry-after'], isNotNull);
+    expect(jsonDecode(rejected.body)['error'], isNotEmpty);
+  });
+
+  test('LocalApiLifecycle migrates plaintext token, converges concurrent updates, and disposes old backend on rebind', () async {
+    final lifecycleDir = await Directory.systemTemp.createTemp('pokevault_lifecycle_test_');
+    addTearDown(() async {
+      await LocalApiLifecycle.instance.stop();
+      LocalApiLifecycle.instance.resetForTesting();
+      await lifecycleDir.delete(recursive: true);
+    });
+
+    SharedPreferences.setMockInitialValues({
+      'localApiEnabled': true,
+      'localApiHost': '127.0.0.1',
+      'localApiPort': 0,
+      'localApiAllowLan': false,
+      'localApiCustomToken': 'migrated_legacy_token_xyz',
+    });
+
+    final dex1 = _TestDexProvider([]);
+    final hunt1 = _TestShinyHuntProvider();
+    final settings1 = _TestSettingsProvider();
+
+    await LocalApiLifecycle.instance.attachAndSync(
+      dexProvider: dex1,
+      shinyHuntProvider: hunt1,
+      settingsProvider: settings1,
+      forceInTests: true,
+      overrideDatabaseDirectory: lifecycleDir.path,
+    );
+
+    final store = ServerSessionStore(databaseDirectory: lifecycleDir.path);
+    expect(await store.readCustomToken(), 'migrated_legacy_token_xyz');
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('localApiCustomToken'), isNull);
+    expect(LocalApiLifecycle.instance.isRunning, isTrue);
+    expect(LocalApiLifecycle.instance.activeToken, 'migrated_legacy_token_xyz');
+
+    // Concurrent config updates must not drop the second call
+    final f1 = LocalApiLifecycle.instance.setNetworkConfig(
+      host: '127.0.0.1',
+      port: 59124,
+      allowLan: false,
+      customToken: 'token_first_call',
+    );
+    final f2 = LocalApiLifecycle.instance.setNetworkConfig(
+      host: '127.0.0.1',
+      port: 59125,
+      allowLan: false,
+      customToken: 'token_second_call',
+    );
+    await Future.wait([f1, f2]);
+    expect(LocalApiLifecycle.instance.configuredPort, 59125);
+    expect(LocalApiLifecycle.instance.activeToken, 'token_second_call');
+    expect(await store.readCustomToken(), 'token_second_call');
+
+    // Rebinding new provider instances disposes old backend listener without leaking
+    final dex2 = _TestDexProvider([]);
+    await LocalApiLifecycle.instance.attachAndSync(
+      dexProvider: dex2,
+      shinyHuntProvider: hunt1,
+      settingsProvider: settings1,
+      forceInTests: true,
+      overrideDatabaseDirectory: lifecycleDir.path,
+    );
+    expect(dex1.hasListeners, isFalse);
+    expect(dex2.hasListeners, isTrue);
+  });
+}
+
+class _TestDexProvider extends ChangeNotifier implements DexProvider {
+  final List<UserDex> _dexes;
+  _TestDexProvider(this._dexes);
+
+  @override
+  bool get hasListeners => super.hasListeners;
+
+  @override
+  Future<void> get initialized => Future.value();
+
+  @override
+  List<UserDex> get userDexes => _dexes;
+
+  @override
+  void togglePokemon(String dexId, String pokemonUniqueId, {bool? targetState}) {
+    final dex = _dexes.firstWhere((d) => d.id == dexId);
+    final currentlyCaught = dex.caughtIds.contains(pokemonUniqueId);
+    final next = targetState ?? !currentlyCaught;
+    if (next && !currentlyCaught) {
+      dex.caughtIds.add(pokemonUniqueId);
+    } else if (!next && currentlyCaught) {
+      dex.caughtIds.remove(pokemonUniqueId);
+    }
+    notifyListeners();
+  }
+
+  @override
+  void toggleShiny(String dexId, String pokemonUniqueId, {bool? targetState}) {
+    final dex = _dexes.firstWhere((d) => d.id == dexId);
+    final currentlyShiny = dex.shinyIds.contains(pokemonUniqueId);
+    final next = targetState ?? !currentlyShiny;
+    if (next && !currentlyShiny) {
+      dex.shinyIds.add(pokemonUniqueId);
+    } else if (!next && currentlyShiny) {
+      dex.shinyIds.remove(pokemonUniqueId);
+    }
+    notifyListeners();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _TestShinyHuntProvider extends ChangeNotifier implements ShinyHuntProvider {
+  @override
+  Future<void> get initialized => Future.value();
+
+  @override
+  List<ShinyHunt> get activeHunts => const [];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _TestSettingsProvider extends ChangeNotifier implements SettingsProvider {
+  @override
+  String get currentLanguage => 'en';
+
+  @override
+  String get pokemonLanguage => 'en';
+
+  @override
+  String get effectivePokemonLanguage => 'en';
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}

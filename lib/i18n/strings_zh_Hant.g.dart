@@ -2505,6 +2505,42 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get multi_hunt_slot_default_suffix => '(標準)';
 	@override String get tutorial_steps_count => '{count} 步';
 	@override String get tutorial_chapters_count => '{count} 章節';
+	@override late final Translations$cli_api$zh_Hant cli_api = Translations$cli_api$zh_Hant.internal(_root);
+}
+
+// Path: cli_api
+class Translations$cli_api$zh_Hant extends Translations$cli_api$de {
+	Translations$cli_api$zh_Hant.internal(TranslationsZhHant root) : this._root = root, super.internal(root);
+
+	final TranslationsZhHant _root; // ignore: unused_field
+
+	// Translations
+	@override String get section_title => 'CLI、TUI 與本機即時 API';
+	@override String get server_title => '本機即時同步伺服器 (CLI / TUI / WebSocket)';
+	@override String get server_subtitle_running => 'http://{host}:{port} (Bearer 權杖已啟用)';
+	@override String get server_subtitle_stopped => '僅限本機迴路 (127.0.0.1)，權杖保護';
+	@override String get path_title => '將 CLI 與 TUI 加入系統 PATH';
+	@override String get path_subtitle => '允許在任意終端機直接執行 "{cli}" 與 "{tui}"';
+	@override String get install_button => '安裝';
+	@override String get uninstall_button => '移除';
+	@override String get network_title => '網路與安全 (主機 IP、連接埠、權杖)';
+	@override String get network_subtitle => '{host}:{port} • {mode}';
+	@override String get network_mode_lan => '已啟用區域網路';
+	@override String get network_mode_default => '預設: 127.0.0.1';
+	@override String get bind_host_label => '繫結 IP / 主機';
+	@override String get port_label => '連接埠 (WS 與 REST)';
+	@override String get allow_lan_title => '允許區域網路存取 (0.0.0.0)';
+	@override String get allow_lan_subtitle => '外部 IP 或區域網路存取必須設定自訂驗證權杖。';
+	@override String get lan_http_warning => '區網連線使用未加密的 HTTP。請僅在受信任的網路或透過 VPN（如 Tailscale/SSH）使用。';
+	@override String get custom_token_label => '自訂權杖 (本機迴路可選，區域網路/自訂 IP 必填)';
+	@override String get toggle_token_visibility_tooltip => '顯示 / 隱藏權杖';
+	@override String get generate_token_tooltip => '產生安全隨機權杖';
+	@override String get copy_tui_command => '複製 TUI 指令';
+	@override String get tui_command_copied => '已將 TUI 指令複製到剪貼簿。';
+	@override String get save_and_restart => '儲存並重新啟動';
+	@override String get invalid_port_warning => '請輸入有效的連接埠 (1024–65535)。';
+	@override String get token_required_warning => '區域網路或非本機迴路 IP 存取必須設定自訂權杖。';
+	@override String get config_saved_success => '伺服器設定 ({host}:{port}) 已儲存。';
 }
 
 /// The flat map containing all translations for locale <zh-Hant>.
@@ -4989,6 +5025,32 @@ extension on TranslationsZhHant {
 			'multi_hunt_slot_default_suffix' => '(標準)',
 			'tutorial_steps_count' => '{count} 步',
 			'tutorial_chapters_count' => '{count} 章節',
+			'cli_api.section_title' => 'CLI、TUI 與本機即時 API',
+			'cli_api.server_title' => '本機即時同步伺服器 (CLI / TUI / WebSocket)',
+			'cli_api.server_subtitle_running' => 'http://{host}:{port} (Bearer 權杖已啟用)',
+			'cli_api.server_subtitle_stopped' => '僅限本機迴路 (127.0.0.1)，權杖保護',
+			'cli_api.path_title' => '將 CLI 與 TUI 加入系統 PATH',
+			'cli_api.path_subtitle' => '允許在任意終端機直接執行 "{cli}" 與 "{tui}"',
+			'cli_api.install_button' => '安裝',
+			'cli_api.uninstall_button' => '移除',
+			'cli_api.network_title' => '網路與安全 (主機 IP、連接埠、權杖)',
+			'cli_api.network_subtitle' => '{host}:{port} • {mode}',
+			'cli_api.network_mode_lan' => '已啟用區域網路',
+			'cli_api.network_mode_default' => '預設: 127.0.0.1',
+			'cli_api.bind_host_label' => '繫結 IP / 主機',
+			'cli_api.port_label' => '連接埠 (WS 與 REST)',
+			'cli_api.allow_lan_title' => '允許區域網路存取 (0.0.0.0)',
+			'cli_api.allow_lan_subtitle' => '外部 IP 或區域網路存取必須設定自訂驗證權杖。',
+			'cli_api.lan_http_warning' => '區網連線使用未加密的 HTTP。請僅在受信任的網路或透過 VPN（如 Tailscale/SSH）使用。',
+			'cli_api.custom_token_label' => '自訂權杖 (本機迴路可選，區域網路/自訂 IP 必填)',
+			'cli_api.toggle_token_visibility_tooltip' => '顯示 / 隱藏權杖',
+			'cli_api.generate_token_tooltip' => '產生安全隨機權杖',
+			'cli_api.copy_tui_command' => '複製 TUI 指令',
+			'cli_api.tui_command_copied' => '已將 TUI 指令複製到剪貼簿。',
+			'cli_api.save_and_restart' => '儲存並重新啟動',
+			'cli_api.invalid_port_warning' => '請輸入有效的連接埠 (1024–65535)。',
+			'cli_api.token_required_warning' => '區域網路或非本機迴路 IP 存取必須設定自訂權杖。',
+			'cli_api.config_saved_success' => '伺服器設定 ({host}:{port}) 已儲存。',
 			_ => null,
 		};
 	}

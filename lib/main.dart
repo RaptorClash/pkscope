@@ -13,6 +13,7 @@ import 'providers/settings_provider.dart';
 import 'providers/shiny_hunt_provider.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/mobile_scanner/widgets/mobile_camera_pip_overlay.dart';
+import 'services/api/local_api_lifecycle.dart';
 import 'services/mobile_scanner/mobile_camera_tracker_service.dart';
 import 'utils/notification_helper.dart';
 import 'utils/tracker_platform_helper.dart';
@@ -75,8 +76,54 @@ void main() async {
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
-class PokedexApp extends StatelessWidget {
+class PokedexApp extends StatefulWidget {
   const PokedexApp({super.key});
+
+  @override
+  State<PokedexApp> createState() => _PokedexAppState();
+}
+
+class _PokedexAppState extends State<PokedexApp> {
+  bool _apiLifecycleAttached = false;
+  AppLifecycleListener? _appLifecycleListener;
+
+  @override
+  void initState() {
+    super.initState();
+    _appLifecycleListener = AppLifecycleListener(
+      onExitRequested: () async {
+        await LocalApiLifecycle.instance.stop();
+        return AppExitResponse.exit;
+      },
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_apiLifecycleAttached) {
+      _apiLifecycleAttached = true;
+      try {
+        final dex = context.read<DexProvider>();
+        final hunts = context.read<ShinyHuntProvider>();
+        final settings = context.read<SettingsProvider>();
+        LocalApiLifecycle.instance.attachAndSync(
+          dexProvider: dex,
+          shinyHuntProvider: hunts,
+          settingsProvider: settings,
+        );
+      } catch (_) {
+        // Widget tests may mount PokedexApp without all root providers.
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _appLifecycleListener?.dispose();
+    LocalApiLifecycle.instance.stop();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

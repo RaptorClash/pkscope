@@ -2505,6 +2505,42 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get multi_hunt_slot_default_suffix => '(Standaard)';
 	@override String get tutorial_steps_count => '{count} stappen';
 	@override String get tutorial_chapters_count => '{count} hoofdstukken';
+	@override late final _Translations$cli_api$nl cli_api = _Translations$cli_api$nl._(_root);
+}
+
+// Path: cli_api
+class _Translations$cli_api$nl extends Translations$cli_api$de {
+	_Translations$cli_api$nl._(TranslationsNl root) : this._root = root, super.internal(root);
+
+	final TranslationsNl _root; // ignore: unused_field
+
+	// Translations
+	@override String get section_title => 'CLI, TUI & Lokale Live API';
+	@override String get server_title => 'Lokale Live Sync-server (CLI / TUI / WebSocket)';
+	@override String get server_subtitle_running => 'http://{host}:{port} (Bearer-token actief)';
+	@override String get server_subtitle_stopped => 'Alleen loopback (127.0.0.1), token-beveiligd';
+	@override String get path_title => 'CLI & TUI toevoegen aan systeem-PATH';
+	@override String get path_subtitle => 'Maakt "{cli}" en "{tui}" beschikbaar in elke terminal';
+	@override String get install_button => 'Installeren';
+	@override String get uninstall_button => 'Verwijderen';
+	@override String get network_title => 'Netwerk & Beveiliging (Host IP, Poort, Token)';
+	@override String get network_subtitle => '{host}:{port} • {mode}';
+	@override String get network_mode_lan => 'LAN ingeschakeld';
+	@override String get network_mode_default => 'Standaard: 127.0.0.1';
+	@override String get bind_host_label => 'Bind IP / Host';
+	@override String get port_label => 'Poort (WS & REST)';
+	@override String get allow_lan_title => 'LAN-toegang toestaan (0.0.0.0)';
+	@override String get allow_lan_subtitle => 'Externe IP\'s of LAN-toegang vereisen een eigen auth-token.';
+	@override String get lan_http_warning => 'LAN-verbindingen gebruiken onversleuteld HTTP. Gebruik dit alleen op vertrouwde netwerken of via een VPN (bijv. Tailscale/SSH).';
+	@override String get custom_token_label => 'Eigen auth-token (optioneel voor loopback, verplicht voor LAN)';
+	@override String get toggle_token_visibility_tooltip => 'Token tonen / verbergen';
+	@override String get generate_token_tooltip => 'Veilig willekeurig token genereren';
+	@override String get copy_tui_command => 'TUI-commando kopiëren';
+	@override String get tui_command_copied => 'TUI-commando gekopieerd naar klembord.';
+	@override String get save_and_restart => 'Opslaan & Herstarten';
+	@override String get invalid_port_warning => 'Voer een geldige poort in (1024–65535).';
+	@override String get token_required_warning => 'Een eigen token is verplicht voor LAN of extern IP.';
+	@override String get config_saved_success => 'Serverconfiguratie ({host}:{port}) opgeslagen.';
 }
 
 /// The flat map containing all translations for locale <nl>.
@@ -4989,6 +5025,32 @@ extension on TranslationsNl {
 			'multi_hunt_slot_default_suffix' => '(Standaard)',
 			'tutorial_steps_count' => '{count} stappen',
 			'tutorial_chapters_count' => '{count} hoofdstukken',
+			'cli_api.section_title' => 'CLI, TUI & Lokale Live API',
+			'cli_api.server_title' => 'Lokale Live Sync-server (CLI / TUI / WebSocket)',
+			'cli_api.server_subtitle_running' => 'http://{host}:{port} (Bearer-token actief)',
+			'cli_api.server_subtitle_stopped' => 'Alleen loopback (127.0.0.1), token-beveiligd',
+			'cli_api.path_title' => 'CLI & TUI toevoegen aan systeem-PATH',
+			'cli_api.path_subtitle' => 'Maakt "{cli}" en "{tui}" beschikbaar in elke terminal',
+			'cli_api.install_button' => 'Installeren',
+			'cli_api.uninstall_button' => 'Verwijderen',
+			'cli_api.network_title' => 'Netwerk & Beveiliging (Host IP, Poort, Token)',
+			'cli_api.network_subtitle' => '{host}:{port} • {mode}',
+			'cli_api.network_mode_lan' => 'LAN ingeschakeld',
+			'cli_api.network_mode_default' => 'Standaard: 127.0.0.1',
+			'cli_api.bind_host_label' => 'Bind IP / Host',
+			'cli_api.port_label' => 'Poort (WS & REST)',
+			'cli_api.allow_lan_title' => 'LAN-toegang toestaan (0.0.0.0)',
+			'cli_api.allow_lan_subtitle' => 'Externe IP\'s of LAN-toegang vereisen een eigen auth-token.',
+			'cli_api.lan_http_warning' => 'LAN-verbindingen gebruiken onversleuteld HTTP. Gebruik dit alleen op vertrouwde netwerken of via een VPN (bijv. Tailscale/SSH).',
+			'cli_api.custom_token_label' => 'Eigen auth-token (optioneel voor loopback, verplicht voor LAN)',
+			'cli_api.toggle_token_visibility_tooltip' => 'Token tonen / verbergen',
+			'cli_api.generate_token_tooltip' => 'Veilig willekeurig token genereren',
+			'cli_api.copy_tui_command' => 'TUI-commando kopiëren',
+			'cli_api.tui_command_copied' => 'TUI-commando gekopieerd naar klembord.',
+			'cli_api.save_and_restart' => 'Opslaan & Herstarten',
+			'cli_api.invalid_port_warning' => 'Voer een geldige poort in (1024–65535).',
+			'cli_api.token_required_warning' => 'Een eigen token is verplicht voor LAN of extern IP.',
+			'cli_api.config_saved_success' => 'Serverconfiguratie ({host}:{port}) opgeslagen.',
 			_ => null,
 		};
 	}

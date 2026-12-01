@@ -2505,6 +2505,42 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get multi_hunt_slot_default_suffix => ' (Default)';
 	@override String get tutorial_steps_count => '{count} steps';
 	@override String get tutorial_chapters_count => '{count} chapters';
+	@override late final _Translations$cli_api$en cli_api = _Translations$cli_api$en._(_root);
+}
+
+// Path: cli_api
+class _Translations$cli_api$en extends Translations$cli_api$de {
+	_Translations$cli_api$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get section_title => 'CLI, TUI & Local Live API';
+	@override String get server_title => 'Local Live Sync Server (CLI / TUI / WebSocket)';
+	@override String get server_subtitle_running => 'http://{host}:{port} (Bearer token active)';
+	@override String get server_subtitle_stopped => 'Loopback only (127.0.0.1), token-protected';
+	@override String get path_title => 'Add CLI & TUI to System PATH';
+	@override String get path_subtitle => 'Allows running "{cli}" and "{tui}" from any terminal';
+	@override String get install_button => 'Install';
+	@override String get uninstall_button => 'Uninstall';
+	@override String get network_title => 'Network & Security (Host IP, Port, Token)';
+	@override String get network_subtitle => '{host}:{port} • {mode}';
+	@override String get network_mode_lan => 'LAN enabled';
+	@override String get network_mode_default => 'Default: 127.0.0.1';
+	@override String get bind_host_label => 'Bind IP / Host';
+	@override String get port_label => 'Port (WS & REST)';
+	@override String get allow_lan_title => 'Allow LAN access (0.0.0.0)';
+	@override String get allow_lan_subtitle => 'Non-loopback IPs or LAN access require a custom auth token.';
+	@override String get lan_http_warning => 'LAN connections use unencrypted HTTP. Use only on trusted local networks or over a VPN (e.g. Tailscale/SSH).';
+	@override String get custom_token_label => 'Custom Auth Token (optional for loopback, required for LAN/custom IP)';
+	@override String get toggle_token_visibility_tooltip => 'Show / hide token';
+	@override String get generate_token_tooltip => 'Generate secure random token';
+	@override String get copy_tui_command => 'Copy TUI Command';
+	@override String get tui_command_copied => 'TUI command copied to clipboard.';
+	@override String get save_and_restart => 'Save & Restart';
+	@override String get invalid_port_warning => 'Please enter a valid port (1024–65535).';
+	@override String get token_required_warning => 'A custom token is required for LAN or non-loopback IP access.';
+	@override String get config_saved_success => 'Server configuration ({host}:{port}) saved.';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -4989,6 +5025,32 @@ extension on TranslationsEn {
 			'multi_hunt_slot_default_suffix' => ' (Default)',
 			'tutorial_steps_count' => '{count} steps',
 			'tutorial_chapters_count' => '{count} chapters',
+			'cli_api.section_title' => 'CLI, TUI & Local Live API',
+			'cli_api.server_title' => 'Local Live Sync Server (CLI / TUI / WebSocket)',
+			'cli_api.server_subtitle_running' => 'http://{host}:{port} (Bearer token active)',
+			'cli_api.server_subtitle_stopped' => 'Loopback only (127.0.0.1), token-protected',
+			'cli_api.path_title' => 'Add CLI & TUI to System PATH',
+			'cli_api.path_subtitle' => 'Allows running "{cli}" and "{tui}" from any terminal',
+			'cli_api.install_button' => 'Install',
+			'cli_api.uninstall_button' => 'Uninstall',
+			'cli_api.network_title' => 'Network & Security (Host IP, Port, Token)',
+			'cli_api.network_subtitle' => '{host}:{port} • {mode}',
+			'cli_api.network_mode_lan' => 'LAN enabled',
+			'cli_api.network_mode_default' => 'Default: 127.0.0.1',
+			'cli_api.bind_host_label' => 'Bind IP / Host',
+			'cli_api.port_label' => 'Port (WS & REST)',
+			'cli_api.allow_lan_title' => 'Allow LAN access (0.0.0.0)',
+			'cli_api.allow_lan_subtitle' => 'Non-loopback IPs or LAN access require a custom auth token.',
+			'cli_api.lan_http_warning' => 'LAN connections use unencrypted HTTP. Use only on trusted local networks or over a VPN (e.g. Tailscale/SSH).',
+			'cli_api.custom_token_label' => 'Custom Auth Token (optional for loopback, required for LAN/custom IP)',
+			'cli_api.toggle_token_visibility_tooltip' => 'Show / hide token',
+			'cli_api.generate_token_tooltip' => 'Generate secure random token',
+			'cli_api.copy_tui_command' => 'Copy TUI Command',
+			'cli_api.tui_command_copied' => 'TUI command copied to clipboard.',
+			'cli_api.save_and_restart' => 'Save & Restart',
+			'cli_api.invalid_port_warning' => 'Please enter a valid port (1024–65535).',
+			'cli_api.token_required_warning' => 'A custom token is required for LAN or non-loopback IP access.',
+			'cli_api.config_saved_success' => 'Server configuration ({host}:{port}) saved.',
 			_ => null,
 		};
 	}

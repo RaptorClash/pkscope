@@ -7439,6 +7439,95 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: '{count} Kapitel'
 	String get tutorial_chapters_count => '{count} Kapitel';
+
+	late final Translations$cli_api$de cli_api = Translations$cli_api$de.internal(_root);
+}
+
+// Path: cli_api
+class Translations$cli_api$de {
+	Translations$cli_api$de.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// de: 'CLI, TUI & Lokaler Live-Server'
+	String get section_title => 'CLI, TUI & Lokaler Live-Server';
+
+	/// de: 'Lokaler Live-Sync-Server (CLI / TUI / WebSocket)'
+	String get server_title => 'Lokaler Live-Sync-Server (CLI / TUI / WebSocket)';
+
+	/// de: 'http://{host}:{port} (Bearer-Token aktiv)'
+	String get server_subtitle_running => 'http://{host}:{port} (Bearer-Token aktiv)';
+
+	/// de: 'Nur Loopback (127.0.0.1), Token-geschützt'
+	String get server_subtitle_stopped => 'Nur Loopback (127.0.0.1), Token-geschützt';
+
+	/// de: 'CLI & TUI zum System-PATH hinzufügen'
+	String get path_title => 'CLI & TUI zum System-PATH hinzufügen';
+
+	/// de: 'Ermöglicht "{cli}" und "{tui}" in jedem Terminal'
+	String get path_subtitle => 'Ermöglicht "{cli}" und "{tui}" in jedem Terminal';
+
+	/// de: 'Installieren'
+	String get install_button => 'Installieren';
+
+	/// de: 'Entfernen'
+	String get uninstall_button => 'Entfernen';
+
+	/// de: 'Netzwerk & Sicherheit (Host IP, Port, Token)'
+	String get network_title => 'Netzwerk & Sicherheit (Host IP, Port, Token)';
+
+	/// de: '{host}:{port} • {mode}'
+	String get network_subtitle => '{host}:{port} • {mode}';
+
+	/// de: 'LAN aktiv'
+	String get network_mode_lan => 'LAN aktiv';
+
+	/// de: 'Standard: 127.0.0.1'
+	String get network_mode_default => 'Standard: 127.0.0.1';
+
+	/// de: 'Bind IP / Host'
+	String get bind_host_label => 'Bind IP / Host';
+
+	/// de: 'Port (WebSocket & REST)'
+	String get port_label => 'Port (WebSocket & REST)';
+
+	/// de: 'Zugriff aus lokalem Netzwerk erlauben (0.0.0.0)'
+	String get allow_lan_title => 'Zugriff aus lokalem Netzwerk erlauben (0.0.0.0)';
+
+	/// de: 'Für externe IPs oder LAN-Zugriff ist ein eigener Auth-Token Pflicht.'
+	String get allow_lan_subtitle => 'Für externe IPs oder LAN-Zugriff ist ein eigener Auth-Token Pflicht.';
+
+	/// de: 'LAN-Verbindungen nutzen unverschlüsseltes HTTP. Bitte nur in vertrauenswürdigen Heimnetzen oder über ein VPN (z. B. Tailscale/SSH) verwenden.'
+	String get lan_http_warning => 'LAN-Verbindungen nutzen unverschlüsseltes HTTP. Bitte nur in vertrauenswürdigen Heimnetzen oder über ein VPN (z. B. Tailscale/SSH) verwenden.';
+
+	/// de: 'Eigener Auth-Token (optional für Loopback, Pflicht für LAN/Custom IP)'
+	String get custom_token_label => 'Eigener Auth-Token (optional für Loopback, Pflicht für LAN/Custom IP)';
+
+	/// de: 'Token anzeigen / verbergen'
+	String get toggle_token_visibility_tooltip => 'Token anzeigen / verbergen';
+
+	/// de: 'Sicheren Zufalls-Token generieren'
+	String get generate_token_tooltip => 'Sicheren Zufalls-Token generieren';
+
+	/// de: 'TUI-Befehl kopieren'
+	String get copy_tui_command => 'TUI-Befehl kopieren';
+
+	/// de: 'TUI-Befehl in die Zwischenablage kopiert.'
+	String get tui_command_copied => 'TUI-Befehl in die Zwischenablage kopiert.';
+
+	/// de: 'Speichern & Neustarten'
+	String get save_and_restart => 'Speichern & Neustarten';
+
+	/// de: 'Bitte einen gültigen Port (1024–65535) eingeben.'
+	String get invalid_port_warning => 'Bitte einen gültigen Port (1024–65535) eingeben.';
+
+	/// de: 'Für LAN- oder Custom-IP-Zugriff muss ein eigener Token gesetzt werden.'
+	String get token_required_warning => 'Für LAN- oder Custom-IP-Zugriff muss ein eigener Token gesetzt werden.';
+
+	/// de: 'Server-Konfiguration ({host}:{port}) gespeichert.'
+	String get config_saved_success => 'Server-Konfiguration ({host}:{port}) gespeichert.';
 }
 
 /// The flat map containing all translations for locale <de>.
@@ -9923,6 +10012,32 @@ extension on Translations {
 			'multi_hunt_slot_default_suffix' => ' (Standard)',
 			'tutorial_steps_count' => '{count} Schritte',
 			'tutorial_chapters_count' => '{count} Kapitel',
+			'cli_api.section_title' => 'CLI, TUI & Lokaler Live-Server',
+			'cli_api.server_title' => 'Lokaler Live-Sync-Server (CLI / TUI / WebSocket)',
+			'cli_api.server_subtitle_running' => 'http://{host}:{port} (Bearer-Token aktiv)',
+			'cli_api.server_subtitle_stopped' => 'Nur Loopback (127.0.0.1), Token-geschützt',
+			'cli_api.path_title' => 'CLI & TUI zum System-PATH hinzufügen',
+			'cli_api.path_subtitle' => 'Ermöglicht "{cli}" und "{tui}" in jedem Terminal',
+			'cli_api.install_button' => 'Installieren',
+			'cli_api.uninstall_button' => 'Entfernen',
+			'cli_api.network_title' => 'Netzwerk & Sicherheit (Host IP, Port, Token)',
+			'cli_api.network_subtitle' => '{host}:{port} • {mode}',
+			'cli_api.network_mode_lan' => 'LAN aktiv',
+			'cli_api.network_mode_default' => 'Standard: 127.0.0.1',
+			'cli_api.bind_host_label' => 'Bind IP / Host',
+			'cli_api.port_label' => 'Port (WebSocket & REST)',
+			'cli_api.allow_lan_title' => 'Zugriff aus lokalem Netzwerk erlauben (0.0.0.0)',
+			'cli_api.allow_lan_subtitle' => 'Für externe IPs oder LAN-Zugriff ist ein eigener Auth-Token Pflicht.',
+			'cli_api.lan_http_warning' => 'LAN-Verbindungen nutzen unverschlüsseltes HTTP. Bitte nur in vertrauenswürdigen Heimnetzen oder über ein VPN (z. B. Tailscale/SSH) verwenden.',
+			'cli_api.custom_token_label' => 'Eigener Auth-Token (optional für Loopback, Pflicht für LAN/Custom IP)',
+			'cli_api.toggle_token_visibility_tooltip' => 'Token anzeigen / verbergen',
+			'cli_api.generate_token_tooltip' => 'Sicheren Zufalls-Token generieren',
+			'cli_api.copy_tui_command' => 'TUI-Befehl kopieren',
+			'cli_api.tui_command_copied' => 'TUI-Befehl in die Zwischenablage kopiert.',
+			'cli_api.save_and_restart' => 'Speichern & Neustarten',
+			'cli_api.invalid_port_warning' => 'Bitte einen gültigen Port (1024–65535) eingeben.',
+			'cli_api.token_required_warning' => 'Für LAN- oder Custom-IP-Zugriff muss ein eigener Token gesetzt werden.',
+			'cli_api.config_saved_success' => 'Server-Konfiguration ({host}:{port}) gespeichert.',
 			_ => null,
 		};
 	}

@@ -133,7 +133,19 @@ void main() {
         includeTrades: any(named: 'includeTrades'),
         includeGifts: any(named: 'includeGifts'),
         includeGlitch: any(named: 'includeGlitch'),
-      )).thenReturn(null);
+      )).thenReturn(
+        UserDex(
+          id: 'mock_dex',
+          title: 'Test Dex',
+          region: 'kanto',
+          includeGenders: false,
+          includeRegional: false,
+          includeMega: false,
+          includeGMax: false,
+          includeOther: false,
+          isShinyDex: false,
+        ),
+      );
 
       await tester.pumpWidget(
         createWidgetUnderTest(

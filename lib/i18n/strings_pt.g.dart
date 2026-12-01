@@ -2505,6 +2505,42 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get multi_hunt_slot_default_suffix => '(Padrão)';
 	@override String get tutorial_steps_count => '{count} passos';
 	@override String get tutorial_chapters_count => '{count} capítulos';
+	@override late final _Translations$cli_api$pt cli_api = _Translations$cli_api$pt._(_root);
+}
+
+// Path: cli_api
+class _Translations$cli_api$pt extends Translations$cli_api$de {
+	_Translations$cli_api$pt._(TranslationsPt root) : this._root = root, super.internal(root);
+
+	final TranslationsPt _root; // ignore: unused_field
+
+	// Translations
+	@override String get section_title => 'CLI, TUI e API Local ao Vivo';
+	@override String get server_title => 'Servidor Local de Sincronização (CLI / TUI / WebSocket)';
+	@override String get server_subtitle_running => 'http://{host}:{port} (token Bearer ativo)';
+	@override String get server_subtitle_stopped => 'Apenas loopback (127.0.0.1), protegido por token';
+	@override String get path_title => 'Adicionar CLI e TUI ao PATH do sistema';
+	@override String get path_subtitle => 'Permite executar "{cli}" e "{tui}" de qualquer terminal';
+	@override String get install_button => 'Instalar';
+	@override String get uninstall_button => 'Remover';
+	@override String get network_title => 'Rede e Segurança (IP do Host, Porta, Token)';
+	@override String get network_subtitle => '{host}:{port} • {mode}';
+	@override String get network_mode_lan => 'LAN ativada';
+	@override String get network_mode_default => 'Padrão: 127.0.0.1';
+	@override String get bind_host_label => 'IP / Host de escuta';
+	@override String get port_label => 'Porta (WS e REST)';
+	@override String get allow_lan_title => 'Permitir acesso LAN (0.0.0.0)';
+	@override String get allow_lan_subtitle => 'IPs externos ou acesso LAN exigem um token personalizado.';
+	@override String get lan_http_warning => 'As conexões LAN usam HTTP não criptografado. Use apenas em redes confiáveis ou via VPN (ex.: Tailscale/SSH).';
+	@override String get custom_token_label => 'Token personalizado (opcional para loopback, obrigatório para LAN)';
+	@override String get toggle_token_visibility_tooltip => 'Mostrar / ocultar token';
+	@override String get generate_token_tooltip => 'Gerar token aleatório seguro';
+	@override String get copy_tui_command => 'Copiar comando TUI';
+	@override String get tui_command_copied => 'Comando TUI copiado para a área de transferência.';
+	@override String get save_and_restart => 'Salvar e Reiniciar';
+	@override String get invalid_port_warning => 'Digite uma porta válida (1024–65535).';
+	@override String get token_required_warning => 'Um token personalizado é obrigatório para LAN ou IP externo.';
+	@override String get config_saved_success => 'Configuração do servidor ({host}:{port}) salva.';
 }
 
 /// The flat map containing all translations for locale <pt>.
@@ -4989,6 +5025,32 @@ extension on TranslationsPt {
 			'multi_hunt_slot_default_suffix' => '(Padrão)',
 			'tutorial_steps_count' => '{count} passos',
 			'tutorial_chapters_count' => '{count} capítulos',
+			'cli_api.section_title' => 'CLI, TUI e API Local ao Vivo',
+			'cli_api.server_title' => 'Servidor Local de Sincronização (CLI / TUI / WebSocket)',
+			'cli_api.server_subtitle_running' => 'http://{host}:{port} (token Bearer ativo)',
+			'cli_api.server_subtitle_stopped' => 'Apenas loopback (127.0.0.1), protegido por token',
+			'cli_api.path_title' => 'Adicionar CLI e TUI ao PATH do sistema',
+			'cli_api.path_subtitle' => 'Permite executar "{cli}" e "{tui}" de qualquer terminal',
+			'cli_api.install_button' => 'Instalar',
+			'cli_api.uninstall_button' => 'Remover',
+			'cli_api.network_title' => 'Rede e Segurança (IP do Host, Porta, Token)',
+			'cli_api.network_subtitle' => '{host}:{port} • {mode}',
+			'cli_api.network_mode_lan' => 'LAN ativada',
+			'cli_api.network_mode_default' => 'Padrão: 127.0.0.1',
+			'cli_api.bind_host_label' => 'IP / Host de escuta',
+			'cli_api.port_label' => 'Porta (WS e REST)',
+			'cli_api.allow_lan_title' => 'Permitir acesso LAN (0.0.0.0)',
+			'cli_api.allow_lan_subtitle' => 'IPs externos ou acesso LAN exigem um token personalizado.',
+			'cli_api.lan_http_warning' => 'As conexões LAN usam HTTP não criptografado. Use apenas em redes confiáveis ou via VPN (ex.: Tailscale/SSH).',
+			'cli_api.custom_token_label' => 'Token personalizado (opcional para loopback, obrigatório para LAN)',
+			'cli_api.toggle_token_visibility_tooltip' => 'Mostrar / ocultar token',
+			'cli_api.generate_token_tooltip' => 'Gerar token aleatório seguro',
+			'cli_api.copy_tui_command' => 'Copiar comando TUI',
+			'cli_api.tui_command_copied' => 'Comando TUI copiado para a área de transferência.',
+			'cli_api.save_and_restart' => 'Salvar e Reiniciar',
+			'cli_api.invalid_port_warning' => 'Digite uma porta válida (1024–65535).',
+			'cli_api.token_required_warning' => 'Um token personalizado é obrigatório para LAN ou IP externo.',
+			'cli_api.config_saved_success' => 'Configuração do servidor ({host}:{port}) salva.',
 			_ => null,
 		};
 	}

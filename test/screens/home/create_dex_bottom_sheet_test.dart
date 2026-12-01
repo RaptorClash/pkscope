@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pokevault/models/user_dex.dart';
 import 'package:pokevault/providers/dex_provider.dart';
 import 'package:pokevault/providers/tutorial_provider.dart';
 import 'package:pokevault/screens/home/create_dex_bottom_sheet.dart';
@@ -190,7 +191,19 @@ void main() {
           any(),
           any(),
           any(),
-        )).thenReturn(null);
+        )).thenReturn(
+          UserDex(
+            id: 'mock_dex',
+            title: 'Mein Super Dex',
+            region: 'kanto',
+            includeGenders: false,
+            includeRegional: false,
+            includeMega: false,
+            includeGMax: false,
+            includeOther: false,
+            isShinyDex: false,
+          ),
+        );
 
     await tester.pumpWidget(createBottomSheetWidget(currentFolderId: 'folder_custom'));
     await tester.pump(const Duration(milliseconds: 800));
