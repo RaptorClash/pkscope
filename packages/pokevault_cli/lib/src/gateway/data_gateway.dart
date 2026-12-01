@@ -161,28 +161,33 @@ class DataGateway {
 
     final species = await _loadDexSpecies(dex);
     final lang = await _resolvePokemonLanguage();
-    final caughtSet = dex.caughtIds.toSet();
-    final shinySet = dex.shinyIds.toSet();
-    final alphaSet = dex.alphaIds.toSet();
+    final expanded = CoreDexEntryBuilder.buildEntries(dex, species);
 
-    final entries = species.map((p) {
-      final base = '${p.id}';
-      final normal = '${p.id}_normal';
+    var caughtCount = 0;
+    var shinyCount = 0;
+    final entries = expanded.map((e) {
+      final caught = e.isCaughtIn(dex);
+      final shiny = e.isShinyIn(dex);
+      final alpha = e.isAlphaIn(dex);
+      if (caught) caughtCount++;
+      if (shiny) shinyCount++;
       return {
-        'uniqueId': base,
-        'pokemonId': p.id,
-        'name': p.getName(lang),
-        'isCaught': caughtSet.contains(base) || caughtSet.contains(normal),
-        'isShiny': shinySet.contains(base) || shinySet.contains(normal),
-        'isAlpha': alphaSet.contains(base) || alphaSet.contains(normal),
+        'uniqueId': e.uniqueId,
+        'pokemonId': e.pokemon.id,
+        'name': e.displayName(lang),
+        'displaySuffix': e.displaySuffix,
+        'types': e.types,
+        'isCaught': caught,
+        'isShiny': shiny,
+        'isAlpha': alpha,
       };
     }).toList();
 
     return {
       'dex': dex.toJson(),
       'entries': entries,
-      'caughtCount': dex.caughtIds.length,
-      'shinyCount': dex.shinyIds.length,
+      'caughtCount': species.isEmpty ? dex.caughtIds.length : caughtCount,
+      'shinyCount': species.isEmpty ? dex.shinyIds.length : shinyCount,
     };
   }
 
@@ -385,31 +390,18 @@ class DataGateway {
     final dex = dexes.where((d) => d.id == dexId).firstOrNull;
     if (dex == null) throw StateError('Dex "$dexId" not found.');
 
-    final allPokemon = await _db.pokemonDao.getAllPokemon();
-    final dexOrders = await _db.pokemonDao.getAllDexOrders();
-    final order = dexOrders[dex.region];
-    final species = (order != null && order.isNotEmpty)
-        ? [
-            for (final id in order)
-              ...allPokemon.where((p) => p.id == id),
-          ]
-        : allPokemon;
+    final species = await _loadDexSpecies(dex);
+    final lang = await _resolvePokemonLanguage();
+    final expanded = CoreDexEntryBuilder.buildEntries(dex, species);
 
-    final cfg = await CliConfig.loadFromDirectory(databaseDirectory);
-    final lang = CoreI18n.resolveEffectivePokemonLanguage(
-      cfg.uiLanguage,
-      cfg.pokemonLanguage,
-    );
-
-    final set = (shiny ? dex.shinyIds : dex.caughtIds).toSet();
     final missing = <Map<String, dynamic>>[];
-    for (final p in species) {
-      final has = set.contains('${p.id}') || set.contains('${p.id}_normal');
+    for (final e in expanded) {
+      final has = shiny ? e.isShinyIn(dex) : e.isCaughtIn(dex);
       if (!has) {
         missing.add({
-          'id': p.id,
-          'uniqueId': '${p.id}',
-          'name': p.getName(lang),
+          'id': e.pokemon.id,
+          'uniqueId': e.uniqueId,
+          'name': e.displayName(lang),
         });
       }
     }
@@ -418,8 +410,8 @@ class DataGateway {
       'dexId': dex.id,
       'title': dex.title,
       'shinyMode': shiny,
-      'totalCount': species.length,
-      'presentCount': species.length - missing.length,
+      'totalCount': expanded.length,
+      'presentCount': expanded.length - missing.length,
       'missingCount': missing.length,
       'missing': capped,
     };

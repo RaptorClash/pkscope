@@ -949,20 +949,20 @@ void main() {
         includeGifts: true,
         includeGlitch: false,
         isShinyDex: true,
-        caughtIds: ['25'],
-        shinyIds: ['25'],
-        alphaIds: ['25'],
+        caughtIds: ['25_m'],
+        shinyIds: ['25_m'],
+        alphaIds: ['25_m'],
         viewMode: 'grid',
         sortMode: 'name',
         megaSort: 'dex',
         gmaxSort: 'dex',
         regionalSort: 'origin',
-        customBoxes: [CustomBoxState(title: 'Main Box', pokemonIds: ['25'])],
+        customBoxes: [CustomBoxState(title: 'Main Box', pokemonIds: ['25_m'])],
       );
       await db.userDexDao.saveUserDex(seeded);
       await db.userDexDao.savePokemonStatus(
         'dex_meta_keep',
-        '25',
+        '25_m',
         isCaught: true,
         isShiny: true,
         isAlpha: true,
@@ -976,9 +976,9 @@ void main() {
       expect(renamedJson['megaSort'], 'dex');
       expect(renamedJson['gmaxSort'], 'dex');
       expect(renamedJson['regionalSort'], 'origin');
-      expect(renamedJson['caughtIds'], ['25']);
-      expect(renamedJson['shinyIds'], ['25']);
-      expect(renamedJson['alphaIds'], ['25']);
+      expect(renamedJson['caughtIds'], ['25_m']);
+      expect(renamedJson['shinyIds'], ['25_m']);
+      expect(renamedJson['alphaIds'], ['25_m']);
       expect((renamedJson['customBoxes'] as List).first['title'], 'Main Box');
 
       // Verify showDex returns caughtCount & shinyCount consistently

@@ -2531,6 +2531,7 @@ class _Translations$cli_api$nl extends Translations$cli_api$de {
 	@override String get port_label => 'Poort (WS & REST)';
 	@override String get allow_lan_title => 'LAN-toegang toestaan (0.0.0.0)';
 	@override String get allow_lan_subtitle => 'Externe IP\'s of LAN-toegang vereisen een eigen auth-token.';
+	@override String get lan_http_warning => 'LAN-verbindingen gebruiken onversleuteld HTTP. Gebruik dit alleen op vertrouwde netwerken of via een VPN (bijv. Tailscale/SSH).';
 	@override String get custom_token_label => 'Eigen auth-token (optioneel voor loopback, verplicht voor LAN)';
 	@override String get toggle_token_visibility_tooltip => 'Token tonen / verbergen';
 	@override String get generate_token_tooltip => 'Veilig willekeurig token genereren';
@@ -5040,6 +5041,7 @@ extension on TranslationsNl {
 			'cli_api.port_label' => 'Poort (WS & REST)',
 			'cli_api.allow_lan_title' => 'LAN-toegang toestaan (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => 'Externe IP\'s of LAN-toegang vereisen een eigen auth-token.',
+			'cli_api.lan_http_warning' => 'LAN-verbindingen gebruiken onversleuteld HTTP. Gebruik dit alleen op vertrouwde netwerken of via een VPN (bijv. Tailscale/SSH).',
 			'cli_api.custom_token_label' => 'Eigen auth-token (optioneel voor loopback, verplicht voor LAN)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Token tonen / verbergen',
 			'cli_api.generate_token_tooltip' => 'Veilig willekeurig token genereren',

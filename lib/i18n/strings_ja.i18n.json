@@ -2488,6 +2488,7 @@
     "port_label": "ポート (WS & REST)",
     "allow_lan_title": "LANアクセスを許可 (0.0.0.0)",
     "allow_lan_subtitle": "外部IPまたはLANアクセスにはカスタムトークンが必要です。",
+    "lan_http_warning": "LAN接続は暗号化されていないHTTPを使用します。信頼できるネットワークまたはVPN（Tailscale/SSHなど）経由でのみ使用してください。",
     "custom_token_label": "カスタムトークン (ループバックでは任意、LANでは必須)",
     "toggle_token_visibility_tooltip": "トークンの表示 / 非表示",
     "generate_token_tooltip": "安全なランダムトークンを生成",

@@ -2488,6 +2488,7 @@
     "port_label": "連接埠 (WS 與 REST)",
     "allow_lan_title": "允許區域網路存取 (0.0.0.0)",
     "allow_lan_subtitle": "外部 IP 或區域網路存取必須設定自訂驗證權杖。",
+    "lan_http_warning": "區網連線使用未加密的 HTTP。請僅在受信任的網路或透過 VPN（如 Tailscale/SSH）使用。",
     "custom_token_label": "自訂權杖 (本機迴路可選，區域網路/自訂 IP 必填)",
     "toggle_token_visibility_tooltip": "顯示 / 隱藏權杖",
     "generate_token_tooltip": "產生安全隨機權杖",

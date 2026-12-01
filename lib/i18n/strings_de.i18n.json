@@ -2488,6 +2488,7 @@
     "port_label": "Port (WebSocket & REST)",
     "allow_lan_title": "Zugriff aus lokalem Netzwerk erlauben (0.0.0.0)",
     "allow_lan_subtitle": "Für externe IPs oder LAN-Zugriff ist ein eigener Auth-Token Pflicht.",
+    "lan_http_warning": "LAN-Verbindungen nutzen unverschlüsseltes HTTP. Bitte nur in vertrauenswürdigen Heimnetzen oder über ein VPN (z. B. Tailscale/SSH) verwenden.",
     "custom_token_label": "Eigener Auth-Token (optional für Loopback, Pflicht für LAN/Custom IP)",
     "toggle_token_visibility_tooltip": "Token anzeigen / verbergen",
     "generate_token_tooltip": "Sicheren Zufalls-Token generieren",

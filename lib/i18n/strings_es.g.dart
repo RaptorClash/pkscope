@@ -2531,6 +2531,7 @@ class _Translations$cli_api$es extends Translations$cli_api$de {
 	@override String get port_label => 'Puerto (WS y REST)';
 	@override String get allow_lan_title => 'Permitir acceso LAN (0.0.0.0)';
 	@override String get allow_lan_subtitle => 'Las IP externas o acceso LAN requieren un token personalizado.';
+	@override String get lan_http_warning => 'Las conexiones LAN usan HTTP sin cifrar. Úsalo solo en redes de confianza o mediante VPN (p. ej., Tailscale/SSH).';
 	@override String get custom_token_label => 'Token personalizado (opcional en loopback, obligatorio en LAN)';
 	@override String get toggle_token_visibility_tooltip => 'Mostrar / ocultar token';
 	@override String get generate_token_tooltip => 'Generar token aleatorio seguro';
@@ -5040,6 +5041,7 @@ extension on TranslationsEs {
 			'cli_api.port_label' => 'Puerto (WS y REST)',
 			'cli_api.allow_lan_title' => 'Permitir acceso LAN (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => 'Las IP externas o acceso LAN requieren un token personalizado.',
+			'cli_api.lan_http_warning' => 'Las conexiones LAN usan HTTP sin cifrar. Úsalo solo en redes de confianza o mediante VPN (p. ej., Tailscale/SSH).',
 			'cli_api.custom_token_label' => 'Token personalizado (opcional en loopback, obligatorio en LAN)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Mostrar / ocultar token',
 			'cli_api.generate_token_tooltip' => 'Generar token aleatorio seguro',

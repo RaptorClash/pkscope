@@ -234,7 +234,8 @@ class PokeVaultApiClient {
       while (!cancelled) {
         var targetUri = baseUri;
         var targetToken = token;
-        if (!firstAttempt) {
+        final isReconnect = !firstAttempt;
+        if (isReconnect) {
           final session = await store.readSession();
           if (session != null) {
             targetUri = session.baseUri;
@@ -249,7 +250,7 @@ class PokeVaultApiClient {
             await ws.close();
             return;
           }
-          if (!firstAttempt) {
+          if (isReconnect) {
             onReconnected?.call(targetUri, targetToken);
           }
           activeSocket = ws;

@@ -11,7 +11,7 @@ PokéVault ships with a **single-source-of-truth workspace** (`packages/pokevaul
   - **Direct SQLite WAL Mode:** When the GUI is closed (or `--offline` is passed), CLI and TUI open `database/user_data.sqlite` in WAL mode (`busy_timeout = 5000`). The TUI monitors `PRAGMA data_version` (~300 ms) so external CLI writes appear live automatically.
 - **Browser & Network Hardening:**
   - Loopback-only by default (`127.0.0.1`).
-  - LAN binding (`0.0.0.0`) or custom non-loopback IPs require explicit opt-in **plus** a non-empty custom auth token in Desktop Settings (`Settings -> CLI, TUI & Local Live API`, with token visibility toggle, secure random token generator, and one-click TUI connect command copy).
+  - LAN binding (`0.0.0.0`) or custom non-loopback IPs require explicit opt-in **plus** a non-empty custom auth token in Desktop Settings (`Settings -> CLI, TUI & Local Live API`, with token visibility toggle, secure random token generator, LAN HTTP notice, and safe one-click TUI connect command copy using `POKEVAULT_TOKEN` in LAN mode instead of exposing `--token` on loopback).
   - Constant-time Bearer token verification (without token-length timing leaks).
   - DNS-rebinding `Host` header validation (`403 Forbidden` for external domains; allows loopback, configured `activeHost`, and literal IPs on wildcard `0.0.0.0`/`::`).
   - 1 MB JSON request body limit (`413 Payload Too Large`) and safe error responses without internal stack/path leakage.
@@ -81,6 +81,8 @@ Launch directly with `pokevault-tui` or `pokevault tui`:
 ```bash
 pokevault-tui [--style modern|purist|classic|high-contrast] [--pixel-art off|emblem|sprites] [--offline] [--host <ip>] [--port <port>] [--token <token>] [--db-dir <path>] [--no-color]
 ```
+
+> **Tip:** On loopback (`127.0.0.1`), `pokevault-tui` authenticates automatically via `.runtime/server_session.json`. For remote/LAN connections, pass the token via `POKEVAULT_TOKEN` environment variable (preferred, avoids process-list exposure) or `--token <token>`.
 
 - **13-Language UI Localization:** Supports `de`, `en`, `fr`, `es`, `it`, `ja`, `ko`, `zh-Hans`, `zh-Hant`, `pt`, `nl`, `pl`, `ru` (switchable live in Settings).
 - **Render Profiles** (switchable live in Tab 5 Settings or `--style <profile>`):

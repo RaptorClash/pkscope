@@ -2531,6 +2531,7 @@ class _Translations$cli_api$en extends Translations$cli_api$de {
 	@override String get port_label => 'Port (WS & REST)';
 	@override String get allow_lan_title => 'Allow LAN access (0.0.0.0)';
 	@override String get allow_lan_subtitle => 'Non-loopback IPs or LAN access require a custom auth token.';
+	@override String get lan_http_warning => 'LAN connections use unencrypted HTTP. Use only on trusted local networks or over a VPN (e.g. Tailscale/SSH).';
 	@override String get custom_token_label => 'Custom Auth Token (optional for loopback, required for LAN/custom IP)';
 	@override String get toggle_token_visibility_tooltip => 'Show / hide token';
 	@override String get generate_token_tooltip => 'Generate secure random token';
@@ -5040,6 +5041,7 @@ extension on TranslationsEn {
 			'cli_api.port_label' => 'Port (WS & REST)',
 			'cli_api.allow_lan_title' => 'Allow LAN access (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => 'Non-loopback IPs or LAN access require a custom auth token.',
+			'cli_api.lan_http_warning' => 'LAN connections use unencrypted HTTP. Use only on trusted local networks or over a VPN (e.g. Tailscale/SSH).',
 			'cli_api.custom_token_label' => 'Custom Auth Token (optional for loopback, required for LAN/custom IP)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Show / hide token',
 			'cli_api.generate_token_tooltip' => 'Generate secure random token',

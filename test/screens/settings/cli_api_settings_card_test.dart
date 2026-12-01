@@ -35,6 +35,7 @@ void main() {
   });
 
   tearDown(() {
+    LocalApiLifecycle.instance.resetForTesting();
     TrackerPlatformHelper.resetDebugOverrides();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, null);
@@ -84,19 +85,68 @@ void main() {
       final generated = tester.widget<TextField>(tokenFieldFinder).controller?.text ?? '';
       expect(generated.length, greaterThanOrEqualTo(43));
 
-      // Copy TUI command
+      // Copy TUI command on loopback: must NOT leak token in clipboard
+      await tester.ensureVisible(find.byKey(const Key('cli_api_copy_tui_command')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('cli_api_copy_tui_command')));
       await tester.pump();
       expect(copiedClipboardText, isNotNull);
-      expect(copiedClipboardText, contains('pokevault-tui'));
-      expect(copiedClipboardText, contains(generated));
+      expect(copiedClipboardText, equals('pokevault-tui'));
+      expect(copiedClipboardText, isNot(contains(generated)));
+      expect(copiedClipboardText, isNot(contains('--token')));
 
-      // Verify all 13 locales provide cli_api translations
+      // Enable LAN switch -> displays HTTP security warning and copies POKEVAULT_TOKEN env-var command
+      await tester.tap(find.byKey(const Key('cli_api_allow_lan_switch')));
+      await tester.pumpAndSettle();
+      expect(find.text(t.cli_api.lan_http_warning), findsOneWidget);
+
+      await tester.ensureVisible(find.byKey(const Key('cli_api_copy_tui_command')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('cli_api_copy_tui_command')));
+      await tester.pump();
+      expect(copiedClipboardText, isNotNull);
+      expect(copiedClipboardText, contains('POKEVAULT_TOKEN'));
+      expect(copiedClipboardText, contains(generated));
+      expect(copiedClipboardText, contains('pokevault-tui'));
+      expect(copiedClipboardText, contains('--host'));
+      expect(copiedClipboardText, contains('--port'));
+      expect(copiedClipboardText, isNot(contains('--token')));
+
+      // Verify all 13 locales provide cli_api translations including lan_http_warning
       for (final loc in AppLocale.values) {
         final tr = loc.buildSync();
         expect(tr.cli_api.section_title.trim(), isNotEmpty);
         expect(tr.cli_api.copy_tui_command.trim(), isNotEmpty);
+        expect(tr.cli_api.lan_http_warning.trim(), isNotEmpty);
       }
+    },
+  );
+
+  testWidgets(
+    'CliApiSettingsCard syncs controllers when LocalApiLifecycle updates asynchronously while form is clean',
+    (tester) async {
+      await tester.pumpWidget(buildCard());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(t.cli_api.network_title));
+      await tester.pumpAndSettle();
+
+      // Simulate async config load completing after initial build
+      LocalApiLifecycle.instance.setConfigForTesting(
+        host: '192.168.1.42',
+        port: 59990,
+        allowLan: false,
+        customToken: 'async_loaded_secret_99',
+      );
+      await tester.pumpAndSettle();
+
+      final hostField = tester.widget<TextField>(find.byKey(const Key('cli_api_host_field')));
+      final portField = tester.widget<TextField>(find.byKey(const Key('cli_api_port_field')));
+      final tokenField = tester.widget<TextField>(find.byKey(const Key('cli_api_token_field')));
+      expect(hostField.controller?.text, '192.168.1.42');
+      expect(portField.controller?.text, '59990');
+      expect(tokenField.controller?.text, 'async_loaded_secret_99');
+      expect(find.text(t.cli_api.lan_http_warning), findsOneWidget);
     },
   );
 

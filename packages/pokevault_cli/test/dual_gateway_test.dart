@@ -243,4 +243,164 @@ void main() {
     final char = entries.firstWhere((e) => e['pokemonId'] == 4);
     expect(char['isCaught'], isFalse);
   });
+
+  test('DataGateway.showDex & listMissingDexEntries expand regional, mega, and gender forms in offline mode', () async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+
+    final pokedexDb = await databaseFactoryFfi.openDatabase(
+      p.join(tempDir.path, 'pokedex.sqlite'),
+      options: OpenDatabaseOptions(
+        singleInstance: false,
+        version: 1,
+        onCreate: (db, version) async {
+          await db.execute('''
+            CREATE TABLE pokemon (
+              id INTEGER PRIMARY KEY,
+              name_de TEXT, name_en TEXT, name_fr TEXT, name_es TEXT, name_it TEXT,
+              name_ja TEXT, name_ko TEXT, name_zh_hans TEXT, name_zh_hant TEXT,
+              has_gender_differences INTEGER, gender_rate INTEGER, capture_rate INTEGER,
+              evolution_chain_id INTEGER, egg_groups TEXT, weight REAL, speed INTEGER,
+              catch_rate_tags TEXT
+            )
+          ''');
+          await db.execute('''
+            CREATE TABLE forms (
+              pokemon_id INTEGER, name TEXT, form_type TEXT, min_gen INTEGER,
+              image_id INTEGER, types TEXT, exclusive_regions TEXT, forced_tera_type TEXT
+            )
+          ''');
+          await db.execute('CREATE TABLE dex_orders (dex_name TEXT, pokemon_id INTEGER, order_index INTEGER)');
+          await db.execute('CREATE TABLE special_dexes (dex_name TEXT, pokemon_id INTEGER)');
+          await db.insert('pokemon', {
+            'id': 6,
+            'name_de': 'Glurak',
+            'name_en': 'Charizard',
+            'has_gender_differences': 0,
+            'gender_rate': 1,
+            'capture_rate': 45,
+            'evolution_chain_id': 2,
+            'egg_groups': 'monster',
+            'weight': 90.5,
+            'speed': 100,
+            'catch_rate_tags': '',
+          });
+          await db.insert('pokemon', {
+            'id': 25,
+            'name_de': 'Pikachu',
+            'name_en': 'Pikachu',
+            'has_gender_differences': 1,
+            'gender_rate': 4,
+            'capture_rate': 190,
+            'evolution_chain_id': 10,
+            'egg_groups': 'field',
+            'weight': 6.0,
+            'speed': 90,
+            'catch_rate_tags': '',
+          });
+          await db.insert('forms', {
+            'pokemon_id': 6,
+            'name': 'normal',
+            'form_type': 'normal',
+            'min_gen': 1,
+            'image_id': 6,
+            'types': 'Fire,Flying',
+            'exclusive_regions': '',
+          });
+          await db.insert('forms', {
+            'pokemon_id': 6,
+            'name': 'mega_x',
+            'form_type': 'mega',
+            'min_gen': 6,
+            'image_id': 10034,
+            'types': 'Fire,Dragon',
+            'exclusive_regions': '',
+          });
+          await db.insert('forms', {
+            'pokemon_id': 25,
+            'name': 'alola',
+            'form_type': 'regional',
+            'min_gen': 7,
+            'image_id': 10099,
+            'types': 'Electric',
+            'exclusive_regions': '',
+          });
+          await db.insert('dex_orders', {
+            'dex_name': 'national_overall',
+            'pokemon_id': 6,
+            'order_index': 0,
+          });
+          await db.insert('dex_orders', {
+            'dex_name': 'national_overall',
+            'pokemon_id': 25,
+            'order_index': 1,
+          });
+        },
+      ),
+    );
+    await pokedexDb.close();
+
+    final gw = await DataGateway.open(
+      databaseDirectory: tempDir.path,
+      forceOffline: true,
+    );
+    addTearDown(gw.close);
+
+    final createdDex = await gw.createDex(
+      title: 'Offline Forms Dex',
+      region: 'national_overall',
+      includeGenders: true,
+      includeRegional: true,
+      includeMega: true,
+    );
+    final dexId = createdDex['id'] as String;
+
+    // Mark Charizard Mega X caught + shiny, and Pikachu alola caught + alpha
+    await gw.markPokemon(
+      dexId: dexId,
+      pokemonToken: '6',
+      form: 'mega_x',
+      caught: true,
+      shiny: true,
+    );
+    await gw.markPokemon(
+      dexId: dexId,
+      pokemonToken: '25',
+      form: 'alola',
+      caught: true,
+      alpha: true,
+    );
+
+    final shown = await gw.showDex(dexId);
+    final entries = (shown['entries'] as List).cast<Map<String, dynamic>>();
+    // Expected expanded slots: 6 (normal), 6_mega_x, 25_alola -> 3 entries
+    expect(entries.map((e) => e['uniqueId']).toList(), ['6', '6_mega_x', '25_alola']);
+    expect(shown['caughtCount'], 2);
+    expect(shown['shinyCount'], 1);
+
+    final megaEntry = entries.firstWhere((e) => e['uniqueId'] == '6_mega_x');
+    expect(megaEntry['isCaught'], isTrue);
+    expect(megaEntry['isShiny'], isTrue);
+    expect(megaEntry['name'], contains('Mega X'));
+
+    final alolaEntry = entries.firstWhere((e) => e['uniqueId'] == '25_alola');
+    expect(alolaEntry['isCaught'], isTrue);
+    expect(alolaEntry['isAlpha'], isTrue);
+
+    final missingCaught = await gw.listMissingDexEntries(dexId, shiny: false);
+    expect(missingCaught['totalCount'], 3);
+    expect(missingCaught['presentCount'], 2);
+    expect(missingCaught['missingCount'], 1);
+    final missingList = (missingCaught['missing'] as List).cast<Map<String, dynamic>>();
+    expect(missingList.map((m) => m['uniqueId']).toList(), ['6']);
+
+    final missingShiny = await gw.listMissingDexEntries(dexId, shiny: true);
+    expect(missingShiny['totalCount'], 3);
+    expect(missingShiny['presentCount'], 1);
+    expect(missingShiny['missingCount'], 2);
+    expect(
+      (missingShiny['missing'] as List).map((m) => m['uniqueId']).toList(),
+      ['6', '25_alola'],
+    );
+  });
 }

@@ -2488,6 +2488,7 @@
     "port_label": "Puerto (WS y REST)",
     "allow_lan_title": "Permitir acceso LAN (0.0.0.0)",
     "allow_lan_subtitle": "Las IP externas o acceso LAN requieren un token personalizado.",
+    "lan_http_warning": "Las conexiones LAN usan HTTP sin cifrar. Úsalo solo en redes de confianza o mediante VPN (p. ej., Tailscale/SSH).",
     "custom_token_label": "Token personalizado (opcional en loopback, obligatorio en LAN)",
     "toggle_token_visibility_tooltip": "Mostrar / ocultar token",
     "generate_token_tooltip": "Generar token aleatorio seguro",

@@ -2488,6 +2488,7 @@
     "port_label": "Port (WS & REST)",
     "allow_lan_title": "Allow LAN access (0.0.0.0)",
     "allow_lan_subtitle": "Non-loopback IPs or LAN access require a custom auth token.",
+    "lan_http_warning": "LAN connections use unencrypted HTTP. Use only on trusted local networks or over a VPN (e.g. Tailscale/SSH).",
     "custom_token_label": "Custom Auth Token (optional for loopback, required for LAN/custom IP)",
     "toggle_token_visibility_tooltip": "Show / hide token",
     "generate_token_tooltip": "Generate secure random token",

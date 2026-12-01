@@ -7499,6 +7499,9 @@ class Translations$cli_api$de {
 	/// de: 'Für externe IPs oder LAN-Zugriff ist ein eigener Auth-Token Pflicht.'
 	String get allow_lan_subtitle => 'Für externe IPs oder LAN-Zugriff ist ein eigener Auth-Token Pflicht.';
 
+	/// de: 'LAN-Verbindungen nutzen unverschlüsseltes HTTP. Bitte nur in vertrauenswürdigen Heimnetzen oder über ein VPN (z. B. Tailscale/SSH) verwenden.'
+	String get lan_http_warning => 'LAN-Verbindungen nutzen unverschlüsseltes HTTP. Bitte nur in vertrauenswürdigen Heimnetzen oder über ein VPN (z. B. Tailscale/SSH) verwenden.';
+
 	/// de: 'Eigener Auth-Token (optional für Loopback, Pflicht für LAN/Custom IP)'
 	String get custom_token_label => 'Eigener Auth-Token (optional für Loopback, Pflicht für LAN/Custom IP)';
 
@@ -10025,6 +10028,7 @@ extension on Translations {
 			'cli_api.port_label' => 'Port (WebSocket & REST)',
 			'cli_api.allow_lan_title' => 'Zugriff aus lokalem Netzwerk erlauben (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => 'Für externe IPs oder LAN-Zugriff ist ein eigener Auth-Token Pflicht.',
+			'cli_api.lan_http_warning' => 'LAN-Verbindungen nutzen unverschlüsseltes HTTP. Bitte nur in vertrauenswürdigen Heimnetzen oder über ein VPN (z. B. Tailscale/SSH) verwenden.',
 			'cli_api.custom_token_label' => 'Eigener Auth-Token (optional für Loopback, Pflicht für LAN/Custom IP)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Token anzeigen / verbergen',
 			'cli_api.generate_token_tooltip' => 'Sicheren Zufalls-Token generieren',

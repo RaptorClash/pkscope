@@ -632,4 +632,49 @@ void main() {
       expect(received.any((e) => e.payload['dexId'] == 'second_dex'), isTrue);
     });
   });
+
+  group('resolveTuiConnectionOptions', () {
+    test('prefers explicit --token over POKEVAULT_TOKEN and falls back to env var', () {
+      final envWithToken = {AppIdentity.tokenEnvVar: 'env_secret_123'};
+
+      // Explicit --token beats POKEVAULT_TOKEN
+      final explicit = resolveTuiConnectionOptions(
+        hostOpt: '192.168.1.50',
+        portOpt: '60000',
+        tokenOpt: 'cli_token_456',
+        environment: envWithToken,
+      );
+      expect(explicit.overrideUri.toString(), 'http://192.168.1.50:60000');
+      expect(explicit.overrideToken, 'cli_token_456');
+
+      // Empty/null --token falls back to POKEVAULT_TOKEN
+      final fromEnv = resolveTuiConnectionOptions(
+        hostOpt: '192.168.1.50',
+        portOpt: null,
+        tokenOpt: '  ',
+        environment: envWithToken,
+      );
+      expect(
+        fromEnv.overrideUri.toString(),
+        'http://192.168.1.50:${AppIdentity.defaultApiPort}',
+      );
+      expect(fromEnv.overrideToken, 'env_secret_123');
+
+      // Port-only override defaults host to AppIdentity.defaultApiHost
+      final portOnly = resolveTuiConnectionOptions(
+        portOpt: '61234',
+        environment: const {},
+      );
+      expect(
+        portOnly.overrideUri.toString(),
+        'http://${AppIdentity.defaultApiHost}:61234',
+      );
+      expect(portOnly.overrideToken, isNull);
+
+      // No overrides -> null URI & null token (uses session discovery)
+      final autoDiscover = resolveTuiConnectionOptions(environment: const {});
+      expect(autoDiscover.overrideUri, isNull);
+      expect(autoDiscover.overrideToken, isNull);
+    });
+  });
 }

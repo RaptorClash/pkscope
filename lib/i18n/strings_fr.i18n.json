@@ -2488,6 +2488,7 @@
     "port_label": "Port (WS & REST)",
     "allow_lan_title": "Autoriser l'accès LAN (0.0.0.0)",
     "allow_lan_subtitle": "Un jeton personnalisé est requis pour les IP externes ou le LAN.",
+    "lan_http_warning": "Les connexions LAN utilisent HTTP non chiffré. À utiliser uniquement sur un réseau de confiance ou via un VPN (ex. Tailscale/SSH).",
     "custom_token_label": "Jeton personnalisé (optionnel en loopback, requis en LAN)",
     "toggle_token_visibility_tooltip": "Afficher / masquer le jeton",
     "generate_token_tooltip": "Générer un jeton aléatoire sécurisé",

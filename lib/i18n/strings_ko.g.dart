@@ -2531,6 +2531,7 @@ class _Translations$cli_api$ko extends Translations$cli_api$de {
 	@override String get port_label => '포트 (WS & REST)';
 	@override String get allow_lan_title => 'LAN 액세스 허용 (0.0.0.0)';
 	@override String get allow_lan_subtitle => '외부 IP 또는 LAN 액세스에는 사용자 지정 토큰이 필요합니다.';
+	@override String get lan_http_warning => 'LAN 연결은 암호화되지 않은 HTTP를 사용합니다. 신뢰할 수 있는 네트워크나 VPN(예: Tailscale/SSH)에서만 사용하세요.';
 	@override String get custom_token_label => '사용자 지정 토큰 (루프백은 선택, LAN은 필수)';
 	@override String get toggle_token_visibility_tooltip => '토큰 표시 / 숨기기';
 	@override String get generate_token_tooltip => '보안 랜덤 토큰 생성';
@@ -5040,6 +5041,7 @@ extension on TranslationsKo {
 			'cli_api.port_label' => '포트 (WS & REST)',
 			'cli_api.allow_lan_title' => 'LAN 액세스 허용 (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => '외부 IP 또는 LAN 액세스에는 사용자 지정 토큰이 필요합니다.',
+			'cli_api.lan_http_warning' => 'LAN 연결은 암호화되지 않은 HTTP를 사용합니다. 신뢰할 수 있는 네트워크나 VPN(예: Tailscale/SSH)에서만 사용하세요.',
 			'cli_api.custom_token_label' => '사용자 지정 토큰 (루프백은 선택, LAN은 필수)',
 			'cli_api.toggle_token_visibility_tooltip' => '토큰 표시 / 숨기기',
 			'cli_api.generate_token_tooltip' => '보안 랜덤 토큰 생성',

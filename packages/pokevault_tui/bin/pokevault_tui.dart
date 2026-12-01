@@ -45,18 +45,12 @@ Future<void> main(List<String> args) async {
   final noColor = (parsed['no-color'] as bool) || noColorEnv;
   final styleStr = parsed['style'] as String?;
   final pixelArtStr = parsed['pixel-art'] as String?;
-  final hostOpt = parsed['host'] as String?;
-  final portOpt = int.tryParse((parsed['port'] as String?) ?? '');
-  final tokenOpt = parsed['token'] as String?;
-  final overrideUri = (hostOpt != null || portOpt != null)
-      ? Uri(
-          scheme: 'http',
-          host: (hostOpt != null && hostOpt.trim().isNotEmpty)
-              ? hostOpt.trim()
-              : AppIdentity.defaultApiHost,
-          port: portOpt ?? AppIdentity.defaultApiPort,
-        )
-      : null;
+  final conn = resolveTuiConnectionOptions(
+    hostOpt: parsed['host'] as String?,
+    portOpt: parsed['port'] as String?,
+    tokenOpt: parsed['token'] as String?,
+    environment: Platform.environment,
+  );
 
   final cols = stdout.hasTerminal ? stdout.terminalColumns : 100;
   final rows = stdout.hasTerminal ? stdout.terminalLines : 30;
@@ -73,8 +67,8 @@ Future<void> main(List<String> args) async {
     noColorOverride: noColor,
     styleOverride: styleStr != null ? TuiStyle.fromId(styleStr) : null,
     pixelArtOverride: pixelArtStr != null ? TuiPixelArtMode.fromId(pixelArtStr) : null,
-    overrideApiUri: overrideUri,
-    overrideToken: tokenOpt,
+    overrideApiUri: conn.overrideUri,
+    overrideToken: conn.overrideToken,
     width: cols,
     height: rows,
     onAnsiFrame: (ansi) => stdout.write(ansi),

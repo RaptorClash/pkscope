@@ -2531,6 +2531,7 @@ class _Translations$cli_api$fr extends Translations$cli_api$de {
 	@override String get port_label => 'Port (WS & REST)';
 	@override String get allow_lan_title => 'Autoriser l\'accès LAN (0.0.0.0)';
 	@override String get allow_lan_subtitle => 'Un jeton personnalisé est requis pour les IP externes ou le LAN.';
+	@override String get lan_http_warning => 'Les connexions LAN utilisent HTTP non chiffré. À utiliser uniquement sur un réseau de confiance ou via un VPN (ex. Tailscale/SSH).';
 	@override String get custom_token_label => 'Jeton personnalisé (optionnel en loopback, requis en LAN)';
 	@override String get toggle_token_visibility_tooltip => 'Afficher / masquer le jeton';
 	@override String get generate_token_tooltip => 'Générer un jeton aléatoire sécurisé';
@@ -5040,6 +5041,7 @@ extension on TranslationsFr {
 			'cli_api.port_label' => 'Port (WS & REST)',
 			'cli_api.allow_lan_title' => 'Autoriser l\'accès LAN (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => 'Un jeton personnalisé est requis pour les IP externes ou le LAN.',
+			'cli_api.lan_http_warning' => 'Les connexions LAN utilisent HTTP non chiffré. À utiliser uniquement sur un réseau de confiance ou via un VPN (ex. Tailscale/SSH).',
 			'cli_api.custom_token_label' => 'Jeton personnalisé (optionnel en loopback, requis en LAN)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Afficher / masquer le jeton',
 			'cli_api.generate_token_tooltip' => 'Générer un jeton aléatoire sécurisé',

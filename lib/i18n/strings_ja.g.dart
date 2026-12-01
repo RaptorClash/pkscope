@@ -2531,6 +2531,7 @@ class _Translations$cli_api$ja extends Translations$cli_api$de {
 	@override String get port_label => 'ポート (WS & REST)';
 	@override String get allow_lan_title => 'LANアクセスを許可 (0.0.0.0)';
 	@override String get allow_lan_subtitle => '外部IPまたはLANアクセスにはカスタムトークンが必要です。';
+	@override String get lan_http_warning => 'LAN接続は暗号化されていないHTTPを使用します。信頼できるネットワークまたはVPN（Tailscale/SSHなど）経由でのみ使用してください。';
 	@override String get custom_token_label => 'カスタムトークン (ループバックでは任意、LANでは必須)';
 	@override String get toggle_token_visibility_tooltip => 'トークンの表示 / 非表示';
 	@override String get generate_token_tooltip => '安全なランダムトークンを生成';
@@ -5040,6 +5041,7 @@ extension on TranslationsJa {
 			'cli_api.port_label' => 'ポート (WS & REST)',
 			'cli_api.allow_lan_title' => 'LANアクセスを許可 (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => '外部IPまたはLANアクセスにはカスタムトークンが必要です。',
+			'cli_api.lan_http_warning' => 'LAN接続は暗号化されていないHTTPを使用します。信頼できるネットワークまたはVPN（Tailscale/SSHなど）経由でのみ使用してください。',
 			'cli_api.custom_token_label' => 'カスタムトークン (ループバックでは任意、LANでは必須)',
 			'cli_api.toggle_token_visibility_tooltip' => 'トークンの表示 / 非表示',
 			'cli_api.generate_token_tooltip' => '安全なランダムトークンを生成',

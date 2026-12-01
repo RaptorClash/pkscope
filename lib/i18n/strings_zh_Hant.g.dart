@@ -2531,6 +2531,7 @@ class Translations$cli_api$zh_Hant extends Translations$cli_api$de {
 	@override String get port_label => '連接埠 (WS 與 REST)';
 	@override String get allow_lan_title => '允許區域網路存取 (0.0.0.0)';
 	@override String get allow_lan_subtitle => '外部 IP 或區域網路存取必須設定自訂驗證權杖。';
+	@override String get lan_http_warning => '區網連線使用未加密的 HTTP。請僅在受信任的網路或透過 VPN（如 Tailscale/SSH）使用。';
 	@override String get custom_token_label => '自訂權杖 (本機迴路可選，區域網路/自訂 IP 必填)';
 	@override String get toggle_token_visibility_tooltip => '顯示 / 隱藏權杖';
 	@override String get generate_token_tooltip => '產生安全隨機權杖';
@@ -5040,6 +5041,7 @@ extension on TranslationsZhHant {
 			'cli_api.port_label' => '連接埠 (WS 與 REST)',
 			'cli_api.allow_lan_title' => '允許區域網路存取 (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => '外部 IP 或區域網路存取必須設定自訂驗證權杖。',
+			'cli_api.lan_http_warning' => '區網連線使用未加密的 HTTP。請僅在受信任的網路或透過 VPN（如 Tailscale/SSH）使用。',
 			'cli_api.custom_token_label' => '自訂權杖 (本機迴路可選，區域網路/自訂 IP 必填)',
 			'cli_api.toggle_token_visibility_tooltip' => '顯示 / 隱藏權杖',
 			'cli_api.generate_token_tooltip' => '產生安全隨機權杖',

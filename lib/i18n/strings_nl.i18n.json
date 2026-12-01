@@ -2488,6 +2488,7 @@
     "port_label": "Poort (WS & REST)",
     "allow_lan_title": "LAN-toegang toestaan (0.0.0.0)",
     "allow_lan_subtitle": "Externe IP's of LAN-toegang vereisen een eigen auth-token.",
+    "lan_http_warning": "LAN-verbindingen gebruiken onversleuteld HTTP. Gebruik dit alleen op vertrouwde netwerken of via een VPN (bijv. Tailscale/SSH).",
     "custom_token_label": "Eigen auth-token (optioneel voor loopback, verplicht voor LAN)",
     "toggle_token_visibility_tooltip": "Token tonen / verbergen",
     "generate_token_tooltip": "Veilig willekeurig token genereren",

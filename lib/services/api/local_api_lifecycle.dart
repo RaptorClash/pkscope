@@ -47,6 +47,20 @@ class LocalApiLifecycle extends ChangeNotifier {
   }
 
   @visibleForTesting
+  void setConfigForTesting({
+    String? host,
+    int? port,
+    bool? allowLan,
+    String? customToken,
+  }) {
+    if (host != null) _host = host;
+    if (port != null) _port = port;
+    if (allowLan != null) _allowLan = allowLan;
+    if (customToken != null) _customToken = customToken;
+    notifyListeners();
+  }
+
+  @visibleForTesting
   void resetForTesting() {
     _backend?.dispose();
     _backend = null;

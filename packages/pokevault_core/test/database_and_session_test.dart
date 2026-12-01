@@ -313,7 +313,9 @@ void main() {
     test('reconnects automatically across server restarts and delivers new events', () async {
       final store = ServerSessionStore(databaseDirectory: tempDir.path);
       final received = <ApiEvent>[];
+      final firstEventReceived = Completer<void>();
       final secondConnected = Completer<void>();
+      final activeSockets = <WebSocket>[];
 
       Future<HttpServer> startWsServer(String token, String eventDexId, {bool signalOnConnect = false}) async {
         final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -327,6 +329,7 @@ void main() {
           }
           if (req.uri.path == '/ws' && WebSocketTransformer.isUpgradeRequest(req)) {
             final ws = await WebSocketTransformer.upgrade(req);
+            activeSockets.add(ws);
             if (signalOnConnect && !secondConnected.isCompleted) {
               secondConnected.complete();
             }
@@ -337,11 +340,6 @@ void main() {
                 payload: {'dexId': eventDexId},
               ).toJsonString(),
             );
-            // Keep socket open briefly or close after sending on first server
-            if (!signalOnConnect) {
-              await Future<void>.delayed(const Duration(milliseconds: 30));
-              await ws.close();
-            }
           } else {
             req.response.statusCode = 404;
             await req.response.close();
@@ -363,26 +361,181 @@ void main() {
       final client = (await PokeVaultApiClient.discover(databaseDirectory: tempDir.path))!;
       addTearDown(client.close);
 
+      var reconnectCalls = 0;
+      String? lastReconnectedToken;
       final sub = client
           .connectEventsWithReconnect(
             databaseDirectory: tempDir.path,
             initialBackoff: const Duration(milliseconds: 40),
             maxBackoff: const Duration(milliseconds: 80),
+            onReconnected: (_, tok) {
+              reconnectCalls++;
+              lastReconnectedToken = tok;
+            },
           )
-          .listen(received.add);
+          .listen((ev) {
+            received.add(ev);
+            if (ev.payload['dexId'] == 'dex_first' && !firstEventReceived.isCompleted) {
+              firstEventReceived.complete();
+            }
+          });
       addTearDown(sub.cancel);
 
-      // Wait until first event received, then restart server on new port/token
-      await Future<void>.delayed(const Duration(milliseconds: 120));
+      // Wait until first event received; onReconnected must NOT have fired on initial connect
+      await firstEventReceived.future.timeout(const Duration(seconds: 3));
       expect(received.any((e) => e.payload['dexId'] == 'dex_first'), isTrue);
+      expect(reconnectCalls, 0);
+
+      for (final ws in activeSockets) {
+        await ws.close();
+      }
+      activeSockets.clear();
       await srv1.close(force: true);
 
       final srv2 = await startWsServer('tok_2', 'dex_second', signalOnConnect: true);
-      addTearDown(() => srv2.close(force: true));
+      addTearDown(() async {
+        for (final ws in activeSockets) {
+          await ws.close();
+        }
+        await srv2.close(force: true);
+      });
 
       await secondConnected.future.timeout(const Duration(seconds: 3));
       await Future<void>.delayed(const Duration(milliseconds: 60));
       expect(received.any((e) => e.payload['dexId'] == 'dex_second'), isTrue);
+      expect(reconnectCalls, 1);
+      expect(lastReconnectedToken, 'tok_2');
+    });
+  });
+
+  group('CoreDexEntryBuilder', () {
+    test('expands base, regional, mega, gmax, gender, and glitch forms accurately', () {
+      final charizard = Pokemon(
+        id: 6,
+        nameDe: 'Glurak',
+        nameEn: 'Charizard',
+        names: const {'de': 'Glurak', 'en': 'Charizard'},
+        hasGenderDifferences: false,
+        genderRate: 1,
+        captureRate: 45,
+        evolutionChainId: 2,
+        eggGroups: const ['Monster', 'Dragon'],
+        weight: 90.5,
+        speed: 100,
+        forms: [
+          PokemonForm(
+            name: 'normal',
+            formType: 'normal',
+            minGen: 1,
+            imageId: 6,
+            types: const ['Fire', 'Flying'],
+            exclusiveRegions: const [],
+          ),
+          PokemonForm(
+            name: 'mega_x',
+            formType: 'mega',
+            minGen: 6,
+            imageId: 10034,
+            types: const ['Fire', 'Dragon'],
+            exclusiveRegions: const [],
+          ),
+          PokemonForm(
+            name: 'gmax',
+            formType: 'gmax',
+            minGen: 8,
+            imageId: 10196,
+            types: const ['Fire', 'Flying'],
+            exclusiveRegions: const [],
+          ),
+        ],
+      );
+      final pikachu = Pokemon(
+        id: 25,
+        nameDe: 'Pikachu',
+        nameEn: 'Pikachu',
+        names: const {'de': 'Pikachu', 'en': 'Pikachu'},
+        hasGenderDifferences: true,
+        genderRate: 4,
+        captureRate: 190,
+        evolutionChainId: 10,
+        eggGroups: const ['Field'],
+        weight: 6.0,
+        speed: 90,
+        forms: const [],
+      );
+      final rattata = Pokemon(
+        id: 19,
+        nameDe: 'Rattfratz',
+        nameEn: 'Rattata',
+        names: const {'de': 'Rattfratz', 'en': 'Rattata'},
+        hasGenderDifferences: false,
+        genderRate: 4,
+        captureRate: 255,
+        evolutionChainId: 7,
+        eggGroups: const ['Field'],
+        weight: 3.5,
+        speed: 72,
+        forms: [
+          PokemonForm(
+            name: 'normal',
+            formType: 'normal',
+            minGen: 1,
+            imageId: 19,
+            types: const ['Normal'],
+            exclusiveRegions: const [],
+          ),
+          PokemonForm(
+            name: 'alola',
+            formType: 'regional',
+            minGen: 7,
+            imageId: 10091,
+            types: const ['Dark', 'Normal'],
+            exclusiveRegions: const [],
+          ),
+          PokemonForm(
+            name: 'vc_glitch',
+            formType: 'other',
+            minGen: 1,
+            imageId: 19,
+            types: const ['Normal'],
+            exclusiveRegions: const [],
+          ),
+        ],
+      );
+
+      final allFormsDex = UserDex(
+        id: 'd_all',
+        title: 'All Forms',
+        region: 'national_overall',
+        includeGenders: true,
+        includeRegional: true,
+        includeMega: true,
+        includeGMax: true,
+        includeOther: true,
+        includeGlitch: false,
+        isShinyDex: false,
+        caughtIds: const ['6_mega_x', '25_m'],
+        shinyIds: const ['6_normal'],
+      );
+
+      final entries = CoreDexEntryBuilder.buildEntries(
+        allFormsDex,
+        [charizard, pikachu, rattata],
+      );
+      final uids = entries.map((e) => e.uniqueId).toList();
+      expect(
+        uids,
+        containsAll(['6', '6_mega_x', '6_gmax', '25_m', '25_f', '19', '19_alola']),
+      );
+      expect(uids, isNot(contains('19_vc_glitch')));
+
+      final charizardBase = entries.firstWhere((e) => e.uniqueId == '6');
+      expect(charizardBase.isShinyIn(allFormsDex), isTrue);
+      expect(charizardBase.isCaughtIn(allFormsDex), isFalse);
+
+      final megaX = entries.firstWhere((e) => e.uniqueId == '6_mega_x');
+      expect(megaX.isCaughtIn(allFormsDex), isTrue);
+      expect(megaX.displayName('en'), 'Charizard (Mega X)');
     });
   });
 

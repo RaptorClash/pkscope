@@ -2488,6 +2488,7 @@
     "port_label": "Порт (WS и REST)",
     "allow_lan_title": "Разрешить доступ по LAN (0.0.0.0)",
     "allow_lan_subtitle": "Для внешних IP или LAN требуется свой токен авторизации.",
+    "lan_http_warning": "Подключения по LAN используют незашифрованный HTTP. Используйте только в доверенных сетях или через VPN (например, Tailscale/SSH).",
     "custom_token_label": "Свой токен (необязательно для loopback, обязателен для LAN)",
     "toggle_token_visibility_tooltip": "Показать / скрыть токен",
     "generate_token_tooltip": "Сгенерировать надёжный случайный токен",

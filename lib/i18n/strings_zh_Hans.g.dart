@@ -2531,6 +2531,7 @@ class Translations$cli_api$zh_Hans extends Translations$cli_api$de {
 	@override String get port_label => '端口 (WS 与 REST)';
 	@override String get allow_lan_title => '允许局域网访问 (0.0.0.0)';
 	@override String get allow_lan_subtitle => '外部 IP 或局域网访问必须设置自定义认证令牌。';
+	@override String get lan_http_warning => '局域网连接使用未加密的 HTTP。请仅在受信任的网络或通过 VPN（如 Tailscale/SSH）使用。';
 	@override String get custom_token_label => '自定义令牌 (回环地址可选，局域网/自定义 IP 必填)';
 	@override String get toggle_token_visibility_tooltip => '显示 / 隐藏令牌';
 	@override String get generate_token_tooltip => '生成安全随机令牌';
@@ -5040,6 +5041,7 @@ extension on TranslationsZhHans {
 			'cli_api.port_label' => '端口 (WS 与 REST)',
 			'cli_api.allow_lan_title' => '允许局域网访问 (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => '外部 IP 或局域网访问必须设置自定义认证令牌。',
+			'cli_api.lan_http_warning' => '局域网连接使用未加密的 HTTP。请仅在受信任的网络或通过 VPN（如 Tailscale/SSH）使用。',
 			'cli_api.custom_token_label' => '自定义令牌 (回环地址可选，局域网/自定义 IP 必填)',
 			'cli_api.toggle_token_visibility_tooltip' => '显示 / 隐藏令牌',
 			'cli_api.generate_token_tooltip' => '生成安全随机令牌',
