@@ -9,6 +9,9 @@ void main() {
       expect(AppIdentity.appName, isNotEmpty);
       expect(AppIdentity.cliCommand, isNotEmpty);
       expect(AppIdentity.tuiCommand, isNotEmpty);
+      expect(AppIdentity.guiWindowsExe, 'PokeVault.exe');
+      expect(AppIdentity.guiLinuxBin, 'PokeVault');
+      expect(AppIdentity.guiMacosApp, 'PokeVault.app');
       expect(AppIdentity.envPrefix, isNotEmpty);
       expect(AppIdentity.defaultApiHost, '127.0.0.1');
       expect(AppIdentity.defaultApiPort, inInclusiveRange(1024, 65535));

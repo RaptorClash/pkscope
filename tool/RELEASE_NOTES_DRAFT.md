@@ -6,6 +6,7 @@
 * **Multi-Hunt Dashboard:** Track and control multiple Shiny Hunts side-by-side with per-hunt auto-counter rules, live slot assignment, paused-hunt filtering, and direct hunt creation.
 * **The Multi-Language Core & 13 Supported Languages:** Decoupled UI language from Pokémon franchise language (e.g., German UI with English or Japanese Pokémon names), full UI localization across 13 languages, an expanded `pokedex.sqlite` covering 1,025+ Pokémon in 9 franchise languages, and an automated multi-engine translation pipeline (`tool/translate_all.py` & `tool/translate_release_notes.py`).
 * **Interactive v1.7 Tutorials:** New platform-aware interactive guides and demo previews for the Desktop/Mobile Scanner, Multi-Hunt Dashboard, and Shiny Auto-Counter.
+* **CLI (`pokevault`), Multi-Style Terminal UI (`pokevault-tui`) & Local Live-API:** Cross-platform native CLI (`--json`, interactive `shell` REPL, bulk/range marking, custom aliases, shell completions, and `install-path`) and a double-buffered ANSI TUI with 4 render profiles (`modern`, `purist`, `classic`, `high-contrast`), SGR mouse support, optional half-block pixel art, and 13-language localization. Powered by an authenticated local REST & WebSocket API (`127.0.0.1` loopback by default with 256-bit Bearer token, opt-in LAN mode, and live SQLite WAL sync), plus standalone headless CLI/TUI release archives for Windows & Linux.
 
 **Improvements & Bug Fixes**
 * **Cleaned Documentation Structure:** All multi-lingual documentation moved into organized `locales/` subdirectories.

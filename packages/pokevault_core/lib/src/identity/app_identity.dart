@@ -11,9 +11,9 @@ class AppIdentity {
 
   static const String cliCommand = 'pokevault';
   static const String tuiCommand = 'pokevault-tui';
-  static const String guiWindowsExe = 'pokevault.exe';
-  static const String guiLinuxBin = 'pokevault';
-  static const String guiMacosApp = 'pokevault.app';
+  static const String guiWindowsExe = 'PokeVault.exe';
+  static const String guiLinuxBin = 'PokeVault';
+  static const String guiMacosApp = 'PokeVault.app';
 
   static const String envPrefix = 'POKEVAULT';
   static const String dbDirEnvVar = '${envPrefix}_DB_DIR';

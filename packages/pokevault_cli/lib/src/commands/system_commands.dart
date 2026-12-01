@@ -115,6 +115,7 @@ class GuiCommand extends Command<int> {
     ctx,
     Platform.isWindows ? AppIdentity.guiWindowsExe : AppIdentity.guiLinuxBin,
     fallbackHint: 'flutter run',
+    searchParentWhenInBin: true,
   );
 }
 
@@ -132,7 +133,87 @@ class TuiCommand extends Command<int> {
     Platform.isWindows ? '${AppIdentity.tuiCommand}.exe' : AppIdentity.tuiCommand,
     fallbackHint: 'dart run packages/pokevault_tui/bin/pokevault_tui.dart',
     inheritStdio: true,
+    searchParentWhenInBin: false,
   );
+}
+
+List<String> _buildSiblingSearchDirs({
+  required String? envBinDir,
+  required String exeDir,
+  required bool searchParentWhenInBin,
+  required bool isCaseInsensitive,
+}) {
+  String canonical(String path) {
+    final normalized = p.normalize(p.absolute(path));
+    return isCaseInsensitive ? normalized.toLowerCase() : normalized;
+  }
+
+  final searchDirs = <String>[];
+  final seenDirs = <String>{};
+  void addDir(String dir) {
+    final trimmed = dir.trim();
+    if (trimmed.isEmpty) return;
+    final key = canonical(trimmed);
+    if (seenDirs.add(key)) {
+      searchDirs.add(trimmed);
+    }
+  }
+
+  void addBinAware(String dir) {
+    final trimmed = dir.trim();
+    if (trimmed.isEmpty) return;
+    if (searchParentWhenInBin && p.basename(trimmed).toLowerCase() == 'bin') {
+      addDir(Directory(trimmed).parent.path);
+    }
+    addDir(trimmed);
+  }
+
+  addBinAware(envBinDir ?? '');
+  addBinAware(exeDir);
+  return searchDirs;
+}
+
+/// Resolves a sibling (or parent-root, when running inside `bin/`) executable
+/// without ever returning the currently running [resolvedExecutable] itself.
+File? resolveSiblingBinary(
+  String binaryName, {
+  String? envBinDir,
+  String? resolvedExecutable,
+  bool searchParentWhenInBin = false,
+  bool? caseInsensitiveFs,
+}) {
+  final isCaseInsensitive = caseInsensitiveFs ?? Platform.isWindows;
+  String canonical(String path) {
+    final normalized = p.normalize(p.absolute(path));
+    return isCaseInsensitive ? normalized.toLowerCase() : normalized;
+  }
+
+  final exePath = resolvedExecutable ?? Platform.resolvedExecutable;
+  final exeCanonical = canonical(exePath);
+  final exeDir = File(exePath).parent.path;
+
+  final searchDirs = _buildSiblingSearchDirs(
+    envBinDir: envBinDir,
+    exeDir: exeDir,
+    searchParentWhenInBin: searchParentWhenInBin,
+    isCaseInsensitive: isCaseInsensitive,
+  );
+
+  for (final dir in searchDirs) {
+    final f = File(p.join(dir, binaryName));
+    if (!f.existsSync()) continue;
+    if (canonical(f.path) == exeCanonical) continue;
+    // On case-insensitive filesystems (Windows), `bin/pokevault.exe` must not
+    // masquerade as `PokeVault.exe` when `PokeVault.exe` is absent from `<root>`.
+    if (isCaseInsensitive && p.basename(dir).toLowerCase() == 'bin') {
+      final hasExactEntry = Directory(dir)
+          .listSync(followLinks: false)
+          .any((e) => p.basename(e.path) == binaryName);
+      if (!hasExactEntry) continue;
+    }
+    return f;
+  }
+  return null;
 }
 
 Future<int> _launchSibling(
@@ -140,29 +221,29 @@ Future<int> _launchSibling(
   String binaryName, {
   required String fallbackHint,
   bool inheritStdio = false,
+  bool searchParentWhenInBin = false,
 }) async {
   final envBinDir = Platform.environment['POKEVAULT_BIN_DIR']?.trim() ?? '';
   final exeDir = File(Platform.resolvedExecutable).parent.path;
-  final searchDirs = <String>[
-    if (envBinDir.isNotEmpty) envBinDir,
-    exeDir,
-  ];
-  File? candidate;
-  for (final dir in searchDirs) {
-    final f = File(p.join(dir, binaryName));
-    if (f.existsSync()) {
-      candidate = f;
-      break;
-    }
-  }
+  final candidate = resolveSiblingBinary(
+    binaryName,
+    envBinDir: envBinDir,
+    searchParentWhenInBin: searchParentWhenInBin,
+  );
   if (candidate == null) {
+    final searched = _buildSiblingSearchDirs(
+      envBinDir: envBinDir,
+      exeDir: exeDir,
+      searchParentWhenInBin: searchParentWhenInBin,
+      isCaseInsensitive: Platform.isWindows,
+    );
     final exeBase = p.basename(Platform.resolvedExecutable).toLowerCase();
     final isDevDart = exeBase == 'dart' || exeBase == 'dart.exe';
     ctx.err.writeln(
       isDevDart
           ? 'Could not find "$binaryName" (running via Dart SDK). '
                 'Set POKEVAULT_BIN_DIR or run in dev mode: $fallbackHint'
-          : 'Could not find "$binaryName" in ${searchDirs.join(', ')}. '
+          : 'Could not find "$binaryName" in ${searched.join(', ')}. '
                 'In dev mode run: $fallbackHint',
     );
     return 1;

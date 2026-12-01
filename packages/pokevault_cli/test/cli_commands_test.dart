@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:pokevault_cli/pokevault_cli.dart';
+import 'package:pokevault_cli/src/commands/system_commands.dart' show resolveSiblingBinary;
 import 'package:pokevault_core/pokevault_core.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:test/test.dart';
@@ -1028,6 +1029,87 @@ void main() {
         err: StringBuffer(),
       );
       expect(await nestedCtx.dispatchNested(['dex', 'show']), 64);
+    });
+
+    test('resolveSiblingBinary resolves parent GUI binary from bin/, supports POKEVAULT_BIN_DIR, and prevents self-launch', () {
+      final rootDir = Directory.systemTemp.createTempSync('pokevault_sibling_test_');
+      addTearDown(() => rootDir.deleteSync(recursive: true));
+
+      final binDir = Directory(p.join(rootDir.path, 'bin'))..createSync(recursive: true);
+      final guiWin = File(p.join(rootDir.path, AppIdentity.guiWindowsExe))..writeAsStringSync('');
+      final guiLinux = File(p.join(rootDir.path, AppIdentity.guiLinuxBin))..writeAsStringSync('');
+      final cliWin = File(p.join(binDir.path, '${AppIdentity.cliCommand}.exe'))..writeAsStringSync('');
+      final cliLinux = File(p.join(binDir.path, AppIdentity.cliCommand))..writeAsStringSync('');
+      final tuiWin = File(p.join(binDir.path, '${AppIdentity.tuiCommand}.exe'))..writeAsStringSync('');
+
+      // Windows release bundle: CLI in <root>/bin/pokevault.exe finds <root>/PokeVault.exe
+      final resolvedGuiWin = resolveSiblingBinary(
+        AppIdentity.guiWindowsExe,
+        resolvedExecutable: cliWin.path,
+        searchParentWhenInBin: true,
+        caseInsensitiveFs: true,
+      );
+      expect(resolvedGuiWin?.path, equals(guiWin.path));
+
+      // Linux release bundle: CLI in <root>/bin/pokevault finds <root>/PokeVault
+      final resolvedGuiLinux = resolveSiblingBinary(
+        AppIdentity.guiLinuxBin,
+        resolvedExecutable: cliLinux.path,
+        searchParentWhenInBin: true,
+        caseInsensitiveFs: false,
+      );
+      expect(resolvedGuiLinux?.path, equals(guiLinux.path));
+
+      // POKEVAULT_BIN_DIR pointing to <root>/bin also resolves parent GUI binary
+      final resolvedViaEnv = resolveSiblingBinary(
+        AppIdentity.guiWindowsExe,
+        envBinDir: binDir.path,
+        resolvedExecutable: p.join(rootDir.path, 'other', 'dart.exe'),
+        searchParentWhenInBin: true,
+        caseInsensitiveFs: true,
+      );
+      expect(resolvedViaEnv?.path, equals(guiWin.path));
+
+      // Self-launch guard: never return resolvedExecutable itself (including case-insensitive Windows match)
+      final isolatedDir = Directory(p.join(rootDir.path, 'isolated', 'bin'))..createSync(recursive: true);
+      final isolatedCli = File(p.join(isolatedDir.path, 'pokevault.exe'))..writeAsStringSync('');
+      expect(
+        resolveSiblingBinary(
+          'pokevault.exe',
+          resolvedExecutable: isolatedCli.path,
+          searchParentWhenInBin: true,
+          caseInsensitiveFs: true,
+        ),
+        isNull,
+      );
+      expect(
+        resolveSiblingBinary(
+          'PokeVault.exe',
+          resolvedExecutable: isolatedCli.path,
+          searchParentWhenInBin: true,
+          caseInsensitiveFs: true,
+        ),
+        isNull,
+      );
+      expect(
+        resolveSiblingBinary(
+          AppIdentity.guiWindowsExe,
+          envBinDir: isolatedDir.path,
+          resolvedExecutable: p.join(rootDir.path, 'other', 'dart.exe'),
+          searchParentWhenInBin: true,
+          caseInsensitiveFs: true,
+        ),
+        isNull,
+      );
+
+      // TUI sibling remains resolved inside bin/ when searchParentWhenInBin is false
+      final resolvedTui = resolveSiblingBinary(
+        '${AppIdentity.tuiCommand}.exe',
+        resolvedExecutable: cliWin.path,
+        searchParentWhenInBin: false,
+        caseInsensitiveFs: true,
+      );
+      expect(resolvedTui?.path, equals(tuiWin.path));
     });
   });
 }
