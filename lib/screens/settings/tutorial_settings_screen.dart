@@ -330,6 +330,8 @@ class TutorialSettingsScreen extends StatelessWidget {
         );
         break;
       case 'module_backup_sync':
+      case 'module_languages':
+      case 'module_automation':
         if (Navigator.of(context).canPop()) {
           Navigator.of(context).pop();
         } else {
@@ -377,6 +379,22 @@ class TutorialSettingsScreen extends StatelessWidget {
             final tut = Provider.of<TutorialProvider>(context, listen: false);
             tut.markFeatureAsSeen('cloud_sync');
             tut.markFeatureAsSeen('data_backup');
+          } catch (_) {}
+          Navigator.of(context).pop();
+        };
+      case 'module_languages':
+        return () {
+          try {
+            Provider.of<TutorialProvider>(context, listen: false)
+                .markFeatureAsSeen('language_settings_tour');
+          } catch (_) {}
+          Navigator.of(context).pop();
+        };
+      case 'module_automation':
+        return () {
+          try {
+            Provider.of<TutorialProvider>(context, listen: false)
+                .markFeatureAsSeen('local_api_automation_tour');
           } catch (_) {}
           Navigator.of(context).pop();
         };

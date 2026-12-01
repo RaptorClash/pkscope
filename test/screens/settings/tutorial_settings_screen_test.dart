@@ -174,10 +174,10 @@ void main() {
       );
     }
 
-    testWidgets('Renders header with v1.7 tour button (no v1.6) and all 12 platform-visible chapters', (
+    testWidgets('Renders header with v1.7 tour button (no v1.6) and all 14 platform-visible chapters', (
       WidgetTester tester,
     ) async {
-      tester.view.physicalSize = const Size(800, 2200);
+      tester.view.physicalSize = const Size(800, 2600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
@@ -188,7 +188,7 @@ void main() {
       expect(find.text(t.tutorial_v17_tour_btn), findsOneWidget);
       expect(find.text(t.tutorial_v16_tour_btn), findsNothing);
       expect(find.textContaining('zurücksetzen'), findsWidgets);
-      expect(find.text('12 Kapitel'), findsOneWidget);
+      expect(find.text('14 Kapitel'), findsOneWidget);
 
       // Check that chapters appear (e.g., Home, Boxen, Shiny Hunt, Backup, Multi-Hunt & Auto-Counter)
       expect(find.textContaining('Sammlung'), findsWidgets);
