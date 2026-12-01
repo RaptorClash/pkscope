@@ -7440,6 +7440,78 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: '{count} Kapitel'
 	String get tutorial_chapters_count => '{count} Kapitel';
 
+	/// de: '13. Sprachen & Pokémon-Namen'
+	String get tutorial_chapter_languages_title => '13. Sprachen & Pokémon-Namen';
+
+	/// de: 'App-Oberfläche und Pokémon-Namen unabhängig in bis zu 13 Sprachen kombinieren.'
+	String get tutorial_chapter_languages_desc => 'App-Oberfläche und Pokémon-Namen unabhängig in bis zu 13 Sprachen kombinieren.';
+
+	/// de: 'Zwei getrennte Spracheinstellungen'
+	String get tutorial_lang_demo_split_title => 'Zwei getrennte Spracheinstellungen';
+
+	/// de: 'Du kannst die App-Sprache (Menüs & Dialoge) komplett unabhängig von der Pokémon-Sprache (Namen, Formen & Bänder) festlegen.'
+	String get tutorial_lang_demo_split_text => 'Du kannst die App-Sprache (Menüs & Dialoge) komplett unabhängig von der Pokémon-Sprache (Namen, Formen & Bänder) festlegen.';
+
+	/// de: '13 App-Sprachen auf einen Tipp'
+	String get tutorial_lang_demo_ui_title => '13 App-Sprachen auf einen Tipp';
+
+	/// de: 'Wechsle die Benutzeroberfläche live in den Einstellungen zwischen Deutsch, Englisch, Französisch, Spanisch, Italienisch, Japanisch, Koreanisch, Chinesisch, Portugiesisch, Niederländisch, Polnisch oder Russisch.'
+	String get tutorial_lang_demo_ui_text => 'Wechsle die Benutzeroberfläche live in den Einstellungen zwischen Deutsch, Englisch, Französisch, Spanisch, Italienisch, Japanisch, Koreanisch, Chinesisch, Portugiesisch, Niederländisch, Polnisch oder Russisch.';
+
+	/// de: '9 Franchise-Sprachen & Auto-Modus'
+	String get tutorial_lang_demo_pokemon_title => '9 Franchise-Sprachen & Auto-Modus';
+
+	/// de: 'Spiele mit deutscher App, aber japanischen oder englischen Pokémon-Namen – oder nutze „Auto“, um automatisch die gewählte App-Sprache zu übernehmen.'
+	String get tutorial_lang_demo_pokemon_text => 'Spiele mit deutscher App, aber japanischen oder englischen Pokémon-Namen – oder nutze „Auto“, um automatisch die gewählte App-Sprache zu übernehmen.';
+
+	/// de: 'Mehrsprachige Suche & Scanner'
+	String get tutorial_lang_demo_search_title => 'Mehrsprachige Suche & Scanner';
+
+	/// de: 'Die Suche im Pokédex, in der CLI und im OCR-Scanner versteht Pokémon-Namen über Sprachgrenzen hinweg.'
+	String get tutorial_lang_demo_search_text => 'Die Suche im Pokédex, in der CLI und im OCR-Scanner versteht Pokémon-Namen über Sprachgrenzen hinweg.';
+
+	/// de: '13 UI-Sprachen · 9 Pokémon-Sprachen'
+	String get tutorial_demo_languages_badge_title => '13 UI-Sprachen · 9 Pokémon-Sprachen';
+
+	/// de: 'z. B. Deutsche App + Japanische / Englische Namen'
+	String get tutorial_demo_languages_badge_subtitle => 'z. B. Deutsche App + Japanische / Englische Namen';
+
+	/// de: '14. Local API, CLI, TUI & Lua'
+	String get tutorial_chapter_automation_title => '14. Local API, CLI, TUI & Lua';
+
+	/// de: 'Emulatoren, Terminal-UI und Skripte sicher mit PokéVault synchronisieren.'
+	String get tutorial_chapter_automation_desc => 'Emulatoren, Terminal-UI und Skripte sicher mit PokéVault synchronisieren.';
+
+	/// de: 'Sicherer Local Live-API Server'
+	String get tutorial_auto_api_demo_server_title => 'Sicherer Local Live-API Server';
+
+	/// de: 'Der lokale REST- & WebSocket-Server lauscht standardmäßig nur auf 127.0.0.1:59123 und schützt jede Mutation mit einem 256-Bit-Bearer-Token.'
+	String get tutorial_auto_api_demo_server_text => 'Der lokale REST- & WebSocket-Server lauscht standardmäßig nur auf 127.0.0.1:59123 und schützt jede Mutation mit einem 256-Bit-Bearer-Token.';
+
+	/// de: 'PokéVault CLI (pokevault)'
+	String get tutorial_auto_api_demo_cli_title => 'PokéVault CLI (pokevault)';
+
+	/// de: 'Steuere Dexe, Fänge, Shiny-Hunts und Exporte direkt im Terminal. Läuft die App, aktualisiert die GUI live – sonst greift die CLI direkt auf SQLite (WAL) zu.'
+	String get tutorial_auto_api_demo_cli_text => 'Steuere Dexe, Fänge, Shiny-Hunts und Exporte direkt im Terminal. Läuft die App, aktualisiert die GUI live – sonst greift die CLI direkt auf SQLite (WAL) zu.';
+
+	/// de: 'Terminal-Dashboard (pokevault-tui)'
+	String get tutorial_auto_api_demo_tui_title => 'Terminal-Dashboard (pokevault-tui)';
+
+	/// de: 'Die interaktive Terminal-UI bietet 4 Darstellungsstile (Modern, Purist, Classic, High-Contrast), Maus-Unterstützung und Live-Sync über WebSocket.'
+	String get tutorial_auto_api_demo_tui_text => 'Die interaktive Terminal-UI bietet 4 Darstellungsstile (Modern, Purist, Classic, High-Contrast), Maus-Unterstützung und Live-Sync über WebSocket.';
+
+	/// de: 'Emulator-Lua-Tracker (Gen 1–5)'
+	String get tutorial_auto_api_demo_lua_title => 'Emulator-Lua-Tracker (Gen 1–5)';
+
+	/// de: 'Lade tool/pokevault_tracker.lua in mGBA, BizHawk oder DeSmuME, um Encounter, Phasen-Shinys und Fänge sprachunabhängig direkt aus dem RAM zu senden.'
+	String get tutorial_auto_api_demo_lua_text => 'Lade tool/pokevault_tracker.lua in mGBA, BizHawk oder DeSmuME, um Encounter, Phasen-Shinys und Fänge sprachunabhängig direkt aus dem RAM zu senden.';
+
+	/// de: 'REST :59123 · CLI · TUI · Lua'
+	String get tutorial_demo_automation_badge_title => 'REST :59123 · CLI · TUI · Lua';
+
+	/// de: 'Loopback-Token-Schutz, Multi-Instanz & Live-Sync'
+	String get tutorial_demo_automation_badge_subtitle => 'Loopback-Token-Schutz, Multi-Instanz & Live-Sync';
+
 	late final Translations$cli_api$de cli_api = Translations$cli_api$de.internal(_root);
 }
 
@@ -10012,6 +10084,30 @@ extension on Translations {
 			'multi_hunt_slot_default_suffix' => ' (Standard)',
 			'tutorial_steps_count' => '{count} Schritte',
 			'tutorial_chapters_count' => '{count} Kapitel',
+			'tutorial_chapter_languages_title' => '13. Sprachen & Pokémon-Namen',
+			'tutorial_chapter_languages_desc' => 'App-Oberfläche und Pokémon-Namen unabhängig in bis zu 13 Sprachen kombinieren.',
+			'tutorial_lang_demo_split_title' => 'Zwei getrennte Spracheinstellungen',
+			'tutorial_lang_demo_split_text' => 'Du kannst die App-Sprache (Menüs & Dialoge) komplett unabhängig von der Pokémon-Sprache (Namen, Formen & Bänder) festlegen.',
+			'tutorial_lang_demo_ui_title' => '13 App-Sprachen auf einen Tipp',
+			'tutorial_lang_demo_ui_text' => 'Wechsle die Benutzeroberfläche live in den Einstellungen zwischen Deutsch, Englisch, Französisch, Spanisch, Italienisch, Japanisch, Koreanisch, Chinesisch, Portugiesisch, Niederländisch, Polnisch oder Russisch.',
+			'tutorial_lang_demo_pokemon_title' => '9 Franchise-Sprachen & Auto-Modus',
+			'tutorial_lang_demo_pokemon_text' => 'Spiele mit deutscher App, aber japanischen oder englischen Pokémon-Namen – oder nutze „Auto“, um automatisch die gewählte App-Sprache zu übernehmen.',
+			'tutorial_lang_demo_search_title' => 'Mehrsprachige Suche & Scanner',
+			'tutorial_lang_demo_search_text' => 'Die Suche im Pokédex, in der CLI und im OCR-Scanner versteht Pokémon-Namen über Sprachgrenzen hinweg.',
+			'tutorial_demo_languages_badge_title' => '13 UI-Sprachen · 9 Pokémon-Sprachen',
+			'tutorial_demo_languages_badge_subtitle' => 'z. B. Deutsche App + Japanische / Englische Namen',
+			'tutorial_chapter_automation_title' => '14. Local API, CLI, TUI & Lua',
+			'tutorial_chapter_automation_desc' => 'Emulatoren, Terminal-UI und Skripte sicher mit PokéVault synchronisieren.',
+			'tutorial_auto_api_demo_server_title' => 'Sicherer Local Live-API Server',
+			'tutorial_auto_api_demo_server_text' => 'Der lokale REST- & WebSocket-Server lauscht standardmäßig nur auf 127.0.0.1:59123 und schützt jede Mutation mit einem 256-Bit-Bearer-Token.',
+			'tutorial_auto_api_demo_cli_title' => 'PokéVault CLI (pokevault)',
+			'tutorial_auto_api_demo_cli_text' => 'Steuere Dexe, Fänge, Shiny-Hunts und Exporte direkt im Terminal. Läuft die App, aktualisiert die GUI live – sonst greift die CLI direkt auf SQLite (WAL) zu.',
+			'tutorial_auto_api_demo_tui_title' => 'Terminal-Dashboard (pokevault-tui)',
+			'tutorial_auto_api_demo_tui_text' => 'Die interaktive Terminal-UI bietet 4 Darstellungsstile (Modern, Purist, Classic, High-Contrast), Maus-Unterstützung und Live-Sync über WebSocket.',
+			'tutorial_auto_api_demo_lua_title' => 'Emulator-Lua-Tracker (Gen 1–5)',
+			'tutorial_auto_api_demo_lua_text' => 'Lade tool/pokevault_tracker.lua in mGBA, BizHawk oder DeSmuME, um Encounter, Phasen-Shinys und Fänge sprachunabhängig direkt aus dem RAM zu senden.',
+			'tutorial_demo_automation_badge_title' => 'REST :59123 · CLI · TUI · Lua',
+			'tutorial_demo_automation_badge_subtitle' => 'Loopback-Token-Schutz, Multi-Instanz & Live-Sync',
 			'cli_api.section_title' => 'CLI, TUI & Lokaler Live-Server',
 			'cli_api.server_title' => 'Lokaler Live-Sync-Server (CLI / TUI / WebSocket)',
 			'cli_api.server_subtitle_running' => 'http://{host}:{port} (Bearer-Token aktiv)',

@@ -221,6 +221,8 @@ class TutorialProvider extends ChangeNotifier {
         'shiny_auto_counter_setup',
         'shiny_auto_counter_bar',
       ],
+      'module_languages': ['language_settings_tour'],
+      'module_automation': ['local_api_automation_tour'],
     };
 
     final keysToClear = <String>{
