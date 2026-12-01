@@ -311,5 +311,150 @@ Deutscher Inhalt.
       final filteredPl = UpdateHelper.filterReleaseNotes(collapsibleNotes, 'pl');
       expect(filteredPl, contains('Polska funkcja.'));
     });
+
+    test('behandelt ## Unterüberschriften im letzten <details>-Block nicht als commonFooter', () {
+      const detailsWithSubheadings = '''
+# PokéVault v1.8.0
+
+<details>
+<summary>🇬🇧 <b>English</b></summary>
+
+## New Features
+* Cool English feature
+
+</details>
+
+<details>
+<summary>🇩🇪 <b>Deutsch</b></summary>
+
+## Neue Funktionen
+* Tolles deutsches Feature
+
+## Fehlerbehebungen
+* Wichtiges deutsches Bugfix
+
+</details>
+
+**Full Changelog**: https://github.com/RaptorClash/pokevault/compare/v1.7.0...v1.8.0
+''';
+
+      final filteredEn = UpdateHelper.filterReleaseNotes(detailsWithSubheadings, 'en');
+      expect(filteredEn, contains('## New Features'));
+      expect(filteredEn, contains('Cool English feature'));
+      expect(filteredEn, contains('**Full Changelog**:'));
+      expect(filteredEn.contains('## Neue Funktionen'), isFalse);
+      expect(filteredEn.contains('## Fehlerbehebungen'), isFalse);
+      expect(filteredEn.contains('Tolles deutsches Feature'), isFalse);
+
+      final filteredDe = UpdateHelper.filterReleaseNotes(detailsWithSubheadings, 'de');
+      expect(filteredDe, contains('## Neue Funktionen'));
+      expect(filteredDe, contains('## Fehlerbehebungen'));
+      expect(filteredDe, contains('Wichtiges deutsches Bugfix'));
+      expect(filteredDe, contains('**Full Changelog**:'));
+      expect(filteredDe.contains('<details>'), isFalse);
+      expect(filteredDe.contains('</details>'), isFalse);
+      expect(filteredDe.contains('<summary>'), isFalse);
+    });
+
+    test('erkennt mehrzeilige <summary>-Tags und eingerückte Sprach-Überschriften', () {
+      const multilineAndIndented = '''
+# Release Notes
+
+<details>
+<summary>
+  🇬🇧 <b>English</b>
+</summary>
+
+* English bullet
+
+</details>
+
+<details>
+<summary>
+  🇩🇪 <b>Deutsch</b>
+</summary>
+
+* Deutscher Punkt
+
+</details>
+''';
+      final filteredDe = UpdateHelper.filterReleaseNotes(multilineAndIndented, 'de');
+      expect(filteredDe, contains('Deutscher Punkt'));
+      expect(filteredDe.contains('English bullet'), isFalse);
+
+      const indentedHeadings = '''
+  ## 🇬🇧 English
+* English item
+
+  ## 🇩🇪 Deutsch
+* Deutsches Item
+''';
+      final filteredIndented = UpdateHelper.filterReleaseNotes(indentedHeadings, 'de');
+      expect(filteredIndented, contains('Deutsches Item'));
+      expect(filteredIndented.contains('English item'), isFalse);
+    });
+
+    test('normalisiert zh_Hans, zh_Hant und fällt bei reinem zh auf zh-hans zurück', () {
+      const zhNotes = '''
+<details>
+<summary>🇬🇧 <b>English</b></summary>
+
+* English fallback
+
+</details>
+
+<details>
+<summary>🇨🇳 <b>简体中文</b></summary>
+
+* 简体中文更新内容
+
+</details>
+
+<details>
+<summary>🇹🇼 <b>繁體中文</b></summary>
+
+* 繁體中文更新內容
+
+</details>
+''';
+
+      final hans = UpdateHelper.filterReleaseNotes(zhNotes, 'zh_Hans');
+      expect(hans, contains('简体中文更新内容'));
+      expect(hans.contains('English fallback'), isFalse);
+
+      final hant = UpdateHelper.filterReleaseNotes(zhNotes, 'zh_Hant');
+      expect(hant, contains('繁體中文更新內容'));
+      expect(hant.contains('English fallback'), isFalse);
+
+      final bareZh = UpdateHelper.filterReleaseNotes(zhNotes, 'zh');
+      expect(bareZh, contains('简体中文更新内容'));
+      expect(bareZh.contains('English fallback'), isFalse);
+    });
+
+    test('normalisiert Inline-HTML (<br>, <b>, <strong>, <i>, <em>, <code>) zu sauberem Markdown', () {
+      const singleLangHtml = '<b>Wichtig:</b> Zeile 1<br>Zeile 2<br/>Mit <i>Kursiv</i>, <strong>Fett</strong>, <em>Betont</em> und <code>flutter test</code>';
+      final normalizedSingle = UpdateHelper.filterReleaseNotes(singleLangHtml, 'de');
+      expect(normalizedSingle, contains('**Wichtig:**'));
+      expect(normalizedSingle, contains('Zeile 1\nZeile 2'));
+      expect(normalizedSingle, contains('*Kursiv*'));
+      expect(normalizedSingle, contains('**Fett**'));
+      expect(normalizedSingle, contains('*Betont*'));
+      expect(normalizedSingle, contains('`flutter test`'));
+      expect(normalizedSingle.contains('<br'), isFalse);
+      expect(normalizedSingle.contains('<b>'), isFalse);
+      expect(normalizedSingle.contains('<code>'), isFalse);
+
+      const multiLangHtml = '''
+## 🇬🇧 English
+<b>New:</b> English<br/>Line
+
+## 🇩🇪 Deutsch
+<b>Neu:</b> Deutsch<br>Zeile mit <i>Info</i>
+''';
+      final normalizedDe = UpdateHelper.filterReleaseNotes(multiLangHtml, 'de');
+      expect(normalizedDe, contains('**Neu:** Deutsch\nZeile mit *Info*'));
+      expect(normalizedDe.contains('<br>'), isFalse);
+      expect(normalizedDe.contains('<b>'), isFalse);
+    });
   });
 }
