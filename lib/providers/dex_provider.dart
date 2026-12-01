@@ -478,6 +478,31 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       return false;
     }
 
+    void cleanupOrphanedRawNumber() {
+      if (!isSecondary || isMaleVariant || isFemaleVariant) return;
+      final poke = allPokemon
+          .where((p) => p.id == int.tryParse(rawBaseNumber))
+          .firstOrNull;
+      final hasCanonicalBaseForm =
+          poke == null ||
+          poke.forms.isEmpty ||
+          poke.forms.any(
+            (f) => DexLogicHelper.canonicalBaseFormNames.contains(
+              f.name.toLowerCase(),
+            ),
+          );
+      if (hasCanonicalBaseForm) return;
+
+      final formPrefix = '${rawBaseNumber}_';
+      final hasRemainingFormInTargetStatus =
+          (isCaughtStatus && dex.caughtIds.any((id) => id.startsWith(formPrefix))) ||
+          (isShinyStatus && dex.shinyIds.any((id) => id.startsWith(formPrefix))) ||
+          (isAlphaStatus && dex.alphaIds.any((id) => id.startsWith(formPrefix)));
+      if (!hasRemainingFormInTargetStatus) {
+        removeId(rawBaseNumber);
+      }
+    }
+
     if (isInstance) {
       removeId(pokemonUniqueId);
       final hasOtherInstance = dex.customBoxes
@@ -506,6 +531,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
           removeId('${rawBaseNumber}_m');
           removeId('${rawBaseNumber}_f');
         }
+        cleanupOrphanedRawNumber();
       }
     } else {
       removeId(pokemonUniqueId);
@@ -555,6 +581,8 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       for (final id in instanceIdsToRemove) {
         removeId(id);
       }
+
+      cleanupOrphanedRawNumber();
     }
   }
 
