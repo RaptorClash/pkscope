@@ -612,6 +612,26 @@ void main() {
       expect(cCsvFile, 0);
       expect(jsonDecode(outCsvFile)['format'], 'csv');
       expect(File(csvPath).readAsStringSync(), contains('CsvDex'));
+
+      // XLSX export to file (human & --json) and safety error without --out
+      final xlsxPath = p.join(tempDir.path, 'backup.xlsx');
+      final (cXlsx, outXlsx, _) = await runCli(['export', '--format', 'xlsx', '--out', xlsxPath]);
+      expect(cXlsx, 0);
+      expect(outXlsx, contains('xlsx'));
+      final xlsxBytes = File(xlsxPath).readAsBytesSync();
+      expect(xlsxBytes.length, greaterThan(22));
+      expect(xlsxBytes.sublist(0, 4), [0x50, 0x4B, 0x03, 0x04]);
+
+      final xlsxJsonPath = p.join(tempDir.path, 'backup_json.xlsx');
+      final (cXlsxJson, outXlsxJson, _) = await runCli(['export', '--format', 'xlsx', '--out', xlsxJsonPath, '--json']);
+      expect(cXlsxJson, 0);
+      expect(jsonDecode(outXlsxJson)['format'], 'xlsx');
+      expect(jsonDecode(outXlsxJson)['exported'], isTrue);
+
+      final (cXlsxNoOut, outXlsxNoOut, errXlsxNoOut) = await runCli(['export', '--format', 'xlsx']);
+      expect(cXlsxNoOut, isNonZero);
+      expect(outXlsxNoOut, isEmpty);
+      expect(errXlsxNoOut, contains('--out'));
     });
 
     test('config list/get/set, alias force/remove, offline tracker/sync, and system commands', () async {

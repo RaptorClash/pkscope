@@ -44,7 +44,7 @@ pokevault calc breed --start <id|name> --target <id|name>
 pokevault calc odds --rolls <n> [--odds 4096]
 pokevault guide list|show <id>
 pokevault tracker status|windows|start|stop
-pokevault export --format json|csv [--out backup.json]   # Emits clean raw JSON/CSV to stdout when --out is omitted
+pokevault export --format json|csv|xlsx [--out backup.json|backup.xlsx]   # Emits clean raw JSON/CSV to stdout when --out is omitted; XLSX writes binary workbook to --out (or base64 JSON with --json)
 pokevault sync
 pokevault config list|get <key>|set <key> <value>
 pokevault alias list|add <name> <command...>|remove <name>
@@ -105,7 +105,7 @@ Every endpoint requires `Authorization: Bearer <token>`:
 - `GET/POST /api/folders`, `DELETE /api/folders/:id`
 - `GET /api/pokemon/search?q=...`
 - `GET/POST /api/shiny/hunts`, `PATCH/DELETE /api/shiny/hunts/:id`, `POST /api/shiny/inc`, `POST /api/shiny/phase`
-- `GET /api/export?format=json|csv`, `POST /api/sync`
+- `GET /api/export?format=json|csv|xlsx`, `POST /api/sync`
 - `GET/PATCH /api/settings`
 - `GET /api/tracker/status|windows`, `POST /api/tracker/start|stop`
 - `WS /ws` — real-time JSON `ApiEvent` stream (`dex_updated`, `folder_updated`, `pokemon_marked`, `hunt_updated`, `hunt_phase_added`, `settings_changed`, `sync_completed`, `tracker_event`).

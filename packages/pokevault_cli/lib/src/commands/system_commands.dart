@@ -35,28 +35,48 @@ class ExportCommand extends BaseCliCommand {
   @override
   final name = 'export';
   @override
-  final description = 'Export Dexes and Shiny Hunts as JSON or CSV.';
+  final description = 'Export Dexes and Shiny Hunts as JSON, CSV, or XLSX.';
   ExportCommand(super.ctx) {
     argParser
-      ..addOption('format', abbr: 'f', defaultsTo: 'json', allowed: ['json', 'csv'], help: 'Export format.')
-      ..addOption('out', abbr: 'o', help: 'Optional output file path.')
+      ..addOption(
+        'format',
+        abbr: 'f',
+        defaultsTo: 'json',
+        allowed: ['json', 'csv', 'xlsx'],
+        help: 'Export format.',
+      )
+      ..addOption('out', abbr: 'o', help: 'Output file path (required for xlsx unless --json is passed).')
       ..addFlag('json', negatable: false, help: 'Output as JSON.');
   }
 
   @override
   Future<int> run() => withGateway((gw) async {
     final format = argResults!['format'] as String;
-    final data = await gw.exportData(format: format);
     final outPath = argResults!['out'] as String?;
-    final content = format == 'csv'
-        ? (data['content']?.toString() ?? '')
-        : '${const JsonEncoder.withIndent('  ').convert(data)}\n';
+    final jsonOut = ctx.isJson() || (argResults?['json'] == true);
+
+    if (format == 'xlsx' && (outPath == null || outPath.isEmpty) && !jsonOut) {
+      ctx.err.writeln(
+        'XLSX export is binary; please pass --out <file.xlsx> (or --json for base64 output).',
+      );
+      return 2;
+    }
+
+    final data = await gw.exportData(format: format);
 
     if (outPath != null && outPath.isNotEmpty) {
       final file = File(outPath);
       await file.parent.create(recursive: true);
-      await file.writeAsString(content);
-      if (ctx.isJson() || (argResults?['json'] == true)) {
+      if (format == 'xlsx') {
+        final encoded = data['content']?.toString() ?? '';
+        await file.writeAsBytes(base64Decode(encoded));
+      } else {
+        final content = format == 'csv'
+            ? (data['content']?.toString() ?? '')
+            : '${const JsonEncoder.withIndent('  ').convert(data)}\n';
+        await file.writeAsString(content);
+      }
+      if (jsonOut) {
         ctx.writeJson({'exported': true, 'path': file.path, 'format': format});
       } else {
         ctx.out.writeln('Exported $format backup to ${file.path}');
@@ -64,6 +84,9 @@ class ExportCommand extends BaseCliCommand {
       return 0;
     }
 
+    final content = format == 'csv'
+        ? (data['content']?.toString() ?? '')
+        : '${const JsonEncoder.withIndent('  ').convert(data)}\n';
     ctx.out.write(content);
     return 0;
   });
