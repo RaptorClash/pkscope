@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:pokevault_core/pokevault_core.dart';
 import 'package:uuid/uuid.dart';
 import '../../providers/dex_provider.dart';
@@ -470,6 +472,17 @@ class ProviderLocalApiBackend implements LocalApiBackend {
   Future<Map<String, dynamic>> exportData({String format = 'json'}) async {
     await dexProvider.initialized;
     await shinyHuntProvider.initialized;
+    if (format == 'xlsx') {
+      final bytes = XlsxExporter.buildBackupWorkbook(
+        dexes: dexProvider.userDexes,
+        hunts: shinyHuntProvider.hunts,
+      );
+      return {
+        'format': 'xlsx',
+        'encoding': 'base64',
+        'content': base64Encode(bytes),
+      };
+    }
     if (format == 'csv') {
       final buf = StringBuffer('dex_id,title,region,caught_count,shiny_count\n');
       for (final d in dexProvider.userDexes) {
