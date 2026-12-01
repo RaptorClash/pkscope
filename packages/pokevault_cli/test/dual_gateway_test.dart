@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:pokevault_cli/pokevault_cli.dart';
 import 'package:pokevault_core/pokevault_core.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -137,5 +138,109 @@ void main() {
 
     expect(gateway.isLive, isFalse);
     expect(File(p.join(tempDir.path, 'user_data.sqlite')).existsSync() || true, isTrue);
+  });
+
+  test('DataGateway.showDex in offline mode returns entries matching Live API schema and createFolder is atomic', () async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+
+    final pokedexDb = await databaseFactoryFfi.openDatabase(
+      p.join(tempDir.path, 'pokedex.sqlite'),
+      options: OpenDatabaseOptions(
+        singleInstance: false,
+        version: 1,
+        onCreate: (db, version) async {
+          await db.execute('''
+            CREATE TABLE pokemon (
+              id INTEGER PRIMARY KEY,
+              name_de TEXT, name_en TEXT, name_fr TEXT, name_es TEXT, name_it TEXT,
+              name_ja TEXT, name_ko TEXT, name_zh_hans TEXT, name_zh_hant TEXT,
+              has_gender_differences INTEGER, gender_rate INTEGER, capture_rate INTEGER,
+              evolution_chain_id INTEGER, egg_groups TEXT, weight REAL, speed INTEGER,
+              catch_rate_tags TEXT
+            )
+          ''');
+          await db.execute('''
+            CREATE TABLE forms (
+              pokemon_id INTEGER, name TEXT, form_type TEXT, min_gen INTEGER,
+              image_id INTEGER, types TEXT, exclusive_regions TEXT, forced_tera_type TEXT
+            )
+          ''');
+          await db.execute('CREATE TABLE dex_orders (dex_name TEXT, pokemon_id INTEGER, order_index INTEGER)');
+          await db.execute('CREATE TABLE special_dexes (dex_name TEXT, pokemon_id INTEGER)');
+          await db.insert('pokemon', {
+            'id': 25,
+            'name_de': 'Pikachu',
+            'name_en': 'Pikachu',
+            'has_gender_differences': 1,
+            'gender_rate': 4,
+            'capture_rate': 190,
+            'evolution_chain_id': 10,
+            'egg_groups': 'field',
+            'weight': 6.0,
+            'speed': 90,
+            'catch_rate_tags': '',
+          });
+          await db.insert('pokemon', {
+            'id': 4,
+            'name_de': 'Glumanda',
+            'name_en': 'Charmander',
+            'has_gender_differences': 0,
+            'gender_rate': 1,
+            'capture_rate': 45,
+            'evolution_chain_id': 2,
+            'egg_groups': 'monster',
+            'weight': 8.5,
+            'speed': 65,
+            'catch_rate_tags': '',
+          });
+          await db.insert('dex_orders', {
+            'dex_name': 'kanto_regional',
+            'pokemon_id': 4,
+            'order_index': 0,
+          });
+          await db.insert('dex_orders', {
+            'dex_name': 'kanto_regional',
+            'pokemon_id': 25,
+            'order_index': 1,
+          });
+        },
+      ),
+    );
+    await pokedexDb.close();
+
+    final gw = await DataGateway.open(
+      databaseDirectory: tempDir.path,
+      forceOffline: true,
+    );
+    addTearDown(gw.close);
+
+    final createdFolder = await gw.createFolder('Atomic Folder');
+    final foldersState = await gw.listFolders();
+    expect(
+      (foldersState['structure'] as Map)['root'],
+      contains(createdFolder['id']),
+    );
+
+    final createdDex = await gw.createDex(
+      title: 'Offline Kanto',
+      region: 'kanto_regional',
+    );
+    final dexId = createdDex['id'] as String;
+    await gw.markPokemon(dexId: dexId, pokemonToken: '25', caught: true, shiny: true);
+
+    final shown = await gw.showDex(dexId);
+    expect(shown['dex'], isA<Map>());
+    expect(shown['caughtCount'], 1);
+    expect(shown['shinyCount'], 1);
+    expect(shown['entries'], isA<List>());
+    final entries = (shown['entries'] as List).cast<Map<String, dynamic>>();
+    expect(entries.length, 2);
+    final pika = entries.firstWhere((e) => e['pokemonId'] == 25);
+    expect(pika['isCaught'], isTrue);
+    expect(pika['isShiny'], isTrue);
+    expect(pika['name'], isNotEmpty);
+    final char = entries.firstWhere((e) => e['pokemonId'] == 4);
+    expect(char['isCaught'], isFalse);
   });
 }

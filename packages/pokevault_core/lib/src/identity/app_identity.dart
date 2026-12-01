@@ -26,5 +26,6 @@ class AppIdentity {
 
   static const String runtimeSubdir = '.runtime';
   static const String sessionFileName = 'server_session.json';
+  static const String customTokenFileName = 'api_custom_token.secret';
   static const String configFileName = 'cli_config.json';
 }

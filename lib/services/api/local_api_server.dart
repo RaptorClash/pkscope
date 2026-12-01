@@ -6,6 +6,12 @@ import 'package:universal_io/io.dart';
 
 class _PayloadTooLargeException implements Exception {}
 
+class _RateWindow {
+  int windowStartMs;
+  int count;
+  _RateWindow(this.windowStartMs, this.count);
+}
+
 /// Domain adapter contract bridging [LocalApiServer] HTTP/WS requests to PokéVault state.
 abstract class LocalApiBackend {
   Future<Map<String, dynamic>> getStatus();
@@ -67,10 +73,12 @@ class LocalApiServer {
   final String bindHost;
   final bool allowLan;
   final String? customToken;
+  final int maxRequestsPerSecond;
 
   HttpServer? _server;
   String _activeToken = '';
   final Set<WebSocket> _wsClients = {};
+  final Map<String, _RateWindow> _rateWindows = {};
   late final ServerSessionStore _sessionStore;
 
   LocalApiServer({
@@ -81,6 +89,7 @@ class LocalApiServer {
     this.bindHost = '',
     this.allowLan = false,
     this.customToken,
+    this.maxRequestsPerSecond = 120,
   }) : _requestedPort = port ?? requestedPort {
     _sessionStore = ServerSessionStore(databaseDirectory: databaseDirectory);
   }
@@ -123,7 +132,18 @@ class LocalApiServer {
       throw ArgumentError('Invalid bind IP address "$targetHost".');
     }
 
-    _server = await HttpServer.bind(parsedAddr, _requestedPort);
+    HttpServer? bound;
+    const maxAttempts = 3;
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        bound = await HttpServer.bind(parsedAddr, _requestedPort);
+        break;
+      } on SocketException {
+        if (attempt == maxAttempts) rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    }
+    _server = bound!;
 
     final advertisedHost =
         parsedAddr.address == '0.0.0.0' || parsedAddr.address == '::'
@@ -190,6 +210,15 @@ class LocalApiServer {
       res.statusCode = HttpStatus.forbidden;
       res.headers.contentType = ContentType.json;
       res.write(jsonEncode({'error': 'Forbidden host'}));
+      await res.close();
+      return;
+    }
+
+    if (!_checkRateLimit(request)) {
+      res.statusCode = HttpStatus.tooManyRequests;
+      res.headers.set('Retry-After', '1');
+      res.headers.contentType = ContentType.json;
+      res.write(jsonEncode({'error': 'Too many requests'}));
       await res.close();
       return;
     }
@@ -520,11 +549,32 @@ class LocalApiServer {
     }
     final raw = utf8.decode(builder.takeBytes()).trim();
     if (raw.isEmpty) return const {};
-    final decoded = jsonDecode(raw);
+    final dynamic decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } on FormatException catch (e) {
+      throw FormatException('Invalid JSON body: ${e.message}');
+    }
     if (decoded is Map) {
       return Map<String, dynamic>.from(decoded);
     }
     throw const FormatException('JSON body must be an object.');
+  }
+
+  bool _checkRateLimit(HttpRequest request) {
+    if (maxRequestsPerSecond <= 0) return true;
+    final ip = request.connectionInfo?.remoteAddress.address ?? 'unknown';
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final win = _rateWindows[ip];
+    if (win == null || nowMs - win.windowStartMs >= 1000) {
+      if (_rateWindows.length > 256) {
+        _rateWindows.removeWhere((_, w) => nowMs - w.windowStartMs >= 2000);
+      }
+      _rateWindows[ip] = _RateWindow(nowMs, 1);
+      return true;
+    }
+    win.count += 1;
+    return win.count <= maxRequestsPerSecond;
   }
 
   Future<void> _sendJson(

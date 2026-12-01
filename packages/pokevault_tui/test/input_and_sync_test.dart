@@ -559,5 +559,77 @@ void main() {
       app.notifyLiveSyncTransition(false);
       expect(app.statusMessage, CoreI18n.tr('ja', 'toast_direct_mode'));
     });
+
+    test('TuiLiveSync reconnects cleanly across WebSocket drop and server restart', () async {
+      final store = ServerSessionStore(databaseDirectory: tempDir.path);
+      final received = <ApiEvent>[];
+      final reconnected = Completer<void>();
+
+      Future<HttpServer> startWsServer(String token, String eventId, {bool second = false}) async {
+        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        server.listen((req) async {
+          if (req.uri.path == '/api/status') {
+            req.response
+              ..statusCode = 200
+              ..write('{"ok":true}');
+            await req.response.close();
+            return;
+          }
+          if (req.uri.path == '/ws' && WebSocketTransformer.isUpgradeRequest(req)) {
+            final ws = await WebSocketTransformer.upgrade(req);
+            if (second && !reconnected.isCompleted) {
+              reconnected.complete();
+            }
+            ws.add(
+              ApiEvent(
+                type: ApiEventType.dexUpdated,
+                timestamp: DateTime.now().toUtc(),
+                payload: {'dexId': eventId},
+              ).toJsonString(),
+            );
+            if (!second) {
+              await Future<void>.delayed(const Duration(milliseconds: 30));
+              await ws.close();
+            }
+          } else {
+            req.response.statusCode = 404;
+            await req.response.close();
+          }
+        });
+        await store.writeSession(
+          ServerSessionInfo(
+            host: '127.0.0.1',
+            port: server.port,
+            token: token,
+            pid: pid,
+            startedAt: DateTime.now().toUtc(),
+          ),
+        );
+        return server;
+      }
+
+      final srv1 = await startWsServer('tui_tok_1', 'first_dex');
+      final sync = TuiLiveSync(
+        databaseDirectory: tempDir.path,
+        pollInterval: const Duration(milliseconds: 5000),
+      );
+      addTearDown(sync.dispose);
+
+      final sub = sync.changes.listen(received.add);
+      addTearDown(sub.cancel);
+
+      await sync.start();
+      expect(sync.isLiveGuiConnected, isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      expect(received.any((e) => e.payload['dexId'] == 'first_dex'), isTrue);
+      await srv1.close(force: true);
+
+      final srv2 = await startWsServer('tui_tok_2', 'second_dex', second: true);
+      addTearDown(() => srv2.close(force: true));
+
+      await reconnected.future.timeout(const Duration(seconds: 4));
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(received.any((e) => e.payload['dexId'] == 'second_dex'), isTrue);
+    });
   });
 }

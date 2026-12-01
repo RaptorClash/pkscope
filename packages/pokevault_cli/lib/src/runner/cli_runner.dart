@@ -68,7 +68,79 @@ Future<int> runPokeVaultCli(
   ];
 
   late final PokeVaultCommandRunner runner;
-  final builtInNames = <String>{
+  final ctx = _buildCliContext(
+    dbDir: dbDir,
+    outSink: outSink,
+    errSink: errSink,
+    inputLines: inputLines,
+    getGlobalJson: () => globalJson,
+    setGlobalJson: (v) => globalJson = v,
+    getGlobalNoColor: () => globalNoColor,
+    setGlobalNoColor: (v) => globalNoColor = v,
+    getGlobalOffline: () => globalOffline,
+    setGlobalOffline: (v) => globalOffline = v,
+    runNested: (args) async => (await runner.run(args)) ?? 0,
+  );
+
+  runner = PokeVaultCommandRunner(ctx, outSink: outSink, errSink: errSink);
+
+  try {
+    return (await runner.run(effectiveArgs)) ?? 0;
+  } on UsageException catch (e) {
+    errSink.writeln(e.message);
+    errSink.writeln(e.usage);
+    return 64;
+  } catch (e) {
+    errSink.writeln('Error: $e');
+    return 1;
+  }
+}
+
+/// Builds an isolated [CliContext] for testing nested command dispatch.
+Future<CliContext> createCliContextForTesting({
+  required String databaseDirectory,
+  bool forceOffline = false,
+  StringSink? out,
+  StringSink? err,
+}) async {
+  var jsonFlag = false;
+  var noColorFlag = false;
+  var offlineFlag = forceOffline;
+  late final PokeVaultCommandRunner runner;
+  final ctx = _buildCliContext(
+    dbDir: databaseDirectory,
+    outSink: out ?? stdout,
+    errSink: err ?? stderr,
+    getGlobalJson: () => jsonFlag,
+    setGlobalJson: (v) => jsonFlag = v,
+    getGlobalNoColor: () => noColorFlag,
+    setGlobalNoColor: (v) => noColorFlag = v,
+    getGlobalOffline: () => offlineFlag,
+    setGlobalOffline: (v) => offlineFlag = v,
+    runNested: (args) async => (await runner.run(args)) ?? 0,
+  );
+  runner = PokeVaultCommandRunner(
+    ctx,
+    outSink: out ?? stdout,
+    errSink: err ?? stderr,
+  );
+  return ctx;
+}
+
+CliContext _buildCliContext({
+  required String dbDir,
+  required StringSink outSink,
+  required StringSink errSink,
+  Stream<String>? inputLines,
+  required bool Function() getGlobalJson,
+  required void Function(bool) setGlobalJson,
+  required bool Function() getGlobalNoColor,
+  required void Function(bool) setGlobalNoColor,
+  required bool Function() getGlobalOffline,
+  required void Function(bool) setGlobalOffline,
+  required Future<int> Function(List<String> args) runNested,
+}) {
+  const builtInNames = <String>{
     'status',
     'dex',
     'folder',
@@ -92,55 +164,46 @@ Future<int> runPokeVaultCli(
     'help',
   };
 
-  final ctx = CliContext(
+  return CliContext(
     openGateway: () => DataGateway.open(
       databaseDirectory: dbDir,
-      forceOffline: globalOffline,
+      forceOffline: getGlobalOffline(),
     ),
     databaseDirectory: dbDir,
     out: outSink,
     err: errSink,
-    isJson: () => globalJson,
-    isNoColor: () => globalNoColor,
+    isJson: getGlobalJson,
+    isNoColor: getGlobalNoColor,
     builtInCommands: builtInNames,
     inputLines: inputLines,
     dispatchNested: (nestedTokens) async {
-      final prevJson = globalJson;
-      final prevNoColor = globalNoColor;
-      final prevOffline = globalOffline;
+      final prevJson = getGlobalJson();
+      final prevNoColor = getGlobalNoColor();
+      final prevOffline = getGlobalOffline();
       try {
         final (nestedFlags, nestedCmd) = _extractGlobalFlags(nestedTokens);
         final nestedConfig = await CliConfig.loadFromDirectory(dbDir);
         final resolvedRaw = nestedConfig.resolveCommandArgs(nestedCmd);
         final (resolvedFlags, finalNestedCmd) = _extractGlobalFlags(resolvedRaw);
         final allFlags = [...nestedFlags, ...resolvedFlags];
-        if (allFlags.contains('--json')) globalJson = true;
-        if (allFlags.contains('--no-color')) globalNoColor = true;
-        if (allFlags.contains('--offline')) globalOffline = true;
-        return await runner.run(finalNestedCmd) ?? 0;
+        if (allFlags.contains('--json')) setGlobalJson(true);
+        if (allFlags.contains('--no-color')) setGlobalNoColor(true);
+        if (allFlags.contains('--offline')) setGlobalOffline(true);
+        return await runNested(finalNestedCmd);
+      } on UsageException catch (e) {
+        errSink.writeln(e.message);
+        errSink.writeln(e.usage);
+        return 64;
       } catch (e) {
         errSink.writeln('Error: $e');
         return 1;
       } finally {
-        globalJson = prevJson;
-        globalNoColor = prevNoColor;
-        globalOffline = prevOffline;
+        setGlobalJson(prevJson);
+        setGlobalNoColor(prevNoColor);
+        setGlobalOffline(prevOffline);
       }
     },
   );
-
-  runner = PokeVaultCommandRunner(ctx, outSink: outSink, errSink: errSink);
-
-  try {
-    return (await runner.run(effectiveArgs)) ?? 0;
-  } on UsageException catch (e) {
-    errSink.writeln(e.message);
-    errSink.writeln(e.usage);
-    return 64;
-  } catch (e) {
-    errSink.writeln('Error: $e');
-    return 1;
-  }
 }
 
 class PokeVaultCommandRunner extends CommandRunner<int> {

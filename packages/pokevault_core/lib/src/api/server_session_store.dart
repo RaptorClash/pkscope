@@ -58,6 +58,9 @@ class ServerSessionStore {
   File get sessionFile =>
       File(p.join(runtimeDir.path, AppIdentity.sessionFileName));
 
+  File get customTokenFile =>
+      File(p.join(runtimeDir.path, AppIdentity.customTokenFileName));
+
   /// Generates a 256-bit URL-safe random token.
   static String generateSecureToken() {
     final rng = Random.secure();
@@ -101,6 +104,41 @@ class ServerSessionStore {
     }
     try {
       await sessionFile.delete();
+    } catch (_) {}
+  }
+
+  /// Persists the user-configured custom API token in a permission-restricted file
+  /// inside `.runtime/` instead of plaintext app preferences.
+  Future<void> writeCustomToken(String token) async {
+    final trimmed = token.trim();
+    if (trimmed.isEmpty) {
+      await clearCustomToken();
+      return;
+    }
+    if (!runtimeDir.existsSync()) {
+      runtimeDir.createSync(recursive: true);
+    }
+    await _restrictDirPermissions(runtimeDir.path);
+    await customTokenFile.writeAsString('$trimmed\n');
+    await _restrictPermissions(customTokenFile.path);
+  }
+
+  /// Reads the stored custom API token, or `null` if none is configured.
+  Future<String?> readCustomToken() async {
+    if (!customTokenFile.existsSync()) return null;
+    try {
+      final raw = (await customTokenFile.readAsString()).trim();
+      return raw.isEmpty ? null : raw;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Removes the custom API token secret file if present.
+  Future<void> clearCustomToken() async {
+    if (!customTokenFile.existsSync()) return;
+    try {
+      await customTokenFile.delete();
     } catch (_) {}
   }
 

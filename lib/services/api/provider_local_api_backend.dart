@@ -123,8 +123,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     return _runSuppressedDex(() async {
       final title = body['title']?.toString().trim();
       final region = body['region']?.toString().trim();
-      final beforeIds = dexProvider.userDexes.map((d) => d.id).toSet();
-      dexProvider.createDex(
+      final created = dexProvider.createDex(
         (title == null || title.isEmpty) ? 'New Dex' : title,
         (region == null || region.isEmpty) ? 'national_overall' : region,
         (body['includeGenders'] as bool?) ?? false,
@@ -138,10 +137,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
         includeGifts: (body['includeGifts'] as bool?) ?? false,
         includeGlitch: (body['includeGlitch'] as bool?) ?? false,
       );
-      final created = dexProvider.userDexes
-          .where((d) => !beforeIds.contains(d.id))
-          .firstOrNull;
-      return created?.toJson() ?? const {};
+      return created.toJson();
     });
   }
 
@@ -227,11 +223,11 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     var uniqueId = body['uniqueId']?.toString().trim() ?? '';
     final pokeId = (body['pokemonId'] as num?)?.toInt();
     if (uniqueId.isEmpty && pokeId != null) {
-      final form = body['form']?.toString().trim() ?? 'normal';
-      final gender = body['gender']?.toString().trim();
-      uniqueId = gender != null && gender.isNotEmpty
-          ? '${pokeId}_${form}_$gender'
-          : '${pokeId}_$form';
+      uniqueId = buildPokemonUniqueId(
+        pokemonId: pokeId,
+        form: body['form']?.toString() ?? 'normal',
+        gender: body['gender']?.toString(),
+      );
     }
     if (uniqueId.isEmpty) return null;
 

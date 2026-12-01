@@ -41,10 +41,15 @@ class PokeVaultApiClient {
     final envToken = Platform.environment[AppIdentity.tokenEnvVar];
     if (envUrl != null && envUrl.isNotEmpty && envToken != null && envToken.isNotEmpty) {
       final client = PokeVaultApiClient(baseUri: Uri.parse(envUrl), token: envToken);
-      if (await client.ping(timeout: pingTimeout)) {
-        return client;
+      var returned = false;
+      try {
+        if (await client.ping(timeout: pingTimeout)) {
+          returned = true;
+          return client;
+        }
+      } finally {
+        if (!returned) client.close();
       }
-      client.close();
     }
 
     final store = ServerSessionStore(databaseDirectory: databaseDirectory);
@@ -55,10 +60,15 @@ class PokeVaultApiClient {
       baseUri: session.baseUri,
       token: session.token,
     );
-    if (await client.ping(timeout: pingTimeout)) {
-      return client;
+    var returned = false;
+    try {
+      if (await client.ping(timeout: pingTimeout)) {
+        returned = true;
+        return client;
+      }
+    } finally {
+      if (!returned) client.close();
     }
-    client.close();
     return null;
   }
 
@@ -181,18 +191,122 @@ class PokeVaultApiClient {
 
   /// Opens an authenticated WebSocket stream of [ApiEvent] frames.
   Future<Stream<ApiEvent>> connectEvents() async {
+    final socket = await _openSocket(baseUri: baseUri, token: token);
+    return socket.map((raw) => ApiEvent.fromJsonString(raw.toString()));
+  }
+
+  Future<WebSocket> _openSocket({
+    required Uri baseUri,
+    required String token,
+  }) {
     final wsUri = baseUri.replace(
       scheme: baseUri.scheme == 'https' ? 'wss' : 'ws',
       path: '/ws',
     );
-    final socket = await WebSocket.connect(
+    return WebSocket.connect(
       wsUri.toString(),
       headers: {
         'Authorization': 'Bearer $token',
         'Origin': baseUri.toString(),
       },
     );
-    return socket.map((raw) => ApiEvent.fromJsonString(raw.toString()));
+  }
+
+  /// Opens a resilient WebSocket [ApiEvent] stream that automatically rediscovers
+  /// the active session via [ServerSessionStore] and reconnects with exponential
+  /// backoff whenever the server restarts or the socket drops.
+  Stream<ApiEvent> connectEventsWithReconnect({
+    required String databaseDirectory,
+    Duration initialBackoff = const Duration(milliseconds: 500),
+    Duration maxBackoff = const Duration(seconds: 5),
+    void Function(Uri baseUri, String token)? onReconnected,
+  }) {
+    late final StreamController<ApiEvent> controller;
+    var cancelled = false;
+    WebSocket? activeSocket;
+    StreamSubscription<dynamic>? socketSub;
+
+    Future<void> runLoop() async {
+      var backoff = initialBackoff;
+      var firstAttempt = true;
+      final store = ServerSessionStore(databaseDirectory: databaseDirectory);
+
+      while (!cancelled) {
+        var targetUri = baseUri;
+        var targetToken = token;
+        if (!firstAttempt) {
+          final session = await store.readSession();
+          if (session != null) {
+            targetUri = session.baseUri;
+            targetToken = session.token;
+          }
+        }
+        firstAttempt = false;
+
+        try {
+          final ws = await _openSocket(baseUri: targetUri, token: targetToken);
+          if (cancelled) {
+            await ws.close();
+            return;
+          }
+          if (!firstAttempt) {
+            onReconnected?.call(targetUri, targetToken);
+          }
+          activeSocket = ws;
+          backoff = initialBackoff;
+          final closed = Completer<void>();
+          socketSub = ws.listen(
+            (raw) {
+              if (cancelled) return;
+              try {
+                controller.add(ApiEvent.fromJsonString(raw.toString()));
+              } catch (_) {}
+            },
+            onError: (_) {
+              if (!closed.isCompleted) closed.complete();
+            },
+            onDone: () {
+              if (!closed.isCompleted) closed.complete();
+            },
+            cancelOnError: true,
+          );
+          await closed.future;
+          await socketSub?.cancel();
+          socketSub = null;
+          activeSocket = null;
+        } catch (_) {
+          // Server unavailable or restarting; wait and retry.
+        }
+
+        if (cancelled) break;
+        await Future<void>.delayed(backoff);
+        final nextMs = (backoff.inMilliseconds * 2).clamp(
+          initialBackoff.inMilliseconds,
+          maxBackoff.inMilliseconds,
+        );
+        backoff = Duration(milliseconds: nextMs);
+      }
+    }
+
+    controller = StreamController<ApiEvent>(
+      onListen: () {
+        unawaited(runLoop());
+      },
+      onCancel: () async {
+        cancelled = true;
+        await socketSub?.cancel();
+        socketSub = null;
+        final ws = activeSocket;
+        activeSocket = null;
+        if (ws != null) {
+          try {
+            await ws.close();
+          } catch (_) {}
+        }
+      },
+    );
+
+    return controller.stream;
   }
 
   Future<Map<String, dynamic>> _getJson(

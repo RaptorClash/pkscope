@@ -54,8 +54,31 @@ class TerminalBuffer {
     _allocate();
   }
 
-  /// Returns terminal column display width (2 for CJK/Hangul/Fullwidth glyphs, 1 otherwise).
+  /// Returns terminal column display width (0 for combining/zero-width marks, 2 for CJK/Hangul/Emoji/Fullwidth glyphs, 1 otherwise).
   static int runeDisplayWidth(int r) {
+    // Combining marks, zero-width characters, and variation selectors
+    if ((r >= 0x0300 && r <= 0x036F) ||
+        (r >= 0x1AB0 && r <= 0x1AFF) ||
+        (r >= 0x1DC0 && r <= 0x1DFF) ||
+        (r >= 0x200B && r <= 0x200F) ||
+        (r >= 0x20D0 && r <= 0x20FF) ||
+        (r >= 0xFE00 && r <= 0xFE0F) ||
+        (r >= 0xFE20 && r <= 0xFE2F) ||
+        r == 0xFEFF ||
+        (r >= 0xE0100 && r <= 0xE01EF)) {
+      return 0;
+    }
+    // Common wide emoji/symbol codepoints in BMP (e.g. ✨, ⭐, ✅, ❌, ⚡)
+    if (r == 0x26A1 ||
+        r == 0x2705 ||
+        r == 0x2728 ||
+        r == 0x274C ||
+        r == 0x274E ||
+        r == 0x2757 ||
+        r == 0x2B50 ||
+        r == 0x2B55) {
+      return 2;
+    }
     if (r < 0x1100) return 1;
     if ((r >= 0x1100 && r <= 0x115F) ||
         r == 0x2329 ||
@@ -219,8 +242,15 @@ class TerminalBuffer {
     if (y < 0 || y >= height) return;
     final limit = maxWidth != null ? (x + maxWidth).clamp(0, width) : width;
     var col = x;
+    int? lastWrittenCol;
     for (final rune in text.runes) {
       final w = runeDisplayWidth(rune);
+      if (w == 0) {
+        if (lastWrittenCol != null && lastWrittenCol >= 0 && lastWrittenCol < width) {
+          _back[y * width + lastWrittenCol].char += String.fromCharCode(rune);
+        }
+        continue;
+      }
       if (col + w > limit) break;
       if (col >= 0) {
         setCell(
@@ -232,6 +262,7 @@ class TerminalBuffer {
           bold: bold,
           dim: dim,
         );
+        lastWrittenCol = col;
         if (w == 2 && col + 1 < limit) {
           setCell(
             col + 1,

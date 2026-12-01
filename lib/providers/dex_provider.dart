@@ -202,7 +202,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Creates and persists a new [UserDex] configuration and adds it to [folderId].
-  void createDex(
+  UserDex createDex(
     String title,
     String region,
     bool includeGenders,
@@ -243,6 +243,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     db.saveStructure(structure);
     triggerAutoUpload();
     notifyListeners();
+    return newDex;
   }
 
   /// Saves the [dex] state to local SQLite and triggers an automated debounced cloud upload.

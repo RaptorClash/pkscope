@@ -158,11 +158,56 @@ class DataGateway {
     final dexes = await _db.userDexDao.getAllUserDexes();
     final dex = dexes.where((d) => d.id == dexId).firstOrNull;
     if (dex == null) throw StateError('Dex "$dexId" not found.');
+
+    final species = await _loadDexSpecies(dex);
+    final lang = await _resolvePokemonLanguage();
+    final caughtSet = dex.caughtIds.toSet();
+    final shinySet = dex.shinyIds.toSet();
+    final alphaSet = dex.alphaIds.toSet();
+
+    final entries = species.map((p) {
+      final base = '${p.id}';
+      final normal = '${p.id}_normal';
+      return {
+        'uniqueId': base,
+        'pokemonId': p.id,
+        'name': p.getName(lang),
+        'isCaught': caughtSet.contains(base) || caughtSet.contains(normal),
+        'isShiny': shinySet.contains(base) || shinySet.contains(normal),
+        'isAlpha': alphaSet.contains(base) || alphaSet.contains(normal),
+      };
+    }).toList();
+
     return {
       'dex': dex.toJson(),
+      'entries': entries,
       'caughtCount': dex.caughtIds.length,
       'shinyCount': dex.shinyIds.length,
     };
+  }
+
+  Future<List<Pokemon>> _loadDexSpecies(UserDex dex) async {
+    try {
+      final allPokemon = await _db.pokemonDao.getAllPokemon();
+      final dexOrders = await _db.pokemonDao.getAllDexOrders();
+      final order = dexOrders[dex.region];
+      if (order == null || order.isEmpty) return allPokemon;
+      final byId = {for (final p in allPokemon) p.id: p};
+      return [
+        for (final id in order) ?byId[id],
+      ];
+    } catch (_) {
+      // Reference pokedex.sqlite may be absent in lightweight unit tests
+      return const [];
+    }
+  }
+
+  Future<String> _resolvePokemonLanguage() async {
+    final cfg = await CliConfig.loadFromDirectory(databaseDirectory);
+    return CoreI18n.resolveEffectivePokemonLanguage(
+      cfg.uiLanguage,
+      cfg.pokemonLanguage,
+    );
   }
 
   Future<Map<String, dynamic>> listFolders() async {
@@ -178,10 +223,13 @@ class DataGateway {
   Future<Map<String, dynamic>> createFolder(String title) async {
     if (isLive) return apiClient!.createFolder(title);
     final folder = DexFolder(id: 'folder_${const Uuid().v4()}', title: title);
-    await _db.userDexDao.saveFolder(folder);
-    final structure = await _db.userDexDao.getStructure();
-    structure.putIfAbsent('root', () => []).add(folder.id);
-    await _db.userDexDao.saveStructure(structure);
+    final db = await _db.userDatabase;
+    await db.transaction((txn) async {
+      await _db.userDexDao.saveFolder(folder, executor: txn);
+      final structure = await _db.userDexDao.getStructure(executor: txn);
+      structure.putIfAbsent('root', () => []).add(folder.id);
+      await _db.userDexDao.saveStructure(structure, executor: txn);
+    });
     return folder.toJson();
   }
 
@@ -391,9 +439,12 @@ class DataGateway {
     String? gender,
   }) async {
     final poke = await resolveSinglePokemon(pokemonToken);
-    final uniqueId = gender != null && gender.isNotEmpty
-        ? '${poke.id}_${form}_$gender'
-        : (form == 'normal' ? '${poke.id}' : '${poke.id}_$form');
+    final uniqueId = buildPokemonUniqueId(
+      pokemonId: poke.id,
+      form: form,
+      gender: gender,
+      omitNormalSuffix: true,
+    );
 
     if (isLive) {
       return apiClient!.markPokemon({

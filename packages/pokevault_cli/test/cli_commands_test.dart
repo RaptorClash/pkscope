@@ -1005,6 +1005,29 @@ void main() {
       expect(cCalc, 0);
       final calcJson = jsonDecode(outCalc) as Map<String, dynamic>;
       expect(calcJson['catchChancePercent'], 100.0);
+
+      // Nested UsageException inside shell preserves exit code 64 and prints clean usage (no "Error:" prefix)
+      final shellErr = StringBuffer();
+      final shellOut2 = StringBuffer();
+      await runPokeVaultCli(
+        ['--db-dir', tempDir.path, '--offline', 'shell'],
+        out: shellOut2,
+        err: shellErr,
+        inputLines: Stream<String>.fromIterable([
+          'dex show',
+          'quit',
+        ]),
+      );
+      expect(shellErr.toString(), contains('Usage:'));
+      expect(shellErr.toString(), isNot(contains('Error: UsageException')));
+
+      final nestedCtx = await createCliContextForTesting(
+        databaseDirectory: tempDir.path,
+        forceOffline: true,
+        out: StringBuffer(),
+        err: StringBuffer(),
+      );
+      expect(await nestedCtx.dispatchNested(['dex', 'show']), 64);
     });
   });
 }

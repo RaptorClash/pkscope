@@ -66,23 +66,30 @@ class TuiLiveSync {
     if (!forceOffline) {
       final client = await _discoverOrOverride();
       if (client != null) {
-        try {
-          final stream = await client.connectEvents();
-          _apiClient = client;
-          _pollTimer?.cancel();
-          _pollTimer = null;
-          _wsSub = stream.listen(
-            (evt) {
-              if (!_disposed) _changeController.add(evt);
-            },
-            onDone: _handleWsDisconnected,
-            onError: (_) => _handleWsDisconnected(),
-            cancelOnError: true,
-          );
-          return;
-        } catch (_) {
-          client.close();
-        }
+        _apiClient = client;
+        _pollTimer?.cancel();
+        _pollTimer = null;
+        final stream = client.connectEventsWithReconnect(
+          databaseDirectory: databaseDirectory,
+          initialBackoff: const Duration(milliseconds: 100),
+          maxBackoff: const Duration(seconds: 2),
+          onReconnected: (uri, tok) {
+            if (_disposed) return;
+            if (_apiClient?.baseUri != uri || _apiClient?.token != tok) {
+              _apiClient?.close();
+              _apiClient = PokeVaultApiClient(baseUri: uri, token: tok);
+            }
+          },
+        );
+        _wsSub = stream.listen(
+          (evt) {
+            if (!_disposed) _changeController.add(evt);
+          },
+          onDone: _handleWsDisconnected,
+          onError: (_) => _handleWsDisconnected(),
+          cancelOnError: true,
+        );
+        return;
       }
     }
 

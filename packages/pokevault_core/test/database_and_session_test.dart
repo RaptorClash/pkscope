@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:pokevault_core/pokevault_core.dart';
@@ -286,6 +287,102 @@ void main() {
 
       await store.clearSession();
       expect(await store.readSession(), isNull);
+    });
+
+    test('writes, reads, and clears custom API token secret file', () async {
+      final store = ServerSessionStore(databaseDirectory: tempDir.path);
+      expect(await store.readCustomToken(), isNull);
+
+      await store.writeCustomToken('  my_super_secret_token_123  ');
+      expect(store.customTokenFile.existsSync(), isTrue);
+      expect(await store.readCustomToken(), 'my_super_secret_token_123');
+
+      await store.clearCustomToken();
+      expect(store.customTokenFile.existsSync(), isFalse);
+      expect(await store.readCustomToken(), isNull);
+
+      // Writing blank token clears file
+      await store.writeCustomToken('abc');
+      expect(store.customTokenFile.existsSync(), isTrue);
+      await store.writeCustomToken('   ');
+      expect(store.customTokenFile.existsSync(), isFalse);
+    });
+  });
+
+  group('PokeVaultApiClient.connectEventsWithReconnect', () {
+    test('reconnects automatically across server restarts and delivers new events', () async {
+      final store = ServerSessionStore(databaseDirectory: tempDir.path);
+      final received = <ApiEvent>[];
+      final secondConnected = Completer<void>();
+
+      Future<HttpServer> startWsServer(String token, String eventDexId, {bool signalOnConnect = false}) async {
+        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        server.listen((req) async {
+          if (req.uri.path == '/api/status') {
+            req.response
+              ..statusCode = 200
+              ..write('{"ok":true}');
+            await req.response.close();
+            return;
+          }
+          if (req.uri.path == '/ws' && WebSocketTransformer.isUpgradeRequest(req)) {
+            final ws = await WebSocketTransformer.upgrade(req);
+            if (signalOnConnect && !secondConnected.isCompleted) {
+              secondConnected.complete();
+            }
+            ws.add(
+              ApiEvent(
+                type: ApiEventType.dexUpdated,
+                timestamp: DateTime.now().toUtc(),
+                payload: {'dexId': eventDexId},
+              ).toJsonString(),
+            );
+            // Keep socket open briefly or close after sending on first server
+            if (!signalOnConnect) {
+              await Future<void>.delayed(const Duration(milliseconds: 30));
+              await ws.close();
+            }
+          } else {
+            req.response.statusCode = 404;
+            await req.response.close();
+          }
+        });
+        await store.writeSession(
+          ServerSessionInfo(
+            host: '127.0.0.1',
+            port: server.port,
+            token: token,
+            pid: pid,
+            startedAt: DateTime.now().toUtc(),
+          ),
+        );
+        return server;
+      }
+
+      final srv1 = await startWsServer('tok_1', 'dex_first');
+      final client = (await PokeVaultApiClient.discover(databaseDirectory: tempDir.path))!;
+      addTearDown(client.close);
+
+      final sub = client
+          .connectEventsWithReconnect(
+            databaseDirectory: tempDir.path,
+            initialBackoff: const Duration(milliseconds: 40),
+            maxBackoff: const Duration(milliseconds: 80),
+          )
+          .listen(received.add);
+      addTearDown(sub.cancel);
+
+      // Wait until first event received, then restart server on new port/token
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      expect(received.any((e) => e.payload['dexId'] == 'dex_first'), isTrue);
+      await srv1.close(force: true);
+
+      final srv2 = await startWsServer('tok_2', 'dex_second', signalOnConnect: true);
+      addTearDown(() => srv2.close(force: true));
+
+      await secondConnected.future.timeout(const Duration(seconds: 3));
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(received.any((e) => e.payload['dexId'] == 'dex_second'), isTrue);
     });
   });
 

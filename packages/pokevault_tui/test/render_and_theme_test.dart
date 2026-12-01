@@ -286,5 +286,20 @@ void main() {
         returnsNormally,
       );
     });
+
+    test('TerminalBuffer.runeDisplayWidth handles modern emojis (2) and zero-width marks/ZWJ (0)', () {
+      expect(TerminalBuffer.runeDisplayWidth(0x1F9E0), 2);
+      expect(TerminalBuffer.runeDisplayWidth(0x1FA75), 2);
+      expect(TerminalBuffer.runeDisplayWidth(0x2728), 2);
+      expect(TerminalBuffer.runeDisplayWidth(0x2B50), 2);
+      expect(TerminalBuffer.runeDisplayWidth(0x0301), 0);
+      expect(TerminalBuffer.runeDisplayWidth(0xFE0F), 0);
+      expect(TerminalBuffer.runeDisplayWidth(0x200D), 0);
+      expect(TerminalBuffer.textDisplayWidth('e\u0301✨'), 3);
+
+      final buf = TerminalBuffer(width: 10, height: 2);
+      buf.drawText(0, 0, 'e\u0301A');
+      expect(buf.toPlainText().split('\n').first.trimRight(), 'e\u0301A');
+    });
   });
 }

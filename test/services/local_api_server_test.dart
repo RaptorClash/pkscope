@@ -6,9 +6,11 @@ import 'package:http/http.dart' as http;
 import 'package:pokevault/providers/dex_provider.dart';
 import 'package:pokevault/providers/settings_provider.dart';
 import 'package:pokevault/providers/shiny_hunt_provider.dart';
+import 'package:pokevault/services/api/local_api_lifecycle.dart';
 import 'package:pokevault/services/api/local_api_server.dart';
 import 'package:pokevault/services/api/provider_local_api_backend.dart';
 import 'package:pokevault_core/pokevault_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeApiBackend implements LocalApiBackend {
   final List<UserDex> dexes = [
@@ -724,11 +726,117 @@ void main() {
       reason: 'API-originated multi-flag update must suppress all internal provider notifications',
     );
   });
+
+  test('enforces per-IP rate limiting (429 + Retry-After) and explicit malformed JSON 400', () async {
+    final limitedServer = LocalApiServer(
+      backend: backend,
+      databaseDirectory: tempDir.path,
+      port: 0,
+      maxRequestsPerSecond: 5,
+    );
+    await limitedServer.start();
+    addTearDown(limitedServer.stop);
+
+    final headers = {'Authorization': 'Bearer ${limitedServer.activeToken}'};
+
+    // Malformed JSON -> 400 with clear message
+    final badJsonRes = await http.post(
+      Uri.parse('http://127.0.0.1:${limitedServer.port}/api/dexes'),
+      headers: {...headers, 'Content-Type': 'application/json'},
+      body: '{not-valid-json',
+    );
+    expect(badJsonRes.statusCode, 400);
+    expect(jsonDecode(badJsonRes.body)['error'], contains('Invalid JSON'));
+
+    // Burst of 8 status requests (total 9 within 1s) -> hits 429 after 5 requests
+    final statuses = <http.Response>[];
+    for (var i = 0; i < 8; i++) {
+      statuses.add(
+        await http.get(
+          Uri.parse('http://127.0.0.1:${limitedServer.port}/api/status'),
+          headers: headers,
+        ),
+      );
+    }
+    expect(statuses.any((r) => r.statusCode == 429), isTrue);
+    final rejected = statuses.firstWhere((r) => r.statusCode == 429);
+    expect(rejected.headers['retry-after'], isNotNull);
+    expect(jsonDecode(rejected.body)['error'], isNotEmpty);
+  });
+
+  test('LocalApiLifecycle migrates plaintext token, converges concurrent updates, and disposes old backend on rebind', () async {
+    final lifecycleDir = await Directory.systemTemp.createTemp('pokevault_lifecycle_test_');
+    addTearDown(() async {
+      await LocalApiLifecycle.instance.stop();
+      LocalApiLifecycle.instance.resetForTesting();
+      await lifecycleDir.delete(recursive: true);
+    });
+
+    SharedPreferences.setMockInitialValues({
+      'localApiEnabled': true,
+      'localApiHost': '127.0.0.1',
+      'localApiPort': 0,
+      'localApiAllowLan': false,
+      'localApiCustomToken': 'migrated_legacy_token_xyz',
+    });
+
+    final dex1 = _TestDexProvider([]);
+    final hunt1 = _TestShinyHuntProvider();
+    final settings1 = _TestSettingsProvider();
+
+    await LocalApiLifecycle.instance.attachAndSync(
+      dexProvider: dex1,
+      shinyHuntProvider: hunt1,
+      settingsProvider: settings1,
+      forceInTests: true,
+      overrideDatabaseDirectory: lifecycleDir.path,
+    );
+
+    final store = ServerSessionStore(databaseDirectory: lifecycleDir.path);
+    expect(await store.readCustomToken(), 'migrated_legacy_token_xyz');
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('localApiCustomToken'), isNull);
+    expect(LocalApiLifecycle.instance.isRunning, isTrue);
+    expect(LocalApiLifecycle.instance.activeToken, 'migrated_legacy_token_xyz');
+
+    // Concurrent config updates must not drop the second call
+    final f1 = LocalApiLifecycle.instance.setNetworkConfig(
+      host: '127.0.0.1',
+      port: 59124,
+      allowLan: false,
+      customToken: 'token_first_call',
+    );
+    final f2 = LocalApiLifecycle.instance.setNetworkConfig(
+      host: '127.0.0.1',
+      port: 59125,
+      allowLan: false,
+      customToken: 'token_second_call',
+    );
+    await Future.wait([f1, f2]);
+    expect(LocalApiLifecycle.instance.configuredPort, 59125);
+    expect(LocalApiLifecycle.instance.activeToken, 'token_second_call');
+    expect(await store.readCustomToken(), 'token_second_call');
+
+    // Rebinding new provider instances disposes old backend listener without leaking
+    final dex2 = _TestDexProvider([]);
+    await LocalApiLifecycle.instance.attachAndSync(
+      dexProvider: dex2,
+      shinyHuntProvider: hunt1,
+      settingsProvider: settings1,
+      forceInTests: true,
+      overrideDatabaseDirectory: lifecycleDir.path,
+    );
+    expect(dex1.hasListeners, isFalse);
+    expect(dex2.hasListeners, isTrue);
+  });
 }
 
 class _TestDexProvider extends ChangeNotifier implements DexProvider {
   final List<UserDex> _dexes;
   _TestDexProvider(this._dexes);
+
+  @override
+  bool get hasListeners => super.hasListeners;
 
   @override
   Future<void> get initialized => Future.value();

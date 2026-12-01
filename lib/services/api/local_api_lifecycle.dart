@@ -17,7 +17,10 @@ class LocalApiLifecycle extends ChangeNotifier {
 
   LocalApiServer? _server;
   ProviderLocalApiBackend? _backend;
-  bool _starting = false;
+  Future<void>? _activeSync;
+  bool _resyncPending = false;
+  Future<void> _mutationChain = Future.value();
+  String? _overrideDatabaseDirectory;
 
   bool _enabled = true;
   String _host = AppIdentity.defaultApiHost;
@@ -43,39 +46,110 @@ class LocalApiLifecycle extends ChangeNotifier {
     notifyListeners();
   }
 
+  @visibleForTesting
+  void resetForTesting() {
+    _backend?.dispose();
+    _backend = null;
+    _server = null;
+    _activeSync = null;
+    _resyncPending = false;
+    _mutationChain = Future.value();
+    _overrideDatabaseDirectory = null;
+    _enabled = true;
+    _host = AppIdentity.defaultApiHost;
+    _port = AppIdentity.defaultApiPort;
+    _allowLan = false;
+    _customToken = '';
+    _lastError = null;
+  }
+
+  Future<String> _resolveDbDir() async {
+    final override = _overrideDatabaseDirectory;
+    if (override != null && override.trim().isNotEmpty) {
+      return override;
+    }
+    return DatabasePathHelper.resolveDatabaseDirectory();
+  }
+
+  Future<T> _enqueueMutation<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    _mutationChain = _mutationChain.then((_) async {
+      try {
+        completer.complete(await action());
+      } catch (e, st) {
+        completer.completeError(e, st);
+      }
+    });
+    return completer.future;
+  }
+
   Future<void> attachAndSync({
     required DexProvider dexProvider,
     required ShinyHuntProvider shinyHuntProvider,
     required SettingsProvider settingsProvider,
+    bool forceInTests = false,
+    String? overrideDatabaseDirectory,
   }) async {
     if (kIsWeb ||
         !(Platform.isWindows || Platform.isLinux || Platform.isMacOS) ||
-        Platform.environment.containsKey('FLUTTER_TEST')) {
+        (!forceInTests && Platform.environment.containsKey('FLUTTER_TEST'))) {
       return;
     }
 
-    final prefs = await SharedPreferences.getInstance();
-    _enabled = prefs.getBool('localApiEnabled') ?? true;
-    _host = prefs.getString('localApiHost') ?? AppIdentity.defaultApiHost;
-    _port = prefs.getInt('localApiPort') ?? AppIdentity.defaultApiPort;
-    _allowLan = prefs.getBool('localApiAllowLan') ?? false;
-    _customToken = prefs.getString('localApiCustomToken') ?? '';
+    if (overrideDatabaseDirectory != null) {
+      _overrideDatabaseDirectory = overrideDatabaseDirectory;
+    }
 
-    _backend ??= ProviderLocalApiBackend(
-      dexProvider: dexProvider,
-      shinyHuntProvider: shinyHuntProvider,
-      settingsProvider: settingsProvider,
-    );
+    await _enqueueMutation(() async {
+      final prefs = await SharedPreferences.getInstance();
+      final dbDir = await _resolveDbDir();
+      final store = ServerSessionStore(databaseDirectory: dbDir);
 
-    await _syncServerState();
+      _enabled = prefs.getBool('localApiEnabled') ?? true;
+      _host = prefs.getString('localApiHost') ?? AppIdentity.defaultApiHost;
+      _port = prefs.getInt('localApiPort') ?? AppIdentity.defaultApiPort;
+      _allowLan = prefs.getBool('localApiAllowLan') ?? false;
+
+      var storedToken = (await store.readCustomToken()) ?? '';
+      final legacyToken = prefs.getString('localApiCustomToken') ?? '';
+      if (storedToken.isEmpty && legacyToken.trim().isNotEmpty) {
+        storedToken = legacyToken.trim();
+        await store.writeCustomToken(storedToken);
+      }
+      if (prefs.containsKey('localApiCustomToken')) {
+        await prefs.remove('localApiCustomToken');
+      }
+      _customToken = storedToken;
+
+      final existingBackend = _backend;
+      if (existingBackend != null &&
+          (!identical(existingBackend.dexProvider, dexProvider) ||
+              !identical(existingBackend.shinyHuntProvider, shinyHuntProvider) ||
+              !identical(existingBackend.settingsProvider, settingsProvider))) {
+        existingBackend.dispose();
+        _backend = null;
+        await stop();
+      }
+
+      _backend ??= ProviderLocalApiBackend(
+        dexProvider: dexProvider,
+        shinyHuntProvider: shinyHuntProvider,
+        settingsProvider: settingsProvider,
+      );
+
+      await _syncServerState();
+    });
   }
 
   Future<void> setEnabled(bool val) async {
     _enabled = val;
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('localApiEnabled', val);
-    await _syncServerState();
+    await _enqueueMutation(() async {
+      _enabled = val;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('localApiEnabled', val);
+      await _syncServerState();
+    });
   }
 
   Future<void> setNetworkConfig({
@@ -93,8 +167,9 @@ class LocalApiLifecycle extends ChangeNotifier {
     if (InternetAddress.tryParse(normalizedHost) == null) {
       throw ArgumentError('Invalid IP address "$normalizedHost".');
     }
+    final trimmedToken = customToken.trim();
     if ((allowLan || !LocalApiServer.isLoopbackHost(normalizedHost)) &&
-        customToken.trim().isEmpty) {
+        trimmedToken.isEmpty) {
       throw ArgumentError(
         'Non-loopback / LAN binding requires a custom Auth Token.',
       );
@@ -103,20 +178,56 @@ class LocalApiLifecycle extends ChangeNotifier {
     _host = normalizedHost;
     _port = port;
     _allowLan = allowLan;
-    _customToken = customToken.trim();
+    _customToken = trimmedToken;
     notifyListeners();
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('localApiHost', _host);
-    await prefs.setInt('localApiPort', _port);
-    await prefs.setBool('localApiAllowLan', _allowLan);
-    await prefs.setString('localApiCustomToken', _customToken);
-    await _syncServerState();
+    await _enqueueMutation(() async {
+      _host = normalizedHost;
+      _port = port;
+      _allowLan = allowLan;
+      _customToken = trimmedToken;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('localApiHost', _host);
+      await prefs.setInt('localApiPort', _port);
+      await prefs.setBool('localApiAllowLan', _allowLan);
+      if (prefs.containsKey('localApiCustomToken')) {
+        await prefs.remove('localApiCustomToken');
+      }
+      final dbDir = await _resolveDbDir();
+      final store = ServerSessionStore(databaseDirectory: dbDir);
+      await store.writeCustomToken(_customToken);
+      await _syncServerState();
+    });
   }
 
   Future<void> _syncServerState() async {
-    if (_starting || _backend == null) return;
-    _starting = true;
+    if (_backend == null) return;
+    if (_activeSync != null) {
+      _resyncPending = true;
+      await _activeSync;
+      return;
+    }
+
+    Future<void> runLoop() async {
+      do {
+        _resyncPending = false;
+        await _performSyncOnce();
+      } while (_resyncPending);
+    }
+
+    final syncFuture = runLoop();
+    _activeSync = syncFuture;
+    try {
+      await syncFuture;
+    } finally {
+      if (identical(_activeSync, syncFuture)) {
+        _activeSync = null;
+      }
+    }
+  }
+
+  Future<void> _performSyncOnce() async {
+    if (_backend == null) return;
     try {
       if (!_enabled) {
         await stop();
@@ -148,7 +259,7 @@ class LocalApiLifecycle extends ChangeNotifier {
 
       if (_server == null) {
         _lastError = null;
-        final dbDir = await DatabasePathHelper.resolveDatabaseDirectory();
+        final dbDir = await _resolveDbDir();
         final srv = LocalApiServer(
           backend: _backend!,
           databaseDirectory: dbDir,
@@ -166,8 +277,6 @@ class LocalApiLifecycle extends ChangeNotifier {
       debugPrint('LocalApiLifecycle sync error: $e');
       _lastError = e.toString();
       notifyListeners();
-    } finally {
-      _starting = false;
     }
   }
 

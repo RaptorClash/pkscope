@@ -258,5 +258,49 @@ void main() {
         p.normalize(binDir.path),
       );
     });
+
+    test('ensureShellProfileExportsLocalBin ignores commented-out PATH lines', () async {
+      final tmp = await Directory.systemTemp.createTemp('pokevault_comment_path_');
+      addTearDown(() => tmp.delete(recursive: true));
+
+      final profile = File(p.join(tmp.path, '.zshrc'));
+      await profile.writeAsString(
+        '# export PATH="\$HOME/.local/bin:\$PATH"\nexport LANG=en_US.UTF-8\n',
+      );
+
+      final added = PathInstaller.ensureShellProfileExportsLocalBin(
+        profileFile: profile,
+        localBinDir: '/Users/tester/.local/bin',
+        currentPathEnv: '/usr/bin:/bin',
+      );
+      expect(added, isTrue);
+      final content = await profile.readAsString();
+      expect(content, contains('# Added by PokéVault CLI'));
+      expect(content, contains(r'export PATH="$HOME/.local/bin:$PATH"'));
+    });
+  });
+
+  group('buildPokemonUniqueId', () {
+    test('builds canonical uniqueId for normal, forms, genders, and omitNormalSuffix', () {
+      expect(buildPokemonUniqueId(pokemonId: 25), '25_normal');
+      expect(buildPokemonUniqueId(pokemonId: 25, form: '  '), '25_normal');
+      expect(buildPokemonUniqueId(pokemonId: 25, form: 'alola'), '25_alola');
+      expect(
+        buildPokemonUniqueId(pokemonId: 25, form: 'alola', gender: 'f'),
+        '25_alola_f',
+      );
+      expect(
+        buildPokemonUniqueId(pokemonId: 25, form: 'normal', gender: 'm'),
+        '25_normal_m',
+      );
+      expect(
+        buildPokemonUniqueId(pokemonId: 25, omitNormalSuffix: true),
+        '25',
+      );
+      expect(
+        buildPokemonUniqueId(pokemonId: 25, form: 'alola', omitNormalSuffix: true),
+        '25_alola',
+      );
+    });
   });
 }

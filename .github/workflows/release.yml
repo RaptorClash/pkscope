@@ -172,6 +172,12 @@ jobs:
           if (Test-Path "build\cli_out\bundle\lib") { Copy-Item "build\cli_out\bundle\lib\*" -Destination "build\headless_win\lib" -Force }
           if (Test-Path "build\tui_out\bundle\lib") { Copy-Item "build\tui_out\bundle\lib\*" -Destination "build\headless_win\lib" -Force }
           if (Test-Path "assets\db\pokedex.sqlite") { Copy-Item "assets\db\pokedex.sqlite" -Destination "build\headless_win\database\pokedex.sqlite" -Force }
+
+          & "build\headless_win\bin\pokevault.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw "CLI binary smoke test failed with exit code $LASTEXITCODE" }
+          & "build\headless_win\bin\pokevault-tui.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw "TUI binary smoke test failed with exit code $LASTEXITCODE" }
+
           Compress-Archive -Path "build\headless_win\*" -DestinationPath "dist\PokeVault_CLI_TUI_V${version}_Windows.zip" -Force
 
       - name: Upload Windows Artifact
@@ -237,6 +243,9 @@ jobs:
           fi
           cp build/cli_out/bundle/bin/pokevault build/headless_linux/bin/pokevault
           cp "$TUI_SRC" build/headless_linux/bin/pokevault-tui
+          chmod +x build/headless_linux/bin/pokevault build/headless_linux/bin/pokevault-tui
+          ./build/headless_linux/bin/pokevault --version
+          ./build/headless_linux/bin/pokevault-tui --version
           if [ -f "assets/db/pokedex.sqlite" ]; then
             cp assets/db/pokedex.sqlite build/headless_linux/database/pokedex.sqlite
           fi

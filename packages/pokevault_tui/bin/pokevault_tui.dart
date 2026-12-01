@@ -126,8 +126,12 @@ Future<void> main(List<String> args) async {
   }
 
   void restoreTerminalModes() {
-    stdout.write('\x1b[?1006l\x1b[?1000l\x1b[?25h\x1b[?1049l\x1b[0m');
-    winConsole.restore();
+    try {
+      stdout.write('\x1b[?1006l\x1b[?1000l\x1b[?25h\x1b[?1049l\x1b[0m');
+    } catch (_) {}
+    try {
+      winConsole.restore();
+    } catch (_) {}
     try {
       stdin.echoMode = prevEcho;
     } catch (_) {}

@@ -207,8 +207,8 @@ class UserDexDao {
     return maps.map((m) => DexFolder.fromMap(m)).toList();
   }
 
-  Future<void> saveFolder(DexFolder folder) async {
-    final db = await _getDatabase();
+  Future<void> saveFolder(DexFolder folder, {DatabaseExecutor? executor}) async {
+    final db = executor ?? await _getDatabase();
     Map<String, dynamic> folderMap = folder.toMap();
     folderMap['updated_at'] = DateTime.now().toUtc().millisecondsSinceEpoch;
     folderMap['deleted_at'] = 0;

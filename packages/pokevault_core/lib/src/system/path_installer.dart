@@ -96,15 +96,19 @@ class PathInstaller {
       );
     }
     const script = r'''
-$target = $env:POKEVAULT_PATH_TARGET.TrimEnd('\')
+$target = $env:POKEVAULT_PATH_TARGET
+if ([string]::IsNullOrWhiteSpace($target)) { exit 1 }
+$target = $target.Trim().TrimEnd('\')
+if ([string]::IsNullOrWhiteSpace($target)) { exit 1 }
 $current = [Environment]::GetEnvironmentVariable('Path', 'User')
 if ($null -eq $current) { $current = '' }
-$parts = $current -split ';' | Where-Object { $_ -ne '' }
+$parts = @($current -split ';' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
 if ($parts | Where-Object { $_.TrimEnd('\') -ieq $target }) {
   Write-Output 'ALREADY_PRESENT'
   exit 0
 }
 $newPath = ($parts + $target) -join ';'
+if ([string]::IsNullOrWhiteSpace($newPath)) { exit 1 }
 [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
 Write-Output 'UPDATED'
 ''';
@@ -146,10 +150,13 @@ Write-Output 'UPDATED'
       );
     }
     const script = r'''
-$target = $env:POKEVAULT_PATH_TARGET.TrimEnd('\')
+$target = $env:POKEVAULT_PATH_TARGET
+if ([string]::IsNullOrWhiteSpace($target)) { exit 1 }
+$target = $target.Trim().TrimEnd('\')
+if ([string]::IsNullOrWhiteSpace($target)) { exit 1 }
 $current = [Environment]::GetEnvironmentVariable('Path', 'User')
 if ($null -eq $current) { $current = '' }
-$parts = $current -split ';' | Where-Object { $_ -ne '' -and ($_.TrimEnd('\') -ine $target) }
+$parts = @($current -split ';' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) -and ($_.TrimEnd('\') -ine $target) })
 $newPath = $parts -join ';'
 [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
 ''';
@@ -247,7 +254,13 @@ $newPath = $parts -join ';'
     const exportLine = r'export PATH="$HOME/.local/bin:$PATH"';
     const marker = '# Added by PokéVault CLI';
     final existing = profileFile.existsSync() ? profileFile.readAsStringSync() : '';
-    if (existing.contains(r'$HOME/.local/bin') || existing.contains(localBinDir)) {
+    final hasActiveExport = existing.split('\n').any((rawLine) {
+      final line = rawLine.trim();
+      if (line == marker) return true;
+      if (line.isEmpty || line.startsWith('#')) return false;
+      return line.contains(r'$HOME/.local/bin') || line.contains(localBinDir);
+    });
+    if (hasActiveExport) {
       return false;
     }
 
