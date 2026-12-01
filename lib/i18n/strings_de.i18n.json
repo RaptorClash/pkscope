@@ -2498,5 +2498,12 @@
     "invalid_port_warning": "Bitte einen gültigen Port (1024–65535) eingeben.",
     "token_required_warning": "Für LAN- oder Custom-IP-Zugriff muss ein eigener Token gesetzt werden.",
     "config_saved_success": "Server-Konfiguration ({host}:{port}) gespeichert."
-  }
+  },
+  "recovery_title": "Kritischer Fehler beim Starten",
+  "recovery_subtitle": "Die App konnte wegen eines Datenbank- oder Update-Fehlers nicht gestartet werden. Du kannst nach einem Hotfix-Update suchen oder auf eine vorherige Version wechseln.",
+  "recovery_no_update_found": "Kein neueres Update gefunden. Nutze stattdessen Downgrade, um zu einer früheren Version zurückzukehren.",
+  "recovery_check_failed": "Update-Prüfung fehlgeschlagen. Bitte prüfe deine Internetverbindung.",
+  "recovery_error_details": "Technische Fehlerdetails",
+  "recovery_copy_error": "Fehler kopieren",
+  "recovery_error_copied": "Fehlermeldung in die Zwischenablage kopiert!"
 }

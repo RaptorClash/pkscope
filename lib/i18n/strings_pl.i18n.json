@@ -2498,5 +2498,12 @@
     "invalid_port_warning": "Podaj poprawny port (1024–65535).",
     "token_required_warning": "Własny token jest wymagany dla LAN lub zewnętrznego IP.",
     "config_saved_success": "Konfiguracja serwera ({host}:{port}) zapisana."
-  }
+  },
+  "recovery_title": "Krytyczny błąd uruchamiania",
+  "recovery_subtitle": "Nie udało się uruchomić aplikacji z powodu błędu bazy danych lub aktualizacji. Możesz sprawdzić dostępność poprawki albo wrócić do poprzedniej wersji.",
+  "recovery_no_update_found": "Nie znaleziono nowszej aktualizacji. Użyj opcji obniżenia wersji, aby wrócić do starszego wydania.",
+  "recovery_check_failed": "Sprawdzanie aktualizacji nie powiodło się. Sprawdź połączenie z internetem.",
+  "recovery_error_details": "Szczegóły techniczne błędu",
+  "recovery_copy_error": "Kopiuj błąd",
+  "recovery_error_copied": "Komunikat błędu skopiowany do schowka!"
 }

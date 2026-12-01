@@ -14,6 +14,7 @@ import '../../widgets/tutorial/tutorial_overlay.dart';
 import '../../widgets/tutorial/rotom_update_welcome_dialog.dart';
 import '../dex/dex_screen.dart';
 import '../settings/settings_screen.dart';
+import '../settings/update_recovery_screen.dart';
 import '../../utils/update_helper.dart';
 import '../../widgets/dialogs/update_dialog.dart';
 import '../../utils/notification_helper.dart';
@@ -670,6 +671,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final provider = context.watch<DexProvider>();
 
     if (!provider.isInitialized) {
+      if (provider.initError != null) {
+        return UpdateRecoveryScreen(
+          errorMessage: provider.initError!,
+          onRetry: provider.retryInit,
+        );
+      }
       if (provider.isMigrating) {
         return Scaffold(
           body: Center(

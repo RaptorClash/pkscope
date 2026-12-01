@@ -2506,6 +2506,13 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_steps_count => '{count} pasos';
 	@override String get tutorial_chapters_count => '{count} capítulos';
 	@override late final _Translations$cli_api$es cli_api = _Translations$cli_api$es._(_root);
+	@override String get recovery_title => 'Error crítico al iniciar';
+	@override String get recovery_subtitle => 'La aplicación no pudo iniciarse debido a un error de base de datos o actualización. Puedes buscar una actualización urgente o volver a una versión anterior.';
+	@override String get recovery_no_update_found => 'No se encontró ninguna actualización más reciente. Usa Degradar para volver a una versión anterior.';
+	@override String get recovery_check_failed => 'Error al comprobar actualizaciones. Revisa tu conexión a Internet.';
+	@override String get recovery_error_details => 'Detalles técnicos del error';
+	@override String get recovery_copy_error => 'Copiar error';
+	@override String get recovery_error_copied => '¡Mensaje de error copiado al portapapeles!';
 }
 
 // Path: cli_api
@@ -5051,6 +5058,13 @@ extension on TranslationsEs {
 			'cli_api.invalid_port_warning' => 'Introduce un puerto válido (1024–65535).',
 			'cli_api.token_required_warning' => 'Se requiere un token personalizado para LAN o IP externa.',
 			'cli_api.config_saved_success' => 'Configuración del servidor ({host}:{port}) guardada.',
+			'recovery_title' => 'Error crítico al iniciar',
+			'recovery_subtitle' => 'La aplicación no pudo iniciarse debido a un error de base de datos o actualización. Puedes buscar una actualización urgente o volver a una versión anterior.',
+			'recovery_no_update_found' => 'No se encontró ninguna actualización más reciente. Usa Degradar para volver a una versión anterior.',
+			'recovery_check_failed' => 'Error al comprobar actualizaciones. Revisa tu conexión a Internet.',
+			'recovery_error_details' => 'Detalles técnicos del error',
+			'recovery_copy_error' => 'Copiar error',
+			'recovery_error_copied' => '¡Mensaje de error copiado al portapapeles!',
 			_ => null,
 		};
 	}

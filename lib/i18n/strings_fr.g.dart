@@ -2506,6 +2506,13 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_steps_count => '{count} étapes';
 	@override String get tutorial_chapters_count => '{count} chapitres';
 	@override late final _Translations$cli_api$fr cli_api = _Translations$cli_api$fr._(_root);
+	@override String get recovery_title => 'Erreur critique au démarrage';
+	@override String get recovery_subtitle => 'L\'application n\'a pas pu démarrer en raison d\'une erreur de base de données ou de mise à jour. Vous pouvez rechercher un correctif ou revenir à une version précédente.';
+	@override String get recovery_no_update_found => 'Aucune mise à jour plus récente trouvée. Utilisez la rétrogradation pour revenir à une version précédente.';
+	@override String get recovery_check_failed => 'Échec de la vérification des mises à jour. Veuillez vérifier votre connexion Internet.';
+	@override String get recovery_error_details => 'Détails techniques de l\'erreur';
+	@override String get recovery_copy_error => 'Copier l\'erreur';
+	@override String get recovery_error_copied => 'Message d\'erreur copié dans le presse-papiers !';
 }
 
 // Path: cli_api
@@ -5051,6 +5058,13 @@ extension on TranslationsFr {
 			'cli_api.invalid_port_warning' => 'Veuillez saisir un port valide (1024–65535).',
 			'cli_api.token_required_warning' => 'Un jeton personnalisé est requis pour le LAN ou une IP externe.',
 			'cli_api.config_saved_success' => 'Configuration serveur ({host}:{port}) enregistrée.',
+			'recovery_title' => 'Erreur critique au démarrage',
+			'recovery_subtitle' => 'L\'application n\'a pas pu démarrer en raison d\'une erreur de base de données ou de mise à jour. Vous pouvez rechercher un correctif ou revenir à une version précédente.',
+			'recovery_no_update_found' => 'Aucune mise à jour plus récente trouvée. Utilisez la rétrogradation pour revenir à une version précédente.',
+			'recovery_check_failed' => 'Échec de la vérification des mises à jour. Veuillez vérifier votre connexion Internet.',
+			'recovery_error_details' => 'Détails techniques de l\'erreur',
+			'recovery_copy_error' => 'Copier l\'erreur',
+			'recovery_error_copied' => 'Message d\'erreur copié dans le presse-papiers !',
 			_ => null,
 		};
 	}

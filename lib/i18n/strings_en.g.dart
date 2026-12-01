@@ -2506,6 +2506,13 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_steps_count => '{count} steps';
 	@override String get tutorial_chapters_count => '{count} chapters';
 	@override late final _Translations$cli_api$en cli_api = _Translations$cli_api$en._(_root);
+	@override String get recovery_title => 'Critical Startup Error';
+	@override String get recovery_subtitle => 'The app could not start due to a database or update error. You can check for a hotfix update or downgrade to a previous version.';
+	@override String get recovery_no_update_found => 'No newer update found. Use Downgrade instead to return to a previous version.';
+	@override String get recovery_check_failed => 'Update check failed. Please check your internet connection.';
+	@override String get recovery_error_details => 'Technical error details';
+	@override String get recovery_copy_error => 'Copy error';
+	@override String get recovery_error_copied => 'Error message copied to clipboard!';
 }
 
 // Path: cli_api
@@ -5051,6 +5058,13 @@ extension on TranslationsEn {
 			'cli_api.invalid_port_warning' => 'Please enter a valid port (1024–65535).',
 			'cli_api.token_required_warning' => 'A custom token is required for LAN or non-loopback IP access.',
 			'cli_api.config_saved_success' => 'Server configuration ({host}:{port}) saved.',
+			'recovery_title' => 'Critical Startup Error',
+			'recovery_subtitle' => 'The app could not start due to a database or update error. You can check for a hotfix update or downgrade to a previous version.',
+			'recovery_no_update_found' => 'No newer update found. Use Downgrade instead to return to a previous version.',
+			'recovery_check_failed' => 'Update check failed. Please check your internet connection.',
+			'recovery_error_details' => 'Technical error details',
+			'recovery_copy_error' => 'Copy error',
+			'recovery_error_copied' => 'Error message copied to clipboard!',
 			_ => null,
 		};
 	}

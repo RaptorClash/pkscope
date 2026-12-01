@@ -2506,6 +2506,13 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_steps_count => '{count} ステップ';
 	@override String get tutorial_chapters_count => '{count} チャプター';
 	@override late final _Translations$cli_api$ja cli_api = _Translations$cli_api$ja._(_root);
+	@override String get recovery_title => '起動時の致命的なエラー';
+	@override String get recovery_subtitle => 'データベースまたはアップデートのエラーによりアプリを起動できませんでした。ホットフィックスの確認、または以前のバージョンへのダウングレードを行えます。';
+	@override String get recovery_no_update_found => '新しいアップデートは見つかりませんでした。ダウングレードから以前のバージョンに戻してください。';
+	@override String get recovery_check_failed => 'アップデートの確認に失敗しました。インターネット接続を確認してください。';
+	@override String get recovery_error_details => '技術的なエラー詳細';
+	@override String get recovery_copy_error => 'エラーをコピー';
+	@override String get recovery_error_copied => 'エラーメッセージをクリップボードにコピーしました！';
 }
 
 // Path: cli_api
@@ -5051,6 +5058,13 @@ extension on TranslationsJa {
 			'cli_api.invalid_port_warning' => '有効なポート (1024–65535) を入力してください。',
 			'cli_api.token_required_warning' => 'LANまたは外部IPアクセスにはカスタムトークンが必要です。',
 			'cli_api.config_saved_success' => 'サーバー設定 ({host}:{port}) を保存しました。',
+			'recovery_title' => '起動時の致命的なエラー',
+			'recovery_subtitle' => 'データベースまたはアップデートのエラーによりアプリを起動できませんでした。ホットフィックスの確認、または以前のバージョンへのダウングレードを行えます。',
+			'recovery_no_update_found' => '新しいアップデートは見つかりませんでした。ダウングレードから以前のバージョンに戻してください。',
+			'recovery_check_failed' => 'アップデートの確認に失敗しました。インターネット接続を確認してください。',
+			'recovery_error_details' => '技術的なエラー詳細',
+			'recovery_copy_error' => 'エラーをコピー',
+			'recovery_error_copied' => 'エラーメッセージをクリップボードにコピーしました！',
 			_ => null,
 		};
 	}

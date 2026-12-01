@@ -7441,6 +7441,27 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	String get tutorial_chapters_count => '{count} Kapitel';
 
 	late final Translations$cli_api$de cli_api = Translations$cli_api$de.internal(_root);
+
+	/// de: 'Kritischer Fehler beim Starten'
+	String get recovery_title => 'Kritischer Fehler beim Starten';
+
+	/// de: 'Die App konnte wegen eines Datenbank- oder Update-Fehlers nicht gestartet werden. Du kannst nach einem Hotfix-Update suchen oder auf eine vorherige Version wechseln.'
+	String get recovery_subtitle => 'Die App konnte wegen eines Datenbank- oder Update-Fehlers nicht gestartet werden. Du kannst nach einem Hotfix-Update suchen oder auf eine vorherige Version wechseln.';
+
+	/// de: 'Kein neueres Update gefunden. Nutze stattdessen Downgrade, um zu einer früheren Version zurückzukehren.'
+	String get recovery_no_update_found => 'Kein neueres Update gefunden. Nutze stattdessen Downgrade, um zu einer früheren Version zurückzukehren.';
+
+	/// de: 'Update-Prüfung fehlgeschlagen. Bitte prüfe deine Internetverbindung.'
+	String get recovery_check_failed => 'Update-Prüfung fehlgeschlagen. Bitte prüfe deine Internetverbindung.';
+
+	/// de: 'Technische Fehlerdetails'
+	String get recovery_error_details => 'Technische Fehlerdetails';
+
+	/// de: 'Fehler kopieren'
+	String get recovery_copy_error => 'Fehler kopieren';
+
+	/// de: 'Fehlermeldung in die Zwischenablage kopiert!'
+	String get recovery_error_copied => 'Fehlermeldung in die Zwischenablage kopiert!';
 }
 
 // Path: cli_api
@@ -10038,6 +10059,13 @@ extension on Translations {
 			'cli_api.invalid_port_warning' => 'Bitte einen gültigen Port (1024–65535) eingeben.',
 			'cli_api.token_required_warning' => 'Für LAN- oder Custom-IP-Zugriff muss ein eigener Token gesetzt werden.',
 			'cli_api.config_saved_success' => 'Server-Konfiguration ({host}:{port}) gespeichert.',
+			'recovery_title' => 'Kritischer Fehler beim Starten',
+			'recovery_subtitle' => 'Die App konnte wegen eines Datenbank- oder Update-Fehlers nicht gestartet werden. Du kannst nach einem Hotfix-Update suchen oder auf eine vorherige Version wechseln.',
+			'recovery_no_update_found' => 'Kein neueres Update gefunden. Nutze stattdessen Downgrade, um zu einer früheren Version zurückzukehren.',
+			'recovery_check_failed' => 'Update-Prüfung fehlgeschlagen. Bitte prüfe deine Internetverbindung.',
+			'recovery_error_details' => 'Technische Fehlerdetails',
+			'recovery_copy_error' => 'Fehler kopieren',
+			'recovery_error_copied' => 'Fehlermeldung in die Zwischenablage kopiert!',
 			_ => null,
 		};
 	}

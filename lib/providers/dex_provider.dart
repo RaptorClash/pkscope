@@ -69,6 +69,10 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Whether the initial database and cache loading sequence has completed.
   bool get isInitialized => _isInitialized;
+  String? _initError;
+
+  /// Error message captured if initial database loading or migration failed.
+  String? get initError => _initError;
   bool _isDisposed = false;
   Future<void>? _initFuture;
 
@@ -172,6 +176,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _init() async {
     try {
+      _initError = null;
       isMigrating = true;
       notifyListeners();
 
@@ -196,9 +201,21 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
     } catch (e, stacktrace) {
       if (_isDisposed) return;
+      isMigrating = false;
+      _initError = e.toString();
       NotificationHelper.showError("Fehler beim Laden der App-Daten: $e");
       debugPrint("Init Error: $e\n$stacktrace");
+      notifyListeners();
     }
+  }
+
+  /// Retries database loading and migration after a failed startup initialization.
+  Future<void> retryInit() {
+    if (_isDisposed) return Future.value();
+    _initError = null;
+    _isInitialized = false;
+    _initFuture = _init();
+    return _initFuture!;
   }
 
   /// Creates and persists a new [UserDex] configuration and adds it to [folderId].

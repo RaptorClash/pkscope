@@ -2506,6 +2506,13 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_steps_count => '{count} passaggi';
 	@override String get tutorial_chapters_count => '{count} capitoli';
 	@override late final _Translations$cli_api$it cli_api = _Translations$cli_api$it._(_root);
+	@override String get recovery_title => 'Errore critico all\'avvio';
+	@override String get recovery_subtitle => 'L\'app non può avviarsi a causa di un errore del database o di aggiornamento. Puoi cercare un aggiornamento correttivo o tornare a una versione precedente.';
+	@override String get recovery_no_update_found => 'Nessun aggiornamento più recente trovato. Usa il downgrade per tornare a una versione precedente.';
+	@override String get recovery_check_failed => 'Controllo degli aggiornamenti non riuscito. Controlla la connessione Internet.';
+	@override String get recovery_error_details => 'Dettagli tecnici dell\'errore';
+	@override String get recovery_copy_error => 'Copia errore';
+	@override String get recovery_error_copied => 'Messaggio di errore copiato negli appunti!';
 }
 
 // Path: cli_api
@@ -5051,6 +5058,13 @@ extension on TranslationsIt {
 			'cli_api.invalid_port_warning' => 'Inserisci una porta valida (1024–65535).',
 			'cli_api.token_required_warning' => 'È richiesto un token personalizzato per LAN o IP esterno.',
 			'cli_api.config_saved_success' => 'Configurazione server ({host}:{port}) salvata.',
+			'recovery_title' => 'Errore critico all\'avvio',
+			'recovery_subtitle' => 'L\'app non può avviarsi a causa di un errore del database o di aggiornamento. Puoi cercare un aggiornamento correttivo o tornare a una versione precedente.',
+			'recovery_no_update_found' => 'Nessun aggiornamento più recente trovato. Usa il downgrade per tornare a una versione precedente.',
+			'recovery_check_failed' => 'Controllo degli aggiornamenti non riuscito. Controlla la connessione Internet.',
+			'recovery_error_details' => 'Dettagli tecnici dell\'errore',
+			'recovery_copy_error' => 'Copia errore',
+			'recovery_error_copied' => 'Messaggio di errore copiato negli appunti!',
 			_ => null,
 		};
 	}
