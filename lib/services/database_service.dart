@@ -306,6 +306,9 @@ class DatabaseService {
 
   Future<void> saveUserDex(UserDex dex) => userDexDao.saveUserDex(dex);
 
+  Future<void> saveUserDexWithPokemon(UserDex dex) =>
+      userDexDao.saveUserDexWithPokemon(dex);
+
   Future<void> deleteUserDex(String dexId) => userDexDao.deleteUserDex(dexId);
 
   Future<void> savePokemonStatus(

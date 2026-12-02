@@ -7,6 +7,7 @@ import '../../../../providers/dex_provider.dart';
 import '../../../../utils/notification_helper.dart';
 import '../../../../utils/update_helper.dart';
 import '../../../../services/dex_storage_service.dart';
+import '../../home/widgets/import_dex_preview_dialog.dart';
 import '../../../widgets/dialogs/update_dialog.dart';
 import '../downgrade_screen.dart';
 import '../controls_guide_screen.dart';
@@ -328,6 +329,43 @@ class GeneralCard extends StatelessWidget {
 class DataManagementCard extends StatelessWidget {
   const DataManagementCard({super.key});
 
+  Future<void> _confirmFullRestore(
+    BuildContext context,
+    DexProvider dexProvider,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            const Icon(Icons.warning_amber_rounded, color: Colors.redAccent),
+            const SizedBox(width: 8),
+            Expanded(child: Text(t.backup_restore_confirm_title)),
+          ],
+        ),
+        content: Text(t.backup_restore_confirm_body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t.cancel),
+          ),
+          ElevatedButton(
+            key: const Key('settings_restore_confirm_button'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(t.backup_restore_confirm_btn),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await dexProvider.importJsonData();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final dexProvider = context.watch<DexProvider>();
@@ -344,14 +382,22 @@ class DataManagementCard extends StatelessWidget {
           child: Column(
             children: [
               ListTile(
-                leading: const Icon(Icons.download),
-                title: Text(t.import_tooltip),
-                onTap: () async => await dexProvider.importJsonData(),
+                key: const Key('settings_add_dexes_tile'),
+                leading: const Icon(Icons.download, color: Colors.green),
+                title: Text(t.backup_add_dexes_title),
+                subtitle: Text(t.backup_add_dexes_sub),
+                onTap: () => ImportDexPreviewDialog.runImportFlow(
+                  context,
+                  dexProvider,
+                  targetFolderId: 'root',
+                ),
               ),
               const Divider(height: 1),
               ListTile(
+                key: const Key('settings_export_full_tile'),
                 leading: const Icon(Icons.upload),
-                title: Text(t.export_tooltip),
+                title: Text(t.backup_export_full_title),
+                subtitle: Text(t.backup_export_full_sub),
                 onTap: () async {
                   if (dexProvider.userDexes.isNotEmpty) {
                     await DexStorageService.exportDexes(
@@ -360,6 +406,14 @@ class DataManagementCard extends StatelessWidget {
                     );
                   }
                 },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                key: const Key('settings_restore_full_tile'),
+                leading: const Icon(Icons.restore, color: Colors.redAccent),
+                title: Text(t.backup_restore_full_title),
+                subtitle: Text(t.backup_restore_full_sub),
+                onTap: () => _confirmFullRestore(context, dexProvider),
               ),
             ],
           ),

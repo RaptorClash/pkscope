@@ -22,6 +22,7 @@ import '../../utils/tracker_platform_helper.dart';
 import 'create_dex_bottom_sheet.dart';
 import 'widgets/home_dialogs.dart';
 import 'widgets/home_ui_components.dart';
+import 'widgets/import_dex_preview_dialog.dart';
 import '../../services/google_drive_sync_service.dart';
 import '../../services/database_service.dart';
 import '../../providers/settings_provider.dart';
@@ -631,6 +632,13 @@ class _HomeScreenState extends State<HomeScreen> {
             });
           });
         },
+        onImportDexes: () async {
+          await ImportDexPreviewDialog.runImportFlow(
+            context,
+            provider,
+            targetFolderId: _currentFolderId,
+          );
+        },
       ),
     );
   }
@@ -868,15 +876,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       tooltip: t.export_tooltip,
                       onPressed: () async {
                         try {
-                          final dexesToExport = HomeDialogs.getDexesToExport(
+                          final bundle =
+                              DexStorageService.buildDexBundleFromSelection(
                             provider,
                             _selectedItemIds,
                           );
-                          if (dexesToExport.isNotEmpty) {
-                            await DexStorageService.exportDexes(
-                              dexesToExport,
-                              provider,
-                            );
+                          if (bundle.dexes.isNotEmpty) {
+                            await DexStorageService.exportDexBundle(bundle);
                             _clearSelection();
                           } else {
                             NotificationHelper.showWarning(

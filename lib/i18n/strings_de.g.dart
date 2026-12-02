@@ -7534,6 +7534,114 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Fehlermeldung in die Zwischenablage kopiert!'
 	String get recovery_error_copied => 'Fehlermeldung in die Zwischenablage kopiert!';
+
+	/// de: 'Dex exportieren'
+	String get menu_export_dex => 'Dex exportieren';
+
+	/// de: 'Ordner exportieren'
+	String get menu_export_folder => 'Ordner exportieren';
+
+	/// de: 'Dex(es) importieren'
+	String get home_import_dexes_title => 'Dex(es) importieren';
+
+	/// de: 'Aus JSON hinzufügen, ohne eigene Dexes zu überschreiben'
+	String get home_import_dexes_subtitle => 'Aus JSON hinzufügen, ohne eigene Dexes zu überschreiben';
+
+	/// de: 'Dex-Export erfolgreich gespeichert unter:'
+	String get dex_export_success => 'Dex-Export erfolgreich gespeichert unter:';
+
+	/// de: 'Dexes importieren'
+	String get import_dexes_title => 'Dexes importieren';
+
+	/// de: 'Datei: {fileName} · {count} Dexes gefunden'
+	String get import_dexes_file_info => 'Datei: {fileName} · {count} Dexes gefunden';
+
+	/// de: 'Fügt hinzu · Überschreibt nichts'
+	String get import_dexes_non_destructive_badge => 'Fügt hinzu · Überschreibt nichts';
+
+	/// de: '{selected} von {total} ausgewählt'
+	String get import_dexes_selected_count => '{selected} von {total} ausgewählt';
+
+	/// de: 'Alle auswählen'
+	String get import_dexes_select_all => 'Alle auswählen';
+
+	/// de: 'Keine'
+	String get import_dexes_select_none => 'Keine';
+
+	/// de: 'In neuem Ordner bündeln'
+	String get import_dexes_bundle_in_folder => 'In neuem Ordner bündeln';
+
+	/// de: 'Legt alle importierten Dexes gemeinsam in einem neuen Ordner ab'
+	String get import_dexes_bundle_in_folder_sub => 'Legt alle importierten Dexes gemeinsam in einem neuen Ordner ab';
+
+	/// de: 'Name des Zielordners'
+	String get import_dexes_bundle_folder_hint => 'Name des Zielordners';
+
+	/// de: '(Importiert)'
+	String get import_dexes_collision_suffix => '(Importiert)';
+
+	/// de: 'Name existiert → {suffix}'
+	String get import_dexes_collision_badge => 'Name existiert → {suffix}';
+
+	/// de: '{count} Custom-Boxen'
+	String get import_dexes_custom_boxes_count => '{count} Custom-Boxen';
+
+	/// de: 'Shiny Dex'
+	String get import_dexes_shiny_badge => 'Shiny Dex';
+
+	/// de: 'Ziel: {target}'
+	String get import_dexes_target_label => 'Ziel: {target}';
+
+	/// de: 'Hauptverzeichnis (exportierte Unterordner bleiben erhalten)'
+	String get import_dexes_target_root => 'Hauptverzeichnis (exportierte Unterordner bleiben erhalten)';
+
+	/// de: 'Ordner „{folder}“ (exportierte Unterordner bleiben erhalten)'
+	String get import_dexes_target_folder => 'Ordner „{folder}“ (exportierte Unterordner bleiben erhalten)';
+
+	/// de: 'Neuer Ordner „{folder}“'
+	String get import_dexes_target_new_folder => 'Neuer Ordner „{folder}“';
+
+	/// de: '{count} Dexes importieren'
+	String get import_dexes_confirm_btn => '{count} Dexes importieren';
+
+	/// de: '1 Dex importieren'
+	String get import_dexes_confirm_single_btn => '1 Dex importieren';
+
+	/// de: '{count} Dex(es) erfolgreich hinzugefügt! Bestehende Dexes blieben unverändert.'
+	String get import_dexes_success => '{count} Dex(es) erfolgreich hinzugefügt! Bestehende Dexes blieben unverändert.';
+
+	/// de: 'In dieser JSON-Datei wurden keine importierbaren Dexes gefunden.'
+	String get import_dexes_empty_error => 'In dieser JSON-Datei wurden keine importierbaren Dexes gefunden.';
+
+	/// de: 'Dex(es) importieren (hinzufügen)'
+	String get backup_add_dexes_title => 'Dex(es) importieren (hinzufügen)';
+
+	/// de: 'Einzelne oder mehrere Dexes aus einer JSON-Datei ergänzen, ohne bestehende Daten zu überschreiben'
+	String get backup_add_dexes_sub => 'Einzelne oder mehrere Dexes aus einer JSON-Datei ergänzen, ohne bestehende Daten zu überschreiben';
+
+	/// de: 'Vollständiges Backup exportieren'
+	String get backup_export_full_title => 'Vollständiges Backup exportieren';
+
+	/// de: 'Sichert alle Dexes, Ordner und Shiny Hunts als komplette Backup-Datei'
+	String get backup_export_full_sub => 'Sichert alle Dexes, Ordner und Shiny Hunts als komplette Backup-Datei';
+
+	/// de: 'Vollständiges Backup wiederherstellen'
+	String get backup_restore_full_title => 'Vollständiges Backup wiederherstellen';
+
+	/// de: 'Ersetzt alle lokalen Dexes, Ordner und Shiny Hunts durch eine Backup-Datei'
+	String get backup_restore_full_sub => 'Ersetzt alle lokalen Dexes, Ordner und Shiny Hunts durch eine Backup-Datei';
+
+	/// de: 'Alle lokalen Daten überschreiben?'
+	String get backup_restore_confirm_title => 'Alle lokalen Daten überschreiben?';
+
+	/// de: 'Beim Wiederherstellen eines vollständigen Backups werden alle aktuellen Dexes, Ordner und Shiny Hunts gelöscht und ersetzt. Wenn du nur einzelne Dexes ergänzen möchtest, nutze stattdessen „Dex(es) importieren (hinzufügen)“.'
+	String get backup_restore_confirm_body => 'Beim Wiederherstellen eines vollständigen Backups werden alle aktuellen Dexes, Ordner und Shiny Hunts gelöscht und ersetzt. Wenn du nur einzelne Dexes ergänzen möchtest, nutze stattdessen „Dex(es) importieren (hinzufügen)“.';
+
+	/// de: 'Überschreiben & laden'
+	String get backup_restore_confirm_btn => 'Überschreiben & laden';
+
+	/// de: 'Hauptverzeichnis'
+	String get root_folder_name => 'Hauptverzeichnis';
 }
 
 // Path: cli_api
@@ -10162,6 +10270,42 @@ extension on Translations {
 			'recovery_error_details' => 'Technische Fehlerdetails',
 			'recovery_copy_error' => 'Fehler kopieren',
 			'recovery_error_copied' => 'Fehlermeldung in die Zwischenablage kopiert!',
+			'menu_export_dex' => 'Dex exportieren',
+			'menu_export_folder' => 'Ordner exportieren',
+			'home_import_dexes_title' => 'Dex(es) importieren',
+			'home_import_dexes_subtitle' => 'Aus JSON hinzufügen, ohne eigene Dexes zu überschreiben',
+			'dex_export_success' => 'Dex-Export erfolgreich gespeichert unter:',
+			'import_dexes_title' => 'Dexes importieren',
+			'import_dexes_file_info' => 'Datei: {fileName} · {count} Dexes gefunden',
+			'import_dexes_non_destructive_badge' => 'Fügt hinzu · Überschreibt nichts',
+			'import_dexes_selected_count' => '{selected} von {total} ausgewählt',
+			'import_dexes_select_all' => 'Alle auswählen',
+			'import_dexes_select_none' => 'Keine',
+			'import_dexes_bundle_in_folder' => 'In neuem Ordner bündeln',
+			'import_dexes_bundle_in_folder_sub' => 'Legt alle importierten Dexes gemeinsam in einem neuen Ordner ab',
+			'import_dexes_bundle_folder_hint' => 'Name des Zielordners',
+			'import_dexes_collision_suffix' => '(Importiert)',
+			'import_dexes_collision_badge' => 'Name existiert → {suffix}',
+			'import_dexes_custom_boxes_count' => '{count} Custom-Boxen',
+			'import_dexes_shiny_badge' => 'Shiny Dex',
+			'import_dexes_target_label' => 'Ziel: {target}',
+			'import_dexes_target_root' => 'Hauptverzeichnis (exportierte Unterordner bleiben erhalten)',
+			'import_dexes_target_folder' => 'Ordner „{folder}“ (exportierte Unterordner bleiben erhalten)',
+			'import_dexes_target_new_folder' => 'Neuer Ordner „{folder}“',
+			'import_dexes_confirm_btn' => '{count} Dexes importieren',
+			'import_dexes_confirm_single_btn' => '1 Dex importieren',
+			'import_dexes_success' => '{count} Dex(es) erfolgreich hinzugefügt! Bestehende Dexes blieben unverändert.',
+			'import_dexes_empty_error' => 'In dieser JSON-Datei wurden keine importierbaren Dexes gefunden.',
+			'backup_add_dexes_title' => 'Dex(es) importieren (hinzufügen)',
+			'backup_add_dexes_sub' => 'Einzelne oder mehrere Dexes aus einer JSON-Datei ergänzen, ohne bestehende Daten zu überschreiben',
+			'backup_export_full_title' => 'Vollständiges Backup exportieren',
+			'backup_export_full_sub' => 'Sichert alle Dexes, Ordner und Shiny Hunts als komplette Backup-Datei',
+			'backup_restore_full_title' => 'Vollständiges Backup wiederherstellen',
+			'backup_restore_full_sub' => 'Ersetzt alle lokalen Dexes, Ordner und Shiny Hunts durch eine Backup-Datei',
+			'backup_restore_confirm_title' => 'Alle lokalen Daten überschreiben?',
+			'backup_restore_confirm_body' => 'Beim Wiederherstellen eines vollständigen Backups werden alle aktuellen Dexes, Ordner und Shiny Hunts gelöscht und ersetzt. Wenn du nur einzelne Dexes ergänzen möchtest, nutze stattdessen „Dex(es) importieren (hinzufügen)“.',
+			'backup_restore_confirm_btn' => 'Überschreiben & laden',
+			'root_folder_name' => 'Hauptverzeichnis',
 			_ => null,
 		};
 	}

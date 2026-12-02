@@ -569,7 +569,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get table_hp_0 => 'Tabel 1 (HP IV: 0)';
 	@override String get table_hp_8 => 'Tabel 2 (HP IV: 8)';
 	@override String get stat_hp => 'HP';
-	@override String get stat_atk => 'ANG';
+	@override String get stat_atk => 'ENG';
 	@override String get stat_def => 'ZIE';
 	@override String get stat_spe => 'INIT';
 	@override String get stat_spc => 'SPEC';
@@ -578,7 +578,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get notable_encounters => 'Bijzondere ontmoetingen:';
 	@override String get tutorials_mew => 'Mew 8F-Glitch Tutorials:';
 	@override String get tutorial_mew_video_de => 'Video-tutorial (DE) - LEOSMIND';
-	@override String get tutorial_mew_video_en => 'Video Tutorial (EN) - Austin John';
+	@override String get tutorial_mew_video_en => 'Video tutorial (EN) - Austin John';
 	@override String get tutorial_mew_text_en => 'Tekst Tutorial (EN) - extratricky';
 	@override String get tutorials_silph_scope => 'Pokémon Tower Silph Scope-zelfstudie:';
 	@override String get tutorial_silph_scope_video_en => 'Video-tutorial (NL) - Porygondelier';
@@ -1725,7 +1725,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_form_label => 'vorm';
 	@override String get controls_guide_title => 'Bediening en sneltoetsen';
 	@override String get controls_guide_sub => 'Snelkoppelingen, muis- en aanraakbewegingen';
-	@override String get controls_tab_desktop => 'Desktop & Web';
+	@override String get controls_tab_desktop => 'Bureaublad & Web';
 	@override String get controls_tab_mobile => 'Aanraken & Mobil';
 	@override String get controls_platform_hint_desktop => 'Overzicht van alle toetsenbord- en muissnelkoppelingen voor desktop en internet.';
 	@override String get controls_platform_hint_mobile => 'Overzicht van alle aanraak-, veeg- en langdrukbewegingen voor mobiele apparaten.';
@@ -1917,7 +1917,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get reset_boxes_tooltip => 'Terugzetten naar standaard';
 	@override String get calc_gen_1 => 'Gen 1 (Rood/Blauw/Geel)';
 	@override String get calc_gen_2 => 'Gen 2 (Goud/Zilver/Kristal)';
-	@override String get calc_gen_3_4 => 'Gen 3 & 4 (R/S/S/D/P/P)';
+	@override String get calc_gen_3_4 => 'Gen 3 & 4 (R/S/E/D/P/P)';
 	@override String get calc_gen_5 => 'Gen 5 (zwart/wit 1 en 2)';
 	@override String get calc_gen_6_7 => 'Gen 6 en 7 (X/Y/S/M)';
 	@override String get calc_gen_7_5 => 'Gen 7.5 (Laten we gaan)';
@@ -2525,7 +2525,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_auto_api_demo_cli_text => 'Beheer Dexe, vangsten, Shiny-jachten en exports direct in de terminal. Als de app draait, werkt de GUI live bij – anders gebruikt de CLI direct SQLite (WAL).';
 	@override String get tutorial_auto_api_demo_tui_title => 'Terminal-dashboard (pokevault-tui)';
 	@override String get tutorial_auto_api_demo_tui_text => 'De interactieve terminal-UI biedt 4 weergavestijlen (Modern, Purist, Classic, High-Contrast), muisondersteuning en live-synchronisatie via WebSocket.';
-	@override String get tutorial_auto_api_demo_lua_title => 'Emulator-Lua-Tracker (Gen 1–5)';
+	@override String get tutorial_auto_api_demo_lua_title => 'Emulator-Lua-tracker (Gen 1–5)';
 	@override String get tutorial_auto_api_demo_lua_text => 'Laad tool/pokevault_tracker.lua in mGBA, BizHawk of DeSmuME om Encounter, fase-shinies en vangsten taalonafhankelijk direct vanuit het RAM te verzenden.';
 	@override String get tutorial_demo_automation_badge_title => 'REST :59123 · CLI · TUI · Lua';
 	@override String get tutorial_demo_automation_badge_subtitle => 'Loopback-tokenbescherming, multi-instantie & live-synchronisatie';
@@ -2537,6 +2537,42 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_error_details => 'Technische foutdetails';
 	@override String get recovery_copy_error => 'Fout kopiëren';
 	@override String get recovery_error_copied => 'Foutmelding gekopieerd naar klembord!';
+	@override String get menu_export_dex => 'Dex exporteren';
+	@override String get menu_export_folder => 'Map exporteren';
+	@override String get home_import_dexes_title => 'Dex(es) importeren';
+	@override String get home_import_dexes_subtitle => 'Toevoegen vanuit JSON, zonder eigen Dexes te overschrijven';
+	@override String get dex_export_success => 'Dex-export succesvol opgeslagen onder:';
+	@override String get import_dexes_title => 'Dexes importeren';
+	@override String get import_dexes_file_info => 'Bestand: {fileName} · {count} Dexes gevonden';
+	@override String get import_dexes_non_destructive_badge => 'Voegt toe · Overschrijft niets';
+	@override String get import_dexes_selected_count => '{selected} door {total} geselecteerd';
+	@override String get import_dexes_select_all => 'Alles selecteren';
+	@override String get import_dexes_select_none => 'Geen';
+	@override String get import_dexes_bundle_in_folder => 'In nieuwe map bundelen';
+	@override String get import_dexes_bundle_in_folder_sub => 'Slaat alle geïmporteerde Dexes samen op in een nieuwe map';
+	@override String get import_dexes_bundle_folder_hint => 'Naam van de doelmap';
+	@override String get import_dexes_collision_suffix => '(Geïmporteerd)';
+	@override String get import_dexes_collision_badge => 'Naam bestaat → {suffix}';
+	@override String get import_dexes_custom_boxes_count => '{count} Custom-boxen';
+	@override String get import_dexes_shiny_badge => 'Glanzende Dex';
+	@override String get import_dexes_target_label => 'Doel: {target}';
+	@override String get import_dexes_target_root => 'Hoofdmap (geëxporteerde submappen blijven behouden)';
+	@override String get import_dexes_target_folder => 'Map "{folder}" (geëxporteerde submappen worden behouden)';
+	@override String get import_dexes_target_new_folder => 'Nieuwe map „{folder}“';
+	@override String get import_dexes_confirm_btn => '{count} Dexes importeren';
+	@override String get import_dexes_confirm_single_btn => '1 Dex importeren';
+	@override String get import_dexes_success => '{count} Dex(es) succesvol toegevoegd! Bestaande Dexes bleven ongewijzigd.';
+	@override String get import_dexes_empty_error => 'Er zijn geen importeerbare dexes gevonden in dit JSON-bestand.';
+	@override String get backup_add_dexes_title => 'Dex(es) importeren (toevoegen)';
+	@override String get backup_add_dexes_sub => 'Één of meerdere dexes uit een JSON-bestand toevoegen, zonder bestaande gegevens te overschrijven';
+	@override String get backup_export_full_title => 'Volledige back-up exporteren';
+	@override String get backup_export_full_sub => 'Slaat alle Dexes, mappen en Shiny Hunts op als volledige back-upbestand';
+	@override String get backup_restore_full_title => 'Volledige back-up herstellen';
+	@override String get backup_restore_full_sub => 'Vervangt alle lokale Dexes, mappen en Shiny Hunts door een back-upbestand';
+	@override String get backup_restore_confirm_title => 'Alle lokale gegevens overschrijven?';
+	@override String get backup_restore_confirm_body => 'Bij het herstellen van een volledige backup worden alle huidige Dexes, mappen en Shiny Hunts verwijderd en vervangen. Als je alleen enkele Dexes wilt aanvullen, gebruik dan in plaats daarvan \'Dex(es) importeren (toevoegen)\'.';
+	@override String get backup_restore_confirm_btn => 'Overwrite & load';
+	@override String get root_folder_name => 'Hoofdmap';
 }
 
 // Path: cli_api
@@ -2558,7 +2594,7 @@ class _Translations$cli_api$nl extends Translations$cli_api$de {
 	@override String get network_subtitle => '{host}:{port} • {mode}';
 	@override String get network_mode_lan => 'LAN ingeschakeld';
 	@override String get network_mode_default => 'Standaard: 127.0.0.1';
-	@override String get bind_host_label => 'Bind IP / Host';
+	@override String get bind_host_label => 'IP / Host binden';
 	@override String get port_label => 'Poort (WS & REST)';
 	@override String get allow_lan_title => 'LAN-toegang toestaan (0.0.0.0)';
 	@override String get allow_lan_subtitle => 'Externe IP\'s of LAN-toegang vereisen een eigen auth-token.';
@@ -3114,7 +3150,7 @@ extension on TranslationsNl {
 			'table_hp_0' => 'Tabel 1 (HP IV: 0)',
 			'table_hp_8' => 'Tabel 2 (HP IV: 8)',
 			'stat_hp' => 'HP',
-			'stat_atk' => 'ANG',
+			'stat_atk' => 'ENG',
 			'stat_def' => 'ZIE',
 			'stat_spe' => 'INIT',
 			'stat_spc' => 'SPEC',
@@ -3123,7 +3159,7 @@ extension on TranslationsNl {
 			'notable_encounters' => 'Bijzondere ontmoetingen:',
 			'tutorials_mew' => 'Mew 8F-Glitch Tutorials:',
 			'tutorial_mew_video_de' => 'Video-tutorial (DE) - LEOSMIND',
-			'tutorial_mew_video_en' => 'Video Tutorial (EN) - Austin John',
+			'tutorial_mew_video_en' => 'Video tutorial (EN) - Austin John',
 			'tutorial_mew_text_en' => 'Tekst Tutorial (EN) - extratricky',
 			'tutorials_silph_scope' => 'Pokémon Tower Silph Scope-zelfstudie:',
 			'tutorial_silph_scope_video_en' => 'Video-tutorial (NL) - Porygondelier',
@@ -4274,7 +4310,7 @@ extension on TranslationsNl {
 			'shiny_hunt_form_label' => 'vorm',
 			'controls_guide_title' => 'Bediening en sneltoetsen',
 			'controls_guide_sub' => 'Snelkoppelingen, muis- en aanraakbewegingen',
-			'controls_tab_desktop' => 'Desktop & Web',
+			'controls_tab_desktop' => 'Bureaublad & Web',
 			'controls_tab_mobile' => 'Aanraken & Mobil',
 			'controls_platform_hint_desktop' => 'Overzicht van alle toetsenbord- en muissnelkoppelingen voor desktop en internet.',
 			'controls_platform_hint_mobile' => 'Overzicht van alle aanraak-, veeg- en langdrukbewegingen voor mobiele apparaten.',
@@ -4466,7 +4502,7 @@ extension on TranslationsNl {
 			'reset_boxes_tooltip' => 'Terugzetten naar standaard',
 			'calc_gen_1' => 'Gen 1 (Rood/Blauw/Geel)',
 			'calc_gen_2' => 'Gen 2 (Goud/Zilver/Kristal)',
-			'calc_gen_3_4' => 'Gen 3 & 4 (R/S/S/D/P/P)',
+			'calc_gen_3_4' => 'Gen 3 & 4 (R/S/E/D/P/P)',
 			'calc_gen_5' => 'Gen 5 (zwart/wit 1 en 2)',
 			'calc_gen_6_7' => 'Gen 6 en 7 (X/Y/S/M)',
 			'calc_gen_7_5' => 'Gen 7.5 (Laten we gaan)',
@@ -5076,7 +5112,7 @@ extension on TranslationsNl {
 			'tutorial_auto_api_demo_cli_text' => 'Beheer Dexe, vangsten, Shiny-jachten en exports direct in de terminal. Als de app draait, werkt de GUI live bij – anders gebruikt de CLI direct SQLite (WAL).',
 			'tutorial_auto_api_demo_tui_title' => 'Terminal-dashboard (pokevault-tui)',
 			'tutorial_auto_api_demo_tui_text' => 'De interactieve terminal-UI biedt 4 weergavestijlen (Modern, Purist, Classic, High-Contrast), muisondersteuning en live-synchronisatie via WebSocket.',
-			'tutorial_auto_api_demo_lua_title' => 'Emulator-Lua-Tracker (Gen 1–5)',
+			'tutorial_auto_api_demo_lua_title' => 'Emulator-Lua-tracker (Gen 1–5)',
 			'tutorial_auto_api_demo_lua_text' => 'Laad tool/pokevault_tracker.lua in mGBA, BizHawk of DeSmuME om Encounter, fase-shinies en vangsten taalonafhankelijk direct vanuit het RAM te verzenden.',
 			'tutorial_demo_automation_badge_title' => 'REST :59123 · CLI · TUI · Lua',
 			'tutorial_demo_automation_badge_subtitle' => 'Loopback-tokenbescherming, multi-instantie & live-synchronisatie',
@@ -5092,7 +5128,7 @@ extension on TranslationsNl {
 			'cli_api.network_subtitle' => '{host}:{port} • {mode}',
 			'cli_api.network_mode_lan' => 'LAN ingeschakeld',
 			'cli_api.network_mode_default' => 'Standaard: 127.0.0.1',
-			'cli_api.bind_host_label' => 'Bind IP / Host',
+			'cli_api.bind_host_label' => 'IP / Host binden',
 			'cli_api.port_label' => 'Poort (WS & REST)',
 			'cli_api.allow_lan_title' => 'LAN-toegang toestaan (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => 'Externe IP\'s of LAN-toegang vereisen een eigen auth-token.',
@@ -5113,6 +5149,42 @@ extension on TranslationsNl {
 			'recovery_error_details' => 'Technische foutdetails',
 			'recovery_copy_error' => 'Fout kopiëren',
 			'recovery_error_copied' => 'Foutmelding gekopieerd naar klembord!',
+			'menu_export_dex' => 'Dex exporteren',
+			'menu_export_folder' => 'Map exporteren',
+			'home_import_dexes_title' => 'Dex(es) importeren',
+			'home_import_dexes_subtitle' => 'Toevoegen vanuit JSON, zonder eigen Dexes te overschrijven',
+			'dex_export_success' => 'Dex-export succesvol opgeslagen onder:',
+			'import_dexes_title' => 'Dexes importeren',
+			'import_dexes_file_info' => 'Bestand: {fileName} · {count} Dexes gevonden',
+			'import_dexes_non_destructive_badge' => 'Voegt toe · Overschrijft niets',
+			'import_dexes_selected_count' => '{selected} door {total} geselecteerd',
+			'import_dexes_select_all' => 'Alles selecteren',
+			'import_dexes_select_none' => 'Geen',
+			'import_dexes_bundle_in_folder' => 'In nieuwe map bundelen',
+			'import_dexes_bundle_in_folder_sub' => 'Slaat alle geïmporteerde Dexes samen op in een nieuwe map',
+			'import_dexes_bundle_folder_hint' => 'Naam van de doelmap',
+			'import_dexes_collision_suffix' => '(Geïmporteerd)',
+			'import_dexes_collision_badge' => 'Naam bestaat → {suffix}',
+			'import_dexes_custom_boxes_count' => '{count} Custom-boxen',
+			'import_dexes_shiny_badge' => 'Glanzende Dex',
+			'import_dexes_target_label' => 'Doel: {target}',
+			'import_dexes_target_root' => 'Hoofdmap (geëxporteerde submappen blijven behouden)',
+			'import_dexes_target_folder' => 'Map "{folder}" (geëxporteerde submappen worden behouden)',
+			'import_dexes_target_new_folder' => 'Nieuwe map „{folder}“',
+			'import_dexes_confirm_btn' => '{count} Dexes importeren',
+			'import_dexes_confirm_single_btn' => '1 Dex importeren',
+			'import_dexes_success' => '{count} Dex(es) succesvol toegevoegd! Bestaande Dexes bleven ongewijzigd.',
+			'import_dexes_empty_error' => 'Er zijn geen importeerbare dexes gevonden in dit JSON-bestand.',
+			'backup_add_dexes_title' => 'Dex(es) importeren (toevoegen)',
+			'backup_add_dexes_sub' => 'Één of meerdere dexes uit een JSON-bestand toevoegen, zonder bestaande gegevens te overschrijven',
+			'backup_export_full_title' => 'Volledige back-up exporteren',
+			'backup_export_full_sub' => 'Slaat alle Dexes, mappen en Shiny Hunts op als volledige back-upbestand',
+			'backup_restore_full_title' => 'Volledige back-up herstellen',
+			'backup_restore_full_sub' => 'Vervangt alle lokale Dexes, mappen en Shiny Hunts door een back-upbestand',
+			'backup_restore_confirm_title' => 'Alle lokale gegevens overschrijven?',
+			'backup_restore_confirm_body' => 'Bij het herstellen van een volledige backup worden alle huidige Dexes, mappen en Shiny Hunts verwijderd en vervangen. Als je alleen enkele Dexes wilt aanvullen, gebruik dan in plaats daarvan \'Dex(es) importeren (toevoegen)\'.',
+			'backup_restore_confirm_btn' => 'Overwrite & load',
+			'root_folder_name' => 'Hoofdmap',
 			_ => null,
 		};
 	}

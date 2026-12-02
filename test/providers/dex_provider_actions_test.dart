@@ -66,6 +66,7 @@ void main() {
       when(() => mockDb.getStructure()).thenAnswer((_) async => {'root': []});
 
       when(() => mockDb.saveUserDex(any())).thenAnswer((_) async {});
+      when(() => mockDb.saveUserDexWithPokemon(any())).thenAnswer((_) async {});
       when(() => mockDb.deleteUserDex(any())).thenAnswer((_) async {});
       when(() => mockDb.saveFolder(any())).thenAnswer((_) async {});
       when(() => mockDb.deleteFolder(any(), recursive: any(named: 'recursive'))).thenAnswer((_) async {});
@@ -287,7 +288,7 @@ void main() {
 
       verify(() => mockDb.clearUserData()).called(1);
       verify(() => mockDb.saveFolder(any())).called(1);
-      verify(() => mockDb.saveUserDex(any())).called(1);
+      verify(() => mockDb.saveUserDexWithPokemon(any())).called(1);
       verify(() => mockDb.saveStructure(any())).called(1);
     });
 
