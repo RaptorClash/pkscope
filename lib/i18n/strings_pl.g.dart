@@ -2506,6 +2506,13 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_steps_count => '{count} kroków';
 	@override String get tutorial_chapters_count => '{count} rozdziałów';
 	@override late final _Translations$cli_api$pl cli_api = _Translations$cli_api$pl._(_root);
+	@override String get recovery_title => 'Krytyczny błąd uruchamiania';
+	@override String get recovery_subtitle => 'Nie udało się uruchomić aplikacji z powodu błędu bazy danych lub aktualizacji. Możesz sprawdzić dostępność poprawki albo wrócić do poprzedniej wersji.';
+	@override String get recovery_no_update_found => 'Nie znaleziono nowszej aktualizacji. Użyj opcji obniżenia wersji, aby wrócić do starszego wydania.';
+	@override String get recovery_check_failed => 'Sprawdzanie aktualizacji nie powiodło się. Sprawdź połączenie z internetem.';
+	@override String get recovery_error_details => 'Szczegóły techniczne błędu';
+	@override String get recovery_copy_error => 'Kopiuj błąd';
+	@override String get recovery_error_copied => 'Komunikat błędu skopiowany do schowka!';
 }
 
 // Path: cli_api
@@ -5051,6 +5058,13 @@ extension on TranslationsPl {
 			'cli_api.invalid_port_warning' => 'Podaj poprawny port (1024–65535).',
 			'cli_api.token_required_warning' => 'Własny token jest wymagany dla LAN lub zewnętrznego IP.',
 			'cli_api.config_saved_success' => 'Konfiguracja serwera ({host}:{port}) zapisana.',
+			'recovery_title' => 'Krytyczny błąd uruchamiania',
+			'recovery_subtitle' => 'Nie udało się uruchomić aplikacji z powodu błędu bazy danych lub aktualizacji. Możesz sprawdzić dostępność poprawki albo wrócić do poprzedniej wersji.',
+			'recovery_no_update_found' => 'Nie znaleziono nowszej aktualizacji. Użyj opcji obniżenia wersji, aby wrócić do starszego wydania.',
+			'recovery_check_failed' => 'Sprawdzanie aktualizacji nie powiodło się. Sprawdź połączenie z internetem.',
+			'recovery_error_details' => 'Szczegóły techniczne błędu',
+			'recovery_copy_error' => 'Kopiuj błąd',
+			'recovery_error_copied' => 'Komunikat błędu skopiowany do schowka!',
 			_ => null,
 		};
 	}

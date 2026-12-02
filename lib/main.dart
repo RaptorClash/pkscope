@@ -12,6 +12,7 @@ import 'providers/tutorial_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/shiny_hunt_provider.dart';
 import 'screens/home/home_screen.dart';
+import 'screens/settings/update_recovery_screen.dart';
 import 'screens/mobile_scanner/widgets/mobile_camera_pip_overlay.dart';
 import 'services/api/local_api_lifecycle.dart';
 import 'services/mobile_scanner/mobile_camera_tracker_service.dart';
@@ -242,40 +243,11 @@ class InitErrorApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        backgroundColor: Colors.white,
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.error_outline,
-                  color: Colors.redAccent,
-                  size: 80,
-                ),
-                const SizedBox(height: 24),
-                const Text(
-                  'Kritischer Fehler beim Starten der App',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  errorMessage,
-                  style: const TextStyle(fontSize: 14, color: Colors.black54),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      scaffoldMessengerKey: NotificationHelper.scaffoldMessengerKey,
+      theme: ThemeData.light(useMaterial3: true),
+      darkTheme: ThemeData.dark(useMaterial3: true),
+      themeMode: ThemeMode.system,
+      home: UpdateRecoveryScreen(errorMessage: errorMessage),
     );
   }
 }

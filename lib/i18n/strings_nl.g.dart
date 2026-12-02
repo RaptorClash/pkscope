@@ -2506,6 +2506,13 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_steps_count => '{count} stappen';
 	@override String get tutorial_chapters_count => '{count} hoofdstukken';
 	@override late final _Translations$cli_api$nl cli_api = _Translations$cli_api$nl._(_root);
+	@override String get recovery_title => 'Kritieke opstartfout';
+	@override String get recovery_subtitle => 'De app kon niet worden gestart door een database- of updatefout. Je kunt controleren op een hotfix-update of downgraden naar een eerdere versie.';
+	@override String get recovery_no_update_found => 'Geen nieuwere update gevonden. Gebruik Downgrade om terug te keren naar een eerdere versie.';
+	@override String get recovery_check_failed => 'Controleren op updates mislukt. Controleer je internetverbinding.';
+	@override String get recovery_error_details => 'Technische foutdetails';
+	@override String get recovery_copy_error => 'Fout kopiëren';
+	@override String get recovery_error_copied => 'Foutmelding gekopieerd naar klembord!';
 }
 
 // Path: cli_api
@@ -5051,6 +5058,13 @@ extension on TranslationsNl {
 			'cli_api.invalid_port_warning' => 'Voer een geldige poort in (1024–65535).',
 			'cli_api.token_required_warning' => 'Een eigen token is verplicht voor LAN of extern IP.',
 			'cli_api.config_saved_success' => 'Serverconfiguratie ({host}:{port}) opgeslagen.',
+			'recovery_title' => 'Kritieke opstartfout',
+			'recovery_subtitle' => 'De app kon niet worden gestart door een database- of updatefout. Je kunt controleren op een hotfix-update of downgraden naar een eerdere versie.',
+			'recovery_no_update_found' => 'Geen nieuwere update gevonden. Gebruik Downgrade om terug te keren naar een eerdere versie.',
+			'recovery_check_failed' => 'Controleren op updates mislukt. Controleer je internetverbinding.',
+			'recovery_error_details' => 'Technische foutdetails',
+			'recovery_copy_error' => 'Fout kopiëren',
+			'recovery_error_copied' => 'Foutmelding gekopieerd naar klembord!',
 			_ => null,
 		};
 	}

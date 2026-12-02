@@ -2506,6 +2506,13 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_steps_count => '{count}단계';
 	@override String get tutorial_chapters_count => '{count}개 챕터';
 	@override late final _Translations$cli_api$ko cli_api = _Translations$cli_api$ko._(_root);
+	@override String get recovery_title => '치명적인 시작 오류';
+	@override String get recovery_subtitle => '데이터베이스 또는 업데이트 오류로 인해 앱을 시작할 수 없습니다. 핫픽스 업데이트를 확인하거나 이전 버전으로 다운그레이드할 수 있습니다.';
+	@override String get recovery_no_update_found => '새 업데이트를 찾을 수 없습니다. 다운그레이드를 사용하여 이전 버전으로 돌아가세요.';
+	@override String get recovery_check_failed => '업데이트 확인에 실패했습니다. 인터넷 연결을 확인하세요.';
+	@override String get recovery_error_details => '기술적 오류 세부 정보';
+	@override String get recovery_copy_error => '오류 복사';
+	@override String get recovery_error_copied => '오류 메시지가 클립보드에 복사되었습니다!';
 }
 
 // Path: cli_api
@@ -5051,6 +5058,13 @@ extension on TranslationsKo {
 			'cli_api.invalid_port_warning' => '올바른 포트(1024–65535)를 입력하세요.',
 			'cli_api.token_required_warning' => 'LAN 또는 외부 IP 액세스에는 사용자 지정 토큰이 필요합니다.',
 			'cli_api.config_saved_success' => '서버 설정({host}:{port})이 저장되었습니다.',
+			'recovery_title' => '치명적인 시작 오류',
+			'recovery_subtitle' => '데이터베이스 또는 업데이트 오류로 인해 앱을 시작할 수 없습니다. 핫픽스 업데이트를 확인하거나 이전 버전으로 다운그레이드할 수 있습니다.',
+			'recovery_no_update_found' => '새 업데이트를 찾을 수 없습니다. 다운그레이드를 사용하여 이전 버전으로 돌아가세요.',
+			'recovery_check_failed' => '업데이트 확인에 실패했습니다. 인터넷 연결을 확인하세요.',
+			'recovery_error_details' => '기술적 오류 세부 정보',
+			'recovery_copy_error' => '오류 복사',
+			'recovery_error_copied' => '오류 메시지가 클립보드에 복사되었습니다!',
 			_ => null,
 		};
 	}

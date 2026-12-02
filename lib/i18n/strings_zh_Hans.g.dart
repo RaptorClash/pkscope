@@ -2506,6 +2506,13 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get tutorial_steps_count => '{count} 步';
 	@override String get tutorial_chapters_count => '{count} 章节';
 	@override late final Translations$cli_api$zh_Hans cli_api = Translations$cli_api$zh_Hans.internal(_root);
+	@override String get recovery_title => '启动时发生严重错误';
+	@override String get recovery_subtitle => '由于数据库或更新错误，应用无法启动。您可以检查热修复更新或降级到之前的版本。';
+	@override String get recovery_no_update_found => '未找到更新版本。请改用降级功能返回旧版本。';
+	@override String get recovery_check_failed => '检查更新失败，请检查您的网络连接。';
+	@override String get recovery_error_details => '技术错误详情';
+	@override String get recovery_copy_error => '复制错误';
+	@override String get recovery_error_copied => '错误信息已复制到剪贴板！';
 }
 
 // Path: cli_api
@@ -5051,6 +5058,13 @@ extension on TranslationsZhHans {
 			'cli_api.invalid_port_warning' => '请输入有效端口 (1024–65535)。',
 			'cli_api.token_required_warning' => '局域网或非回环 IP 访问必须设置自定义令牌。',
 			'cli_api.config_saved_success' => '服务器配置 ({host}:{port}) 已保存。',
+			'recovery_title' => '启动时发生严重错误',
+			'recovery_subtitle' => '由于数据库或更新错误，应用无法启动。您可以检查热修复更新或降级到之前的版本。',
+			'recovery_no_update_found' => '未找到更新版本。请改用降级功能返回旧版本。',
+			'recovery_check_failed' => '检查更新失败，请检查您的网络连接。',
+			'recovery_error_details' => '技术错误详情',
+			'recovery_copy_error' => '复制错误',
+			'recovery_error_copied' => '错误信息已复制到剪贴板！',
 			_ => null,
 		};
 	}

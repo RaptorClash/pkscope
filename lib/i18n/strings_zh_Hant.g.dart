@@ -2506,6 +2506,13 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get tutorial_steps_count => '{count} 步';
 	@override String get tutorial_chapters_count => '{count} 章節';
 	@override late final Translations$cli_api$zh_Hant cli_api = Translations$cli_api$zh_Hant.internal(_root);
+	@override String get recovery_title => '啟動時發生嚴重錯誤';
+	@override String get recovery_subtitle => '由於資料庫或更新錯誤，應用程式無法啟動。您可以檢查熱修復更新或降級至先前版本。';
+	@override String get recovery_no_update_found => '找不到較新的更新。請改用降級功能返回舊版本。';
+	@override String get recovery_check_failed => '檢查更新失敗，請檢查您的網路連線。';
+	@override String get recovery_error_details => '技術錯誤詳情';
+	@override String get recovery_copy_error => '複製錯誤';
+	@override String get recovery_error_copied => '錯誤訊息已複製到剪貼簿！';
 }
 
 // Path: cli_api
@@ -5051,6 +5058,13 @@ extension on TranslationsZhHant {
 			'cli_api.invalid_port_warning' => '請輸入有效的連接埠 (1024–65535)。',
 			'cli_api.token_required_warning' => '區域網路或非本機迴路 IP 存取必須設定自訂權杖。',
 			'cli_api.config_saved_success' => '伺服器設定 ({host}:{port}) 已儲存。',
+			'recovery_title' => '啟動時發生嚴重錯誤',
+			'recovery_subtitle' => '由於資料庫或更新錯誤，應用程式無法啟動。您可以檢查熱修復更新或降級至先前版本。',
+			'recovery_no_update_found' => '找不到較新的更新。請改用降級功能返回舊版本。',
+			'recovery_check_failed' => '檢查更新失敗，請檢查您的網路連線。',
+			'recovery_error_details' => '技術錯誤詳情',
+			'recovery_copy_error' => '複製錯誤',
+			'recovery_error_copied' => '錯誤訊息已複製到剪貼簿！',
 			_ => null,
 		};
 	}

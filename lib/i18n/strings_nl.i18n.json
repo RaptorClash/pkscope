@@ -2498,5 +2498,12 @@
     "invalid_port_warning": "Voer een geldige poort in (1024–65535).",
     "token_required_warning": "Een eigen token is verplicht voor LAN of extern IP.",
     "config_saved_success": "Serverconfiguratie ({host}:{port}) opgeslagen."
-  }
+  },
+  "recovery_title": "Kritieke opstartfout",
+  "recovery_subtitle": "De app kon niet worden gestart door een database- of updatefout. Je kunt controleren op een hotfix-update of downgraden naar een eerdere versie.",
+  "recovery_no_update_found": "Geen nieuwere update gevonden. Gebruik Downgrade om terug te keren naar een eerdere versie.",
+  "recovery_check_failed": "Controleren op updates mislukt. Controleer je internetverbinding.",
+  "recovery_error_details": "Technische foutdetails",
+  "recovery_copy_error": "Fout kopiëren",
+  "recovery_error_copied": "Foutmelding gekopieerd naar klembord!"
 }

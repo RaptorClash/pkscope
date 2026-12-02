@@ -2506,6 +2506,13 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_steps_count => '{count} шагов';
 	@override String get tutorial_chapters_count => '{count} глав';
 	@override late final _Translations$cli_api$ru cli_api = _Translations$cli_api$ru._(_root);
+	@override String get recovery_title => 'Критическая ошибка запуска';
+	@override String get recovery_subtitle => 'Не удалось запустить приложение из-за ошибки базы данных или обновления. Вы можете проверить наличие исправления или откатиться к предыдущей версии.';
+	@override String get recovery_no_update_found => 'Новых обновлений не найдено. Используйте откат, чтобы вернуться к предыдущей версии.';
+	@override String get recovery_check_failed => 'Не удалось проверить обновления. Проверьте подключение к интернету.';
+	@override String get recovery_error_details => 'Технические сведения об ошибке';
+	@override String get recovery_copy_error => 'Копировать ошибку';
+	@override String get recovery_error_copied => 'Сообщение об ошибке скопировано в буфер обмена!';
 }
 
 // Path: cli_api
@@ -5051,6 +5058,13 @@ extension on TranslationsRu {
 			'cli_api.invalid_port_warning' => 'Введите корректный порт (1024–65535).',
 			'cli_api.token_required_warning' => 'Для LAN или внешнего IP необходимо указать свой токен.',
 			'cli_api.config_saved_success' => 'Конфигурация сервера ({host}:{port}) сохранена.',
+			'recovery_title' => 'Критическая ошибка запуска',
+			'recovery_subtitle' => 'Не удалось запустить приложение из-за ошибки базы данных или обновления. Вы можете проверить наличие исправления или откатиться к предыдущей версии.',
+			'recovery_no_update_found' => 'Новых обновлений не найдено. Используйте откат, чтобы вернуться к предыдущей версии.',
+			'recovery_check_failed' => 'Не удалось проверить обновления. Проверьте подключение к интернету.',
+			'recovery_error_details' => 'Технические сведения об ошибке',
+			'recovery_copy_error' => 'Копировать ошибку',
+			'recovery_error_copied' => 'Сообщение об ошибке скопировано в буфер обмена!',
 			_ => null,
 		};
 	}

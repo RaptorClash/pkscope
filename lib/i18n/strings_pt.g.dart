@@ -2506,6 +2506,13 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_steps_count => '{count} passos';
 	@override String get tutorial_chapters_count => '{count} capítulos';
 	@override late final _Translations$cli_api$pt cli_api = _Translations$cli_api$pt._(_root);
+	@override String get recovery_title => 'Erro crítico ao iniciar';
+	@override String get recovery_subtitle => 'Não foi possível iniciar o aplicativo devido a um erro de banco de dados ou atualização. Você pode procurar uma atualização de correção ou voltar para uma versão anterior.';
+	@override String get recovery_no_update_found => 'Nenhuma atualização mais recente encontrada. Use o Downgrade para retornar a uma versão anterior.';
+	@override String get recovery_check_failed => 'Falha ao verificar atualizações. Verifique sua conexão com a internet.';
+	@override String get recovery_error_details => 'Detalhes técnicos do erro';
+	@override String get recovery_copy_error => 'Copiar erro';
+	@override String get recovery_error_copied => 'Mensagem de erro copiada para a área de transferência!';
 }
 
 // Path: cli_api
@@ -5051,6 +5058,13 @@ extension on TranslationsPt {
 			'cli_api.invalid_port_warning' => 'Digite uma porta válida (1024–65535).',
 			'cli_api.token_required_warning' => 'Um token personalizado é obrigatório para LAN ou IP externo.',
 			'cli_api.config_saved_success' => 'Configuração do servidor ({host}:{port}) salva.',
+			'recovery_title' => 'Erro crítico ao iniciar',
+			'recovery_subtitle' => 'Não foi possível iniciar o aplicativo devido a um erro de banco de dados ou atualização. Você pode procurar uma atualização de correção ou voltar para uma versão anterior.',
+			'recovery_no_update_found' => 'Nenhuma atualização mais recente encontrada. Use o Downgrade para retornar a uma versão anterior.',
+			'recovery_check_failed' => 'Falha ao verificar atualizações. Verifique sua conexão com a internet.',
+			'recovery_error_details' => 'Detalhes técnicos do erro',
+			'recovery_copy_error' => 'Copiar erro',
+			'recovery_error_copied' => 'Mensagem de erro copiada para a área de transferência!',
 			_ => null,
 		};
 	}

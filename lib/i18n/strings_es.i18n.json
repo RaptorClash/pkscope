@@ -2498,5 +2498,12 @@
     "invalid_port_warning": "Introduce un puerto válido (1024–65535).",
     "token_required_warning": "Se requiere un token personalizado para LAN o IP externa.",
     "config_saved_success": "Configuración del servidor ({host}:{port}) guardada."
-  }
+  },
+  "recovery_title": "Error crítico al iniciar",
+  "recovery_subtitle": "La aplicación no pudo iniciarse debido a un error de base de datos o actualización. Puedes buscar una actualización urgente o volver a una versión anterior.",
+  "recovery_no_update_found": "No se encontró ninguna actualización más reciente. Usa Degradar para volver a una versión anterior.",
+  "recovery_check_failed": "Error al comprobar actualizaciones. Revisa tu conexión a Internet.",
+  "recovery_error_details": "Detalles técnicos del error",
+  "recovery_copy_error": "Copiar error",
+  "recovery_error_copied": "¡Mensaje de error copiado al portapapeles!"
 }

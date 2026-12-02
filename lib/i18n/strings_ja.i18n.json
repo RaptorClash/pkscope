@@ -2498,5 +2498,12 @@
     "invalid_port_warning": "有効なポート (1024–65535) を入力してください。",
     "token_required_warning": "LANまたは外部IPアクセスにはカスタムトークンが必要です。",
     "config_saved_success": "サーバー設定 ({host}:{port}) を保存しました。"
-  }
+  },
+  "recovery_title": "起動時の致命的なエラー",
+  "recovery_subtitle": "データベースまたはアップデートのエラーによりアプリを起動できませんでした。ホットフィックスの確認、または以前のバージョンへのダウングレードを行えます。",
+  "recovery_no_update_found": "新しいアップデートは見つかりませんでした。ダウングレードから以前のバージョンに戻してください。",
+  "recovery_check_failed": "アップデートの確認に失敗しました。インターネット接続を確認してください。",
+  "recovery_error_details": "技術的なエラー詳細",
+  "recovery_copy_error": "エラーをコピー",
+  "recovery_error_copied": "エラーメッセージをクリップボードにコピーしました！"
 }
