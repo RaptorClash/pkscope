@@ -882,8 +882,11 @@ class _HomeScreenState extends State<HomeScreen> {
                             _selectedItemIds,
                           );
                           if (bundle.dexes.isNotEmpty) {
-                            await DexStorageService.exportDexBundle(bundle);
-                            _clearSelection();
+                            final exported =
+                                await DexStorageService.exportDexBundle(bundle);
+                            if (exported && mounted) {
+                              _clearSelection();
+                            }
                           } else {
                             NotificationHelper.showWarning(
                               t.no_dexes_to_export,

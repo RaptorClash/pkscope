@@ -90,6 +90,8 @@ void main() {
     await DatabaseService.instance.saveShinyHunt(hunt);
 
     final provider = DexProvider(databaseService: DatabaseService.instance);
+    await provider.initialized;
+    addTearDown(provider.dispose);
     await provider.reloadFromDatabase();
     return provider;
   }
@@ -373,6 +375,145 @@ void main() {
       final loadedBig = provider.userDexes.firstWhere((d) => d.title == 'Huge National Dex');
       expect(loadedBig.caughtIds.length, equals(550));
       expect(loadedBig.alphaIds, containsAll(['1_normal', '550_normal']));
+    });
+
+    test('wrapInNewFolder derives localized fallback folder name from collisionSuffix when title is blank', () async {
+      final provider = await seedExistingWorkspace();
+
+      final incoming = UserDex(
+        id: 'src_en',
+        title: 'Johto Dex',
+        region: 'johto',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      );
+      final bundle = ParsedDexImportBundle(
+        dexes: [incoming],
+        folders: const [],
+        structure: const {'root': ['src_en']},
+        exportType: 'dex_bundle',
+        hasShinyHunts: false,
+      );
+
+      final result = await provider.importSelectedDexes(
+        bundle: bundle,
+        selectedSourceDexIds: {'src_en'},
+        targetFolderId: 'root',
+        wrapInNewFolder: true,
+        wrapperFolderTitle: '   ',
+        collisionSuffix: '(Imported)',
+      );
+
+      expect(result.bundleFolderId, isNotNull);
+      final bundleFolder = provider.folders.firstWhere((f) => f.id == result.bundleFolderId);
+      expect(bundleFolder.title, startsWith('Imported ('));
+    });
+
+    test('restoreFromJsonData leaves local data untouched when payload is invalid or empty', () async {
+      final provider = await seedExistingWorkspace();
+
+      expect(await provider.restoreFromJsonData({}), isFalse);
+      expect(await provider.restoreFromJsonData({'dexes': []}), isFalse);
+
+      expect(provider.userDexes.map((d) => d.id), equals(['existing_dex_1']));
+      expect(provider.folders.map((f) => f.id), equals(['folder_existing']));
+      final hunts = await DatabaseService.instance.getAllShinyHunts();
+      expect(hunts.map((h) => h.id), equals(['existing_hunt_1']));
+    });
+
+    test('restoreFromJsonData restores Cloud Sync v2 payload and skips soft-deleted shiny hunts', () async {
+      final provider = await seedExistingWorkspace();
+
+      final cloudPayload = {
+        'format_version': 2,
+        'folders': [
+          {'id': 'folder_cloud_1', 'title': 'Cloud Ordner', 'deleted_at': 0},
+        ],
+        'user_dexes': [
+          {
+            'id': 'dex_cloud_1',
+            'title': 'Sinnoh Cloud Dex',
+            'region': 'sinnoh',
+            'include_genders': 0,
+            'include_regional': 0,
+            'include_mega': 0,
+            'include_gmax': 0,
+            'include_other': 0,
+            'is_shiny_dex': 1,
+            'deleted_at': 0,
+          },
+        ],
+        'folder_structure': [
+          {'parent_id': 'root', 'child_id': 'folder_cloud_1', 'order_index': 0, 'deleted_at': 0},
+          {'parent_id': 'folder_cloud_1', 'child_id': 'dex_cloud_1', 'order_index': 0, 'deleted_at': 0},
+        ],
+        'user_pokemon': [
+          {
+            'dex_id': 'dex_cloud_1',
+            'unique_id': '393_normal',
+            'is_caught': 1,
+            'is_shiny': 1,
+            'is_ignored': 0,
+            'is_alpha': 1,
+            'caught_ribbons': 'champion',
+            'caught_tera_types': 'water',
+            'caught_languages': 'de',
+          },
+        ],
+        'shiny_hunts': [
+          {
+            'id': 'hunt_active',
+            'title': 'Piplup Hunt',
+            'pokemon_id': 393,
+            'pokemon_name': 'Piplup',
+            'game': 'Platinum',
+            'generation': 4.0,
+            'method': 'Soft Reset',
+            'base_odds': 8192.0,
+            'current_encounters': 123,
+            'created_at': 1700000000000,
+            'updated_at': 1700000000000,
+            'deleted_at': 0,
+          },
+          {
+            'id': 'hunt_deleted',
+            'title': 'Deleted Hunt',
+            'pokemon_id': 1,
+            'pokemon_name': 'Bulbasaur',
+            'game': 'Red',
+            'generation': 1.0,
+            'method': 'Random Encounter',
+            'base_odds': 8192.0,
+            'current_encounters': 5,
+            'created_at': 1700000000000,
+            'updated_at': 1700000000000,
+            'deleted_at': 1700000001000,
+          },
+        ],
+      };
+
+      final restored = await provider.restoreFromJsonData(cloudPayload);
+      expect(restored, isTrue);
+
+      await provider.reloadFromDatabase();
+      expect(provider.userDexes.map((d) => d.id), equals(['dex_cloud_1']));
+      expect(provider.folders.map((f) => f.id), equals(['folder_cloud_1']));
+      expect(provider.structure['folder_cloud_1'], equals(['dex_cloud_1']));
+
+      final dex = provider.userDexes.first;
+      expect(dex.caughtIds, equals(['393_normal']));
+      expect(dex.shinyIds, equals(['393_normal']));
+      expect(dex.alphaIds, equals(['393_normal']));
+      expect(dex.caughtRibbons['393_normal'], equals(['champion']));
+      expect(dex.caughtTeraTypes['393_normal'], equals(['water']));
+      expect(dex.caughtLanguages['393_normal'], equals(['de']));
+
+      final hunts = await DatabaseService.instance.getAllShinyHunts();
+      expect(hunts.map((h) => h.id), equals(['hunt_active']));
     });
   });
 }

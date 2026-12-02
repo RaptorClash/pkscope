@@ -28,30 +28,6 @@ class HomeDialogs {
     }
   }
 
-  static List<UserDex> getDexesToExport(
-    DexProvider provider,
-    Set<String> selectedIds,
-  ) {
-    Set<String> dexIdsToExport = {};
-    void gather(String id) {
-      if (id.startsWith('folder_')) {
-        final children = provider.structure[id] ?? [];
-        for (var child in children) {
-          gather(child);
-        }
-      } else {
-        dexIdsToExport.add(id);
-      }
-    }
-
-    for (var id in selectedIds) {
-      gather(id);
-    }
-    return provider.userDexes
-        .where((d) => dexIdsToExport.contains(d.id))
-        .toList();
-  }
-
   static Future<void> showCreateFolderDialog(
     BuildContext context,
     DexProvider provider,

@@ -300,5 +300,49 @@ void main() {
       expect(DexStorageService.parseImportPayload({'dexes': 'not-a-list'}), isNull);
       expect(DexStorageService.parseImportPayload({'user_dexes': []}), isNull);
     });
+
+    test('parseImportPayload handles malformed field types without throwing', () {
+      expect(
+        DexStorageService.parseImportPayload({
+          'dexes': [
+            {'id': 'bad', 'title': 'Broken', 'region': 'kanto', 'caughtIds': 123},
+          ],
+        }),
+        isNull,
+      );
+
+      final partial = DexStorageService.parseImportPayload({
+        'dexes': [
+          {'id': 'bad', 'title': 'Broken', 'region': 'kanto', 'caughtIds': 123},
+          dexRoot.toJson(),
+        ],
+      });
+      expect(partial, isNotNull);
+      expect(partial!.dexes.map((d) => d.id), equals(['dex_root']));
+
+      expect(
+        DexStorageService.parseImportPayload({
+          'user_dexes': [
+            {
+              'id': 'bad_v2',
+              'title': 'Broken',
+              'region': 'kanto',
+              'custom_boxes': '{invalid-json',
+              'deleted_at': 0,
+            },
+          ],
+        }),
+        isNull,
+      );
+
+      expect(
+        DexStorageService.parseImportPayload({
+          'title': 'Broken',
+          'region': 'kanto',
+          'caughtIds': 123,
+        }),
+        isNull,
+      );
+    });
   });
 }

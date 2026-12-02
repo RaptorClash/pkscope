@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:universal_io/io.dart';
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:file_selector/file_selector.dart';
@@ -240,7 +241,7 @@ class DexStorageService {
     if (isDesktop) {
       Directory? directory = await getDownloadsDirectory();
       directory ??= await getApplicationDocumentsDirectory();
-      final file = File('${directory.path}/$fileName');
+      final file = File(p.join(directory.path, fileName));
       await file.writeAsString(jsonString);
 
       NotificationHelper.showSuccess('$successMessage\n${file.path}');
@@ -254,13 +255,13 @@ class DexStorageService {
             debugPrint('Konnte Download-Ordner nicht erstellen: $e');
           }
         }
-        final file = File('${directory.path}/$fileName');
+        final file = File(p.join(directory.path, fileName));
         await file.writeAsString(jsonString);
         NotificationHelper.showSuccess('$androidSuccessMessage\n${file.path}');
       } catch (e) {
         NotificationHelper.showWarning('${t.backup_fallback_android}\n$e');
         final directory = await getTemporaryDirectory();
-        final file = File('${directory.path}/$fileName');
+        final file = File(p.join(directory.path, fileName));
         await file.writeAsString(jsonString);
         await SharePlus.instance.share(
           ShareParams(
@@ -271,7 +272,7 @@ class DexStorageService {
       }
     } else {
       final directory = await getTemporaryDirectory();
-      final file = File('${directory.path}/$fileName');
+      final file = File(p.join(directory.path, fileName));
       await file.writeAsString(jsonString);
       await SharePlus.instance.share(
         ShareParams(
@@ -335,7 +336,8 @@ class DexStorageService {
       final rawDexes = raw['dexes'] as List;
       final List<UserDex> dexes = [];
       for (final item in rawDexes) {
-        if (item is Map) {
+        if (item is! Map) continue;
+        try {
           final map = Map<String, dynamic>.from(item);
           if (map['title'] != null || map['region'] != null) {
             final parsed = UserDex.fromJson(map);
@@ -346,6 +348,8 @@ class DexStorageService {
               parsed.id == effectiveId ? parsed : parsed.copyWith(id: effectiveId),
             );
           }
+        } catch (_) {
+          continue;
         }
       }
       if (dexes.isEmpty) return null;
@@ -353,9 +357,12 @@ class DexStorageService {
       final List<DexFolder> folders = [];
       if (raw['folders'] is List) {
         for (final item in (raw['folders'] as List)) {
-          if (item is Map) {
+          if (item is! Map) continue;
+          try {
             final f = DexFolder.fromJson(Map<String, dynamic>.from(item));
             if (f.id.isNotEmpty) folders.add(f);
+          } catch (_) {
+            continue;
           }
         }
       }
@@ -392,11 +399,14 @@ class DexStorageService {
       final List<DexFolder> folders = [];
       if (raw['folders'] is List) {
         for (final item in (raw['folders'] as List)) {
-          if (item is Map) {
+          if (item is! Map) continue;
+          try {
             final map = Map<String, dynamic>.from(item);
             if (((map['deleted_at'] as num?)?.toInt() ?? 0) != 0) continue;
             final folder = DexFolder.fromMap(map);
             if (folder.id.isNotEmpty) folders.add(folder);
+          } catch (_) {
+            continue;
           }
         }
       }
@@ -404,7 +414,8 @@ class DexStorageService {
       final List<UserDex> dexes = [];
       final Map<String, UserDex> dexById = {};
       for (final item in (raw['user_dexes'] as List)) {
-        if (item is Map) {
+        if (item is! Map) continue;
+        try {
           final map = Map<String, dynamic>.from(item);
           if (((map['deleted_at'] as num?)?.toInt() ?? 0) != 0) continue;
           final dex = UserDex.fromMap(map);
@@ -412,6 +423,8 @@ class DexStorageService {
             dexes.add(dex);
             dexById[dex.id] = dex;
           }
+        } catch (_) {
+          continue;
         }
       }
       if (dexes.isEmpty) return null;
@@ -481,21 +494,25 @@ class DexStorageService {
 
     // 3. Single raw UserDex JSON object
     if (raw['title'] != null && raw['region'] != null) {
-      final parsed = UserDex.fromJson(raw);
-      final effectiveId =
-          parsed.id.isNotEmpty ? parsed.id : 'single_dex_0';
-      final dex =
-          parsed.id == effectiveId ? parsed : parsed.copyWith(id: effectiveId);
-      return ParsedDexImportBundle(
-        dexes: [dex],
-        folders: const [],
-        structure: {
-          'root': [dex.id],
-        },
-        exportType: 'single_dex',
-        hasShinyHunts: false,
-        sourceFileName: fileName,
-      );
+      try {
+        final parsed = UserDex.fromJson(raw);
+        final effectiveId =
+            parsed.id.isNotEmpty ? parsed.id : 'single_dex_0';
+        final dex =
+            parsed.id == effectiveId ? parsed : parsed.copyWith(id: effectiveId);
+        return ParsedDexImportBundle(
+          dexes: [dex],
+          folders: const [],
+          structure: {
+            'root': [dex.id],
+          },
+          exportType: 'single_dex',
+          hasShinyHunts: false,
+          sourceFileName: fileName,
+        );
+      } catch (_) {
+        return null;
+      }
     }
 
     return null;

@@ -3,6 +3,7 @@ import 'dart:collection';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widgets.dart';
 import 'package:uuid/uuid.dart';
+import '../i18n/strings.g.dart';
 import '../models/dex_import_export_models.dart';
 import '../models/pokemon.dart';
 import '../models/ribbon.dart';
@@ -1034,50 +1035,62 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> importJsonData() async {
     final data = await DexStorageService.importDexes(this);
     if (data is Map<String, dynamic>) {
-      await db.clearUserData();
-
-      _folders.clear();
-      _userDexes.clear();
-      structure.clear();
-
-      if (data['folders'] != null) {
-        for (var fData in data['folders']) {
-          final f = DexFolder.fromJson(fData);
-          _folders.add(f);
-          await db.saveFolder(f);
-        }
-      }
-
-      if (data['dexes'] != null) {
-        for (var dData in data['dexes']) {
-          final d = UserDex.fromJson(dData);
-          _userDexes.add(d);
-          await db.saveUserDexWithPokemon(d);
-        }
-      }
-
-      if (data['structure'] != null) {
-        final Map<String, dynamic> structData = data['structure'];
-        structData.forEach((key, value) {
-          structure[key] = List<String>.from(value);
-        });
-        await db.saveStructure(structure);
-      } else {
-        structure['root'] = userDexes.map((d) => d.id).toList();
-        await db.saveStructure(structure);
-      }
-
-      if (data['shiny_hunts'] != null) {
-        for (var hData in data['shiny_hunts']) {
-          final h = ShinyHunt.fromMap(Map<String, dynamic>.from(hData));
-          await db.saveShinyHunt(h);
-        }
-      }
-
-      notifyListeners();
-      NotificationHelper.showSuccess('Import erfolgreich!');
-      triggerAutoUpload();
+      await restoreFromJsonData(data);
     }
+  }
+
+  /// Validates and restores a full backup (legacy `dexes` or Cloud Sync v2 payload),
+  /// replacing local Dexes, folders, structure, and non-deleted Shiny Hunts.
+  ///
+  /// Returns `false` without modifying local data if [data] contains no valid Dexes.
+  @visibleForTesting
+  Future<bool> restoreFromJsonData(Map<String, dynamic> data) async {
+    final bundle = DexStorageService.parseImportPayload(data);
+    if (bundle == null || bundle.dexes.isEmpty) {
+      NotificationHelper.showError(t.import_dexes_empty_error);
+      return false;
+    }
+
+    await db.clearUserData();
+
+    _folders.clear();
+    _userDexes.clear();
+    structure.clear();
+
+    for (final folder in bundle.folders) {
+      _folders.add(folder);
+      await db.saveFolder(folder);
+    }
+
+    for (final dex in bundle.dexes) {
+      _userDexes.add(dex);
+      await db.saveUserDexWithPokemon(dex);
+    }
+
+    bundle.structure.forEach((key, value) {
+      structure[key] = List<String>.from(value);
+    });
+    sanitizeStructure(persist: false);
+    await db.saveStructure(structure);
+
+    if (data['shiny_hunts'] is List) {
+      for (final hData in (data['shiny_hunts'] as List)) {
+        if (hData is! Map) continue;
+        try {
+          final map = Map<String, dynamic>.from(hData);
+          if (((map['deleted_at'] as num?)?.toInt() ?? 0) != 0) continue;
+          final h = ShinyHunt.fromMap(map);
+          await db.saveShinyHunt(h);
+        } catch (_) {
+          continue;
+        }
+      }
+    }
+
+    notifyListeners();
+    NotificationHelper.showSuccess(t.import_success);
+    triggerAutoUpload();
+    return true;
   }
 
   /// Imports only the selected Dexes from [bundle] without overwriting existing Dexes, folders, or Shiny Hunts.
@@ -1116,10 +1129,16 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
 
     if (wrapInNewFolder) {
       final dateLabel = DateTime.now().toIso8601String().split('T').first;
+      final fallbackPrefix = collisionSuffix
+          .replaceAll('(', '')
+          .replaceAll(')', '')
+          .trim();
+      final effectivePrefix =
+          fallbackPrefix.isNotEmpty ? fallbackPrefix : 'Imported';
       final resolvedWrapperTitle =
           (wrapperFolderTitle != null && wrapperFolderTitle.trim().isNotEmpty)
               ? wrapperFolderTitle.trim()
-              : 'Importiert ($dateLabel)';
+              : '$effectivePrefix ($dateLabel)';
       final wrapperFolder = DexFolder(
         id: 'folder_${uuid.v4()}',
         title: resolvedWrapperTitle,
@@ -1225,7 +1244,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
 
-    sanitizeStructure();
+    sanitizeStructure(persist: false);
     await db.saveStructure(structure);
     notifyListeners();
     triggerAutoUpload();
@@ -1249,7 +1268,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Sanitizes [structure] to remove orphaned IDs and ensure all folders/dexes are placed.
-  void sanitizeStructure() {
+  void sanitizeStructure({bool persist = true}) {
     if (userDexes.isEmpty && folders.isEmpty) return;
 
     final validFolderIds = folders.map((f) => f.id).toSet();
@@ -1286,7 +1305,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
 
-    if (changed) {
+    if (changed && persist) {
       db.saveStructure(structure);
     }
   }

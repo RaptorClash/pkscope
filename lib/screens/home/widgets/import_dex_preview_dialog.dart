@@ -306,11 +306,12 @@ class _ImportDexPreviewDialogState extends State<ImportDexPreviewDialog> {
                         itemBuilder: (context, index) {
                           final dex = widget.bundle.dexes[index];
                           final isSelected = _selectedIds.contains(dex.id);
-                          final hasCollision = !_wrapInNewFolder &&
-                              widget.existingTitlesLowerInTarget
-                                  .contains(dex.title.toLowerCase());
                           final folderTitle =
                               widget.bundle.folderTitleForDex(dex.id);
+                          final hasCollision = !_wrapInNewFolder &&
+                              folderTitle == null &&
+                              widget.existingTitlesLowerInTarget
+                                  .contains(dex.title.toLowerCase());
                           return _DexImportOptionTile(
                             dex: dex,
                             isSelected: isSelected,

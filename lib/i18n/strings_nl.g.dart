@@ -2571,7 +2571,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get backup_restore_full_sub => 'Vervangt alle lokale Dexes, mappen en Shiny Hunts door een back-upbestand';
 	@override String get backup_restore_confirm_title => 'Alle lokale gegevens overschrijven?';
 	@override String get backup_restore_confirm_body => 'Bij het herstellen van een volledige backup worden alle huidige Dexes, mappen en Shiny Hunts verwijderd en vervangen. Als je alleen enkele Dexes wilt aanvullen, gebruik dan in plaats daarvan \'Dex(es) importeren (toevoegen)\'.';
-	@override String get backup_restore_confirm_btn => 'Overwrite & load';
+	@override String get backup_restore_confirm_btn => 'Overschrijven & laden';
 	@override String get root_folder_name => 'Hoofdmap';
 }
 
@@ -5183,7 +5183,7 @@ extension on TranslationsNl {
 			'backup_restore_full_sub' => 'Vervangt alle lokale Dexes, mappen en Shiny Hunts door een back-upbestand',
 			'backup_restore_confirm_title' => 'Alle lokale gegevens overschrijven?',
 			'backup_restore_confirm_body' => 'Bij het herstellen van een volledige backup worden alle huidige Dexes, mappen en Shiny Hunts verwijderd en vervangen. Als je alleen enkele Dexes wilt aanvullen, gebruik dan in plaats daarvan \'Dex(es) importeren (toevoegen)\'.',
-			'backup_restore_confirm_btn' => 'Overwrite & load',
+			'backup_restore_confirm_btn' => 'Overschrijven & laden',
 			'root_folder_name' => 'Hoofdmap',
 			_ => null,
 		};

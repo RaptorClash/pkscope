@@ -2564,6 +2564,6 @@
   "backup_restore_full_sub": "Vervangt alle lokale Dexes, mappen en Shiny Hunts door een back-upbestand",
   "backup_restore_confirm_title": "Alle lokale gegevens overschrijven?",
   "backup_restore_confirm_body": "Bij het herstellen van een volledige backup worden alle huidige Dexes, mappen en Shiny Hunts verwijderd en vervangen. Als je alleen enkele Dexes wilt aanvullen, gebruik dan in plaats daarvan 'Dex(es) importeren (toevoegen)'.",
-  "backup_restore_confirm_btn": "Overwrite & load",
+  "backup_restore_confirm_btn": "Overschrijven & laden",
   "root_folder_name": "Hoofdmap"
 }

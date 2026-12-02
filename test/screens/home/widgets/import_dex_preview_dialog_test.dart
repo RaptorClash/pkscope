@@ -166,6 +166,20 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('does not show collision badge for Dex inside an exported subfolder', (tester) async {
+      await tester.pumpWidget(
+        buildLauncher(
+          bundle: sampleBundle,
+          existingTitles: const {'johto shiny hunt'},
+        ),
+      );
+      await tester.tap(find.text('Open Import Dialog'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Johto Shiny Hunt'), findsOneWidget);
+      expect(find.textContaining(t.import_dexes_collision_suffix), findsNothing);
+    });
+
     testWidgets('switches between DE and EN cleanly at runtime', (tester) async {
       LocaleSettings.setLocaleSync(AppLocale.en);
       await tester.pumpWidget(buildLauncher(bundle: sampleBundle));
