@@ -3,6 +3,8 @@ import 'dart:collection';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widgets.dart';
 import 'package:uuid/uuid.dart';
+import '../i18n/strings.g.dart';
+import '../models/dex_import_export_models.dart';
 import '../models/pokemon.dart';
 import '../models/ribbon.dart';
 import '../models/shiny_hunt.dart';
@@ -1033,60 +1035,226 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> importJsonData() async {
     final data = await DexStorageService.importDexes(this);
     if (data is Map<String, dynamic>) {
-      await db.clearUserData();
-
-      _folders.clear();
-      _userDexes.clear();
-      structure.clear();
-
-      if (data['folders'] != null) {
-        for (var fData in data['folders']) {
-          final f = DexFolder.fromJson(fData);
-          _folders.add(f);
-          await db.saveFolder(f);
-        }
-      }
-
-      if (data['dexes'] != null) {
-        for (var dData in data['dexes']) {
-          final d = UserDex.fromJson(dData);
-          _userDexes.add(d);
-          await db.saveUserDex(d);
-
-          for (var uid in d.caughtIds) {
-            await db.savePokemonStatus(d.id, uid, isCaught: true);
-          }
-          for (var uid in d.shinyIds) {
-            await db.savePokemonStatus(d.id, uid, isShiny: true);
-          }
-          for (var uid in d.ignoredIds) {
-            await db.savePokemonStatus(d.id, uid, isIgnored: true);
-          }
-        }
-      }
-
-      if (data['structure'] != null) {
-        final Map<String, dynamic> structData = data['structure'];
-        structData.forEach((key, value) {
-          structure[key] = List<String>.from(value);
-        });
-        await db.saveStructure(structure);
-      } else {
-        structure['root'] = userDexes.map((d) => d.id).toList();
-        await db.saveStructure(structure);
-      }
-
-      if (data['shiny_hunts'] != null) {
-        for (var hData in data['shiny_hunts']) {
-          final h = ShinyHunt.fromMap(Map<String, dynamic>.from(hData));
-          await db.saveShinyHunt(h);
-        }
-      }
-
-      notifyListeners();
-      NotificationHelper.showSuccess('Import erfolgreich!');
-      triggerAutoUpload();
+      await restoreFromJsonData(data);
     }
+  }
+
+  /// Validates and restores a full backup (legacy `dexes` or Cloud Sync v2 payload),
+  /// replacing local Dexes, folders, structure, and non-deleted Shiny Hunts.
+  ///
+  /// Returns `false` without modifying local data if [data] contains no valid Dexes.
+  @visibleForTesting
+  Future<bool> restoreFromJsonData(Map<String, dynamic> data) async {
+    final bundle = DexStorageService.parseImportPayload(data);
+    if (bundle == null || bundle.dexes.isEmpty) {
+      NotificationHelper.showError(t.import_dexes_empty_error);
+      return false;
+    }
+
+    await db.clearUserData();
+
+    _folders.clear();
+    _userDexes.clear();
+    structure.clear();
+
+    for (final folder in bundle.folders) {
+      _folders.add(folder);
+      await db.saveFolder(folder);
+    }
+
+    for (final dex in bundle.dexes) {
+      _userDexes.add(dex);
+      await db.saveUserDexWithPokemon(dex);
+    }
+
+    bundle.structure.forEach((key, value) {
+      structure[key] = List<String>.from(value);
+    });
+    sanitizeStructure(persist: false);
+    await db.saveStructure(structure);
+
+    if (data['shiny_hunts'] is List) {
+      for (final hData in (data['shiny_hunts'] as List)) {
+        if (hData is! Map) continue;
+        try {
+          final map = Map<String, dynamic>.from(hData);
+          if (((map['deleted_at'] as num?)?.toInt() ?? 0) != 0) continue;
+          final h = ShinyHunt.fromMap(map);
+          await db.saveShinyHunt(h);
+        } catch (_) {
+          continue;
+        }
+      }
+    }
+
+    notifyListeners();
+    NotificationHelper.showSuccess(t.import_success);
+    triggerAutoUpload();
+    return true;
+  }
+
+  /// Imports only the selected Dexes from [bundle] without overwriting existing Dexes, folders, or Shiny Hunts.
+  ///
+  /// Assigns fresh UUIDs to all imported Dexes and folders, preserves relevant folder subtrees,
+  /// optionally bundles everything inside a new wrapper folder, and deduplicates colliding titles.
+  Future<DexImportResult> importSelectedDexes({
+    required ParsedDexImportBundle bundle,
+    required Set<String> selectedSourceDexIds,
+    String targetFolderId = 'root',
+    bool wrapInNewFolder = false,
+    String? wrapperFolderTitle,
+    String collisionSuffix = '(Importiert)',
+  }) async {
+    final selectedDexes = bundle.dexes
+        .where((d) => selectedSourceDexIds.contains(d.id))
+        .toList();
+    if (selectedDexes.isEmpty) {
+      return const DexImportResult(
+        importedDexCount: 0,
+        importedFolderCount: 0,
+        importedDexIds: [],
+      );
+    }
+
+    String effectiveRootTarget = targetFolderId;
+    if (effectiveRootTarget != 'root' &&
+        !_folders.any((f) => f.id == effectiveRootTarget)) {
+      effectiveRootTarget = 'root';
+    }
+
+    const uuid = Uuid();
+    int importedFolderCount = 0;
+    String? bundleFolderId;
+    String attachmentParentId = effectiveRootTarget;
+
+    if (wrapInNewFolder) {
+      final dateLabel = DateTime.now().toIso8601String().split('T').first;
+      final fallbackPrefix = collisionSuffix
+          .replaceAll('(', '')
+          .replaceAll(')', '')
+          .trim();
+      final effectivePrefix =
+          fallbackPrefix.isNotEmpty ? fallbackPrefix : 'Imported';
+      final resolvedWrapperTitle =
+          (wrapperFolderTitle != null && wrapperFolderTitle.trim().isNotEmpty)
+              ? wrapperFolderTitle.trim()
+              : '$effectivePrefix ($dateLabel)';
+      final wrapperFolder = DexFolder(
+        id: 'folder_${uuid.v4()}',
+        title: resolvedWrapperTitle,
+      );
+      _folders.add(wrapperFolder);
+      await db.saveFolder(wrapperFolder);
+      structure.putIfAbsent(effectiveRootTarget, () => []).add(wrapperFolder.id);
+      structure[wrapperFolder.id] = [];
+      bundleFolderId = wrapperFolder.id;
+      attachmentParentId = wrapperFolder.id;
+      importedFolderCount++;
+    }
+
+    final selectedDexById = {for (final d in selectedDexes) d.id: d};
+    final sourceFolderById = {for (final f in bundle.folders) f.id: f};
+
+    bool subtreeHasSelectedDex(String nodeId, Set<String> visiting) {
+      if (!visiting.add(nodeId)) return false;
+      if (!nodeId.startsWith('folder_')) {
+        return selectedDexById.containsKey(nodeId);
+      }
+      final children = bundle.structure[nodeId] ?? const <String>[];
+      for (final child in children) {
+        if (subtreeHasSelectedDex(child, visiting)) return true;
+      }
+      return false;
+    }
+
+    final Map<String, Set<String>> usedTitlesCache = {};
+    Set<String> usedTitlesInParent(String parentId) {
+      return usedTitlesCache.putIfAbsent(parentId, () {
+        final childIds = (structure[parentId] ?? const <String>[]).toSet();
+        return _userDexes
+            .where((d) => childIds.contains(d.id))
+            .map((d) => d.title.toLowerCase())
+            .toSet();
+      });
+    }
+
+    String resolveUniqueDexTitle(String baseTitle, String destParentId) {
+      final used = usedTitlesInParent(destParentId);
+      if (!used.contains(baseTitle.toLowerCase())) {
+        used.add(baseTitle.toLowerCase());
+        return baseTitle;
+      }
+      String candidate = '$baseTitle $collisionSuffix';
+      int counter = 2;
+      while (used.contains(candidate.toLowerCase())) {
+        candidate = '$baseTitle $collisionSuffix ($counter)';
+        counter++;
+      }
+      used.add(candidate.toLowerCase());
+      return candidate;
+    }
+
+    final List<String> importedDexIds = [];
+    final Set<String> placedSourceDexIds = {};
+    final Set<String> visitedImportNodes = {};
+
+    Future<void> importNode(String srcId, String destParentId) async {
+      if (!visitedImportNodes.add(srcId)) return;
+
+      if (srcId.startsWith('folder_')) {
+        final srcFolder = sourceFolderById[srcId];
+        if (srcFolder == null || !subtreeHasSelectedDex(srcId, <String>{})) {
+          return;
+        }
+        final newFolderId = 'folder_${uuid.v4()}';
+        final newFolder = DexFolder(id: newFolderId, title: srcFolder.title);
+        _folders.add(newFolder);
+        await db.saveFolder(newFolder);
+        structure.putIfAbsent(destParentId, () => []).add(newFolderId);
+        structure[newFolderId] = [];
+        importedFolderCount++;
+
+        for (final childId in (bundle.structure[srcId] ?? const <String>[])) {
+          await importNode(childId, newFolderId);
+        }
+      } else {
+        final srcDex = selectedDexById[srcId];
+        if (srcDex == null || placedSourceDexIds.contains(srcId)) return;
+        placedSourceDexIds.add(srcId);
+
+        final newDexId = uuid.v4();
+        final resolvedTitle = resolveUniqueDexTitle(srcDex.title, destParentId);
+        final clonedDex = srcDex.copyWith(id: newDexId, title: resolvedTitle);
+
+        _userDexes.add(clonedDex);
+        await db.saveUserDexWithPokemon(clonedDex);
+        structure.putIfAbsent(destParentId, () => []).add(newDexId);
+        importedDexIds.add(newDexId);
+      }
+    }
+
+    for (final rootChild in (bundle.structure['root'] ?? const <String>[])) {
+      await importNode(rootChild, attachmentParentId);
+    }
+
+    // Fallback: attach any selected Dexes not referenced in bundle.structure (e.g. orphaned entries)
+    for (final srcDex in selectedDexes) {
+      if (!placedSourceDexIds.contains(srcDex.id)) {
+        await importNode(srcDex.id, attachmentParentId);
+      }
+    }
+
+    sanitizeStructure(persist: false);
+    await db.saveStructure(structure);
+    notifyListeners();
+    triggerAutoUpload();
+
+    return DexImportResult(
+      importedDexCount: importedDexIds.length,
+      importedFolderCount: importedFolderCount,
+      importedDexIds: importedDexIds,
+      bundleFolderId: bundleFolderId,
+    );
   }
 
   Future<void> reloadFromDatabase() async {
@@ -1100,7 +1268,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Sanitizes [structure] to remove orphaned IDs and ensure all folders/dexes are placed.
-  void sanitizeStructure() {
+  void sanitizeStructure({bool persist = true}) {
     if (userDexes.isEmpty && folders.isEmpty) return;
 
     final validFolderIds = folders.map((f) => f.id).toSet();
@@ -1137,7 +1305,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
 
-    if (changed) {
+    if (changed && persist) {
       db.saveStructure(structure);
     }
   }

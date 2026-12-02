@@ -81,6 +81,78 @@ class UserDexDao {
     await db.rawInsert(sql, cols.map((c) => dexMap[c]).toList());
   }
 
+  /// Atomically persists [dex] along with all of its Pokémon tracking statuses in a single batch.
+  Future<void> saveUserDexWithPokemon(
+    UserDex dex, {
+    DatabaseExecutor? executor,
+  }) async {
+    Future<void> writeOn(DatabaseExecutor exec) async {
+      await saveUserDex(dex, executor: exec);
+
+      final caughtSet = dex.caughtIds.toSet();
+      final shinySet = dex.shinyIds.toSet();
+      final ignoredSet = dex.ignoredIds.toSet();
+      final alphaSet = dex.alphaIds.toSet();
+      final allIds = <String>{
+        ...caughtSet,
+        ...shinySet,
+        ...ignoredSet,
+        ...alphaSet,
+        ...dex.caughtRibbons.keys,
+        ...dex.caughtTeraTypes.keys,
+        ...dex.caughtLanguages.keys,
+      }..removeWhere((id) => id.isEmpty);
+
+      if (allIds.isEmpty) return;
+
+      final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+      final batch = exec.batch();
+      for (final uid in allIds) {
+        final ribbons = (dex.caughtRibbons[uid] ?? const <String>[]).join(',');
+        final teraTypes = (dex.caughtTeraTypes[uid] ?? const <String>[]).join(',');
+        final languages = (dex.caughtLanguages[uid] ?? const <String>[]).join(',');
+        batch.rawInsert('''
+          INSERT INTO user_pokemon (
+            dex_id, unique_id, is_caught, is_shiny, is_ignored, is_alpha,
+            caught_ribbons, caught_tera_types, caught_languages, updated_at
+          )
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(dex_id, unique_id) DO UPDATE SET
+            is_caught = excluded.is_caught,
+            is_shiny = excluded.is_shiny,
+            is_ignored = excluded.is_ignored,
+            is_alpha = excluded.is_alpha,
+            caught_ribbons = excluded.caught_ribbons,
+            caught_tera_types = excluded.caught_tera_types,
+            caught_languages = excluded.caught_languages,
+            updated_at = excluded.updated_at
+        ''', [
+          dex.id,
+          uid,
+          caughtSet.contains(uid) ? 1 : 0,
+          shinySet.contains(uid) ? 1 : 0,
+          ignoredSet.contains(uid) ? 1 : 0,
+          alphaSet.contains(uid) ? 1 : 0,
+          ribbons,
+          teraTypes,
+          languages,
+          now,
+        ]);
+      }
+      await batch.commit(noResult: true);
+    }
+
+    if (executor != null) {
+      await writeOn(executor);
+      return;
+    }
+
+    final db = await _getDatabase();
+    await db.transaction((txn) async {
+      await writeOn(txn);
+    });
+  }
+
   /// Soft-deletes the user Dex identified by [dexId] and removes it from folder structures.
   Future<void> deleteUserDex(String dexId) async {
     final db = await _getDatabase();

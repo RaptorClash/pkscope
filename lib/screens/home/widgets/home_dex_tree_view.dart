@@ -5,6 +5,8 @@ import '../../../providers/dex_provider.dart';
 import '../../../providers/tutorial_provider.dart';
 import '../../../utils/dex_logic_helper.dart';
 import '../../../i18n/strings.g.dart';
+import '../../../services/dex_storage_service.dart';
+import '../../../utils/notification_helper.dart';
 import '../../dex/widgets/dex_completion_card_dialog.dart';
 import '../edit_dex_dialog.dart';
 import 'home_dialogs.dart';
@@ -139,6 +141,17 @@ class HomeDexTreeView extends StatelessWidget {
             onOpenFolder: () => onOpenFolder(item),
             onRename: () =>
                 HomeDialogs.showRenameFolderDialog(context, provider, item),
+            onExport: () async {
+              final bundle = DexStorageService.buildDexBundleFromSelection(
+                provider,
+                {item.id},
+              );
+              if (bundle.dexes.isEmpty) {
+                NotificationHelper.showWarning(t.no_dexes_to_export);
+                return;
+              }
+              await DexStorageService.exportDexBundle(bundle);
+            },
             onMove: () => HomeDialogs.showMoveDialog(
               context,
               provider,
@@ -214,6 +227,13 @@ class HomeDexTreeView extends StatelessWidget {
                 HomeDialogs.confirmDeleteDex(context, provider, item),
             onShareCard: () =>
                 DexCompletionCardDialog.show(context, liveDex: item),
+            onExport: () async {
+              final bundle = DexStorageService.buildDexBundleFromSelection(
+                provider,
+                {item.id},
+              );
+              await DexStorageService.exportDexBundle(bundle);
+            },
           ),
         );
       }

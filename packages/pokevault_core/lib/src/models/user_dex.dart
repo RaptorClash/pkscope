@@ -333,6 +333,9 @@ class UserDex {
       isShinyDex: json['isShinyDex'] ?? false,
       viewMode: json['viewMode']?.toString() ?? 'list',
       sortMode: json['sortMode']?.toString() ?? 'dex',
+      megaSort: json['megaSort']?.toString() ?? 'origin',
+      gmaxSort: json['gmaxSort']?.toString() ?? 'origin',
+      regionalSort: json['regionalSort']?.toString() ?? 'mechanic',
       customBoxes: json['customBoxes'] != null
           ? List<CustomBoxState>.from((json['customBoxes'] as List).map((x) => CustomBoxState.fromMap(x)))
           : [],

@@ -2,12 +2,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
+import 'package:pokevault/i18n/strings.g.dart';
 import 'package:pokevault/models/pokemon.dart';
 import 'package:pokevault/models/user_dex.dart';
 import 'package:pokevault/providers/dex_provider.dart';
+import 'package:pokevault/providers/tutorial_provider.dart';
 import 'package:pokevault/screens/home/widgets/home_dex_tree_view.dart';
+import 'package:pokevault/screens/home/widgets/home_ui_components.dart';
 
 class MockDexProvider extends Mock implements DexProvider {}
+
+class _MockTutorialProvider extends Mock implements TutorialProvider {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -124,6 +129,61 @@ void main() {
       await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('DexCard and FolderCard popup menus display export options', (tester) async {
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+
+      // Open DexCard popup menu
+      final moreButtons = find.byIcon(Icons.more_vert);
+      expect(moreButtons, findsNWidgets(2));
+
+      // First more_vert belongs to DexCard ('dex_kanto'), second to FolderCard ('folder_1')
+      await tester.tap(moreButtons.first);
+      await tester.pumpAndSettle();
+      expect(find.text(t.menu_export_dex), findsOneWidget);
+
+      // Dismiss menu
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      await tester.tap(moreButtons.last);
+      await tester.pumpAndSettle();
+      expect(find.text(t.menu_export_folder), findsOneWidget);
+    });
+
+    testWidgets('HomeBottomSheetMenu displays import Dexes option and invokes callback', (tester) async {
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      final mockTut = _MockTutorialProvider();
+      when(() => mockTut.hasSeenFeature(any())).thenReturn(true);
+
+      bool importCalled = false;
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<DexProvider>.value(value: mockDexProvider),
+            ChangeNotifierProvider<TutorialProvider>.value(value: mockTut),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: HomeBottomSheetMenu(
+                provider: mockDexProvider,
+                currentFolderId: 'root',
+                onFolderCreate: () {},
+                onImportDexes: () => importCalled = true,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(t.home_import_dexes_title), findsOneWidget);
+      await tester.tap(find.byKey(const Key('home_sheet_import_dexes')));
+      await tester.pumpAndSettle();
+      expect(importCalled, isTrue);
     });
   });
 }

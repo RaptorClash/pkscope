@@ -233,7 +233,7 @@ void main() {
 
   group('SettingsScreen Core Tests', () {
     testWidgets('SettingsScreen renders AppBar, all sections, and package version', (tester) async {
-      tester.view.physicalSize = const Size(800, 3000);
+      tester.view.physicalSize = const Size(800, 3600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
@@ -443,26 +443,53 @@ void main() {
   });
 
   group('DataManagementCard Tests', () {
-    testWidgets('Import JSON tile calls dexProvider.importJsonData', (tester) async {
+    testWidgets('Restore full backup tile opens warning dialog and calls dexProvider.importJsonData on confirm', (tester) async {
       await tester.pumpWidget(buildApp(child: const DataManagementCard()));
       await tester.pumpAndSettle();
 
-      final importTile = find.widgetWithText(ListTile, t.import_tooltip);
-      expect(importTile, findsOneWidget);
+      final restoreTile = find.byKey(const Key('settings_restore_full_tile'));
+      expect(restoreTile, findsOneWidget);
 
-      await tester.tap(importTile);
+      await tester.tap(restoreTile);
+      await tester.pumpAndSettle();
+
+      expect(find.text(t.backup_restore_confirm_title), findsOneWidget);
+      verifyNever(() => mockDexProvider.importJsonData());
+
+      await tester.tap(find.byKey(const Key('settings_restore_confirm_button')));
       await tester.pumpAndSettle();
 
       verify(() => mockDexProvider.importJsonData()).called(1);
     });
 
-    testWidgets('Export JSON tile does nothing if userDexes is empty', (tester) async {
+    testWidgets('Cancelling restore full backup dialog does not call importJsonData', (tester) async {
+      await tester.pumpWidget(buildApp(child: const DataManagementCard()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('settings_restore_full_tile')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(t.cancel));
+      await tester.pumpAndSettle();
+
+      verifyNever(() => mockDexProvider.importJsonData());
+    });
+
+    testWidgets('Add dexes tile is displayed with non-destructive title', (tester) async {
+      await tester.pumpWidget(buildApp(child: const DataManagementCard()));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('settings_add_dexes_tile')), findsOneWidget);
+      expect(find.text(t.backup_add_dexes_title), findsOneWidget);
+    });
+
+    testWidgets('Export full backup tile does nothing if userDexes is empty', (tester) async {
       when(() => mockDexProvider.userDexes).thenReturn([]);
 
       await tester.pumpWidget(buildApp(child: const DataManagementCard()));
       await tester.pumpAndSettle();
 
-      final exportTile = find.widgetWithText(ListTile, t.export_tooltip);
+      final exportTile = find.byKey(const Key('settings_export_full_tile'));
       expect(exportTile, findsOneWidget);
 
       await tester.tap(exportTile);
