@@ -20,11 +20,17 @@ class ReleaseNotesMarkdown extends StatelessWidget {
     final bodyMedium = theme.textTheme.bodyMedium;
     final bodyStyle = bodyMedium?.copyWith(fontSize: 14) ??
         const TextStyle(fontSize: 14);
+    final inheritedLocale = context
+        .dependOnInheritedWidgetOfExactType<
+          InheritedLocaleData<AppLocale, Translations>
+        >();
+    final activeLocale = inheritedLocale?.locale ?? LocaleSettings.currentLocale;
+    final targetLanguageTag = activeLocale.flutterLocale.toLanguageTag();
 
     return MarkdownBody(
       data: UpdateHelper.filterReleaseNotes(
         releaseNotes,
-        LocaleSettings.currentLocale.languageCode,
+        targetLanguageTag,
       ),
       selectable: true,
       softLineBreak: true,
@@ -55,6 +61,12 @@ class ReleaseNotesMarkdown extends StatelessWidget {
             ) ??
             const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
         h3Padding: EdgeInsets.zero,
+        h4: bodyStyle.copyWith(fontWeight: FontWeight.bold),
+        h4Padding: EdgeInsets.zero,
+        h5: bodyStyle.copyWith(fontWeight: FontWeight.bold),
+        h5Padding: EdgeInsets.zero,
+        h6: bodyStyle.copyWith(fontWeight: FontWeight.bold),
+        h6Padding: EdgeInsets.zero,
         em: const TextStyle(fontStyle: FontStyle.italic),
         strong: const TextStyle(fontWeight: FontWeight.bold),
         del: const TextStyle(decoration: TextDecoration.lineThrough),
@@ -75,6 +87,19 @@ class ReleaseNotesMarkdown extends StatelessWidget {
           color: theme.cardTheme.color ?? theme.cardColor,
           borderRadius: BorderRadius.circular(2.0),
         ),
+        horizontalRuleDecoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(width: 1.0, color: theme.dividerColor),
+          ),
+        ),
+        tableHead: bodyStyle.copyWith(fontWeight: FontWeight.bold),
+        tableBody: bodyStyle,
+        tableBorder: TableBorder.all(color: theme.dividerColor, width: 1.0),
+        tableCellsPadding: const EdgeInsets.symmetric(
+          horizontal: 8,
+          vertical: 4,
+        ),
+        checkbox: bodyStyle.copyWith(color: theme.colorScheme.primary),
         blockSpacing: 8.0,
         listIndent: 24.0,
         listBullet: bodyStyle,

@@ -354,15 +354,31 @@ rm -f "$shPath"
   static String filterReleaseNotes(String notes, String targetLang) {
     if (notes.trim().isEmpty) return notes;
 
-    final normalizedNotes = notes.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+    var normalizedNotes = notes.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+    normalizedNotes = normalizedNotes.replaceAllMapped(
+      RegExp(
+        r'<\s*summary([^>]*)>([\s\S]*?)<\s*/\s*summary\s*>',
+        caseSensitive: false,
+      ),
+      (m) {
+        final attrs = m.group(1) ?? '';
+        final inner = (m.group(2) ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
+        return '<summary$attrs>$inner</summary>';
+      },
+    );
+
     final lines = normalizedNotes.split('\n');
-    final headerRegex = RegExp(r'^(#{1,6})\s+(.+)$');
-    final summaryRegex = RegExp(r'<\s*summary[^>]*>(.*?)<\s*/\s*summary\s*>', caseSensitive: false);
+    final headerRegex = RegExp(r'^\s*(#{1,6})\s+(.+)$');
+    final summaryRegex = RegExp(
+      r'<\s*summary[^>]*>(.*?)<\s*/\s*summary\s*>',
+      caseSensitive: false,
+    );
 
     // First pass: find all language headers and determine language header level
     int? langHeaderLevel;
     final List<int> langHeaderIndices = [];
     final List<String> langHeaderLangs = [];
+    final List<bool> langHeaderIsDetails = [];
 
     for (int i = 0; i < lines.length; i++) {
       final line = lines[i];
@@ -371,12 +387,14 @@ rm -f "$shPath"
 
       String? title;
       int level = 2;
+      bool isDetails = false;
 
       if (headerMatch != null) {
         level = headerMatch.group(1)!.length;
         title = headerMatch.group(2)!.trim();
       } else if (summaryMatch != null) {
         title = summaryMatch.group(1)!.replaceAll(RegExp(r'<[^>]+>'), '').trim();
+        isDetails = true;
       }
 
       if (title != null) {
@@ -387,17 +405,19 @@ rm -f "$shPath"
             langHeaderLevel = level;
             langHeaderIndices.add(i);
             langHeaderLangs.add(lang);
+            langHeaderIsDetails.add(isDetails);
           } else if (level <= langHeaderLevel) {
             langHeaderIndices.add(i);
             langHeaderLangs.add(lang);
+            langHeaderIsDetails.add(isDetails);
           }
         }
       }
     }
 
-    // If no language headers were found, return the notes as is (with normalized newlines)
+    // If no language headers were found, return normalized markdown directly
     if (langHeaderIndices.isEmpty) {
-      return normalizedNotes;
+      return _normalizeInlineHtmlToMarkdown(normalizedNotes);
     }
 
     // Preamble: lines before the first language header
@@ -416,12 +436,26 @@ rm -f "$shPath"
     for (int k = 0; k < langHeaderIndices.length; k++) {
       final startIndex = langHeaderIndices[k];
       final currentLang = langHeaderLangs[k];
+      final isDetailsBlock = langHeaderIsDetails[k];
       int endIndex = lines.length;
 
       if (k + 1 < langHeaderIndices.length) {
         endIndex = langHeaderIndices[k + 1];
+      } else if (isDetailsBlock) {
+        // Collapsible <details> block ends at its closing </details> tag;
+        // anything after it (e.g. Full Changelog) is the shared footer.
+        for (int j = startIndex + 1; j < lines.length; j++) {
+          if (RegExp(r'<\s*/\s*details\s*>', caseSensitive: false).hasMatch(lines[j])) {
+            endIndex = j;
+            final afterDetails = lines.sublist(j + 1).join('\n').trim();
+            if (afterDetails.isNotEmpty) {
+              commonFooter = afterDetails;
+            }
+            break;
+          }
+        }
       } else {
-        // Last language section: check if there's a common footer after it
+        // Last markdown-heading language section: check if there's a common footer after it
         for (int j = startIndex + 1; j < lines.length; j++) {
           final line = lines[j];
           final match = headerRegex.firstMatch(line);
@@ -458,17 +492,22 @@ rm -f "$shPath"
     }
 
     // Select the best matching section:
-    // 1. Target language exact / prefix (e.g. 'de' for 'de_DE' / 'de-AT')
-    // 2. English ('en')
-    // 3. First available language section
+    // 1. Target language exact (e.g. 'zh-hans', 'de') or base code ('de' for 'de_DE')
+    // 2. Bare 'zh' falls back to 'zh-hans' then 'zh-hant'
+    // 3. English ('en')
+    // 4. First available language section
     String selectedSection = '';
-    final normalizedTarget = targetLang.toLowerCase().trim();
-    final cleanTarget = normalizedTarget.split(RegExp(r'[-_]')).first;
+    final normalizedTarget = targetLang.toLowerCase().trim().replaceAll('_', '-');
+    final cleanTarget = normalizedTarget.split('-').first;
 
     if (sections.containsKey(normalizedTarget)) {
       selectedSection = sections[normalizedTarget]!;
     } else if (sections.containsKey(cleanTarget)) {
       selectedSection = sections[cleanTarget]!;
+    } else if (cleanTarget == 'zh' && sections.containsKey('zh-hans')) {
+      selectedSection = sections['zh-hans']!;
+    } else if (cleanTarget == 'zh' && sections.containsKey('zh-hant')) {
+      selectedSection = sections['zh-hant']!;
     } else if (sections.containsKey('en')) {
       selectedSection = sections['en']!;
     } else if (sections.isNotEmpty) {
@@ -487,7 +526,42 @@ rm -f "$shPath"
       parts.add(commonFooter);
     }
 
-    return parts.join('\n\n');
+    return _normalizeInlineHtmlToMarkdown(parts.join('\n\n'));
+  }
+
+  /// Converts common GitHub inline HTML tags (`<br>`, `<b>`, `<strong>`, `<i>`, `<em>`, `<code>`)
+  /// into standard Markdown and removes stray `<details>`/`<summary>` wrapper tags.
+  static String _normalizeInlineHtmlToMarkdown(String text) {
+    return text
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAllMapped(
+          RegExp(
+            r'<(?:b|strong)\b[^>]*>(.*?)</(?:b|strong)>',
+            caseSensitive: false,
+            dotAll: true,
+          ),
+          (m) => '**${m.group(1)!.trim()}**',
+        )
+        .replaceAllMapped(
+          RegExp(
+            r'<(?:i|em)\b[^>]*>(.*?)</(?:i|em)>',
+            caseSensitive: false,
+            dotAll: true,
+          ),
+          (m) => '*${m.group(1)!.trim()}*',
+        )
+        .replaceAllMapped(
+          RegExp(
+            r'<code\b[^>]*>(.*?)</code>',
+            caseSensitive: false,
+            dotAll: true,
+          ),
+          (m) => '`${m.group(1)!.trim()}`',
+        )
+        .replaceAll(
+          RegExp(r'</?(?:details|summary)[^>]*>', caseSensitive: false),
+          '',
+        );
   }
 
   static bool _hasLangTag(String title, String code) {
