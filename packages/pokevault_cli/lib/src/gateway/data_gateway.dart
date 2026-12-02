@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:pokevault_core/pokevault_core.dart';
 import 'package:uuid/uuid.dart';
 
@@ -671,6 +673,14 @@ class DataGateway {
     final folders = await _db.userDexDao.getAllFolders();
     final structure = await _db.userDexDao.getStructure();
     final hunts = await _db.shinyHuntDao.getAllShinyHunts();
+    if (format == 'xlsx') {
+      final bytes = XlsxExporter.buildBackupWorkbook(dexes: dexes, hunts: hunts);
+      return {
+        'format': 'xlsx',
+        'encoding': 'base64',
+        'content': base64Encode(bytes),
+      };
+    }
     if (format == 'csv') {
       final buf = StringBuffer('dex_id,title,region,caught_count,shiny_count\n');
       for (final d in dexes) {

@@ -196,7 +196,20 @@ void main() {
         case 'DELETE /api/shiny/hunts/h_live_1':
           req.response.write('{}');
         case 'GET /api/export':
-          req.response.write(jsonEncode({'format': 'json', 'dexes': [], 'folders': []}));
+          final fmt = req.uri.queryParameters['format'] ?? 'json';
+          if (fmt == 'xlsx') {
+            final bytes = XlsxExporter.buildBackupWorkbook(
+              dexes: const [],
+              hunts: const [],
+            );
+            req.response.write(jsonEncode({
+              'format': 'xlsx',
+              'encoding': 'base64',
+              'content': base64Encode(bytes),
+            }));
+          } else {
+            req.response.write(jsonEncode({'format': 'json', 'dexes': [], 'folders': []}));
+          }
         case 'POST /api/sync':
           req.response.write(jsonEncode({'synced': true, 'timestamp': '2026-11-28T00:00:00Z'}));
         case 'GET /api/tracker/status':
@@ -261,6 +274,9 @@ void main() {
     expect((await runLive(['shiny', 'delete', 'h_live_1', '--json'])).$1, 0);
 
     expect((await runLive(['export', '--format', 'json'])).$1, 0);
+    final liveXlsxPath = p.join(tempDir.path, 'live_backup.xlsx');
+    expect((await runLive(['export', '--format', 'xlsx', '--out', liveXlsxPath, '--json'])).$1, 0);
+    expect(File(liveXlsxPath).readAsBytesSync().sublist(0, 4), [0x50, 0x4B, 0x03, 0x04]);
     expect(jsonDecode((await runLive(['sync', '--json'])).$2)['synced'], isTrue);
 
     expect((await runLive(['tracker', 'windows'])).$2, contains('mGBA'));

@@ -572,5 +572,73 @@ class TutorialChapters {
         ),
       ],
     ),
+
+    // 13. Getrennte Sprachen & Namen (v1.7)
+    TutorialChapter(
+      id: 'module_languages',
+      titleKey: 'tutorial_chapter_languages_title',
+      descKey: 'tutorial_chapter_languages_desc',
+      icon: Icons.translate,
+      version: 3,
+      mobileOnly: null,
+      requiredFeatureKeys: const ['language_settings_tour'],
+      stepCount: 4,
+      demoSteps: [
+        TutorialStep(
+          titleKey: 'tutorial_lang_demo_split_title',
+          textKey: 'tutorial_lang_demo_split_text',
+          rotomMood: RotomMood.happy,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_lang_demo_ui_title',
+          textKey: 'tutorial_lang_demo_ui_text',
+          rotomMood: RotomMood.explaining,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_lang_demo_pokemon_title',
+          textKey: 'tutorial_lang_demo_pokemon_text',
+          rotomMood: RotomMood.explaining,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_lang_demo_search_title',
+          textKey: 'tutorial_lang_demo_search_text',
+          rotomMood: RotomMood.happy,
+        ),
+      ],
+    ),
+
+    // 14. Externe Automatisierung: Local API, CLI, TUI & Lua (v1.7, Desktop)
+    TutorialChapter(
+      id: 'module_automation',
+      titleKey: 'tutorial_chapter_automation_title',
+      descKey: 'tutorial_chapter_automation_desc',
+      icon: Icons.terminal,
+      version: 3,
+      mobileOnly: false,
+      requiredFeatureKeys: const ['local_api_automation_tour'],
+      stepCount: 4,
+      demoSteps: [
+        TutorialStep(
+          titleKey: 'tutorial_auto_api_demo_server_title',
+          textKey: 'tutorial_auto_api_demo_server_text',
+          rotomMood: RotomMood.happy,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_auto_api_demo_cli_title',
+          textKey: 'tutorial_auto_api_demo_cli_text',
+          rotomMood: RotomMood.explaining,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_auto_api_demo_tui_title',
+          textKey: 'tutorial_auto_api_demo_tui_text',
+          rotomMood: RotomMood.explaining,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_auto_api_demo_lua_title',
+          textKey: 'tutorial_auto_api_demo_lua_text',
+          rotomMood: RotomMood.happy,
+        ),
+      ],
+    ),
   ];
 }
