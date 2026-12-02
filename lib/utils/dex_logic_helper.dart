@@ -779,53 +779,39 @@ class DexLogicHelper {
         clean.startsWith('empty_placeholder');
   }
 
-  /// Checks whether the form suffix in [uniqueId] represents a secondary/alternate
-  /// variant (regional, mega, gmax, totem, battle form) rather than a base form.
+  /// Canonical single-base form names that couple with bare species IDs
+  /// (e.g. '1_normal' <-> '1', '487_altered' <-> '487') for legacy compatibility.
+  /// Every other named form (seasonal, cosmetic, regional, mega, gmax, gender,
+  /// alternate forms) is tracked independently.
+  static const Set<String> canonicalBaseFormNames = {
+    'normal',
+    'altered',
+    'incarnate',
+    'land',
+    'ordinary',
+    'aria',
+    'shield',
+    'standard',
+    'solo',
+    'disguised',
+    'amped',
+    'midday',
+    'baile',
+    'single-strike',
+    '50',
+    'full-belly',
+    'zero',
+    'two-segment',
+    'family-of-four',
+  };
+
+  /// Checks whether the form suffix in [uniqueId] represents an independent
+  /// non-default form rather than a canonical base form.
   static bool isSecondaryForm(String uniqueId) {
     final clean = getBaseId(uniqueId);
     if (!clean.contains('_')) return false;
-    if (clean.contains('_special_') || clean.contains('vc_glitch') || clean.contains('glitch')) {
-      return true;
-    }
     final formName = clean.substring(clean.indexOf('_') + 1).toLowerCase();
-    if (formName == 'normal' || formName == 'male' || formName == 'm') return false;
-    return formName.contains('alola') ||
-        formName.contains('galar') ||
-        formName.contains('hisui') ||
-        formName.contains('paldea') ||
-        formName.contains('mega') ||
-        formName.contains('gmax') ||
-        formName.contains('totem') ||
-        formName.contains('cap') ||
-        formName.contains('origin') ||
-        formName.contains('therian') ||
-        formName.contains('sky') ||
-        formName.contains('resolute') ||
-        formName.contains('pirouette') ||
-        formName.contains('blade') ||
-        formName.contains('zen') ||
-        formName.contains('complete') ||
-        formName.contains('10') ||
-        formName.contains('school') ||
-        formName.contains('busted') ||
-        formName.contains('hero') ||
-        formName.contains('rapid-strike') ||
-        formName.contains('low-key') ||
-        formName.contains('midnight') ||
-        formName.contains('dusk') ||
-        formName.contains('pom-pom') ||
-        formName.contains('pau') ||
-        formName.contains('sensu') ||
-        formName.contains('three-segment') ||
-        formName.contains('four-family') ||
-        formName.contains('droopy') ||
-        formName.contains('stretchy') ||
-        formName.contains('bloodmoon') ||
-        formName.contains('cornerstone') ||
-        formName.contains('wellspring') ||
-        formName.contains('hearthflame') ||
-        formName.contains('stellar') ||
-        formName.contains('terastal');
+    return !canonicalBaseFormNames.contains(formName);
   }
 
   /// Standardizes caught evaluation across the entire app by handling both
