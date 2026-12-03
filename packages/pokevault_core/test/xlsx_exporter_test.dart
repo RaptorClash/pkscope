@@ -255,5 +255,138 @@ void main() {
       final bigEntries = _readZipEntriesAsUtf8(bigBytes);
       expect(bigEntries['xl/worksheets/sheet2.xml'], contains('1025'));
     });
+
+    test('deduplicates dual caughtIds by default and respects caughtCountResolver', () {
+      final dex = UserDex(
+        id: 'dex_dual',
+        title: 'Dual IDs Dex',
+        region: 'kanto',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+        caughtIds: ['1_normal', '1', '4_normal', '4'],
+        shinyIds: ['1_normal'],
+      );
+
+      final defaultBytes = XlsxExporter.buildBackupWorkbook(
+        dexes: [dex],
+        hunts: const [],
+      );
+      final defaultEntries = _readZipEntriesAsUtf8(defaultBytes);
+      final defaultSheet1 = defaultEntries['xl/worksheets/sheet1.xml']!;
+      expect(defaultSheet1, contains('<c r="E2" t="n"><v>2</v></c>'));
+
+      final resolvedBytes = XlsxExporter.buildBackupWorkbook(
+        dexes: [dex],
+        hunts: const [],
+        caughtCountResolver: (_) => 42,
+      );
+      final resolvedEntries = _readZipEntriesAsUtf8(resolvedBytes);
+      final resolvedSheet1 = resolvedEntries['xl/worksheets/sheet1.xml']!;
+      expect(resolvedSheet1, contains('<c r="E2" t="n"><v>42</v></c>'));
+    });
+  });
+
+  group('Canonical Pure-Dart Dex Counting Helpers', () {
+    test('normalizeCanonicalPokemonId normalizes base forms and preserves secondary/gender/special IDs', () {
+      expect(normalizeCanonicalPokemonId('1_normal'), equals('1'));
+      expect(normalizeCanonicalPokemonId('shiny:1_normal__123_0'), equals('1'));
+      expect(normalizeCanonicalPokemonId('487_altered'), equals('487'));
+      expect(normalizeCanonicalPokemonId('25_alola'), equals('25_alola'));
+      expect(normalizeCanonicalPokemonId('25_m'), equals('25_m'));
+      expect(normalizeCanonicalPokemonId('25_f'), equals('25_f'));
+      expect(normalizeCanonicalPokemonId('move_10'), equals('move_10'));
+      expect(normalizeCanonicalPokemonId('ability_5'), equals('ability_5'));
+    });
+
+    test('isCanonicalEntryIgnored matches legacy base IDs without ignoring secondary forms', () {
+      final dex = UserDex(
+        id: 'dex_ign',
+        title: 'Ignored',
+        region: 'kanto',
+        includeGenders: false,
+        includeRegional: true,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+        ignoredIds: ['25'],
+      );
+
+      expect(isCanonicalEntryIgnored(dex, '25_normal'), isTrue);
+      expect(isCanonicalEntryIgnored(dex, '25'), isTrue);
+      expect(isCanonicalEntryIgnored(dex, '25_alola'), isFalse);
+      expect(isCanonicalEntryIgnored(dex, '25_f'), isFalse);
+    });
+
+    test('countUniqueDexCaught deduplicates dual IDs, handles moves/abilities, and counts customBoxes', () {
+      final standardDex = UserDex(
+        id: 'std',
+        title: 'Std',
+        region: 'kanto',
+        includeGenders: false,
+        includeRegional: true,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+        caughtIds: ['1_normal', '1', '487_altered', '487', '25_alola', '25_f'],
+      );
+      expect(countUniqueDexCaught(standardDex), equals(4));
+
+      final movesDex = UserDex(
+        id: 'moves',
+        title: 'Moves',
+        region: 'moves_dex',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+        caughtIds: ['move_1', 'move_1', 'move_2', '1_normal'],
+        ignoredIds: ['move_2'],
+      );
+      expect(countUniqueDexCaught(movesDex), equals(1));
+
+      final abilitiesDex = UserDex(
+        id: 'abilities',
+        title: 'Abilities',
+        region: 'abilities_dex',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+        caughtIds: ['ability_1', 'ability_2', 'move_1'],
+        ignoredIds: ['ability_2'],
+      );
+      expect(countUniqueDexCaught(abilitiesDex), equals(1));
+
+      final boxDex = UserDex(
+        id: 'box',
+        title: 'Box',
+        region: 'kanto',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+        caughtIds: ['1_normal__a', '1_normal__b', '4_normal'],
+        ignoredIds: ['4_normal'],
+        customBoxes: [
+          CustomBoxState(
+            title: 'Box 1',
+            pokemonIds: ['1_normal__a', '1_normal__b', 'placeholder__1', '4_normal__a', '25_normal__a', ''],
+          ),
+        ],
+      );
+      expect(countUniqueDexCaught(boxDex), equals(2));
+    });
   });
 }

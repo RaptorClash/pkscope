@@ -6,6 +6,7 @@ import '../../../providers/dex_provider.dart';
 import '../../../services/database_service.dart';
 import '../../../services/desktop_tracker/desktop_tracker_service.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
+import '../../../utils/dex_logic_helper.dart';
 import '../../../utils/tracker_platform_helper.dart';
 
 /// A persistent bottom dock bar that remains visible across PokéVault while
@@ -45,6 +46,14 @@ class PersistentTrackerDock extends StatelessWidget {
     final dex = activeDex;
     if (event == null || dex == null || event.pokemonId == null) return false;
     return dex.caughtIds.contains(event.pokemonId.toString());
+  }
+
+  int _getSafeCaughtCount(BuildContext context, UserDex dex) {
+    try {
+      return context.read<DexProvider>().getCaughtCount(dex);
+    } catch (_) {
+      return DexLogicHelper.getCaughtCount(dex);
+    }
   }
 
   @override
@@ -313,7 +322,7 @@ class PersistentTrackerDock extends StatelessWidget {
                                 .replaceAll('{title}', activeDex!.title)
                                 .replaceAll(
                                   '{count}',
-                                  '${activeDex!.caughtIds.length}',
+                                  '${_getSafeCaughtCount(context, activeDex!)}',
                                 ),
                           if (!isCompact &&
                               activeSourceTitle != null &&

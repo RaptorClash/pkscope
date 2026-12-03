@@ -188,7 +188,7 @@ class DexProgressHelper {
       if (e.uniqueId.isEmpty) return false;
       if (e.isPlaceholder || DexLogicHelper.isPlaceholder(e.uniqueId)) return false;
       if (e.pokemon.id <= 0) return false;
-      if (dex.ignoredIds.contains(e.uniqueId)) return false;
+      if (DexLogicHelper.isEntryIgnored(dex, e.uniqueId)) return false;
       return true;
     }).toList();
 

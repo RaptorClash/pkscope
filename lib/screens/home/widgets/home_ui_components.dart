@@ -171,6 +171,7 @@ class FolderCard extends StatelessWidget {
 class DexCard extends StatelessWidget {
   final UserDex dex;
   final String regionName;
+  final int? caughtCount;
   final bool isRootLevel;
   final int index;
   final bool isSelected;
@@ -189,6 +190,7 @@ class DexCard extends StatelessWidget {
     super.key,
     required this.dex,
     required this.regionName,
+    this.caughtCount,
     required this.isRootLevel,
     required this.index,
     required this.isSelected,
@@ -236,7 +238,7 @@ class DexCard extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           subtitle: Text(
-            '${t.region}: $regionName | ${t.caught}: ${DexLogicHelper.getCaughtCount(dex)}',
+            '${t.region}: $regionName | ${t.caught}: ${caughtCount ?? DexLogicHelper.getCaughtCount(dex)}',
           ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,

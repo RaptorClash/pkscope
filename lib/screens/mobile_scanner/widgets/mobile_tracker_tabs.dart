@@ -1,8 +1,10 @@
 import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../models/pokemon.dart';
 import '../../../models/user_dex.dart';
+import '../../../providers/dex_provider.dart';
 import '../../../services/desktop_tracker/desktop_window_source.dart';
 import '../../../services/desktop_tracker/evolution_chain_helper.dart';
 import '../../../services/desktop_tracker/tracker_alert_service.dart';
@@ -47,7 +49,14 @@ class MobileFocusDexTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dex = activeDex;
-    final stats = dex != null ? DexLogicHelper.computeDexProgress(dex) : null;
+    TrackerDexProgress? stats;
+    if (dex != null) {
+      try {
+        stats = context.read<DexProvider>().getDexProgress(dex);
+      } catch (_) {
+        stats = DexLogicHelper.computeDexProgress(dex);
+      }
+    }
     final focusEvent =
         activeFocusEvents.isNotEmpty ? activeFocusEvents.first : latestEvent;
 

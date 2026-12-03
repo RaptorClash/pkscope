@@ -7,6 +7,7 @@ import '../../providers/tutorial_provider.dart';
 import '../../models/tutorial_step.dart';
 import '../../widgets/tutorial/tutorial_overlay.dart';
 import '../../i18n/strings.g.dart';
+import '../../utils/dex_logic_helper.dart';
 import '../../widgets/universal_poke_image.dart';
 
 class IgnoredListScreen extends StatefulWidget {
@@ -42,7 +43,7 @@ class _IgnoredListScreenState extends State<IgnoredListScreen> {
     final provider = context.read<DexProvider>();
     final liveDex = provider.userDexes.firstWhere((d) => d.id == widget.dexId);
     final ignoredEntries = widget.allRawEntries
-        .where((entry) => liveDex.ignoredIds.contains(entry.uniqueId))
+        .where((entry) => DexLogicHelper.isEntryIgnored(liveDex, entry.uniqueId))
         .toList();
 
     if (ignoredEntries.isEmpty) return;
@@ -66,7 +67,8 @@ class _IgnoredListScreenState extends State<IgnoredListScreen> {
                 );
                 final ignoredEntries = widget.allRawEntries
                     .where(
-                      (entry) => liveDex.ignoredIds.contains(entry.uniqueId),
+                      (entry) =>
+                          DexLogicHelper.isEntryIgnored(liveDex, entry.uniqueId),
                     )
                     .toList();
 
@@ -95,7 +97,7 @@ class _IgnoredListScreenState extends State<IgnoredListScreen> {
     final liveDex = provider.userDexes.firstWhere((d) => d.id == widget.dexId);
 
     final ignoredEntries = widget.allRawEntries
-        .where((entry) => liveDex.ignoredIds.contains(entry.uniqueId))
+        .where((entry) => DexLogicHelper.isEntryIgnored(liveDex, entry.uniqueId))
         .toList();
 
     return Scaffold(

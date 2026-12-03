@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import '../../i18n/strings.g.dart';
 import '../../models/special_dex_models.dart';
 import '../../models/user_dex.dart';
+import '../../providers/dex_provider.dart';
 import '../../services/database_service.dart';
+import '../../utils/dex_logic_helper.dart';
 import 'ability_detail_screen.dart';
 
 class AbilitiesDexScreen extends StatefulWidget {
@@ -88,6 +91,9 @@ class _AbilitiesDexScreenState extends State<AbilitiesDexScreen> {
         );
       }
     });
+    try {
+      context.read<DexProvider>().forceRefresh();
+    } catch (_) {}
   }
 
   void _openDetails(PokeAbility ability) {
@@ -102,9 +108,7 @@ class _AbilitiesDexScreenState extends State<AbilitiesDexScreen> {
   @override
   Widget build(BuildContext context) {
     final lang = LocaleSettings.currentLocale.languageCode;
-    final caughtCount = widget.dex.caughtIds
-        .where((id) => id.startsWith('ability_'))
-        .length;
+    final caughtCount = DexLogicHelper.getCaughtCount(widget.dex);
 
     return PopScope(
       canPop: !_searchFocusNode.hasFocus,

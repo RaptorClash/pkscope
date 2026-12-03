@@ -686,7 +686,7 @@ class DataGateway {
       for (final d in dexes) {
         final safeTitle = d.title.replaceAll('"', '""');
         buf.writeln(
-          '${d.id},"$safeTitle",${d.region},${d.caughtIds.length},${d.shinyIds.length}',
+          '${d.id},"$safeTitle",${d.region},${countUniqueDexCaught(d)},${d.shinyIds.length}',
         );
       }
       return {'format': 'csv', 'content': buf.toString()};

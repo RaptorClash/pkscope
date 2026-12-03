@@ -90,6 +90,25 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// Master list of all available ribbons in the franchise.
   List<Ribbon> allRibbons = [];
 
+  /// Cached special obtainability definitions (trades, gifts, glitches) from SQLite.
+  List<Map<String, dynamic>> specialObtainables = [];
+
+  /// Cached master counts of moves and abilities from SQLite.
+  int totalMovesCount = 0;
+  int totalAbilitiesCount = 0;
+
+  Map<int, Pokemon>? _pokemonByIdCache;
+
+  final Map<String, ({UserDex dex, TrackerDexProgress progress})>
+      _progressCache = {};
+
+  @override
+  void notifyListeners() {
+    _progressCache.clear();
+    _pokemonByIdCache = null;
+    super.notifyListeners();
+  }
+
   /// Registers an asynchronous callback executed immediately before uploading local data to cloud.
   void registerBeforeUploadHook(Future<void> Function() hook) {
     syncCoordinator.registerBeforeUploadHook(hook);
@@ -140,6 +159,63 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// Triggers a state refresh by notifying all active listeners.
   void forceRefresh() { notifyListeners(); }
 
+  /// Returns the ordered list of [Pokemon] belonging to [dex]'s configured region,
+  /// matching the exact filtering used when opening the Dex screen.
+  List<Pokemon> getPokemonListForDex(UserDex dex) {
+    List<int> selectedOrder = allAvailableDexes[dex.region] ?? [];
+    if (dex.region == 'custom_empty' || selectedOrder.isEmpty) {
+      selectedOrder = allAvailableDexes['national_overall'] ?? [];
+    }
+    if (selectedOrder.isEmpty) {
+      return allPokemon;
+    }
+    final pokemonMap = _pokemonByIdCache ??= <int, Pokemon>{
+      for (final p in allPokemon) p.id: p,
+    };
+    return selectedOrder
+        .map(
+          (id) =>
+              pokemonMap[id] ??
+              Pokemon(
+                id: id,
+                nameDe: 'Unbekannt',
+                nameEn: 'Unknown',
+                hasGenderDifferences: false,
+                genderRate: -1,
+                captureRate: 255,
+                evolutionChainId: -1,
+                eggGroups: const [],
+                weight: 0.0,
+                speed: 0,
+                forms: const [],
+              ),
+        )
+        .toList();
+  }
+
+  /// Returns cached progress metrics for [dex] using the same entry rules as [DexScreen].
+  TrackerDexProgress getDexProgress(UserDex dex) {
+    final cached = _progressCache[dex.id];
+    if (cached != null && identical(cached.dex, dex)) {
+      return cached.progress;
+    }
+    final regionPokemon = getPokemonListForDex(dex);
+    final progress = DexLogicHelper.computeDexProgress(
+      dex,
+      allPokemon: regionPokemon.isNotEmpty ? regionPokemon : null,
+      specialObtainables: specialObtainables,
+      totalMovesCount: totalMovesCount,
+      totalAbilitiesCount: totalAbilitiesCount,
+    );
+    if (_userDexes.any((d) => identical(d, dex))) {
+      _progressCache[dex.id] = (dex: dex, progress: progress);
+    }
+    return progress;
+  }
+
+  /// Returns the cached caught Pokémon count for [dex].
+  int getCaughtCount(UserDex dex) => getDexProgress(dex).caughtCount;
+
   /// Updates sorting preferences (mega, gigantamax, and regional) for [dex] and persists them.
   Future<void> updateSortSettings({
     required UserDex dex,
@@ -187,6 +263,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       isMigrating = false;
 
       allPokemon = await db.getAllPokemon();
+      _pokemonByIdCache = null;
       allAvailableDexes = await db.getAllDexOrders();
       ballUrls = await db.getBallUrls();
 
@@ -196,6 +273,21 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       _folders.addAll(await db.getAllFolders());
       structure = await db.getStructure();
       allRibbons = await db.getAllRibbons();
+      try {
+        specialObtainables = await db.getSpecialObtainables();
+      } catch (_) {
+        specialObtainables = [];
+      }
+      try {
+        totalMovesCount = (await db.getAllMoves()).length;
+      } catch (_) {
+        totalMovesCount = 0;
+      }
+      try {
+        totalAbilitiesCount = (await db.getAllAbilities()).length;
+      } catch (_) {
+        totalAbilitiesCount = 0;
+      }
       sanitizeStructure();
 
       if (_isDisposed) return;
@@ -1026,8 +1118,38 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     final dexIndex = userDexes.indexWhere((d) => d.id == dexId);
     if (dexIndex == -1) return;
     final dex = userDexes[dexIndex];
-    dex.ignoredIds.remove(pokemonUniqueId);
-    db.savePokemonStatus(dexId, pokemonUniqueId, isIgnored: false);
+    final baseId = DexLogicHelper.getBaseId(pokemonUniqueId);
+    final isGenderVariant = baseId.endsWith('_m') || baseId.endsWith('_f');
+    final canMatchCanonicalAliases =
+        baseId.isNotEmpty &&
+        !DexLogicHelper.isSecondaryForm(baseId) &&
+        !isGenderVariant &&
+        !baseId.startsWith('move_') &&
+        !baseId.startsWith('ability_') &&
+        !baseId.contains('_special_');
+    final canonical = canMatchCanonicalAliases
+        ? DexLogicHelper.normalizeCanonicalId(baseId)
+        : '';
+
+    final toRemove = <String>{};
+    for (final existing in dex.ignoredIds) {
+      if (existing == pokemonUniqueId || existing == baseId) {
+        toRemove.add(existing);
+      } else if (canMatchCanonicalAliases &&
+          DexLogicHelper.normalizeCanonicalId(existing) == canonical) {
+        toRemove.add(existing);
+      }
+    }
+
+    if (toRemove.isEmpty) {
+      dex.ignoredIds.remove(pokemonUniqueId);
+      db.savePokemonStatus(dexId, pokemonUniqueId, isIgnored: false);
+    } else {
+      dex.ignoredIds.removeWhere(toRemove.contains);
+      for (final removedId in toRemove) {
+        db.savePokemonStatus(dexId, removedId, isIgnored: false);
+      }
+    }
     triggerAutoUpload();
     notifyListeners();
   }
@@ -1263,6 +1385,21 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     _folders.clear();
     _folders.addAll(await db.getAllFolders());
     structure = await db.getStructure();
+    try {
+      specialObtainables = await db.getSpecialObtainables();
+    } catch (_) {
+      specialObtainables = [];
+    }
+    try {
+      totalMovesCount = (await db.getAllMoves()).length;
+    } catch (_) {
+      totalMovesCount = 0;
+    }
+    try {
+      totalAbilitiesCount = (await db.getAllAbilities()).length;
+    } catch (_) {
+      totalAbilitiesCount = 0;
+    }
     sanitizeStructure();
     notifyListeners();
   }
