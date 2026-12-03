@@ -90,6 +90,17 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// Master list of all available ribbons in the franchise.
   List<Ribbon> allRibbons = [];
 
+  /// Cached special obtainability definitions (trades, gifts, glitches) from SQLite.
+  List<Map<String, dynamic>> specialObtainables = [];
+
+  final Map<String, TrackerDexProgress> _progressCache = {};
+
+  @override
+  void notifyListeners() {
+    _progressCache.clear();
+    super.notifyListeners();
+  }
+
   /// Registers an asynchronous callback executed immediately before uploading local data to cloud.
   void registerBeforeUploadHook(Future<void> Function() hook) {
     syncCoordinator.registerBeforeUploadHook(hook);
@@ -139,6 +150,55 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Triggers a state refresh by notifying all active listeners.
   void forceRefresh() { notifyListeners(); }
+
+  /// Returns the ordered list of [Pokemon] belonging to [dex]'s configured region,
+  /// matching the exact filtering used when opening the Dex screen.
+  List<Pokemon> getPokemonListForDex(UserDex dex) {
+    List<int> selectedOrder = allAvailableDexes[dex.region] ?? [];
+    if (dex.region == 'custom_empty' || selectedOrder.isEmpty) {
+      selectedOrder = allAvailableDexes['national_overall'] ?? [];
+    }
+    if (selectedOrder.isEmpty) {
+      return allPokemon;
+    }
+    final pokemonMap = <int, Pokemon>{for (final p in allPokemon) p.id: p};
+    return selectedOrder
+        .map(
+          (id) =>
+              pokemonMap[id] ??
+              Pokemon(
+                id: id,
+                nameDe: 'Unbekannt',
+                nameEn: 'Unknown',
+                hasGenderDifferences: false,
+                genderRate: -1,
+                captureRate: 255,
+                evolutionChainId: -1,
+                eggGroups: const [],
+                weight: 0.0,
+                speed: 0,
+                forms: const [],
+              ),
+        )
+        .toList();
+  }
+
+  /// Returns cached progress metrics for [dex] using the same entry rules as [DexScreen].
+  TrackerDexProgress getDexProgress(UserDex dex) {
+    final cached = _progressCache[dex.id];
+    if (cached != null) return cached;
+    final regionPokemon = getPokemonListForDex(dex);
+    final progress = DexLogicHelper.computeDexProgress(
+      dex,
+      allPokemon: regionPokemon.isNotEmpty ? regionPokemon : null,
+      specialObtainables: specialObtainables,
+    );
+    _progressCache[dex.id] = progress;
+    return progress;
+  }
+
+  /// Returns the cached caught Pokémon count for [dex].
+  int getCaughtCount(UserDex dex) => getDexProgress(dex).caughtCount;
 
   /// Updates sorting preferences (mega, gigantamax, and regional) for [dex] and persists them.
   Future<void> updateSortSettings({
@@ -196,6 +256,11 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       _folders.addAll(await db.getAllFolders());
       structure = await db.getStructure();
       allRibbons = await db.getAllRibbons();
+      try {
+        specialObtainables = await db.getSpecialObtainables();
+      } catch (_) {
+        specialObtainables = [];
+      }
       sanitizeStructure();
 
       if (_isDisposed) return;
@@ -1263,6 +1328,11 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     _folders.clear();
     _folders.addAll(await db.getAllFolders());
     structure = await db.getStructure();
+    try {
+      specialObtainables = await db.getSpecialObtainables();
+    } catch (_) {
+      specialObtainables = [];
+    }
     sanitizeStructure();
     notifyListeners();
   }

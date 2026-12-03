@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../models/user_dex.dart';
+import '../../../providers/dex_provider.dart';
 import '../../../utils/dex_logic_helper.dart';
 
 /// Modal dialog for browsing, filtering and selecting the active target Pokédex.
@@ -160,7 +162,12 @@ class _DexSelectionModalState extends State<DexSelectionModal> {
                       itemBuilder: (context, index) {
                         final dex = filteredDexes[index];
                         final isSelected = widget.selectedDexId == dex.id;
-                        final stats = DexLogicHelper.computeDexProgress(dex);
+                        TrackerDexProgress stats;
+                        try {
+                          stats = context.read<DexProvider>().getDexProgress(dex);
+                        } catch (_) {
+                          stats = DexLogicHelper.computeDexProgress(dex);
+                        }
                         final caughtCount = stats.caughtCount;
                         final totalCount = stats.totalCount;
                         final initials = _getInitials(dex.title);

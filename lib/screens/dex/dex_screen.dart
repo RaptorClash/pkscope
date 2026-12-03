@@ -144,7 +144,7 @@ class _DexScreenState extends State<DexScreen> {
       );
 
       final baseList = _rawEntries
-          .where((e) => !widget.initialDex.ignoredIds.contains(e.uniqueId))
+          .where((e) => !DexLogicHelper.isEntryIgnored(widget.initialDex, e.uniqueId))
           .toList();
 
       if (widget.initialDex.customBoxes.isNotEmpty) {
@@ -198,7 +198,7 @@ class _DexScreenState extends State<DexScreen> {
 
     try {
       final baseList = _rawEntries
-          .where((e) => !liveDex.ignoredIds.contains(e.uniqueId))
+          .where((e) => !DexLogicHelper.isEntryIgnored(liveDex, e.uniqueId))
           .toList();
 
       final lang = context.read<SettingsProvider>().currentLanguage;
@@ -1251,7 +1251,7 @@ class _DexScreenState extends State<DexScreen> {
     }
 
     List<DexDisplayEntry> baseList = _rawEntries
-        .where((e) => !liveDex.ignoredIds.contains(e.uniqueId))
+        .where((e) => !DexLogicHelper.isEntryIgnored(liveDex, e.uniqueId))
         .toList();
         
     if (liveDex.customBoxes.isNotEmpty) {

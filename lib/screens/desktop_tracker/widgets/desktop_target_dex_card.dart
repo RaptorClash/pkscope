@@ -34,16 +34,23 @@ class DesktopTargetDexCard extends StatelessWidget {
     final initials = cleanedWords.isNotEmpty
         ? cleanedWords.take(2).map((w) => w[0]).join().toUpperCase()
         : 'DX';
-    final stats = activeDex != null
-        ? DexLogicHelper.computeDexProgress(
-            activeDex!,
-            allPokemon: dexProvider.allPokemon,
-          )
-        : const TrackerDexProgress(
-            caughtCount: 0,
-            totalCount: 1025,
-            percent: 0.0,
-          );
+    TrackerDexProgress stats;
+    if (activeDex != null) {
+      try {
+        stats = dexProvider.getDexProgress(activeDex!);
+      } catch (_) {
+        stats = DexLogicHelper.computeDexProgress(
+          activeDex!,
+          allPokemon: dexProvider.allPokemon,
+        );
+      }
+    } else {
+      stats = const TrackerDexProgress(
+        caughtCount: 0,
+        totalCount: 1025,
+        percent: 0.0,
+      );
+    }
 
     return Column(
       key: tutorialKey,

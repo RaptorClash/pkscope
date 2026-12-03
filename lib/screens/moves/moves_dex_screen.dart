@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import '../../i18n/strings.g.dart';
 import '../../models/special_dex_models.dart';
 import '../../models/user_dex.dart';
+import '../../providers/dex_provider.dart';
 import '../../services/database_service.dart';
 import 'move_detail_screen.dart';
 
@@ -103,6 +105,9 @@ class _MovesDexScreenState extends State<MovesDexScreen> {
         );
       }
     });
+    try {
+      context.read<DexProvider>().forceRefresh();
+    } catch (_) {}
   }
 
   void _openDetails(PokeMove move) {

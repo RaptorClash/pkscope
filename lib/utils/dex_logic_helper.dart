@@ -1107,26 +1107,108 @@ class DexLogicHelper {
     }
   }
 
+  /// Normalizes [uniqueId] to its canonical tracking key so dual representations
+  /// of the same base species (e.g. `'1_normal'` and `'1'`, or `'487_altered'`
+  /// and `'487'`) deduplicate to a single entry while secondary, gender, special,
+  /// move, and ability IDs remain distinct.
+  static String normalizeCanonicalId(String uniqueId) {
+    final baseId = getBaseId(uniqueId);
+    if (baseId.isEmpty) return '';
+    if (baseId.startsWith('move_') ||
+        baseId.startsWith('ability_') ||
+        baseId.contains('_special_')) {
+      return baseId;
+    }
+    final isGenderVariant = baseId.endsWith('_m') || baseId.endsWith('_f');
+    if (!isSecondaryForm(baseId) && !isGenderVariant) {
+      return baseId.split('_').first;
+    }
+    return baseId;
+  }
+
+  /// Returns whether [uniqueId] is ignored in [dex], matching canonical base
+  /// aliases (e.g. `'1_normal'` <-> `'1'`) without ignoring secondary forms.
+  static bool isEntryIgnored(UserDex dex, String uniqueId) {
+    if (uniqueId.isEmpty || dex.ignoredIds.isEmpty) return false;
+    final baseId = getBaseId(uniqueId);
+    if (dex.ignoredIds.contains(uniqueId) || dex.ignoredIds.contains(baseId)) {
+      return true;
+    }
+    final isGenderVariant = baseId.endsWith('_m') || baseId.endsWith('_f');
+    if (!isSecondaryForm(baseId) &&
+        !isGenderVariant &&
+        !baseId.startsWith('move_') &&
+        !baseId.startsWith('ability_') &&
+        !baseId.contains('_special_')) {
+      final canonical = normalizeCanonicalId(baseId);
+      for (final ignored in dex.ignoredIds) {
+        if (normalizeCanonicalId(ignored) == canonical) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  static bool _matchesActiveBoxEntry(
+    String slotId,
+    Set<String> activeBaseIds,
+    List<DexDisplayEntry> activeEntries,
+  ) {
+    final baseId = getBaseId(slotId);
+    if (activeBaseIds.contains(baseId)) return true;
+    if (baseId.contains('_special_')) {
+      final parts = baseId.split('_special_');
+      final pid = int.tryParse(parts[0]);
+      if (pid != null) {
+        final specParts = parts[1].split('_');
+        final specType = specParts.length > 1 ? specParts[1] : '';
+        final specRegion = specParts.length > 2 ? specParts[2] : '';
+        return activeEntries.any((e) {
+          if (e.pokemon.id != pid) return false;
+          if (!e.uniqueId.contains('_special_')) return false;
+          final eSpecParts = e.uniqueId.split('_special_')[1].split('_');
+          final eType = eSpecParts.length > 1 ? eSpecParts[1] : '';
+          final eRegion = eSpecParts.length > 2 ? eSpecParts[2] : '';
+          return (specType.isEmpty || eType == specType) &&
+              (specRegion.isEmpty || eRegion == specRegion);
+        });
+      }
+    }
+    return false;
+  }
+
   /// Returns the total count of caught Pokémon in [dex].
   /// Accurately counts caught box slots if custom boxes exist, or caught unique species.
   static int getCaughtCount(UserDex dex) {
+    if (dex.region == 'moves_dex') {
+      return dex.caughtIds
+          .where((id) => id.startsWith('move_') && !isEntryIgnored(dex, id))
+          .toSet()
+          .length;
+    }
+    if (dex.region == 'abilities_dex') {
+      return dex.caughtIds
+          .where((id) => id.startsWith('ability_') && !isEntryIgnored(dex, id))
+          .toSet()
+          .length;
+    }
     if (dex.customBoxes.isNotEmpty) {
       return dex.customBoxes
           .expand((b) => b.pokemonIds)
           .where((id) =>
               id.isNotEmpty &&
               !isPlaceholder(id) &&
-              !dex.ignoredIds.contains(id) &&
-              !dex.ignoredIds.contains(getBaseId(id)) &&
+              !isEntryIgnored(dex, id) &&
               isPokemonCaught(dex, id))
           .length;
     }
     return dex.caughtIds
-        .map((id) => getBaseId(id))
+        .map((id) => normalizeCanonicalId(id))
         .where((id) =>
             id.isNotEmpty &&
             !isPlaceholder(id) &&
-            !dex.ignoredIds.contains(id))
+            !isEntryIgnored(dex, id))
         .toSet()
         .length;
   }
@@ -1139,20 +1221,42 @@ class DexLogicHelper {
     List<Pokemon>? allPokemon,
     List<Map<String, dynamic>>? specialObtainables,
   }) {
+    if (dex.region == 'moves_dex' || dex.region == 'abilities_dex') {
+      final caught = getCaughtCount(dex);
+      return TrackerDexProgress(
+        caughtCount: caught,
+        totalCount: caught,
+        percent: caught > 0 ? 1.0 : 0.0,
+      );
+    }
+
     if (dex.customBoxes.isNotEmpty) {
-      final occupied = dex.customBoxes
+      var occupied = dex.customBoxes
           .expand((b) => b.pokemonIds)
-          .where((id) {
-            if (id.isEmpty || isPlaceholder(id)) return false;
-            final rawNum = id.split('_').first;
-            if (dex.ignoredIds.contains(id) ||
-                dex.ignoredIds.contains(rawNum) ||
-                dex.ignoredIds.contains(getBaseId(id))) {
-              return false;
-            }
-            return true;
-          })
+          .where((id) =>
+              id.isNotEmpty &&
+              !isPlaceholder(id) &&
+              !isEntryIgnored(dex, id))
           .toList();
+
+      if (allPokemon != null && allPokemon.isNotEmpty) {
+        final activeEntries = buildDisplayEntries(
+          dex,
+          allPokemon,
+          specialObtainables ?? const [],
+        ).where((e) =>
+            e.uniqueId.isNotEmpty &&
+            !e.isPlaceholder &&
+            !isEntryIgnored(dex, e.uniqueId)).toList();
+
+        if (activeEntries.isNotEmpty || dex.region != 'custom_empty') {
+          final activeBaseIds = activeEntries.map((e) => e.uniqueId).toSet();
+          occupied = occupied
+              .where((id) => _matchesActiveBoxEntry(id, activeBaseIds, activeEntries))
+              .toList();
+        }
+      }
+
       final total = occupied.length;
       final caught = occupied.where((id) => isPokemonCaught(dex, id)).length;
       final percent = total > 0 ? (caught / total).clamp(0.0, 1.0) : 0.0;
@@ -1170,13 +1274,8 @@ class DexLogicHelper {
         specialObtainables ?? const [],
       );
       final validEntries = entries.where((e) {
-        if (e.uniqueId.isEmpty) return false;
-        final rawNum = e.uniqueId.split('_').first;
-        if (dex.ignoredIds.contains(e.uniqueId) ||
-            dex.ignoredIds.contains(rawNum) ||
-            dex.ignoredIds.contains('${e.pokemon.id}')) {
-          return false;
-        }
+        if (e.uniqueId.isEmpty || e.isPlaceholder) return false;
+        if (isEntryIgnored(dex, e.uniqueId)) return false;
         return true;
       }).toList();
       final total = validEntries.length;
@@ -1189,18 +1288,10 @@ class DexLogicHelper {
       );
     }
 
+    int caught = getCaughtCount(dex);
     int fallbackTotal = (dex.region == 'national' || dex.region == 'national_overall')
         ? 1025
-        : (dex.caughtIds.length > 151 ? dex.caughtIds.length : 151);
-
-    int caught = dex.caughtIds
-        .map((id) => getBaseId(id))
-        .where((id) =>
-            id.isNotEmpty &&
-            !isPlaceholder(id) &&
-            !dex.ignoredIds.contains(id))
-        .toSet()
-        .length;
+        : (caught > 151 ? caught : 151);
 
     if (caught > fallbackTotal) {
       caught = fallbackTotal;

@@ -42,6 +42,14 @@ class HomeDexTreeView extends StatelessWidget {
 
   bool get isSelectionMode => selectedItemIds.isNotEmpty;
 
+  int _getSafeCaughtCount(DexProvider provider, UserDex dex) {
+    try {
+      return provider.getCaughtCount(dex);
+    } catch (_) {
+      return DexLogicHelper.getCaughtCount(dex);
+    }
+  }
+
   bool _folderHasMatch(DexProvider provider, String folderId, String query) {
     final children = provider.structure[folderId] ?? [];
     for (var child in children) {
@@ -84,7 +92,8 @@ class HomeDexTreeView extends StatelessWidget {
         if (a is UserDex && b is UserDex) {
           if (currentSort == 'az') return a.title.compareTo(b.title);
           if (currentSort == 'caught') {
-            return DexLogicHelper.getCaughtCount(b).compareTo(DexLogicHelper.getCaughtCount(a));
+            return _getSafeCaughtCount(provider, b)
+                .compareTo(_getSafeCaughtCount(provider, a));
           }
           if (currentSort == 'region') return a.region.compareTo(b.region);
         }
@@ -181,6 +190,7 @@ class HomeDexTreeView extends StatelessWidget {
             tutorialTargetKey: tutorialKey,
             dex: item,
             regionName: regionName,
+            caughtCount: _getSafeCaughtCount(provider, item),
             isRootLevel: isRootLevel,
             index: index,
             isSelected: isSelected,
