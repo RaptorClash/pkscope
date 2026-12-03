@@ -617,6 +617,8 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_guide_gen5 => 'Generatie 5';
 	@override String get shiny_guide_gen6 => 'Generatie 6';
 	@override String get shiny_guide_gen7 => 'Generatie 7';
+	@override String get shiny_guide_show_all_gens => 'Alle generaties weergeven';
+	@override String get shiny_guide_show_only_dex => 'Alleen {dex} weergeven';
 	@override String get shiny_hunt_methods_soon => 'Meer jachtmethoden zullen in de toekomst worden toegevoegd.';
 	@override String get shiny_guide_missing_note => 'Opmerking: als een generatie niet in de lijst staat, kan er niet regelmatig op de Pokémon worden gejaagd/gefokt als Shiny (anders zullen de jachtmethoden in toekomstige updates worden toegevoegd).';
 	@override String get shiny_odd_egg_title => 'Het Curieuze Ei (Pokémon Crystal)';
@@ -3198,6 +3200,8 @@ extension on TranslationsNl {
 			'shiny_guide_gen5' => 'Generatie 5',
 			'shiny_guide_gen6' => 'Generatie 6',
 			'shiny_guide_gen7' => 'Generatie 7',
+			'shiny_guide_show_all_gens' => 'Alle generaties weergeven',
+			'shiny_guide_show_only_dex' => 'Alleen {dex} weergeven',
 			'shiny_hunt_methods_soon' => 'Meer jachtmethoden zullen in de toekomst worden toegevoegd.',
 			'shiny_guide_missing_note' => 'Opmerking: als een generatie niet in de lijst staat, kan er niet regelmatig op de Pokémon worden gejaagd/gefokt als Shiny (anders zullen de jachtmethoden in toekomstige updates worden toegevoegd).',
 			'shiny_odd_egg_title' => 'Het Curieuze Ei (Pokémon Crystal)',
@@ -3642,10 +3646,10 @@ extension on TranslationsNl {
 			'tutorial_info_obtainable_title' => 'Bijzondere locaties & evenementen',
 			'tutorial_info_obtainable_text' => 'Controleer of een Pokémon beschikbaar is via ruil, geschenken, fossielen of evenementen.',
 			'tutorial_info_breeding_title' => 'Veredeling en ontwikkeling',
-			'tutorial_info_breeding_text' => 'Vouw deze sectie uit om alles te weten te komen over eiergroepen, geslachten en de exacte ontwikkelingsomstandigheden.',
-			'tutorial_info_catch_calc_title' => 'Vangstkanscalculator',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_info_breeding_text' => 'Vouw deze sectie uit om alles te weten te komen over eiergroepen, geslachten en de exacte ontwikkelingsomstandigheden.',
+			'tutorial_info_catch_calc_title' => 'Vangstkanscalculator',
 			'tutorial_info_catch_calc_text' => 'Simuleer vangkansen op basis van HP, statusproblemen en je favoriete Poké Ball.',
 			'tutorial_info_direct_hunt_title' => 'Directe jacht starten',
 			'tutorial_info_direct_hunt_text' => 'Start een nieuwe Shiny Hunt met één klik direct vanuit het detailvenster van deze Pokémon!',
@@ -4156,10 +4160,10 @@ extension on TranslationsNl {
 			'encounter_stationary' => 'Stationaire ontmoeting',
 			'encounter_trade' => 'In-Game Ruil',
 			'encounter_game_corner' => 'arcade',
-			'encounter_glitch_8f' => '8F Onderstroomfout van item',
-			'box_edit_settings_header' => 'Instellingen voor boxbeheer',
 			_ => null,
 		} ?? switch (path) {
+			'encounter_glitch_8f' => '8F Onderstroomfout van item',
+			'box_edit_settings_header' => 'Instellingen voor boxbeheer',
 			'box_edit_auto_shift_title' => 'Pokémon automatisch verplaatsen',
 			'box_edit_auto_shift_subtitle' => 'Verplaatst Pokémon naar voren wanneer deze wordt geplaatst en naar achteren wanneer deze wordt verwijderd om gaten te dichten.',
 			'box_edit_strict_limits_title' => 'Strenge capaciteitslimieten',
@@ -4670,10 +4674,10 @@ extension on TranslationsNl {
 			'scanner_zone_a_info_body' => 'Hoofdscanzone voor spelteksten (bijv. dialoogvenster onder). Herkent vangsten, evoluties en wilde ontmoetingen en voert gevangen Pokémon automatisch in je doel-Dex in.',
 			'scanner_mode_full_window_pct' => 'Heel venster (100%)',
 			'scanner_mode_ds_top_pct' => 'DS Boven (Top-Screen 50%)',
-			'scanner_mode_ds_bottom_pct' => 'DS Onder (Touchscreen 50%)',
-			'scanner_mode_dialogue_pct' => 'Tekstvak onder (30%)',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_mode_ds_bottom_pct' => 'DS Onder (Touchscreen 50%)',
+			'scanner_mode_dialogue_pct' => 'Tekstvak onder (30%)',
 			'scanner_btn_ds_top' => 'DS Boven (Top)',
 			'scanner_btn_ds_bottom' => 'DS Onder (Touch)',
 			'scanner_monitor_hint' => 'Kies een emulatorvenster of markeer een live-OCR-gebied op het bureaublad.',
@@ -5184,6 +5188,8 @@ extension on TranslationsNl {
 			'backup_restore_confirm_title' => 'Alle lokale gegevens overschrijven?',
 			'backup_restore_confirm_body' => 'Bij het herstellen van een volledige backup worden alle huidige Dexes, mappen en Shiny Hunts verwijderd en vervangen. Als je alleen enkele Dexes wilt aanvullen, gebruik dan in plaats daarvan \'Dex(es) importeren (toevoegen)\'.',
 			'backup_restore_confirm_btn' => 'Overschrijven & laden',
+			_ => null,
+		} ?? switch (path) {
 			'root_folder_name' => 'Hoofdmap',
 			_ => null,
 		};

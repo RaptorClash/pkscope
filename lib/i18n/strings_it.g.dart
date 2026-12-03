@@ -617,6 +617,8 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_guide_gen5 => 'Generazione 5';
 	@override String get shiny_guide_gen6 => 'Sesta generazione';
 	@override String get shiny_guide_gen7 => 'Generazione 7';
+	@override String get shiny_guide_show_all_gens => 'Mostra tutte le generazioni';
+	@override String get shiny_guide_show_only_dex => 'Mostra solo {dex}';
 	@override String get shiny_hunt_methods_soon => 'Altri metodi di caccia saranno aggiunti in futuro.';
 	@override String get shiny_guide_missing_note => 'Nota: se una generazione non è elencata, il Pokémon non può essere cacciato/allevato regolarmente lì come Shiny (o i metodi di caccia verranno aggiunti nei futuri aggiornamenti).';
 	@override String get shiny_odd_egg_title => 'L’Uovo Curioso (Pokémon Cristallo)';
@@ -3198,6 +3200,8 @@ extension on TranslationsIt {
 			'shiny_guide_gen5' => 'Generazione 5',
 			'shiny_guide_gen6' => 'Sesta generazione',
 			'shiny_guide_gen7' => 'Generazione 7',
+			'shiny_guide_show_all_gens' => 'Mostra tutte le generazioni',
+			'shiny_guide_show_only_dex' => 'Mostra solo {dex}',
 			'shiny_hunt_methods_soon' => 'Altri metodi di caccia saranno aggiunti in futuro.',
 			'shiny_guide_missing_note' => 'Nota: se una generazione non è elencata, il Pokémon non può essere cacciato/allevato regolarmente lì come Shiny (o i metodi di caccia verranno aggiunti nei futuri aggiornamenti).',
 			'shiny_odd_egg_title' => 'L’Uovo Curioso (Pokémon Cristallo)',
@@ -3642,10 +3646,10 @@ extension on TranslationsIt {
 			'tutorial_info_obtainable_title' => 'Luoghi ed eventi speciali',
 			'tutorial_info_obtainable_text' => 'Controlla se un Pokémon è disponibile tramite scambi, regali, fossili o eventi.',
 			'tutorial_info_breeding_title' => 'Allevamento e sviluppo',
-			'tutorial_info_breeding_text' => 'Espandi questa sezione per scoprire tutto sui gruppi di uova, i generi e le esatte condizioni di sviluppo.',
-			'tutorial_info_catch_calc_title' => 'Calcolatore di tasso di cattura',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_info_breeding_text' => 'Espandi questa sezione per scoprire tutto sui gruppi di uova, i generi e le esatte condizioni di sviluppo.',
+			'tutorial_info_catch_calc_title' => 'Calcolatore di tasso di cattura',
 			'tutorial_info_catch_calc_text' => 'Simula le possibilità di cattura in base agli HP, ai problemi di stato e alla tua Poké Ball preferita.',
 			'tutorial_info_direct_hunt_title' => 'Avvia caccia diretta',
 			'tutorial_info_direct_hunt_text' => 'Avvia una nuova caccia Shiny con un clic direttamente dalla schermata dei dettagli di questo Pokémon!',
@@ -4156,10 +4160,10 @@ extension on TranslationsIt {
 			'encounter_stationary' => 'Incontro stazionario',
 			'encounter_trade' => 'Scambio in-game',
 			'encounter_game_corner' => 'porticato',
-			'encounter_glitch_8f' => 'Problema di underflow dell\'oggetto 8F',
-			'box_edit_settings_header' => 'Impostazioni di gestione della casella',
 			_ => null,
 		} ?? switch (path) {
+			'encounter_glitch_8f' => 'Problema di underflow dell\'oggetto 8F',
+			'box_edit_settings_header' => 'Impostazioni di gestione della casella',
 			'box_edit_auto_shift_title' => 'Pokémon con movimento automatico',
 			'box_edit_auto_shift_subtitle' => 'Muove i Pokémon in avanti quando inseriti e indietro quando rimossi per colmare gli spazi vuoti.',
 			'box_edit_strict_limits_title' => 'Limiti di capacità rigorosi',
@@ -4670,10 +4674,10 @@ extension on TranslationsIt {
 			'scanner_zone_a_info_body' => 'Zona di scansione principale per i testi di gioco (ad es. finestra di dialogo in basso). Rileva catture, evoluzioni e incontri selvatici e inserisce automaticamente i Pokémon catturati nel tuo Pokédex di destinazione.',
 			'scanner_mode_full_window_pct' => 'Finestra intera (100%)',
 			'scanner_mode_ds_top_pct' => 'DS Superiore (Top-Screen 50%)',
-			'scanner_mode_ds_bottom_pct' => 'DS Inferiore (Touchscreen 50%)',
-			'scanner_mode_dialogue_pct' => 'Casella di testo in basso (30%)',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_mode_ds_bottom_pct' => 'DS Inferiore (Touchscreen 50%)',
+			'scanner_mode_dialogue_pct' => 'Casella di testo in basso (30%)',
 			'scanner_btn_ds_top' => 'DS Sopra (Top)',
 			'scanner_btn_ds_bottom' => 'DS Inferiore (Touch)',
 			'scanner_monitor_hint' => 'Seleziona una finestra dell\'emulatore o evidenzia un\'area OCR dal vivo sul desktop.',
@@ -5184,6 +5188,8 @@ extension on TranslationsIt {
 			'backup_restore_confirm_title' => 'Sovrascrivere tutti i dati locali?',
 			'backup_restore_confirm_body' => 'Ripristinando un backup completo verranno eliminati e sostituiti tutti i Dex attuali, le cartelle e le Shiny Hunt. Se vuoi solo integrare singoli Dex, utilizza invece „Importa Dex(es) (aggiungi)“.',
 			'backup_restore_confirm_btn' => 'Sovrascrivi & carica',
+			_ => null,
+		} ?? switch (path) {
 			'root_folder_name' => 'Directory principale',
 			_ => null,
 		};

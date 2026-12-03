@@ -577,6 +577,8 @@
   "shiny_guide_gen5": "Generación 5",
   "shiny_guide_gen6": "Generación 6",
   "shiny_guide_gen7": "Generación 7",
+  "shiny_guide_show_all_gens": "Mostrar todas las generaciones",
+  "shiny_guide_show_only_dex": "Mostrar solo {dex}",
   "shiny_hunt_methods_soon": "Se agregarán más métodos de caza en el futuro.",
   "shiny_guide_missing_note": "Nota: Si una generación no aparece en la lista, el Pokémon no se puede cazar/criar allí regularmente como Shiny (o los métodos de caza se agregarán en futuras actualizaciones).",
   "shiny_odd_egg_title": "El Huevo Curioso (Cristal Pokémon)",

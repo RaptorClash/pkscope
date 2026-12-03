@@ -617,6 +617,8 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_guide_gen5 => 'Generation 5';
 	@override String get shiny_guide_gen6 => 'Generation 6';
 	@override String get shiny_guide_gen7 => 'Generation 7';
+	@override String get shiny_guide_show_all_gens => 'Show all generations';
+	@override String get shiny_guide_show_only_dex => 'Show only {dex}';
 	@override String get shiny_hunt_methods_soon => 'More hunting methods will be added in the future.';
 	@override String get shiny_guide_missing_note => 'Note: If a generation is not listed, the Pokémon cannot be regularly shiny hunted/bred there (or the hunting methods will be added in future updates).';
 	@override String get shiny_odd_egg_title => 'The Odd Egg (Pokémon Crystal)';
@@ -3198,6 +3200,8 @@ extension on TranslationsEn {
 			'shiny_guide_gen5' => 'Generation 5',
 			'shiny_guide_gen6' => 'Generation 6',
 			'shiny_guide_gen7' => 'Generation 7',
+			'shiny_guide_show_all_gens' => 'Show all generations',
+			'shiny_guide_show_only_dex' => 'Show only {dex}',
 			'shiny_hunt_methods_soon' => 'More hunting methods will be added in the future.',
 			'shiny_guide_missing_note' => 'Note: If a generation is not listed, the Pokémon cannot be regularly shiny hunted/bred there (or the hunting methods will be added in future updates).',
 			'shiny_odd_egg_title' => 'The Odd Egg (Pokémon Crystal)',
@@ -3642,10 +3646,10 @@ extension on TranslationsEn {
 			'tutorial_info_obtainable_title' => 'Special Obtainability & Events',
 			'tutorial_info_obtainable_text' => 'Check if a Pokémon is obtainable via trades, gifts, fossils, or special events.',
 			'tutorial_info_breeding_title' => 'Breeding & Evolution',
-			'tutorial_info_breeding_text' => 'Expand this section to learn everything about egg groups, genders, and exact evolution conditions.',
-			'tutorial_info_catch_calc_title' => 'Catch Rate Calculator',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_info_breeding_text' => 'Expand this section to learn everything about egg groups, genders, and exact evolution conditions.',
+			'tutorial_info_catch_calc_title' => 'Catch Rate Calculator',
 			'tutorial_info_catch_calc_text' => 'Simulate catch odds based on remaining HP, status conditions, and ball bonuses.',
 			'tutorial_info_direct_hunt_title' => 'Start Direct Hunt',
 			'tutorial_info_direct_hunt_text' => 'Launch a new shiny hunt with a single tap directly from this Pokémon info screen!',
@@ -4156,10 +4160,10 @@ extension on TranslationsEn {
 			'encounter_stationary' => 'Stationary Encounter',
 			'encounter_trade' => 'In-Game Trade',
 			'encounter_game_corner' => 'Game Corner',
-			'encounter_glitch_8f' => '8F Item Underflow Glitch',
-			'box_edit_settings_header' => 'Box Management Settings',
 			_ => null,
 		} ?? switch (path) {
+			'encounter_glitch_8f' => '8F Item Underflow Glitch',
+			'box_edit_settings_header' => 'Box Management Settings',
 			'box_edit_auto_shift_title' => 'Auto-Shift Pokémon',
 			'box_edit_auto_shift_subtitle' => 'Shift Pokémon forward on insertion and backward on removal to close gaps.',
 			'box_edit_strict_limits_title' => 'Strict Capacity Limits',
@@ -4670,10 +4674,10 @@ extension on TranslationsEn {
 			'scanner_zone_a_info_body' => 'Main scan zone for game texts (e.g., dialogue box below). Detects catches, evolutions, and wild encounters and automatically adds caught Pokémon to your target Dex.',
 			'scanner_mode_full_window_pct' => 'Entire window (100%)',
 			'scanner_mode_ds_top_pct' => 'DS Top (Top-Screen 50%)',
-			'scanner_mode_ds_bottom_pct' => 'DS Bottom (Touchscreen 50%)',
-			'scanner_mode_dialogue_pct' => 'Textbox below (30%)',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_mode_ds_bottom_pct' => 'DS Bottom (Touchscreen 50%)',
+			'scanner_mode_dialogue_pct' => 'Textbox below (30%)',
 			'scanner_btn_ds_top' => 'DS Top (Top)',
 			'scanner_btn_ds_bottom' => 'DS Bottom (Touch)',
 			'scanner_monitor_hint' => 'Select an emulator window or mark a live OCR area on the desktop.',
@@ -5184,6 +5188,8 @@ extension on TranslationsEn {
 			'backup_restore_confirm_title' => 'Overwrite all local data?',
 			'backup_restore_confirm_body' => 'Restoring a full backup deletes and replaces all current Dexes, folders, and Shiny Hunts. If you only want to add individual Dexes, use "Import Dex(es) (add)" instead.',
 			'backup_restore_confirm_btn' => 'Overwrite & load',
+			_ => null,
+		} ?? switch (path) {
 			'root_folder_name' => 'Root',
 			_ => null,
 		};

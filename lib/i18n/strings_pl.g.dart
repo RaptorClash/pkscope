@@ -617,6 +617,8 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_guide_gen5 => 'Generacja 5';
 	@override String get shiny_guide_gen6 => 'Generacja 6';
 	@override String get shiny_guide_gen7 => 'Generacja 7';
+	@override String get shiny_guide_show_all_gens => 'Pokaż wszystkie generacje';
+	@override String get shiny_guide_show_only_dex => 'Pokaż tylko {dex}';
 	@override String get shiny_hunt_methods_soon => 'Dalsze metody polowań zostaną dodane w przyszłości.';
 	@override String get shiny_guide_missing_note => 'Uwaga: Jeśli pokolenie nie jest wymienione, na Pokémona nie można regularnie polować/hodować go jako Błyszczącego (lub metody polowania zostaną dodane w przyszłych aktualizacjach).';
 	@override String get shiny_odd_egg_title => 'Dziwne Jajo (Pokémon Kryształ)';
@@ -3198,6 +3200,8 @@ extension on TranslationsPl {
 			'shiny_guide_gen5' => 'Generacja 5',
 			'shiny_guide_gen6' => 'Generacja 6',
 			'shiny_guide_gen7' => 'Generacja 7',
+			'shiny_guide_show_all_gens' => 'Pokaż wszystkie generacje',
+			'shiny_guide_show_only_dex' => 'Pokaż tylko {dex}',
 			'shiny_hunt_methods_soon' => 'Dalsze metody polowań zostaną dodane w przyszłości.',
 			'shiny_guide_missing_note' => 'Uwaga: Jeśli pokolenie nie jest wymienione, na Pokémona nie można regularnie polować/hodować go jako Błyszczącego (lub metody polowania zostaną dodane w przyszłych aktualizacjach).',
 			'shiny_odd_egg_title' => 'Dziwne Jajo (Pokémon Kryształ)',
@@ -3642,10 +3646,10 @@ extension on TranslationsPl {
 			'tutorial_info_obtainable_title' => 'Specjalne lokalizacje i wydarzenia',
 			'tutorial_info_obtainable_text' => 'Sprawdź, czy Pokémon jest dostępny poprzez wymianę, prezenty, skamieliny lub wydarzenia.',
 			'tutorial_info_breeding_title' => 'Hodowla i rozwój',
-			'tutorial_info_breeding_text' => 'Rozwiń tę sekcję, aby dowiedzieć się wszystkiego na temat grup jaj, płci i dokładnych warunków rozwoju.',
-			'tutorial_info_catch_calc_title' => 'Kalkulator wskaźników łapania',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_info_breeding_text' => 'Rozwiń tę sekcję, aby dowiedzieć się wszystkiego na temat grup jaj, płci i dokładnych warunków rozwoju.',
+			'tutorial_info_catch_calc_title' => 'Kalkulator wskaźników łapania',
 			'tutorial_info_catch_calc_text' => 'Symuluj szanse na złapanie w oparciu o HP, problemy ze statusem i preferowany Poké Ball.',
 			'tutorial_info_direct_hunt_title' => 'Rozpocznij bezpośrednie polowanie',
 			'tutorial_info_direct_hunt_text' => 'Rozpocznij nowy łowienie Shiny jednym kliknięciem bezpośrednio z ekranu szczegółów tego Pokémon!',
@@ -4156,10 +4160,10 @@ extension on TranslationsPl {
 			'encounter_stationary' => 'Stacjonarne spotkanie',
 			'encounter_trade' => 'Wymiana w grze',
 			'encounter_game_corner' => 'arkada',
-			'encounter_glitch_8f' => 'Usterka niedopełnienia elementu 8F',
-			'box_edit_settings_header' => 'Ustawienia zarządzania skrzynkami',
 			_ => null,
 		} ?? switch (path) {
+			'encounter_glitch_8f' => 'Usterka niedopełnienia elementu 8F',
+			'box_edit_settings_header' => 'Ustawienia zarządzania skrzynkami',
 			'box_edit_auto_shift_title' => 'Automatyczne przemieszczanie Pokémonów',
 			'box_edit_auto_shift_subtitle' => 'Porusza Pokémona do przodu po włożeniu i do tyłu po wyjęciu, aby zamknąć luki.',
 			'box_edit_strict_limits_title' => 'Ścisłe limity wydajności',
@@ -4670,10 +4674,10 @@ extension on TranslationsPl {
 			'scanner_zone_a_info_body' => 'Główna strefa skanowania tekstów gry (np. dolne pola dialogowe). Wykrywa złapania, ewolucje i spotkania dzikich Pokémonów oraz automatycznie zapisuje złapane Pokémony do twojego docelowego Dexa.',
 			'scanner_mode_full_window_pct' => 'Całe okno (100%)',
 			'scanner_mode_ds_top_pct' => 'DS Góra (Górny Ekran 50%)',
-			'scanner_mode_ds_bottom_pct' => 'DS Dolny (ekran dotykowy 50%)',
-			'scanner_mode_dialogue_pct' => 'Dolne pole tekstowe (30%)',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_mode_ds_bottom_pct' => 'DS Dolny (ekran dotykowy 50%)',
+			'scanner_mode_dialogue_pct' => 'Dolne pole tekstowe (30%)',
 			'scanner_btn_ds_top' => 'DS Góra (Top)',
 			'scanner_btn_ds_bottom' => 'DS Dół (Dotyk)',
 			'scanner_monitor_hint' => 'Wybierz okno emulátora lub zaznacz obszar OCR na żywo na pulpicie.',
@@ -5184,6 +5188,8 @@ extension on TranslationsPl {
 			'backup_restore_confirm_title' => 'Nadpisać wszystkie lokalne dane?',
 			'backup_restore_confirm_body' => 'Podczas przywracania pełnej kopii zapasowej wszystkie obecne Dexy, foldery i Shiny Hunts zostaną usunięte i zastąpione. Jeśli chcesz tylko uzupełnić pojedyncze Dexy, zamiast tego użyj „Importuj(s) Dex(y) (dodaj)“.',
 			'backup_restore_confirm_btn' => 'Nadpisać i załadować',
+			_ => null,
+		} ?? switch (path) {
 			'root_folder_name' => 'Główny katalog',
 			_ => null,
 		};

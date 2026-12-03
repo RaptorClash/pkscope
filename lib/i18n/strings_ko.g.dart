@@ -617,6 +617,8 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_guide_gen5 => '5세대';
 	@override String get shiny_guide_gen6 => '6세대';
 	@override String get shiny_guide_gen7 => '세대 7';
+	@override String get shiny_guide_show_all_gens => '모든 세대 표시';
+	@override String get shiny_guide_show_only_dex => '{dex}만 표시';
 	@override String get shiny_hunt_methods_soon => '추가 사냥 방법은 앞으로 추가될 예정입니다.';
 	@override String get shiny_guide_missing_note => '참고: 세대가 목록에 없으면 해당 포켓몬을 Shiny로 정기적으로 사냥/교배할 수 없습니다(또는 사냥 방법은 향후 업데이트에 추가됩니다).';
 	@override String get shiny_odd_egg_title => '호기심 알 (포켓몬 크리스탈)';
@@ -3198,6 +3200,8 @@ extension on TranslationsKo {
 			'shiny_guide_gen5' => '5세대',
 			'shiny_guide_gen6' => '6세대',
 			'shiny_guide_gen7' => '세대 7',
+			'shiny_guide_show_all_gens' => '모든 세대 표시',
+			'shiny_guide_show_only_dex' => '{dex}만 표시',
 			'shiny_hunt_methods_soon' => '추가 사냥 방법은 앞으로 추가될 예정입니다.',
 			'shiny_guide_missing_note' => '참고: 세대가 목록에 없으면 해당 포켓몬을 Shiny로 정기적으로 사냥/교배할 수 없습니다(또는 사냥 방법은 향후 업데이트에 추가됩니다).',
 			'shiny_odd_egg_title' => '호기심 알 (포켓몬 크리스탈)',
@@ -3642,10 +3646,10 @@ extension on TranslationsKo {
 			'tutorial_info_obtainable_title' => '특별 장소 및 이벤트',
 			'tutorial_info_obtainable_text' => '거래, 선물, 화석, 이벤트를 통해 포켓몬을 얻을 수 있는지 확인하세요.',
 			'tutorial_info_breeding_title' => '번식과 발달',
-			'tutorial_info_breeding_text' => '이 섹션을 확장하여 계란 그룹, 성별 및 정확한 발달 조건에 대한 모든 것을 알아보세요.',
-			'tutorial_info_catch_calc_title' => '캡처율 계산기',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_info_breeding_text' => '이 섹션을 확장하여 계란 그룹, 성별 및 정확한 발달 조건에 대한 모든 것을 알아보세요.',
+			'tutorial_info_catch_calc_title' => '캡처율 계산기',
 			'tutorial_info_catch_calc_text' => 'HP, 상태 문제 및 선호하는 포켓볼을 기반으로 캐치 기회를 시뮬레이션합니다.',
 			'tutorial_info_direct_hunt_title' => '직접 사냥 시작',
 			'tutorial_info_direct_hunt_text' => '이 포켓몬의 세부 화면에서 클릭 한 번으로 새로운 샤이니 헌트를 시작하세요!',
@@ -4156,10 +4160,10 @@ extension on TranslationsKo {
 			'encounter_stationary' => '고정 만남',
 			'encounter_trade' => '게임 내 교환',
 			'encounter_game_corner' => '아케이드',
-			'encounter_glitch_8f' => '8F 아이템 언더플로우 오류',
-			'box_edit_settings_header' => '박스 관리 설정',
 			_ => null,
 		} ?? switch (path) {
+			'encounter_glitch_8f' => '8F 아이템 언더플로우 오류',
+			'box_edit_settings_header' => '박스 관리 설정',
 			'box_edit_auto_shift_title' => '포켓몬 자동 이동',
 			'box_edit_auto_shift_subtitle' => '포켓몬을 삽입하면 앞으로 이동하고 제거하면 포켓몬이 뒤로 이동하여 간격이 좁아집니다.',
 			'box_edit_strict_limits_title' => '엄격한 용량 제한',
@@ -4670,10 +4674,10 @@ extension on TranslationsKo {
 			'scanner_zone_a_info_body' => '게임 텍스트의 주요 스캔 영역(예: 아래 대화 상자). 포획, 진화 및 야생 대결을 인식하고 포획한 포켓몬을 자동으로 목표 도감에 기록합니다.',
 			'scanner_mode_full_window_pct' => '전체 창 (100%)',
 			'scanner_mode_ds_top_pct' => 'DS 상단(상단 화면 50%)',
-			'scanner_mode_ds_bottom_pct' => 'DS 아래쪽 (터치스크린 50%)',
-			'scanner_mode_dialogue_pct' => '아래 텍스트 상자 (30%)',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_mode_ds_bottom_pct' => 'DS 아래쪽 (터치스크린 50%)',
+			'scanner_mode_dialogue_pct' => '아래 텍스트 상자 (30%)',
 			'scanner_btn_ds_top' => 'DS 상단 (Top)',
 			'scanner_btn_ds_bottom' => 'DS 하단 (터치)',
 			'scanner_monitor_hint' => '에뮬레이터 창을 선택하거나 데스크탑에서 라이브 OCR 영역을 표시하십시오.',
@@ -5184,6 +5188,8 @@ extension on TranslationsKo {
 			'backup_restore_confirm_title' => '모든 로컬 데이터를 덮어쓰시겠습니까?',
 			'backup_restore_confirm_body' => '전체 백업을 복원하면 모든 현재 Dex, 폴더 및 Shiny Hunts가 삭제되고 교체됩니다. 단일 Dex만 추가하고 싶다면 대신 \'Dex(들) 가져오기(추가)\'를 사용하세요.',
 			'backup_restore_confirm_btn' => '덮어쓰기 & 불러오기',
+			_ => null,
+		} ?? switch (path) {
 			'root_folder_name' => '메인 디렉토리',
 			_ => null,
 		};

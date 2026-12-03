@@ -617,6 +617,8 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_guide_gen5 => '第5世代';
 	@override String get shiny_guide_gen6 => '第6世代';
 	@override String get shiny_guide_gen7 => '第7世代';
+	@override String get shiny_guide_show_all_gens => 'すべての世代を表示';
+	@override String get shiny_guide_show_only_dex => '{dex}のみ表示';
 	@override String get shiny_hunt_methods_soon => 'さらなる捕獲方法は今後追加予定。';
 	@override String get shiny_guide_missing_note => '注: 世代がリストされていない場合、そのポケモンは色違いとして定期的に狩猟/繁殖することができません (または、狩猟方法は将来のアップデートで追加されます)。';
 	@override String get shiny_odd_egg_title => 'おそむさい卵(ポケモンクリスタル)';
@@ -3198,6 +3200,8 @@ extension on TranslationsJa {
 			'shiny_guide_gen5' => '第5世代',
 			'shiny_guide_gen6' => '第6世代',
 			'shiny_guide_gen7' => '第7世代',
+			'shiny_guide_show_all_gens' => 'すべての世代を表示',
+			'shiny_guide_show_only_dex' => '{dex}のみ表示',
 			'shiny_hunt_methods_soon' => 'さらなる捕獲方法は今後追加予定。',
 			'shiny_guide_missing_note' => '注: 世代がリストされていない場合、そのポケモンは色違いとして定期的に狩猟/繁殖することができません (または、狩猟方法は将来のアップデートで追加されます)。',
 			'shiny_odd_egg_title' => 'おそむさい卵(ポケモンクリスタル)',
@@ -3642,10 +3646,10 @@ extension on TranslationsJa {
 			'tutorial_info_obtainable_title' => '特別な場所とイベント',
 			'tutorial_info_obtainable_text' => 'ポケモンがトレード、ギフト、化石、イベントを通じて入手可能かどうかを確認します。',
 			'tutorial_info_breeding_title' => '繁殖と開発',
-			'tutorial_info_breeding_text' => 'このセクションを展開すると、卵のグループ、性別、正確な発育条件に関するすべてがわかります。',
-			'tutorial_info_catch_calc_title' => '捕獲率計算機',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_info_breeding_text' => 'このセクションを展開すると、卵のグループ、性別、正確な発育条件に関するすべてがわかります。',
+			'tutorial_info_catch_calc_title' => '捕獲率計算機',
 			'tutorial_info_catch_calc_text' => 'HP、ステータスの問題、好みのモンスターボールに基づいてキャッチチャンスをシミュレートします。',
 			'tutorial_info_direct_hunt_title' => '直接狩りを開始',
 			'tutorial_info_direct_hunt_text' => 'このポケモンの詳細画面からワンクリックで新しい色違い探しを開始！',
@@ -4156,10 +4160,10 @@ extension on TranslationsJa {
 			'encounter_stationary' => '常駐遭遇',
 			'encounter_trade' => 'ゲーム内取引',
 			'encounter_game_corner' => 'アーケード',
-			'encounter_glitch_8f' => '8F アイテムアンダーフロー不具合',
-			'box_edit_settings_header' => 'ボックス管理設定',
 			_ => null,
 		} ?? switch (path) {
+			'encounter_glitch_8f' => '8F アイテムアンダーフロー不具合',
+			'box_edit_settings_header' => 'ボックス管理設定',
 			'box_edit_auto_shift_title' => '自動移動ポケモン',
 			'box_edit_auto_shift_subtitle' => 'ポケモンを挿入すると前に移動し、取り出すと後ろに移動して隙間を埋めます。',
 			'box_edit_strict_limits_title' => '厳しい容量制限',
@@ -4670,10 +4674,10 @@ extension on TranslationsJa {
 			'scanner_zone_a_info_body' => 'ゲームテキストのメインスキャンゾーン（例：下のダイアログボックス）。捕獲、進化、野生の出現を検出し、捕まえたポケモンを自動的に目標デックスに登録します。',
 			'scanner_mode_full_window_pct' => '全ウィンドウ（100%）',
 			'scanner_mode_ds_top_pct' => 'DS 上（トップ画面 50%）',
-			'scanner_mode_ds_bottom_pct' => 'DS 下（タッチスクリーン 50%）',
-			'scanner_mode_dialogue_pct' => '下のテキストボックス (30%)',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_mode_ds_bottom_pct' => 'DS 下（タッチスクリーン 50%）',
+			'scanner_mode_dialogue_pct' => '下のテキストボックス (30%)',
 			'scanner_btn_ds_top' => 'DS 上 (トップ)',
 			'scanner_btn_ds_bottom' => 'DS 下 (タッチ)',
 			'scanner_monitor_hint' => 'エミュレーターのウィンドウを選択するか、デスクトップ上でライブOCRの領域を選択してください。',
@@ -5184,6 +5188,8 @@ extension on TranslationsJa {
 			'backup_restore_confirm_title' => 'すべてのローカルデータを上書きしますか？',
 			'backup_restore_confirm_body' => '完全なバックアップを復元すると、現在のすべてのデックス、フォルダー、およびシャイニーハントが削除され、置き換えられます。個別のデックスだけを追加したい場合は、代わりに「デックスをインポート（追加）」を使用してください。',
 			'backup_restore_confirm_btn' => '上書きして読み込む',
+			_ => null,
+		} ?? switch (path) {
 			'root_folder_name' => 'メインディレクトリ',
 			_ => null,
 		};

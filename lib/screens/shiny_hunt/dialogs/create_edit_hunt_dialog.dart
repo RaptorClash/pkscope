@@ -211,11 +211,14 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
         final dexProvider = Provider.of<DexProvider>(context, listen: false);
         final dex = dexProvider.userDexes.where((d) => d.id == _selectedDexId).firstOrNull;
         if (dex != null) {
-          if (dex.region != 'national' && !dex.region.contains('national')) {
-            final detected = ShinyHuntOddsHelper.detectGameAndGenForDex(dex.region);
-            _selectedGame = detected.game;
-            _generation = detected.generation;
+          final ctx = ShinyHuntOddsHelper.getDexGameContext(dex.region);
+          if (ctx.isRegional) {
+            _selectedGame = ctx.defaultGame;
+            _generation = ctx.defaultGeneration;
             _showGameSelector = false;
+            if (!ShinyHuntOddsHelper.gameHasShinyCharm(_selectedGame, _generation)) {
+              _hasShinyCharm = false;
+            }
           } else {
             _showGameSelector = true;
           }
@@ -305,11 +308,17 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
         _selectedGame = _defaultGameForGen(_generation);
         _showGameSelector = false;
       } else if (_selectedDexId != null) {
-        // Smart Regionaldex Erkennung
-        final detected = ShinyHuntOddsHelper.detectGameAndGenForDex(_selectedDexId!);
-        _selectedGame = detected.game;
-        _generation = detected.generation;
-        _showGameSelector = false;
+        // Smart Regionaldex Erkennung (falls Dex-Key direkt übergeben wurde)
+        final ctx = ShinyHuntOddsHelper.getDexGameContext(_selectedDexId!);
+        if (ctx.isRegional) {
+          _selectedGame = ctx.defaultGame;
+          _generation = ctx.defaultGeneration;
+          _showGameSelector = false;
+        } else {
+          _selectedGame = 'Karmesin / Purpur';
+          _generation = 9.0;
+          _showGameSelector = true;
+        }
       } else {
         _selectedGame = 'Karmesin / Purpur';
         _generation = 9.0;
@@ -613,6 +622,9 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
     setState(() {
       _selectedGame = newGame;
       _generation = newGen;
+      if (!ShinyHuntOddsHelper.gameHasShinyCharm(newGame, newGen)) {
+        _hasShinyCharm = false;
+      }
       _updatePresets();
       if (_availablePresets.isNotEmpty) {
         _selectedMethod = _availablePresets.first.name;
@@ -905,11 +917,14 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
                           _selectedDexId = newDexId;
                           if (newDexId != null) {
                             final dex = dexProvider.userDexes.firstWhere((d) => d.id == newDexId);
-                            if (dex.region != 'national' && !dex.region.contains('national')) {
-                              final detected = ShinyHuntOddsHelper.detectGameAndGenForDex(dex.region);
-                              _selectedGame = detected.game;
-                              _generation = detected.generation;
+                            final ctx = ShinyHuntOddsHelper.getDexGameContext(dex.region);
+                            if (ctx.isRegional) {
+                              _selectedGame = ctx.defaultGame;
+                              _generation = ctx.defaultGeneration;
                               _showGameSelector = false;
+                              if (!ShinyHuntOddsHelper.gameHasShinyCharm(_selectedGame, _generation)) {
+                                _hasShinyCharm = false;
+                              }
                               _updatePresets();
                               if (_availablePresets.isNotEmpty) {
                                 _onPresetSelected(_availablePresets.first);

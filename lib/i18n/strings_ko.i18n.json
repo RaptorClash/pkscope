@@ -577,6 +577,8 @@
   "shiny_guide_gen5": "5세대",
   "shiny_guide_gen6": "6세대",
   "shiny_guide_gen7": "세대 7",
+  "shiny_guide_show_all_gens": "모든 세대 표시",
+  "shiny_guide_show_only_dex": "{dex}만 표시",
   "shiny_hunt_methods_soon": "추가 사냥 방법은 앞으로 추가될 예정입니다.",
   "shiny_guide_missing_note": "참고: 세대가 목록에 없으면 해당 포켓몬을 Shiny로 정기적으로 사냥/교배할 수 없습니다(또는 사냥 방법은 향후 업데이트에 추가됩니다).",
   "shiny_odd_egg_title": "호기심 알 (포켓몬 크리스탈)",

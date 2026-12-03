@@ -577,6 +577,8 @@
   "shiny_guide_gen5": "Génération 5",
   "shiny_guide_gen6": "Génération 6",
   "shiny_guide_gen7": "Génération 7",
+  "shiny_guide_show_all_gens": "Afficher toutes les générations",
+  "shiny_guide_show_only_dex": "Afficher uniquement {dex}",
   "shiny_hunt_methods_soon": "D'autres méthodes de chasse seront ajoutées à l'avenir.",
   "shiny_guide_missing_note": "Remarque : si une génération n'est pas répertoriée, le Pokémon ne peut pas y être régulièrement chassé/élevé en tant que Shiny (ou les méthodes de chasse seront ajoutées dans les futures mises à jour).",
   "shiny_odd_egg_title": "L'œuf étrange (Pokémon Cristal)",

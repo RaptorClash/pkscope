@@ -91,6 +91,41 @@ class ShinyMethodPreset {
   }
 }
 
+/// Describes the game, generation, and edition mapping derived from a Dex region key.
+class DexGameContext {
+  /// Whether the Dex corresponds to a specific regional game/generation rather than National/Custom.
+  final bool isRegional;
+
+  /// Allowed Pokémon generations for this Dex (empty when [isRegional] is false).
+  final List<double> generations;
+
+  /// Allowed game names matching entries in `CreateEditHuntDialog`.
+  final List<String> games;
+
+  /// Default game name preselected when starting a hunt from this Dex.
+  final String defaultGame;
+
+  /// Default generation number preselected when starting a hunt from this Dex.
+  final double defaultGeneration;
+
+  /// Edition filter key (`hgss`, `dppt_bdsp`, `bw`, `b2w2`, `xy`, `oras`, `sm`, `usum`) or `null`.
+  final String? editionKey;
+
+  /// Concise display label used for UI toggles (e.g. `HG/SS`, `X/Y`, `Kanto`).
+  final String shortLabel;
+
+  /// Creates a [DexGameContext].
+  const DexGameContext({
+    required this.isRegional,
+    required this.generations,
+    required this.games,
+    required this.defaultGame,
+    required this.defaultGeneration,
+    this.editionKey,
+    required this.shortLabel,
+  });
+}
+
 /// Calculates binomial shiny encounter probabilities, chain multipliers, and game-specific presets.
 class ShinyHuntOddsHelper {
   /// Calculates the cumulative binomial probability of finding at least one shiny in [rolls]:
@@ -285,6 +320,82 @@ class ShinyHuntOddsHelper {
         g.contains('leuchtende perle');
   }
 
+  /// Prüft, ob es sich um HeartGold / SoulSilver handelt.
+  static bool isHGSS(String? game) {
+    if (game == null) return false;
+    final g = game.toLowerCase();
+    return g.contains('heartgold') ||
+        g.contains('soulsilver') ||
+        g.contains('hgss') ||
+        g.contains('hg/ss');
+  }
+
+  /// Prüft, ob es sich um Diamant / Perl / Platin handelt (ohne BDSP).
+  static bool isDPPt(String? game) {
+    if (game == null || isBDSP(game)) return false;
+    final g = game.toLowerCase();
+    return g.contains('diamant') ||
+        g.contains('diamond') ||
+        g.contains('perl') ||
+        g.contains('pearl') ||
+        g.contains('platin') ||
+        g.contains('platinum') ||
+        g.contains('dppt');
+  }
+
+  /// Prüft, ob es sich um Schwarz / Weiß 1 (ohne Schillerpin) handelt.
+  static bool isBW1(String? game) {
+    if (game == null) return false;
+    final g = game.toLowerCase();
+    if (g.contains('2')) return false;
+    return g.contains('schwarz') ||
+        g.contains('weiß') ||
+        g.contains('weiss') ||
+        g.contains('black') ||
+        g.contains('white');
+  }
+
+  /// Prüft, ob es sich um X / Y handelt.
+  static bool isXY(String? game) {
+    if (game == null) return false;
+    final g = game.toLowerCase();
+    return g == 'x / y' ||
+        g == 'x/y' ||
+        g.contains('x / y') ||
+        g.contains('x/y') ||
+        g.contains('pokemon x') ||
+        g.contains('pokemon y');
+  }
+
+  /// Prüft, ob es sich um Omega Rubin / Alpha Saphir handelt.
+  static bool isORAS(String? game) {
+    if (game == null) return false;
+    final g = game.toLowerCase();
+    return g.contains('omega') ||
+        g.contains('alpha') ||
+        g.contains('oras') ||
+        g.contains('or/as');
+  }
+
+  /// Prüft, ob es sich um Sonne / Mond (ohne Ultra) handelt.
+  static bool isSM(String? game) {
+    if (game == null) return false;
+    final g = game.toLowerCase();
+    if (g.contains('ultra')) return false;
+    return g.contains('sonne') ||
+        g.contains('mond') ||
+        g.contains('sun') ||
+        g.contains('moon');
+  }
+
+  /// Prüft, ob der Schillerpin im angegebenen Spiel überhaupt existiert.
+  static bool gameHasShinyCharm(String game, double generation) {
+    if (isBDSP(game)) return true;
+    if (generation < 5.0) return false;
+    if (isBW1(game)) return false;
+    return true;
+  }
+
   /// Prüft, ob der Schillerpin in der angegebenen Konstellation wirkt.
   /// WICHTIG: In BDSP wirkt der Pin NUR bei der Masuda-Methode (Zucht)!
   static bool isShinyCharmApplicable(String game, String method, double generation) {
@@ -295,6 +406,7 @@ class ShinyHuntOddsHelper {
     }
 
     if (generation < 5.0) return false; // Schillerpin existiert erst ab Gen 5
+    if (isBW1(game)) return false; // In Schwarz / Weiß 1 existiert der Schillerpin noch nicht
 
     return true;
   }
@@ -449,88 +561,221 @@ class ShinyHuntOddsHelper {
     return true;
   }
 
-  /// Erkennt Spiel & Generation anhand eines verknüpften Dex-Keys (Smart Defaults)
-  static ({String game, double generation}) detectGameAndGenForDex(String dexKey) {
-    final key = dexKey.toLowerCase();
+  /// Liefert den vollständigen Spiel-, Generations- und Editionskontext für einen Dex-Region-Key.
+  static DexGameContext getDexGameContext(String dexKey) {
+    final key = dexKey.toLowerCase().trim();
 
-    // Gen 1
+    // Gen 1 / 3 (Kanto)
     if (key == 'kanto_regional') {
-      return (game: 'FireRed / LeafGreen', generation: 3.0);
+      return const DexGameContext(
+        isRegional: true,
+        generations: [1.0, 3.0],
+        games: ['Rot / Blau / Gelb', 'Feuerrot / Blattgrün'],
+        defaultGame: 'Feuerrot / Blattgrün',
+        defaultGeneration: 3.0,
+        shortLabel: 'Kanto',
+      );
     }
     if (key == 'letsgo_kanto_regional') {
-      return (game: "Let's Go, Pikachu! / Evoli!", generation: 7.5);
+      return const DexGameContext(
+        isRegional: true,
+        generations: [7.5],
+        games: ["Let's Go, Pikachu! / Evoli!"],
+        defaultGame: "Let's Go, Pikachu! / Evoli!",
+        defaultGeneration: 7.5,
+        shortLabel: "Let's Go",
+      );
     }
 
-    // Gen 2 / 4
+    // Gen 2 / 4 (Johto)
     if (key == 'johto_regional') {
-      return (game: 'Gold / Silber / Kristall', generation: 2.0);
+      return const DexGameContext(
+        isRegional: true,
+        generations: [2.0],
+        games: ['Gold / Silber / Kristall'],
+        defaultGame: 'Gold / Silber / Kristall',
+        defaultGeneration: 2.0,
+        shortLabel: 'Johto',
+      );
     }
     if (key == 'updated_johto_regional') {
-      return (game: 'HeartGold / SoulSilver', generation: 4.0);
+      return const DexGameContext(
+        isRegional: true,
+        generations: [4.0],
+        games: ['HeartGold / SoulSilver'],
+        defaultGame: 'HeartGold / SoulSilver',
+        defaultGeneration: 4.0,
+        editionKey: 'hgss',
+        shortLabel: 'HG/SS',
+      );
     }
 
-    // Gen 3 / 6
+    // Gen 3 / 6 (Hoenn)
     if (key == 'hoenn_regional') {
-      return (game: 'Rubin / Saphir / Smaragd', generation: 3.0);
+      return const DexGameContext(
+        isRegional: true,
+        generations: [3.0],
+        games: ['Rubin / Saphir / Smaragd'],
+        defaultGame: 'Rubin / Saphir / Smaragd',
+        defaultGeneration: 3.0,
+        shortLabel: 'Hoenn',
+      );
     }
     if (key == 'updated_hoenn_regional') {
-      return (game: 'Omega Rubin / Alpha Saphir', generation: 6.0);
+      return const DexGameContext(
+        isRegional: true,
+        generations: [6.0],
+        games: ['Omega Rubin / Alpha Saphir'],
+        defaultGame: 'Omega Rubin / Alpha Saphir',
+        defaultGeneration: 6.0,
+        editionKey: 'oras',
+        shortLabel: 'OR/AS',
+      );
     }
 
-    // Gen 4
+    // Gen 4 (Sinnoh)
     if (key == 'sinnoh_regional' || key == 'extended_sinnoh_regional') {
-      return (game: 'Diamant / Perl / Platin', generation: 4.0);
+      return const DexGameContext(
+        isRegional: true,
+        generations: [4.0],
+        games: ['Diamant / Perl / Platin', 'Strahlender Diamant / Leuchtende Perle'],
+        defaultGame: 'Diamant / Perl / Platin',
+        defaultGeneration: 4.0,
+        editionKey: 'dppt_bdsp',
+        shortLabel: 'Sinnoh',
+      );
     }
 
-    // Gen 5
+    // Gen 5 (Einall)
     if (key == 'unova_regional') {
-      return (game: 'Schwarz / Weiß', generation: 5.0);
+      return const DexGameContext(
+        isRegional: true,
+        generations: [5.0],
+        games: ['Schwarz / Weiß'],
+        defaultGame: 'Schwarz / Weiß',
+        defaultGeneration: 5.0,
+        editionKey: 'bw',
+        shortLabel: 'S/W',
+      );
     }
     if (key == 'updated_unova_regional') {
-      return (game: 'Schwarz 2 / Weiß 2', generation: 5.0);
+      return const DexGameContext(
+        isRegional: true,
+        generations: [5.0],
+        games: ['Schwarz 2 / Weiß 2'],
+        defaultGame: 'Schwarz 2 / Weiß 2',
+        defaultGeneration: 5.0,
+        editionKey: 'b2w2',
+        shortLabel: 'S2/W2',
+      );
     }
 
-    // Gen 6
+    // Gen 6 (Kalos)
     if (key.startsWith('kalos_')) {
-      return (game: 'X / Y', generation: 6.0);
+      return const DexGameContext(
+        isRegional: true,
+        generations: [6.0],
+        games: ['X / Y'],
+        defaultGame: 'X / Y',
+        defaultGeneration: 6.0,
+        editionKey: 'xy',
+        shortLabel: 'X/Y',
+      );
     }
 
-    // Gen 7
+    // Gen 7 (Alola)
     if (key.contains('alola') ||
         key.contains('melemele') ||
         key.contains('akala') ||
         key.contains('ulaula') ||
         key.contains('poni')) {
       if (key.startsWith('updated_')) {
-        return (game: 'Ultra Sonne / Ultra Mond', generation: 7.0);
+        return const DexGameContext(
+          isRegional: true,
+          generations: [7.0],
+          games: ['Ultra Sonne / Ultra Mond'],
+          defaultGame: 'Ultra Sonne / Ultra Mond',
+          defaultGeneration: 7.0,
+          editionKey: 'usum',
+          shortLabel: 'US/UM',
+        );
       }
-      return (game: 'Sonne / Mond', generation: 7.0);
+      return const DexGameContext(
+        isRegional: true,
+        generations: [7.0],
+        games: ['Sonne / Mond'],
+        defaultGame: 'Sonne / Mond',
+        defaultGeneration: 7.0,
+        editionKey: 'sm',
+        shortLabel: 'S/M',
+      );
     }
 
-    // Gen 8
+    // Gen 8 (Galar / Hisui)
     if (key == 'galar_regional' ||
         key == 'isle_of_armor_regional' ||
         key == 'crown_tundra_regional') {
-      return (game: 'Schwert / Schild', generation: 8.0);
+      return const DexGameContext(
+        isRegional: true,
+        generations: [8.0],
+        games: ['Schwert / Schild'],
+        defaultGame: 'Schwert / Schild',
+        defaultGeneration: 8.0,
+        shortLabel: 'Galar',
+      );
     }
     if (key == 'hisui_regional') {
-      return (game: 'Legenden: Arceus', generation: 8.5);
+      return const DexGameContext(
+        isRegional: true,
+        generations: [8.5],
+        games: ['Legenden: Arceus'],
+        defaultGame: 'Legenden: Arceus',
+        defaultGeneration: 8.5,
+        shortLabel: 'Hisui',
+      );
     }
 
-    // Gen 9
+    // Gen 9 (Paldea)
     if (key == 'paldea_regional' ||
         key == 'kitakami_regional' ||
         key == 'blueberry_regional') {
-      return (game: 'Karmesin / Purpur', generation: 9.0);
+      return const DexGameContext(
+        isRegional: true,
+        generations: [9.0],
+        games: ['Karmesin / Purpur'],
+        defaultGame: 'Karmesin / Purpur',
+        defaultGeneration: 9.0,
+        shortLabel: 'Paldea',
+      );
     }
 
-    // Gen 9.5
+    // Gen 9.5 (Legends: Z-A)
     if (key.contains('lumiose')) {
-      return (game: 'Legenden: Z-A', generation: 9.5);
+      return const DexGameContext(
+        isRegional: true,
+        generations: [9.5],
+        games: ['Legenden: Z-A'],
+        defaultGame: 'Legenden: Z-A',
+        defaultGeneration: 9.5,
+        shortLabel: 'Z-A',
+      );
     }
 
-    // Default Fallback
-    return (game: 'Karmesin / Purpur', generation: 9.0);
+    // National, Custom, Special, or unknown -> unfiltered
+    return const DexGameContext(
+      isRegional: false,
+      generations: [],
+      games: [],
+      defaultGame: 'Karmesin / Purpur',
+      defaultGeneration: 9.0,
+      shortLabel: 'Dex',
+    );
+  }
+
+  /// Erkennt Spiel & Generation anhand eines verknüpften Dex-Keys (Smart Defaults)
+  static ({String game, double generation}) detectGameAndGenForDex(String dexKey) {
+    final ctx = getDexGameContext(dexKey);
+    return (game: ctx.defaultGame, generation: ctx.defaultGeneration);
   }
 
   /// Liefert alle vordefinierten Methoden-Presets für die angegebene Generation / das Spiel
@@ -630,24 +875,28 @@ class ShinyHuntOddsHelper {
         description: 'Standard-Quote der 4. Generation (1/8192)',
         defaultBaseOdds: 8192.0,
       ));
-      presets.add(const ShinyMethodPreset(
-        name: 'HGSS Starter Soft Reset',
-        description: '3 Starter-Bälle gleichzeitig einsehbar (1/8192 mit k=3)',
-        defaultBaseOdds: 8192.0,
-        defaultSpawns: 3,
-      ));
+      if (!isDPPt(game)) {
+        presets.add(const ShinyMethodPreset(
+          name: 'HGSS Starter Soft Reset',
+          description: '3 Starter-Bälle gleichzeitig einsehbar (1/8192 mit k=3)',
+          defaultBaseOdds: 8192.0,
+          defaultSpawns: 3,
+        ));
+      }
       presets.add(const ShinyMethodPreset(
         name: 'Masuda-Methode',
         description: 'Internationale Zucht (1/1638)',
         defaultBaseOdds: 1638.4,
       ));
-      presets.add(const ShinyMethodPreset(
-        name: 'Poké-Radar (Kette 40+)',
-        description: 'Radar-Kette ab 40 (1/200)',
-        defaultBaseOdds: 200.0,
-        isChainMethod: true,
-        maxChain: 40,
-      ));
+      if (!isHGSS(game)) {
+        presets.add(const ShinyMethodPreset(
+          name: 'Poké-Radar (Kette 40+)',
+          description: 'Radar-Kette ab 40 (1/200)',
+          defaultBaseOdds: 200.0,
+          isChainMethod: true,
+          maxChain: 40,
+        ));
+      }
       presets.add(const ShinyMethodPreset(
         name: 'Cute Charm Glitch',
         description: 'Charmebolzen-Glitch bei passender TID/SID (21,34% = 1/4,686)',
@@ -659,23 +908,28 @@ class ShinyHuntOddsHelper {
 
     // Gen 5 (BW & B2W2)
     if (generation == 5.0) {
-      presets.add(const ShinyMethodPreset(
+      final hasCharmInGame = !isBW1(game);
+      presets.add(ShinyMethodPreset(
         name: 'Standard Wild / Soft Reset',
-        description: 'Standard-Quote Gen 5 (1/8192 ohne Pin, 1/2730 mit Pin)',
+        description: hasCharmInGame
+            ? 'Standard-Quote Gen 5 (1/8192 ohne Pin, 1/2730 mit Pin)'
+            : 'Standard-Quote Gen 5 (1/8192)',
         defaultBaseOdds: 8192.0,
-        oddsWithCharm: 8192.0 / 3.0, // 2730.67
+        oddsWithCharm: hasCharmInGame ? 8192.0 / 3.0 : null, // 2730.67
       ));
-      presets.add(const ShinyMethodPreset(
+      presets.add(ShinyMethodPreset(
         name: 'Masuda-Methode',
-        description: 'Internationale Zucht (1/1365 ohne Pin, 1/1024 mit Pin)',
+        description: hasCharmInGame
+            ? 'Internationale Zucht (1/1365 ohne Pin, 1/1024 mit Pin)'
+            : 'Internationale Zucht (1/1365)',
         defaultBaseOdds: 1365.33,
-        oddsWithCharm: 1024.0,
+        oddsWithCharm: hasCharmInGame ? 1024.0 : null,
       ));
-      presets.add(const ShinyMethodPreset(
+      presets.add(ShinyMethodPreset(
         name: 'Doppelgras-Begegnung',
         description: 'Dunkles Gras mit zwei wilden Pokémon (k=2)',
         defaultBaseOdds: 8192.0,
-        oddsWithCharm: 8192.0 / 3.0,
+        oddsWithCharm: hasCharmInGame ? 8192.0 / 3.0 : null,
         defaultSpawns: 2,
       ));
       _addCustomPreset(presets);
@@ -703,12 +957,14 @@ class ShinyHuntOddsHelper {
         oddsWithCharm: 4096.0 / 3.0,
         defaultSpawns: 5,
       ));
-      presets.add(const ShinyMethodPreset(
-        name: 'Kontaktsafari (Friend Safari)',
-        description: 'Feste flache Quote in der Kontaktsafari (1/512)',
-        defaultBaseOdds: 512.0,
-        oddsWithCharm: 512.0,
-      ));
+      if (!isORAS(game)) {
+        presets.add(const ShinyMethodPreset(
+          name: 'Kontaktsafari (Friend Safari)',
+          description: 'Feste flache Quote in der Kontaktsafari (1/512)',
+          defaultBaseOdds: 512.0,
+          oddsWithCharm: 512.0,
+        ));
+      }
       presets.add(const ShinyMethodPreset(
         name: 'Kettensurfen / Chain Fishing',
         description: 'Angel-Serie ab Kette 20 (ca. 1/100)',
@@ -717,21 +973,25 @@ class ShinyHuntOddsHelper {
         isChainMethod: true,
         maxChain: 20,
       ));
-      presets.add(const ShinyMethodPreset(
-        name: 'Poké-Radar (Kette 40+)',
-        description: 'Volle Radar-Kette ab 40 (1/200)',
-        defaultBaseOdds: 200.0,
-        oddsWithCharm: 200.0,
-        isChainMethod: true,
-        maxChain: 40,
-      ));
-      presets.add(const ShinyMethodPreset(
-        name: 'DexNav (ORAS)',
-        description: 'Such-Level 999 mit Kette (bis zu 1/173)',
-        defaultBaseOdds: 173.0,
-        oddsWithCharm: 173.0,
-        isChainMethod: true,
-      ));
+      if (!isORAS(game)) {
+        presets.add(const ShinyMethodPreset(
+          name: 'Poké-Radar (Kette 40+)',
+          description: 'Volle Radar-Kette ab 40 (1/200)',
+          defaultBaseOdds: 200.0,
+          oddsWithCharm: 200.0,
+          isChainMethod: true,
+          maxChain: 40,
+        ));
+      }
+      if (!isXY(game)) {
+        presets.add(const ShinyMethodPreset(
+          name: 'DexNav (ORAS)',
+          description: 'Such-Level 999 mit Kette (bis zu 1/173)',
+          defaultBaseOdds: 173.0,
+          oddsWithCharm: 173.0,
+          isChainMethod: true,
+        ));
+      }
       _addCustomPreset(presets);
       return presets;
     }
@@ -758,12 +1018,14 @@ class ShinyHuntOddsHelper {
         isChainMethod: true,
         maxChain: 31,
       ));
-      presets.add(const ShinyMethodPreset(
-        name: 'Ultrapforte (Ultra Wormhole)',
-        description: 'Sehr hohe Shiny-Chance bis zu 36% (1/2,78)',
-        defaultBaseOdds: 100.0 / 36.0,
-        oddsWithCharm: 100.0 / 36.0,
-      ));
+      if (!isSM(game)) {
+        presets.add(const ShinyMethodPreset(
+          name: 'Ultrapforte (Ultra Wormhole)',
+          description: 'Sehr hohe Shiny-Chance bis zu 36% (1/2,78)',
+          defaultBaseOdds: 100.0 / 36.0,
+          oddsWithCharm: 100.0 / 36.0,
+        ));
+      }
       _addCustomPreset(presets);
       return presets;
     }
