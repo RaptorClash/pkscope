@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../../i18n/strings.g.dart';
 import '../../../models/dex_import_export_models.dart';
@@ -486,7 +487,12 @@ class _DexImportOptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final regionName = (t['region_${dex.region}'] ?? dex.region).toString();
-    final caughtCount = DexLogicHelper.getCaughtCount(dex);
+    int caughtCount;
+    try {
+      caughtCount = context.read<DexProvider>().getCaughtCount(dex);
+    } catch (_) {
+      caughtCount = DexLogicHelper.getCaughtCount(dex);
+    }
 
     return Material(
       color: theme.colorScheme.surfaceContainerHighest.withValues(

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:pokevault_core/models.dart' as core;
 import '../models/pokemon.dart';
 import '../models/user_dex.dart';
 import '../models/dex_view_models.dart';
@@ -783,36 +784,12 @@ class DexLogicHelper {
   /// (e.g. '1_normal' <-> '1', '487_altered' <-> '487') for legacy compatibility.
   /// Every other named form (seasonal, cosmetic, regional, mega, gmax, gender,
   /// alternate forms) is tracked independently.
-  static const Set<String> canonicalBaseFormNames = {
-    'normal',
-    'altered',
-    'incarnate',
-    'land',
-    'ordinary',
-    'aria',
-    'shield',
-    'standard',
-    'solo',
-    'disguised',
-    'amped',
-    'midday',
-    'baile',
-    'single-strike',
-    '50',
-    'full-belly',
-    'zero',
-    'two-segment',
-    'family-of-four',
-  };
+  static const Set<String> canonicalBaseFormNames = core.canonicalBaseFormNames;
 
   /// Checks whether the form suffix in [uniqueId] represents an independent
   /// non-default form rather than a canonical base form.
-  static bool isSecondaryForm(String uniqueId) {
-    final clean = getBaseId(uniqueId);
-    if (!clean.contains('_')) return false;
-    final formName = clean.substring(clean.indexOf('_') + 1).toLowerCase();
-    return !canonicalBaseFormNames.contains(formName);
-  }
+  static bool isSecondaryForm(String uniqueId) =>
+      core.isSecondaryPokemonForm(uniqueId);
 
   /// Standardizes caught evaluation across the entire app by handling both
   /// canonical base IDs (e.g. '1_normal') and custom box instance IDs
@@ -1111,44 +1088,13 @@ class DexLogicHelper {
   /// of the same base species (e.g. `'1_normal'` and `'1'`, or `'487_altered'`
   /// and `'487'`) deduplicate to a single entry while secondary, gender, special,
   /// move, and ability IDs remain distinct.
-  static String normalizeCanonicalId(String uniqueId) {
-    final baseId = getBaseId(uniqueId);
-    if (baseId.isEmpty) return '';
-    if (baseId.startsWith('move_') ||
-        baseId.startsWith('ability_') ||
-        baseId.contains('_special_')) {
-      return baseId;
-    }
-    final isGenderVariant = baseId.endsWith('_m') || baseId.endsWith('_f');
-    if (!isSecondaryForm(baseId) && !isGenderVariant) {
-      return baseId.split('_').first;
-    }
-    return baseId;
-  }
+  static String normalizeCanonicalId(String uniqueId) =>
+      core.normalizeCanonicalPokemonId(uniqueId);
 
   /// Returns whether [uniqueId] is ignored in [dex], matching canonical base
   /// aliases (e.g. `'1_normal'` <-> `'1'`) without ignoring secondary forms.
-  static bool isEntryIgnored(UserDex dex, String uniqueId) {
-    if (uniqueId.isEmpty || dex.ignoredIds.isEmpty) return false;
-    final baseId = getBaseId(uniqueId);
-    if (dex.ignoredIds.contains(uniqueId) || dex.ignoredIds.contains(baseId)) {
-      return true;
-    }
-    final isGenderVariant = baseId.endsWith('_m') || baseId.endsWith('_f');
-    if (!isSecondaryForm(baseId) &&
-        !isGenderVariant &&
-        !baseId.startsWith('move_') &&
-        !baseId.startsWith('ability_') &&
-        !baseId.contains('_special_')) {
-      final canonical = normalizeCanonicalId(baseId);
-      for (final ignored in dex.ignoredIds) {
-        if (normalizeCanonicalId(ignored) == canonical) {
-          return true;
-        }
-      }
-    }
-    return false;
-  }
+  static bool isEntryIgnored(UserDex dex, String uniqueId) =>
+      core.isCanonicalEntryIgnored(dex, uniqueId);
 
   static bool _matchesActiveBoxEntry(
     String slotId,
@@ -1180,38 +1126,7 @@ class DexLogicHelper {
 
   /// Returns the total count of caught Pokémon in [dex].
   /// Accurately counts caught box slots if custom boxes exist, or caught unique species.
-  static int getCaughtCount(UserDex dex) {
-    if (dex.region == 'moves_dex') {
-      return dex.caughtIds
-          .where((id) => id.startsWith('move_') && !isEntryIgnored(dex, id))
-          .toSet()
-          .length;
-    }
-    if (dex.region == 'abilities_dex') {
-      return dex.caughtIds
-          .where((id) => id.startsWith('ability_') && !isEntryIgnored(dex, id))
-          .toSet()
-          .length;
-    }
-    if (dex.customBoxes.isNotEmpty) {
-      return dex.customBoxes
-          .expand((b) => b.pokemonIds)
-          .where((id) =>
-              id.isNotEmpty &&
-              !isPlaceholder(id) &&
-              !isEntryIgnored(dex, id) &&
-              isPokemonCaught(dex, id))
-          .length;
-    }
-    return dex.caughtIds
-        .map((id) => normalizeCanonicalId(id))
-        .where((id) =>
-            id.isNotEmpty &&
-            !isPlaceholder(id) &&
-            !isEntryIgnored(dex, id))
-        .toSet()
-        .length;
-  }
+  static int getCaughtCount(UserDex dex) => core.countUniqueDexCaught(dex);
 
   /// Calculates accurate progress stats (total entries, caught count, percent)
   /// respecting custom boxes, ignored IDs, and whether forms, trades, or gifts are enabled.
@@ -1220,13 +1135,27 @@ class DexLogicHelper {
     UserDex dex, {
     List<Pokemon>? allPokemon,
     List<Map<String, dynamic>>? specialObtainables,
+    int? totalMovesCount,
+    int? totalAbilitiesCount,
   }) {
-    if (dex.region == 'moves_dex' || dex.region == 'abilities_dex') {
+    if (dex.region == 'moves_dex') {
       final caught = getCaughtCount(dex);
+      final total = totalMovesCount ?? 0;
+      final effectiveTotal = total >= caught ? total : caught;
       return TrackerDexProgress(
         caughtCount: caught,
-        totalCount: caught,
-        percent: caught > 0 ? 1.0 : 0.0,
+        totalCount: effectiveTotal,
+        percent: effectiveTotal > 0 ? (caught / effectiveTotal).clamp(0.0, 1.0) : 0.0,
+      );
+    }
+    if (dex.region == 'abilities_dex') {
+      final caught = getCaughtCount(dex);
+      final total = totalAbilitiesCount ?? 0;
+      final effectiveTotal = total >= caught ? total : caught;
+      return TrackerDexProgress(
+        caughtCount: caught,
+        totalCount: effectiveTotal,
+        percent: effectiveTotal > 0 ? (caught / effectiveTotal).clamp(0.0, 1.0) : 0.0,
       );
     }
 

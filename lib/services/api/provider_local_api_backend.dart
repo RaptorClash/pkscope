@@ -476,6 +476,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
       final bytes = XlsxExporter.buildBackupWorkbook(
         dexes: dexProvider.userDexes,
         hunts: shinyHuntProvider.hunts,
+        caughtCountResolver: dexProvider.getCaughtCount,
       );
       return {
         'format': 'xlsx',
@@ -488,7 +489,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
       for (final d in dexProvider.userDexes) {
         final safeTitle = d.title.replaceAll('"', '""');
         buf.writeln(
-          '${d.id},"$safeTitle",${d.region},${d.caughtIds.length},${d.shinyIds.length}',
+          '${d.id},"$safeTitle",${d.region},${dexProvider.getCaughtCount(d)},${d.shinyIds.length}',
         );
       }
       return {'format': 'csv', 'content': buf.toString()};

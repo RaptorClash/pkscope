@@ -613,6 +613,29 @@ void main() {
       expect(jsonDecode(outCsvFile)['format'], 'csv');
       expect(File(csvPath).readAsStringSync(), contains('CsvDex'));
 
+      // CSV export deduplicates dual caught IDs (e.g. '1_normal' and '1' -> caught_count 1)
+      final dualDb = CoreDatabaseService(databaseDirectory: tempDir.path);
+      final dualDex = UserDex(
+        id: 'dex_dual_csv',
+        title: 'DualCsvDex',
+        region: 'kanto',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+        caughtIds: ['1_normal', '1'],
+      );
+      await dualDb.userDexDao.saveUserDex(dualDex);
+      await dualDb.userDexDao.savePokemonStatus('dex_dual_csv', '1_normal', isCaught: true);
+      await dualDb.userDexDao.savePokemonStatus('dex_dual_csv', '1', isCaught: true);
+      await dualDb.close();
+
+      final (cDualCsv, outDualCsv, _) = await runCli(['export', '--format', 'csv']);
+      expect(cDualCsv, 0);
+      expect(outDualCsv, contains('dex_dual_csv,"DualCsvDex",kanto,1,0'));
+
       // XLSX export to file (human & --json) and safety error without --out
       final xlsxPath = p.join(tempDir.path, 'backup.xlsx');
       final (cXlsx, outXlsx, _) = await runCli(['export', '--format', 'xlsx', '--out', xlsxPath]);

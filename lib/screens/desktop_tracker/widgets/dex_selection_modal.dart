@@ -59,6 +59,9 @@ class _DexSelectionModalState extends State<DexSelectionModal> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final filteredDexes = widget.userDexes.where((dex) {
+      if (dex.region == 'moves_dex' || dex.region == 'abilities_dex') {
+        return false;
+      }
       if (_searchQuery.isEmpty) return true;
       final t = dex.title.toLowerCase();
       final r = dex.region.toLowerCase();

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:universal_io/io.dart';
 
+import '../models/pokemon_unique_id.dart';
 import '../models/shiny_hunt.dart';
 import '../models/user_dex.dart';
 
@@ -17,9 +18,13 @@ class XlsxExporter {
   static final List<int> _crcTable = _buildCrc32Table();
 
   /// Generates a valid `.xlsx` workbook as raw bytes for the given [dexes] and [hunts].
+  ///
+  /// When [caughtCountResolver] is provided, it overrides the default
+  /// pure-Dart [countUniqueDexCaught] calculation for each Dex's `caught_count`.
   static Uint8List buildBackupWorkbook({
     required List<UserDex> dexes,
     required List<ShinyHunt> hunts,
+    int Function(UserDex dex)? caughtCountResolver,
   }) {
     final dexRows = <List<Object?>>[
       const [
@@ -37,7 +42,7 @@ class XlsxExporter {
           d.title,
           d.region,
           d.isShinyDex ? 'shiny' : 'standard',
-          d.caughtIds.length,
+          caughtCountResolver?.call(d) ?? countUniqueDexCaught(d),
           d.shinyIds.length,
           d.alphaIds.length,
         ],

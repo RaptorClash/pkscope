@@ -6,6 +6,7 @@ import '../../models/special_dex_models.dart';
 import '../../models/user_dex.dart';
 import '../../providers/dex_provider.dart';
 import '../../services/database_service.dart';
+import '../../utils/dex_logic_helper.dart';
 import 'move_detail_screen.dart';
 
 class MovesDexScreen extends StatefulWidget {
@@ -163,9 +164,7 @@ class _MovesDexScreenState extends State<MovesDexScreen> {
   @override
   Widget build(BuildContext context) {
     final lang = LocaleSettings.currentLocale.languageCode;
-    final caughtCount = widget.dex.caughtIds
-        .where((id) => id.startsWith('move_'))
-        .length;
+    final caughtCount = DexLogicHelper.getCaughtCount(widget.dex);
 
     return PopScope(
       canPop: !_searchFocusNode.hasFocus,

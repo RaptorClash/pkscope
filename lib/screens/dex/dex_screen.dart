@@ -637,8 +637,10 @@ class _DexScreenState extends State<DexScreen> {
                 try {
                   final baseList = _rawEntries
                       .where(
-                        (e) =>
-                            !widget.initialDex.ignoredIds.contains(e.uniqueId),
+                        (e) => !DexLogicHelper.isEntryIgnored(
+                          widget.initialDex,
+                          e.uniqueId,
+                        ),
                       )
                       .toList();
                   if (baseList.isNotEmpty) {
@@ -687,7 +689,7 @@ class _DexScreenState extends State<DexScreen> {
               requireTargetTap: true,
               onTargetTap: () {
                 final baseList = _rawEntries
-                    .where((e) => !liveDex.ignoredIds.contains(e.uniqueId))
+                    .where((e) => !DexLogicHelper.isEntryIgnored(liveDex, e.uniqueId))
                     .toList();
                 String targetSearch = 'Gengar';
                 final hasGengar = baseList.any((e) =>
@@ -836,7 +838,7 @@ class _DexScreenState extends State<DexScreen> {
     );
 
     final baseList = _rawEntries
-        .where((e) => !liveDex.ignoredIds.contains(e.uniqueId))
+        .where((e) => !DexLogicHelper.isEntryIgnored(liveDex, e.uniqueId))
         .toList();
     final filtered = baseList
         .where((e) => _matchesSearch(e, liveDex, dexProvider, lang))
@@ -1263,7 +1265,12 @@ class _DexScreenState extends State<DexScreen> {
 
     final occupiedCustomPokemonIds = liveDex.customBoxes
         .expand((b) => b.pokemonIds)
-        .where((id) => id.isNotEmpty && !DexLogicHelper.isPlaceholder(id))
+        .where(
+          (id) =>
+              id.isNotEmpty &&
+              !DexLogicHelper.isPlaceholder(id) &&
+              !DexLogicHelper.isEntryIgnored(liveDex, id),
+        )
         .toList();
 
     int caughtCount = baseList

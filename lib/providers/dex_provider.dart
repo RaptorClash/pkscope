@@ -93,11 +93,19 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// Cached special obtainability definitions (trades, gifts, glitches) from SQLite.
   List<Map<String, dynamic>> specialObtainables = [];
 
-  final Map<String, TrackerDexProgress> _progressCache = {};
+  /// Cached master counts of moves and abilities from SQLite.
+  int totalMovesCount = 0;
+  int totalAbilitiesCount = 0;
+
+  Map<int, Pokemon>? _pokemonByIdCache;
+
+  final Map<String, ({UserDex dex, TrackerDexProgress progress})>
+      _progressCache = {};
 
   @override
   void notifyListeners() {
     _progressCache.clear();
+    _pokemonByIdCache = null;
     super.notifyListeners();
   }
 
@@ -161,7 +169,9 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (selectedOrder.isEmpty) {
       return allPokemon;
     }
-    final pokemonMap = <int, Pokemon>{for (final p in allPokemon) p.id: p};
+    final pokemonMap = _pokemonByIdCache ??= <int, Pokemon>{
+      for (final p in allPokemon) p.id: p,
+    };
     return selectedOrder
         .map(
           (id) =>
@@ -186,14 +196,20 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// Returns cached progress metrics for [dex] using the same entry rules as [DexScreen].
   TrackerDexProgress getDexProgress(UserDex dex) {
     final cached = _progressCache[dex.id];
-    if (cached != null) return cached;
+    if (cached != null && identical(cached.dex, dex)) {
+      return cached.progress;
+    }
     final regionPokemon = getPokemonListForDex(dex);
     final progress = DexLogicHelper.computeDexProgress(
       dex,
       allPokemon: regionPokemon.isNotEmpty ? regionPokemon : null,
       specialObtainables: specialObtainables,
+      totalMovesCount: totalMovesCount,
+      totalAbilitiesCount: totalAbilitiesCount,
     );
-    _progressCache[dex.id] = progress;
+    if (_userDexes.any((d) => identical(d, dex))) {
+      _progressCache[dex.id] = (dex: dex, progress: progress);
+    }
     return progress;
   }
 
@@ -247,6 +263,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       isMigrating = false;
 
       allPokemon = await db.getAllPokemon();
+      _pokemonByIdCache = null;
       allAvailableDexes = await db.getAllDexOrders();
       ballUrls = await db.getBallUrls();
 
@@ -260,6 +277,16 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
         specialObtainables = await db.getSpecialObtainables();
       } catch (_) {
         specialObtainables = [];
+      }
+      try {
+        totalMovesCount = (await db.getAllMoves()).length;
+      } catch (_) {
+        totalMovesCount = 0;
+      }
+      try {
+        totalAbilitiesCount = (await db.getAllAbilities()).length;
+      } catch (_) {
+        totalAbilitiesCount = 0;
       }
       sanitizeStructure();
 
@@ -1091,8 +1118,38 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     final dexIndex = userDexes.indexWhere((d) => d.id == dexId);
     if (dexIndex == -1) return;
     final dex = userDexes[dexIndex];
-    dex.ignoredIds.remove(pokemonUniqueId);
-    db.savePokemonStatus(dexId, pokemonUniqueId, isIgnored: false);
+    final baseId = DexLogicHelper.getBaseId(pokemonUniqueId);
+    final isGenderVariant = baseId.endsWith('_m') || baseId.endsWith('_f');
+    final canMatchCanonicalAliases =
+        baseId.isNotEmpty &&
+        !DexLogicHelper.isSecondaryForm(baseId) &&
+        !isGenderVariant &&
+        !baseId.startsWith('move_') &&
+        !baseId.startsWith('ability_') &&
+        !baseId.contains('_special_');
+    final canonical = canMatchCanonicalAliases
+        ? DexLogicHelper.normalizeCanonicalId(baseId)
+        : '';
+
+    final toRemove = <String>{};
+    for (final existing in dex.ignoredIds) {
+      if (existing == pokemonUniqueId || existing == baseId) {
+        toRemove.add(existing);
+      } else if (canMatchCanonicalAliases &&
+          DexLogicHelper.normalizeCanonicalId(existing) == canonical) {
+        toRemove.add(existing);
+      }
+    }
+
+    if (toRemove.isEmpty) {
+      dex.ignoredIds.remove(pokemonUniqueId);
+      db.savePokemonStatus(dexId, pokemonUniqueId, isIgnored: false);
+    } else {
+      dex.ignoredIds.removeWhere(toRemove.contains);
+      for (final removedId in toRemove) {
+        db.savePokemonStatus(dexId, removedId, isIgnored: false);
+      }
+    }
     triggerAutoUpload();
     notifyListeners();
   }
@@ -1332,6 +1389,16 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       specialObtainables = await db.getSpecialObtainables();
     } catch (_) {
       specialObtainables = [];
+    }
+    try {
+      totalMovesCount = (await db.getAllMoves()).length;
+    } catch (_) {
+      totalMovesCount = 0;
+    }
+    try {
+      totalAbilitiesCount = (await db.getAllAbilities()).length;
+    } catch (_) {
+      totalAbilitiesCount = 0;
     }
     sanitizeStructure();
     notifyListeners();

@@ -1,11 +1,24 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pokevault/models/dex_view_models.dart';
 import 'package:pokevault/models/pokemon.dart';
+import 'package:pokevault/models/special_dex_models.dart';
 import 'package:pokevault/models/user_dex.dart';
 import 'package:pokevault/providers/dex_provider.dart';
+import 'package:pokevault/providers/settings_provider.dart';
+import 'package:pokevault/providers/tutorial_provider.dart';
+import 'package:pokevault/screens/desktop_tracker/widgets/dex_selection_modal.dart';
+import 'package:pokevault/screens/desktop_tracker/widgets/persistent_tracker_dock.dart';
+import 'package:pokevault/screens/ignored_list/ignored_list_screen.dart';
 import 'package:pokevault/services/database_service.dart';
 import 'package:pokevault/utils/dex_logic_helper.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../e2e/helpers/e2e_test_helper.dart'
+    show MockSettingsProvider, MockTutorialProvider;
 
 class _MockDatabaseService extends Mock implements DatabaseService {}
 
@@ -311,6 +324,263 @@ void main() {
       );
       final updatedDex = provider.userDexes.firstWhere((d) => d.id == 'cache_dex');
       expect(provider.getDexProgress(updatedDex).totalCount, equals(4));
+    });
+
+    test('restorePokemon removes legacy ignored aliases like 25 when restoring 25_normal', () {
+      final kantoDex = _makeDex(
+        id: 'restore_dex',
+        region: 'kanto',
+        ignoredIds: ['25'],
+      );
+      provider.addUserDexForTesting(kantoDex);
+
+      when(
+        () => mockDb.savePokemonStatus(
+          any(),
+          any(),
+          isIgnored: any(named: 'isIgnored'),
+        ),
+      ).thenAnswer((_) async {});
+
+      expect(DexLogicHelper.isEntryIgnored(kantoDex, '25_normal'), isTrue);
+
+      provider.restorePokemon('restore_dex', '25_normal');
+
+      expect(kantoDex.ignoredIds, isEmpty);
+      expect(DexLogicHelper.isEntryIgnored(kantoDex, '25_normal'), isFalse);
+      verify(
+        () => mockDb.savePokemonStatus('restore_dex', '25', isIgnored: false),
+      ).called(1);
+    });
+
+    test('moves_dex and abilities_dex compute real totalCount and percent instead of 100%', () async {
+      final mockDbWithTotals = _MockDatabaseService();
+      when(() => mockDbWithTotals.getAllPokemon()).thenAnswer((_) async => pokemonList);
+      when(() => mockDbWithTotals.getAllDexOrders()).thenAnswer((_) async => {
+            'kanto': [1, 4, 25],
+            'national_overall': [1, 4, 25, 152],
+          });
+      when(() => mockDbWithTotals.getBallUrls()).thenAnswer((_) async => {});
+      when(() => mockDbWithTotals.getAllRibbons()).thenAnswer((_) async => []);
+      when(() => mockDbWithTotals.getSpecialObtainables()).thenAnswer((_) async => []);
+      when(() => mockDbWithTotals.getAllUserDexes()).thenAnswer((_) async => []);
+      when(() => mockDbWithTotals.getAllFolders()).thenAnswer((_) async => []);
+      when(() => mockDbWithTotals.getStructure()).thenAnswer((_) async => {'root': []});
+      when(() => mockDbWithTotals.saveUserDex(any())).thenAnswer((_) async {});
+      when(() => mockDbWithTotals.getAllMoves()).thenAnswer(
+        (_) async => List.generate(
+          10,
+          (i) => PokeMove(
+            id: i + 1,
+            nameDe: 'Attacke ${i + 1}',
+            nameEn: 'Move ${i + 1}',
+            type: 'normal',
+            power: 40,
+            accuracy: 100,
+            pp: 35,
+            damageClass: 'physical',
+            descDe: '',
+            descEn: '',
+          ),
+        ),
+      );
+      when(() => mockDbWithTotals.getAllAbilities()).thenAnswer(
+        (_) async => List.generate(
+          8,
+          (i) => PokeAbility(
+            id: i + 1,
+            nameDe: 'Fähigkeit ${i + 1}',
+            nameEn: 'Ability ${i + 1}',
+            descDe: '',
+            descEn: '',
+          ),
+        ),
+      );
+
+      final providerWithTotals = DexProvider(databaseService: mockDbWithTotals);
+      addTearDown(providerWithTotals.dispose);
+      await providerWithTotals.initialized;
+
+      final movesDex = _makeDex(
+        id: 'moves_1',
+        region: 'moves_dex',
+        caughtIds: ['move_1', 'move_2'],
+      );
+      final abilitiesDex = _makeDex(
+        id: 'abilities_1',
+        region: 'abilities_dex',
+        caughtIds: ['ability_1', 'ability_2'],
+      );
+      providerWithTotals.addUserDexForTesting(movesDex);
+      providerWithTotals.addUserDexForTesting(abilitiesDex);
+
+      final movesProgress = providerWithTotals.getDexProgress(movesDex);
+      expect(movesProgress.caughtCount, equals(2));
+      expect(movesProgress.totalCount, equals(10));
+      expect(movesProgress.percent, closeTo(0.2, 0.0001));
+
+      final abilitiesProgress = providerWithTotals.getDexProgress(abilitiesDex);
+      expect(abilitiesProgress.caughtCount, equals(2));
+      expect(abilitiesProgress.totalCount, equals(8));
+      expect(abilitiesProgress.percent, closeTo(0.25, 0.0001));
+    });
+
+    test('getDexProgress isolates cache for detached preview UserDex with same ID', () {
+      final localDex = _makeDex(
+        id: 'same_id',
+        region: 'kanto',
+        caughtIds: ['1_normal'],
+      );
+      provider.addUserDexForTesting(localDex);
+
+      expect(provider.getDexProgress(localDex).caughtCount, equals(1));
+
+      final detachedPreviewDex = _makeDex(
+        id: 'same_id',
+        region: 'kanto',
+        caughtIds: ['1_normal', '4_normal'],
+      );
+
+      expect(provider.getDexProgress(detachedPreviewDex).caughtCount, equals(2));
+      expect(provider.getDexProgress(localDex).caughtCount, equals(1));
+    });
+  });
+
+  group('Issue #23 — Widget Consistency Fixes', () {
+    testWidgets('IgnoredListScreen displays and restores legacy ignored IDs like 25 via 25_normal', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      LocaleSettings.setLocaleSync(AppLocale.de);
+
+      final mockDb = _MockDatabaseService();
+      when(() => mockDb.getAllPokemon()).thenAnswer((_) async => [
+            _makePokemon(25, name: 'Pikachu'),
+          ]);
+      when(() => mockDb.getAllDexOrders()).thenAnswer((_) async => {
+            'kanto': [25],
+            'national_overall': [25],
+          });
+      when(() => mockDb.getBallUrls()).thenAnswer((_) async => {});
+      when(() => mockDb.getAllRibbons()).thenAnswer((_) async => []);
+      when(() => mockDb.getSpecialObtainables()).thenAnswer((_) async => []);
+      when(() => mockDb.getAllUserDexes()).thenAnswer((_) async => []);
+      when(() => mockDb.getAllFolders()).thenAnswer((_) async => []);
+      when(() => mockDb.getStructure()).thenAnswer((_) async => {'root': []});
+      when(() => mockDb.saveUserDex(any())).thenAnswer((_) async {});
+      when(
+        () => mockDb.savePokemonStatus(
+          any(),
+          any(),
+          isIgnored: any(named: 'isIgnored'),
+        ),
+      ).thenAnswer((_) async {});
+
+      final realProvider = DexProvider(databaseService: mockDb);
+      addTearDown(realProvider.dispose);
+      await realProvider.initialized;
+
+      final dex = _makeDex(
+        id: 'ign_widget_dex',
+        region: 'kanto',
+        ignoredIds: ['25'],
+      );
+      realProvider.addUserDexForTesting(dex);
+
+      final mockSettings = MockSettingsProvider();
+      when(() => mockSettings.currentLanguage).thenReturn('de');
+      when(() => mockSettings.pokemonLanguage).thenReturn('auto');
+      when(() => mockSettings.effectivePokemonLanguage).thenReturn('de');
+
+      final mockTutorial = MockTutorialProvider();
+      when(() => mockTutorial.hasSeenFeature(any())).thenReturn(true);
+
+      final entry = DexDisplayEntry(
+        pokemon: _makePokemon(25, name: 'Pikachu'),
+        uniqueId: '25_normal',
+        displaySuffix: '',
+        imageUrl: '',
+      );
+
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MultiProvider(
+            providers: [
+              ChangeNotifierProvider<DexProvider>.value(value: realProvider),
+              ChangeNotifierProvider<SettingsProvider>.value(value: mockSettings),
+              ChangeNotifierProvider<TutorialProvider>.value(value: mockTutorial),
+            ],
+            child: MaterialApp(
+              home: IgnoredListScreen(
+                dexId: dex.id,
+                allRawEntries: [entry],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(find.text('Pikachu25'), findsOneWidget);
+      expect(find.text(t.restore_pokemon), findsOneWidget);
+
+      await tester.tap(find.text(t.restore_pokemon));
+      await tester.pump();
+
+      expect(dex.ignoredIds, isEmpty);
+      expect(find.text(t.empty_ignored), findsOneWidget);
+    });
+
+    testWidgets('PersistentTrackerDock shows deduplicated caughtCount instead of raw caughtIds.length', (tester) async {
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      final dex = _makeDex(
+        id: 'dock_dex',
+        title: 'Kanto Dock',
+        region: 'kanto',
+        caughtIds: ['1_normal', '1'],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            bottomNavigationBar: PersistentTrackerDock(
+              activeDex: dex,
+              isScanningActive: true,
+              onOpenHud: () {},
+              onOpenSetup: () {},
+              onTogglePause: () {},
+            ),
+          ),
+        ),
+      );
+
+      final expectedText = t.scanner_dock_target_dex
+          .replaceAll('{title}', 'Kanto Dock')
+          .replaceAll('{count}', '1');
+      expect(find.text(expectedText), findsOneWidget);
+    });
+
+    testWidgets('DexSelectionModal filters out moves_dex and abilities_dex', (tester) async {
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      final dexes = [
+        _makeDex(id: 'd_kanto', title: 'Kanto Dex', region: 'kanto'),
+        _makeDex(id: 'd_moves', title: 'Attacken Dex', region: 'moves_dex'),
+        _makeDex(id: 'd_abilities', title: 'Fähigkeiten Dex', region: 'abilities_dex'),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: DexSelectionModal(
+              userDexes: dexes,
+              selectedDexId: 'd_kanto',
+              onDexSelected: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Kanto Dex'), findsOneWidget);
+      expect(find.text('Attacken Dex'), findsNothing);
+      expect(find.text('Fähigkeiten Dex'), findsNothing);
     });
   });
 }
