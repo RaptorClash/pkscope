@@ -39,6 +39,19 @@ ALOLA_DEXES = [
     "updated_poni_regional",
 ]
 
+CAP_PIKACHU_WORLD_DEXES = [
+    "galar_regional",
+    "isle_of_armor_regional",
+    "crown_tundra_regional",
+    "galar_national",
+    "paldea_regional",
+    "kitakami_regional",
+    "blueberry_regional",
+    "paldea_national",
+]
+
+CAP_PIKACHU_GEN7_DEXES = ALOLA_DEXES + ["alola_national"] + CAP_PIKACHU_WORLD_DEXES
+
 FORM_WHITELIST = {
     "172_spiky-eared": ["updated_johto_regional"],
     "25_cosplay": ["updated_hoenn_regional"],
@@ -47,6 +60,14 @@ FORM_WHITELIST = {
     "25_pop-star": ["updated_hoenn_regional"],
     "25_phd": ["updated_hoenn_regional"],
     "25_libre": ["updated_hoenn_regional"],
+    "25_original-cap": CAP_PIKACHU_GEN7_DEXES,
+    "25_hoenn-cap": CAP_PIKACHU_GEN7_DEXES,
+    "25_sinnoh-cap": CAP_PIKACHU_GEN7_DEXES,
+    "25_unova-cap": CAP_PIKACHU_GEN7_DEXES,
+    "25_kalos-cap": CAP_PIKACHU_GEN7_DEXES,
+    "25_alola-cap": CAP_PIKACHU_GEN7_DEXES,
+    "25_partner-cap": CAP_PIKACHU_GEN7_DEXES,
+    "25_world-cap": CAP_PIKACHU_WORLD_DEXES,
     "25_starter": ["letsgo_kanto_regional"],
     "133_starter": ["letsgo_kanto_regional"],
     "670_eternal": [

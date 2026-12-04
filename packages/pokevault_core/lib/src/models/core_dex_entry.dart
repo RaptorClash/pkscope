@@ -212,8 +212,20 @@ class CoreDexEntryBuilder {
 
   static bool _isNativeRegionalForm(PokemonForm form, String region) {
     if (form.formType != 'regional') return false;
-    if (region.contains('alola') && form.name.contains('alola')) return true;
-    if (region.contains('galar') && form.name.contains('galar')) return true;
+    if ((region.contains('alola') ||
+            region.contains('melemele') ||
+            region.contains('akala') ||
+            region.contains('ulaula') ||
+            region.contains('poni')) &&
+        form.name.contains('alola')) {
+      return true;
+    }
+    if ((region.contains('galar') ||
+            region.contains('isle_of_armor') ||
+            region.contains('crown_tundra')) &&
+        form.name.contains('galar')) {
+      return true;
+    }
     if (region.contains('hisui') && form.name.contains('hisui')) return true;
     if (region.contains('paldea') && form.name.contains('paldea')) return true;
     return false;

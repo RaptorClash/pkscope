@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:pokevault/models/pokemon.dart';
 import 'package:pokevault/models/user_dex.dart';
 import 'package:pokevault/utils/dex_logic_helper.dart';
@@ -112,7 +114,27 @@ void main() {
           minGen: 7,
           imageId: 10094,
           types: const ['electric'],
-          exclusiveRegions: const [],
+          exclusiveRegions: const [
+            'alola_regional',
+            'melemele_regional',
+            'akala_regional',
+            'ulaula_regional',
+            'poni_regional',
+            'updated_alola_regional',
+            'updated_melemele_regional',
+            'updated_akala_regional',
+            'updated_ulaula_regional',
+            'updated_poni_regional',
+            'alola_national',
+            'galar_regional',
+            'isle_of_armor_regional',
+            'crown_tundra_regional',
+            'galar_national',
+            'paldea_regional',
+            'kitakami_regional',
+            'blueberry_regional',
+            'paldea_national',
+          ],
         ),
         PokemonForm(
           name: 'alola-cap',
@@ -120,7 +142,27 @@ void main() {
           minGen: 7,
           imageId: 10099,
           types: const ['electric'],
-          exclusiveRegions: const [],
+          exclusiveRegions: const [
+            'alola_regional',
+            'melemele_regional',
+            'akala_regional',
+            'ulaula_regional',
+            'poni_regional',
+            'updated_alola_regional',
+            'updated_melemele_regional',
+            'updated_akala_regional',
+            'updated_ulaula_regional',
+            'updated_poni_regional',
+            'alola_national',
+            'galar_regional',
+            'isle_of_armor_regional',
+            'crown_tundra_regional',
+            'galar_national',
+            'paldea_regional',
+            'kitakami_regional',
+            'blueberry_regional',
+            'paldea_national',
+          ],
         ),
         PokemonForm(
           name: 'world-cap',
@@ -128,7 +170,16 @@ void main() {
           minGen: 8,
           imageId: 10160,
           types: const ['electric'],
-          exclusiveRegions: const [],
+          exclusiveRegions: const [
+            'galar_regional',
+            'isle_of_armor_regional',
+            'crown_tundra_regional',
+            'galar_national',
+            'paldea_regional',
+            'kitakami_regional',
+            'blueberry_regional',
+            'paldea_national',
+          ],
         ),
         PokemonForm(
           name: 'starter',
@@ -552,6 +603,124 @@ void main() {
           '25_world-cap',
         ]),
       );
+    });
+
+    test('Cap Pikachus are excluded from Lets Go, Hisui & Lumiose, Gen-7 caps included in Alola, and all caps in Galar/Paldea', () {
+      final pikachu = buildPikachu();
+      for (final reg in ['letsgo_kanto_regional', 'hisui_regional', 'lumiose_regional']) {
+        final uids = DexEntryBuilder.buildDisplayEntries(
+          buildDex(region: reg, includeOther: true),
+          [pikachu],
+          const [],
+        ).map((e) => e.uniqueId).toList();
+        expect(uids, isNot(contains('25_original-cap')), reason: '$reg must exclude original-cap');
+        expect(uids, isNot(contains('25_alola-cap')), reason: '$reg must exclude alola-cap');
+        expect(uids, isNot(contains('25_world-cap')), reason: '$reg must exclude world-cap');
+      }
+
+      for (final reg in ['alola_regional', 'updated_alola_regional']) {
+        final uids = DexEntryBuilder.buildDisplayEntries(
+          buildDex(region: reg, includeOther: true),
+          [pikachu],
+          const [],
+        ).map((e) => e.uniqueId).toList();
+        expect(uids, containsAll(['25_original-cap', '25_alola-cap']), reason: '$reg must include Gen 7 caps');
+        expect(uids, isNot(contains('25_world-cap')), reason: '$reg must exclude Gen 8 world-cap');
+      }
+
+      for (final reg in ['galar_regional', 'paldea_regional']) {
+        final uids = DexEntryBuilder.buildDisplayEntries(
+          buildDex(region: reg, includeOther: true),
+          [pikachu],
+          const [],
+        ).map((e) => e.uniqueId).toList();
+        expect(uids, containsAll(['25_original-cap', '25_alola-cap', '25_world-cap']));
+      }
+    });
+
+    test('Sub-region dexes (Melemele, Isle of Armor, Crown Tundra) resolve native regional forms even when includeRegional=false', () {
+      final raticate = buildRaticate();
+      final meowthGalar = Pokemon(
+        id: 52,
+        nameDe: 'Mauzi',
+        nameEn: 'Meowth',
+        hasGenderDifferences: false,
+        genderRate: 4,
+        captureRate: 255,
+        evolutionChainId: 22,
+        eggGroups: const ['field'],
+        weight: 4.2,
+        speed: 90,
+        forms: [
+          PokemonForm(
+            name: 'normal',
+            formType: 'normal',
+            minGen: 1,
+            imageId: 52,
+            types: const ['normal'],
+            exclusiveRegions: const [],
+          ),
+          PokemonForm(
+            name: 'galar',
+            formType: 'regional',
+            minGen: 8,
+            imageId: 10161,
+            types: const ['steel'],
+            exclusiveRegions: const [],
+          ),
+        ],
+      );
+
+      final melemeleUids = DexEntryBuilder.buildDisplayEntries(
+        buildDex(region: 'melemele_regional', includeRegional: false, includeOther: false),
+        [raticate],
+        const [],
+      ).map((e) => e.uniqueId).toList();
+      expect(melemeleUids, equals(['20_alola']));
+
+      for (final galarSub in ['isle_of_armor_regional', 'crown_tundra_regional']) {
+        final uids = DexEntryBuilder.buildDisplayEntries(
+          buildDex(region: galarSub, includeRegional: false, includeOther: false),
+          [meowthGalar],
+          const [],
+        ).map((e) => e.uniqueId).toList();
+        expect(uids, equals(['52_galar']), reason: '$galarSub must pick native Galarian form');
+      }
+    });
+
+    test('assets/db/pokedex.sqlite has exclusive_regions populated for Cap Pikachus excluding Lets Go/Hisui/Lumiose', () async {
+      sqfliteFfiInit();
+      final dbPath = File('assets/db/pokedex.sqlite').absolute.path;
+      final db = await databaseFactoryFfi.openDatabase(
+        dbPath,
+        options: OpenDatabaseOptions(readOnly: true),
+      );
+      try {
+        final rows = await db.query(
+          'forms',
+          columns: ['name', 'form_type', 'min_gen', 'exclusive_regions'],
+          where: 'pokemon_id = 25 AND name LIKE ?',
+          whereArgs: ['%-cap'],
+        );
+        expect(rows.length, equals(8));
+        for (final row in rows) {
+          final name = row['name'] as String;
+          final excl = (row['exclusive_regions'] as String?) ?? '';
+          expect(excl, isNotEmpty, reason: '25_$name must have exclusive_regions');
+          expect(excl, isNot(contains('letsgo_kanto_regional')));
+          expect(excl, isNot(contains('hisui_regional')));
+          expect(excl, isNot(contains('lumiose_regional')));
+          expect(excl, contains('galar_regional'));
+          expect(excl, contains('paldea_regional'));
+          if (name == 'world-cap') {
+            expect(excl, isNot(contains('alola_regional')));
+          } else {
+            expect(excl, contains('alola_regional'));
+          }
+        }
+      } finally {
+        await db.close();
+      }
     });
   });
 }

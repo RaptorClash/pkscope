@@ -1293,6 +1293,12 @@ class DexLogicHelper {
             uidLower.contains('starter'))) {
       return false;
     }
+    if (entry.pokemon.id == 172 &&
+        (formName == 'spiky-eared' ||
+            uidLower.contains('spiky-eared') ||
+            uidLower.contains('spiky_eared'))) {
+      return false;
+    }
     if (entry.pokemon.id == 133 &&
         (formName == 'starter' || uidLower.contains('starter'))) {
       return false;

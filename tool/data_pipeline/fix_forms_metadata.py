@@ -30,8 +30,7 @@ def compute_updates(row):
     elif "totem" in name:
         new_form_type = "other"
 
-    if f"{pokemon_id}_{name}" in FORM_WHITELIST:
-        new_exclusive = ",".join(FORM_WHITELIST[f"{pokemon_id}_{name}"])
+    new_exclusive = ",".join(FORM_WHITELIST.get(f"{pokemon_id}_{name}", []))
 
     if "alola" in name and name != "alola-cap":
         new_min_gen = max(new_min_gen, 7)

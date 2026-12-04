@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -14,6 +16,9 @@ import 'package:pokevault/models/user_dex.dart';
 import 'package:pokevault/providers/dex_provider.dart';
 import 'package:pokevault/providers/settings_provider.dart';
 import 'package:pokevault/providers/tutorial_provider.dart';
+import 'package:pokevault/screens/dex/dex_box_view.dart';
+import 'package:pokevault/screens/dex/dex_list_view.dart';
+import 'package:pokevault/screens/dex/widgets/box_view/dex_box_slot_item.dart';
 import 'package:pokevault/screens/pokemon_info/widgets/pokemon_info_widgets.dart';
 import 'package:pokevault/screens/settings/widgets/misc_settings_cards.dart';
 import 'package:pokevault/services/database_service.dart';
@@ -37,6 +42,86 @@ class _MockPathProviderPlatform extends Fake
 }
 
 class _MockDexProvider extends Mock implements DexProvider {}
+
+class _TestBoxActionDelegate extends BoxActionDelegate {
+  @override
+  void onSelectionChanged(int boxIndex, int itemIndex) {}
+
+  @override
+  void onInsertPokemon(int boxIndex, int insertIndex) {}
+
+  @override
+  void onMovePokemon(String sourceUniqueId, int targetBoxIndex, int targetIndex) {}
+
+  @override
+  void onSwapPokemon(String sourceUniqueId, int targetBoxIndex, int targetIndex) {}
+
+  @override
+  void onMovePokemonWithSource(String sourceUniqueId, int targetBoxIndex, int targetIndex, int? sourceBoxIndex, int? sourceSlotIndex) {}
+
+  @override
+  void onSwapPokemonWithSource(String sourceUniqueId, int targetBoxIndex, int targetIndex, int? sourceBoxIndex, int? sourceSlotIndex) {}
+
+  @override
+  void onMoveMultiplePokemon(List<String> sourceUniqueIds, int targetBoxIndex, int targetIndex) {}
+
+  @override
+  void onInfoScreenReturned() {}
+}
+
+class _TestHttpClient extends Fake implements HttpClient {
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async => _TestHttpClientRequest();
+}
+
+class _TestHttpClientRequest extends Fake implements HttpClientRequest {
+  @override
+  final HttpHeaders headers = _TestHttpHeaders();
+
+  @override
+  Future<HttpClientResponse> close() async => _TestHttpClientResponse();
+}
+
+class _TestHttpHeaders extends Fake implements HttpHeaders {
+  @override
+  void set(String name, Object value, {bool preserveHeaderCase = false}) {}
+}
+
+class _TestHttpClientResponse extends Fake implements HttpClientResponse {
+  @override
+  int get statusCode => 200;
+
+  @override
+  int get contentLength => _transparentPng.length;
+
+  @override
+  HttpClientResponseCompressionState get compressionState =>
+      HttpClientResponseCompressionState.notCompressed;
+
+  @override
+  StreamSubscription<List<int>> listen(
+    void Function(List<int> event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) {
+    return Stream<List<int>>.fromIterable([_transparentPng]).listen(
+      onData,
+      onError: onError,
+      onDone: onDone,
+      cancelOnError: cancelOnError,
+    );
+  }
+}
+
+final Uint8List _transparentPng = Uint8List.fromList(<int>[
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49,
+  0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06,
+  0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44,
+  0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00, 0x01, 0x0D,
+  0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42,
+  0x60, 0x82,
+]);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -358,6 +443,332 @@ void main() {
       await tester.tap(shinySwitchFinder);
       await tester.pumpAndSettle();
       verify(() => mockDex.toggleShiny('hgss_dex', '172_spiky-eared', targetState: true)).called(1);
+    });
+
+    testWidgets('PokemonStatusTogglesWidget allows unchecking an already-shiny locked entry when override is false', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'allowShinyLockOverride': false,
+        'language': 'de',
+      });
+      final settings = SettingsProvider();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+
+      final mockDex = _MockDexProvider();
+      final dex = UserDex(
+        id: 'hgss_dex',
+        title: 'HGSS',
+        region: 'updated_johto_regional',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: true,
+        isShinyDex: false,
+      );
+      when(() => mockDex.userDexes).thenReturn([dex]);
+      when(() => mockDex.toggleShiny(any(), any(), targetState: any(named: 'targetState')))
+          .thenReturn(null);
+
+      final pichu = buildSpikyPichu();
+      final spikyEntry = DexDisplayEntry(
+        pokemon: pichu,
+        uniqueId: '172_spiky-eared',
+        displaySuffix: ' (Strubbelohr)',
+        imageUrl: 'https://example.com/172-spiky-eared.png',
+        form: pichu.forms[1],
+      );
+
+      final caughtKey = GlobalKey();
+      final shinyKey = GlobalKey();
+      final alphaKey = GlobalKey();
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<DexProvider>.value(value: mockDex),
+            ChangeNotifierProvider<SettingsProvider>.value(value: settings),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: PokemonStatusTogglesWidget(
+                  dexId: dex.id,
+                  entry: spikyEntry,
+                  isCaught: true,
+                  isShiny: true,
+                  isAlpha: false,
+                  provider: mockDex,
+                  caughtStatusKey: caughtKey,
+                  shinyStatusKey: shinyKey,
+                  alphaToggleKey: alphaKey,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final shinySwitchFinder = find.descendant(
+        of: find.byKey(shinyKey),
+        matching: find.byType(SwitchListTile),
+      );
+      final switchWidget = tester.widget<SwitchListTile>(shinySwitchFinder);
+      expect(switchWidget.value, isTrue);
+      expect(switchWidget.onChanged, isNotNull);
+
+      await tester.tap(shinySwitchFinder);
+      await tester.pumpAndSettle();
+      verify(() => mockDex.toggleShiny('hgss_dex', '172_spiky-eared', targetState: false)).called(1);
+    });
+
+    testWidgets('PokemonStatusTogglesWidget disables Caught switch in Shiny Dex when locked & uncaught, but allows unchecking when already caught', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'allowShinyLockOverride': false,
+        'language': 'de',
+      });
+      final settings = SettingsProvider();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+
+      final mockDex = _MockDexProvider();
+      final shinyDex = UserDex(
+        id: 'hgss_shiny_dex',
+        title: 'HGSS Shiny',
+        region: 'updated_johto_regional',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: true,
+        isShinyDex: true,
+      );
+      when(() => mockDex.userDexes).thenReturn([shinyDex]);
+      when(() => mockDex.togglePokemon(any(), any(), targetState: any(named: 'targetState')))
+          .thenReturn(null);
+
+      final pichu = buildSpikyPichu();
+      final spikyEntry = DexDisplayEntry(
+        pokemon: pichu,
+        uniqueId: '172_spiky-eared',
+        displaySuffix: ' (Strubbelohr)',
+        imageUrl: 'https://example.com/172-spiky-eared.png',
+        form: pichu.forms[1],
+      );
+
+      // Case 1: uncaught & blocked -> Caught switch disabled
+      final caughtKey1 = GlobalKey();
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<DexProvider>.value(value: mockDex),
+            ChangeNotifierProvider<SettingsProvider>.value(value: settings),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: PokemonStatusTogglesWidget(
+                  dexId: shinyDex.id,
+                  entry: spikyEntry,
+                  isCaught: false,
+                  isShiny: false,
+                  isAlpha: false,
+                  provider: mockDex,
+                  caughtStatusKey: caughtKey1,
+                  shinyStatusKey: GlobalKey(),
+                  alphaToggleKey: GlobalKey(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final caughtSwitch1 = tester.widget<SwitchListTile>(
+        find.descendant(of: find.byKey(caughtKey1), matching: find.byType(SwitchListTile)),
+      );
+      expect(caughtSwitch1.onChanged, isNull);
+
+      // Case 2: already caught & override disabled -> Caught switch enabled to uncheck
+      final caughtKey2 = GlobalKey();
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<DexProvider>.value(value: mockDex),
+            ChangeNotifierProvider<SettingsProvider>.value(value: settings),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: PokemonStatusTogglesWidget(
+                  dexId: shinyDex.id,
+                  entry: spikyEntry,
+                  isCaught: true,
+                  isShiny: true,
+                  isAlpha: false,
+                  provider: mockDex,
+                  caughtStatusKey: caughtKey2,
+                  shinyStatusKey: GlobalKey(),
+                  alphaToggleKey: GlobalKey(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final caughtSwitchFinder2 = find.descendant(
+        of: find.byKey(caughtKey2),
+        matching: find.byType(SwitchListTile),
+      );
+      final caughtSwitch2 = tester.widget<SwitchListTile>(caughtSwitchFinder2);
+      expect(caughtSwitch2.value, isTrue);
+      expect(caughtSwitch2.onChanged, isNotNull);
+
+      await tester.tap(caughtSwitchFinder2);
+      await tester.pumpAndSettle();
+      verify(() => mockDex.togglePokemon('hgss_shiny_dex', '172_spiky-eared', targetState: false)).called(1);
+    });
+
+    testWidgets('DexListView & DexBoxSlotItem allow unchecking already-caught locked entries in Shiny Dex when override is false', (tester) async {
+      await HttpOverrides.runZoned(() async {
+        SharedPreferences.setMockInitialValues({
+          'allowShinyLockOverride': false,
+          'language': 'de',
+        });
+        final settings = SettingsProvider();
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+
+        final mockDex = _MockDexProvider();
+        when(() => mockDex.togglePokemon(any(), any(), targetState: any(named: 'targetState')))
+            .thenReturn(null);
+
+        final pichu = buildSpikyPichu();
+        final spikyEntry = DexDisplayEntry(
+          pokemon: pichu,
+          uniqueId: '172_spiky-eared',
+          displaySuffix: ' (Strubbelohr)',
+          imageUrl: 'https://example.com/172-spiky-eared.png',
+          form: pichu.forms[1],
+        );
+
+        final shinyDexWithCaught = UserDex(
+          id: 'hgss_shiny_caught',
+          title: 'HGSS Shiny',
+          region: 'updated_johto_regional',
+          includeGenders: false,
+          includeRegional: false,
+          includeMega: false,
+          includeGMax: false,
+          includeOther: true,
+          isShinyDex: true,
+          caughtIds: ['172_spiky-eared'],
+          shinyIds: ['172_spiky-eared'],
+        );
+
+        // 1. DexListView: caught locked entry CAN be tapped to uncheck
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: [
+              ChangeNotifierProvider<DexProvider>.value(value: mockDex),
+              ChangeNotifierProvider<SettingsProvider>.value(value: settings),
+            ],
+            child: MaterialApp(
+              home: Scaffold(
+                body: DexListView(
+                  displayList: [spikyEntry],
+                  liveDex: shinyDexWithCaught,
+                  provider: mockDex,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.tap(find.byType(InkWell).first);
+        await tester.pump();
+        verify(() => mockDex.togglePokemon('hgss_shiny_caught', '172_spiky-eared')).called(1);
+
+        // 2. DexBoxSlotItem: caught locked entry CAN be tapped to uncheck
+        final box = BoxData('Box 1', 'updated_johto_regional', [spikyEntry], 6);
+        final pageController = PageController();
+        addTearDown(pageController.dispose);
+
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: [
+              ChangeNotifierProvider<DexProvider>.value(value: mockDex),
+              ChangeNotifierProvider<SettingsProvider>.value(value: settings),
+            ],
+            child: MaterialApp(
+              home: Scaffold(
+                body: SizedBox(
+                  width: 120,
+                  height: 120,
+                  child: DexBoxSlotItem(
+                    entry: spikyEntry,
+                    index: 0,
+                    boxIndex: 0,
+                    box: box,
+                    boxes: [box],
+                    boxOrderedEntries: [spikyEntry],
+                    liveDex: shinyDexWithCaught,
+                    provider: mockDex,
+                    pageController: pageController,
+                    isEditMode: false,
+                    selectedForEdit: const {},
+                    highlightedIds: const {},
+                    isSearchActive: false,
+                    actionDelegate: _TestBoxActionDelegate(),
+                    isDragging: false,
+                    draggedMultiIds: const [],
+                    hoveredSlotIndex: null,
+                    hoveredBoxIndex: null,
+                    hoveredIsEdge: false,
+                    onHoverChanged: (_, _, _) {},
+                    onDragStateChanged: (_, _) {},
+                    onStopEdgeScroll: () {},
+                    getSelectedPokemonIds: () => const [],
+                    screenWidth: 400,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.tap(find.byType(InkWell).first);
+        await tester.pump();
+        verify(() => mockDex.togglePokemon('hgss_shiny_caught', '172_spiky-eared')).called(1);
+      }, createHttpClient: (_) => _TestHttpClient());
+    });
+  });
+
+  group('DB Deployment Version & Spiky-eared Pichu Alpha Exclusion (TDD)', () {
+    test('DatabaseService.currentAppDbVersion is bumped to at least 31 for updated pokedex.sqlite', () {
+      expect(DatabaseService.currentAppDbVersion, greaterThanOrEqualTo(31));
+    });
+
+    test('DexLogicHelper.isAlphaEligible returns false for 172_spiky-eared and true for normal 172 Pichu', () async {
+      final pichu = buildSpikyPichu();
+      final normalEntry = DexDisplayEntry(
+        pokemon: pichu,
+        uniqueId: '172_normal',
+        displaySuffix: '',
+        imageUrl: 'https://example.com/172.png',
+        form: pichu.forms[0],
+      );
+      final spikyEntry = DexDisplayEntry(
+        pokemon: pichu,
+        uniqueId: '172_spiky-eared',
+        displaySuffix: ' (Strubbelohr)',
+        imageUrl: 'https://example.com/172-spiky-eared.png',
+        form: pichu.forms[1],
+      );
+
+      expect(await DexLogicHelper.isAlphaEligible(normalEntry), isTrue);
+      expect(await DexLogicHelper.isAlphaEligible(spikyEntry), isFalse);
     });
   });
 }

@@ -304,6 +304,9 @@ class PokemonStatusTogglesWidget extends StatelessWidget {
         allowOverride = context.watch<SettingsProvider>().allowShinyLockOverride;
       } catch (_) {}
       final isBlocked = isLocked && !allowOverride;
+      final isShinyBlocked = isBlocked && !isShiny;
+      final isCaughtBlocked =
+          (dex?.isShinyDex ?? false) && isBlocked && !isCaught;
 
       return Column(
         children: [
@@ -316,7 +319,13 @@ class PokemonStatusTogglesWidget extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               subtitle: Text(
-                t.mark_as_caught,
+                isCaughtBlocked
+                    ? ShinyLockService.getShinyLockReason(
+                        entry,
+                        dexRegion: dex?.region,
+                        lang: LocaleSettings.currentLocale.languageCode,
+                      )
+                    : t.mark_as_caught,
               ),
               secondary: Icon(
                 Icons.catching_pokemon,
@@ -324,9 +333,15 @@ class PokemonStatusTogglesWidget extends StatelessWidget {
               ),
               value: isCaught,
               activeThumbColor: Colors.green,
-              onChanged: (val) {
-                provider.togglePokemon(dexId, entry.uniqueId, targetState: val);
-              },
+              onChanged: isCaughtBlocked
+                  ? null
+                  : (val) {
+                      provider.togglePokemon(
+                        dexId,
+                        entry.uniqueId,
+                        targetState: val,
+                      );
+                    },
             ),
           ),
           Card(
@@ -386,9 +401,9 @@ class PokemonStatusTogglesWidget extends StatelessWidget {
                     ? Colors.red
                     : (isShiny ? Colors.amber : Colors.grey),
               ),
-              value: isBlocked ? false : isShiny,
+              value: isShiny,
               activeThumbColor: Colors.amber,
-              onChanged: isBlocked
+              onChanged: isShinyBlocked
                   ? null
                   : (val) {
                       provider.toggleShiny(

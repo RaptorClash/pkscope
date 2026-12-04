@@ -91,8 +91,20 @@ class DexEntryBuilder {
 
     bool isNativeRegionalForm(PokemonForm f, String region) {
       if (f.formType != 'regional') return false;
-      if (region.contains('alola') && f.name.contains('alola')) return true;
-      if (region.contains('galar') && f.name.contains('galar')) return true;
+      if ((region.contains('alola') ||
+              region.contains('melemele') ||
+              region.contains('akala') ||
+              region.contains('ulaula') ||
+              region.contains('poni')) &&
+          f.name.contains('alola')) {
+        return true;
+      }
+      if ((region.contains('galar') ||
+              region.contains('isle_of_armor') ||
+              region.contains('crown_tundra')) &&
+          f.name.contains('galar')) {
+        return true;
+      }
       if (region.contains('hisui') && f.name.contains('hisui')) return true;
       if (region.contains('paldea') && f.name.contains('paldea')) return true;
       return false;

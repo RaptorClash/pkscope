@@ -62,7 +62,11 @@ void main() {
           minGen: 7,
           imageId: 10094,
           types: const ['electric'],
-          exclusiveRegions: const [],
+          exclusiveRegions: const [
+            'alola_regional',
+            'galar_regional',
+            'paldea_regional',
+          ],
         ),
         PokemonForm(
           name: 'cosplay',
@@ -135,6 +139,98 @@ void main() {
           .toList();
 
       expect(uids, containsAll(['172_spiky-eared', '25_original-cap', '25_cosplay']));
+    });
+
+    test('excludes exclusiveRegions Cap Pikachu from Lets Go, Hisui, and Lumiose and resolves sub-region native regional forms', () {
+      final meowth = Pokemon(
+        id: 52,
+        nameDe: 'Mauzi',
+        nameEn: 'Meowth',
+        names: const {'de': 'Mauzi', 'en': 'Meowth'},
+        hasGenderDifferences: false,
+        genderRate: 4,
+        captureRate: 255,
+        evolutionChainId: 22,
+        eggGroups: const ['field'],
+        weight: 4.2,
+        speed: 90,
+        forms: [
+          PokemonForm(
+            name: 'normal',
+            formType: 'normal',
+            minGen: 1,
+            imageId: 52,
+            types: const ['normal'],
+            exclusiveRegions: const [],
+          ),
+          PokemonForm(
+            name: 'alola',
+            formType: 'regional',
+            minGen: 7,
+            imageId: 10107,
+            types: const ['dark'],
+            exclusiveRegions: const [],
+          ),
+          PokemonForm(
+            name: 'galar',
+            formType: 'regional',
+            minGen: 8,
+            imageId: 10161,
+            types: const ['steel'],
+            exclusiveRegions: const [],
+          ),
+        ],
+      );
+
+      for (final reg in ['letsgo_kanto_regional', 'hisui_regional', 'lumiose_regional']) {
+        final dex = UserDex(
+          id: reg,
+          title: reg,
+          region: reg,
+          includeGenders: false,
+          includeRegional: false,
+          includeMega: false,
+          includeGMax: false,
+          includeOther: true,
+          isShinyDex: false,
+        );
+        final uids = CoreDexEntryBuilder.buildEntries(dex, [pikachu])
+            .map((e) => e.uniqueId)
+            .toList();
+        expect(uids, isNot(contains('25_original-cap')), reason: '$reg must exclude original-cap');
+      }
+
+      final melemeleDex = UserDex(
+        id: 'melemele',
+        title: 'Melemele',
+        region: 'melemele_regional',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      );
+      expect(
+        CoreDexEntryBuilder.buildEntries(melemeleDex, [meowth]).map((e) => e.uniqueId).toList(),
+        equals(['52_alola']),
+      );
+
+      final crownTundraDex = UserDex(
+        id: 'crown',
+        title: 'Crown Tundra',
+        region: 'crown_tundra_regional',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      );
+      expect(
+        CoreDexEntryBuilder.buildEntries(crownTundraDex, [meowth]).map((e) => e.uniqueId).toList(),
+        equals(['52_galar']),
+      );
     });
   });
 }
