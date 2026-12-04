@@ -10,6 +10,8 @@ class Gen6ShinyGuide extends StatelessWidget {
   final String title;
   final Future<void> Function(String) onLaunchUrl;
   final Widget? extraAction;
+  final String? editionFilter;
+  final bool initiallyExpanded;
 
   const Gen6ShinyGuide({
     super.key,
@@ -18,6 +20,8 @@ class Gen6ShinyGuide extends StatelessWidget {
     required this.title,
     required this.onLaunchUrl,
     this.extraAction,
+    this.editionFilter,
+    this.initiallyExpanded = false,
   });
 
   @override
@@ -157,17 +161,17 @@ class Gen6ShinyGuide extends StatelessWidget {
           if (isBreedableThisGen) {
             content.add(buildInfoBox(Icons.egg_alt, 'shiny_gen6_masuda_title', 'shiny_gen6_masuda_desc', Colors.purple));
           }
-          if (hasFriendSafari && !shinyCategories.contains('legendary_mythical')) {
+          if (hasFriendSafari && editionFilter != 'oras' && !shinyCategories.contains('legendary_mythical')) {
             content.add(buildInfoBox(Icons.people_alt, 'shiny_gen6_friendsafari_title', 'shiny_gen6_friendsafari_desc', Colors.pink));
           }
-          if (hasORASGrassEncounter && !shinyCategories.contains('legendary_mythical')) {
+          if (hasORASGrassEncounter && editionFilter != 'xy' && !shinyCategories.contains('legendary_mythical')) {
             content.add(buildInfoBox(Icons.screen_search_desktop, 'shiny_gen6_dexnav_title', 'shiny_gen6_dexnav_desc', Colors.orange));
             content.add(buildLinkBtn(Icons.forum, 'shiny_gen6_dexnav_link_reddit', 'https://www.reddit.com/r/ShinyPokemon/comments/1i8rjzm/talk_oras_dexnav_survival_guide_how_to_chain_what/'));
             content.add(buildLinkBtn(Icons.play_circle_filled, 'shiny_gen6_dexnav_link_yt', 'https://www.youtube.com/watch?v=acqLZJjAGGk'));
             content.add(buildLinkBtn(Icons.forum, 'shiny_gen6_dexnav_link_pokecomm', 'https://www.pokecommunity.com/threads/dexnav-shiny-chaining-and-perfect-iv-guide-updated-v-1.340264/'));
             content.add(const SizedBox(height: 8));
           }
-          if (hasXYGrassEncounter && !shinyCategories.contains('legendary_mythical')) {
+          if (hasXYGrassEncounter && editionFilter != 'oras' && !shinyCategories.contains('legendary_mythical')) {
             content.add(buildInfoBox(Icons.radar, 'shiny_gen6_radar_title', 'shiny_gen6_radar_desc', Colors.blue));
             content.add(buildLinkBtn(Icons.play_circle_filled, 'shiny_gen6_radar_link_yt', 'https://www.youtube.com/watch?v=oP4hDHPA8Cg'));
             content.add(buildLinkBtn(Icons.insert_chart_outlined, 'shiny_gen6_radar_link_slides', 'https://docs.google.com/presentation/d/1lg-wfWoBa7etT4Yd4jFOP4Z979Qr9-q_w0t6liFeftc/pub?slide=id.g2094469701_4_440'));
@@ -186,7 +190,9 @@ class Gen6ShinyGuide extends StatelessWidget {
           if (isStaticOrGift && id != 143) {
             content.add(buildInfoBox(Icons.restart_alt, 'shiny_gen6_sr_title', 'shiny_gen6_sr_desc', Colors.deepPurple));
           }
-          if (hasORASGrassEncounter || hasXYGrassEncounter || hasFishingEncounter) {
+          if ((hasORASGrassEncounter && editionFilter != 'xy') ||
+              (hasXYGrassEncounter && editionFilter != 'oras') ||
+              hasFishingEncounter) {
             content.add(buildLinkBtn(Icons.language, 'shiny_gen6_chaining_link_wiki', 'https://www.pokewiki.de/Shiny-Chaining'));
           }
         }
@@ -197,6 +203,8 @@ class Gen6ShinyGuide extends StatelessWidget {
         }
 
         return ExpansionTile(
+          key: ValueKey('gen6_$initiallyExpanded'),
+          initiallyExpanded: initiallyExpanded,
           title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
           children: [
             Padding(

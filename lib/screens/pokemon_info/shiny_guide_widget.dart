@@ -1,8 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../models/dex_view_models.dart';
+import '../../models/user_dex.dart';
+import '../../providers/dex_provider.dart';
 import '../../i18n/strings.g.dart';
 import '../../utils/notification_helper.dart';
+import '../../utils/shiny_hunt_odds_helper.dart';
 import '../../utils/shiny_logic_helper.dart';
 import '../../services/database_service.dart';
 import '../../services/shiny_lock_service.dart';
@@ -37,6 +41,7 @@ class _ShinyGuideWidgetState extends State<ShinyGuideWidget> {
   late int _selectedLevel;
   List<String> _shinyCategories = [];
   bool _isLoading = true;
+  bool _showAllGenerations = false;
 
   @override
   void initState() {
@@ -202,303 +207,358 @@ class _ShinyGuideWidgetState extends State<ShinyGuideWidget> {
     ];
 
     final isLocked = ShinyLockService.isShinyLocked(widget.entry);
+
+    UserDex? currentDex;
+    try {
+      final dexProvider = Provider.of<DexProvider>(context, listen: false);
+      currentDex = dexProvider.userDexes.where((d) => d.id == widget.dexId).firstOrNull;
+    } catch (_) {}
+
+    final dexCtx = currentDex != null
+        ? ShinyHuntOddsHelper.getDexGameContext(currentDex.region)
+        : null;
+    final isFiltered = dexCtx != null && dexCtx.isRegional && !_showAllGenerations;
+    final editionFilter = isFiltered ? dexCtx.editionKey : null;
+
+    final visibleGenerations = generations.where((gen) {
+      if (!_shouldShowGen(gen)) return false;
+      if (isFiltered && !dexCtx.generations.contains(gen)) return false;
+      return true;
+    }).toList();
+
     if (!isLocked && !generations.any(_shouldShowGen)) return const SizedBox.shrink();
 
+    final autoExpandSingleGen = isFiltered && visibleGenerations.length == 1;
     List<Widget> genTiles = [];
 
-    for (double gen in generations) {
-      if (_shouldShowGen(gen)) {
-        String titleKey;
-        String fallbackTitle;
-        if (gen == 7.5) {
-          titleKey = 'shiny_guide_gen7_5';
-          fallbackTitle = 'Generation 7.5';
-        } else if (gen == 8.5) {
-          titleKey = 'shiny_guide_gen8_5';
-          fallbackTitle = 'Generation 8.5';
-        } else if (gen == 9.5) {
-          titleKey = 'shiny_guide_gen9_5';
-          fallbackTitle = 'Generation 9.5';
-        } else {
-          titleKey = 'shiny_guide_gen${gen.toInt()}';
-          fallbackTitle = 'Generation ${gen.toInt()}';
-        }
+    for (double gen in visibleGenerations) {
+      String titleKey;
+      String fallbackTitle;
+      if (gen == 7.5) {
+        titleKey = 'shiny_guide_gen7_5';
+        fallbackTitle = 'Generation 7.5';
+      } else if (gen == 8.5) {
+        titleKey = 'shiny_guide_gen8_5';
+        fallbackTitle = 'Generation 8.5';
+      } else if (gen == 9.5) {
+        titleKey = 'shiny_guide_gen9_5';
+        fallbackTitle = 'Generation 9.5';
+      } else {
+        titleKey = 'shiny_guide_gen${gen.toInt()}';
+        fallbackTitle = 'Generation ${gen.toInt()}';
+      }
 
-        String resolvedTitle = (t[titleKey] ?? titleKey) != titleKey
-            ? (t[titleKey] ?? titleKey)
-            : fallbackTitle;
+      String resolvedTitle = (t[titleKey] ?? titleKey) != titleKey
+          ? (t[titleKey] ?? titleKey)
+          : fallbackTitle;
 
-        if (gen == 1.0) {
-          final isTowerGhost = [92, 93, 104, 105].contains(widget.entry.pokemon.id);
-          List<Widget> gen1Actions = [];
-          if (isTowerGhost) {
-            gen1Actions.add(_buildStartHuntButton(
-              context,
-              1.0,
-              method: 'Pokémon-Turm / Silph Scope',
-              baseOdds: 8192.0,
-              game: 'Rot / Blau / Gelb',
-              buttonLabel: t.shiny_hunt_start_silph_scope,
-            ));
-            gen1Actions.add(const SizedBox(height: 8));
-          }
+      if (gen == 1.0) {
+        final isTowerGhost = [92, 93, 104, 105].contains(widget.entry.pokemon.id);
+        List<Widget> gen1Actions = [];
+        if (isTowerGhost) {
           gen1Actions.add(_buildStartHuntButton(
             context,
             1.0,
+            method: 'Pokémon-Turm / Silph Scope',
+            baseOdds: 8192.0,
             game: 'Rot / Blau / Gelb',
+            buttonLabel: t.shiny_hunt_start_silph_scope,
           ));
-
-          genTiles.add(
-            ExpansionTile(
-              title: Text(
-                resolvedTitle,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Gen1ShinyGuide(
-                    pokemon: widget.entry.pokemon,
-                    shinyCategories: _shinyCategories,
-                    initialLevel: _selectedLevel,
-                    onLaunchUrl: _launchURL,
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: Column(children: gen1Actions),
-                ),
-              ],
-            ),
-          );
-        } else if (gen == 2.0) {
-          final isBaby = widget.entry.pokemon.id <= 251 && ShinyLogicHelper.isBaby(widget.entry.pokemon.id);
-          final isBreedable = widget.entry.pokemon.id <= 251 &&
-              (ShinyLogicHelper.isBreedable(widget.entry.pokemon) || ShinyLogicHelper.isBaby(widget.entry.pokemon.id));
-          List<Widget> gen2Actions = [];
-          if (isBaby) {
-            gen2Actions.add(_buildStartHuntButton(
-              context,
-              2.0,
-              method: 'Kurioses Ei / Odd Egg (Kristall)',
-              baseOdds: 100.0 / 14.0,
-              buttonLabel: t.shiny_hunt_start_odd_egg,
-            ));
-            gen2Actions.add(const SizedBox(height: 8));
-          }
-          if (isBreedable) {
-            gen2Actions.add(_buildStartHuntButton(
-              context,
-              2.0,
-              method: 'Shiny-Zucht / Ditto-Glitch',
-              baseOdds: 64.0,
-              buttonLabel: t.shiny_hunt_start_ditto_glitch,
-            ));
-            gen2Actions.add(const SizedBox(height: 8));
-          }
-          gen2Actions.add(_buildStartHuntButton(context, 2.0));
-
-          genTiles.add(
-            ExpansionTile(
-              title: Text(
-                resolvedTitle,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Gen2ShinyGuide(
-                    pokemon: widget.entry.pokemon,
-                    dexId: widget.dexId,
-                    onLaunchUrl: _launchURL,
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: Column(children: gen2Actions),
-                ),
-              ],
-            ),
-          );
-        } else if (gen == 3.0) {
-          genTiles.add(
-            ExpansionTile(
-              title: Text(
-                resolvedTitle,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Gen3ShinyGuide(onLaunchUrl: _launchURL),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: _buildStartHuntButton(context, 3.0),
-                ),
-              ],
-            ),
-          );
-        } else if (gen == 4.0) {
-          final id = widget.entry.pokemon.id;
-          final isHgssStarter = id == 152 || id == 155 || id == 158;
-          final hasGenderVariation = widget.entry.pokemon.genderRate > 0 &&
-              widget.entry.pokemon.genderRate < 8 &&
-              !_shinyCategories.contains('legendary_mythical');
-
-          List<Widget> gen4Actions = [];
-          if (isHgssStarter) {
-            gen4Actions.add(_buildStartHuntButton(
-              context,
-              4.0,
-              method: 'HGSS Starter Soft Reset',
-              baseOdds: 8192.0,
-              spawns: 3,
-              game: 'HeartGold / SoulSilver',
-              buttonLabel: t.shiny_hunt_start_hgss_starters,
-            ));
-            gen4Actions.add(const SizedBox(height: 8));
-          }
-          if (hasGenderVariation) {
-            gen4Actions.add(_buildStartHuntButton(
-              context,
-              4.0,
-              method: 'Cute Charm Glitch',
-              baseOdds: 100.0 / 21.34,
-              buttonLabel: t.shiny_hunt_start_ccg,
-            ));
-            gen4Actions.add(const SizedBox(height: 8));
-          }
-          gen4Actions.add(_buildStartHuntButton(context, 4.0));
-
-          genTiles.add(
-            Gen4ShinyGuide(
-              pokemon: widget.entry.pokemon,
-              shinyCategories: _shinyCategories,
-              title: resolvedTitle,
-              onLaunchUrl: _launchURL,
-              extraAction: Column(children: gen4Actions),
-            ),
-          );
-        } else if (gen == 5.0) {
-          genTiles.add(
-            Gen5ShinyGuide(
-              pokemon: widget.entry.pokemon,
-              shinyCategories: _shinyCategories,
-              title: resolvedTitle,
-              onLaunchUrl: _launchURL,
-              extraAction: _buildStartHuntButton(context, 5.0),
-            ),
-          );
-        } else if (gen == 6.0) {
-          genTiles.add(
-            Gen6ShinyGuide(
-              pokemon: widget.entry.pokemon,
-              shinyCategories: _shinyCategories,
-              title: resolvedTitle,
-              onLaunchUrl: _launchURL,
-              extraAction: _buildStartHuntButton(context, 6.0),
-            ),
-          );
-        } else if (gen == 7.0) {
-          final isPartnerCap = ShinyLogicHelper.isPartnerCapPikachu(widget.entry);
-          final extraAction = isPartnerCap
-              ? _buildStartHuntButton(
-                  context,
-                  7.0,
-                  method: 'Soft Reset (QR-Code Pikachu-Tal)',
-                  game: 'Ultra Sonne / Ultra Mond',
-                  baseOdds: 4096.0,
-                )
-              : _buildStartHuntButton(context, 7.0);
-          genTiles.add(
-            Gen7ShinyGuide(
-              pokemon: widget.entry.pokemon,
-              shinyCategories: _shinyCategories,
-              title: resolvedTitle,
-              onLaunchUrl: _launchURL,
-              extraAction: extraAction,
-              entry: widget.entry,
-            ),
-          );
-        } else if (gen == 7.5) {
-          genTiles.add(
-            Gen75ShinyGuide(
-              pokemon: widget.entry.pokemon,
-              shinyCategories: _shinyCategories,
-              title: resolvedTitle,
-              onLaunchUrl: _launchURL,
-              extraAction: _buildStartHuntButton(
-                context,
-                7.5,
-                game: "Let's Go, Pikachu! / Evoli!",
-              ),
-            ),
-          );
-        } else if (gen == 8.0) {
-          genTiles.add(
-            Gen8ShinyGuide(
-              pokemon: widget.entry.pokemon,
-              shinyCategories: _shinyCategories,
-              title: resolvedTitle,
-              onLaunchUrl: _launchURL,
-              extraAction: _buildStartHuntButton(
-                context,
-                8.0,
-                game: 'Schwert / Schild',
-              ),
-            ),
-          );
-        } else if (gen == 8.5) {
-          genTiles.add(
-            Gen85ShinyGuide(
-              pokemon: widget.entry.pokemon,
-              shinyCategories: _shinyCategories,
-              title: resolvedTitle,
-              onLaunchUrl: _launchURL,
-              extraAction: _buildStartHuntButton(
-                context,
-                8.5,
-                game: 'Legenden: Arceus',
-              ),
-            ),
-          );
-        } else if (gen == 9.0) {
-          genTiles.add(
-            Gen9ShinyGuide(
-              pokemon: widget.entry.pokemon,
-              shinyCategories: _shinyCategories,
-              title: resolvedTitle,
-              onLaunchUrl: _launchURL,
-              extraAction: _buildStartHuntButton(
-                context,
-                9.0,
-                game: 'Karmesin / Purpur',
-              ),
-            ),
-          );
-        } else if (gen == 9.5) {
-          final isPlzaLocked = _shinyCategories.contains('plza_locks') || widget.entry.pokemon.id == 719;
-          genTiles.add(
-            Gen95ShinyGuide(
-              pokemon: widget.entry.pokemon,
-              shinyCategories: _shinyCategories,
-              title: resolvedTitle,
-              onLaunchUrl: _launchURL,
-              extraAction: isPlzaLocked
-                  ? null
-                  : _buildStartHuntButton(
-                      context,
-                      9.5,
-                      game: 'Legenden: Z-A',
-                    ),
-            ),
-          );
+          gen1Actions.add(const SizedBox(height: 8));
         }
+        gen1Actions.add(_buildStartHuntButton(
+          context,
+          1.0,
+          game: 'Rot / Blau / Gelb',
+        ));
+
+        genTiles.add(
+          ExpansionTile(
+            key: ValueKey('gen1_$autoExpandSingleGen'),
+            initiallyExpanded: autoExpandSingleGen,
+            title: Text(
+              resolvedTitle,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Gen1ShinyGuide(
+                  pokemon: widget.entry.pokemon,
+                  shinyCategories: _shinyCategories,
+                  initialLevel: _selectedLevel,
+                  onLaunchUrl: _launchURL,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(children: gen1Actions),
+              ),
+            ],
+          ),
+        );
+      } else if (gen == 2.0) {
+        final isBaby = widget.entry.pokemon.id <= 251 && ShinyLogicHelper.isBaby(widget.entry.pokemon.id);
+        final isBreedable = widget.entry.pokemon.id <= 251 &&
+            (ShinyLogicHelper.isBreedable(widget.entry.pokemon) || ShinyLogicHelper.isBaby(widget.entry.pokemon.id));
+        List<Widget> gen2Actions = [];
+        if (isBaby) {
+          gen2Actions.add(_buildStartHuntButton(
+            context,
+            2.0,
+            method: 'Kurioses Ei / Odd Egg (Kristall)',
+            baseOdds: 100.0 / 14.0,
+            buttonLabel: t.shiny_hunt_start_odd_egg,
+          ));
+          gen2Actions.add(const SizedBox(height: 8));
+        }
+        if (isBreedable) {
+          gen2Actions.add(_buildStartHuntButton(
+            context,
+            2.0,
+            method: 'Shiny-Zucht / Ditto-Glitch',
+            baseOdds: 64.0,
+            buttonLabel: t.shiny_hunt_start_ditto_glitch,
+          ));
+          gen2Actions.add(const SizedBox(height: 8));
+        }
+        gen2Actions.add(_buildStartHuntButton(context, 2.0));
+
+        genTiles.add(
+          ExpansionTile(
+            key: ValueKey('gen2_$autoExpandSingleGen'),
+            initiallyExpanded: autoExpandSingleGen,
+            title: Text(
+              resolvedTitle,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Gen2ShinyGuide(
+                  pokemon: widget.entry.pokemon,
+                  dexId: widget.dexId,
+                  onLaunchUrl: _launchURL,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(children: gen2Actions),
+              ),
+            ],
+          ),
+        );
+      } else if (gen == 3.0) {
+        final gen3Game = isFiltered ? dexCtx.defaultGame : null;
+        genTiles.add(
+          ExpansionTile(
+            key: ValueKey('gen3_$autoExpandSingleGen'),
+            initiallyExpanded: autoExpandSingleGen,
+            title: Text(
+              resolvedTitle,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Gen3ShinyGuide(onLaunchUrl: _launchURL),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: _buildStartHuntButton(context, 3.0, game: gen3Game),
+              ),
+            ],
+          ),
+        );
+      } else if (gen == 4.0) {
+        final id = widget.entry.pokemon.id;
+        final isHgssStarter = id == 152 || id == 155 || id == 158;
+        final hasGenderVariation = widget.entry.pokemon.genderRate > 0 &&
+            widget.entry.pokemon.genderRate < 8 &&
+            !_shinyCategories.contains('legendary_mythical');
+        final isHgssFilter = editionFilter == 'hgss';
+        final isDpptFilter = editionFilter == 'dppt_bdsp';
+        final gen4Game = isHgssFilter
+            ? 'HeartGold / SoulSilver'
+            : (isDpptFilter ? 'Diamant / Perl / Platin' : null);
+
+        List<Widget> gen4Actions = [];
+        if (isHgssStarter && !isDpptFilter) {
+          gen4Actions.add(_buildStartHuntButton(
+            context,
+            4.0,
+            method: 'HGSS Starter Soft Reset',
+            baseOdds: 8192.0,
+            spawns: 3,
+            game: 'HeartGold / SoulSilver',
+            buttonLabel: t.shiny_hunt_start_hgss_starters,
+          ));
+          gen4Actions.add(const SizedBox(height: 8));
+        }
+        if (hasGenderVariation) {
+          gen4Actions.add(_buildStartHuntButton(
+            context,
+            4.0,
+            method: 'Cute Charm Glitch',
+            baseOdds: 100.0 / 21.34,
+            game: gen4Game,
+            buttonLabel: t.shiny_hunt_start_ccg,
+          ));
+          gen4Actions.add(const SizedBox(height: 8));
+        }
+        gen4Actions.add(_buildStartHuntButton(context, 4.0, game: gen4Game));
+
+        genTiles.add(
+          Gen4ShinyGuide(
+            pokemon: widget.entry.pokemon,
+            shinyCategories: _shinyCategories,
+            title: resolvedTitle,
+            onLaunchUrl: _launchURL,
+            editionFilter: editionFilter,
+            initiallyExpanded: autoExpandSingleGen,
+            extraAction: Column(children: gen4Actions),
+          ),
+        );
+      } else if (gen == 5.0) {
+        final gen5Game = editionFilter == 'bw'
+            ? 'Schwarz / Weiß'
+            : (editionFilter == 'b2w2' ? 'Schwarz 2 / Weiß 2' : null);
+        genTiles.add(
+          Gen5ShinyGuide(
+            pokemon: widget.entry.pokemon,
+            shinyCategories: _shinyCategories,
+            title: resolvedTitle,
+            onLaunchUrl: _launchURL,
+            editionFilter: editionFilter,
+            initiallyExpanded: autoExpandSingleGen,
+            extraAction: _buildStartHuntButton(context, 5.0, game: gen5Game),
+          ),
+        );
+      } else if (gen == 6.0) {
+        final gen6Game = editionFilter == 'xy'
+            ? 'X / Y'
+            : (editionFilter == 'oras' ? 'Omega Rubin / Alpha Saphir' : null);
+        genTiles.add(
+          Gen6ShinyGuide(
+            pokemon: widget.entry.pokemon,
+            shinyCategories: _shinyCategories,
+            title: resolvedTitle,
+            onLaunchUrl: _launchURL,
+            editionFilter: editionFilter,
+            initiallyExpanded: autoExpandSingleGen,
+            extraAction: _buildStartHuntButton(context, 6.0, game: gen6Game),
+          ),
+        );
+      } else if (gen == 7.0) {
+        final isPartnerCap = ShinyLogicHelper.isPartnerCapPikachu(widget.entry);
+        final gen7Game = editionFilter == 'sm'
+            ? 'Sonne / Mond'
+            : (editionFilter == 'usum' ? 'Ultra Sonne / Ultra Mond' : null);
+        final extraAction = isPartnerCap
+            ? _buildStartHuntButton(
+                context,
+                7.0,
+                method: 'Soft Reset (QR-Code Pikachu-Tal)',
+                game: 'Ultra Sonne / Ultra Mond',
+                baseOdds: 4096.0,
+              )
+            : _buildStartHuntButton(context, 7.0, game: gen7Game);
+        genTiles.add(
+          Gen7ShinyGuide(
+            pokemon: widget.entry.pokemon,
+            shinyCategories: _shinyCategories,
+            title: resolvedTitle,
+            onLaunchUrl: _launchURL,
+            extraAction: extraAction,
+            entry: widget.entry,
+            editionFilter: editionFilter,
+            initiallyExpanded: autoExpandSingleGen,
+          ),
+        );
+      } else if (gen == 7.5) {
+        genTiles.add(
+          Gen75ShinyGuide(
+            pokemon: widget.entry.pokemon,
+            shinyCategories: _shinyCategories,
+            title: resolvedTitle,
+            onLaunchUrl: _launchURL,
+            initiallyExpanded: autoExpandSingleGen,
+            extraAction: _buildStartHuntButton(
+              context,
+              7.5,
+              game: "Let's Go, Pikachu! / Evoli!",
+            ),
+          ),
+        );
+      } else if (gen == 8.0) {
+        genTiles.add(
+          Gen8ShinyGuide(
+            pokemon: widget.entry.pokemon,
+            shinyCategories: _shinyCategories,
+            title: resolvedTitle,
+            onLaunchUrl: _launchURL,
+            initiallyExpanded: autoExpandSingleGen,
+            extraAction: _buildStartHuntButton(
+              context,
+              8.0,
+              game: 'Schwert / Schild',
+            ),
+          ),
+        );
+      } else if (gen == 8.5) {
+        genTiles.add(
+          Gen85ShinyGuide(
+            pokemon: widget.entry.pokemon,
+            shinyCategories: _shinyCategories,
+            title: resolvedTitle,
+            onLaunchUrl: _launchURL,
+            initiallyExpanded: autoExpandSingleGen,
+            extraAction: _buildStartHuntButton(
+              context,
+              8.5,
+              game: 'Legenden: Arceus',
+            ),
+          ),
+        );
+      } else if (gen == 9.0) {
+        genTiles.add(
+          Gen9ShinyGuide(
+            pokemon: widget.entry.pokemon,
+            shinyCategories: _shinyCategories,
+            title: resolvedTitle,
+            onLaunchUrl: _launchURL,
+            initiallyExpanded: autoExpandSingleGen,
+            extraAction: _buildStartHuntButton(
+              context,
+              9.0,
+              game: 'Karmesin / Purpur',
+            ),
+          ),
+        );
+      } else if (gen == 9.5) {
+        final isPlzaLocked = _shinyCategories.contains('plza_locks') || widget.entry.pokemon.id == 719;
+        genTiles.add(
+          Gen95ShinyGuide(
+            pokemon: widget.entry.pokemon,
+            shinyCategories: _shinyCategories,
+            title: resolvedTitle,
+            onLaunchUrl: _launchURL,
+            initiallyExpanded: autoExpandSingleGen,
+            extraAction: isPlzaLocked
+                ? null
+                : _buildStartHuntButton(
+                    context,
+                    9.5,
+                    game: 'Legenden: Z-A',
+                  ),
+          ),
+        );
       }
     }
 
-    if (genTiles.isEmpty && !isLocked) return const SizedBox.shrink();
+    if (genTiles.isEmpty && !isLocked && !(dexCtx != null && dexCtx.isRegional)) {
+      return const SizedBox.shrink();
+    }
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
@@ -556,6 +616,29 @@ class _ShinyGuideWidgetState extends State<ShinyGuideWidget> {
               ),
             ),
           ...genTiles,
+          if (dexCtx != null && dexCtx.isRegional)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16.0, 4.0, 16.0, 0.0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  icon: Icon(
+                    _showAllGenerations ? Icons.filter_alt : Icons.visibility_outlined,
+                    size: 18,
+                  ),
+                  label: Text(
+                    _showAllGenerations
+                        ? t.shiny_guide_show_only_dex.replaceAll('{dex}', dexCtx.localizedShortLabel)
+                        : t.shiny_guide_show_all_gens,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _showAllGenerations = !_showAllGenerations;
+                    });
+                  },
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: Row(

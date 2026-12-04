@@ -12,6 +12,8 @@ class Gen7ShinyGuide extends StatelessWidget {
   final Future<void> Function(String) onLaunchUrl;
   final Widget? extraAction;
   final DexDisplayEntry? entry;
+  final String? editionFilter;
+  final bool initiallyExpanded;
 
   const Gen7ShinyGuide({
     super.key,
@@ -21,6 +23,8 @@ class Gen7ShinyGuide extends StatelessWidget {
     required this.onLaunchUrl,
     this.extraAction,
     this.entry,
+    this.editionFilter,
+    this.initiallyExpanded = false,
   });
 
   @override
@@ -57,7 +61,7 @@ class Gen7ShinyGuide extends StatelessWidget {
         final isPartnerCap = entry != null && ShinyLogicHelper.isPartnerCapPikachu(entry!);
         final isOtherCap = entry != null && !isPartnerCap && ShinyLogicHelper.isAnyCapPikachu(entry!);
 
-        bool canBeInWarpRide = shinyCategories.contains('warp_ride');
+        bool canBeInWarpRide = shinyCategories.contains('warp_ride') && editionFilter != 'sm';
         bool isBreedableThisGen = (id <= 807) &&
             (ShinyLogicHelper.isBreedable(pokemon) || ShinyLogicHelper.isBaby(id)) &&
             !shinyCategories.contains('legendary_mythical') &&
@@ -218,6 +222,8 @@ class Gen7ShinyGuide extends StatelessWidget {
         }
 
         return ExpansionTile(
+          key: ValueKey('gen7_$initiallyExpanded'),
+          initiallyExpanded: initiallyExpanded,
           title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
           children: [
             Padding(

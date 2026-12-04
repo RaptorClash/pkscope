@@ -617,6 +617,12 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get shiny_guide_gen5 => '5代';
 	@override String get shiny_guide_gen6 => '第六世代';
 	@override String get shiny_guide_gen7 => '第七世代';
+	@override String get shiny_guide_show_all_gens => '显示所有世代';
+	@override String get shiny_guide_show_only_dex => '仅显示 {dex}';
+	@override String get shiny_guide_short_bw => '黑/白';
+	@override String get shiny_guide_short_b2w2 => '黑2/白2';
+	@override String get shiny_guide_short_sm => '日/月';
+	@override String get shiny_guide_short_usum => '究极日月';
 	@override String get shiny_hunt_methods_soon => '更多捕猎方法将在未来添加。';
 	@override String get shiny_guide_missing_note => '注意：如果未列出世代，则无法以闪亮的形式定期狩猎/培育神奇宝贝（或者将在未来的更新中添加狩猎方法）。';
 	@override String get shiny_odd_egg_title => '好奇蛋（宝可梦水晶）';
@@ -3198,6 +3204,12 @@ extension on TranslationsZhHans {
 			'shiny_guide_gen5' => '5代',
 			'shiny_guide_gen6' => '第六世代',
 			'shiny_guide_gen7' => '第七世代',
+			'shiny_guide_show_all_gens' => '显示所有世代',
+			'shiny_guide_show_only_dex' => '仅显示 {dex}',
+			'shiny_guide_short_bw' => '黑/白',
+			'shiny_guide_short_b2w2' => '黑2/白2',
+			'shiny_guide_short_sm' => '日/月',
+			'shiny_guide_short_usum' => '究极日月',
 			'shiny_hunt_methods_soon' => '更多捕猎方法将在未来添加。',
 			'shiny_guide_missing_note' => '注意：如果未列出世代，则无法以闪亮的形式定期狩猎/培育神奇宝贝（或者将在未来的更新中添加狩猎方法）。',
 			'shiny_odd_egg_title' => '好奇蛋（宝可梦水晶）',
@@ -3638,14 +3650,14 @@ extension on TranslationsZhHans {
 			'tutorial_chapter_pokemon_info_title' => '7. 宝可梦详情与计算器 (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => '性别差异、育种和捕获率计算器、球、Tera 类型和事件状态。',
 			'tutorial_info_gender_title' => '性别差异',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_info_gender_text' => '比较男性和女性的体型，并详细突出视觉特征。',
 			'tutorial_info_obtainable_title' => '特殊地点和活动',
 			'tutorial_info_obtainable_text' => '检查是否可以通过交易、礼物、化石或活动获得神奇宝贝。',
 			'tutorial_info_breeding_title' => '育种与开发',
 			'tutorial_info_breeding_text' => '展开此部分，了解有关卵群、性别和确切发育条件的所有信息。',
 			'tutorial_info_catch_calc_title' => '捕获率计算器',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_info_catch_calc_text' => '根据 HP、状态问题和您喜欢的神奇宝贝球来模拟捕捉机会。',
 			'tutorial_info_direct_hunt_title' => '直接开始捕猎',
 			'tutorial_info_direct_hunt_text' => '只需点击即可直接从该宝可梦的详细信息页面启动新的闪光捕捉！',
@@ -4152,14 +4164,14 @@ extension on TranslationsZhHans {
 			'encounter_gift_mansion' => '礼物（Prismania 别墅）',
 			'encounter_gift_silph' => '礼品（西尔夫公司）',
 			'encounter_gift_dojo' => '礼物（战斗道场）',
+			_ => null,
+		} ?? switch (path) {
 			'encounter_fossil_restoration' => '化石复活',
 			'encounter_stationary' => '固定遇见',
 			'encounter_trade' => '游戏内交易',
 			'encounter_game_corner' => '街机',
 			'encounter_glitch_8f' => '8F 项目下溢毛刺',
 			'box_edit_settings_header' => '盒子管理设置',
-			_ => null,
-		} ?? switch (path) {
 			'box_edit_auto_shift_title' => '自动移动宝可梦',
 			'box_edit_auto_shift_subtitle' => '插入时向前移动神奇宝贝，移除时向后移动以缩小间隙。',
 			'box_edit_strict_limits_title' => '严格的容量限制',
@@ -4666,14 +4678,14 @@ extension on TranslationsZhHans {
 			'scanner_zone_a_header' => '扫描区域（A区）',
 			'scanner_zone_a_badge' => '绿色 · 文本框',
 			'scanner_zone_a_info_tooltip' => '关于扫描区域的信息（区域A）',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_zone_a_info_title' => '扫描区域（区域A）是做什么的？',
 			'scanner_zone_a_info_body' => '游戏文本的主要扫描区域（例如底部对话框）。可以识别捕捉、进化和野生遭遇，并自动将捕获的宝可梦记录到你的目标图鉴中。',
 			'scanner_mode_full_window_pct' => '整窗（100%）',
 			'scanner_mode_ds_top_pct' => 'DS 顶部 (顶屏 50%)',
 			'scanner_mode_ds_bottom_pct' => 'DS 下方（触摸屏 50%）',
 			'scanner_mode_dialogue_pct' => '底部文本框（30%）',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_btn_ds_top' => 'DS 上（顶部）',
 			'scanner_btn_ds_bottom' => 'DS 下方（触摸）',
 			'scanner_monitor_hint' => '选择一个模拟器窗口或在桌面上标记一个实时OCR区域。',
@@ -5180,6 +5192,8 @@ extension on TranslationsZhHans {
 			'backup_export_full_title' => '导出完整备份',
 			'backup_export_full_sub' => '将所有图鉴、文件夹和闪光猎捕作为完整备份文件保存',
 			'backup_restore_full_title' => '恢复完整备份',
+			_ => null,
+		} ?? switch (path) {
 			'backup_restore_full_sub' => '用备份文件替换所有本地Dex、文件夹和闪光猎捕',
 			'backup_restore_confirm_title' => '覆盖所有本地数据？',
 			'backup_restore_confirm_body' => '恢复完整备份时，所有当前的图鉴、文件夹和闪光狩猎都会被删除并替换。如果你只想添加单个图鉴，请使用“导入（添加）图鉴”。',

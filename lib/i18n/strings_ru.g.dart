@@ -617,6 +617,12 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_guide_gen5 => 'Поколение 5';
 	@override String get shiny_guide_gen6 => 'Поколение 6';
 	@override String get shiny_guide_gen7 => 'Поколение 7';
+	@override String get shiny_guide_show_all_gens => 'Показать все поколения';
+	@override String get shiny_guide_show_only_dex => 'Показать только {dex}';
+	@override String get shiny_guide_short_bw => 'B/W';
+	@override String get shiny_guide_short_b2w2 => 'B2/W2';
+	@override String get shiny_guide_short_sm => 'S/M';
+	@override String get shiny_guide_short_usum => 'US/UM';
 	@override String get shiny_hunt_methods_soon => 'Другие методы охоты будут добавлены в будущем.';
 	@override String get shiny_guide_missing_note => 'Примечание. Если поколение не указано, на покемонов там нельзя регулярно охотиться/разводить как Шайни (или методы охоты будут добавлены в будущих обновлениях).';
 	@override String get shiny_odd_egg_title => 'Странное яйцо (Покемон Кристалл)';
@@ -3198,6 +3204,12 @@ extension on TranslationsRu {
 			'shiny_guide_gen5' => 'Поколение 5',
 			'shiny_guide_gen6' => 'Поколение 6',
 			'shiny_guide_gen7' => 'Поколение 7',
+			'shiny_guide_show_all_gens' => 'Показать все поколения',
+			'shiny_guide_show_only_dex' => 'Показать только {dex}',
+			'shiny_guide_short_bw' => 'B/W',
+			'shiny_guide_short_b2w2' => 'B2/W2',
+			'shiny_guide_short_sm' => 'S/M',
+			'shiny_guide_short_usum' => 'US/UM',
 			'shiny_hunt_methods_soon' => 'Другие методы охоты будут добавлены в будущем.',
 			'shiny_guide_missing_note' => 'Примечание. Если поколение не указано, на покемонов там нельзя регулярно охотиться/разводить как Шайни (или методы охоты будут добавлены в будущих обновлениях).',
 			'shiny_odd_egg_title' => 'Странное яйцо (Покемон Кристалл)',
@@ -3638,14 +3650,14 @@ extension on TranslationsRu {
 			'tutorial_chapter_pokemon_info_title' => '7. Детали Покемонов и калькулятор (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => 'Гендерные различия, калькулятор разведения и вылова, мячи, типы тера и статус событий.',
 			'tutorial_info_gender_title' => 'Половые различия',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_info_gender_text' => 'Сравните мужские и женские формы с детальным выделением визуальных особенностей.',
 			'tutorial_info_obtainable_title' => 'Особые места и события',
 			'tutorial_info_obtainable_text' => 'Проверьте, доступен ли покемон через обмены, подарки, окаменелости или события.',
 			'tutorial_info_breeding_title' => 'Разведение и развитие',
 			'tutorial_info_breeding_text' => 'Разверните этот раздел, чтобы узнать все о группах яиц, полах и точных условиях развития.',
 			'tutorial_info_catch_calc_title' => 'Калькулятор шансов поимки',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_info_catch_calc_text' => 'Смоделируйте шансы на поимку на основе HP, проблем со статусом и предпочитаемого вами покебола.',
 			'tutorial_info_direct_hunt_title' => 'Начать прямую охоту',
 			'tutorial_info_direct_hunt_text' => 'Начни новый Shiny Hunt одним нажатием прямо с экрана деталей этого Покемона!',
@@ -4152,14 +4164,14 @@ extension on TranslationsRu {
 			'encounter_gift_mansion' => 'Подарок (Вилла Присмания)',
 			'encounter_gift_silph' => 'Гифт (компания «Сильф»)',
 			'encounter_gift_dojo' => 'Подарок (Боевой ДОЖО)',
+			_ => null,
+		} ?? switch (path) {
 			'encounter_fossil_restoration' => 'Возрождение окаменелостей',
 			'encounter_stationary' => 'Стационарная встреча',
 			'encounter_trade' => 'Обмен в игре',
 			'encounter_game_corner' => 'аркада',
 			'encounter_glitch_8f' => '8F Ошибка с неполным заполнением предмета',
 			'box_edit_settings_header' => 'Настройки управления ящиками',
-			_ => null,
-		} ?? switch (path) {
 			'box_edit_auto_shift_title' => 'Автоматическое перемещение покемонов',
 			'box_edit_auto_shift_subtitle' => 'Перемещает покемона вперед, когда его вставляют, и назад, когда его удаляют, чтобы закрыть пробелы.',
 			'box_edit_strict_limits_title' => 'Строгие ограничения мощности',
@@ -4666,14 +4678,14 @@ extension on TranslationsRu {
 			'scanner_zone_a_header' => 'ОБЛАСТЬ СКАНИРОВАНИЯ (ЗОНА А)',
 			'scanner_zone_a_badge' => 'ЗЕЛЕНЫЙ · ТЕКСТОВОЕ ПОЛЕ',
 			'scanner_zone_a_info_tooltip' => 'Информация о зоне сканирования (Зона А)',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_zone_a_info_title' => 'Для чего предназначена зона сканирования (Зона A)?',
 			'scanner_zone_a_info_body' => 'Основная зона сканирования для текстов игры (например, диалоговое окно внизу). Обнаруживает поимки, развития и дикие встречи и автоматически добавляет пойманных покемонов в ваш целевой Декс.',
 			'scanner_mode_full_window_pct' => 'Все окно (100%)',
 			'scanner_mode_ds_top_pct' => 'DS Верхний (верхний экран 50%)',
 			'scanner_mode_ds_bottom_pct' => 'DS Нижний (сенсорный экран 50%)',
 			'scanner_mode_dialogue_pct' => 'Текстовое окно внизу (30%)',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_btn_ds_top' => 'DS Верхний (Верх)',
 			'scanner_btn_ds_bottom' => 'DS Нижний (Тач)',
 			'scanner_monitor_hint' => 'Выберите окно эмулятора или отметьте область Live-OCR на рабочем столе.',
@@ -5180,6 +5192,8 @@ extension on TranslationsRu {
 			'backup_export_full_title' => 'Экспортировать полную резервную копию',
 			'backup_export_full_sub' => 'Сохраняет все Dexes, папки и охоту на Shiny как полный файл резервной копии',
 			'backup_restore_full_title' => 'Восстановить полную резервную копию',
+			_ => null,
+		} ?? switch (path) {
 			'backup_restore_full_sub' => 'Заменяет все локальные Dex, папки и охоты на Shiny на резервную копию',
 			'backup_restore_confirm_title' => 'Перезаписать все локальные данные?',
 			'backup_restore_confirm_body' => 'При восстановлении полного резервного копирования все текущие Дексы, папки и охоты на Shiny будут удалены и заменены. Если ты хочешь дополнить только отдельные Дексы, используй вместо этого «Импортировать (добавить) Декс(ы)».',

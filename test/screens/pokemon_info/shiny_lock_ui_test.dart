@@ -214,7 +214,19 @@ void main() {
       isShinyDex: false,
     );
 
-    when(() => mockDexProvider.userDexes).thenReturn([testDex]);
+    final nationalTestDex = UserDex(
+      id: 'national_dex_test',
+      title: 'National Dex',
+      region: 'national_overall',
+      includeGenders: false,
+      includeRegional: true,
+      includeMega: false,
+      includeGMax: false,
+      includeOther: true,
+      isShinyDex: false,
+    );
+
+    when(() => mockDexProvider.userDexes).thenReturn([testDex, nationalTestDex]);
     when(() => mockSettingsProvider.currentLanguage).thenReturn('de');
   });
 
@@ -425,7 +437,7 @@ void main() {
         buildWidget(
           ShinyGuideWidget(
             entry: nZoruaEntry,
-            dexId: 'test_dex_1',
+            dexId: 'national_dex_test',
           ),
         ),
       );
