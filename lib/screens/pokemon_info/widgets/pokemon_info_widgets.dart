@@ -299,6 +299,11 @@ class PokemonStatusTogglesWidget extends StatelessWidget {
         entry,
         dexRegion: dex?.region,
       );
+      bool allowOverride = ShinyLockService.allowOverride;
+      try {
+        allowOverride = context.watch<SettingsProvider>().allowShinyLockOverride;
+      } catch (_) {}
+      final isBlocked = isLocked && !allowOverride;
 
       return Column(
         children: [
@@ -328,14 +333,16 @@ class PokemonStatusTogglesWidget extends StatelessWidget {
             key: shinyStatusKey,
             margin: const EdgeInsets.symmetric(vertical: 4),
             child: SwitchListTile(
-              title: Row(
+              title: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     t.shiny_status,
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  if (isLocked) ...[
-                    const SizedBox(width: 8),
+                  if (isLocked)
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
@@ -362,7 +369,6 @@ class PokemonStatusTogglesWidget extends StatelessWidget {
                         ],
                       ),
                     ),
-                  ],
                 ],
               ),
               subtitle: Text(
@@ -380,9 +386,9 @@ class PokemonStatusTogglesWidget extends StatelessWidget {
                     ? Colors.red
                     : (isShiny ? Colors.amber : Colors.grey),
               ),
-              value: isLocked ? false : isShiny,
+              value: isBlocked ? false : isShiny,
               activeThumbColor: Colors.amber,
-              onChanged: isLocked
+              onChanged: isBlocked
                   ? null
                   : (val) {
                       provider.toggleShiny(

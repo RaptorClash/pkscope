@@ -2579,6 +2579,8 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get backup_restore_confirm_body => 'Al restaurar una copia de seguridad completa, se eliminarán y reemplazarán todos los Dexes, carpetas y Shiny Hunts actuales. Si solo deseas agregar Dexes individuales, utiliza en su lugar "Importar (agregar) Dex(es)".';
 	@override String get backup_restore_confirm_btn => 'Sobrescribir y cargar';
 	@override String get root_folder_name => 'Directorio principal';
+	@override String get settings_allow_shiny_lock_override => 'Anular bloqueos Shiny';
+	@override String get settings_allow_shiny_lock_override_sub => 'Permite marcar Pokémon con bloqueo Shiny oficial (la insignia sigue visible)';
 }
 
 // Path: cli_api
@@ -5199,6 +5201,8 @@ extension on TranslationsEs {
 			'backup_restore_confirm_body' => 'Al restaurar una copia de seguridad completa, se eliminarán y reemplazarán todos los Dexes, carpetas y Shiny Hunts actuales. Si solo deseas agregar Dexes individuales, utiliza en su lugar "Importar (agregar) Dex(es)".',
 			'backup_restore_confirm_btn' => 'Sobrescribir y cargar',
 			'root_folder_name' => 'Directorio principal',
+			'settings_allow_shiny_lock_override' => 'Anular bloqueos Shiny',
+			'settings_allow_shiny_lock_override_sub' => 'Permite marcar Pokémon con bloqueo Shiny oficial (la insignia sigue visible)',
 			_ => null,
 		};
 	}

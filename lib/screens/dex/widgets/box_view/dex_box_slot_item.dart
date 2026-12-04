@@ -262,7 +262,9 @@ class DexBoxSlotItem extends StatelessWidget {
                 : (entry.isPlaceholder
                     ? () => actionDelegate.onInsertPokemon(boxIndex, index)
                     : () {
-                        if (liveDex.isShinyDex && isShinyLocked) {
+                        if (liveDex.isShinyDex &&
+                            isShinyLocked &&
+                            !ShinyLockService.allowOverride) {
                           NotificationHelper.showError(
                             ShinyLockService.getShinyLockReason(
                               entry,

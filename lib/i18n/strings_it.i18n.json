@@ -2571,5 +2571,7 @@
   "backup_restore_confirm_title": "Sovrascrivere tutti i dati locali?",
   "backup_restore_confirm_body": "Ripristinando un backup completo verranno eliminati e sostituiti tutti i Dex attuali, le cartelle e le Shiny Hunt. Se vuoi solo integrare singoli Dex, utilizza invece „Importa Dex(es) (aggiungi)“.",
   "backup_restore_confirm_btn": "Sovrascrivi & carica",
-  "root_folder_name": "Directory principale"
+  "root_folder_name": "Directory principale",
+  "settings_allow_shiny_lock_override": "Ignora Shiny-Lock",
+  "settings_allow_shiny_lock_override_sub": "Consente di spuntare i Pokémon con Shiny-Lock ufficiale (il badge resta visibile)"
 }

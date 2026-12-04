@@ -26,17 +26,62 @@ BULBAPEDIA_URL = "https://bulbapedia.bulbagarden.net/wiki/List_of_Ribbons_in_the
 POKEWIKI_URL = "https://www.pokewiki.de/Liste_aller_B%C3%A4nder"
 POKEWIKI_MARKS_URL = "https://www.pokewiki.de/Zeichen"
 
+ALOLA_DEXES = [
+    "alola_regional",
+    "melemele_regional",
+    "akala_regional",
+    "ulaula_regional",
+    "poni_regional",
+    "updated_alola_regional",
+    "updated_melemele_regional",
+    "updated_akala_regional",
+    "updated_ulaula_regional",
+    "updated_poni_regional",
+]
+
 FORM_WHITELIST = {
     "172_spiky-eared": ["updated_johto_regional"],
     "25_cosplay": ["updated_hoenn_regional"],
-    "25_rockstar": ["updated_hoenn_regional"],
+    "25_rock-star": ["updated_hoenn_regional"],
     "25_belle": ["updated_hoenn_regional"],
-    "25_popstar": ["updated_hoenn_regional"],
+    "25_pop-star": ["updated_hoenn_regional"],
     "25_phd": ["updated_hoenn_regional"],
     "25_libre": ["updated_hoenn_regional"],
-    "25_starter": ["kanto_regional"],
-    "133_starter": ["kanto_regional"],
-    "670_eternal": ["kalos_central_regional", "kalos_coastal_regional", "kalos_mountain_regional", "lumiose_regional"],
+    "25_starter": ["letsgo_kanto_regional"],
+    "133_starter": ["letsgo_kanto_regional"],
+    "670_eternal": [
+        "kalos_central_regional",
+        "kalos_coastal_regional",
+        "kalos_mountain_regional",
+        "lumiose_regional",
+        "lumiose_dimensions_regional",
+    ],
+    "901_bloodmoon": ["kitakami_regional", "paldea_regional"],
+    "20_totem-alola": ALOLA_DEXES,
+    "105_totem": ALOLA_DEXES,
+    "735_totem": ALOLA_DEXES,
+    "738_totem": ALOLA_DEXES,
+    "743_totem": ALOLA_DEXES,
+    "752_totem": ALOLA_DEXES,
+    "754_totem": ALOLA_DEXES,
+    "758_totem": ALOLA_DEXES,
+    "777_totem": ALOLA_DEXES,
+    "778_totem-disguised": ALOLA_DEXES,
+    "778_totem-busted": ALOLA_DEXES,
+    "784_totem": ALOLA_DEXES,
+}
+
+VERSION_GROUP_TO_GEN = {
+    'red-blue': 1, 'yellow': 1,
+    'gold-silver': 2, 'crystal': 2,
+    'ruby-sapphire': 3, 'emerald': 3, 'firered-leafgreen': 3, 'colosseum': 3, 'xd': 3,
+    'diamond-pearl': 4, 'platinum': 4, 'heartgold-soulsilver': 4,
+    'black-white': 5, 'black-2-white-2': 5,
+    'x-y': 6, 'omega-ruby-alpha-sapphire': 6,
+    'sun-moon': 7, 'ultra-sun-ultra-moon': 7, 'lets-go-pikachu-lets-go-eevee': 7,
+    'sword-shield': 8, 'the-isle-of-armor': 8, 'the-crown-tundra': 8,
+    'brilliant-diamond-and-shining-pearl': 8, 'legends-arceus': 8,
+    'scarlet-violet': 9, 'the-teal-mask': 9, 'the-indigo-disk': 9, 'legends-z-a': 9,
 }
 
 VERSION_TO_GEN = {

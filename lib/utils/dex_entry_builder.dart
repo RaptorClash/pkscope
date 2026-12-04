@@ -206,7 +206,10 @@ class DexEntryBuilder {
           }
 
           String specificImageUrl;
-          if (useHomeSpritesIds.contains(p.id) &&
+          if (p.id == 172 && form.name == 'spiky-eared') {
+            specificImageUrl =
+                'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$shinyPath${p.id}-${form.name}.png';
+          } else if (useHomeSpritesIds.contains(p.id) &&
               !hideSuffix &&
               form.name != 'normal') {
             String formSuffix = '';
@@ -381,7 +384,10 @@ class DexEntryBuilder {
               ? matchedSpecForm.imageId
               : p.id;
           String imageUrl;
-          if (useHomeSpritesIds.contains(p.id) &&
+          if (p.id == 172 && matchedSpecForm?.name == 'spiky-eared') {
+            imageUrl =
+                'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$shinyPath${p.id}-${matchedSpecForm!.name}.png';
+          } else if (useHomeSpritesIds.contains(p.id) &&
               matchedSpecForm != null &&
               matchedSpecForm.name != 'normal') {
             imageUrl =

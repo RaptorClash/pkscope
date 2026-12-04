@@ -1173,13 +1173,46 @@ def main():
                     min_gen = get_gen_by_id(i)
 
                     if f_data.get('version_group'):
-                        gen_str = VERSION_TO_GEN.get(f_data['version_group']['name'], '').split('_')[-1]
-                        if gen_str.isdigit(): min_gen = int(gen_str)
+                        vg_name = f_data['version_group']['name']
+                        if vg_name in VERSION_GROUP_TO_GEN:
+                            min_gen = VERSION_GROUP_TO_GEN[vg_name]
+                        else:
+                            gen_str = VERSION_TO_GEN.get(vg_name, '').split('_')[-1]
+                            if gen_str.isdigit(): min_gen = int(gen_str)
 
                     if clean_form == 'normal': form_type = 'normal'
+                    elif clean_form == 'alola-cap' or 'totem' in clean_form: form_type = 'other'
                     elif any(x in clean_form for x in ['alola', 'galar', 'hisui', 'paldea']): form_type = 'regional'
                     elif 'mega' in clean_form or 'primal' in clean_form: form_type = 'mega'
                     elif 'gmax' in clean_form: form_type = 'gmax'
+
+                    # Enforce canonical introduction generation floors
+                    if 'alola' in clean_form and clean_form != 'alola-cap':
+                        min_gen = max(min_gen, 7)
+                    elif 'galar' in clean_form or 'hisui' in clean_form:
+                        min_gen = max(min_gen, 8)
+                    elif 'paldea' in clean_form:
+                        min_gen = max(min_gen, 9)
+                    if form_type == 'mega':
+                        min_gen = max(min_gen, 9 if v_id >= 10278 else 6)
+                    elif form_type == 'gmax':
+                        min_gen = max(min_gen, 8)
+                    if i == 172 and clean_form == 'spiky-eared':
+                        min_gen = max(min_gen, 4)
+                    elif i == 25 and clean_form in {'cosplay', 'rock-star', 'belle', 'pop-star', 'phd', 'libre'}:
+                        min_gen = max(min_gen, 6)
+                    elif i == 25 and 'cap' in clean_form:
+                        min_gen = max(min_gen, 8 if clean_form == 'world-cap' else 7)
+                    elif clean_form == 'starter' and i in {25, 133}:
+                        min_gen = max(min_gen, 7)
+                    elif 'totem' in clean_form:
+                        min_gen = max(min_gen, 7)
+                    elif i == 658 and clean_form in {'ash', 'battle-bond'}:
+                        min_gen = max(min_gen, 7)
+                    elif i == 718 and clean_form in {'10', '10-power-construct', '50-power-construct', 'complete'}:
+                        min_gen = max(min_gen, 7)
+                    elif i == 901 and clean_form == 'bloodmoon':
+                        min_gen = max(min_gen, 9)
                     
                     forced_tera = None
                     if i == 1017:

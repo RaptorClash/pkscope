@@ -117,7 +117,9 @@ class DexListView extends StatelessWidget {
                       ? firstItemKey
                       : null,
               onTap: () {
-                if (liveDex.isShinyDex && isShinyLocked) {
+                if (liveDex.isShinyDex &&
+                    isShinyLocked &&
+                    !ShinyLockService.allowOverride) {
                   NotificationHelper.showError(
                     ShinyLockService.getShinyLockReason(
                       entry,

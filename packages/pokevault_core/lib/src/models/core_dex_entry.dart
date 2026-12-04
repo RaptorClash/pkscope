@@ -42,6 +42,7 @@ class CoreDexEntryBuilder {
 
   static List<CoreDexEntry> buildEntries(UserDex dex, List<Pokemon> baseList) {
     final entries = <CoreDexEntry>[];
+    final dexGen = _getMaxGenForDex(dex.region);
     final isMegaDex = dex.region == 'mega_dex';
     final isNational = dex.region == 'national_overall';
 
@@ -108,9 +109,18 @@ class CoreDexEntryBuilder {
           final isBase = form.name == 'normal' || sortedForms.first.name == form.name;
           if (!isBase) continue;
         }
+        final isWhitelistedForThisDex = form.exclusiveRegions.contains(dex.region);
         if (form.exclusiveRegions.isNotEmpty &&
             !isNational &&
-            !form.exclusiveRegions.contains(dex.region)) {
+            !isWhitelistedForThisDex) {
+          continue;
+        }
+        if (!isNational &&
+            !isWhitelistedForThisDex &&
+            form.minGen > dexGen &&
+            !isMegaDex &&
+            !(dex.includeGlitch &&
+                (form.name == 'vc_glitch' || form.name.contains('glitch')))) {
           continue;
         }
 
@@ -161,6 +171,34 @@ class CoreDexEntryBuilder {
     }
 
     return entries;
+  }
+
+  static int _getMaxGenForDex(String region) {
+    if (region.contains('national_overall')) return 99;
+    if (region == 'letsgo_kanto_regional') return 7;
+    if (region.contains('kanto')) return 1;
+    if (region == 'updated_johto_regional') return 4;
+    if (region.contains('johto')) return 2;
+    if (region == 'updated_hoenn_regional') return 6;
+    if (region.contains('hoenn')) return 3;
+    if (region.contains('sinnoh')) return 4;
+    if (region.contains('unova')) return 5;
+    if (region.contains('lumiose')) return 9;
+    if (region.contains('kalos')) return 6;
+    if (region.contains('alola') ||
+        region.contains('melemele') ||
+        region.contains('akala') ||
+        region.contains('ulaula') ||
+        region.contains('poni')) {
+      return 7;
+    }
+    if (region.contains('galar') ||
+        region.contains('isle_of_armor') ||
+        region.contains('crown_tundra') ||
+        region.contains('hisui')) {
+      return 8;
+    }
+    return 9;
   }
 
   static int _formWeight(String formType) => switch (formType) {

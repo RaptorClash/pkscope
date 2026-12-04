@@ -2579,6 +2579,8 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get backup_restore_confirm_body => 'Restoring a full backup deletes and replaces all current Dexes, folders, and Shiny Hunts. If you only want to add individual Dexes, use "Import Dex(es) (add)" instead.';
 	@override String get backup_restore_confirm_btn => 'Overwrite & load';
 	@override String get root_folder_name => 'Root';
+	@override String get settings_allow_shiny_lock_override => 'Override Shiny-Locks';
+	@override String get settings_allow_shiny_lock_override_sub => 'Allows marking officially shiny-locked Pokémon (warning badge stays visible)';
 }
 
 // Path: cli_api
@@ -5199,6 +5201,8 @@ extension on TranslationsEn {
 			'backup_restore_confirm_body' => 'Restoring a full backup deletes and replaces all current Dexes, folders, and Shiny Hunts. If you only want to add individual Dexes, use "Import Dex(es) (add)" instead.',
 			'backup_restore_confirm_btn' => 'Overwrite & load',
 			'root_folder_name' => 'Root',
+			'settings_allow_shiny_lock_override' => 'Override Shiny-Locks',
+			'settings_allow_shiny_lock_override_sub' => 'Allows marking officially shiny-locked Pokémon (warning badge stays visible)',
 			_ => null,
 		};
 	}

@@ -7660,6 +7660,12 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Hauptverzeichnis'
 	String get root_folder_name => 'Hauptverzeichnis';
+
+	/// de: 'Shiny-Locks überschreiben'
+	String get settings_allow_shiny_lock_override => 'Shiny-Locks überschreiben';
+
+	/// de: 'Erlaubt das Abhaken offiziell gesperrter Shinys (Hinweis-Badge bleibt sichtbar)'
+	String get settings_allow_shiny_lock_override_sub => 'Erlaubt das Abhaken offiziell gesperrter Shinys (Hinweis-Badge bleibt sichtbar)';
 }
 
 // Path: cli_api
@@ -10332,6 +10338,8 @@ extension on Translations {
 			'backup_restore_confirm_body' => 'Beim Wiederherstellen eines vollständigen Backups werden alle aktuellen Dexes, Ordner und Shiny Hunts gelöscht und ersetzt. Wenn du nur einzelne Dexes ergänzen möchtest, nutze stattdessen „Dex(es) importieren (hinzufügen)“.',
 			'backup_restore_confirm_btn' => 'Überschreiben & laden',
 			'root_folder_name' => 'Hauptverzeichnis',
+			'settings_allow_shiny_lock_override' => 'Shiny-Locks überschreiben',
+			'settings_allow_shiny_lock_override_sub' => 'Erlaubt das Abhaken offiziell gesperrter Shinys (Hinweis-Badge bleibt sichtbar)',
 			_ => null,
 		};
 	}

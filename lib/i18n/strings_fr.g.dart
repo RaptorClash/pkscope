@@ -2579,6 +2579,8 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get backup_restore_confirm_body => 'Lors de la restauration d\'une sauvegarde complète, tous les Dex actuels, dossiers et chasses Shiny sont supprimés et remplacés. Si vous souhaitez uniquement compléter certains Dex, utilisez plutôt « Importer (ajouter) des Dex ».';
 	@override String get backup_restore_confirm_btn => 'Écraser & charger';
 	@override String get root_folder_name => 'Répertoire principal';
+	@override String get settings_allow_shiny_lock_override => 'Ignorer les Shiny-Locks';
+	@override String get settings_allow_shiny_lock_override_sub => 'Permet de cocher les Pokémon officiellement shiny-locked (le badge reste visible)';
 }
 
 // Path: cli_api
@@ -5199,6 +5201,8 @@ extension on TranslationsFr {
 			'backup_restore_confirm_body' => 'Lors de la restauration d\'une sauvegarde complète, tous les Dex actuels, dossiers et chasses Shiny sont supprimés et remplacés. Si vous souhaitez uniquement compléter certains Dex, utilisez plutôt « Importer (ajouter) des Dex ».',
 			'backup_restore_confirm_btn' => 'Écraser & charger',
 			'root_folder_name' => 'Répertoire principal',
+			'settings_allow_shiny_lock_override' => 'Ignorer les Shiny-Locks',
+			'settings_allow_shiny_lock_override_sub' => 'Permet de cocher les Pokémon officiellement shiny-locked (le badge reste visible)',
 			_ => null,
 		};
 	}

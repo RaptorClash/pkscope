@@ -2579,6 +2579,8 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get backup_restore_confirm_body => 'Bij het herstellen van een volledige backup worden alle huidige Dexes, mappen en Shiny Hunts verwijderd en vervangen. Als je alleen enkele Dexes wilt aanvullen, gebruik dan in plaats daarvan \'Dex(es) importeren (toevoegen)\'.';
 	@override String get backup_restore_confirm_btn => 'Overschrijven & laden';
 	@override String get root_folder_name => 'Hoofdmap';
+	@override String get settings_allow_shiny_lock_override => 'Shiny-locks negeren';
+	@override String get settings_allow_shiny_lock_override_sub => 'Staat het afvinken van officieel geblokkeerde Shinys toe (waarschuwingsbadge blijft zichtbaar)';
 }
 
 // Path: cli_api
@@ -5199,6 +5201,8 @@ extension on TranslationsNl {
 			'backup_restore_confirm_body' => 'Bij het herstellen van een volledige backup worden alle huidige Dexes, mappen en Shiny Hunts verwijderd en vervangen. Als je alleen enkele Dexes wilt aanvullen, gebruik dan in plaats daarvan \'Dex(es) importeren (toevoegen)\'.',
 			'backup_restore_confirm_btn' => 'Overschrijven & laden',
 			'root_folder_name' => 'Hoofdmap',
+			'settings_allow_shiny_lock_override' => 'Shiny-locks negeren',
+			'settings_allow_shiny_lock_override_sub' => 'Staat het afvinken van officieel geblokkeerde Shinys toe (waarschuwingsbadge blijft zichtbaar)',
 			_ => null,
 		};
 	}

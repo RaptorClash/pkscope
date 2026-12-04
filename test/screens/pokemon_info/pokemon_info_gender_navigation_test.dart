@@ -43,6 +43,12 @@ class FakeSettingsProvider extends ChangeNotifier implements SettingsProvider {
   bool get autoSyncEnabled => false;
 
   @override
+  bool get allowShinyLockOverride => false;
+
+  @override
+  Future<void> setAllowShinyLockOverride(bool enabled) async {}
+
+  @override
   void setLanguage(String lang) {
     currentLanguage = lang;
     notifyListeners();

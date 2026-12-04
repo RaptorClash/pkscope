@@ -442,14 +442,29 @@ class DexLogicHelper {
   /// Returns the highest Pokémon generation number associated with a Pokédex region.
   static int getMaxGenForDex(String region) {
     if (region.contains('national_overall')) return 99;
+    if (region == 'letsgo_kanto_regional') return 7;
     if (region.contains('kanto')) return 1;
+    if (region == 'updated_johto_regional') return 4;
     if (region.contains('johto')) return 2;
+    if (region == 'updated_hoenn_regional') return 6;
     if (region.contains('hoenn')) return 3;
     if (region.contains('sinnoh')) return 4;
     if (region.contains('unova')) return 5;
-    if (region.contains('kalos') || region.contains('lumiose')) return 6;
-    if (region.contains('alola')) return 7;
-    if (region.contains('galar') || region.contains('hisui')) return 8;
+    if (region.contains('lumiose')) return 9;
+    if (region.contains('kalos')) return 6;
+    if (region.contains('alola') ||
+        region.contains('melemele') ||
+        region.contains('akala') ||
+        region.contains('ulaula') ||
+        region.contains('poni')) {
+      return 7;
+    }
+    if (region.contains('galar') ||
+        region.contains('isle_of_armor') ||
+        region.contains('crown_tundra') ||
+        region.contains('hisui')) {
+      return 8;
+    }
     return 9;
   }
 

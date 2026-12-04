@@ -2579,6 +2579,8 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get backup_restore_confirm_body => 'Podczas przywracania pełnej kopii zapasowej wszystkie obecne Dexy, foldery i Shiny Hunts zostaną usunięte i zastąpione. Jeśli chcesz tylko uzupełnić pojedyncze Dexy, zamiast tego użyj „Importuj(s) Dex(y) (dodaj)“.';
 	@override String get backup_restore_confirm_btn => 'Nadpisać i załadować';
 	@override String get root_folder_name => 'Główny katalog';
+	@override String get settings_allow_shiny_lock_override => 'Ignoruj blokady Shiny';
+	@override String get settings_allow_shiny_lock_override_sub => 'Pozwala oznaczać oficjalnie zablokowane Shiny (odznaka ostrzegawcza pozostaje widoczna)';
 }
 
 // Path: cli_api
@@ -5199,6 +5201,8 @@ extension on TranslationsPl {
 			'backup_restore_confirm_body' => 'Podczas przywracania pełnej kopii zapasowej wszystkie obecne Dexy, foldery i Shiny Hunts zostaną usunięte i zastąpione. Jeśli chcesz tylko uzupełnić pojedyncze Dexy, zamiast tego użyj „Importuj(s) Dex(y) (dodaj)“.',
 			'backup_restore_confirm_btn' => 'Nadpisać i załadować',
 			'root_folder_name' => 'Główny katalog',
+			'settings_allow_shiny_lock_override' => 'Ignoruj blokady Shiny',
+			'settings_allow_shiny_lock_override_sub' => 'Pozwala oznaczać oficjalnie zablokowane Shiny (odznaka ostrzegawcza pozostaje widoczna)',
 			_ => null,
 		};
 	}

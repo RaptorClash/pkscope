@@ -2579,6 +2579,8 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get backup_restore_confirm_body => 'При восстановлении полного резервного копирования все текущие Дексы, папки и охоты на Shiny будут удалены и заменены. Если ты хочешь дополнить только отдельные Дексы, используй вместо этого «Импортировать (добавить) Декс(ы)».';
 	@override String get backup_restore_confirm_btn => 'Перезаписать и загрузить';
 	@override String get root_folder_name => 'Главный каталог';
+	@override String get settings_allow_shiny_lock_override => 'Игнорировать Shiny-Lock';
+	@override String get settings_allow_shiny_lock_override_sub => 'Позволяет отмечать официально заблокированных шайни (значок предупреждения остаётся видимым)';
 }
 
 // Path: cli_api
@@ -5199,6 +5201,8 @@ extension on TranslationsRu {
 			'backup_restore_confirm_body' => 'При восстановлении полного резервного копирования все текущие Дексы, папки и охоты на Shiny будут удалены и заменены. Если ты хочешь дополнить только отдельные Дексы, используй вместо этого «Импортировать (добавить) Декс(ы)».',
 			'backup_restore_confirm_btn' => 'Перезаписать и загрузить',
 			'root_folder_name' => 'Главный каталог',
+			'settings_allow_shiny_lock_override' => 'Игнорировать Shiny-Lock',
+			'settings_allow_shiny_lock_override_sub' => 'Позволяет отмечать официально заблокированных шайни (значок предупреждения остаётся видимым)',
 			_ => null,
 		};
 	}

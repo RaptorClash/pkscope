@@ -2579,6 +2579,8 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get backup_restore_confirm_body => '在還原完整備份時，所有現有的圖鑑、資料夾和閃光捕獵都會被刪除並替換。如果你只想補充單個圖鑑，請改用「匯入（添加）圖鑑」功能。';
 	@override String get backup_restore_confirm_btn => '覆寫並載入';
 	@override String get root_folder_name => '主要目錄';
+	@override String get settings_allow_shiny_lock_override => '忽略異色鎖';
+	@override String get settings_allow_shiny_lock_override_sub => '允許標記官方鎖定無法異色的寶可夢（警告徽章仍會顯示）';
 }
 
 // Path: cli_api
@@ -5199,6 +5201,8 @@ extension on TranslationsZhHant {
 			'backup_restore_confirm_body' => '在還原完整備份時，所有現有的圖鑑、資料夾和閃光捕獵都會被刪除並替換。如果你只想補充單個圖鑑，請改用「匯入（添加）圖鑑」功能。',
 			'backup_restore_confirm_btn' => '覆寫並載入',
 			'root_folder_name' => '主要目錄',
+			'settings_allow_shiny_lock_override' => '忽略異色鎖',
+			'settings_allow_shiny_lock_override_sub' => '允許標記官方鎖定無法異色的寶可夢（警告徽章仍會顯示）',
 			_ => null,
 		};
 	}

@@ -2579,6 +2579,8 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get backup_restore_confirm_body => 'Ripristinando un backup completo verranno eliminati e sostituiti tutti i Dex attuali, le cartelle e le Shiny Hunt. Se vuoi solo integrare singoli Dex, utilizza invece „Importa Dex(es) (aggiungi)“.';
 	@override String get backup_restore_confirm_btn => 'Sovrascrivi & carica';
 	@override String get root_folder_name => 'Directory principale';
+	@override String get settings_allow_shiny_lock_override => 'Ignora Shiny-Lock';
+	@override String get settings_allow_shiny_lock_override_sub => 'Consente di spuntare i Pokémon con Shiny-Lock ufficiale (il badge resta visibile)';
 }
 
 // Path: cli_api
@@ -5199,6 +5201,8 @@ extension on TranslationsIt {
 			'backup_restore_confirm_body' => 'Ripristinando un backup completo verranno eliminati e sostituiti tutti i Dex attuali, le cartelle e le Shiny Hunt. Se vuoi solo integrare singoli Dex, utilizza invece „Importa Dex(es) (aggiungi)“.',
 			'backup_restore_confirm_btn' => 'Sovrascrivi & carica',
 			'root_folder_name' => 'Directory principale',
+			'settings_allow_shiny_lock_override' => 'Ignora Shiny-Lock',
+			'settings_allow_shiny_lock_override_sub' => 'Consente di spuntare i Pokémon con Shiny-Lock ufficiale (il badge resta visibile)',
 			_ => null,
 		};
 	}

@@ -2571,5 +2571,7 @@
   "backup_restore_confirm_title": "Alle lokalen Daten überschreiben?",
   "backup_restore_confirm_body": "Beim Wiederherstellen eines vollständigen Backups werden alle aktuellen Dexes, Ordner und Shiny Hunts gelöscht und ersetzt. Wenn du nur einzelne Dexes ergänzen möchtest, nutze stattdessen „Dex(es) importieren (hinzufügen)“.",
   "backup_restore_confirm_btn": "Überschreiben & laden",
-  "root_folder_name": "Hauptverzeichnis"
+  "root_folder_name": "Hauptverzeichnis",
+  "settings_allow_shiny_lock_override": "Shiny-Locks überschreiben",
+  "settings_allow_shiny_lock_override_sub": "Erlaubt das Abhaken offiziell gesperrter Shinys (Hinweis-Badge bleibt sichtbar)"
 }

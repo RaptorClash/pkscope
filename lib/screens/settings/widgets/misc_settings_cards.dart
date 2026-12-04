@@ -164,6 +164,27 @@ class GeneralCard extends StatelessWidget {
                   ),
                 ).then((_) => onReturnFromTutorials?.call()),
               ),
+              const Divider(height: 1),
+              Builder(
+                builder: (context) {
+                  bool allowOverride = false;
+                  try {
+                    allowOverride = settingsProvider.allowShinyLockOverride;
+                  } catch (_) {}
+                  return SwitchListTile(
+                    key: const Key('settings_allow_shiny_lock_override_switch'),
+                    secondary: Icon(
+                      allowOverride ? Icons.lock_open_outlined : Icons.lock_outline,
+                      color: allowOverride ? Colors.amber : null,
+                    ),
+                    title: Text(t.settings_allow_shiny_lock_override),
+                    subtitle: Text(t.settings_allow_shiny_lock_override_sub),
+                    value: allowOverride,
+                    onChanged: (val) =>
+                        settingsProvider.setAllowShinyLockOverride(val),
+                  );
+                },
+              ),
             ],
           ),
         ),

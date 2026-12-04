@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../i18n/strings.g.dart';
 import '../i18n/language_registry.g.dart';
 import '../services/google_drive_sync_service.dart';
+import '../services/shiny_lock_service.dart';
 
 /// Provider managing persistent user preferences such as theme, language, and cloud credentials.
 ///
@@ -26,12 +27,16 @@ class SettingsProvider with ChangeNotifier {
 
   String _googleClientId = '';
   bool _autoSyncEnabled = false;
+  bool _allowShinyLockOverride = false;
 
   /// Google OAuth2 Client ID for Drive synchronization.
   String get googleClientId => _googleClientId;
 
   /// Whether automated background sync is enabled on state mutations.
   bool get autoSyncEnabled => _autoSyncEnabled;
+
+  /// Whether users are allowed to check/mark shiny-locked entries anyway.
+  bool get allowShinyLockOverride => _allowShinyLockOverride;
   String _googleClientSecret = '';
 
   /// Google OAuth2 Client Secret for Drive synchronization.
@@ -53,6 +58,15 @@ class SettingsProvider with ChangeNotifier {
     await prefs.setBool('autoSyncEnabled', enabled);
   }
 
+  /// Enables or disables overriding shiny-lock restrictions when marking entries.
+  Future<void> setAllowShinyLockOverride(bool enabled) async {
+    _allowShinyLockOverride = enabled;
+    ShinyLockService.allowOverride = enabled;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('allowShinyLockOverride', enabled);
+  }
+
   /// Updates and persists the Google OAuth2 client [secret].
   Future<void> setGoogleClientSecret(String secret) async {
     _googleClientSecret = secret;
@@ -70,6 +84,8 @@ class SettingsProvider with ChangeNotifier {
 
     _googleClientId = prefs.getString('googleClientId') ?? '';
     _autoSyncEnabled = prefs.getBool('autoSyncEnabled') ?? false;
+    _allowShinyLockOverride = prefs.getBool('allowShinyLockOverride') ?? false;
+    ShinyLockService.allowOverride = _allowShinyLockOverride;
     _googleClientSecret = prefs.getString('googleClientSecret') ?? '';
 
     if (prefs.containsKey('language')) {
