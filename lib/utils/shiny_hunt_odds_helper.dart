@@ -114,6 +114,9 @@ class DexGameContext {
   /// Concise display label used for UI toggles (e.g. `HG/SS`, `X/Y`, `Kanto`).
   final String shortLabel;
 
+  /// Optional i18n translation key for localized edition short labels (e.g. `shiny_guide_short_bw`).
+  final String? shortLabelKey;
+
   /// Creates a [DexGameContext].
   const DexGameContext({
     required this.isRegional,
@@ -123,7 +126,19 @@ class DexGameContext {
     required this.defaultGeneration,
     this.editionKey,
     required this.shortLabel,
+    this.shortLabelKey,
   });
+
+  /// Returns the localized short label using [shortLabelKey], falling back to [shortLabel].
+  String get localizedShortLabel {
+    if (shortLabelKey != null) {
+      final translated = t[shortLabelKey!]?.toString();
+      if (translated != null && translated.isNotEmpty && translated != shortLabelKey) {
+        return translated;
+      }
+    }
+    return shortLabel;
+  }
 }
 
 /// Calculates binomial shiny encounter probabilities, chain multipliers, and game-specific presets.
@@ -655,7 +670,8 @@ class ShinyHuntOddsHelper {
         defaultGame: 'Schwarz / Weiß',
         defaultGeneration: 5.0,
         editionKey: 'bw',
-        shortLabel: 'S/W',
+        shortLabel: 'B/W',
+        shortLabelKey: 'shiny_guide_short_bw',
       );
     }
     if (key == 'updated_unova_regional') {
@@ -666,7 +682,8 @@ class ShinyHuntOddsHelper {
         defaultGame: 'Schwarz 2 / Weiß 2',
         defaultGeneration: 5.0,
         editionKey: 'b2w2',
-        shortLabel: 'S2/W2',
+        shortLabel: 'B2/W2',
+        shortLabelKey: 'shiny_guide_short_b2w2',
       );
     }
 
@@ -698,6 +715,7 @@ class ShinyHuntOddsHelper {
           defaultGeneration: 7.0,
           editionKey: 'usum',
           shortLabel: 'US/UM',
+          shortLabelKey: 'shiny_guide_short_usum',
         );
       }
       return const DexGameContext(
@@ -708,6 +726,7 @@ class ShinyHuntOddsHelper {
         defaultGeneration: 7.0,
         editionKey: 'sm',
         shortLabel: 'S/M',
+        shortLabelKey: 'shiny_guide_short_sm',
       );
     }
 

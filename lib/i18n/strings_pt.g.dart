@@ -619,6 +619,10 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_guide_gen7 => 'Geração 7';
 	@override String get shiny_guide_show_all_gens => 'Mostrar todas as gerações';
 	@override String get shiny_guide_show_only_dex => 'Mostrar apenas {dex}';
+	@override String get shiny_guide_short_bw => 'B/W';
+	@override String get shiny_guide_short_b2w2 => 'B2/W2';
+	@override String get shiny_guide_short_sm => 'S/M';
+	@override String get shiny_guide_short_usum => 'US/UM';
 	@override String get shiny_hunt_methods_soon => 'Outros métodos de caça serão adicionados no futuro.';
 	@override String get shiny_guide_missing_note => 'Nota: Se uma geração não estiver listada, o Pokémon não poderá ser regularmente caçado/procriado lá como Shiny (ou os métodos de caça serão adicionados em atualizações futuras).';
 	@override String get shiny_odd_egg_title => 'O Ovo Curioso (Pokémon Cristal)';
@@ -3202,6 +3206,10 @@ extension on TranslationsPt {
 			'shiny_guide_gen7' => 'Geração 7',
 			'shiny_guide_show_all_gens' => 'Mostrar todas as gerações',
 			'shiny_guide_show_only_dex' => 'Mostrar apenas {dex}',
+			'shiny_guide_short_bw' => 'B/W',
+			'shiny_guide_short_b2w2' => 'B2/W2',
+			'shiny_guide_short_sm' => 'S/M',
+			'shiny_guide_short_usum' => 'US/UM',
 			'shiny_hunt_methods_soon' => 'Outros métodos de caça serão adicionados no futuro.',
 			'shiny_guide_missing_note' => 'Nota: Se uma geração não estiver listada, o Pokémon não poderá ser regularmente caçado/procriado lá como Shiny (ou os métodos de caça serão adicionados em atualizações futuras).',
 			'shiny_odd_egg_title' => 'O Ovo Curioso (Pokémon Cristal)',
@@ -3642,12 +3650,12 @@ extension on TranslationsPt {
 			'tutorial_chapter_pokemon_info_title' => '7. Detalhes do Pokémon & Calculadora (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => 'Diferenças de gênero, calculadora de taxa de reprodução e captura, bolas, tipos de Tera e status de evento.',
 			'tutorial_info_gender_title' => 'Diferenças de gênero',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_info_gender_text' => 'Compare formas masculinas e femininas com destaque detalhado de características visuais.',
 			'tutorial_info_obtainable_title' => 'Locais e eventos especiais',
 			'tutorial_info_obtainable_text' => 'Verifique se um Pokémon está disponível por meio de trocas, presentes, fósseis ou eventos.',
 			'tutorial_info_breeding_title' => 'Criação e desenvolvimento',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_info_breeding_text' => 'Expanda esta seção para descobrir tudo sobre grupos de óvulos, gêneros e condições exatas de desenvolvimento.',
 			'tutorial_info_catch_calc_title' => 'Calculadora de taxas de captura',
 			'tutorial_info_catch_calc_text' => 'Simule chances de captura com base em HP, problemas de status e sua Pokébola preferida.',
@@ -4156,12 +4164,12 @@ extension on TranslationsPt {
 			'encounter_gift_mansion' => 'Presente (Vila Prismania)',
 			'encounter_gift_silph' => 'Presente (Silph Co.)',
 			'encounter_gift_dojo' => 'Presente (Dojo de Batalha)',
+			_ => null,
+		} ?? switch (path) {
 			'encounter_fossil_restoration' => 'Reviver fóssil',
 			'encounter_stationary' => 'Encontro estacionário',
 			'encounter_trade' => 'Troca no jogo',
 			'encounter_game_corner' => 'arcade',
-			_ => null,
-		} ?? switch (path) {
 			'encounter_glitch_8f' => 'Falha de subfluxo de item 8F',
 			'box_edit_settings_header' => 'Configurações de gerenciamento de caixa',
 			'box_edit_auto_shift_title' => 'Mover Pokémon automaticamente',
@@ -4670,12 +4678,12 @@ extension on TranslationsPt {
 			'scanner_zone_a_header' => 'ÁREA DE ESCANEAMENTO (ZONA A)',
 			'scanner_zone_a_badge' => 'VERDE · CAIXA DE TEXTO',
 			'scanner_zone_a_info_tooltip' => 'Informações sobre a área de varredura (Zona A)',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_zone_a_info_title' => 'Para que serve a área de varredura (Zona A)?',
 			'scanner_zone_a_info_body' => 'Zona principal de escaneamento para textos do jogo (por exemplo, caixa de diálogo na parte inferior). Detecta capturas, evoluções e encontros selvagens e registra automaticamente os Pokémon capturados no seu Dex de destino.',
 			'scanner_mode_full_window_pct' => 'Janela inteira (100%)',
 			'scanner_mode_ds_top_pct' => 'DS Superior (Tela Superior 50%)',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_mode_ds_bottom_pct' => 'DS Inferior (Tela sensível ao toque 50%)',
 			'scanner_mode_dialogue_pct' => 'Caixa de texto abaixo (30%)',
 			'scanner_btn_ds_top' => 'DS Superior (Top)',
@@ -5184,12 +5192,12 @@ extension on TranslationsPt {
 			'backup_export_full_title' => 'Exportar backup completo',
 			'backup_export_full_sub' => 'Faz backup de todos os Dexes, pastas e Shiny Hunts como um arquivo de backup completo',
 			'backup_restore_full_title' => 'Restaurar backup completo',
+			_ => null,
+		} ?? switch (path) {
 			'backup_restore_full_sub' => 'Substitui todos os dexes locais, pastas e caçadas Shiny por um arquivo de backup',
 			'backup_restore_confirm_title' => 'Sobrescrever todos os dados locais?',
 			'backup_restore_confirm_body' => 'Ao restaurar um backup completo, todos os Dexes, pastas e Shiny Hunts atuais serão apagados e substituídos. Se você quiser apenas adicionar Dexes individuais, use em vez disso “Importar Dex(es) (adicionar)”.',
 			'backup_restore_confirm_btn' => 'Sobrescrever & carregar',
-			_ => null,
-		} ?? switch (path) {
 			'root_folder_name' => 'Diretório principal',
 			_ => null,
 		};

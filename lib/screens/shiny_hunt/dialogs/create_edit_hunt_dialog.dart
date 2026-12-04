@@ -207,7 +207,10 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
           _selectedDexId = (shinyDex ?? dexProvider.userDexes.first).id;
         }
       }
-      if (_selectedDexId != null && widget.existingHunt == null) {
+      if (_selectedDexId != null &&
+          widget.existingHunt == null &&
+          widget.initialGame == null &&
+          widget.initialGeneration == null) {
         final dexProvider = Provider.of<DexProvider>(context, listen: false);
         final dex = dexProvider.userDexes.where((d) => d.id == _selectedDexId).firstOrNull;
         if (dex != null) {
@@ -216,13 +219,13 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
             _selectedGame = ctx.defaultGame;
             _generation = ctx.defaultGeneration;
             _showGameSelector = false;
-            if (!ShinyHuntOddsHelper.gameHasShinyCharm(_selectedGame, _generation)) {
-              _hasShinyCharm = false;
-            }
           } else {
             _showGameSelector = true;
           }
         }
+      }
+      if (!ShinyHuntOddsHelper.gameHasShinyCharm(_selectedGame, _generation)) {
+        _hasShinyCharm = false;
       }
 
       // Ensure _selectedGame is available for _pokemonId

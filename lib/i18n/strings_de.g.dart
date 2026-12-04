@@ -1782,6 +1782,18 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Nur {dex} anzeigen'
 	String get shiny_guide_show_only_dex => 'Nur {dex} anzeigen';
 
+	/// de: 'S/W'
+	String get shiny_guide_short_bw => 'S/W';
+
+	/// de: 'S2/W2'
+	String get shiny_guide_short_b2w2 => 'S2/W2';
+
+	/// de: 'S/M'
+	String get shiny_guide_short_sm => 'S/M';
+
+	/// de: 'US/UM'
+	String get shiny_guide_short_usum => 'US/UM';
+
 	/// de: 'Weitere Jagdmethoden werden in Zukunft hinzugefügt.'
 	String get shiny_hunt_methods_soon => 'Weitere Jagdmethoden werden in Zukunft hinzugefügt.';
 
@@ -8327,6 +8339,10 @@ extension on Translations {
 			'shiny_guide_gen7' => 'Generation 7',
 			'shiny_guide_show_all_gens' => 'Alle Generationen anzeigen',
 			'shiny_guide_show_only_dex' => 'Nur {dex} anzeigen',
+			'shiny_guide_short_bw' => 'S/W',
+			'shiny_guide_short_b2w2' => 'S2/W2',
+			'shiny_guide_short_sm' => 'S/M',
+			'shiny_guide_short_usum' => 'US/UM',
 			'shiny_hunt_methods_soon' => 'Weitere Jagdmethoden werden in Zukunft hinzugefügt.',
 			'shiny_guide_missing_note' => 'Hinweis: Wenn eine Generation nicht aufgeführt ist, kann das Pokémon dort nicht regulär als Shiny gejagt/gezüchtet werden (oder die Jagdmethoden werden in zukünftigen Updates ergänzt).',
 			'shiny_odd_egg_title' => 'Das Kurios-Ei (Pokémon Kristall)',
@@ -8767,12 +8783,12 @@ extension on Translations {
 			'tutorial_chapter_pokemon_info_title' => '7. Pokémon-Details & Rechner (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => 'Geschlechtsunterschiede, Zucht- & Fangraten-Rechner, Bälle, Tera-Typen & Event-Status.',
 			'tutorial_info_gender_title' => 'Geschlechtsunterschiede',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_info_gender_text' => 'Vergleiche männliche und weibliche Formen mit detaillierten Hervorhebungen der optischen Merkmale.',
 			'tutorial_info_obtainable_title' => 'Spezielle Fundorte & Events',
 			'tutorial_info_obtainable_text' => 'Prüfe, ob ein Pokémon durch Tausch, Geschenke, Fossilien oder Events erhältlich ist.',
 			'tutorial_info_breeding_title' => 'Zucht und Entwicklung',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_info_breeding_text' => 'Klappe diesen Bereich aus, um alles über Ei-Gruppen, Geschlechter und die genauen Entwicklungsbedingungen zu erfahren.',
 			'tutorial_info_catch_calc_title' => 'Fangraten-Rechner',
 			'tutorial_info_catch_calc_text' => 'Simuliere Fangchancen basierend auf KP, Statusproblemen und deinem bevorzugten Pokéball.',
@@ -9281,12 +9297,12 @@ extension on Translations {
 			'encounter_gift_mansion' => 'Geschenk (Prismania Villa)',
 			'encounter_gift_silph' => 'Geschenk (Silph Co.)',
 			'encounter_gift_dojo' => 'Geschenk (Kampf-Dojo)',
+			_ => null,
+		} ?? switch (path) {
 			'encounter_fossil_restoration' => 'Fossil-Wiederbelebung',
 			'encounter_stationary' => 'Stationäre Begegnung',
 			'encounter_trade' => 'In-Game Tausch',
 			'encounter_game_corner' => 'Spielhalle',
-			_ => null,
-		} ?? switch (path) {
 			'encounter_glitch_8f' => '8F Item Underflow Glitch',
 			'box_edit_settings_header' => 'Box-Verwaltung Einstellungen',
 			'box_edit_auto_shift_title' => 'Auto-Verschieben von Pokémon',
@@ -9795,12 +9811,12 @@ extension on Translations {
 			'scanner_zone_a_header' => 'SCAN-BEREICH (ZONE A)',
 			'scanner_zone_a_badge' => 'GRÜN · TEXTBOX',
 			'scanner_zone_a_info_tooltip' => 'Info zu Scan-Bereich (Zone A)',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_zone_a_info_title' => 'Wofür ist Scan-Bereich (Zone A)?',
 			'scanner_zone_a_info_body' => 'Haupt-Scan-Zone für Spieltexte (z. B. Dialogbox unten). Erkennt Fänge, Entwicklungen und wilde Begegnungen und trägt gefangene Pokémon automatisch in deinen Ziel-Dex ein.',
 			'scanner_mode_full_window_pct' => 'Ganzes Fenster (100%)',
 			'scanner_mode_ds_top_pct' => 'DS Oben (Top-Screen 50%)',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_mode_ds_bottom_pct' => 'DS Unten (Touchscreen 50%)',
 			'scanner_mode_dialogue_pct' => 'Textbox unten (30%)',
 			'scanner_btn_ds_top' => 'DS Oben (Top)',
@@ -10309,12 +10325,12 @@ extension on Translations {
 			'backup_export_full_title' => 'Vollständiges Backup exportieren',
 			'backup_export_full_sub' => 'Sichert alle Dexes, Ordner und Shiny Hunts als komplette Backup-Datei',
 			'backup_restore_full_title' => 'Vollständiges Backup wiederherstellen',
+			_ => null,
+		} ?? switch (path) {
 			'backup_restore_full_sub' => 'Ersetzt alle lokalen Dexes, Ordner und Shiny Hunts durch eine Backup-Datei',
 			'backup_restore_confirm_title' => 'Alle lokalen Daten überschreiben?',
 			'backup_restore_confirm_body' => 'Beim Wiederherstellen eines vollständigen Backups werden alle aktuellen Dexes, Ordner und Shiny Hunts gelöscht und ersetzt. Wenn du nur einzelne Dexes ergänzen möchtest, nutze stattdessen „Dex(es) importieren (hinzufügen)“.',
 			'backup_restore_confirm_btn' => 'Überschreiben & laden',
-			_ => null,
-		} ?? switch (path) {
 			'root_folder_name' => 'Hauptverzeichnis',
 			_ => null,
 		};

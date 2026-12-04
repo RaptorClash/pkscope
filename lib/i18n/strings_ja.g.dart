@@ -619,6 +619,10 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_guide_gen7 => '第7世代';
 	@override String get shiny_guide_show_all_gens => 'すべての世代を表示';
 	@override String get shiny_guide_show_only_dex => '{dex}のみ表示';
+	@override String get shiny_guide_short_bw => 'BW';
+	@override String get shiny_guide_short_b2w2 => 'B2W2';
+	@override String get shiny_guide_short_sm => 'SM';
+	@override String get shiny_guide_short_usum => 'USUM';
 	@override String get shiny_hunt_methods_soon => 'さらなる捕獲方法は今後追加予定。';
 	@override String get shiny_guide_missing_note => '注: 世代がリストされていない場合、そのポケモンは色違いとして定期的に狩猟/繁殖することができません (または、狩猟方法は将来のアップデートで追加されます)。';
 	@override String get shiny_odd_egg_title => 'おそむさい卵(ポケモンクリスタル)';
@@ -3202,6 +3206,10 @@ extension on TranslationsJa {
 			'shiny_guide_gen7' => '第7世代',
 			'shiny_guide_show_all_gens' => 'すべての世代を表示',
 			'shiny_guide_show_only_dex' => '{dex}のみ表示',
+			'shiny_guide_short_bw' => 'BW',
+			'shiny_guide_short_b2w2' => 'B2W2',
+			'shiny_guide_short_sm' => 'SM',
+			'shiny_guide_short_usum' => 'USUM',
 			'shiny_hunt_methods_soon' => 'さらなる捕獲方法は今後追加予定。',
 			'shiny_guide_missing_note' => '注: 世代がリストされていない場合、そのポケモンは色違いとして定期的に狩猟/繁殖することができません (または、狩猟方法は将来のアップデートで追加されます)。',
 			'shiny_odd_egg_title' => 'おそむさい卵(ポケモンクリスタル)',
@@ -3642,12 +3650,12 @@ extension on TranslationsJa {
 			'tutorial_chapter_pokemon_info_title' => '7. ポケモン詳細 & 計算機 (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => '男女差、育成＆捕獲率計算、ボール、テラの種類＆イベントステータス。',
 			'tutorial_info_gender_title' => '性差',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_info_gender_text' => '視覚的な特徴を詳細に強調表示して、男性と女性の形状を比較します。',
 			'tutorial_info_obtainable_title' => '特別な場所とイベント',
 			'tutorial_info_obtainable_text' => 'ポケモンがトレード、ギフト、化石、イベントを通じて入手可能かどうかを確認します。',
 			'tutorial_info_breeding_title' => '繁殖と開発',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_info_breeding_text' => 'このセクションを展開すると、卵のグループ、性別、正確な発育条件に関するすべてがわかります。',
 			'tutorial_info_catch_calc_title' => '捕獲率計算機',
 			'tutorial_info_catch_calc_text' => 'HP、ステータスの問題、好みのモンスターボールに基づいてキャッチチャンスをシミュレートします。',
@@ -4156,12 +4164,12 @@ extension on TranslationsJa {
 			'encounter_gift_mansion' => 'プレゼント (プリスマニアヴィラ)',
 			'encounter_gift_silph' => 'ギフト（シルフ社）',
 			'encounter_gift_dojo' => 'プレゼント（バトル道場）',
+			_ => null,
+		} ?? switch (path) {
 			'encounter_fossil_restoration' => '化石復活',
 			'encounter_stationary' => '常駐遭遇',
 			'encounter_trade' => 'ゲーム内取引',
 			'encounter_game_corner' => 'アーケード',
-			_ => null,
-		} ?? switch (path) {
 			'encounter_glitch_8f' => '8F アイテムアンダーフロー不具合',
 			'box_edit_settings_header' => 'ボックス管理設定',
 			'box_edit_auto_shift_title' => '自動移動ポケモン',
@@ -4670,12 +4678,12 @@ extension on TranslationsJa {
 			'scanner_zone_a_header' => 'スキャン範囲（ゾーンA）',
 			'scanner_zone_a_badge' => '緑 · テキストボックス',
 			'scanner_zone_a_info_tooltip' => 'スキャン範囲に関する情報（ゾーンA）',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_zone_a_info_title' => 'スキャン範囲 (ゾーンA) は何のためですか?',
 			'scanner_zone_a_info_body' => 'ゲームテキストのメインスキャンゾーン（例：下のダイアログボックス）。捕獲、進化、野生の出現を検出し、捕まえたポケモンを自動的に目標デックスに登録します。',
 			'scanner_mode_full_window_pct' => '全ウィンドウ（100%）',
 			'scanner_mode_ds_top_pct' => 'DS 上（トップ画面 50%）',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_mode_ds_bottom_pct' => 'DS 下（タッチスクリーン 50%）',
 			'scanner_mode_dialogue_pct' => '下のテキストボックス (30%)',
 			'scanner_btn_ds_top' => 'DS 上 (トップ)',
@@ -5184,12 +5192,12 @@ extension on TranslationsJa {
 			'backup_export_full_title' => '完全なバックアップをエクスポートする',
 			'backup_export_full_sub' => 'すべての図鑑、フォルダー、色違いハントを完全なバックアップファイルとして保存します',
 			'backup_restore_full_title' => '完全なバックアップを復元',
+			_ => null,
+		} ?? switch (path) {
 			'backup_restore_full_sub' => 'バックアップファイルでローカルのすべての図鑑、フォルダー、および色違いハントを置き換えます',
 			'backup_restore_confirm_title' => 'すべてのローカルデータを上書きしますか？',
 			'backup_restore_confirm_body' => '完全なバックアップを復元すると、現在のすべてのデックス、フォルダー、およびシャイニーハントが削除され、置き換えられます。個別のデックスだけを追加したい場合は、代わりに「デックスをインポート（追加）」を使用してください。',
 			'backup_restore_confirm_btn' => '上書きして読み込む',
-			_ => null,
-		} ?? switch (path) {
 			'root_folder_name' => 'メインディレクトリ',
 			_ => null,
 		};

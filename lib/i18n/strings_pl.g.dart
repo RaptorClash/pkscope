@@ -619,6 +619,10 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_guide_gen7 => 'Generacja 7';
 	@override String get shiny_guide_show_all_gens => 'Pokaż wszystkie generacje';
 	@override String get shiny_guide_show_only_dex => 'Pokaż tylko {dex}';
+	@override String get shiny_guide_short_bw => 'B/W';
+	@override String get shiny_guide_short_b2w2 => 'B2/W2';
+	@override String get shiny_guide_short_sm => 'S/M';
+	@override String get shiny_guide_short_usum => 'US/UM';
 	@override String get shiny_hunt_methods_soon => 'Dalsze metody polowań zostaną dodane w przyszłości.';
 	@override String get shiny_guide_missing_note => 'Uwaga: Jeśli pokolenie nie jest wymienione, na Pokémona nie można regularnie polować/hodować go jako Błyszczącego (lub metody polowania zostaną dodane w przyszłych aktualizacjach).';
 	@override String get shiny_odd_egg_title => 'Dziwne Jajo (Pokémon Kryształ)';
@@ -3202,6 +3206,10 @@ extension on TranslationsPl {
 			'shiny_guide_gen7' => 'Generacja 7',
 			'shiny_guide_show_all_gens' => 'Pokaż wszystkie generacje',
 			'shiny_guide_show_only_dex' => 'Pokaż tylko {dex}',
+			'shiny_guide_short_bw' => 'B/W',
+			'shiny_guide_short_b2w2' => 'B2/W2',
+			'shiny_guide_short_sm' => 'S/M',
+			'shiny_guide_short_usum' => 'US/UM',
 			'shiny_hunt_methods_soon' => 'Dalsze metody polowań zostaną dodane w przyszłości.',
 			'shiny_guide_missing_note' => 'Uwaga: Jeśli pokolenie nie jest wymienione, na Pokémona nie można regularnie polować/hodować go jako Błyszczącego (lub metody polowania zostaną dodane w przyszłych aktualizacjach).',
 			'shiny_odd_egg_title' => 'Dziwne Jajo (Pokémon Kryształ)',
@@ -3642,12 +3650,12 @@ extension on TranslationsPl {
 			'tutorial_chapter_pokemon_info_title' => '7. Szczegóły Pokémonów i Kalkulator (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => 'Różnice płci, kalkulator hodowli i połowów, piłki, typy Tera i status wydarzenia.',
 			'tutorial_info_gender_title' => 'Różnice płci',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_info_gender_text' => 'Porównaj kształty męskie i żeńskie ze szczegółowym podkreśleniem cech wizualnych.',
 			'tutorial_info_obtainable_title' => 'Specjalne lokalizacje i wydarzenia',
 			'tutorial_info_obtainable_text' => 'Sprawdź, czy Pokémon jest dostępny poprzez wymianę, prezenty, skamieliny lub wydarzenia.',
 			'tutorial_info_breeding_title' => 'Hodowla i rozwój',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_info_breeding_text' => 'Rozwiń tę sekcję, aby dowiedzieć się wszystkiego na temat grup jaj, płci i dokładnych warunków rozwoju.',
 			'tutorial_info_catch_calc_title' => 'Kalkulator wskaźników łapania',
 			'tutorial_info_catch_calc_text' => 'Symuluj szanse na złapanie w oparciu o HP, problemy ze statusem i preferowany Poké Ball.',
@@ -4156,12 +4164,12 @@ extension on TranslationsPl {
 			'encounter_gift_mansion' => 'Prezent (Prismania Villa)',
 			'encounter_gift_silph' => 'Prezent (Silph Co.)',
 			'encounter_gift_dojo' => 'Prezent (Dojo Walki)',
+			_ => null,
+		} ?? switch (path) {
 			'encounter_fossil_restoration' => 'Odrodzenie skamieniałości',
 			'encounter_stationary' => 'Stacjonarne spotkanie',
 			'encounter_trade' => 'Wymiana w grze',
 			'encounter_game_corner' => 'arkada',
-			_ => null,
-		} ?? switch (path) {
 			'encounter_glitch_8f' => 'Usterka niedopełnienia elementu 8F',
 			'box_edit_settings_header' => 'Ustawienia zarządzania skrzynkami',
 			'box_edit_auto_shift_title' => 'Automatyczne przemieszczanie Pokémonów',
@@ -4670,12 +4678,12 @@ extension on TranslationsPl {
 			'scanner_zone_a_header' => 'OBSZAR SKANOWANIA (STREFA A)',
 			'scanner_zone_a_badge' => 'ZIELONY · POLA TEKSTOWE',
 			'scanner_zone_a_info_tooltip' => 'Informacje o obszarze skanowania (Strefa A)',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_zone_a_info_title' => 'Do czego służy obszar skanowania (Strefa A)?',
 			'scanner_zone_a_info_body' => 'Główna strefa skanowania tekstów gry (np. dolne pola dialogowe). Wykrywa złapania, ewolucje i spotkania dzikich Pokémonów oraz automatycznie zapisuje złapane Pokémony do twojego docelowego Dexa.',
 			'scanner_mode_full_window_pct' => 'Całe okno (100%)',
 			'scanner_mode_ds_top_pct' => 'DS Góra (Górny Ekran 50%)',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_mode_ds_bottom_pct' => 'DS Dolny (ekran dotykowy 50%)',
 			'scanner_mode_dialogue_pct' => 'Dolne pole tekstowe (30%)',
 			'scanner_btn_ds_top' => 'DS Góra (Top)',
@@ -5184,12 +5192,12 @@ extension on TranslationsPl {
 			'backup_export_full_title' => 'Eksportuj pełną kopię zapasową',
 			'backup_export_full_sub' => 'Zabezpiecza wszystkie Dexy, foldery i Shiny Hunts jako kompletny plik kopii zapasowej',
 			'backup_restore_full_title' => 'Przywróć pełną kopię zapasową',
+			_ => null,
+		} ?? switch (path) {
 			'backup_restore_full_sub' => 'Zastępuje wszystkie lokalne Dexy, foldery i Shiny Hunts plikiem kopii zapasowej',
 			'backup_restore_confirm_title' => 'Nadpisać wszystkie lokalne dane?',
 			'backup_restore_confirm_body' => 'Podczas przywracania pełnej kopii zapasowej wszystkie obecne Dexy, foldery i Shiny Hunts zostaną usunięte i zastąpione. Jeśli chcesz tylko uzupełnić pojedyncze Dexy, zamiast tego użyj „Importuj(s) Dex(y) (dodaj)“.',
 			'backup_restore_confirm_btn' => 'Nadpisać i załadować',
-			_ => null,
-		} ?? switch (path) {
 			'root_folder_name' => 'Główny katalog',
 			_ => null,
 		};

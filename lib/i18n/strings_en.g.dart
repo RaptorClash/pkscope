@@ -619,6 +619,10 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_guide_gen7 => 'Generation 7';
 	@override String get shiny_guide_show_all_gens => 'Show all generations';
 	@override String get shiny_guide_show_only_dex => 'Show only {dex}';
+	@override String get shiny_guide_short_bw => 'B/W';
+	@override String get shiny_guide_short_b2w2 => 'B2/W2';
+	@override String get shiny_guide_short_sm => 'S/M';
+	@override String get shiny_guide_short_usum => 'US/UM';
 	@override String get shiny_hunt_methods_soon => 'More hunting methods will be added in the future.';
 	@override String get shiny_guide_missing_note => 'Note: If a generation is not listed, the Pokémon cannot be regularly shiny hunted/bred there (or the hunting methods will be added in future updates).';
 	@override String get shiny_odd_egg_title => 'The Odd Egg (Pokémon Crystal)';
@@ -3202,6 +3206,10 @@ extension on TranslationsEn {
 			'shiny_guide_gen7' => 'Generation 7',
 			'shiny_guide_show_all_gens' => 'Show all generations',
 			'shiny_guide_show_only_dex' => 'Show only {dex}',
+			'shiny_guide_short_bw' => 'B/W',
+			'shiny_guide_short_b2w2' => 'B2/W2',
+			'shiny_guide_short_sm' => 'S/M',
+			'shiny_guide_short_usum' => 'US/UM',
 			'shiny_hunt_methods_soon' => 'More hunting methods will be added in the future.',
 			'shiny_guide_missing_note' => 'Note: If a generation is not listed, the Pokémon cannot be regularly shiny hunted/bred there (or the hunting methods will be added in future updates).',
 			'shiny_odd_egg_title' => 'The Odd Egg (Pokémon Crystal)',
@@ -3642,12 +3650,12 @@ extension on TranslationsEn {
 			'tutorial_chapter_pokemon_info_title' => '7. Pokémon Details & Tools (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => 'Gender differences, breeding & catch calc, balls, Tera types & events.',
 			'tutorial_info_gender_title' => 'Gender Differences',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_info_gender_text' => 'Compare male and female forms side-by-side with visual difference highlights.',
 			'tutorial_info_obtainable_title' => 'Special Obtainability & Events',
 			'tutorial_info_obtainable_text' => 'Check if a Pokémon is obtainable via trades, gifts, fossils, or special events.',
 			'tutorial_info_breeding_title' => 'Breeding & Evolution',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_info_breeding_text' => 'Expand this section to learn everything about egg groups, genders, and exact evolution conditions.',
 			'tutorial_info_catch_calc_title' => 'Catch Rate Calculator',
 			'tutorial_info_catch_calc_text' => 'Simulate catch odds based on remaining HP, status conditions, and ball bonuses.',
@@ -4156,12 +4164,12 @@ extension on TranslationsEn {
 			'encounter_gift_mansion' => 'Gift (Celadon Mansion)',
 			'encounter_gift_silph' => 'Gift (Silph Co.)',
 			'encounter_gift_dojo' => 'Gift (Fighting Dojo)',
+			_ => null,
+		} ?? switch (path) {
 			'encounter_fossil_restoration' => 'Fossil Restoration',
 			'encounter_stationary' => 'Stationary Encounter',
 			'encounter_trade' => 'In-Game Trade',
 			'encounter_game_corner' => 'Game Corner',
-			_ => null,
-		} ?? switch (path) {
 			'encounter_glitch_8f' => '8F Item Underflow Glitch',
 			'box_edit_settings_header' => 'Box Management Settings',
 			'box_edit_auto_shift_title' => 'Auto-Shift Pokémon',
@@ -4670,12 +4678,12 @@ extension on TranslationsEn {
 			'scanner_zone_a_header' => 'SCAN AREA (ZONE A)',
 			'scanner_zone_a_badge' => 'GREEN · TEXT BOX',
 			'scanner_zone_a_info_tooltip' => 'Info on scan area (Zone A)',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_zone_a_info_title' => 'What is Scan Area (Zone A) for?',
 			'scanner_zone_a_info_body' => 'Main scan zone for game texts (e.g., dialogue box below). Detects catches, evolutions, and wild encounters and automatically adds caught Pokémon to your target Dex.',
 			'scanner_mode_full_window_pct' => 'Entire window (100%)',
 			'scanner_mode_ds_top_pct' => 'DS Top (Top-Screen 50%)',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_mode_ds_bottom_pct' => 'DS Bottom (Touchscreen 50%)',
 			'scanner_mode_dialogue_pct' => 'Textbox below (30%)',
 			'scanner_btn_ds_top' => 'DS Top (Top)',
@@ -5184,12 +5192,12 @@ extension on TranslationsEn {
 			'backup_export_full_title' => 'Export full backup',
 			'backup_export_full_sub' => 'Saves all Dexes, folders, and Shiny Hunts into a full backup file',
 			'backup_restore_full_title' => 'Restore full backup',
+			_ => null,
+		} ?? switch (path) {
 			'backup_restore_full_sub' => 'Replaces all local Dexes, folders, and Shiny Hunts with a backup file',
 			'backup_restore_confirm_title' => 'Overwrite all local data?',
 			'backup_restore_confirm_body' => 'Restoring a full backup deletes and replaces all current Dexes, folders, and Shiny Hunts. If you only want to add individual Dexes, use "Import Dex(es) (add)" instead.',
 			'backup_restore_confirm_btn' => 'Overwrite & load',
-			_ => null,
-		} ?? switch (path) {
 			'root_folder_name' => 'Root',
 			_ => null,
 		};

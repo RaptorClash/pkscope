@@ -619,6 +619,10 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get shiny_guide_gen7 => '第七世代';
 	@override String get shiny_guide_show_all_gens => '顯示所有世代';
 	@override String get shiny_guide_show_only_dex => '僅顯示 {dex}';
+	@override String get shiny_guide_short_bw => '黑/白';
+	@override String get shiny_guide_short_b2w2 => '黑2/白2';
+	@override String get shiny_guide_short_sm => '日/月';
+	@override String get shiny_guide_short_usum => '究極日月';
 	@override String get shiny_hunt_methods_soon => '未來將新增更多捕獵方法。';
 	@override String get shiny_guide_missing_note => '注意：如果某一世代未列出，則該世代中該寶可夢無法正常以閃光形式捕捉/孵化（或捕捉方法將在未來的更新中補充）。';
 	@override String get shiny_odd_egg_title => '稀奇蛋（寶可夢水晶版）';
@@ -3202,6 +3206,10 @@ extension on TranslationsZhHant {
 			'shiny_guide_gen7' => '第七世代',
 			'shiny_guide_show_all_gens' => '顯示所有世代',
 			'shiny_guide_show_only_dex' => '僅顯示 {dex}',
+			'shiny_guide_short_bw' => '黑/白',
+			'shiny_guide_short_b2w2' => '黑2/白2',
+			'shiny_guide_short_sm' => '日/月',
+			'shiny_guide_short_usum' => '究極日月',
 			'shiny_hunt_methods_soon' => '未來將新增更多捕獵方法。',
 			'shiny_guide_missing_note' => '注意：如果某一世代未列出，則該世代中該寶可夢無法正常以閃光形式捕捉/孵化（或捕捉方法將在未來的更新中補充）。',
 			'shiny_odd_egg_title' => '稀奇蛋（寶可夢水晶版）',
@@ -3642,12 +3650,12 @@ extension on TranslationsZhHant {
 			'tutorial_chapter_pokemon_info_title' => '7. 寶可夢詳情與計算器 (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => '性別差異、繁殖與捕獲率計算器、球、Tera 類型與活動狀態。',
 			'tutorial_info_gender_title' => '性別差異',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_info_gender_text' => '比較男性和女性的形式，並詳細突出外觀特徵。',
 			'tutorial_info_obtainable_title' => '特殊地點與活動',
 			'tutorial_info_obtainable_text' => '檢查寶可夢是否可以通過交換、贈送、化石或活動獲得。',
 			'tutorial_info_breeding_title' => '飼養與發展',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_info_breeding_text' => '展開此區域以了解有關蛋群、性別和確切發育條件的所有信息。',
 			'tutorial_info_catch_calc_title' => '捕獲率計算器',
 			'tutorial_info_catch_calc_text' => '根據CP、狀態問題和你偏好的寶貝球模擬捕捉機率。',
@@ -4156,12 +4164,12 @@ extension on TranslationsZhHant {
 			'encounter_gift_mansion' => '禮物（Prismania 別墅）',
 			'encounter_gift_silph' => '禮物（Silph 公司）',
 			'encounter_gift_dojo' => '禮物（格鬥道場）',
+			_ => null,
+		} ?? switch (path) {
 			'encounter_fossil_restoration' => '化石復活',
 			'encounter_stationary' => '固定遭遇',
 			'encounter_trade' => '遊戲內交易',
 			'encounter_game_corner' => '遊戲廳',
-			_ => null,
-		} ?? switch (path) {
 			'encounter_glitch_8f' => '8F 物品下溢漏洞',
 			'box_edit_settings_header' => '箱子管理設定',
 			'box_edit_auto_shift_title' => '自動轉移寶可夢',
@@ -4670,12 +4678,12 @@ extension on TranslationsZhHant {
 			'scanner_zone_a_header' => '掃描區域（區域 A）',
 			'scanner_zone_a_badge' => '綠色 · 文本框',
 			'scanner_zone_a_info_tooltip' => '掃描區域資訊（區域 A）',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_zone_a_info_title' => '掃描區域（區域 A）是用來做什麼的？',
 			'scanner_zone_a_info_body' => '遊戲文字的主要掃描區域（例如底部對話框）。能識別捕捉、進化及野生遭遇，並自動將捕捉到的寶可夢登錄至你的目標圖鑑。',
 			'scanner_mode_full_window_pct' => '整個視窗 (100%)',
 			'scanner_mode_ds_top_pct' => 'DS 上方（頂部螢幕 50%）',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_mode_ds_bottom_pct' => '下方 DS（觸控螢幕 50%）',
 			'scanner_mode_dialogue_pct' => '底部文字框 (30%)',
 			'scanner_btn_ds_top' => 'DS 上方（頂部）',
@@ -5184,12 +5192,12 @@ extension on TranslationsZhHant {
 			'backup_export_full_title' => '匯出完整備份',
 			'backup_export_full_sub' => '將所有寶可夢圖鑑、資料夾和閃光捕捉作為完整的備份檔案保存',
 			'backup_restore_full_title' => '恢復完整備份',
+			_ => null,
+		} ?? switch (path) {
 			'backup_restore_full_sub' => '將所有本地的圖鑑、資料夾和閃光捕捉替換為備份檔案',
 			'backup_restore_confirm_title' => '要覆蓋所有本地資料嗎？',
 			'backup_restore_confirm_body' => '在還原完整備份時，所有現有的圖鑑、資料夾和閃光捕獵都會被刪除並替換。如果你只想補充單個圖鑑，請改用「匯入（添加）圖鑑」功能。',
 			'backup_restore_confirm_btn' => '覆寫並載入',
-			_ => null,
-		} ?? switch (path) {
 			'root_folder_name' => '主要目錄',
 			_ => null,
 		};

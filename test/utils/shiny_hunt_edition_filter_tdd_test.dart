@@ -1,7 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pokevault/i18n/strings.g.dart';
 import 'package:pokevault/utils/shiny_hunt_odds_helper.dart';
 
 void main() {
+  tearDown(() {
+    LocaleSettings.setLocaleSync(AppLocale.de);
+  });
+
   group('ShinyHuntOddsHelper.getDexGameContext', () {
     test('maps updated_johto_regional strictly to HGSS Gen 4', () {
       final ctx = ShinyHuntOddsHelper.getDexGameContext('updated_johto_regional');
@@ -199,6 +204,44 @@ void main() {
 
       final bw2Presets = ShinyHuntOddsHelper.getPresetsForGameAndGen('Schwarz 2 / Weiß 2', 5.0);
       expect(bw2Presets.first.oddsWithCharm, isNotNull);
+    });
+  });
+
+  group('DexGameContext.localizedShortLabel', () {
+    test('returns localized edition short labels across de, en, and fr', () {
+      final bw = ShinyHuntOddsHelper.getDexGameContext('unova_regional');
+      final b2w2 = ShinyHuntOddsHelper.getDexGameContext('updated_unova_regional');
+      final sm = ShinyHuntOddsHelper.getDexGameContext('alola_regional');
+      final usum = ShinyHuntOddsHelper.getDexGameContext('updated_alola_regional');
+
+      LocaleSettings.setLocaleRawSync('de');
+      expect(bw.localizedShortLabel, equals('S/W'));
+      expect(b2w2.localizedShortLabel, equals('S2/W2'));
+      expect(sm.localizedShortLabel, equals('S/M'));
+      expect(usum.localizedShortLabel, equals('US/UM'));
+
+      LocaleSettings.setLocaleRawSync('en');
+      expect(bw.localizedShortLabel, equals('B/W'));
+      expect(b2w2.localizedShortLabel, equals('B2/W2'));
+      expect(sm.localizedShortLabel, equals('S/M'));
+      expect(usum.localizedShortLabel, equals('US/UM'));
+
+      LocaleSettings.setLocaleRawSync('fr');
+      expect(bw.localizedShortLabel, equals('N/B'));
+      expect(b2w2.localizedShortLabel, equals('N2/B2'));
+      expect(sm.localizedShortLabel, equals('S/L'));
+      expect(usum.localizedShortLabel, equals('US/UL'));
+    });
+
+    test('falls back to shortLabel for universal contexts without shortLabelKey', () {
+      final hgss = ShinyHuntOddsHelper.getDexGameContext('updated_johto_regional');
+      final kanto = ShinyHuntOddsHelper.getDexGameContext('kanto_regional');
+      final oras = ShinyHuntOddsHelper.getDexGameContext('updated_hoenn_regional');
+
+      LocaleSettings.setLocaleRawSync('en');
+      expect(hgss.localizedShortLabel, equals('HG/SS'));
+      expect(kanto.localizedShortLabel, equals('Kanto'));
+      expect(oras.localizedShortLabel, equals('OR/AS'));
     });
   });
 }

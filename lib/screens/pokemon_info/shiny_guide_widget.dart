@@ -628,7 +628,7 @@ class _ShinyGuideWidgetState extends State<ShinyGuideWidget> {
                   ),
                   label: Text(
                     _showAllGenerations
-                        ? t.shiny_guide_show_only_dex.replaceAll('{dex}', dexCtx.shortLabel)
+                        ? t.shiny_guide_show_only_dex.replaceAll('{dex}', dexCtx.localizedShortLabel)
                         : t.shiny_guide_show_all_gens,
                   ),
                   onPressed: () {

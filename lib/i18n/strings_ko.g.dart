@@ -619,6 +619,10 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_guide_gen7 => '세대 7';
 	@override String get shiny_guide_show_all_gens => '모든 세대 표시';
 	@override String get shiny_guide_show_only_dex => '{dex}만 표시';
+	@override String get shiny_guide_short_bw => 'BW';
+	@override String get shiny_guide_short_b2w2 => 'B2W2';
+	@override String get shiny_guide_short_sm => 'SM';
+	@override String get shiny_guide_short_usum => 'USUM';
 	@override String get shiny_hunt_methods_soon => '추가 사냥 방법은 앞으로 추가될 예정입니다.';
 	@override String get shiny_guide_missing_note => '참고: 세대가 목록에 없으면 해당 포켓몬을 Shiny로 정기적으로 사냥/교배할 수 없습니다(또는 사냥 방법은 향후 업데이트에 추가됩니다).';
 	@override String get shiny_odd_egg_title => '호기심 알 (포켓몬 크리스탈)';
@@ -3202,6 +3206,10 @@ extension on TranslationsKo {
 			'shiny_guide_gen7' => '세대 7',
 			'shiny_guide_show_all_gens' => '모든 세대 표시',
 			'shiny_guide_show_only_dex' => '{dex}만 표시',
+			'shiny_guide_short_bw' => 'BW',
+			'shiny_guide_short_b2w2' => 'B2W2',
+			'shiny_guide_short_sm' => 'SM',
+			'shiny_guide_short_usum' => 'USUM',
 			'shiny_hunt_methods_soon' => '추가 사냥 방법은 앞으로 추가될 예정입니다.',
 			'shiny_guide_missing_note' => '참고: 세대가 목록에 없으면 해당 포켓몬을 Shiny로 정기적으로 사냥/교배할 수 없습니다(또는 사냥 방법은 향후 업데이트에 추가됩니다).',
 			'shiny_odd_egg_title' => '호기심 알 (포켓몬 크리스탈)',
@@ -3642,12 +3650,12 @@ extension on TranslationsKo {
 			'tutorial_chapter_pokemon_info_title' => '7. 포켓몬 상세 정보 & 계산기 (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => '성별 차이, 번식 및 포획률 계산기, 공, 테라 유형 및 이벤트 상태.',
 			'tutorial_info_gender_title' => '성별 차이',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_info_gender_text' => '시각적 특징을 자세히 강조하여 남성과 여성의 모양을 비교합니다.',
 			'tutorial_info_obtainable_title' => '특별 장소 및 이벤트',
 			'tutorial_info_obtainable_text' => '거래, 선물, 화석, 이벤트를 통해 포켓몬을 얻을 수 있는지 확인하세요.',
 			'tutorial_info_breeding_title' => '번식과 발달',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_info_breeding_text' => '이 섹션을 확장하여 계란 그룹, 성별 및 정확한 발달 조건에 대한 모든 것을 알아보세요.',
 			'tutorial_info_catch_calc_title' => '캡처율 계산기',
 			'tutorial_info_catch_calc_text' => 'HP, 상태 문제 및 선호하는 포켓볼을 기반으로 캐치 기회를 시뮬레이션합니다.',
@@ -4156,12 +4164,12 @@ extension on TranslationsKo {
 			'encounter_gift_mansion' => '선물 (프리즈마니아 빌라)',
 			'encounter_gift_silph' => '선물 (주식회사 실프)',
 			'encounter_gift_dojo' => '선물 (배틀 도장)',
+			_ => null,
+		} ?? switch (path) {
 			'encounter_fossil_restoration' => '화석 부활',
 			'encounter_stationary' => '고정 만남',
 			'encounter_trade' => '게임 내 교환',
 			'encounter_game_corner' => '아케이드',
-			_ => null,
-		} ?? switch (path) {
 			'encounter_glitch_8f' => '8F 아이템 언더플로우 오류',
 			'box_edit_settings_header' => '박스 관리 설정',
 			'box_edit_auto_shift_title' => '포켓몬 자동 이동',
@@ -4670,12 +4678,12 @@ extension on TranslationsKo {
 			'scanner_zone_a_header' => '스캔 영역 (영역 A)',
 			'scanner_zone_a_badge' => '녹색 · 텍스트박스',
 			'scanner_zone_a_info_tooltip' => '스캔 영역 정보 (구역 A)',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_zone_a_info_title' => '스캔 영역(구역 A)은 무엇을 위한 것인가요?',
 			'scanner_zone_a_info_body' => '게임 텍스트의 주요 스캔 영역(예: 아래 대화 상자). 포획, 진화 및 야생 대결을 인식하고 포획한 포켓몬을 자동으로 목표 도감에 기록합니다.',
 			'scanner_mode_full_window_pct' => '전체 창 (100%)',
 			'scanner_mode_ds_top_pct' => 'DS 상단(상단 화면 50%)',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_mode_ds_bottom_pct' => 'DS 아래쪽 (터치스크린 50%)',
 			'scanner_mode_dialogue_pct' => '아래 텍스트 상자 (30%)',
 			'scanner_btn_ds_top' => 'DS 상단 (Top)',
@@ -5184,12 +5192,12 @@ extension on TranslationsKo {
 			'backup_export_full_title' => '전체 백업 내보내기',
 			'backup_export_full_sub' => '모든 덱스, 폴더 및 샤이니 헌트를 완전한 백업 파일로 저장합니다',
 			'backup_restore_full_title' => '전체 백업 복원',
+			_ => null,
+		} ?? switch (path) {
 			'backup_restore_full_sub' => '모든 로컬 덱, 폴더 및 샤이니 헌트를 백업 파일로 대체',
 			'backup_restore_confirm_title' => '모든 로컬 데이터를 덮어쓰시겠습니까?',
 			'backup_restore_confirm_body' => '전체 백업을 복원하면 모든 현재 Dex, 폴더 및 Shiny Hunts가 삭제되고 교체됩니다. 단일 Dex만 추가하고 싶다면 대신 \'Dex(들) 가져오기(추가)\'를 사용하세요.',
 			'backup_restore_confirm_btn' => '덮어쓰기 & 불러오기',
-			_ => null,
-		} ?? switch (path) {
 			'root_folder_name' => '메인 디렉토리',
 			_ => null,
 		};

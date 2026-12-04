@@ -188,6 +188,8 @@ void main() {
 
     when(() => mockDexProvider.allPokemon).thenReturn([
       makePokemon(id: 1, nameDe: 'Bisasam', nameEn: 'Bulbasaur'),
+      makePokemon(id: 25, nameDe: 'Pikachu', nameEn: 'Pikachu'),
+      makePokemon(id: 92, nameDe: 'Nebulak', nameEn: 'Gastly'),
       makePokemon(id: 155, nameDe: 'Feurigel', nameEn: 'Cyndaquil'),
       makePokemon(id: 403, nameDe: 'Sheinux', nameEn: 'Shinx'),
       makePokemon(id: 495, nameDe: 'Serpifeu', nameEn: 'Snivy'),
@@ -572,6 +574,185 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text(t.shiny_guide_gen5), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await Future.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pump(const Duration(seconds: 15));
+  });
+
+  testWidgets('CreateEditHuntDialog preserves explicit initialGame and initialGeneration over regional dex defaults', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    // Case A: kanto_regional + explicit Gen 1 Silph Scope must NOT be overwritten to FRLG (Gen 3)
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
+          ChangeNotifierProvider<DexProvider>.value(value: mockDexProvider),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: CreateEditHuntDialog(
+              key: ValueKey('dialog_kanto_gen1'),
+              initialPokemonId: 92,
+              initialPokemonName: 'Nebulak',
+              initialDexId: 'kanto_dex',
+              initialGame: 'Rot / Blau / Gelb',
+              initialGeneration: 1.0,
+              initialMethod: 'Pokémon-Turm / Silph Scope',
+              initialBaseOdds: 8192.0,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(
+      find.text(
+        t.hunt_game_label
+            .replaceAll('{game}', 'Rot / Blau / Gelb')
+            .replaceAll('{gen}', '1'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Pokémon-Turm / Silph Scope'), findsOneWidget);
+
+    // Case B: hgss_dex + explicit Gen 9 ("Show all generations") must NOT be overwritten to HGSS (Gen 4)
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
+          ChangeNotifierProvider<DexProvider>.value(value: mockDexProvider),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: CreateEditHuntDialog(
+              key: ValueKey('dialog_hgss_gen9'),
+              initialPokemonId: 25,
+              initialPokemonName: 'Pikachu',
+              initialDexId: 'hgss_dex',
+              initialGame: 'Karmesin / Purpur',
+              initialGeneration: 9.0,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(
+      find.text(
+        t.hunt_game_label
+            .replaceAll('{game}', 'Karmesin / Purpur')
+            .replaceAll('{gen}', '9'),
+      ),
+      findsOneWidget,
+    );
+
+    // Case C: Regression — hgss_dex WITHOUT explicit initialGame/initialGeneration auto-selects HGSS (Gen 4)
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
+          ChangeNotifierProvider<DexProvider>.value(value: mockDexProvider),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: CreateEditHuntDialog(
+              key: ValueKey('dialog_hgss_default'),
+              initialPokemonId: 155,
+              initialPokemonName: 'Feurigel',
+              initialDexId: 'hgss_dex',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(
+      find.text(
+        t.hunt_game_label
+            .replaceAll('{game}', 'HeartGold / SoulSilver')
+            .replaceAll('{gen}', '4'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.runAsync(() async {
+      await Future.delayed(const Duration(milliseconds: 250));
+    });
+    await tester.pump(const Duration(seconds: 15));
+  });
+
+  testWidgets('ShinyGuideWidget Unova toggle button updates short label on runtime locale switch DE <-> EN', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      LocaleSettings.setLocaleSync(AppLocale.de);
+    });
+
+    final snivy = makePokemon(id: 495, nameDe: 'Serpifeu', nameEn: 'Snivy');
+    final entry = createTestEntry(pokemon: snivy, uniqueId: '495');
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: ChangeNotifierProvider<DexProvider>.value(
+          value: mockDexProvider,
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: Builder(
+                  builder: (ctx) {
+                    Translations.of(ctx);
+                    return ShinyGuideWidget(
+                      key: const ValueKey('unova_guide'),
+                      entry: entry,
+                      dexId: 'bw_dex',
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await waitForLoaded(tester);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text(t.shiny_guide_title));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.runAsync(() async {
+      await Future.delayed(const Duration(milliseconds: 250));
+    });
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final showAllFinder = find.text(t.shiny_guide_show_all_gens);
+    expect(showAllFinder, findsOneWidget);
+    await tester.tap(showAllFinder);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Nur S/W anzeigen'), findsOneWidget);
+
+    LocaleSettings.setLocaleSync(AppLocale.en);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Show only B/W'), findsOneWidget);
 
     await tester.runAsync(() async {
       await Future.delayed(const Duration(milliseconds: 200));
