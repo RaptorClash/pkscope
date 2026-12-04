@@ -191,6 +191,7 @@ void main() {
       makePokemon(id: 155, nameDe: 'Feurigel', nameEn: 'Cyndaquil'),
       makePokemon(id: 403, nameDe: 'Sheinux', nameEn: 'Shinx'),
       makePokemon(id: 495, nameDe: 'Serpifeu', nameEn: 'Snivy'),
+      makePokemon(id: 570, nameDe: 'Zorua', nameEn: 'Zorua'),
     ]);
     when(() => mockDexProvider.userDexes).thenReturn([
       createTestUserDex(id: 'hgss_dex', title: 'Johto HG/SS', region: 'updated_johto_regional'),
@@ -198,6 +199,7 @@ void main() {
       createTestUserDex(id: 'kanto_dex', title: 'Kanto', region: 'kanto_regional'),
       createTestUserDex(id: 'bw_dex', title: 'Einall S/W', region: 'unova_regional'),
       createTestUserDex(id: 'b2w2_dex', title: 'Einall S2/W2', region: 'updated_unova_regional'),
+      createTestUserDex(id: 'alola_dex', title: 'Alola S/M', region: 'alola_regional'),
       createTestUserDex(id: 'nat_dex', title: 'National', region: 'national_overall'),
     ]);
   });
@@ -517,6 +519,62 @@ void main() {
 
     await tester.runAsync(() async {
       await Future.delayed(const Duration(milliseconds: 250));
+    });
+    await tester.pump(const Duration(seconds: 15));
+  });
+
+  testWidgets("Strict regional filter hides N's Zorua Gen 5 in Alola Dex until Show All is tapped", (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final zorua = makePokemon(id: 570, nameDe: 'Zorua', nameEn: 'Zorua');
+    final nZoruaEntry = createTestEntry(
+      pokemon: zorua,
+      uniqueId: '570_special_336_n_unova_normal',
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<DexProvider>.value(
+        value: mockDexProvider,
+        child: MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ShinyGuideWidget(entry: nZoruaEntry, dexId: 'alola_dex'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await waitForLoaded(tester);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text(t.shiny_guide_title));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.runAsync(() async {
+      await Future.delayed(const Duration(milliseconds: 250));
+    });
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // In Alola Dex (Gen 7), Gen 5 must NOT be displayed by default
+    expect(find.text(t.shiny_guide_gen5), findsNothing);
+    expect(find.text(t.shiny_guide_show_all_gens), findsOneWidget);
+
+    // Tapping "Alle Generationen anzeigen" reveals Gen 5
+    await tester.tap(find.text(t.shiny_guide_show_all_gens));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.runAsync(() async {
+      await Future.delayed(const Duration(milliseconds: 250));
+    });
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text(t.shiny_guide_gen5), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await Future.delayed(const Duration(milliseconds: 200));
     });
     await tester.pump(const Duration(seconds: 15));
   });
