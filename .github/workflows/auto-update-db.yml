@@ -1,0 +1,157 @@
+name: Auto-Update Pokédex Database (OTA)
+
+on:
+  schedule:
+    # Weekly on Sundays at 03:00 UTC
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+    inputs:
+      force_publish:
+        description: 'Force publishing a new DB snapshot even if content hash is unchanged'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish-db:
+    name: Build, Validate & Publish OTA Pokédex DB
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository & Submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install Python Pipeline Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install beautifulsoup4 openpyxl requests translators deep-translator
+
+      - name: Fetch Previous OTA Manifest (if any)
+        shell: bash
+        run: |
+          MANIFEST_URL="https://github.com/${{ github.repository }}/releases/download/data-latest/manifest.json"
+          if curl -fsSL "$MANIFEST_URL" -o prev_manifest.json; then
+            echo "Fetched existing manifest.json from data-latest."
+          else
+            echo "No previous data-latest manifest found (initial bootstrap)."
+            rm -f prev_manifest.json
+          fi
+
+      - name: Update External Data & Submodules
+        run: python update_data.py --remote-submodules
+
+      - name: Run Offline Data Pipeline
+        run: python tool/data_pipeline/run_pipeline.py --skip-download
+
+      - name: Validate & Package Pokédex Database
+        id: validate_db
+        shell: bash
+        run: |
+          PREV_ARG=""
+          if [ -f prev_manifest.json ]; then
+            PREV_ARG="--previous-manifest prev_manifest.json"
+          fi
+          python tool/data_pipeline/validate_database.py \
+            --db assets/db/pokedex.sqlite \
+            $PREV_ARG \
+            --out-dir dist_db \
+            --repo "${{ github.repository }}" \
+            --release-tag "data-latest" \
+            --github-output "$GITHUB_OUTPUT"
+
+      - name: Run Python Validator Tests
+        run: python -m unittest tool/data_pipeline/test_validate_database.py
+
+      - name: Set up Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+          cache-key: "flutter-:os:-:channel:-:version:-:arch:-:hash:"
+
+      - name: Install System Dependencies (SQLite FFI)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsqlite3-dev
+
+      - name: Verify Database Against Flutter DB Test Suites
+        run: |
+          flutter pub get
+          flutter test test/database/ test/db/
+
+      - name: Publish OTA Database Snapshot to Release 'data-latest'
+        if: steps.validate_db.outputs.changed == 'true' || github.event.inputs.force_publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          if ! gh release view data-latest >/dev/null 2>&1; then
+            gh release create data-latest \
+              --title "Pokédex Database (Rolling OTA)" \
+              --notes "Automated weekly Pokédex reference database snapshots for PokéVault OTA updates. Do not treat as an app release." \
+              --latest=false
+          fi
+
+          shopt -s nullglob
+          ASSETS=(dist_db/pokedex-*.sqlite.gz dist_db/manifest.json)
+          if [ ${#ASSETS[@]} -eq 0 ]; then
+            echo "::error::No packaged database assets found in dist_db/"
+            exit 1
+          fi
+
+          gh release upload data-latest "${ASSETS[@]}" --clobber
+          gh release edit data-latest --latest=false
+
+      - name: Maintain Isolated 'data-status' Branch (30-Day Inactivity Guard)
+        shell: bash
+        run: |
+          LAST_COMMIT_TS=$(git log -1 --format=%ct || echo 0)
+          NOW_TS=$(date -u +%s)
+          AGE_DAYS=$(( (NOW_TS - LAST_COMMIT_TS) / 86400 ))
+          CHANGED="${{ steps.validate_db.outputs.changed }}"
+
+          echo "Repo last commit age: ${AGE_DAYS} days (changed=${CHANGED})"
+          if [ "$CHANGED" != "true" ] && [ "$AGE_DAYS" -lt 30 ]; then
+            echo "Skipping data-status branch update (recent repo activity)."
+            exit 0
+          fi
+
+          STATUS_DIR=$(mktemp -d)
+          cp dist_db/manifest.json "$STATUS_DIR/manifest.json"
+          {
+            echo "# PokéVault OTA Database Status"
+            echo ""
+            echo "Latest version: ${{ steps.validate_db.outputs.version }}"
+            echo "Content hash: \`${{ steps.validate_db.outputs.content_hash }}\`"
+            echo "Updated at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > "$STATUS_DIR/README.md"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin data-status >/dev/null 2>&1; then
+            git fetch origin data-status:data-status
+            git checkout data-status
+          else
+            git checkout --orphan data-status
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+
+          cp "$STATUS_DIR/manifest.json" ./manifest.json
+          cp "$STATUS_DIR/README.md" ./README.md
+          git add manifest.json README.md
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(data): update OTA database status (${{ steps.validate_db.outputs.version }})"
+            git push origin data-status
+          fi

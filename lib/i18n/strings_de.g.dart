@@ -7672,6 +7672,147 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Erlaubt das Abhaken offiziell gesperrter Shinys (Hinweis-Badge bleibt sichtbar)'
 	String get settings_allow_shiny_lock_override_sub => 'Erlaubt das Abhaken offiziell gesperrter Shinys (Hinweis-Badge bleibt sichtbar)';
+
+	/// de: 'Pokédex-Datenbank'
+	String get db_update_section_title => 'Pokédex-Datenbank';
+
+	/// de: 'Aktuell'
+	String get db_update_status_current => 'Aktuell';
+
+	/// de: 'Update bereit'
+	String get db_update_status_ready => 'Update bereit';
+
+	/// de: 'Gepinnt'
+	String get db_update_status_pinned => 'Gepinnt';
+
+	/// de: 'Stand: {version} · Schema v{schema}'
+	String get db_update_stand_label => 'Stand: {version} · Schema v{schema}';
+
+	/// de: 'App-Standard (v{version})'
+	String get db_update_bundled_label => 'App-Standard (v{version})';
+
+	/// de: 'Automatische Datenbank-Updates'
+	String get db_update_auto_title => 'Automatische Datenbank-Updates';
+
+	/// de: 'Prüft beim App-Start im Hintergrund · Cloud-synchronisiert'
+	String get db_update_auto_sub => 'Prüft beim App-Start im Hintergrund · Cloud-synchronisiert';
+
+	/// de: 'Nach Datenbank-Update suchen'
+	String get db_update_check_now => 'Nach Datenbank-Update suchen';
+
+	/// de: 'Letzte Prüfung: {time}'
+	String get db_update_last_checked => 'Letzte Prüfung: {time}';
+
+	/// de: 'Noch nicht geprüft'
+	String get db_update_never_checked => 'Noch nicht geprüft';
+
+	/// de: 'Datenbank {version} bereit'
+	String get db_update_ready_banner_title => 'Datenbank {version} bereit';
+
+	/// de: 'Wird beim nächsten App-Start aktiviert.'
+	String get db_update_ready_banner_sub => 'Wird beim nächsten App-Start aktiviert.';
+
+	/// de: 'Jetzt anwenden'
+	String get db_update_apply_now => 'Jetzt anwenden';
+
+	/// de: 'Pokédex-Datenbank ist auf dem neuesten Stand.'
+	String get db_update_up_to_date => 'Pokédex-Datenbank ist auf dem neuesten Stand.';
+
+	/// de: 'Datenbank {version} geladen und verifiziert!'
+	String get db_update_staged_success => 'Datenbank {version} geladen und verifiziert!';
+
+	/// de: 'Pokédex-Datenbank erfolgreich auf {version} aktualisiert!'
+	String get db_update_applied_success => 'Pokédex-Datenbank erfolgreich auf {version} aktualisiert!';
+
+	/// de: 'Datenbank-Update-Prüfung fehlgeschlagen: {error}'
+	String get db_update_check_failed => 'Datenbank-Update-Prüfung fehlgeschlagen: {error}';
+
+	/// de: 'App-Versionen'
+	String get versions_tab_app => 'App-Versionen';
+
+	/// de: 'Datenbank-Versionen'
+	String get versions_tab_db => 'Datenbank-Versionen';
+
+	/// de: 'Suche nach App-Version oder Release-Notes...'
+	String get versions_search_hint_app => 'Suche nach App-Version oder Release-Notes...';
+
+	/// de: 'Suche nach DB-Version, Datum oder Änderung...'
+	String get versions_search_hint_db => 'Suche nach DB-Version, Datum oder Änderung...';
+
+	/// de: 'Alle'
+	String get versions_filter_all => 'Alle';
+
+	/// de: 'Stabil'
+	String get versions_filter_stable => 'Stabil';
+
+	/// de: 'Pre-Release'
+	String get versions_filter_prerelease => 'Pre-Release';
+
+	/// de: 'Nur kompatible'
+	String get versions_filter_compatible => 'Nur kompatible';
+
+	/// de: 'Neueste'
+	String get versions_badge_latest => 'Neueste';
+
+	/// de: 'Neueste kompatible'
+	String get versions_badge_latest_compat => 'Neueste kompatible';
+
+	/// de: 'Installiert'
+	String get versions_badge_installed => 'Installiert';
+
+	/// de: 'Aktiv'
+	String get versions_badge_active => 'Aktiv';
+
+	/// de: 'Pre-Release'
+	String get versions_badge_prerelease => 'Pre-Release';
+
+	/// de: 'Aktualisieren'
+	String get versions_action_update => 'Aktualisieren';
+
+	/// de: 'Downgrade'
+	String get versions_action_downgrade => 'Downgrade';
+
+	/// de: 'Wieder auf Neueste'
+	String get versions_action_unpin => 'Wieder auf Neueste';
+
+	/// de: 'Zurücksetzen'
+	String get versions_action_reset => 'Zurücksetzen';
+
+	/// de: 'Keine passenden Versionen für „{query}“ gefunden.'
+	String get versions_no_search_results => 'Keine passenden Versionen für „{query}“ gefunden.';
+
+	/// de: 'Keine Datenbank-Snapshots gefunden.'
+	String get versions_no_db_snapshots => 'Keine Datenbank-Snapshots gefunden.';
+
+	/// de: 'Benötigt neuere App-Version (Schema v{schema})'
+	String get versions_incompatible_schema => 'Benötigt neuere App-Version (Schema v{schema})';
+
+	/// de: 'App-Update nötig'
+	String get versions_requires_app_update => 'App-Update nötig';
+
+	/// de: 'Mitgelieferte App-Datenbank (v{version})'
+	String get versions_bundled_title => 'Mitgelieferte App-Datenbank (v{version})';
+
+	/// de: 'Stellt die ursprünglich mit der App ausgelieferte Referenz-DB offline wieder her'
+	String get versions_bundled_sub => 'Stellt die ursprünglich mit der App ausgelieferte Referenz-DB offline wieder her';
+
+	/// de: 'Offline-Fallback'
+	String get versions_bundled_badge => 'Offline-Fallback';
+
+	/// de: 'Mitgelieferte App-Datenbank wiederhergestellt.'
+	String get versions_bundled_reset_done => 'Mitgelieferte App-Datenbank wiederhergestellt.';
+
+	/// de: 'Datenbank {version} verifiziert und aktiviert.'
+	String get versions_db_switched => 'Datenbank {version} verifiziert und aktiviert.';
+
+	/// de: 'Pin aufgehoben — auf neueste kompatible Datenbank ({version}) aktualisiert.'
+	String get versions_db_unpinned => 'Pin aufgehoben — auf neueste kompatible Datenbank ({version}) aktualisiert.';
+
+	/// de: 'Auf mitgelieferte App-DB zurücksetzen (Offline)'
+	String get recovery_reset_bundled_db => 'Auf mitgelieferte App-DB zurücksetzen (Offline)';
+
+	/// de: 'Mitgelieferte App-Datenbank wiederhergestellt. Tippe auf Erneut versuchen.'
+	String get recovery_reset_bundled_db_done => 'Mitgelieferte App-Datenbank wiederhergestellt. Tippe auf Erneut versuchen.';
 }
 
 // Path: cli_api
@@ -10348,6 +10489,53 @@ extension on Translations {
 			'root_folder_name' => 'Hauptverzeichnis',
 			'settings_allow_shiny_lock_override' => 'Shiny-Locks überschreiben',
 			'settings_allow_shiny_lock_override_sub' => 'Erlaubt das Abhaken offiziell gesperrter Shinys (Hinweis-Badge bleibt sichtbar)',
+			'db_update_section_title' => 'Pokédex-Datenbank',
+			'db_update_status_current' => 'Aktuell',
+			'db_update_status_ready' => 'Update bereit',
+			'db_update_status_pinned' => 'Gepinnt',
+			'db_update_stand_label' => 'Stand: {version} · Schema v{schema}',
+			'db_update_bundled_label' => 'App-Standard (v{version})',
+			'db_update_auto_title' => 'Automatische Datenbank-Updates',
+			'db_update_auto_sub' => 'Prüft beim App-Start im Hintergrund · Cloud-synchronisiert',
+			'db_update_check_now' => 'Nach Datenbank-Update suchen',
+			'db_update_last_checked' => 'Letzte Prüfung: {time}',
+			'db_update_never_checked' => 'Noch nicht geprüft',
+			'db_update_ready_banner_title' => 'Datenbank {version} bereit',
+			'db_update_ready_banner_sub' => 'Wird beim nächsten App-Start aktiviert.',
+			'db_update_apply_now' => 'Jetzt anwenden',
+			'db_update_up_to_date' => 'Pokédex-Datenbank ist auf dem neuesten Stand.',
+			'db_update_staged_success' => 'Datenbank {version} geladen und verifiziert!',
+			'db_update_applied_success' => 'Pokédex-Datenbank erfolgreich auf {version} aktualisiert!',
+			'db_update_check_failed' => 'Datenbank-Update-Prüfung fehlgeschlagen: {error}',
+			'versions_tab_app' => 'App-Versionen',
+			'versions_tab_db' => 'Datenbank-Versionen',
+			'versions_search_hint_app' => 'Suche nach App-Version oder Release-Notes...',
+			'versions_search_hint_db' => 'Suche nach DB-Version, Datum oder Änderung...',
+			'versions_filter_all' => 'Alle',
+			'versions_filter_stable' => 'Stabil',
+			'versions_filter_prerelease' => 'Pre-Release',
+			'versions_filter_compatible' => 'Nur kompatible',
+			'versions_badge_latest' => 'Neueste',
+			'versions_badge_latest_compat' => 'Neueste kompatible',
+			'versions_badge_installed' => 'Installiert',
+			'versions_badge_active' => 'Aktiv',
+			'versions_badge_prerelease' => 'Pre-Release',
+			'versions_action_update' => 'Aktualisieren',
+			'versions_action_downgrade' => 'Downgrade',
+			'versions_action_unpin' => 'Wieder auf Neueste',
+			'versions_action_reset' => 'Zurücksetzen',
+			'versions_no_search_results' => 'Keine passenden Versionen für „{query}“ gefunden.',
+			'versions_no_db_snapshots' => 'Keine Datenbank-Snapshots gefunden.',
+			'versions_incompatible_schema' => 'Benötigt neuere App-Version (Schema v{schema})',
+			'versions_requires_app_update' => 'App-Update nötig',
+			'versions_bundled_title' => 'Mitgelieferte App-Datenbank (v{version})',
+			'versions_bundled_sub' => 'Stellt die ursprünglich mit der App ausgelieferte Referenz-DB offline wieder her',
+			'versions_bundled_badge' => 'Offline-Fallback',
+			'versions_bundled_reset_done' => 'Mitgelieferte App-Datenbank wiederhergestellt.',
+			'versions_db_switched' => 'Datenbank {version} verifiziert und aktiviert.',
+			'versions_db_unpinned' => 'Pin aufgehoben — auf neueste kompatible Datenbank ({version}) aktualisiert.',
+			'recovery_reset_bundled_db' => 'Auf mitgelieferte App-DB zurücksetzen (Offline)',
+			'recovery_reset_bundled_db_done' => 'Mitgelieferte App-Datenbank wiederhergestellt. Tippe auf Erneut versuchen.',
 			_ => null,
 		};
 	}

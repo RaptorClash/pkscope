@@ -621,8 +621,8 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_guide_show_only_dex => 'Mostrar apenas {dex}';
 	@override String get shiny_guide_short_bw => 'B/W';
 	@override String get shiny_guide_short_b2w2 => 'B2/W2';
-	@override String get shiny_guide_short_sm => 'S/M';
-	@override String get shiny_guide_short_usum => 'US/UM';
+	@override String get shiny_guide_short_sm => 'P/M';
+	@override String get shiny_guide_short_usum => 'EUA/UM';
 	@override String get shiny_hunt_methods_soon => 'Outros métodos de caça serão adicionados no futuro.';
 	@override String get shiny_guide_missing_note => 'Nota: Se uma geração não estiver listada, o Pokémon não poderá ser regularmente caçado/procriado lá como Shiny (ou os métodos de caça serão adicionados em atualizações futuras).';
 	@override String get shiny_odd_egg_title => 'O Ovo Curioso (Pokémon Cristal)';
@@ -716,7 +716,7 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get type_steel => 'Aço';
 	@override String get type_fairy => 'Fada';
 	@override String type_past_until_gen({required Object gen}) => 'Até Gen ${gen}:';
-	@override String type_past_gen({required Object gen}) => 'Gen ${gen}:';
+	@override String type_past_gen({required Object gen}) => 'Geração ${gen}:';
 	@override String get caught_status => 'Status capturado';
 	@override String get mark_as_caught => 'Marcar como capturado';
 	@override String get catch_calculator_title => 'Calculadora de taxa de captura';
@@ -2583,6 +2583,53 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get root_folder_name => 'Diretório principal';
 	@override String get settings_allow_shiny_lock_override => 'Ignorar Shiny-Locks';
 	@override String get settings_allow_shiny_lock_override_sub => 'Permite marcar Pokémon com Shiny-Lock oficial (o selo de aviso permanece visível)';
+	@override String get db_update_section_title => 'Banco de dados da Pokédex';
+	@override String get db_update_status_current => 'Atual';
+	@override String get db_update_status_ready => 'Atualização pronta';
+	@override String get db_update_status_pinned => 'Fixado';
+	@override String get db_update_stand_label => 'Status: {version} · Esquema v{schema}';
+	@override String get db_update_bundled_label => 'Padrão do app (v{version})';
+	@override String get db_update_auto_title => 'Atualizações automáticas de banco de dados';
+	@override String get db_update_auto_sub => 'Verifica em segundo plano ao iniciar o app · Sincronizado na nuvem';
+	@override String get db_update_check_now => 'Procurar atualização do banco de dados';
+	@override String get db_update_last_checked => 'Último exame: {time}';
+	@override String get db_update_never_checked => 'Ainda não verificado';
+	@override String get db_update_ready_banner_title => 'Banco de dados {version} pronto';
+	@override String get db_update_ready_banner_sub => 'Será ativado na próxima inicialização do app.';
+	@override String get db_update_apply_now => 'Aplicar agora';
+	@override String get db_update_up_to_date => 'O banco de dados da Pokédex está atualizado.';
+	@override String get db_update_staged_success => 'Banco de dados {version} carregado e verificado!';
+	@override String get db_update_applied_success => 'Banco de dados da Pokédex atualizado com sucesso para {version}!';
+	@override String get db_update_check_failed => 'Verificação de atualização do banco de dados falhou: {error}';
+	@override String get versions_tab_app => 'Versões do app';
+	@override String get versions_tab_db => 'Versões de banco de dados';
+	@override String get versions_search_hint_app => 'Procurando pela versão do aplicativo ou notas de lançamento...';
+	@override String get versions_search_hint_db => 'Procurando por versão do DB, data ou alteração...';
+	@override String get versions_filter_all => 'Todos';
+	@override String get versions_filter_stable => 'Estável';
+	@override String get versions_filter_prerelease => 'Pré-lançamento';
+	@override String get versions_filter_compatible => 'Somente compatível';
+	@override String get versions_badge_latest => 'Mais recentes';
+	@override String get versions_badge_latest_compat => 'Mais recente compatível';
+	@override String get versions_badge_installed => 'Instalado';
+	@override String get versions_badge_active => 'Ativo';
+	@override String get versions_badge_prerelease => 'Pré-lançamento';
+	@override String get versions_action_update => 'Atualizar';
+	@override String get versions_action_downgrade => 'Rebaixamento';
+	@override String get versions_action_unpin => 'De volta ao mais recente';
+	@override String get versions_action_reset => 'Redefinir';
+	@override String get versions_no_search_results => 'Nenhuma versão correspondente para „{query}“ encontrada.';
+	@override String get versions_no_db_snapshots => 'Nenhum snapshot de banco de dados encontrado.';
+	@override String get versions_incompatible_schema => 'Requer uma versão mais recente do aplicativo (Esquema v{schema})';
+	@override String get versions_requires_app_update => 'Atualização do aplicativo necessária';
+	@override String get versions_bundled_title => 'Banco de dados do aplicativo fornecido (v{version})';
+	@override String get versions_bundled_sub => 'Restaura offline o banco de dados de referência originalmente fornecido com o app';
+	@override String get versions_bundled_badge => 'Fallback offline';
+	@override String get versions_bundled_reset_done => 'Banco de dados do aplicativo fornecido restaurado.';
+	@override String get versions_db_switched => 'Banco de dados {version} verificado e ativado.';
+	@override String get versions_db_unpinned => 'Pin removido — atualizado para o banco de dados mais recente compatível ({version})';
+	@override String get recovery_reset_bundled_db => 'Redefinir para DB do aplicativo fornecido (offline)';
+	@override String get recovery_reset_bundled_db_done => 'Banco de dados do app fornecido restaurado. Toque em Tentar novamente.';
 }
 
 // Path: cli_api
@@ -3212,8 +3259,8 @@ extension on TranslationsPt {
 			'shiny_guide_show_only_dex' => 'Mostrar apenas {dex}',
 			'shiny_guide_short_bw' => 'B/W',
 			'shiny_guide_short_b2w2' => 'B2/W2',
-			'shiny_guide_short_sm' => 'S/M',
-			'shiny_guide_short_usum' => 'US/UM',
+			'shiny_guide_short_sm' => 'P/M',
+			'shiny_guide_short_usum' => 'EUA/UM',
 			'shiny_hunt_methods_soon' => 'Outros métodos de caça serão adicionados no futuro.',
 			'shiny_guide_missing_note' => 'Nota: Se uma geração não estiver listada, o Pokémon não poderá ser regularmente caçado/procriado lá como Shiny (ou os métodos de caça serão adicionados em atualizações futuras).',
 			'shiny_odd_egg_title' => 'O Ovo Curioso (Pokémon Cristal)',
@@ -3307,7 +3354,7 @@ extension on TranslationsPt {
 			'type_steel' => 'Aço',
 			'type_fairy' => 'Fada',
 			'type_past_until_gen' => ({required Object gen}) => 'Até Gen ${gen}:',
-			'type_past_gen' => ({required Object gen}) => 'Gen ${gen}:',
+			'type_past_gen' => ({required Object gen}) => 'Geração ${gen}:',
 			'caught_status' => 'Status capturado',
 			'mark_as_caught' => 'Marcar como capturado',
 			'catch_calculator_title' => 'Calculadora de taxa de captura',
@@ -5207,6 +5254,53 @@ extension on TranslationsPt {
 			'root_folder_name' => 'Diretório principal',
 			'settings_allow_shiny_lock_override' => 'Ignorar Shiny-Locks',
 			'settings_allow_shiny_lock_override_sub' => 'Permite marcar Pokémon com Shiny-Lock oficial (o selo de aviso permanece visível)',
+			'db_update_section_title' => 'Banco de dados da Pokédex',
+			'db_update_status_current' => 'Atual',
+			'db_update_status_ready' => 'Atualização pronta',
+			'db_update_status_pinned' => 'Fixado',
+			'db_update_stand_label' => 'Status: {version} · Esquema v{schema}',
+			'db_update_bundled_label' => 'Padrão do app (v{version})',
+			'db_update_auto_title' => 'Atualizações automáticas de banco de dados',
+			'db_update_auto_sub' => 'Verifica em segundo plano ao iniciar o app · Sincronizado na nuvem',
+			'db_update_check_now' => 'Procurar atualização do banco de dados',
+			'db_update_last_checked' => 'Último exame: {time}',
+			'db_update_never_checked' => 'Ainda não verificado',
+			'db_update_ready_banner_title' => 'Banco de dados {version} pronto',
+			'db_update_ready_banner_sub' => 'Será ativado na próxima inicialização do app.',
+			'db_update_apply_now' => 'Aplicar agora',
+			'db_update_up_to_date' => 'O banco de dados da Pokédex está atualizado.',
+			'db_update_staged_success' => 'Banco de dados {version} carregado e verificado!',
+			'db_update_applied_success' => 'Banco de dados da Pokédex atualizado com sucesso para {version}!',
+			'db_update_check_failed' => 'Verificação de atualização do banco de dados falhou: {error}',
+			'versions_tab_app' => 'Versões do app',
+			'versions_tab_db' => 'Versões de banco de dados',
+			'versions_search_hint_app' => 'Procurando pela versão do aplicativo ou notas de lançamento...',
+			'versions_search_hint_db' => 'Procurando por versão do DB, data ou alteração...',
+			'versions_filter_all' => 'Todos',
+			'versions_filter_stable' => 'Estável',
+			'versions_filter_prerelease' => 'Pré-lançamento',
+			'versions_filter_compatible' => 'Somente compatível',
+			'versions_badge_latest' => 'Mais recentes',
+			'versions_badge_latest_compat' => 'Mais recente compatível',
+			'versions_badge_installed' => 'Instalado',
+			'versions_badge_active' => 'Ativo',
+			'versions_badge_prerelease' => 'Pré-lançamento',
+			'versions_action_update' => 'Atualizar',
+			'versions_action_downgrade' => 'Rebaixamento',
+			'versions_action_unpin' => 'De volta ao mais recente',
+			'versions_action_reset' => 'Redefinir',
+			'versions_no_search_results' => 'Nenhuma versão correspondente para „{query}“ encontrada.',
+			'versions_no_db_snapshots' => 'Nenhum snapshot de banco de dados encontrado.',
+			'versions_incompatible_schema' => 'Requer uma versão mais recente do aplicativo (Esquema v{schema})',
+			'versions_requires_app_update' => 'Atualização do aplicativo necessária',
+			'versions_bundled_title' => 'Banco de dados do aplicativo fornecido (v{version})',
+			'versions_bundled_sub' => 'Restaura offline o banco de dados de referência originalmente fornecido com o app',
+			'versions_bundled_badge' => 'Fallback offline',
+			'versions_bundled_reset_done' => 'Banco de dados do aplicativo fornecido restaurado.',
+			'versions_db_switched' => 'Banco de dados {version} verificado e ativado.',
+			'versions_db_unpinned' => 'Pin removido — atualizado para o banco de dados mais recente compatível ({version})',
+			'recovery_reset_bundled_db' => 'Redefinir para DB do aplicativo fornecido (offline)',
+			'recovery_reset_bundled_db_done' => 'Banco de dados do app fornecido restaurado. Toque em Tentar novamente.',
 			_ => null,
 		};
 	}

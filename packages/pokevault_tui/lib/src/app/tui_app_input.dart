@@ -581,9 +581,9 @@ extension _TuiAppInput on TuiApp {
 
   void _handleSettingsKey(TuiInputEvent ev) {
     if (ev.key == TuiKey.down || ev.char == 'j') {
-      _selectedSettingsRow = (_selectedSettingsRow + 1).clamp(0, 5);
+      _selectedSettingsRow = (_selectedSettingsRow + 1).clamp(0, 6);
     } else if (ev.key == TuiKey.up || ev.char == 'k') {
-      _selectedSettingsRow = (_selectedSettingsRow - 1).clamp(0, 5);
+      _selectedSettingsRow = (_selectedSettingsRow - 1).clamp(0, 6);
     } else if (ev.key == TuiKey.enter ||
         ev.char == ' ' ||
         ev.key == TuiKey.right ||
@@ -609,6 +609,8 @@ extension _TuiAppInput on TuiApp {
           } else {
             _setStatus('Cloud sync requires running GUI');
           }
+        case 6:
+          _trackWrite(_checkAndApplyDbUpdate());
       }
     }
   }

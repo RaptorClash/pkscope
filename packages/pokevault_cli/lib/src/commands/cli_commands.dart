@@ -4,6 +4,7 @@ import 'package:pokevault_core/pokevault_core.dart';
 import 'package:universal_io/io.dart';
 import '../gateway/data_gateway.dart';
 
+export 'db_commands.dart';
 export 'dex_commands.dart';
 export 'folder_commands.dart';
 export 'pokemon_commands.dart';
@@ -13,6 +14,7 @@ export 'shiny_commands.dart';
 class CliContext {
   final Future<DataGateway> Function() openGateway;
   final String databaseDirectory;
+  final String dbManifestUrl;
   final StringSink out;
   final StringSink err;
   final bool Function() isJson;
@@ -24,6 +26,7 @@ class CliContext {
   CliContext({
     required this.openGateway,
     required this.databaseDirectory,
+    this.dbManifestUrl = DatabaseUpdateService.defaultManifestUrl,
     required this.out,
     required this.err,
     required this.isJson,

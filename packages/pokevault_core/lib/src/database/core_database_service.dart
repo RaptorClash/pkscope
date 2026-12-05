@@ -8,6 +8,7 @@ import '../dao/shiny_hunt_dao.dart';
 import '../dao/user_dex_dao.dart';
 import '../models/pokemon.dart';
 import 'core_database_path_helper.dart';
+import 'database_update_service.dart';
 
 /// Pure-Dart SQLite database service for CLI, TUI, and headless operations.
 ///
@@ -54,6 +55,29 @@ class CoreDatabaseService {
     return resolved ?? p.join(databaseDirectory, 'pokedex.sqlite');
   }
 
+  /// Creates a [DatabaseUpdateService] bound to [databaseDirectory].
+  DatabaseUpdateService createUpdateService({
+    String manifestUrl = DatabaseUpdateService.defaultManifestUrl,
+  }) {
+    return DatabaseUpdateService(
+      databaseDirectory: databaseDirectory,
+      databaseFactory: _factory,
+      manifestUrl: manifestUrl,
+      onLog: onLog,
+    );
+  }
+
+  /// Closes the active reference database handle, clears DAO caches, and
+  /// reopens `pokedex.sqlite` (applying any staged `.pending` OTA update).
+  Future<void> reloadAppDatabase() async {
+    if (_appDatabase != null && _appDatabase!.isOpen) {
+      await _appDatabase!.close();
+      _appDatabase = null;
+    }
+    pokemonDao.clearMemoryCache();
+    await appDatabase;
+  }
+
   Future<Database> get userDatabase async {
     if (_userDatabase != null && _userDatabase!.isOpen) return _userDatabase!;
     _userDatabase = await _factory.openDatabase(
@@ -78,6 +102,8 @@ class CoreDatabaseService {
 
   Future<Database> get appDatabase async {
     if (_appDatabase != null && _appDatabase!.isOpen) return _appDatabase!;
+    final updateService = createUpdateService();
+    await updateService.applyPendingUpdateIfPresent();
     final path = appDatabasePath;
     if (!File(path).existsSync()) {
       throw StateError(
@@ -85,16 +111,31 @@ class CoreDatabaseService {
         'Run the Flutter app once or point POKEVAULT_DB_DIR to a valid database directory.',
       );
     }
-    _appDatabase = await _factory.openDatabase(
-      path,
-      options: OpenDatabaseOptions(
-        version: 1,
-        readOnly: true,
-        onOpen: (db) async {
-          await db.rawQuery('PRAGMA busy_timeout = 5000;');
-        },
-      ),
-    );
+    try {
+      _appDatabase = await _factory.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 1,
+          readOnly: true,
+          onOpen: (db) async {
+            await db.rawQuery('PRAGMA busy_timeout = 5000;');
+          },
+        ),
+      );
+    } catch (_) {
+      final rolledBack = await updateService.rollbackFromBackupIfNeeded();
+      if (!rolledBack) rethrow;
+      _appDatabase = await _factory.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 1,
+          readOnly: true,
+          onOpen: (db) async {
+            await db.rawQuery('PRAGMA busy_timeout = 5000;');
+          },
+        ),
+      );
+    }
     return _appDatabase!;
   }
 

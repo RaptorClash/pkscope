@@ -2,6 +2,8 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:pokevault_core/pokevault_core.dart';
 import 'package:pokevault_tui/pokevault_tui.dart';
+import 'package:pokevault_tui/src/views/settings_view.dart';
+import 'package:pokevault_tui/src/views/tui_view_context.dart';
 import 'package:test/test.dart';
 
 Uint8List _buildTestRgbaPng(int width, int height, List<int> rgbaPixels) {
@@ -300,6 +302,34 @@ void main() {
       final buf = TerminalBuffer(width: 10, height: 2);
       buf.drawText(0, 0, 'e\u0301A');
       expect(buf.toPlainText().split('\n').first.trimRight(), 'e\u0301A');
+    });
+
+    test('SettingsView paints Pokédex-DB row with active version and auto-update status', () {
+      final buf = TerminalBuffer(width: 90, height: 20);
+      final theme = TuiTheme.forStyle(TuiStyle.modern);
+      final ctx = TuiViewContext(
+        buffer: buf,
+        theme: theme,
+        uiLanguage: 'de',
+        pokeLanguage: 'de',
+        addHitbox: (_) {},
+      );
+      SettingsView.paint(
+        ctx,
+        y: 0,
+        h: 20,
+        config: CliConfig(),
+        selectedRow: 6,
+        isLiveConnected: false,
+        dbState: const DbUpdateLocalState(
+          activeVersion: '2026.12.05',
+          autoUpdateEnabled: true,
+        ),
+        onActivateRow: (_) {},
+      );
+      final rendered = buf.toPlainText();
+      expect(rendered, contains('Pokédex-DB'));
+      expect(rendered, contains('2026.12.05'));
     });
   });
 }

@@ -349,5 +349,28 @@ void main() {
       expect(find.text(t.downgrades_title), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('UpdateRecoveryScreen offline DB reset triggers override and shows confirmation banner', (
+      WidgetTester tester,
+    ) async {
+      var resetCalled = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: UpdateRecoveryScreen(
+            errorMessage: 'Corrupt OTA DB',
+            onResetBundledDbOverride: () async {
+              resetCalled = true;
+            },
+          ),
+        ),
+      );
+
+      await tester.ensureVisible(find.text(t.recovery_reset_bundled_db));
+      await tester.tap(find.text(t.recovery_reset_bundled_db));
+      await tester.pumpAndSettle();
+
+      expect(resetCalled, isTrue);
+      expect(find.text(t.recovery_reset_bundled_db_done), findsOneWidget);
+    });
   });
 }

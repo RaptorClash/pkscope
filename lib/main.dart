@@ -1,4 +1,5 @@
 // coverage:ignore-file
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +16,7 @@ import 'screens/home/home_screen.dart';
 import 'screens/settings/update_recovery_screen.dart';
 import 'screens/mobile_scanner/widgets/mobile_camera_pip_overlay.dart';
 import 'services/api/local_api_lifecycle.dart';
+import 'services/database_service.dart';
 import 'services/mobile_scanner/mobile_camera_tracker_service.dart';
 import 'utils/notification_helper.dart';
 import 'utils/tracker_platform_helper.dart';
@@ -69,6 +71,9 @@ void main() async {
         ),
       ),
     );
+    if (!kIsWeb) {
+      unawaited(_runStartupDatabaseUpdateCheck());
+    }
   } catch (e, stackTrace) {
     debugPrint('Fataler Init-Fehler: $e\n$stackTrace');
     runApp(InitErrorApp(errorMessage: e.toString()));
@@ -249,5 +254,15 @@ class InitErrorApp extends StatelessWidget {
       themeMode: ThemeMode.system,
       home: UpdateRecoveryScreen(errorMessage: errorMessage),
     );
+  }
+}
+
+Future<void> _runStartupDatabaseUpdateCheck() async {
+  try {
+    final updateService = await DatabaseService.instance.createDatabaseUpdateService();
+    if (updateService == null) return;
+    await updateService.checkAndStageInBackground();
+  } catch (e) {
+    debugPrint('Startup DB OTA check failed: $e');
   }
 }

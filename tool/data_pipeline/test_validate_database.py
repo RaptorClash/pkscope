@@ -1,0 +1,263 @@
+import gzip
+import hashlib
+import json
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import validate_database  # noqa: E402
+
+
+REQUIRED_TABLES_WITH_COUNTS = {
+    "pokemon": 1025,
+    "forms": 1585,
+    "dex_orders": 11867,
+    "special_dexes": 1405,
+    "pokemon_moves": 580682,
+    "pokemon_abilities": 2411,
+    "encounters": 8562,
+    "evolutions": 540,
+    "ribbons": 159,
+    "shiny_locks": 517,
+    "matching_balls": 1861,
+    "abilities": 284,
+    "moves": 797,
+}
+
+
+def create_minimal_valid_db(path: Path, row_overrides: dict | None = None, extra_pokemon: int = 0) -> None:
+    """Creates a minimal valid SQLite database with all required tables for testing."""
+    conn = sqlite3.connect(str(path))
+    cur = conn.cursor()
+    cur.executescript(
+        """
+        CREATE TABLE pokemon (id INTEGER PRIMARY KEY, name_de TEXT, name_en TEXT);
+        CREATE TABLE forms (id INTEGER PRIMARY KEY, pokemon_id INTEGER, name TEXT);
+        CREATE TABLE dex_orders (dex_name TEXT, pokemon_id INTEGER, order_index INTEGER);
+        CREATE TABLE special_dexes (dex_name TEXT, pokemon_id INTEGER);
+        CREATE TABLE pokemon_moves (pokemon_id INTEGER, move_id INTEGER, learn_method TEXT, level_learned INTEGER, version_group TEXT);
+        CREATE TABLE pokemon_abilities (pokemon_id INTEGER, ability_id INTEGER, is_hidden INTEGER);
+        CREATE TABLE encounters (pokemon_id INTEGER, gen TEXT, version TEXT, location_data TEXT);
+        CREATE TABLE evolutions (chain_id INTEGER PRIMARY KEY, chain_json TEXT);
+        CREATE TABLE ribbons (id TEXT PRIMARY KEY, name_en TEXT, name_de TEXT, is_mark INTEGER);
+        CREATE TABLE shiny_locks (id INTEGER PRIMARY KEY, pokemon_id INTEGER, form_name TEXT, game_version TEXT, lock_type TEXT);
+        CREATE TABLE matching_balls (unique_id TEXT PRIMARY KEY, normal_balls TEXT, shiny_balls TEXT);
+        CREATE TABLE abilities (id INTEGER PRIMARY KEY, name_de TEXT, name_en TEXT);
+        CREATE TABLE moves (id INTEGER PRIMARY KEY, name_de TEXT, name_en TEXT);
+        """
+    )
+
+    counts = {
+        "pokemon": 10 + extra_pokemon,
+        "forms": 12,
+        "dex_orders": 20,
+        "special_dexes": 8,
+        "pokemon_moves": 50,
+        "pokemon_abilities": 15,
+        "encounters": 30,
+        "evolutions": 6,
+        "ribbons": 10,
+        "shiny_locks": 5,
+        "matching_balls": 10,
+        "abilities": 10,
+        "moves": 10,
+    }
+    if row_overrides:
+        counts.update(row_overrides)
+
+    for i in range(1, counts["pokemon"] + 1):
+        cur.execute("INSERT INTO pokemon VALUES (?, ?, ?)", (i, f"PokeDE_{i}", f"PokeEN_{i}"))
+    for i in range(1, counts["forms"] + 1):
+        cur.execute("INSERT INTO forms VALUES (?, ?, ?)", (i, 1, f"Form_{i}"))
+    for i in range(1, counts["dex_orders"] + 1):
+        cur.execute("INSERT INTO dex_orders VALUES (?, ?, ?)", ("national", i, i))
+    for i in range(1, counts["special_dexes"] + 1):
+        cur.execute("INSERT INTO special_dexes VALUES (?, ?)", ("legendary", i))
+    for i in range(1, counts["pokemon_moves"] + 1):
+        cur.execute("INSERT INTO pokemon_moves VALUES (?, ?, ?, ?, ?)", (1, i, "level-up", i, "sv"))
+    for i in range(1, counts["pokemon_abilities"] + 1):
+        cur.execute("INSERT INTO pokemon_abilities VALUES (?, ?, ?)", (1, i, 0))
+    for i in range(1, counts["encounters"] + 1):
+        cur.execute("INSERT INTO encounters VALUES (?, ?, ?, ?)", (1, "9", "scarlet", "Area Zero"))
+    for i in range(1, counts["evolutions"] + 1):
+        cur.execute("INSERT INTO evolutions VALUES (?, ?)", (i, "{}"))
+    for i in range(1, counts["ribbons"] + 1):
+        cur.execute("INSERT INTO ribbons VALUES (?, ?, ?, ?)", (f"r_{i}", f"Ribbon {i}", f"Band {i}", 0))
+    for i in range(1, counts["shiny_locks"] + 1):
+        cur.execute("INSERT INTO shiny_locks VALUES (?, ?, ?, ?, ?)", (i, i, "normal", "sv", "locked"))
+    for i in range(1, counts["matching_balls"] + 1):
+        cur.execute("INSERT INTO matching_balls VALUES (?, ?, ?)", (f"{i}_normal", "[]", "[]"))
+    for i in range(1, counts["abilities"] + 1):
+        cur.execute("INSERT INTO abilities VALUES (?, ?, ?)", (i, f"Fähigkeit {i}", f"Ability {i}"))
+    for i in range(1, counts["moves"] + 1):
+        cur.execute("INSERT INTO moves VALUES (?, ?, ?)", (i, f"Attacke {i}", f"Move {i}"))
+
+    conn.commit()
+    conn.close()
+
+
+class ValidateDatabaseTests(unittest.TestCase):
+    def test_valid_db_passes_and_produces_deterministic_content_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            db1 = tmp_path / "db1.sqlite"
+            db2 = tmp_path / "db2.sqlite"
+            create_minimal_valid_db(db1)
+            create_minimal_valid_db(db2)
+            # Vacuum db2 separately so binary headers/pages may differ while content matches
+            conn2 = sqlite3.connect(str(db2))
+            conn2.execute("VACUUM;")
+            conn2.close()
+
+            out1 = tmp_path / "out1"
+            res1 = validate_database.validate_and_package(
+                db_path=db1,
+                out_dir=out1,
+                version="2026.12.05",
+                skip_min_thresholds=True,
+            )
+            res2 = validate_database.validate_and_package(
+                db_path=db2,
+                out_dir=tmp_path / "out2",
+                version="2026.12.06",
+                skip_min_thresholds=True,
+            )
+
+            self.assertEqual(res1["content_hash"], res2["content_hash"])
+            self.assertTrue(res1["changed"])
+            manifest = json.loads((out1 / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["latest_version"], "2026.12.05")
+            self.assertEqual(manifest["schema_version"], 1)
+            self.assertEqual(len(manifest["versions"]), 1)
+
+            gz_path = out1 / "pokedex-2026.12.05.sqlite.gz"
+            self.assertTrue(gz_path.exists())
+            decompressed = gzip.decompress(gz_path.read_bytes())
+            self.assertEqual(hashlib.sha256(decompressed).hexdigest(), manifest["versions"][0]["sha256_sqlite"])
+            self.assertEqual(hashlib.sha256(gz_path.read_bytes()).hexdigest(), manifest["versions"][0]["sha256_gzip"])
+
+    def test_corrupt_sqlite_fails_validation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            corrupt = Path(tmp) / "corrupt.sqlite"
+            corrupt.write_bytes(b"not a sqlite database at all")
+            with self.assertRaises(validate_database.ValidationError):
+                validate_database.validate_and_package(
+                    db_path=corrupt,
+                    out_dir=Path(tmp) / "out",
+                    version="2026.12.05",
+                    skip_min_thresholds=True,
+                )
+
+    def test_missing_required_table_fails_validation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "missing.sqlite"
+            conn = sqlite3.connect(str(db))
+            conn.execute("CREATE TABLE pokemon (id INTEGER PRIMARY KEY, name_de TEXT, name_en TEXT)")
+            conn.commit()
+            conn.close()
+            with self.assertRaises(validate_database.ValidationError):
+                validate_database.validate_and_package(
+                    db_path=db,
+                    out_dir=Path(tmp) / "out",
+                    version="2026.12.05",
+                    skip_min_thresholds=True,
+                )
+
+    def test_row_drop_over_10_percent_fails_regression_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            db_prev = tmp_path / "prev.sqlite"
+            create_minimal_valid_db(db_prev, row_overrides={"encounters": 100})
+            prev_out = tmp_path / "prev_out"
+            validate_database.validate_and_package(
+                db_path=db_prev,
+                out_dir=prev_out,
+                version="2026.12.01",
+                skip_min_thresholds=True,
+            )
+
+            db_new = tmp_path / "new.sqlite"
+            # 50 encounters vs 100 previous = 50% drop -> must fail!
+            create_minimal_valid_db(db_new, row_overrides={"encounters": 50})
+            with self.assertRaises(validate_database.ValidationError):
+                validate_database.validate_and_package(
+                    db_path=db_new,
+                    out_dir=tmp_path / "new_out",
+                    previous_manifest_path=prev_out / "manifest.json",
+                    version="2026.12.05",
+                    skip_min_thresholds=True,
+                )
+
+    def test_unchanged_content_hash_marks_changed_false_and_preserves_history(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            db = tmp_path / "db.sqlite"
+            create_minimal_valid_db(db)
+            out1 = tmp_path / "out1"
+            validate_database.validate_and_package(
+                db_path=db,
+                out_dir=out1,
+                version="2026.12.01",
+                skip_min_thresholds=True,
+            )
+
+            # Same content again
+            res_same = validate_database.validate_and_package(
+                db_path=db,
+                out_dir=tmp_path / "out2",
+                previous_manifest_path=out1 / "manifest.json",
+                version="2026.12.05",
+                skip_min_thresholds=True,
+            )
+            self.assertFalse(res_same["changed"])
+
+            # Now add 2 pokemon -> changed=True, diff_summary computed, history length=2
+            db3 = tmp_path / "db3.sqlite"
+            create_minimal_valid_db(db3, extra_pokemon=2)
+            out3 = tmp_path / "out3"
+            res_changed = validate_database.validate_and_package(
+                db_path=db3,
+                out_dir=out3,
+                previous_manifest_path=out1 / "manifest.json",
+                version="2026.12.05",
+                skip_min_thresholds=True,
+            )
+            self.assertTrue(res_changed["changed"])
+            manifest3 = json.loads((out3 / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(manifest3["versions"]), 2)
+            self.assertEqual(manifest3["versions"][0]["version"], "2026.12.05")
+            self.assertEqual(manifest3["versions"][1]["version"], "2026.12.01")
+            self.assertIn("+2 Pokémon", manifest3["versions"][0]["diff_summary"])
+
+    def test_same_day_version_collision_adds_suffix(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            db1 = tmp_path / "db1.sqlite"
+            create_minimal_valid_db(db1)
+            out1 = tmp_path / "out1"
+            validate_database.validate_and_package(
+                db_path=db1,
+                out_dir=out1,
+                version="2026.12.05",
+                skip_min_thresholds=True,
+            )
+
+            db2 = tmp_path / "db2.sqlite"
+            create_minimal_valid_db(db2, extra_pokemon=1)
+            out2 = tmp_path / "out2"
+            res2 = validate_database.validate_and_package(
+                db_path=db2,
+                out_dir=out2,
+                previous_manifest_path=out1 / "manifest.json",
+                version="2026.12.05",
+                skip_min_thresholds=True,
+            )
+            self.assertEqual(res2["version"], "2026.12.05.2")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,179 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:path/path.dart' as p;
+import 'package:pokevault_cli/pokevault_cli.dart';
+import 'package:pokevault_core/pokevault_core.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:test/test.dart';
+
+Future<List<int>> _createMinimalDbBytes(String markerName) async {
+  final dir = await Directory.systemTemp.createTemp('pv_cli_db_src_');
+  try {
+    final dbPath = p.join(dir.path, 'src.sqlite');
+    final db = await databaseFactoryFfi.openDatabase(
+      dbPath,
+      options: OpenDatabaseOptions(
+        singleInstance: false,
+        version: 1,
+        onCreate: (db, _) async {
+          await db.execute(
+            'CREATE TABLE pokemon (id INTEGER PRIMARY KEY, name_de TEXT, name_en TEXT)',
+          );
+          await db.insert('pokemon', {
+            'id': 1,
+            'name_de': markerName,
+            'name_en': markerName,
+          });
+        },
+      ),
+    );
+    await db.close();
+    return await File(dbPath).readAsBytes();
+  } finally {
+    await dir.delete(recursive: true);
+  }
+}
+
+void main() {
+  sqfliteFfiInit();
+
+  group('pokevault db commands (TDD)', () {
+    late Directory tempDir;
+    late HttpServer server;
+    late String manifestUrl;
+    late List<int> gzV2;
+    late List<int> gzV1;
+
+    setUp(() async {
+      tempDir = await Directory.systemTemp.createTemp('pv_cli_db_cmd_');
+      final rawV1 = await _createMinimalDbBytes('CliV1');
+      final rawV2 = await _createMinimalDbBytes('CliV2');
+      await File(p.join(tempDir.path, 'pokedex.sqlite')).writeAsBytes(rawV1);
+
+      gzV1 = gzip.encode(rawV1);
+      gzV2 = gzip.encode(rawV2);
+
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      manifestUrl = 'http://127.0.0.1:${server.port}/manifest.json';
+
+      server.listen((req) async {
+        if (req.uri.path == '/manifest.json') {
+          req.response.statusCode = 200;
+          req.response.write(
+            jsonEncode({
+              'manifest_version': 1,
+              'schema_version': 1,
+              'latest_version': '2026.12.12',
+              'checked_at': '2026-12-12T03:00:00Z',
+              'versions': [
+                {
+                  'version': '2026.12.12',
+                  'published_at': '2026-12-12T03:00:00Z',
+                  'schema_version': 1,
+                  'asset_name': 'pokedex-2026.12.12.sqlite.gz',
+                  'download_url':
+                      'http://127.0.0.1:${server.port}/pokedex-2026.12.12.sqlite.gz',
+                  'sha256_gzip': '',
+                  'sha256_sqlite': '',
+                  'content_hash': 'h2',
+                  'size_bytes_gzip': gzV2.length,
+                  'size_bytes_sqlite': rawV2.length,
+                  'diff_summary': '+2 Bänder · +10 Encounters',
+                },
+                {
+                  'version': '2026.11.28',
+                  'published_at': '2026-11-28T03:00:00Z',
+                  'schema_version': 1,
+                  'asset_name': 'pokedex-2026.11.28.sqlite.gz',
+                  'download_url':
+                      'http://127.0.0.1:${server.port}/pokedex-2026.11.28.sqlite.gz',
+                  'sha256_gzip': '',
+                  'sha256_sqlite': '',
+                  'content_hash': 'h1',
+                  'size_bytes_gzip': gzV1.length,
+                  'size_bytes_sqlite': rawV1.length,
+                  'diff_summary': '+1 Band · PokéAPI Sync',
+                },
+              ],
+            }),
+          );
+        } else if (req.uri.path == '/pokedex-2026.12.12.sqlite.gz') {
+          req.response.statusCode = 200;
+          req.response.add(gzV2);
+        } else if (req.uri.path == '/pokedex-2026.11.28.sqlite.gz') {
+          req.response.statusCode = 200;
+          req.response.add(gzV1);
+        } else {
+          req.response.statusCode = 404;
+        }
+        await req.response.close();
+      });
+    });
+
+    tearDown(() async {
+      await server.close(force: true);
+      if (await tempDir.exists()) {
+        await tempDir.delete(recursive: true);
+      }
+    });
+
+    Future<(int, String, String)> runDbCli(List<String> args) async {
+      final out = StringBuffer();
+      final err = StringBuffer();
+      final code = await runPokeVaultCli(
+        ['--db-dir', tempDir.path, '--offline', ...args],
+        out: out,
+        err: err,
+        dbManifestUrlOverride: manifestUrl,
+      );
+      return (code, out.toString(), err.toString());
+    }
+
+    test('db status --json reports local state', () async {
+      final (code, out, _) = await runDbCli(['db', 'status', '--json']);
+      expect(code, 0);
+      final parsed = jsonDecode(out) as Map<String, dynamic>;
+      expect(parsed['active_version'], DbUpdateLocalState.bundledVersionId);
+      expect(parsed['supported_schema_version'], 1);
+    });
+
+    test('db list --search filters snapshots', () async {
+      final (code, out, _) = await runDbCli([
+        'db',
+        'list',
+        '--search',
+        'PokéAPI',
+      ]);
+      expect(code, 0);
+      expect(out, contains('2026.11.28'));
+      expect(out, isNot(contains('2026.12.12')));
+    });
+
+    test('db update downloads & swaps to latest, and db downgrade pins older version', () async {
+      final (upCode, upOut, upErr) = await runDbCli(['db', 'update']);
+      expect(upCode, 0, reason: upErr);
+      expect(upOut, contains('2026.12.12'));
+
+      final (downCode, downOut, downErr) = await runDbCli([
+        'db',
+        'downgrade',
+        '2026.11.28',
+      ]);
+      expect(downCode, 0, reason: downErr);
+      expect(downOut, contains('2026.11.28'));
+
+      final (stCode, stOut, _) = await runDbCli(['db', 'status', '--json']);
+      expect(stCode, 0);
+      final parsed = jsonDecode(stOut) as Map<String, dynamic>;
+      expect(parsed['active_version'], '2026.11.28');
+      expect(parsed['pinned_version'], '2026.11.28');
+
+      // db downgrade bundled
+      final (bunCode, _, bunErr) = await runDbCli(['db', 'downgrade', 'bundled']);
+      expect(bunCode, 0, reason: bunErr);
+      final (_, st2Out, _) = await runDbCli(['db', 'status', '--json']);
+      final parsed2 = jsonDecode(st2Out) as Map<String, dynamic>;
+      expect(parsed2['pinned_version'], 'bundled');
+    });
+  });
+}

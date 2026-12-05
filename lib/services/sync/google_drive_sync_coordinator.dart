@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:pokevault_core/pokevault_core.dart'
+    show CloudSyncDao, DatabaseUpdateService;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../database_service.dart';
 import '../google_drive_sync_service.dart';
@@ -12,6 +15,7 @@ class GoogleDriveSyncCoordinator {
   final Future<void> Function() onReloadRequired;
   final Duration debouncerDuration;
   final Duration checkInterval;
+  final Future<DatabaseUpdateService?> Function()? dbUpdateServiceResolver;
 
   Timer? _uploadDebouncer;
   Timer? _downloadTimer;
@@ -34,6 +38,7 @@ class GoogleDriveSyncCoordinator {
     bool startDownloadTimer = true,
     this.debouncerDuration = const Duration(seconds: 3),
     this.checkInterval = const Duration(seconds: 60),
+    this.dbUpdateServiceResolver,
   }) : syncService = syncService ?? GoogleDriveSyncService.instance {
     if (startDownloadTimer) {
       _downloadTimer = Timer.periodic(checkInterval, (_) {
@@ -101,7 +106,10 @@ class GoogleDriveSyncCoordinator {
           debugPrint('Error in beforeUploadHook: $e');
         }
       }
-      final Map<String, dynamic> exportData = await db.exportCloudSyncData();
+      final Map<String, dynamic> exportData = Map<String, dynamic>.from(
+        await db.exportCloudSyncData(),
+      );
+      await _attachDbUpdatePrefs(exportData);
       bool success = await syncService.uploadBackup(exportData);
 
       if (success) {
@@ -157,6 +165,7 @@ class GoogleDriveSyncCoordinator {
           (cloudData['format_version'] as num?)?.toInt() ?? 0;
       if (cloudData.containsKey('format_version') && formatVersion >= 2) {
         await db.mergeCloudSyncData(cloudData);
+        await _mergeRemoteDbUpdatePrefs(cloudData);
       } else {
         if (isLocalEmpty && onMergeLegacyFormat != null) {
           debugPrint("Lade altes Backup-Format herunter...");
@@ -216,5 +225,47 @@ class GoogleDriveSyncCoordinator {
   void dispose() {
     _uploadDebouncer?.cancel();
     _downloadTimer?.cancel();
+  }
+
+  Future<DatabaseUpdateService?> _resolveDbUpdateService() async {
+    if (kIsWeb) return null;
+    try {
+      if (dbUpdateServiceResolver != null) {
+        return await dbUpdateServiceResolver!();
+      }
+      return await db.createDatabaseUpdateService();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _attachDbUpdatePrefs(Map<String, dynamic> exportData) async {
+    try {
+      final updateService = await _resolveDbUpdateService();
+      if (updateService == null) return;
+      final local = await updateService.loadLocalState();
+      exportData['db_update_prefs'] = local.toPrefs().toJson();
+    } catch (e) {
+      debugPrint('Failed to attach db_update_prefs: $e');
+    }
+  }
+
+  Future<void> _mergeRemoteDbUpdatePrefs(Map<String, dynamic> cloudData) async {
+    try {
+      final remotePrefs = CloudSyncDao.extractDbUpdatePrefs(cloudData);
+      if (remotePrefs == null) return;
+      final updateService = await _resolveDbUpdateService();
+      if (updateService == null) return;
+
+      final local = await updateService.loadLocalState();
+      final merged = local.mergeRemotePrefs(remotePrefs);
+      if (!merged.changed) return;
+
+      await updateService.saveLocalState(merged.state);
+      // If a pin or auto-update setting changed remotely, stage the target DB in background
+      unawaited(updateService.checkAndStageInBackground());
+    } catch (e) {
+      debugPrint('Failed to merge remote db_update_prefs: $e');
+    }
   }
 }

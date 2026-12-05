@@ -23,6 +23,12 @@ class UpdateInfo {
   /// File extension of the release asset (e.g. '.apk', '.zip', '.appimage').
   final String extension;
 
+  /// ISO-8601 publication timestamp reported by GitHub Releases.
+  final String publishedAt;
+
+  /// Whether this GitHub release is marked as a pre-release.
+  final bool isPrerelease;
+
   /// Creates an [UpdateInfo] container.
   UpdateInfo({
     required this.version,
@@ -30,6 +36,8 @@ class UpdateInfo {
     required this.releaseNotes,
     required this.downloadUrl,
     required this.extension,
+    this.publishedAt = '',
+    this.isPrerelease = false,
   });
 }
 
@@ -90,6 +98,8 @@ class UpdateHelper {
                 releaseNotes: release['body'] ?? '',
                 downloadUrl: downloadUrl,
                 extension: fileExtension,
+                publishedAt: release['published_at']?.toString() ?? '',
+                isPrerelease: release['prerelease'] == true,
               ),
             );
           }
@@ -156,6 +166,8 @@ class UpdateHelper {
               releaseNotes: data['body'] ?? '',
               downloadUrl: downloadUrl,
               extension: fileExtension,
+              publishedAt: data['published_at']?.toString() ?? '',
+              isPrerelease: data['prerelease'] == true,
             );
           }
         }

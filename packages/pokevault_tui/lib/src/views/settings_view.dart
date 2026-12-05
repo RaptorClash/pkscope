@@ -11,6 +11,7 @@ class SettingsView {
     required CliConfig config,
     required int selectedRow,
     required bool isLiveConnected,
+    DbUpdateLocalState dbState = const DbUpdateLocalState(),
     required void Function(int row) onActivateRow,
   }) {
     final buf = ctx.buffer;
@@ -61,6 +62,11 @@ class SettingsView {
         isLiveConnected ? '● GUI Live — [Enter] Sync' : '○ Offline',
         isLiveConnected ? theme.success : theme.muted,
       ),
+      (
+        'Pokédex-DB',
+        '${dbState.activeVersion} (Auto: ${dbState.autoUpdateEnabled ? 'ON' : 'OFF'}) — [Enter] Update',
+        dbState.isPinned ? theme.gold : theme.success,
+      ),
     ];
 
     for (var i = 0; i < rows.length && y + 2 + i < y + h - 2; i++) {
@@ -93,13 +99,13 @@ class SettingsView {
       );
     }
 
-    if (y + 10 < y + h - 1) {
+    if (y + 11 < y + h - 1) {
       final aliasText = config.aliases.isEmpty
           ? 'none'
           : config.aliases.entries.map((e) => '${e.key}->${e.value}').join(', ');
       buf.drawText(
         2,
-        y + 10,
+        y + 11,
         '${CoreI18n.tr(uiLang, 'settings_aliases')}: $aliasText',
         fg: theme.gold,
         bg: theme.surfaceBg,

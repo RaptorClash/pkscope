@@ -2,11 +2,12 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/strings.g.dart';
+import '../../services/database_service.dart';
 import '../../utils/update_helper.dart';
 import '../../widgets/dialogs/update_dialog.dart';
 import 'downgrade_screen.dart';
 
-enum _RecoveryStatusKind { none, noUpdate, checkFailed, copied }
+enum _RecoveryStatusKind { none, noUpdate, checkFailed, copied, dbResetDone }
 
 /// Standalone recovery screen shown when app or database initialization fails.
 ///
@@ -18,6 +19,7 @@ class UpdateRecoveryScreen extends StatefulWidget {
   final Future<void> Function()? onRetry;
   final Future<UpdateInfo?> Function()? checkForUpdateOverride;
   final WidgetBuilder? downgradeScreenBuilder;
+  final Future<void> Function()? onResetBundledDbOverride;
 
   const UpdateRecoveryScreen({
     super.key,
@@ -25,6 +27,7 @@ class UpdateRecoveryScreen extends StatefulWidget {
     this.onRetry,
     this.checkForUpdateOverride,
     this.downgradeScreenBuilder,
+    this.onResetBundledDbOverride,
   });
 
   @override
@@ -34,6 +37,7 @@ class UpdateRecoveryScreen extends StatefulWidget {
 class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
   bool _isCheckingUpdate = false;
   bool _isRetrying = false;
+  bool _isResettingDb = false;
   _RecoveryStatusKind _statusKind = _RecoveryStatusKind.none;
 
   Future<void> _handleCheckForUpdates() async {
@@ -86,6 +90,32 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
     setState(() => _statusKind = _RecoveryStatusKind.copied);
   }
 
+  Future<void> _handleResetBundledDb() async {
+    if (_isResettingDb) return;
+    setState(() {
+      _isResettingDb = true;
+      _statusKind = _RecoveryStatusKind.none;
+    });
+    try {
+      if (widget.onResetBundledDbOverride != null) {
+        await widget.onResetBundledDbOverride!();
+      } else {
+        await DatabaseService.instance.resetAppDatabaseToBundled();
+      }
+      if (!mounted) return;
+      setState(() {
+        _isResettingDb = false;
+        _statusKind = _RecoveryStatusKind.dbResetDone;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isResettingDb = false;
+        _statusKind = _RecoveryStatusKind.checkFailed;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -100,6 +130,7 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
       _RecoveryStatusKind.noUpdate => tr.recovery_no_update_found,
       _RecoveryStatusKind.checkFailed => tr.recovery_check_failed,
       _RecoveryStatusKind.copied => tr.recovery_error_copied,
+      _RecoveryStatusKind.dbResetDone => tr.recovery_reset_bundled_db_done,
     };
     final bool isErrorBanner =
         _statusKind == _RecoveryStatusKind.checkFailed ||
@@ -200,6 +231,30 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
                       icon: const Icon(Icons.history),
                       label: Text(
                         tr.downgrades_title,
+                        textAlign: TextAlign.center,
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _isResettingDb ? null : _handleResetBundledDb,
+                      icon: _isResettingDb
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.storage_rounded),
+                      label: Text(
+                        tr.recovery_reset_bundled_db,
                         textAlign: TextAlign.center,
                       ),
                       style: OutlinedButton.styleFrom(

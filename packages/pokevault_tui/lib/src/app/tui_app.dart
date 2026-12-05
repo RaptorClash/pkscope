@@ -53,6 +53,7 @@ class TuiApp {
   int _selectedHuntIndex = 0;
   int _selectedGuideIndex = 0;
   int _selectedSettingsRow = 0;
+  DbUpdateLocalState _dbState = const DbUpdateLocalState();
 
   bool _isBoxView = true;
   DexFilterMode _dexFilter = DexFilterMode.all;
@@ -119,6 +120,40 @@ class TuiApp {
     op.whenComplete(() => _pendingWrites.remove(op));
   }
 
+  Future<void> _checkAndApplyDbUpdate() async {
+    final updateService = _liveSync.dbService.createUpdateService();
+    _setStatus('Checking Pokédex DB...');
+    render();
+    try {
+      final check = await updateService.checkForUpdate();
+      final target = check.availableVersion;
+      if (target == null) {
+        _dbState = check.localState;
+        _setStatus(
+          check.isPinned
+              ? 'DB pinned (${check.localState.pinnedVersion})'
+              : 'DB up to date (${check.localState.activeVersion})',
+        );
+        render();
+        return;
+      }
+      _setStatus('Downloading DB ${target.version}...');
+      render();
+      await updateService.downloadAndStageVersion(target);
+      await _liveSync.dbService.reloadAppDatabase();
+      _catalog = [];
+      _dexOrders = {};
+      await reloadData(redraw: false);
+      _setStatus('✓ Pokédex DB updated to ${target.version}');
+      render();
+    } catch (e) {
+      _setStatus('DB update failed: $e');
+      render();
+    } finally {
+      updateService.dispose();
+    }
+  }
+
   Future<void> flushPendingWrites() async {
     while (_pendingWrites.isNotEmpty) {
       await Future.wait(List.of(_pendingWrites));
@@ -179,6 +214,9 @@ class TuiApp {
         _queuedRedraw = false;
         try {
           final db = _liveSync.dbService;
+          try {
+            _dbState = await db.createUpdateService().loadLocalState();
+          } catch (_) {}
           if (_catalog.isEmpty) {
             try {
               _catalog = await db.pokemonDao.getAllPokemon();

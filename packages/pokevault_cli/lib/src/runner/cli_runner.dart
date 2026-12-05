@@ -12,6 +12,7 @@ Future<int> runPokeVaultCli(
   StringSink? out,
   StringSink? err,
   Stream<String>? inputLines,
+  String? dbManifestUrlOverride,
 }) async {
   final outSink = out ?? stdout;
   final errSink = err ?? stderr;
@@ -70,6 +71,7 @@ Future<int> runPokeVaultCli(
   late final PokeVaultCommandRunner runner;
   final ctx = _buildCliContext(
     dbDir: dbDir,
+    dbManifestUrl: dbManifestUrlOverride ?? DatabaseUpdateService.defaultManifestUrl,
     outSink: outSink,
     errSink: errSink,
     inputLines: inputLines,
@@ -109,6 +111,7 @@ Future<CliContext> createCliContextForTesting({
   late final PokeVaultCommandRunner runner;
   final ctx = _buildCliContext(
     dbDir: databaseDirectory,
+    dbManifestUrl: DatabaseUpdateService.defaultManifestUrl,
     outSink: out ?? stdout,
     errSink: err ?? stderr,
     getGlobalJson: () => jsonFlag,
@@ -129,6 +132,7 @@ Future<CliContext> createCliContextForTesting({
 
 CliContext _buildCliContext({
   required String dbDir,
+  required String dbManifestUrl,
   required StringSink outSink,
   required StringSink errSink,
   Stream<String>? inputLines,
@@ -142,6 +146,7 @@ CliContext _buildCliContext({
 }) {
   const builtInNames = <String>{
     'status',
+    'db',
     'dex',
     'folder',
     'info',
@@ -170,6 +175,7 @@ CliContext _buildCliContext({
       forceOffline: getGlobalOffline(),
     ),
     databaseDirectory: dbDir,
+    dbManifestUrl: dbManifestUrl,
     out: outSink,
     err: errSink,
     isJson: getGlobalJson,
@@ -226,6 +232,7 @@ class PokeVaultCommandRunner extends CommandRunner<int> {
       ..addFlag('version', abbr: 'v', negatable: false, help: 'Print version and exit.');
 
     addCommand(StatusCommand(ctx));
+    addCommand(DbCommand(ctx));
     addCommand(DexCommand(ctx));
     addCommand(FolderCommand(ctx));
     addCommand(InfoCommand(ctx));

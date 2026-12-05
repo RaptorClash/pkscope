@@ -1,0 +1,161 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:pokevault/services/database_path_helper.dart';
+import 'package:pokevault/services/database_service.dart';
+import 'package:pokevault_core/pokevault_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+Future<void> _createValidPokedexSqlite(String path, String markerName) async {
+  final db = await databaseFactoryFfi.openDatabase(
+    path,
+    options: OpenDatabaseOptions(
+      version: 1,
+      onCreate: (db, _) async {
+        await db.execute(
+          'CREATE TABLE pokemon (id INTEGER PRIMARY KEY, name_de TEXT, name_en TEXT)',
+        );
+        await db.execute(
+          'CREATE TABLE forms (id INTEGER PRIMARY KEY, pokemon_id INTEGER, name TEXT)',
+        );
+        await db.execute(
+          'CREATE TABLE dex_orders (dex_name TEXT, pokemon_id INTEGER, order_index INTEGER)',
+        );
+        await db.execute(
+          'CREATE TABLE special_dexes (dex_name TEXT, pokemon_id INTEGER)',
+        );
+        await db.execute(
+          'CREATE TABLE pokemon_moves (pokemon_id INTEGER, move_id INTEGER, learn_method TEXT, level_learned INTEGER, version_group TEXT)',
+        );
+        await db.execute(
+          'CREATE TABLE pokemon_abilities (pokemon_id INTEGER, ability_id INTEGER, is_hidden INTEGER)',
+        );
+        await db.execute(
+          'CREATE TABLE encounters (pokemon_id INTEGER, gen TEXT, version TEXT, location_data TEXT)',
+        );
+        await db.execute(
+          'CREATE TABLE shiny_locks (id INTEGER PRIMARY KEY, pokemon_id INTEGER, form_name TEXT, game_version TEXT, lock_type TEXT)',
+        );
+        await db.insert('pokemon', {
+          'id': 1,
+          'name_de': markerName,
+          'name_en': markerName,
+        });
+      },
+    ),
+  );
+  await db.close();
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late Directory tempDir;
+
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('pv_app_ota_test_');
+    SharedPreferences.setMockInitialValues({'app_db_version': 999});
+    DatabasePathHelper.resetOverrides();
+    DatabasePathHelper.overrideIsDesktop = true;
+    DatabasePathHelper.overrideCurrentDirectory = tempDir;
+    // Create pubspec.yaml so DatabasePathHelper uses <tempDir>/database
+    await File(p.join(tempDir.path, 'pubspec.yaml')).writeAsString('name: test\n');
+    await Directory(p.join(tempDir.path, 'database')).create(recursive: true);
+    DatabaseService.setAppDatabaseForTesting(null);
+    DatabaseService.resetMigrationForTesting();
+  });
+
+  tearDown(() async {
+    await DatabaseService.instance.closeAppDatabaseForTesting();
+    DatabasePathHelper.resetOverrides();
+    if (await tempDir.exists()) {
+      await tempDir.delete(recursive: true);
+    }
+  });
+
+  test('DatabaseService applies pending OTA update atomically on init & reloadAppDatabase', () async {
+    final dbDir = p.join(tempDir.path, 'database');
+    final activePath = p.join(dbDir, 'pokedex.sqlite');
+    final pendingPath = p.join(dbDir, 'pokedex.sqlite.pending');
+
+    await _createValidPokedexSqlite(activePath, 'OldAppPokemon');
+    await _createValidPokedexSqlite(pendingPath, 'NewOtaPokemon');
+
+    final updateService = DatabaseUpdateService(
+      databaseDirectory: dbDir,
+      databaseFactory: databaseFactoryFfi,
+    );
+    await updateService.saveLocalState(
+      const DbUpdateLocalState(
+        activeVersion: 'bundled',
+        pendingVersion: '2026.12.05',
+        pendingSha256: 'abc123',
+      ),
+    );
+
+    final db = await DatabaseService.instance.appDatabase;
+    final rows = await db.query('pokemon');
+    expect(rows.first['name_de'], 'NewOtaPokemon');
+
+    final stateAfter = await updateService.loadLocalState();
+    expect(stateAfter.activeVersion, '2026.12.05');
+    expect(stateAfter.pendingVersion, isNull);
+
+    // Stage another pending update and reload live
+    await _createValidPokedexSqlite(pendingPath, 'HotSwappedPokemon');
+    await updateService.saveLocalState(
+      stateAfter.copyWith(
+        pendingVersion: '2026.12.12',
+        pendingSha256: 'def456',
+      ),
+    );
+
+    await DatabaseService.instance.reloadAppDatabase();
+    final reloadedDb = await DatabaseService.instance.appDatabase;
+    final reloadedRows = await reloadedDb.query('pokemon');
+    expect(reloadedRows.first['name_de'], 'HotSwappedPokemon');
+  });
+
+  test('DatabaseService rolls back to .bak if active OTA database is corrupted', () async {
+    final dbDir = p.join(tempDir.path, 'database');
+    final activePath = p.join(dbDir, 'pokedex.sqlite');
+    final bakPath = p.join(dbDir, 'pokedex.sqlite.bak');
+
+    await _createValidPokedexSqlite(bakPath, 'BackupPokemon');
+    await File(activePath).writeAsBytes(utf8.encode('CORRUPT BYTES'));
+
+    final db = await DatabaseService.instance.appDatabase;
+    final rows = await db.query('pokemon');
+    expect(rows.first['name_de'], 'BackupPokemon');
+  });
+
+  test('resetAppDatabaseToBundled clears OTA state and pins bundled', () async {
+    final dbDir = p.join(tempDir.path, 'database');
+    final activePath = p.join(dbDir, 'pokedex.sqlite');
+    await _createValidPokedexSqlite(activePath, 'OtaPokemon');
+
+    final updateService = DatabaseUpdateService(
+      databaseDirectory: dbDir,
+      databaseFactory: databaseFactoryFfi,
+    );
+    await updateService.saveLocalState(
+      const DbUpdateLocalState(activeVersion: '2026.12.05'),
+    );
+
+    await DatabaseService.instance.resetAppDatabaseToBundled(
+      loadAssetBytesOverride: () async => File(activePath).readAsBytes(),
+    );
+
+    final state = await updateService.loadLocalState();
+    expect(state.activeVersion, DbUpdateLocalState.bundledVersionId);
+    expect(state.pinnedVersion, DbUpdateLocalState.bundledVersionId);
+    expect(state.pendingResetToBundled, isFalse);
+  });
+}
