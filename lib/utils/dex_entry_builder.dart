@@ -91,8 +91,20 @@ class DexEntryBuilder {
 
     bool isNativeRegionalForm(PokemonForm f, String region) {
       if (f.formType != 'regional') return false;
-      if (region.contains('alola') && f.name.contains('alola')) return true;
-      if (region.contains('galar') && f.name.contains('galar')) return true;
+      if ((region.contains('alola') ||
+              region.contains('melemele') ||
+              region.contains('akala') ||
+              region.contains('ulaula') ||
+              region.contains('poni')) &&
+          f.name.contains('alola')) {
+        return true;
+      }
+      if ((region.contains('galar') ||
+              region.contains('isle_of_armor') ||
+              region.contains('crown_tundra')) &&
+          f.name.contains('galar')) {
+        return true;
+      }
       if (region.contains('hisui') && f.name.contains('hisui')) return true;
       if (region.contains('paldea') && f.name.contains('paldea')) return true;
       return false;
@@ -206,7 +218,10 @@ class DexEntryBuilder {
           }
 
           String specificImageUrl;
-          if (useHomeSpritesIds.contains(p.id) &&
+          if (p.id == 172 && form.name == 'spiky-eared') {
+            specificImageUrl =
+                'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$shinyPath${p.id}-${form.name}.png';
+          } else if (useHomeSpritesIds.contains(p.id) &&
               !hideSuffix &&
               form.name != 'normal') {
             String formSuffix = '';
@@ -381,7 +396,10 @@ class DexEntryBuilder {
               ? matchedSpecForm.imageId
               : p.id;
           String imageUrl;
-          if (useHomeSpritesIds.contains(p.id) &&
+          if (p.id == 172 && matchedSpecForm?.name == 'spiky-eared') {
+            imageUrl =
+                'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$shinyPath${p.id}-${matchedSpecForm!.name}.png';
+          } else if (useHomeSpritesIds.contains(p.id) &&
               matchedSpecForm != null &&
               matchedSpecForm.name != 'normal') {
             imageUrl =

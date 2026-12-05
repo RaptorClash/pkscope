@@ -706,7 +706,12 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     final isCurrentlyCaught = DexLogicHelper.isPokemonCaught(dex, pokemonUniqueId);
     final isCaught = targetState ?? !isCurrentlyCaught;
 
-    if (dex.isShinyDex && isCaught && ShinyLockService.isUniqueIdShinyLocked(pokemonUniqueId, dexRegion: dex.region)) {
+    if (dex.isShinyDex &&
+        isCaught &&
+        ShinyLockService.isUniqueIdBlockingShinyLock(
+          pokemonUniqueId,
+          dexRegion: dex.region,
+        )) {
       return;
     }
 
@@ -843,7 +848,11 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     final isCurrentlyShiny = DexLogicHelper.isPokemonShiny(dex, pokemonUniqueId);
     final isShiny = targetState ?? !isCurrentlyShiny;
 
-    if (isShiny && ShinyLockService.isUniqueIdShinyLocked(pokemonUniqueId, dexRegion: dex.region)) {
+    if (isShiny &&
+        ShinyLockService.isUniqueIdBlockingShinyLock(
+          pokemonUniqueId,
+          dexRegion: dex.region,
+        )) {
       return;
     }
 

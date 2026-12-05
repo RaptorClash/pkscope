@@ -2571,5 +2571,7 @@
   "backup_restore_confirm_title": "모든 로컬 데이터를 덮어쓰시겠습니까?",
   "backup_restore_confirm_body": "전체 백업을 복원하면 모든 현재 Dex, 폴더 및 Shiny Hunts가 삭제되고 교체됩니다. 단일 Dex만 추가하고 싶다면 대신 'Dex(들) 가져오기(추가)'를 사용하세요.",
   "backup_restore_confirm_btn": "덮어쓰기 & 불러오기",
-  "root_folder_name": "메인 디렉토리"
+  "root_folder_name": "메인 디렉토리",
+  "settings_allow_shiny_lock_override": "이로치 락 무시",
+  "settings_allow_shiny_lock_override_sub": "공식적으로 이로치가 잠긴 포켓몬도 체크할 수 있습니다 (경고 배지는 계속 표시됩니다)"
 }

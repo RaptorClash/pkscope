@@ -299,6 +299,14 @@ class PokemonStatusTogglesWidget extends StatelessWidget {
         entry,
         dexRegion: dex?.region,
       );
+      bool allowOverride = ShinyLockService.allowOverride;
+      try {
+        allowOverride = context.watch<SettingsProvider>().allowShinyLockOverride;
+      } catch (_) {}
+      final isBlocked = isLocked && !allowOverride;
+      final isShinyBlocked = isBlocked && !isShiny;
+      final isCaughtBlocked =
+          (dex?.isShinyDex ?? false) && isBlocked && !isCaught;
 
       return Column(
         children: [
@@ -311,7 +319,13 @@ class PokemonStatusTogglesWidget extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               subtitle: Text(
-                t.mark_as_caught,
+                isCaughtBlocked
+                    ? ShinyLockService.getShinyLockReason(
+                        entry,
+                        dexRegion: dex?.region,
+                        lang: LocaleSettings.currentLocale.languageCode,
+                      )
+                    : t.mark_as_caught,
               ),
               secondary: Icon(
                 Icons.catching_pokemon,
@@ -319,23 +333,31 @@ class PokemonStatusTogglesWidget extends StatelessWidget {
               ),
               value: isCaught,
               activeThumbColor: Colors.green,
-              onChanged: (val) {
-                provider.togglePokemon(dexId, entry.uniqueId, targetState: val);
-              },
+              onChanged: isCaughtBlocked
+                  ? null
+                  : (val) {
+                      provider.togglePokemon(
+                        dexId,
+                        entry.uniqueId,
+                        targetState: val,
+                      );
+                    },
             ),
           ),
           Card(
             key: shinyStatusKey,
             margin: const EdgeInsets.symmetric(vertical: 4),
             child: SwitchListTile(
-              title: Row(
+              title: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     t.shiny_status,
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  if (isLocked) ...[
-                    const SizedBox(width: 8),
+                  if (isLocked)
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
@@ -362,7 +384,6 @@ class PokemonStatusTogglesWidget extends StatelessWidget {
                         ],
                       ),
                     ),
-                  ],
                 ],
               ),
               subtitle: Text(
@@ -380,9 +401,9 @@ class PokemonStatusTogglesWidget extends StatelessWidget {
                     ? Colors.red
                     : (isShiny ? Colors.amber : Colors.grey),
               ),
-              value: isLocked ? false : isShiny,
+              value: isShiny,
               activeThumbColor: Colors.amber,
-              onChanged: isLocked
+              onChanged: isShinyBlocked
                   ? null
                   : (val) {
                       provider.toggleShiny(

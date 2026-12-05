@@ -2579,6 +2579,8 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get backup_restore_confirm_body => '恢复完整备份时，所有当前的图鉴、文件夹和闪光狩猎都会被删除并替换。如果你只想添加单个图鉴，请使用“导入（添加）图鉴”。';
 	@override String get backup_restore_confirm_btn => '覆盖并加载';
 	@override String get root_folder_name => '主目录';
+	@override String get settings_allow_shiny_lock_override => '忽略闪光锁';
+	@override String get settings_allow_shiny_lock_override_sub => '允许标记官方锁定无法闪光的宝可梦（警告徽章仍会显示）';
 }
 
 // Path: cli_api
@@ -5199,6 +5201,8 @@ extension on TranslationsZhHans {
 			'backup_restore_confirm_body' => '恢复完整备份时，所有当前的图鉴、文件夹和闪光狩猎都会被删除并替换。如果你只想添加单个图鉴，请使用“导入（添加）图鉴”。',
 			'backup_restore_confirm_btn' => '覆盖并加载',
 			'root_folder_name' => '主目录',
+			'settings_allow_shiny_lock_override' => '忽略闪光锁',
+			'settings_allow_shiny_lock_override_sub' => '允许标记官方锁定无法闪光的宝可梦（警告徽章仍会显示）',
 			_ => null,
 		};
 	}

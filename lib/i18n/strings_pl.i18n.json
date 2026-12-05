@@ -2571,5 +2571,7 @@
   "backup_restore_confirm_title": "Nadpisać wszystkie lokalne dane?",
   "backup_restore_confirm_body": "Podczas przywracania pełnej kopii zapasowej wszystkie obecne Dexy, foldery i Shiny Hunts zostaną usunięte i zastąpione. Jeśli chcesz tylko uzupełnić pojedyncze Dexy, zamiast tego użyj „Importuj(s) Dex(y) (dodaj)“.",
   "backup_restore_confirm_btn": "Nadpisać i załadować",
-  "root_folder_name": "Główny katalog"
+  "root_folder_name": "Główny katalog",
+  "settings_allow_shiny_lock_override": "Ignoruj blokady Shiny",
+  "settings_allow_shiny_lock_override_sub": "Pozwala oznaczać oficjalnie zablokowane Shiny (odznaka ostrzegawcza pozostaje widoczna)"
 }

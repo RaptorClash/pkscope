@@ -2571,5 +2571,7 @@
   "backup_restore_confirm_title": "すべてのローカルデータを上書きしますか？",
   "backup_restore_confirm_body": "完全なバックアップを復元すると、現在のすべてのデックス、フォルダー、およびシャイニーハントが削除され、置き換えられます。個別のデックスだけを追加したい場合は、代わりに「デックスをインポート（追加）」を使用してください。",
   "backup_restore_confirm_btn": "上書きして読み込む",
-  "root_folder_name": "メインディレクトリ"
+  "root_folder_name": "メインディレクトリ",
+  "settings_allow_shiny_lock_override": "色違いロックを無視",
+  "settings_allow_shiny_lock_override_sub": "色違いブロック対象のポケモンもチェック可能にします（警告バッジは表示されたままになります）"
 }
