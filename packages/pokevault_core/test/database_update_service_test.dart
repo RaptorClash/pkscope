@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -367,6 +368,301 @@ void main() {
 
       final result = await service.checkAndStageInBackground();
       expect(result, isFalse);
+    });
+
+    test('rejects manifest entries with empty sha256_gzip or sha256_sqlite', () async {
+      final (sqliteV1, gzV1, shaSqliteV1, shaGzV1) = await _buildTestDbAsset('HashCheck');
+
+      final missingGzEntry = DbVersionEntry(
+        version: '2026.12.05',
+        publishedAt: '2026-12-05T03:00:00Z',
+        schemaVersion: 1,
+        assetName: 'pokedex-2026.12.05.sqlite.gz',
+        downloadUrl: 'https://example.test/db.sqlite.gz',
+        sha256Gzip: '   ',
+        sha256Sqlite: shaSqliteV1,
+        contentHash: 'h',
+        sizeBytesGzip: gzV1.length,
+        sizeBytesSqlite: sqliteV1.length,
+      );
+
+      final missingSqliteEntry = DbVersionEntry(
+        version: '2026.12.05',
+        publishedAt: '2026-12-05T03:00:00Z',
+        schemaVersion: 1,
+        assetName: 'pokedex-2026.12.05.sqlite.gz',
+        downloadUrl: 'https://example.test/db.sqlite.gz',
+        sha256Gzip: shaGzV1,
+        sha256Sqlite: '',
+        contentHash: 'h',
+        sizeBytesGzip: gzV1.length,
+        sizeBytesSqlite: sqliteV1.length,
+      );
+
+      final service = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        httpClient: MockClient((_) async => http.Response.bytes(gzV1, 200)),
+        databaseFactory: databaseFactoryFfi,
+      );
+
+      await expectLater(
+        () => service.downloadAndStageVersion(missingGzEntry),
+        throwsA(isA<DbUpdateException>()),
+      );
+      await expectLater(
+        () => service.downloadAndStageVersion(missingSqliteEntry),
+        throwsA(isA<DbUpdateException>()),
+      );
+      expect(File(p.join(dbDir.path, 'pokedex.sqlite.pending')).existsSync(), isFalse);
+    });
+
+    test('checkForUpdate skips re-downloading pinned version when already staged as pending', () async {
+      final (sqliteV1, gzV1, shaSqliteV1, shaGzV1) = await _buildTestDbAsset('PinnedPending');
+      await File(p.join(dbDir.path, 'pokedex.sqlite.pending')).writeAsBytes(sqliteV1);
+
+      final manifestJson = jsonEncode({
+        'manifest_version': 1,
+        'schema_version': 1,
+        'latest_version': '2026.12.12',
+        'checked_at': '2026-12-12T03:00:00Z',
+        'versions': [
+          {
+            'version': '2026.12.12',
+            'published_at': '2026-12-12T03:00:00Z',
+            'schema_version': 1,
+            'asset_name': 'pokedex-2026.12.12.sqlite.gz',
+            'download_url': 'https://example.test/pokedex-2026.12.12.sqlite.gz',
+            'sha256_gzip': 'gz2',
+            'sha256_sqlite': 'sql2',
+            'content_hash': 'h2',
+            'size_bytes_gzip': 100,
+            'size_bytes_sqlite': 200,
+          },
+          {
+            'version': '2026.11.28',
+            'published_at': '2026-11-28T03:00:00Z',
+            'schema_version': 1,
+            'asset_name': 'pokedex-2026.11.28.sqlite.gz',
+            'download_url': 'https://example.test/pokedex-2026.11.28.sqlite.gz',
+            'sha256_gzip': shaGzV1,
+            'sha256_sqlite': shaSqliteV1,
+            'content_hash': 'h1',
+            'size_bytes_gzip': gzV1.length,
+            'size_bytes_sqlite': sqliteV1.length,
+          },
+        ],
+      });
+
+      final service = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        httpClient: MockClient((_) async => http.Response(manifestJson, 200)),
+        databaseFactory: databaseFactoryFfi,
+        manifestUrl: 'https://example.test/manifest.json',
+      );
+
+      await service.saveLocalState(
+        DbUpdateLocalState(
+          activeVersion: '2026.12.12',
+          activeSha256: 'sql2',
+          pendingVersion: '2026.11.28',
+          pendingSha256: shaSqliteV1,
+          pinnedVersion: '2026.11.28',
+        ),
+      );
+
+      final check = await service.checkForUpdate();
+      expect(check.isPinned, isTrue);
+      expect(check.availableVersion, isNull);
+    });
+
+    test('rollback restores previousVersion/Sha256, records failedVersion, and background skips failedVersion', () async {
+      final (sqliteV1, gzV1, shaSqliteV1, shaGzV1) = await _buildTestDbAsset('GoodV1');
+      final (sqliteV2, gzV2, shaSqliteV2, shaGzV2) = await _buildTestDbAsset('BrokenV2');
+      final (_, gzV3, shaSqliteV3, shaGzV3) = await _buildTestDbAsset('FixedV3');
+
+      await File(p.join(dbDir.path, 'pokedex.sqlite')).writeAsBytes(sqliteV1);
+      await File(p.join(dbDir.path, 'pokedex.sqlite.pending')).writeAsBytes(sqliteV2);
+
+      var activeLatest = '2026.12.05';
+      final client = MockClient((req) async {
+        if (req.url.toString().endsWith('manifest.json')) {
+          final versions = activeLatest == '2026.12.12'
+              ? [
+                  {
+                    'version': '2026.12.12',
+                    'published_at': '2026-12-12T03:00:00Z',
+                    'schema_version': 1,
+                    'asset_name': 'pokedex-2026.12.12.sqlite.gz',
+                    'download_url': 'https://example.test/v3.sqlite.gz',
+                    'sha256_gzip': shaGzV3,
+                    'sha256_sqlite': shaSqliteV3,
+                    'content_hash': 'h3',
+                    'size_bytes_gzip': gzV3.length,
+                    'size_bytes_sqlite': 4096,
+                  },
+                  {
+                    'version': '2026.12.05',
+                    'published_at': '2026-12-05T03:00:00Z',
+                    'schema_version': 1,
+                    'asset_name': 'pokedex-2026.12.05.sqlite.gz',
+                    'download_url': 'https://example.test/v2.sqlite.gz',
+                    'sha256_gzip': shaGzV2,
+                    'sha256_sqlite': shaSqliteV2,
+                    'content_hash': 'h2',
+                    'size_bytes_gzip': gzV2.length,
+                    'size_bytes_sqlite': 4096,
+                  },
+                ]
+              : [
+                  {
+                    'version': '2026.12.05',
+                    'published_at': '2026-12-05T03:00:00Z',
+                    'schema_version': 1,
+                    'asset_name': 'pokedex-2026.12.05.sqlite.gz',
+                    'download_url': 'https://example.test/v2.sqlite.gz',
+                    'sha256_gzip': shaGzV2,
+                    'sha256_sqlite': shaSqliteV2,
+                    'content_hash': 'h2',
+                    'size_bytes_gzip': gzV2.length,
+                    'size_bytes_sqlite': 4096,
+                  },
+                ];
+          return http.Response(
+            jsonEncode({
+              'manifest_version': 1,
+              'schema_version': 1,
+              'latest_version': activeLatest,
+              'checked_at': '2026-12-12T03:00:00Z',
+              'versions': versions,
+            }),
+            200,
+          );
+        }
+        if (req.url.toString().endsWith('v3.sqlite.gz')) {
+          return http.Response.bytes(gzV3, 200);
+        }
+        if (req.url.toString().endsWith('v2.sqlite.gz')) {
+          return http.Response.bytes(gzV2, 200);
+        }
+        if (req.url.toString().endsWith('v1.sqlite.gz')) {
+          return http.Response.bytes(gzV1, 200);
+        }
+        return http.Response('404', 404);
+      });
+
+      final service = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        httpClient: client,
+        databaseFactory: databaseFactoryFfi,
+        manifestUrl: 'https://example.test/manifest.json',
+      );
+
+      await service.saveLocalState(
+        DbUpdateLocalState(
+          activeVersion: '2026.11.28',
+          activeSha256: shaSqliteV1,
+          pendingVersion: '2026.12.05',
+          pendingSha256: shaSqliteV2,
+        ),
+      );
+
+      // Swap v1 -> v2 saves previousVersion/previousSha256
+      expect(await service.applyPendingUpdateIfPresent(), isTrue);
+      var state = await service.loadLocalState();
+      expect(state.activeVersion, '2026.12.05');
+      expect(state.previousVersion, '2026.11.28');
+      expect(state.previousSha256, shaSqliteV1);
+
+      // Rollback restores v1 metadata and records failedVersion = 2026.12.05
+      expect(await service.rollbackFromBackupIfNeeded(), isTrue);
+      state = await service.loadLocalState();
+      expect(state.activeVersion, '2026.11.28');
+      expect(state.activeSha256, shaSqliteV1);
+      expect(state.failedVersion, '2026.12.05');
+      expect(state.previousVersion, isNull);
+      expect(state.previousSha256, isNull);
+
+      // Background check skips failedVersion 2026.12.05
+      expect(await service.checkAndStageInBackground(), isFalse);
+      expect(File(p.join(dbDir.path, 'pokedex.sqlite.pending')).existsSync(), isFalse);
+
+      // Manual checkForUpdate (default skipFailedVersion: false) still shows 2026.12.05
+      final manualCheck = await service.checkForUpdate();
+      expect(manualCheck.availableVersion?.version, '2026.12.05');
+
+      // Newer version 2026.12.12 is picked up automatically by background check
+      activeLatest = '2026.12.12';
+      expect(await service.checkAndStageInBackground(), isTrue);
+      state = await service.loadLocalState();
+      expect(state.pendingVersion, '2026.12.12');
+      expect(state.failedVersion, isNull);
+    });
+
+    test('streams multi-chunk download with progress and times out stalled streams', () async {
+      final (sqliteV1, gzV1, shaSqliteV1, shaGzV1) = await _buildTestDbAsset('Streamed');
+      final progressValues = <double>[];
+
+      final chunkClient = MockClient.streaming((req, bodyStream) async {
+        final mid = gzV1.length ~/ 2;
+        return http.StreamedResponse(
+          Stream.fromIterable([gzV1.sublist(0, mid), gzV1.sublist(mid)]),
+          200,
+          contentLength: gzV1.length,
+        );
+      });
+
+      final service = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        httpClient: chunkClient,
+        databaseFactory: databaseFactoryFfi,
+      );
+
+      final entry = DbVersionEntry(
+        version: '2026.12.05',
+        publishedAt: '2026-12-05T03:00:00Z',
+        schemaVersion: 1,
+        assetName: 'stream.sqlite.gz',
+        downloadUrl: 'https://example.test/stream.sqlite.gz',
+        sha256Gzip: shaGzV1,
+        sha256Sqlite: shaSqliteV1,
+        contentHash: 'h',
+        sizeBytesGzip: gzV1.length,
+        sizeBytesSqlite: sqliteV1.length,
+      );
+
+      await service.downloadAndStageVersion(
+        entry,
+        onProgress: progressValues.add,
+      );
+      expect(progressValues, isNotEmpty);
+      expect(progressValues.last, 1.0);
+      expect(File(p.join(dbDir.path, 'pokedex.sqlite.pending')).existsSync(), isTrue);
+
+      // Stalled body stream triggers timeout cleanly
+      final stalledController = StreamController<List<int>>();
+      final stalledClient = MockClient.streaming((req, bodyStream) async {
+        stalledController.add(gzV1.sublist(0, 4));
+        return http.StreamedResponse(
+          stalledController.stream,
+          200,
+          contentLength: gzV1.length,
+        );
+      });
+
+      final timeoutService = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        httpClient: stalledClient,
+        databaseFactory: databaseFactoryFfi,
+      );
+
+      await expectLater(
+        () => timeoutService.downloadAndStageVersion(
+          entry,
+          streamTimeout: const Duration(milliseconds: 50),
+        ),
+        throwsA(anyOf(isA<TimeoutException>(), isA<DbUpdateException>())),
+      );
+      await stalledController.close();
     });
   });
 }

@@ -30,7 +30,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: 'pip'
 
       - name: Install Python Pipeline Dependencies
         run: |
@@ -62,9 +61,14 @@ jobs:
           if [ -f prev_manifest.json ]; then
             PREV_ARG="--previous-manifest prev_manifest.json"
           fi
+          FORCE_ARG=""
+          if [ "${{ github.event.inputs.force_publish }}" = "true" ]; then
+            FORCE_ARG="--force"
+          fi
           python tool/data_pipeline/validate_database.py \
             --db assets/db/pokedex.sqlite \
             $PREV_ARG \
+            $FORCE_ARG \
             --out-dir dist_db \
             --repo "${{ github.repository }}" \
             --release-tag "data-latest" \
@@ -114,6 +118,8 @@ jobs:
           gh release edit data-latest --latest=false
 
       - name: Maintain Isolated 'data-status' Branch (30-Day Inactivity Guard)
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           LAST_COMMIT_TS=$(git log -1 --format=%ct || echo 0)
@@ -128,30 +134,28 @@ jobs:
           fi
 
           STATUS_DIR=$(mktemp -d)
-          cp dist_db/manifest.json "$STATUS_DIR/manifest.json"
+          REPO_URL="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+
+          if git ls-remote --exit-code --heads "$REPO_URL" data-status >/dev/null 2>&1; then
+            git clone --depth 1 --branch data-status "$REPO_URL" "$STATUS_DIR/repo"
+          else
+            git init --initial-branch=data-status "$STATUS_DIR/repo"
+            git -C "$STATUS_DIR/repo" remote add origin "$REPO_URL"
+          fi
+
+          cp dist_db/manifest.json "$STATUS_DIR/repo/manifest.json"
           {
             echo "# PokéVault OTA Database Status"
             echo ""
             echo "Latest version: ${{ steps.validate_db.outputs.version }}"
             echo "Content hash: \`${{ steps.validate_db.outputs.content_hash }}\`"
             echo "Updated at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          } > "$STATUS_DIR/README.md"
+          } > "$STATUS_DIR/repo/README.md"
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          if git ls-remote --exit-code --heads origin data-status >/dev/null 2>&1; then
-            git fetch origin data-status:data-status
-            git checkout data-status
-          else
-            git checkout --orphan data-status
-            git rm -rf . >/dev/null 2>&1 || true
-          fi
-
-          cp "$STATUS_DIR/manifest.json" ./manifest.json
-          cp "$STATUS_DIR/README.md" ./README.md
-          git add manifest.json README.md
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(data): update OTA database status (${{ steps.validate_db.outputs.version }})"
-            git push origin data-status
+          git -C "$STATUS_DIR/repo" config user.name "github-actions[bot]"
+          git -C "$STATUS_DIR/repo" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$STATUS_DIR/repo" add manifest.json README.md
+          if ! git -C "$STATUS_DIR/repo" diff --cached --quiet; then
+            git -C "$STATUS_DIR/repo" commit -m "chore(data): update OTA database status (${{ steps.validate_db.outputs.version }})"
+            git -C "$STATUS_DIR/repo" push origin data-status
           fi

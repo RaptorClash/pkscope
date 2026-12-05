@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../i18n/strings.g.dart';
 import '../../providers/dex_provider.dart';
 import '../../services/database_service.dart';
+import '../../services/google_drive_sync_service.dart';
 import '../../utils/notification_helper.dart';
 import '../../utils/update_helper.dart';
 import '../../widgets/dialogs/downgrade_dialog.dart';
@@ -71,6 +72,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _resolvedUpdateService?.dispose();
     super.dispose();
   }
 
@@ -161,6 +163,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
         final nextState = await svc.loadLocalState();
         setState(() => _localState = nextState);
       }
+      _triggerCloudUploadIfSignedIn();
       if (mounted) {
         NotificationHelper.showSuccess(
           _tr(context).versions_db_switched.replaceAll('{version}', entry.version),
@@ -210,6 +213,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
         final nextState = await svc.loadLocalState();
         setState(() => _localState = nextState);
       }
+      _triggerCloudUploadIfSignedIn();
       if (mounted) {
         NotificationHelper.showSuccess(
           _tr(context).versions_db_unpinned.replaceAll(
@@ -247,6 +251,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
         final nextState = await svc.loadLocalState();
         setState(() => _localState = nextState);
       }
+      _triggerCloudUploadIfSignedIn();
       if (mounted) {
         NotificationHelper.showSuccess(_tr(context).versions_bundled_reset_done);
       }
@@ -264,6 +269,16 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
   void _triggerDexRefreshIfMounted() {
     try {
       context.read<DexProvider>().retryInit();
+    } catch (_) {
+      // Screens opened in isolation or recovery mode may not have DexProvider.
+    }
+  }
+
+  void _triggerCloudUploadIfSignedIn() {
+    try {
+      if (GoogleDriveSyncService.instance.isSignedIn && mounted) {
+        context.read<DexProvider>().syncCoordinator.triggerAutoUpload();
+      }
     } catch (_) {
       // Screens opened in isolation or recovery mode may not have DexProvider.
     }

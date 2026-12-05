@@ -135,4 +135,91 @@ void main() {
     expect(state.pinnedVersion, '2026.11.28');
     expect(state.prefsUpdatedAtMs, 9000);
   });
+
+  group('GoogleDriveSyncService.mergeForUpload with db_update_prefs', () {
+    test('merges db_update_prefs without TypeError when remote backup exists and respects LWW', () {
+      final localNewer = <String, dynamic>{
+        'format_version': 2,
+        'user_dexes': <dynamic>[],
+        'folders': <dynamic>[],
+        'folder_structure': <dynamic>[],
+        'user_pokemon': <dynamic>[],
+        'shiny_hunts': <dynamic>[],
+        'db_update_prefs': {
+          'auto_update_enabled': false,
+          'pinned_version': '2026.11.28',
+          'updated_at': 5000,
+        },
+      };
+
+      final remoteOlder = <String, dynamic>{
+        'format_version': 2,
+        'user_dexes': <dynamic>[],
+        'db_update_prefs': {
+          'auto_update_enabled': true,
+          'pinned_version': null,
+          'updated_at': 1000,
+          'future_field': 'keep-me',
+        },
+      };
+
+      final mergedLocalWins = GoogleDriveSyncService.mergeForUpload(
+        localNewer,
+        remoteOlder,
+      );
+      final prefs1 = mergedLocalWins['db_update_prefs'] as Map<String, dynamic>;
+      expect(prefs1['auto_update_enabled'], isFalse);
+      expect(prefs1['pinned_version'], '2026.11.28');
+      expect(prefs1['updated_at'], 5000);
+      expect(prefs1['future_field'], 'keep-me');
+
+      final remoteNewer = <String, dynamic>{
+        'format_version': 2,
+        'user_dexes': <dynamic>[],
+        'db_update_prefs': {
+          'auto_update_enabled': true,
+          'pinned_version': '2026.12.12',
+          'updated_at': 9000,
+        },
+      };
+
+      final mergedRemoteWins = GoogleDriveSyncService.mergeForUpload(
+        localNewer,
+        remoteNewer,
+      );
+      final prefs2 = mergedRemoteWins['db_update_prefs'] as Map<String, dynamic>;
+      expect(prefs2['auto_update_enabled'], isTrue);
+      expect(prefs2['pinned_version'], '2026.12.12');
+      expect(prefs2['updated_at'], 9000);
+    });
+
+    test('attaches local db_update_prefs cleanly onto legacy remote backup without it', () {
+      final localData = <String, dynamic>{
+        'format_version': 2,
+        'user_dexes': <dynamic>[],
+        'db_update_prefs': {
+          'auto_update_enabled': false,
+          'pinned_version': 'bundled',
+          'updated_at': 2500,
+        },
+      };
+
+      final legacyRemote = <String, dynamic>{
+        'format_version': 2,
+        'user_dexes': [
+          {'id': 'dex1', 'updated_at': 100},
+        ],
+      };
+
+      final merged = GoogleDriveSyncService.mergeForUpload(
+        localData,
+        legacyRemote,
+      );
+      expect(merged['user_dexes'], hasLength(1));
+      final prefs = merged['db_update_prefs'] as Map<String, dynamic>;
+      expect(prefs['auto_update_enabled'], isFalse);
+      expect(prefs['pinned_version'], 'bundled');
+      expect(prefs['updated_at'], 2500);
+    });
+  });
 }

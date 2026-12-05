@@ -30,6 +30,7 @@ class UpdatesCard extends StatefulWidget {
 
 class _UpdatesCardState extends State<UpdatesCard> {
   DbUpdateLocalState _dbState = const DbUpdateLocalState();
+  DatabaseUpdateService? _resolvedUpdateService;
   bool _isCheckingDb = false;
   bool _isApplyingDb = false;
 
@@ -39,12 +40,20 @@ class _UpdatesCardState extends State<UpdatesCard> {
     _refreshDbState();
   }
 
+  @override
+  void dispose() {
+    _resolvedUpdateService?.dispose();
+    super.dispose();
+  }
+
   Future<DatabaseUpdateService?> _getUpdateService() async {
     if (kIsWeb) return null;
     if (widget.updateServiceOverride != null) {
       return widget.updateServiceOverride;
     }
-    return DatabaseService.instance.createDatabaseUpdateService();
+    _resolvedUpdateService ??=
+        await DatabaseService.instance.createDatabaseUpdateService();
+    return _resolvedUpdateService;
   }
 
   Future<void> _refreshDbState() async {

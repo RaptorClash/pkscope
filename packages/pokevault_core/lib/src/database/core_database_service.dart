@@ -103,40 +103,48 @@ class CoreDatabaseService {
   Future<Database> get appDatabase async {
     if (_appDatabase != null && _appDatabase!.isOpen) return _appDatabase!;
     final updateService = createUpdateService();
-    await updateService.applyPendingUpdateIfPresent();
-    final path = appDatabasePath;
-    if (!File(path).existsSync()) {
-      throw StateError(
-        'Reference pokedex.sqlite not found at "$path". '
-        'Run the Flutter app once or point POKEVAULT_DB_DIR to a valid database directory.',
-      );
-    }
     try {
-      _appDatabase = await _factory.openDatabase(
-        path,
-        options: OpenDatabaseOptions(
-          version: 1,
-          readOnly: true,
-          onOpen: (db) async {
-            await db.rawQuery('PRAGMA busy_timeout = 5000;');
-          },
-        ),
-      );
-    } catch (_) {
-      final rolledBack = await updateService.rollbackFromBackupIfNeeded();
-      if (!rolledBack) rethrow;
-      _appDatabase = await _factory.openDatabase(
-        path,
-        options: OpenDatabaseOptions(
-          version: 1,
-          readOnly: true,
-          onOpen: (db) async {
-            await db.rawQuery('PRAGMA busy_timeout = 5000;');
-          },
-        ),
-      );
+      try {
+        await updateService.applyPendingUpdateIfPresent();
+      } catch (e) {
+        onLog?.call('Deferred pending DB update swap due to lock/error: $e');
+      }
+      final path = appDatabasePath;
+      if (!File(path).existsSync()) {
+        throw StateError(
+          'Reference pokedex.sqlite not found at "$path". '
+          'Run the Flutter app once or point POKEVAULT_DB_DIR to a valid database directory.',
+        );
+      }
+      try {
+        _appDatabase = await _factory.openDatabase(
+          path,
+          options: OpenDatabaseOptions(
+            version: 1,
+            readOnly: true,
+            onOpen: (db) async {
+              await db.rawQuery('PRAGMA busy_timeout = 5000;');
+            },
+          ),
+        );
+      } catch (_) {
+        final rolledBack = await updateService.rollbackFromBackupIfNeeded();
+        if (!rolledBack) rethrow;
+        _appDatabase = await _factory.openDatabase(
+          path,
+          options: OpenDatabaseOptions(
+            version: 1,
+            readOnly: true,
+            onOpen: (db) async {
+              await db.rawQuery('PRAGMA busy_timeout = 5000;');
+            },
+          ),
+        );
+      }
+      return _appDatabase!;
+    } finally {
+      updateService.dispose();
     }
-    return _appDatabase!;
   }
 
   /// Returns SQLite's `PRAGMA data_version` counter for `user_data.sqlite`,

@@ -162,9 +162,12 @@ class DbUpdateLocalState {
 
   final String activeVersion;
   final String? activeSha256;
+  final String? previousVersion;
+  final String? previousSha256;
   final String? pendingVersion;
   final String? pendingSha256;
   final bool pendingResetToBundled;
+  final String? failedVersion;
   final bool autoUpdateEnabled;
   final String? pinnedVersion;
   final String? lastCheckedAt;
@@ -173,9 +176,12 @@ class DbUpdateLocalState {
   const DbUpdateLocalState({
     this.activeVersion = bundledVersionId,
     this.activeSha256,
+    this.previousVersion,
+    this.previousSha256,
     this.pendingVersion,
     this.pendingSha256,
     this.pendingResetToBundled = false,
+    this.failedVersion,
     this.autoUpdateEnabled = true,
     this.pinnedVersion,
     this.lastCheckedAt,
@@ -198,11 +204,17 @@ class DbUpdateLocalState {
     String? activeVersion,
     String? activeSha256,
     bool clearActiveSha256 = false,
+    String? previousVersion,
+    bool clearPreviousVersion = false,
+    String? previousSha256,
+    bool clearPreviousSha256 = false,
     String? pendingVersion,
     bool clearPendingVersion = false,
     String? pendingSha256,
     bool clearPendingSha256 = false,
     bool? pendingResetToBundled,
+    String? failedVersion,
+    bool clearFailedVersion = false,
     bool? autoUpdateEnabled,
     String? pinnedVersion,
     bool clearPinnedVersion = false,
@@ -214,6 +226,12 @@ class DbUpdateLocalState {
       activeSha256: clearActiveSha256
           ? null
           : (activeSha256 ?? this.activeSha256),
+      previousVersion: clearPreviousVersion
+          ? null
+          : (previousVersion ?? this.previousVersion),
+      previousSha256: clearPreviousSha256
+          ? null
+          : (previousSha256 ?? this.previousSha256),
       pendingVersion: clearPendingVersion
           ? null
           : (pendingVersion ?? this.pendingVersion),
@@ -222,6 +240,9 @@ class DbUpdateLocalState {
           : (pendingSha256 ?? this.pendingSha256),
       pendingResetToBundled:
           pendingResetToBundled ?? this.pendingResetToBundled,
+      failedVersion: clearFailedVersion
+          ? null
+          : (failedVersion ?? this.failedVersion),
       autoUpdateEnabled: autoUpdateEnabled ?? this.autoUpdateEnabled,
       pinnedVersion: clearPinnedVersion
           ? null
@@ -250,20 +271,24 @@ class DbUpdateLocalState {
     return (state: next, changed: changed);
   }
 
+  static String? _nullableStr(Object? value) {
+    final s = value?.toString();
+    return (s == null || s.isEmpty) ? null : s;
+  }
+
   factory DbUpdateLocalState.fromJson(Map<String, dynamic> json) {
-    final rawPin = json['pinned_version']?.toString();
-    final rawPending = json['pending_version']?.toString();
     return DbUpdateLocalState(
       activeVersion: json['active_version']?.toString() ?? bundledVersionId,
-      activeSha256: json['active_sha256']?.toString(),
-      pendingVersion: (rawPending == null || rawPending.isEmpty)
-          ? null
-          : rawPending,
-      pendingSha256: json['pending_sha256']?.toString(),
+      activeSha256: _nullableStr(json['active_sha256']),
+      previousVersion: _nullableStr(json['previous_version']),
+      previousSha256: _nullableStr(json['previous_sha256']),
+      pendingVersion: _nullableStr(json['pending_version']),
+      pendingSha256: _nullableStr(json['pending_sha256']),
       pendingResetToBundled: json['pending_reset_to_bundled'] as bool? ?? false,
+      failedVersion: _nullableStr(json['failed_version']),
       autoUpdateEnabled: json['auto_update_enabled'] as bool? ?? true,
-      pinnedVersion: (rawPin == null || rawPin.isEmpty) ? null : rawPin,
-      lastCheckedAt: json['last_checked_at']?.toString(),
+      pinnedVersion: _nullableStr(json['pinned_version']),
+      lastCheckedAt: _nullableStr(json['last_checked_at']),
       prefsUpdatedAtMs: (json['prefs_updated_at'] as num?)?.toInt() ?? 0,
     );
   }
@@ -271,9 +296,12 @@ class DbUpdateLocalState {
   Map<String, dynamic> toJson() => {
     'active_version': activeVersion,
     'active_sha256': activeSha256,
+    'previous_version': previousVersion,
+    'previous_sha256': previousSha256,
     'pending_version': pendingVersion,
     'pending_sha256': pendingSha256,
     'pending_reset_to_bundled': pendingResetToBundled,
+    'failed_version': failedVersion,
     'auto_update_enabled': autoUpdateEnabled,
     'pinned_version': pinnedVersion,
     'last_checked_at': lastCheckedAt,

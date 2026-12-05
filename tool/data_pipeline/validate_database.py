@@ -136,6 +136,7 @@ def validate_and_package(
     repo: str = "RaptorClash/pokevault",
     release_tag: str = "data-latest",
     skip_min_thresholds: bool = False,
+    force: bool = False,
 ) -> dict[str, Any]:
     """Validates [db_path], computes deterministic content hash, packages `.sqlite.gz`, and writes `manifest.json`."""
     if not db_path.exists():
@@ -226,7 +227,7 @@ def validate_and_package(
 
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    if not changed and prev_manifest is not None:
+    if not changed and not force and prev_manifest is not None:
         updated_manifest = dict(prev_manifest)
         updated_manifest["checked_at"] = now_iso
         (out_dir / "manifest.json").write_text(
@@ -309,6 +310,7 @@ def main() -> int:
     parser.add_argument("--repo", default="RaptorClash/pokevault")
     parser.add_argument("--release-tag", default="data-latest")
     parser.add_argument("--skip-min-thresholds", action="store_true")
+    parser.add_argument("--force", action="store_true")
     parser.add_argument("--github-output", default=None, type=Path)
     args = parser.parse_args()
 
@@ -322,6 +324,7 @@ def main() -> int:
             repo=args.repo,
             release_tag=args.release_tag,
             skip_min_thresholds=args.skip_min_thresholds,
+            force=args.force,
         )
     except ValidationError as exc:
         print(f"[ERROR] Database validation failed: {exc}", file=sys.stderr)

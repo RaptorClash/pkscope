@@ -261,7 +261,11 @@ Future<void> _runStartupDatabaseUpdateCheck() async {
   try {
     final updateService = await DatabaseService.instance.createDatabaseUpdateService();
     if (updateService == null) return;
-    await updateService.checkAndStageInBackground();
+    try {
+      await updateService.checkAndStageInBackground();
+    } finally {
+      updateService.dispose();
+    }
   } catch (e) {
     debugPrint('Startup DB OTA check failed: $e');
   }

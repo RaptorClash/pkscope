@@ -227,45 +227,64 @@ class GoogleDriveSyncCoordinator {
     _downloadTimer?.cancel();
   }
 
-  Future<DatabaseUpdateService?> _resolveDbUpdateService() async {
-    if (kIsWeb) return null;
+  Future<({DatabaseUpdateService? service, bool owned})>
+      _resolveDbUpdateService() async {
+    if (kIsWeb) return (service: null, owned: false);
     try {
       if (dbUpdateServiceResolver != null) {
-        return await dbUpdateServiceResolver!();
+        return (service: await dbUpdateServiceResolver!(), owned: false);
       }
-      return await db.createDatabaseUpdateService();
+      return (service: await db.createDatabaseUpdateService(), owned: true);
     } catch (_) {
-      return null;
+      return (service: null, owned: false);
     }
   }
 
   Future<void> _attachDbUpdatePrefs(Map<String, dynamic> exportData) async {
+    final resolved = await _resolveDbUpdateService();
+    final updateService = resolved.service;
+    if (updateService == null) return;
     try {
-      final updateService = await _resolveDbUpdateService();
-      if (updateService == null) return;
       final local = await updateService.loadLocalState();
       exportData['db_update_prefs'] = local.toPrefs().toJson();
     } catch (e) {
       debugPrint('Failed to attach db_update_prefs: $e');
+    } finally {
+      if (resolved.owned) {
+        updateService.dispose();
+      }
     }
   }
 
   Future<void> _mergeRemoteDbUpdatePrefs(Map<String, dynamic> cloudData) async {
-    try {
-      final remotePrefs = CloudSyncDao.extractDbUpdatePrefs(cloudData);
-      if (remotePrefs == null) return;
-      final updateService = await _resolveDbUpdateService();
-      if (updateService == null) return;
+    final remotePrefs = CloudSyncDao.extractDbUpdatePrefs(cloudData);
+    if (remotePrefs == null) return;
+    final resolved = await _resolveDbUpdateService();
+    final updateService = resolved.service;
+    if (updateService == null) return;
 
+    var disposeInBackground = false;
+    try {
       final local = await updateService.loadLocalState();
       final merged = local.mergeRemotePrefs(remotePrefs);
       if (!merged.changed) return;
 
       await updateService.saveLocalState(merged.state);
       // If a pin or auto-update setting changed remotely, stage the target DB in background
-      unawaited(updateService.checkAndStageInBackground());
+      disposeInBackground = resolved.owned;
+      unawaited(
+        updateService.checkAndStageInBackground().whenComplete(() {
+          if (disposeInBackground) {
+            updateService.dispose();
+          }
+        }),
+      );
     } catch (e) {
       debugPrint('Failed to merge remote db_update_prefs: $e');
+    } finally {
+      if (resolved.owned && !disposeInBackground) {
+        updateService.dispose();
+      }
     }
   }
 }

@@ -214,9 +214,13 @@ class TuiApp {
         _queuedRedraw = false;
         try {
           final db = _liveSync.dbService;
+          final updateService = db.createUpdateService();
           try {
-            _dbState = await db.createUpdateService().loadLocalState();
-          } catch (_) {}
+            _dbState = await updateService.loadLocalState();
+          } catch (_) {
+          } finally {
+            updateService.dispose();
+          }
           if (_catalog.isEmpty) {
             try {
               _catalog = await db.pokemonDao.getAllPokemon();

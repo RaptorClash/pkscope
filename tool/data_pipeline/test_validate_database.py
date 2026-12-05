@@ -258,6 +258,37 @@ class ValidateDatabaseTests(unittest.TestCase):
             )
             self.assertEqual(res2["version"], "2026.12.05.2")
 
+    def test_force_publishes_new_snapshot_when_content_hash_unchanged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            db = tmp_path / "db.sqlite"
+            create_minimal_valid_db(db)
+            out1 = tmp_path / "out1"
+            validate_database.validate_and_package(
+                db_path=db,
+                out_dir=out1,
+                version="2026.12.05",
+                skip_min_thresholds=True,
+            )
+
+            out2 = tmp_path / "out2"
+            res_forced = validate_database.validate_and_package(
+                db_path=db,
+                out_dir=out2,
+                previous_manifest_path=out1 / "manifest.json",
+                version="2026.12.05",
+                skip_min_thresholds=True,
+                force=True,
+            )
+            self.assertTrue(res_forced["changed"])
+            self.assertEqual(res_forced["version"], "2026.12.05.2")
+            self.assertIsNotNone(res_forced["archive_path"])
+            self.assertTrue(Path(res_forced["archive_path"]).exists())
+
+            manifest2 = json.loads((out2 / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(manifest2["versions"]), 2)
+            self.assertEqual(manifest2["versions"][0]["version"], "2026.12.05.2")
+
 
 if __name__ == "__main__":
     unittest.main()

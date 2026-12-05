@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:pokevault_cli/pokevault_cli.dart';
 import 'package:pokevault_core/pokevault_core.dart';
@@ -52,6 +53,10 @@ void main() {
 
       gzV1 = gzip.encode(rawV1);
       gzV2 = gzip.encode(rawV2);
+      final shaRawV1 = sha256.convert(rawV1).toString();
+      final shaGzV1 = sha256.convert(gzV1).toString();
+      final shaRawV2 = sha256.convert(rawV2).toString();
+      final shaGzV2 = sha256.convert(gzV2).toString();
 
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       manifestUrl = 'http://127.0.0.1:${server.port}/manifest.json';
@@ -73,8 +78,8 @@ void main() {
                   'asset_name': 'pokedex-2026.12.12.sqlite.gz',
                   'download_url':
                       'http://127.0.0.1:${server.port}/pokedex-2026.12.12.sqlite.gz',
-                  'sha256_gzip': '',
-                  'sha256_sqlite': '',
+                  'sha256_gzip': shaGzV2,
+                  'sha256_sqlite': shaRawV2,
                   'content_hash': 'h2',
                   'size_bytes_gzip': gzV2.length,
                   'size_bytes_sqlite': rawV2.length,
@@ -87,8 +92,8 @@ void main() {
                   'asset_name': 'pokedex-2026.11.28.sqlite.gz',
                   'download_url':
                       'http://127.0.0.1:${server.port}/pokedex-2026.11.28.sqlite.gz',
-                  'sha256_gzip': '',
-                  'sha256_sqlite': '',
+                  'sha256_gzip': shaGzV1,
+                  'sha256_sqlite': shaRawV1,
                   'content_hash': 'h1',
                   'size_bytes_gzip': gzV1.length,
                   'size_bytes_sqlite': rawV1.length,

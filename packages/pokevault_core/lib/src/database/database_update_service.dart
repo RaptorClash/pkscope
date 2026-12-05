@@ -134,7 +134,10 @@ class DatabaseUpdateService {
   /// the latest compatible snapshot. When pinned to a specific remote version
   /// that is not yet active, returns that target version so devices syncing a
   /// pin automatically fetch it.
-  Future<DbUpdateCheckResult> checkForUpdate({bool ignorePin = false}) async {
+  Future<DbUpdateCheckResult> checkForUpdate({
+    bool ignorePin = false,
+    bool skipFailedVersion = false,
+  }) async {
     final manifest = await fetchManifest();
     var local = await loadLocalState();
     local = local.copyWith(
@@ -153,9 +156,19 @@ class DatabaseUpdateService {
         );
       }
       final target = manifest.findVersion(pin);
+      final alreadyPending =
+          target != null &&
+          local.pendingVersion == target.version &&
+          File(pendingDbPath).existsSync();
+      final isFailed =
+          skipFailedVersion &&
+          target != null &&
+          local.failedVersion == target.version;
       final needsTarget =
           target != null &&
           target.isCompatibleWith(supportedSchemaVersion) &&
+          !alreadyPending &&
+          !isFailed &&
           (local.activeVersion != target.version ||
               (target.sha256Sqlite.isNotEmpty &&
                   local.activeSha256 != target.sha256Sqlite));
@@ -184,24 +197,36 @@ class DatabaseUpdateService {
     final alreadyPending =
         local.pendingVersion == latest.version &&
         File(pendingDbPath).existsSync();
+    final isFailed = skipFailedVersion && local.failedVersion == latest.version;
 
     return DbUpdateCheckResult(
       manifest: manifest,
       localState: local,
-      availableVersion: (alreadyActive || alreadyPending) ? null : latest,
+      availableVersion: (alreadyActive || alreadyPending || isFailed)
+          ? null
+          : latest,
       isPinned: false,
     );
   }
 
-  /// Downloads [entry], verifies SHA-256 (gzip + sqlite) and SQLite `PRAGMA quick_check`,
-  /// and stages `pokedex.sqlite.pending` without touching the active database.
+  /// Downloads [entry] via streaming I/O, verifies SHA-256 (gzip + sqlite) and
+  /// SQLite `PRAGMA quick_check`, and stages `pokedex.sqlite.pending` without
+  /// touching the active database.
   Future<void> downloadAndStageVersion(
     DbVersionEntry entry, {
     void Function(double progress)? onProgress,
+    Duration streamTimeout = const Duration(seconds: 45),
   }) async {
     if (!entry.isCompatibleWith(supportedSchemaVersion)) {
       throw DbUpdateException(
         'Database version ${entry.version} requires schema v${entry.schemaVersion} (app supports up to v$supportedSchemaVersion)',
+      );
+    }
+    final expectedGzSha = entry.sha256Gzip.trim();
+    final expectedSqliteSha = entry.sha256Sqlite.trim();
+    if (expectedGzSha.isEmpty || expectedSqliteSha.isEmpty) {
+      throw DbUpdateException(
+        'Manifest entry ${entry.version} is missing required SHA-256 checksums',
       );
     }
 
@@ -218,7 +243,7 @@ class DatabaseUpdateService {
       final req = http.Request('GET', Uri.parse(entry.downloadUrl));
       final streamed = await _httpClient
           .send(req)
-          .timeout(const Duration(seconds: 60));
+          .timeout(const Duration(seconds: 30));
       if (streamed.statusCode != 200) {
         throw DbUpdateException(
           'Asset download failed with HTTP ${streamed.statusCode}',
@@ -227,44 +252,55 @@ class DatabaseUpdateService {
 
       final totalBytes = streamed.contentLength ?? entry.sizeBytesGzip;
       var receivedBytes = 0;
-      final sink = tmpGzFile.openWrite();
+      final gzDigestSink = _DigestSink();
+      final gzHashInput = sha256.startChunkedConversion(gzDigestSink);
+      final gzSink = tmpGzFile.openWrite();
       try {
-        await for (final chunk in streamed.stream) {
-          sink.add(chunk);
+        await for (final chunk in streamed.stream.timeout(streamTimeout)) {
+          gzSink.add(chunk);
+          gzHashInput.add(chunk);
           receivedBytes += chunk.length;
           if (totalBytes > 0) {
             onProgress?.call((receivedBytes / totalBytes).clamp(0.0, 1.0));
           }
         }
+        await gzSink.flush();
       } finally {
-        await sink.close();
+        gzHashInput.close();
+        await gzSink.close();
       }
 
-      final gzBytes = await tmpGzFile.readAsBytes();
-      final actualGzHash = sha256.convert(gzBytes).toString();
-      if (entry.sha256Gzip.isNotEmpty &&
-          actualGzHash.toLowerCase() != entry.sha256Gzip.toLowerCase()) {
+      final actualGzHash = gzDigestSink.value.toString();
+      if (actualGzHash.toLowerCase() != expectedGzSha.toLowerCase()) {
         throw DbUpdateException(
-          'GZip SHA-256 mismatch for ${entry.version} (expected ${entry.sha256Gzip}, got $actualGzHash)',
+          'GZip SHA-256 mismatch for ${entry.version} (expected $expectedGzSha, got $actualGzHash)',
         );
       }
 
-      late final List<int> sqliteBytes;
+      final sqliteDigestSink = _DigestSink();
+      final sqliteHashInput = sha256.startChunkedConversion(sqliteDigestSink);
+      final sqliteSink = stagedPendingTmp.openWrite();
       try {
-        sqliteBytes = gzip.decode(gzBytes);
+        await for (final chunk
+            in tmpGzFile.openRead().transform(gzip.decoder)) {
+          sqliteSink.add(chunk);
+          sqliteHashInput.add(chunk);
+        }
+        await sqliteSink.flush();
       } catch (e) {
+        if (e is DbUpdateException) rethrow;
         throw DbUpdateException('Failed to decompress GZip archive: $e');
+      } finally {
+        sqliteHashInput.close();
+        await sqliteSink.close();
       }
 
-      final actualSqliteHash = sha256.convert(sqliteBytes).toString();
-      if (entry.sha256Sqlite.isNotEmpty &&
-          actualSqliteHash.toLowerCase() != entry.sha256Sqlite.toLowerCase()) {
+      final actualSqliteHash = sqliteDigestSink.value.toString();
+      if (actualSqliteHash.toLowerCase() != expectedSqliteSha.toLowerCase()) {
         throw DbUpdateException(
-          'SQLite SHA-256 mismatch for ${entry.version} (expected ${entry.sha256Sqlite}, got $actualSqliteHash)',
+          'SQLite SHA-256 mismatch for ${entry.version} (expected $expectedSqliteSha, got $actualSqliteHash)',
         );
       }
-
-      await stagedPendingTmp.writeAsBytes(sqliteBytes, flush: true);
 
       // Verify SQLite integrity before promoting to .pending
       await _verifySqliteQuickCheck(stagedPendingTmp.path);
@@ -280,6 +316,7 @@ class DatabaseUpdateService {
           pendingVersion: entry.version,
           pendingSha256: actualSqliteHash,
           pendingResetToBundled: false,
+          clearFailedVersion: true,
         ),
       );
       onProgress?.call(1.0);
@@ -355,11 +392,15 @@ class DatabaseUpdateService {
     final local = await loadLocalState();
     await saveLocalState(
       local.copyWith(
+        previousVersion: local.activeVersion,
+        previousSha256: local.activeSha256,
+        clearPreviousSha256: local.activeSha256 == null,
         activeVersion: local.pendingVersion ?? local.activeVersion,
         activeSha256: local.pendingSha256,
         clearPendingVersion: true,
         clearPendingSha256: true,
         pendingResetToBundled: false,
+        clearFailedVersion: true,
       ),
     );
     return true;
@@ -378,11 +419,24 @@ class DatabaseUpdateService {
     await backupFile.rename(activeDbPath);
 
     final local = await loadLocalState();
+    final brokenVersion =
+        local.activeVersion != DbUpdateLocalState.bundledVersionId
+            ? local.activeVersion
+            : null;
+    final restoredVersion =
+        local.previousVersion ?? DbUpdateLocalState.bundledVersionId;
     await saveLocalState(
       local.copyWith(
+        activeVersion: restoredVersion,
+        activeSha256: local.previousSha256,
+        clearActiveSha256: local.previousSha256 == null,
+        clearPreviousVersion: true,
+        clearPreviousSha256: true,
         clearPendingVersion: true,
         clearPendingSha256: true,
         pendingResetToBundled: false,
+        failedVersion: brokenVersion,
+        clearFailedVersion: brokenVersion == null,
       ),
     );
     return true;
@@ -413,6 +467,8 @@ class DatabaseUpdateService {
       local.copyWith(
         activeVersion: DbUpdateLocalState.bundledVersionId,
         clearActiveSha256: true,
+        clearPreviousVersion: true,
+        clearPreviousSha256: true,
         clearPendingVersion: clearPending,
         clearPendingSha256: clearPending,
         pendingResetToBundled: false,
@@ -461,7 +517,7 @@ class DatabaseUpdateService {
         }
         return false;
       }
-      final check = await checkForUpdate();
+      final check = await checkForUpdate(skipFailedVersion: true);
       if (check.availableVersion != null) {
         await downloadAndStageVersion(check.availableVersion!);
         return true;
@@ -484,4 +540,24 @@ class DatabaseUpdateService {
       }
     }
   }
+}
+
+class _DigestSink implements Sink<Digest> {
+  Digest? _value;
+
+  Digest get value {
+    final v = _value;
+    if (v == null) {
+      throw StateError('SHA-256 digest was not finalized');
+    }
+    return v;
+  }
+
+  @override
+  void add(Digest data) {
+    _value = data;
+  }
+
+  @override
+  void close() {}
 }

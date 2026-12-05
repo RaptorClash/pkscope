@@ -73,6 +73,7 @@ void main() {
   });
 
   tearDown(() async {
+    DatabaseService.bundledPokedexBytesLoaderOverride = null;
     await DatabaseService.instance.closeAppDatabaseForTesting();
     DatabasePathHelper.resetOverrides();
     if (await tempDir.exists()) {
@@ -157,5 +158,204 @@ void main() {
     expect(state.activeVersion, DbUpdateLocalState.bundledVersionId);
     expect(state.pinnedVersion, DbUpdateLocalState.bundledVersionId);
     expect(state.pendingResetToBundled, isFalse);
+  });
+
+  test('app update (storedDbVersion < currentAppDbVersion) extracts bundled DB when autoUpdateEnabled and unpinned', () async {
+    final dbDir = p.join(tempDir.path, 'database');
+    final activePath = p.join(dbDir, 'pokedex.sqlite');
+    final bundledSrcPath = p.join(tempDir.path, 'bundled_src.sqlite');
+
+    await _createValidPokedexSqlite(activePath, 'OldOtaPokemon');
+    await _createValidPokedexSqlite(bundledSrcPath, 'NewBundledPokemon');
+    final bundledBytes = await File(bundledSrcPath).readAsBytes();
+    DatabaseService.bundledPokedexBytesLoaderOverride = () async => bundledBytes;
+
+    SharedPreferences.setMockInitialValues({'app_db_version': 31});
+
+    final updateService = DatabaseUpdateService(
+      databaseDirectory: dbDir,
+      databaseFactory: databaseFactoryFfi,
+    );
+    await updateService.saveLocalState(
+      const DbUpdateLocalState(
+        activeVersion: '2026.11.28',
+        autoUpdateEnabled: true,
+        pinnedVersion: null,
+      ),
+    );
+
+    final db = await DatabaseService.instance.appDatabase;
+    final rows = await db.query('pokemon');
+    expect(rows.first['name_de'], 'NewBundledPokemon');
+
+    final state = await updateService.loadLocalState();
+    expect(state.activeVersion, DbUpdateLocalState.bundledVersionId);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt('app_db_version'), DatabaseService.currentAppDbVersion);
+  });
+
+  test('app update preserves active OTA DB when autoUpdateEnabled is false', () async {
+    final dbDir = p.join(tempDir.path, 'database');
+    final activePath = p.join(dbDir, 'pokedex.sqlite');
+    final bundledSrcPath = p.join(tempDir.path, 'bundled_src.sqlite');
+
+    await _createValidPokedexSqlite(activePath, 'ExistingOtaPokemon');
+    await _createValidPokedexSqlite(bundledSrcPath, 'NewBundledPokemon');
+    final bundledBytes = await File(bundledSrcPath).readAsBytes();
+    DatabaseService.bundledPokedexBytesLoaderOverride = () async => bundledBytes;
+
+    SharedPreferences.setMockInitialValues({'app_db_version': 31});
+
+    final updateService = DatabaseUpdateService(
+      databaseDirectory: dbDir,
+      databaseFactory: databaseFactoryFfi,
+    );
+    await updateService.saveLocalState(
+      const DbUpdateLocalState(
+        activeVersion: '2026.11.28',
+        autoUpdateEnabled: false,
+      ),
+    );
+
+    final db = await DatabaseService.instance.appDatabase;
+    final rows = await db.query('pokemon');
+    expect(rows.first['name_de'], 'ExistingOtaPokemon');
+
+    final state = await updateService.loadLocalState();
+    expect(state.activeVersion, '2026.11.28');
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt('app_db_version'), DatabaseService.currentAppDbVersion);
+  });
+
+  test('app update preserves pinned OTA DB even when autoUpdateEnabled is true', () async {
+    final dbDir = p.join(tempDir.path, 'database');
+    final activePath = p.join(dbDir, 'pokedex.sqlite');
+    final bundledSrcPath = p.join(tempDir.path, 'bundled_src.sqlite');
+
+    await _createValidPokedexSqlite(activePath, 'PinnedOtaPokemon');
+    await _createValidPokedexSqlite(bundledSrcPath, 'NewBundledPokemon');
+    final bundledBytes = await File(bundledSrcPath).readAsBytes();
+    DatabaseService.bundledPokedexBytesLoaderOverride = () async => bundledBytes;
+
+    SharedPreferences.setMockInitialValues({'app_db_version': 31});
+
+    final updateService = DatabaseUpdateService(
+      databaseDirectory: dbDir,
+      databaseFactory: databaseFactoryFfi,
+    );
+    await updateService.saveLocalState(
+      const DbUpdateLocalState(
+        activeVersion: '2026.11.28',
+        autoUpdateEnabled: true,
+        pinnedVersion: '2026.11.28',
+      ),
+    );
+
+    final db = await DatabaseService.instance.appDatabase;
+    final rows = await db.query('pokemon');
+    expect(rows.first['name_de'], 'PinnedOtaPokemon');
+
+    final state = await updateService.loadLocalState();
+    expect(state.activeVersion, '2026.11.28');
+    expect(state.pinnedVersion, '2026.11.28');
+  });
+
+  test('preserves CLI/TUI pre-installed OTA DB on first Flutter launch (storedDbVersion == 0)', () async {
+    final dbDir = p.join(tempDir.path, 'database');
+    final activePath = p.join(dbDir, 'pokedex.sqlite');
+    final bundledSrcPath = p.join(tempDir.path, 'bundled_src.sqlite');
+
+    await _createValidPokedexSqlite(activePath, 'CliInstalledPokemon');
+    await _createValidPokedexSqlite(bundledSrcPath, 'BundledPokemon');
+    final bundledBytes = await File(bundledSrcPath).readAsBytes();
+    DatabaseService.bundledPokedexBytesLoaderOverride = () async => bundledBytes;
+
+    SharedPreferences.setMockInitialValues({});
+
+    final updateService = DatabaseUpdateService(
+      databaseDirectory: dbDir,
+      databaseFactory: databaseFactoryFfi,
+    );
+    await updateService.saveLocalState(
+      const DbUpdateLocalState(
+        activeVersion: '2026.12.05',
+        autoUpdateEnabled: true,
+      ),
+    );
+
+    final db = await DatabaseService.instance.appDatabase;
+    final rows = await db.query('pokemon');
+    expect(rows.first['name_de'], 'CliInstalledPokemon');
+
+    final state = await updateService.loadLocalState();
+    expect(state.activeVersion, '2026.12.05');
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt('app_db_version'), DatabaseService.currentAppDbVersion);
+  });
+
+  test('rollback on corrupted active OTA DB restores previousVersion and records failedVersion', () async {
+    final dbDir = p.join(tempDir.path, 'database');
+    final activePath = p.join(dbDir, 'pokedex.sqlite');
+    final bakPath = p.join(dbDir, 'pokedex.sqlite.bak');
+
+    await _createValidPokedexSqlite(bakPath, 'PreviousGoodPokemon');
+    await File(activePath).writeAsBytes(utf8.encode('CORRUPT OTA BYTES'));
+
+    final updateService = DatabaseUpdateService(
+      databaseDirectory: dbDir,
+      databaseFactory: databaseFactoryFfi,
+    );
+    await updateService.saveLocalState(
+      const DbUpdateLocalState(
+        activeVersion: '2026.12.05',
+        activeSha256: 'badsha',
+        previousVersion: '2026.11.28',
+        previousSha256: 'goodsha',
+      ),
+    );
+
+    final db = await DatabaseService.instance.appDatabase;
+    final rows = await db.query('pokemon');
+    expect(rows.first['name_de'], 'PreviousGoodPokemon');
+
+    final state = await updateService.loadLocalState();
+    expect(state.activeVersion, '2026.11.28');
+    expect(state.activeSha256, 'goodsha');
+    expect(state.failedVersion, '2026.12.05');
+  });
+
+  test('concurrent appDatabase calls share one init without race conditions', () async {
+    final dbDir = p.join(tempDir.path, 'database');
+    final activePath = p.join(dbDir, 'pokedex.sqlite');
+    final pendingPath = p.join(dbDir, 'pokedex.sqlite.pending');
+
+    await _createValidPokedexSqlite(activePath, 'OldPokemon');
+    await _createValidPokedexSqlite(pendingPath, 'SwappedOncePokemon');
+
+    final updateService = DatabaseUpdateService(
+      databaseDirectory: dbDir,
+      databaseFactory: databaseFactoryFfi,
+    );
+    await updateService.saveLocalState(
+      const DbUpdateLocalState(
+        activeVersion: 'bundled',
+        pendingVersion: '2026.12.05',
+        pendingSha256: 'sha1',
+      ),
+    );
+
+    final results = await Future.wait([
+      DatabaseService.instance.appDatabase,
+      DatabaseService.instance.appDatabase,
+      DatabaseService.instance.appDatabase,
+    ]);
+
+    expect(identical(results[0], results[1]), isTrue);
+    expect(identical(results[1], results[2]), isTrue);
+    final rows = await results[0].query('pokemon');
+    expect(rows.first['name_de'], 'SwappedOncePokemon');
   });
 }
