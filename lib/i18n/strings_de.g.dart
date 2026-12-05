@@ -2070,6 +2070,12 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Fee'
 	String get type_fairy => 'Fee';
 
+	/// de: 'Bis Gen $gen:'
+	String type_past_until_gen({required Object gen}) => 'Bis Gen ${gen}:';
+
+	/// de: 'Gen $gen:'
+	String type_past_gen({required Object gen}) => 'Gen ${gen}:';
+
 	/// de: 'Gefangen Status'
 	String get caught_status => 'Gefangen Status';
 
@@ -8441,6 +8447,8 @@ extension on Translations {
 			'type_dark' => 'Unlicht',
 			'type_steel' => 'Stahl',
 			'type_fairy' => 'Fee',
+			'type_past_until_gen' => ({required Object gen}) => 'Bis Gen ${gen}:',
+			'type_past_gen' => ({required Object gen}) => 'Gen ${gen}:',
 			'caught_status' => 'Gefangen Status',
 			'mark_as_caught' => 'Als gefangen markieren',
 			'catch_calculator_title' => 'Fangratenrechner',
@@ -8787,10 +8795,10 @@ extension on Translations {
 			'tutorial_share_formats_title' => 'Formate & Stile',
 			'tutorial_share_formats_text' => 'Wähle zwischen Querformat (16:9), Quadrat (1:1) oder Instagram Story (9:16) und teile als PNG!',
 			'tutorial_chapter_pokemon_info_title' => '7. Pokémon-Details & Rechner (v1.6)',
-			'tutorial_chapter_pokemon_info_desc' => 'Geschlechtsunterschiede, Zucht- & Fangraten-Rechner, Bälle, Tera-Typen & Event-Status.',
-			'tutorial_info_gender_title' => 'Geschlechtsunterschiede',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_chapter_pokemon_info_desc' => 'Geschlechtsunterschiede, Zucht- & Fangraten-Rechner, Bälle, Tera-Typen & Event-Status.',
+			'tutorial_info_gender_title' => 'Geschlechtsunterschiede',
 			'tutorial_info_gender_text' => 'Vergleiche männliche und weibliche Formen mit detaillierten Hervorhebungen der optischen Merkmale.',
 			'tutorial_info_obtainable_title' => 'Spezielle Fundorte & Events',
 			'tutorial_info_obtainable_text' => 'Prüfe, ob ein Pokémon durch Tausch, Geschenke, Fossilien oder Events erhältlich ist.',
@@ -9301,10 +9309,10 @@ extension on Translations {
 			'encounter_gift_route24' => 'Geschenk (Route 24)',
 			'encounter_gift_vermilion' => 'Geschenk (Orania City)',
 			'encounter_gift_mansion' => 'Geschenk (Prismania Villa)',
-			'encounter_gift_silph' => 'Geschenk (Silph Co.)',
-			'encounter_gift_dojo' => 'Geschenk (Kampf-Dojo)',
 			_ => null,
 		} ?? switch (path) {
+			'encounter_gift_silph' => 'Geschenk (Silph Co.)',
+			'encounter_gift_dojo' => 'Geschenk (Kampf-Dojo)',
 			'encounter_fossil_restoration' => 'Fossil-Wiederbelebung',
 			'encounter_stationary' => 'Stationäre Begegnung',
 			'encounter_trade' => 'In-Game Tausch',
@@ -9815,10 +9823,10 @@ extension on Translations {
 			'scanner_caught_of_total' => '{caught} von {total} gefangen',
 			'scanner_show_borders_label' => 'Farbige Bildschirm-Rahmen anzeigen',
 			'scanner_zone_a_header' => 'SCAN-BEREICH (ZONE A)',
-			'scanner_zone_a_badge' => 'GRÜN · TEXTBOX',
-			'scanner_zone_a_info_tooltip' => 'Info zu Scan-Bereich (Zone A)',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_zone_a_badge' => 'GRÜN · TEXTBOX',
+			'scanner_zone_a_info_tooltip' => 'Info zu Scan-Bereich (Zone A)',
 			'scanner_zone_a_info_title' => 'Wofür ist Scan-Bereich (Zone A)?',
 			'scanner_zone_a_info_body' => 'Haupt-Scan-Zone für Spieltexte (z. B. Dialogbox unten). Erkennt Fänge, Entwicklungen und wilde Begegnungen und trägt gefangene Pokémon automatisch in deinen Ziel-Dex ein.',
 			'scanner_mode_full_window_pct' => 'Ganzes Fenster (100%)',
@@ -10329,10 +10337,10 @@ extension on Translations {
 			'backup_add_dexes_title' => 'Dex(es) importieren (hinzufügen)',
 			'backup_add_dexes_sub' => 'Einzelne oder mehrere Dexes aus einer JSON-Datei ergänzen, ohne bestehende Daten zu überschreiben',
 			'backup_export_full_title' => 'Vollständiges Backup exportieren',
-			'backup_export_full_sub' => 'Sichert alle Dexes, Ordner und Shiny Hunts als komplette Backup-Datei',
-			'backup_restore_full_title' => 'Vollständiges Backup wiederherstellen',
 			_ => null,
 		} ?? switch (path) {
+			'backup_export_full_sub' => 'Sichert alle Dexes, Ordner und Shiny Hunts als komplette Backup-Datei',
+			'backup_restore_full_title' => 'Vollständiges Backup wiederherstellen',
 			'backup_restore_full_sub' => 'Ersetzt alle lokalen Dexes, Ordner und Shiny Hunts durch eine Backup-Datei',
 			'backup_restore_confirm_title' => 'Alle lokalen Daten überschreiben?',
 			'backup_restore_confirm_body' => 'Beim Wiederherstellen eines vollständigen Backups werden alle aktuellen Dexes, Ordner und Shiny Hunts gelöscht und ersetzt. Wenn du nur einzelne Dexes ergänzen möchtest, nutze stattdessen „Dex(es) importieren (hinzufügen)“.',

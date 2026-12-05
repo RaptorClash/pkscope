@@ -715,6 +715,8 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get type_dark => 'Ciemny';
 	@override String get type_steel => 'Stal';
 	@override String get type_fairy => 'Wróżka';
+	@override String type_past_until_gen({required Object gen}) => 'Do Gen ${gen}:';
+	@override String type_past_gen({required Object gen}) => 'Gen ${gen}:';
 	@override String get caught_status => 'Stan przechwycony';
 	@override String get mark_as_caught => 'Oznacz jako przechwycone';
 	@override String get catch_calculator_title => 'Kalkulator współczynnika połowów';
@@ -3304,6 +3306,8 @@ extension on TranslationsPl {
 			'type_dark' => 'Ciemny',
 			'type_steel' => 'Stal',
 			'type_fairy' => 'Wróżka',
+			'type_past_until_gen' => ({required Object gen}) => 'Do Gen ${gen}:',
+			'type_past_gen' => ({required Object gen}) => 'Gen ${gen}:',
 			'caught_status' => 'Stan przechwycony',
 			'mark_as_caught' => 'Oznacz jako przechwycone',
 			'catch_calculator_title' => 'Kalkulator współczynnika połowów',
@@ -3650,10 +3654,10 @@ extension on TranslationsPl {
 			'tutorial_share_formats_title' => 'Formaty i style',
 			'tutorial_share_formats_text' => 'Wybierz pomiędzy krajobrazem (16:9), kwadratem (1:1) lub historią na Instagramie (9:16) i udostępnij jako PNG!',
 			'tutorial_chapter_pokemon_info_title' => '7. Szczegóły Pokémonów i Kalkulator (v1.6)',
-			'tutorial_chapter_pokemon_info_desc' => 'Różnice płci, kalkulator hodowli i połowów, piłki, typy Tera i status wydarzenia.',
-			'tutorial_info_gender_title' => 'Różnice płci',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_chapter_pokemon_info_desc' => 'Różnice płci, kalkulator hodowli i połowów, piłki, typy Tera i status wydarzenia.',
+			'tutorial_info_gender_title' => 'Różnice płci',
 			'tutorial_info_gender_text' => 'Porównaj kształty męskie i żeńskie ze szczegółowym podkreśleniem cech wizualnych.',
 			'tutorial_info_obtainable_title' => 'Specjalne lokalizacje i wydarzenia',
 			'tutorial_info_obtainable_text' => 'Sprawdź, czy Pokémon jest dostępny poprzez wymianę, prezenty, skamieliny lub wydarzenia.',
@@ -4164,10 +4168,10 @@ extension on TranslationsPl {
 			'encounter_gift_route24' => 'Prezent (trasa 24)',
 			'encounter_gift_vermilion' => 'Prezent (miasto Orania)',
 			'encounter_gift_mansion' => 'Prezent (Prismania Villa)',
-			'encounter_gift_silph' => 'Prezent (Silph Co.)',
-			'encounter_gift_dojo' => 'Prezent (Dojo Walki)',
 			_ => null,
 		} ?? switch (path) {
+			'encounter_gift_silph' => 'Prezent (Silph Co.)',
+			'encounter_gift_dojo' => 'Prezent (Dojo Walki)',
 			'encounter_fossil_restoration' => 'Odrodzenie skamieniałości',
 			'encounter_stationary' => 'Stacjonarne spotkanie',
 			'encounter_trade' => 'Wymiana w grze',
@@ -4678,10 +4682,10 @@ extension on TranslationsPl {
 			'scanner_caught_of_total' => '{caught} złapano z {total}',
 			'scanner_show_borders_label' => 'Pokaż kolorowe ramki ekranu',
 			'scanner_zone_a_header' => 'OBSZAR SKANOWANIA (STREFA A)',
-			'scanner_zone_a_badge' => 'ZIELONY · POLA TEKSTOWE',
-			'scanner_zone_a_info_tooltip' => 'Informacje o obszarze skanowania (Strefa A)',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_zone_a_badge' => 'ZIELONY · POLA TEKSTOWE',
+			'scanner_zone_a_info_tooltip' => 'Informacje o obszarze skanowania (Strefa A)',
 			'scanner_zone_a_info_title' => 'Do czego służy obszar skanowania (Strefa A)?',
 			'scanner_zone_a_info_body' => 'Główna strefa skanowania tekstów gry (np. dolne pola dialogowe). Wykrywa złapania, ewolucje i spotkania dzikich Pokémonów oraz automatycznie zapisuje złapane Pokémony do twojego docelowego Dexa.',
 			'scanner_mode_full_window_pct' => 'Całe okno (100%)',
@@ -5192,10 +5196,10 @@ extension on TranslationsPl {
 			'backup_add_dexes_title' => 'Importuj (dodaj) Dex(y)',
 			'backup_add_dexes_sub' => 'Dodaj pojedyncze lub wiele Dexów z pliku JSON, nie nadpisując istniejących danych',
 			'backup_export_full_title' => 'Eksportuj pełną kopię zapasową',
-			'backup_export_full_sub' => 'Zabezpiecza wszystkie Dexy, foldery i Shiny Hunts jako kompletny plik kopii zapasowej',
-			'backup_restore_full_title' => 'Przywróć pełną kopię zapasową',
 			_ => null,
 		} ?? switch (path) {
+			'backup_export_full_sub' => 'Zabezpiecza wszystkie Dexy, foldery i Shiny Hunts jako kompletny plik kopii zapasowej',
+			'backup_restore_full_title' => 'Przywróć pełną kopię zapasową',
 			'backup_restore_full_sub' => 'Zastępuje wszystkie lokalne Dexy, foldery i Shiny Hunts plikiem kopii zapasowej',
 			'backup_restore_confirm_title' => 'Nadpisać wszystkie lokalne dane?',
 			'backup_restore_confirm_body' => 'Podczas przywracania pełnej kopii zapasowej wszystkie obecne Dexy, foldery i Shiny Hunts zostaną usunięte i zastąpione. Jeśli chcesz tylko uzupełnić pojedyncze Dexy, zamiast tego użyj „Importuj(s) Dex(y) (dodaj)“.',

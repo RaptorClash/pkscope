@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 class Pokemon {
   final int id;
   final String nameDe;
@@ -136,12 +138,34 @@ class Pokemon {
   bool get isFastBallGen2Target => catchRateTags.contains('fast_ball_gen2');
 }
 
+class PastTypeEntry {
+  final int maxGen;
+  final List<String> types;
+
+  const PastTypeEntry({required this.maxGen, required this.types});
+
+  factory PastTypeEntry.fromJson(Map<String, dynamic> json) {
+    final maxGen = (json['max_gen'] as num?)?.toInt() ?? 0;
+    final rawTypes = json['types'];
+    final types = rawTypes is List
+        ? rawTypes.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
+        : const <String>[];
+    return PastTypeEntry(maxGen: maxGen, types: types);
+  }
+
+  Map<String, dynamic> toJson() => {
+    'max_gen': maxGen,
+    'types': types,
+  };
+}
+
 class PokemonForm {
   final String name;
   final String formType;
   final int minGen;
   final int imageId;
   final List<String> types;
+  final List<PastTypeEntry> pastTypes;
   final List<String> exclusiveRegions;
   final String? forcedTeraType;
 
@@ -151,9 +175,49 @@ class PokemonForm {
     required this.minGen,
     required this.imageId,
     required this.types,
+    this.pastTypes = const [],
     required this.exclusiveRegions,
     this.forcedTeraType,
   });
+
+  /// Returns the types active in [generation], or current [types] if [generation] is null or unaffected.
+  List<String> getTypesForGeneration(int? generation) {
+    if (generation == null || pastTypes.isEmpty) return types;
+    for (final entry in pastTypes) {
+      if (generation <= entry.maxGen) {
+        return entry.types;
+      }
+    }
+    return types;
+  }
+
+  static List<PastTypeEntry> _parsePastTypes(dynamic raw) {
+    if (raw == null) return const [];
+    final str = raw.toString().trim();
+    if (str.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(str);
+      if (decoded is! List) return const [];
+      final entries = <PastTypeEntry>[];
+      for (final item in decoded) {
+        if (item is Map<String, dynamic>) {
+          final entry = PastTypeEntry.fromJson(item);
+          if (entry.maxGen > 0 && entry.types.isNotEmpty) {
+            entries.add(entry);
+          }
+        } else if (item is Map) {
+          final entry = PastTypeEntry.fromJson(Map<String, dynamic>.from(item));
+          if (entry.maxGen > 0 && entry.types.isNotEmpty) {
+            entries.add(entry);
+          }
+        }
+      }
+      entries.sort((a, b) => a.maxGen.compareTo(b.maxGen));
+      return entries;
+    } catch (_) {
+      return const [];
+    }
+  }
 
   factory PokemonForm.fromMap(Map<String, dynamic> map) {
     return PokemonForm(
@@ -165,6 +229,7 @@ class PokemonForm {
           .split(',')
           .where((e) => e.isNotEmpty)
           .toList(),
+      pastTypes: _parsePastTypes(map['past_types']),
       exclusiveRegions: (map['exclusive_regions']?.toString() ?? '')
           .split(',')
           .where((e) => e.isNotEmpty)

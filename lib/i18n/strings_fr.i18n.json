@@ -681,6 +681,8 @@
   "type_dark": "Sombre",
   "type_steel": "Acier",
   "type_fairy": "Fée",
+  "type_past_until_gen": "Jusqu'à Gén $gen :",
+  "type_past_gen": "Gén $gen :",
   "caught_status": "Statut capturé",
   "mark_as_caught": "Marquer comme capturé",
   "catch_calculator_title": "Calculateur de taux de capture",

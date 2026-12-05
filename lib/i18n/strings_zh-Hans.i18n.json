@@ -681,6 +681,8 @@
   "type_dark": "黑暗",
   "type_steel": "钢",
   "type_fairy": "仙女",
+  "type_past_until_gen": "第$gen世代前:",
+  "type_past_gen": "第$gen世代:",
   "caught_status": "捕获状态",
   "mark_as_caught": "标记为已捕获",
   "catch_calculator_title": "捕获率计算器",

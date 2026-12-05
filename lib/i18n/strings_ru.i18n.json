@@ -681,6 +681,8 @@
   "type_dark": "Темный",
   "type_steel": "Сталь",
   "type_fairy": "Фея",
+  "type_past_until_gen": "До пок. $gen:",
+  "type_past_gen": "Пок. $gen:",
   "caught_status": "Захваченный статус",
   "mark_as_caught": "Отметить как захваченный",
   "catch_calculator_title": "Калькулятор уловов",

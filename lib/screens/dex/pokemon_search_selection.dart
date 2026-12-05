@@ -125,14 +125,31 @@ class _PokemonSearchSelectionScreenState
 
   List<String> _getEntryTypes(DexDisplayEntry entry) {
     final form = _getEntryForm(entry);
-    if (form != null && form.types.isNotEmpty) {
-      return form.types;
+    final targetForm = (form != null && form.types.isNotEmpty)
+        ? form
+        : (entry.pokemon.forms.isNotEmpty &&
+                entry.pokemon.forms.first.types.isNotEmpty
+            ? entry.pokemon.forms.first
+            : null);
+    if (targetForm == null) return [];
+
+    String? dexRegion;
+    if (widget.dexId != null && widget.dexId!.isNotEmpty) {
+      try {
+        final dexProvider = context.read<DexProvider>();
+        for (final d in dexProvider.userDexes) {
+          if (d.id == widget.dexId) {
+            dexRegion = d.region;
+            break;
+          }
+        }
+      } catch (_) {}
     }
-    if (entry.pokemon.forms.isNotEmpty &&
-        entry.pokemon.forms.first.types.isNotEmpty) {
-      return entry.pokemon.forms.first.types;
+
+    if (dexRegion != null && dexRegion.isNotEmpty) {
+      return DexLogicHelper.getTypesForDex(targetForm, dexRegion);
     }
-    return [];
+    return targetForm.types;
   }
 
   bool _matchesRegion(DexDisplayEntry entry, String regionKey) {

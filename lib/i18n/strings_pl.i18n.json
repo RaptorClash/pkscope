@@ -681,6 +681,8 @@
   "type_dark": "Ciemny",
   "type_steel": "Stal",
   "type_fairy": "Wróżka",
+  "type_past_until_gen": "Do Gen $gen:",
+  "type_past_gen": "Gen $gen:",
   "caught_status": "Stan przechwycony",
   "mark_as_caught": "Oznacz jako przechwycone",
   "catch_calculator_title": "Kalkulator współczynnika połowów",

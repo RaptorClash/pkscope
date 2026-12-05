@@ -681,6 +681,8 @@
   "type_dark": "Buio",
   "type_steel": "Acciaio",
   "type_fairy": "Fata",
+  "type_past_until_gen": "Fino a Gen $gen:",
+  "type_past_gen": "Gen $gen:",
   "caught_status": "Stato catturato",
   "mark_as_caught": "Segna come catturato",
   "catch_calculator_title": "Calcolatore del tasso di cattura",

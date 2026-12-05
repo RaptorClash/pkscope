@@ -97,6 +97,13 @@ class PokemonInfoPage extends StatelessWidget {
       final wantShiny = manualShinyToggle ?? liveDex.isShinyDex;
 
       final PokemonForm? currentForm = entry.resolvedForm;
+      final List<String> effectiveTypes = DexLogicHelper.getTypesForDex(
+        currentForm,
+        liveDex.region,
+      );
+      final bool showPastTypesHint = DexLogicHelper.isCrossGenDex(
+        liveDex.region,
+      );
 
       return SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
@@ -109,6 +116,7 @@ class PokemonInfoPage extends StatelessWidget {
                 entry: entry,
                 wantShiny: wantShiny,
                 currentForm: currentForm,
+                effectiveTypes: effectiveTypes,
                 shinyToggleKey: shinyToggleKey,
                 onShinyToggled: onShinyToggled,
               ),
@@ -120,6 +128,8 @@ class PokemonInfoPage extends StatelessWidget {
               provider: provider,
               basicInfoKey: basicInfoKey,
               currentForm: currentForm,
+              effectiveTypes: effectiveTypes,
+              showPastTypesHint: showPastTypesHint,
             ),
             const SizedBox(height: 32),
 

@@ -715,6 +715,8 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get type_dark => '黑暗';
 	@override String get type_steel => '钢';
 	@override String get type_fairy => '仙女';
+	@override String type_past_until_gen({required Object gen}) => '第${gen}世代前:';
+	@override String type_past_gen({required Object gen}) => '第${gen}世代:';
 	@override String get caught_status => '捕获状态';
 	@override String get mark_as_caught => '标记为已捕获';
 	@override String get catch_calculator_title => '捕获率计算器';
@@ -3304,6 +3306,8 @@ extension on TranslationsZhHans {
 			'type_dark' => '黑暗',
 			'type_steel' => '钢',
 			'type_fairy' => '仙女',
+			'type_past_until_gen' => ({required Object gen}) => '第${gen}世代前:',
+			'type_past_gen' => ({required Object gen}) => '第${gen}世代:',
 			'caught_status' => '捕获状态',
 			'mark_as_caught' => '标记为已捕获',
 			'catch_calculator_title' => '捕获率计算器',
@@ -3650,10 +3654,10 @@ extension on TranslationsZhHans {
 			'tutorial_share_formats_title' => '格式和风格',
 			'tutorial_share_formats_text' => '选择横向 (16:9)、方形 (1:1) 或 Instagram 故事 (9:16) 并以 PNG 格式分享！',
 			'tutorial_chapter_pokemon_info_title' => '7. 宝可梦详情与计算器 (v1.6)',
-			'tutorial_chapter_pokemon_info_desc' => '性别差异、育种和捕获率计算器、球、Tera 类型和事件状态。',
-			'tutorial_info_gender_title' => '性别差异',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_chapter_pokemon_info_desc' => '性别差异、育种和捕获率计算器、球、Tera 类型和事件状态。',
+			'tutorial_info_gender_title' => '性别差异',
 			'tutorial_info_gender_text' => '比较男性和女性的体型，并详细突出视觉特征。',
 			'tutorial_info_obtainable_title' => '特殊地点和活动',
 			'tutorial_info_obtainable_text' => '检查是否可以通过交易、礼物、化石或活动获得神奇宝贝。',
@@ -4164,10 +4168,10 @@ extension on TranslationsZhHans {
 			'encounter_gift_route24' => '礼物（24号公路）',
 			'encounter_gift_vermilion' => '礼物（奥拉尼亚市）',
 			'encounter_gift_mansion' => '礼物（Prismania 别墅）',
-			'encounter_gift_silph' => '礼品（西尔夫公司）',
-			'encounter_gift_dojo' => '礼物（战斗道场）',
 			_ => null,
 		} ?? switch (path) {
+			'encounter_gift_silph' => '礼品（西尔夫公司）',
+			'encounter_gift_dojo' => '礼物（战斗道场）',
 			'encounter_fossil_restoration' => '化石复活',
 			'encounter_stationary' => '固定遇见',
 			'encounter_trade' => '游戏内交易',
@@ -4678,10 +4682,10 @@ extension on TranslationsZhHans {
 			'scanner_caught_of_total' => '{total} 捕获的 {caught}',
 			'scanner_show_borders_label' => '显示彩色屏幕框架',
 			'scanner_zone_a_header' => '扫描区域（A区）',
-			'scanner_zone_a_badge' => '绿色 · 文本框',
-			'scanner_zone_a_info_tooltip' => '关于扫描区域的信息（区域A）',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_zone_a_badge' => '绿色 · 文本框',
+			'scanner_zone_a_info_tooltip' => '关于扫描区域的信息（区域A）',
 			'scanner_zone_a_info_title' => '扫描区域（区域A）是做什么的？',
 			'scanner_zone_a_info_body' => '游戏文本的主要扫描区域（例如底部对话框）。可以识别捕捉、进化和野生遭遇，并自动将捕获的宝可梦记录到你的目标图鉴中。',
 			'scanner_mode_full_window_pct' => '整窗（100%）',
@@ -5192,10 +5196,10 @@ extension on TranslationsZhHans {
 			'backup_add_dexes_title' => '导入（添加）Dex（交易所）',
 			'backup_add_dexes_sub' => '从JSON文件中添加一个或多个Dex，而不覆盖现有数据',
 			'backup_export_full_title' => '导出完整备份',
-			'backup_export_full_sub' => '将所有图鉴、文件夹和闪光猎捕作为完整备份文件保存',
-			'backup_restore_full_title' => '恢复完整备份',
 			_ => null,
 		} ?? switch (path) {
+			'backup_export_full_sub' => '将所有图鉴、文件夹和闪光猎捕作为完整备份文件保存',
+			'backup_restore_full_title' => '恢复完整备份',
 			'backup_restore_full_sub' => '用备份文件替换所有本地Dex、文件夹和闪光猎捕',
 			'backup_restore_confirm_title' => '覆盖所有本地数据？',
 			'backup_restore_confirm_body' => '恢复完整备份时，所有当前的图鉴、文件夹和闪光狩猎都会被删除并替换。如果你只想添加单个图鉴，请使用“导入（添加）图鉴”。',

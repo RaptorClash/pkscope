@@ -681,6 +681,8 @@
   "type_dark": "Unlicht",
   "type_steel": "Stahl",
   "type_fairy": "Fee",
+  "type_past_until_gen": "Bis Gen $gen:",
+  "type_past_gen": "Gen $gen:",
   "caught_status": "Gefangen Status",
   "mark_as_caught": "Als gefangen markieren",
   "catch_calculator_title": "Fangratenrechner",

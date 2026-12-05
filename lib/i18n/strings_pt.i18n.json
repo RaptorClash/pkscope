@@ -681,6 +681,8 @@
   "type_dark": "Escuro",
   "type_steel": "Aço",
   "type_fairy": "Fada",
+  "type_past_until_gen": "Até Gen $gen:",
+  "type_past_gen": "Gen $gen:",
   "caught_status": "Status capturado",
   "mark_as_caught": "Marcar como capturado",
   "catch_calculator_title": "Calculadora de taxa de captura",

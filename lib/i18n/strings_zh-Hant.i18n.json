@@ -681,6 +681,8 @@
   "type_dark": "黑暗",
   "type_steel": "鋼",
   "type_fairy": "費用",
+  "type_past_until_gen": "第$gen世代前:",
+  "type_past_gen": "第$gen世代:",
   "caught_status": "被捕狀態",
   "mark_as_caught": "標記為被捕",
   "catch_calculator_title": "捕魚率計算器",

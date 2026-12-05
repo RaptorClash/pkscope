@@ -836,7 +836,7 @@ def main():
         CREATE TABLE IF NOT EXISTS forms (
             id INTEGER PRIMARY KEY AUTOINCREMENT, pokemon_id INTEGER, name TEXT,
             form_type TEXT, min_gen INTEGER, image_id INTEGER, types TEXT, exclusive_regions TEXT,
-            forced_tera_type TEXT
+            forced_tera_type TEXT, past_types TEXT
         );
         CREATE TABLE IF NOT EXISTS ribbons (
             id TEXT PRIMARY KEY, name_en TEXT, name_de TEXT, desc_en TEXT, desc_de TEXT,
@@ -1157,6 +1157,28 @@ def main():
                 if not v_poke: continue
                 v_id = v_poke.get('id', i)
                 
+                raw_past_types = v_poke.get('past_types', [])
+                gen_roman_to_int = {
+                    'generation-i': 1, 'generation-ii': 2, 'generation-iii': 3,
+                    'generation-iv': 4, 'generation-v': 5, 'generation-vi': 6,
+                    'generation-vii': 7, 'generation-viii': 8, 'generation-ix': 9,
+                }
+                parsed_past_types = []
+                for pt in raw_past_types:
+                    gen_name = (pt.get('generation') or {}).get('name', '')
+                    max_gen = gen_roman_to_int.get(gen_name)
+                    if max_gen is None:
+                        continue
+                    pt_types = [
+                        t['type']['name']
+                        for t in sorted(pt.get('types', []), key=lambda x: x.get('slot', 0))
+                        if t.get('type') and t['type'].get('name')
+                    ]
+                    if pt_types:
+                        parsed_past_types.append({'max_gen': max_gen, 'types': pt_types})
+                parsed_past_types.sort(key=lambda x: x['max_gen'])
+                past_types_json = json.dumps(parsed_past_types, separators=(',', ':')) if parsed_past_types else None
+
                 forms_list = v_poke.get('forms', [])
                 if not forms_list: expected_app_uids.add(f"{i}_normal")
 
@@ -1223,9 +1245,9 @@ def main():
                     elif i == 1024: forced_tera = 'stellar'
                     
                     exclusives = ",".join(FORM_WHITELIST.get(f"{i}_{clean_form}", []))
-                    c.execute('''INSERT INTO forms (pokemon_id, name, form_type, min_gen, image_id, types, exclusive_regions, forced_tera_type)
-                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
-                              (i, clean_form, form_type, min_gen, v_id, types, exclusives, forced_tera))
+                    c.execute('''INSERT INTO forms (pokemon_id, name, form_type, min_gen, image_id, types, exclusive_regions, forced_tera_type, past_types)
+                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+                              (i, clean_form, form_type, min_gen, v_id, types, exclusives, forced_tera, past_types_json))
 
             if has_gender_diff:
                 expected_app_uids.add(f"{i}_m")
@@ -1335,8 +1357,8 @@ def main():
         (257, 'vc_glitch', 'other', 2, 257, 'fire,fighting'),
     ]
     for g_pid, g_name, g_type, g_gen, g_img, g_types in glitch_forms:
-        c.execute('''INSERT INTO forms (pokemon_id, name, form_type, min_gen, image_id, types, exclusive_regions, forced_tera_type)
-                     VALUES (?, ?, ?, ?, ?, ?, '', NULL)''',
+        c.execute('''INSERT INTO forms (pokemon_id, name, form_type, min_gen, image_id, types, exclusive_regions, forced_tera_type, past_types)
+                     VALUES (?, ?, ?, ?, ?, ?, '', NULL, NULL)''',
                   (g_pid, g_name, g_type, g_gen, g_img, g_types))
 
     glitch_dex_pokes = [151, 252, 253, 254, 255, 256, 257]

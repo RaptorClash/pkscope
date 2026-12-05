@@ -42,7 +42,7 @@ class CoreDexEntryBuilder {
 
   static List<CoreDexEntry> buildEntries(UserDex dex, List<Pokemon> baseList) {
     final entries = <CoreDexEntry>[];
-    final dexGen = _getMaxGenForDex(dex.region);
+    final dexGen = getMaxGenForDex(dex.region);
     final isMegaDex = dex.region == 'mega_dex';
     final isNational = dex.region == 'national_overall';
 
@@ -134,7 +134,7 @@ class CoreDexEntryBuilder {
               uniqueId: '${p.id}_m',
               displaySuffix: ' ♂',
               spriteId: form.imageId > 0 ? form.imageId : p.id,
-              types: form.types,
+              types: getTypesForDex(form, dex.region),
             ),
           );
           entries.add(
@@ -143,7 +143,7 @@ class CoreDexEntryBuilder {
               uniqueId: '${p.id}_f',
               displaySuffix: ' ♀',
               spriteId: form.imageId > 0 ? form.imageId : p.id,
-              types: form.types,
+              types: getTypesForDex(form, dex.region),
             ),
           );
           continue;
@@ -163,7 +163,7 @@ class CoreDexEntryBuilder {
             uniqueId: isNormal ? '${p.id}' : '${p.id}_${form.name}',
             displaySuffix: suffix,
             spriteId: form.imageId > 0 ? form.imageId : p.id,
-            types: form.types,
+            types: getTypesForDex(form, dex.region),
             isBaseNormal: isNormal,
           ),
         );
@@ -173,7 +173,28 @@ class CoreDexEntryBuilder {
     return entries;
   }
 
-  static int _getMaxGenForDex(String region) {
+  /// Returns true when [region] represents a cross-generation Pokédex without a fixed game generation.
+  static bool isCrossGenDex(String region) {
+    return region.isEmpty ||
+        region == 'national_overall' ||
+        region == 'custom_empty' ||
+        region == 'mega_dex' ||
+        region == 'icognito_dex' ||
+        region == 'moves_dex' ||
+        region == 'abilities_dex' ||
+        region == 'glitch_dex';
+  }
+
+  /// Resolves the active types for [form] in [region], returning current types for cross-gen dexes
+  /// and generation-appropriate historical types for older regional dexes.
+  static List<String> getTypesForDex(PokemonForm? form, String region) {
+    if (form == null) return const [];
+    if (isCrossGenDex(region)) return form.types;
+    return form.getTypesForGeneration(getMaxGenForDex(region));
+  }
+
+  /// Returns the highest Pokémon generation number associated with a Pokédex region.
+  static int getMaxGenForDex(String region) {
     if (region.contains('national_overall')) return 99;
     if (region == 'letsgo_kanto_regional') return 7;
     if (region.contains('kanto')) return 1;

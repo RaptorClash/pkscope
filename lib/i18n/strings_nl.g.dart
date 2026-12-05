@@ -715,6 +715,8 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get type_dark => 'Donker';
 	@override String get type_steel => 'Staal';
 	@override String get type_fairy => 'Vergoeding';
+	@override String type_past_until_gen({required Object gen}) => 'Tot Gen ${gen}:';
+	@override String type_past_gen({required Object gen}) => 'Gen ${gen}:';
 	@override String get caught_status => 'Gevangen status';
 	@override String get mark_as_caught => 'Markeer als vastgelegd';
 	@override String get catch_calculator_title => 'Berekening van het vangstpercentage';
@@ -3304,6 +3306,8 @@ extension on TranslationsNl {
 			'type_dark' => 'Donker',
 			'type_steel' => 'Staal',
 			'type_fairy' => 'Vergoeding',
+			'type_past_until_gen' => ({required Object gen}) => 'Tot Gen ${gen}:',
+			'type_past_gen' => ({required Object gen}) => 'Gen ${gen}:',
 			'caught_status' => 'Gevangen status',
 			'mark_as_caught' => 'Markeer als vastgelegd',
 			'catch_calculator_title' => 'Berekening van het vangstpercentage',
@@ -3650,10 +3654,10 @@ extension on TranslationsNl {
 			'tutorial_share_formats_title' => 'Formaten en stijlen',
 			'tutorial_share_formats_text' => 'Kies tussen liggend (16:9), vierkant (1:1) of Instagram-verhaal (9:16) en deel als PNG!',
 			'tutorial_chapter_pokemon_info_title' => '7. Pokémon-Details & Rekentool (v1.6)',
-			'tutorial_chapter_pokemon_info_desc' => 'Geslachtsverschillen, calculator voor fok- en vangstpercentages, ballen, Tera-types en evenementstatus.',
-			'tutorial_info_gender_title' => 'Geslachtsverschillen',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_chapter_pokemon_info_desc' => 'Geslachtsverschillen, calculator voor fok- en vangstpercentages, ballen, Tera-types en evenementstatus.',
+			'tutorial_info_gender_title' => 'Geslachtsverschillen',
 			'tutorial_info_gender_text' => 'Vergelijk mannelijke en vrouwelijke vormen met gedetailleerde accentuering van visuele kenmerken.',
 			'tutorial_info_obtainable_title' => 'Bijzondere locaties & evenementen',
 			'tutorial_info_obtainable_text' => 'Controleer of een Pokémon beschikbaar is via ruil, geschenken, fossielen of evenementen.',
@@ -4164,10 +4168,10 @@ extension on TranslationsNl {
 			'encounter_gift_route24' => 'Cadeau (Route 24)',
 			'encounter_gift_vermilion' => 'Geschenk (Orania-stad)',
 			'encounter_gift_mansion' => 'Cadeau (Prismania Villa)',
-			'encounter_gift_silph' => 'Cadeau (Silph Co.)',
-			'encounter_gift_dojo' => 'Cadeau (Kampf-Dojo)',
 			_ => null,
 		} ?? switch (path) {
+			'encounter_gift_silph' => 'Cadeau (Silph Co.)',
+			'encounter_gift_dojo' => 'Cadeau (Kampf-Dojo)',
 			'encounter_fossil_restoration' => 'Fossiel-reanimatie',
 			'encounter_stationary' => 'Stationaire ontmoeting',
 			'encounter_trade' => 'In-Game Ruil',
@@ -4678,10 +4682,10 @@ extension on TranslationsNl {
 			'scanner_caught_of_total' => '{caught} gevangen door {total}',
 			'scanner_show_borders_label' => 'Gekleurde schermranden weergeven',
 			'scanner_zone_a_header' => 'SCAN-BEREIK (ZONE A)',
-			'scanner_zone_a_badge' => 'GROEN · TEKSTVAK',
-			'scanner_zone_a_info_tooltip' => 'Info over scangebied (Zone A)',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_zone_a_badge' => 'GROEN · TEKSTVAK',
+			'scanner_zone_a_info_tooltip' => 'Info over scangebied (Zone A)',
 			'scanner_zone_a_info_title' => 'Waar is het scangebied (Zone A) voor?',
 			'scanner_zone_a_info_body' => 'Hoofdscanzone voor spelteksten (bijv. dialoogvenster onder). Herkent vangsten, evoluties en wilde ontmoetingen en voert gevangen Pokémon automatisch in je doel-Dex in.',
 			'scanner_mode_full_window_pct' => 'Heel venster (100%)',
@@ -5192,10 +5196,10 @@ extension on TranslationsNl {
 			'backup_add_dexes_title' => 'Dex(es) importeren (toevoegen)',
 			'backup_add_dexes_sub' => 'Één of meerdere dexes uit een JSON-bestand toevoegen, zonder bestaande gegevens te overschrijven',
 			'backup_export_full_title' => 'Volledige back-up exporteren',
-			'backup_export_full_sub' => 'Slaat alle Dexes, mappen en Shiny Hunts op als volledige back-upbestand',
-			'backup_restore_full_title' => 'Volledige back-up herstellen',
 			_ => null,
 		} ?? switch (path) {
+			'backup_export_full_sub' => 'Slaat alle Dexes, mappen en Shiny Hunts op als volledige back-upbestand',
+			'backup_restore_full_title' => 'Volledige back-up herstellen',
 			'backup_restore_full_sub' => 'Vervangt alle lokale Dexes, mappen en Shiny Hunts door een back-upbestand',
 			'backup_restore_confirm_title' => 'Alle lokale gegevens overschrijven?',
 			'backup_restore_confirm_body' => 'Bij het herstellen van een volledige backup worden alle huidige Dexes, mappen en Shiny Hunts verwijderd en vervangen. Als je alleen enkele Dexes wilt aanvullen, gebruik dan in plaats daarvan \'Dex(es) importeren (toevoegen)\'.',
