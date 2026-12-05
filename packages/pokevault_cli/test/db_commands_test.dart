@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:pokevault_cli/pokevault_cli.dart';
+import 'package:pokevault_cli/src/commands/db_commands.dart';
 import 'package:pokevault_core/pokevault_core.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:test/test.dart';
@@ -179,6 +180,72 @@ void main() {
       final (_, st2Out, _) = await runDbCli(['db', 'status', '--json']);
       final parsed2 = jsonDecode(st2Out) as Map<String, dynamic>;
       expect(parsed2['pinned_version'], 'bundled');
+    });
+
+    test('db status text mode reports activeSchemaVersion from local state', () async {
+      final svc = DatabaseUpdateService(
+        databaseDirectory: tempDir.path,
+        databaseFactory: databaseFactoryFfi,
+      );
+      await svc.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: '2026.12.12',
+          activeSchemaVersion: 2,
+        ),
+      );
+      svc.dispose();
+
+      final (code, out, err) = await runDbCli(['db', 'status']);
+      expect(code, 0, reason: err);
+      expect(out, contains('schema v2'));
+    });
+
+    test('db update defers cleanly on file lock without crashing', () async {
+      addTearDown(() => DbCommand.applyPendingOverrideForTesting = null);
+      DbCommand.applyPendingOverrideForTesting = (_) async {
+        throw const FileSystemException('Simulated Windows file lock');
+      };
+
+      final (code, out, err) = await runDbCli(['db', 'update', '--json']);
+      expect(code, 0, reason: err);
+      final parsed = jsonDecode(out) as Map<String, dynamic>;
+      expect(parsed['updated'], isFalse);
+      expect(parsed['staged'], isTrue);
+      expect(parsed['applied'], isFalse);
+      expect(parsed['pending_version'], '2026.12.12');
+      expect(File(p.join(tempDir.path, 'pokedex.sqlite.pending')).existsSync(), isTrue);
+
+      // Text mode also succeeds cleanly and mentions staged/restart
+      final (txtCode, txtOut, txtErr) = await runDbCli(['db', 'update']);
+      expect(txtCode, 0, reason: txtErr);
+      expect(txtOut.toLowerCase(), contains('staged'));
+      expect(txtOut.toLowerCase(), contains('restart'));
+    });
+
+    test('db downgrade persists pin even when swap is deferred by file lock', () async {
+      addTearDown(() => DbCommand.applyPendingOverrideForTesting = null);
+      DbCommand.applyPendingOverrideForTesting = (_) async {
+        throw const FileSystemException('Simulated Windows file lock');
+      };
+
+      final (code, out, err) = await runDbCli([
+        'db',
+        'downgrade',
+        '2026.11.28',
+        '--json',
+      ]);
+      expect(code, 0, reason: err);
+      final parsed = jsonDecode(out) as Map<String, dynamic>;
+      expect(parsed['pinned_version'], '2026.11.28');
+      expect(parsed['staged'], isTrue);
+      expect(parsed['applied'], isFalse);
+      expect(parsed['pending_version'], '2026.11.28');
+
+      // Pin must remain persisted in db_update_state.json
+      final (_, stOut, _) = await runDbCli(['db', 'status', '--json']);
+      final status = jsonDecode(stOut) as Map<String, dynamic>;
+      expect(status['pinned_version'], '2026.11.28');
+      expect(status['pending_version'], '2026.11.28');
     });
   });
 }

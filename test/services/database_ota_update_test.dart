@@ -427,4 +427,40 @@ void main() {
     final rows = await (await DatabaseService.instance.appDatabase).query('pokemon');
     expect(rows.first['name_de'], 'PendingPokemon');
   });
+
+  test('needsBundledExtract and resetAppDatabaseToBundled delete stale pokedex.sqlite.bak', () async {
+    final dbDir = p.join(tempDir.path, 'database');
+    final activePath = p.join(dbDir, 'pokedex.sqlite');
+    final bakPath = p.join(dbDir, 'pokedex.sqlite.bak');
+    final bundledSrcPath = p.join(tempDir.path, 'bundled_clean.sqlite');
+
+    await _createValidPokedexSqlite(activePath, 'IncompatiblePokemon');
+    await _createValidPokedexSqlite(bakPath, 'StaleBackupPokemon');
+    await _createValidPokedexSqlite(bundledSrcPath, 'CleanBundledPokemon');
+    final bundledBytes = await File(bundledSrcPath).readAsBytes();
+    DatabaseService.bundledPokedexBytesLoaderOverride = () async => bundledBytes;
+
+    // 1. Schema upgrade bundled extract removes stale .bak
+    DatabaseService.minSupportedSchemaVersionOverride = 2;
+    final updateService = DatabaseUpdateService(
+      databaseDirectory: dbDir,
+      databaseFactory: databaseFactoryFfi,
+    );
+    await updateService.saveLocalState(
+      const DbUpdateLocalState(
+        activeVersion: '2026.10.01',
+        activeSchemaVersion: 1,
+      ),
+    );
+
+    await DatabaseService.instance.appDatabase;
+    expect(File(bakPath).existsSync(), isFalse);
+
+    // 2. Manual resetAppDatabaseToBundled also removes stale .bak
+    await _createValidPokedexSqlite(bakPath, 'StaleBackup2Pokemon');
+    expect(File(bakPath).existsSync(), isTrue);
+    DatabaseService.minSupportedSchemaVersionOverride = null;
+    await DatabaseService.instance.resetAppDatabaseToBundled();
+    expect(File(bakPath).existsSync(), isFalse);
+  });
 }

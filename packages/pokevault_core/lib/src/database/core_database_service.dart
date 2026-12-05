@@ -1,3 +1,4 @@
+import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:universal_io/io.dart';
@@ -21,6 +22,10 @@ class CoreDatabaseService {
 
   Database? _appDatabase;
   Database? _userDatabase;
+  bool _lastPendingSwapDeferred = false;
+
+  @visibleForTesting
+  static Future<bool> Function(DatabaseUpdateService)? applyPendingOverride;
 
   late final PokemonDao pokemonDao;
   late final UserDexDao userDexDao;
@@ -69,13 +74,17 @@ class CoreDatabaseService {
 
   /// Closes the active reference database handle, clears DAO caches, and
   /// reopens `pokedex.sqlite` (applying any staged `.pending` OTA update).
-  Future<void> reloadAppDatabase() async {
+  ///
+  /// Returns `true` if reopening completed without a deferred `.pending` swap,
+  /// or `false` if a staged update could not be applied (e.g. due to a lock).
+  Future<bool> reloadAppDatabase() async {
     if (_appDatabase != null && _appDatabase!.isOpen) {
       await _appDatabase!.close();
       _appDatabase = null;
     }
     pokemonDao.clearMemoryCache();
     await appDatabase;
+    return !_lastPendingSwapDeferred;
   }
 
   Future<Database> get userDatabase async {
@@ -102,11 +111,17 @@ class CoreDatabaseService {
 
   Future<Database> get appDatabase async {
     if (_appDatabase != null && _appDatabase!.isOpen) return _appDatabase!;
+    _lastPendingSwapDeferred = false;
     final updateService = createUpdateService();
     try {
       try {
-        await updateService.applyPendingUpdateIfPresent();
+        if (applyPendingOverride != null) {
+          await applyPendingOverride!(updateService);
+        } else {
+          await updateService.applyPendingUpdateIfPresent();
+        }
       } catch (e) {
+        _lastPendingSwapDeferred = true;
         onLog?.call('Deferred pending DB update swap due to lock/error: $e');
       }
       final path = appDatabasePath;

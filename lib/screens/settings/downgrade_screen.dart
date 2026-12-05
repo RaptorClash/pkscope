@@ -139,6 +139,8 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
     try {
       final latestCompat = manifest.latestCompatible(
         DatabaseUpdateService.supportedSchemaVersion,
+        minSupportedSchemaVersion:
+            DatabaseUpdateService.minSupportedSchemaVersion,
       );
       final isLatestCompat = latestCompat?.version == entry.version;
 
@@ -193,6 +195,8 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
   Future<void> _unpinToLatest(DbUpdateManifest manifest) async {
     final latestCompat = manifest.latestCompatible(
       DatabaseUpdateService.supportedSchemaVersion,
+      minSupportedSchemaVersion:
+          DatabaseUpdateService.minSupportedSchemaVersion,
     );
     if (latestCompat == null || _isApplyingDb) return;
     setState(() {
@@ -206,16 +210,25 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
       } else {
         final svc = await _getUpdateService();
         if (svc == null) return;
-        await svc.setPinnedVersion(null);
-        await svc.downloadAndStageVersion(
-          latestCompat,
-          onProgress: (p) {
-            if (mounted) setState(() => _downloadProgress = p);
-          },
-        );
-        applied = await DatabaseService.instance.reloadAppDatabase();
-        if (applied) {
-          _triggerDexRefreshIfMounted();
+        final current = await svc.loadLocalState();
+        final alreadyOnLatest =
+            current.activeVersion == latestCompat.version &&
+            (latestCompat.sha256Sqlite.isEmpty ||
+                current.activeSha256 == latestCompat.sha256Sqlite);
+        if (alreadyOnLatest) {
+          await svc.setPinnedVersion(null);
+        } else {
+          await svc.downloadAndStageVersion(
+            latestCompat,
+            onProgress: (p) {
+              if (mounted) setState(() => _downloadProgress = p);
+            },
+          );
+          await svc.setPinnedVersion(null);
+          applied = await DatabaseService.instance.reloadAppDatabase();
+          if (applied) {
+            _triggerDexRefreshIfMounted();
+          }
         }
       }
       final svc = await _getUpdateService();
@@ -572,6 +585,8 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
         final q = _searchQuery.trim().toLowerCase();
         final latestCompat = manifest?.latestCompatible(
           DatabaseUpdateService.supportedSchemaVersion,
+          minSupportedSchemaVersion:
+              DatabaseUpdateService.minSupportedSchemaVersion,
         );
 
         final entries = (manifest?.versions ?? const <DbVersionEntry>[]).where((
@@ -579,6 +594,8 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
         ) {
           final isCompat = entry.isCompatibleWith(
             DatabaseUpdateService.supportedSchemaVersion,
+            minSupportedSchemaVersion:
+                DatabaseUpdateService.minSupportedSchemaVersion,
           );
           if (_dbFilter == _DbVersionFilter.compatible && !isCompat) {
             return false;
@@ -616,6 +633,8 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
               ...entries.map((entry) {
                 final isCompat = entry.isCompatibleWith(
                   DatabaseUpdateService.supportedSchemaVersion,
+                  minSupportedSchemaVersion:
+                      DatabaseUpdateService.minSupportedSchemaVersion,
                 );
                 final isCurrent = _localState.activeVersion == entry.version;
                 final isLatestCompat =

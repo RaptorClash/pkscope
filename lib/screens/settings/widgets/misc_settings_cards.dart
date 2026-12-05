@@ -129,7 +129,11 @@ class _UpdatesCardState extends State<UpdatesCard> {
     if (_isApplyingDb || kIsWeb) return;
     setState(() => _isApplyingDb = true);
     try {
-      final versionLabel = _dbState.pendingVersion ?? '';
+      final versionLabel = _dbState.pendingVersion ??
+          t.db_update_bundled_label.replaceAll(
+            '{version}',
+            DatabaseService.currentAppDbVersion.toString(),
+          );
       final applied = await (widget.reloadAppDatabaseOverride?.call() ??
           DatabaseService.instance.reloadAppDatabase());
       try {
@@ -139,7 +143,7 @@ class _UpdatesCardState extends State<UpdatesCard> {
       } catch (_) {}
       await _refreshDbState();
       if (mounted) {
-        if (applied && _dbState.pendingVersion == null) {
+        if (applied && !_dbState.hasPendingAction) {
           NotificationHelper.showSuccess(
             t.db_update_applied_success.replaceAll(
               '{version}',
@@ -273,11 +277,11 @@ class _UpdatesCardState extends State<UpdatesCard> {
                         .replaceAll('{version}', activeLabel)
                         .replaceAll(
                           '{schema}',
-                          DatabaseUpdateService.supportedSchemaVersion.toString(),
+                          _dbState.activeSchemaVersion.toString(),
                         ),
                   ),
                 ),
-                if (_dbState.pendingVersion != null) ...[
+                if (_dbState.hasPendingAction) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                     child: Container(
@@ -298,7 +302,12 @@ class _UpdatesCardState extends State<UpdatesCard> {
                                 Text(
                                   t.db_update_ready_banner_title.replaceAll(
                                     '{version}',
-                                    _dbState.pendingVersion!,
+                                    _dbState.pendingVersion ??
+                                        t.db_update_bundled_label.replaceAll(
+                                          '{version}',
+                                          DatabaseService.currentAppDbVersion
+                                              .toString(),
+                                        ),
                                   ),
                                   style: theme.textTheme.labelLarge?.copyWith(
                                     fontWeight: FontWeight.bold,

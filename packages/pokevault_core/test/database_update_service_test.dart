@@ -941,6 +941,67 @@ void main() {
         },
       );
     });
+
+    test('CoreDatabaseService.reloadAppDatabase returns false when pending swap is deferred by lock and true when applied', () async {
+      final (sqliteV1, _, _, _) = await _buildTestDbAsset('CoreV1');
+      final (sqliteV2, gzV2, shaSqliteV2, shaGzV2) = await _buildTestDbAsset('CoreV2');
+      await File(p.join(dbDir.path, 'pokedex.sqlite')).writeAsBytes(sqliteV1);
+
+      final coreDb = CoreDatabaseService(
+        databaseDirectory: dbDir.path,
+        databaseFactory: databaseFactoryFfi,
+      );
+      addTearDown(() async {
+        CoreDatabaseService.applyPendingOverride = null;
+        await coreDb.close();
+      });
+
+      // Open V1 first so active DB is held open before staging V2
+      await coreDb.appDatabase;
+
+      final client = MockClient((req) async {
+        if (req.url.path.endsWith('pokedex-2026.12.05.sqlite.gz')) {
+          return http.Response.bytes(gzV2, 200);
+        }
+        return http.Response('not found', 404);
+      });
+      final updateService = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        httpClient: client,
+        databaseFactory: databaseFactoryFfi,
+      );
+      await updateService.downloadAndStageVersion(
+        DbVersionEntry(
+          version: '2026.12.05',
+          publishedAt: '2026-12-05T00:00:00Z',
+          schemaVersion: 1,
+          assetName: 'pokedex-2026.12.05.sqlite.gz',
+          downloadUrl: 'https://example.test/pokedex-2026.12.05.sqlite.gz',
+          sha256Gzip: shaGzV2,
+          sha256Sqlite: shaSqliteV2,
+          contentHash: 'h2',
+          sizeBytesGzip: gzV2.length,
+          sizeBytesSqlite: sqliteV2.length,
+        ),
+      );
+      updateService.dispose();
+
+      // Simulate Windows file lock during swap
+      CoreDatabaseService.applyPendingOverride = (_) async {
+        throw const FileSystemException('Simulated lock');
+      };
+      final deferred = await coreDb.reloadAppDatabase();
+      expect(deferred, isFalse);
+      expect(File(p.join(dbDir.path, 'pokedex.sqlite.pending')).existsSync(), isTrue);
+
+      // Clear lock simulation -> swap succeeds
+      CoreDatabaseService.applyPendingOverride = null;
+      final applied = await coreDb.reloadAppDatabase();
+      expect(applied, isTrue);
+      expect(File(p.join(dbDir.path, 'pokedex.sqlite.pending')).existsSync(), isFalse);
+      final rows = await (await coreDb.appDatabase).query('pokemon');
+      expect(rows.first['name_en'], 'CoreV2');
+    });
   });
 }
 

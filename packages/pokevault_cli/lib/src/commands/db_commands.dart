@@ -1,8 +1,12 @@
 import 'package:args/command_runner.dart';
 import 'package:pokevault_core/pokevault_core.dart';
+import 'package:universal_io/io.dart';
 import 'cli_commands.dart';
 
 class DbCommand extends Command<int> {
+  /// Test hook to simulate file locks during `applyPendingUpdateIfPresent`.
+  static Future<bool> Function(DatabaseUpdateService)?
+      applyPendingOverrideForTesting;
   @override
   final name = 'db';
   @override
@@ -42,7 +46,7 @@ class _DbStatusCommand extends BaseCliCommand {
         });
       } else {
         ctx.out.writeln(
-          'Active DB:    ${local.activeVersion} (schema v${DatabaseUpdateService.supportedSchemaVersion})',
+          'Active DB:    ${local.activeVersion} (schema v${local.activeSchemaVersion})',
         );
         ctx.out.writeln(
           'Auto-Update:  ${local.autoUpdateEnabled ? 'enabled' : 'disabled'}',
@@ -88,7 +92,11 @@ class _DbListCommand extends BaseCliCommand {
 
       final entries = manifest.versions.where((v) {
         if (!includeAll &&
-            !v.isCompatibleWith(DatabaseUpdateService.supportedSchemaVersion)) {
+            !v.isCompatibleWith(
+              DatabaseUpdateService.supportedSchemaVersion,
+              minSupportedSchemaVersion:
+                  DatabaseUpdateService.minSupportedSchemaVersion,
+            )) {
           return false;
         }
         if (q.isEmpty) return true;
@@ -154,7 +162,15 @@ class _DbUpdateCommand extends BaseCliCommand {
       }
       final check = await service.checkForUpdate();
       final target = check.availableVersion;
-      if (target == null) {
+      final pendingVer = check.localState.pendingVersion;
+      final hasApplyablePending =
+          target == null &&
+          pendingVer != null &&
+          pendingVer.isNotEmpty &&
+          (!check.isPinned || check.localState.pinnedVersion == pendingVer) &&
+          File(service.pendingDbPath).existsSync();
+
+      if (target == null && !hasApplyablePending) {
         final msg = check.isPinned
             ? 'Database is pinned to ${check.localState.pinnedVersion}. Pass --unpin to update.'
             : 'Pokédex database is already up to date (${check.localState.activeVersion}).';
@@ -170,19 +186,39 @@ class _DbUpdateCommand extends BaseCliCommand {
         return 0;
       }
 
-      await service.downloadAndStageVersion(target);
-      await service.applyPendingUpdateIfPresent();
+      if (target != null) {
+        await service.downloadAndStageVersion(target);
+      }
+      final targetVersion = target?.version ?? pendingVer!;
+      final applied = await _tryApplyPending(service);
       final updatedState = await service.loadLocalState();
 
       if (ctx.isJson() || (argResults?['json'] == true)) {
-        ctx.writeJson({
-          'updated': true,
-          'active_version': updatedState.activeVersion,
-        });
+        if (applied) {
+          ctx.writeJson({
+            'updated': true,
+            'applied': true,
+            'active_version': updatedState.activeVersion,
+          });
+        } else {
+          ctx.writeJson({
+            'updated': false,
+            'staged': true,
+            'applied': false,
+            'active_version': updatedState.activeVersion,
+            'pending_version': targetVersion,
+          });
+        }
       } else {
-        ctx.out.writeln(
-          '✓ Verified SHA-256 & quick_check. Updated Pokédex database to ${updatedState.activeVersion}.',
-        );
+        if (applied) {
+          ctx.out.writeln(
+            '✓ Verified SHA-256 & quick_check. Updated Pokédex database to ${updatedState.activeVersion}.',
+          );
+        } else {
+          ctx.out.writeln(
+            '✓ Verified SHA-256 & quick_check. Staged Pokédex database $targetVersion (locked by another process — will apply on next restart).',
+          );
+        }
       }
       return 0;
     } finally {
@@ -237,30 +273,61 @@ class _DbDowngradeCommand extends BaseCliCommand {
       }
       if (!entry.isCompatibleWith(
         DatabaseUpdateService.supportedSchemaVersion,
+        minSupportedSchemaVersion:
+            DatabaseUpdateService.minSupportedSchemaVersion,
       )) {
         ctx.err.writeln(
-          'Version "$targetVer" requires schema v${entry.schemaVersion} (app supports up to v${DatabaseUpdateService.supportedSchemaVersion}).',
+          'Version "$targetVer" requires schema v${entry.schemaVersion} (app supports v${DatabaseUpdateService.minSupportedSchemaVersion}..v${DatabaseUpdateService.supportedSchemaVersion}).',
         );
         return 1;
       }
 
       await service.downloadAndStageVersion(entry);
-      await service.applyPendingUpdateIfPresent();
       await service.setPinnedVersion(entry.version);
+      final applied = await _tryApplyPending(service);
+      final updatedState = await service.loadLocalState();
 
       if (ctx.isJson() || (argResults?['json'] == true)) {
-        ctx.writeJson({
-          'active_version': entry.version,
-          'pinned_version': entry.version,
-        });
+        if (applied) {
+          ctx.writeJson({
+            'active_version': updatedState.activeVersion,
+            'pinned_version': entry.version,
+            'applied': true,
+          });
+        } else {
+          ctx.writeJson({
+            'active_version': updatedState.activeVersion,
+            'pinned_version': entry.version,
+            'staged': true,
+            'applied': false,
+            'pending_version': entry.version,
+          });
+        }
       } else {
-        ctx.out.writeln(
-          '✓ Verified SHA-256 & quick_check. Switched Pokédex database to ${entry.version} (pinned).',
-        );
+        if (applied) {
+          ctx.out.writeln(
+            '✓ Verified SHA-256 & quick_check. Switched Pokédex database to ${entry.version} (pinned).',
+          );
+        } else {
+          ctx.out.writeln(
+            '✓ Verified SHA-256 & quick_check. Staged Pokédex database ${entry.version} (pinned; locked by another process — will apply on next restart).',
+          );
+        }
       }
       return 0;
     } finally {
       service.dispose();
     }
+  }
+}
+
+Future<bool> _tryApplyPending(DatabaseUpdateService service) async {
+  try {
+    if (DbCommand.applyPendingOverrideForTesting != null) {
+      return await DbCommand.applyPendingOverrideForTesting!(service);
+    }
+    return await service.applyPendingUpdateIfPresent();
+  } catch (_) {
+    return false;
   }
 }

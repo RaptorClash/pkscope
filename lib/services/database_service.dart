@@ -171,6 +171,14 @@ class DatabaseService {
 
       final path = await DatabasePathHelper.resolveDatabasePath('pokedex.sqlite');
       await _deleteWalFiles(path);
+      if (updateService != null) {
+        final bakFile = File(updateService.backupDbPath);
+        if (await bakFile.exists()) {
+          try {
+            await bakFile.delete();
+          } catch (_) {}
+        }
+      }
 
       final bytes = loadAssetBytesOverride != null
           ? Uint8List.fromList(await loadAssetBytesOverride())
@@ -267,6 +275,12 @@ class DatabaseService {
             if (await pendingFile.exists()) {
               try {
                 await pendingFile.delete();
+              } catch (_) {}
+            }
+            final bakFile = File(updateService.backupDbPath);
+            if (await bakFile.exists()) {
+              try {
+                await bakFile.delete();
               } catch (_) {}
             }
           }

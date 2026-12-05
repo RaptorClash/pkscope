@@ -28,6 +28,7 @@ class TuiApp {
   final TuiPixelArtMode? pixelArtOverride;
   final Uri? overrideApiUri;
   final String? overrideToken;
+  final String? dbManifestUrlOverride;
   final void Function(String ansiOutput)? onAnsiFrame;
   final void Function(bool enabled)? onMouseModeChanged;
 
@@ -90,6 +91,7 @@ class TuiApp {
     this.pixelArtOverride,
     this.overrideApiUri,
     this.overrideToken,
+    this.dbManifestUrlOverride,
     this.onAnsiFrame,
     this.onMouseModeChanged,
     int width = 100,
@@ -121,7 +123,10 @@ class TuiApp {
   }
 
   Future<void> _checkAndApplyDbUpdate() async {
-    final updateService = _liveSync.dbService.createUpdateService();
+    final updateService = _liveSync.dbService.createUpdateService(
+      manifestUrl:
+          dbManifestUrlOverride ?? DatabaseUpdateService.defaultManifestUrl,
+    );
     _setStatus('Checking Pokédex DB...');
     render();
     try {
@@ -140,11 +145,16 @@ class TuiApp {
       _setStatus('Downloading DB ${target.version}...');
       render();
       await updateService.downloadAndStageVersion(target);
-      await _liveSync.dbService.reloadAppDatabase();
-      _catalog = [];
-      _dexOrders = {};
-      await reloadData(redraw: false);
-      _setStatus('✓ Pokédex DB updated to ${target.version}');
+      final applied = await _liveSync.dbService.reloadAppDatabase();
+      if (applied) {
+        _catalog = [];
+        _dexOrders = {};
+        await reloadData(redraw: false);
+        _setStatus('✓ Pokédex DB updated to ${target.version}');
+      } else {
+        _dbState = await updateService.loadLocalState();
+        _setStatus('DB ${target.version} staged — restart to apply (locked)');
+      }
       render();
     } catch (e) {
       _setStatus('DB update failed: $e');

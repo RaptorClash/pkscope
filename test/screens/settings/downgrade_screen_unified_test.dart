@@ -459,4 +459,210 @@ void main() {
     expect(find.text(t.db_update_apply_deferred_lock), findsOneWidget);
     expect(find.textContaining('erfolgreich auf'), findsNothing);
   });
+
+  testWidgets('DowngradeScreen unpin skips download when already on latestCompat and preserves pin on download failure', (tester) async {
+    var downloadRequests = 0;
+
+    final mockClient = MockClient((req) async {
+      if (req.url.path.endsWith('/manifest.json')) {
+        return http.Response(
+          jsonEncode({
+            'manifest_version': 1,
+            'schema_version': 1,
+            'latest_version': '2026.12.12',
+            'checked_at': '2026-12-12T03:00:00Z',
+            'versions': [
+              {
+                'version': '2026.12.12',
+                'published_at': '2026-12-12T03:00:00Z',
+                'schema_version': 1,
+                'asset_name': 'new.gz',
+                'download_url': 'https://example.test/new.gz',
+                'sha256_gzip': 'g1',
+                'sha256_sqlite': 's1',
+                'content_hash': 'h1',
+                'size_bytes_gzip': 100,
+                'size_bytes_sqlite': 200,
+              },
+              {
+                'version': '2026.12.01',
+                'published_at': '2026-12-01T03:00:00Z',
+                'schema_version': 1,
+                'asset_name': 'old.gz',
+                'download_url': 'https://example.test/old.gz',
+                'sha256_gzip': 'g0',
+                'sha256_sqlite': 's0',
+                'content_hash': 'h0',
+                'size_bytes_gzip': 100,
+                'size_bytes_sqlite': 200,
+              },
+            ],
+          }),
+          200,
+        );
+      }
+      downloadRequests++;
+      return http.Response('Network failure', 503);
+    });
+
+    final svc = DatabaseUpdateService(
+      databaseDirectory: tempDir.path,
+      httpClient: mockClient,
+      databaseFactory: databaseFactoryFfi,
+      manifestUrl: 'https://example.test/manifest.json',
+    );
+
+    // Case 1: Pinned to older 2026.12.01, download fails -> pin MUST remain intact!
+    await tester.runAsync(
+      () => svc.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: '2026.12.01',
+          activeSha256: 's0',
+          pinnedVersion: '2026.12.01',
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          scaffoldMessengerKey: NotificationHelper.scaffoldMessengerKey,
+          home: DowngradeScreen(
+            initialTab: 1,
+            updateServiceOverride: svc,
+            fetchReleasesOverride: () async => [],
+          ),
+        ),
+      ),
+    );
+
+    Future<void> waitForInitialLoad() async {
+      for (var i = 0; i < 40; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+        await tester.pump();
+        if (find.byType(CircularProgressIndicator).evaluate().isEmpty &&
+            find.text(t.versions_action_unpin).evaluate().isNotEmpty) {
+          break;
+        }
+      }
+      await tester.pumpAndSettle();
+    }
+
+    await waitForInitialLoad();
+
+    await tester.tap(find.text(t.versions_action_unpin));
+    await tester.pump();
+    for (var i = 0; i < 30; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pump();
+      if (find.byType(LinearProgressIndicator).evaluate().isEmpty) break;
+    }
+    await tester.pumpAndSettle();
+
+    expect(downloadRequests, 1);
+    final afterFailState = await tester.runAsync(() => svc.loadLocalState());
+    expect(afterFailState?.pinnedVersion, '2026.12.01');
+
+    // Case 2: Pinned to 2026.12.12 (already on latestCompat) -> skips download & clears pin
+    await tester.runAsync(
+      () => svc.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: '2026.12.12',
+          activeSha256: 's1',
+          pinnedVersion: '2026.12.12',
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          scaffoldMessengerKey: NotificationHelper.scaffoldMessengerKey,
+          home: DowngradeScreen(
+            key: UniqueKey(),
+            initialTab: 1,
+            updateServiceOverride: svc,
+            fetchReleasesOverride: () async => [],
+          ),
+        ),
+      ),
+    );
+    await waitForInitialLoad();
+
+    final downloadsBefore = downloadRequests;
+    await tester.tap(find.text(t.versions_action_unpin));
+    await tester.pump();
+    for (var i = 0; i < 30; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pump();
+      if (find.byType(LinearProgressIndicator).evaluate().isEmpty) break;
+    }
+    await tester.pumpAndSettle();
+
+    expect(downloadRequests, downloadsBefore);
+    final afterSkipState = await tester.runAsync(() => svc.loadLocalState());
+    expect(afterSkipState?.pinnedVersion, isNull);
+  });
+
+  testWidgets('UpdatesCard displays activeSchemaVersion and shows Apply banner for pendingResetToBundled', (tester) async {
+    final cardService = DatabaseUpdateService(
+      databaseDirectory: tempDir.path,
+      databaseFactory: databaseFactoryFfi,
+    );
+    await tester.runAsync(
+      () => cardService.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: '2026.12.01',
+          activeSchemaVersion: 2,
+          pendingResetToBundled: true,
+        ),
+      ),
+    );
+
+    var reloadCalled = false;
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          scaffoldMessengerKey: NotificationHelper.scaffoldMessengerKey,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: UpdatesCard(
+                updateServiceOverride: cardService,
+                reloadAppDatabaseOverride: () async {
+                  reloadCalled = true;
+                  await cardService.markBundledActive(clearPending: true);
+                  return true;
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 40; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pump();
+      if (find.textContaining('Schema v2').evaluate().isNotEmpty) break;
+    }
+    await tester.pumpAndSettle();
+
+    // Must show activeSchemaVersion (Schema v2), not supportedSchemaVersion (v1)
+    expect(find.textContaining('Schema v2'), findsOneWidget);
+    // Must show Apply now banner even though pendingVersion is null (pendingResetToBundled is true)
+    expect(find.text(t.db_update_apply_now), findsOneWidget);
+
+    await tester.ensureVisible(find.text(t.db_update_apply_now));
+    await tester.tap(find.text(t.db_update_apply_now));
+    await tester.pump();
+    for (var i = 0; i < 30; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pump();
+      if (reloadCalled && find.text(t.db_update_apply_now).evaluate().isEmpty) break;
+    }
+    await tester.pumpAndSettle();
+
+    expect(reloadCalled, isTrue);
+    expect(find.text(t.db_update_apply_now), findsNothing);
+    expect(find.textContaining('erfolgreich auf'), findsOneWidget);
+  });
 }
