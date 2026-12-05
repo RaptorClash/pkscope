@@ -2622,5 +2622,19 @@
   "versions_db_switched": "数据库 {version} 已验证并激活。",
   "versions_db_unpinned": "固定已解除 — 已更新到最新兼容数据库 ({version})。",
   "recovery_reset_bundled_db": "重置为附带的应用数据库（离线）",
-  "recovery_reset_bundled_db_done": "已恢复附带的应用程序数据库。点击重试。"
+  "recovery_reset_bundled_db_done": "已恢复附带的应用程序数据库。点击重试。",
+  "db_update_pinned_notice": "数据库已固定在 {version} — 若要更新不同版本，请解锁。",
+  "db_update_apply_deferred_lock": "数据库当前被锁定（例如通过 CLI/TUI）——更新将在下一次重启时应用。",
+  "db_diff_initial": "初始OTA快照",
+  "db_diff_corrections": "数据更正（行数不变）",
+  "db_diff_table_pokemon": "宝可梦",
+  "db_diff_table_forms": "形态",
+  "db_diff_table_ribbons": "徽带/标志",
+  "db_diff_table_encounters": "遭遇",
+  "db_diff_table_pokemon_moves": "攻击条目",
+  "db_diff_table_shiny_locks": "闪光锁",
+  "db_diff_table_matching_balls": "合法球",
+  "db_diff_table_abilities": "技能",
+  "db_diff_table_moves": "攻击",
+  "db_diff_table_evolutions": "开发链"
 }

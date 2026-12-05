@@ -622,7 +622,7 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_guide_short_bw => 'B/W';
 	@override String get shiny_guide_short_b2w2 => 'B2/W2';
 	@override String get shiny_guide_short_sm => 'S/M';
-	@override String get shiny_guide_short_usum => 'US/UM';
+	@override String get shiny_guide_short_usum => 'США/УМ';
 	@override String get shiny_hunt_methods_soon => 'Другие методы охоты будут добавлены в будущем.';
 	@override String get shiny_guide_missing_note => 'Примечание. Если поколение не указано, на покемонов там нельзя регулярно охотиться/разводить как Шайни (или методы охоты будут добавлены в будущих обновлениях).';
 	@override String get shiny_odd_egg_title => 'Странное яйцо (Покемон Кристалл)';
@@ -2630,6 +2630,20 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get versions_db_unpinned => 'Закрепление снято — обновлено до последней совместимой базы данных ({version}).';
 	@override String get recovery_reset_bundled_db => 'Сбросить до встроенной БД (Офлайн)';
 	@override String get recovery_reset_bundled_db_done => 'Встроенная база данных приложения восстановлена. Нажмите «Повторить».';
+	@override String get db_update_pinned_notice => 'База данных закреплена на {version} — чтобы обновить, разблокируйте ее в версиях.';
+	@override String get db_update_apply_deferred_lock => 'База данных в данный момент заблокирована (например, через CLI/TUI) — обновление будет применено при следующей перезагрузке.';
+	@override String get db_diff_initial => 'Начальный OTA-снимок';
+	@override String get db_diff_corrections => 'Корректировка данных (количество строк не изменилось)';
+	@override String get db_diff_table_pokemon => 'Покемон';
+	@override String get db_diff_table_forms => 'Формы';
+	@override String get db_diff_table_ribbons => 'Ленты/знаки';
+	@override String get db_diff_table_encounters => 'встречи';
+	@override String get db_diff_table_pokemon_moves => 'Записи атак';
+	@override String get db_diff_table_shiny_locks => 'Блестящие локоны';
+	@override String get db_diff_table_matching_balls => 'Легальные Шары';
+	@override String get db_diff_table_abilities => 'Способности';
+	@override String get db_diff_table_moves => 'Атаки';
+	@override String get db_diff_table_evolutions => 'Эволюционные цепочки';
 }
 
 // Path: cli_api
@@ -3260,7 +3274,7 @@ extension on TranslationsRu {
 			'shiny_guide_short_bw' => 'B/W',
 			'shiny_guide_short_b2w2' => 'B2/W2',
 			'shiny_guide_short_sm' => 'S/M',
-			'shiny_guide_short_usum' => 'US/UM',
+			'shiny_guide_short_usum' => 'США/УМ',
 			'shiny_hunt_methods_soon' => 'Другие методы охоты будут добавлены в будущем.',
 			'shiny_guide_missing_note' => 'Примечание. Если поколение не указано, на покемонов там нельзя регулярно охотиться/разводить как Шайни (или методы охоты будут добавлены в будущих обновлениях).',
 			'shiny_odd_egg_title' => 'Странное яйцо (Покемон Кристалл)',
@@ -5301,6 +5315,20 @@ extension on TranslationsRu {
 			'versions_db_unpinned' => 'Закрепление снято — обновлено до последней совместимой базы данных ({version}).',
 			'recovery_reset_bundled_db' => 'Сбросить до встроенной БД (Офлайн)',
 			'recovery_reset_bundled_db_done' => 'Встроенная база данных приложения восстановлена. Нажмите «Повторить».',
+			'db_update_pinned_notice' => 'База данных закреплена на {version} — чтобы обновить, разблокируйте ее в версиях.',
+			'db_update_apply_deferred_lock' => 'База данных в данный момент заблокирована (например, через CLI/TUI) — обновление будет применено при следующей перезагрузке.',
+			'db_diff_initial' => 'Начальный OTA-снимок',
+			'db_diff_corrections' => 'Корректировка данных (количество строк не изменилось)',
+			'db_diff_table_pokemon' => 'Покемон',
+			'db_diff_table_forms' => 'Формы',
+			'db_diff_table_ribbons' => 'Ленты/знаки',
+			'db_diff_table_encounters' => 'встречи',
+			'db_diff_table_pokemon_moves' => 'Записи атак',
+			'db_diff_table_shiny_locks' => 'Блестящие локоны',
+			'db_diff_table_matching_balls' => 'Легальные Шары',
+			'db_diff_table_abilities' => 'Способности',
+			'db_diff_table_moves' => 'Атаки',
+			'db_diff_table_evolutions' => 'Эволюционные цепочки',
 			_ => null,
 		};
 	}

@@ -36,9 +36,17 @@ class DbUpdateCheckResult {
 /// Pure-Dart service managing Over-the-Air (OTA) `pokedex.sqlite` updates,
 /// cryptographic verification, atomic swaps, rollbacks, and Cloud-Sync pins.
 class DatabaseUpdateService {
+  static const int minSupportedSchemaVersion = 1;
   static const int supportedSchemaVersion = 1;
   static const String defaultManifestUrl =
       'https://github.com/RaptorClash/pokevault/releases/download/data-latest/manifest.json';
+
+  static final Map<String, Future<void>> _stateLocks = {};
+  static final Map<String, Future<void>> _downloadLocks = {};
+
+  static bool isSchemaCompatible(int schemaVersion) =>
+      schemaVersion >= minSupportedSchemaVersion &&
+      schemaVersion <= supportedSchemaVersion;
 
   static const String stateFileName = 'db_update_state.json';
   static const String activeDbFileName = 'pokedex.sqlite';
@@ -85,7 +93,29 @@ class DatabaseUpdateService {
     }
   }
 
-  Future<DbUpdateLocalState> loadLocalState() async {
+  String get _lockKey =>
+      databaseDirectory.isEmpty ? '' : p.normalize(databaseDirectory).toLowerCase();
+
+  Future<T> _runWithLock<T>(
+    Map<String, Future<void>> lockMap,
+    Future<T> Function() action,
+  ) {
+    final key = _lockKey;
+    final previous = lockMap[key] ?? Future<void>.value();
+    final done = Completer<void>();
+    lockMap[key] = previous.whenComplete(() => done.future);
+    return previous.then((_) => action()).whenComplete(() {
+      if (!done.isCompleted) done.complete();
+    });
+  }
+
+  Future<T> _runStateLocked<T>(Future<T> Function() action) =>
+      _runWithLock(_stateLocks, action);
+
+  Future<T> _runDownloadLocked<T>(Future<T> Function() action) =>
+      _runWithLock(_downloadLocks, action);
+
+  Future<DbUpdateLocalState> _loadLocalStateUnlocked() async {
     if (databaseDirectory.isEmpty) return const DbUpdateLocalState();
     final file = File(stateFilePath);
     if (!await file.exists()) return const DbUpdateLocalState();
@@ -101,7 +131,7 @@ class DatabaseUpdateService {
     return const DbUpdateLocalState();
   }
 
-  Future<void> saveLocalState(DbUpdateLocalState state) async {
+  Future<void> _saveLocalStateUnlocked(DbUpdateLocalState state) async {
     if (databaseDirectory.isEmpty) return;
     final dir = Directory(databaseDirectory);
     if (!await dir.exists()) {
@@ -113,6 +143,12 @@ class DatabaseUpdateService {
     );
     await tmp.rename(stateFilePath);
   }
+
+  Future<DbUpdateLocalState> loadLocalState() =>
+      _runStateLocked(_loadLocalStateUnlocked);
+
+  Future<void> saveLocalState(DbUpdateLocalState state) =>
+      _runStateLocked(() => _saveLocalStateUnlocked(state));
 
   /// Fetches and parses remote `manifest.json` with a 15-second timeout.
   Future<DbUpdateManifest> fetchManifest() async {
@@ -144,11 +180,14 @@ class DatabaseUpdateService {
     bool skipFailedVersion = false,
   }) async {
     final manifest = await fetchManifest();
-    var local = await loadLocalState();
-    local = local.copyWith(
-      lastCheckedAt: DateTime.now().toUtc().toIso8601String(),
-    );
-    await saveLocalState(local);
+    final local = await _runStateLocked(() async {
+      final fresh = await _loadLocalStateUnlocked();
+      final updated = fresh.copyWith(
+        lastCheckedAt: DateTime.now().toUtc().toIso8601String(),
+      );
+      await _saveLocalStateUnlocked(updated);
+      return updated;
+    });
 
     final pin = ignorePin ? null : local.pinnedVersion;
     if (pin != null && pin.isNotEmpty) {
@@ -171,7 +210,10 @@ class DatabaseUpdateService {
           local.failedVersion == target.version;
       final needsTarget =
           target != null &&
-          target.isCompatibleWith(supportedSchemaVersion) &&
+          target.isCompatibleWith(
+            supportedSchemaVersion,
+            minSupportedSchemaVersion: minSupportedSchemaVersion,
+          ) &&
           !alreadyPending &&
           !isFailed &&
           (local.activeVersion != target.version ||
@@ -185,7 +227,10 @@ class DatabaseUpdateService {
       );
     }
 
-    final latest = manifest.latestCompatible(supportedSchemaVersion);
+    final latest = manifest.latestCompatible(
+      supportedSchemaVersion,
+      minSupportedSchemaVersion: minSupportedSchemaVersion,
+    );
     if (latest == null) {
       return DbUpdateCheckResult(
         manifest: manifest,
@@ -221,122 +266,130 @@ class DatabaseUpdateService {
     DbVersionEntry entry, {
     void Function(double progress)? onProgress,
     Duration streamTimeout = const Duration(seconds: 45),
-  }) async {
-    if (!entry.isCompatibleWith(supportedSchemaVersion)) {
-      throw DbUpdateException(
-        'Database version ${entry.version} requires schema v${entry.schemaVersion} (app supports up to v$supportedSchemaVersion)',
-      );
-    }
-    final expectedGzSha = entry.sha256Gzip.trim();
-    final expectedSqliteSha = entry.sha256Sqlite.trim();
-    if (expectedGzSha.isEmpty || expectedSqliteSha.isEmpty) {
-      throw DbUpdateException(
-        'Manifest entry ${entry.version} is missing required SHA-256 checksums',
-      );
-    }
-
-    final dir = Directory(databaseDirectory);
-    if (!await dir.exists()) {
-      await dir.create(recursive: true);
-    }
-
-    final tmpGzFile = File(tempGzPath);
-    final stagedPendingTmp = File('$pendingDbPath.tmp');
-    final stagedPending = File(pendingDbPath);
-
-    try {
-      final req = http.Request('GET', Uri.parse(entry.downloadUrl));
-      final streamed = await _client
-          .send(req)
-          .timeout(const Duration(seconds: 30));
-      if (streamed.statusCode != 200) {
+  }) {
+    return _runDownloadLocked(() async {
+      if (!entry.isCompatibleWith(
+        supportedSchemaVersion,
+        minSupportedSchemaVersion: minSupportedSchemaVersion,
+      )) {
         throw DbUpdateException(
-          'Asset download failed with HTTP ${streamed.statusCode}',
+          'Database version ${entry.version} requires schema v${entry.schemaVersion} (app supports v$minSupportedSchemaVersion..v$supportedSchemaVersion)',
+        );
+      }
+      final expectedGzSha = entry.sha256Gzip.trim();
+      final expectedSqliteSha = entry.sha256Sqlite.trim();
+      if (expectedGzSha.isEmpty || expectedSqliteSha.isEmpty) {
+        throw DbUpdateException(
+          'Manifest entry ${entry.version} is missing required SHA-256 checksums',
         );
       }
 
-      final totalBytes = streamed.contentLength ?? entry.sizeBytesGzip;
-      var receivedBytes = 0;
-      final gzDigestSink = _DigestSink();
-      final gzHashInput = sha256.startChunkedConversion(gzDigestSink);
-      final gzSink = tmpGzFile.openWrite();
+      final dir = Directory(databaseDirectory);
+      if (!await dir.exists()) {
+        await dir.create(recursive: true);
+      }
+
+      final tmpGzFile = File(tempGzPath);
+      final stagedPendingTmp = File('$pendingDbPath.tmp');
+      final stagedPending = File(pendingDbPath);
+
       try {
-        await for (final chunk in streamed.stream.timeout(streamTimeout)) {
-          gzSink.add(chunk);
-          gzHashInput.add(chunk);
-          receivedBytes += chunk.length;
-          if (totalBytes > 0) {
-            onProgress?.call((receivedBytes / totalBytes).clamp(0.0, 1.0));
+        final req = http.Request('GET', Uri.parse(entry.downloadUrl));
+        final streamed = await _client
+            .send(req)
+            .timeout(const Duration(seconds: 30));
+        if (streamed.statusCode != 200) {
+          throw DbUpdateException(
+            'Asset download failed with HTTP ${streamed.statusCode}',
+          );
+        }
+
+        final totalBytes = streamed.contentLength ?? entry.sizeBytesGzip;
+        var receivedBytes = 0;
+        final gzDigestSink = _DigestSink();
+        final gzHashInput = sha256.startChunkedConversion(gzDigestSink);
+        final gzSink = tmpGzFile.openWrite();
+        try {
+          await for (final chunk in streamed.stream.timeout(streamTimeout)) {
+            gzSink.add(chunk);
+            gzHashInput.add(chunk);
+            receivedBytes += chunk.length;
+            if (totalBytes > 0) {
+              onProgress?.call((receivedBytes / totalBytes).clamp(0.0, 1.0));
+            }
           }
+          await gzSink.flush();
+        } finally {
+          gzHashInput.close();
+          await gzSink.close();
         }
-        await gzSink.flush();
-      } finally {
-        gzHashInput.close();
-        await gzSink.close();
-      }
 
-      final actualGzHash = gzDigestSink.value.toString();
-      if (actualGzHash.toLowerCase() != expectedGzSha.toLowerCase()) {
-        throw DbUpdateException(
-          'GZip SHA-256 mismatch for ${entry.version} (expected $expectedGzSha, got $actualGzHash)',
-        );
-      }
-
-      final sqliteDigestSink = _DigestSink();
-      final sqliteHashInput = sha256.startChunkedConversion(sqliteDigestSink);
-      final sqliteSink = stagedPendingTmp.openWrite();
-      try {
-        await for (final chunk
-            in tmpGzFile.openRead().transform(gzip.decoder)) {
-          sqliteSink.add(chunk);
-          sqliteHashInput.add(chunk);
+        final actualGzHash = gzDigestSink.value.toString();
+        if (actualGzHash.toLowerCase() != expectedGzSha.toLowerCase()) {
+          throw DbUpdateException(
+            'GZip SHA-256 mismatch for ${entry.version} (expected $expectedGzSha, got $actualGzHash)',
+          );
         }
-        await sqliteSink.flush();
-      } catch (e) {
-        if (e is DbUpdateException) rethrow;
-        throw DbUpdateException('Failed to decompress GZip archive: $e');
+
+        final sqliteDigestSink = _DigestSink();
+        final sqliteHashInput = sha256.startChunkedConversion(sqliteDigestSink);
+        final sqliteSink = stagedPendingTmp.openWrite();
+        try {
+          await for (final chunk
+              in tmpGzFile.openRead().transform(gzip.decoder)) {
+            sqliteSink.add(chunk);
+            sqliteHashInput.add(chunk);
+          }
+          await sqliteSink.flush();
+        } catch (e) {
+          if (e is DbUpdateException) rethrow;
+          throw DbUpdateException('Failed to decompress GZip archive: $e');
+        } finally {
+          sqliteHashInput.close();
+          await sqliteSink.close();
+        }
+
+        final actualSqliteHash = sqliteDigestSink.value.toString();
+        if (actualSqliteHash.toLowerCase() != expectedSqliteSha.toLowerCase()) {
+          throw DbUpdateException(
+            'SQLite SHA-256 mismatch for ${entry.version} (expected $expectedSqliteSha, got $actualSqliteHash)',
+          );
+        }
+
+        // Verify SQLite integrity before promoting to .pending
+        await _verifySqliteQuickCheck(stagedPendingTmp.path);
+
+        if (await stagedPending.exists()) {
+          await stagedPending.delete();
+        }
+        await stagedPendingTmp.rename(pendingDbPath);
+
+        await _runStateLocked(() async {
+          final local = await _loadLocalStateUnlocked();
+          await _saveLocalStateUnlocked(
+            local.copyWith(
+              pendingVersion: entry.version,
+              pendingSha256: actualSqliteHash,
+              pendingSchemaVersion: entry.schemaVersion,
+              pendingResetToBundled: false,
+              clearFailedVersion: true,
+            ),
+          );
+        });
+        onProgress?.call(1.0);
       } finally {
-        sqliteHashInput.close();
-        await sqliteSink.close();
+        if (await tmpGzFile.exists()) {
+          try {
+            await tmpGzFile.delete();
+          } catch (_) {}
+        }
+        if (await stagedPendingTmp.exists()) {
+          try {
+            await stagedPendingTmp.delete();
+          } catch (_) {}
+        }
       }
-
-      final actualSqliteHash = sqliteDigestSink.value.toString();
-      if (actualSqliteHash.toLowerCase() != expectedSqliteSha.toLowerCase()) {
-        throw DbUpdateException(
-          'SQLite SHA-256 mismatch for ${entry.version} (expected $expectedSqliteSha, got $actualSqliteHash)',
-        );
-      }
-
-      // Verify SQLite integrity before promoting to .pending
-      await _verifySqliteQuickCheck(stagedPendingTmp.path);
-
-      if (await stagedPending.exists()) {
-        await stagedPending.delete();
-      }
-      await stagedPendingTmp.rename(pendingDbPath);
-
-      final local = await loadLocalState();
-      await saveLocalState(
-        local.copyWith(
-          pendingVersion: entry.version,
-          pendingSha256: actualSqliteHash,
-          pendingResetToBundled: false,
-          clearFailedVersion: true,
-        ),
-      );
-      onProgress?.call(1.0);
-    } finally {
-      if (await tmpGzFile.exists()) {
-        try {
-          await tmpGzFile.delete();
-        } catch (_) {}
-      }
-      if (await stagedPendingTmp.exists()) {
-        try {
-          await stagedPendingTmp.delete();
-        } catch (_) {}
-      }
-    }
+    });
   }
 
   Future<void> _verifySqliteQuickCheck(String sqlitePath) async {
@@ -369,7 +422,7 @@ class DatabaseUpdateService {
 
   /// Atomically swaps `pokedex.sqlite.pending` into `pokedex.sqlite`, keeping `.bak`.
   /// Must be called while no database connection holds `pokedex.sqlite` open.
-  Future<bool> applyPendingUpdateIfPresent() async {
+  Future<bool> applyPendingUpdateIfPresent() => _runStateLocked(() async {
     final pendingFile = File(pendingDbPath);
     if (!await pendingFile.exists()) return false;
 
@@ -394,25 +447,29 @@ class DatabaseUpdateService {
       rethrow;
     }
 
-    final local = await loadLocalState();
-    await saveLocalState(
+    final local = await _loadLocalStateUnlocked();
+    await _saveLocalStateUnlocked(
       local.copyWith(
         previousVersion: local.activeVersion,
         previousSha256: local.activeSha256,
         clearPreviousSha256: local.activeSha256 == null,
+        previousSchemaVersion: local.activeSchemaVersion,
         activeVersion: local.pendingVersion ?? local.activeVersion,
         activeSha256: local.pendingSha256,
+        activeSchemaVersion:
+            local.pendingSchemaVersion ?? supportedSchemaVersion,
         clearPendingVersion: true,
         clearPendingSha256: true,
+        clearPendingSchemaVersion: true,
         pendingResetToBundled: false,
         clearFailedVersion: true,
       ),
     );
     return true;
-  }
+  });
 
   /// Restores `pokedex.sqlite.bak` if present (used when opening an OTA DB fails).
-  Future<bool> rollbackFromBackupIfNeeded() async {
+  Future<bool> rollbackFromBackupIfNeeded() => _runStateLocked(() async {
     final backupFile = File(backupDbPath);
     if (!await backupFile.exists()) return false;
 
@@ -423,87 +480,108 @@ class DatabaseUpdateService {
     }
     await backupFile.rename(activeDbPath);
 
-    final local = await loadLocalState();
+    final local = await _loadLocalStateUnlocked();
     final brokenVersion =
         local.activeVersion != DbUpdateLocalState.bundledVersionId
             ? local.activeVersion
             : null;
     final restoredVersion =
         local.previousVersion ?? DbUpdateLocalState.bundledVersionId;
-    await saveLocalState(
+    final restoredSchema =
+        local.previousSchemaVersion ?? supportedSchemaVersion;
+    await _saveLocalStateUnlocked(
       local.copyWith(
         activeVersion: restoredVersion,
         activeSha256: local.previousSha256,
         clearActiveSha256: local.previousSha256 == null,
+        activeSchemaVersion: restoredSchema,
         clearPreviousVersion: true,
         clearPreviousSha256: true,
+        clearPreviousSchemaVersion: true,
         clearPendingVersion: true,
         clearPendingSha256: true,
+        clearPendingSchemaVersion: true,
         pendingResetToBundled: false,
         failedVersion: brokenVersion,
         clearFailedVersion: brokenVersion == null,
       ),
     );
     return true;
-  }
+  });
 
   /// Marks the local database to be reset to the bundled asset on next init/reload.
-  Future<void> stageResetToBundled({bool pinBundled = true}) async {
-    final pendingFile = File(pendingDbPath);
-    if (await pendingFile.exists()) {
-      await pendingFile.delete();
-    }
-    final local = await loadLocalState();
-    await saveLocalState(
-      local.copyWith(
-        clearPendingVersion: true,
-        clearPendingSha256: true,
-        pendingResetToBundled: true,
-        pinnedVersion: pinBundled ? DbUpdateLocalState.bundledVersionId : null,
-        clearPinnedVersion: !pinBundled,
-        prefsUpdatedAtMs: DateTime.now().millisecondsSinceEpoch,
-      ),
-    );
-  }
+  Future<void> stageResetToBundled({bool pinBundled = true}) =>
+      _runStateLocked(() async {
+        final pendingFile = File(pendingDbPath);
+        if (await pendingFile.exists()) {
+          await pendingFile.delete();
+        }
+        final local = await _loadLocalStateUnlocked();
+        await _saveLocalStateUnlocked(
+          local.copyWith(
+            clearPendingVersion: true,
+            clearPendingSha256: true,
+            clearPendingSchemaVersion: true,
+            pendingResetToBundled: true,
+            pinnedVersion:
+                pinBundled ? DbUpdateLocalState.bundledVersionId : null,
+            clearPinnedVersion: !pinBundled,
+            prefsUpdatedAtMs: DateTime.now().millisecondsSinceEpoch,
+          ),
+        );
+      });
 
-  Future<void> markBundledActive({bool clearPending = true}) async {
-    final local = await loadLocalState();
-    await saveLocalState(
-      local.copyWith(
-        activeVersion: DbUpdateLocalState.bundledVersionId,
-        clearActiveSha256: true,
-        clearPreviousVersion: true,
-        clearPreviousSha256: true,
-        clearPendingVersion: clearPending,
-        clearPendingSha256: clearPending,
-        pendingResetToBundled: false,
-      ),
-    );
-  }
+  Future<void> markBundledActive({
+    bool clearPending = true,
+    bool clearIncompatiblePin = false,
+  }) =>
+      _runStateLocked(() async {
+        final local = await _loadLocalStateUnlocked();
+        await _saveLocalStateUnlocked(
+          local.copyWith(
+            activeVersion: DbUpdateLocalState.bundledVersionId,
+            clearActiveSha256: true,
+            activeSchemaVersion: supportedSchemaVersion,
+            clearPreviousVersion: true,
+            clearPreviousSha256: true,
+            clearPreviousSchemaVersion: true,
+            clearPendingVersion: clearPending,
+            clearPendingSha256: clearPending,
+            clearPendingSchemaVersion: clearPending,
+            pendingResetToBundled: false,
+            clearPinnedVersion: clearIncompatiblePin,
+            prefsUpdatedAtMs: clearIncompatiblePin
+                ? DateTime.now().millisecondsSinceEpoch
+                : null,
+          ),
+        );
+      });
 
-  Future<DbUpdateLocalState> setAutoUpdateEnabled(bool enabled) async {
-    final local = await loadLocalState();
-    final next = local.copyWith(
-      autoUpdateEnabled: enabled,
-      prefsUpdatedAtMs: DateTime.now().millisecondsSinceEpoch,
-    );
-    await saveLocalState(next);
-    return next;
-  }
+  Future<DbUpdateLocalState> setAutoUpdateEnabled(bool enabled) =>
+      _runStateLocked(() async {
+        final local = await _loadLocalStateUnlocked();
+        final next = local.copyWith(
+          autoUpdateEnabled: enabled,
+          prefsUpdatedAtMs: DateTime.now().millisecondsSinceEpoch,
+        );
+        await _saveLocalStateUnlocked(next);
+        return next;
+      });
 
-  Future<DbUpdateLocalState> setPinnedVersion(String? version) async {
-    final local = await loadLocalState();
-    final normalized = (version == null || version.trim().isEmpty)
-        ? null
-        : version.trim();
-    final next = local.copyWith(
-      pinnedVersion: normalized,
-      clearPinnedVersion: normalized == null,
-      prefsUpdatedAtMs: DateTime.now().millisecondsSinceEpoch,
-    );
-    await saveLocalState(next);
-    return next;
-  }
+  Future<DbUpdateLocalState> setPinnedVersion(String? version) =>
+      _runStateLocked(() async {
+        final local = await _loadLocalStateUnlocked();
+        final normalized = (version == null || version.trim().isEmpty)
+            ? null
+            : version.trim();
+        final next = local.copyWith(
+          pinnedVersion: normalized,
+          clearPinnedVersion: normalized == null,
+          prefsUpdatedAtMs: DateTime.now().millisecondsSinceEpoch,
+        );
+        await _saveLocalStateUnlocked(next);
+        return next;
+      });
 
   /// Non-blocking startup helper: checks for an OTA update if `autoUpdateEnabled`
   /// is true (or if a remote Cloud-Sync pin differs from the active DB) and

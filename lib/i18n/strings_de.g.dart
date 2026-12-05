@@ -7813,6 +7813,48 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Mitgelieferte App-Datenbank wiederhergestellt. Tippe auf Erneut versuchen.'
 	String get recovery_reset_bundled_db_done => 'Mitgelieferte App-Datenbank wiederhergestellt. Tippe auf Erneut versuchen.';
+
+	/// de: 'Datenbank ist auf {version} gepinnt — zum Aktualisieren unter Versionen entsperren.'
+	String get db_update_pinned_notice => 'Datenbank ist auf {version} gepinnt — zum Aktualisieren unter Versionen entsperren.';
+
+	/// de: 'Datenbank ist gerade gesperrt (z. B. durch CLI/TUI) — Update wird beim nächsten Neustart angewendet.'
+	String get db_update_apply_deferred_lock => 'Datenbank ist gerade gesperrt (z. B. durch CLI/TUI) — Update wird beim nächsten Neustart angewendet.';
+
+	/// de: 'Initialer OTA-Snapshot'
+	String get db_diff_initial => 'Initialer OTA-Snapshot';
+
+	/// de: 'Daten-Korrekturen (Zeilenanzahl unverändert)'
+	String get db_diff_corrections => 'Daten-Korrekturen (Zeilenanzahl unverändert)';
+
+	/// de: 'Pokémon'
+	String get db_diff_table_pokemon => 'Pokémon';
+
+	/// de: 'Formen'
+	String get db_diff_table_forms => 'Formen';
+
+	/// de: 'Bänder/Zeichen'
+	String get db_diff_table_ribbons => 'Bänder/Zeichen';
+
+	/// de: 'Encounters'
+	String get db_diff_table_encounters => 'Encounters';
+
+	/// de: 'Attacken-Einträge'
+	String get db_diff_table_pokemon_moves => 'Attacken-Einträge';
+
+	/// de: 'Shiny-Locks'
+	String get db_diff_table_shiny_locks => 'Shiny-Locks';
+
+	/// de: 'Legal Balls'
+	String get db_diff_table_matching_balls => 'Legal Balls';
+
+	/// de: 'Fähigkeiten'
+	String get db_diff_table_abilities => 'Fähigkeiten';
+
+	/// de: 'Attacken'
+	String get db_diff_table_moves => 'Attacken';
+
+	/// de: 'Entwicklungsketten'
+	String get db_diff_table_evolutions => 'Entwicklungsketten';
 }
 
 // Path: cli_api
@@ -10536,6 +10578,20 @@ extension on Translations {
 			'versions_db_unpinned' => 'Pin aufgehoben — auf neueste kompatible Datenbank ({version}) aktualisiert.',
 			'recovery_reset_bundled_db' => 'Auf mitgelieferte App-DB zurücksetzen (Offline)',
 			'recovery_reset_bundled_db_done' => 'Mitgelieferte App-Datenbank wiederhergestellt. Tippe auf Erneut versuchen.',
+			'db_update_pinned_notice' => 'Datenbank ist auf {version} gepinnt — zum Aktualisieren unter Versionen entsperren.',
+			'db_update_apply_deferred_lock' => 'Datenbank ist gerade gesperrt (z. B. durch CLI/TUI) — Update wird beim nächsten Neustart angewendet.',
+			'db_diff_initial' => 'Initialer OTA-Snapshot',
+			'db_diff_corrections' => 'Daten-Korrekturen (Zeilenanzahl unverändert)',
+			'db_diff_table_pokemon' => 'Pokémon',
+			'db_diff_table_forms' => 'Formen',
+			'db_diff_table_ribbons' => 'Bänder/Zeichen',
+			'db_diff_table_encounters' => 'Encounters',
+			'db_diff_table_pokemon_moves' => 'Attacken-Einträge',
+			'db_diff_table_shiny_locks' => 'Shiny-Locks',
+			'db_diff_table_matching_balls' => 'Legal Balls',
+			'db_diff_table_abilities' => 'Fähigkeiten',
+			'db_diff_table_moves' => 'Attacken',
+			'db_diff_table_evolutions' => 'Entwicklungsketten',
 			_ => null,
 		};
 	}

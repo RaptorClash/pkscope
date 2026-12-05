@@ -142,6 +142,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
       );
       final isLatestCompat = latestCompat?.version == entry.version;
 
+      var applied = true;
       if (widget.onActivateDbVersionOverride != null) {
         await widget.onActivateDbVersionOverride!(entry);
       } else {
@@ -154,8 +155,10 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
           },
         );
         await svc.setPinnedVersion(isLatestCompat ? null : entry.version);
-        await DatabaseService.instance.reloadAppDatabase();
-        _triggerDexRefreshIfMounted();
+        applied = await DatabaseService.instance.reloadAppDatabase();
+        if (applied) {
+          _triggerDexRefreshIfMounted();
+        }
       }
 
       final svc = await _getUpdateService();
@@ -165,9 +168,13 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
       }
       _triggerCloudUploadIfSignedIn();
       if (mounted) {
-        NotificationHelper.showSuccess(
-          _tr(context).versions_db_switched.replaceAll('{version}', entry.version),
-        );
+        if (applied) {
+          NotificationHelper.showSuccess(
+            _tr(context).versions_db_switched.replaceAll('{version}', entry.version),
+          );
+        } else {
+          NotificationHelper.showInfo(_tr(context).db_update_apply_deferred_lock);
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -193,6 +200,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
       _downloadProgress = 0;
     });
     try {
+      var applied = true;
       if (widget.onUnpinDbOverride != null) {
         await widget.onUnpinDbOverride!();
       } else {
@@ -205,8 +213,10 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
             if (mounted) setState(() => _downloadProgress = p);
           },
         );
-        await DatabaseService.instance.reloadAppDatabase();
-        _triggerDexRefreshIfMounted();
+        applied = await DatabaseService.instance.reloadAppDatabase();
+        if (applied) {
+          _triggerDexRefreshIfMounted();
+        }
       }
       final svc = await _getUpdateService();
       if (svc != null && mounted) {
@@ -215,12 +225,16 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
       }
       _triggerCloudUploadIfSignedIn();
       if (mounted) {
-        NotificationHelper.showSuccess(
-          _tr(context).versions_db_unpinned.replaceAll(
-            '{version}',
-            latestCompat.version,
-          ),
-        );
+        if (applied) {
+          NotificationHelper.showSuccess(
+            _tr(context).versions_db_unpinned.replaceAll(
+              '{version}',
+              latestCompat.version,
+            ),
+          );
+        } else {
+          NotificationHelper.showInfo(_tr(context).db_update_apply_deferred_lock);
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -570,8 +584,10 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
             return false;
           }
           if (q.isEmpty) return true;
+          final localizedDiff = _formatDiffSummary(entry, tr);
           return entry.version.toLowerCase().contains(q) ||
               entry.publishedAt.toLowerCase().contains(q) ||
+              localizedDiff.toLowerCase().contains(q) ||
               entry.diffSummary.toLowerCase().contains(q);
         }).toList();
 
@@ -605,6 +621,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
                 final isLatestCompat =
                     latestCompat != null &&
                     latestCompat.version == entry.version;
+                final diffText = _formatDiffSummary(entry, tr);
 
                 return Opacity(
                   opacity: isCompat ? 1.0 : 0.55,
@@ -655,10 +672,10 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
                                       ),
                                   ],
                                 ),
-                                if (entry.diffSummary.isNotEmpty) ...[
+                                if (diffText.isNotEmpty) ...[
                                   const SizedBox(height: 4),
                                   Text(
-                                    entry.diffSummary,
+                                    diffText,
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: theme.colorScheme.primary,
                                     ),
@@ -777,6 +794,41 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
         );
       },
     );
+  }
+
+  String _formatDiffSummary(DbVersionEntry entry, Translations tr) {
+    if (entry.diffCounts.isNotEmpty) {
+      final parts = <String>[];
+      for (final kv in entry.diffCounts.entries) {
+        if (kv.value == 0) continue;
+        final sign = kv.value > 0 ? '+${kv.value}' : '${kv.value}';
+        final label = _diffTableLabel(kv.key, tr);
+        parts.add('$sign $label');
+        if (parts.length >= 4) break;
+      }
+      if (parts.isNotEmpty) {
+        return parts.join(' · ');
+      }
+    }
+    if (entry.diffKind == 'initial') return tr.db_diff_initial;
+    if (entry.diffKind == 'corrections') return tr.db_diff_corrections;
+    return entry.diffSummary;
+  }
+
+  String _diffTableLabel(String table, Translations tr) {
+    return switch (table) {
+      'pokemon' => tr.db_diff_table_pokemon,
+      'forms' => tr.db_diff_table_forms,
+      'ribbons' => tr.db_diff_table_ribbons,
+      'encounters' => tr.db_diff_table_encounters,
+      'pokemon_moves' => tr.db_diff_table_pokemon_moves,
+      'shiny_locks' => tr.db_diff_table_shiny_locks,
+      'matching_balls' => tr.db_diff_table_matching_balls,
+      'abilities' => tr.db_diff_table_abilities,
+      'moves' => tr.db_diff_table_moves,
+      'evolutions' => tr.db_diff_table_evolutions,
+      _ => table,
+    };
   }
 
   Widget _badge(String text, Color color) {

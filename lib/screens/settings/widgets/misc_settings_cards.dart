@@ -21,8 +21,14 @@ import 'settings_helper.dart';
 
 class UpdatesCard extends StatefulWidget {
   final DatabaseUpdateService? updateServiceOverride;
+  @visibleForTesting
+  final Future<bool> Function()? reloadAppDatabaseOverride;
 
-  const UpdatesCard({super.key, this.updateServiceOverride});
+  const UpdatesCard({
+    super.key,
+    this.updateServiceOverride,
+    this.reloadAppDatabaseOverride,
+  });
 
   @override
   State<UpdatesCard> createState() => _UpdatesCardState();
@@ -98,7 +104,14 @@ class _UpdatesCardState extends State<UpdatesCard> {
       } else {
         await _refreshDbState();
         if (mounted) {
-          NotificationHelper.showInfo(t.db_update_up_to_date);
+          if (check.isPinned) {
+            final pinLabel = check.localState.pinnedVersion ?? '';
+            NotificationHelper.showInfo(
+              t.db_update_pinned_notice.replaceAll('{version}', pinLabel),
+            );
+          } else {
+            NotificationHelper.showInfo(t.db_update_up_to_date);
+          }
         }
       }
     } catch (e) {
@@ -117,20 +130,25 @@ class _UpdatesCardState extends State<UpdatesCard> {
     setState(() => _isApplyingDb = true);
     try {
       final versionLabel = _dbState.pendingVersion ?? '';
-      await DatabaseService.instance.reloadAppDatabase();
+      final applied = await (widget.reloadAppDatabaseOverride?.call() ??
+          DatabaseService.instance.reloadAppDatabase());
       try {
-        if (mounted) {
+        if (applied && mounted) {
           await context.read<DexProvider>().retryInit();
         }
       } catch (_) {}
       await _refreshDbState();
       if (mounted) {
-        NotificationHelper.showSuccess(
-          t.db_update_applied_success.replaceAll(
-            '{version}',
-            versionLabel.isEmpty ? _dbState.activeVersion : versionLabel,
-          ),
-        );
+        if (applied && _dbState.pendingVersion == null) {
+          NotificationHelper.showSuccess(
+            t.db_update_applied_success.replaceAll(
+              '{version}',
+              versionLabel.isEmpty ? _dbState.activeVersion : versionLabel,
+            ),
+          );
+        } else {
+          NotificationHelper.showInfo(t.db_update_apply_deferred_lock);
+        }
       }
     } catch (e) {
       if (mounted) NotificationHelper.showError('${t.error} $e');

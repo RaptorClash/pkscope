@@ -2630,6 +2630,20 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get versions_db_unpinned => 'Épinglé supprimé — mis à jour vers la base de données compatible la plus récente ({version}).';
 	@override String get recovery_reset_bundled_db => 'Réinitialiser sur la base de données de l\'application fournie (hors ligne)';
 	@override String get recovery_reset_bundled_db_done => 'Base de données de l\'application fournie restaurée. Appuyez sur Réessayer.';
+	@override String get db_update_pinned_notice => 'La base de données est épinglée sur {version} — pour mettre à jour, déverrouillez sous les versions.';
+	@override String get db_update_apply_deferred_lock => 'La base de données est actuellement verrouillée (par ex. via CLI/TUI) — la mise à jour sera appliquée au prochain redémarrage.';
+	@override String get db_diff_initial => 'Instantané OTA initial';
+	@override String get db_diff_corrections => 'Corrections de données (nombre de lignes inchangé)';
+	@override String get db_diff_table_pokemon => 'Pokémon';
+	@override String get db_diff_table_forms => 'formes';
+	@override String get db_diff_table_ribbons => 'Rubans/Signes';
+	@override String get db_diff_table_encounters => 'rencontres';
+	@override String get db_diff_table_pokemon_moves => 'Entrées d\'attaques';
+	@override String get db_diff_table_shiny_locks => 'Cheveux brillants';
+	@override String get db_diff_table_matching_balls => 'Balles légales';
+	@override String get db_diff_table_abilities => 'Compétences';
+	@override String get db_diff_table_moves => 'Attaques';
+	@override String get db_diff_table_evolutions => 'Chaînes d\'évolution';
 }
 
 // Path: cli_api
@@ -5301,6 +5315,20 @@ extension on TranslationsFr {
 			'versions_db_unpinned' => 'Épinglé supprimé — mis à jour vers la base de données compatible la plus récente ({version}).',
 			'recovery_reset_bundled_db' => 'Réinitialiser sur la base de données de l\'application fournie (hors ligne)',
 			'recovery_reset_bundled_db_done' => 'Base de données de l\'application fournie restaurée. Appuyez sur Réessayer.',
+			'db_update_pinned_notice' => 'La base de données est épinglée sur {version} — pour mettre à jour, déverrouillez sous les versions.',
+			'db_update_apply_deferred_lock' => 'La base de données est actuellement verrouillée (par ex. via CLI/TUI) — la mise à jour sera appliquée au prochain redémarrage.',
+			'db_diff_initial' => 'Instantané OTA initial',
+			'db_diff_corrections' => 'Corrections de données (nombre de lignes inchangé)',
+			'db_diff_table_pokemon' => 'Pokémon',
+			'db_diff_table_forms' => 'formes',
+			'db_diff_table_ribbons' => 'Rubans/Signes',
+			'db_diff_table_encounters' => 'rencontres',
+			'db_diff_table_pokemon_moves' => 'Entrées d\'attaques',
+			'db_diff_table_shiny_locks' => 'Cheveux brillants',
+			'db_diff_table_matching_balls' => 'Balles légales',
+			'db_diff_table_abilities' => 'Compétences',
+			'db_diff_table_moves' => 'Attaques',
+			'db_diff_table_evolutions' => 'Chaînes d\'évolution',
 			_ => null,
 		};
 	}

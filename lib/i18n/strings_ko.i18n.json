@@ -2622,5 +2622,19 @@
   "versions_db_switched": "데이터베이스 {version} 확인 및 활성화됨.",
   "versions_db_unpinned": "핀 해제됨 — 최신 호환 데이터베이스 ({version})로 업데이트됨.",
   "recovery_reset_bundled_db": "제공된 앱 DB로 재설정 (오프라인)",
-  "recovery_reset_bundled_db_done": "포함된 앱 데이터베이스가 복원되었습니다. 다시 시도하려면 누르세요."
+  "recovery_reset_bundled_db_done": "포함된 앱 데이터베이스가 복원되었습니다. 다시 시도하려면 누르세요.",
+  "db_update_pinned_notice": "데이터베이스가 {version}에 고정되어 있습니다 — 버전을 업데이트하려면 잠금을 해제하세요.",
+  "db_update_apply_deferred_lock": "데이터베이스가 현재 잠겨 있습니다(예: CLI/TUI로 인해) — 업데이트는 다음 재시작 시 적용됩니다.",
+  "db_diff_initial": "초기 OTA 스냅샷",
+  "db_diff_corrections": "데이터 수정 (행 수 변경 없음)",
+  "db_diff_table_pokemon": "포켓몬",
+  "db_diff_table_forms": "형태",
+  "db_diff_table_ribbons": "리본/기호",
+  "db_diff_table_encounters": "만남",
+  "db_diff_table_pokemon_moves": "공격 기록",
+  "db_diff_table_shiny_locks": "번쩍이는 머리카락",
+  "db_diff_table_matching_balls": "법적 공",
+  "db_diff_table_abilities": "능력",
+  "db_diff_table_moves": "공격",
+  "db_diff_table_evolutions": "개발 체인"
 }

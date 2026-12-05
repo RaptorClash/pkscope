@@ -74,6 +74,8 @@ void main() {
 
   tearDown(() async {
     DatabaseService.bundledPokedexBytesLoaderOverride = null;
+    DatabaseService.minSupportedSchemaVersionOverride = null;
+    DatabaseService.applyPendingOverride = null;
     await DatabaseService.instance.closeAppDatabaseForTesting();
     DatabasePathHelper.resetOverrides();
     if (await tempDir.exists()) {
@@ -357,5 +359,72 @@ void main() {
     expect(identical(results[1], results[2]), isTrue);
     final rows = await results[0].query('pokemon');
     expect(rows.first['name_de'], 'SwappedOncePokemon');
+  });
+
+  test('schema upgrade (activeSchemaVersion < minSupportedSchemaVersion) forces bundled DB and clears pin even when autoUpdateEnabled is false', () async {
+    final dbDir = p.join(tempDir.path, 'database');
+    final activePath = p.join(dbDir, 'pokedex.sqlite');
+    final bundledSrcPath = p.join(tempDir.path, 'bundled_v2.sqlite');
+
+    await _createValidPokedexSqlite(activePath, 'OldSchemaV1Pokemon');
+    await _createValidPokedexSqlite(bundledSrcPath, 'NewSchemaV2Bundled');
+    final bundledBytes = await File(bundledSrcPath).readAsBytes();
+    DatabaseService.bundledPokedexBytesLoaderOverride = () async => bundledBytes;
+    DatabaseService.minSupportedSchemaVersionOverride = 2;
+
+    SharedPreferences.setMockInitialValues({'app_db_version': 999});
+
+    final updateService = DatabaseUpdateService(
+      databaseDirectory: dbDir,
+      databaseFactory: databaseFactoryFfi,
+    );
+    await updateService.saveLocalState(
+      const DbUpdateLocalState(
+        activeVersion: '2026.10.01',
+        activeSchemaVersion: 1,
+        autoUpdateEnabled: false,
+        pinnedVersion: '2026.10.01',
+      ),
+    );
+
+    final db = await DatabaseService.instance.appDatabase;
+    final rows = await db.query('pokemon');
+    expect(rows.first['name_de'], 'NewSchemaV2Bundled');
+
+    final state = await updateService.loadLocalState();
+    expect(state.activeVersion, DbUpdateLocalState.bundledVersionId);
+    expect(state.pinnedVersion, isNull);
+  });
+
+  test('reloadAppDatabase returns false when pending swap is deferred due to lock and true when applied cleanly', () async {
+    final dbDir = p.join(tempDir.path, 'database');
+    final activePath = p.join(dbDir, 'pokedex.sqlite');
+    final pendingPath = p.join(dbDir, 'pokedex.sqlite.pending');
+
+    await _createValidPokedexSqlite(activePath, 'ActivePokemon');
+    await _createValidPokedexSqlite(pendingPath, 'PendingPokemon');
+
+    final updateService = DatabaseUpdateService(
+      databaseDirectory: dbDir,
+      databaseFactory: databaseFactoryFfi,
+    );
+    await updateService.saveLocalState(
+      const DbUpdateLocalState(
+        activeVersion: '2026.12.01',
+        pendingVersion: '2026.12.05',
+      ),
+    );
+
+    DatabaseService.applyPendingOverride = (_) async {
+      throw const FileSystemException('Simulated Windows file lock');
+    };
+    final deferredResult = await DatabaseService.instance.reloadAppDatabase();
+    expect(deferredResult, isFalse);
+
+    DatabaseService.applyPendingOverride = null;
+    final appliedResult = await DatabaseService.instance.reloadAppDatabase();
+    expect(appliedResult, isTrue);
+    final rows = await (await DatabaseService.instance.appDatabase).query('pokemon');
+    expect(rows.first['name_de'], 'PendingPokemon');
   });
 }

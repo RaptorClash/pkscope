@@ -51,17 +51,17 @@ MIN_ROW_THRESHOLDS: dict[str, int] = {
     "moves": 500,
 }
 
-DIFF_LABELS_DE: dict[str, str] = {
+DIFF_LABELS_EN: dict[str, str] = {
     "pokemon": "Pokémon",
-    "forms": "Formen",
-    "ribbons": "Bänder/Zeichen",
+    "forms": "Forms",
+    "ribbons": "Ribbons/Marks",
     "encounters": "Encounters",
-    "pokemon_moves": "Attacken-Einträge",
-    "shiny_locks": "Shiny-Locks",
-    "matching_balls": "Legal Balls",
-    "abilities": "Fähigkeiten",
-    "moves": "Attacken",
-    "evolutions": "Entwicklungsketten",
+    "pokemon_moves": "Move entries",
+    "shiny_locks": "Shiny locks",
+    "matching_balls": "Legal balls",
+    "abilities": "Abilities",
+    "moves": "Moves",
+    "evolutions": "Evolution chains",
 }
 
 MAX_HISTORY_VERSIONS = 995
@@ -105,25 +105,28 @@ def _resolve_unique_version(base_version: str, existing_versions: set[str]) -> s
     return f"{base_version}.{suffix}"
 
 
-def _build_diff_summary(
+def _build_diff_metadata(
     current_counts: dict[str, int],
     previous_counts: dict[str, int] | None,
-) -> str:
+) -> tuple[str, dict[str, int], str]:
     if not previous_counts:
-        return "Initialer OTA-Snapshot"
+        return ("initial", {}, "Initial OTA snapshot")
 
     parts: list[str] = []
-    for table, label in DIFF_LABELS_DE.items():
+    diff_counts: dict[str, int] = {}
+    for table, label in DIFF_LABELS_EN.items():
         curr = current_counts.get(table, 0)
         prev = previous_counts.get(table, 0)
         delta = curr - prev
+        if delta != 0:
+            diff_counts[table] = delta
         if delta > 0:
             parts.append(f"+{delta} {label}")
         elif delta < 0:
             parts.append(f"{delta} {label}")
     if not parts:
-        return "Daten-Korrekturen (Zeilenanzahl unverändert)"
-    return " · ".join(parts[:4])
+        return ("corrections", {}, "Data corrections (row counts unchanged)")
+    return ("changes", diff_counts, " · ".join(parts[:4]))
 
 
 def validate_and_package(
@@ -256,7 +259,7 @@ def validate_and_package(
     sha256_gzip = _sha256_file(archive_path)
     size_bytes_gzip = archive_path.stat().st_size
 
-    diff_summary = _build_diff_summary(row_counts, prev_counts)
+    diff_kind, diff_counts, diff_summary = _build_diff_metadata(row_counts, prev_counts)
 
     new_entry: dict[str, Any] = {
         "version": resolved_version,
@@ -270,6 +273,8 @@ def validate_and_package(
         "size_bytes_gzip": size_bytes_gzip,
         "size_bytes_sqlite": size_bytes_sqlite,
         "diff_summary": diff_summary,
+        "diff_kind": diff_kind,
+        "diff_counts": diff_counts,
         "row_counts": row_counts,
     }
 

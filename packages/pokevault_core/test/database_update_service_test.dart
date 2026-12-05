@@ -665,6 +665,251 @@ void main() {
       await stalledController.close();
     });
 
+    test('parses and serializes diffKind, diffCounts, and schema version state fields with backwards-compatible defaults', () async {
+      final legacyEntry = DbVersionEntry.fromJson({
+        'version': '2026.12.01',
+        'published_at': '2026-12-01T00:00:00Z',
+        'schema_version': 1,
+        'asset_name': 'a.gz',
+        'download_url': 'https://example.test/a.gz',
+        'sha256_gzip': 'g',
+        'sha256_sqlite': 's',
+        'content_hash': 'c',
+        'size_bytes_gzip': 10,
+        'size_bytes_sqlite': 20,
+        'diff_summary': 'Legacy summary',
+      });
+      expect(legacyEntry.diffKind, '');
+      expect(legacyEntry.diffCounts, isEmpty);
+      expect(legacyEntry.isCompatibleWith(2, minSupportedSchemaVersion: 1), isTrue);
+      expect(legacyEntry.isCompatibleWith(2, minSupportedSchemaVersion: 2), isFalse);
+
+      final structuredEntry = DbVersionEntry.fromJson({
+        'version': '2026.12.05',
+        'published_at': '2026-12-05T00:00:00Z',
+        'schema_version': 2,
+        'asset_name': 'b.gz',
+        'download_url': 'https://example.test/b.gz',
+        'sha256_gzip': 'g',
+        'sha256_sqlite': 's',
+        'content_hash': 'c',
+        'size_bytes_gzip': 10,
+        'size_bytes_sqlite': 20,
+        'diff_kind': 'changes',
+        'diff_counts': {'pokemon': 3, 'forms': -1},
+      });
+      expect(structuredEntry.diffKind, 'changes');
+      expect(structuredEntry.diffCounts, {'pokemon': 3, 'forms': -1});
+      expect(structuredEntry.toJson()['diff_kind'], 'changes');
+      expect(structuredEntry.toJson()['diff_counts'], {'pokemon': 3, 'forms': -1});
+
+      final legacyState = DbUpdateLocalState.fromJson({
+        'active_version': '2026.12.01',
+      });
+      expect(legacyState.activeSchemaVersion, 1);
+      expect(legacyState.previousSchemaVersion, isNull);
+      expect(legacyState.pendingSchemaVersion, isNull);
+
+      final roundTripped = DbUpdateLocalState.fromJson(
+        legacyState
+            .copyWith(
+              activeSchemaVersion: 2,
+              previousSchemaVersion: 1,
+              pendingSchemaVersion: 3,
+            )
+            .toJson(),
+      );
+      expect(roundTripped.activeSchemaVersion, 2);
+      expect(roundTripped.previousSchemaVersion, 1);
+      expect(roundTripped.pendingSchemaVersion, 3);
+    });
+
+    test('propagates schema versions through stage -> apply -> rollback -> markBundledActive(clearIncompatiblePin)', () async {
+      final (sqliteV1, gzV1, shaSqliteV1, shaGzV1) = await _buildTestDbAsset('V1');
+      final (sqliteV2, gzV2, shaSqliteV2, shaGzV2) = await _buildTestDbAsset('V2');
+
+      final client = MockClient((req) async {
+        if (req.url.path.endsWith('v1.sqlite.gz')) {
+          return http.Response.bytes(gzV1, 200, headers: {'content-length': '${gzV1.length}'});
+        }
+        if (req.url.path.endsWith('v2.sqlite.gz')) {
+          return http.Response.bytes(gzV2, 200, headers: {'content-length': '${gzV2.length}'});
+        }
+        return http.Response('404', 404);
+      });
+
+      final service = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        httpClient: client,
+        databaseFactory: databaseFactoryFfi,
+      );
+
+      final entryV1 = DbVersionEntry(
+        version: '2026.12.01',
+        publishedAt: '2026-12-01T00:00:00Z',
+        schemaVersion: 1,
+        assetName: 'v1.sqlite.gz',
+        downloadUrl: 'https://example.test/v1.sqlite.gz',
+        sha256Gzip: shaGzV1,
+        sha256Sqlite: shaSqliteV1,
+        contentHash: 'h1',
+        sizeBytesGzip: gzV1.length,
+        sizeBytesSqlite: sqliteV1.length,
+      );
+      await service.downloadAndStageVersion(entryV1);
+      var state = await service.loadLocalState();
+      expect(state.pendingSchemaVersion, 1);
+      await service.applyPendingUpdateIfPresent();
+      state = await service.loadLocalState();
+      expect(state.activeSchemaVersion, 1);
+
+      // Force-stage schema v2 in state to test propagation through apply & rollback
+      await File(p.join(dbDir.path, 'pokedex.sqlite.pending')).writeAsBytes(sqliteV2);
+      await service.saveLocalState(
+        state.copyWith(
+          pendingVersion: '2026.12.05',
+          pendingSha256: shaSqliteV2,
+          pendingSchemaVersion: 2,
+          pinnedVersion: '2026.12.01',
+        ),
+      );
+      await service.applyPendingUpdateIfPresent();
+      state = await service.loadLocalState();
+      expect(state.activeSchemaVersion, 2);
+      expect(state.previousSchemaVersion, 1);
+      expect(state.pendingSchemaVersion, isNull);
+
+      await service.rollbackFromBackupIfNeeded();
+      state = await service.loadLocalState();
+      expect(state.activeSchemaVersion, 1);
+      expect(state.previousSchemaVersion, isNull);
+
+      await service.markBundledActive(clearPending: true, clearIncompatiblePin: true);
+      state = await service.loadLocalState();
+      expect(state.activeVersion, DbUpdateLocalState.bundledVersionId);
+      expect(state.activeSchemaVersion, DatabaseUpdateService.supportedSchemaVersion);
+      expect(state.pinnedVersion, isNull);
+    });
+
+    test('serializes concurrent downloadAndStageVersion and checkForUpdate vs applyPendingUpdateIfPresent without clobbering state', () async {
+      final (sqliteV1, gzV1, shaSqliteV1, shaGzV1) = await _buildTestDbAsset('ConcV1');
+      final (sqliteV2, gzV2, shaSqliteV2, shaGzV2) = await _buildTestDbAsset('ConcV2');
+
+      final manifestFetchStarted = Completer<void>();
+      final allowManifestFinish = Completer<void>();
+
+      final client = MockClient.streaming((req, bodyStream) async {
+        if (req.url.path.endsWith('manifest.json')) {
+          if (!manifestFetchStarted.isCompleted) {
+            manifestFetchStarted.complete();
+          }
+          await allowManifestFinish.future;
+          final body = utf8.encode(
+            jsonEncode({
+              'manifest_version': 1,
+              'schema_version': 1,
+              'latest_version': '2026.12.05',
+              'checked_at': '2026-12-05T03:00:00Z',
+              'versions': [
+                {
+                  'version': '2026.12.05',
+                  'published_at': '2026-12-05T03:00:00Z',
+                  'schema_version': 1,
+                  'asset_name': 'v2.sqlite.gz',
+                  'download_url': 'https://example.test/v2.sqlite.gz',
+                  'sha256_gzip': shaGzV2,
+                  'sha256_sqlite': shaSqliteV2,
+                  'content_hash': 'h2',
+                  'size_bytes_gzip': gzV2.length,
+                  'size_bytes_sqlite': sqliteV2.length,
+                },
+              ],
+            }),
+          );
+          return http.StreamedResponse(Stream.value(body), 200);
+        }
+        if (req.url.path.endsWith('v1.sqlite.gz')) {
+          return http.StreamedResponse(
+            Stream.fromIterable([
+              gzV1.sublist(0, gzV1.length ~/ 2),
+              gzV1.sublist(gzV1.length ~/ 2),
+            ]),
+            200,
+            contentLength: gzV1.length,
+          );
+        }
+        return http.StreamedResponse(
+          Stream.fromIterable([
+            gzV2.sublist(0, gzV2.length ~/ 2),
+            gzV2.sublist(gzV2.length ~/ 2),
+          ]),
+          200,
+          contentLength: gzV2.length,
+        );
+      });
+
+      final serviceA = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        httpClient: client,
+        databaseFactory: databaseFactoryFfi,
+        manifestUrl: 'https://example.test/manifest.json',
+      );
+      final serviceB = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        httpClient: client,
+        databaseFactory: databaseFactoryFfi,
+        manifestUrl: 'https://example.test/manifest.json',
+      );
+
+      final entryV1 = DbVersionEntry(
+        version: '2026.12.01',
+        publishedAt: '2026-12-01T00:00:00Z',
+        schemaVersion: 1,
+        assetName: 'v1.sqlite.gz',
+        downloadUrl: 'https://example.test/v1.sqlite.gz',
+        sha256Gzip: shaGzV1,
+        sha256Sqlite: shaSqliteV1,
+        contentHash: 'h1',
+        sizeBytesGzip: gzV1.length,
+        sizeBytesSqlite: sqliteV1.length,
+      );
+      final entryV2 = DbVersionEntry(
+        version: '2026.12.05',
+        publishedAt: '2026-12-05T00:00:00Z',
+        schemaVersion: 1,
+        assetName: 'v2.sqlite.gz',
+        downloadUrl: 'https://example.test/v2.sqlite.gz',
+        sha256Gzip: shaGzV2,
+        sha256Sqlite: shaSqliteV2,
+        contentHash: 'h2',
+        sizeBytesGzip: gzV2.length,
+        sizeBytesSqlite: sqliteV2.length,
+      );
+
+      // Concurrent downloads on the same directory must not collide on temp files
+      await Future.wait([
+        serviceA.downloadAndStageVersion(entryV1),
+        serviceB.downloadAndStageVersion(entryV2),
+      ]);
+      final afterDownloads = await serviceA.loadLocalState();
+      expect(afterDownloads.pendingVersion, anyOf('2026.12.01', '2026.12.05'));
+      expect(File(p.join(dbDir.path, 'pokedex.sqlite.pending')).existsSync(), isTrue);
+
+      // Simulate startup race: checkForUpdate starts fetching manifest while
+      // applyPendingUpdateIfPresent swaps the pending DB to active.
+      final checkFuture = serviceA.checkForUpdate();
+      await manifestFetchStarted.future;
+      expect(await serviceB.applyPendingUpdateIfPresent(), isTrue);
+      final swappedVersion = (await serviceB.loadLocalState()).activeVersion;
+      allowManifestFinish.complete();
+      final checkResult = await checkFuture;
+
+      expect(checkResult.localState.activeVersion, swappedVersion);
+      final finalState = await serviceA.loadLocalState();
+      expect(finalState.activeVersion, swappedVersion);
+      expect(finalState.pendingVersion, isNull);
+    });
+
     test('dispose does not instantiate HttpClient for local-only operations and guards throwing close()', () async {
       var createdClients = 0;
       await HttpOverrides.runZoned(

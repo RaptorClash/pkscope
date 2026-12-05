@@ -2630,6 +2630,20 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get versions_db_unpinned => 'Pin cleared — updated to latest compatible database ({version}).';
 	@override String get recovery_reset_bundled_db => 'Reset to bundled app DB (Offline)';
 	@override String get recovery_reset_bundled_db_done => 'Bundled app database restored. Tap Retry.';
+	@override String get db_update_pinned_notice => 'Database is pinned to {version} — unpin in Versions to update.';
+	@override String get db_update_apply_deferred_lock => 'Database is currently locked (e.g. by CLI/TUI) — update will be applied on next restart.';
+	@override String get db_diff_initial => 'Initial OTA snapshot';
+	@override String get db_diff_corrections => 'Data corrections (row counts unchanged)';
+	@override String get db_diff_table_pokemon => 'Pokémon';
+	@override String get db_diff_table_forms => 'Forms';
+	@override String get db_diff_table_ribbons => 'Ribbons/Marks';
+	@override String get db_diff_table_encounters => 'Encounters';
+	@override String get db_diff_table_pokemon_moves => 'Move entries';
+	@override String get db_diff_table_shiny_locks => 'Shiny locks';
+	@override String get db_diff_table_matching_balls => 'Legal balls';
+	@override String get db_diff_table_abilities => 'Abilities';
+	@override String get db_diff_table_moves => 'Moves';
+	@override String get db_diff_table_evolutions => 'Evolution chains';
 }
 
 // Path: cli_api
@@ -5301,6 +5315,20 @@ extension on TranslationsEn {
 			'versions_db_unpinned' => 'Pin cleared — updated to latest compatible database ({version}).',
 			'recovery_reset_bundled_db' => 'Reset to bundled app DB (Offline)',
 			'recovery_reset_bundled_db_done' => 'Bundled app database restored. Tap Retry.',
+			'db_update_pinned_notice' => 'Database is pinned to {version} — unpin in Versions to update.',
+			'db_update_apply_deferred_lock' => 'Database is currently locked (e.g. by CLI/TUI) — update will be applied on next restart.',
+			'db_diff_initial' => 'Initial OTA snapshot',
+			'db_diff_corrections' => 'Data corrections (row counts unchanged)',
+			'db_diff_table_pokemon' => 'Pokémon',
+			'db_diff_table_forms' => 'Forms',
+			'db_diff_table_ribbons' => 'Ribbons/Marks',
+			'db_diff_table_encounters' => 'Encounters',
+			'db_diff_table_pokemon_moves' => 'Move entries',
+			'db_diff_table_shiny_locks' => 'Shiny locks',
+			'db_diff_table_matching_balls' => 'Legal balls',
+			'db_diff_table_abilities' => 'Abilities',
+			'db_diff_table_moves' => 'Moves',
+			'db_diff_table_evolutions' => 'Evolution chains',
 			_ => null,
 		};
 	}

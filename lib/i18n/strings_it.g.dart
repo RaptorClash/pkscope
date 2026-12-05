@@ -2630,6 +2630,20 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get versions_db_unpinned => 'Pin rimosso — aggiornato al database compatibile più recente ({version}).';
 	@override String get recovery_reset_bundled_db => 'Ripristina al DB dell\'app fornita (Offline)';
 	@override String get recovery_reset_bundled_db_done => 'Database dell\'app fornito ripristinato. Tocca Riprova.';
+	@override String get db_update_pinned_notice => 'Il database è bloccato su {version} — per aggiornare sbloccare sotto Versioni.';
+	@override String get db_update_apply_deferred_lock => 'Il database è attualmente bloccato (ad es. tramite CLI/TUI) — l\'aggiornamento verrà applicato al prossimo riavvio.';
+	@override String get db_diff_initial => 'Snapshot OTA iniziale';
+	@override String get db_diff_corrections => 'Correzioni dei dati (numero di righe invariato)';
+	@override String get db_diff_table_pokemon => 'Pokémon';
+	@override String get db_diff_table_forms => 'Forme';
+	@override String get db_diff_table_ribbons => 'Nastri/Segni';
+	@override String get db_diff_table_encounters => 'Incontri';
+	@override String get db_diff_table_pokemon_moves => 'Voci di attacchi';
+	@override String get db_diff_table_shiny_locks => 'Chiome-Scintillanti';
+	@override String get db_diff_table_matching_balls => 'Poké Ball legali';
+	@override String get db_diff_table_abilities => 'Abilità';
+	@override String get db_diff_table_moves => 'Attacchi';
+	@override String get db_diff_table_evolutions => 'Catene di evoluzione';
 }
 
 // Path: cli_api
@@ -5301,6 +5315,20 @@ extension on TranslationsIt {
 			'versions_db_unpinned' => 'Pin rimosso — aggiornato al database compatibile più recente ({version}).',
 			'recovery_reset_bundled_db' => 'Ripristina al DB dell\'app fornita (Offline)',
 			'recovery_reset_bundled_db_done' => 'Database dell\'app fornito ripristinato. Tocca Riprova.',
+			'db_update_pinned_notice' => 'Il database è bloccato su {version} — per aggiornare sbloccare sotto Versioni.',
+			'db_update_apply_deferred_lock' => 'Il database è attualmente bloccato (ad es. tramite CLI/TUI) — l\'aggiornamento verrà applicato al prossimo riavvio.',
+			'db_diff_initial' => 'Snapshot OTA iniziale',
+			'db_diff_corrections' => 'Correzioni dei dati (numero di righe invariato)',
+			'db_diff_table_pokemon' => 'Pokémon',
+			'db_diff_table_forms' => 'Forme',
+			'db_diff_table_ribbons' => 'Nastri/Segni',
+			'db_diff_table_encounters' => 'Incontri',
+			'db_diff_table_pokemon_moves' => 'Voci di attacchi',
+			'db_diff_table_shiny_locks' => 'Chiome-Scintillanti',
+			'db_diff_table_matching_balls' => 'Poké Ball legali',
+			'db_diff_table_abilities' => 'Abilità',
+			'db_diff_table_moves' => 'Attacchi',
+			'db_diff_table_evolutions' => 'Catene di evoluzione',
 			_ => null,
 		};
 	}

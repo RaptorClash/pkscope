@@ -227,11 +227,42 @@ class ValidateDatabaseTests(unittest.TestCase):
                 skip_min_thresholds=True,
             )
             self.assertTrue(res_changed["changed"])
+            manifest1 = json.loads((out1 / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest1["versions"][0]["diff_kind"], "initial")
+            self.assertEqual(manifest1["versions"][0]["diff_counts"], {})
+            self.assertEqual(manifest1["versions"][0]["diff_summary"], "Initial OTA snapshot")
+
             manifest3 = json.loads((out3 / "manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(len(manifest3["versions"]), 2)
             self.assertEqual(manifest3["versions"][0]["version"], "2026.12.05")
             self.assertEqual(manifest3["versions"][1]["version"], "2026.12.01")
+            self.assertEqual(manifest3["versions"][0]["diff_kind"], "changes")
+            self.assertEqual(manifest3["versions"][0]["diff_counts"], {"pokemon": 2})
             self.assertIn("+2 Pokémon", manifest3["versions"][0]["diff_summary"])
+
+            # Modify an existing row without changing row counts -> diff_kind == 'corrections'
+            db4 = tmp_path / "db4.sqlite"
+            create_minimal_valid_db(db4, extra_pokemon=2)
+            conn4 = sqlite3.connect(str(db4))
+            conn4.execute("UPDATE pokemon SET name_en = 'CorrectedName' WHERE id = 1")
+            conn4.commit()
+            conn4.close()
+            out4 = tmp_path / "out4"
+            res_corr = validate_database.validate_and_package(
+                db_path=db4,
+                out_dir=out4,
+                previous_manifest_path=out3 / "manifest.json",
+                version="2026.12.06",
+                skip_min_thresholds=True,
+            )
+            self.assertTrue(res_corr["changed"])
+            manifest4 = json.loads((out4 / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest4["versions"][0]["diff_kind"], "corrections")
+            self.assertEqual(manifest4["versions"][0]["diff_counts"], {})
+            self.assertEqual(
+                manifest4["versions"][0]["diff_summary"],
+                "Data corrections (row counts unchanged)",
+            )
 
     def test_same_day_version_collision_adds_suffix(self):
         with tempfile.TemporaryDirectory() as tmp:

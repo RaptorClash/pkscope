@@ -2630,6 +2630,20 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get versions_db_unpinned => 'ピンが解除されました — 最新の互換性のあるデータベース（{version}）に更新されました。';
 	@override String get recovery_reset_bundled_db => '付属アプリのDBにリセット（オフライン）';
 	@override String get recovery_reset_bundled_db_done => '同梱のアプリデータベースが復元されました。もう一度試すにはタップしてください。';
+	@override String get db_update_pinned_notice => 'データベースは{version}に固定されています — 更新するにはバージョンでロックを解除してください。';
+	@override String get db_update_apply_deferred_lock => 'データベースは現在ロックされています（例：CLI/TUIによって）— 更新は次回の再起動時に適用されます。';
+	@override String get db_diff_initial => '初期OTAスナップショット';
+	@override String get db_diff_corrections => 'データ修正（行数は変更なし）';
+	@override String get db_diff_table_pokemon => 'ポケモン';
+	@override String get db_diff_table_forms => 'フォーム';
+	@override String get db_diff_table_ribbons => 'バンド/文字';
+	@override String get db_diff_table_encounters => '遭遇';
+	@override String get db_diff_table_pokemon_moves => '技のエントリー';
+	@override String get db_diff_table_shiny_locks => '色違いロック';
+	@override String get db_diff_table_matching_balls => '合法ボール';
+	@override String get db_diff_table_abilities => '能力';
+	@override String get db_diff_table_moves => '技';
+	@override String get db_diff_table_evolutions => '開発チェーン';
 }
 
 // Path: cli_api
@@ -5301,6 +5315,20 @@ extension on TranslationsJa {
 			'versions_db_unpinned' => 'ピンが解除されました — 最新の互換性のあるデータベース（{version}）に更新されました。',
 			'recovery_reset_bundled_db' => '付属アプリのDBにリセット（オフライン）',
 			'recovery_reset_bundled_db_done' => '同梱のアプリデータベースが復元されました。もう一度試すにはタップしてください。',
+			'db_update_pinned_notice' => 'データベースは{version}に固定されています — 更新するにはバージョンでロックを解除してください。',
+			'db_update_apply_deferred_lock' => 'データベースは現在ロックされています（例：CLI/TUIによって）— 更新は次回の再起動時に適用されます。',
+			'db_diff_initial' => '初期OTAスナップショット',
+			'db_diff_corrections' => 'データ修正（行数は変更なし）',
+			'db_diff_table_pokemon' => 'ポケモン',
+			'db_diff_table_forms' => 'フォーム',
+			'db_diff_table_ribbons' => 'バンド/文字',
+			'db_diff_table_encounters' => '遭遇',
+			'db_diff_table_pokemon_moves' => '技のエントリー',
+			'db_diff_table_shiny_locks' => '色違いロック',
+			'db_diff_table_matching_balls' => '合法ボール',
+			'db_diff_table_abilities' => '能力',
+			'db_diff_table_moves' => '技',
+			'db_diff_table_evolutions' => '開発チェーン',
 			_ => null,
 		};
 	}

@@ -14,6 +14,8 @@ class DbVersionEntry {
   final int sizeBytesGzip;
   final int sizeBytesSqlite;
   final String diffSummary;
+  final String diffKind;
+  final Map<String, int> diffCounts;
   final Map<String, int> rowCounts;
 
   const DbVersionEntry({
@@ -28,21 +30,25 @@ class DbVersionEntry {
     required this.sizeBytesGzip,
     required this.sizeBytesSqlite,
     this.diffSummary = '',
+    this.diffKind = '',
+    this.diffCounts = const {},
     this.rowCounts = const {},
   });
 
-  factory DbVersionEntry.fromJson(Map<String, dynamic> json) {
-    final rawCounts = json['row_counts'];
-    final parsedCounts = <String, int>{};
-    if (rawCounts is Map) {
-      for (final entry in rawCounts.entries) {
+  static Map<String, int> _parseIntMap(Object? raw) {
+    final parsed = <String, int>{};
+    if (raw is Map) {
+      for (final entry in raw.entries) {
         final v = entry.value;
         if (v is num) {
-          parsedCounts[entry.key.toString()] = v.toInt();
+          parsed[entry.key.toString()] = v.toInt();
         }
       }
     }
+    return parsed;
+  }
 
+  factory DbVersionEntry.fromJson(Map<String, dynamic> json) {
     return DbVersionEntry(
       version: json['version']?.toString() ?? '',
       publishedAt: json['published_at']?.toString() ?? '',
@@ -55,7 +61,9 @@ class DbVersionEntry {
       sizeBytesGzip: (json['size_bytes_gzip'] as num?)?.toInt() ?? 0,
       sizeBytesSqlite: (json['size_bytes_sqlite'] as num?)?.toInt() ?? 0,
       diffSummary: json['diff_summary']?.toString() ?? '',
-      rowCounts: parsedCounts,
+      diffKind: json['diff_kind']?.toString() ?? '',
+      diffCounts: _parseIntMap(json['diff_counts']),
+      rowCounts: _parseIntMap(json['row_counts']),
     );
   }
 
@@ -71,10 +79,16 @@ class DbVersionEntry {
     'size_bytes_gzip': sizeBytesGzip,
     'size_bytes_sqlite': sizeBytesSqlite,
     'diff_summary': diffSummary,
+    if (diffKind.isNotEmpty) 'diff_kind': diffKind,
+    if (diffCounts.isNotEmpty) 'diff_counts': diffCounts,
     'row_counts': rowCounts,
   };
 
-  bool isCompatibleWith(int maxSupportedSchemaVersion) =>
+  bool isCompatibleWith(
+    int maxSupportedSchemaVersion, {
+    int minSupportedSchemaVersion = 1,
+  }) =>
+      schemaVersion >= minSupportedSchemaVersion &&
       schemaVersion <= maxSupportedSchemaVersion;
 
   double get sizeMb => sizeBytesGzip / (1024 * 1024);
@@ -110,13 +124,27 @@ class DbUpdateManifest {
     );
   }
 
-  List<DbVersionEntry> compatibleVersions(int maxSupportedSchemaVersion) =>
+  List<DbVersionEntry> compatibleVersions(
+    int maxSupportedSchemaVersion, {
+    int minSupportedSchemaVersion = 1,
+  }) =>
       versions
-          .where((v) => v.isCompatibleWith(maxSupportedSchemaVersion))
+          .where(
+            (v) => v.isCompatibleWith(
+              maxSupportedSchemaVersion,
+              minSupportedSchemaVersion: minSupportedSchemaVersion,
+            ),
+          )
           .toList();
 
-  DbVersionEntry? latestCompatible(int maxSupportedSchemaVersion) {
-    final compat = compatibleVersions(maxSupportedSchemaVersion);
+  DbVersionEntry? latestCompatible(
+    int maxSupportedSchemaVersion, {
+    int minSupportedSchemaVersion = 1,
+  }) {
+    final compat = compatibleVersions(
+      maxSupportedSchemaVersion,
+      minSupportedSchemaVersion: minSupportedSchemaVersion,
+    );
     return compat.isEmpty ? null : compat.first;
   }
 
@@ -162,10 +190,13 @@ class DbUpdateLocalState {
 
   final String activeVersion;
   final String? activeSha256;
+  final int activeSchemaVersion;
   final String? previousVersion;
   final String? previousSha256;
+  final int? previousSchemaVersion;
   final String? pendingVersion;
   final String? pendingSha256;
+  final int? pendingSchemaVersion;
   final bool pendingResetToBundled;
   final String? failedVersion;
   final bool autoUpdateEnabled;
@@ -176,10 +207,13 @@ class DbUpdateLocalState {
   const DbUpdateLocalState({
     this.activeVersion = bundledVersionId,
     this.activeSha256,
+    this.activeSchemaVersion = 1,
     this.previousVersion,
     this.previousSha256,
+    this.previousSchemaVersion,
     this.pendingVersion,
     this.pendingSha256,
+    this.pendingSchemaVersion,
     this.pendingResetToBundled = false,
     this.failedVersion,
     this.autoUpdateEnabled = true,
@@ -204,14 +238,19 @@ class DbUpdateLocalState {
     String? activeVersion,
     String? activeSha256,
     bool clearActiveSha256 = false,
+    int? activeSchemaVersion,
     String? previousVersion,
     bool clearPreviousVersion = false,
     String? previousSha256,
     bool clearPreviousSha256 = false,
+    int? previousSchemaVersion,
+    bool clearPreviousSchemaVersion = false,
     String? pendingVersion,
     bool clearPendingVersion = false,
     String? pendingSha256,
     bool clearPendingSha256 = false,
+    int? pendingSchemaVersion,
+    bool clearPendingSchemaVersion = false,
     bool? pendingResetToBundled,
     String? failedVersion,
     bool clearFailedVersion = false,
@@ -226,18 +265,25 @@ class DbUpdateLocalState {
       activeSha256: clearActiveSha256
           ? null
           : (activeSha256 ?? this.activeSha256),
+      activeSchemaVersion: activeSchemaVersion ?? this.activeSchemaVersion,
       previousVersion: clearPreviousVersion
           ? null
           : (previousVersion ?? this.previousVersion),
       previousSha256: clearPreviousSha256
           ? null
           : (previousSha256 ?? this.previousSha256),
+      previousSchemaVersion: clearPreviousSchemaVersion
+          ? null
+          : (previousSchemaVersion ?? this.previousSchemaVersion),
       pendingVersion: clearPendingVersion
           ? null
           : (pendingVersion ?? this.pendingVersion),
       pendingSha256: clearPendingSha256
           ? null
           : (pendingSha256 ?? this.pendingSha256),
+      pendingSchemaVersion: clearPendingSchemaVersion
+          ? null
+          : (pendingSchemaVersion ?? this.pendingSchemaVersion),
       pendingResetToBundled:
           pendingResetToBundled ?? this.pendingResetToBundled,
       failedVersion: clearFailedVersion
@@ -280,10 +326,16 @@ class DbUpdateLocalState {
     return DbUpdateLocalState(
       activeVersion: json['active_version']?.toString() ?? bundledVersionId,
       activeSha256: _nullableStr(json['active_sha256']),
+      activeSchemaVersion:
+          (json['active_schema_version'] as num?)?.toInt() ?? 1,
       previousVersion: _nullableStr(json['previous_version']),
       previousSha256: _nullableStr(json['previous_sha256']),
+      previousSchemaVersion:
+          (json['previous_schema_version'] as num?)?.toInt(),
       pendingVersion: _nullableStr(json['pending_version']),
       pendingSha256: _nullableStr(json['pending_sha256']),
+      pendingSchemaVersion:
+          (json['pending_schema_version'] as num?)?.toInt(),
       pendingResetToBundled: json['pending_reset_to_bundled'] as bool? ?? false,
       failedVersion: _nullableStr(json['failed_version']),
       autoUpdateEnabled: json['auto_update_enabled'] as bool? ?? true,
@@ -296,10 +348,13 @@ class DbUpdateLocalState {
   Map<String, dynamic> toJson() => {
     'active_version': activeVersion,
     'active_sha256': activeSha256,
+    'active_schema_version': activeSchemaVersion,
     'previous_version': previousVersion,
     'previous_sha256': previousSha256,
+    'previous_schema_version': previousSchemaVersion,
     'pending_version': pendingVersion,
     'pending_sha256': pendingSha256,
+    'pending_schema_version': pendingSchemaVersion,
     'pending_reset_to_bundled': pendingResetToBundled,
     'failed_version': failedVersion,
     'auto_update_enabled': autoUpdateEnabled,

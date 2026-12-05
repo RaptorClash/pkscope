@@ -569,7 +569,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get table_hp_0 => 'Tabla 1 (PV IV: 0)';
 	@override String get table_hp_8 => 'Tabla 2 (PS DV: 8)';
 	@override String get stat_hp => 'PS';
-	@override String get stat_atk => 'ANG';
+	@override String get stat_atk => 'ING';
 	@override String get stat_def => 'VER';
 	@override String get stat_spe => 'INICIAR';
 	@override String get stat_spc => 'ESP';
@@ -2630,6 +2630,20 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get versions_db_unpinned => 'Pin eliminado — actualizado a la base de datos compatible más reciente ({version}).';
 	@override String get recovery_reset_bundled_db => 'Restablecer a la base de datos de la aplicación incluida (offline)';
 	@override String get recovery_reset_bundled_db_done => 'Base de datos de la aplicación incluida restaurada. Toca en Intentar de nuevo.';
+	@override String get db_update_pinned_notice => 'La base de datos está fijada en {version} — para actualizar, desbloquee bajo versiones.';
+	@override String get db_update_apply_deferred_lock => 'La base de datos está bloqueada actualmente (por ejemplo, por CLI/TUI): la actualización se aplicará en el próximo reinicio.';
+	@override String get db_diff_initial => 'Instantánea OTA inicial';
+	@override String get db_diff_corrections => 'Correcciones de datos (número de filas sin cambios)';
+	@override String get db_diff_table_pokemon => 'Pokémon';
+	@override String get db_diff_table_forms => 'Formas';
+	@override String get db_diff_table_ribbons => 'Cintas/Señales';
+	@override String get db_diff_table_encounters => 'encuentros';
+	@override String get db_diff_table_pokemon_moves => 'Entradas de ataque';
+	@override String get db_diff_table_shiny_locks => 'Bloqueos brillantes';
+	@override String get db_diff_table_matching_balls => 'Bolas legales';
+	@override String get db_diff_table_abilities => 'Habilidades';
+	@override String get db_diff_table_moves => 'Ataques';
+	@override String get db_diff_table_evolutions => 'Cadenas de evolución';
 }
 
 // Path: cli_api
@@ -3207,7 +3221,7 @@ extension on TranslationsEs {
 			'table_hp_0' => 'Tabla 1 (PV IV: 0)',
 			'table_hp_8' => 'Tabla 2 (PS DV: 8)',
 			'stat_hp' => 'PS',
-			'stat_atk' => 'ANG',
+			'stat_atk' => 'ING',
 			'stat_def' => 'VER',
 			'stat_spe' => 'INICIAR',
 			'stat_spc' => 'ESP',
@@ -5301,6 +5315,20 @@ extension on TranslationsEs {
 			'versions_db_unpinned' => 'Pin eliminado — actualizado a la base de datos compatible más reciente ({version}).',
 			'recovery_reset_bundled_db' => 'Restablecer a la base de datos de la aplicación incluida (offline)',
 			'recovery_reset_bundled_db_done' => 'Base de datos de la aplicación incluida restaurada. Toca en Intentar de nuevo.',
+			'db_update_pinned_notice' => 'La base de datos está fijada en {version} — para actualizar, desbloquee bajo versiones.',
+			'db_update_apply_deferred_lock' => 'La base de datos está bloqueada actualmente (por ejemplo, por CLI/TUI): la actualización se aplicará en el próximo reinicio.',
+			'db_diff_initial' => 'Instantánea OTA inicial',
+			'db_diff_corrections' => 'Correcciones de datos (número de filas sin cambios)',
+			'db_diff_table_pokemon' => 'Pokémon',
+			'db_diff_table_forms' => 'Formas',
+			'db_diff_table_ribbons' => 'Cintas/Señales',
+			'db_diff_table_encounters' => 'encuentros',
+			'db_diff_table_pokemon_moves' => 'Entradas de ataque',
+			'db_diff_table_shiny_locks' => 'Bloqueos brillantes',
+			'db_diff_table_matching_balls' => 'Bolas legales',
+			'db_diff_table_abilities' => 'Habilidades',
+			'db_diff_table_moves' => 'Ataques',
+			'db_diff_table_evolutions' => 'Cadenas de evolución',
 			_ => null,
 		};
 	}

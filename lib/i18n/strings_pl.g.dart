@@ -535,7 +535,7 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get matching_balls => 'Pasujące kulki';
 	@override String get ball_poke_ball => 'Pokeball';
 	@override String get ball_great_ball => 'Superpiłka';
-	@override String get ball_ultra_ball => 'Hyperball';
+	@override String get ball_ultra_ball => 'Hiperbola';
 	@override String get ball_master_ball => 'Mistrzowski Bal';
 	@override String get ball_safari_ball => 'Piłka safari';
 	@override String get ball_level_ball => 'Piłka poziomowa';
@@ -716,7 +716,7 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get type_steel => 'Stal';
 	@override String get type_fairy => 'Wróżka';
 	@override String type_past_until_gen({required Object gen}) => 'Do Gen ${gen}:';
-	@override String type_past_gen({required Object gen}) => 'Gen ${gen}:';
+	@override String type_past_gen({required Object gen}) => 'Generacja ${gen}:';
 	@override String get caught_status => 'Stan przechwycony';
 	@override String get mark_as_caught => 'Oznacz jako przechwycone';
 	@override String get catch_calculator_title => 'Kalkulator współczynnika połowów';
@@ -2630,6 +2630,20 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get versions_db_unpinned => 'Usunięto przypięcie — zaktualizowano do najnowszej kompatybilnej bazy danych ({version}).';
 	@override String get recovery_reset_bundled_db => 'Przywróć wbudowaną bazę danych aplikacji (Offline)';
 	@override String get recovery_reset_bundled_db_done => 'Przywrócono wbudowaną bazę danych aplikacji. Stuknij Ponów.';
+	@override String get db_update_pinned_notice => 'Baza danych jest przypięta do {version} — aby ją zaktualizować, odblokuj w wersjach.';
+	@override String get db_update_apply_deferred_lock => 'Baza danych jest obecnie zablokowana (np. przez CLI/TUI) — aktualizacja zostanie zastosowana przy następnym uruchomieniu.';
+	@override String get db_diff_initial => 'Początkowy zrzut OTA';
+	@override String get db_diff_corrections => 'Korekty danych (liczba wierszy niezmieniona)';
+	@override String get db_diff_table_pokemon => 'Pokémon';
+	@override String get db_diff_table_forms => 'Formy';
+	@override String get db_diff_table_ribbons => 'Taśmy/Znaki';
+	@override String get db_diff_table_encounters => 'spotkania';
+	@override String get db_diff_table_pokemon_moves => 'Wpisy ataków';
+	@override String get db_diff_table_shiny_locks => 'Błyszczące Włosy';
+	@override String get db_diff_table_matching_balls => 'Legalne kule';
+	@override String get db_diff_table_abilities => 'Umiejętności';
+	@override String get db_diff_table_moves => 'Ataki';
+	@override String get db_diff_table_evolutions => 'łańcuchy rozwojowe';
 }
 
 // Path: cli_api
@@ -3171,7 +3185,7 @@ extension on TranslationsPl {
 			'matching_balls' => 'Pasujące kulki',
 			'ball_poke_ball' => 'Pokeball',
 			'ball_great_ball' => 'Superpiłka',
-			'ball_ultra_ball' => 'Hyperball',
+			'ball_ultra_ball' => 'Hiperbola',
 			'ball_master_ball' => 'Mistrzowski Bal',
 			'ball_safari_ball' => 'Piłka safari',
 			'ball_level_ball' => 'Piłka poziomowa',
@@ -3354,7 +3368,7 @@ extension on TranslationsPl {
 			'type_steel' => 'Stal',
 			'type_fairy' => 'Wróżka',
 			'type_past_until_gen' => ({required Object gen}) => 'Do Gen ${gen}:',
-			'type_past_gen' => ({required Object gen}) => 'Gen ${gen}:',
+			'type_past_gen' => ({required Object gen}) => 'Generacja ${gen}:',
 			'caught_status' => 'Stan przechwycony',
 			'mark_as_caught' => 'Oznacz jako przechwycone',
 			'catch_calculator_title' => 'Kalkulator współczynnika połowów',
@@ -5301,6 +5315,20 @@ extension on TranslationsPl {
 			'versions_db_unpinned' => 'Usunięto przypięcie — zaktualizowano do najnowszej kompatybilnej bazy danych ({version}).',
 			'recovery_reset_bundled_db' => 'Przywróć wbudowaną bazę danych aplikacji (Offline)',
 			'recovery_reset_bundled_db_done' => 'Przywrócono wbudowaną bazę danych aplikacji. Stuknij Ponów.',
+			'db_update_pinned_notice' => 'Baza danych jest przypięta do {version} — aby ją zaktualizować, odblokuj w wersjach.',
+			'db_update_apply_deferred_lock' => 'Baza danych jest obecnie zablokowana (np. przez CLI/TUI) — aktualizacja zostanie zastosowana przy następnym uruchomieniu.',
+			'db_diff_initial' => 'Początkowy zrzut OTA',
+			'db_diff_corrections' => 'Korekty danych (liczba wierszy niezmieniona)',
+			'db_diff_table_pokemon' => 'Pokémon',
+			'db_diff_table_forms' => 'Formy',
+			'db_diff_table_ribbons' => 'Taśmy/Znaki',
+			'db_diff_table_encounters' => 'spotkania',
+			'db_diff_table_pokemon_moves' => 'Wpisy ataków',
+			'db_diff_table_shiny_locks' => 'Błyszczące Włosy',
+			'db_diff_table_matching_balls' => 'Legalne kule',
+			'db_diff_table_abilities' => 'Umiejętności',
+			'db_diff_table_moves' => 'Ataki',
+			'db_diff_table_evolutions' => 'łańcuchy rozwojowe',
 			_ => null,
 		};
 	}

@@ -259,6 +259,11 @@ class InitErrorApp extends StatelessWidget {
 
 Future<void> _runStartupDatabaseUpdateCheck() async {
   try {
+    try {
+      await DatabaseService.instance.appDatabase;
+    } catch (_) {
+      // Proceed even if initial DB open failed; background check handles network/state safely.
+    }
     final updateService = await DatabaseService.instance.createDatabaseUpdateService();
     if (updateService == null) return;
     try {

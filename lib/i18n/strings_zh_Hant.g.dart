@@ -569,7 +569,7 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get table_hp_0 => '表格 1（HP IV：0）';
 	@override String get table_hp_8 => '表格 2 (HP IV: 8)';
 	@override String get stat_hp => 'HP';
-	@override String get stat_atk => 'ANG';
+	@override String get stat_atk => '安哥拉幣';
 	@override String get stat_def => '看';
 	@override String get stat_spe => '初始化';
 	@override String get stat_spc => '專屬';
@@ -2630,6 +2630,20 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get versions_db_unpinned => 'Pin 已取消 — 已更新至最新相容資料庫 ({version})。';
 	@override String get recovery_reset_bundled_db => '重置為附帶的應用程式資料庫（離線）';
 	@override String get recovery_reset_bundled_db_done => '已還原隨附的應用程式資料庫。點擊重試。';
+	@override String get db_update_pinned_notice => '資料庫已固定在 {version} 上 — 若要更新，請在版本中解鎖。';
+	@override String get db_update_apply_deferred_lock => '資料庫目前被鎖定（例如，透過 CLI/TUI）——更新將在下次重新啟動時應用。';
+	@override String get db_diff_initial => '初始 OTA 快照';
+	@override String get db_diff_corrections => '數據更正（行數不變）';
+	@override String get db_diff_table_pokemon => '寶可夢';
+	@override String get db_diff_table_forms => '形態';
+	@override String get db_diff_table_ribbons => '帶/符號';
+	@override String get db_diff_table_encounters => '遭遇';
+	@override String get db_diff_table_pokemon_moves => '攻擊條目';
+	@override String get db_diff_table_shiny_locks => '亮閃閃的鎖';
+	@override String get db_diff_table_matching_balls => '合法球';
+	@override String get db_diff_table_abilities => '能力';
+	@override String get db_diff_table_moves => '攻擊';
+	@override String get db_diff_table_evolutions => '進化鏈';
 }
 
 // Path: cli_api
@@ -3207,7 +3221,7 @@ extension on TranslationsZhHant {
 			'table_hp_0' => '表格 1（HP IV：0）',
 			'table_hp_8' => '表格 2 (HP IV: 8)',
 			'stat_hp' => 'HP',
-			'stat_atk' => 'ANG',
+			'stat_atk' => '安哥拉幣',
 			'stat_def' => '看',
 			'stat_spe' => '初始化',
 			'stat_spc' => '專屬',
@@ -5301,6 +5315,20 @@ extension on TranslationsZhHant {
 			'versions_db_unpinned' => 'Pin 已取消 — 已更新至最新相容資料庫 ({version})。',
 			'recovery_reset_bundled_db' => '重置為附帶的應用程式資料庫（離線）',
 			'recovery_reset_bundled_db_done' => '已還原隨附的應用程式資料庫。點擊重試。',
+			'db_update_pinned_notice' => '資料庫已固定在 {version} 上 — 若要更新，請在版本中解鎖。',
+			'db_update_apply_deferred_lock' => '資料庫目前被鎖定（例如，透過 CLI/TUI）——更新將在下次重新啟動時應用。',
+			'db_diff_initial' => '初始 OTA 快照',
+			'db_diff_corrections' => '數據更正（行數不變）',
+			'db_diff_table_pokemon' => '寶可夢',
+			'db_diff_table_forms' => '形態',
+			'db_diff_table_ribbons' => '帶/符號',
+			'db_diff_table_encounters' => '遭遇',
+			'db_diff_table_pokemon_moves' => '攻擊條目',
+			'db_diff_table_shiny_locks' => '亮閃閃的鎖',
+			'db_diff_table_matching_balls' => '合法球',
+			'db_diff_table_abilities' => '能力',
+			'db_diff_table_moves' => '攻擊',
+			'db_diff_table_evolutions' => '進化鏈',
 			_ => null,
 		};
 	}

@@ -30,9 +30,16 @@ class DatabaseService {
   static Future<Database>? _appDbInitFuture;
   static Database? _userDatabase;
   static Future<void>? _migrationFuture;
+  bool _lastPendingSwapDeferred = false;
 
   @visibleForTesting
   static Future<List<int>> Function()? bundledPokedexBytesLoaderOverride;
+
+  @visibleForTesting
+  static int? minSupportedSchemaVersionOverride;
+
+  @visibleForTesting
+  static Future<bool> Function(DatabaseUpdateService)? applyPendingOverride;
 
   /// DAO for Pokémon reference data and in-memory caches.
   late final PokemonDao pokemonDao;
@@ -128,7 +135,11 @@ class DatabaseService {
 
   /// Closes the reference database handle, clears in-memory caches, and reopens
   /// `pokedex.sqlite` (applying any staged `.pending` update or bundled reset).
-  Future<void> reloadAppDatabase() async {
+  ///
+  /// Returns `true` if the database reopened cleanly with no deferred pending
+  /// swap, or `false` if a staged `.pending` file remained unapplied (e.g. due
+  /// to a file lock held by another process).
+  Future<bool> reloadAppDatabase() async {
     _appDbInitFuture = null;
     if (_appDatabase != null && _appDatabase!.isOpen) {
       await _appDatabase!.close();
@@ -136,6 +147,7 @@ class DatabaseService {
     }
     clearMemoryCache();
     await appDatabase;
+    return !_lastPendingSwapDeferred;
   }
 
   /// Resets `pokedex.sqlite` back to the app-bundled asset database and clears pending OTA state.
@@ -205,6 +217,7 @@ class DatabaseService {
   static const int _currentAppDbVersion = currentAppDbVersion;
 
   Future<Database> _initAppDB(String fileName) async {
+    _lastPendingSwapDeferred = false;
     await _ensureMigration();
 
     String path = fileName;
@@ -224,6 +237,13 @@ class DatabaseService {
           ? await updateService.loadLocalState()
           : null;
 
+      final int minSchema =
+          minSupportedSchemaVersionOverride ??
+          DatabaseUpdateService.minSupportedSchemaVersion;
+      final bool hasIncompatibleActiveSchema =
+          localState != null &&
+          !localState.isBundled &&
+          localState.activeSchemaVersion < minSchema;
       final bool isAppUpgrade =
           storedDbVersion > 0 && storedDbVersion < _currentAppDbVersion;
       final bool allowBundledOnAppUpgrade =
@@ -232,6 +252,7 @@ class DatabaseService {
       final bool needsBundledExtract =
           !dbExists ||
           (localState?.pendingResetToBundled ?? false) ||
+          hasIncompatibleActiveSchema ||
           (storedDbVersion == 0 && (localState == null || localState.isBundled)) ||
           (isAppUpgrade && allowBundledOnAppUpgrade);
 
@@ -254,7 +275,10 @@ class DatabaseService {
           await factory.writeDatabaseBytes(path, bytes);
           await prefs.setInt('app_db_version', _currentAppDbVersion);
           if (updateService != null) {
-            await updateService.markBundledActive(clearPending: true);
+            await updateService.markBundledActive(
+              clearPending: true,
+              clearIncompatiblePin: hasIncompatibleActiveSchema,
+            );
           }
           debugPrint(
             "App-Datenbank erfolgreich auf Version $_currentAppDbVersion aktualisiert.",
@@ -268,8 +292,13 @@ class DatabaseService {
         }
         if (updateService != null) {
           try {
-            await updateService.applyPendingUpdateIfPresent();
+            if (applyPendingOverride != null) {
+              await applyPendingOverride!(updateService);
+            } else {
+              await updateService.applyPendingUpdateIfPresent();
+            }
           } catch (e) {
+            _lastPendingSwapDeferred = true;
             debugPrint('Pending DB update swap deferred due to lock/error: $e');
           }
         }

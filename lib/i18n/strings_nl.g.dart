@@ -622,7 +622,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_guide_short_bw => 'B/W';
 	@override String get shiny_guide_short_b2w2 => 'B2/W2';
 	@override String get shiny_guide_short_sm => 'S/M';
-	@override String get shiny_guide_short_usum => 'US/UM';
+	@override String get shiny_guide_short_usum => 'VS/UM';
 	@override String get shiny_hunt_methods_soon => 'Meer jachtmethoden zullen in de toekomst worden toegevoegd.';
 	@override String get shiny_guide_missing_note => 'Opmerking: als een generatie niet in de lijst staat, kan er niet regelmatig op de Pokémon worden gejaagd/gefokt als Shiny (anders zullen de jachtmethoden in toekomstige updates worden toegevoegd).';
 	@override String get shiny_odd_egg_title => 'Het Curieuze Ei (Pokémon Crystal)';
@@ -2630,6 +2630,20 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get versions_db_unpinned => 'Vastzetting opgeheven — bijgewerkt naar nieuwste compatibele database ({version}).';
 	@override String get recovery_reset_bundled_db => 'Herstel naar meegeleverde app-DB (Offline)';
 	@override String get recovery_reset_bundled_db_done => 'Meegeleverde app-database hersteld. Tik op Opnieuw proberen.';
+	@override String get db_update_pinned_notice => 'Database is op {version} vastgemaakt — om bij te werken onder versies ontgrendelen.';
+	@override String get db_update_apply_deferred_lock => 'Database is momenteel vergrendeld (bijv. door CLI/TUI) — Update wordt bij de volgende herstart toegepast.';
+	@override String get db_diff_initial => 'Initiële OTA-snapshot';
+	@override String get db_diff_corrections => 'Gegevenscorrecties (aantal regels onveranderd)';
+	@override String get db_diff_table_pokemon => 'Pokémon';
+	@override String get db_diff_table_forms => 'Vormen';
+	@override String get db_diff_table_ribbons => 'Banden/tekens';
+	@override String get db_diff_table_encounters => 'ontmoetingen';
+	@override String get db_diff_table_pokemon_moves => 'Aanval-invoer';
+	@override String get db_diff_table_shiny_locks => 'Glanzende-Lokjes';
+	@override String get db_diff_table_matching_balls => 'Juridische ballen';
+	@override String get db_diff_table_abilities => 'Vaardigheden';
+	@override String get db_diff_table_moves => 'Aanvallen';
+	@override String get db_diff_table_evolutions => 'Ontwikkelingsketens';
 }
 
 // Path: cli_api
@@ -3260,7 +3274,7 @@ extension on TranslationsNl {
 			'shiny_guide_short_bw' => 'B/W',
 			'shiny_guide_short_b2w2' => 'B2/W2',
 			'shiny_guide_short_sm' => 'S/M',
-			'shiny_guide_short_usum' => 'US/UM',
+			'shiny_guide_short_usum' => 'VS/UM',
 			'shiny_hunt_methods_soon' => 'Meer jachtmethoden zullen in de toekomst worden toegevoegd.',
 			'shiny_guide_missing_note' => 'Opmerking: als een generatie niet in de lijst staat, kan er niet regelmatig op de Pokémon worden gejaagd/gefokt als Shiny (anders zullen de jachtmethoden in toekomstige updates worden toegevoegd).',
 			'shiny_odd_egg_title' => 'Het Curieuze Ei (Pokémon Crystal)',
@@ -5301,6 +5315,20 @@ extension on TranslationsNl {
 			'versions_db_unpinned' => 'Vastzetting opgeheven — bijgewerkt naar nieuwste compatibele database ({version}).',
 			'recovery_reset_bundled_db' => 'Herstel naar meegeleverde app-DB (Offline)',
 			'recovery_reset_bundled_db_done' => 'Meegeleverde app-database hersteld. Tik op Opnieuw proberen.',
+			'db_update_pinned_notice' => 'Database is op {version} vastgemaakt — om bij te werken onder versies ontgrendelen.',
+			'db_update_apply_deferred_lock' => 'Database is momenteel vergrendeld (bijv. door CLI/TUI) — Update wordt bij de volgende herstart toegepast.',
+			'db_diff_initial' => 'Initiële OTA-snapshot',
+			'db_diff_corrections' => 'Gegevenscorrecties (aantal regels onveranderd)',
+			'db_diff_table_pokemon' => 'Pokémon',
+			'db_diff_table_forms' => 'Vormen',
+			'db_diff_table_ribbons' => 'Banden/tekens',
+			'db_diff_table_encounters' => 'ontmoetingen',
+			'db_diff_table_pokemon_moves' => 'Aanval-invoer',
+			'db_diff_table_shiny_locks' => 'Glanzende-Lokjes',
+			'db_diff_table_matching_balls' => 'Juridische ballen',
+			'db_diff_table_abilities' => 'Vaardigheden',
+			'db_diff_table_moves' => 'Aanvallen',
+			'db_diff_table_evolutions' => 'Ontwikkelingsketens',
 			_ => null,
 		};
 	}

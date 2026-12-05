@@ -1,9 +1,14 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:pokevault/i18n/strings.g.dart';
 import 'package:pokevault/screens/settings/downgrade_screen.dart';
+import 'package:pokevault/screens/settings/widgets/misc_settings_cards.dart';
+import 'package:pokevault/utils/notification_helper.dart';
 import 'package:pokevault/utils/update_helper.dart';
 import 'package:pokevault_core/pokevault_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -203,23 +208,28 @@ void main() {
     expect(find.text('2026.12.05'), findsNothing);
     expect(find.text('2026.11.28'), findsOneWidget);
 
+    Future<void> waitForProgressDone() async {
+      for (var i = 0; i < 30; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+        await tester.pump();
+        if (find.byType(LinearProgressIndicator).evaluate().isEmpty) break;
+      }
+      await tester.pumpAndSettle();
+    }
+
     // Downgrade to 2026.11.28
-    await tester.runAsync(() async {
-      await tester.tap(find.text(t.versions_action_downgrade));
-    });
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.versions_action_downgrade));
+    await tester.pump();
+    await waitForProgressDone();
     expect(activatedVersion, '2026.11.28');
 
     // Clear search and test offline bundled DB reset
     await tester.enterText(find.byType(TextField), '');
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text(t.versions_action_reset));
-    await tester.runAsync(() async {
-      await tester.tap(find.text(t.versions_action_reset));
-    });
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.versions_action_reset));
+    await tester.pump();
+    await waitForProgressDone();
     expect(bundledResetCalled, isTrue);
   });
 
@@ -237,5 +247,216 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Database Versions'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('DB tab formats diffCounts and diffKind localized in DE <-> EN with legacy fallback', (tester) async {
+    const structuredManifest = DbUpdateManifest(
+      manifestVersion: 1,
+      schemaVersion: 1,
+      latestVersion: '2026.12.12',
+      checkedAt: '2026-12-12T03:00:00Z',
+      versions: [
+        DbVersionEntry(
+          version: '2026.12.12',
+          publishedAt: '2026-12-12T03:00:00Z',
+          schemaVersion: 1,
+          assetName: 'a.gz',
+          downloadUrl: 'https://example.test/a.gz',
+          sha256Gzip: 'a',
+          sha256Sqlite: 'b',
+          contentHash: 'c',
+          sizeBytesGzip: 1000000,
+          sizeBytesSqlite: 2000000,
+          diffSummary: 'Initial OTA snapshot',
+          diffKind: 'initial',
+          diffCounts: {},
+        ),
+        DbVersionEntry(
+          version: '2026.12.05',
+          publishedAt: '2026-12-05T03:00:00Z',
+          schemaVersion: 1,
+          assetName: 'b.gz',
+          downloadUrl: 'https://example.test/b.gz',
+          sha256Gzip: 'a',
+          sha256Sqlite: 'b',
+          contentHash: 'c',
+          sizeBytesGzip: 1000000,
+          sizeBytesSqlite: 2000000,
+          diffSummary: '+3 Forms · +2 Ribbons/Marks',
+          diffKind: 'changes',
+          diffCounts: {'forms': 3, 'ribbons': 2},
+        ),
+        DbVersionEntry(
+          version: '2026.11.28',
+          publishedAt: '2026-11-28T03:00:00Z',
+          schemaVersion: 1,
+          assetName: 'c.gz',
+          downloadUrl: 'https://example.test/c.gz',
+          sha256Gzip: 'a',
+          sha256Sqlite: 'b',
+          contentHash: 'c',
+          sizeBytesGzip: 1000000,
+          sizeBytesSqlite: 2000000,
+          diffSummary: 'Data corrections (row counts unchanged)',
+          diffKind: 'corrections',
+          diffCounts: {},
+        ),
+        DbVersionEntry(
+          version: '2026.11.21',
+          publishedAt: '2026-11-21T03:00:00Z',
+          schemaVersion: 1,
+          assetName: 'd.gz',
+          downloadUrl: 'https://example.test/d.gz',
+          sha256Gzip: 'a',
+          sha256Sqlite: 'b',
+          contentHash: 'c',
+          sizeBytesGzip: 1000000,
+          sizeBytesSqlite: 2000000,
+          diffSummary: 'Legacy Manual Note',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          home: DowngradeScreen(
+            initialTab: 1,
+            fetchReleasesOverride: () async => const [],
+            fetchManifestOverride: () async => structuredManifest,
+            updateServiceOverride: updateService,
+            initialDbStateOverride: const DbUpdateLocalState(
+              activeVersion: '2026.12.05',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    // German localized strings
+    expect(find.text('Initialer OTA-Snapshot'), findsOneWidget);
+    expect(find.text('+3 Formen · +2 Bänder/Zeichen'), findsOneWidget);
+    expect(find.text('Daten-Korrekturen (Zeilenanzahl unverändert)'), findsOneWidget);
+    expect(find.text('Legacy Manual Note'), findsOneWidget);
+
+    // Switch to English -> updates dynamically
+    LocaleSettings.setLocaleSync(AppLocale.en);
+    await tester.pumpAndSettle();
+    expect(find.text('Initial OTA snapshot'), findsOneWidget);
+    expect(find.text('+3 Forms · +2 Ribbons/Marks'), findsOneWidget);
+    expect(find.text('Data corrections (row counts unchanged)'), findsOneWidget);
+    expect(find.text('Legacy Manual Note'), findsOneWidget);
+  });
+
+  testWidgets('UpdatesCard shows pinned notice on manual check and deferred-lock notice when reloadAppDatabase fails to swap', (tester) async {
+    final mockClient = MockClient((req) async {
+      return http.Response(
+        jsonEncode({
+          'manifest_version': 1,
+          'schema_version': 1,
+          'latest_version': '2026.12.12',
+          'checked_at': '2026-12-12T03:00:00Z',
+          'versions': [
+            {
+              'version': '2026.12.12',
+              'published_at': '2026-12-12T03:00:00Z',
+              'schema_version': 1,
+              'asset_name': 'new.gz',
+              'download_url': 'https://example.test/new.gz',
+              'sha256_gzip': 'g1',
+              'sha256_sqlite': 's1',
+              'content_hash': 'h1',
+              'size_bytes_gzip': 100,
+              'size_bytes_sqlite': 200,
+            },
+            {
+              'version': '2026.12.01',
+              'published_at': '2026-12-01T03:00:00Z',
+              'schema_version': 1,
+              'asset_name': 'old.gz',
+              'download_url': 'https://example.test/old.gz',
+              'sha256_gzip': 'g0',
+              'sha256_sqlite': 's0',
+              'content_hash': 'h0',
+              'size_bytes_gzip': 100,
+              'size_bytes_sqlite': 200,
+            },
+          ],
+        }),
+        200,
+      );
+    });
+
+    final cardService = DatabaseUpdateService(
+      databaseDirectory: tempDir.path,
+      httpClient: mockClient,
+      databaseFactory: databaseFactoryFfi,
+      manifestUrl: 'https://example.test/manifest.json',
+    );
+    await tester.runAsync(
+      () => cardService.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: '2026.12.01',
+          activeSha256: 's0',
+          pinnedVersion: '2026.12.01',
+          pendingVersion: '2026.12.12',
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          scaffoldMessengerKey: NotificationHelper.scaffoldMessengerKey,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: UpdatesCard(
+                updateServiceOverride: cardService,
+                reloadAppDatabaseOverride: () async => false,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    Future<void> waitForAsyncUi() async {
+      for (var i = 0; i < 30; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+        await tester.pump();
+        if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+      }
+      await tester.pumpAndSettle();
+    }
+
+    // Tap manual check -> must show pinned notice instead of "up to date"
+    await tester.ensureVisible(find.text(t.db_update_check_now));
+    await tester.tap(find.text(t.db_update_check_now));
+    await tester.pump();
+    await waitForAsyncUi();
+
+    expect(
+      find.text(t.db_update_pinned_notice.replaceAll('{version}', '2026.12.01')),
+      findsOneWidget,
+    );
+    expect(find.text(t.db_update_up_to_date), findsNothing);
+
+    // Tap "Apply now" when reloadAppDatabaseOverride returns false -> must show deferred-lock notice
+    await tester.ensureVisible(find.text(t.db_update_apply_now));
+    await tester.tap(find.text(t.db_update_apply_now));
+    await tester.pump();
+    for (var i = 0; i < 30; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pump();
+      if (find.text(t.db_update_apply_deferred_lock).evaluate().isNotEmpty) break;
+    }
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.db_update_apply_deferred_lock), findsOneWidget);
+    expect(find.textContaining('erfolgreich auf'), findsNothing);
   });
 }
