@@ -47,7 +47,7 @@ class DatabaseUpdateService {
   static const String tempGzFileName = 'pokedex.sqlite.gz.tmp';
 
   final String databaseDirectory;
-  final http.Client _httpClient;
+  http.Client? _httpClient;
   final bool _ownsHttpClient;
   final DatabaseFactory _databaseFactory;
   final String manifestUrl;
@@ -59,9 +59,11 @@ class DatabaseUpdateService {
     DatabaseFactory? databaseFactory,
     this.manifestUrl = defaultManifestUrl,
     this.onLog,
-  }) : _httpClient = httpClient ?? http.Client(),
+  }) : _httpClient = httpClient,
        _ownsHttpClient = httpClient == null,
        _databaseFactory = databaseFactory ?? _defaultFfiFactory();
+
+  http.Client get _client => _httpClient ??= http.Client();
 
   static DatabaseFactory _defaultFfiFactory() {
     sqfliteFfiInit();
@@ -75,8 +77,11 @@ class DatabaseUpdateService {
   String get tempGzPath => p.join(databaseDirectory, tempGzFileName);
 
   void dispose() {
-    if (_ownsHttpClient) {
-      _httpClient.close();
+    if (_ownsHttpClient && _httpClient != null) {
+      try {
+        _httpClient!.close();
+      } catch (_) {}
+      _httpClient = null;
     }
   }
 
@@ -111,7 +116,7 @@ class DatabaseUpdateService {
 
   /// Fetches and parses remote `manifest.json` with a 15-second timeout.
   Future<DbUpdateManifest> fetchManifest() async {
-    final response = await _httpClient
+    final response = await _client
         .get(Uri.parse(manifestUrl))
         .timeout(const Duration(seconds: 15));
 
@@ -241,7 +246,7 @@ class DatabaseUpdateService {
 
     try {
       final req = http.Request('GET', Uri.parse(entry.downloadUrl));
-      final streamed = await _httpClient
+      final streamed = await _client
           .send(req)
           .timeout(const Duration(seconds: 30));
       if (streamed.statusCode != 200) {

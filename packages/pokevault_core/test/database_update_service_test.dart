@@ -664,5 +664,44 @@ void main() {
       );
       await stalledController.close();
     });
+
+    test('dispose does not instantiate HttpClient for local-only operations and guards throwing close()', () async {
+      var createdClients = 0;
+      await HttpOverrides.runZoned(
+        () async {
+          final service = DatabaseUpdateService(
+            databaseDirectory: dbDir.path,
+            databaseFactory: databaseFactoryFfi,
+          );
+          final state = await service.loadLocalState();
+          expect(state.activeVersion, DbUpdateLocalState.bundledVersionId);
+          expect(await service.applyPendingUpdateIfPresent(), isFalse);
+          service.dispose();
+          expect(createdClients, 0);
+
+          // Also verify dispose() never throws even if HttpClient was initialized
+          // and its close() throws UnimplementedError (like test Fake HttpClients).
+          final netService = DatabaseUpdateService(
+            databaseDirectory: dbDir.path,
+            databaseFactory: databaseFactoryFfi,
+            manifestUrl: 'https://example.test/manifest.json',
+          );
+          await expectLater(netService.fetchManifest(), throwsA(anything));
+          expect(createdClients, greaterThan(0));
+          expect(() => netService.dispose(), returnsNormally);
+        },
+        createHttpClient: (_) {
+          createdClients++;
+          return _FakeHttpClientNoClose();
+        },
+      );
+    });
   });
+}
+
+class _FakeHttpClientNoClose implements HttpClient {
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    throw UnimplementedError(invocation.memberName.toString());
+  }
 }
