@@ -54,7 +54,9 @@ class _DbStatusCommand extends BaseCliCommand {
         ctx.out.writeln(
           'Pinned:       ${local.pinnedVersion ?? 'none (tracking latest)'}',
         );
-        if (local.pendingVersion != null) {
+        if (local.pendingResetToBundled) {
+          ctx.out.writeln('Pending:      bundled (reset)');
+        } else if (local.pendingVersion != null) {
           ctx.out.writeln('Pending:      ${local.pendingVersion}');
         }
       }
@@ -124,6 +126,8 @@ class _DbListCommand extends BaseCliCommand {
         final sizeStr = '${entry.sizeMb.toStringAsFixed(1)} MB';
         final compat = entry.isCompatibleWith(
           DatabaseUpdateService.supportedSchemaVersion,
+          minSupportedSchemaVersion:
+              DatabaseUpdateService.minSupportedSchemaVersion,
         )
             ? ''
             : ' [requires schema v${entry.schemaVersion}]';
@@ -157,28 +161,34 @@ class _DbUpdateCommand extends BaseCliCommand {
       manifestUrl: ctx.dbManifestUrl,
     );
     try {
-      if (argResults?['unpin'] == true) {
-        await service.setPinnedVersion(null);
-      }
-      final check = await service.checkForUpdate();
+      final unpin = argResults?['unpin'] == true;
+      final check = await service.checkForUpdate(ignorePin: unpin);
       final target = check.availableVersion;
       final pendingVer = check.localState.pendingVersion;
       final hasApplyablePending =
           target == null &&
           pendingVer != null &&
           pendingVer.isNotEmpty &&
-          (!check.isPinned || check.localState.pinnedVersion == pendingVer) &&
+          (unpin ||
+              !check.isPinned ||
+              check.localState.pinnedVersion == pendingVer) &&
           File(service.pendingDbPath).existsSync();
 
       if (target == null && !hasApplyablePending) {
-        final msg = check.isPinned
-            ? 'Database is pinned to ${check.localState.pinnedVersion}. Pass --unpin to update.'
-            : 'Pokédex database is already up to date (${check.localState.activeVersion}).';
+        var effectiveState = check.localState;
+        if (unpin && check.localState.isPinned) {
+          effectiveState = await service.setPinnedVersion(null);
+        }
+        final msg = !unpin && check.isPinned
+            ? 'Database is pinned to ${effectiveState.pinnedVersion}. Pass --unpin to update.'
+            : 'Pokédex database is already up to date (${effectiveState.activeVersion}).';
         if (ctx.isJson() || (argResults?['json'] == true)) {
           ctx.writeJson({
             'updated': false,
-            'active_version': check.localState.activeVersion,
-            'pinned_version': check.localState.pinnedVersion,
+            'applied': false,
+            'staged': false,
+            'active_version': effectiveState.activeVersion,
+            'pinned_version': effectiveState.pinnedVersion,
           });
         } else {
           ctx.out.writeln(msg);
@@ -189,6 +199,9 @@ class _DbUpdateCommand extends BaseCliCommand {
       if (target != null) {
         await service.downloadAndStageVersion(target);
       }
+      if (unpin && check.localState.isPinned) {
+        await service.setPinnedVersion(null);
+      }
       final targetVersion = target?.version ?? pendingVer!;
       final applied = await _tryApplyPending(service);
       final updatedState = await service.loadLocalState();
@@ -198,7 +211,9 @@ class _DbUpdateCommand extends BaseCliCommand {
           ctx.writeJson({
             'updated': true,
             'applied': true,
+            'staged': false,
             'active_version': updatedState.activeVersion,
+            'pinned_version': updatedState.pinnedVersion,
           });
         } else {
           ctx.writeJson({
@@ -206,6 +221,7 @@ class _DbUpdateCommand extends BaseCliCommand {
             'staged': true,
             'applied': false,
             'active_version': updatedState.activeVersion,
+            'pinned_version': updatedState.pinnedVersion,
             'pending_version': targetVersion,
           });
         }
@@ -240,7 +256,7 @@ class _DbDowngradeCommand extends BaseCliCommand {
   @override
   Future<int> run() async {
     final rest = argResults?.rest ?? const <String>[];
-    if (rest.isEmpty) {
+    if (rest.length != 1 || rest.first.trim().isEmpty) {
       ctx.err.writeln('Usage: pokevault db downgrade <version|bundled>');
       return 64;
     }
@@ -252,8 +268,12 @@ class _DbDowngradeCommand extends BaseCliCommand {
     try {
       if (targetVer == DbUpdateLocalState.bundledVersionId) {
         await service.stageResetToBundled(pinBundled: true);
+        final updatedState = await service.loadLocalState();
         if (ctx.isJson() || (argResults?['json'] == true)) {
           ctx.writeJson({
+            'applied': false,
+            'staged': true,
+            'active_version': updatedState.activeVersion,
             'pinned_version': DbUpdateLocalState.bundledVersionId,
             'pending_reset_to_bundled': true,
           });
@@ -291,13 +311,14 @@ class _DbDowngradeCommand extends BaseCliCommand {
         if (applied) {
           ctx.writeJson({
             'active_version': updatedState.activeVersion,
-            'pinned_version': entry.version,
+            'pinned_version': updatedState.pinnedVersion,
+            'staged': false,
             'applied': true,
           });
         } else {
           ctx.writeJson({
             'active_version': updatedState.activeVersion,
-            'pinned_version': entry.version,
+            'pinned_version': updatedState.pinnedVersion,
             'staged': true,
             'applied': false,
             'pending_version': entry.version,
@@ -327,7 +348,7 @@ Future<bool> _tryApplyPending(DatabaseUpdateService service) async {
       return await DbCommand.applyPendingOverrideForTesting!(service);
     }
     return await service.applyPendingUpdateIfPresent();
-  } catch (_) {
+  } on FileSystemException {
     return false;
   }
 }

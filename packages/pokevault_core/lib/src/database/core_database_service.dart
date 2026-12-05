@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -21,6 +22,9 @@ class CoreDatabaseService {
   final void Function(String message)? onLog;
 
   Database? _appDatabase;
+  Future<Database>? _appDbInitFuture;
+  Future<Database>? _appDbTransitionFuture;
+  Future<void> _appDbLifecycleChain = Future<void>.value();
   Database? _userDatabase;
   bool _lastPendingSwapDeferred = false;
 
@@ -72,19 +76,55 @@ class CoreDatabaseService {
     );
   }
 
+  Future<T> _runAppDbLifecycle<T>(Future<T> Function() action) {
+    final next = _appDbLifecycleChain.then((_) => action());
+    _appDbLifecycleChain = next.then((_) {}, onError: (_) {});
+    return next;
+  }
+
   /// Closes the active reference database handle, clears DAO caches, and
   /// reopens `pokedex.sqlite` (applying any staged `.pending` OTA update).
   ///
   /// Returns `true` if reopening completed without a deferred `.pending` swap,
   /// or `false` if a staged update could not be applied (e.g. due to a lock).
-  Future<bool> reloadAppDatabase() async {
-    if (_appDatabase != null && _appDatabase!.isOpen) {
-      await _appDatabase!.close();
-      _appDatabase = null;
-    }
-    pokemonDao.clearMemoryCache();
-    await appDatabase;
-    return !_lastPendingSwapDeferred;
+  Future<bool> reloadAppDatabase() {
+    final completer = Completer<Database>();
+    completer.future.ignore();
+    _appDbTransitionFuture = completer.future;
+
+    return _runAppDbLifecycle(() async {
+      final inFlight = _appDbInitFuture;
+      if (inFlight != null) {
+        try {
+          await inFlight;
+        } catch (_) {}
+      }
+
+      _appDbInitFuture = completer.future;
+      try {
+        if (_appDatabase != null && _appDatabase!.isOpen) {
+          await _appDatabase!.close();
+          _appDatabase = null;
+        }
+        pokemonDao.clearMemoryCache();
+        final db = await _openAppDatabase();
+        _appDatabase = db;
+        completer.complete(db);
+        return !_lastPendingSwapDeferred;
+      } catch (e, st) {
+        if (!completer.isCompleted) {
+          completer.completeError(e, st);
+        }
+        rethrow;
+      } finally {
+        if (identical(_appDbInitFuture, completer.future)) {
+          _appDbInitFuture = null;
+        }
+        if (identical(_appDbTransitionFuture, completer.future)) {
+          _appDbTransitionFuture = null;
+        }
+      }
+    });
   }
 
   Future<Database> get userDatabase async {
@@ -110,7 +150,25 @@ class CoreDatabaseService {
   }
 
   Future<Database> get appDatabase async {
+    final transition = _appDbTransitionFuture;
+    if (transition != null) return transition;
     if (_appDatabase != null && _appDatabase!.isOpen) return _appDatabase!;
+    final pending = _appDbInitFuture;
+    if (pending != null) return pending;
+
+    final future = _openAppDatabase();
+    _appDbInitFuture = future;
+    try {
+      _appDatabase = await future;
+      return _appDatabase!;
+    } finally {
+      if (identical(_appDbInitFuture, future)) {
+        _appDbInitFuture = null;
+      }
+    }
+  }
+
+  Future<Database> _openAppDatabase() async {
     _lastPendingSwapDeferred = false;
     final updateService = createUpdateService();
     try {
@@ -132,7 +190,7 @@ class CoreDatabaseService {
         );
       }
       try {
-        _appDatabase = await _factory.openDatabase(
+        return await _factory.openDatabase(
           path,
           options: OpenDatabaseOptions(
             version: 1,
@@ -145,7 +203,7 @@ class CoreDatabaseService {
       } catch (_) {
         final rolledBack = await updateService.rollbackFromBackupIfNeeded();
         if (!rolledBack) rethrow;
-        _appDatabase = await _factory.openDatabase(
+        return await _factory.openDatabase(
           path,
           options: OpenDatabaseOptions(
             version: 1,
@@ -156,7 +214,6 @@ class CoreDatabaseService {
           ),
         );
       }
-      return _appDatabase!;
     } finally {
       updateService.dispose();
     }

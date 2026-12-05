@@ -603,14 +603,18 @@ extension _TuiAppInput on TuiApp {
         case 4:
           cyclePokemonLanguage();
         case 5:
-          if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
-            _trackWrite(_liveSync.apiClient!.triggerSync());
-            _setStatus('✓ Sync triggered');
-          } else {
-            _setStatus('Cloud sync requires running GUI');
+          if (ev.key == TuiKey.enter || ev.char == ' ') {
+            if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
+              _trackWrite(_liveSync.apiClient!.triggerSync());
+              _setStatus('✓ Sync triggered');
+            } else {
+              _setStatus('Cloud sync requires running GUI');
+            }
           }
         case 6:
-          _trackWrite(_checkAndApplyDbUpdate());
+          if (ev.key == TuiKey.enter || ev.char == ' ') {
+            _trackWrite(_checkAndApplyDbUpdate());
+          }
       }
     }
   }

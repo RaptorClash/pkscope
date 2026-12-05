@@ -7,12 +7,15 @@ prior to executing database compilation (`tool/data_pipeline/build_database.py`)
 
 import argparse
 import os
-import urllib.request
-import subprocess
+from pathlib import Path
 import ssl
+import subprocess
+import sys
 import time
+import urllib.request
 
-PIPELINE_DIR = os.path.join("tool", "data_pipeline")
+REPO_ROOT = Path(__file__).resolve().parent
+PIPELINE_DIR = REPO_ROOT / "tool" / "data_pipeline"
 MIN_DOWNLOAD_BYTES = 2048
 BLOCK_MARKERS = (
     b"Just a moment...",
@@ -106,8 +109,6 @@ def download_file(url, filepath, retries=2, timeout=30):
     )
 
     ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
     tmp_path = f"{filepath}.tmp"
 
     for attempt in range(1, retries + 2):
@@ -122,6 +123,9 @@ def download_file(url, filepath, retries=2, timeout=30):
                 raise RuntimeError(
                     f"Download too small ({len(payload)} bytes < {MIN_DOWNLOAD_BYTES})"
                 )
+
+            if str(filepath).lower().endswith(".xlsx") and payload[:4] != b"PK\x03\x04":
+                raise RuntimeError("Invalid XLSX payload (missing ZIP PK magic header)")
 
             sample = payload[:8192]
             for marker in BLOCK_MARKERS:
@@ -159,26 +163,48 @@ def main():
         action="store_true",
         help="Aktualisiert Git-Submodule auf die neuesten Remote-Commits (für CI-Läufe).",
     )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Bricht mit Exit-Code != 0 ab, sobald irgendein Download fehlschlägt.",
+    )
     args = parser.parse_args()
 
-    os.makedirs(PIPELINE_DIR, exist_ok=True)
+    PIPELINE_DIR.mkdir(parents=True, exist_ok=True)
 
     print("=== DATEIEN WERDEN HERUNTERGELADEN ===")
     failures = 0
+    missing_failures = 0
     for item in DOWNLOADS:
-        filepath = os.path.join(PIPELINE_DIR, item["filename"])
-        if not download_file(item["url"], filepath):
+        filepath = PIPELINE_DIR / item["filename"]
+        if not download_file(item["url"], str(filepath)):
             failures += 1
+            if not filepath.exists():
+                missing_failures += 1
 
     print("\n=== GIT SUBMODULES WERDEN AKTUALISIERT ===")
     try:
-        sub_cmd = ["git", "submodule", "update", "--init"]
+        sub_cmd = ["git", "submodule", "update", "--init", "--recursive"]
         if args.remote_submodules:
             sub_cmd.append("--remote")
-        subprocess.run(sub_cmd, check=True)
+        subprocess.run(sub_cmd, cwd=str(REPO_ROOT), check=True)
         print(" -> Submodules erfolgreich auf den neuesten Stand gebracht!")
     except Exception as e:
         print(f"FEHLER beim Aktualisieren der Submodules: {e}")
+        raise SystemExit(1)
+
+    if missing_failures > 0:
+        print(
+            f"\n[ERROR] {missing_failures} Download(s) fehlgeschlagen und keine lokale Cache-Datei vorhanden.",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
+
+    if failures > 0 and args.strict:
+        print(
+            f"\n[ERROR] {failures} Download(s) fehlgeschlagen (--strict aktiv).",
+            file=sys.stderr,
+        )
         raise SystemExit(1)
 
     if failures > 0:

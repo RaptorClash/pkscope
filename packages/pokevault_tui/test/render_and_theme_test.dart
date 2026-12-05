@@ -324,12 +324,18 @@ void main() {
         dbState: const DbUpdateLocalState(
           activeVersion: '2026.12.05',
           autoUpdateEnabled: true,
+          pinnedVersion: '2026.12.05',
+          pendingVersion: '2026.12.12',
         ),
         onActivateRow: (_) {},
       );
       final rendered = buf.toPlainText();
       expect(rendered, contains('Pokédex-DB'));
       expect(rendered, contains('2026.12.05'));
+      expect(rendered, contains('PIN: 2026.12.05'));
+      expect(rendered, contains('PENDING: 2026.12.12'));
+      expect(CoreI18n.tr('ja', 'settings_pokedex_db'), isNot('settings_pokedex_db'));
+      expect(CoreI18n.tr('de', 'settings_cloud_sync'), isNot('settings_cloud_sync'));
     });
   });
 }

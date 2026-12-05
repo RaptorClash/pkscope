@@ -247,5 +247,87 @@ void main() {
       expect(status['pinned_version'], '2026.11.28');
       expect(status['pending_version'], '2026.11.28');
     });
+
+    test('db update --unpin preserves existing pin when manifest fetch fails', () async {
+      final svc = DatabaseUpdateService(
+        databaseDirectory: tempDir.path,
+        databaseFactory: databaseFactoryFfi,
+      );
+      await svc.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: '2026.11.28',
+          pinnedVersion: '2026.11.28',
+        ),
+      );
+      svc.dispose();
+
+      // Point to closed port to simulate offline/network failure
+      final deadServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final deadPort = deadServer.port;
+      await deadServer.close(force: true);
+
+      final out = StringBuffer();
+      final err = StringBuffer();
+      final code = await runPokeVaultCli(
+        ['--db-dir', tempDir.path, '--offline', 'db', 'update', '--unpin'],
+        out: out,
+        err: err,
+        dbManifestUrlOverride: 'http://127.0.0.1:$deadPort/manifest.json',
+      );
+      expect(code, isNot(0));
+
+      final (_, stOut, _) = await runDbCli(['db', 'status', '--json']);
+      final status = jsonDecode(stOut) as Map<String, dynamic>;
+      expect(status['pinned_version'], '2026.11.28');
+    });
+
+    test('db status text mode reports pendingResetToBundled and db downgrade validates args', () async {
+      final svc = DatabaseUpdateService(
+        databaseDirectory: tempDir.path,
+        databaseFactory: databaseFactoryFfi,
+      );
+      await svc.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: '2026.12.12',
+          pendingResetToBundled: true,
+        ),
+      );
+      svc.dispose();
+
+      final (stCode, stOut, _) = await runDbCli(['db', 'status']);
+      expect(stCode, 0);
+      expect(stOut.toLowerCase(), contains('bundled'));
+      expect(stOut.toLowerCase(), contains('pending'));
+
+      // Blank or extra args must exit 64 (usage error)
+      final (blankCode, _, _) = await runDbCli(['db', 'downgrade', '   ']);
+      expect(blankCode, 64);
+
+      final (extraCode, _, _) = await runDbCli(['db', 'downgrade', '2026.11.28', 'extra']);
+      expect(extraCode, 64);
+    });
+
+    test('db update and db downgrade normalize JSON keys consistently', () async {
+      final (upCode, upOut, upErr) = await runDbCli(['db', 'update', '--json']);
+      expect(upCode, 0, reason: upErr);
+      final upJson = jsonDecode(upOut) as Map<String, dynamic>;
+      expect(upJson.containsKey('applied'), isTrue);
+      expect(upJson.containsKey('staged'), isTrue);
+      expect(upJson.containsKey('active_version'), isTrue);
+      expect(upJson.containsKey('pinned_version'), isTrue);
+
+      final (downCode, downOut, downErr) = await runDbCli([
+        'db',
+        'downgrade',
+        '2026.11.28',
+        '--json',
+      ]);
+      expect(downCode, 0, reason: downErr);
+      final downJson = jsonDecode(downOut) as Map<String, dynamic>;
+      expect(downJson.containsKey('applied'), isTrue);
+      expect(downJson.containsKey('staged'), isTrue);
+      expect(downJson.containsKey('active_version'), isTrue);
+      expect(downJson.containsKey('pinned_version'), isTrue);
+    });
   });
 }

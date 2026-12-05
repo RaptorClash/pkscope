@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
@@ -664,5 +665,212 @@ void main() {
     expect(reloadCalled, isTrue);
     expect(find.text(t.db_update_apply_now), findsNothing);
     expect(find.textContaining('erfolgreich auf'), findsOneWidget);
+  });
+
+  testWidgets('DowngradeScreen shows pending badge after lock deferral, hides Unpin when no latestCompat, and avoids 320x480 overflow at 1.3x scale', (tester) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final svc = DatabaseUpdateService(
+      databaseDirectory: tempDir.path,
+      databaseFactory: databaseFactoryFfi,
+    );
+    await tester.runAsync(
+      () => svc.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: '2026.11.28',
+          pendingVersion: '2026.12.12',
+          pinnedVersion: '2026.11.28',
+        ),
+      ),
+    );
+
+    const compatManifest = DbUpdateManifest(
+      manifestVersion: 1,
+      schemaVersion: 1,
+      latestVersion: '2026.12.12',
+      checkedAt: '2026-12-12T00:00:00Z',
+      versions: [
+        DbVersionEntry(
+          version: '2026.12.12',
+          publishedAt: '2026-12-12T00:00:00Z',
+          schemaVersion: 1,
+          assetName: 'a.sqlite.gz',
+          downloadUrl: 'https://example.test/a.sqlite.gz',
+          sha256Gzip: 'aa',
+          sha256Sqlite: 'bb',
+          contentHash: 'cc',
+          sizeBytesGzip: 1000000,
+          sizeBytesSqlite: 2000000,
+          diffSummary: 'Initial OTA snapshot',
+        ),
+        DbVersionEntry(
+          version: '2026.11.28',
+          publishedAt: '2026-11-28T00:00:00Z',
+          schemaVersion: 1,
+          assetName: 'b.sqlite.gz',
+          downloadUrl: 'https://example.test/b.sqlite.gz',
+          sha256Gzip: 'aa2',
+          sha256Sqlite: 'bb2',
+          contentHash: 'cc2',
+          sizeBytesGzip: 1000000,
+          sizeBytesSqlite: 2000000,
+          diffSummary: 'Initial OTA snapshot',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+            child: DowngradeScreen(
+              initialTab: 1,
+              updateServiceOverride: svc,
+              fetchReleasesOverride: () async => [],
+              fetchManifestOverride: () async => compatManifest,
+            ),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 40; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pump();
+      if (find.byType(CircularProgressIndicator).evaluate().isEmpty &&
+          find.text(t.versions_db_pending_badge).evaluate().isNotEmpty) {
+        break;
+      }
+    }
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.versions_db_pending_badge), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+
+    // When manifest has NO compatible versions, AppBar Unpin button must not be shown
+    const incompatibleManifest = DbUpdateManifest(
+      manifestVersion: 1,
+      schemaVersion: 99,
+      latestVersion: '2027.01.01',
+      checkedAt: '2027-01-01T00:00:00Z',
+      versions: [
+        DbVersionEntry(
+          version: '2027.01.01',
+          publishedAt: '2027-01-01T00:00:00Z',
+          schemaVersion: 99,
+          assetName: 'future.sqlite.gz',
+          downloadUrl: 'https://example.test/future.sqlite.gz',
+          sha256Gzip: 'aa',
+          sha256Sqlite: 'bb',
+          contentHash: 'cc',
+          sizeBytesGzip: 1000000,
+          sizeBytesSqlite: 2000000,
+          diffSummary: 'Future schema',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+            child: DowngradeScreen(
+              key: UniqueKey(),
+              initialTab: 1,
+              updateServiceOverride: svc,
+              fetchReleasesOverride: () async => [],
+              fetchManifestOverride: () async => incompatibleManifest,
+            ),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 40; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pump();
+      if (find.byType(CircularProgressIndicator).evaluate().isEmpty &&
+          find.text('2027.01.01').evaluate().isNotEmpty) {
+        break;
+      }
+    }
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.versions_action_unpin), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('UpdatesCard prevents concurrent Check + Apply and avoids 320x480 overflow at 1.3x scale', (tester) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final cardService = DatabaseUpdateService(
+      databaseDirectory: tempDir.path,
+      databaseFactory: databaseFactoryFfi,
+      httpClient: MockClient((_) async => http.Response('unexpected', 500)),
+    );
+    await tester.runAsync(
+      () => cardService.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: '2026.12.01',
+          pendingVersion: '2026.12.05',
+        ),
+      ),
+    );
+
+    final applyCompleter = Completer<bool>();
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          scaffoldMessengerKey: NotificationHelper.scaffoldMessengerKey,
+          home: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+            child: Scaffold(
+              body: SingleChildScrollView(
+                child: UpdatesCard(
+                  updateServiceOverride: cardService,
+                  reloadAppDatabaseOverride: () => applyCompleter.future,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 40; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pump();
+      if (find.text(t.db_update_apply_now).evaluate().isNotEmpty) break;
+    }
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // Start Apply now -> Check for DB update tile must be disabled while applying
+    await tester.ensureVisible(find.text(t.db_update_apply_now));
+    await tester.tap(find.text(t.db_update_apply_now));
+    await tester.pump();
+
+    await tester.ensureVisible(find.text(t.db_update_check_now));
+    await tester.tap(find.text(t.db_update_check_now), warnIfMissed: false);
+    await tester.pump();
+    // Should NOT trigger check_failed error snackbar because check is disabled while applying
+    expect(find.textContaining('500'), findsNothing);
+
+    applyCompleter.complete(true);
+    for (var i = 0; i < 30; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pump();
+      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+    }
+    await tester.pumpAndSettle();
   });
 }

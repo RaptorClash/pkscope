@@ -14,10 +14,15 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: auto-update-db
+  cancel-in-progress: false
+
 jobs:
   build-and-publish-db:
     name: Build, Validate & Publish OTA Pokédex DB
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - name: Checkout Repository & Submodules
@@ -34,21 +39,33 @@ jobs:
       - name: Install Python Pipeline Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install beautifulsoup4 openpyxl requests translators deep-translator
+          pip install -r tool/data_pipeline/requirements.txt
 
       - name: Fetch Previous OTA Manifest (if any)
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          MANIFEST_URL="https://github.com/${{ github.repository }}/releases/download/data-latest/manifest.json"
-          if curl -fsSL "$MANIFEST_URL" -o prev_manifest.json; then
-            echo "Fetched existing manifest.json from data-latest."
-          else
-            echo "No previous data-latest manifest found (initial bootstrap)."
-            rm -f prev_manifest.json
+          rm -f prev_manifest.json
+          if ! gh release view data-latest >/dev/null 2>&1; then
+            echo "Release 'data-latest' does not exist yet (initial bootstrap)."
+            exit 0
           fi
 
+          HAS_MANIFEST=$(gh release view data-latest --json assets --jq '[.assets[].name] | index("manifest.json") != null')
+          if [ "$HAS_MANIFEST" != "true" ]; then
+            echo "Release 'data-latest' has no manifest.json asset yet (initial bootstrap)."
+            exit 0
+          fi
+
+          if ! gh release download data-latest -p manifest.json -O prev_manifest.json; then
+            echo "::error::Failed to download existing manifest.json from release 'data-latest'; aborting to protect history and regression guard."
+            exit 1
+          fi
+          echo "Fetched existing manifest.json from data-latest."
+
       - name: Update External Data & Submodules
-        run: python update_data.py --remote-submodules
+        run: python update_data.py --remote-submodules --strict
 
       - name: Run Offline Data Pipeline
         run: python tool/data_pipeline/run_pipeline.py --skip-download
@@ -98,6 +115,7 @@ jobs:
         if: steps.validate_db.outputs.changed == 'true' || github.event.inputs.force_publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          PRUNED_ASSETS: ${{ steps.validate_db.outputs.pruned_assets }}
         shell: bash
         run: |
           if ! gh release view data-latest >/dev/null 2>&1; then
@@ -108,24 +126,44 @@ jobs:
           fi
 
           shopt -s nullglob
-          ASSETS=(dist_db/pokedex-*.sqlite.gz dist_db/manifest.json)
-          if [ ${#ASSETS[@]} -eq 0 ]; then
-            echo "::error::No packaged database assets found in dist_db/"
+          ARCHIVES=(dist_db/pokedex-*.sqlite.gz)
+          if [ ${#ARCHIVES[@]} -eq 0 ] || [ ! -f dist_db/manifest.json ]; then
+            echo "::error::Missing packaged archive or manifest.json in dist_db/"
             exit 1
           fi
 
-          gh release upload data-latest "${ASSETS[@]}" --clobber
+          # Upload archive(s) first, then manifest.json so manifest never points to a 404 asset
+          gh release upload data-latest "${ARCHIVES[@]}" --clobber
+          gh release upload data-latest dist_db/manifest.json --clobber
           gh release edit data-latest --latest=false
+
+          # Prune orphaned archive assets no longer referenced in manifest.json
+          for orphan in $PRUNED_ASSETS; do
+            echo "Deleting pruned release asset: $orphan"
+            gh release delete-asset data-latest "$orphan" --yes || true
+          done
+
+          REFERENCED=$(python -c 'import json; d=json.load(open("dist_db/manifest.json")); print("\n".join(v["asset_name"] for v in d.get("versions", [])))')
+          while IFS= read -r asset; do
+            [ -z "$asset" ] && continue
+            if ! grep -Fxq "$asset" <<< "$REFERENCED"; then
+              echo "Deleting unreferenced release asset: $asset"
+              gh release delete-asset data-latest "$asset" --yes || true
+            fi
+          done < <(gh release view data-latest --json assets --jq '.assets[].name | select(startswith("pokedex-") and endswith(".sqlite.gz"))')
 
       - name: Maintain Isolated 'data-status' Branch (30-Day Inactivity Guard)
         env:
           GH_TOKEN: ${{ github.token }}
+          CHANGED: ${{ steps.validate_db.outputs.changed }}
+          VERSION: ${{ steps.validate_db.outputs.version }}
+          CONTENT_HASH: ${{ steps.validate_db.outputs.content_hash }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         shell: bash
         run: |
           LAST_COMMIT_TS=$(git log -1 --format=%ct || echo 0)
           NOW_TS=$(date -u +%s)
           AGE_DAYS=$(( (NOW_TS - LAST_COMMIT_TS) / 86400 ))
-          CHANGED="${{ steps.validate_db.outputs.changed }}"
 
           echo "Repo last commit age: ${AGE_DAYS} days (changed=${CHANGED})"
           if [ "$CHANGED" != "true" ] && [ "$AGE_DAYS" -lt 30 ]; then
@@ -133,8 +171,9 @@ jobs:
             exit 0
           fi
 
+          gh auth setup-git
           STATUS_DIR=$(mktemp -d)
-          REPO_URL="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          REPO_URL="https://github.com/${GITHUB_REPOSITORY}.git"
 
           if git ls-remote --exit-code --heads "$REPO_URL" data-status >/dev/null 2>&1; then
             git clone --depth 1 --branch data-status "$REPO_URL" "$STATUS_DIR/repo"
@@ -147,8 +186,8 @@ jobs:
           {
             echo "# PokéVault OTA Database Status"
             echo ""
-            echo "Latest version: ${{ steps.validate_db.outputs.version }}"
-            echo "Content hash: \`${{ steps.validate_db.outputs.content_hash }}\`"
+            echo "Latest version: ${VERSION}"
+            echo "Content hash: \`${CONTENT_HASH}\`"
             echo "Updated at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } > "$STATUS_DIR/repo/README.md"
 
@@ -156,6 +195,6 @@ jobs:
           git -C "$STATUS_DIR/repo" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C "$STATUS_DIR/repo" add manifest.json README.md
           if ! git -C "$STATUS_DIR/repo" diff --cached --quiet; then
-            git -C "$STATUS_DIR/repo" commit -m "chore(data): update OTA database status (${{ steps.validate_db.outputs.version }})"
+            git -C "$STATUS_DIR/repo" commit -m "chore(data): update OTA database status (${VERSION})"
             git -C "$STATUS_DIR/repo" push origin data-status
           fi

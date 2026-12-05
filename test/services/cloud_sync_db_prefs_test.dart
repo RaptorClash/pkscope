@@ -1,10 +1,13 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:path/path.dart' as p;
+import 'package:pokevault/services/database_path_helper.dart';
 import 'package:pokevault/services/database_service.dart';
 import 'package:pokevault/services/google_drive_sync_service.dart';
 import 'package:pokevault/services/sync/google_drive_sync_coordinator.dart';
 import 'package:pokevault_core/pokevault_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class MockDatabaseService extends Mock implements DatabaseService {}
@@ -221,5 +224,56 @@ void main() {
       expect(prefs['pinned_version'], 'bundled');
       expect(prefs['updated_at'], 2500);
     });
+  });
+
+  test('DatabaseService.exportCloudSyncData includes db_update_prefs for manual sync callers', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    final rootDir = await Directory.systemTemp.createTemp('pv_manual_sync_prefs_');
+    final dbSubdir = Directory(p.join(rootDir.path, 'database'))..createSync(recursive: true);
+    await File(p.join(rootDir.path, 'pubspec.yaml')).writeAsString('name: test\n');
+
+    DatabasePathHelper.resetOverrides();
+    DatabasePathHelper.overrideIsDesktop = true;
+    DatabasePathHelper.overrideCurrentDirectory = rootDir;
+
+    final userDb = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 13,
+        onCreate: DatabaseMigrator.createUserDataTables,
+      ),
+    );
+    DatabaseService.setUserDatabaseForTesting(userDb);
+
+    addTearDown(() async {
+      DatabaseService.setUserDatabaseForTesting(null);
+      await userDb.close();
+      DatabasePathHelper.resetOverrides();
+      if (await rootDir.exists()) {
+        await rootDir.delete(recursive: true);
+      }
+    });
+
+    final localSvc = DatabaseUpdateService(
+      databaseDirectory: dbSubdir.path,
+      databaseFactory: databaseFactoryFfi,
+    );
+    await localSvc.saveLocalState(
+      const DbUpdateLocalState(
+        activeVersion: '2026.12.01',
+        autoUpdateEnabled: false,
+        pinnedVersion: '2026.12.01',
+        prefsUpdatedAtMs: 7777,
+      ),
+    );
+    localSvc.dispose();
+
+    final exported = await DatabaseService.instance.exportCloudSyncData();
+    expect(exported['db_update_prefs'], isA<Map<String, dynamic>>());
+    final prefs = exported['db_update_prefs'] as Map<String, dynamic>;
+    expect(prefs['auto_update_enabled'], isFalse);
+    expect(prefs['pinned_version'], '2026.12.01');
+    expect(prefs['updated_at'], 7777);
   });
 }

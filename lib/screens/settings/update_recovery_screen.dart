@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,7 +8,14 @@ import '../../utils/update_helper.dart';
 import '../../widgets/dialogs/update_dialog.dart';
 import 'downgrade_screen.dart';
 
-enum _RecoveryStatusKind { none, noUpdate, checkFailed, copied, dbResetDone }
+enum _RecoveryStatusKind {
+  none,
+  noUpdate,
+  checkFailed,
+  copied,
+  dbResetDone,
+  dbResetFailed,
+}
 
 /// Standalone recovery screen shown when app or database initialization fails.
 ///
@@ -73,7 +81,7 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
 
   Future<void> _handleRetry() async {
     final onRetry = widget.onRetry;
-    if (onRetry == null || _isRetrying) return;
+    if (onRetry == null || _isRetrying || _isResettingDb) return;
     setState(() => _isRetrying = true);
     try {
       await onRetry();
@@ -91,7 +99,7 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
   }
 
   Future<void> _handleResetBundledDb() async {
-    if (_isResettingDb) return;
+    if (_isResettingDb || _isRetrying || kIsWeb) return;
     setState(() {
       _isResettingDb = true;
       _statusKind = _RecoveryStatusKind.none;
@@ -111,7 +119,7 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
       if (!mounted) return;
       setState(() {
         _isResettingDb = false;
-        _statusKind = _RecoveryStatusKind.checkFailed;
+        _statusKind = _RecoveryStatusKind.dbResetFailed;
       });
     }
   }
@@ -131,10 +139,12 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
       _RecoveryStatusKind.checkFailed => tr.recovery_check_failed,
       _RecoveryStatusKind.copied => tr.recovery_error_copied,
       _RecoveryStatusKind.dbResetDone => tr.recovery_reset_bundled_db_done,
+      _RecoveryStatusKind.dbResetFailed => tr.recovery_db_reset_failed,
     };
     final bool isErrorBanner =
         _statusKind == _RecoveryStatusKind.checkFailed ||
-        _statusKind == _RecoveryStatusKind.noUpdate;
+        _statusKind == _RecoveryStatusKind.noUpdate ||
+        _statusKind == _RecoveryStatusKind.dbResetFailed;
 
     return Scaffold(
       body: SafeArea(
@@ -219,15 +229,17 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder:
-                                widget.downgradeScreenBuilder ??
-                                (_) => const DowngradeScreen(),
-                          ),
-                        );
-                      },
+                      onPressed: (_isResettingDb || _isRetrying)
+                          ? null
+                          : () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder:
+                                      widget.downgradeScreenBuilder ??
+                                      (_) => const DowngradeScreen(),
+                                ),
+                              );
+                            },
                       icon: const Icon(Icons.history),
                       label: Text(
                         tr.downgrades_title,
@@ -241,36 +253,44 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: _isResettingDb ? null : _handleResetBundledDb,
-                      icon: _isResettingDb
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.storage_rounded),
-                      label: Text(
-                        tr.recovery_reset_bundled_db,
-                        textAlign: TextAlign.center,
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
+                  if (!kIsWeb) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: (_isResettingDb || _isRetrying)
+                            ? null
+                            : _handleResetBundledDb,
+                        icon: _isResettingDb
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.storage_rounded),
+                        label: Text(
+                          tr.recovery_reset_bundled_db,
+                          textAlign: TextAlign.center,
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                   if (widget.onRetry != null) ...[
                     const SizedBox(height: 8),
                     SizedBox(
                       width: double.infinity,
                       child: TextButton.icon(
-                        onPressed: _isRetrying ? null : _handleRetry,
+                        onPressed: (_isRetrying || _isResettingDb)
+                            ? null
+                            : _handleRetry,
                         icon: _isRetrying
                             ? const SizedBox(
                                 width: 16,

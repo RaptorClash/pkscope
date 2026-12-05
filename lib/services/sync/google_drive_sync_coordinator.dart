@@ -109,7 +109,10 @@ class GoogleDriveSyncCoordinator {
       final Map<String, dynamic> exportData = Map<String, dynamic>.from(
         await db.exportCloudSyncData(),
       );
-      await _attachDbUpdatePrefs(exportData);
+      if (dbUpdateServiceResolver != null ||
+          !exportData.containsKey('db_update_prefs')) {
+        await _attachDbUpdatePrefs(exportData);
+      }
       bool success = await syncService.uploadBackup(exportData);
 
       if (success) {
@@ -265,11 +268,9 @@ class GoogleDriveSyncCoordinator {
 
     var disposeInBackground = false;
     try {
-      final local = await updateService.loadLocalState();
-      final merged = local.mergeRemotePrefs(remotePrefs);
+      final merged = await updateService.mergeRemotePrefs(remotePrefs);
       if (!merged.changed) return;
 
-      await updateService.saveLocalState(merged.state);
       // If a pin or auto-update setting changed remotely, stage the target DB in background
       disposeInBackground = resolved.owned;
       unawaited(

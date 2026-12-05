@@ -320,6 +320,165 @@ class ValidateDatabaseTests(unittest.TestCase):
             self.assertEqual(len(manifest2["versions"]), 2)
             self.assertEqual(manifest2["versions"][0]["version"], "2026.12.05.2")
 
+    def test_wal_mode_or_nonempty_wal_sidecar_fails_validation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            db = tmp_path / "wal.sqlite"
+            create_minimal_valid_db(db)
+            conn = sqlite3.connect(str(db))
+            try:
+                conn.execute("PRAGMA journal_mode=WAL;")
+                conn.execute("INSERT INTO pokemon VALUES (999, 'WalDE', 'WalEN')")
+                conn.commit()
+                with self.assertRaises(validate_database.ValidationError):
+                    validate_database.validate_and_package(
+                        db_path=db,
+                        out_dir=tmp_path / "out",
+                        version="2026.12.05",
+                        skip_min_thresholds=True,
+                    )
+            finally:
+                conn.close()
+
+    def test_content_hash_streams_rows_and_handles_blob_columns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            db = tmp_path / "blob.sqlite"
+            create_minimal_valid_db(db)
+            conn = sqlite3.connect(str(db))
+            conn.execute("CREATE TABLE extra_blobs (id INTEGER PRIMARY KEY, payload BLOB)")
+            conn.execute("INSERT INTO extra_blobs VALUES (1, ?)", (b"\x00\x01\xffpoke",))
+            conn.commit()
+            try:
+                digest1 = validate_database.compute_deterministic_content_hash(conn)
+                digest2 = validate_database.compute_deterministic_content_hash(conn)
+                self.assertEqual(digest1, digest2)
+                self.assertEqual(len(digest1), 64)
+            finally:
+                conn.close()
+
+    def test_malformed_previous_manifest_raises_validation_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            db = tmp_path / "db.sqlite"
+            create_minimal_valid_db(db)
+
+            bad_list = tmp_path / "bad_list.json"
+            bad_list.write_text("[]", encoding="utf-8")
+            with self.assertRaises(validate_database.ValidationError):
+                validate_database.validate_and_package(
+                    db_path=db,
+                    out_dir=tmp_path / "out1",
+                    previous_manifest_path=bad_list,
+                    version="2026.12.05",
+                    skip_min_thresholds=True,
+                )
+
+            missing_ver = tmp_path / "missing_ver.json"
+            missing_ver.write_text(json.dumps({"versions": [{}]}), encoding="utf-8")
+            with self.assertRaises(validate_database.ValidationError):
+                validate_database.validate_and_package(
+                    db_path=db,
+                    out_dir=tmp_path / "out2",
+                    previous_manifest_path=missing_ver,
+                    version="2026.12.05",
+                    skip_min_thresholds=True,
+                )
+
+    def test_gzip_archive_is_deterministic_across_runs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            db = tmp_path / "db.sqlite"
+            create_minimal_valid_db(db)
+            res1 = validate_database.validate_and_package(
+                db_path=db,
+                out_dir=tmp_path / "out1",
+                version="2026.12.05",
+                skip_min_thresholds=True,
+            )
+            import time
+
+            time.sleep(1.1)
+            res2 = validate_database.validate_and_package(
+                db_path=db,
+                out_dir=tmp_path / "out2",
+                version="2026.12.05",
+                skip_min_thresholds=True,
+            )
+            gz1 = Path(res1["archive_path"]).read_bytes()
+            gz2 = Path(res2["archive_path"]).read_bytes()
+            self.assertEqual(gz1, gz2)
+
+    def test_diff_labels_include_dex_orders_special_dexes_and_pokemon_abilities(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            db1 = tmp_path / "db1.sqlite"
+            create_minimal_valid_db(db1)
+            out1 = tmp_path / "out1"
+            validate_database.validate_and_package(
+                db_path=db1,
+                out_dir=out1,
+                version="2026.12.01",
+                skip_min_thresholds=True,
+            )
+
+            db2 = tmp_path / "db2.sqlite"
+            create_minimal_valid_db(
+                db2,
+                row_overrides={
+                    "dex_orders": 22,
+                    "special_dexes": 10,
+                    "pokemon_abilities": 17,
+                },
+            )
+            out2 = tmp_path / "out2"
+            validate_database.validate_and_package(
+                db_path=db2,
+                out_dir=out2,
+                previous_manifest_path=out1 / "manifest.json",
+                version="2026.12.05",
+                skip_min_thresholds=True,
+            )
+            manifest2 = json.loads((out2 / "manifest.json").read_text(encoding="utf-8"))
+            latest = manifest2["versions"][0]
+            self.assertEqual(latest["diff_kind"], "changes")
+            self.assertEqual(
+                latest["diff_counts"],
+                {"dex_orders": 2, "special_dexes": 2, "pokemon_abilities": 2},
+            )
+
+    def test_pruned_assets_reports_dropped_history_entries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            db = tmp_path / "db.sqlite"
+            create_minimal_valid_db(db)
+
+            old_entries = [
+                {
+                    "version": f"2025.01.{i:02d}",
+                    "asset_name": f"pokedex-2025.01.{i:02d}.sqlite.gz",
+                    "content_hash": f"h{i}",
+                    "row_counts": {"pokemon": 10},
+                }
+                for i in range(1, validate_database.MAX_HISTORY_VERSIONS + 1)
+            ]
+            prev_manifest = tmp_path / "prev_manifest.json"
+            prev_manifest.write_text(
+                json.dumps({"manifest_version": 1, "versions": old_entries}),
+                encoding="utf-8",
+            )
+            res = validate_database.validate_and_package(
+                db_path=db,
+                out_dir=tmp_path / "out",
+                previous_manifest_path=prev_manifest,
+                version="2026.12.05",
+                skip_min_thresholds=True,
+            )
+            self.assertEqual(
+                res["pruned_assets"],
+                [old_entries[-1]["asset_name"]],
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

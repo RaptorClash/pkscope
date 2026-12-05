@@ -463,4 +463,59 @@ void main() {
     await DatabaseService.instance.resetAppDatabaseToBundled();
     expect(File(bakPath).existsSync(), isFalse);
   });
+
+  test('app downgrade (activeSchemaVersion > supportedSchemaVersion) forces bundled DB and clears pin', () async {
+    final dbDir = p.join(tempDir.path, 'database');
+    final activePath = p.join(dbDir, 'pokedex.sqlite');
+    final bundledSrcPath = p.join(tempDir.path, 'bundled_v1.sqlite');
+
+    await _createValidPokedexSqlite(activePath, 'FutureSchemaV99Pokemon');
+    await _createValidPokedexSqlite(bundledSrcPath, 'CurrentSchemaV1Bundled');
+    final bundledBytes = await File(bundledSrcPath).readAsBytes();
+    DatabaseService.bundledPokedexBytesLoaderOverride = () async => bundledBytes;
+
+    final updateService = DatabaseUpdateService(
+      databaseDirectory: dbDir,
+      databaseFactory: databaseFactoryFfi,
+    );
+    await updateService.saveLocalState(
+      const DbUpdateLocalState(
+        activeVersion: '2027.05.01',
+        activeSchemaVersion: 99,
+        autoUpdateEnabled: false,
+        pinnedVersion: '2027.05.01',
+      ),
+    );
+
+    final db = await DatabaseService.instance.appDatabase;
+    final rows = await db.query('pokemon');
+    expect(rows.first['name_de'], 'CurrentSchemaV1Bundled');
+
+    final state = await updateService.loadLocalState();
+    expect(state.activeVersion, DbUpdateLocalState.bundledVersionId);
+    expect(state.pinnedVersion, isNull);
+  });
+
+  test('resetAppDatabaseToBundled and concurrent appDatabase calls serialize cleanly', () async {
+    final dbDir = p.join(tempDir.path, 'database');
+    final activePath = p.join(dbDir, 'pokedex.sqlite');
+    final bundledSrcPath = p.join(tempDir.path, 'bundled_reset.sqlite');
+
+    await _createValidPokedexSqlite(activePath, 'OldBeforeReset');
+    await _createValidPokedexSqlite(bundledSrcPath, 'FreshAfterReset');
+    final bundledBytes = await File(bundledSrcPath).readAsBytes();
+    DatabaseService.bundledPokedexBytesLoaderOverride = () async => bundledBytes;
+
+    // Open initial DB
+    await DatabaseService.instance.appDatabase;
+
+    // Fire reset and concurrent appDatabase read simultaneously
+    final resetFuture = DatabaseService.instance.resetAppDatabaseToBundled();
+    final dbFuture = DatabaseService.instance.appDatabase;
+
+    await resetFuture;
+    final db = await dbFuture;
+    final rows = await db.query('pokemon');
+    expect(rows.first['name_de'], 'FreshAfterReset');
+  });
 }

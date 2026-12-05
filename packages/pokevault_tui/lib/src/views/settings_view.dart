@@ -31,6 +31,19 @@ class SettingsView {
       bg: theme.surfaceBg,
     );
 
+    final hasExtraTags =
+        dbState.isPinned ||
+        dbState.pendingResetToBundled ||
+        dbState.pendingVersion != null;
+    final dbTags = <String>[
+      'Auto: ${dbState.autoUpdateEnabled ? 'ON' : 'OFF'}',
+      if (dbState.isPinned) 'PIN: ${dbState.pinnedVersion}',
+      if (dbState.pendingResetToBundled)
+        'PENDING: bundled'
+      else if (dbState.pendingVersion != null)
+        'PENDING: ${dbState.pendingVersion}',
+    ].join(' · ');
+
     final rows = [
       (
         CoreI18n.tr(uiLang, 'settings_style'),
@@ -58,13 +71,13 @@ class SettingsView {
         theme.fg,
       ),
       (
-        'Cloud Sync',
+        CoreI18n.tr(uiLang, 'settings_cloud_sync'),
         isLiveConnected ? '● GUI Live — [Enter] Sync' : '○ Offline',
         isLiveConnected ? theme.success : theme.muted,
       ),
       (
-        'Pokédex-DB',
-        '${dbState.activeVersion} (Auto: ${dbState.autoUpdateEnabled ? 'ON' : 'OFF'}) — [Enter] Update',
+        CoreI18n.tr(uiLang, 'settings_pokedex_db'),
+        '${dbState.activeVersion} ($dbTags)${hasExtraTags ? '' : ' — [Enter] Update'}',
         dbState.isPinned ? theme.gold : theme.success,
       ),
     ];
@@ -86,16 +99,16 @@ class SettingsView {
         fg: sel ? theme.fg : theme.muted,
         bg: rowBg,
         bold: sel,
-        maxWidth: 28,
+        maxWidth: 23,
       );
       buf.drawText(
-        30,
+        26,
         rowY,
         rows[i].$2,
         fg: rows[i].$3,
         bg: rowBg,
         bold: sel,
-        maxWidth: (w - 32).clamp(0, w),
+        maxWidth: (w - 28).clamp(0, w),
       );
     }
 

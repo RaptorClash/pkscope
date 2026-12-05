@@ -86,7 +86,7 @@ class _UpdatesCardState extends State<UpdatesCard> {
   }
 
   Future<void> _checkDbUpdateNow() async {
-    if (_isCheckingDb || kIsWeb) return;
+    if (_isCheckingDb || _isApplyingDb || kIsWeb) return;
     setState(() => _isCheckingDb = true);
     try {
       final svc = await _getUpdateService();
@@ -126,7 +126,7 @@ class _UpdatesCardState extends State<UpdatesCard> {
   }
 
   Future<void> _applyPendingDbNow() async {
-    if (_isApplyingDb || kIsWeb) return;
+    if (_isApplyingDb || _isCheckingDb || kIsWeb) return;
     setState(() => _isApplyingDb = true);
     try {
       final versionLabel = _dbState.pendingVersion ??
@@ -162,6 +162,7 @@ class _UpdatesCardState extends State<UpdatesCard> {
   }
 
   void _triggerCloudUploadIfSignedIn() {
+    if (!mounted) return;
     try {
       if (GoogleDriveSyncService.instance.isSignedIn) {
         context.read<DexProvider>().syncCoordinator.triggerAutoUpload();
@@ -293,41 +294,74 @@ class _UpdatesCardState extends State<UpdatesCard> {
                           color: Colors.amber.withValues(alpha: 0.45),
                         ),
                       ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  t.db_update_ready_banner_title.replaceAll(
-                                    '{version}',
-                                    _dbState.pendingVersion ??
-                                        t.db_update_bundled_label.replaceAll(
-                                          '{version}',
-                                          DatabaseService.currentAppDbVersion
-                                              .toString(),
-                                        ),
-                                  ),
-                                  style: theme.textTheme.labelLarge?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final isNarrow = constraints.maxWidth < 360;
+                          final info = Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                t.db_update_ready_banner_title.replaceAll(
+                                  '{version}',
+                                  _dbState.pendingVersion ??
+                                      t.db_update_bundled_label.replaceAll(
+                                        '{version}',
+                                        DatabaseService.currentAppDbVersion
+                                            .toString(),
+                                      ),
                                 ),
-                                Text(
-                                  t.db_update_ready_banner_sub,
-                                  style: theme.textTheme.bodySmall,
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
                                 ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          FilledButton.tonal(
-                            onPressed: _isApplyingDb
+                              ),
+                              Text(
+                                t.db_update_ready_banner_sub,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ],
+                          );
+                          final applyButton = FilledButton.tonal(
+                            onPressed: (_isApplyingDb || _isCheckingDb)
                                 ? null
                                 : _applyPendingDbNow,
-                            child: Text(t.db_update_apply_now),
-                          ),
-                        ],
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_isApplyingDb) ...[
+                                  const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                ],
+                                Flexible(child: Text(t.db_update_apply_now)),
+                              ],
+                            ),
+                          );
+                          if (isNarrow) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                info,
+                                const SizedBox(height: 8),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: applyButton,
+                                ),
+                              ],
+                            );
+                          }
+                          return Row(
+                            children: [
+                              Expanded(child: info),
+                              const SizedBox(width: 8),
+                              applyButton,
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -357,7 +391,9 @@ class _UpdatesCardState extends State<UpdatesCard> {
                         : t.db_update_never_checked,
                   ),
                   trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: _isCheckingDb ? null : _checkDbUpdateNow,
+                  onTap: (_isCheckingDb || _isApplyingDb)
+                      ? null
+                      : _checkDbUpdateNow,
                 ),
               ],
               const Divider(height: 1),
@@ -375,7 +411,6 @@ class _UpdatesCardState extends State<UpdatesCard> {
                     ),
                   );
                   await _refreshDbState();
-                  _triggerCloudUploadIfSignedIn();
                 },
               ),
             ],

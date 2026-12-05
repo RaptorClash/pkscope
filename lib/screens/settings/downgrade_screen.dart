@@ -61,7 +61,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
   @override
   void initState() {
     super.initState();
-    _selectedTab = widget.initialTab.clamp(0, 1);
+    _selectedTab = kIsWeb ? 0 : widget.initialTab.clamp(0, 1);
     if (widget.initialDbStateOverride != null) {
       _localState = widget.initialDbStateOverride!;
     }
@@ -166,6 +166,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
       final svc = await _getUpdateService();
       if (svc != null && mounted) {
         final nextState = await svc.loadLocalState();
+        if (!mounted) return;
         setState(() => _localState = nextState);
       }
       _triggerCloudUploadIfSignedIn();
@@ -234,6 +235,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
       final svc = await _getUpdateService();
       if (svc != null && mounted) {
         final nextState = await svc.loadLocalState();
+        if (!mounted) return;
         setState(() => _localState = nextState);
       }
       _triggerCloudUploadIfSignedIn();
@@ -276,6 +278,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
       final svc = await _getUpdateService();
       if (svc != null && mounted) {
         final nextState = await svc.loadLocalState();
+        if (!mounted) return;
         setState(() => _localState = nextState);
       }
       _triggerCloudUploadIfSignedIn();
@@ -294,6 +297,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
   }
 
   void _triggerDexRefreshIfMounted() {
+    if (!mounted) return;
     try {
       context.read<DexProvider>().retryInit();
     } catch (_) {
@@ -335,7 +339,23 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
                 future: _manifestFuture,
                 builder: (context, snap) {
                   final manifest = snap.data;
-                  if (manifest == null) return const SizedBox.shrink();
+                  final latestCompat = manifest?.latestCompatible(
+                    DatabaseUpdateService.supportedSchemaVersion,
+                    minSupportedSchemaVersion:
+                        DatabaseUpdateService.minSupportedSchemaVersion,
+                  );
+                  if (manifest == null || latestCompat == null) {
+                    return const SizedBox.shrink();
+                  }
+                  final isNarrowViewport =
+                      MediaQuery.sizeOf(context).width < 420;
+                  if (isNarrowViewport) {
+                    return IconButton(
+                      onPressed: () => _unpinToLatest(manifest),
+                      icon: const Icon(Icons.auto_awesome, size: 20),
+                      tooltip: tr.versions_action_unpin,
+                    );
+                  }
                   return TextButton.icon(
                     onPressed: () => _unpinToLatest(manifest),
                     icon: const Icon(Icons.auto_awesome, size: 16),
@@ -396,6 +416,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
                     ),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
+                            tooltip: tr.search_clear_tooltip,
                             onPressed: () {
                               _searchController.clear();
                               setState(() => _searchQuery = '');
@@ -556,7 +577,12 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
                       ),
                   ],
                 ),
-                subtitle: Text('Version ${release.version}'),
+                subtitle: Text(
+                  tr.versions_version_label.replaceAll(
+                    '{version}',
+                    release.version,
+                  ),
+                ),
                 trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                 onTap: () {
                   showDialog(
@@ -637,10 +663,110 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
                       DatabaseUpdateService.minSupportedSchemaVersion,
                 );
                 final isCurrent = _localState.activeVersion == entry.version;
+                final isPending = _localState.pendingVersion == entry.version;
                 final isLatestCompat =
                     latestCompat != null &&
                     latestCompat.version == entry.version;
                 final diffText = _formatDiffSummary(entry, tr);
+
+                Widget buildEntryMeta() => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              entry.version,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            if (isLatestCompat)
+                              _badge(
+                                tr.versions_badge_latest_compat,
+                                Colors.green,
+                              ),
+                            if (isCurrent)
+                              _badge(
+                                tr.versions_badge_active,
+                                theme.colorScheme.primary,
+                              ),
+                            if (isPending && !isCurrent)
+                              _badge(
+                                tr.versions_db_pending_badge,
+                                Colors.amber.shade700,
+                              ),
+                            if (!isCompat)
+                              _badge(
+                                tr.versions_schema_label.replaceAll(
+                                  '{schema}',
+                                  entry.schemaVersion.toString(),
+                                ),
+                                Colors.amber,
+                              ),
+                          ],
+                        ),
+                        if (diffText.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            diffText,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 2),
+                        Text(
+                          isCompat
+                              ? '${entry.sizeMb.toStringAsFixed(1)} MB'
+                              : tr.versions_incompatible_schema.replaceAll(
+                                  '{schema}',
+                                  entry.schemaVersion.toString(),
+                                ),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    );
+
+                Widget buildEntryAction() {
+                  if (!isCompat) {
+                    return Text(
+                      tr.versions_requires_app_update,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    );
+                  }
+                  if (isCurrent) {
+                    return Text(
+                      tr.versions_badge_installed,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    );
+                  }
+                  if (isPending) {
+                    return FilledButton.tonal(
+                      onPressed: null,
+                      child: Text(tr.versions_db_pending_badge),
+                    );
+                  }
+                  return FilledButton.tonal(
+                    onPressed: _isApplyingDb
+                        ? null
+                        : () => _activateDbEntry(entry, manifest),
+                    child: Text(
+                      isLatestCompat
+                          ? tr.versions_action_update
+                          : tr.versions_action_downgrade,
+                    ),
+                  );
+                }
 
                 return Opacity(
                   opacity: isCompat ? 1.0 : 0.55,
@@ -656,93 +782,34 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
                           ),
                     child: Padding(
                       padding: const EdgeInsets.all(12),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: Column(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final isNarrow = constraints.maxWidth < 360;
+                          if (isNarrow) {
+                            return Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 4,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: [
-                                    Text(
-                                      entry.version,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    if (isLatestCompat)
-                                      _badge(
-                                        tr.versions_badge_latest_compat,
-                                        Colors.green,
-                                      ),
-                                    if (isCurrent)
-                                      _badge(
-                                        tr.versions_badge_active,
-                                        theme.colorScheme.primary,
-                                      ),
-                                    if (!isCompat)
-                                      _badge(
-                                        'Schema v${entry.schemaVersion}',
-                                        Colors.amber,
-                                      ),
-                                  ],
-                                ),
-                                if (diffText.isNotEmpty) ...[
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    diffText,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.primary,
-                                    ),
-                                  ),
-                                ],
-                                const SizedBox(height: 2),
-                                Text(
-                                  isCompat
-                                      ? '${entry.sizeMb.toStringAsFixed(1)} MB'
-                                      : tr.versions_incompatible_schema.replaceAll(
-                                          '{schema}',
-                                          entry.schemaVersion.toString(),
-                                        ),
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
+                                buildEntryMeta(),
+                                const SizedBox(height: 8),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: buildEntryAction(),
                                 ),
                               ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          if (!isCompat)
-                            Text(
-                              tr.versions_requires_app_update,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
+                            );
+                          }
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(child: buildEntryMeta()),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                flex: 0,
+                                child: buildEntryAction(),
                               ),
-                            )
-                          else if (isCurrent)
-                            Text(
-                              tr.versions_badge_installed,
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: theme.colorScheme.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            )
-                          else
-                            FilledButton.tonal(
-                              onPressed: _isApplyingDb
-                                  ? null
-                                  : () => _activateDbEntry(entry, manifest),
-                              child: Text(
-                                isLatestCompat
-                                    ? tr.versions_action_update
-                                    : tr.versions_action_downgrade,
-                              ),
-                            ),
-                        ],
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -758,44 +825,42 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
               ),
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                tr.versions_bundled_title.replaceAll(
-                                  '{version}',
-                                  DatabaseService.currentAppDbVersion.toString(),
-                                ),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isNarrow = constraints.maxWidth < 360;
+                    final meta = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              tr.versions_bundled_title.replaceAll(
+                                '{version}',
+                                DatabaseService.currentAppDbVersion.toString(),
                               ),
-                              _badge(
-                                tr.versions_bundled_badge,
-                                theme.colorScheme.secondary,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            tr.versions_bundled_sub,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
                             ),
+                            _badge(
+                              tr.versions_bundled_badge,
+                              theme.colorScheme.secondary,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          tr.versions_bundled_sub,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton(
+                        ),
+                      ],
+                    );
+                    final action = OutlinedButton(
                       onPressed: (_isApplyingDb || _localState.isBundled)
                           ? null
                           : _resetToBundled,
@@ -804,8 +869,28 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
                             ? tr.versions_badge_active
                             : tr.versions_action_reset,
                       ),
-                    ),
-                  ],
+                    );
+                    if (isNarrow) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          meta,
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: action,
+                          ),
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: meta),
+                        const SizedBox(width: 8),
+                        action,
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -838,9 +923,12 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
     return switch (table) {
       'pokemon' => tr.db_diff_table_pokemon,
       'forms' => tr.db_diff_table_forms,
+      'dex_orders' => tr.db_diff_table_dex_orders,
+      'special_dexes' => tr.db_diff_table_special_dexes,
       'ribbons' => tr.db_diff_table_ribbons,
       'encounters' => tr.db_diff_table_encounters,
       'pokemon_moves' => tr.db_diff_table_pokemon_moves,
+      'pokemon_abilities' => tr.db_diff_table_pokemon_abilities,
       'shiny_locks' => tr.db_diff_table_shiny_locks,
       'matching_balls' => tr.db_diff_table_matching_balls,
       'abilities' => tr.db_diff_table_abilities,

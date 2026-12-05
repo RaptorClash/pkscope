@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:pokevault_core/pokevault_core.dart';
+import 'package:universal_io/io.dart';
 import 'package:uuid/uuid.dart';
 import '../render/input_parser.dart';
 import '../render/sprite_pixel_decoder.dart';
@@ -73,6 +74,7 @@ class TuiApp {
   bool _isReloading = false;
   bool _reloadQueued = false;
   bool _queuedRedraw = false;
+  bool _isUpdatingDb = false;
   bool _lastKnownLiveConnected = false;
   int _dataRevision = 0;
 
@@ -123,43 +125,64 @@ class TuiApp {
   }
 
   Future<void> _checkAndApplyDbUpdate() async {
+    if (_isUpdatingDb || _disposed) return;
+    _isUpdatingDb = true;
     final updateService = _liveSync.dbService.createUpdateService(
       manifestUrl:
           dbManifestUrlOverride ?? DatabaseUpdateService.defaultManifestUrl,
     );
-    _setStatus('Checking Pokédex DB...');
-    render();
+    _setStatus('Checking Pokédex DB...', duration: const Duration(minutes: 5));
+    if (!_disposed) render();
     try {
       final check = await updateService.checkForUpdate();
       final target = check.availableVersion;
-      if (target == null) {
+      final pendingVer = check.localState.pendingVersion;
+      final hasApplyablePending =
+          target == null &&
+          pendingVer != null &&
+          pendingVer.isNotEmpty &&
+          (!check.isPinned || check.localState.pinnedVersion == pendingVer) &&
+          File(updateService.pendingDbPath).existsSync();
+
+      if (target == null && !hasApplyablePending) {
         _dbState = check.localState;
         _setStatus(
           check.isPinned
               ? 'DB pinned (${check.localState.pinnedVersion})'
               : 'DB up to date (${check.localState.activeVersion})',
         );
-        render();
+        if (!_disposed) render();
         return;
       }
-      _setStatus('Downloading DB ${target.version}...');
-      render();
-      await updateService.downloadAndStageVersion(target);
+
+      final targetVersion = target?.version ?? pendingVer!;
+      if (target != null) {
+        _setStatus(
+          'Downloading DB ${target.version}...',
+          duration: const Duration(minutes: 5),
+        );
+        if (!_disposed) render();
+        await updateService.downloadAndStageVersion(target);
+      }
+
       final applied = await _liveSync.dbService.reloadAppDatabase();
       if (applied) {
         _catalog = [];
         _dexOrders = {};
-        await reloadData(redraw: false);
-        _setStatus('✓ Pokédex DB updated to ${target.version}');
+        final reloadOk = await reloadData(redraw: false);
+        if (reloadOk) {
+          _setStatus('✓ Pokédex DB updated to $targetVersion');
+        }
       } else {
         _dbState = await updateService.loadLocalState();
-        _setStatus('DB ${target.version} staged — restart to apply (locked)');
+        _setStatus('DB $targetVersion staged — restart to apply (locked)');
       }
-      render();
+      if (!_disposed) render();
     } catch (e) {
       _setStatus('DB update failed: $e');
-      render();
+      if (!_disposed) render();
     } finally {
+      _isUpdatingDb = false;
       updateService.dispose();
     }
   }
@@ -208,16 +231,17 @@ class TuiApp {
     theme = TuiTheme.forStyle(config.tuiStyle, noColor: noColorOverride);
   }
 
-  Future<void> reloadData({bool redraw = true}) async {
-    if (_disposed) return;
+  Future<bool> reloadData({bool redraw = true}) async {
+    if (_disposed) return false;
     if (_isReloading) {
       _reloadQueued = true;
       _queuedRedraw = _queuedRedraw || redraw;
-      return;
+      return true;
     }
 
     _isReloading = true;
     var shouldRedraw = redraw;
+    var lastSucceeded = true;
     try {
       while (!_disposed) {
         _reloadQueued = false;
@@ -272,7 +296,9 @@ class TuiApp {
           }
           notifyLiveSyncTransition(_liveSync.isLiveGuiConnected);
           _invalidateDataCache();
+          lastSucceeded = true;
         } catch (e) {
+          lastSucceeded = false;
           _setStatus('Sync error: $e');
         }
         if (!_reloadQueued) break;
@@ -282,6 +308,7 @@ class TuiApp {
       _isReloading = false;
     }
     if (shouldRedraw && !_disposed) render();
+    return lastSucceeded;
   }
 
   void _invalidateDataCache() {

@@ -2317,7 +2317,13 @@
     "64d58a0122d0c047009bbdfb0de91c46": "Legal balls",
     "220ce18c0bfd76606de17a22f8171d1f": "Abilities",
     "2bc7b0e6563fe909f729201642c21a0d": "Moves",
-    "f99dfc6cf7d100f654dfa4378cfe6b21": "Evolution chains"
+    "f99dfc6cf7d100f654dfa4378cfe6b21": "Evolution chains",
+    "4a31464d9ba8878e07e7898952177316": "Failed to reset to bundled app database.",
+    "d36f4a4e9ff09ede1bd6c6678d9f5be6": "Pending",
+    "d8eb669200ce728cf95c02955dae4632": "Clear search",
+    "2882ab85ffa1770fffdc1a15f82f59f9": "Dex orders",
+    "8b3c09ccb4a90540e9e02711dc966f43": "Special dexes",
+    "c09c332249458e73ab5301c4d8a1cc7c": "Pokémon abilities"
   },
   "fr": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -4848,7 +4854,16 @@
     "89faa52485aadb6d1181384f88d20014": "rencontres",
     "7325eccf8909a6bb32df25cfbf08a2ab": "La base de données est actuellement verrouillée (par ex. via CLI/TUI) — la mise à jour sera appliquée au prochain redémarrage.",
     "220ce18c0bfd76606de17a22f8171d1f": "Compétences",
-    "e0e51695bb88c0d6d49d64fc5f48459c": "Cheveux brillants"
+    "e0e51695bb88c0d6d49d64fc5f48459c": "Cheveux brillants",
+    "d36f4a4e9ff09ede1bd6c6678d9f5be6": "Noté",
+    "4a31464d9ba8878e07e7898952177316": "Échec de la réinitialisation sur la base de données de l'application fournie.",
+    "2882ab85ffa1770fffdc1a15f82f59f9": "Tris Dex",
+    "623d6a8d434c33c4c99b73c8dbfffa3b": "Schéma v{schema}",
+    "d8eb669200ce728cf95c02955dae4632": "Chercher vide",
+    "8b3c09ccb4a90540e9e02711dc966f43": "Dex spéciaux",
+    "c09c332249458e73ab5301c4d8a1cc7c": "Capacités Pokémon",
+    "094c41e8302e4a128bdfd28ea34e19ae": "Protormorphose",
+    "93e9366f1a030c5ceeb5ff63a7984d82": "Remoraïd"
   },
   "es": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -7387,7 +7402,15 @@
     "7325eccf8909a6bb32df25cfbf08a2ab": "La base de datos está bloqueada actualmente (por ejemplo, por CLI/TUI): la actualización se aplicará en el próximo reinicio.",
     "84d183768ee96519603b5a9339fca272": "Cintas/Señales",
     "89faa52485aadb6d1181384f88d20014": "encuentros",
-    "921e9dcfc5276b33ed5307edce6cf8ac": "Entradas de ataque"
+    "921e9dcfc5276b33ed5307edce6cf8ac": "Entradas de ataque",
+    "4a31464d9ba8878e07e7898952177316": "Restablecer a la base de datos de la aplicación incluida falló.",
+    "d36f4a4e9ff09ede1bd6c6678d9f5be6": "Reservado",
+    "d8eb669200ce728cf95c02955dae4632": "Buscar vacío",
+    "2882ab85ffa1770fffdc1a15f82f59f9": "Clasificaciones Dex",
+    "5e12a26fd64792c6798e5fa9580e2e3f": "Versión {version}",
+    "c09c332249458e73ab5301c4d8a1cc7c": "Habilidades de Pokémon",
+    "623d6a8d434c33c4c99b73c8dbfffa3b": "Esquema v{schema}",
+    "8b3c09ccb4a90540e9e02711dc966f43": "Dexe especial"
   },
   "it": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -9945,7 +9968,15 @@
     "64d58a0122d0c047009bbdfb0de91c46": "Poké Ball legali",
     "7325eccf8909a6bb32df25cfbf08a2ab": "Il database è attualmente bloccato (ad es. tramite CLI/TUI) — l'aggiornamento verrà applicato al prossimo riavvio.",
     "f99dfc6cf7d100f654dfa4378cfe6b21": "Catene di evoluzione",
-    "89faa52485aadb6d1181384f88d20014": "Incontri"
+    "89faa52485aadb6d1181384f88d20014": "Incontri",
+    "4a31464d9ba8878e07e7898952177316": "Ripristino del database dell'app fornito con l'applicazione non riuscito.",
+    "d36f4a4e9ff09ede1bd6c6678d9f5be6": "Segnato",
+    "d8eb669200ce728cf95c02955dae4632": "Cerca vuoto",
+    "2882ab85ffa1770fffdc1a15f82f59f9": "Ordinamenti Dex",
+    "5e12a26fd64792c6798e5fa9580e2e3f": "Versione {version}",
+    "c09c332249458e73ab5301c4d8a1cc7c": "Abilità Pokémon",
+    "0fd3f8dd5edc33b28db1162e15e8fcbc": "PA",
+    "8b3c09ccb4a90540e9e02711dc966f43": "Dexe speciale"
   },
   "ja": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 ポケヴォルト",
@@ -12559,7 +12590,15 @@
     "f99dfc6cf7d100f654dfa4378cfe6b21": "開発チェーン",
     "84d183768ee96519603b5a9339fca272": "バンド/文字",
     "9a5120ea350557e84da6606d776944be": "データ修正（行数は変更なし）",
-    "704e8b578a4686e5475230ddaa475781": "データベースは{version}に固定されています — 更新するにはバージョンでロックを解除してください。"
+    "704e8b578a4686e5475230ddaa475781": "データベースは{version}に固定されています — 更新するにはバージョンでロックを解除してください。",
+    "5e12a26fd64792c6798e5fa9580e2e3f": "バージョン {version}",
+    "4a31464d9ba8878e07e7898952177316": "付属のアプリデータベースへのリセットに失敗しました。",
+    "d36f4a4e9ff09ede1bd6c6678d9f5be6": "予定済み",
+    "d8eb669200ce728cf95c02955dae4632": "空を探す",
+    "c09c332249458e73ab5301c4d8a1cc7c": "ポケモンの能力",
+    "2882ab85ffa1770fffdc1a15f82f59f9": "Dexソート",
+    "623d6a8d434c33c4c99b73c8dbfffa3b": "スキーマ v{schema}",
+    "8b3c09ccb4a90540e9e02711dc966f43": "スペシャルデクス"
   },
   "ko": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 포켓볼트",
@@ -15173,7 +15212,16 @@
     "1c5804a8599055638462b74cf7047783": "초기 OTA 스냅샷",
     "2bc7b0e6563fe909f729201642c21a0d": "공격",
     "7325eccf8909a6bb32df25cfbf08a2ab": "데이터베이스가 현재 잠겨 있습니다(예: CLI/TUI로 인해) — 업데이트는 다음 재시작 시 적용됩니다.",
-    "d3ec2faabf573c2e7ec92182c48a59e5": "포켓몬"
+    "d3ec2faabf573c2e7ec92182c48a59e5": "포켓몬",
+    "5e12a26fd64792c6798e5fa9580e2e3f": "버전 {version}",
+    "3f4d5c42e5e2f5f5a13f4b750c1a3b00": "이름 존재 → {suffix}",
+    "4a31464d9ba8878e07e7898952177316": "제공된 앱 데이터베이스로 재설정 실패.",
+    "d36f4a4e9ff09ede1bd6c6678d9f5be6": "예약됨",
+    "d8eb669200ce728cf95c02955dae4632": "빈 칸 찾기",
+    "c09c332249458e73ab5301c4d8a1cc7c": "포켓몬 능력",
+    "2882ab85ffa1770fffdc1a15f82f59f9": "Dex 정렬",
+    "623d6a8d434c33c4c99b73c8dbfffa3b": "스키마 v{schema}",
+    "8b3c09ccb4a90540e9e02711dc966f43": "스페셜 덱세"
   },
   "zh-Hans": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 宝可梦库",
@@ -17799,7 +17847,15 @@
     "921e9dcfc5276b33ed5307edce6cf8ac": "攻击条目",
     "220ce18c0bfd76606de17a22f8171d1f": "技能",
     "89faa52485aadb6d1181384f88d20014": "遭遇",
-    "1c5804a8599055638462b74cf7047783": "初始OTA快照"
+    "1c5804a8599055638462b74cf7047783": "初始OTA快照",
+    "5e12a26fd64792c6798e5fa9580e2e3f": "版本 {version}",
+    "4a31464d9ba8878e07e7898952177316": "重置为随附的应用程序数据库失败。",
+    "d36f4a4e9ff09ede1bd6c6678d9f5be6": "已记录",
+    "d8eb669200ce728cf95c02955dae4632": "搜索空的",
+    "c09c332249458e73ab5301c4d8a1cc7c": "宝可梦能力",
+    "2882ab85ffa1770fffdc1a15f82f59f9": "Dex排序",
+    "623d6a8d434c33c4c99b73c8dbfffa3b": "模式 v{schema}",
+    "8b3c09ccb4a90540e9e02711dc966f43": "特殊德克斯"
   },
   "zh-Hant": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 神奇寶貝保險庫",
@@ -20399,7 +20455,15 @@
     "84d183768ee96519603b5a9339fca272": "帶/符號",
     "9a5120ea350557e84da6606d776944be": "數據更正（行數不變）",
     "921e9dcfc5276b33ed5307edce6cf8ac": "攻擊條目",
-    "ea684a26e23f564afb9493fad725556e": "安哥拉幣"
+    "ea684a26e23f564afb9493fad725556e": "安哥拉幣",
+    "5e12a26fd64792c6798e5fa9580e2e3f": "版本 {version}",
+    "4a31464d9ba8878e07e7898952177316": "重置到隨附的應用程序數據庫失敗。",
+    "d36f4a4e9ff09ede1bd6c6678d9f5be6": "已標記",
+    "d8eb669200ce728cf95c02955dae4632": "搜尋空白",
+    "c09c332249458e73ab5301c4d8a1cc7c": "寶可夢能力",
+    "2882ab85ffa1770fffdc1a15f82f59f9": "Dex 排序",
+    "623d6a8d434c33c4c99b73c8dbfffa3b": "模式 v{schema}",
+    "8b3c09ccb4a90540e9e02711dc966f43": "專用德克斯"
   },
   "pt": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -22951,7 +23015,16 @@
     "921e9dcfc5276b33ed5307edce6cf8ac": "Entradas de Ataque",
     "f99dfc6cf7d100f654dfa4378cfe6b21": "Cadeias de Evolução",
     "1c5804a8599055638462b74cf7047783": "Snapshot OTA inicial",
-    "e0e51695bb88c0d6d49d64fc5f48459c": "Tranças Brilhantes"
+    "e0e51695bb88c0d6d49d64fc5f48459c": "Tranças Brilhantes",
+    "4a31464d9ba8878e07e7898952177316": "Falha ao redefinir para o banco de dados do aplicativo fornecido.",
+    "d36f4a4e9ff09ede1bd6c6678d9f5be6": "Agendado",
+    "d8eb669200ce728cf95c02955dae4632": "Procurar vazio",
+    "2882ab85ffa1770fffdc1a15f82f59f9": "Classificações Dex",
+    "5a901d41bafbe6f55a12f19cfa4d998f": "Kalos e Z-A",
+    "5e12a26fd64792c6798e5fa9580e2e3f": "Versão {version}",
+    "c09c332249458e73ab5301c4d8a1cc7c": "Habilidades de Pokémon",
+    "623d6a8d434c33c4c99b73c8dbfffa3b": "Esquema v{schema}",
+    "8b3c09ccb4a90540e9e02711dc966f43": "Dexe Especial"
   },
   "nl": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -25481,7 +25554,16 @@
     "2bc7b0e6563fe909f729201642c21a0d": "Aanvallen",
     "9a5120ea350557e84da6606d776944be": "Gegevenscorrecties (aantal regels onveranderd)",
     "220ce18c0bfd76606de17a22f8171d1f": "Vaardigheden",
-    "e0e51695bb88c0d6d49d64fc5f48459c": "Glanzende-Lokjes"
+    "e0e51695bb88c0d6d49d64fc5f48459c": "Glanzende-Lokjes",
+    "9af4a65cd8f45fe75e8acac4dea53a21": "Pokébal / Premierbal (1x)",
+    "8b3c09ccb4a90540e9e02711dc966f43": "Speciale Dexe",
+    "d36f4a4e9ff09ede1bd6c6678d9f5be6": "Voorlopig gereserveerd",
+    "c09c332249458e73ab5301c4d8a1cc7c": "Pokémon-vaardigheden",
+    "2882ab85ffa1770fffdc1a15f82f59f9": "Dex-sorteringen",
+    "5e12a26fd64792c6798e5fa9580e2e3f": "Versie {version}",
+    "2bca61615ad4e3e8c668c33b238a99c8": "Alles",
+    "4a31464d9ba8878e07e7898952177316": "Terugzetten naar meegeleverde app-database mislukt.",
+    "d8eb669200ce728cf95c02955dae4632": "Zoek leeg"
   },
   "pl": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -28043,7 +28125,15 @@
     "f99dfc6cf7d100f654dfa4378cfe6b21": "łańcuchy rozwojowe",
     "7325eccf8909a6bb32df25cfbf08a2ab": "Baza danych jest obecnie zablokowana (np. przez CLI/TUI) — aktualizacja zostanie zastosowana przy następnym uruchomieniu.",
     "89faa52485aadb6d1181384f88d20014": "spotkania",
-    "9a5120ea350557e84da6606d776944be": "Korekty danych (liczba wierszy niezmieniona)"
+    "9a5120ea350557e84da6606d776944be": "Korekty danych (liczba wierszy niezmieniona)",
+    "4a31464d9ba8878e07e7898952177316": "Przywracanie dostarczonej bazy danych aplikacji nie powiodło się.",
+    "d36f4a4e9ff09ede1bd6c6678d9f5be6": "Zarezerwowane",
+    "d8eb669200ce728cf95c02955dae4632": "Szukaj pustego",
+    "2882ab85ffa1770fffdc1a15f82f59f9": "Sortowania Dex",
+    "5e12a26fd64792c6798e5fa9580e2e3f": "Wersja {version}",
+    "c09c332249458e73ab5301c4d8a1cc7c": "Umiejętności Pokémon",
+    "623d6a8d434c33c4c99b73c8dbfffa3b": "Schemat v{schema}",
+    "8b3c09ccb4a90540e9e02711dc966f43": "Specjalne Dexe"
   },
   "ru": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 ПокеВаульт",
@@ -30669,7 +30759,16 @@
     "84d183768ee96519603b5a9339fca272": "Ленты/знаки",
     "9a5120ea350557e84da6606d776944be": "Корректировка данных (количество строк не изменилось)",
     "d3ec2faabf573c2e7ec92182c48a59e5": "Покемон",
-    "1c5804a8599055638462b74cf7047783": "Начальный OTA-снимок"
+    "1c5804a8599055638462b74cf7047783": "Начальный OTA-снимок",
+    "4a31464d9ba8878e07e7898952177316": "Сброс на поставляемую с приложением базу данных не удался.",
+    "d36f4a4e9ff09ede1bd6c6678d9f5be6": "Зарезервировано",
+    "d8eb669200ce728cf95c02955dae4632": "Поиск пустого",
+    "2882ab85ffa1770fffdc1a15f82f59f9": "Сортировки Dex",
+    "5e12a26fd64792c6798e5fa9580e2e3f": "Версия {version}",
+    "c09c332249458e73ab5301c4d8a1cc7c": "Способности Покемонов",
+    "7334ab577b351b59530e621f22d1195c": "ОСТАЛЬНОЕ :59123 · CLI · TUI · Lua",
+    "623d6a8d434c33c4c99b73c8dbfffa3b": "Схема v{schema}",
+    "8b3c09ccb4a90540e9e02711dc966f43": "Специальные Dexe"
   },
   "en->de": {
     "4e446c9c74f02a92f8ff8faeaa19787d": "**Neue Funktionen**",

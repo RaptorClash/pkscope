@@ -7814,11 +7814,26 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Mitgelieferte App-Datenbank wiederhergestellt. Tippe auf Erneut versuchen.'
 	String get recovery_reset_bundled_db_done => 'Mitgelieferte App-Datenbank wiederhergestellt. Tippe auf Erneut versuchen.';
 
+	/// de: 'Zurücksetzen auf mitgelieferte App-Datenbank fehlgeschlagen.'
+	String get recovery_db_reset_failed => 'Zurücksetzen auf mitgelieferte App-Datenbank fehlgeschlagen.';
+
 	/// de: 'Datenbank ist auf {version} gepinnt — zum Aktualisieren unter Versionen entsperren.'
 	String get db_update_pinned_notice => 'Datenbank ist auf {version} gepinnt — zum Aktualisieren unter Versionen entsperren.';
 
 	/// de: 'Datenbank ist gerade gesperrt (z. B. durch CLI/TUI) — Update wird beim nächsten Neustart angewendet.'
 	String get db_update_apply_deferred_lock => 'Datenbank ist gerade gesperrt (z. B. durch CLI/TUI) — Update wird beim nächsten Neustart angewendet.';
+
+	/// de: 'Vorgemerkt'
+	String get versions_db_pending_badge => 'Vorgemerkt';
+
+	/// de: 'Version {version}'
+	String get versions_version_label => 'Version {version}';
+
+	/// de: 'Schema v{schema}'
+	String get versions_schema_label => 'Schema v{schema}';
+
+	/// de: 'Suche leeren'
+	String get search_clear_tooltip => 'Suche leeren';
 
 	/// de: 'Initialer OTA-Snapshot'
 	String get db_diff_initial => 'Initialer OTA-Snapshot';
@@ -7832,6 +7847,12 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Formen'
 	String get db_diff_table_forms => 'Formen';
 
+	/// de: 'Dex-Sortierungen'
+	String get db_diff_table_dex_orders => 'Dex-Sortierungen';
+
+	/// de: 'Spezial-Dexe'
+	String get db_diff_table_special_dexes => 'Spezial-Dexe';
+
 	/// de: 'Bänder/Zeichen'
 	String get db_diff_table_ribbons => 'Bänder/Zeichen';
 
@@ -7840,6 +7861,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Attacken-Einträge'
 	String get db_diff_table_pokemon_moves => 'Attacken-Einträge';
+
+	/// de: 'Pokémon-Fähigkeiten'
+	String get db_diff_table_pokemon_abilities => 'Pokémon-Fähigkeiten';
 
 	/// de: 'Shiny-Locks'
 	String get db_diff_table_shiny_locks => 'Shiny-Locks';
@@ -10578,15 +10602,23 @@ extension on Translations {
 			'versions_db_unpinned' => 'Pin aufgehoben — auf neueste kompatible Datenbank ({version}) aktualisiert.',
 			'recovery_reset_bundled_db' => 'Auf mitgelieferte App-DB zurücksetzen (Offline)',
 			'recovery_reset_bundled_db_done' => 'Mitgelieferte App-Datenbank wiederhergestellt. Tippe auf Erneut versuchen.',
+			'recovery_db_reset_failed' => 'Zurücksetzen auf mitgelieferte App-Datenbank fehlgeschlagen.',
 			'db_update_pinned_notice' => 'Datenbank ist auf {version} gepinnt — zum Aktualisieren unter Versionen entsperren.',
 			'db_update_apply_deferred_lock' => 'Datenbank ist gerade gesperrt (z. B. durch CLI/TUI) — Update wird beim nächsten Neustart angewendet.',
+			'versions_db_pending_badge' => 'Vorgemerkt',
+			'versions_version_label' => 'Version {version}',
+			'versions_schema_label' => 'Schema v{schema}',
+			'search_clear_tooltip' => 'Suche leeren',
 			'db_diff_initial' => 'Initialer OTA-Snapshot',
 			'db_diff_corrections' => 'Daten-Korrekturen (Zeilenanzahl unverändert)',
 			'db_diff_table_pokemon' => 'Pokémon',
 			'db_diff_table_forms' => 'Formen',
+			'db_diff_table_dex_orders' => 'Dex-Sortierungen',
+			'db_diff_table_special_dexes' => 'Spezial-Dexe',
 			'db_diff_table_ribbons' => 'Bänder/Zeichen',
 			'db_diff_table_encounters' => 'Encounters',
 			'db_diff_table_pokemon_moves' => 'Attacken-Einträge',
+			'db_diff_table_pokemon_abilities' => 'Pokémon-Fähigkeiten',
 			'db_diff_table_shiny_locks' => 'Shiny-Locks',
 			'db_diff_table_matching_balls' => 'Legal Balls',
 			'db_diff_table_abilities' => 'Fähigkeiten',

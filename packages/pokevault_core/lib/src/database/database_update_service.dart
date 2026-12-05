@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
+import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:universal_io/io.dart';
@@ -38,15 +39,41 @@ class DbUpdateCheckResult {
 class DatabaseUpdateService {
   static const int minSupportedSchemaVersion = 1;
   static const int supportedSchemaVersion = 1;
+  @visibleForTesting
+  static int? supportedSchemaVersionOverride;
+  static int get effectiveSupportedSchemaVersion =>
+      supportedSchemaVersionOverride ?? supportedSchemaVersion;
+  static const int maxGzipDownloadBytes = 256 * 1024 * 1024;
+  static const int maxSqliteDecompressedBytes = 512 * 1024 * 1024;
+  static const int _sinkFlushIntervalBytes = 256 * 1024;
   static const String defaultManifestUrl =
       'https://github.com/RaptorClash/pokevault/releases/download/data-latest/manifest.json';
 
   static final Map<String, Future<void>> _stateLocks = {};
   static final Map<String, Future<void>> _downloadLocks = {};
+  static int _tmpNonce = 0;
+
+  static String _nextUniqueSuffix() {
+    _tmpNonce = (_tmpNonce + 1) & 0x7fffffff;
+    return '$pid.${DateTime.now().microsecondsSinceEpoch}.$_tmpNonce.tmp';
+  }
+
+  static void _validateDownloadUri(Uri uri) {
+    final scheme = uri.scheme.toLowerCase();
+    if (scheme == 'https') return;
+    final host = uri.host.toLowerCase();
+    if (scheme == 'http' &&
+        (host == 'localhost' || host == '127.0.0.1' || host == '::1')) {
+      return;
+    }
+    throw DbUpdateException(
+      'Insecure or unsupported download URL scheme: ${uri.toString()}',
+    );
+  }
 
   static bool isSchemaCompatible(int schemaVersion) =>
       schemaVersion >= minSupportedSchemaVersion &&
-      schemaVersion <= supportedSchemaVersion;
+      schemaVersion <= effectiveSupportedSchemaVersion;
 
   static const String stateFileName = 'db_update_state.json';
   static const String activeDbFileName = 'pokedex.sqlite';
@@ -60,6 +87,10 @@ class DatabaseUpdateService {
   final DatabaseFactory _databaseFactory;
   final String manifestUrl;
   final void Function(String message)? onLog;
+  @visibleForTesting
+  int? maxDownloadBytesOverride;
+  @visibleForTesting
+  int? maxDecompressedBytesOverride;
 
   DatabaseUpdateService({
     required this.databaseDirectory,
@@ -67,6 +98,8 @@ class DatabaseUpdateService {
     DatabaseFactory? databaseFactory,
     this.manifestUrl = defaultManifestUrl,
     this.onLog,
+    this.maxDownloadBytesOverride,
+    this.maxDecompressedBytesOverride,
   }) : _httpClient = httpClient,
        _ownsHttpClient = httpClient == null,
        _databaseFactory = databaseFactory ?? _defaultFfiFactory();
@@ -137,11 +170,19 @@ class DatabaseUpdateService {
     if (!await dir.exists()) {
       await dir.create(recursive: true);
     }
-    final tmp = File('$stateFilePath.tmp');
-    await tmp.writeAsString(
-      '${const JsonEncoder.withIndent('  ').convert(state.toJson())}\n',
-    );
-    await tmp.rename(stateFilePath);
+    final tmp = File('$stateFilePath.${_nextUniqueSuffix()}');
+    try {
+      await tmp.writeAsString(
+        '${const JsonEncoder.withIndent('  ').convert(state.toJson())}\n',
+      );
+      await tmp.rename(stateFilePath);
+    } finally {
+      if (await tmp.exists()) {
+        try {
+          await tmp.delete();
+        } catch (_) {}
+      }
+    }
   }
 
   Future<DbUpdateLocalState> loadLocalState() =>
@@ -269,11 +310,11 @@ class DatabaseUpdateService {
   }) {
     return _runDownloadLocked(() async {
       if (!entry.isCompatibleWith(
-        supportedSchemaVersion,
+        effectiveSupportedSchemaVersion,
         minSupportedSchemaVersion: minSupportedSchemaVersion,
       )) {
         throw DbUpdateException(
-          'Database version ${entry.version} requires schema v${entry.schemaVersion} (app supports v$minSupportedSchemaVersion..v$supportedSchemaVersion)',
+          'Database version ${entry.version} requires schema v${entry.schemaVersion} (app supports v$minSupportedSchemaVersion..v$effectiveSupportedSchemaVersion)',
         );
       }
       final expectedGzSha = entry.sha256Gzip.trim();
@@ -289,31 +330,58 @@ class DatabaseUpdateService {
         await dir.create(recursive: true);
       }
 
-      final tmpGzFile = File(tempGzPath);
-      final stagedPendingTmp = File('$pendingDbPath.tmp');
+      final tmpSuffix = _nextUniqueSuffix();
+      final tmpGzFile = File('${p.join(databaseDirectory, 'pokedex.sqlite.gz')}.$tmpSuffix');
+      final stagedPendingTmp = File('$pendingDbPath.$tmpSuffix');
       final stagedPending = File(pendingDbPath);
 
       try {
-        final req = http.Request('GET', Uri.parse(entry.downloadUrl));
+        final downloadUri = Uri.parse(entry.downloadUrl);
+        _validateDownloadUri(downloadUri);
+        final req = http.Request('GET', downloadUri);
         final streamed = await _client
             .send(req)
             .timeout(const Duration(seconds: 30));
         if (streamed.statusCode != 200) {
+          try {
+            await streamed.stream.drain<void>();
+          } catch (_) {}
           throw DbUpdateException(
             'Asset download failed with HTTP ${streamed.statusCode}',
           );
         }
 
+        final maxGzAllowed = maxDownloadBytesOverride ?? maxGzipDownloadBytes;
         final totalBytes = streamed.contentLength ?? entry.sizeBytesGzip;
+        if (totalBytes > maxGzAllowed) {
+          try {
+            await streamed.stream.drain<void>();
+          } catch (_) {}
+          throw DbUpdateException(
+            'Asset download exceeds maximum allowed size ($totalBytes > $maxGzAllowed bytes)',
+          );
+        }
+
         var receivedBytes = 0;
+        var bytesSinceFlush = 0;
         final gzDigestSink = _DigestSink();
         final gzHashInput = sha256.startChunkedConversion(gzDigestSink);
         final gzSink = tmpGzFile.openWrite();
         try {
           await for (final chunk in streamed.stream.timeout(streamTimeout)) {
+            receivedBytes += chunk.length;
+            if (receivedBytes > maxGzAllowed) {
+              throw DbUpdateException(
+                'Asset download exceeded maximum allowed size ($receivedBytes > $maxGzAllowed bytes)',
+              );
+            }
             gzSink.add(chunk);
             gzHashInput.add(chunk);
-            receivedBytes += chunk.length;
+            bytesSinceFlush += chunk.length;
+            if (bytesSinceFlush >= _sinkFlushIntervalBytes) {
+              bytesSinceFlush = 0;
+              await gzSink.flush();
+            }
             if (totalBytes > 0) {
               onProgress?.call((receivedBytes / totalBytes).clamp(0.0, 1.0));
             }
@@ -331,14 +399,29 @@ class DatabaseUpdateService {
           );
         }
 
+        final maxSqliteAllowed =
+            maxDecompressedBytesOverride ?? maxSqliteDecompressedBytes;
+        var decompressedBytes = 0;
+        var decompressedSinceFlush = 0;
         final sqliteDigestSink = _DigestSink();
         final sqliteHashInput = sha256.startChunkedConversion(sqliteDigestSink);
         final sqliteSink = stagedPendingTmp.openWrite();
         try {
           await for (final chunk
               in tmpGzFile.openRead().transform(gzip.decoder)) {
+            decompressedBytes += chunk.length;
+            if (decompressedBytes > maxSqliteAllowed) {
+              throw DbUpdateException(
+                'Decompressed SQLite payload exceeded maximum allowed size ($decompressedBytes > $maxSqliteAllowed bytes)',
+              );
+            }
             sqliteSink.add(chunk);
             sqliteHashInput.add(chunk);
+            decompressedSinceFlush += chunk.length;
+            if (decompressedSinceFlush >= _sinkFlushIntervalBytes) {
+              decompressedSinceFlush = 0;
+              await sqliteSink.flush();
+            }
           }
           await sqliteSink.flush();
         } catch (e) {
@@ -359,12 +442,12 @@ class DatabaseUpdateService {
         // Verify SQLite integrity before promoting to .pending
         await _verifySqliteQuickCheck(stagedPendingTmp.path);
 
-        if (await stagedPending.exists()) {
-          await stagedPending.delete();
-        }
-        await stagedPendingTmp.rename(pendingDbPath);
-
         await _runStateLocked(() async {
+          if (await stagedPending.exists()) {
+            await stagedPending.delete();
+          }
+          await stagedPendingTmp.rename(pendingDbPath);
+
           final local = await _loadLocalStateUnlocked();
           await _saveLocalStateUnlocked(
             local.copyWith(
@@ -426,28 +509,74 @@ class DatabaseUpdateService {
     final pendingFile = File(pendingDbPath);
     if (!await pendingFile.exists()) return false;
 
+    final local = await _loadLocalStateUnlocked();
+    final pendingSchema = local.pendingSchemaVersion;
+    if (pendingSchema != null && !isSchemaCompatible(pendingSchema)) {
+      await pendingFile.delete();
+      await _saveLocalStateUnlocked(
+        local.copyWith(
+          clearPendingVersion: true,
+          clearPendingSha256: true,
+          clearPendingSchemaVersion: true,
+        ),
+      );
+      return false;
+    }
+
     final activeFile = File(activeDbPath);
     final backupFile = File(backupDbPath);
+    final prevBackupPath = '$backupDbPath.prev';
+    final prevBackupFile = File(prevBackupPath);
 
-    await _deleteWalFiles(activeDbPath);
+    await _deleteWalFiles(activeDbPath, throwOnError: true);
 
+    var movedExistingBackup = false;
     if (await activeFile.exists()) {
-      if (await backupFile.exists()) {
-        await backupFile.delete();
+      if (await prevBackupFile.exists()) {
+        await prevBackupFile.delete();
       }
-      await activeFile.rename(backupDbPath);
+      if (await backupFile.exists()) {
+        await backupFile.rename(prevBackupPath);
+        movedExistingBackup = true;
+      }
+      try {
+        await activeFile.rename(backupDbPath);
+      } catch (e) {
+        if (movedExistingBackup &&
+            !await backupFile.exists() &&
+            await prevBackupFile.exists()) {
+          try {
+            await prevBackupFile.rename(backupDbPath);
+          } catch (_) {}
+        }
+        rethrow;
+      }
     }
 
     try {
       await pendingFile.rename(activeDbPath);
     } catch (e) {
       if (!await activeFile.exists() && await backupFile.exists()) {
-        await backupFile.rename(activeDbPath);
+        try {
+          await backupFile.rename(activeDbPath);
+        } catch (_) {}
+      }
+      if (movedExistingBackup &&
+          !await backupFile.exists() &&
+          await prevBackupFile.exists()) {
+        try {
+          await prevBackupFile.rename(backupDbPath);
+        } catch (_) {}
       }
       rethrow;
     }
 
-    final local = await _loadLocalStateUnlocked();
+    if (movedExistingBackup && await prevBackupFile.exists()) {
+      try {
+        await prevBackupFile.delete();
+      } catch (_) {}
+    }
+
     await _saveLocalStateUnlocked(
       local.copyWith(
         previousVersion: local.activeVersion,
@@ -510,7 +639,10 @@ class DatabaseUpdateService {
   });
 
   /// Marks the local database to be reset to the bundled asset on next init/reload.
-  Future<void> stageResetToBundled({bool pinBundled = true}) =>
+  Future<void> stageResetToBundled({
+    bool pinBundled = true,
+    bool updatePrefsTimestamp = true,
+  }) =>
       _runStateLocked(() async {
         final pendingFile = File(pendingDbPath);
         if (await pendingFile.exists()) {
@@ -526,7 +658,9 @@ class DatabaseUpdateService {
             pinnedVersion:
                 pinBundled ? DbUpdateLocalState.bundledVersionId : null,
             clearPinnedVersion: !pinBundled,
-            prefsUpdatedAtMs: DateTime.now().millisecondsSinceEpoch,
+            prefsUpdatedAtMs: updatePrefsTimestamp
+                ? DateTime.now().millisecondsSinceEpoch
+                : null,
           ),
         );
       });
@@ -583,6 +717,51 @@ class DatabaseUpdateService {
         return next;
       });
 
+  /// Atomically merges remote Cloud-Sync [remotePrefs] using Last-Write-Wins
+  /// and cleans up any obsolete staged reset/pending artifacts if the pin changed.
+  Future<({DbUpdateLocalState state, bool changed})> mergeRemotePrefs(
+    DbUpdatePrefs remotePrefs,
+  ) =>
+      _runStateLocked(() async {
+        final local = await _loadLocalStateUnlocked();
+        final merged = local.mergeRemotePrefs(remotePrefs);
+        if (!merged.changed) {
+          return merged;
+        }
+
+        var nextState = merged.state;
+        final pinChanged = local.pinnedVersion != nextState.pinnedVersion;
+        if (pinChanged) {
+          final clearReset =
+              nextState.pinnedVersion != DbUpdateLocalState.bundledVersionId &&
+              nextState.pendingResetToBundled;
+          final clearStalePending =
+              nextState.pendingVersion != null &&
+              nextState.pendingVersion != nextState.pinnedVersion;
+
+          if (clearStalePending) {
+            final pendingFile = File(pendingDbPath);
+            if (await pendingFile.exists()) {
+              try {
+                await pendingFile.delete();
+              } catch (_) {}
+            }
+          }
+
+          if (clearReset || clearStalePending) {
+            nextState = nextState.copyWith(
+              pendingResetToBundled: clearReset ? false : null,
+              clearPendingVersion: clearStalePending,
+              clearPendingSha256: clearStalePending,
+              clearPendingSchemaVersion: clearStalePending,
+            );
+          }
+        }
+
+        await _saveLocalStateUnlocked(nextState);
+        return (state: nextState, changed: true);
+      });
+
   /// Non-blocking startup helper: checks for an OTA update if `autoUpdateEnabled`
   /// is true (or if a remote Cloud-Sync pin differs from the active DB) and
   /// stages `pokedex.sqlite.pending` for the next launch. Never throws.
@@ -596,7 +775,10 @@ class DatabaseUpdateService {
       }
       if (local.pinnedVersion == DbUpdateLocalState.bundledVersionId) {
         if (!local.isBundled && !local.pendingResetToBundled) {
-          await stageResetToBundled(pinBundled: true);
+          await stageResetToBundled(
+            pinBundled: true,
+            updatePrefsTimestamp: false,
+          );
         }
         return false;
       }
@@ -613,13 +795,18 @@ class DatabaseUpdateService {
     }
   }
 
-  Future<void> _deleteWalFiles(String dbPath) async {
+  Future<void> _deleteWalFiles(
+    String dbPath, {
+    bool throwOnError = false,
+  }) async {
     for (final ext in const ['-wal', '-shm']) {
       final aux = File('$dbPath$ext');
       if (await aux.exists()) {
         try {
           await aux.delete();
-        } catch (_) {}
+        } catch (_) {
+          if (throwOnError) rethrow;
+        }
       }
     }
   }

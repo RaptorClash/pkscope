@@ -764,25 +764,30 @@ void main() {
       expect(state.activeSchemaVersion, 1);
 
       // Force-stage schema v2 in state to test propagation through apply & rollback
-      await File(p.join(dbDir.path, 'pokedex.sqlite.pending')).writeAsBytes(sqliteV2);
-      await service.saveLocalState(
-        state.copyWith(
-          pendingVersion: '2026.12.05',
-          pendingSha256: shaSqliteV2,
-          pendingSchemaVersion: 2,
-          pinnedVersion: '2026.12.01',
-        ),
-      );
-      await service.applyPendingUpdateIfPresent();
-      state = await service.loadLocalState();
-      expect(state.activeSchemaVersion, 2);
-      expect(state.previousSchemaVersion, 1);
-      expect(state.pendingSchemaVersion, isNull);
+      DatabaseUpdateService.supportedSchemaVersionOverride = 2;
+      try {
+        await File(p.join(dbDir.path, 'pokedex.sqlite.pending')).writeAsBytes(sqliteV2);
+        await service.saveLocalState(
+          state.copyWith(
+            pendingVersion: '2026.12.05',
+            pendingSha256: shaSqliteV2,
+            pendingSchemaVersion: 2,
+            pinnedVersion: '2026.12.01',
+          ),
+        );
+        await service.applyPendingUpdateIfPresent();
+        state = await service.loadLocalState();
+        expect(state.activeSchemaVersion, 2);
+        expect(state.previousSchemaVersion, 1);
+        expect(state.pendingSchemaVersion, isNull);
 
-      await service.rollbackFromBackupIfNeeded();
-      state = await service.loadLocalState();
-      expect(state.activeSchemaVersion, 1);
-      expect(state.previousSchemaVersion, isNull);
+        await service.rollbackFromBackupIfNeeded();
+        state = await service.loadLocalState();
+        expect(state.activeSchemaVersion, 1);
+        expect(state.previousSchemaVersion, isNull);
+      } finally {
+        DatabaseUpdateService.supportedSchemaVersionOverride = null;
+      }
 
       await service.markBundledActive(clearPending: true, clearIncompatiblePin: true);
       state = await service.loadLocalState();
@@ -1001,6 +1006,189 @@ void main() {
       expect(File(p.join(dbDir.path, 'pokedex.sqlite.pending')).existsSync(), isFalse);
       final rows = await (await coreDb.appDatabase).query('pokemon');
       expect(rows.first['name_en'], 'CoreV2');
+    });
+
+    test('rejects non-HTTPS download_url for non-loopback hosts', () async {
+      final (sqliteV1, gzV1, shaSqliteV1, shaGzV1) = await _buildTestDbAsset('InsecureTest');
+      final service = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        httpClient: MockClient((_) async => http.Response.bytes(gzV1, 200)),
+        databaseFactory: databaseFactoryFfi,
+      );
+      addTearDown(service.dispose);
+
+      await expectLater(
+        service.downloadAndStageVersion(
+          DbVersionEntry(
+            version: '2026.12.05',
+            publishedAt: '2026-12-05T00:00:00Z',
+            schemaVersion: 1,
+            assetName: 'v1.sqlite.gz',
+            downloadUrl: 'http://example.com/v1.sqlite.gz',
+            sha256Gzip: shaGzV1,
+            sha256Sqlite: shaSqliteV1,
+            contentHash: 'h1',
+            sizeBytesGzip: gzV1.length,
+            sizeBytesSqlite: sqliteV1.length,
+          ),
+        ),
+        throwsA(isA<DbUpdateException>()),
+      );
+    });
+
+    test('rejects oversized gzip/decompressed payload exceeding size cap', () async {
+      final oversizedPayload = Uint8List.fromList(List<int>.filled(4096, 65));
+      final gzBytes = Uint8List.fromList(gzip.encode(oversizedPayload));
+      final service = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        httpClient: MockClient.streaming((req, _) async {
+          return http.StreamedResponse(Stream.value(gzBytes), 200);
+        }),
+        databaseFactory: databaseFactoryFfi,
+        maxDecompressedBytesOverride: 1024,
+      );
+      addTearDown(service.dispose);
+
+      // Exceeds decompressed size cap (simulates zip bomb)
+      await expectLater(
+        service.downloadAndStageVersion(
+          DbVersionEntry(
+            version: '2026.12.05',
+            publishedAt: '2026-12-05T00:00:00Z',
+            schemaVersion: 1,
+            assetName: 'bomb.sqlite.gz',
+            downloadUrl: 'https://example.test/bomb.sqlite.gz',
+            sha256Gzip: sha256.convert(gzBytes).toString(),
+            sha256Sqlite: sha256.convert(oversizedPayload).toString(),
+            contentHash: 'hb',
+            sizeBytesGzip: gzBytes.length,
+            sizeBytesSqlite: oversizedPayload.length,
+          ),
+        ),
+        throwsA(isA<DbUpdateException>()),
+      );
+    });
+
+    test('checkAndStageInBackground reacting to bundled pin does not bump prefsUpdatedAtMs', () async {
+      final service = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        databaseFactory: databaseFactoryFfi,
+      );
+      addTearDown(service.dispose);
+
+      await service.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: '2026.12.05',
+          pinnedVersion: DbUpdateLocalState.bundledVersionId,
+          prefsUpdatedAtMs: 42000,
+        ),
+      );
+
+      await service.checkAndStageInBackground();
+      final state = await service.loadLocalState();
+      expect(state.pendingResetToBundled, isTrue);
+      expect(state.prefsUpdatedAtMs, 42000);
+    });
+
+    test('applyPendingUpdateIfPresent rejects incompatible pendingSchemaVersion and preserves .bak on rename failure', () async {
+      final (sqliteActive, _, _, _) = await _buildTestDbAsset('Active');
+      final (sqliteBak, _, _, _) = await _buildTestDbAsset('GoodBackup');
+      final (sqlitePending, _, _, _) = await _buildTestDbAsset('FuturePending');
+
+      await File(p.join(dbDir.path, 'pokedex.sqlite')).writeAsBytes(sqliteActive);
+      await File(p.join(dbDir.path, 'pokedex.sqlite.bak')).writeAsBytes(sqliteBak);
+      await File(p.join(dbDir.path, 'pokedex.sqlite.pending')).writeAsBytes(sqlitePending);
+
+      final service = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        databaseFactory: databaseFactoryFfi,
+      );
+      addTearDown(service.dispose);
+
+      await service.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: '2026.12.01',
+          activeSchemaVersion: 1,
+          pendingVersion: '2027.01.01',
+          pendingSchemaVersion: 99,
+        ),
+      );
+
+      final applied = await service.applyPendingUpdateIfPresent();
+      expect(applied, isFalse);
+      expect(File(p.join(dbDir.path, 'pokedex.sqlite.pending')).existsSync(), isFalse);
+      expect(File(p.join(dbDir.path, 'pokedex.sqlite.bak')).readAsBytesSync(), equals(sqliteBak));
+      final state = await service.loadLocalState();
+      expect(state.pendingVersion, isNull);
+    });
+
+    test('mergeRemotePrefs runs atomically and cleans stale pendingResetToBundled & .pending on remote unpin', () async {
+      final (sqlitePending, _, _, _) = await _buildTestDbAsset('StalePending');
+      await File(p.join(dbDir.path, 'pokedex.sqlite.pending')).writeAsBytes(sqlitePending);
+
+      final service = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        databaseFactory: databaseFactoryFfi,
+      );
+      addTearDown(service.dispose);
+
+      await service.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: '2026.12.01',
+          pinnedVersion: DbUpdateLocalState.bundledVersionId,
+          pendingVersion: '2026.11.01',
+          pendingResetToBundled: true,
+          prefsUpdatedAtMs: 1000,
+        ),
+      );
+
+      final res = await service.mergeRemotePrefs(
+        const DbUpdatePrefs(
+          autoUpdateEnabled: true,
+          pinnedVersion: null,
+          updatedAtMs: 5000,
+        ),
+      );
+      expect(res.changed, isTrue);
+      final state = await service.loadLocalState();
+      expect(state.pinnedVersion, isNull);
+      expect(state.pendingResetToBundled, isFalse);
+      expect(state.pendingVersion, isNull);
+      expect(File(p.join(dbDir.path, 'pokedex.sqlite.pending')).existsSync(), isFalse);
+    });
+
+    test('CoreDatabaseService.appDatabase serializes concurrent calls into single instance', () async {
+      final (sqliteV1, _, _, _) = await _buildTestDbAsset('SingleFlight');
+      final (sqliteV2, _, _, _) = await _buildTestDbAsset('SingleFlightV2');
+      await File(p.join(dbDir.path, 'pokedex.sqlite')).writeAsBytes(sqliteV1);
+      await File(p.join(dbDir.path, 'pokedex.sqlite.pending')).writeAsBytes(sqliteV2);
+
+      final updateService = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        databaseFactory: databaseFactoryFfi,
+      );
+      await updateService.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: 'bundled',
+          pendingVersion: '2026.12.05',
+          pendingSchemaVersion: 1,
+        ),
+      );
+      updateService.dispose();
+
+      final coreDb = CoreDatabaseService(
+        databaseDirectory: dbDir.path,
+        databaseFactory: databaseFactoryFfi,
+      );
+      addTearDown(() async => coreDb.close());
+
+      final dbs = await Future.wait([
+        coreDb.appDatabase,
+        coreDb.appDatabase,
+        coreDb.appDatabase,
+      ]);
+      expect(identical(dbs[0], dbs[1]), isTrue);
+      expect(identical(dbs[1], dbs[2]), isTrue);
     });
   });
 }

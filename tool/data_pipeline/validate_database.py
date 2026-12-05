@@ -4,11 +4,11 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import datetime as dt
 import gzip
 import hashlib
 import json
-import os
 import sqlite3
 import sys
 from pathlib import Path
@@ -54,9 +54,12 @@ MIN_ROW_THRESHOLDS: dict[str, int] = {
 DIFF_LABELS_EN: dict[str, str] = {
     "pokemon": "Pokémon",
     "forms": "Forms",
+    "dex_orders": "Dex orders",
+    "special_dexes": "Special dexes",
     "ribbons": "Ribbons/Marks",
     "encounters": "Encounters",
     "pokemon_moves": "Move entries",
+    "pokemon_abilities": "Pokémon abilities",
     "shiny_locks": "Shiny locks",
     "matching_balls": "Legal balls",
     "abilities": "Abilities",
@@ -75,6 +78,12 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def _json_default(value: Any) -> Any:
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        return {"__blob_b64__": base64.b64encode(bytes(value)).decode("ascii")}
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
+
+
 def compute_deterministic_content_hash(conn: sqlite3.Connection) -> str:
     """Computes a SHA-256 hash over sorted table names, columns, and sorted row payloads."""
     tables = [
@@ -88,9 +97,14 @@ def compute_deterministic_content_hash(conn: sqlite3.Connection) -> str:
         cols = [r[1] for r in conn.execute(f'PRAGMA table_info("{table}")').fetchall()]
         h.update(f"TABLE:{table}:{','.join(cols)}\n".encode("utf-8"))
         order_cols = ", ".join(f'"{c}"' for c in cols)
-        rows = conn.execute(f'SELECT * FROM "{table}" ORDER BY {order_cols}').fetchall()
-        for row in rows:
-            serialized = json.dumps(list(row), ensure_ascii=False, separators=(",", ":"))
+        cursor = conn.execute(f'SELECT * FROM "{table}" ORDER BY {order_cols}')
+        for row in cursor:
+            serialized = json.dumps(
+                list(row),
+                ensure_ascii=False,
+                separators=(",", ":"),
+                default=_json_default,
+            )
             h.update(serialized.encode("utf-8"))
             h.update(b"\n")
     return h.hexdigest()
@@ -145,13 +159,24 @@ def validate_and_package(
     if not db_path.exists():
         raise ValidationError(f"Database file does not exist: {db_path}")
 
+    wal_sidecar = Path(f"{db_path}-wal")
+    if wal_sidecar.exists() and wal_sidecar.stat().st_size > 0:
+        raise ValidationError(
+            f"Database has a non-empty WAL sidecar ({wal_sidecar}); checkpoint and switch to DELETE mode before packaging."
+        )
+
     try:
-        conn = sqlite3.connect(f"file:{db_path.resolve()}?mode=ro", uri=True)
+        conn = sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True)
     except sqlite3.Error as exc:
         raise ValidationError(f"Unable to open SQLite database: {exc}") from exc
 
     try:
         try:
+            journal_mode_row = conn.execute("PRAGMA journal_mode;").fetchone()
+            if journal_mode_row and str(journal_mode_row[0]).lower() == "wal":
+                raise ValidationError(
+                    "Database is in WAL journal_mode; switch to PRAGMA journal_mode=DELETE before packaging."
+                )
             integrity = conn.execute("PRAGMA integrity_check;").fetchone()
         except sqlite3.DatabaseError as exc:
             raise ValidationError(f"SQLite integrity_check failed: {exc}") from exc
@@ -191,21 +216,37 @@ def validate_and_package(
         prev_manifest: dict[str, Any] | None = None
         if previous_manifest_path and previous_manifest_path.exists():
             try:
-                prev_manifest = json.loads(
+                parsed_manifest = json.loads(
                     previous_manifest_path.read_text(encoding="utf-8")
                 )
             except Exception as exc:
                 raise ValidationError(
                     f"Failed to parse previous manifest {previous_manifest_path}: {exc}"
                 ) from exc
+            if not isinstance(parsed_manifest, dict):
+                raise ValidationError(
+                    f"Previous manifest {previous_manifest_path} must be a JSON object."
+                )
+            raw_versions = parsed_manifest.get("versions", [])
+            if not isinstance(raw_versions, list):
+                raise ValidationError(
+                    f"Previous manifest {previous_manifest_path} 'versions' must be a list."
+                )
+            for idx, entry in enumerate(raw_versions):
+                if not isinstance(entry, dict) or not isinstance(entry.get("version"), str) or not entry["version"].strip():
+                    raise ValidationError(
+                        f"Previous manifest entry at index {idx} is missing a valid string 'version'."
+                    )
+            prev_manifest = parsed_manifest
 
         prev_versions: list[dict[str, Any]] = (
             list(prev_manifest.get("versions", [])) if prev_manifest else []
         )
         prev_latest = prev_versions[0] if prev_versions else None
-        prev_counts: dict[str, int] | None = (
-            prev_latest.get("row_counts") if prev_latest else None
-        )
+        raw_prev_counts = prev_latest.get("row_counts") if prev_latest else None
+        if raw_prev_counts is not None and not isinstance(raw_prev_counts, dict):
+            raise ValidationError("Previous manifest latest entry 'row_counts' must be an object.")
+        prev_counts: dict[str, int] | None = raw_prev_counts
 
         if prev_counts:
             for table, prev_count in prev_counts.items():
@@ -230,7 +271,7 @@ def validate_and_package(
 
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    if not changed and not force and prev_manifest is not None:
+    if not changed and not force and prev_manifest is not None and prev_latest is not None:
         updated_manifest = dict(prev_manifest)
         updated_manifest["checked_at"] = now_iso
         (out_dir / "manifest.json").write_text(
@@ -243,6 +284,7 @@ def validate_and_package(
             "content_hash": content_hash,
             "manifest_path": str(out_dir / "manifest.json"),
             "archive_path": None,
+            "pruned_assets": [],
         }
 
     resolved_version = _resolve_unique_version(base_version, existing_version_names)
@@ -252,7 +294,11 @@ def validate_and_package(
     sha256_sqlite = _sha256_file(db_path)
     size_bytes_sqlite = db_path.stat().st_size
 
-    with db_path.open("rb") as src, gzip.open(archive_path, "wb", compresslevel=9) as dst:
+    with (
+        db_path.open("rb") as src,
+        archive_path.open("wb") as raw_dst,
+        gzip.GzipFile(filename="", mode="wb", compresslevel=9, mtime=0, fileobj=raw_dst) as dst,
+    ):
         while chunk := src.read(1024 * 1024):
             dst.write(chunk)
 
@@ -278,7 +324,17 @@ def validate_and_package(
         "row_counts": row_counts,
     }
 
-    combined_versions = [new_entry, *prev_versions][:MAX_HISTORY_VERSIONS]
+    all_versions = [new_entry, *prev_versions]
+    combined_versions = all_versions[:MAX_HISTORY_VERSIONS]
+    dropped_versions = all_versions[MAX_HISTORY_VERSIONS:]
+    retained_assets = {str(v.get("asset_name", "")) for v in combined_versions}
+    pruned_assets = [
+        str(v["asset_name"])
+        for v in dropped_versions
+        if isinstance(v.get("asset_name"), str)
+        and v["asset_name"]
+        and v["asset_name"] not in retained_assets
+    ]
     manifest = {
         "manifest_version": 1,
         "schema_version": schema_version,
@@ -300,6 +356,7 @@ def validate_and_package(
         "manifest_path": str(manifest_path),
         "archive_path": str(archive_path),
         "diff_summary": diff_summary,
+        "pruned_assets": pruned_assets,
     }
 
 
@@ -343,6 +400,7 @@ def main() -> int:
             gh_out.write(f"changed={'true' if result['changed'] else 'false'}\n")
             gh_out.write(f"version={result['version']}\n")
             gh_out.write(f"content_hash={result['content_hash']}\n")
+            gh_out.write(f"pruned_assets={' '.join(result.get('pruned_assets', []))}\n")
     return 0
 
 
