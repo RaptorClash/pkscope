@@ -1079,7 +1079,7 @@ class _DexScreenState extends State<DexScreen> {
                 }
               }
             } else {
-              final types = form?.types ?? [];
+              final types = DexLogicHelper.getTypesForDex(form, liveDex.region);
               bool typeMatch = types.any(
                 (typeStr) =>
                     typeStr.toLowerCase() == term ||

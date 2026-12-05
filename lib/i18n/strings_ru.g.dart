@@ -715,6 +715,8 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get type_dark => 'Темный';
 	@override String get type_steel => 'Сталь';
 	@override String get type_fairy => 'Фея';
+	@override String type_past_until_gen({required Object gen}) => 'До пок. ${gen}:';
+	@override String type_past_gen({required Object gen}) => 'Пок. ${gen}:';
 	@override String get caught_status => 'Захваченный статус';
 	@override String get mark_as_caught => 'Отметить как захваченный';
 	@override String get catch_calculator_title => 'Калькулятор уловов';
@@ -3304,6 +3306,8 @@ extension on TranslationsRu {
 			'type_dark' => 'Темный',
 			'type_steel' => 'Сталь',
 			'type_fairy' => 'Фея',
+			'type_past_until_gen' => ({required Object gen}) => 'До пок. ${gen}:',
+			'type_past_gen' => ({required Object gen}) => 'Пок. ${gen}:',
 			'caught_status' => 'Захваченный статус',
 			'mark_as_caught' => 'Отметить как захваченный',
 			'catch_calculator_title' => 'Калькулятор уловов',
@@ -3650,10 +3654,10 @@ extension on TranslationsRu {
 			'tutorial_share_formats_title' => 'Форматы и стили',
 			'tutorial_share_formats_text' => 'Выбирайте между альбомной ориентацией (16:9), квадратной (1:1) или историей Instagram (9:16) и делитесь ею в формате PNG!',
 			'tutorial_chapter_pokemon_info_title' => '7. Детали Покемонов и калькулятор (v1.6)',
-			'tutorial_chapter_pokemon_info_desc' => 'Гендерные различия, калькулятор разведения и вылова, мячи, типы тера и статус событий.',
-			'tutorial_info_gender_title' => 'Половые различия',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_chapter_pokemon_info_desc' => 'Гендерные различия, калькулятор разведения и вылова, мячи, типы тера и статус событий.',
+			'tutorial_info_gender_title' => 'Половые различия',
 			'tutorial_info_gender_text' => 'Сравните мужские и женские формы с детальным выделением визуальных особенностей.',
 			'tutorial_info_obtainable_title' => 'Особые места и события',
 			'tutorial_info_obtainable_text' => 'Проверьте, доступен ли покемон через обмены, подарки, окаменелости или события.',
@@ -4164,10 +4168,10 @@ extension on TranslationsRu {
 			'encounter_gift_route24' => 'Подарок (Маршрут 24)',
 			'encounter_gift_vermilion' => 'Гифт (Город Орания)',
 			'encounter_gift_mansion' => 'Подарок (Вилла Присмания)',
-			'encounter_gift_silph' => 'Гифт (компания «Сильф»)',
-			'encounter_gift_dojo' => 'Подарок (Боевой ДОЖО)',
 			_ => null,
 		} ?? switch (path) {
+			'encounter_gift_silph' => 'Гифт (компания «Сильф»)',
+			'encounter_gift_dojo' => 'Подарок (Боевой ДОЖО)',
 			'encounter_fossil_restoration' => 'Возрождение окаменелостей',
 			'encounter_stationary' => 'Стационарная встреча',
 			'encounter_trade' => 'Обмен в игре',
@@ -4678,10 +4682,10 @@ extension on TranslationsRu {
 			'scanner_caught_of_total' => '{caught} пойман из {total}',
 			'scanner_show_borders_label' => 'Показывать цветные рамки экрана',
 			'scanner_zone_a_header' => 'ОБЛАСТЬ СКАНИРОВАНИЯ (ЗОНА А)',
-			'scanner_zone_a_badge' => 'ЗЕЛЕНЫЙ · ТЕКСТОВОЕ ПОЛЕ',
-			'scanner_zone_a_info_tooltip' => 'Информация о зоне сканирования (Зона А)',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_zone_a_badge' => 'ЗЕЛЕНЫЙ · ТЕКСТОВОЕ ПОЛЕ',
+			'scanner_zone_a_info_tooltip' => 'Информация о зоне сканирования (Зона А)',
 			'scanner_zone_a_info_title' => 'Для чего предназначена зона сканирования (Зона A)?',
 			'scanner_zone_a_info_body' => 'Основная зона сканирования для текстов игры (например, диалоговое окно внизу). Обнаруживает поимки, развития и дикие встречи и автоматически добавляет пойманных покемонов в ваш целевой Декс.',
 			'scanner_mode_full_window_pct' => 'Все окно (100%)',
@@ -5192,10 +5196,10 @@ extension on TranslationsRu {
 			'backup_add_dexes_title' => 'Импортировать Dex(ы) (добавить)',
 			'backup_add_dexes_sub' => 'Добавить один или несколько Dex из JSON-файла, не перезаписывая существующие данные',
 			'backup_export_full_title' => 'Экспортировать полную резервную копию',
-			'backup_export_full_sub' => 'Сохраняет все Dexes, папки и охоту на Shiny как полный файл резервной копии',
-			'backup_restore_full_title' => 'Восстановить полную резервную копию',
 			_ => null,
 		} ?? switch (path) {
+			'backup_export_full_sub' => 'Сохраняет все Dexes, папки и охоту на Shiny как полный файл резервной копии',
+			'backup_restore_full_title' => 'Восстановить полную резервную копию',
 			'backup_restore_full_sub' => 'Заменяет все локальные Dex, папки и охоты на Shiny на резервную копию',
 			'backup_restore_confirm_title' => 'Перезаписать все локальные данные?',
 			'backup_restore_confirm_body' => 'При восстановлении полного резервного копирования все текущие Дексы, папки и охоты на Shiny будут удалены и заменены. Если ты хочешь дополнить только отдельные Дексы, используй вместо этого «Импортировать (добавить) Декс(ы)».',

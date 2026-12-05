@@ -715,6 +715,8 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get type_dark => 'oscuro';
 	@override String get type_steel => 'Acero';
 	@override String get type_fairy => 'Hada';
+	@override String type_past_until_gen({required Object gen}) => 'Hasta Gen ${gen}:';
+	@override String type_past_gen({required Object gen}) => 'Gen ${gen}:';
 	@override String get caught_status => 'Estado capturado';
 	@override String get mark_as_caught => 'Marcar como capturado';
 	@override String get catch_calculator_title => 'Calculadora de tasa de captura';
@@ -3304,6 +3306,8 @@ extension on TranslationsEs {
 			'type_dark' => 'oscuro',
 			'type_steel' => 'Acero',
 			'type_fairy' => 'Hada',
+			'type_past_until_gen' => ({required Object gen}) => 'Hasta Gen ${gen}:',
+			'type_past_gen' => ({required Object gen}) => 'Gen ${gen}:',
 			'caught_status' => 'Estado capturado',
 			'mark_as_caught' => 'Marcar como capturado',
 			'catch_calculator_title' => 'Calculadora de tasa de captura',
@@ -3650,10 +3654,10 @@ extension on TranslationsEs {
 			'tutorial_share_formats_title' => 'Formatos y estilos',
 			'tutorial_share_formats_text' => 'Elige entre paisaje (16:9), cuadrado (1:1) o historia de Instagram (9:16) y compártelo como PNG.',
 			'tutorial_chapter_pokemon_info_title' => '7. Detalles y calculadora de Pokémon (v1.6)',
-			'tutorial_chapter_pokemon_info_desc' => 'Diferencias de género, calculadora de tasas de reproducción y captura, pelotas, tipos de tera y estado del evento.',
-			'tutorial_info_gender_title' => 'Diferencias de género',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_chapter_pokemon_info_desc' => 'Diferencias de género, calculadora de tasas de reproducción y captura, pelotas, tipos de tera y estado del evento.',
+			'tutorial_info_gender_title' => 'Diferencias de género',
 			'tutorial_info_gender_text' => 'Compare formas masculinas y femeninas resaltando detalladamente las características visuales.',
 			'tutorial_info_obtainable_title' => 'Ubicaciones y eventos especiales',
 			'tutorial_info_obtainable_text' => 'Comprueba si un Pokémon está disponible mediante intercambios, regalos, fósiles o eventos.',
@@ -4164,10 +4168,10 @@ extension on TranslationsEs {
 			'encounter_gift_route24' => 'Regalo (Ruta 24)',
 			'encounter_gift_vermilion' => 'Regalo (Ciudad de Orania)',
 			'encounter_gift_mansion' => 'Regalo (Villa Prismania)',
-			'encounter_gift_silph' => 'Regalo (Silph Co.)',
-			'encounter_gift_dojo' => 'Regalo (Dojo de Combate)',
 			_ => null,
 		} ?? switch (path) {
+			'encounter_gift_silph' => 'Regalo (Silph Co.)',
+			'encounter_gift_dojo' => 'Regalo (Dojo de Combate)',
 			'encounter_fossil_restoration' => 'Revivificación de fósiles',
 			'encounter_stationary' => 'Encuentro estacionario',
 			'encounter_trade' => 'Intercambio dentro del juego',
@@ -4678,10 +4682,10 @@ extension on TranslationsEs {
 			'scanner_caught_of_total' => '{caught} atrapado por {total}',
 			'scanner_show_borders_label' => 'Mostrar bordes de pantalla en color',
 			'scanner_zone_a_header' => 'ÁREA DE ESCANEO (ZONA A)',
-			'scanner_zone_a_badge' => 'VERDE · CUADRO DE TEXTO',
-			'scanner_zone_a_info_tooltip' => 'Información sobre el área de escaneo (Zona A)',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_zone_a_badge' => 'VERDE · CUADRO DE TEXTO',
+			'scanner_zone_a_info_tooltip' => 'Información sobre el área de escaneo (Zona A)',
 			'scanner_zone_a_info_title' => '¿Para qué es el área de escaneo (Zona A)?',
 			'scanner_zone_a_info_body' => 'Zona principal de escaneo para textos de juego (por ejemplo, cuadro de diálogo inferior). Reconoce capturas, evoluciones y encuentros salvajes y registra automáticamente los Pokémon capturados en tu Pokédex objetivo.',
 			'scanner_mode_full_window_pct' => 'Ventana completa (100%)',
@@ -5192,10 +5196,10 @@ extension on TranslationsEs {
 			'backup_add_dexes_title' => 'Importar (agregar) Dex(es)',
 			'backup_add_dexes_sub' => 'Agregar uno o varios Dexes desde un archivo JSON sin sobrescribir los datos existentes',
 			'backup_export_full_title' => 'Exportar copia de seguridad completa',
-			'backup_export_full_sub' => 'Guarda todos los Dexes, carpetas y cacerías Shiny como un archivo de respaldo completo',
-			'backup_restore_full_title' => 'Restaurar copia de seguridad completa',
 			_ => null,
 		} ?? switch (path) {
+			'backup_export_full_sub' => 'Guarda todos los Dexes, carpetas y cacerías Shiny como un archivo de respaldo completo',
+			'backup_restore_full_title' => 'Restaurar copia de seguridad completa',
 			'backup_restore_full_sub' => 'Reemplaza todos los Dexes locales, carpetas y cacerías de Shiny por un archivo de respaldo',
 			'backup_restore_confirm_title' => '¿Sobrescribir todos los datos locales?',
 			'backup_restore_confirm_body' => 'Al restaurar una copia de seguridad completa, se eliminarán y reemplazarán todos los Dexes, carpetas y Shiny Hunts actuales. Si solo deseas agregar Dexes individuales, utiliza en su lugar "Importar (agregar) Dex(es)".',

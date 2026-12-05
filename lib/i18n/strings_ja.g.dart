@@ -715,6 +715,8 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get type_dark => '暗い';
 	@override String get type_steel => '鋼鉄';
 	@override String get type_fairy => '妖精';
+	@override String type_past_until_gen({required Object gen}) => '第${gen}世代まで:';
+	@override String type_past_gen({required Object gen}) => '第${gen}世代:';
 	@override String get caught_status => '捕獲ステータス';
 	@override String get mark_as_caught => '捕獲済みとしてマークする';
 	@override String get catch_calculator_title => '捕獲率計算機';
@@ -3304,6 +3306,8 @@ extension on TranslationsJa {
 			'type_dark' => '暗い',
 			'type_steel' => '鋼鉄',
 			'type_fairy' => '妖精',
+			'type_past_until_gen' => ({required Object gen}) => '第${gen}世代まで:',
+			'type_past_gen' => ({required Object gen}) => '第${gen}世代:',
 			'caught_status' => '捕獲ステータス',
 			'mark_as_caught' => '捕獲済みとしてマークする',
 			'catch_calculator_title' => '捕獲率計算機',
@@ -3650,10 +3654,10 @@ extension on TranslationsJa {
 			'tutorial_share_formats_title' => 'フォーマットとスタイル',
 			'tutorial_share_formats_text' => '横長 (16:9)、正方形 (1:1)、または Instagram ストーリー (9:16) から選択して、PNG として共有してください。',
 			'tutorial_chapter_pokemon_info_title' => '7. ポケモン詳細 & 計算機 (v1.6)',
-			'tutorial_chapter_pokemon_info_desc' => '男女差、育成＆捕獲率計算、ボール、テラの種類＆イベントステータス。',
-			'tutorial_info_gender_title' => '性差',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_chapter_pokemon_info_desc' => '男女差、育成＆捕獲率計算、ボール、テラの種類＆イベントステータス。',
+			'tutorial_info_gender_title' => '性差',
 			'tutorial_info_gender_text' => '視覚的な特徴を詳細に強調表示して、男性と女性の形状を比較します。',
 			'tutorial_info_obtainable_title' => '特別な場所とイベント',
 			'tutorial_info_obtainable_text' => 'ポケモンがトレード、ギフト、化石、イベントを通じて入手可能かどうかを確認します。',
@@ -4164,10 +4168,10 @@ extension on TranslationsJa {
 			'encounter_gift_route24' => 'ギフト（国道24号線）',
 			'encounter_gift_vermilion' => 'ギフト（オラニアシティ）',
 			'encounter_gift_mansion' => 'プレゼント (プリスマニアヴィラ)',
-			'encounter_gift_silph' => 'ギフト（シルフ社）',
-			'encounter_gift_dojo' => 'プレゼント（バトル道場）',
 			_ => null,
 		} ?? switch (path) {
+			'encounter_gift_silph' => 'ギフト（シルフ社）',
+			'encounter_gift_dojo' => 'プレゼント（バトル道場）',
 			'encounter_fossil_restoration' => '化石復活',
 			'encounter_stationary' => '常駐遭遇',
 			'encounter_trade' => 'ゲーム内取引',
@@ -4678,10 +4682,10 @@ extension on TranslationsJa {
 			'scanner_caught_of_total' => '{total} によって {caught} が捕まった',
 			'scanner_show_borders_label' => 'カラースクリーン枠を表示',
 			'scanner_zone_a_header' => 'スキャン範囲（ゾーンA）',
-			'scanner_zone_a_badge' => '緑 · テキストボックス',
-			'scanner_zone_a_info_tooltip' => 'スキャン範囲に関する情報（ゾーンA）',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_zone_a_badge' => '緑 · テキストボックス',
+			'scanner_zone_a_info_tooltip' => 'スキャン範囲に関する情報（ゾーンA）',
 			'scanner_zone_a_info_title' => 'スキャン範囲 (ゾーンA) は何のためですか?',
 			'scanner_zone_a_info_body' => 'ゲームテキストのメインスキャンゾーン（例：下のダイアログボックス）。捕獲、進化、野生の出現を検出し、捕まえたポケモンを自動的に目標デックスに登録します。',
 			'scanner_mode_full_window_pct' => '全ウィンドウ（100%）',
@@ -5192,10 +5196,10 @@ extension on TranslationsJa {
 			'backup_add_dexes_title' => 'Dexをインポート（追加）する',
 			'backup_add_dexes_sub' => '既存のデータを上書きせずに、JSONファイルから単一または複数のDexを追加する',
 			'backup_export_full_title' => '完全なバックアップをエクスポートする',
-			'backup_export_full_sub' => 'すべての図鑑、フォルダー、色違いハントを完全なバックアップファイルとして保存します',
-			'backup_restore_full_title' => '完全なバックアップを復元',
 			_ => null,
 		} ?? switch (path) {
+			'backup_export_full_sub' => 'すべての図鑑、フォルダー、色違いハントを完全なバックアップファイルとして保存します',
+			'backup_restore_full_title' => '完全なバックアップを復元',
 			'backup_restore_full_sub' => 'バックアップファイルでローカルのすべての図鑑、フォルダー、および色違いハントを置き換えます',
 			'backup_restore_confirm_title' => 'すべてのローカルデータを上書きしますか？',
 			'backup_restore_confirm_body' => '完全なバックアップを復元すると、現在のすべてのデックス、フォルダー、およびシャイニーハントが削除され、置き換えられます。個別のデックスだけを追加したい場合は、代わりに「デックスをインポート（追加）」を使用してください。',

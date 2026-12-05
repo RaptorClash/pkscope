@@ -715,6 +715,8 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get type_dark => 'Dark';
 	@override String get type_steel => 'Steel';
 	@override String get type_fairy => 'Fairy';
+	@override String type_past_until_gen({required Object gen}) => 'Until Gen ${gen}:';
+	@override String type_past_gen({required Object gen}) => 'Gen ${gen}:';
 	@override String get caught_status => 'Caught Status';
 	@override String get mark_as_caught => 'Mark as caught';
 	@override String get catch_calculator_title => 'Catch Rate Calculator';
@@ -3304,6 +3306,8 @@ extension on TranslationsEn {
 			'type_dark' => 'Dark',
 			'type_steel' => 'Steel',
 			'type_fairy' => 'Fairy',
+			'type_past_until_gen' => ({required Object gen}) => 'Until Gen ${gen}:',
+			'type_past_gen' => ({required Object gen}) => 'Gen ${gen}:',
 			'caught_status' => 'Caught Status',
 			'mark_as_caught' => 'Mark as caught',
 			'catch_calculator_title' => 'Catch Rate Calculator',
@@ -3650,10 +3654,10 @@ extension on TranslationsEn {
 			'tutorial_share_formats_title' => 'Styles & Aspect Ratios',
 			'tutorial_share_formats_text' => 'Choose landscape (16:9), square (1:1), or story (9:16) and share as high-res PNG!',
 			'tutorial_chapter_pokemon_info_title' => '7. Pokémon Details & Tools (v1.6)',
-			'tutorial_chapter_pokemon_info_desc' => 'Gender differences, breeding & catch calc, balls, Tera types & events.',
-			'tutorial_info_gender_title' => 'Gender Differences',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_chapter_pokemon_info_desc' => 'Gender differences, breeding & catch calc, balls, Tera types & events.',
+			'tutorial_info_gender_title' => 'Gender Differences',
 			'tutorial_info_gender_text' => 'Compare male and female forms side-by-side with visual difference highlights.',
 			'tutorial_info_obtainable_title' => 'Special Obtainability & Events',
 			'tutorial_info_obtainable_text' => 'Check if a Pokémon is obtainable via trades, gifts, fossils, or special events.',
@@ -4164,10 +4168,10 @@ extension on TranslationsEn {
 			'encounter_gift_route24' => 'Gift (Route 24)',
 			'encounter_gift_vermilion' => 'Gift (Vermilion City)',
 			'encounter_gift_mansion' => 'Gift (Celadon Mansion)',
-			'encounter_gift_silph' => 'Gift (Silph Co.)',
-			'encounter_gift_dojo' => 'Gift (Fighting Dojo)',
 			_ => null,
 		} ?? switch (path) {
+			'encounter_gift_silph' => 'Gift (Silph Co.)',
+			'encounter_gift_dojo' => 'Gift (Fighting Dojo)',
 			'encounter_fossil_restoration' => 'Fossil Restoration',
 			'encounter_stationary' => 'Stationary Encounter',
 			'encounter_trade' => 'In-Game Trade',
@@ -4678,10 +4682,10 @@ extension on TranslationsEn {
 			'scanner_caught_of_total' => '{caught} caught by {total}',
 			'scanner_show_borders_label' => 'Show colored screen borders',
 			'scanner_zone_a_header' => 'SCAN AREA (ZONE A)',
-			'scanner_zone_a_badge' => 'GREEN · TEXT BOX',
-			'scanner_zone_a_info_tooltip' => 'Info on scan area (Zone A)',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_zone_a_badge' => 'GREEN · TEXT BOX',
+			'scanner_zone_a_info_tooltip' => 'Info on scan area (Zone A)',
 			'scanner_zone_a_info_title' => 'What is Scan Area (Zone A) for?',
 			'scanner_zone_a_info_body' => 'Main scan zone for game texts (e.g., dialogue box below). Detects catches, evolutions, and wild encounters and automatically adds caught Pokémon to your target Dex.',
 			'scanner_mode_full_window_pct' => 'Entire window (100%)',
@@ -5192,10 +5196,10 @@ extension on TranslationsEn {
 			'backup_add_dexes_title' => 'Import Dex(es) (add)',
 			'backup_add_dexes_sub' => 'Add single or multiple Dexes from a JSON file without overwriting existing data',
 			'backup_export_full_title' => 'Export full backup',
-			'backup_export_full_sub' => 'Saves all Dexes, folders, and Shiny Hunts into a full backup file',
-			'backup_restore_full_title' => 'Restore full backup',
 			_ => null,
 		} ?? switch (path) {
+			'backup_export_full_sub' => 'Saves all Dexes, folders, and Shiny Hunts into a full backup file',
+			'backup_restore_full_title' => 'Restore full backup',
 			'backup_restore_full_sub' => 'Replaces all local Dexes, folders, and Shiny Hunts with a backup file',
 			'backup_restore_confirm_title' => 'Overwrite all local data?',
 			'backup_restore_confirm_body' => 'Restoring a full backup deletes and replaces all current Dexes, folders, and Shiny Hunts. If you only want to add individual Dexes, use "Import Dex(es) (add)" instead.',

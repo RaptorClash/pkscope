@@ -681,6 +681,8 @@
   "type_dark": "暗い",
   "type_steel": "鋼鉄",
   "type_fairy": "妖精",
+  "type_past_until_gen": "第$gen世代まで:",
+  "type_past_gen": "第$gen世代:",
   "caught_status": "捕獲ステータス",
   "mark_as_caught": "捕獲済みとしてマークする",
   "catch_calculator_title": "捕獲率計算機",

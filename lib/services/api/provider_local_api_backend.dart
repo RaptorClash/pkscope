@@ -205,7 +205,10 @@ class ProviderLocalApiBackend implements LocalApiBackend {
               'name': e.pokemon.getName(lang),
               'displaySuffix': e.displaySuffix,
               'form': e.resolvedForm?.name ?? 'normal',
-              'types': e.resolvedForm?.types ?? const <String>[],
+              'types': DexLogicHelper.getTypesForDex(
+                e.resolvedForm,
+                dex.region,
+              ),
               'isCaught': DexLogicHelper.isPokemonCaught(dex, e.uniqueId),
               'isShiny': DexLogicHelper.isPokemonShiny(dex, e.uniqueId),
               'isAlpha': dex.alphaIds.contains(e.uniqueId),

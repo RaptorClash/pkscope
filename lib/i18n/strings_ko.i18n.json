@@ -681,6 +681,8 @@
   "type_dark": "어둠",
   "type_steel": "강철",
   "type_fairy": "요정",
+  "type_past_until_gen": "$gen세대까지:",
+  "type_past_gen": "$gen세대:",
   "caught_status": "캡처된 상태",
   "mark_as_caught": "캡처된 것으로 표시",
   "catch_calculator_title": "포획률 계산기",

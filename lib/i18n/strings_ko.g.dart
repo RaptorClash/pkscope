@@ -715,6 +715,8 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get type_dark => '어둠';
 	@override String get type_steel => '강철';
 	@override String get type_fairy => '요정';
+	@override String type_past_until_gen({required Object gen}) => '${gen}세대까지:';
+	@override String type_past_gen({required Object gen}) => '${gen}세대:';
 	@override String get caught_status => '캡처된 상태';
 	@override String get mark_as_caught => '캡처된 것으로 표시';
 	@override String get catch_calculator_title => '포획률 계산기';
@@ -3304,6 +3306,8 @@ extension on TranslationsKo {
 			'type_dark' => '어둠',
 			'type_steel' => '강철',
 			'type_fairy' => '요정',
+			'type_past_until_gen' => ({required Object gen}) => '${gen}세대까지:',
+			'type_past_gen' => ({required Object gen}) => '${gen}세대:',
 			'caught_status' => '캡처된 상태',
 			'mark_as_caught' => '캡처된 것으로 표시',
 			'catch_calculator_title' => '포획률 계산기',
@@ -3650,10 +3654,10 @@ extension on TranslationsKo {
 			'tutorial_share_formats_title' => '형식 및 스타일',
 			'tutorial_share_formats_text' => '가로 모드(16:9), 정사각형(1:1) 또는 인스타그램 스토리(9:16) 중에서 선택하고 PNG로 공유하세요!',
 			'tutorial_chapter_pokemon_info_title' => '7. 포켓몬 상세 정보 & 계산기 (v1.6)',
-			'tutorial_chapter_pokemon_info_desc' => '성별 차이, 번식 및 포획률 계산기, 공, 테라 유형 및 이벤트 상태.',
-			'tutorial_info_gender_title' => '성별 차이',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_chapter_pokemon_info_desc' => '성별 차이, 번식 및 포획률 계산기, 공, 테라 유형 및 이벤트 상태.',
+			'tutorial_info_gender_title' => '성별 차이',
 			'tutorial_info_gender_text' => '시각적 특징을 자세히 강조하여 남성과 여성의 모양을 비교합니다.',
 			'tutorial_info_obtainable_title' => '특별 장소 및 이벤트',
 			'tutorial_info_obtainable_text' => '거래, 선물, 화석, 이벤트를 통해 포켓몬을 얻을 수 있는지 확인하세요.',
@@ -4164,10 +4168,10 @@ extension on TranslationsKo {
 			'encounter_gift_route24' => '선물(24번 도로)',
 			'encounter_gift_vermilion' => '선물(오라니아시티)',
 			'encounter_gift_mansion' => '선물 (프리즈마니아 빌라)',
-			'encounter_gift_silph' => '선물 (주식회사 실프)',
-			'encounter_gift_dojo' => '선물 (배틀 도장)',
 			_ => null,
 		} ?? switch (path) {
+			'encounter_gift_silph' => '선물 (주식회사 실프)',
+			'encounter_gift_dojo' => '선물 (배틀 도장)',
 			'encounter_fossil_restoration' => '화석 부활',
 			'encounter_stationary' => '고정 만남',
 			'encounter_trade' => '게임 내 교환',
@@ -4678,10 +4682,10 @@ extension on TranslationsKo {
 			'scanner_caught_of_total' => '{total}에게 {caught}가 잡혔다',
 			'scanner_show_borders_label' => '컬러 화면 테두리 표시',
 			'scanner_zone_a_header' => '스캔 영역 (영역 A)',
-			'scanner_zone_a_badge' => '녹색 · 텍스트박스',
-			'scanner_zone_a_info_tooltip' => '스캔 영역 정보 (구역 A)',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_zone_a_badge' => '녹색 · 텍스트박스',
+			'scanner_zone_a_info_tooltip' => '스캔 영역 정보 (구역 A)',
 			'scanner_zone_a_info_title' => '스캔 영역(구역 A)은 무엇을 위한 것인가요?',
 			'scanner_zone_a_info_body' => '게임 텍스트의 주요 스캔 영역(예: 아래 대화 상자). 포획, 진화 및 야생 대결을 인식하고 포획한 포켓몬을 자동으로 목표 도감에 기록합니다.',
 			'scanner_mode_full_window_pct' => '전체 창 (100%)',
@@ -5192,10 +5196,10 @@ extension on TranslationsKo {
 			'backup_add_dexes_title' => '덱 가져오기(추가)',
 			'backup_add_dexes_sub' => '기존 데이터를 덮어쓰지 않고 JSON 파일에서 단일 또는 여러 덱 추가',
 			'backup_export_full_title' => '전체 백업 내보내기',
-			'backup_export_full_sub' => '모든 덱스, 폴더 및 샤이니 헌트를 완전한 백업 파일로 저장합니다',
-			'backup_restore_full_title' => '전체 백업 복원',
 			_ => null,
 		} ?? switch (path) {
+			'backup_export_full_sub' => '모든 덱스, 폴더 및 샤이니 헌트를 완전한 백업 파일로 저장합니다',
+			'backup_restore_full_title' => '전체 백업 복원',
 			'backup_restore_full_sub' => '모든 로컬 덱, 폴더 및 샤이니 헌트를 백업 파일로 대체',
 			'backup_restore_confirm_title' => '모든 로컬 데이터를 덮어쓰시겠습니까?',
 			'backup_restore_confirm_body' => '전체 백업을 복원하면 모든 현재 Dex, 폴더 및 Shiny Hunts가 삭제되고 교체됩니다. 단일 Dex만 추가하고 싶다면 대신 \'Dex(들) 가져오기(추가)\'를 사용하세요.',

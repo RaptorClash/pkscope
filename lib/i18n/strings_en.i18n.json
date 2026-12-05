@@ -681,6 +681,8 @@
   "type_dark": "Dark",
   "type_steel": "Steel",
   "type_fairy": "Fairy",
+  "type_past_until_gen": "Until Gen $gen:",
+  "type_past_gen": "Gen $gen:",
   "caught_status": "Caught Status",
   "mark_as_caught": "Mark as caught",
   "catch_calculator_title": "Catch Rate Calculator",

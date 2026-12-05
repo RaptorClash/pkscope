@@ -40,6 +40,7 @@ class PokemonHeaderWidget extends StatelessWidget {
   final VoidCallback onShinyToggled;
   final GlobalKey shinyToggleKey;
   final PokemonForm? currentForm;
+  final List<String>? effectiveTypes;
 
   const PokemonHeaderWidget({
     super.key,
@@ -48,6 +49,7 @@ class PokemonHeaderWidget extends StatelessWidget {
     required this.onShinyToggled,
     required this.shinyToggleKey,
     required this.currentForm,
+    this.effectiveTypes,
   });
 
   String _getImageUrl(DexDisplayEntry entry, bool wantShiny) {
@@ -71,14 +73,15 @@ class PokemonHeaderWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     try {
-      final Color typeColor1 =
-          currentForm != null && currentForm!.types.isNotEmpty
-          ? pokemonTypeColors[currentForm!.types.first] ?? Colors.grey
+      final List<String> displayTypes =
+          effectiveTypes ?? currentForm?.types ?? const <String>[];
+
+      final Color typeColor1 = displayTypes.isNotEmpty
+          ? pokemonTypeColors[displayTypes.first] ?? Colors.grey
           : Colors.grey;
 
-      final Color typeColor2 =
-          currentForm != null && currentForm!.types.length > 1
-          ? pokemonTypeColors[currentForm!.types[1]] ?? typeColor1
+      final Color typeColor2 = displayTypes.length > 1
+          ? pokemonTypeColors[displayTypes[1]] ?? typeColor1
           : typeColor1;
 
       String currentImageUrl = _getImageUrl(entry, wantShiny);
@@ -159,6 +162,8 @@ class PokemonBasicInfoWidget extends StatelessWidget {
   final DexProvider provider;
   final GlobalKey basicInfoKey;
   final PokemonForm? currentForm;
+  final List<String>? effectiveTypes;
+  final bool showPastTypesHint;
 
   const PokemonBasicInfoWidget({
     super.key,
@@ -166,7 +171,32 @@ class PokemonBasicInfoWidget extends StatelessWidget {
     required this.provider,
     required this.basicInfoKey,
     required this.currentForm,
+    this.effectiveTypes,
+    this.showPastTypesHint = false,
   });
+
+  Widget _buildTypeBadge(String type, {bool compact = false}) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 9 : 12,
+        vertical: compact ? 2 : 4,
+      ),
+      decoration: BoxDecoration(
+        color: pokemonTypeColors[type] ?? Colors.grey,
+        borderRadius: BorderRadius.circular(compact ? 12 : 16),
+        border: Border.all(color: Colors.black26),
+      ),
+      child: Text(
+        (t['type_$type'] ?? type).toUpperCase(),
+        style: TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          fontSize: compact ? 10.5 : 12,
+          shadows: const [Shadow(color: Colors.black45, blurRadius: 2)],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -176,6 +206,12 @@ class PokemonBasicInfoWidget extends StatelessWidget {
       final eff = settingsProvider.effectivePokemonLanguage;
       if (eff.isNotEmpty) pokeLang = eff;
     } catch (_) {}
+
+    final List<String> displayTypes =
+        effectiveTypes ?? currentForm?.types ?? const <String>[];
+    final List<PastTypeEntry> pastTypes = showPastTypesHint && currentForm != null
+        ? currentForm!.pastTypes
+        : const <PastTypeEntry>[];
 
     try {
       return Container(
@@ -195,29 +231,42 @@ class PokemonBasicInfoWidget extends StatelessWidget {
               style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
-            if (currentForm != null && currentForm!.types.isNotEmpty) ...[
+            if (displayTypes.isNotEmpty) ...[
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
-                children: currentForm!.types.map((type) {
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: pokemonTypeColors[type] ?? Colors.grey,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.black26),
-                    ),
-                    child: Text(
-                      (t['type_$type'] ?? type).toUpperCase(),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                        shadows: [Shadow(color: Colors.black45, blurRadius: 2)],
-                      ),
+                runSpacing: 6,
+                alignment: WrapAlignment.center,
+                children: displayTypes.map((type) => _buildTypeBadge(type)).toList(),
+              ),
+            ],
+            if (pastTypes.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Column(
+                children: pastTypes.map((pastEntry) {
+                  final label = pastEntry.maxGen <= (currentForm?.minGen ?? 0)
+                      ? t.type_past_gen(gen: pastEntry.maxGen)
+                      : t.type_past_until_gen(gen: pastEntry.maxGen);
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Theme.of(context).hintColor,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        ...pastEntry.types.map(
+                          (type) => _buildTypeBadge(type, compact: true),
+                        ),
+                      ],
                     ),
                   );
                 }).toList(),

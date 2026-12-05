@@ -715,6 +715,8 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get type_dark => '黑暗';
 	@override String get type_steel => '鋼';
 	@override String get type_fairy => '費用';
+	@override String type_past_until_gen({required Object gen}) => '第${gen}世代前:';
+	@override String type_past_gen({required Object gen}) => '第${gen}世代:';
 	@override String get caught_status => '被捕狀態';
 	@override String get mark_as_caught => '標記為被捕';
 	@override String get catch_calculator_title => '捕魚率計算器';
@@ -3304,6 +3306,8 @@ extension on TranslationsZhHant {
 			'type_dark' => '黑暗',
 			'type_steel' => '鋼',
 			'type_fairy' => '費用',
+			'type_past_until_gen' => ({required Object gen}) => '第${gen}世代前:',
+			'type_past_gen' => ({required Object gen}) => '第${gen}世代:',
 			'caught_status' => '被捕狀態',
 			'mark_as_caught' => '標記為被捕',
 			'catch_calculator_title' => '捕魚率計算器',
@@ -3650,10 +3654,10 @@ extension on TranslationsZhHant {
 			'tutorial_share_formats_title' => '格式與樣式',
 			'tutorial_share_formats_text' => '選擇橫向 (16:9)、方形 (1:1) 或 Instagram 限時動態 (9:16)，並以 PNG 分享！',
 			'tutorial_chapter_pokemon_info_title' => '7. 寶可夢詳情與計算器 (v1.6)',
-			'tutorial_chapter_pokemon_info_desc' => '性別差異、繁殖與捕獲率計算器、球、Tera 類型與活動狀態。',
-			'tutorial_info_gender_title' => '性別差異',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_chapter_pokemon_info_desc' => '性別差異、繁殖與捕獲率計算器、球、Tera 類型與活動狀態。',
+			'tutorial_info_gender_title' => '性別差異',
 			'tutorial_info_gender_text' => '比較男性和女性的形式，並詳細突出外觀特徵。',
 			'tutorial_info_obtainable_title' => '特殊地點與活動',
 			'tutorial_info_obtainable_text' => '檢查寶可夢是否可以通過交換、贈送、化石或活動獲得。',
@@ -4164,10 +4168,10 @@ extension on TranslationsZhHant {
 			'encounter_gift_route24' => '禮物（24號路線）',
 			'encounter_gift_vermilion' => '禮物（Orania 城市）',
 			'encounter_gift_mansion' => '禮物（Prismania 別墅）',
-			'encounter_gift_silph' => '禮物（Silph 公司）',
-			'encounter_gift_dojo' => '禮物（格鬥道場）',
 			_ => null,
 		} ?? switch (path) {
+			'encounter_gift_silph' => '禮物（Silph 公司）',
+			'encounter_gift_dojo' => '禮物（格鬥道場）',
 			'encounter_fossil_restoration' => '化石復活',
 			'encounter_stationary' => '固定遭遇',
 			'encounter_trade' => '遊戲內交易',
@@ -4678,10 +4682,10 @@ extension on TranslationsZhHant {
 			'scanner_caught_of_total' => '從 {total} 捕獲 {caught}',
 			'scanner_show_borders_label' => '顯示彩色螢幕邊框',
 			'scanner_zone_a_header' => '掃描區域（區域 A）',
-			'scanner_zone_a_badge' => '綠色 · 文本框',
-			'scanner_zone_a_info_tooltip' => '掃描區域資訊（區域 A）',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_zone_a_badge' => '綠色 · 文本框',
+			'scanner_zone_a_info_tooltip' => '掃描區域資訊（區域 A）',
 			'scanner_zone_a_info_title' => '掃描區域（區域 A）是用來做什麼的？',
 			'scanner_zone_a_info_body' => '遊戲文字的主要掃描區域（例如底部對話框）。能識別捕捉、進化及野生遭遇，並自動將捕捉到的寶可夢登錄至你的目標圖鑑。',
 			'scanner_mode_full_window_pct' => '整個視窗 (100%)',
@@ -5192,10 +5196,10 @@ extension on TranslationsZhHant {
 			'backup_add_dexes_title' => '導入 Dex（添加）',
 			'backup_add_dexes_sub' => '從 JSON 文件中新增一個或多個 Dex，而不覆蓋現有數據',
 			'backup_export_full_title' => '匯出完整備份',
-			'backup_export_full_sub' => '將所有寶可夢圖鑑、資料夾和閃光捕捉作為完整的備份檔案保存',
-			'backup_restore_full_title' => '恢復完整備份',
 			_ => null,
 		} ?? switch (path) {
+			'backup_export_full_sub' => '將所有寶可夢圖鑑、資料夾和閃光捕捉作為完整的備份檔案保存',
+			'backup_restore_full_title' => '恢復完整備份',
 			'backup_restore_full_sub' => '將所有本地的圖鑑、資料夾和閃光捕捉替換為備份檔案',
 			'backup_restore_confirm_title' => '要覆蓋所有本地資料嗎？',
 			'backup_restore_confirm_body' => '在還原完整備份時，所有現有的圖鑑、資料夾和閃光捕獵都會被刪除並替換。如果你只想補充單個圖鑑，請改用「匯入（添加）圖鑑」功能。',

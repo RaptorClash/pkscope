@@ -681,6 +681,8 @@
   "type_dark": "Donker",
   "type_steel": "Staal",
   "type_fairy": "Vergoeding",
+  "type_past_until_gen": "Tot Gen $gen:",
+  "type_past_gen": "Gen $gen:",
   "caught_status": "Gevangen status",
   "mark_as_caught": "Markeer als vastgelegd",
   "catch_calculator_title": "Berekening van het vangstpercentage",
