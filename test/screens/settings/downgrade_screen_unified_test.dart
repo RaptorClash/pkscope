@@ -124,9 +124,11 @@ void main() {
     Future<void> Function(DbVersionEntry entry)? onActivateDbVersion,
     Future<void> Function()? onResetBundled,
     Future<void> Function()? onUnpin,
+    Future<bool> Function()? onApplyPendingDb,
   }) {
     return TranslationProvider(
       child: MaterialApp(
+        scaffoldMessengerKey: NotificationHelper.scaffoldMessengerKey,
         home: DowngradeScreen(
           initialTab: initialTab,
           fetchReleasesOverride: () async => sampleReleases(),
@@ -138,6 +140,7 @@ void main() {
           onActivateDbVersionOverride: onActivateDbVersion,
           onResetBundledDbOverride: onResetBundled,
           onUnpinDbOverride: onUnpin,
+          onApplyPendingDbOverride: onApplyPendingDb,
         ),
       ),
     );
@@ -218,17 +221,40 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // Downgrade to 2026.11.28
+    // Downgrade to 2026.11.28 (requires confirmation dialog)
     await tester.tap(find.text(t.versions_action_downgrade));
+    await tester.pumpAndSettle();
+    expect(find.text(t.versions_confirm_downgrade_title), findsOneWidget);
+    expect(
+      find.text(t.versions_confirm_downgrade_body.replaceAll('{version}', '2026.11.28')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text(t.versions_action_downgrade),
+      ),
+    );
     await tester.pump();
     await waitForProgressDone();
     expect(activatedVersion, '2026.11.28');
 
-    // Clear search and test offline bundled DB reset
+    // Clear search and test offline bundled DB reset (requires confirmation dialog)
+    NotificationHelper.scaffoldMessengerKey.currentState?.hideCurrentSnackBar();
     await tester.enterText(find.byType(TextField), '');
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text(t.versions_action_reset));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(t.versions_action_reset));
+    await tester.pumpAndSettle();
+    expect(find.text(t.versions_confirm_reset_title), findsOneWidget);
+    expect(find.text(t.versions_confirm_reset_body), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text(t.versions_action_reset),
+      ),
+    );
     await tester.pump();
     await waitForProgressDone();
     expect(bundledResetCalled, isTrue);
@@ -749,7 +775,8 @@ void main() {
     }
     await tester.pumpAndSettle();
 
-    expect(find.text(t.versions_db_pending_badge), findsNWidgets(2));
+    expect(find.text(t.versions_db_pending_badge), findsOneWidget);
+    expect(find.text(t.db_update_apply_now), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     // When manifest has NO compatible versions, AppBar Unpin button must not be shown
@@ -872,5 +899,216 @@ void main() {
       if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
     }
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('DowngradeScreen confirmation dialogs abort downgrade and bundled reset on cancel', (tester) async {
+    var activateCalled = false;
+    var resetCalled = false;
+
+    await tester.pumpWidget(
+      buildUnifiedScreen(
+        initialTab: 1,
+        onActivateDbVersion: (_) async {
+          activateCalled = true;
+        },
+        onResetBundled: () async {
+          resetCalled = true;
+        },
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    // Tap Downgrade -> Cancel -> callback must NOT run
+    await tester.tap(find.text(t.versions_action_downgrade));
+    await tester.pumpAndSettle();
+    expect(find.text(t.versions_confirm_downgrade_title), findsOneWidget);
+    await tester.tap(find.text(t.cancel));
+    await tester.pumpAndSettle();
+    expect(activateCalled, isFalse);
+
+    // Tap Reset -> Cancel -> callback must NOT run
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text(t.versions_action_reset));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.versions_action_reset));
+    await tester.pumpAndSettle();
+    expect(find.text(t.versions_confirm_reset_title), findsOneWidget);
+    await tester.tap(find.text(t.cancel));
+    await tester.pumpAndSettle();
+    expect(resetCalled, isFalse);
+  });
+
+  testWidgets('DowngradeScreen shows friendly 404/offline errors and Retry reloads manifest', (tester) async {
+    var attempt = 0;
+    Future<DbUpdateManifest?> fetchManifest() async {
+      attempt++;
+      if (attempt == 1) {
+        throw DbUpdateException('Manifest download failed with HTTP 404', statusCode: 404);
+      }
+      if (attempt == 2) {
+        throw DbUpdateException('SocketException: offline', isNetworkError: true);
+      }
+      return sampleManifest();
+    }
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          home: DowngradeScreen(
+            initialTab: 1,
+            fetchReleasesOverride: () async => const [],
+            fetchManifestOverride: fetchManifest,
+            updateServiceOverride: updateService,
+            initialDbStateOverride: const DbUpdateLocalState(
+              activeVersion: '2026.12.05',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    // Attempt 1: 404 -> friendly "no snapshots published" + Retry button
+    expect(find.text(t.db_update_no_snapshots_published), findsOneWidget);
+    expect(find.text(t.versions_retry_load), findsOneWidget);
+
+    // Retry -> Attempt 2: Network error -> friendly offline message + Retry button
+    await tester.tap(find.text(t.versions_retry_load));
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(find.text(t.db_update_offline_error), findsOneWidget);
+    expect(find.text(t.versions_retry_load), findsOneWidget);
+
+    // Retry -> Attempt 3: Success -> renders manifest entries
+    await tester.tap(find.text(t.versions_retry_load));
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(find.text('2026.12.05'), findsOneWidget);
+    expect(find.text('2026.11.28'), findsOneWidget);
+  });
+
+  testWidgets('DowngradeScreen pending entry offers Apply now button and handles lock deferral', (tester) async {
+    final svc = DatabaseUpdateService(
+      databaseDirectory: tempDir.path,
+      databaseFactory: databaseFactoryFfi,
+    );
+    await tester.runAsync(
+      () => svc.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: '2026.11.28',
+          pendingVersion: '2026.12.05',
+        ),
+      ),
+    );
+
+    var applyCalls = 0;
+    var applyResult = false;
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          scaffoldMessengerKey: NotificationHelper.scaffoldMessengerKey,
+          home: DowngradeScreen(
+            initialTab: 1,
+            fetchReleasesOverride: () async => const [],
+            fetchManifestOverride: () async => sampleManifest(),
+            updateServiceOverride: svc,
+            onApplyPendingDbOverride: () async {
+              applyCalls++;
+              if (applyResult) {
+                await svc.saveLocalState(
+                  const DbUpdateLocalState(activeVersion: '2026.12.05'),
+                );
+              }
+              return applyResult;
+            },
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 40; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pump();
+      if (find.text(t.db_update_apply_now).evaluate().isNotEmpty) break;
+    }
+    await tester.pumpAndSettle();
+
+    // Pending entry shows enabled "Apply now" button
+    expect(find.text(t.db_update_apply_now), findsOneWidget);
+    await tester.tap(find.text(t.db_update_apply_now));
+    await tester.pump();
+    for (var i = 0; i < 30; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pump();
+      if (find.text(t.db_update_apply_deferred_lock).evaluate().isNotEmpty) break;
+    }
+    await tester.pumpAndSettle();
+    expect(applyCalls, 1);
+    expect(find.text(t.db_update_apply_deferred_lock), findsOneWidget);
+
+    // Now simulate successful apply on second tap
+    applyResult = true;
+    await tester.tap(find.text(t.db_update_apply_now));
+    await tester.pump();
+    for (var i = 0; i < 30; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pump();
+      if (find.textContaining('2026.12.05').evaluate().isNotEmpty &&
+          find.text(t.db_update_apply_now).evaluate().isEmpty) {
+        break;
+      }
+    }
+    await tester.pumpAndSettle();
+    expect(applyCalls, 2);
+    expect(find.text(t.db_update_apply_now), findsNothing);
+  });
+
+  testWidgets('UpdatesCard shows localized friendly messages for 404 and offline network errors', (tester) async {
+    Future<void> pumpCardAndCheck(MockClient client) async {
+      final svc = DatabaseUpdateService(
+        databaseDirectory: tempDir.path,
+        httpClient: client,
+        databaseFactory: databaseFactoryFfi,
+        manifestUrl: 'https://example.test/manifest.json',
+      );
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            key: UniqueKey(),
+            scaffoldMessengerKey: NotificationHelper.scaffoldMessengerKey,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: UpdatesCard(updateServiceOverride: svc),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(t.db_update_check_now));
+      await tester.tap(find.text(t.db_update_check_now));
+      await tester.pump();
+      for (var i = 0; i < 30; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+        await tester.pump();
+        if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+      }
+      await tester.pumpAndSettle();
+    }
+
+    await pumpCardAndCheck(MockClient((_) async => http.Response('Not Found', 404)));
+    expect(find.text(t.db_update_no_snapshots_published), findsOneWidget);
+    expect(find.textContaining('HTTP 404'), findsNothing);
+
+    await pumpCardAndCheck(
+      MockClient((_) => throw const SocketException('Network unreachable')),
+    );
+    expect(find.text(t.db_update_offline_error), findsOneWidget);
+    expect(find.textContaining('SocketException'), findsNothing);
   });
 }

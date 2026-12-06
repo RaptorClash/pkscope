@@ -558,7 +558,7 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get ball_dusk_ball => 'Ball Mroczny';
 	@override String get ball_cherish_ball => 'Bal triumfalny';
 	@override String get ball_dream_ball => 'Piłka marzeń';
-	@override String get ball_beast_ball => 'Ultraball';
+	@override String get ball_beast_ball => 'Ultra Ball';
 	@override String get ball_strange_ball => 'Dziwny Ball';
 	@override String get shiny_guide_title => 'Przewodnik po Shiny';
 	@override String get shiny_guide_gen1 => 'Generacja 1';
@@ -2652,6 +2652,14 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get db_diff_table_abilities => 'Umiejętności';
 	@override String get db_diff_table_moves => 'Ataki';
 	@override String get db_diff_table_evolutions => 'łańcuchy rozwojowe';
+	@override String get db_update_background_staged_toast => 'Aktualizacja bazy danych Pokédex gotowa — zostanie zastosowana przy następnym uruchomieniu lub w ustawieniach.';
+	@override String get db_update_no_snapshots_published => 'Jeszcze nie opublikowano zrzutów bazy danych online.';
+	@override String get db_update_offline_error => 'Brak połączenia z serwerem aktualizacji. Sprawdź swoje połączenie internetowe.';
+	@override String get versions_retry_load => 'Spróbuj ponownie';
+	@override String get versions_confirm_downgrade_title => 'Zmienić wersję bazy danych?';
+	@override String get versions_confirm_downgrade_body => 'Czy chcesz przełączyć się na bazę danych {version}? Baza danych będzie przypięta do tej wersji, dopóki nie odwołasz przypięcia.';
+	@override String get versions_confirm_reset_title => 'Przywrócić ustawienia domyślne aplikacji?';
+	@override String get versions_confirm_reset_body => 'Przywraca dostarczoną z aplikacją bazę danych offline i przypina ją, aby automatyczne aktualizacje zostały wstrzymane.';
 }
 
 // Path: cli_api
@@ -3218,7 +3226,7 @@ extension on TranslationsPl {
 			'ball_dusk_ball' => 'Ball Mroczny',
 			'ball_cherish_ball' => 'Bal triumfalny',
 			'ball_dream_ball' => 'Piłka marzeń',
-			'ball_beast_ball' => 'Ultraball',
+			'ball_beast_ball' => 'Ultra Ball',
 			'ball_strange_ball' => 'Dziwny Ball',
 			'shiny_guide_title' => 'Przewodnik po Shiny',
 			'shiny_guide_gen1' => 'Generacja 1',
@@ -5345,6 +5353,14 @@ extension on TranslationsPl {
 			'db_diff_table_abilities' => 'Umiejętności',
 			'db_diff_table_moves' => 'Ataki',
 			'db_diff_table_evolutions' => 'łańcuchy rozwojowe',
+			'db_update_background_staged_toast' => 'Aktualizacja bazy danych Pokédex gotowa — zostanie zastosowana przy następnym uruchomieniu lub w ustawieniach.',
+			'db_update_no_snapshots_published' => 'Jeszcze nie opublikowano zrzutów bazy danych online.',
+			'db_update_offline_error' => 'Brak połączenia z serwerem aktualizacji. Sprawdź swoje połączenie internetowe.',
+			'versions_retry_load' => 'Spróbuj ponownie',
+			'versions_confirm_downgrade_title' => 'Zmienić wersję bazy danych?',
+			'versions_confirm_downgrade_body' => 'Czy chcesz przełączyć się na bazę danych {version}? Baza danych będzie przypięta do tej wersji, dopóki nie odwołasz przypięcia.',
+			'versions_confirm_reset_title' => 'Przywrócić ustawienia domyślne aplikacji?',
+			'versions_confirm_reset_body' => 'Przywraca dostarczoną z aplikacją bazę danych offline i przypina ją, aby automatyczne aktualizacje zostały wstrzymane.',
 			_ => null,
 		};
 	}

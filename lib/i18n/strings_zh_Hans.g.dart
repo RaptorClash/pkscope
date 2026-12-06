@@ -2652,6 +2652,14 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get db_diff_table_abilities => '技能';
 	@override String get db_diff_table_moves => '攻击';
 	@override String get db_diff_table_evolutions => '开发链';
+	@override String get db_update_background_staged_toast => '宝可梦图鉴数据库更新已准备好——将在下一次启动或在设置中应用。';
+	@override String get db_update_no_snapshots_published => '尚未发布任何在线数据库快照。';
+	@override String get db_update_offline_error => '无法连接到更新服务器。请检查你的互联网连接。';
+	@override String get versions_retry_load => '再试一次';
+	@override String get versions_confirm_downgrade_title => '切换数据库版本？';
+	@override String get versions_confirm_downgrade_body => '你想切换到数据库 {version} 吗？数据库将固定在该版本，直到你取消固定。';
+	@override String get versions_confirm_reset_title => '要恢复应用程序默认设置吗？';
+	@override String get versions_confirm_reset_body => '恢复应用程序附带的离线数据库并将其固定，以便暂停自动更新。';
 }
 
 // Path: cli_api
@@ -5345,6 +5353,14 @@ extension on TranslationsZhHans {
 			'db_diff_table_abilities' => '技能',
 			'db_diff_table_moves' => '攻击',
 			'db_diff_table_evolutions' => '开发链',
+			'db_update_background_staged_toast' => '宝可梦图鉴数据库更新已准备好——将在下一次启动或在设置中应用。',
+			'db_update_no_snapshots_published' => '尚未发布任何在线数据库快照。',
+			'db_update_offline_error' => '无法连接到更新服务器。请检查你的互联网连接。',
+			'versions_retry_load' => '再试一次',
+			'versions_confirm_downgrade_title' => '切换数据库版本？',
+			'versions_confirm_downgrade_body' => '你想切换到数据库 {version} 吗？数据库将固定在该版本，直到你取消固定。',
+			'versions_confirm_reset_title' => '要恢复应用程序默认设置吗？',
+			'versions_confirm_reset_body' => '恢复应用程序附带的离线数据库并将其固定，以便暂停自动更新。',
 			_ => null,
 		};
 	}

@@ -2652,6 +2652,14 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get db_diff_table_abilities => '能力';
 	@override String get db_diff_table_moves => '攻擊';
 	@override String get db_diff_table_evolutions => '進化鏈';
+	@override String get db_update_background_staged_toast => '寶可夢圖鑑資料庫更新已準備好 — 將在下一次啟動或在設定中應用。';
+	@override String get db_update_no_snapshots_published => '尚未發布任何線上資料庫快照。';
+	@override String get db_update_offline_error => '無法連接到更新伺服器。請檢查你的網路連線。';
+	@override String get versions_retry_load => '再次嘗試';
+	@override String get versions_confirm_downgrade_title => '切換資料庫版本？';
+	@override String get versions_confirm_downgrade_body => '你想切換到資料庫 {version} 嗎？資料庫將固定在此版本，直到你取消固定為止。';
+	@override String get versions_confirm_reset_title => '要重置為應用程式預設值嗎？';
+	@override String get versions_confirm_reset_body => '恢復隨應用程式提供的離線資料庫，並將其固定，從而暫停自動更新。';
 }
 
 // Path: cli_api
@@ -5345,6 +5353,14 @@ extension on TranslationsZhHant {
 			'db_diff_table_abilities' => '能力',
 			'db_diff_table_moves' => '攻擊',
 			'db_diff_table_evolutions' => '進化鏈',
+			'db_update_background_staged_toast' => '寶可夢圖鑑資料庫更新已準備好 — 將在下一次啟動或在設定中應用。',
+			'db_update_no_snapshots_published' => '尚未發布任何線上資料庫快照。',
+			'db_update_offline_error' => '無法連接到更新伺服器。請檢查你的網路連線。',
+			'versions_retry_load' => '再次嘗試',
+			'versions_confirm_downgrade_title' => '切換資料庫版本？',
+			'versions_confirm_downgrade_body' => '你想切換到資料庫 {version} 嗎？資料庫將固定在此版本，直到你取消固定為止。',
+			'versions_confirm_reset_title' => '要重置為應用程式預設值嗎？',
+			'versions_confirm_reset_body' => '恢復隨應用程式提供的離線資料庫，並將其固定，從而暫停自動更新。',
 			_ => null,
 		};
 	}

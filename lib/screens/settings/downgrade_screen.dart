@@ -25,6 +25,7 @@ class DowngradeScreen extends StatefulWidget {
   final Future<void> Function(DbVersionEntry entry)? onActivateDbVersionOverride;
   final Future<void> Function()? onResetBundledDbOverride;
   final Future<void> Function()? onUnpinDbOverride;
+  final Future<bool> Function()? onApplyPendingDbOverride;
   final DbUpdateLocalState? initialDbStateOverride;
 
   const DowngradeScreen({
@@ -36,6 +37,7 @@ class DowngradeScreen extends StatefulWidget {
     this.onActivateDbVersionOverride,
     this.onResetBundledDbOverride,
     this.onUnpinDbOverride,
+    this.onApplyPendingDbOverride,
     this.initialDbStateOverride,
   });
 
@@ -55,6 +57,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
   Future<DbUpdateManifest?>? _manifestFuture;
   DatabaseUpdateService? _resolvedUpdateService;
   DbUpdateLocalState _localState = const DbUpdateLocalState();
+  Object? _dbLoadError;
   bool _isApplyingDb = false;
   double _downloadProgress = 0;
 
@@ -106,6 +109,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
   }
 
   Future<DbUpdateManifest?> _loadDbData() async {
+    _dbLoadError = null;
     try {
       if (widget.initialDbStateOverride == null) {
         final svc = await _getUpdateService();
@@ -122,8 +126,124 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
       final svc = await _getUpdateService();
       if (svc == null) return null;
       return await svc.fetchManifest();
-    } catch (_) {
+    } catch (e) {
+      _dbLoadError = e;
       return null;
+    }
+  }
+
+  void _retryLoadDbData() {
+    setState(() {
+      _dbLoadError = null;
+      _manifestFuture = _loadDbData();
+    });
+  }
+
+  Future<void> _confirmAndActivateDbEntry(
+    DbVersionEntry entry,
+    DbUpdateManifest manifest, {
+    required bool isLatestCompat,
+  }) async {
+    if (_isApplyingDb) return;
+    if (!isLatestCompat) {
+      final tr = _tr(context);
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogCtx) => AlertDialog(
+          title: Text(tr.versions_confirm_downgrade_title),
+          content: Text(
+            tr.versions_confirm_downgrade_body.replaceAll(
+              '{version}',
+              entry.version,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogCtx, false),
+              child: Text(tr.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogCtx, true),
+              child: Text(tr.versions_action_downgrade),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    await _activateDbEntry(entry, manifest);
+  }
+
+  Future<void> _confirmAndResetToBundled() async {
+    if (_isApplyingDb) return;
+    final tr = _tr(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: Text(tr.versions_confirm_reset_title),
+        content: Text(tr.versions_confirm_reset_body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx, false),
+            child: Text(tr.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogCtx, true),
+            child: Text(tr.versions_action_reset),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _resetToBundled();
+  }
+
+  Future<void> _applyPendingDbNow() async {
+    if (_isApplyingDb) return;
+    setState(() {
+      _isApplyingDb = true;
+      _downloadProgress = 0;
+    });
+    try {
+      final versionLabel = _localState.pendingVersion ??
+          _tr(context).db_update_bundled_label.replaceAll(
+            '{version}',
+            DatabaseService.currentAppDbVersion.toString(),
+          );
+      final applied = await (widget.onApplyPendingDbOverride?.call() ??
+          DatabaseService.instance.reloadAppDatabase());
+      if (applied && mounted) {
+        _triggerDexRefreshIfMounted();
+      }
+      final svc = await _getUpdateService();
+      if (svc != null && mounted) {
+        final nextState = await svc.loadLocalState();
+        if (!mounted) return;
+        setState(() => _localState = nextState);
+      }
+      if (mounted) {
+        if (applied && !_localState.hasPendingAction) {
+          NotificationHelper.showSuccess(
+            _tr(context).db_update_applied_success.replaceAll(
+              '{version}',
+              versionLabel.isEmpty ? _localState.activeVersion : versionLabel,
+            ),
+          );
+        } else {
+          NotificationHelper.showInfo(_tr(context).db_update_apply_deferred_lock);
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        NotificationHelper.showError('${_tr(context).error} $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isApplyingDb = false;
+          _downloadProgress = 0;
+        });
+      }
     }
   }
 
@@ -138,7 +258,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
     });
     try {
       final latestCompat = manifest.latestCompatible(
-        DatabaseUpdateService.supportedSchemaVersion,
+        DatabaseUpdateService.effectiveSupportedSchemaVersion,
         minSupportedSchemaVersion:
             DatabaseUpdateService.minSupportedSchemaVersion,
       );
@@ -195,7 +315,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
 
   Future<void> _unpinToLatest(DbUpdateManifest manifest) async {
     final latestCompat = manifest.latestCompatible(
-      DatabaseUpdateService.supportedSchemaVersion,
+      DatabaseUpdateService.effectiveSupportedSchemaVersion,
       minSupportedSchemaVersion:
           DatabaseUpdateService.minSupportedSchemaVersion,
     );
@@ -340,7 +460,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
                 builder: (context, snap) {
                   final manifest = snap.data;
                   final latestCompat = manifest?.latestCompatible(
-                    DatabaseUpdateService.supportedSchemaVersion,
+                    DatabaseUpdateService.effectiveSupportedSchemaVersion,
                     minSupportedSchemaVersion:
                         DatabaseUpdateService.minSupportedSchemaVersion,
                   );
@@ -610,7 +730,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
         final manifest = snapshot.data;
         final q = _searchQuery.trim().toLowerCase();
         final latestCompat = manifest?.latestCompatible(
-          DatabaseUpdateService.supportedSchemaVersion,
+          DatabaseUpdateService.effectiveSupportedSchemaVersion,
           minSupportedSchemaVersion:
               DatabaseUpdateService.minSupportedSchemaVersion,
         );
@@ -619,7 +739,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
           entry,
         ) {
           final isCompat = entry.isCompatibleWith(
-            DatabaseUpdateService.supportedSchemaVersion,
+            DatabaseUpdateService.effectiveSupportedSchemaVersion,
             minSupportedSchemaVersion:
                 DatabaseUpdateService.minSupportedSchemaVersion,
           );
@@ -640,7 +760,20 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
             if (manifest == null || manifest.versions.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Center(child: Text(tr.versions_no_db_snapshots)),
+                child: Column(
+                  children: [
+                    Text(
+                      _formatDbLoadError(_dbLoadError, tr),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _isApplyingDb ? null : _retryLoadDbData,
+                      icon: const Icon(Icons.refresh, size: 18),
+                      label: Text(tr.versions_retry_load),
+                    ),
+                  ],
+                ),
               )
             else if (entries.isEmpty)
               Padding(
@@ -658,7 +791,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
             else
               ...entries.map((entry) {
                 final isCompat = entry.isCompatibleWith(
-                  DatabaseUpdateService.supportedSchemaVersion,
+                  DatabaseUpdateService.effectiveSupportedSchemaVersion,
                   minSupportedSchemaVersion:
                       DatabaseUpdateService.minSupportedSchemaVersion,
                 );
@@ -752,14 +885,18 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
                   }
                   if (isPending) {
                     return FilledButton.tonal(
-                      onPressed: null,
-                      child: Text(tr.versions_db_pending_badge),
+                      onPressed: _isApplyingDb ? null : _applyPendingDbNow,
+                      child: Text(tr.db_update_apply_now),
                     );
                   }
                   return FilledButton.tonal(
                     onPressed: _isApplyingDb
                         ? null
-                        : () => _activateDbEntry(entry, manifest),
+                        : () => _confirmAndActivateDbEntry(
+                            entry,
+                            manifest,
+                            isLatestCompat: isLatestCompat,
+                          ),
                     child: Text(
                       isLatestCompat
                           ? tr.versions_action_update
@@ -863,7 +1000,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
                     final action = OutlinedButton(
                       onPressed: (_isApplyingDb || _localState.isBundled)
                           ? null
-                          : _resetToBundled,
+                          : _confirmAndResetToBundled,
                       child: Text(
                         _localState.isBundled
                             ? tr.versions_badge_active
@@ -898,6 +1035,18 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
         );
       },
     );
+  }
+
+  String _formatDbLoadError(Object? error, Translations tr) {
+    if (error is DbUpdateException) {
+      if (error.statusCode == 404) {
+        return tr.db_update_no_snapshots_published;
+      }
+      if (error.isNetworkError) {
+        return tr.db_update_offline_error;
+      }
+    }
+    return tr.versions_no_db_snapshots;
   }
 
   String _formatDiffSummary(DbVersionEntry entry, Translations tr) {

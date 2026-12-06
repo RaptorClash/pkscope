@@ -569,7 +569,7 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get table_hp_0 => 'Tabela 1 (IV de HP: 0)';
 	@override String get table_hp_8 => 'Tabela 2 (PV IV: 8)';
 	@override String get stat_hp => 'HP';
-	@override String get stat_atk => 'ANG';
+	@override String get stat_atk => 'ING';
 	@override String get stat_def => 'VER';
 	@override String get stat_spe => 'INICIAR';
 	@override String get stat_spc => 'ESPEC';
@@ -2652,6 +2652,14 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get db_diff_table_abilities => 'Habilidades';
 	@override String get db_diff_table_moves => 'Ataques';
 	@override String get db_diff_table_evolutions => 'Cadeias de Evolução';
+	@override String get db_update_background_staged_toast => 'Atualização do banco de dados da Pokédex pronta — será aplicada na próxima inicialização ou nas configurações.';
+	@override String get db_update_no_snapshots_published => 'Ainda nenhum snapshot de banco de dados online publicado.';
+	@override String get db_update_offline_error => 'Sem conexão com o servidor de atualização. Por favor, verifique sua conexão com a Internet.';
+	@override String get versions_retry_load => 'Tentar novamente';
+	@override String get versions_confirm_downgrade_title => 'Trocar versão do banco de dados?';
+	@override String get versions_confirm_downgrade_body => 'Você quer mudar para o banco de dados {version}? O banco de dados será fixado nesta versão até que você remova o fixo.';
+	@override String get versions_confirm_reset_title => 'Redefinir para o padrão do aplicativo?';
+	@override String get versions_confirm_reset_body => 'Restaura o banco de dados offline fornecido com o aplicativo e o fixa, de modo que as atualizações automáticas sejam pausadas.';
 }
 
 // Path: cli_api
@@ -3229,7 +3237,7 @@ extension on TranslationsPt {
 			'table_hp_0' => 'Tabela 1 (IV de HP: 0)',
 			'table_hp_8' => 'Tabela 2 (PV IV: 8)',
 			'stat_hp' => 'HP',
-			'stat_atk' => 'ANG',
+			'stat_atk' => 'ING',
 			'stat_def' => 'VER',
 			'stat_spe' => 'INICIAR',
 			'stat_spc' => 'ESPEC',
@@ -5345,6 +5353,14 @@ extension on TranslationsPt {
 			'db_diff_table_abilities' => 'Habilidades',
 			'db_diff_table_moves' => 'Ataques',
 			'db_diff_table_evolutions' => 'Cadeias de Evolução',
+			'db_update_background_staged_toast' => 'Atualização do banco de dados da Pokédex pronta — será aplicada na próxima inicialização ou nas configurações.',
+			'db_update_no_snapshots_published' => 'Ainda nenhum snapshot de banco de dados online publicado.',
+			'db_update_offline_error' => 'Sem conexão com o servidor de atualização. Por favor, verifique sua conexão com a Internet.',
+			'versions_retry_load' => 'Tentar novamente',
+			'versions_confirm_downgrade_title' => 'Trocar versão do banco de dados?',
+			'versions_confirm_downgrade_body' => 'Você quer mudar para o banco de dados {version}? O banco de dados será fixado nesta versão até que você remova o fixo.',
+			'versions_confirm_reset_title' => 'Redefinir para o padrão do aplicativo?',
+			'versions_confirm_reset_body' => 'Restaura o banco de dados offline fornecido com o aplicativo e o fixa, de modo que as atualizações automáticas sejam pausadas.',
 			_ => null,
 		};
 	}

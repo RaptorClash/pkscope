@@ -2652,6 +2652,14 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get db_diff_table_abilities => 'Способности';
 	@override String get db_diff_table_moves => 'Атаки';
 	@override String get db_diff_table_evolutions => 'Эволюционные цепочки';
+	@override String get db_update_background_staged_toast => 'Обновление базы данных Покедекс готово — будет применено при следующем запуске или в настройках.';
+	@override String get db_update_no_snapshots_published => 'Еще не опубликованы снимки онлайн-базы данных.';
+	@override String get db_update_offline_error => 'Нет подключения к серверу обновлений. Пожалуйста, проверьте ваше интернет-соединение.';
+	@override String get versions_retry_load => 'Попробовать снова';
+	@override String get versions_confirm_downgrade_title => 'Сменить версию базы данных?';
+	@override String get versions_confirm_downgrade_body => 'Хотите переключиться на базу данных {version}? База данных будет закреплена на этой версии, пока вы не снимете закрепление.';
+	@override String get versions_confirm_reset_title => 'Сбросить на стандартные настройки приложения?';
+	@override String get versions_confirm_reset_body => 'Восстанавливает офлайн-базу данных, поставляемую с приложением, и закрепляет её, чтобы автоматические обновления были приостановлены.';
 }
 
 // Path: cli_api
@@ -5345,6 +5353,14 @@ extension on TranslationsRu {
 			'db_diff_table_abilities' => 'Способности',
 			'db_diff_table_moves' => 'Атаки',
 			'db_diff_table_evolutions' => 'Эволюционные цепочки',
+			'db_update_background_staged_toast' => 'Обновление базы данных Покедекс готово — будет применено при следующем запуске или в настройках.',
+			'db_update_no_snapshots_published' => 'Еще не опубликованы снимки онлайн-базы данных.',
+			'db_update_offline_error' => 'Нет подключения к серверу обновлений. Пожалуйста, проверьте ваше интернет-соединение.',
+			'versions_retry_load' => 'Попробовать снова',
+			'versions_confirm_downgrade_title' => 'Сменить версию базы данных?',
+			'versions_confirm_downgrade_body' => 'Хотите переключиться на базу данных {version}? База данных будет закреплена на этой версии, пока вы не снимете закрепление.',
+			'versions_confirm_reset_title' => 'Сбросить на стандартные настройки приложения?',
+			'versions_confirm_reset_body' => 'Восстанавливает офлайн-базу данных, поставляемую с приложением, и закрепляет её, чтобы автоматические обновления были приостановлены.',
 			_ => null,
 		};
 	}

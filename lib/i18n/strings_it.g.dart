@@ -2652,6 +2652,14 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get db_diff_table_abilities => 'Abilità';
 	@override String get db_diff_table_moves => 'Attacchi';
 	@override String get db_diff_table_evolutions => 'Catene di evoluzione';
+	@override String get db_update_background_staged_toast => 'Aggiornamento del database del Pokédex pronto — verrà applicato al prossimo avvio o nelle impostazioni.';
+	@override String get db_update_no_snapshots_published => 'Ancora nessuno snapshot del database online pubblicato.';
+	@override String get db_update_offline_error => 'Nessuna connessione al server di aggiornamento. Per favore controlla la tua connessione Internet.';
+	@override String get versions_retry_load => 'Riprova';
+	@override String get versions_confirm_downgrade_title => 'Cambiare versione del database?';
+	@override String get versions_confirm_downgrade_body => 'Vuoi passare al database {version}? Il database sarà fissato su questa versione finché non rimuoverai il blocco.';
+	@override String get versions_confirm_reset_title => 'Ripristina ai valori predefiniti dell\'app?';
+	@override String get versions_confirm_reset_body => 'Ripristina il database offline fornito con l\'app e fissalo, in modo che gli aggiornamenti automatici vengano messi in pausa.';
 }
 
 // Path: cli_api
@@ -5345,6 +5353,14 @@ extension on TranslationsIt {
 			'db_diff_table_abilities' => 'Abilità',
 			'db_diff_table_moves' => 'Attacchi',
 			'db_diff_table_evolutions' => 'Catene di evoluzione',
+			'db_update_background_staged_toast' => 'Aggiornamento del database del Pokédex pronto — verrà applicato al prossimo avvio o nelle impostazioni.',
+			'db_update_no_snapshots_published' => 'Ancora nessuno snapshot del database online pubblicato.',
+			'db_update_offline_error' => 'Nessuna connessione al server di aggiornamento. Per favore controlla la tua connessione Internet.',
+			'versions_retry_load' => 'Riprova',
+			'versions_confirm_downgrade_title' => 'Cambiare versione del database?',
+			'versions_confirm_downgrade_body' => 'Vuoi passare al database {version}? Il database sarà fissato su questa versione finché non rimuoverai il blocco.',
+			'versions_confirm_reset_title' => 'Ripristina ai valori predefiniti dell\'app?',
+			'versions_confirm_reset_body' => 'Ripristina il database offline fornito con l\'app e fissalo, in modo che gli aggiornamenti automatici vengano messi in pausa.',
 			_ => null,
 		};
 	}

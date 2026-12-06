@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokevault_core/pokevault_core.dart'
-    show DbUpdateLocalState, DatabaseUpdateService;
+    show DbUpdateException, DbUpdateLocalState, DatabaseUpdateService;
 import 'package:provider/provider.dart';
 import '../../../../i18n/strings.g.dart';
 import '../../../../i18n/language_registry.g.dart';
@@ -112,6 +112,18 @@ class _UpdatesCardState extends State<UpdatesCard> {
           } else {
             NotificationHelper.showInfo(t.db_update_up_to_date);
           }
+        }
+      }
+    } on DbUpdateException catch (e) {
+      if (mounted) {
+        if (e.statusCode == 404) {
+          NotificationHelper.showInfo(t.db_update_no_snapshots_published);
+        } else if (e.isNetworkError) {
+          NotificationHelper.showError(t.db_update_offline_error);
+        } else {
+          NotificationHelper.showError(
+            t.db_update_check_failed.replaceAll('{error}', e.message),
+          );
         }
       }
     } catch (e) {

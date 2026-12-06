@@ -2652,6 +2652,14 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get db_diff_table_abilities => '能力';
 	@override String get db_diff_table_moves => '技';
 	@override String get db_diff_table_evolutions => '開発チェーン';
+	@override String get db_update_background_staged_toast => 'ポケデックスデータベースの更新が準備できました — 次回の起動時または設定で適用されます。';
+	@override String get db_update_no_snapshots_published => 'まだオンラインデータベースのスナップショットは公開されていません。';
+	@override String get db_update_offline_error => 'アップデートサーバーに接続できません。インターネット接続を確認してください。';
+	@override String get versions_retry_load => '再試行';
+	@override String get versions_confirm_downgrade_title => 'データベースのバージョンを変更しますか？';
+	@override String get versions_confirm_downgrade_body => 'データベース {version} に切り替えますか？ データベースは、ピンを解除するまでこのバージョンに固定されます。';
+	@override String get versions_confirm_reset_title => 'アプリの標準にリセットしますか？';
+	@override String get versions_confirm_reset_body => 'アプリに付属しているオフラインデータベースを復元し、それを固定して自動更新を一時停止します。';
 }
 
 // Path: cli_api
@@ -5345,6 +5353,14 @@ extension on TranslationsJa {
 			'db_diff_table_abilities' => '能力',
 			'db_diff_table_moves' => '技',
 			'db_diff_table_evolutions' => '開発チェーン',
+			'db_update_background_staged_toast' => 'ポケデックスデータベースの更新が準備できました — 次回の起動時または設定で適用されます。',
+			'db_update_no_snapshots_published' => 'まだオンラインデータベースのスナップショットは公開されていません。',
+			'db_update_offline_error' => 'アップデートサーバーに接続できません。インターネット接続を確認してください。',
+			'versions_retry_load' => '再試行',
+			'versions_confirm_downgrade_title' => 'データベースのバージョンを変更しますか？',
+			'versions_confirm_downgrade_body' => 'データベース {version} に切り替えますか？ データベースは、ピンを解除するまでこのバージョンに固定されます。',
+			'versions_confirm_reset_title' => 'アプリの標準にリセットしますか？',
+			'versions_confirm_reset_body' => 'アプリに付属しているオフラインデータベースを復元し、それを固定して自動更新を一時停止します。',
 			_ => null,
 		};
 	}

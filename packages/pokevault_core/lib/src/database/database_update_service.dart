@@ -11,7 +11,14 @@ import 'db_update_manifest.dart';
 /// Exception thrown when an OTA database update fails verification or staging.
 class DbUpdateException implements Exception {
   final String message;
-  DbUpdateException(this.message);
+  final int? statusCode;
+  final bool isNetworkError;
+
+  DbUpdateException(
+    this.message, {
+    this.statusCode,
+    this.isNetworkError = false,
+  });
 
   @override
   String toString() => 'DbUpdateException: $message';
@@ -193,13 +200,23 @@ class DatabaseUpdateService {
 
   /// Fetches and parses remote `manifest.json` with a 15-second timeout.
   Future<DbUpdateManifest> fetchManifest() async {
-    final response = await _client
-        .get(Uri.parse(manifestUrl))
-        .timeout(const Duration(seconds: 15));
+    final http.Response response;
+    try {
+      response = await _client
+          .get(Uri.parse(manifestUrl))
+          .timeout(const Duration(seconds: 15));
+    } on SocketException catch (e) {
+      throw DbUpdateException('Network error: $e', isNetworkError: true);
+    } on TimeoutException catch (e) {
+      throw DbUpdateException('Request timed out: $e', isNetworkError: true);
+    } on http.ClientException catch (e) {
+      throw DbUpdateException('HTTP client error: $e', isNetworkError: true);
+    }
 
     if (response.statusCode != 200) {
       throw DbUpdateException(
         'Manifest download failed with HTTP ${response.statusCode}',
+        statusCode: response.statusCode,
       );
     }
 
@@ -252,7 +269,7 @@ class DatabaseUpdateService {
       final needsTarget =
           target != null &&
           target.isCompatibleWith(
-            supportedSchemaVersion,
+            effectiveSupportedSchemaVersion,
             minSupportedSchemaVersion: minSupportedSchemaVersion,
           ) &&
           !alreadyPending &&
@@ -269,7 +286,7 @@ class DatabaseUpdateService {
     }
 
     final latest = manifest.latestCompatible(
-      supportedSchemaVersion,
+      effectiveSupportedSchemaVersion,
       minSupportedSchemaVersion: minSupportedSchemaVersion,
     );
     if (latest == null) {
@@ -339,15 +356,25 @@ class DatabaseUpdateService {
         final downloadUri = Uri.parse(entry.downloadUrl);
         _validateDownloadUri(downloadUri);
         final req = http.Request('GET', downloadUri);
-        final streamed = await _client
-            .send(req)
-            .timeout(const Duration(seconds: 30));
+        final http.StreamedResponse streamed;
+        try {
+          streamed = await _client
+              .send(req)
+              .timeout(const Duration(seconds: 30));
+        } on SocketException catch (e) {
+          throw DbUpdateException('Network error: $e', isNetworkError: true);
+        } on TimeoutException catch (e) {
+          throw DbUpdateException('Request timed out: $e', isNetworkError: true);
+        } on http.ClientException catch (e) {
+          throw DbUpdateException('HTTP client error: $e', isNetworkError: true);
+        }
         if (streamed.statusCode != 200) {
           try {
             await streamed.stream.drain<void>();
           } catch (_) {}
           throw DbUpdateException(
             'Asset download failed with HTTP ${streamed.statusCode}',
+            statusCode: streamed.statusCode,
           );
         }
 
@@ -387,6 +414,14 @@ class DatabaseUpdateService {
             }
           }
           await gzSink.flush();
+        } on DbUpdateException {
+          rethrow;
+        } on SocketException catch (e) {
+          throw DbUpdateException('Network error: $e', isNetworkError: true);
+        } on TimeoutException catch (e) {
+          throw DbUpdateException('Download stream timed out: $e', isNetworkError: true);
+        } on http.ClientException catch (e) {
+          throw DbUpdateException('HTTP client error: $e', isNetworkError: true);
         } finally {
           gzHashInput.close();
           await gzSink.close();
@@ -586,7 +621,7 @@ class DatabaseUpdateService {
         activeVersion: local.pendingVersion ?? local.activeVersion,
         activeSha256: local.pendingSha256,
         activeSchemaVersion:
-            local.pendingSchemaVersion ?? supportedSchemaVersion,
+            local.pendingSchemaVersion ?? effectiveSupportedSchemaVersion,
         clearPendingVersion: true,
         clearPendingSha256: true,
         clearPendingSchemaVersion: true,
@@ -617,7 +652,7 @@ class DatabaseUpdateService {
     final restoredVersion =
         local.previousVersion ?? DbUpdateLocalState.bundledVersionId;
     final restoredSchema =
-        local.previousSchemaVersion ?? supportedSchemaVersion;
+        local.previousSchemaVersion ?? effectiveSupportedSchemaVersion;
     await _saveLocalStateUnlocked(
       local.copyWith(
         activeVersion: restoredVersion,
@@ -675,7 +710,7 @@ class DatabaseUpdateService {
           local.copyWith(
             activeVersion: DbUpdateLocalState.bundledVersionId,
             clearActiveSha256: true,
-            activeSchemaVersion: supportedSchemaVersion,
+            activeSchemaVersion: effectiveSupportedSchemaVersion,
             clearPreviousVersion: true,
             clearPreviousSha256: true,
             clearPreviousSchemaVersion: true,
@@ -781,6 +816,15 @@ class DatabaseUpdateService {
           );
         }
         return false;
+      }
+      if (!local.autoUpdateEnabled && local.isPinned) {
+        if (local.activeVersion == local.pinnedVersion) {
+          return false;
+        }
+        if (local.pendingVersion == local.pinnedVersion &&
+            File(pendingDbPath).existsSync()) {
+          return false;
+        }
       }
       final check = await checkForUpdate(skipFailedVersion: true);
       if (check.availableVersion != null) {

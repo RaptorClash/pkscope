@@ -2652,6 +2652,14 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get db_diff_table_abilities => 'Vaardigheden';
 	@override String get db_diff_table_moves => 'Aanvallen';
 	@override String get db_diff_table_evolutions => 'Ontwikkelingsketens';
+	@override String get db_update_background_staged_toast => 'Pokédex-database-update gereed — wordt toegepast bij de volgende start of in de instellingen.';
+	@override String get db_update_no_snapshots_published => 'Nog geen online database-snapshots gepubliceerd.';
+	@override String get db_update_offline_error => 'Geen verbinding met de update-server. Controleer je internetverbinding.';
+	@override String get versions_retry_load => 'Opnieuw proberen';
+	@override String get versions_confirm_downgrade_title => 'Database-versie wijzigen?';
+	@override String get versions_confirm_downgrade_body => 'Wil je overschakelen naar database {version}? De database wordt vastgezet op deze versie totdat je het vastzetten opgeheven hebt.';
+	@override String get versions_confirm_reset_title => 'Terugzetten naar app-standaard?';
+	@override String get versions_confirm_reset_body => 'Herstelt de bij de app geleverde offline-database en spelt deze vast, zodat automatische updates worden gepauzeerd.';
 }
 
 // Path: cli_api
@@ -5345,6 +5353,14 @@ extension on TranslationsNl {
 			'db_diff_table_abilities' => 'Vaardigheden',
 			'db_diff_table_moves' => 'Aanvallen',
 			'db_diff_table_evolutions' => 'Ontwikkelingsketens',
+			'db_update_background_staged_toast' => 'Pokédex-database-update gereed — wordt toegepast bij de volgende start of in de instellingen.',
+			'db_update_no_snapshots_published' => 'Nog geen online database-snapshots gepubliceerd.',
+			'db_update_offline_error' => 'Geen verbinding met de update-server. Controleer je internetverbinding.',
+			'versions_retry_load' => 'Opnieuw proberen',
+			'versions_confirm_downgrade_title' => 'Database-versie wijzigen?',
+			'versions_confirm_downgrade_body' => 'Wil je overschakelen naar database {version}? De database wordt vastgezet op deze versie totdat je het vastzetten opgeheven hebt.',
+			'versions_confirm_reset_title' => 'Terugzetten naar app-standaard?',
+			'versions_confirm_reset_body' => 'Herstelt de bij de app geleverde offline-database en spelt deze vast, zodat automatische updates worden gepauzeerd.',
 			_ => null,
 		};
 	}

@@ -7879,6 +7879,30 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Entwicklungsketten'
 	String get db_diff_table_evolutions => 'Entwicklungsketten';
+
+	/// de: 'Pokédex-Datenbank-Update bereit — wird beim nächsten Start oder in den Einstellungen angewendet.'
+	String get db_update_background_staged_toast => 'Pokédex-Datenbank-Update bereit — wird beim nächsten Start oder in den Einstellungen angewendet.';
+
+	/// de: 'Noch keine Online-Datenbank-Snapshots veröffentlicht.'
+	String get db_update_no_snapshots_published => 'Noch keine Online-Datenbank-Snapshots veröffentlicht.';
+
+	/// de: 'Keine Verbindung zum Update-Server. Bitte prüfe deine Internetverbindung.'
+	String get db_update_offline_error => 'Keine Verbindung zum Update-Server. Bitte prüfe deine Internetverbindung.';
+
+	/// de: 'Erneut versuchen'
+	String get versions_retry_load => 'Erneut versuchen';
+
+	/// de: 'Datenbank-Version wechseln?'
+	String get versions_confirm_downgrade_title => 'Datenbank-Version wechseln?';
+
+	/// de: 'Möchtest du auf Datenbank {version} wechseln? Die Datenbank wird auf diese Version gepinnt, bis du den Pin wieder aufhebst.'
+	String get versions_confirm_downgrade_body => 'Möchtest du auf Datenbank {version} wechseln? Die Datenbank wird auf diese Version gepinnt, bis du den Pin wieder aufhebst.';
+
+	/// de: 'Auf App-Standard zurücksetzen?'
+	String get versions_confirm_reset_title => 'Auf App-Standard zurücksetzen?';
+
+	/// de: 'Stellt die mit der App ausgelieferte Offline-Datenbank wieder her und pinnt sie, sodass automatische Updates pausiert werden.'
+	String get versions_confirm_reset_body => 'Stellt die mit der App ausgelieferte Offline-Datenbank wieder her und pinnt sie, sodass automatische Updates pausiert werden.';
 }
 
 // Path: cli_api
@@ -10624,6 +10648,14 @@ extension on Translations {
 			'db_diff_table_abilities' => 'Fähigkeiten',
 			'db_diff_table_moves' => 'Attacken',
 			'db_diff_table_evolutions' => 'Entwicklungsketten',
+			'db_update_background_staged_toast' => 'Pokédex-Datenbank-Update bereit — wird beim nächsten Start oder in den Einstellungen angewendet.',
+			'db_update_no_snapshots_published' => 'Noch keine Online-Datenbank-Snapshots veröffentlicht.',
+			'db_update_offline_error' => 'Keine Verbindung zum Update-Server. Bitte prüfe deine Internetverbindung.',
+			'versions_retry_load' => 'Erneut versuchen',
+			'versions_confirm_downgrade_title' => 'Datenbank-Version wechseln?',
+			'versions_confirm_downgrade_body' => 'Möchtest du auf Datenbank {version} wechseln? Die Datenbank wird auf diese Version gepinnt, bis du den Pin wieder aufhebst.',
+			'versions_confirm_reset_title' => 'Auf App-Standard zurücksetzen?',
+			'versions_confirm_reset_body' => 'Stellt die mit der App ausgelieferte Offline-Datenbank wieder her und pinnt sie, sodass automatische Updates pausiert werden.',
 			_ => null,
 		};
 	}

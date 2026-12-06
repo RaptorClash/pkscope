@@ -2652,6 +2652,14 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get db_diff_table_abilities => 'Abilities';
 	@override String get db_diff_table_moves => 'Moves';
 	@override String get db_diff_table_evolutions => 'Evolution chains';
+	@override String get db_update_background_staged_toast => 'Pokédex database update ready — will be applied on next restart or in Settings.';
+	@override String get db_update_no_snapshots_published => 'No online database snapshots have been published yet.';
+	@override String get db_update_offline_error => 'Could not reach the update server. Please check your internet connection.';
+	@override String get versions_retry_load => 'Retry';
+	@override String get versions_confirm_downgrade_title => 'Switch database version?';
+	@override String get versions_confirm_downgrade_body => 'Switch to database {version}? The database will be pinned to this version until you unpin it.';
+	@override String get versions_confirm_reset_title => 'Reset to bundled database?';
+	@override String get versions_confirm_reset_body => 'Restores the offline database shipped with the app and pins it, pausing automatic updates.';
 }
 
 // Path: cli_api
@@ -5345,6 +5353,14 @@ extension on TranslationsEn {
 			'db_diff_table_abilities' => 'Abilities',
 			'db_diff_table_moves' => 'Moves',
 			'db_diff_table_evolutions' => 'Evolution chains',
+			'db_update_background_staged_toast' => 'Pokédex database update ready — will be applied on next restart or in Settings.',
+			'db_update_no_snapshots_published' => 'No online database snapshots have been published yet.',
+			'db_update_offline_error' => 'Could not reach the update server. Please check your internet connection.',
+			'versions_retry_load' => 'Retry',
+			'versions_confirm_downgrade_title' => 'Switch database version?',
+			'versions_confirm_downgrade_body' => 'Switch to database {version}? The database will be pinned to this version until you unpin it.',
+			'versions_confirm_reset_title' => 'Reset to bundled database?',
+			'versions_confirm_reset_body' => 'Restores the offline database shipped with the app and pins it, pausing automatic updates.',
 			_ => null,
 		};
 	}

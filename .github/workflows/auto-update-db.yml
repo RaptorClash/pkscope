@@ -95,6 +95,7 @@ jobs:
         run: python -m unittest tool/data_pipeline/test_validate_database.py
 
       - name: Set up Flutter SDK
+        if: steps.validate_db.outputs.changed == 'true' || github.event.inputs.force_publish == 'true'
         uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
@@ -102,11 +103,13 @@ jobs:
           cache-key: "flutter-:os:-:channel:-:version:-:arch:-:hash:"
 
       - name: Install System Dependencies (SQLite FFI)
+        if: steps.validate_db.outputs.changed == 'true' || github.event.inputs.force_publish == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y libsqlite3-dev
 
       - name: Verify Database Against Flutter DB Test Suites
+        if: steps.validate_db.outputs.changed == 'true' || github.event.inputs.force_publish == 'true'
         run: |
           flutter pub get
           flutter test test/database/ test/db/

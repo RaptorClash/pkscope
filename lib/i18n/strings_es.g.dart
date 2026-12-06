@@ -833,7 +833,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get action_delete_keep => 'Eliminar (el contenido permanece)';
 	@override String get action_open => 'Abrir carpeta';
 	@override String get sort_manual => 'Manualmente';
-	@override String get sort_az => 'A-Z';
+	@override String get sort_az => 'De la A a la Z';
 	@override String get sort_progress => 'Progreso';
 	@override String get sort_region => 'Región';
 	@override String get error_cyclic_move => 'Error: ¡Una carpeta no se puede mover a sí misma ni a sus propias subcarpetas!';
@@ -2652,6 +2652,14 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get db_diff_table_abilities => 'Habilidades';
 	@override String get db_diff_table_moves => 'Ataques';
 	@override String get db_diff_table_evolutions => 'Cadenas de evolución';
+	@override String get db_update_background_staged_toast => 'Actualización de la base de datos del Pokédex lista — se aplicará en el próximo inicio o en los ajustes.';
+	@override String get db_update_no_snapshots_published => 'Aún no se han publicado instantáneas de la base de datos en línea.';
+	@override String get db_update_offline_error => 'No hay conexión con el servidor de actualizaciones. Por favor, comprueba tu conexión a Internet.';
+	@override String get versions_retry_load => 'Intentar de nuevo';
+	@override String get versions_confirm_downgrade_title => '¿Cambiar la versión de la base de datos?';
+	@override String get versions_confirm_downgrade_body => '¿Quieres cambiar a la base de datos {version}? La base de datos estará fijada a esta versión hasta que quites la fijación.';
+	@override String get versions_confirm_reset_title => '¿Restablecer a la configuración estándar de la aplicación?';
+	@override String get versions_confirm_reset_body => 'Restaura la base de datos sin conexión que se entrega con la aplicación y la fija, de modo que se pausen las actualizaciones automáticas.';
 }
 
 // Path: cli_api
@@ -3493,7 +3501,7 @@ extension on TranslationsEs {
 			'action_delete_keep' => 'Eliminar (el contenido permanece)',
 			'action_open' => 'Abrir carpeta',
 			'sort_manual' => 'Manualmente',
-			'sort_az' => 'A-Z',
+			'sort_az' => 'De la A a la Z',
 			'sort_progress' => 'Progreso',
 			'sort_region' => 'Región',
 			'error_cyclic_move' => 'Error: ¡Una carpeta no se puede mover a sí misma ni a sus propias subcarpetas!',
@@ -5345,6 +5353,14 @@ extension on TranslationsEs {
 			'db_diff_table_abilities' => 'Habilidades',
 			'db_diff_table_moves' => 'Ataques',
 			'db_diff_table_evolutions' => 'Cadenas de evolución',
+			'db_update_background_staged_toast' => 'Actualización de la base de datos del Pokédex lista — se aplicará en el próximo inicio o en los ajustes.',
+			'db_update_no_snapshots_published' => 'Aún no se han publicado instantáneas de la base de datos en línea.',
+			'db_update_offline_error' => 'No hay conexión con el servidor de actualizaciones. Por favor, comprueba tu conexión a Internet.',
+			'versions_retry_load' => 'Intentar de nuevo',
+			'versions_confirm_downgrade_title' => '¿Cambiar la versión de la base de datos?',
+			'versions_confirm_downgrade_body' => '¿Quieres cambiar a la base de datos {version}? La base de datos estará fijada a esta versión hasta que quites la fijación.',
+			'versions_confirm_reset_title' => '¿Restablecer a la configuración estándar de la aplicación?',
+			'versions_confirm_reset_body' => 'Restaura la base de datos sin conexión que se entrega con la aplicación y la fija, de modo que se pausen las actualizaciones automáticas.',
 			_ => null,
 		};
 	}

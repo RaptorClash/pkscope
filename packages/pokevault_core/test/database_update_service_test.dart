@@ -1190,6 +1190,145 @@ void main() {
       expect(identical(dbs[0], dbs[1]), isTrue);
       expect(identical(dbs[1], dbs[2]), isTrue);
     });
+
+    test('fetchManifest classifies HTTP 404 statusCode and network/timeout errors as isNetworkError', () async {
+      final service404 = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        httpClient: MockClient((_) async => http.Response('Not Found', 404)),
+        databaseFactory: databaseFactoryFfi,
+      );
+      addTearDown(service404.dispose);
+
+      await expectLater(
+        service404.fetchManifest(),
+        throwsA(
+          isA<DbUpdateException>()
+              .having((e) => e.statusCode, 'statusCode', 404)
+              .having((e) => e.isNetworkError, 'isNetworkError', isFalse),
+        ),
+      );
+
+      final serviceSocket = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        httpClient: MockClient((_) => throw const SocketException('No route to host')),
+        databaseFactory: databaseFactoryFfi,
+      );
+      addTearDown(serviceSocket.dispose);
+
+      await expectLater(
+        serviceSocket.fetchManifest(),
+        throwsA(
+          isA<DbUpdateException>().having((e) => e.isNetworkError, 'isNetworkError', isTrue),
+        ),
+      );
+
+      final serviceClientEx = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        httpClient: MockClient((_) => throw http.ClientException('Connection reset')),
+        databaseFactory: databaseFactoryFfi,
+      );
+      addTearDown(serviceClientEx.dispose);
+
+      await expectLater(
+        serviceClientEx.fetchManifest(),
+        throwsA(
+          isA<DbUpdateException>().having((e) => e.isNetworkError, 'isNetworkError', isTrue),
+        ),
+      );
+
+      final serviceTimeout = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        httpClient: MockClient((_) => throw TimeoutException('Timed out')),
+        databaseFactory: databaseFactoryFfi,
+      );
+      addTearDown(serviceTimeout.dispose);
+
+      await expectLater(
+        serviceTimeout.fetchManifest(),
+        throwsA(
+          isA<DbUpdateException>().having((e) => e.isNetworkError, 'isNetworkError', isTrue),
+        ),
+      );
+    });
+
+    test('checkAndStageInBackground makes zero HTTP requests when autoUpdateEnabled is false and pinned version is already active or pending', () async {
+      var httpCalls = 0;
+      final service = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        httpClient: MockClient((_) async {
+          httpCalls++;
+          return http.Response('unexpected', 500);
+        }),
+        databaseFactory: databaseFactoryFfi,
+      );
+      addTearDown(service.dispose);
+
+      // Case 1: pinnedVersion == activeVersion, autoUpdateEnabled == false
+      await service.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: '2026.12.05',
+          autoUpdateEnabled: false,
+          pinnedVersion: '2026.12.05',
+        ),
+      );
+      expect(await service.checkAndStageInBackground(), isFalse);
+      expect(httpCalls, 0);
+
+      // Case 2: pinnedVersion == pendingVersion with existing .pending file, autoUpdateEnabled == false
+      final (sqlitePending, _, _, _) = await _buildTestDbAsset('PendingPin');
+      await File(p.join(dbDir.path, 'pokedex.sqlite.pending')).writeAsBytes(sqlitePending);
+      await service.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: '2026.12.01',
+          pendingVersion: '2026.12.05',
+          autoUpdateEnabled: false,
+          pinnedVersion: '2026.12.05',
+        ),
+      );
+      expect(await service.checkAndStageInBackground(), isFalse);
+      expect(httpCalls, 0);
+    });
+
+    test('checkForUpdate respects supportedSchemaVersionOverride via effectiveSupportedSchemaVersion', () async {
+      addTearDown(() => DatabaseUpdateService.supportedSchemaVersionOverride = null);
+      DatabaseUpdateService.supportedSchemaVersionOverride = 2;
+
+      final service = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        httpClient: MockClient((_) async {
+          return http.Response(
+            jsonEncode({
+              'manifest_version': 1,
+              'schema_version': 2,
+              'latest_version': '2027.01.02',
+              'checked_at': '2027-01-02T00:00:00Z',
+              'versions': [
+                {
+                  'version': '2027.01.02',
+                  'published_at': '2027-01-02T00:00:00Z',
+                  'schema_version': 2,
+                  'asset_name': 'v2.sqlite.gz',
+                  'download_url': 'https://example.test/v2.sqlite.gz',
+                  'sha256_gzip': 'aa',
+                  'sha256_sqlite': 'bb',
+                  'content_hash': 'cc',
+                  'size_bytes_gzip': 100,
+                  'size_bytes_sqlite': 200,
+                },
+              ],
+            }),
+            200,
+          );
+        }),
+        databaseFactory: databaseFactoryFfi,
+      );
+      addTearDown(service.dispose);
+
+      final result = await service.checkForUpdate();
+      expect(result.availableVersion, isNotNull);
+      expect(result.availableVersion!.version, '2027.01.02');
+      expect(result.availableVersion!.schemaVersion, 2);
+    });
   });
 }
 

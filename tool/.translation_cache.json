@@ -1936,7 +1936,7 @@
     "0887a763ca1814629c36ce9754f130bb": "Always in the foreground",
     "a4352cdc322972096c71cacf7a39f559": "ACTIVE PATTERNS ({count})",
     "7904381b1d3fade479bf858a28e2108c": "Webcam & Photo Tracker",
-    "b1679143a137e2252d060a4d5f47cb98": "Try again",
+    "b1679143a137e2252d060a4d5f47cb98": "Retry",
     "514518d3ea49add55a714d3badd21f62": "Redraw focus area",
     "9fe5aa822d977aa2d5f30a7f2888c115": "Entire window (Recommended for DS & multi-screen)",
     "9049bac975b419e7d831364b42b16c0d": "Automatically save catches in the Dex",
@@ -2323,7 +2323,14 @@
     "d8eb669200ce728cf95c02955dae4632": "Clear search",
     "2882ab85ffa1770fffdc1a15f82f59f9": "Dex orders",
     "8b3c09ccb4a90540e9e02711dc966f43": "Special dexes",
-    "c09c332249458e73ab5301c4d8a1cc7c": "Pokémon abilities"
+    "c09c332249458e73ab5301c4d8a1cc7c": "Pokémon abilities",
+    "1ee217fc5a202a0f252f2d71bccfc43a": "Pokédex database update ready — will be applied on next restart or in Settings.",
+    "33489f2385f2c692fe59f370b6638ff7": "No online database snapshots have been published yet.",
+    "ad3467f2d00304a82b1ae6e870f48c13": "Could not reach the update server. Please check your internet connection.",
+    "5ca46fc1f1917708ceb6aa01c4672297": "Switch database version?",
+    "61b714be90b91e8256a16d45f42ab21b": "Switch to database {version}? The database will be pinned to this version until you unpin it.",
+    "2adfb63b69e9f32622fd92b4505e159b": "Reset to bundled database?",
+    "473b81296e511b918787f0113a1e9b5b": "Restores the offline database shipped with the app and pins it, pausing automatic updates."
   },
   "fr": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -4863,7 +4870,14 @@
     "8b3c09ccb4a90540e9e02711dc966f43": "Dex spéciaux",
     "c09c332249458e73ab5301c4d8a1cc7c": "Capacités Pokémon",
     "094c41e8302e4a128bdfd28ea34e19ae": "Protormorphose",
-    "93e9366f1a030c5ceeb5ff63a7984d82": "Remoraïd"
+    "93e9366f1a030c5ceeb5ff63a7984d82": "Remoraïd",
+    "33489f2385f2c692fe59f370b6638ff7": "Pas encore de captures instantanées de la base de données en ligne publiées.",
+    "1ee217fc5a202a0f252f2d71bccfc43a": "Mise à jour de la base de données du Pokédex prête — sera appliquée au prochain démarrage ou dans les paramètres.",
+    "5ca46fc1f1917708ceb6aa01c4672297": "Changer de version de la base de données ?",
+    "2adfb63b69e9f32622fd92b4505e159b": "Réinitialiser aux paramètres par défaut de l'application ?",
+    "ad3467f2d00304a82b1ae6e870f48c13": "Pas de connexion au serveur de mise à jour. Veuillez vérifier votre connexion Internet.",
+    "61b714be90b91e8256a16d45f42ab21b": "Voulez-vous passer à la base de données {version} ? La base de données sera épinglée à cette version jusqu'à ce que vous leviez l'épingle.",
+    "473b81296e511b918787f0113a1e9b5b": "Restaure la base de données hors ligne fournie avec l'application et l'épingle, de sorte que les mises à jour automatiques soient suspendues."
   },
   "es": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -7410,7 +7424,15 @@
     "5e12a26fd64792c6798e5fa9580e2e3f": "Versión {version}",
     "c09c332249458e73ab5301c4d8a1cc7c": "Habilidades de Pokémon",
     "623d6a8d434c33c4c99b73c8dbfffa3b": "Esquema v{schema}",
-    "8b3c09ccb4a90540e9e02711dc966f43": "Dexe especial"
+    "8b3c09ccb4a90540e9e02711dc966f43": "Dexe especial",
+    "33489f2385f2c692fe59f370b6638ff7": "Aún no se han publicado instantáneas de la base de datos en línea.",
+    "0c43922c2fd0b2886820ce8d59d0a425": "De la A a la Z",
+    "1ee217fc5a202a0f252f2d71bccfc43a": "Actualización de la base de datos del Pokédex lista — se aplicará en el próximo inicio o en los ajustes.",
+    "5ca46fc1f1917708ceb6aa01c4672297": "¿Cambiar la versión de la base de datos?",
+    "2adfb63b69e9f32622fd92b4505e159b": "¿Restablecer a la configuración estándar de la aplicación?",
+    "ad3467f2d00304a82b1ae6e870f48c13": "No hay conexión con el servidor de actualizaciones. Por favor, comprueba tu conexión a Internet.",
+    "61b714be90b91e8256a16d45f42ab21b": "¿Quieres cambiar a la base de datos {version}? La base de datos estará fijada a esta versión hasta que quites la fijación.",
+    "473b81296e511b918787f0113a1e9b5b": "Restaura la base de datos sin conexión que se entrega con la aplicación y la fija, de modo que se pausen las actualizaciones automáticas."
   },
   "it": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -9976,7 +9998,14 @@
     "5e12a26fd64792c6798e5fa9580e2e3f": "Versione {version}",
     "c09c332249458e73ab5301c4d8a1cc7c": "Abilità Pokémon",
     "0fd3f8dd5edc33b28db1162e15e8fcbc": "PA",
-    "8b3c09ccb4a90540e9e02711dc966f43": "Dexe speciale"
+    "8b3c09ccb4a90540e9e02711dc966f43": "Dexe speciale",
+    "33489f2385f2c692fe59f370b6638ff7": "Ancora nessuno snapshot del database online pubblicato.",
+    "1ee217fc5a202a0f252f2d71bccfc43a": "Aggiornamento del database del Pokédex pronto — verrà applicato al prossimo avvio o nelle impostazioni.",
+    "5ca46fc1f1917708ceb6aa01c4672297": "Cambiare versione del database?",
+    "2adfb63b69e9f32622fd92b4505e159b": "Ripristina ai valori predefiniti dell'app?",
+    "ad3467f2d00304a82b1ae6e870f48c13": "Nessuna connessione al server di aggiornamento. Per favore controlla la tua connessione Internet.",
+    "61b714be90b91e8256a16d45f42ab21b": "Vuoi passare al database {version}? Il database sarà fissato su questa versione finché non rimuoverai il blocco.",
+    "473b81296e511b918787f0113a1e9b5b": "Ripristina il database offline fornito con l'app e fissalo, in modo che gli aggiornamenti automatici vengano messi in pausa."
   },
   "ja": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 ポケヴォルト",
@@ -12598,7 +12627,14 @@
     "c09c332249458e73ab5301c4d8a1cc7c": "ポケモンの能力",
     "2882ab85ffa1770fffdc1a15f82f59f9": "Dexソート",
     "623d6a8d434c33c4c99b73c8dbfffa3b": "スキーマ v{schema}",
-    "8b3c09ccb4a90540e9e02711dc966f43": "スペシャルデクス"
+    "8b3c09ccb4a90540e9e02711dc966f43": "スペシャルデクス",
+    "2adfb63b69e9f32622fd92b4505e159b": "アプリの標準にリセットしますか？",
+    "33489f2385f2c692fe59f370b6638ff7": "まだオンラインデータベースのスナップショットは公開されていません。",
+    "473b81296e511b918787f0113a1e9b5b": "アプリに付属しているオフラインデータベースを復元し、それを固定して自動更新を一時停止します。",
+    "1ee217fc5a202a0f252f2d71bccfc43a": "ポケデックスデータベースの更新が準備できました — 次回の起動時または設定で適用されます。",
+    "ad3467f2d00304a82b1ae6e870f48c13": "アップデートサーバーに接続できません。インターネット接続を確認してください。",
+    "5ca46fc1f1917708ceb6aa01c4672297": "データベースのバージョンを変更しますか？",
+    "61b714be90b91e8256a16d45f42ab21b": "データベース {version} に切り替えますか？ データベースは、ピンを解除するまでこのバージョンに固定されます。"
   },
   "ko": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 포켓볼트",
@@ -15221,7 +15257,14 @@
     "c09c332249458e73ab5301c4d8a1cc7c": "포켓몬 능력",
     "2882ab85ffa1770fffdc1a15f82f59f9": "Dex 정렬",
     "623d6a8d434c33c4c99b73c8dbfffa3b": "스키마 v{schema}",
-    "8b3c09ccb4a90540e9e02711dc966f43": "스페셜 덱세"
+    "8b3c09ccb4a90540e9e02711dc966f43": "스페셜 덱세",
+    "2adfb63b69e9f32622fd92b4505e159b": "앱 기본값으로 재설정하시겠습니까?",
+    "33489f2385f2c692fe59f370b6638ff7": "아직 온라인 데이터베이스 스냅샷이 공개되지 않았습니다.",
+    "473b81296e511b918787f0113a1e9b5b": "앱과 함께 제공된 오프라인 데이터베이스를 복원하고 고정하여 자동 업데이트가 일시 중지되도록 합니다.",
+    "1ee217fc5a202a0f252f2d71bccfc43a": "포켓몬 도감 데이터베이스 업데이트 준비 완료 — 다음 시작 시 또는 설정에서 적용됩니다.",
+    "ad3467f2d00304a82b1ae6e870f48c13": "업데이트 서버에 연결할 수 없습니다. 인터넷 연결을 확인하세요.",
+    "5ca46fc1f1917708ceb6aa01c4672297": "데이터베이스 버전을 변경하시겠습니까?",
+    "61b714be90b91e8256a16d45f42ab21b": "데이터베이스 {version}로 전환하시겠습니까? 데이터베이스는 핀을 해제할 때까지 이 버전에 고정됩니다."
   },
   "zh-Hans": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 宝可梦库",
@@ -17855,7 +17898,14 @@
     "c09c332249458e73ab5301c4d8a1cc7c": "宝可梦能力",
     "2882ab85ffa1770fffdc1a15f82f59f9": "Dex排序",
     "623d6a8d434c33c4c99b73c8dbfffa3b": "模式 v{schema}",
-    "8b3c09ccb4a90540e9e02711dc966f43": "特殊德克斯"
+    "8b3c09ccb4a90540e9e02711dc966f43": "特殊德克斯",
+    "2adfb63b69e9f32622fd92b4505e159b": "要恢复应用程序默认设置吗？",
+    "33489f2385f2c692fe59f370b6638ff7": "尚未发布任何在线数据库快照。",
+    "473b81296e511b918787f0113a1e9b5b": "恢复应用程序附带的离线数据库并将其固定，以便暂停自动更新。",
+    "1ee217fc5a202a0f252f2d71bccfc43a": "宝可梦图鉴数据库更新已准备好——将在下一次启动或在设置中应用。",
+    "ad3467f2d00304a82b1ae6e870f48c13": "无法连接到更新服务器。请检查你的互联网连接。",
+    "5ca46fc1f1917708ceb6aa01c4672297": "切换数据库版本？",
+    "61b714be90b91e8256a16d45f42ab21b": "你想切换到数据库 {version} 吗？数据库将固定在该版本，直到你取消固定。"
   },
   "zh-Hant": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 神奇寶貝保險庫",
@@ -20463,7 +20513,14 @@
     "c09c332249458e73ab5301c4d8a1cc7c": "寶可夢能力",
     "2882ab85ffa1770fffdc1a15f82f59f9": "Dex 排序",
     "623d6a8d434c33c4c99b73c8dbfffa3b": "模式 v{schema}",
-    "8b3c09ccb4a90540e9e02711dc966f43": "專用德克斯"
+    "8b3c09ccb4a90540e9e02711dc966f43": "專用德克斯",
+    "33489f2385f2c692fe59f370b6638ff7": "尚未發布任何線上資料庫快照。",
+    "2adfb63b69e9f32622fd92b4505e159b": "要重置為應用程式預設值嗎？",
+    "473b81296e511b918787f0113a1e9b5b": "恢復隨應用程式提供的離線資料庫，並將其固定，從而暫停自動更新。",
+    "1ee217fc5a202a0f252f2d71bccfc43a": "寶可夢圖鑑資料庫更新已準備好 — 將在下一次啟動或在設定中應用。",
+    "ad3467f2d00304a82b1ae6e870f48c13": "無法連接到更新伺服器。請檢查你的網路連線。",
+    "5ca46fc1f1917708ceb6aa01c4672297": "切換資料庫版本？",
+    "61b714be90b91e8256a16d45f42ab21b": "你想切換到資料庫 {version} 嗎？資料庫將固定在此版本，直到你取消固定為止。"
   },
   "pt": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -23024,7 +23081,15 @@
     "5e12a26fd64792c6798e5fa9580e2e3f": "Versão {version}",
     "c09c332249458e73ab5301c4d8a1cc7c": "Habilidades de Pokémon",
     "623d6a8d434c33c4c99b73c8dbfffa3b": "Esquema v{schema}",
-    "8b3c09ccb4a90540e9e02711dc966f43": "Dexe Especial"
+    "8b3c09ccb4a90540e9e02711dc966f43": "Dexe Especial",
+    "33489f2385f2c692fe59f370b6638ff7": "Ainda nenhum snapshot de banco de dados online publicado.",
+    "ea684a26e23f564afb9493fad725556e": "ING",
+    "1ee217fc5a202a0f252f2d71bccfc43a": "Atualização do banco de dados da Pokédex pronta — será aplicada na próxima inicialização ou nas configurações.",
+    "5ca46fc1f1917708ceb6aa01c4672297": "Trocar versão do banco de dados?",
+    "2adfb63b69e9f32622fd92b4505e159b": "Redefinir para o padrão do aplicativo?",
+    "ad3467f2d00304a82b1ae6e870f48c13": "Sem conexão com o servidor de atualização. Por favor, verifique sua conexão com a Internet.",
+    "61b714be90b91e8256a16d45f42ab21b": "Você quer mudar para o banco de dados {version}? O banco de dados será fixado nesta versão até que você remova o fixo.",
+    "473b81296e511b918787f0113a1e9b5b": "Restaura o banco de dados offline fornecido com o aplicativo e o fixa, de modo que as atualizações automáticas sejam pausadas."
   },
   "nl": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -25563,7 +25628,14 @@
     "5e12a26fd64792c6798e5fa9580e2e3f": "Versie {version}",
     "2bca61615ad4e3e8c668c33b238a99c8": "Alles",
     "4a31464d9ba8878e07e7898952177316": "Terugzetten naar meegeleverde app-database mislukt.",
-    "d8eb669200ce728cf95c02955dae4632": "Zoek leeg"
+    "d8eb669200ce728cf95c02955dae4632": "Zoek leeg",
+    "33489f2385f2c692fe59f370b6638ff7": "Nog geen online database-snapshots gepubliceerd.",
+    "1ee217fc5a202a0f252f2d71bccfc43a": "Pokédex-database-update gereed — wordt toegepast bij de volgende start of in de instellingen.",
+    "473b81296e511b918787f0113a1e9b5b": "Herstelt de bij de app geleverde offline-database en spelt deze vast, zodat automatische updates worden gepauzeerd.",
+    "5ca46fc1f1917708ceb6aa01c4672297": "Database-versie wijzigen?",
+    "ad3467f2d00304a82b1ae6e870f48c13": "Geen verbinding met de update-server. Controleer je internetverbinding.",
+    "61b714be90b91e8256a16d45f42ab21b": "Wil je overschakelen naar database {version}? De database wordt vastgezet op deze versie totdat je het vastzetten opgeheven hebt.",
+    "2adfb63b69e9f32622fd92b4505e159b": "Terugzetten naar app-standaard?"
   },
   "pl": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -28133,7 +28205,15 @@
     "5e12a26fd64792c6798e5fa9580e2e3f": "Wersja {version}",
     "c09c332249458e73ab5301c4d8a1cc7c": "Umiejętności Pokémon",
     "623d6a8d434c33c4c99b73c8dbfffa3b": "Schemat v{schema}",
-    "8b3c09ccb4a90540e9e02711dc966f43": "Specjalne Dexe"
+    "8b3c09ccb4a90540e9e02711dc966f43": "Specjalne Dexe",
+    "33489f2385f2c692fe59f370b6638ff7": "Jeszcze nie opublikowano zrzutów bazy danych online.",
+    "80d8c05baa90d7cb7becce9576f24811": "Ultra Ball",
+    "1ee217fc5a202a0f252f2d71bccfc43a": "Aktualizacja bazy danych Pokédex gotowa — zostanie zastosowana przy następnym uruchomieniu lub w ustawieniach.",
+    "5ca46fc1f1917708ceb6aa01c4672297": "Zmienić wersję bazy danych?",
+    "2adfb63b69e9f32622fd92b4505e159b": "Przywrócić ustawienia domyślne aplikacji?",
+    "ad3467f2d00304a82b1ae6e870f48c13": "Brak połączenia z serwerem aktualizacji. Sprawdź swoje połączenie internetowe.",
+    "61b714be90b91e8256a16d45f42ab21b": "Czy chcesz przełączyć się na bazę danych {version}? Baza danych będzie przypięta do tej wersji, dopóki nie odwołasz przypięcia.",
+    "473b81296e511b918787f0113a1e9b5b": "Przywraca dostarczoną z aplikacją bazę danych offline i przypina ją, aby automatyczne aktualizacje zostały wstrzymane."
   },
   "ru": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 ПокеВаульт",
@@ -30768,7 +30848,14 @@
     "c09c332249458e73ab5301c4d8a1cc7c": "Способности Покемонов",
     "7334ab577b351b59530e621f22d1195c": "ОСТАЛЬНОЕ :59123 · CLI · TUI · Lua",
     "623d6a8d434c33c4c99b73c8dbfffa3b": "Схема v{schema}",
-    "8b3c09ccb4a90540e9e02711dc966f43": "Специальные Dexe"
+    "8b3c09ccb4a90540e9e02711dc966f43": "Специальные Dexe",
+    "33489f2385f2c692fe59f370b6638ff7": "Еще не опубликованы снимки онлайн-базы данных.",
+    "1ee217fc5a202a0f252f2d71bccfc43a": "Обновление базы данных Покедекс готово — будет применено при следующем запуске или в настройках.",
+    "5ca46fc1f1917708ceb6aa01c4672297": "Сменить версию базы данных?",
+    "2adfb63b69e9f32622fd92b4505e159b": "Сбросить на стандартные настройки приложения?",
+    "ad3467f2d00304a82b1ae6e870f48c13": "Нет подключения к серверу обновлений. Пожалуйста, проверьте ваше интернет-соединение.",
+    "473b81296e511b918787f0113a1e9b5b": "Восстанавливает офлайн-базу данных, поставляемую с приложением, и закрепляет её, чтобы автоматические обновления были приостановлены.",
+    "61b714be90b91e8256a16d45f42ab21b": "Хотите переключиться на базу данных {version}? База данных будет закреплена на этой версии, пока вы не снимете закрепление."
   },
   "en->de": {
     "4e446c9c74f02a92f8ff8faeaa19787d": "**Neue Funktionen**",

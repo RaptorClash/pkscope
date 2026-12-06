@@ -42,7 +42,7 @@ class _DbStatusCommand extends BaseCliCommand {
         ctx.writeJson({
           ...local.toJson(),
           'supported_schema_version':
-              DatabaseUpdateService.supportedSchemaVersion,
+              DatabaseUpdateService.effectiveSupportedSchemaVersion,
         });
       } else {
         ctx.out.writeln(
@@ -95,7 +95,7 @@ class _DbListCommand extends BaseCliCommand {
       final entries = manifest.versions.where((v) {
         if (!includeAll &&
             !v.isCompatibleWith(
-              DatabaseUpdateService.supportedSchemaVersion,
+              DatabaseUpdateService.effectiveSupportedSchemaVersion,
               minSupportedSchemaVersion:
                   DatabaseUpdateService.minSupportedSchemaVersion,
             )) {
@@ -125,7 +125,7 @@ class _DbListCommand extends BaseCliCommand {
         final marker = entry.version == local.activeVersion ? '*' : ' ';
         final sizeStr = '${entry.sizeMb.toStringAsFixed(1)} MB';
         final compat = entry.isCompatibleWith(
-          DatabaseUpdateService.supportedSchemaVersion,
+          DatabaseUpdateService.effectiveSupportedSchemaVersion,
           minSupportedSchemaVersion:
               DatabaseUpdateService.minSupportedSchemaVersion,
         )
@@ -292,12 +292,12 @@ class _DbDowngradeCommand extends BaseCliCommand {
         return 1;
       }
       if (!entry.isCompatibleWith(
-        DatabaseUpdateService.supportedSchemaVersion,
+        DatabaseUpdateService.effectiveSupportedSchemaVersion,
         minSupportedSchemaVersion:
             DatabaseUpdateService.minSupportedSchemaVersion,
       )) {
         ctx.err.writeln(
-          'Version "$targetVer" requires schema v${entry.schemaVersion} (app supports v${DatabaseUpdateService.minSupportedSchemaVersion}..v${DatabaseUpdateService.supportedSchemaVersion}).',
+          'Version "$targetVer" requires schema v${entry.schemaVersion} (app supports v${DatabaseUpdateService.minSupportedSchemaVersion}..v${DatabaseUpdateService.effectiveSupportedSchemaVersion}).',
         );
         return 1;
       }

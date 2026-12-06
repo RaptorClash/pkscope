@@ -329,7 +329,7 @@ class DatabaseService {
           !localState.isBundled &&
           (localState.activeSchemaVersion < minSchema ||
               localState.activeSchemaVersion >
-                  DatabaseUpdateService.supportedSchemaVersion);
+                  DatabaseUpdateService.effectiveSupportedSchemaVersion);
       final bool isAppUpgrade =
           storedDbVersion > 0 && storedDbVersion < _currentAppDbVersion;
       final bool allowBundledOnAppUpgrade =

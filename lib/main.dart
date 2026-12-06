@@ -267,7 +267,12 @@ Future<void> _runStartupDatabaseUpdateCheck() async {
     final updateService = await DatabaseService.instance.createDatabaseUpdateService();
     if (updateService == null) return;
     try {
-      await updateService.checkAndStageInBackground();
+      final staged = await updateService.checkAndStageInBackground();
+      if (staged) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          NotificationHelper.showInfo(t.db_update_background_staged_toast);
+        });
+      }
     } finally {
       updateService.dispose();
     }

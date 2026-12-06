@@ -2652,6 +2652,14 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get db_diff_table_abilities => 'Compétences';
 	@override String get db_diff_table_moves => 'Attaques';
 	@override String get db_diff_table_evolutions => 'Chaînes d\'évolution';
+	@override String get db_update_background_staged_toast => 'Mise à jour de la base de données du Pokédex prête — sera appliquée au prochain démarrage ou dans les paramètres.';
+	@override String get db_update_no_snapshots_published => 'Pas encore de captures instantanées de la base de données en ligne publiées.';
+	@override String get db_update_offline_error => 'Pas de connexion au serveur de mise à jour. Veuillez vérifier votre connexion Internet.';
+	@override String get versions_retry_load => 'Réessayer';
+	@override String get versions_confirm_downgrade_title => 'Changer de version de la base de données ?';
+	@override String get versions_confirm_downgrade_body => 'Voulez-vous passer à la base de données {version} ? La base de données sera épinglée à cette version jusqu\'à ce que vous leviez l\'épingle.';
+	@override String get versions_confirm_reset_title => 'Réinitialiser aux paramètres par défaut de l\'application ?';
+	@override String get versions_confirm_reset_body => 'Restaure la base de données hors ligne fournie avec l\'application et l\'épingle, de sorte que les mises à jour automatiques soient suspendues.';
 }
 
 // Path: cli_api
@@ -5345,6 +5353,14 @@ extension on TranslationsFr {
 			'db_diff_table_abilities' => 'Compétences',
 			'db_diff_table_moves' => 'Attaques',
 			'db_diff_table_evolutions' => 'Chaînes d\'évolution',
+			'db_update_background_staged_toast' => 'Mise à jour de la base de données du Pokédex prête — sera appliquée au prochain démarrage ou dans les paramètres.',
+			'db_update_no_snapshots_published' => 'Pas encore de captures instantanées de la base de données en ligne publiées.',
+			'db_update_offline_error' => 'Pas de connexion au serveur de mise à jour. Veuillez vérifier votre connexion Internet.',
+			'versions_retry_load' => 'Réessayer',
+			'versions_confirm_downgrade_title' => 'Changer de version de la base de données ?',
+			'versions_confirm_downgrade_body' => 'Voulez-vous passer à la base de données {version} ? La base de données sera épinglée à cette version jusqu\'à ce que vous leviez l\'épingle.',
+			'versions_confirm_reset_title' => 'Réinitialiser aux paramètres par défaut de l\'application ?',
+			'versions_confirm_reset_body' => 'Restaure la base de données hors ligne fournie avec l\'application et l\'épingle, de sorte que les mises à jour automatiques soient suspendues.',
 			_ => null,
 		};
 	}
