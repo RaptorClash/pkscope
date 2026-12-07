@@ -2681,6 +2681,14 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_export_db_not_found => 'Nessun database utente locale (user_data.sqlite) trovato.';
 	@override String get backup_export_sqlite_title => 'Esportare il database SQLite (.sqlite)';
 	@override String get backup_export_sqlite_sub => 'Eseguire il backup di una copia diretta 1:1 del file locale user_data.sqlite';
+	@override String get recovery_import_sqlite_button => 'Ripristinare il database SQLite (.sqlite)';
+	@override String get recovery_import_sqlite_confirm_title => 'Ripristinare il database SQLite?';
+	@override String get recovery_import_sqlite_confirm_body => 'Questo sostituisce completamente il tuo attuale database locale degli utenti (user_data.sqlite) con il file scelto. Prima verrà creato automaticamente un backup di sicurezza.';
+	@override String get recovery_import_sqlite_success => 'Database SQLite ripristinato con successo';
+	@override String get recovery_import_sqlite_invalid => 'File SQLite di PokéVault non valido o danneggiato.';
+	@override String get recovery_import_sqlite_failed => 'Importazione SQLite fallita';
+	@override String get backup_import_sqlite_title => 'Importare database SQLite (.sqlite)';
+	@override String get backup_import_sqlite_sub => 'Ripristina user_data.sqlite locale da un backup .sqlite';
 }
 
 // Path: cli_api
@@ -5403,6 +5411,14 @@ extension on TranslationsIt {
 			'recovery_export_db_not_found' => 'Nessun database utente locale (user_data.sqlite) trovato.',
 			'backup_export_sqlite_title' => 'Esportare il database SQLite (.sqlite)',
 			'backup_export_sqlite_sub' => 'Eseguire il backup di una copia diretta 1:1 del file locale user_data.sqlite',
+			'recovery_import_sqlite_button' => 'Ripristinare il database SQLite (.sqlite)',
+			'recovery_import_sqlite_confirm_title' => 'Ripristinare il database SQLite?',
+			'recovery_import_sqlite_confirm_body' => 'Questo sostituisce completamente il tuo attuale database locale degli utenti (user_data.sqlite) con il file scelto. Prima verrà creato automaticamente un backup di sicurezza.',
+			'recovery_import_sqlite_success' => 'Database SQLite ripristinato con successo',
+			'recovery_import_sqlite_invalid' => 'File SQLite di PokéVault non valido o danneggiato.',
+			'recovery_import_sqlite_failed' => 'Importazione SQLite fallita',
+			'backup_import_sqlite_title' => 'Importare database SQLite (.sqlite)',
+			'backup_import_sqlite_sub' => 'Ripristina user_data.sqlite locale da un backup .sqlite',
 			_ => null,
 		};
 	}

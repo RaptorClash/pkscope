@@ -2351,7 +2351,15 @@
     "2339b8bae0ee2b59310559f0b15a2a4f": "Choose database export format",
     "e87ee233dc8a6f46f6ae29c5d7ef2bcf": "Complete backup of all Dexes, folders, and Shiny Hunts for later restoration.",
     "483f936bfde66f0817859c1ae224ed8b": "Direct 1:1 copy of the local user_data.sqlite backup",
-    "ae85a832e5c8521ca7402e98aea71c28": "JSON Backup (.json)"
+    "ae85a832e5c8521ca7402e98aea71c28": "JSON Backup (.json)",
+    "cf87ba35fe79d62861a0f85240858b60": "Restore SQLite database (.sqlite)",
+    "98e819ebeddfb21c216010ce50cfd403": "Restore SQLite database?",
+    "7296f13531c21099c6b052b44a03ccac": "This will completely replace your current local user database (user_data.sqlite) with the selected file. A safety backup is created automatically beforehand.",
+    "1ae526f7e61e49394ff1979043de7dfc": "SQLite database restored successfully",
+    "80ed225f7f03b560bac558bab067cf90": "Invalid or corrupted PokéVault SQLite file.",
+    "f811dc5d484e465638331c4cdca6416e": "SQLite import failed",
+    "4a87173f302412cee2c1e77f7b66d4b1": "Import SQLite database (.sqlite)",
+    "390870a1590ec56c8a54c35cf83b2f11": "Restore local user_data.sqlite from a .sqlite backup"
   },
   "fr": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -4919,7 +4927,17 @@
     "2339b8bae0ee2b59310559f0b15a2a4f": "Choisir le format d'exportation de la base de données",
     "5e6492f56aa6cc75f0a34d3ed36925da": "L'application s'est ouverte automatiquement en mode récupération sécurisé après des plantages répétés au démarrage.",
     "e87ee233dc8a6f46f6ae29c5d7ef2bcf": "Sauvegarde complète de tous les Dex, dossiers et Shiny Hunts pour une restauration ultérieure.",
-    "1b5e4e22e26aa8f459b7a173ea4a1c7b": "Sauvegarder / exporter la base de données"
+    "1b5e4e22e26aa8f459b7a173ea4a1c7b": "Sauvegarder / exporter la base de données",
+    "1439a36790e920b1fcce52c5e6e28de6": "Gigamax",
+    "80ed225f7f03b560bac558bab067cf90": "Fichier PokéVault SQLite invalide ou endommagé.",
+    "4a87173f302412cee2c1e77f7b66d4b1": "Importer une base de données SQLite (.sqlite)",
+    "f811dc5d484e465638331c4cdca6416e": "Importation SQLite échouée",
+    "390870a1590ec56c8a54c35cf83b2f11": "Restaurer local user_data.sqlite à partir d'une sauvegarde .sqlite",
+    "faee4ca3c30ee18148ce3ada37466498": "INITIER",
+    "cf87ba35fe79d62861a0f85240858b60": "Restaurer la base de données SQLite (.sqlite)",
+    "98e819ebeddfb21c216010ce50cfd403": "Restaurer la base de données SQLite ?",
+    "1ae526f7e61e49394ff1979043de7dfc": "Base de données SQLite restaurée avec succès",
+    "7296f13531c21099c6b052b44a03ccac": "Cela remplace complètement votre base de données utilisateur locale actuelle (user_data.sqlite) par le fichier sélectionné. Une sauvegarde de sécurité est créée automatiquement au préalable."
   },
   "es": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -7496,7 +7514,16 @@
     "2339b8bae0ee2b59310559f0b15a2a4f": "Elegir formato de exportación de base de datos",
     "5e6492f56aa6cc75f0a34d3ed36925da": "La aplicación se abrió automáticamente en el modo de recuperación seguro después de repetidos fallos de inicio.",
     "e87ee233dc8a6f46f6ae29c5d7ef2bcf": "Copia de seguridad completa de todos los Dexes, carpetas y Shiny Hunts para restaurarlos más tarde.",
-    "1b5e4e22e26aa8f459b7a173ea4a1c7b": "Respaldar / exportar base de datos"
+    "1b5e4e22e26aa8f459b7a173ea4a1c7b": "Respaldar / exportar base de datos",
+    "80ed225f7f03b560bac558bab067cf90": "Archivo PokéVault-SQLite inválido o dañado.",
+    "4a87173f302412cee2c1e77f7b66d4b1": "Importar base de datos SQLite (.sqlite)",
+    "f811dc5d484e465638331c4cdca6416e": "Importación de SQLite fallida",
+    "390870a1590ec56c8a54c35cf83b2f11": "Restaurar user_data.sqlite local desde una copia de seguridad .sqlite",
+    "cf87ba35fe79d62861a0f85240858b60": "Restaurar base de datos SQLite (.sqlite)",
+    "e0ed99c8c2ca023e000882b57fe8c3ee": "Gén $gen:",
+    "98e819ebeddfb21c216010ce50cfd403": "¿Restaurar base de datos SQLite?",
+    "1ae526f7e61e49394ff1979043de7dfc": "Base de datos SQLite restaurada con éxito",
+    "7296f13531c21099c6b052b44a03ccac": "Esto reemplaza completamente tu base de datos de usuarios local actual (user_data.sqlite) con el archivo seleccionado. Antes se creará automáticamente una copia de seguridad de seguridad."
   },
   "it": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -10091,7 +10118,15 @@
     "2339b8bae0ee2b59310559f0b15a2a4f": "Scegli formato di esportazione del database",
     "5e6492f56aa6cc75f0a34d3ed36925da": "L'app è stata aperta automaticamente in modalità di ripristino sicura dopo ripetuti arresti durante l'avvio.",
     "e87ee233dc8a6f46f6ae29c5d7ef2bcf": "Backup completo di tutti i Dex, cartelle e Shiny Hunts per un successivo ripristino.",
-    "1b5e4e22e26aa8f459b7a173ea4a1c7b": "Eseguire il backup / esportare il database"
+    "1b5e4e22e26aa8f459b7a173ea4a1c7b": "Eseguire il backup / esportare il database",
+    "80ed225f7f03b560bac558bab067cf90": "File SQLite di PokéVault non valido o danneggiato.",
+    "4a87173f302412cee2c1e77f7b66d4b1": "Importare database SQLite (.sqlite)",
+    "f811dc5d484e465638331c4cdca6416e": "Importazione SQLite fallita",
+    "390870a1590ec56c8a54c35cf83b2f11": "Ripristina user_data.sqlite locale da un backup .sqlite",
+    "cf87ba35fe79d62861a0f85240858b60": "Ripristinare il database SQLite (.sqlite)",
+    "98e819ebeddfb21c216010ce50cfd403": "Ripristinare il database SQLite?",
+    "1ae526f7e61e49394ff1979043de7dfc": "Database SQLite ripristinato con successo",
+    "7296f13531c21099c6b052b44a03ccac": "Questo sostituisce completamente il tuo attuale database locale degli utenti (user_data.sqlite) con il file scelto. Prima verrà creato automaticamente un backup di sicurezza."
   },
   "ja": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 ポケヴォルト",
@@ -12741,7 +12776,15 @@
     "2339b8bae0ee2b59310559f0b15a2a4f": "データベースのエクスポート形式を選択",
     "e87ee233dc8a6f46f6ae29c5d7ef2bcf": "すべての図鑑、フォルダ、そして光るポケモン探しの完全なバックアップを後で復元するために保存します。",
     "1b5e4e22e26aa8f459b7a173ea4a1c7b": "データベースをバックアップ / エクスポートする",
-    "5e6492f56aa6cc75f0a34d3ed36925da": "アプリは繰り返し起動が中断された後、自動的にセーフリカバリモードで開かれました。"
+    "5e6492f56aa6cc75f0a34d3ed36925da": "アプリは繰り返し起動が中断された後、自動的にセーフリカバリモードで開かれました。",
+    "390870a1590ec56c8a54c35cf83b2f11": "ローカル user_data.sqlite を .sqlite バックアップから復元する",
+    "cf87ba35fe79d62861a0f85240858b60": "SQLiteデータベースを復元する (.sqlite)",
+    "1ae526f7e61e49394ff1979043de7dfc": "SQLiteデータベースが正常に復元されました",
+    "80ed225f7f03b560bac558bab067cf90": "無効または破損した PokéVault SQLite ファイル。",
+    "4a87173f302412cee2c1e77f7b66d4b1": "SQLiteデータベースをインポートする（.sqlite）",
+    "7296f13531c21099c6b052b44a03ccac": "これにより、現在のローカルユーザーデータベース（user_data.sqlite）が選択したファイルで完全に置き換えられます。その前に自動的にバックアップが作成されます。",
+    "f811dc5d484e465638331c4cdca6416e": "SQLiteのインポートに失敗しました",
+    "98e819ebeddfb21c216010ce50cfd403": "SQLiteデータベースを復元しますか？"
   },
   "ko": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 포켓볼트",
@@ -15392,7 +15435,15 @@
     "2339b8bae0ee2b59310559f0b15a2a4f": "데이터베이스 내보내기 형식 선택",
     "e87ee233dc8a6f46f6ae29c5d7ef2bcf": "나중에 복원할 수 있도록 모든 덱스, 폴더 및 샤이니 헌트의 전체 백업.",
     "1b5e4e22e26aa8f459b7a173ea4a1c7b": "데이터베이스 백업 / 내보내기",
-    "5e6492f56aa6cc75f0a34d3ed36925da": "앱이 반복적인 시작 중단 후 자동으로 안전 복구 모드에서 열렸습니다."
+    "5e6492f56aa6cc75f0a34d3ed36925da": "앱이 반복적인 시작 중단 후 자동으로 안전 복구 모드에서 열렸습니다.",
+    "390870a1590ec56c8a54c35cf83b2f11": "로컬 user_data.sqlite를 .sqlite 백업에서 복원하기",
+    "cf87ba35fe79d62861a0f85240858b60": "SQLite 데이터베이스 복원 (.sqlite)",
+    "1ae526f7e61e49394ff1979043de7dfc": "SQLite 데이터베이스가 성공적으로 복원되었습니다",
+    "80ed225f7f03b560bac558bab067cf90": "잘못되었거나 손상된 PokéVault SQLite 파일.",
+    "4a87173f302412cee2c1e77f7b66d4b1": "SQLite 데이터베이스 가져오기 (.sqlite)",
+    "7296f13531c21099c6b052b44a03ccac": "이렇게 하면 현재 로컬 사용자 데이터베이스(user_data.sqlite)가 선택한 파일로 완전히 대체됩니다. 이전에 자동으로 백업이 생성됩니다.",
+    "f811dc5d484e465638331c4cdca6416e": "SQLite 가져오기 실패",
+    "98e819ebeddfb21c216010ce50cfd403": "SQLite 데이터베이스 복원?"
   },
   "zh-Hans": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 宝可梦库",
@@ -18054,7 +18105,15 @@
     "2339b8bae0ee2b59310559f0b15a2a4f": "选择数据库导出格式",
     "e87ee233dc8a6f46f6ae29c5d7ef2bcf": "对所有图鉴、文件夹和闪光抓捕进行完整备份以便以后恢复。",
     "1b5e4e22e26aa8f459b7a173ea4a1c7b": "备份/导出数据库",
-    "5e6492f56aa6cc75f0a34d3ed36925da": "该应用在多次启动失败后自动以安全恢复模式打开。"
+    "5e6492f56aa6cc75f0a34d3ed36925da": "该应用在多次启动失败后自动以安全恢复模式打开。",
+    "390870a1590ec56c8a54c35cf83b2f11": "从 .sqlite 备份中恢复本地 user_data.sqlite",
+    "cf87ba35fe79d62861a0f85240858b60": "恢复 SQLite 数据库 (.sqlite)",
+    "1ae526f7e61e49394ff1979043de7dfc": "SQLite数据库已成功恢复",
+    "80ed225f7f03b560bac558bab067cf90": "无效或损坏的 PokéVault SQLite 文件。",
+    "4a87173f302412cee2c1e77f7b66d4b1": "导入 SQLite 数据库 (.sqlite)",
+    "7296f13531c21099c6b052b44a03ccac": "这将完全用所选文件替换你当前的本地用户数据库 (user_data.sqlite)。系统会自动先创建一个安全备份。",
+    "f811dc5d484e465638331c4cdca6416e": "SQLite 导入失败",
+    "98e819ebeddfb21c216010ce50cfd403": "要恢复 SQLite 数据库吗？"
   },
   "zh-Hant": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 神奇寶貝保險庫",
@@ -20690,7 +20749,15 @@
     "2339b8bae0ee2b59310559f0b15a2a4f": "選擇資料庫匯出格式",
     "e87ee233dc8a6f46f6ae29c5d7ef2bcf": "完整備份所有 Dexes、資料夾和閃亮捕獲以便稍後還原。",
     "1b5e4e22e26aa8f459b7a173ea4a1c7b": "備份 / 匯出資料庫",
-    "5e6492f56aa6cc75f0a34d3ed36925da": "該應用程式在多次啟動中斷後自動以安全恢復模式打開。"
+    "5e6492f56aa6cc75f0a34d3ed36925da": "該應用程式在多次啟動中斷後自動以安全恢復模式打開。",
+    "390870a1590ec56c8a54c35cf83b2f11": "從 .sqlite 備份中還原本地 user_data.sqlite",
+    "cf87ba35fe79d62861a0f85240858b60": "還原 SQLite 資料庫 (.sqlite)",
+    "1ae526f7e61e49394ff1979043de7dfc": "SQLite 資料庫已成功還原",
+    "80ed225f7f03b560bac558bab067cf90": "無效或損壞的 PokéVault SQLite 檔案。",
+    "4a87173f302412cee2c1e77f7b66d4b1": "導入 SQLite 資料庫 (.sqlite)",
+    "7296f13531c21099c6b052b44a03ccac": "這會完全用所選檔案取代你當前的本地使用者資料庫（user_data.sqlite）。系統會自動先建立一個安全備份。",
+    "f811dc5d484e465638331c4cdca6416e": "SQLite 匯入失敗",
+    "98e819ebeddfb21c216010ce50cfd403": "要恢復 SQLite 資料庫嗎？"
   },
   "pt": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -23280,7 +23347,15 @@
     "2339b8bae0ee2b59310559f0b15a2a4f": "Escolher o formato de exportação do banco de dados",
     "5e6492f56aa6cc75f0a34d3ed36925da": "O aplicativo foi aberto automaticamente no modo de recuperação segura após várias falhas de inicialização.",
     "e87ee233dc8a6f46f6ae29c5d7ef2bcf": "Backup completo de todos os Dexes, pastas e Shiny Hunts para restauração posterior.",
-    "1b5e4e22e26aa8f459b7a173ea4a1c7b": "Fazer backup / exportar banco de dados"
+    "1b5e4e22e26aa8f459b7a173ea4a1c7b": "Fazer backup / exportar banco de dados",
+    "80ed225f7f03b560bac558bab067cf90": "Arquivo PokéVault SQLite inválido ou corrompido.",
+    "4a87173f302412cee2c1e77f7b66d4b1": "Importar banco de dados SQLite (.sqlite)",
+    "f811dc5d484e465638331c4cdca6416e": "Falha na importação do SQLite",
+    "390870a1590ec56c8a54c35cf83b2f11": "Restaurar user_data.sqlite local a partir de um backup .sqlite",
+    "cf87ba35fe79d62861a0f85240858b60": "Restaurar banco de dados SQLite (.sqlite)",
+    "98e819ebeddfb21c216010ce50cfd403": "Restaurar banco de dados SQLite?",
+    "1ae526f7e61e49394ff1979043de7dfc": "Banco de dados SQLite restaurado com sucesso",
+    "7296f13531c21099c6b052b44a03ccac": "Isso substitui completamente seu banco de dados local atual de usuário (user_data.sqlite) pelo arquivo selecionado. Um backup de segurança será criado automaticamente antes."
   },
   "nl": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -25848,7 +25923,16 @@
     "e87ee233dc8a6f46f6ae29c5d7ef2bcf": "Volledige back-up van alle Dexes, mappen en Shiny Hunts voor later herstel.",
     "483f936bfde66f0817859c1ae224ed8b": "Directe 1:1-kopie van de lokale user_data.sqlite maken",
     "ae85a832e5c8521ca7402e98aea71c28": "JSON-back-up (.json)",
-    "5e6492f56aa6cc75f0a34d3ed36925da": "De app werd na herhaalde opstartonderbrekingen automatisch in de veilige herstelmodus geopend."
+    "5e6492f56aa6cc75f0a34d3ed36925da": "De app werd na herhaalde opstartonderbrekingen automatisch in de veilige herstelmodus geopend.",
+    "f811dc5d484e465638331c4cdca6416e": "SQLite-import mislukt",
+    "80ed225f7f03b560bac558bab067cf90": "Ongeldige of beschadigde PokéVault-SQLite-bestand.",
+    "cf87ba35fe79d62861a0f85240858b60": "SQLite-database herstellen (.sqlite)",
+    "98e819ebeddfb21c216010ce50cfd403": "SQLite-database herstellen?",
+    "4a87173f302412cee2c1e77f7b66d4b1": "SQLite-database importeren (.sqlite)",
+    "f34b38afe53ac344b13d9b4ca9db6336": "Buizel",
+    "390870a1590ec56c8a54c35cf83b2f11": "Lokale user_data.sqlite uit een .sqlite-back-up herstellen",
+    "1ae526f7e61e49394ff1979043de7dfc": "SQLite-database succesvol hersteld",
+    "7296f13531c21099c6b052b44a03ccac": "Dit vervangt je huidige lokale gebruikersdatabase (user_data.sqlite) volledig door het gekozen bestand. Er wordt automatisch een veiligheidsbackup gemaakt voordat dit gebeurt."
   },
   "pl": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -28447,7 +28531,15 @@
     "2339b8bae0ee2b59310559f0b15a2a4f": "Wybierz format eksportu bazy danych",
     "5e6492f56aa6cc75f0a34d3ed36925da": "Aplikacja została automatycznie otwarta w trybie awaryjnej naprawy po wielokrotnym zawieszaniu się przy uruchamianiu.",
     "e87ee233dc8a6f46f6ae29c5d7ef2bcf": "Pełna kopia zapasowa wszystkich Dexów, folderów i polowań na Shiny do późniejszego przywrócenia.",
-    "1b5e4e22e26aa8f459b7a173ea4a1c7b": "Tworzenie kopii zapasowej / eksportowanie bazy danych"
+    "1b5e4e22e26aa8f459b7a173ea4a1c7b": "Tworzenie kopii zapasowej / eksportowanie bazy danych",
+    "80ed225f7f03b560bac558bab067cf90": "Nieprawidłowy lub uszkodzony plik PokéVault SQLite.",
+    "4a87173f302412cee2c1e77f7b66d4b1": "Importuj bazę danych SQLite (.sqlite)",
+    "f811dc5d484e465638331c4cdca6416e": "Import SQLite nie powiódł się",
+    "390870a1590ec56c8a54c35cf83b2f11": "Przywracanie lokalnego pliku user_data.sqlite z kopii zapasowej .sqlite",
+    "cf87ba35fe79d62861a0f85240858b60": "Przywróć bazę danych SQLite (.sqlite)",
+    "98e819ebeddfb21c216010ce50cfd403": "Przywrócić bazę danych SQLite?",
+    "1ae526f7e61e49394ff1979043de7dfc": "Baza danych SQLite została pomyślnie przywrócona",
+    "7296f13531c21099c6b052b44a03ccac": "To całkowicie zastępuje twoją aktualną lokalną bazę danych użytkowników (user_data.sqlite) wybranym plikiem. Przedtem automatycznie zostanie utworzona kopia zapasowa."
   },
   "ru": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 ПокеВаульт",
@@ -31111,7 +31203,15 @@
     "2339b8bae0ee2b59310559f0b15a2a4f": "Выбрать формат экспорта базы данных",
     "e87ee233dc8a6f46f6ae29c5d7ef2bcf": "Полное резервное копирование всех Dexes, папок и Shiny Hunts для последующего восстановления.",
     "1b5e4e22e26aa8f459b7a173ea4a1c7b": "Сделать резервную копию базы данных / экспортировать",
-    "5e6492f56aa6cc75f0a34d3ed36925da": "Приложение было автоматически открыто в защищённом режиме восстановления после многократных сбоев при запуске."
+    "5e6492f56aa6cc75f0a34d3ed36925da": "Приложение было автоматически открыто в защищённом режиме восстановления после многократных сбоев при запуске.",
+    "80ed225f7f03b560bac558bab067cf90": "Недействительный или поврежденный файл PokéVault SQLite.",
+    "4a87173f302412cee2c1e77f7b66d4b1": "Импортировать базу данных SQLite (.sqlite)",
+    "f811dc5d484e465638331c4cdca6416e": "Импорт SQLite не выполнен",
+    "390870a1590ec56c8a54c35cf83b2f11": "Восстановить локальный user_data.sqlite из резервной копии .sqlite",
+    "cf87ba35fe79d62861a0f85240858b60": "Восстановление базы данных SQLite (.sqlite)",
+    "98e819ebeddfb21c216010ce50cfd403": "Восстановить базу данных SQLite?",
+    "1ae526f7e61e49394ff1979043de7dfc": "База данных SQLite успешно восстановлена",
+    "7296f13531c21099c6b052b44a03ccac": "Это полностью заменяет вашу текущую локальную базу данных пользователей (user_data.sqlite) на выбранный файл. Перед этим автоматически создается резервная копия."
   },
   "en->de": {
     "4e446c9c74f02a92f8ff8faeaa19787d": "**Neue Funktionen**",

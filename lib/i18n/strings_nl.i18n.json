@@ -181,7 +181,7 @@
   "form_name_baile": "Flamenco",
   "form_name_pom-pom": "Cheerleaden",
   "form_name_pau": "Hoela",
-  "form_name_sensu": "Buyo",
+  "form_name_sensu": "Buizel",
   "form_name_vanilla-cream": "Vanille",
   "form_name_ruby-cream": "Robijn",
   "form_name_matcha-cream": "Matcha",
@@ -2673,5 +2673,13 @@
   "recovery_export_failed": "Database-export mislukt",
   "recovery_export_db_not_found": "Geen lokale gebruikersdatabase (user_data.sqlite) gevonden.",
   "backup_export_sqlite_title": "SQLite-database exporteren (.sqlite)",
-  "backup_export_sqlite_sub": "Directe 1:1-kopie van de lokale user_data.sqlite maken"
+  "backup_export_sqlite_sub": "Directe 1:1-kopie van de lokale user_data.sqlite maken",
+  "recovery_import_sqlite_button": "SQLite-database herstellen (.sqlite)",
+  "recovery_import_sqlite_confirm_title": "SQLite-database herstellen?",
+  "recovery_import_sqlite_confirm_body": "Dit vervangt je huidige lokale gebruikersdatabase (user_data.sqlite) volledig door het gekozen bestand. Er wordt automatisch een veiligheidsbackup gemaakt voordat dit gebeurt.",
+  "recovery_import_sqlite_success": "SQLite-database succesvol hersteld",
+  "recovery_import_sqlite_invalid": "Ongeldige of beschadigde PokéVault-SQLite-bestand.",
+  "recovery_import_sqlite_failed": "SQLite-import mislukt",
+  "backup_import_sqlite_title": "SQLite-database importeren (.sqlite)",
+  "backup_import_sqlite_sub": "Lokale user_data.sqlite uit een .sqlite-back-up herstellen"
 }

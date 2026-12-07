@@ -7,6 +7,7 @@ import '../../../../i18n/strings.g.dart';
 import '../../../../i18n/language_registry.g.dart';
 import '../../../../providers/settings_provider.dart';
 import '../../../../providers/dex_provider.dart';
+import '../../../../providers/shiny_hunt_provider.dart';
 import '../../../../services/database_service.dart';
 import '../../../../services/google_drive_sync_service.dart';
 import '../../../../utils/notification_helper.dart';
@@ -788,6 +789,62 @@ class DataManagementCard extends StatelessWidget {
     }
   }
 
+  Future<void> _confirmSqliteImport(
+    BuildContext context,
+    DexProvider dexProvider,
+  ) async {
+    ShinyHuntProvider? shinyProvider;
+    try {
+      shinyProvider = context.read<ShinyHuntProvider>();
+    } catch (_) {}
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            const Icon(Icons.warning_amber_rounded, color: Colors.orange),
+            const SizedBox(width: 8),
+            Expanded(child: Text(t.recovery_import_sqlite_confirm_title)),
+          ],
+        ),
+        content: Text(t.recovery_import_sqlite_confirm_body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t.cancel),
+          ),
+          ElevatedButton(
+            key: const Key('settings_import_sqlite_confirm_button'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(t.backup_restore_confirm_btn),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      final imported = await DexStorageService.importRawSqliteDatabase(
+        showNotifications: false,
+      );
+      if (imported == null) return;
+      await dexProvider.reloadFromDatabase();
+      if (shinyProvider != null) {
+        await shinyProvider.loadHunts();
+      }
+      NotificationHelper.showSuccess(t.recovery_import_sqlite_success);
+    } on InvalidSqliteBackupException {
+      NotificationHelper.showError(t.recovery_import_sqlite_invalid);
+    } catch (e) {
+      NotificationHelper.showError('${t.recovery_import_sqlite_failed}: $e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final dexProvider = context.watch<DexProvider>();
@@ -843,6 +900,14 @@ class DataManagementCard extends StatelessWidget {
                       NotificationHelper.showError('${t.error_export} $e');
                     }
                   },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  key: const Key('settings_import_sqlite_tile'),
+                  leading: const Icon(Icons.restore_page_rounded, color: Colors.orange),
+                  title: Text(t.backup_import_sqlite_title),
+                  subtitle: Text(t.backup_import_sqlite_sub),
+                  onTap: () => _confirmSqliteImport(context, dexProvider),
                 ),
               ],
               const Divider(height: 1),

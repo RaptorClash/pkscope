@@ -2673,5 +2673,13 @@
   "recovery_export_failed": "Экспорт базы данных не удался",
   "recovery_export_db_not_found": "Локальная база данных пользователей (user_data.sqlite) не найдена.",
   "backup_export_sqlite_title": "Экспорт базы данных SQLite (.sqlite)",
-  "backup_export_sqlite_sub": "Сделать прямую 1:1 копию локального файла user_data.sqlite"
+  "backup_export_sqlite_sub": "Сделать прямую 1:1 копию локального файла user_data.sqlite",
+  "recovery_import_sqlite_button": "Восстановление базы данных SQLite (.sqlite)",
+  "recovery_import_sqlite_confirm_title": "Восстановить базу данных SQLite?",
+  "recovery_import_sqlite_confirm_body": "Это полностью заменяет вашу текущую локальную базу данных пользователей (user_data.sqlite) на выбранный файл. Перед этим автоматически создается резервная копия.",
+  "recovery_import_sqlite_success": "База данных SQLite успешно восстановлена",
+  "recovery_import_sqlite_invalid": "Недействительный или поврежденный файл PokéVault SQLite.",
+  "recovery_import_sqlite_failed": "Импорт SQLite не выполнен",
+  "backup_import_sqlite_title": "Импортировать базу данных SQLite (.sqlite)",
+  "backup_import_sqlite_sub": "Восстановить локальный user_data.sqlite из резервной копии .sqlite"
 }

@@ -7966,6 +7966,30 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Direkte 1:1-Kopie der lokalen user_data.sqlite sichern'
 	String get backup_export_sqlite_sub => 'Direkte 1:1-Kopie der lokalen user_data.sqlite sichern';
+
+	/// de: 'SQLite-Datenbank wiederherstellen (.sqlite)'
+	String get recovery_import_sqlite_button => 'SQLite-Datenbank wiederherstellen (.sqlite)';
+
+	/// de: 'SQLite-Datenbank wiederherstellen?'
+	String get recovery_import_sqlite_confirm_title => 'SQLite-Datenbank wiederherstellen?';
+
+	/// de: 'Dies ersetzt deine aktuelle lokale Benutzerdatenbank (user_data.sqlite) vollständig durch die gewählte Datei. Vorher wird automatisch ein Sicherheits-Backup angelegt.'
+	String get recovery_import_sqlite_confirm_body => 'Dies ersetzt deine aktuelle lokale Benutzerdatenbank (user_data.sqlite) vollständig durch die gewählte Datei. Vorher wird automatisch ein Sicherheits-Backup angelegt.';
+
+	/// de: 'SQLite-Datenbank erfolgreich wiederhergestellt'
+	String get recovery_import_sqlite_success => 'SQLite-Datenbank erfolgreich wiederhergestellt';
+
+	/// de: 'Ungültige oder beschädigte PokéVault-SQLite-Datei.'
+	String get recovery_import_sqlite_invalid => 'Ungültige oder beschädigte PokéVault-SQLite-Datei.';
+
+	/// de: 'SQLite-Import fehlgeschlagen'
+	String get recovery_import_sqlite_failed => 'SQLite-Import fehlgeschlagen';
+
+	/// de: 'SQLite-Datenbank importieren (.sqlite)'
+	String get backup_import_sqlite_title => 'SQLite-Datenbank importieren (.sqlite)';
+
+	/// de: 'Lokale user_data.sqlite aus einer .sqlite-Sicherung wiederherstellen'
+	String get backup_import_sqlite_sub => 'Lokale user_data.sqlite aus einer .sqlite-Sicherung wiederherstellen';
 }
 
 // Path: cli_api
@@ -10740,6 +10764,14 @@ extension on Translations {
 			'recovery_export_db_not_found' => 'Keine lokale Benutzerdatenbank (user_data.sqlite) gefunden.',
 			'backup_export_sqlite_title' => 'SQLite-Datenbank exportieren (.sqlite)',
 			'backup_export_sqlite_sub' => 'Direkte 1:1-Kopie der lokalen user_data.sqlite sichern',
+			'recovery_import_sqlite_button' => 'SQLite-Datenbank wiederherstellen (.sqlite)',
+			'recovery_import_sqlite_confirm_title' => 'SQLite-Datenbank wiederherstellen?',
+			'recovery_import_sqlite_confirm_body' => 'Dies ersetzt deine aktuelle lokale Benutzerdatenbank (user_data.sqlite) vollständig durch die gewählte Datei. Vorher wird automatisch ein Sicherheits-Backup angelegt.',
+			'recovery_import_sqlite_success' => 'SQLite-Datenbank erfolgreich wiederhergestellt',
+			'recovery_import_sqlite_invalid' => 'Ungültige oder beschädigte PokéVault-SQLite-Datei.',
+			'recovery_import_sqlite_failed' => 'SQLite-Import fehlgeschlagen',
+			'backup_import_sqlite_title' => 'SQLite-Datenbank importieren (.sqlite)',
+			'backup_import_sqlite_sub' => 'Lokale user_data.sqlite aus einer .sqlite-Sicherung wiederherstellen',
 			_ => null,
 		};
 	}

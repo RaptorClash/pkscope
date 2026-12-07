@@ -423,7 +423,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cat_unown => 'Incognitodex';
 	@override String get cat_vivillon => 'Vivillon';
 	@override String get cat_alcremie => 'Morsure';
-	@override String get cat_gmax => 'Gigantamax';
+	@override String get cat_gmax => 'Gigamax';
 	@override String get cat_regional => 'Formulaires régionaux';
 	@override String get cat_mega => 'Méga';
 	@override String get region_name_kanto => 'Kanto';
@@ -571,7 +571,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get stat_hp => 'PV';
 	@override String get stat_atk => 'FR';
 	@override String get stat_def => 'VOIR';
-	@override String get stat_spe => 'INIT';
+	@override String get stat_spe => 'INITIER';
 	@override String get stat_spc => 'SPÉC';
 	@override String get shiny_huntable_yes => 'Chassable normalement : Oui';
 	@override String get shiny_huntable_no => 'Barre de recherche régulière : non';
@@ -2681,6 +2681,14 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_export_db_not_found => 'Aucune base de données utilisateur locale (user_data.sqlite) trouvée.';
 	@override String get backup_export_sqlite_title => 'Exporter la base de données SQLite (.sqlite)';
 	@override String get backup_export_sqlite_sub => 'Sauvegardez une copie directe 1:1 du user_data.sqlite local';
+	@override String get recovery_import_sqlite_button => 'Restaurer la base de données SQLite (.sqlite)';
+	@override String get recovery_import_sqlite_confirm_title => 'Restaurer la base de données SQLite ?';
+	@override String get recovery_import_sqlite_confirm_body => 'Cela remplace complètement votre base de données utilisateur locale actuelle (user_data.sqlite) par le fichier sélectionné. Une sauvegarde de sécurité est créée automatiquement au préalable.';
+	@override String get recovery_import_sqlite_success => 'Base de données SQLite restaurée avec succès';
+	@override String get recovery_import_sqlite_invalid => 'Fichier PokéVault SQLite invalide ou endommagé.';
+	@override String get recovery_import_sqlite_failed => 'Importation SQLite échouée';
+	@override String get backup_import_sqlite_title => 'Importer une base de données SQLite (.sqlite)';
+	@override String get backup_import_sqlite_sub => 'Restaurer local user_data.sqlite à partir d\'une sauvegarde .sqlite';
 }
 
 // Path: cli_api
@@ -3110,7 +3118,7 @@ extension on TranslationsFr {
 			'cat_unown' => 'Incognitodex',
 			'cat_vivillon' => 'Vivillon',
 			'cat_alcremie' => 'Morsure',
-			'cat_gmax' => 'Gigantamax',
+			'cat_gmax' => 'Gigamax',
 			'cat_regional' => 'Formulaires régionaux',
 			'cat_mega' => 'Méga',
 			'region_name_kanto' => 'Kanto',
@@ -3260,7 +3268,7 @@ extension on TranslationsFr {
 			'stat_hp' => 'PV',
 			'stat_atk' => 'FR',
 			'stat_def' => 'VOIR',
-			'stat_spe' => 'INIT',
+			'stat_spe' => 'INITIER',
 			'stat_spc' => 'SPÉC',
 			'shiny_huntable_yes' => 'Chassable normalement : Oui',
 			'shiny_huntable_no' => 'Barre de recherche régulière : non',
@@ -5403,6 +5411,14 @@ extension on TranslationsFr {
 			'recovery_export_db_not_found' => 'Aucune base de données utilisateur locale (user_data.sqlite) trouvée.',
 			'backup_export_sqlite_title' => 'Exporter la base de données SQLite (.sqlite)',
 			'backup_export_sqlite_sub' => 'Sauvegardez une copie directe 1:1 du user_data.sqlite local',
+			'recovery_import_sqlite_button' => 'Restaurer la base de données SQLite (.sqlite)',
+			'recovery_import_sqlite_confirm_title' => 'Restaurer la base de données SQLite ?',
+			'recovery_import_sqlite_confirm_body' => 'Cela remplace complètement votre base de données utilisateur locale actuelle (user_data.sqlite) par le fichier sélectionné. Une sauvegarde de sécurité est créée automatiquement au préalable.',
+			'recovery_import_sqlite_success' => 'Base de données SQLite restaurée avec succès',
+			'recovery_import_sqlite_invalid' => 'Fichier PokéVault SQLite invalide ou endommagé.',
+			'recovery_import_sqlite_failed' => 'Importation SQLite échouée',
+			'backup_import_sqlite_title' => 'Importer une base de données SQLite (.sqlite)',
+			'backup_import_sqlite_sub' => 'Restaurer local user_data.sqlite à partir d\'une sauvegarde .sqlite',
 			_ => null,
 		};
 	}

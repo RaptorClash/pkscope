@@ -2681,6 +2681,14 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_export_db_not_found => '로컬 사용자 데이터베이스(user_data.sqlite)를 찾을 수 없습니다.';
 	@override String get backup_export_sqlite_title => 'SQLite 데이터베이스 내보내기 (.sqlite)';
 	@override String get backup_export_sqlite_sub => '로컬 user_data.sqlite의 직접 1:1 복사본을 백업';
+	@override String get recovery_import_sqlite_button => 'SQLite 데이터베이스 복원 (.sqlite)';
+	@override String get recovery_import_sqlite_confirm_title => 'SQLite 데이터베이스 복원?';
+	@override String get recovery_import_sqlite_confirm_body => '이렇게 하면 현재 로컬 사용자 데이터베이스(user_data.sqlite)가 선택한 파일로 완전히 대체됩니다. 이전에 자동으로 백업이 생성됩니다.';
+	@override String get recovery_import_sqlite_success => 'SQLite 데이터베이스가 성공적으로 복원되었습니다';
+	@override String get recovery_import_sqlite_invalid => '잘못되었거나 손상된 PokéVault SQLite 파일.';
+	@override String get recovery_import_sqlite_failed => 'SQLite 가져오기 실패';
+	@override String get backup_import_sqlite_title => 'SQLite 데이터베이스 가져오기 (.sqlite)';
+	@override String get backup_import_sqlite_sub => '로컬 user_data.sqlite를 .sqlite 백업에서 복원하기';
 }
 
 // Path: cli_api
@@ -5403,6 +5411,14 @@ extension on TranslationsKo {
 			'recovery_export_db_not_found' => '로컬 사용자 데이터베이스(user_data.sqlite)를 찾을 수 없습니다.',
 			'backup_export_sqlite_title' => 'SQLite 데이터베이스 내보내기 (.sqlite)',
 			'backup_export_sqlite_sub' => '로컬 user_data.sqlite의 직접 1:1 복사본을 백업',
+			'recovery_import_sqlite_button' => 'SQLite 데이터베이스 복원 (.sqlite)',
+			'recovery_import_sqlite_confirm_title' => 'SQLite 데이터베이스 복원?',
+			'recovery_import_sqlite_confirm_body' => '이렇게 하면 현재 로컬 사용자 데이터베이스(user_data.sqlite)가 선택한 파일로 완전히 대체됩니다. 이전에 자동으로 백업이 생성됩니다.',
+			'recovery_import_sqlite_success' => 'SQLite 데이터베이스가 성공적으로 복원되었습니다',
+			'recovery_import_sqlite_invalid' => '잘못되었거나 손상된 PokéVault SQLite 파일.',
+			'recovery_import_sqlite_failed' => 'SQLite 가져오기 실패',
+			'backup_import_sqlite_title' => 'SQLite 데이터베이스 가져오기 (.sqlite)',
+			'backup_import_sqlite_sub' => '로컬 user_data.sqlite를 .sqlite 백업에서 복원하기',
 			_ => null,
 		};
 	}

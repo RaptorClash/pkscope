@@ -2681,6 +2681,14 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_export_db_not_found => 'ローカルユーザーデータベース（user_data.sqlite）が見つかりません。';
 	@override String get backup_export_sqlite_title => 'SQLiteデータベースをエクスポート (.sqlite)';
 	@override String get backup_export_sqlite_sub => 'ローカルの user_data.sqlite の1:1直接コピーをバックアップ';
+	@override String get recovery_import_sqlite_button => 'SQLiteデータベースを復元する (.sqlite)';
+	@override String get recovery_import_sqlite_confirm_title => 'SQLiteデータベースを復元しますか？';
+	@override String get recovery_import_sqlite_confirm_body => 'これにより、現在のローカルユーザーデータベース（user_data.sqlite）が選択したファイルで完全に置き換えられます。その前に自動的にバックアップが作成されます。';
+	@override String get recovery_import_sqlite_success => 'SQLiteデータベースが正常に復元されました';
+	@override String get recovery_import_sqlite_invalid => '無効または破損した PokéVault SQLite ファイル。';
+	@override String get recovery_import_sqlite_failed => 'SQLiteのインポートに失敗しました';
+	@override String get backup_import_sqlite_title => 'SQLiteデータベースをインポートする（.sqlite）';
+	@override String get backup_import_sqlite_sub => 'ローカル user_data.sqlite を .sqlite バックアップから復元する';
 }
 
 // Path: cli_api
@@ -5403,6 +5411,14 @@ extension on TranslationsJa {
 			'recovery_export_db_not_found' => 'ローカルユーザーデータベース（user_data.sqlite）が見つかりません。',
 			'backup_export_sqlite_title' => 'SQLiteデータベースをエクスポート (.sqlite)',
 			'backup_export_sqlite_sub' => 'ローカルの user_data.sqlite の1:1直接コピーをバックアップ',
+			'recovery_import_sqlite_button' => 'SQLiteデータベースを復元する (.sqlite)',
+			'recovery_import_sqlite_confirm_title' => 'SQLiteデータベースを復元しますか？',
+			'recovery_import_sqlite_confirm_body' => 'これにより、現在のローカルユーザーデータベース（user_data.sqlite）が選択したファイルで完全に置き換えられます。その前に自動的にバックアップが作成されます。',
+			'recovery_import_sqlite_success' => 'SQLiteデータベースが正常に復元されました',
+			'recovery_import_sqlite_invalid' => '無効または破損した PokéVault SQLite ファイル。',
+			'recovery_import_sqlite_failed' => 'SQLiteのインポートに失敗しました',
+			'backup_import_sqlite_title' => 'SQLiteデータベースをインポートする（.sqlite）',
+			'backup_import_sqlite_sub' => 'ローカル user_data.sqlite を .sqlite バックアップから復元する',
 			_ => null,
 		};
 	}

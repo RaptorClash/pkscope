@@ -716,7 +716,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get type_steel => 'Acero';
 	@override String get type_fairy => 'Hada';
 	@override String type_past_until_gen({required Object gen}) => 'Hasta Gen ${gen}:';
-	@override String type_past_gen({required Object gen}) => 'Gen ${gen}:';
+	@override String type_past_gen({required Object gen}) => 'Gén ${gen}:';
 	@override String get caught_status => 'Estado capturado';
 	@override String get mark_as_caught => 'Marcar como capturado';
 	@override String get catch_calculator_title => 'Calculadora de tasa de captura';
@@ -2681,6 +2681,14 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_export_db_not_found => 'No se encontró la base de datos de usuarios local (user_data.sqlite).';
 	@override String get backup_export_sqlite_title => 'Exportar base de datos SQLite (.sqlite)';
 	@override String get backup_export_sqlite_sub => 'Hacer una copia directa 1:1 del user_data.sqlite local';
+	@override String get recovery_import_sqlite_button => 'Restaurar base de datos SQLite (.sqlite)';
+	@override String get recovery_import_sqlite_confirm_title => '¿Restaurar base de datos SQLite?';
+	@override String get recovery_import_sqlite_confirm_body => 'Esto reemplaza completamente tu base de datos de usuarios local actual (user_data.sqlite) con el archivo seleccionado. Antes se creará automáticamente una copia de seguridad de seguridad.';
+	@override String get recovery_import_sqlite_success => 'Base de datos SQLite restaurada con éxito';
+	@override String get recovery_import_sqlite_invalid => 'Archivo PokéVault-SQLite inválido o dañado.';
+	@override String get recovery_import_sqlite_failed => 'Importación de SQLite fallida';
+	@override String get backup_import_sqlite_title => 'Importar base de datos SQLite (.sqlite)';
+	@override String get backup_import_sqlite_sub => 'Restaurar user_data.sqlite local desde una copia de seguridad .sqlite';
 }
 
 // Path: cli_api
@@ -3405,7 +3413,7 @@ extension on TranslationsEs {
 			'type_steel' => 'Acero',
 			'type_fairy' => 'Hada',
 			'type_past_until_gen' => ({required Object gen}) => 'Hasta Gen ${gen}:',
-			'type_past_gen' => ({required Object gen}) => 'Gen ${gen}:',
+			'type_past_gen' => ({required Object gen}) => 'Gén ${gen}:',
 			'caught_status' => 'Estado capturado',
 			'mark_as_caught' => 'Marcar como capturado',
 			'catch_calculator_title' => 'Calculadora de tasa de captura',
@@ -5403,6 +5411,14 @@ extension on TranslationsEs {
 			'recovery_export_db_not_found' => 'No se encontró la base de datos de usuarios local (user_data.sqlite).',
 			'backup_export_sqlite_title' => 'Exportar base de datos SQLite (.sqlite)',
 			'backup_export_sqlite_sub' => 'Hacer una copia directa 1:1 del user_data.sqlite local',
+			'recovery_import_sqlite_button' => 'Restaurar base de datos SQLite (.sqlite)',
+			'recovery_import_sqlite_confirm_title' => '¿Restaurar base de datos SQLite?',
+			'recovery_import_sqlite_confirm_body' => 'Esto reemplaza completamente tu base de datos de usuarios local actual (user_data.sqlite) con el archivo seleccionado. Antes se creará automáticamente una copia de seguridad de seguridad.',
+			'recovery_import_sqlite_success' => 'Base de datos SQLite restaurada con éxito',
+			'recovery_import_sqlite_invalid' => 'Archivo PokéVault-SQLite inválido o dañado.',
+			'recovery_import_sqlite_failed' => 'Importación de SQLite fallida',
+			'backup_import_sqlite_title' => 'Importar base de datos SQLite (.sqlite)',
+			'backup_import_sqlite_sub' => 'Restaurar user_data.sqlite local desde una copia de seguridad .sqlite',
 			_ => null,
 		};
 	}

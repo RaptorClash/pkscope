@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,6 +19,8 @@ enum _RecoveryStatusKind {
   dbResetFailed,
   exportDone,
   exportFailed,
+  importDone,
+  importFailed,
 }
 
 /// Standalone recovery screen shown when app or database initialization fails,
@@ -30,13 +33,14 @@ enum _RecoveryStatusKind {
 class UpdateRecoveryScreen extends StatefulWidget {
   final String errorMessage;
   final Future<void> Function()? onRetry;
-  final VoidCallback? onContinueNormally;
+  final FutureOr<void> Function()? onContinueNormally;
   final bool showBackButton;
   final Future<UpdateInfo?> Function()? checkForUpdateOverride;
   final WidgetBuilder? downgradeScreenBuilder;
   final Future<void> Function()? onResetBundledDbOverride;
   final Future<String?> Function()? exportJsonOverride;
   final Future<String?> Function()? exportSqliteOverride;
+  final Future<String?> Function()? importSqliteOverride;
 
   const UpdateRecoveryScreen({
     super.key,
@@ -49,6 +53,7 @@ class UpdateRecoveryScreen extends StatefulWidget {
     this.onResetBundledDbOverride,
     this.exportJsonOverride,
     this.exportSqliteOverride,
+    this.importSqliteOverride,
   });
 
   @override
@@ -60,11 +65,21 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
   bool _isRetrying = false;
   bool _isResettingDb = false;
   bool _isExporting = false;
+  bool _isImporting = false;
+  bool _isContinuing = false;
   _RecoveryStatusKind _statusKind = _RecoveryStatusKind.none;
   String? _statusDetail;
 
+  bool get _isBusy =>
+      _isCheckingUpdate ||
+      _isResettingDb ||
+      _isRetrying ||
+      _isExporting ||
+      _isImporting ||
+      _isContinuing;
+
   Future<void> _handleCheckForUpdates() async {
-    if (_isCheckingUpdate) return;
+    if (_isBusy) return;
     setState(() {
       _isCheckingUpdate = true;
       _statusKind = _RecoveryStatusKind.none;
@@ -96,13 +111,26 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
 
   Future<void> _handleRetry() async {
     final onRetry = widget.onRetry;
-    if (onRetry == null || _isRetrying || _isResettingDb) return;
+    if (onRetry == null || _isBusy) return;
     setState(() => _isRetrying = true);
     try {
       await onRetry();
     } finally {
       if (mounted) {
         setState(() => _isRetrying = false);
+      }
+    }
+  }
+
+  Future<void> _handleContinueNormally() async {
+    final onContinue = widget.onContinueNormally;
+    if (onContinue == null || _isBusy) return;
+    setState(() => _isContinuing = true);
+    try {
+      await onContinue();
+    } finally {
+      if (mounted) {
+        setState(() => _isContinuing = false);
       }
     }
   }
@@ -114,7 +142,7 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
   }
 
   Future<void> _handleResetBundledDb() async {
-    if (_isResettingDb || _isRetrying || _isExporting || kIsWeb) return;
+    if (_isBusy || kIsWeb) return;
     setState(() {
       _isResettingDb = true;
       _statusKind = _RecoveryStatusKind.none;
@@ -141,7 +169,7 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
   }
 
   Future<void> _handleExportDatabase(Translations tr) async {
-    if (_isExporting || _isResettingDb || _isRetrying) return;
+    if (_isBusy) return;
     final bool canExportSqlite = !kIsWeb || widget.exportSqliteOverride != null;
 
     final format = await showDialog<String>(
@@ -250,11 +278,84 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
         _statusKind = _RecoveryStatusKind.exportDone;
         _statusDetail = exportedPath;
       });
+    } on UserDatabaseNotFoundException {
+      if (!mounted) return;
+      setState(() {
+        _isExporting = false;
+        _statusKind = _RecoveryStatusKind.exportFailed;
+        _statusDetail = tr.recovery_export_db_not_found;
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _isExporting = false;
         _statusKind = _RecoveryStatusKind.exportFailed;
+        _statusDetail = e.toString();
+      });
+    }
+  }
+
+  Future<void> _handleImportSqlite(Translations tr) async {
+    if (_isBusy || (kIsWeb && widget.importSqliteOverride == null)) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(tr.recovery_import_sqlite_confirm_title),
+        content: Text(tr.recovery_import_sqlite_confirm_body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(tr.cancel),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(tr.backup_restore_confirm_btn),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || confirmed != true) return;
+
+    setState(() {
+      _isImporting = true;
+      _statusKind = _RecoveryStatusKind.none;
+      _statusDetail = null;
+    });
+
+    try {
+      final importedName = widget.importSqliteOverride != null
+          ? await widget.importSqliteOverride!()
+          : await DexStorageService.importRawSqliteDatabase(
+              showNotifications: false,
+            );
+      if (!mounted) return;
+      if (importedName == null) {
+        setState(() => _isImporting = false);
+        return;
+      }
+      setState(() {
+        _isImporting = false;
+        _statusKind = _RecoveryStatusKind.importDone;
+        _statusDetail = importedName;
+      });
+    } on InvalidSqliteBackupException {
+      if (!mounted) return;
+      setState(() {
+        _isImporting = false;
+        _statusKind = _RecoveryStatusKind.importFailed;
+        _statusDetail = tr.recovery_import_sqlite_invalid;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isImporting = false;
+        _statusKind = _RecoveryStatusKind.importFailed;
         _statusDetail = e.toString();
       });
     }
@@ -284,16 +385,28 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
             : tr.recovery_export_success,
       _RecoveryStatusKind.exportFailed =>
         _statusDetail != null && _statusDetail!.isNotEmpty
-            ? '${tr.recovery_export_failed}: $_statusDetail'
+            ? (_statusDetail == tr.recovery_export_db_not_found
+                ? _statusDetail!
+                : '${tr.recovery_export_failed}: $_statusDetail')
             : tr.recovery_export_failed,
+      _RecoveryStatusKind.importDone =>
+        _statusDetail != null && _statusDetail!.isNotEmpty
+            ? '${tr.recovery_import_sqlite_success}: $_statusDetail'
+            : tr.recovery_import_sqlite_success,
+      _RecoveryStatusKind.importFailed =>
+        _statusDetail != null && _statusDetail!.isNotEmpty
+            ? (_statusDetail == tr.recovery_import_sqlite_invalid
+                ? _statusDetail!
+                : '${tr.recovery_import_sqlite_failed}: $_statusDetail')
+            : tr.recovery_import_sqlite_failed,
     };
     final bool isErrorBanner =
         _statusKind == _RecoveryStatusKind.checkFailed ||
         _statusKind == _RecoveryStatusKind.noUpdate ||
         _statusKind == _RecoveryStatusKind.dbResetFailed ||
-        _statusKind == _RecoveryStatusKind.exportFailed;
-    final bool isBusy =
-        _isCheckingUpdate || _isResettingDb || _isRetrying || _isExporting;
+        _statusKind == _RecoveryStatusKind.exportFailed ||
+        _statusKind == _RecoveryStatusKind.importFailed;
+    final bool isBusy = _isBusy;
     final bool showAppBar =
         widget.showBackButton && Navigator.of(context).canPop();
 
@@ -436,6 +549,37 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
                       ),
                     ),
                   ),
+                  if (!kIsWeb || widget.importSqliteOverride != null) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        key: const Key('recovery_import_sqlite_btn'),
+                        onPressed: isBusy
+                            ? null
+                            : () => _handleImportSqlite(tr),
+                        icon: _isImporting
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.restore_page_rounded),
+                        label: Text(
+                          tr.recovery_import_sqlite_button,
+                          textAlign: TextAlign.center,
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                   if (!kIsWeb) ...[
                     const SizedBox(height: 12),
                     SizedBox(
@@ -489,8 +633,14 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
                     SizedBox(
                       width: double.infinity,
                       child: TextButton.icon(
-                        onPressed: isBusy ? null : widget.onContinueNormally,
-                        icon: const Icon(Icons.play_arrow_rounded),
+                        onPressed: isBusy ? null : _handleContinueNormally,
+                        icon: _isContinuing
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.play_arrow_rounded),
                         label: Text(
                           tr.recovery_continue_normally,
                           textAlign: TextAlign.center,

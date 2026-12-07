@@ -2681,6 +2681,14 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_export_db_not_found => 'Nie znaleziono lokalnej bazy danych użytkowników (user_data.sqlite).';
 	@override String get backup_export_sqlite_title => 'Eksportować bazę danych SQLite (.sqlite)';
 	@override String get backup_export_sqlite_sub => 'Wykonać bezpośrednią kopię 1:1 lokalnego pliku user_data.sqlite';
+	@override String get recovery_import_sqlite_button => 'Przywróć bazę danych SQLite (.sqlite)';
+	@override String get recovery_import_sqlite_confirm_title => 'Przywrócić bazę danych SQLite?';
+	@override String get recovery_import_sqlite_confirm_body => 'To całkowicie zastępuje twoją aktualną lokalną bazę danych użytkowników (user_data.sqlite) wybranym plikiem. Przedtem automatycznie zostanie utworzona kopia zapasowa.';
+	@override String get recovery_import_sqlite_success => 'Baza danych SQLite została pomyślnie przywrócona';
+	@override String get recovery_import_sqlite_invalid => 'Nieprawidłowy lub uszkodzony plik PokéVault SQLite.';
+	@override String get recovery_import_sqlite_failed => 'Import SQLite nie powiódł się';
+	@override String get backup_import_sqlite_title => 'Importuj bazę danych SQLite (.sqlite)';
+	@override String get backup_import_sqlite_sub => 'Przywracanie lokalnego pliku user_data.sqlite z kopii zapasowej .sqlite';
 }
 
 // Path: cli_api
@@ -5403,6 +5411,14 @@ extension on TranslationsPl {
 			'recovery_export_db_not_found' => 'Nie znaleziono lokalnej bazy danych użytkowników (user_data.sqlite).',
 			'backup_export_sqlite_title' => 'Eksportować bazę danych SQLite (.sqlite)',
 			'backup_export_sqlite_sub' => 'Wykonać bezpośrednią kopię 1:1 lokalnego pliku user_data.sqlite',
+			'recovery_import_sqlite_button' => 'Przywróć bazę danych SQLite (.sqlite)',
+			'recovery_import_sqlite_confirm_title' => 'Przywrócić bazę danych SQLite?',
+			'recovery_import_sqlite_confirm_body' => 'To całkowicie zastępuje twoją aktualną lokalną bazę danych użytkowników (user_data.sqlite) wybranym plikiem. Przedtem automatycznie zostanie utworzona kopia zapasowa.',
+			'recovery_import_sqlite_success' => 'Baza danych SQLite została pomyślnie przywrócona',
+			'recovery_import_sqlite_invalid' => 'Nieprawidłowy lub uszkodzony plik PokéVault SQLite.',
+			'recovery_import_sqlite_failed' => 'Import SQLite nie powiódł się',
+			'backup_import_sqlite_title' => 'Importuj bazę danych SQLite (.sqlite)',
+			'backup_import_sqlite_sub' => 'Przywracanie lokalnego pliku user_data.sqlite z kopii zapasowej .sqlite',
 			_ => null,
 		};
 	}

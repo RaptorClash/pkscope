@@ -25,25 +25,36 @@ import 'i18n/strings.g.dart';
 import 'package:flutter/services.dart';
 
 bool _isRecoveryRouteOpen = false;
+NavigatorState? _recoveryRouteNavigator;
 bool _fatalStartupRecoveryShown = false;
+bool _isInRecoveryMode = false;
 
 @visibleForTesting
 void resetRecoveryNavigatorStateForTesting() {
   _isRecoveryRouteOpen = false;
+  _recoveryRouteNavigator = null;
   _fatalStartupRecoveryShown = false;
+  _isInRecoveryMode = false;
 }
 
 /// Opens [UpdateRecoveryScreen] safely from anywhere using [appNavigatorKey],
 /// preventing duplicate stacked routes. Falls back to [InitErrorApp] if no
 /// navigator is mounted yet (e.g. a root widget crash).
-void openRecoveryScreenFromNavigator(String reason) {
-  final nav = appNavigatorKey.currentState;
+void openRecoveryScreenFromNavigator(
+  String reason, {
+  NavigatorState? fallbackNavigator,
+}) {
+  final nav = appNavigatorKey.currentState ?? fallbackNavigator;
   if (nav == null) {
+    _isInRecoveryMode = true;
     runApp(InitErrorApp(errorMessage: reason));
     return;
   }
-  if (_isRecoveryRouteOpen) return;
+  if (_isRecoveryRouteOpen && (_recoveryRouteNavigator?.mounted ?? false)) {
+    return;
+  }
   _isRecoveryRouteOpen = true;
+  _recoveryRouteNavigator = nav;
   nav
       .push(
         MaterialPageRoute(
@@ -55,6 +66,7 @@ void openRecoveryScreenFromNavigator(String reason) {
       )
       .whenComplete(() {
         _isRecoveryRouteOpen = false;
+        _recoveryRouteNavigator = null;
       });
 }
 
@@ -72,8 +84,10 @@ void main(List<String> args) async {
     debugPrint('Async Error: $error');
 
     if (!StartupGuardService.instance.isStartupComplete &&
-        !_fatalStartupRecoveryShown) {
+        !_fatalStartupRecoveryShown &&
+        !_isInRecoveryMode) {
       _fatalStartupRecoveryShown = true;
+      _isInRecoveryMode = true;
       runApp(InitErrorApp(errorMessage: '$error\n\n$stack'));
       return true;
     }
@@ -97,6 +111,12 @@ void main(List<String> args) async {
     }
 
     final prefs = await SharedPreferences.getInstance();
+    final savedLanguage = prefs.getString('language');
+    if (savedLanguage != null && savedLanguage.isNotEmpty) {
+      try {
+        LocaleSettings.setLocaleRawSync(savedLanguage);
+      } catch (_) {}
+    }
 
     PaintingBinding.instance.imageCache.maximumSize = 250;
     PaintingBinding.instance.imageCache.maximumSizeBytes = 1024 * 1024 * 60;
@@ -112,6 +132,7 @@ void main(List<String> args) async {
     }
 
     if (recoveryReason != null) {
+      _isInRecoveryMode = true;
       runApp(
         InitErrorApp(
           errorMessage: recoveryReason,
@@ -129,11 +150,13 @@ void main(List<String> args) async {
     _launchNormalApp(prefs);
   } catch (e, stackTrace) {
     debugPrint('Fataler Init-Fehler: $e\n$stackTrace');
+    _isInRecoveryMode = true;
     runApp(InitErrorApp(errorMessage: e.toString()));
   }
 }
 
 void _launchNormalApp(SharedPreferences prefs) {
+  _isInRecoveryMode = false;
   runApp(
     TranslationProvider(
       child: MultiProvider(
@@ -172,12 +195,26 @@ class _PokedexAppState extends State<PokedexApp> {
   @override
   void initState() {
     super.initState();
+    StartupGuardService.instance.registerAndroidRecoveryListener(() {
+      openRecoveryScreenFromNavigator(t.recovery_manual_reason);
+    });
     _appLifecycleListener = AppLifecycleListener(
+      onResume: () {
+        unawaited(_checkPendingAndroidRecoveryShortcut());
+      },
       onExitRequested: () async {
         await LocalApiLifecycle.instance.stop();
         return AppExitResponse.exit;
       },
     );
+  }
+
+  Future<void> _checkPendingAndroidRecoveryShortcut() async {
+    final shouldOpen = await StartupGuardService.instance
+        .consumeAndroidRecoveryShortcut();
+    if (shouldOpen && mounted) {
+      openRecoveryScreenFromNavigator(t.recovery_manual_reason);
+    }
   }
 
   @override
@@ -202,6 +239,7 @@ class _PokedexAppState extends State<PokedexApp> {
 
   @override
   void dispose() {
+    StartupGuardService.instance.clearAndroidRecoveryListener();
     _appLifecycleListener?.dispose();
     LocalApiLifecycle.instance.stop();
     super.dispose();
@@ -332,7 +370,7 @@ class AppScrollBehavior extends MaterialScrollBehavior {
 
 class InitErrorApp extends StatelessWidget {
   final String errorMessage;
-  final VoidCallback? onContinueNormally;
+  final FutureOr<void> Function()? onContinueNormally;
 
   const InitErrorApp({
     super.key,
@@ -342,15 +380,30 @@ class InitErrorApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      scaffoldMessengerKey: NotificationHelper.scaffoldMessengerKey,
-      theme: ThemeData.light(useMaterial3: true),
-      darkTheme: ThemeData.dark(useMaterial3: true),
-      themeMode: ThemeMode.system,
-      home: UpdateRecoveryScreen(
-        errorMessage: errorMessage,
-        onContinueNormally: onContinueNormally,
+    return TranslationProvider(
+      child: Builder(
+        builder: (context) {
+          Locale? appLocale;
+          try {
+            appLocale = TranslationProvider.of(context).flutterLocale;
+          } catch (_) {
+            appLocale = LocaleSettings.currentLocale.flutterLocale;
+          }
+          return MaterialApp(
+            debugShowCheckedModeBanner: false,
+            locale: appLocale,
+            supportedLocales: AppLocaleUtils.supportedLocales,
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            scaffoldMessengerKey: NotificationHelper.scaffoldMessengerKey,
+            theme: ThemeData.light(useMaterial3: true),
+            darkTheme: ThemeData.dark(useMaterial3: true),
+            themeMode: ThemeMode.system,
+            home: UpdateRecoveryScreen(
+              errorMessage: errorMessage,
+              onContinueNormally: onContinueNormally,
+            ),
+          );
+        },
       ),
     );
   }
@@ -367,6 +420,13 @@ class RecoveryErrorWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final exceptionText = details.exceptionAsString();
+    final brightness =
+        MediaQuery.maybePlatformBrightnessOf(context) ?? Brightness.dark;
+    final bool isDark = brightness == Brightness.dark;
+    final Color cardBgColor =
+        isDark ? const Color(0xFF2B1416) : const Color(0xFFFFF5F5);
+    final Color textColor = isDark ? Colors.white : const Color(0xFF1C1B1F);
+
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Material(
@@ -379,9 +439,9 @@ class RecoveryErrorWidget extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.red.shade900.withValues(alpha: 0.12),
+                  color: cardBgColor,
                   border: Border.all(
-                    color: Colors.redAccent.withValues(alpha: 0.6),
+                    color: Colors.redAccent.withValues(alpha: 0.75),
                   ),
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -399,9 +459,10 @@ class RecoveryErrorWidget extends StatelessWidget {
                         Expanded(
                           child: Text(
                             t.recovery_widget_error_title,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
+                              color: textColor,
                             ),
                           ),
                         ),
@@ -412,7 +473,7 @@ class RecoveryErrorWidget extends StatelessWidget {
                       exceptionText,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12),
+                      style: TextStyle(fontSize: 12, color: textColor),
                     ),
                     const SizedBox(height: 12),
                     ElevatedButton.icon(

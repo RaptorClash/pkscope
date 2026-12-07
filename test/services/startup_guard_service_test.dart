@@ -124,5 +124,35 @@ void main() {
       );
       expect(timeoutResult, isFalse);
     });
+
+    test('warm-start listener triggers callback on openRecovery and stops after clear', () async {
+      final guard = StartupGuardService.instance;
+      var callCount = 0;
+
+      guard.registerAndroidRecoveryListener(
+        () => callCount++,
+        isAndroidOverride: true,
+      );
+      addTearDown(guard.clearAndroidRecoveryListener);
+
+      const codec = StandardMethodCodec();
+      await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .handlePlatformMessage(
+            StartupGuardService.recoveryChannel.name,
+            codec.encodeMethodCall(const MethodCall('openRecovery')),
+            (_) {},
+          );
+      expect(callCount, 1);
+
+      guard.clearAndroidRecoveryListener();
+
+      await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .handlePlatformMessage(
+            StartupGuardService.recoveryChannel.name,
+            codec.encodeMethodCall(const MethodCall('openRecovery')),
+            (_) {},
+          );
+      expect(callCount, 1);
+    });
   });
 }

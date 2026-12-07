@@ -233,7 +233,7 @@ void main() {
 
   group('SettingsScreen Core Tests', () {
     testWidgets('SettingsScreen renders AppBar, all sections, and package version', (tester) async {
-      tester.view.physicalSize = const Size(800, 3600);
+      tester.view.physicalSize = const Size(800, 4500);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 

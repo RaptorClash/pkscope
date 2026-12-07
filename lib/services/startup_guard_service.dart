@@ -20,9 +20,37 @@ class StartupGuardService {
   );
 
   bool _isStartupComplete = false;
+  VoidCallback? _androidRecoveryListener;
 
   /// Whether the app has reached a healthy initialized UI in the current run.
   bool get isStartupComplete => _isStartupComplete;
+
+  /// Registers a warm-start listener for native Android recovery shortcut
+  /// intents received via `onNewIntent` while the app is already running.
+  void registerAndroidRecoveryListener(
+    VoidCallback onRecoveryRequested, {
+    bool? isAndroidOverride,
+  }) {
+    final bool isAndroid =
+        isAndroidOverride ??
+        (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+    if (!isAndroid) return;
+
+    _androidRecoveryListener = onRecoveryRequested;
+    recoveryChannel.setMethodCallHandler((call) async {
+      if (call.method == 'openRecovery') {
+        unawaited(consumeAndroidRecoveryShortcut(isAndroidOverride: isAndroid));
+        _androidRecoveryListener?.call();
+      }
+      return null;
+    });
+  }
+
+  /// Removes the Android warm-start recovery shortcut listener.
+  void clearAndroidRecoveryListener() {
+    _androidRecoveryListener = null;
+    recoveryChannel.setMethodCallHandler(null);
+  }
 
   /// Returns `true` if [args] contains `--recovery` or `--safe-mode`.
   bool hasRecoveryCliFlag(List<String> args) {
@@ -111,5 +139,6 @@ class StartupGuardService {
   @visibleForTesting
   void resetForTesting() {
     _isStartupComplete = false;
+    clearAndroidRecoveryListener();
   }
 }

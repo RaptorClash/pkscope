@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../i18n/strings.g.dart';
+import '../../main.dart' show openRecoveryScreenFromNavigator;
 import '../../providers/dex_provider.dart';
 import '../../providers/tutorial_provider.dart';
 import '../../services/dex_storage_service.dart';
@@ -754,13 +755,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         OutlinedButton.icon(
                           key: const Key('startup_watchdog_recovery_btn'),
                           onPressed: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => UpdateRecoveryScreen(
-                                  errorMessage: t.recovery_startup_slow_hint,
-                                  showBackButton: true,
-                                ),
-                              ),
+                            openRecoveryScreenFromNavigator(
+                              t.recovery_startup_slow_hint,
+                              fallbackNavigator: Navigator.of(context),
                             );
                           },
                           icon: const Icon(Icons.health_and_safety_outlined),

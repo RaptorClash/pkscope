@@ -2673,5 +2673,13 @@
   "recovery_export_failed": "Datenbank-Export fehlgeschlagen",
   "recovery_export_db_not_found": "Keine lokale Benutzerdatenbank (user_data.sqlite) gefunden.",
   "backup_export_sqlite_title": "SQLite-Datenbank exportieren (.sqlite)",
-  "backup_export_sqlite_sub": "Direkte 1:1-Kopie der lokalen user_data.sqlite sichern"
+  "backup_export_sqlite_sub": "Direkte 1:1-Kopie der lokalen user_data.sqlite sichern",
+  "recovery_import_sqlite_button": "SQLite-Datenbank wiederherstellen (.sqlite)",
+  "recovery_import_sqlite_confirm_title": "SQLite-Datenbank wiederherstellen?",
+  "recovery_import_sqlite_confirm_body": "Dies ersetzt deine aktuelle lokale Benutzerdatenbank (user_data.sqlite) vollständig durch die gewählte Datei. Vorher wird automatisch ein Sicherheits-Backup angelegt.",
+  "recovery_import_sqlite_success": "SQLite-Datenbank erfolgreich wiederhergestellt",
+  "recovery_import_sqlite_invalid": "Ungültige oder beschädigte PokéVault-SQLite-Datei.",
+  "recovery_import_sqlite_failed": "SQLite-Import fehlgeschlagen",
+  "backup_import_sqlite_title": "SQLite-Datenbank importieren (.sqlite)",
+  "backup_import_sqlite_sub": "Lokale user_data.sqlite aus einer .sqlite-Sicherung wiederherstellen"
 }

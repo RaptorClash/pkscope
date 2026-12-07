@@ -15,6 +15,14 @@ import '../i18n/strings.g.dart';
 import 'database_path_helper.dart';
 import 'database_service.dart';
 
+export 'database_service.dart' show InvalidSqliteBackupException;
+
+/// Thrown when the local `user_data.sqlite` file does not exist during export.
+class UserDatabaseNotFoundException extends FileSystemException {
+  const UserDatabaseNotFoundException(String path)
+    : super('Local user database not found', path);
+}
+
 // Top-Level-Funktion für Isolate-Ausführung
 String _encodeJsonTask(Map<String, dynamic> data) {
   return jsonEncode(data);
@@ -106,14 +114,17 @@ class DexStorageService {
       successMessage: t.backup_success,
       androidSuccessMessage: t.backup_success_android,
       showNotifications: showNotifications,
+      useDesktopSaveDialog: true,
     );
-    return savedPath ?? fileName;
+    return savedPath;
   }
 
-  /// Exports a raw 1:1 copy of the local `user_data.sqlite` file.
+  /// Exports a consistent copy of the local `user_data.sqlite` file.
   ///
-  /// Works even when SQLite migrations or queries are broken. Returns the
-  /// written file path (or share identifier), or `null` if cancelled by user.
+  /// Uses a transactional `VACUUM INTO` snapshot when possible (capturing
+  /// uncommitted WAL pages without running migrations) and falls back to a raw
+  /// 1:1 file copy if the database is corrupted. Returns the written file path
+  /// (or share identifier), or `null` if cancelled by user.
   static Future<String?> exportRawSqliteDatabase({
     String? sourceDbPathOverride,
     Future<void> Function()? checkpointOverride,
@@ -124,11 +135,6 @@ class DexStorageService {
       throw UnsupportedError('Raw SQLite export is not supported on Web.');
     }
 
-    final checkpoint =
-        checkpointOverride ??
-        DatabaseService.instance.checkpointUserDatabaseForExport;
-    await checkpoint();
-
     final String dbPath =
         sourceDbPathOverride ??
         p.join(
@@ -137,13 +143,37 @@ class DexStorageService {
         );
     final sourceFile = File(dbPath);
     if (!await sourceFile.exists()) {
-      throw FileSystemException(
-        'Local user database not found',
-        dbPath,
-      );
+      throw UserDatabaseNotFoundException(dbPath);
     }
 
-    final Uint8List bytes = await sourceFile.readAsBytes();
+    final Uint8List bytes;
+    if (checkpointOverride != null) {
+      await checkpointOverride();
+      bytes = await sourceFile.readAsBytes();
+    } else {
+      final tempSnapshotPath = p.join(
+        Directory.systemTemp.path,
+        'pokevault_snapshot_${DateTime.now().microsecondsSinceEpoch}.sqlite',
+      );
+      try {
+        final snapshotOk = await DatabaseService.instance
+            .exportUserDatabaseSnapshot(dbPath, tempSnapshotPath);
+        if (snapshotOk) {
+          bytes = await File(tempSnapshotPath).readAsBytes();
+        } else {
+          await DatabaseService.instance.checkpointUserDatabaseForExport();
+          bytes = await sourceFile.readAsBytes();
+        }
+      } finally {
+        try {
+          final tempFile = File(tempSnapshotPath);
+          if (await tempFile.exists()) {
+            await tempFile.delete();
+          }
+        } catch (_) {}
+      }
+    }
+
     final String dateString = DateTime.now().toIso8601String().split('T')[0];
     final String timestamp = DateTime.now().millisecondsSinceEpoch.toString();
     final String fileName = 'pokevault_user_data_${dateString}_$timestamp.sqlite';
@@ -162,6 +192,74 @@ class DexStorageService {
       showNotifications: showNotifications,
     );
     return savedPath;
+  }
+
+  /// Opens a file picker for a `.sqlite` / `.db` backup, validates its format
+  /// and PokéVault schema, and replaces the local `user_data.sqlite` safely.
+  ///
+  /// Returns the selected file name/path, or `null` if cancelled.
+  static Future<String?> importRawSqliteDatabase({
+    String? sourceFilePathOverride,
+    String? targetDbPathOverride,
+    Future<void> Function()? reopenOverride,
+    bool showNotifications = true,
+  }) async {
+    if (kIsWeb && sourceFilePathOverride == null) {
+      throw UnsupportedError('Raw SQLite import is not supported on Web.');
+    }
+
+    String? tempPickedCopyPath;
+    final String sourcePath;
+    final String displayName;
+
+    if (sourceFilePathOverride != null) {
+      sourcePath = sourceFilePathOverride;
+      displayName = p.basename(sourceFilePathOverride);
+    } else {
+      const typeGroup = XTypeGroup(
+        label: 'SQLite Database',
+        extensions: ['sqlite', 'db'],
+      );
+      final XFile? picked = await openFile(acceptedTypeGroups: [typeGroup]);
+      if (picked == null) return null;
+
+      displayName = picked.name.isNotEmpty
+          ? picked.name
+          : picked.path.split(RegExp(r'[/\\]')).last;
+
+      if (picked.path.isNotEmpty && await File(picked.path).exists()) {
+        sourcePath = picked.path;
+      } else {
+        final bytes = await picked.readAsBytes();
+        tempPickedCopyPath = p.join(
+          Directory.systemTemp.path,
+          'pokevault_import_${DateTime.now().microsecondsSinceEpoch}.sqlite',
+        );
+        await File(tempPickedCopyPath).writeAsBytes(bytes, flush: true);
+        sourcePath = tempPickedCopyPath;
+      }
+    }
+
+    try {
+      await DatabaseService.instance.replaceUserDatabaseFromFile(
+        sourcePath,
+        targetDbPathOverride: targetDbPathOverride,
+        reopenOverride: reopenOverride,
+      );
+      if (showNotifications) {
+        NotificationHelper.showSuccess(t.recovery_import_sqlite_success);
+      }
+      return displayName;
+    } finally {
+      if (tempPickedCopyPath != null) {
+        try {
+          final tempFile = File(tempPickedCopyPath);
+          if (await tempFile.exists()) {
+            await tempFile.delete();
+          }
+        } catch (_) {}
+      }
+    }
   }
 
   /// Builds a clean, self-contained [DexBundleExportData] containing only the items
@@ -320,6 +418,7 @@ class DexStorageService {
     required String successMessage,
     required String androidSuccessMessage,
     bool showNotifications = true,
+    bool useDesktopSaveDialog = false,
   }) async {
     if (kIsWeb) {
       final bytes = utf8.encode(jsonString);
@@ -342,6 +441,24 @@ class DexStorageService {
         Platform.isWindows || Platform.isLinux || Platform.isMacOS;
 
     if (isDesktop) {
+      if (useDesktopSaveDialog) {
+        final saveLocation = await getSaveLocation(
+          suggestedName: fileName,
+          acceptedTypeGroups: const [
+            XTypeGroup(label: 'JSON Backup', extensions: ['json']),
+          ],
+        );
+        if (saveLocation == null) {
+          return null;
+        }
+        final file = File(saveLocation.path);
+        await file.writeAsString(jsonString);
+        if (showNotifications) {
+          NotificationHelper.showSuccess('$successMessage\n${file.path}');
+        }
+        return file.path;
+      }
+
       Directory? directory = await getDownloadsDirectory();
       directory ??= await getApplicationDocumentsDirectory();
       final file = File(p.join(directory.path, fileName));

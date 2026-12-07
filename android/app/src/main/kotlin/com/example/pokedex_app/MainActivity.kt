@@ -13,6 +13,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private var pendingRecoveryLaunch: Boolean = false
+    private var recoveryChannel: MethodChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -23,6 +24,9 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleRecoveryIntent(intent)
+        if (intent.action == ACTION_RECOVERY) {
+            recoveryChannel?.invokeMethod("openRecovery", null)
+        }
     }
 
     private fun handleRecoveryIntent(intent: Intent?) {
@@ -33,17 +37,19 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(
+        recoveryChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             RECOVERY_CHANNEL
-        ).setMethodCallHandler { call, result ->
-            when (call.method) {
-                "consumeRecoveryLaunch" -> {
-                    val launchRecovery = pendingRecoveryLaunch
-                    pendingRecoveryLaunch = false
-                    result.success(launchRecovery)
+        ).also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "consumeRecoveryLaunch" -> {
+                        val launchRecovery = pendingRecoveryLaunch
+                        pendingRecoveryLaunch = false
+                        result.success(launchRecovery)
+                    }
+                    else -> result.notImplemented()
                 }
-                else -> result.notImplemented()
             }
         }
     }

@@ -24,11 +24,16 @@ void main() {
     LocaleSettings.setLocaleSync(AppLocale.de);
     tempDir = Directory.systemTemp.createTempSync('pokevault_sqlite_export_');
     DatabasePathHelper.overrideCurrentDirectory = tempDir;
+    DatabasePathHelper.overrideExecutablePath = p.join(tempDir.path, 'pokevault.exe');
+    DatabasePathHelper.overrideDocumentsDirectory = Directory(p.join(tempDir.path, 'docs'));
     DatabasePathHelper.overrideIsDesktop = true;
+    DatabaseService.resetMigrationForTesting();
   });
 
-  tearDown(() {
+  tearDown(() async {
+    await DatabaseService.instance.closeUserDatabase();
     DatabaseService.setUserDatabaseForTesting(null);
+    DatabaseService.resetMigrationForTesting();
     DatabasePathHelper.resetOverrides();
     if (tempDir.existsSync()) {
       tempDir.deleteSync(recursive: true);
@@ -83,7 +88,7 @@ void main() {
       expect(resultPath, isNull);
     });
 
-    test('throws FileSystemException when user_data.sqlite does not exist', () async {
+    test('throws UserDatabaseNotFoundException when user_data.sqlite does not exist', () async {
       final missingPath = p.join(tempDir.path, 'non_existent_user_data.sqlite');
 
       await expectLater(
@@ -92,12 +97,123 @@ void main() {
           checkpointOverride: () async {},
           showNotifications: false,
         ),
-        throwsA(isA<FileSystemException>()),
+        throwsA(
+          allOf(
+            isA<UserDatabaseNotFoundException>(),
+            isA<FileSystemException>(),
+          ),
+        ),
       );
+    });
+
+    test('exports uncommitted WAL data cleanly even when DatabaseService._userDatabase is null (cold recovery)', () async {
+      final dbPath = p.join(tempDir.path, 'wal_user_data.sqlite');
+      final db = await databaseFactory.openDatabase(
+        dbPath,
+        options: OpenDatabaseOptions(
+          version: 13,
+          singleInstance: false,
+          onCreate: DatabaseService.createUserDataTables,
+          onOpen: (d) async {
+            await d.rawQuery('PRAGMA journal_mode = WAL;');
+            await d.rawQuery('PRAGMA wal_autocheckpoint = 0;');
+          },
+        ),
+      );
+
+      await db.insert('user_dexes', {
+        'id': 'wal_dex_1',
+        'title': 'WAL Uncheckpointed Dex',
+        'region': 'national',
+        'include_genders': 0,
+        'include_regional': 1,
+        'include_mega': 0,
+        'include_gmax': 0,
+        'include_other': 0,
+        'is_shiny_dex': 0,
+      });
+
+      // Keep DatabaseService._userDatabase null (simulates cold-start recovery mode)
+      DatabaseService.setUserDatabaseForTesting(null);
+
+      final exportedPath = await DexStorageService.exportRawSqliteDatabase(
+        sourceDbPathOverride: dbPath,
+        saveOverride: (suggestedName, bytes) async {
+          final exportDir = Directory(p.join(tempDir.path, 'exported'))
+            ..createSync(recursive: true);
+          final outFile = File(p.join(exportDir.path, suggestedName));
+          await outFile.writeAsBytes(bytes, flush: true);
+          return outFile.path;
+        },
+        showNotifications: false,
+      );
+
+      await db.close();
+
+      expect(exportedPath, isNotNull);
+      final verifyDb = await databaseFactory.openDatabase(
+        exportedPath!,
+        options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
+      );
+      try {
+        final rows = await verifyDb.query(
+          'user_dexes',
+          where: 'id = ?',
+          whereArgs: ['wal_dex_1'],
+        );
+        expect(rows, hasLength(1));
+        expect(rows.first['title'], 'WAL Uncheckpointed Dex');
+      } finally {
+        await verifyDb.close();
+      }
+    });
+
+    test('falls back to raw 1:1 byte copy when database file is corrupted', () async {
+      final corruptFile = File(p.join(tempDir.path, 'corrupt_user_data.sqlite'));
+      final garbageBytes = Uint8List.fromList([0xDE, 0xAD, 0xBE, 0xEF, 1, 2, 3, 4]);
+      await corruptFile.writeAsBytes(garbageBytes, flush: true);
+
+      Uint8List? exportedBytes;
+      final exportedPath = await DexStorageService.exportRawSqliteDatabase(
+        sourceDbPathOverride: corruptFile.path,
+        saveOverride: (suggestedName, bytes) async {
+          exportedBytes = bytes;
+          final out = File(p.join(tempDir.path, suggestedName));
+          await out.writeAsBytes(bytes, flush: true);
+          return out.path;
+        },
+        showNotifications: false,
+      );
+
+      expect(exportedPath, isNotNull);
+      expect(exportedBytes, equals(garbageBytes));
     });
   });
 
   group('DexStorageService.exportJsonFromDatabaseService', () {
+    test('returns null when user cancels save dialog', () async {
+      final dbPath = p.join(tempDir.path, 'user_data.sqlite');
+      final db = await databaseFactory.openDatabase(
+        dbPath,
+        options: OpenDatabaseOptions(
+          version: 13,
+          singleInstance: false,
+          onCreate: DatabaseService.createUserDataTables,
+        ),
+      );
+      DatabaseService.setUserDatabaseForTesting(db);
+
+      final result = await DexStorageService.exportJsonFromDatabaseService(
+        saveOverride: (_, _) async => null,
+        showNotifications: false,
+      );
+
+      await db.close();
+      DatabaseService.setUserDatabaseForTesting(null);
+
+      expect(result, isNull);
+    });
+
     test('exports dexes, folders, structure, and shiny_hunts directly from DatabaseService without DexProvider', () async {
       final dbPath = p.join(tempDir.path, 'user_data.sqlite');
       final db = await databaseFactory.openDatabase(
@@ -151,6 +267,249 @@ void main() {
       expect(dexList, hasLength(1));
       expect((dexList.first as Map<String, dynamic>)['id'], 'recovery_dex_1');
       expect((decoded['structure'] as Map<String, dynamic>)['root'], ['recovery_dex_1']);
+    });
+  });
+
+  group('DexStorageService.importRawSqliteDatabase', () {
+    test('replaces active user_data.sqlite with valid backup and reloads data', () async {
+      final targetPath = await DatabasePathHelper.resolveDatabasePath('user_data.sqlite');
+      final currentDb = await databaseFactory.openDatabase(
+        targetPath,
+        options: OpenDatabaseOptions(
+          version: 13,
+          singleInstance: false,
+          onCreate: DatabaseService.createUserDataTables,
+        ),
+      );
+      await currentDb.insert('user_dexes', {
+        'id': 'old_dex',
+        'title': 'Old Local Dex',
+        'region': 'kanto',
+        'include_genders': 0,
+        'include_regional': 0,
+        'include_mega': 0,
+        'include_gmax': 0,
+        'include_other': 0,
+        'is_shiny_dex': 0,
+      });
+      await currentDb.close();
+
+      // Create valid backup DB with different data
+      final backupPath = p.join(tempDir.path, 'backup_restore.sqlite');
+      final backupDb = await databaseFactory.openDatabase(
+        backupPath,
+        options: OpenDatabaseOptions(
+          version: 13,
+          singleInstance: false,
+          onCreate: DatabaseService.createUserDataTables,
+        ),
+      );
+      await backupDb.insert('user_dexes', {
+        'id': 'restored_dex_1',
+        'title': 'Restored Dex From SQLite',
+        'region': 'national',
+        'include_genders': 0,
+        'include_regional': 1,
+        'include_mega': 0,
+        'include_gmax': 0,
+        'include_other': 0,
+        'is_shiny_dex': 0,
+      });
+      await backupDb.close();
+
+      final result = await DexStorageService.importRawSqliteDatabase(
+        sourceFilePathOverride: backupPath,
+        targetDbPathOverride: targetPath,
+        reopenOverride: () async {},
+        showNotifications: false,
+      );
+
+      expect(result, isNotNull);
+
+      final reopened = await databaseFactory.openDatabase(
+        targetPath,
+        options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
+      );
+      try {
+        final dexes = await reopened.query('user_dexes');
+        expect(dexes, hasLength(1));
+        expect(dexes.first['id'], 'restored_dex_1');
+        expect(dexes.first['title'], 'Restored Dex From SQLite');
+      } finally {
+        await reopened.close();
+      }
+    });
+
+    test('rejects non-SQLite garbage file with InvalidSqliteBackupException without overwriting target', () async {
+      final targetPath = p.join(tempDir.path, 'existing_user_data.sqlite');
+      final existingDb = await databaseFactory.openDatabase(
+        targetPath,
+        options: OpenDatabaseOptions(
+          version: 13,
+          singleInstance: false,
+          onCreate: DatabaseService.createUserDataTables,
+        ),
+      );
+      await existingDb.insert('user_dexes', {
+        'id': 'keep_me',
+        'title': 'Keep Me',
+        'region': 'kanto',
+        'include_genders': 0,
+        'include_regional': 0,
+        'include_mega': 0,
+        'include_gmax': 0,
+        'include_other': 0,
+        'is_shiny_dex': 0,
+      });
+      await existingDb.close();
+
+      final badFile = File(p.join(tempDir.path, 'not_a_db.sqlite'));
+      await badFile.writeAsString('definitely not a sqlite database');
+
+      await expectLater(
+        () => DexStorageService.importRawSqliteDatabase(
+          sourceFilePathOverride: badFile.path,
+          targetDbPathOverride: targetPath,
+          showNotifications: false,
+        ),
+        throwsA(isA<InvalidSqliteBackupException>()),
+      );
+
+      final checkDb = await databaseFactory.openDatabase(
+        targetPath,
+        options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
+      );
+      try {
+        final rows = await checkDb.query('user_dexes');
+        expect(rows.single['id'], 'keep_me');
+      } finally {
+        await checkDb.close();
+      }
+    });
+
+    test('rejects SQLite file missing PokéVault user tables (e.g. pokedex.sqlite) without overwriting target', () async {
+      final targetPath = p.join(tempDir.path, 'existing_user_data_2.sqlite');
+      final existingDb = await databaseFactory.openDatabase(
+        targetPath,
+        options: OpenDatabaseOptions(
+          version: 13,
+          singleInstance: false,
+          onCreate: DatabaseService.createUserDataTables,
+        ),
+      );
+      await existingDb.insert('user_dexes', {
+        'id': 'safe_dex',
+        'title': 'Safe Dex',
+        'region': 'johto',
+        'include_genders': 0,
+        'include_regional': 0,
+        'include_mega': 0,
+        'include_gmax': 0,
+        'include_other': 0,
+        'is_shiny_dex': 0,
+      });
+      await existingDb.close();
+
+      final foreignDbPath = p.join(tempDir.path, 'pokedex_other.sqlite');
+      final foreignDb = await databaseFactory.openDatabase(
+        foreignDbPath,
+        options: OpenDatabaseOptions(
+          version: 1,
+          singleInstance: false,
+          onCreate: (db, _) async {
+            await db.execute('CREATE TABLE pokemon (id INTEGER PRIMARY KEY, name TEXT);');
+          },
+        ),
+      );
+      await foreignDb.close();
+
+      await expectLater(
+        () => DexStorageService.importRawSqliteDatabase(
+          sourceFilePathOverride: foreignDbPath,
+          targetDbPathOverride: targetPath,
+          showNotifications: false,
+        ),
+        throwsA(isA<InvalidSqliteBackupException>()),
+      );
+
+      final checkDb = await databaseFactory.openDatabase(
+        targetPath,
+        options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
+      );
+      try {
+        final rows = await checkDb.query('user_dexes');
+        expect(rows.single['id'], 'safe_dex');
+      } finally {
+        await checkDb.close();
+      }
+    });
+
+    test('rolls back to original user_data.sqlite when reopening restored database fails', () async {
+      final targetPath = p.join(tempDir.path, 'rollback_target.sqlite');
+      final originalDb = await databaseFactory.openDatabase(
+        targetPath,
+        options: OpenDatabaseOptions(
+          version: 13,
+          singleInstance: false,
+          onCreate: DatabaseService.createUserDataTables,
+        ),
+      );
+      await originalDb.insert('user_dexes', {
+        'id': 'original_before_fail',
+        'title': 'Original Before Fail',
+        'region': 'hoenn',
+        'include_genders': 0,
+        'include_regional': 0,
+        'include_mega': 0,
+        'include_gmax': 0,
+        'include_other': 0,
+        'is_shiny_dex': 0,
+      });
+      await originalDb.close();
+
+      final candidatePath = p.join(tempDir.path, 'candidate.sqlite');
+      final candidateDb = await databaseFactory.openDatabase(
+        candidatePath,
+        options: OpenDatabaseOptions(
+          version: 13,
+          singleInstance: false,
+          onCreate: DatabaseService.createUserDataTables,
+        ),
+      );
+      await candidateDb.insert('user_dexes', {
+        'id': 'should_be_rolled_back',
+        'title': 'Rolled Back',
+        'region': 'sinnoh',
+        'include_genders': 0,
+        'include_regional': 0,
+        'include_mega': 0,
+        'include_gmax': 0,
+        'include_other': 0,
+        'is_shiny_dex': 0,
+      });
+      await candidateDb.close();
+
+      await expectLater(
+        () => DexStorageService.importRawSqliteDatabase(
+          sourceFilePathOverride: candidatePath,
+          targetDbPathOverride: targetPath,
+          reopenOverride: () async => throw StateError('Simulated migration crash'),
+          showNotifications: false,
+        ),
+        throwsA(isA<StateError>()),
+      );
+
+      final checkDb = await databaseFactory.openDatabase(
+        targetPath,
+        options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
+      );
+      try {
+        final rows = await checkDb.query('user_dexes');
+        expect(rows, hasLength(1));
+        expect(rows.single['id'], 'original_before_fail');
+      } finally {
+        await checkDb.close();
+      }
     });
   });
 }

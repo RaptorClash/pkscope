@@ -2681,6 +2681,14 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get recovery_export_db_not_found => '未找到本地用户数据库（user_data.sqlite）。';
 	@override String get backup_export_sqlite_title => '导出 SQLite 数据库 (.sqlite)';
 	@override String get backup_export_sqlite_sub => '直接1:1备份本地user_data.sqlite';
+	@override String get recovery_import_sqlite_button => '恢复 SQLite 数据库 (.sqlite)';
+	@override String get recovery_import_sqlite_confirm_title => '要恢复 SQLite 数据库吗？';
+	@override String get recovery_import_sqlite_confirm_body => '这将完全用所选文件替换你当前的本地用户数据库 (user_data.sqlite)。系统会自动先创建一个安全备份。';
+	@override String get recovery_import_sqlite_success => 'SQLite数据库已成功恢复';
+	@override String get recovery_import_sqlite_invalid => '无效或损坏的 PokéVault SQLite 文件。';
+	@override String get recovery_import_sqlite_failed => 'SQLite 导入失败';
+	@override String get backup_import_sqlite_title => '导入 SQLite 数据库 (.sqlite)';
+	@override String get backup_import_sqlite_sub => '从 .sqlite 备份中恢复本地 user_data.sqlite';
 }
 
 // Path: cli_api
@@ -5403,6 +5411,14 @@ extension on TranslationsZhHans {
 			'recovery_export_db_not_found' => '未找到本地用户数据库（user_data.sqlite）。',
 			'backup_export_sqlite_title' => '导出 SQLite 数据库 (.sqlite)',
 			'backup_export_sqlite_sub' => '直接1:1备份本地user_data.sqlite',
+			'recovery_import_sqlite_button' => '恢复 SQLite 数据库 (.sqlite)',
+			'recovery_import_sqlite_confirm_title' => '要恢复 SQLite 数据库吗？',
+			'recovery_import_sqlite_confirm_body' => '这将完全用所选文件替换你当前的本地用户数据库 (user_data.sqlite)。系统会自动先创建一个安全备份。',
+			'recovery_import_sqlite_success' => 'SQLite数据库已成功恢复',
+			'recovery_import_sqlite_invalid' => '无效或损坏的 PokéVault SQLite 文件。',
+			'recovery_import_sqlite_failed' => 'SQLite 导入失败',
+			'backup_import_sqlite_title' => '导入 SQLite 数据库 (.sqlite)',
+			'backup_import_sqlite_sub' => '从 .sqlite 备份中恢复本地 user_data.sqlite',
 			_ => null,
 		};
 	}
