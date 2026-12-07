@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -348,6 +349,73 @@ void main() {
       expect(find.text(t.check_for_updates), findsOneWidget);
       expect(find.text(t.downgrades_title), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('UpdateRecoveryScreen offline DB reset triggers override and shows restart banner when onRetry is null', (
+      WidgetTester tester,
+    ) async {
+      var resetCalled = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: UpdateRecoveryScreen(
+            errorMessage: 'Corrupt OTA DB',
+            onResetBundledDbOverride: () async {
+              resetCalled = true;
+            },
+          ),
+        ),
+      );
+
+      await tester.ensureVisible(find.text(t.recovery_reset_bundled_db));
+      await tester.tap(find.text(t.recovery_reset_bundled_db));
+      await tester.pumpAndSettle();
+
+      expect(resetCalled, isTrue);
+      expect(find.text(t.recovery_reset_bundled_db_done_restart), findsOneWidget);
+    });
+
+    testWidgets('UpdateRecoveryScreen shows dbResetFailed error banner on reset exception and disables Retry/Updates while resetting', (
+      WidgetTester tester,
+    ) async {
+      final resetCompleter = Completer<void>();
+      var retryCount = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: UpdateRecoveryScreen(
+            errorMessage: 'Corrupt OTA DB',
+            onRetry: () async {
+              retryCount++;
+            },
+            onResetBundledDbOverride: () => resetCompleter.future,
+          ),
+        ),
+      );
+
+      await tester.ensureVisible(find.text(t.recovery_reset_bundled_db));
+      await tester.tap(find.text(t.recovery_reset_bundled_db));
+      await tester.pump();
+
+      // While resetting, Retry and Check for updates buttons must be disabled
+      final checkUpdatesBtn = tester.widget<ElevatedButton>(
+        find.ancestor(
+          of: find.text(t.check_for_updates),
+          matching: find.byType(ElevatedButton),
+        ),
+      );
+      expect(checkUpdatesBtn.onPressed, isNull);
+
+      await tester.ensureVisible(find.text(t.scanner_mob_retry));
+      await tester.tap(find.text(t.scanner_mob_retry), warnIfMissed: false);
+      await tester.pump();
+      expect(retryCount, 0);
+
+      // Fail reset -> must show recovery_db_reset_failed, NOT recovery_check_failed
+      resetCompleter.completeError(Exception('Disk full'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(t.recovery_db_reset_failed), findsOneWidget);
+      expect(find.text(t.recovery_check_failed), findsNothing);
     });
   });
 }

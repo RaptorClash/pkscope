@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:path/path.dart' as p;
 import 'package:pokevault_core/pokevault_core.dart';
 import 'package:pokevault_tui/pokevault_tui.dart';
@@ -188,6 +189,7 @@ void main() {
         height: 30,
       );
       await app.initialize();
+      addTearDown(() => app.dispose());
       addTearDown(app.dispose);
 
       // Create a dex and a shiny hunt directly so tabs have rich state
@@ -254,6 +256,7 @@ void main() {
         onMouseModeChanged: mouseEvents.add,
       );
       await app.initialize();
+      addTearDown(() => app.dispose());
       addTearDown(app.dispose);
 
       // Empty state across all tabs & extreme terminal sizes renders cleanly
@@ -359,6 +362,7 @@ void main() {
         height: 36,
       );
       await app.initialize();
+      addTearDown(() => app.dispose());
       addTearDown(app.dispose);
 
       await app.createQuickDex('Alpha Dex');
@@ -428,6 +432,7 @@ void main() {
         height: 36,
       );
       await app.initialize();
+      addTearDown(() => app.dispose());
       addTearDown(app.dispose);
 
       // 1. createDex modal section 1 (Region) must NOT leak letters/backspace into inputText
@@ -525,6 +530,7 @@ void main() {
         height: 36,
       );
       await app.initialize();
+      addTearDown(() => app.dispose());
       addTearDown(app.dispose);
 
       await app.createQuickDex('Jump Dex');
@@ -631,6 +637,321 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 60));
       expect(received.any((e) => e.payload['dexId'] == 'second_dex'), isTrue);
     });
+
+    test('Settings Pokédex-DB action reports staged/locked when reloadAppDatabase defers swap', () async {
+      final rawBytes = await File(p.join(tempDir.path, 'pokedex.sqlite')).readAsBytes();
+      final gzBytes = gzip.encode(rawBytes);
+      final shaRaw = _sha256Hex(rawBytes);
+      final shaGz = _sha256Hex(gzBytes);
+
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((req) async {
+        if (req.uri.path == '/manifest.json') {
+          req.response.statusCode = 200;
+          req.response.write(
+            jsonEncode({
+              'manifest_version': 1,
+              'schema_version': 1,
+              'latest_version': '2026.12.15',
+              'checked_at': '2026-12-15T00:00:00Z',
+              'versions': [
+                {
+                  'version': '2026.12.15',
+                  'published_at': '2026-12-15T00:00:00Z',
+                  'schema_version': 1,
+                  'asset_name': 'pokedex-2026.12.15.sqlite.gz',
+                  'download_url':
+                      'http://127.0.0.1:${server.port}/pokedex-2026.12.15.sqlite.gz',
+                  'sha256_gzip': shaGz,
+                  'sha256_sqlite': shaRaw,
+                  'content_hash': 'h_tui',
+                  'size_bytes_gzip': gzBytes.length,
+                  'size_bytes_sqlite': rawBytes.length,
+                  'diff_summary': 'Test update',
+                },
+              ],
+            }),
+          );
+        } else if (req.uri.path == '/pokedex-2026.12.15.sqlite.gz') {
+          req.response.statusCode = 200;
+          req.response.add(gzBytes);
+        } else {
+          req.response.statusCode = 404;
+        }
+        await req.response.close();
+      });
+
+      final app = TuiApp(
+        databaseDirectory: tempDir.path,
+        forceOffline: true,
+        width: 100,
+        height: 30,
+        dbManifestUrlOverride: 'http://127.0.0.1:${server.port}/manifest.json',
+      );
+      await app.initialize();
+      addTearDown(() => app.dispose());
+      addTearDown(() async {
+        CoreDatabaseService.applyPendingOverride = null;
+        await app.dispose();
+      });
+
+      CoreDatabaseService.applyPendingOverride = (_) async {
+        throw const FileSystemException('Simulated Windows file lock');
+      };
+
+      app.handleInput(const TuiInputEvent.char('5')); // Settings tab
+      for (var i = 0; i < 6; i++) {
+        app.handleInput(const TuiInputEvent.char('j')); // Select row 6 (Pokédex-DB)
+      }
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      await app.flushPendingWrites();
+
+      expect(app.statusMessage.toLowerCase(), contains('staged'));
+      expect(app.statusMessage.toLowerCase(), contains('locked'));
+      expect(app.statusMessage.toLowerCase(), isNot(contains('updated to')));
+    });
+
+    test('TUI guards Settings rows 5/6 from Left/Right keys, serializes DB updates, applies pre-staged .pending, and skips render after dispose', () async {
+      final rawV1 = await File(p.join(tempDir.path, 'pokedex.sqlite')).readAsBytes();
+      final gzV1 = gzip.encode(rawV1);
+      final shaRaw = _sha256Hex(rawV1);
+      final shaGz = _sha256Hex(gzV1);
+
+      var manifestRequests = 0;
+      final allowManifest = Completer<void>();
+      final manifestRequested = Completer<void>();
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((req) async {
+        if (req.uri.path == '/manifest.json') {
+          manifestRequests++;
+          if (!manifestRequested.isCompleted) {
+            manifestRequested.complete();
+          }
+          await allowManifest.future;
+          req.response.statusCode = 200;
+          req.response.write(
+            jsonEncode({
+              'manifest_version': 1,
+              'schema_version': 1,
+              'latest_version': '2026.12.20',
+              'checked_at': '2026-12-20T00:00:00Z',
+              'versions': [
+                {
+                  'version': '2026.12.20',
+                  'published_at': '2026-12-20T00:00:00Z',
+                  'schema_version': 1,
+                  'asset_name': 'pokedex-2026.12.20.sqlite.gz',
+                  'download_url':
+                      'http://127.0.0.1:${server.port}/pokedex-2026.12.20.sqlite.gz',
+                  'sha256_gzip': shaGz,
+                  'sha256_sqlite': shaRaw,
+                  'content_hash': 'h_tui_2',
+                  'size_bytes_gzip': gzV1.length,
+                  'size_bytes_sqlite': rawV1.length,
+                  'diff_summary': 'Test update',
+                },
+              ],
+            }),
+          );
+        } else if (req.uri.path == '/pokedex-2026.12.20.sqlite.gz') {
+          req.response.statusCode = 200;
+          req.response.add(gzV1);
+        } else {
+          req.response.statusCode = 404;
+        }
+        await req.response.close();
+      });
+
+      var isDisposed = false;
+      var renderedAfterDispose = false;
+      final app = TuiApp(
+        databaseDirectory: tempDir.path,
+        forceOffline: true,
+        width: 100,
+        height: 30,
+        dbManifestUrlOverride: 'http://127.0.0.1:${server.port}/manifest.json',
+        onAnsiFrame: (_) {
+          if (isDisposed) renderedAfterDispose = true;
+        },
+      );
+      await app.initialize();
+      addTearDown(() => app.dispose());
+
+      app.handleInput(const TuiInputEvent.char('5')); // Settings tab
+      for (var i = 0; i < 6; i++) {
+        app.handleInput(const TuiInputEvent.char('j')); // Select row 6 (Pokédex-DB)
+      }
+
+      // 1. Left/Right arrows must NOT trigger DB update on row 6
+      app.handleInput(const TuiInputEvent.key(TuiKey.right));
+      app.handleInput(const TuiInputEvent.key(TuiKey.left));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(manifestRequests, 0);
+
+      // 2. Pre-stage 2026.12.20 as .pending -> Enter must apply it instead of reporting "up to date"
+      await File(p.join(tempDir.path, 'pokedex.sqlite.pending')).writeAsBytes(rawV1);
+      final svc = DatabaseUpdateService(
+        databaseDirectory: tempDir.path,
+        databaseFactory: databaseFactoryFfi,
+      );
+      await svc.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: 'bundled',
+          pendingVersion: '2026.12.20',
+          pendingSchemaVersion: 1,
+        ),
+      );
+      svc.dispose();
+
+      allowManifest.complete();
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      await app.flushPendingWrites();
+      expect(app.statusMessage.toLowerCase(), contains('2026.12.20'));
+      expect(app.statusMessage.toLowerCase(), isNot(contains('up to date')));
+      expect(File(p.join(tempDir.path, 'pokedex.sqlite.pending')).existsSync(), isFalse);
+
+      // 3. Disposing while update is in flight must not render after dispose
+      // and concurrent presses must not launch duplicate requests
+      final app2 = TuiApp(
+        databaseDirectory: tempDir.path,
+        forceOffline: true,
+        width: 100,
+        height: 30,
+        dbManifestUrlOverride: 'http://127.0.0.1:${server.port}/manifest.json',
+        onAnsiFrame: (_) {
+          if (isDisposed) renderedAfterDispose = true;
+        },
+      );
+      await app2.initialize();
+      await app.dispose();
+
+      // Re-use a fresh completer to hold manifest request open
+      final server2 = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server2.close(force: true));
+      var reqs2 = 0;
+      final req2Started = Completer<void>();
+      final req2Finish = Completer<void>();
+      server2.listen((req) async {
+        reqs2++;
+        if (!req2Started.isCompleted) req2Started.complete();
+        await req2Finish.future;
+        req.response.statusCode = 500;
+        await req.response.close();
+      });
+
+      final app3 = TuiApp(
+        databaseDirectory: tempDir.path,
+        forceOffline: true,
+        width: 100,
+        height: 30,
+        dbManifestUrlOverride: 'http://127.0.0.1:${server2.port}/manifest.json',
+        onAnsiFrame: (_) {
+          if (isDisposed) renderedAfterDispose = true;
+        },
+      );
+      await app3.initialize();
+      await app2.dispose();
+
+      app3.handleInput(const TuiInputEvent.char('5'));
+      for (var i = 0; i < 6; i++) {
+        app3.handleInput(const TuiInputEvent.char('j'));
+      }
+      app3.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      await req2Started.future;
+      // Second Enter while in flight must be ignored
+      app3.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      expect(reqs2, 1);
+
+      isDisposed = true;
+      final disposeFuture = app3.dispose();
+      req2Finish.complete();
+      await disposeFuture;
+      expect(renderedAfterDispose, isFalse);
+    });
+
+    test('TUI ignores stale older/incompatible .pending on Enter and awaits concurrent reloadData cleanly', () async {
+      final rawV1 = await File(p.join(tempDir.path, 'pokedex.sqlite')).readAsBytes();
+      final gzV1 = gzip.encode(rawV1);
+      final shaRaw = _sha256Hex(rawV1);
+      final shaGz = _sha256Hex(gzV1);
+
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((req) async {
+        if (req.uri.path == '/manifest.json') {
+          req.response.statusCode = 200;
+          req.response.write(
+            jsonEncode({
+              'manifest_version': 1,
+              'schema_version': 1,
+              'latest_version': '2026.12.20',
+              'checked_at': '2026-12-20T00:00:00Z',
+              'versions': [
+                {
+                  'version': '2026.12.20',
+                  'published_at': '2026-12-20T00:00:00Z',
+                  'schema_version': 1,
+                  'asset_name': 'pokedex-2026.12.20.sqlite.gz',
+                  'download_url':
+                      'http://127.0.0.1:${server.port}/pokedex-2026.12.20.sqlite.gz',
+                  'sha256_gzip': shaGz,
+                  'sha256_sqlite': shaRaw,
+                  'content_hash': 'h_tui_3',
+                  'size_bytes_gzip': gzV1.length,
+                  'size_bytes_sqlite': rawV1.length,
+                },
+              ],
+            }),
+          );
+        } else {
+          req.response.statusCode = 404;
+        }
+        await req.response.close();
+      });
+
+      final app = TuiApp(
+        databaseDirectory: tempDir.path,
+        forceOffline: true,
+        width: 100,
+        height: 30,
+        dbManifestUrlOverride: 'http://127.0.0.1:${server.port}/manifest.json',
+      );
+      await app.initialize();
+      addTearDown(() => app.dispose());
+
+      // Stale older .pending when active DB is already latest (2026.12.20) must NOT downgrade
+      await File(p.join(tempDir.path, 'pokedex.sqlite.pending')).writeAsBytes(rawV1);
+      final svc = DatabaseUpdateService(
+        databaseDirectory: tempDir.path,
+        databaseFactory: databaseFactoryFfi,
+      );
+      await svc.saveLocalState(
+        DbUpdateLocalState(
+          activeVersion: '2026.12.20',
+          activeSha256: shaRaw,
+          pendingVersion: '2026.11.01',
+          pendingSchemaVersion: 1,
+        ),
+      );
+      svc.dispose();
+
+      app.handleInput(const TuiInputEvent.char('5'));
+      for (var i = 0; i < 6; i++) {
+        app.handleInput(const TuiInputEvent.char('j'));
+      }
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      await app.flushPendingWrites();
+      expect(app.statusMessage.toLowerCase(), contains('up to date'));
+      expect(app.statusMessage.toLowerCase(), isNot(contains('2026.11.01')));
+
+      // Concurrent reloadData calls wait until queued reload finishes
+      final f1 = app.reloadData(redraw: false);
+      final f2 = app.reloadData(redraw: false);
+      final results = await Future.wait([f1, f2]);
+      expect(results, [isTrue, isTrue]);
+    });
   });
 
   group('resolveTuiConnectionOptions', () {
@@ -677,4 +998,59 @@ void main() {
       expect(autoDiscover.overrideToken, isNull);
     });
   });
+}
+
+String _sha256Hex(List<int> data) {
+  const k = <int>[
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1,
+    0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+    0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786,
+    0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147,
+    0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+    0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
+    0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a,
+    0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+    0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  ];
+  final h = <int>[
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ];
+  final bitLen = data.length * 8;
+  final padLen = ((data.length + 8) ~/ 64 + 1) * 64;
+  final padded = Uint8List(padLen)..setAll(0, data);
+  padded[data.length] = 0x80;
+  final bd = ByteData.view(padded.buffer);
+  bd.setUint64(padLen - 8, bitLen, Endian.big);
+
+  int rotr(int x, int n) => ((x & 0xffffffff) >>> n) | ((x << (32 - n)) & 0xffffffff);
+  final w = List<int>.filled(64, 0);
+  for (var off = 0; off < padLen; off += 64) {
+    for (var i = 0; i < 16; i++) {
+      w[i] = bd.getUint32(off + i * 4, Endian.big);
+    }
+    for (var i = 16; i < 64; i++) {
+      final s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      final s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) & 0xffffffff;
+    }
+    var a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
+    for (var i = 0; i < 64; i++) {
+      final s1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      final ch = (e & f) ^ ((~e) & g);
+      final t1 = (hh + s1 + ch + k[i] + w[i]) & 0xffffffff;
+      final s0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      final maj = (a & b) ^ (a & c) ^ (b & c);
+      final t2 = (s0 + maj) & 0xffffffff;
+      hh = g; g = f; f = e; e = (d + t1) & 0xffffffff;
+      d = c; c = b; b = a; a = (t1 + t2) & 0xffffffff;
+    }
+    h[0] = (h[0] + a) & 0xffffffff; h[1] = (h[1] + b) & 0xffffffff;
+    h[2] = (h[2] + c) & 0xffffffff; h[3] = (h[3] + d) & 0xffffffff;
+    h[4] = (h[4] + e) & 0xffffffff; h[5] = (h[5] + f) & 0xffffffff;
+    h[6] = (h[6] + g) & 0xffffffff; h[7] = (h[7] + hh) & 0xffffffff;
+  }
+  return h.map((v) => v.toRadixString(16).padLeft(8, '0')).join();
 }

@@ -1,4 +1,5 @@
 // coverage:ignore-file
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +16,7 @@ import 'screens/home/home_screen.dart';
 import 'screens/settings/update_recovery_screen.dart';
 import 'screens/mobile_scanner/widgets/mobile_camera_pip_overlay.dart';
 import 'services/api/local_api_lifecycle.dart';
+import 'services/database_service.dart';
 import 'services/mobile_scanner/mobile_camera_tracker_service.dart';
 import 'utils/notification_helper.dart';
 import 'utils/tracker_platform_helper.dart';
@@ -40,8 +42,6 @@ void main() async {
     WidgetsFlutterBinding.ensureInitialized();
     LocaleSettings.useDeviceLocaleSync();
 
-    final prefs = await SharedPreferences.getInstance();
-
     if (kIsWeb) {
       databaseFactory = databaseFactoryFfiWeb;
     } else if (defaultTargetPlatform == TargetPlatform.windows ||
@@ -49,6 +49,8 @@ void main() async {
       sqfliteFfiInit();
       databaseFactory = databaseFactoryFfi;
     }
+
+    final prefs = await SharedPreferences.getInstance();
 
     PaintingBinding.instance.imageCache.maximumSize = 250;
     PaintingBinding.instance.imageCache.maximumSizeBytes = 1024 * 1024 * 60;
@@ -69,6 +71,9 @@ void main() async {
         ),
       ),
     );
+    if (!kIsWeb) {
+      unawaited(_runStartupDatabaseUpdateCheck());
+    }
   } catch (e, stackTrace) {
     debugPrint('Fataler Init-Fehler: $e\n$stackTrace');
     runApp(InitErrorApp(errorMessage: e.toString()));
@@ -249,5 +254,35 @@ class InitErrorApp extends StatelessWidget {
       themeMode: ThemeMode.system,
       home: UpdateRecoveryScreen(errorMessage: errorMessage),
     );
+  }
+}
+
+Future<void> _runStartupDatabaseUpdateCheck() async {
+  try {
+    try {
+      await DatabaseService.instance.appDatabase;
+    } catch (_) {
+      // Proceed even if initial DB open failed; background check handles network/state safely.
+    }
+    final updateService = await DatabaseService.instance.createDatabaseUpdateService();
+    if (updateService == null) return;
+    try {
+      final staged = await updateService.checkAndStageInBackground();
+      if (staged) {
+        DatabaseService.instance.notifyDbUpdateStateChanged();
+        if (NotificationHelper.scaffoldMessengerKey.currentState != null) {
+          NotificationHelper.showInfo(t.db_update_background_staged_toast);
+        } else {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            NotificationHelper.showInfo(t.db_update_background_staged_toast);
+          });
+          WidgetsBinding.instance.ensureVisualUpdate();
+        }
+      }
+    } finally {
+      updateService.dispose();
+    }
+  } catch (e) {
+    debugPrint('Startup DB OTA check failed: $e');
   }
 }

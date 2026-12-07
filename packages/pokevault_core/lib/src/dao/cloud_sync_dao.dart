@@ -1,4 +1,5 @@
 import 'package:sqflite_common/sqlite_api.dart';
+import '../database/db_update_manifest.dart';
 
 /// Data Access Object responsible for exporting local user data to Cloud JSON
 /// and transactionally merging cloud payloads with dynamic schema resilience.
@@ -8,9 +9,11 @@ class CloudSyncDao {
   CloudSyncDao(this._getDatabase);
 
   /// Exports all user data tables to a structured JSON payload (format_version: 2).
-  Future<Map<String, dynamic>> exportCloudSyncData() async {
+  Future<Map<String, dynamic>> exportCloudSyncData({
+    DbUpdatePrefs? dbUpdatePrefs,
+  }) async {
     final db = await _getDatabase();
-    return {
+    final payload = <String, dynamic>{
       'format_version': 2,
       'user_dexes': await db.query('user_dexes'),
       'folders': await db.query('folders'),
@@ -18,6 +21,26 @@ class CloudSyncDao {
       'user_pokemon': await db.query('user_pokemon'),
       'shiny_hunts': await db.query('shiny_hunts'),
     };
+    if (dbUpdatePrefs != null) {
+      payload['db_update_prefs'] = dbUpdatePrefs.toJson();
+    }
+    return payload;
+  }
+
+  /// Extracts optional [DbUpdatePrefs] from a Cloud Sync payload if present.
+  static DbUpdatePrefs? extractDbUpdatePrefs(Map<String, dynamic> cloudData) {
+    try {
+      final raw = cloudData['db_update_prefs'];
+      if (raw is Map<String, dynamic>) {
+        return DbUpdatePrefs.fromJson(raw);
+      }
+      if (raw is Map) {
+        return DbUpdatePrefs.fromJson(Map<String, dynamic>.from(raw));
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
   }
 
   /// Merges remote cloud data into local SQLite tables within an atomic transaction.

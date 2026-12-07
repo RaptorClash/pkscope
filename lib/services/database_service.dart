@@ -1,6 +1,16 @@
+import 'dart:async';
 import 'package:universal_io/io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:pokevault_core/pokevault_core.dart'
+    show
+        CloudSyncDao,
+        DatabaseMigrator,
+        DatabaseUpdateService,
+        DbUpdatePrefs,
+        PokemonDao,
+        ShinyHuntDao,
+        UserDexDao;
 import 'package:sqflite/sqflite.dart';
 import '../models/pokemon.dart';
 import '../models/user_dex.dart';
@@ -12,11 +22,6 @@ import '../models/special_dex_models.dart';
 import '../models/ribbon.dart';
 import '../models/shiny_hunt.dart';
 import 'database_path_helper.dart';
-import 'dao/pokemon_dao.dart';
-import 'dao/user_dex_dao.dart';
-import 'dao/shiny_hunt_dao.dart';
-import 'dao/cloud_sync_dao.dart';
-import 'dao/database_migrator.dart';
 
 /// Central database service providing access to the application's SQLite databases.
 ///
@@ -30,8 +35,29 @@ class DatabaseService {
   /// The singleton instance of [DatabaseService].
   static final DatabaseService instance = DatabaseService._init();
   static Database? _appDatabase;
+  static Future<Database>? _appDbInitFuture;
+  static Future<Database>? _appDbTransitionFuture;
+  static Future<void> _appDbLifecycleChain = Future<void>.value();
   static Database? _userDatabase;
   static Future<void>? _migrationFuture;
+  bool _lastPendingSwapDeferred = false;
+
+  /// Incremented whenever local OTA DB update state changes (e.g. background staging).
+  final ValueNotifier<int> dbUpdateStateRevision = ValueNotifier<int>(0);
+
+  /// Notifies UI listeners (such as [UpdatesCard]) that OTA DB state changed on disk.
+  void notifyDbUpdateStateChanged() {
+    dbUpdateStateRevision.value++;
+  }
+
+  @visibleForTesting
+  static Future<List<int>> Function()? bundledPokedexBytesLoaderOverride;
+
+  @visibleForTesting
+  static int? minSupportedSchemaVersionOverride;
+
+  @visibleForTesting
+  static Future<bool> Function(DatabaseUpdateService)? applyPendingOverride;
 
   /// DAO for Pokémon reference data and in-memory caches.
   late final PokemonDao pokemonDao;
@@ -71,13 +97,27 @@ class DatabaseService {
 
   /// Returns the read-only application database (`pokedex.sqlite`).
   Future<Database> get appDatabase async {
+    final transition = _appDbTransitionFuture;
+    if (transition != null) return transition;
     if (_appDatabase != null && _appDatabase!.isOpen) return _appDatabase!;
-    _appDatabase = await _initAppDB('pokedex.sqlite');
-    return _appDatabase!;
+    final pendingInit = _appDbInitFuture;
+    if (pendingInit != null) return pendingInit;
+    final future = _initAppDB('pokedex.sqlite');
+    _appDbInitFuture = future;
+    try {
+      _appDatabase = await future;
+      return _appDatabase!;
+    } finally {
+      if (identical(_appDbInitFuture, future)) {
+        _appDbInitFuture = null;
+      }
+    }
   }
 
   @visibleForTesting
   static void setAppDatabaseForTesting(Database? db) {
+    _appDbTransitionFuture = null;
+    _appDbInitFuture = null;
     _appDatabase = db;
   }
 
@@ -87,68 +127,327 @@ class DatabaseService {
   }
 
   @visibleForTesting
-  static const int currentAppDbVersion = 32;
-  static const int _currentAppDbVersion = currentAppDbVersion;
-
-  Future<Database> _initAppDB(String fileName) async {
-    await _ensureMigration();
-
-    String path = fileName;
-    DatabaseFactory factory = kIsWeb ? databaseFactoryFfiWeb : databaseFactory;
-
-    if (!kIsWeb) {
-      path = await DatabasePathHelper.resolveDatabasePath(fileName);
+  Future<void> closeAppDatabaseForTesting() async {
+    _appDbTransitionFuture = null;
+    _appDbInitFuture = null;
+    if (_appDatabase != null && _appDatabase!.isOpen) {
+      await _appDatabase!.close();
     }
+    _appDatabase = null;
+    clearMemoryCache();
+  }
 
-    final prefs = await SharedPreferences.getInstance();
-    final int storedDbVersion = prefs.getInt('app_db_version') ?? 0;
-    bool dbExists = await factory.databaseExists(path);
+  /// Creates a [DatabaseUpdateService] bound to the resolved portable database directory.
+  Future<DatabaseUpdateService?> createDatabaseUpdateService() async {
+    if (kIsWeb) return null;
+    final dir = await DatabasePathHelper.resolveDatabaseDirectory();
+    if (dir.isEmpty) return null;
+    DatabaseFactory? activeFactory;
+    try {
+      activeFactory = databaseFactory;
+    } catch (_) {
+      activeFactory = null;
+    }
+    return DatabaseUpdateService(
+      databaseDirectory: dir,
+      databaseFactory: activeFactory,
+      onLog: (msg) => debugPrint(msg),
+    );
+  }
 
-    if (!dbExists || storedDbVersion < _currentAppDbVersion) {
+  static Future<T> _runAppDbLifecycle<T>(Future<T> Function() action) {
+    final next = _appDbLifecycleChain.then((_) => action());
+    _appDbLifecycleChain = next.then((_) {}, onError: (_) {});
+    return next;
+  }
+
+  /// Closes the reference database handle, clears in-memory caches, and reopens
+  /// `pokedex.sqlite` (applying any staged `.pending` update or bundled reset).
+  ///
+  /// Returns `true` if the database reopened cleanly with no deferred pending
+  /// swap, or `false` if a staged `.pending` file remained unapplied (e.g. due
+  /// to a file lock held by another process).
+  Future<bool> reloadAppDatabase() {
+    final completer = Completer<Database>();
+    completer.future.ignore();
+    _appDbTransitionFuture = completer.future;
+
+    return _runAppDbLifecycle(() async {
+      final inFlight = _appDbInitFuture;
+      if (inFlight != null) {
+        try {
+          await inFlight;
+        } catch (_) {}
+      }
+
+      _appDbInitFuture = completer.future;
       try {
         if (_appDatabase != null && _appDatabase!.isOpen) {
           await _appDatabase!.close();
           _appDatabase = null;
         }
-        if (!kIsWeb) {
-          for (final ext in ['-wal', '-shm']) {
-            final aux = File('$path$ext');
-            if (aux.existsSync()) {
+        clearMemoryCache();
+        final db = await _initAppDB('pokedex.sqlite');
+        _appDatabase = db;
+        completer.complete(db);
+        return !_lastPendingSwapDeferred;
+      } catch (e, st) {
+        if (!completer.isCompleted) {
+          completer.completeError(e, st);
+        }
+        rethrow;
+      } finally {
+        if (identical(_appDbInitFuture, completer.future)) {
+          _appDbInitFuture = null;
+        }
+        if (identical(_appDbTransitionFuture, completer.future)) {
+          _appDbTransitionFuture = null;
+        }
+      }
+    });
+  }
+
+  /// Resets `pokedex.sqlite` back to the app-bundled asset database and clears pending OTA state.
+  Future<void> resetAppDatabaseToBundled({
+    bool pinBundled = true,
+    Future<List<int>> Function()? loadAssetBytesOverride,
+  }) {
+    if (kIsWeb) return Future<void>.value();
+    final completer = Completer<Database>();
+    completer.future.ignore();
+    _appDbTransitionFuture = completer.future;
+
+    return _runAppDbLifecycle(() async {
+      final inFlight = _appDbInitFuture;
+      if (inFlight != null) {
+        try {
+          await inFlight;
+        } catch (_) {}
+      }
+
+      _appDbInitFuture = completer.future;
+      DatabaseUpdateService? updateService;
+      try {
+        if (_appDatabase != null && _appDatabase!.isOpen) {
+          await _appDatabase!.close();
+          _appDatabase = null;
+        }
+        clearMemoryCache();
+
+        updateService = await createDatabaseUpdateService();
+        if (updateService != null) {
+          await updateService.stageResetToBundled(pinBundled: pinBundled);
+        }
+
+        final path = await DatabasePathHelper.resolveDatabasePath('pokedex.sqlite');
+        await _deleteWalFiles(path);
+        final bytes = loadAssetBytesOverride != null
+            ? Uint8List.fromList(await loadAssetBytesOverride())
+            : await _loadBundledPokedexBytes('pokedex.sqlite');
+
+        await databaseFactory.writeDatabaseBytes(path, bytes);
+        if (updateService != null) {
+          final bakFile = File(updateService.backupDbPath);
+          if (await bakFile.exists()) {
+            try {
+              await bakFile.delete();
+            } catch (_) {}
+          }
+        }
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt('app_db_version', _currentAppDbVersion);
+
+        if (updateService != null) {
+          await updateService.markBundledActive(clearPending: true);
+        }
+
+        final db = await _initAppDB('pokedex.sqlite');
+        _appDatabase = db;
+        completer.complete(db);
+      } catch (e, st) {
+        if (!completer.isCompleted) {
+          completer.completeError(e, st);
+        }
+        rethrow;
+      } finally {
+        updateService?.dispose();
+        if (identical(_appDbInitFuture, completer.future)) {
+          _appDbInitFuture = null;
+        }
+        if (identical(_appDbTransitionFuture, completer.future)) {
+          _appDbTransitionFuture = null;
+        }
+      }
+    });
+  }
+
+  Future<Uint8List> _loadBundledPokedexBytes(String fileName) async {
+    if (bundledPokedexBytesLoaderOverride != null) {
+      return Uint8List.fromList(await bundledPokedexBytesLoaderOverride!());
+    }
+    final data = await rootBundle.load('assets/db/$fileName');
+    return data.buffer.asUint8List(
+      data.offsetInBytes,
+      data.lengthInBytes,
+    );
+  }
+
+  Future<void> _deleteWalFiles(String path) async {
+    if (kIsWeb) return;
+    for (final ext in const ['-wal', '-shm']) {
+      final aux = File('$path$ext');
+      if (aux.existsSync()) {
+        try {
+          aux.deleteSync();
+        } catch (_) {}
+      }
+    }
+  }
+
+  static const int currentAppDbVersion = 32;
+  static const int _currentAppDbVersion = currentAppDbVersion;
+
+  Future<Database> _initAppDB(String fileName) async {
+    _lastPendingSwapDeferred = false;
+    await _ensureMigration();
+
+    String path = fileName;
+    DatabaseFactory factory = kIsWeb ? databaseFactoryFfiWeb : databaseFactory;
+    DatabaseUpdateService? updateService;
+
+    if (!kIsWeb) {
+      path = await DatabasePathHelper.resolveDatabasePath(fileName);
+      updateService = await createDatabaseUpdateService();
+    }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final int storedDbVersion = prefs.getInt('app_db_version') ?? 0;
+      final bool dbExists = await factory.databaseExists(path);
+      final localState = updateService != null
+          ? await updateService.loadLocalState()
+          : null;
+
+      final int minSchema =
+          minSupportedSchemaVersionOverride ??
+          DatabaseUpdateService.minSupportedSchemaVersion;
+      final bool hasIncompatibleActiveSchema =
+          localState != null &&
+          !localState.isBundled &&
+          (localState.activeSchemaVersion < minSchema ||
+              localState.activeSchemaVersion >
+                  DatabaseUpdateService.effectiveSupportedSchemaVersion);
+      final bool isAppUpgrade =
+          storedDbVersion > 0 && storedDbVersion < _currentAppDbVersion;
+      final bool allowBundledOnAppUpgrade =
+          localState == null ||
+          (localState.autoUpdateEnabled && !localState.isPinned);
+      final bool needsBundledExtract =
+          !dbExists ||
+          (localState?.pendingResetToBundled ?? false) ||
+          hasIncompatibleActiveSchema ||
+          (storedDbVersion == 0 && (localState == null || localState.isBundled)) ||
+          (isAppUpgrade && allowBundledOnAppUpgrade);
+
+      if (needsBundledExtract) {
+        try {
+          if (_appDatabase != null && _appDatabase!.isOpen) {
+            await _appDatabase!.close();
+            _appDatabase = null;
+          }
+          await _deleteWalFiles(path);
+          final bytes = await _loadBundledPokedexBytes(fileName);
+          await factory.writeDatabaseBytes(path, bytes);
+          if (updateService != null) {
+            final pendingFile = File(updateService.pendingDbPath);
+            if (await pendingFile.exists()) {
               try {
-                aux.deleteSync();
+                await pendingFile.delete();
+              } catch (_) {}
+            }
+            final bakFile = File(updateService.backupDbPath);
+            if (await bakFile.exists()) {
+              try {
+                await bakFile.delete();
               } catch (_) {}
             }
           }
+          await prefs.setInt('app_db_version', _currentAppDbVersion);
+          if (updateService != null) {
+            await updateService.markBundledActive(
+              clearPending: true,
+              clearIncompatiblePin: hasIncompatibleActiveSchema,
+            );
+          }
+          debugPrint(
+            "App-Datenbank erfolgreich auf Version $_currentAppDbVersion aktualisiert.",
+          );
+        } catch (e) {
+          if (localState?.pendingResetToBundled ?? false) {
+            _lastPendingSwapDeferred = true;
+          }
+          NotificationHelper.showError('${t.error_db_init} $e');
+          if (!dbExists) rethrow;
         }
-        ByteData data = await rootBundle.load('assets/db/$fileName');
-        Uint8List bytes = data.buffer.asUint8List(
-          data.offsetInBytes,
-          data.lengthInBytes,
-        );
-        await factory.writeDatabaseBytes(path, bytes);
-        await prefs.setInt('app_db_version', _currentAppDbVersion);
-        debugPrint(
-          "App-Datenbank erfolgreich auf Version $_currentAppDbVersion aktualisiert.",
-        );
-      } catch (e) {
-        NotificationHelper.showError('${t.error_db_init} $e');
+      } else {
+        if (storedDbVersion < _currentAppDbVersion) {
+          await prefs.setInt('app_db_version', _currentAppDbVersion);
+        }
+        if (updateService != null) {
+          try {
+            if (applyPendingOverride != null) {
+              await applyPendingOverride!(updateService);
+            } else {
+              await updateService.applyPendingUpdateIfPresent();
+            }
+          } catch (e) {
+            _lastPendingSwapDeferred = true;
+            debugPrint('Pending DB update swap deferred due to lock/error: $e');
+          }
+        }
       }
-    }
 
-    return await factory.openDatabase(
-      path,
-      options: OpenDatabaseOptions(
-        version: 1,
-        onDowngrade: (db, oldVersion, newVersion) async {},
-        onOpen: (db) async {
-          // Use rawQuery for PRAGMA statements to avoid Android SQLiteDatabase execSQL query checks
-          await db.rawQuery('PRAGMA busy_timeout = 30000;');
-          await db.rawQuery('PRAGMA synchronous = NORMAL;');
-          await db.rawQuery('PRAGMA temp_store = MEMORY;');
-          await DatabaseMigrator.ensureAppDatabaseIndexes(db);
-        },
-      ),
-    );
+      Future<Database> openRefDb() {
+        return factory.openDatabase(
+          path,
+          options: OpenDatabaseOptions(
+            version: 1,
+            onDowngrade: (db, oldVersion, newVersion) async {},
+            onOpen: (db) async {
+              // Use rawQuery for PRAGMA statements to avoid Android SQLiteDatabase execSQL query checks
+              await db.rawQuery('PRAGMA busy_timeout = 30000;');
+              await db.rawQuery('PRAGMA synchronous = NORMAL;');
+              await db.rawQuery('PRAGMA temp_store = MEMORY;');
+              await DatabaseMigrator.ensureAppDatabaseIndexes(db);
+            },
+          ),
+        );
+      }
+
+      try {
+        return await openRefDb();
+      } catch (e) {
+        if (updateService != null) {
+          final rolledBack = await updateService.rollbackFromBackupIfNeeded();
+          if (rolledBack) {
+            try {
+              return await openRefDb();
+            } catch (_) {}
+          }
+          // Final fallback: extract bundled DB from assets
+          try {
+            await _deleteWalFiles(path);
+            final bytes = await _loadBundledPokedexBytes(fileName);
+            await factory.writeDatabaseBytes(path, bytes);
+            await updateService.markBundledActive(clearPending: true);
+            return await openRefDb();
+          } catch (_) {}
+        }
+        rethrow;
+      }
+    } finally {
+      updateService?.dispose();
+    }
   }
 
   /// Returns the read-write user database (`user_data.sqlite`).
@@ -368,8 +667,23 @@ class DatabaseService {
 
   // --- CloudSyncDao Forwarders ---
 
-  Future<Map<String, dynamic>> exportCloudSyncData() =>
-      cloudSyncDao.exportCloudSyncData();
+  Future<Map<String, dynamic>> exportCloudSyncData() async {
+    DbUpdatePrefs? prefs;
+    if (!kIsWeb) {
+      final updateService = await createDatabaseUpdateService();
+      if (updateService != null) {
+        try {
+          final state = await updateService.loadLocalState();
+          prefs = state.toPrefs();
+        } catch (e) {
+          debugPrint('Failed to load db_update_prefs for export: $e');
+        } finally {
+          updateService.dispose();
+        }
+      }
+    }
+    return cloudSyncDao.exportCloudSyncData(dbUpdatePrefs: prefs);
+  }
 
   Future<void> mergeCloudSyncData(Map<String, dynamic> cloudData) =>
       cloudSyncDao.mergeCloudSyncData(cloudData);

@@ -11,6 +11,7 @@ class SettingsView {
     required CliConfig config,
     required int selectedRow,
     required bool isLiveConnected,
+    DbUpdateLocalState dbState = const DbUpdateLocalState(),
     required void Function(int row) onActivateRow,
   }) {
     final buf = ctx.buffer;
@@ -29,6 +30,25 @@ class SettingsView {
       borderColor: theme.borderFocus,
       bg: theme.surfaceBg,
     );
+
+    final hasExtraTags =
+        dbState.isPinned ||
+        dbState.pendingResetToBundled ||
+        dbState.pendingVersion != null;
+    final dbTags = <String>[
+      'Auto: ${dbState.autoUpdateEnabled ? 'ON' : 'OFF'}',
+      if (dbState.isPinned) 'PIN: ${dbState.pinnedVersion}',
+      if (dbState.pendingResetToBundled)
+        'PENDING: bundled'
+      else if (dbState.pendingVersion != null)
+        'PENDING: ${dbState.pendingVersion}',
+    ].join(' · ');
+
+    final hasPendingUpdate =
+        dbState.pendingVersion != null && dbState.pendingVersion!.isNotEmpty;
+    final dbActionHint = hasPendingUpdate
+        ? ' — [Enter] Apply'
+        : (hasExtraTags ? '' : ' — [Enter] Update');
 
     final rows = [
       (
@@ -57,9 +77,14 @@ class SettingsView {
         theme.fg,
       ),
       (
-        'Cloud Sync',
+        CoreI18n.tr(uiLang, 'settings_cloud_sync'),
         isLiveConnected ? '● GUI Live — [Enter] Sync' : '○ Offline',
         isLiveConnected ? theme.success : theme.muted,
+      ),
+      (
+        CoreI18n.tr(uiLang, 'settings_pokedex_db'),
+        '${dbState.activeVersion} ($dbTags)$dbActionHint',
+        dbState.isPinned ? theme.gold : theme.success,
       ),
     ];
 
@@ -80,26 +105,26 @@ class SettingsView {
         fg: sel ? theme.fg : theme.muted,
         bg: rowBg,
         bold: sel,
-        maxWidth: 28,
+        maxWidth: 23,
       );
       buf.drawText(
-        30,
+        26,
         rowY,
         rows[i].$2,
         fg: rows[i].$3,
         bg: rowBg,
         bold: sel,
-        maxWidth: (w - 32).clamp(0, w),
+        maxWidth: (w - 28).clamp(0, w),
       );
     }
 
-    if (y + 10 < y + h - 1) {
+    if (y + 11 < y + h - 1) {
       final aliasText = config.aliases.isEmpty
           ? 'none'
           : config.aliases.entries.map((e) => '${e.key}->${e.value}').join(', ');
       buf.drawText(
         2,
-        y + 10,
+        y + 11,
         '${CoreI18n.tr(uiLang, 'settings_aliases')}: $aliasText',
         fg: theme.gold,
         bg: theme.surfaceBg,

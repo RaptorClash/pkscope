@@ -29,6 +29,11 @@ class GoogleDriveSyncService {
   /// Whether the user currently has an active, authenticated Google Drive session.
   bool get isSignedIn => _authClient != null;
 
+  @visibleForTesting
+  void setAuthClientForTesting(AuthClient? client) {
+    _authClient = client;
+  }
+
   Future<void> _ensureWebSignInInitialized(String clientId) async {
     if (!_webSignInInitialized) {
       await GoogleSignIn.instance.initialize(clientId: clientId);
@@ -292,10 +297,30 @@ class GoogleDriveSyncService {
       final table = entry.key;
       if (table == 'format_version') continue;
 
-      final localList = (entry.value as List?)
-              ?.map((e) => Map<String, dynamic>.from(e as Map))
-              .toList() ??
-          <Map<String, dynamic>>[];
+      if (table == 'db_update_prefs') {
+        if (entry.value is! Map) continue;
+        final localPrefs = Map<String, dynamic>.from(entry.value as Map);
+        final remoteRaw = result['db_update_prefs'];
+        if (remoteRaw is! Map) {
+          result['db_update_prefs'] = localPrefs;
+          continue;
+        }
+        final remotePrefs = Map<String, dynamic>.from(remoteRaw);
+        final localUpdated = (localPrefs['updated_at'] as num?)?.toInt() ?? 0;
+        final remoteUpdated = (remotePrefs['updated_at'] as num?)?.toInt() ?? 0;
+        if (localUpdated >= remoteUpdated) {
+          final patched = Map<String, dynamic>.from(remotePrefs);
+          patched.addAll(localPrefs);
+          result['db_update_prefs'] = patched;
+        }
+        continue;
+      }
+
+      if (entry.value is! List) continue;
+
+      final localList = (entry.value as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
 
       if (!result.containsKey(table) || result[table] is! List) {
         result[table] = localList;
@@ -364,12 +389,7 @@ class GoogleDriveSyncService {
   Future<bool> uploadBackup(Map<String, dynamic> data) async {
     if (_driveApi == null) return false;
     try {
-      Map<String, dynamic>? existingRemote;
-      try {
-        existingRemote = await downloadBackup();
-      } catch (e) {
-        debugPrint("Could not fetch remote backup for patch merge: $e");
-      }
+      final existingRemote = await _fetchBackup(rethrowOnError: true);
 
       final mergedData = mergeForUpload(data, existingRemote);
       final jsonStr = jsonEncode(mergedData);
@@ -406,7 +426,12 @@ class GoogleDriveSyncService {
   /// Downloads the existing backup JSON from the Google Drive AppData folder.
   ///
   /// Returns decoded JSON map if found, or `null` if no remote backup exists or on error.
-  Future<Map<String, dynamic>?> downloadBackup() async {
+  Future<Map<String, dynamic>?> downloadBackup() =>
+      _fetchBackup(rethrowOnError: false);
+
+  Future<Map<String, dynamic>?> _fetchBackup({
+    required bool rethrowOnError,
+  }) async {
     if (_driveApi == null) return null;
     try {
       final fileList = await _driveApi!.files.list(
@@ -432,6 +457,7 @@ class GoogleDriveSyncService {
       }
     } catch (e) {
       debugPrint("Download Error: $e");
+      if (rethrowOnError) rethrow;
     }
     return null;
   }

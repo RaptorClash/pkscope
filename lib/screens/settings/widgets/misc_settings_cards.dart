@@ -1,9 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pokevault_core/pokevault_core.dart'
+    show DbUpdateException, DbUpdateLocalState, DatabaseUpdateService;
 import 'package:provider/provider.dart';
 import '../../../../i18n/strings.g.dart';
 import '../../../../i18n/language_registry.g.dart';
 import '../../../../providers/settings_provider.dart';
 import '../../../../providers/dex_provider.dart';
+import '../../../../services/database_service.dart';
+import '../../../../services/google_drive_sync_service.dart';
 import '../../../../utils/notification_helper.dart';
 import '../../../../utils/update_helper.dart';
 import '../../../../services/dex_storage_service.dart';
@@ -14,18 +19,249 @@ import '../controls_guide_screen.dart';
 import '../tutorial_settings_screen.dart';
 import 'settings_helper.dart';
 
-class UpdatesCard extends StatelessWidget {
-  const UpdatesCard({super.key});
+class UpdatesCard extends StatefulWidget {
+  final DatabaseUpdateService? updateServiceOverride;
+  @visibleForTesting
+  final Future<bool> Function()? reloadAppDatabaseOverride;
+
+  const UpdatesCard({
+    super.key,
+    this.updateServiceOverride,
+    this.reloadAppDatabaseOverride,
+  });
+
+  @override
+  State<UpdatesCard> createState() => _UpdatesCardState();
+}
+
+class _UpdatesCardState extends State<UpdatesCard> {
+  DbUpdateLocalState _dbState = const DbUpdateLocalState();
+  DatabaseUpdateService? _resolvedUpdateService;
+  bool _isCheckingDb = false;
+  bool _isApplyingDb = false;
+  double? _dbDownloadProgress;
+
+  @override
+  void initState() {
+    super.initState();
+    DatabaseService.instance.dbUpdateStateRevision.addListener(
+      _handleDbStateRevisionChanged,
+    );
+    _refreshDbState();
+  }
+
+  @override
+  void dispose() {
+    DatabaseService.instance.dbUpdateStateRevision.removeListener(
+      _handleDbStateRevisionChanged,
+    );
+    _resolvedUpdateService?.dispose();
+    super.dispose();
+  }
+
+  void _handleDbStateRevisionChanged() {
+    _refreshDbState();
+  }
+
+  Translations _trRead(BuildContext context) {
+    return context
+            .getInheritedWidgetOfExactType<
+              InheritedLocaleData<AppLocale, Translations>
+            >()
+            ?.translations ??
+        t;
+  }
+
+  Future<DatabaseUpdateService?> _getUpdateService() async {
+    if (kIsWeb) return null;
+    if (widget.updateServiceOverride != null) {
+      return widget.updateServiceOverride;
+    }
+    _resolvedUpdateService ??=
+        await DatabaseService.instance.createDatabaseUpdateService();
+    return _resolvedUpdateService;
+  }
+
+  Future<void> _refreshDbState() async {
+    try {
+      final svc = await _getUpdateService();
+      if (svc == null) return;
+      final loaded = await svc.loadLocalState();
+      if (mounted) {
+        setState(() => _dbState = loaded);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _toggleAutoUpdate(bool enabled) async {
+    try {
+      final svc = await _getUpdateService();
+      if (svc == null) return;
+      final next = await svc.setAutoUpdateEnabled(enabled);
+      if (mounted) setState(() => _dbState = next);
+      _triggerCloudUploadIfSignedIn();
+    } catch (e) {
+      if (mounted) {
+        NotificationHelper.showError('${_trRead(context).error} $e');
+      }
+    }
+  }
+
+  Future<void> _checkDbUpdateNow() async {
+    if (_isCheckingDb || _isApplyingDb || kIsWeb) return;
+    setState(() {
+      _isCheckingDb = true;
+      _dbDownloadProgress = null;
+    });
+    final tr = _trRead(context);
+    try {
+      final svc = await _getUpdateService();
+      if (svc == null) return;
+      final check = await svc.checkForUpdate(ignorePin: false);
+      if (check.availableVersion != null) {
+        final target = check.availableVersion!;
+        await svc.downloadAndStageVersion(
+          target,
+          onProgress: (p) {
+            if (mounted) setState(() => _dbDownloadProgress = p);
+          },
+        );
+        await _refreshDbState();
+        if (mounted) {
+          NotificationHelper.showSuccess(
+            tr.db_update_staged_success.replaceAll('{version}', target.version),
+          );
+        }
+      } else {
+        await _refreshDbState();
+        if (mounted) {
+          if (check.isPinned) {
+            final rawPin = check.localState.pinnedVersion ?? '';
+            final pinLabel = rawPin == DbUpdateLocalState.bundledVersionId
+                ? tr.db_update_bundled_label.replaceAll(
+                    '{version}',
+                    DatabaseService.currentAppDbVersion.toString(),
+                  )
+                : rawPin;
+            NotificationHelper.showInfo(
+              tr.db_update_pinned_notice.replaceAll('{version}', pinLabel),
+            );
+          } else {
+            NotificationHelper.showInfo(tr.db_update_up_to_date);
+          }
+        }
+      }
+    } on DbUpdateException catch (e) {
+      if (mounted) {
+        if (e.statusCode == 404) {
+          NotificationHelper.showInfo(tr.db_update_no_snapshots_published);
+        } else if (e.isNetworkError) {
+          NotificationHelper.showError(tr.db_update_offline_error);
+        } else {
+          NotificationHelper.showError(
+            tr.db_update_check_failed.replaceAll('{error}', e.message),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        NotificationHelper.showError(
+          tr.db_update_check_failed.replaceAll('{error}', e.toString()),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isCheckingDb = false;
+          _dbDownloadProgress = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _applyPendingDbNow() async {
+    if (_isApplyingDb || _isCheckingDb || kIsWeb) return;
+    setState(() => _isApplyingDb = true);
+    final tr = _trRead(context);
+    try {
+      final versionLabel = _dbState.pendingVersion ??
+          tr.db_update_bundled_label.replaceAll(
+            '{version}',
+            DatabaseService.currentAppDbVersion.toString(),
+          );
+      final applied = await (widget.reloadAppDatabaseOverride?.call() ??
+          DatabaseService.instance.reloadAppDatabase());
+      try {
+        if (applied && mounted) {
+          await context.read<DexProvider>().retryInit();
+        }
+      } catch (_) {}
+      await _refreshDbState();
+      if (mounted) {
+        if (applied && !_dbState.hasPendingAction) {
+          NotificationHelper.showSuccess(
+            tr.db_update_applied_success.replaceAll(
+              '{version}',
+              versionLabel.isEmpty ? _dbState.activeVersion : versionLabel,
+            ),
+          );
+        } else {
+          NotificationHelper.showInfo(tr.db_update_apply_deferred_lock);
+        }
+      }
+    } catch (e) {
+      if (mounted) NotificationHelper.showError('${tr.error} $e');
+    } finally {
+      if (mounted) setState(() => _isApplyingDb = false);
+    }
+  }
+
+  void _triggerCloudUploadIfSignedIn() {
+    if (!mounted) return;
+    try {
+      if (GoogleDriveSyncService.instance.isSignedIn) {
+        context.read<DexProvider>().syncCoordinator.triggerAutoUpload();
+      }
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
+    final tr =
+        context
+            .dependOnInheritedWidgetOfExactType<
+              InheritedLocaleData<AppLocale, Translations>
+            >()
+            ?.translations ??
+        t;
+    final theme = Theme.of(context);
+    final activeLabel = _dbState.isBundled
+        ? tr.db_update_bundled_label.replaceAll(
+            '{version}',
+            DatabaseService.currentAppDbVersion.toString(),
+          )
+        : _dbState.activeVersion;
+
+    final String statusLabel;
+    final Color statusColor;
+    if (_dbState.isPinned) {
+      statusLabel = tr.db_update_status_pinned;
+      statusColor = Colors.purple;
+    } else if (_dbState.hasPendingAction) {
+      statusLabel = tr.db_update_status_ready;
+      statusColor = Colors.amber;
+    } else {
+      statusLabel = tr.db_update_status_current;
+      statusColor = Colors.green;
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         SettingsHelper.buildSectionHeader(
           context,
-          t.updates,
+          tr.updates,
           Icons.system_update,
         ),
         Card(
@@ -33,7 +269,7 @@ class UpdatesCard extends StatelessWidget {
             children: [
               ListTile(
                 leading: const Icon(Icons.update),
-                title: Text(t.check_for_updates),
+                title: Text(tr.check_for_updates),
                 trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                 onTap: () async {
                   showDialog(
@@ -55,7 +291,7 @@ class UpdatesCard extends StatelessWidget {
                         );
                       } else {
                         NotificationHelper.showInfo(
-                          t.up_to_date,
+                          tr.up_to_date,
                         );
                       }
                     }
@@ -63,25 +299,190 @@ class UpdatesCard extends StatelessWidget {
                     if (context.mounted) {
                       Navigator.pop(context);
                       NotificationHelper.showError(
-                        '${t.error} $e',
+                        '${tr.error} $e',
                       );
                     }
                   }
                 },
               ),
+              if (!kIsWeb) ...[
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.storage_rounded),
+                  title: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(tr.db_update_section_title),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: statusColor.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          statusLabel,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: statusColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  subtitle: Text(
+                    tr.db_update_stand_label
+                        .replaceAll('{version}', activeLabel)
+                        .replaceAll(
+                          '{schema}',
+                          _dbState.activeSchemaVersion.toString(),
+                        ),
+                  ),
+                ),
+                if (_dbState.hasPendingAction) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.amber.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final textScale = MediaQuery.textScalerOf(context)
+                              .scale(1.0)
+                              .clamp(1.0, 1.4);
+                          final isNarrow =
+                              constraints.maxWidth < 380 * textScale;
+                          final info = Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                tr.db_update_ready_banner_title.replaceAll(
+                                  '{version}',
+                                  _dbState.pendingVersion ??
+                                      tr.db_update_bundled_label.replaceAll(
+                                        '{version}',
+                                        DatabaseService.currentAppDbVersion
+                                            .toString(),
+                                      ),
+                                ),
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                tr.db_update_ready_banner_sub,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ],
+                          );
+                          final applyButton = FilledButton.tonal(
+                            onPressed: (_isApplyingDb || _isCheckingDb)
+                                ? null
+                                : _applyPendingDbNow,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_isApplyingDb) ...[
+                                  const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                ],
+                                Flexible(child: Text(tr.db_update_apply_now)),
+                              ],
+                            ),
+                          );
+                          if (isNarrow) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                info,
+                                const SizedBox(height: 8),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: applyButton,
+                                ),
+                              ],
+                            );
+                          }
+                          return Row(
+                            children: [
+                              Expanded(child: info),
+                              const SizedBox(width: 8),
+                              Flexible(flex: 0, child: applyButton),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+                SwitchListTile(
+                  secondary: const Icon(Icons.autorenew),
+                  title: Text(tr.db_update_auto_title),
+                  subtitle: Text(tr.db_update_auto_sub),
+                  value: _dbState.autoUpdateEnabled,
+                  onChanged: _toggleAutoUpdate,
+                ),
+                ListTile(
+                  leading: _isCheckingDb
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.cloud_download_outlined),
+                  title: Text(tr.db_update_check_now),
+                  subtitle: Text(
+                    _dbState.lastCheckedAt != null
+                        ? tr.db_update_last_checked.replaceAll(
+                            '{time}',
+                            _dbState.lastCheckedAt!.split('T').first,
+                          )
+                        : tr.db_update_never_checked,
+                  ),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: (_isCheckingDb || _isApplyingDb)
+                      ? null
+                      : _checkDbUpdateNow,
+                ),
+                if (_isCheckingDb && _dbDownloadProgress != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: LinearProgressIndicator(value: _dbDownloadProgress),
+                  ),
+              ],
               const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.history, color: Colors.redAccent),
                 title: Text(
-                  t.downgrades_title,
+                  tr.downgrades_title,
                 ),
                 trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const DowngradeScreen(),
-                  ),
-                ),
+                onTap: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const DowngradeScreen(),
+                    ),
+                  );
+                  await _refreshDbState();
+                },
               ),
             ],
           ),

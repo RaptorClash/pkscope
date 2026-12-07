@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:universal_io/io.dart';
@@ -8,6 +10,7 @@ import '../dao/shiny_hunt_dao.dart';
 import '../dao/user_dex_dao.dart';
 import '../models/pokemon.dart';
 import 'core_database_path_helper.dart';
+import 'database_update_service.dart';
 
 /// Pure-Dart SQLite database service for CLI, TUI, and headless operations.
 ///
@@ -19,7 +22,14 @@ class CoreDatabaseService {
   final void Function(String message)? onLog;
 
   Database? _appDatabase;
+  Future<Database>? _appDbInitFuture;
+  Future<Database>? _appDbTransitionFuture;
+  Future<void> _appDbLifecycleChain = Future<void>.value();
   Database? _userDatabase;
+  bool _lastPendingSwapDeferred = false;
+
+  @visibleForTesting
+  static Future<bool> Function(DatabaseUpdateService)? applyPendingOverride;
 
   late final PokemonDao pokemonDao;
   late final UserDexDao userDexDao;
@@ -54,6 +64,69 @@ class CoreDatabaseService {
     return resolved ?? p.join(databaseDirectory, 'pokedex.sqlite');
   }
 
+  /// Creates a [DatabaseUpdateService] bound to [databaseDirectory].
+  DatabaseUpdateService createUpdateService({
+    String manifestUrl = DatabaseUpdateService.defaultManifestUrl,
+  }) {
+    return DatabaseUpdateService(
+      databaseDirectory: databaseDirectory,
+      databaseFactory: _factory,
+      manifestUrl: manifestUrl,
+      onLog: onLog,
+    );
+  }
+
+  Future<T> _runAppDbLifecycle<T>(Future<T> Function() action) {
+    final next = _appDbLifecycleChain.then((_) => action());
+    _appDbLifecycleChain = next.then((_) {}, onError: (_) {});
+    return next;
+  }
+
+  /// Closes the active reference database handle, clears DAO caches, and
+  /// reopens `pokedex.sqlite` (applying any staged `.pending` OTA update).
+  ///
+  /// Returns `true` if reopening completed without a deferred `.pending` swap,
+  /// or `false` if a staged update could not be applied (e.g. due to a lock).
+  Future<bool> reloadAppDatabase() {
+    final completer = Completer<Database>();
+    completer.future.ignore();
+    _appDbTransitionFuture = completer.future;
+
+    return _runAppDbLifecycle(() async {
+      final inFlight = _appDbInitFuture;
+      if (inFlight != null) {
+        try {
+          await inFlight;
+        } catch (_) {}
+      }
+
+      _appDbInitFuture = completer.future;
+      try {
+        if (_appDatabase != null && _appDatabase!.isOpen) {
+          await _appDatabase!.close();
+          _appDatabase = null;
+        }
+        pokemonDao.clearMemoryCache();
+        final db = await _openAppDatabase();
+        _appDatabase = db;
+        completer.complete(db);
+        return !_lastPendingSwapDeferred;
+      } catch (e, st) {
+        if (!completer.isCompleted) {
+          completer.completeError(e, st);
+        }
+        rethrow;
+      } finally {
+        if (identical(_appDbInitFuture, completer.future)) {
+          _appDbInitFuture = null;
+        }
+        if (identical(_appDbTransitionFuture, completer.future)) {
+          _appDbTransitionFuture = null;
+        }
+      }
+    });
+  }
+
   Future<Database> get userDatabase async {
     if (_userDatabase != null && _userDatabase!.isOpen) return _userDatabase!;
     _userDatabase = await _factory.openDatabase(
@@ -77,25 +150,73 @@ class CoreDatabaseService {
   }
 
   Future<Database> get appDatabase async {
+    final transition = _appDbTransitionFuture;
+    if (transition != null) return transition;
     if (_appDatabase != null && _appDatabase!.isOpen) return _appDatabase!;
-    final path = appDatabasePath;
-    if (!File(path).existsSync()) {
-      throw StateError(
-        'Reference pokedex.sqlite not found at "$path". '
-        'Run the Flutter app once or point POKEVAULT_DB_DIR to a valid database directory.',
-      );
+    final pending = _appDbInitFuture;
+    if (pending != null) return pending;
+
+    final future = _openAppDatabase();
+    _appDbInitFuture = future;
+    try {
+      _appDatabase = await future;
+      return _appDatabase!;
+    } finally {
+      if (identical(_appDbInitFuture, future)) {
+        _appDbInitFuture = null;
+      }
     }
-    _appDatabase = await _factory.openDatabase(
-      path,
-      options: OpenDatabaseOptions(
-        version: 1,
-        readOnly: true,
-        onOpen: (db) async {
-          await db.rawQuery('PRAGMA busy_timeout = 5000;');
-        },
-      ),
-    );
-    return _appDatabase!;
+  }
+
+  Future<Database> _openAppDatabase() async {
+    _lastPendingSwapDeferred = false;
+    final updateService = createUpdateService();
+    try {
+      try {
+        if (applyPendingOverride != null) {
+          await applyPendingOverride!(updateService);
+        } else {
+          await updateService.applyPendingUpdateIfPresent();
+        }
+      } catch (e) {
+        _lastPendingSwapDeferred = true;
+        onLog?.call('Deferred pending DB update swap due to lock/error: $e');
+      }
+      final path = appDatabasePath;
+      if (!File(path).existsSync()) {
+        throw StateError(
+          'Reference pokedex.sqlite not found at "$path". '
+          'Run the Flutter app once or point POKEVAULT_DB_DIR to a valid database directory.',
+        );
+      }
+      try {
+        return await _factory.openDatabase(
+          path,
+          options: OpenDatabaseOptions(
+            version: 1,
+            readOnly: true,
+            onOpen: (db) async {
+              await db.rawQuery('PRAGMA busy_timeout = 5000;');
+            },
+          ),
+        );
+      } catch (_) {
+        final rolledBack = await updateService.rollbackFromBackupIfNeeded();
+        if (!rolledBack) rethrow;
+        return await _factory.openDatabase(
+          path,
+          options: OpenDatabaseOptions(
+            version: 1,
+            readOnly: true,
+            onOpen: (db) async {
+              await db.rawQuery('PRAGMA busy_timeout = 5000;');
+            },
+          ),
+        );
+      }
+    } finally {
+      updateService.dispose();
+    }
   }
 
   /// Returns SQLite's `PRAGMA data_version` counter for `user_data.sqlite`,

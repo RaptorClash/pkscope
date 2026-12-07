@@ -234,6 +234,7 @@ extension _TuiAppRender on TuiApp {
           config: config,
           selectedRow: _selectedSettingsRow,
           isLiveConnected: isLiveConnected,
+          dbState: _dbState,
           onActivateRow: (row) {
             _selectedSettingsRow = row;
             _handleSettingsKey(const TuiInputEvent.key(TuiKey.enter));
