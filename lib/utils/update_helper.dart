@@ -46,6 +46,11 @@ class UpdateHelper {
   static const String _repoOwner = 'RaptorClash';
   static const String _repoName = 'pokevault';
 
+  /// Returns `true` for non-app rolling release tags (such as `data-latest`)
+  /// that must never be offered as an app binary update or downgrade.
+  static bool isIgnoredReleaseTag(String tagName) =>
+      tagName.trim().toLowerCase() == 'data-latest';
+
   /// Fetches all GitHub releases and matches available assets for the current platform.
   static Future<List<UpdateInfo>> getAllReleases() async {
     if (kIsWeb) return [];
@@ -62,6 +67,7 @@ class UpdateHelper {
 
         for (var release in data) {
           String tagName = release['tag_name'] ?? '';
+          if (isIgnoredReleaseTag(tagName)) continue;
           String downloadUrl = '';
           String fileExtension = '';
 
@@ -125,6 +131,7 @@ class UpdateHelper {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         String tagName = data['tag_name'] ?? '';
+        if (isIgnoredReleaseTag(tagName)) return null;
         String latestVersion = tagName.replaceAll(RegExp(r'[^0-9.]'), '');
 
         PackageInfo packageInfo = await PackageInfo.fromPlatform();

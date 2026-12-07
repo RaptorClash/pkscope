@@ -10,6 +10,10 @@ on:
         description: 'Force publishing a new DB snapshot even if content hash is unchanged'
         type: boolean
         default: false
+      strict_downloads:
+        description: 'Fail workflow if any external wiki download fails instead of using cached repo files'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -65,7 +69,13 @@ jobs:
           echo "Fetched existing manifest.json from data-latest."
 
       - name: Update External Data & Submodules
-        run: python update_data.py --remote-submodules --strict
+        shell: bash
+        run: |
+          STRICT_ARG=""
+          if [ "${{ github.event.inputs.strict_downloads }}" = "true" ]; then
+            STRICT_ARG="--strict"
+          fi
+          python update_data.py --remote-submodules $STRICT_ARG
 
       - name: Run Offline Data Pipeline
         run: python tool/data_pipeline/run_pipeline.py --skip-download

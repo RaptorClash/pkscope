@@ -46,6 +46,7 @@ jobs:
         run: |
           python3 tool/test_bump_version.py
           python3 -m unittest discover -s test/tool
+          python3 -m unittest tool/data_pipeline/test_validate_database.py
 
       - name: Run Automated Tests
         run: flutter test

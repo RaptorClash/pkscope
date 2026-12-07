@@ -457,4 +457,19 @@ Deutscher Inhalt.
       expect(normalizedDe.contains('<b>'), isFalse);
     });
   });
+
+  group('UpdateHelper.isIgnoredReleaseTag Tests', () {
+    test('ignoriert data-latest (case-insensitive & mit Whitespace)', () {
+      expect(UpdateHelper.isIgnoredReleaseTag('data-latest'), isTrue);
+      expect(UpdateHelper.isIgnoredReleaseTag('DATA-LATEST'), isTrue);
+      expect(UpdateHelper.isIgnoredReleaseTag('  data-latest  '), isTrue);
+    });
+
+    test('akzeptiert normale App-Release-Tags und leere Strings', () {
+      expect(UpdateHelper.isIgnoredReleaseTag('v1.7.0'), isFalse);
+      expect(UpdateHelper.isIgnoredReleaseTag('v1.7.0-beta.1'), isFalse);
+      expect(UpdateHelper.isIgnoredReleaseTag('1.6.1'), isFalse);
+      expect(UpdateHelper.isIgnoredReleaseTag(''), isFalse);
+    });
+  });
 }

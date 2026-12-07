@@ -209,6 +209,10 @@ def main():
 
     if failures > 0:
         print(f"\n[!] Hinweis: {failures} Download(s) fehlgeschlagen; bestehende Cache-Dateien wurden beibehalten.")
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            print(
+                f"::warning::{failures} external data download(s) failed; reused cached repository files."
+            )
 
     print(
         "\nUpdater erfolgreich beendet! Du kannst nun 'python tool/data_pipeline/build_database.py' ausführen."
