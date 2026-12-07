@@ -2660,6 +2660,9 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get versions_confirm_downgrade_body => 'Você quer mudar para o banco de dados {version}? O banco de dados será fixado nesta versão até que você remova o fixo.';
 	@override String get versions_confirm_reset_title => 'Redefinir para o padrão do aplicativo?';
 	@override String get versions_confirm_reset_body => 'Restaura o banco de dados offline fornecido com o aplicativo e o fixa, de modo que as atualizações automáticas sejam pausadas.';
+	@override String get recovery_reset_bundled_db_done_restart => 'Banco de dados do aplicativo fornecido restaurado. Por favor, reinicie o aplicativo.';
+	@override String get versions_no_filter_results => 'Nenhuma versão corresponde ao filtro ativo.';
+	@override String get db_update_pending_reset_badge => 'Redefinir pendente';
 }
 
 // Path: cli_api
@@ -5361,6 +5364,9 @@ extension on TranslationsPt {
 			'versions_confirm_downgrade_body' => 'Você quer mudar para o banco de dados {version}? O banco de dados será fixado nesta versão até que você remova o fixo.',
 			'versions_confirm_reset_title' => 'Redefinir para o padrão do aplicativo?',
 			'versions_confirm_reset_body' => 'Restaura o banco de dados offline fornecido com o aplicativo e o fixa, de modo que as atualizações automáticas sejam pausadas.',
+			'recovery_reset_bundled_db_done_restart' => 'Banco de dados do aplicativo fornecido restaurado. Por favor, reinicie o aplicativo.',
+			'versions_no_filter_results' => 'Nenhuma versão corresponde ao filtro ativo.',
+			'db_update_pending_reset_badge' => 'Redefinir pendente',
 			_ => null,
 		};
 	}

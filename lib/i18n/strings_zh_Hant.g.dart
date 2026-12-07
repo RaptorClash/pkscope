@@ -2660,6 +2660,9 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get versions_confirm_downgrade_body => '你想切換到資料庫 {version} 嗎？資料庫將固定在此版本，直到你取消固定為止。';
 	@override String get versions_confirm_reset_title => '要重置為應用程式預設值嗎？';
 	@override String get versions_confirm_reset_body => '恢復隨應用程式提供的離線資料庫，並將其固定，從而暫停自動更新。';
+	@override String get recovery_reset_bundled_db_done_restart => '已恢復附帶的應用程式資料庫。請重新啟動應用程式。';
+	@override String get versions_no_filter_results => '沒有版本符合當前篩選條件。';
+	@override String get db_update_pending_reset_badge => '重置待處理';
 }
 
 // Path: cli_api
@@ -5361,6 +5364,9 @@ extension on TranslationsZhHant {
 			'versions_confirm_downgrade_body' => '你想切換到資料庫 {version} 嗎？資料庫將固定在此版本，直到你取消固定為止。',
 			'versions_confirm_reset_title' => '要重置為應用程式預設值嗎？',
 			'versions_confirm_reset_body' => '恢復隨應用程式提供的離線資料庫，並將其固定，從而暫停自動更新。',
+			'recovery_reset_bundled_db_done_restart' => '已恢復附帶的應用程式資料庫。請重新啟動應用程式。',
+			'versions_no_filter_results' => '沒有版本符合當前篩選條件。',
+			'db_update_pending_reset_badge' => '重置待處理',
 			_ => null,
 		};
 	}

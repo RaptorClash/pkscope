@@ -2330,7 +2330,10 @@
     "5ca46fc1f1917708ceb6aa01c4672297": "Switch database version?",
     "61b714be90b91e8256a16d45f42ab21b": "Switch to database {version}? The database will be pinned to this version until you unpin it.",
     "2adfb63b69e9f32622fd92b4505e159b": "Reset to bundled database?",
-    "473b81296e511b918787f0113a1e9b5b": "Restores the offline database shipped with the app and pins it, pausing automatic updates."
+    "473b81296e511b918787f0113a1e9b5b": "Restores the offline database shipped with the app and pins it, pausing automatic updates.",
+    "9dbe34c230bc19c4288a9c0eee4ae51e": "Bundled app database restored. Please restart the app.",
+    "9108a04e4794d4801f235457f1e9e4f0": "No versions match the active filter.",
+    "9eba36ad23b80354a05de655b1762ea4": "Reset pending"
   },
   "fr": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -4877,7 +4880,10 @@
     "2adfb63b69e9f32622fd92b4505e159b": "Réinitialiser aux paramètres par défaut de l'application ?",
     "ad3467f2d00304a82b1ae6e870f48c13": "Pas de connexion au serveur de mise à jour. Veuillez vérifier votre connexion Internet.",
     "61b714be90b91e8256a16d45f42ab21b": "Voulez-vous passer à la base de données {version} ? La base de données sera épinglée à cette version jusqu'à ce que vous leviez l'épingle.",
-    "473b81296e511b918787f0113a1e9b5b": "Restaure la base de données hors ligne fournie avec l'application et l'épingle, de sorte que les mises à jour automatiques soient suspendues."
+    "473b81296e511b918787f0113a1e9b5b": "Restaure la base de données hors ligne fournie avec l'application et l'épingle, de sorte que les mises à jour automatiques soient suspendues.",
+    "9108a04e4794d4801f235457f1e9e4f0": "Aucune version ne correspond au filtre actif.",
+    "9dbe34c230bc19c4288a9c0eee4ae51e": "Base de données de l'application fournie restaurée. Veuillez relancer l'application.",
+    "9eba36ad23b80354a05de655b1762ea4": "Réinitialisation en attente"
   },
   "es": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -7432,7 +7438,11 @@
     "2adfb63b69e9f32622fd92b4505e159b": "¿Restablecer a la configuración estándar de la aplicación?",
     "ad3467f2d00304a82b1ae6e870f48c13": "No hay conexión con el servidor de actualizaciones. Por favor, comprueba tu conexión a Internet.",
     "61b714be90b91e8256a16d45f42ab21b": "¿Quieres cambiar a la base de datos {version}? La base de datos estará fijada a esta versión hasta que quites la fijación.",
-    "473b81296e511b918787f0113a1e9b5b": "Restaura la base de datos sin conexión que se entrega con la aplicación y la fija, de modo que se pausen las actualizaciones automáticas."
+    "473b81296e511b918787f0113a1e9b5b": "Restaura la base de datos sin conexión que se entrega con la aplicación y la fija, de modo que se pausen las actualizaciones automáticas.",
+    "9108a04e4794d4801f235457f1e9e4f0": "Ninguna versión coincide con el filtro activo.",
+    "9dbe34c230bc19c4288a9c0eee4ae51e": "Base de datos de la aplicación incluida restaurada. Por favor, reinicia la aplicación.",
+    "7334ab577b351b59530e621f22d1195c": "REST:59123 · CLI · TUI · Lua",
+    "9eba36ad23b80354a05de655b1762ea4": "Restablecimiento pendiente"
   },
   "it": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -10005,7 +10015,11 @@
     "2adfb63b69e9f32622fd92b4505e159b": "Ripristina ai valori predefiniti dell'app?",
     "ad3467f2d00304a82b1ae6e870f48c13": "Nessuna connessione al server di aggiornamento. Per favore controlla la tua connessione Internet.",
     "61b714be90b91e8256a16d45f42ab21b": "Vuoi passare al database {version}? Il database sarà fissato su questa versione finché non rimuoverai il blocco.",
-    "473b81296e511b918787f0113a1e9b5b": "Ripristina il database offline fornito con l'app e fissalo, in modo che gli aggiornamenti automatici vengano messi in pausa."
+    "473b81296e511b918787f0113a1e9b5b": "Ripristina il database offline fornito con l'app e fissalo, in modo che gli aggiornamenti automatici vengano messi in pausa.",
+    "9108a04e4794d4801f235457f1e9e4f0": "Nessuna versione corrisponde al filtro attivo.",
+    "9dbe34c230bc19c4288a9c0eee4ae51e": "Database dell'app fornito ripristinato. Per favore riavvia l'app.",
+    "7334ab577b351b59530e621f22d1195c": "REST: 59123 · CLI · TUI · Lua",
+    "9eba36ad23b80354a05de655b1762ea4": "Ripristino in sospeso"
   },
   "ja": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 ポケヴォルト",
@@ -12634,7 +12648,10 @@
     "1ee217fc5a202a0f252f2d71bccfc43a": "ポケデックスデータベースの更新が準備できました — 次回の起動時または設定で適用されます。",
     "ad3467f2d00304a82b1ae6e870f48c13": "アップデートサーバーに接続できません。インターネット接続を確認してください。",
     "5ca46fc1f1917708ceb6aa01c4672297": "データベースのバージョンを変更しますか？",
-    "61b714be90b91e8256a16d45f42ab21b": "データベース {version} に切り替えますか？ データベースは、ピンを解除するまでこのバージョンに固定されます。"
+    "61b714be90b91e8256a16d45f42ab21b": "データベース {version} に切り替えますか？ データベースは、ピンを解除するまでこのバージョンに固定されます。",
+    "9eba36ad23b80354a05de655b1762ea4": "リセット保留中",
+    "9108a04e4794d4801f235457f1e9e4f0": "アクティブなフィルターに一致するバージョンはありません。",
+    "9dbe34c230bc19c4288a9c0eee4ae51e": "付属のアプリデータベースが復元されました。アプリを再起動してください。"
   },
   "ko": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 포켓볼트",
@@ -15264,7 +15281,10 @@
     "1ee217fc5a202a0f252f2d71bccfc43a": "포켓몬 도감 데이터베이스 업데이트 준비 완료 — 다음 시작 시 또는 설정에서 적용됩니다.",
     "ad3467f2d00304a82b1ae6e870f48c13": "업데이트 서버에 연결할 수 없습니다. 인터넷 연결을 확인하세요.",
     "5ca46fc1f1917708ceb6aa01c4672297": "데이터베이스 버전을 변경하시겠습니까?",
-    "61b714be90b91e8256a16d45f42ab21b": "데이터베이스 {version}로 전환하시겠습니까? 데이터베이스는 핀을 해제할 때까지 이 버전에 고정됩니다."
+    "61b714be90b91e8256a16d45f42ab21b": "데이터베이스 {version}로 전환하시겠습니까? 데이터베이스는 핀을 해제할 때까지 이 버전에 고정됩니다.",
+    "9108a04e4794d4801f235457f1e9e4f0": "활성 필터와 일치하는 버전이 없습니다.",
+    "9eba36ad23b80354a05de655b1762ea4": "재설정 대기 중",
+    "9dbe34c230bc19c4288a9c0eee4ae51e": "제공된 앱 데이터베이스가 복원되었습니다. 앱을 다시 시작해주세요."
   },
   "zh-Hans": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 宝可梦库",
@@ -17905,7 +17925,10 @@
     "1ee217fc5a202a0f252f2d71bccfc43a": "宝可梦图鉴数据库更新已准备好——将在下一次启动或在设置中应用。",
     "ad3467f2d00304a82b1ae6e870f48c13": "无法连接到更新服务器。请检查你的互联网连接。",
     "5ca46fc1f1917708ceb6aa01c4672297": "切换数据库版本？",
-    "61b714be90b91e8256a16d45f42ab21b": "你想切换到数据库 {version} 吗？数据库将固定在该版本，直到你取消固定。"
+    "61b714be90b91e8256a16d45f42ab21b": "你想切换到数据库 {version} 吗？数据库将固定在该版本，直到你取消固定。",
+    "9eba36ad23b80354a05de655b1762ea4": "重置待定",
+    "9108a04e4794d4801f235457f1e9e4f0": "没有版本符合当前的筛选条件。",
+    "9dbe34c230bc19c4288a9c0eee4ae51e": "已恢复随附的应用程序数据库。请重新启动应用程序。"
   },
   "zh-Hant": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 神奇寶貝保險庫",
@@ -20520,7 +20543,10 @@
     "1ee217fc5a202a0f252f2d71bccfc43a": "寶可夢圖鑑資料庫更新已準備好 — 將在下一次啟動或在設定中應用。",
     "ad3467f2d00304a82b1ae6e870f48c13": "無法連接到更新伺服器。請檢查你的網路連線。",
     "5ca46fc1f1917708ceb6aa01c4672297": "切換資料庫版本？",
-    "61b714be90b91e8256a16d45f42ab21b": "你想切換到資料庫 {version} 嗎？資料庫將固定在此版本，直到你取消固定為止。"
+    "61b714be90b91e8256a16d45f42ab21b": "你想切換到資料庫 {version} 嗎？資料庫將固定在此版本，直到你取消固定為止。",
+    "9eba36ad23b80354a05de655b1762ea4": "重置待處理",
+    "9108a04e4794d4801f235457f1e9e4f0": "沒有版本符合當前篩選條件。",
+    "9dbe34c230bc19c4288a9c0eee4ae51e": "已恢復附帶的應用程式資料庫。請重新啟動應用程式。"
   },
   "pt": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -23089,7 +23115,10 @@
     "2adfb63b69e9f32622fd92b4505e159b": "Redefinir para o padrão do aplicativo?",
     "ad3467f2d00304a82b1ae6e870f48c13": "Sem conexão com o servidor de atualização. Por favor, verifique sua conexão com a Internet.",
     "61b714be90b91e8256a16d45f42ab21b": "Você quer mudar para o banco de dados {version}? O banco de dados será fixado nesta versão até que você remova o fixo.",
-    "473b81296e511b918787f0113a1e9b5b": "Restaura o banco de dados offline fornecido com o aplicativo e o fixa, de modo que as atualizações automáticas sejam pausadas."
+    "473b81296e511b918787f0113a1e9b5b": "Restaura o banco de dados offline fornecido com o aplicativo e o fixa, de modo que as atualizações automáticas sejam pausadas.",
+    "9108a04e4794d4801f235457f1e9e4f0": "Nenhuma versão corresponde ao filtro ativo.",
+    "9dbe34c230bc19c4288a9c0eee4ae51e": "Banco de dados do aplicativo fornecido restaurado. Por favor, reinicie o aplicativo.",
+    "9eba36ad23b80354a05de655b1762ea4": "Redefinir pendente"
   },
   "nl": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -25635,7 +25664,10 @@
     "5ca46fc1f1917708ceb6aa01c4672297": "Database-versie wijzigen?",
     "ad3467f2d00304a82b1ae6e870f48c13": "Geen verbinding met de update-server. Controleer je internetverbinding.",
     "61b714be90b91e8256a16d45f42ab21b": "Wil je overschakelen naar database {version}? De database wordt vastgezet op deze versie totdat je het vastzetten opgeheven hebt.",
-    "2adfb63b69e9f32622fd92b4505e159b": "Terugzetten naar app-standaard?"
+    "2adfb63b69e9f32622fd92b4505e159b": "Terugzetten naar app-standaard?",
+    "9108a04e4794d4801f235457f1e9e4f0": "Geen versies komen overeen met het actieve filter.",
+    "9dbe34c230bc19c4288a9c0eee4ae51e": "Bijgeleverde app-database hersteld. Start de app opnieuw op.",
+    "9eba36ad23b80354a05de655b1762ea4": "Terugzetten in behandeling"
   },
   "pl": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 PokéVault",
@@ -28213,7 +28245,10 @@
     "2adfb63b69e9f32622fd92b4505e159b": "Przywrócić ustawienia domyślne aplikacji?",
     "ad3467f2d00304a82b1ae6e870f48c13": "Brak połączenia z serwerem aktualizacji. Sprawdź swoje połączenie internetowe.",
     "61b714be90b91e8256a16d45f42ab21b": "Czy chcesz przełączyć się na bazę danych {version}? Baza danych będzie przypięta do tej wersji, dopóki nie odwołasz przypięcia.",
-    "473b81296e511b918787f0113a1e9b5b": "Przywraca dostarczoną z aplikacją bazę danych offline i przypina ją, aby automatyczne aktualizacje zostały wstrzymane."
+    "473b81296e511b918787f0113a1e9b5b": "Przywraca dostarczoną z aplikacją bazę danych offline i przypina ją, aby automatyczne aktualizacje zostały wstrzymane.",
+    "9108a04e4794d4801f235457f1e9e4f0": "Żadna z wersji nie odpowiada aktywnemu filtrowi.",
+    "9dbe34c230bc19c4288a9c0eee4ae51e": "Przywrócono dostarczoną bazę danych aplikacji. Proszę uruchomić aplikację ponownie.",
+    "9eba36ad23b80354a05de655b1762ea4": "Resetowanie w toku"
   },
   "ru": {
     "9c0ff701e7f3418e18dd19c800034de3": "# 🔴 ПокеВаульт",
@@ -30855,7 +30890,11 @@
     "2adfb63b69e9f32622fd92b4505e159b": "Сбросить на стандартные настройки приложения?",
     "ad3467f2d00304a82b1ae6e870f48c13": "Нет подключения к серверу обновлений. Пожалуйста, проверьте ваше интернет-соединение.",
     "473b81296e511b918787f0113a1e9b5b": "Восстанавливает офлайн-базу данных, поставляемую с приложением, и закрепляет её, чтобы автоматические обновления были приостановлены.",
-    "61b714be90b91e8256a16d45f42ab21b": "Хотите переключиться на базу данных {version}? База данных будет закреплена на этой версии, пока вы не снимете закрепление."
+    "61b714be90b91e8256a16d45f42ab21b": "Хотите переключиться на базу данных {version}? База данных будет закреплена на этой версии, пока вы не снимете закрепление.",
+    "9108a04e4794d4801f235457f1e9e4f0": "Нет версий, соответствующих активному фильтру.",
+    "9eba36ad23b80354a05de655b1762ea4": "Сброс в ожидании",
+    "9dbe34c230bc19c4288a9c0eee4ae51e": "Встроенная база данных приложения восстановлена. Пожалуйста, перезапустите приложение.",
+    "1137ceb1351e5c66e897e6392bd4956b": "мужской"
   },
   "en->de": {
     "4e446c9c74f02a92f8ff8faeaa19787d": "**Neue Funktionen**",

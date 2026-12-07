@@ -29,12 +29,16 @@ class CloudSyncDao {
 
   /// Extracts optional [DbUpdatePrefs] from a Cloud Sync payload if present.
   static DbUpdatePrefs? extractDbUpdatePrefs(Map<String, dynamic> cloudData) {
-    final raw = cloudData['db_update_prefs'];
-    if (raw is Map<String, dynamic>) {
-      return DbUpdatePrefs.fromJson(raw);
-    }
-    if (raw is Map) {
-      return DbUpdatePrefs.fromJson(Map<String, dynamic>.from(raw));
+    try {
+      final raw = cloudData['db_update_prefs'];
+      if (raw is Map<String, dynamic>) {
+        return DbUpdatePrefs.fromJson(raw);
+      }
+      if (raw is Map) {
+        return DbUpdatePrefs.fromJson(Map<String, dynamic>.from(raw));
+      }
+    } catch (_) {
+      return null;
     }
     return null;
   }

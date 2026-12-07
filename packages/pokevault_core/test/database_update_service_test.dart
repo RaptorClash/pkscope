@@ -1329,6 +1329,99 @@ void main() {
       expect(result.availableVersion!.version, '2027.01.02');
       expect(result.availableVersion!.schemaVersion, 2);
     });
+
+    test('applyPendingUpdateIfPresent clears stale pending metadata when .pending file is missing on disk', () async {
+      final service = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        databaseFactory: databaseFactoryFfi,
+      );
+      addTearDown(service.dispose);
+
+      await service.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: '2026.12.01',
+          pendingVersion: '2026.12.05',
+          pendingSha256: 'deadbeef',
+          pendingSchemaVersion: 1,
+        ),
+      );
+      expect(await File(service.pendingDbPath).exists(), isFalse);
+
+      final applied = await service.applyPendingUpdateIfPresent();
+      expect(applied, isFalse);
+
+      final updated = await service.loadLocalState();
+      expect(updated.pendingVersion, isNull);
+      expect(updated.pendingSha256, isNull);
+      expect(updated.pendingSchemaVersion, isNull);
+      expect(updated.hasPendingAction, isFalse);
+    });
+
+    test('setPinnedVersion(null) clears pendingResetToBundled and obsolete .pending file unless preserved', () async {
+      final service = DatabaseUpdateService(
+        databaseDirectory: dbDir.path,
+        databaseFactory: databaseFactoryFfi,
+      );
+      addTearDown(service.dispose);
+
+      // Case 1: unpinning from bundled clears pendingResetToBundled and stale .pending
+      final (sqliteBytes, _, _, _) = await _buildTestDbAsset('StalePending');
+      await File(service.pendingDbPath).writeAsBytes(sqliteBytes);
+      await service.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: '2026.12.05',
+          pinnedVersion: DbUpdateLocalState.bundledVersionId,
+          pendingResetToBundled: true,
+          pendingVersion: '2026.12.01',
+          pendingSha256: 'abc',
+          pendingSchemaVersion: 1,
+        ),
+      );
+
+      final unpinned = await service.setPinnedVersion(null);
+      expect(unpinned.pinnedVersion, isNull);
+      expect(unpinned.pendingResetToBundled, isFalse);
+      expect(unpinned.pendingVersion, isNull);
+      expect(unpinned.pendingSha256, isNull);
+      expect(unpinned.pendingSchemaVersion, isNull);
+      expect(await File(service.pendingDbPath).exists(), isFalse);
+
+      // Case 2: preservePendingVersion keeps matching .pending file intact
+      await File(service.pendingDbPath).writeAsBytes(sqliteBytes);
+      await service.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: '2026.12.01',
+          pinnedVersion: '2026.12.01',
+          pendingVersion: '2026.12.05',
+          pendingSha256: 'def',
+          pendingSchemaVersion: 1,
+        ),
+      );
+      final preserved = await service.setPinnedVersion(
+        null,
+        preservePendingVersion: '2026.12.05',
+      );
+      expect(preserved.pinnedVersion, isNull);
+      expect(preserved.pendingVersion, '2026.12.05');
+      expect(await File(service.pendingDbPath).exists(), isTrue);
+    });
+
+    test('CloudSyncDao.extractDbUpdatePrefs returns null instead of throwing on malformed field types', () {
+      expect(
+        CloudSyncDao.extractDbUpdatePrefs({
+          'db_update_prefs': {
+            'auto_update_enabled': 1,
+            'pinned_version': 42,
+            'updated_at': '1700000000',
+          },
+        }),
+        isNull,
+      );
+      expect(
+        CloudSyncDao.extractDbUpdatePrefs({'db_update_prefs': 'not-a-map'}),
+        isNull,
+      );
+    });
   });
 }
 

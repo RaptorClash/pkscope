@@ -2660,6 +2660,9 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get versions_confirm_downgrade_body => 'データベース {version} に切り替えますか？ データベースは、ピンを解除するまでこのバージョンに固定されます。';
 	@override String get versions_confirm_reset_title => 'アプリの標準にリセットしますか？';
 	@override String get versions_confirm_reset_body => 'アプリに付属しているオフラインデータベースを復元し、それを固定して自動更新を一時停止します。';
+	@override String get recovery_reset_bundled_db_done_restart => '付属のアプリデータベースが復元されました。アプリを再起動してください。';
+	@override String get versions_no_filter_results => 'アクティブなフィルターに一致するバージョンはありません。';
+	@override String get db_update_pending_reset_badge => 'リセット保留中';
 }
 
 // Path: cli_api
@@ -5361,6 +5364,9 @@ extension on TranslationsJa {
 			'versions_confirm_downgrade_body' => 'データベース {version} に切り替えますか？ データベースは、ピンを解除するまでこのバージョンに固定されます。',
 			'versions_confirm_reset_title' => 'アプリの標準にリセットしますか？',
 			'versions_confirm_reset_body' => 'アプリに付属しているオフラインデータベースを復元し、それを固定して自動更新を一時停止します。',
+			'recovery_reset_bundled_db_done_restart' => '付属のアプリデータベースが復元されました。アプリを再起動してください。',
+			'versions_no_filter_results' => 'アクティブなフィルターに一致するバージョンはありません。',
+			'db_update_pending_reset_badge' => 'リセット保留中',
 			_ => null,
 		};
 	}

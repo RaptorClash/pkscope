@@ -2660,6 +2660,9 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get versions_confirm_downgrade_body => 'Voulez-vous passer à la base de données {version} ? La base de données sera épinglée à cette version jusqu\'à ce que vous leviez l\'épingle.';
 	@override String get versions_confirm_reset_title => 'Réinitialiser aux paramètres par défaut de l\'application ?';
 	@override String get versions_confirm_reset_body => 'Restaure la base de données hors ligne fournie avec l\'application et l\'épingle, de sorte que les mises à jour automatiques soient suspendues.';
+	@override String get recovery_reset_bundled_db_done_restart => 'Base de données de l\'application fournie restaurée. Veuillez relancer l\'application.';
+	@override String get versions_no_filter_results => 'Aucune version ne correspond au filtre actif.';
+	@override String get db_update_pending_reset_badge => 'Réinitialisation en attente';
 }
 
 // Path: cli_api
@@ -5361,6 +5364,9 @@ extension on TranslationsFr {
 			'versions_confirm_downgrade_body' => 'Voulez-vous passer à la base de données {version} ? La base de données sera épinglée à cette version jusqu\'à ce que vous leviez l\'épingle.',
 			'versions_confirm_reset_title' => 'Réinitialiser aux paramètres par défaut de l\'application ?',
 			'versions_confirm_reset_body' => 'Restaure la base de données hors ligne fournie avec l\'application et l\'épingle, de sorte que les mises à jour automatiques soient suspendues.',
+			'recovery_reset_bundled_db_done_restart' => 'Base de données de l\'application fournie restaurée. Veuillez relancer l\'application.',
+			'versions_no_filter_results' => 'Aucune version ne correspond au filtre actif.',
+			'db_update_pending_reset_badge' => 'Réinitialisation en attente',
 			_ => null,
 		};
 	}

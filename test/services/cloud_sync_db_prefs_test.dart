@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:googleapis_auth/googleapis_auth.dart';
+import 'package:http/http.dart' as http;
 import 'package:mocktail/mocktail.dart';
 import 'package:path/path.dart' as p;
 import 'package:pokevault/services/database_path_helper.dart';
@@ -276,4 +278,62 @@ void main() {
     expect(prefs['pinned_version'], '2026.12.01');
     expect(prefs['updated_at'], 7777);
   });
+
+  test('mergeCloudData ignores malformed db_update_prefs without blocking onReloadRequired', () async {
+    var reloaded = false;
+    final coordinator = GoogleDriveSyncCoordinator(
+      db: mockDb,
+      onReloadRequired: () async {
+        reloaded = true;
+      },
+      syncService: mockSyncService,
+      startDownloadTimer: false,
+      dbUpdateServiceResolver: () async => updateService,
+    );
+
+    await coordinator.mergeCloudData(
+      {
+        'format_version': 2,
+        'user_dexes': <dynamic>[],
+        'db_update_prefs': {
+          'auto_update_enabled': 1,
+          'updated_at': 'not-an-int',
+        },
+      },
+      isLocalEmpty: false,
+    );
+    coordinator.dispose();
+
+    expect(reloaded, isTrue);
+  });
+
+  test('GoogleDriveSyncService.uploadBackup aborts safely on transient remote fetch error instead of clobbering', () async {
+    final syncService = GoogleDriveSyncService.instance;
+    syncService.setAuthClientForTesting(_FailingAuthClient());
+    addTearDown(() => syncService.setAuthClientForTesting(null));
+
+    final ok = await syncService.uploadBackup({
+      'format_version': 2,
+      'user_dexes': <dynamic>[],
+    });
+    expect(ok, isFalse);
+  });
+}
+
+class _FailingAuthClient extends http.BaseClient implements AuthClient {
+  @override
+  AccessCredentials get credentials => AccessCredentials(
+        AccessToken(
+          'Bearer',
+          'fake-token',
+          DateTime.now().toUtc().add(const Duration(hours: 1)),
+        ),
+        null,
+        const [],
+      );
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    throw const SocketException('Simulated transient network error');
+  }
 }

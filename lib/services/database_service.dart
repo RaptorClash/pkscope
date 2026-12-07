@@ -42,6 +42,14 @@ class DatabaseService {
   static Future<void>? _migrationFuture;
   bool _lastPendingSwapDeferred = false;
 
+  /// Incremented whenever local OTA DB update state changes (e.g. background staging).
+  final ValueNotifier<int> dbUpdateStateRevision = ValueNotifier<int>(0);
+
+  /// Notifies UI listeners (such as [UpdatesCard]) that OTA DB state changed on disk.
+  void notifyDbUpdateStateChanged() {
+    dbUpdateStateRevision.value++;
+  }
+
   @visibleForTesting
   static Future<List<int>> Function()? bundledPokedexBytesLoaderOverride;
 
@@ -233,6 +241,11 @@ class DatabaseService {
 
         final path = await DatabasePathHelper.resolveDatabasePath('pokedex.sqlite');
         await _deleteWalFiles(path);
+        final bytes = loadAssetBytesOverride != null
+            ? Uint8List.fromList(await loadAssetBytesOverride())
+            : await _loadBundledPokedexBytes('pokedex.sqlite');
+
+        await databaseFactory.writeDatabaseBytes(path, bytes);
         if (updateService != null) {
           final bakFile = File(updateService.backupDbPath);
           if (await bakFile.exists()) {
@@ -241,12 +254,6 @@ class DatabaseService {
             } catch (_) {}
           }
         }
-
-        final bytes = loadAssetBytesOverride != null
-            ? Uint8List.fromList(await loadAssetBytesOverride())
-            : await _loadBundledPokedexBytes('pokedex.sqlite');
-
-        await databaseFactory.writeDatabaseBytes(path, bytes);
         final prefs = await SharedPreferences.getInstance();
         await prefs.setInt('app_db_version', _currentAppDbVersion);
 
@@ -348,6 +355,9 @@ class DatabaseService {
             await _appDatabase!.close();
             _appDatabase = null;
           }
+          await _deleteWalFiles(path);
+          final bytes = await _loadBundledPokedexBytes(fileName);
+          await factory.writeDatabaseBytes(path, bytes);
           if (updateService != null) {
             final pendingFile = File(updateService.pendingDbPath);
             if (await pendingFile.exists()) {
@@ -362,9 +372,6 @@ class DatabaseService {
               } catch (_) {}
             }
           }
-          await _deleteWalFiles(path);
-          final bytes = await _loadBundledPokedexBytes(fileName);
-          await factory.writeDatabaseBytes(path, bytes);
           await prefs.setInt('app_db_version', _currentAppDbVersion);
           if (updateService != null) {
             await updateService.markBundledActive(
@@ -376,7 +383,11 @@ class DatabaseService {
             "App-Datenbank erfolgreich auf Version $_currentAppDbVersion aktualisiert.",
           );
         } catch (e) {
+          if (localState?.pendingResetToBundled ?? false) {
+            _lastPendingSwapDeferred = true;
+          }
           NotificationHelper.showError('${t.error_db_init} $e');
+          if (!dbExists) rethrow;
         }
       } else {
         if (storedDbVersion < _currentAppDbVersion) {

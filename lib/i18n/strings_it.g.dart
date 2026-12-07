@@ -2535,7 +2535,7 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_auto_api_demo_tui_text => 'L\'interfaccia utente terminale interattiva offre 4 stili di visualizzazione (Modern, Purist, Classic, High-Contrast), supporto per il mouse e sincronizzazione live tramite WebSocket.';
 	@override String get tutorial_auto_api_demo_lua_title => 'Emulatore-Lua-Tracker (Gen 1–5)';
 	@override String get tutorial_auto_api_demo_lua_text => 'Carica tool/pokevault_tracker.lua in mGBA, BizHawk o DeSmuME per inviare incontri, shiny di fase e catture direttamente dalla RAM indipendentemente dalla lingua.';
-	@override String get tutorial_demo_automation_badge_title => 'REST :59123 · CLI · TUI · Lua';
+	@override String get tutorial_demo_automation_badge_title => 'REST: 59123 · CLI · TUI · Lua';
 	@override String get tutorial_demo_automation_badge_subtitle => 'Protezione del token loopback, multi-istanza e sincronizzazione live';
 	@override late final _Translations$cli_api$it cli_api = _Translations$cli_api$it._(_root);
 	@override String get recovery_title => 'Errore critico all\'avvio';
@@ -2660,6 +2660,9 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get versions_confirm_downgrade_body => 'Vuoi passare al database {version}? Il database sarà fissato su questa versione finché non rimuoverai il blocco.';
 	@override String get versions_confirm_reset_title => 'Ripristina ai valori predefiniti dell\'app?';
 	@override String get versions_confirm_reset_body => 'Ripristina il database offline fornito con l\'app e fissalo, in modo che gli aggiornamenti automatici vengano messi in pausa.';
+	@override String get recovery_reset_bundled_db_done_restart => 'Database dell\'app fornito ripristinato. Per favore riavvia l\'app.';
+	@override String get versions_no_filter_results => 'Nessuna versione corrisponde al filtro attivo.';
+	@override String get db_update_pending_reset_badge => 'Ripristino in sospeso';
 }
 
 // Path: cli_api
@@ -5209,7 +5212,7 @@ extension on TranslationsIt {
 			'tutorial_auto_api_demo_tui_text' => 'L\'interfaccia utente terminale interattiva offre 4 stili di visualizzazione (Modern, Purist, Classic, High-Contrast), supporto per il mouse e sincronizzazione live tramite WebSocket.',
 			'tutorial_auto_api_demo_lua_title' => 'Emulatore-Lua-Tracker (Gen 1–5)',
 			'tutorial_auto_api_demo_lua_text' => 'Carica tool/pokevault_tracker.lua in mGBA, BizHawk o DeSmuME per inviare incontri, shiny di fase e catture direttamente dalla RAM indipendentemente dalla lingua.',
-			'tutorial_demo_automation_badge_title' => 'REST :59123 · CLI · TUI · Lua',
+			'tutorial_demo_automation_badge_title' => 'REST: 59123 · CLI · TUI · Lua',
 			'tutorial_demo_automation_badge_subtitle' => 'Protezione del token loopback, multi-istanza e sincronizzazione live',
 			'cli_api.section_title' => 'CLI, TUI e API locale live',
 			'cli_api.server_title' => 'Server di sincronizzazione locale (CLI / TUI / WebSocket)',
@@ -5361,6 +5364,9 @@ extension on TranslationsIt {
 			'versions_confirm_downgrade_body' => 'Vuoi passare al database {version}? Il database sarà fissato su questa versione finché non rimuoverai il blocco.',
 			'versions_confirm_reset_title' => 'Ripristina ai valori predefiniti dell\'app?',
 			'versions_confirm_reset_body' => 'Ripristina il database offline fornito con l\'app e fissalo, in modo che gli aggiornamenti automatici vengano messi in pausa.',
+			'recovery_reset_bundled_db_done_restart' => 'Database dell\'app fornito ripristinato. Per favore riavvia l\'app.',
+			'versions_no_filter_results' => 'Nessuna versione corrisponde al filtro attivo.',
+			'db_update_pending_reset_badge' => 'Ripristino in sospeso',
 			_ => null,
 		};
 	}

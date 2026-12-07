@@ -870,6 +870,88 @@ void main() {
       await disposeFuture;
       expect(renderedAfterDispose, isFalse);
     });
+
+    test('TUI ignores stale older/incompatible .pending on Enter and awaits concurrent reloadData cleanly', () async {
+      final rawV1 = await File(p.join(tempDir.path, 'pokedex.sqlite')).readAsBytes();
+      final gzV1 = gzip.encode(rawV1);
+      final shaRaw = _sha256Hex(rawV1);
+      final shaGz = _sha256Hex(gzV1);
+
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((req) async {
+        if (req.uri.path == '/manifest.json') {
+          req.response.statusCode = 200;
+          req.response.write(
+            jsonEncode({
+              'manifest_version': 1,
+              'schema_version': 1,
+              'latest_version': '2026.12.20',
+              'checked_at': '2026-12-20T00:00:00Z',
+              'versions': [
+                {
+                  'version': '2026.12.20',
+                  'published_at': '2026-12-20T00:00:00Z',
+                  'schema_version': 1,
+                  'asset_name': 'pokedex-2026.12.20.sqlite.gz',
+                  'download_url':
+                      'http://127.0.0.1:${server.port}/pokedex-2026.12.20.sqlite.gz',
+                  'sha256_gzip': shaGz,
+                  'sha256_sqlite': shaRaw,
+                  'content_hash': 'h_tui_3',
+                  'size_bytes_gzip': gzV1.length,
+                  'size_bytes_sqlite': rawV1.length,
+                },
+              ],
+            }),
+          );
+        } else {
+          req.response.statusCode = 404;
+        }
+        await req.response.close();
+      });
+
+      final app = TuiApp(
+        databaseDirectory: tempDir.path,
+        forceOffline: true,
+        width: 100,
+        height: 30,
+        dbManifestUrlOverride: 'http://127.0.0.1:${server.port}/manifest.json',
+      );
+      await app.initialize();
+      addTearDown(() => app.dispose());
+
+      // Stale older .pending when active DB is already latest (2026.12.20) must NOT downgrade
+      await File(p.join(tempDir.path, 'pokedex.sqlite.pending')).writeAsBytes(rawV1);
+      final svc = DatabaseUpdateService(
+        databaseDirectory: tempDir.path,
+        databaseFactory: databaseFactoryFfi,
+      );
+      await svc.saveLocalState(
+        DbUpdateLocalState(
+          activeVersion: '2026.12.20',
+          activeSha256: shaRaw,
+          pendingVersion: '2026.11.01',
+          pendingSchemaVersion: 1,
+        ),
+      );
+      svc.dispose();
+
+      app.handleInput(const TuiInputEvent.char('5'));
+      for (var i = 0; i < 6; i++) {
+        app.handleInput(const TuiInputEvent.char('j'));
+      }
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      await app.flushPendingWrites();
+      expect(app.statusMessage.toLowerCase(), contains('up to date'));
+      expect(app.statusMessage.toLowerCase(), isNot(contains('2026.11.01')));
+
+      // Concurrent reloadData calls wait until queued reload finishes
+      final f1 = app.reloadData(redraw: false);
+      final f2 = app.reloadData(redraw: false);
+      final results = await Future.wait([f1, f2]);
+      expect(results, [isTrue, isTrue]);
+    });
   });
 
   group('resolveTuiConnectionOptions', () {

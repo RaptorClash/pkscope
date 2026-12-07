@@ -42,8 +42,6 @@ void main() async {
     WidgetsFlutterBinding.ensureInitialized();
     LocaleSettings.useDeviceLocaleSync();
 
-    final prefs = await SharedPreferences.getInstance();
-
     if (kIsWeb) {
       databaseFactory = databaseFactoryFfiWeb;
     } else if (defaultTargetPlatform == TargetPlatform.windows ||
@@ -51,6 +49,8 @@ void main() async {
       sqfliteFfiInit();
       databaseFactory = databaseFactoryFfi;
     }
+
+    final prefs = await SharedPreferences.getInstance();
 
     PaintingBinding.instance.imageCache.maximumSize = 250;
     PaintingBinding.instance.imageCache.maximumSizeBytes = 1024 * 1024 * 60;
@@ -269,9 +269,15 @@ Future<void> _runStartupDatabaseUpdateCheck() async {
     try {
       final staged = await updateService.checkAndStageInBackground();
       if (staged) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
+        DatabaseService.instance.notifyDbUpdateStateChanged();
+        if (NotificationHelper.scaffoldMessengerKey.currentState != null) {
           NotificationHelper.showInfo(t.db_update_background_staged_toast);
-        });
+        } else {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            NotificationHelper.showInfo(t.db_update_background_staged_toast);
+          });
+          WidgetsBinding.instance.ensureVisualUpdate();
+        }
       }
     } finally {
       updateService.dispose();

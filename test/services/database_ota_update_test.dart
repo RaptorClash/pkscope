@@ -518,4 +518,48 @@ void main() {
     final rows = await db.query('pokemon');
     expect(rows.first['name_de'], 'FreshAfterReset');
   });
+
+  test('needsBundledExtract failure preserves .bak, sets deferred flag on pendingResetToBundled, and rethrows when !dbExists', () async {
+    final dbDir = p.join(tempDir.path, 'database');
+    final activePath = p.join(dbDir, 'pokedex.sqlite');
+    final bakPath = p.join(dbDir, 'pokedex.sqlite.bak');
+
+    // Case 1: pendingResetToBundled fails to extract -> .bak preserved and reloadAppDatabase returns false
+    await _createValidPokedexSqlite(activePath, 'ExistingActive');
+    await _createValidPokedexSqlite(bakPath, 'ExistingBackup');
+    final updateService = DatabaseUpdateService(
+      databaseDirectory: dbDir,
+      databaseFactory: databaseFactoryFfi,
+    );
+    await updateService.saveLocalState(
+      const DbUpdateLocalState(
+        activeVersion: '2026.12.05',
+        pendingResetToBundled: true,
+      ),
+    );
+    DatabaseService.bundledPokedexBytesLoaderOverride = () async {
+      throw const FileSystemException('Simulated bundled extract failure');
+    };
+
+    final reloadResult = await DatabaseService.instance.reloadAppDatabase();
+    expect(reloadResult, isFalse);
+    expect(File(bakPath).existsSync(), isTrue);
+
+    // Case 2: !dbExists and bundled extract fails -> rethrows instead of opening empty SQLite DB
+    await DatabaseService.instance.closeAppDatabaseForTesting();
+    if (File(activePath).existsSync()) {
+      File(activePath).deleteSync();
+    }
+    await expectLater(
+      DatabaseService.instance.appDatabase,
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(File(activePath).existsSync(), isFalse);
+  });
+
+  test('DatabaseService.notifyDbUpdateStateChanged increments dbUpdateStateRevision', () {
+    final before = DatabaseService.instance.dbUpdateStateRevision.value;
+    DatabaseService.instance.notifyDbUpdateStateChanged();
+    expect(DatabaseService.instance.dbUpdateStateRevision.value, before + 1);
+  });
 }

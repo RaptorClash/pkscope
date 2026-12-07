@@ -260,31 +260,39 @@ class GoogleDriveSyncCoordinator {
   }
 
   Future<void> _mergeRemoteDbUpdatePrefs(Map<String, dynamic> cloudData) async {
-    final remotePrefs = CloudSyncDao.extractDbUpdatePrefs(cloudData);
-    if (remotePrefs == null) return;
-    final resolved = await _resolveDbUpdateService();
-    final updateService = resolved.service;
-    if (updateService == null) return;
-
+    ({DatabaseUpdateService? service, bool owned})? resolved;
     var disposeInBackground = false;
     try {
+      final remotePrefs = CloudSyncDao.extractDbUpdatePrefs(cloudData);
+      if (remotePrefs == null) return;
+      resolved = await _resolveDbUpdateService();
+      final updateService = resolved.service;
+      if (updateService == null) return;
+
       final merged = await updateService.mergeRemotePrefs(remotePrefs);
       if (!merged.changed) return;
 
       // If a pin or auto-update setting changed remotely, stage the target DB in background
       disposeInBackground = resolved.owned;
       unawaited(
-        updateService.checkAndStageInBackground().whenComplete(() {
-          if (disposeInBackground) {
-            updateService.dispose();
-          }
-        }),
+        updateService
+            .checkAndStageInBackground()
+            .then((staged) {
+              if (staged) {
+                db.notifyDbUpdateStateChanged();
+              }
+            })
+            .whenComplete(() {
+              if (disposeInBackground) {
+                updateService.dispose();
+              }
+            }),
       );
     } catch (e) {
       debugPrint('Failed to merge remote db_update_prefs: $e');
     } finally {
-      if (resolved.owned && !disposeInBackground) {
-        updateService.dispose();
+      if (resolved != null && resolved.owned && !disposeInBackground) {
+        resolved.service?.dispose();
       }
     }
   }

@@ -2535,7 +2535,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_auto_api_demo_tui_text => 'La interfaz de terminal interactiva ofrece 4 estilos de visualización (Moderno, Purista, Clásico, Alto Contraste), soporte para ratón y sincronización en vivo a través de WebSocket.';
 	@override String get tutorial_auto_api_demo_lua_title => 'Emulador-Lua-Rastreador (Gen 1–5)';
 	@override String get tutorial_auto_api_demo_lua_text => 'Carga tool/pokevault_tracker.lua en mGBA, BizHawk o DeSmuME, para enviar encuentros, shinies por fases y capturas directamente desde la RAM, sin depender del idioma.';
-	@override String get tutorial_demo_automation_badge_title => 'REST :59123 · CLI · TUI · Lua';
+	@override String get tutorial_demo_automation_badge_title => 'REST:59123 · CLI · TUI · Lua';
 	@override String get tutorial_demo_automation_badge_subtitle => 'Protección de token de bucle, multiinstancia y sincronización en vivo';
 	@override late final _Translations$cli_api$es cli_api = _Translations$cli_api$es._(_root);
 	@override String get recovery_title => 'Error crítico al iniciar';
@@ -2660,6 +2660,9 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get versions_confirm_downgrade_body => '¿Quieres cambiar a la base de datos {version}? La base de datos estará fijada a esta versión hasta que quites la fijación.';
 	@override String get versions_confirm_reset_title => '¿Restablecer a la configuración estándar de la aplicación?';
 	@override String get versions_confirm_reset_body => 'Restaura la base de datos sin conexión que se entrega con la aplicación y la fija, de modo que se pausen las actualizaciones automáticas.';
+	@override String get recovery_reset_bundled_db_done_restart => 'Base de datos de la aplicación incluida restaurada. Por favor, reinicia la aplicación.';
+	@override String get versions_no_filter_results => 'Ninguna versión coincide con el filtro activo.';
+	@override String get db_update_pending_reset_badge => 'Restablecimiento pendiente';
 }
 
 // Path: cli_api
@@ -5209,7 +5212,7 @@ extension on TranslationsEs {
 			'tutorial_auto_api_demo_tui_text' => 'La interfaz de terminal interactiva ofrece 4 estilos de visualización (Moderno, Purista, Clásico, Alto Contraste), soporte para ratón y sincronización en vivo a través de WebSocket.',
 			'tutorial_auto_api_demo_lua_title' => 'Emulador-Lua-Rastreador (Gen 1–5)',
 			'tutorial_auto_api_demo_lua_text' => 'Carga tool/pokevault_tracker.lua en mGBA, BizHawk o DeSmuME, para enviar encuentros, shinies por fases y capturas directamente desde la RAM, sin depender del idioma.',
-			'tutorial_demo_automation_badge_title' => 'REST :59123 · CLI · TUI · Lua',
+			'tutorial_demo_automation_badge_title' => 'REST:59123 · CLI · TUI · Lua',
 			'tutorial_demo_automation_badge_subtitle' => 'Protección de token de bucle, multiinstancia y sincronización en vivo',
 			'cli_api.section_title' => 'CLI, TUI y API local en vivo',
 			'cli_api.server_title' => 'Servidor local de sincronización (CLI / TUI / WebSocket)',
@@ -5361,6 +5364,9 @@ extension on TranslationsEs {
 			'versions_confirm_downgrade_body' => '¿Quieres cambiar a la base de datos {version}? La base de datos estará fijada a esta versión hasta que quites la fijación.',
 			'versions_confirm_reset_title' => '¿Restablecer a la configuración estándar de la aplicación?',
 			'versions_confirm_reset_body' => 'Restaura la base de datos sin conexión que se entrega con la aplicación y la fija, de modo que se pausen las actualizaciones automáticas.',
+			'recovery_reset_bundled_db_done_restart' => 'Base de datos de la aplicación incluida restaurada. Por favor, reinicia la aplicación.',
+			'versions_no_filter_results' => 'Ninguna versión coincide con el filtro activo.',
+			'db_update_pending_reset_badge' => 'Restablecimiento pendiente',
 			_ => null,
 		};
 	}

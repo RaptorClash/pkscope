@@ -2660,6 +2660,9 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get versions_confirm_downgrade_body => 'Wil je overschakelen naar database {version}? De database wordt vastgezet op deze versie totdat je het vastzetten opgeheven hebt.';
 	@override String get versions_confirm_reset_title => 'Terugzetten naar app-standaard?';
 	@override String get versions_confirm_reset_body => 'Herstelt de bij de app geleverde offline-database en spelt deze vast, zodat automatische updates worden gepauzeerd.';
+	@override String get recovery_reset_bundled_db_done_restart => 'Bijgeleverde app-database hersteld. Start de app opnieuw op.';
+	@override String get versions_no_filter_results => 'Geen versies komen overeen met het actieve filter.';
+	@override String get db_update_pending_reset_badge => 'Terugzetten in behandeling';
 }
 
 // Path: cli_api
@@ -5361,6 +5364,9 @@ extension on TranslationsNl {
 			'versions_confirm_downgrade_body' => 'Wil je overschakelen naar database {version}? De database wordt vastgezet op deze versie totdat je het vastzetten opgeheven hebt.',
 			'versions_confirm_reset_title' => 'Terugzetten naar app-standaard?',
 			'versions_confirm_reset_body' => 'Herstelt de bij de app geleverde offline-database en spelt deze vast, zodat automatische updates worden gepauzeerd.',
+			'recovery_reset_bundled_db_done_restart' => 'Bijgeleverde app-database hersteld. Start de app opnieuw op.',
+			'versions_no_filter_results' => 'Geen versies komen overeen met het actieve filter.',
+			'db_update_pending_reset_badge' => 'Terugzetten in behandeling',
 			_ => null,
 		};
 	}

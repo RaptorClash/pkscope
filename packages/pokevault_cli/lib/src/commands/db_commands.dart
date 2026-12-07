@@ -164,19 +164,32 @@ class _DbUpdateCommand extends BaseCliCommand {
       final unpin = argResults?['unpin'] == true;
       final check = await service.checkForUpdate(ignorePin: unpin);
       final target = check.availableVersion;
+      final expectedVersion = (!unpin && check.isPinned)
+          ? check.localState.pinnedVersion
+          : check.manifest
+                .latestCompatible(
+                  DatabaseUpdateService.effectiveSupportedSchemaVersion,
+                  minSupportedSchemaVersion:
+                      DatabaseUpdateService.minSupportedSchemaVersion,
+                )
+                ?.version;
       final pendingVer = check.localState.pendingVersion;
+      final pendingSchema = check.localState.pendingSchemaVersion;
       final hasApplyablePending =
           target == null &&
           pendingVer != null &&
           pendingVer.isNotEmpty &&
-          (unpin ||
-              !check.isPinned ||
-              check.localState.pinnedVersion == pendingVer) &&
+          pendingVer == expectedVersion &&
+          (pendingSchema == null ||
+              DatabaseUpdateService.isSchemaCompatible(pendingSchema)) &&
           File(service.pendingDbPath).existsSync();
 
       if (target == null && !hasApplyablePending) {
         var effectiveState = check.localState;
-        if (unpin && check.localState.isPinned) {
+        if (unpin &&
+            (check.localState.isPinned ||
+                check.localState.pendingResetToBundled ||
+                check.localState.pendingVersion != null)) {
           effectiveState = await service.setPinnedVersion(null);
         }
         final msg = !unpin && check.isPinned
@@ -199,15 +212,23 @@ class _DbUpdateCommand extends BaseCliCommand {
       if (target != null) {
         await service.downloadAndStageVersion(target);
       }
-      if (unpin && check.localState.isPinned) {
-        await service.setPinnedVersion(null);
-      }
       final targetVersion = target?.version ?? pendingVer!;
+      if (unpin && check.localState.isPinned) {
+        await service.setPinnedVersion(
+          null,
+          preservePendingVersion: targetVersion,
+        );
+      }
       final applied = await _tryApplyPending(service);
       final updatedState = await service.loadLocalState();
+      final isAppliedTarget =
+          applied &&
+          updatedState.activeVersion == targetVersion &&
+          !updatedState.hasPendingAction;
+      final isStagedPending = !isAppliedTarget && updatedState.hasPendingAction;
 
       if (ctx.isJson() || (argResults?['json'] == true)) {
-        if (applied) {
+        if (isAppliedTarget) {
           ctx.writeJson({
             'updated': true,
             'applied': true,
@@ -218,21 +239,25 @@ class _DbUpdateCommand extends BaseCliCommand {
         } else {
           ctx.writeJson({
             'updated': false,
-            'staged': true,
+            'staged': isStagedPending,
             'applied': false,
             'active_version': updatedState.activeVersion,
             'pinned_version': updatedState.pinnedVersion,
-            'pending_version': targetVersion,
+            if (isStagedPending) 'pending_version': targetVersion,
           });
         }
       } else {
-        if (applied) {
+        if (isAppliedTarget) {
           ctx.out.writeln(
             '✓ Verified SHA-256 & quick_check. Updated Pokédex database to ${updatedState.activeVersion}.',
           );
-        } else {
+        } else if (isStagedPending) {
           ctx.out.writeln(
             '✓ Verified SHA-256 & quick_check. Staged Pokédex database $targetVersion (locked by another process — will apply on next restart).',
+          );
+        } else {
+          ctx.out.writeln(
+            'Pokédex database remains on ${updatedState.activeVersion}.',
           );
         }
       }

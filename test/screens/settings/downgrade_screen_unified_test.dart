@@ -9,6 +9,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:pokevault/i18n/strings.g.dart';
 import 'package:pokevault/screens/settings/downgrade_screen.dart';
 import 'package:pokevault/screens/settings/widgets/misc_settings_cards.dart';
+import 'package:pokevault/services/database_service.dart';
 import 'package:pokevault/utils/notification_helper.dart';
 import 'package:pokevault/utils/update_helper.dart';
 import 'package:pokevault_core/pokevault_core.dart';
@@ -1110,5 +1111,311 @@ void main() {
     );
     expect(find.text(t.db_update_offline_error), findsOneWidget);
     expect(find.textContaining('SocketException'), findsNothing);
+  });
+
+  testWidgets('DowngradeScreen shows Unpin offline/404, filter empty message, pendingReset badge, and no overflow at 360px 1.4x scale', (tester) async {
+    await tester.runAsync(
+      () => updateService.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: '2026.12.05',
+          pinnedVersion: 'bundled',
+          pendingResetToBundled: true,
+        ),
+      ),
+    );
+
+    Future<void> waitForLoaded() async {
+      for (var i = 0; i < 40; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 25)),
+        );
+        await tester.pump();
+        if (find.byType(CircularProgressIndicator).evaluate().isEmpty &&
+            find.byType(LinearProgressIndicator).evaluate().isEmpty) {
+          break;
+        }
+      }
+      await tester.pumpAndSettle();
+    }
+
+    // 1. Offline / 404 manifest fetch still exposes Unpin button and unpins locally
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          scaffoldMessengerKey: NotificationHelper.scaffoldMessengerKey,
+          home: DowngradeScreen(
+            initialTab: 1,
+            fetchReleasesOverride: () async => const [],
+            fetchManifestOverride: () async =>
+                throw DbUpdateException('Not found', statusCode: 404),
+            updateServiceOverride: updateService,
+          ),
+        ),
+      ),
+    );
+    await waitForLoaded();
+
+    expect(find.text(t.versions_action_unpin), findsOneWidget);
+    expect(find.text(t.db_update_pending_reset_badge), findsOneWidget);
+    expect(find.text(t.db_update_apply_now), findsOneWidget);
+
+    await tester.tap(find.text(t.versions_action_unpin));
+    await waitForLoaded();
+    final afterUnpin = (await tester.runAsync(() => updateService.loadLocalState()))!;
+    expect(afterUnpin.pinnedVersion, isNull);
+    expect(afterUnpin.pendingResetToBundled, isFalse);
+
+    // 2. Empty filter with empty search query shows versions_no_filter_results (never "")
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          scaffoldMessengerKey: NotificationHelper.scaffoldMessengerKey,
+          home: DowngradeScreen(
+            key: UniqueKey(),
+            initialTab: 0,
+            fetchReleasesOverride: () async => [
+              UpdateInfo(
+                version: 'v1.6.1',
+                title: 'v1.6.1',
+                releaseNotes: 'Stable only',
+                downloadUrl: 'https://example.test/v1.6.1.zip',
+                extension: '.zip',
+                isPrerelease: false,
+              ),
+            ],
+            fetchManifestOverride: () async => sampleManifest(),
+            updateServiceOverride: updateService,
+          ),
+        ),
+      ),
+    );
+    await waitForLoaded();
+
+    await tester.tap(find.text(t.versions_filter_prerelease));
+    await tester.pumpAndSettle();
+    expect(find.text(t.versions_no_filter_results), findsOneWidget);
+    expect(find.textContaining('""'), findsNothing);
+
+    // 3. Narrow 360px viewport with 1.4x font scaling must have zero RenderFlex overflows
+    tester.view.physicalSize = const Size(360, 720);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 720),
+            textScaler: TextScaler.linear(1.4),
+          ),
+          child: MaterialApp(
+            home: DowngradeScreen(
+              key: UniqueKey(),
+              initialTab: 1,
+              fetchReleasesOverride: () async => const [],
+              fetchManifestOverride: () async => sampleManifest(),
+              updateServiceOverride: updateService,
+            ),
+          ),
+        ),
+      ),
+    );
+    await waitForLoaded();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('const UpdatesCard reacts to live DE<->EN locale switch', (tester) async {
+    LocaleSettings.setLocaleSync(AppLocale.de);
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: UpdatesCard(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Nach Updates suchen'), findsOneWidget);
+
+    LocaleSettings.setLocaleSync(AppLocale.en);
+    await tester.pumpAndSettle();
+    expect(find.text('Check for Updates'), findsOneWidget);
+  });
+
+  testWidgets('UpdatesCard localizes bundled pin notice, refreshes on dbUpdateStateRevision, and shows download progress', (tester) async {
+    await tester.runAsync(
+      () => updateService.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: 'bundled',
+          pinnedVersion: 'bundled',
+        ),
+      ),
+    );
+
+    final chunkGate = Completer<void>();
+    final chunkStreamController = StreamController<List<int>>();
+    final httpClient = MockClient.streaming((req, _) async {
+      if (req.url.path == '/manifest.json') {
+        return http.StreamedResponse(
+          Stream.value(
+            utf8.encode(
+              jsonEncode({
+                'manifest_version': 1,
+                'schema_version': 1,
+                'latest_version': '2026.12.20',
+                'checked_at': '2026-12-20T00:00:00Z',
+                'versions': [
+                  {
+                    'version': '2026.12.20',
+                    'published_at': '2026-12-20T00:00:00Z',
+                    'schema_version': 1,
+                    'asset_name': 'db.sqlite.gz',
+                    'download_url': 'https://example.test/db.sqlite.gz',
+                    'sha256_gzip': 'aa',
+                    'sha256_sqlite': 'bb',
+                    'content_hash': 'cc',
+                    'size_bytes_gzip': 100,
+                    'size_bytes_sqlite': 200,
+                  },
+                ],
+              }),
+            ),
+          ),
+          200,
+        );
+      }
+      if (!chunkGate.isCompleted) chunkGate.complete();
+      return http.StreamedResponse(
+        chunkStreamController.stream,
+        200,
+        contentLength: 100,
+      );
+    });
+
+    final svcWithNet = DatabaseUpdateService(
+      databaseDirectory: tempDir.path,
+      httpClient: httpClient,
+      databaseFactory: databaseFactoryFfi,
+      manifestUrl: 'https://example.test/manifest.json',
+    );
+    addTearDown(() {
+      if (!chunkStreamController.isClosed) {
+        unawaited(chunkStreamController.close());
+      }
+      svcWithNet.dispose();
+    });
+
+    Future<void> waitForCardDone() async {
+      for (var i = 0; i < 40; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 25)),
+        );
+        await tester.pump();
+        if (find.byType(CircularProgressIndicator).evaluate().isEmpty &&
+            find.byType(LinearProgressIndicator).evaluate().isEmpty) {
+          break;
+        }
+      }
+      await tester.pumpAndSettle();
+    }
+
+    LocaleSettings.setLocaleSync(AppLocale.de);
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          scaffoldMessengerKey: NotificationHelper.scaffoldMessengerKey,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: UpdatesCard(updateServiceOverride: svcWithNet),
+            ),
+          ),
+        ),
+      ),
+    );
+    await waitForCardDone();
+
+    // 1. Live DE <-> EN switch on UpdatesCard
+    expect(find.text('Nach Updates suchen'), findsOneWidget);
+    LocaleSettings.setLocaleSync(AppLocale.en);
+    await tester.pumpAndSettle();
+    expect(find.text('Check for Updates'), findsOneWidget);
+
+    // 2. Pinned to 'bundled' shows localized bundled label, never raw 'bundled'
+    await tester.ensureVisible(find.text(t.db_update_check_now));
+    await tester.tap(find.text(t.db_update_check_now));
+    await waitForCardDone();
+    final expectedBundled = t.db_update_bundled_label.replaceAll(
+      '{version}',
+      DatabaseService.currentAppDbVersion.toString(),
+    );
+    expect(find.textContaining(expectedBundled), findsWidgets);
+    expect(find.textContaining('pinned to bundled'), findsNothing);
+
+    // 3. dbUpdateStateRevision refreshes banner live when background staging completes
+    await tester.runAsync(
+      () => svcWithNet.saveLocalState(
+        const DbUpdateLocalState(
+          activeVersion: 'bundled',
+          pendingVersion: '2026.12.20',
+        ),
+      ),
+    );
+    DatabaseService.instance.notifyDbUpdateStateChanged();
+    for (var i = 0; i < 40; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump();
+      if (find.text(t.db_update_apply_now).evaluate().isNotEmpty) break;
+    }
+    await tester.pumpAndSettle();
+    expect(find.text(t.db_update_apply_now), findsOneWidget);
+
+    // 4. Download progress shows LinearProgressIndicator
+    await tester.runAsync(
+      () => svcWithNet.saveLocalState(
+        const DbUpdateLocalState(activeVersion: 'bundled'),
+      ),
+    );
+    DatabaseService.instance.notifyDbUpdateStateChanged();
+    for (var i = 0; i < 40; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump();
+      if (find.text(t.db_update_apply_now).evaluate().isEmpty) break;
+    }
+    await tester.pumpAndSettle();
+
+    NotificationHelper.scaffoldMessengerKey.currentState?.clearSnackBars();
+    await tester.pumpAndSettle();
+
+    try {
+      await tester.ensureVisible(find.text(t.db_update_check_now));
+      await tester.tap(find.text(t.db_update_check_now));
+      await tester.pump();
+      for (var i = 0; i < 60 && !chunkGate.isCompleted; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 25)),
+        );
+        await tester.pump();
+      }
+      expect(chunkGate.isCompleted, isTrue);
+      chunkStreamController.add(List<int>.filled(50, 1));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    } finally {
+      if (!chunkStreamController.isClosed) {
+        unawaited(chunkStreamController.close());
+      }
+      await waitForCardDone();
+    }
   });
 }

@@ -74,6 +74,7 @@ class TuiApp {
   bool _isReloading = false;
   bool _reloadQueued = false;
   bool _queuedRedraw = false;
+  Completer<bool>? _activeReloadCompleter;
   bool _isUpdatingDb = false;
   bool _lastKnownLiveConnected = false;
   int _dataRevision = 0;
@@ -135,13 +136,26 @@ class TuiApp {
     if (!_disposed) render();
     try {
       final check = await updateService.checkForUpdate();
+      if (_disposed) return;
       final target = check.availableVersion;
+      final expectedVersion = check.isPinned
+          ? check.localState.pinnedVersion
+          : check.manifest
+                .latestCompatible(
+                  DatabaseUpdateService.effectiveSupportedSchemaVersion,
+                  minSupportedSchemaVersion:
+                      DatabaseUpdateService.minSupportedSchemaVersion,
+                )
+                ?.version;
       final pendingVer = check.localState.pendingVersion;
+      final pendingSchema = check.localState.pendingSchemaVersion;
       final hasApplyablePending =
           target == null &&
           pendingVer != null &&
           pendingVer.isNotEmpty &&
-          (!check.isPinned || check.localState.pinnedVersion == pendingVer) &&
+          pendingVer == expectedVersion &&
+          (pendingSchema == null ||
+              DatabaseUpdateService.isSchemaCompatible(pendingSchema)) &&
           File(updateService.pendingDbPath).existsSync();
 
       if (target == null && !hasApplyablePending) {
@@ -163,18 +177,32 @@ class TuiApp {
         );
         if (!_disposed) render();
         await updateService.downloadAndStageVersion(target);
+        if (_disposed) return;
       }
 
       final applied = await _liveSync.dbService.reloadAppDatabase();
+      if (_disposed) return;
       if (applied) {
         _catalog = [];
         _dexOrders = {};
         final reloadOk = await reloadData(redraw: false);
+        if (_disposed) return;
         if (reloadOk) {
-          _setStatus('✓ Pokédex DB updated to $targetVersion');
+          if (_dbState.activeVersion == targetVersion) {
+            _setStatus('✓ Pokédex DB updated to $targetVersion');
+          } else if (_dbState.hasPendingAction) {
+            _setStatus(
+              'DB $targetVersion staged — restart to apply (locked)',
+            );
+          } else {
+            _setStatus(
+              'DB rolled back / active: ${_dbState.activeVersion}',
+            );
+          }
         }
       } else {
         _dbState = await updateService.loadLocalState();
+        if (_disposed) return;
         _setStatus('DB $targetVersion staged — restart to apply (locked)');
       }
       if (!_disposed) render();
@@ -236,10 +264,12 @@ class TuiApp {
     if (_isReloading) {
       _reloadQueued = true;
       _queuedRedraw = _queuedRedraw || redraw;
-      return true;
+      return _activeReloadCompleter?.future ?? Future<bool>.value(true);
     }
 
     _isReloading = true;
+    final completer = Completer<bool>();
+    _activeReloadCompleter = completer;
     var shouldRedraw = redraw;
     var lastSucceeded = true;
     try {
@@ -306,6 +336,12 @@ class TuiApp {
       }
     } finally {
       _isReloading = false;
+      if (!completer.isCompleted) {
+        completer.complete(!_disposed && lastSucceeded);
+      }
+      if (identical(_activeReloadCompleter, completer)) {
+        _activeReloadCompleter = null;
+      }
     }
     if (shouldRedraw && !_disposed) render();
     return lastSucceeded;

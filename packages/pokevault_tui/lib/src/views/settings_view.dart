@@ -44,6 +44,12 @@ class SettingsView {
         'PENDING: ${dbState.pendingVersion}',
     ].join(' · ');
 
+    final hasPendingUpdate =
+        dbState.pendingVersion != null && dbState.pendingVersion!.isNotEmpty;
+    final dbActionHint = hasPendingUpdate
+        ? ' — [Enter] Apply'
+        : (hasExtraTags ? '' : ' — [Enter] Update');
+
     final rows = [
       (
         CoreI18n.tr(uiLang, 'settings_style'),
@@ -77,7 +83,7 @@ class SettingsView {
       ),
       (
         CoreI18n.tr(uiLang, 'settings_pokedex_db'),
-        '${dbState.activeVersion} ($dbTags)${hasExtraTags ? '' : ' — [Enter] Update'}',
+        '${dbState.activeVersion} ($dbTags)$dbActionHint',
         dbState.isPinned ? theme.gold : theme.success,
       ),
     ];

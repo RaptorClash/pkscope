@@ -7903,6 +7903,15 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Stellt die mit der App ausgelieferte Offline-Datenbank wieder her und pinnt sie, sodass automatische Updates pausiert werden.'
 	String get versions_confirm_reset_body => 'Stellt die mit der App ausgelieferte Offline-Datenbank wieder her und pinnt sie, sodass automatische Updates pausiert werden.';
+
+	/// de: 'Mitgelieferte App-Datenbank wiederhergestellt. Bitte starte die App neu.'
+	String get recovery_reset_bundled_db_done_restart => 'Mitgelieferte App-Datenbank wiederhergestellt. Bitte starte die App neu.';
+
+	/// de: 'Keine Versionen entsprechen dem aktiven Filter.'
+	String get versions_no_filter_results => 'Keine Versionen entsprechen dem aktiven Filter.';
+
+	/// de: 'Zurücksetzen ausstehend'
+	String get db_update_pending_reset_badge => 'Zurücksetzen ausstehend';
 }
 
 // Path: cli_api
@@ -10656,6 +10665,9 @@ extension on Translations {
 			'versions_confirm_downgrade_body' => 'Möchtest du auf Datenbank {version} wechseln? Die Datenbank wird auf diese Version gepinnt, bis du den Pin wieder aufhebst.',
 			'versions_confirm_reset_title' => 'Auf App-Standard zurücksetzen?',
 			'versions_confirm_reset_body' => 'Stellt die mit der App ausgelieferte Offline-Datenbank wieder her und pinnt sie, sodass automatische Updates pausiert werden.',
+			'recovery_reset_bundled_db_done_restart' => 'Mitgelieferte App-Datenbank wiederhergestellt. Bitte starte die App neu.',
+			'versions_no_filter_results' => 'Keine Versionen entsprechen dem aktiven Filter.',
+			'db_update_pending_reset_badge' => 'Zurücksetzen ausstehend',
 			_ => null,
 		};
 	}

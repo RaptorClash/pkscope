@@ -138,7 +138,9 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
       _RecoveryStatusKind.noUpdate => tr.recovery_no_update_found,
       _RecoveryStatusKind.checkFailed => tr.recovery_check_failed,
       _RecoveryStatusKind.copied => tr.recovery_error_copied,
-      _RecoveryStatusKind.dbResetDone => tr.recovery_reset_bundled_db_done,
+      _RecoveryStatusKind.dbResetDone => widget.onRetry == null
+          ? tr.recovery_reset_bundled_db_done_restart
+          : tr.recovery_reset_bundled_db_done,
       _RecoveryStatusKind.dbResetFailed => tr.recovery_db_reset_failed,
     };
     final bool isErrorBanner =
@@ -203,7 +205,9 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
-                      onPressed: _isCheckingUpdate ? null : _handleCheckForUpdates,
+                      onPressed: (_isCheckingUpdate || _isResettingDb || _isRetrying)
+                          ? null
+                          : _handleCheckForUpdates,
                       icon: _isCheckingUpdate
                           ? const SizedBox(
                               width: 18,

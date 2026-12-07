@@ -305,7 +305,7 @@ void main() {
     });
 
     test('SettingsView paints Pokédex-DB row with active version and auto-update status', () {
-      final buf = TerminalBuffer(width: 90, height: 20);
+      final buf = TerminalBuffer(width: 115, height: 20);
       final theme = TuiTheme.forStyle(TuiStyle.modern);
       final ctx = TuiViewContext(
         buffer: buf,
@@ -334,6 +334,7 @@ void main() {
       expect(rendered, contains('2026.12.05'));
       expect(rendered, contains('PIN: 2026.12.05'));
       expect(rendered, contains('PENDING: 2026.12.12'));
+      expect(rendered, contains('[Enter] Apply'));
       expect(CoreI18n.tr('ja', 'settings_pokedex_db'), isNot('settings_pokedex_db'));
       expect(CoreI18n.tr('de', 'settings_cloud_sync'), isNot('settings_cloud_sync'));
     });

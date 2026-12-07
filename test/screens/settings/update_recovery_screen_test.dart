@@ -351,7 +351,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('UpdateRecoveryScreen offline DB reset triggers override and shows confirmation banner', (
+    testWidgets('UpdateRecoveryScreen offline DB reset triggers override and shows restart banner when onRetry is null', (
       WidgetTester tester,
     ) async {
       var resetCalled = false;
@@ -371,10 +371,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(resetCalled, isTrue);
-      expect(find.text(t.recovery_reset_bundled_db_done), findsOneWidget);
+      expect(find.text(t.recovery_reset_bundled_db_done_restart), findsOneWidget);
     });
 
-    testWidgets('UpdateRecoveryScreen shows dbResetFailed error banner on reset exception and disables Retry/Downgrades while resetting', (
+    testWidgets('UpdateRecoveryScreen shows dbResetFailed error banner on reset exception and disables Retry/Updates while resetting', (
       WidgetTester tester,
     ) async {
       final resetCompleter = Completer<void>();
@@ -396,7 +396,15 @@ void main() {
       await tester.tap(find.text(t.recovery_reset_bundled_db));
       await tester.pump();
 
-      // While resetting, Retry button must be disabled
+      // While resetting, Retry and Check for updates buttons must be disabled
+      final checkUpdatesBtn = tester.widget<ElevatedButton>(
+        find.ancestor(
+          of: find.text(t.check_for_updates),
+          matching: find.byType(ElevatedButton),
+        ),
+      );
+      expect(checkUpdatesBtn.onPressed, isNull);
+
       await tester.ensureVisible(find.text(t.scanner_mob_retry));
       await tester.tap(find.text(t.scanner_mob_retry), warnIfMissed: false);
       await tester.pump();

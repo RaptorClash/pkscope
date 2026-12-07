@@ -2660,6 +2660,9 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get versions_confirm_downgrade_body => '你想切换到数据库 {version} 吗？数据库将固定在该版本，直到你取消固定。';
 	@override String get versions_confirm_reset_title => '要恢复应用程序默认设置吗？';
 	@override String get versions_confirm_reset_body => '恢复应用程序附带的离线数据库并将其固定，以便暂停自动更新。';
+	@override String get recovery_reset_bundled_db_done_restart => '已恢复随附的应用程序数据库。请重新启动应用程序。';
+	@override String get versions_no_filter_results => '没有版本符合当前的筛选条件。';
+	@override String get db_update_pending_reset_badge => '重置待定';
 }
 
 // Path: cli_api
@@ -5361,6 +5364,9 @@ extension on TranslationsZhHans {
 			'versions_confirm_downgrade_body' => '你想切换到数据库 {version} 吗？数据库将固定在该版本，直到你取消固定。',
 			'versions_confirm_reset_title' => '要恢复应用程序默认设置吗？',
 			'versions_confirm_reset_body' => '恢复应用程序附带的离线数据库并将其固定，以便暂停自动更新。',
+			'recovery_reset_bundled_db_done_restart' => '已恢复随附的应用程序数据库。请重新启动应用程序。',
+			'versions_no_filter_results' => '没有版本符合当前的筛选条件。',
+			'db_update_pending_reset_badge' => '重置待定',
 			_ => null,
 		};
 	}

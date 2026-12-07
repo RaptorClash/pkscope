@@ -2652,5 +2652,8 @@
   "versions_confirm_downgrade_title": "データベースのバージョンを変更しますか？",
   "versions_confirm_downgrade_body": "データベース {version} に切り替えますか？ データベースは、ピンを解除するまでこのバージョンに固定されます。",
   "versions_confirm_reset_title": "アプリの標準にリセットしますか？",
-  "versions_confirm_reset_body": "アプリに付属しているオフラインデータベースを復元し、それを固定して自動更新を一時停止します。"
+  "versions_confirm_reset_body": "アプリに付属しているオフラインデータベースを復元し、それを固定して自動更新を一時停止します。",
+  "recovery_reset_bundled_db_done_restart": "付属のアプリデータベースが復元されました。アプリを再起動してください。",
+  "versions_no_filter_results": "アクティブなフィルターに一致するバージョンはありません。",
+  "db_update_pending_reset_badge": "リセット保留中"
 }

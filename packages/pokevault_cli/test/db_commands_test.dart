@@ -329,5 +329,85 @@ void main() {
       expect(downJson.containsKey('active_version'), isTrue);
       expect(downJson.containsKey('pinned_version'), isTrue);
     });
+
+    test('db update --unpin does not downgrade via stale older .pending when active is already latest', () async {
+      await runDbCli(['db', 'update', '--json']);
+      final svc = DatabaseUpdateService(
+        databaseDirectory: tempDir.path,
+        databaseFactory: databaseFactoryFfi,
+      );
+      final active = await svc.loadLocalState();
+      await File(svc.pendingDbPath).writeAsBytes(
+        await File(p.join(tempDir.path, 'pokedex.sqlite')).readAsBytes(),
+      );
+      await svc.saveLocalState(
+        active.copyWith(
+          pinnedVersion: '2026.11.28',
+          pendingVersion: '2026.11.28',
+          pendingSchemaVersion: 1,
+        ),
+      );
+      svc.dispose();
+
+      final (code, out, err) = await runDbCli(['db', 'update', '--unpin', '--json']);
+      expect(code, 0, reason: err);
+      final parsed = jsonDecode(out) as Map<String, dynamic>;
+      expect(parsed['applied'], isFalse);
+      expect(parsed['active_version'], '2026.12.12');
+      expect(parsed['pinned_version'], isNull);
+      expect(File(p.join(tempDir.path, 'pokedex.sqlite.pending')).existsSync(), isFalse);
+    });
+
+    test('db update --unpin clears pendingResetToBundled when previously pinned to bundled', () async {
+      await runDbCli(['db', 'update', '--json']);
+      final svc = DatabaseUpdateService(
+        databaseDirectory: tempDir.path,
+        databaseFactory: databaseFactoryFfi,
+      );
+      final active = await svc.loadLocalState();
+      await svc.saveLocalState(
+        active.copyWith(
+          pinnedVersion: DbUpdateLocalState.bundledVersionId,
+          pendingResetToBundled: true,
+        ),
+      );
+      svc.dispose();
+
+      final (code, out, err) = await runDbCli(['db', 'update', '--unpin', '--json']);
+      expect(code, 0, reason: err);
+      final parsed = jsonDecode(out) as Map<String, dynamic>;
+      expect(parsed['active_version'], '2026.12.12');
+      expect(parsed['pinned_version'], isNull);
+
+      final (_, stOut, _) = await runDbCli(['db', 'status', '--json']);
+      final status = jsonDecode(stOut) as Map<String, dynamic>;
+      expect(status['pending_reset_to_bundled'], isFalse);
+    });
+
+    test('db update does not misreport incompatible pendingSchemaVersion as locked', () async {
+      await runDbCli(['db', 'update', '--json']);
+      final svc = DatabaseUpdateService(
+        databaseDirectory: tempDir.path,
+        databaseFactory: databaseFactoryFfi,
+      );
+      final active = await svc.loadLocalState();
+      await File(svc.pendingDbPath).writeAsBytes(
+        await File(p.join(tempDir.path, 'pokedex.sqlite')).readAsBytes(),
+      );
+      await svc.saveLocalState(
+        active.copyWith(
+          pendingVersion: '2026.12.12',
+          pendingSchemaVersion: 99,
+        ),
+      );
+      svc.dispose();
+
+      final (code, out, err) = await runDbCli(['db', 'update', '--json']);
+      expect(code, 0, reason: err);
+      final parsed = jsonDecode(out) as Map<String, dynamic>;
+      expect(parsed['staged'], isFalse);
+      expect(parsed['applied'], isFalse);
+      expect(parsed['active_version'], '2026.12.12');
+    });
   });
 }

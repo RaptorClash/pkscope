@@ -44,6 +44,10 @@ pokevault calc breed --start <id|name> --target <id|name>
 pokevault calc odds --rolls <n> [--odds 4096]
 pokevault guide list|show <id>
 pokevault tracker status|windows|start|stop
+pokevault db status [--json]
+pokevault db list [--search <query>] [--all] [--json]
+pokevault db update [--unpin] [--json]
+pokevault db downgrade <version|bundled> [--json]
 pokevault export --format json|csv|xlsx [--out backup.json|backup.xlsx]   # Emits clean raw JSON/CSV to stdout when --out is omitted; XLSX writes binary workbook to --out (or base64 JSON with --json)
 pokevault sync
 pokevault config list|get <key>|set <key> <value>

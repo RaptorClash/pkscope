@@ -276,7 +276,10 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
             if (mounted) setState(() => _downloadProgress = p);
           },
         );
-        await svc.setPinnedVersion(isLatestCompat ? null : entry.version);
+        await svc.setPinnedVersion(
+          isLatestCompat ? null : entry.version,
+          preservePendingVersion: entry.version,
+        );
         applied = await DatabaseService.instance.reloadAppDatabase();
         if (applied) {
           _triggerDexRefreshIfMounted();
@@ -291,7 +294,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
       }
       _triggerCloudUploadIfSignedIn();
       if (mounted) {
-        if (applied) {
+        if (applied && !_localState.hasPendingAction) {
           NotificationHelper.showSuccess(
             _tr(context).versions_db_switched.replaceAll('{version}', entry.version),
           );
@@ -313,13 +316,13 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
     }
   }
 
-  Future<void> _unpinToLatest(DbUpdateManifest manifest) async {
-    final latestCompat = manifest.latestCompatible(
+  Future<void> _unpinToLatest(DbUpdateManifest? manifest) async {
+    final latestCompat = manifest?.latestCompatible(
       DatabaseUpdateService.effectiveSupportedSchemaVersion,
       minSupportedSchemaVersion:
           DatabaseUpdateService.minSupportedSchemaVersion,
     );
-    if (latestCompat == null || _isApplyingDb) return;
+    if (_isApplyingDb) return;
     setState(() {
       _isApplyingDb = true;
       _downloadProgress = 0;
@@ -332,23 +335,30 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
         final svc = await _getUpdateService();
         if (svc == null) return;
         final current = await svc.loadLocalState();
-        final alreadyOnLatest =
-            current.activeVersion == latestCompat.version &&
-            (latestCompat.sha256Sqlite.isEmpty ||
-                current.activeSha256 == latestCompat.sha256Sqlite);
-        if (alreadyOnLatest) {
+        if (latestCompat == null) {
           await svc.setPinnedVersion(null);
         } else {
-          await svc.downloadAndStageVersion(
-            latestCompat,
-            onProgress: (p) {
-              if (mounted) setState(() => _downloadProgress = p);
-            },
-          );
-          await svc.setPinnedVersion(null);
-          applied = await DatabaseService.instance.reloadAppDatabase();
-          if (applied) {
-            _triggerDexRefreshIfMounted();
+          final alreadyOnLatest =
+              current.activeVersion == latestCompat.version &&
+              (latestCompat.sha256Sqlite.isEmpty ||
+                  current.activeSha256 == latestCompat.sha256Sqlite);
+          if (alreadyOnLatest) {
+            await svc.setPinnedVersion(null);
+          } else {
+            await svc.downloadAndStageVersion(
+              latestCompat,
+              onProgress: (p) {
+                if (mounted) setState(() => _downloadProgress = p);
+              },
+            );
+            await svc.setPinnedVersion(
+              null,
+              preservePendingVersion: latestCompat.version,
+            );
+            applied = await DatabaseService.instance.reloadAppDatabase();
+            if (applied) {
+              _triggerDexRefreshIfMounted();
+            }
           }
         }
       }
@@ -360,11 +370,12 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
       }
       _triggerCloudUploadIfSignedIn();
       if (mounted) {
-        if (applied) {
+        if (applied && !_localState.hasPendingAction) {
+          final resolvedLabel = latestCompat?.version ?? _localState.activeVersion;
           NotificationHelper.showSuccess(
             _tr(context).versions_db_unpinned.replaceAll(
               '{version}',
-              latestCompat.version,
+              resolvedLabel,
             ),
           );
         } else {
@@ -464,7 +475,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
                     minSupportedSchemaVersion:
                         DatabaseUpdateService.minSupportedSchemaVersion,
                   );
-                  if (manifest == null || latestCompat == null) {
+                  if (manifest != null && latestCompat == null) {
                     return const SizedBox.shrink();
                   }
                   final isNarrowViewport =
@@ -649,10 +660,12 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
-                tr.versions_no_search_results.replaceAll(
-                  '{query}',
-                  _searchQuery.trim(),
-                ),
+                _searchQuery.trim().isEmpty
+                    ? tr.versions_no_filter_results
+                    : tr.versions_no_search_results.replaceAll(
+                        '{query}',
+                        _searchQuery.trim(),
+                      ),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -780,10 +793,12 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Center(
                   child: Text(
-                    tr.versions_no_search_results.replaceAll(
-                      '{query}',
-                      _searchQuery.trim(),
-                    ),
+                    _searchQuery.trim().isEmpty
+                        ? tr.versions_no_filter_results
+                        : tr.versions_no_search_results.replaceAll(
+                            '{query}',
+                            _searchQuery.trim(),
+                          ),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -921,7 +936,11 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
                       padding: const EdgeInsets.all(12),
                       child: LayoutBuilder(
                         builder: (context, constraints) {
-                          final isNarrow = constraints.maxWidth < 360;
+                          final textScale = MediaQuery.textScalerOf(context)
+                              .scale(1.0)
+                              .clamp(1.0, 1.4);
+                          final isNarrow =
+                              constraints.maxWidth < 380 * textScale;
                           if (isNarrow) {
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -964,7 +983,13 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
                 padding: const EdgeInsets.all(12),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final isNarrow = constraints.maxWidth < 360;
+                    final textScale = MediaQuery.textScalerOf(context)
+                        .scale(1.0)
+                        .clamp(1.0, 1.4);
+                    final isNarrow = constraints.maxWidth < 380 * textScale;
+                    final isPendingReset =
+                        _localState.pendingResetToBundled &&
+                        !_localState.isBundled;
                     final meta = Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -986,6 +1011,11 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
                               tr.versions_bundled_badge,
                               theme.colorScheme.secondary,
                             ),
+                            if (isPendingReset)
+                              _badge(
+                                tr.db_update_pending_reset_badge,
+                                Colors.amber.shade700,
+                              ),
                           ],
                         ),
                         const SizedBox(height: 4),
@@ -997,16 +1027,23 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
                         ),
                       ],
                     );
-                    final action = OutlinedButton(
-                      onPressed: (_isApplyingDb || _localState.isBundled)
-                          ? null
-                          : _confirmAndResetToBundled,
-                      child: Text(
-                        _localState.isBundled
-                            ? tr.versions_badge_active
-                            : tr.versions_action_reset,
-                      ),
-                    );
+                    final action = isPendingReset
+                        ? FilledButton.tonal(
+                            onPressed:
+                                _isApplyingDb ? null : _applyPendingDbNow,
+                            child: Text(tr.db_update_apply_now),
+                          )
+                        : OutlinedButton(
+                            onPressed:
+                                (_isApplyingDb || _localState.isBundled)
+                                    ? null
+                                    : _confirmAndResetToBundled,
+                            child: Text(
+                              _localState.isBundled
+                                  ? tr.versions_badge_active
+                                  : tr.versions_action_reset,
+                            ),
+                          );
                     if (isNarrow) {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1024,7 +1061,7 @@ class _DowngradeScreenState extends State<DowngradeScreen> {
                       children: [
                         Expanded(child: meta),
                         const SizedBox(width: 8),
-                        action,
+                        Flexible(flex: 0, child: action),
                       ],
                     );
                   },

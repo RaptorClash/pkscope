@@ -542,7 +542,21 @@ class DatabaseUpdateService {
   /// Must be called while no database connection holds `pokedex.sqlite` open.
   Future<bool> applyPendingUpdateIfPresent() => _runStateLocked(() async {
     final pendingFile = File(pendingDbPath);
-    if (!await pendingFile.exists()) return false;
+    if (!await pendingFile.exists()) {
+      final local = await _loadLocalStateUnlocked();
+      if (local.pendingVersion != null ||
+          local.pendingSha256 != null ||
+          local.pendingSchemaVersion != null) {
+        await _saveLocalStateUnlocked(
+          local.copyWith(
+            clearPendingVersion: true,
+            clearPendingSha256: true,
+            clearPendingSchemaVersion: true,
+          ),
+        );
+      }
+      return false;
+    }
 
     final local = await _loadLocalStateUnlocked();
     final pendingSchema = local.pendingSchemaVersion;
@@ -737,15 +751,39 @@ class DatabaseUpdateService {
         return next;
       });
 
-  Future<DbUpdateLocalState> setPinnedVersion(String? version) =>
+  Future<DbUpdateLocalState> setPinnedVersion(
+    String? version, {
+    String? preservePendingVersion,
+  }) =>
       _runStateLocked(() async {
         final local = await _loadLocalStateUnlocked();
         final normalized = (version == null || version.trim().isEmpty)
             ? null
             : version.trim();
+        final clearReset =
+            normalized != DbUpdateLocalState.bundledVersionId &&
+            local.pendingResetToBundled;
+        final clearStalePending =
+            local.pendingVersion != null &&
+            local.pendingVersion != normalized &&
+            local.pendingVersion != preservePendingVersion;
+
+        if (clearStalePending) {
+          final pendingFile = File(pendingDbPath);
+          if (await pendingFile.exists()) {
+            try {
+              await pendingFile.delete();
+            } catch (_) {}
+          }
+        }
+
         final next = local.copyWith(
           pinnedVersion: normalized,
           clearPinnedVersion: normalized == null,
+          pendingResetToBundled: clearReset ? false : null,
+          clearPendingVersion: clearStalePending,
+          clearPendingSha256: clearStalePending,
+          clearPendingSchemaVersion: clearStalePending,
           prefsUpdatedAtMs: DateTime.now().millisecondsSinceEpoch,
         );
         await _saveLocalStateUnlocked(next);

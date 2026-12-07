@@ -2660,6 +2660,9 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get versions_confirm_downgrade_body => '데이터베이스 {version}로 전환하시겠습니까? 데이터베이스는 핀을 해제할 때까지 이 버전에 고정됩니다.';
 	@override String get versions_confirm_reset_title => '앱 기본값으로 재설정하시겠습니까?';
 	@override String get versions_confirm_reset_body => '앱과 함께 제공된 오프라인 데이터베이스를 복원하고 고정하여 자동 업데이트가 일시 중지되도록 합니다.';
+	@override String get recovery_reset_bundled_db_done_restart => '제공된 앱 데이터베이스가 복원되었습니다. 앱을 다시 시작해주세요.';
+	@override String get versions_no_filter_results => '활성 필터와 일치하는 버전이 없습니다.';
+	@override String get db_update_pending_reset_badge => '재설정 대기 중';
 }
 
 // Path: cli_api
@@ -5361,6 +5364,9 @@ extension on TranslationsKo {
 			'versions_confirm_downgrade_body' => '데이터베이스 {version}로 전환하시겠습니까? 데이터베이스는 핀을 해제할 때까지 이 버전에 고정됩니다.',
 			'versions_confirm_reset_title' => '앱 기본값으로 재설정하시겠습니까?',
 			'versions_confirm_reset_body' => '앱과 함께 제공된 오프라인 데이터베이스를 복원하고 고정하여 자동 업데이트가 일시 중지되도록 합니다.',
+			'recovery_reset_bundled_db_done_restart' => '제공된 앱 데이터베이스가 복원되었습니다. 앱을 다시 시작해주세요.',
+			'versions_no_filter_results' => '활성 필터와 일치하는 버전이 없습니다.',
+			'db_update_pending_reset_badge' => '재설정 대기 중',
 			_ => null,
 		};
 	}

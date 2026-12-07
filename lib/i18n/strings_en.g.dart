@@ -2660,6 +2660,9 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get versions_confirm_downgrade_body => 'Switch to database {version}? The database will be pinned to this version until you unpin it.';
 	@override String get versions_confirm_reset_title => 'Reset to bundled database?';
 	@override String get versions_confirm_reset_body => 'Restores the offline database shipped with the app and pins it, pausing automatic updates.';
+	@override String get recovery_reset_bundled_db_done_restart => 'Bundled app database restored. Please restart the app.';
+	@override String get versions_no_filter_results => 'No versions match the active filter.';
+	@override String get db_update_pending_reset_badge => 'Reset pending';
 }
 
 // Path: cli_api
@@ -5361,6 +5364,9 @@ extension on TranslationsEn {
 			'versions_confirm_downgrade_body' => 'Switch to database {version}? The database will be pinned to this version until you unpin it.',
 			'versions_confirm_reset_title' => 'Reset to bundled database?',
 			'versions_confirm_reset_body' => 'Restores the offline database shipped with the app and pins it, pausing automatic updates.',
+			'recovery_reset_bundled_db_done_restart' => 'Bundled app database restored. Please restart the app.',
+			'versions_no_filter_results' => 'No versions match the active filter.',
+			'db_update_pending_reset_badge' => 'Reset pending',
 			_ => null,
 		};
 	}

@@ -252,7 +252,7 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get form_name_low_key => 'Глубокий';
 	@override String get form_name_ice_face => 'Ледяное лицо';
 	@override String get form_name_noice_face => 'Волнорез';
-	@override String get form_name_male => '♂';
+	@override String get form_name_male => 'мужской';
 	@override String get form_name_female => '♀';
 	@override String get form_name_full_belly => 'Маковое семя';
 	@override String get form_name_hangry => 'Угольный пар';
@@ -2660,6 +2660,9 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get versions_confirm_downgrade_body => 'Хотите переключиться на базу данных {version}? База данных будет закреплена на этой версии, пока вы не снимете закрепление.';
 	@override String get versions_confirm_reset_title => 'Сбросить на стандартные настройки приложения?';
 	@override String get versions_confirm_reset_body => 'Восстанавливает офлайн-базу данных, поставляемую с приложением, и закрепляет её, чтобы автоматические обновления были приостановлены.';
+	@override String get recovery_reset_bundled_db_done_restart => 'Встроенная база данных приложения восстановлена. Пожалуйста, перезапустите приложение.';
+	@override String get versions_no_filter_results => 'Нет версий, соответствующих активному фильтру.';
+	@override String get db_update_pending_reset_badge => 'Сброс в ожидании';
 }
 
 // Path: cli_api
@@ -2918,7 +2921,7 @@ extension on TranslationsRu {
 			'form_name_low_key' => 'Глубокий',
 			'form_name_ice_face' => 'Ледяное лицо',
 			'form_name_noice_face' => 'Волнорез',
-			'form_name_male' => '♂',
+			'form_name_male' => 'мужской',
 			'form_name_female' => '♀',
 			'form_name_full_belly' => 'Маковое семя',
 			'form_name_hangry' => 'Угольный пар',
@@ -5361,6 +5364,9 @@ extension on TranslationsRu {
 			'versions_confirm_downgrade_body' => 'Хотите переключиться на базу данных {version}? База данных будет закреплена на этой версии, пока вы не снимете закрепление.',
 			'versions_confirm_reset_title' => 'Сбросить на стандартные настройки приложения?',
 			'versions_confirm_reset_body' => 'Восстанавливает офлайн-базу данных, поставляемую с приложением, и закрепляет её, чтобы автоматические обновления были приостановлены.',
+			'recovery_reset_bundled_db_done_restart' => 'Встроенная база данных приложения восстановлена. Пожалуйста, перезапустите приложение.',
+			'versions_no_filter_results' => 'Нет версий, соответствующих активному фильтру.',
+			'db_update_pending_reset_badge' => 'Сброс в ожидании',
 			_ => null,
 		};
 	}

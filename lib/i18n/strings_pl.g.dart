@@ -2660,6 +2660,9 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get versions_confirm_downgrade_body => 'Czy chcesz przełączyć się na bazę danych {version}? Baza danych będzie przypięta do tej wersji, dopóki nie odwołasz przypięcia.';
 	@override String get versions_confirm_reset_title => 'Przywrócić ustawienia domyślne aplikacji?';
 	@override String get versions_confirm_reset_body => 'Przywraca dostarczoną z aplikacją bazę danych offline i przypina ją, aby automatyczne aktualizacje zostały wstrzymane.';
+	@override String get recovery_reset_bundled_db_done_restart => 'Przywrócono dostarczoną bazę danych aplikacji. Proszę uruchomić aplikację ponownie.';
+	@override String get versions_no_filter_results => 'Żadna z wersji nie odpowiada aktywnemu filtrowi.';
+	@override String get db_update_pending_reset_badge => 'Resetowanie w toku';
 }
 
 // Path: cli_api
@@ -5361,6 +5364,9 @@ extension on TranslationsPl {
 			'versions_confirm_downgrade_body' => 'Czy chcesz przełączyć się na bazę danych {version}? Baza danych będzie przypięta do tej wersji, dopóki nie odwołasz przypięcia.',
 			'versions_confirm_reset_title' => 'Przywrócić ustawienia domyślne aplikacji?',
 			'versions_confirm_reset_body' => 'Przywraca dostarczoną z aplikacją bazę danych offline i przypina ją, aby automatyczne aktualizacje zostały wstrzymane.',
+			'recovery_reset_bundled_db_done_restart' => 'Przywrócono dostarczoną bazę danych aplikacji. Proszę uruchomić aplikację ponownie.',
+			'versions_no_filter_results' => 'Żadna z wersji nie odpowiada aktywnemu filtrowi.',
+			'db_update_pending_reset_badge' => 'Resetowanie w toku',
 			_ => null,
 		};
 	}

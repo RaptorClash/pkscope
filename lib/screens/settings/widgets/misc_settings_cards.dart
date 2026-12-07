@@ -39,17 +39,37 @@ class _UpdatesCardState extends State<UpdatesCard> {
   DatabaseUpdateService? _resolvedUpdateService;
   bool _isCheckingDb = false;
   bool _isApplyingDb = false;
+  double? _dbDownloadProgress;
 
   @override
   void initState() {
     super.initState();
+    DatabaseService.instance.dbUpdateStateRevision.addListener(
+      _handleDbStateRevisionChanged,
+    );
     _refreshDbState();
   }
 
   @override
   void dispose() {
+    DatabaseService.instance.dbUpdateStateRevision.removeListener(
+      _handleDbStateRevisionChanged,
+    );
     _resolvedUpdateService?.dispose();
     super.dispose();
+  }
+
+  void _handleDbStateRevisionChanged() {
+    _refreshDbState();
+  }
+
+  Translations _trRead(BuildContext context) {
+    return context
+            .getInheritedWidgetOfExactType<
+              InheritedLocaleData<AppLocale, Translations>
+            >()
+            ?.translations ??
+        t;
   }
 
   Future<DatabaseUpdateService?> _getUpdateService() async {
@@ -81,68 +101,91 @@ class _UpdatesCardState extends State<UpdatesCard> {
       if (mounted) setState(() => _dbState = next);
       _triggerCloudUploadIfSignedIn();
     } catch (e) {
-      if (mounted) NotificationHelper.showError('${t.error} $e');
+      if (mounted) {
+        NotificationHelper.showError('${_trRead(context).error} $e');
+      }
     }
   }
 
   Future<void> _checkDbUpdateNow() async {
     if (_isCheckingDb || _isApplyingDb || kIsWeb) return;
-    setState(() => _isCheckingDb = true);
+    setState(() {
+      _isCheckingDb = true;
+      _dbDownloadProgress = null;
+    });
+    final tr = _trRead(context);
     try {
       final svc = await _getUpdateService();
       if (svc == null) return;
       final check = await svc.checkForUpdate(ignorePin: false);
       if (check.availableVersion != null) {
         final target = check.availableVersion!;
-        await svc.downloadAndStageVersion(target);
+        await svc.downloadAndStageVersion(
+          target,
+          onProgress: (p) {
+            if (mounted) setState(() => _dbDownloadProgress = p);
+          },
+        );
         await _refreshDbState();
         if (mounted) {
           NotificationHelper.showSuccess(
-            t.db_update_staged_success.replaceAll('{version}', target.version),
+            tr.db_update_staged_success.replaceAll('{version}', target.version),
           );
         }
       } else {
         await _refreshDbState();
         if (mounted) {
           if (check.isPinned) {
-            final pinLabel = check.localState.pinnedVersion ?? '';
+            final rawPin = check.localState.pinnedVersion ?? '';
+            final pinLabel = rawPin == DbUpdateLocalState.bundledVersionId
+                ? tr.db_update_bundled_label.replaceAll(
+                    '{version}',
+                    DatabaseService.currentAppDbVersion.toString(),
+                  )
+                : rawPin;
             NotificationHelper.showInfo(
-              t.db_update_pinned_notice.replaceAll('{version}', pinLabel),
+              tr.db_update_pinned_notice.replaceAll('{version}', pinLabel),
             );
           } else {
-            NotificationHelper.showInfo(t.db_update_up_to_date);
+            NotificationHelper.showInfo(tr.db_update_up_to_date);
           }
         }
       }
     } on DbUpdateException catch (e) {
       if (mounted) {
         if (e.statusCode == 404) {
-          NotificationHelper.showInfo(t.db_update_no_snapshots_published);
+          NotificationHelper.showInfo(tr.db_update_no_snapshots_published);
         } else if (e.isNetworkError) {
-          NotificationHelper.showError(t.db_update_offline_error);
+          NotificationHelper.showError(tr.db_update_offline_error);
         } else {
           NotificationHelper.showError(
-            t.db_update_check_failed.replaceAll('{error}', e.message),
+            tr.db_update_check_failed.replaceAll('{error}', e.message),
           );
         }
       }
     } catch (e) {
       if (mounted) {
         NotificationHelper.showError(
-          t.db_update_check_failed.replaceAll('{error}', e.toString()),
+          tr.db_update_check_failed.replaceAll('{error}', e.toString()),
         );
       }
     } finally {
-      if (mounted) setState(() => _isCheckingDb = false);
+      if (mounted) {
+        setState(() {
+          _isCheckingDb = false;
+          _dbDownloadProgress = null;
+        });
+      }
     }
   }
 
   Future<void> _applyPendingDbNow() async {
     if (_isApplyingDb || _isCheckingDb || kIsWeb) return;
     setState(() => _isApplyingDb = true);
+    final tr = _trRead(context);
     try {
       final versionLabel = _dbState.pendingVersion ??
-          t.db_update_bundled_label.replaceAll(
+          tr.db_update_bundled_label.replaceAll(
             '{version}',
             DatabaseService.currentAppDbVersion.toString(),
           );
@@ -157,17 +200,17 @@ class _UpdatesCardState extends State<UpdatesCard> {
       if (mounted) {
         if (applied && !_dbState.hasPendingAction) {
           NotificationHelper.showSuccess(
-            t.db_update_applied_success.replaceAll(
+            tr.db_update_applied_success.replaceAll(
               '{version}',
               versionLabel.isEmpty ? _dbState.activeVersion : versionLabel,
             ),
           );
         } else {
-          NotificationHelper.showInfo(t.db_update_apply_deferred_lock);
+          NotificationHelper.showInfo(tr.db_update_apply_deferred_lock);
         }
       }
     } catch (e) {
-      if (mounted) NotificationHelper.showError('${t.error} $e');
+      if (mounted) NotificationHelper.showError('${tr.error} $e');
     } finally {
       if (mounted) setState(() => _isApplyingDb = false);
     }
@@ -184,9 +227,16 @@ class _UpdatesCardState extends State<UpdatesCard> {
 
   @override
   Widget build(BuildContext context) {
+    final tr =
+        context
+            .dependOnInheritedWidgetOfExactType<
+              InheritedLocaleData<AppLocale, Translations>
+            >()
+            ?.translations ??
+        t;
     final theme = Theme.of(context);
     final activeLabel = _dbState.isBundled
-        ? t.db_update_bundled_label.replaceAll(
+        ? tr.db_update_bundled_label.replaceAll(
             '{version}',
             DatabaseService.currentAppDbVersion.toString(),
           )
@@ -195,13 +245,13 @@ class _UpdatesCardState extends State<UpdatesCard> {
     final String statusLabel;
     final Color statusColor;
     if (_dbState.isPinned) {
-      statusLabel = t.db_update_status_pinned;
+      statusLabel = tr.db_update_status_pinned;
       statusColor = Colors.purple;
     } else if (_dbState.hasPendingAction) {
-      statusLabel = t.db_update_status_ready;
+      statusLabel = tr.db_update_status_ready;
       statusColor = Colors.amber;
     } else {
-      statusLabel = t.db_update_status_current;
+      statusLabel = tr.db_update_status_current;
       statusColor = Colors.green;
     }
 
@@ -211,7 +261,7 @@ class _UpdatesCardState extends State<UpdatesCard> {
       children: [
         SettingsHelper.buildSectionHeader(
           context,
-          t.updates,
+          tr.updates,
           Icons.system_update,
         ),
         Card(
@@ -219,7 +269,7 @@ class _UpdatesCardState extends State<UpdatesCard> {
             children: [
               ListTile(
                 leading: const Icon(Icons.update),
-                title: Text(t.check_for_updates),
+                title: Text(tr.check_for_updates),
                 trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                 onTap: () async {
                   showDialog(
@@ -241,7 +291,7 @@ class _UpdatesCardState extends State<UpdatesCard> {
                         );
                       } else {
                         NotificationHelper.showInfo(
-                          t.up_to_date,
+                          tr.up_to_date,
                         );
                       }
                     }
@@ -249,7 +299,7 @@ class _UpdatesCardState extends State<UpdatesCard> {
                     if (context.mounted) {
                       Navigator.pop(context);
                       NotificationHelper.showError(
-                        '${t.error} $e',
+                        '${tr.error} $e',
                       );
                     }
                   }
@@ -264,7 +314,7 @@ class _UpdatesCardState extends State<UpdatesCard> {
                     runSpacing: 4,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Text(t.db_update_section_title),
+                      Text(tr.db_update_section_title),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -286,7 +336,7 @@ class _UpdatesCardState extends State<UpdatesCard> {
                     ],
                   ),
                   subtitle: Text(
-                    t.db_update_stand_label
+                    tr.db_update_stand_label
                         .replaceAll('{version}', activeLabel)
                         .replaceAll(
                           '{schema}',
@@ -308,15 +358,19 @@ class _UpdatesCardState extends State<UpdatesCard> {
                       ),
                       child: LayoutBuilder(
                         builder: (context, constraints) {
-                          final isNarrow = constraints.maxWidth < 360;
+                          final textScale = MediaQuery.textScalerOf(context)
+                              .scale(1.0)
+                              .clamp(1.0, 1.4);
+                          final isNarrow =
+                              constraints.maxWidth < 380 * textScale;
                           final info = Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                t.db_update_ready_banner_title.replaceAll(
+                                tr.db_update_ready_banner_title.replaceAll(
                                   '{version}',
                                   _dbState.pendingVersion ??
-                                      t.db_update_bundled_label.replaceAll(
+                                      tr.db_update_bundled_label.replaceAll(
                                         '{version}',
                                         DatabaseService.currentAppDbVersion
                                             .toString(),
@@ -327,7 +381,7 @@ class _UpdatesCardState extends State<UpdatesCard> {
                                 ),
                               ),
                               Text(
-                                t.db_update_ready_banner_sub,
+                                tr.db_update_ready_banner_sub,
                                 style: theme.textTheme.bodySmall,
                               ),
                             ],
@@ -349,7 +403,7 @@ class _UpdatesCardState extends State<UpdatesCard> {
                                   ),
                                   const SizedBox(width: 8),
                                 ],
-                                Flexible(child: Text(t.db_update_apply_now)),
+                                Flexible(child: Text(tr.db_update_apply_now)),
                               ],
                             ),
                           );
@@ -370,7 +424,7 @@ class _UpdatesCardState extends State<UpdatesCard> {
                             children: [
                               Expanded(child: info),
                               const SizedBox(width: 8),
-                              applyButton,
+                              Flexible(flex: 0, child: applyButton),
                             ],
                           );
                         },
@@ -380,8 +434,8 @@ class _UpdatesCardState extends State<UpdatesCard> {
                 ],
                 SwitchListTile(
                   secondary: const Icon(Icons.autorenew),
-                  title: Text(t.db_update_auto_title),
-                  subtitle: Text(t.db_update_auto_sub),
+                  title: Text(tr.db_update_auto_title),
+                  subtitle: Text(tr.db_update_auto_sub),
                   value: _dbState.autoUpdateEnabled,
                   onChanged: _toggleAutoUpdate,
                 ),
@@ -393,26 +447,31 @@ class _UpdatesCardState extends State<UpdatesCard> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.cloud_download_outlined),
-                  title: Text(t.db_update_check_now),
+                  title: Text(tr.db_update_check_now),
                   subtitle: Text(
                     _dbState.lastCheckedAt != null
-                        ? t.db_update_last_checked.replaceAll(
+                        ? tr.db_update_last_checked.replaceAll(
                             '{time}',
                             _dbState.lastCheckedAt!.split('T').first,
                           )
-                        : t.db_update_never_checked,
+                        : tr.db_update_never_checked,
                   ),
                   trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                   onTap: (_isCheckingDb || _isApplyingDb)
                       ? null
                       : _checkDbUpdateNow,
                 ),
+                if (_isCheckingDb && _dbDownloadProgress != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: LinearProgressIndicator(value: _dbDownloadProgress),
+                  ),
               ],
               const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.history, color: Colors.redAccent),
                 title: Text(
-                  t.downgrades_title,
+                  tr.downgrades_title,
                 ),
                 trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                 onTap: () async {
