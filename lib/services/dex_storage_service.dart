@@ -12,6 +12,8 @@ import '../models/shiny_hunt.dart';
 import '../utils/notification_helper.dart';
 import '../providers/dex_provider.dart';
 import '../i18n/strings.g.dart';
+import 'database_path_helper.dart';
+import 'database_service.dart';
 
 // Top-Level-Funktion für Isolate-Ausführung
 String _encodeJsonTask(Map<String, dynamic> data) {
@@ -62,6 +64,104 @@ class DexStorageService {
     } catch (e) {
       NotificationHelper.showError("${t.error_export} $e");
     }
+  }
+
+  /// Exports all Dexes, folders, structure, and shiny hunts directly from
+  /// [DatabaseService] without requiring [DexProvider] (e.g. in recovery mode).
+  static Future<String?> exportJsonFromDatabaseService({
+    DatabaseService? dbService,
+    Future<String?> Function(String fileName, String jsonString)? saveOverride,
+    bool showNotifications = false,
+  }) async {
+    final db = dbService ?? DatabaseService.instance;
+    final dexes = await db.getAllUserDexes();
+    final folders = await db.getAllFolders();
+    final structure = await db.getStructure();
+    List<ShinyHunt> shinyHunts = [];
+    try {
+      shinyHunts = await db.getAllShinyHunts();
+    } catch (_) {
+      shinyHunts = [];
+    }
+
+    final Map<String, dynamic> exportData = {
+      'dexes': dexes.map((d) => d.toJson()).toList(),
+      'folders': folders.map((f) => f.toJson()).toList(),
+      'structure': structure,
+      'shiny_hunts': shinyHunts.map((h) => h.toMap()).toList(),
+    };
+
+    final String jsonString = await compute(_encodeJsonTask, exportData);
+    final String dateString = DateTime.now().toIso8601String().split('T')[0];
+    final String timestamp = DateTime.now().millisecondsSinceEpoch.toString();
+    final String fileName = 'pokevault_backup_${dateString}_$timestamp.json';
+
+    if (saveOverride != null) {
+      return saveOverride(fileName, jsonString);
+    }
+
+    final savedPath = await _writeOrShareJson(
+      jsonString,
+      fileName,
+      successMessage: t.backup_success,
+      androidSuccessMessage: t.backup_success_android,
+      showNotifications: showNotifications,
+    );
+    return savedPath ?? fileName;
+  }
+
+  /// Exports a raw 1:1 copy of the local `user_data.sqlite` file.
+  ///
+  /// Works even when SQLite migrations or queries are broken. Returns the
+  /// written file path (or share identifier), or `null` if cancelled by user.
+  static Future<String?> exportRawSqliteDatabase({
+    String? sourceDbPathOverride,
+    Future<void> Function()? checkpointOverride,
+    Future<String?> Function(String suggestedName, Uint8List bytes)? saveOverride,
+    bool showNotifications = true,
+  }) async {
+    if (kIsWeb && sourceDbPathOverride == null) {
+      throw UnsupportedError('Raw SQLite export is not supported on Web.');
+    }
+
+    final checkpoint =
+        checkpointOverride ??
+        DatabaseService.instance.checkpointUserDatabaseForExport;
+    await checkpoint();
+
+    final String dbPath =
+        sourceDbPathOverride ??
+        p.join(
+          await DatabasePathHelper.resolveDatabaseDirectory(),
+          'user_data.sqlite',
+        );
+    final sourceFile = File(dbPath);
+    if (!await sourceFile.exists()) {
+      throw FileSystemException(
+        'Local user database not found',
+        dbPath,
+      );
+    }
+
+    final Uint8List bytes = await sourceFile.readAsBytes();
+    final String dateString = DateTime.now().toIso8601String().split('T')[0];
+    final String timestamp = DateTime.now().millisecondsSinceEpoch.toString();
+    final String fileName = 'pokevault_user_data_${dateString}_$timestamp.sqlite';
+
+    if (saveOverride != null) {
+      return saveOverride(fileName, bytes);
+    }
+
+    final String? savedPath = await _writeOrShareBinary(
+      bytes,
+      fileName,
+      typeGroupLabel: 'SQLite Database',
+      extensions: const ['sqlite', 'db'],
+      successMessage: t.backup_success,
+      androidSuccessMessage: t.backup_success_android,
+      showNotifications: showNotifications,
+    );
+    return savedPath;
   }
 
   /// Builds a clean, self-contained [DexBundleExportData] containing only the items
@@ -214,11 +314,12 @@ class DexStorageService {
     return normalized.length > 40 ? normalized.substring(0, 40) : normalized;
   }
 
-  static Future<void> _writeOrShareJson(
+  static Future<String?> _writeOrShareJson(
     String jsonString,
     String fileName, {
     required String successMessage,
     required String androidSuccessMessage,
+    bool showNotifications = true,
   }) async {
     if (kIsWeb) {
       final bytes = utf8.encode(jsonString);
@@ -231,8 +332,10 @@ class DexStorageService {
       await SharePlus.instance.share(
         ShareParams(files: [xFile], text: t.share_text),
       );
-      NotificationHelper.showSuccess(successMessage);
-      return;
+      if (showNotifications) {
+        NotificationHelper.showSuccess(successMessage);
+      }
+      return fileName;
     }
 
     final bool isDesktop =
@@ -244,8 +347,68 @@ class DexStorageService {
       final file = File(p.join(directory.path, fileName));
       await file.writeAsString(jsonString);
 
-      NotificationHelper.showSuccess('$successMessage\n${file.path}');
-    } else if (Platform.isAndroid) {
+      if (showNotifications) {
+        NotificationHelper.showSuccess('$successMessage\n${file.path}');
+      }
+      return file.path;
+    }
+
+    return _writeMobileOrShare(
+      fileName,
+      (file) => file.writeAsString(jsonString),
+      successMessage: successMessage,
+      androidSuccessMessage: androidSuccessMessage,
+      showNotifications: showNotifications,
+    );
+  }
+
+  static Future<String?> _writeOrShareBinary(
+    Uint8List bytes,
+    String fileName, {
+    required String typeGroupLabel,
+    required List<String> extensions,
+    required String successMessage,
+    required String androidSuccessMessage,
+    bool showNotifications = true,
+  }) async {
+    final bool isDesktop =
+        Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+
+    if (isDesktop) {
+      final saveLocation = await getSaveLocation(
+        suggestedName: fileName,
+        acceptedTypeGroups: [
+          XTypeGroup(label: typeGroupLabel, extensions: extensions),
+        ],
+      );
+      if (saveLocation == null) {
+        return null;
+      }
+      final file = File(saveLocation.path);
+      await file.writeAsBytes(bytes, flush: true);
+      if (showNotifications) {
+        NotificationHelper.showSuccess('$successMessage\n${file.path}');
+      }
+      return file.path;
+    }
+
+    return _writeMobileOrShare(
+      fileName,
+      (file) => file.writeAsBytes(bytes, flush: true),
+      successMessage: successMessage,
+      androidSuccessMessage: androidSuccessMessage,
+      showNotifications: showNotifications,
+    );
+  }
+
+  static Future<String?> _writeMobileOrShare(
+    String fileName,
+    Future<void> Function(File file) writeFile, {
+    required String successMessage,
+    required String androidSuccessMessage,
+    required bool showNotifications,
+  }) async {
+    if (Platform.isAndroid) {
       try {
         final directory = Directory('/storage/emulated/0/Download');
         if (!await directory.exists()) {
@@ -256,31 +419,32 @@ class DexStorageService {
           }
         }
         final file = File(p.join(directory.path, fileName));
-        await file.writeAsString(jsonString);
-        NotificationHelper.showSuccess('$androidSuccessMessage\n${file.path}');
+        await writeFile(file);
+        if (showNotifications) {
+          NotificationHelper.showSuccess('$androidSuccessMessage\n${file.path}');
+        }
+        return file.path;
       } catch (e) {
-        NotificationHelper.showWarning('${t.backup_fallback_android}\n$e');
+        if (showNotifications) {
+          NotificationHelper.showWarning('${t.backup_fallback_android}\n$e');
+        }
         final directory = await getTemporaryDirectory();
         final file = File(p.join(directory.path, fileName));
-        await file.writeAsString(jsonString);
+        await writeFile(file);
         await SharePlus.instance.share(
-          ShareParams(
-            files: [XFile(file.path)],
-            text: t.share_text,
-          ),
+          ShareParams(files: [XFile(file.path)], text: t.share_text),
         );
+        return file.path;
       }
-    } else {
-      final directory = await getTemporaryDirectory();
-      final file = File(p.join(directory.path, fileName));
-      await file.writeAsString(jsonString);
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path)],
-          text: t.share_text,
-        ),
-      );
     }
+
+    final directory = await getTemporaryDirectory();
+    final file = File(p.join(directory.path, fileName));
+    await writeFile(file);
+    await SharePlus.instance.share(
+      ShareParams(files: [XFile(file.path)], text: t.share_text),
+    );
+    return file.path;
   }
 
   /// Opens a file picker for the user to select a JSON backup file and decodes its payload.

@@ -829,6 +829,22 @@ class DataManagementCard extends StatelessWidget {
                   }
                 },
               ),
+              if (!kIsWeb) ...[
+                const Divider(height: 1),
+                ListTile(
+                  key: const Key('settings_export_sqlite_tile'),
+                  leading: const Icon(Icons.storage_rounded),
+                  title: Text(t.backup_export_sqlite_title),
+                  subtitle: Text(t.backup_export_sqlite_sub),
+                  onTap: () async {
+                    try {
+                      await DexStorageService.exportRawSqliteDatabase();
+                    } catch (e) {
+                      NotificationHelper.showError('${t.error_export} $e');
+                    }
+                  },
+                ),
+              ],
               const Divider(height: 1),
               ListTile(
                 key: const Key('settings_restore_full_tile'),

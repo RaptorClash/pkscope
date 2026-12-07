@@ -2663,6 +2663,24 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_reset_bundled_db_done_restart => 'Base de datos de la aplicación incluida restaurada. Por favor, reinicia la aplicación.';
 	@override String get versions_no_filter_results => 'Ninguna versión coincide con el filtro activo.';
 	@override String get db_update_pending_reset_badge => 'Restablecimiento pendiente';
+	@override String get recovery_startup_slow_hint => 'El inicio tarda inusualmente mucho. La configuración en curso continúa, o puedes cambiar al modo de recuperación:';
+	@override String get recovery_open_button => 'Abrir recuperación / actualización';
+	@override String get recovery_continue_normally => 'Aun así, iniciar normalmente';
+	@override String get recovery_crash_loop_reason => 'La aplicación se abrió automáticamente en el modo de recuperación seguro después de repetidos fallos de inicio.';
+	@override String get recovery_manual_reason => 'El modo de recuperación se abrió manualmente.';
+	@override String get recovery_widget_error_title => 'Error de visualización detectado';
+	@override String get recovery_export_db_button => 'Respaldar / exportar base de datos';
+	@override String get recovery_export_dialog_title => 'Elegir formato de exportación de base de datos';
+	@override String get recovery_export_dialog_subtitle => 'Elige en qué formato se deben guardar tus datos de usuario:';
+	@override String get recovery_export_json_title => 'Copia de seguridad JSON (.json)';
+	@override String get recovery_export_json_sub => 'Copia de seguridad completa de todos los Dexes, carpetas y Shiny Hunts para restaurarlos más tarde.';
+	@override String get recovery_export_sqlite_title => 'Base de datos SQLite en bruto (.sqlite)';
+	@override String get recovery_export_sqlite_sub => 'Copia directa 1:1 del archivo user_data.sqlite. Funciona incluso con la base de datos dañada o en migración.';
+	@override String get recovery_export_success => 'Base de datos exportada con éxito';
+	@override String get recovery_export_failed => 'Exportación de la base de datos fallida';
+	@override String get recovery_export_db_not_found => 'No se encontró la base de datos de usuarios local (user_data.sqlite).';
+	@override String get backup_export_sqlite_title => 'Exportar base de datos SQLite (.sqlite)';
+	@override String get backup_export_sqlite_sub => 'Hacer una copia directa 1:1 del user_data.sqlite local';
 }
 
 // Path: cli_api
@@ -5367,6 +5385,24 @@ extension on TranslationsEs {
 			'recovery_reset_bundled_db_done_restart' => 'Base de datos de la aplicación incluida restaurada. Por favor, reinicia la aplicación.',
 			'versions_no_filter_results' => 'Ninguna versión coincide con el filtro activo.',
 			'db_update_pending_reset_badge' => 'Restablecimiento pendiente',
+			'recovery_startup_slow_hint' => 'El inicio tarda inusualmente mucho. La configuración en curso continúa, o puedes cambiar al modo de recuperación:',
+			'recovery_open_button' => 'Abrir recuperación / actualización',
+			'recovery_continue_normally' => 'Aun así, iniciar normalmente',
+			'recovery_crash_loop_reason' => 'La aplicación se abrió automáticamente en el modo de recuperación seguro después de repetidos fallos de inicio.',
+			'recovery_manual_reason' => 'El modo de recuperación se abrió manualmente.',
+			'recovery_widget_error_title' => 'Error de visualización detectado',
+			'recovery_export_db_button' => 'Respaldar / exportar base de datos',
+			'recovery_export_dialog_title' => 'Elegir formato de exportación de base de datos',
+			'recovery_export_dialog_subtitle' => 'Elige en qué formato se deben guardar tus datos de usuario:',
+			'recovery_export_json_title' => 'Copia de seguridad JSON (.json)',
+			'recovery_export_json_sub' => 'Copia de seguridad completa de todos los Dexes, carpetas y Shiny Hunts para restaurarlos más tarde.',
+			'recovery_export_sqlite_title' => 'Base de datos SQLite en bruto (.sqlite)',
+			'recovery_export_sqlite_sub' => 'Copia directa 1:1 del archivo user_data.sqlite. Funciona incluso con la base de datos dañada o en migración.',
+			'recovery_export_success' => 'Base de datos exportada con éxito',
+			'recovery_export_failed' => 'Exportación de la base de datos fallida',
+			'recovery_export_db_not_found' => 'No se encontró la base de datos de usuarios local (user_data.sqlite).',
+			'backup_export_sqlite_title' => 'Exportar base de datos SQLite (.sqlite)',
+			'backup_export_sqlite_sub' => 'Hacer una copia directa 1:1 del user_data.sqlite local',
 			_ => null,
 		};
 	}

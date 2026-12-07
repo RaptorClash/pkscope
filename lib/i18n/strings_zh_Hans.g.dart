@@ -2663,6 +2663,24 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get recovery_reset_bundled_db_done_restart => '已恢复随附的应用程序数据库。请重新启动应用程序。';
 	@override String get versions_no_filter_results => '没有版本符合当前的筛选条件。';
 	@override String get db_update_pending_reset_badge => '重置待定';
+	@override String get recovery_startup_slow_hint => '启动时间异常长。正在进行的设置会继续，或者你可以切换到恢复模式：';
+	@override String get recovery_open_button => '打开恢复/更新';
+	@override String get recovery_continue_normally => '仍然正常启动';
+	@override String get recovery_crash_loop_reason => '该应用在多次启动失败后自动以安全恢复模式打开。';
+	@override String get recovery_manual_reason => '恢复模式已手动打开。';
+	@override String get recovery_widget_error_title => '检测到显示错误';
+	@override String get recovery_export_db_button => '备份/导出数据库';
+	@override String get recovery_export_dialog_title => '选择数据库导出格式';
+	@override String get recovery_export_dialog_subtitle => '选择以何种格式备份你的用户数据：';
+	@override String get recovery_export_json_title => 'JSON备份（.json）';
+	@override String get recovery_export_json_sub => '对所有图鉴、文件夹和闪光抓捕进行完整备份以便以后恢复。';
+	@override String get recovery_export_sqlite_title => '原始 SQLite 数据库 (.sqlite)';
+	@override String get recovery_export_sqlite_sub => '直接1:1备份user_data.sqlite文件。即使数据库损坏或迁移，也能正常使用。';
+	@override String get recovery_export_success => '数据库成功导出';
+	@override String get recovery_export_failed => '数据库导出失败';
+	@override String get recovery_export_db_not_found => '未找到本地用户数据库（user_data.sqlite）。';
+	@override String get backup_export_sqlite_title => '导出 SQLite 数据库 (.sqlite)';
+	@override String get backup_export_sqlite_sub => '直接1:1备份本地user_data.sqlite';
 }
 
 // Path: cli_api
@@ -5367,6 +5385,24 @@ extension on TranslationsZhHans {
 			'recovery_reset_bundled_db_done_restart' => '已恢复随附的应用程序数据库。请重新启动应用程序。',
 			'versions_no_filter_results' => '没有版本符合当前的筛选条件。',
 			'db_update_pending_reset_badge' => '重置待定',
+			'recovery_startup_slow_hint' => '启动时间异常长。正在进行的设置会继续，或者你可以切换到恢复模式：',
+			'recovery_open_button' => '打开恢复/更新',
+			'recovery_continue_normally' => '仍然正常启动',
+			'recovery_crash_loop_reason' => '该应用在多次启动失败后自动以安全恢复模式打开。',
+			'recovery_manual_reason' => '恢复模式已手动打开。',
+			'recovery_widget_error_title' => '检测到显示错误',
+			'recovery_export_db_button' => '备份/导出数据库',
+			'recovery_export_dialog_title' => '选择数据库导出格式',
+			'recovery_export_dialog_subtitle' => '选择以何种格式备份你的用户数据：',
+			'recovery_export_json_title' => 'JSON备份（.json）',
+			'recovery_export_json_sub' => '对所有图鉴、文件夹和闪光抓捕进行完整备份以便以后恢复。',
+			'recovery_export_sqlite_title' => '原始 SQLite 数据库 (.sqlite)',
+			'recovery_export_sqlite_sub' => '直接1:1备份user_data.sqlite文件。即使数据库损坏或迁移，也能正常使用。',
+			'recovery_export_success' => '数据库成功导出',
+			'recovery_export_failed' => '数据库导出失败',
+			'recovery_export_db_not_found' => '未找到本地用户数据库（user_data.sqlite）。',
+			'backup_export_sqlite_title' => '导出 SQLite 数据库 (.sqlite)',
+			'backup_export_sqlite_sub' => '直接1:1备份本地user_data.sqlite',
 			_ => null,
 		};
 	}

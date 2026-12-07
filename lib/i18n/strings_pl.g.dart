@@ -2663,6 +2663,24 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_reset_bundled_db_done_restart => 'Przywrócono dostarczoną bazę danych aplikacji. Proszę uruchomić aplikację ponownie.';
 	@override String get versions_no_filter_results => 'Żadna z wersji nie odpowiada aktywnemu filtrowi.';
 	@override String get db_update_pending_reset_badge => 'Resetowanie w toku';
+	@override String get recovery_startup_slow_hint => 'Uruchamianie trwa niezwykle długo. Trwająca konfiguracja będzie kontynuowana, albo możesz przejść do trybu odzyskiwania:';
+	@override String get recovery_open_button => 'Otwórz odzyskiwanie / aktualizację';
+	@override String get recovery_continue_normally => 'Mimo to uruchomić normalnie';
+	@override String get recovery_crash_loop_reason => 'Aplikacja została automatycznie otwarta w trybie awaryjnej naprawy po wielokrotnym zawieszaniu się przy uruchamianiu.';
+	@override String get recovery_manual_reason => 'Tryb odzyskiwania został otwarty ręcznie.';
+	@override String get recovery_widget_error_title => 'Wykryto błąd wyświetlania';
+	@override String get recovery_export_db_button => 'Tworzenie kopii zapasowej / eksportowanie bazy danych';
+	@override String get recovery_export_dialog_title => 'Wybierz format eksportu bazy danych';
+	@override String get recovery_export_dialog_subtitle => 'Wybierz, w jakim formacie mają być zapisane Twoje dane użytkownika:';
+	@override String get recovery_export_json_title => 'Kopia zapasowa JSON (.json)';
+	@override String get recovery_export_json_sub => 'Pełna kopia zapasowa wszystkich Dexów, folderów i polowań na Shiny do późniejszego przywrócenia.';
+	@override String get recovery_export_sqlite_title => 'Surowa baza danych SQLite (.sqlite)';
+	@override String get recovery_export_sqlite_sub => 'Bezpośrednia kopia 1:1 pliku user_data.sqlite. Działa nawet w przypadku uszkodzonej bazy danych lub migracji.';
+	@override String get recovery_export_success => 'Baza danych została pomyślnie wyeksportowana';
+	@override String get recovery_export_failed => 'Eksport bazy danych nie powiódł się';
+	@override String get recovery_export_db_not_found => 'Nie znaleziono lokalnej bazy danych użytkowników (user_data.sqlite).';
+	@override String get backup_export_sqlite_title => 'Eksportować bazę danych SQLite (.sqlite)';
+	@override String get backup_export_sqlite_sub => 'Wykonać bezpośrednią kopię 1:1 lokalnego pliku user_data.sqlite';
 }
 
 // Path: cli_api
@@ -5367,6 +5385,24 @@ extension on TranslationsPl {
 			'recovery_reset_bundled_db_done_restart' => 'Przywrócono dostarczoną bazę danych aplikacji. Proszę uruchomić aplikację ponownie.',
 			'versions_no_filter_results' => 'Żadna z wersji nie odpowiada aktywnemu filtrowi.',
 			'db_update_pending_reset_badge' => 'Resetowanie w toku',
+			'recovery_startup_slow_hint' => 'Uruchamianie trwa niezwykle długo. Trwająca konfiguracja będzie kontynuowana, albo możesz przejść do trybu odzyskiwania:',
+			'recovery_open_button' => 'Otwórz odzyskiwanie / aktualizację',
+			'recovery_continue_normally' => 'Mimo to uruchomić normalnie',
+			'recovery_crash_loop_reason' => 'Aplikacja została automatycznie otwarta w trybie awaryjnej naprawy po wielokrotnym zawieszaniu się przy uruchamianiu.',
+			'recovery_manual_reason' => 'Tryb odzyskiwania został otwarty ręcznie.',
+			'recovery_widget_error_title' => 'Wykryto błąd wyświetlania',
+			'recovery_export_db_button' => 'Tworzenie kopii zapasowej / eksportowanie bazy danych',
+			'recovery_export_dialog_title' => 'Wybierz format eksportu bazy danych',
+			'recovery_export_dialog_subtitle' => 'Wybierz, w jakim formacie mają być zapisane Twoje dane użytkownika:',
+			'recovery_export_json_title' => 'Kopia zapasowa JSON (.json)',
+			'recovery_export_json_sub' => 'Pełna kopia zapasowa wszystkich Dexów, folderów i polowań na Shiny do późniejszego przywrócenia.',
+			'recovery_export_sqlite_title' => 'Surowa baza danych SQLite (.sqlite)',
+			'recovery_export_sqlite_sub' => 'Bezpośrednia kopia 1:1 pliku user_data.sqlite. Działa nawet w przypadku uszkodzonej bazy danych lub migracji.',
+			'recovery_export_success' => 'Baza danych została pomyślnie wyeksportowana',
+			'recovery_export_failed' => 'Eksport bazy danych nie powiódł się',
+			'recovery_export_db_not_found' => 'Nie znaleziono lokalnej bazy danych użytkowników (user_data.sqlite).',
+			'backup_export_sqlite_title' => 'Eksportować bazę danych SQLite (.sqlite)',
+			'backup_export_sqlite_sub' => 'Wykonać bezpośrednią kopię 1:1 lokalnego pliku user_data.sqlite',
 			_ => null,
 		};
 	}

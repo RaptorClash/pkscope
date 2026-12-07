@@ -2663,6 +2663,24 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get recovery_reset_bundled_db_done_restart => '已恢復附帶的應用程式資料庫。請重新啟動應用程式。';
 	@override String get versions_no_filter_results => '沒有版本符合當前篩選條件。';
 	@override String get db_update_pending_reset_badge => '重置待處理';
+	@override String get recovery_startup_slow_hint => '啟動異常耗時。正在進行中的設置將繼續，或者你可以切換到恢復模式：';
+	@override String get recovery_open_button => '打開恢復 / 更新';
+	@override String get recovery_continue_normally => '仍然正常啟動';
+	@override String get recovery_crash_loop_reason => '該應用程式在多次啟動中斷後自動以安全恢復模式打開。';
+	@override String get recovery_manual_reason => '已手動打開復原模式。';
+	@override String get recovery_widget_error_title => '發現顯示錯誤';
+	@override String get recovery_export_db_button => '備份 / 匯出資料庫';
+	@override String get recovery_export_dialog_title => '選擇資料庫匯出格式';
+	@override String get recovery_export_dialog_subtitle => '選擇你的使用者資料應以何種格式備份：';
+	@override String get recovery_export_json_title => 'JSON 備份 (.json)';
+	@override String get recovery_export_json_sub => '完整備份所有 Dexes、資料夾和閃亮捕獲以便稍後還原。';
+	@override String get recovery_export_sqlite_title => '原始 SQLite 數據庫 (.sqlite)';
+	@override String get recovery_export_sqlite_sub => 'user_data.sqlite 文件的直接 1:1 複製。即使數據庫損壞或進行遷移也能使用。';
+	@override String get recovery_export_success => '資料庫成功匯出';
+	@override String get recovery_export_failed => '資料庫匯出失敗';
+	@override String get recovery_export_db_not_found => '未找到本地使用者資料庫 (user_data.sqlite)。';
+	@override String get backup_export_sqlite_title => '匯出 SQLite 資料庫 (.sqlite)';
+	@override String get backup_export_sqlite_sub => '直接備份本地 user_data.sqlite 的 1:1 複製';
 }
 
 // Path: cli_api
@@ -5367,6 +5385,24 @@ extension on TranslationsZhHant {
 			'recovery_reset_bundled_db_done_restart' => '已恢復附帶的應用程式資料庫。請重新啟動應用程式。',
 			'versions_no_filter_results' => '沒有版本符合當前篩選條件。',
 			'db_update_pending_reset_badge' => '重置待處理',
+			'recovery_startup_slow_hint' => '啟動異常耗時。正在進行中的設置將繼續，或者你可以切換到恢復模式：',
+			'recovery_open_button' => '打開恢復 / 更新',
+			'recovery_continue_normally' => '仍然正常啟動',
+			'recovery_crash_loop_reason' => '該應用程式在多次啟動中斷後自動以安全恢復模式打開。',
+			'recovery_manual_reason' => '已手動打開復原模式。',
+			'recovery_widget_error_title' => '發現顯示錯誤',
+			'recovery_export_db_button' => '備份 / 匯出資料庫',
+			'recovery_export_dialog_title' => '選擇資料庫匯出格式',
+			'recovery_export_dialog_subtitle' => '選擇你的使用者資料應以何種格式備份：',
+			'recovery_export_json_title' => 'JSON 備份 (.json)',
+			'recovery_export_json_sub' => '完整備份所有 Dexes、資料夾和閃亮捕獲以便稍後還原。',
+			'recovery_export_sqlite_title' => '原始 SQLite 數據庫 (.sqlite)',
+			'recovery_export_sqlite_sub' => 'user_data.sqlite 文件的直接 1:1 複製。即使數據庫損壞或進行遷移也能使用。',
+			'recovery_export_success' => '資料庫成功匯出',
+			'recovery_export_failed' => '資料庫匯出失敗',
+			'recovery_export_db_not_found' => '未找到本地使用者資料庫 (user_data.sqlite)。',
+			'backup_export_sqlite_title' => '匯出 SQLite 資料庫 (.sqlite)',
+			'backup_export_sqlite_sub' => '直接備份本地 user_data.sqlite 的 1:1 複製',
 			_ => null,
 		};
 	}

@@ -18,19 +18,65 @@ import 'screens/mobile_scanner/widgets/mobile_camera_pip_overlay.dart';
 import 'services/api/local_api_lifecycle.dart';
 import 'services/database_service.dart';
 import 'services/mobile_scanner/mobile_camera_tracker_service.dart';
+import 'services/startup_guard_service.dart';
 import 'utils/notification_helper.dart';
 import 'utils/tracker_platform_helper.dart';
 import 'i18n/strings.g.dart';
 import 'package:flutter/services.dart';
 
-void main() async {
+bool _isRecoveryRouteOpen = false;
+bool _fatalStartupRecoveryShown = false;
+
+@visibleForTesting
+void resetRecoveryNavigatorStateForTesting() {
+  _isRecoveryRouteOpen = false;
+  _fatalStartupRecoveryShown = false;
+}
+
+/// Opens [UpdateRecoveryScreen] safely from anywhere using [appNavigatorKey],
+/// preventing duplicate stacked routes. Falls back to [InitErrorApp] if no
+/// navigator is mounted yet (e.g. a root widget crash).
+void openRecoveryScreenFromNavigator(String reason) {
+  final nav = appNavigatorKey.currentState;
+  if (nav == null) {
+    runApp(InitErrorApp(errorMessage: reason));
+    return;
+  }
+  if (_isRecoveryRouteOpen) return;
+  _isRecoveryRouteOpen = true;
+  nav
+      .push(
+        MaterialPageRoute(
+          builder: (_) => UpdateRecoveryScreen(
+            errorMessage: reason,
+            showBackButton: true,
+          ),
+        ),
+      )
+      .whenComplete(() {
+        _isRecoveryRouteOpen = false;
+      });
+}
+
+void main(List<String> args) async {
   FlutterError.onError = (FlutterErrorDetails details) {
     FlutterError.presentError(details);
     debugPrint('Framework Error: ${details.exception}');
   };
 
+  ErrorWidget.builder = (FlutterErrorDetails details) {
+    return RecoveryErrorWidget(details: details);
+  };
+
   PlatformDispatcher.instance.onError = (error, stack) {
     debugPrint('Async Error: $error');
+
+    if (!StartupGuardService.instance.isStartupComplete &&
+        !_fatalStartupRecoveryShown) {
+      _fatalStartupRecoveryShown = true;
+      runApp(InitErrorApp(errorMessage: '$error\n\n$stack'));
+      return true;
+    }
 
     if (NotificationHelper.scaffoldMessengerKey.currentState != null) {
       NotificationHelper.showError("Unerwarteter Fehler: $error");
@@ -54,29 +100,59 @@ void main() async {
 
     PaintingBinding.instance.imageCache.maximumSize = 250;
     PaintingBinding.instance.imageCache.maximumSizeBytes = 1024 * 1024 * 60;
-    runApp(
-      TranslationProvider(
-        child: MultiProvider(
-          providers: [
-            ChangeNotifierProvider(create: (_) => ThemeProvider()),
-            ChangeNotifierProvider(create: (context) => DexProvider()),
-            ChangeNotifierProvider(create: (_) => TutorialProvider(prefs)),
-            ChangeNotifierProvider(create: (_) => SettingsProvider()),
-            ChangeNotifierProvider(create: (context) {
-              final dexProvider = context.read<DexProvider>();
-              return ShinyHuntProvider(dexProvider: dexProvider);
-            }),
-          ],
-          child: const PokedexApp(),
-        ),
-      ),
-    );
-    if (!kIsWeb) {
-      unawaited(_runStartupDatabaseUpdateCheck());
+
+    final guard = StartupGuardService.instance;
+    String? recoveryReason;
+    if (guard.hasRecoveryCliFlag(args)) {
+      recoveryReason = t.recovery_manual_reason;
+    } else if (await guard.consumeAndroidRecoveryShortcut()) {
+      recoveryReason = t.recovery_manual_reason;
+    } else if (guard.shouldEnterCrashLoopRecovery(prefs)) {
+      recoveryReason = t.recovery_crash_loop_reason;
     }
+
+    if (recoveryReason != null) {
+      runApp(
+        InitErrorApp(
+          errorMessage: recoveryReason,
+          onContinueNormally: () async {
+            await guard.resetCrashCounter(prefs);
+            await guard.beginStartup(prefs);
+            _launchNormalApp(prefs);
+          },
+        ),
+      );
+      return;
+    }
+
+    await guard.beginStartup(prefs);
+    _launchNormalApp(prefs);
   } catch (e, stackTrace) {
     debugPrint('Fataler Init-Fehler: $e\n$stackTrace');
     runApp(InitErrorApp(errorMessage: e.toString()));
+  }
+}
+
+void _launchNormalApp(SharedPreferences prefs) {
+  runApp(
+    TranslationProvider(
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => ThemeProvider()),
+          ChangeNotifierProvider(create: (context) => DexProvider()),
+          ChangeNotifierProvider(create: (_) => TutorialProvider(prefs)),
+          ChangeNotifierProvider(create: (_) => SettingsProvider()),
+          ChangeNotifierProvider(create: (context) {
+            final dexProvider = context.read<DexProvider>();
+            return ShinyHuntProvider(dexProvider: dexProvider);
+          }),
+        ],
+        child: const PokedexApp(),
+      ),
+    ),
+  );
+  if (!kIsWeb) {
+    unawaited(_runStartupDatabaseUpdateCheck());
   }
 }
 
@@ -171,6 +247,21 @@ class _PokedexAppState extends State<PokedexApp> {
                         null;
               }
 
+              if (event.logicalKey == LogicalKeyboardKey.f8) {
+                openRecoveryScreenFromNavigator(t.recovery_manual_reason);
+                return KeyEventResult.handled;
+              }
+
+              final isModifierPressed =
+                  HardwareKeyboard.instance.isControlPressed ||
+                  HardwareKeyboard.instance.isMetaPressed;
+              if (event.logicalKey == LogicalKeyboardKey.keyU &&
+                  isModifierPressed &&
+                  HardwareKeyboard.instance.isShiftPressed) {
+                openRecoveryScreenFromNavigator(t.recovery_manual_reason);
+                return KeyEventResult.handled;
+              }
+
               if (event.logicalKey == LogicalKeyboardKey.escape) {
                 if (isTextFieldActive) {
                   currentFocus?.unfocus();
@@ -241,8 +332,13 @@ class AppScrollBehavior extends MaterialScrollBehavior {
 
 class InitErrorApp extends StatelessWidget {
   final String errorMessage;
+  final VoidCallback? onContinueNormally;
 
-  const InitErrorApp({super.key, required this.errorMessage});
+  const InitErrorApp({
+    super.key,
+    required this.errorMessage,
+    this.onContinueNormally,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -252,7 +348,92 @@ class InitErrorApp extends StatelessWidget {
       theme: ThemeData.light(useMaterial3: true),
       darkTheme: ThemeData.dark(useMaterial3: true),
       themeMode: ThemeMode.system,
-      home: UpdateRecoveryScreen(errorMessage: errorMessage),
+      home: UpdateRecoveryScreen(
+        errorMessage: errorMessage,
+        onContinueNormally: onContinueNormally,
+      ),
+    );
+  }
+}
+
+/// Compact fallback card rendered when a widget build throws an uncaught error,
+/// offering a direct button to open [UpdateRecoveryScreen] instead of a grey
+/// screen in release builds.
+class RecoveryErrorWidget extends StatelessWidget {
+  final FlutterErrorDetails details;
+
+  const RecoveryErrorWidget({super.key, required this.details});
+
+  @override
+  Widget build(BuildContext context) {
+    final exceptionText = details.exceptionAsString();
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Material(
+        color: Colors.transparent,
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(12),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade900.withValues(alpha: 0.12),
+                  border: Border.all(
+                    color: Colors.redAccent.withValues(alpha: 0.6),
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.error_outline_rounded,
+                          color: Colors.redAccent,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            t.recovery_widget_error_title,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      exceptionText,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        openRecoveryScreenFromNavigator(
+                          details.toString(),
+                        );
+                      },
+                      icon: const Icon(Icons.health_and_safety_outlined, size: 18),
+                      label: Text(
+                        t.recovery_open_button,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

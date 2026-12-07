@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,10 +9,14 @@ import 'package:pokevault/main.dart';
 import 'package:pokevault/models/pokemon.dart';
 import 'package:pokevault/providers/dex_provider.dart';
 import 'package:pokevault/providers/settings_provider.dart';
+import 'package:pokevault/providers/shiny_hunt_provider.dart';
+import 'package:pokevault/providers/theme_provider.dart';
 import 'package:pokevault/providers/tutorial_provider.dart';
 import 'package:pokevault/screens/home/home_screen.dart';
 import 'package:pokevault/screens/settings/update_recovery_screen.dart';
+import 'package:pokevault/screens/settings/widgets/misc_settings_cards.dart';
 import 'package:pokevault/services/database_service.dart';
+import 'package:pokevault/services/startup_guard_service.dart';
 import 'package:pokevault/utils/update_helper.dart';
 import 'package:pokevault/widgets/dialogs/update_dialog.dart';
 import 'package:provider/provider.dart';
@@ -24,6 +29,10 @@ class _MockDexProvider extends Mock implements DexProvider {}
 class _MockTutorialProvider extends Mock implements TutorialProvider {}
 
 class _MockSettingsProvider extends Mock implements SettingsProvider {}
+
+class _MockThemeProvider extends Mock implements ThemeProvider {}
+
+class _MockShinyHuntProvider extends Mock implements ShinyHuntProvider {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -240,6 +249,7 @@ void main() {
       );
 
       expect(find.text(t.scanner_mob_retry), findsOneWidget);
+      await tester.ensureVisible(find.text(t.scanner_mob_retry));
       await tester.tap(find.text(t.scanner_mob_retry));
       await tester.pump();
       expect(retried, isTrue);
@@ -416,6 +426,316 @@ void main() {
 
       expect(find.text(t.recovery_db_reset_failed), findsOneWidget);
       expect(find.text(t.recovery_check_failed), findsNothing);
+    });
+  });
+
+  group('Issue #29: Emergency DB Export, Watchdog, ErrorWidget & Shortcuts', () {
+    testWidgets('export button opens format dialog and exports JSON or SQLite with status banner', (
+      WidgetTester tester,
+    ) async {
+      var jsonCalls = 0;
+      var sqliteCalls = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: UpdateRecoveryScreen(
+            errorMessage: 'Crash',
+            exportJsonOverride: () async {
+              jsonCalls++;
+              return 'C:/backups/pokevault_backup.json';
+            },
+            exportSqliteOverride: () async {
+              sqliteCalls++;
+              return 'C:/backups/pokevault_user_data.sqlite';
+            },
+          ),
+        ),
+      );
+
+      await tester.ensureVisible(find.text(t.recovery_export_db_button));
+      await tester.tap(find.text(t.recovery_export_db_button));
+      await tester.pumpAndSettle();
+
+      expect(find.text(t.recovery_export_dialog_title), findsOneWidget);
+      expect(find.text(t.recovery_export_json_title), findsOneWidget);
+      expect(find.text(t.recovery_export_sqlite_title), findsOneWidget);
+
+      await tester.tap(find.text(t.recovery_export_json_title));
+      await tester.pumpAndSettle();
+
+      expect(jsonCalls, 1);
+      expect(sqliteCalls, 0);
+      expect(
+        find.textContaining('pokevault_backup.json'),
+        findsOneWidget,
+      );
+
+      // Now test SQLite export choice
+      await tester.ensureVisible(find.text(t.recovery_export_db_button));
+      await tester.tap(find.text(t.recovery_export_db_button));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.recovery_export_sqlite_title));
+      await tester.pumpAndSettle();
+
+      expect(sqliteCalls, 1);
+      expect(
+        find.textContaining('pokevault_user_data.sqlite'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('export dialog handles failure cleanly without crash', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: UpdateRecoveryScreen(
+            errorMessage: 'Crash',
+            exportSqliteOverride: () async => throw Exception('Permission denied'),
+          ),
+        ),
+      );
+
+      await tester.ensureVisible(find.text(t.recovery_export_db_button));
+      await tester.tap(find.text(t.recovery_export_db_button));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.recovery_export_sqlite_title));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining(t.recovery_export_failed), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('onContinueNormally and showBackButton render and work as expected', (
+      WidgetTester tester,
+    ) async {
+      var continued = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => UpdateRecoveryScreen(
+                        errorMessage: 'Crash loop',
+                        showBackButton: true,
+                        onContinueNormally: () {
+                          continued = true;
+                        },
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BackButton), findsOneWidget);
+      await tester.ensureVisible(find.text(t.recovery_continue_normally));
+      await tester.tap(find.text(t.recovery_continue_normally));
+      await tester.pump();
+      expect(continued, isTrue);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Open'), findsOneWidget);
+    });
+
+    testWidgets('HomeScreen startup watchdog shows recovery button after delay when DB hangs', (
+      WidgetTester tester,
+    ) async {
+      final previousDuration = HomeScreen.startupWatchdogDuration;
+      HomeScreen.startupWatchdogDuration = const Duration(milliseconds: 50);
+      addTearDown(() {
+        HomeScreen.startupWatchdogDuration = previousDuration;
+      });
+
+      final mockDex = _MockDexProvider();
+      final mockTut = _MockTutorialProvider();
+      final mockSettings = _MockSettingsProvider();
+
+      when(() => mockDex.isInitialized).thenReturn(false);
+      when(() => mockDex.isMigrating).thenReturn(true);
+      when(() => mockDex.initError).thenReturn(null);
+      when(() => mockDex.userDexes).thenReturn([]);
+      when(() => mockDex.folders).thenReturn([]);
+
+      when(() => mockTut.hasSeenFeature(any())).thenReturn(true);
+      when(() => mockTut.getFeatureStep(any())).thenReturn(0);
+      when(() => mockTut.shouldShowV16UpdatePrompt).thenReturn(false);
+      when(() => mockTut.shouldShowScannerUpdatePrompt).thenReturn(false);
+      when(() => mockTut.isDeltaTourActive).thenReturn(false);
+      when(() => mockTut.isScannerDeltaTourActive).thenReturn(false);
+
+      when(() => mockSettings.autoSyncEnabled).thenReturn(false);
+      when(() => mockSettings.googleClientId).thenReturn('');
+      when(() => mockSettings.googleClientSecret).thenReturn('');
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<DexProvider>.value(value: mockDex),
+            ChangeNotifierProvider<TutorialProvider>.value(value: mockTut),
+            ChangeNotifierProvider<SettingsProvider>.value(value: mockSettings),
+          ],
+          child: const MaterialApp(home: HomeScreen()),
+        ),
+      );
+
+      // Initially hidden before watchdog fires
+      expect(find.byKey(const Key('startup_watchdog_recovery_btn')), findsNothing);
+
+      // Wait past watchdog duration
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(find.byKey(const Key('startup_watchdog_recovery_btn')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('startup_watchdog_recovery_btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(UpdateRecoveryScreen), findsOneWidget);
+      expect(find.byType(BackButton), findsOneWidget);
+    });
+
+    testWidgets('RecoveryErrorWidget renders safely at 320x480 and opens UpdateRecoveryScreen', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 480);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+        resetRecoveryNavigatorStateForTesting();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: appNavigatorKey,
+          home: Scaffold(
+            body: RecoveryErrorWidget(
+              details: FlutterErrorDetails(
+                exception: RangeError('Invalid index 0'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text(t.recovery_widget_error_title), findsOneWidget);
+      expect(find.text(t.recovery_open_button), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text(t.recovery_open_button));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(UpdateRecoveryScreen), findsOneWidget);
+    });
+
+    testWidgets('Global desktop shortcuts Ctrl+Shift+U and F8 open UpdateRecoveryScreen without double-stacking', (
+      WidgetTester tester,
+    ) async {
+      StartupGuardService.instance.resetForTesting();
+      addTearDown(() {
+        resetRecoveryNavigatorStateForTesting();
+        StartupGuardService.instance.resetForTesting();
+      });
+
+      final mockDex = _MockDexProvider();
+      final mockTut = _MockTutorialProvider();
+      final mockSettings = _MockSettingsProvider();
+      final mockTheme = _MockThemeProvider();
+      final mockShiny = _MockShinyHuntProvider();
+
+      when(() => mockDex.isInitialized).thenReturn(false);
+      when(() => mockDex.isMigrating).thenReturn(false);
+      when(() => mockDex.initError).thenReturn(null);
+      when(() => mockDex.userDexes).thenReturn([]);
+      when(() => mockDex.folders).thenReturn([]);
+      when(() => mockTut.hasSeenFeature(any())).thenReturn(true);
+      when(() => mockTut.getFeatureStep(any())).thenReturn(0);
+      when(() => mockTut.shouldShowV16UpdatePrompt).thenReturn(false);
+      when(() => mockTut.shouldShowScannerUpdatePrompt).thenReturn(false);
+      when(() => mockTut.isDeltaTourActive).thenReturn(false);
+      when(() => mockTut.isScannerDeltaTourActive).thenReturn(false);
+      when(() => mockSettings.autoSyncEnabled).thenReturn(false);
+      when(() => mockSettings.googleClientId).thenReturn('');
+      when(() => mockSettings.googleClientSecret).thenReturn('');
+      when(() => mockSettings.themeMode).thenReturn(ThemeMode.system);
+      when(() => mockTheme.lightPrimaryColor).thenReturn(Colors.blue);
+      when(() => mockTheme.darkPrimaryColor).thenReturn(Colors.blue);
+      when(() => mockTheme.lightBackgroundColor).thenReturn(Colors.white);
+      when(() => mockTheme.darkBackgroundColor).thenReturn(Colors.black);
+
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MultiProvider(
+            providers: [
+              ChangeNotifierProvider<ThemeProvider>.value(value: mockTheme),
+              ChangeNotifierProvider<DexProvider>.value(value: mockDex),
+              ChangeNotifierProvider<TutorialProvider>.value(value: mockTut),
+              ChangeNotifierProvider<SettingsProvider>.value(value: mockSettings),
+              ChangeNotifierProvider<ShinyHuntProvider>.value(value: mockShiny),
+            ],
+            child: const PokedexApp(),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Press F8
+      await tester.sendKeyEvent(LogicalKeyboardKey.f8);
+      await tester.pumpAndSettle();
+      expect(find.byType(UpdateRecoveryScreen), findsOneWidget);
+
+      // Pressing F8 again should NOT push a second UpdateRecoveryScreen
+      await tester.sendKeyEvent(LogicalKeyboardKey.f8);
+      await tester.pumpAndSettle();
+      expect(find.byType(UpdateRecoveryScreen), findsOneWidget);
+
+      // Pop back and test Ctrl+Shift+U
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(UpdateRecoveryScreen), findsNothing);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyU);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(UpdateRecoveryScreen), findsOneWidget);
+    });
+
+    testWidgets('DataManagementCard exposes SQLite export tile on non-web', (
+      WidgetTester tester,
+    ) async {
+      final mockDex = _MockDexProvider();
+      when(() => mockDex.userDexes).thenReturn([]);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ChangeNotifierProvider<DexProvider>.value(
+            value: mockDex,
+            child: const Scaffold(
+              body: SingleChildScrollView(child: DataManagementCard()),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      if (!kIsWeb) {
+        expect(find.byKey(const Key('settings_export_sqlite_tile')), findsOneWidget);
+        expect(find.text(t.backup_export_sqlite_title), findsOneWidget);
+      }
     });
   });
 }

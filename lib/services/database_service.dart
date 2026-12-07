@@ -665,6 +665,19 @@ class DatabaseService {
   Future<void> deleteShinyHunt(String id, {bool softDelete = true}) =>
       shinyHuntDao.deleteShinyHunt(id, softDelete: softDelete);
 
+  /// Flushes WAL pages into `user_data.sqlite` before a raw file backup
+  /// without closing an active database handle.
+  Future<void> checkpointUserDatabaseForExport() async {
+    try {
+      final db = _userDatabase;
+      if (db != null && db.isOpen) {
+        await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
+      }
+    } catch (e) {
+      debugPrint('WAL checkpoint skipped during export: $e');
+    }
+  }
+
   // --- CloudSyncDao Forwarders ---
 
   Future<Map<String, dynamic>> exportCloudSyncData() async {

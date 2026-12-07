@@ -2663,6 +2663,24 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_reset_bundled_db_done_restart => 'Встроенная база данных приложения восстановлена. Пожалуйста, перезапустите приложение.';
 	@override String get versions_no_filter_results => 'Нет версий, соответствующих активному фильтру.';
 	@override String get db_update_pending_reset_badge => 'Сброс в ожидании';
+	@override String get recovery_startup_slow_hint => 'Запуск занимает необычно много времени. Текущая настройка продолжается, или вы можете перейти в режим восстановления:';
+	@override String get recovery_open_button => 'Открыть восстановление / обновление';
+	@override String get recovery_continue_normally => 'Тем не менее, обычный запуск';
+	@override String get recovery_crash_loop_reason => 'Приложение было автоматически открыто в защищённом режиме восстановления после многократных сбоев при запуске.';
+	@override String get recovery_manual_reason => 'Режим восстановления был открыт вручную.';
+	@override String get recovery_widget_error_title => 'Обнаружена ошибка отображения';
+	@override String get recovery_export_db_button => 'Сделать резервную копию базы данных / экспортировать';
+	@override String get recovery_export_dialog_title => 'Выбрать формат экспорта базы данных';
+	@override String get recovery_export_dialog_subtitle => 'Выберите, в каком формате следует сохранить ваши пользовательские данные:';
+	@override String get recovery_export_json_title => 'JSON-резервная копия (.json)';
+	@override String get recovery_export_json_sub => 'Полное резервное копирование всех Dexes, папок и Shiny Hunts для последующего восстановления.';
+	@override String get recovery_export_sqlite_title => 'Сырая база данных SQLite (.sqlite)';
+	@override String get recovery_export_sqlite_sub => 'Прямая 1:1 копия файла user_data.sqlite. Работает даже при поврежденной базе данных или миграции.';
+	@override String get recovery_export_success => 'База данных успешно экспортирована';
+	@override String get recovery_export_failed => 'Экспорт базы данных не удался';
+	@override String get recovery_export_db_not_found => 'Локальная база данных пользователей (user_data.sqlite) не найдена.';
+	@override String get backup_export_sqlite_title => 'Экспорт базы данных SQLite (.sqlite)';
+	@override String get backup_export_sqlite_sub => 'Сделать прямую 1:1 копию локального файла user_data.sqlite';
 }
 
 // Path: cli_api
@@ -5367,6 +5385,24 @@ extension on TranslationsRu {
 			'recovery_reset_bundled_db_done_restart' => 'Встроенная база данных приложения восстановлена. Пожалуйста, перезапустите приложение.',
 			'versions_no_filter_results' => 'Нет версий, соответствующих активному фильтру.',
 			'db_update_pending_reset_badge' => 'Сброс в ожидании',
+			'recovery_startup_slow_hint' => 'Запуск занимает необычно много времени. Текущая настройка продолжается, или вы можете перейти в режим восстановления:',
+			'recovery_open_button' => 'Открыть восстановление / обновление',
+			'recovery_continue_normally' => 'Тем не менее, обычный запуск',
+			'recovery_crash_loop_reason' => 'Приложение было автоматически открыто в защищённом режиме восстановления после многократных сбоев при запуске.',
+			'recovery_manual_reason' => 'Режим восстановления был открыт вручную.',
+			'recovery_widget_error_title' => 'Обнаружена ошибка отображения',
+			'recovery_export_db_button' => 'Сделать резервную копию базы данных / экспортировать',
+			'recovery_export_dialog_title' => 'Выбрать формат экспорта базы данных',
+			'recovery_export_dialog_subtitle' => 'Выберите, в каком формате следует сохранить ваши пользовательские данные:',
+			'recovery_export_json_title' => 'JSON-резервная копия (.json)',
+			'recovery_export_json_sub' => 'Полное резервное копирование всех Dexes, папок и Shiny Hunts для последующего восстановления.',
+			'recovery_export_sqlite_title' => 'Сырая база данных SQLite (.sqlite)',
+			'recovery_export_sqlite_sub' => 'Прямая 1:1 копия файла user_data.sqlite. Работает даже при поврежденной базе данных или миграции.',
+			'recovery_export_success' => 'База данных успешно экспортирована',
+			'recovery_export_failed' => 'Экспорт базы данных не удался',
+			'recovery_export_db_not_found' => 'Локальная база данных пользователей (user_data.sqlite) не найдена.',
+			'backup_export_sqlite_title' => 'Экспорт базы данных SQLite (.sqlite)',
+			'backup_export_sqlite_sub' => 'Сделать прямую 1:1 копию локального файла user_data.sqlite',
 			_ => null,
 		};
 	}

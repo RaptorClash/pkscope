@@ -2663,6 +2663,24 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_reset_bundled_db_done_restart => '付属のアプリデータベースが復元されました。アプリを再起動してください。';
 	@override String get versions_no_filter_results => 'アクティブなフィルターに一致するバージョンはありません。';
 	@override String get db_update_pending_reset_badge => 'リセット保留中';
+	@override String get recovery_startup_slow_hint => '起動には異常に時間がかかっています。現在のセットアップはそのまま続行されますが、リカバリモードに切り替えることもできます：';
+	@override String get recovery_open_button => 'リカバリー / アップデートを開く';
+	@override String get recovery_continue_normally => 'それでも通常起動';
+	@override String get recovery_crash_loop_reason => 'アプリは繰り返し起動が中断された後、自動的にセーフリカバリモードで開かれました。';
+	@override String get recovery_manual_reason => 'リカバリーモードが手動で開かれました。';
+	@override String get recovery_widget_error_title => '表示エラーが検出されました';
+	@override String get recovery_export_db_button => 'データベースをバックアップ / エクスポートする';
+	@override String get recovery_export_dialog_title => 'データベースのエクスポート形式を選択';
+	@override String get recovery_export_dialog_subtitle => 'ユーザーデータをどの形式でバックアップするかを選択してください:';
+	@override String get recovery_export_json_title => 'JSON バックアップ (.json)';
+	@override String get recovery_export_json_sub => 'すべての図鑑、フォルダ、そして光るポケモン探しの完全なバックアップを後で復元するために保存します。';
+	@override String get recovery_export_sqlite_title => '生のSQLiteデータベース (.sqlite)';
+	@override String get recovery_export_sqlite_sub => 'user_data.sqlite ファイルの1:1直接コピー。データベースが破損している場合やマイグレーション時でも動作します。';
+	@override String get recovery_export_success => 'データベースが正常にエクスポートされました';
+	@override String get recovery_export_failed => 'データベースのエクスポートに失敗しました';
+	@override String get recovery_export_db_not_found => 'ローカルユーザーデータベース（user_data.sqlite）が見つかりません。';
+	@override String get backup_export_sqlite_title => 'SQLiteデータベースをエクスポート (.sqlite)';
+	@override String get backup_export_sqlite_sub => 'ローカルの user_data.sqlite の1:1直接コピーをバックアップ';
 }
 
 // Path: cli_api
@@ -5367,6 +5385,24 @@ extension on TranslationsJa {
 			'recovery_reset_bundled_db_done_restart' => '付属のアプリデータベースが復元されました。アプリを再起動してください。',
 			'versions_no_filter_results' => 'アクティブなフィルターに一致するバージョンはありません。',
 			'db_update_pending_reset_badge' => 'リセット保留中',
+			'recovery_startup_slow_hint' => '起動には異常に時間がかかっています。現在のセットアップはそのまま続行されますが、リカバリモードに切り替えることもできます：',
+			'recovery_open_button' => 'リカバリー / アップデートを開く',
+			'recovery_continue_normally' => 'それでも通常起動',
+			'recovery_crash_loop_reason' => 'アプリは繰り返し起動が中断された後、自動的にセーフリカバリモードで開かれました。',
+			'recovery_manual_reason' => 'リカバリーモードが手動で開かれました。',
+			'recovery_widget_error_title' => '表示エラーが検出されました',
+			'recovery_export_db_button' => 'データベースをバックアップ / エクスポートする',
+			'recovery_export_dialog_title' => 'データベースのエクスポート形式を選択',
+			'recovery_export_dialog_subtitle' => 'ユーザーデータをどの形式でバックアップするかを選択してください:',
+			'recovery_export_json_title' => 'JSON バックアップ (.json)',
+			'recovery_export_json_sub' => 'すべての図鑑、フォルダ、そして光るポケモン探しの完全なバックアップを後で復元するために保存します。',
+			'recovery_export_sqlite_title' => '生のSQLiteデータベース (.sqlite)',
+			'recovery_export_sqlite_sub' => 'user_data.sqlite ファイルの1:1直接コピー。データベースが破損している場合やマイグレーション時でも動作します。',
+			'recovery_export_success' => 'データベースが正常にエクスポートされました',
+			'recovery_export_failed' => 'データベースのエクスポートに失敗しました',
+			'recovery_export_db_not_found' => 'ローカルユーザーデータベース（user_data.sqlite）が見つかりません。',
+			'backup_export_sqlite_title' => 'SQLiteデータベースをエクスポート (.sqlite)',
+			'backup_export_sqlite_sub' => 'ローカルの user_data.sqlite の1:1直接コピーをバックアップ',
 			_ => null,
 		};
 	}
