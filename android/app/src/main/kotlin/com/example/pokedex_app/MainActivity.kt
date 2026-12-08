@@ -23,9 +23,14 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleRecoveryIntent(intent)
         if (intent.action == ACTION_RECOVERY) {
-            recoveryChannel?.invokeMethod("openRecovery", null)
+            val channel = recoveryChannel
+            if (channel != null) {
+                pendingRecoveryLaunch = false
+                channel.invokeMethod("openRecovery", null)
+            } else {
+                pendingRecoveryLaunch = true
+            }
         }
     }
 

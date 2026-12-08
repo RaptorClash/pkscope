@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,7 +38,6 @@ class StartupGuardService {
     _androidRecoveryListener = onRecoveryRequested;
     recoveryChannel.setMethodCallHandler((call) async {
       if (call.method == 'openRecovery') {
-        unawaited(consumeAndroidRecoveryShortcut(isAndroidOverride: isAndroid));
         _androidRecoveryListener?.call();
       }
       return null;

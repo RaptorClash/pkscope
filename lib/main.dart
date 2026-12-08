@@ -157,6 +157,7 @@ void main(List<String> args) async {
 
 void _launchNormalApp(SharedPreferences prefs) {
   _isInRecoveryMode = false;
+  _fatalStartupRecoveryShown = false;
   runApp(
     TranslationProvider(
       child: MultiProvider(
@@ -293,7 +294,8 @@ class _PokedexAppState extends State<PokedexApp> {
               final isModifierPressed =
                   HardwareKeyboard.instance.isControlPressed ||
                   HardwareKeyboard.instance.isMetaPressed;
-              if (event.logicalKey == LogicalKeyboardKey.keyU &&
+              if (!isTextFieldActive &&
+                  event.logicalKey == LogicalKeyboardKey.keyU &&
                   isModifierPressed &&
                   HardwareKeyboard.instance.isShiftPressed) {
                 openRecoveryScreenFromNavigator(t.recovery_manual_reason);

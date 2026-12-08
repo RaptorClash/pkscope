@@ -146,52 +146,64 @@ class DexStorageService {
       throw UserDatabaseNotFoundException(dbPath);
     }
 
-    final Uint8List bytes;
-    if (checkpointOverride != null) {
-      await checkpointOverride();
-      bytes = await sourceFile.readAsBytes();
-    } else {
-      final tempSnapshotPath = p.join(
-        Directory.systemTemp.path,
-        'pokevault_snapshot_${DateTime.now().microsecondsSinceEpoch}.sqlite',
-      );
-      try {
-        final snapshotOk = await DatabaseService.instance
-            .exportUserDatabaseSnapshot(dbPath, tempSnapshotPath);
-        if (snapshotOk) {
-          bytes = await File(tempSnapshotPath).readAsBytes();
-        } else {
-          await DatabaseService.instance.checkpointUserDatabaseForExport();
-          bytes = await sourceFile.readAsBytes();
-        }
-      } finally {
-        try {
-          final tempFile = File(tempSnapshotPath);
-          if (await tempFile.exists()) {
-            await tempFile.delete();
-          }
-        } catch (_) {}
-      }
-    }
-
     final String dateString = DateTime.now().toIso8601String().split('T')[0];
     final String timestamp = DateTime.now().millisecondsSinceEpoch.toString();
     final String fileName = 'pokevault_user_data_${dateString}_$timestamp.sqlite';
 
-    if (saveOverride != null) {
-      return saveOverride(fileName, bytes);
+    if (checkpointOverride != null) {
+      await checkpointOverride();
+      if (saveOverride != null) {
+        final bytes = await sourceFile.readAsBytes();
+        return saveOverride(fileName, bytes);
+      }
+      return _copyOrShareFile(
+        dbPath,
+        fileName,
+        typeGroupLabel: 'SQLite Database',
+        extensions: const ['sqlite', 'db'],
+        successMessage: t.backup_success,
+        androidSuccessMessage: t.backup_success_android,
+        showNotifications: showNotifications,
+      );
     }
 
-    final String? savedPath = await _writeOrShareBinary(
-      bytes,
-      fileName,
-      typeGroupLabel: 'SQLite Database',
-      extensions: const ['sqlite', 'db'],
-      successMessage: t.backup_success,
-      androidSuccessMessage: t.backup_success_android,
-      showNotifications: showNotifications,
+    final tempSnapshotPath = p.join(
+      Directory.systemTemp.path,
+      'pokevault_snapshot_${DateTime.now().microsecondsSinceEpoch}.sqlite',
     );
-    return savedPath;
+    try {
+      final snapshotOk = await DatabaseService.instance
+          .exportUserDatabaseSnapshot(dbPath, tempSnapshotPath);
+      final String sourceToExportPath;
+      if (snapshotOk) {
+        sourceToExportPath = tempSnapshotPath;
+      } else {
+        await DatabaseService.instance.checkpointUserDatabaseForExport();
+        sourceToExportPath = dbPath;
+      }
+
+      if (saveOverride != null) {
+        final bytes = await File(sourceToExportPath).readAsBytes();
+        return await saveOverride(fileName, bytes);
+      }
+
+      return await _copyOrShareFile(
+        sourceToExportPath,
+        fileName,
+        typeGroupLabel: 'SQLite Database',
+        extensions: const ['sqlite', 'db'],
+        successMessage: t.backup_success,
+        androidSuccessMessage: t.backup_success_android,
+        showNotifications: showNotifications,
+      );
+    } finally {
+      try {
+        final tempFile = File(tempSnapshotPath);
+        if (await tempFile.exists()) {
+          await tempFile.delete();
+        }
+      } catch (_) {}
+    }
   }
 
   /// Opens a file picker for a `.sqlite` / `.db` backup, validates its format
@@ -479,8 +491,8 @@ class DexStorageService {
     );
   }
 
-  static Future<String?> _writeOrShareBinary(
-    Uint8List bytes,
+  static Future<String?> _copyOrShareFile(
+    String sourceFilePath,
     String fileName, {
     required String typeGroupLabel,
     required List<String> extensions,
@@ -501,17 +513,18 @@ class DexStorageService {
       if (saveLocation == null) {
         return null;
       }
-      final file = File(saveLocation.path);
-      await file.writeAsBytes(bytes, flush: true);
+      final targetFile = await File(sourceFilePath).copy(saveLocation.path);
       if (showNotifications) {
-        NotificationHelper.showSuccess('$successMessage\n${file.path}');
+        NotificationHelper.showSuccess('$successMessage\n${targetFile.path}');
       }
-      return file.path;
+      return targetFile.path;
     }
 
     return _writeMobileOrShare(
       fileName,
-      (file) => file.writeAsBytes(bytes, flush: true),
+      (file) async {
+        await File(sourceFilePath).copy(file.path);
+      },
       successMessage: successMessage,
       androidSuccessMessage: androidSuccessMessage,
       showNotifications: showNotifications,

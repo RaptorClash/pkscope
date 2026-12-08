@@ -2,8 +2,11 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../i18n/strings.g.dart';
+import '../../providers/dex_provider.dart';
+import '../../providers/shiny_hunt_provider.dart';
 import '../../services/database_service.dart';
 import '../../services/dex_storage_service.dart';
 import '../../utils/update_helper.dart';
@@ -141,6 +144,23 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
     setState(() => _statusKind = _RecoveryStatusKind.copied);
   }
 
+  Future<void> _reloadActiveProvidersIfAvailable({
+    bool includeShinyHunts = true,
+  }) async {
+    if (!mounted) return;
+    try {
+      await context.read<DexProvider>().reloadFromDatabase();
+    } catch (_) {
+      // Standalone recovery mode (InitErrorApp) has no DexProvider in widget tree.
+    }
+    if (!includeShinyHunts || !mounted) return;
+    try {
+      await context.read<ShinyHuntProvider>().loadHunts();
+    } catch (_) {
+      // Standalone recovery mode (InitErrorApp) has no ShinyHuntProvider in widget tree.
+    }
+  }
+
   Future<void> _handleResetBundledDb() async {
     if (_isBusy || kIsWeb) return;
     setState(() {
@@ -154,6 +174,7 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
       } else {
         await DatabaseService.instance.resetAppDatabaseToBundled();
       }
+      await _reloadActiveProvidersIfAvailable(includeShinyHunts: false);
       if (!mounted) return;
       setState(() {
         _isResettingDb = false;
@@ -339,6 +360,8 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
         setState(() => _isImporting = false);
         return;
       }
+      await _reloadActiveProvidersIfAvailable();
+      if (!mounted) return;
       setState(() {
         _isImporting = false;
         _statusKind = _RecoveryStatusKind.importDone;

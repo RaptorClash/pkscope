@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -510,6 +511,159 @@ void main() {
       } finally {
         await checkDb.close();
       }
+    });
+
+    test('rejects SQLite file missing either user_dexes or folders table', () async {
+      final onlyDexesPath = p.join(tempDir.path, 'only_dexes.sqlite');
+      final db1 = await databaseFactory.openDatabase(
+        onlyDexesPath,
+        options: OpenDatabaseOptions(
+          version: 1,
+          singleInstance: false,
+          onCreate: (db, _) async {
+            await db.execute('CREATE TABLE user_dexes (id TEXT PRIMARY KEY);');
+          },
+        ),
+      );
+      await db1.close();
+
+      await expectLater(
+        () => DatabaseService.instance.validateUserDatabaseFile(onlyDexesPath),
+        throwsA(isA<InvalidSqliteBackupException>()),
+      );
+
+      final onlyFoldersPath = p.join(tempDir.path, 'only_folders.sqlite');
+      final db2 = await databaseFactory.openDatabase(
+        onlyFoldersPath,
+        options: OpenDatabaseOptions(
+          version: 1,
+          singleInstance: false,
+          onCreate: (db, _) async {
+            await db.execute('CREATE TABLE folders (id TEXT PRIMARY KEY);');
+          },
+        ),
+      );
+      await db2.close();
+
+      await expectLater(
+        () => DatabaseService.instance.validateUserDatabaseFile(onlyFoldersPath),
+        throwsA(isA<InvalidSqliteBackupException>()),
+      );
+    });
+
+    test('replaceUserDatabaseFromFile handles self-overwrite safely without losing WAL data', () async {
+      final targetPath = await DatabasePathHelper.resolveDatabasePath('user_data.sqlite');
+      final db = await DatabaseService.instance.userDatabase;
+      await db.insert('user_dexes', {
+        'id': 'self_keep_dex',
+        'title': 'Self Keep Dex',
+        'region': 'kanto',
+        'include_genders': 0,
+        'include_regional': 0,
+        'include_mega': 0,
+        'include_gmax': 0,
+        'include_other': 0,
+        'is_shiny_dex': 0,
+      });
+
+      await DatabaseService.instance.replaceUserDatabaseFromFile(
+        targetPath,
+        targetDbPathOverride: targetPath,
+        reopenOverride: () async {},
+      );
+
+      final checkDb = await databaseFactory.openDatabase(
+        targetPath,
+        options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
+      );
+      try {
+        final rows = await checkDb.query('user_dexes');
+        expect(rows, hasLength(1));
+        expect(rows.single['id'], 'self_keep_dex');
+      } finally {
+        await checkDb.close();
+      }
+    });
+
+    test('concurrent userDatabase access waits for replaceUserDatabaseFromFile transition', () async {
+      final targetPath = await DatabasePathHelper.resolveDatabasePath('user_data.sqlite');
+      final initialDb = await DatabaseService.instance.userDatabase;
+      await initialDb.insert('user_dexes', {
+        'id': 'before_swap',
+        'title': 'Before Swap',
+        'region': 'kanto',
+        'include_genders': 0,
+        'include_regional': 0,
+        'include_mega': 0,
+        'include_gmax': 0,
+        'include_other': 0,
+        'is_shiny_dex': 0,
+      });
+
+      final backupPath = p.join(tempDir.path, 'concurrent_backup.sqlite');
+      final backupDb = await databaseFactory.openDatabase(
+        backupPath,
+        options: OpenDatabaseOptions(
+          version: 13,
+          singleInstance: false,
+          onCreate: DatabaseService.createUserDataTables,
+        ),
+      );
+      await backupDb.insert('user_dexes', {
+        'id': 'after_swap',
+        'title': 'After Swap',
+        'region': 'johto',
+        'include_genders': 0,
+        'include_regional': 0,
+        'include_mega': 0,
+        'include_gmax': 0,
+        'include_other': 0,
+        'is_shiny_dex': 0,
+      });
+      await backupDb.close();
+
+      final reopenStarted = Completer<void>();
+      final allowReopenFinish = Completer<void>();
+      var swapCompleted = false;
+
+      final replaceFuture = DatabaseService.instance.replaceUserDatabaseFromFile(
+        backupPath,
+        targetDbPathOverride: targetPath,
+        reopenOverride: () async {
+          reopenStarted.complete();
+          await allowReopenFinish.future;
+          final reopened = await databaseFactory.openDatabase(
+            targetPath,
+            options: OpenDatabaseOptions(
+              version: 13,
+              singleInstance: false,
+              onCreate: DatabaseService.createUserDataTables,
+            ),
+          );
+          DatabaseService.setUserDatabaseForTesting(reopened);
+        },
+      ).then((_) {
+        swapCompleted = true;
+      });
+
+      await reopenStarted.future;
+
+      var concurrentResolvedBeforeSwap = false;
+      final concurrentDbFuture = DatabaseService.instance.userDatabase.then((db) {
+        if (!swapCompleted) {
+          concurrentResolvedBeforeSwap = true;
+        }
+        return db;
+      });
+
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(concurrentResolvedBeforeSwap, isFalse);
+
+      allowReopenFinish.complete();
+      await replaceFuture;
+      final db = await concurrentDbFuture;
+      final rows = await db.query('user_dexes');
+      expect(rows.single['id'], 'after_swap');
     });
   });
 }

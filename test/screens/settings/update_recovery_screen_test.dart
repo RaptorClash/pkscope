@@ -923,5 +923,120 @@ void main() {
 
       expect(find.text(t.recovery_import_sqlite_invalid), findsOneWidget);
     });
+
+    testWidgets('UpdateRecoveryScreen reloads DexProvider and ShinyHuntProvider after SQLite import', (
+      WidgetTester tester,
+    ) async {
+      final mockDex = _MockDexProvider();
+      final mockShiny = _MockShinyHuntProvider();
+      when(() => mockDex.reloadFromDatabase()).thenAnswer((_) async {});
+      when(() => mockShiny.loadHunts()).thenAnswer((_) async {});
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<DexProvider>.value(value: mockDex),
+            ChangeNotifierProvider<ShinyHuntProvider>.value(value: mockShiny),
+          ],
+          child: MaterialApp(
+            home: UpdateRecoveryScreen(
+              errorMessage: 'Manual recovery',
+              showBackButton: true,
+              importSqliteOverride: () async => 'restored_backup.sqlite',
+            ),
+          ),
+        ),
+      );
+
+      await tester.ensureVisible(find.byKey(const Key('recovery_import_sqlite_btn')));
+      await tester.tap(find.byKey(const Key('recovery_import_sqlite_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.backup_restore_confirm_btn));
+      await tester.pumpAndSettle();
+
+      verify(() => mockDex.reloadFromDatabase()).called(1);
+      verify(() => mockShiny.loadHunts()).called(1);
+      expect(find.textContaining(t.recovery_import_sqlite_success), findsOneWidget);
+    });
+
+    testWidgets('Ctrl+Shift+U is ignored when a TextField is focused while F8 still opens Recovery', (
+      WidgetTester tester,
+    ) async {
+      StartupGuardService.instance.resetForTesting();
+      addTearDown(() {
+        resetRecoveryNavigatorStateForTesting();
+        StartupGuardService.instance.resetForTesting();
+      });
+
+      final mockDex = _MockDexProvider();
+      final mockTut = _MockTutorialProvider();
+      final mockSettings = _MockSettingsProvider();
+      final mockTheme = _MockThemeProvider();
+      final mockShiny = _MockShinyHuntProvider();
+
+      when(() => mockDex.isInitialized).thenReturn(false);
+      when(() => mockDex.isMigrating).thenReturn(false);
+      when(() => mockDex.initError).thenReturn(null);
+      when(() => mockDex.userDexes).thenReturn([]);
+      when(() => mockDex.folders).thenReturn([]);
+      when(() => mockTut.hasSeenFeature(any())).thenReturn(true);
+      when(() => mockTut.getFeatureStep(any())).thenReturn(0);
+      when(() => mockTut.shouldShowV16UpdatePrompt).thenReturn(false);
+      when(() => mockTut.shouldShowScannerUpdatePrompt).thenReturn(false);
+      when(() => mockTut.isDeltaTourActive).thenReturn(false);
+      when(() => mockTut.isScannerDeltaTourActive).thenReturn(false);
+      when(() => mockSettings.autoSyncEnabled).thenReturn(false);
+      when(() => mockSettings.googleClientId).thenReturn('');
+      when(() => mockSettings.googleClientSecret).thenReturn('');
+      when(() => mockSettings.themeMode).thenReturn(ThemeMode.system);
+      when(() => mockTheme.lightPrimaryColor).thenReturn(Colors.blue);
+      when(() => mockTheme.darkPrimaryColor).thenReturn(Colors.blue);
+      when(() => mockTheme.lightBackgroundColor).thenReturn(Colors.white);
+      when(() => mockTheme.darkBackgroundColor).thenReturn(Colors.black);
+
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MultiProvider(
+            providers: [
+              ChangeNotifierProvider<ThemeProvider>.value(value: mockTheme),
+              ChangeNotifierProvider<DexProvider>.value(value: mockDex),
+              ChangeNotifierProvider<TutorialProvider>.value(value: mockTut),
+              ChangeNotifierProvider<SettingsProvider>.value(value: mockSettings),
+              ChangeNotifierProvider<ShinyHuntProvider>.value(value: mockShiny),
+            ],
+            child: const PokedexApp(),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      appNavigatorKey.currentState!.push(
+        MaterialPageRoute(
+          builder: (_) => const Scaffold(
+            body: Center(
+              child: TextField(key: Key('focus_test_field')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('focus_test_field')));
+      await tester.pump();
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyU);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(UpdateRecoveryScreen), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.f8);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(UpdateRecoveryScreen), findsOneWidget);
+    });
   });
 }
