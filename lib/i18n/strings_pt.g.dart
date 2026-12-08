@@ -2663,6 +2663,32 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_reset_bundled_db_done_restart => 'Banco de dados do aplicativo fornecido restaurado. Por favor, reinicie o aplicativo.';
 	@override String get versions_no_filter_results => 'Nenhuma versão corresponde ao filtro ativo.';
 	@override String get db_update_pending_reset_badge => 'Redefinir pendente';
+	@override String get recovery_startup_slow_hint => 'A inicialização está demorando incomumente. A configuração em andamento continua, ou você pode entrar no modo de recuperação:';
+	@override String get recovery_open_button => 'Abrir Recuperação / Atualização';
+	@override String get recovery_continue_normally => 'Mesmo assim iniciar normalmente';
+	@override String get recovery_crash_loop_reason => 'O aplicativo foi aberto automaticamente no modo de recuperação segura após várias falhas de inicialização.';
+	@override String get recovery_manual_reason => 'O modo de recuperação foi aberto manualmente.';
+	@override String get recovery_widget_error_title => 'Erro de exibição detectado';
+	@override String get recovery_export_db_button => 'Fazer backup / exportar banco de dados';
+	@override String get recovery_export_dialog_title => 'Escolher o formato de exportação do banco de dados';
+	@override String get recovery_export_dialog_subtitle => 'Escolha em qual formato seus dados de usuário devem ser salvos:';
+	@override String get recovery_export_json_title => 'Backup JSON (.json)';
+	@override String get recovery_export_json_sub => 'Backup completo de todos os Dexes, pastas e Shiny Hunts para restauração posterior.';
+	@override String get recovery_export_sqlite_title => 'Banco de dados SQLite bruto (.sqlite)';
+	@override String get recovery_export_sqlite_sub => 'Cópia direta 1:1 do arquivo user_data.sqlite. Funciona mesmo com banco de dados corrompido ou durante migração.';
+	@override String get recovery_export_success => 'Banco de dados exportado com sucesso';
+	@override String get recovery_export_failed => 'Falha ao exportar o banco de dados';
+	@override String get recovery_export_db_not_found => 'Nenhum banco de dados de usuário local (user_data.sqlite) encontrado.';
+	@override String get backup_export_sqlite_title => 'Exportar banco de dados SQLite (.sqlite)';
+	@override String get backup_export_sqlite_sub => 'Faça um backup direto 1:1 do user_data.sqlite local';
+	@override String get recovery_import_sqlite_button => 'Restaurar banco de dados SQLite (.sqlite)';
+	@override String get recovery_import_sqlite_confirm_title => 'Restaurar banco de dados SQLite?';
+	@override String get recovery_import_sqlite_confirm_body => 'Isso substitui completamente seu banco de dados local atual de usuário (user_data.sqlite) pelo arquivo selecionado. Um backup de segurança será criado automaticamente antes.';
+	@override String get recovery_import_sqlite_success => 'Banco de dados SQLite restaurado com sucesso';
+	@override String get recovery_import_sqlite_invalid => 'Arquivo PokéVault SQLite inválido ou corrompido.';
+	@override String get recovery_import_sqlite_failed => 'Falha na importação do SQLite';
+	@override String get backup_import_sqlite_title => 'Importar banco de dados SQLite (.sqlite)';
+	@override String get backup_import_sqlite_sub => 'Restaurar user_data.sqlite local a partir de um backup .sqlite';
 }
 
 // Path: cli_api
@@ -5367,6 +5393,32 @@ extension on TranslationsPt {
 			'recovery_reset_bundled_db_done_restart' => 'Banco de dados do aplicativo fornecido restaurado. Por favor, reinicie o aplicativo.',
 			'versions_no_filter_results' => 'Nenhuma versão corresponde ao filtro ativo.',
 			'db_update_pending_reset_badge' => 'Redefinir pendente',
+			'recovery_startup_slow_hint' => 'A inicialização está demorando incomumente. A configuração em andamento continua, ou você pode entrar no modo de recuperação:',
+			'recovery_open_button' => 'Abrir Recuperação / Atualização',
+			'recovery_continue_normally' => 'Mesmo assim iniciar normalmente',
+			'recovery_crash_loop_reason' => 'O aplicativo foi aberto automaticamente no modo de recuperação segura após várias falhas de inicialização.',
+			'recovery_manual_reason' => 'O modo de recuperação foi aberto manualmente.',
+			'recovery_widget_error_title' => 'Erro de exibição detectado',
+			'recovery_export_db_button' => 'Fazer backup / exportar banco de dados',
+			'recovery_export_dialog_title' => 'Escolher o formato de exportação do banco de dados',
+			'recovery_export_dialog_subtitle' => 'Escolha em qual formato seus dados de usuário devem ser salvos:',
+			'recovery_export_json_title' => 'Backup JSON (.json)',
+			'recovery_export_json_sub' => 'Backup completo de todos os Dexes, pastas e Shiny Hunts para restauração posterior.',
+			'recovery_export_sqlite_title' => 'Banco de dados SQLite bruto (.sqlite)',
+			'recovery_export_sqlite_sub' => 'Cópia direta 1:1 do arquivo user_data.sqlite. Funciona mesmo com banco de dados corrompido ou durante migração.',
+			'recovery_export_success' => 'Banco de dados exportado com sucesso',
+			'recovery_export_failed' => 'Falha ao exportar o banco de dados',
+			'recovery_export_db_not_found' => 'Nenhum banco de dados de usuário local (user_data.sqlite) encontrado.',
+			'backup_export_sqlite_title' => 'Exportar banco de dados SQLite (.sqlite)',
+			'backup_export_sqlite_sub' => 'Faça um backup direto 1:1 do user_data.sqlite local',
+			'recovery_import_sqlite_button' => 'Restaurar banco de dados SQLite (.sqlite)',
+			'recovery_import_sqlite_confirm_title' => 'Restaurar banco de dados SQLite?',
+			'recovery_import_sqlite_confirm_body' => 'Isso substitui completamente seu banco de dados local atual de usuário (user_data.sqlite) pelo arquivo selecionado. Um backup de segurança será criado automaticamente antes.',
+			'recovery_import_sqlite_success' => 'Banco de dados SQLite restaurado com sucesso',
+			'recovery_import_sqlite_invalid' => 'Arquivo PokéVault SQLite inválido ou corrompido.',
+			'recovery_import_sqlite_failed' => 'Falha na importação do SQLite',
+			'backup_import_sqlite_title' => 'Importar banco de dados SQLite (.sqlite)',
+			'backup_import_sqlite_sub' => 'Restaurar user_data.sqlite local a partir de um backup .sqlite',
 			_ => null,
 		};
 	}

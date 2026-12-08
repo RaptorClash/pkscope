@@ -423,7 +423,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cat_unown => 'Incognitodex';
 	@override String get cat_vivillon => 'Vivillon';
 	@override String get cat_alcremie => 'Morsure';
-	@override String get cat_gmax => 'Gigantamax';
+	@override String get cat_gmax => 'Gigamax';
 	@override String get cat_regional => 'Formulaires régionaux';
 	@override String get cat_mega => 'Méga';
 	@override String get region_name_kanto => 'Kanto';
@@ -571,7 +571,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get stat_hp => 'PV';
 	@override String get stat_atk => 'FR';
 	@override String get stat_def => 'VOIR';
-	@override String get stat_spe => 'INIT';
+	@override String get stat_spe => 'INITIER';
 	@override String get stat_spc => 'SPÉC';
 	@override String get shiny_huntable_yes => 'Chassable normalement : Oui';
 	@override String get shiny_huntable_no => 'Barre de recherche régulière : non';
@@ -2663,6 +2663,32 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_reset_bundled_db_done_restart => 'Base de données de l\'application fournie restaurée. Veuillez relancer l\'application.';
 	@override String get versions_no_filter_results => 'Aucune version ne correspond au filtre actif.';
 	@override String get db_update_pending_reset_badge => 'Réinitialisation en attente';
+	@override String get recovery_startup_slow_hint => 'Le démarrage prend un temps étonnamment long. L\'installation en cours continue, ou vous pouvez passer en mode récupération :';
+	@override String get recovery_open_button => 'Ouvrir la récupération / mise à jour';
+	@override String get recovery_continue_normally => 'Démarrer normalement quand même';
+	@override String get recovery_crash_loop_reason => 'L\'application s\'est ouverte automatiquement en mode récupération sécurisé après des plantages répétés au démarrage.';
+	@override String get recovery_manual_reason => 'Le mode de récupération a été ouvert manuellement.';
+	@override String get recovery_widget_error_title => 'Erreur d\'affichage détectée';
+	@override String get recovery_export_db_button => 'Sauvegarder / exporter la base de données';
+	@override String get recovery_export_dialog_title => 'Choisir le format d\'exportation de la base de données';
+	@override String get recovery_export_dialog_subtitle => 'Choisissez dans quel format vos données utilisateur doivent être sauvegardées :';
+	@override String get recovery_export_json_title => 'Sauvegarde JSON (.json)';
+	@override String get recovery_export_json_sub => 'Sauvegarde complète de tous les Dex, dossiers et Shiny Hunts pour une restauration ultérieure.';
+	@override String get recovery_export_sqlite_title => 'Base de données SQLite brute (.sqlite)';
+	@override String get recovery_export_sqlite_sub => 'Copie directe 1:1 du fichier user_data.sqlite. Fonctionne même en cas de base de données endommagée ou de migration.';
+	@override String get recovery_export_success => 'Base de données exportée avec succès';
+	@override String get recovery_export_failed => 'Échec de l\'exportation de la base de données';
+	@override String get recovery_export_db_not_found => 'Aucune base de données utilisateur locale (user_data.sqlite) trouvée.';
+	@override String get backup_export_sqlite_title => 'Exporter la base de données SQLite (.sqlite)';
+	@override String get backup_export_sqlite_sub => 'Sauvegardez une copie directe 1:1 du user_data.sqlite local';
+	@override String get recovery_import_sqlite_button => 'Restaurer la base de données SQLite (.sqlite)';
+	@override String get recovery_import_sqlite_confirm_title => 'Restaurer la base de données SQLite ?';
+	@override String get recovery_import_sqlite_confirm_body => 'Cela remplace complètement votre base de données utilisateur locale actuelle (user_data.sqlite) par le fichier sélectionné. Une sauvegarde de sécurité est créée automatiquement au préalable.';
+	@override String get recovery_import_sqlite_success => 'Base de données SQLite restaurée avec succès';
+	@override String get recovery_import_sqlite_invalid => 'Fichier PokéVault SQLite invalide ou endommagé.';
+	@override String get recovery_import_sqlite_failed => 'Importation SQLite échouée';
+	@override String get backup_import_sqlite_title => 'Importer une base de données SQLite (.sqlite)';
+	@override String get backup_import_sqlite_sub => 'Restaurer local user_data.sqlite à partir d\'une sauvegarde .sqlite';
 }
 
 // Path: cli_api
@@ -3092,7 +3118,7 @@ extension on TranslationsFr {
 			'cat_unown' => 'Incognitodex',
 			'cat_vivillon' => 'Vivillon',
 			'cat_alcremie' => 'Morsure',
-			'cat_gmax' => 'Gigantamax',
+			'cat_gmax' => 'Gigamax',
 			'cat_regional' => 'Formulaires régionaux',
 			'cat_mega' => 'Méga',
 			'region_name_kanto' => 'Kanto',
@@ -3242,7 +3268,7 @@ extension on TranslationsFr {
 			'stat_hp' => 'PV',
 			'stat_atk' => 'FR',
 			'stat_def' => 'VOIR',
-			'stat_spe' => 'INIT',
+			'stat_spe' => 'INITIER',
 			'stat_spc' => 'SPÉC',
 			'shiny_huntable_yes' => 'Chassable normalement : Oui',
 			'shiny_huntable_no' => 'Barre de recherche régulière : non',
@@ -5367,6 +5393,32 @@ extension on TranslationsFr {
 			'recovery_reset_bundled_db_done_restart' => 'Base de données de l\'application fournie restaurée. Veuillez relancer l\'application.',
 			'versions_no_filter_results' => 'Aucune version ne correspond au filtre actif.',
 			'db_update_pending_reset_badge' => 'Réinitialisation en attente',
+			'recovery_startup_slow_hint' => 'Le démarrage prend un temps étonnamment long. L\'installation en cours continue, ou vous pouvez passer en mode récupération :',
+			'recovery_open_button' => 'Ouvrir la récupération / mise à jour',
+			'recovery_continue_normally' => 'Démarrer normalement quand même',
+			'recovery_crash_loop_reason' => 'L\'application s\'est ouverte automatiquement en mode récupération sécurisé après des plantages répétés au démarrage.',
+			'recovery_manual_reason' => 'Le mode de récupération a été ouvert manuellement.',
+			'recovery_widget_error_title' => 'Erreur d\'affichage détectée',
+			'recovery_export_db_button' => 'Sauvegarder / exporter la base de données',
+			'recovery_export_dialog_title' => 'Choisir le format d\'exportation de la base de données',
+			'recovery_export_dialog_subtitle' => 'Choisissez dans quel format vos données utilisateur doivent être sauvegardées :',
+			'recovery_export_json_title' => 'Sauvegarde JSON (.json)',
+			'recovery_export_json_sub' => 'Sauvegarde complète de tous les Dex, dossiers et Shiny Hunts pour une restauration ultérieure.',
+			'recovery_export_sqlite_title' => 'Base de données SQLite brute (.sqlite)',
+			'recovery_export_sqlite_sub' => 'Copie directe 1:1 du fichier user_data.sqlite. Fonctionne même en cas de base de données endommagée ou de migration.',
+			'recovery_export_success' => 'Base de données exportée avec succès',
+			'recovery_export_failed' => 'Échec de l\'exportation de la base de données',
+			'recovery_export_db_not_found' => 'Aucune base de données utilisateur locale (user_data.sqlite) trouvée.',
+			'backup_export_sqlite_title' => 'Exporter la base de données SQLite (.sqlite)',
+			'backup_export_sqlite_sub' => 'Sauvegardez une copie directe 1:1 du user_data.sqlite local',
+			'recovery_import_sqlite_button' => 'Restaurer la base de données SQLite (.sqlite)',
+			'recovery_import_sqlite_confirm_title' => 'Restaurer la base de données SQLite ?',
+			'recovery_import_sqlite_confirm_body' => 'Cela remplace complètement votre base de données utilisateur locale actuelle (user_data.sqlite) par le fichier sélectionné. Une sauvegarde de sécurité est créée automatiquement au préalable.',
+			'recovery_import_sqlite_success' => 'Base de données SQLite restaurée avec succès',
+			'recovery_import_sqlite_invalid' => 'Fichier PokéVault SQLite invalide ou endommagé.',
+			'recovery_import_sqlite_failed' => 'Importation SQLite échouée',
+			'backup_import_sqlite_title' => 'Importer une base de données SQLite (.sqlite)',
+			'backup_import_sqlite_sub' => 'Restaurer local user_data.sqlite à partir d\'une sauvegarde .sqlite',
 			_ => null,
 		};
 	}

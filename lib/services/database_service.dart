@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:universal_io/io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
 import 'package:pokevault_core/pokevault_core.dart'
     show
         CloudSyncDao,
@@ -23,6 +24,16 @@ import '../models/ribbon.dart';
 import '../models/shiny_hunt.dart';
 import 'database_path_helper.dart';
 
+/// Thrown when a selected `.sqlite` backup fails header, integrity, or schema checks.
+class InvalidSqliteBackupException implements Exception {
+  final String message;
+
+  const InvalidSqliteBackupException(this.message);
+
+  @override
+  String toString() => 'InvalidSqliteBackupException: $message';
+}
+
 /// Central database service providing access to the application's SQLite databases.
 ///
 /// Implements a dual-database architecture delegating to focused DAOs:
@@ -39,6 +50,9 @@ class DatabaseService {
   static Future<Database>? _appDbTransitionFuture;
   static Future<void> _appDbLifecycleChain = Future<void>.value();
   static Database? _userDatabase;
+  static Future<Database>? _userDbInitFuture;
+  static Future<void>? _userDbTransitionFuture;
+  static Future<void> _userDbLifecycleChain = Future<void>.value();
   static Future<void>? _migrationFuture;
   bool _lastPendingSwapDeferred = false;
 
@@ -123,6 +137,8 @@ class DatabaseService {
 
   @visibleForTesting
   static void setUserDatabaseForTesting(Database? db) {
+    _userDbTransitionFuture = null;
+    _userDbInitFuture = null;
     _userDatabase = db;
   }
 
@@ -158,6 +174,12 @@ class DatabaseService {
   static Future<T> _runAppDbLifecycle<T>(Future<T> Function() action) {
     final next = _appDbLifecycleChain.then((_) => action());
     _appDbLifecycleChain = next.then((_) {}, onError: (_) {});
+    return next;
+  }
+
+  static Future<T> _runUserDbLifecycle<T>(Future<T> Function() action) {
+    final next = _userDbLifecycleChain.then((_) => action());
+    _userDbLifecycleChain = next.then((_) {}, onError: (_) {});
     return next;
   }
 
@@ -452,9 +474,26 @@ class DatabaseService {
 
   /// Returns the read-write user database (`user_data.sqlite`).
   Future<Database> get userDatabase async {
+    while (true) {
+      final transition = _userDbTransitionFuture;
+      if (transition == null) break;
+      try {
+        await transition;
+      } catch (_) {}
+    }
     if (_userDatabase != null && _userDatabase!.isOpen) return _userDatabase!;
-    _userDatabase = await _initUserDB('user_data.sqlite');
-    return _userDatabase!;
+    final pendingInit = _userDbInitFuture;
+    if (pendingInit != null) return pendingInit;
+    final future = _initUserDB('user_data.sqlite');
+    _userDbInitFuture = future;
+    try {
+      _userDatabase = await future;
+      return _userDatabase!;
+    } finally {
+      if (identical(_userDbInitFuture, future)) {
+        _userDbInitFuture = null;
+      }
+    }
   }
 
   /// Runs VACUUM on the user database to reclaim storage space from deleted entries.
@@ -664,6 +703,326 @@ class DatabaseService {
 
   Future<void> deleteShinyHunt(String id, {bool softDelete = true}) =>
       shinyHuntDao.deleteShinyHunt(id, softDelete: softDelete);
+
+  /// Flushes WAL pages into `user_data.sqlite` before a raw file backup
+  /// without closing an active database handle.
+  Future<void> checkpointUserDatabaseForExport() async {
+    try {
+      final db = _userDatabase;
+      if (db != null && db.isOpen) {
+        await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
+      }
+    } catch (e) {
+      debugPrint('WAL checkpoint skipped during export: $e');
+    }
+  }
+
+  /// Closes the active `user_data.sqlite` connection after checkpointing WAL pages.
+  Future<void> closeUserDatabase() async {
+    final db = _userDatabase;
+    _userDatabase = null;
+    if (db != null && db.isOpen) {
+      try {
+        if (!kIsWeb) {
+          await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE);');
+        }
+      } catch (e) {
+        debugPrint('WAL checkpoint skipped on closeUserDatabase: $e');
+      }
+      try {
+        await db.close();
+      } catch (e) {
+        debugPrint('Error closing userDatabase: $e');
+      }
+    }
+  }
+
+  /// Creates a consistent, self-contained SQLite snapshot at [targetSnapshotPath]
+  /// using `VACUUM INTO`, folding any uncommitted `-wal` pages without running
+  /// schema migrations.
+  ///
+  /// Returns `false` when snapshot creation fails (e.g. corrupted DB file) so
+  /// callers can fall back to a raw 1:1 file copy.
+  Future<bool> exportUserDatabaseSnapshot(
+    String sourceDbPath,
+    String targetSnapshotPath,
+  ) async {
+    if (kIsWeb) return false;
+    final targetFile = File(targetSnapshotPath);
+    if (await targetFile.exists()) {
+      await targetFile.delete();
+    }
+    final escapedTarget = targetSnapshotPath.replaceAll("'", "''");
+    Database? tempDb;
+    try {
+      final activeDb = _userDatabase;
+      final bool useActiveDb =
+          activeDb != null &&
+          activeDb.isOpen &&
+          _areSameFilePaths(activeDb.path, sourceDbPath);
+
+      if (useActiveDb) {
+        await activeDb.execute("VACUUM INTO '$escapedTarget'");
+        return await targetFile.exists();
+      }
+
+      tempDb = await databaseFactory.openDatabase(
+        sourceDbPath,
+        options: OpenDatabaseOptions(singleInstance: false),
+      );
+      await tempDb.execute("VACUUM INTO '$escapedTarget'");
+      return await targetFile.exists();
+    } catch (e) {
+      debugPrint('VACUUM INTO snapshot failed, falling back to raw copy: $e');
+      try {
+        if (await targetFile.exists()) {
+          await targetFile.delete();
+        }
+      } catch (_) {}
+      return false;
+    } finally {
+      if (tempDb != null && tempDb.isOpen) {
+        try {
+          await tempDb.close();
+        } catch (_) {}
+      }
+    }
+  }
+
+  /// Validates that [filePath] is a non-corrupt PokéVault user SQLite database.
+  Future<void> validateUserDatabaseFile(String filePath) async {
+    final file = File(filePath);
+    if (!await file.exists()) {
+      throw const InvalidSqliteBackupException('Selected file does not exist.');
+    }
+
+    const sqliteMagic = <int>[
+      0x53, 0x51, 0x4c, 0x69, 0x74, 0x65, 0x20, 0x66,
+      0x6f, 0x72, 0x6d, 0x61, 0x74, 0x20, 0x33, 0x00,
+    ];
+    final raf = await file.open();
+    try {
+      final header = await raf.read(sqliteMagic.length);
+      if (header.length < sqliteMagic.length) {
+        throw const InvalidSqliteBackupException('File is not a SQLite database.');
+      }
+      for (var i = 0; i < sqliteMagic.length; i++) {
+        if (header[i] != sqliteMagic[i]) {
+          throw const InvalidSqliteBackupException('Invalid SQLite file header.');
+        }
+      }
+    } finally {
+      await raf.close();
+    }
+
+    Database? db;
+    try {
+      db = await databaseFactory.openDatabase(
+        filePath,
+        options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
+      );
+      final quickCheck = await db.rawQuery('PRAGMA quick_check;');
+      final checkResult = quickCheck.isNotEmpty
+          ? quickCheck.first.values.first?.toString().toLowerCase()
+          : null;
+      if (checkResult != 'ok') {
+        throw InvalidSqliteBackupException(
+          'SQLite integrity check failed: ${checkResult ?? 'unknown'}',
+        );
+      }
+
+      final tables = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('user_dexes', 'folders');",
+      );
+      if (tables.length < 2) {
+        throw const InvalidSqliteBackupException(
+          'Missing PokéVault user database tables (user_dexes / folders).',
+        );
+      }
+    } on InvalidSqliteBackupException {
+      rethrow;
+    } catch (e) {
+      throw InvalidSqliteBackupException('Failed to inspect SQLite backup: $e');
+    } finally {
+      if (db != null && db.isOpen) {
+        try {
+          await db.close();
+        } catch (_) {}
+      }
+    }
+  }
+
+  static bool _areSameFilePaths(String pathA, String pathB) {
+    final normA = p.normalize(File(pathA).absolute.path);
+    final normB = p.normalize(File(pathB).absolute.path);
+    if (!kIsWeb && Platform.isWindows) {
+      return normA.toLowerCase() == normB.toLowerCase();
+    }
+    return normA == normB;
+  }
+
+  /// Replaces the local `user_data.sqlite` with [sourcePath] after validation,
+  /// keeping a single rotating `<targetPath>.pre_restore.bak` safety backup of
+  /// the previous database after success and rolling back if reopening fails.
+  Future<void> replaceUserDatabaseFromFile(
+    String sourcePath, {
+    String? targetDbPathOverride,
+    Future<void> Function()? reopenOverride,
+  }) async {
+    if (kIsWeb && targetDbPathOverride == null) {
+      throw UnsupportedError('Raw SQLite restore is not supported on Web.');
+    }
+
+    await validateUserDatabaseFile(sourcePath);
+
+    final String targetPath =
+        targetDbPathOverride ??
+        await DatabasePathHelper.resolveDatabasePath('user_data.sqlite');
+
+    if (_areSameFilePaths(sourcePath, targetPath)) {
+      await checkpointUserDatabaseForExport();
+      return;
+    }
+
+    final transitionCompleter = Completer<void>();
+    transitionCompleter.future.ignore();
+    _userDbTransitionFuture = transitionCompleter.future;
+
+    return _runUserDbLifecycle(() async {
+      try {
+        final inFlightInit = _userDbInitFuture;
+        if (inFlightInit != null) {
+          try {
+            await inFlightInit;
+          } catch (_) {}
+        }
+
+        final targetFile = File(targetPath);
+        await targetFile.parent.create(recursive: true);
+
+        final bool hadTarget = await targetFile.exists();
+        final String rotatingBackupPath = '$targetPath.pre_restore.bak';
+        final String stagedPreRestorePath =
+            '$targetPath.pre_restore_${DateTime.now().microsecondsSinceEpoch}.tmp';
+        bool hasStagedPreRestore = false;
+
+        if (hadTarget) {
+          hasStagedPreRestore = await exportUserDatabaseSnapshot(
+            targetPath,
+            stagedPreRestorePath,
+          );
+        }
+
+        await closeUserDatabase();
+
+        if (hadTarget && !hasStagedPreRestore) {
+          try {
+            await targetFile.copy(stagedPreRestorePath);
+            hasStagedPreRestore = await File(stagedPreRestorePath).exists();
+          } catch (_) {
+            hasStagedPreRestore = false;
+          }
+        }
+
+        final String backupPrefix =
+            '$targetPath.pre_restore_${DateTime.now().microsecondsSinceEpoch}.bak';
+        final List<({File original, File backup})> safetyBackups = [];
+
+        Future<void> stageBackup(File original, String suffix) async {
+          if (await original.exists()) {
+            final backup = File('$backupPrefix$suffix');
+            await original.copy(backup.path);
+            safetyBackups.add((original: original, backup: backup));
+          }
+        }
+
+        if (hadTarget) {
+          await stageBackup(targetFile, '');
+          await stageBackup(File('$targetPath-wal'), '-wal');
+          await stageBackup(File('$targetPath-shm'), '-shm');
+        }
+
+        Future<void> cleanupBackups() async {
+          for (final entry in safetyBackups) {
+            try {
+              if (await entry.backup.exists()) {
+                await entry.backup.delete();
+              }
+            } catch (_) {}
+          }
+        }
+
+        Future<void> cleanupStagedPreRestore() async {
+          try {
+            final stagedFile = File(stagedPreRestorePath);
+            if (await stagedFile.exists()) {
+              await stagedFile.delete();
+            }
+          } catch (_) {}
+        }
+
+        Future<void> promoteStagedPreRestore() async {
+          if (!hasStagedPreRestore) return;
+          final stagedFile = File(stagedPreRestorePath);
+          if (!await stagedFile.exists()) return;
+          final rotatingFile = File(rotatingBackupPath);
+          try {
+            if (await rotatingFile.exists()) {
+              await rotatingFile.delete();
+            }
+            try {
+              await stagedFile.rename(rotatingBackupPath);
+            } catch (_) {
+              await stagedFile.copy(rotatingBackupPath);
+              await cleanupStagedPreRestore();
+            }
+          } catch (e) {
+            debugPrint('Failed to rotate pre-restore SQLite backup: $e');
+          }
+        }
+
+        try {
+          await _deleteWalFiles(targetPath);
+          await File(sourcePath).copy(targetPath);
+
+          if (reopenOverride != null) {
+            await reopenOverride();
+          } else {
+            _userDatabase = await _initUserDB('user_data.sqlite');
+          }
+          await promoteStagedPreRestore();
+          await cleanupBackups();
+          await cleanupStagedPreRestore();
+        } catch (e) {
+          await closeUserDatabase();
+          await _deleteWalFiles(targetPath);
+          try {
+            if (await targetFile.exists()) {
+              await targetFile.delete();
+            }
+          } catch (_) {}
+
+          for (final entry in safetyBackups) {
+            try {
+              if (await entry.backup.exists()) {
+                await entry.backup.copy(entry.original.path);
+              }
+            } catch (_) {}
+          }
+          await cleanupBackups();
+          await cleanupStagedPreRestore();
+          rethrow;
+        }
+      } finally {
+        if (identical(_userDbTransitionFuture, transitionCompleter.future)) {
+          _userDbTransitionFuture = null;
+        }
+        if (!transitionCompleter.isCompleted) {
+          transitionCompleter.complete();
+        }
+      }
+    });
+  }
 
   // --- CloudSyncDao Forwarders ---
 

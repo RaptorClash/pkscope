@@ -210,6 +210,7 @@ void main() {
     when(() => mockDexProvider.folders).thenReturn([]);
     when(() => mockDexProvider.structure).thenReturn({});
     when(() => mockDexProvider.importJsonData()).thenAnswer((_) async {});
+    when(() => mockDexProvider.reloadFromDatabase()).thenAnswer((_) async {});
   });
 
   Widget buildApp({required Widget child, bool isDark = false, bool isScreen = false}) {
@@ -233,7 +234,7 @@ void main() {
 
   group('SettingsScreen Core Tests', () {
     testWidgets('SettingsScreen renders AppBar, all sections, and package version', (tester) async {
-      tester.view.physicalSize = const Size(800, 3600);
+      tester.view.physicalSize = const Size(800, 4500);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
@@ -494,6 +495,123 @@ void main() {
 
       await tester.tap(exportTile);
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('SQLite export tile ignores double-taps, shows spinner, and blocks import while busy', (tester) async {
+      final exportCompleter = Completer<String?>();
+      var exportCalls = 0;
+      var importCalls = 0;
+
+      await tester.pumpWidget(
+        buildApp(
+          child: DataManagementCard(
+            exportSqliteOverride: () {
+              exportCalls++;
+              return exportCompleter.future;
+            },
+            importSqliteOverride: () async {
+              importCalls++;
+              return 'ignored.sqlite';
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final exportTile = find.byKey(const Key('settings_export_sqlite_tile'));
+      final importTile = find.byKey(const Key('settings_import_sqlite_tile'));
+
+      await tester.tap(exportTile);
+      await tester.pump();
+      await tester.tap(exportTile);
+      await tester.pump();
+      await tester.tap(importTile);
+      await tester.pump();
+
+      expect(exportCalls, 1);
+      expect(importCalls, 0);
+      expect(find.text(t.recovery_import_sqlite_confirm_title), findsNothing);
+      expect(
+        find.descendant(
+          of: exportTile,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+
+      exportCompleter.complete('backup.sqlite');
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: exportTile,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsNothing,
+      );
+
+      await tester.tap(exportTile);
+      await tester.pump();
+      expect(exportCalls, 2);
+    });
+
+    testWidgets('SQLite import tile ignores concurrent taps, shows spinner, and reloads DexProvider on success', (tester) async {
+      final importCompleter = Completer<String?>();
+      var exportCalls = 0;
+      var importCalls = 0;
+
+      await tester.pumpWidget(
+        buildApp(
+          child: DataManagementCard(
+            exportSqliteOverride: () async {
+              exportCalls++;
+              return 'backup.sqlite';
+            },
+            importSqliteOverride: () {
+              importCalls++;
+              return importCompleter.future;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final exportTile = find.byKey(const Key('settings_export_sqlite_tile'));
+      final importTile = find.byKey(const Key('settings_import_sqlite_tile'));
+
+      await tester.tap(importTile);
+      await tester.pumpAndSettle();
+      expect(find.text(t.recovery_import_sqlite_confirm_title), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('settings_import_sqlite_confirm_button')));
+      await tester.pump();
+
+      await tester.tap(importTile);
+      await tester.pump();
+      await tester.tap(exportTile);
+      await tester.pump();
+
+      expect(importCalls, 1);
+      expect(exportCalls, 0);
+      expect(
+        find.descendant(
+          of: importTile,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+
+      importCompleter.complete('restored.sqlite');
+      await tester.pumpAndSettle();
+
+      verify(() => mockDexProvider.reloadFromDatabase()).called(1);
+      expect(
+        find.descendant(
+          of: importTile,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsNothing,
+      );
     });
   });
 

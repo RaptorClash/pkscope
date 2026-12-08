@@ -7912,6 +7912,84 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Zurücksetzen ausstehend'
 	String get db_update_pending_reset_badge => 'Zurücksetzen ausstehend';
+
+	/// de: 'Der Start dauert ungewöhnlich lange. Die laufende Einrichtung läuft weiter, oder du kannst in den Recovery-Modus wechseln:'
+	String get recovery_startup_slow_hint => 'Der Start dauert ungewöhnlich lange. Die laufende Einrichtung läuft weiter, oder du kannst in den Recovery-Modus wechseln:';
+
+	/// de: 'Recovery / Update öffnen'
+	String get recovery_open_button => 'Recovery / Update öffnen';
+
+	/// de: 'Trotzdem normal starten'
+	String get recovery_continue_normally => 'Trotzdem normal starten';
+
+	/// de: 'Die App wurde nach wiederholten Startabbrüchen automatisch im abgesicherten Wiederherstellungsmodus geöffnet.'
+	String get recovery_crash_loop_reason => 'Die App wurde nach wiederholten Startabbrüchen automatisch im abgesicherten Wiederherstellungsmodus geöffnet.';
+
+	/// de: 'Der Wiederherstellungsmodus wurde manuell geöffnet.'
+	String get recovery_manual_reason => 'Der Wiederherstellungsmodus wurde manuell geöffnet.';
+
+	/// de: 'Darstellungsfehler erkannt'
+	String get recovery_widget_error_title => 'Darstellungsfehler erkannt';
+
+	/// de: 'Datenbank sichern / exportieren'
+	String get recovery_export_db_button => 'Datenbank sichern / exportieren';
+
+	/// de: 'Datenbank-Exportformat wählen'
+	String get recovery_export_dialog_title => 'Datenbank-Exportformat wählen';
+
+	/// de: 'Wähle aus, in welchem Format deine Benutzerdaten gesichert werden sollen:'
+	String get recovery_export_dialog_subtitle => 'Wähle aus, in welchem Format deine Benutzerdaten gesichert werden sollen:';
+
+	/// de: 'JSON-Backup (.json)'
+	String get recovery_export_json_title => 'JSON-Backup (.json)';
+
+	/// de: 'Vollständiges Backup aller Dexes, Ordner und Shiny Hunts zum späteren Wiederherstellen.'
+	String get recovery_export_json_sub => 'Vollständiges Backup aller Dexes, Ordner und Shiny Hunts zum späteren Wiederherstellen.';
+
+	/// de: 'Rohe SQLite-Datenbank (.sqlite)'
+	String get recovery_export_sqlite_title => 'Rohe SQLite-Datenbank (.sqlite)';
+
+	/// de: 'Direkte 1:1-Kopie der Datei user_data.sqlite. Funktioniert selbst bei defekter Datenbank oder Migration.'
+	String get recovery_export_sqlite_sub => 'Direkte 1:1-Kopie der Datei user_data.sqlite. Funktioniert selbst bei defekter Datenbank oder Migration.';
+
+	/// de: 'Datenbank erfolgreich exportiert'
+	String get recovery_export_success => 'Datenbank erfolgreich exportiert';
+
+	/// de: 'Datenbank-Export fehlgeschlagen'
+	String get recovery_export_failed => 'Datenbank-Export fehlgeschlagen';
+
+	/// de: 'Keine lokale Benutzerdatenbank (user_data.sqlite) gefunden.'
+	String get recovery_export_db_not_found => 'Keine lokale Benutzerdatenbank (user_data.sqlite) gefunden.';
+
+	/// de: 'SQLite-Datenbank exportieren (.sqlite)'
+	String get backup_export_sqlite_title => 'SQLite-Datenbank exportieren (.sqlite)';
+
+	/// de: 'Direkte 1:1-Kopie der lokalen user_data.sqlite sichern'
+	String get backup_export_sqlite_sub => 'Direkte 1:1-Kopie der lokalen user_data.sqlite sichern';
+
+	/// de: 'SQLite-Datenbank wiederherstellen (.sqlite)'
+	String get recovery_import_sqlite_button => 'SQLite-Datenbank wiederherstellen (.sqlite)';
+
+	/// de: 'SQLite-Datenbank wiederherstellen?'
+	String get recovery_import_sqlite_confirm_title => 'SQLite-Datenbank wiederherstellen?';
+
+	/// de: 'Dies ersetzt deine aktuelle lokale Benutzerdatenbank (user_data.sqlite) vollständig durch die gewählte Datei. Vorher wird automatisch ein Sicherheits-Backup angelegt.'
+	String get recovery_import_sqlite_confirm_body => 'Dies ersetzt deine aktuelle lokale Benutzerdatenbank (user_data.sqlite) vollständig durch die gewählte Datei. Vorher wird automatisch ein Sicherheits-Backup angelegt.';
+
+	/// de: 'SQLite-Datenbank erfolgreich wiederhergestellt'
+	String get recovery_import_sqlite_success => 'SQLite-Datenbank erfolgreich wiederhergestellt';
+
+	/// de: 'Ungültige oder beschädigte PokéVault-SQLite-Datei.'
+	String get recovery_import_sqlite_invalid => 'Ungültige oder beschädigte PokéVault-SQLite-Datei.';
+
+	/// de: 'SQLite-Import fehlgeschlagen'
+	String get recovery_import_sqlite_failed => 'SQLite-Import fehlgeschlagen';
+
+	/// de: 'SQLite-Datenbank importieren (.sqlite)'
+	String get backup_import_sqlite_title => 'SQLite-Datenbank importieren (.sqlite)';
+
+	/// de: 'Lokale user_data.sqlite aus einer .sqlite-Sicherung wiederherstellen'
+	String get backup_import_sqlite_sub => 'Lokale user_data.sqlite aus einer .sqlite-Sicherung wiederherstellen';
 }
 
 // Path: cli_api
@@ -10668,6 +10746,32 @@ extension on Translations {
 			'recovery_reset_bundled_db_done_restart' => 'Mitgelieferte App-Datenbank wiederhergestellt. Bitte starte die App neu.',
 			'versions_no_filter_results' => 'Keine Versionen entsprechen dem aktiven Filter.',
 			'db_update_pending_reset_badge' => 'Zurücksetzen ausstehend',
+			'recovery_startup_slow_hint' => 'Der Start dauert ungewöhnlich lange. Die laufende Einrichtung läuft weiter, oder du kannst in den Recovery-Modus wechseln:',
+			'recovery_open_button' => 'Recovery / Update öffnen',
+			'recovery_continue_normally' => 'Trotzdem normal starten',
+			'recovery_crash_loop_reason' => 'Die App wurde nach wiederholten Startabbrüchen automatisch im abgesicherten Wiederherstellungsmodus geöffnet.',
+			'recovery_manual_reason' => 'Der Wiederherstellungsmodus wurde manuell geöffnet.',
+			'recovery_widget_error_title' => 'Darstellungsfehler erkannt',
+			'recovery_export_db_button' => 'Datenbank sichern / exportieren',
+			'recovery_export_dialog_title' => 'Datenbank-Exportformat wählen',
+			'recovery_export_dialog_subtitle' => 'Wähle aus, in welchem Format deine Benutzerdaten gesichert werden sollen:',
+			'recovery_export_json_title' => 'JSON-Backup (.json)',
+			'recovery_export_json_sub' => 'Vollständiges Backup aller Dexes, Ordner und Shiny Hunts zum späteren Wiederherstellen.',
+			'recovery_export_sqlite_title' => 'Rohe SQLite-Datenbank (.sqlite)',
+			'recovery_export_sqlite_sub' => 'Direkte 1:1-Kopie der Datei user_data.sqlite. Funktioniert selbst bei defekter Datenbank oder Migration.',
+			'recovery_export_success' => 'Datenbank erfolgreich exportiert',
+			'recovery_export_failed' => 'Datenbank-Export fehlgeschlagen',
+			'recovery_export_db_not_found' => 'Keine lokale Benutzerdatenbank (user_data.sqlite) gefunden.',
+			'backup_export_sqlite_title' => 'SQLite-Datenbank exportieren (.sqlite)',
+			'backup_export_sqlite_sub' => 'Direkte 1:1-Kopie der lokalen user_data.sqlite sichern',
+			'recovery_import_sqlite_button' => 'SQLite-Datenbank wiederherstellen (.sqlite)',
+			'recovery_import_sqlite_confirm_title' => 'SQLite-Datenbank wiederherstellen?',
+			'recovery_import_sqlite_confirm_body' => 'Dies ersetzt deine aktuelle lokale Benutzerdatenbank (user_data.sqlite) vollständig durch die gewählte Datei. Vorher wird automatisch ein Sicherheits-Backup angelegt.',
+			'recovery_import_sqlite_success' => 'SQLite-Datenbank erfolgreich wiederhergestellt',
+			'recovery_import_sqlite_invalid' => 'Ungültige oder beschädigte PokéVault-SQLite-Datei.',
+			'recovery_import_sqlite_failed' => 'SQLite-Import fehlgeschlagen',
+			'backup_import_sqlite_title' => 'SQLite-Datenbank importieren (.sqlite)',
+			'backup_import_sqlite_sub' => 'Lokale user_data.sqlite aus einer .sqlite-Sicherung wiederherstellen',
 			_ => null,
 		};
 	}

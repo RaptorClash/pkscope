@@ -221,7 +221,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get form_name_baile => 'Flamenco';
 	@override String get form_name_pom_pom => 'Cheerleaden';
 	@override String get form_name_pau => 'Hoela';
-	@override String get form_name_sensu => 'Buyo';
+	@override String get form_name_sensu => 'Buizel';
 	@override String get form_name_vanilla_cream => 'Vanille';
 	@override String get form_name_ruby_cream => 'Robijn';
 	@override String get form_name_matcha_cream => 'Matcha';
@@ -977,7 +977,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get loc_kalos_route_13 => 'Route 13 (Kalos)';
 	@override String get loc_kalos_route_20 => 'Route 20 (Kalos)';
 	@override String get loc_lush_jungle => 'Schaduwjungle';
-	@override String get loc_mount_lanakila => 'Mount Lanakila';
+	@override String get loc_mount_lanakila => 'Mont Lanakila';
 	@override String get loc_mt_coronet => 'Krater berg';
 	@override String get loc_new_mauville => 'Nieuw Malvenfroh';
 	@override String get loc_petalburg_woods => 'Bloesem kasteelbos';
@@ -2301,7 +2301,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_mob_multi_hint => 'Voeg extra instanties toe (#2, #3, …) — elke instantie met eigen Zone A (Scan) en Zone B (Focus), precies zoals op het desktop.';
 	@override String get scanner_mob_not_drawn => 'Niet ondertekend';
 	@override String get scanner_mob_zone_b_focus => 'Zone B · Focus';
-	@override String get scanner_mob_zone_a_scan => 'Zone A · Scan';
+	@override String get scanner_mob_zone_a_scan => 'Zone A · Scannen';
 	@override String get scanner_mob_delete_rect => 'Rechthoek verwijderen';
 	@override String get scanner_mob_events_header => 'Herkenning van gebeurtenissen';
 	@override String get scanner_mob_no_events => 'Nog geen vangsten of ontmoetingen herkend.';
@@ -2663,6 +2663,32 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_reset_bundled_db_done_restart => 'Bijgeleverde app-database hersteld. Start de app opnieuw op.';
 	@override String get versions_no_filter_results => 'Geen versies komen overeen met het actieve filter.';
 	@override String get db_update_pending_reset_badge => 'Terugzetten in behandeling';
+	@override String get recovery_startup_slow_hint => 'Het opstarten duurt ongewoon lang. De lopende installatie gaat door, of je kunt overschakelen naar de herstelmodus:';
+	@override String get recovery_open_button => 'Recovery / Update openen';
+	@override String get recovery_continue_normally => 'Toch normaal starten';
+	@override String get recovery_crash_loop_reason => 'De app werd na herhaalde opstartonderbrekingen automatisch in de veilige herstelmodus geopend.';
+	@override String get recovery_manual_reason => 'De herstelmodus is handmatig geopend.';
+	@override String get recovery_widget_error_title => 'Weergavefout gedetecteerd';
+	@override String get recovery_export_db_button => 'Database back-up / exporteren';
+	@override String get recovery_export_dialog_title => 'Database-exportformaat kiezen';
+	@override String get recovery_export_dialog_subtitle => 'Kies in welk formaat je gebruikersgegevens moeten worden opgeslagen:';
+	@override String get recovery_export_json_title => 'JSON-back-up (.json)';
+	@override String get recovery_export_json_sub => 'Volledige back-up van alle Dexes, mappen en Shiny Hunts voor later herstel.';
+	@override String get recovery_export_sqlite_title => 'Ruwe SQLite-database (.sqlite)';
+	@override String get recovery_export_sqlite_sub => 'Directe 1:1-kopie van het bestand user_data.sqlite. Werkt zelfs bij een beschadigde database of migratie.';
+	@override String get recovery_export_success => 'Database succesvol geëxporteerd';
+	@override String get recovery_export_failed => 'Database-export mislukt';
+	@override String get recovery_export_db_not_found => 'Geen lokale gebruikersdatabase (user_data.sqlite) gevonden.';
+	@override String get backup_export_sqlite_title => 'SQLite-database exporteren (.sqlite)';
+	@override String get backup_export_sqlite_sub => 'Directe 1:1-kopie van de lokale user_data.sqlite maken';
+	@override String get recovery_import_sqlite_button => 'SQLite-database herstellen (.sqlite)';
+	@override String get recovery_import_sqlite_confirm_title => 'SQLite-database herstellen?';
+	@override String get recovery_import_sqlite_confirm_body => 'Dit vervangt je huidige lokale gebruikersdatabase (user_data.sqlite) volledig door het gekozen bestand. Er wordt automatisch een veiligheidsbackup gemaakt voordat dit gebeurt.';
+	@override String get recovery_import_sqlite_success => 'SQLite-database succesvol hersteld';
+	@override String get recovery_import_sqlite_invalid => 'Ongeldige of beschadigde PokéVault-SQLite-bestand.';
+	@override String get recovery_import_sqlite_failed => 'SQLite-import mislukt';
+	@override String get backup_import_sqlite_title => 'SQLite-database importeren (.sqlite)';
+	@override String get backup_import_sqlite_sub => 'Lokale user_data.sqlite uit een .sqlite-back-up herstellen';
 }
 
 // Path: cli_api
@@ -2890,7 +2916,7 @@ extension on TranslationsNl {
 			'form_name_baile' => 'Flamenco',
 			'form_name_pom_pom' => 'Cheerleaden',
 			'form_name_pau' => 'Hoela',
-			'form_name_sensu' => 'Buyo',
+			'form_name_sensu' => 'Buizel',
 			'form_name_vanilla_cream' => 'Vanille',
 			'form_name_ruby_cream' => 'Robijn',
 			'form_name_matcha_cream' => 'Matcha',
@@ -3648,7 +3674,7 @@ extension on TranslationsNl {
 			'loc_kalos_route_13' => 'Route 13 (Kalos)',
 			'loc_kalos_route_20' => 'Route 20 (Kalos)',
 			'loc_lush_jungle' => 'Schaduwjungle',
-			'loc_mount_lanakila' => 'Mount Lanakila',
+			'loc_mount_lanakila' => 'Mont Lanakila',
 			'loc_mt_coronet' => 'Krater berg',
 			'loc_new_mauville' => 'Nieuw Malvenfroh',
 			'loc_petalburg_woods' => 'Bloesem kasteelbos',
@@ -4978,7 +5004,7 @@ extension on TranslationsNl {
 			'scanner_mob_multi_hint' => 'Voeg extra instanties toe (#2, #3, …) — elke instantie met eigen Zone A (Scan) en Zone B (Focus), precies zoals op het desktop.',
 			'scanner_mob_not_drawn' => 'Niet ondertekend',
 			'scanner_mob_zone_b_focus' => 'Zone B · Focus',
-			'scanner_mob_zone_a_scan' => 'Zone A · Scan',
+			'scanner_mob_zone_a_scan' => 'Zone A · Scannen',
 			'scanner_mob_delete_rect' => 'Rechthoek verwijderen',
 			'scanner_mob_events_header' => 'Herkenning van gebeurtenissen',
 			'scanner_mob_no_events' => 'Nog geen vangsten of ontmoetingen herkend.',
@@ -5367,6 +5393,32 @@ extension on TranslationsNl {
 			'recovery_reset_bundled_db_done_restart' => 'Bijgeleverde app-database hersteld. Start de app opnieuw op.',
 			'versions_no_filter_results' => 'Geen versies komen overeen met het actieve filter.',
 			'db_update_pending_reset_badge' => 'Terugzetten in behandeling',
+			'recovery_startup_slow_hint' => 'Het opstarten duurt ongewoon lang. De lopende installatie gaat door, of je kunt overschakelen naar de herstelmodus:',
+			'recovery_open_button' => 'Recovery / Update openen',
+			'recovery_continue_normally' => 'Toch normaal starten',
+			'recovery_crash_loop_reason' => 'De app werd na herhaalde opstartonderbrekingen automatisch in de veilige herstelmodus geopend.',
+			'recovery_manual_reason' => 'De herstelmodus is handmatig geopend.',
+			'recovery_widget_error_title' => 'Weergavefout gedetecteerd',
+			'recovery_export_db_button' => 'Database back-up / exporteren',
+			'recovery_export_dialog_title' => 'Database-exportformaat kiezen',
+			'recovery_export_dialog_subtitle' => 'Kies in welk formaat je gebruikersgegevens moeten worden opgeslagen:',
+			'recovery_export_json_title' => 'JSON-back-up (.json)',
+			'recovery_export_json_sub' => 'Volledige back-up van alle Dexes, mappen en Shiny Hunts voor later herstel.',
+			'recovery_export_sqlite_title' => 'Ruwe SQLite-database (.sqlite)',
+			'recovery_export_sqlite_sub' => 'Directe 1:1-kopie van het bestand user_data.sqlite. Werkt zelfs bij een beschadigde database of migratie.',
+			'recovery_export_success' => 'Database succesvol geëxporteerd',
+			'recovery_export_failed' => 'Database-export mislukt',
+			'recovery_export_db_not_found' => 'Geen lokale gebruikersdatabase (user_data.sqlite) gevonden.',
+			'backup_export_sqlite_title' => 'SQLite-database exporteren (.sqlite)',
+			'backup_export_sqlite_sub' => 'Directe 1:1-kopie van de lokale user_data.sqlite maken',
+			'recovery_import_sqlite_button' => 'SQLite-database herstellen (.sqlite)',
+			'recovery_import_sqlite_confirm_title' => 'SQLite-database herstellen?',
+			'recovery_import_sqlite_confirm_body' => 'Dit vervangt je huidige lokale gebruikersdatabase (user_data.sqlite) volledig door het gekozen bestand. Er wordt automatisch een veiligheidsbackup gemaakt voordat dit gebeurt.',
+			'recovery_import_sqlite_success' => 'SQLite-database succesvol hersteld',
+			'recovery_import_sqlite_invalid' => 'Ongeldige of beschadigde PokéVault-SQLite-bestand.',
+			'recovery_import_sqlite_failed' => 'SQLite-import mislukt',
+			'backup_import_sqlite_title' => 'SQLite-database importeren (.sqlite)',
+			'backup_import_sqlite_sub' => 'Lokale user_data.sqlite uit een .sqlite-back-up herstellen',
 			_ => null,
 		};
 	}

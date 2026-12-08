@@ -716,7 +716,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get type_steel => 'Acero';
 	@override String get type_fairy => 'Hada';
 	@override String type_past_until_gen({required Object gen}) => 'Hasta Gen ${gen}:';
-	@override String type_past_gen({required Object gen}) => 'Gen ${gen}:';
+	@override String type_past_gen({required Object gen}) => 'Gén ${gen}:';
 	@override String get caught_status => 'Estado capturado';
 	@override String get mark_as_caught => 'Marcar como capturado';
 	@override String get catch_calculator_title => 'Calculadora de tasa de captura';
@@ -2663,6 +2663,32 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_reset_bundled_db_done_restart => 'Base de datos de la aplicación incluida restaurada. Por favor, reinicia la aplicación.';
 	@override String get versions_no_filter_results => 'Ninguna versión coincide con el filtro activo.';
 	@override String get db_update_pending_reset_badge => 'Restablecimiento pendiente';
+	@override String get recovery_startup_slow_hint => 'El inicio tarda inusualmente mucho. La configuración en curso continúa, o puedes cambiar al modo de recuperación:';
+	@override String get recovery_open_button => 'Abrir recuperación / actualización';
+	@override String get recovery_continue_normally => 'Aun así, iniciar normalmente';
+	@override String get recovery_crash_loop_reason => 'La aplicación se abrió automáticamente en el modo de recuperación seguro después de repetidos fallos de inicio.';
+	@override String get recovery_manual_reason => 'El modo de recuperación se abrió manualmente.';
+	@override String get recovery_widget_error_title => 'Error de visualización detectado';
+	@override String get recovery_export_db_button => 'Respaldar / exportar base de datos';
+	@override String get recovery_export_dialog_title => 'Elegir formato de exportación de base de datos';
+	@override String get recovery_export_dialog_subtitle => 'Elige en qué formato se deben guardar tus datos de usuario:';
+	@override String get recovery_export_json_title => 'Copia de seguridad JSON (.json)';
+	@override String get recovery_export_json_sub => 'Copia de seguridad completa de todos los Dexes, carpetas y Shiny Hunts para restaurarlos más tarde.';
+	@override String get recovery_export_sqlite_title => 'Base de datos SQLite en bruto (.sqlite)';
+	@override String get recovery_export_sqlite_sub => 'Copia directa 1:1 del archivo user_data.sqlite. Funciona incluso con la base de datos dañada o en migración.';
+	@override String get recovery_export_success => 'Base de datos exportada con éxito';
+	@override String get recovery_export_failed => 'Exportación de la base de datos fallida';
+	@override String get recovery_export_db_not_found => 'No se encontró la base de datos de usuarios local (user_data.sqlite).';
+	@override String get backup_export_sqlite_title => 'Exportar base de datos SQLite (.sqlite)';
+	@override String get backup_export_sqlite_sub => 'Hacer una copia directa 1:1 del user_data.sqlite local';
+	@override String get recovery_import_sqlite_button => 'Restaurar base de datos SQLite (.sqlite)';
+	@override String get recovery_import_sqlite_confirm_title => '¿Restaurar base de datos SQLite?';
+	@override String get recovery_import_sqlite_confirm_body => 'Esto reemplaza completamente tu base de datos de usuarios local actual (user_data.sqlite) con el archivo seleccionado. Antes se creará automáticamente una copia de seguridad de seguridad.';
+	@override String get recovery_import_sqlite_success => 'Base de datos SQLite restaurada con éxito';
+	@override String get recovery_import_sqlite_invalid => 'Archivo PokéVault-SQLite inválido o dañado.';
+	@override String get recovery_import_sqlite_failed => 'Importación de SQLite fallida';
+	@override String get backup_import_sqlite_title => 'Importar base de datos SQLite (.sqlite)';
+	@override String get backup_import_sqlite_sub => 'Restaurar user_data.sqlite local desde una copia de seguridad .sqlite';
 }
 
 // Path: cli_api
@@ -3387,7 +3413,7 @@ extension on TranslationsEs {
 			'type_steel' => 'Acero',
 			'type_fairy' => 'Hada',
 			'type_past_until_gen' => ({required Object gen}) => 'Hasta Gen ${gen}:',
-			'type_past_gen' => ({required Object gen}) => 'Gen ${gen}:',
+			'type_past_gen' => ({required Object gen}) => 'Gén ${gen}:',
 			'caught_status' => 'Estado capturado',
 			'mark_as_caught' => 'Marcar como capturado',
 			'catch_calculator_title' => 'Calculadora de tasa de captura',
@@ -5367,6 +5393,32 @@ extension on TranslationsEs {
 			'recovery_reset_bundled_db_done_restart' => 'Base de datos de la aplicación incluida restaurada. Por favor, reinicia la aplicación.',
 			'versions_no_filter_results' => 'Ninguna versión coincide con el filtro activo.',
 			'db_update_pending_reset_badge' => 'Restablecimiento pendiente',
+			'recovery_startup_slow_hint' => 'El inicio tarda inusualmente mucho. La configuración en curso continúa, o puedes cambiar al modo de recuperación:',
+			'recovery_open_button' => 'Abrir recuperación / actualización',
+			'recovery_continue_normally' => 'Aun así, iniciar normalmente',
+			'recovery_crash_loop_reason' => 'La aplicación se abrió automáticamente en el modo de recuperación seguro después de repetidos fallos de inicio.',
+			'recovery_manual_reason' => 'El modo de recuperación se abrió manualmente.',
+			'recovery_widget_error_title' => 'Error de visualización detectado',
+			'recovery_export_db_button' => 'Respaldar / exportar base de datos',
+			'recovery_export_dialog_title' => 'Elegir formato de exportación de base de datos',
+			'recovery_export_dialog_subtitle' => 'Elige en qué formato se deben guardar tus datos de usuario:',
+			'recovery_export_json_title' => 'Copia de seguridad JSON (.json)',
+			'recovery_export_json_sub' => 'Copia de seguridad completa de todos los Dexes, carpetas y Shiny Hunts para restaurarlos más tarde.',
+			'recovery_export_sqlite_title' => 'Base de datos SQLite en bruto (.sqlite)',
+			'recovery_export_sqlite_sub' => 'Copia directa 1:1 del archivo user_data.sqlite. Funciona incluso con la base de datos dañada o en migración.',
+			'recovery_export_success' => 'Base de datos exportada con éxito',
+			'recovery_export_failed' => 'Exportación de la base de datos fallida',
+			'recovery_export_db_not_found' => 'No se encontró la base de datos de usuarios local (user_data.sqlite).',
+			'backup_export_sqlite_title' => 'Exportar base de datos SQLite (.sqlite)',
+			'backup_export_sqlite_sub' => 'Hacer una copia directa 1:1 del user_data.sqlite local',
+			'recovery_import_sqlite_button' => 'Restaurar base de datos SQLite (.sqlite)',
+			'recovery_import_sqlite_confirm_title' => '¿Restaurar base de datos SQLite?',
+			'recovery_import_sqlite_confirm_body' => 'Esto reemplaza completamente tu base de datos de usuarios local actual (user_data.sqlite) con el archivo seleccionado. Antes se creará automáticamente una copia de seguridad de seguridad.',
+			'recovery_import_sqlite_success' => 'Base de datos SQLite restaurada con éxito',
+			'recovery_import_sqlite_invalid' => 'Archivo PokéVault-SQLite inválido o dañado.',
+			'recovery_import_sqlite_failed' => 'Importación de SQLite fallida',
+			'backup_import_sqlite_title' => 'Importar base de datos SQLite (.sqlite)',
+			'backup_import_sqlite_sub' => 'Restaurar user_data.sqlite local desde una copia de seguridad .sqlite',
 			_ => null,
 		};
 	}

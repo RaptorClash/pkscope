@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../i18n/strings.g.dart';
+import '../../main.dart' show openRecoveryScreenFromNavigator;
 import '../../providers/dex_provider.dart';
 import '../../providers/tutorial_provider.dart';
 import '../../services/dex_storage_service.dart';
@@ -25,6 +26,7 @@ import 'widgets/home_ui_components.dart';
 import 'widgets/import_dex_preview_dialog.dart';
 import '../../services/google_drive_sync_service.dart';
 import '../../services/database_service.dart';
+import '../../services/startup_guard_service.dart';
 import '../../providers/settings_provider.dart';
 import 'widgets/breadcrumb_bar.dart';
 import 'widgets/home_dex_tree_view.dart';
@@ -39,6 +41,9 @@ import '../../services/scanner_core/scanner_launcher_helper.dart';
 class HomeScreen extends StatefulWidget {
   final String currentFolderId;
   final String? folderName;
+
+  @visibleForTesting
+  static Duration startupWatchdogDuration = const Duration(seconds: 10);
 
   const HomeScreen({super.key, this.currentFolderId = 'root', this.folderName});
 
@@ -61,6 +66,9 @@ class _HomeScreenState extends State<HomeScreen> {
   int _previousDexCount = 0;
   int _previousFolderCount = 0;
   final FocusNode _searchFocusNode = FocusNode();
+  Timer? _startupWatchdogTimer;
+  bool _showStartupRecoveryAction = false;
+  bool _startupMarkedHealthy = false;
 
   bool get _isSelectionMode => _selectedItemIds.isNotEmpty;
 
@@ -72,6 +80,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final provider = Provider.of<DexProvider>(context, listen: false);
     _previousDexCount = provider.userDexes.length;
     _previousFolderCount = provider.folders.length;
+    if (!provider.isInitialized && provider.initError == null) {
+      _startStartupWatchdog();
+    } else if (provider.isInitialized) {
+      _markHealthyOnce();
+    }
     if (_currentFolderId == 'root') {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _checkWebWarning();
@@ -85,8 +98,30 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _startStartupWatchdog() {
+    _startupWatchdogTimer?.cancel();
+    _startupWatchdogTimer = Timer(HomeScreen.startupWatchdogDuration, () {
+      if (!mounted) return;
+      final provider = Provider.of<DexProvider>(context, listen: false);
+      if (!provider.isInitialized && provider.initError == null) {
+        setState(() {
+          _showStartupRecoveryAction = true;
+        });
+      }
+    });
+  }
+
+  void _markHealthyOnce() {
+    _startupWatchdogTimer?.cancel();
+    _startupWatchdogTimer = null;
+    if (_startupMarkedHealthy) return;
+    _startupMarkedHealthy = true;
+    unawaited(StartupGuardService.instance.markStartupHealthy());
+  }
+
   @override
   void dispose() {
+    _startupWatchdogTimer?.cancel();
     _searchFocusNode.dispose();
     super.dispose();
   }
@@ -680,28 +715,59 @@ class _HomeScreenState extends State<HomeScreen> {
 
     if (!provider.isInitialized) {
       if (provider.initError != null) {
+        _startupWatchdogTimer?.cancel();
         return UpdateRecoveryScreen(
           errorMessage: provider.initError!,
           onRetry: provider.retryInit,
         );
       }
-      if (provider.isMigrating) {
+      if (provider.isMigrating || _showStartupRecoveryAction) {
         return Scaffold(
-          body: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const CircularProgressIndicator(),
-                const SizedBox(height: 24),
-                Text(
-                  t.migration_loading_text,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
+          body: SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const CircularProgressIndicator(),
+                      if (provider.isMigrating) ...[
+                        const SizedBox(height: 24),
+                        Text(
+                          t.migration_loading_text,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                      if (_showStartupRecoveryAction) ...[
+                        const SizedBox(height: 28),
+                        Text(
+                          t.recovery_startup_slow_hint,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          key: const Key('startup_watchdog_recovery_btn'),
+                          onPressed: () {
+                            openRecoveryScreenFromNavigator(
+                              t.recovery_startup_slow_hint,
+                              fallbackNavigator: Navigator.of(context),
+                            );
+                          },
+                          icon: const Icon(Icons.health_and_safety_outlined),
+                          label: Text(t.recovery_open_button),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         );
@@ -709,6 +775,8 @@ class _HomeScreenState extends State<HomeScreen> {
         return const Scaffold();
       }
     }
+
+    _markHealthyOnce();
 
     if (provider.userDexes.length != _previousDexCount) {
       bool increased = provider.userDexes.length > _previousDexCount;

@@ -2663,6 +2663,32 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_reset_bundled_db_done_restart => '제공된 앱 데이터베이스가 복원되었습니다. 앱을 다시 시작해주세요.';
 	@override String get versions_no_filter_results => '활성 필터와 일치하는 버전이 없습니다.';
 	@override String get db_update_pending_reset_badge => '재설정 대기 중';
+	@override String get recovery_startup_slow_hint => '시작이 평소보다 오래 걸립니다. 현재 설정은 계속 진행 중이거나, 복구 모드로 전환할 수 있습니다:';
+	@override String get recovery_open_button => '복구 / 업데이트 열기';
+	@override String get recovery_continue_normally => '그래도 정상 시작';
+	@override String get recovery_crash_loop_reason => '앱이 반복적인 시작 중단 후 자동으로 안전 복구 모드에서 열렸습니다.';
+	@override String get recovery_manual_reason => '복구 모드가 수동으로 열렸습니다.';
+	@override String get recovery_widget_error_title => '표시 오류 감지됨';
+	@override String get recovery_export_db_button => '데이터베이스 백업 / 내보내기';
+	@override String get recovery_export_dialog_title => '데이터베이스 내보내기 형식 선택';
+	@override String get recovery_export_dialog_subtitle => '사용자 데이터를 어떤 형식으로 백업할지 선택하세요:';
+	@override String get recovery_export_json_title => 'JSON 백업 (.json)';
+	@override String get recovery_export_json_sub => '나중에 복원할 수 있도록 모든 덱스, 폴더 및 샤이니 헌트의 전체 백업.';
+	@override String get recovery_export_sqlite_title => '원시 SQLite 데이터베이스 (.sqlite)';
+	@override String get recovery_export_sqlite_sub => 'user_data.sqlite 파일의 직접 1:1 복사본. 데이터베이스가 손상되었거나 마이그레이션 중에도 작동합니다.';
+	@override String get recovery_export_success => '데이터베이스 성공적으로 내보냄';
+	@override String get recovery_export_failed => '데이터베이스 내보내기 실패';
+	@override String get recovery_export_db_not_found => '로컬 사용자 데이터베이스(user_data.sqlite)를 찾을 수 없습니다.';
+	@override String get backup_export_sqlite_title => 'SQLite 데이터베이스 내보내기 (.sqlite)';
+	@override String get backup_export_sqlite_sub => '로컬 user_data.sqlite의 직접 1:1 복사본을 백업';
+	@override String get recovery_import_sqlite_button => 'SQLite 데이터베이스 복원 (.sqlite)';
+	@override String get recovery_import_sqlite_confirm_title => 'SQLite 데이터베이스 복원?';
+	@override String get recovery_import_sqlite_confirm_body => '이렇게 하면 현재 로컬 사용자 데이터베이스(user_data.sqlite)가 선택한 파일로 완전히 대체됩니다. 이전에 자동으로 백업이 생성됩니다.';
+	@override String get recovery_import_sqlite_success => 'SQLite 데이터베이스가 성공적으로 복원되었습니다';
+	@override String get recovery_import_sqlite_invalid => '잘못되었거나 손상된 PokéVault SQLite 파일.';
+	@override String get recovery_import_sqlite_failed => 'SQLite 가져오기 실패';
+	@override String get backup_import_sqlite_title => 'SQLite 데이터베이스 가져오기 (.sqlite)';
+	@override String get backup_import_sqlite_sub => '로컬 user_data.sqlite를 .sqlite 백업에서 복원하기';
 }
 
 // Path: cli_api
@@ -5367,6 +5393,32 @@ extension on TranslationsKo {
 			'recovery_reset_bundled_db_done_restart' => '제공된 앱 데이터베이스가 복원되었습니다. 앱을 다시 시작해주세요.',
 			'versions_no_filter_results' => '활성 필터와 일치하는 버전이 없습니다.',
 			'db_update_pending_reset_badge' => '재설정 대기 중',
+			'recovery_startup_slow_hint' => '시작이 평소보다 오래 걸립니다. 현재 설정은 계속 진행 중이거나, 복구 모드로 전환할 수 있습니다:',
+			'recovery_open_button' => '복구 / 업데이트 열기',
+			'recovery_continue_normally' => '그래도 정상 시작',
+			'recovery_crash_loop_reason' => '앱이 반복적인 시작 중단 후 자동으로 안전 복구 모드에서 열렸습니다.',
+			'recovery_manual_reason' => '복구 모드가 수동으로 열렸습니다.',
+			'recovery_widget_error_title' => '표시 오류 감지됨',
+			'recovery_export_db_button' => '데이터베이스 백업 / 내보내기',
+			'recovery_export_dialog_title' => '데이터베이스 내보내기 형식 선택',
+			'recovery_export_dialog_subtitle' => '사용자 데이터를 어떤 형식으로 백업할지 선택하세요:',
+			'recovery_export_json_title' => 'JSON 백업 (.json)',
+			'recovery_export_json_sub' => '나중에 복원할 수 있도록 모든 덱스, 폴더 및 샤이니 헌트의 전체 백업.',
+			'recovery_export_sqlite_title' => '원시 SQLite 데이터베이스 (.sqlite)',
+			'recovery_export_sqlite_sub' => 'user_data.sqlite 파일의 직접 1:1 복사본. 데이터베이스가 손상되었거나 마이그레이션 중에도 작동합니다.',
+			'recovery_export_success' => '데이터베이스 성공적으로 내보냄',
+			'recovery_export_failed' => '데이터베이스 내보내기 실패',
+			'recovery_export_db_not_found' => '로컬 사용자 데이터베이스(user_data.sqlite)를 찾을 수 없습니다.',
+			'backup_export_sqlite_title' => 'SQLite 데이터베이스 내보내기 (.sqlite)',
+			'backup_export_sqlite_sub' => '로컬 user_data.sqlite의 직접 1:1 복사본을 백업',
+			'recovery_import_sqlite_button' => 'SQLite 데이터베이스 복원 (.sqlite)',
+			'recovery_import_sqlite_confirm_title' => 'SQLite 데이터베이스 복원?',
+			'recovery_import_sqlite_confirm_body' => '이렇게 하면 현재 로컬 사용자 데이터베이스(user_data.sqlite)가 선택한 파일로 완전히 대체됩니다. 이전에 자동으로 백업이 생성됩니다.',
+			'recovery_import_sqlite_success' => 'SQLite 데이터베이스가 성공적으로 복원되었습니다',
+			'recovery_import_sqlite_invalid' => '잘못되었거나 손상된 PokéVault SQLite 파일.',
+			'recovery_import_sqlite_failed' => 'SQLite 가져오기 실패',
+			'backup_import_sqlite_title' => 'SQLite 데이터베이스 가져오기 (.sqlite)',
+			'backup_import_sqlite_sub' => '로컬 user_data.sqlite를 .sqlite 백업에서 복원하기',
 			_ => null,
 		};
 	}
