@@ -154,5 +154,25 @@ void main() {
           );
       expect(callCount, 1);
     });
+
+    test('no-op Android recovery listener acknowledges openRecovery cleanly', () async {
+      final guard = StartupGuardService.instance;
+      guard.registerAndroidRecoveryListener(() {}, isAndroidOverride: true);
+      addTearDown(guard.clearAndroidRecoveryListener);
+
+      const codec = StandardMethodCodec();
+      ByteData? reply;
+      await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .handlePlatformMessage(
+            StartupGuardService.recoveryChannel.name,
+            codec.encodeMethodCall(const MethodCall('openRecovery')),
+            (data) {
+              reply = data;
+            },
+          );
+
+      expect(reply, isNotNull);
+      expect(codec.decodeEnvelope(reply!), isNull);
+    });
   });
 }

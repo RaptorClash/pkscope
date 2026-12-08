@@ -206,6 +206,24 @@ class DexStorageService {
     }
   }
 
+  /// Returns the [XTypeGroup] filter list for picking a `.sqlite` / `.db` backup.
+  ///
+  /// Uses a wildcard MIME type on Android so Storage Access Framework providers
+  /// never grey out `.sqlite` files lacking a `MimeTypeMap` entry; schema and
+  /// header checks are enforced strictly by [DatabaseService.validateUserDatabaseFile].
+  static List<XTypeGroup> buildSqliteImportTypeGroups({bool? isAndroidOverride}) {
+    final bool useAndroidWildcard =
+        !kIsWeb && (isAndroidOverride ?? Platform.isAndroid);
+    if (useAndroidWildcard) {
+      return const [
+        XTypeGroup(label: 'SQLite Database', mimeTypes: ['*/*']),
+      ];
+    }
+    return const [
+      XTypeGroup(label: 'SQLite Database', extensions: ['sqlite', 'db', 'bak']),
+    ];
+  }
+
   /// Opens a file picker for a `.sqlite` / `.db` backup, validates its format
   /// and PokéVault schema, and replaces the local `user_data.sqlite` safely.
   ///
@@ -228,11 +246,9 @@ class DexStorageService {
       sourcePath = sourceFilePathOverride;
       displayName = p.basename(sourceFilePathOverride);
     } else {
-      const typeGroup = XTypeGroup(
-        label: 'SQLite Database',
-        extensions: ['sqlite', 'db'],
+      final XFile? picked = await openFile(
+        acceptedTypeGroups: buildSqliteImportTypeGroups(),
       );
-      final XFile? picked = await openFile(acceptedTypeGroups: [typeGroup]);
       if (picked == null) return null;
 
       displayName = picked.name.isNotEmpty

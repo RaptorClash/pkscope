@@ -976,5 +976,20 @@ void main() {
           .toList();
       expect(leftoverTemp, isEmpty);
     });
+
+    test('buildSqliteImportTypeGroups uses wildcard MIME type on Android and sqlite/db/bak extensions elsewhere', () {
+      final androidGroups = DexStorageService.buildSqliteImportTypeGroups(
+        isAndroidOverride: true,
+      );
+      expect(androidGroups, hasLength(1));
+      expect(androidGroups.single.mimeTypes, ['*/*']);
+      expect(androidGroups.single.extensions, isNull);
+
+      final desktopGroups = DexStorageService.buildSqliteImportTypeGroups(
+        isAndroidOverride: false,
+      );
+      expect(desktopGroups, hasLength(1));
+      expect(desktopGroups.single.extensions, ['sqlite', 'db', 'bak']);
+    });
   });
 }

@@ -43,11 +43,16 @@ void resetRecoveryNavigatorStateForTesting() {
 void openRecoveryScreenFromNavigator(
   String reason, {
   NavigatorState? fallbackNavigator,
+  void Function(Widget)? runAppOverride,
+  bool? isAndroidOverride,
 }) {
   final nav = appNavigatorKey.currentState ?? fallbackNavigator;
   if (nav == null) {
-    _isInRecoveryMode = true;
-    runApp(InitErrorApp(errorMessage: reason));
+    _enterRecoveryApp(
+      reason,
+      runAppOverride: runAppOverride,
+      isAndroidOverride: isAndroidOverride,
+    );
     return;
   }
   if (_isRecoveryRouteOpen && (_recoveryRouteNavigator?.mounted ?? false)) {
@@ -70,6 +75,39 @@ void openRecoveryScreenFromNavigator(
       });
 }
 
+void _enterRecoveryApp(
+  String errorMessage, {
+  SharedPreferences? prefs,
+  void Function(Widget)? runAppOverride,
+  bool? isAndroidOverride,
+}) {
+  _isInRecoveryMode = true;
+  // Acknowledge Android warm-start recovery intents while InitErrorApp is shown
+  // so MainActivity does not retain a stale pendingRecoveryLaunch flag.
+  StartupGuardService.instance.registerAndroidRecoveryListener(
+    () {},
+    isAndroidOverride: isAndroidOverride,
+  );
+  final mountApp = runAppOverride ?? runApp;
+  mountApp(
+    InitErrorApp(
+      errorMessage: errorMessage,
+      onContinueNormally: () => _continueNormallyFromRecovery(prefs),
+    ),
+  );
+}
+
+Future<void> _continueNormallyFromRecovery([
+  SharedPreferences? existingPrefs,
+]) async {
+  final prefs = existingPrefs ?? await SharedPreferences.getInstance();
+  final guard = StartupGuardService.instance;
+  await guard.resetCrashCounter(prefs);
+  await guard.beginStartup(prefs);
+  unawaited(guard.consumeAndroidRecoveryShortcut());
+  _launchNormalApp(prefs);
+}
+
 void main(List<String> args) async {
   FlutterError.onError = (FlutterErrorDetails details) {
     FlutterError.presentError(details);
@@ -87,8 +125,7 @@ void main(List<String> args) async {
         !_fatalStartupRecoveryShown &&
         !_isInRecoveryMode) {
       _fatalStartupRecoveryShown = true;
-      _isInRecoveryMode = true;
-      runApp(InitErrorApp(errorMessage: '$error\n\n$stack'));
+      _enterRecoveryApp('$error\n\n$stack');
       return true;
     }
 
@@ -132,17 +169,7 @@ void main(List<String> args) async {
     }
 
     if (recoveryReason != null) {
-      _isInRecoveryMode = true;
-      runApp(
-        InitErrorApp(
-          errorMessage: recoveryReason,
-          onContinueNormally: () async {
-            await guard.resetCrashCounter(prefs);
-            await guard.beginStartup(prefs);
-            _launchNormalApp(prefs);
-          },
-        ),
-      );
+      _enterRecoveryApp(recoveryReason, prefs: prefs);
       return;
     }
 
@@ -150,8 +177,7 @@ void main(List<String> args) async {
     _launchNormalApp(prefs);
   } catch (e, stackTrace) {
     debugPrint('Fataler Init-Fehler: $e\n$stackTrace');
-    _isInRecoveryMode = true;
-    runApp(InitErrorApp(errorMessage: e.toString()));
+    _enterRecoveryApp(e.toString());
   }
 }
 

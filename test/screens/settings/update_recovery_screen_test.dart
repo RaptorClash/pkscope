@@ -1038,5 +1038,73 @@ void main() {
 
       expect(find.byType(UpdateRecoveryScreen), findsOneWidget);
     });
+
+    testWidgets('openRecoveryScreenFromNavigator fallback mounts InitErrorApp with onContinueNormally', (
+      WidgetTester tester,
+    ) async {
+      StartupGuardService.instance.resetForTesting();
+      resetRecoveryNavigatorStateForTesting();
+      addTearDown(() {
+        resetRecoveryNavigatorStateForTesting();
+        StartupGuardService.instance.resetForTesting();
+      });
+
+      Widget? capturedApp;
+      openRecoveryScreenFromNavigator(
+        'Fatal root crash',
+        runAppOverride: (app) => capturedApp = app,
+        isAndroidOverride: true,
+      );
+
+      expect(capturedApp, isA<InitErrorApp>());
+      final initErrorApp = capturedApp! as InitErrorApp;
+      expect(initErrorApp.errorMessage, 'Fatal root crash');
+      expect(initErrorApp.onContinueNormally, isNotNull);
+
+      // Verify Android recovery listener was registered to avoid stale warm-start intents
+      const codec = StandardMethodCodec();
+      ByteData? reply;
+      await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .handlePlatformMessage(
+            StartupGuardService.recoveryChannel.name,
+            codec.encodeMethodCall(const MethodCall('openRecovery')),
+            (data) => reply = data,
+          );
+      expect(reply, isNotNull);
+      expect(codec.decodeEnvelope(reply!), isNull);
+    });
+
+    testWidgets('InitErrorApp keeps continue-normally exit available after SQLite import', (
+      WidgetTester tester,
+    ) async {
+      var continued = false;
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: UpdateRecoveryScreen(
+              errorMessage: 'Startup error',
+              importSqliteOverride: () async => 'restored_backup.sqlite',
+              onContinueNormally: () {
+                continued = true;
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.ensureVisible(find.byKey(const Key('recovery_import_sqlite_btn')));
+      await tester.tap(find.byKey(const Key('recovery_import_sqlite_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.backup_restore_confirm_btn));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining(t.recovery_import_sqlite_success), findsOneWidget);
+
+      await tester.ensureVisible(find.text(t.recovery_continue_normally));
+      await tester.tap(find.text(t.recovery_continue_normally));
+      await tester.pump();
+
+      expect(continued, isTrue);
+    });
   });
 }
