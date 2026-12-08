@@ -1,4 +1,4 @@
-# PokéVault Git 分支模型和发布管道指南
+# PKScope Git 分支模型和发布管道指南
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](GIT_WORKFLOW_AND_RELEASES.de.md) | [🇬🇧 English](../GIT_WORKFLOW_AND_RELEASES.md) | [🇫🇷 Français](GIT_WORKFLOW_AND_RELEASES.fr.md) | [🇪🇸 Español](GIT_WORKFLOW_AND_RELEASES.es.md) | [🇮🇹 Italiano](GIT_WORKFLOW_AND_RELEASES.it.md) | [🇯🇵 日本語](GIT_WORKFLOW_AND_RELEASES.ja.md) | [🇰🇷 한국어](GIT_WORKFLOW_AND_RELEASES.ko.md) | **[🇨🇳 简体中文](GIT_WORKFLOW_AND_RELEASES.zh-hans.md)** | [🇹🇼 繁體中文](GIT_WORKFLOW_AND_RELEASES.zh-hant.md) | [🇵🇹 Português](GIT_WORKFLOW_AND_RELEASES.pt.md) | [🇳🇱 Nederlands](GIT_WORKFLOW_AND_RELEASES.nl.md) | [🇵🇱 Polski](GIT_WORKFLOW_AND_RELEASES.pl.md) | [🇷🇺 Русский](GIT_WORKFLOW_AND_RELEASES.ru.md)
 
@@ -8,7 +8,7 @@
 
 ## 1. 分支模型
 
-PokéVault 使用结构化的**发布分支策略**：
+PKScope 使用结构化的**发布分支策略**：
 
 ```mermaid
 gitGraph
@@ -127,17 +127,16 @@ git push -u origin feature/1.7.0-languages
    git push origin release/1.7.0 --tags
    ```
 
-3. **在 GitHub 操作中自动构建**：
- 工作流程 `.github/workflows/release.yml` 在 GitHub 运行器上自动启动并构建所有 4 个包：
- - 📱 `PokeVault_V<version>.apk`
- - 💻 `PokeVault_V<version>_Windows.zip`
- - 🐧 `PokeVault_V<版本>.AppImage`
- - 📦 `PokeVault_V<版本>.tar.gz`
+3. **在 GitHub Actions 中自动构建**：
+ 工作流程 `.github/workflows/release.yml` 在 GitHub 运行器上自动启动，并构建所有 4 个包：
+ - 📱 `PKScope_V<version>.apk` （从 Android `prod` 风格构建；对并行 `PKScope Dev` 设备使用 `flutter build apk --flavor dev --release` 测试）
+ - 💻 `PKScope_V<版本>_Windows.zip` 和 `PKScope_CLI_TUI_V<版本>_Windows.zip`
+ - 🐧 `PKScope_V<版本>.AppImage`、`PKScope_V<版本>.tar.gz` 和 `PKScope_CLI_TUI_V<版本>_Linux.tar.gz`
 
 4. **自动 GitHub 预发布**：
- - 由于标签包含 `-beta`，GitHub 会自动将版本标记为 **预发布**。
+ - 由于标签包含 `-beta`，GitHub 自动将版本标记为 **预发布**。
  - 测试人员可以直接在 **发布**下下载构建的安装程序包。
- - PokéVault 的集成应用内更新程序 (`UpdateHelper`) 会检测每个操作系统的适当文件扩展名。
+ - PKScope 的集成应用内更新程序 (`UpdateHelper`) 检测每个操作系统的适当文件扩展名。
 
 ### 方法 B：通过 GitHub Web UI
 1 手动进行。 在 GitHub 存储库中，导航到 **操作** $\rightarrow$ **构建和发布多平台包**.
@@ -165,9 +164,12 @@ git push -u origin feature/1.7.0-languages
 
 3. **通过 GitHub Actions 全自动发布**：
  - 推送到 `main` 自动触发 `.github/workflows/release.yml`。
- - 发布元数据提取器 (`tool/extract_release_info.py`) 提取：
- - 来自 `RELEASE_NOTES.md` 第一行引号的 **发布标题**（例如 `The Language Expansion`).
+ - **发布门评估**：工作流程检查 `v<version>` 的 git 标签是否已存在。
+ - 如果标签存在（例如，来自早期版本或 `main` 上的文档推送），则构建为 在〜5秒内跳过，而不覆盖现有版本。
+ - 如果标签是新的，多平台构建将自动继续。
+ - 版本元数据提取器（`tool/extract_release_info.py`）提取：
+ - `RELEASE_NOTES.md`第一行引号中的**版本标题**（例如`语言 Expansion`).
  - 来自 `pubspec.yaml` 的 **版本标记** (例如 `v1.7.0`).
  - 来自 `RELEASE_NOTES.md` 的完整多语言文本作为 GitHub 发布正文。
- - 所有 4 个二进制包（Android APK、Windows Zip、Linux Tar.gz 和 AppImage）均作为官方版本构建和发布 **最新稳定版本**.
+ - 所有 4 个二进制包（Android APK、Windows Zip、Linux Tar.gz 和 AppImage）均作为官方 **最新版本构建并发布 稳定版本**.
  - 创建版本后，`deploy.yml` 立即将新的 Web 应用程序部署到 GitHub Pages.

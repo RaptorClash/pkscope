@@ -1,4 +1,4 @@
-# PokéVault Git ブランチモデル & リリースパイプラインガイド
+# PKScope Git ブランチング モデルとリリース パイプライン ガイド
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](GIT_WORKFLOW_AND_RELEASES.de.md) | [🇬🇧 English](../GIT_WORKFLOW_AND_RELEASES.md) | [🇫🇷 Français](GIT_WORKFLOW_AND_RELEASES.fr.md) | [🇪🇸 Español](GIT_WORKFLOW_AND_RELEASES.es.md) | [🇮🇹 Italiano](GIT_WORKFLOW_AND_RELEASES.it.md) | **[🇯🇵 日本語](GIT_WORKFLOW_AND_RELEASES.ja.md)** | [🇰🇷 한국어](GIT_WORKFLOW_AND_RELEASES.ko.md) | [🇨🇳 简体中文](GIT_WORKFLOW_AND_RELEASES.zh-hans.md) | [🇹🇼 繁體中文](GIT_WORKFLOW_AND_RELEASES.zh-hant.md) | [🇵🇹 Português](GIT_WORKFLOW_AND_RELEASES.pt.md) | [🇳🇱 Nederlands](GIT_WORKFLOW_AND_RELEASES.nl.md) | [🇵🇱 Polski](GIT_WORKFLOW_AND_RELEASES.pl.md) | [🇷🇺 Русский](GIT_WORKFLOW_AND_RELEASES.ru.md)
 
@@ -8,7 +8,7 @@
 
 ## 1. 分岐モデル
 
-PokéVault は構造化された **リリース分岐戦略** を使用します。
+PKScope は、構造化された **リリース分岐戦略** を使用します。
 
 ```mermaid
 gitGraph
@@ -127,17 +127,16 @@ git push -u origin feature/1.7.0-languages
    git push origin release/1.7.0 --tags
    ```
 
-3. **GitHub アクションの自動ビルド**:
+3. **GitHub アクションでの自動ビルド**:
  ワークフロー `.github/workflows/release.yml` が GitHub ランナー上で自動的に開始され、4 つのパッケージすべてをビルドします: 
- - 📱 `PokeVault_V<version>.apk`
- - 💻 `PokeVault_V<バージョン>_Windows.zip`
- - 🐧 `PokeVault_V<バージョン>.AppImage`
- - 📦 `PokeVault_V<バージョン>.tar.gz`
+ - 📱 `PKScope_V<version>.apk` (Android `prod` フレーバーからビルド。`flutter build apk を使用) --flavor dev --release` (並列 `PKScope Dev` デバイス テスト用)
+ - 💻 `PKScope_V<バージョン>_Windows.zip` および `PKScope_CLI_TUI_V<バージョン>_Windows.zip`
+ - 🐧 `PKScope_V<バージョン>.AppImage`、 `PKScope_V<バージョン>.tar.gz` および `PKScope_CLI_TUI_V<バージョン>_Linux.tar.gz`
 
 4. **自動化された GitHub プレリリース**:
  - タグに `-beta` が含まれているため、GitHub は自動的にリリースを **プレリリース**としてマークします。
- - テスターはビルドされたインストーラー パッケージを **リリース** の下に直接ダウンロードできます。
- - PokéVault の統合されたアプリ内アップデーター (`UpdateHelper`) 各オペレーティング システムに適切なファイル拡張子を検出します。
+ - テスターは構築されたインストーラー パッケージを **リリース** の下に直接ダウンロードできます。
+ - PKScope の統合アプリ内アップデーター (`UpdateHelper`) 各オペレーティング システムに適切なファイル拡張子を検出します。
 
 ### 方法 B: GitHub Web UI
 1 を介して手動で。 GitHub リポジトリで、**アクション** $\rightarrow$ **マルチプラットフォーム パッケージのビルドとリリース**.
@@ -163,11 +162,14 @@ git push -u origin feature/1.7.0-languages
  - CI 品質ゲートが実行され、合格します。
  - PR をマージします。
 
-3. **GitHub Actions による完全に自動化されたリリース**:
- - `main` へのプッシュにより、自動的に `.github/workflows/release.yml` がトリガーされます。
- - リリース メタデータ エクストラクター (`tool/extract_release_info.py`) は以下を抽出します: 
- - 最初の行の引用符からの **リリース タイトル** 
- - `pubspec.yaml` の **バージョン タグ** (例 `v1.7.0`)。
- - GitHub リリースとしての `RELEASE_NOTES.md` からの完全な多言語テキスト body.
- - 4 つのバイナリ パッケージ (Android APK、Windows Zip、Linux Tar.gz、AppImage) はすべて、公式 **最新の安定版リリース**としてビルドおよび公開されます。
+3. **GitHub アクションによる完全自動リリース**:
+ - 「main」へのプッシュにより、自動的に「.github/workflows/release.yml」がトリガーされます。
+ - **リリースゲート評価**: ワークフローは、「v<version>」の git タグがすでに存在するかどうかをチェックします。
+ - タグが存在する場合 (例: 
+ - タグが新しい場合、マルチプラットフォームのビルドは自動的に続行されます。
+ - リリース メタデータ エクストラクター (`tool/extract_release_info.py`) は以下を抽出します。
+ - リリースの最初の行の引用符からの **リリース タイトル** `RELEASE_NOTES.md` (例: `言語拡張`)。
+ - `pubspec.yaml` の **バージョン タグ** (例: `v1.7.0`)。
+ - `RELEASE_NOTES.md` からの GitHub リリースとしての完全な多言語テキスト body.
+ - 4 つのバイナリ パッケージ (Android APK、Windows Zip、Linux Tar.gz、AppImage) がすべてビルドされ、公式 **最新の安定版リリース**として公開されます。
  - リリースの作成直後に、`deploy.yml` が新しい Web アプリケーションを GitHub Pages にデプロイします。

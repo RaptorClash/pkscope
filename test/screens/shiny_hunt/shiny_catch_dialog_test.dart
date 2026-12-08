@@ -5,14 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/shiny_hunt.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/shiny_hunt_provider.dart';
-import 'package:pokevault/screens/shiny_hunt/dialogs/shiny_catch_dialog.dart';
-import 'package:pokevault/services/database_service.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/shiny_hunt.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/shiny_hunt_provider.dart';
+import 'package:pkscope/screens/shiny_hunt/dialogs/shiny_catch_dialog.dart';
+import 'package:pkscope/services/database_service.dart';
 
 class _MockHttpOverrides extends HttpOverrides {
   @override

@@ -4,12 +4,12 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:pokevault/models/dex_view_models.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/services/shiny_lock_service.dart';
-import 'package:pokevault/utils/dex_logic_helper.dart';
-import 'package:pokevault/utils/shiny_logic_helper.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/services/shiny_lock_service.dart';
+import 'package:pkscope/utils/dex_logic_helper.dart';
+import 'package:pkscope/utils/shiny_logic_helper.dart';
 
 class MockPathProviderPlatform extends Fake
     with MockPlatformInterfaceMixin

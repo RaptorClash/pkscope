@@ -1,1 +1,1 @@
-export 'package:pokevault_core/src/models/ribbon.dart';
+export 'package:pkscope_core/src/models/ribbon.dart';

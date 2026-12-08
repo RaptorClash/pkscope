@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/widgets/tutorial/tutorial_painters.dart';
+import 'package:pkscope/widgets/tutorial/tutorial_painters.dart';
 
 void main() {
   group('TutorialPainters Tests', () {

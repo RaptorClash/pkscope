@@ -1,1 +1,1 @@
-export 'package:pokevault_core/src/models/shiny_hunt.dart';
+export 'package:pkscope_core/src/models/shiny_hunt.dart';

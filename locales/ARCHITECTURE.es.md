@@ -1,19 +1,14 @@
-# Arquitectura y Documentación del Sistema de PokéVault
+# Documentación de Arquitectura y Sistema de PKScope
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](ARCHITECTURE.de.md) | [🇬🇧 English](../ARCHITECTURE.md) | [🇫🇷 Français](ARCHITECTURE.fr.md) | **[🇪🇸 Español](ARCHITECTURE.es.md)** | [🇮🇹 Italiano](ARCHITECTURE.it.md) | [🇯🇵 日本語](ARCHITECTURE.ja.md) | [🇰🇷 한국어](ARCHITECTURE.ko.md) | [🇨🇳 简体中文](ARCHITECTURE.zh-hans.md) | [🇹🇼 繁體中文](ARCHITECTURE.zh-hant.md) | [🇵🇹 Português](ARCHITECTURE.pt.md) | [🇳🇱 Nederlands](ARCHITECTURE.nl.md) | [🇵🇱 Polski](ARCHITECTURE.pl.md) | [🇷🇺 Русский](ARCHITECTURE.ru.md)
 
-Este documento describe la arquitectura técnica, la persistencia de datos, la sincronización en la nube, la modularización y los estándares de código de **PokéVault**. Sirve a los desarrolladores y asistentes de IA como referencia principal para decisiones de diseño y extensiones.
-
-> [!TIP]
-> **Hoja de ruta activa y próxima versión (v1.7.0):**
-> La especificación completa y la hoja de ruta de implementación para la versión **v1.7.0 "La Expansión del Idioma"** (idiomas desacoplados, 9 idiomas de franquicia, servidor REST API local, caza en múltiples emuladores, OCR de escritorio y escáner de cámara móvil) se encuentran en [docs/plans/v1_7_0_the_language_expansion.md](../docs/plans/v1_7_0_the_language_expansion.md).
-> Un prototipo interactivo en HTML está disponible en [docs/prototypes/v1_7_0_prototype.html](../docs/prototypes/v1_7_0_prototype.html).
+Este documento describe la arquitectura técnica, la persistencia de datos, la sincronización en la nube, la modularización y los estándares de código de **PKScope** (anteriormente PokéVault). Sirve a desarrolladores y asistentes de IA como referencia principal para decisiones de diseño y extensiones.
 
 ---
 
 ## 1. Descripción general y pila tecnológica
 
-PokéVault es una aplicación complementaria multiplataforma para coleccionistas de Pokémon (Dex Vivo, Formas, Brillantes, Cintas y Marcas, Caza de Brillantes).
+PKScope es una aplicación complementaria multiplataforma para coleccionistas de Pokémon (Living Dex, Formas, Brillantes, Cintas y Marcas, Captura de Brillantes).
 
 - **Marco**: [Flutter 3.x](https://flutter.dev/) (Dart SDK `^3.12`)
 - **Plataformas de destino**: Windows (escritorio), Android, iOS, macOS, Linux, Web
@@ -35,7 +30,7 @@ PokéVault es una aplicación complementaria multiplataforma para coleccionistas
 
 ## 2. Arquitectura del Sistema
 
-El siguiente diagrama visualiza la arquitectura en capas de PokéVault, la separación de componentes de UI mediante delegados, la descarga de tareas intensivas en cálculos a isolados y la capa de base de datos DAO modular:
+El siguiente diagrama visualiza la arquitectura por capas de PKScope, la separación de componentes de la interfaz de usuario mediante delegados, la descarga de tareas de cálculo pesado a isolate, y la capa de base de datos DAO modular:
 
 ```mermaid
 flowchart TD
@@ -116,7 +111,7 @@ flowchart TD
 
 ## 3. Arquitectura de la Base de Datos y Modelo DAO (Dual-SQLite)
 
-PokéVault distingue estrictamente entre datos de referencia de franquicia estáticos e inmutables y datos dinámicos de seguimiento de usuarios:
+PKScope distingue estrictamente entre los datos de referencia inmutables de la franquicia y los datos dinámicos de seguimiento del usuario:
 
 ```
 ┌─────────────────────────────────────────┐       ┌─────────────────────────────────────────┐
@@ -218,7 +213,7 @@ Instrucciones detalladas para desarrolladores están disponibles en [tool/data_p
 
 ## 8. Arquitectura Multi-Idioma y de Traducción (`tool/translate_all.py`)
 
-PokéVault v1.7.0 cuenta con una canalización automática de localización y documentación:
+PKScope v1.7.0 cuenta con un sistema automatizado de localización y documentación:
 
 ### 8.1 Selección de idioma desacoplada
 - **Idioma de la IU (`currentLanguage`)**: Controla todos los elementos de la interfaz, menús, diálogos y configuraciones (admite 13 idiomas a través de `slang`).
@@ -229,9 +224,7 @@ PokéVault v1.7.0 cuenta con una canalización automática de localización y do
 - **`LanguageRegistry` (`lib/i18n/language_registry.g.dart`)**: Generado por código a partir de `languages.json` mediante `translate_all.py`, proporcionando listas y métodos de búsqueda con tipado seguro para widgets y proveedores.
 
 ### 8.3 Canal de Traducción Automatizado
-- **Cascada Multi-Engines**: Cascada de traducción gratuita (Bing $
-ightarrow$ Google $
-ightarrow$ MyMemory) con soporte opcional de la API de DeepL (`DEEPL_API_KEY`).
+- **Cascada Multi-Engines**: Cascada de traducción gratuita (Bing $ightarrow$ Google $ightarrow$ MyMemory) con soporte opcional de la API de DeepL (`DEEPL_API_KEY`).
 - **Protección de Tokens y Plurales**: Enmascara los marcadores de posición de Jerga (`{name}`, `{count}`), plurales ICU y saltos de línea (`\n`) antes de la transmisión, restaurándolos sin pérdida posteriormente.
 - **Caché MD5 y Anti-Poisoning**: Almacena en caché las traducciones en `tool/.translation_cache.json` y evita que cadenas de origen fallidas o idénticas contaminen las entradas de caché.
 - **Sincronización de Documentos `locales/`**: La documentación en Markdown se mantiene limpia en directorios `locales/` organizados; los enlaces internos relativos y los banners del selector de idioma se reescriben dinámicamente.
@@ -240,12 +233,21 @@ ightarrow$ MyMemory) con soporte opcional de la API de DeepL (`DEEPL_API_KEY`).
 
 ## 9. Aseguramiento de la Calidad y Puerta de Calidad de Tolerancia Cero
 
-PokéVault aplica estrictos estándares de calidad a través del desarrollo guiado por pruebas (TDD) y puertas de calidad automatizadas:
+PKScope aplica estrictos estándares de calidad mediante desarrollo guiado por pruebas (TDD) y controles de calidad automatizados:
 
-- **Pruebas Automatizadas**: Más de **1,380+ pruebas** (`flutter test`) con una **tasa de éxito del 100%** en suites de unidad, widget, integración, límite y challenger, además de pruebas unitarias de Python independientes (`test/tool/`).
+- **Pruebas automatizadas**: Más de **1,880+ pruebas** (`flutter test`) más pruebas del paquete de espacio de trabajo Pure-Dart (`dart test` en `pkscope_core`, `pkscope_cli`, `pkscope_tui`) con una **tasa de aprobación del 100 %**, además de pruebas unitarias de Python independientes (`test/tool/`).
+- **Análisis estático**: `flutter analyse` y `dart analyse --fatal-infos` en todos los paquetes de espacio de trabajo con **0 errores, 0 advertencias y 0 pelusas**.
+- **Resiliencia multiplataforma**: pruebas de estrés de límites para dimensiones de pantalla extremas (320x480 hasta 4K), tamaños de búfer de terminal (40x12 hasta 160x50), cancelaciones rápidas de gestos y cambio de idioma/estilo en tiempo de ejecución.
+- **GitHub Actions CI**: Puerta de calidad de CI automatizada ejecutada en cada confirmación y solicitud de extracción (`.github/workflows/ci.yml`).
 
-- **Análisis Estático**: `flutter analyze` y `dart analyze --fatal-infos` con **0 errores, 0 advertencias y 0 lints**.
+---
 
-- **Resiliencia Multiplataforma**: Pruebas de estrés de límites para dimensiones extremas de pantalla (320x480 hasta 4K), cancelaciones rápidas de gestos y cambio de idioma en tiempo de ejecución.
+## 10. Espacio de trabajo de Dart Pub, CLI, TUI y Live-API local (`v1.7.0+`)
 
-- **GitHub Actions CI**: Puerta de calidad CI automatizada ejecutada en cada commit y solicitud de extracción (`.github/workflows/ci.yml`).
+Para lograr una **fuente única de verdad** en la GUI de Flutter, la CLI nativa y la TUI de múltiples estilos, PKScope utiliza un espacio de trabajo de Dart Pub:
+- **`packages/pkscope_core`** (100 % puro Dart): alberga `AppIdentity`, `CliConfig` (con validación de ciclo/colisión de alias), modelos de dominio (`Pokemon`, `UserDex`, `ShinyHunt`, `Ribbon`, `SpecialDexModels`), DAO basados en `sqflite_common`, `CoreDatabaseService` (SQLite WAL + `PRAGMA data_version`), `CoreCalculators`, `CoreI18n`, `PathInstaller`, `ServerSessionStore`, `ApiEvent` y `PKScopeApiClient`.
+- **`lib/services/api/local_api_server.dart`**: bucle invertido autenticado (`127.0.0.1`) HTTP + servidor WebSocket que se ejecuta dentro de la GUI del escritorio, protegido con un token de portador de 256 bits por sesión (`.runtime/server_session.json`), verificación estricta de WebSocket `Origin` y protección LAN explícita y voluntaria.
+- **`packages/pkscope_cli`** (`pkscope`): CLI nativa multiplataforma (`dart build cli`) con `--json`, REPL interactivo `shell`, alias de comandos personalizados, lanzadores `gui`/`tui` y `install-path`.
+- **`packages/pkscope_tui`** (`pkscope-tui`): interfaz de usuario de terminal ANSI con doble búfer y sin parpadeos con 4 perfiles de renderizado intercambiables (`moderno`, `purista`, `clásico`, `alto contraste`), compatibilidad con mouse SGR, pixel art de medio bloque opcional y sincronización en vivo mediante sondeo WebSocket `/ws` o SQLite `PRAGMA data_version`.
+
+El uso completo y los detalles de la API están documentados en [docs/CLI_AND_API.md](../docs/CLI_AND_API.md).

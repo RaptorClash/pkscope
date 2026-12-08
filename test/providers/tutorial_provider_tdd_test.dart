@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

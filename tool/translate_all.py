@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PokéVault Automated Translation Pipeline.
+"""PKScope Automated Translation Pipeline.
 
 Translates UI strings (lib/i18n/strings_de.i18n.json) and documentation
 into all configured languages in lib/i18n/languages.json.
@@ -56,6 +56,7 @@ PROTECTED_EXACT_TERMS = {
     "Galar",
     "Paldea",
     "Bisafans",
+    "PKScope",
     "PokéVault",
 }
 
@@ -874,7 +875,7 @@ def run_doc_translations(
         save_cache(cache)
 
 def main():
-    parser = argparse.ArgumentParser(description="PokéVault Multi-Language Translation Pipeline")
+    parser = argparse.ArgumentParser(description="PKScope Multi-Language Translation Pipeline")
     parser.add_argument("--dry-run", action="store_true", help="Preview without making API translation calls")
     parser.add_argument("--docs-only", action="store_true", help="Only translate documentation files")
     parser.add_argument("--app-only", action="store_true", help="Only translate app UI strings")

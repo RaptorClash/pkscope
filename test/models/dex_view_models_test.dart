@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/dex_view_models.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/dex_view_models.dart';
 
 void main() {
   final dummyPokemon = Pokemon(

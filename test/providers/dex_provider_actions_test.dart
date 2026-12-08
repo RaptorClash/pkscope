@@ -4,9 +4,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/models/user_dex.dart';
 
 class MockDatabaseService extends Mock implements DatabaseService {}
 

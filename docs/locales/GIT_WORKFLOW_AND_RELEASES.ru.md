@@ -1,4 +1,4 @@
-# PokéVault Модель ветвления Git и руководство по конвейеру выпуска
+# PKScope Модель ветвления Git и руководство по конвейеру выпуска
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](GIT_WORKFLOW_AND_RELEASES.de.md) | [🇬🇧 English](../GIT_WORKFLOW_AND_RELEASES.md) | [🇫🇷 Français](GIT_WORKFLOW_AND_RELEASES.fr.md) | [🇪🇸 Español](GIT_WORKFLOW_AND_RELEASES.es.md) | [🇮🇹 Italiano](GIT_WORKFLOW_AND_RELEASES.it.md) | [🇯🇵 日本語](GIT_WORKFLOW_AND_RELEASES.ja.md) | [🇰🇷 한국어](GIT_WORKFLOW_AND_RELEASES.ko.md) | [🇨🇳 简体中文](GIT_WORKFLOW_AND_RELEASES.zh-hans.md) | [🇹🇼 繁體中文](GIT_WORKFLOW_AND_RELEASES.zh-hant.md) | [🇵🇹 Português](GIT_WORKFLOW_AND_RELEASES.pt.md) | [🇳🇱 Nederlands](GIT_WORKFLOW_AND_RELEASES.nl.md) | [🇵🇱 Polski](GIT_WORKFLOW_AND_RELEASES.pl.md) | **[🇷🇺 Русский](GIT_WORKFLOW_AND_RELEASES.ru.md)**
 
@@ -8,7 +8,7 @@
 
 ## 1. Модель ветвления
 
-PokéVault использует структурированную **Стратегию ветвления релизов**:
+PKScope использует структурированную **Стратегию ветвления релизов**:
 
 ```mermaid
 gitGraph
@@ -128,16 +128,15 @@ git push -u origin feature/1.7.0-languages
    ```
 
 3. **Автоматическая сборка в действиях GitHub**:
- Рабочий процесс `.github/workflows/release.yml` автоматически запускается на запусках GitHub и собирает все 4 пакета: 
- - 📱 `PokeVault_V<версия>.apk`
- - 💻 `PokeVault_V<версия>_Windows.zip`
- - 🐧 `PokeVault_V<версия>.AppImage`
- - 📦 `PokeVault_V<версия>.tar.gz`
+ Рабочий процесс `.github/workflows/release.yml` запускается автоматически на бегунах GitHub и собирает все 4 пакета: 
+ - 📱 `PKScope_V<version>.apk` (создан на основе версии Android `prod`; используйте `flutter build apk --flavor dev --release` для параллельного тестирования устройства `PKScope Dev`)
+ - 💻 `PKScope_V<version>_Windows.zip` & `PKScope_CLI_TUI_V<version>_Windows.zip`
+ - 🐧 `PKScope_V<version>.AppImage`, `PKScope_V<версия>.tar.gz` и `PKScope_CLI_TUI_V<версия>_Linux.tar.gz`
 
 4. **Автоматическая предварительная версия GitHub**:
  – поскольку тег содержит `-beta`, GitHub автоматически помечает выпуск как **предварительный выпуск**.
- – Тестировщики могут загружать встроенные установочные пакеты непосредственно в раздел **Releases**.
- – встроенное в приложение средство обновления PokéVault. («UpdateHelper») определяет подходящее расширение файла для каждой операционной системы.
+ – тестировщики могут загружать встроенные установочные пакеты непосредственно в раздел **Releases**.
+ – встроенное в приложение средство обновления PKScope. («UpdateHelper») определяет подходящее расширение файла для каждой операционной системы.
 
 ### Способ Б: вручную через веб-интерфейс GitHub
 1. В репозитории GitHub перейдите к **Действия** $\rightarrow$ **Сборка и выпуск многоплатформенных пакетов**.
@@ -163,11 +162,14 @@ git push -u origin feature/1.7.0-languages
  - CI Quality Gate запускается и проходит.
  - Объединить PR.
 
-3. **Полностью автоматический выпуск с помощью действий GitHub**:
+3. **Полностью автоматизированный выпуск с помощью действий GitHub**:
  — нажатие `main` автоматически запускает `.github/workflows/release.yml`.
+ – **Оценка релиза ворот**: рабочий процесс проверяет, существует ли уже тег git для `v<version>`.
+ – если тег существует (например, из более ранней версии или из документации `main`), сборка пропускается примерно через 5 секунд без перезаписи существующих версий.
+ – если тег новый, многоплатформенная сборка продолжается автоматически.
  – экстрактор метаданных выпуска (`tool/extract_release_info.py`) извлекает:
- — **название выпуска** из первых кавычек строка `RELEASE_NOTES.md` (например, `The Language Expansion`).
+ — **заголовок выпуска** из кавычек в первая строка `RELEASE_NOTES.md` (например, `The Language Expansion`).
  — **Тег версии** из `pubspec.yaml` (например, `v1.7.0`).
  – полный многоязычный текст из `RELEASE_NOTES.md` в качестве тела релиза GitHub.
- — Все 4 двоичных пакета (Android APK, Windows Zip, Linux Tar.gz и AppImage) создаются и публикуются как официальный **последний стабильный выпуск**.
+ – Все 4 двоичных пакета (Android APK, Windows Zip, Linux Tar.gz и AppImage) собираются и публикуются как официальный **последний стабильный выпуск**.
  — сразу после создания выпуска `deploy.yml` развертывает новое веб-приложение на GitHub Pages.

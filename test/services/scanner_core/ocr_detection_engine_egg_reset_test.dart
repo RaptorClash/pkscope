@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/services/scanner_core/engine/ocr_detection_engine.dart';
-import 'package:pokevault/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
-import 'package:pokevault/services/scanner_core/models/scanner_event.dart';
-import 'package:pokevault/services/scanner_core/models/scanner_settings.dart';
-import 'package:pokevault/services/scanner_core/scanner_coordinator.dart';
+import 'package:pkscope/services/scanner_core/engine/ocr_detection_engine.dart';
+import 'package:pkscope/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_event.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_settings.dart';
+import 'package:pkscope/services/scanner_core/scanner_coordinator.dart';
 
 void main() {
   group('OcrDetectionEngine Egg Hatch & Soft Reset extensions', () {

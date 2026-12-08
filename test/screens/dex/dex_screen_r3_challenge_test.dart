@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/screens/dex/dex_screen.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/screens/dex/dex_screen.dart';
 
 void main() {
   group('R3 Adversarial Challenge: Compilation & Deep Copy Independence', () {

@@ -3,11 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:path/path.dart' as p;
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/services/database_path_helper.dart';
-import 'package:pokevault/models/shiny_hunt.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/shiny_hunt_provider.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/services/database_path_helper.dart';
+import 'package:pkscope/models/shiny_hunt.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/shiny_hunt_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -1,4 +1,4 @@
-# Guida al modello di ramificazione e alla pipeline di rilascio di PokéVault Git
+# Guida al modello di ramificazione Git PKScope e alla pipeline di rilascio
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](GIT_WORKFLOW_AND_RELEASES.de.md) | [🇬🇧 English](../GIT_WORKFLOW_AND_RELEASES.md) | [🇫🇷 Français](GIT_WORKFLOW_AND_RELEASES.fr.md) | [🇪🇸 Español](GIT_WORKFLOW_AND_RELEASES.es.md) | **[🇮🇹 Italiano](GIT_WORKFLOW_AND_RELEASES.it.md)** | [🇯🇵 日本語](GIT_WORKFLOW_AND_RELEASES.ja.md) | [🇰🇷 한국어](GIT_WORKFLOW_AND_RELEASES.ko.md) | [🇨🇳 简体中文](GIT_WORKFLOW_AND_RELEASES.zh-hans.md) | [🇹🇼 繁體中文](GIT_WORKFLOW_AND_RELEASES.zh-hant.md) | [🇵🇹 Português](GIT_WORKFLOW_AND_RELEASES.pt.md) | [🇳🇱 Nederlands](GIT_WORKFLOW_AND_RELEASES.nl.md) | [🇵🇱 Polski](GIT_WORKFLOW_AND_RELEASES.pl.md) | [🇷🇺 Русский](GIT_WORKFLOW_AND_RELEASES.ru.md)
 
@@ -8,7 +8,7 @@ Questo documento descrive il modello ufficiale di ramificazione di Git, le regol
 
 ## 1. Il modello della ramificazione
 
-PokéVault utilizza una **strategia di ramificazione del rilascio** strutturata:
+PKScope utilizza una **strategia di ramificazione del rilascio** strutturata:
 
 ```mermaid
 gitGraph
@@ -127,17 +127,16 @@ Una volta che una o più funzionalità sono state integrate nella "release/1.7.0
    git push origin release/1.7.0 --tags
    ```
 
-3. **Creazione automatizzata in azioni GitHub**:
+3. **Azioni di compilazione automatizzata in GitHub**:
  Il flusso di lavoro `.github/workflows/release.yml` si avvia automaticamente sui runner GitHub e crea tutti e 4 i pacchetti:
- - 📱 `PokeVault_V<version>.apk`
- - 💻 `PokeVault_V<versione>_Windows.zip`
- - 🐧 `PokeVault_V<versione>.AppImage`
- - 📦 `PokeVault_V<versione>.tar.gz`
+ - 📱 `PKScope_V<versione>.apk` (creato dal gusto `prod` di Android; usa `flutter build apk --flavor dev --release` per test paralleli del dispositivo `PKScope Dev`)
+ - 💻 `PKScope_V<versione>_Windows.zip` & `PKScope_CLI_TUI_V<versione>_Windows.zip`
+ - 🐧 `PKScope_V<versione>.AppImage`, `PKScope_V<versione>.tar.gz` & `PKScope_CLI_TUI_V<versione>_Linux.tar.gz`
 
 4. **Pre-release automatizzato di GitHub**:
  - Poiché il tag contiene `-beta`, GitHub contrassegna automaticamente la versione come **Pre-release**.
- - I tester possono scaricare i pacchetti di installazione integrati direttamente in **Releases**.
- - Programma di aggiornamento in-app integrato di PokéVault (`UpdateHelper`) rileva l'estensione di file appropriata per ciascun sistema operativo.
+ - I tester possono scaricare i pacchetti di installazione creati direttamente in **Releases**.
+ - Il programma di aggiornamento in-app integrato di PKScope (`UpdateHelper`) rileva l'estensione di file appropriata per ciascun sistema operativo.
 
 ### Metodo B: manualmente tramite GitHub Web UI
 1. Nel repository GitHub, vai a **Azioni** $\rightarrow$ **Crea e rilascia pacchetti multipiattaforma**.
@@ -165,8 +164,11 @@ Una volta completati tutti i beta testing e la versione 1.7.0 è pronta per la p
 
 3. **Rilascio completamente automatizzato tramite azioni GitHub**:
  - Il push a `main` attiva automaticamente `.github/workflows/release.yml`.
- - L'estrattore di metadati della versione (`tool/extract_release_info.py`) estrae:
- - Il **Titolo della versione** dalle virgolette sulla prima riga di `RELEASE_NOTES.md` (ad esempio `The Language Expansion`).
+ - **Release Gate Evaluation**: il flusso di lavoro controlla se esiste già un tag git per `v<version>`.
+ - Se il tag esiste (ad esempio da una versione precedente release o un push della documentazione su `main`), la build viene saltata in circa 5 secondi senza sovrascrivere le release esistenti.
+ - Se il tag è nuovo, la build multipiattaforma procede automaticamente.
+ - L'estrattore di metadati della release (`tool/extract_release_info.py`) estrae:
+ - Il **Titolo della release** dalle virgolette sulla prima riga di `RELEASE_NOTES.md` (ad esempio `The Language Expansion`).
  - Il **Tag di versione** da `pubspec.yaml` (ad esempio `v1.7.0`).
  - Il testo multilingue completo da `RELEASE_NOTES.md` come corpo della versione GitHub.
  - Tutti e 4 i pacchetti binari (APK Android, Windows Zip, Linux Tar.gz e AppImage) vengono creati e pubblicati come **ultima versione stabile** ufficiale.

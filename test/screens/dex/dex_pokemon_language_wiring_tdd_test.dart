@@ -2,16 +2,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/models/dex_view_models.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
-import 'package:pokevault/screens/dex/dex_list_view.dart';
-import 'package:pokevault/screens/dex/pokemon_search_selection.dart';
-import 'package:pokevault/screens/dex/widgets/search/pokemon_search_tile.dart';
-import 'package:pokevault/screens/pokemon_info/widgets/pokemon_info_widgets.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/screens/dex/dex_list_view.dart';
+import 'package:pkscope/screens/dex/pokemon_search_selection.dart';
+import 'package:pkscope/screens/dex/widgets/search/pokemon_search_tile.dart';
+import 'package:pkscope/screens/pokemon_info/widgets/pokemon_info_widgets.dart';
 
 class MockDexProvider extends Mock implements DexProvider {}
 class MockSettingsProvider extends Mock implements SettingsProvider {}

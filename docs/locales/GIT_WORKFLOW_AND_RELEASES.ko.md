@@ -1,4 +1,4 @@
-# PokéVault Git 분기 모델 및 릴리스 파이프라인 가이드
+# PKScope Git 분기 모델 및 릴리스 파이프라인 가이드
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](GIT_WORKFLOW_AND_RELEASES.de.md) | [🇬🇧 English](../GIT_WORKFLOW_AND_RELEASES.md) | [🇫🇷 Français](GIT_WORKFLOW_AND_RELEASES.fr.md) | [🇪🇸 Español](GIT_WORKFLOW_AND_RELEASES.es.md) | [🇮🇹 Italiano](GIT_WORKFLOW_AND_RELEASES.it.md) | [🇯🇵 日本語](GIT_WORKFLOW_AND_RELEASES.ja.md) | **[🇰🇷 한국어](GIT_WORKFLOW_AND_RELEASES.ko.md)** | [🇨🇳 简体中文](GIT_WORKFLOW_AND_RELEASES.zh-hans.md) | [🇹🇼 繁體中文](GIT_WORKFLOW_AND_RELEASES.zh-hant.md) | [🇵🇹 Português](GIT_WORKFLOW_AND_RELEASES.pt.md) | [🇳🇱 Nederlands](GIT_WORKFLOW_AND_RELEASES.nl.md) | [🇵🇱 Polski](GIT_WORKFLOW_AND_RELEASES.pl.md) | [🇷🇺 Русский](GIT_WORKFLOW_AND_RELEASES.ru.md)
 
@@ -8,7 +8,7 @@
 
 ## 1. 분기 모델
 
-PokéVault는 구조화된 **릴리스 분기 전략**을 사용합니다.
+PKScope는 구조화된 **릴리스 분기 전략**을 사용합니다.
 
 ```mermaid
 gitGraph
@@ -129,15 +129,14 @@ git push -u origin feature/1.7.0-languages
 
 3. **GitHub Actions의 자동화된 빌드**:
  워크플로 `.github/workflows/release.yml`은 GitHub 실행기에서 자동으로 시작되고 4개의 패키지를 모두 빌드합니다.
- - 📱 `PokeVault_V<version>.apk`
- - 💻 `PokeVault_V<version>_Windows.zip`
- - 🐧 `PokeVault_V<버전>.AppImage`
- - 📦 `PokeVault_V<버전>.tar.gz`
+ - 📱 `PKScope_V<version>.apk`(Android `prod` 버전에서 빌드됨, 병렬 `PKScope Dev` 장치 테스트를 위해 `flutter build apk --flavor dev --release` 사용)
+ - 💻 `PKScope_V<버전>_Windows.zip` & `PKScope_CLI_TUI_V<버전>_Windows.zip`
+ - 🐧 `PKScope_V<버전>.AppImage`, `PKScope_V<버전>.tar.gz` & `PKScope_CLI_TUI_V<버전>_Linux.tar.gz`
 
 4. **자동 GitHub 사전 릴리스**:
  - 태그에 `-beta`가 포함되어 있기 때문에 GitHub는 자동으로 릴리스를 **사전 릴리스**로 표시합니다.
- - 테스터는 **릴리스**에서 직접 내장된 설치 프로그램 패키지를 다운로드할 수 있습니다.
- - PokéVault의 통합 인앱 업데이터(`UpdateHelper`)는 각 운영 체제에 적합한 파일 확장자를 감지합니다.
+ - 테스터는 **릴리스**에서 직접 빌드된 설치 프로그램 패키지를 다운로드할 수 있습니다.
+ - PKScope의 통합 인앱 업데이트 프로그램(`UpdateHelper`)은 각 운영 체제에 적합한 파일 확장자를 감지합니다.
 
 ### 방법 B: GitHub 웹 UI
 1을 통해 수동으로. GitHub 저장소에서 **작업** $\rightarrow$ **다중 플랫폼 패키지 빌드 및 릴리스**.
@@ -165,9 +164,12 @@ git push -u origin feature/1.7.0-languages
 
 3. **GitHub Actions를 통한 완전 자동 릴리스**:
  - `main`에 푸시하면 `.github/workflows/release.yml`이 자동으로 트리거됩니다.
- - 릴리스 메타데이터 추출기(`tool/extract_release_info.py`)는 다음을 추출합니다. 
- - `RELEASE_NOTES.md`의 첫 번째 줄에 있는 따옴표의 **릴리스 제목**(예: `언어 확장`).
+ - **릴리스 게이트 평가**: 워크플로는 `v<version>`에 대한 git 태그가 이미 존재하는지 확인합니다.
+ - 태그가 존재하는 경우(예: 이전 릴리스 또는 `main`에 대한 문서 푸시) 빌드는 다음과 같습니다. 기존 릴리스를 덮어쓰지 않고 ~5초 안에 건너뜁니다.
+ - 태그가 새로운 경우 멀티 플랫폼 빌드가 자동으로 진행됩니다.
+ - 릴리스 메타데이터 추출기(`tool/extract_release_info.py`)가 추출하는 내용:
+ - `RELEASE_NOTES.md`의 첫 번째 줄에 있는 따옴표의 **릴리스 제목**(예: `The Language) Expansion`).
  - `pubspec.yaml`의 **버전 태그**(예: `v1.7.0`).
- - GitHub 릴리스 본문인 `RELEASE_NOTES.md`의 전체 다국어 텍스트.
- - 4개의 바이너리 패키지(Android APK, Windows Zip, Linux Tar.gz 및 AppImage)가 모두 빌드되어 공식 패키지로 게시됩니다. **최신 안정 릴리스**.
+ - GitHub 릴리스 본문인 `RELEASE_NOTES.md`의 완전한 다국어 텍스트.
+ - 4개의 바이너리 패키지(Android APK, Windows Zip, Linux Tar.gz 및 AppImage)가 모두 빌드되어 공식 **최신 버전으로 게시됩니다. 안정적인 릴리스**.
  - 릴리스 생성 직후 `deploy.yml`은 새 웹 애플리케이션을 GitHub 페이지에 배포합니다.

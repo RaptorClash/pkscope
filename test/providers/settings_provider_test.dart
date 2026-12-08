@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

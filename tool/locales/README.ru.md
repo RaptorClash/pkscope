@@ -1,111 +1,121 @@
-# 🛠️ Инструменты разработчика и обслуживания PokéVault
+# 🛠️ Инструменты разработки и обслуживания PKScope
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](README.de.md) | [🇬🇧 English](../README.md) | [🇫🇷 Français](README.fr.md) | [🇪🇸 Español](README.es.md) | [🇮🇹 Italiano](README.it.md) | [🇯🇵 日本語](README.ja.md) | [🇰🇷 한국어](README.ko.md) | [🇨🇳 简体中文](README.zh-hans.md) | [🇹🇼 繁體中文](README.zh-hant.md) | [🇵🇹 Português](README.pt.md) | [🇳🇱 Nederlands](README.nl.md) | [🇵🇱 Polski](README.pl.md) | **[🇷🇺 Русский](README.ru.md)**
 
-Этот каталог содержит вспомогательные скрипты и автоматизации для разработки, покрытия тестами, конвейера перевода, конвейера данных и управления выпуском.
+Этот каталог содержит служебные сценарии и инструменты автоматизации для разработки, измерения тестового покрытия, автономных конвейеров данных, локализации, создания примечаний к выпуску и управления выпусками.
 
 ---
 
-## 📌 Обзор инструментов
+## 📌 Обзор инструмента
 
 | Скрипт / Инструмент | Язык | Описание |
 | :--- | :--- | :--- |
-| [`bump_version.py`](../bump_version.py) | Python 3 | Автоматическое управление версиями и сборками для `pubspec.yaml` и релизов Git. |
-| [`test_bump_version.py`](../test_bump_version.py) | Python 3 | Набор модульных тестов для `bump_version.py` (проверка SemVer, Regex, CLI-флаги). |
-| [`translate_all.py`](../translate_all.py) | Python 3 | Полностью автоматическая много-движковая система перевода для UI-строк, классов сленга и документации. |
-| [`run_coverage.ps1`](../run_coverage.ps1) | PowerShell | Выполняет тесты с покрытием кода и генерирует отчет LCOV. |
-| [`data_pipeline/`](../data_pipeline/locales/README.ru.md) | Python 3 | Скрейпер, импорт JSON и компиляция в SQLite для `pokedex.sqlite`. |
+| [`bump_version.py`](../bump_version.py) | Питон 3 | Автоматизированное управление версиями и номерами сборок для выпусков `pubspec.yaml` и Git. |
+| [`test_bump_version.py`](../test_bump_version.py) | Питон 3 | Набор модульных тестов для `bump_version.py` (проверка SemVer, сопоставление регулярных выражений, флаги CLI). |
+| [`translate_all.py`](../translate_all.py) | Питон 3 | Автоматизированный конвейер перевода с несколькими механизмами для строк пользовательского интерфейса, классов сленга и документации в `locales/`. |
+| [`translate_release_notes.py`](../translate_release_notes.py) | Питон 3 | Создает примечания к выпуску GitHub на всех 13 языках, отформатированные в удобные раскрывающиеся списки `<details>`. |
+| [`run_coverage.ps1`](../run_coverage.ps1) | PowerShell | Запускает тесты с включенным покрытием кода и генерирует отчет LCOV. |
+| [`data_pipeline/`](../data_pipeline/locales/README.ru.md) | Питон 3 | Скребки, импорт JSON и конвейер компиляции SQLite для pokedex.sqlite. |
 
 ---
 
-## 🌐 Автоматизированный конвейер перевода (`translate_all.py`)
+## 🌐 Автоматический конвейер перевода (`translate_all.py`)
 
-Скрипт `translate_all.py` синхронизирует и переводит все строки приложения (`lib/i18n/strings_*.i18n.json`), генерирует регистрацию языков Dart (`lib/i18n/language_registry.g.dart`), компилирует Slang и переводит всю документацию проекта в отдельные подкаталоги `locales/`.
+Сценарий `translate_all.py` синхронизирует и переводит все строки приложения (`lib/i18n/strings_*.i18n.json`), генерирует реестр языка Dart (`lib/i18n/language_registry.g.dart`), компилирует классы сленга и переводит документацию по уценке в структурированные подкаталоги `locales/`.
 
 ### Ключевые особенности:
-* **Бесплатный каскад с несколькими механизмами**: использует Bing $\rightarrow$ Google $\rightarrow$ MyMemory без каких-либо обязательных ключей API.
-* **Дополнительная поддержка DeepL**: если установлена переменная среды `DEEPL_API_KEY`, DeepL используется в качестве приоритета.
-* **Синтаксис и заполнитель Защита**: защищает сленговые параметры (`{name}`, `{count}`), структуры множественного числа ICU (`{count, plural, ...}`) и разрывы строк (`\n`) от неправильных переводов.
-* **Хеш-кэш MD5 с защитой от отравления**: переводы хранятся в `tool/.translation_cache.json` и постоянно кэшируются; неправильные идентичные возвраты не кэшируются как действительные.
-* **Пакетирование запросов**: объединяет строки в блоки по 30, чтобы минимизировать HTTP-запросы и избежать ограничений скорости (HTTP 429).
-* **Гибкий исходный язык и автоматическое определение (`--source-lang`)**: автоматически определяет (`auto`), английский или немецкий README последний раз редактировался, или позволяет вручную принудительно определить исходный язык.
-* **Ссылки Markdown и переписывание навигации**: автоматически настраивает связи между подпапками `locales/` и основным каталогом и создает языковую панель в заголовке документов.
+* **Бесплатный каскад нескольких механизмов**: автоматически переключается на Bing $\rightarrow$ Google $\rightarrow$ MyMemory без необходимости платных ключей API.
+* **Дополнительная поддержка DeepL**: если настроена переменная среды `DEEPL_API_KEY`, DeepL используется в качестве основного механизма.
+* **Синтаксис Защита заполнителей**: безопасно маскирует сленговые параметры (`{name}`, `{count}`), блоки множественного числа ICU (`{count, plural, ...}`) и символы новой строки (`\n`), чтобы API-интерфейсы перевода не нарушали интерполяцию во время выполнения.
+* **Кэш MD5 с защитой от отравления**: сохраняет переводы в `инструмент/.translation_cache.json`. Неудачные/неизмененные исходные тексты никогда не кэшируются как действительные целевые переводы.
+* **Пакетирование запросов**: группирует строки в фрагменты (по умолчанию: 30), разделенные разделителями, чтобы минимизировать HTTP-запросы и избежать ограничений скорости (HTTP 429).
+* **Гибкий исходный язык и автоматическое определение (`--source-lang`)**: поддерживает перевод с английского или 
+* **Markdown Link & Navigation Rewriting**: автоматически настраивает относительные ссылки между подкаталогами `locales/` и родительскими папками, а также создает переключатели навигации для основных языков.
 
-### Важные команды CLI:
+### Общие команды CLI:
 ```bash
-# Gesamte Pipeline ausführen (UI-Strings + Dokumentationen + Slang-Kompilierung)
+# Run full pipeline (UI strings + documentation + Slang compilation)
 python tool/translate_all.py
 
-# Vorschau ohne Dateiänderungen oder Translation-API-Aufrufe
+# Dry run preview without making API calls or modifying files
 python tool/translate_all.py --dry-run
 
-# Nur Flutter-UI-Strings übersetzen
+# Only translate Flutter UI strings
 python tool/translate_all.py --app-only
 
-# Nur Dokumentation übersetzen (mit automatischer Quellsprachen-Erkennung)
+# Only translate documentation (with automatic source language detection)
 python tool/translate_all.py --docs-only
 
-# Dokumentation explizit aus dem Englischen in alle Sprachen übersetzen
+# Translate documentation explicitly using English as source
 python tool/translate_all.py --docs-only --source-lang en
 
-# Nur eine bestimmte Zielsprache übersetzen (z. B. Französisch)
+# Translate only a specific language (e.g. French)
 python tool/translate_all.py --lang fr
 
-# Multithreaded-Übersetzung mit 4 Workern
+# Run with 4 concurrent worker threads
 python tool/translate_all.py --workers 4
 ```
 
-### Тесты для конвейера перевода:
+### Модульные тесты конвейера:
 ```bash
 python test/tool/test_translation_pipeline.py
 ```
 
 ---
 
-## 🚀 Инструмент увеличения версии (`bump_version.py`)
+## 📝 Генератор многоязычных примечаний к выпуску (`translate_release_notes.py`)
 
-Скрипт `bump_version.py` читает и обновляет версию в `pubspec.yaml` по [Semantic Versioning (SemVer)](https://semver.org/) и автоматически увеличивает внутренний номер сборки Flutter (`+<build>`).
+Скрипт `translate_release_notes.py` переводит черновики примечаний к выпуску на все 13 поддерживаемых языков и структурирует их в компактные, свертываемые раскрывающиеся списки GitHub `<details><summary>`:
+- Заголовок вверху (`# PKScope v...`)
+- Очистка списка всех 13 языков, видимых одновременно со значками флагов
+- 100% совместимость с средством обновления внутри приложения PKScope (UpdateHelper.filterReleaseNotes).
 
-### 1. Предварительный просмотр без изменений файлов (`--dry-run`)
-Проверяет текущую версию и показывает, что было бы изменено:
+### Использование:
+```bash
+# 1. Write draft notes in tool/RELEASE_NOTES_DRAFT.md
+# 2. Run the generator:
+python tool/translate_release_notes.py
+
+# Or specify custom input and output paths:
+python tool/translate_release_notes.py my_draft.md -o RELEASE_NOTES.md
+
+# Preview without writing output file (Dry Run):
+python tool/translate_release_notes.py --dry-run
+```
+
+### Тесты:
+```bash
+python test/tool/test_translate_release_notes.py
+```
+
+---
+
+## 🚀 Инструмент Увеличения Версии (`bump_version.py`)
+
+Скрипт `bump_version.py` читает и обновляет версию приложения в `pubspec.yaml` в соответствии с [Семантическим Версионированием (SemVer)](https://semver.org/), автоматически увеличивая внутренний номер сборки Flutter (`+<build>`).
+
+### 1. Пробный запуск / Предварительный просмотр (`--dry-run`)
+Проверяет текущую версию и отображает планируемые изменения без изменения файлов:
 ```bash
 python tool/bump_version.py 1.6.0 --dry-run
 ```
-*Пример вывода:*
-```text
-Current version in pubspec.yaml: 1.5.0+6
-Target version: 1.6.0+7
-[DRY-RUN] pubspec.yaml was not modified.
-Suggested git commands:
-  git add pubspec.yaml
-  git commit -m "chore(release): bump version to 1.6.0+7"
-  git tag -a v1.6.0 -m "Release v1.6.0"
-```
 
-### 2. Повышение версии (номер сборки автоматически +1)
+### 2. Увеличение версии (Авто-инкремент номера сборки)
 ```bash
 python tool/bump_version.py 1.6.0
 ```
-*Обновлено `version: 1.5.0+6` $
-ightarrow$ `version: 1.6.0+7` в `pubspec.yaml`.*
 
-### 3. Присвоение конкретного номера сборки (`--build`)
+### 3. Указание пользовательского номера сборки (`--build`)
 ```bash
 python tool/bump_version.py 1.6.0 --build 10
 ```
-*Устанавливает версию явно на `1.6.0+10`.*
 
-### 4. Автоматическое создание Git-коммита и Git-тега (`--commit` & `--tag`)
+### 4. Автоматическое создание коммита и тега Git (`--commit` & `--tag`)
 ```bash
-# Ändert pubspec.yaml und committet automatisch:
-python tool/bump_version.py 1.6.0 --commit
-
-# Oder direkt inklusive annotiertem Git-Tag:
 python tool/bump_version.py 1.6.0 --commit --tag
 ```
 
-### 5. Выполнение тестов для инструмента Bump
-Логика скрипта обеспечена самостоятельным набором модульных тестов:
+### 5. Запуск модульных тестов для инструмента увеличения версии
 ```bash
 python tool/test_bump_version.py
 ```
@@ -114,8 +124,8 @@ python tool/test_bump_version.py
 
 ## 📊 Покрытие кода (`run_coverage.ps1`)
 
-В Windows/PowerShell измерение покрытия тестов может выполняться следующим образом:
+В Windows/PowerShell покрытие тестов можно измерить с помощью:
 ```powershell
 .\tool\run_coverage.ps1
 ```
-Создаёт файл `coverage/lcov.info` для дальнейшего анализа.
+Это генерирует `coverage/lcov.info` для дальнейшего анализа.

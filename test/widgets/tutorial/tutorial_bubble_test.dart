@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/tutorial_step.dart';
-import 'package:pokevault/widgets/tutorial/tutorial_ui_components.dart';
+import 'package:pkscope/models/tutorial_step.dart';
+import 'package:pkscope/widgets/tutorial/tutorial_ui_components.dart';
 
 void main() {
   group('TutorialBubble Widget Tests', () {

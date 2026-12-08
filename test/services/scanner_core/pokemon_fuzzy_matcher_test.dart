@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/services/scanner_core/engine/ocr_noise_stop_words.dart';
-import 'package:pokevault/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
+import 'package:pkscope/services/scanner_core/engine/ocr_noise_stop_words.dart';
+import 'package:pkscope/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
 
 void main() {
   group('PokemonFuzzyMatcher Tests (TDD & Adversarial OCR Typo Handling)', () {

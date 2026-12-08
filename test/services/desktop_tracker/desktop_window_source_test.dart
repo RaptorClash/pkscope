@@ -1,15 +1,15 @@
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/services/desktop_tracker/desktop_capture_driver.dart';
-import 'package:pokevault/services/desktop_tracker/desktop_ocr_driver.dart';
-import 'package:pokevault/services/desktop_tracker/desktop_window_source.dart';
-import 'package:pokevault/services/desktop_tracker/screen_region.dart';
-import 'package:pokevault/services/desktop_tracker/window_detector.dart';
-import 'package:pokevault/services/desktop_tracker/windows_desktop_bridge.dart';
-import 'package:pokevault/services/scanner_core/media/frame_transition_detector.dart';
-import 'package:pokevault/services/scanner_core/models/scanner_settings.dart';
-import 'package:pokevault/services/scanner_core/source/scanner_source.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_ocr_driver.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_window_source.dart';
+import 'package:pkscope/services/desktop_tracker/screen_region.dart';
+import 'package:pkscope/services/desktop_tracker/window_detector.dart';
+import 'package:pkscope/services/desktop_tracker/windows_desktop_bridge.dart';
+import 'package:pkscope/services/scanner_core/media/frame_transition_detector.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_settings.dart';
+import 'package:pkscope/services/scanner_core/source/scanner_source.dart';
 
 class MockCaptureDriver implements DesktopCaptureDriver {
   int captureCount = 0;

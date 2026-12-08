@@ -1,98 +1,113 @@
-# 🔴 ポケヴォルト
+#🟣PKScope
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](README.de.md) | [🇬🇧 English](../README.md) | [🇫🇷 Français](README.fr.md) | [🇪🇸 Español](README.es.md) | [🇮🇹 Italiano](README.it.md) | **[🇯🇵 日本語](README.ja.md)** | [🇰🇷 한국어](README.ko.md) | [🇨🇳 简体中文](README.zh-hans.md) | [🇹🇼 繁體中文](README.zh-hant.md) | [🇵🇹 Português](README.pt.md) | [🇳🇱 Nederlands](README.nl.md) | [🇵🇱 Polski](README.pl.md) | [🇷🇺 Русский](README.ru.md)
 
-**PokéVault**は、Flutterで開発された、ポケモントレーナー、コレクター、そして色違いポケモンハンター向けの包括的で完全にカスタマイズ可能なアシスタントです。地域別図鑑、全国図鑑、フォーム図鑑、色違い図鑑のどれを計画していても、PokéVaultはあなたの進捗状況を簡単に管理できるようにサポートし、色違い狩りに必要なツールを提供します。
+**PKScope** (以前の *PokéVault*) は、ネイティブ CLI とターミナル UI とともに、Android、Windows、Linux、Web 用の Flutter と Dart で構築されたオフラインファーストのポケモン図鑑、リビング デックス、シャイニー ハント トラッカーです。
 
-__バッジ_ブロック_0__
-__バッジ_ブロック_1__
-__バッジ_ブロック_2__
-__バッジ_ブロック_3__
-__バッジ_ブロック_4__
+[![CI Quality Gate](https://github.com/RaptorClash/pkscope/actions/workflows/ci.yml/badge.svg)](https://github.com/RaptorClash/pkscope/actions/workflows/ci.yml)
+![Flutter](https://img.shields.io/badge/Made%20with-Flutter-02569B?logo=flutter)
+![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart)
+![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20Linux%20%7C%20Web-lightgrey)
+![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)
 
-## ✨ 主な機能
+## ✨ 特徴
 
-* **マルチデックス管理:** さまざまなゲーム、世代、または独自の課題に合わせて必要な数のトラッカーを作成します。
-* **詳細なフォーム追跡:** 地域フォーム、メガ進化、キョダイマックス、特別なフォーム (ポクサン、ビビヨン、アンノーンなど) を完全にサポート。
-* **PC ボックス & リスト ビュー:** クラシックな 30 スロットの「PC ボックス」グリッドまたはシームレスなドラッグ アンド ドロップで検索可能なリスト。
-* **シャイニー トラッキング & ハント カウンター:** 通常のポケモンとシャイニー ポケモンを別々に追跡します。 リアルタイムの確率計算、メソッド選択、フェーズ履歴、AFK 一時停止検出機能を備えた内蔵シャイニー ハント カウンター。
-* **🎖️ Dex コンプリーション カード:** 高解像度の達成証明書、ステータス カード、ポケモン モザイクをデザイン、カスタマイズ、エクスポートして、進捗状況を共有します。
-* **マッチング ボール:** コミュニティが厳選した最高のポケの推奨事項を受け取ります。ボール (通常の * および * 光沢のあるバリアント用)!
-* **📊 高度な捕獲率計算機:** *ポケモンレジェンド: アルセウス* および *ポケモンレジェンド: Z-A* の特別な仕組みを含む、全世代にわたる捕獲確率の正確な計算。
-* **🧬 光沢のある繁殖とルート計算機:** 多段階の繁殖連鎖を計算
-* **📖 詳細な光沢のある狩猟ガイド:** 世代固有の方法 (例: ポケレーダー、DexNav、サンドイッチのレシピ) のステップバイステップの説明。 
-* **🎮 アプリ内操作とショートカットの概要:** プラットフォームに適応したショートカット、マウス コマンドを使用した設定の独自画面
-* **☁️ クラウド同期とオフラインファースト:** 堅牢なローカル SQLite データベースにより 100% オフライン対応。 オプションで、パッチ マージの復元力を備えたプライベート Google ドライブ経由で同期できます。
-* **完全なパーソナライゼーション:** ダーク/ライト モードとカスタマイズ可能なアクセント カラーと背景色をサポートします。
-* **多言語:** 13 か国語で完全に利用可能 (Slang 経由の UI)。 さらに、「pokedex.sqlite」内の 9 の公式フランチャイズ言語に基づいて、ポケモン フランチャイズ言語 (例: 英語または日本語のポケモン名を持つドイツ語の UI) が独立して選択されます。
+* **ポケモン図鑑とリビング図鑑の管理:** あらゆるゲーム、地域、世代、またはカスタム チャレンジのネストされたフォルダーに整理された複数のポケモン図鑑を維持します。
+* **フォームと歴史的なタイプの追跡:** 地域のバリアント、メガシンカ、キョダイマックス、性別の違い、特殊なフォーム (アンノーン、ビビヨン、アルクレミーなど) を、古い地域の世代単位で正確な歴史的なタイプで追跡します。 Dexes.
+* **PC ボックスとリスト ビュー:** ドラッグ アンド ドロップのカスタム ボックス編集とバッチ選択を使用して、30 スロットの PC ボックス グリッドまたは検索可能なリスト ビューでポケモンを整理します。
+* **シャイニー ハントとメソッド ガイド:** 遭遇カウンター、リアルタイム オッズ計算、フェーズ ログ、AFK 対応タイマーを備えたマルチハント ダッシュボードで同時ハントを追跡します。 
+* **計算機とカードの共有:** 世代を超えた捕獲率の計算 (*レジェンド: アルセウス* および *レジェンド: Z-A* を含む)、同上/ベビー パスを備えたマルチステップのシャイニー繁殖チェーン、合法的なモンスター ボールの推奨事項、およびエクスポート可能な高解像度 Dex Completion カード。
+* **ライブ ゲーム トラッキング (OCR およびエミュレータ Lua):** デスクトップ ウィンドウ OCR トラッカー、モバイル カメラ OCR スキャナ (全画面、分割画面、PiP)、またはエミュレータ Lua スクリプトを使用して、遭遇と捕獲を自動的に追跡します。
+* **CLI、ターミナル UI およびローカル ライブ API:** `pkscope` 経由で端末からポケモン図鑑やハントを制御します ( `--json`、REPL `shell`、および XLSX ワークブック エクスポート）または `pkscope-tui`（4 つの視覚スタイル、マウス サポート、オプションのピクセル スプライト、および 13 の言語）。 認証済みの REST/WebSocket API 経由で実行中のデスクトップ GUI にライブ接続するか、オフライン時は SQLite WAL 経由で直接接続します。
+* **オフラインファースト ストレージとクラウド同期:** OTA データベースの増分更新、完全な SQLite/JSON/選択的 Dex バックアップとリカバリ、およびオプションの Google Drive 同期を使用して、`pokedex.sqlite` および `user_data.sqlite` で 100% ローカルで実行します。 フィールド レベルのパッチのマージ。
+* **13 の UI 言語とカスタム テーマ:** 独立したポケモン種言語セレクター (9 つの公式フランチャイズ言語にわたる) とカスタマイズ可能なライト/ダーク カラー テーマを使用して、13 の UI 言語に翻訳されています。
 
 ## 📸 スクリーンショット
 
-| ホーム画面 | PCボックス表示 |
-| :---: | :---: |
-| <img src="../docs/screenshots/de/homescreen/homescreen1.png" width="250"/> | <img src="../docs/screenshots/de/pcboxview/nationaldexboxview.png" width="250"/> <img src="../docs/screenshots/de/pcboxview/nationaldexlistview.png" width="250"/> |
-| **ポケモンの詳細 & マッチングボール** | **図鑑作成 & フィルター** |
-| <img src="../docs/screenshots/de/pokemondetails/pokemondetails.png" width="250"/> | <img src="../docs/screenshots/de/dexcreation/dexcreation1.png" width="250"/> <img src="../docs/screenshots/de/dexcreation/dexcreation2.png" width="250"/> |
+<!-- PKSCOPE:SCREENSHOTS:START -->
 
-## 🚀 初めに (ローカルで実行)
+| ホーム＆フォルダ | PCボックス表示 |
+| :---: | :---: |
+| ![ホーム＆フォルダ](../docs/screenshots/ja/home.webp) | ![PCボックス表示](../docs/screenshots/ja/dex_box.webp) |
+
+| ポケモン詳細 | マルチハント・ダッシュボード |
+| :---: | :---: |
+| ![ポケモン詳細](../docs/screenshots/ja/pokemon_detail.webp) | ![マルチハント・ダッシュボード](../docs/screenshots/ja/shiny_hunts_active.webp) |
+
+| ライブOCRスキャナー | ターミナルUI (pkscope-tui) |
+| :---: | :---: |
+| ![ライブOCRスキャナー](../docs/screenshots/ja/ocr_scanner.webp) | ![ターミナルUI (pkscope-tui)](../docs/screenshots/ja/tui.webp) |
+
+<details>
+<summary>その他の画面 (ボックス編集・リスト表示・図鑑作成・色違いハント・設定)</summary>
+
+| ボックス編集モード | リスト表示 |
+| :---: | :---: |
+| ![ボックス編集モード](../docs/screenshots/ja/dex_edit.webp) | ![リスト表示](../docs/screenshots/ja/dex_list.webp) |
+
+| 図鑑作成＆フィルター | 色違いハント一覧 |
+| :---: | :---: |
+| ![図鑑作成＆フィルター](../docs/screenshots/ja/dex_creation.webp) | ![色違いハント一覧](../docs/screenshots/ja/shiny_hunts_overview.webp) |
+
+| 設定＆同期 |
+| :---: |
+| ![設定＆同期](../docs/screenshots/ja/settings.webp) |
+
+</details>
+
+<!-- PKSCOPE:SCREENSHOTS:END -->
+
+> スクリーンショットは `python tool/generate_screenshots.py` を使用して13言語すべてで再生成できます。
+
+## 🔄 移行メモ (PokéVault → PKScope)
+
+**PokéVault** から **PKScope** への名前変更により、Android パッケージ ID は `com.raptorclash.pkscope` (およびサイドバイサイド開発ビルドの場合は `com.raptorclash.pkscope.dev`) に移動しました。 Android は新しいアプリケーション ID を別のアプリとして扱うため、次のようになります。
+
+1. PKScope は、既存のデータを上書きすることなく、古い PokéVault リリースと一緒にクリーン インストールされます。
+2。 ローカル データを手動で転送するには、PokéVault 設定で SQLite または JSON バックアップを作成し、PKScope.
+3 内で復元します。 Google Drive Cloud Sync は引き続き「pokevault_sync.json」を使用するため、既存のクラウド バックアップはバージョン間で互換性を維持します。
+
+## 🚀 はじめに
 
 ### 前提条件
-* [Flutter SDK](https://docs.flutter.dev/get-started/install)（最新の安定版を推奨）
-* Dart SDK
-* VS Code や Android Studio のような IDE
+* [Flutter SDK](https://docs.flutter.dev/get-started/install) (安定したチャネル)
+* Dart SDK (Flutter にバンドルされている)
+* Python 3.10+ (データベース生成、変換、およびスクリーンショット スクリプト用)
 
-### インストール
-1. リポジトリをクローンする:
-   ```bash
-   git clone https://github.com/RaptorClash/pokevault.git
+###
+1 をセットアップします。 リポジトリのクローンを作成します:
+ ```bash
+   git clone https://github.com/RaptorClash/pkscope.git
+   cd pkscope
    ```
-
-2. ディレクトリに移動する:
-   ```bash
-   cd pokevault
-   ```
-
-3. 依存関係をダウンロードする:
-   ```bash
+2。 Dart & Flutter ワークスペースの依存関係をインストールします:
+ ```bash
    flutter pub get
    ```
-
-4. 外部データのダウンロードとサブモジュールの初期化:
-   データベースに必要な最新のデータリポジトリとウィキをダウンロードします:
-   ```bash
-   python3 update_data.py
+3。 *(オプション)* バンドルされている `assets/db/pokedex.sqlite` 参照データベースを再構築します:
+ ```bash
+   python update_data.py
+   python tool/data_pipeline/run_pipeline.py
    ```
-
-5. SQLiteデータベースの生成と最適化:
-   *PokéVaultはポケモンの基本データ用に事前コンパイルされたSQLiteデータベースを必要とします。* 
-   オールインワンのパイプラインスクリプトを実行して、`assets/db/pokedex.sqlite` を1つのコマンドで生成および最適化します:
-   ```bash
-   python3 tool/data_pipeline/run_pipeline.py
-   ```
-   *(外部Webダンプをすでに持っていてデータベースだけ再構築したい場合は、`--skip-download` を使用して実行できます。)*
-
-6. アプリを起動:
-   ```bash
+ *(ローカル Web ダンプがすでに存在する場合は `--skip-download` を渡します。)*
+4。 アプリを実行します:
+ ```bash
    flutter run
    ```
 
-## 🛠️ ビルドを作成
+## 🛠️ アプリを構築する
 
-リリースビルドを作成するには、次のいずれかのコマンドを使用してください:
-
-**Android (APK):**
+**Android (APK — 本番環境および並行開発):**
 ```bash
-flutter build apk --release
+flutter build apk --flavor prod --release   # Package: com.raptorclash.pkscope
+flutter build apk --flavor dev --release    # Package: com.raptorclash.pkscope.dev (PKScope Dev)
 ```
 
-**Windows:**
+**Windows / Linux / Web:**
 ```bash
 flutter build windows --release
-```
-
-**Linux:**
-```bash
 flutter build linux --release
+flutter build web --release
 ```
 
 **Linux アプリイメージ:**
@@ -100,33 +115,30 @@ flutter build linux --release
 appimage-builder --recipe AppImageBuilder.yml
 ```
 
-**ウェブ:**
+**CLI および TUI バイナリ:**
 ```bash
-flutter build web --release
+dart compile exe packages/pkscope_cli/bin/pkscope.dart -o pkscope.exe
+dart compile exe packages/pkscope_tui/bin/pkscope_tui.dart -o pkscope-tui.exe
 ```
 
 ## 📚 アーキテクチャとドキュメント
-* [アーキテクチャ ガイド (`ARCHITECTURE.md`)](ARCHITECTURE.ja.md): システム アーキテクチャ、プロバイダーの状態管理、DAO 永続モデル、Google ドライブ同期コーディネーター、翻訳ブリッジの分離、およびテスト品質ゲートの詳細な概要。
-* [Git ブランチとリリース パイプライン(`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.ja.md): 公式 Git ブランチ モデル、ブランチ保護ルール、マルチプラットフォーム ビルド (Android APK、Windows Zip、Linux AppImage/tar.gz) および自動ベータ プレリリース。
-* [v1.7.0 ロードマップ:言語拡張 (`docs/plans/v1_7_0_the_language_expansion.md`)](../docs/plans/v1_7_0_the_language_expansion.md): 分離言語、ローカル REST サーバー、マルチエミュレーター トラッキング、デスクトップ OCR、およびモバイル カメラ スキャナーの完全な技術仕様。
-* [データベース生成パイプライン] (`tool/data_pipeline/locales/README.de.md`)](../tool/data_pipeline/locales/README.de.md): オフライン PokeAPI データの準備、スクレイパー、マッチング ボールのインポート、インデックス、データベースのコンパイルに関するドキュメント。
-* [開発者およびリリース ツール] (`tool/locales/README.de.md`)](../tool/locales/README.de.md): 自動リリース バージョン管理 (`bump_version.py`)、テスト スイート、コード カバレッジ、および変換パイプライン (`translate_all.py`)。
+* [アーキテクチャ ガイド (`ARCHITECTURE.md`)](ARCHITECTURE.ja.md): 状態管理 (プロバイダー)、SQLite 永続性と移行、Google ドライブのパッチマージ同期、品質ゲート。
+* [CLI、TUI およびローカル ライブ API ガイド] (`docs/CLI_AND_API.md`)](docs/CLI_AND_API.md): セキュリティ モデル、CLI コマンド (`pkscope`)、TUI ナビゲーションとスタイル (`pkscope-tui`)、および REST/WebSocket エンドポイント。
+* [Lua エミュレータ トラッカー ガイド] (`docs/LUA_TRACKER_GUIDE.md`)](docs/LUA_TRACKER_GUIDE.md): mGBA / BizHawk / DeSmuME スクリプトを PKScope に接続する.
+* [Git ワークフローとリリース パイプライン (`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.ja.md): 3 ブランチ フロー (`main`、`release/*`、`feature/*`)、CI チェック、およびマルチプラットフォーム リリース アーティファクト。
+* [データベース ジェネレーター パイプライン (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.ja.md): オフライン PokéAPI 解析、スクレイパー、インデックス、および SQLite 検証。
+* [開発者およびリリース ツール (`tool/README.md`)](../tool/locales/README.ja.md): バージョン バンピング (`bump_version.py`)、翻訳同期 (`translate_all.py`)、およびスクリーンショットの自動化 (`generate_screenshots.py`)。
 
-## 🤝 データを補完する（コミュニティ貢献）
-場所が足りない、またはマッチングボールが合わない場合は、`tool/data_pipeline/` ディレクトリ内の JSON ファイル（存在する場合）にこれらのデータを補完するか、直接 Issues/Pull Requests を通じて貢献できます。
+## 🤝 投稿
+エンカウントの場所の欠落、履歴タイプの間違い、またはマッチング ボールの修正は、問題またはプル リクエストを通じていつでも歓迎されます。 コードを変更する場合は、[`AGENTS.md`](../AGENTS.md) のリポジトリ ワークフローに従い、`flutter test` と `flutter Analysis` が警告なしでパスすることを確認してください。
 
-コード、機能、またはバグ修正を提供したい場合は、`.github/ISSUE_TEMPLATE` フォルダ内の対応する Issue テンプレートを使用し、自分の機能ブランチでプルリクエストを開いてください。
+## 🙏 クレジットとデータ ソース
+* [PokéAPI](https://pokeapi.co/): ポケモンの基本データ、種名、フォーム、アートワーク アセット。
+* [Living Dex コミュニティ リソース](https://drive.google.com/drive/folders/1jgopfeGuNA8oJX6mnyearpnNti4a8W-v): Regional Living Dex 注文の参照。
+* [マッチング ボール ガイド](https://docs.google.com/spreadsheets/d/1bvIx7Q2Lxp7efHRrUh48WkuwirNlKardwSHVz_R8kA0/edit?gid=877479959#gid=877479959): 厳選されたマッチング ボール 推奨事項。
+* [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate): 捕獲率と繁殖メカニズムの公式。
 
-## 🙏 謝辞と情報源
-このアプリは、コミュニティの素晴らしいリソースがなければ実現できませんでした：
-*   [PokeAPI](https://pokeapi.co/): 基本データと公式アートワーク。
-*   [Living Dex Inspiration](https://drive.google.com/drive/folders/1jgopfeGuNA8oJX6mnYearpnNti4a8W-v): コミュニティのGoogleスプレッドシートをトラッカーベースとして使用。
-*   [Matching Balls Guide](https://docs.google.com/spreadsheets/d/1bvIx7Q2Lxp7efHRrUh48WkuwirNlKardwSHVz_R8kA0/edit?gid=877479959#gid=877479959): 完璧なポケモンボールのためのコミュニティキュレーションされたExcel表。
-*   [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate): 捕獲率の仕組み。
-*   [Google Gemini](https://gemini.google.com): プログラミングとリファクタリングでのAIアシスタント。
-* そしてその他多数!
+## 📄 License
+ [GNU General Public License v3.0 (GPL-3.0)](../LICENSE) に基づいてライセンスされています。
 
-## 📄 ライセンス
-このプロジェクトは [GNU 一般公衆利用許諾契約書 v3.0 (GPL-3.0)](../LICENSE) の下でライセンスされています。
-
-**免責事項:** ポケモンおよび関連するすべての名前は、任天堂、クリーチャーズ株式会社、ゲームフリーク株式会社の商標および©です。これは無料の非商業的ファンプロジェクトであり、任天堂とは一切関係がなく、任天堂によってサポートもスポンサーもされていません。
+**免責事項:** ポケモンおよび関連するすべての名前は、任天堂、Creatures Inc.、および GAME FREAK inc.の商標です。 PKScope は独立した非営利のファン プロジェクトであり、任天堂と提携または承認されていません。

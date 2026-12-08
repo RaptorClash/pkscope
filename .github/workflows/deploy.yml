@@ -26,8 +26,8 @@ jobs:
         run: flutter pub get
 
       - name: Build Web App
-        # Die base-href sagt Flutter, dass die App unter /pokevault/ läuft
-        run: flutter build web --base-href "/pokevault/"
+        # Die base-href sagt Flutter, dass die App unter /pkscope/ läuft
+        run: flutter build web --base-href "/pkscope/"
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4

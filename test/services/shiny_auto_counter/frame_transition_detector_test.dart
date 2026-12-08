@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/services/desktop_tracker/desktop_capture_driver.dart';
-import 'package:pokevault/services/scanner_core/media/frame_transition_detector.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
+import 'package:pkscope/services/scanner_core/media/frame_transition_detector.dart';
 
 CapturedFrame _solidBgraFrame({
   required int width,

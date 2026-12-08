@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:pokevault/screens/dex/box_edit_screen.dart';
+import 'package:pkscope/screens/dex/box_edit_screen.dart';
 import 'helpers/e2e_test_helper.dart';
 
 void main() {

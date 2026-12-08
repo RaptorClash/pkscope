@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/screens/desktop_tracker/widgets/floating_overlay_hud.dart';
-import 'package:pokevault/services/scanner_core/models/scanner_event.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/screens/desktop_tracker/widgets/floating_overlay_hud.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_event.dart';
 
 void main() {
   group('FloatingOverlayHud Widget Tests (TDD)', () {
@@ -15,7 +15,7 @@ void main() {
         ),
       );
 
-      expect(find.text('PokéVault HUD'), findsOneWidget);
+      expect(find.text('PKScope HUD'), findsOneWidget);
       expect(find.textContaining('Warte auf Spiel'), findsOneWidget);
     });
 

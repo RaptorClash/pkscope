@@ -134,7 +134,7 @@ jobs:
           if ! gh release view data-latest >/dev/null 2>&1; then
             gh release create data-latest \
               --title "Pokédex Database (Rolling OTA)" \
-              --notes "Automated weekly Pokédex reference database snapshots for PokéVault OTA updates. Do not treat as an app release." \
+              --notes "Automated weekly Pokédex reference database snapshots for PKScope OTA updates. Do not treat as an app release." \
               --latest=false
           fi
 
@@ -197,7 +197,7 @@ jobs:
 
           cp dist_db/manifest.json "$STATUS_DIR/repo/manifest.json"
           {
-            echo "# PokéVault OTA Database Status"
+            echo "# PKScope OTA Database Status"
             echo ""
             echo "Latest version: ${VERSION}"
             echo "Content hash: \`${CONTENT_HASH}\`"

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pokevault/services/google_drive_sync_service.dart';
+import 'package:pkscope/services/google_drive_sync_service.dart';
 
 void main() {
   group('GoogleDriveSyncService Tests', () {

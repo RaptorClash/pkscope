@@ -14,7 +14,7 @@ class WebTesseractResult {
   });
 }
 
-/// Abstraction over `window.pokevaultWebOcr` so [WebTesseractOcrDriver] is testable on VM.
+/// Abstraction over `window.pkscopeWebOcr` so [WebTesseractOcrDriver] is testable on VM.
 abstract class WebTesseractDelegate {
   Future<WebTesseractResult> recognizeRgba({
     required Uint8List rgbaBytes,

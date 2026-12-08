@@ -39,7 +39,7 @@ class BreadcrumbBar extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               const Text(
-                'PokeVault',
+                'PKScope',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
               ),
             ],

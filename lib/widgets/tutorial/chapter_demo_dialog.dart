@@ -548,7 +548,7 @@ class _ChapterDemoDialogState extends State<ChapterDemoDialog> {
             Icon(widget.chapter.icon, size: 24, color: theme.colorScheme.primary),
             const SizedBox(width: 10),
             Text(
-              'PokéVault Guide & Demo',
+              'PKScope Guide & Demo',
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.colorScheme.primary),
             ),
           ],

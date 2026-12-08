@@ -1,8 +1,8 @@
-# 🛠️ PokéVault 開発者・メンテナンスツール
+# 🛠️ PKScope 開発者およびメンテナンス ツール
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](README.de.md) | [🇬🇧 English](../README.md) | [🇫🇷 Français](README.fr.md) | [🇪🇸 Español](README.es.md) | [🇮🇹 Italiano](README.it.md) | **[🇯🇵 日本語](README.ja.md)** | [🇰🇷 한국어](README.ko.md) | [🇨🇳 简体中文](README.zh-hans.md) | [🇹🇼 繁體中文](README.zh-hant.md) | [🇵🇹 Português](README.pt.md) | [🇳🇱 Nederlands](README.nl.md) | [🇵🇱 Polski](README.pl.md) | [🇷🇺 Русский](README.ru.md)
 
-このディレクトリには、開発、テストカバレッジ、翻訳パイプライン、データパイプライン、リリース管理のための補助スクリプトと自動化が含まれています。
+このディレクトリには、開発、テスト カバレッジ測定、オフライン データ パイプライン、ローカリゼーション、リリース ノート生成、およびリリース管理のためのユーティリティ スクリプトと自動化ツールが含まれています。
 
 ---
 
@@ -10,111 +10,122 @@
 
 | スクリプト / ツール | 言語 | 説明 |
 | :--- | :--- | :--- |
-| [`bump_version.py`](../bump_version.py) | Python 3 | `pubspec.yaml` と Git リリースのための自動バージョン＆ビルド管理 |
-| [`test_bump_version.py`](../test_bump_version.py) | Python 3 | `bump_version.py` のユニットテストスイート（SemVer検証、正規表現、CLIフラグ） |
-| [`translate_all.py`](../translate_all.py) | Python 3 | UI文字列、スラングクラスおよびドキュメントのための完全自動マルチエンジン翻訳パイプライン |
-| [`run_coverage.ps1`](../run_coverage.ps1) | PowerShell | コードカバレッジ付きでテストを実行し、LCOVレポートを生成 |
-| [`data_pipeline/`](../data_pipeline/locales/README.ja.md) | Python 3 | `pokedex.sqlite` のためのスクレイパー、JSONインポートおよびSQLiteコンパイル |
+| [`bump_version.py`](../bump_version.py) | Python3 | 「pubspec.yaml」および Git リリースのバージョンとビルド番号の自動管理。 |
+| [`test_bump_version.py`](../test_bump_version.py) | Python3 | `bump_version.py` の単体テスト スイート (SemVer 検証、正規表現一致、CLI フラグ)。 |
+| [`translate_all.py`](../translate_all.py) | Python3 | 「locales/」内の UI 文字列、Slang クラス、ドキュメント用の自動マルチエンジン翻訳パイプライン。 |
+| [`translate_release_notes.py`](../translate_release_notes.py) | Python3 | きれいに折りたためる `<details>` ドロップダウンにフォーマットされた GitHub リリース ノートを 13 言語すべてで生成します。 |
+| [`run_coverage.ps1`](../run_coverage.ps1) | パワーシェル | コード カバレッジを有効にしてテストを実行し、LCOV レポートを生成します。 |
+| [`data_pipeline/`](../data_pipeline/locales/README.ja.md) | Python3 | スクレイパー、JSON インポート、および `pokedex.sqlite` の SQLite コンパイル パイプライン。 |
 
 ---
 
 ## 🌐 自動翻訳パイプライン (`translate_all.py`)
 
-スクリプト `translate_all.py` は、すべてのアプリ文字列（`lib/i18n/strings_*.i18n.json`）を同期して翻訳し、Dart 言語登録（`lib/i18n/language_registry.g.dart`）を生成し、Slang をコンパイルし、すべてのプロジェクト文書を専用の `locales/` サブフォルダに翻訳します。
+`translate_all.py` スクリプトは、すべてのアプリケーション文字列 (`lib/i18n/strings_*.i18n.json`) を同期および翻訳し、Dart 言語レジストリ (`lib/i18n/ language_registry.g.dart`) を生成し、Slang クラスをコンパイルし、マークダウン ドキュメントを構造化された `locales/` サブディレクトリに変換します。
 
 ### 主な機能:
-* **無料のマルチエンジン カスケード**: 必須の API キーなしで Bing $\rightarrow$ Google $\rightarrow$ MyMemory を使用します。
-* **オプションの DeepL サポート**: 環境変数 `DEEPL_API_KEY` が設定されている場合、DeepL が優先的に使用されます。
-* **構文とプレースホルダーの保護**:スラング パラメータ (`{name}`、`{count}`)、ICU 複数構造 (`{count, plural, ...}`)、および改行 (`\n`) を誤変換から保護します。
-* **アンチポイズニング付き MD5 ハッシュ キャッシュ**: 翻訳は永続的にキャッシュされた `tool/.translation_cache.json` に保存されます。 間違った同一の戻り値は有効なものとしてキャッシュされません。
-* **リクエストのバッチ処理**: HTTP リクエストを最小限に抑え、レート制限 (HTTP 429) を回避するために、文字列を 30 個のブロックで結合します。
-* **柔軟なソース言語と自動検出 (`--source-lang`)**: 英語またはドイツ語の README が最後に編集されたかどうかを自動的に検出 (`auto`)、またはソースの手動強制を許可します。 language.
-* **マークダウン リンクとナビゲーションの書き換え**: `locales/` サブフォルダーとメイン ディレクトリ間のリンクを自動的に調整し、ドキュメントの先頭に言語バーを生成します。
+* **無料マルチエンジン カスケード**: 有料 API キーを必要とせずに、Bing $\rightarrow$ Google $\rightarrow$ MyMemory に自動的にフォールバックします。
+* **オプションの DeepL サポート**: `DEEPL_API_KEY` 環境変数が設定されている場合、DeepL がプライマリ エンジンとして使用されます。
+* **構文とプレースホルダー 保護**: Slang パラメータ (`{name}`、`{count}`)、ICU 複数ブロック (`{count, plural, ...}`)、および改行 (`\n`) を安全にマスクするため、翻訳 API がランタイム補間を破壊しません。
+* **アンチポイズニングを備えた MD5 キャッシュ**: 翻訳を保持します。 `tool/.translation_cache.json`。 失敗した/変更されていないソース テキストは、有効なターゲット翻訳としてキャッシュされることはありません。
+* **リクエストのバッチ処理**: HTTP リクエストを最小限に抑え、レート制限 (HTTP 429) を回避するために、文字列を区切り文字で区切られたチャンク (デフォルト: 30) にグループ化します。
+* **柔軟なソース言語と自動検出 (`--source-lang`)**: 英語または英語からの翻訳をサポートします。 
+* **マークダウン リンクとナビゲーションの書き換え**: `locales/` サブディレクトリと親フォルダー間の相対リンクを自動的に調整し、トップ言語ナビゲーション スイッチャーを構築します。
 
-### 重要なCLIコマンド:
+### 一般的な CLI コマンド:
 ```bash
-# Gesamte Pipeline ausführen (UI-Strings + Dokumentationen + Slang-Kompilierung)
+# Run full pipeline (UI strings + documentation + Slang compilation)
 python tool/translate_all.py
 
-# Vorschau ohne Dateiänderungen oder Translation-API-Aufrufe
+# Dry run preview without making API calls or modifying files
 python tool/translate_all.py --dry-run
 
-# Nur Flutter-UI-Strings übersetzen
+# Only translate Flutter UI strings
 python tool/translate_all.py --app-only
 
-# Nur Dokumentation übersetzen (mit automatischer Quellsprachen-Erkennung)
+# Only translate documentation (with automatic source language detection)
 python tool/translate_all.py --docs-only
 
-# Dokumentation explizit aus dem Englischen in alle Sprachen übersetzen
+# Translate documentation explicitly using English as source
 python tool/translate_all.py --docs-only --source-lang en
 
-# Nur eine bestimmte Zielsprache übersetzen (z. B. Französisch)
+# Translate only a specific language (e.g. French)
 python tool/translate_all.py --lang fr
 
-# Multithreaded-Übersetzung mit 4 Workern
+# Run with 4 concurrent worker threads
 python tool/translate_all.py --workers 4
 ```
 
-### 翻訳パイプラインのテスト:
+### パイプライン単体テスト:
 ```bash
 python test/tool/test_translation_pipeline.py
 ```
 
 ---
 
-## 🚀 リリースバンプツール（`bump_version.py`）
+## 📝 多言語リリースノート ジェネレーター (`translate_release_notes.py`)
 
-スクリプト `bump_version.py` は `pubspec.yaml` のバージョンを [セマンティックバージョニング (SemVer)](https://semver.org/) に従って読み取り、更新し、内部の Flutter ビルド番号 (`+<build>`) を自動的にインクリメントします。
+「translate_release_notes.py」スクリプトは、リリース ノートのドラフトをサポートされている 13 言語すべてに翻訳し、コンパクトで折りたたみ可能な GitHub `<details><summary>` ドロップダウンに構造化します。
+- 上部のタイトル (`# PKScope v...`)
+- フラグ アイコンで一度に表示される 13 言語すべてのクリーンなリスト
+- PKScope のアプリ内アップデーター (`UpdateHelper.filterReleaseNotes`) と 100% 互換性があります。
 
-### 1. ファイル変更なしでのプレビュー (`--dry-run`)
-現在のバージョンを確認し、何が変更されるかを表示します:
+### 使用法:
+```bash
+# 1. Write draft notes in tool/RELEASE_NOTES_DRAFT.md
+# 2. Run the generator:
+python tool/translate_release_notes.py
+
+# Or specify custom input and output paths:
+python tool/translate_release_notes.py my_draft.md -o RELEASE_NOTES.md
+
+# Preview without writing output file (Dry Run):
+python tool/translate_release_notes.py --dry-run
+```
+
+### テスト:
+```bash
+python test/tool/test_translate_release_notes.py
+```
+
+---
+
+## 🚀 リリースバンプツール (`bump_version.py`)
+
+`bump_version.py` スクリプトは `pubspec.yaml` のアプリケーションバージョンを読み取り、[Semantic Versioning (SemVer)](https://semver.org/) に従って更新し、Flutter の内部ビルド番号 (`+<build>`) を自動でインクリメントします。
+
+### 1. ドライラン / プレビュー (`--dry-run`)
+ファイルを変更せずに、現在のバージョンを確認し、予定されている変更を表示します:
 ```bash
 python tool/bump_version.py 1.6.0 --dry-run
 ```
-*出力例:*
-```text
-Current version in pubspec.yaml: 1.5.0+6
-Target version: 1.6.0+7
-[DRY-RUN] pubspec.yaml was not modified.
-Suggested git commands:
-  git add pubspec.yaml
-  git commit -m "chore(release): bump version to 1.6.0+7"
-  git tag -a v1.6.0 -m "Release v1.6.0"
-```
 
-### 2. バージョンを上げる（ビルド番号自動 +1）
+### 2. バージョンのバンプ（ビルド番号自動インクリメント）
 ```bash
 python tool/bump_version.py 1.6.0
 ```
-*`pubspec.yaml` の `version: 1.5.0+6` を `version: 1.6.0+7` に更新しました。*
 
-### 3. 特定のビルド番号を指定する (`--build`)
+### 3. カスタムビルド番号の指定 (`--build`)
 ```bash
 python tool/bump_version.py 1.6.0 --build 10
 ```
-*バージョンを明示的に `1.6.0+10` に設定します。*
 
-### 4. 自動でGitコミットとGitタグを作成する（`--commit` & `--tag`）
+### 4. Git コミット＆タグを自動作成 (`--commit` & `--tag`)
 ```bash
-# Ändert pubspec.yaml und committet automatisch:
-python tool/bump_version.py 1.6.0 --commit
-
-# Oder direkt inklusive annotiertem Git-Tag:
 python tool/bump_version.py 1.6.0 --commit --tag
 ```
 
-### 5. Bumpツールのテストを実行する
-スクリプトのロジックは、独立したユニットテストスイートによって保証されています：
+### 5. バンプツールのユニットテストの実行
 ```bash
 python tool/test_bump_version.py
 ```
 
 ---
 
-## 📊 コードカバレッジ（`run_coverage.ps1`）
+## 📊 コードカバレッジ (`run_coverage.ps1`)
 
-Windows/PowerShellでは、テストカバレッジは以下のように測定できます:
+Windows/PowerShell では、テストカバレッジを次のように測定できます:
 ```powershell
 .\tool\run_coverage.ps1
 ```
-追加の評価のために `coverage/lcov.info` ファイルを生成します.
+これにより、さらなる分析のために `coverage/lcov.info` が生成されます.

@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/models/dex_import_export_models.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/screens/home/widgets/import_dex_preview_dialog.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/models/dex_import_export_models.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/screens/home/widgets/import_dex_preview_dialog.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

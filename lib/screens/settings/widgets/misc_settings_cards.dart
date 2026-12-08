@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pokevault_core/pokevault_core.dart'
+import 'package:pkscope_core/pkscope_core.dart'
     show DbUpdateException, DbUpdateLocalState, DatabaseUpdateService;
 import 'package:provider/provider.dart';
 import '../../../../i18n/strings.g.dart';
@@ -1007,7 +1007,7 @@ class CommunityCard extends StatelessWidget {
                 subtitle: Text(t.report_issue_sub),
                 trailing: const Icon(Icons.open_in_new, size: 16),
                 onTap: () => SettingsHelper.launchURL(
-                  'https://github.com/raptorclash/pokevault/issues/new/choose',
+                  'https://github.com/RaptorClash/pkscope/issues/new/choose',
                 ),
               ),
               const Divider(height: 1),
@@ -1017,7 +1017,7 @@ class CommunityCard extends StatelessWidget {
                 subtitle: Text(t.contribute_sub),
                 trailing: const Icon(Icons.open_in_new, size: 16),
                 onTap: () => SettingsHelper.launchURL(
-                  'https://github.com/raptorclash/pokevault',
+                  'https://github.com/RaptorClash/pkscope',
                 ),
               ),
             ],

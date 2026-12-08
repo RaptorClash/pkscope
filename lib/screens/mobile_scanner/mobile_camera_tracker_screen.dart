@@ -48,6 +48,7 @@ class MobileCameraTrackerScreen extends StatefulWidget {
   final Future<CapturedFrame?> Function()? photoFramePicker;
   final bool initialSplitView;
   final List<CameraDescription>? availableCamerasOverride;
+  final Uint8List? staticPreviewBytes;
 
   const MobileCameraTrackerScreen({
     super.key,
@@ -59,6 +60,7 @@ class MobileCameraTrackerScreen extends StatefulWidget {
     this.photoFramePicker,
     this.initialSplitView = false,
     this.availableCamerasOverride,
+    this.staticPreviewBytes,
   });
 
   @override
@@ -937,6 +939,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
       supportsTorchControl: _hardwareController.supportsTorchControl,
       torchEnabled: _hardwareController.torchEnabled,
       cameraCount: _hardwareController.cameras.length,
+      staticPreviewBytes: widget.staticPreviewBytes,
       onRegionsChanged: _updateRegions,
       onTapCameraFocus: _hardwareController.handleTapCameraFocus,
       onRetryCamera: () => unawaited(_hardwareController.initHardwareCamera()),

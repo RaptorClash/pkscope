@@ -32,6 +32,7 @@ class MobileCameraViewport extends StatelessWidget {
   final VoidCallback onToggleTorch;
   final VoidCallback onSwitchCamera;
   final VoidCallback onTriggerManualScan;
+  final Uint8List? staticPreviewBytes;
 
   const MobileCameraViewport({
     super.key,
@@ -58,6 +59,7 @@ class MobileCameraViewport extends StatelessWidget {
     required this.onToggleTorch,
     required this.onSwitchCamera,
     required this.onTriggerManualScan,
+    this.staticPreviewBytes,
   });
 
   @override
@@ -206,6 +208,21 @@ class MobileCameraViewport extends StatelessWidget {
       onRegionsChanged: onRegionsChanged,
       onTapCameraFocus: onTapCameraFocus,
     );
+
+    if (staticPreviewBytes != null) {
+      return Center(
+        child: AspectRatio(
+          aspectRatio: aspect ?? 16 / 9,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.memory(staticPreviewBytes!, fit: BoxFit.cover),
+              overlay,
+            ],
+          ),
+        ),
+      );
+    }
 
     if (hasLiveCtrl) {
       return Center(

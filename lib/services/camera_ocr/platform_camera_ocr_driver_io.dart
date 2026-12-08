@@ -111,7 +111,7 @@ class MacosVisionOcrDriver
   String? lastDiagnosticHint;
 
   MacosVisionOcrDriver({
-    this.channel = const MethodChannel('pokevault/macos_vision_ocr'),
+    this.channel = const MethodChannel('pkscope/macos_vision_ocr'),
     String? initialLanguageTag,
     OcrPreprocessProfile initialPreprocessProfile =
         OcrPreprocessProfile.cameraDisplay,

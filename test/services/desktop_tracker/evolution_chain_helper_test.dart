@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/services/desktop_tracker/evolution_chain_helper.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/services/desktop_tracker/evolution_chain_helper.dart';
 
 Pokemon _dummyPokemon(int id, String deName, String enName, {int chainId = 100}) {
   return Pokemon(

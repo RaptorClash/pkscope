@@ -1,4 +1,4 @@
-# Guía de canalización de lanzamiento y modelo de ramificación de PokéVault Git
+# Guía de canalización de lanzamiento y modelo de ramificación de PKScope Git
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](GIT_WORKFLOW_AND_RELEASES.de.md) | [🇬🇧 English](../GIT_WORKFLOW_AND_RELEASES.md) | [🇫🇷 Français](GIT_WORKFLOW_AND_RELEASES.fr.md) | **[🇪🇸 Español](GIT_WORKFLOW_AND_RELEASES.es.md)** | [🇮🇹 Italiano](GIT_WORKFLOW_AND_RELEASES.it.md) | [🇯🇵 日本語](GIT_WORKFLOW_AND_RELEASES.ja.md) | [🇰🇷 한국어](GIT_WORKFLOW_AND_RELEASES.ko.md) | [🇨🇳 简体中文](GIT_WORKFLOW_AND_RELEASES.zh-hans.md) | [🇹🇼 繁體中文](GIT_WORKFLOW_AND_RELEASES.zh-hant.md) | [🇵🇹 Português](GIT_WORKFLOW_AND_RELEASES.pt.md) | [🇳🇱 Nederlands](GIT_WORKFLOW_AND_RELEASES.nl.md) | [🇵🇱 Polski](GIT_WORKFLOW_AND_RELEASES.pl.md) | [🇷🇺 Русский](GIT_WORKFLOW_AND_RELEASES.ru.md)
 
@@ -8,7 +8,7 @@ Este documento describe el modelo de bifurcación oficial de Git, las reglas de 
 
 ## 1. El modelo de ramificación
 
-PokéVault utiliza una **Estrategia de ramificación de lanzamiento** estructurada:
+PKScope utiliza una **Estrategia de ramificación de lanzamiento** estructurada:
 
 ```mermaid
 gitGraph
@@ -129,15 +129,14 @@ Una vez que una o más funciones se hayan integrado en `release/1.7.0` y necesit
 
 3. **Compilación automatizada en acciones de GitHub**:
  El flujo de trabajo `.github/workflows/release.yml` se inicia automáticamente en los ejecutores de GitHub y compila los 4 paquetes:
- - 📱 `PokeVault_V<versión>.apk`
- - 💻 `PokeVault_V<versión>_Windows.zip`
- - 🐧 `PokeVault_V<versión>.AppImage`
- - 📦 `PokeVault_V<versión>.tar.gz`
+ - 📱 `PKScope_V<versión>.apk` (creado a partir del tipo `prod` de Android; use `flutter build apk --flavor dev --release` para paralelo `PKScope Dev` prueba de dispositivo)
+ - 💻 `PKScope_V<versión>_Windows.zip` & `PKScope_CLI_TUI_V<versión>_Windows.zip`
+ - 🐧 `PKScope_V<versión>.AppImage`, `PKScope_V<versión>.tar.gz` & `PKScope_CLI_TUI_V<versión>_Linux.tar.gz`
 
 4. **Prelanzamiento automatizado de GitHub**:
  - Debido a que la etiqueta contiene `-beta`, GitHub marca automáticamente el lanzamiento como **Prelanzamiento**.
- - Los evaluadores pueden descargar los paquetes de instalación integrados directamente en **Lanzamientos**.
- - El actualizador integrado en la aplicación de PokéVault (`UpdateHelper`) detecta la extensión de archivo apropiada para cada sistema operativo.
+ - Los evaluadores pueden descargar los paquetes de instalación integrados directamente en **Versiones**.
+ - El actualizador integrado en la aplicación de PKScope (`UpdateHelper`) detecta la extensión de archivo apropiada para cada sistema operativo.
 
 ### Método B: manualmente a través de GitHub Web UI
 1. En el repositorio de GitHub, navegue hasta **Acciones** $\rightarrow$ **Crear y lanzar paquetes multiplataforma**.
@@ -163,11 +162,14 @@ Cuando se completen todas las pruebas beta y la versión 1.7.0 esté lista para 
  - CI Quality Gate se ejecuta y pasa.
  - Fusiona el PR.
 
-3. **Lanzamiento totalmente automatizado a través de acciones de GitHub**:
+3. **Lanzamiento completamente automatizado a través de acciones de GitHub**:
  - El envío a `main` activa automáticamente `.github/workflows/release.yml`.
- - El extractor de metadatos de lanzamiento (`tool/extract_release_info.py`) extrae:
- - El **Título de lanzamiento** de las comillas en la primera línea de `RELEASE_NOTES.md` (por ejemplo, `The Language Expansion`).
+ - **Evaluación de puerta de lanzamiento**: el flujo de trabajo verifica si ya existe una etiqueta git para `v<versión>`.
+ - Si la etiqueta existe (por ejemplo, de una versión anterior o de una documentación push `main`), la compilación se omite en ~5 segundos sin sobrescribir las versiones existentes.
+ - Si la etiqueta es nueva, la compilación multiplataforma continúa automáticamente.
+ - El extractor de metadatos de la versión (`tool/extract_release_info.py`) extrae:
+ - El **Título de la versión** de las comillas en la primera línea de `RELEASE_NOTES.md` (p. ej. `The Language Expansion`).
  - La **Etiqueta de versión** de `pubspec.yaml` (por ejemplo, `v1.7.0`).
- - El texto completo en varios idiomas de `RELEASE_NOTES.md` como cuerpo de la versión de GitHub.
- - Los 4 paquetes binarios (Android APK, Windows Zip, Linux Tar.gz y AppImage) se crean y publican como la **Última versión estable** oficial.
+ - El texto completo en varios idiomas de `RELEASE_NOTES.md` como cuerpo de lanzamiento de GitHub.
+ - Los 4 paquetes binarios (Android APK, Windows Zip, Linux Tar.gz y AppImage) se construyen y publican como la **Última versión estable oficial**.
  - Inmediatamente después de la creación de la versión, `deploy.yml` implementa la nueva aplicación web en GitHub Pages.

@@ -1,180 +1,167 @@
-# PokéVault 数据库生成管道 (`tool/data_pipeline/`)
+# PKScope 数据库生成管道（`tool/data_pipeline/`）
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](README.de.md) | [🇬🇧 English](../README.md) | [🇫🇷 Français](README.fr.md) | [🇪🇸 Español](README.es.md) | [🇮🇹 Italiano](README.it.md) | [🇯🇵 日本語](README.ja.md) | [🇰🇷 한국어](README.ko.md) | **[🇨🇳 简体中文](README.zh-hans.md)** | [🇹🇼 繁體中文](README.zh-hant.md) | [🇵🇹 Português](README.pt.md) | [🇳🇱 Nederlands](README.nl.md) | [🇵🇱 Polski](README.pl.md) | [🇷🇺 Русский](README.ru.md)
 
-该目录包含用于为 PokéVault 创建和优化 SQLite 参考数据库 `assets/db/pokedex.sqlite` 的完整离线数据管道。
+此目录包含完整的离线数据管道，用于生成和优化 PKScope 的 SQLite 参考数据库 `assets/db/pokedex.sqlite`。
 
 ---
 
 ## 1. 概述与目标
 
-PokéVault 按照 **离线优先** 原则工作。所有静态特许经营数据（宝可梦基础值、替代形态、捕获率、绷带、招式学习表、出现地点、闪光锁、多语言种族名称和相应的精灵球）都会在构建时预聚合到 SQLite 数据库中，并随应用程序一起提供。
+PKScope 遵循 **离线优先**（Offline-First）的理念。所有静态的特许经营数据（基础属性、替代形态、捕获率、缎带、技能学习表、遭遇信息、闪光锁、多语言物种名称以及匹配的精灵球）都在构建时预先汇总到优化过的 SQLite 数据库中，并随应用一起发布。
 
-因此，不会在运行时进行缓慢的 API 查询，用户可以在没有互联网连接的情况下随时使用该应用。
+这消除了运行时的网络延迟，防止 API 停机或上游的破坏性更改，并允许在没有互联网连接的情况下使用完整的应用功能。
 
 ---
 
-## 2. 系统要求与设置
+## 2. 需求与设置
 
-- **Python 3.10 或更高版本**
-- **Git**，需支持子模块
+- **Python 3.10+**
+- **具有子模块支持的 Git**
 - 安装所需的 Python 包：
-  ```bash
+ ```bash
   pip install beautifulsoup4 openpyxl requests translators deep-translator
   ```
-- 初始化 Git 子模块：
-  ```bash
+- 初始化和同步 git 子模块：
+ ```bash
   git submodule update --init --recursive
   ```
 
 ---
 
-## 3. 数据来源与目录结构
+## 3. 数据源和目录结构
 
-该管道汇集来自多个可信来源的数据：
+该管道综合了来自多个可信社区和官方来源的数据：
 
 ```text
 tool/data_pipeline/
-├── run_pipeline.py                 # All-in-One Runner: Führt alle Schritte nacheinander aus
-├── build_database.py               # Hauptskript zur Datenbank-Kompilierung
-├── database_constants.py           # Typen, Generationen-Mappings & ID-Konstanten
-├── update_pokemon_languages.py     # Synchronisiert mehrsprachige Pokémon-Namen aus PokeAPI
-├── update_evolutions_db.py         # Skript für komplexe Entwicklungsbäume
-├── update_cap_locks_and_trades.py  # Skript für Kappen-, Cosplay- & Tausch-Locks
-├── optimize_databases.py           # Indexierung, PRAGMA ANALYZE & VACUUM
-├── api-data/                       # Git-Submodul: Offizieller PokeAPI JSON-Dump
-├── ribbons_guide/                  # Git-Submodul: Ribbons.Guide Referenz
-├── Legal_Matching_Pokeballs.xlsx   # Community-Excel mit legalen Ball-Kombinationen
-├── custom_encounters.json          # Manuelle Ergänzungen für Fundorte
-├── custom_matching_balls.json      # Manuelle Overrides für empfohlene Bälle
-└── *.html                          # Offline HTML-Caches (Bulbapedia, PokéWiki, Bisafans)
+├── run_pipeline.py                 # All-in-One Runner: Executes all scripts sequentially
+├── build_database.py               # Core database compiler script
+├── database_constants.py           # Types, generation mappings & ID constants
+├── update_pokemon_languages.py     # Synchronizes multi-lingual species names from PokeAPI
+├── update_evolutions_db.py         # Evolution tree resolution script
+├── update_cap_locks_and_trades.py  # In-game trades and cap/cosplay shiny locks
+├── optimize_databases.py           # Index creation, PRAGMA ANALYZE & VACUUM
+├── api-data/                       # Git submodule: Official PokeAPI JSON dump
+├── ribbons_guide/                  # Git submodule: Ribbons.Guide reference data
+├── Legal_Matching_Pokeballs.xlsx   # Community-curated legal ball combinations
+├── custom_encounters.json          # Manual encounter additions and overrides
+├── custom_matching_balls.json      # Manual ball aesthetics overrides
+└── *.html                          # Offline HTML caches (Bulbapedia, PokéWiki, Bisafans)
 ```
 
 1. **[PokeAPI](https://pokeapi.co/) (`api-data/`)**:
- - 为 Pokémon 主数据、基本统计数据、类型、能力、动作学习集、多语言物种名称和进化提供结构化 JSON 文件。 
+ - 用于物种核心数据、基础统计数据、形式、类型、能力、动作、多语言名称和进化链的结构化 JSON 文件。
 2. **[PokéWiki](https://www.pokewiki.de/) (`*.html`)**:
- - 德国名字、乐队和角色描述（“所有乐队列表”、“角色”）、性别差异和闪亮的神奇宝贝.
+ - 德国名字、丝带和标记描述、性别差异和闪亮的机制。
 3。 **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`*.html`)**：
- - 全球功能区列表、游戏内交易和所有世代的有毒神奇宝贝（保存为离线 HTML）.
+ - 全面的历史丝带列表、游戏内交易以及跨代的神奇宝贝礼物。
 4。 **[Bisafans](https://www.bisafans.de/) (`*.html`)**:
- - 从关东到 Paldea 和 Z-A.
-5 的特定版本礼物和交易的详细列表。 **社区电子表格（`Legal_Matching_Pokeballs.xlsx`）**：
- - 每个版本的所有可捕捉神奇宝贝的详细矩阵以及匹配的神奇球美学。
+ - 从关东到 Paldea 和 Z-A 的游戏特定礼物和游戏内交易.
+5。 **社区电子表格（`Legal_Matching_Pokeballs.xlsx`）**：
+ - 每个版本的可捕捉神奇宝贝矩阵和匹配的球美学。
 
 ---
 
-## 4. 快速整体执行（全能运行器）
+## 4. 端到端管道执行（All-in-One Runner）
 
-要使用单个命令按正确顺序运行包含所有脚本的整个管道，请使用 `run_pipeline.py`：
+要使用单个命令按顺序执行整个管道，请运行“run_pipeline.py”：
 
 ```bash
-# Gesamte Pipeline ausführen (Downloads + Submodule + DB Build + Mehrsprachigkeit + Optimierung):
+# Full pipeline (Scrapers + Submodules + DB Build + Multi-Language + Optimization):
 python tool/data_pipeline/run_pipeline.py
 
-# Alternativ: Nur Datenbank kompilieren & optimieren (ohne erneutes Web-Scraping):
+# Offline compilation only (skip web downloads / re-scraping):
 python tool/data_pipeline/run_pipeline.py --skip-download
 ```
 
-这个 Runner 会自动处理：
-1. `update_data.py`（更新外部数据和 Git 子模块）
-2. `build_database.py`（使用基础数据生成 `assets/db/pokedex.sqlite`）
-3. `update_pokemon_languages.py`（同步所有 10 个系列语言的所有物种）
-4. `update_evolutions_db.py`（丰富进化树）
-5. `update_cap_locks_and_trades.py`（录入帽子、Cosplay & 交易锁）
-6. `optimize_databases.py`（创建覆盖索引，`ANALYZE`，`VACUUM`）
+跑步者自动坐标：
+1。 `update_data.py`（外部资产和子模块同步）
+2。 `build_database.py`（生成`assets/db/pokedex.sqlite`）
+3。 `update_pokemon_languages.py`（同步所有物种的所有 10 种官方特许经营语言）
+4。 `update_evolutions_db.py`（丰富进化链）
+5。 `update_cap_locks_and_trades.py`（注入交易和特殊形式锁）
+6。 `optimize_databases.py`（创建覆盖索引，运行`ANALYZE`、`PRAGMA Optimize;`、`VACUUM`）
 
 ---
 
-## 5. 手动流程（单步骤）
+## 5.手动执行步骤
 
-如果要手动运行某些脚本：
+如果您需要运行单独的管道步骤：
 
-### 第一步：更新外部原始数据和子模块
+### 步骤 1：同步原始外部数据和子模块
 ```bash
 python update_data.py
 ```
-*下载当前的 HTML 缓存，拉取最新的 `Legal_Matching_Pokeballs.xlsx` 并将 `api-data` 子模块更新到最新版本。*
 
-### 步骤 2：构建 SQLite 主数据库
+### 步骤2：编译核心数据库
 ```bash
 python tool/data_pipeline/build_database.py
 ```
-*创建 `assets/db/pokedex.sqlite`，读取所有 1,025+ 宝可梦和 250+ 形态，并汇总超过 500 个闪光锁定。*
 
-### 第3步：同步多语言宝可梦名称
+### 步骤 3：同步多语言 Pokémon 名称
 ```bash
 python tool/data_pipeline/update_pokemon_languages.py
 ```
-*动态读取所有系列语言自 `lib/i18n/languages.json`，通过 `ALTER TABLE` 添加缺失的列（如 `name_fr`、`name_ja` 等），并从离线 PokeAPI JSON 文件中填充名称。*
+*从 `lib/i18n/languages.json` 动态读取特许经营语言，用缺少的语言列（`name_fr`、`name_ja` 等）更改 `pokedex.sqlite`，并从 PokeAPI 填充本地化名称。*
 
-### 第4步：丰富开发树
+### 步骤4：丰富进化链
 ```bash
 python tool/data_pipeline/update_evolutions_db.py
 ```
-*计算开发树、分支和触发器。*
 
-### 第5步：录入帽子、角色扮演 & 交换精灵
+### 步骤 5：注入锁和交易
 ```bash
 python tool/data_pipeline/update_cap_locks_and_trades.py
 ```
-*将帽子皮卡丘、角色扮演形态和交换精灵录入 `assets/db/pokedex.sqlite` 和 `database/pokedex.sqlite` 中。*
 
-### 步骤 6：创建索引、优化 & VACUUM
+### 步骤 6：创建覆盖索引并优化
 ```bash
 python tool/data_pipeline/optimize_databases.py
 ```
-*创建覆盖索引，执行 `ANALYZE`、`PRAGMA optimize;` 和 `VACUUM`。*
 
 ---
 
-## 6. `pokedex.sqlite` 中的表格概览
+## 6. 数据库架构概述 (`pokedex.sqlite`)
 
-|表|描述 |重要索引 |
+| 表| 描述 | 主要索引 |
 |---|---|---|
-| `口袋妖怪` |所有 1,025 多个神奇宝贝的基本数据，包括 10 个系列语言列（`name_de`、`name_en`、`name_fr`、`name_es`、`name_it`、`name_ja`、`name_ko`、`name_zh_hans`、`name_zh_hant`）| `主键（id）` |
-| `表格` |替代形式、Mega、G-Max、区域 | `idx_forms_poke (pokemon_id)` |
-| `dex_orders` |区域图鉴订单 | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
-| `special_dexes` |特殊德克斯（例如传奇、超级野兽）| `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
-| `pokemon_moves` |各版本攻击学习集| `idx_pokemon_moves_poke (pokemon_id, version_group)` |
-| `口袋妖怪能力` |技能和隐藏能力| `idx_pokemon_bility_poke (pokemon_id)` |
-| 「相遇」|地点和遭遇类型 | `idx_encounters_poke (pokemon_id, version_group)` |
-| `进化` |完整的开发树 | `主键（species_id）` |
-| `丝带` |历代丝带| `主键（id）` |
-| `标记` |所有版本的角色| `主键（id）` |
-| `闪亮的锁` |所有闪亮锁（全球版和版）| `主键（pokemon_id、form_name、游戏版本）` |
-| `合法球` |每个神奇宝贝及版本的合法神奇宝贝球 | `idx_legal_balls_poke (pokemon_id, gen)` |
+| `口袋妖怪` | 超过 1,025 个神奇宝贝的核心物种数据，包括 10 个系列语言栏（`name_de`、`name_en`、`name_fr`、`name_es`、`name_it`、`name_ja`、`name_ko`、`name_zh_hans`、`name_zh_hant`）| `主键（id）` |
+| `表格` | 另类、区域性、大型、G-Max 形式 | `idx_forms_poke (pokemon_id)` |
+| `dex_orders` | 区域图鉴订购映射 | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
+| `special_dexes` | 特殊分组（传奇、究极野兽等）| `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
+| `pokemon_moves` | 跨版本组的完整学习集 | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
+| `口袋妖怪能力` | 能力和隐藏能力| `idx_pokemon_bility_poke (pokemon_id)` |
+| 「相遇」| 游戏中的遭遇和地点类型 | `idx_encounters_poke (pokemon_id, version_group)` |
+| `演变` | 递归进化链| `主键（species_id）` |
+| `丝带` | 跨越各代的丝带| `主键（id）` |
+| `标记` | 跨越各代人的印记 | `主键（id）` |
+| `闪亮的锁` | 每场比赛和形式的颗粒状闪亮锁 | `主键（pokemon_id、form_name、游戏版本）` |
+| `合法球` | 每代合法精灵球矩阵 | `idx_legal_balls_poke (pokemon_id, gen)` |
 
 ---
 
-## 7. 验证与质量保证
+## 7. 验证和质量保证
 
-在每次运行管道之后，必须确保生成的数据库是完整且无错误的：
+运行管道后，确保生成的数据库满足所有测试不变量：
 
 ```powershell
-# 1. Datenbank-spezifische Tests ausführen
 flutter test test/database/
 flutter test test/db/
-
-# 2. Shiny-Lock Tests ausführen
 flutter test test/services/shiny_lock_service_test.dart
-flutter test test/screens/pokemon_info/shiny_lock_ui_test.dart
-
-# 3. Fangraten- & Matching-Ball Tests
 flutter test test/screens/pokemon_info/catch_rate_calculator_test.dart
 ```
 
 ---
 
-## 8. 路径与开发规范
+## 8. 路径与编码规范
 
-此目录中的所有脚本都使用动态的、相对的路径解析：
+所有管道脚本都通过 `pathlib.Path` 使用相对路径解析：
 ```python
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BASE_DIR.parent.parent
 ```
-
-- 绝不要硬编码绝对操作系统路径。
-- 不要将临时 JSON 文件放在 `assets/data/` 中；所有静态数据应直接存储在关系型 SQLite 数据库 `assets/db/pokedex.sqlite` 中。
-
+- 永远不要硬编码绝对系统路径。
+- 所有静态参考数据必须存放在 `assets/db/pokedex.sqlite`。

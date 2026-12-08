@@ -1,4 +1,4 @@
-# PokéVault Git-vertakkingsmodel en releasepijplijngids
+# PKScope Git-vertakkingsmodel en releasepijplijngids
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](GIT_WORKFLOW_AND_RELEASES.de.md) | [🇬🇧 English](../GIT_WORKFLOW_AND_RELEASES.md) | [🇫🇷 Français](GIT_WORKFLOW_AND_RELEASES.fr.md) | [🇪🇸 Español](GIT_WORKFLOW_AND_RELEASES.es.md) | [🇮🇹 Italiano](GIT_WORKFLOW_AND_RELEASES.it.md) | [🇯🇵 日本語](GIT_WORKFLOW_AND_RELEASES.ja.md) | [🇰🇷 한국어](GIT_WORKFLOW_AND_RELEASES.ko.md) | [🇨🇳 简体中文](GIT_WORKFLOW_AND_RELEASES.zh-hans.md) | [🇹🇼 繁體中文](GIT_WORKFLOW_AND_RELEASES.zh-hant.md) | [🇵🇹 Português](GIT_WORKFLOW_AND_RELEASES.pt.md) | **[🇳🇱 Nederlands](GIT_WORKFLOW_AND_RELEASES.nl.md)** | [🇵🇱 Polski](GIT_WORKFLOW_AND_RELEASES.pl.md) | [🇷🇺 Русский](GIT_WORKFLOW_AND_RELEASES.ru.md)
 
@@ -8,7 +8,7 @@ Dit document beschrijft het officiële Git-vertakkingsmodel, vertakkingsbescherm
 
 ## 1. Het vertakkingsmodel
 
-PokéVault gebruikt een gestructureerde **Release Branching Strategie**:
+PKScope gebruikt een gestructureerde **Release Branching Strategie**:
 
 ```mermaid
 gitGraph
@@ -129,15 +129,14 @@ Zodra een of meer functies zijn geïntegreerd in `release/1.7.0` en getest moete
 
 3. **Geautomatiseerde build in GitHub-acties**:
  De workflow `.github/workflows/release.yml` start automatisch op GitHub-runners en bouwt alle 4 de pakketten:
- - 📱 `PokeVault_V<versie>.apk`
- - 💻 `PokeVault_V<versie>_Windows.zip`
- - 🐧 `PokeVault_V<versie>.AppImage`
- - 📦 `PokeVault_V<versie>.tar.gz`
+ - 📱 `PKScope_V<versie>.apk` (gebouwd vanuit Android `prod`-smaak; gebruik `flutter build apk --flavor dev --release` voor parallelle `PKScope Dev` apparaat testen)
+ - 💻 `PKScope_V<versie>_Windows.zip` & `PKScope_CLI_TUI_V<versie>_Windows.zip`
+ - 🐧 `PKScope_V<versie>.AppImage`, `PKScope_V<versie>.tar.gz` & `PKscope_CLI_TUI_V<versie>_Linux.tar.gz`
 
 4. **Geautomatiseerde GitHub Pre-Release**:
  - Omdat de tag `-beta` bevat, markeert GitHub de release automatisch als een **Pre-release**.
  - Testers kunnen de ingebouwde installatiepakketten direct downloaden onder **Releases**.
- - PokéVault's geïntegreerde in-app updater (`UpdateHelper`) detecteert de juiste bestandsextensie voor elke besturingssysteem systeem.
+ - PKScope's geïntegreerde in-app updater (`UpdateHelper`) detecteert de juiste bestandsextensie voor elke besturingssysteem systeem.
 
 ### Methode B: Handmatig via de GitHub Web UI
 1. Navigeer in de GitHub-repository naar **Actions** $\rightarrow$ **Build & Release Multi-Platform Packages**.
@@ -163,11 +162,14 @@ Wanneer alle bètatests zijn voltooid en versie 1.7.0 gereed is voor productie:
  - CI Quality Gate loopt en passeert.
  - Voeg de PR samen.
 
-3. **Volledig geautomatiseerde vrijgave via GitHub-acties**:
+3. **Volledig geautomatiseerde release via GitHub-acties**:
  - De push naar `main` activeert automatisch `.github/workflows/release.yml`.
- - De release-metadata-extractor (`tool/extract_release_info.py`) extraheert:
- - De **Releasetitel** uit de aanhalingstekens op de eerste regel van `RELEASE_NOTES.md` (bijv. `The Language Expansion`).
+ - **Release Gate Evaluatie**: De workflow controleert of er al een git-tag voor `v<version>` bestaat.
+ - Of de tag bestaat (bijvoorbeeld van een eerdere release of een documentatie-push-on `main`), wordt de build binnen ~5 seconden overgeslagen zonder bestaande releases te overschrijven.
+ - Als de tag nieuw is, gaat de multi-platform build automatisch verder.
+ - De metadata-extractor van de release (`tool/extract_release_info.py`) extraheert:
+ - De **Releasetitel** uit de aanhalingstekens op de eerste regel van `RELEASE_NOTES.md` (bijvoorbeeld `De taal Expansion`).
  - De **Versietag** van `pubspec.yaml` (bijv. `v1.7.0`).
- - De volledige meertalige tekst van `RELEASE_NOTES.md` als de GitHub Release body.
- - Alle 4 binaire pakketten (Android APK, Windows Zip, Linux Tar.gz & AppImage) zijn gebouwd en gepubliceerd als de officiële **Laatste Stabiele Release**.
+ - De volledige meertalige tekst van `RELEASE_NOTES.md` als de body van de GitHub Release.
+ - Alle 4 binaire pakketten (Android APK, Windows Zip, Linux Tar.gz & AppImage) zijn gebouwd en gepubliceerd als de officiële **Laatste stabiele release**.
  - Onmiddellijk na het maken van de release implementeert `deploy.yml` de nieuwe webapplicatie op GitHub Pages.

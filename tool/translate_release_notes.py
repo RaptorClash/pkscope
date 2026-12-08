@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""PokéVault Automated Multi-Language Release Notes Generator.
+"""PKScope Automated Multi-Language Release Notes Generator.
 
 Translates release notes into all 13 supported languages configured in lib/i18n/languages.json
 and generates an ultra-clean, collapsible markdown format for GitHub Releases:
 - Main title at the top
 - Every language cleanly folded into its own `<details><summary>` dropdown
-- Fully compatible with PokéVault's In-App Updater (`UpdateHelper.filterReleaseNotes`)
+- Fully compatible with PKScope's In-App Updater (`UpdateHelper.filterReleaseNotes`)
 """
 
 import os
@@ -138,7 +138,7 @@ def format_collapsible_release_notes(title: str, translations: dict, languages: 
     return "\n".join(output_parts).strip() + "\n"
 
 def main():
-    parser = argparse.ArgumentParser(description="PokéVault Multi-Language Release Notes Generator")
+    parser = argparse.ArgumentParser(description="PKScope Multi-Language Release Notes Generator")
     parser.add_argument("input_file", nargs="?", default=str(DEFAULT_DRAFT_PATH), help="Path to draft release notes markdown file")
     parser.add_argument("-o", "--output", default=str(DEFAULT_OUTPUT_PATH), help="Path to output markdown file (default: RELEASE_NOTES.md)")
     parser.add_argument("--source-lang", default="auto", help="Source language of the draft ('auto', 'de', 'en', default: 'auto')")

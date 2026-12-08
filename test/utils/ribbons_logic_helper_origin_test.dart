@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/ribbon.dart';
-import 'package:pokevault/utils/dex_logic_helper.dart';
-import 'package:pokevault/utils/ribbons_logic_helper.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/ribbon.dart';
+import 'package:pkscope/utils/dex_logic_helper.dart';
+import 'package:pkscope/utils/ribbons_logic_helper.dart';
 
 void main() {
   group('RibbonLogicHelper Origin Generation Filtering Tests (TDD)', () {

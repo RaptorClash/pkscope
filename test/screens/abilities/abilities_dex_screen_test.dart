@@ -7,9 +7,9 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/screens/abilities/abilities_dex_screen.dart';
-import 'package:pokevault/screens/abilities/ability_detail_screen.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/screens/abilities/abilities_dex_screen.dart';
+import 'package:pkscope/screens/abilities/ability_detail_screen.dart';
 import '../../e2e/helpers/e2e_test_helper.dart';
 
 class MockPathProviderPlatform extends Fake

@@ -6,25 +6,25 @@ script:
   - cp -r build/linux/x64/release/bundle/* AppDir/usr/bin/
   - mkdir -p AppDir/usr/share/applications
   - |
-    cat << 'EOF' > AppDir/usr/share/applications/pokevault.desktop
+    cat << 'EOF' > AppDir/usr/share/applications/pkscope.desktop
     [Desktop Entry]
-    Name=PokeVault
-    Exec=usr/bin/PokeVault
-    Icon=pokevault
+    Name=PKScope
+    Exec=usr/bin/PKScope
+    Icon=pkscope
     Type=Application
     Categories=Game;
     EOF
   - mkdir -p AppDir/usr/share/icons/hicolor/256x256/apps
-  - cp assets/app_icon.png AppDir/usr/share/icons/hicolor/256x256/apps/pokevault.png || touch AppDir/usr/share/icons/hicolor/256x256/apps/pokevault.png
+  - cp assets/app_icon.png AppDir/usr/share/icons/hicolor/256x256/apps/pkscope.png || touch AppDir/usr/share/icons/hicolor/256x256/apps/pkscope.png
 
 AppDir:
   path: ./AppDir
   app_info:
-    id: pokevault
-    name: PokeVault
-    icon: pokevault
+    id: pkscope
+    name: PKScope
+    icon: pkscope
     version: '1.0.0'
-    exec: usr/bin/PokeVault
+    exec: usr/bin/PKScope
   apt:
     arch: amd64
     allow_unauthenticated: true
@@ -38,4 +38,4 @@ AppDir:
 
 AppImage:
   arch: x86_64
-  file_name: PokeVault-x86_64.AppImage
+  file_name: PKScope-x86_64.AppImage

@@ -133,13 +133,13 @@ class CompletionCardTogglesSection extends StatelessWidget {
               onConfigChanged(config.copyWith(showDate: val)),
         ),
 
-        // 7. PokéVault-Logo Wasserzeichen
+        // 7. PKScope-Logo Wasserzeichen
         _buildToggleTile(
           key: const Key('toggle_watermark_logo'),
-          title: isEn ? 'PokéVault Branding' : 'PokéVault-Wasserzeichen',
+          title: isEn ? 'PKScope Branding' : 'PKScope-Wasserzeichen',
           subtitle: isEn
-              ? 'Display PokéVault logo watermark'
-              : 'PokéVault Logo & Branding einblenden',
+              ? 'Display PKScope logo watermark'
+              : 'PKScope Logo & Branding einblenden',
           icon: Icons.verified_outlined,
           value: config.showWatermarkLogo,
           onChanged: (val) =>

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/data/dex_groups_data.dart';
+import 'package:pkscope/data/dex_groups_data.dart';
 
 void main() {
   group('DexGroupsData Tests', () {

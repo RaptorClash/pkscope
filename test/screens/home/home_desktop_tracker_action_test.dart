@@ -3,15 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pokevault/screens/home/home_screen.dart';
-import 'package:pokevault/screens/desktop_tracker/desktop_tracker_screen.dart';
-import 'package:pokevault/services/desktop_tracker/desktop_tracker_service.dart';
-import 'package:pokevault/utils/tracker_platform_helper.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/user_dex.dart';
+import 'package:pkscope/screens/home/home_screen.dart';
+import 'package:pkscope/screens/desktop_tracker/desktop_tracker_screen.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_tracker_service.dart';
+import 'package:pkscope/utils/tracker_platform_helper.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/user_dex.dart';
 
 class MockDexProvider extends Mock implements DexProvider {}
 class MockTutorialProvider extends Mock implements TutorialProvider {}

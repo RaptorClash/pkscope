@@ -156,7 +156,7 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                         const SizedBox(width: 6),
                         const Flexible(
                           child: Text(
-                            'PokéVault HUD',
+                            'PKScope HUD',
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: Colors.white70,

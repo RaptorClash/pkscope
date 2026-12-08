@@ -14,26 +14,26 @@ from extract_release_info import (
 
 class TestExtractReleaseInfo(unittest.TestCase):
     def test_extract_title_from_quotes_standard(self):
-        content = '# PokéVault v1.7.0 Release Notes — "The Language Expansion"\n\nDetails...'
+        content = '# PKScope v1.7.0 Release Notes — "The Language Expansion"\n\nDetails...'
         title = extract_release_title(content)
         self.assertEqual(title, "The Language Expansion")
 
     def test_extract_title_from_smart_quotes(self):
-        content = '# PokéVault v1.7.0 Release Notes — “The Smart Expansion”\n\nDetails...'
+        content = '# PKScope v1.7.0 Release Notes — “The Smart Expansion”\n\nDetails...'
         title = extract_release_title(content)
         self.assertEqual(title, "The Smart Expansion")
 
     def test_extract_title_fallback_when_no_quotes(self):
-        content = "# PokéVault v1.7.0 Release Notes — Simple Title\n\nDetails..."
+        content = "# PKScope v1.7.0 Release Notes — Simple Title\n\nDetails..."
         title = extract_release_title(content, fallback_tag="v1.7.0")
-        self.assertEqual(title, "PokéVault v1.7.0 Release Notes — Simple Title")
+        self.assertEqual(title, "PKScope v1.7.0 Release Notes — Simple Title")
 
     def test_extract_title_empty_content_uses_fallback(self):
         title = extract_release_title("", fallback_tag="v1.7.0")
         self.assertEqual(title, "v1.7.0")
 
     def test_get_pubspec_version(self):
-        yaml_content = "name: pokevault\nversion: 1.7.0+9\ndescription: A test app"
+        yaml_content = "name: pkscope\nversion: 1.7.0+9\ndescription: A test app"
         with tempfile.NamedTemporaryFile("w", delete=False, suffix=".yaml") as f:
             f.write(yaml_content)
             temp_path = f.name
@@ -45,7 +45,7 @@ class TestExtractReleaseInfo(unittest.TestCase):
                 os.remove(temp_path)
 
     def test_determine_release_metadata_main_branch(self):
-        notes_content = '# PokéVault v1.7.0 Release Notes — "The Language Expansion"\n\nBody'
+        notes_content = '# PKScope v1.7.0 Release Notes — "The Language Expansion"\n\nBody'
         meta = determine_release_metadata(
             ref_name="main",
             input_tag="",
@@ -57,7 +57,7 @@ class TestExtractReleaseInfo(unittest.TestCase):
         self.assertFalse(meta["is_prerelease"])
 
     def test_determine_release_metadata_beta_tag(self):
-        notes_content = '# PokéVault v1.7.0-beta.1 — "Beta Test Release"\n\nBody'
+        notes_content = '# PKScope v1.7.0-beta.1 — "Beta Test Release"\n\nBody'
         meta = determine_release_metadata(
             ref_name="v1.7.0-beta.1",
             input_tag="",

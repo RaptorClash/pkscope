@@ -5,8 +5,8 @@ import 'package:mocktail/mocktail.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/screens/dex/dex_sort_settings_screen.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/screens/dex/dex_sort_settings_screen.dart';
 import '../../e2e/helpers/e2e_test_helper.dart';
 
 class MockPathProviderPlatform extends Fake

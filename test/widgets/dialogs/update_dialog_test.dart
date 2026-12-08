@@ -5,10 +5,10 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
-import 'package:pokevault/widgets/dialogs/update_dialog.dart';
-import 'package:pokevault/utils/update_helper.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/providers/dex_provider.dart';
+import 'package:pkscope/widgets/dialogs/update_dialog.dart';
+import 'package:pkscope/utils/update_helper.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/providers/dex_provider.dart';
 
 class _MockHttpOverrides extends HttpOverrides {
   @override

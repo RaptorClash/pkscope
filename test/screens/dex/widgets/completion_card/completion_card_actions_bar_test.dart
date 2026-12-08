@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/screens/dex/widgets/completion_card/completion_card_actions_bar.dart';
+import 'package:pkscope/screens/dex/widgets/completion_card/completion_card_actions_bar.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

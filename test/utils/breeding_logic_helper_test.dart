@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/utils/breeding_logic_helper.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/utils/breeding_logic_helper.dart';
 
 Pokemon _createPoke({
   required int id,

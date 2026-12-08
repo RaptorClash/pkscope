@@ -39,8 +39,8 @@ class DexCardExportService {
 
     final boxesLabel = isEn ? 'Boxes' : 'Boxen';
     final trackedWith = isEn
-        ? 'Tracked with PokéVault'
-        : 'Getrackt mit PokéVault';
+        ? 'Tracked with PKScope'
+        : 'Getrackt mit PKScope';
 
     final buffer = StringBuffer();
     buffer.writeln(

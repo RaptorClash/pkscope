@@ -1,4 +1,4 @@
-# Modèle de branches Git et guide du pipeline de version de PokéVault
+# Guide du modèle de branchement Git et du pipeline de versions PKScope
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](GIT_WORKFLOW_AND_RELEASES.de.md) | [🇬🇧 English](../GIT_WORKFLOW_AND_RELEASES.md) | **[🇫🇷 Français](GIT_WORKFLOW_AND_RELEASES.fr.md)** | [🇪🇸 Español](GIT_WORKFLOW_AND_RELEASES.es.md) | [🇮🇹 Italiano](GIT_WORKFLOW_AND_RELEASES.it.md) | [🇯🇵 日本語](GIT_WORKFLOW_AND_RELEASES.ja.md) | [🇰🇷 한국어](GIT_WORKFLOW_AND_RELEASES.ko.md) | [🇨🇳 简体中文](GIT_WORKFLOW_AND_RELEASES.zh-hans.md) | [🇹🇼 繁體中文](GIT_WORKFLOW_AND_RELEASES.zh-hant.md) | [🇵🇹 Português](GIT_WORKFLOW_AND_RELEASES.pt.md) | [🇳🇱 Nederlands](GIT_WORKFLOW_AND_RELEASES.nl.md) | [🇵🇱 Polski](GIT_WORKFLOW_AND_RELEASES.pl.md) | [🇷🇺 Русский](GIT_WORKFLOW_AND_RELEASES.ru.md)
 
@@ -8,7 +8,7 @@ Ce document décrit le modèle officiel de branchement Git, les règles de prote
 
 ## 1. Le modèle de branchement
 
-PokéVault utilise une **stratégie de branchement de release** structurée :
+PKScope utilise une **stratégie de branchement de version** structurée :
 
 ```mermaid
 gitGraph
@@ -104,8 +104,7 @@ git push -u origin feature/1.7.0-languages
 - **Branche de base** : `release/1.7.0`
 - **Branche de comparaison** : `feature/1.7.0-languages`
 - GitHub Actions déclenche automatiquement le workflow `CI Quality Gate` (`.github/workflows/ci.yml`).
-- Une fois les vérifications passées $
-ightarrow$ Cliquez sur **Squash and merge** (ou *Rebase and merge*).
+- Une fois les vérifications passées $ightarrow$ Cliquez sur **Squash and merge** (ou *Rebase and merge*).
 
 ---
 
@@ -128,21 +127,19 @@ Une fois qu'une ou plusieurs fonctionnalités ont été intégrées dans `releas
    git push origin release/1.7.0 --tags
    ```
 
-3. **Compilation automatisée dans GitHub Actions** :
-   Le workflow `.github/workflows/release.yml` démarre automatiquement sur les runners GitHub et compile les 4 packages :
-   - 📱 `PokeVault_V<version>.apk`
-   - 💻 `PokeVault_V<version>_Windows.zip`
-   - 🐧 `PokeVault_V<version>.AppImage`
-   - 📦 `PokeVault_V<version>.tar.gz`
+3. **Actions de construction automatisées dans GitHub** :
+ Le workflow `.github/workflows/release.yml` démarre automatiquement sur les exécuteurs GitHub et construit les 4 packages :
+ - 📱 `PKScope_V<version>.apk` (construit à partir de la saveur Android `prod` ; utilisez `flutter build apk --flavor dev --release` pour les tests parallèles des périphériques `PKScope Dev`)
+ - 💻 `PKScope_V<version>_Windows.zip` & `PKScope_CLI_TUI_V<version>_Windows.zip`
+ - 🐧 `PKScope_V<version>.AppImage`, `PKScope_V<version>.tar.gz` et `PKScope_CLI_TUI_V<version>_Linux.tar.gz`
 
-4. **Pré-version automatisée sur GitHub** :
-   - Parce que le tag contient `-beta`, GitHub marque automatiquement la version comme une **Pré-version**.
-   - Les testeurs peuvent télécharger les packages d'installation directement sous **Releases**.
-   - Le mise à jour intégrée dans l'application de PokéVault (`UpdateHelper`) détecte l'extension de fichier appropriée pour chaque système d'exploitation.
+4. **Pré-version automatisée de GitHub** :
+ - Étant donné que la balise contient « -beta », GitHub marque automatiquement la version comme une **Pré-version**.
+ - Les testeurs peuvent télécharger les packages d'installation construits directement sous **Releases**.
+ - Le programme de mise à jour intégré à l'application de PKScope (`UpdateHelper`) détecte l'extension de fichier appropriée pour chaque système d'exploitation.
 
 ### Méthode B : Manuellement via l'interface web GitHub
-1. Dans le dépôt GitHub, allez dans **Actions** $
-ightarrow$ **Build & Release Multi-Platform Packages**.
+1. Dans le dépôt GitHub, allez dans **Actions** $ightarrow$ **Build & Release Multi-Platform Packages**.
 2. Cliquez sur **Run workflow** à droite.
 3. Sélectionnez la branche (par ex. `release/1.7.0`), saisissez le tag de version (par ex. `v1.7.0-beta.1`), et laissez la case *"Mark as pre-release / beta"* cochée sur `true`.
 4. Cliquez sur **Run workflow**.
@@ -165,11 +162,14 @@ Lorsque tous les tests bêta sont terminés et que la version 1.7.0 est prête p
  - CI Quality Gate s’exécute et passes.
  - Fusionner la PR.
 
-3. **Publication entièrement automatisée via GitHub Actions** :
-   - Le push vers `main` déclenche automatiquement `.github/workflows/release.yml`.
-   - L'extracteur de métadonnées de publication (`tool/extract_release_info.py`) extrait :
-     - Le **Titre de la Version** à partir des guillemets sur la première ligne de `RELEASE_NOTES.md` (par ex. `The Language Expansion`).
-     - Le **Tag de Version** à partir de `pubspec.yaml` (par ex. `v1.7.0`).
-     - Le texte complet multilingue de `RELEASE_NOTES.md` comme contenu de la publication GitHub.
-   - Les 4 packages binaires (APK Android, Zip Windows, Tar.gz Linux & AppImage) sont construits et publiés comme **Dernière Version Stable** officielle.
-   - Immédiatement après la création de la publication, `deploy.yml` déploie la nouvelle application web sur GitHub Pages.
+3. **Publication entièrement automatisée via les actions GitHub** :
+ - Le push vers `main` déclenche automatiquement `.github/workflows/release.yml`.
+ - **Release Gate Evaluation** : Le workflow vérifie si une balise git pour `v<version>` existe déjà.
+ - Si la balise existe (par exemple, à partir d'une version antérieure ou d'une documentation poussée sur `main`), la construction est ignorée en ~5 secondes sans écraser les versions existantes.
+ - Si la balise est nouvelle, la construction multi-plateforme se déroule automatiquement.
+ - L'extracteur de métadonnées de version (`tool/extract_release_info.py`) extrait :
+ - Le **titre de la version** à partir des guillemets sur la première ligne de `RELEASE_NOTES.md` (par ex. `The Language Expansion`).
+ - La **Version Tag** de `pubspec.yaml` (par exemple `v1.7.0`).
+ - Le texte multilingue complet de `RELEASE_NOTES.md` comme corps de la version GitHub.
+ - Les 4 packages binaires (Android APK, Windows Zip, Linux Tar.gz et AppImage) sont construits et publiés comme la **dernière version stable** officielle**.
+ - Immédiatement après la création de la version, `deploy.yml` déploie la nouvelle application Web sur les pages GitHub.

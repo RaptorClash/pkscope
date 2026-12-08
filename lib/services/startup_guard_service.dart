@@ -15,7 +15,7 @@ class StartupGuardService {
   static const String failureCountKey = 'startup_consecutive_failures';
   static const int crashLoopThreshold = 2;
   static const MethodChannel recoveryChannel = MethodChannel(
-    'com.pokevault/recovery',
+    'com.pkscope/recovery',
   );
 
   bool _isStartupComplete = false;

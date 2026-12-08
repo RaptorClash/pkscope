@@ -1,8 +1,8 @@
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/widgets/dialogs/release_notes_markdown.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/widgets/dialogs/release_notes_markdown.dart';
 
 void main() {
   group('ReleaseNotesMarkdown Tests', () {

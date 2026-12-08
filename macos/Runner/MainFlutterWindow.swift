@@ -20,7 +20,7 @@ class MainFlutterWindow: NSWindow {
 
   private func registerVisionOcrChannel(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(
-      name: "pokevault/macos_vision_ocr",
+      name: "pkscope/macos_vision_ocr",
       binaryMessenger: messenger
     )
     channel.setMethodCallHandler { call, result in

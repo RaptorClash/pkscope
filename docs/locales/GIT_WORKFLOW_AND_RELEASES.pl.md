@@ -1,4 +1,4 @@
-# PokéVault Git Przewodnik po modelach i potokach wydań
+# PKScope Git Przewodnik po modelu rozgałęziania i wydawaniu potoków
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](GIT_WORKFLOW_AND_RELEASES.de.md) | [🇬🇧 English](../GIT_WORKFLOW_AND_RELEASES.md) | [🇫🇷 Français](GIT_WORKFLOW_AND_RELEASES.fr.md) | [🇪🇸 Español](GIT_WORKFLOW_AND_RELEASES.es.md) | [🇮🇹 Italiano](GIT_WORKFLOW_AND_RELEASES.it.md) | [🇯🇵 日本語](GIT_WORKFLOW_AND_RELEASES.ja.md) | [🇰🇷 한국어](GIT_WORKFLOW_AND_RELEASES.ko.md) | [🇨🇳 简体中文](GIT_WORKFLOW_AND_RELEASES.zh-hans.md) | [🇹🇼 繁體中文](GIT_WORKFLOW_AND_RELEASES.zh-hant.md) | [🇵🇹 Português](GIT_WORKFLOW_AND_RELEASES.pt.md) | [🇳🇱 Nederlands](GIT_WORKFLOW_AND_RELEASES.nl.md) | **[🇵🇱 Polski](GIT_WORKFLOW_AND_RELEASES.pl.md)** | [🇷🇺 Русский](GIT_WORKFLOW_AND_RELEASES.ru.md)
 
@@ -8,7 +8,7 @@ Ten dokument opisuje oficjalny model rozgałęzień Git, zasady ochrony rozgał�
 
 ## 1. Model rozgałęziający
 
-PokéVault korzysta ze zorganizowanej **Strategii rozgałęziania wydań**:
+PKScope wykorzystuje ustrukturyzowaną **Strategię rozgałęziania wydań**:
 
 ```mermaid
 gitGraph
@@ -129,15 +129,14 @@ Gdy jedna lub więcej funkcji zostanie zintegrowana z wersją 1.7.0 i wymaga tes
 
 3. **Automatyczne akcje kompilacji w GitHub**:
  Przepływ pracy `.github/workflows/release.yml` uruchamia się automatycznie w modułach GitHub i buduje wszystkie 4 pakiety:
- - 📱 `PokeVault_V<wersja>.apk`
- - 💻 `PokeVault_V<wersja>_Windows.zip`
- - 🐧 `PokeVault_V<wersja>.AppImage`
- - 📦 `PokeVault_V<wersja>.tar.gz`
+ - 📱 `PKScope_V<wersja>.apk` (zbudowany z Androida `prod` w wersji; użyj `flutter build apk --flavor dev --release` do równoległego testowania urządzeń `PKScope Dev`)
+ - 💻 `PKScope_V<wersja>_Windows.zip` & `PKScope_CLI_TUI_V<wersja>_Windows.zip`
+ - 🐧 `PKScope_V<wersja>.AppImage`, `PKScope_V<wersja>.tar.gz` & `PKScope_CLI_TUI_V<wersja>_Linux.tar.gz`
 
 4. **Automatyczna wersja wstępna GitHub**:
  - Ponieważ tag zawiera `-beta`, GitHub automatycznie oznacza wersję jako **Wersję wstępną**.
  - Testerzy mogą pobrać zbudowane pakiety instalacyjne bezpośrednio w **Wersje**.
- - Zintegrowany aktualizator PokéVault w aplikacji („UpdateHelper”) wykrywa odpowiednie rozszerzenie pliku dla każdego systemu operacyjnego.
+ - Zintegrowany aktualizator aplikacji PKScope („UpdateHelper”) wykrywa odpowiednie rozszerzenie pliku dla każdego systemu operacyjnego.
 
 ### Metoda B: ręcznie za pomocą interfejsu internetowego GitHub
 1. W repozytorium GitHub przejdź do **Actions** $\rightarrow$ **Twórz i wydawaj pakiety wieloplatformowe**.
@@ -163,10 +162,13 @@ Kiedy wszystkie testy beta zostaną zakończone i wersja 1.7.0 będzie gotowa do
  - Brama jakości CI działa i przechodzi.
  - Scal PR.
 
-3. **W pełni zautomatyzowane wydanie poprzez akcje GitHub**:
+3. **W pełni zautomatyzowane wydawanie poprzez akcje GitHub**:
  - Przejście do `main` automatycznie uruchamia `.github/workflows/release.yml`.
- - Ekstraktor metadanych wydania (`tool/extract_release_info.py`) wyodrębnia:
- - **Tytuł wydania** z cytatów z pierwszego wiersza `RELEASE_NOTES.md` (np. `The Language Expansion`).
+ - **Ocena bramki wydania**: Przepływ pracy sprawdza, czy tag git dla `v<version>` już istnieje.
+ - Jeśli tag istnieje (np. z wcześniejszej wersji lub wciśnięcie dokumentacji na `main`), kompilacja zostanie pominięta w ciągu ~5 sekund bez nadpisywania istniejących wersji.
+ - Jeśli tag jest nowy, kompilacja wieloplatformowa przebiega automatycznie.
+ - Ekstraktor metadanych wersji (`tool/extract_release_info.py`) wyodrębnia:
+ - **Tytuł wydania** z cudzysłowów w pierwszym wierszu `RELEASE_NOTES.md` (np. `The Language Expansion`).
  - **Znacznik wersji** z `pubspec.yaml` (np. `v1.7.0`).
  - Pełny wielojęzyczny tekst z `RELEASE_NOTES.md` w wersji GitHub body.
  - Wszystkie 4 pakiety binarne (Android APK, Windows Zip, Linux Tar.gz i AppImage) zostały zbudowane i opublikowane jako oficjalne **Najnowsze wydanie stabilne**.

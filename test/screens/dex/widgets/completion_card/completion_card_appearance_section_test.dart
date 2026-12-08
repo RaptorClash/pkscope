@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/dex_card_models.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/screens/dex/widgets/completion_card/completion_card_appearance_section.dart';
+import 'package:pkscope/models/dex_card_models.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/screens/dex/widgets/completion_card/completion_card_appearance_section.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

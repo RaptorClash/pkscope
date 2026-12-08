@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/i18n/language_registry.g.dart';
+import 'package:pkscope/i18n/language_registry.g.dart';
 
 void main() {
   group('LanguageRegistry Tests', () {

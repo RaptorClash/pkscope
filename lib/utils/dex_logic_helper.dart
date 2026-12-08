@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:pokevault_core/models.dart' as core;
+import 'package:pkscope_core/models.dart' as core;
 import '../models/pokemon.dart';
 import '../models/user_dex.dart';
 import '../models/dex_view_models.dart';

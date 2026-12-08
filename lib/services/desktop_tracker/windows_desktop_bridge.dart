@@ -364,12 +364,12 @@ class WindowsDesktopBridge implements DesktopPlatformBridge {
   ValueChanged<NativeHudAction>? onHudAction;
 
   WindowsDesktopBridge({
-    this.channel = const MethodChannel('pokevault/desktop_tracker'),
+    this.channel = const MethodChannel('pkscope/desktop_tracker'),
   }) {
     channel.setMethodCallHandler(_handleIncomingCall);
   }
 
-  /// Maps PokéVault franchise language codes (e.g. `de`, `ja`, `zh-Hans`) to BCP-47 tags.
+  /// Maps PKScope franchise language codes (e.g. `de`, `ja`, `zh-Hans`) to BCP-47 tags.
   static String mapPokemonLanguageToBcp47(String code) {
     switch (code.trim().toLowerCase()) {
       case 'de':

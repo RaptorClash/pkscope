@@ -1,10 +1,10 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/providers/shiny_hunt_provider.dart';
-import 'package:pokevault/models/shiny_hunt.dart';
-import 'package:pokevault/screens/shiny_hunt/dialogs/shiny_hunt_timeline_dialog.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/providers/shiny_hunt_provider.dart';
+import 'package:pkscope/models/shiny_hunt.dart';
+import 'package:pkscope/screens/shiny_hunt/dialogs/shiny_hunt_timeline_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';

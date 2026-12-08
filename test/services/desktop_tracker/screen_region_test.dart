@@ -1,6 +1,6 @@
 import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/services/desktop_tracker/screen_region.dart';
+import 'package:pkscope/services/desktop_tracker/screen_region.dart';
 
 void main() {
   group('ScreenRegion Tests (TDD)', () {

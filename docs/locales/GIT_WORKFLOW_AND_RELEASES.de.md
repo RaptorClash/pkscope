@@ -1,26 +1,25 @@
-# PokéVault Git Branching-Modell & Release-Pipeline Leitfaden
+# PKScope Git-Branching-Modell & Release-Pipeline-Leitfaden
 
 > **Languages / Sprachen:** **[🇩🇪 Deutsch](GIT_WORKFLOW_AND_RELEASES.de.md)** | [🇬🇧 English](../GIT_WORKFLOW_AND_RELEASES.md) | [🇫🇷 Français](GIT_WORKFLOW_AND_RELEASES.fr.md) | [🇪🇸 Español](GIT_WORKFLOW_AND_RELEASES.es.md) | [🇮🇹 Italiano](GIT_WORKFLOW_AND_RELEASES.it.md) | [🇯🇵 日本語](GIT_WORKFLOW_AND_RELEASES.ja.md) | [🇰🇷 한국어](GIT_WORKFLOW_AND_RELEASES.ko.md) | [🇨🇳 简体中文](GIT_WORKFLOW_AND_RELEASES.zh-hans.md) | [🇹🇼 繁體中文](GIT_WORKFLOW_AND_RELEASES.zh-hant.md) | [🇵🇹 Português](GIT_WORKFLOW_AND_RELEASES.pt.md) | [🇳🇱 Nederlands](GIT_WORKFLOW_AND_RELEASES.nl.md) | [🇵🇱 Polski](GIT_WORKFLOW_AND_RELEASES.pl.md) | [🇷🇺 Русский](GIT_WORKFLOW_AND_RELEASES.ru.md)
 
-
-Dieses Dokument beschreibt das offizielle Git-Branching-Modell, die Branch-Protection-Regeln und den automatisierten Build- und Release-Prozess für Entwickler und KI-Assistenten.
+Dieses Dokument beschreibt das offizielle Git-Branching-Modell, Branch-Schutzregeln und den automatisierten Build- und Release-Prozess für Entwickler und KI-Assistenten.
 
 ---
 
-## 1. Das Branching-Modell
+## 1. Das Verzweigungsmodell
 
-PokéVault verwendet eine strukturierte **Release-Branching-Strategie**:
+PKScope verwendet eine strukturierte **Release Branching-Strategie**:
 
 ```mermaid
 gitGraph
     commit id: "v1.6.1 (Production)" tag: "v1.6.1"
     branch "release/1.7.0"
     checkout "release/1.7.0"
-    commit id: "Init 1.7.0 Entwicklung"
+    commit id: "Init 1.7.0 Development"
     
     branch "feature/1.7.0-languages"
     checkout "feature/1.7.0-languages"
-    commit id: "TDD: 10 Sprachen in SQLite"
+    commit id: "TDD: Languages in SQLite"
     checkout "release/1.7.0"
     merge "feature/1.7.0-languages" id: "PR #1 in release/1.7.0"
     
@@ -38,58 +37,58 @@ gitGraph
     merge "release/1.7.0" id: "Final Release PR" tag: "v1.7.0"
 ```
 
-### Die 3 Branch-Ebenen:
+### Die 3 Verzweigungsebenen:
 
-| Branch-Typ | Name / Muster | Zweck & Schutz |
+| Zweigtyp | Name / Muster | Zweck und Schutz |
 | :--- | :--- | :--- |
-| **Production** | `main` | **Geschützt (Protected)**. Enthält ausschließlich stabilen, veröffentlichten Live-Code. Jeder Merge hier entspricht einem offiziellen Store-/GitHub-Release. Direkte Pushes sind gesperrt. |
-| **Release / Staging** | `release/<version>` (z.B. `release/1.7.0`) | Sammelbecken für alle Sub-Features einer Hauptversion. Hier werden Integrationstests durchgeführt und **Beta-Releases / Pre-Releases** gebaut. |
-| **Feature Branches** | `feature/<version>-<thema>` (z.B. `feature/1.7.0-languages`, `feature/1.7.0-cli`) | Kurzlebige Entwicklungs-Branches für einzelne Teilmodule. Zweigen immer vom zugehörigen `release/*` Branch ab und werden per Pull Request zurückgemergt. |
-| **Hotfixes** | `hotfix/<version>` (z.B. `hotfix/1.6.2`) | Dringende Bugfixes für die Live-Version. Zweigen von `main` ab und werden in `main` und `release/*` gemergt. |
+| **Produktion** | „Haupt“ | **Geschützt**. Enthält ausschließlich stabilen, veröffentlichten Live-Code. Jede Zusammenführung hier entspricht einer offiziellen Store-/GitHub-Veröffentlichung. Direkte Pushs sind deaktiviert. |
+| **Veröffentlichung / Staging** | `release/<version>` (z. B. `release/1.7.0`) | Staging-Zweig für alle Unterfunktionen einer Hauptversion. Hier finden Integrationstests statt und es werden **Beta-Releases/Vorab-Releases** erstellt. |
+| **Feature-Zweige** | `feature/<version>-<topic>` (z. B. `feature/1.7.0-linguals`, `feature/1.7.0-cli`) | Kurzlebige Entwicklungszweige für einzelne Module. Verzweigen Sie immer vom entsprechenden „release/*“-Zweig und werden über Pull Request wieder zusammengeführt. |
+| **Hotfixes** | `hotfix/<version>` (z. B. `hotfix/1.6.2`) | Dringende Bugfixes für die Live-Version. Verzweigen Sie von „main“ und werden sowohl in „main“ als auch in „release/*“ zusammengeführt. |
 
 ---
 
-## 2. GitHub Branch Protection einrichten (Schritt-für-Schritt)
+## 2. Einrichtung des GitHub-Branch-Schutzes (Schritt-für-Schritt)
 
-Um versehentliche Pushes auf `main` zu verhindern und sicherzustellen, dass nur getesteter Code gemergt werden kann, werden im GitHub Web-Interface Branch-Protection-Regeln konfiguriert:
+Um versehentliche Pushs auf „main“ zu verhindern und sicherzustellen, dass nur gründlich getesteter Code zusammengeführt werden kann, konfigurieren Sie Branch-Schutzregeln in der GitHub-Weboberfläche:
 
-### Regel 1: Schutz für `main`
-1. Öffne das GitHub-Repository im Browser $\rightarrow$ Klicke auf **Settings** $\rightarrow$ **Branches** (unter *Code and automation*).
-2. Klicke auf **Add branch protection rule** (oder bearbeite die bestehende Regel für `main`).
-3. **Branch name pattern**: `main`
-4. Aktiviere folgende Checkboxen:
-   - [x] **Require a pull request before merging**
-     - *(Optional: "Require approvals" auf 1 setzen, falls Reviews im Team erzwungen werden sollen, oder auf 0 belassen bei Solo-Entwicklung).*
-   - [x] **Require status checks to pass before merging**
-     - [x] **Require branches to be up to date before merging**
-     - Suche im Suchfeld nach dem CI-Job: `Flutter Analyze & Test` (oder `analyze-and-test`) und wähle ihn aus.
-   - [x] **Do not allow bypassing the above settings** *(stellt sicher, dass auch Administratoren die CI-Prüfung nicht versehentlich umgehen).*
-5. Klicke unten auf **Save changes**.
+### Regel 1: Schutz für „main“
+1. Öffnen Sie das GitHub-Repository in Ihrem Browser. $\rightarrow$ Klicken Sie auf **Einstellungen** $\rightarrow$ **Branches** (unter *Code und Automatisierung*).
+2. Klicken Sie auf **Zweigschutzregel hinzufügen** (oder bearbeiten Sie die vorhandene Regel für „main“).
+3. **Branch-Namensmuster**: `main`
+4. Aktivieren Sie die folgenden Kontrollkästchen:
+ – [x] **Vor dem Zusammenführen ist eine Pull-Anfrage erforderlich**
+ – *(Optional: Setzen Sie „Genehmigungen erforderlich“ auf 1, wenn Codeüberprüfungen im Team erforderlich sind, oder belassen Sie den Wert bei 0 für Einzelentwicklung).*
+ – [x] **Vor dem Zusammenführen müssen Statusprüfungen bestanden werden**
+ – [x] **Zweige müssen auf dem neuesten Stand sein vor dem Zusammenführen**
+ – Suchen Sie im Suchfeld nach dem CI-Job: „Flutter Analyze & Test“ (oder „analyze-and-test“) und wählen Sie ihn aus.
+ - [x] **Umgehung der oben genannten Einstellungen nicht zulassen** *(stellt sicher, dass Administratoren CI-Prüfungen nicht versehentlich umgehen können).*
+5. Klicken Sie unten auf **Änderungen speichern**.
 
-### Regel 2: Schutz für `release/*` (Empfohlen)
-Wiederhole den Vorgang mit:
-- **Branch name pattern**: `release/*`
-- [x] **Require status checks to pass before merging** (`Flutter Analyze & Test`).
-- Dadurch wird garantiert, dass kein Feature-Branch mit fehlerhaften Tests in den Release-Zweig gelangen kann.
+### Regel 2: Schutz für „release/*“ (empfohlen)
+Wiederholen Sie den Vorgang mit:
+- **Branch-Namensmuster**: „release/*`
+- [x] **Vor dem Zusammenführen müssen Statusprüfungen bestanden werden** („Flutter Analyze & Test“).
+- Dies garantiert, dass kein Feature-Zweig mit fehlgeschlagenen Tests in die Version aufgenommen werden kann Staging-Zweig.
 
 ---
 
-## 3. Täglicher Entwicklungs-Workflow
+## 3. Täglicher Entwicklungsworkflow
 
-### Schritt 1: Feature-Branch erstellen
-Vor Beginn einer neuen Aufgabe sicherstellen, dass `release/1.7.0` aktuell ist:
+### Schritt 1: Erstellen Sie einen Feature-Zweig
+Bevor Sie eine neue Aufgabe starten, stellen Sie sicher, dass „release/1.7.0“ auf dem neuesten Stand ist:
 ```bash
 git checkout release/1.7.0
 git pull origin release/1.7.0
 git checkout -b feature/1.7.0-languages
 ```
 
-### Schritt 2: Entwicklung nach Strict TDD
-Gemäß `AGENTS.md`:
-1. **Tests zuerst**: Testfälle in `test/` schreiben (z. B. `test/services/language_expansion_test.dart`).
-2. **Implementieren**: Minimalen Code in `lib/` schreiben, bis alle Tests grün sind.
-3. **Prüfen**:
-   ```bash
+### Schritt 2: Entwicklung mit striktem TDD
+gemäß „AGENTS.md“:
+1. **Tests zuerst**: Testfälle in „test/“ schreiben (z. B. „test/services/sprache_expansion_test.dart“).
+2. **Implementieren**: Schreiben Sie minimalen Produktionscode in „lib/“, bis alle Tests erfolgreich sind.
+3. **Überprüfen**:
+ ```bash
    flutter test
    dart analyze --fatal-infos
    ```
@@ -101,77 +100,76 @@ git commit -m "feat(i18n): add 9 franchise languages to pokemon database and dao
 git push -u origin feature/1.7.0-languages
 ```
 
-### Schritt 4: Pull Request in GitHub öffnen
-- **Base Branch**: `release/1.7.0`
-- **Compare Branch**: `feature/1.7.0-languages`
-- GitHub Actions startet automatisch den Workflow `CI Quality Gate` (`.github/workflows/ci.yml`).
-- Nach erfolgreichem Durchlauf $\rightarrow$ Klick auf **Squash and merge** (oder *Rebase and merge*).
+### Schritt 4: Pull Request auf GitHub öffnen
+- **Basiszweig**: `release/1.7.0`
+- **Vergleichszweig**: `feature/1.7.0-Sprachen`
+- GitHub Actions startet automatisch den Workflow „CI Quality Gate“ (`.github/workflows/ci.yml`).
+- Einmal Prüfungen bestehen $\rightarrow$ Klicken Sie auf **Squash and merge** (oder *Rebase and merge*).
 
 ---
 
-## 4. Pre-Releases & Betas erstellen (Multi-Plattform)
+## 4. Erstellen von Vorabversionen und Betas (plattformübergreifend)
 
-Sobald ein oder mehrere Features auf `release/1.7.0` integriert sind und getestet werden sollen:
+Sobald eine oder mehrere Funktionen in „Release/1.7.0“ integriert wurden und getestet werden müssen:
 
-### Methode A: Automatisch per Git-Tag (Empfohlen)
-1. **Version bumpen** auf `release/1.7.0`:
-   ```bash
+### Methode A: Automatisch über Git-Tag (empfohlen)
+1. **Bump-Version** auf „release/1.7.0“:
+ ```bash
    git checkout release/1.7.0
    git pull origin release/1.7.0
    python tool/bump_version.py beta --commit
    ```
-   *(Erzeugt z. B. `1.7.0-beta.1+9` in `pubspec.yaml` und committet die Änderung).*
+ *(erzeugt z. B. „1.7.0-beta.1+9“ in „pubspec.yaml“ und schreibt die Änderung fest).*
 
-2. **Git-Tag erstellen & pushen**:
-   ```bash
+2. **Git-Tag erstellen und pushen**:
+ ```bash
    git tag v1.7.0-beta.1
    git push origin release/1.7.0 --tags
    ```
 
-3. **Automatischer Build in GitHub Actions**:
-   Der Workflow `.github/workflows/release.yml` startet automatisch auf GitHub-Servern und baut alle 4 Pakete:
-   - 📱 `PokeVault_V<version>.apk`
-   - 💻 `PokeVault_V<version>_Windows.zip`
-   - 🐧 `PokeVault_V<version>.AppImage`
-   - 📦 `PokeVault_V<version>.tar.gz`
+3. **Automatisierte Build-in-GitHub-Aktionen**:
+ Der Workflow „.github/workflows/release.yml“ startet automatisch auf GitHub-Runnern und erstellt alle 4 Pakete:
+ – 📱 „PKScope_V<version>.apk“ (erstellt aus Android „prod“-Variante; verwenden Sie „flutter build apk --flavor dev --release“ für parallele `PKScope Dev` Gerätetests)
+ - 💻 `PKScope_V<version>_Windows.zip` & `PKScope_CLI_TUI_V<version>_Windows.zip`
+ - 🐧 `PKScope_V<version>.AppImage`, `PKScope_V<version>.tar.gz` & `PKScope_CLI_TUI_V<version>_Linux.tar.gz`
 
-4. **Automatisches GitHub Pre-Release**:
-   - Da der Tag `-beta` enthält, markiert GitHub das Release automatisch als **Pre-Release**.
-   - Tester können die fertigen Installationsdateien direkt unter **Releases** herunterladen.
-   - Der integrierte In-App-Updater von PokéVault (`UpdateHelper`) erkennt die passenden Dateiendungen für jedes Betriebssystem.
+4. **Automatisierte GitHub-Vorabversion**:
+ – Da das Tag „-beta“ enthält, markiert GitHub die Veröffentlichung automatisch als **Vorabversion**.
+ – Tester können die erstellten Installationspakete direkt unter **Releases** herunterladen.
+ – Der integrierte In-App-Updater von PKScope („UpdateHelper“) erkennt die entsprechende Dateierweiterung für jeden Betrieb System.
 
-### Methode B: Manuell über die GitHub-Oberfläche
-1. Klicke im GitHub-Repository auf **Actions** $\rightarrow$ **Build & Release Multi-Platform Packages**.
-2. Klicke rechts auf **Run workflow**.
-3. Wähle den Branch (z. B. `release/1.7.0`), gib den Wunschnamen ein (z. B. `v1.7.0-beta.1`) und belasse die Checkbox *"Als Pre-Release / Beta markieren"* auf `true`.
-4. Klicke auf **Run workflow**.
+### Methode B: Manuell über die GitHub-Web-UI
+1. Navigieren Sie im GitHub-Repository zu **Aktionen** $\rightarrow$ **Build & Release Multi-Platform Packages**.
+2. Klicken Sie rechts auf **Workflow ausführen**.
+3. Wählen Sie den Zweig aus (z. B. „release/1.7.0“), geben Sie das Versions-Tag ein (z. B. „v1.7.0-beta.1“) und lassen Sie das Kontrollkästchen „Als Vorabversion/Beta markieren“* auf „true“ aktiviert.
+4. Klicken Sie auf **Workflow ausführen**.
 
 ---
 
-## 5. Finales Stable Release veröffentlichen
+## 5. Veröffentlichung einer endgültigen stabilen Version
 
-Wenn alle Beta-Tests erfolgreich abgeschlossen sind und Version 1.7.0 live gehen soll:
+Wenn alle Betatests abgeschlossen sind und Version 1.7.0 für die Produktion bereit ist:
 
-1. **Version auf Stable setzen**:
-   ```bash
+1. **Version auf stabil setzen**:
+ ```bash
    git checkout release/1.7.0
    python tool/bump_version.py 1.7.0 --commit
    git push origin release/1.7.0
    ```
 
-2. **Pull Request von `release/1.7.0` nach `main` öffnen & mergen**:
-   - Base: `main` $\leftarrow$ Compare: `release/1.7.0`.
-   - CI Quality Gate läuft durch.
-   - PR mergen.
+2. **Pull-Request von „release/1.7.0“ nach „main“ öffnen und zusammenführen**:
+ – Basis: „main“ $\leftarrow$ Vergleichen: „release/1.7.0“.
+ – CI Quality Gate wird ausgeführt und besteht.
+ – PR zusammenführen.
 
-3. **Vollautomatisiertes Release via GitHub Actions**:
-   - Durch den Push auf `main` startet automatisch `.github/workflows/release.yml`.
-   - **Release-Gate-Evaluierung**: Der Workflow prüft zuerst, ob der Tag `v<version>` bereits existiert.
-     - Existiert der Tag bereits (z. B. aus einem früheren Release oder bei reinen Doku-Commits auf `main`), wird der Build nach ~5 Sekunden übersprungen, ohne bestehende Releases zu überschreiben.
-     - Ist der Tag neu, startet der vollständige Multi-Platform-Build automatisch.
-   - Das Release-Metadaten-Tool (`tool/extract_release_info.py`) extrahiert:
-     - Den **Release-Titel** aus den Anführungszeichen der ersten Zeile von `RELEASE_NOTES.md` (z. B. `The Language Expansion`).
-     - Den **Versions-Tag** aus `pubspec.yaml` (z. B. `v1.7.0`).
-     - Den vollständigen mehrsprachigen Text aus `RELEASE_NOTES.md` als GitHub Release Body.
-   - Alle 4 Binärpakete (Android APK, Windows Zip, Linux Tar.gz & AppImage) werden gebaut und als offizielles **Latest Stable Release** veröffentlicht.
-   - Direkt im Anschluss deployt `deploy.yml` die neue Web-App auf GitHub Pages.
+3. **Vollautomatische Veröffentlichung über GitHub-Aktionen**:
+ – Der Push auf „main“ löst automatisch „.github/workflows/release.yml“ aus.
+ – **Release Gate Evaluation**: Der Workflow prüft, ob ein Git-Tag für „v<version>“ bereits vorhanden ist.
+ – Wenn das Tag vorhanden ist (z. B. aus einer früheren Version oder einem Dokumentations-Push). `main`), wird der Build in ca. 5 Sekunden übersprungen, ohne dass vorhandene Releases überschrieben werden.
+ – Wenn das Tag neu ist, wird der Multiplattform-Build automatisch fortgesetzt.
+ – Der Release-Metadaten-Extraktor (`tool/extract_release_info.py`) extrahiert:
+ – Den **Release-Titel** aus Anführungszeichen in der ersten Zeile von `RELEASE_NOTES.md` (z. B. „The Language Expansion“).
+ – Das **Versions-Tag** von „pubspec.yaml“ (z. B. „v1.7.0“).
+ – Der vollständige mehrsprachige Text von „RELEASE_NOTES.md“ als GitHub-Release-Text.
+ – Alle 4 Binärpakete (Android APK, Windows Zip, Linux Tar.gz und AppImage). erstellt und veröffentlicht als offizielle **Neueste stabile Version**.
+ – Unmittelbar nach der Release-Erstellung stellt „deploy.yml“ die neue Webanwendung auf GitHub-Seiten bereit.

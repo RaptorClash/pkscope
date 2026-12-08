@@ -1,10 +1,10 @@
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
-import 'package:pokevault/services/desktop_tracker/desktop_capture_driver.dart';
-import 'package:pokevault/services/mobile_scanner/camera_frame_processor.dart';
-import 'package:pokevault/services/mobile_scanner/mobile_ocr_driver.dart';
-import 'package:pokevault/services/scanner_core/models/scanner_settings.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
+import 'package:pkscope/services/mobile_scanner/camera_frame_processor.dart';
+import 'package:pkscope/services/mobile_scanner/mobile_ocr_driver.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_settings.dart';
 
 void main() {
   group('MobileOcrDriver Tests (TDD)', () {

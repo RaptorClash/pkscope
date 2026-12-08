@@ -5,13 +5,13 @@ import 'package:provider/provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/dex_view_models.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/screens/pokemon_info/widgets/pokemon_info_widgets.dart';
-import 'package:pokevault/screens/pokemon_info/widgets/matching_balls_widget.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/screens/pokemon_info/widgets/pokemon_info_widgets.dart';
+import 'package:pkscope/screens/pokemon_info/widgets/matching_balls_widget.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 
 class MockDexProvider extends Mock implements DexProvider {}
 

@@ -44,7 +44,7 @@ class UpdateInfo {
 /// Checks for updates against GitHub Releases, downloads installers, and executes updates.
 class UpdateHelper {
   static const String _repoOwner = 'RaptorClash';
-  static const String _repoName = 'pokevault';
+  static const String _repoName = 'pkscope';
 
   /// Returns `true` for non-app rolling release tags (such as `data-latest`)
   /// that must never be offered as an app binary update or downgrade.
@@ -230,12 +230,12 @@ class UpdateHelper {
           if (Platform.isAndroid && extension == '.apk') {
             Directory downloadDir = Directory('/storage/emulated/0/Download');
             if (await downloadDir.exists()) {
-              savePath = '${downloadDir.path}/PokeVault_$version$extension';
+              savePath = '${downloadDir.path}/PKScope_$version$extension';
             } else {
-              savePath = '${tempDir.path}/PokeVault_$version$extension';
+              savePath = '${tempDir.path}/PKScope_$version$extension';
             }
           } else {
-            savePath = '${tempDir.path}/PokeVault_$version$extension';
+            savePath = '${tempDir.path}/PKScope_$version$extension';
           }
 
           File file = File(savePath);
@@ -292,7 +292,7 @@ class UpdateHelper {
     String appDir = File(exePath).parent.path;
 
     Directory tempDir = await getTemporaryDirectory();
-    String batPath = '${tempDir.path}\\update_pokevault.bat';
+    String batPath = '${tempDir.path}\\update_pkscope.bat';
     String vbsPath = '${tempDir.path}\\run_hidden.vbs';
 
     String zipW = zipPath.replaceAll('/', '\\');
@@ -340,7 +340,7 @@ Set WshShell = Nothing
   ) async {
     String currentExe = Platform.resolvedExecutable;
     Directory tempDir = await getTemporaryDirectory();
-    String shPath = '${tempDir.path}/update_pokevault.sh';
+    String shPath = '${tempDir.path}/update_pkscope.sh';
 
     await Process.run('chmod', ['+x', newFilePath]);
 

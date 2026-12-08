@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:pokevault_core/pokevault_core.dart';
+import 'package:pkscope_core/pkscope_core.dart';
 import 'package:universal_io/io.dart';
 
 class _PayloadTooLargeException implements Exception {}

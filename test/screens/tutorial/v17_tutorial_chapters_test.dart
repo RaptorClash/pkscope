@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/models/tutorial_step.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
-import 'package:pokevault/widgets/tutorial/chapter_demo_dialog.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/models/tutorial_step.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/widgets/tutorial/chapter_demo_dialog.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

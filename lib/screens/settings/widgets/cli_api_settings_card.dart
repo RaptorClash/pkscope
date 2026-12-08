@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pokevault_core/pokevault_core.dart';
+import 'package:pkscope_core/pkscope_core.dart';
 import 'package:provider/provider.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../providers/settings_provider.dart';

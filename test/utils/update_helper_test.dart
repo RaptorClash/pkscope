@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/utils/update_helper.dart';
+import 'package:pkscope/utils/update_helper.dart';
 
 void main() {
   group('UpdateHelper & UpdateInfo Tests', () {

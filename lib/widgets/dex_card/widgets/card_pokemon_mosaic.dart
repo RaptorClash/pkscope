@@ -187,7 +187,7 @@ class CardPokemonMosaic extends StatelessWidget {
               ),
               if (config.showWatermarkLogo)
                 Text(
-                  'PokéVault Living Dex Tracker',
+                  'PKScope Living Dex Tracker',
                   style: TextStyle(
                     fontSize: 9.5 * scale + 1.5,
                     color: const Color(0xFF64748B),

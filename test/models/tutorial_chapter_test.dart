@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/tutorial_step.dart';
+import 'package:pkscope/models/tutorial_step.dart';
 
 void main() {
   group('TutorialChapter Model Tests', () {

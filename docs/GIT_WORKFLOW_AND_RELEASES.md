@@ -1,4 +1,4 @@
-# PokéVault Git Branching Model & Release Pipeline Guide
+# PKScope Git Branching Model & Release Pipeline Guide
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](locales/GIT_WORKFLOW_AND_RELEASES.de.md) | **[🇬🇧 English](GIT_WORKFLOW_AND_RELEASES.md)** | [🇫🇷 Français](locales/GIT_WORKFLOW_AND_RELEASES.fr.md) | [🇪🇸 Español](locales/GIT_WORKFLOW_AND_RELEASES.es.md) | [🇮🇹 Italiano](locales/GIT_WORKFLOW_AND_RELEASES.it.md) | [🇯🇵 日本語](locales/GIT_WORKFLOW_AND_RELEASES.ja.md) | [🇰🇷 한국어](locales/GIT_WORKFLOW_AND_RELEASES.ko.md) | [🇨🇳 简体中文](locales/GIT_WORKFLOW_AND_RELEASES.zh-hans.md) | [🇹🇼 繁體中文](locales/GIT_WORKFLOW_AND_RELEASES.zh-hant.md) | [🇵🇹 Português](locales/GIT_WORKFLOW_AND_RELEASES.pt.md) | [🇳🇱 Nederlands](locales/GIT_WORKFLOW_AND_RELEASES.nl.md) | [🇵🇱 Polski](locales/GIT_WORKFLOW_AND_RELEASES.pl.md) | [🇷🇺 Русский](locales/GIT_WORKFLOW_AND_RELEASES.ru.md)
 
@@ -8,7 +8,7 @@ This document describes the official Git branching model, branch protection rule
 
 ## 1. The Branching Model
 
-PokéVault uses a structured **Release Branching Strategy**:
+PKScope uses a structured **Release Branching Strategy**:
 
 ```mermaid
 gitGraph
@@ -129,15 +129,14 @@ Once one or more features have been integrated into `release/1.7.0` and need tes
 
 3. **Automated Build in GitHub Actions**:
    The workflow `.github/workflows/release.yml` starts automatically on GitHub runners and builds all 4 packages:
-   - 📱 `PokeVault_V<version>.apk`
-   - 💻 `PokeVault_V<version>_Windows.zip`
-   - 🐧 `PokeVault_V<version>.AppImage`
-   - 📦 `PokeVault_V<version>.tar.gz`
+   - 📱 `PKScope_V<version>.apk` (built from Android `prod` flavor; use `flutter build apk --flavor dev --release` for parallel `PKScope Dev` device testing)
+   - 💻 `PKScope_V<version>_Windows.zip` & `PKScope_CLI_TUI_V<version>_Windows.zip`
+   - 🐧 `PKScope_V<version>.AppImage`, `PKScope_V<version>.tar.gz` & `PKScope_CLI_TUI_V<version>_Linux.tar.gz`
 
 4. **Automated GitHub Pre-Release**:
    - Because the tag contains `-beta`, GitHub automatically marks the release as a **Pre-release**.
    - Testers can download the built installer packages directly under **Releases**.
-   - PokéVault's integrated in-app updater (`UpdateHelper`) detects the appropriate file extension for each operating system.
+   - PKScope's integrated in-app updater (`UpdateHelper`) detects the appropriate file extension for each operating system.
 
 ### Method B: Manually via the GitHub Web UI
 1. In the GitHub repository, navigate to **Actions** $\rightarrow$ **Build & Release Multi-Platform Packages**.

@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/services/google_drive_sync_service.dart';
-import 'package:pokevault/services/sync/google_drive_sync_coordinator.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/services/google_drive_sync_service.dart';
+import 'package:pkscope/services/sync/google_drive_sync_coordinator.dart';
 
 class MockDatabaseService extends Mock implements DatabaseService {}
 class MockGoogleDriveSyncService extends Mock implements GoogleDriveSyncService {}

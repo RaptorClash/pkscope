@@ -32,14 +32,14 @@ jobs:
 
       - name: Run Dart Analyzer
         run: |
-          dart analyze --fatal-infos packages/pokevault_core packages/pokevault_cli packages/pokevault_tui
+          dart analyze --fatal-infos packages/pkscope_core packages/pkscope_cli packages/pkscope_tui
           dart analyze --fatal-infos
 
       - name: Run Workspace Pure-Dart Package Tests
         run: |
-          (cd packages/pokevault_core && dart test)
-          (cd packages/pokevault_cli && dart test)
-          (cd packages/pokevault_tui && dart test)
+          (cd packages/pkscope_core && dart test)
+          (cd packages/pkscope_cli && dart test)
+          (cd packages/pkscope_tui && dart test)
 
       - name: Run Release Tool Tests (Python Stdlib)
         # All test suites in test/tool exclusively use Python standard library modules

@@ -10,25 +10,25 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 // ignore: depend_on_referenced_packages
 import 'package:wakelock_plus_platform_interface/wakelock_plus_platform_interface.dart';
 
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/shiny_hunt.dart';
-import 'package:pokevault/models/tutorial_step.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/shiny_hunt_provider.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
-import 'package:pokevault/screens/shiny_hunt/dialogs/shiny_auto_counter_setup_sheet.dart';
-import 'package:pokevault/screens/shiny_hunt/multi_hunt_dashboard_screen.dart';
-import 'package:pokevault/screens/shiny_hunt/shiny_hunt_counter_screen.dart';
-import 'package:pokevault/screens/shiny_hunt/shiny_hunts_hub_screen.dart';
-import 'package:pokevault/screens/shiny_hunt/widgets/shiny_auto_counter_bar.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/services/scanner_core/engine/ocr_detection_engine.dart';
-import 'package:pokevault/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
-import 'package:pokevault/services/scanner_core/scanner_coordinator.dart';
-import 'package:pokevault/services/shiny_auto_counter/shiny_auto_counter_service.dart';
-import 'package:pokevault/widgets/tutorial/tutorial_overlay.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/shiny_hunt.dart';
+import 'package:pkscope/models/tutorial_step.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/shiny_hunt_provider.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/screens/shiny_hunt/dialogs/shiny_auto_counter_setup_sheet.dart';
+import 'package:pkscope/screens/shiny_hunt/multi_hunt_dashboard_screen.dart';
+import 'package:pkscope/screens/shiny_hunt/shiny_hunt_counter_screen.dart';
+import 'package:pkscope/screens/shiny_hunt/shiny_hunts_hub_screen.dart';
+import 'package:pkscope/screens/shiny_hunt/widgets/shiny_auto_counter_bar.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/services/scanner_core/engine/ocr_detection_engine.dart';
+import 'package:pkscope/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
+import 'package:pkscope/services/scanner_core/scanner_coordinator.dart';
+import 'package:pkscope/services/shiny_auto_counter/shiny_auto_counter_service.dart';
+import 'package:pkscope/widgets/tutorial/tutorial_overlay.dart';
 
 class _MockWakelock extends Fake
     with MockPlatformInterfaceMixin

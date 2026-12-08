@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:pokevault_core/pokevault_core.dart';
+import 'package:pkscope_core/pkscope_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:universal_io/io.dart';
 import '../../providers/dex_provider.dart';

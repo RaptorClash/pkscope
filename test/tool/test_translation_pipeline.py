@@ -80,10 +80,10 @@ class TestTranslationPipeline(unittest.TestCase):
 
     def test_rewrite_markdown_links_prevents_double_parent_traversal(self):
         # Even if source already has ../, it must not become ../../
-        doc = "Siehe [Architektur](../ARCHITECTURE.md) und [Pläne](../docs/plans/v1_7_0_the_language_expansion.md)."
+        doc = "Siehe [Architektur](../ARCHITECTURE.md) und [CLI](../docs/CLI_AND_API.md)."
         rewritten = rewrite_markdown_links(doc, target_lang="de", is_target_in_locales=True)
         self.assertIn("ARCHITECTURE.de.md", rewritten)
-        self.assertIn("../docs/plans/v1_7_0_the_language_expansion.md", rewritten)
+        self.assertIn("../docs/CLI_AND_API.md", rewritten)
         self.assertNotIn("../../", rewritten)
 
     def test_generate_header_language_nav_architecture(self):

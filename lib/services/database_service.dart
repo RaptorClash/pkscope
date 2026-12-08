@@ -3,7 +3,7 @@ import 'package:universal_io/io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
-import 'package:pokevault_core/pokevault_core.dart'
+import 'package:pkscope_core/pkscope_core.dart'
     show
         CloudSyncDao,
         DatabaseMigrator,

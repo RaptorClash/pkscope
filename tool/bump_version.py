@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-PokéVault Release & Version Bumping Utility
+PKScope Release & Version Bumping Utility
 ------------------------------------------
 Automates updating version and build numbers in pubspec.yaml cleanly and safely.
 Supports: patch, minor, major, explicit X.Y.Z (auto-increments +build), or explicit X.Y.Z+N.
@@ -18,16 +18,16 @@ PUBSPEC_PATH = os.path.join(ROOT_DIR, "pubspec.yaml")
 APP_IDENTITY_PATH = os.path.join(
     ROOT_DIR,
     "packages",
-    "pokevault_core",
+    "pkscope_core",
     "lib",
     "src",
     "identity",
     "app_identity.dart",
 )
 WORKSPACE_PUBSPEC_PATHS = [
-    os.path.join(ROOT_DIR, "packages", "pokevault_core", "pubspec.yaml"),
-    os.path.join(ROOT_DIR, "packages", "pokevault_cli", "pubspec.yaml"),
-    os.path.join(ROOT_DIR, "packages", "pokevault_tui", "pubspec.yaml"),
+    os.path.join(ROOT_DIR, "packages", "pkscope_core", "pubspec.yaml"),
+    os.path.join(ROOT_DIR, "packages", "pkscope_cli", "pubspec.yaml"),
+    os.path.join(ROOT_DIR, "packages", "pkscope_tui", "pubspec.yaml"),
 ]
 
 def parse_version(version_str: str) -> tuple[str, int]:
@@ -107,7 +107,7 @@ def get_current_pubspec_version(pubspec_path: str = PUBSPEC_PATH) -> str:
     return match.group(1).strip()
 
 def main():
-    parser = argparse.ArgumentParser(description="PokéVault Release Version Bumper")
+    parser = argparse.ArgumentParser(description="PKScope Release Version Bumper")
     parser.add_argument(
         "target",
         nargs="?",
@@ -143,7 +143,7 @@ def main():
 
     if not args.target:
         print("=" * 60)
-        print("  PokéVault Version Bumper")
+        print("  PKScope Version Bumper")
         print("=" * 60)
         print(f"Aktuelle Version in pubspec.yaml: {current_ver} (Name: {v_name}, Build: {build})\n")
         print("Mögliche Optionen für den nächsten Release:")

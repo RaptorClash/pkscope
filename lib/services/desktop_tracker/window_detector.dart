@@ -345,8 +345,12 @@ class WindowDetector {
       final lowerTitle = cleanTitle.toLowerCase();
       final lowerProc = processName.toLowerCase();
 
-      // Exclude self (PokéVault app itself)
-      if (lowerProc == 'pokevault.exe' ||
+      // Exclude self (PKScope / legacy PokéVault app itself)
+      if (lowerProc == 'pkscope.exe' ||
+          lowerProc == 'pkscope' ||
+          lowerTitle == 'pkscope' ||
+          lowerTitle == 'pkscope dev' ||
+          lowerProc == 'pokevault.exe' ||
           lowerProc == 'pokevault' ||
           lowerTitle == 'pokévault' ||
           lowerTitle == 'pokevault') {

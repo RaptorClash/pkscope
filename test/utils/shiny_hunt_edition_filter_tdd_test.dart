@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/utils/shiny_hunt_odds_helper.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/utils/shiny_hunt_odds_helper.dart';
 
 void main() {
   tearDown(() {

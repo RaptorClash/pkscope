@@ -32,10 +32,10 @@ using std::min;
 
 namespace {
 
-constexpr wchar_t kDispatcherClassName[] = L"POKEVAULT_TRACKER_DISPATCHER";
-constexpr wchar_t kSnipOverlayClassName[] = L"POKEVAULT_SNIPPING_OVERLAY";
-constexpr wchar_t kHudWindowClassName[] = L"POKEVAULT_FLOATING_HUD";
-constexpr wchar_t kScanBorderClassName[] = L"POKEVAULT_SCAN_BORDER";
+constexpr wchar_t kDispatcherClassName[] = L"PKSCOPE_TRACKER_DISPATCHER";
+constexpr wchar_t kSnipOverlayClassName[] = L"PKSCOPE_SNIPPING_OVERLAY";
+constexpr wchar_t kHudWindowClassName[] = L"PKSCOPE_FLOATING_HUD";
+constexpr wchar_t kScanBorderClassName[] = L"PKSCOPE_SCAN_BORDER";
 
 constexpr int kHudWidthNormal = 320;
 constexpr int kHudHeightNormal = 128;
@@ -1511,7 +1511,7 @@ DesktopTrackerPlugin::DesktopTrackerPlugin(HWND main_window_hwnd,
   ocr_worker_thread_ = std::thread(&DesktopTrackerPlugin::OcrWorkerLoop, this);
 
   channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
-      messenger, "pokevault/desktop_tracker",
+      messenger, "pkscope/desktop_tracker",
       &flutter::StandardMethodCodec::GetInstance());
 
   channel_->SetMethodCallHandler(
