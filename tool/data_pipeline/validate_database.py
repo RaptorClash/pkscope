@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validates and packages PokéVault's reference SQLite database for OTA distribution."""
+"""Validates and packages PKScope's reference SQLite database for OTA distribution."""
 
 from __future__ import annotations
 
@@ -150,7 +150,7 @@ def validate_and_package(
     previous_manifest_path: Path | None = None,
     version: str | None = None,
     schema_version: int = 1,
-    repo: str = "RaptorClash/pokevault",
+    repo: str = "RaptorClash/pkscope",
     release_tag: str = "data-latest",
     skip_min_thresholds: bool = False,
     force: bool = False,
@@ -369,7 +369,7 @@ def main() -> int:
     parser.add_argument("--out-dir", default="dist_db", type=Path)
     parser.add_argument("--version", default=None)
     parser.add_argument("--schema-version", default=1, type=int)
-    parser.add_argument("--repo", default="RaptorClash/pokevault")
+    parser.add_argument("--repo", default="RaptorClash/pkscope")
     parser.add_argument("--release-tag", default="data-latest")
     parser.add_argument("--skip-min-thresholds", action="store_true")
     parser.add_argument("--force", action="store_true")

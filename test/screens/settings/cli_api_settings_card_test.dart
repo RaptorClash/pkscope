@@ -2,11 +2,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/screens/settings/widgets/cli_api_settings_card.dart';
-import 'package:pokevault/services/api/local_api_lifecycle.dart';
-import 'package:pokevault/utils/tracker_platform_helper.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/screens/settings/widgets/cli_api_settings_card.dart';
+import 'package:pkscope/services/api/local_api_lifecycle.dart';
+import 'package:pkscope/utils/tracker_platform_helper.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -91,11 +91,11 @@ void main() {
       await tester.tap(find.byKey(const Key('cli_api_copy_tui_command')));
       await tester.pump();
       expect(copiedClipboardText, isNotNull);
-      expect(copiedClipboardText, equals('pokevault-tui'));
+      expect(copiedClipboardText, equals('pkscope-tui'));
       expect(copiedClipboardText, isNot(contains(generated)));
       expect(copiedClipboardText, isNot(contains('--token')));
 
-      // Enable LAN switch -> displays HTTP security warning and copies POKEVAULT_TOKEN env-var command
+      // Enable LAN switch -> displays HTTP security warning and copies PKSCOPE_TOKEN env-var command
       await tester.tap(find.byKey(const Key('cli_api_allow_lan_switch')));
       await tester.pumpAndSettle();
       expect(find.text(t.cli_api.lan_http_warning), findsOneWidget);
@@ -105,9 +105,9 @@ void main() {
       await tester.tap(find.byKey(const Key('cli_api_copy_tui_command')));
       await tester.pump();
       expect(copiedClipboardText, isNotNull);
-      expect(copiedClipboardText, contains('POKEVAULT_TOKEN'));
+      expect(copiedClipboardText, contains('PKSCOPE_TOKEN'));
       expect(copiedClipboardText, contains(generated));
-      expect(copiedClipboardText, contains('pokevault-tui'));
+      expect(copiedClipboardText, contains('pkscope-tui'));
       expect(copiedClipboardText, contains('--host'));
       expect(copiedClipboardText, contains('--port'));
       expect(copiedClipboardText, isNot(contains('--token')));

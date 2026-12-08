@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-PokéVault Release & Version Bumping Utility
+PKScope Release & Version Bumping Utility
 ------------------------------------------
 Automates updating version and build numbers in pubspec.yaml cleanly and safely.
 Supports: patch, minor, major, explicit X.Y.Z (auto-increments +build), or explicit X.Y.Z+N.
@@ -18,16 +18,17 @@ PUBSPEC_PATH = os.path.join(ROOT_DIR, "pubspec.yaml")
 APP_IDENTITY_PATH = os.path.join(
     ROOT_DIR,
     "packages",
-    "pokevault_core",
+    "pkscope_core",
     "lib",
     "src",
     "identity",
     "app_identity.dart",
 )
+APPIMAGE_BUILDER_PATH = os.path.join(ROOT_DIR, "AppImageBuilder.yml")
 WORKSPACE_PUBSPEC_PATHS = [
-    os.path.join(ROOT_DIR, "packages", "pokevault_core", "pubspec.yaml"),
-    os.path.join(ROOT_DIR, "packages", "pokevault_cli", "pubspec.yaml"),
-    os.path.join(ROOT_DIR, "packages", "pokevault_tui", "pubspec.yaml"),
+    os.path.join(ROOT_DIR, "packages", "pkscope_core", "pubspec.yaml"),
+    os.path.join(ROOT_DIR, "packages", "pkscope_cli", "pubspec.yaml"),
+    os.path.join(ROOT_DIR, "packages", "pkscope_tui", "pubspec.yaml"),
 ]
 
 def parse_version(version_str: str) -> tuple[str, int]:
@@ -82,6 +83,13 @@ def update_app_identity_version(content: str, new_version_name: str) -> str:
         raise ValueError("Could not find 'appVersion' constant in app_identity.dart")
     return re.sub(pattern, rf"\g<1>{new_version_name}\g<3>", content, count=1)
 
+def update_appimage_version(content: str, new_version_name: str) -> str:
+    """Replaces AppDir.app_info.version in AppImageBuilder.yml content."""
+    pattern = r"(\n[ \t]+version:\s*['\"])([^'\"]+)(['\"])"
+    if not re.search(pattern, content):
+        raise ValueError("Could not find indented app_info 'version' field in AppImageBuilder.yml")
+    return re.sub(pattern, rf"\g<1>{new_version_name}\g<3>", content, count=1)
+
 def sync_workspace_pubspecs(new_version_name: str, paths: list[str] | None = None) -> list[str]:
     """Updates the semantic version in workspace package pubspec.yaml files."""
     target_paths = WORKSPACE_PUBSPEC_PATHS if paths is None else paths
@@ -107,7 +115,7 @@ def get_current_pubspec_version(pubspec_path: str = PUBSPEC_PATH) -> str:
     return match.group(1).strip()
 
 def main():
-    parser = argparse.ArgumentParser(description="PokéVault Release Version Bumper")
+    parser = argparse.ArgumentParser(description="PKScope Release Version Bumper")
     parser.add_argument(
         "target",
         nargs="?",
@@ -143,7 +151,7 @@ def main():
 
     if not args.target:
         print("=" * 60)
-        print("  PokéVault Version Bumper")
+        print("  PKScope Version Bumper")
         print("=" * 60)
         print(f"Aktuelle Version in pubspec.yaml: {current_ver} (Name: {v_name}, Build: {build})\n")
         print("Mögliche Optionen für den nächsten Release:")
@@ -171,6 +179,8 @@ def main():
         print(f"Würde aktualisieren: {PUBSPEC_PATH} -> {new_ver}")
         if os.path.exists(APP_IDENTITY_PATH):
             print(f"Würde aktualisieren: {APP_IDENTITY_PATH} -> {new_v_name}")
+        if os.path.exists(APPIMAGE_BUILDER_PATH):
+            print(f"Würde aktualisieren: {APPIMAGE_BUILDER_PATH} -> {new_v_name}")
         for pkg_pubspec in WORKSPACE_PUBSPEC_PATHS:
             if os.path.exists(pkg_pubspec):
                 print(f"Würde aktualisieren: {pkg_pubspec} -> {new_v_name}")
@@ -199,6 +209,15 @@ def main():
             f.write(new_identity_content)
         print(f"Erfolgreich aktualisiert: {APP_IDENTITY_PATH}")
         updated_files.append(APP_IDENTITY_PATH)
+
+    if os.path.exists(APPIMAGE_BUILDER_PATH):
+        with open(APPIMAGE_BUILDER_PATH, "r", encoding="utf-8") as f:
+            appimage_content = f.read()
+        new_appimage_content = update_appimage_version(appimage_content, new_v_name)
+        with open(APPIMAGE_BUILDER_PATH, "w", encoding="utf-8") as f:
+            f.write(new_appimage_content)
+        print(f"Erfolgreich aktualisiert: {APPIMAGE_BUILDER_PATH}")
+        updated_files.append(APPIMAGE_BUILDER_PATH)
 
     for pkg_pubspec in sync_workspace_pubspecs(new_v_name):
         print(f"Erfolgreich aktualisiert: {pkg_pubspec}")

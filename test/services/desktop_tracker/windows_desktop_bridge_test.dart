@@ -1,16 +1,16 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/services/desktop_tracker/desktop_capture_driver.dart';
-import 'package:pokevault/services/desktop_tracker/screen_region.dart';
-import 'package:pokevault/services/desktop_tracker/window_detector.dart';
-import 'package:pokevault/services/desktop_tracker/windows_desktop_bridge.dart';
-import 'package:pokevault/services/scanner_core/media/frame_band_cropper.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
+import 'package:pkscope/services/desktop_tracker/screen_region.dart';
+import 'package:pkscope/services/desktop_tracker/window_detector.dart';
+import 'package:pkscope/services/desktop_tracker/windows_desktop_bridge.dart';
+import 'package:pkscope/services/scanner_core/media/frame_band_cropper.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('WindowsDesktopBridge Unit & MethodChannel Tests (TDD)', () {
-    const channel = MethodChannel('pokevault/desktop_tracker');
+    const channel = MethodChannel('pkscope/desktop_tracker');
     late WindowsDesktopBridge bridge;
     final List<MethodCall> recordedCalls = [];
 
@@ -314,25 +314,25 @@ void main() {
       const codec = StandardMethodCodec();
       await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .handlePlatformMessage(
-        'pokevault/desktop_tracker',
+        'pkscope/desktop_tracker',
         codec.encodeMethodCall(const MethodCall('onHudMarkCaught')),
         (_) {},
       );
       await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .handlePlatformMessage(
-        'pokevault/desktop_tracker',
+        'pkscope/desktop_tracker',
         codec.encodeMethodCall(const MethodCall('onHudCompactChanged', {'isCompact': true})),
         (_) {},
       );
       await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .handlePlatformMessage(
-        'pokevault/desktop_tracker',
+        'pkscope/desktop_tracker',
         codec.encodeMethodCall(const MethodCall('onHudMoved', {'x': 350.0, 'y': 220.0})),
         (_) {},
       );
       await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .handlePlatformMessage(
-        'pokevault/desktop_tracker',
+        'pkscope/desktop_tracker',
         codec.encodeMethodCall(const MethodCall('onHudClose')),
         (_) {},
       );
@@ -586,7 +586,7 @@ void main() {
 
     setUp(() {
       recordedCalls.clear();
-      channel = const MethodChannel('pokevault/desktop_tracker_test_bridge');
+      channel = const MethodChannel('pkscope/desktop_tracker_test_bridge');
       bridge = WindowsDesktopBridge(channel: channel);
     });
 

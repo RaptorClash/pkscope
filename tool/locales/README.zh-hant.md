@@ -1,120 +1,131 @@
-# 🛠️ PokéVault 開發與維護工具
+# 🛠️ PKScope 開發及維護工具
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](README.de.md) | [🇬🇧 English](../README.md) | [🇫🇷 Français](README.fr.md) | [🇪🇸 Español](README.es.md) | [🇮🇹 Italiano](README.it.md) | [🇯🇵 日本語](README.ja.md) | [🇰🇷 한국어](README.ko.md) | [🇨🇳 简体中文](README.zh-hans.md) | **[🇹🇼 繁體中文](README.zh-hant.md)** | [🇵🇹 Português](README.pt.md) | [🇳🇱 Nederlands](README.nl.md) | [🇵🇱 Polski](README.pl.md) | [🇷🇺 Русский](README.ru.md)
 
-此目錄包含用於開發、測試覆蓋率、翻譯流程、數據流程和發布管理的輔助腳本和自動化工具。
+此目錄包含用於開發、測試覆蓋率測量、離線數據管道、本地化、版本說明生成和版本管理的工具腳本及自動化工具。
 
 ---
 
 ## 📌 工具概覽
 
-| 腳本 / 工具 | 語言 | 說明 |
+| Script / Tool | Language | Description |
 | :--- | :--- | :--- |
-| [`bump_version.py`](../bump_version.py) | Python 3 | 自動化 `pubspec.yaml` 與 Git 發行版本管理 |
-| [`test_bump_version.py`](../test_bump_version.py) | Python 3 | `bump_version.py` 的單元測試套件（SemVer 驗證、正則表達式、命令列標誌） |
-| [`translate_all.py`](../translate_all.py) | Python 3 | 用於 UI 字串、俚語類別及文件的全自動多引擎翻譯管線 |
-| [`run_coverage.ps1`](../run_coverage.ps1) | PowerShell | 執行測試並帶有程式碼覆蓋率，生成 LCOV 報告 |
-| [`data_pipeline/`](../data_pipeline/locales/README.zh-hant.md) | Python 3 | 用於 `pokedex.sqlite` 的爬蟲、JSON 匯入與 SQLite 編譯 |
+| [`bump_version.py`](../bump_version.py) | Python 3 | Automated version and build number management for `pubspec.yaml` and Git releases. |
+| [`test_bump_version.py`](../test_bump_version.py) | Python 3 | Unit test suite for `bump_version.py` (SemVer validation, regex matching, CLI flags). |
+| [`translate_all.py`](../translate_all.py) | Python 3 | Automated multi-engine translation pipeline for UI strings, Slang classes, and documentation in `locales/`. |
+| [`translate_release_notes.py`](../translate_release_notes.py) | Python 3 | Generates GitHub release notes in all 13 languages formatted into clean collapsible `<details>` dropdowns. |
+| [`run_coverage.ps1`](../run_coverage.ps1) | PowerShell | Runs tests with code coverage enabled and generates an LCOV report. |
+| [`data_pipeline/`](../data_pipeline/locales/README.zh-hant.md) | Python 3 | Scrapers, JSON imports, and SQLite compilation pipeline for `pokedex.sqlite`. |
 
 ---
 
-## 🌐 自動化翻譯管線 (`translate_all.py`)
+## 🌐 自動化翻譯流程 (`translate_all.py`)
 
-腳本 `translate_all.py` 會同步並翻譯所有應用程式字串（`lib/i18n/strings_*.i18n.json`）、生成 Dart 語言登記（`lib/i18n/language_registry.g.dart`）、編譯 Slang，並將所有專案文件翻譯到專用的 `locales/` 子資料夾中。
+`translate_all.py` 腳本同步並翻譯所有應用程式字串 (`lib/i18n/strings_*.i18n.json`)，生成 Dart 語言註冊表 (`lib/i18n/language_registry.g.dart`)，編譯 Slang 類別，並將 markdown 文件翻譯成結構化的 `locales/` 子目錄。
 
-### Hauptmerkmale:
-* **Kostenlose Multi-Engine-Kaskade**: Verwendet Bing $\rightarrow$ Google $\rightarrow$ MyMemory ganz ohne zwingend erforderliche API-Keys.
-* **Optionale DeepL-Unterstützung**: Bei gesetzter Umgebungsvariable `DEEPL_API_KEY` wird prioritär DeepL verwendet.
-* **Syntax- & Placeholder-Schutz**: Schützt Slang-Parameter (`{name}`, `{count}`), ICU-Pluralstrukturen (`{count, plural, ...}`) und Zeilenumbrüche (`\n`) vor Fehlübersetzungen.
-* **MD5-Hash-Cache mit Anti-Poisoning**: Übersetzungen werden in `tool/.translation_cache.json` persistent gecacht; fehlerhafte identische Rückgaben werden nicht als valide gecacht.
-* **Request-Batching**: Fasst Strings in 30er-Blöcken zusammen, um HTTP-Requests zu minimieren und Rate-Limits (HTTP 429) zu vermeiden.
-* **Flexible Quellsprache & Auto-Detection (`--source-lang`)**: Erkennt automatisch (`auto`), ob die englische oder deutsche README zuletzt bearbeitet wurde, oder erlaubt das manuelle Forcieren einer Quellsprache.
-* **Markdown Link- & Navigations-Rewriting**: Passt Links zwischen `locales/`-Unterordnern und dem Hauptverzeichnis automatisch an und generiert die Sprachleiste im Kopf der Dokumente.
+### Key Features:
+* **Free Multi-Engine Cascade**: Automatically falls back across Bing $\rightarrow$ Google $\rightarrow$ MyMemory without requiring paid API keys.
+* **Optional DeepL Support**: When the `DEEPL_API_KEY` environment variable is configured, DeepL is used as the primary engine.
+* **Syntax & Placeholder Protection**: Safely masks Slang parameters (`{name}`, `{count}`), ICU plural blocks (`{count, plural, ...}`), and newlines (`\n`) so translation APIs don't corrupt runtime interpolation.
+* **MD5 Cache with Anti-Poisoning**: Persists translations in `tool/.translation_cache.json`. Failed/unchanged source texts are never cached as valid target translations.
+* **Request Batching**: Groups strings into chunks (default: 30) separated by delimiters to minimize HTTP requests and avoid rate limits (HTTP 429).
+* **Flexible Source Language & Auto-Detection (`--source-lang`)**: Supports translating from English or German, and automatically detects (`auto`) whether English or German was more recently modified.
+* **Markdown Link & Navigation Rewriting**: Automatically adjusts relative links between `locales/` subdirectories and parent folders, and builds top language navigation switchers.
 
-### 重要的 CLI 指令：
+### 常用 CLI 命令:
 ```bash
-# Gesamte Pipeline ausführen (UI-Strings + Dokumentationen + Slang-Kompilierung)
+# Run full pipeline (UI strings + documentation + Slang compilation)
 python tool/translate_all.py
 
-# Vorschau ohne Dateiänderungen oder Translation-API-Aufrufe
+# Dry run preview without making API calls or modifying files
 python tool/translate_all.py --dry-run
 
-# Nur Flutter-UI-Strings übersetzen
+# Only translate Flutter UI strings
 python tool/translate_all.py --app-only
 
-# Nur Dokumentation übersetzen (mit automatischer Quellsprachen-Erkennung)
+# Only translate documentation (with automatic source language detection)
 python tool/translate_all.py --docs-only
 
-# Dokumentation explizit aus dem Englischen in alle Sprachen übersetzen
+# Translate documentation explicitly using English as source
 python tool/translate_all.py --docs-only --source-lang en
 
-# Nur eine bestimmte Zielsprache übersetzen (z. B. Französisch)
+# Translate only a specific language (e.g. French)
 python tool/translate_all.py --lang fr
 
-# Multithreaded-Übersetzung mit 4 Workern
+# Run with 4 concurrent worker threads
 python tool/translate_all.py --workers 4
 ```
 
-### 翻譯流程測試:
+### 管線單元測試:
 ```bash
 python test/tool/test_translation_pipeline.py
 ```
 
 ---
 
-## 🚀 發行版本更新工具 (`bump_version.py`)
+## 📝 多語言發布說明生成器 (`translate_release_notes.py`)
 
-腳本 `bump_version.py` 會讀取並更新 `pubspec.yaml` 中的版本，遵循 [語義化版本控制 (SemVer)](https://semver.org/)，並自動遞增內部 Flutter 編譯號碼 (`+<build>`)。
+`translate_release_notes.py` 腳本將發行說明草稿翻譯成所有 13 種支援語言，並將它們結構化為緊湊且可折疊的 GitHub `<details><summary>` 下拉選單：
+- 標題在頂部 (`# PKScope v...`)
+- 乾淨呈現的 13 種語言列表，並附有國旗圖示
+- 與 PKScope 的應用程式內更新器 (`UpdateHelper.filterReleaseNotes`) 完全相容
 
-### 1. 預覽而不更改檔案 (`--dry-run`)
-檢查當前版本並顯示將會更改的內容：
+### 使用方法:
+```bash
+# 1. Write draft notes in tool/RELEASE_NOTES_DRAFT.md
+# 2. Run the generator:
+python tool/translate_release_notes.py
+
+# Or specify custom input and output paths:
+python tool/translate_release_notes.py my_draft.md -o RELEASE_NOTES.md
+
+# Preview without writing output file (Dry Run):
+python tool/translate_release_notes.py --dry-run
+```
+
+### 測試:
+```bash
+python test/tool/test_translate_release_notes.py
+```
+
+---
+
+## 🚀 發行版本提升工具 (`bump_version.py`)
+
+`bump_version.py` 腳本會讀取並更新 `pubspec.yaml` 中的應用程式版本，遵循 [語義化版本控制 (SemVer)](https://semver.org/)，同時自動遞增 Flutter 的內部建置號碼 (`+<build>`)。
+
+### 1. 預演 / 預覽 (`--dry-run`)
+檢查當前版本並顯示計劃的變更，而不修改任何文件：
 ```bash
 python tool/bump_version.py 1.6.0 --dry-run
 ```
-*輸出範例：*
-```text
-Current version in pubspec.yaml: 1.5.0+6
-Target version: 1.6.0+7
-[DRY-RUN] pubspec.yaml was not modified.
-Suggested git commands:
-  git add pubspec.yaml
-  git commit -m "chore(release): bump version to 1.6.0+7"
-  git tag -a v1.6.0 -m "Release v1.6.0"
-```
 
-### 2. 提升版本（構建號自動 +1)
+### 2. 提升版本號（自動增加建置號）
 ```bash
 python tool/bump_version.py 1.6.0
 ```
-*已在 `pubspec.yaml` 中將 `version: 1.5.0+6` 更新為 `version: 1.6.0+7`。*
 
-### 3. 指定特定的建置號碼 (`--build`)
+### 3. 指定自訂建置號 (`--build`)
 ```bash
 python tool/bump_version.py 1.6.0 --build 10
 ```
-*將版本明確設置為 `1.6.0+10`。*
 
-### 4. 自動建立 Git 提交和 Git 標籤 (`--commit` & `--tag`)
+### 4. 自動創建 Git 提交與標籤 (`--commit` & `--tag`)
 ```bash
-# Ändert pubspec.yaml und committet automatisch:
-python tool/bump_version.py 1.6.0 --commit
-
-# Oder direkt inklusive annotiertem Git-Tag:
 python tool/bump_version.py 1.6.0 --commit --tag
 ```
 
-### 5. 執行 Bump 工具的測試
-腳本的邏輯已通過獨立的單元測試套件進行保障：
+### 5. 執行 Bump 工具的單元測試
 ```bash
 python tool/test_bump_version.py
 ```
 
 ---
 
-## 📊 程式碼覆蓋率 (`run_coverage.ps1`)
+## 📊 代碼覆蓋率 (`run_coverage.ps1`)
 
-在 Windows/PowerShell 下，測試覆蓋率可以如下測量：
+在 Windows/PowerShell 上，可以使用以下方式測量測試覆蓋率：
 ```powershell
 .\tool\run_coverage.ps1
 ```
-生成文件 `coverage/lcov.info` 以便進一步分析。
+這會生成 `coverage/lcov.info` 以便進一步分析。

@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/dex_card_models.dart';
-import 'package:pokevault/models/dex_progress_models.dart';
-import 'package:pokevault/models/dex_view_models.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/widgets/dex_card/dex_completion_card.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/models/dex_card_models.dart';
+import 'package:pkscope/models/dex_progress_models.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/widgets/dex_card/dex_completion_card.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 
 void main() {
   Pokemon createTestPokemon(int id, String nameDe, String nameEn) {
@@ -187,7 +187,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Kanto Living Dex'), findsOneWidget);
-      expect(find.text('POKEVAULT PROGRESS SUMMARY'), findsOneWidget);
+      expect(find.text('PKSCOPE PROGRESS SUMMARY'), findsOneWidget);
       expect(find.text('100%'), findsOneWidget);
     });
 
@@ -785,14 +785,14 @@ void main() {
       expect(find.text('PC-Boxen'), findsNothing);
     });
 
-    testWidgets('Toggles PokéVault watermark branding in footer', (tester) async {
+    testWidgets('Toggles PKScope watermark branding in footer', (tester) async {
       final configWithWatermark = DexCardConfig(
         style: DexCardStyle.analyst,
         showWatermarkLogo: true,
       );
       await tester.pumpWidget(buildCardWidget(config: configWithWatermark));
       await tester.pumpAndSettle();
-      expect(find.text('PokéVault'), findsOneWidget);
+      expect(find.text('PKScope'), findsOneWidget);
 
       final configWithoutWatermark = DexCardConfig(
         style: DexCardStyle.analyst,
@@ -800,7 +800,7 @@ void main() {
       );
       await tester.pumpWidget(buildCardWidget(config: configWithoutWatermark));
       await tester.pumpAndSettle();
-      expect(find.text('PokéVault'), findsNothing);
+      expect(find.text('PKScope'), findsNothing);
     });
 
     testWidgets('Toggles Completion Date on Certificate and Mosaic cards', (tester) async {

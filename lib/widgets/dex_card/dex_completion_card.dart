@@ -534,8 +534,8 @@ class DexCompletionCard extends StatelessWidget {
                               final prefix =
                                   dateText.isNotEmpty ? '$dateText • ' : '';
                               return isEn
-                                  ? '${prefix}Registered in PokéVault • Verified by Save State Inspection'
-                                  : '${prefix}Registriert in PokéVault • Verifiziert durch Spielstand-Prüfung';
+                                  ? '${prefix}Registered in PKScope • Verified by Save State Inspection'
+                                  : '${prefix}Registriert in PKScope • Verifiziert durch Spielstand-Prüfung';
                             } else {
                               return dateText;
                             }
@@ -663,7 +663,7 @@ class DexCompletionCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'POKEVAULT PROGRESS SUMMARY',
+                        'PKSCOPE PROGRESS SUMMARY',
                         style: TextStyle(
                           fontSize: 10.0 * scale + 2,
                           color: const Color(0xFF818CF8),
@@ -810,7 +810,7 @@ class DexCompletionCard extends StatelessWidget {
                           ),
                         if (config.showWatermarkLogo)
                           Text(
-                            '⚡ PokéVault',
+                            '⚡ PKScope',
                             style: TextStyle(
                               fontSize: 12.0 * scale + 2,
                               fontWeight: FontWeight.w700,
@@ -867,7 +867,7 @@ class DexCompletionCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
-                'PKV',
+                'PKS',
                 style: TextStyle(
                   fontSize: 8.0 * scale + 1,
                   fontWeight: FontWeight.w900,
@@ -877,7 +877,7 @@ class DexCompletionCard extends StatelessWidget {
             ),
             SizedBox(width: 5 * scale),
             Text(
-              'PokéVault',
+              'PKScope',
               style: TextStyle(
                 fontSize: 9.5 * scale + 1.5,
                 fontWeight: FontWeight.w700,
@@ -894,7 +894,7 @@ class DexCompletionCard extends StatelessWidget {
           ],
         ),
         Text(
-          'pokevault.app',
+          'pkscope.app',
           style: TextStyle(
             fontSize: 9.0 * scale + 1,
             color: const Color(0xFF64748B),

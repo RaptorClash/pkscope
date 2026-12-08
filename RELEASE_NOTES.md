@@ -1,212 +1,316 @@
-# PokéVault v1.7.0 Release Notes — "The Language Expansion"
+# PKScope v1.7.0 Release Notes — "The Language Expansion"
 
 <details>
 <summary>🇩🇪 <b>Deutsch</b></summary>
 
 **Neue Funktionen**
-* **Der Mehrsprachige Kern:** Entkoppelte die UI-Sprache von der Pokémon-Franchise-Sprache. Sie können jetzt eine deutsche Benutzeroberfläche mit englischen oder japanischen Pokémon-Namen verwenden!
-* **13 unterstützte Sprachen:** Vollständige UI-Lokalisierung verfügbar in Deutsch, Englisch, Französisch, Spanisch, Italienisch, Japanisch, Koreanisch, Vereinfachtem Chinesisch, Traditionellem Chinesisch, Portugiesisch, Niederländisch, Polnisch und Russisch.
-* **Erweiterte Datenbank (pokedex.sqlite):** Enthält lokalisierte Namen für alle 1.025+ Pokémon in 9 offiziellen Franchise-Sprachen.
-* **Automatisierte Übersetzungspipeline:** Vollständige CLI-Tools (`tool/translate_all.py` & `tool/translate_release_notes.py`) mit Multi-Engine-Fallback und Platzhalter-Schutz.
+* **Rebranding (PokéVault → PKScope) & Plattformmigration:** Die App, CLI, TUI und das Repository wurden in **PKScope** (`RaptorClash/pkscope`) umbenannt. Auf Android verwendet PKScope die neue Anwendungs-ID `com.raptorclash.pkscope` (neben einem `dev`-Build-Flavor `com.raptorclash.pkscope.dev` für paralleles Testen), sodass ältere PokéVault-Installationen unangetastet bleiben. Bei portablen Installationen auf Windows und Linux wurde die ausführbare Datei von `PokeVault.exe` / `PokeVault` in `PKScope.exe` / `PKScope` umbenannt – extrahiere PKScope in einen neuen Ordner und kopiere dein bestehendes `database/`-Verzeichnis dort hinein (oder, wenn du in einen bestehenden Ordner extrahierst, starte `PKScope.exe` / `PKScope` und entferne die alte `PokeVault`-Ausführungsdatei). Bestehende SQLite-/JSON-Backups und Google Drive Cloud Sync (`pokevault_sync.json`) bleiben vollständig kompatibel, um deine Sammlung zu übertragen.
+* **Der Multi-Sprachen-Kern & 13 unterstützte Sprachen:** Entkoppelte UI-Sprache von der Pokémon-Franchise-Sprache (z. B. deutsche UI mit englischen oder japanischen Pokémon-Namen), vollständige UI-Lokalisierung in 13 Sprachen, eine erweiterte `pokedex.sqlite` mit über 1.025 Pokémon in 9 Franchise-Sprachen und eine automatisierte Multi-Engine-Übersetzungspipeline (`tool/translate_all.py` & `tool/translate_release_notes.py`).
+* **Live Pokémon Scanner & Overlay Tracker (Desktop & Mobile):** Echtzeit-OCR-Scannen für Emulator-Fenster, benutzerdefinierte Bildschirm-Ausschnittbereiche und Webcams/Erfassungskarten (ausgelagert an einen nativen Windows C++ / WinRT Worker mit Z-Reihenfolge-Selbstfenstermaskierung). Enthält Dual-Zonen- und Mehrfachbegegnungserkennung, ein immer im Vordergrund liegendes schwebendes HUD, ein persistent angeheftetes Dock mit 1-Klick-Pokédex-Fang-Synchronisation sowie einen mobilen Kamera-Scanner mit benutzerdefinierten Scan-Zonen, geteiltem Bildschirm und verschiebbarem Bild-in-Bild (PiP).
+* **Lua-Emulator-Tracker (`tool/pkscope_tracker.lua`):** Verbinden Sie mGBA-, BizHawk- und DeSmuME-Lua-Skripte direkt mit der PKScope Local Live-API für eine geringe Latenz bei der Live-Verfolgung von Begegnungen und Fängen.
+* **Shiny-Jagd Auto-Zähler & Multi-Jagd Dashboard:** Verfolgen und steuern Sie mehrere Shiny-Jagden nebeneinander mit Auto-Zähler-Regeln pro Jagd, Live-Slot-Zuweisung, Wild-Begegnung, Soft-Reset, Ei-Schlüpfen und Bildschirm-Übergangserkennung, benutzerdefinierten Zurücksetzmustern, 1-Klick-Rückgängig, automatischen Shiny-Pause-Benachrichtigungen und optionalen Beta-visual Shiny-Heuristiken (Funkeln-Verzögerung & HSV-Farbabweichung).
+* **Filterung nach Generation & Edition für Shiny-Methoden:** Voreinstellungen für Shiny-Jagdmethode, Grundwahrscheinlichkeiten und Jagdanleitungen passen sich nun automatisch an die Ziel-Pokédex-Generation und Spieledition an, während explizite manuelle Änderungen erhalten bleiben.
+* **CLI (`pkscope`), Multi-Style Terminal UI (`pkscope-tui`) & Lokale Live-API:** Plattformübergreifende native CLI (`--json`, interaktives `shell` REPL, Bulk-/Bereichsmarkierung, Aliase, Shell-Vervollständigungen, `install-path` und reine Dart-`.xlsx` Workbook-Export) und ein doppelt gepuffertes ANSI-TUI mit 4 Renderprofilen (`modern`, `purist`, `classic`, `high-contrast`), SGR-Mausunterstützung, optionaler Halbblock-Pixelgrafik und 13-sprachiger Lokalisierung. Angetrieben von einer authentifizierten lokalen REST- & WebSocket-API (`127.0.0.1` Loopback standardmäßig mit 256-Bit-Bearer-Token, optionaler LAN-Modus und Live-SQLite-WAL-Synchronisation).
+* **OTA Pokédex-Datenbank Auto-Updates & einheitliche Versions-UI:** Automatisierte wöchentliche `pokedex.sqlite` Snapshot-Updates (mit SHA-256-Verifizierung, SQLite `PRAGMA quick_check`, atomaren Swaps und automatischem Rollback), einheitlicher App- & Datenbank-Versionsbildschirm mit Versionssperre, synchronisiert über Google Drive Cloud Sync, offline gebündelte Fallback-Version und headless `pkscope db` CLI- & TUI-Update-Verwaltung.
+* **Selektiver Dex-Import & Export:** Exportiere einzelne Pokédexe oder ganze Ordner mit einem Live-Import-Vorschaufenster, um bestimmte Sammlungen sauber zusammenzuführen oder wiederherzustellen.
+* **Immer erreichbare Wiederherstellung & WAL-sichere SQLite-Import/-Export:** Vollständige SQLite-Backups exportieren, SQLite-Datenbankdateien wiederherstellen (mit automatisch rotierenden Pre-Restore-Backups und Unterstützung für Android-/Desktop-Dateiauswahl) und jederzeit den Wiederherstellungsmodus erreichen, selbst nach Startfehlern.
+* **Interaktive v1.7 Tutorials:** Neue plattformbezogene Rotom-Tutorial-Kapitel, die die v1.7-Sprachen, Automatisierungs-Workflows, Desktop-/Mobile-Scanner, Multi-Hunt-Dashboard und Shiny-Auto-Zähler abdecken.
 
 **Verbesserungen & Fehlerbehebungen**
-* **Bereinigte Dokumentationsstruktur:** Alle mehrsprachigen Dokumentationen wurden in organisierte `locales/`-Unterverzeichnisse verschoben.
-* **In-App-Updater-Verbesserungen:** Überarbeiteter Release-Notes-Betrachter mit nativer Spracherkennung und sauberer Unterstützung für aufklappbare Abschnitte.
-* **Datenbank- & Speicherleistung:** Schnellere Indizierung und reduzierter Speicheraufwand in PC-Box- und Listenansichten.
-* Allgemeine Stabilitäts- und Leistungsverbesserungen.
+* **Historische Pokémon-Typen:** Ältere regionale Pokédex-Ansichten und Typfilter wurden korrigiert, um generationstreue historische Typen anzuzeigen (z. B. vor den Anpassungen von Fee/Stahl in Generation 6).
+* **Stachelohr-Pichu, regionale Formen & Shiny-Lock-Überschreibung:** Korrigierte das offizielle Artwork von Stachelohr-Pichu und die Alpha-Verarbeitung in HeartGold/SoulSilver, verfeinerte die Eingrenzung regionaler/Cap-Pikachu-Formen und fügte einen optionalen Einstellungs-Schalter hinzu, um Shiny-Lock-Prüfungen sauber zu überschreiben.
+* **Einheitliche Konsistenz der gefangenen Anzahl:** Behebung von Unstimmigkeiten beim Fangfortschritt in Home-Ordner-Karten, Dex-Überschriften und Live-Tracker-Zusammenfassungen.
+* **CLI/TUI Offline-Datenbank-Fix & Wiederherstellungs-Notfalllösungen:** `CoreDatabaseService` wurde behoben, sodass es die gebündelte schreibgeschützte `pokedex.sqlite` (`user_version = 0`) sauber in Offline-CLI/TUI-Befehlen öffnen kann, außerdem wurde die Markdown-Darstellung des In-App-Updaters verstärkt, Wiederherstellungs-Notfalllösungen hinzugefügt und die Flutter-Abhängigkeiten aktualisiert.
+* **Dokumentation & Mehrsprachige Screenshots:** Aktualisierte Projektdokumentation, entfernte ungenutzte alte Pläne/Prototypen und fügte eine automatisierte Screenshot-Pipeline hinzu, die lokalisierte WebP-Vorschauen in allen 13 Sprachen erstellt.
 
 </details>
 <details>
 <summary>🇬🇧 <b>English</b></summary>
 
 **New Features**
-* **The Multi-Language Core:** Decoupled UI language from Pokémon franchise language. You can now use a German UI with English or Japanese Pokémon names!
-* **13 Supported Languages:** Full UI localization available in German, English, French, Spanish, Italian, Japanese, Korean, Simplified Chinese, Traditional Chinese, Portuguese, Dutch, Polish, and Russian.
-* **Expanded Database (pokedex.sqlite):** Includes localized names for all 1,025+ Pokémon across 9 official franchise languages.
-* **Automated Translation Pipeline:** Full CLI tooling (`tool/translate_all.py` & `tool/translate_release_notes.py`) with multi-engine fallback and placeholder protection.
+* **Rebranding (PokéVault → PKScope) & Platform Migration:** Renamed the app, CLI, TUI, and repository to **PKScope** (`RaptorClash/pkscope`). On Android, PKScope uses the new application ID `com.raptorclash.pkscope` (alongside a `dev` build flavor `com.raptorclash.pkscope.dev` for side-by-side testing) so older PokéVault installations stay untouched. On Windows and Linux portable setups, the executable was renamed from `PokeVault.exe` / `PokeVault` to `PKScope.exe` / `PKScope` — extract PKScope into a fresh folder and copy your existing `database/` directory over (or, when extracting into an existing folder, launch `PKScope.exe` / `PKScope` and remove the old `PokeVault` executable). Existing SQLite/JSON backups and Google Drive Cloud Sync (`pokevault_sync.json`) remain fully compatible for transferring your collection.
+* **The Multi-Language Core & 13 Supported Languages:** Decoupled UI language from Pokémon franchise language (e.g., German UI with English or Japanese Pokémon names), full UI localization across 13 languages, an expanded `pokedex.sqlite` covering 1,025+ Pokémon in 9 franchise languages, and an automated multi-engine translation pipeline (`tool/translate_all.py` & `tool/translate_release_notes.py`).
+* **Live Pokémon Scanner & Overlay Tracker (Desktop & Mobile):** Real-time OCR scanning for emulator windows, custom screen-snipped regions, and webcams/capture cards (offloaded to a native Windows C++ / WinRT worker with Z-order self-window masking). Includes dual-zone and multi-encounter recognition, an always-on-top floating HUD, a persistent dock with 1-click Pokédex catch sync, plus a Mobile Camera Scanner with custom scan zones, split-screen, and draggable Picture-in-Picture (PiP).
+* **Lua Emulator Tracker (`tool/pkscope_tracker.lua`):** Connect mGBA, BizHawk, and DeSmuME Lua scripts directly to the PKScope Local Live-API for low-overhead live encounter and catch tracking.
+* **Shiny Hunt Auto-Counter & Multi-Hunt Dashboard:** Track and control multiple Shiny Hunts side-by-side with per-hunt auto-counter rules, live slot assignment, Wild Encounter, Soft Reset, Egg Hatch, and Screen-Transition detection, custom reset patterns, 1-tap Undo, automatic Shiny pause alerts, and optional Beta visual Shiny heuristics (Sparkle-Delay & HSV Color-Deviation).
+* **Generation & Edition Shiny Method Filtering:** Shiny Hunt method presets, base odds, and hunting guides now adapt automatically to the target Pokédex generation and game edition while preserving explicit manual overrides.
+* **CLI (`pkscope`), Multi-Style Terminal UI (`pkscope-tui`) & Local Live-API:** Cross-platform native CLI (`--json`, interactive `shell` REPL, bulk/range marking, aliases, shell completions, `install-path`, and pure-Dart `.xlsx` workbook export) and a double-buffered ANSI TUI with 4 render profiles (`modern`, `purist`, `classic`, `high-contrast`), SGR mouse support, optional half-block pixel art, and 13-language localization. Powered by an authenticated local REST & WebSocket API (`127.0.0.1` loopback by default with 256-bit Bearer token, opt-in LAN mode, and live SQLite WAL sync).
+* **OTA Pokédex Database Auto-Updates & Unified Versions UI:** Automated weekly `pokedex.sqlite` snapshot updates (with SHA-256 verification, SQLite `PRAGMA quick_check`, atomic swaps, and automatic rollback), unified App & Database Versions screen with version pinning synced via Google Drive Cloud Sync, offline bundled fallback, and headless `pkscope db` CLI & TUI update management.
+* **Selective Dex Import & Export:** Export individual Pokédexes or entire folders with a live import preview dialog to merge or restore specific collections cleanly.
+* **Always-Reachable Recovery & WAL-Safe SQLite Import/Export:** Export full SQLite backups, restore SQLite database files (with automatic rotating pre-restore backups and Android/Desktop file picker support), and reach Recovery Mode anytime even after startup failures.
+* **Interactive v1.7 Tutorials:** New platform-aware Rotom tutorial chapters covering the v1.7 languages, automation workflows, Desktop/Mobile Scanners, Multi-Hunt Dashboard, and Shiny Auto-Counter.
 
 **Improvements & Bug Fixes**
-* **Cleaned Documentation Structure:** All multi-lingual documentation moved into organized `locales/` subdirectories.
-* **In-App Updater Enhancements:** Overhauled release notes viewer with native language detection and clean collapsible section support.
-* **Database & Memory Performance:** Faster indexing and reduced memory overhead in PC box and list views.
-* General stability and performance improvements.
+* **Historical Pokémon Types:** Fixed older regional Pokédex views and type filters to show generation-accurate historical typings (e.g., before Gen 6 Fairy/Steel adjustments).
+* **Spiky-eared Pichu, Regional Forms & Shiny-Lock Override:** Fixed Spiky-eared Pichu official artwork and alpha handling in HeartGold/SoulSilver, tightened regional/Cap Pikachu form scoping, and added an optional Settings toggle to override Shiny-Lock checks cleanly.
+* **Unified Caught Count Consistency:** Fixed caught progress discrepancies across Home folder cards, Dex headers, and live tracker summaries.
+* **CLI/TUI Offline Database Fix & Recovery Fallbacks:** Fixed `CoreDatabaseService` opening bundled read-only `pokedex.sqlite` (`user_version = 0`) cleanly in offline CLI/TUI commands, plus hardened in-app updater markdown rendering, recovery fallbacks, and updated Flutter dependencies.
+* **Documentation & Multi-Language Screenshots:** Refreshed project documentation, cleaned unused legacy plans/prototypes, and added an automated screenshot pipeline generating localized WebP previews across all 13 languages.
 
 </details>
 <details>
 <summary>🇫🇷 <b>Français</b></summary>
 
 **Nouvelles fonctionnalités**
-* **Le cœur multilingue :** séparation de la langue de l’interface utilisateur de celle de la franchise Pokémon. Vous pouvez maintenant utiliser une interface en allemand avec des noms de Pokémon en anglais ou en japonais !
-* **13 langues prises en charge :** localisation complète de l'interface utilisateur disponible en allemand, anglais, français, espagnol, italien, japonais, coréen, chinois simplifié, chinois traditionnel, portugais, néerlandais, polonais et russe.
-* **Base de données étendue (pokedex.sqlite) :** Inclut les noms localisés pour tous les 1 025+ Pokémon dans 9 langues officielles de la franchise.
-* **Pipeline de traduction automatisée :** Outils CLI complets (`tool/translate_all.py` et `tool/translate_release_notes.py`) avec secours multi-moteur et protection des espaces réservés.
+* **Rebranding (PokéVault → PKScope) et migration de plateforme :** L'application, le CLI, le TUI et le dépôt ont été renommés **PKScope** (`RaptorClash/pkscope`). Sur Android, PKScope utilise le nouvel identifiant d'application `com.raptorclash.pkscope` (ainsi qu'une version de développement `com.raptorclash.pkscope.dev` pour les tests en parallèle) afin que les anciennes installations de PokéVault restent intactes. Sur Windows et Linux, pour les configurations portables, l'exécutable a été renommé de `PokeVault.exe` / `PokeVault` à `PKScope.exe` / `PKScope` — extrayez PKScope dans un nouveau dossier et copiez votre répertoire `database/` existant (ou, en extrayant dans un dossier existant, lancez `PKScope.exe` / `PKScope` et supprimez l’ancien exécutable `PokeVault`). Les sauvegardes SQLite/JSON existantes et la synchronisation Cloud Google Drive (`pokevault_sync.json`) restent entièrement compatibles pour transférer votre collection.
+* **Le noyau multi-langues et 13 langues prises en charge :** Interface utilisateur découplée de la langue de la franchise Pokémon (par exemple, interface allemande avec noms de Pokémon en anglais ou en japonais), localisation complète de l'interface utilisateur dans 13 langues, un `pokedex.sqlite` étendu couvrant plus de 1 025 Pokémon dans 9 langues de la franchise, et un pipeline de traduction multi-moteurs automatisé (`tool/translate_all.py` & `tool/translate_release_notes.py`).
+* **Scanner Pokémon en direct & Suivi en superposition (Bureau & Mobile) :** Scan OCR en temps réel pour les fenêtres d'émulateur, les zones d'écran découpées personnalisées, et les webcams/cartes de capture (traité par un processus natif Windows C++ / WinRT avec masquage de la fenêtre auto en ordre Z). Comprend la reconnaissance double-zone et multi-rencontres, un HUD flottant toujours au-dessus, un dock persistant avec synchronisation des captures du Pokédex en un clic, ainsi qu'un Scanner Caméra Mobile avec zones de scan personnalisées, écran partagé et fenêtre PiP déplaçable.
+* **Suivi de l'émulateur Lua (`tool/pkscope_tracker.lua`) :** Connectez les scripts Lua mGBA, BizHawk et DeSmuME directement à l'API Locale Live de PKScope pour un suivi en direct des rencontres et des captures avec une faible surcharge.
+* **Tableau de bord Auto-Compteur & Multi-Chasse aux Pokémon Brillants :** Suivez et contrôlez plusieurs chasses aux Pokémon brillants simultanément avec des règles d'auto-compteur par chasse, l'affectation de créneaux en direct, Rencontre Sauvage, Réinitialisation Douce, Éclosion d'Œuf et détection de Transition d'Écran, motifs de réinitialisation personnalisés, Annulation en 1 clic, alertes automatiques de pause en cas de Pokémon brillant, et heuristiques visuelles brillantes en version Beta optionnelles (Délai d'Étincelle et Déviation de Couleur HSV).
+* **Filtrage par Méthode de Chasse Shiny & Édition :** Les préréglages des méthodes de chasse Shiny, les probabilités de base et les guides de chasse s'adaptent désormais automatiquement à la génération de Pokédex cible et à l'édition du jeu tout en conservant les paramètres manuels explicites.
+* **CLI (`pkscope`), interface terminal multi-style (`pkscope-tui`) et API locale en direct :** CLI native multiplateforme (`--json`, REPL interactif `shell`, marquage en bloc/plage, alias, complétions de shell, `install-path` et export de classeur `.xlsx` en Dart pur) et TUI ANSI à double tampon avec 4 profils de rendu (`modern`, `purist`, `classic`, `high-contrast`), support de la souris SGR, art pixel optionnel en demi-bloc et localisation en 13 langues. Propulsé par une API REST & WebSocket locale authentifiée (boucle `127.0.0.1` par défaut avec jeton Bearer 256 bits, mode LAN sur option et synchronisation en direct WAL SQLite).
+* **Base de données Pokédex OTA : mises à jour automatiques & interface unifiée des versions :** mises à jour automatisées hebdomadaires du snapshot `pokedex.sqlite` (avec vérification SHA-256, `PRAGMA quick_check` SQLite, échanges atomiques et restauration automatique), écran unifié des versions de l’application et de la base de données avec verrouillage de version synchronisé via Google Drive Cloud Sync, solution de repli hors ligne incluse, et gestion des mises à jour CLI & TUI headless `pkscope db`.
+* **Importation et exportation sélective du Dex :** Exportez des Pokédex individuels ou des dossiers entiers avec une fenêtre d'aperçu d'importation en direct pour fusionner ou restaurer des collections spécifiques proprement.
+* **Récupération Toujours Accessible & Import/Export SQLite Sûr pour le WAL :** Exportez des sauvegardes complètes SQLite, restaurez des fichiers de base de données SQLite (avec sauvegardes pré-restauration automatiques et rotation, et support du sélecteur de fichiers Android/Bureau), et accédez au Mode Récupération à tout moment, même après des échecs de démarrage.
+* **Tutoriels interactifs v1.7 :** Nouveaux chapitres du tutoriel Rotom adaptés à la plateforme couvrant les langues de la v1.7, les flux de travail automatisés, les scanners de bureau/mobile, le tableau de bord Multi-Hunt et le compteur automatique de Shiny.
 
 **Améliorations et corrections de bugs**
-* **Structure de documentation nettoyée :** Toute la documentation multilingue a été déplacée dans des sous-répertoires `locales/` organisés.
-* **Améliorations du Mise à Jour In-App :** Visionneuse de notes de version refondue avec détection automatique de la langue et prise en charge propre des sections repliables.
-* **Performance de la base de données et de la mémoire :** Indexation plus rapide et réduction de la surcharge mémoire dans les vues en boîte et en liste du PC.
-* Améliorations générales de la stabilité et des performances.
+* **Types de Pokémon historiques :** Correction des vues du Pokédex régional ancien et des filtres de type pour afficher les types historiques exacts selon la génération (par exemple, avant les ajustements Fée/Acier de la Gen 6).
+* **Pichu aux oreilles pointues, Formes régionales et contournement du verrouillage Brillant :** Correction de l’illustration officielle de Pichu aux oreilles pointues et gestion de l’alpha dans HeartGold/SoulSilver, affinage de la portée des formes régionales/Cap Pikachu, et ajout d’une option dans les Paramètres pour contourner proprement les vérifications de verrouillage Brillant.
+* **Cohérence du nombre de captures unifié :** Correction des divergences de progression des captures entre les cartes du dossier Accueil, les en-têtes du Dex et les résumés du suivi en direct.
+* **Correctifs et récupérations de base de données CLI/TUI hors ligne :** Correction de `CoreDatabaseService` pour ouvrir correctement la `pokedex.sqlite` incluse en lecture seule (`user_version = 0`) dans les commandes CLI/TUI hors ligne, en plus du renforcement du rendu Markdown du module de mise à jour intégré, des mécanismes de récupération et de la mise à jour des dépendances Flutter.
+* **Documentation et captures d'écran multilingues :** Documentation du projet mise à jour, suppression des anciens plans/prototypes inutilisés et ajout d'un pipeline de capture d'écran automatisé générant des aperçus WebP localisés dans les 13 langues.
 
 </details>
 <details>
 <summary>🇪🇸 <b>Español</b></summary>
 
 **Nuevas Funciones**
-* **El núcleo multilingüe:** Separó el idioma de la interfaz de usuario del idioma de la franquicia Pokémon. ¡Ahora puedes usar una interfaz en alemán con nombres de Pokémon en inglés o japonés!
-* **13 idiomas compatibles:** Localización completa de la interfaz disponible en alemán, inglés, francés, español, italiano, japonés, coreano, chino simplificado, chino tradicional, portugués, holandés, polaco y ruso.
-* **Base de datos ampliada (pokedex.sqlite):** Incluye nombres localizados de todos los más de 1,025 Pokémon en 9 idiomas oficiales de la franquicia.
-* **Canalización de Traducción Automatizada:** Herramientas completas de CLI (`tool/translate_all.py` y `tool/translate_release_notes.py`) con conmutación por defecto entre múltiples motores y protección de marcadores de posición.
+* **Rebranding (PokéVault → PKScope) y Migración de Plataforma:** Se renombró la app, CLI, TUI y el repositorio a **PKScope** (`RaptorClash/pkscope`). En Android, PKScope usa el nuevo ID de aplicación `com.raptorclash.pkscope` (junto con un sabor de compilación `dev` `com.raptorclash.pkscope.dev` para pruebas paralelas) para que las instalaciones antiguas de PokéVault permanezcan intactas. En configuraciones portátiles de Windows y Linux, el ejecutable se renombró de `PokeVault.exe` / `PokeVault` a `PKScope.exe` / `PKScope` — extrae PKScope en una carpeta nueva y copia tu directorio `database/` existente (o, al extraer en una carpeta ya existente, ejecuta `PKScope.exe` / `PKScope` y elimina el antiguo ejecutable de `PokeVault`). Las copias de seguridad existentes en SQLite/JSON y la sincronización en la nube de Google Drive (`pokevault_sync.json`) siguen siendo completamente compatibles para transferir tu colección.
+* **El núcleo multilingüe y 13 idiomas compatibles:** Interfaz de usuario desacoplada del idioma de la franquicia Pokémon (por ejemplo, interfaz en alemán con nombres de Pokémon en inglés o japonés), localización completa de la interfaz en 13 idiomas, un `pokedex.sqlite` ampliado que cubre más de 1,025 Pokémon en 9 idiomas de la franquicia, y un flujo automatizado de traducción multiengine (`tool/translate_all.py` y `tool/translate_release_notes.py`).
+* **Escáner y Rastreador Superpuesto de Pokémon en Vivo (Escritorio y Móvil):** Escaneo OCR en tiempo real para ventanas de emulador, regiones de pantalla recortadas personalizadas y webcams/tarjetas de captura (transferido a un trabajador nativo de Windows C++ / WinRT con enmascaramiento de ventana propia en orden Z). Incluye reconocimiento de doble zona y múltiples encuentros, una HUD flotante siempre en primer plano, un dock persistente con sincronización de capturas de Pokédex con un solo clic, además de un Escáner de Cámara Móvil con zonas de escaneo personalizadas, pantalla dividida y imagen en imagen (PiP) arrastrable.
+* **Rastreador de Emulador Lua (`tool/pkscope_tracker.lua`):** Conecta los scripts Lua de mGBA, BizHawk y DeSmuME directamente a la API Local en Vivo de PKScope para un seguimiento en tiempo real de encuentros y capturas con bajo uso de recursos.
+* **Panel de Control y Contador Automático de Shiny Hunt Múltiple:** Rastrea y controla múltiples Shiny Hunts simultáneamente con reglas de contador automático por caza, asignación de ranuras en vivo, Encuentro Salvaje, Reinicio Suave, Eclosión de Huevos y detección de Transición de Pantalla, patrones de reinicio personalizados, deshacer con un toque, alertas automáticas de pausa por Shiny y opcionales heurísticas visuales de Shiny en Beta (Retraso de Brillo y Desviación de Color HSV).
+* **Filtrado por Método Brillante según Generación y Edición:** Los ajustes preestablecidos del método de caza de Pokémon brillantes, las probabilidades base y las guías de caza ahora se adaptan automáticamente a la generación de la Pokédex y a la edición del juego de destino, mientras se conservan las anulaciones manuales explícitas.
+* **CLI (`pkscope`), Interfaz de Terminal Multi-Estilo (`pkscope-tui`) y API Local en Vivo:** CLI nativa multiplataforma (`--json`, REPL interactivo `shell`, marcado por lotes/rangos, alias, completado de shell, `install-path` y exportación de libro de trabajo `.xlsx` puro en Dart) y una TUI ANSI de doble búfer con 4 perfiles de renderizado (`modern`, `purist`, `classic`, `high-contrast`), soporte SGR para mouse, arte de píxeles opcional de medio bloque y localización en 13 idiomas. Impulsada por una API REST y WebSocket local autenticada (`127.0.0.1` por defecto con token Bearer de 256 bits, modo LAN opcional y sincronización en vivo de SQLite WAL).
+* **Base de Datos OTA Pokédex con Actualizaciones Automáticas y UI de Versiones Unificadas:** Actualizaciones automáticas semanales de instantáneas `pokedex.sqlite` (con verificación SHA-256, `PRAGMA quick_check` de SQLite, intercambios atómicos y reversión automática), pantalla unificada de Versiones de la Aplicación y la Base de Datos con fijación de versión sincronizada mediante Google Drive Cloud Sync, respaldo incluido sin conexión, y gestión de actualización mediante CLI y TUI `pkscope db` sin interfaz gráfica.
+* **Importación y Exportación Selectiva de Dex:** Exporta Pokédex individuales o carpetas completas con un cuadro de diálogo de vista previa de importación en vivo para fusionar o restaurar colecciones específicas de manera limpia.
+* **Recuperación Siempre Accesible y Exportación/Importación de SQLite Segura con WAL:** Exporta copias de seguridad completas de SQLite, restaura archivos de bases de datos SQLite (con copias de seguridad automáticas rotativas antes de la restauración y soporte para selector de archivos en Android/Escritorio), y accede al Modo de Recuperación en cualquier momento incluso después de fallos de inicio.
+* **Tutoriales Interactivos v1.7:** Nuevos capítulos de tutoriales de Rotom conscientes de la plataforma que abarcan los idiomas de v1.7, flujos de trabajo de automatización, Escáneres de Escritorio/Móvil, Panel de Control Multi-Caza y Contador Automático de Brillantes.
 
 **Mejoras y Correcciones de Errores**
-* **Estructura de Documentación Limpia:** Toda la documentación multilingüe se trasladó a subdirectorios organizados `locales/`.
-* **Mejoras del Actualizador en la Aplicación:** Visor de notas de la versión renovado con detección de idioma nativo y soporte limpio para secciones plegables.
-* **Rendimiento de la base de datos y la memoria:** Indexación más rápida y menor uso de memoria en las vistas de caja y lista de PC.
-* Mejoras generales en la estabilidad y el rendimiento.
+* **Tipos históricos de Pokémon:** Se corrigieron las vistas del Pokédex regional antiguo y los filtros de tipos para mostrar los tipos históricos precisos según la generación (por ejemplo, antes de los ajustes de Hada/Acero en la Generación 6).
+* **Pichu de orejas puntiagudas, Formas regionales y Anulación del bloqueo brillante:** Se corrigió el arte oficial de Pichu de orejas puntiagudas y el manejo de alfa en HeartGold/SoulSilver, se ajustó el alcance de las formas regionales/Pikachu especial de Capitán, y se agregó una opción en Configuración para anular las verificaciones de bloqueo brillante de manera limpia.
+* **Consistencia unificada del conteo de capturas:** Se corrigieron las discrepancias en el progreso de capturas en las tarjetas de la carpeta de inicio, los encabezados del Dex y los resúmenes del rastreador en vivo.
+* **Solución y Recuperación de Base de Datos Offline para CLI/TUI:** Se corrigió `CoreDatabaseService` para abrir de manera limpia `pokedex.sqlite` de solo lectura incluido (`user_version = 0`) en comandos CLI/TUI offline, además se reforzó la representación de markdown del actualizador dentro de la aplicación, las opciones de recuperación, y se actualizaron las dependencias de Flutter.
+* **Documentación y Capturas de Pantalla Multilenguaje:** Documentación del proyecto actualizada, eliminados planes/prototipos heredados no utilizados y añadida una canalización automatizada de capturas de pantalla que genera vistas previas en WebP localizadas en los 13 idiomas.
 
 </details>
 <details>
 <summary>🇮🇹 <b>Italiano</b></summary>
 
 **Nuove Funzionalità**
-* **Il Core Multilingue:** Interfaccia utente separata dalla lingua del franchise Pokémon. Ora puoi usare un'interfaccia in tedesco con i nomi dei Pokémon in inglese o giapponese!
-* **13 Lingue Supportate:** Localizzazione completa dell'interfaccia utente disponibile in tedesco, inglese, francese, spagnolo, italiano, giapponese, coreano, cinese semplificato, cinese tradizionale, portoghese, olandese, polacco e russo.
-* **Database Espanso (pokedex.sqlite):** Include nomi localizzati per tutti i 1.025+ Pokémon in 9 lingue ufficiali del franchise.
-* **Pipeline di Traduzione Automatizzata:** Strumenti CLI completi (`tool/translate_all.py` e `tool/translate_release_notes.py`) con fallback multi-motore e protezione dei segnaposto.
+* **Rebranding (PokéVault → PKScope) e Migrazione della Piattaforma:** L'app, il CLI, il TUI e il repository sono stati rinominati in **PKScope** (`RaptorClash/pkscope`). Su Android, PKScope utilizza il nuovo ID dell'applicazione `com.raptorclash.pkscope` (insieme a un flavor di build `dev` `com.raptorclash.pkscope.dev` per test affiancati) in modo che le installazioni precedenti di PokéVault rimangano intatte. Su Windows e Linux in versione portatile, l'eseguibile è stato rinominato da `PokeVault.exe` / `PokeVault` a `PKScope.exe` / `PKScope` — estrai PKScope in una cartella nuova e copia la tua directory `database/` esistente (oppure, quando estrai in una cartella esistente, avvia `PKScope.exe` / `PKScope` e rimuovi il vecchio eseguibile `PokeVault`). I backup esistenti in SQLite/JSON e la sincronizzazione con Google Drive Cloud (`pokevault_sync.json`) rimangono pienamente compatibili per trasferire la tua collezione.
+* **Il Core Multi-Lingua e 13 Lingue Supportate:** Lingua dell'interfaccia utente separata dalla lingua del franchise Pokémon (ad esempio, interfaccia in tedesco con nomi dei Pokémon in inglese o giapponese), localizzazione completa dell'interfaccia utente in 13 lingue, un `pokedex.sqlite` ampliato che copre oltre 1.025 Pokémon in 9 lingue del franchise e una pipeline di traduzione multi-motore automatizzata (`tool/translate_all.py` & `tool/translate_release_notes.py`).
+* **Scanner e Tracker Pokémon dal vivo (Desktop e Mobile):** Scansione OCR in tempo reale per finestre dell'emulatore, aree dello schermo personalizzate e webcam/schede di acquisizione (delegata a un worker nativo Windows C++ / WinRT con mascheramento autonomo delle finestre in Z-order). Include il riconoscimento a doppia zona e multi-incontro, un HUD flottante sempre in primo piano, un dock persistente con sincronizzazione Pokédex con 1 clic, oltre a uno Scanner Camera Mobile con zone di scansione personalizzate, schermo diviso e Picture-in-Picture (PiP) trascinabile.
+* **Tracciatore Emulatore Lua (`tool/pkscope_tracker.lua`):** Collega direttamente gli script Lua di mGBA, BizHawk e DeSmuME all'API Live Locale di PKScope per il monitoraggio in tempo reale degli incontri e delle catture con basso overhead.
+* **Pannello di Controllo Multi-Caccia & Contatore Automatico di Shiny:** Traccia e controlla più Cacce di Shiny fianco a fianco con regole di contatore automatico per ogni caccia, assegnazione slot in tempo reale, Incontro Selvaggio, Soft Reset, Schiusa delle Uova e rilevamento del Passaggio di Schermo, schemi di reset personalizzati, Annulla con 1 tocco, avvisi automatici di pausa per Shiny e facoltativi euristici visivi Beta per Shiny (Ritardo Scintilla e Deviazione Colore HSV).
+* **Filtraggio per Metodo di Generazione e Edizione Shiny:** I preset dei metodi di Shiny Hunt, le probabilità di base e le guide di caccia si adattano ora automaticamente alla generazione del Pokédex e all'edizione del gioco di destinazione, mantenendo comunque le sovrascritture manuali esplicite.
+* **CLI (`pkscope`), Interfaccia Terminale Multi-Stile (`pkscope-tui`) e Live-API Locale:** CLI nativa multipiattaforma (`--json`, REPL interattivo `shell`, marcatura in blocco/intervallo, alias, completamenti shell, `install-path` ed esportazione di workbook `.xlsx` in puro Dart) e TUI ANSI a doppio buffer con 4 profili di rendering (`modern`, `purist`, `classic`, `high-contrast`), supporto mouse SGR, pixel art opzionale a mezzo blocco e localizzazione in 13 lingue. Alimentato da un'API REST & WebSocket locale autenticata (`127.0.0.1` loopback di default con token Bearer a 256 bit, modalità LAN opzionale e sincronizzazione live WAL di SQLite).
+* **Aggiornamenti Automatici del Database OTA del Pokédex & Interfaccia Versioni Unificate:** Aggiornamenti settimanali automatizzati dello snapshot `pokedex.sqlite` (con verifica SHA-256, SQLite `PRAGMA quick_check`, scambi atomici e rollback automatico), schermata unificata App & Versioni Database con blocco versione sincronizzato tramite Google Drive Cloud Sync, fallback offline incluso e gestione aggiornamenti `pkscope db` CLI & TUI senza interfaccia grafica.
+* **Importazione ed Esportazione Dex Selettiva:** Esporta singoli Pokédex o intere cartelle con una finestra di anteprima dell'importazione live per unire o ripristinare collezioni specifiche in modo pulito.
+* **Recupero Sempre Accessibile e Import/Export SQLite Sicuro con WAL:** Esporta backup completi di SQLite, ripristina file di database SQLite (con backup pre-ripristino automatici e rotanti e supporto per il selettore di file Android/Desktop), e accedi alla Modalità di Recupero in qualsiasi momento anche dopo errori di avvio.
+* **Tutorial Interattivi v1.7:** Nuovi capitoli del tutorial Rotom consapevoli della piattaforma che coprono le lingue v1.7, i flussi di lavoro automatizzati, Scanner Desktop/Mobile, Dashboard Multi-Caccia e Contatore Auto-Shiny.
 
 **Miglioramenti e correzioni di bug**
-* **Struttura della documentazione ripulita:** Tutta la documentazione multilingue è stata spostata in sottodirectory `locales/` organizzate.
-* **Miglioramenti all'Aggiornamento In-App:** Visualizzatore delle note di rilascio completamente rinnovato con rilevamento della lingua nativa e supporto per sezioni espandibili e richiudibili.
-* **Prestazioni di Database e Memoria:** Indicizzazione più rapida e riduzione del carico di memoria nelle visualizzazioni a elenco e a scatola del PC.
-* Miglioramenti generali di stabilità e prestazioni.
+* **Tipi di Pokémon storici:** Corrette le vecchie visualizzazioni del Pokédex regionale e i filtri per tipo per mostrare le tipizzazioni storiche accurate per generazione (ad esempio, prima delle modifiche di Folletto/Acciaio della Gen 6).
+* **Pichu dalle orecchie appuntite, Forme Regionali e Override del Blocco Shiny:** Corretto il artwork ufficiale del Pichu dalle orecchie appuntite e la gestione alpha in HeartGold/SoulSilver, affinata la definizione delle forme regionali/di Cap Pikachu, e aggiunta un'opzione nelle Impostazioni per bypassare in modo pulito i controlli del Blocco Shiny.
+* **Coerenza del conteggio catture unificato:** Risolte le discrepanze nei progressi di cattura tra le schede della cartella Home, le intestazioni del Dex e i riepiloghi del tracker in tempo reale.
+* **Riparazione e Recupero del Database Offline CLI/TUI:** Risolto `CoreDatabaseService` nell'aprire pulitamente il `pokedex.sqlite` incluso in sola lettura (`user_version = 0`) nei comandi offline CLI/TUI, oltre a rinforzare il rendering Markdown dell'aggiornamento in-app, fallback di recupero e aggiornamento delle dipendenze di Flutter.
+* **Documentazione e Screenshot Multilingue:** Aggiornata la documentazione del progetto, rimossi piani/prototipi legacy inutilizzati e aggiunta una pipeline automatizzata di screenshot che genera anteprime WebP localizzate in tutte e 13 le lingue.
 
 </details>
 <details>
 <summary>🇯🇵 <b>日本語</b></summary>
 
 **新機能**
-* **マルチランゲージコア:** UIの言語をポケモンフランチャイズの言語から切り離しました。これで、ドイツ語のUIを使いながら、ポケモンの名前を英語または日本語で表示できます！
-* **13の対応言語:** ドイツ語、英語、フランス語、スペイン語、イタリア語、日本語、韓国語、簡体字中国語、繁体字中国語、ポルトガル語、オランダ語、ポーランド語、ロシア語で完全なUIローカライズが利用可能です。
-* **拡張データベース (pokedex.sqlite):** 9の公式フランチャイズ言語で、1,025以上のすべてのポケモンの現地化された名前を含みます。
-* **自動翻訳パイプライン：** マルチエンジンフォールバックとプレースホルダー保護機能を備えたフルCLIツール（`tool/translate_all.py` および `tool/translate_release_notes.py`）
+* **リブランディング（PokéVault → PKScope）＆プラットフォーム移行:** アプリ、CLI、TUI、およびリポジトリの名称を **PKScope**（`RaptorClash/pkscope`）に変更しました。Androidでは、PKScopeは新しいアプリケーションID `com.raptorclash.pkscope` を使用しています（並行テスト用の `dev` ビルドフレーバー `com.raptorclash.pkscope.dev` もあります）ので、以前のPokéVaultインストールには影響しません。WindowsおよびLinuxのポータブルセットアップでは、実行ファイル名を `PokeVault.exe` / `PokeVault` から `PKScope.exe` / `PKScope` に変更しました — PKScopeを新しいフォルダに解凍し、既存の `database/` ディレクトリをコピーしてください（または既存のフォルダに解凍する場合、`PKScope.exe` / `PKScope` を起動し、古い `PokeVault` 実行ファイルを削除してください）。既存のSQLite/JSONバックアップおよびGoogleドライブクラウド同期（`pokevault_sync.json`）は、コレクション移行に完全に互換性があります。
+* **マルチランゲージコアと13対応言語:** UI言語をポケモンフランチャイズ言語から分離（例：ドイツ語UIで英語または日本語のポケモン名）、13言語にわたる完全なUIローカライズ、9つのフランチャイズ言語で1,025以上のポケモンをカバーする拡張版`pokedex.sqlite`、および自動マルチエンジン翻訳パイプライン（`tool/translate_all.py` & `tool/translate_release_notes.py`）。
+* **ライブポケモンスキャナー＆オーバーレイトラッカー（デスクトップ＆モバイル）：** エミュレーターウィンドウ、カスタム画面切り抜き領域、ウェブカメラ／キャプチャカードのリアルタイムOCRスキャン（Z順自己ウィンドウマスキング付きのネイティブWindows C++／WinRTワーカーにオフロード）。デュアルゾーンおよびマルチエンカウント認識、常時最前面表示のフローティングHUD、1クリックでポケモン図鑑の捕獲同期が可能な常駐ドックを含むほか、モバイルカメラスキャナーではカスタムスキャンゾーン、分割画面、ドラッグ可能なピクチャーインピクチャー(PiP)に対応。
+* **Luaエミュレータトラッカー（`tool/pkscope_tracker.lua`）：** mGBA、BizHawk、およびDeSmuMEのLuaスクリプトをPKScopeローカルライブAPIに直接接続して、低負荷でのライブエンカウントおよび捕獲の追跡を行います。
+* **光るポケモン自動カウンター＆マルチハントダッシュボード:** ハントごとの自動カウンタールール、ライブスロット割り当て、野生エンカウント、ソフトリセット、タマゴ孵化、画面遷移検出、カスタムリセットパターン、ワンタップでのアンドゥ、自動光るポケモン一時停止アラート、およびオプションのベータ版視覚的光るポケモンヒューリスティック（スパークル遅延＆HSVカラー偏差）で、複数の光るポケモンハントを並行して追跡・管理できます。
+* **世代＆版ごとの色違いメソッドフィルタリング:** 色違い厳選メソッドのプリセット、基本確率、狩りガイドは、明示的な手動設定を保持しながら、ターゲットのポケモン図鑑の世代とゲーム版に自動的に適応します。
+* **CLI（`pkscope`）、マルチスタイルターミナルUI（`pkscope-tui`）およびローカルライブAPI:** クロスプラットフォーム対応ネイティブCLI（`--json`、対話型`shell` REPL、バルク/範囲マーク、エイリアス、シェル補完、`install-path`、純Dart `.xlsx` ワークブックエクスポート）および4つのレンダープロファイル（`modern`、`purist`、`classic`、`high-contrast`）を持つダブルバッファANSI TUI、SGRマウス対応、オプションの半ブロックピクセルアート、13言語対応のローカリゼーション。認証済みローカルREST & WebSocket APIにより動作（デフォルトでは`127.0.0.1`ループバック、256ビットBearerトークン、オプトインLANモード、ライブSQLite WAL同期対応）。
+* **OTAポケデックスデータベース自動更新と統合バージョンUI:** 毎週の自動`pokedex.sqlite`スナップショット更新（SHA-256検証、SQLite `PRAGMA quick_check`、アトミックスワップ、自動ロールバック対応）、Googleドライブクラウド同期で同期されたバージョン固定機能を備えたアプリ＆データベース統合バージョン画面、オフラインバンドルバックアップ、ヘッドレス`pkscope db` CLI＆TUIによる更新管理。
+* **選択的な図鑑のインポートとエクスポート:** ライブインポートプレビュー画面を使用して、個別の図鑑やフォルダ全体をエクスポートし、特定のコレクションをきれいに統合または復元します。
+* **常にアクセス可能なリカバリー＆WAL対応SQLiteインポート/エクスポート:** 完全なSQLiteバックアップをエクスポートし、SQLiteデータベースファイルを復元（自動回転する事前復元バックアップおよびAndroid/デスクトップのファイルピッカー対応付き）し、起動失敗後でもいつでもリカバリーモードにアクセス可能です。
+* **インタラクティブ v1.7 チュートリアル:** v1.7 言語に対応した新しいプラットフォーム認識型 Rotom チュートリアル章、オートメーションワークフロー、デスクトップ/モバイルスキャナー、マルチハントダッシュボード、そしてシャイニー自動カウンターをカバー。
 
 **改善とバグ修正**
-* **整理されたドキュメント構造:** すべての多言語ドキュメントは整理された `locales/` サブディレクトリに移動されました。
-* **アプリ内アップデーターの強化:** リリースノートビューアを一新し、ネイティブ言語検出とすっきりした折りたたみセクションのサポートを追加しました。
-* **データベースとメモリのパフォーマンス:** PCボックスおよびリストビューでのインデックス作成の高速化とメモリ使用量の削減。
-* 全体的な安定性とパフォーマンスの改善。
+* **歴代ポケモンタイプ:** 古い地域のポケモン図鑑の表示やタイプフィルターを修正し、第6世代のフェアリー/はがねタイプ調整前など、世代ごとに正確な歴史的タイプを表示するようにしました。
+* **トゲ耳ピチュー、地域フォーム＆色違いロックのオーバーライド:** ハートゴールド／ソウルシルバーでのトゲ耳ピチューの公式アートワークとアルファ処理を修正し、地域／キャップピカチュウフォームの範囲指定を厳密化、色違いロックチェックをクリーンにオーバーライドするオプション設定を追加しました。
+* **統合された捕獲数の一貫性:** ホームフォルダカード、図鑑ヘッダー、およびライブトラッカーの概要間で発生していた捕獲進行の不一致を修正しました。
+* **CLI/TUIオフラインデータベースの修復とリカバリフォールバック:** オフラインCLI/TUIコマンドで、バンドルされた読み取り専用の `pokedex.sqlite` (`user_version = 0`) を `CoreDatabaseService` が正常に開けるように修正、さらにアプリ内アップデーターのマークダウンレンダリング、リカバリフォールバックを強化し、Flutter依存関係を更新しました。
+* **ドキュメント & 多言語スクリーンショット:** プロジェクトドキュメントを更新し、未使用の古いプラン/プロトタイプを整理し、13言語すべてでローカライズされたWebPプレビューを生成する自動スクリーンショットパイプラインを追加しました。
 
 </details>
 <details>
 <summary>🇰🇷 <b>한국어</b></summary>
 
 **새로운 기능**
-* **다국어 핵심:** UI 언어를 포켓몬 프랜차이즈 언어와 분리했습니다. 이제 독일어 UI를 사용하면서 포켓몬 이름은 영어 또는 일본어로 사용할 수 있습니다!
-* **13개 지원 언어:** 독일어, 영어, 프랑스어, 스페인어, 이탈리아어, 일본어, 한국어, 간체 중국어, 번체 중국어, 포르투갈어, 네덜란드어, 폴란드어, 러시아어로 전체 UI 현지화 제공.
-* **확장된 데이터베이스 (pokedex.sqlite):** 9개의 공식 프랜차이즈 언어로 모든 1,025개 이상의 포켓몬에 대한 지역화된 이름을 포함합니다.
-* **자동 번역 파이프라인:** 다중 엔진 폴백 및 플레이스홀더 보호 기능을 갖춘 전체 CLI 도구 (`tool/translate_all.py` 및 `tool/translate_release_notes.py`).
+* **리브랜딩 (PokéVault → PKScope) & 플랫폼 마이그레이션:** 앱, CLI, TUI, 저장소를 **PKScope** (`RaptorClash/pkscope`)로 이름을 변경했습니다. Android에서는 PKScope가 새로운 애플리케이션 ID `com.raptorclash.pkscope`를 사용하며 (`dev` 빌드 플레버 `com.raptorclash.pkscope.dev`을 사용하여 나란히 테스트 가능), 기존 PokéVault 설치본은 그대로 유지됩니다. Windows와 Linux 포터블 설정에서는 실행 파일 이름이 `PokeVault.exe` / `PokeVault`에서 `PKScope.exe` / `PKScope`로 변경되었습니다 — PKScope를 새 폴더에 추출하고 기존 `database/` 디렉터리를 복사하세요 (또는 기존 폴더에 추출할 경우, `PKScope.exe` / `PKScope`를 실행한 후 이전 `PokeVault` 실행 파일을 삭제하세요). 기존 SQLite/JSON 백업과 Google Drive 클라우드 동기화(`pokevault_sync.json`)는 컬렉션을 이전하는 데 완전히 호환됩니다.
+* **다국어 코어 및 13개 지원 언어:** 포켓몬 시리즈 언어와 UI 언어 분리(예: 독일어 UI에 영어 또는 일본어 포켓몬 이름), 13개 언어 전반에 걸친 전체 UI 로컬라이제이션, 9개 시리즈 언어를 포함하는 1,025개 이상의 포켓몬을 다루는 확장된 `pokedex.sqlite`, 그리고 자동화된 다중 엔진 번역 파이프라인(`tool/translate_all.py` 및 `tool/translate_release_notes.py`).
+* **라이브 포켓몬 스캐너 및 오버레이 트래커(데스크톱 및 모바일):** 에뮬레이터 창, 사용자 정의 화면 캡처 영역, 웹캠/캡처 카드에 대한 실시간 OCR 스캔 기능(Windows C++ / WinRT 네이티브 워커로 오프로드되며 Z-순서 자체 창 마스킹 포함). 듀얼 존 및 다중 출현 인식, 항상 위에 표시되는 플로팅 HUD, 1클릭 포켓덱스 포획 동기화가 가능한 지속적인 도크 포함, 그리고 사용자 정의 스캔 영역, 분할 화면, 드래그 가능한 화면 속 화면(PiP)을 갖춘 모바일 카메라 스캐너 포함.
+* **Lua 에뮬레이터 트래커 (`tool/pkscope_tracker.lua`):** mGBA, BizHawk, DeSmuME Lua 스크립트를 PKScope 로컬 라이브-API에 직접 연결하여 저부하 실시간 출현 및 포획 추적을 수행합니다.
+* **반짝이 헌트 자동 카운터 및 멀티 헌트 대시보드:** 헌트별 자동 카운터 규칙, 실시간 슬롯 배정, 야생 등장, 소프트 리셋, 알 부화, 화면 전환 감지, 사용자 정의 리셋 패턴, 원터치 실행 취소, 자동 반짝이 일시정지 알림, 선택적 베타 시각 반짝이 휴리스틱(스파클 지연 및 HSV 색상 편차)과 함께 여러 반짝이 헌트를 나란히 추적하고 제어합니다.
+* **세대 및 에디션 반짝이 방법 필터링:** 반짝이 사냥 방법 프리셋, 기본 확률 및 사냥 가이드가 이제 대상 포켓덱스 세대와 게임 에디션에 자동으로 적응하며, 명시적인 수동 재정의를 유지합니다.
+* **CLI (`pkscope`), 다중 스타일 터미널 UI (`pkscope-tui`) 및 로컬 라이브 API:** 크로스 플랫폼 네이티브 CLI(`--json`, 대화형 `shell` REPL, 대량/범위 표시, 별칭, 셸 자동완성, `install-path`, 순수 Dart `.xlsx` 워크북 내보내기)와 4가지 렌더 프로필(`modern`, `purist`, `classic`, `high-contrast`)을 갖춘 더블 버퍼 ANSI TUI, SGR 마우스 지원, 선택적 하프 블록 픽셀 아트, 그리고 13개 언어 로컬라이제이션. 인증된 로컬 REST & WebSocket API(`127.0.0.1` 루프백 기본값, 256비트 Bearer 토큰, 선택적 LAN 모드, 실시간 SQLite WAL 동기화)로 구동됩니다.
+* **OTA 포켓덱스 데이터베이스 자동 업데이트 및 통합 버전 UI:** SHA-256 검증, SQLite `PRAGMA quick_check`, 원자적 교체 및 자동 롤백을 포함한 주간 `pokedex.sqlite` 스냅샷 자동 업데이트, Google Drive 클라우드 동기화를 통해 동기화된 버전 고정 기능이 있는 통합 앱 및 데이터베이스 버전 화면, 오프라인 번들된 백업, 헤드리스 `pkscope db` CLI 및 TUI 업데이트 관리.
+* **선택적 도감 가져오기 및 내보내기:** 개별 포켓몬 도감 또는 전체 폴더를 내보내고, 라이브 가져오기 미리보기 대화상자를 통해 특정 컬렉션을 깨끗하게 병합하거나 복원할 수 있습니다.
+* **항상 접근 가능한 복구 및 WAL 안전 SQLite 가져오기/내보내기:** 전체 SQLite 백업을 내보내고, SQLite 데이터베이스 파일을 복원하며(자동 회전 사전 복원 백업 및 Android/데스크톱 파일 선택기 지원), 시작 실패 후에도 언제든지 복구 모드에 접근할 수 있습니다.
+* **Interactive v1.7 튜토리얼:** v1.7 언어, 자동화 워크플로우, 데스크톱/모바일 스캐너, 멀티 헌트 대시보드, 샤이니 자동 카운터를 다루는 새로운 플랫폼 인식 Rotom 튜토리얼 챕터.
 
 **개선 사항 및 버그 수정**
-* **정리된 문서 구조:** 모든 다국어 문서를 체계적인 `locales/` 하위 디렉토리로 이동했습니다.
-* **인앱 업데이터 향상:** 네이티브 언어 감지 및 깔끔하게 접을 수 있는 섹션 지원을 포함하여 릴리스 노트 뷰어를 완전히 개선했습니다.
-* **데이터베이스 및 메모리 성능:** PC 상자 및 목록 보기에서 더 빠른 인덱싱과 감소된 메모리 오버헤드.
-* 일반적인 안정성 및 성능 향상.
+* **역사적 포켓몬 타입:** 이전 세대 포켓덱스 뷰 및 타입 필터를 세대별 정확한 역사적 타입을 표시하도록 수정했습니다(예: 6세대 요정/강철 조정 이전).
+* **뾰족귀 피츄, 지역형태 및 빛나는 잠금 우회:** 하트골드/소울실버에서 뾰족귀 피츄 공식 아트워크와 알파 처리를 수정하고, 지역/캡 피카츄 형태 범위를 강화했으며, 빛나는 잠금 확인을 깔끔하게 무시할 수 있는 선택적 설정 토글을 추가했습니다.
+* **통합 포획 수 일관성:** 홈 폴더 카드, 도감 헤더 및 실시간 추적기 요약 간의 포획 진행 불일치를 수정했습니다.
+* **CLI/TUI 오프라인 데이터베이스 수정 및 복구 대체:** 오프라인 CLI/TUI 명령에서 `CoreDatabaseService`가 번들된 읽기 전용 `pokedex.sqlite`(`user_version = 0`)를 정상적으로 열도록 수정했으며, 앱 내 업데이트 마크다운 렌더링, 복구 대체 기능 강화, Flutter 종속성 업데이트.
+* **문서화 및 다국어 스크린샷:** 프로젝트 문서를 새로 고치고, 사용하지 않는 레거시 계획/프로토타입을 정리했으며, 13개 언어 전반에 걸쳐 현지화된 WebP 미리보기를 생성하는 자동 스크린샷 파이프라인을 추가했습니다.
 
 </details>
 <details>
 <summary>🇨🇳 <b>简体中文</b></summary>
 
 **新功能**
-* **多语言核心：** 将界面语言与宝可梦系列语言分离。你现在可以使用德语界面，同时显示英文或日文的宝可梦名称！
-* **13 种支持的语言：** 完整的用户界面本地化支持德语、英语、法语、西班牙语、意大利语、日语、韩语、简体中文、繁体中文、葡萄牙语、荷兰语、波兰语和俄语。
-* **扩展数据库 (pokedex.sqlite)：** 包含9种官方系列语言中所有1,025+宝可梦的本地化名称。
-* **自动化翻译管道：** 完整的命令行工具（`tool/translate_all.py` 和 `tool/translate_release_notes.py`），支持多引擎回退和占位符保护。
+* **品牌重塑（PokéVault → PKScope）及平台迁移：** 已将应用、CLI、TUI 和代码仓库重命名为 **PKScope**（`RaptorClash/pkscope`）。在 Android 上，PKScope 使用新的应用 ID `com.raptorclash.pkscope`（同时提供 `dev` 构建版本 `com.raptorclash.pkscope.dev` 以便并行测试），以确保旧的 PokéVault 安装不受影响。在 Windows 和 Linux 便携版中，可执行文件已从 `PokeVault.exe` / `PokeVault` 重命名为 `PKScope.exe` / `PKScope` —— 将 PKScope 解压到新的文件夹中，并将现有的 `database/` 目录复制过来（或者在解压到已有文件夹时，启动 `PKScope.exe` / `PKScope` 并删除旧的 `PokeVault` 可执行文件）。现有的 SQLite/JSON 备份以及 Google Drive 云同步文件 (`pokevault_sync.json`) 仍完全兼容，可用于转移您的收藏。
+* **多语言核心及支持的13种语言：** 将用户界面语言与宝可梦系列语言分离（例如，德语界面配以英文或日文宝可梦名称）、13种语言的完整用户界面本地化、扩展的`pokedex.sqlite`覆盖超过1025只宝可梦的9种系列语言，以及自动化多引擎翻译流程（`tool/translate_all.py`和`tool/translate_release_notes.py`）。
+* **实时宝可梦扫描器与覆盖追踪器（桌面 & 移动端）：** 对模拟器窗口、自定义屏幕截图区域以及摄像头/采集卡进行实时 OCR 扫描（由本地 Windows C++ / WinRT 工作线程处理，并带有 Z 顺序自窗口遮罩）。包含双区域和多重遭遇识别、始终置顶的浮动 HUD、带有一键宝可梦图鉴捕获同步的持久停靠栏，以及带有自定义扫描区域、分屏和可拖动画中画（PiP）的移动摄像头扫描器。
+* **Lua 模拟器追踪器（`tool/pkscope_tracker.lua`）：** 直接将 mGBA、BizHawk 和 DeSmuME Lua 脚本连接到 PKScope 本地实时 API，以实现低开销的实时遭遇和捕捉追踪。
+* **闪光猎捕自动计数器和多猎捕仪表板：**通过每次猎捕的自动计数规则、实时队列分配、野生遭遇、软重置、蛋孵化和屏幕切换检测、自定义重置模式、一键撤销、自动闪光暂停警报，以及可选的Beta版视觉闪光启发式（闪光延迟和HSV颜色偏差），并行跟踪和控制多个闪光猎捕。
+* **世代与版本闪光方法筛选：** 闪光捕猎方法预设、基础概率和捕猎指南现在会根据目标宝可梦图鉴世代和游戏版本自动调整，同时保留明确的手动覆盖设置。
+* **CLI（`pkscope`）、多风格终端界面（`pkscope-tui`）和本地实时 API：** 跨平台原生 CLI（支持 `--json`、交互式 `shell` REPL、批量/范围标记、别名、shell 自动完成、`install-path` 以及纯 Dart `.xlsx` 工作簿导出）以及带有 4 种渲染配置文件（`modern`、`purist`、`classic`、`high-contrast`）、支持 SGR 鼠标、可选半块像素艺术的双缓冲 ANSI TUI，并提供 13 种语言本地化。由经过认证的本地 REST & WebSocket API 提供支持（默认使用 `127.0.0.1` 回环和 256 位 Bearer 令牌，可选择启用局域网模式，以及实时 SQLite WAL 同步）。
+* **OTA 宝可梦图鉴数据库自动更新与统一版本界面：** 每周自动更新 `pokedex.sqlite` 快照（包括 SHA-256 验证、SQLite `PRAGMA quick_check`、原子交换和自动回滚），统一的应用与数据库版本界面，通过 Google Drive 云同步进行版本固定，提供离线捆绑备用，以及无头的 `pkscope db` CLI 和 TUI 更新管理。
+* **选择性图鉴导入与导出：** 导出单个图鉴或整个文件夹，并提供实时导入预览对话框，以便干净地合并或恢复特定收藏。
+* **始终可达的恢复 & WAL 安全的 SQLite 导入/导出：** 导出完整的 SQLite 备份，恢复 SQLite 数据库文件（带自动轮换的预恢复备份和支持 Android/桌面文件选择器），并且即使在启动失败后也能随时进入恢复模式。
+* **互动 v1.7 教程：** 新的支持平台的 Rotom 教程章节，涵盖 v1.7 的语言、自动化工作流程、桌面/移动扫描器、多重搜索仪表板以及闪光自动计数器。
 
 **改进与修复**
-* **清理后的文档结构：** 所有多语言文档已移动到有组织的 `locales/` 子目录中。
-* **应用内更新器增强功能：** 完全改造了发行说明查看器，支持本地语言检测和整洁的可折叠部分显示。
-* **数据库与内存性能：** PC 框和列表视图中更快的索引和更低的内存开销。
-* 总体稳定性和性能改进。
+* **历史宝可梦类型：** 修复了旧地区宝可梦图鉴视图和类型筛选，以显示世代准确的历史类型（例如，Gen 6 之前的妖精/钢类型调整）。
+* **尖耳皮丘、地区形态与闪光锁覆盖：** 修复了《魂银/心金》中尖耳皮丘的官方艺术图和阿尔法处理，收紧了地区/帽子皮卡丘形态的范围，并增加了一个可选设置开关，以干净地覆盖闪光锁检查。
+* **统一捕获数量一致性:** 修复了主文件夹卡片、图鉴标题和实时追踪摘要之间的捕获进度差异。
+* **CLI/TUI 离线数据库修复与恢复后备方案：** 修复了 `CoreDatabaseService` 在离线 CLI/TUI 命令中干净地打开内置只读 `pokedex.sqlite`（`user_version = 0`），并增强了应用内更新器的 Markdown 渲染、恢复后备方案，以及更新了 Flutter 依赖项。
+* **文档与多语言截图：** 刷新了项目文档，清理了未使用的旧计划/原型，并添加了一个自动截图流程，生成涵盖所有13种语言的本地化WebP预览。
 
 </details>
 <details>
 <summary>🇹🇼 <b>繁體中文</b></summary>
 
 **新功能**
-* **多語言核心：** 將使用者介面語言與寶可夢系列語言分離。你現在可以使用德文介面，同時顯示英文或日文的寶可夢名稱！
-* **13 種支援語言：**完整的使用者介面本地化提供德語、英語、法語、西班牙語、義大利語、日語、韓語、簡體中文、繁體中文、葡萄牙語、荷蘭語、波蘭語和俄語。
-* **擴展資料庫 (pokedex.sqlite)：** 包含所有 1,025 隻以上寶可夢在 9 種官方系列語言的本地化名稱。
-* **自動化翻譯流程：** 完整的 CLI 工具 (`tool/translate_all.py` & `tool/translate_release_notes.py`)，具備多引擎備援及占位符保護功能。
+* **品牌重塑（PokéVault → PKScope）及平台遷移：** 將應用程式、CLI、TUI 以及代碼庫重新命名為 **PKScope**（`RaptorClash/pkscope`）。在 Android 上，PKScope 使用新的應用程式 ID `com.raptorclash.pkscope`（同時也有 `dev` 建置版本 `com.raptorclash.pkscope.dev` 以便並行測試），因此舊的 PokéVault 安裝不會受到影響。在 Windows 和 Linux 可攜版本中，執行檔已由 `PokeVault.exe` / `PokeVault` 重新命名為 `PKScope.exe` / `PKScope` —— 將 PKScope 解壓到新資料夾並複製您現有的 `database/` 目錄（或當解壓到現有資料夾時，啟動 `PKScope.exe` / `PKScope` 並刪除舊的 `PokeVault` 執行檔）。現有的 SQLite/JSON 備份以及 Google 雲端硬碟同步 (`pokevault_sync.json`) 仍完全相容，可用於轉移您的收藏。
+* **多語言核心與 13 種支援語言：** 將 UI 語言與寶可夢系列語言分離（例如，德文 UI 搭配英文或日文寶可夢名稱）、完整 UI 本地化覆蓋 13 種語言、擴展的 `pokedex.sqlite` 包含 1,025 隻以上寶可夢於 9 種系列語言，以及自動化多引擎翻譯流程（`tool/translate_all.py` 與 `tool/translate_release_notes.py`）。
+* **即時 Pokémon 掃描器與覆蓋追蹤器（桌面與行動裝置）：** 支援模擬器視窗、客製化截圖區域以及網路攝影機/擷取卡的即時 OCR 掃描（由本地 Windows C++ / WinRT 工作程式處理，並具備 Z 序自我視窗遮罩功能）。包含雙區域與多次遭遇辨識、永遠置頂的浮動 HUD、可持續停靠的一鍵 Pokédex 捕捉同步功能，以及行動攝影機掃描器，支援自訂掃描區域、分割畫面與可拖曳的畫中畫（PiP）。
+* **Lua 模擬器追蹤器 (`tool/pkscope_tracker.lua`)：** 將 mGBA、BizHawk 和 DeSmuME 的 Lua 腳本直接連接到 PKScope 本地即時 API，以進行低負載的即時遭遇和捕捉追蹤。
+* **閃光狩獵自動計數器與多狩獵儀表板:** 同時追蹤與控制多個閃光狩獵，每個狩獵支援自動計數規則、即時位置分配、野生遭遇、軟重置、蛋孵化及畫面轉換偵測、自訂重置模式、一鍵復原、自動閃光暫停警示，以及可選的 Beta 視覺閃光啟發式（閃爍延遲與 HSV 顏色偏差）。
+* **世代與版本閃光方法篩選：** 閃光捕捉方法預設值、基本機率和捕捉指南現在會自動依目標寶可夢圖鑑的世代與遊戲版本進行調整，同時保留明確的手動覆蓋設定。
+* **CLI (`pkscope`)、多樣式終端使用者介面 (`pkscope-tui`) 及本地即時 API：** 跨平台原生 CLI（`--json`、互動式 `shell` REPL、批量/範圍標記、別名、shell 補全、`install-path` 以及純 Dart `.xlsx` 工作簿匯出）以及具有 4 種渲染配置文件（`modern`、`purist`、`classic`、`high-contrast`）、支持 SGR 滑鼠、可選半格像素藝術的雙緩衝 ANSI TUI，並提供 13 種語言本地化。由經認證的本地 REST 與 WebSocket API 提供支援（預設透過 `127.0.0.1` 迴路連接，使用 256 位元 Bearer 令牌，可選擇 LAN 模式及即時 SQLite WAL 同步）。
+* **OTA 寵物小精靈圖鑑資料庫自動更新與統一版本介面：** 每週自動更新 `pokedex.sqlite` 快照（包含 SHA-256 驗證、SQLite `PRAGMA quick_check`、原子交換與自動回滾）、統一的 App 與資料庫版本畫面，版本鎖定並透過 Google Drive 雲端同步、離線內建備援，以及無介面的 `pkscope db` CLI 與 TUI 更新管理。
+* **選擇性寶可夢圖鑑匯入與匯出：** 匯出單個寶可夢圖鑑或整個資料夾，並透過即時匯入預覽對話框清楚地合併或還原特定收藏。
+* **隨時可達的恢復與WAL安全的SQLite匯入/匯出：** 匯出完整的SQLite備份，還原SQLite資料庫檔案（具自動旋轉的預還原備份及支援Android/桌面檔案選擇器），即使在啟動失敗後也能隨時進入恢復模式。
+* **互動式 v1.7 教程：** 新增針對平台的 Rotom 教程章節，涵蓋 v1.7 語言、自動化工作流程、桌面/行動掃描器、多重搜索儀表板，以及閃亮自動計數器。
 
 **改進與錯誤修正**
-* **清理後的文件結構：** 所有多語言文件已移動到有組織的 `locales/` 子目錄中。
-* **應用內更新功能增強：** 全新設計的版本說明檢視器，具備原生語言偵測及清晰可摺疊的區段支援。
-* **資料庫與記憶體效能：** 在 PC 框和清單檢視中更快的索引和降低的記憶體負擔。
-* 一般穩定性和性能改進。
+* **歷史寶可夢屬性：** 修正舊版地區寶可夢圖鑑的視圖和屬性篩選，以顯示符合世代的歷史屬性（例如，第六世代妖精/鋼屬性調整之前）。
+* **尖耳皮丘、地區型態與閃光鎖定覆寫：** 修正尖耳皮丘在《心金/魂銀》中的官方插圖及初始處理，收緊地區型態及帽子皮卡丘的範圍限制，並新增可選設定切換，以乾淨地覆寫閃光鎖定檢查。
+* **統一的捕捉數量一致性：** 修正了主頁資料夾卡片、圖鑑標題和實時追蹤摘要之間的捕捉進度差異。
+* **CLI/TUI 離線資料庫修復與回復備援：** 修復 `CoreDatabaseService` 在離線 CLI/TUI 命令中乾淨地打開內建唯讀的 `pokedex.sqlite`（`user_version = 0`），同時加強了應用內更新器的 Markdown 呈現、回復備援，並更新了 Flutter 相依套件。
+* **文件與多語言截圖:** 更新了專案文件，清理了未使用的舊版計畫/原型，並新增了一個自動化截圖流程，生成涵蓋所有13種語言的本地化 WebP 預覽圖。
 
 </details>
 <details>
 <summary>🇵🇹 <b>Português</b></summary>
 
 **Novos Recursos**
-* **O Núcleo Multilíngue:** Separou o idioma da interface do usuário do idioma da franquia Pokémon. Agora você pode usar uma interface em alemão com nomes de Pokémon em inglês ou japonês!
-* **13 Idiomas Suportados:** Localização completa da interface disponível em Alemão, Inglês, Francês, Espanhol, Italiano, Japonês, Coreano, Chinês Simplificado, Chinês Tradicional, Português, Holandês, Polonês e Russo.
-* **Banco de Dados Expandido (pokedex.sqlite):** Inclui nomes localizados para todos os 1.025+ Pokémon nas 9 línguas oficiais da franquia.
-* **Pipeline de Tradução Automatizada:** Ferramentas completas de CLI (`tool/translate_all.py` e `tool/translate_release_notes.py`) com fallback multi-motor e proteção de placeholders.
+* **Rebranding (PokéVault → PKScope) e Migração de Plataforma:** O aplicativo, CLI, TUI e repositório foram renomeados para **PKScope** (`RaptorClash/pkscope`). No Android, o PKScope usa o novo ID de aplicativo `com.raptorclash.pkscope` (junto com um flavor de build `dev` `com.raptorclash.pkscope.dev` para testes lado a lado), para que instalações antigas do PokéVault permaneçam intactas. Nos setups portáteis do Windows e Linux, o executável foi renomeado de `PokeVault.exe` / `PokeVault` para `PKScope.exe` / `PKScope` — extraia o PKScope em uma nova pasta e copie o diretório `database/` existente (ou, ao extrair em uma pasta já existente, execute `PKScope.exe` / `PKScope` e remova o antigo executável do `PokeVault`). Backups existentes em SQLite/JSON e a Sincronização com o Google Drive (`pokevault_sync.json`) permanecem totalmente compatíveis para transferir sua coleção.
+* **O Núcleo Multilíngue e 13 Idiomas Suportados:** Separação da linguagem da interface do idioma da franquia Pokémon (por exemplo, interface em alemão com nomes de Pokémon em inglês ou japonês), localização completa da interface em 13 idiomas, um `pokedex.sqlite` expandido cobrindo mais de 1.025 Pokémon em 9 idiomas da franquia, e um pipeline de tradução automática com múltiplos motores (`tool/translate_all.py` & `tool/translate_release_notes.py`).
+* **Scanner e Rastreador de Pokémon ao Vivo (Desktop e Mobile):** Escaneamento OCR em tempo real para janelas de emulador, regiões de tela personalizadas e webcams/placas de captura (processamento offloaded para um worker nativo Windows C++ / WinRT com mascaramento de janelas próprio em ordem Z). Inclui reconhecimento de zonas duplas e múltiplos encontros, HUD flutuante sempre no topo, um dock persistente com sincronização de captura da Pokédex com um clique, além de um Scanner de Câmera Mobile com zonas de escaneamento personalizadas, tela dividida e Picture-in-Picture (PiP) arrastável.
+* **Rastreador de Emulador Lua (`tool/pkscope_tracker.lua`):** Conecte scripts Lua do mGBA, BizHawk e DeSmuME diretamente à API Local Live do PKScope para rastreamento de encontros e capturas ao vivo com baixo consumo de recursos.
+* **Painel de Contagem Automática e Multi-Caça Shiny:** Acompanhe e controle múltiplas Caças Shiny lado a lado com regras de contagem automática por caça, atribuição de slots ao vivo, Encontro Selvagem, Reinício Suave, Eclosão de Ovos e detecção de Transição de Tela, padrões personalizados de reinício, Desfazer com 1 toque, alertas automáticos de pausa para Shiny e heurísticas visuais Shiny opcionais em versão Beta (Atraso de Brilho & Desvio de Cor HSV).
+* **Filtragem de Métodos para Shiny por Geração e Edição:** Predefinições do método de caça a Shiny, probabilidades base e guias de caça agora se adaptam automaticamente à geração do Pokédex alvo e à edição do jogo, mantendo substituições manuais explícitas.
+* **CLI (`pkscope`), Interface de Terminal Multi-Estilo (`pkscope-tui`) e API Local ao Vivo:** CLI nativo multiplataforma (`--json`, REPL interativo `shell`, marcação em lote/faixa, aliases, autocompletar no shell, `install-path` e exportação de planilhas `.xlsx` puramente em Dart) e um TUI ANSI com buffer duplo com 4 perfis de renderização (`modern`, `purist`, `classic`, `high-contrast`), suporte a mouse SGR, arte em pixel opcional de meio-bloco e localização em 13 idiomas. Movido por uma API REST & WebSocket local autenticada (`127.0.0.1` loopback por padrão com token Bearer de 256 bits, modo LAN opcional e sincronização ao vivo WAL do SQLite).
+* **Atualizações Automáticas da Base de Dados OTA Pokédex & Interface de Versões Unificadas:** Atualizações semanais automáticas do snapshot `pokedex.sqlite` (com verificação SHA-256, `PRAGMA quick_check` do SQLite, trocas atômicas e reversão automática), tela unificada de Versões do App & Banco de Dados com fixação de versão sincronizada via Google Drive Cloud Sync, fallback offline incluído, e gerenciamento de atualização headless via CLI & TUI `pkscope db`.
+* **Importação e Exportação Seletiva da Pokédex:** Exporte Pokédex individuais ou pastas inteiras com um diálogo de visualização de importação ao vivo para mesclar ou restaurar coleções específicas de forma limpa.
+* **Recuperação Sempre Acessível & Importação/Exportação SQLite Segura para WAL:** Exporte backups completos do SQLite, restaure arquivos de banco de dados SQLite (com backups automáticos rotativos antes da restauração e suporte ao seletor de arquivos do Android/desktop) e acesse o Modo de Recuperação a qualquer momento, mesmo após falhas na inicialização.
+* **Tutoriais Interativos v1.7:** Novos capítulos de tutorial do Rotom com reconhecimento de plataforma, cobrindo os idiomas da v1.7, fluxos de trabalho automatizados, Scanners para Desktop/Mobile, Painel Multi-Hunt e Contador Automático de Shiny.
 
 **Melhorias e Correções de Bugs**
-* **Estrutura de Documentação Limpa:** Toda a documentação multilíngue foi movida para subdiretórios organizados `locales/`.
-* **Melhorias no Atualizador In-App:** Visualizador de notas de versão reformulado com detecção de idioma nativo e suporte limpo a seções recolhíveis.
-* **Desempenho de Banco de Dados e Memória:** Indexação mais rápida e redução de sobrecarga de memória nas visualizações de caixa e lista do PC.
-* Melhorias gerais na estabilidade e no desempenho.
+* **Tipos de Pokémon Históricos:** Corrigidas as visualizações de Pokédex regionais antigas e filtros de tipo para mostrar tipos históricos precisos por geração (por exemplo, antes dos ajustes de Fada/Aço na Geração 6).
+* **Pichu de Orelhas Pontudas, Formas Regionais e Sobrescrita de Bloqueio Brilhante:** Corrigida a arte oficial do Pichu de Orelhas Pontudas e o manuseio alfa em HeartGold/SoulSilver, aprimorada a definição de escopo das formas regionais/Pikachu de Chapéu, e adicionado uma opção nas Configurações para sobrescrever verificações de Bloqueio Brilhante de forma limpa.
+* **Consistência Unificada da Contagem de Capturas:** Corrigidas discrepâncias no progresso de capturas entre os cards da pasta Inicial, cabeçalhos do Dex e resumos do rastreador ao vivo.
+* **Correção e Recuperação de Banco de Dados Offline CLI/TUI:** Corrigido o `CoreDatabaseService` para abrir de forma limpa o `pokedex.sqlite` incluído apenas para leitura (`user_version = 0`) nos comandos CLI/TUI offline, além de reforçar a renderização de markdown do atualizador interno, estratégias de recuperação e dependências Flutter atualizadas.
+* **Documentação e Capturas de Tela Multilíngues:** Documento do projeto atualizado, planos/protótipos legados não utilizados limpos e adicionada uma linha de produção de capturas de tela automatizada gerando pré-visualizações WebP localizadas em todos os 13 idiomas.
 
 </details>
 <details>
 <summary>🇳🇱 <b>Nederlands</b></summary>
 
 **Nieuwe functies**
-* **De Meertalige Kern:** Gescheiden UI-taal van de Pokémon-franchise taal. Je kunt nu een Duitse UI gebruiken met Engelse of Japanse Pokémon-namen!
-* **13 ondersteunde talen:** Volledige UI-lokalisatie beschikbaar in het Duits, Engels, Frans, Spaans, Italiaans, Japans, Koreaans, Vereenvoudigd Chinees, Traditioneel Chinees, Portugees, Nederlands, Pools en Russisch.
-* **Uitgebreide database (pokedex.sqlite):** Bevat gelokaliseerde namen voor alle 1.025+ Pokémon in 9 officiële franchisetalen.
-* **Geautomatiseerde vertaalpipeline:** Volledige CLI-tools (`tool/translate_all.py` & `tool/translate_release_notes.py`) met multi-engine fallback en placeholder-bescherming.
+* **Rebranding (PokéVault → PKScope) & Platformmigratie:** De app, CLI, TUI en repository zijn hernoemd naar **PKScope** (`RaptorClash/pkscope`). Op Android gebruikt PKScope de nieuwe applicatie-ID `com.raptorclash.pkscope` (samen met een `dev` build-flavour `com.raptorclash.pkscope.dev` voor side-by-side testen), zodat oudere PokéVault-installaties onaangetast blijven. Bij draagbare setups op Windows en Linux is het uitvoerbare bestand hernoemd van `PokeVault.exe` / `PokeVault` naar `PKScope.exe` / `PKScope` — pak PKScope uit in een nieuwe map en kopieer je bestaande `database/`-map eroverheen (of, als je het uitpakt in een bestaande map, start `PKScope.exe` / `PKScope` en verwijder het oude `PokeVault`-uitvoerbare bestand). Bestaande SQLite/JSON-back-ups en Google Drive Cloud Sync (`pokevault_sync.json`) blijven volledig compatibel voor het overzetten van je collectie.
+* **De Meertalige Kern & 13 Ondersteunde Talen:** Losgekoppelde UI-taal van de Pokémon-franchise taal (bijv. Duitse UI met Engelse of Japanse Pokémon-namen), volledige UI-lokalisatie in 13 talen, een uitgebreide `pokedex.sqlite` met meer dan 1.025 Pokémon in 9 franchise-talen, en een geautomatiseerde meertalige vertaalpipeline (`tool/translate_all.py` & `tool/translate_release_notes.py`).
+* **Live Pokémon Scanner & Overlay Tracker (Desktop & Mobiel):** Realtime OCR-scanning voor emulatorvensters, aangepaste schermuitgesneden gebieden en webcams/capturekaarten (uitbesteed aan een native Windows C++ / WinRT-worker met Z-order zelfvenstermaskering). Inclusief dual-zone en multi-encounter herkenning, een altijd-op-top zwevend HUD, een persistent dock met één-klik Pokédex catch-synchronisatie, plus een Mobiele Camera Scanner met aangepaste scanzones, split-screen en sleepbare Picture-in-Picture (PiP).
+* **Lua Emulator Tracker (`tool/pkscope_tracker.lua`):** Verbind mGBA, BizHawk en DeSmuME Lua-scripts rechtstreeks met de PKScope Local Live-API voor tracking van ontmoetingen en vangsten met lage overhead in real-time.
+* **Shiny Hunt Auto-Teller & Multi-Hunt Dashboard:** Volg en beheer meerdere Shiny Hunts naast elkaar met tellerregels per jacht, live slot-toewijzing, Wild Encounter, Soft Reset, Egg Hatch en schermovergangdetectie, aangepaste resetpatronen, 1-tap Ongedaan maken, automatische Shiny-pauzealerts en optionele Beta visuele Shiny-heuristieken (Sprankel-Vertraging & HSV Kleur-Afwijking).
+* **Generatie- & Editie Shiny Methode Filteren:** Shiny Hunt-methode presets, basiskansen en jachtgidsen passen zich nu automatisch aan de doel-Pokédexgeneratie en game-editie aan, terwijl expliciete handmatige overschrijvingen behouden blijven.
+* **CLI (`pkscope`), Multi-Style Terminal UI (`pkscope-tui`) & Lokale Live-API:** Cross-platform native CLI (`--json`, interactieve `shell` REPL, bulk-/range-markering, aliassen, shell-completions, `install-path` en pure-Dart `.xlsx` werkboekexport) en een double-buffered ANSI TUI met 4 weergaveprofielen (`modern`, `purist`, `classic`, `high-contrast`), SGR-muisondersteuning, optionele half-block pixel art en 13-talige lokalisatie. Aangedreven door een geauthenticeerde lokale REST- & WebSocket-API (`127.0.0.1` loopback standaard met 256-bit Bearer-token, opt-in LAN-modus en live SQLite WAL-synchronisatie).
+* **OTA Pokédex Database Auto-Updates & Unified Versions UI:** Geautomatiseerde wekelijkse `pokedex.sqlite` snapshot-updates (met SHA-256 verificatie, SQLite `PRAGMA quick_check`, atomische swaps en automatische rollback), verenigd App- & Database-versiescherm met versie-pin die gesynchroniseerd is via Google Drive Cloud Sync, offline ingebedde fallback en headless `pkscope db` CLI- & TUI-updatebeheer.
+* **Selectieve Dex Import & Export:** Exporteer individuele Pokédexen of volledige mappen met een live importvoorbeeldvenster om specifieke collecties netjes samen te voegen of te herstellen.
+* **Altijd-Bereikbare Herstel & WAL-Veilige SQLite Import/Export:** Exporteer volledige SQLite-back-ups, herstel SQLite-databasebestanden (met automatische roterende pre-restore-back-ups en ondersteuning voor bestandskiezer op Android/Desktop), en bereik de Herstelfunctie op elk moment, zelfs na opstartfouten.
+* **Interactieve v1.7 Tutorials:** Nieuwe platformbewuste Rotom tutorialhoofdstukken die de v1.7 talen, automatiseringsworkflows, Desktop/Mobiele Scanners, Multi-Hunt Dashboard en Shiny Auto-Counter behandelen.
 
 **Verbeteringen & Bugfixes**
-* **Opgeruimde documentatiestructuur:** Alle meertalige documentatie verplaatst naar georganiseerde `locales/` subdirectories.
-* **In-App Updater Verbeteringen:** Overhauwd release-opmerkingen viewer met detectie van de moedertaal en nette ondersteunde inklapbare secties.
-* **Database- en geheugensprestaties:** Snellere indexering en verminderde geheugengebruik in PC-box- en lijstweergaven.
-* Algemene stabiliteit en prestatieverbeteringen.
+* **Historische Pokémon-typen:** Opgeloste weergaveproblemen van oudere regionale Pokédexen en typefilters om generatie-accurate historische typen weer te geven (bijv. vóór de aanpassingen van Fairy/Steel in Gen 6).
+* **Spiky-eared Pichu, regionale vormen en shiny-lock override:** Officieel artwork van Spiky-eared Pichu en alfa-handling in HeartGold/SoulSilver gecorrigeerd, regionale/Cap Pikachu vormen strakker afgebakend en een optionele instelling toegevoegd om Shiny-Lock controles netjes te negeren.
+* **Uniforme consistentie van gevangen telling:** Geprobeerd de afwijkingen in vangstvoortgang tussen kaarten in de thuismap, Dex-koppen en live-trackeroverzichten te herstellen.
+* **CLI/TUI Offline Database Fix & Recovery Fallbacks:** Opgelost dat `CoreDatabaseService` gebundelde alleen-lezen `pokedex.sqlite` (`user_version = 0`) netjes opent in offline CLI/TUI-opdrachten, daarnaast versterkt in-app updater markdown-weergave, herstel-alternatieven en bijgewerkte Flutter-afhankelijkheden.
+* **Documentatie & Meertalige Screenshots:** Vernieuwde projectdocumentatie, ongebruikte legacy-plannen/prototypes opgeschoond, en een geautomatiseerde screenshot-pijplijn toegevoegd die gelokaliseerde WebP-voorbeelden genereert in alle 13 talen.
 
 </details>
 <details>
 <summary>🇵🇱 <b>Polski</b></summary>
 
 **Nowe funkcje**
-* **Wielojęzyczne jądro:** Oddzielono język interfejsu użytkownika od języka serii Pokémon. Teraz możesz używać niemieckiego interfejsu z angielskimi lub japońskimi nazwami Pokémonów!
-* **13 obsługiwanych języków:** Pełna lokalizacja interfejsu użytkownika dostępna w języku niemieckim, angielskim, francuskim, hiszpańskim, włoskim, japońskim, koreańskim, chińskim uproszczonym, chińskim tradycyjnym, portugalskim, niderlandzkim, polskim i rosyjskim.
-* **Rozszerzona baza danych (pokedex.sqlite):** Zawiera zlokalizowane nazwy wszystkich 1 025+ Pokémonów w 9 oficjalnych językach franczyzy.
-* **Zautomatyzowany proces tłumaczenia:** Pełne narzędzia CLI (`tool/translate_all.py` i `tool/translate_release_notes.py`) z obsługą wielu silników i ochroną symboli zastępczych.
+* **Rebranding (PokéVault → PKScope) i migracja platformy:** Zmieniono nazwę aplikacji, CLI, TUI i repozytorium na **PKScope** (`RaptorClash/pkscope`). Na Androidzie PKScope używa nowego identyfikatora aplikacji `com.raptorclash.pkscope` (oraz wersji `dev` `com.raptorclash.pkscope.dev` do testów obok istniejącej instalacji), dzięki czemu starsze instalacje PokéVault pozostają nienaruszone. W przenośnych wersjach na Windows i Linux plik wykonywalny został przemianowany z `PokeVault.exe` / `PokeVault` na `PKScope.exe` / `PKScope` — wyodrębnij PKScope do nowego folderu i skopiuj tam istniejący katalog `database/` (lub, przy wyodrębnianiu w istniejącym folderze, uruchom `PKScope.exe` / `PKScope` i usuń stary plik wykonywalny PokeVault). Istniejące kopie zapasowe SQLite/JSON oraz synchronizacja w chmurze Google Drive (`pokevault_sync.json`) pozostają w pełni kompatybilne do przenoszenia swojej kolekcji.
+* **Wielojęzyczne jądro i 13 obsługiwanych języków:** Oddzielenie języka interfejsu użytkownika od języka serii Pokémon (np. niemiecki interfejs z angielskimi lub japońskimi nazwami Pokémonów), pełna lokalizacja interfejsu we wszystkich 13 językach, rozszerzona baza `pokedex.sqlite` obejmująca ponad 1 025 Pokémonów w 9 językach serii oraz zautomatyzowany wielosilnikowy proces tłumaczenia (`tool/translate_all.py` i `tool/translate_release_notes.py`).
+* **Live Pokémon Scanner & Overlay Tracker (Desktop i Mobile):** Skanowanie OCR w czasie rzeczywistym dla okien emulatora, niestandardowych wycinków ekranu oraz kamer/kart przechwytywania (przekazywane do natywnego wątku Windows C++ / WinRT z maskowaniem okna własnej kolejności Z). Zawiera rozpoznawanie stref podwójnych i wielokrotnych spotkań, zawsze widoczny unoszący się HUD, trwały dok z synchronizacją złapania Pokédex za pomocą jednego kliknięcia, a także Mobilny Skaner Kamer z niestandardowymi strefami skanowania, podziałem ekranu i przeciąganym trybem Obraz w Obrazie (PiP).
+* **Lua Emulator Tracker (`tool/pkscope_tracker.lua`):** Podłącz skrypty Lua mGBA, BizHawk i DeSmuME bezpośrednio do PKScope Local Live-API, aby prowadzić niskokosztowe śledzenie spotkań i łapania na żywo.
+* **Automatyczny licznik polowań na Shiny i pulpit wielopolowań:** Śledź i kontroluj wiele polowań na Shiny jednocześnie z regułami automatycznego licznika dla każdego polowania, przypisywaniem slotów na żywo, wykrywaniem spotkań dzikich Pokémonów, miękkim resetem, wykluwaniem jajek i wykrywaniem przejść ekranu, niestandardowymi wzorcami resetu, możliwością cofnięcia jednym dotknięciem, automatycznymi alertami o wstrzymaniu polowania na Shiny oraz opcjonalnymi beta wizualnymi heurystykami Shiny (opóźnienie błysku i odchylenie koloru HSV).
+* **Filtrowanie metod połyskujących według generacji i edycji:** Ustawienia wstępne metod poszukiwania shiny, podstawowe szanse i przewodniki łowieckie teraz automatycznie dostosowują się do docelowej generacji Pokédexu i edycji gry, zachowując przy tym ręczne nadpisania.
+* **CLI (`pkscope`), Wielostylowy Terminal UI (`pkscope-tui`) i Lokalny Live-API:** Wieloplatformowe natywne CLI (`--json`, interaktywny REPL `shell`, zaznaczanie wsadowe/zakresowe, aliasy, uzupełnienia powłoki, `install-path` i czysto Dartowy eksport arkusza `.xlsx`) oraz podwójnie buforowany ANSI TUI z 4 profilami renderowania (`modern`, `purist`, `classic`, `high-contrast`), obsługą myszy SGR, opcjonalną pikselową grafiką w półbloku i lokalizacją w 13 językach. Zasilany przez uwierzytelnione lokalne REST & WebSocket API (`127.0.0.1` domyślnie z tokenem Bearer 256-bitowym, opcjonalny tryb LAN i synchronizacja SQLite WAL na żywo).
+* **OTA Baza danych Pokédex Auto-Aktualizacje i Zunifikowane UI Wersji:** Zautomatyzowane cotygodniowe aktualizacje migawki `pokedex.sqlite` (z weryfikacją SHA-256, SQLite `PRAGMA quick_check`, atomowe zamiany i automatyczny rollback), zunifikowany ekran Wersji Aplikacji i Bazy danych z przypinaniem wersji synchronizowanym przez Google Drive Cloud Sync, offline wbudowany fallback oraz bezgłowe zarządzanie aktualizacjami `pkscope db` przez CLI i TUI.
+* **Selektywny import i eksport Dex:** Eksportuj pojedyncze Pokédexy lub całe foldery z aktywnym podglądem importu, aby w czysty sposób łączyć lub przywracać wybrane kolekcje.
+* **Zawsze-dostępny Tryb Odzyskiwania i Bezpieczny w WAL Import/Eksport SQLite:** Eksportuj pełne kopie zapasowe SQLite, przywracaj pliki bazy danych SQLite (z automatycznymi rotacyjnymi kopiamii zapasowymi przed przywróceniem oraz wsparciem dla wyboru plików na Androidzie/PC), i uzyskaj dostęp do Trybu Odzyskiwania w dowolnym momencie, nawet po awariach podczas uruchamiania.
+* **Interaktywne samouczki v1.7:** Nowe rozdziały samouczków Rotom uwzględniające platformę, obejmujące języki v1.7, automatyczne przepływy pracy, skanery na komputer i urządzenia mobilne, pulpit wielowyborczy i liczniki automatyczne Shiny.
 
 **Ulepszenia i poprawki błędów**
-* **Oczyszczona struktura dokumentacji:** Cała wielojęzyczna dokumentacja została przeniesiona do zorganizowanych podkatalogów `locales/`.
-* **Ulepszenia aktualizatora w aplikacji:** Przebudowano przeglądarkę notatek wydania z wykrywaniem natywnego języka i obsługą czystych składanych sekcji.
-* **Wydajność bazy danych i pamięci:** Szybsze indeksowanie i zmniejszone obciążenie pamięci w widokach pudełkowych i listach PC.
-* Ogólne poprawki stabilności i wydajności.
+* **Historyczne Typy Pokémonów:** Naprawiono starsze widoki regionalnego Pokédexa oraz filtry typów, aby pokazywały typy historyczne zgodne z generacjami (np. przed zmianami typu Wróżka/Stal w Gen 6).
+* **Pichu z kolcowatymi uszami, formy regionalne i nadpisanie blokady Shiny:** Naprawiono oficjalną grafikę Pichu z kolcowatymi uszami oraz obsługę alfa w HeartGold/SoulSilver, uściślono zakres form regionalnych/Pika Cap oraz dodano opcjonalny przełącznik w Ustawieniach do czystego nadpisywania kontroli Shiny-Lock.
+* **Spójność zliczania złapanych:** Naprawiono rozbieżności w postępie złapanych w kartach folderu domowego, nagłówkach Dex i podsumowaniach na żywo śledzenia.
+* **Poprawka i odzyskiwanie bazy danych offline CLI/TUI:** Naprawiono `CoreDatabaseService` otwierający dołączony, tylko do odczytu `pokedex.sqlite` (`user_version = 0`) w sposób czysty w trybach offline CLI/TUI, dodatkowo wzmocniono renderowanie markdown aktualizatora w aplikacji, mechanizmy odzyskiwania oraz zaktualizowano zależności Fluttera.
+* **Dokumentacja i zrzuty ekranu w wielu językach:** Odświeżona dokumentacja projektu, usunięto nieużywane stare plany/prototypy oraz dodano zautomatyzowany proces tworzenia zrzutów ekranu generujący lokalizowane podglądy WebP we wszystkich 13 językach.
 
 </details>
 <details>
 <summary>🇷🇺 <b>Русский</b></summary>
 
 **Новые возможности**
-* **Многоязычное ядро:** Интерфейс теперь отделен от языка франшизы Pokémon. Теперь вы можете использовать немецкий интерфейс с английскими или японскими именами покемонов!
-* **13 поддерживаемых языков:** Полная локализация интерфейса доступна на немецком, английском, французском, испанском, итальянском, японском, корейском, упрощённом китайском, традиционном китайском, португальском, голландском, польском и русском языках.
-* **Расширенная база данных (pokedex.sqlite):** Включает локализованные имена всех 1,025+ покемонов на 9 официальных языках франшизы.
-* **Автоматизированный конвейер перевода:** Полностью командные инструменты (`tool/translate_all.py` и `tool/translate_release_notes.py`) с резервным использованием нескольких движков и защитой плейсхолдеров.
+* **Ребрендинг (PokéVault → PKScope) и миграция платформы:** Переименовано приложение, CLI, TUI и репозиторий в **PKScope** (`RaptorClash/pkscope`). На Android PKScope использует новый идентификатор приложения `com.raptorclash.pkscope` (вместе с вариантом сборки `dev` `com.raptorclash.pkscope.dev` для тестирования параллельных версий), чтобы старые установки PokéVault оставались нетронутыми. В портативных сборках для Windows и Linux исполняемый файл был переименован с `PokeVault.exe` / `PokeVault` в `PKScope.exe` / `PKScope` — распакуйте PKScope в новую папку и скопируйте ваш существующий каталог `database/` (или, при распаковке в уже существующую папку, запустите `PKScope.exe` / `PKScope` и удалите старый исполняемый файл PokeVault). Существующие резервные копии SQLite/JSON и синхронизация Google Drive Cloud (`pokevault_sync.json`) остаются полностью совместимыми для переноса вашей коллекции.
+* **Многоязычное ядро и 13 поддерживаемых языков:** Разделение языка интерфейса и языка франшизы Покемон (например, немецкий интерфейс с английскими или японскими названиями Покемонов), полная локализация интерфейса на 13 языках, расширенный `pokedex.sqlite`, охватывающий более 1,025 Покемонов на 9 языках франшизы, и автоматизированный многоэтапный конвейер перевода (`tool/translate_all.py` & `tool/translate_release_notes.py`).
+* **Live Pokémon Scanner & Overlay Tracker (настольный и мобильный):** Сканирование OCR в реальном времени для окон эмуляторов, пользовательских областей с экраном и веб-камер/карт захвата (передаются на нативного сотрудника Windows C++ / WinRT с само-маскировкой Z-порядка). Включает распознавание двух зон и множества встреч, всегда включённый парящий HUD, постоянную док-станцию с однокликовой синхронизацией Pokédex catch, а также мобильный сканер камеры с пользовательскими зонами сканирования, разделённый экран и перетаскиваемый Picture-in-Picture (PiP).
+* **Трекер эмулятора Lua (`tool/pkscope_tracker.lua`):** Подключайте скрипты Lua для mGBA, BizHawk и DeSmuME напрямую к Local Live-API PKScope для низкоуровневого отслеживания встреч и поимок в реальном времени.
+* **Авто-счетчик и панель управления множественными поисками Шайни:** Отслеживайте и контролируйте несколько поисков Шайни одновременно с правилами авто-счетчика для каждого поиска, живым назначением слотов, случайными встречами, мягкой перезагрузкой, вылуплением яиц и обнаружением перехода экрана, пользовательскими шаблонами сброса, отменой в один клик, автоматическими предупреждениями о паузе при нахождении Шайни и опциональными визуальными бета-гипотезами по Шайни (задержка блеска и отклонение цвета HSV).
+* **Фильтрация по поколению и изданию для метода поиска Shiny:** Настройки метода охоты на Shiny, базовые шансы и руководства по охоте теперь автоматически адаптируются к поколению Покедекса и изданию игры, при этом сохраняются явные ручные настройки.
+* **CLI (`pkscope`), многостильный терминальный интерфейс (`pkscope-tui`) и локальный живой API:** кроссплатформенный нативный CLI (`--json`, интерактивная оболочка `shell` REPL, массовая/диапазонная маркировка, псевдонимы, дополнения оболочки, `install-path` и экспорт рабочих книг `.xlsx` на чистом Dart) и сдвоенный ANSI TUI с 4 профилями рендеринга (`modern`, `purist`, `classic`, `high-contrast`), поддержкой мыши SGR, опциональной полублочной пиксельной графикой и локализацией на 13 языков. Работает на базе аутентифицированного локального REST & WebSocket API (по умолчанию loopback `127.0.0.1` с 256-битным токеном Bearer, режим LAN по выбору, и синхронизация SQLite WAL в реальном времени).
+* **Автообновление базы данных OTA Pokédex & унифицированный интерфейс версий:** Автоматические еженедельные обновления снимков `pokedex.sqlite` (с проверкой SHA-256, `PRAGMA quick_check` SQLite, атомарной заменой и автоматическим откатом), унифицированный экран версий приложения и базы данных с фиксированием версии, синхронизируемой через Google Drive Cloud Sync, офлайн-резервная копия в комплекте, и безголовое управление обновлениями через CLI и TUI `pkscope db`.
+* **Выборочный импорт и экспорт Декса:** Экспортируйте отдельные Покедексы или целые папки с диалогом предварительного просмотра импорта в реальном времени, чтобы аккуратно объединять или восстанавливать конкретные коллекции.
+* **Всегда-доступное восстановление и безопасный для WAL импорт/экспорт SQLite:** Экспорт полных резервных копий SQLite, восстановление файлов базы данных SQLite (с автоматическим созданием циклических предварительных резервных копий перед восстановлением и поддержкой выбора файлов на Android/Desktop), а также доступ к режиму восстановления в любое время, даже после сбоев при запуске.
+* **Интерактивные учебники v1.7:** Новые платформенно-ориентированные главы учебника Rotom, охватывающие языки v1.7, автоматизированные рабочие процессы, настольные/мобильные сканеры, панель управления Multi-Hunt и автоматический счетчик блестящих Pokémon.
 
 **Улучшения и исправления ошибок**
-* **Очистленная структура документации:** Вся многоязычная документация перемещена в организованные подпапки `locales/`.
-* **Улучшения встроенного обновления:** Полностью переработан просмотрщик заметок о выпуске с поддержкой определения родного языка и удобных сворачиваемых разделов.
-* **Производительность базы данных и памяти:** Более быстрая индексация и сниженные затраты памяти в представлениях «коробка» и «список» на ПК.
-* Общие улучшения стабильности и производительности.
+* **Исторические типы покемонов:** Исправлены старые региональные представления Покедекса и фильтры по типам, чтобы отображать типы, соответствующие историческим поколениям (например, до корректировок фейри/стали в 6 поколении).
+* **Пичу с колючими ушами, региональные формы и обход блокировки сияющего покемона:** Исправлены официальные арты Пичу с колючими ушами и обработка альфа-версии в HeartGold/SoulSilver, уточнено определение региональных форм/форм Кэп Пикачу, добавлен необязательный переключатель в настройках для чистого обхода проверок блокировки сияния.
+* **Единая согласованность количества пойманного:** Исправлены несоответствия прогресса по пойманным покемонам в карточках папки «Дом», заголовках Dex и сводках живого трекера.
+* **Исправление и восстановление офлайн-базы данных CLI/TUI с резервными вариантами:** Исправлено чистое открытие `CoreDatabaseService` включённой только для чтения `pokedex.sqlite` (`user_version = 0`) в офлайн-командах CLI/TUI, а также усилен рендеринг markdown в встроенном обновляторе, добавлены резервные варианты восстановления и обновлены зависимости Flutter.
+* **Документация и скриншоты на нескольких языках:** Обновлена документация проекта, очищены неиспользуемые устаревшие планы/прототипы и добавлена автоматическая система создания скриншотов с генерацией локализованных предварительных просмотров WebP на всех 13 языках.
 
 </details>
 
-**Full Changelog**: https://github.com/RaptorClash/pokevault/compare/v1.6.1...v1.7.0
+**Full Changelog**: https://github.com/RaptorClash/pkscope/compare/v1.6.1...v1.7.0

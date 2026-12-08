@@ -7,10 +7,10 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/screens/pokemon_info/widgets/catch_rate_calculator.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/screens/pokemon_info/widgets/catch_rate_calculator.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 
 class MockPathProviderPlatform extends Fake
     with MockPlatformInterfaceMixin

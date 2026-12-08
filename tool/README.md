@@ -1,4 +1,4 @@
-# 🛠️ PokéVault Developer & Maintenance Tools
+# 🛠️ PKScope Developer & Maintenance Tools
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](locales/README.de.md) | **[🇬🇧 English](README.md)** | [🇫🇷 Français](locales/README.fr.md) | [🇪🇸 Español](locales/README.es.md) | [🇮🇹 Italiano](locales/README.it.md) | [🇯🇵 日本語](locales/README.ja.md) | [🇰🇷 한국어](locales/README.ko.md) | [🇨🇳 简体中文](locales/README.zh-hans.md) | [🇹🇼 繁體中文](locales/README.zh-hant.md) | [🇵🇹 Português](locales/README.pt.md) | [🇳🇱 Nederlands](locales/README.nl.md) | [🇵🇱 Polski](locales/README.pl.md) | [🇷🇺 Русский](locales/README.ru.md)
 
@@ -66,9 +66,9 @@ python test/tool/test_translation_pipeline.py
 ## 📝 Multi-Language Release Notes Generator (`translate_release_notes.py`)
 
 The `translate_release_notes.py` script translates release note drafts into all 13 supported languages and structures them into compact, collapsible GitHub `<details><summary>` dropdowns:
-- Title at the top (`# PokéVault v...`)
+- Title at the top (`# PKScope v...`)
 - Clean list of all 13 languages visible at once with flag icons
-- 100% compatible with PokéVault's In-App Updater (`UpdateHelper.filterReleaseNotes`)
+- 100% compatible with PKScope's In-App Updater (`UpdateHelper.filterReleaseNotes`)
 
 ### Usage:
 ```bash

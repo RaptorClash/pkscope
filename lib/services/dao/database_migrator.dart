@@ -1,1 +1,1 @@
-export 'package:pokevault_core/src/dao/database_migrator.dart';
+export 'package:pkscope_core/src/dao/database_migrator.dart';

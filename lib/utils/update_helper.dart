@@ -44,12 +44,104 @@ class UpdateInfo {
 /// Checks for updates against GitHub Releases, downloads installers, and executes updates.
 class UpdateHelper {
   static const String _repoOwner = 'RaptorClash';
-  static const String _repoName = 'pokevault';
+  static const String _repoName = 'pkscope';
 
   /// Returns `true` for non-app rolling release tags (such as `data-latest`)
   /// that must never be offered as an app binary update or downgrade.
   static bool isIgnoredReleaseTag(String tagName) =>
       tagName.trim().toLowerCase() == 'data-latest';
+
+  /// Selects the matching GUI installer/package asset for the target platform,
+  /// ignoring headless CLI/TUI archives (`*_CLI_TUI_*`) and foreign OS builds.
+  @visibleForTesting
+  static ({String downloadUrl, String extension})? selectReleaseAsset(
+    List<dynamic> assets, {
+    String? platformOverride,
+  }) {
+    final platform = platformOverride?.trim().toLowerCase() ??
+        (Platform.isAndroid
+            ? 'android'
+            : Platform.isWindows
+                ? 'windows'
+                : Platform.isLinux
+                    ? 'linux'
+                    : '');
+    if (platform.isEmpty) return null;
+
+    final candidates = <({String lowerName, String url})>[];
+    for (final raw in assets) {
+      if (raw is! Map) continue;
+      final name = raw['name']?.toString().trim() ?? '';
+      final url = raw['browser_download_url']?.toString().trim() ?? '';
+      if (name.isEmpty || url.isEmpty) continue;
+      final lowerName = name.toLowerCase();
+      if (lowerName.contains('cli_tui') ||
+          lowerName.contains('cli-tui') ||
+          lowerName.contains('headless')) {
+        continue;
+      }
+      candidates.add((lowerName: lowerName, url: url));
+    }
+
+    if (platform == 'android') {
+      for (final asset in candidates) {
+        if (asset.lowerName.endsWith('.apk')) {
+          return (downloadUrl: asset.url, extension: '.apk');
+        }
+      }
+      return null;
+    }
+
+    if (platform == 'windows') {
+      ({String downloadUrl, String extension})? fallback;
+      for (final asset in candidates) {
+        final name = asset.lowerName;
+        if (name.contains('linux') ||
+            name.endsWith('.appimage') ||
+            name.endsWith('.tar.gz') ||
+            name.endsWith('.apk')) {
+          continue;
+        }
+        String? ext;
+        if (name.endsWith('.zip')) {
+          ext = '.zip';
+        } else if (name.endsWith('.exe')) {
+          ext = '.exe';
+        } else if (name.endsWith('.msix')) {
+          ext = '.msix';
+        }
+        if (ext == null) continue;
+        if (name.contains('windows')) {
+          return (downloadUrl: asset.url, extension: ext);
+        }
+        fallback ??= (downloadUrl: asset.url, extension: ext);
+      }
+      return fallback;
+    }
+
+    if (platform == 'linux') {
+      ({String downloadUrl, String extension})? tarGzFallback;
+      for (final asset in candidates) {
+        final name = asset.lowerName;
+        if (name.contains('windows') ||
+            name.endsWith('.apk') ||
+            name.endsWith('.exe') ||
+            name.endsWith('.msix') ||
+            name.endsWith('.zip')) {
+          continue;
+        }
+        if (name.endsWith('.appimage')) {
+          return (downloadUrl: asset.url, extension: '.appimage');
+        }
+        if (name.endsWith('.tar.gz')) {
+          tarGzFallback ??= (downloadUrl: asset.url, extension: '.tar.gz');
+        }
+      }
+      return tarGzFallback;
+    }
+
+    return null;
+  }
 
   /// Fetches all GitHub releases and matches available assets for the current platform.
   static Future<List<UpdateInfo>> getAllReleases() async {
@@ -68,42 +160,15 @@ class UpdateHelper {
         for (var release in data) {
           String tagName = release['tag_name'] ?? '';
           if (isIgnoredReleaseTag(tagName)) continue;
-          String downloadUrl = '';
-          String fileExtension = '';
-
-          List assets = release['assets'] ?? [];
-          for (var asset in assets) {
-            String assetName = asset['name'].toString().toLowerCase();
-
-            if (Platform.isAndroid && assetName.endsWith('.apk')) {
-              downloadUrl = asset['browser_download_url'];
-              fileExtension = '.apk';
-              break;
-            } else if (Platform.isWindows &&
-                (assetName.endsWith('.zip') ||
-                    assetName.endsWith('.exe') ||
-                    assetName.endsWith('.msix'))) {
-              downloadUrl = asset['browser_download_url'];
-              fileExtension = assetName.substring(assetName.lastIndexOf('.'));
-              break;
-            } else if (Platform.isLinux &&
-                (assetName.endsWith('.appimage') ||
-                    assetName.endsWith('.tar.gz') ||
-                    assetName.endsWith('.zip'))) {
-              downloadUrl = asset['browser_download_url'];
-              fileExtension = assetName.substring(assetName.lastIndexOf('.'));
-              break;
-            }
-          }
-
-          if (downloadUrl.isNotEmpty) {
+          final selected = selectReleaseAsset(release['assets'] ?? const []);
+          if (selected != null) {
             releases.add(
               UpdateInfo(
                 version: tagName,
                 title: release['name'] ?? tagName,
                 releaseNotes: release['body'] ?? '',
-                downloadUrl: downloadUrl,
-                extension: fileExtension,
+                downloadUrl: selected.downloadUrl,
+                extension: selected.extension,
                 publishedAt: release['published_at']?.toString() ?? '',
                 isPrerelease: release['prerelease'] == true,
               ),
@@ -138,41 +203,14 @@ class UpdateHelper {
         String currentVersion = packageInfo.version;
 
         if (_isNewerVersion(currentVersion, latestVersion)) {
-          String downloadUrl = '';
-          String fileExtension = '';
-
-          List assets = data['assets'] ?? [];
-          for (var asset in assets) {
-            String assetName = asset['name'].toString().toLowerCase();
-
-            if (Platform.isAndroid && assetName.endsWith('.apk')) {
-              downloadUrl = asset['browser_download_url'];
-              fileExtension = '.apk';
-              break;
-            } else if (Platform.isWindows &&
-                (assetName.endsWith('.zip') ||
-                    assetName.endsWith('.exe') ||
-                    assetName.endsWith('.msix'))) {
-              downloadUrl = asset['browser_download_url'];
-              fileExtension = assetName.substring(assetName.lastIndexOf('.'));
-              break;
-            } else if (Platform.isLinux &&
-                (assetName.endsWith('.appimage') ||
-                    assetName.endsWith('.tar.gz') ||
-                    assetName.endsWith('.zip'))) {
-              downloadUrl = asset['browser_download_url'];
-              fileExtension = assetName.substring(assetName.lastIndexOf('.'));
-              break;
-            }
-          }
-
-          if (downloadUrl.isNotEmpty) {
+          final selected = selectReleaseAsset(data['assets'] ?? const []);
+          if (selected != null) {
             return UpdateInfo(
               version: tagName,
               title: data['name'] ?? tagName,
               releaseNotes: data['body'] ?? '',
-              downloadUrl: downloadUrl,
-              extension: fileExtension,
+              downloadUrl: selected.downloadUrl,
+              extension: selected.extension,
               publishedAt: data['published_at']?.toString() ?? '',
               isPrerelease: data['prerelease'] == true,
             );
@@ -230,12 +268,12 @@ class UpdateHelper {
           if (Platform.isAndroid && extension == '.apk') {
             Directory downloadDir = Directory('/storage/emulated/0/Download');
             if (await downloadDir.exists()) {
-              savePath = '${downloadDir.path}/PokeVault_$version$extension';
+              savePath = '${downloadDir.path}/PKScope_$version$extension';
             } else {
-              savePath = '${tempDir.path}/PokeVault_$version$extension';
+              savePath = '${tempDir.path}/PKScope_$version$extension';
             }
           } else {
-            savePath = '${tempDir.path}/PokeVault_$version$extension';
+            savePath = '${tempDir.path}/PKScope_$version$extension';
           }
 
           File file = File(savePath);
@@ -287,36 +325,104 @@ class UpdateHelper {
     }
   }
 
+  /// Builds the Windows self-updating batch script that extracts [zipPath] into
+  /// [appDir], detects rebranded root executables (`PKScope.exe` ↔ `PokeVault.exe`),
+  /// removes stale binaries when switching names, and launches the updated binary.
+  @visibleForTesting
+  static String buildWindowsUpdateBatchScript({
+    required String zipPath,
+    required String appDir,
+    required String currentExePath,
+    required String vbsPath,
+    String? targetExeFilePath,
+  }) {
+    String normalizeWin(String path) => path.replaceAll('/', '\\');
+    String escapePsSingleQuote(String value) => value.replaceAll("'", "''");
+
+    final zipW = normalizeWin(zipPath);
+    final appW = normalizeWin(appDir);
+    final exeW = normalizeWin(currentExePath);
+    final vbsW = normalizeWin(vbsPath);
+
+    final lastSep = vbsW.lastIndexOf('\\');
+    final fallbackTempDir = lastSep >= 0 ? vbsW.substring(0, lastSep) : '.';
+    final targetFileW = normalizeWin(
+      (targetExeFilePath != null && targetExeFilePath.trim().isNotEmpty)
+          ? targetExeFilePath
+          : '$fallbackTempDir\\update_pkscope_target.txt',
+    );
+
+    final zipPs = escapePsSingleQuote(zipW);
+    final appPs = escapePsSingleQuote(appW);
+    final exePs = escapePsSingleQuote(exeW);
+    final targetFilePs = escapePsSingleQuote(targetFileW);
+
+    final psScript = [
+      'try {',
+      'Add-Type -AssemblyName System.IO.Compression.FileSystem;',
+      "\$zip = [System.IO.Compression.ZipFile]::OpenRead('$zipPs');",
+      'try {',
+      r"$rootExes = @($zip.Entries | Where-Object { $_.FullName -notmatch '[/\\]' -and $_.FullName -match '\.exe$' } | ForEach-Object { $_.FullName })",
+      r'} finally { $zip.Dispose() };',
+      "Expand-Archive -LiteralPath '$zipPs' -DestinationPath '$appPs' -Force;",
+      r"$hasPk = $rootExes -contains 'PKScope.exe';",
+      r"$hasPv = $rootExes -contains 'PokeVault.exe';",
+      "\$nextExe = '$exePs';",
+      'if (\$hasPk) {',
+      "  \$nextExe = Join-Path '$appPs' 'PKScope.exe';",
+      '  if (-not \$hasPv) {',
+      "    \$stale = Join-Path '$appPs' 'PokeVault.exe';",
+      '    if (Test-Path -LiteralPath \$stale) { Remove-Item -LiteralPath \$stale -Force -ErrorAction SilentlyContinue }',
+      '  }',
+      '} elseif (\$hasPv) {',
+      "  \$nextExe = Join-Path '$appPs' 'PokeVault.exe';",
+      '  if (-not \$hasPk) {',
+      "    \$stale = Join-Path '$appPs' 'PKScope.exe';",
+      '    if (Test-Path -LiteralPath \$stale) { Remove-Item -LiteralPath \$stale -Force -ErrorAction SilentlyContinue }',
+      '  }',
+      '};',
+      "[System.IO.File]::WriteAllText('$targetFilePs', \$nextExe, [System.Text.Encoding]::Default)",
+      '} catch { exit 1 }',
+    ].join(' ');
+
+    return '''
+@echo off
+set RETRIES=0
+set "TARGET_EXE=$exeW"
+:Extract
+timeout /t 2 /nobreak > NUL
+powershell -NoProfile -Command "$psScript" > NUL 2>&1
+if %errorlevel% equ 0 goto Success
+set /a RETRIES+=1
+if %RETRIES% lss 5 goto Extract
+:Success
+if exist "$targetFileW" (
+  for /f "usebackq delims=" %%I in ("$targetFileW") do set "TARGET_EXE=%%I"
+  del "$targetFileW" > NUL 2>&1
+)
+start "" "%TARGET_EXE%"
+del "$zipW" > NUL 2>&1
+del "$vbsW" > NUL 2>&1
+del "%~f0"
+''';
+  }
+
   static Future<void> _installWindowsUpdate(String zipPath) async {
     String exePath = Platform.resolvedExecutable;
     String appDir = File(exePath).parent.path;
 
     Directory tempDir = await getTemporaryDirectory();
-    String batPath = '${tempDir.path}\\update_pokevault.bat';
+    String batPath = '${tempDir.path}\\update_pkscope.bat';
     String vbsPath = '${tempDir.path}\\run_hidden.vbs';
+    String targetExeFilePath = '${tempDir.path}\\update_pkscope_target.txt';
 
-    String zipW = zipPath.replaceAll('/', '\\');
-    String appW = appDir.replaceAll('/', '\\');
-    String exeW = exePath.replaceAll('/', '\\');
-    String vbsW = vbsPath.replaceAll('/', '\\');
-
-    String batContent =
-        '''
-@echo off
-set RETRIES=0
-:Extract
-timeout /t 2 /nobreak > NUL
-powershell -Command "try { Expand-Archive -Path '$zipW' -DestinationPath '$appW' -Force } catch { exit 1 }" > NUL 2>&1
-if %errorlevel% equ 0 goto Success
-set /a RETRIES+=1
-if %RETRIES% lss 5 goto Extract
-goto Success
-:Success
-start "" "$exeW"
-del "$zipW"
-del "$vbsW"
-del "%~f0"
-''';
+    String batContent = buildWindowsUpdateBatchScript(
+      zipPath: zipPath,
+      appDir: appDir,
+      currentExePath: exePath,
+      vbsPath: vbsPath,
+      targetExeFilePath: targetExeFilePath,
+    );
 
     File batFile = File(batPath);
     await batFile.writeAsString(batContent);
@@ -340,7 +446,7 @@ Set WshShell = Nothing
   ) async {
     String currentExe = Platform.resolvedExecutable;
     Directory tempDir = await getTemporaryDirectory();
-    String shPath = '${tempDir.path}/update_pokevault.sh';
+    String shPath = '${tempDir.path}/update_pkscope.sh';
 
     await Process.run('chmod', ['+x', newFilePath]);
 

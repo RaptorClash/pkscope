@@ -1,4 +1,4 @@
-# Modelo de ramificação PokéVault Git e guia de pipeline de lançamento
+# Modelo de ramificação Git do PKScope e guia de pipeline de lançamento
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](GIT_WORKFLOW_AND_RELEASES.de.md) | [🇬🇧 English](../GIT_WORKFLOW_AND_RELEASES.md) | [🇫🇷 Français](GIT_WORKFLOW_AND_RELEASES.fr.md) | [🇪🇸 Español](GIT_WORKFLOW_AND_RELEASES.es.md) | [🇮🇹 Italiano](GIT_WORKFLOW_AND_RELEASES.it.md) | [🇯🇵 日本語](GIT_WORKFLOW_AND_RELEASES.ja.md) | [🇰🇷 한국어](GIT_WORKFLOW_AND_RELEASES.ko.md) | [🇨🇳 简体中文](GIT_WORKFLOW_AND_RELEASES.zh-hans.md) | [🇹🇼 繁體中文](GIT_WORKFLOW_AND_RELEASES.zh-hant.md) | **[🇵🇹 Português](GIT_WORKFLOW_AND_RELEASES.pt.md)** | [🇳🇱 Nederlands](GIT_WORKFLOW_AND_RELEASES.nl.md) | [🇵🇱 Polski](GIT_WORKFLOW_AND_RELEASES.pl.md) | [🇷🇺 Русский](GIT_WORKFLOW_AND_RELEASES.ru.md)
 
@@ -8,7 +8,7 @@ Este documento descreve o modelo oficial de ramificação do Git, as regras de p
 
 ## 1. O modelo de ramificação
 
-PokéVault usa uma **Estratégia de ramificação de lançamento** estruturada:
+PKScope usa uma **Estratégia de Ramificação de Liberação** estruturada:
 
 ```mermaid
 gitGraph
@@ -41,16 +41,16 @@ gitGraph
 
 | Tipo de filial | Nome/Padrão | Finalidade e proteção |
 | :--- | :--- | :--- |
-| **Produção** | `principal` | **Protegido**. Contém código ativo publicado exclusivamente estável. Cada mesclagem aqui corresponde a um lançamento oficial da loja/GitHub. Os push diretos estão desativados. |
-| **Lançamento / Preparação** | `release/<versão>` (por exemplo, `release/1.7.0`) | Ramo de teste para todos os subrecursos de uma versão principal. É aqui que acontecem os testes de integração e **lançamentos beta/pré-lançamentos** são criados. |
-| **Ramos de recursos** | `feature/<version>-<topic>` (por exemplo, `feature/1.7.0-idiomas`, `feature/1.7.0-cli`) | Ramos de desenvolvimento de curta duração para módulos individuais. Sempre ramifique o branch `release/*` correspondente e seja mesclado novamente via Pull Request. |
-| **Correções** | `hotfix/<versão>` (por exemplo, `hotfix/1.6.2`) | Correções urgentes de bugs para a versão live. Ramificam `main` e são mesclados em `main` e `release/*`. |
+| **Produção** | `main` | **Protegido**. Contém código ativo publicado exclusivamente estável. Cada mesclagem aqui corresponde a um lançamento oficial da loja/GitHub. Os push diretos estão desativados. |
+| **Lançamento / Preparação** | `release/<version>` (por exemplo, `release/1.7.0`) | Ramo de teste para todos os subrecursos de uma versão principal. É aqui que acontecem os testes de integração e **lançamentos beta/pré-lançamentos** são criados. |
+| **Ramos de recursos** | `feature/<version>-<topic>` (por exemplo, `feature/1.7.0-languages`, `feature/1.7.0-cli`) | Ramos de desenvolvimento de curta duração para módulos individuais. Sempre ramifique a ramificação `release/*` correspondente e seja mesclado novamente por meio de Pull Request. |
+| **Correções** | `hotfix/<version>` (por exemplo, `hotfix/1.6.2`) | Correções urgentes de bugs para a versão live. Ramificam `main` e são mesclados em `main` e `release/*`. |
 
 ---
 
 ## 2. Configuração da proteção de ramificação do GitHub (passo a passo)
 
-Para evitar envios acidentais para `main` e garantir que apenas código totalmente testado possa ser mesclado, configure regras de proteção de branch na interface web do GitHub:
+Para evitar envios acidentais para `main` e garantir que apenas código totalmente testado possa ser mesclado, configure regras de proteção de ramificação na interface da web do GitHub:
 
 ### Regra 1: Proteção para `main`
 1. Abra o repositório GitHub em seu navegador $\rightarrow$ Clique em **Configurações** $\rightarrow$ **Ramos** (em *Código e automação*).
@@ -60,16 +60,16 @@ Para evitar envios acidentais para `main` e garantir que apenas código totalmen
  - [x] **Exigir uma solicitação pull antes da fusão**
  - *(Opcional: defina "Exigir aprovações" como 1 se revisões de código da equipe forem necessárias ou mantenha 0 para desenvolvimento solo).*
  - [x] **Exigir que as verificações de status sejam aprovadas antes da fusão**
- - [x] **Exigir que as ramificações estejam atualizadas antes mesclagem**
+ - [x] **Exigir que as ramificações estejam atualizadas antes mesclando**
  - Pesquise na caixa de pesquisa o trabalho de CI: `Flutter Analyze & Test` (ou `analyze-and-test`) e selecione-o.
  - [x] **Não permita ignorar as configurações acima** *(garante que os administradores não possam ignorar acidentalmente as verificações de CI).*
 5. Clique em **Salvar alterações** na parte inferior.
 
 ### Regra 2: Proteção para `release/*` (Recomendado)
 Repita o processo com:
-- **Padrão de nome de branch**: `release/*`
-- [x] **Exigir que verificações de status sejam aprovadas antes da fusão** (`Flutter Analyze & Test`).
-- Isso garante que nenhum branch de recurso com testes com falha possa entrar no branch de teste de lançamento.
+- **Padrão de nome de filial**: `release/*`
+- [x] **Exigir que as verificações de status sejam aprovadas antes da fusão** (`Flutter Analyze & Test`).
+- Isso garante nenhuma ramificação de recurso com testes com falha pode entrar na ramificação de teste de lançamento.
 
 ---
 
@@ -101,16 +101,16 @@ git push -u origin feature/1.7.0-languages
 ```
 
 ### Etapa 4: Abrir solicitação pull no GitHub
-- **Base Branch**: `release/1.7.0`
-- **Compare Branch**: `feature/1.7.0-languages`
+- **Branch base**: `release/1.7.0`
+- **Comparar branch**: `feature/1.7.0-languages`
 - GitHub Actions inicia automaticamente o fluxo de trabalho `CI Quality Gate` (`.github/workflows/ci.yml`).
-- Depois que as verificações forem aprovadas $\rightarrow$ Clique em **Esmagar e mesclar** (ou *Rebasear e mesclar*).
+- Uma vez verificado pass $\rightarrow$ Clique em **Squash and merge** (ou *Rebase and merge*).
 
 ---
 
 ## 4. Criação de pré-lançamentos e betas (multiplataforma)
 
-Depois que um ou mais recursos forem integrados ao `release/1.7.0` e precisarem de testes:
+Depois que um ou mais recursos forem integrados em `release/1.7.0` e precisarem de testes:
 
 ### Método A: Automaticamente via Git Tag (recomendado)
 1. **Versão Bump** em `release/1.7.0`:
@@ -129,15 +129,14 @@ Depois que um ou mais recursos forem integrados ao `release/1.7.0` e precisarem 
 
 3. **Compilação automatizada em ações do GitHub**:
  O fluxo de trabalho `.github/workflows/release.yml` inicia automaticamente nos executores do GitHub e compila todos os 4 pacotes:
- - 📱 `PokeVault_V<version>.apk`
- - 💻 `PokeVault_V<versão>_Windows.zip`
- - 🐧 `PokeVault_V<versão>.AppImage`
- - 📦 `PokeVault_V<versão>.tar.gz`
+ - 📱 `PKScope_V<version>.apk` (construído a partir do Android `prod`; use `flutter build apk --flavor dev --release` para paralelo `PKScope Dev` teste do dispositivo)
+ - 💻 `PKScope_V<version>_Windows.zip` & `PKScope_CLI_TUI_V<version>_Windows.zip`
+ - 🐧 `PKScope_V<version>.AppImage`, `PKScope_V<version>.tar.gz` & `PKScope_CLI_TUI_V<version>_Linux.tar.gz`
 
 4. **Pré-lançamento automatizado do GitHub**:
  - Como a tag contém `-beta`, o GitHub marca automaticamente o lançamento como um **Pré-lançamento**.
- - Os testadores podem baixar os pacotes de instalação criados diretamente em **Releases**.
- - O atualizador integrado no aplicativo do PokéVault (`UpdateHelper`) detecta a extensão de arquivo apropriada para cada operação sistema.
+ - Os testadores podem baixar os pacotes do instalador criados diretamente em **Versões**.
+ - Atualizador integrado no aplicativo do PKScope (`UpdateHelper`) detecta a extensão de arquivo apropriada para cada sistema operacional.
 
 ### Método B: Manualmente por meio da UI Web do GitHub
 1. No repositório GitHub, navegue até **Ações** $\rightarrow$ **Construir e lançar pacotes multiplataforma**.
@@ -163,10 +162,13 @@ Quando todos os testes beta forem concluídos e a versão 1.7.0 estiver pronta p
  - CI Quality Gate é executado e aprovado.
  - Mesclar o PR.
 
-3. **Lançamento totalmente automatizado via GitHub Actions**:
- - O push para `main` aciona automaticamente `.github/workflows/release.yml`.
- - O extrator de metadados de lançamento (`tool/extract_release_info.py`) extrai:
- - O **Título do lançamento** das citações na primeira linha de `RELEASE_NOTES.md` (por exemplo, `The Language Expansion`).
+3. **Lançamento totalmente automatizado por meio de ações do GitHub**:
+ - O envio para `main` aciona automaticamente `.github/workflows/release.yml`.
+ - **Avaliação do portão de lançamento**: o fluxo de trabalho verifica se uma tag git para `v<version>` já existe.
+ - Se a tag existe (por exemplo, de uma versão anterior ou um envio de documentação em `main`), a compilação é ignorada em aproximadamente 5 segundos sem substituir as versões existentes.
+ - Se a tag for nova, a compilação multiplataforma prossegue automaticamente.
+ - O extrator de metadados da versão (`tool/extract_release_info.py`) extrai:
+ - O **Título da versão** das citações na primeira linha de `RELEASE_NOTES.md` (por exemplo, `The Language Expansion`).
  - A **Tag de versão** de `pubspec.yaml` (por exemplo, `v1.7.0`).
  - O texto multilíngue completo de `RELEASE_NOTES.md` como o corpo da versão do GitHub.
  - Todos os 4 pacotes binários (Android APK, Windows Zip, Linux Tar.gz e AppImage) são criados e publicados como o **Latest Stable Release** oficial.

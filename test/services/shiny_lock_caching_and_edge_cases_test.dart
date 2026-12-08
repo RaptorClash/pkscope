@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pokevault/services/database_service.dart';
+import 'package:pkscope/services/database_service.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class MockPathProviderPlatform extends Fake

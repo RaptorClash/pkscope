@@ -1,84 +1,78 @@
-# Dokumentacja architektury i systemu PokéVault
+# Dokumentacja architektury i systemu PKScope
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](ARCHITECTURE.de.md) | [🇬🇧 English](../ARCHITECTURE.md) | [🇫🇷 Français](ARCHITECTURE.fr.md) | [🇪🇸 Español](ARCHITECTURE.es.md) | [🇮🇹 Italiano](ARCHITECTURE.it.md) | [🇯🇵 日本語](ARCHITECTURE.ja.md) | [🇰🇷 한국어](ARCHITECTURE.ko.md) | [🇨🇳 简体中文](ARCHITECTURE.zh-hans.md) | [🇹🇼 繁體中文](ARCHITECTURE.zh-hant.md) | [🇵🇹 Português](ARCHITECTURE.pt.md) | [🇳🇱 Nederlands](ARCHITECTURE.nl.md) | **[🇵🇱 Polski](ARCHITECTURE.pl.md)** | [🇷🇺 Русский](ARCHITECTURE.ru.md)
 
-
-Ten dokument opisuje architekturę techniczną, przechowywanie danych, synchronizację w chmurze, modularyzację i standardy kodowania **PokéVault**. Służy jako punkt odniesienia dla programistów i asystentów AI przy podejmowaniu decyzji projektowych i rozszerzeniach.
-
-> [!TIP]
-> **Aktywny plan działania i następna wersja (v1.7.0):**
-> Pełna specyfikacja i plan wdrożenia dla następnej wersji **v1.7.0 „Rozszerzenie języka”** (rozłączone języki, 10 języków franczyzowych, lokalny serwer REST, wyszukiwanie wielu emulatorów, stacjonarny OCR i mobilny skaner PiP) znajduje się w [docs/plans/v1_7_0_the_language_expansion.md](../docs/plans/v1_7_0_the_language_expansion.md).
-> Interaktywny prototyp jest dostępny pod adresem [docs/prototypes/v1_7_0_prototype.html](../docs/prototypes/v1_7_0_prototype.html).
+Ten dokument opisuje architekturę techniczną, trwałość danych, synchronizację w chmurze, modularyzację i standardy kodu **PKScope** (dawniej PokéVault). Służy programistom i asystentom AI jako główny punkt odniesienia przy podejmowaniu decyzji projektowych i rozszerzeniach.
 
 ---
 
 ## 1. Przegląd i stos technologii
 
-PokéVault to wieloplatformowy towarzysz dla kolekcjonerów Pokémonów (Living Dex, Forms, Shinies, Bands & Marks, Shiny Hunting).
+PKScope to wieloplatformowa aplikacja towarzysząca dla kolekcjonerów Pokémonów (Living Dex, Forms, Shinies, Ribbons & Marks, Shiny Hunting).
 
 - **Framework**: [Flutter 3.x](https://flutter.dev/) (Dart SDK `^3.12`)
 - **Platformy docelowe**: Windows (komputer stacjonarny), Android, iOS, macOS, Linux, Web
-- **Zarządzanie stanem**: [Dostawca](https://pub.dev/packages/provider) (`DexProvider`, `SettingsProvider`, `ShinyHuntProvider`, `TutorialProvider`, `ThemeProvider`) ze ścisłą enkapsulacją stanu (`UnmodifyingListView`)
-- **Lokalizacja (i18n) i rdzeń wielojęzyczny (v1.7.0)**:
- - [slang](https://pub.dev/packages/slang) dla bezpiecznej lokalizacji interfejsu użytkownika (obsługiwane 13 języków)
- - Całkowite oddzielenie **języka interfejsu aplikacji** (`currentLanguage`) i **języka franczyzy Pokémon** (`pokemonLanguage`)
- - dynamiczna rejestracja języka poprzez `lib/i18n/languages.json` i wygenerowany kodowo `LanguageRegistry` (`lib/i18n/language_registry.g.dart`)
+- **Zarządzanie stanem**: [Dostawca](https://pub.dev/packages/provider) (`DexProvider`, `SettingsProvider`, `ShinyHuntProvider`, `TutorialProvider`, `ThemeProvider`) ze ścisłą enkapsulacją stanu (`UnmodifiableListView`)
+- **Lokalizacja (i18n) i Multi-Language Core (v1.7.0)**:
+ - [slang](https://pub.dev/packages/slang) dla bezpiecznej lokalizacji interfejsu użytkownika (13 obsługiwanych języków)
+ - Całkowite oddzielenie **języka interfejsu aplikacji** (`currentLanguage`) i **języka franczyzowego Pokémon** (`pokemonLanguage`)
+ - Dynamiczny rejestr języków poprzez `lib/i18n/languages.json` i generowany kod `LanguageRegistry` (`lib/i18n/language_registry.g.dart`)
  - Wielojęzyczny schemat SQLite z 9 kolumnami języka franczyzowego (`name_<lang>`) w `pokedex.sqlite`
- - Zautomatyzowany potok tłumaczeń wielosilnikowych (`tool/translate_all.py`) z Buforowanie MD5, maskowanie tokenów, synchronizacja dokumentów `locales/` i generowanie kodu slangowego
- - `IsolateTranslator` jako lekki most dla izolacji tła bez interfejsu użytkownika (`compute()`)
+ — zautomatyzowany, wielosilnikowy potok tłumaczeń (`tool/translate_all.py`) obejmujący buforowanie MD5, maskowanie tokenów, synchronizację dokumentów `locales/` i kompilację slangu
+ - `IsolateTranslator` jako lekki pomost dla izolatów tła niezależnych od interfejsu użytkownika (`compute()`)
 - **Trwałość i warstwa DAO**:
- - SQLite przez `sqflite` (Android/iOS) i `sqflite_common_ffi` (komputer stacjonarny) lub `sqflite_common_ffi_web` (internet)
- - Zmodularyzowane w skupione obiekty dostępu do danych: `PokemonDao`, `UserDexDao`, `ShinyHuntDao`, `CloudSyncDao` i `DatabaseMigrator`
- - `shared_preferences` dla ustawień aplikacji i stanów dołączania 
-- **Synchronizacja z chmurą**: Google Drive REST API v3 (AppData Folder) przez `googleapis` i `googleapis_auth`, koordynowane przez dedykowanego `GoogleDriveSyncCoordinator`
+ - SQLite przez `sqflite` (Android/iOS), `sqflite_common_ffi` (komputer stacjonarny) i `sqflite_common_ffi_web` (sieć)
+ - Modularyzowany w skoncentrowany dostęp do danych Obiekty: `PokemonDao`, `UserDexDao`, `ShinyHuntDao`, `CloudSyncDao` i `DatabaseMigrator`
+ - `shared_preferences` dla ustawień aplikacji i stanu wdrożenia
+- **Synchronizacja z chmurą**: Google Drive REST API v3 (folder AppData) za pośrednictwem `googleapis` i `googleapis_auth`, koordynowany przez dedykowany `GoogleDriveSyncCoordinator`
 
 ---
 
-## 2. Ogólna architektura
+## 2. Architektura systemu
 
-Poniższy diagram ilustruje warstwową architekturę PokéVault, separację komponentów interfejsu użytkownika za pośrednictwem delegatów, oddzielenie zadań izolujących wymagających dużej mocy obliczeniowej oraz modułową warstwę bazy danych DAO:
+Poniższy diagram ilustruje warstwową architekturę PKScope, separację komponentów interfejsu użytkownika za pośrednictwem delegatów, odciążanie izolujących zadań wymagających dużej mocy obliczeniowej oraz modułową warstwę bazy danych DAO:
 
 ```mermaid
 flowchart TD
-    subgraph UI["Präsentationsschicht (UI & Widgets)"]
+    subgraph UI["Presentation Layer (UI & Widgets)"]
         HomeScreen["HomeScreen & HomeDexTreeView"]
         DexScreen["DexScreen & DexAppBarActions"]
         DexBoxView["DexBoxView (Header, Grid, SlotItem)"]
         ShinyHuntScreen["ShinyHuntCounterScreen & Widgets"]
-        DexCard["DexCompletionCard & Dialog-Sektionen"]
+        DexCard["DexCompletionCard & Dialog Sections"]
     end
 
-    subgraph Delegates["Delegations- & Aktionsschicht"]
+    subgraph Delegates["Delegates & Action Layer"]
         BoxActionDelegate["BoxActionDelegate & DefaultBoxActionDelegate"]
     end
 
-    subgraph State["Zustandsverwaltung (Provider & Koordination)"]
+    subgraph State["State Management (Providers & Coordination)"]
         DexProvider["DexProvider (UnmodifiableListView State)"]
         SyncCoordinator["GoogleDriveSyncCoordinator (Debounce & Hooks)"]
         ShinyHuntProvider["ShinyHuntProvider (In-Memory Buffer)"]
         SettingsProvider["SettingsProvider & ThemeProvider"]
     end
 
-    subgraph Computation["Rechenlogik & Isolate-Bridge"]
-        DexBoxPacker["DexBoxPacker (compute Isolate-Task)"]
-        DexEntryBuilder["DexEntryBuilder (compute Isolate-Task)"]
+    subgraph Computation["Computation & Isolate Bridge"]
+        DexBoxPacker["DexBoxPacker (compute Isolate Task)"]
+        DexEntryBuilder["DexEntryBuilder (compute Isolate Task)"]
         BoxSeqCalc["BoxSequenceCalculator (Multi-Drag & Shifts)"]
-        IsolateTranslator["IsolateTranslator (UI-freie i18n Bridge)"]
+        IsolateTranslator["IsolateTranslator (UI-free i18n Bridge)"]
     end
 
     subgraph DAOs["Data Access Layer (DAOs & Migrator)"]
-        DatabaseService["DatabaseService (Zentrale Fassade)"]
+        DatabaseService["DatabaseService (Central Facade)"]
         PokemonDao["PokemonDao (Read-Only pokedex.sqlite)"]
         UserDexDao["UserDexDao (CRUD user_data.sqlite)"]
         ShinyHuntDao["ShinyHuntDao (CRUD shiny_hunts)"]
         CloudSyncDao["CloudSyncDao (Export & PRAGMA Patch-Merge)"]
-        DatabaseMigrator["DatabaseMigrator (Schema v1-v29+, Indexes)"]
+        DatabaseMigrator["DatabaseMigrator (Schema v1-v30+, Indexes)"]
     end
 
-    subgraph Storage["Persistenz & Dateisystem"]
-        PathHelper["DatabasePathHelper (Portable Pfade & Test-Isolierung)"]
-        PokedexDB[("pokedex.sqlite (Referenzdaten)")]
-        UserDataDB[("user_data.sqlite (Nutzerdaten)")]
+    subgraph Storage["Persistence & Filesystem"]
+        PathHelper["DatabasePathHelper (Portable Paths & Test Isolation)"]
+        PokedexDB[("pokedex.sqlite (Reference Data)")]
+        UserDataDB[("user_data.sqlite (User Data)")]
         GoogleDrive[("Google Drive AppData (pokevault_sync.json)")]
     end
 
@@ -117,128 +111,140 @@ flowchart TD
 
 ## 3. Architektura bazy danych i model DAO (Dual-SQLite)
 
-PokéVault ściśle oddziela niezmienne, statyczne dane franczyzowe i dynamiczne dane użytkownika:
+PKScope ściśle rozróżnia niezmienne, statyczne dane referencyjne franczyzy i dynamiczne dane śledzenia użytkowników:
 
 ```
 ┌─────────────────────────────────────────┐       ┌─────────────────────────────────────────┐
 │             pokedex.sqlite              │       │            user_data.sqlite             │
-│   (Read-Only Referenzdaten / PokemonDao)│       │  (Read-Write Nutzerdaten / UserDexDao)  │
+│   (Read-Only Reference Data/PokemonDao) │       │   (Read-Write User Data / UserDexDao)   │
 ├─────────────────────────────────────────┤       ├─────────────────────────────────────────┤
-│ • pokemon (1025+ National Dex)          │       │ • user_dexes (Konfigurationen)          │
-│ • forms (Mega, G-Max, Regional)         │       │ • folders (Ordnerhierarchie)            │
-│ • encounters & dex_orders               │       │ • folder_structure (Relationen)         │
+│ • pokemon (1025+ National Dex)          │       │ • user_dexes (Configurations)           │
+│ • forms (Mega, G-Max, Regional)         │       │ • folders (Folder Hierarchy)            │
+│ • encounters & dex_orders               │       │ • folder_structure (Relations)          │
 │ • pokemon_moves & abilities             │       │ • user_pokemon (Status/Shinies)         │
-│ • ribbons, marks & catch_rates          │       │ • shiny_hunts (Zähler & Phasen)         │
-│ • shiny_locks (502+ globale & lok. Locks│       │                                         │
+│ • ribbons, marks & catch_rates          │       │ • shiny_hunts (Counters & Phases)       │
+│ • shiny_locks (502+ global & loc locks) │       │                                         │
 └─────────────────────────────────────────┘       └─────────────────────────────────────────┘
 ```
 
 ### 3.1 Obiekty dostępu do danych (DAO)
-Poprzedni monolityczny `DatabaseService` działa teraz jako lekka fasada i deleguje wszystkie operacje do wyspecjalizowanych DAO:
-- **`PokemonDao`**: Obsługuje cały dostęp do odczytu do `pokedex.sqlite`. Hermetyzuje pamięci podręczne w pamięci dla Pokémonów, ataków, wstążek, kulek, kształtów i błyszczących zamków.
-- **`UserDexDao`**: Odpowiedzialny za wszystkie operacje CRUD na tabelach użytkowników w `user_data.sqlite` (`user_dexes`, `folders`, `folder_structure`, `user_pokemon`), w tym osierocone rekordy (Orphan cleanup).
-- **`ShinyHuntDao`**: Zarządza aktywnymi i zarchiwizowanymi, błyszczącymi wyszukiwaniami, fazami wyszukiwania i przyrostowymi liczbami.
-- **`CloudSyncDao`**: Zapewnia `exportCloudSyncData()` i transakcyjne `mergeCloudSyncData()` z dynamicznym sprawdzaniem kolumny `PRAGMA table_info` pod kątem zgodności wstecz i do przodu synchronization.
-- **`DatabaseMigrator`**: Hermetyzuje migracje schematów (v1 do v29+), tworzenie indeksów (`ensureUserDataIndexes`, `ensureAppDatabaseIndexes`) i procedury bezpiecznego obniżania wersji.
+Poprzedni monolityczny `DatabaseService` służy jako czysta fasada i deleguje wszystkie zapytania do wyspecjalizowanych obiektów DAO:
+- **`PokemonDao`**: Obsługuje wszystkie operacje odczytu względem `pokedex.sqlite`. Hermetyzuje pamięci podręczne w pamięci dla Pokémonów, ataków, wstążek, kulek, formularzy i błyszczących zamków.
+- **`UserDexDao`**: Odpowiedzialny za wszystkie operacje CRUD na tabelach użytkowników w `user_data.sqlite` (`user_dexes`, `folders`, `folder_structure`, `user_pokemon`), w tym czyszczenie rekordów osieroconych.
+- **`ShinyHuntDao`**: Zarządza aktywnymi i zarchiwizowanymi błyszczącymi polowaniami, fazami polowań i przyrostowymi mutacjami liczników.
+- **`CloudSyncDao`**: Zapewnia `exportCloudSyncData()` i transakcyjne `mergeCloudSyncData()` z dynamiczna weryfikacja kolumn `PRAGMA table_info` pod kątem zgodności schematu dwukierunkowego.
+- **`DatabaseMigrator`**: Hermetyzuje migracje schematów (wersja 1 do wersji 30+), generowanie indeksu (`ensureUserDataIndexes`, `ensureAppDatabaseIndexes`) i nieniszczące procedury obsługi starszej wersji.
 
 ### 3.2 Przenośność i rozpoznawanie ścieżek (`DatabasePathHelper`)
-Zgodnie z polityką repozytorium, bazy danych są przenośnie zlokalizowane w podkatalogu `database/`, **nigdy** w folderze Dokumenty Windows:
-- **Środowisko programistyczne (pulpit)**: `<project_root>/database/` (wykryte przez istniejące `pubspec.yaml`).
-- **Release / Portable Exe (Desktop)**: `<exe_dir>/database/` tuż obok pliku wykonywalnego.
-- **Read-Only Fallback**: Jeśli katalog jest tylko do odczytu (np. `C:\Program Files`), aplikacja zostanie automatycznie usunięta `<application_support_dir>/database/` back.
-- **Migracja starszych wersji**: Jeśli w folderze dokumentów znajdują się starsze bazy danych, `DatabasePathHelper.migrateLegacyDocumentsDatabasesIfNeeded()` migruje je w sposób przezroczysty, sprawdza znaczniki czasu pod kątem rozwiązywania konfliktów i tworzy kopie zapasowe (`.bak_<timestamp>`).
-- **Izolacja testu równoległego**: Podczas automatycznych testów `DatabasePathHelper` dynamicznie izoluje katalogi robocze według identyfikatora procesu (`pokevault_test_dbs/proc_$pid`), aby wyeliminować warunki wyścigu i zablokować kolizje w równoległych zestawach testów.
+Zgodnie z wytycznymi dotyczącymi jakości repozytorium, bazy danych są przechowywane przenośnie w podkatalogu `database/`, **nigdy** w folderze Dokumenty systemu operacyjnego użytkownika:
+- **Środowisko programistyczne (komputer stacjonarny)**: `<project_root>/database/` (wykryty na podstawie obecności `pubspec.yaml`).
+- **Release / Portable Executable (Desktop)**: `<exe_dir>/database/` bezpośrednio przylegający do pliku binarnego aplikacji.
+- **Read-Only Fallback**: Jeśli katalog wykonawczy jest chroniony przed zapisem (np. `C:\Program Files`), aplikacja automatycznie przestaje działać powrót do `<application_support_dir>/database/`.
+- **Migracja do starszych wersji**: Jeśli w folderze Dokumenty systemu Windows znajdują się starsze bazy danych, `DatabasePathHelper.migrateLegacyDocumentsDatabasesIfNeeded()` migruje je w sposób przezroczysty, porównuje znaczniki czasu modyfikacji i tworzy kopie zapasowe bezpieczeństwa ze znacznikami czasu (`.bak_<timestamp>`).
+- **Izolacja testu równoległego**: Podczas testu automatycznego wykonanie, `DatabasePathHelper` dynamicznie izoluje ścieżki testowej bazy danych według identyfikatora procesu (`pkscope_test_dbs/proc_$pid`), aby zapobiec kolizjom blokad i warunkom wyścigu.
 
 ---
 
 ## 4. Zarządzanie stanem, hermetyzacja i koordynacja
 
-### 4.1 Hermetyzacja stanu za pomocą `UnmodifyingListView`
-W `DexProvider` stany wewnętrzne (`_userDexes`, `_folders`) są chronione prywatnie. Publiczne moduły pobierające zwracają widoki, których nie można modyfikować („UnmodifyingListView”). Mutacje zawsze wykonywane są poprzez dedykowane metody biznesowe (`createUserDex`, `deleteFolder`, `updatePokemonStatus`), co zapobiega efektom ubocznym i niekontrolowanym zmianom stanu w pamięci.
+### 4.1 Enkapsulacja stanu za pomocą `UnmodifiableListView`
+W `DexProvider` zbiory o zmiennym stanie (`_userDexes`, `_folders`) są prywatne. Publiczne moduły pobierające zwracają niezmodyfikowane widoki tylko do odczytu (`UnmodifiableListView`). Mutacje stanu zachodzą wyłącznie za pomocą dedykowanych metod dziedzinowych (`createUserDex`, `deleteFolder`, `updatePokemonStatus`), zapobiegając efektom ubocznym i nieskoordynowanym mutacjom w pamięci.
 
 ### 4.2 `GoogleDriveSyncCoordinator`
-Synchronizacja w chmurze jest zlecana przez `DexProvider` niezależnemu `GoogleDriveSyncCoordinator`:
-- **Odrzucone przesyłanie**: Zapobiega przeciążeniu serwera podczas szybkich interakcji użytkownika poprzez kontrolowany czasowo debouncer.
-- **Okresowa synchronizacja**: Konfigurowalny timer interwałowy do sprawdzania i pobierania aktualizacji z innych urządzeń.
-- **Lifecycle Flush**: Gdy aplikacja jest wstrzymana („AppLifecycleState.paused` / `inactive`), niezapisane zmiany są natychmiast synchronizowane z chmurą.
-- **Przezroczysty łańcuch haków**: Haki przed i po przetwarzaniu (`registerBeforeUploadHook`, `registerCloudDataMergedHook`) oddziela synchronizację stanu od żądań sieciowych.
+Synchronizacja w chmurze jest oddzielona od `DexProvider` do autonomicznej `GoogleDriveSyncCoordinator`:
+- **Odrzucone przesyłanie**: zapobiega ograniczaniu przepustowości interfejsu API i warunkom zdalnego wyścigu podczas szybkich kliknięć użytkownika za pomocą opóźnionego odbijania.
+- **Synchronizacja okresowa**: konfigurowalny licznik czasu w tle umożliwiający pobieranie i stosowanie aktualizacji z innych urządzeń.
+- **Płukanie cyklu życia**: gdy aplikacja jest wstrzymywana lub zawieszana (`AppLifecycleState.paused` / `inactive`), nieutrwalone zmiany są natychmiast przesyłane na Dysk Google.
+- **Łańcuch haków**: punkty zaczepienia przed i po przetwarzaniu (`registerBeforeUploadHook`, `registerCloudDataMergedHook`) oddziel synchronizację stanu od połączeń sieciowych.
 
 ---
 
-## 5. Logika obliczeniowa, rozdzielanie i izolowanie zabezpieczeń
+## 5. Logika obliczeniowa, bezpieczeństwo separacji i izolacji
 
-Operacje wymagające dużej mocy obliczeniowej są modułowe i wzmocnione pod kątem wątków w tle („compute()”):
+Operacje wymagające dużej mocy obliczeniowej są modułowe i przystosowane do wykonywania w tle (`compute()`):
 
 1. **`DexBoxPacker`**:
- - Oblicza podział list Pokémon na pudełka na 30 komputerów (`generateBoxesIsolateTask`).
- - Obsługuje dynamiczne konfiguracje skrzynek (Kanto, Johto, Living Dex, Forms).
+ - Oblicza dystrybucję list Pokémon do standardowych 30-miejscowych pudełek PC (`generateBoxesIsolateTask`).
+ - Obsługuje dynamiczne układy pudełek (Kanto, Johto, Living Dex, Form Dex).
 2. **`DexEntryBuilder`**:
- - Generuje modele `DexDisplayEntry` w izolatach tła (`buildEntriesIsolateTask`).
+ — Kompilacje wstępne `DexDisplayEntry` wyświetl modele wewnątrz izolatów tła (`buildEntriesIsolateTask`).
 3. **`BoxSequenceCalculator`**:
- - Funkcje obliczeń matematycznych dla przeciągania wielokrotnego, zamiany gniazd, zamykania przerw i przenoszenia między polami.
-4. **`IsolateTranslator` (most i18n)**:
- - Izolaty w tle nie mają kontekstu interfejsu Flutter (`BuildContext`). `IsolateTranslator` zapewnia bezpieczne dla typu tłumaczenia regionów, kształtów i tytułów pudełek bez konieczności uzyskiwania dostępu do singletonów interfejsu użytkownika.
+ — Narzędzia do obliczeń matematycznych dla przeciągania wielokrotnego, zamiany gniazd, zamykania luk i relokacji między polami.
+4. **`IsolateTranslator` (mostek i18n)**:
+ — Izolacje w tle nie zawierają kontekstów interfejsu użytkownika Flutter (`BuildContext`). `IsolateTranslator` zapewnia bezpieczne dla typu tłumaczenia ciągów dla regionów, formularzy i nagłówków pól bez uzyskiwania dostępu do pojedynczych elementów interfejsu użytkownika.
 
 ---
 
 ## 6. Modularyzacja interfejsu użytkownika i model interakcji
 
-Interfejs użytkownika jest podzielony na łatwe w zarządzaniu, modułowe podwidżety:
+Interfejs użytkownika jest podzielony na modułowe podwidżety:
 
 ### 6.1 `BoxActionDelegate` & `DexBoxView`
-Widok komputera PC (`DexBoxView`) jest oddzielony od logiki aplikacji poprzez interfejs `BoxActionDelegate`:
-- `DexBoxHeader`: nawigacja, tytuł pudełka i wyświetlanie postępu.
-- `DexBoxGrid`: Responsywna siatka 6x5 z automatycznym dopasowywaniem rozmiaru.
-- `DexBoxSlotItem`: Pojedynczy automat Pokémon ze sprite'ami, znacznikami typu, błyszczącymi ikonami i funkcją „przeciągnij i upuść”.
+Widok PC Box (`DexBoxView`) jest oddzielony od logiki biznesowej poprzez interfejs `BoxActionDelegate`:
+- `DexBoxHeader`: Nawigacja, tytuł pudełka i kompletność statystyki.
+- `DexBoxGrid`: Responsywna siatka 6x5 z automatycznym ograniczaniem rozmiaru rzutni.
+- `DexBoxSlotItem`: Indywidualny slot Pokémonów ze sprite'ami, znacznikami typów, błyszczącymi wskaźnikami i funkcją „przeciągnij i upuść”.
 
 ### 6.2 Modułowe okna dialogowe i ekrany
-- **Karty ukończenia Dex**: Podzielone na `CardAppearanceSection`, `CardTogglesSection`, `CardActionsBar` i moduł renderujący płótno (`CardPainterRenderer`, `CardPokemonMosaic`, `CardStatsSummary`).
-- **Moduł Shiny Hunt**: Podzielony na `HuntCounterControls` (duży wyświetlacz, przyciski), `HuntOddsCard` (prawdopodobieństwa) i `HuntGameMethodSelector` (edycja i metoda).
-- **Ekran główny**: Nawigacja oddzielona od `HomeDexTreeView` z sortowaniem metodą „przeciągnij i upuść”.
+- **Karty ukończenia Dex**: podzielone na `CardAppearanceSection`, `CardTogglesSection`, `CardActionsBar` i niestandardowe malarze na płótnie (`CardPainterRenderer`, `CardPokemonMosaic`, `CardStatsSummary`).
+- **Moduł Shiny Hunt**: podzielony na `HuntCounterControls` (duży wyświetlacz, przyciski zliczania), `HuntOddsCard` (prawdopodobieństwa) i `HuntGameMethodSelector` (edycja gry i ustawienia wstępne metod).
+- **Ekran główny**: Nawigacja oddzielona od `HomeDexTreeView` z płynną zmianą kolejności metodą „przeciągnij i upuść”.
 
 ---
 
 ## 7. Potok bazy danych offline (`tool/data_pipeline/`)
 
-Referencyjna baza danych `assets/db/pokedex.sqlite` jest generowana poprzez potok monorepo Pythona:
-- **All-in-One Runner**: `python Tool/data_pipeline/run_pipeline.py` uruchamia cały łańcuch (przeszukiwanie sieci, aktualizacje submodułów, tworzenie baz danych, synchronizacja wielu języków, drzewa ewolucji, blokady i indeksy) automatycznie i deterministycznie from.
-- **Poszczególne kroki potoku**:
- 1. `python update_data.py`: Ładuje aktualne zrzuty internetowe (Bulbapedia, Bisafans, PokéWiki), tabelę Legal Matching Pokéballs i aktualizuje podmoduł PokeAPI.
- 2. `python Tool/data_pipeline/build_database.py`: Agreguje wszystkie źródła i buduje bazę danych SQLite.
- 3. `python Tool/data_pipeline/update_pokemon_languages.py`: Synchronizuje wielojęzyczne nazwy gatunków dla wszystkich 9 oficjalnych języków franczyzowych z podmodułu PokeAPI w kolumnach `name_<lang>`.
- 4. `python Tool/data_pipeline/update_evolutions_db.py`: Dodaje uporządkowane drzewa ewolucji z surowych danych PokeAPI.
- 5. `python Tool/data_pipeline/update_cap_locks_and_trades.py`: Dodaje błyszczące zamki dla czapki Pikachu, kształtów cosplay i transakcji.
- 6. `python Tool/data_pipeline/optimize_databases.py`: Tworzy indeksy pokrywające, uruchamia `ANALYZE` i `VACUUM`.
+Podstawowa referencyjna baza danych `assets/db/pokedex.sqlite` jest kompilowana za pomocą potoku Pythona:
+- **Uruchamiacz typu „wszystko w jednym”**: `python tool/data_pipeline/run_pipeline.py` wykonuje cały potok (przeszukiwanie sieci, synchronizacja submodułów, budowanie bazy danych, populacja wielojęzyczna, drzewa ewolucji, błyszczące blokady i optymalizacja indeksu SQLite) w sposób deterministyczny.
+- **Etapy potoku**:
+ 1. `python update_data.py`: Pobiera zewnętrzne zrzuty wiki, legalne arkusze kulkowe i aktualizuje podmoduł PokeAPI.
+ 2. `python tool/data_pipeline/build_database.py`: Agreguje wszystkie źródła i tworzy bazę danych SQLite.
+ 3. `python tool/data_pipeline/update_pokemon_languages.py`: Synchronizuje zlokalizowane nazwy gatunków dla wszystkich 9 języków franczyzowych w `name_<lang>` kolumnach.
+ 4. `python tool/data_pipeline/update_evolutions_db.py`: Wstrzykuje ustrukturyzowane łańcuchy ewolucji z surowych rekordów PokeAPI.
+ 5. `python tool/data_pipeline/update_cap_locks_and_trades.py`: Integruje błyszczące zamki dla specjalnego limitu formularze, warianty cosplayów i transakcje w grze.
+ 6. `python tool/data_pipeline/optimize_databases.py`: Tworzy indeksy obejmujące, wykonuje `ANALYZE` i kompaktuje pamięć za pomocą `VACUUM`.
 
-Szczegółowe instrukcje dla programistów można znaleźć w [tool/data_pipeline/README.md](../tool/data_pipeline/locales/README.pl.md).
+Szczegółowe instrukcje dla programistów są dostępne w [tool/data_pipeline/README.md](../tool/data_pipeline/locales/README.pl.md).
 
 ---
 
 ## 8. Architektura wielojęzyczna i tłumaczeniowa (`tool/translate_all.py`)
 
-PokéVault Release v1.7.0 implementuje oddzielne zarządzanie językami i zautomatyzowany potok lokalizacji:
+PKScope v1.7.0 zawiera zautomatyzowany potok lokalizacji i dokumentacji:
 
-### 8.1 Oddzielny wybór języka
-- **Język interfejsu użytkownika („currentLanguage”)**: Kontroluje wszystkie elementy interfejsu użytkownika, okna dialogowe, nawigację i ustawienia (obsługuje 13 języków poprzez „slang”).
-- **Język Pokémon („pokemonLanguage”)**: Kontroluje nazwy gatunków, kształty i pasma/znaki niezależnie od języka interfejsu użytkownika (np. niemiecki interfejs użytkownika z angielskimi lub japońskimi nazwami Pokémonów). Jeśli ustawienie to „auto”, język interfejsu użytkownika zostanie przyjęty, jeśli istnieją oficjalne nazwy franczyzowe; w przeciwnym razie zacznie obowiązywać angielskie rozwiązanie zastępcze („resolveEffectivePokemonLanguage”).
+### 8.1 Wybór języka oddzielonego
+- **Język interfejsu użytkownika (`currentLanguage`)**: Kontroluje wszystkie elementy interfejsu, menu, okna dialogowe i ustawienia (obsługuje 13 języków poprzez `slang`).
+- **Język Pokémon (`pokemonLanguage`)**: Kontroluje nazwy Pokémon, formularze, i oznaczenia niezależne od języka interfejsu użytkownika (np. niemiecki interfejs użytkownika z angielskimi lub japońskimi nazwami Pokémonów). Po ustawieniu na `'auto'`, język interfejsu użytkownika jest zgodny z językiem interfejsu użytkownika, jeśli istnieją oficjalne nazwy franczyzowe, powracając do języka angielskiego (`resolveEffectivePokemonLanguage`).
 
 ### 8.2 Konfiguracja i generowanie kodu
-- **`lib/i18n/languages.json`**: Centralny plik konfiguracyjny JSON dla wszystkich języków z kodem ISO, flagą emoji, nazwą natywną, statusem franczyzy („isPokemonFranchise`) i kodem slangu.
-- **`LanguageRegistry` (`lib/i18n/language_registry.g.dart`)**: Wygenerowane w pełni automatycznie z `languages.json` przez `translate_all.py`; udostępnia bezpieczne listy i metody wyszukiwania widżetów i dostawców Flutter.
+- **`lib/i18n/languages.json`**: Centralna konfiguracja JSON wszystkich obsługiwanych języków z kodami ISO, flagami, nazwami natywnymi, statusem franczyzy (`isPokemonFranchise`) i kodami slangu.
+- **`LanguageRegistry` (`lib/i18n/language_registry.g.dart`)**: Wygenerowany kod z `languages.json` autorstwa `translate_all.py`, udostępniającego listy z bezpiecznym typem i metody wyszukiwania widżetów i dostawców.
 
 ### 8.3 Zautomatyzowany potok tłumaczeń
-- **Kaskada wielosilnikowa**: Darmowa kaskada tłumaczeń (Bing $\rightarrow$ Google $\rightarrow$ MyMemory) z opcjonalną obsługą API DeepL (`DEEPL_API_KEY`).
-- **Ochrona tokenów i liczby mnogiej**: Parametry slangu maski (`{name}`, `{count}`), liczba mnoga bloków ICU i znaków nowej linii (`\n`) przed transmisją API i przywraca je bez strat.
-- **Buforowanie MD5 i grupowanie żądań**: Buforuje tłumaczenia w `tool/.translation_cache.json` z logiką zapobiegającą zatruciom i grupuje nowe ciągi w blokach 30.
-- **`locales/` synchronizacja dokumentów**: Dokumentacja Markdown jest starannie przechowywana w podfolderach `locales/`; linki wewnętrzne i przełącznik języka nagłówka są dynamicznie przepisywane z odpowiednią względną głębokością (`../`). Obsługuje dwukierunkową synchronizację i automatyczne wykrywanie języka źródłowego (`--source-lang auto`).
+- **Kaskada wielosilnikowa**: Bezpłatna kaskada tłumaczeń (Bing $\rightarrow$ Google $\rightarrow$ MyMemory) z opcjonalną obsługą API DeepL (`DEEPL_API_KEY`).
+- **Ochrona tokenów i liczby mnogiej**: Symbole zastępcze masek Slang (`{name}`, `{count}`), liczby mnogiej ICU i znaki nowej linii (`\n`) przed transmisją, przywracając je później bezstratnie.
+- **Buforowanie MD5 i zapobieganie zatruwaniu**: Buforuje tłumaczenia w `tool/.translation_cache.json` i zapobiega zatruwaniu pamięci podręcznej błędnym lub identycznym ciągom źródłowym wpisy.
+- **`locales/` Synchronizacja dokumentów**: Dokumentacja Markdown jest utrzymywana w przejrzysty sposób w zorganizowanych katalogach `locales/`; względne linki wewnętrzne i banery zmiany języka są dynamicznie przepisywane.
 
 ---
 
 ## 9. Zapewnienie jakości i bramka jakości o zerowej tolerancji
 
-PokéVault egzekwuje najwyższe standardy jakości poprzez rygorystyczny rozwój oparty na testach (TDD) i testy automatyczne:
+PKScope egzekwuje rygorystyczne standardy jakości poprzez rozwój oparty na testach (TDD) i automatyczne bramki jakości:
 
-- **Testy zautomatyzowane**: Ponad **1.370 testów** (`flutter test`) z **100% wskaźnikiem zdawalności** obejmujących jednostkowe, widgetowe, integracyjne, graniczne i przeciwnikowe zestawy testów oraz niezależne testy jednostkowe Pythona (`test/tool/test_translation_pipeline.py`).
-- **Analiza statyczna**: `flutter analyze` z **0 błędami, 0 ostrzeżeniami i 0 lintami**.
-- **Odporność cross-platformowa**: Testy obciążeniowe dla ekstremalnych rozmiarów ekranów (np. 320x480 do 4K), przerywanie gestów i zmiana języka w czasie działania.
-- **GitHub Actions CI**: W pełni zautomatyzowana pipeline CI przy każdym commicie i pull requeście (`.github/workflows/ci.yml`).
+- **Testy automatyczne**: ponad **1880 testów** (`flutter test`) plus testy pakietów obszaru roboczego Pure-Dart (`dart test` w `pkscope_core`, `pkscope_cli`, `pkscope_tui`) z **100% współczynnikiem zdawalności** oraz samodzielne testy jednostkowe Pythona (`test/tool/`).
+- **Analiza statyczna**: `flutter analyze` i `dart analyze --fatal-infos` we wszystkich pakietach obszaru roboczego z **0 błędami, 0 ostrzeżeniami i 0 lintami**.
+- **Odporność na wiele platform**: Testy obciążeniowe graniczne dla ekstremalnych wymiarów ekranu (320x480 do 4K), rozmiary buforów terminali (40x12 do 160x50), szybkie anulowanie gestów i przełączanie języka/stylu w czasie wykonywania.
+- **Akcje GitHub CI**: Automatyczna bramka jakości CI wykonywana przy każdym żądaniu zatwierdzenia i ściągnięcia (`.github/workflows/ci.yml`).
+
+---
+
+## 10. Przestrzeń robocza Dart Pub, CLI, TUI i lokalny interfejs API na żywo (`v1.7.0+`)
+
+Aby osiągnąć **pojedyncze źródło prawdy** w interfejsie graficznym Flutter, natywnym interfejsie CLI i wielostylowym TUI, PKScope wykorzystuje przestrzeń roboczą Dart Pub:
+- **`packages/pkscope_core`** (w 100% czysty Dart): domy `AppIdentity`, `CliConfig` (z aliasem sprawdzania kolizji/cyklu), modele domen (`Pokemon`, `UserDex`, `ShinyHunt`, `Ribbon`, `SpecialDexModels`), DAO oparte na `sqflite_common`, `CoreDatabaseService` (SQLite WAL + `PRAGMA data_version`), `CoreCalculators`, `CoreI18n`, `PathInstaller`, `ServerSessionStore`, `ApiEvent` i `PKScopeApiClient`.
+- **`lib/services/api/local_api_server.dart`**: Uwierzytelniona pętla zwrotna (`127.0.0.1`) Serwer HTTP + WebSocket działający w graficznym interfejsie użytkownika komputera stacjonarnego, zabezpieczony 256-bitowym tokenem nośnika na sesję (`.runtime/server_session.json`), ścisła weryfikacja protokołu WebSocket `Origin` i jawna ochrona sieci LAN typu opt-in.
+- **`packages/pkscope_cli`** (`pkscope`): wieloplatformowy natywny interfejs CLI (`dart build cli`) z `--json`, interaktywnym `shell` REPL, niestandardowymi aliasami poleceń, programami uruchamiającymi `gui`/`tui` i `install-path`.
+- **`packages/pkscope_tui`** (`pkscope-tui`): Podwójnie buforowany interfejs terminala ANSI pozbawiony migotania z 4 przełączalnymi profilami renderowania (`modern`, `purist`, `classic`, `high-contrast`), obsługę myszy SGR, opcjonalną grafikę pikselową w kształcie półbloku i synchronizację na żywo przez odpytywanie WebSocket `/ws` lub SQLite `PRAGMA data_version`.
+
+Pełne wykorzystanie i szczegóły API są udokumentowane w [docs/CLI_AND_API.md](../docs/CLI_AND_API.md).

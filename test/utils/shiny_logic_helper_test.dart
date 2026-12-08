@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/utils/shiny_logic_helper.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/utils/shiny_logic_helper.dart';
 
 void main() {
   group('ShinyLogicHelper Tests', () {

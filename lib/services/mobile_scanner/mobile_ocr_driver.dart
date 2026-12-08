@@ -50,7 +50,7 @@ class MobileOcrDriver
     _preprocessProfile = profile;
   }
 
-  /// Resolves a PokéVault language code or BCP-47 tag to the matching ML Kit script.
+  /// Resolves a PKScope language code or BCP-47 tag to the matching ML Kit script.
   static TextRecognitionScript scriptForLanguageTag(String? languageTag) {
     final norm = (languageTag ?? '').trim().toLowerCase();
     if (norm.startsWith('ja')) return TextRecognitionScript.japanese;

@@ -139,7 +139,7 @@ class _TrackerSettingsDialogState extends State<TrackerSettingsDialog> {
                 key: const Key('switch_mask_self_window'),
                 contentPadding: EdgeInsets.zero,
                 title: const Text(
-                  'PokéVault-Fenster beim Desktop-Scan ausblenden',
+                  'PKScope-Fenster beim Desktop-Scan ausblenden',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                 ),
                 subtitle: const Text(

@@ -4,11 +4,11 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/services/database_path_helper.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/services/dex_storage_service.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/services/database_path_helper.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/services/dex_storage_service.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -68,7 +68,7 @@ void main() {
 
       expect(checkpointCalled, isTrue);
       expect(capturedName, isNotNull);
-      expect(capturedName, startsWith('pokevault_user_data_'));
+      expect(capturedName, startsWith('pkscope_user_data_'));
       expect(capturedName, endsWith('.sqlite'));
       expect(capturedBytes, equals(expectedBytes));
       expect(resultPath, isNotNull);
@@ -259,7 +259,7 @@ void main() {
       await db.close();
 
       expect(result, isNotNull);
-      expect(capturedFileName, startsWith('pokevault_backup_'));
+      expect(capturedFileName, startsWith('pkscope_backup_'));
       expect(capturedFileName, endsWith('.json'));
 
       final decoded = jsonDecode(capturedJson!) as Map<String, dynamic>;
@@ -388,7 +388,7 @@ void main() {
       }
     });
 
-    test('rejects SQLite file missing PokéVault user tables (e.g. pokedex.sqlite) without overwriting target', () async {
+    test('rejects SQLite file missing PKScope user tables (e.g. pokedex.sqlite) without overwriting target', () async {
       final targetPath = p.join(tempDir.path, 'existing_user_data_2.sqlite');
       final existingDb = await databaseFactory.openDatabase(
         targetPath,

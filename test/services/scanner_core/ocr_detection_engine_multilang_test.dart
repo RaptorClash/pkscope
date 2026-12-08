@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/services/scanner_core/engine/ocr_detection_engine.dart';
-import 'package:pokevault/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
-import 'package:pokevault/services/scanner_core/models/scanner_event.dart';
+import 'package:pkscope/services/scanner_core/engine/ocr_detection_engine.dart';
+import 'package:pkscope/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_event.dart';
 
 void main() {
   group('OcrDetectionEngine Multi-Language Expansion Tests (TDD)', () {

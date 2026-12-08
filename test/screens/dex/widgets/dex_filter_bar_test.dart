@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/screens/dex/widgets/dex_filter_bar.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/screens/dex/widgets/dex_filter_bar.dart';
 
 void main() {
   setUpAll(() {

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:pokevault/services/dao/pokemon_dao.dart';
+import 'package:pkscope/services/dao/pokemon_dao.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

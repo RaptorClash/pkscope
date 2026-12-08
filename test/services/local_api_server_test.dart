@@ -3,13 +3,13 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/providers/shiny_hunt_provider.dart';
-import 'package:pokevault/services/api/local_api_lifecycle.dart';
-import 'package:pokevault/services/api/local_api_server.dart';
-import 'package:pokevault/services/api/provider_local_api_backend.dart';
-import 'package:pokevault_core/pokevault_core.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/providers/shiny_hunt_provider.dart';
+import 'package:pkscope/services/api/local_api_lifecycle.dart';
+import 'package:pkscope/services/api/local_api_server.dart';
+import 'package:pkscope/services/api/provider_local_api_backend.dart';
+import 'package:pkscope_core/pkscope_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeApiBackend implements LocalApiBackend {
@@ -495,7 +495,7 @@ void main() {
 
   test('supports full REST CRUD, search, multi-instance shiny inc/phase, export, sync, tracker & WS events', () async {
     await server.start();
-    final client = await PokeVaultApiClient.discover(
+    final client = await PKScopeApiClient.discover(
       databaseDirectory: tempDir.path,
     );
     expect(client, isNotNull);
@@ -687,7 +687,7 @@ void main() {
     addTearDown(provServer.stop);
 
     final received = <ApiEvent>[];
-    final client = PokeVaultApiClient(
+    final client = PKScopeApiClient(
       baseUri: Uri.parse('http://127.0.0.1:${provServer.port}'),
       token: provServer.activeToken,
     );

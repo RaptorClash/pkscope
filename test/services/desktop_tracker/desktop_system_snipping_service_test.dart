@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_io/io.dart' as io;
-import 'package:pokevault/services/desktop_tracker/desktop_system_snipping_service.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_system_snipping_service.dart';
 
 void main() {
   group('DesktopSystemSnippingService Tests (TDD)', () {

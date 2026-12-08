@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/services/desktop_tracker/tracker_alert_service.dart';
-import 'package:pokevault/services/scanner_core/models/scanner_event.dart';
+import 'package:pkscope/services/desktop_tracker/tracker_alert_service.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_event.dart';
 
 void main() {
   group('TrackerAlertService Tests (TDD)', () {

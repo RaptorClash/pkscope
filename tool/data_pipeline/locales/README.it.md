@@ -1,178 +1,167 @@
-# Pipeline di generazione del database di PokéVault (`tool/data_pipeline/`)
+# Pipeline di generazione del database PKScope (`tool/data_pipeline/`)
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](README.de.md) | [🇬🇧 English](../README.md) | [🇫🇷 Français](README.fr.md) | [🇪🇸 Español](README.es.md) | **[🇮🇹 Italiano](README.it.md)** | [🇯🇵 日本語](README.ja.md) | [🇰🇷 한국어](README.ko.md) | [🇨🇳 简体中文](README.zh-hans.md) | [🇹🇼 繁體中文](README.zh-hant.md) | [🇵🇹 Português](README.pt.md) | [🇳🇱 Nederlands](README.nl.md) | [🇵🇱 Polski](README.pl.md) | [🇷🇺 Русский](README.ru.md)
 
-Questa directory contiene l'intera pipeline di dati offline per la creazione e l'ottimizzazione del database di riferimento SQLite `assets/db/pokedex.sqlite` per PokéVault.
+Questa directory contiene la pipeline di dati offline completa per generare e ottimizzare il database di riferimento SQLite `assets/db/pokedex.sqlite` per PKScope.
 
 ---
 
-## 1. Panoramica e obiettivi
+## 1. Panoramica e Obiettivi
 
-PokéVault funziona secondo un principio **Offline-First**. Tutti i dati statici del franchise (valori base dei Pokémon, forme alternative, tassi di cattura, nastri, set di apprendimento delle mosse, luoghi di ritrovamento, Shiny-Locks, nomi delle specie in più lingue e Poké Ball corrispondenti) vengono pre-aggregati in un database SQLite al momento della compilazione e distribuiti con l'app.
+PKScope opera secondo una filosofia **Offline-First**. Tutti i dati statici del franchise (statistiche di base, forme alternative, tassi di cattura, nastrini, set di mosse apprese, incontri, blocchi shiny, nomi di specie multilingua e ball corrispondenti) vengono pre-aggregati in un database SQLite ottimizzato al momento della build e inclusi nell'app.
 
-In questo modo vengono eliminate le interrogazioni API lente durante l'esecuzione e gli utenti possono utilizzare l'app ovunque senza connessione a Internet.
+Questo elimina la latenza di rete a runtime, protegge dai downtime delle API o dai cambiamenti upstream che potrebbero interrompere il servizio e consente la piena funzionalità dell'app senza connessione a internet.
 
 ---
 
-## 2. Requisiti di sistema & Configurazione
+## 2. Requisiti e Configurazione
 
-- **Python 3.10 o superiore**
-- **Git** con supporto per i sottomoduli
-- Installare i pacchetti Python necessari:
-  ```bash
+- **Python 3.10+**
+- **Git** con supporto sottomodulo
+- Installa i pacchetti Python richiesti:
+ ```bash
   pip install beautifulsoup4 openpyxl requests translators deep-translator
   ```
-- Inizializzare i sottomoduli Git:
-  ```bash
+- Inizializza e sincronizza i sottomoduli git:
+ ```bash
   git submodule update --init --recursive
   ```
 
 ---
 
-## 3. Fonti dei dati & Struttura delle directory
+## 3. Origini dati e struttura delle directory
 
-La pipeline unisce dati provenienti da più fonti affidabili:
+La pipeline sintetizza i dati provenienti da più community affidabili e fonti ufficiali:
 
 ```text
 tool/data_pipeline/
-├── run_pipeline.py                 # All-in-One Runner: Führt alle Schritte nacheinander aus
-├── build_database.py               # Hauptskript zur Datenbank-Kompilierung
-├── database_constants.py           # Typen, Generationen-Mappings & ID-Konstanten
-├── update_pokemon_languages.py     # Synchronisiert mehrsprachige Pokémon-Namen aus PokeAPI
-├── update_evolutions_db.py         # Skript für komplexe Entwicklungsbäume
-├── update_cap_locks_and_trades.py  # Skript für Kappen-, Cosplay- & Tausch-Locks
-├── optimize_databases.py           # Indexierung, PRAGMA ANALYZE & VACUUM
-├── api-data/                       # Git-Submodul: Offizieller PokeAPI JSON-Dump
-├── ribbons_guide/                  # Git-Submodul: Ribbons.Guide Referenz
-├── Legal_Matching_Pokeballs.xlsx   # Community-Excel mit legalen Ball-Kombinationen
-├── custom_encounters.json          # Manuelle Ergänzungen für Fundorte
-├── custom_matching_balls.json      # Manuelle Overrides für empfohlene Bälle
-└── *.html                          # Offline HTML-Caches (Bulbapedia, PokéWiki, Bisafans)
+├── run_pipeline.py                 # All-in-One Runner: Executes all scripts sequentially
+├── build_database.py               # Core database compiler script
+├── database_constants.py           # Types, generation mappings & ID constants
+├── update_pokemon_languages.py     # Synchronizes multi-lingual species names from PokeAPI
+├── update_evolutions_db.py         # Evolution tree resolution script
+├── update_cap_locks_and_trades.py  # In-game trades and cap/cosplay shiny locks
+├── optimize_databases.py           # Index creation, PRAGMA ANALYZE & VACUUM
+├── api-data/                       # Git submodule: Official PokeAPI JSON dump
+├── ribbons_guide/                  # Git submodule: Ribbons.Guide reference data
+├── Legal_Matching_Pokeballs.xlsx   # Community-curated legal ball combinations
+├── custom_encounters.json          # Manual encounter additions and overrides
+├── custom_matching_balls.json      # Manual ball aesthetics overrides
+└── *.html                          # Offline HTML caches (Bulbapedia, PokéWiki, Bisafans)
 ```
 
 1. **[PokeAPI](https://pokeapi.co/) (`api-data/`)**:
- - Fornisci file JSON strutturati per dati master Pokémon, statistiche di base, tipi, abilità, set di apprendimento delle mosse, nomi di specie multilingue ed evoluzioni.
+ - File JSON strutturati per dati fondamentali sulle specie, statistiche di base, moduli, tipi, abilità, mosse, nomi multilingue e catene di evoluzione.
 2. **[PokéWiki](https://www.pokewiki.de/) (`*.html`)**:
- - Nomi tedeschi, gruppi e descrizioni dei personaggi ("elenco di tutti i gruppi", "personaggi"), differenze di genere e Pokémon lucenti.
+ - Nomi tedeschi, descrizioni di nastri e marchi, differenze di genere e meccaniche brillanti.
 3. **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`*.html`)**:
- - Elenchi di nastri globali, scambi in-game e Pokémon velenosi di tutte le generazioni (salvati come HTML offline).
+ - Elenchi storici completi di nastri, scambi in-game e Pokémon in regalo da generazioni.
 4. **[Bisafans](https://www.bisafans.de/) (`*.html`)**:
- - Elenchi dettagliati di regali e scambi specifici dell'edizione da Kanto a Paldea e Z-A.
+ - Regali specifici del gioco e scambi in-game da Kanto a Paldea e Z-A.
 5. **Foglio di calcolo della comunità (`Legal_Matching_Pokeballs.xlsx`)**:
- - Matrice dettagliata di tutti i Pokémon catturabili per edizione e estetica Pokéball corrispondente.
+ - Matrice dei Pokémon catturabili per edizione ed estetica della palla corrispondente.
 
 ---
 
-## 4. Esecuzione rapida complessiva (Runner tutto-in-uno)
+## 4. Esecuzione della pipeline end-to-end (runner all-in-one)
 
-Per eseguire l'intera pipeline con tutti gli script nell'ordine corretto con un unico comando, utilizza `run_pipeline.py`:
+Per eseguire l'intera pipeline in sequenza con un singolo comando, esegui `run_pipeline.py`:
 
 ```bash
-# Gesamte Pipeline ausführen (Downloads + Submodule + DB Build + Mehrsprachigkeit + Optimierung):
+# Full pipeline (Scrapers + Submodules + DB Build + Multi-Language + Optimization):
 python tool/data_pipeline/run_pipeline.py
 
-# Alternativ: Nur Datenbank kompilieren & optimieren (ohne erneutes Web-Scraping):
+# Offline compilation only (skip web downloads / re-scraping):
 python tool/data_pipeline/run_pipeline.py --skip-download
 ```
 
-Questo Runner si occupa automaticamente di:
-1. `update_data.py` (aggiornare dati esterni e sottosistemi Git)
-2. `build_database.py` (generare `assets/db/pokedex.sqlite` con dati di base)
-3. `update_pokemon_languages.py` (sincronizzare tutte e 10 le lingue del franchise per tutte le specie)
-4. `update_evolutions_db.py` (arricchire gli alberi evolutivi)
-5. `update_cap_locks_and_trades.py` (inserire blocchi per cappelli, cosplay e scambi)
-6. `optimize_databases.py` (creare indici di copertura, `ANALYZE`, `VACUUM`)
+Il corridore coordina automaticamente:
+1. `update_data.py` (risorse esterne e sincronizzazione del sottomodulo)
+2. `build_database.py` (genera `assets/db/pokedex.sqlite`)
+3. `update_pokemon_languages.py` (sincronizza tutte le 10 lingue ufficiali del franchising per tutte le specie)
+4. `update_evolutions_db.py` (arricchisce le catene evolutive)
+5. `update_cap_locks_and_trades.py` (inietta blocchi commerciali e moduli speciali)
+6. `optimize_databases.py` (crea indici di copertura, esegue `ANALYZE`, `PRAGMA optimize;`, `VACUUM`)
 
 ---
 
-## 5. Procedura manuale (passaggi individuali)
+## 5. Passaggi di esecuzione manuale
 
-Se alcuni script devono essere eseguiti manualmente:
+Se è necessario eseguire singoli passaggi della pipeline:
 
-### Passo 1: Aggiornare i dati grezzi esterni e i sottomoduli
+### Passaggio 1: sincronizzare dati esterni non elaborati e sottomoduli
 ```bash
 python update_data.py
 ```
-*Scarica le cache HTML correnti, recupera l'ultima `Legal_Matching_Pokeballs.xlsx` e aggiorna il sottomodulo `api-data` all'ultima versione.*
 
-### Passo 2: Costruire il database principale SQLite
+### Passaggio 2: compilazione del database principale
 ```bash
 python tool/data_pipeline/build_database.py
 ```
-*Crea `assets/db/pokedex.sqlite`, legge tutti i 1.025+ Pokémon e 250+ forme e aggrega oltre 500 blocchi Shiny.*
 
-### Passaggio 3: Sincronizzare i nomi dei Pokémon multilingue
+### Passaggio 3: sincronizza i nomi Pokémon multilingue
 ```bash
 python tool/data_pipeline/update_pokemon_languages.py
 ```
-*Legge dinamicamente tutte le lingue del franchise da `lib/i18n/languages.json`, aggiunge le colonne mancanti (`name_fr`, `name_ja`, ecc.) tramite `ALTER TABLE` e riempie i nomi dai JSON offline di PokeAPI.*
+*Legge dinamicamente le lingue del franchise da `lib/i18n/languages.json`, altera `pokedex.sqlite` con colonne di lingua mancanti (`name_fr`, `name_ja`, ecc.) e popola i nomi localizzati da PokeAPI.*
 
-### Passaggio 4: Arricchire gli alberi di sviluppo
+### Passaggio 4: arricchisci le catene evolutive
 ```bash
 python tool/data_pipeline/update_evolutions_db.py
 ```
-*Calcola alberi di sviluppo, ramificazioni e trigger.*
 
-### Passo 5: Inserire cappelli, cosplay e scambi
+### Passaggio 5: Inserimento di serrature e scambi
 ```bash
 python tool/data_pipeline/update_cap_locks_and_trades.py
 ```
-*Inserisce Pikachu con cappello, forme cosplay e scambi in `assets/db/pokedex.sqlite` e `database/pokedex.sqlite`.*
 
-### Passaggio 6: Creare indici, ottimizzare e VACUUM
+### Passaggio 6: crea indici di copertura e ottimizza
 ```bash
 python tool/data_pipeline/optimize_databases.py
 ```
-*Crea indici di copertura, esegue `ANALYZE`, `PRAGMA optimize;` e `VACUUM`.*
 
 ---
 
-## 6. Panoramica delle tabelle in `pokedex.sqlite`
+## 6. Panoramica dello schema del database (`pokedex.sqlite`)
 
-| Tabella | Descrizione | Indici importanti |
+| Tabella | Descrizione | Indici chiave |
 |---|---|---|
-| `Pokemon` | Dati di base per tutti gli oltre 1.025 Pokémon, incluse 10 colonne della lingua del franchise (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | "CHIAVE PRIMARIA (id)" |
-| `forme` | Forme alternative, Mega, G-Max, Regionale | `idx_forms_poke (pokemon_id)` |
-| `dex_orders` | Ordini Pokédex regionali | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
-| `dex_speciali` | Dex speciali (ad es. Leggendari, Ultracreature) | `idx_special_dexes_poke_dex (id_pokemon, nome_dex)` |
-| `pokemon_mosse` | Insiemi di apprendimento di attacco di tutte le versioni | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
+| `pokemon` | Dati principali sulle specie per oltre 1.025 Pokémon, incluse 10 colonne linguistiche del franchise (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | `PRIMARY KEY (id)` |
+| `forms` | Forme alternative, regionali, mega, G-Max | `idx_forms_poke (pokemon_id)` |
+| `dex_orders` | Mappature degli ordini del Pokédex regionale | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
+| `special_dexes` | Raggruppamenti speciali (Leggendari, Ultracreature, ecc.) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
+| `pokemon_moves` | Set di apprendimento completi nei gruppi di versioni | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
 | `pokemon_abilities` | Abilità e abilità nascoste | `idx_pokemon_abilities_poke (pokemon_id)` |
-| `incontri` | Luoghi e tipi di incontro | `idx_encounters_poke (pokemon_id, version_group)` |
-| `evoluzione` | Alberi di sviluppo completi | `CHIAVE PRIMARIA (id_specie)` |
-| `nastri` | Nastri di tutte le generazioni | "CHIAVE PRIMARIA (id)" |
-| "segna" | Personaggi di tutte le edizioni | "CHIAVE PRIMARIA (id)" |
-| `lucchetti_lucenti` | Tutte le serrature lucenti (globale ed edizione) | `CHIAVE PRIMARIA (id_pokemon, nome_modulo, versione_gioco)` |
-| `palle_legali` | Poké Ball legali per Pokémon ed edizione | `idx_legal_balls_poke (pokemon_id, gen)` |
+| `encounters` | Incontri nel gioco e tipi di posizione | `idx_encounters_poke (pokemon_id, version_group)` |
+| `evolutions` | Catene evolutive ricorsive | `PRIMARY KEY (species_id)` |
+| `ribbons` | Nastri di tutte le generazioni | `PRIMARY KEY (id)` |
+| `marks` | Segni attraverso tutte le generazioni | `PRIMARY KEY (id)` |
+| `shiny_locks` | Ciocche lucide granulari per gioco e forma | `PRIMARY KEY (pokemon_id, form_name, game_version)` |
+| `legal_balls` | Matrice Pokéball legale per generazione | `idx_legal_balls_poke (pokemon_id, gen)` |
 
 ---
 
-## 7. Verifica e assicurazione della qualità
+## 7. Verifica e garanzia di qualità
 
-Dopo ogni esecuzione della pipeline, bisogna assicurarsi che il database generato sia completo e privo di errori:
+Dopo aver eseguito la pipeline, assicurati che il database generato soddisfi tutte le invarianti del test:
 
 ```powershell
-# 1. Datenbank-spezifische Tests ausführen
 flutter test test/database/
 flutter test test/db/
-
-# 2. Shiny-Lock Tests ausführen
 flutter test test/services/shiny_lock_service_test.dart
-flutter test test/screens/pokemon_info/shiny_lock_ui_test.dart
-
-# 3. Fangraten- & Matching-Ball Tests
 flutter test test/screens/pokemon_info/catch_rate_calculator_test.dart
 ```
 
 ---
 
-## 8. Convenzioni di percorso e di sviluppo
+## 8. Convenzioni di Percorso e di Codifica
 
-Tutti gli script in questa directory utilizzano la risoluzione dinamica e relativa dei percorsi:
+Tutti gli script della pipeline utilizzano la risoluzione dei percorsi relativi tramite `pathlib.Path`:
 ```python
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BASE_DIR.parent.parent
 ```
-- Mai scrivere hardcoded percorsi assoluti del sistema operativo.
-- Non collocare file JSON temporanei in `assets/data/`; tutti i dati statici devono andare direttamente nel database relazionale SQLite `assets/db/pokedex.sqlite`.
+- Non codificare mai percorsi di sistema assoluti.
+- Tutti i dati di riferimento statici devono risiedere in `assets/db/pokedex.sqlite`.

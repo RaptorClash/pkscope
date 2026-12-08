@@ -4,15 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pokevault/screens/home/home_screen.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/widgets/tutorial/rotom_update_welcome_dialog.dart';
-import 'package:pokevault/widgets/tutorial/tutorial_overlay.dart';
+import 'package:pkscope/screens/home/home_screen.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/widgets/tutorial/rotom_update_welcome_dialog.dart';
+import 'package:pkscope/widgets/tutorial/tutorial_overlay.dart';
 
 class MockDexProvider extends Mock implements DexProvider {}
 

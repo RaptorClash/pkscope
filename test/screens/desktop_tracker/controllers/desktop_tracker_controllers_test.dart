@@ -2,15 +2,15 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/screens/desktop_tracker/controllers/desktop_tracker_dex_controller.dart';
-import 'package:pokevault/screens/desktop_tracker/controllers/desktop_tracker_zones_controller.dart';
-import 'package:pokevault/services/desktop_tracker/screen_region.dart';
-import 'package:pokevault/services/desktop_tracker/window_detector.dart';
-import 'package:pokevault/services/scanner_core/models/scanner_event.dart';
-import 'package:pokevault/services/scanner_core/models/scanner_settings.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/screens/desktop_tracker/controllers/desktop_tracker_dex_controller.dart';
+import 'package:pkscope/screens/desktop_tracker/controllers/desktop_tracker_zones_controller.dart';
+import 'package:pkscope/services/desktop_tracker/screen_region.dart';
+import 'package:pkscope/services/desktop_tracker/window_detector.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_event.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_settings.dart';
 
 class _MockDexProvider extends Mock implements DexProvider {}
 

@@ -2,8 +2,8 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:pokevault/screens/dex/dex_list_view.dart';
-import 'package:pokevault/screens/pokemon_info/pokemon_info_screen.dart';
+import 'package:pkscope/screens/dex/dex_list_view.dart';
+import 'package:pkscope/screens/pokemon_info/pokemon_info_screen.dart';
 import '../../e2e/helpers/e2e_test_helper.dart';
 
 void main() {

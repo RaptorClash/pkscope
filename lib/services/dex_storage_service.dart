@@ -61,7 +61,7 @@ class DexStorageService {
 
       final String dateString = DateTime.now().toIso8601String().split('T')[0];
       final String timestamp = DateTime.now().millisecondsSinceEpoch.toString();
-      final String fileName = 'pokevault_backup_${dateString}_$timestamp.json';
+      final String fileName = 'pkscope_backup_${dateString}_$timestamp.json';
 
       await _writeOrShareJson(
         jsonString,
@@ -102,7 +102,7 @@ class DexStorageService {
     final String jsonString = await compute(_encodeJsonTask, exportData);
     final String dateString = DateTime.now().toIso8601String().split('T')[0];
     final String timestamp = DateTime.now().millisecondsSinceEpoch.toString();
-    final String fileName = 'pokevault_backup_${dateString}_$timestamp.json';
+    final String fileName = 'pkscope_backup_${dateString}_$timestamp.json';
 
     if (saveOverride != null) {
       return saveOverride(fileName, jsonString);
@@ -148,7 +148,7 @@ class DexStorageService {
 
     final String dateString = DateTime.now().toIso8601String().split('T')[0];
     final String timestamp = DateTime.now().millisecondsSinceEpoch.toString();
-    final String fileName = 'pokevault_user_data_${dateString}_$timestamp.sqlite';
+    final String fileName = 'pkscope_user_data_${dateString}_$timestamp.sqlite';
 
     if (checkpointOverride != null) {
       await checkpointOverride();
@@ -169,7 +169,7 @@ class DexStorageService {
 
     final tempSnapshotPath = p.join(
       Directory.systemTemp.path,
-      'pokevault_snapshot_${DateTime.now().microsecondsSinceEpoch}.sqlite',
+      'pkscope_snapshot_${DateTime.now().microsecondsSinceEpoch}.sqlite',
     );
     try {
       final snapshotOk = await DatabaseService.instance
@@ -225,7 +225,7 @@ class DexStorageService {
   }
 
   /// Opens a file picker for a `.sqlite` / `.db` backup, validates its format
-  /// and PokéVault schema, and replaces the local `user_data.sqlite` safely.
+  /// and PKScope schema, and replaces the local `user_data.sqlite` safely.
   ///
   /// Returns the selected file name/path, or `null` if cancelled.
   static Future<String?> importRawSqliteDatabase({
@@ -261,7 +261,7 @@ class DexStorageService {
         final bytes = await picked.readAsBytes();
         tempPickedCopyPath = p.join(
           Directory.systemTemp.path,
-          'pokevault_import_${DateTime.now().microsecondsSinceEpoch}.sqlite',
+          'pkscope_import_${DateTime.now().microsecondsSinceEpoch}.sqlite',
         );
         await File(tempPickedCopyPath).writeAsBytes(bytes, flush: true);
         sourcePath = tempPickedCopyPath;
@@ -418,17 +418,17 @@ class DexStorageService {
   static String _resolveBundlePrefix(DexBundleExportData bundle) {
     final rootItems = bundle.structure['root'] ?? const <String>[];
     if (bundle.folders.isEmpty && bundle.dexes.length == 1) {
-      return 'pokevault_dex_${_sanitizeFilenamePart(bundle.dexes.first.title)}';
+      return 'pkscope_dex_${_sanitizeFilenamePart(bundle.dexes.first.title)}';
     }
     if (rootItems.length == 1 && rootItems.first.startsWith('folder_')) {
       final rootFolder = bundle.folders
           .where((f) => f.id == rootItems.first)
           .firstOrNull;
       if (rootFolder != null) {
-        return 'pokevault_folder_${_sanitizeFilenamePart(rootFolder.title)}';
+        return 'pkscope_folder_${_sanitizeFilenamePart(rootFolder.title)}';
       }
     }
-    return 'pokevault_dexes_${bundle.dexes.length}';
+    return 'pkscope_dexes_${bundle.dexes.length}';
   }
 
   static String _sanitizeFilenamePart(String input) {
@@ -633,7 +633,7 @@ class DexStorageService {
     }
   }
 
-  /// Normalizes any supported PokéVault JSON export (`dex_bundle`, legacy full backup,
+  /// Normalizes any supported PKScope JSON export (`dex_bundle`, legacy full backup,
   /// single raw [UserDex] JSON, or Cloud-Sync v2 JSON) into a [ParsedDexImportBundle].
   ///
   /// Returns `null` when [raw] does not contain any valid Dexes.

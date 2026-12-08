@@ -1,11 +1,11 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/services/dex_storage_service.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/models/shiny_hunt.dart';
-import 'package:pokevault/models/user_dex.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/services/dex_storage_service.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/models/shiny_hunt.dart';
+import 'package:pkscope/models/user_dex.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -115,7 +115,7 @@ void main() {
     // Verify backup file exists in downloads
     final backupFiles = tempDir
         .listSync()
-        .where((f) => f.path.contains('pokevault_backup_') && f.path.endsWith('.json'))
+        .where((f) => f.path.contains('pkscope_backup_') && f.path.endsWith('.json'))
         .toList();
     expect(backupFiles.isNotEmpty, isTrue);
 

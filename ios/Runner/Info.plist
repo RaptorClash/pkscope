@@ -7,7 +7,7 @@
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
 		<key>CFBundleDisplayName</key>
-	<string>PokeVault</string>
+	<string>PKScope</string>
 		<key>CFBundleExecutable</key>
 		<string>$(EXECUTABLE_NAME)</string>
 		<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 		<key>CFBundleInfoDictionaryVersion</key>
 		<string>6.0</string>
 		<key>CFBundleName</key>
-	<string>PokeVault</string>
+	<string>PKScope</string>
 		<key>CFBundlePackageType</key>
 		<string>APPL</string>
 		<key>CFBundleShortVersionString</key>
@@ -69,8 +69,8 @@
 		<key>UIStatusBarHidden</key>
 		<false/>
 		<key>NSCameraUsageDescription</key>
-		<string>PokeVault uses the camera to scan Pokemon battles, catches, and evolutions from your console screen.</string>
+		<string>PKScope uses the camera to scan Pokemon battles, catches, and evolutions from your console screen.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>PokeVault accesses your photo library to scan Pokemon screenshots or photos.</string>
+		<string>PKScope accesses your photo library to scan Pokemon screenshots or photos.</string>
 	</dict>
 </plist>

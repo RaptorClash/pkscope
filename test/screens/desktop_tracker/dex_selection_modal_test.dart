@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/screens/desktop_tracker/widgets/dex_selection_modal.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/screens/desktop_tracker/widgets/dex_selection_modal.dart';
 
 void main() {
   group('DexSelectionModal Widget Tests (TDD)', () {

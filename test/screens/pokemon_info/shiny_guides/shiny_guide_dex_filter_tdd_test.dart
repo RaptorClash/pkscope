@@ -12,14 +12,14 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 // ignore: depend_on_referenced_packages
 import 'package:wakelock_plus_platform_interface/wakelock_plus_platform_interface.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/shiny_hunt.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/shiny_hunt_provider.dart';
-import 'package:pokevault/screens/pokemon_info/shiny_guide_widget.dart';
-import 'package:pokevault/screens/shiny_hunt/dialogs/create_edit_hunt_dialog.dart';
-import 'package:pokevault/services/database_service.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/shiny_hunt.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/shiny_hunt_provider.dart';
+import 'package:pkscope/screens/pokemon_info/shiny_guide_widget.dart';
+import 'package:pkscope/screens/shiny_hunt/dialogs/create_edit_hunt_dialog.dart';
+import 'package:pkscope/services/database_service.dart';
 import '../../../e2e/helpers/e2e_test_helper.dart';
 
 class _MockPathProviderPlatform extends Fake

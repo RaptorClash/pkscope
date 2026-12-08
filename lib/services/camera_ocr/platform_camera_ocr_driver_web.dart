@@ -74,7 +74,7 @@ class WebTesseractOcrDriver
     _preprocessProfile = profile;
   }
 
-  /// Maps PokéVault / BCP-47 language codes to Tesseract traineddata identifiers.
+  /// Maps PKScope / BCP-47 language codes to Tesseract traineddata identifiers.
   static String mapLanguageToTesseract(String? languageTag) {
     final norm = (languageTag ?? '').trim().toLowerCase();
     if (norm.startsWith('de')) return 'deu';

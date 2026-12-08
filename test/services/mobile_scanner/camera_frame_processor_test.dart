@@ -1,10 +1,10 @@
 import 'dart:typed_data';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/services/desktop_tracker/desktop_capture_driver.dart';
-import 'package:pokevault/services/mobile_scanner/camera_frame_processor.dart';
-import 'package:pokevault/services/mobile_scanner/camera_scan_region.dart';
-import 'package:pokevault/services/scanner_core/models/scanner_settings.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
+import 'package:pkscope/services/mobile_scanner/camera_frame_processor.dart';
+import 'package:pkscope/services/mobile_scanner/camera_scan_region.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_settings.dart';
 
 void main() {
   group('CameraFrameProcessor Tests (TDD & Adversarial)', () {

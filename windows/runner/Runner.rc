@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "RaptorClash" "\0"
-            VALUE "FileDescription", "PokéVault" "\0"
+            VALUE "FileDescription", "PKScope" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "com.raptorclash.pokevault" "\0"
+            VALUE "InternalName", "com.raptorclash.pkscope" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 RaptorClash. All rights reserved." "\0"
-            VALUE "OriginalFilename", "PokeVault.exe" "\0"
-            VALUE "ProductName", "PokéVault" "\0"
+            VALUE "OriginalFilename", "PKScope.exe" "\0"
+            VALUE "ProductName", "PKScope" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/main.dart';
+import 'package:pkscope/main.dart';
 
 void main() {
   group('Global Desktop Shortcuts & Focus Tests', () {

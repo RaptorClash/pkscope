@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/screens/mobile_scanner/widgets/mobile_camera_pip_overlay.dart';
-import 'package:pokevault/services/mobile_scanner/camera_scan_region.dart';
-import 'package:pokevault/services/mobile_scanner/mobile_camera_source.dart';
-import 'package:pokevault/services/mobile_scanner/mobile_camera_tracker_service.dart';
-import 'package:pokevault/services/mobile_scanner/mobile_ocr_driver.dart';
-import 'package:pokevault/services/scanner_core/engine/ocr_detection_engine.dart';
-import 'package:pokevault/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
-import 'package:pokevault/services/scanner_core/models/scanner_event.dart';
-import 'package:pokevault/services/scanner_core/scanner_coordinator.dart';
+import 'package:pkscope/screens/mobile_scanner/widgets/mobile_camera_pip_overlay.dart';
+import 'package:pkscope/services/mobile_scanner/camera_scan_region.dart';
+import 'package:pkscope/services/mobile_scanner/mobile_camera_source.dart';
+import 'package:pkscope/services/mobile_scanner/mobile_camera_tracker_service.dart';
+import 'package:pkscope/services/mobile_scanner/mobile_ocr_driver.dart';
+import 'package:pkscope/services/scanner_core/engine/ocr_detection_engine.dart';
+import 'package:pkscope/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_event.dart';
+import 'package:pkscope/services/scanner_core/scanner_coordinator.dart';
 
 void main() {
   group('MobileCameraPipOverlay Widget Tests (TDD)', () {

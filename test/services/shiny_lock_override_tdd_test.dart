@@ -9,21 +9,21 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/models/dex_view_models.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
-import 'package:pokevault/screens/dex/dex_box_view.dart';
-import 'package:pokevault/screens/dex/dex_list_view.dart';
-import 'package:pokevault/screens/dex/widgets/box_view/dex_box_slot_item.dart';
-import 'package:pokevault/screens/pokemon_info/widgets/pokemon_info_widgets.dart';
-import 'package:pokevault/screens/settings/widgets/misc_settings_cards.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/services/shiny_lock_service.dart';
-import 'package:pokevault/utils/dex_logic_helper.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/screens/dex/dex_box_view.dart';
+import 'package:pkscope/screens/dex/dex_list_view.dart';
+import 'package:pkscope/screens/dex/widgets/box_view/dex_box_slot_item.dart';
+import 'package:pkscope/screens/pokemon_info/widgets/pokemon_info_widgets.dart';
+import 'package:pkscope/screens/settings/widgets/misc_settings_cards.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/services/shiny_lock_service.dart';
+import 'package:pkscope/utils/dex_logic_helper.dart';
 
 class _MockPathProviderPlatform extends Fake
     with MockPlatformInterfaceMixin

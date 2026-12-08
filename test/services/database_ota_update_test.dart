@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:pokevault/services/database_path_helper.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault_core/pokevault_core.dart';
+import 'package:pkscope/services/database_path_helper.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope_core/pkscope_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 

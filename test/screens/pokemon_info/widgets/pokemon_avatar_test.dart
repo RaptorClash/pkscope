@@ -4,11 +4,11 @@ import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/screens/pokemon_info/widgets/pokemon_avatar.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/screens/pokemon_info/widgets/pokemon_avatar.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 
 class MockDexProvider extends Mock implements DexProvider {}
 

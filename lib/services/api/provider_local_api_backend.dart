@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:pokevault_core/pokevault_core.dart';
+import 'package:pkscope_core/pkscope_core.dart';
 import 'package:uuid/uuid.dart';
 import '../../providers/dex_provider.dart';
 import '../../providers/settings_provider.dart';

@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pokevault/services/desktop_tracker/screen_region.dart';
-import 'package:pokevault/services/scanner_core/models/scanner_event.dart';
-import 'package:pokevault/services/scanner_core/models/scanner_settings.dart';
-import 'package:pokevault/services/scanner_core/scanner_persistence_service.dart';
+import 'package:pkscope/services/desktop_tracker/screen_region.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_event.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_settings.dart';
+import 'package:pkscope/services/scanner_core/scanner_persistence_service.dart';
 
 void main() {
   group('ScannerModels & ScannerSettings Tests (TDD)', () {

@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/services/desktop_tracker/desktop_capture_driver.dart';
-import 'package:pokevault/services/desktop_tracker/desktop_ocr_driver.dart';
-import 'package:pokevault/services/mobile_scanner/camera_scan_region.dart';
-import 'package:pokevault/services/mobile_scanner/mobile_camera_source.dart';
-import 'package:pokevault/services/scanner_core/source/scanner_source.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_ocr_driver.dart';
+import 'package:pkscope/services/mobile_scanner/camera_scan_region.dart';
+import 'package:pkscope/services/mobile_scanner/mobile_camera_source.dart';
+import 'package:pkscope/services/scanner_core/source/scanner_source.dart';
 
 class _FakeRegionOcrDriver implements DisposableOcrDriver {
   final List<CapturedFrame> seenFrames = [];

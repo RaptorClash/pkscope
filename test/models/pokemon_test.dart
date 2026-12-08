@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/pokemon.dart';
+import 'package:pkscope/models/pokemon.dart';
 
 void main() {
   group('Pokemon Model Tests', () {

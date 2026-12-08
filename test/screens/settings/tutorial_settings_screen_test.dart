@@ -5,26 +5,26 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
-import 'package:pokevault/screens/settings/tutorial_settings_screen.dart';
-import 'package:pokevault/widgets/tutorial/chapter_demo_dialog.dart';
-import 'package:pokevault/models/tutorial_step.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/screens/settings/tutorial_settings_screen.dart';
+import 'package:pkscope/widgets/tutorial/chapter_demo_dialog.dart';
+import 'package:pkscope/models/tutorial_step.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/ribbon.dart';
-import 'package:pokevault/models/shiny_hunt.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/providers/shiny_hunt_provider.dart';
-import 'package:pokevault/screens/dex/dex_screen.dart';
-import 'package:pokevault/screens/home/create_dex_bottom_sheet.dart';
-import 'package:pokevault/screens/shiny_hunt/multi_hunt_dashboard_screen.dart';
-import 'package:pokevault/screens/shiny_hunt/shiny_hunts_hub_screen.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/utils/tracker_platform_helper.dart';
-import 'package:pokevault/widgets/tutorial/tutorial_overlay.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/ribbon.dart';
+import 'package:pkscope/models/shiny_hunt.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/providers/shiny_hunt_provider.dart';
+import 'package:pkscope/screens/dex/dex_screen.dart';
+import 'package:pkscope/screens/home/create_dex_bottom_sheet.dart';
+import 'package:pkscope/screens/shiny_hunt/multi_hunt_dashboard_screen.dart';
+import 'package:pkscope/screens/shiny_hunt/shiny_hunts_hub_screen.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/utils/tracker_platform_helper.dart';
+import 'package:pkscope/widgets/tutorial/tutorial_overlay.dart';
 
 class MockDexProviderForTest extends ChangeNotifier implements DexProvider {
   @override

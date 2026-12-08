@@ -1,5 +1,5 @@
-name: pokevault
-description: "A new Flutter project."
+name: pkscope
+description: "PKScope — Cross-platform Pokémon Living Dex, Live OCR Scanner, Shiny Hunt Tracker & CLI/TUI Suite."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -22,9 +22,9 @@ environment:
   sdk: ^3.12.2
 
 workspace:
-  - packages/pokevault_core
-  - packages/pokevault_cli
-  - packages/pokevault_tui
+  - packages/pkscope_core
+  - packages/pkscope_cli
+  - packages/pkscope_tui
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -33,7 +33,7 @@ workspace:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
-  pokevault_core: any
+  pkscope_core: any
   flutter:
     sdk: flutter
   flutter_localizations:

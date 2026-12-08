@@ -1,15 +1,15 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:pokevault/services/camera_ocr/platform_camera_ocr_driver.dart';
-import 'package:pokevault/services/camera_ocr/platform_camera_ocr_driver_io.dart';
-import 'package:pokevault/services/camera_ocr/platform_camera_ocr_driver_web.dart'
+import 'package:pkscope/services/camera_ocr/platform_camera_ocr_driver.dart';
+import 'package:pkscope/services/camera_ocr/platform_camera_ocr_driver_io.dart';
+import 'package:pkscope/services/camera_ocr/platform_camera_ocr_driver_web.dart'
     hide createPlatformCameraOcrDriver;
-import 'package:pokevault/services/desktop_tracker/desktop_capture_driver.dart';
-import 'package:pokevault/services/desktop_tracker/desktop_ocr_driver.dart';
-import 'package:pokevault/services/desktop_tracker/windows_desktop_bridge.dart';
-import 'package:pokevault/services/mobile_scanner/mobile_ocr_driver.dart';
-import 'package:pokevault/services/scanner_core/models/scanner_settings.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_ocr_driver.dart';
+import 'package:pkscope/services/desktop_tracker/windows_desktop_bridge.dart';
+import 'package:pkscope/services/mobile_scanner/mobile_ocr_driver.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_settings.dart';
 
 class _MockDesktopBridge extends Mock implements DesktopPlatformBridge {}
 

@@ -1,9 +1,9 @@
 import 'dart:isolate';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pokevault/utils/isolate_translator.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/providers/settings_provider.dart';
+import 'package:pkscope/utils/isolate_translator.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/providers/settings_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

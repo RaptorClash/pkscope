@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:pokevault_core/pokevault_core.dart'
+import 'package:pkscope_core/pkscope_core.dart'
     show CloudSyncDao, DatabaseUpdateService;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../database_service.dart';

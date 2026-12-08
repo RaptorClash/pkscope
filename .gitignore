@@ -63,5 +63,6 @@ AGENTS.md
 
 # Data Pipeline Cache & Python Bytecode
 tool/data_pipeline/cache/
-tool/data_pipeline/**/__pycache__/
-tool/data_pipeline/**/*.pyc
+**/__pycache__/
+__pycache__/
+*.pyc

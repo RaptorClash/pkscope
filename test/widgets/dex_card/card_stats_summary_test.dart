@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/dex_card_models.dart';
-import 'package:pokevault/models/dex_progress_models.dart';
-import 'package:pokevault/widgets/dex_card/widgets/card_painter_renderer.dart';
-import 'package:pokevault/widgets/dex_card/widgets/card_stats_summary.dart';
+import 'package:pkscope/models/dex_card_models.dart';
+import 'package:pkscope/models/dex_progress_models.dart';
+import 'package:pkscope/widgets/dex_card/widgets/card_painter_renderer.dart';
+import 'package:pkscope/widgets/dex_card/widgets/card_stats_summary.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

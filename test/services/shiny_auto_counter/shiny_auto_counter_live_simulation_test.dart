@@ -9,23 +9,23 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:pokevault/models/shiny_hunt.dart';
-import 'package:pokevault/providers/shiny_hunt_provider.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/services/desktop_tracker/desktop_capture_driver.dart';
-import 'package:pokevault/services/desktop_tracker/desktop_ocr_driver.dart';
-import 'package:pokevault/services/desktop_tracker/desktop_tracker_service.dart';
-import 'package:pokevault/services/desktop_tracker/desktop_window_source.dart';
-import 'package:pokevault/services/scanner_core/engine/ocr_detection_engine.dart';
-import 'package:pokevault/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
-import 'package:pokevault/services/scanner_core/feedback/scanner_feedback.dart';
-import 'package:pokevault/services/scanner_core/media/frame_transition_detector.dart';
-import 'package:pokevault/services/scanner_core/models/scanner_event.dart';
-import 'package:pokevault/services/scanner_core/scanner_coordinator.dart';
-import 'package:pokevault/services/scanner_core/source/scanner_source.dart';
-import 'package:pokevault/services/shiny_auto_counter/shiny_auto_counter_config.dart';
-import 'package:pokevault/services/shiny_auto_counter/shiny_auto_counter_service.dart';
-import 'package:pokevault/services/shiny_auto_counter/shiny_slot_state_machine.dart';
+import 'package:pkscope/models/shiny_hunt.dart';
+import 'package:pkscope/providers/shiny_hunt_provider.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_ocr_driver.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_tracker_service.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_window_source.dart';
+import 'package:pkscope/services/scanner_core/engine/ocr_detection_engine.dart';
+import 'package:pkscope/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
+import 'package:pkscope/services/scanner_core/feedback/scanner_feedback.dart';
+import 'package:pkscope/services/scanner_core/media/frame_transition_detector.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_event.dart';
+import 'package:pkscope/services/scanner_core/scanner_coordinator.dart';
+import 'package:pkscope/services/scanner_core/source/scanner_source.dart';
+import 'package:pkscope/services/shiny_auto_counter/shiny_auto_counter_config.dart';
+import 'package:pkscope/services/shiny_auto_counter/shiny_auto_counter_service.dart';
+import 'package:pkscope/services/shiny_auto_counter/shiny_slot_state_machine.dart';
 
 class _SimPathProvider extends Fake
     with MockPlatformInterfaceMixin

@@ -1,14 +1,14 @@
-# PokéVault Database Generation Pipeline (`tool/data_pipeline/`)
+# PKScope Database Generation Pipeline (`tool/data_pipeline/`)
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](locales/README.de.md) | **[🇬🇧 English](README.md)** | [🇫🇷 Français](locales/README.fr.md) | [🇪🇸 Español](locales/README.es.md) | [🇮🇹 Italiano](locales/README.it.md) | [🇯🇵 日本語](locales/README.ja.md) | [🇰🇷 한국어](locales/README.ko.md) | [🇨🇳 简体中文](locales/README.zh-hans.md) | [🇹🇼 繁體中文](locales/README.zh-hant.md) | [🇵🇹 Português](locales/README.pt.md) | [🇳🇱 Nederlands](locales/README.nl.md) | [🇵🇱 Polski](locales/README.pl.md) | [🇷🇺 Русский](locales/README.ru.md)
 
-This directory contains the complete offline data pipeline to generate and optimize the SQLite reference database `assets/db/pokedex.sqlite` for PokéVault.
+This directory contains the complete offline data pipeline to generate and optimize the SQLite reference database `assets/db/pokedex.sqlite` for PKScope.
 
 ---
 
 ## 1. Overview & Objectives
 
-PokéVault operates on an **Offline-First** philosophy. All static franchise data (base stats, alternative forms, catch rates, ribbons, move learnsets, encounters, shiny locks, multi-lingual species names, and matching balls) are pre-aggregated into an optimized SQLite database at build time and shipped with the app.
+PKScope operates on an **Offline-First** philosophy. All static franchise data (base stats, alternative forms, catch rates, ribbons, move learnsets, encounters, shiny locks, multi-lingual species names, and matching balls) are pre-aggregated into an optimized SQLite database at build time and shipped with the app.
 
 This eliminates runtime network latency, protects against API downtime or breaking upstream changes, and allows full app functionality without an internet connection.
 

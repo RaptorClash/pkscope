@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/utils/isolate_translator.dart';
+import 'package:pkscope/utils/isolate_translator.dart';
 
 void main() {
   group('IsolateTranslator - Constructor & Locale Initialization', () {

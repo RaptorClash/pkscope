@@ -6,11 +6,11 @@ import 'web_tesseract_js_bridge_stub.dart';
 export 'web_tesseract_js_bridge_stub.dart'
     show WebTesseractDelegate, WebTesseractResult;
 
-@JS('pokevaultWebOcr')
-external _JsPokevaultWebOcr? get _jsPokevaultWebOcr;
+@JS('pkscopeWebOcr')
+external _JsPkscopeWebOcr? get _jsPkscopeWebOcr;
 
 @JS()
-extension type _JsPokevaultWebOcr(JSObject _) implements JSObject {
+extension type _JsPkscopeWebOcr(JSObject _) implements JSObject {
   external JSPromise<_JsWebOcrResult> recognizeRgba(
     JSUint8Array rgbaBytes,
     int width,
@@ -41,11 +41,11 @@ class _BrowserWebTesseractDelegate implements WebTesseractDelegate {
     required int height,
     required String tesseractLang,
   }) async {
-    final bridge = _jsPokevaultWebOcr;
+    final bridge = _jsPkscopeWebOcr;
     if (bridge == null) {
       return const WebTesseractResult(
         cacheSource: WebOcrCacheSource.error,
-        error: 'window.pokevaultWebOcr ist nicht initialisiert.',
+        error: 'window.pkscopeWebOcr ist nicht initialisiert.',
       );
     }
 
@@ -80,7 +80,7 @@ class _BrowserWebTesseractDelegate implements WebTesseractDelegate {
 
   @override
   Future<void> dispose() async {
-    final bridge = _jsPokevaultWebOcr;
+    final bridge = _jsPkscopeWebOcr;
     if (bridge == null) return;
     try {
       await bridge.dispose().toDart;

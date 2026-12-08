@@ -5,15 +5,15 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/screens/pokemon_info/shiny_guides/gen6_shiny_guide.dart';
-import 'package:pokevault/screens/pokemon_info/shiny_guides/gen7_shiny_guide.dart';
-import 'package:pokevault/screens/pokemon_info/shiny_guides/gen7_5_shiny_guide.dart';
-import 'package:pokevault/screens/pokemon_info/shiny_guides/gen8_shiny_guide.dart';
-import 'package:pokevault/screens/pokemon_info/shiny_guides/gen8_5_shiny_guide.dart';
-import 'package:pokevault/screens/pokemon_info/shiny_guides/gen9_shiny_guide.dart';
-import 'package:pokevault/screens/pokemon_info/shiny_guides/gen9_5_shiny_guide.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/screens/pokemon_info/shiny_guides/gen6_shiny_guide.dart';
+import 'package:pkscope/screens/pokemon_info/shiny_guides/gen7_shiny_guide.dart';
+import 'package:pkscope/screens/pokemon_info/shiny_guides/gen7_5_shiny_guide.dart';
+import 'package:pkscope/screens/pokemon_info/shiny_guides/gen8_shiny_guide.dart';
+import 'package:pkscope/screens/pokemon_info/shiny_guides/gen8_5_shiny_guide.dart';
+import 'package:pkscope/screens/pokemon_info/shiny_guides/gen9_shiny_guide.dart';
+import 'package:pkscope/screens/pokemon_info/shiny_guides/gen9_5_shiny_guide.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 import '../../../e2e/helpers/e2e_test_helper.dart';
 
 class MockPathProviderPlatform extends Fake

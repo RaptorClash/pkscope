@@ -1,10 +1,10 @@
-# 🔴 PokéVault
+# 🟣PKScope
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](README.de.md) | [🇬🇧 English](../README.md) | **[🇫🇷 Français](README.fr.md)** | [🇪🇸 Español](README.es.md) | [🇮🇹 Italiano](README.it.md) | [🇯🇵 日本語](README.ja.md) | [🇰🇷 한국어](README.ko.md) | [🇨🇳 简体中文](README.zh-hans.md) | [🇹🇼 繁體中文](README.zh-hant.md) | [🇵🇹 Português](README.pt.md) | [🇳🇱 Nederlands](README.nl.md) | [🇵🇱 Polski](README.pl.md) | [🇷🇺 Русский](README.ru.md)
 
-**PokéVault** est une application compagnon complète et entièrement personnalisable pour les Dresseurs de Pokémon, les Collectionneurs et les Chasseurs de Shiny, développée avec Flutter. Que vous visiez un Dex Régional, un Dex National, un Dex de Formes ou un Dex Shiny – PokéVault vous aide à suivre vos progrès facilement et fournit l'ensemble d'outils ultime pour vos chasses aux shiny.
+**PKScope** (anciennement *PokéVault*) est un premier tracker hors ligne pour Pokédex, Living Dex et Shiny Hunt, construit avec Flutter et Dart pour Android, Windows, Linux et Web, ainsi qu'une CLI native et une interface utilisateur de terminal.
 
-[![CI Quality Gate](https://github.com/RaptorClash/pokevault/actions/workflows/ci.yml/badge.svg)](https://github.com/RaptorClash/pokevault/actions/workflows/ci.yml)
+[![CI Quality Gate](https://github.com/RaptorClash/pkscope/actions/workflows/ci.yml/badge.svg)](https://github.com/RaptorClash/pkscope/actions/workflows/ci.yml)
 ![Flutter](https://img.shields.io/badge/Made%20with-Flutter-02569B?logo=flutter)
 ![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart)
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20Linux%20%7C%20Web-lightgrey)
@@ -12,87 +12,97 @@
 
 ## ✨ Fonctionnalités
 
-* **Gestion de Dex multiples :** Créez autant de trackers que nécessaire pour différents jeux, générations ou défis personnalisés.
-* **Suivi approfondi des formulaires :** Prise en charge complète des formulaires régionaux, Mega Evolutions, Gigantamax et des formulaires spéciaux (Alcremie, Vivillon, Unown, etc.).
-* **PC Box & List Views :** Visualisez vos Pokémon dans une grille "PC Box" classique à 30 emplacements ou dans une vue détaillée, vue de liste consultable par glisser-déposer transparent.
-* **Shiny Tracking & Hunt Counter :** Suivez les Pokémon normaux et brillants séparément. Compteur Shiny Hunt intégré avec calcul des cotes en temps réel, préréglages de méthode, enregistrement des phases et minuterie avec détection de pause AFK.
-* **🎖️ Cartes de complétion Dex :** Concevez, personnalisez et exportez des cartes de complétion haute résolution et des mosaïques d'illustrations pour célébrer et partager vos réalisations Dex.
-* **Balles de correspondance légales :** Obtenez des recommandations organisées par la communauté pour les meilleures Poké Balls (balles de correspondance) pour les deux. variations normales et brillantes !
-* **📊 Calculateur avancé du taux de capture :** Calculs précis du taux de capture couvrant chaque génération, y compris des mécanismes spéciaux pour *Pokémon Legends : Arceus* et *Pokémon Legends : Z-A*.
-* **🧬 Shiny Breeding & Path Calculator :** Calcule les chaînes de reproduction en plusieurs étapes (y compris Idem et Bébé Pokémon) et affiche une probabilité précise cotes.
-* **📖 Guides complets de chasse Shiny :** Instructions étape par étape pour les méthodes spécifiques à une génération (par exemple, Poké Radar, DexNav, Recettes de sandwich).
-* **🎮 Guide des raccourcis et des gestes dans l'application :** Guide dédié dans les paramètres affichant les raccourcis clavier, les commandes de la souris et les gestes tactiles adaptés à la plate-forme.
-* **☁️ Cloud Sync et hors ligne d'abord :** 100 % hors ligne avec une base de données SQLite locale robuste. Sauvegarde et restauration transparentes en option via votre Google Drive personnel avec résilience de fusion de correctifs au niveau du champ.
-* **Personnalisation complète :** Prend en charge le mode sombre/clair et les couleurs d'accent et d'arrière-plan personnalisées.
-* **Multilingue :** Entièrement disponible en 13 langues (interface utilisateur via Slang). Propose une sélection indépendante de la langue de la franchise Pokémon (par exemple, une interface utilisateur allemande avec des noms de Pokémon anglais ou japonais) dans 9 langues officielles de la franchise dans « pokedex.sqlite ».
+* **Gestion des Pokédex et Living Dex :** Organisation multi-Dex dans des dossiers imbriqués pour des jeux individuels, des régions, des générations ou des défis personnalisés.
+* **Suivi des formulaires et des types historiques :** Prise en charge des variantes régionales, Mega Evolutions, Gigantamax, des différences de genre et des formes spéciales (Unown, Vivillon, Alcremie, etc.), y compris les types historiques précis par génération dans les anciens Dex régionaux.
+* **PC Box & Vues de liste :** Grille PC Box interactive à 30 emplacements et vue de liste consultable avec édition de boîtes personnalisées par glisser-déposer et sélection de lots.
+* **Chasses brillantes et guides de méthodes :** Tableau de bord de chasses multiples avec compteurs de rencontres, calcul des cotes en temps réel, enregistrement des phases, minuteries compatibles AFK, méthodes filtrées par génération/édition et guides de chasse étape par étape.
+* **Calculatrices et partage Cartes :** Calculateur de taux de capture intergénérationnel (y compris *Legends : Arceus* et *Legends : Z-A*), chaînes d'élevage Shiny en plusieurs étapes avec chemins Idem/Baby, recommandations légales de Poké Ball et cartes de partage de complétion Dex haute résolution.
+* **Suivi du jeu en direct (OCR et émulateur Lua) :** Détection automatique des rencontres et des captures via Desktop Window OCR, le scanner OCR de la caméra mobile (plein écran, écran partagé et PiP) et scripts Lua d'émulateur.
+* **CLI, interface utilisateur du terminal et API locale en direct :** Automatisation complète du terminal via `pkscope` (`--json`, REPL `shell`, exportation du classeur XLSX) et `pkscope-tui` (4 styles visuels, prise en charge de la souris, sprites de pixels en option et 13 langues), connectés en direct via une API REST/WebSocket authentifiée ou directement sur SQLite WAL en mode hors connexion.
+* **Stockage hors ligne et synchronisation cloud :** Stockage local dans `pokedex.sqlite` et `user_data.sqlite` avec mises à jour incrémentielles de la base de données OTA, sauvegarde et récupération complètes SQLite/JSON/Dex sélectives et synchronisation facultative de Google Drive à l'aide de la fusion de correctifs au niveau du champ.
+* **13 interface utilisateur Langues et thèmes personnalisés :** Localisation complète dans 13 langues de l'interface utilisateur, un sélecteur de langue indépendant des espèces de Pokémon dans 9 langues officielles de la franchise et des thèmes de couleurs clairs/foncés personnalisables.
 
 ## 📸 Captures d’écran
 
-| Écran d'accueil | Vue boîte PC |
+<!-- PKSCOPE:SCREENSHOTS:START -->
+
+| Accueil & Dossiers | Vue Boîtes PC (30 emplacements) |
 | :---: | :---: |
-| <img src="../docs/screenshots/de/homescreen/homescreen1.png" width="250"/> | <img src="../docs/screenshots/de/pcboxview/nationaldexboxview.png" width="250"/> <img src="../docs/screenshots/de/pcboxview/nationaldexlistview.png" width="250"/> |
-| **Détails du Pokémon & Balls correspondantes** | **Création du Pokédex & Filtres** |
-| <img src="../docs/screenshots/de/pokemondetails/pokemondetails.png" width="250"/> | <img src="../docs/screenshots/de/dexcreation/dexcreation1.png" width="250"/> <img src="../docs/screenshots/de/dexcreation/dexcreation2.png" width="250"/> |
+| ![Accueil & Dossiers](../docs/screenshots/fr/home.webp) | ![Vue Boîtes PC (30 emplacements)](../docs/screenshots/fr/dex_box.webp) |
+
+| Détails & Poké Balls adaptées | Suivi des Chasses Shiny |
+| :---: | :---: |
+| ![Détails & Poké Balls adaptées](../docs/screenshots/fr/pokemon_detail.webp) | ![Suivi des Chasses Shiny](../docs/screenshots/fr/shiny_hunts_overview.webp) |
+
+| Tracker OCR Bureau (Windows / Linux) | Scanner OCR Caméra Mobile (Android) |
+| :---: | :---: |
+| ![Tracker OCR Bureau (Windows / Linux)](../docs/screenshots/fr/ocr_desktop.webp) | ![Scanner OCR Caméra Mobile (Android)](../docs/screenshots/fr/ocr_scanner.webp) |
+
+<details>
+<summary>Plus de vues (Édition Boîte, Gestion Boîtes, Liste, Création Dex, Nouvelle Chasse, Multi-Chasses, Terminal UI, Paramètres)</summary>
+
+| Édition & Sélection par lot | Gestion des Boîtes & Grille |
+| :---: | :---: |
+| ![Édition & Sélection par lot](../docs/screenshots/fr/dex_edit.webp) | ![Gestion des Boîtes & Grille](../docs/screenshots/fr/box_manage.webp) |
+
+| Vue Liste | Création de Dex & Filtres |
+| :---: | :---: |
+| ![Vue Liste](../docs/screenshots/fr/dex_list.webp) | ![Création de Dex & Filtres](../docs/screenshots/fr/dex_creation.webp) |
+
+| Nouvelle Chasse Shiny | Tableau Multi-Chasses |
+| :---: | :---: |
+| ![Nouvelle Chasse Shiny](../docs/screenshots/fr/shiny_hunt_create.webp) | ![Tableau Multi-Chasses](../docs/screenshots/fr/shiny_hunts_active.webp) |
+
+| Interface Terminal (pkscope-tui) | Paramètres & Sync |
+| :---: | :---: |
+| ![Interface Terminal (pkscope-tui)](../docs/screenshots/fr/tui.webp) | ![Paramètres & Sync](../docs/screenshots/fr/settings.webp) |
+
+</details>
+
+<!-- PKSCOPE:SCREENSHOTS:END -->
+
+> Les captures d'écran peuvent être régénérées dans les 13 langues en utilisant `python tool/generate_screenshots.py`.
 
 ## 🚀 Commencer
 
 ### Prérequis
-* [SDK Flutter](https://docs.flutter.dev/get-started/install) (dernière version stable recommandée)
-* SDK Dart
-* Un IDE tel que VS Code ou Android Studio
+* [SDK Flutter](https://docs.flutter.dev/get-started/install) (canal stable)
+* SDK Dart (fourni avec Flutter)
+* Python 3.10+ (pour la génération de bases de données, la traduction et les scripts de capture d'écran)
 
-### Installation
-1. Cloner le dépôt :
-   ```bash
-   git clone https://github.com/RaptorClash/pokevault.git
+### Configuration
+1. Clone du référentiel :
+ ```bash
+   git clone https://github.com/RaptorClash/pkscope.git
+   cd pkscope
    ```
-
-2. Accédez au répertoire du projet :
-   ```bash
-   cd pokevault
-   ```
-
-3. Obtenez les dépendances :
-   ```bash
+2. Installation des dépendances :
+ ```bash
    flutter pub get
    ```
-
-4. Télécharger des données externes et initialiser les sous-modules :
-   Récupérer les derniers dépôts de données et wikis utilisés par le générateur de base de données :
-   ```bash
-   python3 update_data.py
+3. *(Facultatif)* Reconstruction de la base de données de référence `assets/db/pokedex.sqlite` groupée (`--skip-download` réutilise les vidages Web locaux existants) :
+ ```bash
+   python update_data.py
+   python tool/data_pipeline/run_pipeline.py
    ```
-
-5. Configurer la base de données SQLite :
-   *PokéVault repose sur une base de données SQLite pré-construite pour les données de référence principales des Pokémon.* 
-   Exécutez le script de pipeline de données tout-en-un pour générer et optimiser `assets/db/pokedex.sqlite` :
-   ```bash
-   python3 tool/data_pipeline/run_pipeline.py
-   ```
-   *(Sinon, exécutez avec `--skip-download` si vous avez déjà les dumps web externes et que vous voulez seulement recompiler la base de données).*
-
-6. Exécutez l'application :
-   ```bash
+4. Lancement de l'application :
+ ```bash
    flutter run
    ```
 
 ## 🛠️ Construire l'application
 
-Pour compiler une version de production pour votre plateforme spécifique, exécutez l'une des commandes suivantes :
-
-**Android (APK) :**
+**Android (APK — Production et développement côte à côte) :**
 ```bash
-flutter build apk --release
+flutter build apk --flavor prod --release   # Package: com.raptorclash.pkscope
+flutter build apk --flavor dev --release    # Package: com.raptorclash.pkscope.dev (PKScope Dev)
 ```
 
-**Windows:**
+**Windows/Linux/Web :**
 ```bash
 flutter build windows --release
-```
-
-**Linux:**
-```bash
 flutter build linux --release
+flutter build web --release
 ```
 
 **Image d'application Linux :**
@@ -100,33 +110,30 @@ flutter build linux --release
 appimage-builder --recipe AppImageBuilder.yml
 ```
 
-**Web :**
+**Binaires CLI et TUI :**
 ```bash
-flutter build web --release
+dart build cli -t packages/pkscope_cli/bin/pkscope.dart -o build/cli_out
+dart build cli -t packages/pkscope_tui/bin/pkscope_tui.dart -o build/tui_out
 ```
 
 ## 📚 Architecture et documentation
-* [Guide d'architecture (`ARCHITECTURE.md`)](ARCHITECTURE.fr.md) : présentation complète du système, architecture d'état (fournisseur), modèle de persistance DAO, coordinateur de synchronisation Google Drive, pont de traduction Isolate et portes de qualité.
-* [Git Workflow & Release Pipeline (`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.fr.md) : modèle de branchement Git officiel, règles de protection des branches, versions multiplateformes (APK Android, Windows Zip, Linux AppImage/tar.gz) et versions bêta automatisées.
-* [Feuille de route v1.7.0 : l'expansion du langage (`docs/plans/v1_7_0_the_language_expansion.md`)](../docs/plans/v1_7_0_the_language_expansion.md) : spécifications techniques complètes pour des langues distinctes, API REST locale, suivi multi-émulateur, OCR de bureau et scanner de caméra mobile.
-* [Pipeline de générateur de base de données (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.fr.md) : Documentation détaillée pour les développeurs sur l'analyse PokeAPI hors ligne, les web scrapers, les données légales Pokéball, les index et les étapes de compilation de base de données.
-* [Outils de développement et de publication (`tool/README.md`)](../tool/locales/README.fr.md) : Documentation pour le remplacement automatique des versions de version (`bump_version.py`), les tests unitaires, la couverture du code et le pipeline de traduction automatisée (`translate_all.py`).
+* [Guide d'architecture (`ARCHITECTURE.md`)](ARCHITECTURE.fr.md) : gestion de l'état (fournisseur), persistance et migrations SQLite, synchronisation de fusion de correctifs Google Drive et portes de qualité.
+* [Guide CLI, TUI et API locale en direct (`docs/CLI_AND_API.md`)](../docs/CLI_AND_API.md) : modèle de sécurité, commandes CLI (`pkscope`), navigation et styles TUI (`pkscope-tui`) et points de terminaison REST/WebSocket.
+* [Lua Emulator Tracker Guide (`docs/LUA_TRACKER_GUIDE.md`)](../docs/LUA_TRACKER_GUIDE.md) : Connexion des scripts mGBA / BizHawk / DeSmuME à PKScope.
+* [Git Workflow & Release Pipeline (`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.fr.md) : flux à 3 branches (`main`, `release/*`, `feature/*`), vérifications CI et artefacts de version multiplateforme.
+* [Pipeline du générateur de base de données (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.fr.md) : analyse PokéAPI hors ligne, scrapers, index et SQLite validation.
+* [Outils de développement et de publication (`tool/README.md`)](../tool/locales/README.fr.md) : changement de version (`bump_version.py`), synchronisation de la traduction (`translate_all.py`) et automatisation des captures d'écran (`generate_screenshots.py`).
 
-## 🤝 Données de contribution (correctifs communautaires)
-Rencontres manquantes ou avez-vous de meilleures suggestions de Matching Ball ? Vous pouvez facilement ajouter ou corriger ces données dans les fichiers JSON situés dans le répertoire `tool/data_pipeline/` (le cas échéant) ou contribuer directement via Issues/Pull Requests.
+## 🤝 Contribuer
+Les lieux de rencontre manquants, les correctifs de type historique et les corrections de Matching Ball sont les bienvenus via des problèmes ou des demandes d'extraction. Les contributions au code suivent le flux de travail dans [`AGENTS.md`](../AGENTS.md) en passant les contrôles `flutter test` et `flutter analyze`.
 
-Si vous souhaitez contribuer au code, aux fonctionnalités ou aux corrections de bogues, veuillez utiliser les modèles de problème appropriés dans le dossier `.github/ISSUE_TEMPLATE` et ouvrez une Pull Request sur une branche de fonctionnalités dédiée.
-
-## 🙏 Crédits et sources
-Cette application ne serait pas possible sans ces incroyables ressources communautaires :
-* [PokeAPI](https://pokeapi.co/) : données de base et œuvres d'art officielles.
-* [Living Dex Inspiration](https://drive.google.com/drive/folders/1jgopfeGuNA8oJX6mnYearpnNti4a8W-v) : Communauté Google Sheets.
-* [Boules assorties Guide](https://docs.google.com/spreadsheets/d/1bvIx7Q2Lxp7efHRrUh48WkuwirNlKardwSHVz_R8kA0/edit?gid=877479959#gid=877479959) : feuille Excel organisée par la communauté pour faire correspondre les Poké Balls.
-* [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate) : Mécanique du taux de capture.
-* [Google Gemini](https://gemini.google.com) : Assistance de l'IA pour le codage et la refactorisation.
-* Et bien d'autres !
+## 🙏 Crédits & Sources de Données
+* [PokéAPI](https://pokeapi.co/): Données de base des Pokémon, noms d'espèces, formes et ressources artistiques.
+* [Ressources de la Communauté Living Dex](https://drive.google.com/drive/folders/1jgopfeGuNA8oJX6mnYearpnNti4a8W-v): Références pour l'ordre régional du Living Dex.
+* [Guide des Balls Correspondantes](https://docs.google.com/spreadsheets/d/1bvIx7Q2Lxp7efHRrUh48WkuwirNlKardwSHVz_R8kA0/edit?gid=877479959#gid=877479959): Recommandations de Balls Correspondantes sélectionnées.
+* [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate): Formules de taux de capture et de reproduction.
 
 ## 📄 Licence
-Ce projet est sous licence [GNU General Public License v3.0 (GPL-3.0)](../LICENSE).
+Sous licence [GNU General Public License v3.0 (GPL-3.0)](../LICENSE).
 
-**Avertissement :** Pokémon et tous les noms respectifs sont des marques déposées et © de Nintendo, Creatures Inc. et GAME FREAK inc. Il s'agit d'un projet de fan gratuit et non commercial et n'est en aucun cas affilié, approuvé ou soutenu par Nintendo.
+**Avertissement :** Pokémon et tous les noms associés sont des marques déposées de Nintendo, Creatures Inc. et GAME FREAK inc. PKScope est un projet de fans indépendant et non commercial et n'est pas affilié à Nintendo ni approuvé par celui-ci.

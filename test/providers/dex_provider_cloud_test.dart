@@ -2,9 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/models/user_dex.dart';
 
 class MockDatabaseService extends Mock implements DatabaseService {}
 

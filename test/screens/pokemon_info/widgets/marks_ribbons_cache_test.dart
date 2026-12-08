@@ -10,14 +10,14 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:pokevault/models/dex_view_models.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/screens/pokemon_info/widgets/marks_widget.dart';
-import 'package:pokevault/screens/pokemon_info/widgets/ribbons_widget.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/widgets/universal_poke_image.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/screens/pokemon_info/widgets/marks_widget.dart';
+import 'package:pkscope/screens/pokemon_info/widgets/ribbons_widget.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/widgets/universal_poke_image.dart';
 
 class MockDexProvider extends Mock implements DexProvider {}
 

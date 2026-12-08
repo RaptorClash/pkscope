@@ -5,7 +5,7 @@ import '../../../services/mobile_scanner/mobile_camera_tracker_service.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
 
 /// App-wide draggable Picture-in-Picture (PiP) camera overlay rendered inside
-/// `MaterialApp.builder` so users can navigate PokéVault freely while scanning.
+/// `MaterialApp.builder` so users can navigate PKScope freely while scanning.
 class MobileCameraPipOverlay extends StatelessWidget {
   final MobileCameraTrackerService service;
   final VoidCallback? onExpand;

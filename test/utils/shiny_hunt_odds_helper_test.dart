@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/shiny_hunt.dart';
-import 'package:pokevault/utils/shiny_hunt_odds_helper.dart';
+import 'package:pkscope/models/shiny_hunt.dart';
+import 'package:pkscope/utils/shiny_hunt_odds_helper.dart';
 
 void main() {
   group('ShinyHuntOddsHelper - Binomial & Basic Probabilities', () {

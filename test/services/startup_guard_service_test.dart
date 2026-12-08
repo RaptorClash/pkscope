@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/services/startup_guard_service.dart';
+import 'package:pkscope/services/startup_guard_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _ThrowingSharedPreferences implements SharedPreferences {

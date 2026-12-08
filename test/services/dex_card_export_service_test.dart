@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/dex_progress_models.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/services/dex_card_export_service.dart';
+import 'package:pkscope/models/dex_progress_models.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/services/dex_card_export_service.dart';
 
 void main() {
   group('DexCardExportService Tests', () {
@@ -38,7 +38,7 @@ void main() {
       expect(text, contains('151 / 151'));
       expect(text, contains('100.0%'));
       expect(text, contains('2'));
-      expect(text, contains('PokéVault'));
+      expect(text, contains('PKScope'));
     });
 
     test('generateShareText for partial progress dex (English)', () {
@@ -71,7 +71,7 @@ void main() {
       expect(text, contains('Johto Journey'));
       expect(text, contains('42 / 100'));
       expect(text, contains('42.0%'));
-      expect(text, contains('PokéVault'));
+      expect(text, contains('PKScope'));
     });
 
     test('sanitizeFileName removes invalid characters', () {

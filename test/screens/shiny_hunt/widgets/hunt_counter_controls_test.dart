@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/screens/shiny_hunt/widgets/hunt_counter_controls.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/screens/shiny_hunt/widgets/hunt_counter_controls.dart';
 
 void main() {
   setUpAll(() {

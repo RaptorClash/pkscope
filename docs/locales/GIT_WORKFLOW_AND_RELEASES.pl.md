@@ -1,4 +1,4 @@
-# PokéVault Git Przewodnik po modelach i potokach wydań
+# PKScope Git Przewodnik po modelu rozgałęziania i wydawaniu potoków
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](GIT_WORKFLOW_AND_RELEASES.de.md) | [🇬🇧 English](../GIT_WORKFLOW_AND_RELEASES.md) | [🇫🇷 Français](GIT_WORKFLOW_AND_RELEASES.fr.md) | [🇪🇸 Español](GIT_WORKFLOW_AND_RELEASES.es.md) | [🇮🇹 Italiano](GIT_WORKFLOW_AND_RELEASES.it.md) | [🇯🇵 日本語](GIT_WORKFLOW_AND_RELEASES.ja.md) | [🇰🇷 한국어](GIT_WORKFLOW_AND_RELEASES.ko.md) | [🇨🇳 简体中文](GIT_WORKFLOW_AND_RELEASES.zh-hans.md) | [🇹🇼 繁體中文](GIT_WORKFLOW_AND_RELEASES.zh-hant.md) | [🇵🇹 Português](GIT_WORKFLOW_AND_RELEASES.pt.md) | [🇳🇱 Nederlands](GIT_WORKFLOW_AND_RELEASES.nl.md) | **[🇵🇱 Polski](GIT_WORKFLOW_AND_RELEASES.pl.md)** | [🇷🇺 Русский](GIT_WORKFLOW_AND_RELEASES.ru.md)
 
@@ -8,7 +8,7 @@ Ten dokument opisuje oficjalny model rozgałęzień Git, zasady ochrony rozgał�
 
 ## 1. Model rozgałęziający
 
-PokéVault korzysta ze zorganizowanej **Strategii rozgałęziania wydań**:
+PKScope wykorzystuje ustrukturyzowaną **Strategię rozgałęziania wydań**:
 
 ```mermaid
 gitGraph
@@ -41,10 +41,10 @@ gitGraph
 
 | Typ oddziału | Nazwa / Wzór | Cel i ochrona |
 | :--- | :--- | :--- |
-| **Produkcja** | `główny` | **Chroniony**. Zawiera wyłącznie stabilny, opublikowany kod na żywo. Każde połączenie tutaj odpowiada oficjalnemu wydaniu sklepu/GitHub. Bezpośrednie wypchnięcia są wyłączone. |
-| **Wydanie / Inscenizacja** | `wydanie/<wersja>` (np. `wydanie/1.7.0`) | Gałąź testowa dla wszystkich funkcji podrzędnych wersji głównej. To tutaj przeprowadzane są testy integracyjne i tworzone są **Wersje beta/Wersje wstępne**. |
-| **Oddziały fabularne** | `funkcja/<wersja>-<temat>` (np. `funkcja/1.7.0-języki`, `funkcja/1.7.0-cli`) | Krótkotrwałe gałęzie rozwojowe dla poszczególnych modułów. Zawsze rozgałęziaj odpowiednią gałąź `release/*` i łącz z powrotem poprzez żądanie ściągnięcia. |
-| **Poprawki** | `poprawka/<wersja>` (np. `poprawka/1.6.2`) | Pilne poprawki błędów wersji live. Odgałęziaj `main` i łącz je w `main` i `release/*`. |
+| **Produkcja** | `main` | **Chroniony**. Zawiera wyłącznie stabilny, opublikowany kod na żywo. Każde połączenie tutaj odpowiada oficjalnemu wydaniu sklepu/GitHub. Bezpośrednie wypchnięcia są wyłączone. |
+| **Wydanie / Inscenizacja** | `release/<version>` (np. `release/1.7.0`) | Gałąź testowa dla wszystkich funkcji podrzędnych wersji głównej. To tutaj przeprowadzane są testy integracyjne i tworzone są **Wersje beta/Wersje wstępne**. |
+| **Oddziały fabularne** | `feature/<version>-<topic>` (np. `feature/1.7.0-languages`, `feature/1.7.0-cli`) | Krótkotrwałe gałęzie rozwojowe dla poszczególnych modułów. Zawsze rozgałęziaj odpowiednią gałąź `release/*` i łącz z powrotem za pomocą żądania ściągnięcia. |
+| **Poprawki** | `hotfix/<version>` (np. `hotfix/1.6.2`) | Pilne poprawki błędów wersji live. Odgałęziamy `main` i łączymy je w `main` i `release/*`. |
 
 ---
 
@@ -54,29 +54,29 @@ Aby zapobiec przypadkowym wypchnięciom do `main` i mieć pewność, że można 
 
 ### Zasada 1: Ochrona dla `main`
 1. Otwórz repozytorium GitHub w swojej przeglądarce $\rightarrow$ Kliknij **Ustawienia** $\rightarrow$ **Oddziały** (pod *Kod i automatyzacja*).
-2. Kliknij **Dodaj regułę ochrony gałęzi** (lub edytuj istniejącą regułę dla `main`).
-3. **Wzorzec nazwy gałęzi**: `main`
+2. Kliknij **Dodaj regułę ochrony oddziału** (lub edytuj istniejącą regułę dla `main`).
+3. **Wzorzec nazwy oddziału**: `main`
 4. Zaznacz następujące pola wyboru:
  - [x] **Wymagaj żądania ściągnięcia przed połączeniem**
  - *(Opcjonalnie: ustaw opcję „Wymagaj zatwierdzeń” na 1, jeśli wymagane są przeglądy kodu zespołowego, lub pozostaw wartość 0 w przypadku programowania solo).*
  - [x] **Wymagaj sprawdzenia stanu przed połączeniem**
  - [x] **Wymagaj, aby gałęzie były aktualne przed połączeniem**
- - Wyszukaj w polu wyszukiwania zadanie CI: `Flutter Analyze & Test` (lub `analizuj i testuj`) i wybierz je.
- - [x] **Nie zezwalaj na omijanie powyższych ustawień** *(zapewnia, że administratorzy nie mogą przypadkowo ominąć kontroli CI).*
+ - Wyszukaj w polu wyszukiwania zadanie CI: `Flutter Analyze & Test` (lub `analyze-and-test`) i wybierz je.
+ - [x] **Nie zezwalaj na omijanie powyższych ustawień** *(zapewnia, że administratorzy nie będą mogli przypadkowo ominąć kontroli CI).*
 5. Kliknij **Zapisz zmiany** na dole.
 
 ### Zasada 2: Ochrona dla `release/*` (zalecane)
 Powtórz proces z:
-- **Wzorzec nazwy gałęzi**: `release/*`
-- [x] **Wymagaj przejścia kontroli stanu przed połączeniem** (`Flutter Analyze & Test`).
-- To gwarantuje brak gałęzi funkcji z nieudanymi testami może wejść do gałęzi tymczasowej wydania.
+- **Wzorzec nazwy oddziału**: `release/*`
+- [x] **Wymagaj pozytywnego sprawdzenia stanu przed połączeniem** (`Flutter Analyze & Test`).
+ — gwarantuje to, że żadna gałąź funkcji z nieudanymi testami nie będzie mogła wejść do gałęzi tymczasowej wydania.
 
 ---
 
 ## 3. Codzienny przebieg prac rozwojowych
 
 ### Krok 1: Utwórz gałąź funkcji
-Przed rozpoczęciem nowego zadania upewnij się, że wersja `release/1.7.0` jest aktualna:
+Przed rozpoczęciem nowego zadania upewnij się, że `release/1.7.0` jest aktualny:
 ```bash
 git checkout release/1.7.0
 git pull origin release/1.7.0
@@ -84,7 +84,7 @@ git checkout -b feature/1.7.0-languages
 ```
 
 ### Krok 2: Rozwój ze ścisłym TDD
-Według `AGENTS.md`:
+Zgodnie z `AGENTS.md`:
 1. **Najpierw testy**: Zapisz przypadki testowe w `test/` (np. `test/services/language_expansion_test.dart`).
 2. **Zaimplementuj**: Napisz minimalny kod produkcyjny w `lib/`, aż wszystkie testy zakończą się sukcesem.
 3. **Sprawdź**:
@@ -101,16 +101,16 @@ git push -u origin feature/1.7.0-languages
 ```
 
 ### Krok 4: Otwórz żądanie ściągnięcia na GitHub
-- **Base Branch**: `release/1.7.0`
-- **Porównaj Branch**: `feature/1.7.0-languages`
-- GitHub Actions automatycznie uruchamia przepływ pracy `CI Quality Gate` (`.github/workflows/ci.yml`).
-- Po pozytywnym wyniku kontroli $\rightarrow$ Kliknij **Zmiażdż i scal** (lub *Zmień bazę i scal*).
+- **Oddział podstawowy**: `release/1.7.0`
+- **Porównaj oddział**: `feature/1.7.0-languages`
+- Akcje GitHub automatycznie rozpoczynają przepływ pracy `CI Quality Gate` (`.github/workflows/ci.yml`).
+- Po pomyślnym zakończeniu kontroli $\rightarrow$ Kliknij **Zmiażdż i scal** (lub *Zmień bazę i scal*).
 
 ---
 
 ## 4. Tworzenie wersji przedpremierowych i wersji beta (wieloplatformowe)
 
-Gdy jedna lub więcej funkcji zostanie zintegrowana z wersją 1.7.0 i wymaga testowania:
+Gdy jedna lub więcej funkcji zostanie zintegrowana z `release/1.7.0` i wymaga testowania:
 
 ### Metoda A: automatycznie za pomocą tagu Git (zalecane)
 1. **Wersja podstawowa** w `release/1.7.0`:
@@ -128,21 +128,20 @@ Gdy jedna lub więcej funkcji zostanie zintegrowana z wersją 1.7.0 i wymaga tes
    ```
 
 3. **Automatyczne akcje kompilacji w GitHub**:
- Przepływ pracy `.github/workflows/release.yml` uruchamia się automatycznie w modułach GitHub i buduje wszystkie 4 pakiety:
- - 📱 `PokeVault_V<wersja>.apk`
- - 💻 `PokeVault_V<wersja>_Windows.zip`
- - 🐧 `PokeVault_V<wersja>.AppImage`
- - 📦 `PokeVault_V<wersja>.tar.gz`
+ Przepływ pracy `.github/workflows/release.yml` rozpoczyna się automatycznie w modułach uruchamiających GitHub i kompiluje wszystkie 4 pakiety:
+ - 📱 `PKScope_V<version>.apk` (zbudowany z wersji Androida `prod`; użyj `flutter build apk --flavor dev --release` dla wersji równoległej `PKScope Dev` testowanie urządzenia)
+ - 💻 `PKScope_V<version>_Windows.zip` & `PKScope_CLI_TUI_V<version>_Windows.zip`
+ - 🐧 `PKScope_V<version>.AppImage`, `PKScope_V<version>.tar.gz` i `PKScope_CLI_TUI_V<version>_Linux.tar.gz`
 
 4. **Automatyczna wersja wstępna GitHub**:
  - Ponieważ tag zawiera `-beta`, GitHub automatycznie oznacza wersję jako **Wersję wstępną**.
  - Testerzy mogą pobrać zbudowane pakiety instalacyjne bezpośrednio w **Wersje**.
- - Zintegrowany aktualizator PokéVault w aplikacji („UpdateHelper”) wykrywa odpowiednie rozszerzenie pliku dla każdego systemu operacyjnego.
+ - Zintegrowany aktualizator aplikacji PKScope (`UpdateHelper`) wykrywa odpowiednie rozszerzenie pliku dla każdego systemu operacyjnego.
 
 ### Metoda B: ręcznie za pomocą interfejsu internetowego GitHub
 1. W repozytorium GitHub przejdź do **Actions** $\rightarrow$ **Twórz i wydawaj pakiety wieloplatformowe**.
 2. Kliknij **Uruchom przepływ pracy** po prawej stronie.
-3. Wybierz gałąź (np. `release/1.7.0`), wprowadź znacznik wersji (np. `v1.7.0-beta.1`) i pozostaw pole wyboru *"Oznacz jako wersję wstępną / beta"* zaznaczone jako `true`.
+3. Wybierz gałąź (np. `release/1.7.0`), wprowadź znacznik wersji (np. `v1.7.0-beta.1`) i pozostaw pole wyboru *„Oznacz jako wersję wstępną / wersję beta”* zaznaczone jako `true`.
 4. Kliknij **Uruchom przepływ pracy**.
 
 ---
@@ -163,11 +162,14 @@ Kiedy wszystkie testy beta zostaną zakończone i wersja 1.7.0 będzie gotowa do
  - Brama jakości CI działa i przechodzi.
  - Scal PR.
 
-3. **W pełni zautomatyzowane wydanie poprzez akcje GitHub**:
- - Przejście do `main` automatycznie uruchamia `.github/workflows/release.yml`.
- - Ekstraktor metadanych wydania (`tool/extract_release_info.py`) wyodrębnia:
- - **Tytuł wydania** z cytatów z pierwszego wiersza `RELEASE_NOTES.md` (np. `The Language Expansion`).
+3. **W pełni zautomatyzowane udostępnianie za pośrednictwem akcji GitHub**:
+ — Push do `main` automatycznie uruchamia `.github/workflows/release.yml`.
+ — **Ocena bramki wydania**: Przepływ pracy sprawdza, czy tag git dla `v<version>` już istnieje.
+ — Jeśli tag istnieje (np. z wcześniejszej wersji lub przesłania dokumentacji na `main`), kompilacja zostanie pominięta w ciągu ~5 sekund bez nadpisywania istniejących wersji.
+ - Jeśli tag jest nowy, kompilacja wieloplatformowa przebiega automatycznie.
+ - Ekstraktor metadanych wersji (`tool/extract_release_info.py`) wyodrębnia:
+ - **Tytuł wydania** z cudzysłowu pierwszego wiersza `RELEASE_NOTES.md` (np. `The Language Expansion`).
  - **Znacznik wersji** z `pubspec.yaml` (np. `v1.7.0`).
- - Pełny wielojęzyczny tekst z `RELEASE_NOTES.md` w wersji GitHub body.
- - Wszystkie 4 pakiety binarne (Android APK, Windows Zip, Linux Tar.gz i AppImage) zostały zbudowane i opublikowane jako oficjalne **Najnowsze wydanie stabilne**.
- - Natychmiast po utworzeniu wydania `deploy.yml` wdraża nową aplikację internetową na stronach GitHub.
+ - Pełny tekst wielojęzyczny z `RELEASE_NOTES.md` jako Treść wydania GitHub.
+ — Wszystkie 4 pakiety binarne (Android APK, Windows Zip, Linux Tar.gz i AppImage) zostały zbudowane i opublikowane jako oficjalne **Najnowsze wydanie stabilne**.
+ — Natychmiast po utworzeniu wydania `deploy.yml` wdraża nową aplikację internetową na stronach GitHub.

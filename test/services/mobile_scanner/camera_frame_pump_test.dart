@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/services/desktop_tracker/desktop_capture_driver.dart';
-import 'package:pokevault/services/mobile_scanner/camera_frame_processor.dart';
-import 'package:pokevault/services/mobile_scanner/camera_frame_pump.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
+import 'package:pkscope/services/mobile_scanner/camera_frame_processor.dart';
+import 'package:pkscope/services/mobile_scanner/camera_frame_pump.dart';
 
 CapturedFrame _dummyFrame() => CapturedFrame(
       width: 2,

@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:pokevault/services/api/local_api_server.dart';
-import 'package:pokevault_core/pokevault_core.dart';
+import 'package:pkscope/services/api/local_api_server.dart';
+import 'package:pkscope_core/pkscope_core.dart';
 
 class _LuaTestApiBackend implements LocalApiBackend {
   final List<UserDex> dexes = [
@@ -206,8 +206,8 @@ class _LuaTestApiBackend implements LocalApiBackend {
 
 void main() {
   group('Lua Tracker Script & Guide Artifacts', () {
-    test('tool/pokevault_tracker.lua exists with required config, adapters, profiles & endpoints', () {
-      final file = File('tool/pokevault_tracker.lua');
+    test('tool/pkscope_tracker.lua exists with required config, adapters, profiles & endpoints', () {
+      final file = File('tool/pkscope_tracker.lua');
       expect(file.existsSync(), isTrue, reason: 'Lua tracker script must exist');
       final content = file.readAsStringSync();
       expect(content.trim(), isNotEmpty);

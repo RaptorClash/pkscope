@@ -1,4 +1,4 @@
-"""Compiles the offline pokedex.sqlite SQLite database for PokéVault.
+"""Compiles the offline pokedex.sqlite SQLite database for PKScope.
 
 Aggregates data from multiple sources:
 - Local PokeAPI JSON dumps (`tool/data_pipeline/api-data/`).

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/utils/catch_rate/models.dart';
-import 'package:pokevault/utils/catch_rate/strategy_base.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/utils/catch_rate/models.dart';
+import 'package:pkscope/utils/catch_rate/strategy_base.dart';
 
 void main() {
   group('Catch Rate Calculator - Ausf hrliche Tests', () {

@@ -11,6 +11,7 @@ from tool.bump_version import (
     calculate_next_version,
     update_pubspec_content,
     update_app_identity_version,
+    update_appimage_version,
     sync_workspace_pubspecs,
 )
 
@@ -53,8 +54,8 @@ class TestBumpVersion(unittest.TestCase):
         self.assertEqual(next_v, "1.6.0+15")
 
     def test_update_pubspec_content(self):
-        sample = """name: pokevault
-description: "A new Flutter project."
+        sample = """name: pkscope
+description: "PKScope app."
 version: 1.5.0+6
 
 environment:
@@ -62,18 +63,18 @@ environment:
 """
         updated = update_pubspec_content(sample, "1.6.0+7")
         self.assertIn("version: 1.6.0+7\n", updated)
-        self.assertIn("name: pokevault\n", updated)
+        self.assertIn("name: pkscope\n", updated)
 
     def test_update_app_identity_version(self):
         sample = """class AppIdentity {
-  static const String appName = 'PokéVault';
+  static const String appName = 'PKScope';
   static const String appVersion = '1.7.0';
-  static const String cliCommand = 'pokevault';
+  static const String cliCommand = 'pkscope';
 }
 """
         updated = update_app_identity_version(sample, "1.8.0-beta.1")
         self.assertIn("static const String appVersion = '1.8.0-beta.1';", updated)
-        self.assertIn("static const String appName = 'PokéVault';", updated)
+        self.assertIn("static const String appName = 'PKScope';", updated)
 
         with self.assertRaises(ValueError):
             update_app_identity_version("class AppIdentity {}", "1.8.0")
@@ -82,7 +83,7 @@ environment:
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             pkg_paths = []
-            for name in ("pokevault_core", "pokevault_cli", "pokevault_tui"):
+            for name in ("pkscope_core", "pkscope_cli", "pkscope_tui"):
                 p_dir = os.path.join(tmp, name)
                 os.makedirs(p_dir, exist_ok=True)
                 p_file = os.path.join(p_dir, "pubspec.yaml")
@@ -97,6 +98,25 @@ environment:
                     self.assertIn("version: 1.8.0-beta.1\n", f.read())
 
         self.assertEqual(len(WORKSPACE_PUBSPEC_PATHS), 3)
+
+    def test_update_appimage_version(self):
+        sample = """version: 1
+
+AppDir:
+  path: ./AppDir
+  app_info:
+    id: pkscope
+    name: PKScope
+    icon: pkscope
+    version: '1.0.0'
+    exec: usr/bin/PKScope
+"""
+        updated = update_appimage_version(sample, "1.8.0-beta.1")
+        self.assertIn("    version: '1.8.0-beta.1'\n", updated)
+        self.assertIn("version: 1\n", updated)
+
+        with self.assertRaises(ValueError):
+            update_appimage_version("version: 1\nAppDir:\n  path: ./AppDir\n", "1.8.0")
 
 if __name__ == '__main__':
     unittest.main()

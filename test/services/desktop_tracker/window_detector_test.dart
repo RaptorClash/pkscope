@@ -1,8 +1,8 @@
 import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_io/io.dart' as io;
-import 'package:pokevault/services/desktop_tracker/window_detector.dart';
-import 'package:pokevault/services/scanner_core/models/scanner_settings.dart';
+import 'package:pkscope/services/desktop_tracker/window_detector.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_settings.dart';
 
 void main() {
   group('WindowDetector Tests (TDD & Adversarial)', () {

@@ -4,22 +4,22 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/main.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/providers/shiny_hunt_provider.dart';
-import 'package:pokevault/providers/theme_provider.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
-import 'package:pokevault/screens/home/home_screen.dart';
-import 'package:pokevault/screens/settings/update_recovery_screen.dart';
-import 'package:pokevault/screens/settings/widgets/misc_settings_cards.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/services/dex_storage_service.dart';
-import 'package:pokevault/services/startup_guard_service.dart';
-import 'package:pokevault/utils/update_helper.dart';
-import 'package:pokevault/widgets/dialogs/update_dialog.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/main.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/providers/shiny_hunt_provider.dart';
+import 'package:pkscope/providers/theme_provider.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/screens/home/home_screen.dart';
+import 'package:pkscope/screens/settings/update_recovery_screen.dart';
+import 'package:pkscope/screens/settings/widgets/misc_settings_cards.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/services/dex_storage_service.dart';
+import 'package:pkscope/services/startup_guard_service.dart';
+import 'package:pkscope/utils/update_helper.dart';
+import 'package:pkscope/widgets/dialogs/update_dialog.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -301,7 +301,7 @@ void main() {
     ) async {
       final longTrace = List.generate(
         20,
-        (i) => '#$i DatabaseService._migrate (package:pokevault/db.dart:${100 + i}:5)',
+        (i) => '#$i DatabaseService._migrate (package:pkscope/db.dart:${100 + i}:5)',
       ).join('\n');
 
       for (final size in [const Size(320, 480), const Size(480, 320)]) {

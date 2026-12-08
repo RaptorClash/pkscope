@@ -42,8 +42,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	// Translations
 
-	/// de: 'PokéVault'
-	String get app_title => 'PokéVault';
+	/// de: 'PKScope'
+	String get app_title => 'PKScope';
 
 	/// de: 'Noch kein Dex vorhanden. Klicke auf das '+' um einen zu erstellen!'
 	String get no_dex => 'Noch kein Dex vorhanden.\nKlicke auf das \'+\' um einen zu erstellen!';
@@ -318,8 +318,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Backup erfolgreich gespeichert unter:'
 	String get backup_success => 'Backup erfolgreich gespeichert unter:';
 
-	/// de: 'Hier ist mein PokéVault Backup!'
-	String get share_text => 'Hier ist mein PokéVault Backup!';
+	/// de: 'Hier ist mein PKScope Backup!'
+	String get share_text => 'Hier ist mein PKScope Backup!';
 
 	/// de: 'JSON Dateien'
 	String get json_files => 'JSON Dateien';
@@ -2898,8 +2898,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Tutorials & Anleitungen'
 	String get tutorial_center_title => 'Tutorials & Anleitungen';
 
-	/// de: 'Lerne alle Funktionen von PokéVault kennen oder wiederhole gezielt einzelne Bereiche.'
-	String get tutorial_center_subtitle => 'Lerne alle Funktionen von PokéVault kennen oder wiederhole gezielt einzelne Bereiche.';
+	/// de: 'Lerne alle Funktionen von PKScope kennen oder wiederhole gezielt einzelne Bereiche.'
+	String get tutorial_center_subtitle => 'Lerne alle Funktionen von PKScope kennen oder wiederhole gezielt einzelne Bereiche.';
 
 	/// de: 'v1.6 Neuheiten-Tour starten'
 	String get tutorial_v16_tour_btn => 'v1.6 Neuheiten-Tour starten';
@@ -2928,8 +2928,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Bzzzt! Neue Features entdeckt!'
 	String get tutorial_v16_welcome_title => 'Bzzzt! Neue Features entdeckt!';
 
-	/// de: 'Hallo Trainer! Während du fleißig gesammelt hast, habe ich dein PokéVault mit neuen Werkzeugen aufgerüstet:'
-	String get tutorial_v16_welcome_desc => 'Hallo Trainer! Während du fleißig gesammelt hast, habe ich dein PokéVault mit neuen Werkzeugen aufgerüstet:';
+	/// de: 'Hallo Trainer! Während du fleißig gesammelt hast, habe ich dein PKScope mit neuen Werkzeugen aufgerüstet:'
+	String get tutorial_v16_welcome_desc => 'Hallo Trainer! Während du fleißig gesammelt hast, habe ich dein PKScope mit neuen Werkzeugen aufgerüstet:';
 
 	/// de: 'Neuheiten-Tour starten'
 	String get tutorial_v16_start_tour => 'Neuheiten-Tour starten';
@@ -3222,8 +3222,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Automatische lokale Sicherungen'
 	String get tutorial_backup_auto_title => 'Automatische lokale Sicherungen';
 
-	/// de: 'PokéVault erstellt vor kritischen Änderungen und in regelmäßigen Abständen automatische Backups in deinem App-Datenordner.'
-	String get tutorial_backup_auto_text => 'PokéVault erstellt vor kritischen Änderungen und in regelmäßigen Abständen automatische Backups in deinem App-Datenordner.';
+	/// de: 'PKScope erstellt vor kritischen Änderungen und in regelmäßigen Abständen automatische Backups in deinem App-Datenordner.'
+	String get tutorial_backup_auto_text => 'PKScope erstellt vor kritischen Änderungen und in regelmäßigen Abständen automatische Backups in deinem App-Datenordner.';
 
 	/// de: 'Manueller Backup-Export'
 	String get tutorial_backup_export_title => 'Manueller Backup-Export';
@@ -3762,11 +3762,11 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Eigene Cloud einrichten'
 	String get cloud_tut_title => 'Eigene Cloud einrichten';
 
-	/// de: 'Da PokeVault völlig kostenlos ist, nutzt du einfach deinen eigenen (kostenlosen) Google-Schlüssel. Deine Daten landen sicher und unsichtbar in deinem eigenen Google Drive.'
-	String get cloud_tut_intro => 'Da PokeVault völlig kostenlos ist, nutzt du einfach deinen eigenen (kostenlosen) Google-Schlüssel. Deine Daten landen sicher und unsichtbar in deinem eigenen Google Drive.';
+	/// de: 'Da PKScope völlig kostenlos ist, nutzt du einfach deinen eigenen (kostenlosen) Google-Schlüssel. Deine Daten landen sicher und unsichtbar in deinem eigenen Google Drive.'
+	String get cloud_tut_intro => 'Da PKScope völlig kostenlos ist, nutzt du einfach deinen eigenen (kostenlosen) Google-Schlüssel. Deine Daten landen sicher und unsichtbar in deinem eigenen Google Drive.';
 
-	/// de: 'Gehe in die Google Cloud Console und erstelle ein 'Neues Projekt' (du kannst es z.B. 'PokeVault' nennen).'
-	String get cloud_tut_step1 => 'Gehe in die Google Cloud Console und erstelle ein \'Neues Projekt\' (du kannst es z.B. \'PokeVault\' nennen).';
+	/// de: 'Gehe in die Google Cloud Console und erstelle ein 'Neues Projekt' (du kannst es z.B. 'PKScope' nennen).'
+	String get cloud_tut_step1 => 'Gehe in die Google Cloud Console und erstelle ein \'Neues Projekt\' (du kannst es z.B. \'PKScope\' nennen).';
 
 	/// de: 'Suche in der Leiste oben nach 'Google Drive API' und klicke auf 'Aktivieren'. Suche danach nach der 'Google People API' und aktiviere diese ebenfalls.'
 	String get cloud_tut_step2 => 'Suche in der Leiste oben nach \'Google Drive API\' und klicke auf \'Aktivieren\'. Suche danach nach der \'Google People API\' und aktiviere diese ebenfalls.';
@@ -3915,8 +3915,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Danksagungen & Quellen'
 	String get tutorial_settings_credits_title => 'Danksagungen & Quellen';
 
-	/// de: 'PokeVault wäre ohne diese tollen Projekte nicht möglich. Schau sie dir gerne an! Das war's – viel Spaß mit der App!'
-	String get tutorial_settings_credits_text => 'PokeVault wäre ohne diese tollen Projekte nicht möglich. Schau sie dir gerne an! Das war\'s – viel Spaß mit der App!';
+	/// de: 'PKScope wäre ohne diese tollen Projekte nicht möglich. Schau sie dir gerne an! Das war's – viel Spaß mit der App!'
+	String get tutorial_settings_credits_text => 'PKScope wäre ohne diese tollen Projekte nicht möglich. Schau sie dir gerne an! Das war\'s – viel Spaß mit der App!';
 
 	/// de: 'Shiny Huntable: Ja (Basis-Chance 1:8192)'
 	String get shiny_gen3_huntable_yes => 'Shiny Huntable: Ja (Basis-Chance 1:8192)';
@@ -5394,8 +5394,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Champion-Siegel'
 	String get dex_card_champion_seal => 'Champion-Siegel';
 
-	/// de: 'Registriert in PokéVault'
-	String get dex_card_registered_pkv => 'Registriert in PokéVault';
+	/// de: 'Registriert in PKScope'
+	String get dex_card_registered_pkv => 'Registriert in PKScope';
 
 	/// de: 'Geprüft durch Spielstand-Inspektion'
 	String get dex_card_verified => 'Geprüft durch Spielstand-Inspektion';
@@ -5865,8 +5865,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Bewegliches In-App Mini-PiP'
 	String get tutorial_scanner_mob_f3_title => 'Bewegliches In-App Mini-PiP';
 
-	/// de: 'Scanne im schwebenden Mini-Fenster weiter, während du in PokéVault navigierst.'
-	String get tutorial_scanner_mob_f3_desc => 'Scanne im schwebenden Mini-Fenster weiter, während du in PokéVault navigierst.';
+	/// de: 'Scanne im schwebenden Mini-Fenster weiter, während du in PKScope navigierst.'
+	String get tutorial_scanner_mob_f3_desc => 'Scanne im schwebenden Mini-Fenster weiter, während du in PKScope navigierst.';
 
 	/// de: 'Bzzzt! Dein Overlay- & Kamera-Guide!'
 	String get tutorial_scanner_update_desk_title => 'Bzzzt! Dein Overlay- & Kamera-Guide!';
@@ -7326,8 +7326,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: '1. Scan-Quelle verbinden'
 	String get tutorial_auto_setup_source_title => '1. Scan-Quelle verbinden';
 
-	/// de: 'Sieh sofort, ob bereits ein Desktop- oder Kamera-Scanner läuft. Falls nicht, merkt sich PokéVault dein Setup und startet beim Scanner-Start automatisch.'
-	String get tutorial_auto_setup_source_text => 'Sieh sofort, ob bereits ein Desktop- oder Kamera-Scanner läuft. Falls nicht, merkt sich PokéVault dein Setup und startet beim Scanner-Start automatisch.';
+	/// de: 'Sieh sofort, ob bereits ein Desktop- oder Kamera-Scanner läuft. Falls nicht, merkt sich PKScope dein Setup und startet beim Scanner-Start automatisch.'
+	String get tutorial_auto_setup_source_text => 'Sieh sofort, ob bereits ein Desktop- oder Kamera-Scanner läuft. Falls nicht, merkt sich PKScope dein Setup und startet beim Scanner-Start automatisch.';
 
 	/// de: '2. Erkennungsmodus wählen'
 	String get tutorial_auto_setup_mode_title => '2. Erkennungsmodus wählen';
@@ -7437,11 +7437,11 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Schließen'
 	String get scanner_enlarged_close => 'Schließen';
 
-	/// de: 'PokéVault liegt im aktiven Scan-Bereich'
-	String get scanner_self_scan_overlap_title => 'PokéVault liegt im aktiven Scan-Bereich';
+	/// de: 'PKScope liegt im aktiven Scan-Bereich'
+	String get scanner_self_scan_overlap_title => 'PKScope liegt im aktiven Scan-Bereich';
 
-	/// de: 'Das PokéVault-Fenster überlappt den überwachten Bildschirmbereich. Dadurch kann die Live-OCR eigene Texte scannen und unnötig Leistung verbrauchen.'
-	String get scanner_self_scan_overlap_body => 'Das PokéVault-Fenster überlappt den überwachten Bildschirmbereich. Dadurch kann die Live-OCR eigene Texte scannen und unnötig Leistung verbrauchen.';
+	/// de: 'Das PKScope-Fenster überlappt den überwachten Bildschirmbereich. Dadurch kann die Live-OCR eigene Texte scannen und unnötig Leistung verbrauchen.'
+	String get scanner_self_scan_overlap_body => 'Das PKScope-Fenster überlappt den überwachten Bildschirmbereich. Dadurch kann die Live-OCR eigene Texte scannen und unnötig Leistung verbrauchen.';
 
 	/// de: 'Diesen Hinweis nicht mehr anzeigen'
 	String get scanner_self_scan_overlap_suppress => 'Diesen Hinweis nicht mehr anzeigen';
@@ -7449,8 +7449,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Unmaskiert lassen'
 	String get scanner_self_scan_overlap_ignore => 'Unmaskiert lassen';
 
-	/// de: 'PokéVault ausblenden (Empfohlen)'
-	String get scanner_self_scan_overlap_mask => 'PokéVault ausblenden (Empfohlen)';
+	/// de: 'PKScope ausblenden (Empfohlen)'
+	String get scanner_self_scan_overlap_mask => 'PKScope ausblenden (Empfohlen)';
 
 	/// de: 'Im Modus „Nur Bildwechsel“ ist aktuell weder Schwarzbild- noch Weißbild-Reset aktiv. Aktiviere mindestens einen Übergang oder wähle einen anderen Modus.'
 	String get shiny_auto_transition_none_warning => 'Im Modus „Nur Bildwechsel“ ist aktuell weder Schwarzbild- noch Weißbild-Reset aktiv. Aktiviere mindestens einen Übergang oder wähle einen anderen Modus.';
@@ -7503,8 +7503,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: '14. Local API, CLI, TUI & Lua'
 	String get tutorial_chapter_automation_title => '14. Local API, CLI, TUI & Lua';
 
-	/// de: 'Emulatoren, Terminal-UI und Skripte sicher mit PokéVault synchronisieren.'
-	String get tutorial_chapter_automation_desc => 'Emulatoren, Terminal-UI und Skripte sicher mit PokéVault synchronisieren.';
+	/// de: 'Emulatoren, Terminal-UI und Skripte sicher mit PKScope synchronisieren.'
+	String get tutorial_chapter_automation_desc => 'Emulatoren, Terminal-UI und Skripte sicher mit PKScope synchronisieren.';
 
 	/// de: 'Sicherer Local Live-API Server'
 	String get tutorial_auto_api_demo_server_title => 'Sicherer Local Live-API Server';
@@ -7512,14 +7512,14 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Der lokale REST- & WebSocket-Server lauscht standardmäßig nur auf 127.0.0.1:59123 und schützt jede Mutation mit einem 256-Bit-Bearer-Token.'
 	String get tutorial_auto_api_demo_server_text => 'Der lokale REST- & WebSocket-Server lauscht standardmäßig nur auf 127.0.0.1:59123 und schützt jede Mutation mit einem 256-Bit-Bearer-Token.';
 
-	/// de: 'PokéVault CLI (pokevault)'
-	String get tutorial_auto_api_demo_cli_title => 'PokéVault CLI (pokevault)';
+	/// de: 'PKScope CLI (pkscope)'
+	String get tutorial_auto_api_demo_cli_title => 'PKScope CLI (pkscope)';
 
 	/// de: 'Steuere Dexe, Fänge, Shiny-Hunts und Exporte direkt im Terminal. Läuft die App, aktualisiert die GUI live – sonst greift die CLI direkt auf SQLite (WAL) zu.'
 	String get tutorial_auto_api_demo_cli_text => 'Steuere Dexe, Fänge, Shiny-Hunts und Exporte direkt im Terminal. Läuft die App, aktualisiert die GUI live – sonst greift die CLI direkt auf SQLite (WAL) zu.';
 
-	/// de: 'Terminal-Dashboard (pokevault-tui)'
-	String get tutorial_auto_api_demo_tui_title => 'Terminal-Dashboard (pokevault-tui)';
+	/// de: 'Terminal-Dashboard (pkscope-tui)'
+	String get tutorial_auto_api_demo_tui_title => 'Terminal-Dashboard (pkscope-tui)';
 
 	/// de: 'Die interaktive Terminal-UI bietet 4 Darstellungsstile (Modern, Purist, Classic, High-Contrast), Maus-Unterstützung und Live-Sync über WebSocket.'
 	String get tutorial_auto_api_demo_tui_text => 'Die interaktive Terminal-UI bietet 4 Darstellungsstile (Modern, Purist, Classic, High-Contrast), Maus-Unterstützung und Live-Sync über WebSocket.';
@@ -7527,8 +7527,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Emulator-Lua-Tracker (Gen 1–5)'
 	String get tutorial_auto_api_demo_lua_title => 'Emulator-Lua-Tracker (Gen 1–5)';
 
-	/// de: 'Lade tool/pokevault_tracker.lua in mGBA, BizHawk oder DeSmuME, um Encounter, Phasen-Shinys und Fänge sprachunabhängig direkt aus dem RAM zu senden.'
-	String get tutorial_auto_api_demo_lua_text => 'Lade tool/pokevault_tracker.lua in mGBA, BizHawk oder DeSmuME, um Encounter, Phasen-Shinys und Fänge sprachunabhängig direkt aus dem RAM zu senden.';
+	/// de: 'Lade tool/pkscope_tracker.lua in mGBA, BizHawk oder DeSmuME, um Encounter, Phasen-Shinys und Fänge sprachunabhängig direkt aus dem RAM zu senden.'
+	String get tutorial_auto_api_demo_lua_text => 'Lade tool/pkscope_tracker.lua in mGBA, BizHawk oder DeSmuME, um Encounter, Phasen-Shinys und Fänge sprachunabhängig direkt aus dem RAM zu senden.';
 
 	/// de: 'REST :59123 · CLI · TUI · Lua'
 	String get tutorial_demo_automation_badge_title => 'REST :59123 · CLI · TUI · Lua';
@@ -7979,8 +7979,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'SQLite-Datenbank erfolgreich wiederhergestellt'
 	String get recovery_import_sqlite_success => 'SQLite-Datenbank erfolgreich wiederhergestellt';
 
-	/// de: 'Ungültige oder beschädigte PokéVault-SQLite-Datei.'
-	String get recovery_import_sqlite_invalid => 'Ungültige oder beschädigte PokéVault-SQLite-Datei.';
+	/// de: 'Ungültige oder beschädigte PKScope-SQLite-Datei.'
+	String get recovery_import_sqlite_invalid => 'Ungültige oder beschädigte PKScope-SQLite-Datei.';
 
 	/// de: 'SQLite-Import fehlgeschlagen'
 	String get recovery_import_sqlite_failed => 'SQLite-Import fehlgeschlagen';
@@ -8087,7 +8087,7 @@ class Translations$cli_api$de {
 extension on Translations {
 	dynamic _flatMapFunction(String path) {
 		return switch (path) {
-			'app_title' => 'PokéVault',
+			'app_title' => 'PKScope',
 			'no_dex' => 'Noch kein Dex vorhanden.\nKlicke auf das \'+\' um einen zu erstellen!',
 			'import_tooltip' => 'Importieren',
 			'export_tooltip' => 'Exportieren',
@@ -8179,7 +8179,7 @@ extension on Translations {
 			'delete_multiple_confirm_text' => 'Möchtest du die ausgewählten Dexe wirklich löschen?',
 			'import_success' => 'Pokédex erfolgreich importiert!',
 			'backup_success' => 'Backup erfolgreich gespeichert unter:',
-			'share_text' => 'Hier ist mein PokéVault Backup!',
+			'share_text' => 'Hier ist mein PKScope Backup!',
 			'json_files' => 'JSON Dateien',
 			'error' => 'Fehler:',
 			'error_load' => 'Fehler beim Laden:',
@@ -9041,7 +9041,7 @@ extension on Translations {
 			'tutorial_finish' => 'Verstanden!',
 			'tutorial_menu_title' => 'Tutorials & Hilfe',
 			'tutorial_center_title' => 'Tutorials & Anleitungen',
-			'tutorial_center_subtitle' => 'Lerne alle Funktionen von PokéVault kennen oder wiederhole gezielt einzelne Bereiche.',
+			'tutorial_center_subtitle' => 'Lerne alle Funktionen von PKScope kennen oder wiederhole gezielt einzelne Bereiche.',
 			'tutorial_v16_tour_btn' => 'v1.6 Neuheiten-Tour starten',
 			'tutorial_chapters_header' => 'Themen & Kapitel',
 			'tutorial_replay' => 'Wiederholen',
@@ -9051,7 +9051,7 @@ extension on Translations {
 			'tutorial_tour_started' => 'v1.6 Neuheiten-Tour aktiviert!',
 			'tutorial_v16_badge' => 'UPDATE v1.6',
 			'tutorial_v16_welcome_title' => 'Bzzzt! Neue Features entdeckt!',
-			'tutorial_v16_welcome_desc' => 'Hallo Trainer! Während du fleißig gesammelt hast, habe ich dein PokéVault mit neuen Werkzeugen aufgerüstet:',
+			'tutorial_v16_welcome_desc' => 'Hallo Trainer! Während du fleißig gesammelt hast, habe ich dein PKScope mit neuen Werkzeugen aufgerüstet:',
 			'tutorial_v16_start_tour' => 'Neuheiten-Tour starten',
 			'tutorial_v16_skip' => 'Später ansehen',
 			'tutorial_v16_f1_title' => 'Shiny Hunt Tracker',
@@ -9151,7 +9151,7 @@ extension on Translations {
 			'tutorial_backup_cloud_title' => 'Google Drive Synchronisation',
 			'tutorial_backup_cloud_text' => 'Verbinde dein Google Drive Konto, um deinen Pokédex, gefangene Pokémon und Shiny Hunts automatisch geräteübergreifend zu sichern.',
 			'tutorial_backup_auto_title' => 'Automatische lokale Sicherungen',
-			'tutorial_backup_auto_text' => 'PokéVault erstellt vor kritischen Änderungen und in regelmäßigen Abständen automatische Backups in deinem App-Datenordner.',
+			'tutorial_backup_auto_text' => 'PKScope erstellt vor kritischen Änderungen und in regelmäßigen Abständen automatische Backups in deinem App-Datenordner.',
 			'tutorial_backup_export_title' => 'Manueller Backup-Export',
 			'tutorial_backup_export_text' => 'Du kannst jederzeit ein vollständiges Backup als Datei exportieren, um deine Daten manuell zu archivieren oder auf ein neues Gerät mitzunehmen.',
 			'tutorial_backup_restore_title' => 'Wiederherstellung & Downgrade-Schutz',
@@ -9331,8 +9331,8 @@ extension on Translations {
 			'tutorial_sync_text' => 'Trage hier deine eigene Google Client-ID ein, um deine Dexe sicher und kostenlos in deinem versteckten Google Drive App-Ordner zu speichern.',
 			'google_client_secret' => 'Google Client-Secret',
 			'cloud_tut_title' => 'Eigene Cloud einrichten',
-			'cloud_tut_intro' => 'Da PokeVault völlig kostenlos ist, nutzt du einfach deinen eigenen (kostenlosen) Google-Schlüssel. Deine Daten landen sicher und unsichtbar in deinem eigenen Google Drive.',
-			'cloud_tut_step1' => 'Gehe in die Google Cloud Console und erstelle ein \'Neues Projekt\' (du kannst es z.B. \'PokeVault\' nennen).',
+			'cloud_tut_intro' => 'Da PKScope völlig kostenlos ist, nutzt du einfach deinen eigenen (kostenlosen) Google-Schlüssel. Deine Daten landen sicher und unsichtbar in deinem eigenen Google Drive.',
+			'cloud_tut_step1' => 'Gehe in die Google Cloud Console und erstelle ein \'Neues Projekt\' (du kannst es z.B. \'PKScope\' nennen).',
 			'cloud_tut_step2' => 'Suche in der Leiste oben nach \'Google Drive API\' und klicke auf \'Aktivieren\'. Suche danach nach der \'Google People API\' und aktiviere diese ebenfalls.',
 			'cloud_tut_step3' => 'Gehe links auf \'OAuth-Zustimmungsbildschirm\' -> \'Zielgruppe\'. Klicke unter \'Testnutzer\' auf \'Add users\' und trage die E-Mail-Adresse deines Google Drive-Kontos ein.',
 			'cloud_tut_step4' => 'Gehe zurück zur Google Drive API-Übersicht, wähle links \'Anmeldedaten\' und klicke oben auf \'+ Anmeldedaten erstellen\'.',
@@ -9382,7 +9382,7 @@ extension on Translations {
 			'tutorial_settings_community_title' => 'Community & Support',
 			'tutorial_settings_community_text' => 'Du hast einen Bug gefunden oder möchtest bei der Entwicklung helfen? Hier findest du alle Links!',
 			'tutorial_settings_credits_title' => 'Danksagungen & Quellen',
-			'tutorial_settings_credits_text' => 'PokeVault wäre ohne diese tollen Projekte nicht möglich. Schau sie dir gerne an! Das war\'s – viel Spaß mit der App!',
+			'tutorial_settings_credits_text' => 'PKScope wäre ohne diese tollen Projekte nicht möglich. Schau sie dir gerne an! Das war\'s – viel Spaß mit der App!',
 			'shiny_gen3_huntable_yes' => 'Shiny Huntable: Ja (Basis-Chance 1:8192)',
 			'shiny_gen3_rs_note' => 'Rubin & Saphir: Der Seed ist zufällig, Standard Soft Resets (SR) funktionieren problemlos. AUSNAHME: Ist die interne Batterie leer oder der Spielstand hat 999:59h erreicht, friert der Seed bei 0 ein (wie in Smaragd).',
 			'shiny_gen3_emerald_note' => 'Smaragd: RNG Fehler! Der Start-Seed ist bei jedem Reset immer 0. Klassische Soft Resets bringen nichts, da immer die exakt gleichen Pokémon-Werte generiert werden. Nutze hier die "Runaway"-Methode (Flucht & Neu-Encounter) oder RNG Manipulation.',
@@ -9877,7 +9877,7 @@ extension on Translations {
 			'dex_card_diploma_title' => 'Offizielles Pokédex-Diplom',
 			'dex_card_diploma_sub' => 'Verliehen für lückenlose Sammlung und Meisterschaft',
 			'dex_card_champion_seal' => 'Champion-Siegel',
-			'dex_card_registered_pkv' => 'Registriert in PokéVault',
+			'dex_card_registered_pkv' => 'Registriert in PKScope',
 			'dex_card_verified' => 'Geprüft durch Spielstand-Inspektion',
 			'dex_card_mosaic_grid' => 'Living-Dex-Übersichtsraster',
 			'dex_card_missing' => 'Fehlend',
@@ -10034,7 +10034,7 @@ extension on Translations {
 			'tutorial_scanner_mob_f2_title' => 'Präzise Scan-Zonen & Foto-Import',
 			'tutorial_scanner_mob_f2_desc' => 'Zone A/B zeichnen, Multi-Instanzen oder Fotos direkt aus der Galerie scannen.',
 			'tutorial_scanner_mob_f3_title' => 'Bewegliches In-App Mini-PiP',
-			'tutorial_scanner_mob_f3_desc' => 'Scanne im schwebenden Mini-Fenster weiter, während du in PokéVault navigierst.',
+			'tutorial_scanner_mob_f3_desc' => 'Scanne im schwebenden Mini-Fenster weiter, während du in PKScope navigierst.',
 			'tutorial_scanner_update_desk_title' => 'Bzzzt! Dein Overlay- & Kamera-Guide!',
 			'tutorial_scanner_update_desk_desc' => 'Hallo Trainer! Entdecke die neuen v1.7-Features: Desktop-Overlay, Snipping-Zonen, Floating HUD sowie das neue Multi-Hunt Dashboard mit Visuellem Auto-Counter!',
 			'tutorial_scanner_desk_f1_title' => 'Fenster-, Monitor- & Webcam-Scan',
@@ -10523,7 +10523,7 @@ extension on Translations {
 			'tutorial_multi_hunt_card_slots_title' => 'Scan-Slots (#1, #2, …) zuweisen',
 			'tutorial_multi_hunt_card_slots_text' => 'Ordne erkannte Multi-Instance-Slots aus deinem Desktop- oder Kamera-Scanner gezielt einzelnen Hunt-Karten zu!',
 			'tutorial_auto_setup_source_title' => '1. Scan-Quelle verbinden',
-			'tutorial_auto_setup_source_text' => 'Sieh sofort, ob bereits ein Desktop- oder Kamera-Scanner läuft. Falls nicht, merkt sich PokéVault dein Setup und startet beim Scanner-Start automatisch.',
+			'tutorial_auto_setup_source_text' => 'Sieh sofort, ob bereits ein Desktop- oder Kamera-Scanner läuft. Falls nicht, merkt sich PKScope dein Setup und startet beim Scanner-Start automatisch.',
 			'tutorial_auto_setup_mode_title' => '2. Erkennungsmodus wählen',
 			'tutorial_auto_setup_mode_text' => 'Wähle ein Preset passend zur Methode: Wilde Begegnung, Soft Reset, Ei-Schlupf oder Nur Bildwechsel.',
 			'tutorial_auto_setup_filter_title' => '3. Trefferfilter & Bild-Resets',
@@ -10560,11 +10560,11 @@ extension on Translations {
 			'tutorial_demo_shiny_auto_badge_subtitle' => 'Parallele Hunts, Per-Hunt-Regeln & Shiny-Schutz',
 			'scanner_enlarged_waiting_text' => 'Warte auf Text...',
 			'scanner_enlarged_close' => 'Schließen',
-			'scanner_self_scan_overlap_title' => 'PokéVault liegt im aktiven Scan-Bereich',
-			'scanner_self_scan_overlap_body' => 'Das PokéVault-Fenster überlappt den überwachten Bildschirmbereich. Dadurch kann die Live-OCR eigene Texte scannen und unnötig Leistung verbrauchen.',
+			'scanner_self_scan_overlap_title' => 'PKScope liegt im aktiven Scan-Bereich',
+			'scanner_self_scan_overlap_body' => 'Das PKScope-Fenster überlappt den überwachten Bildschirmbereich. Dadurch kann die Live-OCR eigene Texte scannen und unnötig Leistung verbrauchen.',
 			'scanner_self_scan_overlap_suppress' => 'Diesen Hinweis nicht mehr anzeigen',
 			'scanner_self_scan_overlap_ignore' => 'Unmaskiert lassen',
-			'scanner_self_scan_overlap_mask' => 'PokéVault ausblenden (Empfohlen)',
+			'scanner_self_scan_overlap_mask' => 'PKScope ausblenden (Empfohlen)',
 			'shiny_auto_transition_none_warning' => 'Im Modus „Nur Bildwechsel“ ist aktuell weder Schwarzbild- noch Weißbild-Reset aktiv. Aktiviere mindestens einen Übergang oder wähle einen anderen Modus.',
 			'multi_hunt_slot_default_suffix' => ' (Standard)',
 			'tutorial_steps_count' => '{count} Schritte',
@@ -10582,15 +10582,15 @@ extension on Translations {
 			'tutorial_demo_languages_badge_title' => '13 UI-Sprachen · 9 Pokémon-Sprachen',
 			'tutorial_demo_languages_badge_subtitle' => 'z. B. Deutsche App + Japanische / Englische Namen',
 			'tutorial_chapter_automation_title' => '14. Local API, CLI, TUI & Lua',
-			'tutorial_chapter_automation_desc' => 'Emulatoren, Terminal-UI und Skripte sicher mit PokéVault synchronisieren.',
+			'tutorial_chapter_automation_desc' => 'Emulatoren, Terminal-UI und Skripte sicher mit PKScope synchronisieren.',
 			'tutorial_auto_api_demo_server_title' => 'Sicherer Local Live-API Server',
 			'tutorial_auto_api_demo_server_text' => 'Der lokale REST- & WebSocket-Server lauscht standardmäßig nur auf 127.0.0.1:59123 und schützt jede Mutation mit einem 256-Bit-Bearer-Token.',
-			'tutorial_auto_api_demo_cli_title' => 'PokéVault CLI (pokevault)',
+			'tutorial_auto_api_demo_cli_title' => 'PKScope CLI (pkscope)',
 			'tutorial_auto_api_demo_cli_text' => 'Steuere Dexe, Fänge, Shiny-Hunts und Exporte direkt im Terminal. Läuft die App, aktualisiert die GUI live – sonst greift die CLI direkt auf SQLite (WAL) zu.',
-			'tutorial_auto_api_demo_tui_title' => 'Terminal-Dashboard (pokevault-tui)',
+			'tutorial_auto_api_demo_tui_title' => 'Terminal-Dashboard (pkscope-tui)',
 			'tutorial_auto_api_demo_tui_text' => 'Die interaktive Terminal-UI bietet 4 Darstellungsstile (Modern, Purist, Classic, High-Contrast), Maus-Unterstützung und Live-Sync über WebSocket.',
 			'tutorial_auto_api_demo_lua_title' => 'Emulator-Lua-Tracker (Gen 1–5)',
-			'tutorial_auto_api_demo_lua_text' => 'Lade tool/pokevault_tracker.lua in mGBA, BizHawk oder DeSmuME, um Encounter, Phasen-Shinys und Fänge sprachunabhängig direkt aus dem RAM zu senden.',
+			'tutorial_auto_api_demo_lua_text' => 'Lade tool/pkscope_tracker.lua in mGBA, BizHawk oder DeSmuME, um Encounter, Phasen-Shinys und Fänge sprachunabhängig direkt aus dem RAM zu senden.',
 			'tutorial_demo_automation_badge_title' => 'REST :59123 · CLI · TUI · Lua',
 			'tutorial_demo_automation_badge_subtitle' => 'Loopback-Token-Schutz, Multi-Instanz & Live-Sync',
 			'cli_api.section_title' => 'CLI, TUI & Lokaler Live-Server',
@@ -10768,7 +10768,7 @@ extension on Translations {
 			'recovery_import_sqlite_confirm_title' => 'SQLite-Datenbank wiederherstellen?',
 			'recovery_import_sqlite_confirm_body' => 'Dies ersetzt deine aktuelle lokale Benutzerdatenbank (user_data.sqlite) vollständig durch die gewählte Datei. Vorher wird automatisch ein Sicherheits-Backup angelegt.',
 			'recovery_import_sqlite_success' => 'SQLite-Datenbank erfolgreich wiederhergestellt',
-			'recovery_import_sqlite_invalid' => 'Ungültige oder beschädigte PokéVault-SQLite-Datei.',
+			'recovery_import_sqlite_invalid' => 'Ungültige oder beschädigte PKScope-SQLite-Datei.',
 			'recovery_import_sqlite_failed' => 'SQLite-Import fehlgeschlagen',
 			'backup_import_sqlite_title' => 'SQLite-Datenbank importieren (.sqlite)',
 			'backup_import_sqlite_sub' => 'Lokale user_data.sqlite aus einer .sqlite-Sicherung wiederherstellen',

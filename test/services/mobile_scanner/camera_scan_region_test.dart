@@ -1,6 +1,6 @@
 import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/services/mobile_scanner/camera_scan_region.dart';
+import 'package:pkscope/services/mobile_scanner/camera_scan_region.dart';
 
 void main() {
   group('CameraScanRegion & NormalizedScanRect Tests (TDD)', () {

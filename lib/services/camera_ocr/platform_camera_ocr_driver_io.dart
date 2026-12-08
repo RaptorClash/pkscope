@@ -111,7 +111,7 @@ class MacosVisionOcrDriver
   String? lastDiagnosticHint;
 
   MacosVisionOcrDriver({
-    this.channel = const MethodChannel('pokevault/macos_vision_ocr'),
+    this.channel = const MethodChannel('pkscope/macos_vision_ocr'),
     String? initialLanguageTag,
     OcrPreprocessProfile initialPreprocessProfile =
         OcrPreprocessProfile.cameraDisplay,
@@ -220,7 +220,7 @@ class LinuxTesseractOcrDriver
     _preprocessProfile = profile;
   }
 
-  /// Maps PokéVault / BCP-47 language codes to installed Tesseract traineddata codes.
+  /// Maps PKScope / BCP-47 language codes to installed Tesseract traineddata codes.
   static String mapLanguageToTesseract(String? languageTag) {
     final norm = (languageTag ?? '').trim().toLowerCase();
     if (norm.startsWith('de')) return 'deu';

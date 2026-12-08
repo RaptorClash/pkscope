@@ -9,7 +9,7 @@ typedef ClipboardBytesProvider = Future<Uint8List?> Function();
 typedef DimensionDecoder = Future<({int width, int height})?> Function(Uint8List bytes);
 
 /// Service providing system-wide desktop snipping via Windows native Snipping Tool (Win+Shift+S)
-/// and direct clipboard image integration for PokéVault's Desktop Tracker.
+/// and direct clipboard image integration for PKScope's Desktop Tracker.
 class DesktopSystemSnippingService {
   final ProcessRunner? processRunner;
   final ClipboardBytesProvider? clipboardBytesProvider;

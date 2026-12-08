@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/utils/update_helper.dart';
+import 'package:pkscope/utils/update_helper.dart';
 
 void main() {
   group('UpdateHelper & UpdateInfo Tests', () {
@@ -470,6 +470,199 @@ Deutscher Inhalt.
       expect(UpdateHelper.isIgnoredReleaseTag('v1.7.0-beta.1'), isFalse);
       expect(UpdateHelper.isIgnoredReleaseTag('1.6.1'), isFalse);
       expect(UpdateHelper.isIgnoredReleaseTag(''), isFalse);
+    });
+  });
+
+  group('UpdateHelper.selectReleaseAsset Tests', () {
+    test('Windows: bevorzugt GUI-ZIP gegenüber CLI/TUI-ZIP trotz alphabetischer Reihenfolge', () {
+      final assets = [
+        {
+          'name': 'PKScope_CLI_TUI_V1.7.0_Windows.zip',
+          'browser_download_url': 'https://example.com/PKScope_CLI_TUI_V1.7.0_Windows.zip',
+        },
+        {
+          'name': 'PKScope_V1.7.0_Windows.zip',
+          'browser_download_url': 'https://example.com/PKScope_V1.7.0_Windows.zip',
+        },
+        {
+          'name': 'PKScope_V1.7.0.apk',
+          'browser_download_url': 'https://example.com/PKScope_V1.7.0.apk',
+        },
+      ];
+
+      final selected = UpdateHelper.selectReleaseAsset(assets, platformOverride: 'windows');
+      expect(selected, isNotNull);
+      expect(selected!.downloadUrl, equals('https://example.com/PKScope_V1.7.0_Windows.zip'));
+      expect(selected.extension, equals('.zip'));
+    });
+
+    test('Windows: unterstützt Legacy-Asset-Namen (z. B. PokeVault_V1.6.1_Windows.zip) für Downgrades', () {
+      final assets = [
+        {
+          'name': 'PokeVault_V1.6.1.apk',
+          'browser_download_url': 'https://example.com/PokeVault_V1.6.1.apk',
+        },
+        {
+          'name': 'PokeVault_V1.6.1_Windows.zip',
+          'browser_download_url': 'https://example.com/PokeVault_V1.6.1_Windows.zip',
+        },
+      ];
+
+      final selected = UpdateHelper.selectReleaseAsset(assets, platformOverride: 'windows');
+      expect(selected, isNotNull);
+      expect(selected!.downloadUrl, equals('https://example.com/PokeVault_V1.6.1_Windows.zip'));
+      expect(selected.extension, equals('.zip'));
+    });
+
+    test('Linux: ignoriert CLI/TUI & Windows-ZIPs und priorisiert .AppImage vor .tar.gz', () {
+      final assets = [
+        {
+          'name': 'PKScope_CLI_TUI_V1.7.0_Linux.tar.gz',
+          'browser_download_url': 'https://example.com/PKScope_CLI_TUI_V1.7.0_Linux.tar.gz',
+        },
+        {
+          'name': 'PKScope_CLI_TUI_V1.7.0_Windows.zip',
+          'browser_download_url': 'https://example.com/PKScope_CLI_TUI_V1.7.0_Windows.zip',
+        },
+        {
+          'name': 'PKScope_V1.7.0.AppImage',
+          'browser_download_url': 'https://example.com/PKScope_V1.7.0.AppImage',
+        },
+        {
+          'name': 'PKScope_V1.7.0.tar.gz',
+          'browser_download_url': 'https://example.com/PKScope_V1.7.0.tar.gz',
+        },
+        {
+          'name': 'PKScope_V1.7.0_Windows.zip',
+          'browser_download_url': 'https://example.com/PKScope_V1.7.0_Windows.zip',
+        },
+      ];
+
+      final selected = UpdateHelper.selectReleaseAsset(assets, platformOverride: 'linux');
+      expect(selected, isNotNull);
+      expect(selected!.downloadUrl, equals('https://example.com/PKScope_V1.7.0.AppImage'));
+      expect(selected.extension, equals('.appimage'));
+    });
+
+    test('Linux: fällt auf GUI .tar.gz zurück (mit vollständiger .tar.gz Extension), wenn kein AppImage vorhanden ist', () {
+      final assets = [
+        {
+          'name': 'PKScope_CLI_TUI_V1.7.0_Linux.tar.gz',
+          'browser_download_url': 'https://example.com/PKScope_CLI_TUI_V1.7.0_Linux.tar.gz',
+        },
+        {
+          'name': 'PKScope_V1.7.0.tar.gz',
+          'browser_download_url': 'https://example.com/PKScope_V1.7.0.tar.gz',
+        },
+        {
+          'name': 'PKScope_V1.7.0_Windows.zip',
+          'browser_download_url': 'https://example.com/PKScope_V1.7.0_Windows.zip',
+        },
+      ];
+
+      final selected = UpdateHelper.selectReleaseAsset(assets, platformOverride: 'linux');
+      expect(selected, isNotNull);
+      expect(selected!.downloadUrl, equals('https://example.com/PKScope_V1.7.0.tar.gz'));
+      expect(selected.extension, equals('.tar.gz'));
+    });
+
+    test('Android: wählt .apk und ignoriert andere Plattform-Assets', () {
+      final assets = [
+        {
+          'name': 'PKScope_CLI_TUI_V1.7.0_Linux.tar.gz',
+          'browser_download_url': 'https://example.com/PKScope_CLI_TUI_V1.7.0_Linux.tar.gz',
+        },
+        {
+          'name': 'PKScope_V1.7.0_Windows.zip',
+          'browser_download_url': 'https://example.com/PKScope_V1.7.0_Windows.zip',
+        },
+        {
+          'name': 'PKScope_V1.7.0.APK',
+          'browser_download_url': 'https://example.com/PKScope_V1.7.0.APK',
+        },
+      ];
+
+      final selected = UpdateHelper.selectReleaseAsset(assets, platformOverride: 'android');
+      expect(selected, isNotNull);
+      expect(selected!.downloadUrl, equals('https://example.com/PKScope_V1.7.0.APK'));
+      expect(selected.extension, equals('.apk'));
+    });
+
+    test('Adversarial: leere Liste, nur CLI/TUI-Assets, fehlende Felder und gemischte Groß-/Kleinschreibung', () {
+      expect(UpdateHelper.selectReleaseAsset([], platformOverride: 'windows'), isNull);
+      expect(UpdateHelper.selectReleaseAsset([], platformOverride: 'linux'), isNull);
+      expect(UpdateHelper.selectReleaseAsset([], platformOverride: 'android'), isNull);
+
+      final onlyCliAssets = [
+        {'name': 'PKScope_CLI_TUI_V1.7.0_Windows.zip', 'browser_download_url': 'https://example.com/cli.zip'},
+        {'name': 'PKScope_CLI_TUI_V1.7.0_Linux.tar.gz', 'browser_download_url': 'https://example.com/cli.tar.gz'},
+        {'name': 'PKScope_headless_V1.7.0.zip', 'browser_download_url': 'https://example.com/headless.zip'},
+        {'name': null, 'browser_download_url': 'https://example.com/broken1'},
+        {'name': 'PKScope_V1.7.0_Windows.zip', 'browser_download_url': null},
+        'not-a-map',
+      ];
+      expect(UpdateHelper.selectReleaseAsset(onlyCliAssets, platformOverride: 'windows'), isNull);
+      expect(UpdateHelper.selectReleaseAsset(onlyCliAssets, platformOverride: 'linux'), isNull);
+
+      final mixedCaseLinux = [
+        {'name': 'PKScope_V1.7.0.TAR.GZ', 'browser_download_url': 'https://example.com/app.TAR.GZ'},
+      ];
+      final res = UpdateHelper.selectReleaseAsset(mixedCaseLinux, platformOverride: 'linux');
+      expect(res, isNotNull);
+      expect(res!.extension, equals('.tar.gz'));
+    });
+  });
+
+  group('UpdateHelper.buildWindowsUpdateBatchScript Tests (TDD)', () {
+    test('inspects ZIP root executables via ZipFile::OpenRead, cleans up stale binary, and launches TARGET_EXE', () {
+      final script = UpdateHelper.buildWindowsUpdateBatchScript(
+        zipPath: r'C:\Temp\PKScope_1.6.1.zip',
+        appDir: r'C:\Apps\PKScope',
+        currentExePath: r'C:\Apps\PKScope\PKScope.exe',
+        vbsPath: r'C:\Temp\run_hidden.vbs',
+        targetExeFilePath: r'C:\Temp\update_pkscope_target.txt',
+      );
+
+      expect(script, contains('System.IO.Compression.ZipFile'));
+      expect(script, contains('OpenRead('));
+      expect(script, contains('Expand-Archive'));
+      expect(script, contains('PKScope.exe'));
+      expect(script, contains('PokeVault.exe'));
+      expect(script, contains('Remove-Item'));
+      expect(script, contains('update_pkscope_target.txt'));
+      expect(script, contains('for /f "usebackq delims=" %%I in'));
+      expect(script, contains('start "" "%TARGET_EXE%"'));
+      expect(script, contains('del "%~f0"'));
+    });
+
+    test('falls back to currentExePath and cleans up temp files even if extraction fails or target file is missing', () {
+      final script = UpdateHelper.buildWindowsUpdateBatchScript(
+        zipPath: 'C:/Temp/PKScope_1.7.0.zip',
+        appDir: 'C:/Apps/PKScope',
+        currentExePath: 'C:/Apps/PKScope/PKScope.exe',
+        vbsPath: 'C:/Temp/run_hidden.vbs',
+      );
+
+      expect(script, contains(r'set "TARGET_EXE=C:\Apps\PKScope\PKScope.exe"'));
+      expect(script, contains(r'C:\Temp\update_pkscope_target.txt'));
+      expect(script, contains(r'del "C:\Temp\PKScope_1.7.0.zip"'));
+      expect(script, contains(r'del "C:\Temp\run_hidden.vbs"'));
+      expect(script, contains(r'del "C:\Temp\update_pkscope_target.txt"'));
+    });
+
+    test('adversarial: escapes apostrophes and spaces safely for PowerShell single-quoted literals', () {
+      final script = UpdateHelper.buildWindowsUpdateBatchScript(
+        zipPath: r"C:\Users\O'Connor\Temp Dir\PKScope_1.7.0.zip",
+        appDir: r"C:\Users\O'Connor\PKScope App",
+        currentExePath: r"C:\Users\O'Connor\PKScope App\PKScope.exe",
+        vbsPath: r"C:\Users\O'Connor\Temp Dir\run_hidden.vbs",
+        targetExeFilePath: r"C:\Users\O'Connor\Temp Dir\target.txt",
+      );
+
+      expect(script, contains(r"'C:\Users\O''Connor\Temp Dir\PKScope_1.7.0.zip'"));
+      expect(script, contains(r"'C:\Users\O''Connor\PKScope App'"));
+      expect(script, contains(r"'C:\Users\O''Connor\PKScope App\PKScope.exe'"));
+      expect(script, contains(r"'C:\Users\O''Connor\Temp Dir\target.txt'"));
     });
   });
 }

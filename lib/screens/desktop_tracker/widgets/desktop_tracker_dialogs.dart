@@ -750,7 +750,7 @@ class DesktopTrackerDialogs {
     );
   }
 
-  /// Warns the user when the active desktop scan region overlaps PokéVault's own
+  /// Warns the user when the active desktop scan region overlaps PKScope's own
   /// window and offers black-masking to stop self-scans and reduce CPU load.
   static Future<({bool maskSelfWindow, bool suppressWarning})?>
       showSelfScanOverlapDialog(BuildContext context) {

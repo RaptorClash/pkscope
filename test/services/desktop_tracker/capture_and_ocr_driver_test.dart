@@ -1,9 +1,9 @@
 import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/services/desktop_tracker/desktop_capture_driver.dart';
-import 'package:pokevault/services/desktop_tracker/desktop_ocr_driver.dart';
-import 'package:pokevault/services/desktop_tracker/screen_region.dart';
-import 'package:pokevault/services/desktop_tracker/window_detector.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_ocr_driver.dart';
+import 'package:pkscope/services/desktop_tracker/screen_region.dart';
+import 'package:pkscope/services/desktop_tracker/window_detector.dart';
 
 void main() {
   group('Capture and OCR Driver Tests (TDD)', () {

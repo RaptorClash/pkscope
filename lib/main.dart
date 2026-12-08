@@ -284,7 +284,7 @@ class _PokedexAppState extends State<PokedexApp> {
     }
 
     return MaterialApp(
-      title: 'Poke Vault',
+      title: 'PKScope',
       debugShowCheckedModeBanner: false,
       locale: appLocale,
       supportedLocales: AppLocaleUtils.supportedLocales,
