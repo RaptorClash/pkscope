@@ -27,7 +27,25 @@ class MainActivity : FlutterActivity() {
             val channel = recoveryChannel
             if (channel != null) {
                 pendingRecoveryLaunch = false
-                channel.invokeMethod("openRecovery", null)
+                channel.invokeMethod(
+                    "openRecovery",
+                    null,
+                    object : MethodChannel.Result {
+                        override fun success(result: Any?) = Unit
+
+                        override fun error(
+                            errorCode: String,
+                            errorMessage: String?,
+                            errorDetails: Any?,
+                        ) {
+                            pendingRecoveryLaunch = true
+                        }
+
+                        override fun notImplemented() {
+                            pendingRecoveryLaunch = true
+                        }
+                    },
+                )
             } else {
                 pendingRecoveryLaunch = true
             }

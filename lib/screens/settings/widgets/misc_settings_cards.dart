@@ -749,8 +749,25 @@ class GeneralCard extends StatelessWidget {
   }
 }
 
-class DataManagementCard extends StatelessWidget {
-  const DataManagementCard({super.key});
+class DataManagementCard extends StatefulWidget {
+  final Future<String?> Function()? exportSqliteOverride;
+  final Future<String?> Function()? importSqliteOverride;
+
+  const DataManagementCard({
+    super.key,
+    this.exportSqliteOverride,
+    this.importSqliteOverride,
+  });
+
+  @override
+  State<DataManagementCard> createState() => _DataManagementCardState();
+}
+
+class _DataManagementCardState extends State<DataManagementCard> {
+  bool _isExportingSqlite = false;
+  bool _isImportingSqlite = false;
+
+  bool get _isSqliteBusy => _isExportingSqlite || _isImportingSqlite;
 
   Future<void> _confirmFullRestore(
     BuildContext context,
@@ -789,10 +806,30 @@ class DataManagementCard extends StatelessWidget {
     }
   }
 
+  Future<void> _handleSqliteExport() async {
+    if (_isSqliteBusy) return;
+    setState(() => _isExportingSqlite = true);
+    try {
+      if (widget.exportSqliteOverride != null) {
+        await widget.exportSqliteOverride!();
+      } else {
+        await DexStorageService.exportRawSqliteDatabase();
+      }
+    } catch (e) {
+      NotificationHelper.showError('${t.error_export} $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isExportingSqlite = false);
+      }
+    }
+  }
+
   Future<void> _confirmSqliteImport(
     BuildContext context,
     DexProvider dexProvider,
   ) async {
+    if (_isSqliteBusy) return;
+
     ShinyHuntProvider? shinyProvider;
     try {
       shinyProvider = context.read<ShinyHuntProvider>();
@@ -826,12 +863,15 @@ class DataManagementCard extends StatelessWidget {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
 
+    setState(() => _isImportingSqlite = true);
     try {
-      final imported = await DexStorageService.importRawSqliteDatabase(
-        showNotifications: false,
-      );
+      final imported = widget.importSqliteOverride != null
+          ? await widget.importSqliteOverride!()
+          : await DexStorageService.importRawSqliteDatabase(
+              showNotifications: false,
+            );
       if (imported == null) return;
       await dexProvider.reloadFromDatabase();
       if (shinyProvider != null) {
@@ -842,12 +882,20 @@ class DataManagementCard extends StatelessWidget {
       NotificationHelper.showError(t.recovery_import_sqlite_invalid);
     } catch (e) {
       NotificationHelper.showError('${t.recovery_import_sqlite_failed}: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isImportingSqlite = false);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final dexProvider = context.watch<DexProvider>();
+    final bool showSqliteTools =
+        !kIsWeb ||
+        widget.exportSqliteOverride != null ||
+        widget.importSqliteOverride != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -886,20 +934,21 @@ class DataManagementCard extends StatelessWidget {
                   }
                 },
               ),
-              if (!kIsWeb) ...[
+              if (showSqliteTools) ...[
                 const Divider(height: 1),
                 ListTile(
                   key: const Key('settings_export_sqlite_tile'),
                   leading: const Icon(Icons.storage_rounded),
                   title: Text(t.backup_export_sqlite_title),
                   subtitle: Text(t.backup_export_sqlite_sub),
-                  onTap: () async {
-                    try {
-                      await DexStorageService.exportRawSqliteDatabase();
-                    } catch (e) {
-                      NotificationHelper.showError('${t.error_export} $e');
-                    }
-                  },
+                  trailing: _isExportingSqlite
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : null,
+                  onTap: _isSqliteBusy ? null : _handleSqliteExport,
                 ),
                 const Divider(height: 1),
                 ListTile(
@@ -907,7 +956,16 @@ class DataManagementCard extends StatelessWidget {
                   leading: const Icon(Icons.restore_page_rounded, color: Colors.orange),
                   title: Text(t.backup_import_sqlite_title),
                   subtitle: Text(t.backup_import_sqlite_sub),
-                  onTap: () => _confirmSqliteImport(context, dexProvider),
+                  trailing: _isImportingSqlite
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : null,
+                  onTap: _isSqliteBusy
+                      ? null
+                      : () => _confirmSqliteImport(context, dexProvider),
                 ),
               ],
               const Divider(height: 1),

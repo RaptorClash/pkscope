@@ -665,5 +665,316 @@ void main() {
       final rows = await db.query('user_dexes');
       expect(rows.single['id'], 'after_swap');
     });
+
+    test('keeps a single self-contained rotating .pre_restore.bak with prior WAL data on successful restore', () async {
+      Future<String> createValidDbFile(String fileName, String dexId) async {
+        final dbPath = p.join(tempDir.path, fileName);
+        final db = await databaseFactory.openDatabase(
+          dbPath,
+          options: OpenDatabaseOptions(
+            version: 13,
+            singleInstance: false,
+            onCreate: DatabaseService.createUserDataTables,
+          ),
+        );
+        await db.insert('user_dexes', {
+          'id': dexId,
+          'title': dexId,
+          'region': 'kanto',
+          'include_genders': 0,
+          'include_regional': 0,
+          'include_mega': 0,
+          'include_gmax': 0,
+          'include_other': 0,
+          'is_shiny_dex': 0,
+        });
+        await db.close();
+        return dbPath;
+      }
+
+      final targetPath = await DatabasePathHelper.resolveDatabasePath('user_data.sqlite');
+      final activeDb = await DatabaseService.instance.userDatabase;
+      await activeDb.rawQuery('PRAGMA wal_autocheckpoint = 0;');
+      await activeDb.insert('user_dexes', {
+        'id': 'before_restore_wal',
+        'title': 'Before Restore WAL',
+        'region': 'kanto',
+        'include_genders': 0,
+        'include_regional': 0,
+        'include_mega': 0,
+        'include_gmax': 0,
+        'include_other': 0,
+        'is_shiny_dex': 0,
+      });
+
+      final firstImportPath = await createValidDbFile('first_import.sqlite', 'imported_row');
+      await DatabaseService.instance.replaceUserDatabaseFromFile(
+        firstImportPath,
+        targetDbPathOverride: targetPath,
+      );
+
+      final rotatingBackupPath = '$targetPath.pre_restore.bak';
+      expect(File(rotatingBackupPath).existsSync(), isTrue);
+
+      final backupInspectDb = await databaseFactory.openDatabase(
+        rotatingBackupPath,
+        options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
+      );
+      try {
+        final quickCheck = await backupInspectDb.rawQuery('PRAGMA quick_check;');
+        expect(quickCheck.first.values.first?.toString().toLowerCase(), 'ok');
+        final rows = await backupInspectDb.query('user_dexes');
+        expect(rows, hasLength(1));
+        expect(rows.single['id'], 'before_restore_wal');
+      } finally {
+        await backupInspectDb.close();
+      }
+    });
+
+    test('second restore overwrites the single rotating .pre_restore.bak without leaving temp artifacts', () async {
+      Future<String> createValidDbFile(String fileName, String dexId) async {
+        final dbPath = p.join(tempDir.path, fileName);
+        final db = await databaseFactory.openDatabase(
+          dbPath,
+          options: OpenDatabaseOptions(
+            version: 13,
+            singleInstance: false,
+            onCreate: DatabaseService.createUserDataTables,
+          ),
+        );
+        await db.insert('user_dexes', {
+          'id': dexId,
+          'title': dexId,
+          'region': 'kanto',
+          'include_genders': 0,
+          'include_regional': 0,
+          'include_mega': 0,
+          'include_gmax': 0,
+          'include_other': 0,
+          'is_shiny_dex': 0,
+        });
+        await db.close();
+        return dbPath;
+      }
+
+      final targetPath = await DatabasePathHelper.resolveDatabasePath('user_data.sqlite');
+      final initialDb = await DatabaseService.instance.userDatabase;
+      await initialDb.insert('user_dexes', {
+        'id': 'initial_row',
+        'title': 'Initial',
+        'region': 'kanto',
+        'include_genders': 0,
+        'include_regional': 0,
+        'include_mega': 0,
+        'include_gmax': 0,
+        'include_other': 0,
+        'is_shiny_dex': 0,
+      });
+
+      final firstImportPath = await createValidDbFile('import_one.sqlite', 'imported_row');
+      final secondImportPath = await createValidDbFile('import_two.sqlite', 'second_import');
+
+      await DatabaseService.instance.replaceUserDatabaseFromFile(
+        firstImportPath,
+        targetDbPathOverride: targetPath,
+      );
+      await DatabaseService.instance.replaceUserDatabaseFromFile(
+        secondImportPath,
+        targetDbPathOverride: targetPath,
+      );
+
+      final rotatingBackupPath = '$targetPath.pre_restore.bak';
+      expect(File(rotatingBackupPath).existsSync(), isTrue);
+
+      final siblingNames = File(targetPath)
+          .parent
+          .listSync()
+          .map((e) => p.basename(e.path))
+          .toList();
+      expect(
+        siblingNames.where((name) => name.contains('.pre_restore_')),
+        isEmpty,
+      );
+      expect(
+        siblingNames.where((name) => name == 'user_data.sqlite.pre_restore.bak'),
+        hasLength(1),
+      );
+
+      final backupInspectDb = await databaseFactory.openDatabase(
+        rotatingBackupPath,
+        options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
+      );
+      try {
+        final rows = await backupInspectDb.query('user_dexes');
+        expect(rows, hasLength(1));
+        expect(rows.single['id'], 'imported_row');
+      } finally {
+        await backupInspectDb.close();
+      }
+    });
+
+    test('restoring directly from .pre_restore.bak succeeds and rotates previous active data into .pre_restore.bak', () async {
+      Future<String> createValidDbFile(String fileName, String dexId) async {
+        final dbPath = p.join(tempDir.path, fileName);
+        final db = await databaseFactory.openDatabase(
+          dbPath,
+          options: OpenDatabaseOptions(
+            version: 13,
+            singleInstance: false,
+            onCreate: DatabaseService.createUserDataTables,
+          ),
+        );
+        await db.insert('user_dexes', {
+          'id': dexId,
+          'title': dexId,
+          'region': 'kanto',
+          'include_genders': 0,
+          'include_regional': 0,
+          'include_mega': 0,
+          'include_gmax': 0,
+          'include_other': 0,
+          'is_shiny_dex': 0,
+        });
+        await db.close();
+        return dbPath;
+      }
+
+      final targetPath = await DatabasePathHelper.resolveDatabasePath('user_data.sqlite');
+      final initialDb = await DatabaseService.instance.userDatabase;
+      await initialDb.insert('user_dexes', {
+        'id': 'pre_restore_original',
+        'title': 'Original',
+        'region': 'kanto',
+        'include_genders': 0,
+        'include_regional': 0,
+        'include_mega': 0,
+        'include_gmax': 0,
+        'include_other': 0,
+        'is_shiny_dex': 0,
+      });
+
+      final secondImportPath = await createValidDbFile('second.sqlite', 'second_import');
+      await DatabaseService.instance.replaceUserDatabaseFromFile(
+        secondImportPath,
+        targetDbPathOverride: targetPath,
+      );
+
+      final rotatingBackupPath = '$targetPath.pre_restore.bak';
+      expect(File(rotatingBackupPath).existsSync(), isTrue);
+
+      await DatabaseService.instance.replaceUserDatabaseFromFile(
+        rotatingBackupPath,
+        targetDbPathOverride: targetPath,
+      );
+
+      final activeRows = await (await DatabaseService.instance.userDatabase).query('user_dexes');
+      expect(activeRows, hasLength(1));
+      expect(activeRows.single['id'], 'pre_restore_original');
+
+      final rotatedBackupDb = await databaseFactory.openDatabase(
+        rotatingBackupPath,
+        options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
+      );
+      try {
+        final backupRows = await rotatedBackupDb.query('user_dexes');
+        expect(backupRows, hasLength(1));
+        expect(backupRows.single['id'], 'second_import');
+      } finally {
+        await rotatedBackupDb.close();
+      }
+    });
+
+    test('failed restore preserves existing .pre_restore.bak and cleans up staged .tmp files', () async {
+      final targetPath = await DatabasePathHelper.resolveDatabasePath('user_data.sqlite');
+      final initialDb = await DatabaseService.instance.userDatabase;
+      await initialDb.insert('user_dexes', {
+        'id': 'active_before_failure',
+        'title': 'Active Before Failure',
+        'region': 'hoenn',
+        'include_genders': 0,
+        'include_regional': 0,
+        'include_mega': 0,
+        'include_gmax': 0,
+        'include_other': 0,
+        'is_shiny_dex': 0,
+      });
+
+      final rotatingBackupPath = '$targetPath.pre_restore.bak';
+      final priorBackupDb = await databaseFactory.openDatabase(
+        rotatingBackupPath,
+        options: OpenDatabaseOptions(
+          version: 13,
+          singleInstance: false,
+          onCreate: DatabaseService.createUserDataTables,
+        ),
+      );
+      await priorBackupDb.insert('user_dexes', {
+        'id': 'untouched_prior_backup',
+        'title': 'Untouched Prior Backup',
+        'region': 'johto',
+        'include_genders': 0,
+        'include_regional': 0,
+        'include_mega': 0,
+        'include_gmax': 0,
+        'include_other': 0,
+        'is_shiny_dex': 0,
+      });
+      await priorBackupDb.close();
+
+      final candidatePath = p.join(tempDir.path, 'failing_candidate.sqlite');
+      final candidateDb = await databaseFactory.openDatabase(
+        candidatePath,
+        options: OpenDatabaseOptions(
+          version: 13,
+          singleInstance: false,
+          onCreate: DatabaseService.createUserDataTables,
+        ),
+      );
+      await candidateDb.insert('user_dexes', {
+        'id': 'candidate_that_fails',
+        'title': 'Candidate',
+        'region': 'sinnoh',
+        'include_genders': 0,
+        'include_regional': 0,
+        'include_mega': 0,
+        'include_gmax': 0,
+        'include_other': 0,
+        'is_shiny_dex': 0,
+      });
+      await candidateDb.close();
+
+      await expectLater(
+        () => DatabaseService.instance.replaceUserDatabaseFromFile(
+          candidatePath,
+          targetDbPathOverride: targetPath,
+          reopenOverride: () async => throw StateError('reopen failed'),
+        ),
+        throwsA(isA<StateError>()),
+      );
+
+      final activeRows = await (await DatabaseService.instance.userDatabase).query('user_dexes');
+      expect(activeRows, hasLength(1));
+      expect(activeRows.single['id'], 'active_before_failure');
+
+      final backupInspectDb = await databaseFactory.openDatabase(
+        rotatingBackupPath,
+        options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
+      );
+      try {
+        final backupRows = await backupInspectDb.query('user_dexes');
+        expect(backupRows, hasLength(1));
+        expect(backupRows.single['id'], 'untouched_prior_backup');
+      } finally {
+        await backupInspectDb.close();
+      }
+
+      final leftoverTemp = File(targetPath)
+          .parent
+          .listSync()
+          .map((e) => p.basename(e.path))
+          .where((name) => name.contains('.pre_restore_'))
+          .toList();
+      expect(leftoverTemp, isEmpty);
+    });
   });
 }

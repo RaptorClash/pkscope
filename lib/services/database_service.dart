@@ -862,7 +862,8 @@ class DatabaseService {
   }
 
   /// Replaces the local `user_data.sqlite` with [sourcePath] after validation,
-  /// creating a temporary safety backup and rolling back if reopening fails.
+  /// keeping a single rotating `<targetPath>.pre_restore.bak` safety backup of
+  /// the previous database after success and rolling back if reopening fails.
   Future<void> replaceUserDatabaseFromFile(
     String sourcePath, {
     String? targetDbPathOverride,
@@ -899,11 +900,32 @@ class DatabaseService {
         final targetFile = File(targetPath);
         await targetFile.parent.create(recursive: true);
 
+        final bool hadTarget = await targetFile.exists();
+        final String rotatingBackupPath = '$targetPath.pre_restore.bak';
+        final String stagedPreRestorePath =
+            '$targetPath.pre_restore_${DateTime.now().microsecondsSinceEpoch}.tmp';
+        bool hasStagedPreRestore = false;
+
+        if (hadTarget) {
+          hasStagedPreRestore = await exportUserDatabaseSnapshot(
+            targetPath,
+            stagedPreRestorePath,
+          );
+        }
+
         await closeUserDatabase();
+
+        if (hadTarget && !hasStagedPreRestore) {
+          try {
+            await targetFile.copy(stagedPreRestorePath);
+            hasStagedPreRestore = await File(stagedPreRestorePath).exists();
+          } catch (_) {
+            hasStagedPreRestore = false;
+          }
+        }
 
         final String backupPrefix =
             '$targetPath.pre_restore_${DateTime.now().microsecondsSinceEpoch}.bak';
-        final bool hadTarget = await targetFile.exists();
         final List<({File original, File backup})> safetyBackups = [];
 
         Future<void> stageBackup(File original, String suffix) async {
@@ -930,6 +952,35 @@ class DatabaseService {
           }
         }
 
+        Future<void> cleanupStagedPreRestore() async {
+          try {
+            final stagedFile = File(stagedPreRestorePath);
+            if (await stagedFile.exists()) {
+              await stagedFile.delete();
+            }
+          } catch (_) {}
+        }
+
+        Future<void> promoteStagedPreRestore() async {
+          if (!hasStagedPreRestore) return;
+          final stagedFile = File(stagedPreRestorePath);
+          if (!await stagedFile.exists()) return;
+          final rotatingFile = File(rotatingBackupPath);
+          try {
+            if (await rotatingFile.exists()) {
+              await rotatingFile.delete();
+            }
+            try {
+              await stagedFile.rename(rotatingBackupPath);
+            } catch (_) {
+              await stagedFile.copy(rotatingBackupPath);
+              await cleanupStagedPreRestore();
+            }
+          } catch (e) {
+            debugPrint('Failed to rotate pre-restore SQLite backup: $e');
+          }
+        }
+
         try {
           await _deleteWalFiles(targetPath);
           await File(sourcePath).copy(targetPath);
@@ -939,7 +990,9 @@ class DatabaseService {
           } else {
             _userDatabase = await _initUserDB('user_data.sqlite');
           }
+          await promoteStagedPreRestore();
           await cleanupBackups();
+          await cleanupStagedPreRestore();
         } catch (e) {
           await closeUserDatabase();
           await _deleteWalFiles(targetPath);
@@ -957,6 +1010,7 @@ class DatabaseService {
             } catch (_) {}
           }
           await cleanupBackups();
+          await cleanupStagedPreRestore();
           rethrow;
         }
       } finally {
