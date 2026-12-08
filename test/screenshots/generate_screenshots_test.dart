@@ -25,6 +25,7 @@ import 'package:pkscope/providers/settings_provider.dart';
 import 'package:pkscope/providers/shiny_hunt_provider.dart';
 import 'package:pkscope/providers/theme_provider.dart';
 import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/screens/desktop_tracker/desktop_tracker_screen.dart';
 import 'package:pkscope/screens/dex/box_edit_screen.dart';
 import 'package:pkscope/screens/dex/dex_screen.dart';
 import 'package:pkscope/screens/dex/widgets/box_view/dex_box_slot_item.dart';
@@ -38,6 +39,12 @@ import 'package:pkscope/screens/shiny_hunt/multi_hunt_dashboard_screen.dart';
 import 'package:pkscope/screens/shiny_hunt/shiny_hunts_hub_screen.dart';
 import 'package:pkscope/services/database_path_helper.dart';
 import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_ocr_driver.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_tracker_service.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_window_source.dart';
+import 'package:pkscope/services/desktop_tracker/screen_region.dart';
+import 'package:pkscope/services/desktop_tracker/window_detector.dart';
 import 'package:pkscope/services/mobile_scanner/mobile_camera_source.dart';
 import 'package:pkscope/services/mobile_scanner/mobile_ocr_driver.dart';
 import 'package:pkscope/services/scanner_core/engine/ocr_detection_engine.dart';
@@ -262,6 +269,10 @@ Future<void> _loadSystemFonts() async {
     'PKScopeSym': [
       r'C:\Windows\Fonts\seguisym.ttf',
       r'C:\Windows\Fonts\seguiemj.ttf',
+    ],
+    'monospace': [
+      r'C:\Windows\Fonts\consola.ttf',
+      r'C:\Windows\Fonts\consolab.ttf',
     ],
   };
 
@@ -1083,8 +1094,8 @@ void main() {
         p.join(outDir, 'shiny_hunts_active.png'),
       );
 
-      // 11. OCR SCANNER (MobileCameraTrackerScreen split view with real DS battle image)
-      await setSize(920, 900);
+      // 11a. DESKTOP OCR TRACKER (DesktopTrackerScreen wide 2-column layout)
+      await setSize(1180, 880);
       final joltik = dexProvider.allPokemon.firstWhere(
         (p) => p.id == 595,
         orElse: () => Pokemon(
@@ -1102,6 +1113,105 @@ void main() {
         ),
       );
       final joltikLocalized = joltik.getName(effectivePokeLang);
+      final pikachu = dexProvider.allPokemon.firstWhere(
+        (p) => p.id == 25,
+        orElse: () => Pokemon(
+          id: 25,
+          nameDe: 'Pikachu',
+          nameEn: 'Pikachu',
+          hasGenderDifferences: true,
+          genderRate: 4,
+          captureRate: 190,
+          evolutionChainId: 10,
+          eggGroups: const ['field', 'fairy'],
+          weight: 6.0,
+          speed: 90,
+          forms: const [],
+        ),
+      );
+      final pikachuLocalized = pikachu.getName(effectivePokeLang);
+      const mockEmulatorWindow = DesktopWindowInfo(
+        id: 1,
+        hwnd: 1001,
+        title: 'melonDS 0.9.5 - Pokémon Black 2',
+        processName: 'melonDS.exe',
+        emulatorType: EmulatorType.melonds,
+        width: 1280,
+        height: 960,
+      );
+      final desktopWindowSource = DesktopWindowSource(
+        captureDriver: const DefaultDesktopCaptureDriver(),
+        ocrDriver: DefaultDesktopOcrDriver(),
+      );
+      final desktopCoordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries([
+          PokemonMatcherEntry(
+            id: 595,
+            name: joltikLocalized,
+            language: effectivePokeLang,
+          ),
+          PokemonMatcherEntry(
+            id: 25,
+            name: pikachuLocalized,
+            language: effectivePokeLang,
+          ),
+        ]),
+        settings: ScannerSettings.defaults(),
+        encounterCooldown: Duration.zero,
+      );
+      DesktopTrackerService.instance.updateHudTarget(
+        window: mockEmulatorWindow,
+        screenRegion: ScreenRegion(x: 120, y: 80, width: 659, height: 492),
+        snippetPreview: ocrPreviewBytes,
+      );
+      final ocrDesktopKey = GlobalKey();
+      await tester.pumpWidget(
+        _buildScreenshotApp(
+          boundaryKey: ocrDesktopKey,
+          dexProvider: dexProvider,
+          huntProvider: huntProvider,
+          settingsProvider: settingsProvider,
+          themeProvider: themeProvider,
+          tutorialProvider: tutorialProvider,
+          home: DesktopTrackerScreen(
+            key: ValueKey('ocr_desktop_$slug'),
+            coordinator: desktopCoordinator,
+            detectedWindows: const [mockEmulatorWindow],
+            windowSource: desktopWindowSource,
+            initialDexId: nationalDex.id,
+            disableHardwareCamera: true,
+            availableCamerasOverride: const <CameraDescription>[],
+          ),
+        ),
+      );
+      await tester.runAsync(() async {
+        await desktopCoordinator.processFrameText(
+          'Wild $pikachuLocalized appeared! Lv. 24',
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        await desktopCoordinator.processFrameText(
+          'Wild $joltikLocalized appeared! Lv. 26',
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      });
+      await tester.pump(const Duration(milliseconds: 250));
+      await _captureBoundary(
+        tester,
+        ocrDesktopKey,
+        p.join(outDir, 'ocr_desktop.png'),
+      );
+      DesktopTrackerService.instance.updateHudTarget(
+        window: null,
+        screenRegion: null,
+      );
+      await tester.runAsync(() async {
+        await desktopCoordinator.dispose();
+        await desktopWindowSource.dispose();
+      });
+
+      // 11b. MOBILE CAMERA OCR SCANNER (MobileCameraTrackerScreen smartphone portrait split view)
+      await setSize(430, 880);
       final coordinator = ScannerCoordinator(
         engine: OcrDetectionEngine(),
         matcher: PokemonFuzzyMatcher.withEntries([

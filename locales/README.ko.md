@@ -34,12 +34,12 @@
 | :---: | :---: |
 | ![포켓몬 상세 & 매칭 볼](../docs/screenshots/ko/pokemon_detail.webp) | ![이로치 헌트 트래커](../docs/screenshots/ko/shiny_hunts_overview.webp) |
 
-| 실시간 OCR 스캐너 | 터미널 UI (pkscope-tui) |
+| 데스크톱 OCR 트래커 (Windows / Linux) | 모바일 카메라 OCR 스캐너 (Android) |
 | :---: | :---: |
-| ![실시간 OCR 스캐너](../docs/screenshots/ko/ocr_scanner.webp) | ![터미널 UI (pkscope-tui)](../docs/screenshots/ko/tui.webp) |
+| ![데스크톱 OCR 트래커 (Windows / Linux)](../docs/screenshots/ko/ocr_desktop.webp) | ![모바일 카메라 OCR 스캐너 (Android)](../docs/screenshots/ko/ocr_scanner.webp) |
 
 <details>
-<summary>더 많은 화면 (박스 편집, 박스 관리, 목록 보기, 도감 생성, 새 헌트, 멀티 헌트, 설정)</summary>
+<summary>더 많은 화면 (박스 편집, 박스 관리, 목록 보기, 도감 생성, 새 헌트, 멀티 헌트, 터미널 UI, 설정)</summary>
 
 | 박스 편집 & 일괄 선택 | 박스 관리 & 그리드 크기 |
 | :---: | :---: |
@@ -53,9 +53,9 @@
 | :---: | :---: |
 | ![새 이로치 헌트 시작](../docs/screenshots/ko/shiny_hunt_create.webp) | ![멀티 헌트 대시보드](../docs/screenshots/ko/shiny_hunts_active.webp) |
 
-| 설정 및 동기화 |
-| :---: |
-| ![설정 및 동기화](../docs/screenshots/ko/settings.webp) |
+| 터미널 UI (pkscope-tui) | 설정 및 동기화 |
+| :---: | :---: |
+| ![터미널 UI (pkscope-tui)](../docs/screenshots/ko/tui.webp) | ![설정 및 동기화](../docs/screenshots/ko/settings.webp) |
 
 </details>
 

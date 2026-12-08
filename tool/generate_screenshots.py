@@ -90,9 +90,10 @@ GALLERY_TITLES: dict[str, dict[str, str]] = {
         "dex_box": "PC Box View (30 Slots)",
         "pokemon_detail": "Pokémon Details & Matching Balls",
         "shiny_hunts_overview": "Shiny Hunt Tracker",
-        "ocr_scanner": "Live OCR Scanner",
+        "ocr_desktop": "Desktop OCR Tracker (Windows / Linux)",
+        "ocr_scanner": "Mobile Camera OCR Scanner (Android)",
         "tui": "Terminal UI (pkscope-tui)",
-        "more": "More views (Box Edit, Box Management, List View, Dex Creation, New Shiny Hunt, Multi-Hunt, Settings)",
+        "more": "More views (Box Edit, Box Management, List View, Dex Creation, New Shiny Hunt, Multi-Hunt, Terminal UI, Settings)",
         "dex_edit": "Box Edit & Batch Selection",
         "box_manage": "Box Management & Grid Size",
         "dex_list": "List View",
@@ -106,9 +107,10 @@ GALLERY_TITLES: dict[str, dict[str, str]] = {
         "dex_box": "PC-Box-Ansicht (30 Slots)",
         "pokemon_detail": "Pokémon-Details & Matching Balls",
         "shiny_hunts_overview": "Shiny Hunt Tracker",
-        "ocr_scanner": "Live-OCR-Scanner",
+        "ocr_desktop": "Desktop-OCR-Tracker (Windows / Linux)",
+        "ocr_scanner": "Mobiler Kamera-OCR-Scanner (Android)",
         "tui": "Terminal UI (pkscope-tui)",
-        "more": "Weitere Ansichten (Box-Bearbeitung, Boxen verwalten, Listenansicht, Dex-Erstellung, Neuer Hunt, Multi-Hunt, Einstellungen)",
+        "more": "Weitere Ansichten (Box-Bearbeitung, Boxen verwalten, Listenansicht, Dex-Erstellung, Neuer Hunt, Multi-Hunt, Terminal UI, Einstellungen)",
         "dex_edit": "Box-Bearbeitung & Auswahl",
         "box_manage": "Boxen bearbeiten & Rastergröße",
         "dex_list": "Listenansicht",
@@ -122,9 +124,10 @@ GALLERY_TITLES: dict[str, dict[str, str]] = {
         "dex_box": "PCボックス表示 (30枠)",
         "pokemon_detail": "ポケモン詳細＆オシャボ",
         "shiny_hunts_overview": "色違いハント・トラッカー",
-        "ocr_scanner": "ライブOCRスキャナー",
+        "ocr_desktop": "デスクトップ OCR トラッカー (Windows / Linux)",
+        "ocr_scanner": "モバイルカメラ OCR スキャナー (Android)",
         "tui": "ターミナルUI (pkscope-tui)",
-        "more": "その他の画面 (ボックス編集・ボックス設定・リスト・図鑑作成・ハント作成・マルチハント・設定)",
+        "more": "その他の画面 (ボックス編集・ボックス設定・リスト・図鑑作成・ハント作成・マルチハント・ターミナルUI・設定)",
         "dex_edit": "ボックス編集＆一括選択",
         "box_manage": "ボックス管理＆グリッドサイズ",
         "dex_list": "リスト表示",
@@ -138,9 +141,10 @@ GALLERY_TITLES: dict[str, dict[str, str]] = {
         "dex_box": "Vue Boîtes PC (30 emplacements)",
         "pokemon_detail": "Détails & Poké Balls adaptées",
         "shiny_hunts_overview": "Suivi des Chasses Shiny",
-        "ocr_scanner": "Scanner OCR en direct",
+        "ocr_desktop": "Tracker OCR Bureau (Windows / Linux)",
+        "ocr_scanner": "Scanner OCR Caméra Mobile (Android)",
         "tui": "Interface Terminal (pkscope-tui)",
-        "more": "Plus de vues (Édition Boîte, Gestion Boîtes, Liste, Création Dex, Nouvelle Chasse, Multi-Chasses, Paramètres)",
+        "more": "Plus de vues (Édition Boîte, Gestion Boîtes, Liste, Création Dex, Nouvelle Chasse, Multi-Chasses, Terminal UI, Paramètres)",
         "dex_edit": "Édition & Sélection par lot",
         "box_manage": "Gestion des Boîtes & Grille",
         "dex_list": "Vue Liste",
@@ -154,9 +158,10 @@ GALLERY_TITLES: dict[str, dict[str, str]] = {
         "dex_box": "Vista de Cajas PC (30 ranuras)",
         "pokemon_detail": "Detalles y Poké Balls ideales",
         "shiny_hunts_overview": "Rastreador de Cazas Shiny",
-        "ocr_scanner": "Escáner OCR en vivo",
+        "ocr_desktop": "Rastreador OCR de Escritorio (Windows / Linux)",
+        "ocr_scanner": "Escáner OCR de Cámara Móvil (Android)",
         "tui": "Interfaz Terminal (pkscope-tui)",
-        "more": "Más vistas (Edición de Caja, Gestión de Cajas, Lista, Crear Dex, Nueva Caza, Multicaza, Ajustes)",
+        "more": "Más vistas (Edición de Caja, Gestión de Cajas, Lista, Crear Dex, Nueva Caza, Multicaza, Terminal UI, Ajustes)",
         "dex_edit": "Edición y Selección por lote",
         "box_manage": "Gestión de Cajas y Cuadrícula",
         "dex_list": "Vista de Lista",
@@ -170,9 +175,10 @@ GALLERY_TITLES: dict[str, dict[str, str]] = {
         "dex_box": "Vista Box PC (30 slot)",
         "pokemon_detail": "Dettagli & Poké Ball abbinate",
         "shiny_hunts_overview": "Tracker Caccia Shiny",
-        "ocr_scanner": "Scanner OCR Live",
+        "ocr_desktop": "Tracker OCR Desktop (Windows / Linux)",
+        "ocr_scanner": "Scanner OCR Fotocamera Mobile (Android)",
         "tui": "Interfaccia Terminale (pkscope-tui)",
-        "more": "Altre viste (Modifica Box, Gestione Box, Lista, Crea Dex, Nuova Caccia, Multi-Caccia, Impostazioni)",
+        "more": "Altre viste (Modifica Box, Gestione Box, Lista, Crea Dex, Nuova Caccia, Multi-Caccia, Terminal UI, Impostazioni)",
         "dex_edit": "Modifica Box & Selezione",
         "box_manage": "Gestione Box & Griglia",
         "dex_list": "Vista Lista",
@@ -186,9 +192,10 @@ GALLERY_TITLES: dict[str, dict[str, str]] = {
         "dex_box": "PC 박스 보기 (30슬롯)",
         "pokemon_detail": "포켓몬 상세 & 매칭 볼",
         "shiny_hunts_overview": "이로치 헌트 트래커",
-        "ocr_scanner": "실시간 OCR 스캐너",
+        "ocr_desktop": "데스크톱 OCR 트래커 (Windows / Linux)",
+        "ocr_scanner": "모바일 카메라 OCR 스캐너 (Android)",
         "tui": "터미널 UI (pkscope-tui)",
-        "more": "더 많은 화면 (박스 편집, 박스 관리, 목록 보기, 도감 생성, 새 헌트, 멀티 헌트, 설정)",
+        "more": "더 많은 화면 (박스 편집, 박스 관리, 목록 보기, 도감 생성, 새 헌트, 멀티 헌트, 터미널 UI, 설정)",
         "dex_edit": "박스 편집 & 일괄 선택",
         "box_manage": "박스 관리 & 그리드 크기",
         "dex_list": "목록 보기",
@@ -202,9 +209,10 @@ GALLERY_TITLES: dict[str, dict[str, str]] = {
         "dex_box": "PC 盒视图 (30 格)",
         "pokemon_detail": "宝可梦详情与匹配球",
         "shiny_hunts_overview": "闪光狩猎追踪器",
-        "ocr_scanner": "实时 OCR 扫描器",
+        "ocr_desktop": "桌面端 OCR 追踪器 (Windows / Linux)",
+        "ocr_scanner": "移动端相机 OCR 扫描器 (Android)",
         "tui": "终端界面 (pkscope-tui)",
-        "more": "更多视图（箱子编辑、箱子管理、列表视图、图鉴创建、新建狩猎、多开面板、设置）",
+        "more": "更多视图（箱子编辑、箱子管理、列表视图、图鉴创建、新建狩猎、多开面板、终端 UI、设置）",
         "dex_edit": "箱子编辑与批量选择",
         "box_manage": "箱子管理与网格大小",
         "dex_list": "列表视图",
@@ -218,9 +226,10 @@ GALLERY_TITLES: dict[str, dict[str, str]] = {
         "dex_box": "PC 盒檢視 (30 格)",
         "pokemon_detail": "寶可夢詳情與配對球",
         "shiny_hunts_overview": "閃光狩獵追蹤器",
-        "ocr_scanner": "即時 OCR 掃描器",
+        "ocr_desktop": "桌面端 OCR 追蹤器 (Windows / Linux)",
+        "ocr_scanner": "行動端相機 OCR 掃描器 (Android)",
         "tui": "終端機介面 (pkscope-tui)",
-        "more": "更多檢視（盒子編輯、盒子管理、清單檢視、圖鑑建立、新增狩獵、多開面板、設定）",
+        "more": "更多檢視（盒子編輯、盒子管理、清單檢視、圖鑑建立、新增狩獵、多開面板、終端機 UI、設定）",
         "dex_edit": "盒子編輯與批次選取",
         "box_manage": "盒子管理與網格大小",
         "dex_list": "清單檢視",
@@ -234,9 +243,10 @@ GALLERY_TITLES: dict[str, dict[str, str]] = {
         "dex_box": "Visão de Caixas PC (30 slots)",
         "pokemon_detail": "Detalhes & Poké Bolas combinando",
         "shiny_hunts_overview": "Rastreador de Caças Shiny",
-        "ocr_scanner": "Scanner OCR ao Vivo",
+        "ocr_desktop": "Rastreador OCR Desktop (Windows / Linux)",
+        "ocr_scanner": "Scanner OCR Câmera Mobile (Android)",
         "tui": "Interface de Terminal (pkscope-tui)",
-        "more": "Mais telas (Edição de Caixa, Gerenciar Caixas, Lista, Criar Dex, Nova Caça, Multi-Caça, Configurações)",
+        "more": "Mais telas (Edição de Caixa, Gerenciar Caixas, Lista, Criar Dex, Nova Caça, Multi-Caça, Terminal UI, Configurações)",
         "dex_edit": "Edição e Seleção em Lote",
         "box_manage": "Gerenciar Caixas & Grade",
         "dex_list": "Visão em Lista",
@@ -250,9 +260,10 @@ GALLERY_TITLES: dict[str, dict[str, str]] = {
         "dex_box": "PC-Boxweergave (30 vakken)",
         "pokemon_detail": "Pokémon-details & Matching Balls",
         "shiny_hunts_overview": "Shiny Hunt Tracker",
-        "ocr_scanner": "Live OCR-scanner",
+        "ocr_desktop": "Desktop OCR-tracker (Windows / Linux)",
+        "ocr_scanner": "Mobiele Camera OCR-scanner (Android)",
         "tui": "Terminal-UI (pkscope-tui)",
-        "more": "Meer weergaven (Box bewerken, Boxbeheer, Lijst, Dex maken, Nieuwe Hunt, Multi-Hunt, Instellingen)",
+        "more": "Meer weergaven (Box bewerken, Boxbeheer, Lijst, Dex maken, Nieuwe Hunt, Multi-Hunt, Terminal UI, Instellingen)",
         "dex_edit": "Box bewerken & selectie",
         "box_manage": "Boxbeheer & rastergrootte",
         "dex_list": "Lijstweergave",
@@ -266,9 +277,10 @@ GALLERY_TITLES: dict[str, dict[str, str]] = {
         "dex_box": "Widok boksów PC (30 miejsc)",
         "pokemon_detail": "Szczegóły i pasujące Poké Balle",
         "shiny_hunts_overview": "Tracker polowań Shiny",
-        "ocr_scanner": "Skaner OCR na żywo",
+        "ocr_desktop": "Desktopowy Tracker OCR (Windows / Linux)",
+        "ocr_scanner": "Mobilny Skaner OCR z Kamery (Android)",
         "tui": "Interfejs terminala (pkscope-tui)",
-        "more": "Więcej widoków (Edycja boksu, Zarządzanie boksami, Lista, Tworzenie Dexa, Nowe polowanie, Multi-Hunt, Ustawienia)",
+        "more": "Więcej widoków (Edycja boksu, Zarządzanie boksami, Lista, Tworzenie Dexa, Nowe polowanie, Multi-Hunt, Terminal UI, Ustawienia)",
         "dex_edit": "Edycja boksu i zaznaczanie",
         "box_manage": "Zarządzanie boksami i siatka",
         "dex_list": "Widok listy",
@@ -282,9 +294,10 @@ GALLERY_TITLES: dict[str, dict[str, str]] = {
         "dex_box": "ПК-боксы (30 ячеек)",
         "pokemon_detail": "Детали Покемона и подбор болов",
         "shiny_hunts_overview": "Трекер шайни-охоты",
-        "ocr_scanner": "OCR-сканер в реальном времени",
+        "ocr_desktop": "Десктопный OCR-трекер (Windows / Linux)",
+        "ocr_scanner": "Мобильный OCR-сканер камеры (Android)",
         "tui": "Терминальный интерфейс (pkscope-tui)",
-        "more": "Ещё экраны (Редактирование бокса, Настройка боксов, Список, Создание декса, Новая охота, Мульти-хант, Настройки)",
+        "more": "Ещё экраны (Редактирование бокса, Настройка боксов, Список, Создание декса, Новая охота, Мульти-хант, Терминальный UI, Настройки)",
         "dex_edit": "Редактирование и выделение бокса",
         "box_manage": "Управление боксами и сетка",
         "dex_list": "Список",
@@ -583,10 +596,10 @@ def _render_gallery_block(slug: str, base_rel: str) -> str:
         f"| ![{labels['pokemon_detail']}]({base_rel}/pokemon_detail.webp) | ![{labels['shiny_hunts_overview']}]({base_rel}/shiny_hunts_overview.webp) |"
     )
     lines.append("")
-    lines.append(f"| {labels['ocr_scanner']} | {labels['tui']} |")
+    lines.append(f"| {labels['ocr_desktop']} | {labels['ocr_scanner']} |")
     lines.append("| :---: | :---: |")
     lines.append(
-        f"| ![{labels['ocr_scanner']}]({base_rel}/ocr_scanner.webp) | ![{labels['tui']}]({base_rel}/tui.webp) |"
+        f"| ![{labels['ocr_desktop']}]({base_rel}/ocr_desktop.webp) | ![{labels['ocr_scanner']}]({base_rel}/ocr_scanner.webp) |"
     )
     lines.append("")
     lines.append("<details>")
@@ -610,9 +623,11 @@ def _render_gallery_block(slug: str, base_rel: str) -> str:
         f"| ![{labels['shiny_hunt_create']}]({base_rel}/shiny_hunt_create.webp) | ![{labels['shiny_hunts_active']}]({base_rel}/shiny_hunts_active.webp) |"
     )
     lines.append("")
-    lines.append(f"| {labels['settings']} |")
-    lines.append("| :---: |")
-    lines.append(f"| ![{labels['settings']}]({base_rel}/settings.webp) |")
+    lines.append(f"| {labels['tui']} | {labels['settings']} |")
+    lines.append("| :---: | :---: |")
+    lines.append(
+        f"| ![{labels['tui']}]({base_rel}/tui.webp) | ![{labels['settings']}]({base_rel}/settings.webp) |"
+    )
     lines.append("")
     lines.append("</details>")
     lines.append("")

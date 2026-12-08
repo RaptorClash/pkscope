@@ -34,12 +34,12 @@
 | :---: | :---: |
 | ![Detalles y Poké Balls ideales](../docs/screenshots/es/pokemon_detail.webp) | ![Rastreador de Cazas Shiny](../docs/screenshots/es/shiny_hunts_overview.webp) |
 
-| Escáner OCR en vivo | Interfaz Terminal (pkscope-tui) |
+| Rastreador OCR de Escritorio (Windows / Linux) | Escáner OCR de Cámara Móvil (Android) |
 | :---: | :---: |
-| ![Escáner OCR en vivo](../docs/screenshots/es/ocr_scanner.webp) | ![Interfaz Terminal (pkscope-tui)](../docs/screenshots/es/tui.webp) |
+| ![Rastreador OCR de Escritorio (Windows / Linux)](../docs/screenshots/es/ocr_desktop.webp) | ![Escáner OCR de Cámara Móvil (Android)](../docs/screenshots/es/ocr_scanner.webp) |
 
 <details>
-<summary>Más vistas (Edición de Caja, Gestión de Cajas, Lista, Crear Dex, Nueva Caza, Multicaza, Ajustes)</summary>
+<summary>Más vistas (Edición de Caja, Gestión de Cajas, Lista, Crear Dex, Nueva Caza, Multicaza, Terminal UI, Ajustes)</summary>
 
 | Edición y Selección por lote | Gestión de Cajas y Cuadrícula |
 | :---: | :---: |
@@ -53,9 +53,9 @@
 | :---: | :---: |
 | ![Nueva Caza Shiny](../docs/screenshots/es/shiny_hunt_create.webp) | ![Panel Multicaza](../docs/screenshots/es/shiny_hunts_active.webp) |
 
-| Ajustes y Sincronización |
-| :---: |
-| ![Ajustes y Sincronización](../docs/screenshots/es/settings.webp) |
+| Interfaz Terminal (pkscope-tui) | Ajustes y Sincronización |
+| :---: | :---: |
+| ![Interfaz Terminal (pkscope-tui)](../docs/screenshots/es/tui.webp) | ![Ajustes y Sincronización](../docs/screenshots/es/settings.webp) |
 
 </details>
 

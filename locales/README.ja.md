@@ -34,12 +34,12 @@
 | :---: | :---: |
 | ![ポケモン詳細＆オシャボ](../docs/screenshots/ja/pokemon_detail.webp) | ![色違いハント・トラッカー](../docs/screenshots/ja/shiny_hunts_overview.webp) |
 
-| ライブOCRスキャナー | ターミナルUI (pkscope-tui) |
+| デスクトップ OCR トラッカー (Windows / Linux) | モバイルカメラ OCR スキャナー (Android) |
 | :---: | :---: |
-| ![ライブOCRスキャナー](../docs/screenshots/ja/ocr_scanner.webp) | ![ターミナルUI (pkscope-tui)](../docs/screenshots/ja/tui.webp) |
+| ![デスクトップ OCR トラッカー (Windows / Linux)](../docs/screenshots/ja/ocr_desktop.webp) | ![モバイルカメラ OCR スキャナー (Android)](../docs/screenshots/ja/ocr_scanner.webp) |
 
 <details>
-<summary>その他の画面 (ボックス編集・ボックス設定・リスト・図鑑作成・ハント作成・マルチハント・設定)</summary>
+<summary>その他の画面 (ボックス編集・ボックス設定・リスト・図鑑作成・ハント作成・マルチハント・ターミナルUI・設定)</summary>
 
 | ボックス編集＆一括選択 | ボックス管理＆グリッドサイズ |
 | :---: | :---: |
@@ -53,9 +53,9 @@
 | :---: | :---: |
 | ![新規色違いハント作成](../docs/screenshots/ja/shiny_hunt_create.webp) | ![マルチハント・ダッシュボード](../docs/screenshots/ja/shiny_hunts_active.webp) |
 
-| 設定＆同期 |
-| :---: |
-| ![設定＆同期](../docs/screenshots/ja/settings.webp) |
+| ターミナルUI (pkscope-tui) | 設定＆同期 |
+| :---: | :---: |
+| ![ターミナルUI (pkscope-tui)](../docs/screenshots/ja/tui.webp) | ![設定＆同期](../docs/screenshots/ja/settings.webp) |
 
 </details>
 

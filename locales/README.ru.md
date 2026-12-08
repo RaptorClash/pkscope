@@ -34,12 +34,12 @@
 | :---: | :---: |
 | ![Детали Покемона и подбор болов](../docs/screenshots/ru/pokemon_detail.webp) | ![Трекер шайни-охоты](../docs/screenshots/ru/shiny_hunts_overview.webp) |
 
-| OCR-сканер в реальном времени | Терминальный интерфейс (pkscope-tui) |
+| Десктопный OCR-трекер (Windows / Linux) | Мобильный OCR-сканер камеры (Android) |
 | :---: | :---: |
-| ![OCR-сканер в реальном времени](../docs/screenshots/ru/ocr_scanner.webp) | ![Терминальный интерфейс (pkscope-tui)](../docs/screenshots/ru/tui.webp) |
+| ![Десктопный OCR-трекер (Windows / Linux)](../docs/screenshots/ru/ocr_desktop.webp) | ![Мобильный OCR-сканер камеры (Android)](../docs/screenshots/ru/ocr_scanner.webp) |
 
 <details>
-<summary>Ещё экраны (Редактирование бокса, Настройка боксов, Список, Создание декса, Новая охота, Мульти-хант, Настройки)</summary>
+<summary>Ещё экраны (Редактирование бокса, Настройка боксов, Список, Создание декса, Новая охота, Мульти-хант, Терминальный UI, Настройки)</summary>
 
 | Редактирование и выделение бокса | Управление боксами и сетка |
 | :---: | :---: |
@@ -53,9 +53,9 @@
 | :---: | :---: |
 | ![Начать новую шайни-охоту](../docs/screenshots/ru/shiny_hunt_create.webp) | ![Мульти-хант панель](../docs/screenshots/ru/shiny_hunts_active.webp) |
 
-| Настройки и синхронизация |
-| :---: |
-| ![Настройки и синхронизация](../docs/screenshots/ru/settings.webp) |
+| Терминальный интерфейс (pkscope-tui) | Настройки и синхронизация |
+| :---: | :---: |
+| ![Терминальный интерфейс (pkscope-tui)](../docs/screenshots/ru/tui.webp) | ![Настройки и синхронизация](../docs/screenshots/ru/settings.webp) |
 
 </details>
 

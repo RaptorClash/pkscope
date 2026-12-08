@@ -34,12 +34,12 @@
 | :---: | :---: |
 | ![宝可梦详情与匹配球](../docs/screenshots/zh-hans/pokemon_detail.webp) | ![闪光狩猎追踪器](../docs/screenshots/zh-hans/shiny_hunts_overview.webp) |
 
-| 实时 OCR 扫描器 | 终端界面 (pkscope-tui) |
+| 桌面端 OCR 追踪器 (Windows / Linux) | 移动端相机 OCR 扫描器 (Android) |
 | :---: | :---: |
-| ![实时 OCR 扫描器](../docs/screenshots/zh-hans/ocr_scanner.webp) | ![终端界面 (pkscope-tui)](../docs/screenshots/zh-hans/tui.webp) |
+| ![桌面端 OCR 追踪器 (Windows / Linux)](../docs/screenshots/zh-hans/ocr_desktop.webp) | ![移动端相机 OCR 扫描器 (Android)](../docs/screenshots/zh-hans/ocr_scanner.webp) |
 
 <details>
-<summary>更多视图（箱子编辑、箱子管理、列表视图、图鉴创建、新建狩猎、多开面板、设置）</summary>
+<summary>更多视图（箱子编辑、箱子管理、列表视图、图鉴创建、新建狩猎、多开面板、终端 UI、设置）</summary>
 
 | 箱子编辑与批量选择 | 箱子管理与网格大小 |
 | :---: | :---: |
@@ -53,9 +53,9 @@
 | :---: | :---: |
 | ![新建闪光狩猎](../docs/screenshots/zh-hans/shiny_hunt_create.webp) | ![多开闪光狩猎面板](../docs/screenshots/zh-hans/shiny_hunts_active.webp) |
 
-| 设置与云同步 |
-| :---: |
-| ![设置与云同步](../docs/screenshots/zh-hans/settings.webp) |
+| 终端界面 (pkscope-tui) | 设置与云同步 |
+| :---: | :---: |
+| ![终端界面 (pkscope-tui)](../docs/screenshots/zh-hans/tui.webp) | ![设置与云同步](../docs/screenshots/zh-hans/settings.webp) |
 
 </details>
 

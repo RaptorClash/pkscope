@@ -34,12 +34,12 @@
 | :---: | :---: |
 | ![Pokémon Details & Matching Balls](docs/screenshots/en/pokemon_detail.webp) | ![Shiny Hunt Tracker](docs/screenshots/en/shiny_hunts_overview.webp) |
 
-| Live OCR Scanner | Terminal UI (pkscope-tui) |
+| Desktop OCR Tracker (Windows / Linux) | Mobile Camera OCR Scanner (Android) |
 | :---: | :---: |
-| ![Live OCR Scanner](docs/screenshots/en/ocr_scanner.webp) | ![Terminal UI (pkscope-tui)](docs/screenshots/en/tui.webp) |
+| ![Desktop OCR Tracker (Windows / Linux)](docs/screenshots/en/ocr_desktop.webp) | ![Mobile Camera OCR Scanner (Android)](docs/screenshots/en/ocr_scanner.webp) |
 
 <details>
-<summary>More views (Box Edit, Box Management, List View, Dex Creation, New Shiny Hunt, Multi-Hunt, Settings)</summary>
+<summary>More views (Box Edit, Box Management, List View, Dex Creation, New Shiny Hunt, Multi-Hunt, Terminal UI, Settings)</summary>
 
 | Box Edit & Batch Selection | Box Management & Grid Size |
 | :---: | :---: |
@@ -53,9 +53,9 @@
 | :---: | :---: |
 | ![Start New Shiny Hunt](docs/screenshots/en/shiny_hunt_create.webp) | ![Multi-Hunt Dashboard](docs/screenshots/en/shiny_hunts_active.webp) |
 
-| Settings & Sync |
-| :---: |
-| ![Settings & Sync](docs/screenshots/en/settings.webp) |
+| Terminal UI (pkscope-tui) | Settings & Sync |
+| :---: | :---: |
+| ![Terminal UI (pkscope-tui)](docs/screenshots/en/tui.webp) | ![Settings & Sync](docs/screenshots/en/settings.webp) |
 
 </details>
 

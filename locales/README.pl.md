@@ -34,12 +34,12 @@
 | :---: | :---: |
 | ![Szczegóły i pasujące Poké Balle](../docs/screenshots/pl/pokemon_detail.webp) | ![Tracker polowań Shiny](../docs/screenshots/pl/shiny_hunts_overview.webp) |
 
-| Skaner OCR na żywo | Interfejs terminala (pkscope-tui) |
+| Desktopowy Tracker OCR (Windows / Linux) | Mobilny Skaner OCR z Kamery (Android) |
 | :---: | :---: |
-| ![Skaner OCR na żywo](../docs/screenshots/pl/ocr_scanner.webp) | ![Interfejs terminala (pkscope-tui)](../docs/screenshots/pl/tui.webp) |
+| ![Desktopowy Tracker OCR (Windows / Linux)](../docs/screenshots/pl/ocr_desktop.webp) | ![Mobilny Skaner OCR z Kamery (Android)](../docs/screenshots/pl/ocr_scanner.webp) |
 
 <details>
-<summary>Więcej widoków (Edycja boksu, Zarządzanie boksami, Lista, Tworzenie Dexa, Nowe polowanie, Multi-Hunt, Ustawienia)</summary>
+<summary>Więcej widoków (Edycja boksu, Zarządzanie boksami, Lista, Tworzenie Dexa, Nowe polowanie, Multi-Hunt, Terminal UI, Ustawienia)</summary>
 
 | Edycja boksu i zaznaczanie | Zarządzanie boksami i siatka |
 | :---: | :---: |
@@ -53,9 +53,9 @@
 | :---: | :---: |
 | ![Rozpocznij nowe polowanie Shiny](../docs/screenshots/pl/shiny_hunt_create.webp) | ![Panel wielu polowań](../docs/screenshots/pl/shiny_hunts_active.webp) |
 
-| Ustawienia i synchronizacja |
-| :---: |
-| ![Ustawienia i synchronizacja](../docs/screenshots/pl/settings.webp) |
+| Interfejs terminala (pkscope-tui) | Ustawienia i synchronizacja |
+| :---: | :---: |
+| ![Interfejs terminala (pkscope-tui)](../docs/screenshots/pl/tui.webp) | ![Ustawienia i synchronizacja](../docs/screenshots/pl/settings.webp) |
 
 </details>
 

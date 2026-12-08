@@ -34,12 +34,12 @@
 | :---: | :---: |
 | ![Détails & Poké Balls adaptées](../docs/screenshots/fr/pokemon_detail.webp) | ![Suivi des Chasses Shiny](../docs/screenshots/fr/shiny_hunts_overview.webp) |
 
-| Scanner OCR en direct | Interface Terminal (pkscope-tui) |
+| Tracker OCR Bureau (Windows / Linux) | Scanner OCR Caméra Mobile (Android) |
 | :---: | :---: |
-| ![Scanner OCR en direct](../docs/screenshots/fr/ocr_scanner.webp) | ![Interface Terminal (pkscope-tui)](../docs/screenshots/fr/tui.webp) |
+| ![Tracker OCR Bureau (Windows / Linux)](../docs/screenshots/fr/ocr_desktop.webp) | ![Scanner OCR Caméra Mobile (Android)](../docs/screenshots/fr/ocr_scanner.webp) |
 
 <details>
-<summary>Plus de vues (Édition Boîte, Gestion Boîtes, Liste, Création Dex, Nouvelle Chasse, Multi-Chasses, Paramètres)</summary>
+<summary>Plus de vues (Édition Boîte, Gestion Boîtes, Liste, Création Dex, Nouvelle Chasse, Multi-Chasses, Terminal UI, Paramètres)</summary>
 
 | Édition & Sélection par lot | Gestion des Boîtes & Grille |
 | :---: | :---: |
@@ -53,9 +53,9 @@
 | :---: | :---: |
 | ![Nouvelle Chasse Shiny](../docs/screenshots/fr/shiny_hunt_create.webp) | ![Tableau Multi-Chasses](../docs/screenshots/fr/shiny_hunts_active.webp) |
 
-| Paramètres & Sync |
-| :---: |
-| ![Paramètres & Sync](../docs/screenshots/fr/settings.webp) |
+| Interface Terminal (pkscope-tui) | Paramètres & Sync |
+| :---: | :---: |
+| ![Interface Terminal (pkscope-tui)](../docs/screenshots/fr/tui.webp) | ![Paramètres & Sync](../docs/screenshots/fr/settings.webp) |
 
 </details>
 

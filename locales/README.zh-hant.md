@@ -34,12 +34,12 @@
 | :---: | :---: |
 | ![寶可夢詳情與配對球](../docs/screenshots/zh-hant/pokemon_detail.webp) | ![閃光狩獵追蹤器](../docs/screenshots/zh-hant/shiny_hunts_overview.webp) |
 
-| 即時 OCR 掃描器 | 終端機介面 (pkscope-tui) |
+| 桌面端 OCR 追蹤器 (Windows / Linux) | 行動端相機 OCR 掃描器 (Android) |
 | :---: | :---: |
-| ![即時 OCR 掃描器](../docs/screenshots/zh-hant/ocr_scanner.webp) | ![終端機介面 (pkscope-tui)](../docs/screenshots/zh-hant/tui.webp) |
+| ![桌面端 OCR 追蹤器 (Windows / Linux)](../docs/screenshots/zh-hant/ocr_desktop.webp) | ![行動端相機 OCR 掃描器 (Android)](../docs/screenshots/zh-hant/ocr_scanner.webp) |
 
 <details>
-<summary>更多檢視（盒子編輯、盒子管理、清單檢視、圖鑑建立、新增狩獵、多開面板、設定）</summary>
+<summary>更多檢視（盒子編輯、盒子管理、清單檢視、圖鑑建立、新增狩獵、多開面板、終端機 UI、設定）</summary>
 
 | 盒子編輯與批次選取 | 盒子管理與網格大小 |
 | :---: | :---: |
@@ -53,9 +53,9 @@
 | :---: | :---: |
 | ![新增閃光狩獵](../docs/screenshots/zh-hant/shiny_hunt_create.webp) | ![多開閃光狩獵面板](../docs/screenshots/zh-hant/shiny_hunts_active.webp) |
 
-| 設定與雲端同步 |
-| :---: |
-| ![設定與雲端同步](../docs/screenshots/zh-hant/settings.webp) |
+| 終端機介面 (pkscope-tui) | 設定與雲端同步 |
+| :---: | :---: |
+| ![終端機介面 (pkscope-tui)](../docs/screenshots/zh-hant/tui.webp) | ![設定與雲端同步](../docs/screenshots/zh-hant/settings.webp) |
 
 </details>
 

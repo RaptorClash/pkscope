@@ -34,12 +34,12 @@
 | :---: | :---: |
 | ![Pokémon-details & Matching Balls](../docs/screenshots/nl/pokemon_detail.webp) | ![Shiny Hunt Tracker](../docs/screenshots/nl/shiny_hunts_overview.webp) |
 
-| Live OCR-scanner | Terminal-UI (pkscope-tui) |
+| Desktop OCR-tracker (Windows / Linux) | Mobiele Camera OCR-scanner (Android) |
 | :---: | :---: |
-| ![Live OCR-scanner](../docs/screenshots/nl/ocr_scanner.webp) | ![Terminal-UI (pkscope-tui)](../docs/screenshots/nl/tui.webp) |
+| ![Desktop OCR-tracker (Windows / Linux)](../docs/screenshots/nl/ocr_desktop.webp) | ![Mobiele Camera OCR-scanner (Android)](../docs/screenshots/nl/ocr_scanner.webp) |
 
 <details>
-<summary>Meer weergaven (Box bewerken, Boxbeheer, Lijst, Dex maken, Nieuwe Hunt, Multi-Hunt, Instellingen)</summary>
+<summary>Meer weergaven (Box bewerken, Boxbeheer, Lijst, Dex maken, Nieuwe Hunt, Multi-Hunt, Terminal UI, Instellingen)</summary>
 
 | Box bewerken & selectie | Boxbeheer & rastergrootte |
 | :---: | :---: |
@@ -53,9 +53,9 @@
 | :---: | :---: |
 | ![Nieuwe Shiny Hunt starten](../docs/screenshots/nl/shiny_hunt_create.webp) | ![Multi-Hunt-dashboard](../docs/screenshots/nl/shiny_hunts_active.webp) |
 
-| Instellingen & Sync |
-| :---: |
-| ![Instellingen & Sync](../docs/screenshots/nl/settings.webp) |
+| Terminal-UI (pkscope-tui) | Instellingen & Sync |
+| :---: | :---: |
+| ![Terminal-UI (pkscope-tui)](../docs/screenshots/nl/tui.webp) | ![Instellingen & Sync](../docs/screenshots/nl/settings.webp) |
 
 </details>
 
