@@ -24,6 +24,7 @@ APP_IDENTITY_PATH = os.path.join(
     "identity",
     "app_identity.dart",
 )
+APPIMAGE_BUILDER_PATH = os.path.join(ROOT_DIR, "AppImageBuilder.yml")
 WORKSPACE_PUBSPEC_PATHS = [
     os.path.join(ROOT_DIR, "packages", "pkscope_core", "pubspec.yaml"),
     os.path.join(ROOT_DIR, "packages", "pkscope_cli", "pubspec.yaml"),
@@ -80,6 +81,13 @@ def update_app_identity_version(content: str, new_version_name: str) -> str:
     pattern = r"(static const String appVersion\s*=\s*')([^']+)(';)"
     if not re.search(pattern, content):
         raise ValueError("Could not find 'appVersion' constant in app_identity.dart")
+    return re.sub(pattern, rf"\g<1>{new_version_name}\g<3>", content, count=1)
+
+def update_appimage_version(content: str, new_version_name: str) -> str:
+    """Replaces AppDir.app_info.version in AppImageBuilder.yml content."""
+    pattern = r"(\n[ \t]+version:\s*['\"])([^'\"]+)(['\"])"
+    if not re.search(pattern, content):
+        raise ValueError("Could not find indented app_info 'version' field in AppImageBuilder.yml")
     return re.sub(pattern, rf"\g<1>{new_version_name}\g<3>", content, count=1)
 
 def sync_workspace_pubspecs(new_version_name: str, paths: list[str] | None = None) -> list[str]:
@@ -171,6 +179,8 @@ def main():
         print(f"Würde aktualisieren: {PUBSPEC_PATH} -> {new_ver}")
         if os.path.exists(APP_IDENTITY_PATH):
             print(f"Würde aktualisieren: {APP_IDENTITY_PATH} -> {new_v_name}")
+        if os.path.exists(APPIMAGE_BUILDER_PATH):
+            print(f"Würde aktualisieren: {APPIMAGE_BUILDER_PATH} -> {new_v_name}")
         for pkg_pubspec in WORKSPACE_PUBSPEC_PATHS:
             if os.path.exists(pkg_pubspec):
                 print(f"Würde aktualisieren: {pkg_pubspec} -> {new_v_name}")
@@ -199,6 +209,15 @@ def main():
             f.write(new_identity_content)
         print(f"Erfolgreich aktualisiert: {APP_IDENTITY_PATH}")
         updated_files.append(APP_IDENTITY_PATH)
+
+    if os.path.exists(APPIMAGE_BUILDER_PATH):
+        with open(APPIMAGE_BUILDER_PATH, "r", encoding="utf-8") as f:
+            appimage_content = f.read()
+        new_appimage_content = update_appimage_version(appimage_content, new_v_name)
+        with open(APPIMAGE_BUILDER_PATH, "w", encoding="utf-8") as f:
+            f.write(new_appimage_content)
+        print(f"Erfolgreich aktualisiert: {APPIMAGE_BUILDER_PATH}")
+        updated_files.append(APPIMAGE_BUILDER_PATH)
 
     for pkg_pubspec in sync_workspace_pubspecs(new_v_name):
         print(f"Erfolgreich aktualisiert: {pkg_pubspec}")

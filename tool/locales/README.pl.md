@@ -12,25 +12,25 @@ Ten katalog zawiera skrypty narzędziowe i narzędzia automatyzacji do programow
 | :--- | :--- | :--- |
 | [`bump_version.py`](../bump_version.py) | Python 3 | Zautomatyzowane zarządzanie wersjami i numerami kompilacji dla wydań `pubspec.yaml` i Git. |
 | [`test_bump_version.py`](../test_bump_version.py) | Python 3 | Zestaw testów jednostkowych dla `bump_version.py` (walidacja SemVer, dopasowanie wyrażeń regularnych, flagi CLI). |
-| [`translate_all.py`](../translate_all.py) | Python 3 | Zautomatyzowany, wielosilnikowy proces tłumaczenia ciągów znaków interfejsu użytkownika, klas slangu i dokumentacji w `locales/`. |
-| [`translate_release_notes.py`](../translate_release_notes.py) | Python 3 | Generuje informacje o wersji GitHub we wszystkich 13 językach sformatowane w przejrzyste, zwijane listy rozwijane „<details>”. |
+| [`translate_all.py`](../translate_all.py) | Python 3 | Zautomatyzowany potok tłumaczeń na wielu silnikach dla ciągów interfejsu użytkownika, klas slangu i dokumentacji w `locales/`. |
+| [`translate_release_notes.py`](../translate_release_notes.py) | Python 3 | Generuje informacje o wersji GitHub we wszystkich 13 językach sformatowane w przejrzyste, zwijane listy rozwijane `<details>`. |
 | [`run_coverage.ps1`](../run_coverage.ps1) | PowerShell | Uruchamia testy z włączonym pokryciem kodu i generuje raport LCOV. |
-| [`data_pipeline/`](../data_pipeline/locales/README.pl.md) | Python 3 | Scrapersy, import JSON i potok kompilacji SQLite dla `pokedex.sqlite`. |
+| [`data_pipeline/`](../data_pipeline/locales/README.pl.md) | Python 3 | Skrobaki, import JSON i potok kompilacji SQLite dla `pokedex.sqlite`. |
 
 ---
 
-## 🌐 Zautomatyzowany potok tłumaczeń (`translate_all.py`)
+## 🌐 Zautomatyzowany proces tłumaczeń (`translate_all.py`)
 
-Skrypt `translate_all.py` synchronizuje i tłumaczy wszystkie ciągi aplikacji (`lib/i18n/strings_*.i18n.json`), generuje rejestr języka Dart (`lib/i18n/language_registry.g.dart`), kompiluje klasy Slang i tłumaczy dokumentację Markdown na ustrukturyzowane podkatalogi `locales/`.
+Skrypt `translate_all.py` synchronizuje i tłumaczy wszystkie ciągi aplikacji (`lib/i18n/strings_*.i18n.json`), generuje rejestr języka Dart (`lib/i18n/language_registry.g.dart`), kompiluje klasy Slang i tłumaczy dokumentację przecen na ustrukturyzowane podkatalogi `locales/`.
 
-### Kluczowe funkcje:
-* **Bezpłatna kaskada wielu silników**: Automatycznie korzysta z Bing $\rightarrow$ Google $\rightarrow$ MyMemory bez konieczności płatnych kluczy API.
-* **Opcjonalna obsługa DeepL**: Po skonfigurowaniu zmiennej środowiskowej `DEEPL_API_KEY`, DeepL jest używany jako silnik podstawowy.
-* **Ochrona składni i symboli zastępczych**: Bezpiecznie maskuje parametry slangu (`{name}`, `{count}`), bloki liczby mnogiej ICU (`{count, plural, ...}`) i znaki nowej linii (`\n`), dzięki czemu interfejsy API tłumaczenia nie zakłócają interpolacji w czasie wykonywania.
-* **Pamięci podręcznej MD5 z funkcją Anti-Poisoning**: Utrzymuje tłumaczenia w `narzędzie/.translation_cache.json`. Nieudane/niezmienione teksty źródłowe nigdy nie są buforowane jako prawidłowe tłumaczenia docelowe.
-* **Łączenie wsadowe żądań**: Grupuje ciągi znaków w fragmenty (domyślnie: 30) oddzielone ogranicznikami, aby zminimalizować żądania HTTP i uniknąć ograniczeń prędkości (HTTP 429).
-* **Elastyczny język źródłowy i automatyczne wykrywanie (`--source-lang`)**: Obsługuje tłumaczenie z języka angielskiego lub niemieckim i automatycznie wykrywa (`auto`), czy język angielski czy niemiecki był ostatnio modyfikowany.
-* **Przepisywanie linku Markdown i nawigacji**: Automatycznie dostosowuje względne łącza między podkatalogami `locales/` a folderami nadrzędnymi i tworzy przełączniki nawigacji w najważniejszych językach.
+### Najważniejsze funkcje:
+* **Bezpłatna kaskada obejmująca wiele silników**: Automatycznie korzysta z Bing $\rightarrow$ Google $\rightarrow$ MyMemory bez konieczności płatnych kluczy API.
+* **Opcjonalna obsługa DeepL**: Po skonfigurowaniu zmiennej środowiskowej `DEEPL_API_KEY` DeepL jest używany jako silnik podstawowy.
+* **Ochrona składni i symboli zastępczych**: Bezpiecznie maskuje parametry slangu (`{name}`, `{count}`), bloki liczby mnogiej ICU (`{count, plural, ...}`) i znaki nowej linii (`\n`), dzięki czemu interfejsy API tłumaczenia nie zakłócają interpolacji czasu wykonywania.
+* **Pamięci podręcznej MD5 z funkcją Anti-Poisoning**: Utrzymuje tłumaczenia w `tool/.translation_cache.json`. Nieudane/niezmienione teksty źródłowe nigdy nie są buforowane jako prawidłowe tłumaczenia docelowe.
+* **Łączenie wsadowe żądań**: Grupuje ciągi znaków w fragmenty (domyślnie: 30) oddzielone ogranicznikami, aby zminimalizować żądania HTTP i uniknąć ograniczeń szybkości (HTTP 429).
+* **Elastyczny język źródłowy i automatyczne wykrywanie (`--source-lang`)**: Obsługuje tłumaczenie z języka angielskiego lub niemieckiego i automatycznie wykrywa (`auto`), czy język angielski czy niemiecki był ostatnio modyfikowany.
+* **Przepisywanie linków do Markdown i nawigacji**: Automatycznie dostosowuje względne łącza między podkatalogami `locales/` i folderami nadrzędnymi oraz tworzy przełączniki nawigacji w najważniejszych językach.
 
 ### Typowe polecenia CLI:
 ```bash
@@ -63,11 +63,11 @@ python test/tool/test_translation_pipeline.py
 
 ---
 
-## 📝 Generator informacji o wydaniach dla wielu języków (`translate_release_notes.py`)
+## 📝 Generator informacji o wersji dla wielu języków (`translate_release_notes.py`)
 
-Skrypt `translate_release_notes.py` tłumaczy wersje robocze informacji o wydaniu na wszystkie 13 obsługiwanych języków i tworzy z nich zwartą, składaną listę rozwijaną `<details><summary>` w GitHubie:
-- Tytuł na górze (`# PKScope v...`)
-- Wyczyść listę wszystkich 13 języków widocznych jednocześnie z ikonami flag
+Skrypt `translate_release_notes.py` tłumaczy wersje robocze informacji o wersji na wszystkie 13 obsługiwanych języków i tworzy z nich kompaktowy, składany GitHub `<details><summary>` menu rozwijane:
+- Tytuł u góry (`# PKScope v...`)
+- Czysta lista wszystkich 13 języków widocznych jednocześnie z ikonami flag
 - W 100% kompatybilny z aktualizatorem w aplikacji PKScope (`UpdateHelper.filterReleaseNotes`)
 
 ### Użycie:
@@ -90,12 +90,12 @@ python test/tool/test_translate_release_notes.py
 
 ---
 
-## 🚀 Narzędzie do Zmiany Wersji (`bump_version.py`)
+## 🚀 Zwolnij narzędzie podbicia (`bump_version.py`)
 
-Skrypt `bump_version.py` odczytuje i aktualizuje wersję aplikacji w `pubspec.yaml`, przestrzegając [Semantic Versioning (SemVer)](https://semver.org/), jednocześnie automatycznie zwiększając wewnętrzny numer kompilacji Flutera (`+<build>`).
+Skrypt `bump_version.py` odczytuje i aktualizuje wersję aplikacji w `pubspec.yaml` zgodną z [Wersjonowaniem semantycznym (SemVer)](https://semver.org/), jednocześnie automatycznie zwiększając wewnętrzny numer kompilacji Fluttera (`+<build>`).
 
-### 1. Symulacja / Podgląd (`--dry-run`)
-Sprawdza bieżącą wersję i wyświetla planowane zmiany, nie modyfikując żadnych plików:
+### 1. Próba próbna / podgląd (`--dry-run`)
+ Sprawdza aktualną wersję i wyświetla planowane zmiany bez modyfikowania jakichkolwiek plików:
 ```bash
 python tool/bump_version.py 1.6.0 --dry-run
 ```
@@ -110,7 +110,7 @@ python tool/bump_version.py 1.6.0
 python tool/bump_version.py 1.6.0 --build 10
 ```
 
-### 4. Automatyczne tworzenie zatwierdzenia Git i tagu (`--commit` & `--tag`)
+### 4. Automatycznie utwórz zatwierdzenie i tag Git (`--commit` i `--tag`)
 ```bash
 python tool/bump_version.py 1.6.0 --commit --tag
 ```
@@ -124,7 +124,7 @@ python tool/test_bump_version.py
 
 ## 📊 Pokrycie kodu (`run_coverage.ps1`)
 
-W systemie Windows/PowerShell, pokrycie testów można zmierzyć za pomocą:
+Na Windows/PowerShell pokrycie testów można mierzyć za pomocą:
 ```powershell
 .\tool\run_coverage.ps1
 ```

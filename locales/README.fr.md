@@ -17,10 +17,10 @@
 * **PC Box & Vues de liste :** Grille PC Box interactive à 30 emplacements et vue de liste consultable avec édition de boîtes personnalisées par glisser-déposer et sélection de lots.
 * **Chasses brillantes et guides de méthodes :** Tableau de bord de chasses multiples avec compteurs de rencontres, calcul des cotes en temps réel, enregistrement des phases, minuteries compatibles AFK, méthodes filtrées par génération/édition et guides de chasse étape par étape.
 * **Calculatrices et partage Cartes :** Calculateur de taux de capture intergénérationnel (y compris *Legends : Arceus* et *Legends : Z-A*), chaînes d'élevage Shiny en plusieurs étapes avec chemins Idem/Baby, recommandations légales de Poké Ball et cartes de partage de complétion Dex haute résolution.
-* **Suivi du jeu en direct (OCR et émulateur Lua) :** Détection automatique des rencontres et des captures via Desktop Window OCR, le scanner OCR de la caméra mobile (plein écran, écran partagé et PiP), et scripts d'émulateur Lua.
-* **CLI, interface utilisateur du terminal et API locale en direct :** Automatisation complète du terminal via `pkscope` (`--json`, REPL `shell`, exportation de classeur XLSX) et `pkscope-tui` (4 styles visuels, prise en charge de la souris, sprites de pixels en option et 13 langues), connectés soit en direct via une API REST/WebSocket authentifiée, soit directement à SQLite WAL en mode hors connexion.
+* **Suivi du jeu en direct (OCR et émulateur Lua) :** Détection automatique des rencontres et des captures via Desktop Window OCR, le scanner OCR de la caméra mobile (plein écran, écran partagé et PiP) et scripts Lua d'émulateur.
+* **CLI, interface utilisateur du terminal et API locale en direct :** Automatisation complète du terminal via `pkscope` (`--json`, REPL `shell`, exportation du classeur XLSX) et `pkscope-tui` (4 styles visuels, prise en charge de la souris, sprites de pixels en option et 13 langues), connectés en direct via une API REST/WebSocket authentifiée ou directement sur SQLite WAL en mode hors connexion.
 * **Stockage hors ligne et synchronisation cloud :** Stockage local dans `pokedex.sqlite` et `user_data.sqlite` avec mises à jour incrémentielles de la base de données OTA, sauvegarde et récupération complètes SQLite/JSON/Dex sélectives et synchronisation facultative de Google Drive à l'aide de la fusion de correctifs au niveau du champ.
-* **13 langues d'interface utilisateur et thèmes personnalisés :** Localisation complète dans 13 interfaces utilisateur langues, un sélecteur de langue indépendant des espèces de Pokémon dans 9 langues officielles de la franchise et des thèmes de couleurs clairs/foncés personnalisables.
+* **13 interface utilisateur Langues et thèmes personnalisés :** Localisation complète dans 13 langues de l'interface utilisateur, un sélecteur de langue indépendant des espèces de Pokémon dans 9 langues officielles de la franchise et des thèmes de couleurs clairs/foncés personnalisables.
 
 ## 📸 Captures d’écran
 
@@ -61,7 +61,7 @@
 
 <!-- PKSCOPE:SCREENSHOTS:END -->
 
-> Les captures d'écran peuvent être régénérées dans les 13 langues à l'aide de `python tool/generate_screenshots.py`.
+> Les captures d'écran peuvent être régénérées dans les 13 langues en utilisant `python tool/generate_screenshots.py`.
 
 ## 🚀 Commencer
 
@@ -71,22 +71,22 @@
 * Python 3.10+ (pour la génération de bases de données, la traduction et les scripts de capture d'écran)
 
 ### Configuration
-1. Clone du dépôt :
-   ```bash
+1. Clone du référentiel :
+ ```bash
    git clone https://github.com/RaptorClash/pkscope.git
    cd pkscope
    ```
-2. Installation des dépendances :
-   ```bash
+2. Installation des dépendances :
+ ```bash
    flutter pub get
    ```
-3. *(Optionnel)* Reconstruction de la base de données de référence incluse `assets/db/pokedex.sqlite` (`--skip-download` réutilise les dumps web locaux existants) :
-   ```bash
+3. *(Facultatif)* Reconstruction de la base de données de référence `assets/db/pokedex.sqlite` groupée (`--skip-download` réutilise les vidages Web locaux existants) :
+ ```bash
    python update_data.py
    python tool/data_pipeline/run_pipeline.py
    ```
-4. Lancement de l'application :
-   ```bash
+4. Lancement de l'application :
+ ```bash
    flutter run
    ```
 
@@ -112,20 +112,20 @@ appimage-builder --recipe AppImageBuilder.yml
 
 **Binaires CLI et TUI :**
 ```bash
-dart compile exe packages/pkscope_cli/bin/pkscope.dart -o pkscope.exe
-dart compile exe packages/pkscope_tui/bin/pkscope_tui.dart -o pkscope-tui.exe
+dart build cli -t packages/pkscope_cli/bin/pkscope.dart -o build/cli_out
+dart build cli -t packages/pkscope_tui/bin/pkscope_tui.dart -o build/tui_out
 ```
 
 ## 📚 Architecture et documentation
 * [Guide d'architecture (`ARCHITECTURE.md`)](ARCHITECTURE.fr.md) : gestion de l'état (fournisseur), persistance et migrations SQLite, synchronisation de fusion de correctifs Google Drive et portes de qualité.
 * [Guide CLI, TUI et API locale en direct (`docs/CLI_AND_API.md`)](../docs/CLI_AND_API.md) : modèle de sécurité, commandes CLI (`pkscope`), navigation et styles TUI (`pkscope-tui`) et points de terminaison REST/WebSocket.
-* [Lua Emulator Tracker Guide (`docs/LUA_TRACKER_GUIDE.md`)](../docs/LUA_TRACKER_GUIDE.md) : Connexion des scripts mGBA / BizHawk / DeSmuME à PKScope.
-* [Git Workflow & Release Pipeline (`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.fr.md) : flux à 3 branches (`main`, `release/*`, `feature/*`), vérifications CI et artefacts de version multiplateforme.
-* [Pipeline du générateur de base de données (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.fr.md) : analyse PokéAPI hors ligne, scrapers, index et validation SQLite.
-* [Outils de développement et de publication (`tool/README.md`)](../tool/locales/README.fr.md) : changement de version (`bump_version.py`), synchronisation de traduction (`translate_all.py`) et automatisation des captures d'écran (`generate_screenshots.py`).
+* [Lua Emulator Tracker Guide (`docs/LUA_TRACKER_GUIDE.md`)](../docs/LUA_TRACKER_GUIDE.md) : Connexion des scripts mGBA / BizHawk / DeSmuME à PKScope.
+* [Git Workflow & Release Pipeline (`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.fr.md) : flux à 3 branches (`main`, `release/*`, `feature/*`), vérifications CI et artefacts de version multiplateforme.
+* [Pipeline du générateur de base de données (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.fr.md) : analyse PokéAPI hors ligne, scrapers, index et SQLite validation.
+* [Outils de développement et de publication (`tool/README.md`)](../tool/locales/README.fr.md) : changement de version (`bump_version.py`), synchronisation de la traduction (`translate_all.py`) et automatisation des captures d'écran (`generate_screenshots.py`).
 
-## 🤝 Contribution
-Les emplacements d'apparition manquants, les corrections de types historiques et les corrections de la Poké Ball correspondante sont les bienvenus via Issues ou Pull Requests. Les contributions de code suivent le flux de travail décrit dans [`AGENTS.md`](../AGENTS.md) avec succès des vérifications `flutter test` et `flutter analyze`.
+## 🤝 Contribuer
+Les lieux de rencontre manquants, les correctifs de type historique et les corrections de Matching Ball sont les bienvenus via des problèmes ou des demandes d'extraction. Les contributions au code suivent le flux de travail dans [`AGENTS.md`](../AGENTS.md) en passant les contrôles `flutter test` et `flutter analyze`.
 
 ## 🙏 Crédits & Sources de Données
 * [PokéAPI](https://pokeapi.co/): Données de base des Pokémon, noms d'espèces, formes et ressources artistiques.

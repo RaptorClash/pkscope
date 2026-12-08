@@ -1,8 +1,8 @@
-# Potok Generowania Bazy Danych PKScope (`tool/data_pipeline/`)
+# Potok generowania bazy danych PKScope (`tool/data_pipeline/`)
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](README.de.md) | [🇬🇧 English](../README.md) | [🇫🇷 Français](README.fr.md) | [🇪🇸 Español](README.es.md) | [🇮🇹 Italiano](README.it.md) | [🇯🇵 日本語](README.ja.md) | [🇰🇷 한국어](README.ko.md) | [🇨🇳 简体中文](README.zh-hans.md) | [🇹🇼 繁體中文](README.zh-hant.md) | [🇵🇹 Português](README.pt.md) | [🇳🇱 Nederlands](README.nl.md) | **[🇵🇱 Polski](README.pl.md)** | [🇷🇺 Русский](README.ru.md)
 
-Ten katalog zawiera kompletny offline'owy pipeline danych do generowania i optymalizacji referencyjnej bazy danych SQLite `assets/db/pokedex.sqlite` dla PKScope.
+Ten katalog zawiera kompletny potok danych offline do generowania i optymalizacji referencyjnej bazy danych SQLite `assets/db/pokedex.sqlite` dla PKScope.
 
 ---
 
@@ -53,19 +53,19 @@ tool/data_pipeline/
 1. **[PokeAPI](https://pokeapi.co/) (`api-data/`)**:
  - Ustrukturyzowane pliki JSON zawierające podstawowe dane gatunku, podstawowe statystyki, formy, typy, zdolności, ruchy, wielojęzyczne nazwy i łańcuchy ewolucji.
 2. **[PokéWiki](https://www.pokewiki.de/) (`*.html`)**:
- - Niemieckie nazwy, opisy wstążek i znaków, różnice płci i mechanika świecenia.
+ - niemieckie nazwy, opisy wstążek i znaków, różnice płci i mechanika świecenia.
 3. **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`*.html`)**:
- — Obszerne historyczne listy wstążek, transakcje w grze i Pokémony będące prezentami dla pokoleń.
+ – Obszerne historyczne listy wstążek, transakcje w grze i Pokémony będące prezentami dla pokoleń.
 4. **[Bisafans](https://www.bisafans.de/) (`*.html`)**:
- - Prezenty i transakcje w grze od Kanto do Paldea i Z-A.
+ – Prezenty związane z grą i transakcje w grze od Kanto poprzez Paldea i Z-A.
 5. **Arkusz kalkulacyjny społeczności (`Legal_Matching_Pokeballs.xlsx`)**:
- - Matryca Pokémonów do złapania według edycji i pasująca estetyka piłki.
+ - Matryca Pokémonów możliwych do złapania według edycji i pasująca estetyka piłki.
 
 ---
 
 ## 4. Kompleksowe wykonanie rurociągu (wszystko w jednym)
 
-Aby uruchomić cały potok po kolei za pomocą jednego polecenia, uruchom `run_pipeline.py`:
+Aby wykonać cały potok po kolei za pomocą jednego polecenia, uruchom `run_pipeline.py`:
 
 ```bash
 # Full pipeline (Scrapers + Submodules + DB Build + Multi-Language + Optimization):
@@ -76,12 +76,12 @@ python tool/data_pipeline/run_pipeline.py --skip-download
 ```
 
 Biegacz automatycznie koordynuje:
-1. `update_data.py` (synchronizacja zasobów zewnętrznych i podmodułów) 
-2. `build_database.py` (generuje `assets/db/pokedex.sqlite`) 
-3. `update_pokemon_languages.py` (synchronizuje wszystkie 10 oficjalnych języków franczyzowych dla wszystkich gatunków) 
+1. `update_data.py` (synchronizacja zasobów zewnętrznych i podmodułów)
+2. `build_database.py` (generuje `assets/db/pokedex.sqlite`)
+3. `update_pokemon_languages.py` (synchronizuje wszystkie 10 oficjalnych języków franczyzy dla wszystkich gatunków)
 4. `update_evolutions_db.py` (wzbogaca łańcuchy ewolucji)
-5. `update_cap_locks_and_trades.py` (wstawia blokady handlowe i specjalne) 
-6. `optimize_databases.py` (tworzy indeksy pokrywające, uruchamia `ANALYZE`, `PRAGMA optymalizacji;`, `VACUUM`)
+5. `update_cap_locks_and_trades.py` (wstawia blokady handlowe i specjalne)
+6. `optimize_databases.py` (tworzy indeksy obejmujące, uruchamia `ANALYZE`, `PRAGMA optimize;`, `VACUUM`)
 
 ---
 
@@ -99,11 +99,11 @@ python update_data.py
 python tool/data_pipeline/build_database.py
 ```
 
-### Krok 3: Synchronizuj wielojęzyczne nazwy Pokémon
+### Krok 3: Synchronizuj wielojęzyczne nazwy Pokémonów
 ```bash
 python tool/data_pipeline/update_pokemon_languages.py
 ```
-*Dynamicznie odczytuje języki franczyzowe z `lib/i18n/languages.json`, zmienia `pokedex.sqlite` z brakującymi kolumnami językowymi (`name_fr`, `name_ja` itp.) i wypełnia zlokalizowane nazwy z PokeAPI.*
+*Dynamicznie odczytuje języki franczyzowe z `lib/i18n/languages.json`, zmienia `pokedex.sqlite` brakującymi kolumnami językowymi (`name_fr`, `name_ja` itd.) i wypełnia zlokalizowane nazwy z PokeAPI.*
 
 ### Krok 4: Wzbogać łańcuchy ewolucji
 ```bash
@@ -126,18 +126,18 @@ python tool/data_pipeline/optimize_databases.py
 
 | Tabela | Opis | Kluczowe indeksy |
 |---|---|---|
-| `pokemony` | Podstawowe dane o gatunkach dla ponad 1025 Pokémonów, w tym 10 kolumn w języku franczyzowym (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | `KLUCZ PODSTAWOWY (id)` |
-| „formy” | Formy alternatywne, regionalne, mega, G-Max | `idx_forms_poke (pokemon_id)` |
-| `zamówienia_dex` | Regionalne zamawianie map Pokédexu | `idx_dex_orders_poke_dex (pokemon_id, nazwa_dexu, indeks_zamówienia)` |
-| `specjalne_deksy` | Grupy specjalne (Legendarne, Ultra Bestie itp.) | `idx_special_dexes_poke_dex (idx_special_dexes_poke_dex (idx_pokemon, nazwa_dex)` |
-| `pokemon_ruchy` | Kompletne zestawy uczenia się dla grup wersji | `idx_pokemon_moves_poke (pokemon_id, grupa_wersji)` |
-| `umiejętności_pokemonów` | Zdolności i ukryte zdolności | `idx_pokemon_abilities_poke (pokemon_id)` |
-| „spotkania” | Spotkania w grze i typy lokalizacji | `idx_encounters_poke (pokemon_id, grupa_wersji)` |
-| „ewolucje” | Rekurencyjne łańcuchy ewolucji | `KLUCZ PODSTAWOWY (id_gatunku)` |
-| „wstążki” | Wstążki wszystkich pokoleń | `KLUCZ PODSTAWOWY (id)` |
-| `znaki` | Znaki we wszystkich pokoleniach | `KLUCZ PODSTAWOWY (id)` |
-| `błyszczące_loki` | Granulowane błyszczące zamki na grę i formę | `KLUCZ PODSTAWOWY (id_pokemona, nazwa_formy, wersja_gry)` |
-| `kulki_legalne` | Legalna matryca Pokéballa na pokolenie | `idx_legal_balls_poke (pokemon_id, gen)` |
+| `pokemon` | Podstawowe dane o gatunkach dla ponad 1025 Pokémonów, w tym 10 kolumn w języku franczyzowym (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | `PRIMARY KEY (id)` |
+| `forms` | Formy alternatywne, regionalne, mega, G-Max | `idx_forms_poke (pokemon_id)` |
+| `dex_orders` | Regionalne zamawianie map Pokédexu | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
+| `special_dexes` | Grupy specjalne (Legendarne, Ultra Bestie itp.) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
+| `pokemon_moves` | Kompletne zestawy uczenia się dla grup wersji | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
+| `pokemon_abilities` | Zdolności i ukryte zdolności | `idx_pokemon_abilities_poke (pokemon_id)` |
+| `encounters` | Spotkania w grze i typy lokalizacji | `idx_encounters_poke (pokemon_id, version_group)` |
+| `evolutions` | Rekurencyjne łańcuchy ewolucji | `PRIMARY KEY (species_id)` |
+| `ribbons` | Wstążki wszystkich pokoleń | `PRIMARY KEY (id)` |
+| `marks` | Znaki we wszystkich pokoleniach | `PRIMARY KEY (id)` |
+| `shiny_locks` | Granulowane błyszczące zamki na grę i formę | `PRIMARY KEY (pokemon_id, form_name, game_version)` |
+| `legal_balls` | Legalna matryca Pokéballa na pokolenie | `idx_legal_balls_poke (pokemon_id, gen)` |
 
 ---
 
@@ -156,12 +156,12 @@ flutter test test/screens/pokemon_info/catch_rate_calculator_test.dart
 
 ## 8. Konwencje dotyczące ścieżek i kodowania
 
-Wszystkie skrypty pipeline wykorzystują rozwiązywanie ścieżek względnych za pomocą `pathlib.Path`:
+Wszystkie skrypty pipeline wykorzystują rozwiązywanie ścieżek względnych poprzez `pathlib.Path`:
 ```python
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BASE_DIR.parent.parent
 ```
-- Nigdy nie stosuj twardego kodowania absolutnych ścieżek systemowych.
-- Wszystkie statyczne dane odniesienia muszą znajdować się w `assets/db/pokedex.sqlite`.
+- Nigdy nie stosuj sztywnych, bezwzględnych ścieżek systemowych.
+- Wszystkie statyczne dane referencyjne muszą znajdować się w `assets/db/pokedex.sqlite`.

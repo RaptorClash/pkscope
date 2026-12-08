@@ -1,8 +1,8 @@
-# Canal de Generación de Base de Datos PKScope (`tool/data_pipeline/`)
+# Canal de generación de base de datos PKScope (`tool/data_pipeline/`)
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](README.de.md) | [🇬🇧 English](../README.md) | [🇫🇷 Français](README.fr.md) | **[🇪🇸 Español](README.es.md)** | [🇮🇹 Italiano](README.it.md) | [🇯🇵 日本語](README.ja.md) | [🇰🇷 한국어](README.ko.md) | [🇨🇳 简体中文](README.zh-hans.md) | [🇹🇼 繁體中文](README.zh-hant.md) | [🇵🇹 Português](README.pt.md) | [🇳🇱 Nederlands](README.nl.md) | [🇵🇱 Polski](README.pl.md) | [🇷🇺 Русский](README.ru.md)
 
-Este directorio contiene la canalización de datos completa y fuera de línea para generar y optimizar la base de datos de referencia SQLite `assets/db/pokedex.sqlite` para PKScope.
+Este directorio contiene la canalización completa de datos fuera de línea para generar y optimizar la base de datos de referencia SQLite `assets/db/pokedex.sqlite` para PKScope.
 
 ---
 
@@ -51,15 +51,15 @@ tool/data_pipeline/
 ```
 
 1. **[PokeAPI](https://pokeapi.co/) (`api-data/`)**:
- - Archivos JSON estructurados para datos centrales de especies, estadísticas base, formas, tipos, habilidades, movimientos, nombres multilingües y cadenas de evolución.
+ - Archivos JSON estructurados para datos básicos de especies, estadísticas base, formas, tipos, habilidades, movimientos, nombres multilingües y cadenas de evolución.
 2. **[PokéWiki](https://www.pokewiki.de/) (`*.html`)**:
  - Nombres alemanes, descripciones de cintas y marcas, diferencias de género y mecánicas brillantes.
 3. **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`*.html`)**:
- - Listas completas de cintas históricas, intercambios en el juego y Pokémon de regalo a través de generaciones.
+ - Listas completas de cintas históricas, intercambios en el juego y Pokémon de regalo de todas las generaciones.
 4. **[Bisafans](https://www.bisafans.de/) (`*.html`)**:
- - Regalos específicos del juego e intercambios dentro del juego desde Kanto hasta Paldea y Z-A.
+ - Obsequios específicos del juego e intercambios dentro del juego desde Kanto hasta Paldea y Z-A.
 5. **Hoja de cálculo comunitaria (`Legal_Matching_Pokeballs.xlsx`)**:
- - Matriz de Pokémon capturables por edición y estética de bolas coincidentes.
+ - Matriz de Pokémon capturables por edición y estética de bolas a juego.
 
 ---
 
@@ -76,12 +76,12 @@ python tool/data_pipeline/run_pipeline.py --skip-download
 ```
 
 El corredor coordina automáticamente:
-1. `update_data.py` (activos externos y sincronización de submódulos)
+1. `update_data.py` (activos externos y sincronización de submódulo)
 2. `build_database.py` (genera `assets/db/pokedex.sqlite`)
 3. `update_pokemon_languages.py` (sincroniza los 10 idiomas oficiales de la franquicia para todas las especies)
 4. `update_evolutions_db.py` (enriquece las cadenas de evolución)
 5. `update_cap_locks_and_trades.py` (inyecta bloqueos comerciales y de formularios especiales)
-6. `optimize_databases.py` (crea índices de cobertura, ejecuta `ANALYZE`, `PRAGMA optimizar;`, `VACUUM`)
+6. `optimize_databases.py` (crea índices de cobertura, ejecuta `ANALYZE`, `PRAGMA optimize;`, `VACUUM`)
 
 ---
 
@@ -103,7 +103,7 @@ python tool/data_pipeline/build_database.py
 ```bash
 python tool/data_pipeline/update_pokemon_languages.py
 ```
-*Lee dinámicamente los idiomas de la franquicia desde `lib/i18n/languages.json`, modifica `pokedex.sqlite` con columnas de idioma faltantes (`name_fr`, `name_ja`, etc.) y completa nombres localizados desde PokeAPI.*
+*Lee dinámicamente los idiomas de la franquicia desde `lib/i18n/languages.json`, modifica `pokedex.sqlite` con columnas de idioma faltantes (`name_fr`, `name_ja`, etc.) y completa nombres localizados de PokeAPI.*
 
 ### Paso 4: Enriquecer las cadenas de evolución
 ```bash
@@ -126,18 +126,18 @@ python tool/data_pipeline/optimize_databases.py
 
 | Mesa | Descripción | Índices clave |
 |---|---|---|
-| `pokémon` | Datos básicos de especies para más de 1025 Pokémon, incluidas 10 columnas de idiomas de franquicia (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | `CLAVE PRIMARIA (id)` |
-| `formularios` | Formas alternativas, regionales, mega y G-Max | `idx_forms_poke (pokemon_id)` |
+| `pokemon` | Datos básicos de especies para más de 1025 Pokémon, incluidas 10 columnas de idiomas de franquicia (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | `PRIMARY KEY (id)` |
+| `forms` | Formas alternativas, regionales, mega y G-Max | `idx_forms_poke (pokemon_id)` |
 | `dex_orders` | Asignaciones de pedidos de la Pokédex regional | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
-| `índices_especiales` | Agrupaciones especiales (Legendarios, Ultrabestias, etc.) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
-| `movimientos_pokemon` | Conjuntos de aprendizaje completos en todos los grupos de versiones | `idx_pokemon_moves_poke (pokemon_id, grupo_versión)` |
-| `habilidades_pokemon` | Habilidades y habilidades ocultas | `idx_pokemon_abilities_poke (pokemon_id)` |
-| `encuentros` | Encuentros en el juego y tipos de ubicaciones | `idx_encuentros_poke (pokemon_id, grupo_versión)` |
-| `evoluciones` | Cadenas de evolución recursivas | `CLAVE PRIMARIA (id_especie)` |
-| `cintas` | Cintas para todas las generaciones | `CLAVE PRIMARIA (id)` |
-| `marcas` | Marcas de todas las generaciones | `CLAVE PRIMARIA (id)` |
-| `bloques_brillantes` | Mechones granulares brillantes por juego y forma | `CLAVE PRIMARIA (pokemon_id, nombre_formulario, versión_juego)` |
-| `bolas_legales` | Matriz legal de Pokéball por generación | `idx_legal_balls_poke (pokemon_id, gen)` |
+| `special_dexes` | Agrupaciones especiales (Legendarios, Ultrabestias, etc.) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
+| `pokemon_moves` | Conjuntos de aprendizaje completos en todos los grupos de versiones | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
+| `pokemon_abilities` | Habilidades y habilidades ocultas | `idx_pokemon_abilities_poke (pokemon_id)` |
+| `encounters` | Encuentros en el juego y tipos de ubicaciones | `idx_encounters_poke (pokemon_id, version_group)` |
+| `evolutions` | Cadenas de evolución recursivas | `PRIMARY KEY (species_id)` |
+| `ribbons` | Cintas para todas las generaciones | `PRIMARY KEY (id)` |
+| `marks` | Marcas de todas las generaciones | `PRIMARY KEY (id)` |
+| `shiny_locks` | Mechones granulares brillantes por juego y forma | `PRIMARY KEY (pokemon_id, form_name, game_version)` |
+| `legal_balls` | Matriz legal de Pokéball por generación | `idx_legal_balls_poke (pokemon_id, gen)` |
 
 ---
 

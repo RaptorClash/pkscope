@@ -225,7 +225,7 @@ class DexStorageService {
   }
 
   /// Opens a file picker for a `.sqlite` / `.db` backup, validates its format
-  /// and PokéVault schema, and replaces the local `user_data.sqlite` safely.
+  /// and PKScope schema, and replaces the local `user_data.sqlite` safely.
   ///
   /// Returns the selected file name/path, or `null` if cancelled.
   static Future<String?> importRawSqliteDatabase({
@@ -633,7 +633,7 @@ class DexStorageService {
     }
   }
 
-  /// Normalizes any supported PokéVault JSON export (`dex_bundle`, legacy full backup,
+  /// Normalizes any supported PKScope JSON export (`dex_bundle`, legacy full backup,
   /// single raw [UserDex] JSON, or Cloud-Sync v2 JSON) into a [ParsedDexImportBundle].
   ///
   /// Returns `null` when [raw] does not contain any valid Dexes.

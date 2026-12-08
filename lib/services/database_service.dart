@@ -789,7 +789,7 @@ class DatabaseService {
     }
   }
 
-  /// Validates that [filePath] is a non-corrupt PokéVault user SQLite database.
+  /// Validates that [filePath] is a non-corrupt PKScope user SQLite database.
   Future<void> validateUserDatabaseFile(String filePath) async {
     final file = File(filePath);
     if (!await file.exists()) {
@@ -836,7 +836,7 @@ class DatabaseService {
       );
       if (tables.length < 2) {
         throw const InvalidSqliteBackupException(
-          'Missing PokéVault user database tables (user_dexes / folders).',
+          'Missing PKScope user database tables (user_dexes / folders).',
         );
       }
     } on InvalidSqliteBackupException {

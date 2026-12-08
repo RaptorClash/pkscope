@@ -1,8 +1,8 @@
-# PKScope Pipeline di Generazione del Database (`tool/data_pipeline/`)
+# Pipeline di generazione del database PKScope (`tool/data_pipeline/`)
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](README.de.md) | [🇬🇧 English](../README.md) | [🇫🇷 Français](README.fr.md) | [🇪🇸 Español](README.es.md) | **[🇮🇹 Italiano](README.it.md)** | [🇯🇵 日本語](README.ja.md) | [🇰🇷 한국어](README.ko.md) | [🇨🇳 简体中文](README.zh-hans.md) | [🇹🇼 繁體中文](README.zh-hant.md) | [🇵🇹 Português](README.pt.md) | [🇳🇱 Nederlands](README.nl.md) | [🇵🇱 Polski](README.pl.md) | [🇷🇺 Русский](README.ru.md)
 
-Questa directory contiene l'intera pipeline di dati offline per generare e ottimizzare il database di riferimento SQLite `assets/db/pokedex.sqlite` per PKScope.
+Questa directory contiene la pipeline di dati offline completa per generare e ottimizzare il database di riferimento SQLite `assets/db/pokedex.sqlite` per PKScope.
 
 ---
 
@@ -78,10 +78,10 @@ python tool/data_pipeline/run_pipeline.py --skip-download
 Il corridore coordina automaticamente:
 1. `update_data.py` (risorse esterne e sincronizzazione del sottomodulo)
 2. `build_database.py` (genera `assets/db/pokedex.sqlite`)
-3. `update_pokemon_linguals.py` (sincronizza tutte le 10 lingue ufficiali del franchise per tutte le specie)
-4. `update_evolutions_db.py` (arricchisce le catene di evoluzione)
-5. `update_cap_locks_and_trades.py` (inserisce blocchi commerciali e moduli speciali)
-6. `optimize_databases.py` (crea indici di copertura, esegue `ANALYZE`, `PRAGMA optimization;`, `VACUUM`)
+3. `update_pokemon_languages.py` (sincronizza tutte le 10 lingue ufficiali del franchising per tutte le specie)
+4. `update_evolutions_db.py` (arricchisce le catene evolutive)
+5. `update_cap_locks_and_trades.py` (inietta blocchi commerciali e moduli speciali)
+6. `optimize_databases.py` (crea indici di copertura, esegue `ANALYZE`, `PRAGMA optimize;`, `VACUUM`)
 
 ---
 
@@ -103,7 +103,7 @@ python tool/data_pipeline/build_database.py
 ```bash
 python tool/data_pipeline/update_pokemon_languages.py
 ```
-*Legge dinamicamente le lingue del franchise da `lib/i18n/linguals.json`, altera `pokedex.sqlite` con le colonne della lingua mancanti (`name_fr`, `name_ja`, ecc.) e popola i nomi localizzati da PokeAPI.*
+*Legge dinamicamente le lingue del franchise da `lib/i18n/languages.json`, altera `pokedex.sqlite` con colonne di lingua mancanti (`name_fr`, `name_ja`, ecc.) e popola i nomi localizzati da PokeAPI.*
 
 ### Passaggio 4: arricchisci le catene evolutive
 ```bash
@@ -126,18 +126,18 @@ python tool/data_pipeline/optimize_databases.py
 
 | Tabella | Descrizione | Indici chiave |
 |---|---|---|
-| `Pokemon` | Dati principali sulle specie per oltre 1.025 Pokémon, incluse 10 colonne linguistiche del franchise (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | "CHIAVE PRIMARIA (id)" |
-| `forme` | Forme alternative, regionali, mega, G-Max | `idx_forms_poke (pokemon_id)` |
+| `pokemon` | Dati principali sulle specie per oltre 1.025 Pokémon, incluse 10 colonne linguistiche del franchise (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | `PRIMARY KEY (id)` |
+| `forms` | Forme alternative, regionali, mega, G-Max | `idx_forms_poke (pokemon_id)` |
 | `dex_orders` | Mappature degli ordini del Pokédex regionale | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
-| `dex_speciali` | Raggruppamenti speciali (Leggendari, Ultracreature, ecc.) | `idx_special_dexes_poke_dex (id_pokemon, nome_dex)` |
-| `pokemon_mosse` | Set di apprendimento completi nei gruppi di versioni | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
+| `special_dexes` | Raggruppamenti speciali (Leggendari, Ultracreature, ecc.) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
+| `pokemon_moves` | Set di apprendimento completi nei gruppi di versioni | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
 | `pokemon_abilities` | Abilità e abilità nascoste | `idx_pokemon_abilities_poke (pokemon_id)` |
-| `incontri` | Incontri nel gioco e tipi di posizione | `idx_encounters_poke (pokemon_id, version_group)` |
-| `evoluzioni` | Catene evolutive ricorsive | `CHIAVE PRIMARIA (id_specie)` |
-| `nastri` | Nastri di tutte le generazioni | "CHIAVE PRIMARIA (id)" |
-| "segna" | Segni attraverso tutte le generazioni | "CHIAVE PRIMARIA (id)" |
-| `lucchetti_lucenti` | Ciocche lucide granulari per gioco e forma | `CHIAVE PRIMARIA (id_pokemon, nome_modulo, versione_gioco)` |
-| `palle_legali` | Matrice Pokéball legale per generazione | `idx_legal_balls_poke (pokemon_id, gen)` |
+| `encounters` | Incontri nel gioco e tipi di posizione | `idx_encounters_poke (pokemon_id, version_group)` |
+| `evolutions` | Catene evolutive ricorsive | `PRIMARY KEY (species_id)` |
+| `ribbons` | Nastri di tutte le generazioni | `PRIMARY KEY (id)` |
+| `marks` | Segni attraverso tutte le generazioni | `PRIMARY KEY (id)` |
+| `shiny_locks` | Ciocche lucide granulari per gioco e forma | `PRIMARY KEY (pokemon_id, form_name, game_version)` |
+| `legal_balls` | Matrice Pokéball legale per generazione | `idx_legal_balls_poke (pokemon_id, gen)` |
 
 ---
 

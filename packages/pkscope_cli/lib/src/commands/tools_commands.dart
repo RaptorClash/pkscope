@@ -7,7 +7,7 @@ class CalcCommand extends Command<int> {
   @override
   final name = 'calc';
   @override
-  final description = 'Run PokéVault calculators (catch, breed, odds).';
+  final description = 'Run PKScope calculators (catch, breed, odds).';
 
   CalcCommand(CliContext ctx) {
     addSubcommand(_CalcCatchCommand(ctx));

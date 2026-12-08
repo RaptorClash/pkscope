@@ -18,9 +18,9 @@
 * **Shiny Hunts & Method Guides:** Multi-Jagd-Dashboard mit Begegnungszählern, Echtzeit-Quotenberechnung, Phasenprotokollierung, AFK-fähigen Timern, nach Generierung/Edition gefilterten Methoden und Schritt-für-Schritt-Jagdanleitungen.
 * **Rechner und Share Cards:** Generationsübergreifender Fangratenrechner (einschließlich *Legends: Arceus* und *Legends: Z-A*), mehrstufige Shiny-Zuchtketten mit Ditto/Baby-Pfaden, legale Pokéball-Empfehlungen und hochauflösende Dex Completion Share Cards.
 * **Live Game Tracking (OCR & Emulator Lua):** Automatische Begegnungs- und Fangerkennung über Desktop-Fenster-OCR, den OCR-Scanner der mobilen Kamera (Vollbild, geteilter Bildschirm und PiP) und Emulator-Lua-Skripte.
-* **CLI, Terminal-UI und lokale Live-API:** Vollständige Terminalautomatisierung über „pkscope“ („--json“, REPL „Shell“, XLSX-Arbeitsmappenexport) und „pkscope-tui“ (4 visuelle Stile, Mausunterstützung, optionale Pixel-Sprites und 13 Sprachen), entweder live über eine authentifizierte REST/WebSocket-API oder direkt mit SQLite WAL verbunden, wenn offline.
-* **Offline-First-Speicher und Cloud-Synchronisierung:** Lokaler Speicher in „pokedex.sqlite“ und „user_data.sqlite“ mit inkrementellen OTA-Datenbankaktualisierungen, vollständiger SQLite/JSON/selektiver Dex-Sicherung und -Wiederherstellung und optionaler Google Drive-Synchronisierung mithilfe der Patch-Zusammenführung auf Feldebene.
-* **13 UI-Sprachen und benutzerdefinierte Designs:** Vollständige Lokalisierung in 13 UI Sprachen, eine unabhängige Sprachauswahl für Pokémon-Arten in 9 offiziellen Franchise-Sprachen und anpassbare Hell/Dunkel-Farbthemen.
+* **CLI, Terminal-UI und lokale Live-API:** Vollständige Terminalautomatisierung über `pkscope` (`--json`, REPL `shell`, XLSX-Arbeitsmappenexport) und `pkscope-tui` (4 visuelle Stile, Mausunterstützung, optionale Pixel-Sprites und 13 Sprachen), entweder live über eine authentifizierte REST/WebSocket-API verbunden oder direkt zu SQLite WAL, wenn offline.
+* **Offline-First-Speicher und Cloud-Synchronisierung:** Lokaler Speicher in `pokedex.sqlite` und `user_data.sqlite` mit inkrementellen OTA-Datenbankaktualisierungen, vollständiger SQLite/JSON/selektiver Dex-Sicherung und -Wiederherstellung und optionaler Google Drive-Synchronisierung mithilfe von Patch-Zusammenführung auf Feldebene.
+* **13 UI-Sprachen und benutzerdefinierte Designs:** Vollständige Lokalisierung in 13 UI-Sprachen, eine unabhängige Sprachauswahl für Pokémon-Arten in 9 offiziellen Franchise-Sprachen und anpassbare Hell/Dunkel-Farbthemen.
 
 ## 📸 Bildschirmfotos
 
@@ -61,7 +61,7 @@
 
 <!-- PKSCOPE:SCREENSHOTS:END -->
 
-> Screenshots können in allen 13 Sprachen mit `python tool/generate_screenshots.py` neu erzeugt werden.
+> Screenshots können mit `python tool/generate_screenshots.py` in allen 13 Sprachen neu generiert werden.
 
 ## 🚀 Erste Schritte
 
@@ -70,23 +70,23 @@
 * Dart SDK (im Paket mit Flutter)
 * Python 3.10+ (für Datenbankgenerierung, Übersetzung und Screenshot-Skripte)
 
-### Einrichtung
-1. Repository klonen:
-   ```bash
+### Setup
+1. Repository-Klon:
+ ```bash
    git clone https://github.com/RaptorClash/pkscope.git
    cd pkscope
    ```
-2. Abhängigkeiten installieren:
-   ```bash
+2. Abhängigkeitsinstallation:
+ ```bash
    flutter pub get
    ```
-3. *(Optional)* Wiederaufbau der gebündelten `assets/db/pokedex.sqlite` Referenzdatenbank (`--skip-download` verwendet vorhandene lokale Web-Dumps):
-   ```bash
+3. *(Optional)* Gebündelte `assets/db/pokedex.sqlite`-Referenzdatenbank-Neuerstellung (`--skip-download` verwendet vorhandene lokale Web-Dumps wieder):
+ ```bash
    python update_data.py
    python tool/data_pipeline/run_pipeline.py
    ```
-4. App starten:
-   ```bash
+4. App-Start:
+ ```bash
    flutter run
    ```
 
@@ -112,20 +112,20 @@ appimage-builder --recipe AppImageBuilder.yml
 
 **CLI- & TUI-Binärdateien:**
 ```bash
-dart compile exe packages/pkscope_cli/bin/pkscope.dart -o pkscope.exe
-dart compile exe packages/pkscope_tui/bin/pkscope_tui.dart -o pkscope-tui.exe
+dart build cli -t packages/pkscope_cli/bin/pkscope.dart -o build/cli_out
+dart build cli -t packages/pkscope_tui/bin/pkscope_tui.dart -o build/tui_out
 ```
 
 ## 📚 Architektur und Dokumentation
-* [Architekturhandbuch (`ARCHITECTURE.md`)](ARCHITECTURE.de.md): Statusverwaltung (Anbieter), SQLite-Persistenz und -Migrationen, Google Drive-Patch-Merge-Synchronisierung und Quality Gates.
+* [Architekturleitfaden (`ARCHITECTURE.md`)](ARCHITECTURE.de.md): Statusverwaltung (Anbieter), SQLite-Persistenz und -Migrationen, Google Drive-Patch-Merge-Synchronisierung und Quality Gates.
 * [CLI-, TUI- und lokaler Live-API-Leitfaden (`docs/CLI_AND_API.md`)](../docs/CLI_AND_API.md): Sicherheitsmodell, CLI-Befehle (`pkscope`), TUI-Navigation und -Stile (`pkscope-tui`) und REST/WebSocket-Endpunkte.
-* [Lua Emulator Tracker Guide (`docs/LUA_TRACKER_GUIDE.md`)](../docs/LUA_TRACKER_GUIDE.md): mGBA-/BizHawk-/DeSmuME-Skripte mit PKScope verbinden.
-* [Git Workflow & Release Pipeline (`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.de.md): 3-Branch-Flow (`main`, `release/*`, `feature/*`), CI-Prüfungen und plattformübergreifende Release-Artefakte.
-* [Datenbankgenerator-Pipeline (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.de.md): Offline-PokéAPI-Analyse, Scraper, Indizes und SQLite-Validierung.
-* [Entwickler- und Release-Tools (`tool/README.md`)](../tool/locales/README.de.md): Versions-Bumping (`bump_version.py`), Übersetzungssynchronisierung (`translate_all.py`) und Screenshot-Automatisierung („generate_screenshots.py“).
+* [Lua Emulator Tracker Guide (`docs/LUA_TRACKER_GUIDE.md`)](../docs/LUA_TRACKER_GUIDE.md): Verbinden mGBA-/BizHawk-/DeSmuME-Skripte für PKScope.
+* [Git Workflow & Release Pipeline (`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.de.md): 3-Zweig-Flow (`main`, `release/*`, `feature/*`), CI-Prüfungen und mehrere Plattformen Release-Artefakte.
+* [Datenbankgenerator-Pipeline (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.de.md): Offline-PokéAPI-Parsing, Scraper, Indizes und SQLite-Validierung.
+* [Entwickler- und Release-Tools (`tool/README.md`)](../tool/locales/README.de.md): Versions-Bumping (`bump_version.py`), Übersetzung Synchronisierung (`translate_all.py`) und Screenshot-Automatisierung (`generate_screenshots.py`).
 
-## 🤝 Beitrag leisten
-Fehlende Begegnungsorte, historische Typ-Korrekturen und Matching Ball Korrekturen sind über Issues oder Pull Requests willkommen. Code-Beiträge folgen dem Workflow in [`AGENTS.md`](../AGENTS.md) mit bestandenen `flutter test` und `flutter analyze` Prüfungen.
+## 🤝 Mitwirken
+Fehlende Begegnungsorte, historische Typkorrekturen und Matching-Ball-Korrekturen sind über Issues oder Pull Requests willkommen. Codebeiträge folgen dem Workflow in [`AGENTS.md`](../AGENTS.md), wobei die Prüfungen `flutter test` und `flutter analyze` bestanden werden.
 
 ## 🙏 Credits & Datenquellen
 * [PokéAPI](https://pokeapi.co/): Basis-Pokémon-Daten, Artennamen, Formen und Bildmaterial.

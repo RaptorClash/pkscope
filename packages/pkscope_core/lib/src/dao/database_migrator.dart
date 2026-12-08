@@ -1,7 +1,7 @@
 import 'package:sqflite_common/sqlite_api.dart';
 
 /// Handles table schema definitions, sequential idempotent migrations,
-/// and index management for PokéVault SQLite databases.
+/// and index management for PKScope SQLite databases.
 class DatabaseMigrator {
   DatabaseMigrator._();
 

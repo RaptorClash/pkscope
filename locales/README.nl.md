@@ -18,9 +18,9 @@
 * **Shiny Hunts & Methodegidsen:** Multi-hunt-dashboard met ontmoetingstellers, real-time oddsberekening, faseregistratie, AFK-bewuste timers, op generatie/editie gefilterde methoden en stap-voor-stap jachtgidsen.
 * **Rekenmachines en delen Kaarten:** Vangsnelheidscalculator voor meerdere generaties (inclusief *Legends: Arceus* en *Legends: Z-A*), glanzende broedketens met meerdere stappen met Ditto/Baby-paden, wettelijke Poké Ball-aanbevelingen en Dex Completion Share-kaarten met hoge resolutie.
 * **Live Game Tracking (OCR & Emulator Lua):** Automatische detectie van ontmoetingen en vangsten via OCR in het bureaubladvenster, de OCR-scanner voor mobiele camera's (volledig scherm, gesplitst scherm en PiP) en emulator Lua-scripts.
-* **CLI, Terminal UI & Local Live-API:** Volledige terminalautomatisering via `pkscope` (`--json`, REPL `shell`, XLSX-werkmapexport) en `pkscope-tui` (4 visuele stijlen, muisondersteuning, optionele pixelsprites en 13 talen), live verbonden via een geverifieerde REST/WebSocket API of rechtstreeks met SQLite WAL wanneer offline.
+* **CLI, Terminal UI & Local Live-API:** Volledige terminalautomatisering via `pkscope` (`--json`, REPL `shell`, XLSX-werkmapexport) en `pkscope-tui` (4 visuele stijlen, muisondersteuning, optionele pixelsprites en 13 talen), live verbonden via een geverifieerde REST/WebSocket API of rechtstreeks naar SQLite WAL wanneer offline.
 * **Offline-First opslag en cloudsynchronisatie:** Lokale opslag in `pokedex.sqlite` en `user_data.sqlite` met incrementele OTA-database-updates, volledige SQLite/JSON/selectieve Dex-back-up en -herstel, en optionele Google Drive-synchronisatie met behulp van patch-samenvoeging op veldniveau.
-* **13 UI-talen en aangepaste thema's:** Volledige lokalisatie in 13 UI-talen, een onafhankelijke taalkiezer voor Pokémon-soorten in 9 officiële franchisetalen en aanpasbare licht-/donkere kleurthema's.
+* **13 UI-talen en Aangepaste thema's:** Volledige lokalisatie in 13 UI-talen, een onafhankelijke taalkiezer voor Pokémon-soorten in 9 officiële franchisetalen en aanpasbare lichte/donkere kleurthema's.
 
 ## 📸 Schermafbeeldingen
 
@@ -61,7 +61,7 @@
 
 <!-- PKSCOPE:SCREENSHOTS:END -->
 
-> Screenshots kunnen in alle 13 talen opnieuw worden gegenereerd met `python tool/generate_screenshots.py`.
+> Schermafbeeldingen kunnen in alle 13 talen opnieuw worden gegenereerd met behulp van `python tool/generate_screenshots.py`.
 
 ## 🚀 Aan de slag
 
@@ -70,23 +70,23 @@
 * Dart SDK (gebundeld met Flutter)
 * Python 3.10+ (voor databasegeneratie, vertaling en screenshotscripts)
 
-### Installatie
-1. Repository klonen:
-   ```bash
+### Instelling
+1. Repository-kloon:
+ ```bash
    git clone https://github.com/RaptorClash/pkscope.git
    cd pkscope
    ```
-2. Afhankelijkheden installeren:
-   ```bash
+2. Afhankelijkheidsinstallatie:
+ ```bash
    flutter pub get
    ```
-3. *(Optioneel)* Bundled `assets/db/pokedex.sqlite` referentiedatabase opnieuw opbouwen (`--skip-download` hergebruikt bestaande lokale web dumps):
-   ```bash
+3. *(Optioneel)* Gebundelde `assets/db/pokedex.sqlite` referentiedatabase opnieuw opbouwen (`--skip-download` gebruikt bestaande lokale webdumps):
+ ```bash
    python update_data.py
    python tool/data_pipeline/run_pipeline.py
    ```
-4. App starten:
-   ```bash
+4. App-lancering:
+ ```bash
    flutter run
    ```
 
@@ -112,8 +112,8 @@ appimage-builder --recipe AppImageBuilder.yml
 
 **CLI & TUI binaire bestanden:**
 ```bash
-dart compile exe packages/pkscope_cli/bin/pkscope.dart -o pkscope.exe
-dart compile exe packages/pkscope_tui/bin/pkscope_tui.dart -o pkscope-tui.exe
+dart build cli -t packages/pkscope_cli/bin/pkscope.dart -o build/cli_out
+dart build cli -t packages/pkscope_tui/bin/pkscope_tui.dart -o build/tui_out
 ```
 
 ## 📚 Architectuur en documentatie
@@ -121,11 +121,11 @@ dart compile exe packages/pkscope_tui/bin/pkscope_tui.dart -o pkscope-tui.exe
 * [CLI, TUI & Local Live-API Guide (`docs/CLI_AND_API.md`)](../docs/CLI_AND_API.md): Beveiligingsmodel, CLI-opdrachten (`pkscope`), TUI-navigatie en -stijlen (`pkscope-tui`) en REST/WebSocket-eindpunten.
 * [Lua Emulator Tracker Guide (`docs/LUA_TRACKER_GUIDE.md`)](../docs/LUA_TRACKER_GUIDE.md): mGBA / BizHawk / DeSmuME-scripts verbinden met PKScope.
 * [Git Workflow & Release Pipeline (`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.nl.md): stroom met 3 takken (`main`, `release/*`, `feature/*`), CI-controles en release-artefacten voor meerdere platforms.
-* [Database Generator Pipeline (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.nl.md): Offline PokéAPI-parsing, scrapers, indexen en SQLite-validatie.
-* [Developer & Release Tools (`tool/README.md`)](../tool/locales/README.nl.md): Versie-bumping (`bump_version.py`), vertalingssynchronisatie (`translate_all.py`) en screenshot-automatisering (`generate_screenshots.py`).
+* [Database Generator Pipeline (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.nl.md): Offline PokéAPI-parsing, scrapers, indexen en SQLite validatie.
+* [Hulpprogramma's voor ontwikkelaars en releases (`tool/README.md`)](../tool/locales/README.nl.md): Versieverbetering (`bump_version.py`), vertaalsynchronisatie (`translate_all.py`) en automatisering van screenshots (`generate_screenshots.py`).
 
 ## 🤝 Bijdragen
-Ontbrekende ontmoetingslocaties, historische type-aanpassingen en correcties voor Matching Ball zijn welkom via Issues of Pull Requests. Codebijdragen volgen de workflow in [`AGENTS.md`](../AGENTS.md) met geslaagde `flutter test` en `flutter analyze` controles.
+Ontbrekende ontmoetingslocaties, historische typecorrecties en Correcties van Passing Ball zijn welkom via Issues of Pull Requests. Codebijdragen volgen de workflow in [`AGENTS.md`](../AGENTS.md) met geslaagde `flutter test` en `flutter analyze` controles.
 
 ## 🙏 Credits en gegevensbronnen
 * [PokéAPI](https://pokeapi.co/): Basis Pokémon-gegevens, soortnamen, formulieren en illustraties.

@@ -10,27 +10,27 @@ Questa directory contiene script di utilità e strumenti di automazione per lo s
 
 | Script/Strumento | Lingua | Descrizione |
 | :--- | :--- | :--- |
-| [`bump_version.py`](../bump_version.py) | Pitone 3 | Gestione automatizzata delle versioni e dei numeri di build per le versioni "pubspec.yaml" e Git. |
+| [`bump_version.py`](../bump_version.py) | Pitone 3 | Gestione automatizzata delle versioni e dei numeri di build per le versioni `pubspec.yaml` e Git. |
 | [`test_bump_version.py`](../test_bump_version.py) | Pitone 3 | Suite di test unitari per `bump_version.py` (convalida SemVer, corrispondenza regex, flag CLI). |
-| [`translate_all.py`](../translate_all.py) | Pitone 3 | Pipeline di traduzione automatizzata multi-motore per stringhe dell'interfaccia utente, classi slang e documentazione in "locali/". |
-| [`translate_release_notes.py`](../translate_release_notes.py) | Pitone 3 | Genera note sulla versione di GitHub in tutte le 13 lingue formattate in menu a discesa "<dettagli>" semplici e comprimibili. |
+| [`translate_all.py`](../translate_all.py) | Pitone 3 | Pipeline di traduzione automatizzata multi-motore per stringhe dell'interfaccia utente, classi slang e documentazione in `locales/`. |
+| [`translate_release_notes.py`](../translate_release_notes.py) | Pitone 3 | Genera note di rilascio di GitHub in tutte le 13 lingue formattate in menu a discesa `<details>` puliti e comprimibili. |
 | [`run_coverage.ps1`](../run_coverage.ps1) | PowerShell | Esegue i test con la copertura del codice abilitata e genera un report LCOV. |
-| [`data_pipeline/`](../data_pipeline/locales/README.it.md) | Pitone 3 | Scraper, importazioni JSON e pipeline di compilazione SQLite per "pokedex.sqlite". |
+| [`data_pipeline/`](../data_pipeline/locales/README.it.md) | Pitone 3 | Scraper, importazioni JSON e pipeline di compilazione SQLite per `pokedex.sqlite`. |
 
 ---
 
 ## 🌐 Pipeline di traduzione automatizzata (`translate_all.py`)
 
-Lo script `translate_all.py` sincronizza e traduce tutte le stringhe dell'applicazione (`lib/i18n/strings_*.i18n.json`), genera il registro delle lingue Dart (`lib/i18n/lingual_registry.g.dart`), compila classi Slang e traduce la documentazione markdown in sottodirectory strutturate `locales/`.
+Lo script `translate_all.py` sincronizza e traduce tutte le stringhe dell'applicazione (`lib/i18n/strings_*.i18n.json`), genera il registro della lingua Dart (`lib/i18n/language_registry.g.dart`), compila classi Slang e traduce la documentazione di markdown in sottodirectory strutturate `locales/`.
 
 ### Caratteristiche principali:
 * **Cascade multi-motore gratuito**: ricade automaticamente su Bing $\rightarrow$ Google $\rightarrow$ MyMemory senza richiedere chiavi API a pagamento.
-* **Supporto DeepL opzionale**: quando la variabile di ambiente `DEEPL_API_KEY` è configurata, DeepL viene utilizzato come motore principale.
-* **Sintassi & Protezione segnaposto**: maschera in modo sicuro i parametri slang (`{name}`, `{count}`), i blocchi plurali ICU (`{count, plural, ...}`) e i ritorni a capo (`\n`) in modo che le API di traduzione non danneggino l'interpolazione runtime.
-* **Cache MD5 con anti-avvelenamento**: mantiene le traduzioni in `tool/.translation_cache.json`. I testi di origine non riusciti/non modificati non vengono mai memorizzati nella cache come traduzioni di destinazione valide.
-* **Request Batching**: raggruppa le stringhe in blocchi (impostazione predefinita: 30) separate da delimitatori per ridurre al minimo le richieste HTTP ed evitare limiti di velocità (HTTP 429).
-* **Lingua di origine flessibile e rilevamento automatico (`--source-lang`)**: supporta la traduzione dall'inglese o dal tedesco, e rileva automaticamente (`auto`) se l'inglese o il tedesco sono stati modificati più recentemente.
-* **Riscrittura collegamenti Markdown e navigazione**: regola automaticamente i collegamenti relativi tra le sottodirectory `locales/` e le cartelle principali e crea i selettori di navigazione delle lingue principali.
+* **Supporto DeepL opzionale**: quando è configurata la variabile di ambiente `DEEPL_API_KEY`, DeepL viene utilizzato come motore principale.
+* **Protezione della sintassi e dei segnaposto**: maschera in modo sicuro i parametri slang (`{name}`, `{count}`), i blocchi plurali ICU (`{count, plural, ...}`) e i ritorni a capo (`\n`) in modo che le API di traduzione non danneggino l'interpolazione di runtime.
+* **MD5 Cache con Anti-avvelenamento**: persiste le traduzioni in `tool/.translation_cache.json`. I testi di origine non riusciti/non modificati non vengono mai memorizzati nella cache come traduzioni di destinazione valide.
+* **Batching di richieste**: raggruppa le stringhe in blocchi (impostazione predefinita: 30) separate da delimitatori per ridurre al minimo le richieste HTTP ed evitare limiti di velocità (HTTP 429).
+* **Lingua di origine flessibile e rilevamento automatico (`--source-lang`)**: supporta la traduzione dall'inglese o dal tedesco e rileva automaticamente (`auto`) se l'inglese o il tedesco sono stati modificati più di recente.
+* **Riscrittura collegamento markdown e navigazione**: regola automaticamente i collegamenti relativi tra le sottodirectory `locales/` e le cartelle principali e crea i selettori di navigazione della lingua principale.
 
 ### Comandi CLI comuni:
 ```bash
@@ -65,10 +65,10 @@ python test/tool/test_translation_pipeline.py
 
 ## 📝 Generatore di note di rilascio multilingue (`translate_release_notes.py`)
 
-Lo script `translate_release_notes.py` traduce le bozze delle note di rilascio in tutte le 13 lingue supportate e le struttura in menu a discesa GitHub compatti e comprimibili `<details><summary>`:
+Lo script `translate_release_notes.py` traduce le bozze delle note di rilascio in tutte le 13 lingue supportate e le struttura in GitHub compatto e comprimibile `<details><summary>` menu a discesa:
 - Titolo in alto (`# PKScope v...`)
-- Elenco pulito di tutte le 13 lingue visibili contemporaneamente con le icone dei flag
-- Compatibile al 100% con l'aggiornamento in-app di PKScope ("UpdateHelper.filterReleaseNotes")
+- Elenco pulito di tutte le 13 lingue visibili contemporaneamente con flag icone
+- Compatibile al 100% con l'aggiornamento in-app di PKScope (`UpdateHelper.filterReleaseNotes`)
 
 ### Utilizzo:
 ```bash
@@ -90,12 +90,12 @@ python test/tool/test_translate_release_notes.py
 
 ---
 
-## 🚀 Strumento di Aggiornamento Versione (`bump_version.py`)
+## 🚀 Strumento Rilascio Bump (`bump_version.py`)
 
-Lo script `bump_version.py` legge e aggiorna la versione dell'applicazione in `pubspec.yaml` seguendo [Semantic Versioning (SemVer)](https://semver.org/), incrementando automaticamente anche il numero di build interno di Flutter (`+<build>`).
+Lo script `bump_version.py` legge e aggiorna la versione dell'applicazione in `pubspec.yaml` aderendo al [Versionamento semantico (SemVer)](https://semver.org/), incrementando automaticamente il numero di build interno di Flutter (`+<build>`).
 
-### 1. Esecuzione di Prova / Anteprima (`--dry-run`)
-Ispeziona la versione corrente e mostra le modifiche pianificate senza modificare alcun file:
+### 1. Prova/Anteprima (`--dry-run`)
+Ispeziona la versione corrente e visualizza le modifiche pianificate senza modificare alcun file:
 ```bash
 python tool/bump_version.py 1.6.0 --dry-run
 ```
@@ -105,12 +105,12 @@ python tool/bump_version.py 1.6.0 --dry-run
 python tool/bump_version.py 1.6.0
 ```
 
-### 3. Specificare Numero Build Personalizzato (`--build`)
+### 3. Specificare il numero di build personalizzato (`--build`)
 ```bash
 python tool/bump_version.py 1.6.0 --build 10
 ```
 
-### 4. Creare Automaticamente Commit e Tag Git (`--commit` & `--tag`)
+### 4. Crea automaticamente commit e tag Git (`--commit` e `--tag`)
 ```bash
 python tool/bump_version.py 1.6.0 --commit --tag
 ```
@@ -122,7 +122,7 @@ python tool/test_bump_version.py
 
 ---
 
-## 📊 Copertura del codice (`run_coverage.ps1`)
+## 📊 Copertura del Codice (`run_coverage.ps1`)
 
 Su Windows/PowerShell, la copertura dei test può essere misurata con:
 ```powershell

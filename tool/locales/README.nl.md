@@ -11,9 +11,9 @@ Deze map bevat hulpprogrammascripts en automatiseringstools voor ontwikkeling, h
 | Script/tool ​​| Taal | Omschrijving |
 | :--- | :--- | :--- |
 | [`bump_version.py`](../bump_version.py) | Python 3 | Geautomatiseerd versie- en buildnummerbeheer voor `pubspec.yaml` en Git-releases. |
-| [`test_bump_version.py`](../test_bump_version.py) | Python 3 | Eenheidstestpakket voor `bump_version.py` (SemVer-validatie, regex-matching, CLI-vlaggen). |
+| [`test_bump_version.py`](../test_bump_version.py) | Python 3 | Eenheidstestsuite voor `bump_version.py` (SemVer-validatie, regex-matching, CLI-vlaggen). |
 | [`translate_all.py`](../translate_all.py) | Python 3 | Geautomatiseerde vertaalpijplijn met meerdere motoren voor UI-tekenreeksen, Slang-klassen en documentatie in `locales/`. |
-| [`translate_release_notes.py`](../translate_release_notes.py) | Python 3 | Genereert GitHub-release-opmerkingen in alle 13 talen, opgemaakt in overzichtelijke `<details>` vervolgkeuzelijsten. |
+| [`translate_release_notes.py`](../translate_release_notes.py) | Python 3 | Genereert release-opmerkingen voor GitHub in alle 13 talen, opgemaakt in overzichtelijke, opvouwbare `<details>` vervolgkeuzelijsten. |
 | [`run_coverage.ps1`](../run_coverage.ps1) | PowerShell | Voert tests uit terwijl codedekking is ingeschakeld en genereert een LCOV-rapport. |
 | [`data_pipeline/`](../data_pipeline/locales/README.nl.md) | Python 3 | Scrapers, JSON-import en SQLite-compilatiepijplijn voor `pokedex.sqlite`. |
 
@@ -21,16 +21,16 @@ Deze map bevat hulpprogrammascripts en automatiseringstools voor ontwikkeling, h
 
 ## 🌐 Geautomatiseerde vertaalpijplijn (`translate_all.py`)
 
-Het script `translate_all.py` synchroniseert en vertaalt alle toepassingsreeksen (`lib/i18n/strings_*.i18n.json`), genereert het Dart-taalregister (`lib/i18n/lingual_registry.g.dart`), compileert Slang-klassen en vertaalt markdown-documentatie naar gestructureerde `locales/` submappen.
+Het script `translate_all.py` synchroniseert en vertaalt alle toepassingsreeksen (`lib/i18n/strings_*.i18n.json`), genereert het Dart-taalregister (`lib/i18n/language_registry.g.dart`), compileert Slang-klassen en vertaalt markdown-documentatie naar gestructureerde `locales/` submappen.
 
 ### Belangrijkste kenmerken:
 * **Gratis multi-engine cascade**: Valt automatisch terug naar Bing $\rightarrow$ Google $\rightarrow$ MyMemory zonder dat hiervoor betaalde API-sleutels nodig zijn.
 * **Optionele DeepL-ondersteuning**: wanneer de omgevingsvariabele `DEEPL_API_KEY` is geconfigureerd, wordt DeepL gebruikt als de primaire engine.
-* **Syntaxis- en tijdelijke bescherming**: veilig maskeert Slang-parameters (`{name}`, `{count}`), meervoudige ICU-blokken (`{count, plural, ...}`) en nieuwe regels (`\n`) zodat vertaal-API's de runtime-interpolatie niet beschadigen.
-* **MD5-cache met anti-vergiftiging**: zet vertalingen in `tool/.translation_cache.json` voort. Mislukte/ongewijzigde bronteksten worden nooit in de cache opgeslagen als geldige doelvertalingen.
-* **Batchverwerking**: Groepeert tekenreeksen in segmenten (standaard: 30), gescheiden door scheidingstekens om HTTP-verzoeken te minimaliseren en snelheidslimieten te vermijden (HTTP 429).
-* **Flexibele brontaal en automatische detectie (`--source-lang`)**: Ondersteunt automatisch vertalen vanuit het Engels of Duits detecteert (`auto`) of Engels of Duits recentelijk is gewijzigd.
-* **Markdown Link & navigatie herschrijven**: past automatisch relatieve koppelingen aan tussen `locales/` submappen en bovenliggende mappen, en bouwt navigatieschakelaars voor de hoogste taal.
+* **Syntaxis- en tijdelijke bescherming**: Maskert veilig Slang-parameters (`{name}`, `{count}`), meervoudige ICU-blokken (`{count, plural, ...}`) en nieuwe regels (`\n`) zodat vertaal-API's de runtime-interpolatie niet beschadigen.
+* **MD5-cache met anti-vergiftiging**: houdt vertalingen in `tool/.translation_cache.json` aan. Mislukte/ongewijzigde bronteksten worden nooit in de cache opgeslagen als geldige doelvertalingen.
+* **Batchverwerking van verzoeken**: Groepeert tekenreeksen in segmenten (standaard: 30), gescheiden door scheidingstekens om HTTP-verzoeken te minimaliseren en snelheidslimieten te vermijden (HTTP 429).
+* **Flexibele brontaal en automatische detectie (`--source-lang`)**: Ondersteunt vertalen vanuit het Engels of Duits, en detecteert automatisch (`auto`) of Engels of Duits recentelijk is gewijzigd.
+* **Markdown Link & navigatie herschrijven**: past automatisch relatieve koppelingen aan tussen `locales/` submappen en bovenliggende mappen, en bouwt navigatiewisselaars voor de hoogste taal.
 
 ### Algemene CLI-opdrachten:
 ```bash
@@ -65,10 +65,10 @@ python test/tool/test_translation_pipeline.py
 
 ## 📝 Generator voor meertalige release-opmerkingen (`translate_release_notes.py`)
 
-Het script `translate_release_notes.py` vertaalt concepten van release-opmerkingen naar alle 13 ondersteunde talen en structureert ze in compacte, opvouwbare GitHub `<details><summary>` vervolgkeuzelijsten:
+Het `translate_release_notes.py` script vertaalt release-opmerkingen in alle 13 ondersteunde talen en structureert ze in compacte, opvouwbare GitHub `<details><summary>` vervolgkeuzelijsten:
 - Titel bovenaan (`# PKScope v...`)
-- Overzichtelijke lijst van alle 13 talen die in één keer zichtbaar zijn met vlagpictogrammen
-- 100% compatibel met PKscope's in-app updater (`UpdateHelper.filterReleaseNotes`)
+- Overzichtelijke lijst van alle 13 talen tegelijk zichtbaar met vlagpictogrammen
+- 100% compatibel met de in-app-updater van PKscope (`UpdateHelper.filterReleaseNotes`)
 
 ### Gebruik:
 ```bash
@@ -90,12 +90,12 @@ python test/tool/test_translate_release_notes.py
 
 ---
 
-## 🚀 Release Bump Tool (`bump_version.py`)
+## 🚀 Bumptool loslaten (`bump_version.py`)
 
-Het `bump_version.py`-script leest en werkt de applicatieversie bij in `pubspec.yaml` volgens [Semantische Versiebeheer (SemVer)](https://semver.org/), terwijl het automatisch Flutter's interne buildnummer (`+<build>`) verhoogt.
+Het script `bump_version.py` leest en werkt de applicatieversie in `pubspec.yaml` bij volgens [Semantic Versioning (SemVer)](https://semver.org/), terwijl het interne buildnummer van Flutter (`+<build>`) automatisch wordt verhoogd.
 
-### 1. Droogloop / Voorvertoning (`--dry-run`)
-Inspecteert de huidige versie en toont de geplande wijzigingen zonder bestanden te wijzigen:
+### 1. Testrun / Preview (`--dry-run`)
+Inspecteert de huidige versie en geeft de geplande wijzigingen weer zonder bestanden te wijzigen:
 ```bash
 python tool/bump_version.py 1.6.0 --dry-run
 ```
@@ -105,12 +105,12 @@ python tool/bump_version.py 1.6.0 --dry-run
 python tool/bump_version.py 1.6.0
 ```
 
-### 3. Specificeer Aangepast Buildnummer (`--build`)
+### 3. Geef een aangepast buildnummer op (`--build`)
 ```bash
 python tool/bump_version.py 1.6.0 --build 10
 ```
 
-### 4. Automatisch Git Commit & Tag Maken (`--commit` & `--tag`)
+### 4. Automatisch Git Commit & Tag aanmaken (`--commit` & `--tag`)
 ```bash
 python tool/bump_version.py 1.6.0 --commit --tag
 ```
@@ -128,4 +128,4 @@ Op Windows/PowerShell kan testdekking worden gemeten met:
 ```powershell
 .\tool\run_coverage.ps1
 ```
-Hierdoor wordt `coverage/lcov.info` gegenereerd voor verdere analyse.
+Dit genereert `coverage/lcov.info` voor verdere analyse.

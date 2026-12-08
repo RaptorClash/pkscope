@@ -2,7 +2,7 @@
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](README.de.md) | [🇬🇧 English](../README.md) | **[🇫🇷 Français](README.fr.md)** | [🇪🇸 Español](README.es.md) | [🇮🇹 Italiano](README.it.md) | [🇯🇵 日本語](README.ja.md) | [🇰🇷 한국어](README.ko.md) | [🇨🇳 简体中文](README.zh-hans.md) | [🇹🇼 繁體中文](README.zh-hant.md) | [🇵🇹 Português](README.pt.md) | [🇳🇱 Nederlands](README.nl.md) | [🇵🇱 Polski](README.pl.md) | [🇷🇺 Русский](README.ru.md)
 
-Ce répertoire contient la pipeline de données hors ligne complète pour générer et optimiser la base de données SQLite de référence `assets/db/pokedex.sqlite` pour PKScope.
+Ce répertoire contient le pipeline de données hors ligne complet pour générer et optimiser la base de données de référence SQLite `assets/db/pokedex.sqlite` pour PKScope.
 
 ---
 
@@ -65,7 +65,7 @@ tool/data_pipeline/
 
 ## 4. Exécution de pipeline de bout en bout (exécuteur tout-en-un)
 
-Pour exécuter l'intégralité du pipeline en séquence avec une seule commande, exécutez « run_pipeline.py » :
+Pour exécuter l'intégralité du pipeline en séquence avec une seule commande, exécutez `run_pipeline.py` :
 
 ```bash
 # Full pipeline (Scrapers + Submodules + DB Build + Multi-Language + Optimization):
@@ -78,10 +78,10 @@ python tool/data_pipeline/run_pipeline.py --skip-download
 Le coureur coordonne automatiquement :
 1. `update_data.py` (actifs externes et synchronisation des sous-modules)
 2. `build_database.py` (génère `assets/db/pokedex.sqlite`)
-3. `update_pokemon_linguals.py` (synchronise les 10 langues officielles de la franchise pour toutes les espèces)
+3. `update_pokemon_languages.py` (synchronise les 10 langues officielles de la franchise pour toutes les espèces)
 4. `update_evolutions_db.py` (enrichit les chaînes d'évolution)
-5. `update_cap_locks_and_trades.py` (injecte des verrous commerciaux et des formulaires spéciaux)
-6. `optimize_databases.py` (crée des index de couverture, exécute `ANALYZE`, `PRAGMA optimise;`, `VACUUM`)
+5. `update_cap_locks_and_trades.py` (injecte des serrures commerciales et des formulaires spéciaux)
+6. `optimize_databases.py` (crée des index de couverture, exécute `ANALYZE`, `PRAGMA optimize;`, `VACUUM`)
 
 ---
 
@@ -103,7 +103,7 @@ python tool/data_pipeline/build_database.py
 ```bash
 python tool/data_pipeline/update_pokemon_languages.py
 ```
-*Lit dynamiquement les langues de franchise à partir de `lib/i18n/linguals.json`, modifie `pokedex.sqlite` avec les colonnes de langue manquantes (`name_fr`, `name_ja`, etc.) et remplit les noms localisés à partir de PokeAPI.*
+*Lit dynamiquement les langues de franchise à partir de `lib/i18n/languages.json`, modifie `pokedex.sqlite` avec les colonnes de langue manquantes (`name_fr`, `name_ja`, etc.) et remplit les noms localisés à partir de PokéAPI.*
 
 ### Étape 4 : Enrichir les chaînes d'évolution
 ```bash
@@ -126,18 +126,18 @@ python tool/data_pipeline/optimize_databases.py
 
 | Tableau | Descriptif | Index clés |
 |---|---|---|
-| `Pokémon` | Données d'espèces de base pour plus de 1 025 Pokémon, y compris 10 colonnes de langue de franchise (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | `CLÉ PRIMAIRE (id)` |
-| `formulaires` | Formulaires alternatifs, régionaux, méga, G-Max | `idx_forms_poke (pokemon_id)` |
+| `pokemon` | Données de base sur les espèces pour plus de 1 025 Pokémon, y compris 10 colonnes de langue de franchise (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | `PRIMARY KEY (id)` |
+| `forms` | Formulaires alternatifs, régionaux, méga, G-Max | `idx_forms_poke (pokemon_id)` |
 | `dex_orders` | Cartographies régionales de commande des Pokédex | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
-| `special_dex` | Groupes spéciaux (Légendaire, Ultra Beasts, etc.) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
+| `special_dexes` | Groupes spéciaux (Légendaire, Ultra Beasts, etc.) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
 | `pokemon_moves` | Ensembles d'apprentissage complets dans tous les groupes de versions | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
 | `pokemon_abilities` | Capacités et capacités cachées | `idx_pokemon_abilities_poke (pokemon_id)` |
-| `rencontres` | Rencontres en jeu et types de lieux | `idx_encounters_poke (pokemon_id, version_group)` |
-| `évolutions` | Chaînes d'évolution récursives | `CLÉ PRIMAIRE (species_id)` |
-| `rubans` | Des rubans à travers toutes les générations | `CLÉ PRIMAIRE (id)` |
-| `marques` | Des marques à travers toutes les générations | `CLÉ PRIMAIRE (id)` |
-| `shiny_locks` | Mèches brillantes granulaires par jeu et forme | `CLÉ PRIMAIRE (pokemon_id, form_name, game_version)` |
-| `legal_balls` | Matrice Pokéball légale par génération | `idx_legal_balls_poke (pokemon_id, génération)` |
+| `encounters` | Rencontres en jeu et types de lieux | `idx_encounters_poke (pokemon_id, version_group)` |
+| `evolutions` | Chaînes d'évolution récursives | `PRIMARY KEY (species_id)` |
+| `ribbons` | Des rubans à travers toutes les générations | `PRIMARY KEY (id)` |
+| `marks` | Des marques à travers toutes les générations | `PRIMARY KEY (id)` |
+| `shiny_locks` | Mèches brillantes granulaires par jeu et forme | `PRIMARY KEY (pokemon_id, form_name, game_version)` |
+| `legal_balls` | Matrice Pokéball légale par génération | `idx_legal_balls_poke (pokemon_id, gen)` |
 
 ---
 
@@ -156,7 +156,7 @@ flutter test test/screens/pokemon_info/catch_rate_calculator_test.dart
 
 ## 8. Chemin et conventions de codage
 
-Tous les scripts de pipeline utilisent la résolution de chemin relative via `pathlib.Path` :
+Tous les scripts de pipeline utilisent la résolution de chemin relatif via `pathlib.Path`:
 ```python
 from pathlib import Path
 

@@ -11,6 +11,7 @@ from tool.bump_version import (
     calculate_next_version,
     update_pubspec_content,
     update_app_identity_version,
+    update_appimage_version,
     sync_workspace_pubspecs,
 )
 
@@ -97,6 +98,25 @@ environment:
                     self.assertIn("version: 1.8.0-beta.1\n", f.read())
 
         self.assertEqual(len(WORKSPACE_PUBSPEC_PATHS), 3)
+
+    def test_update_appimage_version(self):
+        sample = """version: 1
+
+AppDir:
+  path: ./AppDir
+  app_info:
+    id: pkscope
+    name: PKScope
+    icon: pkscope
+    version: '1.0.0'
+    exec: usr/bin/PKScope
+"""
+        updated = update_appimage_version(sample, "1.8.0-beta.1")
+        self.assertIn("    version: '1.8.0-beta.1'\n", updated)
+        self.assertIn("version: 1\n", updated)
+
+        with self.assertRaises(ValueError):
+            update_appimage_version("version: 1\nAppDir:\n  path: ./AppDir\n", "1.8.0")
 
 if __name__ == '__main__':
     unittest.main()

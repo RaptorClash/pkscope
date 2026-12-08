@@ -9,7 +9,7 @@ import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../utils/dex_logic_helper.dart';
 import '../../../utils/tracker_platform_helper.dart';
 
-/// A persistent bottom dock bar that remains visible across PokéVault while
+/// A persistent bottom dock bar that remains visible across PKScope while
 /// tracking is active in the background, allowing users to browse their dexes
 /// without interrupting OCR tracking or encounter recording.
 class PersistentTrackerDock extends StatelessWidget {

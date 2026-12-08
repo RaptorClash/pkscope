@@ -16,7 +16,7 @@ import 'windows_desktop_bridge.dart';
 
 /// Central singleton service coordinating background desktop tracker sessions,
 /// streaming live events to both the full setup screen, persistent dock bars,
-/// and floating overlay HUDs across PokéVault.
+/// and floating overlay HUDs across PKScope.
 class DesktopTrackerService {
   static final DesktopTrackerService _instance =
       DesktopTrackerService._internal();

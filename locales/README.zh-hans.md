@@ -17,10 +17,10 @@
 * **PC Box & 列表视图：** 交互式 30 插槽 PC 盒网格和可搜索列表视图，具有拖放自定义框编辑和批量选择功能。
 * **闪亮狩猎和方法指南：** 多狩猎仪表板，带有遭遇计数器、实时赔率计算、阶段记录、AFK 感知定时器、生成/版本过滤方法以及分步狩猎指南。
 * **计算器和共享 卡片：** 跨代捕获率计算器（包括*传奇：阿尔宙斯* 和 *传奇：Z-A*）、具有 Ditto/Baby 路径的多步骤闪亮繁殖链、合法的神奇宝贝球推荐和高分辨率 Dex 完成共享卡。
-* **实时游戏跟踪（OCR 和模拟器 Lua）：** 通过桌面窗口 OCR、移动相机 OCR 扫描仪（全屏、 分屏和 PiP）和模拟器 Lua 脚本。
-* **CLI、终端 UI 和本地 Live-API：** 通过 `pkscope`（`--json`、REPL `shell`、XLSX 工作簿导出）和 `pkscope-tui`（4 种视觉样式、鼠标支持、可选像素精灵和 13 种语言）实现完全终端自动化，通过经过身份验证的 REST/WebSocket API 实时连接或直接连接到 SQLite WAL 离线.
-* **离线优先存储和云同步：** “pokedex.sqlite”和“user_data.sqlite”中的本地存储，具有增量 OTA 数据库更新、完整的 SQLite/JSON/选择性 Dex 备份和恢复，以及使用字段级补丁合并的可选 Google Drive 同步。
-* **13 种 UI 语言和自定义主题：** 13 种 UI 语言的完整本地化，跨 9 种独立的 Pokémon 物种语言选择器 官方特许经营语言，以及可定制的浅色/深色主题。
+* **实时游戏跟踪（OCR 和模拟器 Lua）：** 通过桌面窗口 OCR、移动相机 OCR 扫描仪（全屏、 分屏和画中画）和模拟器 Lua 脚本。
+* **CLI、终端 UI 和本地 Live-API：** 通过 `pkscope`（`--json`、REPL `shell`、XLSX 工作簿导出）和 `pkscope-tui`（4 种视觉样式、鼠标支持、可选像素精灵和 13 种语言）实现完全终端自动化，通过经过身份验证的实时连接 REST/WebSocket API 或离线时直接连接到 SQLite WAL。
+* **离线优先存储和云同步：** `pokedex.sqlite` 和 `user_data.sqlite` 中的本地存储，具有增量 OTA 数据库更新、完整 SQLite/JSON/选择性 Dex 备份和恢复，以及使用字段级补丁合并的可选 Google Drive 同步。
+* **13 种 UI 语言和自定义主题：** 在 13 种 UI 语言、跨 9 种官方特许经营语言的独立神奇宝贝物种语言选择器以及可定制的浅色/深色主题。
 
 ## 📸 截图
 
@@ -61,7 +61,7 @@
 
 <!-- PKSCOPE:SCREENSHOTS:END -->
 
-> 截图可以使用 `python tool/generate_screenshots.py` 在所有 13 种语言中重新生成。
+> 使用 `python tool/generate_screenshots.py` 可以以所有 13 种语言重新生成屏幕截图。
 
 ## 🚀 开始使用
 
@@ -71,22 +71,22 @@
 * Python 3.10+（用于数据库生成、翻译和屏幕截图脚本）
 
 ### 设置
-1. 克隆仓库：
-   ```bash
+1。 存储库克隆：
+ ```bash
    git clone https://github.com/RaptorClash/pkscope.git
    cd pkscope
    ```
-2. 安装依赖：
-   ```bash
+2。 依赖安装：
+ ```bash
    flutter pub get
    ```
-3. *(可选)* 重建捆绑的 `assets/db/pokedex.sqlite` 参考数据库（`--skip-download` 重用现有本地网络存档）：
-   ```bash
+3。 *（可选）* 捆绑的 `assets/db/pokedex.sqlite` 参考数据库重建（`--skip-download` 重用现有的本地 Web 转储）：
+ ```bash
    python update_data.py
    python tool/data_pipeline/run_pipeline.py
    ```
-4. 启动应用：
-   ```bash
+4。 应用程序启动：
+ ```bash
    flutter run
    ```
 
@@ -112,20 +112,20 @@ appimage-builder --recipe AppImageBuilder.yml
 
 **CLI 和 TUI 二进制文件：**
 ```bash
-dart compile exe packages/pkscope_cli/bin/pkscope.dart -o pkscope.exe
-dart compile exe packages/pkscope_tui/bin/pkscope_tui.dart -o pkscope-tui.exe
+dart build cli -t packages/pkscope_cli/bin/pkscope.dart -o build/cli_out
+dart build cli -t packages/pkscope_tui/bin/pkscope_tui.dart -o build/tui_out
 ```
 
 ## 📚 架构和文档
 * [架构指南 (`ARCHITECTURE.md`)](ARCHITECTURE.zh-hans.md)：状态管理（提供程序）、SQLite 持久性和迁移、Google Drive 补丁合并同步和质量门。
-* [CLI、TUI 和本地 Live-API 指南 (`docs/CLI_AND_API.md`)](../docs/CLI_AND_API.md)：安全模型、CLI 命令 (`pkscope`)、TUI 导航和样式 (`pkscope-tui`) 以及 REST/WebSocket 端点。
+* [CLI、TUI 和本地 Live-API 指南 (`docs/CLI_AND_API.md`)](../docs/CLI_AND_API.md)：安全性 模型、CLI 命令 (`pkscope`)、TUI 导航和样式 (`pkscope-tui`) 以及 REST/WebSocket 端点.
 * [Lua 模拟器跟踪器指南 (`docs/LUA_TRACKER_GUIDE.md`)](../docs/LUA_TRACKER_GUIDE.md)：将 mGBA / BizHawk / DeSmuME 脚本连接到 PKScope.
-* [Git 工作流程和发布管道 (`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.zh-hans.md)：3 分支流程（`main`、`release/*`、`feature/*`）、CI 检查和多平台发布工件。
+* [Git 工作流程和发布管道 (`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.zh-hans.md)：3 分支流程 (`main`、`release/*`、`feature/*`)、CI 检查和多平台发布工件。
 * [数据库生成器管道 (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.zh-hans.md)：离线 PokéAPI 解析、抓取工具、索引和 SQLite 验证。
-* [开发者和发布工具 (`tool/README.md`)](../tool/locales/README.zh-hans.md)：版本提升 (`bump_version.py`)、翻译同步 (`translate_all.py`) 和屏幕截图自动化 （`generate_screenshots.py`）。
+* [开发人员和发布工具 (`tool/README.md`)](../tool/locales/README.zh-hans.md)：版本碰撞 (`bump_version.py`)、翻译同步 (`translate_all.py`) 和屏幕截图自动化 (`generate_screenshots.py`)。
 
 ## 🤝 贡献
-欢迎通过 Issues 或 Pull Requests 提供缺失的遭遇地点、历史类型修复和匹配球更正。代码贡献遵循 [`AGENTS.md`](../AGENTS.md) 中的工作流程，并通过 `flutter test` 和 `flutter analyze` 检查。
+欢迎通过问题或拉取请求提交缺失的遭遇地点、历史类型修复和匹配球更正。代码贡献遵循 [`AGENTS.md`](../AGENTS.md) 中的工作流程，并通过 `flutter test` 和 `flutter analyze` 检查。
 
 ## 🙏 积分和数据源
 * [PokéAPI](https://pokeapi.co/)：基本神奇宝贝数据、物种名称、形态和艺术品资产。

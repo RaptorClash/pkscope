@@ -20,7 +20,7 @@ import 'tui_tools_state.dart';
 part 'tui_app_input.dart';
 part 'tui_app_render.dart';
 
-/// Full-screen, double-buffered PokéVault Terminal User Interface (Modern Dashboard).
+/// Full-screen, double-buffered PKScope Terminal User Interface (Modern Dashboard).
 class TuiApp {
   final String databaseDirectory;
   final bool forceOffline;

@@ -12,17 +12,17 @@ PKScope is een platformonafhankelijke begeleidende app voor Pokémon-verzamelaar
 
 - **Framework**: [Flutter 3.x](https://flutter.dev/) (Dart SDK `^3.12`)
 - **Doelplatforms**: Windows (Desktop), Android, iOS, macOS, Linux, Web
-- **Statusbeheer**: [Provider](https://pub.dev/packages/provider) (`DexProvider`, `SettingsProvider`, `ShinyHuntProvider`, `TutorialProvider`, `ThemeProvider`) met strikte inkapseling van de status (`UnmodifiableListView`)
+- **State Management**: [Provider](https://pub.dev/packages/provider) (`DexProvider`, `SettingsProvider`, `ShinyHuntProvider`, `TutorialProvider`, `ThemeProvider`) met strikte staatsinkapseling (`UnmodifiableListView`)
 - **Lokalisatie (i18n) en meertalige kern (v1.7.0)**:
  - [jargon](https://pub.dev/packages/slang) voor typeveilige UI-lokalisatie (13 ondersteunde talen)
  - Volledige ontkoppeling van **App UI Language** (`currentLanguage`) en **Pokémon Franchise Language** (`pokemonLanguage`)
- - Dynamische taalregistratie via `lib/i18n/talen.json` en door code gegenereerde `LanguageRegistry` (`lib/i18n/lingual_registry.g.dart`)
+ - Dynamische taalregistratie via `lib/i18n/languages.json` en code gegenereerd `LanguageRegistry` (`lib/i18n/language_registry.g.dart`)
  - Meertalig SQLite-schema met 9 franchisetaalkolommen (`name_<lang>`) in `pokedex.sqlite`
- - Geautomatiseerde multi-engine vertaalpijplijn (`tool/translate_all.py`) met MD5-caching, tokenmaskering, `locales/` documentsynchronisatie en Slang compilatie
+ - Geautomatiseerde vertaalpijplijn met meerdere motoren (`tool/translate_all.py`) met MD5-caching, tokenmaskering, `locales/` documentsynchronisatie en Slang-compilatie
  - `IsolateTranslator` als een lichtgewicht brug voor UI-onafhankelijke achtergrondisolaten (`compute()`)
-- **Persistentie en DAO-laag**:
- - SQLite via `sqflite` (Android/iOS), `sqflite_common_ffi` (Desktop) en `sqflite_common_ffi_web` (Web)
- - Gemoduleerd in gerichte gegevenstoegangsobjecten: `PokemonDao`, `UserDexDao`, `ShinyHuntDao`, `CloudSyncDao` en `DatabaseMigrator`
+- **Persistentie- en DAO-laag**:
+ - SQLite via `sqflite` (Android/iOS), `sqflite_common_ffi` (desktop) en `sqflite_common_ffi_web` (web)
+ - Gemodulariseerd in specifieke gegevenstoegangsobjecten: `PokemonDao`, `UserDexDao`, `ShinyHuntDao`, `CloudSyncDao` en `DatabaseMigrator`
  - `shared_preferences` voor applicatie-instellingen en onboarding-status
 - **Cloudsynchronisatie**: Google Drive REST API v3 (AppData-map) via `googleapis` & `googleapis_auth`, gecoördineerd door de speciale `GoogleDriveSyncCoordinator`
 
@@ -128,20 +128,20 @@ PKscope maakt strikt onderscheid tussen onveranderlijke statische franchiserefer
 ```
 
 ### 3.1 Data Access Objects (DAO's)
-De voormalige monolithische `DatabaseService` dient als een schone façade en delegeert alle vragen aan gespecialiseerde DAO's:
-- **`PokemonDao`**: handelt alle leesbewerkingen tegen `pokedex.sqlite` af. Bevat caches in het geheugen voor Pokémon, aanvallen, linten, ballen, formulieren en glimmende sloten.
+De voormalige monolithische `DatabaseService` fungeert als een schone gevel en delegeert alle vragen aan gespecialiseerde DAO's:
+- **`PokemonDao`**: handelt alle leesbewerkingen af tegen `pokedex.sqlite`. Bevat caches in het geheugen voor Pokémon, aanvallen, linten, ballen, formulieren en glimmende sloten.
 - **`UserDexDao`**: verantwoordelijk voor alle CRUD-bewerkingen op gebruikerstabellen in `user_data.sqlite` (`user_dexes`, `folders`, `folder_structure`, `user_pokemon`), inclusief het opschonen van weesrecords.
-- **`ShinyHuntDao`**: Beheert actieve en gearchiveerde glanzende jachten, jachtfasen en incrementele tellermutaties.
+- **`ShinyHuntDao`**: Beheert actieve en gearchiveerde glanzende jachten, jachtfasen en incrementele tegenmutaties.
 - **`CloudSyncDao`**: Biedt `exportCloudSyncData()` en transactionele `mergeCloudSyncData()` met dynamische `PRAGMA table_info` kolomverificatie voor bidirectionele schemacompatibiliteit.
-- **`DatabaseMigrator`**: Bevat schemamigraties (v1 naar v30+), het genereren van indexen (`ensureUserDataIndexes`, `ensureAppDatabaseIndexes`) en niet-destructieve downgrade-handlers.
+- **`DatabaseMigrator`**: omvat schemamigraties (v1 naar v30+), indexgeneratie (`ensureUserDataIndexes`, `ensureAppDatabaseIndexes`) en niet-destructieve downgrade-handlers.
 
 ### 3.2 Portabiliteit en padresolutie (`DatabasePathHelper`)
-In overeenstemming met de kwaliteitsrichtlijnen voor repository's worden databases overdraagbaar opgeslagen in de submap `database/`, **nooit** in de map met besturingssysteemdocumenten van de gebruiker:
+In overeenstemming met de kwaliteitsrichtlijnen voor repository's worden databases overdraagbaar opgeslagen in de submap `database/`, **nooit** in de map OS-documenten van de gebruiker:
 - **Ontwikkelomgeving (bureaublad)**: `<project_root>/database/` (gedetecteerd via de aanwezigheid van `pubspec.yaml`).
-- **Release / Portable Executable (Desktop)**: `<exe_dir>/database/` direct grenzend aan de binaire applicatie.
-- **Read-Only Fallback**: Als de uitvoeringsmap tegen schrijven beveiligd is (bijvoorbeeld `C:\Program Files`), valt de applicatie automatisch terug naar `<application_support_dir>/database/`.
-- **Legacy Migration**: Als er oudere databases bestaan in de map Windows Documents, migreert `DatabasePathHelper.migrateLegacyDocumentsDatabasesIfNeeded()` deze transparant, vergelijkt wijzigingstijdstempels en maakt veiligheidsback-ups met tijdstempel (`.bak_<timestamp>`).
-- **Parallelle testisolatie**: tijdens geautomatiseerde testuitvoering isoleert `DatabasePathHelper` testdatabasepaden dynamisch op basis van proces-ID (`pokevault_test_dbs/proc_$pid`) om lock-botsingen en race-omstandigheden te voorkomen.
+- **Release / Portable Executable (Desktop)**: `<exe_dir>/database/` direct grenzend aan het binaire bestand van de applicatie.
+- **Read-Only Fallback**: Als de uitvoeringsmap schrijfbeveiligd is (bijvoorbeeld `C:\Program Files`), valt de applicatie automatisch terug naar `<application_support_dir>/database/`.
+- **Legacy-migratie**: als er oudere databases bestaan in de map Windows Documenten, migreert `DatabasePathHelper.migrateLegacyDocumentsDatabasesIfNeeded()` deze op transparante wijze, vergelijkt de tijdstempels van wijzigingen en maakt veiligheidsback-ups met tijdstempel (`.bak_<timestamp>`).
+- **Parallelle testisolatie**: tijdens geautomatiseerde testuitvoering, `DatabasePathHelper` isoleert testdatabasepaden dynamisch op basis van proces-ID (`pokevault_test_dbs/proc_$pid`) om lock-botsingen en race-condities te voorkomen.
 
 ---
 
@@ -153,9 +153,9 @@ In `DexProvider` zijn veranderlijke statusverzamelingen (`_userDexes`, `_folders
 ### 4.2 `GoogleDriveSyncCoordinator`
 Cloudsynchronisatie is gescheiden van `DexProvider` in de autonome `GoogleDriveSyncCoordinator`:
 - **Debounced Upload**: Voorkomt API-throttling en raceomstandigheden op afstand tijdens snelle gebruikersklikken via een getimede debouncer.
-- **Periodieke synchronisatie**: Configureerbare achtergrondtimer om op te halen en updates van andere apparaten toepassen.
-- **Lifecycle Flush**: wanneer de app pauzeert of opschort (`AppLifecycleState.paused` / `inactive`), worden niet-persistente wijzigingen onmiddellijk doorgestuurd naar Google Drive.
-- **Hook Chain**: hooks voor en na verwerking (`registerBeforeUploadHook`, `registerCloudDataMergedHook`) ontkoppelen status synchronisatie van netwerkoproepen.
+- **Periodiek Synchronisatie**: configureerbare achtergrondtimer om updates van andere apparaten op te halen en toe te passen.
+- **Levenscyclus leegmaken**: wanneer de app pauzeert of opschort (`AppLifecycleState.paused` / `inactive`), worden niet-aanhoudende wijzigingen onmiddellijk naar Google Drive gespoeld.
+- **Hook Chain**: hooks voor voor- en naverwerking (`registerBeforeUploadHook`, `registerCloudDataMergedHook`) ontkoppel statussynchronisatie van netwerkoproepen.
 
 ---
 
@@ -167,9 +167,9 @@ Rekeningintensieve bewerkingen zijn gemodulariseerd en gehard voor uitvoering op
  - Berekent de distributie van Pokémon-lijsten in standaard pc-boxen met 30 slots (`generateBoxesIsolateTask`).
  - Ondersteunt dynamische box-indelingen (Kanto, Johto, Living Dex, Form Dex).
 2. **`DexEntryBuilder`**:
- - Vooraf gebouwde `DexDisplayEntry`-weergavemodellen in achtergrondisolaten (`buildEntriesIsolateTask`).
+ - Pre-builds `DexDisplayEntry` bekijk modellen in achtergrondisolaten (`buildEntriesIsolateTask`).
 3. **`BoxSequenceCalculator`**:
- - Wiskundige berekeningshulpprogramma's voor multi-drag, slot swaps, gap-closing en cross-box-verplaatsingen.
+ - Hulpprogramma's voor wiskundige berekeningen voor multi-drag, slot swaps, gap close en cross-box verplaatsingen.
 4. **`IsolateTranslator` (i18n Bridge)**:
  - Achtergrondisolaten missen Flutter UI-contexten (`BuildContext`). `IsolateTranslator` biedt typeveilige tekenreeksvertalingen voor regio's, formulieren en boxheaders zonder toegang tot UI-singletons.
 
@@ -181,13 +181,13 @@ De gebruikersinterface is opgesplitst in modulaire subwidgets:
 
 ### 6.1 `BoxActionDelegate` & `DexBoxView`
 De PC Box-weergave (`DexBoxView`) is losgekoppeld van de bedrijfslogica via de `BoxActionDelegate`-interface:
-- `DexBoxHeader`: navigatie, boxtitel en volledigheidsstatistieken.
-- `DexBoxGrid`: responsief 6x5-raster met automatisch grootte van viewport-beperking.
+- `DexBoxHeader`: Navigatie, boxtitel en volledigheid statistieken.
+- `DexBoxGrid`: Responsief 6x5-raster met automatische grootte van de viewport-beperking.
 - `DexBoxSlotItem`: Individuele Pokémon-slot met sprites, typemarkeringen, glanzende indicatoren en feedback via slepen en neerzetten.
 
 ### 6.2 Modulaire dialogen en schermen
 - **Dex-voltooiingskaarten**: opgedeeld in `CardAppearanceSection`, `CardTogglesSection`, `CardActionsBar` en aangepaste canvasschilders (`CardPainterRenderer`, `CardPokemonMosaic`, `CardStatsSummary`).
-- **Shiny Hunt-module**: uitgesplitst in `HuntCounterControls` (groot display, telknoppen), `HuntOddsCard` (kansen) en `HuntGameMethodSelector` (speleditie en voorinstellingen voor methoden).
+- **Shiny Hunt-module**: opgesplitst in `HuntCounterControls` (groot display, telknoppen), `HuntOddsCard` (kansen) en `HuntGameMethodSelector` (speleditie en voorinstellingen voor methoden).
 - **Startscherm**: navigatie ontkoppeld van `HomeDexTreeView` met soepele herschikking via slepen en neerzetten.
 
 ---
@@ -195,14 +195,14 @@ De PC Box-weergave (`DexBoxView`) is losgekoppeld van de bedrijfslogica via de `
 ## 7. Offline databasepijplijn (`tool/data_pipeline/`)
 
 De kernreferentiedatabase `assets/db/pokedex.sqlite` wordt samengesteld via een Python-pijplijn:
-- **All-in-One Runner**: `python tool/data_pipeline/run_pipeline.py` voert de volledige pijplijn uit (webscrapen, submodulesynchronisatie, databaseopbouw, meertalige populatie, evolutiebomen, glanzende sloten en SQLite-indexoptimalisatie) deterministisch.
+- **All-in-One Runner**: `python tool/data_pipeline/run_pipeline.py` voert de volledige pijplijn uit (webscraping, submodulesynchronisatie, databaseopbouw, meertalige populatie, evolutiebomen, glanzende sloten en SQLite-indexoptimalisatie) deterministisch.
 - **Pipeline Fasen**:
  1. `python update_data.py`: Downloadt externe wiki-dumps, legale matchende balbladen en werkt de PokeAPI-submodule bij.
  2. `python tool/data_pipeline/build_database.py`: Voegt alle bronnen samen en maakt de SQLite-database aan.
- 3. `python tool/data_pipeline/update_pokemon_linguals.py`: Synchroniseert gelokaliseerde soortnamen voor alle 9 franchisetalen in `name_<lang>` kolommen.
+ 3. `python tool/data_pipeline/update_pokemon_languages.py`: Synchroniseert gelokaliseerde soortnamen voor alle 9 franchisetalen in `name_<lang>` kolommen.
  4. `python tool/data_pipeline/update_evolutions_db.py`: Injecteert gestructureerde evolutieketens uit onbewerkte PokeAPI-records.
- 5. `python tool/data_pipeline/update_cap_locks_and_trades.py`: Integreert glimmende sloten voor speciale cap-vormen, cosplayvarianten en in-game transacties.
- 6. `python tool/data_pipeline/optimize_databases.py`: Bouwt dekkingsindexen, voert `ANALYZE` uit en comprimeert opslag via `VACUUM`.
+ 5. `python tool/data_pipeline/update_cap_locks_and_trades.py`: Integreert glimmende sloten voor speciale petvormen, cosplayvarianten en in-game transacties.
+ 6. `python tool/data_pipeline/optimize_databases.py`: bouwt dekkingsindexen, voert `ANALYZE` uit en comprimeert opslag via `VACUUM`.
 
 Gedetailleerde ontwikkelaarsinstructies zijn beschikbaar in [tool/data_pipeline/README.md](../tool/data_pipeline/locales/README.nl.md).
 
@@ -213,18 +213,18 @@ Gedetailleerde ontwikkelaarsinstructies zijn beschikbaar in [tool/data_pipeline/
 PKscope v1.7.0 beschikt over een geautomatiseerde lokalisatie- en documentatiepijplijn:
 
 ### 8.1 Ontkoppelde taalselectie
-- **UI-taal (`currentLanguage`)**: bestuurt alle interface-elementen, menu's, dialoogvensters en instellingen (ondersteunt 13 talen via `jargon`).
-- **Pokémon-taal (`pokemonLanguage`)**: bestuurt de namen, vormen en markeringen van Pokémon, onafhankelijk van de UI-taal (bijvoorbeeld Duitse gebruikersinterface met Engelse of Japanse Pokémon namen). Wanneer ingesteld op `'auto'`, volgt het de UI-taal als er officiële franchisenamen bestaan, en valt terug naar het Engels (`resolveEffectivePokemonLanguage`).
+- **UI-taal (`currentLanguage`)**: bestuurt alle interface-elementen, menu's, dialoogvensters en instellingen (ondersteunt 13 talen via `slang`).
+- **Pokémon-taal (`pokemonLanguage`)**: bestuurt de namen, vormen en markeringen van Pokémon onafhankelijk van UI-taal (bijvoorbeeld Duitse gebruikersinterface met Engelse of Japanse Pokémon-namen). Wanneer ingesteld op `'auto'`, volgt deze de UI-taal als er officiële franchisenamen bestaan, en valt terug op Engels (`resolveEffectivePokemonLanguage`).
 
 ### 8.2 Configuratie en code genereren
-- **`lib/i18n/linguals.json`**: Centrale JSON-configuratie van alle ondersteunde talen met ISO-codes, vlaggen, native namen, franchisestatus (`isPokemonFranchise`) en jargoncodes.
-- **`LanguageRegistry` (`lib/i18n/lingual_registry.g.dart`)**: Code-gegenereerd van `talen.json` door `translate_all.py`, dat typeveilige lijsten en opzoekmethoden voor widgets en providers biedt.
+- **`lib/i18n/languages.json`**: Centrale JSON-configuratie van alle ondersteunde talen met ISO-codes, vlaggen, native namen, franchisestatus (`isPokemonFranchise`) en jargoncodes.
+- **`LanguageRegistry` (`lib/i18n/language_registry.g.dart`)**: Code gegenereerd vanuit `languages.json` door `translate_all.py`, met typeveilige lijsten en opzoekmethoden voor widgets en providers.
 
 ### 8.3 Geautomatiseerde vertaalpijplijn
 - **Multi-Engine Cascade**: Gratis vertaalcascade (Bing $\rightarrow$ Google $\rightarrow$ MyMemory) met optionele DeepL API-ondersteuning (`DEEPL_API_KEY`).
-- **Token- en meervoudige bescherming**: Maskers Slang-plaatsaanduidingen (`{name}`, `{count}`), ICU-meervouden en nieuwe regels (`\n`) vóór verzending, en daarna zonder verlies herstellen.
-- **MD5 Caching & Anti-Poisoning**: Slaat vertalingen op in `tool/.translation_cache.json` en voorkomt dat mislukte of identieke bronreeksen cache-items vergiftigen.
-- **`locales/` Documentsynchronisatie**: Markdown-documentatie is netjes onderhouden in georganiseerde `locales/`-mappen; relatieve interne links en banners voor taalwisselaars worden dynamisch herschreven.
+- **Token- en meervoudsbescherming**: Maskers Jargon-plaatsaanduidingen (`{name}`, `{count}`), ICU-meervouden en nieuwe regels (`\n`) vóór verzending, waarna ze zonder verlies worden hersteld.
+- **MD5 Caching en anti-vergiftiging**: slaat vertalingen in `tool/.translation_cache.json` op in de cache en voorkomt dat mislukte of identieke bronreeksen cache-items vergiftigen.
+- **`locales/` Documentsynchronisatie**: Markdown-documentatie wordt netjes bijgehouden in georganiseerde `locales/` mappen; relatieve interne links en banners voor taalwisselaars worden dynamisch herschreven.
 
 ---
 
@@ -233,18 +233,18 @@ PKscope v1.7.0 beschikt over een geautomatiseerde lokalisatie- en documentatiepi
 PKScope handhaaft strikte kwaliteitsnormen door middel van testgestuurde ontwikkeling (TDD) en geautomatiseerde kwaliteitspoorten:
 
 - **Geautomatiseerde tests**: meer dan **1.880+ tests** (`flutter test`) plus pure-Dart-werkruimtepakkettests (`dart test` in `pkscope_core`, `pkscope_cli`, `pkscope_tui`) met een **100% slagingspercentage**, plus zelfstandige Python-eenheidstests (`test/tool/`).
-- **Statische analyse**: `flutter analyse` en `dart analyse --fatal-infos` voor alle werkruimtepakketten met **0 fouten, 0 waarschuwingen en 0 lints**.
-- **Veerkracht tussen platforms**: grensstresstests voor extreme schermafmetingen (320x480 tot 4K), terminalbuffergroottes (40x12 tot 160x50), snelle annulering van gebaren en wisselen van runtimetaal/stijl.
-- **GitHub Actions CI**: Geautomatiseerde CI-kwaliteitspoort uitgevoerd bij elke commit- en pull-aanvraag (`.github/workflows/ci.yml`).
+- **Statische analyse**: `flutter analyze` en `dart analyze --fatal-infos` voor alle werkruimtepakketten met **0 fouten, 0 waarschuwingen en 0 linten**.
+- **Platformoverschrijdende veerkracht**: grensstresstests voor extreme schermafmetingen (320x480 tot 4K), terminalbuffergroottes (40x12 tot 160x50), snelle annulering van gebaren en wisselen van runtimetaal/stijl.
+- **GitHub Actions CI**: geautomatiseerde CI-kwaliteitspoort uitgevoerd bij elke commit- en pull-aanvraag (`.github/workflows/ci.yml`).
 
 ---
 
-## 10. Dart Pub-werkruimte, CLI, TUI en lokale Live-API (`v1.7.0+`)
+## 10. Dart Pub-werkruimte, CLI, TUI en lokale live-API (`v1.7.0+`)
 
 Om een **Single Source of Truth** te bereiken in de Flutter GUI, native CLI en multi-stijl TUI, gebruikt PKScope een Dart Pub-werkruimte:
-- **`packages/pkscope_core`** (100% pure Dart): Huizen `AppIdentity`, `CliConfig` (met alias botsing/cyclusvalidatie), domeinmodellen (`Pokemon`, `UserDex`, `ShinyHunt`, `Ribbon`, `SpecialDexModels`), op `sqflite_common` gebaseerde DAO's, `CoreDatabaseService` (SQLite WAL + `PRAGMA data_version`), `CoreCalculators`, `CoreI18n`, `PathInstaller`, `ServerSessionStore`, `ApiEvent` en `PKScopeApiClient`.
-- **`lib/services/api/local_api_server.dart`**: Geauthenticeerde loopback (`127.0.0.1`) HTTP + WebSocket-server draait binnen de desktop-GUI, beveiligd met een 256-bit Bearer-token per sessie (`.runtime/server_session.json`), strikte WebSocket `Origin` verificatie en expliciete opt-in LAN-bescherming.
-- **`packages/pkscope_cli`** (`pkscope`): Cross-platform native CLI (`dart build cli`) met `--json`, interactieve `shell` REPL, aangepaste opdrachtaliassen, `gui`/`tui` launchers en `install-path`.
-- **`packages/pkscope_tui`** (`pkscope-tui`): Flikkervrije, dubbelgebufferde ANSI-terminal-UI met 4 schakelbare renderprofielen (`modern`, `purist`, `classic`, `high-contrast`), SGR-muisondersteuning, optionele half-block pixel art en live-synchronisatie via WebSocket `/ws` of SQLite `PRAGMA data_version` polling.
+- **`packages/pkscope_core`** (100% pure Dart): Huizen `AppIdentity`, `CliConfig` (met aliasbotsing/cyclusvalidatie), domeinmodellen (`Pokemon`, `UserDex`, `ShinyHunt`, `Ribbon`, `SpecialDexModels`), op `sqflite_common` gebaseerde DAO's, `CoreDatabaseService` (SQLite WAL + `PRAGMA data_version`), `CoreCalculators`, `CoreI18n`, `PathInstaller`, `ServerSessionStore`, `ApiEvent` en `PKScopeApiClient`.
+- **`lib/services/api/local_api_server.dart`**: Geauthenticeerde loopback (`127.0.0.1`) HTTP + WebSocket-server draait in de desktop-GUI, beveiligd met een 256-bit Bearer-token per sessie (`.runtime/server_session.json`), strikte WebSocket `Origin`-verificatie en expliciete opt-in LAN-beveiliging.
+- **`packages/pkscope_cli`** (`pkscope`): platformonafhankelijke native CLI (`dart build cli`) met `--json`, interactieve `shell` REPL, aangepaste opdrachtaliassen, `gui`/`tui` launchers en `install-path`.
+- **`packages/pkscope_tui`** (`pkscope-tui`): Flikkervrije dubbelgebufferde ANSI-terminal UI met 4 schakelbare renderprofielen (`modern`, `purist`, `classic`, `high-contrast`), SGR-muisondersteuning, optionele half-block pixel art en live synchronisatie via WebSocket `/ws` of SQLite `PRAGMA data_version` polling.
 
 Volledig gebruik en API-details zijn gedocumenteerd in [docs/CLI_AND_API.md](../docs/CLI_AND_API.md).

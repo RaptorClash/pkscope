@@ -1,8 +1,8 @@
-# Pipeline de Geração do Banco de Dados PKScope (`tool/data_pipeline/`)
+# Pipeline de geração de banco de dados PKScope (`tool/data_pipeline/`)
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](README.de.md) | [🇬🇧 English](../README.md) | [🇫🇷 Français](README.fr.md) | [🇪🇸 Español](README.es.md) | [🇮🇹 Italiano](README.it.md) | [🇯🇵 日本語](README.ja.md) | [🇰🇷 한국어](README.ko.md) | [🇨🇳 简体中文](README.zh-hans.md) | [🇹🇼 繁體中文](README.zh-hant.md) | **[🇵🇹 Português](README.pt.md)** | [🇳🇱 Nederlands](README.nl.md) | [🇵🇱 Polski](README.pl.md) | [🇷🇺 Русский](README.ru.md)
 
-Este diretório contém o pipeline completo de dados offline para gerar e otimizar o banco de dados de referência SQLite `assets/db/pokedex.sqlite` para o PKScope.
+Este diretório contém o pipeline de dados offline completo para gerar e otimizar o banco de dados de referência SQLite `assets/db/pokedex.sqlite` para PKScope.
 
 ---
 
@@ -55,7 +55,7 @@ tool/data_pipeline/
 2. **[PokéWiki](https://www.pokewiki.de/) (`*.html`)**:
  - Nomes alemães, descrições de fitas e marcas, diferenças de gênero e mecânica brilhante.
 3. **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`*.html`)**:
- - Listas históricas abrangentes de fitas, trocas no jogo e Pokémon de presentes através de gerações.
+ - Listas históricas abrangentes de fitas, trocas no jogo e presentes de Pokémon entre gerações.
 4. **[Bisafans](https://www.bisafans.de/) (`*.html`)**:
  - Presentes específicos do jogo e negociações no jogo de Kanto até Paldea e Z-A.
 5. **Planilha da comunidade (`Legal_Matching_Pokeballs.xlsx`)**:
@@ -76,12 +76,12 @@ python tool/data_pipeline/run_pipeline.py --skip-download
 ```
 
 O corredor coordena automaticamente:
-1. `update_data.py` (ativos externos e sincronização de submódulos)
+1. `update_data.py` (ativos externos e sincronização de submódulo)
 2. `build_database.py` (gera `assets/db/pokedex.sqlite`)
 3. `update_pokemon_languages.py` (sincroniza todos os 10 idiomas oficiais da franquia para todas as espécies)
 4. `update_evolutions_db.py` (enriquece as cadeias de evolução)
-5. `update_cap_locks_and_trades.py` (injeta comércio e bloqueios de formulários especiais)
-6. `optimize_databases.py` (cria índices de cobertura, executa `ANALYZE`, `PRAGMA Optimize;`, `VACUUM`)
+5. `update_cap_locks_and_trades.py` (injeta bloqueios comerciais e de formulário especial)
+6. `optimize_databases.py` (cria índices de cobertura, executa `ANALYZE`, `PRAGMA optimize;`, `VACUUM`)
 
 ---
 
@@ -99,11 +99,11 @@ python update_data.py
 python tool/data_pipeline/build_database.py
 ```
 
-### Etapa 3: Sincronizar nomes de Pokémon multilíngues
+### Etapa 3: sincronizar nomes de Pokémon em vários idiomas
 ```bash
 python tool/data_pipeline/update_pokemon_languages.py
 ```
-*Lê dinamicamente os idiomas de franquia de `lib/i18n/languages.json`, altera `pokedex.sqlite` com colunas de idioma ausentes (`name_fr`, `name_ja`, etc.) e preenche nomes localizados de PokeAPI.*
+* Lê dinamicamente os idiomas da franquia de `lib/i18n/languages.json`, altera `pokedex.sqlite` com colunas de idioma ausentes (`name_fr`, `name_ja`, etc.) e preenche nomes localizados de PokeAPI.*
 
 ### Etapa 4: Enriquecer Cadeias de Evolução
 ```bash
@@ -122,22 +122,22 @@ python tool/data_pipeline/optimize_databases.py
 
 ---
 
-## 6. Visão geral do esquema do banco de dados (`pokedex.sqlite`)
+## 6. Visão geral do esquema de banco de dados (`pokedex.sqlite`)
 
 | Tabela | Descrição | Índices principais |
 |---|---|---|
-| `Pokémon` | Dados principais de espécies para mais de 1.025 Pokémon, incluindo 10 colunas de idiomas de franquia (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | `CHAVE PRIMÁRIA (id)` |
-| `formulários` | Formulários Alternativos, Regionais, Mega, G-Max | `idx_forms_poke (pokemon_id)` |
-| `dex_pedidos` | Mapeamentos de pedidos regionais da Pokédex | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
-| `dexes_especiais` | Agrupamentos especiais (Lendários, Ultra Beasts, etc.) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
+| `pokemon` | Dados principais de espécies para mais de 1.025 Pokémon, incluindo 10 colunas de idiomas de franquia (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | `PRIMARY KEY (id)` |
+| `forms` | Formulários Alternativos, Regionais, Mega, G-Max | `idx_forms_poke (pokemon_id)` |
+| `dex_orders` | Mapeamentos de pedidos regionais da Pokédex | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
+| `special_dexes` | Agrupamentos especiais (Lendários, Ultra Beasts, etc.) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
 | `pokemon_moves` | Conjuntos de aprendizado completos em grupos de versões | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
 | `pokemon_abilities` | Habilidades e habilidades ocultas | `idx_pokemon_abilities_poke (pokemon_id)` |
-| `encontros` | Encontros no jogo e tipos de localização | `idx_encounters_poke (pokemon_id, version_group)` |
-| `evoluções` | Cadeias de evolução recursivas | `CHAVE PRIMÁRIA (species_id)` |
-| `fitas` | Fitas em todas as gerações | `CHAVE PRIMÁRIA (id)` |
-| `marcas` | Marcas em todas as gerações | `CHAVE PRIMÁRIA (id)` |
-| `brilhantes_locks` | Bloqueios brilhantes granulares por jogo e forma | `CHAVE PRIMÁRIA (pokemon_id, form_name, game_version)` |
-| `bolas_legais` | Matriz legal de Pokébola por geração | `idx_legal_balls_poke (pokemon_id, gen)` |
+| `encounters` | Encontros no jogo e tipos de localização | `idx_encounters_poke (pokemon_id, version_group)` |
+| `evolutions` | Cadeias de evolução recursivas | `PRIMARY KEY (species_id)` |
+| `ribbons` | Fitas em todas as gerações | `PRIMARY KEY (id)` |
+| `marks` | Marcas em todas as gerações | `PRIMARY KEY (id)` |
+| `shiny_locks` | Bloqueios brilhantes granulares por jogo e forma | `PRIMARY KEY (pokemon_id, form_name, game_version)` |
+| `legal_balls` | Matriz legal de Pokébola por geração | `idx_legal_balls_poke (pokemon_id, gen)` |
 
 ---
 
@@ -156,7 +156,7 @@ flutter test test/screens/pokemon_info/catch_rate_calculator_test.dart
 
 ## 8. Convenções de Caminho e Codificação
 
-Todos os scripts do pipeline utilizam resolução de caminho relativo via `pathlib.Path`:
+Todos os scripts de pipeline utilizam resolução de caminho relativo via `pathlib.Path`:
 ```python
 from pathlib import Path
 

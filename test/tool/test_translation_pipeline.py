@@ -242,5 +242,76 @@ class TestTranslationPipeline(unittest.TestCase):
             self.assertIn("[![CI Quality Gate]", out)
             self.assertIn("![License]", out)
 
+    def test_translate_markdown_protects_inline_code_spans(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        import translate_all
+
+        md_body = (
+            "# PKScope\n\n"
+            "Run `pkscope` (`--json`, `shell`) with `pokedex.sqlite` and `dart build cli`.\n\n"
+            "```bash\n"
+            "dart build cli -t packages/pkscope_cli/bin/pkscope.dart -o build/cli_out\n"
+            "```\n"
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            src = root / "README.md"
+            dst = root / "locales" / "README.de.md"
+            dst.parent.mkdir(parents=True)
+            src.write_text(md_body, encoding="utf-8")
+            langs = [
+                {"code": "en", "flag": "🇬🇧", "nameNative": "English"},
+                {"code": "de", "flag": "🇩🇪", "nameNative": "Deutsch"},
+            ]
+
+            sent_to_translator = []
+
+            def fake_batch(uncached, target_lang, cache, batch_size=8, source_lang="en"):
+                cache_key = target_lang if source_lang == "de" else f"{source_lang}->{target_lang}"
+                lang_cache = cache.setdefault(cache_key, {})
+                for item in uncached:
+                    sent_to_translator.append(item)
+                    # Simulate translator quoting backticks or mangling casing/spaces if unprotected
+                    mangled = (
+                        item.replace("Run ", "Starte ")
+                        .replace(" with ", " mit ")
+                        .replace(" and ", " und ")
+                        .replace("`shell`", "„Shell“")
+                        .replace("`pkscope`", "„pkscope“")
+                        .replace("__INLINE_CODE_", "__inline_code_")
+                    )
+                    lang_cache[compute_text_hash(item)] = mangled
+
+            def fake_single(text, target_lang, cache, source_lang="en"):
+                cache_key = target_lang if source_lang == "de" else f"{source_lang}->{target_lang}"
+                return cache.get(cache_key, {}).get(compute_text_hash(text), text)
+
+            with patch.object(translate_all, "batch_translate_strings", side_effect=fake_batch), \
+                 patch.object(translate_all, "translate_single_string", side_effect=fake_single):
+                translate_markdown_file(
+                    src,
+                    "de",
+                    langs,
+                    {},
+                    source_lang="en",
+                    overwrite=True,
+                )
+
+            out = dst.read_text(encoding="utf-8")
+            # Raw backtick spans must not be sent directly to the translator
+            self.assertTrue(any("__INLINE_CODE_" in s for s in sent_to_translator))
+            self.assertFalse(any("`pkscope`" in s for s in sent_to_translator))
+            # Restored output must preserve exact backtick code spans
+            self.assertIn("`pkscope`", out)
+            self.assertIn("`--json`", out)
+            self.assertIn("`shell`", out)
+            self.assertIn("`pokedex.sqlite`", out)
+            self.assertIn("`dart build cli`", out)
+            self.assertIn("dart build cli -t packages/pkscope_cli/bin/pkscope.dart -o build/cli_out", out)
+            self.assertNotIn("„Shell“", out)
+            self.assertNotIn("„pkscope“", out)
+
 if __name__ == '__main__':
     unittest.main()

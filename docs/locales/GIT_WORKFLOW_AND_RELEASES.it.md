@@ -41,35 +41,35 @@ gitGraph
 
 | Tipo di filiale | Nome/Modello | Scopo e protezione |
 | :--- | :--- | :--- |
-| **Produzione** | "principale" | **Protetto**. Contiene esclusivamente codice live pubblicato e stabile. Ogni unione qui corrisponde a una versione ufficiale dello store/GitHub. Le spinte dirette sono disabilitate. |
-| **Uscita / Messa in scena** | `release/<versione>` (ad es. `release/1.7.0`) | Ramo di staging per tutte le funzionalità secondarie di una versione principale. È qui che vengono eseguiti i test di integrazione e vengono create le **versioni beta/pre-release**. |
-| **Rami di funzionalità** | `feature/<versione>-<argomento>` (ad es. `feature/1.7.0-linguals`, `feature/1.7.0-cli`) | Rami di sviluppo di breve durata per singoli moduli. Si diramano sempre dal ramo `release/*` corrispondente e vengono riuniti nuovamente tramite Pull Request. |
-| **Hotfix** | `hotfix/<versione>` (ad es. `hotfix/1.6.2`) | Correzioni di bug urgenti per la versione live. Si diramano da "main" e vengono uniti sia in "main" che in "release/*". |
+| **Produzione** | `main` | **Protetto**. Contiene esclusivamente codice live pubblicato e stabile. Ogni unione qui corrisponde a una versione ufficiale dello store/GitHub. Le spinte dirette sono disabilitate. |
+| **Uscita / Messa in scena** | `release/<version>` (es. `release/1.7.0`) | Ramo di staging per tutte le funzionalità secondarie di una versione principale. È qui che vengono eseguiti i test di integrazione e vengono create le **versioni beta/pre-release**. |
+| **Rami di funzionalità** | `feature/<version>-<topic>` (es. `feature/1.7.0-languages`, `feature/1.7.0-cli`) | Rami di sviluppo di breve durata per singoli moduli. Si diramano sempre dal ramo `release/*` corrispondente e vengono riuniti nuovamente tramite richiesta pull. |
+| **Hotfix** | `hotfix/<version>` (es. `hotfix/1.6.2`) | Correzioni di bug urgenti per la versione live. Si diramano da `main` e vengono uniti in `main` e `release/*`. |
 
 ---
 
 ## 2. Configurazione della protezione dei rami GitHub (passo dopo passo)
 
-Per evitare push accidentali a "main" e garantire che solo il codice accuratamente testato possa essere unito, configura le regole di protezione del ramo nell'interfaccia web di GitHub:
+Per evitare push accidentali a `main` e garantire che solo il codice accuratamente testato possa essere unito, configura le regole di protezione del ramo nell'interfaccia web di GitHub:
 
 ### Regola 1: protezione per `main`
 1. Apri il repository GitHub nel tuo browser $\rightarrow$ Fai clic su **Impostazioni** $\rightarrow$ **Rami** (sotto *Codice e automazione*).
-2. Fai clic su **Aggiungi regola di protezione del ramo** (o modifica la regola esistente per `principale`).
-3. **Modello nome ramo**: `main`
+2. Fai clic su **Aggiungi regola di protezione del ramo** (o modifica la regola esistente per `main`).
+3. **Modello nome filiale**: `main`
 4. Abilita le seguenti caselle di controllo:
  - [x] **Richiedi una richiesta pull prima dell'unione**
  - *(Facoltativo: imposta "Richiedi approvazioni" su 1 se sono necessarie revisioni del codice del team o mantienilo a 0 per lo sviluppo solista).*
  - [x] **Richiedi il superamento dei controlli di stato prima dell'unione**
  - [x] **Richiedi che i rami siano aggiornati prima dell'unione**
- - Cerca nella casella di ricerca il lavoro CI: `Flutter Analyse & Test` (o `analyze-and-test`) e selezionalo.
- - [x] **Non consentire di ignorare le impostazioni precedenti** *(garantisce che gli amministratori non possano ignorare accidentalmente i controlli CI).*
+ - Cerca nella casella di ricerca il lavoro CI: `Flutter Analyze & Test` (o `analyze-and-test`) e selezionalo.
+ - [x] **Non consentire di ignorare le impostazioni precedenti** *(garantisce che gli amministratori non possano ignorare accidentalmente il CI controlli).*
 5. Fai clic su **Salva modifiche** in basso.
 
 ### Regola 2: protezione per `release/*` (consigliato)
 Ripeti il processo con:
 - **Modello nome ramo**: `release/*`
-- [x] **Richiede il superamento dei controlli di stato prima della fusione** (`Flutter Analyse & Test`).
-- Ciò garantisce che nessun ramo di funzionalità fallisca i test possono entrare nel ramo di staging del rilascio.
+- [x] **Richiede il superamento dei controlli di stato prima della fusione** (`Flutter Analyze & Test`).
+- Ciò garantisce che nessun ramo di funzionalità con test falliti possa entrare nel ramo di gestione temporanea del rilascio.
 
 ---
 
@@ -83,9 +83,9 @@ git pull origin release/1.7.0
 git checkout -b feature/1.7.0-languages
 ```
 
-### Passo 2: Sviluppo con rigoroso TDD
-Secondo `AGENTS.md`:
-1. **Prima i test**: Scrivi i casi di test in `test/` (ad esempio `test/services/lingual_expansion_test.dart`).
+### Passaggio 2: sviluppo con rigoroso TDD
+secondo `AGENTS.md`:
+1. **Prima i test**: scrivi i casi di test in `test/` (ad esempio `test/services/language_expansion_test.dart`).
 2. **Implementa**: scrivi il codice di produzione minimo in `lib/` finché tutti i test non vengono superati.
 3. **Verifica**:
  ```bash
@@ -102,15 +102,15 @@ git push -u origin feature/1.7.0-languages
 
 ### Passaggio 4: aprire la richiesta pull su GitHub
 - **Base Branch**: `release/1.7.0`
-- **Confronta branch**: `feature/1.7.0-linguals`
+- **Confronta branch**: `feature/1.7.0-languages`
 - GitHub Actions avvia automaticamente il flusso di lavoro `CI Quality Gate` (`.github/workflows/ci.yml`).
-- Una volta superati i controlli $\rightarrow$, fai clic su **Squash and merge** (o *Rebase and merge*).
+- Una volta superati i controlli $\rightarrow$, fai clic su **Schiaccia e unisci** (o *Ribasa e unisci*).
 
 ---
 
 ## 4. Creazione di pre-release e beta (multipiattaforma)
 
-Una volta che una o più funzionalità sono state integrate nella "release/1.7.0" e necessitano di essere testate:
+Una volta che una o più funzionalità sono state integrate in `release/1.7.0` e necessitano di test:
 
 ### Metodo A: automaticamente tramite tag Git (consigliato)
 1. **Versione bump** su `release/1.7.0`:
@@ -127,16 +127,16 @@ Una volta che una o più funzionalità sono state integrate nella "release/1.7.0
    git push origin release/1.7.0 --tags
    ```
 
-3. **Azioni di compilazione automatizzata in GitHub**:
+3. **Creazione automatizzata in azioni GitHub**:
  Il flusso di lavoro `.github/workflows/release.yml` si avvia automaticamente sui runner GitHub e crea tutti e 4 i pacchetti:
- - 📱 `PKScope_V<versione>.apk` (creato dal gusto `prod` di Android; usa `flutter build apk --flavor dev --release` per test paralleli del dispositivo `PKScope Dev`)
- - 💻 `PKScope_V<versione>_Windows.zip` & `PKScope_CLI_TUI_V<versione>_Windows.zip`
- - 🐧 `PKScope_V<versione>.AppImage`, `PKScope_V<versione>.tar.gz` & `PKScope_CLI_TUI_V<versione>_Linux.tar.gz`
+ - 📱 `PKScope_V<version>.apk` (creato dal gusto Android `prod`; usa `flutter build apk --flavor dev --release` per test del dispositivo `PKScope Dev` parallelo)
+ - 💻 `PKScope_V<version>_Windows.zip` & `PKScope_CLI_TUI_V<version>_Windows.zip`
+ - 🐧 `PKScope_V<version>.AppImage`, `PKScope_V<version>.tar.gz` & __CODICE_INLINE_43__
 
 4. **Pre-release automatizzato di GitHub**:
  - Poiché il tag contiene `-beta`, GitHub contrassegna automaticamente la versione come **Pre-release**.
  - I tester possono scaricare i pacchetti di installazione creati direttamente in **Releases**.
- - Il programma di aggiornamento in-app integrato di PKScope (`UpdateHelper`) rileva l'estensione di file appropriata per ciascun sistema operativo.
+ - Aggiornamento in-app integrato di PKScope (`UpdateHelper`) rileva l'estensione di file appropriata per ciascun sistema operativo.
 
 ### Metodo B: manualmente tramite GitHub Web UI
 1. Nel repository GitHub, vai a **Azioni** $\rightarrow$ **Crea e rilascia pacchetti multipiattaforma**.
@@ -164,12 +164,12 @@ Una volta completati tutti i beta testing e la versione 1.7.0 è pronta per la p
 
 3. **Rilascio completamente automatizzato tramite azioni GitHub**:
  - Il push a `main` attiva automaticamente `.github/workflows/release.yml`.
- - **Release Gate Evaluation**: il flusso di lavoro controlla se esiste già un tag git per `v<version>`.
- - Se il tag esiste (ad esempio da una versione precedente release o un push della documentazione su `main`), la build viene saltata in circa 5 secondi senza sovrascrivere le release esistenti.
+ - **Valutazione del gate di rilascio**: il flusso di lavoro controlla se esiste già un tag git per `v<version>`.
+ - Se il tag esiste (ad esempio da una versione precedente o da un push della documentazione su `main`), la build viene saltata in circa 5 secondi senza sovrascrivere le versioni esistenti.
  - Se il tag è nuovo, la build multipiattaforma procede automaticamente.
  - L'estrattore di metadati della release (`tool/extract_release_info.py`) estrae:
- - Il **Titolo della release** dalle virgolette sulla prima riga di `RELEASE_NOTES.md` (ad esempio `The Language Expansion`).
- - Il **Tag di versione** da `pubspec.yaml` (ad esempio `v1.7.0`).
+ - Il **Titolo della release** tra virgolette sulla prima riga di `RELEASE_NOTES.md` (es. `The Language Expansion`).
+ - Il **Tag versione** da `pubspec.yaml` (es. `v1.7.0`).
  - Il testo multilingue completo da `RELEASE_NOTES.md` come corpo della versione GitHub.
  - Tutti e 4 i pacchetti binari (APK Android, Windows Zip, Linux Tar.gz e AppImage) vengono creati e pubblicati come **ultima versione stabile** ufficiale.
- - Immediatamente dopo la creazione della versione, `deploy.yml` distribuisce la nuova applicazione Web su GitHub Pages.
+ - Immediatamente dopo la creazione della versione, `deploy.yml` distribuisce la nuova applicazione Web su GitHub Pagine.

@@ -41,35 +41,35 @@ gitGraph
 
 | Taktype | Naam / Patroon | Doel en bescherming |
 | :--- | :--- | :--- |
-| **Productie** | `hoofd` | **Beschermd**. Bevat uitsluitend stabiele, gepubliceerde live code. Elke samenvoeging hier komt overeen met een officiële winkel-/GitHub-release. Direct pushen is uitgeschakeld. |
-| **Release / Staging** | `release/<versie>` (bijvoorbeeld `release/1.7.0`) | Staging branch voor alle subfuncties van een grote release. Dit is waar integratietesten plaatsvinden en **bètareleases / pre-releases** worden gebouwd. |
-| **Functietakken** | `feature/<versie>-<onderwerp>` (bijvoorbeeld `feature/1.7.0-talen`, `feature/1.7.0-cli`) | Kortstondige ontwikkelingstakken voor individuele modules. Vertak altijd af van de corresponderende `release/*` branch en worden terug samengevoegd via Pull Request. |
-| **Hotfixes** | `hotfix/<versie>` (bijvoorbeeld `hotfix/1.6.2`) | Dringende bugfixes voor de live versie. Vertakking van `main` en samengevoegd in zowel `main` als `release/*`. |
+| **Productie** | `main` | **Beschermd**. Bevat uitsluitend stabiele, gepubliceerde live code. Elke samenvoeging hier komt overeen met een officiële winkel-/GitHub-release. Direct pushen is uitgeschakeld. |
+| **Release / Staging** | `release/<version>` (bijvoorbeeld `release/1.7.0`) | Staging branch voor alle subfuncties van een grote release. Dit is waar integratietests plaatsvinden en **bètareleases/pre-releases** worden gebouwd. |
+| **Functietakken** | `feature/<version>-<topic>` (bijvoorbeeld `feature/1.7.0-languages`, `feature/1.7.0-cli`) | Kortstondige ontwikkelingstakken voor individuele modules. Vertak altijd de corresponderende `release/*` vertakking af en worden terug samengevoegd via Pull Request. |
+| **Hotfixes** | `hotfix/<version>` (bijvoorbeeld `hotfix/1.6.2`) | Dringende bugfixes voor de live versie. Vertakken `main` en worden samengevoegd in zowel `main` als `release/*`. |
 
 ---
 
 ## 2. GitHub Branch Protection instellen (stap voor stap)
 
-Om onbedoelde push-ups naar `main` te voorkomen en ervoor te zorgen dat alleen grondig geteste code kan worden samengevoegd, configureert u vertakkingsbeschermingsregels in de GitHub-webinterface:
+Om onbedoelde pushs naar `main` te voorkomen en ervoor te zorgen dat alleen grondig geteste code kan worden samengevoegd, configureert u vertakkingsbeveiligingsregels in de GitHub-webinterface:
 
 ### Regel 1: Bescherming voor `main`
 1. Open de GitHub-repository in uw browser $\rightarrow$ Klik op **Instellingen** $\rightarrow$ **Takken** (onder *Code en automatisering*).
-2. Klik op **Vertakkingsbeschermingsregel toevoegen** (of bewerk de bestaande regel voor `main`).
+2. Klik op **Vertakkingsbeveiligingsregel toevoegen** (of bewerk de bestaande regel voor `main`).
 3. **Naampatroon filiaal**: `main`
 4. Schakel de volgende selectievakjes in:
  - [x] **Vereist een pull-aanvraag vóór het samenvoegen**
  - *(Optioneel: stel "Goedkeuring vereisen" in op 1 als teamcodebeoordelingen vereist zijn, of blijf op 0 voor solo-ontwikkeling).*
  - [x] **Vereisen dat statuscontroles slagen voordat wordt samengevoegd**
- - [x] **Vereisen dat vertakkingen maximaal zijn datum vóór samenvoegen**
- - Zoek in het zoekvak naar de CI-job: `Flutter Analyse & Test` (of `analyze-and-test`) en selecteer deze.
- - [x] **Sta het omzeilen van bovenstaande instellingen niet toe** *(zorgt ervoor dat beheerders niet per ongeluk CI-controles kunnen omzeilen).*
+ - [x] **Vereisen dat vertakkingen maximaal zijn datum vóór samenvoeging**
+ - Zoek in het zoekvak naar de CI-taak: `Flutter Analyze & Test` (of `analyze-and-test`) en selecteer deze.
+ - [x] **Niet toestaan dat bovenstaande instellingen worden omzeild** *(zorgt ervoor dat beheerders niet per ongeluk CI-controles kunnen omzeilen).*
 5. Klik onderaan op **Wijzigingen opslaan**.
 
-### Regel 2: Beveiliging voor `release/*` (Aanbevolen)
+### Regel 2: Beveiliging voor `release/*` (aanbevolen)
 Herhaal het proces met:
 - **Branchnaampatroon**: `release/*`
-- [x] **Vereisen dat statuscontroles slagen voordat wordt samengevoegd** (`Flutter Analyse & Test`).
-- Dit garandeert dat geen enkele feature branch met falende tests in de release kan komen enscenering tak.
+- [x] **Vereist dat statuscontroles slagen voordat wordt samengevoegd** (`Flutter Analyze & Test`).
+- Dit garandeert dat geen enkele feature branch met falende tests de release staging branch kan betreden.
 
 ---
 
@@ -85,7 +85,7 @@ git checkout -b feature/1.7.0-languages
 
 ### Stap 2: Ontwikkeling met strikte TDD
 Volgens `AGENTS.md`:
-1. **Eerst testen**: Schrijf testcases in `test/` (bijv. `test/services/lingual_expansion_test.dart`).
+1. **Eerst testen**: Schrijf testgevallen in `test/` (bijvoorbeeld `test/services/language_expansion_test.dart`).
 2. **Implementeren**: Schrijf minimale productiecode in `lib/` totdat alle tests slagen.
 3. **Verifiëren**:
  ```bash
@@ -102,9 +102,9 @@ git push -u origin feature/1.7.0-languages
 
 ### Stap 4: Open Pull Request op GitHub
 - **Base Branch**: `release/1.7.0`
-- **Compare Branch**: `feature/1.7.0-linguals`
+- **Vergelijk Branch**: `feature/1.7.0-languages`
 - GitHub Actions start automatisch de workflow `CI Quality Gate` (`.github/workflows/ci.yml`).
-- Eenmaal gecontroleerd pass $\rightarrow$ Klik op **Pletten en samenvoegen** (of *Opnieuw baseren en samenvoegen*).
+- Eenmaal controles passeren $\rightarrow$ Klik op **Squash en samenvoegen** (of *Rebase en samenvoegen*).
 
 ---
 
@@ -128,21 +128,21 @@ Zodra een of meer functies zijn geïntegreerd in `release/1.7.0` en getest moete
    ```
 
 3. **Geautomatiseerde build in GitHub-acties**:
- De workflow `.github/workflows/release.yml` start automatisch op GitHub-runners en bouwt alle 4 de pakketten:
- - 📱 `PKScope_V<versie>.apk` (gebouwd vanuit Android `prod`-smaak; gebruik `flutter build apk --flavor dev --release` voor parallelle `PKScope Dev` apparaat testen)
- - 💻 `PKScope_V<versie>_Windows.zip` & `PKScope_CLI_TUI_V<versie>_Windows.zip`
- - 🐧 `PKScope_V<versie>.AppImage`, `PKScope_V<versie>.tar.gz` & `PKscope_CLI_TUI_V<versie>_Linux.tar.gz`
+ De workflow `.github/workflows/release.yml` start automatisch op GitHub-runners en bouwt alle 4 pakketten:
+ - 📱 `PKScope_V<version>.apk` (gebouwd vanuit Android `prod` smaak; gebruik `flutter build apk --flavor dev --release` voor parallelle `PKScope Dev` apparaat testen)
+ - 💻 `PKScope_V<version>_Windows.zip` & `PKScope_CLI_TUI_V<version>_Windows.zip`
+ - 🐧 `PKScope_V<version>.AppImage`, `PKScope_V<version>.tar.gz` & `PKScope_CLI_TUI_V<version>_Linux.tar.gz`
 
 4. **Geautomatiseerde GitHub Pre-Release**:
  - Omdat de tag `-beta` bevat, markeert GitHub de release automatisch als een **Pre-release**.
  - Testers kunnen de ingebouwde installatiepakketten direct downloaden onder **Releases**.
- - PKScope's geïntegreerde in-app updater (`UpdateHelper`) detecteert de juiste bestandsextensie voor elke besturingssysteem systeem.
+ - PKscope's geïntegreerde in-app updater (`UpdateHelper`) detecteert de juiste bestandsextensie voor elk besturingssysteem.
 
 ### Methode B: Handmatig via de GitHub Web UI
 1. Navigeer in de GitHub-repository naar **Actions** $\rightarrow$ **Build & Release Multi-Platform Packages**.
 2. Klik aan de rechterkant op **Workflow uitvoeren**.
-3. Selecteer de branch (bijvoorbeeld `release/1.7.0`), voer de versietag in (bijvoorbeeld `v1.7.0-beta.1`), en laat het selectievakje *"Markeren als pre-release / beta"* aangevinkt als `true`.
-4. Klik op **Werkstroom uitvoeren**.
+3. Selecteer de branch (bijvoorbeeld `release/1.7.0`), voer de versietag in (bijvoorbeeld `v1.7.0-beta.1`) en laat het selectievakje *"Markeren als pre-release/bèta"* aangevinkt als `true`.
+4. Klik op **Workflow uitvoeren**.
 
 ---
 
@@ -157,19 +157,19 @@ Wanneer alle bètatests zijn voltooid en versie 1.7.0 gereed is voor productie:
    git push origin release/1.7.0
    ```
 
-2. **Open Pull Request van `release/1.7.0` naar `main` & Merge**:
+2. **Open Pull Request van `release/1.7.0` naar `main` & samenvoegen**:
  - Basis: `main` $\leftarrow$ Vergelijk: `release/1.7.0`.
  - CI Quality Gate loopt en passeert.
  - Voeg de PR samen.
 
-3. **Volledig geautomatiseerde release via GitHub-acties**:
+3. **Volledig geautomatiseerde vrijgave via GitHub-acties**:
  - De push naar `main` activeert automatisch `.github/workflows/release.yml`.
- - **Release Gate Evaluatie**: De workflow controleert of er al een git-tag voor `v<version>` bestaat.
- - Of de tag bestaat (bijvoorbeeld van een eerdere release of een documentatie-push-on `main`), wordt de build binnen ~5 seconden overgeslagen zonder bestaande releases te overschrijven.
- - Als de tag nieuw is, gaat de multi-platform build automatisch verder.
- - De metadata-extractor van de release (`tool/extract_release_info.py`) extraheert:
- - De **Releasetitel** uit de aanhalingstekens op de eerste regel van `RELEASE_NOTES.md` (bijvoorbeeld `De taal Expansion`).
+ - **Release Gate Evaluatie**: de workflow controleert of een git-tag voor `v<version>` al bestaat.
+ - Of de tag bestaat (bijvoorbeeld van een eerdere release of een documentatie-push op `main`), wordt de build binnen ~5 seconden overgeslagen zonder bestaande releases te overschrijven.
+ - Als de tag nieuw is, gaat de build voor meerdere platforms automatisch verder.
+ - De release-metadata-extractor (`tool/extract_release_info.py`) extraheert:
+ - De **Releasetitel** uit citaten op de eerste regel van `RELEASE_NOTES.md` (bijv. `The Language Expansion`).
  - De **Versietag** van `pubspec.yaml` (bijv. `v1.7.0`).
- - De volledige meertalige tekst van `RELEASE_NOTES.md` als de body van de GitHub Release.
- - Alle 4 binaire pakketten (Android APK, Windows Zip, Linux Tar.gz & AppImage) zijn gebouwd en gepubliceerd als de officiële **Laatste stabiele release**.
+ - De volledige meertalige tekst van `RELEASE_NOTES.md` als de GitHub Release body.
+ - Alles Er zijn 4 binaire pakketten (Android APK, Windows Zip, Linux Tar.gz en AppImage) gebouwd en gepubliceerd als de officiële **Laatste stabiele release**.
  - Onmiddellijk na het maken van de release implementeert `deploy.yml` de nieuwe webapplicatie op GitHub Pages.

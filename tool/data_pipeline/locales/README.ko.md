@@ -1,8 +1,8 @@
-# PKScope 데이터베이스 생성 파이프라인 (`tool/data_pipeline/`)
+# PKScope 데이터베이스 생성 파이프라인(`tool/data_pipeline/`)
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](README.de.md) | [🇬🇧 English](../README.md) | [🇫🇷 Français](README.fr.md) | [🇪🇸 Español](README.es.md) | [🇮🇹 Italiano](README.it.md) | [🇯🇵 日本語](README.ja.md) | **[🇰🇷 한국어](README.ko.md)** | [🇨🇳 简体中文](README.zh-hans.md) | [🇹🇼 繁體中文](README.zh-hant.md) | [🇵🇹 Português](README.pt.md) | [🇳🇱 Nederlands](README.nl.md) | [🇵🇱 Polski](README.pl.md) | [🇷🇺 Русский](README.ru.md)
 
-이 디렉토리에는 PKScope용 SQLite 참조 데이터베이스 `assets/db/pokedex.sqlite`를 생성하고 최적화하기 위한 전체 오프라인 데이터 파이프라인이 포함되어 있습니다.
+이 디렉터리에는 PKScope용 SQLite 참조 데이터베이스 `assets/db/pokedex.sqlite`을 생성하고 최적화하기 위한 완전한 오프라인 데이터 파이프라인이 포함되어 있습니다.
 
 ---
 
@@ -53,19 +53,19 @@ tool/data_pipeline/
 1. **[PokeAPI](https://pokeapi.co/) (`api-data/`)**:
  - 종 핵심 데이터, 기본 통계, 형태, 유형, 능력, 동작, 다국어 이름 및 진화 사슬에 대한 구조화된 JSON 파일입니다.
 2. **[PokéWiki](https://www.pokewiki.de/) (`*.html`)**:
- - 독일어 이름, 리본 및 표시 설명, 성별 차이 및 반짝이는 메커니즘.
+ - 독일 이름, 리본 및 표시 설명, 성별 차이 및 반짝이는 메커니즘.
 3. **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`*.html`)**:
- - 포괄적인 역사적 리본 목록, 게임 내 거래 및 세대 간 포켓몬 선물 제공.
+ - 포괄적인 역사적 리본 목록, 게임 내 거래 및 세대 간 포켓몬 선물이 제공됩니다.
 4. **[Bisafans](https://www.bisafans.de/) (`*.html`)**:
  - Kanto에서 Paldea 및 Z-A.
-5를 거쳐 게임별 선물 및 게임 내 거래가 제공됩니다. **커뮤니티 스프레드시트(`Legal_Matching_Pokeballs.xlsx`)**:
- - 에디션별로 잡을 수 있는 포켓몬 매트릭스와 일치하는 공의 미학.
+5를 거쳐가는 게임별 선물 및 게임 내 거래. **커뮤니티 스프레드시트(`Legal_Matching_Pokeballs.xlsx`)**:
+ - 에디션별로 잡을 수 있는 포켓몬 매트릭스와 어울리는 공의 미학.
 
 ---
 
 ## 4. 엔드투엔드 파이프라인 실행(올인원 러너)
 
-단일 명령으로 전체 파이프라인을 순서대로 실행하려면 `run_pipeline.py`를 실행하세요.
+단일 명령으로 전체 파이프라인을 순서대로 실행하려면 `run_pipeline.py`을 실행합니다.
 
 ```bash
 # Full pipeline (Scrapers + Submodules + DB Build + Multi-Language + Optimization):
@@ -78,10 +78,10 @@ python tool/data_pipeline/run_pipeline.py --skip-download
 러너는 자동으로 
 1을 조정합니다. `update_data.py`(외부 자산 및 하위 모듈 동기화)
 2. `build_database.py`(`assets/db/pokedex.sqlite` 생성)
-3. `update_pokemon_언어s.py`(모든 종에 대한 10개의 공식 프랜차이즈 언어를 모두 동기화합니다)
+3. `update_pokemon_languages.py`(모든 종에 대한 10개의 공식 프랜차이즈 언어를 모두 동기화합니다)
 4. `update_evolutions_db.py`(진화 사슬을 강화함)
-5. `update_cap_locks_and_trades.py`(거래 및 특수 형식 잠금 주입)
-6. `optimize_databases.py`(포함 인덱스 생성, `ANALYZE`, `PRAGMA 최적화;`, `VACUUM` 실행)
+5. `update_cap_locks_and_trades.py`(거래 및 특수 양식 잠금 삽입)
+6. `optimize_databases.py`(포함 인덱스 생성, `ANALYZE`, `PRAGMA optimize;`, `VACUUM` 실행)
 
 ---
 
@@ -103,7 +103,7 @@ python tool/data_pipeline/build_database.py
 ```bash
 python tool/data_pipeline/update_pokemon_languages.py
 ```
-*`lib/i18n/언어s.json`에서 프랜차이즈 언어를 동적으로 읽고 `pokedex.sqlite`를 누락된 언어 열(`name_fr`, `name_ja` 등)로 변경하고 PokeAPI에서 현지화된 이름을 채웁니다.*
+*`lib/i18n/languages.json`에서 프랜차이즈 언어를 동적으로 읽고 `pokedex.sqlite`를 누락된 언어 열(`name_fr`, `name_ja` 등)로 변경하고 PokeAPI에서 현지화된 이름을 채웁니다.*
 
 ### 4단계: 진화 사슬 강화
 ```bash
@@ -126,18 +126,18 @@ python tool/data_pipeline/optimize_databases.py
 
 | 테이블 | 설명 | 주요 지수 |
 |---|---|---|
-| 포켓몬' | 10개의 프랜차이즈 언어 열(`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`)을 포함한 1,025개 이상의 포켓몬에 대한 핵심 종 데이터 | `기본 키(id)` |
-| '양식' | 대안, 지역, 메가, G-Max 형태 | `idx_forms_poke (pokemon_id)` |
+| `pokemon` | 10개의 프랜차이즈 언어 열(`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | `PRIMARY KEY (id)` |
+| `forms` | 대안, 지역, 메가, G-Max 형태 | `idx_forms_poke (pokemon_id)` |
 | `dex_orders` | 지역 Pokédex 주문 매핑 | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
-| `특수_덱스` | 특수 그룹(Legendary, Ultra Beasts 등) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
-| `포켓몬_이동` | 버전 그룹 전반에 걸쳐 완전한 학습 세트 | `idx_pokemon_moves_poke (pokemon_id, 버전_그룹)` |
-| `포켓몬_능력` | 능력과 숨겨진 능력 | `idx_pokemon_abilities_poke (pokemon_id)` |
-| '만남' | 게임 내 만남 및 위치 유형 | `idx_encounters_poke (pokemon_id, 버전_그룹)` |
-| '진화' | 재귀적 진화 사슬 | `기본 키(종_ID)` |
-| '리본' | 모든 세대에 걸친 리본 | `기본 키(id)` |
-| '마크' | 모든 세대에 걸친 마크 | `기본 키(id)` |
-| `shiny_locks` | 게임 및 형태별 세부적인 빛나는 잠금 장치 | `기본 키(포켓몬_id, 양식_이름, 게임_버전)` |
-| `legal_balls` | 세대별 법적 포켓볼 매트릭스 | `idx_legal_balls_poke(pokemon_id, gen)` |
+| `special_dexes` | 특수 그룹(Legendary, Ultra Beasts 등) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
+| `pokemon_moves` | 버전 그룹 전반에 걸쳐 완전한 학습 세트 | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
+| `pokemon_abilities` | 능력과 숨겨진 능력 | `idx_pokemon_abilities_poke (pokemon_id)` |
+| `encounters` | 게임 내 만남 및 위치 유형 | `idx_encounters_poke (pokemon_id, version_group)` |
+| `evolutions` | 재귀적 진화 사슬 | `PRIMARY KEY (species_id)` |
+| `ribbons` | 모든 세대에 걸친 리본 | `PRIMARY KEY (id)` |
+| `marks` | 모든 세대에 걸친 마크 | `PRIMARY KEY (id)` |
+| `shiny_locks` | 게임 및 형태별 세부적인 빛나는 잠금 장치 | `PRIMARY KEY (pokemon_id, form_name, game_version)` |
+| `legal_balls` | 세대별 법적 포켓볼 매트릭스 | `idx_legal_balls_poke (pokemon_id, gen)` |
 
 ---
 
@@ -156,6 +156,11 @@ flutter test test/screens/pokemon_info/catch_rate_calculator_test.dart
 
 ## 8. 경로 및 코딩 관습
 
-모든 파이프라인 스크립트는 `pathlib.Path`를 통해 상대 경로 해석을 사용합니다:
-- 절대 시스템 경로를 하드코딩하지 마십시오.
-- 모든 정적 참조 데이터는 `assets/db/pokedex.sqlite`에 위치해야 합니다.
+모든 파이프라인 스크립트는 `pathlib.Path`:
+```python
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+REPO_ROOT = BASE_DIR.parent.parent
+```
+을 통해 상대 경로 해석을 사용합니다.- 절대 시스템 경로를 하드코딩하지 마십시오.- 모든 정적 참조 데이터는 `assets/db/pokedex.sqlite`에 있어야 합니다.-

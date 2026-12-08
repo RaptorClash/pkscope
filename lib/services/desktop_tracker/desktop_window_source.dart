@@ -300,7 +300,7 @@ class DesktopWindowSource
     }
   }
 
-  /// Controls whether PokéVault's own window rectangle is masked black during desktop region OCR.
+  /// Controls whether PKScope's own window rectangle is masked black during desktop region OCR.
   void setMaskSelfWindow(bool enabled) {
     if (_maskSelfWindow == enabled) return;
     _maskSelfWindow = enabled;

@@ -10,27 +10,27 @@ Dieses Verzeichnis enthält Dienstprogrammskripte und Automatisierungstools für
 
 | Skript / Tool | Sprache | Beschreibung |
 | :--- | :--- | :--- |
-| [`bump_version.py`](../bump_version.py) | Python 3 | Automatisierte Versions- und Build-Nummernverwaltung für „pubspec.yaml“- und Git-Releases. |
-| [`test_bump_version.py`](../test_bump_version.py) | Python 3 | Unit-Test-Suite für „bump_version.py“ (SemVer-Validierung, Regex-Abgleich, CLI-Flags). |
-| [`translate_all.py`](../translate_all.py) | Python 3 | Automatisierte Multi-Engine-Übersetzungspipeline für UI-Strings, Slang-Klassen und Dokumentation in „locales/“. |
-| [`translate_release_notes.py`](../translate_release_notes.py) | Python 3 | Erzeugt GitHub-Versionshinweise in allen 13 Sprachen, formatiert in übersichtlichen, zusammenklappbaren „<details>“-Dropdowns. |
+| [`bump_version.py`](../bump_version.py) | Python 3 | Automatisierte Versions- und Build-Nummernverwaltung für `pubspec.yaml`- und Git-Releases. |
+| [`test_bump_version.py`](../test_bump_version.py) | Python 3 | Unit-Test-Suite für `bump_version.py` (SemVer-Validierung, Regex-Abgleich, CLI-Flags). |
+| [`translate_all.py`](../translate_all.py) | Python 3 | Automatisierte Multi-Engine-Übersetzungspipeline für UI-Strings, Slang-Klassen und Dokumentation in `locales/`. |
+| [`translate_release_notes.py`](../translate_release_notes.py) | Python 3 | Erzeugt GitHub-Versionshinweise in allen 13 Sprachen, formatiert in sauber zusammenklappbaren `<details>`-Dropdowns. |
 | [`run_coverage.ps1`](../run_coverage.ps1) | PowerShell | Führt Tests mit aktivierter Codeabdeckung durch und generiert einen LCOV-Bericht. |
-| [`data_pipeline/`](../data_pipeline/locales/README.de.md) | Python 3 | Scraper, JSON-Importe und SQLite-Kompilierungspipeline für „pokedex.sqlite“. |
+| [`data_pipeline/`](../data_pipeline/locales/README.de.md) | Python 3 | Scraper, JSON-Importe und SQLite-Kompilierungspipeline für `pokedex.sqlite`. |
 
 ---
 
 ## 🌐 Automatisierte Übersetzungspipeline (`translate_all.py`)
 
-Das Skript „translate_all.py“ synchronisiert und übersetzt alle Anwendungszeichenfolgen („lib/i18n/strings_*.i18n.json“), generiert die Dart-Sprachregistrierung („lib/i18n/lingual_registry.g.dart“), kompiliert Slang-Klassen und übersetzt die Markdown-Dokumentation in strukturierte „locales/“-Unterverzeichnisse.
+Das `translate_all.py`-Skript synchronisiert und übersetzt alle Anwendungszeichenfolgen (`lib/i18n/strings_*.i18n.json`), generiert die Dart-Sprachregistrierung (`lib/i18n/language_registry.g.dart`), kompiliert Slang-Klassen und übersetzt die Markdown-Dokumentation in strukturierte `locales/`-Unterverzeichnisse.
 
 ### Hauptfunktionen:
 * **Kostenlose Multi-Engine-Kaskade**: Fällt automatisch auf Bing $\rightarrow$ Google $\rightarrow$ MyMemory zurück, ohne dass kostenpflichtige API-Schlüssel erforderlich sind.
-* **Optionale DeepL-Unterstützung**: Wenn die Umgebungsvariable „DEEPL_API_KEY“ konfiguriert ist, wird DeepL als primäre Engine verwendet.
+* **Optionale DeepL-Unterstützung**: Wenn die Umgebungsvariable `DEEPL_API_KEY` konfiguriert ist, wird DeepL als primäre Engine verwendet.
 * **Syntax- und Platzhalterschutz**: Sicher maskiert Slang-Parameter (`{name}`, `{count}`), ICU-Pluralblöcke (`{count, plural, ...}`) und Zeilenumbrüche (`\n`), damit Übersetzungs-APIs die Laufzeitinterpolation nicht beschädigen.
-* **MD5-Cache mit Anti-Poisoning**: Behält Übersetzungen in „tool/.translation_cache.json“ bei. Fehlgeschlagene/unveränderte Quelltexte werden niemals als gültige Zielübersetzungen zwischengespeichert.
+* **MD5-Cache mit Anti-Poisoning**: Behält Übersetzungen in `tool/.translation_cache.json` bei. Fehlgeschlagene/unveränderte Quelltexte werden niemals als gültige Zielübersetzungen zwischengespeichert.
 * **Request Batching**: Gruppiert Zeichenfolgen in durch Trennzeichen getrennte Blöcke (Standard: 30), um HTTP-Anfragen zu minimieren und Ratenbeschränkungen zu vermeiden (HTTP 429).
 * **Flexible Quellsprache und automatische Erkennung (`--source-lang`)**: Unterstützt die Übersetzung aus Englisch oder Deutsch und erkennt sie automatisch (`auto`), ob Englisch oder Deutsch, wurde kürzlich geändert.
-* **Markdown Link & Navigation Rewriting**: Passt automatisch relative Links zwischen „locales/“-Unterverzeichnissen und übergeordneten Ordnern an und erstellt Top-Sprachnavigationsumschalter.
+* **Markdown Link & Navigation Rewriting**: Passt automatisch relative Links zwischen `locales/` Unterverzeichnissen und übergeordneten Ordnern an und erstellt Top-Sprachnavigationsumschalter.
 
 ### Allgemeine CLI-Befehle:
 ```bash
@@ -65,10 +65,10 @@ python test/tool/test_translation_pipeline.py
 
 ## 📝 Generator für mehrsprachige Versionshinweise (`translate_release_notes.py`)
 
-Das Skript „translate_release_notes.py“ übersetzt Versionshinweisentwürfe in alle 13 unterstützten Sprachen und strukturiert sie in kompakten, zusammenklappbaren GitHub-Dropdown-Menüs „<details><summary>“:
+Das Skript `translate_release_notes.py` übersetzt Versionshinweisentwürfe in alle 13 unterstützten Sprachen und strukturiert sie in kompakten, zusammenklappbaren GitHub-Dropdowns `<details><summary>`:
 - Titel oben (`# PKScope v...`)
 - Saubere Liste aller 13 gleichzeitig sichtbaren Sprachen mit Flaggensymbolen
-- 100 % kompatibel mit Der In-App-Updater von PKScope („UpdateHelper.filterReleaseNotes“)
+- 100 % kompatibel mit In-App-Updater von PKScope (`UpdateHelper.filterReleaseNotes`)
 
 ### Verwendung:
 ```bash
@@ -92,9 +92,9 @@ python test/tool/test_translate_release_notes.py
 
 ## 🚀 Release-Bump-Tool (`bump_version.py`)
 
-Das `bump_version.py`-Skript liest die Anwendungs-Version aus `pubspec.yaml` aus und aktualisiert sie gemäß [Semantic Versioning (SemVer)](https://semver.org/), während die interne Flutter-Build-Nummer (`+<build>`) automatisch erhöht wird.
+Das Skript `bump_version.py` liest und aktualisiert die Anwendungsversion in `pubspec.yaml` unter Einhaltung von [Semantic Versioning (SemVer)](https://semver.org/) und erhöht gleichzeitig automatisch die interne Build-Nummer von Flutter (`+<build>`).
 
-### 1. Trockendurchlauf / Vorschau (`--dry-run`)
+### 1. Probelauf / Vorschau (`--dry-run`)
 Überprüft die aktuelle Version und zeigt die geplanten Änderungen an, ohne Dateien zu ändern:
 ```bash
 python tool/bump_version.py 1.6.0 --dry-run
@@ -105,12 +105,12 @@ python tool/bump_version.py 1.6.0 --dry-run
 python tool/bump_version.py 1.6.0
 ```
 
-### 3. Benutzerdefinierte Build-Nummer angeben (`--build`)
+### 3. Geben Sie die benutzerdefinierte Build-Nummer an (`--build`)
 ```bash
 python tool/bump_version.py 1.6.0 --build 10
 ```
 
-### 4. Git-Commit & Tag automatisch erstellen (`--commit` & `--tag`)
+### 4. Git-Commit und Tag automatisch erstellen (`--commit` & `--tag`)
 ```bash
 python tool/bump_version.py 1.6.0 --commit --tag
 ```
@@ -128,4 +128,4 @@ Unter Windows/PowerShell kann die Testabdeckung gemessen werden mit:
 ```powershell
 .\tool\run_coverage.ps1
 ```
-Dies erzeugt `coverage/lcov.info` für weitere Analysen.
+Dies erzeugt `coverage/lcov.info` für eine weitere Analyse.

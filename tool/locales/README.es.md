@@ -10,10 +10,10 @@ Este directorio contiene scripts de utilidades y herramientas de automatización
 
 | Guión/Herramienta | Idioma | Descripción |
 | :--- | :--- | :--- |
-| [`bump_version.py`](../bump_version.py) | Pitón 3 | Gestión automatizada de versiones y números de compilación para versiones de `pubspec.yaml` y Git. |
+| [`bump_version.py`](../bump_version.py) | Pitón 3 | Gestión automatizada de versiones y números de compilación para `pubspec.yaml` y versiones de Git. |
 | [`test_bump_version.py`](../test_bump_version.py) | Pitón 3 | Conjunto de pruebas unitarias para `bump_version.py` (validación de SemVer, coincidencia de expresiones regulares, indicadores CLI). |
-| [`translate_all.py`](../traducir_all.py) | Pitón 3 | Canal de traducción automatizado de múltiples motores para cadenas de interfaz de usuario, clases de jerga y documentación en `locales/`. |
-| [`translate_release_notes.py`](../translate_release_notes.py) | Pitón 3 | Genera notas de la versión de GitHub en los 13 idiomas formateadas en menús desplegables `<detalles>` limpios y plegables. |
+| [`translate_all.py`](../translate_all.py) | Pitón 3 | Canal de traducción automatizado de múltiples motores para cadenas de interfaz de usuario, clases de jerga y documentación en `locales/`. |
+| [`translate_release_notes.py`](../translate_release_notes.py) | Pitón 3 | Genera notas de la versión de GitHub en los 13 idiomas formateadas en menús desplegables `<details>` plegables y limpios. |
 | [`run_coverage.ps1`](../run_coverage.ps1) | PowerShell | Ejecuta pruebas con la cobertura de código habilitada y genera un informe LCOV. |
 | [`data_pipeline/`](../data_pipeline/locales/README.es.md) | Pitón 3 | Scrapers, importaciones de JSON y proceso de compilación de SQLite para `pokedex.sqlite`. |
 
@@ -26,11 +26,11 @@ El script `translate_all.py` sincroniza y traduce todas las cadenas de la aplica
 ### Características clave:
 * **Cascada multimotor gratuita**: recurre automáticamente a Bing $\rightarrow$ Google $\rightarrow$ MyMemory sin necesidad de claves API pagas.
 * **Compatibilidad con DeepL opcional**: cuando se configura la variable de entorno `DEEPL_API_KEY`, DeepL se utiliza como motor principal.
-* **Protección de sintaxis y marcador de posición**: Enmascara de forma segura los parámetros de Slang (`{name}`, `{count}`), los bloques plurales de ICU (`{count, plural, ...}`) y las nuevas líneas (`\n`) para que las API de traducción no corrompan la interpolación del tiempo de ejecución.
+* **Sintaxis y marcador de posición Protección**: enmascara de forma segura los parámetros de slang (`{name}`, `{count}`), los bloques plurales de ICU (`{count, plural, ...}`) y las nuevas líneas (`\n`) para que las API de traducción no dañen la interpolación del tiempo de ejecución. 
 * **Caché MD5 con antienvenenamiento**: persiste las traducciones en `tool/.translation_cache.json`. Los textos de origen fallidos/sin cambios nunca se almacenan en caché como traducciones de destino válidas.
 * **Solicitud por lotes**: agrupa cadenas en fragmentos (predeterminado: 30) separados por delimitadores para minimizar las solicitudes HTTP y evitar límites de velocidad (HTTP 429).
-* **Idioma de origen flexible y detección automática (`--source-lang`)**: admite la traducción del inglés o alemán y detecta automáticamente (`auto`) si el inglés o el alemán se modificaron más recientemente.
-* **Reescritura de enlaces y navegación de Markdown**: ajusta automáticamente los enlaces relativos entre los subdirectorios `locales/` y las carpetas principales, y crea los mejores conmutadores de navegación de idiomas.
+* **Idioma de origen flexible y detección automática (`--source-lang`)**: admite traducción del inglés o alemán, y automáticamente detecta (`auto`) si el inglés o el alemán se modificaron más recientemente.
+* **Reescritura de enlaces y navegación de Markdown**: ajusta automáticamente los enlaces relativos entre los subdirectorios `locales/` y las carpetas principales, y crea los principales conmutadores de navegación de idiomas.
 
 ### Comandos CLI comunes:
 ```bash
@@ -68,7 +68,7 @@ python test/tool/test_translation_pipeline.py
 El script `translate_release_notes.py` traduce los borradores de las notas de la versión a los 13 idiomas admitidos y los estructura en menús desplegables compactos y plegables de GitHub `<details><summary>`:
 - Título en la parte superior (`# PKScope v...`)
 - Lista limpia de los 13 idiomas visibles a la vez con íconos de bandera
-- 100% compatible con Actualizador en la aplicación de PKScope (`UpdateHelper.filterReleaseNotes`)
+- 100% compatible con el actualizador en la aplicación de PKScope (`UpdateHelper.filterReleaseNotes`)
 
 ### Uso:
 ```bash
@@ -90,12 +90,12 @@ python test/tool/test_translate_release_notes.py
 
 ---
 
-## 🚀 Herramienta de Actualización de Versión (`bump_version.py`)
+## 🚀 Liberar herramienta de impacto (`bump_version.py`)
 
-El script `bump_version.py` lee y actualiza la versión de la aplicación en `pubspec.yaml` siguiendo [Versionado Semántico (SemVer)](https://semver.org/), mientras incrementa automáticamente el número de compilación interno de Flutter (`+<build>`).
+El script `bump_version.py` lee y actualiza la versión de la aplicación en `pubspec.yaml` adhiriéndose a [Semantic Versioning (SemVer)](https://semver.org/), mientras incrementa automáticamente el número de compilación interna de Flutter (`+<build>`).
 
-### 1. Simulación / Vista Previa (`--dry-run`)
-Inspecciona la versión actual y muestra los cambios planeados sin modificar ningún archivo:
+### 1. Ejecución en seco/Vista previa (`--dry-run`)
+Inspecciona la versión actual y muestra los cambios planificados sin modificar ningún archivo:
 ```bash
 python tool/bump_version.py 1.6.0 --dry-run
 ```
@@ -105,12 +105,12 @@ python tool/bump_version.py 1.6.0 --dry-run
 python tool/bump_version.py 1.6.0
 ```
 
-### 3. Especificar Número de Compilación Personalizado (`--build`)
+### 3. Especifique el número de compilación personalizado (`--build`)
 ```bash
 python tool/bump_version.py 1.6.0 --build 10
 ```
 
-### 4. Crear Automáticamente Commit y Tag en Git (`--commit` & `--tag`)
+### 4. Crear automáticamente una confirmación y etiqueta de Git (`--commit` y `--tag`)
 ```bash
 python tool/bump_version.py 1.6.0 --commit --tag
 ```

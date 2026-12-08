@@ -12,7 +12,7 @@ class _RateWindow {
   _RateWindow(this.windowStartMs, this.count);
 }
 
-/// Domain adapter contract bridging [LocalApiServer] HTTP/WS requests to PokéVault state.
+/// Domain adapter contract bridging [LocalApiServer] HTTP/WS requests to PKScope state.
 abstract class LocalApiBackend {
   Future<Map<String, dynamic>> getStatus();
   Future<List<Map<String, dynamic>>> listDexes();
@@ -57,7 +57,7 @@ abstract class LocalApiBackend {
 }
 
 /// Authenticated local HTTP + WebSocket server enabling real-time synchronization
-/// between the PokéVault GUI, CLI, TUI, and external emulator scripts.
+/// between the PKScope GUI, CLI, TUI, and external emulator scripts.
 ///
 /// Security defaults:
 /// - Binds strictly to `127.0.0.1` unless [allowLan] is explicitly enabled with a non-empty [customToken].

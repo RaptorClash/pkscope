@@ -31,7 +31,7 @@ enum MobileScannerViewMode {
   /// Split-screen: live camera & zone editor on top, tabbed tracker dashboard below.
   split,
 
-  /// Minimized draggable in-app Picture-in-Picture overlay over the rest of PokéVault.
+  /// Minimized draggable in-app Picture-in-Picture overlay over the rest of PKScope.
   pip,
 }
 

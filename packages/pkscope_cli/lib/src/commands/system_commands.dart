@@ -292,7 +292,7 @@ class InstallPathCommand extends Command<int> {
   @override
   final name = 'install-path';
   @override
-  final description = 'Add the PokéVault CLI/TUI directory to your user PATH.';
+  final description = 'Add the PKScope CLI/TUI directory to your user PATH.';
   final CliContext ctx;
   InstallPathCommand(this.ctx) {
     argParser.addFlag('dry-run', defaultsTo: false, help: 'Preview PATH changes without modifying system settings.');
@@ -317,7 +317,7 @@ class UninstallPathCommand extends Command<int> {
   @override
   final name = 'uninstall-path';
   @override
-  final description = 'Remove the PokéVault CLI/TUI directory from your user PATH.';
+  final description = 'Remove the PKScope CLI/TUI directory from your user PATH.';
   final CliContext ctx;
   UninstallPathCommand(this.ctx) {
     argParser.addFlag('dry-run', defaultsTo: false, help: 'Preview PATH removal without modifying system settings.');

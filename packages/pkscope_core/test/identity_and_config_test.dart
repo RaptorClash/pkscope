@@ -279,8 +279,25 @@ void main() {
       );
       expect(added, isTrue);
       final content = await profile.readAsString();
-      expect(content, contains('# Added by PokéVault CLI'));
+      expect(content, contains('# Added by PKScope CLI'));
       expect(content, contains(r'export PATH="$HOME/.local/bin:$PATH"'));
+    });
+
+    test('ensureShellProfileExportsLocalBin treats legacy PokéVault CLI marker as already installed', () async {
+      final tmp = await Directory.systemTemp.createTemp('pkscope_legacy_marker_');
+      addTearDown(() => tmp.delete(recursive: true));
+
+      final legacyProfile = File(p.join(tmp.path, '.bashrc'));
+      const legacyContent = '# Added by PokéVault CLI\nexport PATH="\$HOME/.local/bin:\$PATH"\n';
+      await legacyProfile.writeAsString(legacyContent);
+
+      final added = PathInstaller.ensureShellProfileExportsLocalBin(
+        profileFile: legacyProfile,
+        localBinDir: '/home/tester/.local/bin',
+        currentPathEnv: '/usr/bin:/bin',
+      );
+      expect(added, isFalse);
+      expect(await legacyProfile.readAsString(), legacyContent);
     });
   });
 

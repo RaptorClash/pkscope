@@ -61,7 +61,7 @@
 
 <!-- PKSCOPE:SCREENSHOTS:END -->
 
-> 截圖可使用「python 工具/generate_screenshots.py」在所有 13 種語言中重新生成。
+> 截圖可以使用 `python tool/generate_screenshots.py` 以所有 13 種語言重新生成。
 
 ## 🚀 開始使用
 
@@ -76,16 +76,16 @@
    git clone https://github.com/RaptorClash/pkscope.git
    cd pkscope
    ```
-2. 安裝依賴：
+2. 安裝依賴項：
    ```bash
    flutter pub get
    ```
-3. *(可選)* 重新構建打包的 `assets/db/pokedex.sqlite` 參考資料庫（使用 `--skip-download` 重用現有本地網頁下載）：
+3. *(可選)* 重新構建捆綁的 `assets/db/pokedex.sqlite` 參考資料庫（`--skip-download` 重用現有的本地網頁轉儲）：
    ```bash
    python update_data.py
    python tool/data_pipeline/run_pipeline.py
    ```
-4. 啟動應用：
+4. 啟動應用程式：
    ```bash
    flutter run
    ```
@@ -112,8 +112,8 @@ appimage-builder --recipe AppImageBuilder.yml
 
 **CLI & TUI 可執行檔:**
 ```bash
-dart compile exe packages/pkscope_cli/bin/pkscope.dart -o pkscope.exe
-dart compile exe packages/pkscope_tui/bin/pkscope_tui.dart -o pkscope-tui.exe
+dart build cli -t packages/pkscope_cli/bin/pkscope.dart -o build/cli_out
+dart build cli -t packages/pkscope_tui/bin/pkscope_tui.dart -o build/tui_out
 ```
 
 ## 📚 Architecture & Documentation
@@ -125,7 +125,7 @@ dart compile exe packages/pkscope_tui/bin/pkscope_tui.dart -o pkscope-tui.exe
 * [Developer & Release Tools (`tool/README.md`)](../tool/locales/README.zh-hant.md): Version bumping (`bump_version.py`), translation sync (`translate_all.py`), and screenshot automation (`generate_screenshots.py`).
 
 ## 🤝 貢獻
-歡迎通過 Issues 或 Pull Requests 提供缺失的遭遇地點、歷史類型修正和匹配球修正。程式碼貢獻請遵循 [`AGENTS.md`](../AGENTS.md) 中的工作流程，並通過 `flutter test` 和 `flutter analyze` 檢查。
+歡迎透過 Issues 或 Pull Requests 提供缺失的遭遇地點、歷史類型修正和匹配球修正。程式碼貢獻遵循 [`AGENTS.md`](../AGENTS.md) 的工作流程，並通過 `flutter test` 和 `flutter analyze` 檢查。
 
 ## 🙏 致謝與資料來源
 * [PokéAPI](https://pokeapi.co/): 基礎寶可夢資料、物種名稱、形態及美術資源。

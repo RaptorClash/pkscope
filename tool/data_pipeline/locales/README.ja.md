@@ -1,8 +1,8 @@
-# PKScope データベース生成パイプライン（`tool/data_pipeline/`）
+# PKScope データベース生成パイプライン (`tool/data_pipeline/`)
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](README.de.md) | [🇬🇧 English](../README.md) | [🇫🇷 Français](README.fr.md) | [🇪🇸 Español](README.es.md) | [🇮🇹 Italiano](README.it.md) | **[🇯🇵 日本語](README.ja.md)** | [🇰🇷 한국어](README.ko.md) | [🇨🇳 简体中文](README.zh-hans.md) | [🇹🇼 繁體中文](README.zh-hant.md) | [🇵🇹 Português](README.pt.md) | [🇳🇱 Nederlands](README.nl.md) | [🇵🇱 Polski](README.pl.md) | [🇷🇺 Русский](README.ru.md)
 
-このディレクトリには、PKScope 用の SQLite リファレンスデータベース `assets/db/pokedex.sqlite` を生成および最適化する完全なオフラインデータパイプラインが含まれています。
+このディレクトリには、PKScope 用の SQLite 参照データベース `assets/db/pokedex.sqlite` を生成および最適化するための完全なオフライン データ パイプラインが含まれています。
 
 ---
 
@@ -51,13 +51,13 @@ tool/data_pipeline/
 ```
 
 1. **[PokeAPI](https://pokeapi.co/) (`api-data/`)**:
- - 種のコアデータ、基本ステータス、フォーム、タイプ、能力、技、多言語名、および進化チェーンの構造化 JSON ファイル。
+ - 種のコアデータ、基本ステータス、フォーム、タイプ、能力、技、多言語名、進化チェーンの構造化 JSON ファイル。
 2。 **[PokéWiki](https://www.pokewiki.de/) (`*.html`)**:
  - ドイツ語の名前、リボンとマークの説明、性別の違い、光沢のあるメカニズム。
 3。 **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`*.html`)**:
  - 世代を超えた包括的な歴史的なリボン リスト、ゲーム内トレード、ギフト ポケモン。
 4。 **[Bisafans](https://www.bisafans.de/) (`*.html`)**:
- - カントーからパルデアおよび Z-A までのゲーム固有のギフトとゲーム内トレード。
+ - カントーからパルデアおよび Z-A 経由でのゲーム固有のギフトとゲーム内トレード。
 5。 **コミュニティ スプレッドシート (`Legal_Matching_Pokeballs.xlsx`)**:
  - エディションごとの捕まえられるポケモン マトリックスと一致するボールの美しさ。
 
@@ -78,10 +78,10 @@ python tool/data_pipeline/run_pipeline.py --skip-download
 ランナーは自動的に:
 1 を調整します。 `update_data.py` (外部アセットとサブモジュールの同期)
 2。 `build_database.py` (`assets/db/pokedex.sqlite` を生成します)
-3。 `update_pokemon_langages.py` (すべての種の 10 の公式フランチャイズ言語をすべて同期します)
+3。 `update_pokemon_languages.py` (すべての種の 10 の公式フランチャイズ言語をすべて同期します)
 4。 `update_evolutions_db.py` (進化チェーンを強化)
-5。 `update_cap_locks_and_trades.py` (取引および特殊なフォーム ロックを挿入します)
-6。 `optimize_databases.py` (カバーインデックスを作成し、`ANALYZE`、`PRAGMA optimize;`、`VACUUM` を実行します)
+5。 `update_cap_locks_and_trades.py` (トレードおよび特殊なフォーム ロックを挿入します)
+6。 `optimize_databases.py` (カバーインデックスを作成し、`ANALYZE`、`PRAGMA optimize;`、`VACUUM` を実行)
 
 ---
 
@@ -103,7 +103,7 @@ python tool/data_pipeline/build_database.py
 ```bash
 python tool/data_pipeline/update_pokemon_languages.py
 ```
-*フランチャイズ言語を `lib/i18n/langages.json` から動的に読み取り、不足している言語列 (`name_fr`、`name_ja` など) を使用して `pokedex.sqlite` を変更し、ローカライズされた名前を入力します。 PokeAPI より。*
+*`lib/i18n/languages.json` からフランチャイズ言語を動的に読み取り、欠落している言語列 (`name_fr`、`name_ja` など) を使用して `pokedex.sqlite` を変更します。 PokeAPI からローカライズされた名前を入力します。*
 
 ### ステップ 4: 進化チェーンを強化する
 ```bash
@@ -126,18 +126,18 @@ python tool/data_pipeline/optimize_databases.py
 
 | 表 | 説明 | 主要なインデックス |
 |---|---|---|
-| ポケモン 10 のフランチャイズ言語列 (`name_de`、`name_en`、`name_fr`、`name_es`、`name_it`、`name_ja`、`name_ko`、`name_zh_hans`、`name_zh_hant`) を含む 1,025 匹以上のポケモンのコア種データ。 `主キー (id)` |
-| `フォーム` | オルタナティブ、リージョナル、メガ、G-Max フォーム | `idx_forms_poke (pokemon_id)` |
-| `dex_orders` | 地域のポケモン図鑑の順序付けマッピング | `idx_dex_orders_poke_dex (ポケモン ID、dex_name、order_index)` |
+| `pokemon` | 10 のフランチャイズ言語列 (`name_de`、`name_en`、`name_fr`、`name_es`、`name_it`、`name_ja`、`name_ko`、 `name_zh_hans`、`name_zh_hant`) | `PRIMARY KEY (id)` |
+| `forms` | オルタナティブ、リージョナル、メガ、G-Max フォーム | `idx_forms_poke (pokemon_id)` |
+| `dex_orders` | 地域のポケモン図鑑の順序付けマッピング | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
 | `special_dexes` | 特別なグループ (伝説、ウルトラビーストなど) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
-| `ポケモンの動き` | バージョン グループ全体で学習セットを完了する | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
-| `ポケモンの能力` | 能力と隠れた能力 | `idx_pokemon_abilities_poke (pokemon_id)` |
-| 「出会い」 | ゲーム内のエンカウントと場所の種類 | `idx_encounters_poke (pokemon_id, version_group)` |
-| 「進化」 | 再帰的な進化の連鎖 | `主キー (種_id)` |
-| リボン 世代を超えたリボン | `主キー (id)` |
-| `マーク' | あらゆる世代のマーク | `主キー (id)` |
+| `pokemon_moves` | バージョン グループ全体で学習セットを完了する | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
+| `pokemon_abilities` | 能力と隠れた能力 | `idx_pokemon_abilities_poke (pokemon_id)` |
+| `encounters` | ゲーム内のエンカウントと場所の種類 | `idx_encounters_poke (pokemon_id, version_group)` |
+| `evolutions` | 再帰的な進化の連鎖 | `PRIMARY KEY (species_id)` |
+| `ribbons` | 世代を超えたリボン | `PRIMARY KEY (id)` |
+| `marks` | あらゆる世代のマーク | `PRIMARY KEY (id)` |
 | `shiny_locks` | ゲームおよびフォームごとの粒度の高い光沢のあるロック | `PRIMARY KEY (pokemon_id, form_name, game_version)` |
-| `リーガルボール` | 世代ごとの合法的なモンスターボール マトリックス | `idx_legal_balls_poke (pokemon_id, gen)` |
+| `legal_balls` | 世代ごとの合法的なモンスターボール マトリックス | `idx_legal_balls_poke (pokemon_id, gen)` |
 
 ---
 
@@ -156,12 +156,13 @@ flutter test test/screens/pokemon_info/catch_rate_calculator_test.dart
 
 ## 8. パスとコーディング規約
 
-すべてのパイプラインスクリプトは `pathlib.Path` を利用した相対パス解決を使用します：
+すべてのパイプラインスクリプトは、`pathlib.Path`:
 ```python
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BASE_DIR.parent.parent
 ```
+ を介して相対パス解決を利用します。
 - 絶対システムパスをハードコーディングしてはいけません。
 - すべての静的参照データは `assets/db/pokedex.sqlite` に配置する必要があります。

@@ -18,9 +18,9 @@
 * **반짝이는 헌트 및 방법 가이드:** 만남 카운터, 실시간 확률 계산, 단계 로깅, AFK 인식 타이머, 생성/에디션 필터링 방법 및 단계별 헌팅 가이드가 포함된 다중 헌트 대시보드.
 * **계산기 및 공유 카드:** 세대 간 포획률 계산기(*Legends: Arceus* 및 *Legends: Z-A* 포함), Ditto/Baby 경로가 있는 다단계 Shiny 번식 체인, 합법적인 포켓볼 권장 사항 및 고해상도 Dex Completion 공유 카드.
 * **라이브 게임 추적(OCR 및 에뮬레이터 Lua):** 데스크톱 창 OCR, 모바일 카메라 OCR 스캐너를 통한 자동 조우 및 포획 감지 (전체 화면, 분할 화면 및 PiP) 및 에뮬레이터 Lua 스크립트.
-* **CLI, 터미널 UI 및 로컬 라이브 API:** `pkscope`(`--json`, REPL `shell`, XLSX 통합 문서 내보내기) 및 `pkscope-tui`(4개의 시각적 스타일, 마우스 지원, 선택적 픽셀 스프라이트 및 13개 언어)를 통한 전체 터미널 자동화는 인증된 REST/WebSocket API를 통해 라이브로 연결되거나 직접 오프라인 시 SQLite WAL.
-* **오프라인 우선 스토리지 및 클라우드 동기화:** 증분 OTA 데이터베이스 업데이트가 포함된 `pokedex.sqlite` 및 `user_data.sqlite`의 로컬 스토리지, 전체 SQLite/JSON/선택적 Dex 백업 및 복구, 필드 레벨 패치 병합을 사용한 선택적 Google Drive 동기화.
-* **13가지 UI 언어 및 사용자 정의 테마:** 13가지 UI 언어, 독립적인 포켓몬 종 언어로 완전한 현지화 9개 공식 프랜차이즈 언어 선택기와 사용자 정의 가능한 밝은/어두운 색상 테마.
+* **CLI, 터미널 UI 및 로컬 라이브 API:** `pkscope`(`--json`, REPL `shell`, XLSX 통합 문서 내보내기) 및 `pkscope-tui`(4개의 시각적 스타일, 마우스 지원, 선택적 픽셀 스프라이트 및 13개 언어)을 통한 전체 터미널 자동화, 라이브 또는 라이브로 연결됨 인증된 REST/WebSocket API를 통해 또는 오프라인일 때 SQLite WAL에 직접 연결됩니다.
+* **오프라인 우선 스토리지 및 클라우드 동기화:** 증분 OTA 데이터베이스 업데이트가 포함된 `pokedex.sqlite` 및 `user_data.sqlite`의 로컬 스토리지, 전체 SQLite/JSON/선택적 Dex 백업 및 복구, 필드 레벨 패치 병합을 사용한 선택적 Google 드라이브 동기화
+* **13개 UI 언어 및 사용자 정의 테마:** 13개 UI 언어로 완벽한 현지화, 9개 공식 프랜차이즈 언어에 대한 독립적인 포켓몬 종 언어 선택기, 사용자 정의 가능한 밝은/어두운 색상 테마.
 
 ## 📸 스크린샷
 
@@ -61,7 +61,7 @@
 
 <!-- PKSCOPE:SCREENSHOTS:END -->
 
-> 스크린샷은 `python tool/generate_screenshots.py`를 사용하여 13개 언어 모두로 다시 생성할 수 있습니다.
+> 스크린샷은 `python tool/generate_screenshots.py`을 사용하여 13개 언어 모두로 다시 생성할 수 있습니다.
 
 ## 🚀 시작하기
 
@@ -71,22 +71,22 @@
 * Python 3.10+(데이터베이스 생성, 번역 및 스크린샷 스크립트용)
 
 ### 설정
-1. 저장소 클론:
-   ```bash
+1. 저장소 복제:
+ ```bash
    git clone https://github.com/RaptorClash/pkscope.git
    cd pkscope
    ```
-2. 의존성 설치:
-   ```bash
+2. 종속성 설치:
+ ```bash
    flutter pub get
    ```
-3. *(선택 사항)* 번들된 `assets/db/pokedex.sqlite` 참조 데이터베이스 재구성 (`--skip-download` 옵션은 기존 로컬 웹 덤프 재사용):
-   ```bash
+3. *(선택 사항)* 번들 `assets/db/pokedex.sqlite` 참조 데이터베이스 재구축(`--skip-download`은 기존 로컬 웹 덤프 재사용):
+ ```bash
    python update_data.py
    python tool/data_pipeline/run_pipeline.py
    ```
 4. 앱 실행:
-   ```bash
+ ```bash
    flutter run
    ```
 
@@ -112,20 +112,20 @@ appimage-builder --recipe AppImageBuilder.yml
 
 **CLI 및 TUI 바이너리:**
 ```bash
-dart compile exe packages/pkscope_cli/bin/pkscope.dart -o pkscope.exe
-dart compile exe packages/pkscope_tui/bin/pkscope_tui.dart -o pkscope-tui.exe
+dart build cli -t packages/pkscope_cli/bin/pkscope.dart -o build/cli_out
+dart build cli -t packages/pkscope_tui/bin/pkscope_tui.dart -o build/tui_out
 ```
 
 ## 📚 아키텍처 및 문서
 * [아키텍처 가이드(`ARCHITECTURE.md`)](ARCHITECTURE.ko.md): 상태 관리(공급자), SQLite 지속성 및 마이그레이션, Google 드라이브 패치 병합 동기화 및 품질 게이트.
 * [CLI, TUI 및 로컬 라이브 API 가이드 (`docs/CLI_AND_API.md`)](../docs/CLI_AND_API.md): 보안 모델, CLI 명령(`pkscope`), TUI 탐색 및 스타일(`pkscope-tui`), REST/WebSocket 엔드포인트.
-* [Lua 에뮬레이터 추적기 가이드 (`docs/LUA_TRACKER_GUIDE.md`)](../docs/LUA_TRACKER_GUIDE.md): mGBA / BizHawk / DeSmuME 스크립트를 PKScope.
-*에 연결 [Git 워크플로 및 릴리스 파이프라인 (`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.ko.md): 3-브랜치 흐름(`main`, `release/*`, `feature/*`), CI 검사 및 다중 플랫폼 릴리스 아티팩트.
-* [데이터베이스 생성기 파이프라인 (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.ko.md): 오프라인 PokéAPI 구문 분석, 스크래퍼, 인덱스 및 SQLite 유효성 검사.
-* [개발자 및 릴리스 도구(`tool/README.md`)](../tool/locales/README.ko.md): 버전 범핑(`bump_version.py`), 번역 동기화(`translate_all.py`) 및 스크린샷 자동화(`generate_screenshots.py`).
+* [Lua 에뮬레이터 추적기 가이드(`docs/LUA_TRACKER_GUIDE.md`)](../docs/LUA_TRACKER_GUIDE.md): 연결 중 mGBA / BizHawk / DeSmuME 스크립트를 PKScope.
+* [Git 워크플로 및 릴리스 파이프라인(`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.ko.md): 3분기 흐름(`main`, `release/*`, `feature/*`), CI 검사 및 다중 플랫폼 릴리스 아티팩트.
+* [데이터베이스 생성기 파이프라인(`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.ko.md): 오프라인 PokéAPI 구문 분석, 스크래퍼, 인덱스 및 SQLite 유효성 검사.
+* [개발자 및 릴리스 도구(`tool/README.md`)](../tool/locales/README.ko.md): 버전 범핑 (`bump_version.py`), 번역 동기화(`translate_all.py`) 및 스크린샷 자동화(`generate_screenshots.py`).
 
 ## 🤝 기여
-누락된 등장 위치, 역사적 타입 수정, Matching Ball 수정 사항은 Issues 또는 Pull Requests를 통해 환영합니다. 코드 기여는 [`AGENTS.md`](../AGENTS.md)에 있는 워크플로우를 따르며, `flutter test`와 `flutter analyze` 검사를 통과해야 합니다.
+누락된 출현 위치, 역사적 유형 수정 및 매칭 볼 수정은 Issues 또는 Pull Requests를 통해 환영됩니다. 코드 기여는 `flutter test` 및 `flutter analyze` 검사를 통과하며 [`AGENTS.md`](../AGENTS.md)의 워크플로우를 따릅니다.
 
 ## 🙏 크레딧 및 데이터 소스
 * [PokéAPI](https://pokeapi.co/): 기본 포켓몬 데이터, 종 이름, 양식 및 아트워크 자산.

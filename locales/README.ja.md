@@ -17,9 +17,9 @@
 * **PC ボックスとリスト ビュー:** インタラクティブな 30 スロットの PC ボックス グリッドと、ドラッグ アンド ドロップのカスタム ボックス編集とバッチ選択を備えた検索可能なリスト ビュー。
 * **シャイニー ハントとメソッド ガイド:** エンカウンター カウンター、リアルタイム オッズ計算、フェーズ ログ、AFK 対応タイマー、生成/編集でフィルターされたメソッド、および ステップバイステップの狩猟ガイド。
 * **計算機と共有カード:** 世代を超えた捕獲率計算機 (*レジェンド: アルセウス* および *レジェンド: Z-A* を含む)、同上/ベビー パスを備えたマルチステップのシャイニー繁殖チェーン、合法的なモンスター ボールの推奨事項、および高解像度の Dex 完了シェア カード。
-* **ライブ ゲーム トラッキング (OCR およびエミュレーター Lua):** デスクトップ ウィンドウ OCR、モバイル カメラ OCR スキャナー (全画面、分割画面、PiP)、およびエミュレーター Lua スクリプトを介した自動エンカウントとキャッチ検出。
-* **CLI、ターミナル UI およびローカル ライブ API:** `pkscope` (`--json`、REPL `shell`、XLSX ワークブック エクスポート) および `pkscope-tui` (4 ビジュアル) による完全なターミナル自動化 
-* **オフラインファースト ストレージとクラウド同期:** OTA データベースの増分更新、完全な SQLite/JSON/選択的 Dex バックアップとリカバリ、およびオプションの Google を備えた `pokedex.sqlite` および `user_data.sqlite` のローカル ストレージ フィールド レベルのパッチ マージを使用したドライブの同期。
+* **ライブ ゲーム トラッキング (OCR およびエミュレーター Lua):** デスクトップ ウィンドウ OCR、モバイル カメラ OCR スキャナー (全画面、分割画面、PiP)、およびエミュレーター Lua スクリプトによる自動エンカウントとキャッチ検出。
+* **CLI、ターミナル UI およびローカル ライブ API:** `pkscope` (`--json`、REPL `shell`、XLSX ワークブック エクスポート) による完全なターミナル自動化 `pkscope-tui` (4 つのビジュアル スタイル、マウス サポート、オプションのピクセル スプライト、および 13 の言語)、認証済み REST/WebSocket API 経由でライブ接続するか、オフライン時には SQLite WAL に直接接続します。
+* **オフライン ファースト ストレージとクラウド同期:** OTA データベースの増分更新を備えた `pokedex.sqlite` および `user_data.sqlite` のローカル ストレージ、フル SQLite/JSON/選択的な Dex バックアップとリカバリ、およびフィールド レベルのパッチ マージを使用したオプションの Google ドライブ同期。
 * **13 の UI 言語とカスタム テーマ:** 13 の UI 言語での完全なローカライゼーション、9 つの公式フランチャイズ言語にわたる独立したポケモン種言語セレクター、およびカスタマイズ可能なライト/ダーク カラー テーマ。
 
 ## 📸 スクリーンショット
@@ -61,7 +61,7 @@
 
 <!-- PKSCOPE:SCREENSHOTS:END -->
 
-> スクリーンショットは `python tool/generate_screenshots.py` を使用して13言語すべてで再生成できます。
+> `python tool/generate_screenshots.py` を使用して、13 言語すべてでスクリーンショットを再生成できます。
 
 ## 🚀 はじめに
 
@@ -70,23 +70,23 @@
 * Dart SDK (Flutter にバンドルされている)
 * Python 3.10+ (データベース生成、変換、およびスクリーンショット スクリプト用)
 
-### セットアップ
-1. リポジトリのクローン:
-   ```bash
+###
+1 をセットアップします。 リポジトリ クローン:
+ ```bash
    git clone https://github.com/RaptorClash/pkscope.git
    cd pkscope
    ```
-2. 依存関係のインストール:
-   ```bash
+2。 依存関係のインストール:
+ ```bash
    flutter pub get
    ```
-3. *(任意)* 同梱の `assets/db/pokedex.sqlite` 参照データベースの再構築（`--skip-download` で既存のローカルウェブダンプを再利用）:
-   ```bash
+3。 *(オプション)* バンドルされた `assets/db/pokedex.sqlite` 参照データベースの再構築 (`--skip-download` は既存のローカル Web ダンプを再利用します):
+ ```bash
    python update_data.py
    python tool/data_pipeline/run_pipeline.py
    ```
-4. アプリ起動:
-   ```bash
+4。 アプリの起動:
+ ```bash
    flutter run
    ```
 
@@ -112,20 +112,20 @@ appimage-builder --recipe AppImageBuilder.yml
 
 **CLI および TUI バイナリ:**
 ```bash
-dart compile exe packages/pkscope_cli/bin/pkscope.dart -o pkscope.exe
-dart compile exe packages/pkscope_tui/bin/pkscope_tui.dart -o pkscope-tui.exe
+dart build cli -t packages/pkscope_cli/bin/pkscope.dart -o build/cli_out
+dart build cli -t packages/pkscope_tui/bin/pkscope_tui.dart -o build/tui_out
 ```
 
 ## 📚 アーキテクチャとドキュメント
 * [アーキテクチャ ガイド (`ARCHITECTURE.md`)](ARCHITECTURE.ja.md): 状態管理 (プロバイダー)、SQLite 永続性と移行、Google ドライブのパッチマージ同期、品質ゲート。
 * [CLI、TUI およびローカル ライブ API ガイド] (`docs/CLI_AND_API.md`)](docs/CLI_AND_API.md): セキュリティ モデル、CLI コマンド (`pkscope`)、TUI ナビゲーションとスタイル (`pkscope-tui`)、および REST/WebSocket エンドポイント。
-* [Lua エミュレータ トラッカー ガイド] (`docs/LUA_TRACKER_GUIDE.md`)](docs/LUA_TRACKER_GUIDE.md): mGBA / BizHawk / DeSmuME スクリプトを PKScope に接続する.
+* [Lua エミュレータ トラッカー ガイド] (`docs/LUA_TRACKER_GUIDE.md`)](docs/LUA_TRACKER_GUIDE.md): mGBA / BizHawk / DeSmuME スクリプトを PKScope に接続する。
 * [Git ワークフローとリリース パイプライン (`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.ja.md): 3 ブランチ フロー (`main`、`release/*`、`feature/*`)、CI チェック、およびマルチプラットフォーム リリース アーティファクト。
 * [データベース ジェネレーター パイプライン (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.ja.md): オフライン PokéAPI 解析、スクレイパー、インデックス、および SQLite 検証。
-* [開発者およびリリース ツール (`tool/README.md`)](../tool/locales/README.ja.md): バージョン バンピング (`bump_version.py`)、翻訳同期 (`translate_all.py`)、およびスクリーンショットの自動化 (`generate_screenshots.py`)。
+* [開発者およびリリース ツール (`tool/README.md`)](../tool/locales/README.ja.md): バージョン バンピング (`bump_version.py`)、翻訳同期 (`translate_all.py`)、およびスクリーンショット自動化 (`generate_screenshots.py`)。
 
-## 🤝 コントリビューション
-欠落している出会い場所、歴史的タイプの修正、およびマッチングボールの修正は、Issues または Pull Requests を通じて歓迎されます。コードの貢献は [`AGENTS.md`](../AGENTS.md) 内のワークフローに従い、`flutter test` および `flutter analyze` チェックに合格する必要があります。
+## 🤝 貢献
+エンカウントの場所の欠落、歴史的なタイプの修正、マッチングボールの修正は、問題またはプルリクエストを通じて歓迎されます。 コードの投稿は、[`AGENTS.md`](../AGENTS.md) のワークフローに従い、`flutter test` および `flutter analyze` チェックに合格します。
 
 ## 🙏 クレジットとデータ ソース
 * [PokéAPI](https://pokeapi.co/): ポケモンの基本データ、種名、フォーム、アートワーク アセット。

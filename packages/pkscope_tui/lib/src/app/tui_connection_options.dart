@@ -1,7 +1,7 @@
 import 'package:pkscope_core/pkscope_core.dart';
 import 'package:universal_io/io.dart';
 
-/// Resolved API connection overrides for launching `pokevault-tui`.
+/// Resolved API connection overrides for launching `pkscope-tui`.
 class TuiConnectionOptions {
   final Uri? overrideUri;
   final String? overrideToken;
@@ -14,7 +14,7 @@ class TuiConnectionOptions {
 
 /// Resolves TUI connection overrides using strict precedence:
 /// - Host/Port: explicit `--host` / `--port` flags, defaulting the missing half to [AppIdentity].
-/// - Token: explicit `--token` > `POKEVAULT_TOKEN` environment variable > `null` (session auto-discovery).
+/// - Token: explicit `--token` > `PKSCOPE_TOKEN` environment variable > `null` (session auto-discovery).
 TuiConnectionOptions resolveTuiConnectionOptions({
   String? hostOpt,
   String? portOpt,

@@ -19,9 +19,9 @@
 
 ---
 
-## 🌐 自動化翻譯流程（`translate_all.py`）
+## 🌐 自動化翻譯流程 (`translate_all.py`)
 
-`translate_all.py` 腳本會同步並翻譯所有應用程式字串（`lib/i18n/strings_*.i18n.json`）、生成 Dart 語言註冊表（`lib/i18n/language_registry.g.dart`）、編譯 Slang 類別，並將 Markdown 文件翻譯到結構化的 `locales/` 子目錄中。
+`translate_all.py` 腳本同步並翻譯所有應用程式字串 (`lib/i18n/strings_*.i18n.json`)，生成 Dart 語言註冊表 (`lib/i18n/language_registry.g.dart`)，編譯 Slang 類別，並將 markdown 文件翻譯成結構化的 `locales/` 子目錄。
 
 ### Key Features:
 * **Free Multi-Engine Cascade**: Automatically falls back across Bing $\rightarrow$ Google $\rightarrow$ MyMemory without requiring paid API keys.
@@ -63,12 +63,12 @@ python test/tool/test_translation_pipeline.py
 
 ---
 
-## 📝 多語言發行說明生成器（`translate_release_notes.py`）
+## 📝 多語言發布說明生成器 (`translate_release_notes.py`)
 
-`translate_release_notes.py` 腳本可將發行說明草稿翻譯成所有 13 種支援語言，並將它們整理成緊湊且可折疊的 GitHub `<details><summary>` 下拉選單：
-- 標題置於頂端 (`# PKScope v...`)
-- 清晰列出所有 13 種語言，同時顯示旗幟圖示
-- 完全相容於 PKScope 的應用程式內更新工具 (`UpdateHelper.filterReleaseNotes`)
+`translate_release_notes.py` 腳本將發行說明草稿翻譯成所有 13 種支援語言，並將它們結構化為緊湊且可折疊的 GitHub `<details><summary>` 下拉選單：
+- 標題在頂部 (`# PKScope v...`)
+- 乾淨呈現的 13 種語言列表，並附有國旗圖示
+- 與 PKScope 的應用程式內更新器 (`UpdateHelper.filterReleaseNotes`) 完全相容
 
 ### 使用方法:
 ```bash
@@ -90,12 +90,12 @@ python test/tool/test_translate_release_notes.py
 
 ---
 
-## 🚀 發行版本更新工具（`bump_version.py`）
+## 🚀 發行版本提升工具 (`bump_version.py`)
 
-`bump_version.py` 腳本會讀取並更新 `pubspec.yaml` 中的應用程式版本，遵循 [Semantic Versioning (SemVer)](https://semver.org/)，同時自動遞增 Flutter 的內部建置號碼 (`+<build>`)。
+`bump_version.py` 腳本會讀取並更新 `pubspec.yaml` 中的應用程式版本，遵循 [語義化版本控制 (SemVer)](https://semver.org/)，同時自動遞增 Flutter 的內部建置號碼 (`+<build>`)。
 
 ### 1. 預演 / 預覽 (`--dry-run`)
-檢查當前版本並顯示計劃中的變更而不修改任何文件：
+檢查當前版本並顯示計劃的變更，而不修改任何文件：
 ```bash
 python tool/bump_version.py 1.6.0 --dry-run
 ```
@@ -105,12 +105,12 @@ python tool/bump_version.py 1.6.0 --dry-run
 python tool/bump_version.py 1.6.0
 ```
 
-### 3. 指定自訂版本號（`--build`）
+### 3. 指定自訂建置號 (`--build`)
 ```bash
 python tool/bump_version.py 1.6.0 --build 10
 ```
 
-### 4. 自動創建 Git 提交與標籤 (`--commit` 與 `--tag`)
+### 4. 自動創建 Git 提交與標籤 (`--commit` & `--tag`)
 ```bash
 python tool/bump_version.py 1.6.0 --commit --tag
 ```
@@ -128,4 +128,4 @@ python tool/test_bump_version.py
 ```powershell
 .\tool\run_coverage.ps1
 ```
-這會生成 `coverage/lcov.info` 以供進一步分析。
+這會生成 `coverage/lcov.info` 以便進一步分析。

@@ -2,18 +2,25 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Pokevault (Android)",
+      "name": "PKScope (Android Dev)",
       "request": "launch",
-      "type": "dart"
+      "type": "dart",
+      "args": ["--flavor", "dev"]
     },
     {
-      "name": "Pokevault (Windows)",
+      "name": "PKScope (Android Prod)",
+      "request": "launch",
+      "type": "dart",
+      "args": ["--flavor", "prod"]
+    },
+    {
+      "name": "PKScope (Windows)",
       "request": "launch",
       "type": "dart",
       "deviceId": "windows"
     },
     {
-      "name": "Pokevault (Web)",
+      "name": "PKScope (Web)",
       "request": "launch",
       "type": "dart",
       "deviceId": "chrome"
@@ -23,9 +30,9 @@
     {
       "name": "Alle Plattformen starten",
       "configurations": [
-        "Pokevault (Android)",
-        "Pokevault (Windows)",
-        "Pokevault (Web)"
+        "PKScope (Android Dev)",
+        "PKScope (Windows)",
+        "PKScope (Web)"
       ]
     }
   ]

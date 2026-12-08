@@ -51,6 +51,98 @@ class UpdateHelper {
   static bool isIgnoredReleaseTag(String tagName) =>
       tagName.trim().toLowerCase() == 'data-latest';
 
+  /// Selects the matching GUI installer/package asset for the target platform,
+  /// ignoring headless CLI/TUI archives (`*_CLI_TUI_*`) and foreign OS builds.
+  @visibleForTesting
+  static ({String downloadUrl, String extension})? selectReleaseAsset(
+    List<dynamic> assets, {
+    String? platformOverride,
+  }) {
+    final platform = platformOverride?.trim().toLowerCase() ??
+        (Platform.isAndroid
+            ? 'android'
+            : Platform.isWindows
+                ? 'windows'
+                : Platform.isLinux
+                    ? 'linux'
+                    : '');
+    if (platform.isEmpty) return null;
+
+    final candidates = <({String lowerName, String url})>[];
+    for (final raw in assets) {
+      if (raw is! Map) continue;
+      final name = raw['name']?.toString().trim() ?? '';
+      final url = raw['browser_download_url']?.toString().trim() ?? '';
+      if (name.isEmpty || url.isEmpty) continue;
+      final lowerName = name.toLowerCase();
+      if (lowerName.contains('cli_tui') ||
+          lowerName.contains('cli-tui') ||
+          lowerName.contains('headless')) {
+        continue;
+      }
+      candidates.add((lowerName: lowerName, url: url));
+    }
+
+    if (platform == 'android') {
+      for (final asset in candidates) {
+        if (asset.lowerName.endsWith('.apk')) {
+          return (downloadUrl: asset.url, extension: '.apk');
+        }
+      }
+      return null;
+    }
+
+    if (platform == 'windows') {
+      ({String downloadUrl, String extension})? fallback;
+      for (final asset in candidates) {
+        final name = asset.lowerName;
+        if (name.contains('linux') ||
+            name.endsWith('.appimage') ||
+            name.endsWith('.tar.gz') ||
+            name.endsWith('.apk')) {
+          continue;
+        }
+        String? ext;
+        if (name.endsWith('.zip')) {
+          ext = '.zip';
+        } else if (name.endsWith('.exe')) {
+          ext = '.exe';
+        } else if (name.endsWith('.msix')) {
+          ext = '.msix';
+        }
+        if (ext == null) continue;
+        if (name.contains('windows')) {
+          return (downloadUrl: asset.url, extension: ext);
+        }
+        fallback ??= (downloadUrl: asset.url, extension: ext);
+      }
+      return fallback;
+    }
+
+    if (platform == 'linux') {
+      ({String downloadUrl, String extension})? tarGzFallback;
+      for (final asset in candidates) {
+        final name = asset.lowerName;
+        if (name.contains('windows') ||
+            name.endsWith('.apk') ||
+            name.endsWith('.exe') ||
+            name.endsWith('.msix') ||
+            name.endsWith('.zip')) {
+          continue;
+        }
+        if (name.endsWith('.appimage')) {
+          return (downloadUrl: asset.url, extension: '.appimage');
+        }
+        if (name.endsWith('.tar.gz')) {
+          tarGzFallback ??= (downloadUrl: asset.url, extension: '.tar.gz');
+        }
+      }
+      return tarGzFallback;
+    }
+
+    return null;
+  }
+
   /// Fetches all GitHub releases and matches available assets for the current platform.
   static Future<List<UpdateInfo>> getAllReleases() async {
     if (kIsWeb) return [];
@@ -68,42 +160,15 @@ class UpdateHelper {
         for (var release in data) {
           String tagName = release['tag_name'] ?? '';
           if (isIgnoredReleaseTag(tagName)) continue;
-          String downloadUrl = '';
-          String fileExtension = '';
-
-          List assets = release['assets'] ?? [];
-          for (var asset in assets) {
-            String assetName = asset['name'].toString().toLowerCase();
-
-            if (Platform.isAndroid && assetName.endsWith('.apk')) {
-              downloadUrl = asset['browser_download_url'];
-              fileExtension = '.apk';
-              break;
-            } else if (Platform.isWindows &&
-                (assetName.endsWith('.zip') ||
-                    assetName.endsWith('.exe') ||
-                    assetName.endsWith('.msix'))) {
-              downloadUrl = asset['browser_download_url'];
-              fileExtension = assetName.substring(assetName.lastIndexOf('.'));
-              break;
-            } else if (Platform.isLinux &&
-                (assetName.endsWith('.appimage') ||
-                    assetName.endsWith('.tar.gz') ||
-                    assetName.endsWith('.zip'))) {
-              downloadUrl = asset['browser_download_url'];
-              fileExtension = assetName.substring(assetName.lastIndexOf('.'));
-              break;
-            }
-          }
-
-          if (downloadUrl.isNotEmpty) {
+          final selected = selectReleaseAsset(release['assets'] ?? const []);
+          if (selected != null) {
             releases.add(
               UpdateInfo(
                 version: tagName,
                 title: release['name'] ?? tagName,
                 releaseNotes: release['body'] ?? '',
-                downloadUrl: downloadUrl,
-                extension: fileExtension,
+                downloadUrl: selected.downloadUrl,
+                extension: selected.extension,
                 publishedAt: release['published_at']?.toString() ?? '',
                 isPrerelease: release['prerelease'] == true,
               ),
@@ -138,41 +203,14 @@ class UpdateHelper {
         String currentVersion = packageInfo.version;
 
         if (_isNewerVersion(currentVersion, latestVersion)) {
-          String downloadUrl = '';
-          String fileExtension = '';
-
-          List assets = data['assets'] ?? [];
-          for (var asset in assets) {
-            String assetName = asset['name'].toString().toLowerCase();
-
-            if (Platform.isAndroid && assetName.endsWith('.apk')) {
-              downloadUrl = asset['browser_download_url'];
-              fileExtension = '.apk';
-              break;
-            } else if (Platform.isWindows &&
-                (assetName.endsWith('.zip') ||
-                    assetName.endsWith('.exe') ||
-                    assetName.endsWith('.msix'))) {
-              downloadUrl = asset['browser_download_url'];
-              fileExtension = assetName.substring(assetName.lastIndexOf('.'));
-              break;
-            } else if (Platform.isLinux &&
-                (assetName.endsWith('.appimage') ||
-                    assetName.endsWith('.tar.gz') ||
-                    assetName.endsWith('.zip'))) {
-              downloadUrl = asset['browser_download_url'];
-              fileExtension = assetName.substring(assetName.lastIndexOf('.'));
-              break;
-            }
-          }
-
-          if (downloadUrl.isNotEmpty) {
+          final selected = selectReleaseAsset(data['assets'] ?? const []);
+          if (selected != null) {
             return UpdateInfo(
               version: tagName,
               title: data['name'] ?? tagName,
               releaseNotes: data['body'] ?? '',
-              downloadUrl: downloadUrl,
-              extension: fileExtension,
+              downloadUrl: selected.downloadUrl,
+              extension: selected.extension,
               publishedAt: data['published_at']?.toString() ?? '',
               isPrerelease: data['prerelease'] == true,
             );

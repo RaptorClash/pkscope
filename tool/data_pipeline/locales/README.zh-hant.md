@@ -2,7 +2,7 @@
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](README.de.md) | [🇬🇧 English](../README.md) | [🇫🇷 Français](README.fr.md) | [🇪🇸 Español](README.es.md) | [🇮🇹 Italiano](README.it.md) | [🇯🇵 日本語](README.ja.md) | [🇰🇷 한국어](README.ko.md) | [🇨🇳 简体中文](README.zh-hans.md) | **[🇹🇼 繁體中文](README.zh-hant.md)** | [🇵🇹 Português](README.pt.md) | [🇳🇱 Nederlands](README.nl.md) | [🇵🇱 Polski](README.pl.md) | [🇷🇺 Русский](README.ru.md)
 
-此目錄包含完整的離線資料管線，用於生成和優化 PKScope 的 SQLite 參考資料庫 `assets/db/pokedex.sqlite`。
+此目錄包含用於 PKScope 的 SQLite 參考資料庫 `assets/db/pokedex.sqlite` 的完整離線數據管道，以及生成和優化該資料庫的流程。
 
 ---
 
@@ -51,19 +51,15 @@ tool/data_pipeline/
 ```
 
 1. **[PokeAPI](https://pokeapi.co/) (`api-data/`)**:
-   - 提供物種核心資料、基本數值、形態、屬性、能力、招式、多語言名稱及進化鏈的結構化 JSON 文件。
-
+   - 提供物種核心資料、基本能力值、形態、屬性、特性、招式、多語言名稱及進化鏈的結構化 JSON 檔案。
 2. **[PokéWiki](https://www.pokewiki.de/) (`*.html`)**:
-   - 德文名稱、緞帶與標記描述、性別差異及閃光機制。
-
+   - 德文名稱、緞帶與標記描述、性別差異及色違機制。
 3. **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`*.html`)**:
-   - 全面歷史緞帶列表、遊戲內交換及各世代贈品寶可夢。
-
+   - 完整的歷代緞帶列表、遊戲內交換以及各世代贈送寶可夢資料。
 4. **[Bisafans](https://www.bisafans.de/) (`*.html`)**:
-   - 從關都到帕底亞及 Z-A 的遊戲特定贈品與遊戲內交換。
-
-5. **社群試算表 (`Legal_Matching_Pokeballs.xlsx`)**:
-   - 各版本可捕獲寶可夢矩陣及匹配寶貝球美學。
+   - 從關都到帕底亞及 Z-A 的遊戲內贈送及交換資料。
+5. **Community Spreadsheet (`Legal_Matching_Pokeballs.xlsx`)**:
+   - 各版本可捕捉寶可夢矩陣及相應的精靈球美觀匹配。
 
 ---
 
@@ -79,9 +75,10 @@ python tool/data_pipeline/run_pipeline.py
 python tool/data_pipeline/run_pipeline.py --skip-download
 ```
 
-運行器會自動協調：
-1. `update_data.py`（外部資源和子模組同步）__NL_VAR_VAR_1__2. `build_database.py`（生成 `assets/db/pokedex.sqlite`）
-3. `update_pokemon_languages.py`（同步所有物種的 10 種官方系列語言）
+運行者自動協調：
+1. `update_data.py`（外部資產和子模組同步）
+2. `build_database.py`（生成 `assets/db/pokedex.sqlite`）
+3. `update_pokemon_languages.py`（同步所有 10 種官方特許經營語言的所有物種）
 4. `update_evolutions_db.py`（豐富進化鏈）
 5. `update_cap_locks_and_trades.py`（注入交易和特殊形態鎖定）
 6. `optimize_databases.py`（建立覆蓋索引，執行 `ANALYZE`、`PRAGMA optimize;`、`VACUUM`）
@@ -106,7 +103,7 @@ python tool/data_pipeline/build_database.py
 ```bash
 python tool/data_pipeline/update_pokemon_languages.py
 ```
-*動態讀取 `lib/i18n/languages.json` 中的系列語言，修改 `pokedex.sqlite` 以新增缺失的語言欄位（`name_fr`、`name_ja` 等），並從 PokeAPI 填充本地化名稱。*
+*動態從 `lib/i18n/languages.json` 讀取系列語言，使用缺失的語言欄位（`name_fr`、`name_ja` 等）修改 `pokedex.sqlite`，並從 PokeAPI 填充本地化名稱。*
 
 ### 步驟 4：豐富進化鏈
 ```bash
@@ -125,7 +122,7 @@ python tool/data_pipeline/optimize_databases.py
 
 ---
 
-## 6. 資料庫架構概述 (`pokedex.sqlite`)
+## 6. 資料庫結構概覽 (`pokedex.sqlite`)
 
 | Table | Description | Key Indexes |
 |---|---|---|
@@ -159,14 +156,12 @@ flutter test test/screens/pokemon_info/catch_rate_calculator_test.dart
 
 ## 8. 路徑與編碼慣例
 
-所有管道腳本皆使用 `pathlib.Path` 進行相對路徑解析：
+所有管道腳本都通過 `pathlib.Path`:
 ```python
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BASE_DIR.parent.parent
 ```
-
-- 絕對系統路徑絕不可硬編碼。
-
-- 所有靜態參考資料必須放置於 `assets/db/pokedex.sqlite`。
+ 使用相對路徑解析 - 絕不硬編碼絕對系統路徑。
+- 所有靜態參考資料必須位於 `assets/db/pokedex.sqlite`。

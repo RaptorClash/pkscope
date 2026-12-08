@@ -1,4 +1,4 @@
-/// Data models for PokéVault's Over-the-Air (OTA) Pokédex database updates.
+/// Data models for PKScope's Over-the-Air (OTA) Pokédex database updates.
 library;
 
 /// A single versioned Pokédex database snapshot in `manifest.json`.

@@ -147,31 +147,31 @@ In compliance with repository quality guidelines, databases are stored portably 
 
 ## 4. 狀態管理、封裝與協調
 
-### 4.1 使用 `UnmodifiableListView` 封裝狀態
-在 `DexProvider` 中，可變的狀態集合（`_userDexes`、`_folders`）是私有的。公共 getter 返回只讀的不可修改視圖（`UnmodifiableListView`）。狀態變更僅通過專門的領域方法（`createUserDex`、`deleteFolder`、`updatePokemonStatus`）進行，以防止副作用和未協調的記憶體內變更。
+### 4.1 狀態封裝在 `UnmodifiableListView`
+中，在 `DexProvider` 中，可變狀態集合（`_userDexes`、`_folders`）是私有的。公共 getter 返回只讀的不可修改視圖（`UnmodifiableListView`）。狀態變更僅通過專用的領域方法（`createUserDex`、`deleteFolder`、`updatePokemonStatus`）進行，以防止副作用和未協調的記憶體內變更。
 
 ### 4.2 `GoogleDriveSyncCoordinator`
-雲端同步已從 `DexProvider` 中拆分，成為獨立的 `GoogleDriveSyncCoordinator`：
-- **防抖上傳**：透過計時防抖器防止在快速點擊時發生 API 節流和遠端競態條件。
-- **週期同步**：可配置的背景計時器，用於從其他設備抓取並應用更新。
-- **生命週期刷新**：當應用暫停或掛起 (`AppLifecycleState.paused` / `inactive`) 時，未持久化的變更會立即刷新到 Google Drive。
-- **掛鉤鏈**：前處理與後處理掛鉤 (`registerBeforeUploadHook`, `registerCloudDataMergedHook`) 將狀態同步與網路呼叫解耦。
+雲端同步從 `DexProvider` 中分離到獨立的 `GoogleDriveSyncCoordinator`：
+- **防抖上傳**：透過計時防抖器防止在使用者快速點擊時發生 API 節流和遠端競態條件。
+- **週期同步**：可配置的背景計時器，用於從其他設備抓取並套用更新。
+- **生命週期刷新**：當應用程式暫停或被掛起 (`AppLifecycleState.paused` / `inactive`) 時，未保存的變更會立即刷新到 Google Drive。
+- **掛鉤鏈**：前處理和後處理掛鉤 (`registerBeforeUploadHook`, `registerCloudDataMergedHook`) 將狀態同步與網路呼叫解耦。
 
 ---
 
 ## 5. 計算邏輯、分離與隔離安全
 
-計算密集的操作已被模組化並強化以便在背景中執行 (`compute()`)：
+計算密集的操作被模組化並加固以便於背景執行 (`compute()`)：
 
 1. **`DexBoxPacker`**:
-   - 計算寶可夢列表分配到標準30格PC盒子的分布 (`generateBoxesIsolateTask`)。
-   - 支援動態盒子布局（關都、城都、完全圖鑑、形態圖鑑）。
+   - 計算寶可夢列表分配到標準 30 格 PC 箱 (`generateBoxesIsolateTask`)。
+   - 支援動態箱子佈局（關都、城都、生活全圖鑑、形態圖鑑）。
 2. **`DexEntryBuilder`**:
-   - 在背景隔離執行緒中預先建構 `DexDisplayEntry` 視圖模型 (`buildEntriesIsolateTask`)。
+   - 在背景隔離環境中預建 `DexDisplayEntry` 視圖模型 (`buildEntriesIsolateTask`)。
 3. **`BoxSequenceCalculator`**:
-   - 用於多重拖曳、格子交換、空格填補及跨盒搬移的數學計算工具。
-4. **`IsolateTranslator` (i18n 橋接)**:
-   - 背景隔離執行緒缺乏 Flutter UI 上下文 (`BuildContext`)。`IsolateTranslator` 提供區域、形態及盒子標題的型別安全字串翻譯，而無需訪問 UI 單例。
+   - 用於多重拖曳、格子交換、空隙填補及跨箱搬移的數學計算工具。
+4. **`IsolateTranslator` (i18n Bridge)**:
+   - 背景隔離環境缺少 Flutter UI 上下文 (`BuildContext`)。`IsolateTranslator` 提供區域、形態和箱子標題的類型安全字串翻譯，無需存取 UI 單例。
 
 ---
 
@@ -179,20 +179,20 @@ In compliance with repository quality guidelines, databases are stored portably 
 
 使用者介面被分解為模組化子小工具：
 
-### 6.1 `BoxActionDelegate` 與 `DexBoxView`
-PC 盒子視圖（`DexBoxView`）透過 `BoxActionDelegate` 介面與業務邏輯解耦：
-- `DexBoxHeader`：導航、盒子標題與完整性統計。
-- `DexBoxGrid`：具有自動視口限制大小的響應式 6x5 網格。
-- `DexBoxSlotItem`：單個寶可夢格子，包含精靈圖、屬性標記、閃光指示以及拖放反饋。
+### 6.1 `BoxActionDelegate` & `DexBoxView`
+PC Box 視圖（`DexBoxView`）透過 `BoxActionDelegate` 介面與業務邏輯解耦：
+- `DexBoxHeader`：導航、方塊標題以及完整性統計。
+- `DexBoxGrid`：具回應式的 6x5 網格，並自動限制視窗大小。
+- `DexBoxSlotItem`：單個寶可夢槽位，包括精靈圖示、屬性標記、閃光指示以及拖放反饋。
 
 ### 6.2 模組化對話框與畫面
-- **圖鑑完成卡片**：分為 `CardAppearanceSection`、`CardTogglesSection`、`CardActionsBar` 以及自定義畫布繪製器 (`CardPainterRenderer`、`CardPokemonMosaic`、`CardStatsSummary`)。
-- **閃光狩獵模組**：細分為 `HuntCounterControls`（大型顯示、計數按鈕）、`HuntOddsCard`（機率顯示）和 `HuntGameMethodSelector`（遊戲版本與方法預設）。
-- **主畫面**：導航從 `HomeDexTreeView` 解耦，並支援順暢的拖放重新排序。
+- **圖鑑完成卡**：分為 `CardAppearanceSection`、`CardTogglesSection`、`CardActionsBar`，以及自訂畫布繪製器 (`CardPainterRenderer`、`CardPokemonMosaic`、`CardStatsSummary`)。
+- **閃亮捕捉模組**：分解為 `HuntCounterControls`（大顯示、計數按鈕）、`HuntOddsCard`（機率）、以及 `HuntGameMethodSelector`（遊戲版本與方法預設）。
+- **首頁畫面**：導航從 `HomeDexTreeView` 解耦，並支援順暢的拖放重新排序。
 
 ---
 
-## 7. 離線資料庫流程（`tool/data_pipeline/`）
+## 7. 離線資料庫流程 (`tool/data_pipeline/`)
 
 The core reference database `assets/db/pokedex.sqlite` is compiled via a Python pipeline:
 - **All-in-One Runner**: `python tool/data_pipeline/run_pipeline.py` executes the entire pipeline (web scraping, submodule sync, database build, multi-language population, evolution trees, shiny locks, and SQLite index optimization) deterministically.
@@ -213,19 +213,20 @@ The core reference database `assets/db/pokedex.sqlite` is compiled via a Python 
 PKScope v1.7.0 具備自動化的本地化與文件處理流程：
 
 ### 8.1 分離的語言選擇
-- **介面語言 (`currentLanguage`)**：控制所有介面元素、選單、對話框和設定（透過 `slang` 支援 13 種語言）。
-- **寶可夢語言 (`pokemonLanguage`)**：獨立於介面語言控制寶可夢名稱、形態和標記（例如德文介面搭配英文或日文寶可夢名稱）。當設為 `'auto'` 時，如果官方授權的名稱存在，將跟隨介面語言，否則退回至英文（`resolveEffectivePokemonLanguage`）。
+- **介面語言 (`currentLanguage`)**：控制所有介面元素、選單、對話框及設定（透過 `slang` 支援 13 種語言）。
+- **寶可夢語言 (`pokemonLanguage`)**：可獨立於介面語言控制寶可夢名稱、型態和標記（例如德文介面搭配英文或日文寶可夢名稱）。當設定為 `'auto'` 時，若官方授權名稱存在，將跟隨介面語言，否則使用英文 (`resolveEffectivePokemonLanguage`)。
 
 ### 8.2 配置與代碼生成
-- **`lib/i18n/languages.json`**：所有支援語言的中央 JSON 配置，包括 ISO 代碼、旗幟、本地名稱、特許經營狀態（`isPokemonFranchise`）及俚語代碼。
-- **`LanguageRegistry`（`lib/i18n/language_registry.g.dart`）**：由 `translate_all.py` 根據 `languages.json` 生成的代碼，提供用於小部件和提供者的型別安全列表及查找方法。
 
-### 8.3 自動翻譯流程
-- **多引擎串接**：免費翻譯串接（Bing $ightarrow$ Google $ightarrow$ MyMemory），可選支援 DeepL API (`DEEPL_API_KEY`)。
-- **標記與複數保護**：在傳送前遮蔽俚語佔位符（`{name}`、`{count}`）、ICU 複數與換行符號（`
-`），之後無損恢復。
+- **`lib/i18n/languages.json`**：所有支持語言的中央 JSON 配置，包括 ISO 代碼、旗幟、本地名稱、特許經營狀態（`isPokemonFranchise`）及俚語代碼。
+
+- **`LanguageRegistry` (`lib/i18n/language_registry.g.dart`)**：由 `languages.json` 經 `translate_all.py` 生成的代碼，提供小部件和供應商的類型安全列表及查找方法。
+
+### 8.3 自動化翻譯流程
+- **多引擎級聯**：免費翻譯級聯（Bing $ightarrow$ Google $ightarrow$ MyMemory），可選支援 DeepL API (`DEEPL_API_KEY`)。
+- **標記與複數保護**：在傳輸前遮蔽俚語佔位符 (`{name}`, `{count}`)、ICU 複數與換行符 (`\n`)，之後無損恢復。
 - **MD5 快取與防中毒**：將翻譯快取於 `tool/.translation_cache.json`，並防止失敗或相同的來源字串污染快取條目。
-- **`locales/` 文件同步**：Markdown 文件乾淨地維護在有組織的 `locales/` 目錄中；相對內部連結與語言切換橫幅會動態重寫。
+- **`locales/` 文件同步**：Markdown 文件維持整潔於有序的 `locales/` 目錄；相對內部連結與語言切換橫幅會動態重寫。
 
 ---
 
@@ -233,14 +234,14 @@ PKScope v1.7.0 具備自動化的本地化與文件處理流程：
 
 PKScope 通過測試驅動開發（TDD）和自動化質量閘門執行嚴格的質量標準：
 
-- **自動化測試**：超過 **1,880+ 測試**（`flutter test`）以及純 Dart 工作區套件測試（在 `pkscope_core`、`pkscope_cli`、`pkscope_tui` 執行 `dart test`）且 **100% 通過率**，再加上獨立的 Python 單元測試（`test/tool/`）。
-- **靜態分析**：在所有工作區套件上執行 `flutter analyze` 和 `dart analyze --fatal-infos`，結果 **0 錯誤、0 警告、0 Lint**。
-- **跨平台韌性**：針對極端螢幕尺寸（從 320x480 到 4K）、終端緩衝區尺寸（40x12 到 160x50）、快速手勢取消，以及運行時語言/樣式切換進行邊界壓力測試。
-- **GitHub Actions CI**：在每次提交和拉取請求時執行的自動化 CI 品質閘門（`.github/workflows/ci.yml`）。
+- **自動化測試**：超過 **1,880+ 測試** (`flutter test`) 以及純 Dart 工作區套件測試 (`dart test` 在 `pkscope_core`, `pkscope_cli`, `pkscope_tui`)，**通過率 100%**，加上獨立 Python 單元測試 (`test/tool/`)。
+- **靜態分析**：在所有工作區套件中進行 `flutter analyze` 和 `dart analyze --fatal-infos`，結果為 **0 錯誤、0 警告、0 代碼規範**。
+- **跨平台韌性**：極端螢幕尺寸邊界壓力測試（320x480 到 4K）、終端緩衝區大小（40x12 到 160x50）、快速手勢取消，以及運行時語言/樣式切換。
+- **GitHub Actions CI**：每次提交和拉取請求都執行自動化 CI 品質閘道 (`.github/workflows/ci.yml`)。
 
 ---
 
-## 10. Dart Pub 工作區、CLI、TUI 及本地即時 API（`v1.7.0+`）
+## 10. Dart Pub 工作區、CLI、TUI 及本地即時 API (`v1.7.0+`)
 
 To achieve a **Single Source of Truth** across the Flutter GUI, native CLI, and multi-style TUI, PKScope uses a Dart Pub Workspace:
 - **`packages/pkscope_core`** (100% pure Dart): Houses `AppIdentity`, `CliConfig` (with alias collision/cycle validation), domain models (`Pokemon`, `UserDex`, `ShinyHunt`, `Ribbon`, `SpecialDexModels`), `sqflite_common`-based DAOs, `CoreDatabaseService` (SQLite WAL + `PRAGMA data_version`), `CoreCalculators`, `CoreI18n`, `PathInstaller`, `ServerSessionStore`, `ApiEvent`, and `PKScopeApiClient`.

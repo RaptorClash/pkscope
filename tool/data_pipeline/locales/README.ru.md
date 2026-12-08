@@ -1,8 +1,8 @@
-# Конвейер генерации базы данных PKScope (`tool/data_pipeline/`)
+# Конвейер создания базы данных PKScope (`tool/data_pipeline/`)
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](README.de.md) | [🇬🇧 English](../README.md) | [🇫🇷 Français](README.fr.md) | [🇪🇸 Español](README.es.md) | [🇮🇹 Italiano](README.it.md) | [🇯🇵 日本語](README.ja.md) | [🇰🇷 한국어](README.ko.md) | [🇨🇳 简体中文](README.zh-hans.md) | [🇹🇼 繁體中文](README.zh-hant.md) | [🇵🇹 Português](README.pt.md) | [🇳🇱 Nederlands](README.nl.md) | [🇵🇱 Polski](README.pl.md) | **[🇷🇺 Русский](README.ru.md)**
 
-Этот каталог содержит полный автономный конвейер обработки данных для генерации и оптимизации справочной базы данных SQLite `assets/db/pokedex.sqlite` для PKScope.
+Этот каталог содержит полный автономный конвейер данных для создания и оптимизации эталонной базы данных SQLite `assets/db/pokedex.sqlite` для PKScope.
 
 ---
 
@@ -51,21 +51,21 @@ tool/data_pipeline/
 ```
 
 1. **[PokeAPI](https://pokeapi.co/) (`api-data/`)**:
- — структурированные файлы JSON для основных данных видов, базовой статистики, форм, типов, способностей, движений, многоязычных названий и цепочек развития.
+ — структурированные файлы JSON для основных данных видов, базовой статистики, форм, типов, способностей, движений, многоязычных названий и цепочек эволюции.
 2. **[PokéWiki](https://www.pokewiki.de/) (`*.html`)**:
  — немецкие имена, описания лент и знаков, гендерные различия и блестящая механика.
 3. **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`*.html`)**:
- — полные исторические списки лент, внутриигровые обмены и подарочные покемоны разных поколений.
+ — полные исторические списки лент, внутриигровые сделки и подарочные покемоны разных поколений.
 4. **[Bisafans](https://www.bisafans.de/) (`*.html`)**:
  — специфичные для игры подарки и внутриигровые сделки от Канто до Палдеа и Z-A.
 5. **Таблица сообщества (`Legal_Matching_Pokeballs.xlsx`)**:
- — матрица пойманных покемонов для каждого выпуска и соответствующий внешний вид мяча.
+ — матрица ловимых покемонов для каждого выпуска и соответствующий внешний вид мяча.
 
 ---
 
 ## 4. Сквозное выполнение конвейера (универсальный бегун)
 
-Чтобы последовательно выполнить весь конвейер с помощью одной команды, запустите `run_pipeline.py`:
+Чтобы выполнить весь конвейер последовательно с помощью одной команды, запустите `run_pipeline.py`:
 
 ```bash
 # Full pipeline (Scrapers + Submodules + DB Build + Multi-Language + Optimization):
@@ -76,12 +76,12 @@ python tool/data_pipeline/run_pipeline.py --skip-download
 ```
 
 Бегун автоматически координирует: 
-1. `update_data.py` (внешние ресурсы и синхронизация подмодулей)
+1. `update_data.py` (синхронизация внешних ресурсов и подмодулей)
 2. `build_database.py` (генерирует `assets/db/pokedex.sqlite`)
 3. `update_pokemon_languages.py` (синхронизирует все 10 официальных языков франшизы для всех видов)
 4. `update_evolutions_db.py` (обогащает цепочки эволюции)
 5. `update_cap_locks_and_trades.py` (вводит торговые и специальные блокировки формы)
-6. `optimize_databases.py` (создает покрывающие индексы, запускает `ANALYZE`, `PRAGMAOptimize;`, `VACUUM`)
+6. `optimize_databases.py` (создает покрывающие индексы, запускает `ANALYZE`, `PRAGMA optimize;`, `VACUUM`)
 
 ---
 
@@ -103,7 +103,7 @@ python tool/data_pipeline/build_database.py
 ```bash
 python tool/data_pipeline/update_pokemon_languages.py
 ```
-*Динамически читает языки франшизы из `lib/i18n/languages.json`, изменяет `pokedex.sqlite` с отсутствующими языковыми столбцами (`name_fr`, `name_ja` и т. д.) и заполняет локализованные имена из PokeAPI.*
+*Динамически читает языки франшизы из `lib/i18n/languages.json`, изменяет `pokedex.sqlite` с отсутствующими языковыми столбцами (`name_fr`, `name_ja` и т. д.), и заполняет локализованные имена из PokeAPI.*
 
 ### Шаг 4: Обогатите цепочки эволюции
 ```bash
@@ -126,18 +126,18 @@ python tool/data_pipeline/optimize_databases.py
 
 | Стол | Описание | Ключевые индексы |
 |---|---|---|
-| `покемон` | Основные данные о видах для более чем 1025 покемонов, включая 10 языковых столбцов франшизы (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | `ПЕРВИЧНЫЙ КЛЮЧ (id)` |
-| `формы` | Альтернативные, Региональные, Мега, G-Max формы | `idx_forms_poke (pokemon_id)` |
+| `pokemon` | Основные данные о видах для более чем 1025 покемонов, включая 10 языковых столбцов франшизы (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | `PRIMARY KEY (id)` |
+| `forms` | Альтернативные, Региональные, Мега, G-Max формы | `idx_forms_poke (pokemon_id)` |
 | `dex_orders` | Региональные карты заказа покедекса | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
-| `специальные_дексы` | Особые группы (Легендарные, Ультра-Чудовища и т. д.) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
+| `special_dexes` | Особые группы (Легендарные, Ультра-Чудовища и т. д.) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
 | `pokemon_moves` | Полные учебные материалы по группам версий | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
 | `pokemon_abilities` | Способности и скрытые способности | `idx_pokemon_abilities_poke (pokemon_id)` |
-| `встречи` | Внутриигровые встречи и типы локаций | `idx_encounters_poke (pokemon_id, version_group)` |
-| `эволюции` | Рекурсивные цепи эволюции | `ПЕРВИЧНЫЙ КЛЮЧ (species_id)` |
-| `ленты` | Ленты для всех поколений | `ПЕРВИЧНЫЙ КЛЮЧ (id)` |
-| `знаки` | Отметки всех поколений | `ПЕРВИЧНЫЙ КЛЮЧ (id)` |
-| `shiny_locks` | Гранулированные блестящие замки на игру и форму | `ПЕРВИЧНЫЙ КЛЮЧ (pokemon_id, form_name, game_version)` |
-| `юридические_шарики` | Легальная матрица покеболов на поколение | `idx_legal_balls_poke (pokemon_id, gen)` |
+| `encounters` | Внутриигровые встречи и типы локаций | `idx_encounters_poke (pokemon_id, version_group)` |
+| `evolutions` | Рекурсивные цепи эволюции | `PRIMARY KEY (species_id)` |
+| `ribbons` | Ленты для всех поколений | `PRIMARY KEY (id)` |
+| `marks` | Отметки всех поколений | `PRIMARY KEY (id)` |
+| `shiny_locks` | Гранулированные блестящие замки на игру и форму | `PRIMARY KEY (pokemon_id, form_name, game_version)` |
+| `legal_balls` | Легальная матрица покеболов на поколение | `idx_legal_balls_poke (pokemon_id, gen)` |
 
 ---
 
@@ -163,5 +163,5 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BASE_DIR.parent.parent
 ```
-- Никогда не используйте жестко заданные абсолютные системные пути.
-- Все статические справочные данные должны находиться в `assets/db/pokedex.sqlite`.
+ - Никогда не используйте жестко заданные абсолютные системные пути.
+ - Все статические справочные данные должны находиться в `assets/db/pokedex.sqlite`.

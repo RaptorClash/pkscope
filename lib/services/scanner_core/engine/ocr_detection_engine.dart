@@ -666,7 +666,7 @@ class OcrDetectionEngine {
     final trimmed = rawText.trim();
     if (trimmed.isEmpty) return null;
 
-    // Split text into lines, strip PokeVault HUD/emulator chrome & noise lines,
+    // Split text into lines, strip PKScope HUD/emulator chrome & noise lines,
     // and add a joined dialogue view so multi-line DS boxes match cleanly.
     final lines = trimmed
         .split(RegExp(r'[\r\n]+'))

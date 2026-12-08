@@ -723,7 +723,16 @@ def translate_markdown_file(
 
     protected = re.sub(r'(?:\[!\[[^\]]*\]\([^)]+\)\]\([^)]+\)|!\[[^\]]*\]\([^)]+\))', repl_badge, protected)
 
-    # 4. Split by double newlines into paragraphs
+    # 4. Protect inline code spans (`...` or ``...``)
+    inline_code_blocks = []
+    def repl_inline_code(match):
+        idx = len(inline_code_blocks)
+        inline_code_blocks.append(match.group(0))
+        return f"__INLINE_CODE_{idx}__"
+
+    protected = re.sub(r'``[^`\r\n]+``|`[^`\r\n]+`', repl_inline_code, protected)
+
+    # 5. Split by double newlines into paragraphs
     paragraphs = protected.split("\n\n")
 
     # Pre-collect uncached paragraphs for batch translation
@@ -735,7 +744,7 @@ def translate_markdown_file(
             para_stripped = para.strip()
             if not para_stripped:
                 continue
-            if re.match(r'^(?:\s*__(?:CODE|HTML|BADGE)_BLOCK_\d+__\s*)+$', para_stripped):
+            if re.match(r'^(?:\s*(?:__(?:CODE|HTML|BADGE)_BLOCK_\d+__|__INLINE_CODE_\d+__)\s*)+$', para_stripped):
                 continue
             if "Languages:" in para or "Sprachen:" in para:
                 continue
@@ -756,7 +765,7 @@ def translate_markdown_file(
             translated_paras.append("")
             continue
 
-        if re.match(r'^(?:\s*__(?:CODE|HTML|BADGE)_BLOCK_\d+__\s*)+$', para_stripped):
+        if re.match(r'^(?:\s*(?:__(?:CODE|HTML|BADGE)_BLOCK_\d+__|__INLINE_CODE_\d+__)\s*)+$', para_stripped):
             translated_paras.append(para)
             continue
 
@@ -774,6 +783,15 @@ def translate_markdown_file(
             translated_paras.append(translated)
 
     reassembled = "\n\n".join(translated_paras)
+
+    # Restore inline code spans (case-insensitive & whitespace-tolerant)
+    for idx, block in enumerate(inline_code_blocks):
+        reassembled = re.sub(
+            rf'__\s*INLINE_CODE_{idx}\s*__',
+            lambda _m, b=block: b,
+            reassembled,
+            flags=re.IGNORECASE,
+        )
 
     # Restore badges
     for idx, block in enumerate(badge_blocks):

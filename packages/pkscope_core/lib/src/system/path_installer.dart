@@ -252,11 +252,12 @@ $newPath = $parts -join ';'
     }
 
     const exportLine = r'export PATH="$HOME/.local/bin:$PATH"';
-    const marker = '# Added by PokéVault CLI';
+    const marker = '# Added by PKScope CLI';
+    const legacyMarker = '# Added by PokéVault CLI';
     final existing = profileFile.existsSync() ? profileFile.readAsStringSync() : '';
     final hasActiveExport = existing.split('\n').any((rawLine) {
       final line = rawLine.trim();
-      if (line == marker) return true;
+      if (line == marker || line == legacyMarker) return true;
       if (line.isEmpty || line.startsWith('#')) return false;
       return line.contains(r'$HOME/.local/bin') || line.contains(localBinDir);
     });

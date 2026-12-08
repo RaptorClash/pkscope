@@ -1,8 +1,8 @@
-# PKScope Database Generatie Pipeline (`tool/data_pipeline/`)
+# PKScope-pijplijn voor het genereren van databases (`tool/data_pipeline/`)
 
 > **Languages / Sprachen:** [🇩🇪 Deutsch](README.de.md) | [🇬🇧 English](../README.md) | [🇫🇷 Français](README.fr.md) | [🇪🇸 Español](README.es.md) | [🇮🇹 Italiano](README.it.md) | [🇯🇵 日本語](README.ja.md) | [🇰🇷 한국어](README.ko.md) | [🇨🇳 简体中文](README.zh-hans.md) | [🇹🇼 繁體中文](README.zh-hant.md) | [🇵🇹 Português](README.pt.md) | **[🇳🇱 Nederlands](README.nl.md)** | [🇵🇱 Polski](README.pl.md) | [🇷🇺 Русский](README.ru.md)
 
-Deze map bevat de complete offline dataverwerkingspijplijn om de SQLite-referentiedatabase `assets/db/pokedex.sqlite` voor PKScope te genereren en optimaliseren.
+Deze directory bevat de volledige offline datapijplijn voor het genereren en optimaliseren van de SQLite-referentiedatabase `assets/db/pokedex.sqlite` voor PKscope.
 
 ---
 
@@ -57,7 +57,7 @@ tool/data_pipeline/
 3. **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`*.html`)**:
  - Uitgebreide historische lintlijsten, in-game transacties en cadeau-Pokémon over generaties heen.
 4. **[Bisafans](https://www.bisafans.de/) (`*.html`)**:
- - Spelspecifieke geschenken en in-game transacties van Kanto via Paldea en Z-A.
+ - Spelspecifieke geschenken en in-game ruiltransacties van Kanto via Paldea en Z-A.
 5. **Community Spreadsheet (`Legal_Matching_Pokeballs.xlsx`)**:
  - Vangbare Pokémon-matrix per editie en bijpassende bal-esthetiek.
 
@@ -65,7 +65,7 @@ tool/data_pipeline/
 
 ## 4. End-to-end pijplijnuitvoering (alles-in-één runner)
 
-Om de hele pijplijn achtereenvolgens uit te voeren met een enkele opdracht, voer je `run_pipeline.py` uit:
+Om de hele pijplijn achter elkaar uit te voeren met één enkele opdracht, voert u `run_pipeline.py` uit:
 
 ```bash
 # Full pipeline (Scrapers + Submodules + DB Build + Multi-Language + Optimization):
@@ -76,12 +76,12 @@ python tool/data_pipeline/run_pipeline.py --skip-download
 ```
 
 De loper coördineert automatisch:
-1. `update_data.py` (externe assets en submodulesynchronisatie)
+1. `update_data.py` (externe activa en submodule synchroniseren)
 2. `build_database.py` (genereert `assets/db/pokedex.sqlite`)
-3. `update_pokemon_linguals.py` (synchroniseert alle 10 officiële franchisetalen voor alle soorten)
+3. `update_pokemon_languages.py` (synchroniseert alle 10 officiële franchisetalen voor alle soorten)
 4. `update_evolutions_db.py` (verrijkt evolutieketens)
-5. `update_cap_locks_and_trades.py` (injecteert handels- en speciale formuliervergrendelingen)
-6. `optimize_databases.py` (creëert overkoepelende indexen, voert `ANALYZE`, `PRAGMA optimize;`, `VACUUM` uit)
+5. `update_cap_locks_and_trades.py` (injecteert handels- en speciale vormsloten)
+6. `optimize_databases.py` (creëert dekkingsindexen, voert `ANALYZE`, `PRAGMA optimize;`, `VACUUM` uit)
 
 ---
 
@@ -103,7 +103,7 @@ python tool/data_pipeline/build_database.py
 ```bash
 python tool/data_pipeline/update_pokemon_languages.py
 ```
-*Leest dynamisch franchisetalen uit `lib/i18n/linguals.json`, wijzigt `pokedex.sqlite` met ontbrekende taalkolommen (`name_fr`, `name_ja`, enz.), en vult gelokaliseerde namen uit PokeAPI in.*
+*Leest dynamisch franchisetalen van `lib/i18n/languages.json`, wijzigt `pokedex.sqlite` met ontbrekende taalkolommen (`name_fr`, `name_ja`, etc.) en vult deze in gelokaliseerde namen uit PokeAPI.*
 
 ### Stap 4: Verrijk evolutieketens
 ```bash
@@ -126,18 +126,18 @@ python tool/data_pipeline/optimize_databases.py
 
 | Tabel | Beschrijving | Sleutelindexen |
 |---|---|---|
-| `Pokemon` | Kernsoortgegevens voor meer dan 1.025 Pokémon, waaronder 10 franchisetaalkolommen (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | `PRIMARY SLEUTEL (id)` |
-| `formulieren` | Alternatieve, regionale, mega-, G-Max-formulieren | `idx_forms_poke (pokemon_id)` |
+| `pokemon` | Kernsoortgegevens voor meer dan 1.025 Pokémon, waaronder 10 franchisetaalkolommen (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | `PRIMARY KEY (id)` |
+| `forms` | Alternatieve, regionale, mega-, G-Max-formulieren | `idx_forms_poke (pokemon_id)` |
 | `dex_orders` | Regionale Pokédex-besteltoewijzingen | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
-| `speciale_dexes` | Speciale groeperingen (Legendary, Ultra Beasts, etc.) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
-| `pokemon_moves` | Volledige leersets voor verschillende versiegroepen | `idx_pokemon_moves_poke (pokemon_id, versiegroep)` |
-| `pokemon_vaardigheden` ​​| Vaardigheden en verborgen vaardigheden | `idx_pokemon_abilities_poke (pokemon_id)` |
-| `ontmoetingen` | In-game ontmoetingen en locatietypen | `idx_encounters_poke (pokemon_id, versiegroep)` |
-| `evoluties` | Recursieve evolutieketens | `PRIMARY SLEUTEL (soort_id)` |
-| `linten` | Linten van alle generaties | `PRIMARY SLEUTEL (id)` |
-| `merken` | Merken over alle generaties heen | `PRIMARY SLEUTEL (id)` |
-| `glimmende_sloten` | Korrelige glanzende lokken per spel en vorm | `PRIMARY KEY (Pokemon_id, form_name, game_version)` |
-| `legale_ballen` | Juridische Pokéball-matrix per generatie | `idx_legal_balls_poke (pokemon_id, gen)` |
+| `special_dexes` | Speciale groeperingen (Legendary, Ultra Beasts, etc.) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
+| `pokemon_moves` | Volledige leersets voor verschillende versiegroepen | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
+| `pokemon_abilities` | Vaardigheden en verborgen vaardigheden | `idx_pokemon_abilities_poke (pokemon_id)` |
+| `encounters` | In-game ontmoetingen en locatietypen | `idx_encounters_poke (pokemon_id, version_group)` |
+| `evolutions` | Recursieve evolutieketens | `PRIMARY KEY (species_id)` |
+| `ribbons` | Linten van alle generaties | `PRIMARY KEY (id)` |
+| `marks` | Merken over alle generaties heen | `PRIMARY KEY (id)` |
+| `shiny_locks` | Korrelige glanzende lokken per spel en vorm | `PRIMARY KEY (pokemon_id, form_name, game_version)` |
+| `legal_balls` | Juridische Pokéball-matrix per generatie | `idx_legal_balls_poke (pokemon_id, gen)` |
 
 ---
 
@@ -163,5 +163,5 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BASE_DIR.parent.parent
 ```
-- Nooit absolute systeem paden hardcoderen.
-- Alle statische referentiegegevens moeten aanwezig zijn in `assets/db/pokedex.sqlite`.
+- Hardcodeer nooit absolute systeempaden.
+- Alle statische referentiegegevens moeten zich bevinden in `assets/db/pokedex.sqlite`.

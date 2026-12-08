@@ -13,7 +13,7 @@ Este diretório contém scripts utilitários e ferramentas de automação para d
 | [`bump_version.py`](../bump_version.py) | Pitão 3 | Gerenciamento automatizado de versão e número de compilação para versões `pubspec.yaml` e Git. |
 | [`test_bump_version.py`](../test_bump_version.py) | Pitão 3 | Conjunto de testes de unidade para `bump_version.py` (validação SemVer, correspondência de regex, sinalizadores CLI). |
 | [`translate_all.py`](../translate_all.py) | Pitão 3 | Pipeline de tradução multimecanismo automatizado para strings de UI, classes de gíria e documentação em `locales/`. |
-| [`translate_release_notes.py`](../translate_release_notes.py) | Pitão 3 | Gera notas de lançamento do GitHub em todos os 13 idiomas formatados em menus suspensos `<detalhes>` recolhíveis e limpos. |
+| [`translate_release_notes.py`](../translate_release_notes.py) | Pitão 3 | Gera notas de lançamento do GitHub em todos os 13 idiomas formatados em menus suspensos `<details>` limpos e recolhíveis. |
 | [`run_coverage.ps1`](../run_coverage.ps1) | PowerShell | Executa testes com cobertura de código habilitada e gera um relatório LCOV. |
 | [`data_pipeline/`](../data_pipeline/locales/README.pt.md) | Pitão 3 | Scrapers, importações JSON e pipeline de compilação SQLite para `pokedex.sqlite`. |
 
@@ -21,16 +21,16 @@ Este diretório contém scripts utilitários e ferramentas de automação para d
 
 ## 🌐 Pipeline de tradução automatizada (`translate_all.py`)
 
-O script `translate_all.py` sincroniza e traduz todas as strings do aplicativo (`lib/i18n/strings_*.i18n.json`), gera o registro da linguagem Dart (`lib/i18n/language_registry.g.dart`), compila classes de gíria e traduz a documentação de markdown em subdiretórios estruturados `locales/`.
+O script `translate_all.py` sincroniza e traduz todas as strings do aplicativo (`lib/i18n/strings_*.i18n.json`), gera o registro da linguagem Dart (`lib/i18n/language_registry.g.dart`), compila classes de gíria e traduz a documentação de markdown em subdiretórios `locales/` estruturados.
 
 ### Principais recursos:
-* **Cascata multi-motor gratuita**: recorre automaticamente ao Bing $\rightarrow$ Google $\rightarrow$ MyMemory sem exigir chaves de API pagas.
+* **Cascata multimotor gratuita**: recorre automaticamente ao Bing $\rightarrow$ Google $\rightarrow$ MyMemory sem exigir chaves de API pagas.
 * **Suporte opcional ao DeepL**: quando a variável de ambiente `DEEPL_API_KEY` é configurada, o DeepL é usado como mecanismo principal.
-* **Sintaxe e espaço reservado Proteção**: Mascara com segurança parâmetros de gíria (`{name}`, `{count}`), blocos plurais ICU (`{count, plural, ...}`) e novas linhas (`\n`) para que APIs de tradução não corrompam a interpolação de tempo de execução.
-* **Cache MD5 com Anti-Envenenamento**: Persiste traduções em `ferramenta/.translation_cache.json`. Textos de origem com falha/inalterados nunca são armazenados em cache como traduções de destino válidas.
+* **Sintaxe e espaço reservado Proteção**: mascara com segurança os parâmetros de gíria (`{name}`, `{count}`), blocos plurais ICU (`{count, plural, ...}`) e novas linhas (`\n`) para que as APIs de tradução não corrompam a interpolação do tempo de execução.
+* **Cache MD5 com Anti-Envenenamento**: persiste as traduções em `tool/.translation_cache.json`. Textos de origem com falha/inalterados nunca são armazenados em cache como traduções de destino válidas.
 * **Solicitação em lote**: agrupa strings em pedaços (padrão: 30) separados por delimitadores para minimizar solicitações HTTP e evitar limites de taxa (HTTP 429).
-* **Idioma de origem flexível e detecção automática (`--source-lang`)**: Suporta tradução do inglês ou alemão e automaticamente detecta (`auto`) se o inglês ou o alemão foi modificado mais recentemente.
-* **Link Markdown e reescrita de navegação**: ajusta automaticamente os links relativos entre os subdiretórios `locales/` e as pastas pai e cria os principais alternadores de navegação nos idiomas.
+* **Idioma de origem flexível e detecção automática (`--source-lang`)**: Suporta tradução do inglês ou alemão, e detecta automaticamente (`auto`) se o inglês ou o alemão foi modificado mais recentemente.
+* **Link Markdown e reescrita de navegação**: ajusta automaticamente links relativos entre subdiretórios `locales/` e pastas pai e cria alternadores de navegação nos principais idiomas.
 
 ### Comandos CLI comuns:
 ```bash
@@ -65,7 +65,7 @@ python test/tool/test_translation_pipeline.py
 
 ## 📝 Gerador de notas de versão multilíngue (`translate_release_notes.py`)
 
-O script `translate_release_notes.py` traduz rascunhos de notas de lançamento em todos os 13 idiomas suportados e os estrutura em menus suspensos compactos e dobráveis `<details><summary>` do GitHub:
+O script `translate_release_notes.py` traduz rascunhos de notas de lançamento em todos os 13 idiomas suportados e os estrutura em menus suspensos compactos e recolhíveis do GitHub `<details><summary>`:
 - Título no topo (`# PKScope v...`)
 - Lista limpa de todos os 13 idiomas visíveis ao mesmo tempo com ícones de bandeira
 - 100% compatível com Atualizador no aplicativo do PKScope (`UpdateHelper.filterReleaseNotes`)
@@ -90,11 +90,11 @@ python test/tool/test_translate_release_notes.py
 
 ---
 
-## 🚀 Ferramenta de Atualização de Versão (`bump_version.py`)
+## 🚀 Ferramenta de lançamento de colisão (`bump_version.py`)
 
-O script `bump_version.py` lê e atualiza a versão do aplicativo em `pubspec.yaml`, seguindo o [Versionamento Semântico (SemVer)](https://semver.org/), enquanto incrementa automaticamente o número de build interno do Flutter (`+<build>`).
+O script `bump_version.py` lê e atualiza a versão do aplicativo em `pubspec.yaml` aderindo ao [Semantic Versioning (SemVer)](https://semver.org/), enquanto incrementa automaticamente o número de compilação interno do Flutter (`+<build>`).
 
-### 1. Execução de Teste / Visualização (`--dry-run`)
+### 1. Teste/visualização (`--dry-run`)
 Inspeciona a versão atual e exibe as alterações planejadas sem modificar nenhum arquivo:
 ```bash
 python tool/bump_version.py 1.6.0 --dry-run
@@ -105,12 +105,12 @@ python tool/bump_version.py 1.6.0 --dry-run
 python tool/bump_version.py 1.6.0
 ```
 
-### 3. Especificar Número de Build Personalizado (`--build`)
+### 3. Especifique o número da versão personalizada (`--build`)
 ```bash
 python tool/bump_version.py 1.6.0 --build 10
 ```
 
-### 4. Criar Commit e Tag no Git Automaticamente (`--commit` & `--tag`)
+### 4. Criar automaticamente commit e tag do Git (`--commit` & `--tag`)
 ```bash
 python tool/bump_version.py 1.6.0 --commit --tag
 ```
@@ -128,4 +128,4 @@ No Windows/PowerShell, a cobertura de teste pode ser medida com:
 ```powershell
 .\tool\run_coverage.ps1
 ```
-Isso gera `coverage/lcov.info` para análise posterior.
+Isso gera `coverage/lcov.info` para análise adicional.
