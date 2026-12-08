@@ -141,7 +141,7 @@ Zgodnie z wytycznymi dotyczącymi jakości repozytorium, bazy danych są przecho
 - **Release / Portable Executable (Desktop)**: `<exe_dir>/database/` bezpośrednio przylegający do pliku binarnego aplikacji.
 - **Read-Only Fallback**: Jeśli katalog wykonawczy jest chroniony przed zapisem (np. `C:\Program Files`), aplikacja automatycznie przestaje działać powrót do `<application_support_dir>/database/`.
 - **Migracja do starszych wersji**: Jeśli w folderze Dokumenty systemu Windows znajdują się starsze bazy danych, `DatabasePathHelper.migrateLegacyDocumentsDatabasesIfNeeded()` migruje je w sposób przezroczysty, porównuje znaczniki czasu modyfikacji i tworzy kopie zapasowe bezpieczeństwa ze znacznikami czasu (`.bak_<timestamp>`).
-- **Izolacja testu równoległego**: Podczas testu automatycznego wykonanie, `DatabasePathHelper` dynamicznie izoluje ścieżki testowej bazy danych według identyfikatora procesu (`pokevault_test_dbs/proc_$pid`), aby zapobiec kolizjom blokad i warunkom wyścigu.
+- **Izolacja testu równoległego**: Podczas testu automatycznego wykonanie, `DatabasePathHelper` dynamicznie izoluje ścieżki testowej bazy danych według identyfikatora procesu (`pkscope_test_dbs/proc_$pid`), aby zapobiec kolizjom blokad i warunkom wyścigu.
 
 ---
 

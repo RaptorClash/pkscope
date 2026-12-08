@@ -141,7 +141,7 @@ PKScope는 변경 불가능한 정적 프랜차이즈 참조 데이터와 동적
 - **릴리스/휴대용 실행 파일(데스크톱)**: `<exe_dir>/database/` 애플리케이션 바이너리에 직접 인접합니다.
 - **읽기 전용 대체**: 실행 디렉터리가 쓰기 금지된 경우(예: `C:\Program Files`) 애플리케이션은 자동으로 다음으로 대체됩니다. `<application_support_dir>/database/`.
 - **레거시 마이그레이션**: Windows 문서 폴더에 레거시 데이터베이스가 있는 경우 `DatabasePathHelper.migrateLegacyDocumentsDatabasesIfNeeded()`는 이를 투명하게 마이그레이션하고 수정 타임스탬프를 비교하고 타임스탬프가 지정된 안전 백업을 생성합니다(`.bak_<timestamp>`).
-- **병렬 테스트 격리**: 자동화된 테스트 실행 중에 `DatabasePathHelper`은 프로세스 ID(`pokevault_test_dbs/proc_$pid`)별로 테스트 데이터베이스 경로를 동적으로 격리하여 잠금 충돌 및 경합 조건을 방지합니다.
+- **병렬 테스트 격리**: 자동화된 테스트 실행 중에 `DatabasePathHelper`은 프로세스 ID(`pkscope_test_dbs/proc_$pid`)별로 테스트 데이터베이스 경로를 동적으로 격리하여 잠금 충돌 및 경합 조건을 방지합니다.
 
 ---
 

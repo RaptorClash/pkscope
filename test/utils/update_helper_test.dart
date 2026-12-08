@@ -612,4 +612,57 @@ Deutscher Inhalt.
       expect(res!.extension, equals('.tar.gz'));
     });
   });
+
+  group('UpdateHelper.buildWindowsUpdateBatchScript Tests (TDD)', () {
+    test('inspects ZIP root executables via ZipFile::OpenRead, cleans up stale binary, and launches TARGET_EXE', () {
+      final script = UpdateHelper.buildWindowsUpdateBatchScript(
+        zipPath: r'C:\Temp\PKScope_1.6.1.zip',
+        appDir: r'C:\Apps\PKScope',
+        currentExePath: r'C:\Apps\PKScope\PKScope.exe',
+        vbsPath: r'C:\Temp\run_hidden.vbs',
+        targetExeFilePath: r'C:\Temp\update_pkscope_target.txt',
+      );
+
+      expect(script, contains('System.IO.Compression.ZipFile'));
+      expect(script, contains('OpenRead('));
+      expect(script, contains('Expand-Archive'));
+      expect(script, contains('PKScope.exe'));
+      expect(script, contains('PokeVault.exe'));
+      expect(script, contains('Remove-Item'));
+      expect(script, contains('update_pkscope_target.txt'));
+      expect(script, contains('for /f "usebackq delims=" %%I in'));
+      expect(script, contains('start "" "%TARGET_EXE%"'));
+      expect(script, contains('del "%~f0"'));
+    });
+
+    test('falls back to currentExePath and cleans up temp files even if extraction fails or target file is missing', () {
+      final script = UpdateHelper.buildWindowsUpdateBatchScript(
+        zipPath: 'C:/Temp/PKScope_1.7.0.zip',
+        appDir: 'C:/Apps/PKScope',
+        currentExePath: 'C:/Apps/PKScope/PKScope.exe',
+        vbsPath: 'C:/Temp/run_hidden.vbs',
+      );
+
+      expect(script, contains(r'set "TARGET_EXE=C:\Apps\PKScope\PKScope.exe"'));
+      expect(script, contains(r'C:\Temp\update_pkscope_target.txt'));
+      expect(script, contains(r'del "C:\Temp\PKScope_1.7.0.zip"'));
+      expect(script, contains(r'del "C:\Temp\run_hidden.vbs"'));
+      expect(script, contains(r'del "C:\Temp\update_pkscope_target.txt"'));
+    });
+
+    test('adversarial: escapes apostrophes and spaces safely for PowerShell single-quoted literals', () {
+      final script = UpdateHelper.buildWindowsUpdateBatchScript(
+        zipPath: r"C:\Users\O'Connor\Temp Dir\PKScope_1.7.0.zip",
+        appDir: r"C:\Users\O'Connor\PKScope App",
+        currentExePath: r"C:\Users\O'Connor\PKScope App\PKScope.exe",
+        vbsPath: r"C:\Users\O'Connor\Temp Dir\run_hidden.vbs",
+        targetExeFilePath: r"C:\Users\O'Connor\Temp Dir\target.txt",
+      );
+
+      expect(script, contains(r"'C:\Users\O''Connor\Temp Dir\PKScope_1.7.0.zip'"));
+      expect(script, contains(r"'C:\Users\O''Connor\PKScope App'"));
+      expect(script, contains(r"'C:\Users\O''Connor\PKScope App\PKScope.exe'"));
+      expect(script, contains(r"'C:\Users\O''Connor\Temp Dir\target.txt'"));
+    });
+  });
 }

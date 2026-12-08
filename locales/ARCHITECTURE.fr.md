@@ -141,7 +141,7 @@ Conformément aux directives de qualité du référentiel, les bases de données
 - **Version / Exécutable portable (ordinateur de bureau)** : `<exe_dir>/database/` directement adjacent au binaire de l'application.
 - **Repli en lecture seule** : Si le répertoire d'exécution est protégé en écriture (par exemple `C:\Program Files`), l'application revient automatiquement à `<application_support_dir>/database/`.
 - **Migration héritée** : si des bases de données héritées existent dans le dossier Documents Windows, `DatabasePathHelper.migrateLegacyDocumentsDatabasesIfNeeded()` les migre de manière transparente, compare les horodatages de modification et crée des sauvegardes de sécurité horodatées (`.bak_<timestamp>`).
-- **Isolement de test parallèle** : pendant l'exécution automatisée des tests, `DatabasePathHelper` isole dynamiquement les chemins de la base de données de test par ID de processus (`pokevault_test_dbs/proc_$pid`) pour éviter les collisions de verrouillage et les conditions de concurrence.
+- **Isolement de test parallèle** : pendant l'exécution automatisée des tests, `DatabasePathHelper` isole dynamiquement les chemins de la base de données de test par ID de processus (`pkscope_test_dbs/proc_$pid`) pour éviter les collisions de verrouillage et les conditions de concurrence.
 
 ---
 

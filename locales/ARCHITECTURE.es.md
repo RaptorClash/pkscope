@@ -141,7 +141,7 @@ De conformidad con las pautas de calidad del repositorio, las bases de datos se 
 - **Versión/ejecutable portátil (escritorio)**: `<exe_dir>/database/` directamente adyacente al binario de la aplicación.
 - **Reserva de solo lectura**: si el directorio de ejecución está protegido contra escritura (por ejemplo, `C:\Program Files`), la aplicación vuelve automáticamente a `<application_support_dir>/database/`.
 - **Migración heredada**: si existen bases de datos heredadas en la carpeta Documentos de Windows, `DatabasePathHelper.migrateLegacyDocumentsDatabasesIfNeeded()` las migra de forma transparente, compara las marcas de tiempo de modificación y crea copias de seguridad con marca de tiempo (`.bak_<timestamp>`).
-- **Aislamiento de pruebas paralelas**: durante la ejecución de pruebas automatizadas, `DatabasePathHelper` aísla las rutas de la base de datos de prueba dinámicamente por ID de proceso (`pokevault_test_dbs/proc_$pid`) para evitar colisiones de bloqueo y condiciones de carrera.
+- **Aislamiento de pruebas paralelas**: durante la ejecución de pruebas automatizadas, `DatabasePathHelper` aísla las rutas de la base de datos de prueba dinámicamente por ID de proceso (`pkscope_test_dbs/proc_$pid`) para evitar colisiones de bloqueo y condiciones de carrera.
 
 ---
 

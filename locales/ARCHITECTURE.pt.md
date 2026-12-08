@@ -141,7 +141,7 @@ Em conformidade com as diretrizes de qualidade do repositório, os bancos de dad
 - **Executável de lançamento/portátil (desktop)**: `<exe_dir>/database/` diretamente adjacente ao binário do aplicativo.
 - **Fallback somente leitura**: se o diretório de execução estiver protegido contra gravação (por exemplo, `C:\Program Files`), o aplicativo volta automaticamente para `<application_support_dir>/database/`.
 - **Migração herdada**: se bancos de dados legados existirem na pasta Documentos do Windows, `DatabasePathHelper.migrateLegacyDocumentsDatabasesIfNeeded()` os migrará de forma transparente, comparará carimbos de data/hora de modificação e criará backups de segurança com carimbo de data/hora (`.bak_<timestamp>`).
-- **Isolamento de teste paralelo**: durante a execução de teste automatizado, `DatabasePathHelper` isola caminhos de banco de dados de teste dinamicamente por ID de processo (`pokevault_test_dbs/proc_$pid`) para evitar colisões de bloqueio e condições de corrida.
+- **Isolamento de teste paralelo**: durante a execução de teste automatizado, `DatabasePathHelper` isola caminhos de banco de dados de teste dinamicamente por ID de processo (`pkscope_test_dbs/proc_$pid`) para evitar colisões de bloqueio e condições de corrida.
 
 ---
 

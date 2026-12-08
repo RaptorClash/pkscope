@@ -98,5 +98,19 @@ void main() {
       expect(prefs.getString('pokevault_mobile_camera_scan_mode_v1'), 'customRegions');
       expect(prefs.getString('pokevault_mobile_multi_slots_v1'), '[2,3]');
     });
+
+    test('resetAllTutorials preserves pkscope_ prefixed keys alongside pokevault_ keys', () async {
+      await prefs.setBool('home_screen', true);
+      await prefs.setBool('dex_screen_tour', true);
+      await prefs.setString('pokevault_scanner_settings_v1', '{"ocrLanguage":"de"}');
+      await prefs.setString('pkscope_future_setting', 'keep_me');
+
+      await tutorialProvider.resetAllTutorials();
+
+      expect(prefs.getBool('home_screen'), isNull);
+      expect(prefs.getBool('dex_screen_tour'), isNull);
+      expect(prefs.getString('pokevault_scanner_settings_v1'), '{"ocrLanguage":"de"}');
+      expect(prefs.getString('pkscope_future_setting'), 'keep_me');
+    });
   });
 }

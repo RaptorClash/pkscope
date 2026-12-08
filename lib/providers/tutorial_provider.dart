@@ -345,7 +345,10 @@ class TutorialProvider extends ChangeNotifier {
     ];
 
     for (String key in allKeys) {
-      final isProtected = systemKeys.contains(key) || key.startsWith('pokevault_');
+      final isProtected =
+          systemKeys.contains(key) ||
+          key.startsWith('pokevault_') ||
+          key.startsWith('pkscope_');
       if (!isProtected) {
         await _prefs.remove(key);
       }

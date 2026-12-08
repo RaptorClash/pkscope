@@ -141,7 +141,7 @@ PKScopeは、変更不可能な静的フランチャイズ参照データと動�
 - **リリース/ポータブル実行可能ファイル (デスクトップ)**: `<exe_dir>/database/` はアプリケーション バイナリに直接隣接します。
 - **読み取り専用フォールバック**: 実行ディレクトリが書き込み保護されている場合 (例: `C:\Program Files`)、アプリケーションは自動的にフォールバックします。 `<application_support_dir>/database/`.
 - **レガシー移行**: Windows ドキュメント フォルダーにレガシー データベースが存在する場合、`DatabasePathHelper.migrateLegacyDocumentsDatabasesIfNeeded()` はそれらを透過的に移行し、変更タイムスタンプを比較し、タイムスタンプ付きの安全バックアップ (`.bak_<timestamp>`) を作成します。
-- **並列テスト分離**: 自動テスト実行中に、 `DatabasePathHelper` は、プロセス ID (`pokevault_test_dbs/proc_$pid`) によってテスト データベース パスを動的に分離し、ロックの衝突や競合状態を防ぎます。
+- **並列テスト分離**: 自動テスト実行中に、 `DatabasePathHelper` は、プロセス ID (`pkscope_test_dbs/proc_$pid`) によってテスト データベース パスを動的に分離し、ロックの衝突や競合状態を防ぎます。
 
 ---
 

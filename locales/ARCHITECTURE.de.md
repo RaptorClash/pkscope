@@ -141,7 +141,7 @@ In Übereinstimmung mit den Repository-Qualitätsrichtlinien werden Datenbanken 
 - **Release / Portable Executable (Desktop)**: `<exe_dir>/database/` direkt neben der Anwendungsbinärdatei.
 - **Read-Only Fallback**: Wenn das Ausführungsverzeichnis schreibgeschützt ist (z. B. `C:\Program Files`), greift die Anwendung automatisch auf zurück `<application_support_dir>/database/`.
 - **Legacy-Migration**: Wenn Legacy-Datenbanken im Windows-Dokumentordner vorhanden sind, migriert `DatabasePathHelper.migrateLegacyDocumentsDatabasesIfNeeded()` sie transparent, vergleicht Änderungszeitstempel und erstellt zeitgestempelte Sicherheitsbackups (`.bak_<timestamp>`).
-- **Parallele Testisolierung**: Während der automatisierten Testausführung isoliert `DatabasePathHelper` den Test Datenbankpfade dynamisch nach Prozess-ID (`pokevault_test_dbs/proc_$pid`), um Sperrkollisionen und Race-Bedingungen zu verhindern.
+- **Parallele Testisolierung**: Während der automatisierten Testausführung isoliert `DatabasePathHelper` den Test Datenbankpfade dynamisch nach Prozess-ID (`pkscope_test_dbs/proc_$pid`), um Sperrkollisionen und Race-Bedingungen zu verhindern.
 
 ---
 

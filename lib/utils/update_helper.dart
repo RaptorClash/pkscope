@@ -325,6 +325,88 @@ class UpdateHelper {
     }
   }
 
+  /// Builds the Windows self-updating batch script that extracts [zipPath] into
+  /// [appDir], detects rebranded root executables (`PKScope.exe` ↔ `PokeVault.exe`),
+  /// removes stale binaries when switching names, and launches the updated binary.
+  @visibleForTesting
+  static String buildWindowsUpdateBatchScript({
+    required String zipPath,
+    required String appDir,
+    required String currentExePath,
+    required String vbsPath,
+    String? targetExeFilePath,
+  }) {
+    String normalizeWin(String path) => path.replaceAll('/', '\\');
+    String escapePsSingleQuote(String value) => value.replaceAll("'", "''");
+
+    final zipW = normalizeWin(zipPath);
+    final appW = normalizeWin(appDir);
+    final exeW = normalizeWin(currentExePath);
+    final vbsW = normalizeWin(vbsPath);
+
+    final lastSep = vbsW.lastIndexOf('\\');
+    final fallbackTempDir = lastSep >= 0 ? vbsW.substring(0, lastSep) : '.';
+    final targetFileW = normalizeWin(
+      (targetExeFilePath != null && targetExeFilePath.trim().isNotEmpty)
+          ? targetExeFilePath
+          : '$fallbackTempDir\\update_pkscope_target.txt',
+    );
+
+    final zipPs = escapePsSingleQuote(zipW);
+    final appPs = escapePsSingleQuote(appW);
+    final exePs = escapePsSingleQuote(exeW);
+    final targetFilePs = escapePsSingleQuote(targetFileW);
+
+    final psScript = [
+      'try {',
+      'Add-Type -AssemblyName System.IO.Compression.FileSystem;',
+      "\$zip = [System.IO.Compression.ZipFile]::OpenRead('$zipPs');",
+      'try {',
+      r"$rootExes = @($zip.Entries | Where-Object { $_.FullName -notmatch '[/\\]' -and $_.FullName -match '\.exe$' } | ForEach-Object { $_.FullName })",
+      r'} finally { $zip.Dispose() };',
+      "Expand-Archive -LiteralPath '$zipPs' -DestinationPath '$appPs' -Force;",
+      r"$hasPk = $rootExes -contains 'PKScope.exe';",
+      r"$hasPv = $rootExes -contains 'PokeVault.exe';",
+      "\$nextExe = '$exePs';",
+      'if (\$hasPk) {',
+      "  \$nextExe = Join-Path '$appPs' 'PKScope.exe';",
+      '  if (-not \$hasPv) {',
+      "    \$stale = Join-Path '$appPs' 'PokeVault.exe';",
+      '    if (Test-Path -LiteralPath \$stale) { Remove-Item -LiteralPath \$stale -Force -ErrorAction SilentlyContinue }',
+      '  }',
+      '} elseif (\$hasPv) {',
+      "  \$nextExe = Join-Path '$appPs' 'PokeVault.exe';",
+      '  if (-not \$hasPk) {',
+      "    \$stale = Join-Path '$appPs' 'PKScope.exe';",
+      '    if (Test-Path -LiteralPath \$stale) { Remove-Item -LiteralPath \$stale -Force -ErrorAction SilentlyContinue }',
+      '  }',
+      '};',
+      "[System.IO.File]::WriteAllText('$targetFilePs', \$nextExe, [System.Text.Encoding]::Default)",
+      '} catch { exit 1 }',
+    ].join(' ');
+
+    return '''
+@echo off
+set RETRIES=0
+set "TARGET_EXE=$exeW"
+:Extract
+timeout /t 2 /nobreak > NUL
+powershell -NoProfile -Command "$psScript" > NUL 2>&1
+if %errorlevel% equ 0 goto Success
+set /a RETRIES+=1
+if %RETRIES% lss 5 goto Extract
+:Success
+if exist "$targetFileW" (
+  for /f "usebackq delims=" %%I in ("$targetFileW") do set "TARGET_EXE=%%I"
+  del "$targetFileW" > NUL 2>&1
+)
+start "" "%TARGET_EXE%"
+del "$zipW" > NUL 2>&1
+del "$vbsW" > NUL 2>&1
+del "%~f0"
+''';
+  }
+
   static Future<void> _installWindowsUpdate(String zipPath) async {
     String exePath = Platform.resolvedExecutable;
     String appDir = File(exePath).parent.path;
@@ -332,29 +414,15 @@ class UpdateHelper {
     Directory tempDir = await getTemporaryDirectory();
     String batPath = '${tempDir.path}\\update_pkscope.bat';
     String vbsPath = '${tempDir.path}\\run_hidden.vbs';
+    String targetExeFilePath = '${tempDir.path}\\update_pkscope_target.txt';
 
-    String zipW = zipPath.replaceAll('/', '\\');
-    String appW = appDir.replaceAll('/', '\\');
-    String exeW = exePath.replaceAll('/', '\\');
-    String vbsW = vbsPath.replaceAll('/', '\\');
-
-    String batContent =
-        '''
-@echo off
-set RETRIES=0
-:Extract
-timeout /t 2 /nobreak > NUL
-powershell -Command "try { Expand-Archive -Path '$zipW' -DestinationPath '$appW' -Force } catch { exit 1 }" > NUL 2>&1
-if %errorlevel% equ 0 goto Success
-set /a RETRIES+=1
-if %RETRIES% lss 5 goto Extract
-goto Success
-:Success
-start "" "$exeW"
-del "$zipW"
-del "$vbsW"
-del "%~f0"
-''';
+    String batContent = buildWindowsUpdateBatchScript(
+      zipPath: zipPath,
+      appDir: appDir,
+      currentExePath: exePath,
+      vbsPath: vbsPath,
+      targetExeFilePath: targetExeFilePath,
+    );
 
     File batFile = File(batPath);
     await batFile.writeAsString(batContent);

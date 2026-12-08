@@ -141,7 +141,7 @@ In conformità con le linee guida sulla qualità del repository, i database veng
 - **Release / Portable Executable (Desktop)**: `<exe_dir>/database/` direttamente adiacente al file binario dell'applicazione.
 - **Read-Only Fallback**: se la directory di esecuzione è protetta da scrittura (ad esempio `C:\Program Files`), l'applicazione automaticamente ritorna a `<application_support_dir>/database/`.
 - **Migrazione legacy**: se nella cartella Documenti di Windows sono presenti database legacy, `DatabasePathHelper.migrateLegacyDocumentsDatabasesIfNeeded()` li migra in modo trasparente, confronta i timestamp delle modifiche e crea backup di sicurezza con timestamp (`.bak_<timestamp>`).
-- **Isolamento test parallelo**: Durante l'esecuzione automatizzata dei test, `DatabasePathHelper` isola dinamicamente i percorsi dei database di test in base all'ID processo (`pokevault_test_dbs/proc_$pid`) per evitare collisioni di blocchi e condizioni di competizione.
+- **Isolamento test parallelo**: Durante l'esecuzione automatizzata dei test, `DatabasePathHelper` isola dinamicamente i percorsi dei database di test in base all'ID processo (`pkscope_test_dbs/proc_$pid`) per evitare collisioni di blocchi e condizioni di competizione.
 
 ---
 

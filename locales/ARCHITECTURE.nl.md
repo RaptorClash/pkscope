@@ -141,7 +141,7 @@ In overeenstemming met de kwaliteitsrichtlijnen voor repository's worden databas
 - **Release / Portable Executable (Desktop)**: `<exe_dir>/database/` direct grenzend aan het binaire bestand van de applicatie.
 - **Read-Only Fallback**: Als de uitvoeringsmap schrijfbeveiligd is (bijvoorbeeld `C:\Program Files`), valt de applicatie automatisch terug naar `<application_support_dir>/database/`.
 - **Legacy-migratie**: als er oudere databases bestaan in de map Windows Documenten, migreert `DatabasePathHelper.migrateLegacyDocumentsDatabasesIfNeeded()` deze op transparante wijze, vergelijkt de tijdstempels van wijzigingen en maakt veiligheidsback-ups met tijdstempel (`.bak_<timestamp>`).
-- **Parallelle testisolatie**: tijdens geautomatiseerde testuitvoering, `DatabasePathHelper` isoleert testdatabasepaden dynamisch op basis van proces-ID (`pokevault_test_dbs/proc_$pid`) om lock-botsingen en race-condities te voorkomen.
+- **Parallelle testisolatie**: tijdens geautomatiseerde testuitvoering, `DatabasePathHelper` isoleert testdatabasepaden dynamisch op basis van proces-ID (`pkscope_test_dbs/proc_$pid`) om lock-botsingen en race-condities te voorkomen.
 
 ---
 

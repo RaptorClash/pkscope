@@ -141,7 +141,7 @@ In compliance with repository quality guidelines, databases are stored portably 
 - **Release / Portable Executable (Desktop)**: `<exe_dir>/database/` directly adjacent to the application binary.
 - **Read-Only Fallback**: If the execution directory is write-protected (e.g. `C:\Program Files`), the application automatically falls back to `<application_support_dir>/database/`.
 - **Legacy Migration**: If legacy databases exist in the Windows Documents folder, `DatabasePathHelper.migrateLegacyDocumentsDatabasesIfNeeded()` migrates them transparently, compares modification timestamps, and creates timestamped safety backups (`.bak_<timestamp>`).
-- **Parallel Test Isolation**: During automated test execution, `DatabasePathHelper` isolates test database paths dynamically by process ID (`pokevault_test_dbs/proc_$pid`) to prevent lock collisions and race conditions.
+- **Parallel Test Isolation**: During automated test execution, `DatabasePathHelper` isolates test database paths dynamically by process ID (`pkscope_test_dbs/proc_$pid`) to prevent lock collisions and race conditions.
 
 ---
 

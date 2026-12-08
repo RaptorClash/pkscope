@@ -141,7 +141,7 @@ PKScope 严格区分不可变的静态特许经营参考数据和动态用户跟
 - **发布/可移植可执行文件（桌面）**：`<exe_dir>/database/` 直接与应用程序二进制文件相邻。
 - **只读回退**：如果执行目录受写保护（例如 `C:\Program Files`），则应用程序会自动回退到 `<application_support_dir>/database/`.
 - **旧版迁移**：如果 Windows 文档文件夹中存在旧版数据库，`DatabasePathHelper.migrateLegacyDocumentsDatabasesIfNeeded()` 会透明地迁移它们，比较修改时间戳，并创建带时间戳的安全备份 (`.bak_<timestamp>`).
-- **并行测试隔离**：在自动测试执行期间，`DatabasePathHelper` 隔离测试数据库 按进程 ID (`pokevault_test_dbs/proc_$pid`) 动态路径，以防止锁冲突和竞争条件。
+- **并行测试隔离**：在自动测试执行期间，`DatabasePathHelper` 隔离测试数据库 按进程 ID (`pkscope_test_dbs/proc_$pid`) 动态路径，以防止锁冲突和竞争条件。
 
 ---
 
