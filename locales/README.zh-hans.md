@@ -12,42 +12,46 @@
 
 ## ✨ 特点
 
-* ** Pokédex 和 Living Dex 管理：** 为任何游戏、地区、世代或自定义挑战维护在嵌套文件夹中组织的多个 Pokédex。
-* **形态和历史类型跟踪：** 跟踪区域变体、Mega Evolutions、Gigantamax、性别差异和特殊形态（Unown、Vivillon、Alcremie 等），并在较旧的区域 Dex 中提供世代精确的历史类型。
-* **PC 盒子和列表视图：** 通过拖放自定义盒子编辑和批量选择，在 30 槽 PC 盒子网格或可搜索列表视图中组织 Pokémon。
-* **闪亮狩猎和方法指南：** 通过遇到计数器、实时赔率计算、阶段记录、AFK 感知计时器、生成/版本过滤方法和逐步狩猎，在多狩猎仪表板上跟踪同时狩猎 指南.
-* **计算器和共享卡：**计算跨代捕获率（包括*传奇：阿尔宙斯*和*传奇：Z-A*）、具有 Ditto/Baby 路径的多步闪亮繁殖链、合法的精灵球推荐以及可导出的高分辨率 Dex 完成卡。
-* **实时游戏跟踪（OCR 和模拟器 Lua）：** 跟踪遭遇和遭遇 使用桌面窗口 OCR 跟踪器、移动相机 OCR 扫描仪（全屏、分屏和画中画）或模拟器 Lua 脚本自动捕获。
-* **CLI、终端 UI 和本地 Live-API：** 通过“pkscope”（使用“--json”、REPL“shell”和 XLSX 工作簿导出）或“pkscope-tui”（4 种视觉样式、鼠标支持、 可选的像素精灵和 13 种语言）。 通过经过身份验证的 REST/WebSocket API 或在离线时直接通过 SQLite WAL 实时连接到正在运行的桌面 GUI。
-* **离线优先存储和云同步：** 在 `pokedex.sqlite` 和 `user_data.sqlite` 上本地运行 100%，具有增量 OTA 数据库更新、完整 SQLite/JSON/选择性 Dex 备份和恢复以及使用字段级补丁合并的可选 Google Drive 同步。
-* **13 种 UI 语言和自定义主题：** 翻译成 13 种 UI 语言，具有独立的神奇宝贝物种语言选择器（跨 9 种官方特许经营语言）和可定制的浅色/深色主题。
+* ** Pokédex 和 Living Dex 管理：** 嵌套文件夹内的多 Dex 组织，用于单个游戏、区域、世代或自定义挑战。
+* **形式和历史类型跟踪：** 支持区域变体、Mega Evolutions、Gigantamax、性别差异和特殊形式（Unown、Vivillon、Alcremie 等），包括旧区域 Dex 中的世代精确历史类型。
+* **PC Box & 列表视图：** 交互式 30 插槽 PC 盒网格和可搜索列表视图，具有拖放自定义框编辑和批量选择功能。
+* **闪亮狩猎和方法指南：** 多狩猎仪表板，带有遭遇计数器、实时赔率计算、阶段记录、AFK 感知定时器、生成/版本过滤方法以及分步狩猎指南。
+* **计算器和共享 卡片：** 跨代捕获率计算器（包括*传奇：阿尔宙斯* 和 *传奇：Z-A*）、具有 Ditto/Baby 路径的多步骤闪亮繁殖链、合法的神奇宝贝球推荐和高分辨率 Dex 完成共享卡。
+* **实时游戏跟踪（OCR 和模拟器 Lua）：** 通过桌面窗口 OCR、移动相机 OCR 扫描仪（全屏、 分屏和 PiP）和模拟器 Lua 脚本。
+* **CLI、终端 UI 和本地 Live-API：** 通过 `pkscope`（`--json`、REPL `shell`、XLSX 工作簿导出）和 `pkscope-tui`（4 种视觉样式、鼠标支持、可选像素精灵和 13 种语言）实现完全终端自动化，通过经过身份验证的 REST/WebSocket API 实时连接或直接连接到 SQLite WAL 离线.
+* **离线优先存储和云同步：** “pokedex.sqlite”和“user_data.sqlite”中的本地存储，具有增量 OTA 数据库更新、完整的 SQLite/JSON/选择性 Dex 备份和恢复，以及使用字段级补丁合并的可选 Google Drive 同步。
+* **13 种 UI 语言和自定义主题：** 13 种 UI 语言的完整本地化，跨 9 种独立的 Pokémon 物种语言选择器 官方特许经营语言，以及可定制的浅色/深色主题。
 
 ## 📸 截图
 
 <!-- PKSCOPE:SCREENSHOTS:START -->
 
-| 主页与文件夹 | PC 盒视图 |
+| 主页与文件夹 | PC 盒视图 (30 格) |
 | :---: | :---: |
-| ![主页与文件夹](../docs/screenshots/zh-hans/home.webp) | ![PC 盒视图](../docs/screenshots/zh-hans/dex_box.webp) |
+| ![主页与文件夹](../docs/screenshots/zh-hans/home.webp) | ![PC 盒视图 (30 格)](../docs/screenshots/zh-hans/dex_box.webp) |
 
-| 宝可梦详情 | 多开闪光狩猎面板 |
+| 宝可梦详情与匹配球 | 闪光狩猎追踪器 |
 | :---: | :---: |
-| ![宝可梦详情](../docs/screenshots/zh-hans/pokemon_detail.webp) | ![多开闪光狩猎面板](../docs/screenshots/zh-hans/shiny_hunts_active.webp) |
+| ![宝可梦详情与匹配球](../docs/screenshots/zh-hans/pokemon_detail.webp) | ![闪光狩猎追踪器](../docs/screenshots/zh-hans/shiny_hunts_overview.webp) |
 
 | 实时 OCR 扫描器 | 终端界面 (pkscope-tui) |
 | :---: | :---: |
 | ![实时 OCR 扫描器](../docs/screenshots/zh-hans/ocr_scanner.webp) | ![终端界面 (pkscope-tui)](../docs/screenshots/zh-hans/tui.webp) |
 
 <details>
-<summary>更多视图（箱子编辑模式、列表视图、图鉴创建、闪光狩猎中心、设置）</summary>
+<summary>更多视图（箱子编辑、箱子管理、列表视图、图鉴创建、新建狩猎、多开面板、设置）</summary>
 
-| 箱子编辑与批量操作 | 列表视图 |
+| 箱子编辑与批量选择 | 箱子管理与网格大小 |
 | :---: | :---: |
-| ![箱子编辑与批量操作](../docs/screenshots/zh-hans/dex_edit.webp) | ![列表视图](../docs/screenshots/zh-hans/dex_list.webp) |
+| ![箱子编辑与批量选择](../docs/screenshots/zh-hans/dex_edit.webp) | ![箱子管理与网格大小](../docs/screenshots/zh-hans/box_manage.webp) |
 
-| 图鉴创建与筛选 | 闪光狩猎中心 |
+| 列表视图 | 图鉴创建与筛选 |
 | :---: | :---: |
-| ![图鉴创建与筛选](../docs/screenshots/zh-hans/dex_creation.webp) | ![闪光狩猎中心](../docs/screenshots/zh-hans/shiny_hunts_overview.webp) |
+| ![列表视图](../docs/screenshots/zh-hans/dex_list.webp) | ![图鉴创建与筛选](../docs/screenshots/zh-hans/dex_creation.webp) |
+
+| 新建闪光狩猎 | 多开闪光狩猎面板 |
+| :---: | :---: |
+| ![新建闪光狩猎](../docs/screenshots/zh-hans/shiny_hunt_create.webp) | ![多开闪光狩猎面板](../docs/screenshots/zh-hans/shiny_hunts_active.webp) |
 
 | 设置与云同步 |
 | :---: |
@@ -59,14 +63,6 @@
 
 > 截图可以使用 `python tool/generate_screenshots.py` 在所有 13 种语言中重新生成。
 
-## 🔄 迁移说明 (PokéVault → PKScope)
-
-从 **PokéVault** 重命名为 **PKScope** 后，Android 包 ID 移至“com.raptorclash.pkscope”（以及用于并行开发版本的“com.raptorclash.pkscope.dev”）。 因为 Android 将新的应用程序 ID 视为单独的应用程序：
-
-1. PKScope 可以与旧版 PokéVault 一起干净地安装，而不会覆盖现有数据。
-2。 要手动传输本地数据，请在 PokéVault 设置中创建 SQLite 或 JSON 备份，然后在 PKScope.
-3 内恢复。 Google Drive Cloud Sync 继续使用“pokevault_sync.json”，因此现有的云备份在各个版本之间保持兼容。
-
 ## 🚀 开始使用
 
 ### 先决条件
@@ -75,23 +71,22 @@
 * Python 3.10+（用于数据库生成、翻译和屏幕截图脚本）
 
 ### 设置
-1。 克隆存储库：
- ```bash
+1. 克隆仓库：
+   ```bash
    git clone https://github.com/RaptorClash/pkscope.git
    cd pkscope
    ```
-2。 安装 Dart & Flutter 工作区依赖项：
- ```bash
+2. 安装依赖：
+   ```bash
    flutter pub get
    ```
-3。 *（可选）* 重建捆绑的 `assets/db/pokedex.sqlite` 参考数据库：
- ```bash
+3. *(可选)* 重建捆绑的 `assets/db/pokedex.sqlite` 参考数据库（`--skip-download` 重用现有本地网络存档）：
+   ```bash
    python update_data.py
    python tool/data_pipeline/run_pipeline.py
    ```
- *（如果本地 Web 转储已存在，则传递 `--skip-download`。）*
-4。 运行应用程序：
- ```bash
+4. 启动应用：
+   ```bash
    flutter run
    ```
 
@@ -130,7 +125,7 @@ dart compile exe packages/pkscope_tui/bin/pkscope_tui.dart -o pkscope-tui.exe
 * [开发者和发布工具 (`tool/README.md`)](../tool/locales/README.zh-hans.md)：版本提升 (`bump_version.py`)、翻译同步 (`translate_all.py`) 和屏幕截图自动化 （`generate_screenshots.py`）。
 
 ## 🤝 贡献
-缺失的遭遇位置、错误的历史类型或匹配球修复始终欢迎通过问题或拉取请求。 对于代码更改，请遵循 [`AGENTS.md`](../AGENTS.md) 中的存储库工作流程，并确保 `flutter test` 和 `flutteranalysis` 通过且没有警告。
+欢迎通过 Issues 或 Pull Requests 提供缺失的遭遇地点、历史类型修复和匹配球更正。代码贡献遵循 [`AGENTS.md`](../AGENTS.md) 中的工作流程，并通过 `flutter test` 和 `flutter analyze` 检查。
 
 ## 🙏 积分和数据源
 * [PokéAPI](https://pokeapi.co/)：基本神奇宝贝数据、物种名称、形态和艺术品资产。

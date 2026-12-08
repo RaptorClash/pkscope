@@ -12,42 +12,46 @@
 
 ## ✨ 功能
 
-* **Pokédex 與 Living Dex 管理：** 將任意遊戲、地區、世代或自訂挑戰的多個圖鑑整理於巢狀資料夾中。
-* **形態與歷史屬性追蹤：** 追蹤地區形態、Mega 進化、超極巨化、性別差異及特殊形態（未知圖騰、彩粉蝶、霜奶仙等），並在舊版地區圖鑑中顯示符合世代的歷史屬性。
-* **電腦盒與清單檢視：** 在 30 格電腦盒網格或可搜尋的清單檢視中管理寶可夢，支援拖放編輯自訂盒子與批次選取。
-* **閃光狩獵與方法指南：** 在多開狩獵面板同時追蹤多個狩獵進度，支援遭遇計數器、即時機率計算、階段紀錄、支援 AFK 暫停的計時器、按世代與版本篩選的方法及詳細攻略。
-* **計算器與分享卡：** 計算跨世代捕獲率（包含《阿爾宙斯》與《傳說 Z-A》）、含百變怪／幼年寶可夢路徑的多步驟閃光孵蛋連鎖、合法精靈球推薦，並匯出高解析度圖鑑完成分享卡。
-* **即時遊戲追蹤（OCR 與模擬器 Lua）：** 透過桌面視窗 OCR 追蹤器、行動端相機 OCR 掃描器（全螢幕、分割畫面與子母畫面 PiP）或模擬器 Lua 腳本自動記錄遭遇與捕獲。
-* **CLI、終端機介面與本地 Live-API：** 透過 `pkscope`（支援 `--json`、REPL `shell` 與 XLSX 工作簿匯出）或 `pkscope-tui`（4 種視覺風格、滑鼠支援、可選像素精靈與 13 種語言）從終端機控制圖鑑與狩獵。可透過驗證的 REST/WebSocket API 即時連線至執行中的桌面版 GUI，或在離線時直接透過 SQLite WAL 存取。
-* **離線優先儲存與雲端同步：** 100% 本地運行於 `pokedex.sqlite` 與 `user_data.sqlite`，支援增量 OTA 資料庫更新、完整 SQLite／JSON／選擇性圖鑑備份與還原，以及基於欄位級 Patch 合併的選用 Google 雲端硬碟同步。
-* **13 種介面語言與自訂主題：** 支援 13 種介面語言與獨立的寶可夢官方語言選擇（涵蓋 9 種官方譯名語言），並提供可自訂的淺色／深色色彩主題。
+* **Pokédex & Living Dex Management:** Multi-Dex organization inside nested folders for individual games, regions, generations, or custom challenges.
+* **Form & Historical Type Tracking:** Support for regional variants, Mega Evolutions, Gigantamax, gender differences, and special forms (Unown, Vivillon, Alcremie, etc.), including generation-accurate historical types in older regional Dexes.
+* **PC Box & List Views:** Interactive 30-slot PC Box grid and searchable List View with drag-and-drop custom box editing and batch selection.
+* **Shiny Hunts & Method Guides:** Multi-hunt dashboard with encounter counters, real-time odds calculation, phase logging, AFK-aware timers, generation/edition-filtered methods, and step-by-step hunting guides.
+* **Calculators & Share Cards:** Cross-generation catch rate calculator (including *Legends: Arceus* and *Legends: Z-A*), multi-step Shiny breeding chains with Ditto/Baby paths, legal Poké Ball recommendations, and high-resolution Dex Completion Share Cards.
+* **Live Game Tracking (OCR & Emulator Lua):** Automatic encounter and catch detection via Desktop Window OCR, the Mobile Camera OCR scanner (fullscreen, split-screen, and PiP), and emulator Lua scripts.
+* **CLI, Terminal UI & Local Live-API:** Full terminal automation via `pkscope` (`--json`, REPL `shell`, XLSX workbook export) and `pkscope-tui` (4 visual styles, mouse support, optional pixel sprites, and 13 languages), connected either live over an authenticated REST/WebSocket API or directly to SQLite WAL when offline.
+* **Offline-First Storage & Cloud Sync:** Local storage in `pokedex.sqlite` and `user_data.sqlite` with incremental OTA database updates, full SQLite/JSON/selective Dex backup & recovery, and optional Google Drive sync using field-level patch merging.
+* **13 UI Languages & Custom Themes:** Complete localization in 13 UI languages, an independent Pokémon species language selector across 9 official franchise languages, and customizable Light/Dark color themes.
 
 ## 📸 截圖
 
 <!-- PKSCOPE:SCREENSHOTS:START -->
 
-| 主頁與資料夾 | PC 盒檢視 |
+| 主頁與資料夾 | PC 盒檢視 (30 格) |
 | :---: | :---: |
-| ![主頁與資料夾](../docs/screenshots/zh-hant/home.webp) | ![PC 盒檢視](../docs/screenshots/zh-hant/dex_box.webp) |
+| ![主頁與資料夾](../docs/screenshots/zh-hant/home.webp) | ![PC 盒檢視 (30 格)](../docs/screenshots/zh-hant/dex_box.webp) |
 
-| 寶可夢詳情 | 多開閃光狩獵面板 |
+| 寶可夢詳情與配對球 | 閃光狩獵追蹤器 |
 | :---: | :---: |
-| ![寶可夢詳情](../docs/screenshots/zh-hant/pokemon_detail.webp) | ![多開閃光狩獵面板](../docs/screenshots/zh-hant/shiny_hunts_active.webp) |
+| ![寶可夢詳情與配對球](../docs/screenshots/zh-hant/pokemon_detail.webp) | ![閃光狩獵追蹤器](../docs/screenshots/zh-hant/shiny_hunts_overview.webp) |
 
 | 即時 OCR 掃描器 | 終端機介面 (pkscope-tui) |
 | :---: | :---: |
 | ![即時 OCR 掃描器](../docs/screenshots/zh-hant/ocr_scanner.webp) | ![終端機介面 (pkscope-tui)](../docs/screenshots/zh-hant/tui.webp) |
 
 <details>
-<summary>更多檢視（盒子編輯模式、清單檢視、圖鑑建立、閃光狩獵中心、設定）</summary>
+<summary>更多檢視（盒子編輯、盒子管理、清單檢視、圖鑑建立、新增狩獵、多開面板、設定）</summary>
 
-| 盒子編輯與批次操作 | 清單檢視 |
+| 盒子編輯與批次選取 | 盒子管理與網格大小 |
 | :---: | :---: |
-| ![盒子編輯與批次操作](../docs/screenshots/zh-hant/dex_edit.webp) | ![清單檢視](../docs/screenshots/zh-hant/dex_list.webp) |
+| ![盒子編輯與批次選取](../docs/screenshots/zh-hant/dex_edit.webp) | ![盒子管理與網格大小](../docs/screenshots/zh-hant/box_manage.webp) |
 
-| 圖鑑建立與篩選 | 閃光狩獵中心 |
+| 清單檢視 | 圖鑑建立與篩選 |
 | :---: | :---: |
-| ![圖鑑建立與篩選](../docs/screenshots/zh-hant/dex_creation.webp) | ![閃光狩獵中心](../docs/screenshots/zh-hant/shiny_hunts_overview.webp) |
+| ![清單檢視](../docs/screenshots/zh-hant/dex_list.webp) | ![圖鑑建立與篩選](../docs/screenshots/zh-hant/dex_creation.webp) |
+
+| 新增閃光狩獵 | 多開閃光狩獵面板 |
+| :---: | :---: |
+| ![新增閃光狩獵](../docs/screenshots/zh-hant/shiny_hunt_create.webp) | ![多開閃光狩獵面板](../docs/screenshots/zh-hant/shiny_hunts_active.webp) |
 
 | 設定與雲端同步 |
 | :---: |
@@ -57,15 +61,7 @@
 
 <!-- PKSCOPE:SCREENSHOTS:END -->
 
-> 可使用 `python tool/generate_screenshots.py` 重新產生所有 13 種語言的截圖。
-
-## 🔄 遷移註記 （PokéVault → PKScope）
-
-隨著從 **PokéVault** 改名為 **PKScope**，Android 軟體包 ID 變更為 `com.raptorclash.pkscope`（開發版並行安裝則為 `com.raptorclash.pkscope.dev`）。因為 Android 將新的應用程式 ID 視為獨立的應用程式：
-
-1. PKScope 可以與舊版 PokéVault 一起乾淨安裝，而不會覆蓋現有數據。
-2. 若要手動傳輸本地數據，請在 PokéVault 設定中建立 SQLite 或 JSON 備份，然後在 PKScope 中還原它。
-3. Google 雲端硬碟同步繼續使用 `pokevault_sync.json`，因此現有的雲端備份在各版本間仍然相容。
+> 截圖可使用「python 工具/generate_screenshots.py」在所有 13 種語言中重新生成。
 
 ## 🚀 開始使用
 
@@ -74,23 +70,22 @@
 * Dart SDK（隨 Flutter 捆綁提供）
 * Python 3.10+（用於資料庫生成、翻譯及截圖腳本）
 
-### 安裝設定
-1. 克隆存儲庫：
+### 設置
+1. 克隆倉庫：
    ```bash
    git clone https://github.com/RaptorClash/pkscope.git
    cd pkscope
    ```
-2. 安裝 Dart 與 Flutter 工作區依賴：
+2. 安裝依賴：
    ```bash
    flutter pub get
    ```
-3. *(可選)* 重新構建打包的 `assets/db/pokedex.sqlite` 參考資料庫：
+3. *(可選)* 重新構建打包的 `assets/db/pokedex.sqlite` 參考資料庫（使用 `--skip-download` 重用現有本地網頁下載）：
    ```bash
    python update_data.py
    python tool/data_pipeline/run_pipeline.py
    ```
-   *(如果本地網頁資料已存在，請傳入 `--skip-download`。)*
-4. 運行應用程式：
+4. 啟動應用：
    ```bash
    flutter run
    ```
@@ -121,16 +116,16 @@ dart compile exe packages/pkscope_cli/bin/pkscope.dart -o pkscope.exe
 dart compile exe packages/pkscope_tui/bin/pkscope_tui.dart -o pkscope-tui.exe
 ```
 
-## 📚 架構與文件
-* [架構指南 (`ARCHITECTURE.md`)](ARCHITECTURE.zh-hant.md): 狀態管理 (Provider)、SQLite 持久化與遷移、Google 雲端硬碟 Patch 合併同步及品質門檻。
-* [CLI、TUI 與本地 Live-API 指南 (`docs/CLI_AND_API.md`)](../docs/CLI_AND_API.md): 安全模型、CLI 指令 (`pkscope`)、TUI 操作與風格 (`pkscope-tui`) 及 REST/WebSocket 端點。
-* [Lua 模擬器追蹤器指南 (`docs/LUA_TRACKER_GUIDE.md`)](../docs/LUA_TRACKER_GUIDE.md): 將 mGBA / BizHawk / DeSmuME 腳本連線至 PKScope。
-* [Git 工作流程與發佈管線 (`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.zh-hant.md): 3 分支流程 (`main`、`release/*`、`feature/*`)、CI 檢查與多平台發佈產物。
-* [資料庫產生管線 (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.zh-hant.md): 離線 PokéAPI 解析、資料抓取、索引與 SQLite 驗證。
-* [開發與發佈工具 (`tool/README.md`)](../tool/locales/README.zh-hant.md): 版本更新 (`bump_version.py`)、翻譯同步 (`translate_all.py`) 與截圖自動化 (`generate_screenshots.py`)。
+## 📚 Architecture & Documentation
+* [Architecture Guide (`ARCHITECTURE.md`)](ARCHITECTURE.zh-hant.md): State management (Provider), SQLite persistence & migrations, Google Drive patch-merge sync, and quality gates.
+* [CLI, TUI & Local Live-API Guide (`docs/CLI_AND_API.md`)](../docs/CLI_AND_API.md): Security model, CLI commands (`pkscope`), TUI navigation & styles (`pkscope-tui`), and REST/WebSocket endpoints.
+* [Lua Emulator Tracker Guide (`docs/LUA_TRACKER_GUIDE.md`)](../docs/LUA_TRACKER_GUIDE.md): Connecting mGBA / BizHawk / DeSmuME scripts to PKScope.
+* [Git Workflow & Release Pipeline (`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.zh-hant.md): 3-branch flow (`main`, `release/*`, `feature/*`), CI checks, and multi-platform release artifacts.
+* [Database Generator Pipeline (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.zh-hant.md): Offline PokéAPI parsing, scrapers, indexes, and SQLite validation.
+* [Developer & Release Tools (`tool/README.md`)](../tool/locales/README.zh-hant.md): Version bumping (`bump_version.py`), translation sync (`translate_all.py`), and screenshot automation (`generate_screenshots.py`).
 
 ## 🤝 貢獻
-缺少的遭遇地點、錯誤的歷史類型或匹配球修正，總是歡迎通過 Issues 或 Pull Requests 提出。對於代碼更改，請遵循 [`AGENTS.md`](../AGENTS.md) 中的倉庫工作流程，並確保 `flutter test` 和 `flutter analyze` 無警告通過。
+歡迎通過 Issues 或 Pull Requests 提供缺失的遭遇地點、歷史類型修正和匹配球修正。程式碼貢獻請遵循 [`AGENTS.md`](../AGENTS.md) 中的工作流程，並通過 `flutter test` 和 `flutter analyze` 檢查。
 
 ## 🙏 致謝與資料來源
 * [PokéAPI](https://pokeapi.co/): 基礎寶可夢資料、物種名稱、形態及美術資源。

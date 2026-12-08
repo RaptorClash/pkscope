@@ -735,7 +735,7 @@ def translate_markdown_file(
             para_stripped = para.strip()
             if not para_stripped:
                 continue
-            if re.match(r'^__(?:CODE|HTML|BADGE)_BLOCK_\d+__$', para_stripped):
+            if re.match(r'^(?:\s*__(?:CODE|HTML|BADGE)_BLOCK_\d+__\s*)+$', para_stripped):
                 continue
             if "Languages:" in para or "Sprachen:" in para:
                 continue
@@ -756,7 +756,7 @@ def translate_markdown_file(
             translated_paras.append("")
             continue
 
-        if re.match(r'^__(?:CODE|HTML|BADGE)_BLOCK_\d+__$', para_stripped):
+        if re.match(r'^(?:\s*__(?:CODE|HTML|BADGE)_BLOCK_\d+__\s*)+$', para_stripped):
             translated_paras.append(para)
             continue
 

@@ -12,42 +12,46 @@
 
 ## ✨ 特徴
 
-* **ポケモン図鑑とリビング図鑑の管理:** あらゆるゲーム、地域、世代、またはカスタム チャレンジのネストされたフォルダーに整理された複数のポケモン図鑑を維持します。
-* **フォームと歴史的なタイプの追跡:** 地域のバリアント、メガシンカ、キョダイマックス、性別の違い、特殊なフォーム (アンノーン、ビビヨン、アルクレミーなど) を、古い地域の世代単位で正確な歴史的なタイプで追跡します。 Dexes.
-* **PC ボックスとリスト ビュー:** ドラッグ アンド ドロップのカスタム ボックス編集とバッチ選択を使用して、30 スロットの PC ボックス グリッドまたは検索可能なリスト ビューでポケモンを整理します。
-* **シャイニー ハントとメソッド ガイド:** 遭遇カウンター、リアルタイム オッズ計算、フェーズ ログ、AFK 対応タイマーを備えたマルチハント ダッシュボードで同時ハントを追跡します。 
-* **計算機とカードの共有:** 世代を超えた捕獲率の計算 (*レジェンド: アルセウス* および *レジェンド: Z-A* を含む)、同上/ベビー パスを備えたマルチステップのシャイニー繁殖チェーン、合法的なモンスター ボールの推奨事項、およびエクスポート可能な高解像度 Dex Completion カード。
-* **ライブ ゲーム トラッキング (OCR およびエミュレータ Lua):** デスクトップ ウィンドウ OCR トラッカー、モバイル カメラ OCR スキャナ (全画面、分割画面、PiP)、またはエミュレータ Lua スクリプトを使用して、遭遇と捕獲を自動的に追跡します。
-* **CLI、ターミナル UI およびローカル ライブ API:** `pkscope` 経由で端末からポケモン図鑑やハントを制御します ( `--json`、REPL `shell`、および XLSX ワークブック エクスポート）または `pkscope-tui`（4 つの視覚スタイル、マウス サポート、オプションのピクセル スプライト、および 13 の言語）。 認証済みの REST/WebSocket API 経由で実行中のデスクトップ GUI にライブ接続するか、オフライン時は SQLite WAL 経由で直接接続します。
-* **オフラインファースト ストレージとクラウド同期:** OTA データベースの増分更新、完全な SQLite/JSON/選択的 Dex バックアップとリカバリ、およびオプションの Google Drive 同期を使用して、`pokedex.sqlite` および `user_data.sqlite` で 100% ローカルで実行します。 フィールド レベルのパッチのマージ。
-* **13 の UI 言語とカスタム テーマ:** 独立したポケモン種言語セレクター (9 つの公式フランチャイズ言語にわたる) とカスタマイズ可能なライト/ダーク カラー テーマを使用して、13 の UI 言語に翻訳されています。
+* **ポケモン図鑑とリビング図鑑の管理:** 個々のゲーム、地域、世代、またはカスタム チャレンジの入れ子になったフォルダー内のマルチ図鑑の組織。
+* **フォームと歴史的タイプの追跡:** 古い地域の世代正確な歴史的タイプを含む、地域バリアント、メガシンカ、キョダイマックス、性差、特別なフォーム (アンノーン、ビビヨン、アルクレミーなど) のサポート Dexes.
+* **PC ボックスとリスト ビュー:** インタラクティブな 30 スロットの PC ボックス グリッドと、ドラッグ アンド ドロップのカスタム ボックス編集とバッチ選択を備えた検索可能なリスト ビュー。
+* **シャイニー ハントとメソッド ガイド:** エンカウンター カウンター、リアルタイム オッズ計算、フェーズ ログ、AFK 対応タイマー、生成/編集でフィルターされたメソッド、および ステップバイステップの狩猟ガイド。
+* **計算機と共有カード:** 世代を超えた捕獲率計算機 (*レジェンド: アルセウス* および *レジェンド: Z-A* を含む)、同上/ベビー パスを備えたマルチステップのシャイニー繁殖チェーン、合法的なモンスター ボールの推奨事項、および高解像度の Dex 完了シェア カード。
+* **ライブ ゲーム トラッキング (OCR およびエミュレーター Lua):** デスクトップ ウィンドウ OCR、モバイル カメラ OCR スキャナー (全画面、分割画面、PiP)、およびエミュレーター Lua スクリプトを介した自動エンカウントとキャッチ検出。
+* **CLI、ターミナル UI およびローカル ライブ API:** `pkscope` (`--json`、REPL `shell`、XLSX ワークブック エクスポート) および `pkscope-tui` (4 ビジュアル) による完全なターミナル自動化 
+* **オフラインファースト ストレージとクラウド同期:** OTA データベースの増分更新、完全な SQLite/JSON/選択的 Dex バックアップとリカバリ、およびオプションの Google を備えた `pokedex.sqlite` および `user_data.sqlite` のローカル ストレージ フィールド レベルのパッチ マージを使用したドライブの同期。
+* **13 の UI 言語とカスタム テーマ:** 13 の UI 言語での完全なローカライゼーション、9 つの公式フランチャイズ言語にわたる独立したポケモン種言語セレクター、およびカスタマイズ可能なライト/ダーク カラー テーマ。
 
 ## 📸 スクリーンショット
 
 <!-- PKSCOPE:SCREENSHOTS:START -->
 
-| ホーム＆フォルダ | PCボックス表示 |
+| ホーム＆フォルダ | PCボックス表示 (30枠) |
 | :---: | :---: |
-| ![ホーム＆フォルダ](../docs/screenshots/ja/home.webp) | ![PCボックス表示](../docs/screenshots/ja/dex_box.webp) |
+| ![ホーム＆フォルダ](../docs/screenshots/ja/home.webp) | ![PCボックス表示 (30枠)](../docs/screenshots/ja/dex_box.webp) |
 
-| ポケモン詳細 | マルチハント・ダッシュボード |
+| ポケモン詳細＆オシャボ | 色違いハント・トラッカー |
 | :---: | :---: |
-| ![ポケモン詳細](../docs/screenshots/ja/pokemon_detail.webp) | ![マルチハント・ダッシュボード](../docs/screenshots/ja/shiny_hunts_active.webp) |
+| ![ポケモン詳細＆オシャボ](../docs/screenshots/ja/pokemon_detail.webp) | ![色違いハント・トラッカー](../docs/screenshots/ja/shiny_hunts_overview.webp) |
 
 | ライブOCRスキャナー | ターミナルUI (pkscope-tui) |
 | :---: | :---: |
 | ![ライブOCRスキャナー](../docs/screenshots/ja/ocr_scanner.webp) | ![ターミナルUI (pkscope-tui)](../docs/screenshots/ja/tui.webp) |
 
 <details>
-<summary>その他の画面 (ボックス編集・リスト表示・図鑑作成・色違いハント・設定)</summary>
+<summary>その他の画面 (ボックス編集・ボックス設定・リスト・図鑑作成・ハント作成・マルチハント・設定)</summary>
 
-| ボックス編集モード | リスト表示 |
+| ボックス編集＆一括選択 | ボックス管理＆グリッドサイズ |
 | :---: | :---: |
-| ![ボックス編集モード](../docs/screenshots/ja/dex_edit.webp) | ![リスト表示](../docs/screenshots/ja/dex_list.webp) |
+| ![ボックス編集＆一括選択](../docs/screenshots/ja/dex_edit.webp) | ![ボックス管理＆グリッドサイズ](../docs/screenshots/ja/box_manage.webp) |
 
-| 図鑑作成＆フィルター | 色違いハント一覧 |
+| リスト表示 | 図鑑作成＆フィルター |
 | :---: | :---: |
-| ![図鑑作成＆フィルター](../docs/screenshots/ja/dex_creation.webp) | ![色違いハント一覧](../docs/screenshots/ja/shiny_hunts_overview.webp) |
+| ![リスト表示](../docs/screenshots/ja/dex_list.webp) | ![図鑑作成＆フィルター](../docs/screenshots/ja/dex_creation.webp) |
+
+| 新規色違いハント作成 | マルチハント・ダッシュボード |
+| :---: | :---: |
+| ![新規色違いハント作成](../docs/screenshots/ja/shiny_hunt_create.webp) | ![マルチハント・ダッシュボード](../docs/screenshots/ja/shiny_hunts_active.webp) |
 
 | 設定＆同期 |
 | :---: |
@@ -59,14 +63,6 @@
 
 > スクリーンショットは `python tool/generate_screenshots.py` を使用して13言語すべてで再生成できます。
 
-## 🔄 移行メモ (PokéVault → PKScope)
-
-**PokéVault** から **PKScope** への名前変更により、Android パッケージ ID は `com.raptorclash.pkscope` (およびサイドバイサイド開発ビルドの場合は `com.raptorclash.pkscope.dev`) に移動しました。 Android は新しいアプリケーション ID を別のアプリとして扱うため、次のようになります。
-
-1. PKScope は、既存のデータを上書きすることなく、古い PokéVault リリースと一緒にクリーン インストールされます。
-2。 ローカル データを手動で転送するには、PokéVault 設定で SQLite または JSON バックアップを作成し、PKScope.
-3 内で復元します。 Google Drive Cloud Sync は引き続き「pokevault_sync.json」を使用するため、既存のクラウド バックアップはバージョン間で互換性を維持します。
-
 ## 🚀 はじめに
 
 ### 前提条件
@@ -74,24 +70,23 @@
 * Dart SDK (Flutter にバンドルされている)
 * Python 3.10+ (データベース生成、変換、およびスクリーンショット スクリプト用)
 
-###
-1 をセットアップします。 リポジトリのクローンを作成します:
- ```bash
+### セットアップ
+1. リポジトリのクローン:
+   ```bash
    git clone https://github.com/RaptorClash/pkscope.git
    cd pkscope
    ```
-2。 Dart & Flutter ワークスペースの依存関係をインストールします:
- ```bash
+2. 依存関係のインストール:
+   ```bash
    flutter pub get
    ```
-3。 *(オプション)* バンドルされている `assets/db/pokedex.sqlite` 参照データベースを再構築します:
- ```bash
+3. *(任意)* 同梱の `assets/db/pokedex.sqlite` 参照データベースの再構築（`--skip-download` で既存のローカルウェブダンプを再利用）:
+   ```bash
    python update_data.py
    python tool/data_pipeline/run_pipeline.py
    ```
- *(ローカル Web ダンプがすでに存在する場合は `--skip-download` を渡します。)*
-4。 アプリを実行します:
- ```bash
+4. アプリ起動:
+   ```bash
    flutter run
    ```
 
@@ -129,8 +124,8 @@ dart compile exe packages/pkscope_tui/bin/pkscope_tui.dart -o pkscope-tui.exe
 * [データベース ジェネレーター パイプライン (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.ja.md): オフライン PokéAPI 解析、スクレイパー、インデックス、および SQLite 検証。
 * [開発者およびリリース ツール (`tool/README.md`)](../tool/locales/README.ja.md): バージョン バンピング (`bump_version.py`)、翻訳同期 (`translate_all.py`)、およびスクリーンショットの自動化 (`generate_screenshots.py`)。
 
-## 🤝 投稿
-エンカウントの場所の欠落、履歴タイプの間違い、またはマッチング ボールの修正は、問題またはプル リクエストを通じていつでも歓迎されます。 コードを変更する場合は、[`AGENTS.md`](../AGENTS.md) のリポジトリ ワークフローに従い、`flutter test` と `flutter Analysis` が警告なしでパスすることを確認してください。
+## 🤝 コントリビューション
+欠落している出会い場所、歴史的タイプの修正、およびマッチングボールの修正は、Issues または Pull Requests を通じて歓迎されます。コードの貢献は [`AGENTS.md`](../AGENTS.md) 内のワークフローに従い、`flutter test` および `flutter analyze` チェックに合格する必要があります。
 
 ## 🙏 クレジットとデータ ソース
 * [PokéAPI](https://pokeapi.co/): ポケモンの基本データ、種名、フォーム、アートワーク アセット。

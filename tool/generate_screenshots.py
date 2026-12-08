@@ -25,6 +25,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -32,7 +33,6 @@ from PIL import Image, ImageDraw, ImageFont
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SPRITE_CACHE_DIR = REPO_ROOT / "build" / "screenshot_cache" / "sprites"
-OCR_PREVIEW_PATH = REPO_ROOT / "build" / "screenshot_cache" / "ocr_encounter.png"
 RAW_OUTPUT_DIR = REPO_ROOT / "build" / "screenshot_raw"
 DOCS_SCREENSHOTS_DIR = REPO_ROOT / "docs" / "screenshots"
 
@@ -57,19 +57,23 @@ ALL_LANGUAGES = [
 SCREENSHOT_MARKER_START = "<!-- PKSCOPE:SCREENSHOTS:START -->"
 SCREENSHOT_MARKER_END = "<!-- PKSCOPE:SCREENSHOTS:END -->"
 
-# Demo Pokémon IDs visible across Home collages, Box 1, List, Detail, Hunts, OCR
+# Demo Pokémon IDs visible across Home collages, Nationaldex Box 1, List, Detail, Hunts, OCR
 ARTWORK_IDS = sorted(
-    set(range(1, 31))
+    set(range(1, 35))
     | {
-        42, 133, 144, 145, 146, 149, 150, 151, 152, 155, 158,
+        42, 68, 133, 144, 145, 146, 149, 150, 151, 152, 155, 158,
         249, 250, 252, 255, 258, 384, 387, 390, 393, 448,
-        495, 498, 501, 650, 653, 656, 700, 722, 725, 728,
+        480, 483, 484, 491, 492, 495, 498, 501, 595,
+        650, 653, 656, 700, 722, 725, 728,
         810, 813, 816, 887, 906, 909, 912, 1007,
     }
 )
-SHINY_ARTWORK_IDS = [6, 25, 150, 384, 448, 650, 653, 656, 700]
-ICON_SPRITE_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 25, 42, 133, 150, 151, 249, 384, 448, 700]
-HOME_SPRITE_IDS = [6, 25, 133, 150, 384, 448, 650, 653, 656, 700]
+SHINY_ARTWORK_IDS = [6, 25, 34, 150, 384, 448, 480, 483, 484, 491, 492, 650, 653, 656, 700]
+ICON_SPRITE_IDS = sorted(
+    set(range(1, 31))
+    | {42, 68, 133, 150, 151, 249, 384, 448, 480, 483, 484, 491, 492, 595, 700}
+)
+HOME_SPRITE_IDS = [3, 6, 25, 133, 150, 384, 448, 480, 483, 484, 491, 492, 650, 653, 656, 700]
 ITEM_BALL_SLUGS = [
     "poke-ball", "great-ball", "ultra-ball", "master-ball",
     "premier-ball", "luxury-ball", "timer-ball", "quick-ball",
@@ -82,185 +86,211 @@ ITEM_BALL_SLUGS = [
 
 GALLERY_TITLES: dict[str, dict[str, str]] = {
     "en": {
-        "home": "Home & Folders",
-        "dex_box": "PC Box View",
-        "pokemon_detail": "Pokémon Details",
-        "shiny_hunts_active": "Multi-Hunt Dashboard",
+        "home": "Home & Nested Folders",
+        "dex_box": "PC Box View (30 Slots)",
+        "pokemon_detail": "Pokémon Details & Matching Balls",
+        "shiny_hunts_overview": "Shiny Hunt Tracker",
         "ocr_scanner": "Live OCR Scanner",
         "tui": "Terminal UI (pkscope-tui)",
-        "more": "More views (Box Edit Mode, List View, Dex Creation, Shiny Hunts Hub, Settings)",
-        "dex_edit": "Box Edit & Batch Actions",
+        "more": "More views (Box Edit, Box Management, List View, Dex Creation, New Shiny Hunt, Multi-Hunt, Settings)",
+        "dex_edit": "Box Edit & Batch Selection",
+        "box_manage": "Box Management & Grid Size",
         "dex_list": "List View",
         "dex_creation": "Dex Creation & Filters",
-        "shiny_hunts_overview": "Shiny Hunts Hub",
+        "shiny_hunt_create": "Start New Shiny Hunt",
+        "shiny_hunts_active": "Multi-Hunt Dashboard",
         "settings": "Settings & Sync",
     },
     "de": {
         "home": "Startseite & Ordner",
-        "dex_box": "PC-Box-Ansicht",
-        "pokemon_detail": "Pokémon-Details",
-        "shiny_hunts_active": "Multi-Hunt-Dashboard",
+        "dex_box": "PC-Box-Ansicht (30 Slots)",
+        "pokemon_detail": "Pokémon-Details & Matching Balls",
+        "shiny_hunts_overview": "Shiny Hunt Tracker",
         "ocr_scanner": "Live-OCR-Scanner",
         "tui": "Terminal UI (pkscope-tui)",
-        "more": "Weitere Ansichten (Box-Bearbeitung, Listenansicht, Dex-Erstellung, Shiny Hunts Hub, Einstellungen)",
-        "dex_edit": "Box-Bearbeitungsmodus",
+        "more": "Weitere Ansichten (Box-Bearbeitung, Boxen verwalten, Listenansicht, Dex-Erstellung, Neuer Hunt, Multi-Hunt, Einstellungen)",
+        "dex_edit": "Box-Bearbeitung & Auswahl",
+        "box_manage": "Boxen bearbeiten & Rastergröße",
         "dex_list": "Listenansicht",
         "dex_creation": "Dex-Erstellung & Filter",
-        "shiny_hunts_overview": "Shiny-Hunts-Übersicht",
+        "shiny_hunt_create": "Neuen Shiny Hunt starten",
+        "shiny_hunts_active": "Multi-Hunt-Dashboard",
         "settings": "Einstellungen & Sync",
     },
     "ja": {
         "home": "ホーム＆フォルダ",
-        "dex_box": "PCボックス表示",
-        "pokemon_detail": "ポケモン詳細",
-        "shiny_hunts_active": "マルチハント・ダッシュボード",
+        "dex_box": "PCボックス表示 (30枠)",
+        "pokemon_detail": "ポケモン詳細＆オシャボ",
+        "shiny_hunts_overview": "色違いハント・トラッカー",
         "ocr_scanner": "ライブOCRスキャナー",
         "tui": "ターミナルUI (pkscope-tui)",
-        "more": "その他の画面 (ボックス編集・リスト表示・図鑑作成・色違いハント・設定)",
-        "dex_edit": "ボックス編集モード",
+        "more": "その他の画面 (ボックス編集・ボックス設定・リスト・図鑑作成・ハント作成・マルチハント・設定)",
+        "dex_edit": "ボックス編集＆一括選択",
+        "box_manage": "ボックス管理＆グリッドサイズ",
         "dex_list": "リスト表示",
         "dex_creation": "図鑑作成＆フィルター",
-        "shiny_hunts_overview": "色違いハント一覧",
+        "shiny_hunt_create": "新規色違いハント作成",
+        "shiny_hunts_active": "マルチハント・ダッシュボード",
         "settings": "設定＆同期",
     },
     "fr": {
         "home": "Accueil & Dossiers",
-        "dex_box": "Vue Boîtes PC",
-        "pokemon_detail": "Détails du Pokémon",
-        "shiny_hunts_active": "Tableau Multi-Chasses",
+        "dex_box": "Vue Boîtes PC (30 emplacements)",
+        "pokemon_detail": "Détails & Poké Balls adaptées",
+        "shiny_hunts_overview": "Suivi des Chasses Shiny",
         "ocr_scanner": "Scanner OCR en direct",
         "tui": "Interface Terminal (pkscope-tui)",
-        "more": "Plus de vues (Édition Boîte, Liste, Création Dex, Hub Chasses Shiny, Paramètres)",
-        "dex_edit": "Mode Édition & Actions par lot",
+        "more": "Plus de vues (Édition Boîte, Gestion Boîtes, Liste, Création Dex, Nouvelle Chasse, Multi-Chasses, Paramètres)",
+        "dex_edit": "Édition & Sélection par lot",
+        "box_manage": "Gestion des Boîtes & Grille",
         "dex_list": "Vue Liste",
         "dex_creation": "Création de Dex & Filtres",
-        "shiny_hunts_overview": "Hub Chasses Shiny",
+        "shiny_hunt_create": "Nouvelle Chasse Shiny",
+        "shiny_hunts_active": "Tableau Multi-Chasses",
         "settings": "Paramètres & Sync",
     },
     "es": {
         "home": "Inicio y Carpetas",
-        "dex_box": "Vista de Cajas PC",
-        "pokemon_detail": "Detalles de Pokémon",
-        "shiny_hunts_active": "Panel Multicaza",
+        "dex_box": "Vista de Cajas PC (30 ranuras)",
+        "pokemon_detail": "Detalles y Poké Balls ideales",
+        "shiny_hunts_overview": "Rastreador de Cazas Shiny",
         "ocr_scanner": "Escáner OCR en vivo",
         "tui": "Interfaz Terminal (pkscope-tui)",
-        "more": "Más vistas (Edición de Caja, Lista, Creación de Dex, Centro Shiny, Ajustes)",
-        "dex_edit": "Edición de Caja y Lotes",
+        "more": "Más vistas (Edición de Caja, Gestión de Cajas, Lista, Crear Dex, Nueva Caza, Multicaza, Ajustes)",
+        "dex_edit": "Edición y Selección por lote",
+        "box_manage": "Gestión de Cajas y Cuadrícula",
         "dex_list": "Vista de Lista",
         "dex_creation": "Creación de Dex y Filtros",
-        "shiny_hunts_overview": "Centro de Cazas Shiny",
+        "shiny_hunt_create": "Nueva Caza Shiny",
+        "shiny_hunts_active": "Panel Multicaza",
         "settings": "Ajustes y Sincronización",
     },
     "it": {
         "home": "Home e Cartelle",
-        "dex_box": "Vista Box PC",
-        "pokemon_detail": "Dettagli Pokémon",
-        "shiny_hunts_active": "Dashboard Multi-Caccia",
+        "dex_box": "Vista Box PC (30 slot)",
+        "pokemon_detail": "Dettagli & Poké Ball abbinate",
+        "shiny_hunts_overview": "Tracker Caccia Shiny",
         "ocr_scanner": "Scanner OCR Live",
         "tui": "Interfaccia Terminale (pkscope-tui)",
-        "more": "Altre viste (Modifica Box, Lista, Creazione Dex, Hub Caccia Shiny, Impostazioni)",
-        "dex_edit": "Modifica Box e Azioni Batch",
+        "more": "Altre viste (Modifica Box, Gestione Box, Lista, Crea Dex, Nuova Caccia, Multi-Caccia, Impostazioni)",
+        "dex_edit": "Modifica Box & Selezione",
+        "box_manage": "Gestione Box & Griglia",
         "dex_list": "Vista Lista",
         "dex_creation": "Creazione Dex e Filtri",
-        "shiny_hunts_overview": "Hub Caccia Shiny",
+        "shiny_hunt_create": "Nuova Caccia Shiny",
+        "shiny_hunts_active": "Dashboard Multi-Caccia",
         "settings": "Impostazioni e Sincronizzazione",
     },
     "ko": {
         "home": "홈 & 폴더",
-        "dex_box": "PC 박스 보기",
-        "pokemon_detail": "포켓몬 상세 정보",
-        "shiny_hunts_active": "멀티 헌트 대시보드",
+        "dex_box": "PC 박스 보기 (30슬롯)",
+        "pokemon_detail": "포켓몬 상세 & 매칭 볼",
+        "shiny_hunts_overview": "이로치 헌트 트래커",
         "ocr_scanner": "실시간 OCR 스캐너",
         "tui": "터미널 UI (pkscope-tui)",
-        "more": "더 많은 화면 (박스 편집, 목록 보기, 도감 생성, 이로치 헌트, 설정)",
-        "dex_edit": "박스 편집 및 일괄 작업",
+        "more": "더 많은 화면 (박스 편집, 박스 관리, 목록 보기, 도감 생성, 새 헌트, 멀티 헌트, 설정)",
+        "dex_edit": "박스 편집 & 일괄 선택",
+        "box_manage": "박스 관리 & 그리드 크기",
         "dex_list": "목록 보기",
         "dex_creation": "도감 생성 및 필터",
-        "shiny_hunts_overview": "이로치 헌트 허브",
+        "shiny_hunt_create": "새 이로치 헌트 시작",
+        "shiny_hunts_active": "멀티 헌트 대시보드",
         "settings": "설정 및 동기화",
     },
     "zh-hans": {
         "home": "主页与文件夹",
-        "dex_box": "PC 盒视图",
-        "pokemon_detail": "宝可梦详情",
-        "shiny_hunts_active": "多开闪光狩猎面板",
+        "dex_box": "PC 盒视图 (30 格)",
+        "pokemon_detail": "宝可梦详情与匹配球",
+        "shiny_hunts_overview": "闪光狩猎追踪器",
         "ocr_scanner": "实时 OCR 扫描器",
         "tui": "终端界面 (pkscope-tui)",
-        "more": "更多视图（箱子编辑模式、列表视图、图鉴创建、闪光狩猎中心、设置）",
-        "dex_edit": "箱子编辑与批量操作",
+        "more": "更多视图（箱子编辑、箱子管理、列表视图、图鉴创建、新建狩猎、多开面板、设置）",
+        "dex_edit": "箱子编辑与批量选择",
+        "box_manage": "箱子管理与网格大小",
         "dex_list": "列表视图",
         "dex_creation": "图鉴创建与筛选",
-        "shiny_hunts_overview": "闪光狩猎中心",
+        "shiny_hunt_create": "新建闪光狩猎",
+        "shiny_hunts_active": "多开闪光狩猎面板",
         "settings": "设置与云同步",
     },
     "zh-hant": {
         "home": "主頁與資料夾",
-        "dex_box": "PC 盒檢視",
-        "pokemon_detail": "寶可夢詳情",
-        "shiny_hunts_active": "多開閃光狩獵面板",
+        "dex_box": "PC 盒檢視 (30 格)",
+        "pokemon_detail": "寶可夢詳情與配對球",
+        "shiny_hunts_overview": "閃光狩獵追蹤器",
         "ocr_scanner": "即時 OCR 掃描器",
         "tui": "終端機介面 (pkscope-tui)",
-        "more": "更多檢視（盒子編輯模式、清單檢視、圖鑑建立、閃光狩獵中心、設定）",
-        "dex_edit": "盒子編輯與批次操作",
+        "more": "更多檢視（盒子編輯、盒子管理、清單檢視、圖鑑建立、新增狩獵、多開面板、設定）",
+        "dex_edit": "盒子編輯與批次選取",
+        "box_manage": "盒子管理與網格大小",
         "dex_list": "清單檢視",
         "dex_creation": "圖鑑建立與篩選",
-        "shiny_hunts_overview": "閃光狩獵中心",
+        "shiny_hunt_create": "新增閃光狩獵",
+        "shiny_hunts_active": "多開閃光狩獵面板",
         "settings": "設定與雲端同步",
     },
     "pt": {
         "home": "Início e Pastas",
-        "dex_box": "Visão de Caixas PC",
-        "pokemon_detail": "Detalhes do Pokémon",
-        "shiny_hunts_active": "Painel Multi-Caça",
+        "dex_box": "Visão de Caixas PC (30 slots)",
+        "pokemon_detail": "Detalhes & Poké Bolas combinando",
+        "shiny_hunts_overview": "Rastreador de Caças Shiny",
         "ocr_scanner": "Scanner OCR ao Vivo",
         "tui": "Interface de Terminal (pkscope-tui)",
-        "more": "Mais telas (Edição de Caixa, Lista, Criação de Dex, Hub Shiny, Configurações)",
-        "dex_edit": "Edição de Caixa e Lote",
+        "more": "Mais telas (Edição de Caixa, Gerenciar Caixas, Lista, Criar Dex, Nova Caça, Multi-Caça, Configurações)",
+        "dex_edit": "Edição e Seleção em Lote",
+        "box_manage": "Gerenciar Caixas & Grade",
         "dex_list": "Visão em Lista",
         "dex_creation": "Criação de Dex e Filtros",
-        "shiny_hunts_overview": "Hub de Caças Shiny",
+        "shiny_hunt_create": "Iniciar Nova Caça Shiny",
+        "shiny_hunts_active": "Painel Multi-Caça",
         "settings": "Configurações e Sync",
     },
     "nl": {
         "home": "Home & Mappen",
-        "dex_box": "PC-Boxweergave",
-        "pokemon_detail": "Pokémon-details",
-        "shiny_hunts_active": "Multi-Hunt-dashboard",
+        "dex_box": "PC-Boxweergave (30 vakken)",
+        "pokemon_detail": "Pokémon-details & Matching Balls",
+        "shiny_hunts_overview": "Shiny Hunt Tracker",
         "ocr_scanner": "Live OCR-scanner",
         "tui": "Terminal-UI (pkscope-tui)",
-        "more": "Meer weergaven (Box bewerken, Lijstweergave, Dex maken, Shiny Hunts Hub, Instellingen)",
-        "dex_edit": "Box bewerken & batchacties",
+        "more": "Meer weergaven (Box bewerken, Boxbeheer, Lijst, Dex maken, Nieuwe Hunt, Multi-Hunt, Instellingen)",
+        "dex_edit": "Box bewerken & selectie",
+        "box_manage": "Boxbeheer & rastergrootte",
         "dex_list": "Lijstweergave",
         "dex_creation": "Dex maken & filters",
-        "shiny_hunts_overview": "Shiny Hunts Hub",
+        "shiny_hunt_create": "Nieuwe Shiny Hunt starten",
+        "shiny_hunts_active": "Multi-Hunt-dashboard",
         "settings": "Instellingen & Sync",
     },
     "pl": {
         "home": "Ekran główny i foldery",
-        "dex_box": "Widok boksów PC",
-        "pokemon_detail": "Szczegóły Pokémona",
-        "shiny_hunts_active": "Panel wielu polowań",
+        "dex_box": "Widok boksów PC (30 miejsc)",
+        "pokemon_detail": "Szczegóły i pasujące Poké Balle",
+        "shiny_hunts_overview": "Tracker polowań Shiny",
         "ocr_scanner": "Skaner OCR na żywo",
         "tui": "Interfejs terminala (pkscope-tui)",
-        "more": "Więcej widoków (Edycja boksu, Lista, Tworzenie Dexa, Centrum Shiny, Ustawienia)",
-        "dex_edit": "Edycja boksu i akcje grupowe",
+        "more": "Więcej widoków (Edycja boksu, Zarządzanie boksami, Lista, Tworzenie Dexa, Nowe polowanie, Multi-Hunt, Ustawienia)",
+        "dex_edit": "Edycja boksu i zaznaczanie",
+        "box_manage": "Zarządzanie boksami i siatka",
         "dex_list": "Widok listy",
         "dex_creation": "Tworzenie Dexa i filtry",
-        "shiny_hunts_overview": "Centrum polowań Shiny",
+        "shiny_hunt_create": "Rozpocznij nowe polowanie Shiny",
+        "shiny_hunts_active": "Panel wielu polowań",
         "settings": "Ustawienia i synchronizacja",
     },
     "ru": {
         "home": "Главная и папки",
-        "dex_box": "ПК-боксы",
-        "pokemon_detail": "Детали Покемона",
-        "shiny_hunts_active": "Мульти-хант панель",
+        "dex_box": "ПК-боксы (30 ячеек)",
+        "pokemon_detail": "Детали Покемона и подбор болов",
+        "shiny_hunts_overview": "Трекер шайни-охоты",
         "ocr_scanner": "OCR-сканер в реальном времени",
         "tui": "Терминальный интерфейс (pkscope-tui)",
-        "more": "Ещё экраны (Редактирование бокса, Список, Создание декса, Шайни-охота, Настройки)",
-        "dex_edit": "Редактирование бокса",
+        "more": "Ещё экраны (Редактирование бокса, Настройка боксов, Список, Создание декса, Новая охота, Мульти-хант, Настройки)",
+        "dex_edit": "Редактирование и выделение бокса",
+        "box_manage": "Управление боксами и сетка",
         "dex_list": "Список",
         "dex_creation": "Создание декса и фильтры",
-        "shiny_hunts_overview": "Центр шайни-охоты",
+        "shiny_hunt_create": "Начать новую шайни-охоту",
+        "shiny_hunts_active": "Мульти-хант панель",
         "settings": "Настройки и синхронизация",
     },
 }
@@ -332,73 +362,6 @@ def _find_font(candidates: list[str], size: int) -> ImageFont.FreeTypeFont | Ima
             except OSError:
                 continue
     return ImageFont.load_default()
-
-
-def generate_ocr_encounter_preview() -> None:
-    """Create a realistic static game encounter frame with Rayquaza for OCR screenshot."""
-    OCR_PREVIEW_PATH.parent.mkdir(parents=True, exist_ok=True)
-    w, h = 960, 540
-    img = Image.new("RGBA", (w, h), (10, 16, 28, 255))
-    draw = ImageDraw.Draw(img)
-
-    # Sky Pillar night gradient bands
-    for y in range(h):
-        t = y / h
-        r = int(12 + 22 * (1.0 - t))
-        g = int(20 + 44 * t)
-        b = int(38 + 42 * t)
-        draw.line([(0, y), (w, y)], fill=(r, g, b, 255))
-
-    # Subtle glowing horizon aura behind wild Pokémon
-    for radius, alpha in [(185, 18), (135, 32), (90, 55)]:
-        overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-        odraw = ImageDraw.Draw(overlay)
-        cx, cy = 620, 230
-        odraw.ellipse(
-            [cx - radius, cy - int(radius * 0.65), cx + radius, cy + int(radius * 0.65)],
-            fill=(46, 204, 113, alpha),
-        )
-        img = Image.alpha_composite(img, overlay)
-    draw = ImageDraw.Draw(img)
-
-    # Floating stone pedestal
-    draw.ellipse([440, 315, 800, 385], fill=(30, 44, 62, 220), outline=(92, 168, 130, 180), width=3)
-
-    # Rayquaza artwork (or fallback shape)
-    rayquaza_art = SPRITE_CACHE_DIR / "pokemon" / "other" / "official-artwork" / "384.png"
-    if not rayquaza_art.exists():
-        rayquaza_art = SPRITE_CACHE_DIR / "pokemon" / "384.png"
-    if rayquaza_art.exists():
-        sprite = Image.open(rayquaza_art).convert("RGBA")
-        sprite.thumbnail((320, 320), Image.Resampling.LANCZOS)
-        sx = 620 - sprite.width // 2
-        sy = 200 - sprite.height // 2
-        img.alpha_composite(sprite, (sx, sy))
-    draw = ImageDraw.Draw(img)
-
-    font_title = _find_font(
-        [r"C:\Windows\Fonts\segoeuib.ttf", r"C:\Windows\Fonts\CascadiaMono.ttf"],
-        size=28,
-    )
-    font_sub = _find_font(
-        [r"C:\Windows\Fonts\segoeui.ttf", r"C:\Windows\Fonts\CascadiaMono.ttf"],
-        size=22,
-    )
-
-    # Enemy HP / Name Banner (matches standard handheld encounter HUD)
-    draw.rounded_rectangle([42, 42, 460, 148], radius=14, fill=(18, 25, 38, 235), outline=(88, 214, 141, 220), width=2)
-    draw.text((66, 58), "RAYQUAZA", font=font_title, fill=(244, 248, 255, 255))
-    draw.text((346, 62), "Lv.70", font=font_sub, fill=(255, 214, 102, 255))
-    draw.text((66, 102), "HP", font=font_sub, fill=(255, 195, 77, 255))
-    draw.rounded_rectangle([112, 108, 434, 128], radius=8, fill=(38, 48, 66, 255))
-    draw.rounded_rectangle([114, 110, 426, 126], radius=6, fill=(46, 204, 113, 255))
-
-    # Bottom Encounter Dialog Box
-    draw.rounded_rectangle([32, 412, 928, 512], radius=16, fill=(14, 20, 32, 240), outline=(120, 144, 180, 210), width=3)
-    draw.text((64, 444), "Wild RAYQUAZA appeared!", font=font_title, fill=(245, 248, 255, 255))
-
-    img.convert("RGB").save(OCR_PREVIEW_PATH, "PNG")
-    print(f"[cache] Generated OCR encounter preview: {OCR_PREVIEW_PATH.relative_to(REPO_ROOT)}")
 
 
 def _hex_to_rgb(hex_str: str, fallback: tuple[int, int, int]) -> tuple[int, int, int]:
@@ -532,7 +495,28 @@ def render_tui_json_to_webp(json_path: Path, out_webp: Path, lang_slug: str) -> 
             draw.text((x0, ty), ch, font=fnt, fill=fg)
 
     out_webp.parent.mkdir(parents=True, exist_ok=True)
-    img.save(out_webp, "WEBP", quality=88, method=6)
+    _save_webp_atomic(img, out_webp, quality=88)
+
+
+def _save_webp_atomic(img: Image.Image, dest_path: Path, quality: int = 85) -> None:
+    """Save a WebP image via a temporary sibling file + replace to avoid Windows lock errors."""
+    dest_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = dest_path.with_name(f".{dest_path.stem}.{os.getpid()}.tmp.webp")
+    for attempt in range(5):
+        try:
+            with open(tmp_path, "wb") as f:
+                img.save(f, format="WEBP", quality=quality, method=6)
+            os.replace(tmp_path, dest_path)
+            return
+        except OSError:
+            if tmp_path.exists():
+                try:
+                    tmp_path.unlink()
+                except OSError:
+                    pass
+            if attempt == 4:
+                raise
+            time.sleep(0.15)
 
 
 def run_tui_screenshot_frames(langs: list[str]) -> None:
@@ -572,7 +556,7 @@ def convert_outputs_to_webp(langs: list[str]) -> None:
         for png_path in sorted(raw_dir.glob("*.png")):
             webp_path = dest_dir / f"{png_path.stem}.webp"
             with Image.open(png_path) as im:
-                im.save(webp_path, "WEBP", quality=85, method=6)
+                _save_webp_atomic(im, webp_path, quality=85)
 
         tui_json = raw_dir / "tui.json"
         if tui_json.exists():
@@ -583,35 +567,20 @@ def convert_outputs_to_webp(langs: list[str]) -> None:
 
 def _render_gallery_block(slug: str, base_rel: str) -> str:
     labels = GALLERY_TITLES.get(slug, GALLERY_TITLES["en"])
-    primary_keys = [
-        "home",
-        "dex_box",
-        "pokemon_detail",
-        "shiny_hunts_active",
-        "ocr_scanner",
-        "tui",
-    ]
-    secondary_keys = [
-        "dex_edit",
-        "dex_list",
-        "dex_creation",
-        "shiny_hunts_overview",
-        "settings",
-    ]
 
     lines: list[str] = [SCREENSHOT_MARKER_START]
     lines.append("")
-    # 2-column GitHub markdown table for clean side-by-side preview
+    # 2-column GitHub markdown table for primary views
     lines.append(f"| {labels['home']} | {labels['dex_box']} |")
     lines.append("| :---: | :---: |")
     lines.append(
         f"| ![{labels['home']}]({base_rel}/home.webp) | ![{labels['dex_box']}]({base_rel}/dex_box.webp) |"
     )
     lines.append("")
-    lines.append(f"| {labels['pokemon_detail']} | {labels['shiny_hunts_active']} |")
+    lines.append(f"| {labels['pokemon_detail']} | {labels['shiny_hunts_overview']} |")
     lines.append("| :---: | :---: |")
     lines.append(
-        f"| ![{labels['pokemon_detail']}]({base_rel}/pokemon_detail.webp) | ![{labels['shiny_hunts_active']}]({base_rel}/shiny_hunts_active.webp) |"
+        f"| ![{labels['pokemon_detail']}]({base_rel}/pokemon_detail.webp) | ![{labels['shiny_hunts_overview']}]({base_rel}/shiny_hunts_overview.webp) |"
     )
     lines.append("")
     lines.append(f"| {labels['ocr_scanner']} | {labels['tui']} |")
@@ -623,16 +592,22 @@ def _render_gallery_block(slug: str, base_rel: str) -> str:
     lines.append("<details>")
     lines.append(f"<summary>{labels['more']}</summary>")
     lines.append("")
-    lines.append(f"| {labels['dex_edit']} | {labels['dex_list']} |")
+    lines.append(f"| {labels['dex_edit']} | {labels['box_manage']} |")
     lines.append("| :---: | :---: |")
     lines.append(
-        f"| ![{labels['dex_edit']}]({base_rel}/dex_edit.webp) | ![{labels['dex_list']}]({base_rel}/dex_list.webp) |"
+        f"| ![{labels['dex_edit']}]({base_rel}/dex_edit.webp) | ![{labels['box_manage']}]({base_rel}/box_manage.webp) |"
     )
     lines.append("")
-    lines.append(f"| {labels['dex_creation']} | {labels['shiny_hunts_overview']} |")
+    lines.append(f"| {labels['dex_list']} | {labels['dex_creation']} |")
     lines.append("| :---: | :---: |")
     lines.append(
-        f"| ![{labels['dex_creation']}]({base_rel}/dex_creation.webp) | ![{labels['shiny_hunts_overview']}]({base_rel}/shiny_hunts_overview.webp) |"
+        f"| ![{labels['dex_list']}]({base_rel}/dex_list.webp) | ![{labels['dex_creation']}]({base_rel}/dex_creation.webp) |"
+    )
+    lines.append("")
+    lines.append(f"| {labels['shiny_hunt_create']} | {labels['shiny_hunts_active']} |")
+    lines.append("| :---: | :---: |")
+    lines.append(
+        f"| ![{labels['shiny_hunt_create']}]({base_rel}/shiny_hunt_create.webp) | ![{labels['shiny_hunts_active']}]({base_rel}/shiny_hunts_active.webp) |"
     )
     lines.append("")
     lines.append(f"| {labels['settings']} |")
@@ -730,7 +705,6 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.skip_cache:
         ensure_sprite_cache()
-        generate_ocr_encounter_preview()
 
     if not args.skip_tui:
         run_tui_screenshot_frames(langs)

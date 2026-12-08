@@ -1,6 +1,6 @@
 # 🟣 PKScope
 
-> **Languages:** [🇩🇪 Deutsch](locales/README.de.md) | **[🇬🇧 English](README.md)** | [🇫🇷 Français](locales/README.fr.md) | [🇪🇸 Español](locales/README.es.md) | [🇮🇹 Italiano](locales/README.it.md) | [🇯🇵 日本語](locales/README.ja.md) | [🇰🇷 한국어](locales/README.ko.md) | [🇨🇳 简体中文](locales/README.zh-hans.md) | [🇹🇼 繁體中文](locales/README.zh-hant.md) | [🇵🇹 Português](locales/README.pt.md) | [🇳🇱 Nederlands](locales/README.nl.md) | [🇵🇱 Polski](locales/README.pl.md) | [🇷🇺 Русский](locales/README.ru.md)
+> **Languages / Sprachen:** [🇩🇪 Deutsch](locales/README.de.md) | **[🇬🇧 English](README.md)** | [🇫🇷 Français](locales/README.fr.md) | [🇪🇸 Español](locales/README.es.md) | [🇮🇹 Italiano](locales/README.it.md) | [🇯🇵 日本語](locales/README.ja.md) | [🇰🇷 한국어](locales/README.ko.md) | [🇨🇳 简体中文](locales/README.zh-hans.md) | [🇹🇼 繁體中文](locales/README.zh-hant.md) | [🇵🇹 Português](locales/README.pt.md) | [🇳🇱 Nederlands](locales/README.nl.md) | [🇵🇱 Polski](locales/README.pl.md) | [🇷🇺 Русский](locales/README.ru.md)
 
 **PKScope** (formerly *PokéVault*) is an offline-first Pokédex, Living Dex, and Shiny Hunt tracker built with Flutter and Dart for Android, Windows, Linux, and Web, alongside a native CLI and Terminal UI.
 
@@ -12,42 +12,46 @@
 
 ## ✨ Features
 
-* **Pokédex & Living Dex Management:** Maintain multiple Pokédexes organized in nested folders for any game, region, generation, or custom challenge.
-* **Form & Historical Type Tracking:** Track regional variants, Mega Evolutions, Gigantamax, gender differences, and special forms (Unown, Vivillon, Alcremie, etc.), with generation-accurate historical types in older regional Dexes.
-* **PC Box & List Views:** Organize Pokémon in a 30-slot PC Box grid or a searchable List View with drag-and-drop custom box editing and batch selection.
-* **Shiny Hunts & Method Guides:** Track simultaneous hunts on a multi-hunt dashboard with encounter counters, real-time odds calculation, phase logging, AFK-aware timers, generation/edition-filtered methods, and step-by-step hunting guides.
-* **Calculators & Share Cards:** Compute cross-generation catch rates (including *Legends: Arceus* and *Legends: Z-A*), multi-step Shiny breeding chains with Ditto/Baby paths, legal Poké Ball recommendations, and exportable high-resolution Dex Completion Cards.
-* **Live Game Tracking (OCR & Emulator Lua):** Track encounters and catches automatically using the Desktop Window OCR tracker, the Mobile Camera OCR scanner (fullscreen, split-screen, and PiP), or emulator Lua scripts.
-* **CLI, Terminal UI & Local Live-API:** Control Pokédexes and hunts from the terminal via `pkscope` (with `--json`, REPL `shell`, and XLSX workbook export) or `pkscope-tui` (4 visual styles, mouse support, optional pixel sprites, and 13 languages). Connects live to the running desktop GUI over an authenticated REST/WebSocket API or directly via SQLite WAL when offline.
-* **Offline-First Storage & Cloud Sync:** Runs 100% locally on `pokedex.sqlite` and `user_data.sqlite` with incremental OTA database updates, full SQLite/JSON/selective Dex backup & recovery, and optional Google Drive sync using field-level patch merging.
-* **13 UI Languages & Custom Themes:** Translated into 13 UI languages with an independent Pokémon species language selector (across 9 official franchise languages) and customizable Light/Dark color themes.
+* **Pokédex & Living Dex Management:** Multi-Dex organization inside nested folders for individual games, regions, generations, or custom challenges.
+* **Form & Historical Type Tracking:** Support for regional variants, Mega Evolutions, Gigantamax, gender differences, and special forms (Unown, Vivillon, Alcremie, etc.), including generation-accurate historical types in older regional Dexes.
+* **PC Box & List Views:** Interactive 30-slot PC Box grid and searchable List View with drag-and-drop custom box editing and batch selection.
+* **Shiny Hunts & Method Guides:** Multi-hunt dashboard with encounter counters, real-time odds calculation, phase logging, AFK-aware timers, generation/edition-filtered methods, and step-by-step hunting guides.
+* **Calculators & Share Cards:** Cross-generation catch rate calculator (including *Legends: Arceus* and *Legends: Z-A*), multi-step Shiny breeding chains with Ditto/Baby paths, legal Poké Ball recommendations, and high-resolution Dex Completion Share Cards.
+* **Live Game Tracking (OCR & Emulator Lua):** Automatic encounter and catch detection via Desktop Window OCR, the Mobile Camera OCR scanner (fullscreen, split-screen, and PiP), and emulator Lua scripts.
+* **CLI, Terminal UI & Local Live-API:** Full terminal automation via `pkscope` (`--json`, REPL `shell`, XLSX workbook export) and `pkscope-tui` (4 visual styles, mouse support, optional pixel sprites, and 13 languages), connected either live over an authenticated REST/WebSocket API or directly to SQLite WAL when offline.
+* **Offline-First Storage & Cloud Sync:** Local storage in `pokedex.sqlite` and `user_data.sqlite` with incremental OTA database updates, full SQLite/JSON/selective Dex backup & recovery, and optional Google Drive sync using field-level patch merging.
+* **13 UI Languages & Custom Themes:** Complete localization in 13 UI languages, an independent Pokémon species language selector across 9 official franchise languages, and customizable Light/Dark color themes.
 
 ## 📸 Screenshots
 
 <!-- PKSCOPE:SCREENSHOTS:START -->
 
-| Home & Folders | PC Box View |
+| Home & Nested Folders | PC Box View (30 Slots) |
 | :---: | :---: |
-| ![Home & Folders](docs/screenshots/en/home.webp) | ![PC Box View](docs/screenshots/en/dex_box.webp) |
+| ![Home & Nested Folders](docs/screenshots/en/home.webp) | ![PC Box View (30 Slots)](docs/screenshots/en/dex_box.webp) |
 
-| Pokémon Details | Multi-Hunt Dashboard |
+| Pokémon Details & Matching Balls | Shiny Hunt Tracker |
 | :---: | :---: |
-| ![Pokémon Details](docs/screenshots/en/pokemon_detail.webp) | ![Multi-Hunt Dashboard](docs/screenshots/en/shiny_hunts_active.webp) |
+| ![Pokémon Details & Matching Balls](docs/screenshots/en/pokemon_detail.webp) | ![Shiny Hunt Tracker](docs/screenshots/en/shiny_hunts_overview.webp) |
 
 | Live OCR Scanner | Terminal UI (pkscope-tui) |
 | :---: | :---: |
 | ![Live OCR Scanner](docs/screenshots/en/ocr_scanner.webp) | ![Terminal UI (pkscope-tui)](docs/screenshots/en/tui.webp) |
 
 <details>
-<summary>More views (Box Edit Mode, List View, Dex Creation, Shiny Hunts Hub, Settings)</summary>
+<summary>More views (Box Edit, Box Management, List View, Dex Creation, New Shiny Hunt, Multi-Hunt, Settings)</summary>
 
-| Box Edit & Batch Actions | List View |
+| Box Edit & Batch Selection | Box Management & Grid Size |
 | :---: | :---: |
-| ![Box Edit & Batch Actions](docs/screenshots/en/dex_edit.webp) | ![List View](docs/screenshots/en/dex_list.webp) |
+| ![Box Edit & Batch Selection](docs/screenshots/en/dex_edit.webp) | ![Box Management & Grid Size](docs/screenshots/en/box_manage.webp) |
 
-| Dex Creation & Filters | Shiny Hunts Hub |
+| List View | Dex Creation & Filters |
 | :---: | :---: |
-| ![Dex Creation & Filters](docs/screenshots/en/dex_creation.webp) | ![Shiny Hunts Hub](docs/screenshots/en/shiny_hunts_overview.webp) |
+| ![List View](docs/screenshots/en/dex_list.webp) | ![Dex Creation & Filters](docs/screenshots/en/dex_creation.webp) |
+
+| Start New Shiny Hunt | Multi-Hunt Dashboard |
+| :---: | :---: |
+| ![Start New Shiny Hunt](docs/screenshots/en/shiny_hunt_create.webp) | ![Multi-Hunt Dashboard](docs/screenshots/en/shiny_hunts_active.webp) |
 
 | Settings & Sync |
 | :---: |
@@ -59,14 +63,6 @@
 
 > Screenshots can be regenerated in all 13 languages using `python tool/generate_screenshots.py`.
 
-## 🔄 Migration Note (PokéVault → PKScope)
-
-With the rename from **PokéVault** to **PKScope**, the Android package ID moved to `com.raptorclash.pkscope` (and `com.raptorclash.pkscope.dev` for side-by-side dev builds). Because Android treats a new application ID as a separate app:
-
-1. PKScope installs cleanly alongside older PokéVault releases without overwriting existing data.
-2. To transfer local data manually, create a SQLite or JSON backup in PokéVault Settings and restore it inside PKScope.
-3. Google Drive Cloud Sync continues using `pokevault_sync.json`, so existing cloud backups remain compatible across versions.
-
 ## 🚀 Getting Started
 
 ### Prerequisites
@@ -75,22 +71,21 @@ With the rename from **PokéVault** to **PKScope**, the Android package ID moved
 * Python 3.10+ (for database generation, translation, and screenshot scripts)
 
 ### Setup
-1. Clone the repository:
+1. Repository clone:
    ```bash
    git clone https://github.com/RaptorClash/pkscope.git
    cd pkscope
    ```
-2. Install Dart & Flutter workspace dependencies:
+2. Dependency installation:
    ```bash
    flutter pub get
    ```
-3. *(Optional)* Rebuild the bundled `assets/db/pokedex.sqlite` reference database:
+3. *(Optional)* Bundled `assets/db/pokedex.sqlite` reference database rebuild (`--skip-download` reuses existing local web dumps):
    ```bash
    python update_data.py
    python tool/data_pipeline/run_pipeline.py
    ```
-   *(Pass `--skip-download` if local web dumps are already present.)*
-4. Run the app:
+4. App launch:
    ```bash
    flutter run
    ```
@@ -130,7 +125,7 @@ dart compile exe packages/pkscope_tui/bin/pkscope_tui.dart -o pkscope-tui.exe
 * [Developer & Release Tools (`tool/README.md`)](tool/README.md): Version bumping (`bump_version.py`), translation sync (`translate_all.py`), and screenshot automation (`generate_screenshots.py`).
 
 ## 🤝 Contributing
-Missing encounter locations, wrong historical types, or Matching Ball fixes are always welcome via Issues or Pull Requests. For code changes, please follow the repository workflow in [`AGENTS.md`](AGENTS.md) and ensure `flutter test` and `flutter analyze` pass without warnings.
+Missing encounter locations, historical type fixes, and Matching Ball corrections are welcome via Issues or Pull Requests. Code contributions follow the workflow in [`AGENTS.md`](AGENTS.md) with passing `flutter test` and `flutter analyze` checks.
 
 ## 🙏 Credits & Data Sources
 * [PokéAPI](https://pokeapi.co/): Base Pokémon data, species names, forms, and artwork assets.

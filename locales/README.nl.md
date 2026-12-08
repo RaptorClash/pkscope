@@ -12,42 +12,46 @@
 
 ## ✨ Kenmerken
 
-* **Pokédex- en Living Dex-beheer:** Beheer meerdere Pokédexen, geordend in geneste mappen voor elk spel, regio, generatie of aangepaste uitdaging.
-* **Vorm- en historisch type-tracking:** Volg regionale varianten, mega-evoluties, Gigantamax, genderverschillen en speciale vormen (Unown, Vivillon, Alcremie, enz.), met generatie-nauwkeurige historische typen in oudere regionale Dexes.
-* **PC Box & Lijstweergaven:** Organiseer Pokémon in een PC Box-raster met 30 slots of een doorzoekbare Lijstweergave met aangepaste boxbewerking via slepen en neerzetten en batchselectie.
-* **Shiny Hunts & Method Guides:** Volg gelijktijdige jachten op een multi-hunt-dashboard met ontmoetingstellers, real-time oddsberekening, faseregistratie, AFK-bewuste timers, op generatie/editie gefilterde methoden en stapsgewijze jacht gidsen.
-* **Rekenmachines en deelkaarten:** Bereken de vangstpercentages van verschillende generaties (inclusief *Legends: Arceus* en *Legends: Z-A*), uit meerdere stappen bestaande glanzende voortplantingsketens met Ditto/Baby-paden, wettelijke Poké Ball-aanbevelingen en exporteerbare Dex Completion Cards met hoge resolutie.
-* **Live Game Tracking (OCR & Emulator Lua):** Houd ontmoetingen en vangsten automatisch bij via het bureaublad Window OCR-tracker, de Mobile Camera OCR-scanner (volledig scherm, gesplitst scherm en PiP) of Lua-scripts emulator.
-* **CLI, Terminal UI & Local Live-API:** Beheer Pokédexes en hunts vanaf de terminal via `pkscope` (met `--json`, REPL `shell` en XLSX-werkmapexport) of `pkscope-tui` (4 visuele stijlen, muisondersteuning, optionele pixel sprites en 13 talen). Maakt live verbinding met de actieve desktop-GUI via een geverifieerde REST/WebSocket API of rechtstreeks via SQLite WAL wanneer offline.
-* **Offline-First opslag en cloudsynchronisatie:** Draait 100% lokaal op `pokedex.sqlite` en `user_data.sqlite` met incrementele OTA-database-updates, volledige SQLite/JSON/selectieve Dex-back-up en -herstel en optionele Google Drive-synchronisatie met behulp van patch op veldniveau samenvoegen.
-* **13 UI-talen en aangepaste thema's:** Vertaald in 13 UI-talen met een onafhankelijke taalkiezer voor Pokémon-soorten (in 9 officiële franchisetalen) en aanpasbare lichte/donkere kleurthema's.
+* **Pokédex en Living Dex Management:** Multi-Dex-organisatie in geneste mappen voor individuele games, regio's, generaties of aangepaste uitdagingen.
+* **Formulier en historisch type volgen:** Ondersteuning voor regionale varianten, Mega Evolutions, Gigantamax, genderverschillen en speciale vormen (Unown, Vivillon, Alcremie, etc.), inclusief generatie-nauwkeurige historische typen in oudere regionale Dexes.
+* **PC Box & Lijstweergaven:** Interactief PC Box-raster met 30 slots en doorzoekbare Lijstweergave met aangepaste boxbewerking via slepen en neerzetten en batchselectie.
+* **Shiny Hunts & Methodegidsen:** Multi-hunt-dashboard met ontmoetingstellers, real-time oddsberekening, faseregistratie, AFK-bewuste timers, op generatie/editie gefilterde methoden en stap-voor-stap jachtgidsen.
+* **Rekenmachines en delen Kaarten:** Vangsnelheidscalculator voor meerdere generaties (inclusief *Legends: Arceus* en *Legends: Z-A*), glanzende broedketens met meerdere stappen met Ditto/Baby-paden, wettelijke Poké Ball-aanbevelingen en Dex Completion Share-kaarten met hoge resolutie.
+* **Live Game Tracking (OCR & Emulator Lua):** Automatische detectie van ontmoetingen en vangsten via OCR in het bureaubladvenster, de OCR-scanner voor mobiele camera's (volledig scherm, gesplitst scherm en PiP) en emulator Lua-scripts.
+* **CLI, Terminal UI & Local Live-API:** Volledige terminalautomatisering via `pkscope` (`--json`, REPL `shell`, XLSX-werkmapexport) en `pkscope-tui` (4 visuele stijlen, muisondersteuning, optionele pixelsprites en 13 talen), live verbonden via een geverifieerde REST/WebSocket API of rechtstreeks met SQLite WAL wanneer offline.
+* **Offline-First opslag en cloudsynchronisatie:** Lokale opslag in `pokedex.sqlite` en `user_data.sqlite` met incrementele OTA-database-updates, volledige SQLite/JSON/selectieve Dex-back-up en -herstel, en optionele Google Drive-synchronisatie met behulp van patch-samenvoeging op veldniveau.
+* **13 UI-talen en aangepaste thema's:** Volledige lokalisatie in 13 UI-talen, een onafhankelijke taalkiezer voor Pokémon-soorten in 9 officiële franchisetalen en aanpasbare licht-/donkere kleurthema's.
 
 ## 📸 Schermafbeeldingen
 
 <!-- PKSCOPE:SCREENSHOTS:START -->
 
-| Home & Mappen | PC-Boxweergave |
+| Home & Mappen | PC-Boxweergave (30 vakken) |
 | :---: | :---: |
-| ![Home & Mappen](../docs/screenshots/nl/home.webp) | ![PC-Boxweergave](../docs/screenshots/nl/dex_box.webp) |
+| ![Home & Mappen](../docs/screenshots/nl/home.webp) | ![PC-Boxweergave (30 vakken)](../docs/screenshots/nl/dex_box.webp) |
 
-| Pokémon-details | Multi-Hunt-dashboard |
+| Pokémon-details & Matching Balls | Shiny Hunt Tracker |
 | :---: | :---: |
-| ![Pokémon-details](../docs/screenshots/nl/pokemon_detail.webp) | ![Multi-Hunt-dashboard](../docs/screenshots/nl/shiny_hunts_active.webp) |
+| ![Pokémon-details & Matching Balls](../docs/screenshots/nl/pokemon_detail.webp) | ![Shiny Hunt Tracker](../docs/screenshots/nl/shiny_hunts_overview.webp) |
 
 | Live OCR-scanner | Terminal-UI (pkscope-tui) |
 | :---: | :---: |
 | ![Live OCR-scanner](../docs/screenshots/nl/ocr_scanner.webp) | ![Terminal-UI (pkscope-tui)](../docs/screenshots/nl/tui.webp) |
 
 <details>
-<summary>Meer weergaven (Box bewerken, Lijstweergave, Dex maken, Shiny Hunts Hub, Instellingen)</summary>
+<summary>Meer weergaven (Box bewerken, Boxbeheer, Lijst, Dex maken, Nieuwe Hunt, Multi-Hunt, Instellingen)</summary>
 
-| Box bewerken & batchacties | Lijstweergave |
+| Box bewerken & selectie | Boxbeheer & rastergrootte |
 | :---: | :---: |
-| ![Box bewerken & batchacties](../docs/screenshots/nl/dex_edit.webp) | ![Lijstweergave](../docs/screenshots/nl/dex_list.webp) |
+| ![Box bewerken & selectie](../docs/screenshots/nl/dex_edit.webp) | ![Boxbeheer & rastergrootte](../docs/screenshots/nl/box_manage.webp) |
 
-| Dex maken & filters | Shiny Hunts Hub |
+| Lijstweergave | Dex maken & filters |
 | :---: | :---: |
-| ![Dex maken & filters](../docs/screenshots/nl/dex_creation.webp) | ![Shiny Hunts Hub](../docs/screenshots/nl/shiny_hunts_overview.webp) |
+| ![Lijstweergave](../docs/screenshots/nl/dex_list.webp) | ![Dex maken & filters](../docs/screenshots/nl/dex_creation.webp) |
+
+| Nieuwe Shiny Hunt starten | Multi-Hunt-dashboard |
+| :---: | :---: |
+| ![Nieuwe Shiny Hunt starten](../docs/screenshots/nl/shiny_hunt_create.webp) | ![Multi-Hunt-dashboard](../docs/screenshots/nl/shiny_hunts_active.webp) |
 
 | Instellingen & Sync |
 | :---: |
@@ -59,14 +63,6 @@
 
 > Screenshots kunnen in alle 13 talen opnieuw worden gegenereerd met `python tool/generate_screenshots.py`.
 
-## 🔄 Migratienotitie (PokéVault → PKScope)
-
-Met de hernoeming van **PokéVault** naar **PKScope** is de Android-pakket-ID verplaatst naar `com.raptorclash.pkscope` (en `com.raptorclash.pkscope.dev` voor side-by-side ontwikkelaarsbuilds). Omdat Android een nieuwe applicatie-ID als een aparte app behandelt:
-
-1. PKScope wordt netjes naast oudere PokéVault-releases geïnstalleerd zonder bestaande gegevens te overschrijven.
-2. Om lokale gegevens handmatig over te dragen, maakt u een SQLite- of JSON-back-up in PokéVault-instellingen en herstelt u deze in PKscope.
-3. Google Drive Cloud Sync blijft `pokevault_sync.json` gebruiken, dus bestaande cloudback-ups blijven compatibel tussen versies.
-
 ## 🚀 Aan de slag
 
 ### Vereisten
@@ -74,24 +70,23 @@ Met de hernoeming van **PokéVault** naar **PKScope** is de Android-pakket-ID ve
 * Dart SDK (gebundeld met Flutter)
 * Python 3.10+ (voor databasegeneratie, vertaling en screenshotscripts)
 
-### Instelling
-1. Kloon de repository:
- ```bash
+### Installatie
+1. Repository klonen:
+   ```bash
    git clone https://github.com/RaptorClash/pkscope.git
    cd pkscope
    ```
-2. Installeer de afhankelijkheden van de Dart & Flutter-werkruimte:
- ```bash
+2. Afhankelijkheden installeren:
+   ```bash
    flutter pub get
    ```
-3. *(Optioneel)* Herbouw de gebundelde `assets/db/pokedex.sqlite` referentiedatabase:
- ```bash
+3. *(Optioneel)* Bundled `assets/db/pokedex.sqlite` referentiedatabase opnieuw opbouwen (`--skip-download` hergebruikt bestaande lokale web dumps):
+   ```bash
    python update_data.py
    python tool/data_pipeline/run_pipeline.py
    ```
- *(Geef `--skip-download` door als lokale webdumps al aanwezig zijn.)*
-4. Voer de app uit:
- ```bash
+4. App starten:
+   ```bash
    flutter run
    ```
 
@@ -130,7 +125,7 @@ dart compile exe packages/pkscope_tui/bin/pkscope_tui.dart -o pkscope-tui.exe
 * [Developer & Release Tools (`tool/README.md`)](../tool/locales/README.nl.md): Versie-bumping (`bump_version.py`), vertalingssynchronisatie (`translate_all.py`) en screenshot-automatisering (`generate_screenshots.py`).
 
 ## 🤝 Bijdragen
-Ontbrekende ontmoetingslocaties, verkeerde historische typen of Matching Ball-fixes zijn altijd welkom via Issues of Pull Requests. Voor codewijzigingen volgt u de workflow in de repository in [`AGENTS.md`](../AGENTS.md) en zorgt u ervoor dat `flutter test` en `flutter analyse` zonder waarschuwingen slagen.
+Ontbrekende ontmoetingslocaties, historische type-aanpassingen en correcties voor Matching Ball zijn welkom via Issues of Pull Requests. Codebijdragen volgen de workflow in [`AGENTS.md`](../AGENTS.md) met geslaagde `flutter test` en `flutter analyze` controles.
 
 ## 🙏 Credits en gegevensbronnen
 * [PokéAPI](https://pokeapi.co/): Basis Pokémon-gegevens, soortnamen, formulieren en illustraties.

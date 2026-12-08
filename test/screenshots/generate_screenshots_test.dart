@@ -16,6 +16,7 @@ import 'package:universal_io/io.dart' as io;
 
 import 'package:pkscope/i18n/language_registry.g.dart';
 import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/models/dex_view_models.dart';
 import 'package:pkscope/models/pokemon.dart';
 import 'package:pkscope/models/shiny_hunt.dart';
 import 'package:pkscope/models/user_dex.dart';
@@ -24,11 +25,14 @@ import 'package:pkscope/providers/settings_provider.dart';
 import 'package:pkscope/providers/shiny_hunt_provider.dart';
 import 'package:pkscope/providers/theme_provider.dart';
 import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/screens/dex/box_edit_screen.dart';
 import 'package:pkscope/screens/dex/dex_screen.dart';
+import 'package:pkscope/screens/dex/widgets/box_view/dex_box_slot_item.dart';
 import 'package:pkscope/screens/home/create_dex_bottom_sheet.dart';
 import 'package:pkscope/screens/home/home_screen.dart';
 import 'package:pkscope/screens/mobile_scanner/mobile_camera_tracker_screen.dart';
 import 'package:pkscope/screens/pokemon_info/pokemon_info_screen.dart';
+import 'package:pkscope/screens/pokemon_info/widgets/breeding_info_widget.dart';
 import 'package:pkscope/screens/settings/settings_screen.dart';
 import 'package:pkscope/screens/shiny_hunt/multi_hunt_dashboard_screen.dart';
 import 'package:pkscope/screens/shiny_hunt/shiny_hunts_hub_screen.dart';
@@ -40,7 +44,7 @@ import 'package:pkscope/services/scanner_core/engine/ocr_detection_engine.dart';
 import 'package:pkscope/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
 import 'package:pkscope/services/scanner_core/models/scanner_settings.dart';
 import 'package:pkscope/services/scanner_core/scanner_coordinator.dart';
-import 'package:pkscope/utils/dex_entry_builder.dart';
+import 'package:pkscope/utils/dex_logic_helper.dart';
 
 final bool _generateScreenshots =
     io.Platform.environment['GENERATE_SCREENSHOTS'] == 'true';
@@ -288,10 +292,10 @@ Future<void> _captureBoundary(
   String outPath,
 ) async {
   // Wait for async isolates (DexEntryBuilder/BoxGenerator) and cached sprite decoding
-  for (var i = 0; i < 45; i++) {
+  for (var i = 0; i < 85; i++) {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 90)));
     await tester.pump(const Duration(milliseconds: 40));
-    if (i >= 5 && find.byType(CircularProgressIndicator).evaluate().isEmpty) {
+    if (i >= 6 && find.byType(CircularProgressIndicator).evaluate().isEmpty) {
       break;
     }
   }
@@ -447,7 +451,41 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     debugPrint('[shot] prefs initialized, seeding user_data...');
 
-    // Seed rich realistic user data
+    // Seed rich realistic user data modeled after real collections
+    const nationalCaughtSubset = <String>[
+      '2', '5', '6', '7', '8', '9', '10', '11', '12',
+      '13', '14', '15', '17', '18', '19_normal_m', '21', '22',
+      '23', '24', '25_normal_m', '25', '26_normal_m', '26', '27', '29',
+      '133', '149', '150', '151', '249', '384', '448', '700', '887', '1007',
+    ];
+    final nationalDex = UserDex(
+      id: 'dex_national',
+      title: 'Nationaldex',
+      region: 'national_overall',
+      includeGenders: true,
+      includeRegional: true,
+      includeMega: true,
+      includeGMax: false,
+      includeOther: false,
+      isShinyDex: false,
+      caughtIds: nationalCaughtSubset,
+      shinyIds: ['6', '25', '25_normal_m', '150', '384', '700'],
+      viewMode: 'box',
+    );
+    final nationalShinyDex = UserDex(
+      id: 'dex_national_shiny',
+      title: 'National Dex Shiny',
+      region: 'national_overall',
+      includeGenders: false,
+      includeRegional: false,
+      includeMega: true,
+      includeGMax: false,
+      includeOther: false,
+      isShinyDex: true,
+      caughtIds: [for (int i = 1; i <= 20; i++) '$i', '150', '384', '448'],
+      shinyIds: [for (int i = 1; i <= 20; i++) '$i', '150', '384', '448'],
+      viewMode: 'box',
+    );
     final kantoDex = UserDex(
       id: 'dex_kanto',
       title: 'Kanto Living Dex',
@@ -458,48 +496,69 @@ void main() {
       includeGMax: false,
       includeOther: false,
       isShinyDex: false,
-      caughtIds: [
-        '1', '2', '3', '4', '5', '6', '7', '8', '9',
-        '10', '11', '12', '16', '17', '18', '25', '26',
-        '133', '149', '150', '151',
-      ],
-      shinyIds: ['6', '25', '150'],
+      caughtIds: ['2', '5', '6', '7', '8', '9', '10', '11', '12', '25', '26', '150', '151'],
+      shinyIds: ['6', '25'],
       viewMode: 'box',
     );
-    final nationalDex = UserDex(
-      id: 'dex_national',
-      title: 'National Living Dex',
-      region: 'national_overall',
-      includeGenders: true,
-      includeRegional: true,
-      includeMega: true,
+    final alolaDex = UserDex(
+      id: 'dex_alola',
+      title: 'Alola',
+      region: 'alola_regional',
+      includeGenders: false,
+      includeRegional: false,
+      includeMega: false,
       includeGMax: false,
       includeOther: false,
       isShinyDex: false,
-      caughtIds: [
-        for (int i = 1; i <= 25; i++) '$i',
-        '133', '150', '249', '384', '448', '700', '887', '1007',
-      ],
-      shinyIds: ['6', '25', '150', '384', '700'],
+      caughtIds: const [],
+      shinyIds: const [],
       viewMode: 'box',
     );
-    final shinyDex = UserDex(
-      id: 'dex_shiny_kalos',
-      title: 'Kalos Shiny Dex',
+    final kalosCentralDex = UserDex(
+      id: 'dex_kalos_central',
+      title: 'Kalos (Central)',
       region: 'kalos_central_regional',
       includeGenders: false,
       includeRegional: false,
       includeMega: true,
       includeGMax: false,
       includeOther: false,
-      isShinyDex: true,
-      caughtIds: ['650', '653', '656', '700'],
-      shinyIds: ['650', '653', '656', '700'],
+      isShinyDex: false,
+      caughtIds: ['650', '651', '652', '653', '654', '655', '656', '657', '658'],
+      shinyIds: ['658'],
+      viewMode: 'box',
+    );
+    final kalosCoastalDex = UserDex(
+      id: 'dex_kalos_coastal',
+      title: 'Kalos (Coastal)',
+      region: 'kalos_coastal_regional',
+      includeGenders: false,
+      includeRegional: false,
+      includeMega: true,
+      includeGMax: false,
+      includeOther: false,
+      isShinyDex: false,
+      caughtIds: ['659', '660', '661', '662', '663'],
+      shinyIds: const [],
+      viewMode: 'box',
+    );
+    final kalosMountainDex = UserDex(
+      id: 'dex_kalos_mountain',
+      title: 'Kalos (Mountain)',
+      region: 'kalos_mountain_regional',
+      includeGenders: false,
+      includeRegional: false,
+      includeMega: true,
+      includeGMax: false,
+      includeOther: false,
+      isShinyDex: false,
+      caughtIds: ['700', '701', '702', '703'],
+      shinyIds: ['700'],
       viewMode: 'box',
     );
     final zaDex = UserDex(
       id: 'dex_legends_za',
-      title: 'Legends: Z-A Living Dex',
+      title: 'Legends: Z-A',
       region: 'lumiose_regional',
       includeGenders: false,
       includeRegional: false,
@@ -512,21 +571,34 @@ void main() {
       viewMode: 'box',
     );
 
-    final folderLiving = DexFolder(id: 'folder_living', title: 'Living Dex Collection');
-    final folderShiny = DexFolder(id: 'folder_shiny', title: 'Shiny Challenges');
+    final folderNational = DexFolder(id: 'folder_national', title: 'Nationaldex');
+    final folderKanto = DexFolder(id: 'folder_kanto', title: 'Kanto');
+    final folderKalos = DexFolder(id: 'folder_kalos', title: 'Kalos');
+    final folderXY = DexFolder(id: 'folder_xy', title: 'XY');
+    final folderZA = DexFolder(id: 'folder_za', title: 'Z-A');
 
     await tester.runAsync(() async {
       final dbSvc = DatabaseService.instance;
-      await dbSvc.saveUserDexWithPokemon(kantoDex);
       await dbSvc.saveUserDexWithPokemon(nationalDex);
-      await dbSvc.saveUserDexWithPokemon(shinyDex);
+      await dbSvc.saveUserDexWithPokemon(nationalShinyDex);
+      await dbSvc.saveUserDexWithPokemon(kantoDex);
+      await dbSvc.saveUserDexWithPokemon(alolaDex);
+      await dbSvc.saveUserDexWithPokemon(kalosCentralDex);
+      await dbSvc.saveUserDexWithPokemon(kalosCoastalDex);
+      await dbSvc.saveUserDexWithPokemon(kalosMountainDex);
       await dbSvc.saveUserDexWithPokemon(zaDex);
-      await dbSvc.saveFolder(folderLiving);
-      await dbSvc.saveFolder(folderShiny);
+      await dbSvc.saveFolder(folderNational);
+      await dbSvc.saveFolder(folderKanto);
+      await dbSvc.saveFolder(folderKalos);
+      await dbSvc.saveFolder(folderXY);
+      await dbSvc.saveFolder(folderZA);
       await dbSvc.saveStructure({
-        'root': ['folder_living', 'folder_shiny', 'dex_legends_za'],
-        'folder_living': ['dex_kanto', 'dex_national'],
-        'folder_shiny': ['dex_shiny_kalos'],
+        'root': ['folder_national', 'folder_kanto', 'dex_alola', 'folder_kalos'],
+        'folder_national': ['dex_national', 'dex_national_shiny'],
+        'folder_kanto': ['dex_kanto'],
+        'folder_kalos': ['folder_xy', 'folder_za'],
+        'folder_xy': ['dex_kalos_central', 'dex_kalos_coastal', 'dex_kalos_mountain'],
+        'folder_za': ['dex_legends_za'],
       });
       await dbSvc.shinyHuntDao.saveShinyHunt(
         ShinyHunt(
@@ -583,7 +655,7 @@ void main() {
           generation: 3.0,
           method: 'Soft Reset',
           baseOdds: 8192.0,
-          targetDexId: 'dex_kanto',
+          targetDexId: 'dex_national',
           currentEncounters: 1920,
           incrementStep: 1,
           status: 'paused',
@@ -591,25 +663,112 @@ void main() {
           updatedAt: DateTime.utc(2026, 11, 15),
         ),
       );
-      await dbSvc.shinyHuntDao.saveShinyHunt(
+      final completedHunts = [
         ShinyHunt(
-          id: 'hunt_charizard',
-          title: 'Charmander Masuda',
-          pokemonId: 4,
-          pokemonName: 'Charmander',
-          game: 'Sword / Shield',
-          generation: 8.0,
-          method: 'Masuda Method',
-          baseOdds: 512.0,
-          targetDexId: 'dex_kanto',
-          currentEncounters: 318,
+          id: 'hunt_dialga',
+          title: 'Dialga (Diamond / Pearl)',
+          pokemonId: 483,
+          pokemonName: 'Dialga',
+          game: 'Diamond / Pearl',
+          generation: 4.0,
+          method: 'Soft Reset',
+          baseOdds: 8192.0,
+          ballUsed: 'quick-ball',
+          targetDexId: 'dex_national',
+          currentEncounters: 6520,
           incrementStep: 1,
           status: 'completed',
-          completedAt: DateTime.utc(2026, 11, 25),
-          createdAt: DateTime.utc(2026, 11, 1),
-          updatedAt: DateTime.utc(2026, 11, 25),
+          completedAt: DateTime.utc(2026, 10, 23),
+          createdAt: DateTime.utc(2026, 10, 19),
+          updatedAt: DateTime.utc(2026, 10, 23),
         ),
-      );
+        ShinyHunt(
+          id: 'hunt_palkia',
+          title: 'Palkia (Diamond / Pearl)',
+          pokemonId: 484,
+          pokemonName: 'Palkia',
+          game: 'Diamond / Pearl',
+          generation: 4.0,
+          method: 'Soft Reset',
+          baseOdds: 8192.0,
+          ballUsed: 'heal-ball',
+          targetDexId: 'dex_national',
+          currentEncounters: 9430,
+          incrementStep: 1,
+          status: 'completed',
+          completedAt: DateTime.utc(2026, 10, 25),
+          createdAt: DateTime.utc(2026, 10, 23),
+          updatedAt: DateTime.utc(2026, 10, 25),
+        ),
+        ShinyHunt(
+          id: 'hunt_shaymin',
+          title: 'Shaymin (Platinum)',
+          pokemonId: 492,
+          pokemonName: 'Shaymin',
+          game: 'Platinum',
+          generation: 4.0,
+          method: 'Soft Reset',
+          baseOdds: 8192.0,
+          ballUsed: 'nest-ball',
+          targetDexId: 'dex_national',
+          currentEncounters: 1270,
+          incrementStep: 1,
+          status: 'completed',
+          completedAt: DateTime.utc(2026, 10, 25),
+          createdAt: DateTime.utc(2026, 10, 25),
+          updatedAt: DateTime.utc(2026, 10, 25),
+        ),
+        ShinyHunt(
+          id: 'hunt_darkrai',
+          title: 'Darkrai (Platinum)',
+          pokemonId: 491,
+          pokemonName: 'Darkrai',
+          game: 'Platinum',
+          generation: 4.0,
+          method: 'Soft Reset',
+          baseOdds: 8192.0,
+          ballUsed: 'master-ball',
+          targetDexId: 'dex_national',
+          currentEncounters: 9670,
+          incrementStep: 1,
+          status: 'completed',
+          completedAt: DateTime.utc(2026, 10, 27),
+          createdAt: DateTime.utc(2026, 10, 25),
+          updatedAt: DateTime.utc(2026, 10, 27),
+        ),
+        ShinyHunt(
+          id: 'hunt_uxie',
+          title: 'Uxie (Diamond / Pearl)',
+          pokemonId: 480,
+          pokemonName: 'Uxie',
+          game: 'Diamond / Pearl',
+          generation: 4.0,
+          method: 'Soft Reset',
+          baseOdds: 8192.0,
+          ballUsed: 'repeat-ball',
+          targetDexId: 'dex_national',
+          currentEncounters: 2823,
+          priorPhaseEncounters: 1528,
+          phase: 2,
+          phaseHistory: [
+            ShinyPhaseEntry(
+              phaseNumber: 1,
+              encounters: 1528,
+              caughtPokemonId: 480,
+              caughtPokemonName: 'Uxie',
+              completedAt: DateTime.utc(2026, 10, 28),
+            ),
+          ],
+          incrementStep: 1,
+          status: 'completed',
+          completedAt: DateTime.utc(2026, 10, 28),
+          createdAt: DateTime.utc(2026, 10, 27),
+          updatedAt: DateTime.utc(2026, 10, 28),
+        ),
+      ];
+      for (final h in completedHunts) {
+        await dbSvc.shinyHuntDao.saveShinyHunt(h);
+      }
     });
 
     debugPrint('[shot] seeding demo DB & initializing providers...');
@@ -634,11 +793,14 @@ void main() {
     debugPrint('[shot] providers ready (${dexProvider.allPokemon.length} pokemon).');
 
     final ocrEncounterFile = io.File(
-      p.join(repoRoot, 'build', 'screenshot_cache', 'ocr_encounter.png'),
+      p.join(repoRoot, 'test', 'screenshots', 'fixtures', 'ds_battle_sample.png'),
     );
-    final Uint8List? ocrPreviewBytes = ocrEncounterFile.existsSync()
-        ? ocrEncounterFile.readAsBytesSync()
-        : null;
+    expect(
+      ocrEncounterFile.existsSync(),
+      isTrue,
+      reason: 'DS battle fixture image must exist at test/screenshots/fixtures/ds_battle_sample.png',
+    );
+    final Uint8List ocrPreviewBytes = ocrEncounterFile.readAsBytesSync();
 
     final filterSet = _onlyLangsRaw.trim().isEmpty
         ? null
@@ -665,15 +827,22 @@ void main() {
       await tester.pump();
 
       final effectivePokeLang = settingsProvider.effectivePokemonLanguage;
-      final kantoOrder = dexProvider.allAvailableDexes['kanto_regional'];
-      final kantoEntries = DexEntryBuilder.buildDisplayEntries(
-        kantoDex,
+      final nationalEntries = DexEntryBuilder.buildDisplayEntries(
+        nationalDex,
         dexProvider.allPokemon,
         const [],
         language: effectivePokeLang,
       );
-      expect(kantoEntries, isNotEmpty, reason: 'Kanto entries must load');
-      expect(kantoOrder, isNotEmpty);
+      expect(nationalEntries, isNotEmpty, reason: 'Nationaldex entries must load');
+      late List<BoxData> nationalBoxes;
+      await tester.runAsync(() async {
+        nationalBoxes = await DexLogicHelper.generateBoxesInBackground(
+          nationalEntries,
+          true,
+          nationalDex,
+          langCode,
+        );
+      });
 
       Future<void> setSize(double w, double h) async {
         tester.view.physicalSize = Size(w, h);
@@ -681,8 +850,8 @@ void main() {
         await tester.pump();
       }
 
-      // 1. HOME SCREEN (expanded folder + dex cards)
-      await setSize(920, 680);
+      // 1. HOME SCREEN (nested folders expanded cleanly)
+      await setSize(820, 1060);
       final homeKey = GlobalKey();
       await tester.pumpWidget(
         _buildScreenshotApp(
@@ -696,17 +865,18 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 200));
-      // Expand first folder so inner dexes are visible
-      final livingFolderText = find.text('Living Dex Collection');
-      if (livingFolderText.evaluate().isNotEmpty) {
-        await tester.tap(livingFolderText.first);
-        await tester.pump(const Duration(milliseconds: 250));
-        await tester.pump(const Duration(milliseconds: 250));
+      for (final folderTitle in ['Nationaldex', 'Kalos', 'XY']) {
+        final f = find.text(folderTitle);
+        if (f.evaluate().isNotEmpty) {
+          await tester.tap(f.first, warnIfMissed: false);
+          await tester.pump(const Duration(milliseconds: 300));
+          await tester.pump(const Duration(milliseconds: 300));
+        }
       }
       await _captureBoundary(tester, homeKey, p.join(outDir, 'home.png'));
 
-      // 2. PC BOX VIEW
-      await setSize(980, 680);
+      // 2. PC BOX VIEW (6x5 = 30 slots on Nationaldex)
+      await setSize(880, 1040);
       final boxKey = GlobalKey();
       await tester.pumpWidget(
         _buildScreenshotApp(
@@ -718,36 +888,56 @@ void main() {
           tutorialProvider: tutorialProvider,
           home: DexScreen(
             key: ValueKey('box_$slug'),
-            initialDex: kantoDex.copyWith(viewMode: 'box'),
+            initialDex: nationalDex.copyWith(viewMode: 'box'),
             pokemonList: dexProvider.allPokemon,
           ),
         ),
       );
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
-      await tester.pump(const Duration(milliseconds: 200));
       await _captureBoundary(tester, boxKey, p.join(outDir, 'dex_box.png'));
 
-      // 3. BOX EDIT MODE
+      // 3. BOX EDIT MODE (4 selected slots + bottom action bar)
       final editBtn = find.byIcon(Icons.checklist);
       if (editBtn.evaluate().isNotEmpty) {
         await tester.tap(editBtn.first);
-        await tester.pump(const Duration(milliseconds: 200));
-        // Select first two Pokémon slots so the bottom edit action bar appears
-        final gridCards = find.descendant(
-          of: find.byType(GridView),
-          matching: find.byType(InkWell),
-        );
-        if (gridCards.evaluate().length >= 2) {
-          await tester.tap(gridCards.at(0), warnIfMissed: false);
-          await tester.pump(const Duration(milliseconds: 100));
-          await tester.tap(gridCards.at(1), warnIfMissed: false);
-          await tester.pump(const Duration(milliseconds: 150));
+        await tester.pump(const Duration(milliseconds: 220));
+        final slotItems = find.byType(DexBoxSlotItem);
+        for (final idx in [3, 4, 5, 9]) {
+          if (slotItems.evaluate().length > idx) {
+            await tester.tap(slotItems.at(idx), warnIfMissed: false);
+            await tester.pump(const Duration(milliseconds: 80));
+          }
         }
       }
       await _captureBoundary(tester, boxKey, p.join(outDir, 'dex_edit.png'));
 
-      // 4. LIST VIEW
-      await setSize(980, 680);
+      // 4. BOX MANAGEMENT & GRID SIZE DIALOG
+      await setSize(880, 1040);
+      final boxManageKey = GlobalKey();
+      await tester.pumpWidget(
+        _buildScreenshotApp(
+          boundaryKey: boxManageKey,
+          dexProvider: dexProvider,
+          huntProvider: huntProvider,
+          settingsProvider: settingsProvider,
+          themeProvider: themeProvider,
+          tutorialProvider: tutorialProvider,
+          home: BoxEditScreen(
+            key: ValueKey('box_manage_$slug'),
+            dex: nationalDex.copyWith(customBoxes: const []),
+            initialBoxes: nationalBoxes,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 220));
+      final gridBtn = find.byIcon(Icons.grid_view);
+      if (gridBtn.evaluate().isNotEmpty) {
+        await tester.tap(gridBtn.first);
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      await _captureBoundary(tester, boxManageKey, p.join(outDir, 'box_manage.png'));
+
+      // 5. LIST VIEW (6-column Nationaldex List)
+      await setSize(880, 1040);
       final listKey = GlobalKey();
       await tester.pumpWidget(
         _buildScreenshotApp(
@@ -759,18 +949,16 @@ void main() {
           tutorialProvider: tutorialProvider,
           home: DexScreen(
             key: ValueKey('list_$slug'),
-            initialDex: kantoDex.copyWith(viewMode: 'list'),
+            initialDex: nationalDex.copyWith(viewMode: 'list'),
             pokemonList: dexProvider.allPokemon,
           ),
         ),
       );
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
-      await tester.pump(const Duration(milliseconds: 200));
       await _captureBoundary(tester, listKey, p.join(outDir, 'dex_list.png'));
 
-      // 5. POKEMON DETAIL SCREEN (Charizard #6)
-      await setSize(920, 740);
-      final detailIdx = kantoEntries.indexWhere((e) => e.pokemon.id == 6);
+      // 6. POKEMON DETAIL SCREEN (#003 Venusaur / Bisaflor with expanded Breeding Info & Hero artwork intact)
+      await setSize(880, 1260);
+      final detailIdx = nationalEntries.indexWhere((e) => e.pokemon.id == 3);
       final detailKey = GlobalKey();
       await tester.pumpWidget(
         _buildScreenshotApp(
@@ -782,18 +970,26 @@ void main() {
           tutorialProvider: tutorialProvider,
           home: PokemonInfoScreen(
             key: ValueKey('detail_$slug'),
-            entries: kantoEntries,
+            entries: nationalEntries,
             initialIndex: detailIdx >= 0 ? detailIdx : 0,
-            dexId: kantoDex.id,
+            dexId: nationalDex.id,
           ),
         ),
       );
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 250)));
       await tester.pump(const Duration(milliseconds: 250));
+      final breedingTile = find.descendant(
+        of: find.byType(BreedingInfoWidget),
+        matching: find.byType(ExpansionTile),
+      );
+      if (breedingTile.evaluate().isNotEmpty) {
+        await tester.tap(breedingTile.first, warnIfMissed: false);
+        await tester.pump(const Duration(milliseconds: 250));
+        await tester.pump(const Duration(milliseconds: 250));
+      }
       await _captureBoundary(tester, detailKey, p.join(outDir, 'pokemon_detail.png'));
 
-      // 6. DEX CREATION & FILTERS
-      await setSize(560, 740);
+      // 7. DEX CREATION & FILTERS
+      await setSize(640, 860);
       final createKey = GlobalKey();
       await tester.pumpWidget(
         _buildScreenshotApp(
@@ -815,8 +1011,60 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await _captureBoundary(tester, createKey, p.join(outDir, 'dex_creation.png'));
 
-      // 7. SHINY HUNTS - MULTI-HUNT DASHBOARD (active hunts + rules)
-      await setSize(980, 680);
+      // 8. SHINY HUNTS HUB (Completed tab with Dialga, Palkia, Shaymin, Darkrai, Uxie & Pokéballs)
+      await setSize(880, 1040);
+      final huntHubKey = GlobalKey();
+      await tester.pumpWidget(
+        _buildScreenshotApp(
+          boundaryKey: huntHubKey,
+          dexProvider: dexProvider,
+          huntProvider: huntProvider,
+          settingsProvider: settingsProvider,
+          themeProvider: themeProvider,
+          tutorialProvider: tutorialProvider,
+          home: ShinyHuntsHubScreen(
+            key: ValueKey('hunt_hub_$slug'),
+            initialTabIndex: 2,
+          ),
+        ),
+      );
+      await _captureBoundary(
+        tester,
+        huntHubKey,
+        p.join(outDir, 'shiny_hunts_overview.png'),
+      );
+
+      // 9. SHINY HUNTS HUB + START NEW SHINY HUNT DIALOG
+      await setSize(880, 1040);
+      final huntCreateKey = GlobalKey();
+      await tester.pumpWidget(
+        _buildScreenshotApp(
+          boundaryKey: huntCreateKey,
+          dexProvider: dexProvider,
+          huntProvider: huntProvider,
+          settingsProvider: settingsProvider,
+          themeProvider: themeProvider,
+          tutorialProvider: tutorialProvider,
+          home: ShinyHuntsHubScreen(
+            key: ValueKey('hunt_create_$slug'),
+            initialTabIndex: 0,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 250));
+      final addHuntFab = find.byType(FloatingActionButton);
+      if (addHuntFab.evaluate().isNotEmpty) {
+        await tester.tap(addHuntFab.first);
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      await _captureBoundary(
+        tester,
+        huntCreateKey,
+        p.join(outDir, 'shiny_hunt_create.png'),
+      );
+
+      // 10. SHINY HUNTS - MULTI-HUNT DASHBOARD (active hunts + rules)
+      await setSize(980, 760);
       final huntDashKey = GlobalKey();
       await tester.pumpWidget(
         _buildScreenshotApp(
@@ -829,64 +1077,37 @@ void main() {
           home: MultiHuntDashboardScreen(key: ValueKey('hunt_dash_$slug')),
         ),
       );
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
-      await tester.pump(const Duration(milliseconds: 200));
       await _captureBoundary(
         tester,
         huntDashKey,
         p.join(outDir, 'shiny_hunts_active.png'),
       );
 
-      // 8. SHINY HUNTS HUB (3 tabs: Active / Paused / Completed)
-      await setSize(920, 680);
-      final huntHubKey = GlobalKey();
-      await tester.pumpWidget(
-        _buildScreenshotApp(
-          boundaryKey: huntHubKey,
-          dexProvider: dexProvider,
-          huntProvider: huntProvider,
-          settingsProvider: settingsProvider,
-          themeProvider: themeProvider,
-          tutorialProvider: tutorialProvider,
-          home: ShinyHuntsHubScreen(
-            key: ValueKey('hunt_hub_$slug'),
-            initialTabIndex: 0,
-          ),
-        ),
-      );
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
-      await tester.pump(const Duration(milliseconds: 200));
-      await _captureBoundary(
-        tester,
-        huntHubKey,
-        p.join(outDir, 'shiny_hunts_overview.png'),
-      );
-
-      // 9. OCR SCANNER (MobileCameraTrackerScreen split view with static encounter)
-      await setSize(880, 660);
-      final rayquaza = dexProvider.allPokemon.firstWhere(
-        (p) => p.id == 384,
+      // 11. OCR SCANNER (MobileCameraTrackerScreen split view with real DS battle image)
+      await setSize(920, 900);
+      final joltik = dexProvider.allPokemon.firstWhere(
+        (p) => p.id == 595,
         orElse: () => Pokemon(
-          id: 384,
-          nameDe: 'Rayquaza',
-          nameEn: 'Rayquaza',
+          id: 595,
+          nameDe: 'Wattzapf',
+          nameEn: 'Joltik',
           hasGenderDifferences: false,
-          genderRate: -1,
-          captureRate: 45,
-          evolutionChainId: 199,
-          eggGroups: const ['no-eggs'],
-          weight: 206.5,
-          speed: 95,
+          genderRate: 4,
+          captureRate: 190,
+          evolutionChainId: 303,
+          eggGroups: const ['bug'],
+          weight: 0.6,
+          speed: 65,
           forms: const [],
         ),
       );
-      final rayquazaLocalized = rayquaza.getName(effectivePokeLang);
+      final joltikLocalized = joltik.getName(effectivePokeLang);
       final coordinator = ScannerCoordinator(
         engine: OcrDetectionEngine(),
         matcher: PokemonFuzzyMatcher.withEntries([
           PokemonMatcherEntry(
-            id: 384,
-            name: rayquazaLocalized,
+            id: 595,
+            name: joltikLocalized,
             language: effectivePokeLang,
           ),
         ]),
@@ -897,7 +1118,7 @@ void main() {
       );
       final cameraSource = MobileCameraSource(
         ocrDriver: MobileOcrDriver(
-          customRecognizer: (_, _) async => ['Wild $rayquazaLocalized appeared!'],
+          customRecognizer: (_, _) async => ['$joltikLocalized Lv. 26'],
         ),
       );
       final ocrKey = GlobalKey();
@@ -913,7 +1134,7 @@ void main() {
             key: ValueKey('ocr_$slug'),
             coordinator: coordinator,
             cameraSource: cameraSource,
-            initialDexId: kantoDex.id,
+            initialDexId: nationalDex.id,
             disableHardwareCamera: true,
             initialSplitView: true,
             availableCamerasOverride: const <CameraDescription>[],
@@ -922,14 +1143,14 @@ void main() {
         ),
       );
       await tester.runAsync(() async {
-        await coordinator.processFrameText('Wild $rayquazaLocalized appeared! Lv. 70');
+        await coordinator.processFrameText('Wild $joltikLocalized appeared! Lv. 26');
         await Future<void>.delayed(const Duration(milliseconds: 200));
       });
       await tester.pump(const Duration(milliseconds: 200));
       await _captureBoundary(tester, ocrKey, p.join(outDir, 'ocr_scanner.png'));
 
-      // 10. SETTINGS SCREEN
-      await setSize(880, 740);
+      // 12. SETTINGS SCREEN
+      await setSize(880, 1040);
       final settingsKey = GlobalKey();
       await tester.pumpWidget(
         _buildScreenshotApp(
@@ -949,6 +1170,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await _captureBoundary(tester, settingsKey, p.join(outDir, 'settings.png'));
     }
+
+    // Drain any pending flutter_cache_manager cleanup timers (10s) before test invariants check
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 15));
 
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();

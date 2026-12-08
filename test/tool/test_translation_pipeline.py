@@ -16,6 +16,7 @@ from translate_all import (
     get_target_doc_path,
     get_source_doc_path,
     auto_detect_source_lang,
+    translate_markdown_file,
 )
 
 class TestTranslationPipeline(unittest.TestCase):
@@ -191,6 +192,55 @@ class TestTranslationPipeline(unittest.TestCase):
             time.sleep(0.05)
             de_file.write_text("Neues Deutsch", encoding="utf-8")
             self.assertEqual(auto_detect_source_lang(canonical), "de")
+
+    def test_translate_markdown_skips_multi_badge_paragraph(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        import translate_all
+
+        badges = "\n".join([
+            "[![CI Quality Gate](https://github.com/RaptorClash/pkscope/actions/workflows/ci.yml/badge.svg)](https://github.com/RaptorClash/pkscope/actions/workflows/ci.yml)",
+            "![Flutter](https://img.shields.io/badge/Made%20with-Flutter-02569B?logo=flutter)",
+            "![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)",
+        ])
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            src = root / "README.md"
+            dst = root / "locales" / "README.de.md"
+            dst.parent.mkdir(parents=True)
+            src.write_text(f"# PKScope\n\n{badges}\n\nSimple text.\n", encoding="utf-8")
+            langs = [
+                {"code": "en", "flag": "🇬🇧", "nameNative": "English"},
+                {"code": "de", "flag": "🇩🇪", "nameNative": "Deutsch"},
+            ]
+
+            def fake_batch(uncached, target_lang, cache, batch_size=8, source_lang="en"):
+                cache_key = target_lang if source_lang == "de" else f"{source_lang}->{target_lang}"
+                lang_cache = cache.setdefault(cache_key, {})
+                for item in uncached:
+                    # Simulate translator mangling any placeholder sent to it
+                    lang_cache[compute_text_hash(item)] = item.replace("BADGE", "ABZEICHEN").replace("Simple text.", "Einfacher Text.")
+
+            def fake_single(text, target_lang, cache, source_lang="en"):
+                cache_key = target_lang if source_lang == "de" else f"{source_lang}->{target_lang}"
+                return cache.get(cache_key, {}).get(compute_text_hash(text), text.replace("BADGE", "ABZEICHEN"))
+
+            with patch.object(translate_all, "batch_translate_strings", side_effect=fake_batch), \
+                 patch.object(translate_all, "translate_single_string", side_effect=fake_single):
+                translate_markdown_file(
+                    src,
+                    "de",
+                    langs,
+                    {},
+                    source_lang="en",
+                    overwrite=True,
+                )
+
+            out = dst.read_text(encoding="utf-8")
+            self.assertNotIn("ABZEICHEN", out)
+            self.assertIn("[![CI Quality Gate]", out)
+            self.assertIn("![License]", out)
 
 if __name__ == '__main__':
     unittest.main()
