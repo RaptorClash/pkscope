@@ -109,5 +109,43 @@ void main() {
       expect(driver.lastDiagnosticHint, isNotNull);
       expect(driver.lastDiagnosticHint, contains('ML Kit Japanese model missing'));
     });
+
+    test('recognizes text from nv21 frames cleanly with standard and cameraDisplay profiles', () async {
+      CapturedFrame? seenFrame;
+      final driver = MobileOcrDriver(
+        initialLanguageTag: 'de-DE',
+        initialPreprocessProfile: OcrPreprocessProfile.standard,
+        customRecognizer: (frame, script) async {
+          seenFrame = frame;
+          return ['Pikachu'];
+        },
+      );
+
+      final nv21Bytes = Uint8List(4 * 4 + 8);
+      for (int i = 0; i < 16; i++) {
+        nv21Bytes[i] = i < 8 ? 80 : 180;
+      }
+      for (int i = 16; i < nv21Bytes.length; i++) {
+        nv21Bytes[i] = 128;
+      }
+      final frame = CapturedFrame(
+        width: 4,
+        height: 4,
+        bytes: nv21Bytes,
+        pixelFormat: 'nv21',
+      );
+
+      final resStd = await driver.recognizeText(frame);
+      expect(resStd, ['Pikachu']);
+      expect(seenFrame?.pixelFormat, 'nv21');
+      expect(seenFrame?.bytes[0], 80);
+
+      driver.setPreprocessProfile(OcrPreprocessProfile.cameraDisplay);
+      final resCam = await driver.recognizeText(frame);
+      expect(resCam, ['Pikachu']);
+      expect(seenFrame?.pixelFormat, 'nv21');
+      expect(seenFrame?.bytes[0], lessThan(80));
+      expect(seenFrame?.bytes[15], greaterThan(180));
+    });
   });
 }

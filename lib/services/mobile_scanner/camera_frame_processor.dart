@@ -151,6 +151,213 @@ class CameraFrameProcessor {
     return rotateBgraFrame(baseFrame, sensorOrientation);
   }
 
+  /// Converts 3-plane YUV420 planes directly into an upright, even-dimension-aligned
+  /// NV21 [CapturedFrame] in a single pass without intermediate BGRA allocation or RGB math.
+  static CapturedFrame? convertYuv420ToUprightNv21Frame({
+    required int width,
+    required int height,
+    required Uint8List yBytes,
+    required Uint8List uBytes,
+    required Uint8List vBytes,
+    required int yRowStride,
+    required int uvRowStride,
+    required int uvPixelStride,
+    int sensorOrientation = 0,
+    String captureMethod = 'mobile_camera_nv21',
+  }) {
+    if (width <= 0 || height <= 0) return null;
+    if (yBytes.isEmpty || uBytes.isEmpty || vBytes.isEmpty) return null;
+
+    final norm = ((sensorOrientation % 360) + 360) % 360;
+    final swap = norm == 90 || norm == 270;
+    final rotW = swap ? height : width;
+    final rotH = swap ? width : height;
+    final evenW = rotW.isEven ? rotW : rotW + 1;
+    final evenH = rotH.isEven ? rotH : rotH + 1;
+    final ySize = evenW * evenH;
+    final nv21 = Uint8List(ySize + (ySize >> 1));
+
+    if (norm == 0 && width.isEven && height.isEven) {
+      if (yRowStride == width && yBytes.length >= ySize) {
+        nv21.setRange(0, ySize, yBytes, 0);
+      } else {
+        for (int y = 0; y < height; y++) {
+          final srcStart = y * yRowStride;
+          if (srcStart + width <= yBytes.length) {
+            nv21.setRange(y * width, (y + 1) * width, yBytes, srcStart);
+          }
+        }
+      }
+      int uvIdx = ySize;
+      final halfH = height >> 1;
+      final halfW = width >> 1;
+      for (int cy = 0; cy < halfH; cy++) {
+        final uvRow = cy * uvRowStride;
+        for (int cx = 0; cx < halfW; cx++) {
+          final uvOff = uvRow + cx * uvPixelStride;
+          nv21[uvIdx++] = uvOff < vBytes.length ? vBytes[uvOff] : 128;
+          nv21[uvIdx++] = uvOff < uBytes.length ? uBytes[uvOff] : 128;
+        }
+      }
+      return CapturedFrame(
+        width: evenW,
+        height: evenH,
+        bytes: nv21,
+        pixelFormat: 'nv21',
+        captureMethod: captureMethod,
+      );
+    }
+
+    int yIdx = 0;
+    for (int dy = 0; dy < evenH; dy++) {
+      final cdy = dy < rotH ? dy : rotH - 1;
+      for (int dx = 0; dx < evenW; dx++) {
+        final cdx = dx < rotW ? dx : rotW - 1;
+        final (sx, sy) = _inverseRotatePoint(cdx, cdy, norm, width, height);
+        final srcOff = sy * yRowStride + sx;
+        nv21[yIdx++] = srcOff < yBytes.length ? yBytes[srcOff] : 0;
+      }
+    }
+
+    int uvIdx = ySize;
+    for (int dy = 0; dy < evenH; dy += 2) {
+      final cdy = dy < rotH ? dy : rotH - 1;
+      for (int dx = 0; dx < evenW; dx += 2) {
+        final cdx = dx < rotW ? dx : rotW - 1;
+        final (sx, sy) = _inverseRotatePoint(cdx, cdy, norm, width, height);
+        final uvOff = (sy >> 1) * uvRowStride + (sx >> 1) * uvPixelStride;
+        nv21[uvIdx++] = uvOff < vBytes.length ? vBytes[uvOff] : 128;
+        nv21[uvIdx++] = uvOff < uBytes.length ? uBytes[uvOff] : 128;
+      }
+    }
+
+    return CapturedFrame(
+      width: evenW,
+      height: evenH,
+      bytes: nv21,
+      pixelFormat: 'nv21',
+      captureMethod: captureMethod,
+    );
+  }
+
+  /// Converts a 2-plane semi-planar YUV420 (`Y` + interleaved `VU`/`UV`) frame directly
+  /// into an upright, even-dimension-aligned NV21 [CapturedFrame] without BGRA conversion.
+  static CapturedFrame? convertTwoPlaneYuvToUprightNv21Frame({
+    required int width,
+    required int height,
+    required Uint8List yBytes,
+    required Uint8List uvBytes,
+    required int yRowStride,
+    required int uvRowStride,
+    bool isNv21Order = true,
+    int sensorOrientation = 0,
+    String captureMethod = 'mobile_camera_nv21',
+  }) {
+    if (width <= 0 || height <= 0 || yBytes.isEmpty || uvBytes.isEmpty) {
+      return null;
+    }
+
+    final norm = ((sensorOrientation % 360) + 360) % 360;
+    final swap = norm == 90 || norm == 270;
+    final rotW = swap ? height : width;
+    final rotH = swap ? width : height;
+    final evenW = rotW.isEven ? rotW : rotW + 1;
+    final evenH = rotH.isEven ? rotH : rotH + 1;
+    final ySize = evenW * evenH;
+    final uvSize = ySize >> 1;
+    final nv21 = Uint8List(ySize + uvSize);
+
+    if (norm == 0 && isNv21Order && width.isEven && height.isEven) {
+      if (yRowStride == width && yBytes.length >= ySize) {
+        nv21.setRange(0, ySize, yBytes, 0);
+      } else {
+        for (int y = 0; y < height; y++) {
+          final srcStart = y * yRowStride;
+          if (srcStart + width <= yBytes.length) {
+            nv21.setRange(y * width, (y + 1) * width, yBytes, srcStart);
+          }
+        }
+      }
+      if (uvRowStride == width && uvBytes.length >= uvSize) {
+        nv21.setRange(ySize, ySize + uvSize, uvBytes, 0);
+      } else {
+        final halfH = height >> 1;
+        for (int cy = 0; cy < halfH; cy++) {
+          final srcStart = cy * uvRowStride;
+          if (srcStart + width <= uvBytes.length) {
+            nv21.setRange(
+              ySize + cy * width,
+              ySize + (cy + 1) * width,
+              uvBytes,
+              srcStart,
+            );
+          }
+        }
+      }
+      return CapturedFrame(
+        width: evenW,
+        height: evenH,
+        bytes: nv21,
+        pixelFormat: 'nv21',
+        captureMethod: captureMethod,
+      );
+    }
+
+    int yIdx = 0;
+    for (int dy = 0; dy < evenH; dy++) {
+      final cdy = dy < rotH ? dy : rotH - 1;
+      for (int dx = 0; dx < evenW; dx++) {
+        final cdx = dx < rotW ? dx : rotW - 1;
+        final (sx, sy) = _inverseRotatePoint(cdx, cdy, norm, width, height);
+        final srcOff = sy * yRowStride + sx;
+        nv21[yIdx++] = srcOff < yBytes.length ? yBytes[srcOff] : 0;
+      }
+    }
+
+    int uvIdx = ySize;
+    for (int dy = 0; dy < evenH; dy += 2) {
+      final cdy = dy < rotH ? dy : rotH - 1;
+      for (int dx = 0; dx < evenW; dx += 2) {
+        final cdx = dx < rotW ? dx : rotW - 1;
+        final (sx, sy) = _inverseRotatePoint(cdx, cdy, norm, width, height);
+        final uvOff = (sy >> 1) * uvRowStride + ((sx >> 1) * 2);
+        if (uvOff + 1 < uvBytes.length) {
+          final first = uvBytes[uvOff];
+          final second = uvBytes[uvOff + 1];
+          nv21[uvIdx++] = isNv21Order ? first : second;
+          nv21[uvIdx++] = isNv21Order ? second : first;
+        } else {
+          nv21[uvIdx++] = 128;
+          nv21[uvIdx++] = 128;
+        }
+      }
+    }
+
+    return CapturedFrame(
+      width: evenW,
+      height: evenH,
+      bytes: nv21,
+      pixelFormat: 'nv21',
+      captureMethod: captureMethod,
+    );
+  }
+
+  @pragma('vm:prefer-inline')
+  static (int, int) _inverseRotatePoint(
+    int dx,
+    int dy,
+    int norm,
+    int srcW,
+    int srcH,
+  ) {
+    return switch (norm) {
+      90 => (dy, srcH - 1 - dx),
+      180 => (srcW - 1 - dx, srcH - 1 - dy),
+      270 => (srcW - 1 - dy, dx),
+      _ => (dx, dy),
+    };
+  }
+
   /// Maps Flutter [DeviceOrientation] to clockwise device rotation degrees.
   static int deviceOrientationToDegrees(DeviceOrientation? orientation) {
     return switch (orientation) {
@@ -281,15 +488,19 @@ class CameraFrameProcessor {
     return Rect.fromLTRB(normL, normT, normR, normB);
   }
 
-  /// Strictly crops a BGRA8888 [CapturedFrame] to the pixel bounds of [region],
+  /// Strictly crops a BGRA8888 or NV21 [CapturedFrame] to the pixel bounds of [region],
   /// guaranteeing no text outside the drawn rectangle leaks into OCR.
   static CapturedFrame? cropFrameToNormalizedRect(
     CapturedFrame frame,
     NormalizedScanRect region,
   ) {
-    if (frame.width <= 0 ||
-        frame.height <= 0 ||
-        frame.pixelFormat != 'bgra8888') {
+    if (frame.width <= 0 || frame.height <= 0) {
+      return null;
+    }
+    if (frame.pixelFormat == 'nv21') {
+      return _cropNv21FrameToNormalizedRect(frame, region);
+    }
+    if (frame.pixelFormat != 'bgra8888') {
       return null;
     }
     final expectedLen = frame.width * frame.height * 4;
@@ -324,6 +535,67 @@ class CameraFrameProcessor {
     );
   }
 
+  static CapturedFrame? _cropNv21FrameToNormalizedRect(
+    CapturedFrame frame,
+    NormalizedScanRect region,
+  ) {
+    if (frame.width < 2 || frame.height < 2) return null;
+    final ySize = frame.width * frame.height;
+    final expectedLen = ySize + (ySize ~/ 2);
+    if (frame.bytes.length < expectedLen) return null;
+
+    final x0 = ((region.left * frame.width).floor().clamp(0, frame.width - 2)) & ~1;
+    final y0 = ((region.top * frame.height).floor().clamp(0, frame.height - 2)) & ~1;
+    final maxW = (frame.width - x0) & ~1;
+    final maxH = (frame.height - y0) & ~1;
+    if (maxW < 2 || maxH < 2) return null;
+
+    final rawW = math.max(2, (region.width * frame.width).round());
+    final rawH = math.max(2, (region.height * frame.height).round());
+    final cropW = math.max(2, math.min(maxW, rawW) & ~1);
+    final cropH = math.max(2, math.min(maxH, rawH) & ~1);
+
+    final dstYSize = cropW * cropH;
+    final out = Uint8List(dstYSize + (dstYSize >> 1));
+    final src = frame.bytes;
+
+    for (int row = 0; row < cropH; row++) {
+      final srcStart = (y0 + row) * frame.width + x0;
+      final dstStart = row * cropW;
+      out.setRange(dstStart, dstStart + cropW, src, srcStart);
+    }
+
+    final uvRows = cropH >> 1;
+    final srcUvStartRow = y0 >> 1;
+    for (int row = 0; row < uvRows; row++) {
+      final srcStart = ySize + (srcUvStartRow + row) * frame.width + x0;
+      final dstStart = dstYSize + row * cropW;
+      out.setRange(dstStart, dstStart + cropW, src, srcStart);
+    }
+
+    return CapturedFrame(
+      width: cropW,
+      height: cropH,
+      bytes: out,
+      pixelFormat: 'nv21',
+      captureMethod: '${frame.captureMethod ?? 'camera'}_roi',
+    );
+  }
+
+  static Uint8List _buildContrastLut(
+    int minLuma,
+    int span,
+    double contrastBoost,
+  ) {
+    final lut = Uint8List(256);
+    for (int v = 0; v < 256; v++) {
+      final stretched = ((v - minLuma) * 255.0) / span;
+      final boosted = ((stretched - 128.0) * contrastBoost) + 128.0;
+      lut[v] = boosted.round().clamp(0, 255);
+    }
+    return lut;
+  }
+
   /// Applies contrast/luminance preprocessing suited to photographed LCD/OLED displays.
   static CapturedFrame applyPreprocessProfile(
     CapturedFrame frame,
@@ -332,14 +604,52 @@ class CameraFrameProcessor {
     if (profile == OcrPreprocessProfile.standard ||
         frame.width <= 0 ||
         frame.height <= 0 ||
-        frame.bytes.isEmpty ||
-        frame.pixelFormat != 'bgra8888') {
+        frame.bytes.isEmpty) {
       return frame;
     }
 
-    final bytes = Uint8List.fromList(frame.bytes);
+    final contrastBoost =
+        profile == OcrPreprocessProfile.pixelArtDs ? 1.25 : 1.15;
+
+    if (frame.pixelFormat == 'nv21') {
+      final pixelCount = frame.width * frame.height;
+      final expectedLen = pixelCount + (pixelCount ~/ 2);
+      if (frame.bytes.length < expectedLen) return frame;
+
+      int minLuma = 255;
+      int maxLuma = 0;
+      final step = pixelCount > 4000 ? pixelCount ~/ 2000 : 1;
+      for (int p = 0; p < pixelCount; p += step) {
+        final luma = frame.bytes[p];
+        if (luma < minLuma) minLuma = luma;
+        if (luma > maxLuma) maxLuma = luma;
+      }
+
+      final span = maxLuma - minLuma;
+      if (span < 8) return frame;
+
+      final lut = _buildContrastLut(minLuma, span, contrastBoost);
+      final bytes = Uint8List.fromList(frame.bytes);
+      for (int i = 0; i < pixelCount; i++) {
+        bytes[i] = lut[bytes[i]];
+      }
+
+      return CapturedFrame(
+        width: frame.width,
+        height: frame.height,
+        bytes: bytes,
+        pixelFormat: frame.pixelFormat,
+        captureMethod: frame.captureMethod,
+      );
+    }
+
+    if (frame.pixelFormat != 'bgra8888') {
+      return frame;
+    }
+
     final pixelCount = frame.width * frame.height;
-    if (bytes.length < pixelCount * 4) return frame;
+    if (frame.bytes.length < pixelCount * 4) return frame;
+    final bytes = Uint8List.fromList(frame.bytes);
 
     // Sample luminance min/max to stretch washed-out camera display contrast
     int minLuma = 255;
@@ -357,15 +667,11 @@ class CameraFrameProcessor {
     final span = maxLuma - minLuma;
     if (span < 8) return frame;
 
-    final contrastBoost =
-        profile == OcrPreprocessProfile.pixelArtDs ? 1.25 : 1.15;
-
+    final lut = _buildContrastLut(minLuma, span, contrastBoost);
     for (int i = 0; i + 3 < bytes.length; i += 4) {
-      for (int c = 0; c < 3; c++) {
-        final stretched = ((bytes[i + c] - minLuma) * 255.0) / span;
-        final boosted = ((stretched - 128.0) * contrastBoost) + 128.0;
-        bytes[i + c] = boosted.round().clamp(0, 255);
-      }
+      bytes[i] = lut[bytes[i]];
+      bytes[i + 1] = lut[bytes[i + 1]];
+      bytes[i + 2] = lut[bytes[i + 2]];
     }
 
     return CapturedFrame(

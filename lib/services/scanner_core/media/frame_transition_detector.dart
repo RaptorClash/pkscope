@@ -120,15 +120,19 @@ class FrameTransitionDetector {
     }
   }
 
-  /// Samples average BT.601 luminance and standard deviation of [frame] (`bgra8888`),
+  /// Samples average BT.601 luminance and standard deviation of [frame] (`bgra8888` or `nv21`),
   /// or returns `null` if invalid.
   static ({double avgLuma, double stdDev})? sampleFrameLuminance(
     CapturedFrame frame,
   ) {
     if (frame.width <= 0 || frame.height <= 0) return null;
-    if (frame.pixelFormat != 'bgra8888') return null;
-    final expectedBytes = frame.width * frame.height * 4;
-    if (frame.bytes.length < expectedBytes || expectedBytes < 4) return null;
+    final isNv21 = frame.pixelFormat == 'nv21';
+    if (!isNv21 && frame.pixelFormat != 'bgra8888') return null;
+
+    final expectedBytes = isNv21
+        ? frame.width * frame.height + ((frame.width * frame.height) ~/ 2)
+        : frame.width * frame.height * 4;
+    if (frame.bytes.length < expectedBytes || expectedBytes < 1) return null;
 
     final stepX = math.max(1, frame.width ~/ 40);
     final stepY = math.max(1, frame.height ~/ 30);
@@ -141,11 +145,16 @@ class FrameTransitionDetector {
     for (int y = startY; y < frame.height; y += stepY) {
       final rowOffset = y * frame.width;
       for (int x = startX; x < frame.width; x += stepX) {
-        final idx = (rowOffset + x) * 4;
-        final b = frame.bytes[idx];
-        final g = frame.bytes[idx + 1];
-        final r = frame.bytes[idx + 2];
-        final luma = (r * 299 + g * 587 + b * 114) ~/ 1000;
+        final int luma;
+        if (isNv21) {
+          luma = frame.bytes[rowOffset + x];
+        } else {
+          final idx = (rowOffset + x) * 4;
+          final b = frame.bytes[idx];
+          final g = frame.bytes[idx + 1];
+          final r = frame.bytes[idx + 2];
+          luma = (r * 299 + g * 587 + b * 114) ~/ 1000;
+        }
         sum += luma;
         sumSq += luma * luma;
         count++;

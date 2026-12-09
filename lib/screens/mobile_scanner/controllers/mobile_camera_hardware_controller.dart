@@ -223,12 +223,22 @@ class MobileCameraHardwareController extends ChangeNotifier {
 
     _convertingFrame = true;
     try {
-      final upright = await CameraImageConverter.convertCameraImageInIsolate(
-        image,
-        desc.sensorOrientation,
-        deviceOrientation: controller?.value.deviceOrientation,
-        isFrontCamera: desc.lensDirection == CameraLensDirection.front,
-      );
+      final useAndroidNv21FastPath = !kIsWeb &&
+          defaultTargetPlatform == TargetPlatform.android &&
+          !cameraSource.needsVisualColorFrame;
+      final upright = useAndroidNv21FastPath
+          ? await CameraImageConverter.convertCameraImageToNv21InWorker(
+              image,
+              desc.sensorOrientation,
+              deviceOrientation: controller?.value.deviceOrientation,
+              isFrontCamera: desc.lensDirection == CameraLensDirection.front,
+            )
+          : await CameraImageConverter.convertCameraImageInIsolate(
+              image,
+              desc.sensorOrientation,
+              deviceOrientation: controller?.value.deviceOrientation,
+              isFrontCamera: desc.lensDirection == CameraLensDirection.front,
+            );
       if (upright != null) {
         final nextAspect = upright.width / math.max(1, upright.height);
         trackerService.previewAspectRatioNotifier.value = nextAspect;
@@ -249,6 +259,7 @@ class MobileCameraHardwareController extends ChangeNotifier {
     await framePump?.dispose();
     framePump = null;
     trackerService.activeFramePump = null;
+    await CameraImageConverter.disposeWorker();
 
     final ctrl = controller ??
         (trackerService.activeCameraController is CameraController
