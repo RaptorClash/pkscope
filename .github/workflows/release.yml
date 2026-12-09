@@ -276,6 +276,8 @@ jobs:
     needs: [check-release-needed, build-android, build-windows, build-linux]
     if: needs.check-release-needed.outputs.should_release == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      is_prerelease: ${{ steps.release_meta.outputs.is_prerelease }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -305,3 +307,15 @@ jobs:
           files: release_assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # =========================================================================
+  # 5. DEPLOY FLUTTER WEB TO GITHUB PAGES (STABLE RELEASES ONLY)
+  # =========================================================================
+  deploy-web:
+    name: Deploy Flutter Web to GitHub Pages
+    needs: [check-release-needed, publish-release]
+    if: >-
+      needs.check-release-needed.outputs.should_release == 'true' &&
+      needs.publish-release.outputs.is_prerelease != 'true'
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
