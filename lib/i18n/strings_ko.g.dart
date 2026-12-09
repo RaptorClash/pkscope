@@ -2326,6 +2326,7 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_mob_tab_feed => '피드 & 진단';
 	@override String get scanner_mob_pip_enlarge => '카메라 확대';
 	@override String get scanner_mob_pip_scanning => '스캔 중...';
+	@override String get scanner_mob_pip_draggable => '이동 가능';
 	@override String get scanner_mob_auto_mode => '자동 모드 · {preset}';
 	@override String get shiny_auto_btn_tooltip => '자동 스캐너 구성';
 	@override String get shiny_auto_bar_active => '자동 카운터 활성';
@@ -5029,6 +5030,7 @@ extension on TranslationsKo {
 			'scanner_mob_tab_feed' => '피드 & 진단',
 			'scanner_mob_pip_enlarge' => '카메라 확대',
 			'scanner_mob_pip_scanning' => '스캔 중...',
+			'scanner_mob_pip_draggable' => '이동 가능',
 			'scanner_mob_auto_mode' => '자동 모드 · {preset}',
 			'shiny_auto_btn_tooltip' => '자동 스캐너 구성',
 			'shiny_auto_bar_active' => '자동 카운터 활성',
@@ -5301,9 +5303,9 @@ extension on TranslationsKo {
 			'import_dexes_empty_error' => '이 JSON 파일에서는 가져올 수 있는 Dex를 찾을 수 없습니다.',
 			'backup_add_dexes_title' => '덱 가져오기(추가)',
 			'backup_add_dexes_sub' => '기존 데이터를 덮어쓰지 않고 JSON 파일에서 단일 또는 여러 덱 추가',
-			'backup_export_full_title' => '전체 백업 내보내기',
 			_ => null,
 		} ?? switch (path) {
+			'backup_export_full_title' => '전체 백업 내보내기',
 			'backup_export_full_sub' => '모든 덱스, 폴더 및 샤이니 헌트를 완전한 백업 파일로 저장합니다',
 			'backup_restore_full_title' => '전체 백업 복원',
 			'backup_restore_full_sub' => '모든 로컬 덱, 폴더 및 샤이니 헌트를 백업 파일로 대체',

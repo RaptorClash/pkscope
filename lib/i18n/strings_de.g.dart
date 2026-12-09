@@ -6903,6 +6903,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Scanne...'
 	String get scanner_mob_pip_scanning => 'Scanne...';
 
+	/// de: 'Bewegbar'
+	String get scanner_mob_pip_draggable => 'Bewegbar';
+
 	/// de: 'AUTO-MODUS · {preset}'
 	String get scanner_mob_auto_mode => 'AUTO-MODUS · {preset}';
 
@@ -10382,6 +10385,7 @@ extension on Translations {
 			'scanner_mob_tab_feed' => 'Feed & Diagnose',
 			'scanner_mob_pip_enlarge' => 'Kamera vergrößern',
 			'scanner_mob_pip_scanning' => 'Scanne...',
+			'scanner_mob_pip_draggable' => 'Bewegbar',
 			'scanner_mob_auto_mode' => 'AUTO-MODUS · {preset}',
 			'shiny_auto_btn_tooltip' => 'Auto-Scanner konfigurieren',
 			'shiny_auto_bar_active' => 'Auto-Counter aktiv',
@@ -10654,9 +10658,9 @@ extension on Translations {
 			'import_dexes_empty_error' => 'In dieser JSON-Datei wurden keine importierbaren Dexes gefunden.',
 			'backup_add_dexes_title' => 'Dex(es) importieren (hinzufügen)',
 			'backup_add_dexes_sub' => 'Einzelne oder mehrere Dexes aus einer JSON-Datei ergänzen, ohne bestehende Daten zu überschreiben',
-			'backup_export_full_title' => 'Vollständiges Backup exportieren',
 			_ => null,
 		} ?? switch (path) {
+			'backup_export_full_title' => 'Vollständiges Backup exportieren',
 			'backup_export_full_sub' => 'Sichert alle Dexes, Ordner und Shiny Hunts als komplette Backup-Datei',
 			'backup_restore_full_title' => 'Vollständiges Backup wiederherstellen',
 			'backup_restore_full_sub' => 'Ersetzt alle lokalen Dexes, Ordner und Shiny Hunts durch eine Backup-Datei',

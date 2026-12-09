@@ -2292,6 +2292,7 @@
   "scanner_mob_tab_feed": "フィード＆診断",
   "scanner_mob_pip_enlarge": "カメラを拡大する",
   "scanner_mob_pip_scanning": "スキャン中…",
+  "scanner_mob_pip_draggable": "移動可能",
   "scanner_mob_auto_mode": "オートモード · {preset}",
   "shiny_auto_btn_tooltip": "オートスキャナーを構成",
   "shiny_auto_bar_active": "自動カウンター有効",

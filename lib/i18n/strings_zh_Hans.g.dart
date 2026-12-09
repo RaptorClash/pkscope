@@ -2326,6 +2326,7 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get scanner_mob_tab_feed => '动态与诊断';
 	@override String get scanner_mob_pip_enlarge => '放大摄像头';
 	@override String get scanner_mob_pip_scanning => '扫描中...';
+	@override String get scanner_mob_pip_draggable => '可拖动';
 	@override String get scanner_mob_auto_mode => '自动模式 · {preset}';
 	@override String get shiny_auto_btn_tooltip => '配置自动扫描器';
 	@override String get shiny_auto_bar_active => '自动计数器已激活';
@@ -5029,6 +5030,7 @@ extension on TranslationsZhHans {
 			'scanner_mob_tab_feed' => '动态与诊断',
 			'scanner_mob_pip_enlarge' => '放大摄像头',
 			'scanner_mob_pip_scanning' => '扫描中...',
+			'scanner_mob_pip_draggable' => '可拖动',
 			'scanner_mob_auto_mode' => '自动模式 · {preset}',
 			'shiny_auto_btn_tooltip' => '配置自动扫描器',
 			'shiny_auto_bar_active' => '自动计数器已激活',
@@ -5301,9 +5303,9 @@ extension on TranslationsZhHans {
 			'import_dexes_empty_error' => '在此 JSON 文件中未找到可导入的 Dex。',
 			'backup_add_dexes_title' => '导入（添加）Dex（交易所）',
 			'backup_add_dexes_sub' => '从JSON文件中添加一个或多个Dex，而不覆盖现有数据',
-			'backup_export_full_title' => '导出完整备份',
 			_ => null,
 		} ?? switch (path) {
+			'backup_export_full_title' => '导出完整备份',
 			'backup_export_full_sub' => '将所有图鉴、文件夹和闪光猎捕作为完整备份文件保存',
 			'backup_restore_full_title' => '恢复完整备份',
 			'backup_restore_full_sub' => '用备份文件替换所有本地Dex、文件夹和闪光猎捕',

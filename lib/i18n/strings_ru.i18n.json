@@ -2292,6 +2292,7 @@
   "scanner_mob_tab_feed": "Поток и диагностика",
   "scanner_mob_pip_enlarge": "Увеличить камеру",
   "scanner_mob_pip_scanning": "Сканирование...",
+  "scanner_mob_pip_draggable": "Перемещаемое",
   "scanner_mob_auto_mode": "АВТО-РЕЖИМ · {preset}",
   "shiny_auto_btn_tooltip": "Настроить авто-сканер",
   "shiny_auto_bar_active": "Авто-счётчик активен",

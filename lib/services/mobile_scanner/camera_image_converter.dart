@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../desktop_tracker/desktop_capture_driver.dart';
 import '../scanner_core/media/image_frame_decoder.dart';
 import 'camera_frame_processor.dart';
+import 'camera_frame_worker_isolate.dart';
 
 /// Shared helper for converting [CameraImage] streams into upright BGRA8888
 /// [CapturedFrame]s, selecting platform-optimal image formats, and picking
@@ -195,6 +196,66 @@ class CameraImageConverter {
       pixelFormat: packedResult.pixelFormat,
       captureMethod: packedResult.captureMethod,
     );
+  }
+
+  /// Snapshots [CameraImage] planes synchronously using zero-copy [TransferableTypedData]
+  /// and converts directly to an upright, even-aligned NV21 [CapturedFrame] on the
+  /// persistent worker isolate (falling back to synchronous conversion on Web).
+  static Future<CapturedFrame?> convertCameraImageToNv21InWorker(
+    CameraImage image,
+    int sensorOrientation, {
+    DeviceOrientation? deviceOrientation,
+    bool isFrontCamera = false,
+  }) async {
+    final effectiveRotation = CameraFrameProcessor.resolveEffectiveRotationDegrees(
+      sensorOrientation: sensorOrientation,
+      deviceRotationDegrees:
+          CameraFrameProcessor.deviceOrientationToDegrees(deviceOrientation),
+      isFrontCamera: isFrontCamera,
+    );
+    final width = image.width;
+    final height = image.height;
+    final formatGroup = image.format.group;
+    final rowStrides = image.planes
+        .map((p) => p.bytesPerRow)
+        .toList(growable: false);
+    final pixelStrides = image.planes
+        .map((p) => p.bytesPerPixel ?? 1)
+        .toList(growable: false);
+
+    if (kIsWeb) {
+      final planeBytes = image.planes
+          .map((p) => Uint8List.fromList(p.bytes))
+          .toList(growable: false);
+      return CameraFrameWorkerIsolate.convertRawPlanesToNv21(
+        width: width,
+        height: height,
+        formatGroup: formatGroup,
+        planeBytes: planeBytes,
+        rowStrides: rowStrides,
+        pixelStrides: pixelStrides,
+        effectiveRotation: effectiveRotation,
+      );
+    }
+
+    final transferablePlanes = image.planes
+        .map((p) => TransferableTypedData.fromList([p.bytes]))
+        .toList(growable: false);
+
+    return CameraFrameWorkerIsolate.instance.convertToUprightNv21(
+      width: width,
+      height: height,
+      formatGroupIndex: formatGroup.index,
+      transferablePlanes: transferablePlanes,
+      rowStrides: rowStrides,
+      pixelStrides: pixelStrides,
+      effectiveRotation: effectiveRotation,
+    );
+  }
+
+  /// Disposes the persistent background frame conversion isolate.
+  static Future<void> disposeWorker() {
+    return CameraFrameWorkerIsolate.instance.dispose();
   }
 
   static CapturedFrame? _convertRawPlanes({

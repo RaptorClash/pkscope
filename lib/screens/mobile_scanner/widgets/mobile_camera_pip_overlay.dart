@@ -71,32 +71,44 @@ class MobileCameraPipOverlay extends StatelessWidget {
                         ],
                       ),
                       clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        children: [
-                          Expanded(
-                            child: GestureDetector(
-                              key: const Key('mobile_pip_drag_area'),
-                              behavior: HitTestBehavior.opaque,
-                              onPanUpdate: (details) {
-                                service.updatePipPosition(
-                                  Offset(clampedX, clampedY) + details.delta,
-                                  screenSize: screenSize,
-                                  safePadding: safePadding,
-                                  pipSize: defaultPipSize,
-                                );
-                              },
+                      child: GestureDetector(
+                        key: const Key('mobile_pip_drag_area'),
+                        behavior: HitTestBehavior.opaque,
+                        onPanUpdate: (details) {
+                          final current = service.pipPosition;
+                          final startX = current.dx
+                              .clamp(safePadding.left + 8, maxX)
+                              .toDouble();
+                          final startY = current.dy
+                              .clamp(safePadding.top + 8, maxY)
+                              .toDouble();
+                          service.updatePipPosition(
+                            Offset(startX, startY) + details.delta,
+                            screenSize: screenSize,
+                            safePadding: safePadding,
+                            pipSize: defaultPipSize,
+                          );
+                        },
+                        child: Column(
+                          children: [
+                            Expanded(
                               child: Stack(
                                 fit: StackFit.expand,
                                 children: [
-                                  _buildAspectAlignedStage(context),
+                                  GestureDetector(
+                                    key: const Key('mobile_pip_preview_tap_area'),
+                                    behavior: HitTestBehavior.opaque,
+                                    onDoubleTap: _handleExpand,
+                                    child: _buildAspectAlignedStage(context),
+                                  ),
                                   _buildTopControls(context, latestEvent),
                                   _buildBottomEventBadge(latestEvent),
                                 ],
                               ),
                             ),
-                          ),
-                          _buildFooterBar(),
-                        ],
+                            _buildFooterBar(),
+                          ],
+                        ),
                       ),
                     );
                   },
@@ -199,6 +211,14 @@ class MobileCameraPipOverlay extends StatelessWidget {
     );
   }
 
+  void _handleExpand() {
+    if (onExpand != null) {
+      onExpand!();
+    } else {
+      service.triggerExpandFromPip();
+    }
+  }
+
   Widget _buildTopControls(BuildContext context, ScannerEvent? latestEvent) {
     return Positioned(
       top: 4,
@@ -250,13 +270,7 @@ class MobileCameraPipOverlay extends StatelessWidget {
                 key: const Key('btn_pip_expand'),
                 icon: Icons.open_in_full,
                 tooltip: t.scanner_mob_pip_enlarge,
-                onTap: () {
-                  if (onExpand != null) {
-                    onExpand!();
-                  } else {
-                    service.triggerExpandFromPip();
-                  }
-                },
+                onTap: _handleExpand,
               ),
               const SizedBox(width: 4),
               _miniIconButton(
@@ -312,6 +326,7 @@ class MobileCameraPipOverlay extends StatelessWidget {
 
   Widget _buildFooterBar() {
     return Container(
+      key: const Key('mobile_pip_footer_bar'),
       height: 28,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       color: const Color(0xFF1A1A28),
@@ -319,28 +334,33 @@ class MobileCameraPipOverlay extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           const Icon(Icons.drag_indicator, size: 13, color: Colors.white54),
-          const Expanded(
+          Expanded(
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
-                'Bewegbar',
+                t.scanner_mob_pip_draggable,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: Colors.white60, fontSize: 9),
+                style: const TextStyle(color: Colors.white60, fontSize: 9),
               ),
             ),
           ),
           ValueListenableBuilder<bool>(
             valueListenable: service.torchEnabledNotifier,
             builder: (context, torchOn, _) {
-              return InkWell(
-                key: const Key('btn_pip_torch'),
-                onTap: () => service.toggleTorchFromPip(),
-                child: Padding(
-                  padding: const EdgeInsets.all(3),
-                  child: Icon(
-                    torchOn ? Icons.flashlight_on : Icons.flashlight_off,
-                    size: 13,
-                    color: torchOn ? Colors.amber : Colors.white60,
+              return Semantics(
+                label: t.scanner_mob_torch,
+                button: true,
+                toggled: torchOn,
+                child: InkWell(
+                  key: const Key('btn_pip_torch'),
+                  onTap: () => service.toggleTorchFromPip(),
+                  child: Padding(
+                    padding: const EdgeInsets.all(3),
+                    child: Icon(
+                      torchOn ? Icons.flashlight_on : Icons.flashlight_off,
+                      size: 13,
+                      color: torchOn ? Colors.amber : Colors.white60,
+                    ),
                   ),
                 ),
               );
@@ -350,15 +370,21 @@ class MobileCameraPipOverlay extends StatelessWidget {
           ValueListenableBuilder<bool>(
             valueListenable: service.isPausedNotifier,
             builder: (context, isPaused, _) {
-              return InkWell(
-                key: const Key('btn_pip_toggle_pause'),
-                onTap: service.togglePause,
-                child: Padding(
-                  padding: const EdgeInsets.all(3),
-                  child: Icon(
-                    isPaused ? Icons.play_arrow : Icons.pause,
-                    size: 14,
-                    color: isPaused ? Colors.greenAccent : Colors.amber,
+              return Semantics(
+                label: isPaused
+                    ? t.scanner_dock_resume_tooltip
+                    : t.scanner_dock_pause_tooltip,
+                button: true,
+                child: InkWell(
+                  key: const Key('btn_pip_toggle_pause'),
+                  onTap: service.togglePause,
+                  child: Padding(
+                    padding: const EdgeInsets.all(3),
+                    child: Icon(
+                      isPaused ? Icons.play_arrow : Icons.pause,
+                      size: 14,
+                      color: isPaused ? Colors.greenAccent : Colors.amber,
+                    ),
                   ),
                 ),
               );
@@ -376,8 +402,9 @@ class MobileCameraPipOverlay extends StatelessWidget {
     required VoidCallback onTap,
     Color iconColor = Colors.white,
   }) {
-    return Tooltip(
-      message: tooltip,
+    return Semantics(
+      label: tooltip,
+      button: true,
       child: InkWell(
         key: key,
         onTap: onTap,

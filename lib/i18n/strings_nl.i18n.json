@@ -2292,6 +2292,7 @@
   "scanner_mob_tab_feed": "Voed & Diagnose",
   "scanner_mob_pip_enlarge": "Camera vergroten",
   "scanner_mob_pip_scanning": "Scannen...",
+  "scanner_mob_pip_draggable": "Verplaatsbaar",
   "scanner_mob_auto_mode": "AUTO-MODUS · {preset}",
   "shiny_auto_btn_tooltip": "Auto-scanner configureren",
   "shiny_auto_bar_active": "Automatische teller actief",

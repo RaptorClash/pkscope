@@ -81,6 +81,10 @@ class MobileCameraSource
   Stream<SlotVisualFrame> get visualFrameStream =>
       _visualFrameController.stream;
 
+  /// Whether a downstream consumer (e.g. visual shiny color detector) currently
+  /// requires BGRA color frames instead of the NV21 fast path.
+  bool get needsVisualColorFrame => _visualFrameController.hasListener;
+
   @override
   void updateTransitionMinDuration(Duration duration) {
     _transitionDetector.setMinTransitionDuration(duration);

@@ -2292,6 +2292,7 @@
   "scanner_mob_tab_feed": "Karmić i diagnozować",
   "scanner_mob_pip_enlarge": "Powiększ kamerę",
   "scanner_mob_pip_scanning": "Skanuję...",
+  "scanner_mob_pip_draggable": "Przesuwalne",
   "scanner_mob_auto_mode": "TRYB AUTO · {preset}",
   "shiny_auto_btn_tooltip": "Konfigurowanie skanera samochodowego",
   "shiny_auto_bar_active": "Automatyczny licznik aktywny",

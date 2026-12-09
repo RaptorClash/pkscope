@@ -97,7 +97,7 @@ final Uint8List _kTransparentImage = Uint8List.fromList(<int>[
 ]);
 
 Future<void> pumpAsyncDB(WidgetTester tester) async {
-  for (int i = 0; i < 20; i++) {
+  for (int i = 0; i < 60; i++) {
     await tester.pump(const Duration(milliseconds: 50));
     await tester.runAsync(() async {
       await Future.delayed(const Duration(milliseconds: 50));
@@ -175,6 +175,7 @@ void main() {
     PathProviderPlatform.instance = MockPathProviderPlatform();
     SharedPreferences.setMockInitialValues({'app_db_version': DatabaseService.currentAppDbVersion});
     LocaleSettings.setLocaleSync(AppLocale.de);
+    await DatabaseService.instance.appDatabase;
   });
 
   tearDownAll(() {

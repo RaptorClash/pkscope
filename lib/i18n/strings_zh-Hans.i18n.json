@@ -2292,6 +2292,7 @@
   "scanner_mob_tab_feed": "动态与诊断",
   "scanner_mob_pip_enlarge": "放大摄像头",
   "scanner_mob_pip_scanning": "扫描中...",
+  "scanner_mob_pip_draggable": "可拖动",
   "scanner_mob_auto_mode": "自动模式 · {preset}",
   "shiny_auto_btn_tooltip": "配置自动扫描器",
   "shiny_auto_bar_active": "自动计数器已激活",

@@ -7,6 +7,7 @@ import '../desktop_tracker/desktop_capture_driver.dart';
 import '../desktop_tracker/desktop_ocr_driver.dart';
 import '../scanner_core/models/scanner_settings.dart';
 import 'camera_frame_processor.dart';
+import 'camera_frame_worker_isolate.dart';
 
 /// On-device ML Kit OCR driver for Android & iOS supporting all 9 Pokémon game
 /// language scripts (Latin, Japanese, Korean, Chinese) and camera display preprocessing.
@@ -123,6 +124,48 @@ class MobileOcrDriver
     final isIos = io.Platform.isIOS;
     final pixelCount = frame.width * frame.height;
     final useIsolate = !kIsWeb && pixelCount > 16000;
+
+    if (!isIos && frame.pixelFormat == 'nv21') {
+      final expectedLen = pixelCount + (pixelCount ~/ 2);
+      if (frame.width <= 0 ||
+          frame.height <= 0 ||
+          !frame.width.isEven ||
+          !frame.height.isEven ||
+          rawBytes.length < expectedLen) {
+        return null;
+      }
+
+      if (profile == OcrPreprocessProfile.standard) {
+        return InputImage.fromBytes(
+          bytes: rawBytes,
+          metadata: InputImageMetadata(
+            size: Size(frame.width.toDouble(), frame.height.toDouble()),
+            rotation: InputImageRotation.rotation0deg,
+            format: InputImageFormat.nv21,
+            bytesPerRow: frame.width,
+          ),
+        );
+      }
+
+      final processed = useIsolate
+          ? await CameraFrameWorkerIsolate.instance.preprocessNv21Luma(
+              frame,
+              profile,
+            )
+          : CameraFrameProcessor.applyPreprocessProfile(frame, profile);
+      final nv21Bytes = processed.bytes is Uint8List
+          ? processed.bytes as Uint8List
+          : Uint8List.fromList(processed.bytes);
+      return InputImage.fromBytes(
+        bytes: nv21Bytes,
+        metadata: InputImageMetadata(
+          size: Size(processed.width.toDouble(), processed.height.toDouble()),
+          rotation: InputImageRotation.rotation0deg,
+          format: InputImageFormat.nv21,
+          bytesPerRow: processed.width,
+        ),
+      );
+    }
 
     if (isIos) {
       final processed = useIsolate

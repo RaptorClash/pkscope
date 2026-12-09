@@ -2292,6 +2292,7 @@
   "scanner_mob_tab_feed": "Feed & Diagnose",
   "scanner_mob_pip_enlarge": "Kamera vergrößern",
   "scanner_mob_pip_scanning": "Scanne...",
+  "scanner_mob_pip_draggable": "Bewegbar",
   "scanner_mob_auto_mode": "AUTO-MODUS · {preset}",
   "shiny_auto_btn_tooltip": "Auto-Scanner konfigurieren",
   "shiny_auto_bar_active": "Auto-Counter aktiv",

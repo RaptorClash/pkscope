@@ -2292,6 +2292,7 @@
   "scanner_mob_tab_feed": "피드 & 진단",
   "scanner_mob_pip_enlarge": "카메라 확대",
   "scanner_mob_pip_scanning": "스캔 중...",
+  "scanner_mob_pip_draggable": "이동 가능",
   "scanner_mob_auto_mode": "자동 모드 · {preset}",
   "shiny_auto_btn_tooltip": "자동 스캐너 구성",
   "shiny_auto_bar_active": "자동 카운터 활성",

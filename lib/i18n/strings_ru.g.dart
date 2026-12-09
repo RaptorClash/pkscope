@@ -2326,6 +2326,7 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_mob_tab_feed => 'Поток и диагностика';
 	@override String get scanner_mob_pip_enlarge => 'Увеличить камеру';
 	@override String get scanner_mob_pip_scanning => 'Сканирование...';
+	@override String get scanner_mob_pip_draggable => 'Перемещаемое';
 	@override String get scanner_mob_auto_mode => 'АВТО-РЕЖИМ · {preset}';
 	@override String get shiny_auto_btn_tooltip => 'Настроить авто-сканер';
 	@override String get shiny_auto_bar_active => 'Авто-счётчик активен';
@@ -5029,6 +5030,7 @@ extension on TranslationsRu {
 			'scanner_mob_tab_feed' => 'Поток и диагностика',
 			'scanner_mob_pip_enlarge' => 'Увеличить камеру',
 			'scanner_mob_pip_scanning' => 'Сканирование...',
+			'scanner_mob_pip_draggable' => 'Перемещаемое',
 			'scanner_mob_auto_mode' => 'АВТО-РЕЖИМ · {preset}',
 			'shiny_auto_btn_tooltip' => 'Настроить авто-сканер',
 			'shiny_auto_bar_active' => 'Авто-счётчик активен',
@@ -5301,9 +5303,9 @@ extension on TranslationsRu {
 			'import_dexes_empty_error' => 'В этом JSON-файле не найдено импортируемых Dex.',
 			'backup_add_dexes_title' => 'Импортировать Dex(ы) (добавить)',
 			'backup_add_dexes_sub' => 'Добавить один или несколько Dex из JSON-файла, не перезаписывая существующие данные',
-			'backup_export_full_title' => 'Экспортировать полную резервную копию',
 			_ => null,
 		} ?? switch (path) {
+			'backup_export_full_title' => 'Экспортировать полную резервную копию',
 			'backup_export_full_sub' => 'Сохраняет все Dexes, папки и охоту на Shiny как полный файл резервной копии',
 			'backup_restore_full_title' => 'Восстановить полную резервную копию',
 			'backup_restore_full_sub' => 'Заменяет все локальные Dex, папки и охоты на Shiny на резервную копию',

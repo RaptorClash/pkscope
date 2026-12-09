@@ -2292,6 +2292,7 @@
   "scanner_mob_tab_feed": "Alimenta e diagnostica",
   "scanner_mob_pip_enlarge": "Ingrandire la fotocamera",
   "scanner_mob_pip_scanning": "Scansiona...",
+  "scanner_mob_pip_draggable": "Spostabile",
   "scanner_mob_auto_mode": "MODALITÀ AUTO · {preset}",
   "shiny_auto_btn_tooltip": "Configurare scanner automatico",
   "shiny_auto_bar_active": "Contatore automatico attivo",
