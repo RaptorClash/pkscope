@@ -69,6 +69,7 @@ class TestReleaseWorkflows(unittest.TestCase):
         content = RELEASE_WORKFLOW.read_text(encoding="utf-8")
         linux_job = _extract_job_block(content, "build-linux")
 
+        self.assertIn("libunwind-dev", linux_job)
         self.assertIn("libgstreamer1.0-dev", linux_job)
         self.assertIn("libgstreamer-plugins-base1.0-dev", linux_job)
 
