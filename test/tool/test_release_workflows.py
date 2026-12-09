@@ -5,6 +5,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEPLOY_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "deploy.yml"
 RELEASE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "release.yml"
+APPIMAGE_BUILDER = REPO_ROOT / "AppImageBuilder.yml"
 
 
 def _extract_job_block(workflow_text: str, job_name: str) -> str:
@@ -56,6 +57,26 @@ class TestReleaseWorkflows(unittest.TestCase):
         self.assertIn("needs.publish-release.outputs.is_prerelease != 'true'", deploy_job)
         self.assertIn("uses: ./.github/workflows/deploy.yml", deploy_job)
         self.assertIn("secrets: inherit", deploy_job)
+
+    def test_release_workflow_android_uses_java_21(self):
+        content = RELEASE_WORKFLOW.read_text(encoding="utf-8")
+        android_job = _extract_job_block(content, "build-android")
+
+        self.assertIn("java-version: '21'", android_job)
+        self.assertNotIn("java-version: '17'", android_job)
+
+    def test_release_workflow_linux_installs_gstreamer_dev_packages(self):
+        content = RELEASE_WORKFLOW.read_text(encoding="utf-8")
+        linux_job = _extract_job_block(content, "build-linux")
+
+        self.assertIn("libgstreamer1.0-dev", linux_job)
+        self.assertIn("libgstreamer-plugins-base1.0-dev", linux_job)
+
+    def test_appimage_builder_includes_gstreamer_runtime(self):
+        content = APPIMAGE_BUILDER.read_text(encoding="utf-8")
+
+        self.assertIn("libgstreamer1.0-0", content)
+        self.assertIn("libgstreamer-plugins-base1.0-0", content)
 
 
 if __name__ == "__main__":
