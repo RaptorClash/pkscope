@@ -291,5 +291,52 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('footer torch and pause buttons expose localized Semantics labels in DE and EN', (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        LocaleSettings.setLocaleSync(AppLocale.de);
+        addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.de));
+
+        service.startSession(
+          coordinator: coordinator,
+          cameraSource: source,
+          dexId: 'dex_kanto',
+        );
+        service.enterPipMode();
+
+        await tester.pumpWidget(
+          TranslationProvider(
+            child: Builder(
+              builder: (context) => MaterialApp(
+                locale: TranslationProvider.of(context).flutterLocale,
+                builder: (context, child) => Stack(
+                  children: [
+                    child ?? const SizedBox(),
+                    MobileCameraPipOverlay(service: service),
+                  ],
+                ),
+                home: const Scaffold(body: SizedBox()),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.bySemanticsLabel(t.scanner_mob_torch), findsOneWidget);
+        expect(find.bySemanticsLabel(t.scanner_dock_pause_tooltip), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('btn_pip_toggle_pause')));
+        await tester.pump();
+        expect(find.bySemanticsLabel(t.scanner_dock_resume_tooltip), findsOneWidget);
+
+        LocaleSettings.setLocaleSync(AppLocale.en);
+        await tester.pumpAndSettle();
+        expect(find.bySemanticsLabel(t.scanner_mob_torch), findsOneWidget);
+        expect(find.bySemanticsLabel(t.scanner_dock_resume_tooltip), findsOneWidget);
+      } finally {
+        semantics.dispose();
+      }
+    });
   });
 }

@@ -168,5 +168,114 @@ void main() {
       expect(afterRespawn, isNotNull);
       expect(afterRespawn!.bytes.sublist(0, 8), y);
     });
+
+    test('adversarial: unexpected worker isolate crash (onExit) resolves cleanly and respawns', () async {
+      final y = Uint8List.fromList([10, 20, 30, 40, 50, 60, 70, 80]);
+      final uv = Uint8List.fromList([200, 100, 205, 105]);
+
+      // Spawn the persistent worker isolate
+      final initial = await CameraFrameWorkerIsolate.instance
+          .convertToUprightNv21(
+            width: 4,
+            height: 2,
+            formatGroupIndex: ImageFormatGroup.nv21.index,
+            transferablePlanes: [
+              TransferableTypedData.fromList([y]),
+              TransferableTypedData.fromList([uv]),
+            ],
+            rowStrides: const [4, 4],
+            pixelStrides: const [1, 2],
+            effectiveRotation: 0,
+          )
+          .timeout(const Duration(seconds: 5));
+      expect(initial, isNotNull);
+
+      // Simulate unexpected isolate termination (e.g. OOM kill) while a request is in flight
+      final inFlight = CameraFrameWorkerIsolate.instance.convertToUprightNv21(
+        width: 4,
+        height: 2,
+        formatGroupIndex: ImageFormatGroup.nv21.index,
+        transferablePlanes: [
+          TransferableTypedData.fromList([y]),
+          TransferableTypedData.fromList([uv]),
+        ],
+        rowStrides: const [4, 4],
+        pixelStrides: const [1, 2],
+        effectiveRotation: 0,
+      );
+      CameraFrameWorkerIsolate.instance.killWorkerForTesting();
+
+      // Must never hang (either completes with result before kill or null via onExit/timeout)
+      await inFlight.timeout(const Duration(seconds: 5));
+
+      // Allow onExit handler microtask/event-loop delivery before next request
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      // Subsequent request must respawn a fresh worker isolate and succeed
+      final afterCrash = await CameraFrameWorkerIsolate.instance
+          .convertToUprightNv21(
+            width: 4,
+            height: 2,
+            formatGroupIndex: ImageFormatGroup.nv21.index,
+            transferablePlanes: [
+              TransferableTypedData.fromList([y]),
+              TransferableTypedData.fromList([uv]),
+            ],
+            rowStrides: const [4, 4],
+            pixelStrides: const [1, 2],
+            effectiveRotation: 0,
+          )
+          .timeout(const Duration(seconds: 5));
+      expect(afterCrash, isNotNull);
+      expect(afterCrash!.bytes.sublist(0, 8), y);
+    });
+
+    test('adversarial: convertRawPlanesToNv21 returns null on short or empty stride lists', () {
+      final y = Uint8List(8);
+      final u = Uint8List(2);
+      final v = Uint8List(2);
+
+      // 3-plane with short rowStrides / pixelStrides
+      expect(
+        CameraFrameWorkerIsolate.convertRawPlanesToNv21(
+          width: 4,
+          height: 2,
+          formatGroup: ImageFormatGroup.yuv420,
+          planeBytes: [y, u, v],
+          rowStrides: const [4],
+          pixelStrides: const [1],
+          effectiveRotation: 0,
+        ),
+        isNull,
+      );
+
+      // 2-plane with short rowStrides
+      expect(
+        CameraFrameWorkerIsolate.convertRawPlanesToNv21(
+          width: 4,
+          height: 2,
+          formatGroup: ImageFormatGroup.nv21,
+          planeBytes: [y, Uint8List(4)],
+          rowStrides: const [4],
+          pixelStrides: const [1],
+          effectiveRotation: 0,
+        ),
+        isNull,
+      );
+
+      // 1-plane BGRA fallback with empty rowStrides
+      expect(
+        CameraFrameWorkerIsolate.convertRawPlanesToNv21(
+          width: 4,
+          height: 2,
+          formatGroup: ImageFormatGroup.bgra8888,
+          planeBytes: [Uint8List(32)],
+          rowStrides: const [],
+          pixelStrides: const [],
+          effectiveRotation: 0,
+        ),
+        isNull,
+      );
+    });
   });
 }

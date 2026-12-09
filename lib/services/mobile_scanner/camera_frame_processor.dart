@@ -50,6 +50,7 @@ class CameraFrameProcessor {
   }) {
     if (width <= 0 || height <= 0) return null;
     if (yBytes.isEmpty || uBytes.isEmpty || vBytes.isEmpty) return null;
+    if (yRowStride <= 0 || uvRowStride <= 0 || uvPixelStride <= 0) return null;
 
     final rgbaBgra = Uint8List(width * height * 4);
     for (int y = 0; y < height; y++) {
@@ -109,6 +110,7 @@ class CameraFrameProcessor {
     if (width <= 0 || height <= 0 || yBytes.isEmpty || uvBytes.isEmpty) {
       return null;
     }
+    if (yRowStride <= 0 || uvRowStride <= 0) return null;
 
     final bgra = Uint8List(width * height * 4);
     for (int y = 0; y < height; y++) {
@@ -167,6 +169,7 @@ class CameraFrameProcessor {
   }) {
     if (width <= 0 || height <= 0) return null;
     if (yBytes.isEmpty || uBytes.isEmpty || vBytes.isEmpty) return null;
+    if (yRowStride <= 0 || uvRowStride <= 0 || uvPixelStride <= 0) return null;
 
     final norm = ((sensorOrientation % 360) + 360) % 360;
     final swap = norm == 90 || norm == 270;
@@ -256,6 +259,7 @@ class CameraFrameProcessor {
     if (width <= 0 || height <= 0 || yBytes.isEmpty || uvBytes.isEmpty) {
       return null;
     }
+    if (yRowStride <= 0 || uvRowStride <= 0) return null;
 
     final norm = ((sensorOrientation % 360) + 360) % 360;
     final swap = norm == 90 || norm == 270;
@@ -539,7 +543,12 @@ class CameraFrameProcessor {
     CapturedFrame frame,
     NormalizedScanRect region,
   ) {
-    if (frame.width < 2 || frame.height < 2) return null;
+    if (frame.width < 2 ||
+        frame.height < 2 ||
+        !frame.width.isEven ||
+        !frame.height.isEven) {
+      return null;
+    }
     final ySize = frame.width * frame.height;
     final expectedLen = ySize + (ySize ~/ 2);
     if (frame.bytes.length < expectedLen) return null;

@@ -9,6 +9,7 @@ import 'camera_frame_processor.dart';
 /// Persistent background worker Isolate for mobile camera frame conversion and
 /// NV21 Y-plane contrast preprocessing using zero-copy [TransferableTypedData].
 class CameraFrameWorkerIsolate {
+  static const Duration defaultRequestTimeout = Duration(seconds: 5);
   static final CameraFrameWorkerIsolate instance =
       CameraFrameWorkerIsolate._();
 
@@ -16,6 +17,7 @@ class CameraFrameWorkerIsolate {
 
   Isolate? _isolate;
   ReceivePort? _receivePort;
+  ReceivePort? _exitPort;
   SendPort? _sendPort;
   Future<SendPort?>? _startFuture;
   int _generation = 0;
@@ -36,7 +38,18 @@ class CameraFrameWorkerIsolate {
     final gen = _generation;
     final receivePort = ReceivePort();
     _receivePort = receivePort;
+    final exitPort = ReceivePort();
+    _exitPort = exitPort;
     final handshake = Completer<SendPort?>();
+
+    exitPort.listen((_) {
+      if (gen == _generation) {
+        _resetState();
+      }
+      if (!handshake.isCompleted) {
+        handshake.complete(null);
+      }
+    });
 
     receivePort.listen((message) {
       if (gen != _generation) return;
@@ -67,11 +80,14 @@ class CameraFrameWorkerIsolate {
       final spawned = await Isolate.spawn(
         _workerMain,
         receivePort.sendPort,
+        onExit: exitPort.sendPort,
+        onError: exitPort.sendPort,
         debugName: 'CameraFrameWorker',
       );
       if (gen != _generation) {
         spawned.kill(priority: Isolate.immediate);
         receivePort.close();
+        exitPort.close();
         if (!handshake.isCompleted) {
           handshake.complete(null);
         }
@@ -103,6 +119,7 @@ class CameraFrameWorkerIsolate {
     required List<int> rowStrides,
     required List<int> pixelStrides,
     required int effectiveRotation,
+    Duration requestTimeout = defaultRequestTimeout,
   }) async {
     final gen = _generation;
     final port = await _ensureStarted();
@@ -126,7 +143,16 @@ class CameraFrameWorkerIsolate {
       effectiveRotation,
     ]);
 
-    final raw = await completer.future;
+    final raw = await completer.future.timeout(
+      requestTimeout,
+      onTimeout: () {
+        _pending.remove(id);
+        if (gen == _generation) {
+          _resetState();
+        }
+        return null;
+      },
+    );
     if (raw is! List || raw.length < 4) return null;
     final outW = raw[0] as int;
     final outH = raw[1] as int;
@@ -144,8 +170,9 @@ class CameraFrameWorkerIsolate {
   /// Runs 256-entry LUT contrast preprocessing on an NV21 [CapturedFrame] on the worker isolate.
   Future<CapturedFrame> preprocessNv21Luma(
     CapturedFrame frame,
-    OcrPreprocessProfile profile,
-  ) async {
+    OcrPreprocessProfile profile, {
+    Duration requestTimeout = defaultRequestTimeout,
+  }) async {
     if (profile == OcrPreprocessProfile.standard ||
         frame.pixelFormat != 'nv21' ||
         frame.width <= 0 ||
@@ -176,7 +203,16 @@ class CameraFrameWorkerIsolate {
       frame.captureMethod,
     ]);
 
-    final raw = await completer.future;
+    final raw = await completer.future.timeout(
+      requestTimeout,
+      onTimeout: () {
+        _pending.remove(id);
+        if (gen == _generation) {
+          _resetState();
+        }
+        return null;
+      },
+    );
     if (raw is! TransferableTypedData) {
       return frame;
     }
@@ -194,6 +230,13 @@ class CameraFrameWorkerIsolate {
     _resetState();
   }
 
+  /// Kills the underlying worker isolate directly without resetting state, used
+  /// in tests to verify `onExit` crash recovery.
+  @visibleForTesting
+  void killWorkerForTesting() {
+    _isolate?.kill(priority: Isolate.immediate);
+  }
+
   void _resetState() {
     _generation++;
     final pending = Map<int, Completer<Object?>>.from(_pending);
@@ -207,6 +250,8 @@ class CameraFrameWorkerIsolate {
     _startFuture = null;
     _receivePort?.close();
     _receivePort = null;
+    _exitPort?.close();
+    _exitPort = null;
     _isolate?.kill(priority: Isolate.immediate);
     _isolate = null;
   }
@@ -306,6 +351,7 @@ class CameraFrameWorkerIsolate {
     required int effectiveRotation,
   }) {
     if (planeBytes.length >= 3) {
+      if (rowStrides.length < 2 || pixelStrides.length < 2) return null;
       return CameraFrameProcessor.convertYuv420ToUprightNv21Frame(
         width: width,
         height: height,
@@ -320,6 +366,7 @@ class CameraFrameWorkerIsolate {
     }
 
     if (planeBytes.length == 2) {
+      if (rowStrides.length < 2) return null;
       return CameraFrameProcessor.convertTwoPlaneYuvToUprightNv21Frame(
         width: width,
         height: height,
@@ -354,6 +401,7 @@ class CameraFrameWorkerIsolate {
         }
       }
 
+      if (rowStrides.isEmpty) return null;
       final bgra = CameraFrameProcessor.extractPackedBgraBytes(
         planeBytes: p0,
         width: width,

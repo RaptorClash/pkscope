@@ -587,5 +587,110 @@ void main() {
       expect(brightLuma!.avgLuma, 128.0);
       expect(computeFrameBrightnessSummary(brightFrame), contains('avg=128'));
     });
+
+    test('adversarial: cropFrameToNormalizedRect returns null for odd nv21 dimensions', () {
+      final scanRect = NormalizedScanRect(
+        id: 'scan',
+        role: CameraZoneRole.scan,
+        left: 0.0,
+        top: 0.0,
+        width: 1.0,
+        height: 1.0,
+        colorHex: 0xFF10B981,
+        label: 'Full',
+      );
+
+      final oddWidth = CapturedFrame(
+        width: 5,
+        height: 4,
+        bytes: Uint8List(5 * 4 + 10),
+        pixelFormat: 'nv21',
+      );
+      expect(
+        CameraFrameProcessor.cropFrameToNormalizedRect(oddWidth, scanRect),
+        isNull,
+      );
+
+      final oddHeight = CapturedFrame(
+        width: 4,
+        height: 5,
+        bytes: Uint8List(4 * 5 + 10),
+        pixelFormat: 'nv21',
+      );
+      expect(
+        CameraFrameProcessor.cropFrameToNormalizedRect(oddHeight, scanRect),
+        isNull,
+      );
+    });
+
+    test('adversarial: nv21 converters reject non-positive row/pixel strides safely', () {
+      final y = Uint8List(8);
+      final u = Uint8List(2);
+      final v = Uint8List(2);
+      final uv = Uint8List(4);
+
+      expect(
+        CameraFrameProcessor.convertYuv420ToUprightNv21Frame(
+          width: 4,
+          height: 2,
+          yBytes: y,
+          uBytes: u,
+          vBytes: v,
+          yRowStride: 0,
+          uvRowStride: 2,
+          uvPixelStride: 1,
+        ),
+        isNull,
+      );
+      expect(
+        CameraFrameProcessor.convertYuv420ToUprightNv21Frame(
+          width: 4,
+          height: 2,
+          yBytes: y,
+          uBytes: u,
+          vBytes: v,
+          yRowStride: 4,
+          uvRowStride: -1,
+          uvPixelStride: 1,
+        ),
+        isNull,
+      );
+      expect(
+        CameraFrameProcessor.convertYuv420ToUprightNv21Frame(
+          width: 4,
+          height: 2,
+          yBytes: y,
+          uBytes: u,
+          vBytes: v,
+          yRowStride: 4,
+          uvRowStride: 2,
+          uvPixelStride: 0,
+        ),
+        isNull,
+      );
+
+      expect(
+        CameraFrameProcessor.convertTwoPlaneYuvToUprightNv21Frame(
+          width: 4,
+          height: 2,
+          yBytes: y,
+          uvBytes: uv,
+          yRowStride: 0,
+          uvRowStride: 4,
+        ),
+        isNull,
+      );
+      expect(
+        CameraFrameProcessor.convertTwoPlaneYuvToUprightNv21Frame(
+          width: 4,
+          height: 2,
+          yBytes: y,
+          uvBytes: uv,
+          yRowStride: 4,
+          uvRowStride: -2,
+        ),
+        isNull,
+      );
+    });
   });
 }

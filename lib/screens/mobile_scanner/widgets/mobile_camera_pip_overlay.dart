@@ -347,15 +347,20 @@ class MobileCameraPipOverlay extends StatelessWidget {
           ValueListenableBuilder<bool>(
             valueListenable: service.torchEnabledNotifier,
             builder: (context, torchOn, _) {
-              return InkWell(
-                key: const Key('btn_pip_torch'),
-                onTap: () => service.toggleTorchFromPip(),
-                child: Padding(
-                  padding: const EdgeInsets.all(3),
-                  child: Icon(
-                    torchOn ? Icons.flashlight_on : Icons.flashlight_off,
-                    size: 13,
-                    color: torchOn ? Colors.amber : Colors.white60,
+              return Semantics(
+                label: t.scanner_mob_torch,
+                button: true,
+                toggled: torchOn,
+                child: InkWell(
+                  key: const Key('btn_pip_torch'),
+                  onTap: () => service.toggleTorchFromPip(),
+                  child: Padding(
+                    padding: const EdgeInsets.all(3),
+                    child: Icon(
+                      torchOn ? Icons.flashlight_on : Icons.flashlight_off,
+                      size: 13,
+                      color: torchOn ? Colors.amber : Colors.white60,
+                    ),
                   ),
                 ),
               );
@@ -365,15 +370,21 @@ class MobileCameraPipOverlay extends StatelessWidget {
           ValueListenableBuilder<bool>(
             valueListenable: service.isPausedNotifier,
             builder: (context, isPaused, _) {
-              return InkWell(
-                key: const Key('btn_pip_toggle_pause'),
-                onTap: service.togglePause,
-                child: Padding(
-                  padding: const EdgeInsets.all(3),
-                  child: Icon(
-                    isPaused ? Icons.play_arrow : Icons.pause,
-                    size: 14,
-                    color: isPaused ? Colors.greenAccent : Colors.amber,
+              return Semantics(
+                label: isPaused
+                    ? t.scanner_dock_resume_tooltip
+                    : t.scanner_dock_pause_tooltip,
+                button: true,
+                child: InkWell(
+                  key: const Key('btn_pip_toggle_pause'),
+                  onTap: service.togglePause,
+                  child: Padding(
+                    padding: const EdgeInsets.all(3),
+                    child: Icon(
+                      isPaused ? Icons.play_arrow : Icons.pause,
+                      size: 14,
+                      color: isPaused ? Colors.greenAccent : Colors.amber,
+                    ),
                   ),
                 ),
               );
