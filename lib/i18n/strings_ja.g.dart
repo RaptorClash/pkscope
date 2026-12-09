@@ -2326,6 +2326,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_mob_tab_feed => 'フィード＆診断';
 	@override String get scanner_mob_pip_enlarge => 'カメラを拡大する';
 	@override String get scanner_mob_pip_scanning => 'スキャン中…';
+	@override String get scanner_mob_pip_draggable => '移動可能';
 	@override String get scanner_mob_auto_mode => 'オートモード · {preset}';
 	@override String get shiny_auto_btn_tooltip => 'オートスキャナーを構成';
 	@override String get shiny_auto_bar_active => '自動カウンター有効';
@@ -5029,6 +5030,7 @@ extension on TranslationsJa {
 			'scanner_mob_tab_feed' => 'フィード＆診断',
 			'scanner_mob_pip_enlarge' => 'カメラを拡大する',
 			'scanner_mob_pip_scanning' => 'スキャン中…',
+			'scanner_mob_pip_draggable' => '移動可能',
 			'scanner_mob_auto_mode' => 'オートモード · {preset}',
 			'shiny_auto_btn_tooltip' => 'オートスキャナーを構成',
 			'shiny_auto_bar_active' => '自動カウンター有効',
@@ -5301,9 +5303,9 @@ extension on TranslationsJa {
 			'import_dexes_empty_error' => 'このJSONファイルにはインポート可能なDexは見つかりませんでした。',
 			'backup_add_dexes_title' => 'Dexをインポート（追加）する',
 			'backup_add_dexes_sub' => '既存のデータを上書きせずに、JSONファイルから単一または複数のDexを追加する',
-			'backup_export_full_title' => '完全なバックアップをエクスポートする',
 			_ => null,
 		} ?? switch (path) {
+			'backup_export_full_title' => '完全なバックアップをエクスポートする',
 			'backup_export_full_sub' => 'すべての図鑑、フォルダー、色違いハントを完全なバックアップファイルとして保存します',
 			'backup_restore_full_title' => '完全なバックアップを復元',
 			'backup_restore_full_sub' => 'バックアップファイルでローカルのすべての図鑑、フォルダー、および色違いハントを置き換えます',

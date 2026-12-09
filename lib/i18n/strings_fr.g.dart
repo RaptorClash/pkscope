@@ -2326,6 +2326,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_mob_tab_feed => 'Alimenter et diagnostiquer';
 	@override String get scanner_mob_pip_enlarge => 'Agrandir la caméra';
 	@override String get scanner_mob_pip_scanning => 'Scan en cours...';
+	@override String get scanner_mob_pip_draggable => 'Déplaçable';
 	@override String get scanner_mob_auto_mode => 'MODE AUTO · {preset}';
 	@override String get shiny_auto_btn_tooltip => 'Configurer le scanner automatique';
 	@override String get shiny_auto_bar_active => 'Compteur automatique activé';
@@ -5029,6 +5030,7 @@ extension on TranslationsFr {
 			'scanner_mob_tab_feed' => 'Alimenter et diagnostiquer',
 			'scanner_mob_pip_enlarge' => 'Agrandir la caméra',
 			'scanner_mob_pip_scanning' => 'Scan en cours...',
+			'scanner_mob_pip_draggable' => 'Déplaçable',
 			'scanner_mob_auto_mode' => 'MODE AUTO · {preset}',
 			'shiny_auto_btn_tooltip' => 'Configurer le scanner automatique',
 			'shiny_auto_bar_active' => 'Compteur automatique activé',
@@ -5301,9 +5303,9 @@ extension on TranslationsFr {
 			'import_dexes_empty_error' => 'Aucun Dex importable trouvé dans ce fichier JSON.',
 			'backup_add_dexes_title' => 'Importer (ajouter) des Dex',
 			'backup_add_dexes_sub' => 'Ajouter un ou plusieurs Dex à partir d\'un fichier JSON, sans écraser les données existantes',
-			'backup_export_full_title' => 'Exporter la sauvegarde complète',
 			_ => null,
 		} ?? switch (path) {
+			'backup_export_full_title' => 'Exporter la sauvegarde complète',
 			'backup_export_full_sub' => 'Sauvegarde tous les Dexes, dossiers et Shiny Hunts comme un fichier de sauvegarde complet',
 			'backup_restore_full_title' => 'Restaurer la sauvegarde complète',
 			'backup_restore_full_sub' => 'Remplace tous les dex, dossiers et Shiny Hunts locaux par un fichier de sauvegarde',

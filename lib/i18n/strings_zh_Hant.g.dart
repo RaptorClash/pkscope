@@ -2326,6 +2326,7 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get scanner_mob_tab_feed => '動態消息 & 診斷';
 	@override String get scanner_mob_pip_enlarge => '放大相機';
 	@override String get scanner_mob_pip_scanning => '掃描中...';
+	@override String get scanner_mob_pip_draggable => '可拖動';
 	@override String get scanner_mob_auto_mode => '自動模式 · {preset}';
 	@override String get shiny_auto_btn_tooltip => '配置自動掃描器';
 	@override String get shiny_auto_bar_active => '自動計數器已啟用';
@@ -5029,6 +5030,7 @@ extension on TranslationsZhHant {
 			'scanner_mob_tab_feed' => '動態消息 & 診斷',
 			'scanner_mob_pip_enlarge' => '放大相機',
 			'scanner_mob_pip_scanning' => '掃描中...',
+			'scanner_mob_pip_draggable' => '可拖動',
 			'scanner_mob_auto_mode' => '自動模式 · {preset}',
 			'shiny_auto_btn_tooltip' => '配置自動掃描器',
 			'shiny_auto_bar_active' => '自動計數器已啟用',
@@ -5301,9 +5303,9 @@ extension on TranslationsZhHant {
 			'import_dexes_empty_error' => '在此 JSON 文件中未找到可導入的 Dexes。',
 			'backup_add_dexes_title' => '導入 Dex（添加）',
 			'backup_add_dexes_sub' => '從 JSON 文件中新增一個或多個 Dex，而不覆蓋現有數據',
-			'backup_export_full_title' => '匯出完整備份',
 			_ => null,
 		} ?? switch (path) {
+			'backup_export_full_title' => '匯出完整備份',
 			'backup_export_full_sub' => '將所有寶可夢圖鑑、資料夾和閃光捕捉作為完整的備份檔案保存',
 			'backup_restore_full_title' => '恢復完整備份',
 			'backup_restore_full_sub' => '將所有本地的圖鑑、資料夾和閃光捕捉替換為備份檔案',

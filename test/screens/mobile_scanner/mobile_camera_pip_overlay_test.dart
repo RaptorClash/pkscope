@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 import 'package:pkscope/screens/mobile_scanner/widgets/mobile_camera_pip_overlay.dart';
 import 'package:pkscope/services/mobile_scanner/camera_scan_region.dart';
 import 'package:pkscope/services/mobile_scanner/mobile_camera_source.dart';
@@ -164,7 +165,10 @@ void main() {
       expect(service.isPipVisible, isFalse);
     });
 
-    testWidgets('entire PiP window including Bewegbar footer bar is draggable', (tester) async {
+    testWidgets('entire PiP window including localized draggable footer bar works in DE and EN', (tester) async {
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.de));
+
       service.startSession(
         coordinator: coordinator,
         cameraSource: source,
@@ -173,14 +177,19 @@ void main() {
       service.enterPipMode();
 
       await tester.pumpWidget(
-        MaterialApp(
-          builder: (context, child) => Stack(
-            children: [
-              child ?? const SizedBox(),
-              MobileCameraPipOverlay(service: service),
-            ],
+        TranslationProvider(
+          child: Builder(
+            builder: (context) => MaterialApp(
+              locale: TranslationProvider.of(context).flutterLocale,
+              builder: (context, child) => Stack(
+                children: [
+                  child ?? const SizedBox(),
+                  MobileCameraPipOverlay(service: service),
+                ],
+              ),
+              home: const Scaffold(body: SizedBox()),
+            ),
           ),
-          home: const Scaffold(body: SizedBox()),
         ),
       );
       await tester.pump();
@@ -188,10 +197,17 @@ void main() {
       final beforePos = service.pipPosition;
       final footerFinder = find.byKey(const Key('mobile_pip_footer_bar'));
       expect(footerFinder, findsOneWidget);
+      expect(find.text('Bewegbar'), findsOneWidget);
 
       await tester.drag(find.text('Bewegbar'), const Offset(40, 50));
       await tester.pump();
       expect(service.pipPosition, isNot(equals(beforePos)));
+
+      // Runtime switch to English updates footer label without overflow
+      LocaleSettings.setLocaleSync(AppLocale.en);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Draggable'), findsOneWidget);
     });
 
     testWidgets('double-tap on preview expands PiP while rapid footer taps do not', (tester) async {

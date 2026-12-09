@@ -18,6 +18,7 @@ class CameraFrameWorkerIsolate {
   ReceivePort? _receivePort;
   SendPort? _sendPort;
   Future<SendPort?>? _startFuture;
+  int _generation = 0;
   int _nextId = 1;
   final Map<int, Completer<Object?>> _pending = {};
 
@@ -32,11 +33,13 @@ class CameraFrameWorkerIsolate {
   }
 
   Future<SendPort?> _spawnWorker() async {
+    final gen = _generation;
     final receivePort = ReceivePort();
     _receivePort = receivePort;
     final handshake = Completer<SendPort?>();
 
     receivePort.listen((message) {
+      if (gen != _generation) return;
       if (message is SendPort) {
         _sendPort = message;
         if (!handshake.isCompleted) {
@@ -52,27 +55,42 @@ class CameraFrameWorkerIsolate {
         }
       }
     }, onDone: () {
-      _resetState();
+      if (gen == _generation) {
+        _resetState();
+      }
       if (!handshake.isCompleted) {
         handshake.complete(null);
       }
     });
 
     try {
-      _isolate = await Isolate.spawn(
+      final spawned = await Isolate.spawn(
         _workerMain,
         receivePort.sendPort,
         debugName: 'CameraFrameWorker',
       );
+      if (gen != _generation) {
+        spawned.kill(priority: Isolate.immediate);
+        receivePort.close();
+        if (!handshake.isCompleted) {
+          handshake.complete(null);
+        }
+        return null;
+      }
+      _isolate = spawned;
       return await handshake.future;
     } catch (_) {
-      _resetState();
+      if (gen == _generation) {
+        _resetState();
+      }
       if (!handshake.isCompleted) {
         handshake.complete(null);
       }
       return null;
     } finally {
-      _startFuture = null;
+      if (gen == _generation) {
+        _startFuture = null;
+      }
     }
   }
 
@@ -86,8 +104,11 @@ class CameraFrameWorkerIsolate {
     required List<int> pixelStrides,
     required int effectiveRotation,
   }) async {
+    final gen = _generation;
     final port = await _ensureStarted();
-    if (port == null) return null;
+    if (port == null || gen != _generation || !identical(port, _sendPort)) {
+      return null;
+    }
 
     final id = _nextId++;
     final completer = Completer<Object?>();
@@ -132,8 +153,9 @@ class CameraFrameWorkerIsolate {
         frame.bytes.isEmpty) {
       return frame;
     }
+    final gen = _generation;
     final port = await _ensureStarted();
-    if (port == null) {
+    if (port == null || gen != _generation || !identical(port, _sendPort)) {
       return CameraFrameProcessor.applyPreprocessProfile(frame, profile);
     }
 
@@ -173,6 +195,7 @@ class CameraFrameWorkerIsolate {
   }
 
   void _resetState() {
+    _generation++;
     final pending = Map<int, Completer<Object?>>.from(_pending);
     _pending.clear();
     for (final completer in pending.values) {
@@ -313,15 +336,18 @@ class CameraFrameWorkerIsolate {
       final p0 = planeBytes.first;
       if (formatGroup == ImageFormatGroup.nv21 &&
           p0.length < width * height * 4) {
-        final yLen = width * height;
+        final stride = (rowStrides.isNotEmpty && rowStrides.first >= width)
+            ? rowStrides.first
+            : width;
+        final yLen = stride * height;
         if (p0.length > yLen) {
           return CameraFrameProcessor.convertTwoPlaneYuvToUprightNv21Frame(
             width: width,
             height: height,
             yBytes: Uint8List.sublistView(p0, 0, yLen),
             uvBytes: Uint8List.sublistView(p0, yLen),
-            yRowStride: width,
-            uvRowStride: width,
+            yRowStride: stride,
+            uvRowStride: stride,
             isNv21Order: true,
             sensorOrientation: effectiveRotation,
           );

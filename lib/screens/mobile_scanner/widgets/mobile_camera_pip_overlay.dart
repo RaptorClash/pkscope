@@ -334,13 +334,13 @@ class MobileCameraPipOverlay extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           const Icon(Icons.drag_indicator, size: 13, color: Colors.white54),
-          const Expanded(
+          Expanded(
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
-                'Bewegbar',
+                t.scanner_mob_pip_draggable,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: Colors.white60, fontSize: 9),
+                style: const TextStyle(color: Colors.white60, fontSize: 9),
               ),
             ),
           ),

@@ -2326,6 +2326,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_mob_tab_feed => 'Voed & Diagnose';
 	@override String get scanner_mob_pip_enlarge => 'Camera vergroten';
 	@override String get scanner_mob_pip_scanning => 'Scannen...';
+	@override String get scanner_mob_pip_draggable => 'Verplaatsbaar';
 	@override String get scanner_mob_auto_mode => 'AUTO-MODUS · {preset}';
 	@override String get shiny_auto_btn_tooltip => 'Auto-scanner configureren';
 	@override String get shiny_auto_bar_active => 'Automatische teller actief';
@@ -5029,6 +5030,7 @@ extension on TranslationsNl {
 			'scanner_mob_tab_feed' => 'Voed & Diagnose',
 			'scanner_mob_pip_enlarge' => 'Camera vergroten',
 			'scanner_mob_pip_scanning' => 'Scannen...',
+			'scanner_mob_pip_draggable' => 'Verplaatsbaar',
 			'scanner_mob_auto_mode' => 'AUTO-MODUS · {preset}',
 			'shiny_auto_btn_tooltip' => 'Auto-scanner configureren',
 			'shiny_auto_bar_active' => 'Automatische teller actief',
@@ -5301,9 +5303,9 @@ extension on TranslationsNl {
 			'import_dexes_empty_error' => 'Er zijn geen importeerbare dexes gevonden in dit JSON-bestand.',
 			'backup_add_dexes_title' => 'Dex(es) importeren (toevoegen)',
 			'backup_add_dexes_sub' => 'Één of meerdere dexes uit een JSON-bestand toevoegen, zonder bestaande gegevens te overschrijven',
-			'backup_export_full_title' => 'Volledige back-up exporteren',
 			_ => null,
 		} ?? switch (path) {
+			'backup_export_full_title' => 'Volledige back-up exporteren',
 			'backup_export_full_sub' => 'Slaat alle Dexes, mappen en Shiny Hunts op als volledige back-upbestand',
 			'backup_restore_full_title' => 'Volledige back-up herstellen',
 			'backup_restore_full_sub' => 'Vervangt alle lokale Dexes, mappen en Shiny Hunts door een back-upbestand',

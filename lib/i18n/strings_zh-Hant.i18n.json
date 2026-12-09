@@ -2292,6 +2292,7 @@
   "scanner_mob_tab_feed": "動態消息 & 診斷",
   "scanner_mob_pip_enlarge": "放大相機",
   "scanner_mob_pip_scanning": "掃描中...",
+  "scanner_mob_pip_draggable": "可拖動",
   "scanner_mob_auto_mode": "自動模式 · {preset}",
   "shiny_auto_btn_tooltip": "配置自動掃描器",
   "shiny_auto_bar_active": "自動計數器已啟用",
