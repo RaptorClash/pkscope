@@ -2,9 +2,9 @@ name: CI Quality Gate
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, 'release/**', 'feature/**', 'fix/**', 'chore/**', 'refactor/**', 'hotfix/**' ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main, master, 'release/**' ]
 
 jobs:
   analyze-and-test:
@@ -31,10 +31,22 @@ jobs:
           sudo apt-get install -y libsqlite3-dev
 
       - name: Run Dart Analyzer
-        run: dart analyze --fatal-infos
+        run: |
+          dart analyze --fatal-infos packages/pkscope_core packages/pkscope_cli packages/pkscope_tui
+          dart analyze --fatal-infos
 
-      - name: Run Release Tool Tests
-        run: python3 tool/test_bump_version.py
+      - name: Run Workspace Pure-Dart Package Tests
+        run: |
+          (cd packages/pkscope_core && dart test)
+          (cd packages/pkscope_cli && dart test)
+          (cd packages/pkscope_tui && dart test)
+
+      - name: Run Release Tool Tests (Python Stdlib)
+        # All test suites in test/tool exclusively use Python standard library modules
+        run: |
+          python3 tool/test_bump_version.py
+          python3 -m unittest discover -s test/tool
+          python3 -m unittest tool/data_pipeline/test_validate_database.py
 
       - name: Run Automated Tests
         run: flutter test

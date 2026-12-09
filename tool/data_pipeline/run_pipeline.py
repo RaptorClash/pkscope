@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PokéVault All-in-One Data Pipeline Runner.
+"""PKScope All-in-One Data Pipeline Runner.
 
 Executes all database generation and scraping scripts in the required sequence:
 1. update_data.py                    (Downloads web assets & updates git submodules)
@@ -60,9 +60,9 @@ def run_step(step_num: int, total_steps: int, title: str, script_path: Path, arg
 
 
 def main():
-    """Main entrypoint for running the end-to-end PokéVault data pipeline."""
+    """Main entrypoint for running the end-to-end PKScope data pipeline."""
     parser = argparse.ArgumentParser(
-        description="PokéVault - Führt die gesamte Offline-Datenbank-Pipeline mit einem einzigen Befehl aus."
+        description="PKScope - Führt die gesamte Offline-Datenbank-Pipeline mit einem einzigen Befehl aus."
     )
     parser.add_argument(
         "--skip-download",
@@ -86,6 +86,11 @@ def main():
             [],
         ),
         (
+            "Mehrsprachige Pokémon-Namen synchronisieren",
+            BASE_DIR / "update_pokemon_languages.py",
+            [],
+        ),
+        (
             "Evolutionsbäume anreichern",
             BASE_DIR / "update_evolutions_db.py",
             [],
@@ -106,7 +111,7 @@ def main():
     overall_start = time.time()
 
     print("\n" + "#" * 60)
-    print("  PokéVault Data Pipeline Runner gestartet")
+    print("  PKScope Data Pipeline Runner gestartet")
     print(f"  Geplante Schritte: {total_steps}")
     print("#" * 60)
 

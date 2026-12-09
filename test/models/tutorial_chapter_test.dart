@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/tutorial_step.dart';
+import 'package:pkscope/models/tutorial_step.dart';
 
 void main() {
   group('TutorialChapter Model Tests', () {
@@ -39,9 +39,9 @@ void main() {
       expect(chapter.isNewInV16, isFalse);
     });
 
-    test('TutorialChapters registry provides all 10 core chapters', () {
+    test('TutorialChapters registry provides all core + platform scanner + v1.7 chapters', () {
       final chapters = TutorialChapters.all;
-      expect(chapters.length, equals(10));
+      expect(chapters.length, equals(15));
 
       final ids = chapters.map((c) => c.id).toList();
       expect(ids, containsAll([
@@ -55,11 +55,33 @@ void main() {
         'module_route_tracker',
         'module_controls',
         'module_backup_sync',
+        'module_scanner_mobile',
+        'module_scanner_desktop',
+        'module_shiny_auto_counter',
+        'module_languages',
+        'module_automation',
       ]));
 
       // Verify v1.6 new chapters count (6 chapters: boxes, shiny, stats, info, route, controls)
       final v16Chapters = chapters.where((c) => c.isNewInV16).toList();
       expect(v16Chapters.length, equals(6));
+
+      // Verify v1.7 new chapters (mobile scanner, desktop scanner, shiny auto-counter, languages, automation)
+      final v17Chapters = chapters.where((c) => c.isNewInV17).toList();
+      expect(v17Chapters.length, equals(5));
+
+      final shinyCh = chapters.firstWhere((c) => c.id == 'module_shiny_hunt');
+      expect(shinyCh.stepCount, equals(6));
+
+      final autoCh = chapters.firstWhere((c) => c.id == 'module_shiny_auto_counter');
+      expect(autoCh.version, equals(3));
+      expect(autoCh.mobileOnly, isNull);
+      expect(autoCh.stepCount, equals(5));
+      expect(autoCh.requiredFeatureKeys, containsAll([
+        'multi_hunt_dashboard',
+        'shiny_auto_counter_setup',
+        'shiny_auto_counter_bar',
+      ]));
 
       // Each chapter must have demo steps defined
       for (final ch in chapters) {
@@ -90,6 +112,24 @@ void main() {
         rotomMood: RotomMood.alert,
       );
       expect(step.rotomMood, equals(RotomMood.alert));
+    });
+
+    test('visibleForPlatform filters scanner chapters between mobile and desktop', () {
+      final mobileChapters = TutorialChapters.visibleForPlatform(isMobile: true);
+      final desktopChapters = TutorialChapters.visibleForPlatform(isMobile: false);
+
+      expect(mobileChapters.any((c) => c.id == 'module_scanner_mobile'), isTrue);
+      expect(mobileChapters.any((c) => c.id == 'module_scanner_desktop'), isFalse);
+
+      expect(desktopChapters.any((c) => c.id == 'module_scanner_desktop'), isTrue);
+      expect(desktopChapters.any((c) => c.id == 'module_scanner_mobile'), isFalse);
+
+      final mobScanner = mobileChapters.firstWhere((c) => c.id == 'module_scanner_mobile');
+      final deskScanner = desktopChapters.firstWhere((c) => c.id == 'module_scanner_desktop');
+      expect(mobScanner.version, equals(3));
+      expect(deskScanner.version, equals(3));
+      expect(mobScanner.demoSteps.length, equals(mobScanner.stepCount));
+      expect(deskScanner.demoSteps.length, equals(deskScanner.stepCount));
     });
   });
 }

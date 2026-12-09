@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/tutorial_step.dart';
 
@@ -8,13 +8,17 @@ import '../models/tutorial_step.dart';
 class TutorialProvider extends ChangeNotifier {
   final SharedPreferences _prefs;
 
-  /// Current major tutorial version (v1.6 is version 2).
-  static const int currentTutorialVersion = 2;
+  /// Current major tutorial version (v1.6 = 2, Scanner Update = 3).
+  static const int currentTutorialVersion = 3;
 
   bool _isDeltaTourActive = false;
+  bool _isScannerDeltaTourActive = false;
 
   /// Whether the v1.6 delta walkthrough is currently in progress.
   bool get isDeltaTourActive => _isDeltaTourActive;
+
+  /// Whether the Scanner delta walkthrough is currently in progress.
+  bool get isScannerDeltaTourActive => _isScannerDeltaTourActive;
 
   /// Creates a [TutorialProvider] with the given [SharedPreferences] instance.
   TutorialProvider(this._prefs) {
@@ -28,6 +32,7 @@ class TutorialProvider extends ChangeNotifier {
       } else {
         _prefs.setInt('completed_tutorial_version', 0);
         _prefs.setBool('v1_6_update_announced', true);
+        _prefs.setBool('scanner_update_announced', true);
       }
     }
   }
@@ -62,17 +67,48 @@ class TutorialProvider extends ChangeNotifier {
     return completedTutorialVersion >= 1;
   }
 
+  /// Whether the Scanner update announcement has already been shown or dismissed.
+  bool get isScannerUpdateAnnounced =>
+      _prefs.getBool('scanner_update_announced') ?? false;
+
+  /// Whether the Scanner update announcement dialog should be displayed.
+  bool get shouldShowScannerUpdatePrompt {
+    if (_prefs.getBool('skip_all_tutorials') == true) {
+      return false;
+    }
+    if (isScannerUpdateAnnounced || shouldShowV16UpdatePrompt) {
+      return false;
+    }
+    return completedTutorialVersion >= 1 &&
+        completedTutorialVersion < currentTutorialVersion;
+  }
+
   /// Dismisses the v1.6 update prompt without starting the tour.
   Future<void> dismissV16UpdatePrompt() async {
     await _prefs.setBool('v1_6_update_announced', true);
     notifyListeners();
   }
 
+  /// Dismisses the Scanner update prompt without starting the tour.
+  Future<void> dismissScannerUpdatePrompt() async {
+    await _prefs.setBool('scanner_update_announced', true);
+    notifyListeners();
+  }
+
   /// Marks the v1.6 tutorial as completely finished.
   Future<void> completeV16Tutorial() async {
-    await _prefs.setInt('completed_tutorial_version', currentTutorialVersion);
+    await _prefs.setInt('completed_tutorial_version', 2);
     await _prefs.setBool('v1_6_update_announced', true);
     _isDeltaTourActive = false;
+    notifyListeners();
+  }
+
+  /// Marks the Scanner tutorial (v3) as completely finished.
+  Future<void> completeScannerTutorial() async {
+    await _prefs.setInt('completed_tutorial_version', currentTutorialVersion);
+    await _prefs.setBool('v1_6_update_announced', true);
+    await _prefs.setBool('scanner_update_announced', true);
+    _isScannerDeltaTourActive = false;
     notifyListeners();
   }
 
@@ -103,9 +139,112 @@ class TutorialProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Starts the v1.7 Delta Walkthrough (Scanner + Multi-Hunt Dashboard & Auto-Counter)
+  /// by resetting all v1.7 tour and delta spotlight keys.
+  Future<void> startV17DeltaTour() async {
+    await dismissScannerUpdatePrompt();
+    await _prefs.remove('skip_all_tutorials');
+    const v17Keys = [
+      'mobile_scanner_tour',
+      'desktop_scanner_tour',
+      'shiny_hunt_hub_v17_delta',
+      'shiny_hunt_counter_v17_delta',
+      'multi_hunt_dashboard',
+      'shiny_auto_counter_setup',
+      'shiny_auto_counter_bar',
+    ];
+    for (final key in v17Keys) {
+      await _prefs.remove(key);
+    }
+    _isScannerDeltaTourActive = true;
+    notifyListeners();
+  }
+
+  /// Starts the Scanner / v1.7 Delta Walkthrough (delegates to [startV17DeltaTour]).
+  Future<void> startScannerDeltaTour() => startV17DeltaTour();
+
+  /// Resets all live tutorial flags for [chapterId] (including companion keys
+  /// and global skip flag) so the user can replay the real interactive Rotom tour.
+  Future<void> prepareChapterForLiveReplay(String chapterId) async {
+    await _prefs.remove('skip_all_tutorials');
+
+    final chapter = TutorialChapters.all.firstWhere(
+      (c) => c.id == chapterId,
+      orElse: () => TutorialChapter(
+        id: chapterId,
+        titleKey: '',
+        descKey: '',
+        icon: Icons.help_outline,
+        requiredFeatureKeys: [chapterId],
+        stepCount: 1,
+      ),
+    );
+
+    const companionKeys = <String, List<String>>{
+      'module_home': [
+        'home_screen',
+        'open_dex',
+        'home_organize_part1',
+        'home_organize_part2',
+        'home_settings_intro',
+        'home_bottom_sheet',
+      ],
+      'module_create_dex': ['create_dex_sheet'],
+      'module_dex_screen': ['dex_screen', 'ignored_pokemon', 'dex_appbar_tools'],
+      'module_box_management': [
+        'box_management',
+        'box_drag_shift',
+        'box_edit_screen',
+        'box_content_edit',
+        'dex_appbar_tools',
+      ],
+      'module_shiny_hunt': [
+        'shiny_hunt_hub',
+        'shiny_hunt_counter',
+        'create_hunt_dialog',
+        'shiny_hunt_hub_v17_delta',
+        'shiny_hunt_counter_v17_delta',
+      ],
+      'module_stats_share': ['dex_statistics', 'completion_card', 'dex_appbar_tools'],
+      'module_pokemon_info': [
+        'pokemon_details',
+        'gender_differences',
+        'special_obtainable',
+      ],
+      'module_route_tracker': ['route_tracker', 'dex_appbar_tools'],
+      'module_controls': ['controls_guide'],
+      'module_backup_sync': ['settings_screen', 'cloud_sync', 'data_backup'],
+      'module_scanner_mobile': ['mobile_scanner_tour'],
+      'module_scanner_desktop': ['desktop_scanner_tour'],
+      'module_shiny_auto_counter': [
+        'multi_hunt_dashboard',
+        'shiny_auto_counter_setup',
+        'shiny_auto_counter_bar',
+      ],
+      'module_languages': ['language_settings_tour'],
+      'module_automation': ['local_api_automation_tour'],
+    };
+
+    final keysToClear = <String>{
+      ...chapter.requiredFeatureKeys,
+      ...?companionKeys[chapterId],
+    };
+
+    for (final key in keysToClear) {
+      await _prefs.remove(key);
+    }
+    notifyListeners();
+  }
+
   /// Ends the delta tour mode.
   void endDeltaTour() {
     _isDeltaTourActive = false;
+    notifyListeners();
+  }
+
+  /// Ends the Scanner delta tour mode.
+  void endScannerDeltaTour() {
+    _isScannerDeltaTourActive = false;
     notifyListeners();
   }
 
@@ -206,16 +345,22 @@ class TutorialProvider extends ChangeNotifier {
     ];
 
     for (String key in allKeys) {
-      if (!systemKeys.contains(key)) {
+      final isProtected =
+          systemKeys.contains(key) ||
+          key.startsWith('pokevault_') ||
+          key.startsWith('pkscope_');
+      if (!isProtected) {
         await _prefs.remove(key);
       }
     }
 
     await _prefs.setBool('migrated_to_sqlite_v2', true);
     await _prefs.setBool('v1_6_update_announced', true);
+    await _prefs.setBool('scanner_update_announced', true);
     await _prefs.setInt('completed_tutorial_version', 0);
 
     _isDeltaTourActive = false;
+    _isScannerDeltaTourActive = false;
     notifyListeners();
   }
 
@@ -229,6 +374,7 @@ class TutorialProvider extends ChangeNotifier {
   Future<void> skipAllTutorials() async {
     await _prefs.setBool('skip_all_tutorials', true);
     _isDeltaTourActive = false;
+    _isScannerDeltaTourActive = false;
     notifyListeners();
   }
 }

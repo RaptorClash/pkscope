@@ -3,6 +3,21 @@ import 'database_service.dart';
 
 /// Service to determine whether a Pokémon, form, or special encounter is shiny-locked.
 class ShinyLockService {
+  /// Global override flag allowing users to check/mark shiny-locked entries anyway.
+  ///
+  /// When `true`, [isShinyLocked] and [isUniqueIdShinyLocked] still report the
+  /// factual lock status for badges and info banners, while [isBlockingShinyLock]
+  /// and [isUniqueIdBlockingShinyLock] return `false`.
+  static bool allowOverride = false;
+
+  /// Returns whether [entry] is both shiny-locked and actively blocked from toggling.
+  static bool isBlockingShinyLock(DexDisplayEntry entry, {String? dexRegion}) =>
+      !allowOverride && isShinyLocked(entry, dexRegion: dexRegion);
+
+  /// Returns whether [uniqueId] is both shiny-locked and actively blocked from toggling.
+  static bool isUniqueIdBlockingShinyLock(String uniqueId, {String? dexRegion}) =>
+      !allowOverride && isUniqueIdShinyLocked(uniqueId, dexRegion: dexRegion);
+
   /// Known global shiny locks that can never be obtained shiny in any mainline game.
   static const Set<int> _globalLockIds = {
     494,  // Victini
@@ -200,6 +215,12 @@ class ShinyLockService {
       }
       return true;
     }
+    if (pid == 172 &&
+        (formName == 'spiky-eared' ||
+            uidLower.contains('spiky-eared') ||
+            uidLower.contains('spiky_eared'))) {
+      return true; // Spiky-eared Pichu (HG/SS event-only, 100% shiny-locked)
+    }
     if (pid == 25 && isCosplayPikachuForm(formName, uidLower)) {
       return true; // Cosplay Pikachu (ORAS 100% shiny-locked)
     }
@@ -276,6 +297,10 @@ class ShinyLockService {
         }
         return false;
       }
+      return true;
+    }
+    if (pid == 172 &&
+        (uidLower.contains('spiky-eared') || uidLower.contains('spiky_eared'))) {
       return true;
     }
     if (pid == 25) {
@@ -403,6 +428,15 @@ class ShinyLockService {
       return lang == 'de'
           ? 'Shiny-Lock: Pikachu mit Kappe kann nicht schillernd erhalten werden (außer Partner-Kappe in USUM).'
           : 'Shiny-Lock: Cap Pikachu cannot be obtained shiny (except Partner Cap in USUM).';
+    }
+
+    if (entry.pokemon.id == 172 &&
+        ((entry.resolvedForm?.name.toLowerCase() == 'spiky-eared') ||
+            entry.uniqueId.toLowerCase().contains('spiky-eared') ||
+            entry.uniqueId.toLowerCase().contains('spiky_eared'))) {
+      return lang == 'de'
+          ? 'Shiny-Lock: Strubbelohr-Pichu (HG/SS) kann nicht schillernd erhalten werden.'
+          : 'Shiny-Lock: Spiky-eared Pichu (HG/SS) cannot be obtained shiny.';
     }
 
     if (entry.pokemon.id == 25 &&

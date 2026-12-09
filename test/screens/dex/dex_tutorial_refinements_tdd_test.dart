@@ -1,24 +1,24 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
-import 'package:pokevault/providers/shiny_hunt_provider.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/providers/shiny_hunt_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/providers/theme_provider.dart';
-import 'package:pokevault/screens/dex/dex_screen.dart';
-import 'package:pokevault/screens/settings/controls_guide_screen.dart';
-import 'package:pokevault/screens/settings/settings_screen.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/widgets/tutorial/tutorial_overlay.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/providers/theme_provider.dart';
+import 'package:pkscope/screens/dex/dex_screen.dart';
+import 'package:pkscope/screens/settings/controls_guide_screen.dart';
+import 'package:pkscope/screens/settings/settings_screen.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/widgets/tutorial/tutorial_overlay.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -146,7 +146,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'app_db_version': DatabaseService.currentAppDbVersion});
     await DatabaseService.instance.appDatabase;
     await DatabaseService.instance.userDatabase;
-    LocaleSettings.setLocale(AppLocale.de);
+    LocaleSettings.setLocaleSync(AppLocale.de);
     registerFallbackValue(UserDex.fallback('fallback_dex'));
   });
 
@@ -157,7 +157,7 @@ void main() {
   });
 
   setUp(() async {
-    LocaleSettings.setLocale(AppLocale.de);
+    LocaleSettings.setLocaleSync(AppLocale.de);
     PackageInfo.setMockInitialValues(
       appName: 'Pokevault',
       packageName: 'com.example.pokevault',
@@ -177,6 +177,8 @@ void main() {
     when(() => mockDexProvider.userDexes).thenReturn([UserDex.fallback('dex_1')]);
     when(() => mockDexProvider.allPokemon).thenReturn([bulbasaur, gengar]);
     when(() => mockSettingsProvider.currentLanguage).thenReturn('de');
+    when(() => mockSettingsProvider.pokemonLanguage).thenReturn('auto');
+    when(() => mockSettingsProvider.effectivePokemonLanguage).thenReturn('de');
     when(() => mockSettingsProvider.themeMode).thenReturn(ThemeMode.light);
     when(() => mockSettingsProvider.googleClientId).thenReturn('');
     when(() => mockSettingsProvider.googleClientSecret).thenReturn('');
@@ -221,7 +223,7 @@ void main() {
   group('Issue 1: Search & Target Pokémon in Dex', () {
     test('Translations refer to Gengar instead of Pikachu in search & ignore steps', () {
       // German
-      LocaleSettings.setLocale(AppLocale.de);
+      LocaleSettings.setLocaleSync(AppLocale.de);
       final deSearch = t.tutorial_dex_search_text;
       expect(deSearch, contains('Gengar'));
       expect(deSearch, isNot(contains('Pikachu')));
@@ -239,7 +241,7 @@ void main() {
       expect(deRestore, isNot(contains('Pikachu')));
 
       // English
-      LocaleSettings.setLocale(AppLocale.en);
+      LocaleSettings.setLocaleSync(AppLocale.en);
       final enSearch = t.tutorial_dex_search_text;
       expect(enSearch, contains('Gengar'));
       expect(enSearch, isNot(contains('Pikachu')));

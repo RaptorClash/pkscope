@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/dex_view_models.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/screens/dex/widgets/dex_progress_dialog.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/screens/dex/widgets/dex_progress_dialog.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 
 Pokemon _createTestPokemon({
   required int id,
@@ -54,7 +54,7 @@ DexDisplayEntry _createEntry({
 
 void main() {
   setUp(() {
-    LocaleSettings.setLocale(AppLocale.de);
+    LocaleSettings.setLocaleSync(AppLocale.de);
   });
 
   group('DexProgressDialog Widget Tests', () {

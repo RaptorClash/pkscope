@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../models/dex_view_models.dart';
 import '../../models/pokemon.dart';
@@ -125,14 +125,31 @@ class _PokemonSearchSelectionScreenState
 
   List<String> _getEntryTypes(DexDisplayEntry entry) {
     final form = _getEntryForm(entry);
-    if (form != null && form.types.isNotEmpty) {
-      return form.types;
+    final targetForm = (form != null && form.types.isNotEmpty)
+        ? form
+        : (entry.pokemon.forms.isNotEmpty &&
+                entry.pokemon.forms.first.types.isNotEmpty
+            ? entry.pokemon.forms.first
+            : null);
+    if (targetForm == null) return [];
+
+    String? dexRegion;
+    if (widget.dexId != null && widget.dexId!.isNotEmpty) {
+      try {
+        final dexProvider = context.read<DexProvider>();
+        for (final d in dexProvider.userDexes) {
+          if (d.id == widget.dexId) {
+            dexRegion = d.region;
+            break;
+          }
+        }
+      } catch (_) {}
     }
-    if (entry.pokemon.forms.isNotEmpty &&
-        entry.pokemon.forms.first.types.isNotEmpty) {
-      return entry.pokemon.forms.first.types;
+
+    if (dexRegion != null && dexRegion.isNotEmpty) {
+      return DexLogicHelper.getTypesForDex(targetForm, dexRegion);
     }
-    return [];
+    return targetForm.types;
   }
 
   bool _matchesRegion(DexDisplayEntry entry, String regionKey) {
@@ -268,24 +285,28 @@ class _PokemonSearchSelectionScreenState
       _filteredEntries = widget.allAvailableEntries.where((entry) {
         // Query match
         if (_searchQuery.isNotEmpty) {
-          final nameDe = entry.pokemon.nameDe.toLowerCase();
-          final nameEn = entry.pokemon.nameEn.toLowerCase();
           final cleanQuery = _searchQuery.replaceAll('#', '').trim();
           final numStr = entry.pokemon.id.toString();
           final paddedId3 = numStr.padLeft(3, '0');
           final paddedId4 = numStr.padLeft(4, '0');
 
-          final matchesName = nameDe.contains(_searchQuery) ||
-              nameEn.contains(_searchQuery) ||
-              nameDe.contains(cleanQuery) ||
-              nameEn.contains(cleanQuery);
+          final matchesName = entry.pokemon.names.values.any((name) {
+                final lower = name.toLowerCase();
+                return lower.contains(_searchQuery) ||
+                    (cleanQuery.isNotEmpty && lower.contains(cleanQuery));
+              }) ||
+              entry.pokemon.nameDe.toLowerCase().contains(_searchQuery) ||
+              entry.pokemon.nameEn.toLowerCase().contains(_searchQuery) ||
+              (cleanQuery.isNotEmpty &&
+                  (entry.pokemon.nameDe.toLowerCase().contains(cleanQuery) ||
+                      entry.pokemon.nameEn.toLowerCase().contains(cleanQuery)));
 
           final matchesNumber = cleanQuery.isNotEmpty &&
               (numStr == cleanQuery ||
-               paddedId3 == cleanQuery ||
-               paddedId4 == cleanQuery ||
-               numStr.contains(cleanQuery) ||
-               paddedId3.contains(cleanQuery));
+                  paddedId3 == cleanQuery ||
+                  paddedId4 == cleanQuery ||
+                  numStr.contains(cleanQuery) ||
+                  paddedId3.contains(cleanQuery));
 
           if (!matchesName && !matchesNumber) return false;
         }

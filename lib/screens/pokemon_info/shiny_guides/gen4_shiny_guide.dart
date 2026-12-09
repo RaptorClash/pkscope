@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../models/pokemon.dart';
 import '../../../../services/database_service.dart';
 import '../../../../utils/shiny_logic_helper.dart';
@@ -10,6 +10,8 @@ class Gen4ShinyGuide extends StatelessWidget {
   final String title;
   final Future<void> Function(String) onLaunchUrl;
   final Widget? extraAction;
+  final String? editionFilter;
+  final bool initiallyExpanded;
 
   const Gen4ShinyGuide({
     super.key,
@@ -18,6 +20,8 @@ class Gen4ShinyGuide extends StatelessWidget {
     required this.title,
     required this.onLaunchUrl,
     this.extraAction,
+    this.editionFilter,
+    this.initiallyExpanded = false,
   });
 
   @override
@@ -142,7 +146,7 @@ class Gen4ShinyGuide extends StatelessWidget {
           content.add(buildInfoBox(Icons.egg_alt, 'shiny_gen4_masuda_title', 'shiny_gen4_masuda_desc', Colors.purple));
           content.add(buildLinkBtn(Icons.language, 'shiny_gen4_masuda_link', 'https://bulbapedia.bulbagarden.net/wiki/Masuda_method'));
         }
-        if (hasRadarEncounter && !shinyCategories.contains('legendary_mythical')) {
+        if (hasRadarEncounter && editionFilter != 'hgss' && !shinyCategories.contains('legendary_mythical')) {
           content.add(buildInfoBox(Icons.radar, 'shiny_gen4_radar_title', 'shiny_gen4_radar_desc', Colors.blue));
           content.add(buildLinkBtn(Icons.forum, 'shiny_gen4_radar_link_en_reddit', 'https://www.reddit.com/r/ShinyPokemon/comments/ezinx0/gen_4_poke_radar_guide_leave_suggestions/'));
           content.add(buildLinkBtn(Icons.play_circle_filled, 'shiny_gen4_radar_link_en_yt', 'https://www.youtube.com/watch?v=nXVGWZOEHU8'));
@@ -153,11 +157,15 @@ class Gen4ShinyGuide extends StatelessWidget {
         bool hasGenderVariation = pokemon.genderRate > 0 && pokemon.genderRate < 8;
         if (hasGenderVariation && !shinyCategories.contains('legendary_mythical')) {
           content.add(buildInfoBox(Icons.favorite, 'shiny_gen4_ccg_title', 'shiny_gen4_ccg_desc', Colors.pink));
-          content.add(buildLinkBtn(Icons.play_circle_filled, 'shiny_gen4_ccg_link_dppt', 'https://www.youtube.com/watch?v=os0AOt1VMi0&t=475s'));
-          content.add(buildLinkBtn(Icons.play_circle_filled, 'shiny_gen4_ccg_link_hgss', 'https://www.youtube.com/watch?v=aHfVnqkmmUw'));
+          if (editionFilter != 'hgss') {
+            content.add(buildLinkBtn(Icons.play_circle_filled, 'shiny_gen4_ccg_link_dppt', 'https://www.youtube.com/watch?v=os0AOt1VMi0&t=475s'));
+          }
+          if (editionFilter != 'dppt_bdsp') {
+            content.add(buildLinkBtn(Icons.play_circle_filled, 'shiny_gen4_ccg_link_hgss', 'https://www.youtube.com/watch?v=aHfVnqkmmUw'));
+          }
         }
 
-        if (id == 152 || id == 155 || id == 158) {
+        if ((id == 152 || id == 155 || id == 158) && editionFilter != 'dppt_bdsp') {
           content.add(buildInfoBox(Icons.star, 'shiny_gen4_hgss_starter_title', 'shiny_gen4_hgss_starter_desc', Colors.amber));
           content.add(buildLinkBtn(Icons.language, 'shiny_gen4_hgss_starter_link', 'https://pokemondb.net/pokebase/412511/how-do-you-shiny-hunt-the-starters-in-heartgold'));
         }
@@ -173,6 +181,8 @@ class Gen4ShinyGuide extends StatelessWidget {
         }
 
         return ExpansionTile(
+          key: ValueKey('gen4_$initiallyExpanded'),
+          initiallyExpanded: initiallyExpanded,
           title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
           children: [
             Padding(

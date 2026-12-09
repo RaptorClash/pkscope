@@ -1,11 +1,11 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/screens/dex/box_edit_screen.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/screens/dex/box_edit_screen.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 import '../../e2e/helpers/e2e_test_helper.dart';
 
 void main() {

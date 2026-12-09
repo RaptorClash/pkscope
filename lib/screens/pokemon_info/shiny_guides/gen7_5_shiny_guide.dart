@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../models/pokemon.dart';
 import '../../../../services/database_service.dart';
 import '../../../../i18n/strings.g.dart';
@@ -9,6 +9,7 @@ class Gen75ShinyGuide extends StatelessWidget {
   final String title;
   final Future<void> Function(String) onLaunchUrl;
   final Widget? extraAction;
+  final bool initiallyExpanded;
 
   const Gen75ShinyGuide({
     super.key,
@@ -17,6 +18,7 @@ class Gen75ShinyGuide extends StatelessWidget {
     required this.title,
     required this.onLaunchUrl,
     this.extraAction,
+    this.initiallyExpanded = false,
   });
 
   @override
@@ -245,6 +247,8 @@ class Gen75ShinyGuide extends StatelessWidget {
         }
 
         return ExpansionTile(
+          key: ValueKey('gen75_$initiallyExpanded'),
+          initiallyExpanded: initiallyExpanded,
           title: Text(
             title,
             style: const TextStyle(fontWeight: FontWeight.w600),

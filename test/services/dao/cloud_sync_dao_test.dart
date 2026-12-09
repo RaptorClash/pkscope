@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:pokevault/services/dao/cloud_sync_dao.dart';
-import 'package:pokevault/services/dao/user_dex_dao.dart';
-import 'package:pokevault/services/dao/database_migrator.dart';
-import 'package:pokevault/models/user_dex.dart';
+import 'package:pkscope/services/dao/cloud_sync_dao.dart';
+import 'package:pkscope/services/dao/user_dex_dao.dart';
+import 'package:pkscope/services/dao/database_migrator.dart';
+import 'package:pkscope/models/user_dex.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

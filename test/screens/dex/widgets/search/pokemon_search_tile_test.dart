@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/dex_view_models.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/screens/dex/widgets/search/pokemon_search_tile.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/screens/dex/widgets/search/pokemon_search_tile.dart';
 
 void main() {
   Pokemon createDummyPokemon({int id = 25, String name = 'Pikachu'}) {

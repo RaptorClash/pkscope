@@ -1,14 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
-import 'package:pokevault/models/dex_view_models.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
-import 'package:pokevault/screens/dex/pokemon_search_selection.dart';
-import 'package:pokevault/screens/pokemon_info/pokemon_info_screen.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/screens/dex/pokemon_search_selection.dart';
+import 'package:pkscope/screens/pokemon_info/pokemon_info_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../../e2e/helpers/e2e_test_helper.dart';
 

@@ -1,16 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/utils/catch_rate/models.dart';
-import 'package:pokevault/utils/catch_rate/strategy_base.dart';
-import 'package:pokevault/screens/pokemon_info/widgets/catch_rate_ui_components.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/utils/catch_rate/models.dart';
+import 'package:pkscope/utils/catch_rate/strategy_base.dart';
+import 'package:pkscope/screens/pokemon_info/widgets/catch_rate_ui_components.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 
 void main() {
   group('CatchRateResultCard Widget Tests', () {
     final strategy = CatchRateStrategyFactory.getStrategy(9.0);
 
     setUp(() {
-      LocaleSettings.setLocale(AppLocale.de);
+      LocaleSettings.setLocaleSync(AppLocale.de);
     });
 
     testWidgets('Rendert garantierten Fang in Grün', (

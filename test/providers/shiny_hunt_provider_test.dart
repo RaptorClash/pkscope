@@ -1,12 +1,13 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/providers/shiny_hunt_provider.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/models/shiny_hunt.dart';
-import 'package:pokevault/models/user_dex.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/providers/shiny_hunt_provider.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/models/shiny_hunt.dart';
+import 'package:pkscope/models/user_dex.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -255,4 +256,158 @@ void main() {
 
     provider.dispose();
   });
+
+  test('preserves manual increment/decrement during loadHunts, serializes concurrent flushes, and guards notifyListeners after dispose', () async {
+    final loadCompleter = Completer<List<ShinyHunt>>();
+    final slowDb = _DelayedHuntDatabase(
+      base: DatabaseService.instance,
+      loadFuture: loadCompleter.future,
+    );
+    final now = DateTime.now();
+    final initialHunt = ShinyHunt(
+      id: 'hunt-race-1',
+      title: 'Evoli',
+      pokemonId: 133,
+      pokemonName: 'Evoli',
+      game: 'Violet',
+      generation: 9.0,
+      method: 'Wild',
+      baseOdds: 4096.0,
+      currentEncounters: 10,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await DatabaseService.instance.saveShinyHunt(initialHunt);
+
+    final provider = ShinyHuntProvider(
+      databaseService: slowDb,
+      enableTimer: false,
+    );
+    await provider.initialized;
+
+    // Trigger loadHunts (stalls on loadCompleter), then perform manual increment while loading
+    final loadFuture = provider.loadHunts();
+    await Future<void>.delayed(Duration.zero);
+    provider.increment('hunt-race-1');
+    provider.increment('hunt-race-1');
+    provider.decrement('hunt-race-1');
+
+    loadCompleter.complete([
+      ShinyHunt(
+        id: 'hunt-race-1',
+        title: 'Evoli',
+        pokemonId: 133,
+        pokemonName: 'Evoli',
+        game: 'Violet',
+        generation: 9.0,
+        method: 'Wild',
+        baseOdds: 4096.0,
+        currentEncounters: 10,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    ]);
+    await loadFuture;
+
+    // Net +1 delta must survive reload (10 + 1 = 11) and be flushed to DB
+    expect(provider.getHuntById('hunt-race-1')!.currentEncounters, equals(11));
+    final fromDb = await DatabaseService.instance.getShinyHunt('hunt-race-1');
+    expect(fromDb!.currentEncounters, equals(11));
+
+    // Dispose while a second loadHunts is in flight -> completing after dispose must NOT throw FlutterError
+    final loadCompleter2 = Completer<List<ShinyHunt>>();
+    slowDb.loadFuture = loadCompleter2.future;
+    final loadFuture2 = provider.loadHunts();
+    await Future<void>.delayed(Duration.zero);
+    provider.dispose();
+    loadCompleter2.complete([]);
+    await loadFuture2;
+
+    // incrementAuto / decrementAuto after dispose must NOT throw FlutterError
+    provider.incrementAuto('hunt-race-1');
+    provider.decrementAuto('hunt-race-1');
+  });
+
+  test('loadHunts awaits in-flight flushPendingWrites even after _pendingDirtyHuntIds is cleared', () async {
+    final saveCompleter = Completer<void>();
+    final now = DateTime.now();
+    var dbCount = 10;
+    final gatedDb = _FlushRaceHuntDatabase(
+      onSave: (hunt) async {
+        await saveCompleter.future;
+        dbCount = hunt.currentEncounters;
+      },
+      onLoad: () async => [
+        ShinyHunt(
+          id: 'hunt-flush-race',
+          title: 'Evoli',
+          pokemonId: 133,
+          pokemonName: 'Evoli',
+          game: 'Violet',
+          generation: 9.0,
+          method: 'Wild',
+          baseOdds: 4096.0,
+          currentEncounters: dbCount,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ],
+    );
+
+    final provider = ShinyHuntProvider(
+      databaseService: gatedDb,
+      enableTimer: false,
+    );
+    await provider.initialized;
+    expect(provider.getHuntById('hunt-flush-race')!.currentEncounters, 10);
+
+    // Trigger an auto increment (which starts flushPendingWrites immediately when enableTimer == false)
+    provider.incrementAuto('hunt-flush-race');
+    await Future<void>.delayed(Duration.zero);
+    // At this point _pendingDirtyHuntIds is cleared, while saveCompleter is still pending (_flushInFlight != null)
+    final reloadFuture = provider.loadHunts();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    // Complete DB save with 11 BEFORE loadHunts reads DB
+    saveCompleter.complete();
+    await reloadFuture;
+
+    expect(provider.getHuntById('hunt-flush-race')!.currentEncounters, 11);
+    provider.dispose();
+  });
+}
+
+class _DelayedHuntDatabase extends Fake implements DatabaseService {
+  final DatabaseService base;
+  Future<List<ShinyHunt>> loadFuture;
+
+  _DelayedHuntDatabase({required this.base, required this.loadFuture});
+
+  bool _firstInitLoad = true;
+
+  @override
+  Future<List<ShinyHunt>> getAllShinyHunts({bool includeDeleted = false}) {
+    if (_firstInitLoad) {
+      _firstInitLoad = false;
+      return base.getAllShinyHunts(includeDeleted: includeDeleted);
+    }
+    return loadFuture;
+  }
+
+  @override
+  Future<void> saveShinyHunt(ShinyHunt hunt) => base.saveShinyHunt(hunt);
+}
+
+class _FlushRaceHuntDatabase extends Fake implements DatabaseService {
+  final Future<void> Function(ShinyHunt hunt) onSave;
+  final Future<List<ShinyHunt>> Function() onLoad;
+
+  _FlushRaceHuntDatabase({required this.onSave, required this.onLoad});
+
+  @override
+  Future<List<ShinyHunt>> getAllShinyHunts({bool includeDeleted = false}) =>
+      onLoad();
+
+  @override
+  Future<void> saveShinyHunt(ShinyHunt hunt) => onSave(hunt);
 }

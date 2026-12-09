@@ -1,16 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/dex_view_models.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 
 class MockDexProvider extends Mock implements DexProvider {}
 class MockSettingsProvider extends Mock implements SettingsProvider {}
@@ -184,9 +184,9 @@ Widget wrapWithApp({
   _ensureDexFallbackRegistered();
   SharedPreferences.setMockInitialValues({});
   if (language == 'de') {
-    LocaleSettings.setLocale(AppLocale.de);
+    LocaleSettings.setLocaleSync(AppLocale.de);
   } else {
-    LocaleSettings.setLocale(AppLocale.en);
+    LocaleSettings.setLocaleSync(AppLocale.en);
   }
 
   final dexProvider = mockDexProvider ?? MockDexProvider();
@@ -194,6 +194,10 @@ Widget wrapWithApp({
   final tutorialProvider = mockTutorialProvider ?? MockTutorialProvider();
 
   when(() => settingsProvider.currentLanguage).thenReturn(language);
+  when(() => settingsProvider.pokemonLanguage).thenReturn('auto');
+  when(() => settingsProvider.effectivePokemonLanguage).thenReturn(language);
+  when(() => settingsProvider.setLanguage(any())).thenReturn(null);
+  when(() => settingsProvider.setPokemonLanguage(any())).thenReturn(null);
   if (mockTutorialProvider == null) {
     when(() => tutorialProvider.hasSeenFeature(any())).thenReturn(true);
   }

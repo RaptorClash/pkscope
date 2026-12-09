@@ -1,0 +1,151 @@
+name: Enforce Branch Flow
+
+on:
+  pull_request:
+    types: [opened, reopened, edited, synchronize]
+    branches:
+      - 'main'
+      - 'release/**'
+
+permissions:
+  issues: write
+  pull-requests: read
+
+jobs:
+  enforce-branch-flow:
+    name: Enforce Branch Flow
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate source and target branch flow
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const WORK_BRANCH_REGEX =
+              /^(?:feature|fix|chore|docs|refactor|test|ci|perf|build|style|hotfix)\/.+$/i;
+
+            function parseReleaseSemver(branch) {
+              const match = /^release\/(\d+)\.(\d+)\.(\d+)$/.exec(branch || '');
+              if (!match) return null;
+              return [Number(match[1]), Number(match[2]), Number(match[3])];
+            }
+
+            function compareSemver(a, b) {
+              for (let i = 0; i < 3; i++) {
+                if (a[i] !== b[i]) return a[i] - b[i];
+              }
+              return 0;
+            }
+
+            function validateBranchFlow(headRef, baseRef) {
+              if (baseRef === 'main') {
+                const headRelease = parseReleaseSemver(headRef);
+                if (headRelease !== null) {
+                  return {
+                    allowed: true,
+                    reason: `Allowed release branch '${headRef}' -> 'main'.`,
+                  };
+                }
+                return {
+                  allowed: false,
+                  reason:
+                    `Direct merges from \`${headRef}\` into \`main\` are not allowed. ` +
+                    'Only SemVer release branches (`release/x.y.z`) may merge into `main`. ' +
+                    'Please change the PR base branch to the active `release/x.y.z` branch.',
+                };
+              }
+
+              const baseRelease = parseReleaseSemver(baseRef);
+              if (baseRelease !== null) {
+                if (headRef === 'main') {
+                  return {
+                    allowed: true,
+                    reason: `Allowed back-merge 'main' -> '${baseRef}'.`,
+                  };
+                }
+
+                const headRelease = parseReleaseSemver(headRef);
+                if (headRelease !== null) {
+                  if (compareSemver(headRelease, baseRelease) < 0) {
+                    return {
+                      allowed: true,
+                      reason: `Allowed upward release merge '${headRef}' -> '${baseRef}'.`,
+                    };
+                  }
+                  return {
+                    allowed: false,
+                    reason:
+                      `Merging \`${headRef}\` into \`${baseRef}\` is not allowed. ` +
+                      'Release-to-release merges are only permitted upward to a newer SemVer release branch (e.g. `release/1.7.1` -> `release/1.8.0`).',
+                  };
+                }
+
+                if (WORK_BRANCH_REGEX.test(headRef || '')) {
+                  return {
+                    allowed: true,
+                    reason: `Allowed work branch '${headRef}' -> '${baseRef}'.`,
+                  };
+                }
+
+                return {
+                  allowed: false,
+                  reason:
+                    `Branch \`${headRef}\` cannot merge into \`${baseRef}\`. ` +
+                    'Allowed sources for `release/x.y.z` are `main`, an older `release/a.b.c` branch, or standard work branches (`feature/*`, `fix/*`, `chore/*`, `docs/*`, `refactor/*`, `test/*`, `ci/*`, `perf/*`, `build/*`, `style/*`, `hotfix/*`).',
+                };
+              }
+
+              return {
+                allowed: false,
+                reason:
+                  `Target branch \`${baseRef}\` does not match \`main\` or \`release/x.y.z\` (SemVer).`,
+              };
+            }
+
+            const pr = context.payload.pull_request;
+            const headRef = pr.head.ref;
+            const baseRef = pr.base.ref;
+            const result = validateBranchFlow(headRef, baseRef);
+
+            if (result.allowed) {
+              core.info(result.reason);
+              return;
+            }
+
+            const marker = '<!-- branch-flow-guardrail -->';
+            const body = [
+              marker,
+              '### Branch Flow Check Failed',
+              '',
+              result.reason,
+              '',
+              '**Expected flow:** `main` -> `release/x.y.z` -> `feature/*` / `fix/*` / `chore/*` (and back in reverse order; release-to-release merges are upward only).',
+            ].join('\n');
+
+            try {
+              const { data: comments } = await github.rest.issues.listComments({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                per_page: 50,
+              });
+              const existing = comments.find((c) => (c.body || '').includes(marker));
+              if (existing) {
+                await github.rest.issues.updateComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: existing.id,
+                  body,
+                });
+              } else {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: pr.number,
+                  body,
+                });
+              }
+            } catch (err) {
+              core.warning(`Could not post branch-flow comment: ${err.message}`);
+            }
+
+            core.setFailed(result.reason);

@@ -1,14 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/screens/dex/dex_box_view.dart';
-import 'package:pokevault/utils/dex_logic_helper.dart';
-import 'package:pokevault/utils/box_sequence_manager.dart';
-import 'package:pokevault/services/database_service.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/screens/dex/dex_box_view.dart';
+import 'package:pkscope/utils/dex_logic_helper.dart';
+import 'package:pkscope/utils/box_sequence_manager.dart';
+import 'package:pkscope/services/database_service.dart';
 import '../../e2e/helpers/e2e_test_helper.dart';
 
 class MockDatabaseService extends Mock implements DatabaseService {}

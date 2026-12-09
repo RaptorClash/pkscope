@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import '../utils/tracker_platform_helper.dart';
 
 enum RotomMood { happy, explaining, thinking, alert }
 
@@ -63,6 +64,9 @@ class TutorialChapter {
   final int stepCount;
   final List<TutorialStep> demoSteps;
 
+  /// Platform filter: `null` = all platforms, `true` = Mobile only, `false` = Desktop/Web only.
+  final bool? mobileOnly;
+
   const TutorialChapter({
     required this.id,
     required this.titleKey,
@@ -72,13 +76,22 @@ class TutorialChapter {
     required this.requiredFeatureKeys,
     required this.stepCount,
     this.demoSteps = const [],
+    this.mobileOnly,
   });
 
   bool get isNewInV16 => version == 2;
+  bool get isNewInV17 => version == 3;
 }
 
 /// Central registry of all tutorial chapters and their interactive demo steps.
 class TutorialChapters {
+  static List<TutorialChapter> visibleForPlatform({bool? isMobile}) {
+    final mobile = isMobile ?? TrackerPlatformHelper.isMobile;
+    return all
+        .where((c) => c.mobileOnly == null || c.mobileOnly == mobile)
+        .toList(growable: false);
+  }
+
   static final List<TutorialChapter> all = [
     // 1. Home & Collection
     TutorialChapter(
@@ -222,7 +235,7 @@ class TutorialChapters {
       ],
     ),
 
-    // 5. Shiny Hunt Tracker (v1.6)
+    // 5. Shiny Hunt Tracker
     TutorialChapter(
       id: 'module_shiny_hunt',
       titleKey: 'tutorial_chapter_shiny_hunt_title',
@@ -230,7 +243,7 @@ class TutorialChapters {
       icon: Icons.auto_awesome,
       version: 2,
       requiredFeatureKeys: const ['shiny_hunt_hub', 'shiny_hunt_counter'],
-      stepCount: 5,
+      stepCount: 6,
       demoSteps: [
         TutorialStep(
           titleKey: 'tutorial_shiny_hub_title',
@@ -255,6 +268,11 @@ class TutorialChapters {
         TutorialStep(
           titleKey: 'tutorial_shiny_stats_title',
           textKey: 'tutorial_shiny_stats_text',
+          rotomMood: RotomMood.happy,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_shiny_dashboard_auto_title',
+          textKey: 'tutorial_shiny_dashboard_auto_text',
           rotomMood: RotomMood.happy,
         ),
       ],
@@ -429,6 +447,195 @@ class TutorialChapters {
         TutorialStep(
           titleKey: 'tutorial_backup_restore_title',
           textKey: 'tutorial_backup_restore_text',
+          rotomMood: RotomMood.happy,
+        ),
+      ],
+    ),
+
+    // 11a. Mobile Kamera- & Foto-Scanner (v1.7)
+    TutorialChapter(
+      id: 'module_scanner_mobile',
+      titleKey: 'tutorial_chapter_scanner_mobile_title',
+      descKey: 'tutorial_chapter_scanner_mobile_desc',
+      icon: Icons.photo_camera_outlined,
+      version: 3,
+      mobileOnly: true,
+      requiredFeatureKeys: const ['mobile_scanner_tour'],
+      stepCount: 5,
+      demoSteps: [
+        TutorialStep(
+          titleKey: 'tutorial_scanner_mob_camera_title',
+          textKey: 'tutorial_scanner_mob_camera_text',
+          rotomMood: RotomMood.happy,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_scanner_mob_modes_title',
+          textKey: 'tutorial_scanner_mob_modes_text',
+          rotomMood: RotomMood.explaining,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_scanner_mob_photo_title',
+          textKey: 'tutorial_scanner_mob_photo_text',
+          rotomMood: RotomMood.explaining,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_scanner_mob_pip_title',
+          textKey: 'tutorial_scanner_mob_pip_text',
+          rotomMood: RotomMood.thinking,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_scanner_mob_dex_title',
+          textKey: 'tutorial_scanner_mob_dex_text',
+          rotomMood: RotomMood.happy,
+        ),
+      ],
+    ),
+
+    // 11b. Desktop Overlay-, Fenster- & Kamera-Scanner (v1.7)
+    TutorialChapter(
+      id: 'module_scanner_desktop',
+      titleKey: 'tutorial_chapter_scanner_desktop_title',
+      descKey: 'tutorial_chapter_scanner_desktop_desc',
+      icon: Icons.track_changes,
+      version: 3,
+      mobileOnly: false,
+      requiredFeatureKeys: const ['desktop_scanner_tour'],
+      stepCount: 5,
+      demoSteps: [
+        TutorialStep(
+          titleKey: 'tutorial_scanner_desk_source_title',
+          textKey: 'tutorial_scanner_desk_source_text',
+          rotomMood: RotomMood.happy,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_scanner_desk_zones_title',
+          textKey: 'tutorial_scanner_desk_zones_text',
+          rotomMood: RotomMood.explaining,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_scanner_desk_hud_title',
+          textKey: 'tutorial_scanner_desk_hud_text',
+          rotomMood: RotomMood.explaining,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_scanner_desk_focus_title',
+          textKey: 'tutorial_scanner_desk_focus_text',
+          rotomMood: RotomMood.thinking,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_scanner_desk_ocr_title',
+          textKey: 'tutorial_scanner_desk_ocr_text',
+          rotomMood: RotomMood.happy,
+        ),
+      ],
+    ),
+
+    // 12. Multi-Hunt Dashboard & Visueller Auto-Counter (v1.7)
+    TutorialChapter(
+      id: 'module_shiny_auto_counter',
+      titleKey: 'tutorial_chapter_shiny_auto_title',
+      descKey: 'tutorial_chapter_shiny_auto_desc',
+      icon: Icons.center_focus_strong,
+      version: 3,
+      mobileOnly: null,
+      requiredFeatureKeys: const [
+        'multi_hunt_dashboard',
+        'shiny_auto_counter_setup',
+        'shiny_auto_counter_bar',
+      ],
+      stepCount: 5,
+      demoSteps: [
+        TutorialStep(
+          titleKey: 'tutorial_auto_demo_dashboard_title',
+          textKey: 'tutorial_auto_demo_dashboard_text',
+          rotomMood: RotomMood.happy,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_auto_demo_cards_title',
+          textKey: 'tutorial_auto_demo_cards_text',
+          rotomMood: RotomMood.explaining,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_auto_demo_rules_title',
+          textKey: 'tutorial_auto_demo_rules_text',
+          rotomMood: RotomMood.explaining,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_auto_demo_slots_title',
+          textKey: 'tutorial_auto_demo_slots_text',
+          rotomMood: RotomMood.thinking,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_auto_demo_livebar_title',
+          textKey: 'tutorial_auto_demo_livebar_text',
+          rotomMood: RotomMood.happy,
+        ),
+      ],
+    ),
+
+    // 13. Getrennte Sprachen & Namen (v1.7)
+    TutorialChapter(
+      id: 'module_languages',
+      titleKey: 'tutorial_chapter_languages_title',
+      descKey: 'tutorial_chapter_languages_desc',
+      icon: Icons.translate,
+      version: 3,
+      mobileOnly: null,
+      requiredFeatureKeys: const ['language_settings_tour'],
+      stepCount: 4,
+      demoSteps: [
+        TutorialStep(
+          titleKey: 'tutorial_lang_demo_split_title',
+          textKey: 'tutorial_lang_demo_split_text',
+          rotomMood: RotomMood.happy,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_lang_demo_ui_title',
+          textKey: 'tutorial_lang_demo_ui_text',
+          rotomMood: RotomMood.explaining,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_lang_demo_pokemon_title',
+          textKey: 'tutorial_lang_demo_pokemon_text',
+          rotomMood: RotomMood.explaining,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_lang_demo_search_title',
+          textKey: 'tutorial_lang_demo_search_text',
+          rotomMood: RotomMood.happy,
+        ),
+      ],
+    ),
+
+    // 14. Externe Automatisierung: Local API, CLI, TUI & Lua (v1.7, Desktop)
+    TutorialChapter(
+      id: 'module_automation',
+      titleKey: 'tutorial_chapter_automation_title',
+      descKey: 'tutorial_chapter_automation_desc',
+      icon: Icons.terminal,
+      version: 3,
+      mobileOnly: false,
+      requiredFeatureKeys: const ['local_api_automation_tour'],
+      stepCount: 4,
+      demoSteps: [
+        TutorialStep(
+          titleKey: 'tutorial_auto_api_demo_server_title',
+          textKey: 'tutorial_auto_api_demo_server_text',
+          rotomMood: RotomMood.happy,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_auto_api_demo_cli_title',
+          textKey: 'tutorial_auto_api_demo_cli_text',
+          rotomMood: RotomMood.explaining,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_auto_api_demo_tui_title',
+          textKey: 'tutorial_auto_api_demo_tui_text',
+          rotomMood: RotomMood.explaining,
+        ),
+        TutorialStep(
+          titleKey: 'tutorial_auto_api_demo_lua_title',
+          textKey: 'tutorial_auto_api_demo_lua_text',
           rotomMood: RotomMood.happy,
         ),
       ],

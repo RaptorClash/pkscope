@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../i18n/strings.g.dart';
+import '../../main.dart' show openRecoveryScreenFromNavigator;
 import '../../providers/dex_provider.dart';
 import '../../providers/tutorial_provider.dart';
 import '../../services/dex_storage_service.dart';
@@ -14,14 +15,18 @@ import '../../widgets/tutorial/tutorial_overlay.dart';
 import '../../widgets/tutorial/rotom_update_welcome_dialog.dart';
 import '../dex/dex_screen.dart';
 import '../settings/settings_screen.dart';
+import '../settings/update_recovery_screen.dart';
 import '../../utils/update_helper.dart';
 import '../../widgets/dialogs/update_dialog.dart';
 import '../../utils/notification_helper.dart';
+import '../../utils/tracker_platform_helper.dart';
 import 'create_dex_bottom_sheet.dart';
 import 'widgets/home_dialogs.dart';
 import 'widgets/home_ui_components.dart';
+import 'widgets/import_dex_preview_dialog.dart';
 import '../../services/google_drive_sync_service.dart';
 import '../../services/database_service.dart';
+import '../../services/startup_guard_service.dart';
 import '../../providers/settings_provider.dart';
 import 'widgets/breadcrumb_bar.dart';
 import 'widgets/home_dex_tree_view.dart';
@@ -30,10 +35,15 @@ import '../moves/moves_dex_screen.dart';
 import '../abilities/abilities_dex_screen.dart';
 import '../../providers/shiny_hunt_provider.dart';
 import '../shiny_hunt/shiny_hunts_hub_screen.dart';
+import '../desktop_tracker/widgets/persistent_tracker_dock.dart';
+import '../../services/scanner_core/scanner_launcher_helper.dart';
 
 class HomeScreen extends StatefulWidget {
   final String currentFolderId;
   final String? folderName;
+
+  @visibleForTesting
+  static Duration startupWatchdogDuration = const Duration(seconds: 10);
 
   const HomeScreen({super.key, this.currentFolderId = 'root', this.folderName});
 
@@ -47,6 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final GlobalKey _sortDropdownKey = GlobalKey();
   final GlobalKey _settingsActionKey = GlobalKey();
   final GlobalKey _shinyHuntActionKey = GlobalKey();
+  final GlobalKey _scannerActionKey = GlobalKey();
   final Map<String, GlobalKey> _dexKeys = {};
   final Set<String> _selectedItemIds = {};
   String _searchQuery = '';
@@ -55,6 +66,9 @@ class _HomeScreenState extends State<HomeScreen> {
   int _previousDexCount = 0;
   int _previousFolderCount = 0;
   final FocusNode _searchFocusNode = FocusNode();
+  Timer? _startupWatchdogTimer;
+  bool _showStartupRecoveryAction = false;
+  bool _startupMarkedHealthy = false;
 
   bool get _isSelectionMode => _selectedItemIds.isNotEmpty;
 
@@ -66,6 +80,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final provider = Provider.of<DexProvider>(context, listen: false);
     _previousDexCount = provider.userDexes.length;
     _previousFolderCount = provider.folders.length;
+    if (!provider.isInitialized && provider.initError == null) {
+      _startStartupWatchdog();
+    } else if (provider.isInitialized) {
+      _markHealthyOnce();
+    }
     if (_currentFolderId == 'root') {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _checkWebWarning();
@@ -79,8 +98,30 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _startStartupWatchdog() {
+    _startupWatchdogTimer?.cancel();
+    _startupWatchdogTimer = Timer(HomeScreen.startupWatchdogDuration, () {
+      if (!mounted) return;
+      final provider = Provider.of<DexProvider>(context, listen: false);
+      if (!provider.isInitialized && provider.initError == null) {
+        setState(() {
+          _showStartupRecoveryAction = true;
+        });
+      }
+    });
+  }
+
+  void _markHealthyOnce() {
+    _startupWatchdogTimer?.cancel();
+    _startupWatchdogTimer = null;
+    if (_startupMarkedHealthy) return;
+    _startupMarkedHealthy = true;
+    unawaited(StartupGuardService.instance.markStartupHealthy());
+  }
+
   @override
   void dispose() {
+    _startupWatchdogTimer?.cancel();
     _searchFocusNode.dispose();
     super.dispose();
   }
@@ -161,6 +202,14 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  bool _safeTutFlag(bool Function() read) {
+    try {
+      return read();
+    } catch (_) {
+      return false;
+    }
+  }
+
   void _showTutorialIfNeeded() {
     final tutProvider = Provider.of<TutorialProvider>(context, listen: false);
     final dexProvider = Provider.of<DexProvider>(context, listen: false);
@@ -173,6 +222,75 @@ class _HomeScreenState extends State<HomeScreen> {
         },
       );
       return;
+    }
+
+    if (_safeTutFlag(() => tutProvider.shouldShowScannerUpdatePrompt)) {
+      RotomUpdateWelcomeDialog.show(
+        context,
+        updateType: RotomUpdateType.scanner,
+        onStartTour: () {
+          _showTutorialIfNeeded();
+        },
+      );
+      return;
+    }
+
+    if (_safeTutFlag(() => tutProvider.isScannerDeltaTourActive)) {
+      final hasScannerBtn =
+          TrackerPlatformHelper.isDesktopOverlaySupported ||
+              TrackerPlatformHelper.isCameraTrackerSupported;
+      if (_currentFolderId == 'root') {
+        TutorialOverlay.show(
+          context,
+          TutorialFeature(
+            id: 'scanner_delta_home',
+            nameKey: 'tutorial_v17_tour_btn',
+            steps: [
+              if (hasScannerBtn) ...[
+                TutorialStep(
+                  targetKey: _shinyHuntActionKey,
+                  titleKey: 'tutorial_v17_home_shiny_title',
+                  textKey: 'tutorial_v17_home_shiny_text',
+                  rotomMood: RotomMood.explaining,
+                  requireTargetTap: false,
+                ),
+                TutorialStep(
+                  targetKey: _scannerActionKey,
+                  titleKey: 'tutorial_scanner_home_delta_title',
+                  textKey: 'tutorial_scanner_home_delta_text',
+                  rotomMood: RotomMood.happy,
+                  requireTargetTap: true,
+                  onTargetTap: () {
+                    tutProvider.endScannerDeltaTour();
+                    _openPlatformTrackerSelector();
+                  },
+                ),
+              ] else
+                TutorialStep(
+                  targetKey: _shinyHuntActionKey,
+                  titleKey: 'tutorial_v17_home_shiny_title',
+                  textKey: 'tutorial_v17_home_shiny_text',
+                  rotomMood: RotomMood.happy,
+                  requireTargetTap: true,
+                  onTargetTap: () {
+                    tutProvider.endScannerDeltaTour();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ShinyHuntsHubScreen(),
+                      ),
+                    ).then((_) {
+                      if (mounted) _showTutorialIfNeeded();
+                    });
+                  },
+                ),
+            ],
+          ),
+          () => tutProvider.endScannerDeltaTour(),
+        );
+        return;
+      }
+      tutProvider.endScannerDeltaTour();
     }
 
     if (tutProvider.isDeltaTourActive) {
@@ -497,6 +615,24 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _openDesktopTracker() {
+    final dexProvider = Provider.of<DexProvider>(context, listen: false);
+    ScannerLauncherHelper.openDesktopOverlayTracker(
+      context,
+      allPokemon: dexProvider.allPokemon,
+    );
+  }
+
+  void _openPlatformTrackerSelector() {
+    final dexProvider = Provider.of<DexProvider>(context, listen: false);
+    ScannerLauncherHelper.openPlatformTracker(
+      context,
+      allPokemon: dexProvider.allPokemon,
+    );
+  }
+
+  void _openPlatformTracker() => _openPlatformTrackerSelector();
+
   void _openCreateBottomSheet() {
     final provider = Provider.of<DexProvider>(context, listen: false);
     showModalBottomSheet(
@@ -530,6 +666,13 @@ class _HomeScreenState extends State<HomeScreen> {
               if (mounted) _showTutorialIfNeeded();
             });
           });
+        },
+        onImportDexes: () async {
+          await ImportDexPreviewDialog.runImportFlow(
+            context,
+            provider,
+            targetFolderId: _currentFolderId,
+          );
         },
       ),
     );
@@ -571,23 +714,60 @@ class _HomeScreenState extends State<HomeScreen> {
     final provider = context.watch<DexProvider>();
 
     if (!provider.isInitialized) {
-      if (provider.isMigrating) {
+      if (provider.initError != null) {
+        _startupWatchdogTimer?.cancel();
+        return UpdateRecoveryScreen(
+          errorMessage: provider.initError!,
+          onRetry: provider.retryInit,
+        );
+      }
+      if (provider.isMigrating || _showStartupRecoveryAction) {
         return Scaffold(
-          body: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const CircularProgressIndicator(),
-                const SizedBox(height: 24),
-                Text(
-                  t.migration_loading_text,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
+          body: SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const CircularProgressIndicator(),
+                      if (provider.isMigrating) ...[
+                        const SizedBox(height: 24),
+                        Text(
+                          t.migration_loading_text,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                      if (_showStartupRecoveryAction) ...[
+                        const SizedBox(height: 28),
+                        Text(
+                          t.recovery_startup_slow_hint,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          key: const Key('startup_watchdog_recovery_btn'),
+                          onPressed: () {
+                            openRecoveryScreenFromNavigator(
+                              t.recovery_startup_slow_hint,
+                              fallbackNavigator: Navigator.of(context),
+                            );
+                          },
+                          icon: const Icon(Icons.health_and_safety_outlined),
+                          label: Text(t.recovery_open_button),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         );
@@ -595,6 +775,8 @@ class _HomeScreenState extends State<HomeScreen> {
         return const Scaffold();
       }
     }
+
+    _markHealthyOnce();
 
     if (provider.userDexes.length != _previousDexCount) {
       bool increased = provider.userDexes.length > _previousDexCount;
@@ -647,6 +829,12 @@ class _HomeScreenState extends State<HomeScreen> {
           },
           const SingleActivator(LogicalKeyboardKey.keyF, meta: true): () {
             _searchFocusNode.requestFocus();
+          },
+          const SingleActivator(LogicalKeyboardKey.keyO, control: true, shift: true): () {
+            _openPlatformTracker();
+          },
+          const SingleActivator(LogicalKeyboardKey.keyO, meta: true, shift: true): () {
+            _openPlatformTracker();
           },
         },
         child: Focus(
@@ -756,16 +944,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       tooltip: t.export_tooltip,
                       onPressed: () async {
                         try {
-                          final dexesToExport = HomeDialogs.getDexesToExport(
+                          final bundle =
+                              DexStorageService.buildDexBundleFromSelection(
                             provider,
                             _selectedItemIds,
                           );
-                          if (dexesToExport.isNotEmpty) {
-                            await DexStorageService.exportDexes(
-                              dexesToExport,
-                              provider,
-                            );
-                            _clearSelection();
+                          if (bundle.dexes.isNotEmpty) {
+                            final exported =
+                                await DexStorageService.exportDexBundle(bundle);
+                            if (exported && mounted) {
+                              _clearSelection();
+                            }
                           } else {
                             NotificationHelper.showWarning(
                               t.no_dexes_to_export,
@@ -818,7 +1007,25 @@ class _HomeScreenState extends State<HomeScreen> {
                         );
                       },
                     ),
-                    if (_currentFolderId == 'root')
+                    if (_currentFolderId == 'root') ...[
+                      if (TrackerPlatformHelper.isDesktopOverlaySupported)
+                        IconButton(
+                          key: _scannerActionKey,
+                          icon: const Icon(Icons.track_changes),
+                          tooltip: TrackerPlatformHelper.isCameraTrackerSupported
+                              ? t.scanner_home_desktop_webcam
+                              : t.scanner_home_desktop_only,
+                          onPressed: _openPlatformTrackerSelector,
+                        )
+                      else if (TrackerPlatformHelper.isCameraTrackerSupported)
+                        IconButton(
+                          key: _scannerActionKey,
+                          icon: const Icon(Icons.photo_camera_outlined),
+                          tooltip: TrackerPlatformHelper.isMobile
+                              ? t.scanner_home_mobile_camera
+                              : t.scanner_home_webcam_photo,
+                          onPressed: _openPlatformTrackerSelector,
+                        ),
                       IconButton(
                         key: _settingsActionKey,
                         icon: const Icon(Icons.settings),
@@ -833,6 +1040,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           });
                         },
                       ),
+                    ],
                   ],
           ),
           body: Column(
@@ -955,6 +1163,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ],
+          ),
+          bottomNavigationBar: PersistentTrackerDockHost(
+            onOpenSetup: _openDesktopTracker,
           ),
           floatingActionButton: !_isSelectionMode
               ? FloatingActionButton(

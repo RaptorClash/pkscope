@@ -1,15 +1,15 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
-import 'package:pokevault/models/dex_view_models.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/screens/pokemon_info/shiny_guides/gen7_5_shiny_guide.dart';
-import 'package:pokevault/screens/pokemon_info/shiny_guides/gen9_5_shiny_guide.dart';
-import 'package:pokevault/screens/pokemon_info/shiny_guide_widget.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/screens/pokemon_info/shiny_guides/gen7_5_shiny_guide.dart';
+import 'package:pkscope/screens/pokemon_info/shiny_guides/gen9_5_shiny_guide.dart';
+import 'package:pkscope/screens/pokemon_info/shiny_guide_widget.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -60,7 +60,7 @@ void main() {
   group('Shiny Guide Enhancements & Edge Cases (TDD)', () {
     setUp(() {
       SharedPreferences.setMockInitialValues({'app_db_version': DatabaseService.currentAppDbVersion});
-      LocaleSettings.setLocale(AppLocale.de);
+      LocaleSettings.setLocaleSync(AppLocale.de);
     });
 
     testWidgets('Gen 2/3 GB VC Glitch only displays Generation 2 shiny guide tile', (tester) async {

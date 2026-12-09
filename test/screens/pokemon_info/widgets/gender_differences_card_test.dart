@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,13 +10,13 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/dex_view_models.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/screens/pokemon_info/widgets/gender_differences_card.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/widgets/universal_poke_image.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/screens/pokemon_info/widgets/gender_differences_card.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/widgets/universal_poke_image.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 
 class MockPathProviderPlatform extends Fake
     with MockPlatformInterfaceMixin
@@ -97,7 +97,7 @@ final Uint8List _kTransparentImage = Uint8List.fromList(<int>[
 ]);
 
 Future<void> pumpAsyncDB(WidgetTester tester) async {
-  for (int i = 0; i < 20; i++) {
+  for (int i = 0; i < 60; i++) {
     await tester.pump(const Duration(milliseconds: 50));
     await tester.runAsync(() async {
       await Future.delayed(const Duration(milliseconds: 50));
@@ -128,8 +128,27 @@ class FakeSettingsProvider extends ChangeNotifier implements SettingsProvider {
   bool get autoSyncEnabled => false;
 
   @override
+  bool get allowShinyLockOverride => false;
+
+  @override
+  Future<void> setAllowShinyLockOverride(bool enabled) async {}
+
+  @override
   void setLanguage(String lang) {
     currentLanguage = lang;
+    notifyListeners();
+  }
+
+  @override
+  String pokemonLanguage = 'auto';
+
+  @override
+  String get effectivePokemonLanguage =>
+      pokemonLanguage == 'auto' ? currentLanguage : pokemonLanguage;
+
+  @override
+  void setPokemonLanguage(String lang) {
+    pokemonLanguage = lang;
     notifyListeners();
   }
 
@@ -155,7 +174,8 @@ void main() {
     databaseFactory = databaseFactoryFfi;
     PathProviderPlatform.instance = MockPathProviderPlatform();
     SharedPreferences.setMockInitialValues({'app_db_version': DatabaseService.currentAppDbVersion});
-    LocaleSettings.setLocale(AppLocale.de);
+    LocaleSettings.setLocaleSync(AppLocale.de);
+    await DatabaseService.instance.appDatabase;
   });
 
   tearDownAll(() {
@@ -169,7 +189,7 @@ void main() {
     String? uniqueId,
     void Function(String)? onNavigateToGender,
   }) {
-    LocaleSettings.setLocale(language == 'de' ? AppLocale.de : AppLocale.en);
+    LocaleSettings.setLocaleSync(language == 'de' ? AppLocale.de : AppLocale.en);
     final entry = DexDisplayEntry(
       pokemon: pokemon,
       uniqueId: uniqueId ?? '${pokemon.id}',
@@ -222,7 +242,7 @@ void main() {
     });
 
     testWidgets('Rendert einklappbare Karte (ExpansionTile) mit Männlich/Weiblich nach Aufklappen', (tester) async {
-      LocaleSettings.setLocale(AppLocale.de);
+      LocaleSettings.setLocaleSync(AppLocale.de);
       final diffPokemon = Pokemon(
         id: 3,
         nameDe: 'Bisaflor',
@@ -266,7 +286,7 @@ void main() {
     });
 
     testWidgets('Zeigt englischen Text wenn Sprache auf Englisch gesetzt und aufgeklappt ist', (tester) async {
-      LocaleSettings.setLocale(AppLocale.en);
+      LocaleSettings.setLocaleSync(AppLocale.en);
       final diffPokemon = Pokemon(
         id: 3,
         nameDe: 'Bisaflor',
@@ -294,7 +314,7 @@ void main() {
       expect(find.text('Male (♂)'), findsOneWidget);
       expect(find.text('Female (♀)'), findsOneWidget);
       expect(find.textContaining('flower'), findsOneWidget);
-      LocaleSettings.setLocale(AppLocale.de);
+      LocaleSettings.setLocaleSync(AppLocale.de);
     });
 
     testWidgets('Adversarial Boundary Test: Bildschirmgröße 320x480 ohne RenderFlex Overflow', (tester) async {

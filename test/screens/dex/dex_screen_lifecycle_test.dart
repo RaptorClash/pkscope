@@ -1,16 +1,16 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:pokevault/models/dex_view_models.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/screens/dex/box_edit_screen.dart';
-import 'package:pokevault/screens/dex/dex_box_view.dart';
-import 'package:pokevault/utils/box_sequence_manager.dart';
-import 'package:pokevault/utils/dex_logic_helper.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/screens/dex/box_edit_screen.dart';
+import 'package:pkscope/screens/dex/dex_box_view.dart';
+import 'package:pkscope/utils/box_sequence_manager.dart';
+import 'package:pkscope/utils/dex_logic_helper.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 import '../../e2e/helpers/e2e_test_helper.dart';
 
 /// Interactive stateful harness that connects [DexBoxView] to [BoxSequenceManager]
@@ -892,12 +892,12 @@ void main() {
       final johtoChip = find.widgetWithText(ActionChip, t.region_name_johto);
       if (johtoChip.evaluate().isNotEmpty) {
         await tester.tap(johtoChip);
-        await pumpDexFrames(tester);
+        await tester.pumpAndSettle();
         expect(harnessState.pageController.page?.round(), equals(20));
       } else {
         // Fallback pop dialog
         Navigator.of(tester.element(find.byType(AlertDialog))).pop();
-        await pumpDexFrames(tester);
+        await tester.pumpAndSettle();
       }
 
       // 4.3.2: BoxEditScreen with 50 empty boxes

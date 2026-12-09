@@ -1,27 +1,27 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
-import 'package:pokevault/providers/theme_provider.dart';
-import 'package:pokevault/screens/settings/settings_screen.dart';
-import 'package:pokevault/screens/settings/downgrade_screen.dart';
-import 'package:pokevault/screens/settings/tutorial_settings_screen.dart';
-import 'package:pokevault/screens/settings/widgets/appearance_card.dart';
-import 'package:pokevault/screens/settings/widgets/cloud_sync_card.dart';
-import 'package:pokevault/screens/settings/widgets/misc_settings_cards.dart';
-import 'package:pokevault/screens/settings/widgets/settings_helper.dart';
-import 'package:pokevault/widgets/dialogs/downgrade_dialog.dart';
-import 'package:pokevault/widgets/dialogs/update_dialog.dart';
-import 'package:pokevault/widgets/tutorial/chapter_demo_dialog.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/providers/theme_provider.dart';
+import 'package:pkscope/screens/settings/settings_screen.dart';
+import 'package:pkscope/screens/settings/downgrade_screen.dart';
+import 'package:pkscope/screens/settings/tutorial_settings_screen.dart';
+import 'package:pkscope/screens/settings/widgets/appearance_card.dart';
+import 'package:pkscope/screens/settings/widgets/cloud_sync_card.dart';
+import 'package:pkscope/screens/settings/widgets/misc_settings_cards.dart';
+import 'package:pkscope/screens/settings/widgets/settings_helper.dart';
+import 'package:pkscope/widgets/dialogs/downgrade_dialog.dart';
+import 'package:pkscope/widgets/dialogs/update_dialog.dart';
+import 'package:pkscope/widgets/tutorial/chapter_demo_dialog.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 import '../../e2e/helpers/e2e_test_helper.dart';
@@ -167,7 +167,7 @@ void main() {
       buildSignature: '',
     );
     SharedPreferences.setMockInitialValues({});
-    LocaleSettings.setLocale(AppLocale.de);
+    LocaleSettings.setLocaleSync(AppLocale.de);
 
     mockDexProvider = MockDexProvider();
     mockSettingsProvider = MockSettingsProvider();
@@ -189,12 +189,15 @@ void main() {
     when(() => mockSettingsProvider.themeMode).thenReturn(ThemeMode.light);
     when(() => mockSettingsProvider.toggleTheme()).thenAnswer((_) async {});
     when(() => mockSettingsProvider.currentLanguage).thenReturn('de');
+    when(() => mockSettingsProvider.pokemonLanguage).thenReturn('auto');
+    when(() => mockSettingsProvider.effectivePokemonLanguage).thenReturn('de');
     when(() => mockSettingsProvider.googleClientId).thenReturn('');
     when(() => mockSettingsProvider.googleClientSecret).thenReturn('');
     when(() => mockSettingsProvider.autoSyncEnabled).thenReturn(false);
     when(() => mockSettingsProvider.setGoogleClientId(any())).thenAnswer((_) async {});
     when(() => mockSettingsProvider.setGoogleClientSecret(any())).thenAnswer((_) async {});
     when(() => mockSettingsProvider.setLanguage(any())).thenAnswer((_) async {});
+    when(() => mockSettingsProvider.setPokemonLanguage(any())).thenReturn(null);
 
     // Default TutorialProvider stubs
     when(() => mockTutorialProvider.hasSeenFeature(any())).thenReturn(true);
@@ -207,6 +210,7 @@ void main() {
     when(() => mockDexProvider.folders).thenReturn([]);
     when(() => mockDexProvider.structure).thenReturn({});
     when(() => mockDexProvider.importJsonData()).thenAnswer((_) async {});
+    when(() => mockDexProvider.reloadFromDatabase()).thenAnswer((_) async {});
   });
 
   Widget buildApp({required Widget child, bool isDark = false, bool isScreen = false}) {
@@ -230,7 +234,7 @@ void main() {
 
   group('SettingsScreen Core Tests', () {
     testWidgets('SettingsScreen renders AppBar, all sections, and package version', (tester) async {
-      tester.view.physicalSize = const Size(800, 3000);
+      tester.view.physicalSize = const Size(800, 4500);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
@@ -405,18 +409,18 @@ void main() {
       await tester.tap(langTile);
       await tester.pumpAndSettle();
 
-      expect(find.text('  Deutsch (DE)'), findsOneWidget);
-      expect(find.text('  English (EN)'), findsOneWidget);
+      expect(find.text('Deutsch (DE)'), findsOneWidget);
+      expect(find.text('English (EN)'), findsOneWidget);
 
       // Select German
-      await tester.tap(find.text('  Deutsch (DE)'));
+      await tester.tap(find.text('Deutsch (DE)'));
       await tester.pumpAndSettle();
       verify(() => mockSettingsProvider.setLanguage('de')).called(1);
 
       // Open again and select English
       await tester.tap(langTile);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('  English (EN)'));
+      await tester.tap(find.text('English (EN)'));
       await tester.pumpAndSettle();
       verify(() => mockSettingsProvider.setLanguage('en')).called(1);
     });
@@ -440,30 +444,174 @@ void main() {
   });
 
   group('DataManagementCard Tests', () {
-    testWidgets('Import JSON tile calls dexProvider.importJsonData', (tester) async {
+    testWidgets('Restore full backup tile opens warning dialog and calls dexProvider.importJsonData on confirm', (tester) async {
       await tester.pumpWidget(buildApp(child: const DataManagementCard()));
       await tester.pumpAndSettle();
 
-      final importTile = find.widgetWithText(ListTile, t.import_tooltip);
-      expect(importTile, findsOneWidget);
+      final restoreTile = find.byKey(const Key('settings_restore_full_tile'));
+      expect(restoreTile, findsOneWidget);
 
-      await tester.tap(importTile);
+      await tester.tap(restoreTile);
+      await tester.pumpAndSettle();
+
+      expect(find.text(t.backup_restore_confirm_title), findsOneWidget);
+      verifyNever(() => mockDexProvider.importJsonData());
+
+      await tester.tap(find.byKey(const Key('settings_restore_confirm_button')));
       await tester.pumpAndSettle();
 
       verify(() => mockDexProvider.importJsonData()).called(1);
     });
 
-    testWidgets('Export JSON tile does nothing if userDexes is empty', (tester) async {
+    testWidgets('Cancelling restore full backup dialog does not call importJsonData', (tester) async {
+      await tester.pumpWidget(buildApp(child: const DataManagementCard()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('settings_restore_full_tile')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(t.cancel));
+      await tester.pumpAndSettle();
+
+      verifyNever(() => mockDexProvider.importJsonData());
+    });
+
+    testWidgets('Add dexes tile is displayed with non-destructive title', (tester) async {
+      await tester.pumpWidget(buildApp(child: const DataManagementCard()));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('settings_add_dexes_tile')), findsOneWidget);
+      expect(find.text(t.backup_add_dexes_title), findsOneWidget);
+    });
+
+    testWidgets('Export full backup tile does nothing if userDexes is empty', (tester) async {
       when(() => mockDexProvider.userDexes).thenReturn([]);
 
       await tester.pumpWidget(buildApp(child: const DataManagementCard()));
       await tester.pumpAndSettle();
 
-      final exportTile = find.widgetWithText(ListTile, t.export_tooltip);
+      final exportTile = find.byKey(const Key('settings_export_full_tile'));
       expect(exportTile, findsOneWidget);
 
       await tester.tap(exportTile);
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('SQLite export tile ignores double-taps, shows spinner, and blocks import while busy', (tester) async {
+      final exportCompleter = Completer<String?>();
+      var exportCalls = 0;
+      var importCalls = 0;
+
+      await tester.pumpWidget(
+        buildApp(
+          child: DataManagementCard(
+            exportSqliteOverride: () {
+              exportCalls++;
+              return exportCompleter.future;
+            },
+            importSqliteOverride: () async {
+              importCalls++;
+              return 'ignored.sqlite';
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final exportTile = find.byKey(const Key('settings_export_sqlite_tile'));
+      final importTile = find.byKey(const Key('settings_import_sqlite_tile'));
+
+      await tester.tap(exportTile);
+      await tester.pump();
+      await tester.tap(exportTile);
+      await tester.pump();
+      await tester.tap(importTile);
+      await tester.pump();
+
+      expect(exportCalls, 1);
+      expect(importCalls, 0);
+      expect(find.text(t.recovery_import_sqlite_confirm_title), findsNothing);
+      expect(
+        find.descendant(
+          of: exportTile,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+
+      exportCompleter.complete('backup.sqlite');
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: exportTile,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsNothing,
+      );
+
+      await tester.tap(exportTile);
+      await tester.pump();
+      expect(exportCalls, 2);
+    });
+
+    testWidgets('SQLite import tile ignores concurrent taps, shows spinner, and reloads DexProvider on success', (tester) async {
+      final importCompleter = Completer<String?>();
+      var exportCalls = 0;
+      var importCalls = 0;
+
+      await tester.pumpWidget(
+        buildApp(
+          child: DataManagementCard(
+            exportSqliteOverride: () async {
+              exportCalls++;
+              return 'backup.sqlite';
+            },
+            importSqliteOverride: () {
+              importCalls++;
+              return importCompleter.future;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final exportTile = find.byKey(const Key('settings_export_sqlite_tile'));
+      final importTile = find.byKey(const Key('settings_import_sqlite_tile'));
+
+      await tester.tap(importTile);
+      await tester.pumpAndSettle();
+      expect(find.text(t.recovery_import_sqlite_confirm_title), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('settings_import_sqlite_confirm_button')));
+      await tester.pump();
+
+      await tester.tap(importTile);
+      await tester.pump();
+      await tester.tap(exportTile);
+      await tester.pump();
+
+      expect(importCalls, 1);
+      expect(exportCalls, 0);
+      expect(
+        find.descendant(
+          of: importTile,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+
+      importCompleter.complete('restored.sqlite');
+      await tester.pumpAndSettle();
+
+      verify(() => mockDexProvider.reloadFromDatabase()).called(1);
+      expect(
+        find.descendant(
+          of: importTile,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsNothing,
+      );
     });
   });
 

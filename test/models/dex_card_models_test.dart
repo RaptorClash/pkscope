@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/dex_card_models.dart';
+import 'package:pkscope/models/dex_card_models.dart';
 
 void main() {
   group('DexCardModels Unit Tests', () {

@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'dart:typed_data';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -8,14 +10,14 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:pokevault/models/dex_view_models.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/screens/pokemon_info/widgets/marks_widget.dart';
-import 'package:pokevault/screens/pokemon_info/widgets/ribbons_widget.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/widgets/universal_poke_image.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/screens/pokemon_info/widgets/marks_widget.dart';
+import 'package:pkscope/screens/pokemon_info/widgets/ribbons_widget.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/widgets/universal_poke_image.dart';
 
 class MockDexProvider extends Mock implements DexProvider {}
 
@@ -40,14 +42,78 @@ class MockPathProviderPlatform extends Fake
   Future<String?> getDownloadsPath() async => Directory.systemTemp.path;
 }
 
+class _MockHttpOverrides extends HttpOverrides {
+  @override
+  HttpClient createHttpClient(SecurityContext? context) => _MockHttpClient();
+}
+
+class _MockHttpClient extends Fake implements HttpClient {
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async => _MockHttpClientRequest();
+}
+
+class _MockHttpClientRequest extends Fake implements HttpClientRequest {
+  @override
+  final HttpHeaders headers = _MockHttpHeaders();
+
+  @override
+  Future<HttpClientResponse> close() async => _MockHttpClientResponse();
+}
+
+class _MockHttpHeaders extends Fake implements HttpHeaders {
+  @override
+  void set(String name, Object value, {bool preserveHeaderCase = false}) {}
+}
+
+class _MockHttpClientResponse extends Fake implements HttpClientResponse {
+  @override
+  int get statusCode => 200;
+
+  @override
+  int get contentLength => _kTransparentImage.length;
+
+  @override
+  HttpClientResponseCompressionState get compressionState =>
+      HttpClientResponseCompressionState.notCompressed;
+
+  @override
+  StreamSubscription<List<int>> listen(
+    void Function(List<int> event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) {
+    return Stream<List<int>>.fromIterable([_kTransparentImage]).listen(
+      onData,
+      onError: onError,
+      onDone: onDone,
+      cancelOnError: cancelOnError,
+    );
+  }
+}
+
+final Uint8List _kTransparentImage = Uint8List.fromList(<int>[
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49,
+  0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06,
+  0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44,
+  0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00, 0x01, 0x0D,
+  0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42,
+  0x60, 0x82,
+]);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
+    HttpOverrides.global = _MockHttpOverrides();
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
     PathProviderPlatform.instance = MockPathProviderPlatform();
     SharedPreferences.setMockInitialValues({'app_db_version': DatabaseService.currentAppDbVersion});
+  });
+
+  tearDownAll(() {
+    HttpOverrides.global = null;
   });
 
   final testPokemon = Pokemon(
@@ -105,17 +171,23 @@ void main() {
       ),
     );
 
-    // Pump async DB operations for ribbon/mark loading
-    for (int i = 0; i < 20; i++) {
+    // Pump async DB operations until both widgets finish loading
+    for (int i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 50));
       await tester.runAsync(() async {
         await Future.delayed(const Duration(milliseconds: 50));
       });
       await tester.pump();
-      if (find.byType(ExpansionTile).evaluate().isNotEmpty) {
+      if (find.byType(ExpansionTile).evaluate().length >= 2) {
         break;
       }
     }
+
+    // Let any scheduled layout updates settle
+    await tester.runAsync(() async {
+      await Future.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pump();
 
     final images = tester
         .widgetList<UniversalPokeImage>(find.byType(UniversalPokeImage))
@@ -128,5 +200,9 @@ void main() {
       expect(img.width!, lessThanOrEqualTo(48.0));
       expect(img.height!, lessThanOrEqualTo(48.0));
     }
+
+    // Cleanly unmount and drain timers to prevent pending timer asserts in CI
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 }

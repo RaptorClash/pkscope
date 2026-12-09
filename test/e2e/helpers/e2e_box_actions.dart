@@ -1,5 +1,5 @@
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/utils/box_sequence_manager.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/utils/box_sequence_manager.dart';
 
 /// Function signature types matching the BoxSequenceManager contract in PROJECT.md
 typedef MovePokemonHandler = void Function({

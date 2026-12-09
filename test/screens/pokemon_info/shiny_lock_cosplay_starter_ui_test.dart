@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
@@ -8,17 +8,17 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/models/dex_view_models.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/screens/pokemon_info/widgets/pokemon_info_widgets.dart';
-import 'package:pokevault/screens/pokemon_info/shiny_guide_widget.dart';
-import 'package:pokevault/screens/dex/dex_list_view.dart';
-import 'package:pokevault/screens/dex/dex_box_view.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/screens/pokemon_info/widgets/pokemon_info_widgets.dart';
+import 'package:pkscope/screens/pokemon_info/shiny_guide_widget.dart';
+import 'package:pkscope/screens/dex/dex_list_view.dart';
+import 'package:pkscope/screens/dex/dex_box_view.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 
 class _MockHttpOverrides extends HttpOverrides {
   @override
@@ -142,7 +142,7 @@ void main() {
   });
 
   setUp(() {
-    LocaleSettings.setLocale(AppLocale.de);
+    LocaleSettings.setLocaleSync(AppLocale.de);
     mockDexProvider = MockDexProvider();
     mockSettingsProvider = MockSettingsProvider();
     when(() => mockSettingsProvider.currentLanguage).thenReturn('de');

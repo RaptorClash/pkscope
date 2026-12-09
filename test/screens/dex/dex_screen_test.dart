@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -9,20 +9,20 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/screens/dex/dex_screen.dart';
-import 'package:pokevault/screens/dex/dex_list_view.dart';
-import 'package:pokevault/screens/dex/dex_box_view.dart';
-import 'package:pokevault/screens/dex/dex_sort_settings_screen.dart';
-import 'package:pokevault/screens/dex/route_tracker_screen.dart';
-import 'package:pokevault/screens/ignored_list/ignored_list_screen.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/widgets/tutorial/tutorial_overlay.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/screens/dex/dex_screen.dart';
+import 'package:pkscope/screens/dex/dex_list_view.dart';
+import 'package:pkscope/screens/dex/dex_box_view.dart';
+import 'package:pkscope/screens/dex/dex_sort_settings_screen.dart';
+import 'package:pkscope/screens/dex/route_tracker_screen.dart';
+import 'package:pkscope/screens/ignored_list/ignored_list_screen.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/widgets/tutorial/tutorial_overlay.dart';
 
 class MockDexProvider extends Mock implements DexProvider {}
 
@@ -200,7 +200,7 @@ void main() {
   });
 
   setUp(() {
-    LocaleSettings.setLocale(AppLocale.de);
+    LocaleSettings.setLocaleSync(AppLocale.de);
     mockDexProvider = MockDexProvider();
     mockSettingsProvider = MockSettingsProvider();
     mockTutorialProvider = MockTutorialProvider();

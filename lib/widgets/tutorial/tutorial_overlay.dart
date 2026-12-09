@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import '../../models/tutorial_step.dart';
 import '../../i18n/strings.g.dart';
@@ -15,6 +15,8 @@ class TutorialOverlay extends StatefulWidget {
 
   static Offset? lastTapPosition;
   static bool _isShowing = false;
+
+  static bool get isShowing => _isShowing;
 
   static void resetShowing() => _isShowing = false;
 
@@ -560,6 +562,7 @@ class _TutorialOverlayState extends State<TutorialOverlay>
 
   void _skipTutorial() {
     if (mounted) {
+      TutorialOverlay._isShowing = false;
       try {
         final tutProvider = Provider.of<TutorialProvider>(
           context,
@@ -576,6 +579,7 @@ class _TutorialOverlayState extends State<TutorialOverlay>
 
   void _closeTutorial() {
     if (mounted) {
+      TutorialOverlay._isShowing = false;
       Navigator.of(context).pop();
     }
   }
@@ -610,7 +614,9 @@ class _TutorialOverlayState extends State<TutorialOverlay>
     if (_easterEggPos != null) {
       calcTop = _easterEggPos!.dy;
     } else if (isIntro) {
-      calcTop = (screenHeight / 2) - 100;
+      calcTop = screenHeight < 600
+          ? ((screenHeight / 2) - 180).clamp(16.0, screenHeight * 0.25)
+          : (screenHeight / 2) - 100;
     } else if (isHugeTarget) {
       calcBottom = 40.0;
     } else if (showBubbleTop) {

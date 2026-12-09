@@ -1,14 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
-import 'package:pokevault/screens/home/widgets/home_ui_components.dart';
-import 'package:pokevault/screens/home/widgets/home_dialogs.dart';
-import 'package:pokevault/widgets/tutorial/tutorial_overlay.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/screens/home/widgets/home_ui_components.dart';
+import 'package:pkscope/screens/home/widgets/home_dialogs.dart';
+import 'package:pkscope/widgets/tutorial/tutorial_overlay.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 
 class MockDexProvider extends Mock implements DexProvider {}
 
@@ -21,7 +21,7 @@ void main() {
     late TutorialProvider tutorialProvider;
 
     setUp(() async {
-      LocaleSettings.setLocale(AppLocale.de);
+      LocaleSettings.setLocaleSync(AppLocale.de);
       SharedPreferences.setMockInitialValues({});
       prefs = await SharedPreferences.getInstance();
       tutorialProvider = TutorialProvider(prefs);

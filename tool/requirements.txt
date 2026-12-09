@@ -1,0 +1,8 @@
+# Optional CLI dependencies for PKScope translation & screenshot scripts
+# (tool/translate_all.py, tool/translate_release_notes.py, tool/generate_screenshots.py)
+#
+# Note: Unit tests (test/tool/*) exclusively use Python standard library
+# modules and do NOT require these packages to run.
+deep-translator>=1.11.4
+translators>=5.9.0
+pillow>=10.0.0

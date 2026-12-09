@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/screens/dex/delegates/box_action_delegate.dart';
+import 'package:pkscope/screens/dex/delegates/box_action_delegate.dart';
 
 void main() {
   group('BoxActionDelegate & DefaultBoxActionDelegate TDD', () {

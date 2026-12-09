@@ -1,16 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
-import 'package:pokevault/screens/dex/box_edit_screen.dart';
-import 'package:pokevault/screens/dex/box_content_edit_screen.dart';
-import 'package:pokevault/screens/dex/pokemon_search_selection.dart';
-import 'package:pokevault/widgets/tutorial/tutorial_overlay.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/screens/dex/box_edit_screen.dart';
+import 'package:pkscope/screens/dex/box_content_edit_screen.dart';
+import 'package:pkscope/screens/dex/pokemon_search_selection.dart';
+import 'package:pkscope/widgets/tutorial/tutorial_overlay.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 
 class MockDexProvider extends Mock implements DexProvider {}
 
@@ -24,7 +24,7 @@ void main() {
     late UserDex testDex;
 
     setUp(() async {
-      LocaleSettings.setLocale(AppLocale.de);
+      LocaleSettings.setLocaleSync(AppLocale.de);
       SharedPreferences.setMockInitialValues({});
       prefs = await SharedPreferences.getInstance();
       tutorialProvider = TutorialProvider(prefs);

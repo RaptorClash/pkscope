@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/utils/box_sequence_manager.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/utils/box_sequence_manager.dart';
 
 void main() {
   group('Challenger M2-1: Adversarial Pattern Classification & Metadata', () {

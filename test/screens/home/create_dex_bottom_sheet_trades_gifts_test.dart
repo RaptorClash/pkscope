@@ -1,17 +1,17 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
-import 'package:pokevault/screens/home/create_dex_bottom_sheet.dart';
-import 'package:pokevault/screens/home/edit_dex_dialog.dart';
-import 'package:pokevault/data/dex_groups_data.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/screens/home/create_dex_bottom_sheet.dart';
+import 'package:pkscope/screens/home/edit_dex_dialog.dart';
+import 'package:pkscope/data/dex_groups_data.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 import '../../e2e/helpers/e2e_test_helper.dart';
 
 class _MockHttpOverrides extends HttpOverrides {
@@ -98,7 +98,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    LocaleSettings.setLocale(AppLocale.de);
+    LocaleSettings.setLocaleSync(AppLocale.de);
     mockDexProvider = MockDexProvider();
     mockTutorialProvider = MockTutorialProvider();
 
@@ -133,7 +133,19 @@ void main() {
         includeTrades: any(named: 'includeTrades'),
         includeGifts: any(named: 'includeGifts'),
         includeGlitch: any(named: 'includeGlitch'),
-      )).thenReturn(null);
+      )).thenReturn(
+        UserDex(
+          id: 'mock_dex',
+          title: 'Test Dex',
+          region: 'kanto',
+          includeGenders: false,
+          includeRegional: false,
+          includeMega: false,
+          includeGMax: false,
+          includeOther: false,
+          isShinyDex: false,
+        ),
+      );
 
       await tester.pumpWidget(
         createWidgetUnderTest(

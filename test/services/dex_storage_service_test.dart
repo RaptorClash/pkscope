@@ -6,9 +6,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/services/dex_storage_service.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/services/dex_storage_service.dart';
 
 class MockPathProviderPlatform extends Fake
     with MockPlatformInterfaceMixin
@@ -102,7 +102,7 @@ void main() {
       final files = tempDir.listSync().whereType<File>().toList();
       expect(files, isNotEmpty);
 
-      final backupFile = files.firstWhere((f) => f.path.contains('pokevault_backup_'));
+      final backupFile = files.firstWhere((f) => f.path.contains('pkscope_backup_'));
       expect(backupFile.existsSync(), isTrue);
 
       final content = backupFile.readAsStringSync();
@@ -201,7 +201,7 @@ void main() {
       await DexStorageService.exportDexes([dex], mockDexProvider);
 
       final files = tempDir.listSync().whereType<File>().toList();
-      final backup = files.firstWhere((f) => f.path.contains('pokevault_backup_'));
+      final backup = files.firstWhere((f) => f.path.contains('pkscope_backup_'));
       expect(backup.existsSync(), isTrue);
     });
   });

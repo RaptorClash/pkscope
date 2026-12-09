@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/screens/ignored_list/ignored_list_screen.dart';
-import 'package:pokevault/widgets/tutorial/tutorial_overlay.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/screens/ignored_list/ignored_list_screen.dart';
+import 'package:pkscope/widgets/tutorial/tutorial_overlay.dart';
 import '../../e2e/helpers/e2e_test_helper.dart';
 
 void main() {

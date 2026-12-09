@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/user_dex.dart';
+import 'package:pkscope/models/user_dex.dart';
 
 void main() {
   group('UserDex Model V13 Tests (Glitch Pokémon & Default False for Trades/Gifts)', () {

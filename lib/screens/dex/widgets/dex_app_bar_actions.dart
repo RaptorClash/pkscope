@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../providers/shiny_hunt_provider.dart';
@@ -29,6 +29,8 @@ class DexAppBarActions extends StatelessWidget {
   final VoidCallback? onOpenBoxSettings;
   final VoidCallback? onOpenRouteTracker;
   final VoidCallback? onOpenShinyHunts;
+  final VoidCallback? onOpenDesktopTracker;
+  final VoidCallback? onOpenMobileScanner;
   final VoidCallback? onToggleView;
   final VoidCallback? onToggleSeparateForms;
   final VoidCallback? onOpenSortSettings;
@@ -58,6 +60,8 @@ class DexAppBarActions extends StatelessWidget {
     this.onOpenBoxSettings,
     this.onOpenRouteTracker,
     this.onOpenShinyHunts,
+    this.onOpenDesktopTracker,
+    this.onOpenMobileScanner,
     this.onToggleView,
     this.onToggleSeparateForms,
     this.onOpenSortSettings,
@@ -98,6 +102,7 @@ class DexAppBarActions extends StatelessWidget {
     }
 
     final isWideEnoughForShare = MediaQuery.sizeOf(context).width >= 360;
+    final isWideEnoughForTracker = MediaQuery.sizeOf(context).width >= 420;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -157,6 +162,18 @@ class DexAppBarActions extends StatelessWidget {
               );
             },
           ),
+        if (isWideEnoughForTracker && onOpenDesktopTracker != null)
+          IconButton(
+            icon: const Icon(Icons.track_changes),
+            tooltip: t.scanner_home_desktop_only,
+            onPressed: onOpenDesktopTracker,
+          ),
+        if (isWideEnoughForTracker && onOpenMobileScanner != null)
+          IconButton(
+            icon: const Icon(Icons.photo_camera_outlined),
+            tooltip: t.scanner_home_mobile_camera,
+            onPressed: onOpenMobileScanner,
+          ),
         PopupMenuButton<String>(
           key: sortMenuKey ?? const Key('_sortMenuKey'),
           icon: const Icon(Icons.sort),
@@ -177,6 +194,12 @@ class DexAppBarActions extends StatelessWidget {
                 break;
               case 'share_card':
                 onShareCard?.call();
+                break;
+              case 'desktop_tracker':
+                onOpenDesktopTracker?.call();
+                break;
+              case 'mobile_scanner':
+                onOpenMobileScanner?.call();
                 break;
               case 'delete_dex':
                 onDeleteDex?.call();
@@ -256,6 +279,36 @@ class DexAppBarActions extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(t.share_dex_card),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (!isWideEnoughForTracker && onOpenDesktopTracker != null) ...[
+              const PopupMenuDivider(),
+              PopupMenuItem(
+                value: 'desktop_tracker',
+                child: Row(
+                  children: [
+                    const Icon(Icons.track_changes, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(t.scanner_home_desktop_only),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (!isWideEnoughForTracker && onOpenMobileScanner != null) ...[
+              const PopupMenuDivider(),
+              PopupMenuItem(
+                value: 'mobile_scanner',
+                child: Row(
+                  children: [
+                    const Icon(Icons.photo_camera_outlined, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(t.scanner_home_mobile_camera),
                     ),
                   ],
                 ),

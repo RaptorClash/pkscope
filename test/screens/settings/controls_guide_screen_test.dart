@@ -1,24 +1,24 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
-import 'package:pokevault/screens/settings/controls_guide_screen.dart';
-import 'package:pokevault/screens/settings/widgets/misc_settings_cards.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/screens/settings/controls_guide_screen.dart';
+import 'package:pkscope/screens/settings/widgets/misc_settings_cards.dart';
 
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    LocaleSettings.setLocale(AppLocale.de);
+    LocaleSettings.setLocaleSync(AppLocale.de);
   });
 
   Widget createTestWidget({
     TargetPlatform? initialPlatform,
     String language = 'de',
   }) {
-    LocaleSettings.setLocale(language == 'en' ? AppLocale.en : AppLocale.de);
+    LocaleSettings.setLocaleSync(language == 'en' ? AppLocale.en : AppLocale.de);
     return MaterialApp(
       locale: language == 'de' ? const Locale('de') : const Locale('en'),
       home: ControlsGuideScreen(initialPlatform: initialPlatform),

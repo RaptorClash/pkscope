@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -10,16 +10,16 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:pokevault/models/dex_view_models.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/settings_provider.dart';
-import 'package:pokevault/screens/pokemon_info/widgets/gender_differences_card.dart';
-import 'package:pokevault/screens/pokemon_info/widgets/pokemon_info_page.dart';
-import 'package:pokevault/screens/pokemon_info/widgets/breeding_info_widget.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/screens/pokemon_info/widgets/gender_differences_card.dart';
+import 'package:pkscope/screens/pokemon_info/widgets/pokemon_info_page.dart';
+import 'package:pkscope/screens/pokemon_info/widgets/breeding_info_widget.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 
 class MockDexProvider extends Mock implements DexProvider {}
 
@@ -42,8 +42,27 @@ class FakeSettingsProvider extends ChangeNotifier implements SettingsProvider {
   bool get autoSyncEnabled => false;
 
   @override
+  bool get allowShinyLockOverride => false;
+
+  @override
+  Future<void> setAllowShinyLockOverride(bool enabled) async {}
+
+  @override
   void setLanguage(String lang) {
     currentLanguage = lang;
+    notifyListeners();
+  }
+
+  @override
+  String pokemonLanguage = 'auto';
+
+  @override
+  String get effectivePokemonLanguage =>
+      pokemonLanguage == 'auto' ? currentLanguage : pokemonLanguage;
+
+  @override
+  void setPokemonLanguage(String lang) {
+    pokemonLanguage = lang;
     notifyListeners();
   }
 
@@ -163,7 +182,7 @@ void main() {
     databaseFactory = databaseFactoryFfi;
     PathProviderPlatform.instance = MockPathProviderPlatform();
     SharedPreferences.setMockInitialValues({'app_db_version': DatabaseService.currentAppDbVersion});
-    LocaleSettings.setLocale(AppLocale.de);
+    LocaleSettings.setLocaleSync(AppLocale.de);
   });
 
   tearDownAll(() {

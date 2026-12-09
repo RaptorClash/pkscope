@@ -1,6 +1,7 @@
 name: Deploy Flutter Web to GitHub Pages
 
 on:
+  workflow_call:
   release:
     types: [published]
   workflow_dispatch:
@@ -14,23 +15,23 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.x'
           channel: 'stable'
+          cache: true
 
       - name: Install dependencies
         run: flutter pub get
 
       - name: Build Web App
-        # Die base-href sagt Flutter, dass die App unter /pokevault/ läuft
-        run: flutter build web --base-href "/pokevault/"
+        # Die base-href sagt Flutter, dass die App unter /pkscope/ läuft
+        run: flutter build web --base-href "/pkscope/"
 
       - name: Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v3
+        uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./build/web

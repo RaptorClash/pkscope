@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
@@ -7,11 +7,11 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/screens/pokemon_info/shiny_guide_widget.dart';
-import 'package:pokevault/screens/shiny_hunt/dialogs/create_edit_hunt_dialog.dart';
-import 'package:pokevault/i18n/strings.g.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/screens/pokemon_info/shiny_guide_widget.dart';
+import 'package:pkscope/screens/shiny_hunt/dialogs/create_edit_hunt_dialog.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 import '../../../e2e/helpers/e2e_test_helper.dart';
 
 class MockPathProviderPlatform extends Fake
@@ -62,7 +62,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({'app_db_version': 21});
-    LocaleSettings.setLocale(AppLocale.de);
+    LocaleSettings.setLocaleSync(AppLocale.de);
     mockDexProvider = MockDexProvider();
     when(() => mockDexProvider.allPokemon).thenReturn([
       createTestPokemon(id: 1, nameDe: 'Bisasam'),

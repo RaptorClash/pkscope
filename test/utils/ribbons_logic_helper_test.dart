@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/ribbon.dart';
-import 'package:pokevault/utils/ribbons_logic_helper.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/ribbon.dart';
+import 'package:pkscope/utils/ribbons_logic_helper.dart';
 
 Ribbon _createRibbon({
   required String id,

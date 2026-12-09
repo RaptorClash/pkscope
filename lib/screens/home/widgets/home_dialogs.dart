@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/tutorial_provider.dart';
 import '../../../models/tutorial_step.dart';
@@ -26,30 +26,6 @@ class HomeDialogs {
     } else {
       provider.deleteDex(itemId);
     }
-  }
-
-  static List<UserDex> getDexesToExport(
-    DexProvider provider,
-    Set<String> selectedIds,
-  ) {
-    Set<String> dexIdsToExport = {};
-    void gather(String id) {
-      if (id.startsWith('folder_')) {
-        final children = provider.structure[id] ?? [];
-        for (var child in children) {
-          gather(child);
-        }
-      } else {
-        dexIdsToExport.add(id);
-      }
-    }
-
-    for (var id in selectedIds) {
-      gather(id);
-    }
-    return provider.userDexes
-        .where((d) => dexIdsToExport.contains(d.id))
-        .toList();
   }
 
   static Future<void> showCreateFolderDialog(

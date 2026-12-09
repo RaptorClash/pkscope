@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:pkscope_core/models.dart' as core;
 import '../models/pokemon.dart';
 import '../models/user_dex.dart';
 import '../models/dex_view_models.dart';
@@ -13,7 +14,19 @@ import 'dex_entry_builder.dart';
 export 'dex_box_packer.dart';
 export 'dex_entry_builder.dart';
 
-/// Arguments bundle passed to background isolate for computing display entries.
+/// Progress metrics calculated specifically for tracker progress display.
+class TrackerDexProgress {
+  final int caughtCount;
+  final int totalCount;
+  final double percent;
+
+  const TrackerDexProgress({
+    required this.caughtCount,
+    required this.totalCount,
+    required this.percent,
+  });
+}
+
 class BuildEntriesArgs {
   /// The user's Pokédex configuration and status tracking.
   final UserDex liveDex;
@@ -426,19 +439,17 @@ class DexLogicHelper {
     return null;
   }
 
+  /// Returns true when [region] represents a cross-generation Pokédex without a fixed game generation.
+  static bool isCrossGenDex(String region) =>
+      core.CoreDexEntryBuilder.isCrossGenDex(region);
+
+  /// Resolves the active types for [form] in [region], using historical types in older regional dexes.
+  static List<String> getTypesForDex(PokemonForm? form, String region) =>
+      core.CoreDexEntryBuilder.getTypesForDex(form, region);
+
   /// Returns the highest Pokémon generation number associated with a Pokédex region.
-  static int getMaxGenForDex(String region) {
-    if (region.contains('national_overall')) return 99;
-    if (region.contains('kanto')) return 1;
-    if (region.contains('johto')) return 2;
-    if (region.contains('hoenn')) return 3;
-    if (region.contains('sinnoh')) return 4;
-    if (region.contains('unova')) return 5;
-    if (region.contains('kalos') || region.contains('lumiose')) return 6;
-    if (region.contains('alola')) return 7;
-    if (region.contains('galar') || region.contains('hisui')) return 8;
-    return 9;
-  }
+  static int getMaxGenForDex(String region) =>
+      core.CoreDexEntryBuilder.getMaxGenForDex(region);
 
   static String getRegionFromGame(String gameVer) {
     String g = gameVer.toLowerCase();
@@ -767,54 +778,16 @@ class DexLogicHelper {
         clean.startsWith('empty_placeholder');
   }
 
-  /// Checks whether the form suffix in [uniqueId] represents a secondary/alternate
-  /// variant (regional, mega, gmax, totem, battle form) rather than a base form.
-  static bool isSecondaryForm(String uniqueId) {
-    final clean = getBaseId(uniqueId);
-    if (!clean.contains('_')) return false;
-    if (clean.contains('_special_') || clean.contains('vc_glitch') || clean.contains('glitch')) {
-      return true;
-    }
-    final formName = clean.substring(clean.indexOf('_') + 1).toLowerCase();
-    if (formName == 'normal' || formName == 'male' || formName == 'm') return false;
-    return formName.contains('alola') ||
-        formName.contains('galar') ||
-        formName.contains('hisui') ||
-        formName.contains('paldea') ||
-        formName.contains('mega') ||
-        formName.contains('gmax') ||
-        formName.contains('totem') ||
-        formName.contains('cap') ||
-        formName.contains('origin') ||
-        formName.contains('therian') ||
-        formName.contains('sky') ||
-        formName.contains('resolute') ||
-        formName.contains('pirouette') ||
-        formName.contains('blade') ||
-        formName.contains('zen') ||
-        formName.contains('complete') ||
-        formName.contains('10') ||
-        formName.contains('school') ||
-        formName.contains('busted') ||
-        formName.contains('hero') ||
-        formName.contains('rapid-strike') ||
-        formName.contains('low-key') ||
-        formName.contains('midnight') ||
-        formName.contains('dusk') ||
-        formName.contains('pom-pom') ||
-        formName.contains('pau') ||
-        formName.contains('sensu') ||
-        formName.contains('three-segment') ||
-        formName.contains('four-family') ||
-        formName.contains('droopy') ||
-        formName.contains('stretchy') ||
-        formName.contains('bloodmoon') ||
-        formName.contains('cornerstone') ||
-        formName.contains('wellspring') ||
-        formName.contains('hearthflame') ||
-        formName.contains('stellar') ||
-        formName.contains('terastal');
-  }
+  /// Canonical single-base form names that couple with bare species IDs
+  /// (e.g. '1_normal' <-> '1', '487_altered' <-> '487') for legacy compatibility.
+  /// Every other named form (seasonal, cosmetic, regional, mega, gmax, gender,
+  /// alternate forms) is tracked independently.
+  static const Set<String> canonicalBaseFormNames = core.canonicalBaseFormNames;
+
+  /// Checks whether the form suffix in [uniqueId] represents an independent
+  /// non-default form rather than a canonical base form.
+  static bool isSecondaryForm(String uniqueId) =>
+      core.isSecondaryPokemonForm(uniqueId);
 
   /// Standardizes caught evaluation across the entire app by handling both
   /// canonical base IDs (e.g. '1_normal') and custom box instance IDs
@@ -1109,28 +1082,153 @@ class DexLogicHelper {
     }
   }
 
+  /// Normalizes [uniqueId] to its canonical tracking key so dual representations
+  /// of the same base species (e.g. `'1_normal'` and `'1'`, or `'487_altered'`
+  /// and `'487'`) deduplicate to a single entry while secondary, gender, special,
+  /// move, and ability IDs remain distinct.
+  static String normalizeCanonicalId(String uniqueId) =>
+      core.normalizeCanonicalPokemonId(uniqueId);
+
+  /// Returns whether [uniqueId] is ignored in [dex], matching canonical base
+  /// aliases (e.g. `'1_normal'` <-> `'1'`) without ignoring secondary forms.
+  static bool isEntryIgnored(UserDex dex, String uniqueId) =>
+      core.isCanonicalEntryIgnored(dex, uniqueId);
+
+  static bool _matchesActiveBoxEntry(
+    String slotId,
+    Set<String> activeBaseIds,
+    List<DexDisplayEntry> activeEntries,
+  ) {
+    final baseId = getBaseId(slotId);
+    if (activeBaseIds.contains(baseId)) return true;
+    if (baseId.contains('_special_')) {
+      final parts = baseId.split('_special_');
+      final pid = int.tryParse(parts[0]);
+      if (pid != null) {
+        final specParts = parts[1].split('_');
+        final specType = specParts.length > 1 ? specParts[1] : '';
+        final specRegion = specParts.length > 2 ? specParts[2] : '';
+        return activeEntries.any((e) {
+          if (e.pokemon.id != pid) return false;
+          if (!e.uniqueId.contains('_special_')) return false;
+          final eSpecParts = e.uniqueId.split('_special_')[1].split('_');
+          final eType = eSpecParts.length > 1 ? eSpecParts[1] : '';
+          final eRegion = eSpecParts.length > 2 ? eSpecParts[2] : '';
+          return (specType.isEmpty || eType == specType) &&
+              (specRegion.isEmpty || eRegion == specRegion);
+        });
+      }
+    }
+    return false;
+  }
+
   /// Returns the total count of caught Pokémon in [dex].
   /// Accurately counts caught box slots if custom boxes exist, or caught unique species.
-  static int getCaughtCount(UserDex dex) {
+  static int getCaughtCount(UserDex dex) => core.countUniqueDexCaught(dex);
+
+  /// Calculates accurate progress stats (total entries, caught count, percent)
+  /// respecting custom boxes, ignored IDs, and whether forms, trades, or gifts are enabled.
+  /// Guarantees that caughtCount will NEVER exceed totalCount.
+  static TrackerDexProgress computeDexProgress(
+    UserDex dex, {
+    List<Pokemon>? allPokemon,
+    List<Map<String, dynamic>>? specialObtainables,
+    int? totalMovesCount,
+    int? totalAbilitiesCount,
+  }) {
+    if (dex.region == 'moves_dex') {
+      final caught = getCaughtCount(dex);
+      final total = totalMovesCount ?? 0;
+      final effectiveTotal = total >= caught ? total : caught;
+      return TrackerDexProgress(
+        caughtCount: caught,
+        totalCount: effectiveTotal,
+        percent: effectiveTotal > 0 ? (caught / effectiveTotal).clamp(0.0, 1.0) : 0.0,
+      );
+    }
+    if (dex.region == 'abilities_dex') {
+      final caught = getCaughtCount(dex);
+      final total = totalAbilitiesCount ?? 0;
+      final effectiveTotal = total >= caught ? total : caught;
+      return TrackerDexProgress(
+        caughtCount: caught,
+        totalCount: effectiveTotal,
+        percent: effectiveTotal > 0 ? (caught / effectiveTotal).clamp(0.0, 1.0) : 0.0,
+      );
+    }
+
     if (dex.customBoxes.isNotEmpty) {
-      return dex.customBoxes
+      var occupied = dex.customBoxes
           .expand((b) => b.pokemonIds)
           .where((id) =>
               id.isNotEmpty &&
               !isPlaceholder(id) &&
-              !dex.ignoredIds.contains(id) &&
-              !dex.ignoredIds.contains(getBaseId(id)) &&
-              isPokemonCaught(dex, id))
-          .length;
+              !isEntryIgnored(dex, id))
+          .toList();
+
+      if (allPokemon != null && allPokemon.isNotEmpty) {
+        final activeEntries = buildDisplayEntries(
+          dex,
+          allPokemon,
+          specialObtainables ?? const [],
+        ).where((e) =>
+            e.uniqueId.isNotEmpty &&
+            !e.isPlaceholder &&
+            !isEntryIgnored(dex, e.uniqueId)).toList();
+
+        if (activeEntries.isNotEmpty || dex.region != 'custom_empty') {
+          final activeBaseIds = activeEntries.map((e) => e.uniqueId).toSet();
+          occupied = occupied
+              .where((id) => _matchesActiveBoxEntry(id, activeBaseIds, activeEntries))
+              .toList();
+        }
+      }
+
+      final total = occupied.length;
+      final caught = occupied.where((id) => isPokemonCaught(dex, id)).length;
+      final percent = total > 0 ? (caught / total).clamp(0.0, 1.0) : 0.0;
+      return TrackerDexProgress(
+        caughtCount: caught,
+        totalCount: total,
+        percent: percent,
+      );
     }
-    return dex.caughtIds
-        .map((id) => getBaseId(id))
-        .where((id) =>
-            id.isNotEmpty &&
-            !isPlaceholder(id) &&
-            !dex.ignoredIds.contains(id))
-        .toSet()
-        .length;
+
+    if (allPokemon != null && allPokemon.isNotEmpty) {
+      final entries = buildDisplayEntries(
+        dex,
+        allPokemon,
+        specialObtainables ?? const [],
+      );
+      final validEntries = entries.where((e) {
+        if (e.uniqueId.isEmpty || e.isPlaceholder) return false;
+        if (isEntryIgnored(dex, e.uniqueId)) return false;
+        return true;
+      }).toList();
+      final total = validEntries.length;
+      final caught = validEntries.where((e) => isPokemonCaught(dex, e.uniqueId)).length;
+      final percent = total > 0 ? (caught / total).clamp(0.0, 1.0) : 0.0;
+      return TrackerDexProgress(
+        caughtCount: caught,
+        totalCount: total,
+        percent: percent,
+      );
+    }
+
+    int caught = getCaughtCount(dex);
+    int fallbackTotal = (dex.region == 'national' || dex.region == 'national_overall')
+        ? 1025
+        : (caught > 151 ? caught : 151);
+
+    if (caught > fallbackTotal) {
+      caught = fallbackTotal;
+    }
+    final percent = fallbackTotal > 0 ? (caught / fallbackTotal).clamp(0.0, 1.0) : 0.0;
+    return TrackerDexProgress(
+      caughtCount: caught,
+      totalCount: fallbackTotal,
+      percent: percent,
+    );
   }
 
   /// Groups [entries] into a list of [BoxData] representations,
@@ -1176,6 +1274,12 @@ class DexLogicHelper {
             ShinyLockService.isCosplayPikachuForm(formName, uidLower) ||
             formName == 'starter' ||
             uidLower.contains('starter'))) {
+      return false;
+    }
+    if (entry.pokemon.id == 172 &&
+        (formName == 'spiky-eared' ||
+            uidLower.contains('spiky-eared') ||
+            uidLower.contains('spiky_eared'))) {
       return false;
     }
     if (entry.pokemon.id == 133 &&

@@ -1,4 +1,4 @@
-"""Compiles the offline pokedex.sqlite SQLite database for PokéVault.
+"""Compiles the offline pokedex.sqlite SQLite database for PKScope.
 
 Aggregates data from multiple sources:
 - Local PokeAPI JSON dumps (`tool/data_pipeline/api-data/`).
@@ -826,7 +826,9 @@ def main():
     print("Erstelle Tabellen...")
     c.executescript('''
         CREATE TABLE IF NOT EXISTS pokemon (
-            id INTEGER PRIMARY KEY, name_de TEXT, name_en TEXT,
+            id INTEGER PRIMARY KEY,
+            name_de TEXT, name_en TEXT, name_fr TEXT, name_es TEXT, name_it TEXT,
+            name_ja TEXT, name_ko TEXT, name_zh_hans TEXT, name_zh_hant TEXT,
             has_gender_differences INTEGER, gender_rate INTEGER, capture_rate INTEGER,
             evolution_chain_id INTEGER, egg_groups TEXT, weight REAL, speed INTEGER,
             catch_rate_tags TEXT
@@ -834,7 +836,7 @@ def main():
         CREATE TABLE IF NOT EXISTS forms (
             id INTEGER PRIMARY KEY AUTOINCREMENT, pokemon_id INTEGER, name TEXT,
             form_type TEXT, min_gen INTEGER, image_id INTEGER, types TEXT, exclusive_regions TEXT,
-            forced_tera_type TEXT
+            forced_tera_type TEXT, past_types TEXT
         );
         CREATE TABLE IF NOT EXISTS ribbons (
             id TEXT PRIMARY KEY, name_en TEXT, name_de TEXT, desc_en TEXT, desc_de TEXT,
@@ -1055,24 +1057,33 @@ def main():
 
             has_gender_diff = species.get('has_gender_differences', False)
 
-            name_de = name_en = "Unknown"
+            name_de = name_en = name_fr = name_es = name_it = "Unknown"
+            name_ja = name_ko = name_zh_hans = name_zh_hant = "Unknown"
+
             for n in species.get('names', []):
                 lang_name = n['language']['name']
                 poke_name_val = n['name']
 
                 if lang_name == 'de': name_de = poke_name_val
-                if lang_name == 'en': name_en = poke_name_val
-                if n['language']['name'] == 'de': name_de = n['name']
-                if n['language']['name'] == 'en': name_en = n['name']
-                
+                elif lang_name == 'en': name_en = poke_name_val
+                elif lang_name == 'fr': name_fr = poke_name_val
+                elif lang_name == 'es': name_es = poke_name_val
+                elif lang_name == 'it': name_it = poke_name_val
+                elif lang_name in ('ja', 'ja-hrkt'):
+                    if name_ja == "Unknown" or lang_name == 'ja':
+                        name_ja = poke_name_val
+                elif lang_name == 'ko': name_ko = poke_name_val
+                elif lang_name == 'zh-hans': name_zh_hans = poke_name_val
+                elif lang_name == 'zh-hant': name_zh_hant = poke_name_val
+
                 norm = normalize_name(poke_name_val)
                 if norm: POKEMON_NAME_TO_ID[norm] = i
-            
+
             weight = poke.get('weight', 0) / 10.0
             speed = next((s['base_stat'] for s in poke.get('stats', []) if s['stat']['name'] == 'speed'), 0)
             egg_groups = ",".join([eg['name'] for eg in species.get('egg_groups', [])])
             evo_chain_id = int(species['evolution_chain']['url'].strip('/').split('/')[-1]) if species.get('evolution_chain') else -1
-            
+
             tags = []
             if i in [793, 794, 795, 796, 797, 798, 799, 803, 804, 805, 806]: tags.append('ultra_beast')
             if i in [81, 82, 88, 89, 114]: tags.append('fast_ball_gen2')
@@ -1080,9 +1091,11 @@ def main():
             catch_rate_tags = ",".join(tags)
 
             c.execute('''INSERT INTO pokemon
-                (id, name_de, name_en, has_gender_differences, gender_rate, capture_rate, evolution_chain_id, egg_groups, weight, speed, catch_rate_tags)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
-                (i, name_de, name_en, 1 if has_gender_diff else 0,
+                (id, name_de, name_en, name_fr, name_es, name_it, name_ja, name_ko, name_zh_hans, name_zh_hant,
+                 has_gender_differences, gender_rate, capture_rate, evolution_chain_id, egg_groups, weight, speed, catch_rate_tags)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+                (i, name_de, name_en, name_fr, name_es, name_it, name_ja, name_ko, name_zh_hans, name_zh_hant,
+                 1 if has_gender_diff else 0,
                  species.get('gender_rate', -1), species.get('capture_rate', 255), evo_chain_id, egg_groups, weight, speed, catch_rate_tags))
 
             for ab in poke.get('abilities', []):
@@ -1144,6 +1157,28 @@ def main():
                 if not v_poke: continue
                 v_id = v_poke.get('id', i)
                 
+                raw_past_types = v_poke.get('past_types', [])
+                gen_roman_to_int = {
+                    'generation-i': 1, 'generation-ii': 2, 'generation-iii': 3,
+                    'generation-iv': 4, 'generation-v': 5, 'generation-vi': 6,
+                    'generation-vii': 7, 'generation-viii': 8, 'generation-ix': 9,
+                }
+                parsed_past_types = []
+                for pt in raw_past_types:
+                    gen_name = (pt.get('generation') or {}).get('name', '')
+                    max_gen = gen_roman_to_int.get(gen_name)
+                    if max_gen is None:
+                        continue
+                    pt_types = [
+                        t['type']['name']
+                        for t in sorted(pt.get('types', []), key=lambda x: x.get('slot', 0))
+                        if t.get('type') and t['type'].get('name')
+                    ]
+                    if pt_types:
+                        parsed_past_types.append({'max_gen': max_gen, 'types': pt_types})
+                parsed_past_types.sort(key=lambda x: x['max_gen'])
+                past_types_json = json.dumps(parsed_past_types, separators=(',', ':')) if parsed_past_types else None
+
                 forms_list = v_poke.get('forms', [])
                 if not forms_list: expected_app_uids.add(f"{i}_normal")
 
@@ -1160,13 +1195,46 @@ def main():
                     min_gen = get_gen_by_id(i)
 
                     if f_data.get('version_group'):
-                        gen_str = VERSION_TO_GEN.get(f_data['version_group']['name'], '').split('_')[-1]
-                        if gen_str.isdigit(): min_gen = int(gen_str)
+                        vg_name = f_data['version_group']['name']
+                        if vg_name in VERSION_GROUP_TO_GEN:
+                            min_gen = VERSION_GROUP_TO_GEN[vg_name]
+                        else:
+                            gen_str = VERSION_TO_GEN.get(vg_name, '').split('_')[-1]
+                            if gen_str.isdigit(): min_gen = int(gen_str)
 
                     if clean_form == 'normal': form_type = 'normal'
+                    elif clean_form == 'alola-cap' or 'totem' in clean_form: form_type = 'other'
                     elif any(x in clean_form for x in ['alola', 'galar', 'hisui', 'paldea']): form_type = 'regional'
                     elif 'mega' in clean_form or 'primal' in clean_form: form_type = 'mega'
                     elif 'gmax' in clean_form: form_type = 'gmax'
+
+                    # Enforce canonical introduction generation floors
+                    if 'alola' in clean_form and clean_form != 'alola-cap':
+                        min_gen = max(min_gen, 7)
+                    elif 'galar' in clean_form or 'hisui' in clean_form:
+                        min_gen = max(min_gen, 8)
+                    elif 'paldea' in clean_form:
+                        min_gen = max(min_gen, 9)
+                    if form_type == 'mega':
+                        min_gen = max(min_gen, 9 if v_id >= 10278 else 6)
+                    elif form_type == 'gmax':
+                        min_gen = max(min_gen, 8)
+                    if i == 172 and clean_form == 'spiky-eared':
+                        min_gen = max(min_gen, 4)
+                    elif i == 25 and clean_form in {'cosplay', 'rock-star', 'belle', 'pop-star', 'phd', 'libre'}:
+                        min_gen = max(min_gen, 6)
+                    elif i == 25 and 'cap' in clean_form:
+                        min_gen = max(min_gen, 8 if clean_form == 'world-cap' else 7)
+                    elif clean_form == 'starter' and i in {25, 133}:
+                        min_gen = max(min_gen, 7)
+                    elif 'totem' in clean_form:
+                        min_gen = max(min_gen, 7)
+                    elif i == 658 and clean_form in {'ash', 'battle-bond'}:
+                        min_gen = max(min_gen, 7)
+                    elif i == 718 and clean_form in {'10', '10-power-construct', '50-power-construct', 'complete'}:
+                        min_gen = max(min_gen, 7)
+                    elif i == 901 and clean_form == 'bloodmoon':
+                        min_gen = max(min_gen, 9)
                     
                     forced_tera = None
                     if i == 1017:
@@ -1177,9 +1245,9 @@ def main():
                     elif i == 1024: forced_tera = 'stellar'
                     
                     exclusives = ",".join(FORM_WHITELIST.get(f"{i}_{clean_form}", []))
-                    c.execute('''INSERT INTO forms (pokemon_id, name, form_type, min_gen, image_id, types, exclusive_regions, forced_tera_type)
-                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
-                              (i, clean_form, form_type, min_gen, v_id, types, exclusives, forced_tera))
+                    c.execute('''INSERT INTO forms (pokemon_id, name, form_type, min_gen, image_id, types, exclusive_regions, forced_tera_type, past_types)
+                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+                              (i, clean_form, form_type, min_gen, v_id, types, exclusives, forced_tera, past_types_json))
 
             if has_gender_diff:
                 expected_app_uids.add(f"{i}_m")
@@ -1289,8 +1357,8 @@ def main():
         (257, 'vc_glitch', 'other', 2, 257, 'fire,fighting'),
     ]
     for g_pid, g_name, g_type, g_gen, g_img, g_types in glitch_forms:
-        c.execute('''INSERT INTO forms (pokemon_id, name, form_type, min_gen, image_id, types, exclusive_regions, forced_tera_type)
-                     VALUES (?, ?, ?, ?, ?, ?, '', NULL)''',
+        c.execute('''INSERT INTO forms (pokemon_id, name, form_type, min_gen, image_id, types, exclusive_regions, forced_tera_type, past_types)
+                     VALUES (?, ?, ?, ?, ?, ?, '', NULL, NULL)''',
                   (g_pid, g_name, g_type, g_gen, g_img, g_types))
 
     glitch_dex_pokes = [151, 252, 253, 254, 255, 256, 257]

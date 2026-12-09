@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/models/dex_view_models.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/utils/box_sequence_manager.dart';
-import 'package:pokevault/utils/dex_logic_helper.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/utils/box_sequence_manager.dart';
+import 'package:pkscope/utils/dex_logic_helper.dart';
 
 void main() {
   group('Special Box Gap Packing & Layout Cleanliness Tests (TDD)', () {

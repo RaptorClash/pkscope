@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
-import 'package:pokevault/models/tutorial_step.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
-import 'package:pokevault/widgets/tutorial/tutorial_overlay.dart';
-import 'package:pokevault/widgets/tutorial/tutorial_ui_components.dart';
+import 'package:pkscope/models/tutorial_step.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/widgets/tutorial/tutorial_overlay.dart';
+import 'package:pkscope/widgets/tutorial/tutorial_ui_components.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

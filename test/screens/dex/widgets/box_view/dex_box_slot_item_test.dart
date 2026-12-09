@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:pokevault/models/dex_view_models.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/screens/dex/delegates/box_action_delegate.dart';
-import 'package:pokevault/screens/dex/widgets/box_view/dex_box_slot_item.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/screens/dex/delegates/box_action_delegate.dart';
+import 'package:pkscope/screens/dex/widgets/box_view/dex_box_slot_item.dart';
 import '../../../../e2e/helpers/e2e_test_helper.dart';
 
 void main() {

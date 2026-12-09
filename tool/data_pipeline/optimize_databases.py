@@ -23,11 +23,16 @@ def optimize_pokedex(db_path):
     c.execute("ANALYZE;")
     print("  -> Executed ANALYZE")
     
-    # 3. PRAGMA optimize
+    # 3. PRAGMA optimize & switch out of WAL + VACUUM before packaging
     c.execute("PRAGMA optimize;")
     print("  -> Executed PRAGMA optimize")
     
     conn.commit()
+
+    c.execute("PRAGMA journal_mode=DELETE;")
+    conn.commit()
+    c.execute("VACUUM;")
+    print("  -> Executed PRAGMA journal_mode=DELETE & VACUUM")
     
     # 4. Integrity check
     c.execute("PRAGMA integrity_check;")

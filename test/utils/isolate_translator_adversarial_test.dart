@@ -1,9 +1,9 @@
 import 'dart:isolate';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pokevault/utils/isolate_translator.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/providers/settings_provider.dart';
+import 'package:pkscope/utils/isolate_translator.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/providers/settings_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -236,7 +236,7 @@ void main() {
     test('Rapid consecutive LocaleSettings.setLocale switching preserves consistency between t and currentLocale', () {
       for (int i = 0; i < 200; i++) {
         final targetLocale = i.isEven ? AppLocale.de : AppLocale.en;
-        LocaleSettings.setLocale(targetLocale);
+        LocaleSettings.setLocaleSync(targetLocale);
 
         expect(LocaleSettings.currentLocale, equals(targetLocale));
         if (targetLocale == AppLocale.de) {
@@ -275,7 +275,7 @@ void main() {
         final locale = i.isEven ? AppLocale.de : AppLocale.en;
         futures.add(
           Future.delayed(Duration(milliseconds: i % 5), () {
-            LocaleSettings.setLocale(locale);
+            LocaleSettings.setLocaleSync(locale);
           }),
         );
       }

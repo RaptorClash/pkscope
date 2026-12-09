@@ -1,29 +1,268 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pkscope_core/pkscope_core.dart'
+    show DbUpdateException, DbUpdateLocalState, DatabaseUpdateService;
 import 'package:provider/provider.dart';
 import '../../../../i18n/strings.g.dart';
+import '../../../../i18n/language_registry.g.dart';
 import '../../../../providers/settings_provider.dart';
 import '../../../../providers/dex_provider.dart';
+import '../../../../providers/shiny_hunt_provider.dart';
+import '../../../../services/database_service.dart';
+import '../../../../services/google_drive_sync_service.dart';
 import '../../../../utils/notification_helper.dart';
 import '../../../../utils/update_helper.dart';
 import '../../../../services/dex_storage_service.dart';
+import '../../home/widgets/import_dex_preview_dialog.dart';
 import '../../../widgets/dialogs/update_dialog.dart';
 import '../downgrade_screen.dart';
 import '../controls_guide_screen.dart';
 import '../tutorial_settings_screen.dart';
 import 'settings_helper.dart';
 
-class UpdatesCard extends StatelessWidget {
-  const UpdatesCard({super.key});
+class UpdatesCard extends StatefulWidget {
+  final DatabaseUpdateService? updateServiceOverride;
+  @visibleForTesting
+  final Future<bool> Function()? reloadAppDatabaseOverride;
+
+  const UpdatesCard({
+    super.key,
+    this.updateServiceOverride,
+    this.reloadAppDatabaseOverride,
+  });
+
+  @override
+  State<UpdatesCard> createState() => _UpdatesCardState();
+}
+
+class _UpdatesCardState extends State<UpdatesCard> {
+  DbUpdateLocalState _dbState = const DbUpdateLocalState();
+  DatabaseUpdateService? _resolvedUpdateService;
+  bool _isCheckingDb = false;
+  bool _isApplyingDb = false;
+  double? _dbDownloadProgress;
+
+  @override
+  void initState() {
+    super.initState();
+    DatabaseService.instance.dbUpdateStateRevision.addListener(
+      _handleDbStateRevisionChanged,
+    );
+    _refreshDbState();
+  }
+
+  @override
+  void dispose() {
+    DatabaseService.instance.dbUpdateStateRevision.removeListener(
+      _handleDbStateRevisionChanged,
+    );
+    _resolvedUpdateService?.dispose();
+    super.dispose();
+  }
+
+  void _handleDbStateRevisionChanged() {
+    _refreshDbState();
+  }
+
+  Translations _trRead(BuildContext context) {
+    return context
+            .getInheritedWidgetOfExactType<
+              InheritedLocaleData<AppLocale, Translations>
+            >()
+            ?.translations ??
+        t;
+  }
+
+  Future<DatabaseUpdateService?> _getUpdateService() async {
+    if (kIsWeb) return null;
+    if (widget.updateServiceOverride != null) {
+      return widget.updateServiceOverride;
+    }
+    _resolvedUpdateService ??=
+        await DatabaseService.instance.createDatabaseUpdateService();
+    return _resolvedUpdateService;
+  }
+
+  Future<void> _refreshDbState() async {
+    try {
+      final svc = await _getUpdateService();
+      if (svc == null) return;
+      final loaded = await svc.loadLocalState();
+      if (mounted) {
+        setState(() => _dbState = loaded);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _toggleAutoUpdate(bool enabled) async {
+    try {
+      final svc = await _getUpdateService();
+      if (svc == null) return;
+      final next = await svc.setAutoUpdateEnabled(enabled);
+      if (mounted) setState(() => _dbState = next);
+      _triggerCloudUploadIfSignedIn();
+    } catch (e) {
+      if (mounted) {
+        NotificationHelper.showError('${_trRead(context).error} $e');
+      }
+    }
+  }
+
+  Future<void> _checkDbUpdateNow() async {
+    if (_isCheckingDb || _isApplyingDb || kIsWeb) return;
+    setState(() {
+      _isCheckingDb = true;
+      _dbDownloadProgress = null;
+    });
+    final tr = _trRead(context);
+    try {
+      final svc = await _getUpdateService();
+      if (svc == null) return;
+      final check = await svc.checkForUpdate(ignorePin: false);
+      if (check.availableVersion != null) {
+        final target = check.availableVersion!;
+        await svc.downloadAndStageVersion(
+          target,
+          onProgress: (p) {
+            if (mounted) setState(() => _dbDownloadProgress = p);
+          },
+        );
+        await _refreshDbState();
+        if (mounted) {
+          NotificationHelper.showSuccess(
+            tr.db_update_staged_success.replaceAll('{version}', target.version),
+          );
+        }
+      } else {
+        await _refreshDbState();
+        if (mounted) {
+          if (check.isPinned) {
+            final rawPin = check.localState.pinnedVersion ?? '';
+            final pinLabel = rawPin == DbUpdateLocalState.bundledVersionId
+                ? tr.db_update_bundled_label.replaceAll(
+                    '{version}',
+                    DatabaseService.currentAppDbVersion.toString(),
+                  )
+                : rawPin;
+            NotificationHelper.showInfo(
+              tr.db_update_pinned_notice.replaceAll('{version}', pinLabel),
+            );
+          } else {
+            NotificationHelper.showInfo(tr.db_update_up_to_date);
+          }
+        }
+      }
+    } on DbUpdateException catch (e) {
+      if (mounted) {
+        if (e.statusCode == 404) {
+          NotificationHelper.showInfo(tr.db_update_no_snapshots_published);
+        } else if (e.isNetworkError) {
+          NotificationHelper.showError(tr.db_update_offline_error);
+        } else {
+          NotificationHelper.showError(
+            tr.db_update_check_failed.replaceAll('{error}', e.message),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        NotificationHelper.showError(
+          tr.db_update_check_failed.replaceAll('{error}', e.toString()),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isCheckingDb = false;
+          _dbDownloadProgress = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _applyPendingDbNow() async {
+    if (_isApplyingDb || _isCheckingDb || kIsWeb) return;
+    setState(() => _isApplyingDb = true);
+    final tr = _trRead(context);
+    try {
+      final versionLabel = _dbState.pendingVersion ??
+          tr.db_update_bundled_label.replaceAll(
+            '{version}',
+            DatabaseService.currentAppDbVersion.toString(),
+          );
+      final applied = await (widget.reloadAppDatabaseOverride?.call() ??
+          DatabaseService.instance.reloadAppDatabase());
+      try {
+        if (applied && mounted) {
+          await context.read<DexProvider>().retryInit();
+        }
+      } catch (_) {}
+      await _refreshDbState();
+      if (mounted) {
+        if (applied && !_dbState.hasPendingAction) {
+          NotificationHelper.showSuccess(
+            tr.db_update_applied_success.replaceAll(
+              '{version}',
+              versionLabel.isEmpty ? _dbState.activeVersion : versionLabel,
+            ),
+          );
+        } else {
+          NotificationHelper.showInfo(tr.db_update_apply_deferred_lock);
+        }
+      }
+    } catch (e) {
+      if (mounted) NotificationHelper.showError('${tr.error} $e');
+    } finally {
+      if (mounted) setState(() => _isApplyingDb = false);
+    }
+  }
+
+  void _triggerCloudUploadIfSignedIn() {
+    if (!mounted) return;
+    try {
+      if (GoogleDriveSyncService.instance.isSignedIn) {
+        context.read<DexProvider>().syncCoordinator.triggerAutoUpload();
+      }
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
+    final tr =
+        context
+            .dependOnInheritedWidgetOfExactType<
+              InheritedLocaleData<AppLocale, Translations>
+            >()
+            ?.translations ??
+        t;
+    final theme = Theme.of(context);
+    final activeLabel = _dbState.isBundled
+        ? tr.db_update_bundled_label.replaceAll(
+            '{version}',
+            DatabaseService.currentAppDbVersion.toString(),
+          )
+        : _dbState.activeVersion;
+
+    final String statusLabel;
+    final Color statusColor;
+    if (_dbState.isPinned) {
+      statusLabel = tr.db_update_status_pinned;
+      statusColor = Colors.purple;
+    } else if (_dbState.hasPendingAction) {
+      statusLabel = tr.db_update_status_ready;
+      statusColor = Colors.amber;
+    } else {
+      statusLabel = tr.db_update_status_current;
+      statusColor = Colors.green;
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         SettingsHelper.buildSectionHeader(
           context,
-          t.updates,
+          tr.updates,
           Icons.system_update,
         ),
         Card(
@@ -31,7 +270,7 @@ class UpdatesCard extends StatelessWidget {
             children: [
               ListTile(
                 leading: const Icon(Icons.update),
-                title: Text(t.check_for_updates),
+                title: Text(tr.check_for_updates),
                 trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                 onTap: () async {
                   showDialog(
@@ -53,7 +292,7 @@ class UpdatesCard extends StatelessWidget {
                         );
                       } else {
                         NotificationHelper.showInfo(
-                          t.up_to_date,
+                          tr.up_to_date,
                         );
                       }
                     }
@@ -61,25 +300,190 @@ class UpdatesCard extends StatelessWidget {
                     if (context.mounted) {
                       Navigator.pop(context);
                       NotificationHelper.showError(
-                        '${t.error} $e',
+                        '${tr.error} $e',
                       );
                     }
                   }
                 },
               ),
+              if (!kIsWeb) ...[
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.storage_rounded),
+                  title: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(tr.db_update_section_title),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: statusColor.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          statusLabel,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: statusColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  subtitle: Text(
+                    tr.db_update_stand_label
+                        .replaceAll('{version}', activeLabel)
+                        .replaceAll(
+                          '{schema}',
+                          _dbState.activeSchemaVersion.toString(),
+                        ),
+                  ),
+                ),
+                if (_dbState.hasPendingAction) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.amber.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final textScale = MediaQuery.textScalerOf(context)
+                              .scale(1.0)
+                              .clamp(1.0, 1.4);
+                          final isNarrow =
+                              constraints.maxWidth < 380 * textScale;
+                          final info = Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                tr.db_update_ready_banner_title.replaceAll(
+                                  '{version}',
+                                  _dbState.pendingVersion ??
+                                      tr.db_update_bundled_label.replaceAll(
+                                        '{version}',
+                                        DatabaseService.currentAppDbVersion
+                                            .toString(),
+                                      ),
+                                ),
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                tr.db_update_ready_banner_sub,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ],
+                          );
+                          final applyButton = FilledButton.tonal(
+                            onPressed: (_isApplyingDb || _isCheckingDb)
+                                ? null
+                                : _applyPendingDbNow,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_isApplyingDb) ...[
+                                  const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                ],
+                                Flexible(child: Text(tr.db_update_apply_now)),
+                              ],
+                            ),
+                          );
+                          if (isNarrow) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                info,
+                                const SizedBox(height: 8),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: applyButton,
+                                ),
+                              ],
+                            );
+                          }
+                          return Row(
+                            children: [
+                              Expanded(child: info),
+                              const SizedBox(width: 8),
+                              Flexible(flex: 0, child: applyButton),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+                SwitchListTile(
+                  secondary: const Icon(Icons.autorenew),
+                  title: Text(tr.db_update_auto_title),
+                  subtitle: Text(tr.db_update_auto_sub),
+                  value: _dbState.autoUpdateEnabled,
+                  onChanged: _toggleAutoUpdate,
+                ),
+                ListTile(
+                  leading: _isCheckingDb
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.cloud_download_outlined),
+                  title: Text(tr.db_update_check_now),
+                  subtitle: Text(
+                    _dbState.lastCheckedAt != null
+                        ? tr.db_update_last_checked.replaceAll(
+                            '{time}',
+                            _dbState.lastCheckedAt!.split('T').first,
+                          )
+                        : tr.db_update_never_checked,
+                  ),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: (_isCheckingDb || _isApplyingDb)
+                      ? null
+                      : _checkDbUpdateNow,
+                ),
+                if (_isCheckingDb && _dbDownloadProgress != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: LinearProgressIndicator(value: _dbDownloadProgress),
+                  ),
+              ],
               const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.history, color: Colors.redAccent),
                 title: Text(
-                  t.downgrades_title,
+                  tr.downgrades_title,
                 ),
                 trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const DowngradeScreen(),
-                  ),
-                ),
+                onTap: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const DowngradeScreen(),
+                    ),
+                  );
+                  await _refreshDbState();
+                },
               ),
             ],
           ),
@@ -90,7 +494,9 @@ class UpdatesCard extends StatelessWidget {
 }
 
 class GeneralCard extends StatelessWidget {
-  const GeneralCard({super.key});
+  final VoidCallback? onReturnFromTutorials;
+
+  const GeneralCard({super.key, this.onReturnFromTutorials});
 
   @override
   Widget build(BuildContext context) {
@@ -109,9 +515,16 @@ class GeneralCard extends StatelessWidget {
             children: [
               ListTile(
                 title: Text(t.language),
-                subtitle: Text(t.current_language),
+                subtitle: Text(_getAppLanguageSubtitle(settingsProvider)),
                 trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () => _showLanguageDialog(context, settingsProvider),
+                onTap: () => _showAppLanguageDialog(context, settingsProvider),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                title: Text(t.pokemon_language),
+                subtitle: Text(_getPokemonLanguageSubtitle(settingsProvider)),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () => _showPokemonLanguageDialog(context, settingsProvider),
               ),
               const Divider(height: 1),
               ListTile(
@@ -151,7 +564,28 @@ class GeneralCard extends StatelessWidget {
                   MaterialPageRoute(
                     builder: (context) => const TutorialSettingsScreen(),
                   ),
-                ),
+                ).then((_) => onReturnFromTutorials?.call()),
+              ),
+              const Divider(height: 1),
+              Builder(
+                builder: (context) {
+                  bool allowOverride = false;
+                  try {
+                    allowOverride = settingsProvider.allowShinyLockOverride;
+                  } catch (_) {}
+                  return SwitchListTile(
+                    key: const Key('settings_allow_shiny_lock_override_switch'),
+                    secondary: Icon(
+                      allowOverride ? Icons.lock_open_outlined : Icons.lock_outline,
+                      color: allowOverride ? Colors.amber : null,
+                    ),
+                    title: Text(t.settings_allow_shiny_lock_override),
+                    subtitle: Text(t.settings_allow_shiny_lock_override_sub),
+                    value: allowOverride,
+                    onChanged: (val) =>
+                        settingsProvider.setAllowShinyLockOverride(val),
+                  );
+                },
               ),
             ],
           ),
@@ -160,26 +594,153 @@ class GeneralCard extends StatelessWidget {
     );
   }
 
-  void _showLanguageDialog(BuildContext context, SettingsProvider provider) {
+  String _getAppLanguageSubtitle(SettingsProvider provider) {
+    final cur = LanguageRegistry.findByCode(provider.currentLanguage);
+    return cur != null
+        ? '${cur.flag}  ${cur.nameNative} (${cur.code.toUpperCase()})'
+        : provider.currentLanguage.toUpperCase();
+  }
+
+  String _getPokemonLanguageSubtitle(SettingsProvider provider) {
+    if (provider.pokemonLanguage == 'auto') {
+      final eff = LanguageRegistry.findByCode(provider.effectivePokemonLanguage);
+      final effLabel = eff != null
+          ? '${eff.flag} ${eff.code.toUpperCase()}'
+          : provider.effectivePokemonLanguage.toUpperCase();
+      return '${t.language_auto} ($effLabel)';
+    }
+    final cur = LanguageRegistry.findByCode(provider.pokemonLanguage);
+    return cur != null
+        ? '${cur.flag}  ${cur.nameNative} (${cur.code.toUpperCase()})'
+        : provider.pokemonLanguage.toUpperCase();
+  }
+
+  void _showAppLanguageDialog(BuildContext context, SettingsProvider provider) {
     showDialog(
       context: context,
       builder: (context) {
         return SimpleDialog(
           title: Text(t.language),
           children: [
-            SimpleDialogOption(
-              onPressed: () {
-                provider.setLanguage('de');
-                Navigator.pop(context);
-              },
-              child: const Text('  Deutsch (DE)'),
+            SizedBox(
+              width: double.maxFinite,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 400),
+                child: ListView(
+                  shrinkWrap: true,
+                  children: LanguageRegistry.supportedAppLanguages.map((lang) {
+                    final isSelected = provider.currentLanguage.toLowerCase() == lang.code.toLowerCase();
+                    return SimpleDialogOption(
+                      onPressed: () {
+                        provider.setLanguage(lang.code);
+                        Navigator.pop(context);
+                      },
+                      child: Row(
+                        children: [
+                          Text(lang.flag, style: const TextStyle(fontSize: 18)),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              '${lang.nameNative} (${lang.code.toUpperCase()})',
+                              style: TextStyle(
+                                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                color: isSelected ? Theme.of(context).colorScheme.primary : null,
+                              ),
+                            ),
+                          ),
+                          if (isSelected)
+                            Icon(Icons.check, size: 18, color: Theme.of(context).colorScheme.primary),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
             ),
-            SimpleDialogOption(
-              onPressed: () {
-                provider.setLanguage('en');
-                Navigator.pop(context);
-              },
-              child: const Text('  English (EN)'),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showPokemonLanguageDialog(BuildContext context, SettingsProvider provider) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        final isAuto = provider.pokemonLanguage == 'auto';
+        return SimpleDialog(
+          title: Text(t.pokemon_language),
+          children: [
+            SizedBox(
+              width: double.maxFinite,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 400),
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    SimpleDialogOption(
+                      onPressed: () {
+                        provider.setPokemonLanguage('auto');
+                        Navigator.pop(context);
+                      },
+                      child: Row(
+                        children: [
+                          const Text('🔄', style: TextStyle(fontSize: 18)),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  t.language_auto,
+                                  style: TextStyle(
+                                    fontWeight: isAuto ? FontWeight.bold : FontWeight.normal,
+                                    color: isAuto ? Theme.of(context).colorScheme.primary : null,
+                                  ),
+                                ),
+                                Text(
+                                  '${t.language_auto_desc} (${provider.effectivePokemonLanguage.toUpperCase()})',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (isAuto)
+                            Icon(Icons.check, size: 18, color: Theme.of(context).colorScheme.primary),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 8),
+                    ...LanguageRegistry.supportedPokemonLanguages.map((lang) {
+                      final isSelected = !isAuto &&
+                          provider.pokemonLanguage.toLowerCase() == lang.code.toLowerCase();
+                      return SimpleDialogOption(
+                        onPressed: () {
+                          provider.setPokemonLanguage(lang.code);
+                          Navigator.pop(context);
+                        },
+                        child: Row(
+                          children: [
+                            Text(lang.flag, style: const TextStyle(fontSize: 18)),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                '${lang.nameNative} (${lang.code.toUpperCase()})',
+                                style: TextStyle(
+                                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                  color: isSelected ? Theme.of(context).colorScheme.primary : null,
+                                ),
+                              ),
+                            ),
+                            if (isSelected)
+                              Icon(Icons.check, size: 18, color: Theme.of(context).colorScheme.primary),
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
             ),
           ],
         );
@@ -188,12 +749,153 @@ class GeneralCard extends StatelessWidget {
   }
 }
 
-class DataManagementCard extends StatelessWidget {
-  const DataManagementCard({super.key});
+class DataManagementCard extends StatefulWidget {
+  final Future<String?> Function()? exportSqliteOverride;
+  final Future<String?> Function()? importSqliteOverride;
+
+  const DataManagementCard({
+    super.key,
+    this.exportSqliteOverride,
+    this.importSqliteOverride,
+  });
+
+  @override
+  State<DataManagementCard> createState() => _DataManagementCardState();
+}
+
+class _DataManagementCardState extends State<DataManagementCard> {
+  bool _isExportingSqlite = false;
+  bool _isImportingSqlite = false;
+
+  bool get _isSqliteBusy => _isExportingSqlite || _isImportingSqlite;
+
+  Future<void> _confirmFullRestore(
+    BuildContext context,
+    DexProvider dexProvider,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            const Icon(Icons.warning_amber_rounded, color: Colors.redAccent),
+            const SizedBox(width: 8),
+            Expanded(child: Text(t.backup_restore_confirm_title)),
+          ],
+        ),
+        content: Text(t.backup_restore_confirm_body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t.cancel),
+          ),
+          ElevatedButton(
+            key: const Key('settings_restore_confirm_button'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(t.backup_restore_confirm_btn),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await dexProvider.importJsonData();
+    }
+  }
+
+  Future<void> _handleSqliteExport() async {
+    if (_isSqliteBusy) return;
+    setState(() => _isExportingSqlite = true);
+    try {
+      if (widget.exportSqliteOverride != null) {
+        await widget.exportSqliteOverride!();
+      } else {
+        await DexStorageService.exportRawSqliteDatabase();
+      }
+    } catch (e) {
+      NotificationHelper.showError('${t.error_export} $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isExportingSqlite = false);
+      }
+    }
+  }
+
+  Future<void> _confirmSqliteImport(
+    BuildContext context,
+    DexProvider dexProvider,
+  ) async {
+    if (_isSqliteBusy) return;
+
+    ShinyHuntProvider? shinyProvider;
+    try {
+      shinyProvider = context.read<ShinyHuntProvider>();
+    } catch (_) {}
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            const Icon(Icons.warning_amber_rounded, color: Colors.orange),
+            const SizedBox(width: 8),
+            Expanded(child: Text(t.recovery_import_sqlite_confirm_title)),
+          ],
+        ),
+        content: Text(t.recovery_import_sqlite_confirm_body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t.cancel),
+          ),
+          ElevatedButton(
+            key: const Key('settings_import_sqlite_confirm_button'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(t.backup_restore_confirm_btn),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isImportingSqlite = true);
+    try {
+      final imported = widget.importSqliteOverride != null
+          ? await widget.importSqliteOverride!()
+          : await DexStorageService.importRawSqliteDatabase(
+              showNotifications: false,
+            );
+      if (imported == null) return;
+      await dexProvider.reloadFromDatabase();
+      if (shinyProvider != null) {
+        await shinyProvider.loadHunts();
+      }
+      NotificationHelper.showSuccess(t.recovery_import_sqlite_success);
+    } on InvalidSqliteBackupException {
+      NotificationHelper.showError(t.recovery_import_sqlite_invalid);
+    } catch (e) {
+      NotificationHelper.showError('${t.recovery_import_sqlite_failed}: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isImportingSqlite = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final dexProvider = context.watch<DexProvider>();
+    final bool showSqliteTools =
+        !kIsWeb ||
+        widget.exportSqliteOverride != null ||
+        widget.importSqliteOverride != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -207,14 +909,22 @@ class DataManagementCard extends StatelessWidget {
           child: Column(
             children: [
               ListTile(
-                leading: const Icon(Icons.download),
-                title: Text(t.import_tooltip),
-                onTap: () async => await dexProvider.importJsonData(),
+                key: const Key('settings_add_dexes_tile'),
+                leading: const Icon(Icons.download, color: Colors.green),
+                title: Text(t.backup_add_dexes_title),
+                subtitle: Text(t.backup_add_dexes_sub),
+                onTap: () => ImportDexPreviewDialog.runImportFlow(
+                  context,
+                  dexProvider,
+                  targetFolderId: 'root',
+                ),
               ),
               const Divider(height: 1),
               ListTile(
+                key: const Key('settings_export_full_tile'),
                 leading: const Icon(Icons.upload),
-                title: Text(t.export_tooltip),
+                title: Text(t.backup_export_full_title),
+                subtitle: Text(t.backup_export_full_sub),
                 onTap: () async {
                   if (dexProvider.userDexes.isNotEmpty) {
                     await DexStorageService.exportDexes(
@@ -223,6 +933,48 @@ class DataManagementCard extends StatelessWidget {
                     );
                   }
                 },
+              ),
+              if (showSqliteTools) ...[
+                const Divider(height: 1),
+                ListTile(
+                  key: const Key('settings_export_sqlite_tile'),
+                  leading: const Icon(Icons.storage_rounded),
+                  title: Text(t.backup_export_sqlite_title),
+                  subtitle: Text(t.backup_export_sqlite_sub),
+                  trailing: _isExportingSqlite
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : null,
+                  onTap: _isSqliteBusy ? null : _handleSqliteExport,
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  key: const Key('settings_import_sqlite_tile'),
+                  leading: const Icon(Icons.restore_page_rounded, color: Colors.orange),
+                  title: Text(t.backup_import_sqlite_title),
+                  subtitle: Text(t.backup_import_sqlite_sub),
+                  trailing: _isImportingSqlite
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : null,
+                  onTap: _isSqliteBusy
+                      ? null
+                      : () => _confirmSqliteImport(context, dexProvider),
+                ),
+              ],
+              const Divider(height: 1),
+              ListTile(
+                key: const Key('settings_restore_full_tile'),
+                leading: const Icon(Icons.restore, color: Colors.redAccent),
+                title: Text(t.backup_restore_full_title),
+                subtitle: Text(t.backup_restore_full_sub),
+                onTap: () => _confirmFullRestore(context, dexProvider),
               ),
             ],
           ),
@@ -255,7 +1007,7 @@ class CommunityCard extends StatelessWidget {
                 subtitle: Text(t.report_issue_sub),
                 trailing: const Icon(Icons.open_in_new, size: 16),
                 onTap: () => SettingsHelper.launchURL(
-                  'https://github.com/raptorclash/pokevault/issues/new/choose',
+                  'https://github.com/RaptorClash/pkscope/issues/new/choose',
                 ),
               ),
               const Divider(height: 1),
@@ -265,7 +1017,7 @@ class CommunityCard extends StatelessWidget {
                 subtitle: Text(t.contribute_sub),
                 trailing: const Icon(Icons.open_in_new, size: 16),
                 onTap: () => SettingsHelper.launchURL(
-                  'https://github.com/raptorclash/pokevault',
+                  'https://github.com/RaptorClash/pkscope',
                 ),
               ),
             ],

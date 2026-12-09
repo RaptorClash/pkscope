@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../models/user_dex.dart';
@@ -30,6 +30,9 @@ import 'widgets/dex_progress_dialog.dart';
 import 'widgets/dex_completion_card_dialog.dart';
 import 'widgets/dex_app_bar_actions.dart';
 import 'widgets/dex_filter_bar.dart';
+import '../../utils/tracker_platform_helper.dart';
+import '../desktop_tracker/widgets/persistent_tracker_dock.dart';
+import '../../services/scanner_core/scanner_launcher_helper.dart';
 
 class DexScreen extends StatefulWidget {
   final UserDex initialDex;
@@ -141,7 +144,7 @@ class _DexScreenState extends State<DexScreen> {
       );
 
       final baseList = _rawEntries
-          .where((e) => !widget.initialDex.ignoredIds.contains(e.uniqueId))
+          .where((e) => !DexLogicHelper.isEntryIgnored(widget.initialDex, e.uniqueId))
           .toList();
 
       if (widget.initialDex.customBoxes.isNotEmpty) {
@@ -195,7 +198,7 @@ class _DexScreenState extends State<DexScreen> {
 
     try {
       final baseList = _rawEntries
-          .where((e) => !liveDex.ignoredIds.contains(e.uniqueId))
+          .where((e) => !DexLogicHelper.isEntryIgnored(liveDex, e.uniqueId))
           .toList();
 
       final lang = context.read<SettingsProvider>().currentLanguage;
@@ -634,8 +637,10 @@ class _DexScreenState extends State<DexScreen> {
                 try {
                   final baseList = _rawEntries
                       .where(
-                        (e) =>
-                            !widget.initialDex.ignoredIds.contains(e.uniqueId),
+                        (e) => !DexLogicHelper.isEntryIgnored(
+                          widget.initialDex,
+                          e.uniqueId,
+                        ),
                       )
                       .toList();
                   if (baseList.isNotEmpty) {
@@ -684,7 +689,7 @@ class _DexScreenState extends State<DexScreen> {
               requireTargetTap: true,
               onTargetTap: () {
                 final baseList = _rawEntries
-                    .where((e) => !liveDex.ignoredIds.contains(e.uniqueId))
+                    .where((e) => !DexLogicHelper.isEntryIgnored(liveDex, e.uniqueId))
                     .toList();
                 String targetSearch = 'Gengar';
                 final hasGengar = baseList.any((e) =>
@@ -692,8 +697,8 @@ class _DexScreenState extends State<DexScreen> {
                     e.pokemon.nameDe.toLowerCase() == 'gengar');
                 if (!hasGengar && baseList.isNotEmpty) {
                   final target = baseList.length > 30 ? baseList[30] : baseList.last;
-                  final lang = context.read<SettingsProvider>().currentLanguage;
-                  targetSearch = lang == 'de' ? target.pokemon.nameDe : target.pokemon.nameEn;
+                  final settings = context.read<SettingsProvider>();
+                  targetSearch = target.pokemon.getName(settings.effectivePokemonLanguage);
                 }
                 _searchController.text = targetSearch;
                 setState(() => _searchQuery = targetSearch);
@@ -833,7 +838,7 @@ class _DexScreenState extends State<DexScreen> {
     );
 
     final baseList = _rawEntries
-        .where((e) => !liveDex.ignoredIds.contains(e.uniqueId))
+        .where((e) => !DexLogicHelper.isEntryIgnored(liveDex, e.uniqueId))
         .toList();
     final filtered = baseList
         .where((e) => _matchesSearch(e, liveDex, dexProvider, lang))
@@ -915,6 +920,26 @@ class _DexScreenState extends State<DexScreen> {
     });
   }
 
+  void _openDesktopTracker(UserDex liveDex) {
+    final dexProvider = Provider.of<DexProvider>(context, listen: false);
+    ScannerLauncherHelper.openDesktopOverlayTracker(
+      context,
+      allPokemon: dexProvider.allPokemon,
+      dexId: liveDex.id,
+    );
+  }
+
+  void _openTrackerSelector(UserDex liveDex) {
+    final dexProvider = Provider.of<DexProvider>(context, listen: false);
+    ScannerLauncherHelper.openPlatformTracker(
+      context,
+      allPokemon: dexProvider.allPokemon,
+      dexId: liveDex.id,
+    );
+  }
+
+  void _openPlatformTracker(UserDex liveDex) => _openTrackerSelector(liveDex);
+
   Future<void> _toggleBoxView() async {
     setState(() {
       _isBoxView = !_isBoxView;
@@ -951,8 +976,9 @@ class _DexScreenState extends State<DexScreen> {
     DexDisplayEntry entry,
     UserDex liveDex,
     DexProvider provider,
-    String currentLanguage,
-  ) {
+    String currentLanguage, [
+    String? effectivePokemonLanguage,
+  ]) {
     if (_searchQuery.trim().isEmpty) return true;
 
     final form = entry.resolvedForm;
@@ -1023,11 +1049,14 @@ class _DexScreenState extends State<DexScreen> {
             } else if (term.startsWith('+')) {
               String familyTarget = term.substring(1).trim();
               if (familyTarget.isNotEmpty) {
+                final pokeLang = (effectivePokemonLanguage != null && effectivePokemonLanguage.isNotEmpty)
+                    ? effectivePokemonLanguage
+                    : currentLanguage;
                 final targetPoke = widget.pokemonList
                     .where(
                       (p) =>
-                          p.getName(currentLanguage).toLowerCase() ==
-                          familyTarget,
+                          p.getName(pokeLang).toLowerCase() == familyTarget ||
+                          p.getName(currentLanguage).toLowerCase() == familyTarget,
                     )
                     .firstOrNull;
 
@@ -1050,7 +1079,7 @@ class _DexScreenState extends State<DexScreen> {
                 }
               }
             } else {
-              final types = form?.types ?? [];
+              final types = DexLogicHelper.getTypesForDex(form, liveDex.region);
               bool typeMatch = types.any(
                 (typeStr) =>
                     typeStr.toLowerCase() == term ||
@@ -1060,11 +1089,13 @@ class _DexScreenState extends State<DexScreen> {
               if (typeMatch) {
                 match = true;
               } else {
-                final baseName = entry.pokemon
-                    .getName(currentLanguage)
-                    .toLowerCase();
+                final pokeLang = (effectivePokemonLanguage != null && effectivePokemonLanguage.isNotEmpty)
+                    ? effectivePokemonLanguage
+                    : currentLanguage;
+                final baseName = entry.pokemon.getName(pokeLang).toLowerCase();
+                final altName = entry.pokemon.getName(currentLanguage).toLowerCase();
 
-                String searchableText = baseName;
+                String searchableText = '$baseName $altName';
                 if (form != null) {
                   searchableText += ' ${form.name.toLowerCase()}';
                   searchableText +=
@@ -1222,7 +1253,7 @@ class _DexScreenState extends State<DexScreen> {
     }
 
     List<DexDisplayEntry> baseList = _rawEntries
-        .where((e) => !liveDex.ignoredIds.contains(e.uniqueId))
+        .where((e) => !DexLogicHelper.isEntryIgnored(liveDex, e.uniqueId))
         .toList();
         
     if (liveDex.customBoxes.isNotEmpty) {
@@ -1234,7 +1265,12 @@ class _DexScreenState extends State<DexScreen> {
 
     final occupiedCustomPokemonIds = liveDex.customBoxes
         .expand((b) => b.pokemonIds)
-        .where((id) => id.isNotEmpty && !DexLogicHelper.isPlaceholder(id))
+        .where(
+          (id) =>
+              id.isNotEmpty &&
+              !DexLogicHelper.isPlaceholder(id) &&
+              !DexLogicHelper.isEntryIgnored(liveDex, id),
+        )
         .toList();
 
     int caughtCount = baseList
@@ -1265,6 +1301,12 @@ class _DexScreenState extends State<DexScreen> {
     final double progressRatio = totalCount > 0 ? (caughtCount / totalCount).clamp(0.0, 1.0) : 0.0;
     final String progressPercent = (progressRatio * 100).toStringAsFixed(1);
 
+    String effectivePokeLang = settingsProvider.currentLanguage;
+    try {
+      final eff = settingsProvider.effectivePokemonLanguage;
+      if (eff.isNotEmpty) effectivePokeLang = eff;
+    } catch (_) {}
+
     final filteredList = baseList.where((entry) {
       final isCaught = DexLogicHelper.isPokemonCaught(liveDex, entry.uniqueId);
       if (_filter == 'caught' && !isCaught) return false;
@@ -1275,6 +1317,7 @@ class _DexScreenState extends State<DexScreen> {
         liveDex,
         provider,
         settingsProvider.currentLanguage,
+        effectivePokeLang,
       );
     }).toList();
 
@@ -1677,6 +1720,12 @@ class _DexScreenState extends State<DexScreen> {
         const SingleActivator(LogicalKeyboardKey.keyF, meta: true): () {
           _searchFocusNode.requestFocus();
         },
+        const SingleActivator(LogicalKeyboardKey.keyO, control: true, shift: true): () {
+          _openPlatformTracker(liveDex);
+        },
+        const SingleActivator(LogicalKeyboardKey.keyO, meta: true, shift: true): () {
+          _openPlatformTracker(liveDex);
+        },
       },
       child: PopScope(
       canPop: !_isEditMode,
@@ -1826,6 +1875,15 @@ class _DexScreenState extends State<DexScreen> {
                   ),
                 );
               },
+              onOpenDesktopTracker:
+                  TrackerPlatformHelper.isDesktopOverlaySupported
+                      ? () => _openTrackerSelector(liveDex)
+                      : null,
+              onOpenMobileScanner:
+                  (!TrackerPlatformHelper.isDesktopOverlaySupported &&
+                          TrackerPlatformHelper.isCameraTrackerSupported)
+                      ? () => _openTrackerSelector(liveDex)
+                      : null,
               onToggleView: _toggleBoxView,
               onToggleSeparateForms: _toggleSeparateForms,
               onOpenSortSettings: () {
@@ -1984,6 +2042,10 @@ class _DexScreenState extends State<DexScreen> {
               ),
             ),
         ],
+      ),
+      bottomNavigationBar: PersistentTrackerDockHost(
+        fallbackDex: liveDex,
+        onOpenSetup: () => _openDesktopTracker(liveDex),
       ),
     ),
   ),

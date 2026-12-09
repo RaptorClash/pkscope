@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../models/pokemon.dart';
 import '../../../../services/database_service.dart';
 import '../../../../utils/shiny_logic_helper.dart';
@@ -10,6 +10,8 @@ class Gen5ShinyGuide extends StatelessWidget {
   final String title;
   final Future<void> Function(String) onLaunchUrl;
   final Widget? extraAction;
+  final String? editionFilter;
+  final bool initiallyExpanded;
 
   const Gen5ShinyGuide({
     super.key,
@@ -18,6 +20,8 @@ class Gen5ShinyGuide extends StatelessWidget {
     required this.title,
     required this.onLaunchUrl,
     this.extraAction,
+    this.editionFilter,
+    this.initiallyExpanded = false,
   });
 
   @override
@@ -136,7 +140,9 @@ class Gen5ShinyGuide extends StatelessWidget {
             ),
           );
           content.add(const SizedBox(height: 16));
-          content.add(buildInfoBox(Icons.star, 'shiny_gen5_charm_title', 'shiny_gen5_charm_desc', Colors.amber));
+          if (editionFilter != 'bw') {
+            content.add(buildInfoBox(Icons.star, 'shiny_gen5_charm_title', 'shiny_gen5_charm_desc', Colors.amber));
+          }
 
           if (isBreedableThisGen) {
             content.add(buildInfoBox(Icons.egg_alt, 'shiny_gen5_masuda_title', 'shiny_gen5_masuda_desc', Colors.purple));
@@ -160,6 +166,8 @@ class Gen5ShinyGuide extends StatelessWidget {
         }
 
         return ExpansionTile(
+          key: ValueKey('gen5_$initiallyExpanded'),
+          initiallyExpanded: initiallyExpanded,
           title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
           children: [
             Padding(

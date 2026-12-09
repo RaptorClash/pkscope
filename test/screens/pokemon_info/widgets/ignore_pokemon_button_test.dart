@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/screens/pokemon_info/widgets/pokemon_info_widgets.dart';
+import 'package:pkscope/screens/pokemon_info/widgets/pokemon_info_widgets.dart';
 
 void main() {
   group('IgnorePokemonButton Widget Tests', () {

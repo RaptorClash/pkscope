@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -262,7 +262,10 @@ class DexBoxSlotItem extends StatelessWidget {
                 : (entry.isPlaceholder
                     ? () => actionDelegate.onInsertPokemon(boxIndex, index)
                     : () {
-                        if (liveDex.isShinyDex && isShinyLocked) {
+                        if (liveDex.isShinyDex &&
+                            !isCaught &&
+                            isShinyLocked &&
+                            !ShinyLockService.allowOverride) {
                           NotificationHelper.showError(
                             ShinyLockService.getShinyLockReason(
                               entry,

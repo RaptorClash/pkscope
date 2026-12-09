@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../../models/user_dex.dart';
 import '../../../providers/dex_provider.dart';
 import '../../../providers/tutorial_provider.dart';
 import '../../../utils/dex_logic_helper.dart';
 import '../../../i18n/strings.g.dart';
+import '../../../services/dex_storage_service.dart';
+import '../../../utils/notification_helper.dart';
 import '../../dex/widgets/dex_completion_card_dialog.dart';
 import '../edit_dex_dialog.dart';
 import 'home_dialogs.dart';
@@ -39,6 +41,14 @@ class HomeDexTreeView extends StatelessWidget {
   });
 
   bool get isSelectionMode => selectedItemIds.isNotEmpty;
+
+  int _getSafeCaughtCount(DexProvider provider, UserDex dex) {
+    try {
+      return provider.getCaughtCount(dex);
+    } catch (_) {
+      return DexLogicHelper.getCaughtCount(dex);
+    }
+  }
 
   bool _folderHasMatch(DexProvider provider, String folderId, String query) {
     final children = provider.structure[folderId] ?? [];
@@ -82,7 +92,8 @@ class HomeDexTreeView extends StatelessWidget {
         if (a is UserDex && b is UserDex) {
           if (currentSort == 'az') return a.title.compareTo(b.title);
           if (currentSort == 'caught') {
-            return DexLogicHelper.getCaughtCount(b).compareTo(DexLogicHelper.getCaughtCount(a));
+            return _getSafeCaughtCount(provider, b)
+                .compareTo(_getSafeCaughtCount(provider, a));
           }
           if (currentSort == 'region') return a.region.compareTo(b.region);
         }
@@ -139,6 +150,17 @@ class HomeDexTreeView extends StatelessWidget {
             onOpenFolder: () => onOpenFolder(item),
             onRename: () =>
                 HomeDialogs.showRenameFolderDialog(context, provider, item),
+            onExport: () async {
+              final bundle = DexStorageService.buildDexBundleFromSelection(
+                provider,
+                {item.id},
+              );
+              if (bundle.dexes.isEmpty) {
+                NotificationHelper.showWarning(t.no_dexes_to_export);
+                return;
+              }
+              await DexStorageService.exportDexBundle(bundle);
+            },
             onMove: () => HomeDialogs.showMoveDialog(
               context,
               provider,
@@ -168,6 +190,7 @@ class HomeDexTreeView extends StatelessWidget {
             tutorialTargetKey: tutorialKey,
             dex: item,
             regionName: regionName,
+            caughtCount: _getSafeCaughtCount(provider, item),
             isRootLevel: isRootLevel,
             index: index,
             isSelected: isSelected,
@@ -214,6 +237,13 @@ class HomeDexTreeView extends StatelessWidget {
                 HomeDialogs.confirmDeleteDex(context, provider, item),
             onShareCard: () =>
                 DexCompletionCardDialog.show(context, liveDex: item),
+            onExport: () async {
+              final bundle = DexStorageService.buildDexBundleFromSelection(
+                provider,
+                {item.id},
+              );
+              await DexStorageService.exportDexBundle(bundle);
+            },
           ),
         );
       }

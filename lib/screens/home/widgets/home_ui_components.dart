@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../models/user_dex.dart';
@@ -22,6 +22,7 @@ class FolderCard extends StatelessWidget {
   final VoidCallback onLongPress;
   final VoidCallback onOpenFolder;
   final VoidCallback onRename;
+  final VoidCallback? onExport;
   final VoidCallback onMove;
   final VoidCallback onDelete;
   final List<Widget> childrenWidgets;
@@ -39,6 +40,7 @@ class FolderCard extends StatelessWidget {
     required this.onLongPress,
     required this.onOpenFolder,
     required this.onRename,
+    this.onExport,
     required this.onMove,
     required this.onDelete,
     required this.childrenWidgets,
@@ -89,6 +91,7 @@ class FolderCard extends StatelessWidget {
                   icon: const Icon(Icons.more_vert),
                   onSelected: (val) {
                     if (val == 'rename') onRename();
+                    if (val == 'export') onExport?.call();
                     if (val == 'move') onMove();
                     if (val == 'delete') onDelete();
                   },
@@ -97,6 +100,22 @@ class FolderCard extends StatelessWidget {
                       value: 'rename',
                       child: Text(t.action_rename),
                     ),
+                    if (onExport != null)
+                      PopupMenuItem(
+                        value: 'export',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.upload, size: 20),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                t.menu_export_folder,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     PopupMenuItem(
                       value: 'move',
                       child: Text(t.menu_move),
@@ -152,6 +171,7 @@ class FolderCard extends StatelessWidget {
 class DexCard extends StatelessWidget {
   final UserDex dex;
   final String regionName;
+  final int? caughtCount;
   final bool isRootLevel;
   final int index;
   final bool isSelected;
@@ -163,12 +183,14 @@ class DexCard extends StatelessWidget {
   final VoidCallback onMove;
   final VoidCallback onDelete;
   final VoidCallback? onShareCard;
+  final VoidCallback? onExport;
   final GlobalKey? tutorialTargetKey;
 
   const DexCard({
     super.key,
     required this.dex,
     required this.regionName,
+    this.caughtCount,
     required this.isRootLevel,
     required this.index,
     required this.isSelected,
@@ -180,6 +202,7 @@ class DexCard extends StatelessWidget {
     required this.onMove,
     required this.onDelete,
     this.onShareCard,
+    this.onExport,
     this.tutorialTargetKey,
   });
 
@@ -215,7 +238,7 @@ class DexCard extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           subtitle: Text(
-            '${t.region}: $regionName | ${t.caught}: ${DexLogicHelper.getCaughtCount(dex)}',
+            '${t.region}: $regionName | ${t.caught}: ${caughtCount ?? DexLogicHelper.getCaughtCount(dex)}',
           ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
@@ -224,6 +247,7 @@ class DexCard extends StatelessWidget {
                 icon: const Icon(Icons.more_vert),
                 onSelected: (value) {
                   if (value == 'share_card') onShareCard?.call();
+                  if (value == 'export') onExport?.call();
                   if (value == 'edit') onEdit();
                   if (value == 'move') onMove();
                   if (value == 'delete') onDelete();
@@ -235,10 +259,31 @@ class DexCard extends StatelessWidget {
                       children: [
                         const Icon(Icons.share, size: 20),
                         const SizedBox(width: 8),
-                        Text(t.share_dex_card_btn),
+                        Flexible(
+                          child: Text(
+                            t.share_dex_card_btn,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       ],
                     ),
                   ),
+                  if (onExport != null)
+                    PopupMenuItem(
+                      value: 'export',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.upload, size: 20),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              t.menu_export_dex,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   PopupMenuItem(
                     value: 'edit',
                     child: Row(
@@ -301,6 +346,7 @@ class HomeBottomSheetMenu extends StatefulWidget {
   final String currentFolderId;
   final VoidCallback onFolderCreate;
   final VoidCallback? onDexCreate;
+  final VoidCallback? onImportDexes;
 
   const HomeBottomSheetMenu({
     super.key,
@@ -308,6 +354,7 @@ class HomeBottomSheetMenu extends StatefulWidget {
     required this.currentFolderId,
     required this.onFolderCreate,
     this.onDexCreate,
+    this.onImportDexes,
   });
 
   @override
@@ -428,6 +475,19 @@ class _HomeBottomSheetMenuState extends State<HomeBottomSheetMenu> {
           ),
           onTap: widget.onFolderCreate,
         ),
+        if (widget.onImportDexes != null) ...[
+          const Divider(height: 1),
+          ListTile(
+            key: const Key('home_sheet_import_dexes'),
+            leading: const Icon(Icons.download, color: Colors.green),
+            title: Text(t.home_import_dexes_title),
+            subtitle: Text(t.home_import_dexes_subtitle),
+            onTap: () {
+              Navigator.pop(context);
+              widget.onImportDexes!();
+            },
+          ),
+        ],
         const SizedBox(height: 16),
       ],
     );

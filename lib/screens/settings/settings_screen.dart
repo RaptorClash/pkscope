@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../i18n/strings.g.dart';
@@ -6,6 +6,7 @@ import '../../providers/tutorial_provider.dart';
 import '../../models/tutorial_step.dart';
 import '../../widgets/tutorial/tutorial_overlay.dart';
 import 'widgets/appearance_card.dart';
+import 'widgets/cli_api_settings_card.dart';
 import 'widgets/cloud_sync_card.dart';
 import 'widgets/misc_settings_cards.dart';
 
@@ -99,11 +100,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 24),
           Container(key: _updatesKey, child: const UpdatesCard()),
           const SizedBox(height: 24),
-          Container(key: _generalKey, child: const GeneralCard()),
+          Container(
+            key: _generalKey,
+            child: GeneralCard(
+              onReturnFromTutorials: () {
+                if (mounted) _showTutorialIfNeeded();
+              },
+            ),
+          ),
           const SizedBox(height: 24),
           Container(key: _dataKey, child: const DataManagementCard()),
           const SizedBox(height: 24),
           Container(key: _cloudKey, child: const CloudSyncCard()),
+          const SizedBox(height: 24),
+          const CliApiSettingsCard(),
           const SizedBox(height: 24),
           Container(key: _communityKey, child: const CommunityCard()),
           const SizedBox(height: 24),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class BreadcrumbItem {
   final String id;
@@ -39,7 +39,7 @@ class BreadcrumbBar extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               const Text(
-                'PokeVault',
+                'PKScope',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
               ),
             ],

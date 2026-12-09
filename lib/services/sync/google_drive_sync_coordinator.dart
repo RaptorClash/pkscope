@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:pkscope_core/pkscope_core.dart'
+    show CloudSyncDao, DatabaseUpdateService;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../database_service.dart';
 import '../google_drive_sync_service.dart';
@@ -12,6 +15,7 @@ class GoogleDriveSyncCoordinator {
   final Future<void> Function() onReloadRequired;
   final Duration debouncerDuration;
   final Duration checkInterval;
+  final Future<DatabaseUpdateService?> Function()? dbUpdateServiceResolver;
 
   Timer? _uploadDebouncer;
   Timer? _downloadTimer;
@@ -34,6 +38,7 @@ class GoogleDriveSyncCoordinator {
     bool startDownloadTimer = true,
     this.debouncerDuration = const Duration(seconds: 3),
     this.checkInterval = const Duration(seconds: 60),
+    this.dbUpdateServiceResolver,
   }) : syncService = syncService ?? GoogleDriveSyncService.instance {
     if (startDownloadTimer) {
       _downloadTimer = Timer.periodic(checkInterval, (_) {
@@ -101,7 +106,13 @@ class GoogleDriveSyncCoordinator {
           debugPrint('Error in beforeUploadHook: $e');
         }
       }
-      final Map<String, dynamic> exportData = await db.exportCloudSyncData();
+      final Map<String, dynamic> exportData = Map<String, dynamic>.from(
+        await db.exportCloudSyncData(),
+      );
+      if (dbUpdateServiceResolver != null ||
+          !exportData.containsKey('db_update_prefs')) {
+        await _attachDbUpdatePrefs(exportData);
+      }
       bool success = await syncService.uploadBackup(exportData);
 
       if (success) {
@@ -157,6 +168,7 @@ class GoogleDriveSyncCoordinator {
           (cloudData['format_version'] as num?)?.toInt() ?? 0;
       if (cloudData.containsKey('format_version') && formatVersion >= 2) {
         await db.mergeCloudSyncData(cloudData);
+        await _mergeRemoteDbUpdatePrefs(cloudData);
       } else {
         if (isLocalEmpty && onMergeLegacyFormat != null) {
           debugPrint("Lade altes Backup-Format herunter...");
@@ -216,5 +228,72 @@ class GoogleDriveSyncCoordinator {
   void dispose() {
     _uploadDebouncer?.cancel();
     _downloadTimer?.cancel();
+  }
+
+  Future<({DatabaseUpdateService? service, bool owned})>
+      _resolveDbUpdateService() async {
+    if (kIsWeb) return (service: null, owned: false);
+    try {
+      if (dbUpdateServiceResolver != null) {
+        return (service: await dbUpdateServiceResolver!(), owned: false);
+      }
+      return (service: await db.createDatabaseUpdateService(), owned: true);
+    } catch (_) {
+      return (service: null, owned: false);
+    }
+  }
+
+  Future<void> _attachDbUpdatePrefs(Map<String, dynamic> exportData) async {
+    final resolved = await _resolveDbUpdateService();
+    final updateService = resolved.service;
+    if (updateService == null) return;
+    try {
+      final local = await updateService.loadLocalState();
+      exportData['db_update_prefs'] = local.toPrefs().toJson();
+    } catch (e) {
+      debugPrint('Failed to attach db_update_prefs: $e');
+    } finally {
+      if (resolved.owned) {
+        updateService.dispose();
+      }
+    }
+  }
+
+  Future<void> _mergeRemoteDbUpdatePrefs(Map<String, dynamic> cloudData) async {
+    ({DatabaseUpdateService? service, bool owned})? resolved;
+    var disposeInBackground = false;
+    try {
+      final remotePrefs = CloudSyncDao.extractDbUpdatePrefs(cloudData);
+      if (remotePrefs == null) return;
+      resolved = await _resolveDbUpdateService();
+      final updateService = resolved.service;
+      if (updateService == null) return;
+
+      final merged = await updateService.mergeRemotePrefs(remotePrefs);
+      if (!merged.changed) return;
+
+      // If a pin or auto-update setting changed remotely, stage the target DB in background
+      disposeInBackground = resolved.owned;
+      unawaited(
+        updateService
+            .checkAndStageInBackground()
+            .then((staged) {
+              if (staged) {
+                db.notifyDbUpdateStateChanged();
+              }
+            })
+            .whenComplete(() {
+              if (disposeInBackground) {
+                updateService.dispose();
+              }
+            }),
+      );
+    } catch (e) {
+      debugPrint('Failed to merge remote db_update_prefs: $e');
+    } finally {
+      if (resolved != null && resolved.owned && !disposeInBackground) {
+        resolved.service?.dispose();
+      }
+    }
   }
 }

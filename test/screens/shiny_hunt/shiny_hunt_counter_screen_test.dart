@@ -1,24 +1,24 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/shiny_hunt.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/providers/shiny_hunt_provider.dart';
-import 'package:pokevault/screens/shiny_hunt/dialogs/record_phase_dialog.dart';
-import 'package:pokevault/screens/shiny_hunt/dialogs/shiny_catch_dialog.dart';
-import 'package:pokevault/screens/shiny_hunt/shiny_hunt_counter_screen.dart';
-import 'package:pokevault/services/database_service.dart';
-import 'package:pokevault/providers/tutorial_provider.dart';
-import 'package:pokevault/widgets/tutorial/tutorial_overlay.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/shiny_hunt.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/shiny_hunt_provider.dart';
+import 'package:pkscope/screens/shiny_hunt/dialogs/record_phase_dialog.dart';
+import 'package:pkscope/screens/shiny_hunt/dialogs/shiny_catch_dialog.dart';
+import 'package:pkscope/screens/shiny_hunt/shiny_hunt_counter_screen.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/providers/tutorial_provider.dart';
+import 'package:pkscope/widgets/tutorial/tutorial_overlay.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 // ignore: depend_on_referenced_packages
 import 'package:wakelock_plus_platform_interface/wakelock_plus_platform_interface.dart';
@@ -168,7 +168,7 @@ void main() {
   });
 
   setUp(() async {
-    LocaleSettings.setLocale(AppLocale.de);
+    LocaleSettings.setLocaleSync(AppLocale.de);
     fakeDb = FakeDatabaseService();
     huntProvider = ShinyHuntProvider(
       databaseService: fakeDb,
@@ -772,6 +772,7 @@ void main() {
   testWidgets('Does not trigger live TutorialOverlay when shiny_hunt_counter has already been seen', (tester) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('shiny_hunt_counter', true);
+    await prefs.setBool('shiny_hunt_counter_v17_delta', true);
     final tutProvider = TutorialProvider(prefs);
     expect(tutProvider.hasSeenFeature('shiny_hunt_counter'), isTrue);
 

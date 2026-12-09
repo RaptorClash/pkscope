@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../i18n/strings.g.dart';
 import '../../../../utils/shiny_hunt_odds_helper.dart';
 
@@ -126,8 +126,8 @@ class HuntGameMethodSelector extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          // Schillerpin Schalter (ab Gen 5 bzw. BDSP)
-          if (generation >= 5.0 || ShinyHuntOddsHelper.isBDSP(selectedGame)) ...[
+          // Schillerpin Schalter (nur in Spielen, in denen der Schillerpin existiert)
+          if (ShinyHuntOddsHelper.gameHasShinyCharm(selectedGame, generation)) ...[
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(t.shiny_hunt_has_charm),

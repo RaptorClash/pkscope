@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/dex_progress_models.dart';
 import '../models/dex_view_models.dart';
 import '../models/user_dex.dart';
@@ -188,7 +188,7 @@ class DexProgressHelper {
       if (e.uniqueId.isEmpty) return false;
       if (e.isPlaceholder || DexLogicHelper.isPlaceholder(e.uniqueId)) return false;
       if (e.pokemon.id <= 0) return false;
-      if (dex.ignoredIds.contains(e.uniqueId)) return false;
+      if (DexLogicHelper.isEntryIgnored(dex, e.uniqueId)) return false;
       return true;
     }).toList();
 
@@ -239,9 +239,10 @@ class DexProgressHelper {
 
       // --- Types resolution ---
       final form = entry.resolvedForm;
-      final rawTypes = (form != null && form.types.isNotEmpty)
-          ? form.types
-          : (entry.pokemon.forms.isNotEmpty ? entry.pokemon.forms.first.types : <String>[]);
+      final targetForm = (form != null && form.types.isNotEmpty)
+          ? form
+          : (entry.pokemon.forms.isNotEmpty ? entry.pokemon.forms.first : null);
+      final rawTypes = DexLogicHelper.getTypesForDex(targetForm, dex.region);
 
       for (final type in rawTypes) {
         final cleanType = type.toLowerCase().trim();

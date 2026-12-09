@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokevault/i18n/strings.g.dart';
-import 'package:pokevault/screens/dex/widgets/dex_app_bar_actions.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/screens/dex/widgets/dex_app_bar_actions.dart';
 
 void main() {
   setUpAll(() {
-    LocaleSettings.setLocale(AppLocale.de);
+    LocaleSettings.setLocaleSync(AppLocale.de);
   });
 
   Widget buildTestWidget({
@@ -130,6 +130,52 @@ void main() {
       ));
 
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Renders Desktop Tracker icon button when onOpenDesktopTracker is provided', (tester) async {
+      bool trackerClicked = false;
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          appBar: AppBar(
+            actions: [
+              DexAppBarActions(
+                isEditMode: false,
+                onOpenDesktopTracker: () => trackerClicked = true,
+              ),
+            ],
+          ),
+        ),
+      ));
+
+      final trackerFinder = find.byTooltip('Desktop Tracker & Overlay');
+      expect(trackerFinder, findsOneWidget);
+
+      await tester.tap(trackerFinder);
+      expect(trackerClicked, isTrue);
+    });
+
+    testWidgets('Localizes Mobile Scanner tooltip according to active AppLocale', (tester) async {
+      LocaleSettings.setLocaleSync(AppLocale.en);
+      addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.de));
+
+      bool mobileClicked = false;
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          appBar: AppBar(
+            actions: [
+              DexAppBarActions(
+                isEditMode: false,
+                onOpenMobileScanner: () => mobileClicked = true,
+              ),
+            ],
+          ),
+        ),
+      ));
+
+      final enFinder = find.byTooltip('Camera tracker');
+      expect(enFinder, findsOneWidget);
+      await tester.tap(enFinder);
+      expect(mobileClicked, isTrue);
     });
   });
 }

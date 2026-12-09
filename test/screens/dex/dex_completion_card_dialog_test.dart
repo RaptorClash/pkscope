@@ -1,13 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
-import 'package:pokevault/models/dex_card_models.dart';
-import 'package:pokevault/models/dex_view_models.dart';
-import 'package:pokevault/models/pokemon.dart';
-import 'package:pokevault/models/user_dex.dart';
-import 'package:pokevault/providers/dex_provider.dart';
-import 'package:pokevault/screens/dex/widgets/dex_completion_card_dialog.dart';
-import 'package:pokevault/widgets/dex_card/dex_completion_card.dart';
+import 'package:pkscope/models/dex_card_models.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/screens/dex/widgets/dex_completion_card_dialog.dart';
+import 'package:pkscope/widgets/dex_card/dex_completion_card.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockDexProvider extends Mock implements DexProvider {}
@@ -138,7 +138,7 @@ void main() {
       // Switch to Minimalist
       await tester.tap(find.byKey(const Key('tab_minimalist')));
       await tester.pumpAndSettle();
-      expect(find.text('POKEVAULT PROGRESS SUMMARY'), findsOneWidget);
+      expect(find.text('PKSCOPE PROGRESS SUMMARY'), findsOneWidget);
     });
 
     testWidgets('Copy text button triggers clipboard and feedback', (tester) async {
@@ -288,7 +288,10 @@ void main() {
       expect(tester.takeException(), isNull);
 
       // Tap 9:16 Story
-      await tester.tap(find.text('9:16 Story'));
+      final storyBtn = find.text('9:16 Story');
+      await tester.ensureVisible(storyBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(storyBtn);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
