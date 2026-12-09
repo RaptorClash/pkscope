@@ -1,11 +1,11 @@
 {
-    "name": "PokéVault",
-    "short_name": "PokéVault",
+    "name": "PKScope",
+    "short_name": "PKScope",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#F7F7F8",
     "theme_color": "#E53935",
-    "description": "PokéVault - Your Ultimate Pokémon Companion for Living Dex, Shiny Hunting & Stats",
+    "description": "PKScope — Cross-platform Pokémon Living Dex, Live OCR Scanner, Shiny Hunt Tracker & CLI/TUI Suite.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
