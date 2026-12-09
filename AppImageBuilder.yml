@@ -23,7 +23,7 @@ AppDir:
     id: pkscope
     name: PKScope
     icon: pkscope
-    version: '1.0.0'
+    version: '1.7.0'
     exec: usr/bin/PKScope
   apt:
     arch: amd64

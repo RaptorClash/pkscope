@@ -1,6 +1,7 @@
 name: Deploy Flutter Web to GitHub Pages
 
 on:
+  workflow_call:
   release:
     types: [published]
   workflow_dispatch:
@@ -19,8 +20,8 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.x'
           channel: 'stable'
+          cache: true
 
       - name: Install dependencies
         run: flutter pub get
