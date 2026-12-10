@@ -22,6 +22,7 @@ jobs:
           script: |
             const WORK_BRANCH_REGEX =
               /^(?:feature|fix|chore|docs|refactor|test|ci|perf|build|style|hotfix)\/.+$/i;
+            const DOCS_BRANCH_REGEX = /^docs\/.+$/i;
 
             function parseReleaseSemver(branch) {
               const match = /^release\/(\d+)\.(\d+)\.(\d+)$/.exec(branch || '');
@@ -45,11 +46,17 @@ jobs:
                     reason: `Allowed release branch '${headRef}' -> 'main'.`,
                   };
                 }
+                if (DOCS_BRANCH_REGEX.test(headRef || '')) {
+                  return {
+                    allowed: true,
+                    reason: `Allowed documentation branch '${headRef}' -> 'main'.`,
+                  };
+                }
                 return {
                   allowed: false,
                   reason:
                     `Direct merges from \`${headRef}\` into \`main\` are not allowed. ` +
-                    'Only SemVer release branches (`release/x.y.z`) may merge into `main`. ' +
+                    'Only SemVer release branches (`release/x.y.z`) or documentation branches (`docs/*`) may merge into `main`. ' +
                     'Please change the PR base branch to the active `release/x.y.z` branch.',
                 };
               }
@@ -118,7 +125,7 @@ jobs:
               '',
               result.reason,
               '',
-              '**Expected flow:** `main` -> `release/x.y.z` -> `feature/*` / `fix/*` / `chore/*` (and back in reverse order; release-to-release merges are upward only).',
+              '**Expected flow:** `main` -> `release/x.y.z` -> `feature/*` / `fix/*` / `chore/*` (and back in reverse order; release-to-release merges are upward only), or `docs/*` -> `main`.',
             ].join('\n');
 
             try {
