@@ -1,0 +1,48 @@
+name: Sync GitHub Wiki
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'docs/wiki/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-wiki:
+    name: Publish docs/wiki to GitHub Wiki
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main repository
+        uses: actions/checkout@v4
+
+      - name: Clone Wiki repository
+        run: |
+          if ! git clone "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.wiki.git" wiki_repo; then
+            echo "::error::Could not clone Wiki repo. Ensure Wikis are enabled in Repo Settings and at least one initial page was saved in the GitHub Wiki tab."
+            exit 1
+          fi
+
+      - name: Mirror docs/wiki Markdown files
+        run: |
+          find wiki_repo -maxdepth 1 -type f -name '*.md' -delete
+          cp docs/wiki/*.md wiki_repo/
+
+      - name: Commit and push Wiki changes
+        working-directory: wiki_repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No wiki changes to publish."
+            exit 0
+          fi
+          git commit -m "docs(wiki): sync from main (${GITHUB_SHA::7})"
+          git push origin HEAD
