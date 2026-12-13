@@ -572,10 +572,15 @@ def scrape_shiny_locks(html_path, cur=None):
     with open(html_path, 'r', encoding='utf-8') as f:
         soup = BeautifulSoup(f, 'html.parser')
 
-    heading = soup.find(id=re.compile(r'Pok\.C3\.A9mon\.2C_die_niemals_schillernd_sind|niemals_schillernd|Shiny-Sperre'))
+    heading = soup.find(
+        id=re.compile(
+            r'Pok\.C3\.A9mon\.2C_die_niemals_schillernd_sind|niemals_schillernd|Shiny-Sperre',
+            re.IGNORECASE,
+        )
+    )
     if not heading:
         for h in soup.find_all(['h2', 'h3', 'span']):
-            if 'niemals schillernd' in h.text:
+            if 'niemals schillernd' in h.text.lower():
                 heading = h
                 break
 
@@ -584,12 +589,20 @@ def scrape_shiny_locks(html_path, cur=None):
         return []
 
     parent = heading.find_parent(['h2', 'h3']) or heading
+    if parent.parent and 'mw-heading' in (parent.parent.get('class') or []):
+        parent = parent.parent
     curr = parent.next_sibling
     tables = []
     while curr:
-        if curr.name == 'h2': break
-        if curr.name == 'table': tables.append(curr)
-        elif hasattr(curr, 'find_all'): tables.extend(curr.find_all('table'))
+        curr_name = getattr(curr, 'name', None)
+        if curr_name in ('h2', 'h3') or (
+            curr_name == 'div' and 'mw-heading' in (curr.get('class') or [])
+        ):
+            break
+        if curr_name == 'table':
+            tables.append(curr)
+        elif hasattr(curr, 'find_all'):
+            tables.extend(curr.find_all('table'))
         curr = curr.next_sibling
 
     locks = []
@@ -672,6 +685,7 @@ def scrape_shiny_locks(html_path, cur=None):
                 if t and not a.find('img'):
                     pid = get_id_by_name(t)
                     text = a.text.strip()
+                    form = 'normal'
                     if 'Cosplay' in text:
                         for cform in ['cosplay', 'rock-star', 'belle', 'pop-star', 'phd', 'libre']:
                             locks.append({

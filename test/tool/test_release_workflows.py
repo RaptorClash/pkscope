@@ -5,6 +5,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEPLOY_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "deploy.yml"
 RELEASE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "release.yml"
+AUTO_UPDATE_DB_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "auto-update-db.yml"
 APPIMAGE_BUILDER = REPO_ROOT / "AppImageBuilder.yml"
 
 
@@ -78,6 +79,85 @@ class TestReleaseWorkflows(unittest.TestCase):
 
         self.assertIn("libgstreamer1.0-0", content)
         self.assertIn("libgstreamer-plugins-base1.0-0", content)
+
+    def test_release_workflow_triggers_dry_run_on_pull_requests_and_dispatch(self):
+        content = RELEASE_WORKFLOW.read_text(encoding="utf-8")
+        on_block_match = re.search(r"(?ms)^on:\s*\n(.*?)(?=^\S|\Z)", content)
+        self.assertIsNotNone(on_block_match, "Missing 'on:' block in release.yml")
+        on_block = on_block_match.group(1)
+
+        self.assertRegex(on_block, r"(?m)^  pull_request:\s*$")
+        self.assertIn("main", on_block)
+        self.assertIn("release/**", on_block)
+        self.assertRegex(on_block, r"(?m)^      dry_run:\s*$")
+
+        gate_job = _extract_job_block(content, "check-release-needed")
+        self.assertIn("is_dry_run: ${{ steps.gate.outputs.is_dry_run }}", gate_job)
+
+    def test_release_workflow_linux_appimage_build_is_strict(self):
+        content = RELEASE_WORKFLOW.read_text(encoding="utf-8")
+        linux_job = _extract_job_block(content, "build-linux")
+
+        appimage_match = re.search(
+            r"(?ms)^      - name: Build AppImage\s*\n(.*?)(?=^      - name: |\Z)",
+            linux_job,
+        )
+        self.assertIsNotNone(appimage_match, "Missing 'Build AppImage' step in build-linux")
+        appimage_step = appimage_match.group(1)
+
+        self.assertNotIn("continue-on-error: true", appimage_step)
+        self.assertNotIn("|| true", appimage_step)
+        self.assertIn("PKScope-x86_64.AppImage", appimage_step)
+
+    def test_release_workflow_publish_and_web_respect_dry_run_and_run_ota_db_dry_run(self):
+        content = RELEASE_WORKFLOW.read_text(encoding="utf-8")
+
+        publish_job = _extract_job_block(content, "publish-release")
+        self.assertIn("needs.check-release-needed.outputs.is_dry_run != 'true'", publish_job)
+        self.assertIn("softprops/action-gh-release@v2", publish_job)
+
+        deploy_job = _extract_job_block(content, "deploy-web")
+        self.assertIn("needs.check-release-needed.outputs.is_dry_run == 'true'", deploy_job)
+        self.assertIn("dry_run: ${{ needs.check-release-needed.outputs.is_dry_run == 'true' }}", deploy_job)
+
+        ota_dry_run_job = _extract_job_block(content, "dry-run-ota-db")
+        self.assertIn("needs.check-release-needed.outputs.is_dry_run == 'true'", ota_dry_run_job)
+        self.assertIn("uses: ./.github/workflows/auto-update-db.yml", ota_dry_run_job)
+        self.assertIn("dry_run: true", ota_dry_run_job)
+
+    def test_deploy_workflow_supports_dry_run_without_gh_pages_push(self):
+        content = DEPLOY_WORKFLOW.read_text(encoding="utf-8")
+        on_block_match = re.search(r"(?ms)^on:\s*\n(.*?)(?=^\S|\Z)", content)
+        self.assertIsNotNone(on_block_match, "Missing 'on:' block in deploy.yml")
+        on_block = on_block_match.group(1)
+
+        self.assertRegex(on_block, r"(?m)^      dry_run:\s*$")
+        self.assertIn("if: inputs.dry_run != true", content)
+        self.assertIn("actions/upload-artifact@v4", content)
+        self.assertIn("retention-days: 2", content)
+
+    def test_auto_update_db_workflow_supports_dry_run_and_runs_scraper_tests(self):
+        content = AUTO_UPDATE_DB_WORKFLOW.read_text(encoding="utf-8")
+        on_block_match = re.search(r"(?ms)^on:\s*\n(.*?)(?=^\S|\Z)", content)
+        self.assertIsNotNone(on_block_match, "Missing 'on:' block in auto-update-db.yml")
+        on_block = on_block_match.group(1)
+
+        self.assertRegex(on_block, r"(?m)^  workflow_call:\s*$")
+        self.assertRegex(on_block, r"(?m)^      dry_run:\s*$")
+        self.assertIn("python -m unittest tool/data_pipeline/test_scrape_shiny_locks.py", content)
+        self.assertIn("inputs.dry_run != true", content)
+        self.assertIn("actions/upload-artifact@v4", content)
+        self.assertIn("retention-days: 2", content)
+
+    def test_release_workflow_windows_ensures_unzip_for_flutter_setup(self):
+        content = RELEASE_WORKFLOW.read_text(encoding="utf-8")
+        windows_job = _extract_job_block(content, "build-windows")
+
+        unzip_idx = windows_job.find("choco install unzip")
+        flutter_idx = windows_job.find("subosito/flutter-action@v2")
+        self.assertNotEqual(unzip_idx, -1, "Missing choco install unzip fallback in build-windows")
+        self.assertNotEqual(flutter_idx, -1, "Missing subosito/flutter-action@v2 in build-windows")
+        self.assertLess(unzip_idx, flutter_idx, "unzip check/install must run before Set up Flutter")
 
 
 if __name__ == "__main__":

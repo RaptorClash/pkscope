@@ -6,6 +6,10 @@ on:
       - 'v*'
     branches:
       - main
+  pull_request:
+    branches:
+      - main
+      - 'release/**'
   workflow_dispatch:
     inputs:
       version_tag:
@@ -16,9 +20,17 @@ on:
         description: 'Als Pre-Release / Beta markieren'
         type: boolean
         default: false
+      dry_run:
+        description: 'Dry-Run (baut alle Pakete, Web & OTA-DB inkl. Release-Notes-Check ohne Veröffentlichung)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
+
+concurrency:
+  group: release-${{ github.event_name == 'pull_request' && github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # =========================================================================
@@ -29,6 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       should_release: ${{ steps.gate.outputs.should_release }}
+      is_dry_run: ${{ steps.gate.outputs.is_dry_run }}
       target_tag: ${{ steps.gate.outputs.target_tag }}
     steps:
       - name: Checkout Repository
@@ -43,30 +56,47 @@ jobs:
           EVENT="${{ github.event_name }}"
           REF_NAME="${{ github.ref_name }}"
           TAG_INPUT="${{ github.event.inputs.version_tag }}"
+          DRY_RUN_INPUT="${{ github.event.inputs.dry_run }}"
           
-          echo "Evaluating release trigger: event=$EVENT, ref=$REF_NAME, tag_input=$TAG_INPUT"
+          echo "Evaluating release trigger: event=$EVENT, ref=$REF_NAME, tag_input=$TAG_INPUT, dry_run_input=$DRY_RUN_INPUT"
           
-          # 1. Manual trigger (workflow_dispatch) always executes
+          # 1. Pull Request trigger always runs in full end-to-end dry-run mode
+          if [ "$EVENT" = "pull_request" ]; then
+            echo "Pull Request dry-run -> Full build & validation enabled (no publishing)."
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+            echo "is_dry_run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # 2. Manual trigger (workflow_dispatch) always executes (dry-run optional)
           if [ "$EVENT" = "workflow_dispatch" ]; then
-            echo "Manual workflow dispatch -> Release enabled."
+            if [ "$DRY_RUN_INPUT" = "true" ]; then
+              echo "Manual workflow dispatch (dry_run=true) -> Full dry-run enabled (no publishing)."
+              echo "is_dry_run=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "Manual workflow dispatch -> Release enabled."
+              echo "is_dry_run=false" >> "$GITHUB_OUTPUT"
+            fi
             echo "should_release=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           
-          # 2. Tag push (v*) always executes
+          # 3. Tag push (v*) always executes
           if [[ "$REF_NAME" =~ ^v[0-9] ]]; then
             echo "Direct tag push ($REF_NAME) -> Release enabled."
             echo "should_release=true" >> "$GITHUB_OUTPUT"
+            echo "is_dry_run=false" >> "$GITHUB_OUTPUT"
             echo "target_tag=$REF_NAME" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           
-          # 3. Push to main: only execute if target version tag does not already exist
+          # 4. Push to main: only execute if target version tag does not already exist
           git fetch --tags --force || true
           PUBSPEC_VER=$(python3 -c "import re; print(re.search(r'^version:\s*([^\s+]+)', open('pubspec.yaml').read(), re.M).group(1))")
           TARGET_TAG="v$PUBSPEC_VER"
           echo "Target tag for current pubspec version on main: $TARGET_TAG"
           echo "target_tag=$TARGET_TAG" >> "$GITHUB_OUTPUT"
+          echo "is_dry_run=false" >> "$GITHUB_OUTPUT"
           
           if git rev-parse "refs/tags/$TARGET_TAG" >/dev/null 2>&1; then
             echo "::notice ::Release tag $TARGET_TAG already exists in repository. Skipping build & release on main to prevent unintentional overwrites."
@@ -130,6 +160,17 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+
+      - name: Ensure unzip is available for Flutter setup
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            if (Test-Path "C:\Program Files\Git\usr\bin\unzip.exe") {
+              Add-Content -Path $env:GITHUB_PATH -Value "C:\Program Files\Git\usr\bin"
+            } else {
+              choco install unzip -y --no-progress
+            }
+          }
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -256,13 +297,14 @@ jobs:
           tar -czvf "dist/PKScope_CLI_TUI_V${VERSION}_Linux.tar.gz" -C build/headless_linux .
 
       - name: Build AppImage
-        continue-on-error: true
         run: |
-          appimage-builder --recipe AppImageBuilder.yml --skip-test || true
-          if [ -f "PKScope-x86_64.AppImage" ]; then
-            VERSION=$(python3 -c "import re; print(re.search(r'^version:\s*([^\s+]+)', open('pubspec.yaml').read(), re.M).group(1))")
-            cp PKScope-x86_64.AppImage "dist/PKScope_V${VERSION}.AppImage"
+          appimage-builder --recipe AppImageBuilder.yml --skip-test
+          if [ ! -f "PKScope-x86_64.AppImage" ]; then
+            echo "::error::PKScope-x86_64.AppImage was not generated by appimage-builder"
+            exit 1
           fi
+          VERSION=$(python3 -c "import re; print(re.search(r'^version:\s*([^\s+]+)', open('pubspec.yaml').read(), re.M).group(1))")
+          cp PKScope-x86_64.AppImage "dist/PKScope_V${VERSION}.AppImage"
 
       - name: Upload Linux Artifacts
         uses: actions/upload-artifact@v4
@@ -300,7 +342,54 @@ jobs:
             --prerelease-input "${{ github.event.inputs.is_prerelease }}" \
             --github-output "$GITHUB_OUTPUT"
 
+      - name: Verify Built Release Artifacts & Metadata
+        env:
+          TAG_NAME: ${{ steps.release_meta.outputs.tag_name }}
+          RELEASE_TITLE: ${{ steps.release_meta.outputs.release_title }}
+          BODY_PATH: ${{ steps.release_meta.outputs.body_path }}
+          IS_DRY_RUN: ${{ needs.check-release-needed.outputs.is_dry_run }}
+        run: |
+          if [ -z "$TAG_NAME" ] || [ -z "$RELEASE_TITLE" ] || [ ! -s "$BODY_PATH" ]; then
+            echo "::error::Missing or empty release metadata (tag='$TAG_NAME', title='$RELEASE_TITLE', body='$BODY_PATH')"
+            exit 1
+          fi
+
+          shopt -s nullglob
+          for pattern in \
+            "release_assets/PKScope_V"*.apk \
+            "release_assets/PKScope_V"*"_Windows.zip" \
+            "release_assets/PKScope_CLI_TUI_V"*"_Windows.zip" \
+            "release_assets/PKScope_V"*.tar.gz \
+            "release_assets/PKScope_CLI_TUI_V"*"_Linux.tar.gz" \
+            "release_assets/PKScope_V"*.AppImage
+          do
+            matches=( $pattern )
+            if [ ${#matches[@]} -eq 0 ]; then
+              echo "::error::Expected release artifact matching '$pattern' was not produced!"
+              ls -la release_assets/
+              exit 1
+            fi
+          done
+
+          MODE="LIVE"
+          if [ "$IS_DRY_RUN" = "true" ]; then
+            MODE="DRY-RUN"
+          fi
+
+          {
+            echo "## Release Pipeline Verification ($MODE)"
+            echo ""
+            echo "- **Tag:** \`$TAG_NAME\`"
+            echo "- **Title:** $RELEASE_TITLE"
+            echo "- **Notes file:** \`$BODY_PATH\` ($(wc -l < "$BODY_PATH") lines)"
+            echo "- **Pre-release:** ${{ steps.release_meta.outputs.is_prerelease }}"
+            echo ""
+            echo "### Built Assets"
+            ls -lh release_assets/
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Create or Update GitHub Release
+        if: needs.check-release-needed.outputs.is_dry_run != 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.release_meta.outputs.tag_name }}
@@ -312,13 +401,30 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   # =========================================================================
-  # 5. DEPLOY FLUTTER WEB TO GITHUB PAGES (STABLE RELEASES ONLY)
+  # 5. DEPLOY FLUTTER WEB TO GITHUB PAGES (OR DRY-RUN WEB BUILD)
   # =========================================================================
   deploy-web:
     name: Deploy Flutter Web to GitHub Pages
     needs: [check-release-needed, publish-release]
     if: >-
       needs.check-release-needed.outputs.should_release == 'true' &&
-      needs.publish-release.outputs.is_prerelease != 'true'
+      (needs.check-release-needed.outputs.is_dry_run == 'true' ||
+       needs.publish-release.outputs.is_prerelease != 'true')
     uses: ./.github/workflows/deploy.yml
+    with:
+      dry_run: ${{ needs.check-release-needed.outputs.is_dry_run == 'true' }}
+    secrets: inherit
+
+  # =========================================================================
+  # 6. DRY-RUN OTA POKEDEX DATABASE PIPELINE
+  # =========================================================================
+  dry-run-ota-db:
+    name: Dry-Run OTA Pokédex Database Pipeline
+    needs: [check-release-needed]
+    if: >-
+      needs.check-release-needed.outputs.should_release == 'true' &&
+      needs.check-release-needed.outputs.is_dry_run == 'true'
+    uses: ./.github/workflows/auto-update-db.yml
+    with:
+      dry_run: true
     secrets: inherit

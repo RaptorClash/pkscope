@@ -94,6 +94,42 @@ console.log(JSON.stringify(results));
             with self.subTest(head=item["head"], base=item["base"]):
                 self.assertEqual(item["allowed"], item["expected"], item["reason"])
 
+    def test_enforce_branch_flow_allows_hotfix_branches_to_main(self):
+        content = BRANCH_FLOW_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("HOTFIX_BRANCH_REGEX", content)
+
+        node_bin = shutil.which("node")
+        if not node_bin:
+            self.skipTest("node is not installed on PATH")
+
+        js_functions = _extract_branch_flow_script(content)
+        harness = (
+            js_functions
+            + "\n"
+            + """
+const cases = [
+  ["hotfix/ota-db-and-dry-run", "main", true],
+  ["hotfix/1.7.0-patch", "main", true],
+  ["hotfix", "main", false],
+];
+const results = cases.map(([head, base, expected]) => {
+  const actual = validateBranchFlow(head, base);
+  return { head, base, expected, allowed: actual.allowed, reason: actual.reason };
+});
+console.log(JSON.stringify(results));
+"""
+        )
+        proc = subprocess.run(
+            [node_bin, "-e", harness],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        results = json.loads(proc.stdout)
+        for item in results:
+            with self.subTest(head=item["head"], base=item["base"]):
+                self.assertEqual(item["allowed"], item["expected"], item["reason"])
+
     def test_ci_workflow_triggers_on_docs_branches(self):
         content = CI_WORKFLOW.read_text(encoding="utf-8")
         push_match = re.search(r"(?ms)^  push:\s*\n(.*?)(?=^  pull_request:|\Z)", content)

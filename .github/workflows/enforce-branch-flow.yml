@@ -23,6 +23,7 @@ jobs:
             const WORK_BRANCH_REGEX =
               /^(?:feature|fix|chore|docs|refactor|test|ci|perf|build|style|hotfix)\/.+$/i;
             const DOCS_BRANCH_REGEX = /^docs\/.+$/i;
+            const HOTFIX_BRANCH_REGEX = /^hotfix\/.+$/i;
 
             function parseReleaseSemver(branch) {
               const match = /^release\/(\d+)\.(\d+)\.(\d+)$/.exec(branch || '');
@@ -52,11 +53,17 @@ jobs:
                     reason: `Allowed documentation branch '${headRef}' -> 'main'.`,
                   };
                 }
+                if (HOTFIX_BRANCH_REGEX.test(headRef || '')) {
+                  return {
+                    allowed: true,
+                    reason: `Allowed hotfix branch '${headRef}' -> 'main'.`,
+                  };
+                }
                 return {
                   allowed: false,
                   reason:
                     `Direct merges from \`${headRef}\` into \`main\` are not allowed. ` +
-                    'Only SemVer release branches (`release/x.y.z`) or documentation branches (`docs/*`) may merge into `main`. ' +
+                    'Only SemVer release branches (`release/x.y.z`), hotfix branches (`hotfix/*`), or documentation branches (`docs/*`) may merge into `main`. ' +
                     'Please change the PR base branch to the active `release/x.y.z` branch.',
                 };
               }
@@ -125,7 +132,7 @@ jobs:
               '',
               result.reason,
               '',
-              '**Expected flow:** `main` -> `release/x.y.z` -> `feature/*` / `fix/*` / `chore/*` (and back in reverse order; release-to-release merges are upward only), or `docs/*` -> `main`.',
+              '**Expected flow:** `main` -> `release/x.y.z` -> `feature/*` / `fix/*` / `chore/*` (and back in reverse order; release-to-release merges are upward only), or `hotfix/*` / `docs/*` -> `main`.',
             ].join('\n');
 
             try {
