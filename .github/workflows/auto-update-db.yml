@@ -4,6 +4,12 @@ on:
   schedule:
     # Weekly on Sundays at 03:00 UTC
     - cron: '0 3 * * 0'
+  workflow_call:
+    inputs:
+      dry_run:
+        description: 'Run full pipeline & validation without publishing to data-latest or data-status'
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       force_publish:
@@ -19,8 +25,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: auto-update-db
-  cancel-in-progress: false
+  group: auto-update-db-${{ inputs.dry_run == true && github.ref || 'live' }}
+  cancel-in-progress: ${{ inputs.dry_run == true }}
 
 jobs:
   build-and-publish-db:
@@ -89,7 +95,7 @@ jobs:
             PREV_ARG="--previous-manifest prev_manifest.json"
           fi
           FORCE_ARG=""
-          if [ "${{ github.event.inputs.force_publish }}" = "true" ]; then
+          if [ "${{ github.event.inputs.force_publish }}" = "true" ] || [ "${{ inputs.dry_run }}" = "true" ]; then
             FORCE_ARG="--force"
           fi
           python tool/data_pipeline/validate_database.py \
@@ -102,10 +108,12 @@ jobs:
             --github-output "$GITHUB_OUTPUT"
 
       - name: Run Python Validator Tests
-        run: python -m unittest tool/data_pipeline/test_validate_database.py
+        run: |
+          python -m unittest tool/data_pipeline/test_validate_database.py
+          python -m unittest tool/data_pipeline/test_scrape_shiny_locks.py
 
       - name: Set up Flutter SDK
-        if: steps.validate_db.outputs.changed == 'true' || github.event.inputs.force_publish == 'true'
+        if: inputs.dry_run == true || steps.validate_db.outputs.changed == 'true' || github.event.inputs.force_publish == 'true'
         uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
@@ -113,19 +121,27 @@ jobs:
           cache-key: "flutter-:os:-:channel:-:version:-:arch:-:hash:"
 
       - name: Install System Dependencies (SQLite FFI)
-        if: steps.validate_db.outputs.changed == 'true' || github.event.inputs.force_publish == 'true'
+        if: inputs.dry_run == true || steps.validate_db.outputs.changed == 'true' || github.event.inputs.force_publish == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y libsqlite3-dev
 
       - name: Verify Database Against Flutter DB Test Suites
-        if: steps.validate_db.outputs.changed == 'true' || github.event.inputs.force_publish == 'true'
+        if: inputs.dry_run == true || steps.validate_db.outputs.changed == 'true' || github.event.inputs.force_publish == 'true'
         run: |
           flutter pub get
           flutter test test/database/ test/db/
 
+      - name: Upload OTA DB Dry-Run Artifacts
+        if: inputs.dry_run == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: PKScope-OTA-DB-DryRun
+          path: dist_db/*
+          retention-days: 2
+
       - name: Publish OTA Database Snapshot to Release 'data-latest'
-        if: steps.validate_db.outputs.changed == 'true' || github.event.inputs.force_publish == 'true'
+        if: inputs.dry_run != true && (steps.validate_db.outputs.changed == 'true' || github.event.inputs.force_publish == 'true')
         env:
           GH_TOKEN: ${{ github.token }}
           PRUNED_ASSETS: ${{ steps.validate_db.outputs.pruned_assets }}
@@ -166,6 +182,7 @@ jobs:
           done < <(gh release view data-latest --json assets --jq '.assets[].name | select(startswith("pokedex-") and endswith(".sqlite.gz"))')
 
       - name: Maintain Isolated 'data-status' Branch (30-Day Inactivity Guard)
+        if: inputs.dry_run != true
         env:
           GH_TOKEN: ${{ github.token }}
           CHANGED: ${{ steps.validate_db.outputs.changed }}

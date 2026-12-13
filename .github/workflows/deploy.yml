@@ -2,6 +2,11 @@ name: Deploy Flutter Web to GitHub Pages
 
 on:
   workflow_call:
+    inputs:
+      dry_run:
+        description: 'Build Flutter Web without deploying to GitHub Pages'
+        type: boolean
+        default: false
   release:
     types: [published]
   workflow_dispatch:
@@ -28,9 +33,23 @@ jobs:
 
       - name: Build Web App
         # Die base-href sagt Flutter, dass die App unter /pkscope/ läuft
-        run: flutter build web --base-href "/pkscope/"
+        run: |
+          flutter build web --base-href "/pkscope/"
+          if [ ! -f "build/web/index.html" ]; then
+            echo "::error::Flutter Web build output missing build/web/index.html"
+            exit 1
+          fi
+
+      - name: Upload Web Dry-Run Artifact
+        if: inputs.dry_run == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: PKScope-Web-DryRun
+          path: build/web
+          retention-days: 2
 
       - name: Deploy to GitHub Pages
+        if: inputs.dry_run != true
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
