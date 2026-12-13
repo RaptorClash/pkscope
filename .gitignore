@@ -59,7 +59,6 @@ appimage-build/
 !assets/db/pokedex.sqlite
 
 .agents
-AGENTS.md
 
 # Data Pipeline Cache & Python Bytecode
 tool/data_pipeline/cache/
