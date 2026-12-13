@@ -1,0 +1,38 @@
+{
+  "manifest_version": 1,
+  "schema_version": 1,
+  "latest_version": "2026.12.13",
+  "checked_at": "2026-12-13T20:02:00Z",
+  "versions": [
+    {
+      "version": "2026.12.13",
+      "published_at": "2026-12-13T20:02:00Z",
+      "schema_version": 1,
+      "asset_name": "pokedex-2026.12.13.sqlite.gz",
+      "download_url": "https://github.com/RaptorClash/pkscope/releases/download/data-latest/pokedex-2026.12.13.sqlite.gz",
+      "sha256_gzip": "36230c733add80a67d430d2f7062166d42d610481f8b45be2e9a88440c1dea76",
+      "sha256_sqlite": "244fb68b4f39b5c7e91076610b6f3f6265c74bb3d845e3af41f8bc6cfc77c6ee",
+      "content_hash": "c612e8dd056cd95c78e3239d4fe00bc865c75160dbea154c7fc699bcc50d9345",
+      "size_bytes_gzip": 11289884,
+      "size_bytes_sqlite": 49885184,
+      "diff_summary": "Initial OTA snapshot",
+      "diff_kind": "initial",
+      "diff_counts": {},
+      "row_counts": {
+        "pokemon": 1025,
+        "forms": 1585,
+        "dex_orders": 11867,
+        "special_dexes": 1405,
+        "pokemon_moves": 599264,
+        "pokemon_abilities": 2411,
+        "encounters": 8596,
+        "evolutions": 540,
+        "ribbons": 159,
+        "shiny_locks": 518,
+        "matching_balls": 1861,
+        "abilities": 284,
+        "moves": 798
+      }
+    }
+  ]
+}
