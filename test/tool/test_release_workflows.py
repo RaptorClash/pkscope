@@ -149,6 +149,16 @@ class TestReleaseWorkflows(unittest.TestCase):
         self.assertIn("actions/upload-artifact@v4", content)
         self.assertIn("retention-days: 2", content)
 
+    def test_release_workflow_windows_ensures_unzip_for_flutter_setup(self):
+        content = RELEASE_WORKFLOW.read_text(encoding="utf-8")
+        windows_job = _extract_job_block(content, "build-windows")
+
+        unzip_idx = windows_job.find("choco install unzip")
+        flutter_idx = windows_job.find("subosito/flutter-action@v2")
+        self.assertNotEqual(unzip_idx, -1, "Missing choco install unzip fallback in build-windows")
+        self.assertNotEqual(flutter_idx, -1, "Missing subosito/flutter-action@v2 in build-windows")
+        self.assertLess(unzip_idx, flutter_idx, "unzip check/install must run before Set up Flutter")
+
 
 if __name__ == "__main__":
     unittest.main()
