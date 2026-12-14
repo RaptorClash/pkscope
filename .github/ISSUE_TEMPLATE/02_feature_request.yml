@@ -1,0 +1,44 @@
+name: "✨ Feature Request / Idee vorschlagen"
+description: "Suggest a new feature, tool, or improvement for PKScope. / Schlage eine neue Funktion oder Verbesserung vor."
+title: "[FEATURE] "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Area / Bereich"
+      options:
+        - Pokédex / Living Dex
+        - Shiny Hunt Tracker
+        - OCR Scanner / Lua Tracker
+        - Calculators & Guides
+        - Cloud Sync / Backup
+        - CLI / TUI / Live-API
+        - UI / UX
+        - Other / Sonstiges
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: "Your Idea / Deine Idee"
+      description: "Describe the feature or improvement you would like to see. / Beschreibe dein gewünschtes Feature."
+      placeholder: "What should be added or improved? / Was soll ergänzt oder verbessert werden?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: "Why is this useful? / Warum ist das nützlich?"
+      description: "Which problem or workflow does this improve? / Welches Problem oder welcher Ablauf wird dadurch besser?"
+      placeholder: "Explain the use case and benefit... / Erkläre den Anwendungsfall und Nutzen..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: examples
+    attributes:
+      label: "Examples, Mockups, or References (Optional) / Beispiele oder Referenzen"
+      placeholder: "Optional: screenshots, rough sketch, or similar features in other apps..."
