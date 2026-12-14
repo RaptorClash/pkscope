@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "📖 Wiki & Guides / Dokumentation"
+    url: "https://github.com/RaptorClash/pkscope/wiki"
+    about: "Guides for OCR Scanner, Lua Tracker, CLI/TUI & Sync / Anleitungen zu OCR-Scanner, Lua-Tracker, CLI/TUI & Sync"

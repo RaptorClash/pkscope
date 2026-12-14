@@ -1,0 +1,48 @@
+name: "📚 Pokémon Data Issue / Fehlerhafte Pokémon-Daten"
+description: "Report incorrect or missing Pokédex info (encounters, stats, moves, evolutions, balls, guides). / Melde falsche oder fehlende In-App-Daten zu einem Pokémon."
+title: "[PKMN] "
+labels: ["data"]
+body:
+  - type: input
+    id: pokemon
+    attributes:
+      label: "Pokémon Name & Dex ID / Pokémon"
+      placeholder: "Pokémon name, form (if applicable), and National Dex ID / Name, ggf. Form & Nr."
+    validations:
+      required: true
+
+  - type: input
+    id: game
+    attributes:
+      label: "Game / Generation (Optional) / Spiel & Generation"
+      placeholder: "Which game or generation is affected? / Welches Spiel oder welche Generation?"
+
+  - type: checkboxes
+    id: data_type
+    attributes:
+      label: "Type of Data / Betroffene Daten"
+      options:
+        - label: "Base Stats / Types / Abilities (Basiswerte / Typen / Fähigkeiten)"
+        - label: "Locations / Encounters (Fangorte)"
+        - label: "Movesets / Evolutions (Attacken / Entwicklungen)"
+        - label: "Forms / Regional Forms / Sprites (Formen / Sprites)"
+        - label: "Shiny Guide / Glitch Guide / Shiny Locks"
+        - label: "Breeding Info / Matching Pokéballs (Zucht / Bälle)"
+        - label: "Other / Sonstiges"
+
+  - type: textarea
+    id: details
+    attributes:
+      label: "What is wrong or missing? / Was ist falsch oder fehlt?"
+      description: "Compare what is currently shown vs. what should be shown. / Vergleiche aktuellen Stand vs. korrekten Stand."
+      placeholder: |
+        Current / Aktuell: ...
+        Expected / Korrekt: ...
+    validations:
+      required: true
+
+  - type: input
+    id: source
+    attributes:
+      label: "Source / Quelle (Optional)"
+      placeholder: "Link to PokéWiki, Bulbapedia, Serebii, etc. (optional)"

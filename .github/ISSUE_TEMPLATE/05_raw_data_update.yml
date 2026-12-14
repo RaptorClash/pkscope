@@ -1,0 +1,27 @@
+name: "🗄️ Raw / Pipeline Data Update"
+description: "Report missing or incorrect entries in backend/pipeline files (.json, .xlsx, generated .dart). / Melde Korrekturen in Rohdaten- oder Pipeline-Dateien."
+title: "[DATA] "
+labels: ["data"]
+body:
+  - type: input
+    id: files
+    attributes:
+      label: "Affected File(s) / Betroffene Datei(en)"
+      placeholder: "Path to the affected .json, .xlsx, or data file / Pfad zur betroffenen Datei"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "What needs to be changed? / Was muss geändert werden?"
+      placeholder: "Describe the missing or incorrect entry... / Beschreibe den fehlenden oder fehlerhaften Eintrag..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: snippet
+    attributes:
+      label: "Proposed JSON / Data Snippet (Optional) / Vorgeschlagener Datensatz"
+      description: "Optional: paste the corrected JSON block or structured entry."
+      render: json

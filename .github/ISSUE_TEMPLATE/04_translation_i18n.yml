@@ -1,0 +1,43 @@
+name: "🌍 Translation / Übersetzungsfehler"
+description: "Report a typo, missing translation, or wrong Pokémon/UI name in one of the 13 languages. / Melde einen Tippfehler oder eine falsche Übersetzung."
+title: "[I18N] "
+labels: ["i18n"]
+body:
+  - type: dropdown
+    id: locale
+    attributes:
+      label: "Language / Sprache"
+      options:
+        - Deutsch (de)
+        - English (en)
+        - Français (fr)
+        - Español (es)
+        - Italiano (it)
+        - Português (pt)
+        - Nederlands (nl)
+        - Polski (pl)
+        - Русский (ru)
+        - 日本語 (ja)
+        - 한국어 (ko)
+        - 简体中文 (zh-Hans)
+        - 繁體中文 (zh-Hant)
+    validations:
+      required: true
+
+  - type: input
+    id: location
+    attributes:
+      label: "Where in the app? / Wo in der App?"
+      placeholder: "Screen, dialog, or menu where the text appears / Bildschirm, Dialog oder Menü"
+    validations:
+      required: true
+
+  - type: textarea
+    id: correction
+    attributes:
+      label: "Current vs. Suggested Text / Aktuell vs. Vorschlag"
+      placeholder: |
+        Current / Aktuell: ...
+        Suggested / Vorschlag: ...
+    validations:
+      required: true

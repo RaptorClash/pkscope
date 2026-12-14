@@ -1,0 +1,87 @@
+name: "🐞 Bug Report / Fehler melden"
+description: "Report a crash, UI bug, sync issue, OCR/Lua tracker problem, or CLI/TUI error. / Melde einen Absturz, UI-, Sync-, Tracker- oder CLI/TUI-Fehler."
+title: "[BUG] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: "Platform / Plattform"
+      options:
+        - Windows (Desktop)
+        - Linux (Desktop)
+        - Android
+        - Web (Browser)
+        - CLI (pkscope)
+        - TUI (pkscope-tui)
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: "App Version / Version"
+      description: "Found in Settings → About / Zu finden unter Einstellungen → Über"
+      placeholder: "e.g. vX.Y.Z"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Affected Area / Betroffener Bereich"
+      options:
+        - Pokédex / Living Dex
+        - Shiny Hunt Tracker
+        - OCR Scanner (Desktop / Mobile / Webcam)
+        - Lua Tracker (mGBA / BizHawk / DeSmuME)
+        - Catch / Breeding Calculator & Shiny Guide
+        - Google Drive Sync / Backup
+        - CLI / TUI / Local Live-API
+        - UI / Layout / Theme
+        - Updater / Installation
+        - Other / Sonstiges
+    validations:
+      required: true
+
+  - type: input
+    id: language
+    attributes:
+      label: "App & Game Language (Optional) / App- & Spielsprache"
+      placeholder: "App language, game language (if relevant) / App-Sprache, ggf. Spielsprache"
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "Bug Description / Fehlerbeschreibung"
+      description: "What happened that shouldn't happen? / Was ist passiert, das nicht passieren sollte?"
+      placeholder: "Describe the issue clearly and briefly... / Beschreibe das Problem kurz und klar..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to Reproduce / Schritte zum Reproduzieren"
+      placeholder: |
+        1. Open ... / Öffne ...
+        2. Click or select ... / Klicke oder wähle ...
+        3. Observe the error / Siehe Fehler
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Expected Behavior / Erwartetes Verhalten"
+      description: "What should have happened instead? / Was hätte stattdessen passieren sollen?"
+      placeholder: "Describe the expected result... / Beschreibe das erwartete Verhalten..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: "Additional Context, Screenshots, or Logs (Optional) / Zusätzliche Infos"
+      description: "Paste screenshots, error logs, or (for OCR/Lua issues) game, generation, emulator/camera, and recognized text."
+      placeholder: "Optional: screenshots, logs, OS version, emulator or browser details..."
