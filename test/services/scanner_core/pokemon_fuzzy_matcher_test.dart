@@ -376,6 +376,16 @@ void main() {
         // Synthetic high-code-unit entries whose c0|c2 values could collide under 32-bit truncation
         PokemonMatcherEntry(id: 9001, name: '\u30A0\u30B0\u30A1', language: 'ja'),
         PokemonMatcherEntry(id: 9002, name: '\u30A1\u30B0\u30A0', language: 'ja'),
+        PokemonMatcherEntry(
+          id: 9003,
+          name: '\u30A0\u30B0\u30A1\u30C0\u30D0',
+          language: 'ja',
+        ),
+        PokemonMatcherEntry(
+          id: 9004,
+          name: '\u30A1\u30B0\u30A0\u30C0\u30D0',
+          language: 'ja',
+        ),
       ]);
 
       // Exact & minor OCR typo matches for CJK names (length >= 5 avoids shortTokenMinFloor)
@@ -403,6 +413,27 @@ void main() {
       expect(hitB, isNotEmpty);
       expect(hitB.first.pokemonId, 9002);
       expect(hitB.first.confidence, 1.0);
+
+      // Non-exact fuzzy queries bypass _exactMap and exercise _packedTrigrams / _trigramDiceFast
+      final fuzzyHitA =
+          cjkMatcher.matchTopK('\u30A0\u30B0\u30A1\u30C0\u30D1', threshold: 0.72);
+      expect(fuzzyHitA, isNotEmpty);
+      expect(fuzzyHitA.first.pokemonId, 9003);
+      expect(fuzzyHitA.first.confidence, greaterThanOrEqualTo(0.72));
+      expect(fuzzyHitA.first.confidence, lessThan(1.0));
+      for (final other in fuzzyHitA.where((m) => m.pokemonId == 9004)) {
+        expect(other.confidence, lessThan(fuzzyHitA.first.confidence));
+      }
+
+      final fuzzyHitB =
+          cjkMatcher.matchTopK('\u30A1\u30B0\u30A0\u30C0\u30D1', threshold: 0.72);
+      expect(fuzzyHitB, isNotEmpty);
+      expect(fuzzyHitB.first.pokemonId, 9004);
+      expect(fuzzyHitB.first.confidence, greaterThanOrEqualTo(0.72));
+      expect(fuzzyHitB.first.confidence, lessThan(1.0));
+      for (final other in fuzzyHitB.where((m) => m.pokemonId == 9003)) {
+        expect(other.confidence, lessThan(fuzzyHitB.first.confidence));
+      }
     });
 
     test('handles short, empty, and repeated-trigram boundary inputs cleanly', () {
