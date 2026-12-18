@@ -288,6 +288,24 @@ Ein wildes Glumanda ♂ erscheint!
         expect(engine.detectBattleCue('Ein wildes Flampion erscheint!'), BattleCue.none);
       });
 
+      test('Distinguishes single-Pokemon faint cues from full battle-end cues and extracts fainted name', () {
+        expect(engine.isSingleFaintCue('Wildes Flampion wurde besiegt!'), isTrue);
+        expect(engine.isSingleFaintCue('Pikachu ging K.O.!'), isTrue);
+        expect(engine.isSingleFaintCue('Foe Zubat fainted!'), isTrue);
+        expect(engine.isSingleFaintCue('Wildes Sleima wurde besiegt!'), isTrue);
+
+        expect(engine.isSingleFaintCue('Du bist erfolgreich geflohen!'), isFalse);
+        expect(engine.isSingleFaintCue('Got away safely!'), isFalse);
+        expect(engine.isSingleFaintCue('Du hast den Kampf gewonnen!'), isFalse);
+        expect(engine.isSingleFaintCue('Ein wildes Flampion erscheint!'), isFalse);
+
+        expect(engine.extractFaintedPokemonName('Wildes Flampion wurde besiegt!'), 'Flampion');
+        expect(engine.extractFaintedPokemonName('Pikachu ging K.O.!'), 'Pikachu');
+        expect(engine.extractFaintedPokemonName('Foe Zubat fainted!'), 'Zubat');
+        expect(engine.extractFaintedPokemonName('Wild Grimer fainted!'), 'Grimer');
+        expect(engine.extractFaintedPokemonName('Du bist erfolgreich geflohen!'), isNull);
+      });
+
       test('Parses multi-encounter and horde battle phrases plus enemyHudFocusOnly mode', () {
         final multi = engine.parse('Ein wildes Pikachu und ein wildes Evoli erscheinen!');
         expect(multi, isNotNull);

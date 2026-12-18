@@ -44,6 +44,13 @@ class FloatingOverlayHud extends StatefulWidget {
 }
 
 class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
+  static const ColorFilter _grayscaleFilter = ColorFilter.matrix(<double>[
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0, 0, 0, 1, 0,
+  ]);
+
   late double _opacity;
   late bool _compact;
   late bool _pinned;
@@ -248,11 +255,12 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                   mainAxisSize: MainAxisSize.min,
                   children: activeFocus.take(5).map((ev) {
                     final enemyCaught = _isEventCaught(ev);
+                    final isInactive = ev.isInactive;
                     final canCatch = !enemyCaught &&
                         ev.pokemonId != null &&
                         (widget.onMarkEventCaught != null ||
                             widget.onMarkCaught != null);
-                    return Container(
+                    final itemBox = Container(
                       margin: const EdgeInsets.only(bottom: 5),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -262,9 +270,11 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                         color: Colors.white.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: ev.isShiny
-                              ? const Color(0xFFFBC02D).withValues(alpha: 0.7)
-                              : Colors.white12,
+                          color: isInactive
+                              ? Colors.grey.withValues(alpha: 0.35)
+                              : (ev.isShiny
+                                  ? const Color(0xFFFBC02D).withValues(alpha: 0.7)
+                                  : Colors.white12),
                         ),
                       ),
                       child: Row(
@@ -368,6 +378,16 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                             ),
                         ],
                       ),
+                    );
+                    return Opacity(
+                      key: Key('hud_focus_item_${ev.pokemonId ?? ev.matchedName}'),
+                      opacity: isInactive ? 0.45 : 1.0,
+                      child: isInactive
+                          ? ColorFiltered(
+                              colorFilter: _grayscaleFilter,
+                              child: itemBox,
+                            )
+                          : itemBox,
                     );
                   }).toList(),
                 )

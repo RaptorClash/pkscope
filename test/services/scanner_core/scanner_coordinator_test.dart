@@ -388,6 +388,7 @@ void main() {
     });
 
     test('Smart battle set prevents re-emitting already seen species when one enemy faints or second enemy appears on next frame', () async {
+      var fakeElapsed = Duration.zero;
       final battleCoord = ScannerCoordinator(
         engine: OcrDetectionEngine(),
         matcher: PokemonFuzzyMatcher.withEntries(const [
@@ -397,6 +398,7 @@ void main() {
         ]),
         settings: ScannerSettings.defaults(),
         encounterCooldown: const Duration(milliseconds: 5),
+        elapsedClock: () => fakeElapsed,
       );
       addTearDown(() async => await battleCoord.dispose());
 
@@ -415,7 +417,8 @@ void main() {
       expect(feedEvents.map((e) => e.pokemonId).toList(), [88]);
       expect(focusBatches.last.map((e) => e.pokemonId).toList(), [88]);
 
-      // Frame 2: Sleima + Zubat both recognized -> only Zubat added to feed, focus has both
+      // Frame 2 at +400ms: Sleima + Zubat both recognized -> only Zubat added to feed, focus has both
+      fakeElapsed += const Duration(milliseconds: 400);
       await battleCoord.processFrameText(
         'Sleima ♀ Lv.17\nZubat ♂ Lv.15',
         encounterOnly: true,
@@ -424,8 +427,10 @@ void main() {
       await Future.delayed(const Duration(milliseconds: 10));
       expect(feedEvents.map((e) => e.pokemonId).toList(), [88, 41]);
       expect(focusBatches.last.map((e) => e.pokemonId).toList(), [88, 41]);
+      expect(focusBatches.last.every((e) => !e.isInactive), isTrue);
 
-      // Frame 3: Sleima faints -> only Zubat remains in HUD -> focus updates to [Zubat], ZERO duplicate feed spam!
+      // Frame 3 after grace period (>= 2500ms): Sleima fainted -> stays in focus at index 0 as grayed-out (isInactive: true), ZERO duplicate feed spam!
+      fakeElapsed += const Duration(milliseconds: 2600);
       await battleCoord.processFrameText(
         'Zubat ♂ Lv.15',
         encounterOnly: true,
@@ -433,10 +438,17 @@ void main() {
       );
       await Future.delayed(const Duration(milliseconds: 10));
       expect(feedEvents.map((e) => e.pokemonId).toList(), [88, 41]);
-      expect(focusBatches.last.map((e) => e.pokemonId).toList(), [41]);
+      expect(focusBatches.last.map((e) => e.pokemonId).toList(), [88, 41]);
+      expect(focusBatches.last[0].isInactive, isTrue);
+      expect(focusBatches.last[1].isInactive, isFalse);
 
-      // Battle ends -> new horde battle aggregates Zubat x3 + Porenta x1
+      // Battle ends -> focus clears -> new horde battle aggregates Zubat x3 + Porenta x1
+      fakeElapsed += const Duration(milliseconds: 500);
       await battleCoord.processFrameText('Du bist erfolgreich geflohen!');
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(focusBatches.last, isEmpty);
+
+      fakeElapsed += const Duration(milliseconds: 500);
       await battleCoord.processFrameText(
         'Zubat Lv.7\nZubat Lv.7\nZubat Lv.7\nPorenta Lv.8',
         encounterOnly: true,
@@ -448,6 +460,117 @@ void main() {
       expect(focusBatches.last[0].encounterCount, 3);
       expect(focusBatches.last[1].pokemonId, 83);
       expect(focusBatches.last[1].encounterCount, 1);
+    });
+
+    test('Issue #62 & #64: Multi-battle stabilization, gray-out, reactivation, in-place swap, Zone-A protection, and battle-end clearing', () async {
+      var fakeElapsed = Duration.zero;
+      final coord = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries(const [
+          PokemonMatcherEntry(id: 88, name: 'Sleima', language: 'de'),
+          PokemonMatcherEntry(id: 41, name: 'Zubat', language: 'de'),
+          PokemonMatcherEntry(id: 83, name: 'Porenta', language: 'de'),
+          PokemonMatcherEntry(id: 25, name: 'Pikachu', language: 'de'),
+        ]),
+        settings: ScannerSettings.defaults(),
+        encounterCooldown: Duration.zero,
+        elapsedClock: () => fakeElapsed,
+      );
+      addTearDown(coord.dispose);
+
+      final focusBatches = <List<ScannerEvent>>[];
+      coord.activeFocusStream.listen(focusBatches.add);
+
+      // 1) Initial 3-way battle: [Sleima, Zubat, Porenta]
+      await coord.processFrameText(
+        'Sleima Lv.15\nZubat Lv.15\nPorenta Lv.15',
+        encounterOnly: true,
+        allowMultiEncounter: true,
+      );
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(focusBatches.last.map((e) => e.pokemonId).toList(), [88, 41, 83]);
+      expect(focusBatches.last.every((e) => !e.isInactive), isTrue);
+
+      // 2) Short flicker after 400ms: OCR only sees [Sleima] -> must NOT jump to [Sleima]! Keeps all 3 active in original order
+      fakeElapsed += const Duration(milliseconds: 400);
+      await coord.processFrameText(
+        'Sleima Lv.15',
+        encounterOnly: true,
+        allowMultiEncounter: true,
+      );
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(focusBatches.last.map((e) => e.pokemonId).toList(), [88, 41, 83]);
+      expect(focusBatches.last.every((e) => !e.isInactive), isTrue);
+
+      // 3) Order flip in OCR: [Porenta, Sleima, Zubat] -> order must stay [Sleima, Zubat, Porenta]
+      fakeElapsed += const Duration(milliseconds: 400);
+      await coord.processFrameText(
+        'Porenta Lv.15\nSleima Lv.15\nZubat Lv.15',
+        encounterOnly: true,
+        allowMultiEncounter: true,
+      );
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(focusBatches.last.map((e) => e.pokemonId).toList(), [88, 41, 83]);
+
+      // 4) Zone A single encounter during active Zone B multi-battle must NOT overwrite multi-focus with [Sleima]
+      fakeElapsed += const Duration(milliseconds: 400);
+      await coord.processFrameText(
+        'Ein wildes Sleima erscheint!',
+        encounterOnly: false,
+        allowMultiEncounter: true,
+      );
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(focusBatches.last.map((e) => e.pokemonId).toList(), [88, 41, 83]);
+
+      // 5) Missing >= 2500ms: Zubat missing -> [Sleima (active), Zubat (isInactive: true), Porenta (active)]
+      fakeElapsed += const Duration(milliseconds: 2600);
+      await coord.processFrameText(
+        'Sleima Lv.15\nPorenta Lv.15',
+        encounterOnly: true,
+        allowMultiEncounter: true,
+      );
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(focusBatches.last.map((e) => e.pokemonId).toList(), [88, 41, 83]);
+      expect(focusBatches.last[0].isInactive, isFalse);
+      expect(focusBatches.last[1].isInactive, isTrue);
+      expect(focusBatches.last[2].isInactive, isFalse);
+
+      // 6) Reactivation: Zubat appears again -> immediately active again
+      fakeElapsed += const Duration(milliseconds: 400);
+      await coord.processFrameText(
+        'Sleima Lv.15\nZubat Lv.15\nPorenta Lv.15',
+        encounterOnly: true,
+        allowMultiEncounter: true,
+      );
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(focusBatches.last.map((e) => e.pokemonId).toList(), [88, 41, 83]);
+      expect(focusBatches.last.every((e) => !e.isInactive), isTrue);
+
+      // 7) Explicit single faint cue in Zone A during multi-battle -> grays out only Zubat, does NOT end battle
+      fakeElapsed += const Duration(milliseconds: 400);
+      await coord.processFrameText('Wildes Zubat wurde besiegt!');
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(focusBatches.last.map((e) => e.pokemonId).toList(), [88, 41, 83]);
+      expect(focusBatches.last[0].isInactive, isFalse);
+      expect(focusBatches.last[1].isInactive, isTrue);
+      expect(focusBatches.last[2].isInactive, isFalse);
+
+      // 8) Trainer sends out replacement Pokemon (Pikachu) alongside Sleima & Porenta -> replaces Zubat in-place at index 1!
+      fakeElapsed += const Duration(milliseconds: 400);
+      await coord.processFrameText(
+        'Sleima Lv.15\nPikachu Lv.16\nPorenta Lv.15',
+        encounterOnly: true,
+        allowMultiEncounter: true,
+      );
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(focusBatches.last.map((e) => e.pokemonId).toList(), [88, 25, 83]);
+      expect(focusBatches.last.every((e) => !e.isInactive), isTrue);
+
+      // 9) Empty Zone B frames for >= 7000ms (back on overworld) -> clears focus
+      fakeElapsed += const Duration(milliseconds: 7100);
+      await coord.processFrameText('', encounterOnly: true, allowMultiEncounter: true);
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(focusBatches.last, isEmpty);
     });
 
     test('20-minute smart battle-refresh suppresses duplicates across >3 min battles without re-triggering', () async {

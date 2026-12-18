@@ -91,6 +91,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   StreamSubscription<ScannerEvent>? _eventSub;
   StreamSubscription<List<ScannerEvent>>? _activeFocusSub;
   List<ScannerEvent> _activeFocusEvents = const [];
+  bool _focusCleared = false;
   bool _showFloatingHud = false;
   bool _isSnippingMode = false;
   bool _isSnippingForFocusZone = false;
@@ -366,6 +367,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       );
 
       setState(() {
+        _focusCleared = false;
         _events.insert(0, storedEvent);
         if (_events.length > 50) {
           _events.removeLast();
@@ -389,9 +391,12 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
 
     _activeFocusSub = widget.coordinator.activeFocusStream.listen((focusGroup) {
       if (!mounted) return;
-      if (!listEquals(_activeFocusEvents, focusGroup)) {
+      final clearedNow = focusGroup.isEmpty;
+      if (!listEquals(_activeFocusEvents, focusGroup) ||
+          _focusCleared != clearedNow) {
         setState(() {
           _activeFocusEvents = focusGroup;
+          _focusCleared = clearedNow;
         });
       }
       if (focusGroup.isNotEmpty) {
@@ -1935,6 +1940,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     final dexProvider = Provider.of<DexProvider>(context);
     final activeDex = _getActiveDex(dexProvider);
     final latestEvent = _events.isNotEmpty ? _events.first : null;
+    final focusLatestEvent = _focusCleared ? null : latestEvent;
 
     final validSelectedWindow = _windows.any((w) => w == _selectedWindow)
         ? _windows.firstWhere((w) => w == _selectedWindow)
@@ -1966,7 +1972,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     );
 
     final targetFocusCard = DesktopTargetFocusCard(
-      latestEvent: latestEvent,
+      latestEvent: focusLatestEvent,
       activeFocusEvents: _activeFocusEvents,
       activeEvolutionStatus: _dexController.activeEvolutionStatus,
       activeDex: activeDex,
@@ -2208,7 +2214,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                   _hudPositionNotifier.value += details.delta;
                 },
                 child: FloatingOverlayHud(
-                  latestEvent: latestEvent,
+                  latestEvent: focusLatestEvent,
                   focusEvents: _activeFocusEvents,
                   activeDex: activeDex,
                   isCompact: _hudCompact,

@@ -314,6 +314,8 @@ class DesktopTrackerService {
       activeFocusEventsNotifier.value = List.unmodifiable(focusGroup);
       if (focusGroup.isNotEmpty) {
         latestEventNotifier.value = focusGroup.first;
+      } else {
+        latestEventNotifier.value = null;
       }
       _syncNativeHudIfVisible();
     });

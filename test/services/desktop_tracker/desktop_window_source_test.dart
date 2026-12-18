@@ -1130,6 +1130,67 @@ void main() {
       expect(nativeBridge.requests.where((r) => r.slotKey == 'zoneA' && r.hwnd == 555), hasLength(1));
       expect(legacyCap.captureCount, 0);
     });
+
+    test('Zone B emits empty heartbeat string when HUD becomes empty so coordinator can clear focus after timeout', () async {
+      final nativeBridge = _FastPathBridge();
+      final src = DesktopWindowSource(
+        captureDriver: _CountingOnlyCaptureDriver(),
+        ocrDriver: _CountingOcrDriver(const []),
+        nativeBridge: nativeBridge,
+      );
+      addTearDown(src.dispose);
+
+      src.setLiveFocusScreenRegion(
+        ScreenRegion(
+          x: 50,
+          y: 50,
+          width: 200,
+          height: 60,
+          isAbsoluteScreen: true,
+          label: 'Zone B',
+        ),
+      );
+
+      final focusTexts = <String>[];
+      final sub = src.focusTextStream.listen(focusTexts.add);
+      addTearDown(sub.cancel);
+
+      // Scan 1: enemies visible
+      nativeBridge.nextResult = const NativeCaptureAnalyzeResult(
+        captured: true,
+        ocrSkipped: false,
+        lines: ['Pikachu Lv.10'],
+        frameWidth: 200,
+        frameHeight: 60,
+      );
+      await src.triggerSingleScan();
+      await Future<void>.delayed(Duration.zero);
+      expect(focusTexts.last, 'Pikachu Lv.10');
+
+      // Scan 2: back on overworld -> Zone B returns empty lines
+      nativeBridge.nextResult = const NativeCaptureAnalyzeResult(
+        captured: true,
+        ocrSkipped: false,
+        lines: [],
+        frameWidth: 200,
+        frameHeight: 60,
+      );
+      await src.triggerSingleScan();
+      await Future<void>.delayed(Duration.zero);
+      expect(focusTexts.last, '');
+
+      // Scan 3: static empty overworld frame -> ocrSkipped=true, cached lines still empty -> still emits '' heartbeat
+      nativeBridge.nextResult = const NativeCaptureAnalyzeResult(
+        captured: true,
+        ocrSkipped: true,
+        lines: [],
+        frameWidth: 200,
+        frameHeight: 60,
+      );
+      await src.triggerSingleScan();
+      await Future<void>.delayed(Duration.zero);
+      expect(focusTexts.where((t) => t.isEmpty).length, greaterThanOrEqualTo(2));
+    });
   });
 }
 

@@ -36,6 +36,7 @@ class ScannerEvent {
   final int? instanceColorHex;
   final int encounterCount;
   final String? matchedCustomPatternId;
+  final bool isInactive;
 
   const ScannerEvent({
     required this.type,
@@ -59,6 +60,7 @@ class ScannerEvent {
     this.instanceColorHex,
     this.encounterCount = 1,
     this.matchedCustomPatternId,
+    this.isInactive = false,
   });
 
   ScannerEvent copyWith({
@@ -83,6 +85,7 @@ class ScannerEvent {
     int? instanceColorHex,
     int? encounterCount,
     String? matchedCustomPatternId,
+    bool? isInactive,
   }) {
     return ScannerEvent(
       type: type ?? this.type,
@@ -107,11 +110,12 @@ class ScannerEvent {
       encounterCount: encounterCount ?? this.encounterCount,
       matchedCustomPatternId:
           matchedCustomPatternId ?? this.matchedCustomPatternId,
+      isInactive: isInactive ?? this.isInactive,
     );
   }
 
   @override
   String toString() {
-    return 'ScannerEvent(type: $type, id: $pokemonId, name: $matchedName, shiny: $isShiny, alpha: $isAlpha, confidence: $confidence)';
+    return 'ScannerEvent(type: $type, id: $pokemonId, name: $matchedName, shiny: $isShiny, alpha: $isAlpha, inactive: $isInactive, confidence: $confidence)';
   }
 }
