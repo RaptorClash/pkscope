@@ -6,6 +6,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEPLOY_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "deploy.yml"
 RELEASE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "release.yml"
 AUTO_UPDATE_DB_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "auto-update-db.yml"
+CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 APPIMAGE_BUILDER = REPO_ROOT / "AppImageBuilder.yml"
 
 
@@ -180,6 +181,20 @@ class TestReleaseWorkflows(unittest.TestCase):
         self.assertIn("python3 tool/close_release_issues.py", close_job)
         self.assertIn('--repo "${{ github.repository }}"', close_job)
         self.assertIn('--tag "${{ needs.publish-release.outputs.tag_name }}"', close_job)
+
+    def test_ci_workflow_uses_cached_test_runner_and_forces_no_cache_on_main(self):
+        content = CI_WORKFLOW.read_text(encoding="utf-8")
+        analyze_job = _extract_job_block(content, "analyze-and-test")
+
+        self.assertIn("actions/cache/restore@v4", analyze_job)
+        self.assertIn("actions/cache/save@v4", analyze_job)
+        self.assertIn("if: always()", analyze_job)
+        self.assertIn("github.head_ref", analyze_job)
+        self.assertIn("github.base_ref", analyze_job)
+        self.assertIn(".dart_tool/pkscope_test_cache.json", analyze_job)
+        self.assertIn("python3 tool/test_cached.py", analyze_job)
+        self.assertIn("--no-cache", analyze_job)
+        self.assertIn("refs/heads/main", analyze_job)
 
 
 if __name__ == "__main__":

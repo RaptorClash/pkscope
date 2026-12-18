@@ -113,7 +113,14 @@ dart run slang
 # Targeted TDD iteration (preferred during development)
 flutter test test/path/to/specific_test.dart
 
-# Final Quality Gate (root app)
+# Fast Go-style cached test runner (skips unchanged passing tests via .dart_tool/pkscope_test_cache.json)
+.\tool\test.ps1                          # Windows wrapper (or: python tool/test_cached.py)
+python tool/test_cached.py test/models/  # Cache-aware subset run
+python tool/test_cached.py --why test/models/pokemon_test.dart
+python tool/test_cached.py --failed      # Only previously failed tests
+python tool/test_cached.py --no-cache    # Force full uncached run
+
+# Final Quality Gate (root app — use full uncached run before final sign-off)
 flutter test
 flutter analyze
 

@@ -30,23 +30,53 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libsqlite3-dev
 
+      - name: Compute Test Cache Keys
+        id: cache-keys
+        shell: bash
+        run: |
+          KEY="pkscope-test-cache-${{ runner.os }}-${{ github.ref_name }}-${{ github.sha }}"
+          echo "key=${KEY}" >> "$GITHUB_OUTPUT"
+          {
+            echo "restore-keys<<EOF"
+            echo "pkscope-test-cache-${{ runner.os }}-${{ github.ref_name }}-"
+            if [ -n "${{ github.head_ref }}" ]; then
+              echo "pkscope-test-cache-${{ runner.os }}-${{ github.head_ref }}-"
+            fi
+            if [ -n "${{ github.base_ref }}" ]; then
+              echo "pkscope-test-cache-${{ runner.os }}-${{ github.base_ref }}-"
+            fi
+            echo "pkscope-test-cache-${{ runner.os }}-main-"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Restore Test Cache
+        id: test-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .dart_tool/pkscope_test_cache.json
+          key: ${{ steps.cache-keys.outputs.key }}
+          restore-keys: ${{ steps.cache-keys.outputs.restore-keys }}
+
       - name: Run Dart Analyzer
         run: |
           dart analyze --fatal-infos packages/pkscope_core packages/pkscope_cli packages/pkscope_tui
           dart analyze --fatal-infos
 
-      - name: Run Workspace Pure-Dart Package Tests
+      - name: Run Cached Test Suite (Full Uncached on main)
         run: |
-          (cd packages/pkscope_core && dart test)
-          (cd packages/pkscope_cli && dart test)
-          (cd packages/pkscope_tui && dart test)
+          CACHE_FLAGS=""
+          if [ "${{ github.ref }}" = "refs/heads/main" ] || \
+             [ "${{ github.ref }}" = "refs/heads/master" ] || \
+             { [ "${{ github.event_name }}" = "pull_request" ] && { [ "${{ github.base_ref }}" = "main" ] || [ "${{ github.base_ref }}" = "master" ]; }; }; then
+            echo "Enforcing full uncached test run (--no-cache) for main branch / PR to main."
+            CACHE_FLAGS="--no-cache"
+          fi
+          python3 tool/test_cached.py $CACHE_FLAGS
 
-      - name: Run Release Tool Tests (Python Stdlib)
-        # All test suites in test/tool exclusively use Python standard library modules
-        run: |
-          python3 tool/test_bump_version.py
-          python3 -m unittest discover -s test/tool
-          python3 -m unittest tool/data_pipeline/test_validate_database.py
-
-      - name: Run Automated Tests
-        run: flutter test
+      - name: Save Test Cache
+        if: always() && steps.test-cache.outputs.cache-hit != 'true' && hashFiles('.dart_tool/pkscope_test_cache.json') != ''
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .dart_tool/pkscope_test_cache.json
+          key: ${{ steps.cache-keys.outputs.key }}

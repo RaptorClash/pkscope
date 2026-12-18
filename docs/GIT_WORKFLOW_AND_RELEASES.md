@@ -89,9 +89,15 @@ According to `AGENTS.md`:
 2. **Implement**: Write minimal production code in `lib/` until all tests pass.
 3. **Verify**:
    ```bash
-   flutter test
+   .\tool\test.ps1                         # Fast cached run during iteration
+   python tool/test_cached.py --no-cache   # Full uncached verification
    dart analyze --fatal-infos
    ```
+
+> [!NOTE]
+> **CI Test Caching Policy (`.github/workflows/ci.yml`):**
+> - On `feature/**`, `fix/**`, and `release/**` branches, CI restores `.dart_tool/pkscope_test_cache.json` via `actions/cache@v4` and runs `python3 tool/test_cached.py` to skip unchanged passing tests.
+> - On pushes to `main` (`refs/heads/main`) and Pull Requests targeting `main`, CI automatically passes `--no-cache` to enforce a 100% fresh uncached run of the entire test suite before production releases.
 
 ### Step 3: Commit & Push
 ```bash
