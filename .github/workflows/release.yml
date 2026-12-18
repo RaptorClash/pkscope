@@ -323,6 +323,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       is_prerelease: ${{ steps.release_meta.outputs.is_prerelease }}
+      tag_name: ${{ steps.release_meta.outputs.tag_name }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -428,3 +429,29 @@ jobs:
     with:
       dry_run: true
     secrets: inherit
+
+  # =========================================================================
+  # 7. CLOSE RELEASE ISSUES & MILESTONE (STABLE RELEASES ONLY)
+  # =========================================================================
+  close-release-issues:
+    name: Close Release Issues & Milestone
+    needs: [check-release-needed, publish-release]
+    if: >-
+      needs.check-release-needed.outputs.should_release == 'true' &&
+      needs.check-release-needed.outputs.is_dry_run != 'true' &&
+      needs.publish-release.outputs.is_prerelease != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Close Fixed Issues & Release Milestone
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 tool/close_release_issues.py \
+            --repo "${{ github.repository }}" \
+            --tag "${{ needs.publish-release.outputs.tag_name }}"

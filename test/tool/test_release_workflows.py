@@ -159,6 +159,28 @@ class TestReleaseWorkflows(unittest.TestCase):
         self.assertNotEqual(flutter_idx, -1, "Missing subosito/flutter-action@v2 in build-windows")
         self.assertLess(unzip_idx, flutter_idx, "unzip check/install must run before Set up Flutter")
 
+    def test_release_workflow_exports_tag_name_from_publish_release(self):
+        content = RELEASE_WORKFLOW.read_text(encoding="utf-8")
+        publish_job = _extract_job_block(content, "publish-release")
+
+        self.assertIn(
+            "tag_name: ${{ steps.release_meta.outputs.tag_name }}",
+            publish_job,
+        )
+
+    def test_release_workflow_closes_release_issues_for_stable_releases(self):
+        content = RELEASE_WORKFLOW.read_text(encoding="utf-8")
+        close_job = _extract_job_block(content, "close-release-issues")
+
+        self.assertIn("needs: [check-release-needed, publish-release]", close_job)
+        self.assertIn("needs.check-release-needed.outputs.should_release == 'true'", close_job)
+        self.assertIn("needs.check-release-needed.outputs.is_dry_run != 'true'", close_job)
+        self.assertIn("needs.publish-release.outputs.is_prerelease != 'true'", close_job)
+        self.assertIn("issues: write", close_job)
+        self.assertIn("python3 tool/close_release_issues.py", close_job)
+        self.assertIn('--repo "${{ github.repository }}"', close_job)
+        self.assertIn('--tag "${{ needs.publish-release.outputs.tag_name }}"', close_job)
+
 
 if __name__ == "__main__":
     unittest.main()
