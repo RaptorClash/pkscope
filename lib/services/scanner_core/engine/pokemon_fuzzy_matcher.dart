@@ -738,7 +738,7 @@ class PokemonFuzzyMatcher {
     return prev[lb];
   }
 
-  static double _trigramDiceFast(Int64List a, Int64List b) {
+  static double _trigramDiceFast(List<int> a, List<int> b) {
     final lenA = a.length;
     final lenB = b.length;
     if (lenA == 0 || lenB == 0) return 0.0;
@@ -762,14 +762,17 @@ class PokemonFuzzyMatcher {
     return (2.0 * intersection) / (lenA + lenB);
   }
 
-  static Int64List _packedTrigrams(String padded) {
+  static List<int> _packedTrigrams(String padded) {
     final count = padded.length - 2;
-    if (count <= 0) return Int64List(0);
-    final result = Int64List(count);
+    if (count <= 0) return const <int>[];
+    final result = List<int>.filled(count, 0);
     for (int i = 0; i < count; i++) {
-      result[i] = ((padded.codeUnitAt(i) & 0xFFFF) << 32) |
-          ((padded.codeUnitAt(i + 1) & 0xFFFF) << 16) |
-          (padded.codeUnitAt(i + 2) & 0xFFFF);
+      // Arithmetic 48-bit packing stays within JS safe integer range (2^53 - 1),
+      // avoiding Int64List (unsupported on Web) and JS 32-bit bitwise truncation.
+      final c0 = padded.codeUnitAt(i) & 0xFFFF;
+      final c1 = padded.codeUnitAt(i + 1) & 0xFFFF;
+      final c2 = padded.codeUnitAt(i + 2) & 0xFFFF;
+      result[i] = c0 * 0x100000000 + c1 * 0x10000 + c2;
     }
     result.sort();
     return result;
@@ -780,7 +783,7 @@ class _PreparedEntry {
   final PokemonMatcherEntry entry;
   final String normKey;
   final Uint16List codeUnits;
-  final Int64List trigrams;
+  final List<int> trigrams;
 
   const _PreparedEntry({
     required this.entry,
@@ -793,7 +796,7 @@ class _PreparedEntry {
 class _QueryProfile {
   final String norm;
   final Uint16List codeUnits;
-  final Int64List trigrams;
+  final List<int> trigrams;
 
   const _QueryProfile({
     required this.norm,

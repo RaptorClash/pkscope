@@ -366,5 +366,99 @@ void main() {
       expect(multiLangMatcher.matchTopK('Ixon', threshold: 0.72), isNotEmpty);
       expect(multiLangMatcher.matchTopK('Barrikadax', threshold: 0.72), isNotEmpty);
     });
+
+    test('supports 48-bit trigram matching for high-code-unit CJK/Japanese/Korean names without 32-bit shift truncation', () {
+      final cjkMatcher = PokemonFuzzyMatcher.withEntries(const [
+        PokemonMatcherEntry(id: 1, name: 'フシギダネ', language: 'ja'),
+        PokemonMatcherEntry(id: 4, name: 'ヒトカゲ', language: 'ja'),
+        PokemonMatcherEntry(id: 25, name: 'ピカチュウ', language: 'ja'),
+        PokemonMatcherEntry(id: 25, name: '피카츄', language: 'ko'),
+        // Synthetic high-code-unit entries whose c0|c2 values could collide under 32-bit truncation
+        PokemonMatcherEntry(id: 9001, name: '\u30A0\u30B0\u30A1', language: 'ja'),
+        PokemonMatcherEntry(id: 9002, name: '\u30A1\u30B0\u30A0', language: 'ja'),
+        PokemonMatcherEntry(
+          id: 9003,
+          name: '\u30A0\u30B0\u30A1\u30C0\u30D0',
+          language: 'ja',
+        ),
+        PokemonMatcherEntry(
+          id: 9004,
+          name: '\u30A1\u30B0\u30A0\u30C0\u30D0',
+          language: 'ja',
+        ),
+      ]);
+
+      // Exact & minor OCR typo matches for CJK names (length >= 5 avoids shortTokenMinFloor)
+      final pikaTypo = cjkMatcher.matchTopK('ヒカチュウ', threshold: 0.72);
+      expect(pikaTypo, isNotEmpty);
+      expect(pikaTypo.first.pokemonId, 25);
+      expect(pikaTypo.first.canonicalName, 'ピカチュウ');
+
+      final fushigiTypo = cjkMatcher.matchTopK('フシギタネ', threshold: 0.72);
+      expect(fushigiTypo, isNotEmpty);
+      expect(fushigiTypo.first.pokemonId, 1);
+
+      final koHit = cjkMatcher.match('피카츄');
+      expect(koHit, isNotNull);
+      expect(koHit!.pokemonId, 25);
+      expect(koHit.confidence, 1.0);
+
+      // Reversed c0/c2 high-code-unit entries must remain strictly distinguishable
+      final hitA = cjkMatcher.matchTopK('\u30A0\u30B0\u30A1', threshold: 0.72);
+      expect(hitA, isNotEmpty);
+      expect(hitA.first.pokemonId, 9001);
+      expect(hitA.first.confidence, 1.0);
+
+      final hitB = cjkMatcher.matchTopK('\u30A1\u30B0\u30A0', threshold: 0.72);
+      expect(hitB, isNotEmpty);
+      expect(hitB.first.pokemonId, 9002);
+      expect(hitB.first.confidence, 1.0);
+
+      // Non-exact fuzzy queries bypass _exactMap and exercise _packedTrigrams / _trigramDiceFast
+      final fuzzyHitA =
+          cjkMatcher.matchTopK('\u30A0\u30B0\u30A1\u30C0\u30D1', threshold: 0.72);
+      expect(fuzzyHitA, isNotEmpty);
+      expect(fuzzyHitA.first.pokemonId, 9003);
+      expect(fuzzyHitA.first.confidence, greaterThanOrEqualTo(0.72));
+      expect(fuzzyHitA.first.confidence, lessThan(1.0));
+      for (final other in fuzzyHitA.where((m) => m.pokemonId == 9004)) {
+        expect(other.confidence, lessThan(fuzzyHitA.first.confidence));
+      }
+
+      final fuzzyHitB =
+          cjkMatcher.matchTopK('\u30A1\u30B0\u30A0\u30C0\u30D1', threshold: 0.72);
+      expect(fuzzyHitB, isNotEmpty);
+      expect(fuzzyHitB.first.pokemonId, 9004);
+      expect(fuzzyHitB.first.confidence, greaterThanOrEqualTo(0.72));
+      expect(fuzzyHitB.first.confidence, lessThan(1.0));
+      for (final other in fuzzyHitB.where((m) => m.pokemonId == 9003)) {
+        expect(other.confidence, lessThan(fuzzyHitB.first.confidence));
+      }
+    });
+
+    test('handles short, empty, and repeated-trigram boundary inputs cleanly', () {
+      final edgeMatcher = PokemonFuzzyMatcher.withEntries(const [
+        PokemonMatcherEntry(id: 1, name: '', language: 'en'),
+        PokemonMatcherEntry(id: 2, name: 'A', language: 'en'),
+        PokemonMatcherEntry(id: 3, name: 'Aa', language: 'en'),
+        PokemonMatcherEntry(id: 4, name: 'Aaa', language: 'en'),
+        PokemonMatcherEntry(id: 5, name: 'Aaaa', language: 'en'),
+        PokemonMatcherEntry(id: 89, name: 'Sleimok', language: 'de'),
+      ]);
+
+      expect(edgeMatcher.matchTopK('', threshold: 0.72), isEmpty);
+      expect(edgeMatcher.matchTopK('   ', threshold: 0.72), isEmpty);
+
+      final oneChar = edgeMatcher.matchTopK('A', threshold: 0.72);
+      expect(oneChar.map((m) => m.pokemonId), contains(2));
+
+      final twoChar = edgeMatcher.matchTopK('Aa', threshold: 0.72);
+      expect(twoChar.first.pokemonId, 3);
+      expect(twoChar.first.confidence, 1.0);
+
+      final repeated = edgeMatcher.matchTopK('Aaaa', threshold: 0.72);
+      expect(repeated.first.pokemonId, 5);
+      expect(repeated.first.confidence, 1.0);
+    });
   });
 }
