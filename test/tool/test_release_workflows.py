@@ -186,12 +186,15 @@ class TestReleaseWorkflows(unittest.TestCase):
         content = CI_WORKFLOW.read_text(encoding="utf-8")
         analyze_job = _extract_job_block(content, "analyze-and-test")
 
-        self.assertIn("actions/cache@v4", analyze_job)
+        self.assertIn("actions/cache/restore@v4", analyze_job)
+        self.assertIn("actions/cache/save@v4", analyze_job)
+        self.assertIn("if: always()", analyze_job)
+        self.assertIn("github.head_ref", analyze_job)
+        self.assertIn("github.base_ref", analyze_job)
         self.assertIn(".dart_tool/pkscope_test_cache.json", analyze_job)
         self.assertIn("python3 tool/test_cached.py", analyze_job)
         self.assertIn("--no-cache", analyze_job)
         self.assertIn("refs/heads/main", analyze_job)
-        self.assertIn("github.base_ref", analyze_job)
 
 
 if __name__ == "__main__":

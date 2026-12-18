@@ -30,14 +30,32 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libsqlite3-dev
 
-      - name: Cache Test Results
-        uses: actions/cache@v4
+      - name: Compute Test Cache Keys
+        id: cache-keys
+        shell: bash
+        run: |
+          KEY="pkscope-test-cache-${{ runner.os }}-${{ github.ref_name }}-${{ github.sha }}"
+          echo "key=${KEY}" >> "$GITHUB_OUTPUT"
+          {
+            echo "restore-keys<<EOF"
+            echo "pkscope-test-cache-${{ runner.os }}-${{ github.ref_name }}-"
+            if [ -n "${{ github.head_ref }}" ]; then
+              echo "pkscope-test-cache-${{ runner.os }}-${{ github.head_ref }}-"
+            fi
+            if [ -n "${{ github.base_ref }}" ]; then
+              echo "pkscope-test-cache-${{ runner.os }}-${{ github.base_ref }}-"
+            fi
+            echo "pkscope-test-cache-${{ runner.os }}-main-"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Restore Test Cache
+        id: test-cache
+        uses: actions/cache/restore@v4
         with:
           path: .dart_tool/pkscope_test_cache.json
-          key: pkscope-test-cache-${{ runner.os }}-${{ github.ref_name }}-${{ github.sha }}
-          restore-keys: |
-            pkscope-test-cache-${{ runner.os }}-${{ github.ref_name }}-
-            pkscope-test-cache-${{ runner.os }}-main-
+          key: ${{ steps.cache-keys.outputs.key }}
+          restore-keys: ${{ steps.cache-keys.outputs.restore-keys }}
 
       - name: Run Dart Analyzer
         run: |
@@ -54,3 +72,11 @@ jobs:
             CACHE_FLAGS="--no-cache"
           fi
           python3 tool/test_cached.py $CACHE_FLAGS
+
+      - name: Save Test Cache
+        if: always() && steps.test-cache.outputs.cache-hit != 'true' && hashFiles('.dart_tool/pkscope_test_cache.json') != ''
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .dart_tool/pkscope_test_cache.json
+          key: ${{ steps.cache-keys.outputs.key }}

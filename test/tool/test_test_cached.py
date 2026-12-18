@@ -198,6 +198,15 @@ class TestFingerprintingAndInvalidation(unittest.TestCase):
             h6, _ = test_cached.compute_fingerprint(test_file, root, "flutter", salt_env)
             self.assertNotEqual(h5, h6)
 
+            salt_langs = test_cached.build_env_salt(
+                root,
+                suite="flutter",
+                toolchain_versions={"flutter": "3.42.0"},
+                env={"GENERATE_SCREENSHOTS": "1", "SCREENSHOT_LANGS": "de,en"},
+            )
+            h7, _ = test_cached.compute_fingerprint(test_file, root, "flutter", salt_langs)
+            self.assertNotEqual(h6, h7)
+
 
 class TestDartJsonReportParser(unittest.TestCase):
     def test_partial_failure_windows_paths_and_hidden_loading_errors(self):
@@ -243,6 +252,28 @@ class TestDartJsonReportParser(unittest.TestCase):
         report = "\n".join(json.dumps(e) for e in events)
         results = test_cached.parse_dart_json_report(report, repo_root)
         self.assertNotEqual(results.get("test/a_test.dart"), "passed")
+
+    def test_url_encoded_file_uri_and_unfinished_test_start(self):
+        repo_root = Path("C:/my repo") if sys.platform.startswith("win") else Path("/my repo")
+        uri_path = (
+            "file:///C:/my%20repo/test/a_test.dart"
+            if sys.platform.startswith("win")
+            else "file:///my%20repo/test/a_test.dart"
+        )
+        unfinished_path = str(repo_root / "test" / "b_test.dart")
+        events = [
+            {"type": "suite", "suite": {"id": 1, "path": uri_path}},
+            {"type": "suite", "suite": {"id": 2, "path": unfinished_path}},
+            {"type": "testStart", "test": {"id": 10, "suiteID": 1, "name": "ok"}},
+            {"type": "testDone", "testID": 10, "result": "success", "hidden": False, "skipped": False},
+            # Suite 2 starts a test that never emits testDone even though done arrives
+            {"type": "testStart", "test": {"id": 20, "suiteID": 2, "name": "hung"}},
+            {"type": "done", "success": True},
+        ]
+        report = "\n".join(json.dumps(e) for e in events)
+        results = test_cached.parse_dart_json_report(report, repo_root)
+        self.assertEqual(results.get("test/a_test.dart"), "passed")
+        self.assertEqual(results.get("test/b_test.dart"), "incomplete")
 
 
 class TestRunnerEndToEndAndCLI(unittest.TestCase):
@@ -336,7 +367,24 @@ class TestRunnerEndToEndAndCLI(unittest.TestCase):
             self.assertEqual(len(calls), 1)
             self.assertEqual(calls[0][1], ["test/beta_test.dart"])
 
-            # 4. --failed should re-run only beta_test.dart
+            # 3b. --why reports previous status was 'failed' right after failure
+            from io import StringIO
+            import contextlib
+
+            why_fail_buf = StringIO()
+            with contextlib.redirect_stdout(why_fail_buf):
+                rc = test_cached.main(
+                    ["--why", "test/beta_test.dart"],
+                    repo_root=root,
+                    runner_fn=fake_runner,
+                    toolchain_versions=versions,
+                    env=env,
+                )
+            self.assertEqual(rc, 0)
+            self.assertIn("previous status was 'failed'", why_fail_buf.getvalue())
+
+            # 4. --failed should re-run ONLY previously failed beta_test.dart, even if alpha is dirty
+            (root / "lib" / "alpha.dart").write_text("int alpha() => 11;\n", encoding="utf-8")
             fail_beta["flag"] = False
             calls.clear()
             rc = test_cached.main(
@@ -347,7 +395,32 @@ class TestRunnerEndToEndAndCLI(unittest.TestCase):
                 env=env,
             )
             self.assertEqual(rc, 0)
+            self.assertEqual(len(calls), 1)
             self.assertEqual(calls[0][1], ["test/beta_test.dart"])
+
+            # 4b. --failed when no tests have status 'failed' returns 0 with 0 runner calls
+            calls.clear()
+            rc = test_cached.main(
+                ["--suite", "flutter", "--failed"],
+                repo_root=root,
+                runner_fn=fake_runner,
+                toolchain_versions=versions,
+                env=env,
+            )
+            self.assertEqual(rc, 0)
+            self.assertEqual(calls, [])
+
+            # Re-run alpha so cache is warm again before --name check
+            calls.clear()
+            rc = test_cached.main(
+                ["--suite", "flutter"],
+                repo_root=root,
+                runner_fn=fake_runner,
+                toolchain_versions=versions,
+                env=env,
+            )
+            self.assertEqual(rc, 0)
+            self.assertEqual(calls[0][1], ["test/alpha_test.dart"])
 
             # 5. --name must NEVER write to cache (invalidate alpha, run with --name, then run normally -> alpha still runs)
             (root / "lib" / "alpha.dart").write_text("int alpha() => 42;\n", encoding="utf-8")
@@ -421,6 +494,65 @@ class TestRunnerEndToEndAndCLI(unittest.TestCase):
         self.assertEqual([p for c in chunks for p in c], paths)
         for c in chunks:
             self.assertLessEqual(len(c), 20)
+
+    def test_lazy_toolchain_detection_skips_flutter_and_dart_for_python_suite(self):
+        from unittest import mock
+
+        with mock.patch.object(test_cached.shutil, "which") as mock_which, mock.patch.object(
+            test_cached.subprocess, "run"
+        ) as mock_run:
+            versions = test_cached.detect_toolchain_versions(suites={"python"})
+        self.assertIn("python", versions)
+        self.assertNotIn("flutter", versions)
+        self.assertNotIn("dart", versions)
+        mock_which.assert_not_called()
+        mock_run.assert_not_called()
+
+    def test_stale_cache_entries_pruned_on_full_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._create_sample_repo(root)
+
+            def fake_runner(suite, batch, repo_root, pkg_dir, extra_args, json_report_path):
+                events = []
+                for idx, rel in enumerate(batch, start=1):
+                    suite_path = str((repo_root / rel).resolve())
+                    events.append({"type": "suite", "suite": {"id": idx, "path": suite_path}})
+                    events.append({"type": "testStart", "test": {"id": idx, "suiteID": idx, "name": "t"}})
+                    events.append(
+                        {"type": "testDone", "testID": idx, "result": "success", "hidden": False, "skipped": False}
+                    )
+                events.append({"type": "done", "success": True})
+                json_report_path.write_text("\n".join(json.dumps(e) for e in events), encoding="utf-8")
+                return 0
+
+            versions = {"flutter": "3.41.0", "dart": "3.12.2", "python": "3.12.0"}
+            rc = test_cached.main(
+                [],
+                repo_root=root,
+                runner_fn=fake_runner,
+                toolchain_versions=versions,
+                env={},
+            )
+            self.assertEqual(rc, 0)
+
+            cache_file = root / ".dart_tool" / "pkscope_test_cache.json"
+            data_before = test_cached.load_cache(cache_file)
+            self.assertIn("test/beta_test.dart", data_before["tests"])
+
+            # Delete beta_test.dart; next full run has 0 dirty tests (alpha is cached), yet must prune beta.
+            (root / "test" / "beta_test.dart").unlink()
+            rc = test_cached.main(
+                [],
+                repo_root=root,
+                runner_fn=fake_runner,
+                toolchain_versions=versions,
+                env={},
+            )
+            self.assertEqual(rc, 0)
+            data_after = test_cached.load_cache(cache_file)
+            self.assertIn("test/alpha_test.dart", data_after["tests"])
+            self.assertNotIn("test/beta_test.dart", data_after["tests"])
 
 
 if __name__ == "__main__":

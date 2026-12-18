@@ -142,7 +142,7 @@ This generates `coverage/lcov.info` for further analysis.
 Each test file receives a SHA-256 fingerprint computed from:
 - **Transitive code dependencies**: All reachable Dart `import`, `export`, `part`, and `part of` targets (including `package:pkscope/...` and workspace packages `pkscope_core`, `pkscope_cli`, `pkscope_tui`), ancestor `flutter_test_config.dart`, and Python AST local imports.
 - **Assets & fixtures**: Statically referenced repo files (e.g. `assets/db/pokedex.sqlite`) plus directory rules (`lib/i18n/strings_*.i18n.json` for i18n tests, `test/screenshots/fixtures/**` for screenshot tests, `tool/*.py` & `.github/workflows/*.yml` for tool tests).
-- **Environment salt**: `pubspec.yaml`, `pubspec.lock`, Flutter/Dart/Python versions, and test-affecting env vars (`GENERATE_SCREENSHOTS`, `CI`, `PKSCOPE_*`).
+- **Environment salt**: `pubspec.yaml`, `pubspec.lock`, Flutter/Dart/Python versions, and test-affecting env vars (`GENERATE_SCREENSHOTS`, `SCREENSHOT_LANGS`, `CI`, `PKSCOPE_*`).
 
 Results are stored per file in `.dart_tool/pkscope_test_cache.json` (git-ignored) via `--file-reporter json`, so passing files are cached even if another file in the same batch fails. Passing `--name` disables cache writes to prevent partial-run cache poisoning.
 
@@ -158,7 +158,7 @@ python tool/test_cached.py --suite flutter --suite packages
 
 # Diagnostics & cache control
 python tool/test_cached.py --why test/models/pokemon_test.dart
-python tool/test_cached.py --failed
+python tool/test_cached.py --failed       # Re-run only previously failed tests
 python tool/test_cached.py --no-cache
 python tool/test_cached.py --clear-cache
 ```

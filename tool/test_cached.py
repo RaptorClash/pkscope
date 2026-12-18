@@ -22,6 +22,7 @@ import tempfile
 import time
 from pathlib import Path
 from typing import Any, Callable, Mapping
+from urllib.parse import unquote
 
 CACHE_SCHEMA_VERSION = 1
 DEFAULT_CACHE_REL = Path(".dart_tool") / "pkscope_test_cache.json"
@@ -382,12 +383,25 @@ def _sha256_file(path: Path, file_hash_cache: dict[Path, str] | None = None) -> 
     return digest
 
 
-def detect_toolchain_versions() -> dict[str, str]:
-    """Detects local Flutter, Dart, and Python version strings."""
+_SUITE_TOOLCHAINS: dict[str, set[str]] = {
+    "flutter": {"flutter", "python"},
+    "packages": {"dart", "python"},
+    "python": {"python"},
+}
+
+
+def detect_toolchain_versions(suites: set[str] | None = None) -> dict[str, str]:
+    """Detects local Flutter, Dart, and Python version strings for the requested suites."""
+    wanted = suites if suites is not None else {"flutter", "packages", "python"}
     versions: dict[str, str] = {
         "python": sys.version.split()[0],
     }
-    for tool_name in ("flutter", "dart"):
+    needed_tools: list[str] = []
+    if "flutter" in wanted:
+        needed_tools.append("flutter")
+    if "packages" in wanted:
+        needed_tools.append("dart")
+    for tool_name in needed_tools:
         exe = shutil.which(tool_name)
         if not exe:
             versions[tool_name] = "missing"
@@ -416,12 +430,16 @@ def build_env_salt(
 ) -> dict[str, Any]:
     """Builds the global environment & dependency salt for a test suite."""
     resolved_root = repo_root.resolve()
-    versions = toolchain_versions if toolchain_versions is not None else detect_toolchain_versions()
+    versions = (
+        toolchain_versions
+        if toolchain_versions is not None
+        else detect_toolchain_versions(suites={suite})
+    )
     env_map = env if env is not None else os.environ
 
     tracked_env: dict[str, str] = {}
     for k in sorted(env_map):
-        if k in ("GENERATE_SCREENSHOTS", "CI") or k.startswith("PKSCOPE_"):
+        if k in ("GENERATE_SCREENSHOTS", "SCREENSHOT_LANGS", "CI") or k.startswith("PKSCOPE_"):
             tracked_env[k] = env_map[k]
 
     lockfiles: dict[str, str] = {}
@@ -485,7 +503,7 @@ def _normalize_report_suite_path(
         return None
     cleaned = raw_path
     if cleaned.startswith("file:///"):
-        cleaned = cleaned[len("file:///") :]
+        cleaned = unquote(cleaned[len("file:///") :])
         # On POSIX file:///repo/... leaves "repo/..." unless we keep leading slash
         if not (len(cleaned) >= 2 and cleaned[1] == ":"):
             cleaned = "/" + cleaned
@@ -508,13 +526,12 @@ def parse_dart_json_report(
 ) -> dict[str, str]:
     """Parses `flutter test` / `dart test` JSON reporter output into per-file pass/fail status.
 
-    Incomplete/truncated runs (missing `done` event) never return `"passed"` for any suite.
+    Incomplete/truncated runs (missing `done` event or unfinished `testStart`) never return `"passed"`.
     """
     suite_paths: dict[int, str] = {}
     tests_to_suite: dict[int, int] = {}
-    tests_hidden: dict[int, bool] = {}
+    tests_unfinished: dict[int, set[int]] = {}
     suite_failed: dict[int, bool] = {}
-    suite_has_test: dict[int, bool] = {}
     saw_done = False
 
     for line in report_text.splitlines():
@@ -538,7 +555,7 @@ def parse_dart_json_report(
                 if norm:
                     suite_paths[sid] = norm
                     suite_failed.setdefault(sid, False)
-                    suite_has_test.setdefault(sid, False)
+                    tests_unfinished.setdefault(sid, set())
 
         elif etype == "testStart":
             t_obj = event.get("test") or {}
@@ -546,7 +563,7 @@ def parse_dart_json_report(
             sid = t_obj.get("suiteID")
             if isinstance(tid, int) and isinstance(sid, int):
                 tests_to_suite[tid] = sid
-                suite_has_test[sid] = True
+                tests_unfinished.setdefault(sid, set()).add(tid)
 
         elif etype == "error":
             tid = event.get("testID")
@@ -557,11 +574,10 @@ def parse_dart_json_report(
         elif etype == "testDone":
             tid = event.get("testID")
             sid = tests_to_suite.get(tid) if isinstance(tid, int) else None
-            hidden = bool(event.get("hidden", False))
-            if isinstance(tid, int):
-                tests_hidden[tid] = hidden
             result = event.get("result")
             if sid is not None:
+                if isinstance(tid, int):
+                    tests_unfinished.setdefault(sid, set()).discard(tid)
                 if result not in ("success", None):
                     suite_failed[sid] = True
 
@@ -572,9 +588,7 @@ def parse_dart_json_report(
     for sid, rel_path in suite_paths.items():
         if suite_failed.get(sid, False):
             results[rel_path] = "failed"
-        elif saw_done and suite_has_test.get(sid, False):
-            results[rel_path] = "passed"
-        elif saw_done:
+        elif saw_done and not tests_unfinished.get(sid):
             results[rel_path] = "passed"
         else:
             results[rel_path] = "incomplete"
@@ -714,6 +728,8 @@ def discover_tests(
         tool_tests_dir = resolved_root / "test" / "tool"
         if tool_tests_dir.is_dir():
             py_candidates.extend(sorted(tool_tests_dir.glob("test_*.py")))
+        # Note: tool/data_pipeline/test_scrape_shiny_locks.py is intentionally excluded
+        # from this stdlib-only suite because build_database.py imports openpyxl & bs4.
         dp_test = resolved_root / "tool" / "data_pipeline" / "test_validate_database.py"
         if dp_test.is_file():
             py_candidates.append(dp_test)
@@ -853,7 +869,7 @@ def main(
     parser.add_argument(
         "--failed",
         action="store_true",
-        help="Only run tests that are not currently cached as passing.",
+        help="Only re-run tests whose last cached status was 'failed'.",
     )
     parser.add_argument(
         "--why",
@@ -901,23 +917,36 @@ def main(
     tests_cache: dict[str, Any] = cache_data["tests"]
     file_hash_cache: dict[Path, str] = {}
     parsed_cache: dict[Path, tuple[list[str], set[Path]]] = {}
-    versions = toolchain_versions if toolchain_versions is not None else detect_toolchain_versions()
+    allow_cache_write = args.name is None
 
-    salt_by_suite: dict[str, dict[str, Any]] = {}
-    for s in ("flutter", "packages", "python"):
-        salt_by_suite[s] = build_env_salt(
-            root,
-            suite=s,
-            toolchain_versions=versions,
-            env=env,
-            file_hash_cache=file_hash_cache,
+    def _build_salts(active_suites: set[str]) -> dict[str, dict[str, Any]]:
+        detected = (
+            toolchain_versions
+            if toolchain_versions is not None
+            else detect_toolchain_versions(suites=active_suites)
         )
+        salts: dict[str, dict[str, Any]] = {}
+        for s in active_suites:
+            if toolchain_versions is not None:
+                suite_versions = detected
+            else:
+                allowed = _SUITE_TOOLCHAINS.get(s, {"python"})
+                suite_versions = {k: v for k, v in detected.items() if k in allowed}
+            salts[s] = build_env_salt(
+                root,
+                suite=s,
+                toolchain_versions=suite_versions,
+                env=env,
+                file_hash_cache=file_hash_cache,
+            )
+        return salts
 
     if args.why:
         matches = discover_tests(root, suites=args.suite, path_filters=[args.why])
         if not matches:
             print(f"No test file matched '{args.why}'.", file=sys.stderr)
             return 1
+        salt_by_suite = _build_salts({s for s, _ in matches})
         for suite, rel in matches:
             h, dep_hashes = compute_fingerprint(
                 root / rel,
@@ -935,6 +964,26 @@ def main(
         print("No matching test files found.", file=sys.stderr)
         return 1
 
+    cache_dirty = False
+    if not args.paths and not args.suite and not args.failed and allow_cache_write:
+        stale_keys = [k for k in list(tests_cache.keys()) if not (root / k).is_file()]
+        for k in stale_keys:
+            tests_cache.pop(k, None)
+        if stale_keys:
+            cache_dirty = True
+
+    if args.failed:
+        selected = [
+            (s, rel)
+            for s, rel in selected
+            if isinstance(tests_cache.get(rel), dict) and tests_cache[rel].get("status") == "failed"
+        ]
+        if not selected:
+            print("No previously failed tests to re-run.")
+            return 0
+
+    salt_by_suite = _build_salts({s for s, _ in selected})
+
     fingerprints: dict[str, tuple[str, dict[str, str]]] = {}
     cached_by_suite: dict[str, list[str]] = {"flutter": [], "packages": [], "python": []}
     dirty_by_suite: dict[str, list[str]] = {"flutter": [], "packages": [], "python": []}
@@ -951,20 +1000,18 @@ def main(
         fingerprints[rel] = (h, dep_hashes)
         entry = tests_cache.get(rel)
         is_hit = (
-            isinstance(entry, dict)
+            not args.failed
+            and not args.no_cache
+            and isinstance(entry, dict)
             and entry.get("status") == "passed"
             and entry.get("hash") == h
         )
-        if is_hit and not args.no_cache:
+        if is_hit:
             cached_by_suite[suite].append(rel)
             if args.verbose:
                 print(f"ok  {rel} (cached)")
         else:
             dirty_by_suite[suite].append(rel)
-
-    if args.failed:
-        # --failed runs only uncached/failed tests (already separated into dirty_by_suite)
-        pass
 
     extra_dart_args: list[str] = []
     if args.concurrency is not None:
@@ -972,25 +1019,21 @@ def main(
     if args.name is not None:
         extra_dart_args.extend(["--name", args.name])
 
-    allow_cache_write = args.name is None
     overall_exit = 0
 
     def _record_result(suite: str, rel: str, status: str, duration_ms: int) -> None:
         if not allow_cache_write:
             return
-        if status == "passed":
-            h, dep_hashes = fingerprints[rel]
-            tests_cache[rel] = {
-                "hash": h,
-                "status": "passed",
-                "suite": suite,
-                "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                "duration_ms": duration_ms,
-                "deps": dep_hashes,
-                "salt": salt_by_suite[suite],
-            }
-        else:
-            tests_cache.pop(rel, None)
+        h, dep_hashes = fingerprints[rel]
+        tests_cache[rel] = {
+            "hash": h,
+            "status": "passed" if status == "passed" else "failed",
+            "suite": suite,
+            "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "duration_ms": duration_ms,
+            "deps": dep_hashes,
+            "salt": salt_by_suite[suite],
+        }
 
     for suite in ("packages", "python", "flutter"):
         if args.suite and suite not in args.suite:
@@ -1036,6 +1079,7 @@ def main(
                         overall_exit = 1
                     if allow_cache_write:
                         save_cache_atomic(cache_path, cache_data)
+                        cache_dirty = False
 
             elif suite == "packages":
                 by_pkg: dict[Path, list[str]] = {}
@@ -1073,6 +1117,7 @@ def main(
                             overall_exit = 1
                         if allow_cache_write:
                             save_cache_atomic(cache_path, cache_data)
+                            cache_dirty = False
 
             elif suite == "python":
                 py_extra = ["-k", args.name] if args.name else []
@@ -1089,6 +1134,7 @@ def main(
                         _record_result(suite, rel, "failed", item_ms)
                     if allow_cache_write:
                         save_cache_atomic(cache_path, cache_data)
+                        cache_dirty = False
 
         elapsed = time.monotonic() - t0
         cached_count = len(cached_list)
@@ -1100,6 +1146,9 @@ def main(
                 f"[{suite}] {cached_count} cached, {ran_count} ran "
                 f"({passed_count} passed, {failed_count} failed) in {elapsed:.2f}s"
             )
+
+    if cache_dirty and allow_cache_write:
+        save_cache_atomic(cache_path, cache_data)
 
     return overall_exit
 

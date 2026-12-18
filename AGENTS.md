@@ -117,7 +117,7 @@ flutter test test/path/to/specific_test.dart
 .\tool\test.ps1                          # Windows wrapper (or: python tool/test_cached.py)
 python tool/test_cached.py test/models/  # Cache-aware subset run
 python tool/test_cached.py --why test/models/pokemon_test.dart
-python tool/test_cached.py --failed      # Only uncached / previously failing tests
+python tool/test_cached.py --failed      # Only previously failed tests
 python tool/test_cached.py --no-cache    # Force full uncached run
 
 # Final Quality Gate (root app — use full uncached run before final sign-off)
