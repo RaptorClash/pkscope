@@ -81,7 +81,7 @@ class OcrDetectionEngine {
   );
 
   static final RegExp _battleEndCuePattern = RegExp(
-    r'(?:\berfolgreich\s+geflohen\b|\bentkommen\b|\bgot\s+away\s+safely\b|\bran\s+away\b|\bdu\s+hast\b[\s\S]*\b(?:gewonnen|besiegt)\b|\byou\s+(?:won|defeated)\b|\bin\s+ohnmacht\b|\bblacked\s+out\b|\bwhited\s+out\b|\b(?:wurde\s+besiegt|ging\s+k\.?o\.?|fainted)\b|vous\s+prenez\s+la\s+fuite|escapaste\s+sin\s+problemas|scappato\s+senza\s+problemi|にげきれた|도망쳤다|逃走了|逃跑了)',
+    r'(?:\berfolgreich\s+geflohen\b|\bentkommen\b|\bgot\s+away\s+safely\b|\bran\s+away\b|\bdu\s+hast\b[\s\S]*\b(?:gewonnen|besiegt)\b|\byou\s+(?:won|defeated)\b|\bin\s+ohnmacht\b|\bblacked\s+out\b|\bwhited\s+out\b|\b(?:wurde\s+besiegt|ging\s+k\.?o\.?|fainted)\b|\best\s+k\.?o\.?|\bse\s+debilit[oó](?:$|[!！.\s])|(?:^|\s)è\s+esausto\b|vous\s+prenez\s+la\s+fuite|escapaste\s+sin\s+problemas|scappato\s+senza\s+problemi|にげきれた|たおれた|도망쳤다|쓰러졌다|逃走了|逃跑了|倒下了|失去了战斗能力|失去了戰鬥能力)',
     caseSensitive: false,
   );
 

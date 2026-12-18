@@ -304,6 +304,18 @@ Ein wildes Glumanda ♂ erscheint!
         expect(engine.extractFaintedPokemonName('Foe Zubat fainted!'), 'Zubat');
         expect(engine.extractFaintedPokemonName('Wild Grimer fainted!'), 'Grimer');
         expect(engine.extractFaintedPokemonName('Du bist erfolgreich geflohen!'), isNull);
+
+        expect(engine.detectBattleCue('Un Nosferapti sauvage est K.O.!'), BattleCue.battleEnded);
+        expect(engine.isSingleFaintCue('Un Nosferapti sauvage est K.O.!'), isTrue);
+        expect(engine.extractFaintedPokemonName('Un Nosferapti sauvage est K.O.!'), 'Nosferapti');
+
+        expect(engine.detectBattleCue('Zubat salvaje se debilitó!'), BattleCue.battleEnded);
+        expect(engine.isSingleFaintCue('Zubat salvaje se debilitó!'), isTrue);
+        expect(engine.extractFaintedPokemonName('Zubat salvaje se debilitó!'), 'Zubat');
+
+        expect(engine.detectBattleCue('やせいの ズバットは たおれた！'), BattleCue.battleEnded);
+        expect(engine.isSingleFaintCue('やせいの ズバットは たおれた！'), isTrue);
+        expect(engine.extractFaintedPokemonName('やせいの ズバットは たおれた！'), 'ズバット');
       });
 
       test('Parses multi-encounter and horde battle phrases plus enemyHudFocusOnly mode', () {

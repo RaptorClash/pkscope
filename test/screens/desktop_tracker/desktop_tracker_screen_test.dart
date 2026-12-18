@@ -2743,6 +2743,60 @@ void main() {
       expect(find.text('Warte auf Spiel...'), findsOneWidget);
       expect(find.text('Pikachu'), findsOneWidget);
     });
+
+    testWidgets('Catching last active Pokemon in multi-battle clears Aktueller Live-Fokus and softReset does not resurrect old focus', (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final localSource = DesktopWindowSource(
+        captureDriver: MockCaptureDriver(),
+        ocrDriver: MockOcrDriver(),
+      );
+      addTearDown(localSource.dispose);
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<DexProvider>.value(
+          value: mockDexProvider,
+          child: MaterialApp(
+            home: DesktopTrackerScreen(
+              coordinator: coordinator,
+              windowSource: localSource,
+              detectedWindows: WindowDetector().getFallbackWindows(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1) Multi-encounter: Glumanda + Pikachu
+      await coordinator.processFrameText(
+        'Glumanda Lv.5\nPikachu Lv.5',
+        encounterOnly: true,
+        allowMultiEncounter: true,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Warte auf Spiel...'), findsNothing);
+
+      // 2) Glumanda faints, only Pikachu active
+      await coordinator.processFrameText('Wildes Glumanda wurde besiegt!');
+      await tester.pumpAndSettle();
+      expect(find.text('Warte auf Spiel...'), findsNothing);
+
+      // 3) Catch last active enemy (Pikachu) -> Live-Fokus clears, Live-Ereignisse keeps Pikachu
+      await coordinator.processFrameText('Pikachu wurde gefangen!');
+      await tester.pumpAndSettle();
+      expect(find.text('Warte auf Spiel...'), findsOneWidget);
+      expect(find.text('Pikachu'), findsWidgets);
+
+      // 4) Soft reset while focus is cleared must NOT resurrect Live-Fokus with the reset event
+      await coordinator.processFrameText('Soft-Reset erkannt');
+      await tester.pumpAndSettle();
+      expect(find.text('Warte auf Spiel...'), findsOneWidget);
+    });
   });
 }
 

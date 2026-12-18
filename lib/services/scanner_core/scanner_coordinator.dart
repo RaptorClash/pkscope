@@ -464,6 +464,7 @@ class ScannerCoordinator {
           for (final entry in focusState.entries) {
             if (entry.event.pokemonId == faintedId && !entry.isInactive) {
               entry.isInactive = true;
+              entry.explicitlyInactivatedAt = elapsed;
               entry.event = entry.event.copyWith(isInactive: true);
               matchedEntry = true;
               break;
@@ -667,18 +668,20 @@ class ScannerCoordinator {
 
         if (focusSharesSpecies) {
           existingFocus.lastAnyEnemySeenAt = elapsed;
-          if (encounterOnly) {
-            existingFocus.hasMultiFocus =
-                existingFocus.hasMultiFocus || filteredIds.length > 1;
-          }
 
           // Update seen entries in-place without changing slot order
           for (final entry in existingFocus.entries) {
             final pid = entry.event.pokemonId;
             if (pid != null && eventsByPid.containsKey(pid)) {
-              entry.event = eventsByPid[pid]!.copyWith(isInactive: false);
-              entry.lastSeenAt = elapsed;
-              entry.isInactive = false;
+              final lockedInactive = entry.isInactive &&
+                  entry.explicitlyInactivatedAt != null &&
+                  elapsed - entry.explicitlyInactivatedAt! < focusGracePeriod;
+              if (!lockedInactive) {
+                entry.event = eventsByPid[pid]!.copyWith(isInactive: false);
+                entry.lastSeenAt = elapsed;
+                entry.isInactive = false;
+                entry.explicitlyInactivatedAt = null;
+              }
             } else if (!entry.isInactive &&
                 elapsed - entry.lastSeenAt >= focusGracePeriod) {
               entry.isInactive = true;
@@ -708,15 +711,11 @@ class ScannerCoordinator {
               );
             }
           }
-          existingFocus.hasMultiFocus = existingFocus.hasMultiFocus ||
-              existingFocus.entries.length > 1;
           focusGroup = existingFocus.entries
               .map((e) => e.event)
               .toList(growable: false);
         } else {
           final freshState = _ActiveFocusState(lastAnyEnemySeenAt: elapsed);
-          freshState.hasMultiFocus =
-              parseResult.isMultiEncounter || filteredIds.length > 1;
           for (final pid in filteredIds) {
             freshState.entries.add(
               _TrackedFocusEntry(
@@ -868,7 +867,6 @@ class ScannerCoordinator {
     } else if (effectiveType == ScannerEventType.caught) {
       if (!hasActiveMultiBattle) {
         _activeBattlesBySlot.remove(battleSlotKey);
-        _activeFocusBySlot.remove(battleSlotKey);
       }
     }
 
@@ -907,6 +905,7 @@ class ScannerCoordinator {
 
     final isResetEvent = effectiveType == ScannerEventType.softReset ||
         effectiveType == ScannerEventType.customReset;
+    bool eventEmitted = false;
 
     if (!isResetEvent) {
       if (hasActiveMultiBattle && effectiveType == ScannerEventType.encounter) {
@@ -918,6 +917,7 @@ class ScannerCoordinator {
           for (final entry in activeFocusState.entries) {
             if (entry.event.pokemonId == pokemonId && !entry.isInactive) {
               entry.isInactive = true;
+              entry.explicitlyInactivatedAt = elapsed;
               entry.event = entry.event.copyWith(isInactive: true);
               markedInactive = true;
               break;
@@ -934,6 +934,10 @@ class ScannerCoordinator {
         } else {
           _activeBattlesBySlot.remove(battleSlotKey);
           _activeFocusBySlot.remove(battleSlotKey);
+          if (!_eventsController.isClosed) {
+            _eventsController.add(event);
+          }
+          eventEmitted = true;
           _emitFocusCleared(slotId: battleSlotKey);
         }
       } else {
@@ -948,7 +952,7 @@ class ScannerCoordinator {
       await _dispatchFeedback(event, isShiny);
     }
 
-    if (!_eventsController.isClosed) {
+    if (!eventEmitted && !_eventsController.isClosed) {
       _eventsController.add(event);
     }
 
@@ -1007,6 +1011,7 @@ class _TrackedFocusEntry {
   ScannerEvent event;
   Duration lastSeenAt;
   bool isInactive;
+  Duration? explicitlyInactivatedAt;
 
   _TrackedFocusEntry({
     required this.event,
@@ -1018,7 +1023,6 @@ class _TrackedFocusEntry {
 class _ActiveFocusState {
   final List<_TrackedFocusEntry> entries = [];
   Duration lastAnyEnemySeenAt;
-  bool hasMultiFocus = false;
 
   _ActiveFocusState({required this.lastAnyEnemySeenAt});
 }

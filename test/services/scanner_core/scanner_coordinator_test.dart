@@ -573,6 +573,60 @@ void main() {
       expect(focusBatches.last, isEmpty);
     });
 
+    test('Explicit Zone-A faint cue locks inactive status against lingering Zone-B frames within focusGracePeriod', () async {
+      var fakeElapsed = Duration.zero;
+      final coord = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries(const [
+          PokemonMatcherEntry(id: 88, name: 'Sleima', language: 'de'),
+          PokemonMatcherEntry(id: 41, name: 'Zubat', language: 'de'),
+        ]),
+        settings: ScannerSettings.defaults(),
+        encounterCooldown: Duration.zero,
+        elapsedClock: () => fakeElapsed,
+      );
+      addTearDown(coord.dispose);
+
+      final focusBatches = <List<ScannerEvent>>[];
+      coord.activeFocusStream.listen(focusBatches.add);
+
+      await coord.processFrameText(
+        'Sleima Lv.15\nZubat Lv.15',
+        encounterOnly: true,
+        allowMultiEncounter: true,
+      );
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(focusBatches.last.every((e) => !e.isInactive), isTrue);
+
+      // Zone A reports Zubat fainted
+      fakeElapsed += const Duration(milliseconds: 400);
+      await coord.processFrameText('Wildes Zubat wurde besiegt!');
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(focusBatches.last[0].isInactive, isFalse);
+      expect(focusBatches.last[1].isInactive, isTrue);
+
+      // Lingering Zone B frame still shows Zubat 400ms later -> must stay grayed out!
+      fakeElapsed += const Duration(milliseconds: 400);
+      await coord.processFrameText(
+        'Sleima Lv.15\nZubat Lv.15',
+        encounterOnly: true,
+        allowMultiEncounter: true,
+      );
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(focusBatches.last[0].isInactive, isFalse);
+      expect(focusBatches.last[1].isInactive, isTrue);
+
+      // Once >= focusGracePeriod (2500ms) has elapsed, a live Zone B sight reactivates Zubat
+      fakeElapsed += const Duration(milliseconds: 2200);
+      await coord.processFrameText(
+        'Sleima Lv.15\nZubat Lv.15',
+        encounterOnly: true,
+        allowMultiEncounter: true,
+      );
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(focusBatches.last.every((e) => !e.isInactive), isTrue);
+    });
+
     test('20-minute smart battle-refresh suppresses duplicates across >3 min battles without re-triggering', () async {
       expect(ScannerCoordinator.battleTimeout, const Duration(minutes: 20));
 

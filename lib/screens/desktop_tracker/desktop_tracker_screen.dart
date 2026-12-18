@@ -367,7 +367,6 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       );
 
       setState(() {
-        _focusCleared = false;
         _events.insert(0, storedEvent);
         if (_events.length > 50) {
           _events.removeLast();

@@ -406,6 +406,54 @@ void main() {
       service.startTracking(coordinator: coord2);
       expect(ShinyAutoCounterService.instance.isRunning, isFalse);
     });
+
+    test('Catching last active enemy in multi-battle clears activeFocusEventsNotifier and latestEventNotifier while keeping UI feed event', () async {
+      var fakeElapsed = Duration.zero;
+      final coord = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries(const [
+          PokemonMatcherEntry(id: 88, name: 'Sleima', language: 'de'),
+          PokemonMatcherEntry(id: 41, name: 'Zubat', language: 'de'),
+        ]),
+        settings: ScannerSettings.defaults(),
+        encounterCooldown: Duration.zero,
+        elapsedClock: () => fakeElapsed,
+      );
+      addTearDown(coord.dispose);
+
+      service.startTracking(coordinator: coord);
+
+      // 1) Multi-battle: Sleima + Zubat
+      await coord.processFrameText(
+        'Sleima Lv.15\nZubat Lv.15',
+        encounterOnly: true,
+        allowMultiEncounter: true,
+      );
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(service.activeFocusEventsNotifier.value, hasLength(2));
+      expect(service.latestEventNotifier.value, isNotNull);
+
+      // 2) Sleima faints
+      fakeElapsed += const Duration(milliseconds: 400);
+      await coord.processFrameText('Wildes Sleima wurde besiegt!');
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(service.activeFocusEventsNotifier.value[0].isInactive, isTrue);
+      expect(service.activeFocusEventsNotifier.value[1].isInactive, isFalse);
+
+      // 3) Catch last active enemy (Zubat) -> focus & latestEventNotifier clear, feed keeps caught event
+      fakeElapsed += const Duration(milliseconds: 400);
+      await coord.processFrameText('Zubat wurde gefangen!');
+      await Future.delayed(const Duration(milliseconds: 10));
+
+      expect(service.activeFocusEventsNotifier.value, isEmpty);
+      expect(service.latestEventNotifier.value, isNull);
+      expect(
+        service.recentEvents.any(
+          (e) => e.type == ScannerEventType.caught && e.pokemonId == 41,
+        ),
+        isTrue,
+      );
+    });
   });
 }
 
