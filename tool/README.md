@@ -14,6 +14,8 @@ This directory contains utility scripts and automation tools for development, te
 | [`test_bump_version.py`](test_bump_version.py) | Python 3 | Unit test suite for `bump_version.py` (SemVer validation, regex matching, CLI flags). |
 | [`translate_all.py`](translate_all.py) | Python 3 | Automated multi-engine translation pipeline for UI strings, Slang classes, and documentation in `locales/`. |
 | [`translate_release_notes.py`](translate_release_notes.py) | Python 3 | Generates GitHub release notes in all 13 languages formatted into clean collapsible `<details>` dropdowns. |
+| [`test_cached.py`](test_cached.py) | Python 3 | Go-style cached test runner for Flutter, Dart workspace packages, and Python tool suites. |
+| [`test.ps1`](test.ps1) | PowerShell | Thin Windows wrapper forwarding arguments to `python tool/test_cached.py`. |
 | [`run_coverage.ps1`](run_coverage.ps1) | PowerShell | Runs tests with code coverage enabled and generates an LCOV report. |
 | [`data_pipeline/`](data_pipeline/README.md) | Python 3 | Scrapers, JSON imports, and SQLite compilation pipeline for `pokedex.sqlite`. |
 
@@ -129,3 +131,34 @@ On Windows/PowerShell, test coverage can be measured with:
 .\tool\run_coverage.ps1
 ```
 This generates `coverage/lcov.info` for further analysis.
+
+---
+
+## ⚡ Go-Style Cached Test Runner (`test_cached.py`)
+
+`test_cached.py` skips unchanged passing test files locally and in CI feature/release branches, using the same principle as Go's `go test` cache.
+
+### How Cache Invalidation Works
+Each test file receives a SHA-256 fingerprint computed from:
+- **Transitive code dependencies**: All reachable Dart `import`, `export`, `part`, and `part of` targets (including `package:pkscope/...` and workspace packages `pkscope_core`, `pkscope_cli`, `pkscope_tui`), ancestor `flutter_test_config.dart`, and Python AST local imports.
+- **Assets & fixtures**: Statically referenced repo files (e.g. `assets/db/pokedex.sqlite`) plus directory rules (`lib/i18n/strings_*.i18n.json` for i18n tests, `test/screenshots/fixtures/**` for screenshot tests, `tool/*.py` & `.github/workflows/*.yml` for tool tests).
+- **Environment salt**: `pubspec.yaml`, `pubspec.lock`, Flutter/Dart/Python versions, and test-affecting env vars (`GENERATE_SCREENSHOTS`, `CI`, `PKSCOPE_*`).
+
+Results are stored per file in `.dart_tool/pkscope_test_cache.json` (git-ignored) via `--file-reporter json`, so passing files are cached even if another file in the same batch fails. Passing `--name` disables cache writes to prevent partial-run cache poisoning.
+
+### Common Commands
+```powershell
+# Run all suites (Flutter, packages, Python) with caching
+.\tool\test.ps1
+python tool/test_cached.py
+
+# Filter by path or suite
+python tool/test_cached.py test/models/
+python tool/test_cached.py --suite flutter --suite packages
+
+# Diagnostics & cache control
+python tool/test_cached.py --why test/models/pokemon_test.dart
+python tool/test_cached.py --failed
+python tool/test_cached.py --no-cache
+python tool/test_cached.py --clear-cache
+```
