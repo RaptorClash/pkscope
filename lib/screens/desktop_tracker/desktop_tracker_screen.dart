@@ -372,10 +372,10 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       );
 
       setState(() {
-        _events.insert(0, storedEvent);
-        if (_events.length > 50) {
-          _events.removeLast();
-        }
+        DesktopTrackerDexController.insertOrUpgradeFeedEvent(
+          _events,
+          storedEvent,
+        );
       });
 
       _refreshEvolutionStatusFor(storedEvent, targetDex, dexProvider);

@@ -329,15 +329,6 @@ class DesktopTrackerDialogs {
     );
   }
 
-  static const List<ScannerEventType> _editableEventTypes = [
-    ScannerEventType.caught,
-    ScannerEventType.encounter,
-    ScannerEventType.trainerBattle,
-    ScannerEventType.gift,
-    ScannerEventType.trade,
-    ScannerEventType.evolved,
-  ];
-
   static Future<void> showEventCorrection(
     BuildContext context, {
     required ScannerEvent event,
@@ -499,7 +490,8 @@ class DesktopTrackerDialogs {
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,
-                        children: _editableEventTypes.map((type) {
+                        children: ScannerEventPresentation.editableTypes
+                            .map((type) {
                           final meta = ScannerEventPresentation.of(type);
                           return ChoiceChip(
                             avatar: Icon(meta.icon, size: 14, color: meta.color),

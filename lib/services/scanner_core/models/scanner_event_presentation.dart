@@ -8,6 +8,16 @@ import 'scanner_event.dart';
 class ScannerEventPresentation {
   const ScannerEventPresentation._();
 
+  /// Editable event types shown in event correction dialogs across Desktop and Mobile.
+  static const List<ScannerEventType> editableTypes = [
+    ScannerEventType.caught,
+    ScannerEventType.encounter,
+    ScannerEventType.trainerBattle,
+    ScannerEventType.gift,
+    ScannerEventType.trade,
+    ScannerEventType.evolved,
+  ];
+
   static ({String label, Color color, IconData icon}) of(
     ScannerEventType type,
   ) {

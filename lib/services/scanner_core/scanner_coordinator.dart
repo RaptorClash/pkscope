@@ -824,8 +824,19 @@ class ScannerCoordinator {
         _emitFocusIfChanged(battleSlotKey, focusGroup);
       }
 
+      final upgradedFromActiveWildIds = (effectiveType == ScannerEventType.trainerBattle &&
+              activeBattle != null &&
+              activeBattle.eventType == ScannerEventType.encounter &&
+              battleValid)
+          ? activeBattle.speciesIds
+          : const <int>{};
+
       for (final event in newlyEmitted) {
-        await _dispatchFeedback(event, isShiny);
+        final isUpgradedSpecies = event.pokemonId != null &&
+            upgradedFromActiveWildIds.contains(event.pokemonId);
+        if (!isUpgradedSpecies || isShiny) {
+          await _dispatchFeedback(event, isShiny);
+        }
         if (!_eventsController.isClosed) {
           _eventsController.add(event);
         }
@@ -839,11 +850,14 @@ class ScannerCoordinator {
     // Single Pokémon resolution path
     List<FuzzyMatchResult> candidates = const [];
     if (!isResetEventType) {
+      final isStrictAcquisition = effectiveType == ScannerEventType.gift ||
+          effectiveType == ScannerEventType.trade;
+      final matchThreshold = isStrictAcquisition ? 0.85 : 0.72;
       if (parseResult.isSmartSearchFallback) {
         candidates = matcher.matchTokensFromLine(
           parseResult.extractedPokemonName,
           limit: 3,
-          threshold: 0.72,
+          threshold: matchThreshold,
         );
         if (candidates.isEmpty) {
           return const [];
@@ -852,14 +866,15 @@ class ScannerCoordinator {
         candidates = matcher.matchTopK(
           parseResult.extractedPokemonName,
           limit: 3,
-          threshold: 0.72,
+          threshold: matchThreshold,
         );
-        if (candidates.isEmpty &&
+        if (!isStrictAcquisition &&
+            candidates.isEmpty &&
             parseResult.extractedPokemonName.contains(' ')) {
           candidates = matcher.matchTokensFromLine(
             parseResult.extractedPokemonName,
             limit: 3,
-            threshold: 0.72,
+            threshold: matchThreshold,
           );
         }
       }
@@ -921,17 +936,20 @@ class ScannerCoordinator {
 
     final singleSpeciesKey = (pokemonId ?? matchedName).toString();
     final activeSingleBattle = _activeBattlesBySlot[battleSlotKey];
+    bool upgradedFromActiveWild = false;
     if (effectiveType.isBattleEncounterEvent) {
       final sameId = pokemonId != null &&
           activeSingleBattle != null &&
           activeSingleBattle.speciesIds.contains(pokemonId);
       final sameFallback = activeSingleBattle != null &&
           activeSingleBattle.fallbackKey == singleSpeciesKey;
+      final isWithinBattleTimeout = activeSingleBattle != null &&
+          elapsed - activeSingleBattle.lastSeenAt < _battleTimeout;
       if (!isShiny &&
           activeSingleBattle != null &&
           activeSingleBattle.eventType == effectiveType &&
           (sameId || sameFallback) &&
-          elapsed - activeSingleBattle.lastSeenAt < _battleTimeout) {
+          isWithinBattleTimeout) {
         _activeBattlesBySlot[battleSlotKey] = (
           speciesIds: activeSingleBattle.speciesIds,
           fallbackKey: activeSingleBattle.fallbackKey,
@@ -940,6 +958,11 @@ class ScannerCoordinator {
         );
         return const [];
       }
+      upgradedFromActiveWild = effectiveType == ScannerEventType.trainerBattle &&
+          activeSingleBattle != null &&
+          activeSingleBattle.eventType == ScannerEventType.encounter &&
+          isWithinBattleTimeout &&
+          (sameId || sameFallback);
       if (!hasActiveMultiBattle) {
         _activeBattlesBySlot[battleSlotKey] = (
           speciesIds: pokemonId != null ? {pokemonId} : <int>{},
@@ -948,7 +971,7 @@ class ScannerCoordinator {
           eventType: effectiveType,
         );
       }
-    } else if (effectiveType == ScannerEventType.caught) {
+    } else if (effectiveType.isAcquisitionEvent) {
       _activeTrainerBattleBySlot.remove(battleSlotKey);
       if (!hasActiveMultiBattle) {
         _activeBattlesBySlot.remove(battleSlotKey);
@@ -1034,7 +1057,9 @@ class ScannerCoordinator {
         _emitFocusIfChanged(battleSlotKey, [event]);
       }
 
-      await _dispatchFeedback(event, isShiny);
+      if (!upgradedFromActiveWild || isShiny) {
+        await _dispatchFeedback(event, isShiny);
+      }
     }
 
     if (!eventEmitted && !_eventsController.isClosed) {

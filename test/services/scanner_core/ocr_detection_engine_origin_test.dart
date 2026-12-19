@@ -139,22 +139,76 @@ void main() {
         }
       });
 
-      test('parses double trainer send-out with multiple Pokémon', () {
-        final deDouble = engine.parse(
-          'Zwillinge Pia & Uta schicken Rattfratz und Taubsi in den Kampf!',
-        );
-        expect(deDouble, isNotNull);
-        expect(deDouble!.type, ScannerEventType.trainerBattle);
-        expect(deDouble.isMultiEncounter, isTrue);
-        expect(deDouble.extractedPokemonNames, ['Rattfratz', 'Taubsi']);
+      test('parses double trainer send-out with multiple Pokémon across all 9 languages', () {
+        final cases = <({String text, List<String> expectedNames, String lang})>[
+          (
+            text: 'Zwillinge Pia & Uta schicken Rattfratz und Taubsi in den Kampf!',
+            expectedNames: ['Rattfratz', 'Taubsi'],
+            lang: 'de',
+          ),
+          (
+            text: 'Twins Amy & Liv sent out Rattata and Pidgey!',
+            expectedNames: ['Rattata', 'Pidgey'],
+            lang: 'en',
+          ),
+          (
+            text: 'Les Jumelles envoient Posipi et Négapi !',
+            expectedNames: ['Posipi', 'Négapi'],
+            lang: 'fr',
+          ),
+          (
+            text: 'Gemelas sacó a Plusle y a Minun!',
+            expectedNames: ['Plusle', 'Minun'],
+            lang: 'es',
+          ),
+          (
+            text: 'Gemelas envió a Plusle y Minun!',
+            expectedNames: ['Plusle', 'Minun'],
+            lang: 'es',
+          ),
+          (
+            text: 'Gemelle manda in campo Plusle e Minun!',
+            expectedNames: ['Plusle', 'Minun'],
+            lang: 'it',
+          ),
+          (
+            text: 'ふたごちゃんは プラスルと マイナンを くりだした！',
+            expectedNames: ['プラスル', 'マイナン'],
+            lang: 'ja',
+          ),
+          (
+            text: '쌍둥이는 플러시와 마이농을 내보냈다!',
+            expectedNames: ['플러시', '마이농'],
+            lang: 'ko',
+          ),
+          (
+            text: '双胞胎派出了正电拍拍和负电拍拍！',
+            expectedNames: ['正电拍拍', '负电拍拍'],
+            lang: 'zh-Hans',
+          ),
+          (
+            text: '雙胞胎即將派出正電拍拍與負電拍拍！',
+            expectedNames: ['正電拍拍', '負電拍拍'],
+            lang: 'zh-Hant',
+          ),
+        ];
 
-        final enDouble = engine.parse(
-          'Twins Amy & Liv sent out Rattata and Pidgey!',
-        );
-        expect(enDouble, isNotNull);
-        expect(enDouble!.type, ScannerEventType.trainerBattle);
-        expect(enDouble.isMultiEncounter, isTrue);
-        expect(enDouble.extractedPokemonNames, ['Rattata', 'Pidgey']);
+        for (final c in cases) {
+          final parsed = engine.parse(c.text);
+          expect(parsed, isNotNull, reason: 'Failed to parse "${c.text}"');
+          expect(
+            parsed!.type,
+            ScannerEventType.trainerBattle,
+            reason: 'Wrong type for "${c.text}"',
+          );
+          expect(parsed.isMultiEncounter, isTrue, reason: 'Expected multi for "${c.text}"');
+          expect(
+            parsed.extractedPokemonNames,
+            c.expectedNames,
+            reason: 'Wrong names for "${c.text}"',
+          );
+          expect(parsed.detectedLanguage, c.lang);
+        }
       });
 
       test('adversarial: player send-out and attack moves NEVER trigger trainerBattle', () {
@@ -167,6 +221,8 @@ void main() {
           'Pikachu setzt Donnerblitz ein!',
           'Du schickst Pikachu in den Kampf!',
           'You sent out Pikachu!',
+          'Tu envoies Posipi et Négapi !',
+          'Du schickst Plusle und Minun in den Kampf!',
         ];
         for (final text in falsePositives) {
           final result = engine.parse(text);

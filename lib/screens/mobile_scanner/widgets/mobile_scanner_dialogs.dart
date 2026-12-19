@@ -3,15 +3,6 @@ import '../../../models/pokemon.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_event_presentation.dart';
 
-const List<ScannerEventType> _editableEventTypes = [
-  ScannerEventType.caught,
-  ScannerEventType.encounter,
-  ScannerEventType.trainerBattle,
-  ScannerEventType.gift,
-  ScannerEventType.trade,
-  ScannerEventType.evolved,
-];
-
 /// Opens the event correction modal for a detected scanner event.
 Future<void> showMobileEventCorrectionDialog({
   required BuildContext context,
@@ -50,7 +41,7 @@ Future<void> showMobileEventCorrectionDialog({
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
-                    children: _editableEventTypes.map((type) {
+                    children: ScannerEventPresentation.editableTypes.map((type) {
                       final meta = ScannerEventPresentation.of(type);
                       final isSelected = selectedType == type;
                       return ChoiceChip(

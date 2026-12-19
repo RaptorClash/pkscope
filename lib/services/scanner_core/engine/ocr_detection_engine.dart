@@ -418,21 +418,66 @@ class OcrDetectionEngine {
     caseSensitive: false,
   );
 
-  // Double/Multi Trainer Send-Out Patterns across languages
+  // Double/Multi Trainer Send-Out Patterns across all 9 franchise languages
   static final List<({RegExp regex, String lang})> _multiTrainerSendOutPatterns = [
     (
       regex: RegExp(
-        r'(?:^|[\n.!！]\s*)(?!\s*(?:du|ihr)\b)[^\n\r!！]+?\s+schick(?:t|en)\s+([^\n\r!！]+?)\s+und\s+([^\n\r!！]+?)(?:\s+in\s+den\s+kampf)?(?:[!！.]|$)',
+        r'(?:^|[\n.!！]\s*)(?!\s*(?:du|ihr)\b)[^\n\r!！]+?\s+schick(?:t|en)\s+([^\n\r!！]+?)\s+und\s+([^\n\r!！]+?)(?:\s+in\s+den\s+kampf)?(?:[!！]|(?<!\b(?:Mr|Ms|Jr|St|Dr|M))\.(?=\s|$)|$)',
         caseSensitive: false,
       ),
       lang: 'de',
     ),
     (
       regex: RegExp(
-        r'(?:^|[\n.!！]\s*)(?!\s*you\b)[^\n\r!！]+?\s+(?:sent|sends)\s+out\s+([^\n\r!！]+?)\s+and\s+([^\n\r!！]+?)(?:[!！.]|$)',
+        r'(?:^|[\n.!！]\s*)(?!\s*you\b)[^\n\r!！]+?\s+(?:sent|sends)\s+out\s+([^\n\r!！]+?)\s+and\s+([^\n\r!！]+?)(?:[!！]|(?<!\b(?:Mr|Ms|Jr|St|Dr|M))\.(?=\s|$)|$)',
         caseSensitive: false,
       ),
       lang: 'en',
+    ),
+    (
+      regex: RegExp(
+        r'(?:^|[\n.!！]\s*)(?!\s*(?:tu|vous)\b)[^\n\r!！]+?\s+(?:envoie|envoient|va\s+envoyer)\s+([^\n\r!！]+?)\s+et\s+([^\n\r!！]+?)(?:\s*(?:[!！]|(?<!\b(?:Mr|Ms|Jr|St|Dr|M))\.(?=\s|$)|$))',
+        caseSensitive: false,
+      ),
+      lang: 'fr',
+    ),
+    (
+      regex: RegExp(
+        r'(?:^|[\n.!！]\s*)¡?(?!\s*(?:tú|vosotros)\b)[^\n\r!！]+?\s+(?:sacó|envió|sacan|va\s+a\s+sacar)\s+a\s+([^\n\r!！]+?)\s+y\s+(?:a\s+)?([^\n\r!！]+?)(?:[!！]|(?<!\b(?:Mr|Ms|Jr|St|Dr|M))\.(?=\s|$)|$)',
+        caseSensitive: false,
+      ),
+      lang: 'es',
+    ),
+    (
+      regex: RegExp(
+        r'(?:^|[\n.!！]\s*)(?!\s*(?:tu|voi)\b)[^\n\r!！]+?\s+(?:manda|mandano|sta\s+per\s+mandare)\s+in\s+campo\s+([^\n\r!！]+?)\s+e\s+([^\n\r!！]+?)(?:[!！]|(?<!\b(?:Mr|Ms|Jr|St|Dr|M))\.(?=\s|$)|$)',
+        caseSensitive: false,
+      ),
+      lang: 'it',
+    ),
+    (
+      regex: RegExp(
+        r'[^\n\r!！]+?は\s*([^\n\r!！]+?)と\s*([^\n\r!！]+?)を\s*(?:くりだした|繰り出した|くりだそうとしている)(?:[!！。.]|$)',
+      ),
+      lang: 'ja',
+    ),
+    (
+      regex: RegExp(
+        r'[^\n\r!！]+?(?:은|는)\s*([^\n\r!！]+?)(?:과|와)\s*([^\n\r!！]+?)(?:을\(를\)|을|를)\s*내보(?:냈다|내려)(?:[!！。.]|$)',
+      ),
+      lang: 'ko',
+    ),
+    (
+      regex: RegExp(
+        r'[^\n\r!！]+?(?:派出了|即将派出)\s*([^\n\r!！]+?)(?:和|与)\s*([^\n\r!！]+?)(?:[!！。.]|$)',
+      ),
+      lang: 'zh-Hans',
+    ),
+    (
+      regex: RegExp(
+        r'[^\n\r!！]+?(?:派出了|即將派出)\s*([^\n\r!！]+?)(?:和|與)\s*([^\n\r!！]+?)(?:[!！。.]|$)',
+      ),
+      lang: 'zh-Hant',
     ),
   ];
 
@@ -538,14 +583,14 @@ class OcrDetectionEngine {
     ),
     (
       regex: RegExp(
-        r'Take\s+good\s+care\s+of\s+([^\n\r!！]+?)(?:[!！.]|$)',
+        r'Take\s+good\s+care\s+of\s+([^\n\r!！]+?)(?:[!！]|(?<!\b(?:Mr|Ms|Jr|St|Dr|M))\.(?=\s|$)|$)',
         caseSensitive: false,
       ),
       lang: 'en',
     ),
     (
       regex: RegExp(
-        r'(?:Received|Obtained)\s+(?:an?\s+)?([^\n\r!！]+?)\s+in\s+a\s+trade(?:[!！.]|$)',
+        r'(?:Received|Obtained)\s+(?:an?\s+)?([^\n\r!！]+?)\s+in\s+a\s+trade(?:[!！]|(?<!\b(?:Mr|Ms|Jr|St|Dr|M))\.(?=\s|$)|$)',
         caseSensitive: false,
       ),
       lang: 'en',
@@ -663,7 +708,7 @@ class OcrDetectionEngine {
     ),
     (
       regex: RegExp(
-        r'(?:You|[^\n\r!！]+?)\s+(?:received|obtained)\s+(?:an?\s+)?([^\n\r!！]+?)(?:[!！.]|$)',
+        r'(?:You|[^\n\r!！]+?)\s+(?:received|obtained)\s+(?:an?\s+)?([^\n\r!！]+?)(?:[!！]|(?<!\b(?:Mr|Ms|Jr|St|Dr|M))\.(?=\s|$)|$)',
         caseSensitive: false,
       ),
       lang: 'en',

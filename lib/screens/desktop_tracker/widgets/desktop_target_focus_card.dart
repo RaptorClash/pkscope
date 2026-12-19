@@ -84,7 +84,7 @@ class DesktopTargetFocusCard extends StatelessWidget {
                     letterSpacing: 0.5,
                   ),
                 ),
-                if (isMultiEncounter)
+                if (isMultiEncounter) ...[
                   Container(
                     key: const Key('badge_multi_encounter'),
                     padding: const EdgeInsets.symmetric(
@@ -103,8 +103,16 @@ class DesktopTargetFocusCard extends StatelessWidget {
                         color: Colors.cyanAccent,
                       ),
                     ),
-                  )
-                else if (singleEvent != null)
+                  ),
+                  if (focusEvents.any(
+                    (e) => e.type == ScannerEventType.trainerBattle,
+                  ))
+                    ScannerEventPresentation.badge(
+                      ScannerEventType.trainerBattle,
+                      showIcon: true,
+                      fontSize: 9.5,
+                    ),
+                ] else if (singleEvent != null)
                   ScannerEventPresentation.badge(
                     singleEvent.type,
                     showIcon: true,

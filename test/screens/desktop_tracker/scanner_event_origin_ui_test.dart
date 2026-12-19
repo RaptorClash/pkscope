@@ -185,6 +185,94 @@ void main() {
       expect(updated.autoAddedCaught, isFalse);
       expect(dex.caughtIds, isNot(contains('133')));
     });
+
+    test('insertOrUpgradeFeedEvent upgrades recent encounter in-place to trainerBattle and preserves flags', () {
+      final t0 = DateTime(2026, 12, 19, 12, 0, 0);
+      final events = <ScannerEvent>[
+        ScannerEvent(
+          type: ScannerEventType.encounter,
+          pokemonId: 19,
+          rawText: 'Rattfratz Lv. 5',
+          matchedName: 'Rattfratz',
+          isShiny: true,
+          timestamp: t0,
+          instanceIndex: 1,
+        ),
+      ];
+
+      final upgraded = DesktopTrackerDexController.insertOrUpgradeFeedEvent(
+        events,
+        ScannerEvent(
+          type: ScannerEventType.trainerBattle,
+          pokemonId: 19,
+          rawText: 'Teenager Joey schickt Rattfratz in den Kampf!',
+          matchedName: 'Rattfratz',
+          isAlpha: true,
+          timestamp: t0.add(const Duration(seconds: 2)),
+          instanceIndex: 1,
+        ),
+      );
+
+      expect(upgraded, isTrue);
+      expect(events, hasLength(1));
+      expect(events.single.type, ScannerEventType.trainerBattle);
+      expect(events.single.isShiny, isTrue);
+      expect(events.single.isAlpha, isTrue);
+
+      final expired = DesktopTrackerDexController.insertOrUpgradeFeedEvent(
+        events,
+        ScannerEvent(
+          type: ScannerEventType.trainerBattle,
+          pokemonId: 16,
+          rawText: 'Teenager Joey schickt Taubsi in den Kampf!',
+          matchedName: 'Taubsi',
+          timestamp: t0.add(const Duration(seconds: 20)),
+          instanceIndex: 1,
+        ),
+      );
+      expect(expired, isFalse);
+      expect(events, hasLength(2));
+      expect(events.first.pokemonId, 16);
+
+      // Different instance or outside 10s window inserts as separate entry
+      final staleEvents = <ScannerEvent>[
+        ScannerEvent(
+          type: ScannerEventType.encounter,
+          pokemonId: 10,
+          rawText: 'Raupy Lv. 4',
+          matchedName: 'Raupy',
+          timestamp: t0,
+          instanceIndex: 1,
+        ),
+      ];
+      final tooLate = DesktopTrackerDexController.insertOrUpgradeFeedEvent(
+        staleEvents,
+        ScannerEvent(
+          type: ScannerEventType.trainerBattle,
+          pokemonId: 10,
+          rawText: 'Käfersammler schickt Raupy in den Kampf!',
+          matchedName: 'Raupy',
+          timestamp: t0.add(const Duration(seconds: 15)),
+          instanceIndex: 1,
+        ),
+      );
+      expect(tooLate, isFalse);
+      expect(staleEvents, hasLength(2));
+
+      final diffInstance = DesktopTrackerDexController.insertOrUpgradeFeedEvent(
+        staleEvents,
+        ScannerEvent(
+          type: ScannerEventType.trainerBattle,
+          pokemonId: 10,
+          rawText: 'Käfersammler schickt Raupy in den Kampf!',
+          matchedName: 'Raupy',
+          timestamp: t0.add(const Duration(seconds: 1)),
+          instanceIndex: 2,
+        ),
+      );
+      expect(diffInstance, isFalse);
+      expect(staleEvents, hasLength(3));
+    });
   });
 
   group('Origin UI Badges, Runtime Locale Switch & Narrow Viewport (TDD)', () {
@@ -307,6 +395,71 @@ void main() {
 
       expect(find.text('TRAINER-KAMPF'), findsOneWidget);
       expect(find.text('TRAINERBATTLE'), findsNothing);
+    });
+
+    testWidgets('DesktopTargetFocusCard shows localized TRAINER-KAMPF badge in multi-trainer battle', (tester) async {
+      final multiTrainerEvents = [
+        ScannerEvent(
+          type: ScannerEventType.trainerBattle,
+          pokemonId: 19,
+          rawText: 'Zwillinge schicken Rattfratz und Taubsi in den Kampf!',
+          matchedName: 'Rattfratz',
+          timestamp: DateTime(2026, 12, 19, 12, 0),
+        ),
+        ScannerEvent(
+          type: ScannerEventType.trainerBattle,
+          pokemonId: 16,
+          rawText: 'Zwillinge schicken Rattfratz und Taubsi in den Kampf!',
+          matchedName: 'Taubsi',
+          timestamp: DateTime(2026, 12, 19, 12, 0),
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 320,
+              child: DesktopTargetFocusCard(
+                latestEvent: multiTrainerEvents.first,
+                activeFocusEvents: multiTrainerEvents,
+                activeEvolutionStatus: null,
+                activeDex: null,
+                isDark: true,
+                onMarkCaught: (_, {required isShiny, required isAlpha}) async {},
+                onSelectAlternative: ({required pokemonId, required pokemonName}) async {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('badge_multi_encounter')), findsOneWidget);
+      expect(find.text('TRAINER-KAMPF'), findsOneWidget);
+
+      LocaleSettings.setLocale(AppLocale.en);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 320,
+              child: DesktopTargetFocusCard(
+                latestEvent: multiTrainerEvents.first,
+                activeFocusEvents: multiTrainerEvents,
+                activeEvolutionStatus: null,
+                activeDex: null,
+                isDark: true,
+                onMarkCaught: (_, {required isShiny, required isAlpha}) async {},
+                onSelectAlternative: ({required pokemonId, required pokemonName}) async {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('TRAINER BATTLE'), findsOneWidget);
     });
 
     testWidgets('MobileFeedDiagnoseTab displays localized origin badges in DE and EN', (tester) async {

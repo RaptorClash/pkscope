@@ -353,7 +353,9 @@ class _CustomPatternStudioDialogState extends State<CustomPatternStudioDialog> {
                                 label: ScannerEventPresentation.chipLabel(
                                   ScannerEventType.caught,
                                 ),
-                                color: Colors.greenAccent,
+                                color: ScannerEventPresentation.of(
+                                  ScannerEventType.caught,
+                                ).color,
                               ),
                               _buildTypeSegmentPill(
                                 key: const Key('type_pill_encounter'),
@@ -361,7 +363,9 @@ class _CustomPatternStudioDialogState extends State<CustomPatternStudioDialog> {
                                 label: ScannerEventPresentation.chipLabel(
                                   ScannerEventType.encounter,
                                 ),
-                                color: Colors.amberAccent,
+                                color: ScannerEventPresentation.of(
+                                  ScannerEventType.encounter,
+                                ).color,
                               ),
                               _buildTypeSegmentPill(
                                 key: const Key('type_pill_trainer_battle'),
@@ -369,7 +373,9 @@ class _CustomPatternStudioDialogState extends State<CustomPatternStudioDialog> {
                                 label: ScannerEventPresentation.chipLabel(
                                   ScannerEventType.trainerBattle,
                                 ),
-                                color: Colors.deepOrangeAccent,
+                                color: ScannerEventPresentation.of(
+                                  ScannerEventType.trainerBattle,
+                                ).color,
                               ),
                               _buildTypeSegmentPill(
                                 key: const Key('type_pill_gift'),
@@ -377,7 +383,9 @@ class _CustomPatternStudioDialogState extends State<CustomPatternStudioDialog> {
                                 label: ScannerEventPresentation.chipLabel(
                                   ScannerEventType.gift,
                                 ),
-                                color: Colors.pinkAccent,
+                                color: ScannerEventPresentation.of(
+                                  ScannerEventType.gift,
+                                ).color,
                               ),
                               _buildTypeSegmentPill(
                                 key: const Key('type_pill_trade'),
@@ -385,7 +393,9 @@ class _CustomPatternStudioDialogState extends State<CustomPatternStudioDialog> {
                                 label: ScannerEventPresentation.chipLabel(
                                   ScannerEventType.trade,
                                 ),
-                                color: Colors.indigoAccent,
+                                color: ScannerEventPresentation.of(
+                                  ScannerEventType.trade,
+                                ).color,
                               ),
                               _buildTypeSegmentPill(
                                 key: const Key('type_pill_evolved'),
@@ -393,7 +403,9 @@ class _CustomPatternStudioDialogState extends State<CustomPatternStudioDialog> {
                                 label: ScannerEventPresentation.chipLabel(
                                   ScannerEventType.evolved,
                                 ),
-                                color: Colors.lightBlueAccent,
+                                color: ScannerEventPresentation.of(
+                                  ScannerEventType.evolved,
+                                ).color,
                               ),
                             ],
                           ),

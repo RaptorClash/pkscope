@@ -44,7 +44,10 @@ void main() {
         const PokemonMatcherEntry(id: 19, name: 'Rattfratz', language: 'de'),
         const PokemonMatcherEntry(id: 25, name: 'Pikachu', language: 'de'),
         const PokemonMatcherEntry(id: 93, name: 'Alpollo', language: 'de'),
+        const PokemonMatcherEntry(id: 122, name: 'Mr. Mime', language: 'en'),
         const PokemonMatcherEntry(id: 133, name: 'Evoli', language: 'de'),
+        const PokemonMatcherEntry(id: 150, name: 'Mewtu', language: 'de'),
+        const PokemonMatcherEntry(id: 151, name: 'Mew', language: 'en'),
       ]);
       engine = OcrDetectionEngine();
       feedback = _RecordingFeedback();
@@ -53,7 +56,7 @@ void main() {
       coordinator = ScannerCoordinator(
         engine: engine,
         matcher: matcher,
-        settings: ScannerSettings.defaults(),
+        settings: ScannerSettings.defaults().copyWith(playAudioFeedback: true),
         feedback: feedback,
         encounterCooldown: const Duration(milliseconds: 500),
         elapsedClock: () => fakeClock,
@@ -141,6 +144,11 @@ void main() {
       expect(focusSnapshots, isNotEmpty);
       expect(focusSnapshots.last.single.type, ScannerEventType.trainerBattle);
       expect(focusSnapshots.last.single.pokemonId, 19);
+      expect(
+        feedback.calls.where((c) => c.startsWith('encounter:')).length,
+        1,
+        reason: 'Upgrading Zone B wild encounter to trainerBattle must not replay encounter audio',
+      );
 
       await sub.cancel();
     });
@@ -193,6 +201,51 @@ void main() {
 
       final enItem = await coordinator.processFrameText('You received Potion!');
       expect(enItem, isEmpty);
+
+      final candyItem = await coordinator.processFrameText('Du hast ein Pikachu-Bonbon erhalten!');
+      expect(candyItem, isEmpty);
+
+      final megaStone = await coordinator.processFrameText('Du hast den Mewtunit X erhalten!');
+      expect(megaStone, isEmpty);
+
+      final zCrystal = await coordinator.processFrameText("You received Mew's Z-Crystal!");
+      expect(zCrystal, isEmpty);
+
+      final genuineTwoWordGift = await coordinator.processFrameText('You received Mr. Mime!');
+      expect(genuineTwoWordGift, hasLength(1));
+      expect(genuineTwoWordGift.single.type, ScannerEventType.gift);
+      expect(genuineTwoWordGift.single.pokemonId, 122);
+    });
+
+    test('Gift and trade dialogues clear stale active trainer battle context', () async {
+      await coordinator.processFrameText('Teenager Joey möchte kämpfen!');
+      fakeClock += const Duration(milliseconds: 200);
+      final giftEvents = await coordinator.processFrameText('Du hast ein Evoli erhalten!');
+      expect(giftEvents, hasLength(1));
+      expect(giftEvents.single.type, ScannerEventType.gift);
+
+      fakeClock += const Duration(seconds: 2);
+      final wildAfterGift = await coordinator.processFrameText(
+        'Raupy Lv. 4',
+        encounterOnly: true,
+      );
+      expect(wildAfterGift, hasLength(1));
+      expect(wildAfterGift.single.type, ScannerEventType.encounter);
+
+      fakeClock += const Duration(seconds: 2);
+      await coordinator.processFrameText('Teenager Joey möchte kämpfen!');
+      fakeClock += const Duration(milliseconds: 200);
+      final tradeEvents = await coordinator.processFrameText('Kümmere dich gut um Alpollo!');
+      expect(tradeEvents, hasLength(1));
+      expect(tradeEvents.single.type, ScannerEventType.trade);
+
+      fakeClock += const Duration(seconds: 2);
+      final wildAfterTrade = await coordinator.processFrameText(
+        'Taubsi Lv. 5',
+        encounterOnly: true,
+      );
+      expect(wildAfterTrade, hasLength(1));
+      expect(wildAfterTrade.single.type, ScannerEventType.encounter);
     });
 
     test('Valid gift and trade dialogues emit gift and trade events with resolved Pokémon IDs', () async {

@@ -384,8 +384,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     );
 
     setState(() {
-      _events.insert(0, stored);
-      if (_events.length > 50) _events.removeLast();
+      DesktopTrackerDexController.insertOrUpgradeFeedEvent(_events, stored);
     });
 
     _refreshEvolutionFor(stored);
@@ -650,25 +649,52 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
 
   Future<void> _openEventCorrectionDialog(int index) async {
     if (index < 0 || index >= _events.length) return;
+    final targetEvent = _events[index];
     final dexProv = Provider.of<DexProvider>(context, listen: false);
     await showMobileEventCorrectionDialog(
       context: context,
-      event: _events[index],
+      event: targetEvent,
       allPokemon: dexProv.allPokemon,
       onEventUpdated: (updated) {
-        setState(() => _events[index] = updated);
-        if (updated.type.isAcquisitionEvent &&
-            updated.pokemonId != null) {
+        final liveIndex = _events.indexOf(targetEvent);
+        final resolvedIndex =
+            liveIndex >= 0 ? liveIndex : (index < _events.length ? index : -1);
+        if (resolvedIndex < 0) return;
+
+        if (updated.pokemonId != null) {
           unawaited(
-            _markPokemonCaughtInDex(
-              updated.pokemonId!,
-              isShiny: updated.isShiny,
-              isAlpha: updated.isAlpha,
-            ),
+            _applyMobileEventCorrection(resolvedIndex, updated, dexProv),
           );
+        } else {
+          setState(() => _events[resolvedIndex] = updated);
         }
       },
     );
+  }
+
+  Future<void> _applyMobileEventCorrection(
+    int index,
+    ScannerEvent updated,
+    DexProvider dexProv,
+  ) async {
+    if (index < 0 || index >= _events.length || updated.pokemonId == null) {
+      return;
+    }
+    await DesktopTrackerDexController.correctEventAt(
+      events: _events,
+      index: index,
+      newPokemonId: updated.pokemonId!,
+      newPokemonName: updated.matchedName,
+      dexProvider: dexProv,
+      targetDex: _getActiveDex(dexProv),
+      autoMarkCaught: widget.coordinator.settings.autoMarkCaught,
+      newType: updated.type,
+      isShiny: updated.isShiny,
+      isAlpha: updated.isAlpha,
+    );
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   void _updateSettings(ScannerSettings next) {

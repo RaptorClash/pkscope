@@ -62,6 +62,40 @@ class DesktopTrackerDexController {
     );
   }
 
+  /// Inserts [incoming] at the head of [events], or upgrades a matching recent
+  /// wild [ScannerEventType.encounter] entry in-place when a delayed Zone A
+  /// [ScannerEventType.trainerBattle] frame arrives for the same species/slot.
+  /// Returns `true` when an existing entry was upgraded in-place.
+  static bool insertOrUpgradeFeedEvent(
+    List<ScannerEvent> events,
+    ScannerEvent incoming, {
+    int maxEntries = 50,
+    Duration upgradeWindow = const Duration(seconds: 10),
+  }) {
+    if (incoming.type == ScannerEventType.trainerBattle &&
+        incoming.pokemonId != null) {
+      for (int i = 0; i < events.length; i++) {
+        final existing = events[i];
+        if (existing.type == ScannerEventType.encounter &&
+            existing.pokemonId == incoming.pokemonId &&
+            existing.instanceIndex == incoming.instanceIndex &&
+            incoming.timestamp.difference(existing.timestamp).abs() <=
+                upgradeWindow) {
+          events[i] = incoming.copyWith(
+            isShiny: existing.isShiny || incoming.isShiny,
+            isAlpha: existing.isAlpha || incoming.isAlpha,
+          );
+          return true;
+        }
+      }
+    }
+    events.insert(0, incoming);
+    if (events.length > maxEntries) {
+      events.removeLast();
+    }
+    return false;
+  }
+
   /// Persists caught/shiny/alpha flags for [pokemonId] in [targetDex].
   /// Returns `true` if [targetDex] was mutated.
   static Future<bool> persistCaughtStatus(
