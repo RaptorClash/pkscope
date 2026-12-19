@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../models/user_dex.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
+import 'desktop_target_focus_card.dart';
 
 /// Lightweight, draggable Always-on-Top Floating HUD designed to hover over
 /// an emulator or game window to display real-time encounter and dex status.
@@ -44,13 +45,6 @@ class FloatingOverlayHud extends StatefulWidget {
 }
 
 class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
-  static const ColorFilter _grayscaleFilter = ColorFilter.matrix(<double>[
-    0.2126, 0.7152, 0.0722, 0, 0,
-    0.2126, 0.7152, 0.0722, 0, 0,
-    0.2126, 0.7152, 0.0722, 0, 0,
-    0, 0, 0, 1, 0,
-  ]);
-
   late double _opacity;
   late bool _compact;
   late bool _pinned;
@@ -384,7 +378,8 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                       opacity: isInactive ? 0.45 : 1.0,
                       child: isInactive
                           ? ColorFiltered(
-                              colorFilter: _grayscaleFilter,
+                              colorFilter:
+                                  DesktopTargetFocusCard.inactiveGrayscaleFilter,
                               child: itemBox,
                             )
                           : itemBox,

@@ -8,7 +8,7 @@ import '../../../utils/dex_logic_helper.dart';
 /// Displays the currently focused single or multi-encounter Pokémon card with
 /// dex status badge, evolution status summary, smart alternatives, and catch button.
 class DesktopTargetFocusCard extends StatelessWidget {
-  static const ColorFilter _grayscaleFilter = ColorFilter.matrix(<double>[
+  static const ColorFilter inactiveGrayscaleFilter = ColorFilter.matrix(<double>[
     0.2126, 0.7152, 0.0722, 0, 0,
     0.2126, 0.7152, 0.0722, 0, 0,
     0.2126, 0.7152, 0.0722, 0, 0,
@@ -187,7 +187,7 @@ class DesktopTargetFocusCard extends StatelessWidget {
                                       child: Center(
                                         child: isInactive
                                             ? ColorFiltered(
-                                                colorFilter: _grayscaleFilter,
+                                                colorFilter: inactiveGrayscaleFilter,
                                                 child: spriteWidget,
                                               )
                                             : spriteWidget,

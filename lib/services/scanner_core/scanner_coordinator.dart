@@ -452,7 +452,7 @@ class ScannerCoordinator {
           focusState?.entries.where((e) => !e.isInactive).length ?? 0;
       if (focusState != null &&
           focusState.entries.length > 1 &&
-          activeCount > 1 &&
+          activeCount >= 1 &&
           engine.isSingleFaintCue(rawText)) {
         final faintedName = engine.extractFaintedPokemonName(rawText);
         int? faintedId;

@@ -2797,6 +2797,89 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Warte auf Spiel...'), findsOneWidget);
     });
+
+    testWidgets('Reopening DesktopTrackerScreen with reusedExistingSession restores cleared focus as waiting state and preserves active multi-battle cards', (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final localSource = DesktopWindowSource(
+        captureDriver: MockCaptureDriver(),
+        ocrDriver: MockOcrDriver()..textToReturn = '',
+      );
+      addTearDown(localSource.dispose);
+
+      final service = DesktopTrackerService.instance;
+      service.startTracking(
+        coordinator: coordinator,
+        windowSource: localSource,
+        initiallyPaused: true,
+      );
+
+      // 1) Battle occurred in background and already ended -> recentEvents has Pikachu, focus is cleared
+      await coordinator.processFrameText('Ein wildes Pikachu erscheint!');
+      await tester.pump(const Duration(milliseconds: 20));
+      await coordinator.processFrameText('Du bist erfolgreich geflohen!');
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(service.recentEvents, isNotEmpty);
+      expect(service.activeFocusEventsNotifier.value, isEmpty);
+      expect(service.latestEventNotifier.value, isNull);
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<DexProvider>.value(
+          value: mockDexProvider,
+          child: MaterialApp(
+            home: DesktopTrackerScreen(
+              coordinator: coordinator,
+              windowSource: localSource,
+              detectedWindows: WindowDetector().getFallbackWindows(),
+              keepTrackingInBackground: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // Must show waiting state in Live-Fokus, not resurrect stale recentEvents.first
+      expect(find.text('Warte auf Spiel...'), findsOneWidget);
+      expect(find.text('Pikachu'), findsOneWidget); // Only in Live-Ereignisse feed
+
+      // 2) Unmount, start an active multi-battle in background, and reopen screen
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+
+      await coordinator.processFrameText(
+        'Glumanda Lv.5\nPikachu Lv.5',
+        encounterOnly: true,
+        allowMultiEncounter: true,
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(service.activeFocusEventsNotifier.value, hasLength(2));
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<DexProvider>.value(
+          value: mockDexProvider,
+          child: MaterialApp(
+            home: DesktopTrackerScreen(
+              coordinator: coordinator,
+              windowSource: localSource,
+              detectedWindows: WindowDetector().getFallbackWindows(),
+              keepTrackingInBackground: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.text('Warte auf Spiel...'), findsNothing);
+      expect(find.byKey(const Key('focus_enemy_card_4')), findsOneWidget);
+      expect(find.byKey(const Key('focus_enemy_card_25')), findsOneWidget);
+    });
   });
 }
 

@@ -627,6 +627,54 @@ void main() {
       expect(focusBatches.last.every((e) => !e.isInactive), isTrue);
     });
 
+    test('Player faint cue when activeCount == 1 in multi-battle does not clear remaining enemy, whereas last enemy faint clears battle', () async {
+      var fakeElapsed = Duration.zero;
+      final coord = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries(const [
+          PokemonMatcherEntry(id: 88, name: 'Sleima', language: 'de'),
+          PokemonMatcherEntry(id: 41, name: 'Zubat', language: 'de'),
+          PokemonMatcherEntry(id: 6, name: 'Glurak', language: 'de'),
+        ]),
+        settings: ScannerSettings.defaults(),
+        encounterCooldown: Duration.zero,
+        elapsedClock: () => fakeElapsed,
+      );
+      addTearDown(coord.dispose);
+
+      final focusBatches = <List<ScannerEvent>>[];
+      coord.activeFocusStream.listen(focusBatches.add);
+
+      await coord.processFrameText(
+        'Sleima Lv.15\nZubat Lv.15',
+        encounterOnly: true,
+        allowMultiEncounter: true,
+      );
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(focusBatches.last, hasLength(2));
+
+      // First enemy (Sleima) faints -> activeCount becomes 1 (only Zubat active)
+      fakeElapsed += const Duration(milliseconds: 400);
+      await coord.processFrameText('Wildes Sleima wurde besiegt!');
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(focusBatches.last[0].isInactive, isTrue);
+      expect(focusBatches.last[1].isInactive, isFalse);
+
+      // Player's own Glurak faints while Zubat is still standing -> must NOT clear battle
+      fakeElapsed += const Duration(milliseconds: 400);
+      await coord.processFrameText('Glurak wurde besiegt!');
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(focusBatches.last, hasLength(2));
+      expect(focusBatches.last[1].pokemonId, 41);
+      expect(focusBatches.last[1].isInactive, isFalse);
+
+      // Last remaining enemy (Zubat) faints (even with trailing period) -> clears battle
+      fakeElapsed += const Duration(milliseconds: 400);
+      await coord.processFrameText('Wildes Zubat wurde besiegt.');
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(focusBatches.last, isEmpty);
+    });
+
     test('20-minute smart battle-refresh suppresses duplicates across >3 min battles without re-triggering', () async {
       expect(ScannerCoordinator.battleTimeout, const Duration(minutes: 20));
 

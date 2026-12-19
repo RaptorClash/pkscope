@@ -454,6 +454,39 @@ void main() {
         isTrue,
       );
     });
+
+    test('latestEventNotifier and buildNativeHudState prefer active entry over grayed-out first slot in multi-battle', () async {
+      var fakeElapsed = Duration.zero;
+      final coord = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries(const [
+          PokemonMatcherEntry(id: 88, name: 'Sleima', language: 'de'),
+          PokemonMatcherEntry(id: 41, name: 'Zubat', language: 'de'),
+        ]),
+        settings: ScannerSettings.defaults(),
+        encounterCooldown: Duration.zero,
+        elapsedClock: () => fakeElapsed,
+      );
+      addTearDown(coord.dispose);
+
+      service.startTracking(coordinator: coord);
+
+      await coord.processFrameText(
+        'Sleima Lv.15\nZubat Lv.15',
+        encounterOnly: true,
+        allowMultiEncounter: true,
+      );
+      await Future.delayed(const Duration(milliseconds: 10));
+
+      fakeElapsed += const Duration(milliseconds: 400);
+      await coord.processFrameText('Wildes Sleima wurde besiegt!');
+      await Future.delayed(const Duration(milliseconds: 10));
+
+      expect(service.activeFocusEventsNotifier.value[0].isInactive, isTrue);
+      expect(service.activeFocusEventsNotifier.value[1].isInactive, isFalse);
+      expect(service.latestEventNotifier.value?.pokemonId, 41);
+      expect(service.buildNativeHudState().pokemonId, 41);
+    });
   });
 }
 

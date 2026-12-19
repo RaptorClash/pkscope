@@ -234,7 +234,9 @@ class DesktopTrackerService {
   NativeHudState buildNativeHudState() {
     final ev = latestEventNotifier.value;
     final focusList = activeFocusEventsNotifier.value;
-    final primaryEv = focusList.isNotEmpty ? focusList.first : ev;
+    final primaryEv = focusList.isNotEmpty
+        ? focusList.firstWhere((e) => !e.isInactive, orElse: () => focusList.first)
+        : ev;
     final pid = primaryEv?.pokemonId;
     final isCaught =
         pid != null && _isCaughtChecker != null ? _isCaughtChecker!(pid) : false;
@@ -313,7 +315,10 @@ class DesktopTrackerService {
     _focusSubscription = coordinator.activeFocusStream.listen((focusGroup) {
       activeFocusEventsNotifier.value = List.unmodifiable(focusGroup);
       if (focusGroup.isNotEmpty) {
-        latestEventNotifier.value = focusGroup.first;
+        latestEventNotifier.value = focusGroup.firstWhere(
+          (e) => !e.isInactive,
+          orElse: () => focusGroup.first,
+        );
       } else {
         latestEventNotifier.value = null;
       }

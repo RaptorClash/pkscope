@@ -92,28 +92,28 @@ class OcrDetectionEngine {
 
   static final List<RegExp> _singleFaintCuePatterns = [
     RegExp(
-      r'(?:(?:ein\s+)?(?:wildes?|gegnerisches?|gegner\.?)\s+)?([^\n\r!！]+?)\s+(?:wurde\s+besiegt|ging\s+k\.?o\.?)(?:[!！]|$)',
+      r'(?:(?:ein\s+)?(?:wildes?|gegnerisches?|gegner\.?)\s+)?([^\n\r!！]+?)\s+(?:wurde\s+besiegt|ging\s+k\.?o\.?)(?:[!！.\s]|$)',
       caseSensitive: false,
     ),
     RegExp(
-      r"(?:(?:a\s+|the\s+)?(?:wild|foe(?:'s)?)\s+)?([^\n\r!！]+?)\s+fainted(?:[!！]|$)",
+      r"(?:(?:a\s+|the\s+)?(?:wild|foe(?:'s)?)\s+)?([^\n\r!！]+?)\s+fainted(?:[!！.\s]|$)",
       caseSensitive: false,
     ),
     RegExp(
-      r'(?:(?:le|la|un|une)\s+)?([^\n\r!！]+?)\s+(?:sauvage\s+)?est\s+k\.?o\.?(?:[!！]|$)',
+      r'(?:(?:le|la|un|une)\s+)?([^\n\r!！]+?)\s+(?:sauvage\s+)?est\s+k\.?o\.?(?:[!！.\s]|$)',
       caseSensitive: false,
     ),
     RegExp(
-      r'([^\n\r!！]+?)\s+(?:salvaje\s+)?se\s+debilitó(?:[!！]|$)',
+      r'([^\n\r!！]+?)\s+(?:salvaje\s+)?se\s+debilit[oó](?:[!！.\s]|$)',
       caseSensitive: false,
     ),
     RegExp(
-      r'([^\n\r!！]+?)\s+(?:selvatico\s+)?è\s+esausto(?:[!！]|$)',
+      r'([^\n\r!！]+?)\s+(?:selvatico\s+)?è\s+esausto(?:[!！.\s]|$)',
       caseSensitive: false,
     ),
-    RegExp(r'(?:やせいの\s*)?([^\n\r!！]+?)は\s*たおれた(?:[!！]|$)'),
-    RegExp(r'(?:야생의\s*)?([^\n\r!！]+?)(?:은|는)\s*쓰러졌다(?:[!！]|$)'),
-    RegExp(r'(?:野生的\s*)?([^\n\r!！]+?)(?:倒下了|失去了战斗能力|失去了戰鬥能力)(?:[!！]|$)'),
+    RegExp(r'(?:やせいの\s*)?([^\n\r!！]+?)は\s*たおれた(?:[!！。.\s]|$)'),
+    RegExp(r'(?:야생의\s*)?([^\n\r!！]+?)(?:은|는)\s*쓰러졌다(?:[!！。.\s]|$)'),
+    RegExp(r'(?:野生的\s*)?([^\n\r!！]+?)(?:倒下了|失去了战斗能力|失去了戰鬥能力)(?:[!！。.\s]|$)'),
   ];
 
   static final RegExp _eggPromptCuePattern = RegExp(

@@ -247,6 +247,11 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       if (reusedExistingSession) {
         _isScanningActive = !service.isPaused;
         _hasUserToggledScan = true;
+        _activeFocusEvents = List<ScannerEvent>.from(
+          service.activeFocusEventsNotifier.value,
+        );
+        _focusCleared = _activeFocusEvents.isEmpty &&
+            service.latestEventNotifier.value == null;
       }
     }
 
@@ -399,9 +404,13 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         });
       }
       if (focusGroup.isNotEmpty) {
+        final primaryFocus = focusGroup.firstWhere(
+          (e) => !e.isInactive,
+          orElse: () => focusGroup.first,
+        );
         final dexProv = Provider.of<DexProvider>(context, listen: false);
         _refreshEvolutionStatusFor(
-          focusGroup.first,
+          primaryFocus,
           _getActiveDex(dexProv),
           dexProv,
         );

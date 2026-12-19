@@ -316,6 +316,20 @@ Ein wildes Glumanda ♂ erscheint!
         expect(engine.detectBattleCue('やせいの ズバットは たおれた！'), BattleCue.battleEnded);
         expect(engine.isSingleFaintCue('やせいの ズバットは たおれた！'), isTrue);
         expect(engine.extractFaintedPokemonName('やせいの ズバットは たおれた！'), 'ズバット');
+
+        expect(engine.detectBattleCue('Wildes Zubat wurde besiegt.'), BattleCue.battleEnded);
+        expect(engine.isSingleFaintCue('Wildes Zubat wurde besiegt.'), isTrue);
+        expect(engine.extractFaintedPokemonName('Wildes Zubat wurde besiegt.'), 'Zubat');
+
+        expect(engine.isSingleFaintCue("Foe's Zubat fainted! Pikachu gained 50 EXP."), isTrue);
+        expect(engine.extractFaintedPokemonName("Foe's Zubat fainted! Pikachu gained 50 EXP."), 'Zubat');
+
+        expect(engine.detectBattleCue('Pikachu salvaje se debilito!'), BattleCue.battleEnded);
+        expect(engine.isSingleFaintCue('Pikachu salvaje se debilito!'), isTrue);
+        expect(engine.extractFaintedPokemonName('Pikachu salvaje se debilito!'), 'Pikachu');
+
+        expect(engine.isSingleFaintCue('Mr. Mime fainted!'), isTrue);
+        expect(engine.extractFaintedPokemonName('Mr. Mime fainted!'), 'Mr. Mime');
       });
 
       test('Parses multi-encounter and horde battle phrases plus enemyHudFocusOnly mode', () {
