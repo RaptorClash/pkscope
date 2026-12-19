@@ -2162,9 +2162,13 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_correct_event_tooltip => 'Исправить событие';
 	@override String get scanner_event_type_caught => 'ПОЙМАТЬ';
 	@override String get scanner_event_type_encounter => 'ВСТРЕЧА';
+	@override String get scanner_event_type_trainer_battle => 'БОЙ С ТРЕНЕРОМ';
+	@override String get scanner_event_type_gift => 'ПОДАРОК';
+	@override String get scanner_event_type_trade => 'ОБМЕН';
 	@override String get scanner_event_type_evolved => 'ЭВОЛЮЦИЯ';
 	@override String get scanner_event_type_shiny => 'БЛЕСТЯЩИЙ';
 	@override String get scanner_event_type_alpha => 'АЛЬФА';
+	@override String get scanner_event_type_reset => 'СБРОС';
 	@override String get scanner_event_type_info => 'ИНФО';
 	@override String get scanner_snack_team_ignored => '{name} игнорируется как собственная команда.';
 	@override String get scanner_snack_no_target => 'Целевое окно или рабочий стол не выбраны.';
@@ -4866,9 +4870,13 @@ extension on TranslationsRu {
 			'scanner_correct_event_tooltip' => 'Исправить событие',
 			'scanner_event_type_caught' => 'ПОЙМАТЬ',
 			'scanner_event_type_encounter' => 'ВСТРЕЧА',
+			'scanner_event_type_trainer_battle' => 'БОЙ С ТРЕНЕРОМ',
+			'scanner_event_type_gift' => 'ПОДАРОК',
+			'scanner_event_type_trade' => 'ОБМЕН',
 			'scanner_event_type_evolved' => 'ЭВОЛЮЦИЯ',
 			'scanner_event_type_shiny' => 'БЛЕСТЯЩИЙ',
 			'scanner_event_type_alpha' => 'АЛЬФА',
+			'scanner_event_type_reset' => 'СБРОС',
 			'scanner_event_type_info' => 'ИНФО',
 			'scanner_snack_team_ignored' => '{name} игнорируется как собственная команда.',
 			'scanner_snack_no_target' => 'Целевое окно или рабочий стол не выбраны.',
@@ -5299,12 +5307,12 @@ extension on TranslationsRu {
 			'import_dexes_target_new_folder' => 'Новый каталог „{folder}“',
 			'import_dexes_confirm_btn' => 'Импортировать {count} Dexes',
 			'import_dexes_confirm_single_btn' => 'Импортировать 1 Dex',
+			_ => null,
+		} ?? switch (path) {
 			'import_dexes_success' => '{count} Dex(ы) успешно добавлены! Существующие Dexes остались без изменений.',
 			'import_dexes_empty_error' => 'В этом JSON-файле не найдено импортируемых Dex.',
 			'backup_add_dexes_title' => 'Импортировать Dex(ы) (добавить)',
 			'backup_add_dexes_sub' => 'Добавить один или несколько Dex из JSON-файла, не перезаписывая существующие данные',
-			_ => null,
-		} ?? switch (path) {
 			'backup_export_full_title' => 'Экспортировать полную резервную копию',
 			'backup_export_full_sub' => 'Сохраняет все Dexes, папки и охоту на Shiny как полный файл резервной копии',
 			'backup_restore_full_title' => 'Восстановить полную резервную копию',

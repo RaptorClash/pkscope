@@ -9,6 +9,7 @@ import '../../../services/scanner_core/engine/ocr_detection_engine.dart';
 import '../../../services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
 import '../../../services/scanner_core/media/image_frame_decoder.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
+import '../../../services/scanner_core/models/scanner_event_presentation.dart';
 import '../../../services/scanner_core/models/scanner_settings.dart';
 
 /// Studio modal for creating, deduplicating, testing (Text & Photo), and managing custom OCR patterns.
@@ -349,19 +350,49 @@ class _CustomPatternStudioDialogState extends State<CustomPatternStudioDialog> {
                               _buildTypeSegmentPill(
                                 key: const Key('type_pill_caught'),
                                 type: ScannerEventType.caught,
-                                label: 'Gefangen',
+                                label: ScannerEventPresentation.chipLabel(
+                                  ScannerEventType.caught,
+                                ),
                                 color: Colors.greenAccent,
                               ),
                               _buildTypeSegmentPill(
                                 key: const Key('type_pill_encounter'),
                                 type: ScannerEventType.encounter,
-                                label: 'Begegnung',
+                                label: ScannerEventPresentation.chipLabel(
+                                  ScannerEventType.encounter,
+                                ),
                                 color: Colors.amberAccent,
+                              ),
+                              _buildTypeSegmentPill(
+                                key: const Key('type_pill_trainer_battle'),
+                                type: ScannerEventType.trainerBattle,
+                                label: ScannerEventPresentation.chipLabel(
+                                  ScannerEventType.trainerBattle,
+                                ),
+                                color: Colors.deepOrangeAccent,
+                              ),
+                              _buildTypeSegmentPill(
+                                key: const Key('type_pill_gift'),
+                                type: ScannerEventType.gift,
+                                label: ScannerEventPresentation.chipLabel(
+                                  ScannerEventType.gift,
+                                ),
+                                color: Colors.pinkAccent,
+                              ),
+                              _buildTypeSegmentPill(
+                                key: const Key('type_pill_trade'),
+                                type: ScannerEventType.trade,
+                                label: ScannerEventPresentation.chipLabel(
+                                  ScannerEventType.trade,
+                                ),
+                                color: Colors.indigoAccent,
                               ),
                               _buildTypeSegmentPill(
                                 key: const Key('type_pill_evolved'),
                                 type: ScannerEventType.evolved,
-                                label: 'Entwicklung',
+                                label: ScannerEventPresentation.chipLabel(
+                                  ScannerEventType.evolved,
+                                ),
                                 color: Colors.lightBlueAccent,
                               ),
                             ],
@@ -978,12 +1009,9 @@ class _CustomPatternStudioDialogState extends State<CustomPatternStudioDialog> {
     required bool isDark,
     required Color borderColor,
   }) {
-    final (badgeLabel, badgeColor) = switch (pat.eventType) {
-      ScannerEventType.caught => ('GEFANGEN', Colors.greenAccent),
-      ScannerEventType.encounter => ('BEGEGNUNG', Colors.amberAccent),
-      ScannerEventType.evolved => ('ENTWICKLUNG', Colors.lightBlueAccent),
-      _ => (pat.eventType.name.toUpperCase(), Colors.grey),
-    };
+    final meta = ScannerEventPresentation.of(pat.eventType);
+    final badgeLabel = meta.label;
+    final badgeColor = meta.color;
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

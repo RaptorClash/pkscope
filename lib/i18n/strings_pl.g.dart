@@ -2162,9 +2162,13 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_correct_event_tooltip => 'Poprawne zdarzenie';
 	@override String get scanner_event_type_caught => 'CATCH';
 	@override String get scanner_event_type_encounter => 'SPOTKANIE';
+	@override String get scanner_event_type_trainer_battle => 'WALKA TRENERA';
+	@override String get scanner_event_type_gift => 'PREZENT';
+	@override String get scanner_event_type_trade => 'WYMIANA';
 	@override String get scanner_event_type_evolved => 'ROZWÓJ';
 	@override String get scanner_event_type_shiny => 'POLESZONY';
 	@override String get scanner_event_type_alpha => 'ALFA';
+	@override String get scanner_event_type_reset => 'RESET';
 	@override String get scanner_event_type_info => 'INFORMACJE';
 	@override String get scanner_snack_team_ignored => '{name} jest ignorowany jako własny zespół.';
 	@override String get scanner_snack_no_target => 'Nie wybrano żadnego docelowego okna ani pulpitu.';
@@ -4866,9 +4870,13 @@ extension on TranslationsPl {
 			'scanner_correct_event_tooltip' => 'Poprawne zdarzenie',
 			'scanner_event_type_caught' => 'CATCH',
 			'scanner_event_type_encounter' => 'SPOTKANIE',
+			'scanner_event_type_trainer_battle' => 'WALKA TRENERA',
+			'scanner_event_type_gift' => 'PREZENT',
+			'scanner_event_type_trade' => 'WYMIANA',
 			'scanner_event_type_evolved' => 'ROZWÓJ',
 			'scanner_event_type_shiny' => 'POLESZONY',
 			'scanner_event_type_alpha' => 'ALFA',
+			'scanner_event_type_reset' => 'RESET',
 			'scanner_event_type_info' => 'INFORMACJE',
 			'scanner_snack_team_ignored' => '{name} jest ignorowany jako własny zespół.',
 			'scanner_snack_no_target' => 'Nie wybrano żadnego docelowego okna ani pulpitu.',
@@ -5299,12 +5307,12 @@ extension on TranslationsPl {
 			'import_dexes_target_new_folder' => 'Nowy folder „{folder}”',
 			'import_dexes_confirm_btn' => '{count} importować Dexy',
 			'import_dexes_confirm_single_btn' => 'Importuj 1 Dex',
+			_ => null,
+		} ?? switch (path) {
 			'import_dexes_success' => '{count} Dex(y) zostały pomyślnie dodane! Istniejące Dexy pozostały bez zmian.',
 			'import_dexes_empty_error' => 'W tym pliku JSON nie znaleziono Dexów do zaimportowania.',
 			'backup_add_dexes_title' => 'Importuj (dodaj) Dex(y)',
 			'backup_add_dexes_sub' => 'Dodaj pojedyncze lub wiele Dexów z pliku JSON, nie nadpisując istniejących danych',
-			_ => null,
-		} ?? switch (path) {
 			'backup_export_full_title' => 'Eksportuj pełną kopię zapasową',
 			'backup_export_full_sub' => 'Zabezpiecza wszystkie Dexy, foldery i Shiny Hunts jako kompletny plik kopii zapasowej',
 			'backup_restore_full_title' => 'Przywróć pełną kopię zapasową',

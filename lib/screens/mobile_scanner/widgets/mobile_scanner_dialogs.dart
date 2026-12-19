@@ -1,6 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../models/pokemon.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
+import '../../../services/scanner_core/models/scanner_event_presentation.dart';
+
+const List<ScannerEventType> _editableEventTypes = [
+  ScannerEventType.caught,
+  ScannerEventType.encounter,
+  ScannerEventType.trainerBattle,
+  ScannerEventType.gift,
+  ScannerEventType.trade,
+  ScannerEventType.evolved,
+];
 
 /// Opens the event correction modal for a detected scanner event.
 Future<void> showMobileEventCorrectionDialog({
@@ -30,40 +40,40 @@ Future<void> showMobileEventCorrectionDialog({
 
         return AlertDialog(
           title: const Text('Ereignis korrigieren', style: TextStyle(fontSize: 16)),
-          content: SizedBox(
-            width: 340,
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 340),
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SegmentedButton<ScannerEventType>(
-                    segments: const [
-                      ButtonSegment(
-                        value: ScannerEventType.caught,
-                        label: Text('Gefangen'),
-                      ),
-                      ButtonSegment(
-                        value: ScannerEventType.encounter,
-                        label: Text('Begegnung'),
-                      ),
-                    ],
-                    selected: {
-                      selectedType == ScannerEventType.caught
-                          ? ScannerEventType.caught
-                          : ScannerEventType.encounter,
-                    },
-                    onSelectionChanged: (s) =>
-                        setDlg(() => selectedType = s.first),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: _editableEventTypes.map((type) {
+                      final meta = ScannerEventPresentation.of(type);
+                      final isSelected = selectedType == type;
+                      return ChoiceChip(
+                        avatar: Icon(meta.icon, size: 14, color: meta.color),
+                        label: Text(
+                          ScannerEventPresentation.chipLabel(type),
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                        selected: isSelected,
+                        onSelected: (_) => setDlg(() => selectedType = type),
+                      );
+                    }).toList(),
                   ),
                   const SizedBox(height: 8),
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
                     children: [
                       FilterChip(
                         label: const Text('✨ Shiny'),
                         selected: isShiny,
                         onSelected: (v) => setDlg(() => isShiny = v),
                       ),
-                      const SizedBox(width: 8),
                       FilterChip(
                         label: const Text('🔥 Alpha'),
                         selected: isAlpha,

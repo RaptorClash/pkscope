@@ -381,7 +381,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       _refreshEvolutionStatusFor(storedEvent, targetDex, dexProvider);
 
       if (widget.coordinator.settings.autoMarkCaught &&
-          storedEvent.type == ScannerEventType.caught &&
+          storedEvent.type.isAcquisitionEvent &&
           storedEvent.pokemonId != null &&
           _selectedDexId != null) {
         _markPokemonCaughtInDex(
@@ -935,7 +935,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         onBackgroundAutoCatch: autoMark
             ? (ev) async {
                 if (dexProv == null ||
-                    ev.type != ScannerEventType.caught ||
+                    !ev.type.isAcquisitionEvent ||
                     ev.pokemonId == null) {
                   return;
                 }
@@ -1312,6 +1312,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     int index, {
     required int newPokemonId,
     required String newPokemonName,
+    ScannerEventType? newType,
     bool? isShiny,
     bool? isAlpha,
   }) async {
@@ -1327,6 +1328,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       dexProvider: dexProvider,
       targetDex: targetDex,
       autoMarkCaught: widget.coordinator.settings.autoMarkCaught,
+      newType: newType,
       isShiny: isShiny,
       isAlpha: isAlpha,
     );
@@ -1361,6 +1363,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       onCorrect: ({
         required newPokemonId,
         required newPokemonName,
+        newType,
         required isShiny,
         required isAlpha,
       }) async {
@@ -1370,6 +1373,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           liveIndex,
           newPokemonId: newPokemonId,
           newPokemonName: newPokemonName,
+          newType: newType,
           isShiny: isShiny,
           isAlpha: isAlpha,
         );

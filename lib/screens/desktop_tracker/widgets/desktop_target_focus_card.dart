@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../models/user_dex.dart';
 import '../../../services/desktop_tracker/evolution_chain_helper.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
+import '../../../services/scanner_core/models/scanner_event_presentation.dart';
 import '../../../utils/dex_logic_helper.dart';
 
 /// Displays the currently focused single or multi-encounter Pokémon card with
@@ -104,15 +105,10 @@ class DesktopTargetFocusCard extends StatelessWidget {
                     ),
                   )
                 else if (singleEvent != null)
-                  Text(
-                    singleEvent.type.name.toUpperCase(),
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: singleEvent.type == ScannerEventType.caught
-                          ? Colors.green
-                          : Colors.blue,
-                    ),
+                  ScannerEventPresentation.badge(
+                    singleEvent.type,
+                    showIcon: true,
+                    fontSize: 10,
                   ),
               ],
             ),

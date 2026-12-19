@@ -2162,9 +2162,13 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_correct_event_tooltip => 'イベントを修正する';
 	@override String get scanner_event_type_caught => '牙';
 	@override String get scanner_event_type_encounter => '遭遇';
+	@override String get scanner_event_type_trainer_battle => 'トレーナー戦';
+	@override String get scanner_event_type_gift => 'おくりもの';
+	@override String get scanner_event_type_trade => '交換';
 	@override String get scanner_event_type_evolved => '開発';
 	@override String get scanner_event_type_shiny => '光沢のある';
 	@override String get scanner_event_type_alpha => 'アルファ';
+	@override String get scanner_event_type_reset => 'リセット';
 	@override String get scanner_event_type_info => '情報';
 	@override String get scanner_snack_team_ignored => '{name} は独自のチームとして無視されます。';
 	@override String get scanner_snack_no_target => 'ターゲットウィンドウまたはデスクトップが選択されていません。';
@@ -4866,9 +4870,13 @@ extension on TranslationsJa {
 			'scanner_correct_event_tooltip' => 'イベントを修正する',
 			'scanner_event_type_caught' => '牙',
 			'scanner_event_type_encounter' => '遭遇',
+			'scanner_event_type_trainer_battle' => 'トレーナー戦',
+			'scanner_event_type_gift' => 'おくりもの',
+			'scanner_event_type_trade' => '交換',
 			'scanner_event_type_evolved' => '開発',
 			'scanner_event_type_shiny' => '光沢のある',
 			'scanner_event_type_alpha' => 'アルファ',
+			'scanner_event_type_reset' => 'リセット',
 			'scanner_event_type_info' => '情報',
 			'scanner_snack_team_ignored' => '{name} は独自のチームとして無視されます。',
 			'scanner_snack_no_target' => 'ターゲットウィンドウまたはデスクトップが選択されていません。',
@@ -5299,12 +5307,12 @@ extension on TranslationsJa {
 			'import_dexes_target_new_folder' => '新しいフォルダー「{folder}」',
 			'import_dexes_confirm_btn' => '{count} デックスをインポートする',
 			'import_dexes_confirm_single_btn' => '1 デックスをインポートする',
+			_ => null,
+		} ?? switch (path) {
 			'import_dexes_success' => '{count} の図鑑が正常に追加されました！既存の図鑑は変更されませんでした。',
 			'import_dexes_empty_error' => 'このJSONファイルにはインポート可能なDexは見つかりませんでした。',
 			'backup_add_dexes_title' => 'Dexをインポート（追加）する',
 			'backup_add_dexes_sub' => '既存のデータを上書きせずに、JSONファイルから単一または複数のDexを追加する',
-			_ => null,
-		} ?? switch (path) {
 			'backup_export_full_title' => '完全なバックアップをエクスポートする',
 			'backup_export_full_sub' => 'すべての図鑑、フォルダー、色違いハントを完全なバックアップファイルとして保存します',
 			'backup_restore_full_title' => '完全なバックアップを復元',

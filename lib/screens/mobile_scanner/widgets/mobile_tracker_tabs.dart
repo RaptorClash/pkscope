@@ -11,6 +11,7 @@ import '../../../services/desktop_tracker/tracker_alert_service.dart';
 import '../../../services/mobile_scanner/camera_scan_region.dart';
 import '../../../services/mobile_scanner/mobile_camera_source.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
+import '../../../services/scanner_core/models/scanner_event_presentation.dart';
 import '../../../services/scanner_core/models/scanner_settings.dart';
 import '../../../utils/dex_logic_helper.dart';
 
@@ -318,6 +319,12 @@ class MobileFocusDexTab extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 6),
+            ScannerEventPresentation.badge(
+              ev.type,
+              showIcon: true,
+              fontSize: 9.5,
             ),
             if (evo != null && evo.hasEvolutions) ...[
               const SizedBox(height: 6),
@@ -1238,6 +1245,7 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
           ...List.generate(events.length, (i) {
             final ev = events[i];
             final pid = ev.pokemonId;
+            final meta = ScannerEventPresentation.of(ev.type);
             return Card(
               elevation: 0,
               color: colors.surface,
@@ -1254,14 +1262,11 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
                 dense: true,
                 leading: CircleAvatar(
                   radius: 14,
-                  backgroundColor: ev.type == ScannerEventType.caught
-                      ? Colors.green.withValues(alpha: 0.2)
-                      : Colors.cyan.withValues(alpha: 0.2),
+                  backgroundColor: meta.color.withValues(alpha: 0.2),
                   child: Icon(
-                    ev.type == ScannerEventType.caught
-                        ? Icons.catching_pokemon
-                        : Icons.visibility,
+                    meta.icon,
                     size: 16,
+                    color: meta.color,
                   ),
                 ),
                 title: Text(
@@ -1270,7 +1275,7 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                 ),
                 subtitle: Text(
-                  '${ev.type.name.toUpperCase()} · ${ev.rawText}',
+                  '${meta.label} · ${ev.rawText}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 10),

@@ -391,7 +391,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     _refreshEvolutionFor(stored);
 
     if (widget.coordinator.settings.autoMarkCaught &&
-        stored.type == ScannerEventType.caught &&
+        stored.type.isAcquisitionEvent &&
         stored.pokemonId != null) {
       unawaited(
         _markPokemonCaughtInDex(
@@ -657,7 +657,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
       allPokemon: dexProv.allPokemon,
       onEventUpdated: (updated) {
         setState(() => _events[index] = updated);
-        if (updated.type == ScannerEventType.caught &&
+        if (updated.type.isAcquisitionEvent &&
             updated.pokemonId != null) {
           unawaited(
             _markPokemonCaughtInDex(

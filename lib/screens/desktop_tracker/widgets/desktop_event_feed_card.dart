@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../i18n/strings.g.dart';
 import '../../../models/user_dex.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
+import '../../../services/scanner_core/models/scanner_event_presentation.dart';
 
 /// Right-column live event feed displaying detected Pokémon catches,
 /// encounters, evolutions, and quick edit / add-to-dex actions.
@@ -309,68 +309,6 @@ class DesktopEventFeedCard extends StatelessWidget {
   }
 
   Widget _buildEventTypeBadge(ScannerEventType type) {
-    Color bg;
-    Color fg;
-    String label;
-
-    switch (type) {
-      case ScannerEventType.caught:
-        bg = Colors.green.withValues(alpha: 0.15);
-        fg = Colors.green;
-        label = 'FANG';
-        break;
-      case ScannerEventType.encounter:
-        bg = Colors.blue.withValues(alpha: 0.15);
-        fg = Colors.blue;
-        label = 'BEGEGNUNG';
-        break;
-      case ScannerEventType.evolved:
-        bg = Colors.purple.withValues(alpha: 0.15);
-        fg = Colors.purple;
-        label = 'ENTWICKLUNG';
-        break;
-      case ScannerEventType.shinyDetected:
-        bg = Colors.amber.withValues(alpha: 0.2);
-        fg = Colors.amber;
-        label = 'SHINY';
-        break;
-      case ScannerEventType.alphaDetected:
-        bg = Colors.red.withValues(alpha: 0.15);
-        fg = Colors.red;
-        label = 'ALPHA';
-        break;
-      case ScannerEventType.eggHatched:
-        bg = Colors.teal.withValues(alpha: 0.15);
-        fg = Colors.teal;
-        label = t.scanner_event_egg_hatched_badge;
-        break;
-      case ScannerEventType.softReset:
-      case ScannerEventType.customReset:
-        bg = Colors.orange.withValues(alpha: 0.15);
-        fg = Colors.orange;
-        label = 'RESET';
-        break;
-      case ScannerEventType.unknown:
-        bg = Colors.grey.withValues(alpha: 0.15);
-        fg = Colors.grey;
-        label = 'INFO';
-        break;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 9,
-          fontWeight: FontWeight.bold,
-          color: fg,
-        ),
-      ),
-    );
+    return ScannerEventPresentation.badge(type);
   }
 }

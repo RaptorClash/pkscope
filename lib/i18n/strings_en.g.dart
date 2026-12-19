@@ -2162,9 +2162,13 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_correct_event_tooltip => 'Correct Event';
 	@override String get scanner_event_type_caught => 'CATCH';
 	@override String get scanner_event_type_encounter => 'ENCOUNTER';
-	@override String get scanner_event_type_evolved => 'DEVELOPMENT';
-	@override String get scanner_event_type_shiny => 'glänzend';
+	@override String get scanner_event_type_trainer_battle => 'TRAINER BATTLE';
+	@override String get scanner_event_type_gift => 'GIFT';
+	@override String get scanner_event_type_trade => 'TRADE';
+	@override String get scanner_event_type_evolved => 'EVOLUTION';
+	@override String get scanner_event_type_shiny => 'SHINY';
 	@override String get scanner_event_type_alpha => 'ALPHA';
+	@override String get scanner_event_type_reset => 'RESET';
 	@override String get scanner_event_type_info => 'INFO';
 	@override String get scanner_snack_team_ignored => '{name} is ignored as its own team.';
 	@override String get scanner_snack_no_target => 'No target window or desktop selected.';
@@ -4866,9 +4870,13 @@ extension on TranslationsEn {
 			'scanner_correct_event_tooltip' => 'Correct Event',
 			'scanner_event_type_caught' => 'CATCH',
 			'scanner_event_type_encounter' => 'ENCOUNTER',
-			'scanner_event_type_evolved' => 'DEVELOPMENT',
-			'scanner_event_type_shiny' => 'glänzend',
+			'scanner_event_type_trainer_battle' => 'TRAINER BATTLE',
+			'scanner_event_type_gift' => 'GIFT',
+			'scanner_event_type_trade' => 'TRADE',
+			'scanner_event_type_evolved' => 'EVOLUTION',
+			'scanner_event_type_shiny' => 'SHINY',
 			'scanner_event_type_alpha' => 'ALPHA',
+			'scanner_event_type_reset' => 'RESET',
 			'scanner_event_type_info' => 'INFO',
 			'scanner_snack_team_ignored' => '{name} is ignored as its own team.',
 			'scanner_snack_no_target' => 'No target window or desktop selected.',
@@ -5299,12 +5307,12 @@ extension on TranslationsEn {
 			'import_dexes_target_new_folder' => 'New folder "{folder}"',
 			'import_dexes_confirm_btn' => 'Import {count} Dexes',
 			'import_dexes_confirm_single_btn' => 'Import 1 Dex',
+			_ => null,
+		} ?? switch (path) {
 			'import_dexes_success' => '{count} Dex(es) added successfully! Existing Dexes were left unchanged.',
 			'import_dexes_empty_error' => 'No importable Dexes were found in this JSON file.',
 			'backup_add_dexes_title' => 'Import Dex(es) (add)',
 			'backup_add_dexes_sub' => 'Add single or multiple Dexes from a JSON file without overwriting existing data',
-			_ => null,
-		} ?? switch (path) {
 			'backup_export_full_title' => 'Export full backup',
 			'backup_export_full_sub' => 'Saves all Dexes, folders, and Shiny Hunts into a full backup file',
 			'backup_restore_full_title' => 'Restore full backup',

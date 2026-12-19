@@ -11,6 +11,7 @@ import '../../../services/desktop_tracker/desktop_window_source.dart';
 import '../../../services/desktop_tracker/tracker_alert_service.dart';
 import '../../../services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
+import '../../../services/scanner_core/models/scanner_event_presentation.dart';
 import '../controllers/desktop_tracker_dex_controller.dart';
 import 'live_frame_thumbnail.dart';
 
@@ -328,6 +329,15 @@ class DesktopTrackerDialogs {
     );
   }
 
+  static const List<ScannerEventType> _editableEventTypes = [
+    ScannerEventType.caught,
+    ScannerEventType.encounter,
+    ScannerEventType.trainerBattle,
+    ScannerEventType.gift,
+    ScannerEventType.trade,
+    ScannerEventType.evolved,
+  ];
+
   static Future<void> showEventCorrection(
     BuildContext context, {
     required ScannerEvent event,
@@ -335,6 +345,7 @@ class DesktopTrackerDialogs {
     required Future<void> Function({
       required int newPokemonId,
       required String newPokemonName,
+      ScannerEventType? newType,
       required bool isShiny,
       required bool isAlpha,
     }) onCorrect,
@@ -351,6 +362,7 @@ class DesktopTrackerDialogs {
     final allPokemon = dexProvider.allPokemon;
     final pokemonMap = <int, Pokemon>{for (final p in allPokemon) p.id: p};
     String query = '';
+    ScannerEventType typeDraft = event.type;
     bool shinyDraft = event.isShiny;
     bool alphaDraft = event.isAlpha;
 
@@ -484,6 +496,24 @@ class DesktopTrackerDialogs {
                         ),
                       ),
                       const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: _editableEventTypes.map((type) {
+                          final meta = ScannerEventPresentation.of(type);
+                          return ChoiceChip(
+                            avatar: Icon(meta.icon, size: 14, color: meta.color),
+                            label: Text(
+                              ScannerEventPresentation.chipLabel(type),
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                            selected: typeDraft == type,
+                            onSelected: (_) =>
+                                setDialogState(() => typeDraft = type),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 8),
                       Wrap(
                         spacing: 10,
                         runSpacing: 6,
@@ -641,6 +671,7 @@ class DesktopTrackerDialogs {
                                   await onCorrect(
                                     newPokemonId: cand.id,
                                     newPokemonName: cand.name,
+                                    newType: typeDraft,
                                     isShiny: shinyDraft,
                                     isAlpha: alphaDraft,
                                   );
