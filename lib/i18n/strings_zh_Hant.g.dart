@@ -2162,9 +2162,13 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get scanner_correct_event_tooltip => '修正事件';
 	@override String get scanner_event_type_caught => '捕捉';
 	@override String get scanner_event_type_encounter => '遭遇';
+	@override String get scanner_event_type_trainer_battle => '訓練家對戰';
+	@override String get scanner_event_type_gift => '禮物';
+	@override String get scanner_event_type_trade => '交換';
 	@override String get scanner_event_type_evolved => '發展';
 	@override String get scanner_event_type_shiny => '閃亮';
 	@override String get scanner_event_type_alpha => '阿爾法';
+	@override String get scanner_event_type_reset => '重置';
 	@override String get scanner_event_type_info => '資訊';
 	@override String get scanner_snack_team_ignored => '{name} 被視為獨立團隊。';
 	@override String get scanner_snack_no_target => '未選擇目標視窗或桌面。';
@@ -4866,9 +4870,13 @@ extension on TranslationsZhHant {
 			'scanner_correct_event_tooltip' => '修正事件',
 			'scanner_event_type_caught' => '捕捉',
 			'scanner_event_type_encounter' => '遭遇',
+			'scanner_event_type_trainer_battle' => '訓練家對戰',
+			'scanner_event_type_gift' => '禮物',
+			'scanner_event_type_trade' => '交換',
 			'scanner_event_type_evolved' => '發展',
 			'scanner_event_type_shiny' => '閃亮',
 			'scanner_event_type_alpha' => '阿爾法',
+			'scanner_event_type_reset' => '重置',
 			'scanner_event_type_info' => '資訊',
 			'scanner_snack_team_ignored' => '{name} 被視為獨立團隊。',
 			'scanner_snack_no_target' => '未選擇目標視窗或桌面。',
@@ -5299,12 +5307,12 @@ extension on TranslationsZhHant {
 			'import_dexes_target_new_folder' => '新資料夾「{folder}」',
 			'import_dexes_confirm_btn' => '導入 {count} Dexes',
 			'import_dexes_confirm_single_btn' => '導入 Dex 1',
+			_ => null,
+		} ?? switch (path) {
 			'import_dexes_success' => '{count} Dex 已成功添加！現有的 Dex 保持不變。',
 			'import_dexes_empty_error' => '在此 JSON 文件中未找到可導入的 Dexes。',
 			'backup_add_dexes_title' => '導入 Dex（添加）',
 			'backup_add_dexes_sub' => '從 JSON 文件中新增一個或多個 Dex，而不覆蓋現有數據',
-			_ => null,
-		} ?? switch (path) {
 			'backup_export_full_title' => '匯出完整備份',
 			'backup_export_full_sub' => '將所有寶可夢圖鑑、資料夾和閃光捕捉作為完整的備份檔案保存',
 			'backup_restore_full_title' => '恢復完整備份',

@@ -40,15 +40,16 @@ class DesktopTrackerDexController {
     return '#$pokemonId';
   }
 
-  /// Annotates an incoming caught [event] with `autoAddedCaught`, `autoAddedShiny`,
-  /// and `autoAddedAlpha` flags relative to [targetDex] when [autoMarkCaught] is enabled.
+  /// Annotates an incoming acquisition [event] (`caught`, `gift`, `trade`) with
+  /// `autoAddedCaught`, `autoAddedShiny`, and `autoAddedAlpha` flags relative to
+  /// [targetDex] when [autoMarkCaught] is enabled.
   static ScannerEvent prepareIncomingEvent(
     ScannerEvent event, {
     required UserDex? targetDex,
     required bool autoMarkCaught,
   }) {
     if (!autoMarkCaught ||
-        event.type != ScannerEventType.caught ||
+        !event.type.isAcquisitionEvent ||
         event.pokemonId == null ||
         targetDex == null) {
       return event;
@@ -59,6 +60,40 @@ class DesktopTrackerDexController {
       autoAddedShiny: event.isShiny && !targetDex.shinyIds.contains(idStr),
       autoAddedAlpha: event.isAlpha && !targetDex.alphaIds.contains(idStr),
     );
+  }
+
+  /// Inserts [incoming] at the head of [events], or upgrades a matching recent
+  /// wild [ScannerEventType.encounter] entry in-place when a delayed Zone A
+  /// [ScannerEventType.trainerBattle] frame arrives for the same species/slot.
+  /// Returns `true` when an existing entry was upgraded in-place.
+  static bool insertOrUpgradeFeedEvent(
+    List<ScannerEvent> events,
+    ScannerEvent incoming, {
+    int maxEntries = 50,
+    Duration upgradeWindow = const Duration(seconds: 10),
+  }) {
+    if (incoming.type == ScannerEventType.trainerBattle &&
+        incoming.pokemonId != null) {
+      for (int i = 0; i < events.length; i++) {
+        final existing = events[i];
+        if (existing.type == ScannerEventType.encounter &&
+            existing.pokemonId == incoming.pokemonId &&
+            existing.instanceIndex == incoming.instanceIndex &&
+            incoming.timestamp.difference(existing.timestamp).abs() <=
+                upgradeWindow) {
+          events[i] = incoming.copyWith(
+            isShiny: existing.isShiny || incoming.isShiny,
+            isAlpha: existing.isAlpha || incoming.isAlpha,
+          );
+          return true;
+        }
+      }
+    }
+    events.insert(0, incoming);
+    if (events.length > maxEntries) {
+      events.removeLast();
+    }
+    return false;
   }
 
   /// Persists caught/shiny/alpha flags for [pokemonId] in [targetDex].
@@ -114,7 +149,7 @@ class DesktopTrackerDexController {
     for (int i = 0; i < events.length; i++) {
       if (i == excludeIndex) continue;
       final ev = events[i];
-      if (ev.type != ScannerEventType.caught || ev.pokemonId != pokemonId) {
+      if (!ev.type.isAcquisitionEvent || ev.pokemonId != pokemonId) {
         continue;
       }
       if (requireShiny && !ev.isShiny) continue;
@@ -134,12 +169,16 @@ class DesktopTrackerDexController {
     required DexProvider dexProvider,
     required UserDex? targetDex,
     required bool autoMarkCaught,
+    ScannerEventType? newType,
     bool? isShiny,
     bool? isAlpha,
   }) async {
     final oldEvent = events[index];
+    final nextType = newType ?? oldEvent.type;
     final nextShiny = isShiny ?? oldEvent.isShiny;
     final nextAlpha = isAlpha ?? oldEvent.isAlpha;
+    final wasAcquisition = oldEvent.type.isAcquisitionEvent;
+    final isNowAcquisition = nextType.isAcquisitionEvent;
 
     bool addedCaught = false;
     bool addedShiny = false;
@@ -150,18 +189,18 @@ class DesktopTrackerDexController {
     bool dexMutated = false;
     final oldId = oldEvent.pokemonId;
 
-    if (targetDex != null && oldEvent.type == ScannerEventType.caught) {
-      if (oldId != null) {
+    if (targetDex != null) {
+      if (wasAcquisition && oldId != null) {
         final oldIdStr = oldId.toString();
-        final changingSpecies = oldId != newPokemonId;
+        final leavingSpeciesOrType = !isNowAcquisition || oldId != newPokemonId;
         removeCaught = oldEvent.autoAddedCaught &&
-            changingSpecies &&
+            leavingSpeciesOrType &&
             !hasOtherCaughtEvent(events, index, oldId);
         removeShiny = oldEvent.autoAddedShiny &&
-            (changingSpecies || !nextShiny) &&
+            (leavingSpeciesOrType || !nextShiny) &&
             !hasOtherCaughtEvent(events, index, oldId, requireShiny: true);
         removeAlpha = oldEvent.autoAddedAlpha &&
-            (changingSpecies || !nextAlpha) &&
+            (leavingSpeciesOrType || !nextAlpha) &&
             !hasOtherCaughtEvent(events, index, oldId, requireAlpha: true);
 
         if (removeCaught && targetDex.caughtIds.remove(oldIdStr)) {
@@ -175,16 +214,16 @@ class DesktopTrackerDexController {
         }
       }
 
-      if (autoMarkCaught) {
+      if (autoMarkCaught && isNowAcquisition) {
         final newIdStr = newPokemonId.toString();
-        final sameId = oldId == newPokemonId;
-        addedCaught = (sameId && oldEvent.autoAddedCaught) ||
+        final sameIdAndWasAcq = wasAcquisition && oldId == newPokemonId;
+        addedCaught = (sameIdAndWasAcq && oldEvent.autoAddedCaught) ||
             !targetDex.caughtIds.contains(newIdStr);
         addedShiny = nextShiny &&
-            ((sameId && oldEvent.autoAddedShiny) ||
+            ((sameIdAndWasAcq && oldEvent.autoAddedShiny) ||
                 !targetDex.shinyIds.contains(newIdStr));
         addedAlpha = nextAlpha &&
-            ((sameId && oldEvent.autoAddedAlpha) ||
+            ((sameIdAndWasAcq && oldEvent.autoAddedAlpha) ||
                 !targetDex.alphaIds.contains(newIdStr));
 
         if (!targetDex.caughtIds.contains(newIdStr)) {
@@ -203,6 +242,7 @@ class DesktopTrackerDexController {
     }
 
     final updated = oldEvent.copyWith(
+      type: nextType,
       pokemonId: newPokemonId,
       matchedName: newPokemonName,
       isShiny: nextShiny,
@@ -225,7 +265,7 @@ class DesktopTrackerDexController {
           );
         } catch (_) {}
       }
-      if (autoMarkCaught) {
+      if (autoMarkCaught && isNowAcquisition) {
         try {
           await DatabaseService.instance.savePokemonStatus(
             targetDex.id,
@@ -254,7 +294,7 @@ class DesktopTrackerDexController {
     final oldEvent = events[index];
 
     if (targetDex != null &&
-        oldEvent.type == ScannerEventType.caught &&
+        oldEvent.type.isAcquisitionEvent &&
         oldEvent.pokemonId != null) {
       final oldId = oldEvent.pokemonId!;
       final oldIdStr = oldId.toString();

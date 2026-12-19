@@ -2162,9 +2162,13 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_correct_event_tooltip => 'Correggi evento';
 	@override String get scanner_event_type_caught => 'ZANNO';
 	@override String get scanner_event_type_encounter => 'INCONTRO';
+	@override String get scanner_event_type_trainer_battle => 'ALLENATORE';
+	@override String get scanner_event_type_gift => 'DONO';
+	@override String get scanner_event_type_trade => 'SCAMBIO';
 	@override String get scanner_event_type_evolved => 'SVILUPPO';
 	@override String get scanner_event_type_shiny => 'LUCCICANTE';
 	@override String get scanner_event_type_alpha => 'ALPHA';
+	@override String get scanner_event_type_reset => 'RESET';
 	@override String get scanner_event_type_info => 'INFORMAZIONI';
 	@override String get scanner_snack_team_ignored => '{name} viene ignorato come squadra separata.';
 	@override String get scanner_snack_no_target => 'Nessuna finestra di destinazione o desktop selezionata.';
@@ -4866,9 +4870,13 @@ extension on TranslationsIt {
 			'scanner_correct_event_tooltip' => 'Correggi evento',
 			'scanner_event_type_caught' => 'ZANNO',
 			'scanner_event_type_encounter' => 'INCONTRO',
+			'scanner_event_type_trainer_battle' => 'ALLENATORE',
+			'scanner_event_type_gift' => 'DONO',
+			'scanner_event_type_trade' => 'SCAMBIO',
 			'scanner_event_type_evolved' => 'SVILUPPO',
 			'scanner_event_type_shiny' => 'LUCCICANTE',
 			'scanner_event_type_alpha' => 'ALPHA',
+			'scanner_event_type_reset' => 'RESET',
 			'scanner_event_type_info' => 'INFORMAZIONI',
 			'scanner_snack_team_ignored' => '{name} viene ignorato come squadra separata.',
 			'scanner_snack_no_target' => 'Nessuna finestra di destinazione o desktop selezionata.',
@@ -5299,12 +5307,12 @@ extension on TranslationsIt {
 			'import_dexes_target_new_folder' => 'Nuova cartella „{folder}“',
 			'import_dexes_confirm_btn' => 'Importa Dexes di {count}',
 			'import_dexes_confirm_single_btn' => 'Importare 1 Dex',
+			_ => null,
+		} ?? switch (path) {
 			'import_dexes_success' => '{count} Dex(es) aggiunto con successo! I Dex esistenti sono rimasti invariati.',
 			'import_dexes_empty_error' => 'In questo file JSON non sono stati trovati Dex importabili.',
 			'backup_add_dexes_title' => 'Importare (aggiungere) Dex(es)',
 			'backup_add_dexes_sub' => 'Aggiungere uno o più Dex da un file JSON senza sovrascrivere i dati esistenti',
-			_ => null,
-		} ?? switch (path) {
 			'backup_export_full_title' => 'Esportare il backup completo',
 			'backup_export_full_sub' => 'Salva tutti i Dex, le cartelle e le Shiny Hunters come file di backup completo',
 			'backup_restore_full_title' => 'Ripristina backup completo',

@@ -561,5 +561,56 @@ void main() {
       expect(liveDex.customBoxes.first.title, equals('Test 1'));
       expect(liveDex.customBoxes.first.pokemonIds.last, equals('T2_OnlyOne'));
     });
+
+    testWidgets('4.4: BoxContentEditScreen assigns strictly unique deterministic keys without hash collisions', (tester) async {
+      final ids30 = List.generate(30, (i) => 'M_${i + 1}');
+      final box1 = createTestCustomBox(title: 'Test 1', pokemonIds: ids30, columns: 5, rows: 6);
+      final liveDex = createTestUserDex(
+        id: 'dex_unique_keys',
+        title: 'Unique Keys Test',
+        customBoxes: [box1],
+      );
+
+      final allEntries = <DexDisplayEntry>[
+        createTestEntry(
+          pokemon: createTestPokemon(id: 1, nameEn: 'Bulbasaur'),
+          uniqueId: 'M_1',
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BoxContentEditScreen(
+            dex: liveDex,
+            boxIndex: 0,
+            allAvailableEntries: allEntries,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      List<String> collectKeyValues() {
+        final tiles = tester.widgetList<ListTile>(find.byType(ListTile)).toList();
+        expect(tiles, isNotEmpty);
+        final values = <String>[];
+        for (final tile in tiles) {
+          expect(tile.key, isA<ValueKey<String>>());
+          final val = (tile.key! as ValueKey<String>).value;
+          expect(val, startsWith('slot_'));
+          values.add(val);
+        }
+        return values;
+      }
+
+      final initialKeys = collectKeyValues();
+      expect(initialKeys.toSet().length, equals(initialKeys.length));
+
+      await tester.tap(find.byIcon(Icons.clear).first);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final updatedKeys = collectKeyValues();
+      expect(updatedKeys.toSet().length, equals(updatedKeys.length));
+    });
   });
 }

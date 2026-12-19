@@ -2162,9 +2162,13 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_correct_event_tooltip => 'Gebeurtenis corrigeren';
 	@override String get scanner_event_type_caught => 'VANG';
 	@override String get scanner_event_type_encounter => 'ONTMOETING';
+	@override String get scanner_event_type_trainer_battle => 'TRAINERGEVECHT';
+	@override String get scanner_event_type_gift => 'CADEAU';
+	@override String get scanner_event_type_trade => 'RUIL';
 	@override String get scanner_event_type_evolved => 'ONTWIKKELING';
 	@override String get scanner_event_type_shiny => 'GLANZEND';
 	@override String get scanner_event_type_alpha => 'ALFA';
+	@override String get scanner_event_type_reset => 'RESET';
 	@override String get scanner_event_type_info => 'INFORMATIE';
 	@override String get scanner_snack_team_ignored => '{name} wordt als een eigen team genegeerd.';
 	@override String get scanner_snack_no_target => 'Geen doelvenster of bureaublad geselecteerd.';
@@ -4866,9 +4870,13 @@ extension on TranslationsNl {
 			'scanner_correct_event_tooltip' => 'Gebeurtenis corrigeren',
 			'scanner_event_type_caught' => 'VANG',
 			'scanner_event_type_encounter' => 'ONTMOETING',
+			'scanner_event_type_trainer_battle' => 'TRAINERGEVECHT',
+			'scanner_event_type_gift' => 'CADEAU',
+			'scanner_event_type_trade' => 'RUIL',
 			'scanner_event_type_evolved' => 'ONTWIKKELING',
 			'scanner_event_type_shiny' => 'GLANZEND',
 			'scanner_event_type_alpha' => 'ALFA',
+			'scanner_event_type_reset' => 'RESET',
 			'scanner_event_type_info' => 'INFORMATIE',
 			'scanner_snack_team_ignored' => '{name} wordt als een eigen team genegeerd.',
 			'scanner_snack_no_target' => 'Geen doelvenster of bureaublad geselecteerd.',
@@ -5299,12 +5307,12 @@ extension on TranslationsNl {
 			'import_dexes_target_new_folder' => 'Nieuwe map „{folder}“',
 			'import_dexes_confirm_btn' => '{count} Dexes importeren',
 			'import_dexes_confirm_single_btn' => '1 Dex importeren',
+			_ => null,
+		} ?? switch (path) {
 			'import_dexes_success' => '{count} Dex(es) succesvol toegevoegd! Bestaande Dexes bleven ongewijzigd.',
 			'import_dexes_empty_error' => 'Er zijn geen importeerbare dexes gevonden in dit JSON-bestand.',
 			'backup_add_dexes_title' => 'Dex(es) importeren (toevoegen)',
 			'backup_add_dexes_sub' => 'Één of meerdere dexes uit een JSON-bestand toevoegen, zonder bestaande gegevens te overschrijven',
-			_ => null,
-		} ?? switch (path) {
 			'backup_export_full_title' => 'Volledige back-up exporteren',
 			'backup_export_full_sub' => 'Slaat alle Dexes, mappen en Shiny Hunts op als volledige back-upbestand',
 			'backup_restore_full_title' => 'Volledige back-up herstellen',

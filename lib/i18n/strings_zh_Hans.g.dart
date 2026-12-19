@@ -2162,9 +2162,13 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get scanner_correct_event_tooltip => '修正事件';
 	@override String get scanner_event_type_caught => '方';
 	@override String get scanner_event_type_encounter => '遇见';
+	@override String get scanner_event_type_trainer_battle => '训练家对战';
+	@override String get scanner_event_type_gift => '礼物';
+	@override String get scanner_event_type_trade => '交换';
 	@override String get scanner_event_type_evolved => '发展';
 	@override String get scanner_event_type_shiny => '闪亮';
 	@override String get scanner_event_type_alpha => '阿尔法';
+	@override String get scanner_event_type_reset => '重置';
 	@override String get scanner_event_type_info => '信息';
 	@override String get scanner_snack_team_ignored => '{name} 被忽视为独立团队。';
 	@override String get scanner_snack_no_target => '未选择目标窗口或桌面。';
@@ -4866,9 +4870,13 @@ extension on TranslationsZhHans {
 			'scanner_correct_event_tooltip' => '修正事件',
 			'scanner_event_type_caught' => '方',
 			'scanner_event_type_encounter' => '遇见',
+			'scanner_event_type_trainer_battle' => '训练家对战',
+			'scanner_event_type_gift' => '礼物',
+			'scanner_event_type_trade' => '交换',
 			'scanner_event_type_evolved' => '发展',
 			'scanner_event_type_shiny' => '闪亮',
 			'scanner_event_type_alpha' => '阿尔法',
+			'scanner_event_type_reset' => '重置',
 			'scanner_event_type_info' => '信息',
 			'scanner_snack_team_ignored' => '{name} 被忽视为独立团队。',
 			'scanner_snack_no_target' => '未选择目标窗口或桌面。',
@@ -5299,12 +5307,12 @@ extension on TranslationsZhHans {
 			'import_dexes_target_new_folder' => '新建文件夹 „{folder}“',
 			'import_dexes_confirm_btn' => '{count} 导入图鉴',
 			'import_dexes_confirm_single_btn' => '导入1个Dex',
+			_ => null,
+		} ?? switch (path) {
 			'import_dexes_success' => '{count} 个图鉴已成功添加！现有图鉴保持不变。',
 			'import_dexes_empty_error' => '在此 JSON 文件中未找到可导入的 Dex。',
 			'backup_add_dexes_title' => '导入（添加）Dex（交易所）',
 			'backup_add_dexes_sub' => '从JSON文件中添加一个或多个Dex，而不覆盖现有数据',
-			_ => null,
-		} ?? switch (path) {
 			'backup_export_full_title' => '导出完整备份',
 			'backup_export_full_sub' => '将所有图鉴、文件夹和闪光猎捕作为完整备份文件保存',
 			'backup_restore_full_title' => '恢复完整备份',

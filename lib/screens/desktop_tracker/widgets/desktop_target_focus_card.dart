@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../models/user_dex.dart';
 import '../../../services/desktop_tracker/evolution_chain_helper.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
+import '../../../services/scanner_core/models/scanner_event_presentation.dart';
 import '../../../utils/dex_logic_helper.dart';
 
 /// Displays the currently focused single or multi-encounter Pokémon card with
@@ -83,7 +84,7 @@ class DesktopTargetFocusCard extends StatelessWidget {
                     letterSpacing: 0.5,
                   ),
                 ),
-                if (isMultiEncounter)
+                if (isMultiEncounter) ...[
                   Container(
                     key: const Key('badge_multi_encounter'),
                     padding: const EdgeInsets.symmetric(
@@ -102,17 +103,20 @@ class DesktopTargetFocusCard extends StatelessWidget {
                         color: Colors.cyanAccent,
                       ),
                     ),
-                  )
-                else if (singleEvent != null)
-                  Text(
-                    singleEvent.type.name.toUpperCase(),
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: singleEvent.type == ScannerEventType.caught
-                          ? Colors.green
-                          : Colors.blue,
+                  ),
+                  if (focusEvents.any(
+                    (e) => e.type == ScannerEventType.trainerBattle,
+                  ))
+                    ScannerEventPresentation.badge(
+                      ScannerEventType.trainerBattle,
+                      showIcon: true,
+                      fontSize: 9.5,
                     ),
+                ] else if (singleEvent != null)
+                  ScannerEventPresentation.badge(
+                    singleEvent.type,
+                    showIcon: true,
+                    fontSize: 10,
                   ),
               ],
             ),

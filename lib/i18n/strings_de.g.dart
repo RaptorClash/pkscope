@@ -6411,6 +6411,15 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'BEGEGNUNG'
 	String get scanner_event_type_encounter => 'BEGEGNUNG';
 
+	/// de: 'TRAINER-KAMPF'
+	String get scanner_event_type_trainer_battle => 'TRAINER-KAMPF';
+
+	/// de: 'GESCHENK'
+	String get scanner_event_type_gift => 'GESCHENK';
+
+	/// de: 'TAUSCH'
+	String get scanner_event_type_trade => 'TAUSCH';
+
 	/// de: 'ENTWICKLUNG'
 	String get scanner_event_type_evolved => 'ENTWICKLUNG';
 
@@ -6419,6 +6428,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'ALPHA'
 	String get scanner_event_type_alpha => 'ALPHA';
+
+	/// de: 'RESET'
+	String get scanner_event_type_reset => 'RESET';
 
 	/// de: 'INFO'
 	String get scanner_event_type_info => 'INFO';
@@ -10221,9 +10233,13 @@ extension on Translations {
 			'scanner_correct_event_tooltip' => 'Ereignis korrigieren',
 			'scanner_event_type_caught' => 'FANG',
 			'scanner_event_type_encounter' => 'BEGEGNUNG',
+			'scanner_event_type_trainer_battle' => 'TRAINER-KAMPF',
+			'scanner_event_type_gift' => 'GESCHENK',
+			'scanner_event_type_trade' => 'TAUSCH',
 			'scanner_event_type_evolved' => 'ENTWICKLUNG',
 			'scanner_event_type_shiny' => 'SHINY',
 			'scanner_event_type_alpha' => 'ALPHA',
+			'scanner_event_type_reset' => 'RESET',
 			'scanner_event_type_info' => 'INFO',
 			'scanner_snack_team_ignored' => '{name} wird als eigenes Team ignoriert.',
 			'scanner_snack_no_target' => 'Kein Zielfenster oder Desktop ausgewählt.',
@@ -10654,12 +10670,12 @@ extension on Translations {
 			'import_dexes_target_new_folder' => 'Neuer Ordner „{folder}“',
 			'import_dexes_confirm_btn' => '{count} Dexes importieren',
 			'import_dexes_confirm_single_btn' => '1 Dex importieren',
+			_ => null,
+		} ?? switch (path) {
 			'import_dexes_success' => '{count} Dex(es) erfolgreich hinzugefügt! Bestehende Dexes blieben unverändert.',
 			'import_dexes_empty_error' => 'In dieser JSON-Datei wurden keine importierbaren Dexes gefunden.',
 			'backup_add_dexes_title' => 'Dex(es) importieren (hinzufügen)',
 			'backup_add_dexes_sub' => 'Einzelne oder mehrere Dexes aus einer JSON-Datei ergänzen, ohne bestehende Daten zu überschreiben',
-			_ => null,
-		} ?? switch (path) {
 			'backup_export_full_title' => 'Vollständiges Backup exportieren',
 			'backup_export_full_sub' => 'Sichert alle Dexes, Ordner und Shiny Hunts als komplette Backup-Datei',
 			'backup_restore_full_title' => 'Vollständiges Backup wiederherstellen',

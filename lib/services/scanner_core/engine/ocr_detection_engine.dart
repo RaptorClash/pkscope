@@ -413,6 +413,353 @@ class OcrDetectionEngine {
     ),
   ];
 
+  static final RegExp _trainerChallengeCuePattern = RegExp(
+    r'(?:möchte\s+kämpfen|fordert\s+dich\b[\s\S]*\bheraus|wants\s+to\s+battle|challenges\s+you|veut\s+se\s+battre|vous\s+défie|quiere\s+luchar|te\s+desafía|vuole\s+lottare|ti\s+sfida|勝負をしかけてきた|승부를\s*걸어왔다|发起了挑战|發起了挑戰)',
+    caseSensitive: false,
+  );
+
+  // Double/Multi Trainer Send-Out Patterns across all 9 franchise languages
+  static final List<({RegExp regex, String lang})> _multiTrainerSendOutPatterns = [
+    (
+      regex: RegExp(
+        r'(?:^|[\n.!！]\s*)(?!\s*(?:du|ihr)\b)[^\n\r!！]+?\s+schick(?:t|en)\s+([^\n\r!！]+?)\s+und\s+([^\n\r!！]+?)(?:\s+in\s+den\s+kampf)?(?:[!！]|(?<!\b(?:Mr|Ms|Jr|St|Dr|M))\.(?=\s|$)|$)',
+        caseSensitive: false,
+      ),
+      lang: 'de',
+    ),
+    (
+      regex: RegExp(
+        r'(?:^|[\n.!！]\s*)(?!\s*you\b)[^\n\r!！]+?\s+(?:sent|sends)\s+out\s+([^\n\r!！]+?)\s+and\s+([^\n\r!！]+?)(?:[!！]|(?<!\b(?:Mr|Ms|Jr|St|Dr|M))\.(?=\s|$)|$)',
+        caseSensitive: false,
+      ),
+      lang: 'en',
+    ),
+    (
+      regex: RegExp(
+        r'(?:^|[\n.!！]\s*)(?!\s*(?:tu|vous)\b)[^\n\r!！]+?\s+(?:envoie|envoient|va\s+envoyer)\s+([^\n\r!！]+?)\s+et\s+([^\n\r!！]+?)(?:\s*(?:[!！]|(?<!\b(?:Mr|Ms|Jr|St|Dr|M))\.(?=\s|$)|$))',
+        caseSensitive: false,
+      ),
+      lang: 'fr',
+    ),
+    (
+      regex: RegExp(
+        r'(?:^|[\n.!！]\s*)¡?(?!\s*(?:tú|vosotros)\b)[^\n\r!！]+?\s+(?:sacó|envió|sacan|va\s+a\s+sacar)\s+a\s+([^\n\r!！]+?)\s+y\s+(?:a\s+)?([^\n\r!！]+?)(?:[!！]|(?<!\b(?:Mr|Ms|Jr|St|Dr|M))\.(?=\s|$)|$)',
+        caseSensitive: false,
+      ),
+      lang: 'es',
+    ),
+    (
+      regex: RegExp(
+        r'(?:^|[\n.!！]\s*)(?!\s*(?:tu|voi)\b)[^\n\r!！]+?\s+(?:manda|mandano|sta\s+per\s+mandare)\s+in\s+campo\s+([^\n\r!！]+?)\s+e\s+([^\n\r!！]+?)(?:[!！]|(?<!\b(?:Mr|Ms|Jr|St|Dr|M))\.(?=\s|$)|$)',
+        caseSensitive: false,
+      ),
+      lang: 'it',
+    ),
+    (
+      regex: RegExp(
+        r'[^\n\r!！]+?は\s*([^\n\r!！]+?)と\s*([^\n\r!！]+?)を\s*(?:くりだした|繰り出した|くりだそうとしている)(?:[!！。.]|$)',
+      ),
+      lang: 'ja',
+    ),
+    (
+      regex: RegExp(
+        r'[^\n\r!！]+?(?:은|는)\s*([^\n\r!！]+?)(?:과|와)\s*([^\n\r!！]+?)(?:을\(를\)|을|를)\s*내보(?:냈다|내려)(?:[!！。.]|$)',
+      ),
+      lang: 'ko',
+    ),
+    (
+      regex: RegExp(
+        r'[^\n\r!！]+?(?:派出了|即将派出)\s*([^\n\r!！]+?)(?:和|与)\s*([^\n\r!！]+?)(?:[!！。.]|$)',
+      ),
+      lang: 'zh-Hans',
+    ),
+    (
+      regex: RegExp(
+        r'[^\n\r!！]+?(?:派出了|即將派出)\s*([^\n\r!！]+?)(?:和|與)\s*([^\n\r!！]+?)(?:[!！。.]|$)',
+      ),
+      lang: 'zh-Hant',
+    ),
+  ];
+
+  // Single Trainer Send-Out Patterns across all 9 franchise languages
+  static final List<({RegExp regex, String lang})> _trainerSendOutPatterns = [
+    (
+      regex: RegExp(
+        r'(?:^|[\n.!！]\s*)(?!\s*(?:du|ihr)\b)[^\n\r!！]+?\s+schick(?:t|en)\s+([^\n\r!！]+?)(?:\s+in\s+den\s+kampf)?(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'de',
+    ),
+    (
+      regex: RegExp(
+        r'(?:^|[\n.!！]\s*)(?!\s*(?:du|ihr)\b)[^\n\r!！]+?\s+(?:möchte|will)\s+([^\n\r!！]+?)\s+einsetzen(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'de',
+    ),
+    (
+      regex: RegExp(
+        r'(?:^|[\n.!！]\s*)(?!\s*you\b)[^\n\r!！]+?\s+(?:sent|sends)\s+out\s+([^\n\r!！]+?)(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'en',
+    ),
+    (
+      regex: RegExp(
+        r'(?:^|[\n.!！]\s*)(?!\s*you\b)[^\n\r!！]+?\s+is\s+about\s+to\s+(?:send\s+in|use)\s+([^\n\r!！]+?)(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'en',
+    ),
+    (
+      regex: RegExp(
+        r'(?:^|[\n.!！]\s*)(?!\s*(?:tu|vous)\b)[^\n\r!！]+?\s+(?:envoie|envoient|va\s+envoyer)\s+([^\n\r!！]+?)(?:\s*[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'fr',
+    ),
+    (
+      regex: RegExp(
+        r'(?:^|[\n.!！]\s*)¡?(?!\s*(?:tú|vosotros)\b)[^\n\r!！]+?\s+(?:sacó|envió|va\s+a\s+sacar)\s+a\s+([^\n\r!！]+?)(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'es',
+    ),
+    (
+      regex: RegExp(
+        r'(?:^|[\n.!！]\s*)(?!\s*(?:tu|voi)\b)[^\n\r!！]+?\s+(?:manda|sta\s+per\s+mandare)\s+in\s+campo\s+([^\n\r!！]+?)(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'it',
+    ),
+    (
+      regex: RegExp(
+        r'[^\n\r!！]+?は\s*([^\n\r!！]+?)を\s*(?:くりだした|繰り出した|くりだそうとしている)(?:[!！。.]|$)',
+      ),
+      lang: 'ja',
+    ),
+    (
+      regex: RegExp(
+        r'[^\n\r!！]+?(?:은|는)\s*([^\n\r!！]+?)(?:을\(를\)|을|를)\s*내보(?:냈다|내려)(?:[!！。.]|$)',
+      ),
+      lang: 'ko',
+    ),
+    (
+      regex: RegExp(
+        r'[^\n\r!！]+?(?:派出了|即将派出)\s*([^\n\r!！]+?)(?:[!！。.]|$)',
+      ),
+      lang: 'zh-Hans',
+    ),
+    (
+      regex: RegExp(
+        r'[^\n\r!！]+?(?:派出了|即將派出)\s*([^\n\r!！]+?)(?:[!！。.]|$)',
+      ),
+      lang: 'zh-Hant',
+    ),
+  ];
+
+  // Trade Patterns across all 9 franchise languages (checked BEFORE gift)
+  static final List<({RegExp regex, String lang})> _tradePatterns = [
+    (
+      regex: RegExp(
+        r'Kümmere\s+dich\s+gut\s+um\s+([^\n\r!！]+?)(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'de',
+    ),
+    (
+      regex: RegExp(
+        r'Im\s+Tausch(?:\s+gegen\s+[^\n\r!！]+?)?\s+(?:erhältst|bekommst)\s+du\s+(?:ein\s+|eine\s+)?([^\n\r!！]+?)(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'de',
+    ),
+    (
+      regex: RegExp(
+        r'([^\n\r!！]+?)\s+wurde(?:\s+gegen\s+[^\n\r!！]+?)?\s+getauscht(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'de',
+    ),
+    (
+      regex: RegExp(
+        r'Take\s+good\s+care\s+of\s+([^\n\r!！]+?)(?:[!！]|(?<!\b(?:Mr|Ms|Jr|St|Dr|M))\.(?=\s|$)|$)',
+        caseSensitive: false,
+      ),
+      lang: 'en',
+    ),
+    (
+      regex: RegExp(
+        r'(?:Received|Obtained)\s+(?:an?\s+)?([^\n\r!！]+?)\s+in\s+a\s+trade(?:[!！]|(?<!\b(?:Mr|Ms|Jr|St|Dr|M))\.(?=\s|$)|$)',
+        caseSensitive: false,
+      ),
+      lang: 'en',
+    ),
+    (
+      regex: RegExp(
+        r'traded\s+[^\n\r!！]+?\s+for\s+(?:an?\s+)?([^\n\r!！]+?)(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'en',
+    ),
+    (
+      regex: RegExp(
+        r'([^\n\r!！]+?)\s+was\s+traded(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'en',
+    ),
+    (
+      regex: RegExp(
+        r'Prends\s+bien\s+soin\s+de\s+([^\n\r!！]+?)(?:\s*[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'fr',
+    ),
+    (
+      regex: RegExp(
+        r'([^\n\r!！]+?)\s+a\s+été\s+échangé(?:e)?(?:\s*[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'fr',
+    ),
+    (
+      regex: RegExp(
+        r'¡?Cuida\s+bien\s+de\s+([^\n\r!！]+?)(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'es',
+    ),
+    (
+      regex: RegExp(
+        r'¡?([^\n\r!！]+?)\s+ha\s+sido\s+intercambiado(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'es',
+    ),
+    (
+      regex: RegExp(
+        r'Prenditi\s+cura\s+di\s+([^\n\r!！]+?)(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'it',
+    ),
+    (
+      regex: RegExp(
+        r'([^\n\r!！]+?)\s+è\s+stato\s+scambiato(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'it',
+    ),
+    (
+      regex: RegExp(
+        r'([^\n\r!！]+?)を\s*かわいがってあげてね(?:[!！。.]|$)',
+      ),
+      lang: 'ja',
+    ),
+    (
+      regex: RegExp(
+        r'([^\n\r!！]+?)が\s*やってきた(?:[!！。.]|$)',
+      ),
+      lang: 'ja',
+    ),
+    (
+      regex: RegExp(
+        r'([^\n\r!！]+?)(?:을\(를\)|을|를)\s*잘\s*부탁해(?:[!！。.]|$)',
+      ),
+      lang: 'ko',
+    ),
+    (
+      regex: RegExp(
+        r'请好好照顾\s*([^\n\r!！]+?)(?:[!！。.]|$)',
+      ),
+      lang: 'zh-Hans',
+    ),
+    (
+      regex: RegExp(
+        r'請好好照顧\s*([^\n\r!！]+?)(?:[!！。.]|$)',
+      ),
+      lang: 'zh-Hant',
+    ),
+  ];
+
+  // Gift / Received Patterns across all 9 franchise languages
+  static final List<({RegExp regex, String lang})> _giftPatterns = [
+    (
+      regex: RegExp(
+        r'(?:Du\s+hast|Ihr\s+habt)\s+(?:ein\s+|eine\s+)?([^\n\r!！]+?)\s+erhalten(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'de',
+    ),
+    (
+      regex: RegExp(
+        r'[^\n\r!！]+?\s+(?:erhält|bekommt)\s+(?:ein\s+|eine\s+)?([^\n\r!！]+?)(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'de',
+    ),
+    (
+      regex: RegExp(
+        r'(?:Ein\s+|Eine\s+)?([^\n\r!！]+?)\s+wurde\s+erhalten(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'de',
+    ),
+    (
+      regex: RegExp(
+        r'(?:You|[^\n\r!！]+?)\s+(?:received|obtained)\s+(?:an?\s+)?([^\n\r!！]+?)(?:[!！]|(?<!\b(?:Mr|Ms|Jr|St|Dr|M))\.(?=\s|$)|$)',
+        caseSensitive: false,
+      ),
+      lang: 'en',
+    ),
+    (
+      regex: RegExp(
+        r'(?:Vous\s+avez\s+reçu|Tu\s+as\s+reçu|[^\n\r!！]+?\s+(?:reçoit|recevez|a\s+reçu))\s+(?:un\s+|une\s+)?([^\n\r!！]+?)(?:\s*[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'fr',
+    ),
+    (
+      regex: RegExp(
+        r'¡?(?:Has\s+recibido|[^\n\r!！]+?\s+recibió)\s+(?:a\s+|un\s+|una\s+)?([^\n\r!！]+?)(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'es',
+    ),
+    (
+      regex: RegExp(
+        r'(?:Hai\s+ricevuto|[^\n\r!！]+?\s+riceve)\s+(?:un\s+|una\s+)?([^\n\r!！]+?)(?:[!！.]|$)',
+        caseSensitive: false,
+      ),
+      lang: 'it',
+    ),
+    (
+      regex: RegExp(
+        r'([^\n\r!！]+?)を\s*(?:もらった|手に入れた)(?:[!！。.]|$)',
+      ),
+      lang: 'ja',
+    ),
+    (
+      regex: RegExp(
+        r'([^\n\r!！]+?)(?:을\(를\)|을|를)\s*받았다(?:[!！。.]|$)',
+      ),
+      lang: 'ko',
+    ),
+    (
+      regex: RegExp(
+        r'(?:获得了|得到了)\s*([^\n\r!！]+?)(?:[!！。.]|$)',
+      ),
+      lang: 'zh-Hans',
+    ),
+    (
+      regex: RegExp(
+        r'(?:獲得了|得到了)\s*([^\n\r!！]+?)(?:[!！。.]|$)',
+      ),
+      lang: 'zh-Hant',
+    ),
+  ];
+
   // Encounter Patterns: returns (pokemonName, lang)
   static final List<({RegExp regex, String lang})> _encounterPatterns = [
     // German
@@ -630,6 +977,14 @@ class OcrDetectionEngine {
       }
     }
     return RegExp(buffer.toString(), caseSensitive: false);
+  }
+
+  /// Classifies whether [rawText] indicates a trainer battle challenge dialogue
+  /// (e.g. "Teenager Joey möchte kämpfen!" / "Youngster Joey wants to battle!").
+  bool detectTrainerChallengeCue(String rawText) {
+    final trimmed = rawText.trim();
+    if (trimmed.isEmpty) return false;
+    return _trainerChallengeCuePattern.hasMatch(trimmed);
   }
 
   /// Classifies whether [rawText] indicates an ongoing battle command menu
@@ -927,6 +1282,91 @@ class OcrDetectionEngine {
               gender: gender,
               isAlpha: isAlpha,
               confidence: 0.95,
+            );
+          }
+        }
+      }
+
+      // Check Trade (before Gift so "received in a trade" resolves to trade)
+      for (final tp in _tradePatterns) {
+        final match = tp.regex.firstMatch(lineTrimmed);
+        if (match != null) {
+          final name = _cleanName(_extractFirstGroup(match));
+          if (name.isNotEmpty && !_isInvalidCandidate(name)) {
+            return OcrParseResult(
+              type: ScannerEventType.trade,
+              extractedPokemonName: name,
+              detectedLanguage: tp.lang,
+              isShiny: isShiny,
+              gender: gender,
+              isAlpha: isAlpha,
+              confidence: 0.94,
+            );
+          }
+        }
+      }
+
+      // Check Gift / Received
+      for (final gp in _giftPatterns) {
+        final match = gp.regex.firstMatch(lineTrimmed);
+        if (match != null) {
+          final name = _cleanName(_extractFirstGroup(match));
+          if (name.isNotEmpty && !_isInvalidCandidate(name)) {
+            return OcrParseResult(
+              type: ScannerEventType.gift,
+              extractedPokemonName: name,
+              detectedLanguage: gp.lang,
+              isShiny: isShiny,
+              gender: gender,
+              isAlpha: isAlpha,
+              confidence: 0.93,
+            );
+          }
+        }
+      }
+
+      // Check Multi Trainer Send-Out (Double battle)
+      for (final mt in _multiTrainerSendOutPatterns) {
+        final match = mt.regex.firstMatch(lineTrimmed);
+        if (match != null) {
+          final groups = <String>[];
+          for (int g = 1; g <= match.groupCount; g++) {
+            final grp = match.group(g);
+            if (grp != null && grp.trim().isNotEmpty) {
+              groups.add(grp);
+            }
+          }
+          final names = _splitMultiPokemonNames(groups);
+          if (names.isNotEmpty) {
+            return OcrParseResult(
+              type: ScannerEventType.trainerBattle,
+              extractedPokemonName: names.first,
+              extractedPokemonNames: names,
+              detectedLanguage: mt.lang,
+              isShiny: isShiny,
+              gender: gender,
+              isAlpha: isAlpha,
+              confidence: 0.92,
+              isMultiEncounter: true,
+            );
+          }
+        }
+      }
+
+      // Check Single Trainer Send-Out
+      for (final ts in _trainerSendOutPatterns) {
+        final match = ts.regex.firstMatch(lineTrimmed);
+        if (match != null) {
+          final name = _cleanName(_extractFirstGroup(match));
+          if (name.isNotEmpty && !_isInvalidCandidate(name)) {
+            return OcrParseResult(
+              type: ScannerEventType.trainerBattle,
+              extractedPokemonName: name,
+              detectedLanguage: ts.lang,
+              isShiny: isShiny,
+              gender: gender,
+              isAlpha: isAlpha,
+              confidence: 0.92,
             );
           }
         }

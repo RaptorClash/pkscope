@@ -2162,9 +2162,13 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_correct_event_tooltip => '이벤트 수정';
 	@override String get scanner_event_type_caught => '송곳니';
 	@override String get scanner_event_type_encounter => '만남';
+	@override String get scanner_event_type_trainer_battle => '트레이너 배틀';
+	@override String get scanner_event_type_gift => '선물';
+	@override String get scanner_event_type_trade => '교환';
 	@override String get scanner_event_type_evolved => '개발';
 	@override String get scanner_event_type_shiny => '반짝이는';
 	@override String get scanner_event_type_alpha => '알파';
+	@override String get scanner_event_type_reset => '리셋';
 	@override String get scanner_event_type_info => '정보';
 	@override String get scanner_snack_team_ignored => '{name}는 별도의 팀으로 무시됩니다.';
 	@override String get scanner_snack_no_target => '대상 창이나 데스크톱이 선택되지 않았습니다.';
@@ -4866,9 +4870,13 @@ extension on TranslationsKo {
 			'scanner_correct_event_tooltip' => '이벤트 수정',
 			'scanner_event_type_caught' => '송곳니',
 			'scanner_event_type_encounter' => '만남',
+			'scanner_event_type_trainer_battle' => '트레이너 배틀',
+			'scanner_event_type_gift' => '선물',
+			'scanner_event_type_trade' => '교환',
 			'scanner_event_type_evolved' => '개발',
 			'scanner_event_type_shiny' => '반짝이는',
 			'scanner_event_type_alpha' => '알파',
+			'scanner_event_type_reset' => '리셋',
 			'scanner_event_type_info' => '정보',
 			'scanner_snack_team_ignored' => '{name}는 별도의 팀으로 무시됩니다.',
 			'scanner_snack_no_target' => '대상 창이나 데스크톱이 선택되지 않았습니다.',
@@ -5299,12 +5307,12 @@ extension on TranslationsKo {
 			'import_dexes_target_new_folder' => '새 폴더 "{folder}"',
 			'import_dexes_confirm_btn' => '{count} 덱 가져오기',
 			'import_dexes_confirm_single_btn' => '1 Dex 가져오기',
+			_ => null,
+		} ?? switch (path) {
 			'import_dexes_success' => '{count} 덱(들) 성공적으로 추가됨! 기존 덱은 그대로 유지되었습니다.',
 			'import_dexes_empty_error' => '이 JSON 파일에서는 가져올 수 있는 Dex를 찾을 수 없습니다.',
 			'backup_add_dexes_title' => '덱 가져오기(추가)',
 			'backup_add_dexes_sub' => '기존 데이터를 덮어쓰지 않고 JSON 파일에서 단일 또는 여러 덱 추가',
-			_ => null,
-		} ?? switch (path) {
 			'backup_export_full_title' => '전체 백업 내보내기',
 			'backup_export_full_sub' => '모든 덱스, 폴더 및 샤이니 헌트를 완전한 백업 파일로 저장합니다',
 			'backup_restore_full_title' => '전체 백업 복원',

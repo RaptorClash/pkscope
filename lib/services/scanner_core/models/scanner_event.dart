@@ -3,7 +3,10 @@ import '../engine/pokemon_fuzzy_matcher.dart';
 /// Enumeration of recognized in-game scanner events.
 enum ScannerEventType {
   encounter,
+  trainerBattle,
   caught,
+  gift,
+  trade,
   evolved,
   shinyDetected,
   alphaDetected,
@@ -11,6 +14,20 @@ enum ScannerEventType {
   softReset,
   customReset,
   unknown,
+}
+
+/// Semantic helpers grouping scanner event types by game mechanics.
+extension ScannerEventTypeSemantics on ScannerEventType {
+  /// Whether this event permanently adds a Pokémon to the player's collection.
+  bool get isAcquisitionEvent =>
+      this == ScannerEventType.caught ||
+      this == ScannerEventType.gift ||
+      this == ScannerEventType.trade;
+
+  /// Whether this event represents an active battle encounter (wild or trainer).
+  bool get isBattleEncounterEvent =>
+      this == ScannerEventType.encounter ||
+      this == ScannerEventType.trainerBattle;
 }
 
 /// Represents an immutable event produced by the ScannerCore engine.

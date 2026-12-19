@@ -47,10 +47,18 @@ class ScannerCoordinator {
   // Debouncing / Duplicate suppression cache per (role/type/pokemonId/shiny) key
   final Map<String, Duration> _recentEmittedAt = {};
   final Duration _duplicateCooldown;
-  // Single-screen battle-state tracker: tracks already-logged species per slot so
-  // fainting/delayed enemy detection inside the same battle never spams duplicate feed entries.
-  final Map<int, ({Set<int> speciesIds, String fallbackKey, Duration lastSeenAt})>
-      _activeBattlesBySlot = {};
+  // Single-screen battle-state tracker: tracks already-logged species & origin type per slot
+  // so fainting/delayed enemy detection inside the same battle never spams duplicate feed entries.
+  final Map<
+    int,
+    ({
+      Set<int> speciesIds,
+      String fallbackKey,
+      Duration lastSeenAt,
+      ScannerEventType eventType,
+    })
+  > _activeBattlesBySlot = {};
+  final Map<int, Duration> _activeTrainerBattleBySlot = {};
 
   /// Maximum idle duration before an active battle suppression entry expires.
   static const Duration battleTimeout = Duration(minutes: 20);
@@ -148,6 +156,7 @@ class ScannerCoordinator {
     if (slotId == null) {
       _activeBattlesBySlot.clear();
       _activeFocusBySlot.clear();
+      _activeTrainerBattleBySlot.clear();
       _recentEmittedAt.clear();
       if (emitFocusClear && _lastEmittedFocusEvents.isNotEmpty) {
         _emitFocusCleared();
@@ -155,6 +164,7 @@ class ScannerCoordinator {
       return;
     }
     _activeBattlesBySlot.remove(slotId);
+    _activeTrainerBattleBySlot.remove(slotId);
     final removedFocus = _activeFocusBySlot.remove(slotId);
     if (emitFocusClear &&
         removedFocus != null &&
@@ -170,6 +180,34 @@ class ScannerCoordinator {
           k.startsWith(rawPrefix) ||
           (slotId == 0 && (k.startsWith('dlg_') || k.startsWith('hud_'))),
     );
+  }
+
+  bool _isTrainerBattleActive(int slotKey, Duration elapsed) {
+    final startedAt = _activeTrainerBattleBySlot[slotKey];
+    if (startedAt == null) return false;
+    if (elapsed - startedAt >= _battleTimeout) {
+      _activeTrainerBattleBySlot.remove(slotKey);
+      return false;
+    }
+    return true;
+  }
+
+  void _upgradeActiveFocusToTrainerBattle(int slotKey) {
+    final focusState = _activeFocusBySlot[slotKey];
+    if (focusState == null || focusState.entries.isEmpty) return;
+    bool changed = false;
+    for (final entry in focusState.entries) {
+      if (entry.event.type == ScannerEventType.encounter) {
+        entry.event = entry.event.copyWith(type: ScannerEventType.trainerBattle);
+        changed = true;
+      }
+    }
+    if (changed) {
+      _emitFocusIfChanged(
+        slotKey,
+        focusState.entries.map((e) => e.event).toList(growable: false),
+      );
+    }
   }
 
   void _emitFocusCleared({int? slotId}) {
@@ -447,13 +485,17 @@ class ScannerCoordinator {
     }
 
     if (battleCue == BattleCue.battleEnded) {
+      final isSingleFaint = engine.isSingleFaintCue(rawText);
       final focusState = _activeFocusBySlot[battleSlotKey];
       final activeCount =
           focusState?.entries.where((e) => !e.isInactive).length ?? 0;
       if (focusState != null &&
           focusState.entries.length > 1 &&
           activeCount >= 1 &&
-          engine.isSingleFaintCue(rawText)) {
+          isSingleFaint) {
+        if (_isTrainerBattleActive(battleSlotKey, elapsed)) {
+          _activeTrainerBattleBySlot[battleSlotKey] = elapsed;
+        }
         final faintedName = engine.extractFaintedPokemonName(rawText);
         int? faintedId;
         if (faintedName != null) {
@@ -487,6 +529,13 @@ class ScannerCoordinator {
         }
       }
 
+      if (isSingleFaint) {
+        if (_isTrainerBattleActive(battleSlotKey, elapsed)) {
+          _activeTrainerBattleBySlot[battleSlotKey] = elapsed;
+        }
+      } else {
+        _activeTrainerBattleBySlot.remove(battleSlotKey);
+      }
       _activeBattlesBySlot.remove(battleSlotKey);
       _activeFocusBySlot.remove(battleSlotKey);
       _emitFocusCleared(slotId: battleSlotKey);
@@ -494,13 +543,22 @@ class ScannerCoordinator {
     }
     if (battleCue == BattleCue.battleMenu &&
         _activeBattlesBySlot.containsKey(battleSlotKey)) {
+      if (_isTrainerBattleActive(battleSlotKey, elapsed)) {
+        _activeTrainerBattleBySlot[battleSlotKey] = elapsed;
+      }
       final active = _activeBattlesBySlot[battleSlotKey]!;
       _activeBattlesBySlot[battleSlotKey] = (
         speciesIds: active.speciesIds,
         fallbackKey: active.fallbackKey,
         lastSeenAt: elapsed,
+        eventType: active.eventType,
       );
       return const [];
+    }
+
+    if (!encounterOnly && engine.detectTrainerChallengeCue(rawText)) {
+      _activeTrainerBattleBySlot[battleSlotKey] = elapsed;
+      _upgradeActiveFocusToTrainerBattle(battleSlotKey);
     }
 
     final slotFilter = _slotCustomPatternFilter;
@@ -520,8 +578,24 @@ class ScannerCoordinator {
       return const [];
     }
 
-    final effectiveType =
-        encounterOnly ? ScannerEventType.encounter : parseResult.type;
+    final trainerContextActive = _isTrainerBattleActive(battleSlotKey, elapsed);
+    late final ScannerEventType effectiveType;
+    if (encounterOnly) {
+      effectiveType = trainerContextActive
+          ? ScannerEventType.trainerBattle
+          : ScannerEventType.encounter;
+      if (trainerContextActive) {
+        _activeTrainerBattleBySlot[battleSlotKey] = elapsed;
+      }
+    } else {
+      effectiveType = parseResult.type;
+      if (effectiveType == ScannerEventType.trainerBattle) {
+        _activeTrainerBattleBySlot[battleSlotKey] = elapsed;
+        _upgradeActiveFocusToTrainerBattle(battleSlotKey);
+      } else if (effectiveType == ScannerEventType.encounter) {
+        _activeTrainerBattleBySlot.remove(battleSlotKey);
+      }
+    }
 
     if (effectiveType == ScannerEventType.evolved && !_settings.trackEvolutions) {
       return const [];
@@ -603,6 +677,7 @@ class ScannerCoordinator {
       final battleValid = activeBattle != null &&
           elapsed - activeBattle.lastSeenAt < _battleTimeout;
       final sharesAnySpecies = battleValid &&
+          activeBattle.eventType == effectiveType &&
           activeBattle.speciesIds.intersection(filteredIdSet).isNotEmpty;
       final alreadySeenInBattle =
           sharesAnySpecies ? activeBattle.speciesIds : <int>{};
@@ -633,7 +708,7 @@ class ScannerCoordinator {
         );
         eventsByPid[pid] = event;
 
-        if (effectiveType == ScannerEventType.encounter &&
+        if (effectiveType.isBattleEncounterEvent &&
             !isShiny &&
             alreadySeenInBattle.contains(match.pokemonId)) {
           continue;
@@ -655,7 +730,7 @@ class ScannerCoordinator {
       }
 
       late final List<ScannerEvent> focusGroup;
-      if (effectiveType == ScannerEventType.encounter) {
+      if (effectiveType.isBattleEncounterEvent) {
         final existingFocus = _activeFocusBySlot[battleSlotKey];
         final existingIds = existingFocus?.entries
                 .map((e) => e.event.pokemonId)
@@ -735,6 +810,7 @@ class ScannerCoordinator {
           speciesIds: updatedSet,
           fallbackKey: updatedSet.join(','),
           lastSeenAt: elapsed,
+          eventType: effectiveType,
         );
       } else {
         focusGroup = filteredIds.map((id) => eventsByPid[id]!).toList();
@@ -748,8 +824,19 @@ class ScannerCoordinator {
         _emitFocusIfChanged(battleSlotKey, focusGroup);
       }
 
+      final upgradedFromActiveWildIds = (effectiveType == ScannerEventType.trainerBattle &&
+              activeBattle != null &&
+              activeBattle.eventType == ScannerEventType.encounter &&
+              battleValid)
+          ? activeBattle.speciesIds
+          : const <int>{};
+
       for (final event in newlyEmitted) {
-        await _dispatchFeedback(event, isShiny);
+        final isUpgradedSpecies = event.pokemonId != null &&
+            upgradedFromActiveWildIds.contains(event.pokemonId);
+        if (!isUpgradedSpecies || isShiny) {
+          await _dispatchFeedback(event, isShiny);
+        }
         if (!_eventsController.isClosed) {
           _eventsController.add(event);
         }
@@ -763,11 +850,14 @@ class ScannerCoordinator {
     // Single Pokémon resolution path
     List<FuzzyMatchResult> candidates = const [];
     if (!isResetEventType) {
+      final isStrictAcquisition = effectiveType == ScannerEventType.gift ||
+          effectiveType == ScannerEventType.trade;
+      final matchThreshold = isStrictAcquisition ? 0.85 : 0.72;
       if (parseResult.isSmartSearchFallback) {
         candidates = matcher.matchTokensFromLine(
           parseResult.extractedPokemonName,
           limit: 3,
-          threshold: 0.72,
+          threshold: matchThreshold,
         );
         if (candidates.isEmpty) {
           return const [];
@@ -776,14 +866,15 @@ class ScannerCoordinator {
         candidates = matcher.matchTopK(
           parseResult.extractedPokemonName,
           limit: 3,
-          threshold: 0.72,
+          threshold: matchThreshold,
         );
-        if (candidates.isEmpty &&
+        if (!isStrictAcquisition &&
+            candidates.isEmpty &&
             parseResult.extractedPokemonName.contains(' ')) {
           candidates = matcher.matchTokensFromLine(
             parseResult.extractedPokemonName,
             limit: 3,
-            threshold: 0.72,
+            threshold: matchThreshold,
           );
         }
       }
@@ -812,6 +903,11 @@ class ScannerCoordinator {
 
     final match = candidates.isNotEmpty ? candidates.first : null;
     final pokemonId = match?.pokemonId;
+    if ((effectiveType == ScannerEventType.gift ||
+            effectiveType == ScannerEventType.trade) &&
+        pokemonId == null) {
+      return const [];
+    }
     if (!isResetEventType &&
         pokemonId != null &&
         _settings.ignoredPokemonIds.contains(pokemonId)) {
@@ -840,31 +936,43 @@ class ScannerCoordinator {
 
     final singleSpeciesKey = (pokemonId ?? matchedName).toString();
     final activeSingleBattle = _activeBattlesBySlot[battleSlotKey];
-    if (effectiveType == ScannerEventType.encounter) {
+    bool upgradedFromActiveWild = false;
+    if (effectiveType.isBattleEncounterEvent) {
       final sameId = pokemonId != null &&
           activeSingleBattle != null &&
           activeSingleBattle.speciesIds.contains(pokemonId);
       final sameFallback = activeSingleBattle != null &&
           activeSingleBattle.fallbackKey == singleSpeciesKey;
+      final isWithinBattleTimeout = activeSingleBattle != null &&
+          elapsed - activeSingleBattle.lastSeenAt < _battleTimeout;
       if (!isShiny &&
           activeSingleBattle != null &&
+          activeSingleBattle.eventType == effectiveType &&
           (sameId || sameFallback) &&
-          elapsed - activeSingleBattle.lastSeenAt < _battleTimeout) {
+          isWithinBattleTimeout) {
         _activeBattlesBySlot[battleSlotKey] = (
           speciesIds: activeSingleBattle.speciesIds,
           fallbackKey: activeSingleBattle.fallbackKey,
           lastSeenAt: elapsed,
+          eventType: activeSingleBattle.eventType,
         );
         return const [];
       }
+      upgradedFromActiveWild = effectiveType == ScannerEventType.trainerBattle &&
+          activeSingleBattle != null &&
+          activeSingleBattle.eventType == ScannerEventType.encounter &&
+          isWithinBattleTimeout &&
+          (sameId || sameFallback);
       if (!hasActiveMultiBattle) {
         _activeBattlesBySlot[battleSlotKey] = (
           speciesIds: pokemonId != null ? {pokemonId} : <int>{},
           fallbackKey: singleSpeciesKey,
           lastSeenAt: elapsed,
+          eventType: effectiveType,
         );
       }
-    } else if (effectiveType == ScannerEventType.caught) {
+    } else if (effectiveType.isAcquisitionEvent) {
+      _activeTrainerBattleBySlot.remove(battleSlotKey);
       if (!hasActiveMultiBattle) {
         _activeBattlesBySlot.remove(battleSlotKey);
       }
@@ -908,7 +1016,7 @@ class ScannerCoordinator {
     bool eventEmitted = false;
 
     if (!isResetEvent) {
-      if (hasActiveMultiBattle && effectiveType == ScannerEventType.encounter) {
+      if (hasActiveMultiBattle && effectiveType.isBattleEncounterEvent) {
         // Protect active Zone-B multi-battle focus against Zone-A single-encounter overwrite
       } else if (hasActiveMultiBattle &&
           effectiveType == ScannerEventType.caught) {
@@ -949,7 +1057,9 @@ class ScannerCoordinator {
         _emitFocusIfChanged(battleSlotKey, [event]);
       }
 
-      await _dispatchFeedback(event, isShiny);
+      if (!upgradedFromActiveWild || isShiny) {
+        await _dispatchFeedback(event, isShiny);
+      }
     }
 
     if (!eventEmitted && !_eventsController.isClosed) {
@@ -964,9 +1074,9 @@ class ScannerCoordinator {
       return;
     }
     if (_suppressEncounterFeedback &&
-        (event.type == ScannerEventType.encounter ||
+        (event.type.isBattleEncounterEvent ||
             event.type == ScannerEventType.shinyDetected ||
-            (isShiny && event.type != ScannerEventType.caught))) {
+            (isShiny && !event.type.isAcquisitionEvent))) {
       return;
     }
     if (isShiny) {
@@ -974,9 +1084,12 @@ class ScannerCoordinator {
     }
     switch (event.type) {
       case ScannerEventType.caught:
+      case ScannerEventType.gift:
+      case ScannerEventType.trade:
         await _feedback.onCaught(event);
         break;
       case ScannerEventType.encounter:
+      case ScannerEventType.trainerBattle:
         await _feedback.onEncounter(event);
         break;
       case ScannerEventType.evolved:

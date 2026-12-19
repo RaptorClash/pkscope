@@ -39,6 +39,7 @@ class BoxContentEditScreen extends StatefulWidget {
 class _BoxContentEditScreenState extends State<BoxContentEditScreen> {
   late List<SlotData> _slots;
   late int _capacity;
+  int _nextSlotKeyId = 0;
 
   @override
   void initState() {
@@ -75,7 +76,7 @@ class _BoxContentEditScreenState extends State<BoxContentEditScreen> {
     _slots = [];
     for (int i = 0; i < _capacity; i++) {
       String pid = i < box.pokemonIds.length ? box.pokemonIds[i] : '';
-      _slots.add(SlotData(UniqueKey().toString(), pid));
+      _slots.add(SlotData('slot_${_nextSlotKeyId++}', pid));
     }
   }
 
