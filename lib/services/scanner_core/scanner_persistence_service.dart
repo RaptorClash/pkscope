@@ -19,7 +19,8 @@ class ScannerPersistenceService {
       if (decoded is! Map) {
         return fallback;
       }
-      final persisted = ScannerSettings.fromMap(Map<String, dynamic>.from(decoded));
+      final map = Map<String, dynamic>.from(decoded);
+      final persisted = ScannerSettings.fromMap(map);
       return fallback.copyWith(
         autoMarkCaught: persisted.autoMarkCaught,
         trackEvolutions: persisted.trackEvolutions,
@@ -40,6 +41,11 @@ class ScannerPersistenceService {
         extraFocusRegions: persisted.extraFocusRegions,
         maskSelfWindow: persisted.maskSelfWindow,
         suppressSelfScanWarning: persisted.suppressSelfScanWarning,
+        enableVisualFormDetection: map.containsKey('enableVisualFormDetection')
+            ? persisted.enableVisualFormDetection
+            : fallback.enableVisualFormDetection,
+        spriteZoneScreenRegion: persisted.spriteZoneScreenRegion,
+        clearSpriteZone: !map.containsKey('spriteZoneScreenRegion'),
       );
     } catch (_) {
       return fallback;

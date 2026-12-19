@@ -2694,6 +2694,13 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_import_sqlite_failed => 'SQLite import failed';
 	@override String get backup_import_sqlite_title => 'Import SQLite database (.sqlite)';
 	@override String get backup_import_sqlite_sub => 'Restore local user_data.sqlite from a .sqlite backup';
+	@override String get scanner_form_label => 'Form';
+	@override String get scanner_form_default => 'Default';
+	@override String get scanner_visual_form_title => 'Visual Form Detection (Sprite-Zone)';
+	@override String get scanner_visual_form_auto => 'Auto (Opponent Area)';
+	@override String get scanner_visual_form_custom => 'Custom Area';
+	@override String get scanner_visual_form_off => 'Off (Text & Dex only)';
+	@override String get scanner_mob_visual_form_toggle => 'Visual form color detection (experimental)';
 }
 
 // Path: cli_api
@@ -5429,6 +5436,13 @@ extension on TranslationsEn {
 			'recovery_import_sqlite_failed' => 'SQLite import failed',
 			'backup_import_sqlite_title' => 'Import SQLite database (.sqlite)',
 			'backup_import_sqlite_sub' => 'Restore local user_data.sqlite from a .sqlite backup',
+			'scanner_form_label' => 'Form',
+			'scanner_form_default' => 'Default',
+			'scanner_visual_form_title' => 'Visual Form Detection (Sprite-Zone)',
+			'scanner_visual_form_auto' => 'Auto (Opponent Area)',
+			'scanner_visual_form_custom' => 'Custom Area',
+			'scanner_visual_form_off' => 'Off (Text & Dex only)',
+			'scanner_mob_visual_form_toggle' => 'Visual form color detection (experimental)',
 			_ => null,
 		};
 	}

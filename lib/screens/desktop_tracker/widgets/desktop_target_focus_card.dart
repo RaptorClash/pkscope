@@ -1,10 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../i18n/strings.g.dart';
+import '../../../models/pokemon.dart';
 import '../../../models/user_dex.dart';
 import '../../../services/desktop_tracker/evolution_chain_helper.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_event_presentation.dart';
+import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
 import '../../../utils/dex_logic_helper.dart';
+import '../controllers/desktop_tracker_dex_controller.dart';
 
 /// Displays the currently focused single or multi-encounter Pokémon card with
 /// dex status badge, evolution status summary, smart alternatives, and catch button.
@@ -21,11 +25,19 @@ class DesktopTargetFocusCard extends StatelessWidget {
   final EvolutionCheckStatus? activeEvolutionStatus;
   final UserDex? activeDex;
   final bool isDark;
+  final Pokemon? Function(int pokemonId)? pokemonLookup;
+  final String? languageCode;
   final Future<void> Function(
     int pokemonId, {
     required bool isShiny,
     required bool isAlpha,
   }) onMarkCaught;
+  final Future<void> Function(ScannerEvent event)? onMarkEventCaught;
+  final Future<void> Function(
+    ScannerEvent event,
+    String? newFormName,
+    int? newImageId,
+  )? onSelectForm;
   final Future<void> Function({
     required int pokemonId,
     required String pokemonName,
@@ -40,21 +52,138 @@ class DesktopTargetFocusCard extends StatelessWidget {
     required this.isDark,
     required this.onMarkCaught,
     required this.onSelectAlternative,
+    this.pokemonLookup,
+    this.languageCode,
+    this.onMarkEventCaught,
+    this.onSelectForm,
   });
+
+  String _effectiveLang() {
+    if (languageCode != null && languageCode!.isNotEmpty) return languageCode!;
+    return LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en';
+  }
+
+  Widget _buildFormSwitcherChip(
+    BuildContext context,
+    ScannerEvent event,
+    Pokemon pokemon,
+    List<ScannerFormOption> options,
+    String lang,
+  ) {
+    final activeLabel = event.formName != null && event.formName!.isNotEmpty
+        ? ScannerFormSpriteHelper.resolveFormDisplayLabel(
+            event,
+            languageCode: lang,
+          )
+        : t.scanner_form_default;
+    final hasNonDefault = event.formName != null &&
+        event.formName!.isNotEmpty &&
+        event.formName != 'normal';
+    final accent = hasNonDefault
+        ? Colors.purpleAccent
+        : (isDark ? Colors.white70 : Colors.black54);
+
+    return PopupMenuButton<ScannerFormOption>(
+      key: const Key('btn_focus_form_switcher'),
+      tooltip: '${t.scanner_form_label}: $activeLabel',
+      padding: EdgeInsets.zero,
+      enabled: onSelectForm != null,
+      onSelected: (option) {
+        onSelectForm?.call(event, option.formName, option.imageId);
+      },
+      itemBuilder: (ctx) => options
+          .map(
+            (opt) => PopupMenuItem<ScannerFormOption>(
+              key: Key('menu_form_option_${opt.formName ?? "default"}'),
+              value: opt,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: Image.network(
+                      opt.previewImageUrl,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) =>
+                          const Icon(Icons.catching_pokemon, size: 16),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      opt.label,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: (event.formName ?? 'normal') == opt.formName
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+          .toList(),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: accent.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                activeLabel,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: accent,
+                ),
+              ),
+            ),
+            const SizedBox(width: 2),
+            Icon(Icons.arrow_drop_down, size: 14, color: accent),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final lang = _effectiveLang();
     final focusEvents = activeFocusEvents.isNotEmpty
         ? activeFocusEvents
         : (latestEvent != null ? [latestEvent!] : const <ScannerEvent>[]);
     final isMultiEncounter = focusEvents.length > 1;
     final singleEvent = focusEvents.length == 1 ? focusEvents.first : latestEvent;
     final id = singleEvent?.pokemonId;
+    final singlePokemon = id != null ? pokemonLookup?.call(id) : null;
     final name = singleEvent?.matchedName ?? 'Warte auf Spiel...';
     final isCaught = activeDex != null &&
         id != null &&
-        DexLogicHelper.isPokemonCaught(activeDex!, id.toString());
+        (singleEvent != null
+            ? DesktopTrackerDexController.isEventCaughtInDex(
+                activeDex,
+                singlePokemon,
+                singleEvent,
+              )
+            : DexLogicHelper.isPokemonCaught(activeDex!, id.toString()));
     final isShiny = singleEvent?.isShiny ?? false;
+    final singleFormOptions = singlePokemon != null
+        ? ScannerFormSpriteHelper.availableFormsFor(
+            singlePokemon,
+            languageCode: lang,
+            isShiny: isShiny,
+          )
+        : const <ScannerFormOption>[];
 
     return Card(
       elevation: 0,
@@ -134,16 +263,27 @@ class DesktopTargetFocusCard extends StatelessWidget {
                       final idx = entry.key;
                       final ev = entry.value;
                       final enemyId = ev.pokemonId;
+                      final enemyPokemon =
+                          enemyId != null ? pokemonLookup?.call(enemyId) : null;
                       final enemyCaught = activeDex != null &&
                           enemyId != null &&
-                          DexLogicHelper.isPokemonCaught(
-                            activeDex!,
-                            enemyId.toString(),
+                          DesktopTrackerDexController.isEventCaughtInDex(
+                            activeDex,
+                            enemyPokemon,
+                            ev,
                           );
+                      final enemyFormLabel = ScannerFormSpriteHelper
+                          .resolveFormDisplayLabel(ev, languageCode: lang);
                       final isInactive = ev.isInactive;
-                      final spriteWidget = enemyId != null && enemyId > 0
+                      final enemySpriteUrl = enemyId != null && enemyId > 0
+                          ? ScannerFormSpriteHelper.resolveImageUrl(
+                              ev,
+                              enemyPokemon,
+                            )
+                          : '';
+                      final spriteWidget = enemySpriteUrl.isNotEmpty
                           ? Image.network(
-                              'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${ev.isShiny ? 'shiny/' : ''}$enemyId.png',
+                              enemySpriteUrl,
                               errorBuilder: (_, _, _) => const Icon(
                                 Icons.pets,
                                 size: 18,
@@ -249,7 +389,10 @@ class DesktopTargetFocusCard extends StatelessWidget {
                                         ),
                                         if (enemyId != null)
                                           Text(
-                                            '#${enemyId.toString().padLeft(3, '0')}',
+                                            enemyFormLabel.isNotEmpty
+                                                ? '#${enemyId.toString().padLeft(3, '0')} · $enemyFormLabel'
+                                                : '#${enemyId.toString().padLeft(3, '0')}',
+                                            overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
                                               fontSize: 10,
                                               color: Colors.grey,
@@ -290,11 +433,17 @@ class DesktopTargetFocusCard extends StatelessWidget {
                                   width: double.infinity,
                                   child: FilledButton.icon(
                                     key: Key('btn_mark_focus_caught_$enemyId'),
-                                    onPressed: () => onMarkCaught(
-                                      enemyId,
-                                      isShiny: ev.isShiny,
-                                      isAlpha: ev.isAlpha,
-                                    ),
+                                    onPressed: () {
+                                      if (onMarkEventCaught != null) {
+                                        onMarkEventCaught!(ev);
+                                      } else {
+                                        onMarkCaught(
+                                          enemyId,
+                                          isShiny: ev.isShiny,
+                                          isAlpha: ev.isAlpha,
+                                        );
+                                      }
+                                    },
                                     icon: const Icon(Icons.add, size: 13),
                                     label: const Text(
                                       'Eintragen',
@@ -347,9 +496,12 @@ class DesktopTargetFocusCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Center(
-                        child: id != null && id > 0
+                        child: singleEvent != null && id != null && id > 0
                             ? Image.network(
-                                'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${isShiny ? 'shiny/' : ''}$id.png',
+                                ScannerFormSpriteHelper.resolveImageUrl(
+                                  singleEvent,
+                                  singlePokemon,
+                                ),
                                 errorBuilder: (_, _, _) =>
                                     const Icon(Icons.pets, size: 28),
                               )
@@ -387,12 +539,41 @@ class DesktopTargetFocusCard extends StatelessWidget {
                             ],
                           ),
                           if (id != null)
-                            Text(
-                              '#${id.toString().padLeft(3, '0')}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Colors.grey,
-                              ),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  '#${id.toString().padLeft(3, '0')}',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                                if (singleEvent != null &&
+                                    singlePokemon != null &&
+                                    singleFormOptions.length > 1)
+                                  _buildFormSwitcherChip(
+                                    context,
+                                    singleEvent,
+                                    singlePokemon,
+                                    singleFormOptions,
+                                    lang,
+                                  )
+                                else if (singleEvent != null &&
+                                    singleEvent.formName != null &&
+                                    singleEvent.formName!.isNotEmpty)
+                                  Text(
+                                    '· ${ScannerFormSpriteHelper.resolveFormDisplayLabel(singleEvent, languageCode: lang)}',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      color: Colors.purpleAccent,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                              ],
                             ),
                           const SizedBox(height: 6),
                           Container(
@@ -532,11 +713,17 @@ class DesktopTargetFocusCard extends StatelessWidget {
                   width: double.infinity,
                   child: FilledButton.icon(
                     key: const Key('btn_mark_caught_in_dex'),
-                    onPressed: () => onMarkCaught(
-                      id,
-                      isShiny: isShiny,
-                      isAlpha: singleEvent?.isAlpha ?? false,
-                    ),
+                    onPressed: () {
+                      if (singleEvent != null && onMarkEventCaught != null) {
+                        onMarkEventCaught!(singleEvent);
+                      } else {
+                        onMarkCaught(
+                          id,
+                          isShiny: isShiny,
+                          isAlpha: singleEvent?.isAlpha ?? false,
+                        );
+                      }
+                    },
                     icon: const Icon(Icons.check, size: 16),
                     label: Text(
                       'In "${activeDex?.title ?? "Dex"}" eintragen',
