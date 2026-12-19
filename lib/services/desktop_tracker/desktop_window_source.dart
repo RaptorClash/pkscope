@@ -1321,6 +1321,11 @@ class DesktopWindowSource
         return (anyCaptured: anyCaptured, selfWindowOverlaps: selfOverlaps);
       }
 
+      final orderedKeys = [
+        if (_liveFocusPreset != LiveFocusPreset.disabled) 'B1',
+        for (int i = 0; i < _extraFocusRegions.length; i++) 'B${i + 2}',
+      ];
+
       if (!anyBoxChanged) {
         if (anyThumbUpdated) {
           focusBoxFramesNotifier.value =
@@ -1335,6 +1340,20 @@ class DesktopWindowSource
             );
           }
         }
+        if (anyCaptured && !_focusTextController.isClosed) {
+          final cachedLines = <String>[];
+          final seenCached = <String>{};
+          for (final key in orderedKeys) {
+            for (final l in (_cachedFocusLinesByBox[key] ?? const <String>[])) {
+              if (seenCached.add(l.toLowerCase())) {
+                cachedLines.add(l);
+              }
+            }
+          }
+          _focusTextController.add(
+            cachedLines.isEmpty ? '' : cachedLines.join('\n'),
+          );
+        }
         return (anyCaptured: anyCaptured, selfWindowOverlaps: selfOverlaps);
       }
 
@@ -1342,10 +1361,6 @@ class DesktopWindowSource
       final seenCombined = <String>{};
       final previewsMap = <String, String>{};
 
-      final orderedKeys = [
-        if (_liveFocusPreset != LiveFocusPreset.disabled) 'B1',
-        for (int i = 0; i < _extraFocusRegions.length; i++) 'B${i + 2}',
-      ];
       for (final key in orderedKeys) {
         final boxLines = _cachedFocusLinesByBox[key] ?? const [];
         previewsMap[key] = boxLines.join(' · ');
@@ -1367,8 +1382,10 @@ class DesktopWindowSource
             liveFocusStatusNotifier.value.latestFrame,
       );
 
-      if (combinedLines.isNotEmpty && !_focusTextController.isClosed) {
-        _focusTextController.add(combinedLines.join('\n'));
+      if (!_focusTextController.isClosed) {
+        _focusTextController.add(
+          combinedLines.isEmpty ? '' : combinedLines.join('\n'),
+        );
       }
     } catch (_) {
       // Non-fatal: Zone B HUD polling must not interrupt Zone A catch detection

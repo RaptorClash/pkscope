@@ -10,6 +10,7 @@ import 'package:pkscope/models/user_dex.dart';
 import 'package:pkscope/providers/dex_provider.dart';
 import 'package:pkscope/providers/settings_provider.dart';
 import 'package:pkscope/screens/desktop_tracker/desktop_tracker_screen.dart';
+import 'package:pkscope/screens/desktop_tracker/widgets/desktop_target_focus_card.dart';
 import 'package:pkscope/screens/desktop_tracker/widgets/desktop_tracker_dialogs.dart';
 import 'package:pkscope/screens/desktop_tracker/widgets/dex_selection_modal.dart';
 import 'package:pkscope/screens/desktop_tracker/widgets/floating_overlay_hud.dart';
@@ -2622,6 +2623,262 @@ void main() {
         identical(ShinyAutoCounterService.instance.source, activeSource),
         isFalse,
       );
+    });
+
+    testWidgets('DesktopTargetFocusCard grays out inactive multi-encounter card cleanly at narrow 320x480 viewport', (tester) async {
+      tester.view.physicalSize = const Size(320, 480);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final sleima = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Sleima',
+        pokemonId: 88,
+        isInactive: true,
+        rawText: 'Sleima\nZubat',
+        timestamp: DateTime.now(),
+      );
+      final zubat = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Zubat',
+        pokemonId: 41,
+        isInactive: false,
+        rawText: 'Sleima\nZubat',
+        timestamp: DateTime.now(),
+      );
+
+      final sampleDex = UserDex(
+        id: 'dex_focus_gray',
+        title: 'Test Dex',
+        region: 'national',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        includeTrades: false,
+        includeGifts: false,
+        isShinyDex: false,
+        caughtIds: const ['41'],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: DesktopTargetFocusCard(
+                latestEvent: zubat,
+                activeFocusEvents: [sleima, zubat],
+                activeEvolutionStatus: null,
+                activeDex: sampleDex,
+                isDark: true,
+                onMarkCaught: (_, {required isShiny, required isAlpha}) async {},
+                onSelectAlternative: ({required pokemonId, required pokemonName}) async {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final card88 = find.byKey(const Key('focus_enemy_card_88'));
+      expect(card88, findsOneWidget);
+      final opacity88 = tester.widget<Opacity>(
+        find.ancestor(of: card88, matching: find.byType(Opacity)).first,
+      );
+      expect(opacity88.opacity, closeTo(0.45, 0.01));
+      expect(
+        find.descendant(of: card88, matching: find.byType(ColorFiltered)),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Clearing activeFocusStream empties Aktueller Live-Fokus to waiting state while preserving Live-Ereignisse feed', (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final localSource = DesktopWindowSource(
+        captureDriver: MockCaptureDriver(),
+        ocrDriver: MockOcrDriver(),
+      );
+      addTearDown(localSource.dispose);
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<DexProvider>.value(
+          value: mockDexProvider,
+          child: MaterialApp(
+            home: DesktopTrackerScreen(
+              coordinator: coordinator,
+              windowSource: localSource,
+              detectedWindows: WindowDetector().getFallbackWindows(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Trigger an encounter
+      await coordinator.processFrameText(
+        'Ein wildes Pikachu erscheint!',
+        encounterOnly: false,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pikachu'), findsWidgets);
+      expect(find.text('Warte auf Spiel...'), findsNothing);
+
+      // End battle -> activeFocusStream emits []
+      await coordinator.processFrameText('Du bist erfolgreich geflohen!');
+      await tester.pumpAndSettle();
+
+      // Live-Fokus shows waiting state again, while Live-Ereignisse feed still contains Pikachu
+      expect(find.text('Warte auf Spiel...'), findsOneWidget);
+      expect(find.text('Pikachu'), findsOneWidget);
+    });
+
+    testWidgets('Catching last active Pokemon in multi-battle clears Aktueller Live-Fokus and softReset does not resurrect old focus', (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final localSource = DesktopWindowSource(
+        captureDriver: MockCaptureDriver(),
+        ocrDriver: MockOcrDriver(),
+      );
+      addTearDown(localSource.dispose);
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<DexProvider>.value(
+          value: mockDexProvider,
+          child: MaterialApp(
+            home: DesktopTrackerScreen(
+              coordinator: coordinator,
+              windowSource: localSource,
+              detectedWindows: WindowDetector().getFallbackWindows(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1) Multi-encounter: Glumanda + Pikachu
+      await coordinator.processFrameText(
+        'Glumanda Lv.5\nPikachu Lv.5',
+        encounterOnly: true,
+        allowMultiEncounter: true,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Warte auf Spiel...'), findsNothing);
+
+      // 2) Glumanda faints, only Pikachu active
+      await coordinator.processFrameText('Wildes Glumanda wurde besiegt!');
+      await tester.pumpAndSettle();
+      expect(find.text('Warte auf Spiel...'), findsNothing);
+
+      // 3) Catch last active enemy (Pikachu) -> Live-Fokus clears, Live-Ereignisse keeps Pikachu
+      await coordinator.processFrameText('Pikachu wurde gefangen!');
+      await tester.pumpAndSettle();
+      expect(find.text('Warte auf Spiel...'), findsOneWidget);
+      expect(find.text('Pikachu'), findsWidgets);
+
+      // 4) Soft reset while focus is cleared must NOT resurrect Live-Fokus with the reset event
+      await coordinator.processFrameText('Soft-Reset erkannt');
+      await tester.pumpAndSettle();
+      expect(find.text('Warte auf Spiel...'), findsOneWidget);
+    });
+
+    testWidgets('Reopening DesktopTrackerScreen with reusedExistingSession restores cleared focus as waiting state and preserves active multi-battle cards', (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final localSource = DesktopWindowSource(
+        captureDriver: MockCaptureDriver(),
+        ocrDriver: MockOcrDriver()..textToReturn = '',
+      );
+      addTearDown(localSource.dispose);
+
+      final service = DesktopTrackerService.instance;
+      service.startTracking(
+        coordinator: coordinator,
+        windowSource: localSource,
+        initiallyPaused: true,
+      );
+
+      // 1) Battle occurred in background and already ended -> recentEvents has Pikachu, focus is cleared
+      await coordinator.processFrameText('Ein wildes Pikachu erscheint!');
+      await tester.pump(const Duration(milliseconds: 20));
+      await coordinator.processFrameText('Du bist erfolgreich geflohen!');
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(service.recentEvents, isNotEmpty);
+      expect(service.activeFocusEventsNotifier.value, isEmpty);
+      expect(service.latestEventNotifier.value, isNull);
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<DexProvider>.value(
+          value: mockDexProvider,
+          child: MaterialApp(
+            home: DesktopTrackerScreen(
+              coordinator: coordinator,
+              windowSource: localSource,
+              detectedWindows: WindowDetector().getFallbackWindows(),
+              keepTrackingInBackground: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // Must show waiting state in Live-Fokus, not resurrect stale recentEvents.first
+      expect(find.text('Warte auf Spiel...'), findsOneWidget);
+      expect(find.text('Pikachu'), findsOneWidget); // Only in Live-Ereignisse feed
+
+      // 2) Unmount, start an active multi-battle in background, and reopen screen
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+
+      await coordinator.processFrameText(
+        'Glumanda Lv.5\nPikachu Lv.5',
+        encounterOnly: true,
+        allowMultiEncounter: true,
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(service.activeFocusEventsNotifier.value, hasLength(2));
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<DexProvider>.value(
+          value: mockDexProvider,
+          child: MaterialApp(
+            home: DesktopTrackerScreen(
+              coordinator: coordinator,
+              windowSource: localSource,
+              detectedWindows: WindowDetector().getFallbackWindows(),
+              keepTrackingInBackground: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.text('Warte auf Spiel...'), findsNothing);
+      expect(find.byKey(const Key('focus_enemy_card_4')), findsOneWidget);
+      expect(find.byKey(const Key('focus_enemy_card_25')), findsOneWidget);
     });
   });
 }

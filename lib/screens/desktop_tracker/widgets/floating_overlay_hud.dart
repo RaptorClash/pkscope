@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../models/user_dex.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
+import 'desktop_target_focus_card.dart';
 
 /// Lightweight, draggable Always-on-Top Floating HUD designed to hover over
 /// an emulator or game window to display real-time encounter and dex status.
@@ -248,11 +249,12 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                   mainAxisSize: MainAxisSize.min,
                   children: activeFocus.take(5).map((ev) {
                     final enemyCaught = _isEventCaught(ev);
+                    final isInactive = ev.isInactive;
                     final canCatch = !enemyCaught &&
                         ev.pokemonId != null &&
                         (widget.onMarkEventCaught != null ||
                             widget.onMarkCaught != null);
-                    return Container(
+                    final itemBox = Container(
                       margin: const EdgeInsets.only(bottom: 5),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -262,9 +264,11 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                         color: Colors.white.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: ev.isShiny
-                              ? const Color(0xFFFBC02D).withValues(alpha: 0.7)
-                              : Colors.white12,
+                          color: isInactive
+                              ? Colors.grey.withValues(alpha: 0.35)
+                              : (ev.isShiny
+                                  ? const Color(0xFFFBC02D).withValues(alpha: 0.7)
+                                  : Colors.white12),
                         ),
                       ),
                       child: Row(
@@ -368,6 +372,17 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                             ),
                         ],
                       ),
+                    );
+                    return Opacity(
+                      key: Key('hud_focus_item_${ev.pokemonId ?? ev.matchedName}'),
+                      opacity: isInactive ? 0.45 : 1.0,
+                      child: isInactive
+                          ? ColorFiltered(
+                              colorFilter:
+                                  DesktopTargetFocusCard.inactiveGrayscaleFilter,
+                              child: itemBox,
+                            )
+                          : itemBox,
                     );
                   }).toList(),
                 )

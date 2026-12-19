@@ -189,5 +189,60 @@ void main() {
       expect(markedIds, [41]);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('Renders inactive (fainted/missing) multi-encounter entry grayed out with Opacity 0.45 and grayscale ColorFiltered', (tester) async {
+      final userDex = UserDex(
+        id: 'dex_hud_gray',
+        title: 'Test Dex',
+        region: 'national',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        includeTrades: false,
+        includeGifts: false,
+        isShinyDex: false,
+        caughtIds: const [],
+      );
+      final sleima = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Sleima',
+        pokemonId: 88,
+        isInactive: true,
+        rawText: 'Sleima\nZubat',
+        timestamp: DateTime.now(),
+      );
+      final zubat = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Zubat',
+        pokemonId: 41,
+        isInactive: false,
+        rawText: 'Sleima\nZubat',
+        timestamp: DateTime.now(),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: FloatingOverlayHud(
+              latestEvent: zubat,
+              focusEvents: [sleima, zubat],
+              activeDex: userDex,
+            ),
+          ),
+        ),
+      );
+
+      final sleimaFinder = find.byKey(const Key('hud_focus_item_88'));
+      expect(sleimaFinder, findsOneWidget);
+      final opacityWidget = tester.widget<Opacity>(sleimaFinder);
+      expect(opacityWidget.opacity, closeTo(0.45, 0.01));
+      expect(
+        find.descendant(of: sleimaFinder, matching: find.byType(ColorFiltered)),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
   });
 }

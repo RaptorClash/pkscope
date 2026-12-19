@@ -8,6 +8,13 @@ import '../../../utils/dex_logic_helper.dart';
 /// Displays the currently focused single or multi-encounter Pokémon card with
 /// dex status badge, evolution status summary, smart alternatives, and catch button.
 class DesktopTargetFocusCard extends StatelessWidget {
+  static const ColorFilter inactiveGrayscaleFilter = ColorFilter.matrix(<double>[
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0, 0, 0, 1, 0,
+  ]);
+
   final ScannerEvent? latestEvent;
   final List<ScannerEvent> activeFocusEvents;
   final EvolutionCheckStatus? activeEvolutionStatus;
@@ -129,53 +136,63 @@ class DesktopTargetFocusCard extends StatelessWidget {
                             activeDex!,
                             enemyId.toString(),
                           );
+                      final isInactive = ev.isInactive;
+                      final spriteWidget = enemyId != null && enemyId > 0
+                          ? Image.network(
+                              'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${ev.isShiny ? 'shiny/' : ''}$enemyId.png',
+                              errorBuilder: (_, _, _) => const Icon(
+                                Icons.pets,
+                                size: 18,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.search,
+                              size: 18,
+                              color: Colors.grey,
+                            );
                       return SizedBox(
                         width: cardWidth,
-                        child: Container(
-                          key: Key('focus_enemy_card_${enemyId ?? idx}'),
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? const Color(0xFF242432)
-                                : Colors.grey.shade50,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: enemyCaught
-                                  ? Colors.green.withValues(alpha: 0.35)
-                                  : Colors.amber.withValues(alpha: 0.35),
+                        child: Opacity(
+                          opacity: isInactive ? 0.45 : 1.0,
+                          child: Container(
+                            key: Key('focus_enemy_card_${enemyId ?? idx}'),
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0xFF242432)
+                                  : Colors.grey.shade50,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isInactive
+                                    ? Colors.grey.withValues(alpha: 0.35)
+                                    : (enemyCaught
+                                        ? Colors.green.withValues(alpha: 0.35)
+                                        : Colors.amber.withValues(alpha: 0.35)),
+                              ),
                             ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 36,
-                                    height: 36,
-                                    decoration: BoxDecoration(
-                                      color: isDark
-                                          ? const Color(0xFF1B1B24)
-                                          : Colors.white,
-                                      borderRadius: BorderRadius.circular(8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 36,
+                                      height: 36,
+                                      decoration: BoxDecoration(
+                                        color: isDark
+                                            ? const Color(0xFF1B1B24)
+                                            : Colors.white,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Center(
+                                        child: isInactive
+                                            ? ColorFiltered(
+                                                colorFilter: inactiveGrayscaleFilter,
+                                                child: spriteWidget,
+                                              )
+                                            : spriteWidget,
+                                      ),
                                     ),
-                                    child: Center(
-                                      child: enemyId != null && enemyId > 0
-                                          ? Image.network(
-                                              'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${ev.isShiny ? 'shiny/' : ''}$enemyId.png',
-                                              errorBuilder: (_, _, _) =>
-                                                  const Icon(
-                                                Icons.pets,
-                                                size: 18,
-                                              ),
-                                            )
-                                          : const Icon(
-                                              Icons.search,
-                                              size: 18,
-                                              color: Colors.grey,
-                                            ),
-                                    ),
-                                  ),
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Column(
@@ -297,7 +314,8 @@ class DesktopTargetFocusCard extends StatelessWidget {
                             ],
                           ),
                         ),
-                      );
+                      ),
+                    );
                     }).toList(),
                   );
                 },

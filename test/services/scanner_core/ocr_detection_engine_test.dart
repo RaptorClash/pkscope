@@ -288,6 +288,50 @@ Ein wildes Glumanda ♂ erscheint!
         expect(engine.detectBattleCue('Ein wildes Flampion erscheint!'), BattleCue.none);
       });
 
+      test('Distinguishes single-Pokemon faint cues from full battle-end cues and extracts fainted name', () {
+        expect(engine.isSingleFaintCue('Wildes Flampion wurde besiegt!'), isTrue);
+        expect(engine.isSingleFaintCue('Pikachu ging K.O.!'), isTrue);
+        expect(engine.isSingleFaintCue('Foe Zubat fainted!'), isTrue);
+        expect(engine.isSingleFaintCue('Wildes Sleima wurde besiegt!'), isTrue);
+
+        expect(engine.isSingleFaintCue('Du bist erfolgreich geflohen!'), isFalse);
+        expect(engine.isSingleFaintCue('Got away safely!'), isFalse);
+        expect(engine.isSingleFaintCue('Du hast den Kampf gewonnen!'), isFalse);
+        expect(engine.isSingleFaintCue('Ein wildes Flampion erscheint!'), isFalse);
+
+        expect(engine.extractFaintedPokemonName('Wildes Flampion wurde besiegt!'), 'Flampion');
+        expect(engine.extractFaintedPokemonName('Pikachu ging K.O.!'), 'Pikachu');
+        expect(engine.extractFaintedPokemonName('Foe Zubat fainted!'), 'Zubat');
+        expect(engine.extractFaintedPokemonName('Wild Grimer fainted!'), 'Grimer');
+        expect(engine.extractFaintedPokemonName('Du bist erfolgreich geflohen!'), isNull);
+
+        expect(engine.detectBattleCue('Un Nosferapti sauvage est K.O.!'), BattleCue.battleEnded);
+        expect(engine.isSingleFaintCue('Un Nosferapti sauvage est K.O.!'), isTrue);
+        expect(engine.extractFaintedPokemonName('Un Nosferapti sauvage est K.O.!'), 'Nosferapti');
+
+        expect(engine.detectBattleCue('Zubat salvaje se debilitó!'), BattleCue.battleEnded);
+        expect(engine.isSingleFaintCue('Zubat salvaje se debilitó!'), isTrue);
+        expect(engine.extractFaintedPokemonName('Zubat salvaje se debilitó!'), 'Zubat');
+
+        expect(engine.detectBattleCue('やせいの ズバットは たおれた！'), BattleCue.battleEnded);
+        expect(engine.isSingleFaintCue('やせいの ズバットは たおれた！'), isTrue);
+        expect(engine.extractFaintedPokemonName('やせいの ズバットは たおれた！'), 'ズバット');
+
+        expect(engine.detectBattleCue('Wildes Zubat wurde besiegt.'), BattleCue.battleEnded);
+        expect(engine.isSingleFaintCue('Wildes Zubat wurde besiegt.'), isTrue);
+        expect(engine.extractFaintedPokemonName('Wildes Zubat wurde besiegt.'), 'Zubat');
+
+        expect(engine.isSingleFaintCue("Foe's Zubat fainted! Pikachu gained 50 EXP."), isTrue);
+        expect(engine.extractFaintedPokemonName("Foe's Zubat fainted! Pikachu gained 50 EXP."), 'Zubat');
+
+        expect(engine.detectBattleCue('Pikachu salvaje se debilito!'), BattleCue.battleEnded);
+        expect(engine.isSingleFaintCue('Pikachu salvaje se debilito!'), isTrue);
+        expect(engine.extractFaintedPokemonName('Pikachu salvaje se debilito!'), 'Pikachu');
+
+        expect(engine.isSingleFaintCue('Mr. Mime fainted!'), isTrue);
+        expect(engine.extractFaintedPokemonName('Mr. Mime fainted!'), 'Mr. Mime');
+      });
+
       test('Parses multi-encounter and horde battle phrases plus enemyHudFocusOnly mode', () {
         final multi = engine.parse('Ein wildes Pikachu und ein wildes Evoli erscheinen!');
         expect(multi, isNotNull);

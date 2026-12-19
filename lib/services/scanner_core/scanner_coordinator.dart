@@ -57,6 +57,13 @@ class ScannerCoordinator {
   static const Duration _battleTimeout = battleTimeout;
   static const int _maxPendingPerSlot = 6;
 
+  /// Grace period during which a momentarily missing Pokémon in a multi-battle
+  /// remains active before transitioning to grayed-out (`isInactive: true`).
+  final Duration focusGracePeriod;
+
+  /// Idle duration without any enemy seen in Zone B before clearing Live-Fokus.
+  final Duration emptyFocusTimeout;
+
   final Stopwatch _monotonicClock = Stopwatch()..start();
   final Duration Function()? elapsedClock;
   final List<_PendingScanRequest> _pendingQueue = [];
@@ -66,6 +73,10 @@ class ScannerCoordinator {
   List<CustomOcrPattern> _overlayCustomPatterns = const [];
   bool Function(int slotId, String patternId)? _slotCustomPatternFilter;
   bool _suppressEncounterFeedback = false;
+
+  final Map<int, _ActiveFocusState> _activeFocusBySlot = {};
+  int? _lastEmittedFocusSlot;
+  List<ScannerEvent> _lastEmittedFocusEvents = const [];
 
   /// Resolved effective game/OCR language code (e.g. `'de'`, `'en'`), or `null` for all.
   String? get effectiveOcrLanguage => _effectiveOcrLanguage;
@@ -81,8 +92,10 @@ class ScannerCoordinator {
     ScannerSettings? settings,
     ScannerFeedback? feedback,
     Duration encounterCooldown = const Duration(milliseconds: 1500),
+    this.focusGracePeriod = const Duration(milliseconds: 2500),
+    this.emptyFocusTimeout = const Duration(milliseconds: 7000),
     this.elapsedClock,
-  })  : _settings = settings ?? ScannerSettings.defaults(),
+  }) : _settings = settings ?? ScannerSettings.defaults(),
         _feedback = feedback ?? const SilentScannerFeedback(),
         _duplicateCooldown = encounterCooldown {
     _syncEngineCustomPatterns();
@@ -131,13 +144,24 @@ class ScannerCoordinator {
   }
 
   /// Clears active single-screen battle deduplication and cooldown caches for [slotId] (or all slots).
-  void clearBattleState([int? slotId]) {
+  void clearBattleState([int? slotId, bool emitFocusClear = false]) {
     if (slotId == null) {
       _activeBattlesBySlot.clear();
+      _activeFocusBySlot.clear();
       _recentEmittedAt.clear();
+      if (emitFocusClear && _lastEmittedFocusEvents.isNotEmpty) {
+        _emitFocusCleared();
+      }
       return;
     }
     _activeBattlesBySlot.remove(slotId);
+    final removedFocus = _activeFocusBySlot.remove(slotId);
+    if (emitFocusClear &&
+        removedFocus != null &&
+        (_lastEmittedFocusSlot == null || _lastEmittedFocusSlot == slotId) &&
+        _lastEmittedFocusEvents.isNotEmpty) {
+      _emitFocusCleared(slotId: slotId);
+    }
     final instPrefix = 'inst_${slotId}_';
     final rawPrefix = '${slotId}_';
     _recentEmittedAt.removeWhere(
@@ -146,6 +170,75 @@ class ScannerCoordinator {
           k.startsWith(rawPrefix) ||
           (slotId == 0 && (k.startsWith('dlg_') || k.startsWith('hud_'))),
     );
+  }
+
+  void _emitFocusCleared({int? slotId}) {
+    _lastEmittedFocusSlot = slotId;
+    _lastEmittedFocusEvents = const [];
+    if (!_activeFocusController.isClosed) {
+      _activeFocusController.add(const []);
+    }
+  }
+
+  bool _sameFocusSignature(List<ScannerEvent> a, List<ScannerEvent> b) {
+    if (a.length != b.length) return false;
+    for (int i = 0; i < a.length; i++) {
+      final x = a[i];
+      final y = b[i];
+      if (x.pokemonId != y.pokemonId ||
+          x.matchedName != y.matchedName ||
+          x.isInactive != y.isInactive ||
+          x.isShiny != y.isShiny ||
+          x.isAlpha != y.isAlpha ||
+          x.encounterCount != y.encounterCount ||
+          x.type != y.type) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  void _emitFocusIfChanged(int slotKey, List<ScannerEvent> next) {
+    final frozen = List<ScannerEvent>.unmodifiable(next);
+    if (_lastEmittedFocusSlot == slotKey &&
+        _sameFocusSignature(_lastEmittedFocusEvents, frozen)) {
+      return;
+    }
+    _lastEmittedFocusSlot = slotKey;
+    _lastEmittedFocusEvents = frozen;
+    if (!_activeFocusController.isClosed) {
+      _activeFocusController.add(frozen);
+    }
+  }
+
+  void _handleEmptyZoneBFrame(int slotKey, Duration elapsed) {
+    final focusState = _activeFocusBySlot[slotKey];
+    if (focusState == null || focusState.entries.isEmpty) return;
+
+    if (elapsed - focusState.lastAnyEnemySeenAt >= emptyFocusTimeout) {
+      _activeBattlesBySlot.remove(slotKey);
+      _activeFocusBySlot.remove(slotKey);
+      if ((_lastEmittedFocusSlot == null || _lastEmittedFocusSlot == slotKey) &&
+          _lastEmittedFocusEvents.isNotEmpty) {
+        _emitFocusCleared(slotId: slotKey);
+      }
+      return;
+    }
+
+    bool anyChanged = false;
+    for (final entry in focusState.entries) {
+      if (!entry.isInactive && elapsed - entry.lastSeenAt >= focusGracePeriod) {
+        entry.isInactive = true;
+        entry.event = entry.event.copyWith(isInactive: true);
+        anyChanged = true;
+      }
+    }
+    if (anyChanged) {
+      _emitFocusIfChanged(
+        slotKey,
+        focusState.entries.map((e) => e.event).toList(growable: false),
+      );
+    }
   }
 
   /// Sets the app/Dex fallback game language and updates [matcher]'s active language filter.
@@ -325,11 +418,19 @@ class ScannerCoordinator {
     final now = DateTime.now();
     final elapsed = _currentElapsed;
     final battleSlotKey = instanceIndex ?? 0;
+
+    if (rawText.trim().isEmpty) {
+      if (encounterOnly) {
+        _handleEmptyZoneBFrame(battleSlotKey, elapsed);
+      }
+      return const [];
+    }
+
     final battleCue = engine.detectBattleCue(rawText);
     final eggHatchCue = engine.detectEggHatchCue(rawText);
     final resetCue = engine.detectResetCue(rawText);
 
-    if (rawText.trim().isNotEmpty && !_cueController.isClosed) {
+    if (!_cueController.isClosed) {
       _cueController.add(
         ScannerCueSignal(
           slotId: battleSlotKey,
@@ -346,7 +447,49 @@ class ScannerCoordinator {
     }
 
     if (battleCue == BattleCue.battleEnded) {
+      final focusState = _activeFocusBySlot[battleSlotKey];
+      final activeCount =
+          focusState?.entries.where((e) => !e.isInactive).length ?? 0;
+      if (focusState != null &&
+          focusState.entries.length > 1 &&
+          activeCount >= 1 &&
+          engine.isSingleFaintCue(rawText)) {
+        final faintedName = engine.extractFaintedPokemonName(rawText);
+        int? faintedId;
+        if (faintedName != null) {
+          faintedId = matcher.match(faintedName)?.pokemonId;
+        }
+        bool matchedEntry = false;
+        if (faintedId != null) {
+          for (final entry in focusState.entries) {
+            if (entry.event.pokemonId == faintedId && !entry.isInactive) {
+              entry.isInactive = true;
+              entry.explicitlyInactivatedAt = elapsed;
+              entry.event = entry.event.copyWith(isInactive: true);
+              matchedEntry = true;
+              break;
+            }
+          }
+        }
+        if (matchedEntry) {
+          final remainingActive =
+              focusState.entries.where((e) => !e.isInactive).length;
+          if (remainingActive > 0) {
+            _emitFocusIfChanged(
+              battleSlotKey,
+              focusState.entries.map((e) => e.event).toList(growable: false),
+            );
+            return const [];
+          }
+        } else {
+          // Single faint cue in multi-battle without exact slot match: do not wipe the whole battle prematurely.
+          return const [];
+        }
+      }
+
       _activeBattlesBySlot.remove(battleSlotKey);
+      _activeFocusBySlot.remove(battleSlotKey);
+      _emitFocusCleared(slotId: battleSlotKey);
       return const [];
     }
     if (battleCue == BattleCue.battleMenu &&
@@ -370,7 +513,12 @@ class ScannerCoordinator {
           ? null
           : (patternId) => slotFilter(battleSlotKey, patternId),
     );
-    if (parseResult == null) return const [];
+    if (parseResult == null) {
+      if (encounterOnly) {
+        _handleEmptyZoneBFrame(battleSlotKey, elapsed);
+      }
+      return const [];
+    }
 
     final effectiveType =
         encounterOnly ? ScannerEventType.encounter : parseResult.type;
@@ -438,9 +586,13 @@ class ScannerCoordinator {
       final filteredIds = orderedIds
           .where((id) => !_settings.ignoredPokemonIds.contains(id))
           .toList();
-      if (filteredIds.isEmpty) return const [];
+      if (filteredIds.isEmpty) {
+        if (encounterOnly) {
+          _handleEmptyZoneBFrame(battleSlotKey, elapsed);
+        }
+        return const [];
+      }
 
-      final focusGroup = <ScannerEvent>[];
       final newlyEmitted = <ScannerEvent>[];
       final zoneTag = instanceIndex != null
           ? 'inst_$instanceIndex'
@@ -455,6 +607,7 @@ class ScannerCoordinator {
       final alreadySeenInBattle =
           sharesAnySpecies ? activeBattle.speciesIds : <int>{};
 
+      final eventsByPid = <int, ScannerEvent>{};
       for (final pid in filteredIds) {
         final match = bestById[pid]!;
         final count = countsById[pid] ?? 1;
@@ -478,7 +631,7 @@ class ScannerCoordinator {
           encounterCount: count,
           matchedCustomPatternId: parseResult.matchedCustomPatternId,
         );
-        focusGroup.add(event);
+        eventsByPid[pid] = event;
 
         if (effectiveType == ScannerEventType.encounter &&
             !isShiny &&
@@ -501,19 +654,98 @@ class ScannerCoordinator {
         }
       }
 
+      late final List<ScannerEvent> focusGroup;
       if (effectiveType == ScannerEventType.encounter) {
+        final existingFocus = _activeFocusBySlot[battleSlotKey];
+        final existingIds = existingFocus?.entries
+                .map((e) => e.event.pokemonId)
+                .whereType<int>()
+                .toSet() ??
+            const <int>{};
+        final focusSharesSpecies = existingFocus != null &&
+            existingIds.intersection(filteredIdSet).isNotEmpty &&
+            elapsed - existingFocus.lastAnyEnemySeenAt < _battleTimeout;
+
+        if (focusSharesSpecies) {
+          existingFocus.lastAnyEnemySeenAt = elapsed;
+
+          // Update seen entries in-place without changing slot order
+          for (final entry in existingFocus.entries) {
+            final pid = entry.event.pokemonId;
+            if (pid != null && eventsByPid.containsKey(pid)) {
+              final lockedInactive = entry.isInactive &&
+                  entry.explicitlyInactivatedAt != null &&
+                  elapsed - entry.explicitlyInactivatedAt! < focusGracePeriod;
+              if (!lockedInactive) {
+                entry.event = eventsByPid[pid]!.copyWith(isInactive: false);
+                entry.lastSeenAt = elapsed;
+                entry.isInactive = false;
+                entry.explicitlyInactivatedAt = null;
+              }
+            } else if (!entry.isInactive &&
+                elapsed - entry.lastSeenAt >= focusGracePeriod) {
+              entry.isInactive = true;
+              entry.event = entry.event.copyWith(isInactive: true);
+            }
+          }
+
+          // New Pokémon appearing during active battle: replace first inactive slot in-place, else append
+          for (final pid in filteredIds) {
+            if (existingIds.contains(pid)) continue;
+            final newEv = eventsByPid[pid]!.copyWith(isInactive: false);
+            final inactiveIdx =
+                existingFocus.entries.indexWhere((e) => e.isInactive);
+            if (inactiveIdx >= 0) {
+              existingFocus.entries[inactiveIdx] = _TrackedFocusEntry(
+                event: newEv,
+                lastSeenAt: elapsed,
+                isInactive: false,
+              );
+            } else if (existingFocus.entries.length < 5) {
+              existingFocus.entries.add(
+                _TrackedFocusEntry(
+                  event: newEv,
+                  lastSeenAt: elapsed,
+                  isInactive: false,
+                ),
+              );
+            }
+          }
+          focusGroup = existingFocus.entries
+              .map((e) => e.event)
+              .toList(growable: false);
+        } else {
+          final freshState = _ActiveFocusState(lastAnyEnemySeenAt: elapsed);
+          for (final pid in filteredIds) {
+            freshState.entries.add(
+              _TrackedFocusEntry(
+                event: eventsByPid[pid]!,
+                lastSeenAt: elapsed,
+              ),
+            );
+          }
+          _activeFocusBySlot[battleSlotKey] = freshState;
+          focusGroup = freshState.entries
+              .map((e) => e.event)
+              .toList(growable: false);
+        }
+
         final updatedSet = <int>{...alreadySeenInBattle, ...filteredIdSet};
         _activeBattlesBySlot[battleSlotKey] = (
           speciesIds: updatedSet,
           fallbackKey: updatedSet.join(','),
           lastSeenAt: elapsed,
         );
-      } else if (effectiveType == ScannerEventType.caught) {
-        _activeBattlesBySlot.remove(battleSlotKey);
+      } else {
+        focusGroup = filteredIds.map((id) => eventsByPid[id]!).toList();
+        if (effectiveType == ScannerEventType.caught) {
+          _activeBattlesBySlot.remove(battleSlotKey);
+          _activeFocusBySlot.remove(battleSlotKey);
+        }
       }
 
-      if (focusGroup.isNotEmpty && !_activeFocusController.isClosed) {
-        _activeFocusController.add(List.unmodifiable(focusGroup));
+      if (focusGroup.isNotEmpty) {
+        _emitFocusIfChanged(battleSlotKey, focusGroup);
       }
 
       for (final event in newlyEmitted) {
@@ -602,6 +834,10 @@ class ScannerCoordinator {
       preEvoName = preMatch?.canonicalName ?? parseResult.extractedPreEvolutionName;
     }
 
+    final activeFocusState = _activeFocusBySlot[battleSlotKey];
+    final hasActiveMultiBattle =
+        activeFocusState != null && activeFocusState.entries.length > 1;
+
     final singleSpeciesKey = (pokemonId ?? matchedName).toString();
     final activeSingleBattle = _activeBattlesBySlot[battleSlotKey];
     if (effectiveType == ScannerEventType.encounter) {
@@ -621,13 +857,17 @@ class ScannerCoordinator {
         );
         return const [];
       }
-      _activeBattlesBySlot[battleSlotKey] = (
-        speciesIds: pokemonId != null ? {pokemonId} : <int>{},
-        fallbackKey: singleSpeciesKey,
-        lastSeenAt: elapsed,
-      );
+      if (!hasActiveMultiBattle) {
+        _activeBattlesBySlot[battleSlotKey] = (
+          speciesIds: pokemonId != null ? {pokemonId} : <int>{},
+          fallbackKey: singleSpeciesKey,
+          lastSeenAt: elapsed,
+        );
+      }
     } else if (effectiveType == ScannerEventType.caught) {
-      _activeBattlesBySlot.remove(battleSlotKey);
+      if (!hasActiveMultiBattle) {
+        _activeBattlesBySlot.remove(battleSlotKey);
+      }
     }
 
     final duplicateKey =
@@ -665,16 +905,54 @@ class ScannerCoordinator {
 
     final isResetEvent = effectiveType == ScannerEventType.softReset ||
         effectiveType == ScannerEventType.customReset;
+    bool eventEmitted = false;
 
     if (!isResetEvent) {
-      if (!_activeFocusController.isClosed) {
-        _activeFocusController.add([event]);
+      if (hasActiveMultiBattle && effectiveType == ScannerEventType.encounter) {
+        // Protect active Zone-B multi-battle focus against Zone-A single-encounter overwrite
+      } else if (hasActiveMultiBattle &&
+          effectiveType == ScannerEventType.caught) {
+        bool markedInactive = false;
+        if (pokemonId != null) {
+          for (final entry in activeFocusState.entries) {
+            if (entry.event.pokemonId == pokemonId && !entry.isInactive) {
+              entry.isInactive = true;
+              entry.explicitlyInactivatedAt = elapsed;
+              entry.event = entry.event.copyWith(isInactive: true);
+              markedInactive = true;
+              break;
+            }
+          }
+        }
+        final remainingActive =
+            activeFocusState.entries.where((e) => !e.isInactive).length;
+        if (markedInactive && remainingActive > 0) {
+          _emitFocusIfChanged(
+            battleSlotKey,
+            activeFocusState.entries.map((e) => e.event).toList(growable: false),
+          );
+        } else {
+          _activeBattlesBySlot.remove(battleSlotKey);
+          _activeFocusBySlot.remove(battleSlotKey);
+          if (!_eventsController.isClosed) {
+            _eventsController.add(event);
+          }
+          eventEmitted = true;
+          _emitFocusCleared(slotId: battleSlotKey);
+        }
+      } else {
+        final singleState = _ActiveFocusState(lastAnyEnemySeenAt: elapsed)
+          ..entries.add(
+            _TrackedFocusEntry(event: event, lastSeenAt: elapsed),
+          );
+        _activeFocusBySlot[battleSlotKey] = singleState;
+        _emitFocusIfChanged(battleSlotKey, [event]);
       }
 
       await _dispatchFeedback(event, isShiny);
     }
 
-    if (!_eventsController.isClosed) {
+    if (!eventEmitted && !_eventsController.isClosed) {
       _eventsController.add(event);
     }
 
@@ -727,6 +1005,26 @@ class ScannerCoordinator {
     await _activeFocusController.close();
     await _cueController.close();
   }
+}
+
+class _TrackedFocusEntry {
+  ScannerEvent event;
+  Duration lastSeenAt;
+  bool isInactive;
+  Duration? explicitlyInactivatedAt;
+
+  _TrackedFocusEntry({
+    required this.event,
+    required this.lastSeenAt,
+    this.isInactive = false,
+  });
+}
+
+class _ActiveFocusState {
+  final List<_TrackedFocusEntry> entries = [];
+  Duration lastAnyEnemySeenAt;
+
+  _ActiveFocusState({required this.lastAnyEnemySeenAt});
 }
 
 class _PendingScanRequest {

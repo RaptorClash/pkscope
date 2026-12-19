@@ -81,9 +81,40 @@ class OcrDetectionEngine {
   );
 
   static final RegExp _battleEndCuePattern = RegExp(
-    r'(?:\berfolgreich\s+geflohen\b|\bentkommen\b|\bgot\s+away\s+safely\b|\bran\s+away\b|\b(?:wurde\s+besiegt|ging\s+k\.?o\.?|fainted)\b|vous\s+prenez\s+la\s+fuite|escapaste\s+sin\s+problemas|scappato\s+senza\s+problemi|にげきれた|도망쳤다|逃走了|逃跑了)',
+    r'(?:\berfolgreich\s+geflohen\b|\bentkommen\b|\bgot\s+away\s+safely\b|\bran\s+away\b|\bdu\s+hast\b[\s\S]*\b(?:gewonnen|besiegt)\b|\byou\s+(?:won|defeated)\b|\bin\s+ohnmacht\b|\bblacked\s+out\b|\bwhited\s+out\b|\b(?:wurde\s+besiegt|ging\s+k\.?o\.?|fainted)\b|\best\s+k\.?o\.?|\bse\s+debilit[oó](?:$|[!！.\s])|(?:^|\s)è\s+esausto\b|vous\s+prenez\s+la\s+fuite|escapaste\s+sin\s+problemas|scappato\s+senza\s+problemi|にげきれた|たおれた|도망쳤다|쓰러졌다|逃走了|逃跑了|倒下了|失去了战斗能力|失去了戰鬥能力)',
     caseSensitive: false,
   );
+
+  static final RegExp _fullBattleEndCuePattern = RegExp(
+    r'(?:\berfolgreich\s+geflohen\b|\bentkommen\b|\bgot\s+away\s+safely\b|\bran\s+away\b|\bdu\s+hast\b[\s\S]*\b(?:gewonnen|besiegt)\b|\byou\s+(?:won|defeated)\b|\bin\s+ohnmacht\b|\bblacked\s+out\b|\bwhited\s+out\b|vous\s+prenez\s+la\s+fuite|escapaste\s+sin\s+problemas|scappato\s+senza\s+problemi|にげきれた|도망쳤다|逃走了|逃跑了)',
+    caseSensitive: false,
+  );
+
+  static final List<RegExp> _singleFaintCuePatterns = [
+    RegExp(
+      r'(?:(?:ein\s+)?(?:wildes?|gegnerisches?|gegner\.?)\s+)?([^\n\r!！]+?)\s+(?:wurde\s+besiegt|ging\s+k\.?o\.?)(?:[!！.\s]|$)',
+      caseSensitive: false,
+    ),
+    RegExp(
+      r"(?:(?:a\s+|the\s+)?(?:wild|foe(?:'s)?)\s+)?([^\n\r!！]+?)\s+fainted(?:[!！.\s]|$)",
+      caseSensitive: false,
+    ),
+    RegExp(
+      r'(?:(?:le|la|un|une)\s+)?([^\n\r!！]+?)\s+(?:sauvage\s+)?est\s+k\.?o\.?(?:[!！.\s]|$)',
+      caseSensitive: false,
+    ),
+    RegExp(
+      r'([^\n\r!！]+?)\s+(?:salvaje\s+)?se\s+debilit[oó](?:[!！.\s]|$)',
+      caseSensitive: false,
+    ),
+    RegExp(
+      r'([^\n\r!！]+?)\s+(?:selvatico\s+)?è\s+esausto(?:[!！.\s]|$)',
+      caseSensitive: false,
+    ),
+    RegExp(r'(?:やせいの\s*)?([^\n\r!！]+?)は\s*たおれた(?:[!！。.\s]|$)'),
+    RegExp(r'(?:야생의\s*)?([^\n\r!！]+?)(?:은|는)\s*쓰러졌다(?:[!！。.\s]|$)'),
+    RegExp(r'(?:野生的\s*)?([^\n\r!！]+?)(?:倒下了|失去了战斗能力|失去了戰鬥能力)(?:[!！。.\s]|$)'),
+  ];
 
   static final RegExp _eggPromptCuePattern = RegExp(
     r'(?:^|[\s"„“])(?:oh\?|nanu\?!*|huh\?|¿eh\?|eh\?|おや[？?]|어라[？?]|咦[？?])(?:$|[\s.!?"„“])',
@@ -614,6 +645,51 @@ class OcrDetectionEngine {
       return BattleCue.battleMenu;
     }
     return BattleCue.none;
+  }
+
+  /// Returns `true` when [rawText] indicates a single Pokémon fainting (e.g. "Wildes Flampion wurde besiegt!")
+  /// rather than a full battle termination (fleeing, trainer victory, blackout).
+  bool isSingleFaintCue(String rawText) {
+    final trimmed = rawText.trim();
+    if (trimmed.isEmpty) return false;
+    if (_fullBattleEndCuePattern.hasMatch(trimmed)) return false;
+    return extractFaintedPokemonName(trimmed) != null;
+  }
+
+  /// Extracts the Pokémon name from a single-faint message, or returns `null` if none matches.
+  String? extractFaintedPokemonName(String rawText) {
+    final trimmed = rawText.trim();
+    if (trimmed.isEmpty || _fullBattleEndCuePattern.hasMatch(trimmed)) {
+      return null;
+    }
+    final lines = trimmed
+        .split(RegExp(r'[\r\n]+'))
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final candidates = <String>[
+      if (lines.length > 1) lines.join(' '),
+      ...lines,
+    ];
+    for (final candidate in candidates) {
+      for (final pattern in _singleFaintCuePatterns) {
+        final match = pattern.firstMatch(candidate);
+        if (match == null) continue;
+        var rawName = _extractFirstGroup(match).trim();
+        rawName = rawName.replaceFirst(
+          RegExp(
+            r"^(?:(?:ein\s+)?wildes?|gegnerisches?|gegner\.?|(?:a\s+|the\s+)?(?:wild|foe(?:'s)?))\s+",
+            caseSensitive: false,
+          ),
+          '',
+        );
+        final cleaned = _cleanName(rawName);
+        if (cleaned.isNotEmpty && !_isInvalidCandidate(cleaned)) {
+          return cleaned;
+        }
+      }
+    }
+    return null;
   }
 
   /// Classifies whether [rawText] indicates an egg-hatching prompt ("Oh?") or completion.
