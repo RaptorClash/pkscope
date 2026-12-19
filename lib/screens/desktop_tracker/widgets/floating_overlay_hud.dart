@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../i18n/strings.g.dart';
+import '../../../models/pokemon.dart';
 import '../../../models/user_dex.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
+import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
+import '../controllers/desktop_tracker_dex_controller.dart';
 import 'desktop_target_focus_card.dart';
 
 /// Lightweight, draggable Always-on-Top Floating HUD designed to hover over
@@ -21,6 +24,7 @@ class FloatingOverlayHud extends StatefulWidget {
   final ValueChanged<bool>? onPinnedChanged;
   final String? evolutionSummary;
   final bool hasMissingEvolutions;
+  final Pokemon? Function(int pokemonId)? pokemonLookup;
 
   const FloatingOverlayHud({
     super.key,
@@ -38,6 +42,7 @@ class FloatingOverlayHud extends StatefulWidget {
     this.onPinnedChanged,
     this.evolutionSummary,
     this.hasMissingEvolutions = false,
+    this.pokemonLookup,
   });
 
   @override
@@ -92,7 +97,8 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
   bool _isEventCaught(ScannerEvent? event) {
     final dex = widget.activeDex;
     if (event == null || dex == null || event.pokemonId == null) return false;
-    return dex.caughtIds.contains(event.pokemonId.toString());
+    final poke = widget.pokemonLookup?.call(event.pokemonId!);
+    return DesktopTrackerDexController.isEventCaughtInDex(dex, poke, event);
   }
 
   @override
@@ -305,12 +311,32 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                                     ],
                                     if (ev.pokemonId != null) ...[
                                       const SizedBox(width: 5),
-                                      Text(
-                                        '#${ev.pokemonId!.toString().padLeft(3, '0')}',
-                                        style: const TextStyle(
-                                          color: Colors.white54,
-                                          fontSize: 9.5,
-                                          fontFamily: 'monospace',
+                                      Flexible(
+                                        child: Text(
+                                          () {
+                                            final lang =
+                                                LocaleSettings.currentLocale ==
+                                                        AppLocale.de
+                                                    ? 'de'
+                                                    : 'en';
+                                            final fLabel =
+                                                ScannerFormSpriteHelper
+                                                    .resolveFormDisplayLabel(
+                                              ev,
+                                              languageCode: lang,
+                                            );
+                                            final idStr =
+                                                '#${ev.pokemonId!.toString().padLeft(3, '0')}';
+                                            return fLabel.isNotEmpty
+                                                ? '$idStr · $fLabel'
+                                                : idStr;
+                                          }(),
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Colors.white54,
+                                            fontSize: 9.5,
+                                            fontFamily: 'monospace',
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -421,10 +447,21 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                         ),
                       ),
                       child: Center(
-                        child: Text(
-                          isShiny ? '✨' : '🎮',
-                          style: TextStyle(fontSize: _compact ? 18 : 24),
-                        ),
+                        child: event.pokemonId != null && event.pokemonId! > 0
+                            ? Image.network(
+                                ScannerFormSpriteHelper.resolveImageUrl(
+                                  event,
+                                  widget.pokemonLookup?.call(event.pokemonId!),
+                                ),
+                                errorBuilder: (_, _, _) => Text(
+                                  isShiny ? '✨' : '🎮',
+                                  style: TextStyle(fontSize: _compact ? 18 : 24),
+                                ),
+                              )
+                            : Text(
+                                isShiny ? '✨' : '🎮',
+                                style: TextStyle(fontSize: _compact ? 18 : 24),
+                              ),
                       ),
                     ),
 
@@ -527,12 +564,31 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                               ),
                               if (event.pokemonId != null) ...[
                                 const SizedBox(width: 6),
-                                Text(
-                                  '#${event.pokemonId!.toString().padLeft(3, '0')}',
-                                  style: const TextStyle(
-                                    color: Colors.white54,
-                                    fontSize: 10,
-                                    fontFamily: 'monospace',
+                                Flexible(
+                                  child: Text(
+                                    () {
+                                      final lang =
+                                          LocaleSettings.currentLocale ==
+                                                  AppLocale.de
+                                              ? 'de'
+                                              : 'en';
+                                      final fLabel = ScannerFormSpriteHelper
+                                          .resolveFormDisplayLabel(
+                                        event,
+                                        languageCode: lang,
+                                      );
+                                      final idStr =
+                                          '#${event.pokemonId!.toString().padLeft(3, '0')}';
+                                      return fLabel.isNotEmpty
+                                          ? '$idStr · $fLabel'
+                                          : idStr;
+                                    }(),
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white54,
+                                      fontSize: 10,
+                                      fontFamily: 'monospace',
+                                    ),
                                   ),
                                 ),
                               ],

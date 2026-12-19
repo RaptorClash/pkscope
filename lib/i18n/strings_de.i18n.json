@@ -2686,5 +2686,12 @@
   "recovery_import_sqlite_invalid": "Ungültige oder beschädigte PKScope-SQLite-Datei.",
   "recovery_import_sqlite_failed": "SQLite-Import fehlgeschlagen",
   "backup_import_sqlite_title": "SQLite-Datenbank importieren (.sqlite)",
-  "backup_import_sqlite_sub": "Lokale user_data.sqlite aus einer .sqlite-Sicherung wiederherstellen"
+  "backup_import_sqlite_sub": "Lokale user_data.sqlite aus einer .sqlite-Sicherung wiederherstellen",
+  "scanner_form_label": "Form",
+  "scanner_form_default": "Standard",
+  "scanner_visual_form_title": "Visuelle Form-Erkennung (Sprite-Zone)",
+  "scanner_visual_form_auto": "Automatisch (Gegner-Bereich)",
+  "scanner_visual_form_custom": "Eigener Bereich",
+  "scanner_visual_form_off": "Aus (nur Text & Dex)",
+  "scanner_mob_visual_form_toggle": "Visuelle Form-Farberkennung (experimentell)"
 }

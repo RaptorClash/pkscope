@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../i18n/strings.g.dart';
 import '../../../services/desktop_tracker/desktop_window_source.dart';
 import '../../../services/desktop_tracker/screen_region.dart';
 import '../../../services/desktop_tracker/window_detector.dart';
@@ -34,6 +35,9 @@ class DesktopScanRegionSection extends StatelessWidget {
   final ValueChanged<ScanRegionPreset> onSelectPresetMode;
   final VoidCallback onStartSnipping;
   final EnlargedPreviewCallback onShowEnlargedPreview;
+  final ValueChanged<bool>? onToggleVisualFormDetection;
+  final VoidCallback? onStartSpriteZoneSnipping;
+  final VoidCallback? onClearSpriteZone;
 
   const DesktopScanRegionSection({
     super.key,
@@ -59,6 +63,9 @@ class DesktopScanRegionSection extends StatelessWidget {
     required this.onSelectPresetMode,
     required this.onStartSnipping,
     required this.onShowEnlargedPreview,
+    this.onToggleVisualFormDetection,
+    this.onStartSpriteZoneSnipping,
+    this.onClearSpriteZone,
   });
 
   Widget _buildScanPresetButton({
@@ -491,6 +498,94 @@ class DesktopScanRegionSection extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         refreshRateAndPatternsBar,
+        if (onToggleVisualFormDetection != null) ...[
+          const SizedBox(height: 10),
+          Container(
+            key: const Key('sprite_zone_section_card'),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF222230) : Colors.grey.shade50,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: settings.enableVisualFormDetection
+                    ? Colors.purpleAccent.withValues(alpha: 0.45)
+                    : (isDark ? const Color(0xFF2F2F42) : Colors.grey.shade300),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.palette_outlined,
+                      size: 14,
+                      color: settings.enableVisualFormDetection
+                          ? Colors.purpleAccent
+                          : Colors.grey,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        t.scanner_visual_form_title,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    ChoiceChip(
+                      key: const Key('chip_sprite_zone_auto'),
+                      label: Text(
+                        t.scanner_visual_form_auto,
+                        style: const TextStyle(fontSize: 10),
+                      ),
+                      selected: settings.enableVisualFormDetection &&
+                          settings.spriteZoneScreenRegion == null,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) {
+                        onClearSpriteZone?.call();
+                        onToggleVisualFormDetection!(true);
+                      },
+                    ),
+                    if (onStartSpriteZoneSnipping != null)
+                      ChoiceChip(
+                        key: const Key('chip_sprite_zone_custom'),
+                        label: Text(
+                          settings.spriteZoneScreenRegion != null
+                              ? '${t.scanner_visual_form_custom} (${settings.spriteZoneScreenRegion!.width.round()}×${settings.spriteZoneScreenRegion!.height.round()})'
+                              : t.scanner_visual_form_custom,
+                          style: const TextStyle(fontSize: 10),
+                        ),
+                        selected: settings.enableVisualFormDetection &&
+                            settings.spriteZoneScreenRegion != null,
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (_) => onStartSpriteZoneSnipping!(),
+                      ),
+                    ChoiceChip(
+                      key: const Key('chip_sprite_zone_off'),
+                      label: Text(
+                        t.scanner_visual_form_off,
+                        style: const TextStyle(fontSize: 10),
+                      ),
+                      selected: !settings.enableVisualFormDetection,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) => onToggleVisualFormDetection!(false),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }

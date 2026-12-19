@@ -8005,6 +8005,27 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Lokale user_data.sqlite aus einer .sqlite-Sicherung wiederherstellen'
 	String get backup_import_sqlite_sub => 'Lokale user_data.sqlite aus einer .sqlite-Sicherung wiederherstellen';
+
+	/// de: 'Form'
+	String get scanner_form_label => 'Form';
+
+	/// de: 'Standard'
+	String get scanner_form_default => 'Standard';
+
+	/// de: 'Visuelle Form-Erkennung (Sprite-Zone)'
+	String get scanner_visual_form_title => 'Visuelle Form-Erkennung (Sprite-Zone)';
+
+	/// de: 'Automatisch (Gegner-Bereich)'
+	String get scanner_visual_form_auto => 'Automatisch (Gegner-Bereich)';
+
+	/// de: 'Eigener Bereich'
+	String get scanner_visual_form_custom => 'Eigener Bereich';
+
+	/// de: 'Aus (nur Text & Dex)'
+	String get scanner_visual_form_off => 'Aus (nur Text & Dex)';
+
+	/// de: 'Visuelle Form-Farberkennung (experimentell)'
+	String get scanner_mob_visual_form_toggle => 'Visuelle Form-Farberkennung (experimentell)';
 }
 
 // Path: cli_api
@@ -10792,6 +10813,13 @@ extension on Translations {
 			'recovery_import_sqlite_failed' => 'SQLite-Import fehlgeschlagen',
 			'backup_import_sqlite_title' => 'SQLite-Datenbank importieren (.sqlite)',
 			'backup_import_sqlite_sub' => 'Lokale user_data.sqlite aus einer .sqlite-Sicherung wiederherstellen',
+			'scanner_form_label' => 'Form',
+			'scanner_form_default' => 'Standard',
+			'scanner_visual_form_title' => 'Visuelle Form-Erkennung (Sprite-Zone)',
+			'scanner_visual_form_auto' => 'Automatisch (Gegner-Bereich)',
+			'scanner_visual_form_custom' => 'Eigener Bereich',
+			'scanner_visual_form_off' => 'Aus (nur Text & Dex)',
+			'scanner_mob_visual_form_toggle' => 'Visuelle Form-Farberkennung (experimentell)',
 			_ => null,
 		};
 	}

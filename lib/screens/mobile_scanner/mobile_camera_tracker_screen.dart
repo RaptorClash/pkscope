@@ -20,6 +20,8 @@ import '../../services/mobile_scanner/camera_image_converter.dart';
 import '../../services/mobile_scanner/camera_scan_region.dart';
 import '../../services/mobile_scanner/mobile_camera_source.dart';
 import '../../services/mobile_scanner/mobile_camera_tracker_service.dart';
+import '../../services/scanner_core/engine/form_detection_strategy.dart';
+import '../../services/scanner_core/media/visual_form_color_matcher.dart';
 import '../../services/scanner_core/models/scanner_event.dart';
 import '../../services/scanner_core/models/scanner_settings.dart';
 import '../../services/scanner_core/scanner_coordinator.dart';
@@ -184,6 +186,27 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     _regions = _cameraSource.regions;
     _multiSlotIds = List<int>.from(_regions.multiSlotIds);
 
+    widget.coordinator.configureFormContext(
+      formResolver: ScannerFormResolver(),
+      pokemonLookup: _lookupPokemon,
+      activeDexProvider: () {
+        if (!mounted) return null;
+        try {
+          return _getActiveDex(Provider.of<DexProvider>(context, listen: false));
+        } catch (_) {
+          return null;
+        }
+      },
+    );
+    unawaited(
+      VisualFormColorMatcher.loadFromAsset().then((visualMatcher) {
+        if (!mounted) return;
+        widget.coordinator.configureFormContext(
+          formResolver: ScannerFormResolver(visualMatcher: visualMatcher),
+        );
+      }),
+    );
+
     widget.coordinator.bindSource(_cameraSource);
     widget.coordinator.start();
 
@@ -322,8 +345,11 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
       }
 
       final current = widget.coordinator.settings;
+      final mobileDefaultBase = current.copyWith(
+        enableVisualFormDetection: false,
+      );
       final savedSettings = await _persistenceService.loadScannerSettings(
-        base: current,
+        base: mobileDefaultBase,
       );
       if (!mounted) return;
       final merged = current.copyWith(
@@ -332,6 +358,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
         ocrLanguage: savedSettings.ocrLanguage,
         customPatterns: savedSettings.customPatterns,
         ignoredPokemonIds: savedSettings.ignoredPokemonIds,
+        enableVisualFormDetection: savedSettings.enableVisualFormDetection,
       );
       widget.coordinator.updateSettings(merged);
       _cameraSource.setPollInterval(
@@ -372,15 +399,30 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     }
   }
 
+  Pokemon? _lookupPokemon(int pokemonId, {DexProvider? dexProv}) {
+    if (!mounted && dexProv == null) return null;
+    try {
+      final prov = dexProv ?? Provider.of<DexProvider>(context, listen: false);
+      for (final p in prov.allPokemon) {
+        if (p.id == pokemonId) return p;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   void _onScannerEvent(ScannerEvent event) {
     if (!mounted) return;
     _alertService.handleEvent(event);
 
     final dexProv = Provider.of<DexProvider>(context, listen: false);
+    final poke = event.pokemonId != null
+        ? _lookupPokemon(event.pokemonId!, dexProv: dexProv)
+        : null;
     final stored = DesktopTrackerDexController.prepareIncomingEvent(
       event,
       targetDex: _getActiveDex(dexProv),
       autoMarkCaught: widget.coordinator.settings.autoMarkCaught,
+      pokemon: poke,
     );
 
     setState(() {
@@ -395,6 +437,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
       unawaited(
         _markPokemonCaughtInDex(
           stored.pokemonId!,
+          formName: stored.formName,
           isShiny: stored.isShiny,
           isAlpha: stored.isAlpha,
           silent: true,
@@ -447,8 +490,22 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     }
   }
 
+  bool _isEventCaughtInActiveDex(ScannerEvent event) {
+    if (!mounted || event.pokemonId == null) return false;
+    try {
+      final dexProv = Provider.of<DexProvider>(context, listen: false);
+      final dex = _getActiveDex(dexProv);
+      if (dex == null) return false;
+      final poke = _lookupPokemon(event.pokemonId!, dexProv: dexProv);
+      return DesktopTrackerDexController.isEventCaughtInDex(dex, poke, event);
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _markPokemonCaughtInDex(
     int pokemonId, {
+    String? formName,
     bool isShiny = false,
     bool isAlpha = false,
     bool silent = false,
@@ -456,11 +513,19 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     final dexProv = Provider.of<DexProvider>(context, listen: false);
     final targetDex = _getActiveDex(dexProv);
     if (targetDex == null) return;
+    final poke = _lookupPokemon(pokemonId, dexProv: dexProv);
+    final targetUniqueId = DesktopTrackerDexController.resolveTargetUniqueId(
+      targetDex: targetDex,
+      pokemon: poke,
+      pokemonId: pokemonId,
+      formName: formName,
+    );
 
     await DesktopTrackerDexController.persistCaughtStatus(
       dexProv,
       targetDex,
       pokemonId,
+      targetUniqueId: targetUniqueId,
       isShiny: isShiny,
       isAlpha: isAlpha,
     );
@@ -672,6 +737,43 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     );
   }
 
+  Future<void> _selectEventForm(
+    ScannerEvent targetEvent,
+    String? newFormName,
+    int? newImageId,
+  ) async {
+    final dexProv = Provider.of<DexProvider>(context, listen: false);
+    final idx = _events.indexOf(targetEvent);
+    if (idx >= 0 && targetEvent.pokemonId != null) {
+      await DesktopTrackerDexController.correctEventAt(
+        events: _events,
+        index: idx,
+        newPokemonId: targetEvent.pokemonId!,
+        newPokemonName: targetEvent.matchedName,
+        dexProvider: dexProv,
+        targetDex: _getActiveDex(dexProv),
+        autoMarkCaught: widget.coordinator.settings.autoMarkCaught,
+        newFormName: newFormName,
+        newFormImageId: newImageId,
+        clearForm: newFormName == null,
+        newPokemon: _lookupPokemon(targetEvent.pokemonId!, dexProv: dexProv),
+      );
+    }
+    final focusIdx = _activeFocusEvents.indexOf(targetEvent);
+    if (focusIdx >= 0 && mounted) {
+      final updatedFocus = List<ScannerEvent>.from(_activeFocusEvents);
+      updatedFocus[focusIdx] = targetEvent.copyWith(
+        formName: newFormName,
+        formImageId: newImageId,
+        formDetectionSource: FormDetectionSource.manual,
+        clearForm: newFormName == null,
+      );
+      setState(() => _activeFocusEvents = updatedFocus);
+    } else if (mounted) {
+      setState(() {});
+    }
+  }
+
   Future<void> _applyMobileEventCorrection(
     int index,
     ScannerEvent updated,
@@ -691,6 +793,10 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
       newType: updated.type,
       isShiny: updated.isShiny,
       isAlpha: updated.isAlpha,
+      newFormName: updated.formName,
+      newFormImageId: updated.formImageId,
+      clearForm: updated.formName == null,
+      newPokemon: _lookupPokemon(updated.pokemonId!, dexProv: dexProv),
     );
     if (mounted) {
       setState(() {});
@@ -1015,13 +1121,17 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
                   bottom: 8,
                   child: MobileCompactFocusPill(
                     event: focusEvent,
-                    isCaught: focusEvent.pokemonId != null &&
-                        _isPokemonCaughtInActiveDex(focusEvent.pokemonId!),
+                    pokemon: focusEvent.pokemonId != null
+                        ? byId[focusEvent.pokemonId!]
+                        : null,
+                    isCaught: _isEventCaughtInActiveDex(focusEvent),
                     evolutionStatus: _dexController.activeEvolutionStatus,
+                    onSelectForm: _selectEventForm,
                     onMarkCaught: focusEvent.pokemonId != null
                         ? () => unawaited(
                               _markPokemonCaughtInDex(
                                 focusEvent.pokemonId!,
+                                formName: focusEvent.formName,
                                 isShiny: focusEvent.isShiny,
                                 isAlpha: focusEvent.isAlpha,
                               ),
@@ -1128,11 +1238,13 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
                   ignoredPokemonIds:
                       widget.coordinator.settings.ignoredPokemonIds,
                   isPokemonCaught: _isPokemonCaughtInActiveDex,
+                  isEventCaught: _isEventCaughtInActiveDex,
                   onSelectDex: () => _openTargetDexModal(dexProv),
                   onOpenStarterFilterInfo: () =>
                       showMobileStarterFilterDialog(context),
                   onUnignorePokemon: _unignorePokemon,
                   onIgnorePokemon: _ignorePokemon,
+                  onSelectForm: _selectEventForm,
                   onMarkCaught: (pid, {isShiny = false, isAlpha = false}) =>
                       unawaited(
                     _markPokemonCaughtInDex(
@@ -1141,6 +1253,15 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
                       isAlpha: isAlpha,
                     ),
                   ),
+                  onMarkEventCaught: (ev) async {
+                    if (ev.pokemonId == null) return;
+                    await _markPokemonCaughtInDex(
+                      ev.pokemonId!,
+                      formName: ev.formName,
+                      isShiny: ev.isShiny,
+                      isAlpha: ev.isAlpha,
+                    );
+                  },
                 ),
                 MobileZonesCameraTab(
                   zonesConfig: MobileZonesEditConfig(
@@ -1208,6 +1329,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
                 MobileFeedDiagnoseTab(
                   events: _events,
                   cameraSource: _cameraSource,
+                  pokemonById: byId,
                   onCorrectEvent: (i) =>
                       unawaited(_openEventCorrectionDialog(i)),
                   onDeleteEvent: (i) {
@@ -1223,6 +1345,15 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
                       isAlpha: isAlpha,
                     ),
                   ),
+                  onMarkEventCaught: (ev) async {
+                    if (ev.pokemonId == null) return;
+                    await _markPokemonCaughtInDex(
+                      ev.pokemonId!,
+                      formName: ev.formName,
+                      isShiny: ev.isShiny,
+                      isAlpha: ev.isAlpha,
+                    );
+                  },
                 ),
               ],
             ),

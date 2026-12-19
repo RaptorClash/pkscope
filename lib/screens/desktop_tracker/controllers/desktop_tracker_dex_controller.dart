@@ -6,8 +6,10 @@ import '../../../providers/dex_provider.dart';
 import '../../../services/database_service.dart';
 import '../../../services/desktop_tracker/desktop_tracker_service.dart';
 import '../../../services/desktop_tracker/evolution_chain_helper.dart';
+import '../../../services/scanner_core/engine/form_detection_strategy.dart';
 import '../../../services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
+import '../../../utils/dex_logic_helper.dart';
 
 /// Handles target Pokédex resolution, caught/shiny/alpha persistence,
 /// event correction/deletion rollbacks, and evolution chain evaluation
@@ -40,13 +42,161 @@ class DesktopTrackerDexController {
     return '#$pokemonId';
   }
 
+  /// Resolves the exact `uniqueId` to mark/query in [targetDex] for [pokemonId]
+  /// and [formName]. Falls back to base `pokemonId.toString()` when the form
+  /// category is disabled in [targetDex] or [formName] is default/null.
+  static String resolveTargetUniqueId({
+    required UserDex? targetDex,
+    required Pokemon? pokemon,
+    required int pokemonId,
+    String? formName,
+  }) {
+    final baseFallback = pokemonId.toString();
+    final trimmedForm = formName?.trim();
+    if (targetDex == null ||
+        trimmedForm == null ||
+        trimmedForm.isEmpty ||
+        trimmedForm == 'normal') {
+      return baseFallback;
+    }
+
+    if (trimmedForm == 'male' || trimmedForm == 'female') {
+      final hasExplicit =
+          pokemon?.forms.any((f) => f.name == trimmedForm) ?? false;
+      if (hasExplicit) {
+        return (targetDex.includeGenders || targetDex.includeOther)
+            ? '${pokemonId}_$trimmedForm'
+            : baseFallback;
+      }
+      final hasGenderDiff = pokemon?.hasGenderDifferences ?? false;
+      if (targetDex.includeGenders && hasGenderDiff) {
+        return trimmedForm == 'male' ? '${pokemonId}_m' : '${pokemonId}_f';
+      }
+      return baseFallback;
+    }
+
+    PokemonForm? matchedForm;
+    if (pokemon != null) {
+      for (final f in pokemon.forms) {
+        if (f.name == trimmedForm) {
+          matchedForm = f;
+          break;
+        }
+      }
+    }
+
+    final formType = matchedForm?.formType ?? _inferFormType(trimmedForm);
+    final isNational = targetDex.region == 'national_overall';
+    final isMegaDex = targetDex.region == 'mega_dex';
+    final isIcognitoDex = targetDex.region == 'icognito_dex';
+    final isGlitchDex = targetDex.region == 'glitch_dex';
+    final dexGen = DexLogicHelper.getMaxGenForDex(targetDex.region);
+
+    if (matchedForm != null) {
+      final whitelisted = matchedForm.exclusiveRegions.contains(targetDex.region);
+      if (matchedForm.exclusiveRegions.isNotEmpty &&
+          !isNational &&
+          !whitelisted) {
+        return baseFallback;
+      }
+      if (!isNational &&
+          !whitelisted &&
+          !isMegaDex &&
+          !isIcognitoDex &&
+          !isGlitchDex &&
+          matchedForm.minGen > dexGen) {
+        return baseFallback;
+      }
+    }
+
+    if (trimmedForm == 'vc_glitch' || trimmedForm.contains('glitch')) {
+      return (targetDex.includeGlitch || isGlitchDex)
+          ? '${pokemonId}_$trimmedForm'
+          : baseFallback;
+    }
+
+    switch (formType) {
+      case 'regional':
+        final isNative = matchedForm != null &&
+            DexContextFormStrategy.isNativeRegionalForm(
+              matchedForm,
+              targetDex.region,
+            );
+        return (targetDex.includeRegional || isNative)
+            ? '${pokemonId}_$trimmedForm'
+            : baseFallback;
+      case 'mega':
+        return (targetDex.includeMega || isMegaDex)
+            ? '${pokemonId}_$trimmedForm'
+            : baseFallback;
+      case 'gmax':
+        return targetDex.includeGMax
+            ? '${pokemonId}_$trimmedForm'
+            : baseFallback;
+      case 'other':
+      default:
+        return (targetDex.includeOther || isIcognitoDex)
+            ? '${pokemonId}_$trimmedForm'
+            : baseFallback;
+    }
+  }
+
+  static String _inferFormType(String formName) {
+    final lower = formName.toLowerCase();
+    if (lower.startsWith('alola') ||
+        lower.startsWith('galar') ||
+        lower.startsWith('hisui') ||
+        lower.startsWith('paldea')) {
+      return 'regional';
+    }
+    if (lower.startsWith('mega') || lower == 'primal') return 'mega';
+    if (lower.contains('gmax')) return 'gmax';
+    return 'other';
+  }
+
+  /// Checks whether [event] (including its specific form if enabled in [dex])
+  /// is currently marked as caught in [dex].
+  static bool isEventCaughtInDex(
+    UserDex? dex,
+    Pokemon? pokemon,
+    ScannerEvent event,
+  ) {
+    if (dex == null || event.pokemonId == null) return false;
+    final targetId = resolveTargetUniqueId(
+      targetDex: dex,
+      pokemon: pokemon,
+      pokemonId: event.pokemonId!,
+      formName: event.formName,
+    );
+    return DexLogicHelper.isPokemonCaught(dex, targetId);
+  }
+
+  static String _effectiveEventTargetId(
+    ScannerEvent event, {
+    required UserDex? targetDex,
+    Pokemon? pokemon,
+  }) {
+    if (event.autoAddedTargetId != null && event.autoAddedTargetId!.isNotEmpty) {
+      return event.autoAddedTargetId!;
+    }
+    final pid = event.pokemonId;
+    if (pid == null) return '';
+    return resolveTargetUniqueId(
+      targetDex: targetDex,
+      pokemon: pokemon,
+      pokemonId: pid,
+      formName: event.formName,
+    );
+  }
+
   /// Annotates an incoming acquisition [event] (`caught`, `gift`, `trade`) with
-  /// `autoAddedCaught`, `autoAddedShiny`, and `autoAddedAlpha` flags relative to
-  /// [targetDex] when [autoMarkCaught] is enabled.
+  /// `autoAddedCaught`, `autoAddedShiny`, `autoAddedAlpha`, and `autoAddedTargetId`
+  /// relative to [targetDex] when [autoMarkCaught] is enabled.
   static ScannerEvent prepareIncomingEvent(
     ScannerEvent event, {
     required UserDex? targetDex,
     required bool autoMarkCaught,
+    Pokemon? pokemon,
   }) {
     if (!autoMarkCaught ||
         !event.type.isAcquisitionEvent ||
@@ -54,11 +204,17 @@ class DesktopTrackerDexController {
         targetDex == null) {
       return event;
     }
-    final idStr = event.pokemonId.toString();
+    final targetId = resolveTargetUniqueId(
+      targetDex: targetDex,
+      pokemon: pokemon,
+      pokemonId: event.pokemonId!,
+      formName: event.formName,
+    );
     return event.copyWith(
-      autoAddedCaught: !targetDex.caughtIds.contains(idStr),
-      autoAddedShiny: event.isShiny && !targetDex.shinyIds.contains(idStr),
-      autoAddedAlpha: event.isAlpha && !targetDex.alphaIds.contains(idStr),
+      autoAddedCaught: !targetDex.caughtIds.contains(targetId),
+      autoAddedShiny: event.isShiny && !targetDex.shinyIds.contains(targetId),
+      autoAddedAlpha: event.isAlpha && !targetDex.alphaIds.contains(targetId),
+      autoAddedTargetId: targetId,
     );
   }
 
@@ -96,17 +252,20 @@ class DesktopTrackerDexController {
     return false;
   }
 
-  /// Persists caught/shiny/alpha flags for [pokemonId] in [targetDex].
+  /// Persists caught/shiny/alpha flags for [targetUniqueId] (or [pokemonId]) in [targetDex].
   /// Returns `true` if [targetDex] was mutated.
   static Future<bool> persistCaughtStatus(
     DexProvider dexProvider,
     UserDex targetDex,
     int pokemonId, {
+    String? targetUniqueId,
     bool isShiny = false,
     bool isAlpha = false,
     bool skipSaveIfUnchanged = false,
   }) async {
-    final idStr = pokemonId.toString();
+    final idStr = (targetUniqueId != null && targetUniqueId.isNotEmpty)
+        ? targetUniqueId
+        : pokemonId.toString();
     var mutated = false;
     if (!targetDex.caughtIds.contains(idStr)) {
       targetDex.caughtIds.add(idStr);
@@ -137,20 +296,35 @@ class DesktopTrackerDexController {
     return mutated;
   }
 
-  /// Checks whether [events] has another caught entry for [pokemonId]
+  /// Checks whether [events] has another caught entry for [targetId] (or [pokemonId])
   /// outside [excludeIndex] (optionally requiring shiny/alpha).
   static bool hasOtherCaughtEvent(
     List<ScannerEvent> events,
     int excludeIndex,
     int pokemonId, {
+    String? targetId,
+    UserDex? targetDex,
+    List<Pokemon> allPokemon = const [],
     bool requireShiny = false,
     bool requireAlpha = false,
   }) {
+    final desiredTargetId = targetId ?? pokemonId.toString();
+    final pokeMap = allPokemon.isEmpty
+        ? const <int, Pokemon>{}
+        : {for (final p in allPokemon) p.id: p};
     for (int i = 0; i < events.length; i++) {
       if (i == excludeIndex) continue;
       final ev = events[i];
       if (!ev.type.isAcquisitionEvent || ev.pokemonId != pokemonId) {
         continue;
+      }
+      if (targetId != null) {
+        final evTargetId = _effectiveEventTargetId(
+          ev,
+          targetDex: targetDex,
+          pokemon: pokeMap[pokemonId],
+        );
+        if (evTargetId != desiredTargetId) continue;
       }
       if (requireShiny && !ev.isShiny) continue;
       if (requireAlpha && !ev.isAlpha) continue;
@@ -160,7 +334,7 @@ class DesktopTrackerDexController {
   }
 
   /// Corrects event at [index] in [events], rolling back auto-added dex flags
-  /// when appropriate and persisting the corrected species.
+  /// when appropriate (including form changes) and persisting the corrected entry.
   static Future<ScannerEvent> correctEventAt({
     required List<ScannerEvent> events,
     required int index,
@@ -172,70 +346,133 @@ class DesktopTrackerDexController {
     ScannerEventType? newType,
     bool? isShiny,
     bool? isAlpha,
+    String? newFormName,
+    int? newFormImageId,
+    bool clearForm = false,
+    Pokemon? newPokemon,
   }) async {
     final oldEvent = events[index];
+    final oldId = oldEvent.pokemonId;
+    final sameSpecies = oldId == newPokemonId;
     final nextType = newType ?? oldEvent.type;
     final nextShiny = isShiny ?? oldEvent.isShiny;
     final nextAlpha = isAlpha ?? oldEvent.isAlpha;
+    final effectiveClearForm = clearForm || (newFormName == null && !sameSpecies);
+    final nextFormName = effectiveClearForm
+        ? null
+        : (newFormName ?? oldEvent.formName);
+    final nextFormImageId = effectiveClearForm
+        ? null
+        : (newFormImageId ?? oldEvent.formImageId);
+    final nextFormSource = (effectiveClearForm || newFormName != null)
+        ? FormDetectionSource.manual
+        : oldEvent.formDetectionSource;
+
     final wasAcquisition = oldEvent.type.isAcquisitionEvent;
     final isNowAcquisition = nextType.isAcquisitionEvent;
 
     bool addedCaught = false;
     bool addedShiny = false;
     bool addedAlpha = false;
+    String? addedTargetId;
     bool removeCaught = false;
     bool removeShiny = false;
     bool removeAlpha = false;
     bool dexMutated = false;
-    final oldId = oldEvent.pokemonId;
+
+    final resolvedNewPokemon = newPokemon ??
+        dexProvider.allPokemon.where((p) => p.id == newPokemonId).firstOrNull;
+    final resolvedOldPokemon = oldId == null
+        ? null
+        : (oldId == newPokemonId
+              ? resolvedNewPokemon
+              : dexProvider.allPokemon.where((p) => p.id == oldId).firstOrNull);
+
+    final oldTargetId = oldId == null
+        ? null
+        : _effectiveEventTargetId(
+            oldEvent,
+            targetDex: targetDex,
+            pokemon: resolvedOldPokemon,
+          );
+    final newTargetId = targetDex != null
+        ? resolveTargetUniqueId(
+            targetDex: targetDex,
+            pokemon: resolvedNewPokemon,
+            pokemonId: newPokemonId,
+            formName: nextFormName,
+          )
+        : newPokemonId.toString();
 
     if (targetDex != null) {
-      if (wasAcquisition && oldId != null) {
-        final oldIdStr = oldId.toString();
-        final leavingSpeciesOrType = !isNowAcquisition || oldId != newPokemonId;
+      if (wasAcquisition && oldId != null && oldTargetId != null) {
+        final leavingTarget = !isNowAcquisition || oldTargetId != newTargetId;
         removeCaught = oldEvent.autoAddedCaught &&
-            leavingSpeciesOrType &&
-            !hasOtherCaughtEvent(events, index, oldId);
+            leavingTarget &&
+            !hasOtherCaughtEvent(
+              events,
+              index,
+              oldId,
+              targetId: oldTargetId,
+              targetDex: targetDex,
+              allPokemon: dexProvider.allPokemon,
+            );
         removeShiny = oldEvent.autoAddedShiny &&
-            (leavingSpeciesOrType || !nextShiny) &&
-            !hasOtherCaughtEvent(events, index, oldId, requireShiny: true);
+            (leavingTarget || !nextShiny) &&
+            !hasOtherCaughtEvent(
+              events,
+              index,
+              oldId,
+              targetId: oldTargetId,
+              targetDex: targetDex,
+              allPokemon: dexProvider.allPokemon,
+              requireShiny: true,
+            );
         removeAlpha = oldEvent.autoAddedAlpha &&
-            (leavingSpeciesOrType || !nextAlpha) &&
-            !hasOtherCaughtEvent(events, index, oldId, requireAlpha: true);
+            (leavingTarget || !nextAlpha) &&
+            !hasOtherCaughtEvent(
+              events,
+              index,
+              oldId,
+              targetId: oldTargetId,
+              targetDex: targetDex,
+              allPokemon: dexProvider.allPokemon,
+              requireAlpha: true,
+            );
 
-        if (removeCaught && targetDex.caughtIds.remove(oldIdStr)) {
+        if (removeCaught && targetDex.caughtIds.remove(oldTargetId)) {
           dexMutated = true;
         }
-        if (removeShiny && targetDex.shinyIds.remove(oldIdStr)) {
+        if (removeShiny && targetDex.shinyIds.remove(oldTargetId)) {
           dexMutated = true;
         }
-        if (removeAlpha && targetDex.alphaIds.remove(oldIdStr)) {
+        if (removeAlpha && targetDex.alphaIds.remove(oldTargetId)) {
           dexMutated = true;
         }
       }
 
       if (autoMarkCaught && isNowAcquisition) {
-        final newIdStr = newPokemonId.toString();
-        final sameIdAndWasAcq = wasAcquisition && oldId == newPokemonId;
-        addedCaught = (sameIdAndWasAcq && oldEvent.autoAddedCaught) ||
-            !targetDex.caughtIds.contains(newIdStr);
+        final sameTargetAndWasAcq = wasAcquisition && oldTargetId == newTargetId;
+        addedTargetId = newTargetId;
+        addedCaught = (sameTargetAndWasAcq && oldEvent.autoAddedCaught) ||
+            !targetDex.caughtIds.contains(newTargetId);
         addedShiny = nextShiny &&
-            ((sameIdAndWasAcq && oldEvent.autoAddedShiny) ||
-                !targetDex.shinyIds.contains(newIdStr));
+            ((sameTargetAndWasAcq && oldEvent.autoAddedShiny) ||
+                !targetDex.shinyIds.contains(newTargetId));
         addedAlpha = nextAlpha &&
-            ((sameIdAndWasAcq && oldEvent.autoAddedAlpha) ||
-                !targetDex.alphaIds.contains(newIdStr));
+            ((sameTargetAndWasAcq && oldEvent.autoAddedAlpha) ||
+                !targetDex.alphaIds.contains(newTargetId));
 
-        if (!targetDex.caughtIds.contains(newIdStr)) {
-          targetDex.caughtIds.add(newIdStr);
+        if (!targetDex.caughtIds.contains(newTargetId)) {
+          targetDex.caughtIds.add(newTargetId);
           dexMutated = true;
         }
-        if (nextShiny && !targetDex.shinyIds.contains(newIdStr)) {
-          targetDex.shinyIds.add(newIdStr);
+        if (nextShiny && !targetDex.shinyIds.contains(newTargetId)) {
+          targetDex.shinyIds.add(newTargetId);
           dexMutated = true;
         }
-        if (nextAlpha && !targetDex.alphaIds.contains(newIdStr)) {
-          targetDex.alphaIds.add(newIdStr);
+        if (nextAlpha && !targetDex.alphaIds.contains(newTargetId)) {
+          targetDex.alphaIds.add(newTargetId);
           dexMutated = true;
         }
       }
@@ -250,15 +487,21 @@ class DesktopTrackerDexController {
       autoAddedCaught: addedCaught,
       autoAddedShiny: addedShiny,
       autoAddedAlpha: addedAlpha,
+      autoAddedTargetId: addedTargetId,
+      clearAutoAddedTargetId: addedTargetId == null,
+      formName: nextFormName,
+      formImageId: nextFormImageId,
+      formDetectionSource: nextFormSource,
+      clearForm: effectiveClearForm,
     );
     events[index] = updated;
 
     if (targetDex != null && dexMutated) {
-      if (oldId != null && (removeCaught || removeShiny || removeAlpha)) {
+      if (oldTargetId != null && (removeCaught || removeShiny || removeAlpha)) {
         try {
           await DatabaseService.instance.savePokemonStatus(
             targetDex.id,
-            oldId.toString(),
+            oldTargetId,
             isCaught: removeCaught ? false : null,
             isShiny: removeShiny ? false : null,
             isAlpha: removeAlpha ? false : null,
@@ -269,7 +512,7 @@ class DesktopTrackerDexController {
         try {
           await DatabaseService.instance.savePokemonStatus(
             targetDex.id,
-            newPokemonId.toString(),
+            newTargetId,
             isCaught: true,
             isShiny: nextShiny ? true : null,
             isAlpha: nextAlpha ? true : null,
@@ -297,22 +540,50 @@ class DesktopTrackerDexController {
         oldEvent.type.isAcquisitionEvent &&
         oldEvent.pokemonId != null) {
       final oldId = oldEvent.pokemonId!;
-      final oldIdStr = oldId.toString();
+      final oldPoke = dexProvider.allPokemon.where((p) => p.id == oldId).firstOrNull;
+      final oldTargetId = _effectiveEventTargetId(
+        oldEvent,
+        targetDex: targetDex,
+        pokemon: oldPoke,
+      );
       final removeCaught = oldEvent.autoAddedCaught &&
-          !hasOtherCaughtEvent(events, index, oldId);
+          !hasOtherCaughtEvent(
+            events,
+            index,
+            oldId,
+            targetId: oldTargetId,
+            targetDex: targetDex,
+            allPokemon: dexProvider.allPokemon,
+          );
       final removeShiny = oldEvent.autoAddedShiny &&
-          !hasOtherCaughtEvent(events, index, oldId, requireShiny: true);
+          !hasOtherCaughtEvent(
+            events,
+            index,
+            oldId,
+            targetId: oldTargetId,
+            targetDex: targetDex,
+            allPokemon: dexProvider.allPokemon,
+            requireShiny: true,
+          );
       final removeAlpha = oldEvent.autoAddedAlpha &&
-          !hasOtherCaughtEvent(events, index, oldId, requireAlpha: true);
+          !hasOtherCaughtEvent(
+            events,
+            index,
+            oldId,
+            targetId: oldTargetId,
+            targetDex: targetDex,
+            allPokemon: dexProvider.allPokemon,
+            requireAlpha: true,
+          );
 
       bool dexMutated = false;
-      if (removeCaught && targetDex.caughtIds.remove(oldIdStr)) {
+      if (removeCaught && targetDex.caughtIds.remove(oldTargetId)) {
         dexMutated = true;
       }
-      if (removeShiny && targetDex.shinyIds.remove(oldIdStr)) {
+      if (removeShiny && targetDex.shinyIds.remove(oldTargetId)) {
         dexMutated = true;
       }
-      if (removeAlpha && targetDex.alphaIds.remove(oldIdStr)) {
+      if (removeAlpha && targetDex.alphaIds.remove(oldTargetId)) {
         dexMutated = true;
       }
 
@@ -322,7 +593,7 @@ class DesktopTrackerDexController {
         try {
           await DatabaseService.instance.savePokemonStatus(
             targetDex.id,
-            oldIdStr,
+            oldTargetId,
             isCaught: removeCaught ? false : null,
             isShiny: removeShiny ? false : null,
             isAlpha: removeAlpha ? false : null,
