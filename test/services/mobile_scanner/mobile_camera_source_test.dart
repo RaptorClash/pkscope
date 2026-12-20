@@ -591,6 +591,82 @@ void main() {
       await sub.cancel();
       await source.dispose();
     });
+
+    test('customRegions focus zone still runs 3-strip dimmed split when base + full dimmed yield exactly 2 candidates', () async {
+      const w = 120;
+      const h = 90;
+      final bytes = Uint8List(w * h * 4);
+      for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+          final off = (y * w + x) * 4;
+          bytes[off] = 200;
+          bytes[off + 1] = 140;
+          bytes[off + 2] = 50;
+          bytes[off + 3] = 255;
+        }
+      }
+      for (int y = 10; y < 25; y++) {
+        for (int x = 10; x < 90; x++) {
+          final off = (y * w + x) * 4;
+          bytes[off] = 95;
+          bytes[off + 1] = 95;
+          bytes[off + 2] = 95;
+        }
+      }
+      for (int y = 60; y < 75; y++) {
+        for (int x = 10; x < 90; x++) {
+          final off = (y * w + x) * 4;
+          bytes[off] = 95;
+          bytes[off + 1] = 95;
+          bytes[off + 2] = 95;
+        }
+      }
+
+      final ocr = _RotationCameraOcrDriver(
+        fullWidth: w,
+        fullHeight: h,
+        fullDimmedLines: const ['Panzaeron'],
+      );
+      final source = MobileCameraSource(ocrDriver: ocr);
+      source.setScanMode(MobileCameraScanMode.customRegions);
+      source.setRegions([
+        NormalizedScanRect(
+          id: 'zone_b',
+          role: CameraZoneRole.focus,
+          left: 0.0,
+          top: 0.0,
+          width: 1.0,
+          height: 1.0,
+          colorHex: 0xFF06B6D4,
+          label: 'Zone B',
+          encounterOnly: true,
+        ),
+      ]);
+      final focusTexts = <String>[];
+      final sub = source.focusTextStream.listen(focusTexts.add);
+
+      await source.start();
+      await source.submitCameraFrame(
+        CapturedFrame(
+          width: w,
+          height: h,
+          bytes: bytes,
+          pixelFormat: 'bgra8888',
+        ),
+        bypassThrottle: true,
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(ocr.sawDimmedFrame, isTrue);
+      expect(ocr.sawThirdsBand, isTrue);
+      expect(focusTexts, isNotEmpty);
+      expect(focusTexts.last, contains('Zebritz'));
+      expect(focusTexts.last, contains('Panzaeron'));
+      expect(focusTexts.last, contains('Tangela'));
+
+      await sub.cancel();
+      await source.dispose();
+    });
   });
 }
 
@@ -625,12 +701,14 @@ class _GatedOcrDriver implements DisposableOcrDriver {
 class _RotationCameraOcrDriver implements DesktopOcrDriver {
   final int fullWidth;
   final int fullHeight;
+  final List<String> fullDimmedLines;
   bool sawDimmedFrame = false;
   bool sawThirdsBand = false;
 
   _RotationCameraOcrDriver({
     required this.fullWidth,
     required this.fullHeight,
+    this.fullDimmedLines = const [],
   });
 
   @override
@@ -642,7 +720,7 @@ class _RotationCameraOcrDriver implements DesktopOcrDriver {
     if (isDimmed) {
       if (frame.height == fullHeight) {
         sawDimmedFrame = true;
-        return const [];
+        return fullDimmedLines;
       }
       sawThirdsBand = true;
       if (frame.bytes.length >= (12 * frame.width + 20) * 4 &&

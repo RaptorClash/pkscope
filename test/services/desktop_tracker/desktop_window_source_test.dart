@@ -1309,6 +1309,73 @@ void main() {
       expect(combined, contains('Panzaeron'));
       expect(combined, contains('Tangela'));
     });
+
+    test('Zone B still runs 3-strip dimmed split when base + full dimmed yield exactly 2 candidates', () async {
+      const w = 120;
+      const h = 90;
+      final bytes = Uint8List(w * h * 4);
+      for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+          final off = (y * w + x) * 4;
+          bytes[off] = 200;
+          bytes[off + 1] = 140;
+          bytes[off + 2] = 50;
+          bytes[off + 3] = 255;
+        }
+      }
+      for (int y = 10; y < 25; y++) {
+        for (int x = 10; x < 90; x++) {
+          final off = (y * w + x) * 4;
+          bytes[off] = 95;
+          bytes[off + 1] = 95;
+          bytes[off + 2] = 95;
+        }
+      }
+      for (int y = 60; y < 75; y++) {
+        for (int x = 10; x < 90; x++) {
+          final off = (y * w + x) * 4;
+          bytes[off] = 95;
+          bytes[off + 1] = 95;
+          bytes[off + 2] = 95;
+        }
+      }
+
+      final rotationFrame = CapturedFrame(
+        width: w,
+        height: h,
+        bytes: bytes,
+        pixelFormat: 'bgra8888',
+      );
+      final ocr = _RotationDimmedOcrDriver(
+        fullWidth: w,
+        fullHeight: h,
+        fullDimmedLines: const ['Panzaeron'],
+      );
+      final src = DesktopWindowSource(
+        captureDriver: _SequenceFrameCaptureDriver([rotationFrame]),
+        ocrDriver: ocr,
+      );
+      addTearDown(src.dispose);
+
+      src.setLiveFocusScreenRegion(
+        ScreenRegion(x: 0, y: 0, width: w.toDouble(), height: h.toDouble(), isAbsoluteScreen: true),
+      );
+
+      final focusTexts = <String>[];
+      final sub = src.focusTextStream.listen(focusTexts.add);
+      addTearDown(sub.cancel);
+
+      await src.triggerSingleScan();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(ocr.sawDimmedFrame, isTrue);
+      expect(ocr.sawThirdsBand, isTrue);
+      expect(focusTexts, isNotEmpty);
+      final combined = focusTexts.last;
+      expect(combined, contains('Zebritz'));
+      expect(combined, contains('Panzaeron'));
+      expect(combined, contains('Tangela'));
+    });
   });
 }
 
@@ -1542,12 +1609,14 @@ class _InversionAwareOcrDriver implements DesktopOcrDriver {
 class _RotationDimmedOcrDriver implements DesktopOcrDriver {
   final int fullWidth;
   final int fullHeight;
+  final List<String> fullDimmedLines;
   bool sawDimmedFrame = false;
   bool sawThirdsBand = false;
 
   _RotationDimmedOcrDriver({
     required this.fullWidth,
     required this.fullHeight,
+    this.fullDimmedLines = const [],
   });
 
   @override
@@ -1560,9 +1629,7 @@ class _RotationDimmedOcrDriver implements DesktopOcrDriver {
     if (isDimmed) {
       if (frame.height == fullHeight) {
         sawDimmedFrame = true;
-        // Full dimmed pass returns only 1 candidate? Return empty so thirds split runs,
-        // wait: base pass returned 1 ('Zebritz'), so returning empty forces count < 2 -> thirds split!
-        return const [];
+        return fullDimmedLines;
       }
       sawThirdsBand = true;
       // Distinguish top vs bottom thirds by checking whether black pixels (0) appear near top/bottom

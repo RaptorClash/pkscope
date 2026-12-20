@@ -1004,6 +1004,53 @@ void main() {
     expect(focus[2].matchedName, '#999');
     expect(DesktopTrackerService.instance.latestEventNotifier.value?.pokemonId, 523);
   });
+
+  test('ProviderLocalApiBackend.pushTrackerFocus forwards instanceId and parses instanceIndex safely', () async {
+    final provBackend = ProviderLocalApiBackend(
+      dexProvider: _TestDexProvider([]),
+      shinyHuntProvider: _TestShinyHuntProvider(),
+      settingsProvider: _TestSettingsProvider(),
+    );
+    addTearDown(() async {
+      DesktopTrackerService.instance.applyExternalFocus(events: const []);
+      provBackend.dispose();
+    });
+
+    final withNumeric = await provBackend.pushTrackerFocus({
+      'battleType': 'rotation',
+      'instanceId': 'emu-2',
+      'enemies': [
+        {'pokemonId': 227, 'shiny': false, 'inactive': false},
+      ],
+    });
+    expect(withNumeric['instanceId'], 'emu-2');
+    final evNumeric = DesktopTrackerService.instance.activeFocusEventsNotifier.value.single;
+    expect(evNumeric.instanceIndex, 2);
+    expect(evNumeric.rawText, contains('emu-2'));
+
+    final withNonNumeric = await provBackend.pushTrackerFocus({
+      'battleType': 'single',
+      'instanceId': 'main',
+      'enemies': [
+        {'pokemonId': 523, 'shiny': false, 'inactive': false},
+      ],
+    });
+    expect(withNonNumeric['instanceId'], 'main');
+    final evNonNumeric = DesktopTrackerService.instance.activeFocusEventsNotifier.value.single;
+    expect(evNonNumeric.instanceIndex, isNull);
+    expect(evNonNumeric.rawText, contains('main'));
+
+    final withoutInstance = await provBackend.pushTrackerFocus({
+      'battleType': 'single',
+      'enemies': [
+        {'pokemonId': 114, 'shiny': false, 'inactive': false},
+      ],
+    });
+    expect(withoutInstance.containsKey('instanceId'), isFalse);
+    final evNone = DesktopTrackerService.instance.activeFocusEventsNotifier.value.single;
+    expect(evNone.instanceIndex, isNull);
+    expect(evNone.rawText, 'lua_tracker:single');
+  });
 }
 
 class _TestDexProvider extends ChangeNotifier implements DexProvider {

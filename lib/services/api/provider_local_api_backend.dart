@@ -583,6 +583,17 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     final battleType = body['battleType']?.toString().trim().isNotEmpty == true
         ? body['battleType'].toString().trim()
         : 'single';
+    final rawInstanceId = body['instanceId']?.toString().trim();
+    final instanceId =
+        (rawInstanceId != null && rawInstanceId.isNotEmpty) ? rawInstanceId : null;
+    int? instanceIndex;
+    if (instanceId != null) {
+      final match = RegExp(r'(\d+)').firstMatch(instanceId);
+      final parsed = match != null ? int.tryParse(match.group(1)!) : null;
+      if (parsed != null && parsed > 0) {
+        instanceIndex = parsed;
+      }
+    }
     final lang = settingsProvider.effectivePokemonLanguage;
     final pokemonById = <int, Pokemon>{
       for (final p in dexProvider.allPokemon) p.id: p,
@@ -605,9 +616,12 @@ class ProviderLocalApiBackend implements LocalApiBackend {
           type: ScannerEventType.encounter,
           pokemonId: pid,
           matchedName: name,
-          rawText: 'lua_tracker:$battleType',
+          rawText: instanceId != null
+              ? 'lua_tracker:$battleType:$instanceId'
+              : 'lua_tracker:$battleType',
           isShiny: isShiny,
           isInactive: isInactive,
+          instanceIndex: instanceIndex,
           confidence: 1.0,
           timestamp: now,
           languageCode: lang,
@@ -626,6 +640,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
       'ok': true,
       'count': events.length,
       'battleType': battleType,
+      'instanceId': ?instanceId,
       'enemies': echoed,
     };
   }

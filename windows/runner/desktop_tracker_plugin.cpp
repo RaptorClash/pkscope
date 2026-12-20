@@ -1521,7 +1521,7 @@ bool RunZoneBMultiBandOcr(OcrRuntimeCache* cache,
                                    nullptr, nullptr, nullptr, nullptr)) {
         add_lines(dim_lines);
       }
-      if (count_candidates() < 2 && height >= 48 && width >= 24 &&
+      if (count_candidates() < 3 && height >= 48 && width >= 24 &&
           !is_stopping() && !over_budget()) {
         const int band_h =
             std::clamp(static_cast<int>(std::lround(height * 0.42)), 16, height);
@@ -3408,6 +3408,9 @@ void DesktopTrackerPlugin::RenderFloatingHud() {
             &sf_left, &muted_brush);
       }
     } else {
+      const bool single_inactive =
+          !hud_state_.focus_entries.empty() &&
+          hud_state_.focus_entries.front().is_inactive;
       std::wstring display_name = hud_state_.pokemon_name;
       if (!hud_state_.instance_label.empty()) {
         display_name = L"[" + hud_state_.instance_label + L"] " + display_name;
@@ -3418,9 +3421,15 @@ void DesktopTrackerPlugin::RenderFloatingHud() {
 
       const float name_max_w =
           static_cast<float>(w - (hud_state_.is_caught ? 28 : 88));
+      Gdiplus::SolidBrush inactive_name_brush(
+          Gdiplus::Color(125, 190, 195, 210));
+      Gdiplus::SolidBrush* single_name_brush =
+          single_inactive
+              ? &inactive_name_brush
+              : (hud_state_.is_shiny ? &shiny_brush : &white_brush);
       g.DrawString(display_name.c_str(), -1, &font_name,
                    Gdiplus::RectF(14.0f, 32.0f, name_max_w, 22.0f), &sf_left,
-                   hud_state_.is_shiny ? &shiny_brush : &white_brush);
+                   single_name_brush);
 
       wchar_t status_line[128]{};
       const wchar_t* status_text = hud_state_.is_caught
@@ -3434,8 +3443,10 @@ void DesktopTrackerPlugin::RenderFloatingHud() {
       }
 
       Gdiplus::SolidBrush status_brush(
-          hud_state_.is_caught ? Gdiplus::Color(255, 110, 231, 183)
-                               : Gdiplus::Color(255, 252, 211, 77));
+          single_inactive
+              ? Gdiplus::Color(115, 160, 165, 180)
+              : (hud_state_.is_caught ? Gdiplus::Color(255, 110, 231, 183)
+                                      : Gdiplus::Color(255, 252, 211, 77)));
       g.DrawString(status_line, -1, &font_sub,
                    Gdiplus::RectF(14.0f, 55.0f, name_max_w, 19.0f), &sf_left,
                    &status_brush);
@@ -3443,15 +3454,20 @@ void DesktopTrackerPlugin::RenderFloatingHud() {
       if (!hud_state_.is_caught && hud_state_.pokemon_id > 0) {
         hud_buttons_.has_catch_btn = true;
         hud_buttons_.catch_btn = {w - 64, 38, w - 12, 70};
-        Gdiplus::SolidBrush catch_bg(Gdiplus::Color(255, 22, 163, 74));
+        Gdiplus::SolidBrush catch_bg(single_inactive
+                                         ? Gdiplus::Color(115, 22, 163, 74)
+                                         : Gdiplus::Color(255, 22, 163, 74));
         g.FillRectangle(&catch_bg, hud_buttons_.catch_btn.left,
                         hud_buttons_.catch_btn.top, 52, 32);
+        Gdiplus::SolidBrush btn_text_brush(
+            single_inactive ? Gdiplus::Color(145, 255, 255, 255)
+                            : Gdiplus::Color(255, 255, 255, 255));
         g.DrawString(
             L"+ Dex", -1, &font_sub,
             Gdiplus::RectF(static_cast<float>(hud_buttons_.catch_btn.left),
                            static_cast<float>(hud_buttons_.catch_btn.top),
                            52.0f, 32.0f),
-            &sf_center, &white_brush);
+            &sf_center, &btn_text_brush);
       }
 
       if (!hud_state_.is_compact) {

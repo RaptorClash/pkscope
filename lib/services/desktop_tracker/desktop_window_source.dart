@@ -1174,7 +1174,7 @@ class DesktopWindowSource
           await FrameBandCropper.extractDimmedHudBgraAsync(focusFrame);
       if (dimmed != null) {
         addLines(await runOcr(dimmed));
-        if (merged.where(isCandidateLine).length < 2) {
+        if (merged.where(isCandidateLine).length < 3) {
           final thirds =
               await FrameBandCropper.splitZoneBHorizontalThirdsAsync(dimmed);
           for (final band in thirds) {

@@ -89,24 +89,50 @@ local function jsonEscape(s)
     :gsub("\t", "\\t")
 end
 
-local function jsonEncode(tbl)
-  local parts = {}
-  for k, v in pairs(tbl) do
-    local key = '"' .. jsonEscape(k) .. '":'
-    local val
-    local t = type(v)
-    if t == "boolean" then
-      val = v and "true" or "false"
-    elseif t == "number" then
-      val = tostring(math.floor(v))
-    elseif v == nil then
-      val = "null"
-    else
-      val = '"' .. jsonEscape(v) .. '"'
+local JSON_ARRAY_MT = {}
+
+local function jsonArray(tbl)
+  return setmetatable(tbl or {}, JSON_ARRAY_MT)
+end
+
+local function isJsonArray(tbl)
+  if getmetatable(tbl) == JSON_ARRAY_MT then return true end
+  local count = 0
+  for k, _ in pairs(tbl) do
+    if type(k) ~= "number" or k < 1 or k ~= math.floor(k) then
+      return false
     end
-    table.insert(parts, key .. val)
+    count = count + 1
   end
-  return "{" .. table.concat(parts, ",") .. "}"
+  return count > 0 and count == #tbl
+end
+
+local function jsonEncode(val)
+  local t = type(val)
+  if t == "boolean" then
+    return val and "true" or "false"
+  elseif t == "number" then
+    return tostring(math.floor(val))
+  elseif val == nil then
+    return "null"
+  elseif t == "table" then
+    if isJsonArray(val) then
+      local arrParts = {}
+      for i = 1, #val do
+        table.insert(arrParts, jsonEncode(val[i]))
+      end
+      return "[" .. table.concat(arrParts, ",") .. "]"
+    end
+    local parts = {}
+    for k, v in pairs(val) do
+      if v ~= nil then
+        table.insert(parts, '"' .. jsonEscape(k) .. '":' .. jsonEncode(v))
+      end
+    end
+    return "{" .. table.concat(parts, ",") .. "}"
+  else
+    return '"' .. jsonEscape(val) .. '"'
+  end
 end
 
 local function readFileText(path)
@@ -608,13 +634,13 @@ local function onFrame()
 
     local bannerIds = {}
     local anyShiny = false
+    EmuAdapter.httpPost("/api/shiny/inc", {
+      huntId = CONFIG.HUNT_ID ~= "" and CONFIG.HUNT_ID or nil,
+      instanceId = CONFIG.INSTANCE_ID,
+      step = #newlySeen,
+    })
     for _, e in ipairs(newlySeen) do
       state.seenBattlePids[e.pid] = true
-      EmuAdapter.httpPost("/api/shiny/inc", {
-        huntId = CONFIG.HUNT_ID ~= "" and CONFIG.HUNT_ID or nil,
-        instanceId = CONFIG.INSTANCE_ID,
-        step = 1,
-      })
       table.insert(bannerIds, "#" .. tostring(e.species))
       if e.shiny then
         anyShiny = true
@@ -661,7 +687,7 @@ local function onFrame()
       EmuAdapter.httpPost("/api/tracker/focus", {
         instanceId = CONFIG.INSTANCE_ID,
         battleType = (#enemies > 1) and "rotation" or "single",
-        enemies = focusPayload,
+        enemies = jsonArray(focusPayload),
       })
     end
   end

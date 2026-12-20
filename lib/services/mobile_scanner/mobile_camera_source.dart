@@ -531,7 +531,7 @@ class MobileCameraSource
           await FrameBandCropper.extractDimmedHudBgraAsync(croppedFrame);
       if (dimmed != null && !_disposed) {
         addLines(await runSafeOcr(dimmed));
-        if (!_disposed && merged.where(_isFocusCandidateLine).length < 2) {
+        if (!_disposed && merged.where(_isFocusCandidateLine).length < 3) {
           final thirds =
               await FrameBandCropper.splitZoneBHorizontalThirdsAsync(dimmed);
           for (final band in thirds) {

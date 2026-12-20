@@ -269,6 +269,9 @@ void main() {
       expect(content, contains('readGen5Enemies'));
       expect(content, contains('enemyStride'));
       expect(content, contains('seenBattlePids'));
+      expect(content, contains('JSON_ARRAY_MT'));
+      expect(content, contains('jsonArray(focusPayload)'));
+      expect(content, contains('step = #newlySeen'));
     });
 
     test('docs/LUA_TRACKER_GUIDE.md exists and documents emulators, Gen 1-5, auth & Gen 6+ OCR', () {

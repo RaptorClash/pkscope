@@ -63,7 +63,7 @@ Edit the top of `tool/pkscope_tracker.lua`:
 - `HUNT_ID`: Target Shiny Hunt ID (leave `""` when only one hunt is active).
 - `DEX_ID`: Target Dex ID (e.g. `"dex_kanto"`) to sync caught Pokémon automatically via `POST /api/dex/mark`.
 - `TARGET_SPECIES_ID` & `AUTO_LOG_PHASE`: If a Shiny appears whose National Dex ID differs from `TARGET_SPECIES_ID`, logs a phase automatically via `POST /api/shiny/phase`.
-- `PUSH_FOCUS`: When `true` (default), pushes all active/inactive enemy slots (up to 3 in Gen 5 Rotation/Triple battles, deduplicated by PID so rotating never double-counts encounters) directly into PKScope's Live-Fokus & Floating HUD via `POST /api/tracker/focus`.
+- `PUSH_FOCUS`: When `true` (default), pushes all enemy slots (up to 3 in Gen 5 Rotation/Triple battles, deduplicated by PID so rotating never double-counts encounters; `inactive` marks fainted slots with `HP == 0`) directly into PKScope's Live-Fokus & Floating HUD via `POST /api/tracker/focus`.
 
 ### Extending for ROM Hacks & Custom Revisions (`CUSTOM_PROFILE`)
 
