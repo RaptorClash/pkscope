@@ -1191,6 +1191,59 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(focusTexts.where((t) => t.isEmpty).length, greaterThanOrEqualTo(2));
     });
+
+    test('captureSpriteZoneFrame handles custom absolute, custom window-relative, auto opponent crop, and missing window', () async {
+      // 1. Missing window and no custom absolute zone -> returns null without throwing
+      expect(await source.captureSpriteZoneFrame(null), isNull);
+
+      // 2. Custom absolute screen region works even without selected window
+      final absRegion = ScreenRegion(
+        x: 120,
+        y: 80,
+        width: 240,
+        height: 180,
+        isAbsoluteScreen: true,
+        label: 'Sprite',
+      );
+      final absFrame = await source.captureSpriteZoneFrame(absRegion);
+      expect(absFrame, isNotNull);
+      expect(captureDriver.lastScreenRegion, absRegion);
+      expect(captureDriver.lastCrop, isNull);
+
+      // 3. Custom window-relative region captures with cropRegion on selected window
+      const win = DesktopWindowInfo(
+        id: 42,
+        hwnd: 999,
+        title: 'mGBA',
+        width: 1000,
+        height: 800,
+      );
+      source.setSelectedWindow(win);
+      final relRegion = ScreenRegion(
+        x: 520,
+        y: 110,
+        width: 220,
+        height: 200,
+        isAbsoluteScreen: false,
+        label: 'Sprite',
+      );
+      final relFrame = await source.captureSpriteZoneFrame(relRegion);
+      expect(relFrame, isNotNull);
+      expect(captureDriver.lastWindow?.id, 42);
+      expect(captureDriver.lastCrop, relRegion.toRect());
+      expect(captureDriver.lastScreenRegion, isNull);
+
+      // 4. Auto mode (null custom region) crops opponent battle zone (x: 50%..90%, y: 12%..58%)
+      final autoFrame = await source.captureSpriteZoneFrame(null);
+      expect(autoFrame, isNotNull);
+      expect(captureDriver.lastWindow?.id, 42);
+      expect(captureDriver.lastScreenRegion, isNull);
+      expect(captureDriver.lastCrop, isNotNull);
+      expect(captureDriver.lastCrop!.left, closeTo(500.0, 0.01));
+      expect(captureDriver.lastCrop!.top, closeTo(96.0, 0.01));
+      expect(captureDriver.lastCrop!.width, closeTo(400.0, 0.01));
+      expect(captureDriver.lastCrop!.height, closeTo(368.0, 0.01));
+    });
   });
 }
 

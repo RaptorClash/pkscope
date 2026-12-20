@@ -2,15 +2,21 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 import 'package:pkscope/models/pokemon.dart';
 import 'package:pkscope/models/user_dex.dart';
 import 'package:pkscope/providers/dex_provider.dart';
 import 'package:pkscope/screens/desktop_tracker/controllers/desktop_tracker_dex_controller.dart';
 import 'package:pkscope/screens/desktop_tracker/controllers/desktop_tracker_zones_controller.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_tracker_service.dart';
 import 'package:pkscope/services/desktop_tracker/screen_region.dart';
 import 'package:pkscope/services/desktop_tracker/window_detector.dart';
+import 'package:pkscope/services/scanner_core/engine/ocr_detection_engine.dart';
+import 'package:pkscope/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
 import 'package:pkscope/services/scanner_core/models/scanner_event.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_form_sprite_helper.dart';
 import 'package:pkscope/services/scanner_core/models/scanner_settings.dart';
+import 'package:pkscope/services/scanner_core/scanner_coordinator.dart';
 
 class _MockDexProvider extends Mock implements DexProvider {}
 
@@ -190,6 +196,66 @@ void main() {
         slots.first.id,
       );
       expect(slots.length, 3);
+    });
+
+    test('normalizeSpriteZoneForWindow clamps overhanging edges and falls back if disjoint', () {
+      const winBounds = Rect.fromLTWH(100, 200, 800, 600);
+
+      // Overhanging right & bottom edges
+      final overhangRightBottom = ScreenRegion(
+        x: 780,
+        y: 700,
+        width: 200,
+        height: 150,
+        isAbsoluteScreen: true,
+        label: 'Sprite',
+      );
+      final clampedRB = DesktopTrackerZonesController.normalizeSpriteZoneForWindow(
+        overhangRightBottom,
+        winBounds,
+      );
+      expect(clampedRB.isAbsoluteScreen, isFalse);
+      expect(clampedRB.x, 680);
+      expect(clampedRB.y, 500);
+      expect(clampedRB.width, 120);
+      expect(clampedRB.height, 100);
+      expect(clampedRB.label, 'Sprite');
+
+      // Overhanging left & top edges
+      final overhangLeftTop = ScreenRegion(
+        x: 60,
+        y: 170,
+        width: 140,
+        height: 130,
+        isAbsoluteScreen: true,
+      );
+      final clampedLT = DesktopTrackerZonesController.normalizeSpriteZoneForWindow(
+        overhangLeftTop,
+        winBounds,
+      );
+      expect(clampedLT.isAbsoluteScreen, isFalse);
+      expect(clampedLT.x, 0);
+      expect(clampedLT.y, 0);
+      expect(clampedLT.width, 100);
+      expect(clampedLT.height, 100);
+
+      // Completely outside window bounds -> keep absolute screen with original size
+      final outside = ScreenRegion(
+        x: 1200,
+        y: 100,
+        width: 120,
+        height: 90,
+        isAbsoluteScreen: true,
+      );
+      final fallback = DesktopTrackerZonesController.normalizeSpriteZoneForWindow(
+        outside,
+        winBounds,
+      );
+      expect(fallback.isAbsoluteScreen, isTrue);
+      expect(fallback.x, 1200);
+      expect(fallback.y, 100);
+      expect(fallback.width, 120);
+      expect(fallback.height, 90);
     });
   });
 
@@ -450,6 +516,341 @@ void main() {
       expect(focusBorders[0].label, 'Fokus B1');
       expect(focusBorders[1].label, 'Fokus B2');
       expect(focusBorders[1].colorArgb, 0xFF06B6D4);
+    });
+  });
+
+  group('DesktopTrackerDexController Exact-Form Persistence & Rollback (TDD)', () {
+    late _MockDexProvider mockDexProvider;
+    late Pokemon pikachu;
+    late Pokemon vulpix;
+    late Pokemon deerling;
+
+    setUp(() {
+      mockDexProvider = _MockDexProvider();
+      pikachu = Pokemon(
+        id: 25,
+        nameDe: 'Pikachu',
+        nameEn: 'Pikachu',
+        hasGenderDifferences: true,
+        genderRate: 4,
+        captureRate: 190,
+        evolutionChainId: 10,
+        eggGroups: const ['field'],
+        weight: 6.0,
+        speed: 90,
+        forms: [
+          PokemonForm(
+            name: 'normal',
+            formType: 'normal',
+            minGen: 1,
+            imageId: 25,
+            types: const ['electric'],
+            exclusiveRegions: const [],
+          ),
+        ],
+      );
+      vulpix = Pokemon(
+        id: 37,
+        nameDe: 'Vulpix',
+        nameEn: 'Vulpix',
+        hasGenderDifferences: false,
+        genderRate: 6,
+        captureRate: 190,
+        evolutionChainId: 15,
+        eggGroups: const ['field'],
+        weight: 9.9,
+        speed: 65,
+        forms: [
+          PokemonForm(
+            name: 'normal',
+            formType: 'normal',
+            minGen: 1,
+            imageId: 37,
+            types: const ['fire'],
+            exclusiveRegions: const [],
+          ),
+          PokemonForm(
+            name: 'alola',
+            formType: 'regional',
+            minGen: 7,
+            imageId: 10103,
+            types: const ['ice'],
+            exclusiveRegions: const [],
+          ),
+        ],
+      );
+      deerling = Pokemon(
+        id: 585,
+        nameDe: 'Sesokitz',
+        nameEn: 'Deerling',
+        hasGenderDifferences: false,
+        genderRate: 4,
+        captureRate: 190,
+        evolutionChainId: 297,
+        eggGroups: const ['field'],
+        weight: 19.5,
+        speed: 75,
+        forms: [
+          PokemonForm(
+            name: 'spring',
+            formType: 'other',
+            minGen: 5,
+            imageId: 585,
+            types: const ['normal', 'grass'],
+            exclusiveRegions: const [],
+          ),
+          PokemonForm(
+            name: 'autumn',
+            formType: 'other',
+            minGen: 5,
+            imageId: 585,
+            types: const ['normal', 'grass'],
+            exclusiveRegions: const [],
+          ),
+        ],
+      );
+      when(() => mockDexProvider.allPokemon).thenReturn([pikachu, vulpix, deerling]);
+      when(() => mockDexProvider.saveUserDexAndSync(any())).thenAnswer((_) async {});
+    });
+
+    test('resolveTargetUniqueId selects exact form when enabled in dex and falls back to base id when disabled', () {
+      final formDex = UserDex(
+        id: 'form_dex',
+        title: 'Living Form Dex',
+        region: 'national_overall',
+        includeGenders: true,
+        includeRegional: true,
+        includeMega: true,
+        includeGMax: true,
+        includeOther: true,
+        isShinyDex: false,
+      );
+      final baseDex = UserDex(
+        id: 'base_dex',
+        title: 'Kanto Base Dex',
+        region: 'kanto',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      );
+
+      expect(
+        DesktopTrackerDexController.resolveTargetUniqueId(
+          targetDex: formDex,
+          pokemon: pikachu,
+          pokemonId: 25,
+          formName: 'female',
+        ),
+        '25_f',
+      );
+      expect(
+        DesktopTrackerDexController.resolveTargetUniqueId(
+          targetDex: baseDex,
+          pokemon: pikachu,
+          pokemonId: 25,
+          formName: 'female',
+        ),
+        '25',
+      );
+
+      expect(
+        DesktopTrackerDexController.resolveTargetUniqueId(
+          targetDex: formDex,
+          pokemon: vulpix,
+          pokemonId: 37,
+          formName: 'alola',
+        ),
+        '37_alola',
+      );
+      expect(
+        DesktopTrackerDexController.resolveTargetUniqueId(
+          targetDex: baseDex,
+          pokemon: vulpix,
+          pokemonId: 37,
+          formName: 'alola',
+        ),
+        '37',
+      );
+
+      expect(
+        DesktopTrackerDexController.resolveTargetUniqueId(
+          targetDex: formDex,
+          pokemon: deerling,
+          pokemonId: 585,
+          formName: 'autumn',
+        ),
+        '585_autumn',
+      );
+      expect(
+        DesktopTrackerDexController.resolveTargetUniqueId(
+          targetDex: baseDex,
+          pokemon: deerling,
+          pokemonId: 585,
+          formName: 'autumn',
+        ),
+        '585',
+      );
+    });
+
+    test('prepareIncomingEvent, persistCaughtStatus, correctEventAt, and deleteEventAt handle exact forms and rollback', () async {
+      final formDex = UserDex(
+        id: 'form_dex',
+        title: 'Living Form Dex',
+        region: 'national_overall',
+        includeGenders: true,
+        includeRegional: true,
+        includeMega: true,
+        includeGMax: true,
+        includeOther: true,
+        isShinyDex: false,
+        caughtIds: ['585_winter'],
+      );
+
+      final incoming = ScannerEvent(
+        type: ScannerEventType.caught,
+        pokemonId: 585,
+        rawText: 'Sesokitz wurde gefangen!',
+        matchedName: 'Sesokitz',
+        formName: 'spring',
+        formImageId: 585,
+        timestamp: DateTime(2026),
+      );
+
+      final prepared = DesktopTrackerDexController.prepareIncomingEvent(
+        incoming,
+        targetDex: formDex,
+        autoMarkCaught: true,
+        pokemon: deerling,
+      );
+      expect(prepared.autoAddedCaught, isTrue);
+      expect(prepared.autoAddedTargetId, '585_spring');
+
+      final targetId = DesktopTrackerDexController.resolveTargetUniqueId(
+        targetDex: formDex,
+        pokemon: deerling,
+        pokemonId: 585,
+        formName: 'spring',
+      );
+      await DesktopTrackerDexController.persistCaughtStatus(
+        mockDexProvider,
+        formDex,
+        585,
+        targetUniqueId: targetId,
+      );
+      expect(formDex.caughtIds, containsAll(['585_winter', '585_spring']));
+
+      final events = <ScannerEvent>[prepared];
+      // Switch form spring -> autumn: must roll back 585_spring, keep 585_winter, add 585_autumn!
+      final updated = await DesktopTrackerDexController.correctEventAt(
+        events: events,
+        index: 0,
+        newPokemonId: 585,
+        newPokemonName: 'Sesokitz',
+        newFormName: 'autumn',
+        newFormImageId: 585,
+        newPokemon: deerling,
+        dexProvider: mockDexProvider,
+        targetDex: formDex,
+        autoMarkCaught: true,
+      );
+
+      expect(updated.formName, 'autumn');
+      expect(updated.autoAddedTargetId, '585_autumn');
+      expect(formDex.caughtIds, contains('585_winter'));
+      expect(formDex.caughtIds, contains('585_autumn'));
+      expect(formDex.caughtIds, isNot(contains('585_spring')));
+
+      // Delete event: must roll back 585_autumn while keeping 585_winter intact!
+      await DesktopTrackerDexController.deleteEventAt(
+        events: events,
+        index: 0,
+        dexProvider: mockDexProvider,
+        targetDex: formDex,
+      );
+      expect(events, isEmpty);
+      expect(formDex.caughtIds, ['585_winter']);
+    });
+  });
+
+  group('DesktopTrackerService form-aware NativeHudState (TDD)', () {
+    late DesktopTrackerService service;
+    late ScannerCoordinator coordinator;
+
+    setUp(() {
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      service = DesktopTrackerService();
+      coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries([]),
+      );
+      service.startTracking(coordinator: coordinator, dexId: 'dex_forms');
+    });
+
+    tearDown(() async {
+      await service.stopTracking();
+      await coordinator.dispose();
+    });
+
+    test('uses isEventCaughtChecker and appends localized form label for primary & focus entries', () {
+      final kantoVulpix = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 37,
+        rawText: 'Vulpix',
+        matchedName: 'Vulpix',
+        timestamp: DateTime(2026),
+      );
+      final alolaVulpix = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 37,
+        rawText: 'Alola-Vulpix',
+        matchedName: 'Vulpix',
+        formName: 'alola',
+        formImageId: 10103,
+        timestamp: DateTime(2026),
+      );
+      final expectedAlolaLabel = ScannerFormSpriteHelper.resolveFormDisplayLabel(
+        alolaVulpix,
+        languageCode: 'de',
+      );
+
+      service.configureNativeHudBridge(
+        isCaughtChecker: (pid) => pid == 37,
+        isEventCaughtChecker: (ev) => ev.pokemonId == 37 && ev.formName == null,
+      );
+
+      service.activeFocusEventsNotifier.value = [alolaVulpix, kantoVulpix];
+      service.latestEventNotifier.value = alolaVulpix;
+
+      final hud = service.buildNativeHudState();
+      expect(hud.isCaught, isFalse);
+      expect(hud.pokemonName, 'Vulpix ($expectedAlolaLabel)');
+      expect(hud.focusEntries.length, 2);
+      expect(hud.focusEntries[0].isCaught, isFalse);
+      expect(hud.focusEntries[0].pokemonName, 'Vulpix ($expectedAlolaLabel)');
+      expect(hud.focusEntries[1].isCaught, isTrue);
+      expect(hud.focusEntries[1].pokemonName, 'Vulpix');
+    });
+
+    test('falls back to legacy isCaughtChecker when isEventCaughtChecker is not provided', () {
+      final vulpix = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 37,
+        rawText: 'Vulpix',
+        matchedName: 'Vulpix',
+        timestamp: DateTime(2026),
+      );
+
+      service.configureNativeHudBridge(
+        isCaughtChecker: (pid) => pid == 37,
+      );
+      service.latestEventNotifier.value = vulpix;
+
+      final hud = service.buildNativeHudState();
+      expect(hud.isCaught, isTrue);
+      expect(hud.pokemonName, 'Vulpix');
     });
   });
 }

@@ -2134,7 +2134,7 @@
   "scanner_event_type_evolved": "ONTWIKKELING",
   "scanner_event_type_shiny": "GLANZEND",
   "scanner_event_type_alpha": "ALFA",
-  "scanner_event_type_reset": "RESET",
+  "scanner_event_type_reset": "RESETTEN",
   "scanner_event_type_info": "INFORMATIE",
   "scanner_snack_team_ignored": "{name} wordt als een eigen team genegeerd.",
   "scanner_snack_no_target": "Geen doelvenster of bureaublad geselecteerd.",
@@ -2500,7 +2500,7 @@
   "tutorial_chapter_automation_desc": "Emulators, terminal-UI en scripts veilig synchroniseren met PKScope.",
   "tutorial_auto_api_demo_server_title": "Veilige lokale Live-API-server",
   "tutorial_auto_api_demo_server_text": "De lokale REST- & WebSocket-server luistert standaard alleen op 127.0.0.1:59123 en beschermt elke mutatie met een 256-bits bearer-token.",
-  "tutorial_auto_api_demo_cli_title": "PKScope CLI (pkscope)",
+  "tutorial_auto_api_demo_cli_title": "PokéVault CLI (pokevault)",
   "tutorial_auto_api_demo_cli_text": "Beheer Dexe, vangsten, Shiny-jachten en exports direct in de terminal. Als de app draait, werkt de GUI live bij – anders gebruikt de CLI direct SQLite (WAL).",
   "tutorial_auto_api_demo_tui_title": "Terminal-dashboard (pkscope-tui)",
   "tutorial_auto_api_demo_tui_text": "De interactieve terminal-UI biedt 4 weergavestijlen (Modern, Purist, Classic, High-Contrast), muisondersteuning en live-synchronisatie via WebSocket.",
@@ -2686,5 +2686,12 @@
   "recovery_import_sqlite_invalid": "Ongeldige of beschadigde PKScope-SQLite-bestand.",
   "recovery_import_sqlite_failed": "SQLite-import mislukt",
   "backup_import_sqlite_title": "SQLite-database importeren (.sqlite)",
-  "backup_import_sqlite_sub": "Lokale user_data.sqlite uit een .sqlite-back-up herstellen"
+  "backup_import_sqlite_sub": "Lokale user_data.sqlite uit een .sqlite-back-up herstellen",
+  "scanner_form_label": "vorm",
+  "scanner_form_default": "Standaard",
+  "scanner_visual_form_title": "Visuele vormherkenning (Sprite-Zone)",
+  "scanner_visual_form_auto": "Automatisch (tegenstandergebied)",
+  "scanner_visual_form_custom": "Eigen gebied",
+  "scanner_visual_form_off": "Uit (alleen tekst & Dex)",
+  "scanner_mob_visual_form_toggle": "Visuele vorm-kleurherkenning (experimenteel)"
 }

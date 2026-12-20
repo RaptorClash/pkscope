@@ -1,5 +1,9 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../../models/pokemon.dart';
+import '../../models/user_dex.dart';
+import '../desktop_tracker/desktop_capture_driver.dart';
+import 'engine/form_detection_strategy.dart';
 import 'engine/ocr_detection_engine.dart';
 import 'engine/pokemon_fuzzy_matcher.dart';
 import 'feedback/scanner_feedback.dart';
@@ -86,6 +90,13 @@ class ScannerCoordinator {
   int? _lastEmittedFocusSlot;
   List<ScannerEvent> _lastEmittedFocusEvents = const [];
 
+  ScannerFormResolver? _formResolver;
+  Pokemon? Function(int pokemonId)? _pokemonLookup;
+  UserDex? Function()? _activeDexProvider;
+  CapturedFrame? Function()? _latestFrameProvider;
+  Future<CapturedFrame?> Function()? _onDemandFrameProvider;
+  bool _onDemandFrameIsPreCropped = false;
+
   /// Resolved effective game/OCR language code (e.g. `'de'`, `'en'`), or `null` for all.
   String? get effectiveOcrLanguage => _effectiveOcrLanguage;
 
@@ -103,11 +114,93 @@ class ScannerCoordinator {
     this.focusGracePeriod = const Duration(milliseconds: 2500),
     this.emptyFocusTimeout = const Duration(milliseconds: 7000),
     this.elapsedClock,
+    ScannerFormResolver? formResolver,
+    Pokemon? Function(int pokemonId)? pokemonLookup,
+    UserDex? Function()? activeDexProvider,
+    CapturedFrame? Function()? latestFrameProvider,
+    Future<CapturedFrame?> Function()? onDemandFrameProvider,
+    bool onDemandFrameIsPreCropped = false,
   }) : _settings = settings ?? ScannerSettings.defaults(),
         _feedback = feedback ?? const SilentScannerFeedback(),
-        _duplicateCooldown = encounterCooldown {
+        _duplicateCooldown = encounterCooldown,
+        // ignore: prefer_initializing_formals
+        _formResolver = formResolver,
+        // ignore: prefer_initializing_formals
+        _pokemonLookup = pokemonLookup,
+        // ignore: prefer_initializing_formals
+        _activeDexProvider = activeDexProvider,
+        // ignore: prefer_initializing_formals
+        _latestFrameProvider = latestFrameProvider,
+        // ignore: prefer_initializing_formals
+        _onDemandFrameProvider = onDemandFrameProvider,
+        // ignore: prefer_initializing_formals
+        _onDemandFrameIsPreCropped = onDemandFrameIsPreCropped {
     _syncEngineCustomPatterns();
     setEffectiveOcrLanguage(_effectiveOcrLanguage);
+  }
+
+  /// Attaches or updates form resolution dependencies dynamically (e.g. once
+  /// `DexProvider` and active window/camera frame providers are mounted).
+  void configureFormContext({
+    ScannerFormResolver? formResolver,
+    Pokemon? Function(int pokemonId)? pokemonLookup,
+    UserDex? Function()? activeDexProvider,
+    CapturedFrame? Function()? latestFrameProvider,
+    Future<CapturedFrame?> Function()? onDemandFrameProvider,
+    bool? onDemandFrameIsPreCropped,
+  }) {
+    if (formResolver != null) _formResolver = formResolver;
+    if (pokemonLookup != null) _pokemonLookup = pokemonLookup;
+    if (activeDexProvider != null) _activeDexProvider = activeDexProvider;
+    if (latestFrameProvider != null) _latestFrameProvider = latestFrameProvider;
+    if (onDemandFrameProvider != null) {
+      _onDemandFrameProvider = onDemandFrameProvider;
+    }
+    if (onDemandFrameIsPreCropped != null) {
+      _onDemandFrameIsPreCropped = onDemandFrameIsPreCropped;
+    }
+  }
+
+  Future<ResolvedFormResult?> _resolveFormFor(
+    int? pokemonId,
+    OcrParseResult parseResult, {
+    bool overrideFormHint = false,
+    String? formHintOverride,
+  }) async {
+    final resolver = _formResolver;
+    if (resolver == null || pokemonId == null || pokemonId <= 0) return null;
+    final pokemon = _pokemonLookup?.call(pokemonId);
+    if (pokemon == null) return null;
+    final effectiveParseResult = overrideFormHint
+        ? OcrParseResult(
+            type: parseResult.type,
+            extractedPokemonName: parseResult.extractedPokemonName,
+            extractedPokemonNames: parseResult.extractedPokemonNames,
+            extractedPreEvolutionName: parseResult.extractedPreEvolutionName,
+            detectedLanguage: parseResult.detectedLanguage,
+            isShiny: parseResult.isShiny,
+            gender: parseResult.gender,
+            isAlpha: parseResult.isAlpha,
+            confidence: parseResult.confidence,
+            isSmartSearchFallback: parseResult.isSmartSearchFallback,
+            isMultiEncounter: parseResult.isMultiEncounter,
+            formHint: formHintOverride,
+            formHintsByName: parseResult.formHintsByName,
+            matchedCustomPatternId: parseResult.matchedCustomPatternId,
+          )
+        : parseResult;
+    final syncFrame = _latestFrameProvider?.call();
+    return resolver.resolveAsync(
+      FormDetectionContext(
+        pokemon: pokemon,
+        parseResult: effectiveParseResult,
+        targetDex: _activeDexProvider?.call(),
+        frame: syncFrame,
+        captureFrameOnDemand: _onDemandFrameProvider,
+        frameIsPreCropped: syncFrame == null && _onDemandFrameIsPreCropped,
+        settings: _settings,
+      ),
+    );
   }
 
   /// Currently active settings.
@@ -225,6 +318,7 @@ class ScannerCoordinator {
       final y = b[i];
       if (x.pokemonId != y.pokemonId ||
           x.matchedName != y.matchedName ||
+          x.formName != y.formName ||
           x.isInactive != y.isInactive ||
           x.isShiny != y.isShiny ||
           x.isAlpha != y.isAlpha ||
@@ -610,8 +704,13 @@ class ScannerCoordinator {
       final orderedIds = <int>[];
       final bestById = <int, FuzzyMatchResult>{};
       final countsById = <int, int>{};
+      final hintById = <int, String>{};
 
-      void recordCandidate(FuzzyMatchResult hit, int addCount) {
+      void recordCandidate(
+        FuzzyMatchResult hit,
+        int addCount, {
+        String? formHint,
+      }) {
         final existing = bestById[hit.pokemonId];
         if (existing == null) {
           orderedIds.add(hit.pokemonId);
@@ -624,14 +723,19 @@ class ScannerCoordinator {
           countsById[hit.pokemonId] =
               (countsById[hit.pokemonId] ?? 1) + addCount;
         }
+        if (formHint != null && formHint.isNotEmpty) {
+          hintById[hit.pokemonId] = formHint;
+        }
       }
 
       if (parseResult.extractedPokemonNames.isNotEmpty) {
         for (final rawName in parseResult.extractedPokemonNames) {
+          final perNameHint =
+              parseResult.formHintsByName[rawName.toLowerCase()];
           final direct =
               matcher.matchTopK(rawName, limit: 1, threshold: 0.72).firstOrNull;
           if (direct != null) {
-            recordCandidate(direct, 1);
+            recordCandidate(direct, 1, formHint: perNameHint);
           } else {
             final lineHits = matcher.matchAllWithCounts(
               rawName,
@@ -639,7 +743,11 @@ class ScannerCoordinator {
               threshold: encounterOnly ? 0.72 : 0.76,
             );
             for (final entry in lineHits) {
-              recordCandidate(entry.match, entry.count);
+              recordCandidate(
+                entry.match,
+                entry.count,
+                formHint: perNameHint,
+              );
             }
           }
         }
@@ -688,6 +796,12 @@ class ScannerCoordinator {
         final count = countsById[pid] ?? 1;
         final isSmartMatch =
             parseResult.isSmartSearchFallback || match.confidence < 1.0;
+        final resolvedForm = await _resolveFormFor(
+          match.pokemonId,
+          parseResult,
+          overrideFormHint: parseResult.formHintsByName.isNotEmpty,
+          formHintOverride: hintById[pid],
+        );
         final event = ScannerEvent(
           type: effectiveType,
           pokemonId: match.pokemonId,
@@ -705,6 +819,9 @@ class ScannerCoordinator {
           instanceColorHex: instanceColorHex,
           encounterCount: count,
           matchedCustomPatternId: parseResult.matchedCustomPatternId,
+          formName: resolvedForm?.formName,
+          formImageId: resolvedForm?.imageId,
+          formDetectionSource: resolvedForm?.source,
         );
         eventsByPid[pid] = event;
 
@@ -991,6 +1108,7 @@ class ScannerCoordinator {
       );
     }
 
+    final resolvedForm = await _resolveFormFor(pokemonId, parseResult);
     final event = ScannerEvent(
       type: effectiveType,
       pokemonId: pokemonId,
@@ -1009,6 +1127,9 @@ class ScannerCoordinator {
       instanceIndex: instanceIndex,
       instanceColorHex: instanceColorHex,
       matchedCustomPatternId: parseResult.matchedCustomPatternId,
+      formName: resolvedForm?.formName,
+      formImageId: resolvedForm?.imageId,
+      formDetectionSource: resolvedForm?.source,
     );
 
     final isResetEvent = effectiveType == ScannerEventType.softReset ||

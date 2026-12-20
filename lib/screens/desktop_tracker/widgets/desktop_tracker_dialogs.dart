@@ -12,6 +12,7 @@ import '../../../services/desktop_tracker/tracker_alert_service.dart';
 import '../../../services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_event_presentation.dart';
+import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
 import '../controllers/desktop_tracker_dex_controller.dart';
 import 'live_frame_thumbnail.dart';
 
@@ -340,6 +341,16 @@ class DesktopTrackerDialogs {
       required bool isShiny,
       required bool isAlpha,
     }) onCorrect,
+    Future<void> Function({
+      required int newPokemonId,
+      required String newPokemonName,
+      ScannerEventType? newType,
+      required bool isShiny,
+      required bool isAlpha,
+      String? newFormName,
+      int? newFormImageId,
+      bool clearForm,
+    })? onCorrectWithForm,
     required Future<void> Function() onDelete,
     required void Function(int pokemonId, String displayName) onIgnoreTeam,
   }) async {
@@ -356,6 +367,8 @@ class DesktopTrackerDialogs {
     ScannerEventType typeDraft = event.type;
     bool shinyDraft = event.isShiny;
     bool alphaDraft = event.isAlpha;
+    String? formDraft = event.formName;
+    int? formImageIdDraft = event.formImageId;
 
     final rawRankedMap = <int, double>{};
     for (final alt in event.alternatives) {
@@ -530,6 +543,75 @@ class DesktopTrackerDialogs {
                           ),
                         ],
                       ),
+                      if (event.pokemonId != null &&
+                          pokemonMap[event.pokemonId!] != null) ...[
+                        () {
+                          final currentPoke = pokemonMap[event.pokemonId!]!;
+                          final formOpts =
+                              ScannerFormSpriteHelper.availableFormsFor(
+                            currentPoke,
+                            languageCode: pokemonLang,
+                            isShiny: shinyDraft,
+                          );
+                          if (formOpts.length <= 1) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  t.scanner_form_label.toUpperCase(),
+                                  style: const TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.5,
+                                    color: Colors.purpleAccent,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: formOpts.map((opt) {
+                                    final currentKey = formDraft ??
+                                        (opt.isGenderVariant
+                                            ? 'male'
+                                            : (currentPoke.forms.isNotEmpty
+                                                ? currentPoke.forms.first.name
+                                                : 'normal'));
+                                    final selected = currentKey == opt.formName;
+                                    return ChoiceChip(
+                                      key: Key(
+                                        'correction_form_chip_${opt.formName}',
+                                      ),
+                                      avatar: Image.network(
+                                        opt.previewImageUrl,
+                                        width: 18,
+                                        height: 18,
+                                        errorBuilder: (_, _, _) => const Icon(
+                                          Icons.catching_pokemon,
+                                          size: 14,
+                                        ),
+                                      ),
+                                      label: Text(
+                                        opt.label,
+                                        style: const TextStyle(fontSize: 11),
+                                      ),
+                                      selected: selected,
+                                      onSelected: (_) => setDialogState(() {
+                                        formDraft = opt.formName;
+                                        formImageIdDraft = opt.imageId;
+                                      }),
+                                    );
+                                  }).toList(),
+                                ),
+                              ],
+                            ),
+                          );
+                        }(),
+                      ],
                       const SizedBox(height: 10),
                       TextField(
                         key: const Key('correction_search_field'),
@@ -660,13 +742,29 @@ class DesktopTrackerDialogs {
                                     : const Icon(Icons.chevron_right, size: 16),
                                 onTap: () async {
                                   Navigator.of(dialogCtx).pop();
-                                  await onCorrect(
-                                    newPokemonId: cand.id,
-                                    newPokemonName: cand.name,
-                                    newType: typeDraft,
-                                    isShiny: shinyDraft,
-                                    isAlpha: alphaDraft,
-                                  );
+                                  final sameSpecies = cand.id == event.pokemonId;
+                                  if (onCorrectWithForm != null) {
+                                    await onCorrectWithForm(
+                                      newPokemonId: cand.id,
+                                      newPokemonName: cand.name,
+                                      newType: typeDraft,
+                                      isShiny: shinyDraft,
+                                      isAlpha: alphaDraft,
+                                      newFormName:
+                                          sameSpecies ? formDraft : null,
+                                      newFormImageId:
+                                          sameSpecies ? formImageIdDraft : null,
+                                      clearForm: !sameSpecies,
+                                    );
+                                  } else {
+                                    await onCorrect(
+                                      newPokemonId: cand.id,
+                                      newPokemonName: cand.name,
+                                      newType: typeDraft,
+                                      isShiny: shinyDraft,
+                                      isAlpha: alphaDraft,
+                                    );
+                                  }
                                 },
                               ),
                             ),
@@ -765,6 +863,39 @@ class DesktopTrackerDialogs {
                   onPressed: () => Navigator.of(dialogCtx).pop(),
                   child: const Text('Abbrechen'),
                 ),
+                if (event.pokemonId != null)
+                  FilledButton(
+                    key: const Key('btn_correction_apply'),
+                    onPressed: () async {
+                      final pid = event.pokemonId!;
+                      final pName = resolveCandidateName(
+                        pid,
+                        event.matchedName,
+                      );
+                      Navigator.of(dialogCtx).pop();
+                      if (onCorrectWithForm != null) {
+                        await onCorrectWithForm(
+                          newPokemonId: pid,
+                          newPokemonName: pName,
+                          newType: typeDraft,
+                          isShiny: shinyDraft,
+                          isAlpha: alphaDraft,
+                          newFormName: formDraft,
+                          newFormImageId: formImageIdDraft,
+                          clearForm: formDraft == null,
+                        );
+                      } else {
+                        await onCorrect(
+                          newPokemonId: pid,
+                          newPokemonName: pName,
+                          newType: typeDraft,
+                          isShiny: shinyDraft,
+                          isAlpha: alphaDraft,
+                        );
+                      }
+                    },
+                    child: const Text('Speichern'),
+                  ),
               ],
             );
           },

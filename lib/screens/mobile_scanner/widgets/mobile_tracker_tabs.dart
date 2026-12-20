@@ -12,6 +12,7 @@ import '../../../services/mobile_scanner/camera_scan_region.dart';
 import '../../../services/mobile_scanner/mobile_camera_source.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_event_presentation.dart';
+import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
 import '../../../services/scanner_core/models/scanner_settings.dart';
 import '../../../utils/dex_logic_helper.dart';
 
@@ -24,11 +25,18 @@ class MobileFocusDexTab extends StatelessWidget {
   final Map<int, Pokemon> pokemonById;
   final List<int> ignoredPokemonIds;
   final bool Function(int pokemonId) isPokemonCaught;
+  final bool Function(ScannerEvent event)? isEventCaught;
   final VoidCallback onSelectDex;
   final VoidCallback onOpenStarterFilterInfo;
   final ValueChanged<int> onUnignorePokemon;
   final void Function(int pokemonId, {String? displayName}) onIgnorePokemon;
   final void Function(int pokemonId, {bool isShiny, bool isAlpha}) onMarkCaught;
+  final Future<void> Function(ScannerEvent event)? onMarkEventCaught;
+  final Future<void> Function(
+    ScannerEvent event,
+    String? newFormName,
+    int? newImageId,
+  )? onSelectForm;
 
   const MobileFocusDexTab({
     super.key,
@@ -39,11 +47,14 @@ class MobileFocusDexTab extends StatelessWidget {
     required this.pokemonById,
     required this.ignoredPokemonIds,
     required this.isPokemonCaught,
+    this.isEventCaught,
     required this.onSelectDex,
     required this.onOpenStarterFilterInfo,
     required this.onUnignorePokemon,
     required this.onIgnorePokemon,
     required this.onMarkCaught,
+    this.onMarkEventCaught,
+    this.onSelectForm,
   });
 
   @override
@@ -225,7 +236,24 @@ class MobileFocusDexTab extends StatelessWidget {
     }
 
     final pid = ev.pokemonId;
-    final caught = pid != null && isPokemonCaught(pid);
+    final poke = pid != null ? pokemonById[pid] : null;
+    final lang = LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en';
+    final formLabel = ScannerFormSpriteHelper.resolveFormDisplayLabel(
+      ev,
+      languageCode: lang,
+    );
+    final formOpts = poke != null
+        ? ScannerFormSpriteHelper.availableFormsFor(
+            poke,
+            languageCode: lang,
+            isShiny: ev.isShiny,
+          )
+        : const <ScannerFormOption>[];
+    final spriteUrl = pid != null && pid > 0
+        ? ScannerFormSpriteHelper.resolveImageUrl(ev, poke)
+        : '';
+    final caught = pid != null &&
+        (isEventCaught != null ? isEventCaught!(ev) : isPokemonCaught(pid));
     final evo = compact ? null : evolutionStatus;
     final slotColor = ev.instanceColorHex != null
         ? Color(ev.instanceColorHex!)
@@ -280,6 +308,25 @@ class MobileFocusDexTab extends StatelessWidget {
             ],
             Row(
               children: [
+                if (spriteUrl.isNotEmpty) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      width: compact ? 34 : 42,
+                      height: compact ? 34 : 42,
+                      color: colors.surfaceContainerHighest,
+                      child: Image.network(
+                        spriteUrl,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => const Icon(
+                          Icons.catching_pokemon,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 if (ev.isShiny)
                   const Padding(
                     padding: EdgeInsets.only(right: 4),
@@ -321,10 +368,111 @@ class MobileFocusDexTab extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 6),
-            ScannerEventPresentation.badge(
-              ev.type,
-              showIcon: true,
-              fontSize: 9.5,
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                ScannerEventPresentation.badge(
+                  ev.type,
+                  showIcon: true,
+                  fontSize: 9.5,
+                ),
+                if (formOpts.length > 1)
+                  PopupMenuButton<ScannerFormOption>(
+                    key: showInstanceBadge
+                        ? Key('btn_mobile_focus_form_switcher_${ev.instanceIndex ?? 1}')
+                        : const Key('btn_mobile_focus_form_switcher'),
+                    enabled: onSelectForm != null,
+                    padding: EdgeInsets.zero,
+                    onSelected: (opt) =>
+                        onSelectForm?.call(ev, opt.formName, opt.imageId),
+                    itemBuilder: (_) => formOpts
+                        .map(
+                          (opt) => PopupMenuItem<ScannerFormOption>(
+                            value: opt,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: Image.network(
+                                    opt.previewImageUrl,
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, _, _) => const Icon(
+                                      Icons.catching_pokemon,
+                                      size: 14,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    opt.label,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.purpleAccent.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: Colors.purpleAccent.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            formLabel.isNotEmpty
+                                ? formLabel
+                                : t.scanner_form_default,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.purpleAccent,
+                            ),
+                          ),
+                          const Icon(
+                            Icons.arrow_drop_down,
+                            size: 14,
+                            color: Colors.purpleAccent,
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else if (formLabel.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.purpleAccent.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      formLabel,
+                      style: const TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.purpleAccent,
+                      ),
+                    ),
+                  ),
+              ],
             ),
             if (evo != null && evo.hasEvolutions) ...[
               const SizedBox(height: 6),
@@ -357,11 +505,17 @@ class MobileFocusDexTab extends StatelessWidget {
                     key: showInstanceBadge
                         ? Key('btn_mobile_focus_mark_caught_${ev.instanceIndex ?? 1}')
                         : const Key('btn_mobile_focus_mark_caught'),
-                    onPressed: () => onMarkCaught(
-                      pid,
-                      isShiny: ev.isShiny,
-                      isAlpha: ev.isAlpha,
-                    ),
+                    onPressed: () {
+                      if (onMarkEventCaught != null) {
+                        onMarkEventCaught!(ev);
+                      } else {
+                        onMarkCaught(
+                          pid,
+                          isShiny: ev.isShiny,
+                          isAlpha: ev.isAlpha,
+                        );
+                      }
+                    },
                     icon: Icon(
                       caught ? Icons.check_circle : Icons.catching_pokemon,
                       size: 16,
@@ -900,6 +1054,19 @@ class MobileZonesCameraTab extends StatelessWidget {
                 ),
               ),
               SwitchListTile(
+                key: const Key('switch_mobile_visual_form_detection'),
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  t.scanner_mob_visual_form_toggle,
+                  style: const TextStyle(fontSize: 12),
+                ),
+                value: settings.enableVisualFormDetection,
+                onChanged: (val) => onSettingsChanged(
+                  settings.copyWith(enableVisualFormDetection: val),
+                ),
+              ),
+              SwitchListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 title: Text(
@@ -1204,6 +1371,8 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
   final ValueChanged<int> onCorrectEvent;
   final ValueChanged<int> onDeleteEvent;
   final void Function(int pokemonId, {bool isShiny, bool isAlpha}) onMarkCaught;
+  final Map<int, Pokemon> pokemonById;
+  final Future<void> Function(ScannerEvent event)? onMarkEventCaught;
 
   const MobileFeedDiagnoseTab({
     super.key,
@@ -1212,11 +1381,14 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
     required this.onCorrectEvent,
     required this.onDeleteEvent,
     required this.onMarkCaught,
+    this.pokemonById = const {},
+    this.onMarkEventCaught,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final lang = LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en';
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
@@ -1245,6 +1417,14 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
           ...List.generate(events.length, (i) {
             final ev = events[i];
             final pid = ev.pokemonId;
+            final poke = pid != null ? pokemonById[pid] : null;
+            final formLabel = ScannerFormSpriteHelper.resolveFormDisplayLabel(
+              ev,
+              languageCode: lang,
+            );
+            final spriteUrl = pid != null && pid > 0
+                ? ScannerFormSpriteHelper.resolveImageUrl(ev, poke)
+                : '';
             final meta = ScannerEventPresentation.of(ev.type);
             return Card(
               elevation: 0,
@@ -1260,17 +1440,31 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
               ),
               child: ListTile(
                 dense: true,
-                leading: CircleAvatar(
-                  radius: 14,
-                  backgroundColor: meta.color.withValues(alpha: 0.2),
-                  child: Icon(
-                    meta.icon,
-                    size: 16,
-                    color: meta.color,
-                  ),
-                ),
+                leading: spriteUrl.isNotEmpty
+                    ? SizedBox(
+                        width: 30,
+                        height: 30,
+                        child: Image.network(
+                          spriteUrl,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) => CircleAvatar(
+                            radius: 14,
+                            backgroundColor: meta.color.withValues(alpha: 0.2),
+                            child: Icon(meta.icon, size: 16, color: meta.color),
+                          ),
+                        ),
+                      )
+                    : CircleAvatar(
+                        radius: 14,
+                        backgroundColor: meta.color.withValues(alpha: 0.2),
+                        child: Icon(
+                          meta.icon,
+                          size: 16,
+                          color: meta.color,
+                        ),
+                      ),
                 title: Text(
-                  '${ev.isShiny ? '✨ ' : ''}${ev.isAlpha ? '🔥 ' : ''}${ev.matchedName}',
+                  '${ev.isShiny ? '✨ ' : ''}${ev.isAlpha ? '🔥 ' : ''}${ev.matchedName}${formLabel.isNotEmpty ? ' ($formLabel)' : ''}',
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                 ),
@@ -1287,11 +1481,17 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
                       IconButton(
                         tooltip: t.scanner_mob_mark_in_dex,
                         icon: const Icon(Icons.add_task, size: 17),
-                        onPressed: () => onMarkCaught(
-                          pid,
-                          isShiny: ev.isShiny,
-                          isAlpha: ev.isAlpha,
-                        ),
+                        onPressed: () {
+                          if (onMarkEventCaught != null) {
+                            onMarkEventCaught!(ev);
+                          } else {
+                            onMarkCaught(
+                              pid,
+                              isShiny: ev.isShiny,
+                              isAlpha: ev.isAlpha,
+                            );
+                          }
+                        },
                       ),
                     IconButton(
                       tooltip: t.scanner_mob_correct_tooltip,

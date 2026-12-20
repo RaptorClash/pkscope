@@ -2534,7 +2534,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_chapter_automation_desc => 'Sincronizar de manera segura emuladores, interfaz de terminal y scripts con PKScope.';
 	@override String get tutorial_auto_api_demo_server_title => 'Servidor API Local en vivo seguro';
 	@override String get tutorial_auto_api_demo_server_text => 'El servidor local REST y WebSocket escucha por defecto solo en 127.0.0.1:59123 y protege cada mutación con un token bearer de 256 bits.';
-	@override String get tutorial_auto_api_demo_cli_title => 'PKScope CLI (pkscope)';
+	@override String get tutorial_auto_api_demo_cli_title => 'PokéVault CLI (pokevault)';
 	@override String get tutorial_auto_api_demo_cli_text => 'Controla Dexe, capturas, caza de Shiny y exportaciones directamente en el terminal. Cuando la aplicación se ejecuta, la GUI se actualiza en vivo; de lo contrario, la CLI accede directamente a SQLite (WAL).';
 	@override String get tutorial_auto_api_demo_tui_title => 'Panel de terminal (pkscope-tui)';
 	@override String get tutorial_auto_api_demo_tui_text => 'La interfaz de terminal interactiva ofrece 4 estilos de visualización (Moderno, Purista, Clásico, Alto Contraste), soporte para ratón y sincronización en vivo a través de WebSocket.';
@@ -2694,6 +2694,13 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_import_sqlite_failed => 'Importación de SQLite fallida';
 	@override String get backup_import_sqlite_title => 'Importar base de datos SQLite (.sqlite)';
 	@override String get backup_import_sqlite_sub => 'Restaurar user_data.sqlite local desde una copia de seguridad .sqlite';
+	@override String get scanner_form_label => 'forma';
+	@override String get scanner_form_default => 'Predeterminado';
+	@override String get scanner_visual_form_title => 'Reconocimiento visual de formas (zona de sprites)';
+	@override String get scanner_visual_form_auto => 'Automático (área del enemigo)';
+	@override String get scanner_visual_form_custom => 'Área propia';
+	@override String get scanner_visual_form_off => 'De (solo texto y Dex)';
+	@override String get scanner_mob_visual_form_toggle => 'Detección visual de forma y color (experimental)';
 }
 
 // Path: cli_api
@@ -5242,7 +5249,7 @@ extension on TranslationsEs {
 			'tutorial_chapter_automation_desc' => 'Sincronizar de manera segura emuladores, interfaz de terminal y scripts con PKScope.',
 			'tutorial_auto_api_demo_server_title' => 'Servidor API Local en vivo seguro',
 			'tutorial_auto_api_demo_server_text' => 'El servidor local REST y WebSocket escucha por defecto solo en 127.0.0.1:59123 y protege cada mutación con un token bearer de 256 bits.',
-			'tutorial_auto_api_demo_cli_title' => 'PKScope CLI (pkscope)',
+			'tutorial_auto_api_demo_cli_title' => 'PokéVault CLI (pokevault)',
 			'tutorial_auto_api_demo_cli_text' => 'Controla Dexe, capturas, caza de Shiny y exportaciones directamente en el terminal. Cuando la aplicación se ejecuta, la GUI se actualiza en vivo; de lo contrario, la CLI accede directamente a SQLite (WAL).',
 			'tutorial_auto_api_demo_tui_title' => 'Panel de terminal (pkscope-tui)',
 			'tutorial_auto_api_demo_tui_text' => 'La interfaz de terminal interactiva ofrece 4 estilos de visualización (Moderno, Purista, Clásico, Alto Contraste), soporte para ratón y sincronización en vivo a través de WebSocket.',
@@ -5429,6 +5436,13 @@ extension on TranslationsEs {
 			'recovery_import_sqlite_failed' => 'Importación de SQLite fallida',
 			'backup_import_sqlite_title' => 'Importar base de datos SQLite (.sqlite)',
 			'backup_import_sqlite_sub' => 'Restaurar user_data.sqlite local desde una copia de seguridad .sqlite',
+			'scanner_form_label' => 'forma',
+			'scanner_form_default' => 'Predeterminado',
+			'scanner_visual_form_title' => 'Reconocimiento visual de formas (zona de sprites)',
+			'scanner_visual_form_auto' => 'Automático (área del enemigo)',
+			'scanner_visual_form_custom' => 'Área propia',
+			'scanner_visual_form_off' => 'De (solo texto y Dex)',
+			'scanner_mob_visual_form_toggle' => 'Detección visual de forma y color (experimental)',
 			_ => null,
 		};
 	}

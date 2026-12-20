@@ -373,4 +373,44 @@ class DesktopTrackerZonesController {
   ) {
     return existing.where((s) => s.id != slotId).toList(growable: false);
   }
+
+  /// Normalizes a snipped sprite [region] relative to [windowBounds], clamping
+  /// overhanging edges so width and height stay within the window. Falls back
+  /// to keeping the original absolute screen region if disjoint or bounds are null.
+  static ScreenRegion normalizeSpriteZoneForWindow(
+    ScreenRegion region,
+    Rect? windowBounds,
+  ) {
+    if (!region.isAbsoluteScreen || windowBounds == null) {
+      return ScreenRegion(
+        x: region.x,
+        y: region.y,
+        width: region.width,
+        height: region.height,
+        isAbsoluteScreen: region.isAbsoluteScreen,
+        label: region.label,
+      );
+    }
+
+    final clipped = region.toRect().intersect(windowBounds);
+    if (clipped.isEmpty || clipped.width <= 0 || clipped.height <= 0) {
+      return ScreenRegion(
+        x: region.x,
+        y: region.y,
+        width: region.width,
+        height: region.height,
+        isAbsoluteScreen: true,
+        label: region.label,
+      );
+    }
+
+    return ScreenRegion(
+      x: clipped.left - windowBounds.left,
+      y: clipped.top - windowBounds.top,
+      width: clipped.width,
+      height: clipped.height,
+      isAbsoluteScreen: false,
+      label: region.label,
+    );
+  }
 }

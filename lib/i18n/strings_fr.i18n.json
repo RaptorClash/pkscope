@@ -2134,7 +2134,7 @@
   "scanner_event_type_evolved": "DÉVELOPPEMENT",
   "scanner_event_type_shiny": "BRILLANT",
   "scanner_event_type_alpha": "ALPHA",
-  "scanner_event_type_reset": "RESET",
+  "scanner_event_type_reset": "RÉINITIALISER",
   "scanner_event_type_info": "INFORMATION",
   "scanner_snack_team_ignored": "{name} est ignoré en tant qu'équipe propre.",
   "scanner_snack_no_target": "Aucune fenêtre cible ou bureau sélectionné.",
@@ -2500,7 +2500,7 @@
   "tutorial_chapter_automation_desc": "Synchroniser en toute sécurité les émulateurs, l'interface terminal et les scripts avec PKScope.",
   "tutorial_auto_api_demo_server_title": "Serveur API Local en Direct Sécurisé",
   "tutorial_auto_api_demo_server_text": "Le serveur local REST & WebSocket écoute par défaut uniquement sur 127.0.0.1:59123 et protège chaque mutation avec un jeton Bearer 256 bits.",
-  "tutorial_auto_api_demo_cli_title": "PKScope CLI (pkscope)",
+  "tutorial_auto_api_demo_cli_title": "PokéVault CLI (pokevault)",
   "tutorial_auto_api_demo_cli_text": "Contrôlez Dexe, captures, chasse aux shiny et exports directement depuis le terminal. Si l'application est en cours, le GUI se met à jour en temps réel – sinon, l'interface CLI accède directement à SQLite (WAL).",
   "tutorial_auto_api_demo_tui_title": "Tableau de bord du terminal (pkscope-tui)",
   "tutorial_auto_api_demo_tui_text": "L'interface terminal interactive offre 4 styles d'affichage (Moderne, Puriste, Classique, Haut Contraste), la prise en charge de la souris et la synchronisation en direct via WebSocket.",
@@ -2686,5 +2686,12 @@
   "recovery_import_sqlite_invalid": "Fichier PKScope SQLite invalide ou endommagé.",
   "recovery_import_sqlite_failed": "Importation SQLite échouée",
   "backup_import_sqlite_title": "Importer une base de données SQLite (.sqlite)",
-  "backup_import_sqlite_sub": "Restaurer local user_data.sqlite à partir d'une sauvegarde .sqlite"
+  "backup_import_sqlite_sub": "Restaurer local user_data.sqlite à partir d'une sauvegarde .sqlite",
+  "scanner_form_label": "Forme",
+  "scanner_form_default": "Par défaut",
+  "scanner_visual_form_title": "Reconnaissance de forme visuelle (zone de sprite)",
+  "scanner_visual_form_auto": "Automatique (zone ennemie)",
+  "scanner_visual_form_custom": "Espace personnel",
+  "scanner_visual_form_off": "De (texte & Dex uniquement)",
+  "scanner_mob_visual_form_toggle": "Détection visuelle des formes et des couleurs (expérimentale)"
 }

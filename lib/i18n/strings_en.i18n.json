@@ -2686,5 +2686,12 @@
   "recovery_import_sqlite_invalid": "Invalid or corrupted PKScope SQLite file.",
   "recovery_import_sqlite_failed": "SQLite import failed",
   "backup_import_sqlite_title": "Import SQLite database (.sqlite)",
-  "backup_import_sqlite_sub": "Restore local user_data.sqlite from a .sqlite backup"
+  "backup_import_sqlite_sub": "Restore local user_data.sqlite from a .sqlite backup",
+  "scanner_form_label": "Form",
+  "scanner_form_default": "Default",
+  "scanner_visual_form_title": "Visual Form Detection (Sprite-Zone)",
+  "scanner_visual_form_auto": "Auto (Opponent Area)",
+  "scanner_visual_form_custom": "Custom Area",
+  "scanner_visual_form_off": "Off (Text & Dex only)",
+  "scanner_mob_visual_form_toggle": "Visual form color detection (experimental)"
 }

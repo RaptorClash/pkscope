@@ -1,8 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../i18n/strings.g.dart';
+import '../../../models/pokemon.dart';
 import '../../../models/user_dex.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_event_presentation.dart';
+import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
+import '../controllers/desktop_tracker_dex_controller.dart';
 
 /// Right-column live event feed displaying detected Pokémon catches,
 /// encounters, evolutions, and quick edit / add-to-dex actions.
@@ -11,6 +15,7 @@ class DesktopEventFeedCard extends StatelessWidget {
   final List<ScannerEvent> events;
   final UserDex? activeDex;
   final bool isDark;
+  final Pokemon? Function(int pokemonId)? pokemonLookup;
   final VoidCallback onClearEvents;
   final ValueChanged<int> onEditEvent;
   final Future<void> Function(
@@ -18,6 +23,7 @@ class DesktopEventFeedCard extends StatelessWidget {
     required bool isShiny,
     required bool isAlpha,
   }) onMarkCaught;
+  final Future<void> Function(ScannerEvent event)? onMarkEventCaught;
 
   const DesktopEventFeedCard({
     super.key,
@@ -28,6 +34,8 @@ class DesktopEventFeedCard extends StatelessWidget {
     required this.onClearEvents,
     required this.onEditEvent,
     required this.onMarkCaught,
+    this.pokemonLookup,
+    this.onMarkEventCaught,
   });
 
   @override
@@ -138,12 +146,17 @@ class DesktopEventFeedCard extends StatelessWidget {
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, index) {
                         final ev = events[index];
-                        final isCaught = activeDex != null &&
-                            ev.pokemonId != null &&
-                            activeDex!.caughtIds
-                                .contains(ev.pokemonId.toString());
+                        final poke = ev.pokemonId != null
+                            ? pokemonLookup?.call(ev.pokemonId!)
+                            : null;
+                        final isCaught =
+                            DesktopTrackerDexController.isEventCaughtInDex(
+                          activeDex,
+                          poke,
+                          ev,
+                        );
 
-                        return _buildEventTile(ev, index, isCaught);
+                        return _buildEventTile(ev, index, isCaught, poke);
                       },
                     ),
             ),
@@ -153,9 +166,22 @@ class DesktopEventFeedCard extends StatelessWidget {
     );
   }
 
-  Widget _buildEventTile(ScannerEvent ev, int index, bool isCaught) {
+  Widget _buildEventTile(
+    ScannerEvent ev,
+    int index,
+    bool isCaught,
+    Pokemon? pokemon,
+  ) {
     final id = ev.pokemonId;
     final isShiny = ev.isShiny;
+    final lang = LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en';
+    final formLabel = ScannerFormSpriteHelper.resolveFormDisplayLabel(
+      ev,
+      languageCode: lang,
+    );
+    final spriteUrl = id != null && id > 0
+        ? ScannerFormSpriteHelper.resolveImageUrl(ev, pokemon)
+        : '';
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -176,9 +202,9 @@ class DesktopEventFeedCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Center(
-              child: id != null && id > 0
+              child: spriteUrl.isNotEmpty
                   ? Image.network(
-                      'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${isShiny ? 'shiny/' : ''}$id.png',
+                      spriteUrl,
                       errorBuilder: (_, _, _) =>
                           const Icon(Icons.pets, size: 20),
                     )
@@ -224,6 +250,25 @@ class DesktopEventFeedCard extends StatelessWidget {
                         ),
                       ),
                     if (isShiny) const Text('✨'),
+                    if (formLabel.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.purpleAccent.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: Text(
+                          formLabel,
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.purpleAccent,
+                          ),
+                        ),
+                      ),
                     _buildEventTypeBadge(ev.type),
                     if (ev.isSmartMatch)
                       Container(
@@ -288,11 +333,17 @@ class DesktopEventFeedCard extends StatelessWidget {
                           ),
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        onPressed: () => onMarkCaught(
-                          id,
-                          isShiny: isShiny,
-                          isAlpha: ev.isAlpha,
-                        ),
+                        onPressed: () {
+                          if (onMarkEventCaught != null) {
+                            onMarkEventCaught!(ev);
+                          } else {
+                            onMarkCaught(
+                              id,
+                              isShiny: isShiny,
+                              isAlpha: ev.isAlpha,
+                            );
+                          }
+                        },
                         child: const Text(
                           '+ Eintragen',
                           style: TextStyle(

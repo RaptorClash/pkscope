@@ -707,6 +707,46 @@ class DesktopWindowSource
     }
   }
 
+  /// Captures only the opponent sprite zone (custom or auto battle-stage crop)
+  /// on demand when Stage 4 visual color matching evaluates a multi-form species.
+  Future<CapturedFrame?> captureSpriteZoneFrame(
+    ScreenRegion? customSpriteZone,
+  ) async {
+    if (_disposed) return null;
+    try {
+      if (customSpriteZone != null) {
+        if (customSpriteZone.isAbsoluteScreen) {
+          return await captureDriver.captureWindow(
+            window: DesktopWindowInfo.primaryScreen(),
+            cropRegion: null,
+            screenRegion: customSpriteZone,
+          );
+        }
+        final window = _selectedWindow;
+        if (window == null) return null;
+        return await captureDriver.captureWindow(
+          window: window,
+          cropRegion: customSpriteZone.toRect(),
+          screenRegion: null,
+        );
+      }
+
+      final window = _selectedWindow;
+      if (window == null) return null;
+      final w = window.width;
+      final h = window.height;
+      if (w <= 0 || h <= 0) return null;
+      final autoRect = Rect.fromLTWH(w * 0.50, h * 0.12, w * 0.40, h * 0.46);
+      return await captureDriver.captureWindow(
+        window: window,
+        cropRegion: autoRect,
+        screenRegion: null,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Clears accumulated temporary OCR diagnostic logs.
   void clearScanLogs() {
     scanLogsNotifier.value = const [];

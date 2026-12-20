@@ -361,6 +361,8 @@ class ScannerSettings {
   final List<ScreenRegion> extraFocusRegions;
   final bool maskSelfWindow;
   final bool suppressSelfScanWarning;
+  final bool enableVisualFormDetection;
+  final ScreenRegion? spriteZoneScreenRegion;
 
   static const int minScanIntervalMs = 150;
   static const int maxScanIntervalMs = 5000;
@@ -386,6 +388,8 @@ class ScannerSettings {
     this.extraFocusRegions = const [],
     this.maskSelfWindow = false,
     this.suppressSelfScanWarning = false,
+    this.enableVisualFormDetection = true,
+    this.spriteZoneScreenRegion,
   });
 
   factory ScannerSettings.defaults() => const ScannerSettings();
@@ -416,6 +420,9 @@ class ScannerSettings {
     List<ScreenRegion>? extraFocusRegions,
     bool? maskSelfWindow,
     bool? suppressSelfScanWarning,
+    bool? enableVisualFormDetection,
+    ScreenRegion? spriteZoneScreenRegion,
+    bool clearSpriteZone = false,
   }) {
     return ScannerSettings(
       autoMarkCaught: autoMarkCaught ?? this.autoMarkCaught,
@@ -441,6 +448,11 @@ class ScannerSettings {
       maskSelfWindow: maskSelfWindow ?? this.maskSelfWindow,
       suppressSelfScanWarning:
           suppressSelfScanWarning ?? this.suppressSelfScanWarning,
+      enableVisualFormDetection:
+          enableVisualFormDetection ?? this.enableVisualFormDetection,
+      spriteZoneScreenRegion: clearSpriteZone
+          ? null
+          : (spriteZoneScreenRegion ?? this.spriteZoneScreenRegion),
     );
   }
 
@@ -465,6 +477,9 @@ class ScannerSettings {
       'extraFocusRegions': extraFocusRegions.map((r) => r.toMap()).toList(),
       'maskSelfWindow': maskSelfWindow,
       'suppressSelfScanWarning': suppressSelfScanWarning,
+      'enableVisualFormDetection': enableVisualFormDetection,
+      if (spriteZoneScreenRegion != null)
+        'spriteZoneScreenRegion': spriteZoneScreenRegion!.toMap(),
     };
   }
 
@@ -562,6 +577,12 @@ class ScannerSettings {
       }
     }
 
+    ScreenRegion? spriteZone;
+    final rawSpriteZone = map['spriteZoneScreenRegion'];
+    if (rawSpriteZone is Map) {
+      spriteZone = ScreenRegion.fromMap(Map<String, dynamic>.from(rawSpriteZone));
+    }
+
     return ScannerSettings(
       autoMarkCaught: map['autoMarkCaught'] as bool? ?? true,
       trackEvolutions: map['trackEvolutions'] as bool? ?? true,
@@ -582,6 +603,9 @@ class ScannerSettings {
       extraFocusRegions: List.unmodifiable(extraFocus),
       maskSelfWindow: map['maskSelfWindow'] as bool? ?? false,
       suppressSelfScanWarning: map['suppressSelfScanWarning'] as bool? ?? false,
+      enableVisualFormDetection:
+          map['enableVisualFormDetection'] as bool? ?? true,
+      spriteZoneScreenRegion: spriteZone,
     );
   }
 }

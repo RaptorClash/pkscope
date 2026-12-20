@@ -2534,7 +2534,7 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_chapter_automation_desc => 'Синхронизируйте эмуляторы, терминальный интерфейс и скрипты безопасно с PKScope.';
 	@override String get tutorial_auto_api_demo_server_title => 'Надёжный локальный сервер Live-API';
 	@override String get tutorial_auto_api_demo_server_text => 'Локальный сервер REST и WebSocket по умолчанию слушает только 127.0.0.1:59123 и защищает каждое изменение 256-битным токеном доступа.';
-	@override String get tutorial_auto_api_demo_cli_title => 'PKScope CLI (pkscope)';
+	@override String get tutorial_auto_api_demo_cli_title => 'PokéVault CLI (pokevault)';
 	@override String get tutorial_auto_api_demo_cli_text => 'Управляй Dexe, ловлей, охотой на Shiny и экспортом прямо в терминале. Когда приложение запущено, GUI обновляется в реальном времени – иначе CLI напрямую обращается к SQLite (WAL).';
 	@override String get tutorial_auto_api_demo_tui_title => 'Терминальный дашборд (pkscope-tui)';
 	@override String get tutorial_auto_api_demo_tui_text => 'Интерактивный терминальный интерфейс предлагает 4 стиля отображения (Modern, Purist, Classic, High-Contrast), поддержку мыши и синхронизацию в реальном времени через WebSocket.';
@@ -2694,6 +2694,13 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_import_sqlite_failed => 'Импорт SQLite не выполнен';
 	@override String get backup_import_sqlite_title => 'Импортировать базу данных SQLite (.sqlite)';
 	@override String get backup_import_sqlite_sub => 'Восстановить локальный user_data.sqlite из резервной копии .sqlite';
+	@override String get scanner_form_label => 'форма';
+	@override String get scanner_form_default => 'По умолчанию';
+	@override String get scanner_visual_form_title => 'Визуальное распознавание формы (Sprite-Zone)';
+	@override String get scanner_visual_form_auto => 'Автоматически (область противника)';
+	@override String get scanner_visual_form_custom => 'Собственная область';
+	@override String get scanner_visual_form_off => 'Выключено (только текст и Dex)';
+	@override String get scanner_mob_visual_form_toggle => 'Визуальное распознавание цвета формы (экспериментально)';
 }
 
 // Path: cli_api
@@ -5242,7 +5249,7 @@ extension on TranslationsRu {
 			'tutorial_chapter_automation_desc' => 'Синхронизируйте эмуляторы, терминальный интерфейс и скрипты безопасно с PKScope.',
 			'tutorial_auto_api_demo_server_title' => 'Надёжный локальный сервер Live-API',
 			'tutorial_auto_api_demo_server_text' => 'Локальный сервер REST и WebSocket по умолчанию слушает только 127.0.0.1:59123 и защищает каждое изменение 256-битным токеном доступа.',
-			'tutorial_auto_api_demo_cli_title' => 'PKScope CLI (pkscope)',
+			'tutorial_auto_api_demo_cli_title' => 'PokéVault CLI (pokevault)',
 			'tutorial_auto_api_demo_cli_text' => 'Управляй Dexe, ловлей, охотой на Shiny и экспортом прямо в терминале. Когда приложение запущено, GUI обновляется в реальном времени – иначе CLI напрямую обращается к SQLite (WAL).',
 			'tutorial_auto_api_demo_tui_title' => 'Терминальный дашборд (pkscope-tui)',
 			'tutorial_auto_api_demo_tui_text' => 'Интерактивный терминальный интерфейс предлагает 4 стиля отображения (Modern, Purist, Classic, High-Contrast), поддержку мыши и синхронизацию в реальном времени через WebSocket.',
@@ -5429,6 +5436,13 @@ extension on TranslationsRu {
 			'recovery_import_sqlite_failed' => 'Импорт SQLite не выполнен',
 			'backup_import_sqlite_title' => 'Импортировать базу данных SQLite (.sqlite)',
 			'backup_import_sqlite_sub' => 'Восстановить локальный user_data.sqlite из резервной копии .sqlite',
+			'scanner_form_label' => 'форма',
+			'scanner_form_default' => 'По умолчанию',
+			'scanner_visual_form_title' => 'Визуальное распознавание формы (Sprite-Zone)',
+			'scanner_visual_form_auto' => 'Автоматически (область противника)',
+			'scanner_visual_form_custom' => 'Собственная область',
+			'scanner_visual_form_off' => 'Выключено (только текст и Dex)',
+			'scanner_mob_visual_form_toggle' => 'Визуальное распознавание цвета формы (экспериментально)',
 			_ => null,
 		};
 	}

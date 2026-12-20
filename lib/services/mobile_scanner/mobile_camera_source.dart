@@ -31,6 +31,7 @@ class MobileCameraSource
   bool _scanInFlight = false;
   DateTime? _lastProcessedAt;
   CapturedFrame? _latestUprightFrame;
+  bool _visualFormDetectionEnabled = false;
   final Map<String, int> _lastFingerprintByZone = {};
   int _scanCounter = 0;
   static const int _maxScanLogs = 40;
@@ -81,9 +82,18 @@ class MobileCameraSource
   Stream<SlotVisualFrame> get visualFrameStream =>
       _visualFrameController.stream;
 
-  /// Whether a downstream consumer (e.g. visual shiny color detector) currently
-  /// requires BGRA color frames instead of the NV21 fast path.
-  bool get needsVisualColorFrame => _visualFrameController.hasListener;
+  /// Most recent upright camera or imported photo frame processed by this source.
+  CapturedFrame? get latestUprightFrame => _latestUprightFrame;
+
+  /// Enables or disables BGRA8888 color frames for visual form color matching.
+  void setVisualFormDetectionEnabled(bool enabled) {
+    _visualFormDetectionEnabled = enabled;
+  }
+
+  /// Whether a downstream consumer (e.g. visual shiny color detector or visual
+  /// form matcher) currently requires BGRA color frames instead of the NV21 fast path.
+  bool get needsVisualColorFrame =>
+      _visualFrameController.hasListener || _visualFormDetectionEnabled;
 
   @override
   void updateTransitionMinDuration(Duration duration) {
@@ -170,6 +180,7 @@ class MobileCameraSource
   /// Processes a single imported photo or screenshot immediately.
   Future<void> processPhotoFrame(CapturedFrame frame) async {
     if (_disposed) return;
+    _latestUprightFrame = frame;
     await _processFrameInternal(frame, bypassThrottle: true, bypassHash: true);
   }
 

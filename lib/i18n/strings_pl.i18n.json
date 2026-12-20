@@ -2686,5 +2686,12 @@
   "recovery_import_sqlite_invalid": "Nieprawidłowy lub uszkodzony plik PKScope SQLite.",
   "recovery_import_sqlite_failed": "Import SQLite nie powiódł się",
   "backup_import_sqlite_title": "Importuj bazę danych SQLite (.sqlite)",
-  "backup_import_sqlite_sub": "Przywracanie lokalnego pliku user_data.sqlite z kopii zapasowej .sqlite"
+  "backup_import_sqlite_sub": "Przywracanie lokalnego pliku user_data.sqlite z kopii zapasowej .sqlite",
+  "scanner_form_label": "kształt",
+  "scanner_form_default": "Domyślne",
+  "scanner_visual_form_title": "Wizualne rozpoznawanie kształtów (strefa sprite)",
+  "scanner_visual_form_auto": "Automatycznie (obszar przeciwnika)",
+  "scanner_visual_form_custom": "Własny obszar",
+  "scanner_visual_form_off": "Wyłącz (tylko tekst i Dex)",
+  "scanner_mob_visual_form_toggle": "Wizualne rozpoznawanie kształtu i koloru (eksperymentalne)"
 }

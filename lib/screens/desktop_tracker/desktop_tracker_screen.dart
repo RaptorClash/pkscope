@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:universal_io/io.dart' as io;
 
 import '../../i18n/strings.g.dart';
+import '../../models/pokemon.dart';
 import '../../models/user_dex.dart';
 import '../../providers/dex_provider.dart';
 import '../../providers/settings_provider.dart';
@@ -21,6 +22,8 @@ import '../../services/desktop_tracker/window_detector.dart';
 import '../../services/desktop_tracker/windows_desktop_bridge.dart';
 import '../../services/mobile_scanner/camera_scan_region.dart';
 import '../../services/mobile_scanner/mobile_camera_source.dart';
+import '../../services/scanner_core/engine/form_detection_strategy.dart';
+import '../../services/scanner_core/media/visual_form_color_matcher.dart';
 import '../../services/scanner_core/models/scanner_event.dart';
 import '../../services/scanner_core/models/scanner_settings.dart';
 import '../../services/scanner_core/scanner_coordinator.dart';
@@ -96,6 +99,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   bool _isSnippingMode = false;
   bool _isSnippingForFocusZone = false;
   bool _isSnippingForExtraFocusBox = false;
+  bool _isSnippingForSpriteZone = false;
   bool _isLaunchingSnipping = false;
   ScreenRegion? _customScreenRegion;
   Uint8List? _snippetPreviewBytes;
@@ -147,10 +151,14 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       (_isLiveWindows ? WindowsDesktopBridge.instance : null);
 
   MobileCameraSource _ensureCameraSource() {
-    return _webcamController.ensureCameraSource(
+    final source = _webcamController.ensureCameraSource(
       ocrLanguageTag: _ocrLanguageTag,
       scanRegion: _scanRegion,
     );
+    source.setVisualFormDetectionEnabled(
+      widget.coordinator.settings.enableVisualFormDetection,
+    );
+    return source;
   }
 
   void _onWebcamControllerChanged() {
@@ -263,15 +271,43 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     service.configureNativeHudBridge(
       bridge: bridge,
       isCaughtChecker: _isPokemonIdCaughtInActiveDex,
+      isEventCaughtChecker: _isEventCaughtInActiveDex,
       onMarkCaught: (ev) async {
         if (ev.pokemonId != null) {
           await _markPokemonCaughtInDex(
             ev.pokemonId!,
+            formName: ev.formName,
             isShiny: ev.isShiny,
             isAlpha: ev.isAlpha,
           );
         }
       },
+    );
+
+    widget.coordinator.configureFormContext(
+      formResolver: ScannerFormResolver(),
+      pokemonLookup: _lookupPokemon,
+      activeDexProvider: () {
+        final dexProv = _dexProvider;
+        return dexProv != null ? _getActiveDex(dexProv) : null;
+      },
+      latestFrameProvider: () => _isCameraSourceSelected
+          ? _webcamController.cameraSource?.latestUprightFrame
+          : null,
+      onDemandFrameProvider: () => _isCameraSourceSelected
+          ? Future.value(null)
+          : _activeWindowSource.captureSpriteZoneFrame(
+              widget.coordinator.settings.spriteZoneScreenRegion,
+            ),
+      onDemandFrameIsPreCropped: true,
+    );
+    unawaited(
+      VisualFormColorMatcher.loadFromAsset().then((visualMatcher) {
+        if (!mounted) return;
+        widget.coordinator.configureFormContext(
+          formResolver: ScannerFormResolver(visualMatcher: visualMatcher),
+        );
+      }),
     );
 
     widget.coordinator.bindSource(_activeWindowSource);
@@ -365,10 +401,14 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
 
       final dexProvider = Provider.of<DexProvider>(context, listen: false);
       final targetDex = _getActiveDex(dexProvider);
+      final matchedPokemon = event.pokemonId != null
+          ? _lookupPokemon(event.pokemonId!, dexProvider: dexProvider)
+          : null;
       final storedEvent = DesktopTrackerDexController.prepareIncomingEvent(
         event,
         targetDex: targetDex,
         autoMarkCaught: widget.coordinator.settings.autoMarkCaught,
+        pokemon: matchedPokemon,
       );
 
       setState(() {
@@ -386,6 +426,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           _selectedDexId != null) {
         _markPokemonCaughtInDex(
           storedEvent.pokemonId!,
+          formName: storedEvent.formName,
           isShiny: storedEvent.isShiny,
           isAlpha: storedEvent.isAlpha,
           silent: true,
@@ -483,7 +524,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           current.showScreenBorders &&
           current.multiInstanceSlots.isEmpty &&
           !current.maskSelfWindow &&
-          !current.suppressSelfScanWarning;
+          !current.suppressSelfScanWarning &&
+          current.enableVisualFormDetection &&
+          current.spriteZoneScreenRegion == null;
       if (!isPristine) return;
 
       final merged = current.copyWith(
@@ -500,6 +543,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         extraFocusRegions: saved.extraFocusRegions,
         maskSelfWindow: saved.maskSelfWindow,
         suppressSelfScanWarning: saved.suppressSelfScanWarning,
+        enableVisualFormDetection: saved.enableVisualFormDetection,
+        spriteZoneScreenRegion: saved.spriteZoneScreenRegion,
+        clearSpriteZone: saved.spriteZoneScreenRegion == null,
       );
       if (merged.scanIntervalMs == current.scanIntervalMs &&
           merged.preprocessProfile == current.preprocessProfile &&
@@ -511,7 +557,10 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           merged.multiInstanceSlots.isEmpty &&
           merged.extraFocusRegions.isEmpty &&
           !merged.maskSelfWindow &&
-          !merged.suppressSelfScanWarning) {
+          !merged.suppressSelfScanWarning &&
+          merged.enableVisualFormDetection ==
+              current.enableVisualFormDetection &&
+          merged.spriteZoneScreenRegion == null) {
         return;
       }
       widget.coordinator.updateSettings(merged);
@@ -523,6 +572,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       _activeWindowSource.setExtraFocusRegions(merged.extraFocusRegions);
       _activeWindowSource.setMultiInstanceSlots(merged.multiInstanceSlots);
       _activeWindowSource.setMaskSelfWindow(merged.maskSelfWindow);
+      _webcamController.cameraSource?.setVisualFormDetectionEnabled(
+        merged.enableVisualFormDetection,
+      );
       _syncOcrLanguage(listen: false);
       _syncAutoCounterSlots(merged.multiInstanceSlots);
       _syncOverlayBorders();
@@ -551,6 +603,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     _activeWindowSource.setExtraFocusRegions(next.extraFocusRegions);
     _activeWindowSource.setMultiInstanceSlots(next.multiInstanceSlots);
     _activeWindowSource.setMaskSelfWindow(next.maskSelfWindow);
+    _webcamController.cameraSource?.setVisualFormDetectionEnabled(
+      next.enableVisualFormDetection,
+    );
     _syncOcrLanguage(listen: false);
     _syncOverlayBorders();
     _syncAutoCounterSlots(next.multiInstanceSlots);
@@ -632,6 +687,23 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       final activeDex = _getActiveDex(dexProvider);
       if (activeDex == null) return false;
       return DexLogicHelper.isPokemonCaught(activeDex, pokemonId.toString());
+    } catch (_) {
+      return false;
+    }
+  }
+
+  bool _isEventCaughtInActiveDex(ScannerEvent event) {
+    if (!mounted || event.pokemonId == null) return false;
+    try {
+      final dexProvider = Provider.of<DexProvider>(context, listen: false);
+      final activeDex = _getActiveDex(dexProvider);
+      if (activeDex == null) return false;
+      final poke = _lookupPokemon(event.pokemonId!, dexProvider: dexProvider);
+      return DesktopTrackerDexController.isEventCaughtInDex(
+        activeDex,
+        poke,
+        event,
+      );
     } catch (_) {
       return false;
     }
@@ -917,6 +989,22 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           return targetDex != null &&
               DexLogicHelper.isPokemonCaught(targetDex, pid.toString());
         },
+        isEventCaughtChecker: (ev) {
+          if (dexProv == null || ev.pokemonId == null) return false;
+          final targetDex = DesktopTrackerDexController.resolveTargetDex(
+            dexProv,
+            service.activeDexId ?? fallbackDexId,
+          );
+          if (targetDex == null) return false;
+          final poke = dexProv.allPokemon
+              .where((p) => p.id == ev.pokemonId)
+              .firstOrNull;
+          return DesktopTrackerDexController.isEventCaughtInDex(
+            targetDex,
+            poke,
+            ev,
+          );
+        },
         onMarkCaught: (ev) async {
           if (dexProv == null || ev.pokemonId == null) return;
           final targetDex = DesktopTrackerDexController.resolveTargetDex(
@@ -924,10 +1012,20 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
             service.activeDexId ?? fallbackDexId,
           );
           if (targetDex == null) return;
+          final poke = dexProv.allPokemon
+              .where((p) => p.id == ev.pokemonId)
+              .firstOrNull;
+          final targetId = DesktopTrackerDexController.resolveTargetUniqueId(
+            targetDex: targetDex,
+            pokemon: poke,
+            pokemonId: ev.pokemonId!,
+            formName: ev.formName,
+          );
           await DesktopTrackerDexController.persistCaughtStatus(
             dexProv,
             targetDex,
             ev.pokemonId!,
+            targetUniqueId: targetId,
             isShiny: ev.isShiny,
             isAlpha: ev.isAlpha,
           );
@@ -944,10 +1042,21 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                   service.activeDexId ?? fallbackDexId,
                 );
                 if (targetDex == null) return;
+                final poke = dexProv.allPokemon
+                    .where((p) => p.id == ev.pokemonId)
+                    .firstOrNull;
+                final targetId =
+                    DesktopTrackerDexController.resolveTargetUniqueId(
+                  targetDex: targetDex,
+                  pokemon: poke,
+                  pokemonId: ev.pokemonId!,
+                  formName: ev.formName,
+                );
                 await DesktopTrackerDexController.persistCaughtStatus(
                   dexProv,
                   targetDex,
                   ev.pokemonId!,
+                  targetUniqueId: targetId,
                   isShiny: ev.isShiny,
                   isAlpha: ev.isAlpha,
                 );
@@ -1308,6 +1417,15 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     setState(() {});
   }
 
+  Pokemon? _lookupPokemon(int pokemonId, {DexProvider? dexProvider}) {
+    final prov = dexProvider ?? _dexProvider;
+    if (prov == null) return null;
+    for (final p in prov.allPokemon) {
+      if (p.id == pokemonId) return p;
+    }
+    return null;
+  }
+
   Future<void> _correctEventAt(
     int index, {
     required int newPokemonId,
@@ -1315,6 +1433,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     ScannerEventType? newType,
     bool? isShiny,
     bool? isAlpha,
+    String? newFormName,
+    int? newFormImageId,
+    bool clearForm = false,
   }) async {
     if (index < 0 || index >= _events.length) return;
     final dexProvider = Provider.of<DexProvider>(context, listen: false);
@@ -1331,9 +1452,42 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       newType: newType,
       isShiny: isShiny,
       isAlpha: isAlpha,
+      newFormName: newFormName,
+      newFormImageId: newFormImageId,
+      clearForm: clearForm,
+      newPokemon: _lookupPokemon(newPokemonId, dexProvider: dexProvider),
     );
     if (mounted) {
       setState(() {});
+    }
+  }
+
+  Future<void> _selectEventForm(
+    ScannerEvent targetEvent,
+    String? newFormName,
+    int? newImageId,
+  ) async {
+    final idx = _events.indexOf(targetEvent);
+    if (idx >= 0 && targetEvent.pokemonId != null) {
+      await _correctEventAt(
+        idx,
+        newPokemonId: targetEvent.pokemonId!,
+        newPokemonName: targetEvent.matchedName,
+        newFormName: newFormName,
+        newFormImageId: newImageId,
+        clearForm: newFormName == null,
+      );
+    }
+    final focusIdx = _activeFocusEvents.indexOf(targetEvent);
+    if (focusIdx >= 0 && mounted) {
+      final updatedFocus = List<ScannerEvent>.from(_activeFocusEvents);
+      updatedFocus[focusIdx] = targetEvent.copyWith(
+        formName: newFormName,
+        formImageId: newImageId,
+        formDetectionSource: FormDetectionSource.manual,
+        clearForm: newFormName == null,
+      );
+      setState(() => _activeFocusEvents = updatedFocus);
     }
   }
 
@@ -1376,6 +1530,30 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           newType: newType,
           isShiny: isShiny,
           isAlpha: isAlpha,
+        );
+      },
+      onCorrectWithForm: ({
+        required newPokemonId,
+        required newPokemonName,
+        newType,
+        required isShiny,
+        required isAlpha,
+        newFormName,
+        newFormImageId,
+        clearForm = false,
+      }) async {
+        final liveIndex = _events.indexOf(ev);
+        if (liveIndex < 0) return;
+        await _correctEventAt(
+          liveIndex,
+          newPokemonId: newPokemonId,
+          newPokemonName: newPokemonName,
+          newType: newType,
+          isShiny: isShiny,
+          isAlpha: isAlpha,
+          newFormName: newFormName,
+          newFormImageId: newFormImageId,
+          clearForm: clearForm,
         );
       },
       onDelete: () async {
@@ -1581,6 +1759,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
 
   Future<void> _markPokemonCaughtInDex(
     int pokemonId, {
+    String? formName,
     bool isShiny = false,
     bool isAlpha = false,
     bool silent = false,
@@ -1589,11 +1768,19 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     final dexProvider = Provider.of<DexProvider>(context, listen: false);
     final targetDex = _getActiveDex(dexProvider);
     if (targetDex == null) return;
+    final poke = _lookupPokemon(pokemonId, dexProvider: dexProvider);
+    final targetUniqueId = DesktopTrackerDexController.resolveTargetUniqueId(
+      targetDex: targetDex,
+      pokemon: poke,
+      pokemonId: pokemonId,
+      formName: formName,
+    );
 
     await DesktopTrackerDexController.persistCaughtStatus(
       dexProvider,
       targetDex,
       pokemonId,
+      targetUniqueId: targetUniqueId,
       isShiny: isShiny,
       isAlpha: isAlpha,
     );
@@ -1867,6 +2054,37 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       onSelectPresetMode: _selectPresetMode,
       onStartSnipping: _handleStartSnipping,
       onShowEnlargedPreview: _openEnlargedPreview,
+      onToggleVisualFormDetection: (enabled) {
+        _updateSettingsAndPersist(
+          widget.coordinator.settings.copyWith(
+            enableVisualFormDetection: enabled,
+          ),
+        );
+        if (mounted) setState(() {});
+      },
+      onStartSpriteZoneSnipping: () {
+        setState(() {
+          _isSnippingForFocusZone = false;
+          _isSnippingForExtraFocusBox = false;
+          _isSnippingForSpriteZone = true;
+          _isSnippingMode = true;
+        });
+      },
+      onClearSpriteZone: () {
+        _updateSettingsAndPersist(
+          widget.coordinator.settings.copyWith(clearSpriteZone: true),
+        );
+        if (mounted) setState(() {});
+      },
+      onSelectAutoSpriteZone: () {
+        _updateSettingsAndPersist(
+          widget.coordinator.settings.copyWith(
+            enableVisualFormDetection: true,
+            clearSpriteZone: true,
+          ),
+        );
+        if (mounted) setState(() {});
+      },
     );
   }
 
@@ -1880,10 +2098,20 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       events: _events,
       activeDex: activeDex,
       isDark: isDark,
+      pokemonLookup: _lookupPokemon,
       onClearEvents: () => setState(() => _events.clear()),
       onEditEvent: _openEventCorrectionDialog,
       onMarkCaught: (id, {required isShiny, required isAlpha}) =>
           _markPokemonCaughtInDex(id, isShiny: isShiny, isAlpha: isAlpha),
+      onMarkEventCaught: (ev) async {
+        if (ev.pokemonId == null) return;
+        await _markPokemonCaughtInDex(
+          ev.pokemonId!,
+          formName: ev.formName,
+          isShiny: ev.isShiny,
+          isAlpha: ev.isAlpha,
+        );
+      },
     );
     if (!_isCameraSourceSelected) {
       return isWide ? feedCard : SizedBox(height: 360, child: feedCard);
@@ -1989,8 +2217,19 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       activeEvolutionStatus: _dexController.activeEvolutionStatus,
       activeDex: activeDex,
       isDark: isDark,
+      pokemonLookup: _lookupPokemon,
       onMarkCaught: (id, {required isShiny, required isAlpha}) =>
           _markPokemonCaughtInDex(id, isShiny: isShiny, isAlpha: isAlpha),
+      onMarkEventCaught: (ev) async {
+        if (ev.pokemonId == null) return;
+        await _markPokemonCaughtInDex(
+          ev.pokemonId!,
+          formName: ev.formName,
+          isShiny: ev.isShiny,
+          isAlpha: ev.isAlpha,
+        );
+      },
+      onSelectForm: _selectEventForm,
       onSelectAlternative: ({required pokemonId, required pokemonName}) =>
           _correctEventAt(
         0,
@@ -2229,6 +2468,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                   latestEvent: focusLatestEvent,
                   focusEvents: _activeFocusEvents,
                   activeDex: activeDex,
+                  pokemonLookup: _lookupPokemon,
                   isCompact: _hudCompact,
                   initialOpacity: _hudOpacity,
                   isPinned: _hudPinned,
@@ -2250,6 +2490,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                     if (latestEvent?.pokemonId != null) {
                       _markPokemonCaughtInDex(
                         latestEvent!.pokemonId!,
+                        formName: latestEvent.formName,
                         isShiny: latestEvent.isShiny,
                         isAlpha: latestEvent.isAlpha,
                       );
@@ -2259,6 +2500,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                     if (ev.pokemonId != null) {
                       _markPokemonCaughtInDex(
                         ev.pokemonId!,
+                        formName: ev.formName,
                         isShiny: ev.isShiny,
                         isAlpha: ev.isAlpha,
                       );
@@ -2290,6 +2532,31 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                   }
                   if (_isSnippingForExtraFocusBox) {
                     _appendExtraFocusRegion(region);
+                    return;
+                  }
+                  if (_isSnippingForSpriteZone) {
+                    final normalized =
+                        DesktopTrackerZonesController.normalizeSpriteZoneForWindow(
+                      ScreenRegion(
+                        x: region.x,
+                        y: region.y,
+                        width: region.width,
+                        height: region.height,
+                        isAbsoluteScreen: region.isAbsoluteScreen,
+                        label: 'Sprite',
+                      ),
+                      _selectedWindow?.bounds,
+                    );
+                    setState(() {
+                      _isSnippingForSpriteZone = false;
+                      _isSnippingMode = false;
+                    });
+                    _updateSettingsAndPersist(
+                      widget.coordinator.settings.copyWith(
+                        enableVisualFormDetection: true,
+                        spriteZoneScreenRegion: normalized,
+                      ),
+                    );
                     return;
                   }
                   if (_isSnippingForFocusZone) {
@@ -2333,6 +2600,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                     _snippingMultiIsFocus = false;
                     _isSnippingForFocusZone = false;
                     _isSnippingForExtraFocusBox = false;
+                    _isSnippingForSpriteZone = false;
                     _isSnippingMode = false;
                   });
                 },

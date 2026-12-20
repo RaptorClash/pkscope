@@ -16,6 +16,15 @@ enum ScannerEventType {
   unknown,
 }
 
+/// Origin strategy that resolved a Pokémon's specific form.
+enum FormDetectionSource {
+  ocrText,
+  ocrGender,
+  dexContext,
+  visualColor,
+  manual,
+}
+
 /// Semantic helpers grouping scanner event types by game mechanics.
 extension ScannerEventTypeSemantics on ScannerEventType {
   /// Whether this event permanently adds a Pokémon to the player's collection.
@@ -54,6 +63,10 @@ class ScannerEvent {
   final int encounterCount;
   final String? matchedCustomPatternId;
   final bool isInactive;
+  final String? formName;
+  final int? formImageId;
+  final FormDetectionSource? formDetectionSource;
+  final String? autoAddedTargetId;
 
   const ScannerEvent({
     required this.type,
@@ -78,6 +91,10 @@ class ScannerEvent {
     this.encounterCount = 1,
     this.matchedCustomPatternId,
     this.isInactive = false,
+    this.formName,
+    this.formImageId,
+    this.formDetectionSource,
+    this.autoAddedTargetId,
   });
 
   ScannerEvent copyWith({
@@ -103,6 +120,12 @@ class ScannerEvent {
     int? encounterCount,
     String? matchedCustomPatternId,
     bool? isInactive,
+    String? formName,
+    int? formImageId,
+    FormDetectionSource? formDetectionSource,
+    String? autoAddedTargetId,
+    bool clearForm = false,
+    bool clearAutoAddedTargetId = false,
   }) {
     return ScannerEvent(
       type: type ?? this.type,
@@ -128,11 +151,20 @@ class ScannerEvent {
       matchedCustomPatternId:
           matchedCustomPatternId ?? this.matchedCustomPatternId,
       isInactive: isInactive ?? this.isInactive,
+      formName: clearForm ? null : (formName ?? this.formName),
+      formImageId: clearForm ? null : (formImageId ?? this.formImageId),
+      formDetectionSource: clearForm
+          ? null
+          : (formDetectionSource ?? this.formDetectionSource),
+      autoAddedTargetId: clearAutoAddedTargetId
+          ? null
+          : (autoAddedTargetId ?? this.autoAddedTargetId),
     );
   }
 
   @override
   String toString() {
-    return 'ScannerEvent(type: $type, id: $pokemonId, name: $matchedName, shiny: $isShiny, alpha: $isAlpha, inactive: $isInactive, confidence: $confidence)';
+    final formPart = formName != null ? ', form: $formName' : '';
+    return 'ScannerEvent(type: $type, id: $pokemonId, name: $matchedName$formPart, shiny: $isShiny, alpha: $isAlpha, inactive: $isInactive, confidence: $confidence)';
   }
 }

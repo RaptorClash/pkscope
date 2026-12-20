@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../i18n/strings.g.dart';
+import '../../../models/pokemon.dart';
 import '../../../models/user_dex.dart';
 import '../../../services/desktop_tracker/evolution_chain_helper.dart';
 import '../../../services/mobile_scanner/camera_scan_region.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
+import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
 
 /// Horizontal brush selector bar shown when drawing custom scan/focus/multi-instance rectangles.
 class MobileDrawBrushBar extends StatelessWidget {
@@ -106,6 +108,12 @@ class MobileCompactFocusPill extends StatelessWidget {
   final bool isCaught;
   final EvolutionCheckStatus? evolutionStatus;
   final VoidCallback? onMarkCaught;
+  final Pokemon? pokemon;
+  final Future<void> Function(
+    ScannerEvent event,
+    String? newFormName,
+    int? newImageId,
+  )? onSelectForm;
 
   const MobileCompactFocusPill({
     super.key,
@@ -113,11 +121,29 @@ class MobileCompactFocusPill extends StatelessWidget {
     required this.isCaught,
     required this.evolutionStatus,
     this.onMarkCaught,
+    this.pokemon,
+    this.onSelectForm,
   });
 
   @override
   Widget build(BuildContext context) {
     final pid = event.pokemonId;
+    final lang = LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en';
+    final formLabel = ScannerFormSpriteHelper.resolveFormDisplayLabel(
+      event,
+      languageCode: lang,
+    );
+    final formOpts = pokemon != null
+        ? ScannerFormSpriteHelper.availableFormsFor(
+            pokemon,
+            languageCode: lang,
+            isShiny: event.isShiny,
+          )
+        : const <ScannerFormOption>[];
+    final spriteUrl = pid != null && pid > 0
+        ? ScannerFormSpriteHelper.resolveImageUrl(event, pokemon)
+        : '';
+
     return Material(
       color: Colors.black.withValues(alpha: 0.78),
       borderRadius: BorderRadius.circular(14),
@@ -125,19 +151,106 @@ class MobileCompactFocusPill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         child: Row(
           children: [
+            if (spriteUrl.isNotEmpty) ...[
+              SizedBox(
+                width: 30,
+                height: 30,
+                child: Image.network(
+                  spriteUrl,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const Icon(
+                    Icons.catching_pokemon,
+                    size: 18,
+                    color: Colors.white54,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    '${event.isShiny ? '✨ ' : ''}${event.isAlpha ? '🔥 ' : ''}${event.matchedName}${pid != null ? ' (#$pid)' : ''}',
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                    ),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '${event.isShiny ? '✨ ' : ''}${event.isAlpha ? '🔥 ' : ''}${event.matchedName}${pid != null ? ' (#$pid)' : ''}',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                      if (formOpts.length > 1) ...[
+                        const SizedBox(width: 6),
+                        PopupMenuButton<ScannerFormOption>(
+                          key: const Key('btn_mobile_pill_form_switcher'),
+                          enabled: onSelectForm != null,
+                          padding: EdgeInsets.zero,
+                          onSelected: (opt) => onSelectForm?.call(
+                            event,
+                            opt.formName,
+                            opt.imageId,
+                          ),
+                          itemBuilder: (_) => formOpts
+                              .map(
+                                (opt) => PopupMenuItem<ScannerFormOption>(
+                                  value: opt,
+                                  child: Text(
+                                    opt.label,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.purpleAccent.withValues(alpha: 0.22),
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  formLabel.isNotEmpty
+                                      ? formLabel
+                                      : t.scanner_form_default,
+                                  style: const TextStyle(
+                                    color: Colors.purpleAccent,
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.arrow_drop_down,
+                                  size: 13,
+                                  color: Colors.purpleAccent,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ] else if (formLabel.isNotEmpty) ...[
+                        const SizedBox(width: 5),
+                        Text(
+                          formLabel,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.purpleAccent,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                   if (evolutionStatus != null && evolutionStatus!.hasEvolutions)
                     Text(

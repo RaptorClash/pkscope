@@ -2686,5 +2686,12 @@
   "recovery_import_sqlite_invalid": "無効または破損した PKScope SQLite ファイル。",
   "recovery_import_sqlite_failed": "SQLiteのインポートに失敗しました",
   "backup_import_sqlite_title": "SQLiteデータベースをインポートする（.sqlite）",
-  "backup_import_sqlite_sub": "ローカル user_data.sqlite を .sqlite バックアップから復元する"
+  "backup_import_sqlite_sub": "ローカル user_data.sqlite を .sqlite バックアップから復元する",
+  "scanner_form_label": "形",
+  "scanner_form_default": "デフォルト",
+  "scanner_visual_form_title": "視覚的な形状認識（スプライトゾーン）",
+  "scanner_visual_form_auto": "自動（敵エリア）",
+  "scanner_visual_form_custom": "自分のエリア",
+  "scanner_visual_form_off": "オフ（テキスト＆図鑑のみ）",
+  "scanner_mob_visual_form_toggle": "視覚的な形状色認識（実験的）"
 }
