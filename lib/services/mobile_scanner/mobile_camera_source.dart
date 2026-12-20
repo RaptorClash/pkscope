@@ -4,6 +4,7 @@ import '../desktop_tracker/desktop_capture_driver.dart';
 import '../desktop_tracker/desktop_ocr_driver.dart';
 import '../desktop_tracker/desktop_window_source.dart';
 import '../desktop_tracker/window_detector.dart';
+import '../scanner_core/media/frame_band_cropper.dart';
 import '../scanner_core/media/frame_transition_detector.dart';
 import '../scanner_core/models/scanner_settings.dart';
 import '../scanner_core/source/scanner_source.dart';
@@ -378,13 +379,18 @@ class MobileCameraSource
     }
 
     final t0 = DateTime.now();
-    final List<String> lines;
+    List<String> lines;
     try {
       lines = await ocrDriver.recognizeText(croppedFrame);
     } catch (_) {
       return;
     }
     if (_disposed || (!_running && !bypassHash)) return;
+    if (role == CameraZoneRole.focus &&
+        croppedFrame.pixelFormat == 'bgra8888') {
+      lines = await _recognizeFocusWithRotationFallback(croppedFrame, lines);
+      if (_disposed || (!_running && !bypassHash)) return;
+    }
     _lastFingerprintByZone[zoneKey] = fingerprint;
     final ocrMs = DateTime.now().difference(t0).inMilliseconds;
     final joined = lines.join('\n').trim();
@@ -467,6 +473,76 @@ class MobileCameraSource
       current.removeRange(_maxScanLogs, current.length);
     }
     scanLogsNotifier.value = List.unmodifiable(current);
+  }
+
+  static final RegExp _focusCandidateWordRegex = RegExp(
+    r'[A-Za-zÀ-ÖØ-öø-ÿ]{5,}',
+  );
+  static final RegExp _focusCandidateCjkRegex = RegExp(
+    r'[\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]{2,}',
+  );
+
+  static bool _isFocusCandidateLine(String line) {
+    final trimmed = line.trim();
+    if (trimmed.isEmpty) return false;
+    return _focusCandidateCjkRegex.hasMatch(trimmed) ||
+        _focusCandidateWordRegex.hasMatch(trimmed);
+  }
+
+  Future<List<String>> _recognizeFocusWithRotationFallback(
+    CapturedFrame croppedFrame,
+    List<String> baseLines,
+  ) async {
+    final merged = <String>[];
+    final seenLower = <String>{};
+    void addLines(List<String> raw) {
+      for (final line in raw) {
+        final trimmed = line.trim();
+        if (trimmed.isEmpty) continue;
+        if (seenLower.add(trimmed.toLowerCase())) {
+          merged.add(trimmed);
+        }
+      }
+    }
+
+    addLines(baseLines);
+    if (croppedFrame.pixelFormat != 'bgra8888') {
+      return merged;
+    }
+
+    Future<List<String>> runSafeOcr(CapturedFrame f) async {
+      try {
+        return await ocrDriver.recognizeText(f);
+      } catch (_) {
+        return const [];
+      }
+    }
+
+    if (merged.where(_isFocusCandidateLine).length < 2) {
+      final bands = await FrameBandCropper.splitZoneBBandsAsync(croppedFrame);
+      for (final band in bands) {
+        if (_disposed) break;
+        addLines(await runSafeOcr(band));
+      }
+    }
+
+    if (!_disposed && merged.where(_isFocusCandidateLine).length < 3) {
+      final dimmed =
+          await FrameBandCropper.extractDimmedHudBgraAsync(croppedFrame);
+      if (dimmed != null && !_disposed) {
+        addLines(await runSafeOcr(dimmed));
+        if (!_disposed && merged.where(_isFocusCandidateLine).length < 2) {
+          final thirds =
+              await FrameBandCropper.splitZoneBHorizontalThirdsAsync(dimmed);
+          for (final band in thirds) {
+            if (_disposed) break;
+            addLines(await runSafeOcr(band));
+          }
+        }
+      }
+    }
+
+    return merged;
   }
 
   @override

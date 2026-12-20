@@ -54,6 +54,7 @@ abstract class LocalApiBackend {
   Future<List<Map<String, dynamic>>> listTrackerWindows();
   Future<Map<String, dynamic>> startTracker(Map<String, dynamic> body);
   Future<Map<String, dynamic>> stopTracker();
+  Future<Map<String, dynamic>> pushTrackerFocus(Map<String, dynamic> body);
 }
 
 /// Authenticated local HTTP + WebSocket server enabling real-time synchronization
@@ -529,6 +530,29 @@ class LocalApiServer {
     }
     if (method == 'POST' && request.uri.path == '/api/tracker/stop') {
       final res = await backend.stopTracker();
+      broadcastEvent(ApiEvent(type: ApiEventType.trackerEvent, timestamp: DateTime.now().toUtc(), payload: res));
+      return _sendJson(request, 200, res);
+    }
+    if (method == 'POST' && request.uri.path == '/api/tracker/focus') {
+      final body = await _readJsonBody(request);
+      final rawEnemies = body['enemies'];
+      if (rawEnemies != null && rawEnemies is! List) {
+        return _sendJson(request, 400, {'error': 'enemies must be a JSON array'});
+      }
+      final enemiesList = rawEnemies as List? ?? const [];
+      if (enemiesList.length > 5) {
+        return _sendJson(request, 400, {'error': 'At most 5 focus enemies allowed'});
+      }
+      for (final item in enemiesList) {
+        if (item is! Map) {
+          return _sendJson(request, 400, {'error': 'Each enemy entry must be an object'});
+        }
+        final pid = item['pokemonId'];
+        if (pid is! int || pid <= 0) {
+          return _sendJson(request, 400, {'error': 'Each enemy requires a positive integer pokemonId'});
+        }
+      }
+      final res = await backend.pushTrackerFocus(body);
       broadcastEvent(ApiEvent(type: ApiEventType.trackerEvent, timestamp: DateTime.now().toUtc(), payload: res));
       return _sendJson(request, 200, res);
     }

@@ -9,6 +9,7 @@ import 'package:pkscope/providers/shiny_hunt_provider.dart';
 import 'package:pkscope/services/api/local_api_lifecycle.dart';
 import 'package:pkscope/services/api/local_api_server.dart';
 import 'package:pkscope/services/api/provider_local_api_backend.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_tracker_service.dart';
 import 'package:pkscope_core/pkscope_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -392,6 +393,20 @@ class _FakeApiBackend implements LocalApiBackend {
   Future<Map<String, dynamic>> stopTracker() async {
     trackerRunning = false;
     return getTrackerStatus();
+  }
+
+  Map<String, dynamic>? lastFocusPush;
+
+  @override
+  Future<Map<String, dynamic>> pushTrackerFocus(Map<String, dynamic> body) async {
+    lastFocusPush = body;
+    final enemies = body['enemies'] as List? ?? const [];
+    return {
+      'ok': true,
+      'count': enemies.length,
+      'battleType': body['battleType']?.toString() ?? 'single',
+      'enemies': enemies,
+    };
   }
 }
 
@@ -829,11 +844,173 @@ void main() {
     expect(dex1.hasListeners, isFalse);
     expect(dex2.hasListeners, isTrue);
   });
+
+  test('POST /api/tracker/focus enforces auth, validates payloads, pushes 3 enemies, clears, and broadcasts WS event', () async {
+    await server.start();
+    final baseUri = Uri.parse('http://127.0.0.1:${server.port}/api/tracker/focus');
+    final authHeaders = {
+      'Authorization': 'Bearer ${server.activeToken}',
+      'Content-Type': 'application/json',
+    };
+
+    // 1. Missing token -> 401
+    final noAuth = await http.post(baseUri, body: jsonEncode({'enemies': []}));
+    expect(noAuth.statusCode, 401);
+
+    // Connect WS to verify trackerEvent broadcast
+    final client = PKScopeApiClient(
+      baseUri: Uri.parse('http://127.0.0.1:${server.port}'),
+      token: server.activeToken,
+    );
+    final received = <ApiEvent>[];
+    final sub = (await client.connectEvents()).listen(received.add);
+    addTearDown(() async {
+      await sub.cancel();
+      client.close();
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 25));
+
+    // 2. Valid 3-enemy Gen-5 Rotation Battle push -> 200
+    final okRes = await http.post(
+      baseUri,
+      headers: authHeaders,
+      body: jsonEncode({
+        'battleType': 'rotation',
+        'instanceId': 'slot_1',
+        'enemies': [
+          {'pokemonId': 227, 'shiny': false, 'inactive': false},
+          {'pokemonId': 523, 'shiny': true, 'inactive': false},
+          {'pokemonId': 114, 'shiny': false, 'inactive': true},
+        ],
+      }),
+    );
+    expect(okRes.statusCode, 200);
+    final okJson = jsonDecode(okRes.body) as Map<String, dynamic>;
+    expect(okJson['ok'], isTrue);
+    expect(okJson['count'], 3);
+    expect(okJson['battleType'], 'rotation');
+    expect(backend.lastFocusPush?['instanceId'], 'slot_1');
+
+    // 3. Clear focus with empty enemies list -> 200
+    final clearRes = await http.post(
+      baseUri,
+      headers: authHeaders,
+      body: jsonEncode({'enemies': []}),
+    );
+    expect(clearRes.statusCode, 200);
+    expect((jsonDecode(clearRes.body) as Map<String, dynamic>)['count'], 0);
+
+    // 4. Adversarial: enemies not a list -> 400
+    final badType = await http.post(
+      baseUri,
+      headers: authHeaders,
+      body: jsonEncode({'enemies': 'not-a-list'}),
+    );
+    expect(badType.statusCode, 400);
+
+    // 5. Adversarial: > 5 enemies -> 400
+    final tooMany = await http.post(
+      baseUri,
+      headers: authHeaders,
+      body: jsonEncode({
+        'enemies': List.generate(6, (i) => {'pokemonId': i + 1}),
+      }),
+    );
+    expect(tooMany.statusCode, 400);
+
+    // 6. Adversarial: invalid pokemonId -> 400
+    final badId = await http.post(
+      baseUri,
+      headers: authHeaders,
+      body: jsonEncode({
+        'enemies': [
+          {'pokemonId': -5},
+        ],
+      }),
+    );
+    expect(badId.statusCode, 400);
+
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    expect(
+      received.where((e) => e.type == ApiEventType.trackerEvent).length,
+      greaterThanOrEqualTo(2),
+    );
+  });
+
+  test('ProviderLocalApiBackend.pushTrackerFocus resolves pokemon names and propagates isInactive to DesktopTrackerService', () async {
+    final fakeDex = _TestDexProvider(
+      [],
+      allPokemon: [
+        Pokemon(
+          id: 227,
+          nameDe: 'Panzaeron',
+          nameEn: 'Skarmory',
+          names: const {'de': 'Panzaeron', 'en': 'Skarmory'},
+          hasGenderDifferences: false,
+          genderRate: 4,
+          captureRate: 25,
+          evolutionChainId: 118,
+          eggGroups: const ['flying'],
+          weight: 50.5,
+          speed: 70,
+          forms: const [],
+        ),
+        Pokemon(
+          id: 523,
+          nameDe: 'Zebritz',
+          nameEn: 'Zebstrika',
+          names: const {'de': 'Zebritz', 'en': 'Zebstrika'},
+          hasGenderDifferences: false,
+          genderRate: 4,
+          captureRate: 75,
+          evolutionChainId: 267,
+          eggGroups: const ['ground'],
+          weight: 79.5,
+          speed: 116,
+          forms: const [],
+        ),
+      ],
+    );
+    final provBackend = ProviderLocalApiBackend(
+      dexProvider: fakeDex,
+      shinyHuntProvider: _TestShinyHuntProvider(),
+      settingsProvider: _TestSettingsProvider(),
+    );
+    addTearDown(() async {
+      DesktopTrackerService.instance.applyExternalFocus(events: const []);
+      provBackend.dispose();
+    });
+
+    final res = await provBackend.pushTrackerFocus({
+      'battleType': 'rotation',
+      'enemies': [
+        {'pokemonId': 227, 'shiny': false, 'inactive': true},
+        {'pokemonId': 523, 'shiny': true, 'inactive': false},
+        {'pokemonId': 999, 'shiny': false, 'inactive': false},
+      ],
+    });
+    expect(res['ok'], isTrue);
+    expect(res['count'], 3);
+
+    final focus = DesktopTrackerService.instance.activeFocusEventsNotifier.value;
+    expect(focus, hasLength(3));
+    expect(focus[0].pokemonId, 227);
+    expect(focus[0].matchedName, 'Skarmory');
+    expect(focus[0].isInactive, isTrue);
+    expect(focus[1].pokemonId, 523);
+    expect(focus[1].matchedName, 'Zebstrika');
+    expect(focus[1].isShiny, isTrue);
+    expect(focus[1].isInactive, isFalse);
+    expect(focus[2].matchedName, '#999');
+    expect(DesktopTrackerService.instance.latestEventNotifier.value?.pokemonId, 523);
+  });
 }
 
 class _TestDexProvider extends ChangeNotifier implements DexProvider {
   final List<UserDex> _dexes;
-  _TestDexProvider(this._dexes);
+  @override
+  final List<Pokemon> allPokemon;
+  _TestDexProvider(this._dexes, {this.allPokemon = const []});
 
   @override
   bool get hasListeners => super.hasListeners;

@@ -189,6 +189,191 @@ class FrameBandCropper {
     );
   }
 
+  /// Offloads [extractDimmedHudBgra] to a background isolate via [TransferableTypedData]
+  /// for large native frames (> 64 KB).
+  static Future<CapturedFrame?> extractDimmedHudBgraAsync(
+    CapturedFrame frame,
+  ) async {
+    if (kIsWeb || frame.bytes.length <= _isolateByteThreshold) {
+      return extractDimmedHudBgra(frame);
+    }
+    final width = frame.width;
+    final height = frame.height;
+    final pixelFormat = frame.pixelFormat;
+    final captureMethod = frame.captureMethod;
+    final rawTransfer = TransferableTypedData.fromList([
+      frame.bytes is Uint8List
+          ? frame.bytes as Uint8List
+          : Uint8List.fromList(frame.bytes),
+    ]);
+
+    final packed = await Isolate.run(() {
+      final src = CapturedFrame(
+        width: width,
+        height: height,
+        bytes: rawTransfer.materialize().asUint8List(),
+        pixelFormat: pixelFormat,
+        captureMethod: captureMethod,
+      );
+      final extracted = extractDimmedHudBgra(src);
+      if (extracted == null) return null;
+      return (
+        width: extracted.width,
+        height: extracted.height,
+        bytes: TransferableTypedData.fromList([
+          extracted.bytes is Uint8List
+              ? extracted.bytes as Uint8List
+              : Uint8List.fromList(extracted.bytes),
+        ]),
+        pixelFormat: extracted.pixelFormat,
+        captureMethod: extracted.captureMethod,
+      );
+    });
+
+    if (packed == null) return null;
+    return CapturedFrame(
+      width: packed.width,
+      height: packed.height,
+      bytes: packed.bytes.materialize().asUint8List(),
+      pixelFormat: packed.pixelFormat,
+      captureMethod: packed.captureMethod,
+    );
+  }
+
+  /// Extracts dimmed neutral-grey DS nameplate glyph fills (`sat <= 18` and
+  /// `luma in [45..155]`) as crisp black text (`0`) on pure white (`255`).
+  ///
+  /// Designed for Gen-5 Rotation Battle nameplates where rotated-out enemies
+  /// are darkened and get crushed by the standard `pixelArtDs` threshold.
+  /// Returns `null` when the frame is invalid or matching coverage is outside
+  /// `[0.5%, 85%]` (avoiding useless OCR passes on empty or uniform frames).
+  static CapturedFrame? extractDimmedHudBgra(CapturedFrame frame) {
+    final w = frame.width;
+    final h = frame.height;
+    if (w <= 0 || h <= 0 || frame.pixelFormat != 'bgra8888') return null;
+    final pixelCount = w * h;
+    final expectedBytes = pixelCount * 4;
+    if (frame.bytes.length < expectedBytes) return null;
+
+    final src = frame.bytes;
+    final out = Uint8List(expectedBytes);
+    int darkCount = 0;
+
+    for (int i = 0; i < expectedBytes; i += 4) {
+      final b = src[i];
+      final g = src[i + 1];
+      final r = src[i + 2];
+      final luma = (r * 299 + g * 587 + b * 114) ~/ 1000;
+      final maxC = r > g ? (r > b ? r : b) : (g > b ? g : b);
+      final minC = r < g ? (r < b ? r : b) : (g < b ? g : b);
+      final sat = maxC - minC;
+
+      final isGlyph = sat <= 18 && luma >= 45 && luma <= 155;
+      final v = isGlyph ? 0 : 255;
+      if (isGlyph) darkCount++;
+
+      out[i] = v;
+      out[i + 1] = v;
+      out[i + 2] = v;
+      out[i + 3] = 255;
+    }
+
+    if (darkCount * 200 < pixelCount || darkCount * 100 > pixelCount * 85) {
+      return null;
+    }
+
+    return CapturedFrame(
+      width: w,
+      height: h,
+      bytes: out,
+      pixelFormat: frame.pixelFormat,
+      captureMethod: frame.captureMethod,
+    );
+  }
+
+  /// Offloads [splitZoneBHorizontalThirds] to a background isolate via
+  /// [TransferableTypedData] for large native frames (> 64 KB).
+  static Future<List<CapturedFrame>> splitZoneBHorizontalThirdsAsync(
+    CapturedFrame frame,
+  ) async {
+    if (kIsWeb || frame.bytes.length <= _isolateByteThreshold) {
+      return splitZoneBHorizontalThirds(frame);
+    }
+    final width = frame.width;
+    final height = frame.height;
+    final pixelFormat = frame.pixelFormat;
+    final captureMethod = frame.captureMethod;
+    final rawTransfer = TransferableTypedData.fromList([
+      frame.bytes is Uint8List
+          ? frame.bytes as Uint8List
+          : Uint8List.fromList(frame.bytes),
+    ]);
+
+    final packed = await Isolate.run(() {
+      final src = CapturedFrame(
+        width: width,
+        height: height,
+        bytes: rawTransfer.materialize().asUint8List(),
+        pixelFormat: pixelFormat,
+        captureMethod: captureMethod,
+      );
+      final bands = splitZoneBHorizontalThirds(src);
+      return [
+        for (final b in bands)
+          (
+            width: b.width,
+            height: b.height,
+            bytes: TransferableTypedData.fromList([
+              b.bytes is Uint8List
+                  ? b.bytes as Uint8List
+                  : Uint8List.fromList(b.bytes),
+            ]),
+            pixelFormat: b.pixelFormat,
+            captureMethod: b.captureMethod,
+          ),
+      ];
+    });
+
+    return List.unmodifiable([
+      for (final item in packed)
+        CapturedFrame(
+          width: item.width,
+          height: item.height,
+          bytes: item.bytes.materialize().asUint8List(),
+          pixelFormat: item.pixelFormat,
+          captureMethod: item.captureMethod,
+        ),
+    ]);
+  }
+
+  /// Splits a vertically stacked Zone B [frame] (`height >= 48`, `width >= 24`)
+  /// into 3 overlapping horizontal bands (`0..42%`, `29..71%`, `58..100%`) tailored
+  /// to 3-enemy Gen-5 Rotation / Triple Battle nameplate stacks.
+  static List<CapturedFrame> splitZoneBHorizontalThirds(CapturedFrame frame) {
+    final w = frame.width;
+    final h = frame.height;
+    if (w < 24 || h < 48 || frame.pixelFormat != 'bgra8888') {
+      return const [];
+    }
+    final expectedBytes = w * h * 4;
+    if (frame.bytes.length < expectedBytes) {
+      return const [];
+    }
+
+    final bandH = (h * 0.42).round().clamp(16, h);
+    final midY = (h * 0.29).round().clamp(0, h - 16);
+    final midH = bandH.clamp(16, h - midY);
+    final botY = h - bandH;
+
+    final bands = <CapturedFrame>[
+      ?_cropBgra(frame, x: 0, y: 0, width: w, height: bandH),
+      ?_cropBgra(frame, x: 0, y: midY, width: w, height: midH),
+      ?_cropBgra(frame, x: 0, y: botY, width: w, height: bandH),
+    ];
+
+    return List.unmodifiable(bands);
+  }
+
   /// Extracts a sub-rectangle `[x, y, width, height]` from a BGRA8888 [frame],
   /// clamping coordinates safely within bounds and returning `null` if invalid.
   static CapturedFrame? cropRectBgra(

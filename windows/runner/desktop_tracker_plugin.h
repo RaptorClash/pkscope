@@ -43,6 +43,7 @@ class DesktopTrackerPlugin {
     bool is_shiny = false;
     bool is_caught = false;
     int encounter_count = 1;
+    bool is_inactive = false;
   };
 
   struct HudButtonRects {

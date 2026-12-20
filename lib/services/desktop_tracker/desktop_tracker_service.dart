@@ -177,6 +177,33 @@ class DesktopTrackerService {
     }
   }
 
+  /// Applies an external enemy focus list (e.g. pushed by the Lua emulator tracker
+  /// via `POST /api/tracker/focus`) to [activeFocusEventsNotifier], [latestEventNotifier],
+  /// and the native floating HUD. Passing an empty list clears the live focus.
+  void applyExternalFocus({
+    required List<ScannerEvent> events,
+    bool recordEvents = false,
+  }) {
+    final frozen = List<ScannerEvent>.unmodifiable(events);
+    if (recordEvents) {
+      for (final ev in frozen) {
+        recordUiEvent(ev);
+      }
+    }
+    _notifySafely(() {
+      activeFocusEventsNotifier.value = frozen;
+      if (frozen.isNotEmpty) {
+        latestEventNotifier.value = frozen.firstWhere(
+          (e) => !e.isInactive,
+          orElse: () => frozen.first,
+        );
+      } else {
+        latestEventNotifier.value = null;
+      }
+    });
+    _syncNativeHudIfVisible();
+  }
+
   bool get hasMarkCaughtHandler => _onHudMarkCaughtCallback != null;
 
   Future<void> markLatestEventCaught() async {
@@ -277,6 +304,7 @@ class DesktopTrackerService {
             isShiny: f.isShiny,
             isCaught: _isEventCaught(f),
             encounterCount: f.encounterCount,
+            isInactive: f.isInactive,
           ),
         )
         .toList(growable: false);

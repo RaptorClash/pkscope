@@ -517,6 +517,80 @@ void main() {
 
       await source.dispose();
     });
+
+    test('focus region automatically runs dimmed-HUD and 3-strip fallback for Rotation Battles', () async {
+      const w = 100;
+      const h = 90;
+      final bytes = Uint8List(w * h * 4);
+      for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+          final off = (y * w + x) * 4;
+          bytes[off] = 200; // B
+          bytes[off + 1] = 140; // G
+          bytes[off + 2] = 50; // R
+          bytes[off + 3] = 255;
+        }
+      }
+      // Dimmed neutral-grey text pixels (~15%)
+      for (int y = 10; y < 22; y++) {
+        for (int x = 10; x < 80; x++) {
+          final off = (y * w + x) * 4;
+          bytes[off] = 95;
+          bytes[off + 1] = 95;
+          bytes[off + 2] = 95;
+        }
+      }
+      for (int y = 62; y < 74; y++) {
+        for (int x = 10; x < 80; x++) {
+          final off = (y * w + x) * 4;
+          bytes[off] = 95;
+          bytes[off + 1] = 95;
+          bytes[off + 2] = 95;
+        }
+      }
+
+      final ocr = _RotationCameraOcrDriver(fullWidth: w, fullHeight: h);
+      final source = MobileCameraSource(ocrDriver: ocr);
+      source.setScanMode(MobileCameraScanMode.customRegions);
+      source.setRegions([
+        NormalizedScanRect(
+          id: 'focus_rot',
+          role: CameraZoneRole.focus,
+          left: 0.0,
+          top: 0.0,
+          width: 1.0,
+          height: 1.0,
+          colorHex: 0xFF06B6D4,
+          label: 'Zone B',
+          encounterOnly: true,
+        ),
+      ]);
+
+      final focusTexts = <String>[];
+      final sub = source.focusTextStream.listen(focusTexts.add);
+
+      await source.start();
+      await source.submitCameraFrame(
+        CapturedFrame(
+          width: w,
+          height: h,
+          bytes: bytes,
+          pixelFormat: 'bgra8888',
+        ),
+        bypassThrottle: true,
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(ocr.sawDimmedFrame, isTrue);
+      expect(ocr.sawThirdsBand, isTrue);
+      expect(focusTexts, isNotEmpty);
+      expect(focusTexts.last, contains('Zebritz'));
+      expect(focusTexts.last, contains('Panzaeron'));
+      expect(focusTexts.last, contains('Tangela'));
+
+      await sub.cancel();
+      await source.dispose();
+    });
   });
 }
 
@@ -545,5 +619,41 @@ class _GatedOcrDriver implements DisposableOcrDriver {
   @override
   Future<void> dispose() async {
     disposed = true;
+  }
+}
+
+class _RotationCameraOcrDriver implements DesktopOcrDriver {
+  final int fullWidth;
+  final int fullHeight;
+  bool sawDimmedFrame = false;
+  bool sawThirdsBand = false;
+
+  _RotationCameraOcrDriver({
+    required this.fullWidth,
+    required this.fullHeight,
+  });
+
+  @override
+  Future<List<String>> recognizeText(CapturedFrame frame) async {
+    final isDimmed = frame.bytes.length >= 4 &&
+        frame.bytes[0] == 255 &&
+        frame.bytes[1] == 255 &&
+        frame.bytes[2] == 255;
+    if (isDimmed) {
+      if (frame.height == fullHeight) {
+        sawDimmedFrame = true;
+        return const [];
+      }
+      sawThirdsBand = true;
+      if (frame.bytes.length >= (12 * frame.width + 20) * 4 &&
+          frame.bytes[(12 * frame.width + 20) * 4] == 0) {
+        return const ['Panzaeron'];
+      }
+      return const ['Tangela'];
+    }
+    if (frame.width == fullWidth && frame.height == fullHeight) {
+      return const ['Zebritz'];
+    }
+    return const [];
   }
 }

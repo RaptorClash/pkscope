@@ -68,6 +68,7 @@ class NativeHudFocusEntry {
   final bool isShiny;
   final bool isCaught;
   final int encounterCount;
+  final bool isInactive;
 
   const NativeHudFocusEntry({
     this.pokemonId,
@@ -75,6 +76,7 @@ class NativeHudFocusEntry {
     this.isShiny = false,
     this.isCaught = false,
     this.encounterCount = 1,
+    this.isInactive = false,
   });
 
   Map<String, dynamic> toMap() => {
@@ -83,6 +85,7 @@ class NativeHudFocusEntry {
         'isShiny': isShiny,
         'isCaught': isCaught,
         'encounterCount': encounterCount,
+        'isInactive': isInactive,
       };
 }
 

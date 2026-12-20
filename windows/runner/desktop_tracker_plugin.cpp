@@ -1355,6 +1355,43 @@ std::vector<uint8_t> InvertBgraLuminance(const std::vector<uint8_t>& src) {
   return out;
 }
 
+// Extracts dimmed neutral-grey DS nameplate glyph fills (sat <= 18, luma 45..155)
+// onto a crisp white background for Gen-5 Rotation/Triple Battle Zone B OCR.
+// Returns an empty vector if coverage falls outside [0.5%, 85%].
+std::vector<uint8_t> ExtractDimmedHudBgra(const std::vector<uint8_t>& src,
+                                          int width,
+                                          int height) {
+  if (width <= 0 || height <= 0) return {};
+  const size_t pixel_count =
+      static_cast<size_t>(width) * static_cast<size_t>(height);
+  if (src.size() < pixel_count * 4) return {};
+
+  std::vector<uint8_t> out(pixel_count * 4);
+  size_t dark_count = 0;
+  for (size_t i = 0; i < pixel_count; ++i) {
+    const size_t off = i * 4;
+    const int b = src[off];
+    const int g = src[off + 1];
+    const int r = src[off + 2];
+    const int luma = (r * 299 + g * 587 + b * 114) / 1000;
+    const int max_c = (std::max)(r, (std::max)(g, b));
+    const int min_c = (std::min)(r, (std::min)(g, b));
+    const int sat = max_c - min_c;
+    const bool is_glyph = (sat <= 18 && luma >= 45 && luma <= 155);
+    const uint8_t v = is_glyph ? 0 : 255;
+    if (is_glyph) ++dark_count;
+    out[off] = v;
+    out[off + 1] = v;
+    out[off + 2] = v;
+    out[off + 3] = 255;
+  }
+
+  if (dark_count * 200 < pixel_count || dark_count * 100 > pixel_count * 85) {
+    return {};
+  }
+  return out;
+}
+
 bool RunZoneBMultiBandOcr(OcrRuntimeCache* cache,
                           HANDLE stop_event,
                           const std::vector<uint8_t>& bgra_bytes,
@@ -1398,7 +1435,7 @@ bool RunZoneBMultiBandOcr(OcrRuntimeCache* cache,
   auto over_budget = [&]() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(
                std::chrono::steady_clock::now() - sweep_start)
-               .count() >= 220;
+               .count() >= 320;
   };
   auto has_candidate_token = [](const std::vector<std::string>& lines) {
     for (const auto& l : lines) {
@@ -1472,6 +1509,48 @@ bool RunZoneBMultiBandOcr(OcrRuntimeCache* cache,
 
   if (count_candidates() < 2 && !is_stopping() && !over_budget()) {
     run_bands(bgra_bytes);
+  }
+  // Gen-5 Rotation/Triple Battle fallback: extract darkened neutral-grey
+  // nameplate glyphs and optionally scan 3 overlapping horizontal bands.
+  if (count_candidates() < 3 && !is_stopping() && !over_budget()) {
+    auto dimmed = ExtractDimmedHudBgra(bgra_bytes, width, height);
+    if (!dimmed.empty()) {
+      std::vector<std::string> dim_lines;
+      if (RunWindowsMediaOcrCached(cache, stop_event, dimmed, width, height,
+                                   language_tag, "standard", &dim_lines,
+                                   nullptr, nullptr, nullptr, nullptr)) {
+        add_lines(dim_lines);
+      }
+      if (count_candidates() < 2 && height >= 48 && width >= 24 &&
+          !is_stopping() && !over_budget()) {
+        const int band_h =
+            std::clamp(static_cast<int>(std::lround(height * 0.42)), 16, height);
+        const int mid_y = std::clamp(static_cast<int>(std::lround(height * 0.29)),
+                                     0, (std::max)(0, height - 16));
+        const int mid_h = std::clamp(band_h, 16, height - mid_y);
+        const int bot_y = height - band_h;
+        struct DimBand {
+          int y;
+          int h;
+        };
+        const DimBand dim_bands[3] = {
+            {0, band_h},
+            {mid_y, mid_h},
+            {bot_y, band_h},
+        };
+        for (const auto& db : dim_bands) {
+          if (is_stopping() || over_budget()) break;
+          if (db.h <= 0 || db.y + db.h > height) continue;
+          auto cropped = CropBgraRect(dimmed, width, 0, db.y, width, db.h);
+          std::vector<std::string> db_lines;
+          if (RunWindowsMediaOcrCached(cache, stop_event, cropped, width, db.h,
+                                       language_tag, "standard", &db_lines,
+                                       nullptr, nullptr, nullptr, nullptr)) {
+            add_lines(db_lines);
+          }
+        }
+      }
+    }
   }
   if (count_candidates() == 0 && !is_stopping() && !over_budget()) {
     auto inverted = InvertBgraLuminance(bgra_bytes);
@@ -3004,6 +3083,7 @@ void DesktopTrackerPlugin::ParseHudArgs(const flutter::EncodableMap& args) {
       entry.is_caught = GetBoolArg(fmap, "isCaught", false);
       entry.encounter_count =
           static_cast<int>(GetInt64Arg(fmap, "encounterCount", 1));
+      entry.is_inactive = GetBoolArg(fmap, "isInactive", false);
       if (!entry.pokemon_name.empty()) {
         hud_state_.focus_entries.push_back(std::move(entry));
         if (hud_state_.focus_entries.size() >= 5) break;
@@ -3271,17 +3351,24 @@ void DesktopTrackerPlugin::RenderFloatingHud() {
 
         const bool can_catch = !entry.is_caught && entry.pokemon_id > 0;
         const float text_w = static_cast<float>(w - (can_catch ? 84 : 28));
+        Gdiplus::SolidBrush inactive_name_brush(
+            Gdiplus::Color(125, 190, 195, 210));
+        Gdiplus::SolidBrush* name_brush =
+            entry.is_inactive
+                ? &inactive_name_brush
+                : (entry.is_shiny ? &shiny_brush : &white_brush);
         g.DrawString(line.c_str(), -1, &font_sub,
                      Gdiplus::RectF(14.0f, static_cast<float>(row_y), text_w, 16.0f),
-                     &sf_left,
-                     entry.is_shiny ? &shiny_brush : &white_brush);
+                     &sf_left, name_brush);
 
         const wchar_t* st_text = entry.is_caught
                                      ? hud_state_.caught_label.c_str()
                                      : hud_state_.missing_label.c_str();
         Gdiplus::SolidBrush st_brush(
-            entry.is_caught ? Gdiplus::Color(255, 110, 231, 183)
-                            : Gdiplus::Color(255, 252, 211, 77));
+            entry.is_inactive
+                ? Gdiplus::Color(115, 160, 165, 180)
+                : (entry.is_caught ? Gdiplus::Color(255, 110, 231, 183)
+                                   : Gdiplus::Color(255, 252, 211, 77)));
         g.DrawString(st_text, -1, &font_hdr,
                      Gdiplus::RectF(14.0f, static_cast<float>(row_y + 15),
                                     text_w, 14.0f),
@@ -3290,13 +3377,18 @@ void DesktopTrackerPlugin::RenderFloatingHud() {
         if (can_catch) {
           RECT btn_rc{w - 64, row_y + 2, w - 12, row_y + 28};
           hud_buttons_.multi_catch_btns.push_back({btn_rc, entry.pokemon_id});
-          Gdiplus::SolidBrush catch_bg(Gdiplus::Color(255, 22, 163, 74));
+          Gdiplus::SolidBrush catch_bg(entry.is_inactive
+                                           ? Gdiplus::Color(115, 22, 163, 74)
+                                           : Gdiplus::Color(255, 22, 163, 74));
           g.FillRectangle(&catch_bg, btn_rc.left, btn_rc.top, 52, 26);
+          Gdiplus::SolidBrush btn_text_brush(
+              entry.is_inactive ? Gdiplus::Color(145, 255, 255, 255)
+                                : Gdiplus::Color(255, 255, 255, 255));
           g.DrawString(
               L"+ Dex", -1, &font_sub,
               Gdiplus::RectF(static_cast<float>(btn_rc.left),
                              static_cast<float>(btn_rc.top), 52.0f, 26.0f),
-              &sf_center, &white_brush);
+              &sf_center, &btn_text_brush);
         }
         row_y += 36;
       }
