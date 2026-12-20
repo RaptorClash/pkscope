@@ -203,5 +203,44 @@ void main() {
         isNull,
       );
     });
+
+    test('useFullFrame evaluates entire pre-cropped frame instead of default upper-right zone', () {
+      // Place green Summer sprite in bottom-left only; upper-right is pure neutral white
+      final bytes = Uint8List(200 * 150 * 4);
+      for (int y = 0; y < 150; y++) {
+        for (int x = 0; x < 200; x++) {
+          final idx = (y * 200 + x) * 4;
+          final inBottomLeft = x < 90 && y >= 80;
+          bytes[idx] = inBottomLeft ? 50 : 245;
+          bytes[idx + 1] = inBottomLeft ? 190 : 245;
+          bytes[idx + 2] = inBottomLeft ? 40 : 245;
+          bytes[idx + 3] = 255;
+        }
+      }
+      final frame = CapturedFrame(
+        width: 200,
+        height: 150,
+        bytes: bytes,
+        pixelFormat: 'bgra8888',
+      );
+
+      // Default auto-crop (upper-right) sees only neutral background -> no match
+      final defaultCropRes = matcher.matchForm(
+        pokemonId: 585,
+        frame: frame,
+        candidateForms: const ['spring', 'summer', 'autumn', 'winter'],
+      );
+      expect(defaultCropRes, isNull);
+
+      // Pre-cropped full-frame mode sees the green sprite -> matches summer
+      final fullFrameRes = matcher.matchForm(
+        pokemonId: 585,
+        frame: frame,
+        candidateForms: const ['spring', 'summer', 'autumn', 'winter'],
+        useFullFrame: true,
+      );
+      expect(fullFrameRes, isNotNull);
+      expect(fullFrameRes!.formName, 'summer');
+    });
   });
 }

@@ -1132,7 +1132,10 @@ class OcrDetectionEngine {
       gender = 'female';
     }
 
-    final globalFormHint = _extractFormHint(filteredJoined);
+    final globalFormHint = _extractFormHint(
+      filteredJoined,
+      includeAmbiguous: false,
+    );
 
     // Dedicated enemy HUD focus role (Zone B): never emit caught/evolved, allow multi-enemy names.
     if (role == OcrScanRole.enemyHudFocusOnly) {
@@ -1164,6 +1167,16 @@ class OcrDetectionEngine {
       if (joinedHud.isEmpty || (meaningfulTokens.isEmpty && hudNames.isEmpty)) {
         return null;
       }
+      String? hudFormHint = globalFormHint;
+      if (hudFormHint == null &&
+          hudNames.length == 1 &&
+          filteredLines.length == 1 &&
+          !_ambiguousFormBattleNoisePattern.hasMatch(filteredLines.first)) {
+        hudFormHint = _extractFormHint(
+          _stripHudLineMetadata(filteredLines.first),
+          includeAmbiguous: true,
+        );
+      }
       return OcrParseResult(
         type: ScannerEventType.encounter,
         extractedPokemonName: joinedHud,
@@ -1175,7 +1188,7 @@ class OcrDetectionEngine {
         confidence: 0.85,
         isSmartSearchFallback: true,
         isMultiEncounter: true,
-        formHint: globalFormHint,
+        formHint: hudFormHint,
       );
     }
 
@@ -1213,7 +1226,8 @@ class OcrDetectionEngine {
           }
           if (match.groupCount >= 1) {
             final rawCaptured = match.group(1) ?? '';
-            final hint = _extractFormHint(rawCaptured) ?? globalFormHint;
+            final hint = _extractFormHint(rawCaptured, includeAmbiguous: true) ??
+                globalFormHint;
             final name = _cleanName(rawCaptured);
             if (name.isNotEmpty && !_isInvalidCandidate(name)) {
               return OcrParseResult(
@@ -1238,7 +1252,8 @@ class OcrDetectionEngine {
         final match = eh.regex.firstMatch(lineTrimmed);
         if (match != null) {
           final rawCaptured = _extractFirstGroup(match);
-          final hint = _extractFormHint(rawCaptured) ?? globalFormHint;
+          final hint = _extractFormHint(rawCaptured, includeAmbiguous: true) ??
+              globalFormHint;
           final name = _cleanName(rawCaptured);
           if (name.isNotEmpty && !_isInvalidCandidate(name)) {
             return OcrParseResult(
@@ -1260,7 +1275,8 @@ class OcrDetectionEngine {
         final match = ep.regex.firstMatch(lineTrimmed);
         if (match != null) {
           final (rawPre, rawEvo) = _extractTwoGroups(match);
-          final hint = _extractFormHint(rawEvo) ?? globalFormHint;
+          final hint = _extractFormHint(rawEvo, includeAmbiguous: true) ??
+              globalFormHint;
           final pre = _cleanName(rawPre);
           final evo = _cleanName(rawEvo);
           if (pre.isNotEmpty &&
@@ -1287,7 +1303,8 @@ class OcrDetectionEngine {
         final match = cp.regex.firstMatch(lineTrimmed);
         if (match != null) {
           final rawCaptured = _extractFirstGroup(match);
-          final hint = _extractFormHint(rawCaptured) ?? globalFormHint;
+          final hint = _extractFormHint(rawCaptured, includeAmbiguous: true) ??
+              globalFormHint;
           final name = _cleanName(rawCaptured);
           if (name.isNotEmpty && !_isInvalidCandidate(name)) {
             return OcrParseResult(
@@ -1309,7 +1326,8 @@ class OcrDetectionEngine {
         final match = tp.regex.firstMatch(lineTrimmed);
         if (match != null) {
           final rawCaptured = _extractFirstGroup(match);
-          final hint = _extractFormHint(rawCaptured) ?? globalFormHint;
+          final hint = _extractFormHint(rawCaptured, includeAmbiguous: true) ??
+              globalFormHint;
           final name = _cleanName(rawCaptured);
           if (name.isNotEmpty && !_isInvalidCandidate(name)) {
             return OcrParseResult(
@@ -1331,7 +1349,8 @@ class OcrDetectionEngine {
         final match = gp.regex.firstMatch(lineTrimmed);
         if (match != null) {
           final rawCaptured = _extractFirstGroup(match);
-          final hint = _extractFormHint(rawCaptured) ?? globalFormHint;
+          final hint = _extractFormHint(rawCaptured, includeAmbiguous: true) ??
+              globalFormHint;
           final name = _cleanName(rawCaptured);
           if (name.isNotEmpty && !_isInvalidCandidate(name)) {
             return OcrParseResult(
@@ -1382,7 +1401,8 @@ class OcrDetectionEngine {
         final match = ts.regex.firstMatch(lineTrimmed);
         if (match != null) {
           final rawCaptured = _extractFirstGroup(match);
-          final hint = _extractFormHint(rawCaptured) ?? globalFormHint;
+          final hint = _extractFormHint(rawCaptured, includeAmbiguous: true) ??
+              globalFormHint;
           final name = _cleanName(rawCaptured);
           if (name.isNotEmpty && !_isInvalidCandidate(name)) {
             return OcrParseResult(
@@ -1433,7 +1453,8 @@ class OcrDetectionEngine {
         final match = ec.regex.firstMatch(lineTrimmed);
         if (match != null) {
           final rawCaptured = _extractFirstGroup(match);
-          final hint = _extractFormHint(rawCaptured) ?? globalFormHint;
+          final hint = _extractFormHint(rawCaptured, includeAmbiguous: true) ??
+              globalFormHint;
           final name = _cleanName(rawCaptured);
           if (name.isNotEmpty && !_isInvalidCandidate(name)) {
             return OcrParseResult(
@@ -1593,7 +1614,13 @@ class OcrDetectionEngine {
     return s.trim();
   }
 
-  static final List<({RegExp pattern, String hint})> _formHintRules = [
+  static final RegExp _ambiguousFormBattleNoisePattern = RegExp(
+    r'\b(?:ball|steigt|sinkt|rose|fell|setzt|used)\b',
+    caseSensitive: false,
+  );
+
+  /// Globally safe form prefixes/suffixes (regional, Mega, Primal, G-Max).
+  static final List<({RegExp pattern, String hint})> _globalFormHintRules = [
     // Mega X / Mega Y (must precede generic Mega)
     (
       pattern: RegExp(
@@ -1662,7 +1689,10 @@ class OcrDetectionEngine {
       ),
       hint: 'paldea',
     ),
-    // Named forms: Rotom, Deoxys, Lycanroc
+  ];
+
+  /// Name-scoped form words (Rotom, Deoxys, Lycanroc) that collide with battle/item prose if checked globally.
+  static final List<({RegExp pattern, String hint})> _nameScopedFormHintRules = [
     (
       pattern: RegExp(r'(?:\b(?:hitze|heat)[-\s]+|[-\s]+(?:hitze|heat)\b)', caseSensitive: false),
       hint: 'heat',
@@ -1714,12 +1744,22 @@ class OcrDetectionEngine {
     caseSensitive: false,
   );
 
-  static String? _extractFormHint(String text) {
+  static String? _extractFormHint(
+    String text, {
+    bool includeAmbiguous = false,
+  }) {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return null;
-    for (final rule in _formHintRules) {
+    for (final rule in _globalFormHintRules) {
       if (rule.pattern.hasMatch(trimmed)) {
         return rule.hint;
+      }
+    }
+    if (includeAmbiguous) {
+      for (final rule in _nameScopedFormHintRules) {
+        if (rule.pattern.hasMatch(trimmed)) {
+          return rule.hint;
+        }
       }
     }
     return null;

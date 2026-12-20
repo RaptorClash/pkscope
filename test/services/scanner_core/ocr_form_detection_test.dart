@@ -182,5 +182,33 @@ void main() {
       final chrome = engine.parse('Ziel-Pokédex Alola 10/100');
       expect(chrome, isNull);
     });
+
+    test('adversarial: ambiguous battle/item words in surrounding text do not trigger false formHint', () {
+      final speedFell = engine.parse('A wild Deoxys appeared!\nSpeed fell!');
+      expect(speedFell, isNotNull);
+      expect(speedFell!.extractedPokemonName, 'Deoxys');
+      expect(speedFell.formHint, isNull);
+
+      final attackRose = engine.parse('Ein wildes Deoxys erscheint!\nAngriff steigt!');
+      expect(attackRose, isNotNull);
+      expect(attackRose!.extractedPokemonName, 'Deoxys');
+      expect(attackRose.formHint, isNull);
+
+      final defenseRose = engine.parse('Ein wildes Deoxys erscheint!\nVerteidigung sinkt!');
+      expect(defenseRose, isNotNull);
+      expect(defenseRose!.extractedPokemonName, 'Deoxys');
+      expect(defenseRose.formHint, isNull);
+
+      final duskBall = engine.parse('You threw a Dusk Ball!\nGotcha! Lycanroc was caught!');
+      expect(duskBall, isNotNull);
+      expect(duskBall!.type, ScannerEventType.caught);
+      expect(duskBall.extractedPokemonName, 'Lycanroc');
+      expect(duskBall.formHint, isNull);
+
+      final heatBattle = engine.parse('Ein wildes Rotom erscheint!\nHitze steigt!');
+      expect(heatBattle, isNotNull);
+      expect(heatBattle!.extractedPokemonName, 'Rotom');
+      expect(heatBattle.formHint, isNull);
+    });
   });
 }

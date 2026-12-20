@@ -197,6 +197,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
           return null;
         }
       },
+      latestFrameProvider: () => _cameraSource.latestUprightFrame,
     );
     unawaited(
       VisualFormColorMatcher.loadFromAsset().then((visualMatcher) {
@@ -363,6 +364,9 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
       widget.coordinator.updateSettings(merged);
       _cameraSource.setPollInterval(
         Duration(milliseconds: merged.scanIntervalMs),
+      );
+      _cameraSource.setVisualFormDetectionEnabled(
+        merged.enableVisualFormDetection,
       );
       _syncOcrLanguageTag();
     } catch (_) {}
@@ -807,6 +811,9 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     widget.coordinator.updateSettings(next);
     _cameraSource.setPollInterval(Duration(milliseconds: next.scanIntervalMs));
     _cameraSource.setPreprocessProfile(next.preprocessProfile);
+    _cameraSource.setVisualFormDetectionEnabled(
+      next.enableVisualFormDetection,
+    );
     unawaited(_persistenceService.saveScannerSettings(next));
     setState(() {});
   }

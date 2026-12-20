@@ -164,7 +164,7 @@ Future<void> showMobileEventCorrectionDialog({
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Schließen'),
+              child: Text(t.close),
             ),
             if (currentPoke != null)
               FilledButton(
@@ -182,7 +182,7 @@ Future<void> showMobileEventCorrectionDialog({
                   onEventUpdated(updated);
                   Navigator.of(ctx).pop();
                 },
-                child: const Text('Speichern'),
+                child: Text(t.save),
               ),
           ],
         );

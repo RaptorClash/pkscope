@@ -2168,7 +2168,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_event_type_evolved => 'ONTWIKKELING';
 	@override String get scanner_event_type_shiny => 'GLANZEND';
 	@override String get scanner_event_type_alpha => 'ALFA';
-	@override String get scanner_event_type_reset => 'RESET';
+	@override String get scanner_event_type_reset => 'RESETTEN';
 	@override String get scanner_event_type_info => 'INFORMATIE';
 	@override String get scanner_snack_team_ignored => '{name} wordt als een eigen team genegeerd.';
 	@override String get scanner_snack_no_target => 'Geen doelvenster of bureaublad geselecteerd.';
@@ -2534,7 +2534,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_chapter_automation_desc => 'Emulators, terminal-UI en scripts veilig synchroniseren met PKScope.';
 	@override String get tutorial_auto_api_demo_server_title => 'Veilige lokale Live-API-server';
 	@override String get tutorial_auto_api_demo_server_text => 'De lokale REST- & WebSocket-server luistert standaard alleen op 127.0.0.1:59123 en beschermt elke mutatie met een 256-bits bearer-token.';
-	@override String get tutorial_auto_api_demo_cli_title => 'PKScope CLI (pkscope)';
+	@override String get tutorial_auto_api_demo_cli_title => 'PokéVault CLI (pokevault)';
 	@override String get tutorial_auto_api_demo_cli_text => 'Beheer Dexe, vangsten, Shiny-jachten en exports direct in de terminal. Als de app draait, werkt de GUI live bij – anders gebruikt de CLI direct SQLite (WAL).';
 	@override String get tutorial_auto_api_demo_tui_title => 'Terminal-dashboard (pkscope-tui)';
 	@override String get tutorial_auto_api_demo_tui_text => 'De interactieve terminal-UI biedt 4 weergavestijlen (Modern, Purist, Classic, High-Contrast), muisondersteuning en live-synchronisatie via WebSocket.';
@@ -2694,6 +2694,13 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_import_sqlite_failed => 'SQLite-import mislukt';
 	@override String get backup_import_sqlite_title => 'SQLite-database importeren (.sqlite)';
 	@override String get backup_import_sqlite_sub => 'Lokale user_data.sqlite uit een .sqlite-back-up herstellen';
+	@override String get scanner_form_label => 'vorm';
+	@override String get scanner_form_default => 'Standaard';
+	@override String get scanner_visual_form_title => 'Visuele vormherkenning (Sprite-Zone)';
+	@override String get scanner_visual_form_auto => 'Automatisch (tegenstandergebied)';
+	@override String get scanner_visual_form_custom => 'Eigen gebied';
+	@override String get scanner_visual_form_off => 'Uit (alleen tekst & Dex)';
+	@override String get scanner_mob_visual_form_toggle => 'Visuele vorm-kleurherkenning (experimenteel)';
 }
 
 // Path: cli_api
@@ -4876,7 +4883,7 @@ extension on TranslationsNl {
 			'scanner_event_type_evolved' => 'ONTWIKKELING',
 			'scanner_event_type_shiny' => 'GLANZEND',
 			'scanner_event_type_alpha' => 'ALFA',
-			'scanner_event_type_reset' => 'RESET',
+			'scanner_event_type_reset' => 'RESETTEN',
 			'scanner_event_type_info' => 'INFORMATIE',
 			'scanner_snack_team_ignored' => '{name} wordt als een eigen team genegeerd.',
 			'scanner_snack_no_target' => 'Geen doelvenster of bureaublad geselecteerd.',
@@ -5242,7 +5249,7 @@ extension on TranslationsNl {
 			'tutorial_chapter_automation_desc' => 'Emulators, terminal-UI en scripts veilig synchroniseren met PKScope.',
 			'tutorial_auto_api_demo_server_title' => 'Veilige lokale Live-API-server',
 			'tutorial_auto_api_demo_server_text' => 'De lokale REST- & WebSocket-server luistert standaard alleen op 127.0.0.1:59123 en beschermt elke mutatie met een 256-bits bearer-token.',
-			'tutorial_auto_api_demo_cli_title' => 'PKScope CLI (pkscope)',
+			'tutorial_auto_api_demo_cli_title' => 'PokéVault CLI (pokevault)',
 			'tutorial_auto_api_demo_cli_text' => 'Beheer Dexe, vangsten, Shiny-jachten en exports direct in de terminal. Als de app draait, werkt de GUI live bij – anders gebruikt de CLI direct SQLite (WAL).',
 			'tutorial_auto_api_demo_tui_title' => 'Terminal-dashboard (pkscope-tui)',
 			'tutorial_auto_api_demo_tui_text' => 'De interactieve terminal-UI biedt 4 weergavestijlen (Modern, Purist, Classic, High-Contrast), muisondersteuning en live-synchronisatie via WebSocket.',
@@ -5429,6 +5436,13 @@ extension on TranslationsNl {
 			'recovery_import_sqlite_failed' => 'SQLite-import mislukt',
 			'backup_import_sqlite_title' => 'SQLite-database importeren (.sqlite)',
 			'backup_import_sqlite_sub' => 'Lokale user_data.sqlite uit een .sqlite-back-up herstellen',
+			'scanner_form_label' => 'vorm',
+			'scanner_form_default' => 'Standaard',
+			'scanner_visual_form_title' => 'Visuele vormherkenning (Sprite-Zone)',
+			'scanner_visual_form_auto' => 'Automatisch (tegenstandergebied)',
+			'scanner_visual_form_custom' => 'Eigen gebied',
+			'scanner_visual_form_off' => 'Uit (alleen tekst & Dex)',
+			'scanner_mob_visual_form_toggle' => 'Visuele vorm-kleurherkenning (experimenteel)',
 			_ => null,
 		};
 	}

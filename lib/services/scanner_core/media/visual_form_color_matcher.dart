@@ -78,6 +78,7 @@ class VisualFormColorMatcher {
     required CapturedFrame frame,
     required List<String> candidateForms,
     ScreenRegion? normalizedSpriteZone,
+    bool useFullFrame = false,
     double minConfidence = defaultMinConfidence,
     double minSeparationMargin = defaultMinSeparationMargin,
   }) {
@@ -99,6 +100,7 @@ class VisualFormColorMatcher {
     final hist = extractOpponentHistogram(
       frame,
       spriteRegion: normalizedSpriteZone,
+      useFullFrame: useFullFrame,
     );
     if (hist == null) return null;
 
@@ -145,6 +147,7 @@ class VisualFormColorMatcher {
   static List<double>? extractOpponentHistogram(
     CapturedFrame frame, {
     ScreenRegion? spriteRegion,
+    bool useFullFrame = false,
   }) {
     if (frame.width <= 0 || frame.height <= 0) return null;
     if (frame.pixelFormat != 'bgra8888') return null;
@@ -160,6 +163,11 @@ class VisualFormColorMatcher {
       y0 = spriteRegion.y.floor().clamp(0, frame.height - 1);
       x1 = (spriteRegion.x + spriteRegion.width).ceil().clamp(x0 + 1, frame.width);
       y1 = (spriteRegion.y + spriteRegion.height).ceil().clamp(y0 + 1, frame.height);
+    } else if (useFullFrame) {
+      x0 = 0;
+      y0 = 0;
+      x1 = frame.width;
+      y1 = frame.height;
     } else {
       // Default opponent battle sprite zone (upper-right / center battle stage)
       x0 = (frame.width * 0.50).floor();

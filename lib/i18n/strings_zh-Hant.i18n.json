@@ -2686,5 +2686,12 @@
   "recovery_import_sqlite_invalid": "無效或損壞的 PKScope SQLite 檔案。",
   "recovery_import_sqlite_failed": "SQLite 匯入失敗",
   "backup_import_sqlite_title": "導入 SQLite 資料庫 (.sqlite)",
-  "backup_import_sqlite_sub": "從 .sqlite 備份中還原本地 user_data.sqlite"
+  "backup_import_sqlite_sub": "從 .sqlite 備份中還原本地 user_data.sqlite",
+  "scanner_form_label": "表格",
+  "scanner_form_default": "標準",
+  "scanner_visual_form_title": "視覺形態識別（精靈區）",
+  "scanner_visual_form_auto": "自動（敵人區域）",
+  "scanner_visual_form_custom": "個人區域",
+  "scanner_visual_form_off": "關閉（僅文字和Dex）",
+  "scanner_mob_visual_form_toggle": "視覺形態顏色識別（實驗性）"
 }

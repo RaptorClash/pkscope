@@ -480,5 +480,138 @@ void main() {
 
       await coordinator.dispose();
     });
+
+    test('resolveAsync invokes captureFrameOnDemand only when Stage 4 needs a frame and supports pre-cropped frames', () async {
+      final resolver = ScannerFormResolver(visualMatcher: visualMatcher);
+
+      // Build a full pre-cropped green frame (entire frame is green, as returned by desktop sprite-zone crop)
+      final fullGreenBytes = Uint8List(80 * 80 * 4);
+      for (int i = 0; i < fullGreenBytes.length; i += 4) {
+        fullGreenBytes[i] = 50;
+        fullGreenBytes[i + 1] = 190;
+        fullGreenBytes[i + 2] = 40;
+        fullGreenBytes[i + 3] = 255;
+      }
+      final preCroppedGreenFrame = CapturedFrame(
+        width: 80,
+        height: 80,
+        bytes: fullGreenBytes,
+        pixelFormat: 'bgra8888',
+      );
+
+      int captureCalls = 0;
+      Future<CapturedFrame?> onDemand() async {
+        captureCalls++;
+        return preCroppedGreenFrame;
+      }
+
+      // 1. Single-form Pokemon -> 0 capture calls
+      final singleRes = await resolver.resolveAsync(
+        FormDetectionContext(
+          pokemon: charmander,
+          parseResult: const OcrParseResult(
+            type: ScannerEventType.encounter,
+            extractedPokemonName: 'Charmander',
+          ),
+          settings: const ScannerSettings(enableVisualFormDetection: true),
+          captureFrameOnDemand: onDemand,
+          frameIsPreCropped: true,
+        ),
+      );
+      expect(singleRes, isNull);
+      expect(captureCalls, 0);
+
+      // 2. Stage 1 already resolved -> 0 capture calls
+      final stage1Res = await resolver.resolveAsync(
+        FormDetectionContext(
+          pokemon: vulpix,
+          parseResult: const OcrParseResult(
+            type: ScannerEventType.encounter,
+            extractedPokemonName: 'Vulpix',
+            formHint: 'alola',
+          ),
+          settings: const ScannerSettings(enableVisualFormDetection: true),
+          captureFrameOnDemand: onDemand,
+          frameIsPreCropped: true,
+        ),
+      );
+      expect(stage1Res?.formName, 'alola');
+      expect(captureCalls, 0);
+
+      // 3. Visual detection disabled -> 0 capture calls
+      final disabledRes = await resolver.resolveAsync(
+        FormDetectionContext(
+          pokemon: deerling,
+          parseResult: const OcrParseResult(
+            type: ScannerEventType.encounter,
+            extractedPokemonName: 'Deerling',
+          ),
+          settings: const ScannerSettings(enableVisualFormDetection: false),
+          captureFrameOnDemand: onDemand,
+          frameIsPreCropped: true,
+        ),
+      );
+      expect(disabledRes, isNull);
+      expect(captureCalls, 0);
+
+      // 4. Multi-form Pokemon with profile reaches Stage 4 -> captures once and resolves summer
+      final stage4Res = await resolver.resolveAsync(
+        FormDetectionContext(
+          pokemon: deerling,
+          parseResult: const OcrParseResult(
+            type: ScannerEventType.encounter,
+            extractedPokemonName: 'Deerling',
+          ),
+          settings: const ScannerSettings(enableVisualFormDetection: true),
+          captureFrameOnDemand: onDemand,
+          frameIsPreCropped: true,
+        ),
+      );
+      expect(captureCalls, 1);
+      expect(stage4Res, isNotNull);
+      expect(stage4Res!.formName, 'summer');
+      expect(stage4Res.source, FormDetectionSource.visualColor);
+    });
+
+    test('ScannerCoordinator end-to-end uses onDemandFrameProvider for Stage 4 visual detection', () async {
+      final fullGreenBytes = Uint8List(80 * 80 * 4);
+      for (int i = 0; i < fullGreenBytes.length; i += 4) {
+        fullGreenBytes[i] = 50;
+        fullGreenBytes[i + 1] = 190;
+        fullGreenBytes[i + 2] = 40;
+        fullGreenBytes[i + 3] = 255;
+      }
+      final preCroppedGreenFrame = CapturedFrame(
+        width: 80,
+        height: 80,
+        bytes: fullGreenBytes,
+        pixelFormat: 'bgra8888',
+      );
+      int onDemandCalls = 0;
+
+      final matcher = PokemonFuzzyMatcher.withEntries([
+        const PokemonMatcherEntry(id: 585, name: 'Sesokitz', language: 'de'),
+      ]);
+      final coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: matcher,
+        formResolver: ScannerFormResolver(visualMatcher: visualMatcher),
+        pokemonLookup: (id) => id == 585 ? deerling : null,
+        onDemandFrameProvider: () async {
+          onDemandCalls++;
+          return preCroppedGreenFrame;
+        },
+        onDemandFrameIsPreCropped: true,
+      );
+
+      final emitted = await coordinator.processText('Ein wildes Sesokitz erscheint!');
+      expect(onDemandCalls, 1);
+      expect(emitted, isNotNull);
+      expect(emitted!.pokemonId, 585);
+      expect(emitted.formName, 'summer');
+      expect(emitted.formDetectionSource, FormDetectionSource.visualColor);
+
+      await coordinator.dispose();
+    });
   });
 }

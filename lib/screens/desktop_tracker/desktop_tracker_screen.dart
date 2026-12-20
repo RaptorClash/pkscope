@@ -286,8 +286,10 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         final dexProv = _dexProvider;
         return dexProv != null ? _getActiveDex(dexProv) : null;
       },
-      latestFrameProvider: () =>
-          _activeWindowSource.liveScanStatusNotifier.value.latestFrame,
+      onDemandFrameProvider: () => _activeWindowSource.captureSpriteZoneFrame(
+        widget.coordinator.settings.spriteZoneScreenRegion,
+      ),
+      onDemandFrameIsPreCropped: true,
     );
     unawaited(
       VisualFormColorMatcher.loadFromAsset().then((visualMatcher) {
@@ -2484,7 +2486,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                             y: region.y,
                             width: region.width,
                             height: region.height,
-                            isAbsoluteScreen: false,
+                            isAbsoluteScreen: region.isAbsoluteScreen,
                             label: 'Sprite',
                           );
                     setState(() {

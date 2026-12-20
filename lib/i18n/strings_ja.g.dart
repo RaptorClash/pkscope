@@ -2694,6 +2694,13 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_import_sqlite_failed => 'SQLiteのインポートに失敗しました';
 	@override String get backup_import_sqlite_title => 'SQLiteデータベースをインポートする（.sqlite）';
 	@override String get backup_import_sqlite_sub => 'ローカル user_data.sqlite を .sqlite バックアップから復元する';
+	@override String get scanner_form_label => '形';
+	@override String get scanner_form_default => 'デフォルト';
+	@override String get scanner_visual_form_title => '視覚的な形状認識（スプライトゾーン）';
+	@override String get scanner_visual_form_auto => '自動（敵エリア）';
+	@override String get scanner_visual_form_custom => '自分のエリア';
+	@override String get scanner_visual_form_off => 'オフ（テキスト＆図鑑のみ）';
+	@override String get scanner_mob_visual_form_toggle => '視覚的な形状色認識（実験的）';
 }
 
 // Path: cli_api
@@ -5429,6 +5436,13 @@ extension on TranslationsJa {
 			'recovery_import_sqlite_failed' => 'SQLiteのインポートに失敗しました',
 			'backup_import_sqlite_title' => 'SQLiteデータベースをインポートする（.sqlite）',
 			'backup_import_sqlite_sub' => 'ローカル user_data.sqlite を .sqlite バックアップから復元する',
+			'scanner_form_label' => '形',
+			'scanner_form_default' => 'デフォルト',
+			'scanner_visual_form_title' => '視覚的な形状認識（スプライトゾーン）',
+			'scanner_visual_form_auto' => '自動（敵エリア）',
+			'scanner_visual_form_custom' => '自分のエリア',
+			'scanner_visual_form_off' => 'オフ（テキスト＆図鑑のみ）',
+			'scanner_mob_visual_form_toggle' => '視覚的な形状色認識（実験的）',
 			_ => null,
 		};
 	}

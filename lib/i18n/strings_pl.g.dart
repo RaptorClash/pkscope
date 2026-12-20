@@ -2694,6 +2694,13 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_import_sqlite_failed => 'Import SQLite nie powiódł się';
 	@override String get backup_import_sqlite_title => 'Importuj bazę danych SQLite (.sqlite)';
 	@override String get backup_import_sqlite_sub => 'Przywracanie lokalnego pliku user_data.sqlite z kopii zapasowej .sqlite';
+	@override String get scanner_form_label => 'kształt';
+	@override String get scanner_form_default => 'Domyślne';
+	@override String get scanner_visual_form_title => 'Wizualne rozpoznawanie kształtów (strefa sprite)';
+	@override String get scanner_visual_form_auto => 'Automatycznie (obszar przeciwnika)';
+	@override String get scanner_visual_form_custom => 'Własny obszar';
+	@override String get scanner_visual_form_off => 'Wyłącz (tylko tekst i Dex)';
+	@override String get scanner_mob_visual_form_toggle => 'Wizualne rozpoznawanie kształtu i koloru (eksperymentalne)';
 }
 
 // Path: cli_api
@@ -5429,6 +5436,13 @@ extension on TranslationsPl {
 			'recovery_import_sqlite_failed' => 'Import SQLite nie powiódł się',
 			'backup_import_sqlite_title' => 'Importuj bazę danych SQLite (.sqlite)',
 			'backup_import_sqlite_sub' => 'Przywracanie lokalnego pliku user_data.sqlite z kopii zapasowej .sqlite',
+			'scanner_form_label' => 'kształt',
+			'scanner_form_default' => 'Domyślne',
+			'scanner_visual_form_title' => 'Wizualne rozpoznawanie kształtów (strefa sprite)',
+			'scanner_visual_form_auto' => 'Automatycznie (obszar przeciwnika)',
+			'scanner_visual_form_custom' => 'Własny obszar',
+			'scanner_visual_form_off' => 'Wyłącz (tylko tekst i Dex)',
+			'scanner_mob_visual_form_toggle' => 'Wizualne rozpoznawanie kształtu i koloru (eksperymentalne)',
 			_ => null,
 		};
 	}

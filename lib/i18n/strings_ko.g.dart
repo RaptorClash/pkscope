@@ -2694,6 +2694,13 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_import_sqlite_failed => 'SQLite 가져오기 실패';
 	@override String get backup_import_sqlite_title => 'SQLite 데이터베이스 가져오기 (.sqlite)';
 	@override String get backup_import_sqlite_sub => '로컬 user_data.sqlite를 .sqlite 백업에서 복원하기';
+	@override String get scanner_form_label => '모양';
+	@override String get scanner_form_default => '기본값';
+	@override String get scanner_visual_form_title => '시각적 형태 인식 (스프라이트 존)';
+	@override String get scanner_visual_form_auto => '자동(적 영역)';
+	@override String get scanner_visual_form_custom => '개인 영역';
+	@override String get scanner_visual_form_off => '꺼짐 (텍스트 및 덱만)';
+	@override String get scanner_mob_visual_form_toggle => '시각적 형태-색상 인식(실험적)';
 }
 
 // Path: cli_api
@@ -5429,6 +5436,13 @@ extension on TranslationsKo {
 			'recovery_import_sqlite_failed' => 'SQLite 가져오기 실패',
 			'backup_import_sqlite_title' => 'SQLite 데이터베이스 가져오기 (.sqlite)',
 			'backup_import_sqlite_sub' => '로컬 user_data.sqlite를 .sqlite 백업에서 복원하기',
+			'scanner_form_label' => '모양',
+			'scanner_form_default' => '기본값',
+			'scanner_visual_form_title' => '시각적 형태 인식 (스프라이트 존)',
+			'scanner_visual_form_auto' => '자동(적 영역)',
+			'scanner_visual_form_custom' => '개인 영역',
+			'scanner_visual_form_off' => '꺼짐 (텍스트 및 덱만)',
+			'scanner_mob_visual_form_toggle' => '시각적 형태-색상 인식(실험적)',
 			_ => null,
 		};
 	}

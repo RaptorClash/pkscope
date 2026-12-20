@@ -13,6 +13,8 @@ class FormDetectionContext {
   final OcrParseResult parseResult;
   final UserDex? targetDex;
   final CapturedFrame? frame;
+  final Future<CapturedFrame?> Function()? captureFrameOnDemand;
+  final bool frameIsPreCropped;
   final ScannerSettings settings;
 
   const FormDetectionContext({
@@ -20,6 +22,8 @@ class FormDetectionContext {
     required this.parseResult,
     this.targetDex,
     this.frame,
+    this.captureFrameOnDemand,
+    this.frameIsPreCropped = false,
     required this.settings,
   });
 }
@@ -226,12 +230,8 @@ class VisualColorFormStrategy implements FormDetectionStrategy {
 
   const VisualColorFormStrategy(this.matcher);
 
-  @override
-  ResolvedFormResult? detect(FormDetectionContext context) {
+  List<String>? _eligibleCandidateForms(FormDetectionContext context) {
     if (!context.settings.enableVisualFormDetection) return null;
-    final frame = context.frame;
-    if (frame == null) return null;
-
     final pokemon = context.pokemon;
     if (!matcher.hasProfilesFor(pokemon.id)) return null;
 
@@ -239,13 +239,22 @@ class VisualColorFormStrategy implements FormDetectionStrategy {
         .where((f) => !f.name.contains('glitch'))
         .map((f) => f.name)
         .toList(growable: false);
-    if (candidates.length < 2) return null;
+    return candidates.length >= 2 ? candidates : null;
+  }
 
+  ResolvedFormResult? _matchWithFrame(
+    FormDetectionContext context,
+    CapturedFrame frame,
+    List<String> candidates,
+  ) {
+    final pokemon = context.pokemon;
     final match = matcher.matchForm(
       pokemonId: pokemon.id,
       frame: frame,
       candidateForms: candidates,
-      normalizedSpriteZone: context.settings.spriteZoneScreenRegion != null &&
+      useFullFrame: context.frameIsPreCropped,
+      normalizedSpriteZone: !context.frameIsPreCropped &&
+              context.settings.spriteZoneScreenRegion != null &&
               !context.settings.spriteZoneScreenRegion!.isAbsoluteScreen
           ? context.settings.spriteZoneScreenRegion
           : null,
@@ -266,6 +275,25 @@ class VisualColorFormStrategy implements FormDetectionStrategy {
       source: FormDetectionSource.visualColor,
       confidence: match.confidence,
     );
+  }
+
+  @override
+  ResolvedFormResult? detect(FormDetectionContext context) {
+    final candidates = _eligibleCandidateForms(context);
+    if (candidates == null) return null;
+    final frame = context.frame;
+    if (frame == null) return null;
+    return _matchWithFrame(context, frame, candidates);
+  }
+
+  /// Asynchronous variant that grabs an on-demand sprite-zone frame only when
+  /// visual matching is enabled and species color profiles exist.
+  Future<ResolvedFormResult?> detectAsync(FormDetectionContext context) async {
+    final candidates = _eligibleCandidateForms(context);
+    if (candidates == null) return null;
+    final frame = context.frame ?? await context.captureFrameOnDemand?.call();
+    if (frame == null) return null;
+    return _matchWithFrame(context, frame, candidates);
   }
 }
 
@@ -296,13 +324,29 @@ class ScannerFormResolver {
     return nonGlitchForms.length <= 1;
   }
 
-  /// Resolves the active form for [context], or returns `null` to keep default.
+  /// Resolves the active form synchronously for [context], or returns `null` to keep default.
   ResolvedFormResult? resolve(FormDetectionContext context) {
     if (isSingleFormPokemon(context.pokemon)) {
       return null;
     }
     for (final strategy in _strategies) {
       final result = strategy.detect(context);
+      if (result != null) {
+        return result;
+      }
+    }
+    return null;
+  }
+
+  /// Resolves the active form asynchronously, supporting on-demand Stage 4 frame capture.
+  Future<ResolvedFormResult?> resolveAsync(FormDetectionContext context) async {
+    if (isSingleFormPokemon(context.pokemon)) {
+      return null;
+    }
+    for (final strategy in _strategies) {
+      final result = strategy is VisualColorFormStrategy
+          ? await strategy.detectAsync(context)
+          : strategy.detect(context);
       if (result != null) {
         return result;
       }

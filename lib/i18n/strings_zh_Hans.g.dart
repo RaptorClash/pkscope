@@ -2694,6 +2694,13 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get recovery_import_sqlite_failed => 'SQLite 导入失败';
 	@override String get backup_import_sqlite_title => '导入 SQLite 数据库 (.sqlite)';
 	@override String get backup_import_sqlite_sub => '从 .sqlite 备份中恢复本地 user_data.sqlite';
+	@override String get scanner_form_label => '形状';
+	@override String get scanner_form_default => '默认';
+	@override String get scanner_visual_form_title => '视觉形状识别（精灵区域）';
+	@override String get scanner_visual_form_auto => '自动（敌人区域）';
+	@override String get scanner_visual_form_custom => '个人区域';
+	@override String get scanner_visual_form_off => '关闭（仅文本 & Dex）';
+	@override String get scanner_mob_visual_form_toggle => '视觉形状颜色识别（实验性）';
 }
 
 // Path: cli_api
@@ -5429,6 +5436,13 @@ extension on TranslationsZhHans {
 			'recovery_import_sqlite_failed' => 'SQLite 导入失败',
 			'backup_import_sqlite_title' => '导入 SQLite 数据库 (.sqlite)',
 			'backup_import_sqlite_sub' => '从 .sqlite 备份中恢复本地 user_data.sqlite',
+			'scanner_form_label' => '形状',
+			'scanner_form_default' => '默认',
+			'scanner_visual_form_title' => '视觉形状识别（精灵区域）',
+			'scanner_visual_form_auto' => '自动（敌人区域）',
+			'scanner_visual_form_custom' => '个人区域',
+			'scanner_visual_form_off' => '关闭（仅文本 & Dex）',
+			'scanner_mob_visual_form_toggle' => '视觉形状颜色识别（实验性）',
 			_ => null,
 		};
 	}

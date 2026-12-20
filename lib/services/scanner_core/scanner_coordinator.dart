@@ -94,6 +94,8 @@ class ScannerCoordinator {
   Pokemon? Function(int pokemonId)? _pokemonLookup;
   UserDex? Function()? _activeDexProvider;
   CapturedFrame? Function()? _latestFrameProvider;
+  Future<CapturedFrame?> Function()? _onDemandFrameProvider;
+  bool _onDemandFrameIsPreCropped = false;
 
   /// Resolved effective game/OCR language code (e.g. `'de'`, `'en'`), or `null` for all.
   String? get effectiveOcrLanguage => _effectiveOcrLanguage;
@@ -116,6 +118,8 @@ class ScannerCoordinator {
     Pokemon? Function(int pokemonId)? pokemonLookup,
     UserDex? Function()? activeDexProvider,
     CapturedFrame? Function()? latestFrameProvider,
+    Future<CapturedFrame?> Function()? onDemandFrameProvider,
+    bool onDemandFrameIsPreCropped = false,
   }) : _settings = settings ?? ScannerSettings.defaults(),
         _feedback = feedback ?? const SilentScannerFeedback(),
         _duplicateCooldown = encounterCooldown,
@@ -126,7 +130,11 @@ class ScannerCoordinator {
         // ignore: prefer_initializing_formals
         _activeDexProvider = activeDexProvider,
         // ignore: prefer_initializing_formals
-        _latestFrameProvider = latestFrameProvider {
+        _latestFrameProvider = latestFrameProvider,
+        // ignore: prefer_initializing_formals
+        _onDemandFrameProvider = onDemandFrameProvider,
+        // ignore: prefer_initializing_formals
+        _onDemandFrameIsPreCropped = onDemandFrameIsPreCropped {
     _syncEngineCustomPatterns();
     setEffectiveOcrLanguage(_effectiveOcrLanguage);
   }
@@ -138,27 +146,38 @@ class ScannerCoordinator {
     Pokemon? Function(int pokemonId)? pokemonLookup,
     UserDex? Function()? activeDexProvider,
     CapturedFrame? Function()? latestFrameProvider,
+    Future<CapturedFrame?> Function()? onDemandFrameProvider,
+    bool? onDemandFrameIsPreCropped,
   }) {
     if (formResolver != null) _formResolver = formResolver;
     if (pokemonLookup != null) _pokemonLookup = pokemonLookup;
     if (activeDexProvider != null) _activeDexProvider = activeDexProvider;
     if (latestFrameProvider != null) _latestFrameProvider = latestFrameProvider;
+    if (onDemandFrameProvider != null) {
+      _onDemandFrameProvider = onDemandFrameProvider;
+    }
+    if (onDemandFrameIsPreCropped != null) {
+      _onDemandFrameIsPreCropped = onDemandFrameIsPreCropped;
+    }
   }
 
-  ResolvedFormResult? _resolveFormFor(
+  Future<ResolvedFormResult?> _resolveFormFor(
     int? pokemonId,
     OcrParseResult parseResult,
-  ) {
+  ) async {
     final resolver = _formResolver;
     if (resolver == null || pokemonId == null || pokemonId <= 0) return null;
     final pokemon = _pokemonLookup?.call(pokemonId);
     if (pokemon == null) return null;
-    return resolver.resolve(
+    final syncFrame = _latestFrameProvider?.call();
+    return resolver.resolveAsync(
       FormDetectionContext(
         pokemon: pokemon,
         parseResult: parseResult,
         targetDex: _activeDexProvider?.call(),
-        frame: _latestFrameProvider?.call(),
+        frame: syncFrame,
+        captureFrameOnDemand: _onDemandFrameProvider,
+        frameIsPreCropped: syncFrame == null && _onDemandFrameIsPreCropped,
         settings: _settings,
       ),
     );
@@ -743,7 +762,7 @@ class ScannerCoordinator {
         final count = countsById[pid] ?? 1;
         final isSmartMatch =
             parseResult.isSmartSearchFallback || match.confidence < 1.0;
-        final resolvedForm = _resolveFormFor(match.pokemonId, parseResult);
+        final resolvedForm = await _resolveFormFor(match.pokemonId, parseResult);
         final event = ScannerEvent(
           type: effectiveType,
           pokemonId: match.pokemonId,
@@ -1050,7 +1069,7 @@ class ScannerCoordinator {
       );
     }
 
-    final resolvedForm = _resolveFormFor(pokemonId, parseResult);
+    final resolvedForm = await _resolveFormFor(pokemonId, parseResult);
     final event = ScannerEvent(
       type: effectiveType,
       pokemonId: pokemonId,

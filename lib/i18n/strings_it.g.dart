@@ -2168,7 +2168,7 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_event_type_evolved => 'SVILUPPO';
 	@override String get scanner_event_type_shiny => 'LUCCICANTE';
 	@override String get scanner_event_type_alpha => 'ALPHA';
-	@override String get scanner_event_type_reset => 'RESET';
+	@override String get scanner_event_type_reset => 'AZZERARE';
 	@override String get scanner_event_type_info => 'INFORMAZIONI';
 	@override String get scanner_snack_team_ignored => '{name} viene ignorato come squadra separata.';
 	@override String get scanner_snack_no_target => 'Nessuna finestra di destinazione o desktop selezionata.';
@@ -2534,7 +2534,7 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_chapter_automation_desc => 'Sincronizzare in modo sicuro emulatori, interfaccia terminale e script con PKScope.';
 	@override String get tutorial_auto_api_demo_server_title => 'Server API locale sicuro';
 	@override String get tutorial_auto_api_demo_server_text => 'Il server REST e WebSocket locale ascolta per default solo su 127.0.0.1:59123 e protegge ogni mutazione con un token Bearer a 256 bit.';
-	@override String get tutorial_auto_api_demo_cli_title => 'PKScope CLI (pkscope)';
+	@override String get tutorial_auto_api_demo_cli_title => 'PokéVault CLI (pokevault)';
 	@override String get tutorial_auto_api_demo_cli_text => 'Controlla Dexes, catture, Shiny-Hunt ed esportazioni direttamente nel terminale. Se l\'app è in esecuzione, aggiorna la GUI in tempo reale – altrimenti la CLI accede direttamente a SQLite (WAL).';
 	@override String get tutorial_auto_api_demo_tui_title => 'Cruscotto Terminale (pkscope-tui)';
 	@override String get tutorial_auto_api_demo_tui_text => 'L\'interfaccia utente terminale interattiva offre 4 stili di visualizzazione (Modern, Purist, Classic, High-Contrast), supporto per il mouse e sincronizzazione live tramite WebSocket.';
@@ -2694,6 +2694,13 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get recovery_import_sqlite_failed => 'Importazione SQLite fallita';
 	@override String get backup_import_sqlite_title => 'Importare database SQLite (.sqlite)';
 	@override String get backup_import_sqlite_sub => 'Ripristina user_data.sqlite locale da un backup .sqlite';
+	@override String get scanner_form_label => 'forma';
+	@override String get scanner_form_default => 'Predefinito';
+	@override String get scanner_visual_form_title => 'Riconoscimento della forma visiva (Zona Sprite)';
+	@override String get scanner_visual_form_auto => 'Automatico (area nemica)';
+	@override String get scanner_visual_form_custom => 'Area propria';
+	@override String get scanner_visual_form_off => 'Da (solo testo & Dex)';
+	@override String get scanner_mob_visual_form_toggle => 'Rilevamento visivo dei colori delle forme (sperimentale)';
 }
 
 // Path: cli_api
@@ -4876,7 +4883,7 @@ extension on TranslationsIt {
 			'scanner_event_type_evolved' => 'SVILUPPO',
 			'scanner_event_type_shiny' => 'LUCCICANTE',
 			'scanner_event_type_alpha' => 'ALPHA',
-			'scanner_event_type_reset' => 'RESET',
+			'scanner_event_type_reset' => 'AZZERARE',
 			'scanner_event_type_info' => 'INFORMAZIONI',
 			'scanner_snack_team_ignored' => '{name} viene ignorato come squadra separata.',
 			'scanner_snack_no_target' => 'Nessuna finestra di destinazione o desktop selezionata.',
@@ -5242,7 +5249,7 @@ extension on TranslationsIt {
 			'tutorial_chapter_automation_desc' => 'Sincronizzare in modo sicuro emulatori, interfaccia terminale e script con PKScope.',
 			'tutorial_auto_api_demo_server_title' => 'Server API locale sicuro',
 			'tutorial_auto_api_demo_server_text' => 'Il server REST e WebSocket locale ascolta per default solo su 127.0.0.1:59123 e protegge ogni mutazione con un token Bearer a 256 bit.',
-			'tutorial_auto_api_demo_cli_title' => 'PKScope CLI (pkscope)',
+			'tutorial_auto_api_demo_cli_title' => 'PokéVault CLI (pokevault)',
 			'tutorial_auto_api_demo_cli_text' => 'Controlla Dexes, catture, Shiny-Hunt ed esportazioni direttamente nel terminale. Se l\'app è in esecuzione, aggiorna la GUI in tempo reale – altrimenti la CLI accede direttamente a SQLite (WAL).',
 			'tutorial_auto_api_demo_tui_title' => 'Cruscotto Terminale (pkscope-tui)',
 			'tutorial_auto_api_demo_tui_text' => 'L\'interfaccia utente terminale interattiva offre 4 stili di visualizzazione (Modern, Purist, Classic, High-Contrast), supporto per il mouse e sincronizzazione live tramite WebSocket.',
@@ -5429,6 +5436,13 @@ extension on TranslationsIt {
 			'recovery_import_sqlite_failed' => 'Importazione SQLite fallita',
 			'backup_import_sqlite_title' => 'Importare database SQLite (.sqlite)',
 			'backup_import_sqlite_sub' => 'Ripristina user_data.sqlite locale da un backup .sqlite',
+			'scanner_form_label' => 'forma',
+			'scanner_form_default' => 'Predefinito',
+			'scanner_visual_form_title' => 'Riconoscimento della forma visiva (Zona Sprite)',
+			'scanner_visual_form_auto' => 'Automatico (area nemica)',
+			'scanner_visual_form_custom' => 'Area propria',
+			'scanner_visual_form_off' => 'Da (solo testo & Dex)',
+			'scanner_mob_visual_form_toggle' => 'Rilevamento visivo dei colori delle forme (sperimentale)',
 			_ => null,
 		};
 	}

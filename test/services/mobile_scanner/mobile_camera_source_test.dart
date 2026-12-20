@@ -494,6 +494,29 @@ void main() {
       await s2.cancel();
       await source.dispose();
     });
+
+    test('exposes latestUprightFrame and gates needsVisualColorFrame by visual form detection toggle', () async {
+      final ocr = _FakeRegionOcrDriver((_) => '');
+      final source = MobileCameraSource(ocrDriver: ocr);
+      expect(source.latestUprightFrame, isNull);
+      expect(source.needsVisualColorFrame, isFalse);
+
+      source.setVisualFormDetectionEnabled(true);
+      expect(source.needsVisualColorFrame, isTrue);
+
+      source.setVisualFormDetectionEnabled(false);
+      expect(source.needsVisualColorFrame, isFalse);
+
+      final camFrame = _makeTwoToneFrame(width: 24, height: 18);
+      await source.submitCameraFrame(camFrame, bypassThrottle: true);
+      expect(source.latestUprightFrame, same(camFrame));
+
+      final photoFrame = _makeTwoToneFrame(width: 32, height: 24);
+      await source.processPhotoFrame(photoFrame);
+      expect(source.latestUprightFrame, same(photoFrame));
+
+      await source.dispose();
+    });
   });
 }
 
