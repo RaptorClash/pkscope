@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:universal_io/io.dart' as io;
 import '../../i18n/strings.g.dart';
 import '../scanner_core/models/scanner_event.dart';
+import '../scanner_core/models/scanner_form_sprite_helper.dart';
 import '../scanner_core/scanner_coordinator.dart';
 import '../scanner_core/source/scanner_source.dart';
 import '../shiny_auto_counter/shiny_auto_counter_service.dart';
@@ -43,6 +44,7 @@ class DesktopTrackerService {
   bool _ownsWindowSource = false;
   List<OverlayBorderSpec> _activeOverlayBorders = const [];
   bool Function(int pokemonId)? _isCaughtChecker;
+  bool Function(ScannerEvent event)? _isEventCaughtChecker;
   Future<void> Function(ScannerEvent event)? _onHudMarkCaughtCallback;
   Future<void> Function(ScannerEvent event)? _onBackgroundAutoCatchCallback;
   Future<void> Function()? _backgroundCleanupCallback;
@@ -129,11 +131,15 @@ class DesktopTrackerService {
   void configureNativeHudBridge({
     DesktopPlatformBridge? bridge,
     bool Function(int pokemonId)? isCaughtChecker,
+    bool Function(ScannerEvent event)? isEventCaughtChecker,
     Future<void> Function(ScannerEvent event)? onMarkCaught,
   }) {
     _nativeBridge = bridge;
     if (isCaughtChecker != null) {
       _isCaughtChecker = isCaughtChecker;
+    }
+    if (isEventCaughtChecker != null) {
+      _isEventCaughtChecker = isEventCaughtChecker;
     }
     if (onMarkCaught != null) {
       _onHudMarkCaughtCallback = onMarkCaught;
@@ -145,11 +151,15 @@ class DesktopTrackerService {
 
   void configureBackgroundHandlers({
     bool Function(int pokemonId)? isCaughtChecker,
+    bool Function(ScannerEvent event)? isEventCaughtChecker,
     Future<void> Function(ScannerEvent event)? onMarkCaught,
     Future<void> Function(ScannerEvent event)? onBackgroundAutoCatch,
   }) {
     if (isCaughtChecker != null) {
       _isCaughtChecker = isCaughtChecker;
+    }
+    if (isEventCaughtChecker != null) {
+      _isEventCaughtChecker = isEventCaughtChecker;
     }
     if (onMarkCaught != null) {
       _onHudMarkCaughtCallback = onMarkCaught;
@@ -231,6 +241,25 @@ class DesktopTrackerService {
     _syncNativeHudIfVisible();
   }
 
+  bool _isEventCaught(ScannerEvent? ev) {
+    if (ev == null) return false;
+    if (_isEventCaughtChecker != null) return _isEventCaughtChecker!(ev);
+    final pid = ev.pokemonId;
+    return pid != null && _isCaughtChecker != null
+        ? _isCaughtChecker!(pid)
+        : false;
+  }
+
+  String _formatHudPokemonName(ScannerEvent ev) {
+    final lang = LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en';
+    final formLabel = ScannerFormSpriteHelper.resolveFormDisplayLabel(
+      ev,
+      languageCode: lang,
+    );
+    if (formLabel.isEmpty) return ev.matchedName;
+    return '${ev.matchedName} ($formLabel)';
+  }
+
   NativeHudState buildNativeHudState() {
     final ev = latestEventNotifier.value;
     final focusList = activeFocusEventsNotifier.value;
@@ -238,25 +267,24 @@ class DesktopTrackerService {
         ? focusList.firstWhere((e) => !e.isInactive, orElse: () => focusList.first)
         : ev;
     final pid = primaryEv?.pokemonId;
-    final isCaught =
-        pid != null && _isCaughtChecker != null ? _isCaughtChecker!(pid) : false;
+    final isCaught = _isEventCaught(primaryEv);
 
     final entries = focusList
         .map(
           (f) => NativeHudFocusEntry(
             pokemonId: f.pokemonId,
-            pokemonName: f.matchedName,
+            pokemonName: _formatHudPokemonName(f),
             isShiny: f.isShiny,
-            isCaught: f.pokemonId != null && _isCaughtChecker != null
-                ? _isCaughtChecker!(f.pokemonId!)
-                : false,
+            isCaught: _isEventCaught(f),
             encounterCount: f.encounterCount,
           ),
         )
         .toList(growable: false);
 
     return NativeHudState(
-      pokemonName: primaryEv?.matchedName ?? t.scanner_waiting_for_game,
+      pokemonName: primaryEv != null
+          ? _formatHudPokemonName(primaryEv)
+          : t.scanner_waiting_for_game,
       pokemonId: pid,
       isShiny: primaryEv?.isShiny ?? false,
       isCaught: isCaught,
@@ -491,6 +519,7 @@ class DesktopTrackerService {
     _backgroundCleanupCallback = null;
     _nativeBridge = null;
     _isCaughtChecker = null;
+    _isEventCaughtChecker = null;
     _onHudMarkCaughtCallback = null;
     _onBackgroundAutoCatchCallback = null;
     _eventSubscription = null;

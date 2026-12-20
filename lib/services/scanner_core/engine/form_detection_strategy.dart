@@ -90,26 +90,42 @@ class OcrTextFormStrategy implements FormDetectionStrategy {
   }
 }
 
-/// Stage 2: Uses `♂` / `♀` parsed from OCR text for Pokémon with gender
-/// differences or explicit `male` / `female` forms.
+/// Uses `♂` / `♀` parsed from OCR text for explicit `male` / `female` forms
+/// (e.g. Meowstic, Indeedee, Pyroar) and/or synthetic visual gender differences.
 class OcrGenderFormStrategy implements FormDetectionStrategy {
+  /// Whether to match explicit `male` / `female` entries in `pokemon.forms`.
+  final bool includeExplicitForms;
+
+  /// Whether to emit synthetic `male` / `female` variants when
+  /// `pokemon.hasGenderDifferences` is true (guarded by `targetDex.includeGenders`).
+  final bool includeSyntheticGender;
+
+  const OcrGenderFormStrategy({
+    this.includeExplicitForms = true,
+    this.includeSyntheticGender = true,
+  });
+
   @override
   ResolvedFormResult? detect(FormDetectionContext context) {
     final gender = context.parseResult.gender;
     if (gender != 'male' && gender != 'female') return null;
 
     final pokemon = context.pokemon;
-    for (final form in pokemon.forms) {
-      if (form.name.toLowerCase() == gender) {
-        return ResolvedFormResult(
-          formName: form.name,
-          imageId: form.imageId,
-          source: FormDetectionSource.ocrGender,
-        );
+    if (includeExplicitForms) {
+      for (final form in pokemon.forms) {
+        if (form.name.toLowerCase() == gender) {
+          return ResolvedFormResult(
+            formName: form.name,
+            imageId: form.imageId,
+            source: FormDetectionSource.ocrGender,
+          );
+        }
       }
     }
 
-    if (pokemon.hasGenderDifferences) {
+    if (includeSyntheticGender &&
+        pokemon.hasGenderDifferences &&
+        (context.targetDex == null || context.targetDex!.includeGenders)) {
       return ResolvedFormResult(
         formName: gender!,
         imageId: pokemon.id,
@@ -253,7 +269,7 @@ class VisualColorFormStrategy implements FormDetectionStrategy {
       frame: frame,
       candidateForms: candidates,
       useFullFrame: context.frameIsPreCropped,
-      normalizedSpriteZone: !context.frameIsPreCropped &&
+      spriteRegion: !context.frameIsPreCropped &&
               context.settings.spriteZoneScreenRegion != null &&
               !context.settings.spriteZoneScreenRegion!.isAbsoluteScreen
           ? context.settings.spriteZoneScreenRegion
@@ -309,9 +325,16 @@ class ScannerFormResolver {
          strategies ??
              [
                OcrTextFormStrategy(),
-               OcrGenderFormStrategy(),
                DexContextFormStrategy(),
+               const OcrGenderFormStrategy(
+                 includeExplicitForms: true,
+                 includeSyntheticGender: false,
+               ),
                if (visualMatcher != null) VisualColorFormStrategy(visualMatcher),
+               const OcrGenderFormStrategy(
+                 includeExplicitForms: false,
+                 includeSyntheticGender: true,
+               ),
              ],
        );
 
@@ -324,14 +347,35 @@ class ScannerFormResolver {
     return nonGlitchForms.length <= 1;
   }
 
+  ResolvedFormResult? _preferSyntheticGenderIfVisualBase(
+    ResolvedFormResult visualResult,
+    int visualStrategyIndex,
+    FormDetectionContext context,
+  ) {
+    if (visualResult.formName != 'normal') return visualResult;
+    for (int i = visualStrategyIndex + 1; i < _strategies.length; i++) {
+      final candidate = _strategies[i];
+      if (candidate is OcrGenderFormStrategy &&
+          candidate.includeSyntheticGender) {
+        final genderResult = candidate.detect(context);
+        if (genderResult != null) return genderResult;
+      }
+    }
+    return visualResult;
+  }
+
   /// Resolves the active form synchronously for [context], or returns `null` to keep default.
   ResolvedFormResult? resolve(FormDetectionContext context) {
     if (isSingleFormPokemon(context.pokemon)) {
       return null;
     }
-    for (final strategy in _strategies) {
+    for (int i = 0; i < _strategies.length; i++) {
+      final strategy = _strategies[i];
       final result = strategy.detect(context);
       if (result != null) {
+        if (strategy is VisualColorFormStrategy) {
+          return _preferSyntheticGenderIfVisualBase(result, i, context);
+        }
         return result;
       }
     }
@@ -343,11 +387,15 @@ class ScannerFormResolver {
     if (isSingleFormPokemon(context.pokemon)) {
       return null;
     }
-    for (final strategy in _strategies) {
+    for (int i = 0; i < _strategies.length; i++) {
+      final strategy = _strategies[i];
       final result = strategy is VisualColorFormStrategy
           ? await strategy.detectAsync(context)
           : strategy.detect(context);
       if (result != null) {
+        if (strategy is VisualColorFormStrategy) {
+          return _preferSyntheticGenderIfVisualBase(result, i, context);
+        }
         return result;
       }
     }

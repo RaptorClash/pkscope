@@ -77,7 +77,7 @@ class VisualFormColorMatcher {
     required int pokemonId,
     required CapturedFrame frame,
     required List<String> candidateForms,
-    ScreenRegion? normalizedSpriteZone,
+    ScreenRegion? spriteRegion,
     bool useFullFrame = false,
     double minConfidence = defaultMinConfidence,
     double minSeparationMargin = defaultMinSeparationMargin,
@@ -99,7 +99,7 @@ class VisualFormColorMatcher {
 
     final hist = extractOpponentHistogram(
       frame,
-      spriteRegion: normalizedSpriteZone,
+      spriteRegion: spriteRegion,
       useFullFrame: useFullFrame,
     );
     if (hist == null) return null;

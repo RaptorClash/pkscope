@@ -431,7 +431,7 @@ void main() {
       final resolver = ScannerFormResolver(
         strategies: [
           OcrTextFormStrategy(),
-          OcrGenderFormStrategy(),
+          const OcrGenderFormStrategy(),
           DexContextFormStrategy(),
           customStrategy,
         ],
@@ -612,6 +612,322 @@ void main() {
       expect(emitted.formDetectionSource, FormDetectionSource.visualColor);
 
       await coordinator.dispose();
+    });
+
+    group('Gender + Regional overlap priority', () {
+      late Pokemon rattata;
+      late Pokemon wooper;
+      late Pokemon meowstic;
+      late VisualFormColorMatcher overlapMatcher;
+
+      setUp(() {
+        rattata = _makePokemon(
+          id: 19,
+          nameEn: 'Rattata',
+          hasGenderDifferences: true,
+          forms: [
+            PokemonForm(
+              name: 'normal',
+              formType: 'normal',
+              minGen: 1,
+              imageId: 19,
+              types: const ['normal'],
+              exclusiveRegions: const [],
+            ),
+            PokemonForm(
+              name: 'alola',
+              formType: 'regional',
+              minGen: 7,
+              imageId: 10091,
+              types: const ['dark', 'normal'],
+              exclusiveRegions: const [],
+            ),
+          ],
+        );
+        wooper = _makePokemon(
+          id: 194,
+          nameEn: 'Wooper',
+          hasGenderDifferences: true,
+          forms: [
+            PokemonForm(
+              name: 'normal',
+              formType: 'normal',
+              minGen: 2,
+              imageId: 194,
+              types: const ['water', 'ground'],
+              exclusiveRegions: const [],
+            ),
+            PokemonForm(
+              name: 'paldea',
+              formType: 'regional',
+              minGen: 9,
+              imageId: 10253,
+              types: const ['poison', 'ground'],
+              exclusiveRegions: const [],
+            ),
+          ],
+        );
+        meowstic = _makePokemon(
+          id: 678,
+          nameEn: 'Meowstic',
+          hasGenderDifferences: false,
+          forms: [
+            PokemonForm(
+              name: 'male',
+              formType: 'other',
+              minGen: 6,
+              imageId: 678,
+              types: const ['psychic'],
+              exclusiveRegions: const [],
+            ),
+            PokemonForm(
+              name: 'female',
+              formType: 'other',
+              minGen: 6,
+              imageId: 10025,
+              types: const ['psychic'],
+              exclusiveRegions: const [],
+            ),
+          ],
+        );
+        overlapMatcher = VisualFormColorMatcher.fromProfiles({
+          194: {
+            'normal': _hueHist(6), // cyan/blue Johto Wooper
+            'paldea': _hueHist(14), // brown/gray Paldean Wooper (V ~ 0.55)
+          },
+          678: {
+            'male': _hueHist(7),
+            'female': _hueHist(15),
+          },
+        });
+      });
+
+      test('Rattata female in Alola Dex resolves to alola instead of synthetic female', () {
+        final resolver = ScannerFormResolver(visualMatcher: overlapMatcher);
+        final res = resolver.resolve(
+          FormDetectionContext(
+            pokemon: rattata,
+            parseResult: const OcrParseResult(
+              type: ScannerEventType.encounter,
+              extractedPokemonName: 'Rattata',
+              gender: 'female',
+            ),
+            targetDex: UserDex(
+              id: 'alola_dex',
+              title: 'Alola',
+              region: 'alola',
+              includeGenders: false,
+              includeRegional: false,
+              includeMega: false,
+              includeGMax: false,
+              includeOther: false,
+              isShinyDex: false,
+            ),
+            settings: ScannerSettings.defaults(),
+          ),
+        );
+        expect(res, isNotNull);
+        expect(res!.formName, 'alola');
+        expect(res.imageId, 10091);
+        expect(res.source, FormDetectionSource.dexContext);
+      });
+
+      test('Wooper male in National Dex (includeGenders: false) resolves Paldean frame via visualColor', () {
+        final resolver = ScannerFormResolver(visualMatcher: overlapMatcher);
+        // Dark brown/gray achromatic pixel -> V ~ 0.55 -> bin 14 (matches paldea)
+        final paldeaFrame = _makeBgAndSpriteFrame(
+          spriteR: 140,
+          spriteG: 135,
+          spriteB: 130,
+        );
+        final res = resolver.resolve(
+          FormDetectionContext(
+            pokemon: wooper,
+            parseResult: const OcrParseResult(
+              type: ScannerEventType.encounter,
+              extractedPokemonName: 'Wooper',
+              gender: 'male',
+            ),
+            targetDex: UserDex(
+              id: 'nat_no_genders',
+              title: 'National',
+              region: 'national_overall',
+              includeGenders: false,
+              includeRegional: true,
+              includeMega: false,
+              includeGMax: false,
+              includeOther: false,
+              isShinyDex: false,
+            ),
+            frame: paldeaFrame,
+            settings: const ScannerSettings(enableVisualFormDetection: true),
+          ),
+        );
+        expect(res, isNotNull);
+        expect(res!.formName, 'paldea');
+        expect(res.imageId, 10253);
+        expect(res.source, FormDetectionSource.visualColor);
+      });
+
+      test('Wooper male in National Dex (includeGenders: true) distinguishes Paldean vs Johto visually', () {
+        final resolver = ScannerFormResolver(visualMatcher: overlapMatcher);
+        final natWithGenders = UserDex(
+          id: 'nat_genders',
+          title: 'National Living',
+          region: 'national_overall',
+          includeGenders: true,
+          includeRegional: true,
+          includeMega: false,
+          includeGMax: false,
+          includeOther: false,
+          isShinyDex: false,
+        );
+
+        final paldeaFrame = _makeBgAndSpriteFrame(
+          spriteR: 140,
+          spriteG: 135,
+          spriteB: 130,
+        );
+        final paldeaRes = resolver.resolve(
+          FormDetectionContext(
+            pokemon: wooper,
+            parseResult: const OcrParseResult(
+              type: ScannerEventType.encounter,
+              extractedPokemonName: 'Wooper',
+              gender: 'male',
+            ),
+            targetDex: natWithGenders,
+            frame: paldeaFrame,
+            settings: const ScannerSettings(enableVisualFormDetection: true),
+          ),
+        );
+        expect(paldeaRes, isNotNull);
+        expect(paldeaRes!.formName, 'paldea');
+        expect(paldeaRes.source, FormDetectionSource.visualColor);
+
+        // Blue/cyan sprite -> hue ~190 -> bin 6 (matches 'normal') -> yields to synthetic 'male'
+        final johtoFrame = _makeBgAndSpriteFrame(
+          spriteR: 30,
+          spriteG: 190,
+          spriteB: 220,
+        );
+        final johtoRes = resolver.resolve(
+          FormDetectionContext(
+            pokemon: wooper,
+            parseResult: const OcrParseResult(
+              type: ScannerEventType.encounter,
+              extractedPokemonName: 'Wooper',
+              gender: 'male',
+            ),
+            targetDex: natWithGenders,
+            frame: johtoFrame,
+            settings: const ScannerSettings(enableVisualFormDetection: true),
+          ),
+        );
+        expect(johtoRes, isNotNull);
+        expect(johtoRes!.formName, 'male');
+        expect(johtoRes.imageId, 194);
+        expect(johtoRes.source, FormDetectionSource.ocrGender);
+      });
+
+      test('Wooper male in National Dex (includeGenders: false) without frame returns null', () {
+        final resolver = ScannerFormResolver(visualMatcher: overlapMatcher);
+        final res = resolver.resolve(
+          FormDetectionContext(
+            pokemon: wooper,
+            parseResult: const OcrParseResult(
+              type: ScannerEventType.encounter,
+              extractedPokemonName: 'Wooper',
+              gender: 'male',
+            ),
+            targetDex: UserDex(
+              id: 'nat_no_genders',
+              title: 'National',
+              region: 'national_overall',
+              includeGenders: false,
+              includeRegional: true,
+              includeMega: false,
+              includeGMax: false,
+              includeOther: false,
+              isShinyDex: false,
+            ),
+            settings: ScannerSettings.defaults(),
+          ),
+        );
+        expect(res, isNull);
+      });
+
+      test('explicit gender forms (Meowstic female) resolve via ocrGender even when includeGenders is false', () {
+        final resolver = ScannerFormResolver(visualMatcher: overlapMatcher);
+        final res = resolver.resolve(
+          FormDetectionContext(
+            pokemon: meowstic,
+            parseResult: const OcrParseResult(
+              type: ScannerEventType.encounter,
+              extractedPokemonName: 'Meowstic',
+              gender: 'female',
+            ),
+            targetDex: UserDex(
+              id: 'nat_other',
+              title: 'National',
+              region: 'national_overall',
+              includeGenders: false,
+              includeRegional: false,
+              includeMega: false,
+              includeGMax: false,
+              includeOther: true,
+              isShinyDex: false,
+            ),
+            settings: ScannerSettings.defaults(),
+          ),
+        );
+        expect(res, isNotNull);
+        expect(res!.formName, 'female');
+        expect(res.imageId, 10025);
+        expect(res.source, FormDetectionSource.ocrGender);
+      });
+
+      test('Pikachu female still resolves via ocrGender when targetDex is null or includeGenders is true', () {
+        final resolver = ScannerFormResolver(visualMatcher: overlapMatcher);
+        final resNullDex = resolver.resolve(
+          FormDetectionContext(
+            pokemon: pikachu,
+            parseResult: const OcrParseResult(
+              type: ScannerEventType.encounter,
+              extractedPokemonName: 'Pikachu',
+              gender: 'female',
+            ),
+            settings: ScannerSettings.defaults(),
+          ),
+        );
+        expect(resNullDex?.formName, 'female');
+        expect(resNullDex?.source, FormDetectionSource.ocrGender);
+
+        final resInclude = resolver.resolve(
+          FormDetectionContext(
+            pokemon: pikachu,
+            parseResult: const OcrParseResult(
+              type: ScannerEventType.encounter,
+              extractedPokemonName: 'Pikachu',
+              gender: 'female',
+            ),
+            targetDex: UserDex(
+              id: 'kanto_g',
+              title: 'Kanto',
+              region: 'kanto',
+              includeGenders: true,
+              includeRegional: false,
+              includeMega: false,
+              includeGMax: false,
+              includeOther: false,
+              isShinyDex: false,
+            ),
+            settings: ScannerSettings.defaults(),
+          ),
+        );
+        expect(resInclude?.formName, 'female');
+        expect(resInclude?.source, FormDetectionSource.ocrGender);
+      });
     });
   });
 }

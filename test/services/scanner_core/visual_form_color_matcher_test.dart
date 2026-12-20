@@ -141,7 +141,7 @@ void main() {
         pokemonId: 422,
         frame: frame,
         candidateForms: const ['west', 'east'],
-        normalizedSpriteZone: ScreenRegion(x: 0.0, y: 0.0, width: 60.0, height: 60.0),
+        spriteRegion: ScreenRegion(x: 0.0, y: 0.0, width: 60.0, height: 60.0),
       );
       expect(res, isNotNull);
       expect(res!.formName, 'east');

@@ -151,10 +151,14 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       (_isLiveWindows ? WindowsDesktopBridge.instance : null);
 
   MobileCameraSource _ensureCameraSource() {
-    return _webcamController.ensureCameraSource(
+    final source = _webcamController.ensureCameraSource(
       ocrLanguageTag: _ocrLanguageTag,
       scanRegion: _scanRegion,
     );
+    source.setVisualFormDetectionEnabled(
+      widget.coordinator.settings.enableVisualFormDetection,
+    );
+    return source;
   }
 
   void _onWebcamControllerChanged() {
@@ -267,6 +271,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     service.configureNativeHudBridge(
       bridge: bridge,
       isCaughtChecker: _isPokemonIdCaughtInActiveDex,
+      isEventCaughtChecker: _isEventCaughtInActiveDex,
       onMarkCaught: (ev) async {
         if (ev.pokemonId != null) {
           await _markPokemonCaughtInDex(
@@ -286,9 +291,14 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         final dexProv = _dexProvider;
         return dexProv != null ? _getActiveDex(dexProv) : null;
       },
-      onDemandFrameProvider: () => _activeWindowSource.captureSpriteZoneFrame(
-        widget.coordinator.settings.spriteZoneScreenRegion,
-      ),
+      latestFrameProvider: () => _isCameraSourceSelected
+          ? _webcamController.cameraSource?.latestUprightFrame
+          : null,
+      onDemandFrameProvider: () => _isCameraSourceSelected
+          ? Future.value(null)
+          : _activeWindowSource.captureSpriteZoneFrame(
+              widget.coordinator.settings.spriteZoneScreenRegion,
+            ),
       onDemandFrameIsPreCropped: true,
     );
     unawaited(
@@ -554,6 +564,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       _activeWindowSource.setExtraFocusRegions(merged.extraFocusRegions);
       _activeWindowSource.setMultiInstanceSlots(merged.multiInstanceSlots);
       _activeWindowSource.setMaskSelfWindow(merged.maskSelfWindow);
+      _webcamController.cameraSource?.setVisualFormDetectionEnabled(
+        merged.enableVisualFormDetection,
+      );
       _syncOcrLanguage(listen: false);
       _syncAutoCounterSlots(merged.multiInstanceSlots);
       _syncOverlayBorders();
@@ -582,6 +595,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     _activeWindowSource.setExtraFocusRegions(next.extraFocusRegions);
     _activeWindowSource.setMultiInstanceSlots(next.multiInstanceSlots);
     _activeWindowSource.setMaskSelfWindow(next.maskSelfWindow);
+    _webcamController.cameraSource?.setVisualFormDetectionEnabled(
+      next.enableVisualFormDetection,
+    );
     _syncOcrLanguage(listen: false);
     _syncOverlayBorders();
     _syncAutoCounterSlots(next.multiInstanceSlots);
@@ -663,6 +679,23 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       final activeDex = _getActiveDex(dexProvider);
       if (activeDex == null) return false;
       return DexLogicHelper.isPokemonCaught(activeDex, pokemonId.toString());
+    } catch (_) {
+      return false;
+    }
+  }
+
+  bool _isEventCaughtInActiveDex(ScannerEvent event) {
+    if (!mounted || event.pokemonId == null) return false;
+    try {
+      final dexProvider = Provider.of<DexProvider>(context, listen: false);
+      final activeDex = _getActiveDex(dexProvider);
+      if (activeDex == null) return false;
+      final poke = _lookupPokemon(event.pokemonId!, dexProvider: dexProvider);
+      return DesktopTrackerDexController.isEventCaughtInDex(
+        activeDex,
+        poke,
+        event,
+      );
     } catch (_) {
       return false;
     }
@@ -947,6 +980,22 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           );
           return targetDex != null &&
               DexLogicHelper.isPokemonCaught(targetDex, pid.toString());
+        },
+        isEventCaughtChecker: (ev) {
+          if (dexProv == null || ev.pokemonId == null) return false;
+          final targetDex = DesktopTrackerDexController.resolveTargetDex(
+            dexProv,
+            service.activeDexId ?? fallbackDexId,
+          );
+          if (targetDex == null) return false;
+          final poke = dexProv.allPokemon
+              .where((p) => p.id == ev.pokemonId)
+              .firstOrNull;
+          return DesktopTrackerDexController.isEventCaughtInDex(
+            targetDex,
+            poke,
+            ev,
+          );
         },
         onMarkCaught: (ev) async {
           if (dexProv == null || ev.pokemonId == null) return;

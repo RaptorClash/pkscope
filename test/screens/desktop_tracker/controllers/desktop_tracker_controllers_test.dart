@@ -2,15 +2,21 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 import 'package:pkscope/models/pokemon.dart';
 import 'package:pkscope/models/user_dex.dart';
 import 'package:pkscope/providers/dex_provider.dart';
 import 'package:pkscope/screens/desktop_tracker/controllers/desktop_tracker_dex_controller.dart';
 import 'package:pkscope/screens/desktop_tracker/controllers/desktop_tracker_zones_controller.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_tracker_service.dart';
 import 'package:pkscope/services/desktop_tracker/screen_region.dart';
 import 'package:pkscope/services/desktop_tracker/window_detector.dart';
+import 'package:pkscope/services/scanner_core/engine/ocr_detection_engine.dart';
+import 'package:pkscope/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
 import 'package:pkscope/services/scanner_core/models/scanner_event.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_form_sprite_helper.dart';
 import 'package:pkscope/services/scanner_core/models/scanner_settings.dart';
+import 'package:pkscope/services/scanner_core/scanner_coordinator.dart';
 
 class _MockDexProvider extends Mock implements DexProvider {}
 
@@ -706,6 +712,85 @@ void main() {
       );
       expect(events, isEmpty);
       expect(formDex.caughtIds, ['585_winter']);
+    });
+  });
+
+  group('DesktopTrackerService form-aware NativeHudState (TDD)', () {
+    late DesktopTrackerService service;
+    late ScannerCoordinator coordinator;
+
+    setUp(() {
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      service = DesktopTrackerService();
+      coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries([]),
+      );
+      service.startTracking(coordinator: coordinator, dexId: 'dex_forms');
+    });
+
+    tearDown(() async {
+      await service.stopTracking();
+      await coordinator.dispose();
+    });
+
+    test('uses isEventCaughtChecker and appends localized form label for primary & focus entries', () {
+      final kantoVulpix = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 37,
+        rawText: 'Vulpix',
+        matchedName: 'Vulpix',
+        timestamp: DateTime(2026),
+      );
+      final alolaVulpix = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 37,
+        rawText: 'Alola-Vulpix',
+        matchedName: 'Vulpix',
+        formName: 'alola',
+        formImageId: 10103,
+        timestamp: DateTime(2026),
+      );
+      final expectedAlolaLabel = ScannerFormSpriteHelper.resolveFormDisplayLabel(
+        alolaVulpix,
+        languageCode: 'de',
+      );
+
+      service.configureNativeHudBridge(
+        isCaughtChecker: (pid) => pid == 37,
+        isEventCaughtChecker: (ev) => ev.pokemonId == 37 && ev.formName == null,
+      );
+
+      service.activeFocusEventsNotifier.value = [alolaVulpix, kantoVulpix];
+      service.latestEventNotifier.value = alolaVulpix;
+
+      final hud = service.buildNativeHudState();
+      expect(hud.isCaught, isFalse);
+      expect(hud.pokemonName, 'Vulpix ($expectedAlolaLabel)');
+      expect(hud.focusEntries.length, 2);
+      expect(hud.focusEntries[0].isCaught, isFalse);
+      expect(hud.focusEntries[0].pokemonName, 'Vulpix ($expectedAlolaLabel)');
+      expect(hud.focusEntries[1].isCaught, isTrue);
+      expect(hud.focusEntries[1].pokemonName, 'Vulpix');
+    });
+
+    test('falls back to legacy isCaughtChecker when isEventCaughtChecker is not provided', () {
+      final vulpix = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 37,
+        rawText: 'Vulpix',
+        matchedName: 'Vulpix',
+        timestamp: DateTime(2026),
+      );
+
+      service.configureNativeHudBridge(
+        isCaughtChecker: (pid) => pid == 37,
+      );
+      service.latestEventNotifier.value = vulpix;
+
+      final hud = service.buildNativeHudState();
+      expect(hud.isCaught, isTrue);
+      expect(hud.pokemonName, 'Vulpix');
     });
   });
 }

@@ -1,12 +1,62 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pkscope/i18n/strings.g.dart';
 import 'package:pkscope/models/pokemon.dart';
 import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/screens/desktop_tracker/desktop_tracker_screen.dart';
 import 'package:pkscope/screens/desktop_tracker/widgets/desktop_event_feed_card.dart';
 import 'package:pkscope/screens/desktop_tracker/widgets/desktop_target_focus_card.dart';
 import 'package:pkscope/screens/mobile_scanner/widgets/mobile_scanner_bottom_panel.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_ocr_driver.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_tracker_service.dart';
+import 'package:pkscope/services/desktop_tracker/window_detector.dart';
+import 'package:pkscope/services/mobile_scanner/mobile_camera_source.dart';
+import 'package:pkscope/services/scanner_core/engine/form_detection_strategy.dart';
+import 'package:pkscope/services/scanner_core/engine/ocr_detection_engine.dart';
+import 'package:pkscope/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
+import 'package:pkscope/services/scanner_core/media/visual_form_color_matcher.dart';
 import 'package:pkscope/services/scanner_core/models/scanner_event.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_settings.dart';
+import 'package:pkscope/services/scanner_core/scanner_coordinator.dart';
+
+class _MockDexProvider extends Mock implements DexProvider {}
+
+class _FakeSettingsProvider extends ChangeNotifier implements SettingsProvider {
+  @override
+  String currentLanguage = 'de';
+
+  @override
+  String pokemonLanguage = 'de';
+
+  @override
+  String get effectivePokemonLanguage =>
+      pokemonLanguage == 'auto' ? currentLanguage : pokemonLanguage;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeCameraOcrDriver implements LanguageAwareOcrDriver {
+  String? _tag;
+
+  @override
+  String? get languageTag => _tag;
+
+  @override
+  void setLanguageTag(String? tag) => _tag = tag;
+
+  @override
+  Future<List<String>> recognizeText(CapturedFrame frame) async =>
+      const ['Ein wildes Felino erscheint!'];
+}
 
 Pokemon _poke(
   int id,
@@ -282,6 +332,141 @@ void main() {
 
       expect(errors, isEmpty);
       expect(find.byKey(const Key('btn_mobile_pill_form_switcher')), findsOneWidget);
+    });
+
+    testWidgets('DesktopTrackerScreen webcam mode syncs visualFormDetection and resolves Stage 4 from latestUprightFrame', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      LocaleSettings.setLocaleSync(AppLocale.de);
+
+      final wooper = _poke(
+        194,
+        'Felino',
+        'Wooper',
+        hasGender: true,
+        forms: [
+          PokemonForm(
+            name: 'normal',
+            formType: 'normal',
+            minGen: 2,
+            imageId: 194,
+            types: const ['water', 'ground'],
+            exclusiveRegions: const [],
+          ),
+          PokemonForm(
+            name: 'paldea',
+            formType: 'regional',
+            minGen: 9,
+            imageId: 10253,
+            types: const ['poison', 'ground'],
+            exclusiveRegions: const [],
+          ),
+        ],
+      );
+      final mockDexProvider = _MockDexProvider();
+      final settingsProvider = _FakeSettingsProvider();
+      final natDex = UserDex(
+        id: 'nat_dex',
+        title: 'National',
+        region: 'national_overall',
+        includeGenders: false,
+        includeRegional: true,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      );
+      when(() => mockDexProvider.userDexes).thenReturn([natDex]);
+      when(() => mockDexProvider.allPokemon).thenReturn([wooper]);
+
+      final coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries([
+          const PokemonMatcherEntry(id: 194, name: 'Felino', language: 'de'),
+        ]),
+        settings: const ScannerSettings(enableVisualFormDetection: true),
+      );
+      final emittedEvents = <ScannerEvent>[];
+      final sub = coordinator.events.listen(emittedEvents.add);
+      addTearDown(() async {
+        await sub.cancel();
+        await DesktopTrackerService.instance.stopTracking();
+        await coordinator.dispose();
+      });
+
+      final camWindow = DesktopWindowInfo.webcam(
+        index: -1,
+        name: 'Foto-Scan',
+      );
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<DexProvider>.value(value: mockDexProvider),
+            ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
+          ],
+          child: MaterialApp(
+            home: DesktopTrackerScreen(
+              coordinator: coordinator,
+              detectedWindows: [camWindow],
+              initialDexId: natDex.id,
+              disableHardwareCamera: true,
+              cameraOcrDriverOverride: _FakeCameraOcrDriver(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final activeSource = DesktopTrackerService.instance.activeSource;
+      expect(activeSource, isA<MobileCameraSource>());
+      final cameraSource = activeSource! as MobileCameraSource;
+      expect(cameraSource.needsVisualColorFrame, isTrue);
+
+      // Attach deterministic color profiles while preserving DesktopTrackerScreen's
+      // wired latestFrameProvider, onDemandFrameProvider, pokemonLookup, and activeDexProvider.
+      final normalHist = List<double>.filled(16, 0.0)..[6] = 1.0;
+      final paldeaHist = List<double>.filled(16, 0.0)..[14] = 1.0;
+      coordinator.configureFormContext(
+        formResolver: ScannerFormResolver(
+          visualMatcher: VisualFormColorMatcher.fromProfiles({
+            194: {
+              'normal': normalHist,
+              'paldea': paldeaHist,
+            },
+          }),
+        ),
+      );
+
+      // Build a BGRA8888 frame with sprite color rgb(140, 139, 138) (achromatic V ~ 0.55 -> bin 14).
+      const w = 160;
+      const h = 120;
+      final bytes = Uint8List(w * h * 4);
+      for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+          final idx = (y * w + x) * 4;
+          final inOpp = x >= 88 && x <= 136 && y >= 18 && y <= 66;
+          bytes[idx] = inOpp ? 138 : 245;
+          bytes[idx + 1] = inOpp ? 139 : 245;
+          bytes[idx + 2] = inOpp ? 140 : 245;
+          bytes[idx + 3] = 255;
+        }
+      }
+      final frame = CapturedFrame(
+        width: w,
+        height: h,
+        bytes: bytes,
+        pixelFormat: 'bgra8888',
+      );
+
+      await cameraSource.processPhotoFrame(frame);
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(emittedEvents, isNotEmpty);
+      expect(emittedEvents.first.pokemonId, 194);
+      expect(emittedEvents.first.formName, 'paldea');
+      expect(emittedEvents.first.formDetectionSource, FormDetectionSource.visualColor);
+      expect(tester.takeException(), isNull);
     });
   });
 }
