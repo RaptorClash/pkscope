@@ -928,6 +928,114 @@ void main() {
         expect(resInclude?.formName, 'female');
         expect(resInclude?.source, FormDetectionSource.ocrGender);
       });
+
+      test('multi-encounter applies per-name form hints without bleeding onto other species', () async {
+        final vulpixSpecies = Pokemon(
+          id: 37,
+          nameDe: 'Vulpix',
+          nameEn: 'Vulpix',
+          hasGenderDifferences: false,
+          genderRate: 6,
+          captureRate: 190,
+          evolutionChainId: 15,
+          eggGroups: const ['field'],
+          weight: 99,
+          speed: 65,
+          forms: [
+            PokemonForm(
+              name: 'normal',
+              formType: 'normal',
+              minGen: 1,
+              imageId: 37,
+              types: const ['fire'],
+              exclusiveRegions: const [],
+            ),
+            PokemonForm(
+              name: 'alola',
+              formType: 'regional',
+              minGen: 7,
+              imageId: 10103,
+              types: const ['ice'],
+              exclusiveRegions: const [],
+            ),
+          ],
+        );
+        final meowthSpecies = Pokemon(
+          id: 52,
+          nameDe: 'Mauzi',
+          nameEn: 'Meowth',
+          hasGenderDifferences: false,
+          genderRate: 4,
+          captureRate: 255,
+          evolutionChainId: 22,
+          eggGroups: const ['field'],
+          weight: 42,
+          speed: 90,
+          forms: [
+            PokemonForm(
+              name: 'normal',
+              formType: 'normal',
+              minGen: 1,
+              imageId: 52,
+              types: const ['normal'],
+              exclusiveRegions: const [],
+            ),
+            PokemonForm(
+              name: 'alola',
+              formType: 'regional',
+              minGen: 7,
+              imageId: 10107,
+              types: const ['dark'],
+              exclusiveRegions: const [],
+            ),
+            PokemonForm(
+              name: 'galar',
+              formType: 'regional',
+              minGen: 8,
+              imageId: 10161,
+              types: const ['steel'],
+              exclusiveRegions: const [],
+            ),
+          ],
+        );
+        final coordinator = ScannerCoordinator(
+          engine: OcrDetectionEngine(),
+          matcher: PokemonFuzzyMatcher.withEntries(const [
+            PokemonMatcherEntry(id: 37, name: 'Vulpix', language: 'de'),
+            PokemonMatcherEntry(id: 52, name: 'Mauzi', language: 'de'),
+          ]),
+          formResolver: ScannerFormResolver(),
+          pokemonLookup: (id) {
+            if (id == 37) return vulpixSpecies;
+            if (id == 52) return meowthSpecies;
+            return null;
+          },
+        );
+        addTearDown(coordinator.dispose);
+
+        final dialogueEvents = await coordinator.processFrameText(
+          'Ein wildes Alola-Vulpix und Mauzi erscheinen!',
+          allowMultiEncounter: true,
+        );
+        final vulpixDlg = dialogueEvents.firstWhere((e) => e.pokemonId == 37);
+        final meowthDlg = dialogueEvents.firstWhere((e) => e.pokemonId == 52);
+        expect(vulpixDlg.formName, 'alola');
+        expect(vulpixDlg.formDetectionSource, FormDetectionSource.ocrText);
+        expect(meowthDlg.formName, isNull);
+
+        coordinator.clearBattleState();
+
+        final hudEvents = await coordinator.processFrameText(
+          'Alola-Vulpix Lv. 12\nMauzi Lv. 12',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        final vulpixHud = hudEvents.firstWhere((e) => e.pokemonId == 37);
+        final meowthHud = hudEvents.firstWhere((e) => e.pokemonId == 52);
+        expect(vulpixHud.formName, 'alola');
+        expect(vulpixHud.formDetectionSource, FormDetectionSource.ocrText);
+        expect(meowthHud.formName, isNull);
+      });
     });
   });
 }

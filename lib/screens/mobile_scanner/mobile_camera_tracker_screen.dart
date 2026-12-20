@@ -96,6 +96,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
 
   StreamSubscription<ScannerEvent>? _eventSub;
   StreamSubscription<List<ScannerEvent>>? _focusSub;
+  DexProvider? _dexProvider;
 
   MobileScannerViewMode _viewMode = MobileScannerViewMode.fullscreen;
   MobileCameraScanMode _scanMode = MobileCameraScanMode.autoFull;
@@ -190,9 +191,12 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
       formResolver: ScannerFormResolver(),
       pokemonLookup: _lookupPokemon,
       activeDexProvider: () {
-        if (!mounted) return null;
         try {
-          return _getActiveDex(Provider.of<DexProvider>(context, listen: false));
+          final prov = _dexProvider ??
+              (mounted
+                  ? Provider.of<DexProvider>(context, listen: false)
+                  : null);
+          return prov != null ? _getActiveDex(prov) : null;
         } catch (_) {
           return null;
         }
@@ -201,7 +205,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     );
     unawaited(
       VisualFormColorMatcher.loadFromAsset().then((visualMatcher) {
-        if (!mounted) return;
+        if (!mounted && !_handedOffToPip) return;
         widget.coordinator.configureFormContext(
           formResolver: ScannerFormResolver(visualMatcher: visualMatcher),
         );
@@ -274,6 +278,9 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    try {
+      _dexProvider = Provider.of<DexProvider>(context, listen: false);
+    } catch (_) {}
     _syncOcrLanguageTag();
   }
 
@@ -404,9 +411,11 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
   }
 
   Pokemon? _lookupPokemon(int pokemonId, {DexProvider? dexProv}) {
-    if (!mounted && dexProv == null) return null;
     try {
-      final prov = dexProv ?? Provider.of<DexProvider>(context, listen: false);
+      final prov = dexProv ??
+          _dexProvider ??
+          (mounted ? Provider.of<DexProvider>(context, listen: false) : null);
+      if (prov == null) return null;
       for (final p in prov.allPokemon) {
         if (p.id == pokemonId) return p;
       }

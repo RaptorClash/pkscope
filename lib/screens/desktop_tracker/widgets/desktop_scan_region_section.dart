@@ -38,6 +38,7 @@ class DesktopScanRegionSection extends StatelessWidget {
   final ValueChanged<bool>? onToggleVisualFormDetection;
   final VoidCallback? onStartSpriteZoneSnipping;
   final VoidCallback? onClearSpriteZone;
+  final VoidCallback? onSelectAutoSpriteZone;
 
   const DesktopScanRegionSection({
     super.key,
@@ -66,6 +67,7 @@ class DesktopScanRegionSection extends StatelessWidget {
     this.onToggleVisualFormDetection,
     this.onStartSpriteZoneSnipping,
     this.onClearSpriteZone,
+    this.onSelectAutoSpriteZone,
   });
 
   Widget _buildScanPresetButton({
@@ -552,8 +554,12 @@ class DesktopScanRegionSection extends StatelessWidget {
                           settings.spriteZoneScreenRegion == null,
                       visualDensity: VisualDensity.compact,
                       onSelected: (_) {
-                        onClearSpriteZone?.call();
-                        onToggleVisualFormDetection!(true);
+                        if (onSelectAutoSpriteZone != null) {
+                          onSelectAutoSpriteZone!();
+                        } else {
+                          onClearSpriteZone?.call();
+                          onToggleVisualFormDetection!(true);
+                        }
                       },
                     ),
                     if (onStartSpriteZoneSnipping != null)

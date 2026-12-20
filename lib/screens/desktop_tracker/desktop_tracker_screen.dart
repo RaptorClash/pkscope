@@ -524,7 +524,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           current.showScreenBorders &&
           current.multiInstanceSlots.isEmpty &&
           !current.maskSelfWindow &&
-          !current.suppressSelfScanWarning;
+          !current.suppressSelfScanWarning &&
+          current.enableVisualFormDetection &&
+          current.spriteZoneScreenRegion == null;
       if (!isPristine) return;
 
       final merged = current.copyWith(
@@ -541,6 +543,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         extraFocusRegions: saved.extraFocusRegions,
         maskSelfWindow: saved.maskSelfWindow,
         suppressSelfScanWarning: saved.suppressSelfScanWarning,
+        enableVisualFormDetection: saved.enableVisualFormDetection,
+        spriteZoneScreenRegion: saved.spriteZoneScreenRegion,
+        clearSpriteZone: saved.spriteZoneScreenRegion == null,
       );
       if (merged.scanIntervalMs == current.scanIntervalMs &&
           merged.preprocessProfile == current.preprocessProfile &&
@@ -552,7 +557,10 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           merged.multiInstanceSlots.isEmpty &&
           merged.extraFocusRegions.isEmpty &&
           !merged.maskSelfWindow &&
-          !merged.suppressSelfScanWarning) {
+          !merged.suppressSelfScanWarning &&
+          merged.enableVisualFormDetection ==
+              current.enableVisualFormDetection &&
+          merged.spriteZoneScreenRegion == null) {
         return;
       }
       widget.coordinator.updateSettings(merged);
@@ -2068,6 +2076,15 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         );
         if (mounted) setState(() {});
       },
+      onSelectAutoSpriteZone: () {
+        _updateSettingsAndPersist(
+          widget.coordinator.settings.copyWith(
+            enableVisualFormDetection: true,
+            clearSpriteZone: true,
+          ),
+        );
+        if (mounted) setState(() {});
+      },
     );
   }
 
@@ -2518,26 +2535,18 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                     return;
                   }
                   if (_isSnippingForSpriteZone) {
-                    final winBounds = _selectedWindow?.bounds;
-                    final normalized = (region.isAbsoluteScreen && winBounds != null)
-                        ? ScreenRegion(
-                            x: (region.x - winBounds.left)
-                                .clamp(0.0, winBounds.width),
-                            y: (region.y - winBounds.top)
-                                .clamp(0.0, winBounds.height),
-                            width: region.width,
-                            height: region.height,
-                            isAbsoluteScreen: false,
-                            label: 'Sprite',
-                          )
-                        : ScreenRegion(
-                            x: region.x,
-                            y: region.y,
-                            width: region.width,
-                            height: region.height,
-                            isAbsoluteScreen: region.isAbsoluteScreen,
-                            label: 'Sprite',
-                          );
+                    final normalized =
+                        DesktopTrackerZonesController.normalizeSpriteZoneForWindow(
+                      ScreenRegion(
+                        x: region.x,
+                        y: region.y,
+                        width: region.width,
+                        height: region.height,
+                        isAbsoluteScreen: region.isAbsoluteScreen,
+                        label: 'Sprite',
+                      ),
+                      _selectedWindow?.bounds,
+                    );
                     setState(() {
                       _isSnippingForSpriteZone = false;
                       _isSnippingMode = false;

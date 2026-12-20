@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -12,13 +13,18 @@ import 'package:pkscope/providers/dex_provider.dart';
 import 'package:pkscope/providers/settings_provider.dart';
 import 'package:pkscope/screens/desktop_tracker/desktop_tracker_screen.dart';
 import 'package:pkscope/screens/desktop_tracker/widgets/desktop_event_feed_card.dart';
+import 'package:pkscope/screens/desktop_tracker/widgets/desktop_scan_region_section.dart';
 import 'package:pkscope/screens/desktop_tracker/widgets/desktop_target_focus_card.dart';
+import 'package:pkscope/screens/mobile_scanner/mobile_camera_tracker_screen.dart';
 import 'package:pkscope/screens/mobile_scanner/widgets/mobile_scanner_bottom_panel.dart';
 import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
 import 'package:pkscope/services/desktop_tracker/desktop_ocr_driver.dart';
 import 'package:pkscope/services/desktop_tracker/desktop_tracker_service.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_window_source.dart';
+import 'package:pkscope/services/desktop_tracker/screen_region.dart';
 import 'package:pkscope/services/desktop_tracker/window_detector.dart';
 import 'package:pkscope/services/mobile_scanner/mobile_camera_source.dart';
+import 'package:pkscope/services/mobile_scanner/mobile_camera_tracker_service.dart';
 import 'package:pkscope/services/scanner_core/engine/form_detection_strategy.dart';
 import 'package:pkscope/services/scanner_core/engine/ocr_detection_engine.dart';
 import 'package:pkscope/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
@@ -468,5 +474,253 @@ void main() {
       expect(emittedEvents.first.formDetectionSource, FormDetectionSource.visualColor);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('DesktopTrackerScreen restores persisted enableVisualFormDetection=false and custom spriteZoneScreenRegion', (tester) async {
+      final persistedSettings = ScannerSettings(
+        enableVisualFormDetection: false,
+        spriteZoneScreenRegion: ScreenRegion(
+          x: 10,
+          y: 20,
+          width: 120,
+          height: 140,
+          isAbsoluteScreen: false,
+          label: 'Sprite',
+        ),
+      );
+      SharedPreferences.setMockInitialValues({
+        'pokevault_scanner_settings_v1': jsonEncode(persistedSettings.toMap()),
+      });
+
+      final mockDexProvider = _MockDexProvider();
+      final settingsProvider = _FakeSettingsProvider();
+      final natDex = UserDex(
+        id: 'nat_dex',
+        title: 'National',
+        region: 'national_overall',
+        includeGenders: false,
+        includeRegional: true,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      );
+      when(() => mockDexProvider.userDexes).thenReturn([natDex]);
+      when(() => mockDexProvider.allPokemon).thenReturn(const []);
+
+      final coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries(const []),
+      );
+      addTearDown(() async {
+        await DesktopTrackerService.instance.stopTracking();
+        await coordinator.dispose();
+      });
+
+      final camWindow = DesktopWindowInfo.webcam(index: -1, name: 'Foto-Scan');
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<DexProvider>.value(value: mockDexProvider),
+            ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
+          ],
+          child: MaterialApp(
+            home: DesktopTrackerScreen(
+              coordinator: coordinator,
+              detectedWindows: [camWindow],
+              initialDexId: natDex.id,
+              disableHardwareCamera: true,
+              cameraOcrDriverOverride: _FakeCameraOcrDriver(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(coordinator.settings.enableVisualFormDetection, isFalse);
+      expect(coordinator.settings.spriteZoneScreenRegion, isNotNull);
+      expect(coordinator.settings.spriteZoneScreenRegion!.width, 120);
+      expect(coordinator.settings.spriteZoneScreenRegion!.height, 140);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('MobileCameraTrackerScreen keeps Stage 1 & Stage 3 form detection active after minimizing to PiP', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final vulpix = _poke(37, 'Vulpix', 'Vulpix', forms: [
+        PokemonForm(
+          name: 'normal',
+          formType: 'normal',
+          minGen: 1,
+          imageId: 37,
+          types: const ['fire'],
+          exclusiveRegions: const [],
+        ),
+        PokemonForm(
+          name: 'alola',
+          formType: 'regional',
+          minGen: 7,
+          imageId: 10103,
+          types: const ['ice'],
+          exclusiveRegions: const [],
+        ),
+      ]);
+      final alolaDex = UserDex(
+        id: 'alola_dex',
+        title: 'Alola',
+        region: 'alola',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      );
+      final mockDexProvider = _MockDexProvider();
+      final settingsProvider = _FakeSettingsProvider();
+      when(() => mockDexProvider.userDexes).thenReturn([alolaDex]);
+      when(() => mockDexProvider.allPokemon).thenReturn([vulpix]);
+
+      final coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries(const [
+          PokemonMatcherEntry(id: 37, name: 'Vulpix', language: 'de'),
+        ]),
+      );
+      final cameraSource = MobileCameraSource(ocrDriver: _FakeCameraOcrDriver());
+      addTearDown(() async {
+        await MobileCameraTrackerService.instance.stopSession();
+        await cameraSource.dispose();
+        await coordinator.dispose();
+      });
+
+      final navKey = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<DexProvider>.value(value: mockDexProvider),
+            ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
+          ],
+          child: MaterialApp(
+            navigatorKey: navKey,
+            home: const Scaffold(body: Text('Home')),
+          ),
+        ),
+      );
+      navKey.currentState!.push(
+        MaterialPageRoute(
+          builder: (_) => MobileCameraTrackerScreen(
+            coordinator: coordinator,
+            cameraSource: cameraSource,
+            initialDexId: alolaDex.id,
+            disableHardwareCamera: true,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.tap(find.byKey(const Key('btn_minimize_to_pip')));
+      await tester.pumpAndSettle();
+
+      // Screen is now unmounted in PiP mode
+      expect(find.byType(MobileCameraTrackerScreen), findsNothing);
+
+      final stage1 = await coordinator.processText('Ein wildes Alola-Vulpix erscheint!');
+      expect(stage1, isNotNull);
+      expect(stage1!.formName, 'alola');
+      expect(stage1.formDetectionSource, FormDetectionSource.ocrText);
+
+      coordinator.clearBattleState();
+
+      final stage3 = await coordinator.processText('Ein wildes Vulpix erscheint!');
+      expect(stage3, isNotNull);
+      expect(stage3!.formName, 'alola');
+      expect(stage3.formDetectionSource, FormDetectionSource.dexContext);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('DesktopScanRegionSection auto sprite-zone chip invokes atomic onSelectAutoSpriteZone once', (tester) async {
+      int atomicCalls = 0;
+      int clearCalls = 0;
+      int toggleCalls = 0;
+
+      final dummyWindowSource = DesktopWindowSource(
+        captureDriver: _FakeNoopCaptureDriver(),
+        ocrDriver: _FakeCameraOcrDriver(),
+      );
+      addTearDown(dummyWindowSource.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: DesktopScanRegionSection(
+                bordersToggleKey: GlobalKey(),
+                zoneASectionKey: GlobalKey(),
+                zoneBSectionKey: GlobalKey(),
+                multiSectionKey: GlobalKey(),
+                showOverlayControls: true,
+                isDark: false,
+                settings: ScannerSettings(
+                  enableVisualFormDetection: false,
+                  spriteZoneScreenRegion: ScreenRegion(
+                    x: 10,
+                    y: 20,
+                    width: 100,
+                    height: 100,
+                    isAbsoluteScreen: false,
+                  ),
+                ),
+                customScreenRegion: null,
+                snippetPreviewBytes: null,
+                scanRegion: ScanRegionPreset.bottomDialogue,
+                selectedWindow: null,
+                isScanningActive: false,
+                showZoneAInfo: false,
+                windowSource: dummyWindowSource,
+                liveFocusZoneBar: const SizedBox.shrink(),
+                multiInstanceCard: const SizedBox.shrink(),
+                refreshRateAndPatternsBar: const SizedBox.shrink(),
+                onToggleScreenBorders: (_) {},
+                onToggleZoneAInfo: () {},
+                onSelectPresetMode: (_) {},
+                onStartSnipping: () {},
+                onShowEnlargedPreview: ({
+                  liveFrame,
+                  fallbackPng,
+                  title = '',
+                  statusListenable,
+                  frameListenable,
+                  boxFramesListenable,
+                  boxPreviewsListenable,
+                  boxKey,
+                }) {},
+                onToggleVisualFormDetection: (_) => toggleCalls++,
+                onClearSpriteZone: () => clearCalls++,
+                onSelectAutoSpriteZone: () => atomicCalls++,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('chip_sprite_zone_auto')));
+      await tester.pump();
+
+      expect(atomicCalls, 1);
+      expect(clearCalls, 0);
+      expect(toggleCalls, 0);
+    });
   });
+}
+
+class _FakeNoopCaptureDriver implements DesktopCaptureDriver {
+  @override
+  Future<CapturedFrame?> captureWindow({
+    required DesktopWindowInfo window,
+    Rect? cropRegion,
+    ScreenRegion? screenRegion,
+  }) async =>
+      null;
 }

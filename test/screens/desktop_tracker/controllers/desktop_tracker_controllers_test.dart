@@ -197,6 +197,66 @@ void main() {
       );
       expect(slots.length, 3);
     });
+
+    test('normalizeSpriteZoneForWindow clamps overhanging edges and falls back if disjoint', () {
+      const winBounds = Rect.fromLTWH(100, 200, 800, 600);
+
+      // Overhanging right & bottom edges
+      final overhangRightBottom = ScreenRegion(
+        x: 780,
+        y: 700,
+        width: 200,
+        height: 150,
+        isAbsoluteScreen: true,
+        label: 'Sprite',
+      );
+      final clampedRB = DesktopTrackerZonesController.normalizeSpriteZoneForWindow(
+        overhangRightBottom,
+        winBounds,
+      );
+      expect(clampedRB.isAbsoluteScreen, isFalse);
+      expect(clampedRB.x, 680);
+      expect(clampedRB.y, 500);
+      expect(clampedRB.width, 120);
+      expect(clampedRB.height, 100);
+      expect(clampedRB.label, 'Sprite');
+
+      // Overhanging left & top edges
+      final overhangLeftTop = ScreenRegion(
+        x: 60,
+        y: 170,
+        width: 140,
+        height: 130,
+        isAbsoluteScreen: true,
+      );
+      final clampedLT = DesktopTrackerZonesController.normalizeSpriteZoneForWindow(
+        overhangLeftTop,
+        winBounds,
+      );
+      expect(clampedLT.isAbsoluteScreen, isFalse);
+      expect(clampedLT.x, 0);
+      expect(clampedLT.y, 0);
+      expect(clampedLT.width, 100);
+      expect(clampedLT.height, 100);
+
+      // Completely outside window bounds -> keep absolute screen with original size
+      final outside = ScreenRegion(
+        x: 1200,
+        y: 100,
+        width: 120,
+        height: 90,
+        isAbsoluteScreen: true,
+      );
+      final fallback = DesktopTrackerZonesController.normalizeSpriteZoneForWindow(
+        outside,
+        winBounds,
+      );
+      expect(fallback.isAbsoluteScreen, isTrue);
+      expect(fallback.x, 1200);
+      expect(fallback.y, 100);
+      expect(fallback.width, 120);
+      expect(fallback.height, 90);
+    });
   });
 
   group('DesktopTrackerDexController (TDD)', () {

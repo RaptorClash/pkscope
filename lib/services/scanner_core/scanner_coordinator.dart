@@ -163,17 +163,37 @@ class ScannerCoordinator {
 
   Future<ResolvedFormResult?> _resolveFormFor(
     int? pokemonId,
-    OcrParseResult parseResult,
-  ) async {
+    OcrParseResult parseResult, {
+    bool overrideFormHint = false,
+    String? formHintOverride,
+  }) async {
     final resolver = _formResolver;
     if (resolver == null || pokemonId == null || pokemonId <= 0) return null;
     final pokemon = _pokemonLookup?.call(pokemonId);
     if (pokemon == null) return null;
+    final effectiveParseResult = overrideFormHint
+        ? OcrParseResult(
+            type: parseResult.type,
+            extractedPokemonName: parseResult.extractedPokemonName,
+            extractedPokemonNames: parseResult.extractedPokemonNames,
+            extractedPreEvolutionName: parseResult.extractedPreEvolutionName,
+            detectedLanguage: parseResult.detectedLanguage,
+            isShiny: parseResult.isShiny,
+            gender: parseResult.gender,
+            isAlpha: parseResult.isAlpha,
+            confidence: parseResult.confidence,
+            isSmartSearchFallback: parseResult.isSmartSearchFallback,
+            isMultiEncounter: parseResult.isMultiEncounter,
+            formHint: formHintOverride,
+            formHintsByName: parseResult.formHintsByName,
+            matchedCustomPatternId: parseResult.matchedCustomPatternId,
+          )
+        : parseResult;
     final syncFrame = _latestFrameProvider?.call();
     return resolver.resolveAsync(
       FormDetectionContext(
         pokemon: pokemon,
-        parseResult: parseResult,
+        parseResult: effectiveParseResult,
         targetDex: _activeDexProvider?.call(),
         frame: syncFrame,
         captureFrameOnDemand: _onDemandFrameProvider,
@@ -684,8 +704,13 @@ class ScannerCoordinator {
       final orderedIds = <int>[];
       final bestById = <int, FuzzyMatchResult>{};
       final countsById = <int, int>{};
+      final hintById = <int, String>{};
 
-      void recordCandidate(FuzzyMatchResult hit, int addCount) {
+      void recordCandidate(
+        FuzzyMatchResult hit,
+        int addCount, {
+        String? formHint,
+      }) {
         final existing = bestById[hit.pokemonId];
         if (existing == null) {
           orderedIds.add(hit.pokemonId);
@@ -698,14 +723,19 @@ class ScannerCoordinator {
           countsById[hit.pokemonId] =
               (countsById[hit.pokemonId] ?? 1) + addCount;
         }
+        if (formHint != null && formHint.isNotEmpty) {
+          hintById[hit.pokemonId] = formHint;
+        }
       }
 
       if (parseResult.extractedPokemonNames.isNotEmpty) {
         for (final rawName in parseResult.extractedPokemonNames) {
+          final perNameHint =
+              parseResult.formHintsByName[rawName.toLowerCase()];
           final direct =
               matcher.matchTopK(rawName, limit: 1, threshold: 0.72).firstOrNull;
           if (direct != null) {
-            recordCandidate(direct, 1);
+            recordCandidate(direct, 1, formHint: perNameHint);
           } else {
             final lineHits = matcher.matchAllWithCounts(
               rawName,
@@ -713,7 +743,11 @@ class ScannerCoordinator {
               threshold: encounterOnly ? 0.72 : 0.76,
             );
             for (final entry in lineHits) {
-              recordCandidate(entry.match, entry.count);
+              recordCandidate(
+                entry.match,
+                entry.count,
+                formHint: perNameHint,
+              );
             }
           }
         }
@@ -762,7 +796,12 @@ class ScannerCoordinator {
         final count = countsById[pid] ?? 1;
         final isSmartMatch =
             parseResult.isSmartSearchFallback || match.confidence < 1.0;
-        final resolvedForm = await _resolveFormFor(match.pokemonId, parseResult);
+        final resolvedForm = await _resolveFormFor(
+          match.pokemonId,
+          parseResult,
+          overrideFormHint: parseResult.formHintsByName.isNotEmpty,
+          formHintOverride: hintById[pid],
+        );
         final event = ScannerEvent(
           type: effectiveType,
           pokemonId: match.pokemonId,

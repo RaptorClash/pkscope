@@ -46,6 +46,7 @@ class OcrParseResult {
   final bool isSmartSearchFallback;
   final bool isMultiEncounter;
   final String? formHint;
+  final Map<String, String> formHintsByName;
   final String? matchedCustomPatternId;
 
   const OcrParseResult({
@@ -61,6 +62,7 @@ class OcrParseResult {
     this.isSmartSearchFallback = false,
     this.isMultiEncounter = false,
     this.formHint,
+    this.formHintsByName = const {},
     this.matchedCustomPatternId,
   });
 }
@@ -1140,16 +1142,25 @@ class OcrDetectionEngine {
     // Dedicated enemy HUD focus role (Zone B): never emit caught/evolved, allow multi-enemy names.
     if (role == OcrScanRole.enemyHudFocusOnly) {
       final hudNames = <String>[];
+      final hudFormHintsByName = <String, String>{};
       for (final rawLine in filteredLines) {
-        final stripped = _stripHudLineMetadata(rawLine);
-        if (stripped.isEmpty || _isInvalidCandidate(stripped)) continue;
-        final subParts = stripped
-            .split(RegExp(r'\s{2,}|[·|,/]+'))
-            .map(_cleanName)
-            .where((s) => s.isNotEmpty && !_isInvalidCandidate(s));
-        for (final part in subParts) {
+        final rawStripped = _stripHudMetadataRaw(rawLine);
+        final cleanedLine = _cleanName(rawStripped);
+        if (cleanedLine.isEmpty || _isInvalidCandidate(cleanedLine)) continue;
+        final allowAmbiguous = !_ambiguousFormBattleNoisePattern.hasMatch(rawLine);
+        final subParts = rawStripped.split(RegExp(r'\s{2,}|[·|,/]+'));
+        for (final rawPart in subParts) {
+          final partHint = _extractFormHint(
+            rawPart,
+            includeAmbiguous: allowAmbiguous,
+          );
+          final part = _cleanName(rawPart);
+          if (part.isEmpty || _isInvalidCandidate(part)) continue;
           if (part.length >= (_cjkPattern.hasMatch(part) ? 2 : 3)) {
             hudNames.add(part);
+            if (partHint != null) {
+              hudFormHintsByName[part.toLowerCase()] = partHint;
+            }
           }
         }
       }
@@ -1167,15 +1178,12 @@ class OcrDetectionEngine {
       if (joinedHud.isEmpty || (meaningfulTokens.isEmpty && hudNames.isEmpty)) {
         return null;
       }
-      String? hudFormHint = globalFormHint;
-      if (hudFormHint == null &&
-          hudNames.length == 1 &&
-          filteredLines.length == 1 &&
-          !_ambiguousFormBattleNoisePattern.hasMatch(filteredLines.first)) {
-        hudFormHint = _extractFormHint(
-          _stripHudLineMetadata(filteredLines.first),
-          includeAmbiguous: true,
-        );
+      String? hudFormHint;
+      if (hudNames.length == 1) {
+        hudFormHint = hudFormHintsByName[hudNames.first.toLowerCase()] ??
+            globalFormHint;
+      } else if (hudFormHintsByName.isEmpty) {
+        hudFormHint = globalFormHint;
       }
       return OcrParseResult(
         type: ScannerEventType.encounter,
@@ -1189,6 +1197,7 @@ class OcrDetectionEngine {
         isSmartSearchFallback: true,
         isMultiEncounter: true,
         formHint: hudFormHint,
+        formHintsByName: Map.unmodifiable(hudFormHintsByName),
       );
     }
 
@@ -1378,8 +1387,13 @@ class OcrDetectionEngine {
               groups.add(grp);
             }
           }
-          final names = _splitMultiPokemonNames(groups);
+          final parsed = _splitMultiPokemonNamesWithHints(groups);
+          final names = parsed.names;
+          final hints = parsed.formHintsByName;
           if (names.isNotEmpty) {
+            final singleHint = names.length == 1
+                ? (hints[names.first.toLowerCase()] ?? globalFormHint)
+                : (hints.isEmpty ? globalFormHint : null);
             return OcrParseResult(
               type: ScannerEventType.trainerBattle,
               extractedPokemonName: names.first,
@@ -1390,7 +1404,8 @@ class OcrDetectionEngine {
               isAlpha: isAlpha,
               confidence: 0.92,
               isMultiEncounter: true,
-              formHint: globalFormHint,
+              formHint: singleHint,
+              formHintsByName: hints,
             );
           }
         }
@@ -1430,8 +1445,13 @@ class OcrDetectionEngine {
               groups.add(grp);
             }
           }
-          final names = _splitMultiPokemonNames(groups);
+          final parsed = _splitMultiPokemonNamesWithHints(groups);
+          final names = parsed.names;
+          final hints = parsed.formHintsByName;
           if (names.isNotEmpty) {
+            final singleHint = names.length == 1
+                ? (hints[names.first.toLowerCase()] ?? globalFormHint)
+                : (hints.isEmpty ? globalFormHint : null);
             return OcrParseResult(
               type: ScannerEventType.encounter,
               extractedPokemonName: names.first,
@@ -1442,7 +1462,8 @@ class OcrDetectionEngine {
               isAlpha: isAlpha,
               confidence: 0.92,
               isMultiEncounter: true,
-              formHint: globalFormHint,
+              formHint: singleHint,
+              formHintsByName: hints,
             );
           }
         }
@@ -1778,26 +1799,38 @@ class OcrDetectionEngine {
     return out;
   }
 
-  List<String> _splitMultiPokemonNames(List<String> rawGroups) {
+  ({List<String> names, Map<String, String> formHintsByName})
+      _splitMultiPokemonNamesWithHints(List<String> rawGroups) {
     final out = <String>[];
+    final hints = <String, String>{};
     final seen = <String>{};
     for (final group in rawGroups) {
       final parts = group.split(
         RegExp(r'(?:,|\s+(?:und|and|&)\s+)', caseSensitive: false),
       );
       for (final part in parts) {
+        final hint = _extractFormHint(
+          part,
+          includeAmbiguous: !_ambiguousFormBattleNoisePattern.hasMatch(part),
+        );
         final cleaned = _cleanName(part);
         if (cleaned.isEmpty || _isInvalidCandidate(cleaned)) continue;
         final key = cleaned.toLowerCase();
         if (seen.add(key)) {
           out.add(cleaned);
         }
+        if (hint != null) {
+          hints[key] = hint;
+        }
       }
     }
-    return List.unmodifiable(out);
+    return (
+      names: List.unmodifiable(out),
+      formHintsByName: Map.unmodifiable(hints),
+    );
   }
 
-  String _stripHudLineMetadata(String rawLine) {
+  String _stripHudMetadataRaw(String rawLine) {
     var line = rawLine.trim();
     line = line.replaceAll(RegExp(r'[♂♀✨*]'), ' ');
     line = line.replaceAll(
@@ -1814,6 +1847,6 @@ class OcrDetectionEngine {
       (m) => '${m[1]}${m[2]}${m[3]}',
     );
     line = line.replaceAll(RegExp(r'\b\d+(?:/\d+)?\b'), ' ');
-    return _cleanName(line.replaceAll(RegExp(r'\s+'), ' ').trim());
+    return line.replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 }

@@ -210,5 +210,38 @@ void main() {
       expect(heatBattle!.extractedPokemonName, 'Rotom');
       expect(heatBattle.formHint, isNull);
     });
+
+    test('scopes per-name form hints in multi-encounter dialogue and Zone B HUD', () {
+      final dialogueSingleRegional = engine.parse(
+        'Ein wildes Alola-Vulpix und Mauzi erscheinen!',
+      );
+      expect(dialogueSingleRegional, isNotNull);
+      expect(dialogueSingleRegional!.isMultiEncounter, isTrue);
+      expect(dialogueSingleRegional.extractedPokemonNames, ['Vulpix', 'Mauzi']);
+      expect(dialogueSingleRegional.formHint, isNull);
+      expect(dialogueSingleRegional.formHintsByName['vulpix'], 'alola');
+      expect(dialogueSingleRegional.formHintsByName['mauzi'], isNull);
+
+      final hudMixed = engine.parse(
+        'Alola-Vulpix Lv. 12\nMauzi Lv. 12',
+        role: OcrScanRole.enemyHudFocusOnly,
+      );
+      expect(hudMixed, isNotNull);
+      expect(hudMixed!.extractedPokemonNames, ['Vulpix', 'Mauzi']);
+      expect(hudMixed.formHint, isNull);
+      expect(hudMixed.formHintsByName['vulpix'], 'alola');
+      expect(hudMixed.formHintsByName['mauzi'], isNull);
+
+      final dialogueBothRegional = engine.parse(
+        'Ein wildes Galar-Mauzi und Alola-Vulpix erscheinen!',
+      );
+      expect(dialogueBothRegional, isNotNull);
+      expect(dialogueBothRegional!.isMultiEncounter, isTrue);
+      expect(
+        dialogueBothRegional.formHintsByName,
+        equals({'mauzi': 'galar', 'vulpix': 'alola'}),
+      );
+      expect(dialogueBothRegional.formHint, isNull);
+    });
   });
 }
