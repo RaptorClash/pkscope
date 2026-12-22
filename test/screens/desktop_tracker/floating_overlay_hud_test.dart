@@ -244,5 +244,85 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('Issue #67: shows unmark controls in single & multi-encounter caught states', (tester) async {
+      final userDex = UserDex(
+        id: 'dex_hud_unmark',
+        title: 'Test Dex',
+        region: 'national',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+        caughtIds: const ['4', '88'],
+      );
+      final charmander = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Glumanda',
+        pokemonId: 4,
+        rawText: 'Glumanda',
+        timestamp: DateTime(2026),
+      );
+      bool singleUnmarked = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: FloatingOverlayHud(
+              latestEvent: charmander,
+              activeDex: userDex,
+              onUnmarkCaught: () => singleUnmarked = true,
+            ),
+          ),
+        ),
+      );
+
+      final singleBtn = find.byKey(const Key('btn_hud_unmark_caught'));
+      expect(singleBtn, findsOneWidget);
+      await tester.tap(singleBtn);
+      await tester.pump();
+      expect(singleUnmarked, isTrue);
+
+      final sleima = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Sleima',
+        pokemonId: 88,
+        rawText: 'Sleima\nZubat',
+        timestamp: DateTime(2026),
+      );
+      final zubat = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Zubat',
+        pokemonId: 41,
+        rawText: 'Sleima\nZubat',
+        timestamp: DateTime(2026),
+      );
+      final unmarkedIds = <int>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: FloatingOverlayHud(
+              latestEvent: zubat,
+              focusEvents: [sleima, zubat],
+              activeDex: userDex,
+              onMarkEventCaught: (_) {},
+              onUnmarkEventCaught: (ev) {
+                if (ev.pokemonId != null) unmarkedIds.add(ev.pokemonId!);
+              },
+            ),
+          ),
+        ),
+      );
+
+      final multiBtn = find.byKey(const Key('btn_hud_unmark_caught_88'));
+      expect(multiBtn, findsOneWidget);
+      await tester.tap(multiBtn);
+      await tester.pump();
+      expect(unmarkedIds, [88]);
+      expect(find.byKey(const Key('btn_hud_mark_caught_41')), findsOneWidget);
+    });
   });
 }

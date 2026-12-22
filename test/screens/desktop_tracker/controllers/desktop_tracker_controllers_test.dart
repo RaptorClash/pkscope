@@ -853,4 +853,110 @@ void main() {
       expect(hud.pokemonName, 'Vulpix');
     });
   });
+
+  group('DesktopTrackerDexController.persistUncaughtStatus (Issue #67 TDD)', () {
+    late _MockDexProvider mockDexProvider;
+
+    setUp(() {
+      mockDexProvider = _MockDexProvider();
+      when(() => mockDexProvider.saveUserDexAndSync(any()))
+          .thenAnswer((_) async {});
+    });
+
+    test('removes caught, shiny, and alpha flags for base ID, _normal, and custom-box instances', () async {
+      final dex = UserDex(
+        id: 'dex_unmark_base',
+        title: 'Kanto Dex',
+        region: 'kanto',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: true,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['25', '25_normal', '25__1', '26'],
+        shinyIds: ['25', '25__1', '26'],
+        alphaIds: ['25', '25_normal', '26'],
+      );
+
+      final mutated = await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        dex,
+        25,
+      );
+
+      expect(mutated, isTrue);
+      expect(dex.caughtIds, ['26']);
+      expect(dex.shinyIds, ['26']);
+      expect(dex.alphaIds, ['26']);
+      verify(() => mockDexProvider.saveUserDexAndSync(dex)).called(1);
+    });
+
+    test('removes only the specified form ID without touching base species', () async {
+      final dex = UserDex(
+        id: 'dex_unmark_form',
+        title: 'Nat Dex',
+        region: 'national_overall',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: true,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['37', '37_alola'],
+        shinyIds: ['37', '37_alola'],
+        alphaIds: ['37_alola'],
+      );
+
+      final mutated = await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        dex,
+        37,
+        targetUniqueId: '37_alola',
+      );
+
+      expect(mutated, isTrue);
+      expect(dex.caughtIds, ['37']);
+      expect(dex.shinyIds, ['37']);
+      expect(dex.alphaIds, isEmpty);
+      verify(() => mockDexProvider.saveUserDexAndSync(dex)).called(1);
+    });
+
+    test('falls back to pokemonId when targetUniqueId is empty and skips save when unchanged if requested', () async {
+      final dex = UserDex(
+        id: 'dex_unmark_noop',
+        title: 'Kanto Dex',
+        region: 'kanto',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['4'],
+        shinyIds: [],
+        alphaIds: [],
+      );
+
+      final skipped = await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        dex,
+        25,
+        targetUniqueId: '',
+        skipSaveIfUnchanged: true,
+      );
+      expect(skipped, isFalse);
+      verifyNever(() => mockDexProvider.saveUserDexAndSync(any()));
+
+      final removed = await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        dex,
+        4,
+        targetUniqueId: '',
+      );
+      expect(removed, isTrue);
+      expect(dex.caughtIds, isEmpty);
+      verify(() => mockDexProvider.saveUserDexAndSync(dex)).called(1);
+    });
+  });
 }

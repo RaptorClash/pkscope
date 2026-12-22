@@ -782,5 +782,188 @@ void main() {
         expect(find.text('Tracker paused'), findsOneWidget);
       },
     );
+
+    testWidgets('Issue #67: shows Austragen button in single & multi caught states and unmarks cleanly on 320px width', (tester) async {
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      final caughtDex = UserDex(
+        id: 'dex_dock_unmark',
+        title: 'Kanto Dex',
+        region: 'kanto',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['25', '88'],
+        shinyIds: ['25'],
+        alphaIds: ['25'],
+      );
+      final pikachu = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Pikachu',
+        pokemonId: 25,
+        rawText: 'Pikachu',
+        timestamp: DateTime(2026),
+      );
+      final sleima = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Sleima',
+        pokemonId: 88,
+        rawText: 'Sleima',
+        timestamp: DateTime(2026),
+      );
+      final zubat = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Zubat',
+        pokemonId: 41,
+        rawText: 'Zubat',
+        timestamp: DateTime(2026),
+      );
+
+      bool singleUnmarked = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            bottomNavigationBar: PersistentTrackerDock(
+              latestEvent: pikachu,
+              activeDex: caughtDex,
+              isScanningActive: true,
+              onOpenHud: () {},
+              onOpenSetup: () {},
+              onTogglePause: () {},
+              onUnmarkCaught: () => singleUnmarked = true,
+            ),
+          ),
+        ),
+      );
+
+      final singleBtn = find.byKey(const Key('btn_dock_unmark_caught'));
+      expect(singleBtn, findsOneWidget);
+      await tester.tap(singleBtn);
+      await tester.pump();
+      expect(singleUnmarked, isTrue);
+
+      // Multi-encounter caught chip
+      final unmarkedMulti = <int>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            bottomNavigationBar: PersistentTrackerDock(
+              latestEvent: sleima,
+              focusEvents: [sleima, zubat],
+              activeDex: caughtDex,
+              isScanningActive: true,
+              onOpenHud: () {},
+              onOpenSetup: () {},
+              onTogglePause: () {},
+              onUnmarkEventCaught: (ev) {
+                if (ev.pokemonId != null) unmarkedMulti.add(ev.pokemonId!);
+              },
+            ),
+          ),
+        ),
+      );
+      final multiBtn = find.byKey(const Key('btn_dock_unmark_caught_88'));
+      expect(multiBtn, findsOneWidget);
+      await tester.tap(multiBtn);
+      await tester.pump();
+      expect(unmarkedMulti, [88]);
+
+      // Narrow 320x480 viewport must not overflow
+      tester.view.physicalSize = const Size(320, 480);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            bottomNavigationBar: PersistentTrackerDock(
+              latestEvent: sleima,
+              focusEvents: [sleima, zubat],
+              activeDex: caughtDex,
+              isScanningActive: true,
+              onOpenHud: () {},
+              onOpenSetup: () {},
+              onTogglePause: () {},
+              onUnmarkEventCaught: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Issue #67: PersistentTrackerDockHost unmarks caught/shiny/alpha in background mode', (tester) async {
+      TrackerPlatformHelper.debugIsDesktopOverride = () => true;
+      addTearDown(TrackerPlatformHelper.resetDebugOverrides);
+      addTearDown(() async {
+        await DesktopTrackerService.instance.stopTracking();
+      });
+
+      final bgDex = UserDex(
+        id: 'dex_bg_unmark',
+        title: 'BG Dex',
+        region: 'kanto',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['25'],
+        shinyIds: ['25'],
+        alphaIds: ['25'],
+      );
+      final mockDexProvider = _MockDexProvider();
+      when(() => mockDexProvider.userDexes).thenReturn([bgDex]);
+      when(() => mockDexProvider.allPokemon).thenReturn(<Pokemon>[]);
+      when(() => mockDexProvider.getCaughtCount(bgDex)).thenReturn(1);
+      when(() => mockDexProvider.saveUserDexAndSync(bgDex))
+          .thenAnswer((_) async {});
+
+      final coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries(const []),
+        settings: ScannerSettings.defaults(),
+      );
+      addTearDown(coordinator.dispose);
+      DesktopTrackerService.instance.startTracking(
+        coordinator: coordinator,
+        dexId: bgDex.id,
+      );
+      DesktopTrackerService.instance.latestEventNotifier.value = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Pikachu',
+        pokemonId: 25,
+        rawText: 'Pikachu',
+        timestamp: DateTime(2026),
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<DexProvider>.value(
+          value: mockDexProvider,
+          child: MaterialApp(
+            home: Scaffold(
+              bottomNavigationBar: PersistentTrackerDockHost(
+                onOpenSetup: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('btn_dock_unmark_caught')));
+      await tester.pumpAndSettle();
+
+      expect(bgDex.caughtIds, isEmpty);
+      expect(bgDex.shinyIds, isEmpty);
+      expect(bgDex.alphaIds, isEmpty);
+      verify(() => mockDexProvider.saveUserDexAndSync(bgDex)).called(1);
+    });
   });
 }

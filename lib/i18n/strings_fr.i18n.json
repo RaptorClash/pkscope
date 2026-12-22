@@ -2693,5 +2693,10 @@
   "scanner_visual_form_auto": "Automatique (zone ennemie)",
   "scanner_visual_form_custom": "Espace personnel",
   "scanner_visual_form_off": "De (texte & Dex uniquement)",
-  "scanner_mob_visual_form_toggle": "Détection visuelle des formes et des couleurs (expérimentale)"
+  "scanner_mob_visual_form_toggle": "Détection visuelle des formes et des couleurs (expérimentale)",
+  "scanner_dock_remove_caught": "- Retirer",
+  "scanner_focus_remove_from_dex": "Retirer de « {title} »",
+  "scanner_focus_remove_short": "Retirer",
+  "scanner_hud_remove_tooltip": "Retirer du Dex cible",
+  "scanner_mob_remove_from_dex": "Retirer du Dex"
 }

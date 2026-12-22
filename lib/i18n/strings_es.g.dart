@@ -2701,6 +2701,11 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_visual_form_custom => 'Área propia';
 	@override String get scanner_visual_form_off => 'De (solo texto y Dex)';
 	@override String get scanner_mob_visual_form_toggle => 'Detección visual de forma y color (experimental)';
+	@override String get scanner_dock_remove_caught => '- Quitar';
+	@override String get scanner_focus_remove_from_dex => 'Quitar de "{title}"';
+	@override String get scanner_focus_remove_short => 'Quitar';
+	@override String get scanner_hud_remove_tooltip => 'Quitar de la Dex objetivo';
+	@override String get scanner_mob_remove_from_dex => 'Quitar de la Dex';
 }
 
 // Path: cli_api
@@ -5443,6 +5448,11 @@ extension on TranslationsEs {
 			'scanner_visual_form_custom' => 'Área propia',
 			'scanner_visual_form_off' => 'De (solo texto y Dex)',
 			'scanner_mob_visual_form_toggle' => 'Detección visual de forma y color (experimental)',
+			'scanner_dock_remove_caught' => '- Quitar',
+			'scanner_focus_remove_from_dex' => 'Quitar de "{title}"',
+			'scanner_focus_remove_short' => 'Quitar',
+			'scanner_hud_remove_tooltip' => 'Quitar de la Dex objetivo',
+			'scanner_mob_remove_from_dex' => 'Quitar de la Dex',
 			_ => null,
 		};
 	}

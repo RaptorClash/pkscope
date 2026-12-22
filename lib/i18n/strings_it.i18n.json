@@ -2693,5 +2693,10 @@
   "scanner_visual_form_auto": "Automatico (area nemica)",
   "scanner_visual_form_custom": "Area propria",
   "scanner_visual_form_off": "Da (solo testo & Dex)",
-  "scanner_mob_visual_form_toggle": "Rilevamento visivo dei colori delle forme (sperimentale)"
+  "scanner_mob_visual_form_toggle": "Rilevamento visivo dei colori delle forme (sperimentale)",
+  "scanner_dock_remove_caught": "- Rimuovi",
+  "scanner_focus_remove_from_dex": "Rimuovi da \"{title}\"",
+  "scanner_focus_remove_short": "Rimuovi",
+  "scanner_hud_remove_tooltip": "Rimuovi dal Dex obiettivo",
+  "scanner_mob_remove_from_dex": "Rimuovi dal Dex"
 }

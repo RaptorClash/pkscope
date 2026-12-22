@@ -282,6 +282,14 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           );
         }
       },
+      onUnmarkCaught: (ev) async {
+        if (ev.pokemonId != null) {
+          await _unmarkPokemonCaughtInDex(
+            ev.pokemonId!,
+            formName: ev.formName,
+          );
+        }
+      },
     );
 
     widget.coordinator.configureFormContext(
@@ -1028,6 +1036,29 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
             targetUniqueId: targetId,
             isShiny: ev.isShiny,
             isAlpha: ev.isAlpha,
+          );
+        },
+        onUnmarkCaught: (ev) async {
+          if (dexProv == null || ev.pokemonId == null) return;
+          final targetDex = DesktopTrackerDexController.resolveTargetDex(
+            dexProv,
+            service.activeDexId ?? fallbackDexId,
+          );
+          if (targetDex == null) return;
+          final poke = dexProv.allPokemon
+              .where((p) => p.id == ev.pokemonId)
+              .firstOrNull;
+          final targetId = DesktopTrackerDexController.resolveTargetUniqueId(
+            targetDex: targetDex,
+            pokemon: poke,
+            pokemonId: ev.pokemonId!,
+            formName: ev.formName,
+          );
+          await DesktopTrackerDexController.persistUncaughtStatus(
+            dexProv,
+            targetDex,
+            ev.pokemonId!,
+            targetUniqueId: targetId,
           );
         },
         onBackgroundAutoCatch: autoMark
@@ -1804,6 +1835,44 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     }
   }
 
+  Future<void> _unmarkPokemonCaughtInDex(
+    int pokemonId, {
+    String? formName,
+  }) async {
+    if (!mounted) return;
+    final dexProvider = Provider.of<DexProvider>(context, listen: false);
+    final targetDex = _getActiveDex(dexProvider);
+    if (targetDex == null) return;
+    final poke = _lookupPokemon(pokemonId, dexProvider: dexProvider);
+    final targetUniqueId = DesktopTrackerDexController.resolveTargetUniqueId(
+      targetDex: targetDex,
+      pokemon: poke,
+      pokemonId: pokemonId,
+      formName: formName,
+    );
+
+    await DesktopTrackerDexController.persistUncaughtStatus(
+      dexProvider,
+      targetDex,
+      pokemonId,
+      targetUniqueId: targetUniqueId,
+      onLocalStateUpdated: () {
+        if (mounted) {
+          setState(() {});
+        }
+      },
+    );
+
+    if (mounted) {
+      setState(() {});
+      _refreshEvolutionStatusFor(
+        _events.isNotEmpty ? _events.first : null,
+        targetDex,
+        dexProvider,
+      );
+    }
+  }
+
   UserDex? _getActiveDex(DexProvider dexProvider) {
     final resolved =
         DesktopTrackerDexController.resolveTargetDex(dexProvider, _selectedDexId);
@@ -2112,6 +2181,11 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           isAlpha: ev.isAlpha,
         );
       },
+      onUnmarkCaught: (id) => _unmarkPokemonCaughtInDex(id),
+      onUnmarkEventCaught: (ev) async {
+        if (ev.pokemonId == null) return;
+        await _unmarkPokemonCaughtInDex(ev.pokemonId!, formName: ev.formName);
+      },
     );
     if (!_isCameraSourceSelected) {
       return isWide ? feedCard : SizedBox(height: 360, child: feedCard);
@@ -2228,6 +2302,11 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           isShiny: ev.isShiny,
           isAlpha: ev.isAlpha,
         );
+      },
+      onUnmarkCaught: (id) => _unmarkPokemonCaughtInDex(id),
+      onUnmarkEventCaught: (ev) async {
+        if (ev.pokemonId == null) return;
+        await _unmarkPokemonCaughtInDex(ev.pokemonId!, formName: ev.formName);
       },
       onSelectForm: _selectEventForm,
       onSelectAlternative: ({required pokemonId, required pokemonName}) =>
@@ -2503,6 +2582,22 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                         formName: ev.formName,
                         isShiny: ev.isShiny,
                         isAlpha: ev.isAlpha,
+                      );
+                    }
+                  },
+                  onUnmarkCaught: () {
+                    if (latestEvent?.pokemonId != null) {
+                      _unmarkPokemonCaughtInDex(
+                        latestEvent!.pokemonId!,
+                        formName: latestEvent.formName,
+                      );
+                    }
+                  },
+                  onUnmarkEventCaught: (ev) {
+                    if (ev.pokemonId != null) {
+                      _unmarkPokemonCaughtInDex(
+                        ev.pokemonId!,
+                        formName: ev.formName,
                       );
                     }
                   },

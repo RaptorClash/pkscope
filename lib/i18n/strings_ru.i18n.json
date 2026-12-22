@@ -2693,5 +2693,10 @@
   "scanner_visual_form_auto": "Автоматически (область противника)",
   "scanner_visual_form_custom": "Собственная область",
   "scanner_visual_form_off": "Выключено (только текст и Dex)",
-  "scanner_mob_visual_form_toggle": "Визуальное распознавание цвета формы (экспериментально)"
+  "scanner_mob_visual_form_toggle": "Визуальное распознавание цвета формы (экспериментально)",
+  "scanner_dock_remove_caught": "- Убрать",
+  "scanner_focus_remove_from_dex": "Убрать из «{title}»",
+  "scanner_focus_remove_short": "Убрать",
+  "scanner_hud_remove_tooltip": "Убрать из целевого декса",
+  "scanner_mob_remove_from_dex": "Убрать из декса"
 }

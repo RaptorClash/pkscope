@@ -2701,6 +2701,11 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get scanner_visual_form_custom => '個人區域';
 	@override String get scanner_visual_form_off => '關閉（僅文字和Dex）';
 	@override String get scanner_mob_visual_form_toggle => '視覺形態顏色識別（實驗性）';
+	@override String get scanner_dock_remove_caught => '- 移除';
+	@override String get scanner_focus_remove_from_dex => '從「{title}」中移除';
+	@override String get scanner_focus_remove_short => '移除';
+	@override String get scanner_hud_remove_tooltip => '從目標圖鑑中移除';
+	@override String get scanner_mob_remove_from_dex => '從圖鑑中移除';
 }
 
 // Path: cli_api
@@ -5443,6 +5448,11 @@ extension on TranslationsZhHant {
 			'scanner_visual_form_custom' => '個人區域',
 			'scanner_visual_form_off' => '關閉（僅文字和Dex）',
 			'scanner_mob_visual_form_toggle' => '視覺形態顏色識別（實驗性）',
+			'scanner_dock_remove_caught' => '- 移除',
+			'scanner_focus_remove_from_dex' => '從「{title}」中移除',
+			'scanner_focus_remove_short' => '移除',
+			'scanner_hud_remove_tooltip' => '從目標圖鑑中移除',
+			'scanner_mob_remove_from_dex' => '從圖鑑中移除',
 			_ => null,
 		};
 	}

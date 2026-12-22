@@ -296,6 +296,83 @@ class DesktopTrackerDexController {
     return mutated;
   }
 
+  /// Removes caught, shiny, and alpha flags for [targetUniqueId] (or [pokemonId])
+  /// from [targetDex], including matching `_normal` (for base IDs) and custom-box
+  /// instances (`<idStr>__*`). Returns `true` if [targetDex] was mutated.
+  static Future<bool> persistUncaughtStatus(
+    DexProvider dexProvider,
+    UserDex targetDex,
+    int pokemonId, {
+    String? targetUniqueId,
+    bool skipSaveIfUnchanged = false,
+    void Function()? onLocalStateUpdated,
+  }) async {
+    final idStr = (targetUniqueId != null && targetUniqueId.isNotEmpty)
+        ? targetUniqueId
+        : pokemonId.toString();
+    final isBaseId = !idStr.contains('_');
+    final instancePrefix = '${idStr}__';
+    final normalAlias = isBaseId ? '${idStr}_normal' : null;
+
+    bool matches(String id) =>
+        id == idStr ||
+        id.startsWith(instancePrefix) ||
+        (normalAlias != null && id == normalAlias);
+
+    final matchedIds = <String>{
+      ...targetDex.caughtIds.where(matches),
+      ...targetDex.shinyIds.where(matches),
+      ...targetDex.alphaIds.where(matches),
+    };
+
+    var mutated = false;
+    final removedFlags = <String, ({bool hadShiny, bool hadAlpha})>{};
+    for (final id in matchedIds) {
+      final hadShiny = targetDex.shinyIds.contains(id);
+      final hadAlpha = targetDex.alphaIds.contains(id);
+      final removedCaught = targetDex.caughtIds.remove(id);
+      final removedShiny = targetDex.shinyIds.remove(id);
+      final removedAlpha = targetDex.alphaIds.remove(id);
+      if (removedCaught || removedShiny || removedAlpha) {
+        mutated = true;
+      }
+      removedFlags[id] = (hadShiny: hadShiny, hadAlpha: hadAlpha);
+    }
+
+    if (skipSaveIfUnchanged && !mutated) return false;
+    if (mutated) {
+      onLocalStateUpdated?.call();
+    }
+
+    if (matchedIds.isEmpty) {
+      try {
+        await DatabaseService.instance.savePokemonStatus(
+          targetDex.id,
+          idStr,
+          isCaught: false,
+        );
+      } catch (_) {
+        // DatabaseService might be mocked or in memory in tests.
+      }
+    } else {
+      for (final entry in removedFlags.entries) {
+        try {
+          await DatabaseService.instance.savePokemonStatus(
+            targetDex.id,
+            entry.key,
+            isCaught: false,
+            isShiny: entry.value.hadShiny ? false : null,
+            isAlpha: entry.value.hadAlpha ? false : null,
+          );
+        } catch (_) {
+          // DatabaseService might be mocked or in memory in tests.
+        }
+      }
+    }
+    await dexProvider.saveUserDexAndSync(targetDex);
+    return mutated;
+  }
+
   /// Checks whether [events] has another caught entry for [targetId] (or [pokemonId])
   /// outside [excludeIndex] (optionally requiring shiny/alpha).
   static bool hasOtherCaughtEvent(

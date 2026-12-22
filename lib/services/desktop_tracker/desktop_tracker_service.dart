@@ -46,6 +46,7 @@ class DesktopTrackerService {
   bool Function(int pokemonId)? _isCaughtChecker;
   bool Function(ScannerEvent event)? _isEventCaughtChecker;
   Future<void> Function(ScannerEvent event)? _onHudMarkCaughtCallback;
+  Future<void> Function(ScannerEvent event)? _onHudUnmarkCaughtCallback;
   Future<void> Function(ScannerEvent event)? _onBackgroundAutoCatchCallback;
   Future<void> Function()? _backgroundCleanupCallback;
   final List<ScannerEvent> _recentEvents = [];
@@ -133,6 +134,7 @@ class DesktopTrackerService {
     bool Function(int pokemonId)? isCaughtChecker,
     bool Function(ScannerEvent event)? isEventCaughtChecker,
     Future<void> Function(ScannerEvent event)? onMarkCaught,
+    Future<void> Function(ScannerEvent event)? onUnmarkCaught,
   }) {
     _nativeBridge = bridge;
     if (isCaughtChecker != null) {
@@ -144,6 +146,9 @@ class DesktopTrackerService {
     if (onMarkCaught != null) {
       _onHudMarkCaughtCallback = onMarkCaught;
     }
+    if (onUnmarkCaught != null) {
+      _onHudUnmarkCaughtCallback = onUnmarkCaught;
+    }
     if (bridge != null) {
       bridge.onHudAction = _handleNativeHudAction;
     }
@@ -153,6 +158,7 @@ class DesktopTrackerService {
     bool Function(int pokemonId)? isCaughtChecker,
     bool Function(ScannerEvent event)? isEventCaughtChecker,
     Future<void> Function(ScannerEvent event)? onMarkCaught,
+    Future<void> Function(ScannerEvent event)? onUnmarkCaught,
     Future<void> Function(ScannerEvent event)? onBackgroundAutoCatch,
   }) {
     if (isCaughtChecker != null) {
@@ -163,6 +169,9 @@ class DesktopTrackerService {
     }
     if (onMarkCaught != null) {
       _onHudMarkCaughtCallback = onMarkCaught;
+    }
+    if (onUnmarkCaught != null) {
+      _onHudUnmarkCaughtCallback = onUnmarkCaught;
     }
     _onBackgroundAutoCatchCallback = onBackgroundAutoCatch;
     _syncNativeHudIfVisible();
@@ -206,6 +215,8 @@ class DesktopTrackerService {
 
   bool get hasMarkCaughtHandler => _onHudMarkCaughtCallback != null;
 
+  bool get hasUnmarkCaughtHandler => _onHudUnmarkCaughtCallback != null;
+
   Future<void> markLatestEventCaught() async {
     final ev = latestEventNotifier.value;
     if (ev != null) {
@@ -216,6 +227,20 @@ class DesktopTrackerService {
   Future<void> markEventCaught(ScannerEvent event) async {
     if (_onHudMarkCaughtCallback != null) {
       await _onHudMarkCaughtCallback!(event);
+      _syncNativeHudIfVisible();
+    }
+  }
+
+  Future<void> unmarkLatestEventCaught() async {
+    final ev = latestEventNotifier.value;
+    if (ev != null) {
+      await unmarkEventCaught(ev);
+    }
+  }
+
+  Future<void> unmarkEventCaught(ScannerEvent event) async {
+    if (_onHudUnmarkCaughtCallback != null) {
+      await _onHudUnmarkCaughtCallback!(event);
       _syncNativeHudIfVisible();
     }
   }
@@ -549,6 +574,7 @@ class DesktopTrackerService {
     _isCaughtChecker = null;
     _isEventCaughtChecker = null;
     _onHudMarkCaughtCallback = null;
+    _onHudUnmarkCaughtCallback = null;
     _onBackgroundAutoCatchCallback = null;
     _eventSubscription = null;
     _focusSubscription = null;

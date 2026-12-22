@@ -24,6 +24,8 @@ class DesktopEventFeedCard extends StatelessWidget {
     required bool isAlpha,
   }) onMarkCaught;
   final Future<void> Function(ScannerEvent event)? onMarkEventCaught;
+  final Future<void> Function(int pokemonId)? onUnmarkCaught;
+  final Future<void> Function(ScannerEvent event)? onUnmarkEventCaught;
 
   const DesktopEventFeedCard({
     super.key,
@@ -36,6 +38,8 @@ class DesktopEventFeedCard extends StatelessWidget {
     required this.onMarkCaught,
     this.pokemonLookup,
     this.onMarkEventCaught,
+    this.onUnmarkCaught,
+    this.onUnmarkEventCaught,
   });
 
   @override
@@ -316,14 +320,41 @@ class DesktopEventFeedCard extends StatelessWidget {
               ),
               if (id != null)
                 isCaught
-                    ? const Text(
-                        '✓ Im Dex',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: Colors.green,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      )
+                    ? ((onUnmarkEventCaught != null || onUnmarkCaught != null)
+                        ? TextButton(
+                            key: Key('btn_unmark_event_$index'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.redAccent,
+                              minimumSize: Size.zero,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            onPressed: () {
+                              if (onUnmarkEventCaught != null) {
+                                onUnmarkEventCaught!(ev);
+                              } else {
+                                onUnmarkCaught!(id);
+                              }
+                            },
+                            child: Text(
+                              t.scanner_dock_remove_caught,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          )
+                        : const Text(
+                            '✓ Im Dex',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: Colors.green,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ))
                     : TextButton(
                         style: TextButton.styleFrom(
                           minimumSize: Size.zero,

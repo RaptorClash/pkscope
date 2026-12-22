@@ -2693,5 +2693,10 @@
   "scanner_visual_form_auto": "Automatisch (Gegner-Bereich)",
   "scanner_visual_form_custom": "Eigener Bereich",
   "scanner_visual_form_off": "Aus (nur Text & Dex)",
-  "scanner_mob_visual_form_toggle": "Visuelle Form-Farberkennung (experimentell)"
+  "scanner_mob_visual_form_toggle": "Visuelle Form-Farberkennung (experimentell)",
+  "scanner_dock_remove_caught": "- Austragen",
+  "scanner_focus_remove_from_dex": "Aus \"{title}\" austragen",
+  "scanner_focus_remove_short": "Austragen",
+  "scanner_hud_remove_tooltip": "Aus Ziel-Dex austragen",
+  "scanner_mob_remove_from_dex": "Aus Dex austragen"
 }

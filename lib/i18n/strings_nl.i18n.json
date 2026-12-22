@@ -2693,5 +2693,10 @@
   "scanner_visual_form_auto": "Automatisch (tegenstandergebied)",
   "scanner_visual_form_custom": "Eigen gebied",
   "scanner_visual_form_off": "Uit (alleen tekst & Dex)",
-  "scanner_mob_visual_form_toggle": "Visuele vorm-kleurherkenning (experimenteel)"
+  "scanner_mob_visual_form_toggle": "Visuele vorm-kleurherkenning (experimenteel)",
+  "scanner_dock_remove_caught": "- Verwijderen",
+  "scanner_focus_remove_from_dex": "Verwijderen uit \"{title}\"",
+  "scanner_focus_remove_short": "Verwijderen",
+  "scanner_hud_remove_tooltip": "Verwijderen uit doel-Dex",
+  "scanner_mob_remove_from_dex": "Verwijderen uit Dex"
 }

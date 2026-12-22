@@ -2701,6 +2701,11 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_visual_form_custom => '自分のエリア';
 	@override String get scanner_visual_form_off => 'オフ（テキスト＆図鑑のみ）';
 	@override String get scanner_mob_visual_form_toggle => '視覚的な形状色認識（実験的）';
+	@override String get scanner_dock_remove_caught => '- 解除';
+	@override String get scanner_focus_remove_from_dex => '「{title}」から解除';
+	@override String get scanner_focus_remove_short => '解除';
+	@override String get scanner_hud_remove_tooltip => '対象図鑑から解除';
+	@override String get scanner_mob_remove_from_dex => '図鑑から解除';
 }
 
 // Path: cli_api
@@ -5443,6 +5448,11 @@ extension on TranslationsJa {
 			'scanner_visual_form_custom' => '自分のエリア',
 			'scanner_visual_form_off' => 'オフ（テキスト＆図鑑のみ）',
 			'scanner_mob_visual_form_toggle' => '視覚的な形状色認識（実験的）',
+			'scanner_dock_remove_caught' => '- 解除',
+			'scanner_focus_remove_from_dex' => '「{title}」から解除',
+			'scanner_focus_remove_short' => '解除',
+			'scanner_hud_remove_tooltip' => '対象図鑑から解除',
+			'scanner_mob_remove_from_dex' => '図鑑から解除',
 			_ => null,
 		};
 	}

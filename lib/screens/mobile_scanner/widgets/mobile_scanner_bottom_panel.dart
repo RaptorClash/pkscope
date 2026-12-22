@@ -108,6 +108,7 @@ class MobileCompactFocusPill extends StatelessWidget {
   final bool isCaught;
   final EvolutionCheckStatus? evolutionStatus;
   final VoidCallback? onMarkCaught;
+  final VoidCallback? onUnmarkCaught;
   final Pokemon? pokemon;
   final Future<void> Function(
     ScannerEvent event,
@@ -121,6 +122,7 @@ class MobileCompactFocusPill extends StatelessWidget {
     required this.isCaught,
     required this.evolutionStatus,
     this.onMarkCaught,
+    this.onUnmarkCaught,
     this.pokemon,
     this.onSelectForm,
   });
@@ -264,7 +266,23 @@ class MobileCompactFocusPill extends StatelessWidget {
                 ],
               ),
             ),
-            if (pid != null && onMarkCaught != null)
+            if (pid != null && isCaught && onUnmarkCaught != null)
+              TextButton(
+                key: const Key('btn_mobile_pill_unmark_caught'),
+                onPressed: onUnmarkCaught,
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  foregroundColor: Colors.redAccent,
+                ),
+                child: Text(
+                  t.scanner_dock_remove_caught,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              )
+            else if (pid != null && onMarkCaught != null)
               TextButton(
                 onPressed: onMarkCaught,
                 style: TextButton.styleFrom(

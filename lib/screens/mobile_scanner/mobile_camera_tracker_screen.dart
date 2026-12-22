@@ -557,6 +557,38 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     }
   }
 
+  Future<void> _unmarkPokemonCaughtInDex(
+    int pokemonId, {
+    String? formName,
+  }) async {
+    final dexProv = Provider.of<DexProvider>(context, listen: false);
+    final targetDex = _getActiveDex(dexProv);
+    if (targetDex == null) return;
+    final poke = _lookupPokemon(pokemonId, dexProv: dexProv);
+    final targetUniqueId = DesktopTrackerDexController.resolveTargetUniqueId(
+      targetDex: targetDex,
+      pokemon: poke,
+      pokemonId: pokemonId,
+      formName: formName,
+    );
+
+    await DesktopTrackerDexController.persistUncaughtStatus(
+      dexProv,
+      targetDex,
+      pokemonId,
+      targetUniqueId: targetUniqueId,
+      onLocalStateUpdated: () {
+        if (mounted) {
+          setState(() {});
+        }
+      },
+    );
+
+    if (!mounted) return;
+    setState(() {});
+    _refreshEvolutionFor(_events.isNotEmpty ? _events.first : null);
+  }
+
   Future<void> _importAndScanPhoto() async {
     final frame = await CameraImageConverter.pickAndDecodePhotoFrame(
       overridePicker: widget.photoFramePicker,
@@ -1153,6 +1185,14 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
                               ),
                             )
                         : null,
+                    onUnmarkCaught: focusEvent.pokemonId != null
+                        ? () => unawaited(
+                              _unmarkPokemonCaughtInDex(
+                                focusEvent.pokemonId!,
+                                formName: focusEvent.formName,
+                              ),
+                            )
+                        : null,
                   ),
                 ),
             ],
@@ -1278,6 +1318,15 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
                       isAlpha: ev.isAlpha,
                     );
                   },
+                  onUnmarkCaught: (pid) =>
+                      unawaited(_unmarkPokemonCaughtInDex(pid)),
+                  onUnmarkEventCaught: (ev) async {
+                    if (ev.pokemonId == null) return;
+                    await _unmarkPokemonCaughtInDex(
+                      ev.pokemonId!,
+                      formName: ev.formName,
+                    );
+                  },
                 ),
                 MobileZonesCameraTab(
                   zonesConfig: MobileZonesEditConfig(
@@ -1368,6 +1417,16 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
                       formName: ev.formName,
                       isShiny: ev.isShiny,
                       isAlpha: ev.isAlpha,
+                    );
+                  },
+                  isEventCaught: _isEventCaughtInActiveDex,
+                  onUnmarkCaught: (pid) =>
+                      unawaited(_unmarkPokemonCaughtInDex(pid)),
+                  onUnmarkEventCaught: (ev) async {
+                    if (ev.pokemonId == null) return;
+                    await _unmarkPokemonCaughtInDex(
+                      ev.pokemonId!,
+                      formName: ev.formName,
                     );
                   },
                 ),
