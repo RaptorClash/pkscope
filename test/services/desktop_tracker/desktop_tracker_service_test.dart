@@ -487,6 +487,55 @@ void main() {
       expect(service.latestEventNotifier.value?.pokemonId, 41);
       expect(service.buildNativeHudState().pokemonId, 41);
     });
+
+    test('buildNativeHudState forwards isInactive and applyExternalFocus updates & clears focus cleanly', () async {
+      final fakeBridge = _FakeBridge();
+      service.configureNativeHudBridge(bridge: fakeBridge);
+      final now = DateTime.now();
+
+      final events = [
+        ScannerEvent(
+          type: ScannerEventType.encounter,
+          pokemonId: 227,
+          matchedName: 'Panzaeron',
+          rawText: 'lua_tracker:rotation',
+          isInactive: true,
+          timestamp: now,
+        ),
+        ScannerEvent(
+          type: ScannerEventType.encounter,
+          pokemonId: 523,
+          matchedName: 'Zebritz',
+          rawText: 'lua_tracker:rotation',
+          isInactive: false,
+          timestamp: now,
+        ),
+        ScannerEvent(
+          type: ScannerEventType.encounter,
+          pokemonId: 114,
+          matchedName: 'Tangela',
+          rawText: 'lua_tracker:rotation',
+          isInactive: false,
+          timestamp: now,
+        ),
+      ];
+
+      service.applyExternalFocus(events: events);
+
+      expect(service.activeFocusEventsNotifier.value, hasLength(3));
+      expect(service.latestEventNotifier.value?.pokemonId, 523);
+
+      final hudState = service.buildNativeHudState();
+      expect(hudState.focusEntries, hasLength(3));
+      expect(hudState.focusEntries[0].isInactive, isTrue);
+      expect(hudState.focusEntries[1].isInactive, isFalse);
+      expect(hudState.focusEntries[2].isInactive, isFalse);
+
+      // Clear focus with empty list
+      service.applyExternalFocus(events: const []);
+      expect(service.activeFocusEventsNotifier.value, isEmpty);
+      expect(service.latestEventNotifier.value, isNull);
+    });
   });
 }
 

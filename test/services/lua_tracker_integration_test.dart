@@ -202,6 +202,10 @@ class _LuaTestApiBackend implements LocalApiBackend {
 
   @override
   Future<Map<String, dynamic>> stopTracker() async => {'running': false};
+
+  @override
+  Future<Map<String, dynamic>> pushTrackerFocus(Map<String, dynamic> body) async =>
+      {'ok': true, 'count': (body['enemies'] as List? ?? const []).length};
 }
 
 void main() {
@@ -260,6 +264,14 @@ void main() {
       expect(content, contains('/api/shiny/inc'));
       expect(content, contains('/api/shiny/phase'));
       expect(content, contains('/api/dex/mark'));
+      expect(content, contains('/api/tracker/focus'));
+      expect(content, contains('PUSH_FOCUS'));
+      expect(content, contains('readGen5Enemies'));
+      expect(content, contains('enemyStride'));
+      expect(content, contains('seenBattlePids'));
+      expect(content, contains('JSON_ARRAY_MT'));
+      expect(content, contains('jsonArray(focusPayload)'));
+      expect(content, contains('step = #newlySeen'));
     });
 
     test('docs/LUA_TRACKER_GUIDE.md exists and documents emulators, Gen 1-5, auth & Gen 6+ OCR', () {

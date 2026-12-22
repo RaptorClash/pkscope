@@ -8,6 +8,7 @@ import '../../providers/shiny_hunt_provider.dart';
 import '../../utils/dex_logic_helper.dart';
 import '../desktop_tracker/desktop_tracker_service.dart';
 import '../desktop_tracker/window_detector.dart';
+import '../scanner_core/models/scanner_event.dart';
 import 'local_api_server.dart';
 
 /// Connects [LocalApiServer] to live Flutter providers and broadcasts GUI changes
@@ -573,5 +574,74 @@ class ProviderLocalApiBackend implements LocalApiBackend {
   Future<Map<String, dynamic>> stopTracker() async {
     await DesktopTrackerService.instance.stopTracking();
     return {'running': false};
+  }
+
+  @override
+  Future<Map<String, dynamic>> pushTrackerFocus(Map<String, dynamic> body) async {
+    await dexProvider.initialized;
+    final rawEnemies = body['enemies'] as List? ?? const [];
+    final battleType = body['battleType']?.toString().trim().isNotEmpty == true
+        ? body['battleType'].toString().trim()
+        : 'single';
+    final rawInstanceId = body['instanceId']?.toString().trim();
+    final instanceId =
+        (rawInstanceId != null && rawInstanceId.isNotEmpty) ? rawInstanceId : null;
+    int? instanceIndex;
+    if (instanceId != null) {
+      final match = RegExp(r'(\d+)').firstMatch(instanceId);
+      final parsed = match != null ? int.tryParse(match.group(1)!) : null;
+      if (parsed != null && parsed > 0) {
+        instanceIndex = parsed;
+      }
+    }
+    final lang = settingsProvider.effectivePokemonLanguage;
+    final pokemonById = <int, Pokemon>{
+      for (final p in dexProvider.allPokemon) p.id: p,
+    };
+    final now = DateTime.now();
+    final events = <ScannerEvent>[];
+    final echoed = <Map<String, dynamic>>[];
+
+    for (final item in rawEnemies.take(5)) {
+      if (item is! Map) continue;
+      final pid = item['pokemonId'];
+      if (pid is! int || pid <= 0) continue;
+      final isShiny = item['shiny'] == true;
+      final isInactive = item['inactive'] == true;
+      final pokemon = pokemonById[pid];
+      final name = pokemon != null ? pokemon.getName(lang) : '#$pid';
+
+      events.add(
+        ScannerEvent(
+          type: ScannerEventType.encounter,
+          pokemonId: pid,
+          matchedName: name,
+          rawText: instanceId != null
+              ? 'lua_tracker:$battleType:$instanceId'
+              : 'lua_tracker:$battleType',
+          isShiny: isShiny,
+          isInactive: isInactive,
+          instanceIndex: instanceIndex,
+          confidence: 1.0,
+          timestamp: now,
+          languageCode: lang,
+        ),
+      );
+      echoed.add({
+        'pokemonId': pid,
+        'pokemonName': name,
+        'shiny': isShiny,
+        'inactive': isInactive,
+      });
+    }
+
+    DesktopTrackerService.instance.applyExternalFocus(events: events);
+    return {
+      'ok': true,
+      'count': events.length,
+      'battleType': battleType,
+      'instanceId': ?instanceId,
+      'enemies': echoed,
+    };
   }
 }

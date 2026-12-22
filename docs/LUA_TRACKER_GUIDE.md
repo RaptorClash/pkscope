@@ -25,7 +25,7 @@ PKScope includes a language-independent Lua RAM tracker (`tool/pkscope_tracker.l
 | **Gen 2** | GBC | Gold, Silver, Crystal (`POKEMON_GLD/SLV`, `PM_CRYSTAL`) | Header title + DV Shiny check |
 | **Gen 3** | GBA | FireRed (`BPR*`), LeafGreen (`BPG*`), Emerald (`BPE*`), Ruby (`AXV*`), Sapphire (`AXP*`) | 4-byte ROM code + PID/OTID XOR decryption |
 | **Gen 4** | NDS | Diamond (`ADA*`), Pearl (`APA*`), Platinum (`CPU*`), HeartGold (`IPK*`), SoulSilver (`IPG*`) | Pointer-chain + PID/TID/SID Shiny check |
-| **Gen 5** | NDS | Black (`IRB*`), White (`IRA*`), Black 2 (`IRE*`), White 2 (`IRD*`) | RAM addresses + PID/TID/SID Shiny check |
+| **Gen 5** | NDS | Black (`IRB*`), White (`IRA*`), Black 2 (`IRE*`), White 2 (`IRD*`) | RAM addresses (up to 3 slots via stride `0xDC` for Rotation/Triple battles) + HP/PID/TID/SID Shiny check |
 
 ---
 
@@ -63,6 +63,7 @@ Edit the top of `tool/pkscope_tracker.lua`:
 - `HUNT_ID`: Target Shiny Hunt ID (leave `""` when only one hunt is active).
 - `DEX_ID`: Target Dex ID (e.g. `"dex_kanto"`) to sync caught Pokémon automatically via `POST /api/dex/mark`.
 - `TARGET_SPECIES_ID` & `AUTO_LOG_PHASE`: If a Shiny appears whose National Dex ID differs from `TARGET_SPECIES_ID`, logs a phase automatically via `POST /api/shiny/phase`.
+- `PUSH_FOCUS`: When `true` (default), pushes all enemy slots (up to 3 in Gen 5 Rotation/Triple battles, deduplicated by PID so rotating never double-counts encounters; `inactive` marks fainted slots with `HP == 0`) directly into PKScope's Live-Fokus & Floating HUD via `POST /api/tracker/focus`.
 
 ### Extending for ROM Hacks & Custom Revisions (`CUSTOM_PROFILE`)
 

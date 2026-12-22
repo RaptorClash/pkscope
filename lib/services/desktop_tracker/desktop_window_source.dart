@@ -1168,6 +1168,22 @@ class DesktopWindowSource
       }
     }
 
+    if (merged.where(isCandidateLine).length < 3 &&
+        focusFrame.pixelFormat == 'bgra8888') {
+      final dimmed =
+          await FrameBandCropper.extractDimmedHudBgraAsync(focusFrame);
+      if (dimmed != null) {
+        addLines(await runOcr(dimmed));
+        if (merged.where(isCandidateLine).length < 3) {
+          final thirds =
+              await FrameBandCropper.splitZoneBHorizontalThirdsAsync(dimmed);
+          for (final band in thirds) {
+            addLines(await runOcr(band));
+          }
+        }
+      }
+    }
+
     if (merged.where(isCandidateLine).isEmpty &&
         focusFrame.pixelFormat == 'bgra8888') {
       final inverted = await FrameBandCropper.invertLuminanceBgraAsync(focusFrame);

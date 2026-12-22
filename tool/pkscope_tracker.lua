@@ -27,6 +27,8 @@ local CONFIG = {
   -- Event automation toggles
   AUTO_MARK_CAUGHT = true,
   AUTO_LOG_PHASE = true,
+  -- Push active enemy slots (incl. Gen 5 Rotation/Triple battles) to PKScope Live-Fokus & Floating HUD
+  PUSH_FOCUS = true,
 
   -- Target National Dex species ID (e.g. 4 for Charmander, 150 for Mewtwo). 0 = ignore phase distinction.
   TARGET_SPECIES_ID = 0,
@@ -87,24 +89,50 @@ local function jsonEscape(s)
     :gsub("\t", "\\t")
 end
 
-local function jsonEncode(tbl)
-  local parts = {}
-  for k, v in pairs(tbl) do
-    local key = '"' .. jsonEscape(k) .. '":'
-    local val
-    local t = type(v)
-    if t == "boolean" then
-      val = v and "true" or "false"
-    elseif t == "number" then
-      val = tostring(math.floor(v))
-    elseif v == nil then
-      val = "null"
-    else
-      val = '"' .. jsonEscape(v) .. '"'
+local JSON_ARRAY_MT = {}
+
+local function jsonArray(tbl)
+  return setmetatable(tbl or {}, JSON_ARRAY_MT)
+end
+
+local function isJsonArray(tbl)
+  if getmetatable(tbl) == JSON_ARRAY_MT then return true end
+  local count = 0
+  for k, _ in pairs(tbl) do
+    if type(k) ~= "number" or k < 1 or k ~= math.floor(k) then
+      return false
     end
-    table.insert(parts, key .. val)
+    count = count + 1
   end
-  return "{" .. table.concat(parts, ",") .. "}"
+  return count > 0 and count == #tbl
+end
+
+local function jsonEncode(val)
+  local t = type(val)
+  if t == "boolean" then
+    return val and "true" or "false"
+  elseif t == "number" then
+    return tostring(math.floor(val))
+  elseif val == nil then
+    return "null"
+  elseif t == "table" then
+    if isJsonArray(val) then
+      local arrParts = {}
+      for i = 1, #val do
+        table.insert(arrParts, jsonEncode(val[i]))
+      end
+      return "[" .. table.concat(arrParts, ",") .. "]"
+    end
+    local parts = {}
+    for k, v in pairs(val) do
+      if v ~= nil then
+        table.insert(parts, '"' .. jsonEscape(k) .. '":' .. jsonEncode(v))
+      end
+    end
+    return "{" .. table.concat(parts, ",") .. "}"
+  else
+    return '"' .. jsonEscape(val) .. '"'
+  end
 end
 
 local function readFileText(path)
@@ -389,10 +417,10 @@ local GAME_PROFILES = {
   ["IPG"] = { gen = 4, name = "Pokémon SoulSilver (IPG*)", basePtr = 0x02111880, partyOffset = 0xD088, enemyOffset = 0x38540 },
 
   -- Gen 5 (NDS - Black/White & B2/W2)
-  ["IRB"] = { gen = 5, name = "Pokémon Black (IRB*)", enemyAddr = 0x0226ACF4, partyCountAddr = 0x022349B0, tidAddr = 0x02234F94 },
-  ["IRA"] = { gen = 5, name = "Pokémon White (IRA*)", enemyAddr = 0x0226AD14, partyCountAddr = 0x022349D0, tidAddr = 0x02234FB4 },
-  ["IRE"] = { gen = 5, name = "Pokémon Black 2 (IRE*)", enemyAddr = 0x02259B74, partyCountAddr = 0x0221E2AC, tidAddr = 0x0221E8BC },
-  ["IRD"] = { gen = 5, name = "Pokémon White 2 (IRD*)", enemyAddr = 0x02259B94, partyCountAddr = 0x0221E2CC, tidAddr = 0x0221E8DC },
+  ["IRB"] = { gen = 5, name = "Pokémon Black (IRB*)", enemyAddr = 0x0226ACF4, enemyStride = 0xDC, hpOffset = 0x8E, partyCountAddr = 0x022349B0, tidAddr = 0x02234F94 },
+  ["IRA"] = { gen = 5, name = "Pokémon White (IRA*)", enemyAddr = 0x0226AD14, enemyStride = 0xDC, hpOffset = 0x8E, partyCountAddr = 0x022349D0, tidAddr = 0x02234FB4 },
+  ["IRE"] = { gen = 5, name = "Pokémon Black 2 (IRE*)", enemyAddr = 0x02259B74, enemyStride = 0xDC, hpOffset = 0x8E, partyCountAddr = 0x0221E2AC, tidAddr = 0x0221E8BC },
+  ["IRD"] = { gen = 5, name = "Pokémon White 2 (IRD*)", enemyAddr = 0x02259B94, enemyStride = 0xDC, hpOffset = 0x8E, partyCountAddr = 0x0221E2CC, tidAddr = 0x0221E8DC },
 }
 
 local function detectGameProfile()
@@ -464,6 +492,30 @@ local function isGen12DvShiny(dv1, dv2)
   return def == 10 and spd == 10 and spc == 10 and (band(atk, 2) == 2)
 end
 
+local function readGen5Enemies(profile)
+  local stride = profile.enemyStride or 0xDC
+  local hpOffset = profile.hpOffset or 0x8E
+  local otid = EmuAdapter.read32(profile.tidAddr)
+  local enemies = {}
+  for slot = 0, 2 do
+    local addr = profile.enemyAddr + slot * stride
+    local pid = EmuAdapter.read32(addr)
+    local species = band(EmuAdapter.read16(addr + 8), 0xFFFF)
+    if species >= 1 and species <= 649 and pid ~= 0 and pid ~= 0xFFFFFFFF then
+      local hp = band(EmuAdapter.read16(addr + hpOffset), 0xFFFF)
+      local shinyVal = bxor(bxor(band(otid, 0xFFFF), rshift(otid, 16)), bxor(band(pid, 0xFFFF), rshift(pid, 16)))
+      table.insert(enemies, {
+        slot = slot,
+        species = species,
+        pid = pid,
+        shiny = (shinyVal < 8),
+        inactive = (hp == 0),
+      })
+    end
+  end
+  return enemies
+end
+
 local function readSnapshot(profile)
   if profile.gen == 1 then
     local raw = EmuAdapter.read8(profile.enemySpeciesAddr)
@@ -471,39 +523,52 @@ local function readSnapshot(profile)
     local dv1 = EmuAdapter.read8(profile.enemyDvAddr)
     local dv2 = EmuAdapter.read8(profile.enemyDvAddr + 1)
     local partyCount = EmuAdapter.read8(profile.partyCountAddr)
-    return { species = species, pid = species * 65536 + dv1 * 256 + dv2, shiny = (species > 0) and isGen12DvShiny(dv1, dv2), partyCount = partyCount }
+    local shiny = (species > 0) and isGen12DvShiny(dv1, dv2)
+    local enemies = species > 0 and { { slot = 0, species = species, pid = species * 65536 + dv1 * 256 + dv2, shiny = shiny, inactive = false } } or {}
+    return { species = species, pid = species * 65536 + dv1 * 256 + dv2, shiny = shiny, partyCount = partyCount, enemies = enemies }
   elseif profile.gen == 2 then
     local species = EmuAdapter.read8(profile.enemySpeciesAddr)
     if species > 251 then species = 0 end
     local dv1 = EmuAdapter.read8(profile.enemyDvAddr)
     local dv2 = EmuAdapter.read8(profile.enemyDvAddr + 1)
     local partyCount = EmuAdapter.read8(profile.partyCountAddr)
-    return { species = species, pid = species * 65536 + dv1 * 256 + dv2, shiny = (species > 0) and isGen12DvShiny(dv1, dv2), partyCount = partyCount }
+    local shiny = (species > 0) and isGen12DvShiny(dv1, dv2)
+    local enemies = species > 0 and { { slot = 0, species = species, pid = species * 65536 + dv1 * 256 + dv2, shiny = shiny, inactive = false } } or {}
+    return { species = species, pid = species * 65536 + dv1 * 256 + dv2, shiny = shiny, partyCount = partyCount, enemies = enemies }
   elseif profile.gen == 3 then
     local species, pid, shiny = readGen3Mon(profile.enemyAddr)
     local partyCount = EmuAdapter.read8(profile.partyCountAddr)
     if partyCount > 6 then partyCount = 0 end
-    return { species = species, pid = pid, shiny = shiny, partyCount = partyCount }
+    local enemies = species > 0 and { { slot = 0, species = species, pid = pid, shiny = shiny, inactive = false } } or {}
+    return { species = species, pid = pid, shiny = shiny, partyCount = partyCount, enemies = enemies }
   elseif profile.gen == 4 then
     local base = EmuAdapter.read32(profile.basePtr)
-    if base == 0 then return { species = 0, pid = 0, shiny = false, partyCount = 0 } end
+    if base == 0 then return { species = 0, pid = 0, shiny = false, partyCount = 0, enemies = {} } end
     local pid = EmuAdapter.read32(base + profile.enemyOffset)
     local otid = EmuAdapter.read32(base + profile.enemyOffset + 12)
     local partyCount = EmuAdapter.read8(base + profile.partyOffset)
     local species = band(EmuAdapter.read16(base + profile.enemyOffset + 8), 0xFFFF)
     if species > 493 then species = 0 end
     local shinyVal = bxor(bxor(band(otid, 0xFFFF), rshift(otid, 16)), bxor(band(pid, 0xFFFF), rshift(pid, 16)))
-    return { species = species, pid = pid, shiny = (species > 0) and (shinyVal < 8), partyCount = partyCount }
+    local shiny = (species > 0) and (shinyVal < 8)
+    local enemies = species > 0 and { { slot = 0, species = species, pid = pid, shiny = shiny, inactive = false } } or {}
+    return { species = species, pid = pid, shiny = shiny, partyCount = partyCount, enemies = enemies }
   elseif profile.gen == 5 then
-    local pid = EmuAdapter.read32(profile.enemyAddr)
-    local species = band(EmuAdapter.read16(profile.enemyAddr + 8), 0xFFFF)
-    if species > 649 then species = 0 end
-    local otid = EmuAdapter.read32(profile.tidAddr)
+    local enemies = readGen5Enemies(profile)
     local partyCount = EmuAdapter.read8(profile.partyCountAddr)
-    local shinyVal = bxor(bxor(band(otid, 0xFFFF), rshift(otid, 16)), bxor(band(pid, 0xFFFF), rshift(pid, 16)))
-    return { species = species, pid = pid, shiny = (species > 0) and (shinyVal < 8), partyCount = partyCount }
+    local primary = enemies[1]
+    if primary then
+      for _, e in ipairs(enemies) do
+        if not e.inactive then
+          primary = e
+          break
+        end
+      end
+      return { species = primary.species, pid = primary.pid, shiny = primary.shiny, partyCount = partyCount, enemies = enemies }
+    end
+    return { species = 0, pid = 0, shiny = false, partyCount = partyCount, enemies = {} }
   end
-  return { species = 0, pid = 0, shiny = false, partyCount = 0 }
+  return { species = 0, pid = 0, shiny = false, partyCount = 0, enemies = {} }
 end
 
 -- =============================================================================
@@ -518,7 +583,18 @@ local state = {
   lastBanner = "Waiting for encounter...",
   activeBattleShiny = false,
   activeBattleSpecies = 0,
+  seenBattlePids = {},
+  lastFocusSignature = "",
 }
+
+local function buildFocusSignature(enemies)
+  if not enemies or #enemies == 0 then return "" end
+  local parts = {}
+  for _, e in ipairs(enemies) do
+    table.insert(parts, string.format("%d:%d:%d", e.species, e.shiny and 1 or 0, e.inactive and 1 or 0))
+  end
+  return table.concat(parts, ",")
+end
 
 local function onFrame()
   EmuAdapter.frameCount = EmuAdapter.frameCount + 1
@@ -533,37 +609,86 @@ local function onFrame()
   end
 
   local snap = readSnapshot(state.profile)
+  local enemies = snap.enemies or {}
   if state.lastPartyCount < 0 then
     state.lastPartyCount = snap.partyCount
   end
 
-  -- 1) Encounter detection (0 -> >0 or PID change after debounce window)
-  local newEncounter = snap.species > 0 and snap.pid ~= 0 and (
-    (state.lastSpecies == 0) or (snap.pid ~= state.lastPid)
-  )
-  if newEncounter and (EmuAdapter.frameCount - state.lastEncounterFrame) >= CONFIG.DEBOUNCE_FRAMES then
+  -- Clear battle PID tracking when battle ends (no enemy slots active)
+  if #enemies == 0 then
+    state.seenBattlePids = {}
+  end
+
+  -- 1) Encounter detection (per-PID deduplication so Rotation/Triple swaps never double-count)
+  local newlySeen = {}
+  for _, e in ipairs(enemies) do
+    if e.species > 0 and e.pid ~= 0 and not state.seenBattlePids[e.pid] then
+      table.insert(newlySeen, e)
+    end
+  end
+
+  if #newlySeen > 0 and (EmuAdapter.frameCount - state.lastEncounterFrame) >= CONFIG.DEBOUNCE_FRAMES then
     state.lastEncounterFrame = EmuAdapter.frameCount
     state.activeBattleSpecies = snap.species
     state.activeBattleShiny = snap.shiny
 
+    local bannerIds = {}
+    local anyShiny = false
     EmuAdapter.httpPost("/api/shiny/inc", {
       huntId = CONFIG.HUNT_ID ~= "" and CONFIG.HUNT_ID or nil,
       instanceId = CONFIG.INSTANCE_ID,
-      step = 1,
+      step = #newlySeen,
     })
+    for _, e in ipairs(newlySeen) do
+      state.seenBattlePids[e.pid] = true
+      table.insert(bannerIds, "#" .. tostring(e.species))
+      if e.shiny then
+        anyShiny = true
+        state.activeBattleShiny = true
+        state.activeBattleSpecies = e.species
+        state.lastBanner = string.format("SHINY #%d detected!", e.species)
+        EmuAdapter.banner(state.lastBanner)
+        if CONFIG.AUTO_LOG_PHASE and CONFIG.TARGET_SPECIES_ID > 0 and e.species ~= CONFIG.TARGET_SPECIES_ID then
+          EmuAdapter.httpPost("/api/shiny/phase", {
+            huntId = CONFIG.HUNT_ID,
+            caughtPokemonId = e.species,
+            caught = false,
+          })
+        end
+      end
+    end
 
-    if snap.shiny then
-      state.lastBanner = string.format("SHINY #%d detected!", snap.species)
-      EmuAdapter.banner(state.lastBanner)
-      if CONFIG.AUTO_LOG_PHASE and CONFIG.TARGET_SPECIES_ID > 0 and snap.species ~= CONFIG.TARGET_SPECIES_ID then
-        EmuAdapter.httpPost("/api/shiny/phase", {
-          huntId = CONFIG.HUNT_ID,
-          caughtPokemonId = snap.species,
-          caught = false,
+    if not anyShiny then
+      if #enemies > 1 then
+        local allIds = {}
+        for _, e in ipairs(enemies) do
+          table.insert(allIds, "#" .. tostring(e.species))
+        end
+        state.lastBanner = string.format("Rotation/Multi: %s (%s)", table.concat(allIds, ", "), CONFIG.INSTANCE_ID)
+      else
+        state.lastBanner = string.format("Encounter %s (%s)", table.concat(bannerIds, ", "), CONFIG.INSTANCE_ID)
+      end
+    end
+  end
+
+  -- 1b) Live-Fokus HUD push (POST /api/tracker/focus) whenever active/inactive enemies change
+  if CONFIG.PUSH_FOCUS then
+    local focusSig = buildFocusSignature(enemies)
+    if focusSig ~= state.lastFocusSignature then
+      state.lastFocusSignature = focusSig
+      local focusPayload = {}
+      for _, e in ipairs(enemies) do
+        table.insert(focusPayload, {
+          pokemonId = e.species,
+          shiny = e.shiny,
+          inactive = e.inactive,
         })
       end
-    else
-      state.lastBanner = string.format("Encounter #%d (%s)", snap.species, CONFIG.INSTANCE_ID)
+      EmuAdapter.httpPost("/api/tracker/focus", {
+        instanceId = CONFIG.INSTANCE_ID,
+        battleType = (#enemies > 1) and "rotation" or "single",
+        enemies = jsonArray(focusPayload),
+      })
     end
   end
 

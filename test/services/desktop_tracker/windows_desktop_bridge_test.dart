@@ -692,5 +692,25 @@ void main() {
       expect(recordedCalls, hasLength(1));
       expect(recordedCalls.single.method, 'clearScanCache');
     });
+
+    test('NativeHudFocusEntry serializes isInactive flag defaulting to false', () {
+      const activeEntry = NativeHudFocusEntry(
+        pokemonId: 523,
+        pokemonName: 'Zebritz',
+      );
+      expect(activeEntry.isInactive, isFalse);
+      expect(activeEntry.toMap()['isInactive'], isFalse);
+
+      const inactiveEntry = NativeHudFocusEntry(
+        pokemonId: 227,
+        pokemonName: 'Panzaeron',
+        isShiny: false,
+        isCaught: true,
+        encounterCount: 1,
+        isInactive: true,
+      );
+      expect(inactiveEntry.isInactive, isTrue);
+      expect(inactiveEntry.toMap()['isInactive'], isTrue);
+    });
   });
 }

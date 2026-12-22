@@ -112,4 +112,5 @@ Every endpoint requires `Authorization: Bearer <token>`:
 - `GET /api/export?format=json|csv|xlsx`, `POST /api/sync`
 - `GET/PATCH /api/settings`
 - `GET /api/tracker/status|windows`, `POST /api/tracker/start|stop`
+- `POST /api/tracker/focus` — pushes up to 5 active/inactive enemies (`{ battleType, instanceId, enemies: [{ pokemonId, shiny, inactive }] }`) directly into Live-Fokus & Floating HUD (empty `enemies: []` clears focus).
 - `WS /ws` — real-time JSON `ApiEvent` stream (`dex_updated`, `folder_updated`, `pokemon_marked`, `hunt_updated`, `hunt_phase_added`, `settings_changed`, `sync_completed`, `tracker_event`).
