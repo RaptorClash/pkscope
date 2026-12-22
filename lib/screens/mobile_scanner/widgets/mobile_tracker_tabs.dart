@@ -32,6 +32,8 @@ class MobileFocusDexTab extends StatelessWidget {
   final void Function(int pokemonId, {String? displayName}) onIgnorePokemon;
   final void Function(int pokemonId, {bool isShiny, bool isAlpha}) onMarkCaught;
   final Future<void> Function(ScannerEvent event)? onMarkEventCaught;
+  final void Function(int pokemonId)? onUnmarkCaught;
+  final Future<void> Function(ScannerEvent event)? onUnmarkEventCaught;
   final Future<void> Function(
     ScannerEvent event,
     String? newFormName,
@@ -54,6 +56,8 @@ class MobileFocusDexTab extends StatelessWidget {
     required this.onIgnorePokemon,
     required this.onMarkCaught,
     this.onMarkEventCaught,
+    this.onUnmarkCaught,
+    this.onUnmarkEventCaught,
     this.onSelectForm,
   });
 
@@ -501,35 +505,69 @@ class MobileFocusDexTab extends StatelessWidget {
               runSpacing: 6,
               children: [
                 if (pid != null)
-                  ElevatedButton.icon(
-                    key: showInstanceBadge
-                        ? Key('btn_mobile_focus_mark_caught_${ev.instanceIndex ?? 1}')
-                        : const Key('btn_mobile_focus_mark_caught'),
-                    onPressed: () {
-                      if (onMarkEventCaught != null) {
-                        onMarkEventCaught!(ev);
-                      } else {
-                        onMarkCaught(
-                          pid,
-                          isShiny: ev.isShiny,
-                          isAlpha: ev.isAlpha,
-                        );
-                      }
-                    },
-                    icon: Icon(
-                      caught ? Icons.check_circle : Icons.catching_pokemon,
-                      size: 16,
-                    ),
-                    label: Text(
-                      caught
-                          ? t.scanner_mob_mark_again
-                          : t.scanner_mob_mark_in_dex,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ),
+                  (caught &&
+                          (onUnmarkEventCaught != null ||
+                              onUnmarkCaught != null))
+                      ? OutlinedButton.icon(
+                          key: showInstanceBadge
+                              ? Key(
+                                  'btn_mobile_focus_unmark_caught_${ev.instanceIndex ?? 1}',
+                                )
+                              : const Key('btn_mobile_focus_unmark_caught'),
+                          onPressed: () {
+                            if (onUnmarkEventCaught != null) {
+                              onUnmarkEventCaught!(ev);
+                            } else {
+                              onUnmarkCaught!(pid);
+                            }
+                          },
+                          icon: const Icon(
+                            Icons.remove_circle_outline,
+                            size: 16,
+                          ),
+                          label: Text(
+                            t.scanner_mob_remove_from_dex,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.redAccent,
+                            side: BorderSide(
+                              color: Colors.redAccent.withValues(alpha: 0.55),
+                            ),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        )
+                      : ElevatedButton.icon(
+                          key: showInstanceBadge
+                              ? Key(
+                                  'btn_mobile_focus_mark_caught_${ev.instanceIndex ?? 1}',
+                                )
+                              : const Key('btn_mobile_focus_mark_caught'),
+                          onPressed: () {
+                            if (onMarkEventCaught != null) {
+                              onMarkEventCaught!(ev);
+                            } else {
+                              onMarkCaught(
+                                pid,
+                                isShiny: ev.isShiny,
+                                isAlpha: ev.isAlpha,
+                              );
+                            }
+                          },
+                          icon: Icon(
+                            caught ? Icons.check_circle : Icons.catching_pokemon,
+                            size: 16,
+                          ),
+                          label: Text(
+                            caught
+                                ? t.scanner_mob_mark_again
+                                : t.scanner_mob_mark_in_dex,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ),
                 if (pid != null && !compact)
                   OutlinedButton.icon(
                     onPressed: () =>
@@ -1373,6 +1411,9 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
   final void Function(int pokemonId, {bool isShiny, bool isAlpha}) onMarkCaught;
   final Map<int, Pokemon> pokemonById;
   final Future<void> Function(ScannerEvent event)? onMarkEventCaught;
+  final bool Function(ScannerEvent event)? isEventCaught;
+  final void Function(int pokemonId)? onUnmarkCaught;
+  final Future<void> Function(ScannerEvent event)? onUnmarkEventCaught;
 
   const MobileFeedDiagnoseTab({
     super.key,
@@ -1383,6 +1424,9 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
     required this.onMarkCaught,
     this.pokemonById = const {},
     this.onMarkEventCaught,
+    this.isEventCaught,
+    this.onUnmarkCaught,
+    this.onUnmarkEventCaught,
   });
 
   @override
@@ -1478,21 +1522,40 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (pid != null)
-                      IconButton(
-                        tooltip: t.scanner_mob_mark_in_dex,
-                        icon: const Icon(Icons.add_task, size: 17),
-                        onPressed: () {
-                          if (onMarkEventCaught != null) {
-                            onMarkEventCaught!(ev);
-                          } else {
-                            onMarkCaught(
-                              pid,
-                              isShiny: ev.isShiny,
-                              isAlpha: ev.isAlpha,
-                            );
-                          }
-                        },
-                      ),
+                      ((isEventCaught?.call(ev) ?? false) &&
+                              (onUnmarkEventCaught != null ||
+                                  onUnmarkCaught != null))
+                          ? IconButton(
+                              key: Key('btn_mobile_feed_unmark_$i'),
+                              tooltip: t.scanner_mob_remove_from_dex,
+                              icon: const Icon(
+                                Icons.remove_circle_outline,
+                                size: 17,
+                                color: Colors.redAccent,
+                              ),
+                              onPressed: () {
+                                if (onUnmarkEventCaught != null) {
+                                  onUnmarkEventCaught!(ev);
+                                } else {
+                                  onUnmarkCaught!(pid);
+                                }
+                              },
+                            )
+                          : IconButton(
+                              tooltip: t.scanner_mob_mark_in_dex,
+                              icon: const Icon(Icons.add_task, size: 17),
+                              onPressed: () {
+                                if (onMarkEventCaught != null) {
+                                  onMarkEventCaught!(ev);
+                                } else {
+                                  onMarkCaught(
+                                    pid,
+                                    isShiny: ev.isShiny,
+                                    isAlpha: ev.isAlpha,
+                                  );
+                                }
+                              },
+                            ),
                     IconButton(
                       tooltip: t.scanner_mob_correct_tooltip,
                       icon: const Icon(Icons.edit_outlined, size: 16),

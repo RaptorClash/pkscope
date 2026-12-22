@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pkscope/i18n/strings.g.dart';
@@ -8,9 +9,11 @@ import 'package:pkscope/models/user_dex.dart';
 import 'package:pkscope/providers/dex_provider.dart';
 import 'package:pkscope/screens/desktop_tracker/controllers/desktop_tracker_dex_controller.dart';
 import 'package:pkscope/screens/desktop_tracker/controllers/desktop_tracker_zones_controller.dart';
+import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
 import 'package:pkscope/services/desktop_tracker/desktop_tracker_service.dart';
 import 'package:pkscope/services/desktop_tracker/screen_region.dart';
 import 'package:pkscope/services/desktop_tracker/window_detector.dart';
+import 'package:pkscope/services/desktop_tracker/windows_desktop_bridge.dart';
 import 'package:pkscope/services/scanner_core/engine/ocr_detection_engine.dart';
 import 'package:pkscope/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
 import 'package:pkscope/services/scanner_core/models/scanner_event.dart';
@@ -21,6 +24,77 @@ import 'package:pkscope/services/scanner_core/scanner_coordinator.dart';
 class _MockDexProvider extends Mock implements DexProvider {}
 
 class _FakeUserDex extends Fake implements UserDex {}
+
+class _RecordingHudBridge implements DesktopPlatformBridge {
+  @override
+  ValueChanged<NativeHudAction>? onHudAction;
+
+  final List<NativeHudState> updatedHudStates = [];
+
+  @override
+  Future<List<DesktopWindowInfo>> enumerateWindowsAndMonitors() async =>
+      const [];
+
+  @override
+  Future<ScreenRegionCaptureResult?> startDesktopSnipping({
+    bool hideAppWindow = false,
+    String? hintLabel,
+    String? confirmLabel,
+    String? cancelLabel,
+  }) async =>
+      null;
+
+  @override
+  Future<CapturedFrame?> captureRegion(ScreenRegion region) async => null;
+
+  @override
+  Future<CapturedFrame?> captureWindow(
+    DesktopWindowInfo window, {
+    Rect? cropRegion,
+  }) async =>
+      null;
+
+  @override
+  Future<OcrRecognitionResult> recognizeText(
+    CapturedFrame frame, {
+    String? languageTag,
+    String? preprocessProfile,
+  }) async =>
+      const OcrRecognitionResult(lines: []);
+
+  @override
+  Future<NativeCaptureAnalyzeResult?> captureAndAnalyze(
+    NativeCaptureAnalyzeRequest request,
+  ) async =>
+      null;
+
+  @override
+  Future<void> clearNativeScanCache() async {}
+
+  @override
+  Future<bool> showFloatingHud(NativeHudState state) async {
+    updatedHudStates.add(state);
+    return true;
+  }
+
+  @override
+  Future<bool> updateFloatingHud(NativeHudState state) async {
+    updatedHudStates.add(state);
+    return true;
+  }
+
+  @override
+  Future<void> hideFloatingHud() async {}
+
+  @override
+  Future<void> setScanRegionBorder(
+    ScreenRegion? region, {
+    bool active = true,
+  }) async {}
+
+  @override
+  Future<void> setOverlayBorders(List<OverlayBorderSpec> borders) async {}
+}
 
 void main() {
   setUpAll(() {
@@ -851,6 +925,561 @@ void main() {
       final hud = service.buildNativeHudState();
       expect(hud.isCaught, isTrue);
       expect(hud.pokemonName, 'Vulpix');
+    });
+  });
+
+  group('DesktopTrackerDexController.persistUncaughtStatus (Issue #67 TDD)', () {
+    late _MockDexProvider mockDexProvider;
+
+    setUp(() {
+      mockDexProvider = _MockDexProvider();
+      when(() => mockDexProvider.saveUserDexAndSync(any()))
+          .thenAnswer((_) async {});
+    });
+
+    test('removes caught, shiny, and alpha flags for base ID, _normal, and custom-box instances', () async {
+      final dex = UserDex(
+        id: 'dex_unmark_base',
+        title: 'Kanto Dex',
+        region: 'kanto',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: true,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['25', '25_normal', '25__1', '26'],
+        shinyIds: ['25', '25__1', '26'],
+        alphaIds: ['25', '25_normal', '26'],
+      );
+
+      final mutated = await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        dex,
+        25,
+      );
+
+      expect(mutated, isTrue);
+      expect(dex.caughtIds, ['26']);
+      expect(dex.shinyIds, ['26']);
+      expect(dex.alphaIds, ['26']);
+      verify(() => mockDexProvider.saveUserDexAndSync(dex)).called(1);
+    });
+
+    test('removes only the specified form ID without touching base species', () async {
+      final dex = UserDex(
+        id: 'dex_unmark_form',
+        title: 'Nat Dex',
+        region: 'national_overall',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: true,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['37', '37_alola'],
+        shinyIds: ['37', '37_alola'],
+        alphaIds: ['37_alola'],
+      );
+
+      final mutated = await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        dex,
+        37,
+        targetUniqueId: '37_alola',
+      );
+
+      expect(mutated, isTrue);
+      expect(dex.caughtIds, ['37']);
+      expect(dex.shinyIds, ['37']);
+      expect(dex.alphaIds, isEmpty);
+      verify(() => mockDexProvider.saveUserDexAndSync(dex)).called(1);
+    });
+
+    test('falls back to pokemonId when targetUniqueId is empty and skips save when unchanged if requested', () async {
+      final dex = UserDex(
+        id: 'dex_unmark_noop',
+        title: 'Kanto Dex',
+        region: 'kanto',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['4'],
+        shinyIds: [],
+        alphaIds: [],
+      );
+
+      final skipped = await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        dex,
+        25,
+        targetUniqueId: '',
+        skipSaveIfUnchanged: true,
+      );
+      expect(skipped, isFalse);
+      verifyNever(() => mockDexProvider.saveUserDexAndSync(any()));
+
+      final removed = await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        dex,
+        4,
+        targetUniqueId: '',
+      );
+      expect(removed, isTrue);
+      expect(dex.caughtIds, isEmpty);
+      verify(() => mockDexProvider.saveUserDexAndSync(dex)).called(1);
+    });
+
+    test('removes _normal__<instance> when targetUniqueId is base ID', () async {
+      final dex = UserDex(
+        id: 'dex_unmark_normal_instance',
+        title: 'Kanto Dex',
+        region: 'kanto',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['25_normal__1728412345_0', '26'],
+        shinyIds: ['25_normal__1728412345_0'],
+        alphaIds: ['25_normal__1728412345_0'],
+      );
+
+      final mutated = await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        dex,
+        25,
+        targetUniqueId: '25',
+      );
+
+      expect(mutated, isTrue);
+      expect(dex.caughtIds, ['26']);
+      expect(dex.shinyIds, isEmpty);
+      expect(dex.alphaIds, isEmpty);
+      verify(() => mockDexProvider.saveUserDexAndSync(dex)).called(1);
+    });
+
+    test('removes legacy base ID and base instance when targetUniqueId is _normal', () async {
+      final dex = UserDex(
+        id: 'dex_unmark_legacy_for_normal',
+        title: 'Kanto Dex',
+        region: 'kanto',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['25', '25__12345', '26'],
+        shinyIds: ['25'],
+        alphaIds: ['25__12345'],
+      );
+
+      final mutated = await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        dex,
+        25,
+        targetUniqueId: '25_normal',
+      );
+
+      expect(mutated, isTrue);
+      expect(dex.caughtIds, ['26']);
+      expect(dex.shinyIds, isEmpty);
+      expect(dex.alphaIds, isEmpty);
+      verify(() => mockDexProvider.saveUserDexAndSync(dex)).called(1);
+    });
+
+    test('removes shiny: prefixed ID and handles base-dex form fallback safely', () async {
+      final dexShinyPrefix = UserDex(
+        id: 'dex_unmark_shiny_prefix',
+        title: 'Kanto Dex',
+        region: 'kanto',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['shiny:25', '26'],
+        shinyIds: ['shiny:25'],
+      );
+
+      final mutatedPrefix =
+          await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        dexShinyPrefix,
+        25,
+        targetUniqueId: '25',
+      );
+      expect(mutatedPrefix, isTrue);
+      expect(dexShinyPrefix.caughtIds, ['26']);
+      expect(dexShinyPrefix.shinyIds, isEmpty);
+
+      // Only form entry exists -> base-dex fallback removes it so button cannot freeze
+      final dexFormOnly = UserDex(
+        id: 'dex_unmark_form_only',
+        title: 'Kanto Dex',
+        region: 'kanto',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['25_alola', '26'],
+        shinyIds: ['25_alola'],
+      );
+
+      final mutatedFormOnly =
+          await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        dexFormOnly,
+        25,
+        targetUniqueId: '25',
+      );
+      expect(mutatedFormOnly, isTrue);
+      expect(dexFormOnly.caughtIds, ['26']);
+      expect(dexFormOnly.shinyIds, isEmpty);
+
+      // Both base and form exist -> removes only base, preserves alternate form
+      final dexBaseAndForm = UserDex(
+        id: 'dex_unmark_base_and_form',
+        title: 'Kanto Dex',
+        region: 'kanto',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['25', '25_alola'],
+        shinyIds: ['25_alola'],
+      );
+
+      final mutatedBaseOnly =
+          await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        dexBaseAndForm,
+        25,
+        targetUniqueId: '25',
+      );
+      expect(mutatedBaseOnly, isTrue);
+      expect(dexBaseAndForm.caughtIds, ['25_alola']);
+      expect(dexBaseAndForm.shinyIds, ['25_alola']);
+    });
+
+    test('form-enabled dex keeps secondary form intact on repeated base unmark and updates isEventCaughtInDex immediately', () async {
+      final formDex = UserDex(
+        id: 'dex_form_double_unmark',
+        title: 'Nat Form Dex',
+        region: 'national_overall',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: true,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['37', '37_alola'],
+        shinyIds: ['37_alola'],
+      );
+      final baseVulpix = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 37,
+        matchedName: 'Vulpix',
+        rawText: 'Vulpix',
+        timestamp: DateTime(2026),
+      );
+
+      expect(
+        DesktopTrackerDexController.isEventCaughtInDex(
+          formDex,
+          null,
+          baseVulpix,
+        ),
+        isTrue,
+      );
+
+      final first = await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        formDex,
+        37,
+        targetUniqueId: '37',
+      );
+      expect(first, isTrue);
+      expect(formDex.caughtIds, ['37_alola']);
+      expect(formDex.shinyIds, ['37_alola']);
+      expect(
+        DesktopTrackerDexController.isEventCaughtInDex(
+          formDex,
+          null,
+          baseVulpix,
+        ),
+        isFalse,
+      );
+
+      final second = await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        formDex,
+        37,
+        targetUniqueId: '37',
+      );
+      expect(second, isFalse);
+      expect(formDex.caughtIds, ['37_alola']);
+      expect(formDex.shinyIds, ['37_alola']);
+    });
+  });
+
+  group('DesktopTrackerDexController.isEventCaughtInDex Shiny/Alpha upgrade (TDD)', () {
+    test('returns false for shiny/alpha event when only normal is caught and true once upgraded', () {
+      final dex = UserDex(
+        id: 'dex_upgrade',
+        title: 'Kanto Dex',
+        region: 'kanto',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['25'],
+        shinyIds: [],
+        alphaIds: [],
+      );
+
+      final normalEv = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 25,
+        matchedName: 'Pikachu',
+        rawText: 'Pikachu',
+        timestamp: DateTime(2026),
+      );
+      final shinyEv = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 25,
+        matchedName: 'Pikachu',
+        rawText: 'Shiny Pikachu',
+        isShiny: true,
+        timestamp: DateTime(2026),
+      );
+      final alphaEv = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 25,
+        matchedName: 'Pikachu',
+        rawText: 'Alpha Pikachu',
+        isAlpha: true,
+        timestamp: DateTime(2026),
+      );
+
+      expect(DesktopTrackerDexController.isEventCaughtInDex(dex, null, normalEv), isTrue);
+      expect(DesktopTrackerDexController.isEventCaughtInDex(dex, null, shinyEv), isFalse);
+      expect(DesktopTrackerDexController.isEventCaughtInDex(dex, null, alphaEv), isFalse);
+
+      // Once shiny/alpha are recorded (even via _normal__<instance>), return true
+      dex.shinyIds.add('25_normal__999');
+      expect(DesktopTrackerDexController.isEventCaughtInDex(dex, null, shinyEv), isTrue);
+      expect(DesktopTrackerDexController.isEventCaughtInDex(dex, null, alphaEv), isFalse);
+
+      dex.alphaIds.add('25');
+      expect(DesktopTrackerDexController.isEventCaughtInDex(dex, null, alphaEv), isTrue);
+    });
+  });
+
+  group('DesktopTrackerService native HUD unmark & live-sync (TDD)', () {
+    late DesktopTrackerService service;
+    late ScannerCoordinator coordinator;
+    late _RecordingHudBridge bridge;
+
+    setUp(() {
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      service = DesktopTrackerService();
+      coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries([]),
+      );
+      bridge = _RecordingHudBridge();
+      service.startTracking(coordinator: coordinator, dexId: 'dex_hud');
+    });
+
+    tearDown(() async {
+      await service.stopTracking();
+      await coordinator.dispose();
+    });
+
+    test('handles NativeHudActionType.unmarkCaught for single & multi-encounter and syncs HUD', () async {
+      final caughtIds = <int>{25, 4};
+      final unmarked = <int>[];
+
+      final pikachu = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 25,
+        matchedName: 'Pikachu',
+        rawText: 'Pikachu',
+        timestamp: DateTime(2026),
+      );
+      final charmander = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 4,
+        matchedName: 'Glumanda',
+        rawText: 'Glumanda',
+        timestamp: DateTime(2026),
+      );
+
+      service.configureNativeHudBridge(
+        bridge: bridge,
+        isEventCaughtChecker: (ev) =>
+            ev.pokemonId != null && caughtIds.contains(ev.pokemonId),
+        onUnmarkCaught: (ev) async {
+          if (ev.pokemonId != null) {
+            unmarked.add(ev.pokemonId!);
+            caughtIds.remove(ev.pokemonId);
+          }
+        },
+      );
+      service.activeFocusEventsNotifier.value = [pikachu, charmander];
+      service.latestEventNotifier.value = pikachu;
+      await service.setFloatingHudVisible(true);
+
+      // Single/default unmark (pokemonId null -> latestEventNotifier = 25)
+      bridge.onHudAction?.call(
+        const NativeHudAction(type: NativeHudActionType.unmarkCaught),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(unmarked, [25]);
+      expect(bridge.updatedHudStates.last.isCaught, isFalse);
+      expect(bridge.updatedHudStates.last.addDexLabel, t.scanner_hud_add_short);
+      expect(
+        bridge.updatedHudStates.last.removeDexLabel,
+        t.scanner_hud_remove_short,
+      );
+
+      // Multi-encounter targeted unmark (pokemonId: 4)
+      bridge.onHudAction?.call(
+        const NativeHudAction(
+          type: NativeHudActionType.unmarkCaught,
+          pokemonId: 4,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(unmarked, [25, 4]);
+      expect(bridge.updatedHudStates.last.focusEntries[1].isCaught, isFalse);
+
+      // refreshNativeHud pushes updated state when HUD is visible
+      caughtIds.add(25);
+      final countBefore = bridge.updatedHudStates.length;
+      service.refreshNativeHud();
+      expect(bridge.updatedHudStates.length, countBefore + 1);
+      expect(bridge.updatedHudStates.last.isCaught, isTrue);
+    });
+
+    test('ignores stale targeted NativeHudActionType.unmarkCaught when pokemonId does not match focus or latest', () async {
+      final unmarked = <int>[];
+      final pikachu = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 25,
+        matchedName: 'Pikachu',
+        rawText: 'Pikachu',
+        timestamp: DateTime(2026),
+      );
+      final charmander = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 4,
+        matchedName: 'Glumanda',
+        rawText: 'Glumanda',
+        timestamp: DateTime(2026),
+      );
+
+      service.configureNativeHudBridge(
+        bridge: bridge,
+        onUnmarkCaught: (ev) async {
+          if (ev.pokemonId != null) {
+            unmarked.add(ev.pokemonId!);
+          }
+        },
+      );
+      service.activeFocusEventsNotifier.value = [charmander];
+      service.latestEventNotifier.value = pikachu;
+      await service.setFloatingHudVisible(true);
+
+      // Stale click for pokemon 999 must not fall back to latestEvent (25).
+      bridge.onHudAction?.call(
+        const NativeHudAction(
+          type: NativeHudActionType.unmarkCaught,
+          pokemonId: 999,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(unmarked, isEmpty);
+
+      // Targeted click matching latestEventNotifier (25) still works when focus list moved on.
+      bridge.onHudAction?.call(
+        const NativeHudAction(
+          type: NativeHudActionType.unmarkCaught,
+          pokemonId: 25,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(unmarked, [25]);
+    });
+
+    test('single-focus NativeHudAction mark/unmark targets active primaryEv instead of stale latestEventNotifier', () async {
+      final marked = <int>[];
+      final unmarked = <int>[];
+      final inactiveRaichu = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 26,
+        matchedName: 'Raichu',
+        rawText: 'Raichu',
+        isInactive: true,
+        timestamp: DateTime(2026),
+      );
+      final activePikachu = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 25,
+        matchedName: 'Pikachu',
+        rawText: 'Pikachu',
+        timestamp: DateTime(2026),
+      );
+      final charmander = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 4,
+        matchedName: 'Glumanda',
+        rawText: 'Glumanda',
+        timestamp: DateTime(2026),
+      );
+
+      service.configureNativeHudBridge(
+        bridge: bridge,
+        onMarkCaught: (ev) async {
+          if (ev.pokemonId != null) {
+            marked.add(ev.pokemonId!);
+          }
+        },
+        onUnmarkCaught: (ev) async {
+          if (ev.pokemonId != null) {
+            unmarked.add(ev.pokemonId!);
+          }
+        },
+      );
+      service.activeFocusEventsNotifier.value = [inactiveRaichu, activePikachu];
+      service.latestEventNotifier.value = charmander;
+      await service.setFloatingHudVisible(true);
+
+      expect(service.buildNativeHudState().pokemonId, 25);
+
+      bridge.onHudAction?.call(
+        const NativeHudAction(type: NativeHudActionType.unmarkCaught),
+      );
+      bridge.onHudAction?.call(
+        const NativeHudAction(type: NativeHudActionType.markCaught),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(unmarked, [25]);
+      expect(marked, [25]);
     });
   });
 }

@@ -2701,6 +2701,16 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_visual_form_custom => 'Espace personnel';
 	@override String get scanner_visual_form_off => 'De (texte & Dex uniquement)';
 	@override String get scanner_mob_visual_form_toggle => 'Détection visuelle des formes et des couleurs (expérimentale)';
+	@override String get scanner_dock_remove_caught => '- Retirer';
+	@override String get scanner_focus_remove_from_dex => 'Retirer de « {title} »';
+	@override String get scanner_focus_remove_short => 'Retirer';
+	@override String get scanner_hud_remove_tooltip => 'Retirer du Dex cible';
+	@override String get scanner_mob_remove_from_dex => 'Retirer du Dex';
+	@override String get scanner_focus_add_short => 'Ajouter';
+	@override String get scanner_focus_add_to_dex => 'Ajouter à « {title} »';
+	@override String get scanner_feed_in_dex => '✓ Dans le Dex';
+	@override String get scanner_hud_add_short => '+ Dex';
+	@override String get scanner_hud_remove_short => '- Dex';
 }
 
 // Path: cli_api
@@ -5443,6 +5453,16 @@ extension on TranslationsFr {
 			'scanner_visual_form_custom' => 'Espace personnel',
 			'scanner_visual_form_off' => 'De (texte & Dex uniquement)',
 			'scanner_mob_visual_form_toggle' => 'Détection visuelle des formes et des couleurs (expérimentale)',
+			'scanner_dock_remove_caught' => '- Retirer',
+			'scanner_focus_remove_from_dex' => 'Retirer de « {title} »',
+			'scanner_focus_remove_short' => 'Retirer',
+			'scanner_hud_remove_tooltip' => 'Retirer du Dex cible',
+			'scanner_mob_remove_from_dex' => 'Retirer du Dex',
+			'scanner_focus_add_short' => 'Ajouter',
+			'scanner_focus_add_to_dex' => 'Ajouter à « {title} »',
+			'scanner_feed_in_dex' => '✓ Dans le Dex',
+			'scanner_hud_add_short' => '+ Dex',
+			'scanner_hud_remove_short' => '- Dex',
 			_ => null,
 		};
 	}

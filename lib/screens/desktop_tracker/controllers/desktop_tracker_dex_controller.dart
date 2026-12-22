@@ -154,8 +154,44 @@ class DesktopTrackerDexController {
     return 'other';
   }
 
-  /// Checks whether [event] (including its specific form if enabled in [dex])
-  /// is currently marked as caught in [dex].
+  static bool _matchesTargetId(String storedId, String targetId) {
+    final cleanTarget =
+        targetId.startsWith('shiny:') ? targetId.substring(6) : targetId;
+    final cleanStored =
+        storedId.startsWith('shiny:') ? storedId.substring(6) : storedId;
+    if (cleanTarget.isEmpty || cleanStored.isEmpty) return false;
+    if (cleanStored == cleanTarget ||
+        cleanStored.startsWith('${cleanTarget}__')) {
+      return true;
+    }
+    final isSecondary = DexLogicHelper.isSecondaryForm(cleanTarget);
+    final isGenderVariant =
+        cleanTarget.endsWith('_m') || cleanTarget.endsWith('_f');
+    if (!isSecondary && !isGenderVariant) {
+      final rawNumber = cleanTarget.split('_').first;
+      if (cleanStored == rawNumber ||
+          cleanStored == '${rawNumber}_normal' ||
+          cleanStored.startsWith('${rawNumber}__') ||
+          cleanStored.startsWith('${rawNumber}_normal__')) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  static bool _tracksSeparateForms(UserDex dex) =>
+      dex.includeRegional ||
+      dex.includeMega ||
+      dex.includeGMax ||
+      dex.includeOther ||
+      dex.includeGenders ||
+      dex.includeGlitch ||
+      dex.region == 'mega_dex' ||
+      dex.region == 'icognito_dex' ||
+      dex.region == 'glitch_dex';
+
+  /// Checks whether [event] (including its specific form if enabled in [dex],
+  /// and required shiny/alpha upgrade flags) is currently marked as caught in [dex].
   static bool isEventCaughtInDex(
     UserDex? dex,
     Pokemon? pokemon,
@@ -168,7 +204,17 @@ class DesktopTrackerDexController {
       pokemonId: event.pokemonId!,
       formName: event.formName,
     );
-    return DexLogicHelper.isPokemonCaught(dex, targetId);
+    final isCaught = _tracksSeparateForms(dex)
+        ? dex.caughtIds.any((id) => _matchesTargetId(id, targetId))
+        : DexLogicHelper.isPokemonCaught(dex, targetId);
+    if (!isCaught) return false;
+    if (event.isShiny && !dex.shinyIds.any((id) => _matchesTargetId(id, targetId))) {
+      return false;
+    }
+    if (event.isAlpha && !dex.alphaIds.any((id) => _matchesTargetId(id, targetId))) {
+      return false;
+    }
+    return true;
   }
 
   static String _effectiveEventTargetId(
@@ -291,6 +337,94 @@ class DesktopTrackerDexController {
       );
     } catch (_) {
       // DatabaseService might be mocked or in memory in tests.
+    }
+    await dexProvider.saveUserDexAndSync(targetDex);
+    return mutated;
+  }
+
+  /// Removes caught, shiny, and alpha flags for [targetUniqueId] (or [pokemonId])
+  /// from [targetDex], including matching `_normal` (for base IDs) and custom-box
+  /// instances (`<idStr>__*`). Returns `true` if [targetDex] was mutated.
+  static Future<bool> persistUncaughtStatus(
+    DexProvider dexProvider,
+    UserDex targetDex,
+    int pokemonId, {
+    String? targetUniqueId,
+    bool skipSaveIfUnchanged = false,
+    void Function()? onLocalStateUpdated,
+  }) async {
+    final idStr = (targetUniqueId != null && targetUniqueId.isNotEmpty)
+        ? targetUniqueId
+        : pokemonId.toString();
+
+    bool matches(String id) => _matchesTargetId(id, idStr);
+
+    final matchedIds = <String>{
+      ...targetDex.caughtIds.where(matches),
+      ...targetDex.shinyIds.where(matches),
+      ...targetDex.alphaIds.where(matches),
+    };
+
+    final cleanTarget =
+        idStr.startsWith('shiny:') ? idStr.substring(6) : idStr;
+    if (matchedIds.isEmpty &&
+        !cleanTarget.contains('_') &&
+        !_tracksSeparateForms(targetDex) &&
+        DexLogicHelper.isPokemonCaught(targetDex, cleanTarget)) {
+      final prefix = '${cleanTarget}_';
+      bool matchesFallback(String id) {
+        final clean = id.startsWith('shiny:') ? id.substring(6) : id;
+        return clean.startsWith(prefix);
+      }
+
+      matchedIds.addAll(targetDex.caughtIds.where(matchesFallback));
+      matchedIds.addAll(targetDex.shinyIds.where(matchesFallback));
+      matchedIds.addAll(targetDex.alphaIds.where(matchesFallback));
+    }
+
+    var mutated = false;
+    final removedFlags = <String, ({bool hadShiny, bool hadAlpha})>{};
+    for (final id in matchedIds) {
+      final hadShiny = targetDex.shinyIds.contains(id);
+      final hadAlpha = targetDex.alphaIds.contains(id);
+      final removedCaught = targetDex.caughtIds.remove(id);
+      final removedShiny = targetDex.shinyIds.remove(id);
+      final removedAlpha = targetDex.alphaIds.remove(id);
+      if (removedCaught || removedShiny || removedAlpha) {
+        mutated = true;
+      }
+      removedFlags[id] = (hadShiny: hadShiny, hadAlpha: hadAlpha);
+    }
+
+    if (skipSaveIfUnchanged && !mutated) return false;
+    if (mutated) {
+      onLocalStateUpdated?.call();
+    }
+
+    if (matchedIds.isEmpty) {
+      try {
+        await DatabaseService.instance.savePokemonStatus(
+          targetDex.id,
+          idStr,
+          isCaught: false,
+        );
+      } catch (_) {
+        // DatabaseService might be mocked or in memory in tests.
+      }
+    } else {
+      for (final entry in removedFlags.entries) {
+        try {
+          await DatabaseService.instance.savePokemonStatus(
+            targetDex.id,
+            entry.key,
+            isCaught: false,
+            isShiny: entry.value.hadShiny ? false : null,
+            isAlpha: entry.value.hadAlpha ? false : null,
+          );
+        } catch (_) {
+          // DatabaseService might be mocked or in memory in tests.
+        }
+      }
     }
     await dexProvider.saveUserDexAndSync(targetDex);
     return mutated;

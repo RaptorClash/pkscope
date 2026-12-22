@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../../i18n/strings.g.dart';
+import '../../../models/pokemon.dart';
 import '../../../models/user_dex.dart';
 import '../../../providers/dex_provider.dart';
 import '../../../services/database_service.dart';
@@ -8,6 +9,7 @@ import '../../../services/desktop_tracker/desktop_tracker_service.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../utils/dex_logic_helper.dart';
 import '../../../utils/tracker_platform_helper.dart';
+import '../controllers/desktop_tracker_dex_controller.dart';
 
 /// A persistent bottom dock bar that remains visible across PKScope while
 /// tracking is active in the background, allowing users to browse their dexes
@@ -24,6 +26,9 @@ class PersistentTrackerDock extends StatelessWidget {
   final VoidCallback onTogglePause;
   final VoidCallback? onMarkCaught;
   final ValueChanged<ScannerEvent>? onMarkEventCaught;
+  final VoidCallback? onUnmarkCaught;
+  final ValueChanged<ScannerEvent>? onUnmarkEventCaught;
+  final Pokemon? Function(int pokemonId)? pokemonLookup;
   final VoidCallback? onClose;
 
   const PersistentTrackerDock({
@@ -39,13 +44,17 @@ class PersistentTrackerDock extends StatelessWidget {
     required this.onTogglePause,
     this.onMarkCaught,
     this.onMarkEventCaught,
+    this.onUnmarkCaught,
+    this.onUnmarkEventCaught,
+    this.pokemonLookup,
     this.onClose,
   });
 
   bool _isEventCaught(ScannerEvent? event) {
     final dex = activeDex;
     if (event == null || dex == null || event.pokemonId == null) return false;
-    return dex.caughtIds.contains(event.pokemonId.toString());
+    final poke = pokemonLookup?.call(event.pokemonId!);
+    return DesktopTrackerDexController.isEventCaughtInDex(dex, poke, event);
   }
 
   int _getSafeCaughtCount(BuildContext context, UserDex dex) {
@@ -199,7 +208,50 @@ class PersistentTrackerDock extends StatelessWidget {
                                       ),
                                     ),
                                     const SizedBox(width: 4),
-                                    if (enemyCaught)
+                                    if (enemyCaught &&
+                                        ev.pokemonId != null &&
+                                        (onUnmarkEventCaught != null ||
+                                            onUnmarkCaught != null))
+                                      Semantics(
+                                        button: true,
+                                        label: t.scanner_hud_remove_tooltip,
+                                        child: Tooltip(
+                                          message: t.scanner_hud_remove_tooltip,
+                                          child: InkWell(
+                                            key: Key(
+                                              'btn_dock_unmark_caught_${ev.pokemonId}',
+                                            ),
+                                            onTap: () {
+                                              if (onUnmarkEventCaught != null) {
+                                                onUnmarkEventCaught!(ev);
+                                              } else {
+                                                onUnmarkCaught?.call();
+                                              }
+                                            },
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 5,
+                                                vertical: 1,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: Colors.redAccent
+                                                    .withValues(alpha: 0.22),
+                                                borderRadius:
+                                                    BorderRadius.circular(5),
+                                              ),
+                                              child: const Text(
+                                                '−',
+                                                style: TextStyle(
+                                                  color: Colors.redAccent,
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w900,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    else if (enemyCaught)
                                       const Text(
                                         '✔',
                                         style: TextStyle(
@@ -347,14 +399,47 @@ class PersistentTrackerDock extends StatelessWidget {
                   children: [
                     if (!isMulti &&
                         event != null &&
+                        isCaught &&
+                        event.pokemonId != null &&
+                        (onUnmarkCaught != null ||
+                            onUnmarkEventCaught != null) &&
+                        !isVeryCompact) ...[
+                      FilledButton.tonalIcon(
+                        key: const Key('btn_dock_unmark_caught'),
+                        onPressed: onUnmarkEventCaught != null
+                            ? () => onUnmarkEventCaught!(event)
+                            : onUnmarkCaught,
+                        icon: const Icon(Icons.remove_circle_outline, size: 14),
+                        label: Text(
+                          t.scanner_dock_remove_caught,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor:
+                              Colors.redAccent.withValues(alpha: 0.16),
+                          foregroundColor: Colors.redAccent,
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ] else if (!isMulti &&
+                        event != null &&
                         !isCaught &&
                         event.pokemonId != null &&
                         (onMarkCaught != null || onMarkEventCaught != null) &&
                         !isVeryCompact) ...[
                       FilledButton.tonalIcon(
                         key: const Key('btn_dock_mark_caught'),
-                        onPressed: onMarkCaught ??
-                            () => onMarkEventCaught?.call(event),
+                        onPressed: onMarkEventCaught != null
+                            ? () => onMarkEventCaught!(event)
+                            : onMarkCaught,
                         icon: const Icon(Icons.catching_pokemon, size: 14),
                         label: Text(
                           t.scanner_dock_add_caught,
@@ -560,6 +645,37 @@ class PersistentTrackerDockHost extends StatelessWidget {
         .saveUserDexAndSync(activeDex);
   }
 
+  Future<void> _handleUnmarkCaught(
+    BuildContext context,
+    UserDex activeDex,
+    ScannerEvent event,
+  ) async {
+    final service = DesktopTrackerService.instance;
+    if (service.hasUnmarkCaughtHandler) {
+      await service.unmarkEventCaught(event);
+      return;
+    }
+    final pid = event.pokemonId;
+    if (pid == null) return;
+    final dexProvider = Provider.of<DexProvider>(context, listen: false);
+    final poke =
+        dexProvider.allPokemon.where((p) => p.id == pid).firstOrNull;
+    final targetId = DesktopTrackerDexController.resolveTargetUniqueId(
+      targetDex: activeDex,
+      pokemon: poke,
+      pokemonId: pid,
+      formName: event.formName,
+    );
+    await DesktopTrackerDexController.persistUncaughtStatus(
+      dexProvider,
+      activeDex,
+      pid,
+      targetUniqueId: targetId,
+      skipSaveIfUnchanged: true,
+    );
+    service.refreshNativeHud();
+  }
+
   @override
   Widget build(BuildContext context) {
     final service = DesktopTrackerService.instance;
@@ -592,11 +708,19 @@ class PersistentTrackerDockHost extends StatelessWidget {
           isScanningActive: !service.isPaused,
           isHudVisible: service.showFloatingHud,
           activeSourceTitle: service.activeWindow?.title,
+          pokemonLookup: (id) =>
+              dexProvider.allPokemon.where((p) => p.id == id).firstOrNull,
           onMarkCaught: (latestEvent?.pokemonId != null && activeDex != null)
               ? () => _handleMarkCaught(context, activeDex, latestEvent!)
               : null,
           onMarkEventCaught: activeDex != null
               ? (ev) => _handleMarkCaught(context, activeDex, ev)
+              : null,
+          onUnmarkCaught: (latestEvent?.pokemonId != null && activeDex != null)
+              ? () => _handleUnmarkCaught(context, activeDex, latestEvent!)
+              : null,
+          onUnmarkEventCaught: activeDex != null
+              ? (ev) => _handleUnmarkCaught(context, activeDex, ev)
               : null,
           onOpenHud: () => service.toggleFloatingHud(),
           onOpenSetup: onOpenSetup,

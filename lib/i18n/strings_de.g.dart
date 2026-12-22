@@ -8026,6 +8026,36 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Visuelle Form-Farberkennung (experimentell)'
 	String get scanner_mob_visual_form_toggle => 'Visuelle Form-Farberkennung (experimentell)';
+
+	/// de: '- Austragen'
+	String get scanner_dock_remove_caught => '- Austragen';
+
+	/// de: 'Aus "{title}" austragen'
+	String get scanner_focus_remove_from_dex => 'Aus "{title}" austragen';
+
+	/// de: 'Austragen'
+	String get scanner_focus_remove_short => 'Austragen';
+
+	/// de: 'Aus Ziel-Dex austragen'
+	String get scanner_hud_remove_tooltip => 'Aus Ziel-Dex austragen';
+
+	/// de: 'Aus Dex austragen'
+	String get scanner_mob_remove_from_dex => 'Aus Dex austragen';
+
+	/// de: 'Eintragen'
+	String get scanner_focus_add_short => 'Eintragen';
+
+	/// de: 'In "{title}" eintragen'
+	String get scanner_focus_add_to_dex => 'In "{title}" eintragen';
+
+	/// de: '✓ Im Dex'
+	String get scanner_feed_in_dex => '✓ Im Dex';
+
+	/// de: '+ Dex'
+	String get scanner_hud_add_short => '+ Dex';
+
+	/// de: '- Dex'
+	String get scanner_hud_remove_short => '- Dex';
 }
 
 // Path: cli_api
@@ -10820,6 +10850,16 @@ extension on Translations {
 			'scanner_visual_form_custom' => 'Eigener Bereich',
 			'scanner_visual_form_off' => 'Aus (nur Text & Dex)',
 			'scanner_mob_visual_form_toggle' => 'Visuelle Form-Farberkennung (experimentell)',
+			'scanner_dock_remove_caught' => '- Austragen',
+			'scanner_focus_remove_from_dex' => 'Aus "{title}" austragen',
+			'scanner_focus_remove_short' => 'Austragen',
+			'scanner_hud_remove_tooltip' => 'Aus Ziel-Dex austragen',
+			'scanner_mob_remove_from_dex' => 'Aus Dex austragen',
+			'scanner_focus_add_short' => 'Eintragen',
+			'scanner_focus_add_to_dex' => 'In "{title}" eintragen',
+			'scanner_feed_in_dex' => '✓ Im Dex',
+			'scanner_hud_add_short' => '+ Dex',
+			'scanner_hud_remove_short' => '- Dex',
 			_ => null,
 		};
 	}

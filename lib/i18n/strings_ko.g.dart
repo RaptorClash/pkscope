@@ -2701,6 +2701,16 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_visual_form_custom => '개인 영역';
 	@override String get scanner_visual_form_off => '꺼짐 (텍스트 및 덱만)';
 	@override String get scanner_mob_visual_form_toggle => '시각적 형태-색상 인식(실험적)';
+	@override String get scanner_dock_remove_caught => '- 해제';
+	@override String get scanner_focus_remove_from_dex => '"{title}"에서 해제';
+	@override String get scanner_focus_remove_short => '해제';
+	@override String get scanner_hud_remove_tooltip => '대상 도감에서 해제';
+	@override String get scanner_mob_remove_from_dex => '도감에서 해제';
+	@override String get scanner_focus_add_short => '등록';
+	@override String get scanner_focus_add_to_dex => '"{title}"에 등록';
+	@override String get scanner_feed_in_dex => '✓ 도감 등록됨';
+	@override String get scanner_hud_add_short => '+ 도감';
+	@override String get scanner_hud_remove_short => '- 도감';
 }
 
 // Path: cli_api
@@ -5443,6 +5453,16 @@ extension on TranslationsKo {
 			'scanner_visual_form_custom' => '개인 영역',
 			'scanner_visual_form_off' => '꺼짐 (텍스트 및 덱만)',
 			'scanner_mob_visual_form_toggle' => '시각적 형태-색상 인식(실험적)',
+			'scanner_dock_remove_caught' => '- 해제',
+			'scanner_focus_remove_from_dex' => '"{title}"에서 해제',
+			'scanner_focus_remove_short' => '해제',
+			'scanner_hud_remove_tooltip' => '대상 도감에서 해제',
+			'scanner_mob_remove_from_dex' => '도감에서 해제',
+			'scanner_focus_add_short' => '등록',
+			'scanner_focus_add_to_dex' => '"{title}"에 등록',
+			'scanner_feed_in_dex' => '✓ 도감 등록됨',
+			'scanner_hud_add_short' => '+ 도감',
+			'scanner_hud_remove_short' => '- 도감',
 			_ => null,
 		};
 	}

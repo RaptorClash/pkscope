@@ -33,6 +33,8 @@ class DesktopTargetFocusCard extends StatelessWidget {
     required bool isAlpha,
   }) onMarkCaught;
   final Future<void> Function(ScannerEvent event)? onMarkEventCaught;
+  final Future<void> Function(int pokemonId)? onUnmarkCaught;
+  final Future<void> Function(ScannerEvent event)? onUnmarkEventCaught;
   final Future<void> Function(
     ScannerEvent event,
     String? newFormName,
@@ -55,6 +57,8 @@ class DesktopTargetFocusCard extends StatelessWidget {
     this.pokemonLookup,
     this.languageCode,
     this.onMarkEventCaught,
+    this.onUnmarkCaught,
+    this.onUnmarkEventCaught,
     this.onSelectForm,
   });
 
@@ -431,37 +435,83 @@ class DesktopTargetFocusCard extends StatelessWidget {
                                 const SizedBox(height: 6),
                                 SizedBox(
                                   width: double.infinity,
-                                  child: FilledButton.icon(
-                                    key: Key('btn_mark_focus_caught_$enemyId'),
-                                    onPressed: () {
-                                      if (onMarkEventCaught != null) {
-                                        onMarkEventCaught!(ev);
-                                      } else {
-                                        onMarkCaught(
-                                          enemyId,
-                                          isShiny: ev.isShiny,
-                                          isAlpha: ev.isAlpha,
-                                        );
-                                      }
-                                    },
-                                    icon: const Icon(Icons.add, size: 13),
-                                    label: const Text(
-                                      'Eintragen',
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(fontSize: 10),
-                                    ),
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: Colors.green.shade700,
-                                      visualDensity: VisualDensity.compact,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                    ),
-                                  ),
+                                  child: (enemyCaught &&
+                                          (onUnmarkEventCaught != null ||
+                                              onUnmarkCaught != null))
+                                      ? FilledButton.tonalIcon(
+                                          key: Key(
+                                            'btn_unmark_focus_caught_$enemyId',
+                                          ),
+                                          onPressed: () {
+                                            if (onUnmarkEventCaught != null) {
+                                              onUnmarkEventCaught!(ev);
+                                            } else {
+                                              onUnmarkCaught!(enemyId);
+                                            }
+                                          },
+                                          icon: const Icon(
+                                            Icons.remove_circle_outline,
+                                            size: 13,
+                                          ),
+                                          label: Text(
+                                            t.scanner_focus_remove_short,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 10,
+                                            ),
+                                          ),
+                                          style: FilledButton.styleFrom(
+                                            backgroundColor: Colors.redAccent
+                                                .withValues(alpha: 0.16),
+                                            foregroundColor: Colors.redAccent,
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 4,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                          ),
+                                        )
+                                      : FilledButton.icon(
+                                          key: Key(
+                                            'btn_mark_focus_caught_$enemyId',
+                                          ),
+                                          onPressed: () {
+                                            if (onMarkEventCaught != null) {
+                                              onMarkEventCaught!(ev);
+                                            } else {
+                                              onMarkCaught(
+                                                enemyId,
+                                                isShiny: ev.isShiny,
+                                                isAlpha: ev.isAlpha,
+                                              );
+                                            }
+                                          },
+                                          icon: const Icon(Icons.add, size: 13),
+                                          label: Text(
+                                            t.scanner_focus_add_short,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(fontSize: 10),
+                                          ),
+                                          style: FilledButton.styleFrom(
+                                            backgroundColor:
+                                                Colors.green.shade700,
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 4,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                          ),
+                                        ),
                                 ),
                               ],
                             ],
@@ -711,31 +761,71 @@ class DesktopTargetFocusCard extends StatelessWidget {
               if (id != null)
                 SizedBox(
                   width: double.infinity,
-                  child: FilledButton.icon(
-                    key: const Key('btn_mark_caught_in_dex'),
-                    onPressed: () {
-                      if (singleEvent != null && onMarkEventCaught != null) {
-                        onMarkEventCaught!(singleEvent);
-                      } else {
-                        onMarkCaught(
-                          id,
-                          isShiny: isShiny,
-                          isAlpha: singleEvent?.isAlpha ?? false,
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.check, size: 16),
-                    label: Text(
-                      'In "${activeDex?.title ?? "Dex"}" eintragen',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.green.shade700,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
+                  child: (isCaught &&
+                          (onUnmarkEventCaught != null ||
+                              onUnmarkCaught != null))
+                      ? FilledButton.tonalIcon(
+                          key: const Key('btn_unmark_caught_in_dex'),
+                          onPressed: () {
+                            if (singleEvent != null &&
+                                onUnmarkEventCaught != null) {
+                              onUnmarkEventCaught!(singleEvent);
+                            } else if (onUnmarkCaught != null) {
+                              onUnmarkCaught!(id);
+                            }
+                          },
+                          icon: const Icon(
+                            Icons.remove_circle_outline,
+                            size: 16,
+                          ),
+                          label: Text(
+                            t.scanner_focus_remove_from_dex.replaceAll(
+                              '{title}',
+                              activeDex?.title ?? 'Dex',
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          style: FilledButton.styleFrom(
+                            backgroundColor:
+                                Colors.redAccent.withValues(alpha: 0.16),
+                            foregroundColor: Colors.redAccent,
+                            side: BorderSide(
+                              color: Colors.redAccent.withValues(alpha: 0.45),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        )
+                      : FilledButton.icon(
+                          key: const Key('btn_mark_caught_in_dex'),
+                          onPressed: () {
+                            if (singleEvent != null &&
+                                onMarkEventCaught != null) {
+                              onMarkEventCaught!(singleEvent);
+                            } else {
+                              onMarkCaught(
+                                id,
+                                isShiny: isShiny,
+                                isAlpha: singleEvent?.isAlpha ?? false,
+                              );
+                            }
+                          },
+                          icon: const Icon(Icons.check, size: 16),
+                          label: Text(
+                            t.scanner_focus_add_to_dex.replaceAll(
+                              '{title}',
+                              activeDex?.title ?? 'Dex',
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.green.shade700,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
                 ),
             ],
           ],

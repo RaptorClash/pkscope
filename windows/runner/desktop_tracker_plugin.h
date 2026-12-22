@@ -46,13 +46,20 @@ class DesktopTrackerPlugin {
     bool is_inactive = false;
   };
 
+  struct MultiHudBtn {
+    RECT rect{};
+    int pokemon_id = 0;
+    bool is_unmark = false;
+  };
+
   struct HudButtonRects {
     RECT compact_btn{};
     RECT pin_btn{};
     RECT close_btn{};
     RECT catch_btn{};
     bool has_catch_btn = false;
-    std::vector<std::pair<RECT, int>> multi_catch_btns;
+    bool catch_btn_is_unmark = false;
+    std::vector<MultiHudBtn> multi_catch_btns;
   };
 
   struct HudStateData {
@@ -76,6 +83,8 @@ class DesktopTrackerPlugin {
     std::wstring caught_label = L"\u2714 Gefangen";
     std::wstring missing_label = L"\u26A0 Fehlt im Ziel-Dex";
     std::wstring footer_label;
+    std::wstring add_dex_label = L"+ Dex";
+    std::wstring remove_dex_label = L"- Dex";
     std::vector<HudFocusEntry> focus_entries;
   };
 

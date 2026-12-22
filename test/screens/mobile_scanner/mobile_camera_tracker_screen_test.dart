@@ -12,6 +12,9 @@ import 'package:pkscope/providers/dex_provider.dart';
 import 'package:pkscope/providers/settings_provider.dart';
 import 'package:pkscope/providers/tutorial_provider.dart';
 import 'package:pkscope/screens/mobile_scanner/mobile_camera_tracker_screen.dart';
+import 'package:pkscope/screens/mobile_scanner/widgets/mobile_scanner_bottom_panel.dart';
+import 'package:pkscope/screens/mobile_scanner/widgets/mobile_tracker_tabs.dart';
+import 'package:pkscope/services/scanner_core/models/scanner_event.dart';
 import 'package:pkscope/widgets/tutorial/tutorial_overlay.dart';
 import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
 import 'package:pkscope/services/mobile_scanner/camera_scan_region.dart';
@@ -615,6 +618,164 @@ void main() {
       await tester.tap(find.text('Überspringen'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
+    });
+
+    testWidgets('Issue #67: Focus tab, Compact pill, and Feed tab unmark caught pokemon without SnackBar and support DE/EN + 320px', (tester) async {
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      final caughtEvent = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 1,
+        matchedName: 'Bisasam',
+        rawText: 'Wildes Bisasam',
+        timestamp: DateTime(2026),
+      );
+
+      bool pillUnmarked = false;
+      bool focusUnmarked = false;
+      bool feedUnmarked = false;
+
+      tester.view.physicalSize = const Size(320, 480);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+        LocaleSettings.setLocaleSync(AppLocale.de);
+      });
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<DexProvider>.value(
+          value: mockDexProvider,
+          child: TranslationProvider(
+            child: MaterialApp(
+              home: Scaffold(
+                body: Column(
+                  children: [
+                    MobileCompactFocusPill(
+                      event: caughtEvent,
+                      isCaught: true,
+                      evolutionStatus: null,
+                      onMarkCaught: () {},
+                      onUnmarkCaught: () => pillUnmarked = true,
+                    ),
+                    Expanded(
+                      child: MobileFocusDexTab(
+                        activeDex: testDex,
+                        activeFocusEvents: [caughtEvent],
+                        latestEvent: caughtEvent,
+                        evolutionStatus: null,
+                        pokemonById: const {},
+                        ignoredPokemonIds: const [],
+                        isPokemonCaught: (id) => id == 1,
+                        onSelectDex: () {},
+                        onOpenStarterFilterInfo: () {},
+                        onUnignorePokemon: (_) {},
+                        onIgnorePokemon: (_, {displayName}) {},
+                        onMarkCaught: (_, {isShiny = false, isAlpha = false}) {},
+                        onUnmarkEventCaught: (_) async {
+                          focusUnmarked = true;
+                        },
+                      ),
+                    ),
+                    Expanded(
+                      child: MobileFeedDiagnoseTab(
+                        events: [caughtEvent],
+                        cameraSource: cameraSource,
+                        onCorrectEvent: (_) {},
+                        onDeleteEvent: (_) {},
+                        onMarkCaught: (_, {isShiny = false, isAlpha = false}) {},
+                        isEventCaught: (ev) => ev.pokemonId == 1,
+                        onUnmarkEventCaught: (_) async {
+                          feedUnmarked = true;
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      expect(find.text('Aus Dex austragen'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('btn_mobile_pill_unmark_caught')));
+      final focusUnmarkBtn = find.byKey(const Key('btn_mobile_focus_unmark_caught'));
+      await tester.ensureVisible(focusUnmarkBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(focusUnmarkBtn);
+      final feedUnmarkBtn = find.byKey(const Key('btn_mobile_feed_unmark_0'));
+      await tester.ensureVisible(feedUnmarkBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(feedUnmarkBtn);
+      await tester.pump();
+
+      expect(pillUnmarked, isTrue);
+      expect(focusUnmarked, isTrue);
+      expect(feedUnmarked, isTrue);
+      expect(find.byType(SnackBar), findsNothing);
+
+      // Runtime locale switch DE -> EN
+      LocaleSettings.setLocaleSync(AppLocale.en);
+      await tester.pumpWidget(
+        ChangeNotifierProvider<DexProvider>.value(
+          value: mockDexProvider,
+          child: TranslationProvider(
+            child: MaterialApp(
+              home: Scaffold(
+                body: Column(
+                  children: [
+                    MobileCompactFocusPill(
+                      event: caughtEvent,
+                      isCaught: true,
+                      evolutionStatus: null,
+                      onMarkCaught: () {},
+                      onUnmarkCaught: () => pillUnmarked = true,
+                    ),
+                    Expanded(
+                      child: MobileFocusDexTab(
+                        activeDex: testDex,
+                        activeFocusEvents: [caughtEvent],
+                        latestEvent: caughtEvent,
+                        evolutionStatus: null,
+                        pokemonById: const {},
+                        ignoredPokemonIds: const [],
+                        isPokemonCaught: (id) => id == 1,
+                        onSelectDex: () {},
+                        onOpenStarterFilterInfo: () {},
+                        onUnignorePokemon: (_) {},
+                        onIgnorePokemon: (_, {displayName}) {},
+                        onMarkCaught: (_, {isShiny = false, isAlpha = false}) {},
+                        onUnmarkEventCaught: (_) async {
+                          focusUnmarked = true;
+                        },
+                      ),
+                    ),
+                    Expanded(
+                      child: MobileFeedDiagnoseTab(
+                        events: [caughtEvent],
+                        cameraSource: cameraSource,
+                        onCorrectEvent: (_) {},
+                        onDeleteEvent: (_) {},
+                        onMarkCaught: (_, {isShiny = false, isAlpha = false}) {},
+                        isEventCaught: (ev) => ev.pokemonId == 1,
+                        onUnmarkEventCaught: (_) async {
+                          feedUnmarked = true;
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Remove from Dex'), findsOneWidget);
+      expect(find.text('- Remove'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

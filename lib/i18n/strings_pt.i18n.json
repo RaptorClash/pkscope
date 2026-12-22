@@ -2693,5 +2693,15 @@
   "scanner_visual_form_auto": "Automático (Área do inimigo)",
   "scanner_visual_form_custom": "Área personalizada",
   "scanner_visual_form_off": "Desligado (somente texto & Dex)",
-  "scanner_mob_visual_form_toggle": "Detecção visual de forma e cor (experimental)"
+  "scanner_mob_visual_form_toggle": "Detecção visual de forma e cor (experimental)",
+  "scanner_dock_remove_caught": "- Remover",
+  "scanner_focus_remove_from_dex": "Remover de \"{title}\"",
+  "scanner_focus_remove_short": "Remover",
+  "scanner_hud_remove_tooltip": "Remover da Dex alvo",
+  "scanner_mob_remove_from_dex": "Remover da Dex",
+  "scanner_focus_add_short": "Adicionar",
+  "scanner_focus_add_to_dex": "Adicionar a \"{title}\"",
+  "scanner_feed_in_dex": "✓ Na Dex",
+  "scanner_hud_add_short": "+ Dex",
+  "scanner_hud_remove_short": "- Dex"
 }

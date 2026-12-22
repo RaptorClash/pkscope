@@ -2693,5 +2693,15 @@
   "scanner_visual_form_auto": "Auto (Opponent Area)",
   "scanner_visual_form_custom": "Custom Area",
   "scanner_visual_form_off": "Off (Text & Dex only)",
-  "scanner_mob_visual_form_toggle": "Visual form color detection (experimental)"
+  "scanner_mob_visual_form_toggle": "Visual form color detection (experimental)",
+  "scanner_dock_remove_caught": "- Remove",
+  "scanner_focus_remove_from_dex": "Remove from \"{title}\"",
+  "scanner_focus_remove_short": "Remove",
+  "scanner_hud_remove_tooltip": "Remove from target Dex",
+  "scanner_mob_remove_from_dex": "Remove from Dex",
+  "scanner_focus_add_short": "Add",
+  "scanner_focus_add_to_dex": "Add to \"{title}\"",
+  "scanner_feed_in_dex": "✓ In Dex",
+  "scanner_hud_add_short": "+ Dex",
+  "scanner_hud_remove_short": "- Dex"
 }

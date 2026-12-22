@@ -2701,6 +2701,16 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_visual_form_custom => 'Własny obszar';
 	@override String get scanner_visual_form_off => 'Wyłącz (tylko tekst i Dex)';
 	@override String get scanner_mob_visual_form_toggle => 'Wizualne rozpoznawanie kształtu i koloru (eksperymentalne)';
+	@override String get scanner_dock_remove_caught => '- Usuń';
+	@override String get scanner_focus_remove_from_dex => 'Usuń z „{title}”';
+	@override String get scanner_focus_remove_short => 'Usuń';
+	@override String get scanner_hud_remove_tooltip => 'Usuń z docelowego Dexa';
+	@override String get scanner_mob_remove_from_dex => 'Usuń z Dexa';
+	@override String get scanner_focus_add_short => 'Dodaj';
+	@override String get scanner_focus_add_to_dex => 'Dodaj do „{title}”';
+	@override String get scanner_feed_in_dex => '✓ W Dexie';
+	@override String get scanner_hud_add_short => '+ Dex';
+	@override String get scanner_hud_remove_short => '- Dex';
 }
 
 // Path: cli_api
@@ -5443,6 +5453,16 @@ extension on TranslationsPl {
 			'scanner_visual_form_custom' => 'Własny obszar',
 			'scanner_visual_form_off' => 'Wyłącz (tylko tekst i Dex)',
 			'scanner_mob_visual_form_toggle' => 'Wizualne rozpoznawanie kształtu i koloru (eksperymentalne)',
+			'scanner_dock_remove_caught' => '- Usuń',
+			'scanner_focus_remove_from_dex' => 'Usuń z „{title}”',
+			'scanner_focus_remove_short' => 'Usuń',
+			'scanner_hud_remove_tooltip' => 'Usuń z docelowego Dexa',
+			'scanner_mob_remove_from_dex' => 'Usuń z Dexa',
+			'scanner_focus_add_short' => 'Dodaj',
+			'scanner_focus_add_to_dex' => 'Dodaj do „{title}”',
+			'scanner_feed_in_dex' => '✓ W Dexie',
+			'scanner_hud_add_short' => '+ Dex',
+			'scanner_hud_remove_short' => '- Dex',
 			_ => null,
 		};
 	}

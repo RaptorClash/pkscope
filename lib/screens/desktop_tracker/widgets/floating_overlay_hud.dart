@@ -15,6 +15,8 @@ class FloatingOverlayHud extends StatefulWidget {
   final UserDex? activeDex;
   final VoidCallback? onMarkCaught;
   final ValueChanged<ScannerEvent>? onMarkEventCaught;
+  final VoidCallback? onUnmarkCaught;
+  final ValueChanged<ScannerEvent>? onUnmarkEventCaught;
   final VoidCallback? onClose;
   final double initialOpacity;
   final bool isPinned;
@@ -33,6 +35,8 @@ class FloatingOverlayHud extends StatefulWidget {
     this.activeDex,
     this.onMarkCaught,
     this.onMarkEventCaught,
+    this.onUnmarkCaught,
+    this.onUnmarkEventCaught,
     this.onClose,
     this.initialOpacity = 0.90,
     this.isPinned = true,
@@ -379,9 +383,44 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                               ),
-                              child: const Text(
-                                '+ Dex',
-                                style: TextStyle(
+                              child: Text(
+                                t.scanner_hud_add_short,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            )
+                          else if (enemyCaught &&
+                              ev.pokemonId != null &&
+                              (widget.onUnmarkEventCaught != null ||
+                                  widget.onUnmarkCaught != null))
+                            FilledButton(
+                              key: Key('btn_hud_unmark_caught_${ev.pokemonId}'),
+                              onPressed: () {
+                                if (widget.onUnmarkEventCaught != null) {
+                                  widget.onUnmarkEventCaught!(ev);
+                                } else {
+                                  widget.onUnmarkCaught?.call();
+                                }
+                              },
+                              style: FilledButton.styleFrom(
+                                backgroundColor:
+                                    Colors.redAccent.withValues(alpha: 0.2),
+                                foregroundColor: Colors.redAccent,
+                                visualDensity: VisualDensity.compact,
+                                minimumSize: const Size(0, 26),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                              child: Text(
+                                t.scanner_hud_remove_short,
+                                style: const TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -613,11 +652,31 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                       ),
                     ),
 
-                    // Quick Catch Button
-                    if (widget.onMarkCaught != null && !isCaught)
+                    // Quick Catch / Unmark Button
+                    if (isCaught &&
+                        (widget.onUnmarkCaught != null ||
+                            widget.onUnmarkEventCaught != null))
+                      IconButton(
+                        key: const Key('btn_hud_unmark_caught'),
+                        onPressed: widget.onUnmarkEventCaught != null
+                            ? () => widget.onUnmarkEventCaught!(event)
+                            : widget.onUnmarkCaught,
+                        icon: const Icon(
+                          Icons.remove_circle_outline,
+                          color: Colors.redAccent,
+                          size: 24,
+                        ),
+                        tooltip: t.scanner_hud_remove_tooltip,
+                        visualDensity: VisualDensity.compact,
+                      )
+                    else if (!isCaught &&
+                        (widget.onMarkCaught != null ||
+                            widget.onMarkEventCaught != null))
                       IconButton(
                         key: const Key('btn_hud_mark_caught'),
-                        onPressed: widget.onMarkCaught,
+                        onPressed: widget.onMarkEventCaught != null
+                            ? () => widget.onMarkEventCaught!(event)
+                            : widget.onMarkCaught,
                         icon: const Icon(Icons.check_circle, color: Colors.greenAccent, size: 26),
                         tooltip: t.scanner_hud_add_tooltip,
                         visualDensity: VisualDensity.compact,
