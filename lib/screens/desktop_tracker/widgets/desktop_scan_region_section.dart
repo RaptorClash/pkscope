@@ -27,6 +27,7 @@ class DesktopScanRegionSection extends StatelessWidget {
   final bool isScanningActive;
   final bool showZoneAInfo;
   final DesktopWindowSource windowSource;
+  final Widget? templateBar;
   final Widget liveFocusZoneBar;
   final Widget multiInstanceCard;
   final Widget refreshRateAndPatternsBar;
@@ -56,6 +57,7 @@ class DesktopScanRegionSection extends StatelessWidget {
     required this.isScanningActive,
     required this.showZoneAInfo,
     required this.windowSource,
+    this.templateBar,
     required this.liveFocusZoneBar,
     required this.multiInstanceCard,
     required this.refreshRateAndPatternsBar,
@@ -136,6 +138,7 @@ class DesktopScanRegionSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        ?templateBar,
         if (showOverlayControls)
           Container(
             key: bordersToggleKey,

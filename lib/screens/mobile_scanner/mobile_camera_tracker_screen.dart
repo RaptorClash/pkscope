@@ -3,10 +3,13 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:universal_io/io.dart' as io;
 import 'package:wakelock_plus/wakelock_plus.dart';
+import '../../i18n/strings.g.dart';
 import '../../main.dart' show appNavigatorKey;
 import '../../models/pokemon.dart';
 import '../../models/user_dex.dart';
@@ -24,13 +27,16 @@ import '../../services/scanner_core/engine/form_detection_strategy.dart';
 import '../../services/scanner_core/media/visual_form_color_matcher.dart';
 import '../../services/scanner_core/models/scanner_event.dart';
 import '../../services/scanner_core/models/scanner_settings.dart';
+import '../../services/scanner_core/models/scanner_template.dart';
 import '../../services/scanner_core/scanner_coordinator.dart';
 import '../../services/scanner_core/scanner_persistence_service.dart';
+import '../../services/scanner_core/scanner_template_service.dart';
 import '../../utils/dex_logic_helper.dart';
 import '../../widgets/tutorial/tutorial_overlay.dart';
 import '../desktop_tracker/controllers/desktop_tracker_dex_controller.dart';
 import '../desktop_tracker/widgets/custom_pattern_studio_dialog.dart';
 import '../desktop_tracker/widgets/dex_selection_modal.dart';
+import '../scanner_templates/scanner_template_dialogs.dart';
 import 'controllers/mobile_camera_hardware_controller.dart';
 import 'controllers/mobile_scanner_tutorial_controller.dart';
 import 'widgets/mobile_camera_viewport.dart';
@@ -51,6 +57,7 @@ class MobileCameraTrackerScreen extends StatefulWidget {
   final bool initialSplitView;
   final List<CameraDescription>? availableCamerasOverride;
   final Uint8List? staticPreviewBytes;
+  final ScannerTemplateService? templateService;
 
   const MobileCameraTrackerScreen({
     super.key,
@@ -63,6 +70,7 @@ class MobileCameraTrackerScreen extends StatefulWidget {
     this.initialSplitView = false,
     this.availableCamerasOverride,
     this.staticPreviewBytes,
+    this.templateService,
   });
 
   @override
@@ -89,6 +97,10 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
       MobileCameraTrackerService.instance;
   final ScannerPersistenceService _persistenceService =
       ScannerPersistenceService();
+  late final ScannerTemplateService _templateService;
+  List<ScannerTemplate> _cameraTemplates = const [];
+  String? _activeCameraTemplateId;
+  bool _isApplyingTemplate = false;
   late final TrackerAlertService _alertService;
   late final TabController _splitTabController;
   late final MobileCameraHardwareController _hardwareController;
@@ -149,6 +161,10 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
       },
       visualAlertHandler: (_) {},
     );
+    _templateService = widget.templateService ??
+        ScannerTemplateService(
+          onMutated: () => _dexProvider?.triggerAutoUpload(),
+        );
 
     if (widget.cameraSource != null) {
       _cameraSource = widget.cameraSource!;
@@ -252,6 +268,11 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
 
     unawaited(_enableWakelock());
     unawaited(_loadPersistedState());
+    if (widget.templateService != null ||
+        kIsWeb ||
+        !io.Platform.environment.containsKey('FLUTTER_TEST')) {
+      unawaited(_loadTemplates());
+    }
     if (!widget.disableHardwareCamera &&
         !widget.simulatePermissionDenied &&
         _hardwareController.controller == null) {
@@ -849,6 +870,172 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     }
   }
 
+  Future<void> _loadTemplates() async {
+    final loaded =
+        await _templateService.loadTemplates(kind: ScannerTemplateKind.camera);
+    if (!mounted) return;
+    setState(() {
+      _cameraTemplates = loaded;
+      if (_activeCameraTemplateId != null &&
+          !loaded.any((e) => e.id == _activeCameraTemplateId)) {
+        _activeCameraTemplateId = null;
+      }
+    });
+  }
+
+  ScannerTemplate? _findActiveTemplate() {
+    if (_activeCameraTemplateId == null) return null;
+    for (final tpl in _cameraTemplates) {
+      if (tpl.id == _activeCameraTemplateId) return tpl;
+    }
+    return null;
+  }
+
+  Future<void> _saveCurrentTemplate() async {
+    final active = _findActiveTemplate();
+    final result = await showSaveScannerTemplateDialog(
+      context,
+      activeTemplate: active,
+    );
+    if (result == null || !mounted) return;
+    try {
+      ScannerTemplate saved;
+      if (result.updateExisting && active != null) {
+        saved = await _templateService.updateTemplate(
+          active.copyWith(
+            settings: widget.coordinator.settings,
+            cameraScanMode: _scanMode,
+            cameraAutoPreset: _autoPreset,
+            cameraRegions: _regions,
+            cameraMultiSlotIds: _effectiveMultiSlotIds,
+          ),
+        );
+      } else {
+        saved = await _templateService.saveNewTemplate(
+          name: result.name,
+          kind: ScannerTemplateKind.camera,
+          settings: widget.coordinator.settings,
+          cameraScanMode: _scanMode,
+          cameraAutoPreset: _autoPreset,
+          cameraRegions: _regions,
+          cameraMultiSlotIds: _effectiveMultiSlotIds,
+        );
+      }
+      await _loadTemplates();
+      if (!mounted) return;
+      setState(() => _activeCameraTemplateId = saved.id);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.updateExisting
+                ? t.scanner_tpl_updated_toast.replaceAll('{name}', saved.name)
+                : t.scanner_tpl_saved_toast.replaceAll('{name}', saved.name),
+          ),
+        ),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _applyTemplate(ScannerTemplate tpl) async {
+    _isApplyingTemplate = true;
+    try {
+      setState(() {
+        _activeCameraTemplateId = tpl.id;
+        _scanMode = tpl.cameraScanMode;
+        _autoPreset = tpl.cameraAutoPreset;
+        _regions = List.unmodifiable(tpl.cameraRegions);
+        _multiSlotIds = List<int>.from(tpl.cameraMultiSlotIds);
+      });
+      _trackerService.setScanMode(tpl.cameraScanMode);
+      _trackerService.setRegions(tpl.cameraRegions);
+      _cameraSource
+        ..setScanMode(tpl.cameraScanMode)
+        ..setAutoPreset(tpl.cameraAutoPreset)
+        ..setRegions(tpl.cameraRegions);
+      _updateSettings(tpl.settings);
+      unawaited(_saveRegions());
+    } finally {
+      _isApplyingTemplate = false;
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t.scanner_tpl_applied_toast.replaceAll('{name}', tpl.name),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _openTemplatesBottomSheet() async {
+    await showScannerTemplateBottomSheet(
+      context,
+      title: t.scanner_tpl_camera_title,
+      templates: _cameraTemplates,
+      activeTemplateId: _activeCameraTemplateId,
+      onSaveCurrent: _saveCurrentTemplate,
+      onApply: _applyTemplate,
+      onRename: (id, name) async {
+        await _templateService.renameTemplate(id, name);
+        await _loadTemplates();
+      },
+      onDuplicate: (tpl) async {
+        await _templateService.duplicateTemplate(
+          tpl,
+          copySuffix: t.scanner_tpl_copy_suffix,
+        );
+        await _loadTemplates();
+      },
+      onDelete: (id) async {
+        await _templateService.deleteTemplate(id);
+        await _loadTemplates();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(t.scanner_tpl_deleted_toast)),
+          );
+        }
+      },
+      onExportSingle: (tpl) async {
+        final path = await _templateService.exportTemplatesToFile([tpl]);
+        if (path != null && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(t.scanner_tpl_exported_toast)),
+          );
+        }
+      },
+      onExportAll: () async {
+        final path =
+            await _templateService.exportTemplatesToFile(_cameraTemplates);
+        if (path != null && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(t.scanner_tpl_exported_toast)),
+          );
+        }
+      },
+      onImport: () async {
+        final imported = await _templateService.importTemplatesFromFile();
+        if (imported == null || !mounted) return;
+        if (imported == 0) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(t.scanner_tpl_import_empty)),
+          );
+          return;
+        }
+        await _loadTemplates();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                t.scanner_tpl_imported_toast.replaceAll('{count}', '$imported'),
+              ),
+            ),
+          );
+        }
+      },
+    );
+  }
+
   void _updateSettings(ScannerSettings next) {
     widget.coordinator.updateSettings(next);
     _cameraSource.setPollInterval(Duration(milliseconds: next.scanIntervalMs));
@@ -856,8 +1043,11 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     _cameraSource.setVisualFormDetectionEnabled(
       next.enableVisualFormDetection,
     );
+    _syncOcrLanguageTag();
     unawaited(_persistenceService.saveScannerSettings(next));
-    setState(() {});
+    if (!_isApplyingTemplate) {
+      setState(() {});
+    }
   }
 
   void _ignorePokemon(int pokemonId, {String? displayName}) {
@@ -1079,6 +1269,17 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
                     visualDensity: VisualDensity.compact,
                     onPressed: _minimizeToPip,
                   ),
+                  IconButton(
+                    key: const Key('btn_mobile_templates_toolbar'),
+                    icon: Icon(
+                      Icons.layers_outlined,
+                      color: colors.onSurface,
+                      size: 20,
+                    ),
+                    tooltip: t.scanner_tpl_manage_tooltip,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => unawaited(_openTemplatesBottomSheet()),
+                  ),
                 ],
               ),
             ),
@@ -1141,6 +1342,8 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
           setState(() => _activeBrushTarget = target),
       onAddMultiSlot: _addMultiSlot,
       onEditingChanged: (v) => setState(() => _isEditingRegions = v),
+      onOpenTemplates: () => unawaited(_openTemplatesBottomSheet()),
+      templateCount: _cameraTemplates.length,
     );
   }
 

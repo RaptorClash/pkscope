@@ -30,6 +30,8 @@ class DesktopWebcamStage extends StatelessWidget {
   final VoidCallback onImportPhoto;
   final VoidCallback? onSwitchCamera;
   final VoidCallback? onRetryCamera;
+  final VoidCallback? onOpenTemplates;
+  final int templateCount;
 
   const DesktopWebcamStage({
     super.key,
@@ -52,6 +54,8 @@ class DesktopWebcamStage extends StatelessWidget {
     this.webOcrStatusListenable,
     this.onSwitchCamera,
     this.onRetryCamera,
+    this.onOpenTemplates,
+    this.templateCount = 0,
   });
 
   double _resolveAspectRatio(CameraController? ctrl) {
@@ -205,6 +209,21 @@ class DesktopWebcamStage extends StatelessWidget {
                 onPressed: onSwitchCamera,
                 icon: const Icon(Icons.cameraswitch_outlined, size: 15),
                 label: const Text('Wechseln', style: TextStyle(fontSize: 12)),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+            if (onOpenTemplates != null)
+              OutlinedButton.icon(
+                key: const Key('btn_webcam_templates'),
+                onPressed: onOpenTemplates,
+                icon: const Icon(Icons.layers_outlined, size: 15),
+                label: Text(
+                  templateCount > 0 ? 'Templates ($templateCount)' : 'Templates',
+                  style: const TextStyle(fontSize: 12),
+                ),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   minimumSize: Size.zero,

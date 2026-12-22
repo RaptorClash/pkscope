@@ -21,6 +21,10 @@ class CloudSyncDao {
       'user_pokemon': await db.query('user_pokemon'),
       'shiny_hunts': await db.query('shiny_hunts'),
     };
+    final tplInfo = await db.rawQuery("PRAGMA table_info('scanner_templates')");
+    if (tplInfo.isNotEmpty) {
+      payload['scanner_templates'] = await db.query('scanner_templates');
+    }
     if (dbUpdatePrefs != null) {
       payload['db_update_prefs'] = dbUpdatePrefs.toJson();
     }
@@ -122,6 +126,7 @@ class CloudSyncDao {
         'child_id',
       ], cloudData['folder_structure'] as List?);
       await mergeTable('shiny_hunts', ['id'], cloudData['shiny_hunts'] as List?);
+      await mergeTable('scanner_templates', ['id'], cloudData['scanner_templates'] as List?);
       await mergeTable('user_pokemon', [
         'dex_id',
         'unique_id',

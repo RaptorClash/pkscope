@@ -26,13 +26,16 @@ import '../../services/scanner_core/engine/form_detection_strategy.dart';
 import '../../services/scanner_core/media/visual_form_color_matcher.dart';
 import '../../services/scanner_core/models/scanner_event.dart';
 import '../../services/scanner_core/models/scanner_settings.dart';
+import '../../services/scanner_core/models/scanner_template.dart';
 import '../../services/scanner_core/scanner_coordinator.dart';
 import '../../services/scanner_core/scanner_persistence_service.dart';
+import '../../services/scanner_core/scanner_template_service.dart';
 import '../../services/scanner_core/source/scanner_source.dart';
 import '../../services/shiny_auto_counter/shiny_auto_counter_service.dart';
 import '../../utils/dex_logic_helper.dart';
 import '../../utils/tracker_platform_helper.dart';
 import '../../widgets/tutorial/tutorial_overlay.dart';
+import '../scanner_templates/scanner_template_dialogs.dart';
 import 'controllers/desktop_tracker_dex_controller.dart';
 import 'controllers/desktop_tracker_tutorial_controller.dart';
 import 'controllers/desktop_tracker_webcam_controller.dart';
@@ -65,6 +68,7 @@ class DesktopTrackerScreen extends StatefulWidget {
   final bool disableHardwareCamera;
   final DesktopOcrDriver? cameraOcrDriverOverride;
   final bool keepTrackingInBackground;
+  final ScannerTemplateService? templateService;
 
   const DesktopTrackerScreen({
     super.key,
@@ -80,6 +84,7 @@ class DesktopTrackerScreen extends StatefulWidget {
     this.disableHardwareCamera = false,
     this.cameraOcrDriverOverride,
     this.keepTrackingInBackground = false,
+    this.templateService,
   });
 
   @override
@@ -121,6 +126,13 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   late final DesktopSystemSnippingService _snippingService;
   final ScannerPersistenceService _persistenceService =
       ScannerPersistenceService();
+  late final ScannerTemplateService _templateService;
+  List<ScannerTemplate> _desktopTemplates = const [];
+  List<ScannerTemplate> _cameraTemplates = const [];
+  String? _activeDesktopTemplateId;
+  String? _activeCameraTemplateId;
+  bool _isDesktopTemplateDirty = false;
+  bool _isApplyingTemplate = false;
   final DesktopTrackerDexController _dexController =
       DesktopTrackerDexController();
   final DesktopTrackerTutorialController _tutorialController =
@@ -169,6 +181,10 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   void initState() {
     super.initState();
     _alertService = TrackerAlertService();
+    _templateService = widget.templateService ??
+        ScannerTemplateService(
+          onMutated: () => _dexProvider?.triggerAutoUpload(),
+        );
     _snippingService =
         widget.snippingService ?? DesktopSystemSnippingService.instance;
     _selectedDexId = widget.initialDexId;
@@ -309,6 +325,11 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
             ),
       onDemandFrameIsPreCropped: true,
     );
+    if (widget.templateService != null ||
+        kIsWeb ||
+        !io.Platform.environment.containsKey('FLUTTER_TEST')) {
+      unawaited(_loadTemplates());
+    }
     unawaited(
       VisualFormColorMatcher.loadFromAsset().then((visualMatcher) {
         if (!mounted) return;
@@ -602,6 +623,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   }
 
   void _updateSettingsAndPersist(ScannerSettings next) {
+    if (!_isApplyingTemplate && _activeDesktopTemplateId != null) {
+      _isDesktopTemplateDirty = true;
+    }
     widget.coordinator.updateSettings(next);
     _activeWindowSource.setPollInterval(
       Duration(milliseconds: next.scanIntervalMs),
@@ -1925,8 +1949,373 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     );
   }
 
+  Rect? get _activeAnchorWindowBounds {
+    final win = _selectedWindow;
+    if (win == null || win.isDesktopScreen) return null;
+    return win.bounds;
+  }
+
+  Future<void> _loadTemplates() async {
+    final desktop =
+        await _templateService.loadTemplates(kind: ScannerTemplateKind.desktop);
+    final camera =
+        await _templateService.loadTemplates(kind: ScannerTemplateKind.camera);
+    if (!mounted) return;
+    setState(() {
+      _desktopTemplates = desktop;
+      _cameraTemplates = camera;
+      if (_activeDesktopTemplateId != null &&
+          !desktop.any((e) => e.id == _activeDesktopTemplateId)) {
+        _activeDesktopTemplateId = null;
+        _isDesktopTemplateDirty = false;
+      }
+      if (_activeCameraTemplateId != null &&
+          !camera.any((e) => e.id == _activeCameraTemplateId)) {
+        _activeCameraTemplateId = null;
+      }
+    });
+  }
+
+  ScannerTemplate? _findTemplateById(
+    List<ScannerTemplate> list,
+    String? id,
+  ) {
+    if (id == null) return null;
+    for (final tpl in list) {
+      if (tpl.id == id) return tpl;
+    }
+    return null;
+  }
+
+  Future<void> _saveCurrentDesktopTemplate() async {
+    final active = _findTemplateById(_desktopTemplates, _activeDesktopTemplateId);
+    final result = await showSaveScannerTemplateDialog(
+      context,
+      activeTemplate: active,
+      suggestedName: _selectedWindow != null && !_selectedWindow!.isDesktopScreen
+          ? _selectedWindow!.title
+          : null,
+    );
+    if (result == null || !mounted) return;
+
+    final bounds = _activeAnchorWindowBounds;
+    final zoneA = _customScreenRegion != null
+        ? AnchoredScreenRegion.capture(_customScreenRegion!, windowBounds: bounds)
+        : null;
+    final rawZoneB = _activeWindowSource.liveFocusScreenRegion;
+    final zoneB = rawZoneB != null
+        ? AnchoredScreenRegion.capture(rawZoneB, windowBounds: bounds)
+        : null;
+    final extraFocus = widget.coordinator.settings.extraFocusRegions
+        .map((r) => AnchoredScreenRegion.capture(r, windowBounds: bounds))
+        .toList(growable: false);
+    final rawSprite = widget.coordinator.settings.spriteZoneScreenRegion;
+    final spriteZone = rawSprite != null
+        ? AnchoredScreenRegion.capture(rawSprite, windowBounds: bounds)
+        : null;
+    final multiSlots = widget.coordinator.settings.multiInstanceSlots
+        .map((s) => AnchoredMultiInstanceSlot.capture(s, windowBounds: bounds))
+        .toList(growable: false);
+
+    try {
+      ScannerTemplate saved;
+      if (result.updateExisting && active != null) {
+        saved = await _templateService.updateTemplate(
+          active.copyWith(
+            settings: widget.coordinator.settings,
+            scanRegionPreset: _scanRegion,
+            customZoneA: zoneA,
+            clearCustomZoneA: zoneA == null,
+            customZoneB: zoneB,
+            clearCustomZoneB: zoneB == null,
+            extraFocusRegions: extraFocus,
+            spriteZoneRegion: spriteZone,
+            clearSpriteZoneRegion: spriteZone == null,
+            multiInstanceSlots: multiSlots,
+          ),
+        );
+      } else {
+        saved = await _templateService.saveNewTemplate(
+          name: result.name,
+          kind: ScannerTemplateKind.desktop,
+          settings: widget.coordinator.settings,
+          scanRegionPreset: _scanRegion,
+          customZoneA: zoneA,
+          customZoneB: zoneB,
+          extraFocusRegions: extraFocus,
+          spriteZoneRegion: spriteZone,
+          multiInstanceSlots: multiSlots,
+        );
+      }
+      await _loadTemplates();
+      if (!mounted) return;
+      setState(() {
+        _activeDesktopTemplateId = saved.id;
+        _isDesktopTemplateDirty = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.updateExisting
+                ? t.scanner_tpl_updated_toast.replaceAll('{name}', saved.name)
+                : t.scanner_tpl_saved_toast.replaceAll('{name}', saved.name),
+          ),
+        ),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _applyDesktopTemplate(ScannerTemplate tpl) async {
+    final bounds = _activeAnchorWindowBounds;
+    final resolvedZoneA = tpl.customZoneA?.resolve(windowBounds: bounds);
+    final resolvedZoneB = tpl.customZoneB?.resolve(windowBounds: bounds);
+    final resolvedExtraFocus = tpl.extraFocusRegions
+        .map((r) => r.resolve(windowBounds: bounds))
+        .toList(growable: false);
+    final resolvedSprite = tpl.spriteZoneRegion?.resolve(windowBounds: bounds);
+    final resolvedMulti = tpl.multiInstanceSlots
+        .map((s) => s.resolve(windowBounds: bounds))
+        .toList(growable: false);
+
+    final nextSettings = tpl.settings.copyWith(
+      extraFocusRegions: resolvedExtraFocus,
+      multiInstanceSlots: resolvedMulti,
+      spriteZoneScreenRegion: resolvedSprite,
+      clearSpriteZone: resolvedSprite == null,
+    );
+
+    _isApplyingTemplate = true;
+    try {
+      setState(() {
+        _activeDesktopTemplateId = tpl.id;
+        _isDesktopTemplateDirty = false;
+        _scanRegion = tpl.scanRegionPreset;
+        _customScreenRegion = resolvedZoneA;
+        _snippetPreviewBytes = null;
+        _focusSnippetPreviewBytes = null;
+      });
+      _activeWindowSource.setScreenRegion(resolvedZoneA);
+      _activeWindowSource.setLiveFocusScreenRegion(resolvedZoneB);
+      if (resolvedZoneA == null) {
+        _applyScanRegion(_selectedWindow);
+      }
+      _updateSettingsAndPersist(nextSettings);
+      DesktopTrackerService.instance.updateHudTarget(
+        window: _selectedWindow,
+        screenRegion: resolvedZoneA,
+      );
+    } finally {
+      _isApplyingTemplate = false;
+    }
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t.scanner_tpl_applied_toast.replaceAll('{name}', tpl.name),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _openDesktopTemplateManager() async {
+    await showScannerTemplateManagerDialog(
+      context,
+      title: t.scanner_tpl_manager_title,
+      templates: _desktopTemplates,
+      activeTemplateId: _activeDesktopTemplateId,
+      onApply: _applyDesktopTemplate,
+      onRename: (id, name) async {
+        await _templateService.renameTemplate(id, name);
+        await _loadTemplates();
+      },
+      onDuplicate: (tpl) async {
+        await _templateService.duplicateTemplate(
+          tpl,
+          copySuffix: t.scanner_tpl_copy_suffix,
+        );
+        await _loadTemplates();
+      },
+      onDelete: (id) async {
+        await _templateService.deleteTemplate(id);
+        await _loadTemplates();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(t.scanner_tpl_deleted_toast)),
+          );
+        }
+      },
+      onExportSingle: (tpl) async {
+        final path = await _templateService.exportTemplatesToFile([tpl]);
+        if (path != null && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(t.scanner_tpl_exported_toast)),
+          );
+        }
+      },
+      onExportAll: () async {
+        final path =
+            await _templateService.exportTemplatesToFile(_desktopTemplates);
+        if (path != null && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(t.scanner_tpl_exported_toast)),
+          );
+        }
+      },
+      onImport: _importTemplatesFromFile,
+    );
+  }
+
+  Future<void> _saveCurrentCameraTemplate() async {
+    final active = _findTemplateById(_cameraTemplates, _activeCameraTemplateId);
+    final result = await showSaveScannerTemplateDialog(
+      context,
+      activeTemplate: active,
+      suggestedName: _selectedWindow?.title,
+    );
+    if (result == null || !mounted) return;
+    try {
+      ScannerTemplate saved;
+      if (result.updateExisting && active != null) {
+        saved = await _templateService.updateTemplate(
+          active.copyWith(
+            settings: widget.coordinator.settings,
+            cameraScanMode: _webcamController.cameraScanMode,
+            cameraAutoPreset: _scanRegion,
+            cameraRegions: _webcamController.cameraRegions,
+            cameraMultiSlotIds: _webcamController.cameraRegions.multiSlotIds,
+          ),
+        );
+      } else {
+        saved = await _templateService.saveNewTemplate(
+          name: result.name,
+          kind: ScannerTemplateKind.camera,
+          settings: widget.coordinator.settings,
+          cameraScanMode: _webcamController.cameraScanMode,
+          cameraAutoPreset: _scanRegion,
+          cameraRegions: _webcamController.cameraRegions,
+          cameraMultiSlotIds: _webcamController.cameraRegions.multiSlotIds,
+        );
+      }
+      await _loadTemplates();
+      if (!mounted) return;
+      setState(() => _activeCameraTemplateId = saved.id);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.updateExisting
+                ? t.scanner_tpl_updated_toast.replaceAll('{name}', saved.name)
+                : t.scanner_tpl_saved_toast.replaceAll('{name}', saved.name),
+          ),
+        ),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _applyCameraTemplate(ScannerTemplate tpl) async {
+    _isApplyingTemplate = true;
+    try {
+      setState(() {
+        _activeCameraTemplateId = tpl.id;
+        _scanRegion = tpl.cameraAutoPreset;
+        _webcamController.cameraScanMode = tpl.cameraScanMode;
+        _webcamController.cameraRegions = List.unmodifiable(tpl.cameraRegions);
+      });
+      _ensureCameraSource()
+        ..setScanMode(tpl.cameraScanMode)
+        ..setAutoPreset(tpl.cameraAutoPreset)
+        ..setRegions(tpl.cameraRegions);
+      _updateSettingsAndPersist(tpl.settings);
+    } finally {
+      _isApplyingTemplate = false;
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t.scanner_tpl_applied_toast.replaceAll('{name}', tpl.name),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _openWebcamTemplateSheet() async {
+    await showScannerTemplateBottomSheet(
+      context,
+      title: t.scanner_tpl_camera_title,
+      templates: _cameraTemplates,
+      activeTemplateId: _activeCameraTemplateId,
+      onSaveCurrent: _saveCurrentCameraTemplate,
+      onApply: _applyCameraTemplate,
+      onRename: (id, name) async {
+        await _templateService.renameTemplate(id, name);
+        await _loadTemplates();
+      },
+      onDuplicate: (tpl) async {
+        await _templateService.duplicateTemplate(
+          tpl,
+          copySuffix: t.scanner_tpl_copy_suffix,
+        );
+        await _loadTemplates();
+      },
+      onDelete: (id) async {
+        await _templateService.deleteTemplate(id);
+        await _loadTemplates();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(t.scanner_tpl_deleted_toast)),
+          );
+        }
+      },
+      onExportSingle: (tpl) async {
+        final path = await _templateService.exportTemplatesToFile([tpl]);
+        if (path != null && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(t.scanner_tpl_exported_toast)),
+          );
+        }
+      },
+      onExportAll: () async {
+        final path =
+            await _templateService.exportTemplatesToFile(_cameraTemplates);
+        if (path != null && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(t.scanner_tpl_exported_toast)),
+          );
+        }
+      },
+      onImport: _importTemplatesFromFile,
+    );
+  }
+
+  Future<void> _importTemplatesFromFile() async {
+    final imported = await _templateService.importTemplatesFromFile();
+    if (imported == null || !mounted) return;
+    if (imported == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.scanner_tpl_import_empty)),
+      );
+      return;
+    }
+    await _loadTemplates();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t.scanner_tpl_imported_toast.replaceAll('{count}', '$imported'),
+          ),
+        ),
+      );
+    }
+  }
+
   void _selectPresetMode(ScanRegionPreset preset) {
     setState(() {
+      if (!_isApplyingTemplate && _activeDesktopTemplateId != null) {
+        _isDesktopTemplateDirty = true;
+      }
       _customScreenRegion = null;
       _snippetPreviewBytes = null;
       _scanRegion = preset;
@@ -2078,6 +2467,25 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       isScanningActive: _isScanningActive,
       showZoneAInfo: _showZoneAInfo,
       windowSource: _activeWindowSource,
+      templateBar: DesktopScannerTemplateBar(
+        templates: _desktopTemplates,
+        activeTemplateId: _activeDesktopTemplateId,
+        isDirty: _isDesktopTemplateDirty,
+        isDark: isDark,
+        onSelectTemplate: (id) {
+          if (id == null) {
+            setState(() {
+              _activeDesktopTemplateId = null;
+              _isDesktopTemplateDirty = false;
+            });
+            return;
+          }
+          final tpl = _findTemplateById(_desktopTemplates, id);
+          if (tpl != null) unawaited(_applyDesktopTemplate(tpl));
+        },
+        onSavePressed: () => unawaited(_saveCurrentDesktopTemplate()),
+        onManagePressed: () => unawaited(_openDesktopTemplateManager()),
+      ),
       liveFocusZoneBar: DesktopLiveFocusZoneBar(
         settings: widget.coordinator.settings,
         windowSource: _activeWindowSource,
@@ -2228,6 +2636,8 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       onSwitchCamera: liveCamCount > 1 ? _switchWebcam : null,
       onRetryCamera: () =>
           unawaited(_syncCameraHardwareForSelection(_selectedWindow)),
+      onOpenTemplates: () => unawaited(_openWebcamTemplateSheet()),
+      templateCount: _cameraTemplates.length,
     );
 
     if (isWide) {

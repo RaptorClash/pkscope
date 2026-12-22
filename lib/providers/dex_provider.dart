@@ -1218,6 +1218,23 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
 
+    if (data['scanner_templates'] is List) {
+      try {
+        final rows = <Map<String, dynamic>>[];
+        for (final tData in (data['scanner_templates'] as List)) {
+          if (tData is! Map) continue;
+          final map = Map<String, dynamic>.from(tData);
+          if (((map['deleted_at'] as num?)?.toInt() ?? 0) != 0) continue;
+          rows.add(map);
+        }
+        if (rows.isNotEmpty) {
+          await db.scannerTemplateDao.mergeImportedTemplates(rows);
+        }
+      } catch (_) {
+        // Keep Dex import resilient if template payload contains malformed entries
+      }
+    }
+
     notifyListeners();
     NotificationHelper.showSuccess(t.import_success);
     triggerAutoUpload();

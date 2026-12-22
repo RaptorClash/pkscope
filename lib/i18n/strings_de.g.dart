@@ -8056,6 +8056,123 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: '- Dex'
 	String get scanner_hud_remove_short => '- Dex';
+
+	/// de: 'SCANNER-TEMPLATES'
+	String get scanner_tpl_title => 'SCANNER-TEMPLATES';
+
+	/// de: 'Kamera-Templates'
+	String get scanner_tpl_camera_title => 'Kamera-Templates';
+
+	/// de: 'Kein Template aktiv'
+	String get scanner_tpl_none => 'Kein Template aktiv';
+
+	/// de: 'Templates ({count})'
+	String get scanner_tpl_chip_label => 'Templates ({count})';
+
+	/// de: 'Geändert'
+	String get scanner_tpl_dirty_badge => 'Geändert';
+
+	/// de: 'Ziel-Dex unabhängig'
+	String get scanner_tpl_target_dex_note => 'Ziel-Dex unabhängig';
+
+	/// de: 'Speichern'
+	String get scanner_tpl_save_btn => 'Speichern';
+
+	/// de: 'Templates verwalten'
+	String get scanner_tpl_manage_tooltip => 'Templates verwalten';
+
+	/// de: 'Scanner-Template speichern'
+	String get scanner_tpl_save_dialog_title => 'Scanner-Template speichern';
+
+	/// de: 'Aktives Template aktualisieren'
+	String get scanner_tpl_update_existing => 'Aktives Template aktualisieren';
+
+	/// de: 'Überschreibt „{name}“ mit allen aktuellen Zonen & Scanner-Einstellungen.'
+	String get scanner_tpl_update_existing_sub => 'Überschreibt „{name}“ mit allen aktuellen Zonen & Scanner-Einstellungen.';
+
+	/// de: 'Als neues Template speichern'
+	String get scanner_tpl_save_as_new => 'Als neues Template speichern';
+
+	/// de: 'z. B. MelonDS · Platin'
+	String get scanner_tpl_name_hint => 'z. B. MelonDS · Platin';
+
+	/// de: 'Bitte gib einen Template-Namen ein.'
+	String get scanner_tpl_name_required => 'Bitte gib einen Template-Namen ein.';
+
+	/// de: 'Speichert alle Scan-Zonen und Scanner-Einstellungen (Ziel-Dex bleibt unabhängig).'
+	String get scanner_tpl_saved_summary => 'Speichert alle Scan-Zonen und Scanner-Einstellungen (Ziel-Dex bleibt unabhängig).';
+
+	/// de: 'Abbrechen'
+	String get scanner_tpl_cancel => 'Abbrechen';
+
+	/// de: 'Schließen'
+	String get scanner_tpl_close => 'Schließen';
+
+	/// de: 'OCR-Scanner Templates verwalten'
+	String get scanner_tpl_manager_title => 'OCR-Scanner Templates verwalten';
+
+	/// de: 'Noch keine Templates gespeichert. Richte deine Scan-Zonen & Einstellungen ein und klicke auf Speichern.'
+	String get scanner_tpl_empty => 'Noch keine Templates gespeichert. Richte deine Scan-Zonen & Einstellungen ein und klicke auf Speichern.';
+
+	/// de: 'Laden'
+	String get scanner_tpl_apply => 'Laden';
+
+	/// de: 'Umbenennen'
+	String get scanner_tpl_rename => 'Umbenennen';
+
+	/// de: 'Duplizieren'
+	String get scanner_tpl_duplicate => 'Duplizieren';
+
+	/// de: ' (Kopie)'
+	String get scanner_tpl_copy_suffix => ' (Kopie)';
+
+	/// de: 'JSON exportieren'
+	String get scanner_tpl_export_single => 'JSON exportieren';
+
+	/// de: 'Alle exportieren'
+	String get scanner_tpl_export_all => 'Alle exportieren';
+
+	/// de: 'Importieren (.json)'
+	String get scanner_tpl_import => 'Importieren (.json)';
+
+	/// de: 'Löschen'
+	String get scanner_tpl_delete => 'Löschen';
+
+	/// de: 'Template löschen?'
+	String get scanner_tpl_delete_confirm_title => 'Template löschen?';
+
+	/// de: '„{name}“ löschen? Dies wird über deine Geräte synchronisiert.'
+	String get scanner_tpl_delete_confirm_body => '„{name}“ löschen? Dies wird über deine Geräte synchronisiert.';
+
+	/// de: 'Fenster-relativ'
+	String get scanner_tpl_anchor_relative => 'Fenster-relativ';
+
+	/// de: 'Bildschirm-absolut'
+	String get scanner_tpl_anchor_absolute => 'Bildschirm-absolut';
+
+	/// de: '{count} Zonen'
+	String get scanner_tpl_zones_count => '{count} Zonen';
+
+	/// de: 'Template „{name}“ gespeichert.'
+	String get scanner_tpl_saved_toast => 'Template „{name}“ gespeichert.';
+
+	/// de: 'Template „{name}“ aktualisiert.'
+	String get scanner_tpl_updated_toast => 'Template „{name}“ aktualisiert.';
+
+	/// de: 'Template „{name}“ geladen.'
+	String get scanner_tpl_applied_toast => 'Template „{name}“ geladen.';
+
+	/// de: 'Template gelöscht.'
+	String get scanner_tpl_deleted_toast => 'Template gelöscht.';
+
+	/// de: 'Templates exportiert.'
+	String get scanner_tpl_exported_toast => 'Templates exportiert.';
+
+	/// de: '{count} Template(s) importiert.'
+	String get scanner_tpl_imported_toast => '{count} Template(s) importiert.';
+
+	/// de: 'Keine gültigen Templates in der ausgewählten Datei gefunden.'
+	String get scanner_tpl_import_empty => 'Keine gültigen Templates in der ausgewählten Datei gefunden.';
 }
 
 // Path: cli_api
@@ -10860,6 +10977,45 @@ extension on Translations {
 			'scanner_feed_in_dex' => '✓ Im Dex',
 			'scanner_hud_add_short' => '+ Dex',
 			'scanner_hud_remove_short' => '- Dex',
+			'scanner_tpl_title' => 'SCANNER-TEMPLATES',
+			'scanner_tpl_camera_title' => 'Kamera-Templates',
+			'scanner_tpl_none' => 'Kein Template aktiv',
+			'scanner_tpl_chip_label' => 'Templates ({count})',
+			'scanner_tpl_dirty_badge' => 'Geändert',
+			'scanner_tpl_target_dex_note' => 'Ziel-Dex unabhängig',
+			'scanner_tpl_save_btn' => 'Speichern',
+			'scanner_tpl_manage_tooltip' => 'Templates verwalten',
+			'scanner_tpl_save_dialog_title' => 'Scanner-Template speichern',
+			'scanner_tpl_update_existing' => 'Aktives Template aktualisieren',
+			'scanner_tpl_update_existing_sub' => 'Überschreibt „{name}“ mit allen aktuellen Zonen & Scanner-Einstellungen.',
+			'scanner_tpl_save_as_new' => 'Als neues Template speichern',
+			'scanner_tpl_name_hint' => 'z. B. MelonDS · Platin',
+			'scanner_tpl_name_required' => 'Bitte gib einen Template-Namen ein.',
+			'scanner_tpl_saved_summary' => 'Speichert alle Scan-Zonen und Scanner-Einstellungen (Ziel-Dex bleibt unabhängig).',
+			'scanner_tpl_cancel' => 'Abbrechen',
+			'scanner_tpl_close' => 'Schließen',
+			'scanner_tpl_manager_title' => 'OCR-Scanner Templates verwalten',
+			'scanner_tpl_empty' => 'Noch keine Templates gespeichert. Richte deine Scan-Zonen & Einstellungen ein und klicke auf Speichern.',
+			'scanner_tpl_apply' => 'Laden',
+			'scanner_tpl_rename' => 'Umbenennen',
+			'scanner_tpl_duplicate' => 'Duplizieren',
+			'scanner_tpl_copy_suffix' => ' (Kopie)',
+			'scanner_tpl_export_single' => 'JSON exportieren',
+			'scanner_tpl_export_all' => 'Alle exportieren',
+			'scanner_tpl_import' => 'Importieren (.json)',
+			'scanner_tpl_delete' => 'Löschen',
+			'scanner_tpl_delete_confirm_title' => 'Template löschen?',
+			'scanner_tpl_delete_confirm_body' => '„{name}“ löschen? Dies wird über deine Geräte synchronisiert.',
+			'scanner_tpl_anchor_relative' => 'Fenster-relativ',
+			'scanner_tpl_anchor_absolute' => 'Bildschirm-absolut',
+			'scanner_tpl_zones_count' => '{count} Zonen',
+			'scanner_tpl_saved_toast' => 'Template „{name}“ gespeichert.',
+			'scanner_tpl_updated_toast' => 'Template „{name}“ aktualisiert.',
+			'scanner_tpl_applied_toast' => 'Template „{name}“ geladen.',
+			'scanner_tpl_deleted_toast' => 'Template gelöscht.',
+			'scanner_tpl_exported_toast' => 'Templates exportiert.',
+			'scanner_tpl_imported_toast' => '{count} Template(s) importiert.',
+			'scanner_tpl_import_empty' => 'Keine gültigen Templates in der ausgewählten Datei gefunden.',
 			_ => null,
 		};
 	}

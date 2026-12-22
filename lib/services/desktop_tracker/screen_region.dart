@@ -20,6 +20,15 @@ class ScreenRegion {
   })  : width = math.max(10.0, width),
         height = math.max(10.0, height);
 
+  /// Creates a normalized (`0.0 .. 1.0`) region without enforcing the 10px pixel minimum.
+  const ScreenRegion.normalized({
+    required this.x,
+    required this.y,
+    required this.width,
+    required this.height,
+    this.label,
+  }) : isAbsoluteScreen = false;
+
   factory ScreenRegion.fromRect(
     Rect rect, {
     bool isAbsoluteScreen = false,
