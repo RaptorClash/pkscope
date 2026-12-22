@@ -1038,5 +1038,61 @@ void main() {
         expect(semanticsFinder, findsOneWidget);
       }
     });
+
+    testWidgets('Single-focus dock unmark prioritizes onUnmarkEventCaught with displayed focusEvent over onUnmarkCaught', (tester) async {
+      final dex = UserDex(
+        id: 'dex_dock_priority',
+        title: 'Kanto Dex',
+        region: 'kanto',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['4', '25'],
+      );
+      final charmander = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Glumanda',
+        pokemonId: 4,
+        rawText: 'Glumanda',
+        timestamp: DateTime(2026),
+      );
+      final pikachu = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Pikachu',
+        pokemonId: 25,
+        rawText: 'Pikachu',
+        timestamp: DateTime(2026),
+      );
+      bool legacyCalled = false;
+      final eventUnmarkedIds = <int>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            bottomNavigationBar: PersistentTrackerDock(
+              latestEvent: pikachu,
+              focusEvents: [charmander],
+              activeDex: dex,
+              isScanningActive: true,
+              onOpenHud: () {},
+              onOpenSetup: () {},
+              onTogglePause: () {},
+              onUnmarkCaught: () => legacyCalled = true,
+              onUnmarkEventCaught: (ev) {
+                if (ev.pokemonId != null) eventUnmarkedIds.add(ev.pokemonId!);
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('btn_dock_unmark_caught')));
+      await tester.pump();
+      expect(legacyCalled, isFalse);
+      expect(eventUnmarkedIds, [4]);
+    });
   });
 }

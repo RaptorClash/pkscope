@@ -502,8 +502,13 @@ class DesktopTrackerService {
           targetEv = activeFocusEventsNotifier.value
               .where((e) => e.pokemonId == action.pokemonId)
               .firstOrNull;
+          if (targetEv == null &&
+              latestEventNotifier.value?.pokemonId == action.pokemonId) {
+            targetEv = latestEventNotifier.value;
+          }
+        } else {
+          targetEv = latestEventNotifier.value;
         }
-        targetEv ??= latestEventNotifier.value;
         if (targetEv != null && _onHudMarkCaughtCallback != null) {
           _onHudMarkCaughtCallback!(targetEv)
               .then((_) => _syncNativeHudIfVisible())
@@ -518,8 +523,13 @@ class DesktopTrackerService {
           targetEv = activeFocusEventsNotifier.value
               .where((e) => e.pokemonId == action.pokemonId)
               .firstOrNull;
+          if (targetEv == null &&
+              latestEventNotifier.value?.pokemonId == action.pokemonId) {
+            targetEv = latestEventNotifier.value;
+          }
+        } else {
+          targetEv = latestEventNotifier.value;
         }
-        targetEv ??= latestEventNotifier.value;
         if (targetEv != null && _onHudUnmarkCaughtCallback != null) {
           _onHudUnmarkCaughtCallback!(targetEv)
               .then((_) => _syncNativeHudIfVisible())

@@ -406,8 +406,9 @@ class PersistentTrackerDock extends StatelessWidget {
                         !isVeryCompact) ...[
                       FilledButton.tonalIcon(
                         key: const Key('btn_dock_unmark_caught'),
-                        onPressed: onUnmarkCaught ??
-                            () => onUnmarkEventCaught?.call(event),
+                        onPressed: onUnmarkEventCaught != null
+                            ? () => onUnmarkEventCaught!(event)
+                            : onUnmarkCaught,
                         icon: const Icon(Icons.remove_circle_outline, size: 14),
                         label: Text(
                           t.scanner_dock_remove_caught,
@@ -436,8 +437,9 @@ class PersistentTrackerDock extends StatelessWidget {
                         !isVeryCompact) ...[
                       FilledButton.tonalIcon(
                         key: const Key('btn_dock_mark_caught'),
-                        onPressed: onMarkCaught ??
-                            () => onMarkEventCaught?.call(event),
+                        onPressed: onMarkEventCaught != null
+                            ? () => onMarkEventCaught!(event)
+                            : onMarkCaught,
                         icon: const Icon(Icons.catching_pokemon, size: 14),
                         label: Text(
                           t.scanner_dock_add_caught,
@@ -670,6 +672,7 @@ class PersistentTrackerDockHost extends StatelessWidget {
       pid,
       targetUniqueId: targetId,
     );
+    service.refreshNativeHud();
   }
 
   @override

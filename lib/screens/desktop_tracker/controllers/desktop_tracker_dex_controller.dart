@@ -179,6 +179,17 @@ class DesktopTrackerDexController {
     return false;
   }
 
+  static bool _tracksSeparateForms(UserDex dex) =>
+      dex.includeRegional ||
+      dex.includeMega ||
+      dex.includeGMax ||
+      dex.includeOther ||
+      dex.includeGenders ||
+      dex.includeGlitch ||
+      dex.region == 'mega_dex' ||
+      dex.region == 'icognito_dex' ||
+      dex.region == 'glitch_dex';
+
   /// Checks whether [event] (including its specific form if enabled in [dex],
   /// and required shiny/alpha upgrade flags) is currently marked as caught in [dex].
   static bool isEventCaughtInDex(
@@ -193,7 +204,10 @@ class DesktopTrackerDexController {
       pokemonId: event.pokemonId!,
       formName: event.formName,
     );
-    if (!DexLogicHelper.isPokemonCaught(dex, targetId)) return false;
+    final isCaught = _tracksSeparateForms(dex)
+        ? dex.caughtIds.any((id) => _matchesTargetId(id, targetId))
+        : DexLogicHelper.isPokemonCaught(dex, targetId);
+    if (!isCaught) return false;
     if (event.isShiny && !dex.shinyIds.any((id) => _matchesTargetId(id, targetId))) {
       return false;
     }
@@ -355,6 +369,7 @@ class DesktopTrackerDexController {
         idStr.startsWith('shiny:') ? idStr.substring(6) : idStr;
     if (matchedIds.isEmpty &&
         !cleanTarget.contains('_') &&
+        !_tracksSeparateForms(targetDex) &&
         DexLogicHelper.isPokemonCaught(targetDex, cleanTarget)) {
       final prefix = '${cleanTarget}_';
       bool matchesFallback(String id) {

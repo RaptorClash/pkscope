@@ -658,8 +658,9 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                             widget.onUnmarkEventCaught != null))
                       IconButton(
                         key: const Key('btn_hud_unmark_caught'),
-                        onPressed: widget.onUnmarkCaught ??
-                            () => widget.onUnmarkEventCaught?.call(event),
+                        onPressed: widget.onUnmarkEventCaught != null
+                            ? () => widget.onUnmarkEventCaught!(event)
+                            : widget.onUnmarkCaught,
                         icon: const Icon(
                           Icons.remove_circle_outline,
                           color: Colors.redAccent,
@@ -673,8 +674,9 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                             widget.onMarkEventCaught != null))
                       IconButton(
                         key: const Key('btn_hud_mark_caught'),
-                        onPressed: widget.onMarkCaught ??
-                            () => widget.onMarkEventCaught?.call(event),
+                        onPressed: widget.onMarkEventCaught != null
+                            ? () => widget.onMarkEventCaught!(event)
+                            : widget.onMarkCaught,
                         icon: const Icon(Icons.check_circle, color: Colors.greenAccent, size: 26),
                         tooltip: t.scanner_hud_add_tooltip,
                         visualDensity: VisualDensity.compact,

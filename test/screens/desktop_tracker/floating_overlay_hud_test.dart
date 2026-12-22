@@ -324,5 +324,57 @@ void main() {
       expect(unmarkedIds, [88]);
       expect(find.byKey(const Key('btn_hud_mark_caught_41')), findsOneWidget);
     });
+
+    testWidgets('Single-focus unmark prioritizes onUnmarkEventCaught with displayed focusEvent over onUnmarkCaught', (tester) async {
+      final userDex = UserDex(
+        id: 'dex_hud_priority',
+        title: 'Kanto Dex',
+        region: 'kanto',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['4', '25'],
+      );
+      final charmander = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Glumanda',
+        pokemonId: 4,
+        rawText: 'Glumanda',
+        timestamp: DateTime(2026),
+      );
+      final pikachu = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Pikachu',
+        pokemonId: 25,
+        rawText: 'Pikachu',
+        timestamp: DateTime(2026),
+      );
+      bool legacyCalled = false;
+      final eventUnmarkedIds = <int>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: FloatingOverlayHud(
+              latestEvent: pikachu,
+              focusEvents: [charmander],
+              activeDex: userDex,
+              onUnmarkCaught: () => legacyCalled = true,
+              onUnmarkEventCaught: (ev) {
+                if (ev.pokemonId != null) eventUnmarkedIds.add(ev.pokemonId!);
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('btn_hud_unmark_caught')));
+      await tester.pump();
+      expect(legacyCalled, isFalse);
+      expect(eventUnmarkedIds, [4]);
+    });
   });
 }

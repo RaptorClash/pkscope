@@ -1171,6 +1171,66 @@ void main() {
       expect(dexBaseAndForm.caughtIds, ['25_alola']);
       expect(dexBaseAndForm.shinyIds, ['25_alola']);
     });
+
+    test('form-enabled dex keeps secondary form intact on repeated base unmark and updates isEventCaughtInDex immediately', () async {
+      final formDex = UserDex(
+        id: 'dex_form_double_unmark',
+        title: 'Nat Form Dex',
+        region: 'national_overall',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: true,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['37', '37_alola'],
+        shinyIds: ['37_alola'],
+      );
+      final baseVulpix = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 37,
+        matchedName: 'Vulpix',
+        rawText: 'Vulpix',
+        timestamp: DateTime(2026),
+      );
+
+      expect(
+        DesktopTrackerDexController.isEventCaughtInDex(
+          formDex,
+          null,
+          baseVulpix,
+        ),
+        isTrue,
+      );
+
+      final first = await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        formDex,
+        37,
+        targetUniqueId: '37',
+      );
+      expect(first, isTrue);
+      expect(formDex.caughtIds, ['37_alola']);
+      expect(formDex.shinyIds, ['37_alola']);
+      expect(
+        DesktopTrackerDexController.isEventCaughtInDex(
+          formDex,
+          null,
+          baseVulpix,
+        ),
+        isFalse,
+      );
+
+      final second = await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        formDex,
+        37,
+        targetUniqueId: '37',
+      );
+      expect(second, isFalse);
+      expect(formDex.caughtIds, ['37_alola']);
+      expect(formDex.shinyIds, ['37_alola']);
+    });
   });
 
   group('DesktopTrackerDexController.isEventCaughtInDex Shiny/Alpha upgrade (TDD)', () {
@@ -1313,6 +1373,56 @@ void main() {
       service.refreshNativeHud();
       expect(bridge.updatedHudStates.length, countBefore + 1);
       expect(bridge.updatedHudStates.last.isCaught, isTrue);
+    });
+
+    test('ignores stale targeted NativeHudActionType.unmarkCaught when pokemonId does not match focus or latest', () async {
+      final unmarked = <int>[];
+      final pikachu = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 25,
+        matchedName: 'Pikachu',
+        rawText: 'Pikachu',
+        timestamp: DateTime(2026),
+      );
+      final charmander = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 4,
+        matchedName: 'Glumanda',
+        rawText: 'Glumanda',
+        timestamp: DateTime(2026),
+      );
+
+      service.configureNativeHudBridge(
+        bridge: bridge,
+        onUnmarkCaught: (ev) async {
+          if (ev.pokemonId != null) {
+            unmarked.add(ev.pokemonId!);
+          }
+        },
+      );
+      service.activeFocusEventsNotifier.value = [charmander];
+      service.latestEventNotifier.value = pikachu;
+      await service.setFloatingHudVisible(true);
+
+      // Stale click for pokemon 999 must not fall back to latestEvent (25).
+      bridge.onHudAction?.call(
+        const NativeHudAction(
+          type: NativeHudActionType.unmarkCaught,
+          pokemonId: 999,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(unmarked, isEmpty);
+
+      // Targeted click matching latestEventNotifier (25) still works when focus list moved on.
+      bridge.onHudAction?.call(
+        const NativeHudAction(
+          type: NativeHudActionType.unmarkCaught,
+          pokemonId: 25,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(unmarked, [25]);
     });
   });
 }
