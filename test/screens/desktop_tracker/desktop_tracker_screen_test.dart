@@ -3025,6 +3025,154 @@ void main() {
       await tester.pump();
       expect(unmarkedIds, [25, 25]);
     });
+
+    testWidgets('Shiny/Alpha upgrade shows Mark until upgraded and labels follow DE <-> EN locale switch', (tester) async {
+      addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.de));
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final upgradeDex = UserDex(
+        id: 'dex_shiny_upgrade',
+        title: 'Kanto Dex',
+        region: 'kanto',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['25'],
+        shinyIds: [],
+      );
+      final shinyPika = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 25,
+        matchedName: 'Pikachu',
+        rawText: 'Shiny Pikachu',
+        isShiny: true,
+        timestamp: DateTime(2026),
+      );
+      final normalChar = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 4,
+        matchedName: 'Glumanda',
+        rawText: 'Glumanda',
+        timestamp: DateTime(2026),
+      );
+
+      // 1) German locale: normal caught + shiny encounter -> shows Mark button
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                DesktopTargetFocusCard(
+                  latestEvent: shinyPika,
+                  activeFocusEvents: [shinyPika],
+                  activeEvolutionStatus: null,
+                  activeDex: upgradeDex,
+                  isDark: true,
+                  onMarkCaught: (id, {required isShiny, required isAlpha}) async {
+                    if (isShiny) upgradeDex.shinyIds.add(id.toString());
+                  },
+                  onUnmarkEventCaught: (_) async {},
+                  onSelectAlternative: ({required pokemonId, required pokemonName}) async {},
+                ),
+                Expanded(
+                  child: DesktopEventFeedCard(
+                    tutorialKey: GlobalKey(),
+                    events: [shinyPika, normalChar],
+                    activeDex: upgradeDex,
+                    isDark: true,
+                    onClearEvents: () {},
+                    onEditEvent: (_) {},
+                    onMarkCaught: (_, {required isShiny, required isAlpha}) async {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('btn_mark_caught_in_dex')), findsOneWidget);
+      expect(find.byKey(const Key('btn_unmark_caught_in_dex')), findsNothing);
+      expect(find.text('In "Kanto Dex" eintragen'), findsOneWidget);
+
+      // 2) English locale: no hardcoded German strings remain in Focus Card / Event Feed
+      LocaleSettings.setLocaleSync(AppLocale.en);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                DesktopTargetFocusCard(
+                  latestEvent: shinyPika,
+                  activeFocusEvents: [shinyPika],
+                  activeEvolutionStatus: null,
+                  activeDex: upgradeDex,
+                  isDark: true,
+                  onMarkCaught: (id, {required isShiny, required isAlpha}) async {
+                    if (isShiny) upgradeDex.shinyIds.add(id.toString());
+                  },
+                  onUnmarkEventCaught: (_) async {},
+                  onSelectAlternative: ({required pokemonId, required pokemonName}) async {},
+                ),
+                Expanded(
+                  child: DesktopEventFeedCard(
+                    tutorialKey: GlobalKey(),
+                    events: [shinyPika, normalChar],
+                    activeDex: upgradeDex,
+                    isDark: true,
+                    onClearEvents: () {},
+                    onEditEvent: (_) {},
+                    onMarkCaught: (_, {required isShiny, required isAlpha}) async {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('In "Kanto Dex" eintragen'), findsNothing);
+      expect(find.text('+ Eintragen'), findsNothing);
+      expect(find.text('✓ Im Dex'), findsNothing);
+
+      // 3) Once shiny is recorded, Focus Card flips to Unmark button
+      upgradeDex.shinyIds.add('25');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                DesktopTargetFocusCard(
+                  latestEvent: shinyPika,
+                  activeFocusEvents: [shinyPika],
+                  activeEvolutionStatus: null,
+                  activeDex: upgradeDex,
+                  isDark: true,
+                  onMarkCaught: (_, {required isShiny, required isAlpha}) async {},
+                  onUnmarkEventCaught: (_) async {},
+                  onSelectAlternative: ({required pokemonId, required pokemonName}) async {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('btn_unmark_caught_in_dex')), findsOneWidget);
+      expect(find.byKey(const Key('btn_mark_caught_in_dex')), findsNothing);
+    });
   });
 }
 

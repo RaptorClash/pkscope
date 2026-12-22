@@ -1823,6 +1823,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         targetDex,
         dexProvider,
       );
+      DesktopTrackerService.instance.refreshNativeHud();
       if (!silent) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -1870,6 +1871,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         targetDex,
         dexProvider,
       );
+      DesktopTrackerService.instance.refreshNativeHud();
     }
   }
 

@@ -347,9 +347,9 @@ class DesktopEventFeedCard extends StatelessWidget {
                               ),
                             ),
                           )
-                        : const Text(
-                            '✓ Im Dex',
-                            style: TextStyle(
+                        : Text(
+                            t.scanner_feed_in_dex,
+                            style: const TextStyle(
                               fontSize: 10,
                               color: Colors.green,
                               fontWeight: FontWeight.bold,
@@ -375,9 +375,9 @@ class DesktopEventFeedCard extends StatelessWidget {
                             );
                           }
                         },
-                        child: const Text(
-                          '+ Eintragen',
-                          style: TextStyle(
+                        child: Text(
+                          t.scanner_dock_add_caught,
+                          style: const TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                           ),

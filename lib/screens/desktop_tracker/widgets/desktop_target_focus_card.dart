@@ -492,10 +492,10 @@ class DesktopTargetFocusCard extends StatelessWidget {
                                             }
                                           },
                                           icon: const Icon(Icons.add, size: 13),
-                                          label: const Text(
-                                            'Eintragen',
+                                          label: Text(
+                                            t.scanner_focus_add_short,
                                             overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(fontSize: 10),
+                                            style: const TextStyle(fontSize: 10),
                                           ),
                                           style: FilledButton.styleFrom(
                                             backgroundColor:
@@ -813,7 +813,10 @@ class DesktopTargetFocusCard extends StatelessWidget {
                           },
                           icon: const Icon(Icons.check, size: 16),
                           label: Text(
-                            'In "${activeDex?.title ?? "Dex"}" eintragen',
+                            t.scanner_focus_add_to_dex.replaceAll(
+                              '{title}',
+                              activeDex?.title ?? 'Dex',
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                           style: FilledButton.styleFrom(

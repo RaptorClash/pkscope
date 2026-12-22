@@ -965,5 +965,78 @@ void main() {
       expect(bgDex.alphaIds, isEmpty);
       verify(() => mockDexProvider.saveUserDexAndSync(bgDex)).called(1);
     });
+
+    testWidgets('Multi-enemy dock unmark button exposes localized Tooltip and Semantics (DE <-> EN)', (tester) async {
+      addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.de));
+      final dex = UserDex(
+        id: 'dex_dock_a11y',
+        title: 'Kanto Dex',
+        region: 'kanto',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['88'],
+      );
+      final sleima = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Sleima',
+        pokemonId: 88,
+        rawText: 'Sleima',
+        timestamp: DateTime(2026),
+      );
+      final zubat = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Zubat',
+        pokemonId: 41,
+        rawText: 'Zubat',
+        timestamp: DateTime(2026),
+      );
+
+      for (final locale in [AppLocale.de, AppLocale.en]) {
+        LocaleSettings.setLocaleSync(locale);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              bottomNavigationBar: PersistentTrackerDock(
+                latestEvent: sleima,
+                focusEvents: [sleima, zubat],
+                activeDex: dex,
+                isScanningActive: true,
+                onOpenHud: () {},
+                onOpenSetup: () {},
+                onTogglePause: () {},
+                onUnmarkEventCaught: (_) {},
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final btn = find.byKey(const Key('btn_dock_unmark_caught_88'));
+        expect(btn, findsOneWidget);
+        final tooltipFinder = find.ancestor(
+          of: btn,
+          matching: find.byType(Tooltip),
+        );
+        expect(tooltipFinder, findsOneWidget);
+        expect(
+          tester.widget<Tooltip>(tooltipFinder).message,
+          t.scanner_hud_remove_tooltip,
+        );
+        final semanticsFinder = find.ancestor(
+          of: btn,
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is Semantics &&
+                w.properties.label == t.scanner_hud_remove_tooltip &&
+                w.properties.button == true,
+          ),
+        );
+        expect(semanticsFinder, findsOneWidget);
+      }
+    });
   });
 }

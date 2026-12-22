@@ -355,6 +355,8 @@ class DesktopTrackerService {
       caughtLabel: t.scanner_dock_caught,
       missingLabel: t.scanner_hud_missing,
       footerLabel: t.scanner_hud_footer,
+      addDexLabel: t.scanner_hud_add_short,
+      removeDexLabel: t.scanner_hud_remove_short,
       focusEntries: entries,
     );
   }
@@ -469,6 +471,10 @@ class DesktopTrackerService {
     setFloatingHudVisible(!showFloatingHudNotifier.value);
   }
 
+  void refreshNativeHud() {
+    _syncNativeHudIfVisible();
+  }
+
   void _syncNativeHudIfVisible() {
     final bridge = _nativeBridge;
     if (bridge == null || !showFloatingHudNotifier.value) return;
@@ -503,6 +509,22 @@ class DesktopTrackerService {
               .then((_) => _syncNativeHudIfVisible())
               .catchError((Object e) {
             debugPrint('DesktopTrackerService HUD mark-caught error: $e');
+          });
+        }
+        break;
+      case NativeHudActionType.unmarkCaught:
+        ScannerEvent? targetEv;
+        if (action.pokemonId != null) {
+          targetEv = activeFocusEventsNotifier.value
+              .where((e) => e.pokemonId == action.pokemonId)
+              .firstOrNull;
+        }
+        targetEv ??= latestEventNotifier.value;
+        if (targetEv != null && _onHudUnmarkCaughtCallback != null) {
+          _onHudUnmarkCaughtCallback!(targetEv)
+              .then((_) => _syncNativeHudIfVisible())
+              .catchError((Object e) {
+            debugPrint('DesktopTrackerService HUD unmark-caught error: $e');
           });
         }
         break;

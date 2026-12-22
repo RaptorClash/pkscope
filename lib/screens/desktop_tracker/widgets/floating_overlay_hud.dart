@@ -383,9 +383,9 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                               ),
-                              child: const Text(
-                                '+ Dex',
-                                style: TextStyle(
+                              child: Text(
+                                t.scanner_hud_add_short,
+                                style: const TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -418,9 +418,9 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                               ),
-                              child: const Text(
-                                '- Dex',
-                                style: TextStyle(
+                              child: Text(
+                                t.scanner_hud_remove_short,
+                                style: const TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
                                 ),

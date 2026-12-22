@@ -3066,6 +3066,14 @@ void DesktopTrackerPlugin::ParseHudArgs(const flutter::EncodableMap& args) {
   }
   const std::string footer_utf8 = GetStringArg(args, "footerLabel", "");
   hud_state_.footer_label = Utf8ToWide(footer_utf8);
+  const std::string add_dex_utf8 = GetStringArg(args, "addDexLabel", "");
+  if (!add_dex_utf8.empty()) {
+    hud_state_.add_dex_label = Utf8ToWide(add_dex_utf8);
+  }
+  const std::string remove_dex_utf8 = GetStringArg(args, "removeDexLabel", "");
+  if (!remove_dex_utf8.empty()) {
+    hud_state_.remove_dex_label = Utf8ToWide(remove_dex_utf8);
+  }
 
   hud_state_.focus_entries.clear();
   auto focus_it = args.find(flutter::EncodableValue("focusEntries"));
@@ -3316,6 +3324,7 @@ void DesktopTrackerPlugin::RenderFloatingHud() {
         &sf_center, &muted_brush);
 
     hud_buttons_.has_catch_btn = false;
+    hud_buttons_.catch_btn_is_unmark = false;
     hud_buttons_.multi_catch_btns.clear();
 
     if (!hud_state_.has_event) {
@@ -3349,8 +3358,8 @@ void DesktopTrackerPlugin::RenderFloatingHud() {
           line += id_buf;
         }
 
-        const bool can_catch = !entry.is_caught && entry.pokemon_id > 0;
-        const float text_w = static_cast<float>(w - (can_catch ? 84 : 28));
+        const bool has_action_btn = entry.pokemon_id > 0;
+        const float text_w = static_cast<float>(w - (has_action_btn ? 84 : 28));
         Gdiplus::SolidBrush inactive_name_brush(
             Gdiplus::Color(125, 190, 195, 210));
         Gdiplus::SolidBrush* name_brush =
@@ -3374,18 +3383,25 @@ void DesktopTrackerPlugin::RenderFloatingHud() {
                                     text_w, 14.0f),
                      &sf_left, &st_brush);
 
-        if (can_catch) {
+        if (has_action_btn) {
           RECT btn_rc{w - 64, row_y + 2, w - 12, row_y + 28};
-          hud_buttons_.multi_catch_btns.push_back({btn_rc, entry.pokemon_id});
-          Gdiplus::SolidBrush catch_bg(entry.is_inactive
-                                           ? Gdiplus::Color(115, 22, 163, 74)
-                                           : Gdiplus::Color(255, 22, 163, 74));
-          g.FillRectangle(&catch_bg, btn_rc.left, btn_rc.top, 52, 26);
+          hud_buttons_.multi_catch_btns.push_back(
+              {btn_rc, entry.pokemon_id, entry.is_caught});
+          Gdiplus::SolidBrush btn_bg(
+              entry.is_caught
+                  ? (entry.is_inactive ? Gdiplus::Color(115, 220, 38, 38)
+                                       : Gdiplus::Color(255, 220, 38, 38))
+                  : (entry.is_inactive ? Gdiplus::Color(115, 22, 163, 74)
+                                       : Gdiplus::Color(255, 22, 163, 74)));
+          g.FillRectangle(&btn_bg, btn_rc.left, btn_rc.top, 52, 26);
           Gdiplus::SolidBrush btn_text_brush(
               entry.is_inactive ? Gdiplus::Color(145, 255, 255, 255)
                                 : Gdiplus::Color(255, 255, 255, 255));
+          const wchar_t* btn_label = entry.is_caught
+                                         ? hud_state_.remove_dex_label.c_str()
+                                         : hud_state_.add_dex_label.c_str();
           g.DrawString(
-              L"+ Dex", -1, &font_sub,
+              btn_label, -1, &font_sub,
               Gdiplus::RectF(static_cast<float>(btn_rc.left),
                              static_cast<float>(btn_rc.top), 52.0f, 26.0f),
               &sf_center, &btn_text_brush);
@@ -3419,8 +3435,9 @@ void DesktopTrackerPlugin::RenderFloatingHud() {
         display_name = L"\u2728 " + display_name;
       }
 
+      const bool has_action_btn = hud_state_.pokemon_id > 0;
       const float name_max_w =
-          static_cast<float>(w - (hud_state_.is_caught ? 28 : 88));
+          static_cast<float>(w - (has_action_btn ? 88 : 28));
       Gdiplus::SolidBrush inactive_name_brush(
           Gdiplus::Color(125, 190, 195, 210));
       Gdiplus::SolidBrush* single_name_brush =
@@ -3451,19 +3468,26 @@ void DesktopTrackerPlugin::RenderFloatingHud() {
                    Gdiplus::RectF(14.0f, 55.0f, name_max_w, 19.0f), &sf_left,
                    &status_brush);
 
-      if (!hud_state_.is_caught && hud_state_.pokemon_id > 0) {
+      if (has_action_btn) {
         hud_buttons_.has_catch_btn = true;
+        hud_buttons_.catch_btn_is_unmark = hud_state_.is_caught;
         hud_buttons_.catch_btn = {w - 64, 38, w - 12, 70};
-        Gdiplus::SolidBrush catch_bg(single_inactive
-                                         ? Gdiplus::Color(115, 22, 163, 74)
-                                         : Gdiplus::Color(255, 22, 163, 74));
-        g.FillRectangle(&catch_bg, hud_buttons_.catch_btn.left,
+        Gdiplus::SolidBrush btn_bg(
+            hud_state_.is_caught
+                ? (single_inactive ? Gdiplus::Color(115, 220, 38, 38)
+                                   : Gdiplus::Color(255, 220, 38, 38))
+                : (single_inactive ? Gdiplus::Color(115, 22, 163, 74)
+                                   : Gdiplus::Color(255, 22, 163, 74)));
+        g.FillRectangle(&btn_bg, hud_buttons_.catch_btn.left,
                         hud_buttons_.catch_btn.top, 52, 32);
         Gdiplus::SolidBrush btn_text_brush(
             single_inactive ? Gdiplus::Color(145, 255, 255, 255)
                             : Gdiplus::Color(255, 255, 255, 255));
+        const wchar_t* btn_label = hud_state_.is_caught
+                                       ? hud_state_.remove_dex_label.c_str()
+                                       : hud_state_.add_dex_label.c_str();
         g.DrawString(
-            L"+ Dex", -1, &font_sub,
+            btn_label, -1, &font_sub,
             Gdiplus::RectF(static_cast<float>(hud_buttons_.catch_btn.left),
                            static_cast<float>(hud_buttons_.catch_btn.top),
                            52.0f, 32.0f),
@@ -3867,20 +3891,23 @@ LRESULT CALLBACK DesktopTrackerPlugin::HudWndProc(HWND hwnd,
         return 0;
       }
 
-      for (const auto& pair : self->hud_buttons_.multi_catch_btns) {
-        if (PtInRect(&pair.first, pt)) {
+      for (const auto& btn : self->hud_buttons_.multi_catch_btns) {
+        if (PtInRect(&btn.rect, pt)) {
           flutter::EncodableMap args;
           args[flutter::EncodableValue("pokemonId")] =
-              flutter::EncodableValue(pair.second);
-          self->InvokeDartHudEvent("onHudMarkCaught",
-                                   flutter::EncodableValue(std::move(args)));
+              flutter::EncodableValue(btn.pokemon_id);
+          self->InvokeDartHudEvent(
+              btn.is_unmark ? "onHudUnmarkCaught" : "onHudMarkCaught",
+              flutter::EncodableValue(std::move(args)));
           return 0;
         }
       }
 
       if (self->hud_buttons_.has_catch_btn &&
           PtInRect(&self->hud_buttons_.catch_btn, pt)) {
-        self->InvokeDartHudEvent("onHudMarkCaught");
+        self->InvokeDartHudEvent(self->hud_buttons_.catch_btn_is_unmark
+                                     ? "onHudUnmarkCaught"
+                                     : "onHudMarkCaught");
         return 0;
       }
 

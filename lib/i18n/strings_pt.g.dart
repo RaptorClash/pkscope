@@ -2706,6 +2706,11 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_focus_remove_short => 'Remover';
 	@override String get scanner_hud_remove_tooltip => 'Remover da Dex alvo';
 	@override String get scanner_mob_remove_from_dex => 'Remover da Dex';
+	@override String get scanner_focus_add_short => 'Adicionar';
+	@override String get scanner_focus_add_to_dex => 'Adicionar a "{title}"';
+	@override String get scanner_feed_in_dex => '✓ Na Dex';
+	@override String get scanner_hud_add_short => '+ Dex';
+	@override String get scanner_hud_remove_short => '- Dex';
 }
 
 // Path: cli_api
@@ -5453,6 +5458,11 @@ extension on TranslationsPt {
 			'scanner_focus_remove_short' => 'Remover',
 			'scanner_hud_remove_tooltip' => 'Remover da Dex alvo',
 			'scanner_mob_remove_from_dex' => 'Remover da Dex',
+			'scanner_focus_add_short' => 'Adicionar',
+			'scanner_focus_add_to_dex' => 'Adicionar a "{title}"',
+			'scanner_feed_in_dex' => '✓ Na Dex',
+			'scanner_hud_add_short' => '+ Dex',
+			'scanner_hud_remove_short' => '- Dex',
 			_ => null,
 		};
 	}

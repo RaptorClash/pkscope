@@ -154,8 +154,33 @@ class DesktopTrackerDexController {
     return 'other';
   }
 
-  /// Checks whether [event] (including its specific form if enabled in [dex])
-  /// is currently marked as caught in [dex].
+  static bool _matchesTargetId(String storedId, String targetId) {
+    final cleanTarget =
+        targetId.startsWith('shiny:') ? targetId.substring(6) : targetId;
+    final cleanStored =
+        storedId.startsWith('shiny:') ? storedId.substring(6) : storedId;
+    if (cleanTarget.isEmpty || cleanStored.isEmpty) return false;
+    if (cleanStored == cleanTarget ||
+        cleanStored.startsWith('${cleanTarget}__')) {
+      return true;
+    }
+    final isSecondary = DexLogicHelper.isSecondaryForm(cleanTarget);
+    final isGenderVariant =
+        cleanTarget.endsWith('_m') || cleanTarget.endsWith('_f');
+    if (!isSecondary && !isGenderVariant) {
+      final rawNumber = cleanTarget.split('_').first;
+      if (cleanStored == rawNumber ||
+          cleanStored == '${rawNumber}_normal' ||
+          cleanStored.startsWith('${rawNumber}__') ||
+          cleanStored.startsWith('${rawNumber}_normal__')) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Checks whether [event] (including its specific form if enabled in [dex],
+  /// and required shiny/alpha upgrade flags) is currently marked as caught in [dex].
   static bool isEventCaughtInDex(
     UserDex? dex,
     Pokemon? pokemon,
@@ -168,7 +193,14 @@ class DesktopTrackerDexController {
       pokemonId: event.pokemonId!,
       formName: event.formName,
     );
-    return DexLogicHelper.isPokemonCaught(dex, targetId);
+    if (!DexLogicHelper.isPokemonCaught(dex, targetId)) return false;
+    if (event.isShiny && !dex.shinyIds.any((id) => _matchesTargetId(id, targetId))) {
+      return false;
+    }
+    if (event.isAlpha && !dex.alphaIds.any((id) => _matchesTargetId(id, targetId))) {
+      return false;
+    }
+    return true;
   }
 
   static String _effectiveEventTargetId(
@@ -310,20 +342,30 @@ class DesktopTrackerDexController {
     final idStr = (targetUniqueId != null && targetUniqueId.isNotEmpty)
         ? targetUniqueId
         : pokemonId.toString();
-    final isBaseId = !idStr.contains('_');
-    final instancePrefix = '${idStr}__';
-    final normalAlias = isBaseId ? '${idStr}_normal' : null;
 
-    bool matches(String id) =>
-        id == idStr ||
-        id.startsWith(instancePrefix) ||
-        (normalAlias != null && id == normalAlias);
+    bool matches(String id) => _matchesTargetId(id, idStr);
 
     final matchedIds = <String>{
       ...targetDex.caughtIds.where(matches),
       ...targetDex.shinyIds.where(matches),
       ...targetDex.alphaIds.where(matches),
     };
+
+    final cleanTarget =
+        idStr.startsWith('shiny:') ? idStr.substring(6) : idStr;
+    if (matchedIds.isEmpty &&
+        !cleanTarget.contains('_') &&
+        DexLogicHelper.isPokemonCaught(targetDex, cleanTarget)) {
+      final prefix = '${cleanTarget}_';
+      bool matchesFallback(String id) {
+        final clean = id.startsWith('shiny:') ? id.substring(6) : id;
+        return clean.startsWith(prefix);
+      }
+
+      matchedIds.addAll(targetDex.caughtIds.where(matchesFallback));
+      matchedIds.addAll(targetDex.shinyIds.where(matchesFallback));
+      matchedIds.addAll(targetDex.alphaIds.where(matchesFallback));
+    }
 
     var mutated = false;
     final removedFlags = <String, ({bool hadShiny, bool hadAlpha})>{};

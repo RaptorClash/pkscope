@@ -212,34 +212,41 @@ class PersistentTrackerDock extends StatelessWidget {
                                         ev.pokemonId != null &&
                                         (onUnmarkEventCaught != null ||
                                             onUnmarkCaught != null))
-                                      InkWell(
-                                        key: Key(
-                                          'btn_dock_unmark_caught_${ev.pokemonId}',
-                                        ),
-                                        onTap: () {
-                                          if (onUnmarkEventCaught != null) {
-                                            onUnmarkEventCaught!(ev);
-                                          } else {
-                                            onUnmarkCaught?.call();
-                                          }
-                                        },
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 5,
-                                            vertical: 1,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: Colors.redAccent
-                                                .withValues(alpha: 0.22),
-                                            borderRadius:
-                                                BorderRadius.circular(5),
-                                          ),
-                                          child: const Text(
-                                            '−',
-                                            style: TextStyle(
-                                              color: Colors.redAccent,
-                                              fontSize: 10.5,
-                                              fontWeight: FontWeight.w900,
+                                      Semantics(
+                                        button: true,
+                                        label: t.scanner_hud_remove_tooltip,
+                                        child: Tooltip(
+                                          message: t.scanner_hud_remove_tooltip,
+                                          child: InkWell(
+                                            key: Key(
+                                              'btn_dock_unmark_caught_${ev.pokemonId}',
+                                            ),
+                                            onTap: () {
+                                              if (onUnmarkEventCaught != null) {
+                                                onUnmarkEventCaught!(ev);
+                                              } else {
+                                                onUnmarkCaught?.call();
+                                              }
+                                            },
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 5,
+                                                vertical: 1,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: Colors.redAccent
+                                                    .withValues(alpha: 0.22),
+                                                borderRadius:
+                                                    BorderRadius.circular(5),
+                                              ),
+                                              child: const Text(
+                                                '−',
+                                                style: TextStyle(
+                                                  color: Colors.redAccent,
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w900,
+                                                ),
+                                              ),
                                             ),
                                           ),
                                         ),

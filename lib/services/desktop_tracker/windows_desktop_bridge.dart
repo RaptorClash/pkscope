@@ -41,6 +41,7 @@ class OcrRecognitionResult {
 
 enum NativeHudActionType {
   markCaught,
+  unmarkCaught,
   compactChanged,
   pinnedChanged,
   close,
@@ -135,6 +136,8 @@ class NativeHudState {
   final String? caughtLabel;
   final String? missingLabel;
   final String? footerLabel;
+  final String addDexLabel;
+  final String removeDexLabel;
   final List<NativeHudFocusEntry> focusEntries;
 
   const NativeHudState({
@@ -154,6 +157,8 @@ class NativeHudState {
     this.caughtLabel,
     this.missingLabel,
     this.footerLabel,
+    this.addDexLabel = '+ Dex',
+    this.removeDexLabel = '- Dex',
     this.focusEntries = const [],
   });
 
@@ -169,6 +174,8 @@ class NativeHudState {
       'hasEvent': hasEvent,
       'evolutionSummary': evolutionSummary,
       'hasMissingEvolutions': hasMissingEvolutions,
+      'addDexLabel': addDexLabel,
+      'removeDexLabel': removeDexLabel,
       if (focusEntries.isNotEmpty)
         'focusEntries': focusEntries.map((e) => e.toMap()).toList(),
       if (instanceLabel != null) 'instanceLabel': instanceLabel,
@@ -416,6 +423,14 @@ class WindowsDesktopBridge implements DesktopPlatformBridge {
         final pid = (args?['pokemonId'] as num?)?.toInt();
         cb(NativeHudAction(
           type: NativeHudActionType.markCaught,
+          pokemonId: pid != null && pid > 0 ? pid : null,
+        ));
+        break;
+      case 'onHudUnmarkCaught':
+        final args = call.arguments as Map?;
+        final pid = (args?['pokemonId'] as num?)?.toInt();
+        cb(NativeHudAction(
+          type: NativeHudActionType.unmarkCaught,
           pokemonId: pid != null && pid > 0 ? pid : null,
         ));
         break;

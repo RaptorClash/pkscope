@@ -2706,6 +2706,11 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get scanner_focus_remove_short => '移除';
 	@override String get scanner_hud_remove_tooltip => '从目标图鉴中移除';
 	@override String get scanner_mob_remove_from_dex => '从图鉴中移除';
+	@override String get scanner_focus_add_short => '添加';
+	@override String get scanner_focus_add_to_dex => '添加到“{title}”';
+	@override String get scanner_feed_in_dex => '✓ 已在图鉴';
+	@override String get scanner_hud_add_short => '+ 图鉴';
+	@override String get scanner_hud_remove_short => '- 图鉴';
 }
 
 // Path: cli_api
@@ -5453,6 +5458,11 @@ extension on TranslationsZhHans {
 			'scanner_focus_remove_short' => '移除',
 			'scanner_hud_remove_tooltip' => '从目标图鉴中移除',
 			'scanner_mob_remove_from_dex' => '从图鉴中移除',
+			'scanner_focus_add_short' => '添加',
+			'scanner_focus_add_to_dex' => '添加到“{title}”',
+			'scanner_feed_in_dex' => '✓ 已在图鉴',
+			'scanner_hud_add_short' => '+ 图鉴',
+			'scanner_hud_remove_short' => '- 图鉴',
 			_ => null,
 		};
 	}
