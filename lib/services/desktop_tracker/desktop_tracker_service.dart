@@ -312,12 +312,34 @@ class DesktopTrackerService {
     return '${ev.matchedName} ($formLabel)';
   }
 
-  NativeHudState buildNativeHudState() {
-    final ev = latestEventNotifier.value;
+  ScannerEvent? _resolvePrimaryHudEvent() {
     final focusList = activeFocusEventsNotifier.value;
-    final primaryEv = focusList.isNotEmpty
-        ? focusList.firstWhere((e) => !e.isInactive, orElse: () => focusList.first)
-        : ev;
+    if (focusList.isNotEmpty) {
+      return focusList.firstWhere(
+        (e) => !e.isInactive,
+        orElse: () => focusList.first,
+      );
+    }
+    return latestEventNotifier.value;
+  }
+
+  ScannerEvent? _resolveHudActionTarget(int? pokemonId) {
+    if (pokemonId != null) {
+      final fromFocus = activeFocusEventsNotifier.value
+          .where((e) => e.pokemonId == pokemonId)
+          .firstOrNull;
+      if (fromFocus != null) return fromFocus;
+      if (latestEventNotifier.value?.pokemonId == pokemonId) {
+        return latestEventNotifier.value;
+      }
+      return null;
+    }
+    return _resolvePrimaryHudEvent();
+  }
+
+  NativeHudState buildNativeHudState() {
+    final focusList = activeFocusEventsNotifier.value;
+    final primaryEv = _resolvePrimaryHudEvent();
     final pid = primaryEv?.pokemonId;
     final isCaught = _isEventCaught(primaryEv);
 
@@ -497,18 +519,7 @@ class DesktopTrackerService {
         }
         break;
       case NativeHudActionType.markCaught:
-        ScannerEvent? targetEv;
-        if (action.pokemonId != null) {
-          targetEv = activeFocusEventsNotifier.value
-              .where((e) => e.pokemonId == action.pokemonId)
-              .firstOrNull;
-          if (targetEv == null &&
-              latestEventNotifier.value?.pokemonId == action.pokemonId) {
-            targetEv = latestEventNotifier.value;
-          }
-        } else {
-          targetEv = latestEventNotifier.value;
-        }
+        final targetEv = _resolveHudActionTarget(action.pokemonId);
         if (targetEv != null && _onHudMarkCaughtCallback != null) {
           _onHudMarkCaughtCallback!(targetEv)
               .then((_) => _syncNativeHudIfVisible())
@@ -518,18 +529,7 @@ class DesktopTrackerService {
         }
         break;
       case NativeHudActionType.unmarkCaught:
-        ScannerEvent? targetEv;
-        if (action.pokemonId != null) {
-          targetEv = activeFocusEventsNotifier.value
-              .where((e) => e.pokemonId == action.pokemonId)
-              .firstOrNull;
-          if (targetEv == null &&
-              latestEventNotifier.value?.pokemonId == action.pokemonId) {
-            targetEv = latestEventNotifier.value;
-          }
-        } else {
-          targetEv = latestEventNotifier.value;
-        }
+        final targetEv = _resolveHudActionTarget(action.pokemonId);
         if (targetEv != null && _onHudUnmarkCaughtCallback != null) {
           _onHudUnmarkCaughtCallback!(targetEv)
               .then((_) => _syncNativeHudIfVisible())

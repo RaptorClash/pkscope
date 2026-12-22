@@ -671,6 +671,7 @@ class PersistentTrackerDockHost extends StatelessWidget {
       activeDex,
       pid,
       targetUniqueId: targetId,
+      skipSaveIfUnchanged: true,
     );
     service.refreshNativeHud();
   }

@@ -1059,6 +1059,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
             targetDex,
             ev.pokemonId!,
             targetUniqueId: targetId,
+            skipSaveIfUnchanged: true,
           );
         },
         onBackgroundAutoCatch: autoMark
@@ -1857,6 +1858,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       targetDex,
       pokemonId,
       targetUniqueId: targetUniqueId,
+      skipSaveIfUnchanged: true,
       onLocalStateUpdated: () {
         if (mounted) {
           setState(() {});

@@ -577,6 +577,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
       targetDex,
       pokemonId,
       targetUniqueId: targetUniqueId,
+      skipSaveIfUnchanged: true,
       onLocalStateUpdated: () {
         if (mounted) {
           setState(() {});

@@ -1424,5 +1424,62 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(unmarked, [25]);
     });
+
+    test('single-focus NativeHudAction mark/unmark targets active primaryEv instead of stale latestEventNotifier', () async {
+      final marked = <int>[];
+      final unmarked = <int>[];
+      final inactiveRaichu = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 26,
+        matchedName: 'Raichu',
+        rawText: 'Raichu',
+        isInactive: true,
+        timestamp: DateTime(2026),
+      );
+      final activePikachu = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 25,
+        matchedName: 'Pikachu',
+        rawText: 'Pikachu',
+        timestamp: DateTime(2026),
+      );
+      final charmander = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 4,
+        matchedName: 'Glumanda',
+        rawText: 'Glumanda',
+        timestamp: DateTime(2026),
+      );
+
+      service.configureNativeHudBridge(
+        bridge: bridge,
+        onMarkCaught: (ev) async {
+          if (ev.pokemonId != null) {
+            marked.add(ev.pokemonId!);
+          }
+        },
+        onUnmarkCaught: (ev) async {
+          if (ev.pokemonId != null) {
+            unmarked.add(ev.pokemonId!);
+          }
+        },
+      );
+      service.activeFocusEventsNotifier.value = [inactiveRaichu, activePikachu];
+      service.latestEventNotifier.value = charmander;
+      await service.setFloatingHudVisible(true);
+
+      expect(service.buildNativeHudState().pokemonId, 25);
+
+      bridge.onHudAction?.call(
+        const NativeHudAction(type: NativeHudActionType.unmarkCaught),
+      );
+      bridge.onHudAction?.call(
+        const NativeHudAction(type: NativeHudActionType.markCaught),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(unmarked, [25]);
+      expect(marked, [25]);
+    });
   });
 }
