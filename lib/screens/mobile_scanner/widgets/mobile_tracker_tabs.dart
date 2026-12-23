@@ -14,6 +14,7 @@ import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_event_presentation.dart';
 import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
 import '../../../services/scanner_core/models/scanner_settings.dart';
+import '../../../services/scanner_core/scanner_pokemon_navigation_helper.dart';
 import '../../../utils/dex_logic_helper.dart';
 
 /// Tab 1: Active target Pokédex, Live-Fokus cards, evolution chain check, and buddy ignore filter.
@@ -39,6 +40,7 @@ class MobileFocusDexTab extends StatelessWidget {
     String? newFormName,
     int? newImageId,
   )? onSelectForm;
+  final ValueChanged<ScannerEvent>? onOpenPokemonInfo;
 
   const MobileFocusDexTab({
     super.key,
@@ -59,6 +61,7 @@ class MobileFocusDexTab extends StatelessWidget {
     this.onUnmarkCaught,
     this.onUnmarkEventCaught,
     this.onSelectForm,
+    this.onOpenPokemonInfo,
   });
 
   @override
@@ -269,6 +272,7 @@ class MobileFocusDexTab extends StatelessWidget {
               )
             : colors.primary);
 
+    final canOpenInfo = onOpenPokemonInfo != null && pid != null && pid > 0;
     return Card(
       key: showInstanceBadge
           ? Key('mobile_live_focus_card_${ev.instanceIndex ?? 1}')
@@ -310,66 +314,100 @@ class MobileFocusDexTab extends StatelessWidget {
                 ),
               ),
             ],
-            Row(
-              children: [
-                if (spriteUrl.isNotEmpty) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      width: compact ? 34 : 42,
-                      height: compact ? 34 : 42,
-                      color: colors.surfaceContainerHighest,
-                      child: Image.network(
-                        spriteUrl,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const Icon(
-                          Icons.catching_pokemon,
-                          size: 18,
+            Material(
+              color: Colors.transparent,
+              child: Tooltip(
+                message: canOpenInfo
+                    ? ScannerPokemonNavigationHelper.resolveOpenInfoTooltip(
+                        context,
+                      )
+                    : '',
+                child: InkWell(
+                  key: showInstanceBadge
+                      ? Key('btn_mobile_focus_info_${ev.instanceIndex ?? 1}')
+                      : const Key('btn_mobile_focus_info'),
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: canOpenInfo ? () => onOpenPokemonInfo!(ev) : null,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 2,
+                      vertical: 2,
+                    ),
+                    child: Row(
+                      children: [
+                        if (spriteUrl.isNotEmpty) ...[
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              width: compact ? 34 : 42,
+                              height: compact ? 34 : 42,
+                              color: colors.surfaceContainerHighest,
+                              child: Image.network(
+                                spriteUrl,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, _, _) => const Icon(
+                                  Icons.catching_pokemon,
+                                  size: 18,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        if (ev.isShiny)
+                          const Padding(
+                            padding: EdgeInsets.only(right: 4),
+                            child: Text('✨', style: TextStyle(fontSize: 16)),
+                          ),
+                        if (ev.isAlpha)
+                          const Padding(
+                            padding: EdgeInsets.only(right: 4),
+                            child: Text('🔥', style: TextStyle(fontSize: 15)),
+                          ),
+                        Expanded(
+                          child: Text(
+                            '${ev.matchedName}${pid != null ? ' (#$pid)' : ''}',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: compact ? 13 : 15,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                if (ev.isShiny)
-                  const Padding(
-                    padding: EdgeInsets.only(right: 4),
-                    child: Text('✨', style: TextStyle(fontSize: 16)),
-                  ),
-                if (ev.isAlpha)
-                  const Padding(
-                    padding: EdgeInsets.only(right: 4),
-                    child: Text('🔥', style: TextStyle(fontSize: 15)),
-                  ),
-                Expanded(
-                  child: Text(
-                    '${ev.matchedName}${pid != null ? ' (#$pid)' : ''}',
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: compact ? 13 : 15,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: (caught ? Colors.green : Colors.orange)
-                        .withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    caught
-                        ? t.scanner_caught_badge_short
-                        : t.scanner_mob_missing,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: caught ? Colors.green : Colors.orange,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: (caught ? Colors.green : Colors.orange)
+                                .withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            caught
+                                ? t.scanner_caught_badge_short
+                                : t.scanner_mob_missing,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: caught ? Colors.green : Colors.orange,
+                            ),
+                          ),
+                        ),
+                        if (canOpenInfo) ...[
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.chevron_right,
+                            size: compact ? 16 : 18,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ),
-              ],
+              ),
             ),
             const SizedBox(height: 6),
             Wrap(
@@ -1414,6 +1452,7 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
   final bool Function(ScannerEvent event)? isEventCaught;
   final void Function(int pokemonId)? onUnmarkCaught;
   final Future<void> Function(ScannerEvent event)? onUnmarkEventCaught;
+  final ValueChanged<ScannerEvent>? onOpenPokemonInfo;
 
   const MobileFeedDiagnoseTab({
     super.key,
@@ -1427,6 +1466,7 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
     this.isEventCaught,
     this.onUnmarkCaught,
     this.onUnmarkEventCaught,
+    this.onOpenPokemonInfo,
   });
 
   @override
@@ -1470,6 +1510,8 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
                 ? ScannerFormSpriteHelper.resolveImageUrl(ev, poke)
                 : '';
             final meta = ScannerEventPresentation.of(ev.type);
+            final canOpenInfo =
+                onOpenPokemonInfo != null && pid != null && pid > 0;
             return Card(
               elevation: 0,
               color: colors.surface,
@@ -1483,7 +1525,12 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
                 ),
               ),
               child: ListTile(
+                key: Key('mobile_feed_tile_$i'),
                 dense: true,
+                onTap: canOpenInfo ? () => onOpenPokemonInfo!(ev) : null,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 leading: spriteUrl.isNotEmpty
                     ? SizedBox(
                         width: 30,
@@ -1507,10 +1554,28 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
                           color: meta.color,
                         ),
                       ),
-                title: Text(
-                  '${ev.isShiny ? '✨ ' : ''}${ev.isAlpha ? '🔥 ' : ''}${ev.matchedName}${formLabel.isNotEmpty ? ' ($formLabel)' : ''}',
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                title: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        '${ev.isShiny ? '✨ ' : ''}${ev.isAlpha ? '🔥 ' : ''}${ev.matchedName}${formLabel.isNotEmpty ? ' ($formLabel)' : ''}',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    if (canOpenInfo) ...[
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.chevron_right,
+                        size: 14,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ],
+                  ],
                 ),
                 subtitle: Text(
                   '${meta.label} · ${ev.rawText}',

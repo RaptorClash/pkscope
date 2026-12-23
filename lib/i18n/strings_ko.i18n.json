@@ -2003,6 +2003,7 @@
   "scanner_dock_missing": "목표 포켓덱스에 없음",
   "scanner_dock_target_dex": "목표 덱스: {title} ({count} 포획됨)",
   "scanner_dock_add_caught": "+ 입력",
+  "scanner_open_pokemon_info_tooltip": "포켓몬 정보 열기",
   "scanner_dock_pause_tooltip": "일시중지",
   "scanner_dock_resume_tooltip": "계속",
   "scanner_dock_hud_hide_tooltip": "HUD 숨기기",

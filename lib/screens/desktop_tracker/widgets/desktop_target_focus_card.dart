@@ -7,6 +7,7 @@ import '../../../services/desktop_tracker/evolution_chain_helper.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_event_presentation.dart';
 import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
+import '../../../services/scanner_core/scanner_pokemon_navigation_helper.dart';
 import '../../../utils/dex_logic_helper.dart';
 import '../controllers/desktop_tracker_dex_controller.dart';
 
@@ -44,6 +45,7 @@ class DesktopTargetFocusCard extends StatelessWidget {
     required int pokemonId,
     required String pokemonName,
   }) onSelectAlternative;
+  final ValueChanged<ScannerEvent>? onOpenPokemonInfo;
 
   const DesktopTargetFocusCard({
     super.key,
@@ -60,6 +62,7 @@ class DesktopTargetFocusCard extends StatelessWidget {
     this.onUnmarkCaught,
     this.onUnmarkEventCaught,
     this.onSelectForm,
+    this.onOpenPokemonInfo,
   });
 
   String _effectiveLang() {
@@ -321,92 +324,132 @@ class DesktopTargetFocusCard extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      width: 36,
-                                      height: 36,
-                                      decoration: BoxDecoration(
-                                        color: isDark
-                                            ? const Color(0xFF1B1B24)
-                                            : Colors.white,
-                                        borderRadius: BorderRadius.circular(8),
+                                Material(
+                                  color: Colors.transparent,
+                                  child: Tooltip(
+                                    message: (onOpenPokemonInfo != null &&
+                                            enemyId != null &&
+                                            enemyId > 0)
+                                        ? ScannerPokemonNavigationHelper
+                                            .resolveOpenInfoTooltip(context)
+                                        : '',
+                                    child: InkWell(
+                                      key: Key(
+                                        'btn_focus_enemy_info_${idx}_${enemyId ?? 'unknown'}',
                                       ),
-                                      child: Center(
-                                        child: isInactive
-                                            ? ColorFiltered(
-                                                colorFilter: inactiveGrayscaleFilter,
-                                                child: spriteWidget,
-                                              )
-                                            : spriteWidget,
-                                      ),
-                                    ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Flexible(
-                                              child: Text(
-                                                ev.matchedName,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: (onOpenPokemonInfo != null &&
+                                              enemyId != null &&
+                                              enemyId > 0)
+                                          ? () => onOpenPokemonInfo!(ev)
+                                          : null,
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            width: 36,
+                                            height: 36,
+                                            decoration: BoxDecoration(
+                                              color: isDark
+                                                  ? const Color(0xFF1B1B24)
+                                                  : Colors.white,
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
                                             ),
-                                            if (ev.encounterCount > 1) ...[
-                                              const SizedBox(width: 4),
-                                              Container(
-                                                padding: const EdgeInsets.symmetric(
-                                                  horizontal: 4,
-                                                  vertical: 1,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.cyanAccent
-                                                      .withValues(alpha: 0.16),
-                                                  borderRadius:
-                                                      BorderRadius.circular(4),
-                                                ),
-                                                child: Text(
-                                                  '×${ev.encounterCount}',
-                                                  style: const TextStyle(
-                                                    fontSize: 9,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Colors.cyanAccent,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                            if (ev.isShiny) ...[
-                                              const SizedBox(width: 3),
-                                              const Text(
-                                                '✨',
-                                                style: TextStyle(fontSize: 11),
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                        if (enemyId != null)
-                                          Text(
-                                            enemyFormLabel.isNotEmpty
-                                                ? '#${enemyId.toString().padLeft(3, '0')} · $enemyFormLabel'
-                                                : '#${enemyId.toString().padLeft(3, '0')}',
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 10,
-                                              color: Colors.grey,
+                                            child: Center(
+                                              child: isInactive
+                                                  ? ColorFiltered(
+                                                      colorFilter:
+                                                          inactiveGrayscaleFilter,
+                                                      child: spriteWidget,
+                                                    )
+                                                  : spriteWidget,
                                             ),
                                           ),
-                                      ],
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Row(
+                                                  children: [
+                                                    Flexible(
+                                                      child: Text(
+                                                        ev.matchedName,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: const TextStyle(
+                                                          fontSize: 12,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    if (ev.encounterCount >
+                                                        1) ...[
+                                                      const SizedBox(width: 4),
+                                                      Container(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                          horizontal: 4,
+                                                          vertical: 1,
+                                                        ),
+                                                        decoration:
+                                                            BoxDecoration(
+                                                          color: Colors
+                                                              .cyanAccent
+                                                              .withValues(
+                                                            alpha: 0.16,
+                                                          ),
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(4),
+                                                        ),
+                                                        child: Text(
+                                                          '×${ev.encounterCount}',
+                                                          style:
+                                                              const TextStyle(
+                                                            fontSize: 9,
+                                                            fontWeight:
+                                                                FontWeight.bold,
+                                                            color: Colors
+                                                                .cyanAccent,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                    if (ev.isShiny) ...[
+                                                      const SizedBox(width: 3),
+                                                      const Text(
+                                                        '✨',
+                                                        style: TextStyle(
+                                                          fontSize: 11,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ],
+                                                ),
+                                                if (enemyId != null)
+                                                  Text(
+                                                    enemyFormLabel.isNotEmpty
+                                                        ? '#${enemyId.toString().padLeft(3, '0')} · $enemyFormLabel'
+                                                        : '#${enemyId.toString().padLeft(3, '0')}',
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      fontSize: 10,
+                                                      color: Colors.grey,
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                ],
-                              ),
+                                ),
                               const SizedBox(height: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
@@ -536,73 +579,126 @@ class DesktopTargetFocusCard extends StatelessWidget {
                         : Colors.grey.shade200,
                   ),
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF1B1B24) : Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Center(
-                        child: singleEvent != null && id != null && id > 0
-                            ? Image.network(
-                                ScannerFormSpriteHelper.resolveImageUrl(
-                                  singleEvent,
-                                  singlePokemon,
+                    Material(
+                      color: Colors.transparent,
+                      child: Tooltip(
+                        message: (onOpenPokemonInfo != null &&
+                                singleEvent != null &&
+                                id != null &&
+                                id > 0)
+                            ? ScannerPokemonNavigationHelper
+                                .resolveOpenInfoTooltip(context)
+                            : '',
+                        child: InkWell(
+                          key: const Key('btn_focus_open_info'),
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: (onOpenPokemonInfo != null &&
+                                  singleEvent != null &&
+                                  id != null &&
+                                  id > 0)
+                              ? () => onOpenPokemonInfo!(singleEvent)
+                              : null,
+                          child: Padding(
+                            padding: const EdgeInsets.all(2),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 64,
+                                  height: 64,
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? const Color(0xFF1B1B24)
+                                        : Colors.white,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Center(
+                                    child: singleEvent != null &&
+                                            id != null &&
+                                            id > 0
+                                        ? Image.network(
+                                            ScannerFormSpriteHelper
+                                                .resolveImageUrl(
+                                              singleEvent,
+                                              singlePokemon,
+                                            ),
+                                            errorBuilder: (_, _, _) =>
+                                                const Icon(
+                                              Icons.pets,
+                                              size: 28,
+                                            ),
+                                          )
+                                        : const Icon(
+                                            Icons.search,
+                                            size: 28,
+                                            color: Colors.grey,
+                                          ),
+                                  ),
                                 ),
-                                errorBuilder: (_, _, _) =>
-                                    const Icon(Icons.pets, size: 28),
-                              )
-                            : const Icon(
-                                Icons.search,
-                                size: 28,
-                                color: Colors.grey,
-                              ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              name,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                          if (isShiny) ...[
+                                            const SizedBox(width: 4),
+                                            const Text(
+                                              '✨',
+                                              style: TextStyle(fontSize: 14),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                      if (id != null)
+                                        Text(
+                                          '#${id.toString().padLeft(3, '0')}',
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            color: Colors.grey,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
+                    const SizedBox(height: 6),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 2),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  name,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                              if (isShiny) ...[
-                                const SizedBox(width: 4),
-                                const Text(
-                                  '✨',
-                                  style: TextStyle(fontSize: 14),
-                                ),
-                              ],
-                            ],
-                          ),
-                          if (id != null)
+                          if (id != null &&
+                              singleEvent != null &&
+                              ((singlePokemon != null &&
+                                      singleFormOptions.length > 1) ||
+                                  (singleEvent.formName != null &&
+                                      singleEvent.formName!.isNotEmpty))) ...[
                             Wrap(
                               spacing: 6,
                               runSpacing: 4,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                Text(
-                                  '#${id.toString().padLeft(3, '0')}',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                                if (singleEvent != null &&
-                                    singlePokemon != null &&
+                                if (singlePokemon != null &&
                                     singleFormOptions.length > 1)
                                   _buildFormSwitcherChip(
                                     context,
@@ -611,8 +707,7 @@ class DesktopTargetFocusCard extends StatelessWidget {
                                     singleFormOptions,
                                     lang,
                                   )
-                                else if (singleEvent != null &&
-                                    singleEvent.formName != null &&
+                                else if (singleEvent.formName != null &&
                                     singleEvent.formName!.isNotEmpty)
                                   Text(
                                     '· ${ScannerFormSpriteHelper.resolveFormDisplayLabel(singleEvent, languageCode: lang)}',
@@ -625,7 +720,8 @@ class DesktopTargetFocusCard extends StatelessWidget {
                                   ),
                               ],
                             ),
-                          const SizedBox(height: 6),
+                            const SizedBox(height: 6),
+                          ],
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,

@@ -7,6 +7,7 @@ import '../../../providers/dex_provider.dart';
 import '../../../services/database_service.dart';
 import '../../../services/desktop_tracker/desktop_tracker_service.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
+import '../../../services/scanner_core/scanner_pokemon_navigation_helper.dart';
 import '../../../utils/dex_logic_helper.dart';
 import '../../../utils/tracker_platform_helper.dart';
 import '../controllers/desktop_tracker_dex_controller.dart';
@@ -30,6 +31,7 @@ class PersistentTrackerDock extends StatelessWidget {
   final ValueChanged<ScannerEvent>? onUnmarkEventCaught;
   final Pokemon? Function(int pokemonId)? pokemonLookup;
   final VoidCallback? onClose;
+  final ValueChanged<ScannerEvent>? onOpenPokemonInfo;
 
   const PersistentTrackerDock({
     super.key,
@@ -48,6 +50,7 @@ class PersistentTrackerDock extends StatelessWidget {
     this.onUnmarkEventCaught,
     this.pokemonLookup,
     this.onClose,
+    this.onOpenPokemonInfo,
   });
 
   bool _isEventCaught(ScannerEvent? event) {
@@ -169,7 +172,14 @@ class PersistentTrackerDock extends StatelessWidget {
                           scrollDirection: Axis.horizontal,
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
-                            children: focusEvents.take(5).map((ev) {
+                            children: focusEvents
+                                .take(5)
+                                .toList()
+                                .asMap()
+                                .entries
+                                .map((entry) {
+                              final idx = entry.key;
+                              final ev = entry.value;
                               final enemyCaught = _isEventCaught(ev);
                               final canQuickCatch = !enemyCaught &&
                                   ev.pokemonId != null &&
@@ -197,14 +207,40 @@ class PersistentTrackerDock extends StatelessWidget {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(
-                                      '${ev.isShiny ? '✨ ' : ''}${ev.matchedName}${ev.encounterCount > 1 ? ' ×${ev.encounterCount}' : ''}',
-                                      style: TextStyle(
-                                        color: ev.isShiny
-                                            ? const Color(0xFFFDD835)
-                                            : colors.onSurface,
-                                        fontSize: isVeryCompact ? 10 : 11.5,
-                                        fontWeight: FontWeight.bold,
+                                    Tooltip(
+                                      message: (onOpenPokemonInfo != null &&
+                                              ev.pokemonId != null &&
+                                              ev.pokemonId! > 0)
+                                          ? ScannerPokemonNavigationHelper
+                                              .resolveOpenInfoTooltip(context)
+                                          : '',
+                                      child: InkWell(
+                                        key: Key(
+                                          'btn_dock_open_info_${idx}_${ev.pokemonId ?? ev.matchedName}',
+                                        ),
+                                        borderRadius: BorderRadius.circular(6),
+                                        onTap: (onOpenPokemonInfo != null &&
+                                                ev.pokemonId != null &&
+                                                ev.pokemonId! > 0)
+                                            ? () => onOpenPokemonInfo!(ev)
+                                            : null,
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 2,
+                                            vertical: 1,
+                                          ),
+                                          child: Text(
+                                            '${ev.isShiny ? '✨ ' : ''}${ev.matchedName}${ev.encounterCount > 1 ? ' ×${ev.encounterCount}' : ''}',
+                                            style: TextStyle(
+                                              color: ev.isShiny
+                                                  ? const Color(0xFFFDD835)
+                                                  : colors.onSurface,
+                                              fontSize:
+                                                  isVeryCompact ? 10 : 11.5,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(width: 4),
@@ -309,62 +345,81 @@ class PersistentTrackerDock extends StatelessWidget {
                           ),
                         )
                       else
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                event != null
-                                    ? '${isShiny ? '✨ ' : ''}${event.matchedName}${event.pokemonId != null && !isVeryCompact ? ' (#${event.pokemonId})' : ''}'
-                                    : (isScanningActive
-                                        ? t.scanner_dock_active
-                                        : t.scanner_dock_inactive),
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: (event != null && isShiny)
-                                      ? const Color(0xFFFDD835)
-                                      : colors.onSurface,
-                                  fontSize: isVeryCompact ? 11.5 : 13,
-                                  fontWeight: FontWeight.bold,
+                        Tooltip(
+                          message: (onOpenPokemonInfo != null &&
+                                  event != null &&
+                                  event.pokemonId != null &&
+                                  event.pokemonId! > 0)
+                              ? ScannerPokemonNavigationHelper
+                                  .resolveOpenInfoTooltip(context)
+                              : '',
+                          child: InkWell(
+                            key: const Key('btn_dock_open_info'),
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: (onOpenPokemonInfo != null &&
+                                    event != null &&
+                                    event.pokemonId != null &&
+                                    event.pokemonId! > 0)
+                                ? () => onOpenPokemonInfo!(event)
+                                : null,
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    event != null
+                                        ? '${isShiny ? '✨ ' : ''}${event.matchedName}${event.pokemonId != null && !isVeryCompact ? ' (#${event.pokemonId})' : ''}'
+                                        : (isScanningActive
+                                            ? t.scanner_dock_active
+                                            : t.scanner_dock_inactive),
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: (event != null && isShiny)
+                                          ? const Color(0xFFFDD835)
+                                          : colors.onSurface,
+                                      fontSize: isVeryCompact ? 11.5 : 13,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                                 ),
-                              ),
+                                if (event != null) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 1.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: (isCaught
+                                              ? const Color(0xFF10B981)
+                                              : const Color(0xFFF59E0B))
+                                          .withValues(alpha: 0.16),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: (isCaught
+                                                ? const Color(0xFF10B981)
+                                                : const Color(0xFFF59E0B))
+                                            .withValues(alpha: 0.45),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      isVeryCompact
+                                          ? (isCaught ? '✔' : '!')
+                                          : (isCaught
+                                              ? t.scanner_dock_caught
+                                              : t.scanner_dock_missing),
+                                      style: TextStyle(
+                                        color: isCaught
+                                            ? const Color(0xFF34D399)
+                                            : const Color(0xFFFBBF24),
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
-                            if (event != null) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 1.5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: (isCaught
-                                          ? const Color(0xFF10B981)
-                                          : const Color(0xFFF59E0B))
-                                      .withValues(alpha: 0.16),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: (isCaught
-                                            ? const Color(0xFF10B981)
-                                            : const Color(0xFFF59E0B))
-                                        .withValues(alpha: 0.45),
-                                  ),
-                                ),
-                                child: Text(
-                                  isVeryCompact
-                                      ? (isCaught ? '✔' : '!')
-                                      : (isCaught
-                                          ? t.scanner_dock_caught
-                                          : t.scanner_dock_missing),
-                                  style: TextStyle(
-                                    color: isCaught
-                                        ? const Color(0xFF34D399)
-                                        : const Color(0xFFFBBF24),
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
+                          ),
                         ),
                       const SizedBox(height: 1),
                       Text(
@@ -725,6 +780,12 @@ class PersistentTrackerDockHost extends StatelessWidget {
           onOpenHud: () => service.toggleFloatingHud(),
           onOpenSetup: onOpenSetup,
           onTogglePause: () => service.togglePause(),
+          onOpenPokemonInfo: (ev) =>
+              ScannerPokemonNavigationHelper.openPokemonInfo(
+            context,
+            event: ev,
+            activeDex: activeDex,
+          ),
           onClose: () => service.stopTracking(),
         );
       },

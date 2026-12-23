@@ -2003,6 +2003,7 @@
   "scanner_dock_missing": "Ontbreekt in de doeldex",
   "scanner_dock_target_dex": "Doel-Dex: {title} ({count} gevangen)",
   "scanner_dock_add_caught": "+ Invoeren",
+  "scanner_open_pokemon_info_tooltip": "Pokémon-details openen",
   "scanner_dock_pause_tooltip": "Pauze",
   "scanner_dock_resume_tooltip": "Ga door",
   "scanner_dock_hud_hide_tooltip": "HUD verbergen",

@@ -2003,6 +2003,7 @@
   "scanner_dock_missing": "Brak w Dexie docelowym",
   "scanner_dock_target_dex": "Docelowy Dex: {title} ({count} złapany)",
   "scanner_dock_add_caught": "+ Zapisz",
+  "scanner_open_pokemon_info_tooltip": "Otwórz szczegóły Pokémona",
   "scanner_dock_pause_tooltip": "Pauza",
   "scanner_dock_resume_tooltip": "Kontynuuj",
   "scanner_dock_hud_hide_tooltip": "Ukryj HUD",

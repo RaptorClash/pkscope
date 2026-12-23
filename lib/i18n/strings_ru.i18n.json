@@ -2003,6 +2003,7 @@
   "scanner_dock_missing": "Отсутствует в целевом Покедексе",
   "scanner_dock_target_dex": "Целевой Покедекс: {title} ({count} поймано)",
   "scanner_dock_add_caught": "+ Записать",
+  "scanner_open_pokemon_info_tooltip": "Открыть сведения о покемоне",
   "scanner_dock_pause_tooltip": "Пауза",
   "scanner_dock_resume_tooltip": "Продолжить",
   "scanner_dock_hud_hide_tooltip": "Скрыть HUD",

@@ -30,6 +30,7 @@ import '../../services/scanner_core/models/scanner_settings.dart';
 import '../../services/scanner_core/models/scanner_template.dart';
 import '../../services/scanner_core/scanner_coordinator.dart';
 import '../../services/scanner_core/scanner_persistence_service.dart';
+import '../../services/scanner_core/scanner_pokemon_navigation_helper.dart';
 import '../../services/scanner_core/scanner_template_service.dart';
 import '../../utils/dex_logic_helper.dart';
 import '../../widgets/tutorial/tutorial_overlay.dart';
@@ -1546,6 +1547,12 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
                       formName: ev.formName,
                     );
                   },
+                  onOpenPokemonInfo: (ev) =>
+                      ScannerPokemonNavigationHelper.openPokemonInfo(
+                    context,
+                    event: ev,
+                    activeDex: activeDex,
+                  ),
                 ),
                 MobileZonesCameraTab(
                   zonesConfig: MobileZonesEditConfig(
@@ -1648,6 +1655,12 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
                       formName: ev.formName,
                     );
                   },
+                  onOpenPokemonInfo: (ev) =>
+                      ScannerPokemonNavigationHelper.openPokemonInfo(
+                    context,
+                    event: ev,
+                    activeDex: activeDex,
+                  ),
                 ),
               ],
             ),

@@ -29,6 +29,7 @@ import '../../services/scanner_core/models/scanner_settings.dart';
 import '../../services/scanner_core/models/scanner_template.dart';
 import '../../services/scanner_core/scanner_coordinator.dart';
 import '../../services/scanner_core/scanner_persistence_service.dart';
+import '../../services/scanner_core/scanner_pokemon_navigation_helper.dart';
 import '../../services/scanner_core/scanner_template_service.dart';
 import '../../services/scanner_core/source/scanner_source.dart';
 import '../../services/shiny_auto_counter/shiny_auto_counter_service.dart';
@@ -2616,6 +2617,11 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         if (ev.pokemonId == null) return;
         await _unmarkPokemonCaughtInDex(ev.pokemonId!, formName: ev.formName);
       },
+      onOpenPokemonInfo: (ev) => ScannerPokemonNavigationHelper.openPokemonInfo(
+        context,
+        event: ev,
+        activeDex: activeDex,
+      ),
     );
     if (!_isCameraSourceSelected) {
       return isWide ? feedCard : SizedBox(height: 360, child: feedCard);
@@ -2746,6 +2752,11 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         0,
         newPokemonId: pokemonId,
         newPokemonName: pokemonName,
+      ),
+      onOpenPokemonInfo: (ev) => ScannerPokemonNavigationHelper.openPokemonInfo(
+        context,
+        event: ev,
+        activeDex: activeDex,
       ),
     );
 

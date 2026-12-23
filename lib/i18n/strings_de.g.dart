@@ -6036,6 +6036,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: '+ Eintragen'
 	String get scanner_dock_add_caught => '+ Eintragen';
 
+	/// de: 'Pokémon-Infos öffnen'
+	String get scanner_open_pokemon_info_tooltip => 'Pokémon-Infos öffnen';
+
 	/// de: 'Pausieren'
 	String get scanner_dock_pause_tooltip => 'Pausieren';
 
@@ -10274,6 +10277,7 @@ extension on Translations {
 			'scanner_dock_missing' => 'Fehlt im Ziel-Dex',
 			'scanner_dock_target_dex' => 'Ziel-Dex: {title} ({count} gefangen)',
 			'scanner_dock_add_caught' => '+ Eintragen',
+			'scanner_open_pokemon_info_tooltip' => 'Pokémon-Infos öffnen',
 			'scanner_dock_pause_tooltip' => 'Pausieren',
 			'scanner_dock_resume_tooltip' => 'Fortsetzen',
 			'scanner_dock_hud_hide_tooltip' => 'HUD ausblenden',
@@ -10323,9 +10327,9 @@ extension on Translations {
 			'scanner_no_dex_selected' => 'Kein Dex ausgewählt',
 			'scanner_caught_of_total' => '{caught} von {total} gefangen',
 			'scanner_show_borders_label' => 'Farbige Bildschirm-Rahmen anzeigen',
-			'scanner_zone_a_header' => 'SCAN-BEREICH (ZONE A)',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_zone_a_header' => 'SCAN-BEREICH (ZONE A)',
 			'scanner_zone_a_badge' => 'GRÜN · TEXTBOX',
 			'scanner_zone_a_info_tooltip' => 'Info zu Scan-Bereich (Zone A)',
 			'scanner_zone_a_info_title' => 'Wofür ist Scan-Bereich (Zone A)?',
@@ -10837,9 +10841,9 @@ extension on Translations {
 			'import_dexes_target_folder' => 'Ordner „{folder}“ (exportierte Unterordner bleiben erhalten)',
 			'import_dexes_target_new_folder' => 'Neuer Ordner „{folder}“',
 			'import_dexes_confirm_btn' => '{count} Dexes importieren',
-			'import_dexes_confirm_single_btn' => '1 Dex importieren',
 			_ => null,
 		} ?? switch (path) {
+			'import_dexes_confirm_single_btn' => '1 Dex importieren',
 			'import_dexes_success' => '{count} Dex(es) erfolgreich hinzugefügt! Bestehende Dexes blieben unverändert.',
 			'import_dexes_empty_error' => 'In dieser JSON-Datei wurden keine importierbaren Dexes gefunden.',
 			'backup_add_dexes_title' => 'Dex(es) importieren (hinzufügen)',

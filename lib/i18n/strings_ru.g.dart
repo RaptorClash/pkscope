@@ -2037,6 +2037,7 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_dock_missing => 'Отсутствует в целевом Покедексе';
 	@override String get scanner_dock_target_dex => 'Целевой Покедекс: {title} ({count} поймано)';
 	@override String get scanner_dock_add_caught => '+ Записать';
+	@override String get scanner_open_pokemon_info_tooltip => 'Открыть сведения о покемоне';
 	@override String get scanner_dock_pause_tooltip => 'Пауза';
 	@override String get scanner_dock_resume_tooltip => 'Продолжить';
 	@override String get scanner_dock_hud_hide_tooltip => 'Скрыть HUD';
@@ -4799,6 +4800,7 @@ extension on TranslationsRu {
 			'scanner_dock_missing' => 'Отсутствует в целевом Покедексе',
 			'scanner_dock_target_dex' => 'Целевой Покедекс: {title} ({count} поймано)',
 			'scanner_dock_add_caught' => '+ Записать',
+			'scanner_open_pokemon_info_tooltip' => 'Открыть сведения о покемоне',
 			'scanner_dock_pause_tooltip' => 'Пауза',
 			'scanner_dock_resume_tooltip' => 'Продолжить',
 			'scanner_dock_hud_hide_tooltip' => 'Скрыть HUD',
@@ -4848,9 +4850,9 @@ extension on TranslationsRu {
 			'scanner_no_dex_selected' => 'Декс не выбран',
 			'scanner_caught_of_total' => '{caught} пойман из {total}',
 			'scanner_show_borders_label' => 'Показывать цветные рамки экрана',
-			'scanner_zone_a_header' => 'ОБЛАСТЬ СКАНИРОВАНИЯ (ЗОНА А)',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_zone_a_header' => 'ОБЛАСТЬ СКАНИРОВАНИЯ (ЗОНА А)',
 			'scanner_zone_a_badge' => 'ЗЕЛЕНЫЙ · ТЕКСТОВОЕ ПОЛЕ',
 			'scanner_zone_a_info_tooltip' => 'Информация о зоне сканирования (Зона А)',
 			'scanner_zone_a_info_title' => 'Для чего предназначена зона сканирования (Зона A)?',
@@ -5362,9 +5364,9 @@ extension on TranslationsRu {
 			'import_dexes_target_folder' => 'Папка „{folder}“ (экспортированные подпапки остаются)',
 			'import_dexes_target_new_folder' => 'Новый каталог „{folder}“',
 			'import_dexes_confirm_btn' => 'Импортировать {count} Dexes',
-			'import_dexes_confirm_single_btn' => 'Импортировать 1 Dex',
 			_ => null,
 		} ?? switch (path) {
+			'import_dexes_confirm_single_btn' => 'Импортировать 1 Dex',
 			'import_dexes_success' => '{count} Dex(ы) успешно добавлены! Существующие Dexes остались без изменений.',
 			'import_dexes_empty_error' => 'В этом JSON-файле не найдено импортируемых Dex.',
 			'backup_add_dexes_title' => 'Импортировать Dex(ы) (добавить)',

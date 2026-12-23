@@ -2003,6 +2003,7 @@
   "scanner_dock_missing": "Falta no Dex de destino",
   "scanner_dock_target_dex": "Dex-alvo: {title} ({count} capturado)",
   "scanner_dock_add_caught": "+ Registrar",
+  "scanner_open_pokemon_info_tooltip": "Abrir detalhes do Pokémon",
   "scanner_dock_pause_tooltip": "Pausa",
   "scanner_dock_resume_tooltip": "Continuar",
   "scanner_dock_hud_hide_tooltip": "Ocultar HUD",
