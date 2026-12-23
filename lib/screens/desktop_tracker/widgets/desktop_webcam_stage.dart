@@ -2,10 +2,19 @@ import 'dart:math' as math;
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
+import '../../../i18n/strings.g.dart';
 import '../../../services/camera_ocr/web_ocr_status.dart';
 import '../../../services/mobile_scanner/camera_scan_region.dart';
 import '../../../services/scanner_core/models/scanner_settings.dart';
 import '../../mobile_scanner/widgets/camera_region_overlay.dart';
+
+Translations _resolveTranslations(BuildContext context) {
+  try {
+    return Translations.of(context);
+  } catch (_) {
+    return t;
+  }
+}
 
 /// Widescreen Live Webcam preview card integrated into the right column of
 /// [DesktopTrackerScreen] above the `Live-Ereignisse` event feed when a webcam
@@ -221,7 +230,9 @@ class DesktopWebcamStage extends StatelessWidget {
                 onPressed: onOpenTemplates,
                 icon: const Icon(Icons.layers_outlined, size: 15),
                 label: Text(
-                  templateCount > 0 ? 'Templates ($templateCount)' : 'Templates',
+                  _resolveTranslations(context)
+                      .scanner_tpl_chip_label
+                      .replaceAll('{count}', '$templateCount'),
                   style: const TextStyle(fontSize: 12),
                 ),
                 style: OutlinedButton.styleFrom(

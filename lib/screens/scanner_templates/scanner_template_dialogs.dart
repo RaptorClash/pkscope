@@ -258,7 +258,11 @@ class _TemplateMetaChips extends StatelessWidget {
           ),
         if (zoneCount > 0)
           _chip(tr.scanner_tpl_zones_count.replaceAll('{count}', '$zoneCount')),
-        _chip(template.settings.preprocessProfile.labelDe),
+        _chip(
+          LocaleSettings.currentLocale == AppLocale.de
+              ? template.settings.preprocessProfile.labelDe
+              : template.settings.preprocessProfile.labelEn,
+        ),
         _chip('${intervalMs}ms · $lang'),
       ],
     );
@@ -326,7 +330,8 @@ class _SaveScannerTemplateDialogState
 
     final trimmed = _nameController.text.trim();
     if (trimmed.isEmpty) {
-      setState(() => _errorText = t.scanner_tpl_name_required);
+      final tr = _resolveTranslations(context);
+      setState(() => _errorText = tr.scanner_tpl_name_required);
       return;
     }
 
@@ -340,9 +345,10 @@ class _SaveScannerTemplateDialogState
 
   @override
   Widget build(BuildContext context) {
+    final tr = _resolveTranslations(context);
     final active = widget.activeTemplate;
     return AlertDialog(
-      title: Text(t.scanner_tpl_save_dialog_title),
+      title: Text(tr.scanner_tpl_save_dialog_title),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -352,8 +358,8 @@ class _SaveScannerTemplateDialogState
               _SaveModeOption(
                 optionKey: const Key('radio_save_template_update'),
                 selected: _updateExisting,
-                title: t.scanner_tpl_update_existing,
-                subtitle: t.scanner_tpl_update_existing_sub
+                title: tr.scanner_tpl_update_existing,
+                subtitle: tr.scanner_tpl_update_existing_sub
                     .replaceAll('{name}', active.name),
                 onTap: () => setState(() {
                   _updateExisting = true;
@@ -364,7 +370,7 @@ class _SaveScannerTemplateDialogState
               _SaveModeOption(
                 optionKey: const Key('radio_save_template_new'),
                 selected: !_updateExisting,
-                title: t.scanner_tpl_save_as_new,
+                title: tr.scanner_tpl_save_as_new,
                 onTap: () => setState(() => _updateExisting = false),
               ),
               const SizedBox(height: 8),
@@ -375,7 +381,7 @@ class _SaveScannerTemplateDialogState
                 controller: _nameController,
                 autofocus: active == null,
                 decoration: InputDecoration(
-                  hintText: t.scanner_tpl_name_hint,
+                  hintText: tr.scanner_tpl_name_hint,
                   errorText: _errorText,
                   border: const OutlineInputBorder(),
                   isDense: true,
@@ -387,7 +393,7 @@ class _SaveScannerTemplateDialogState
               ),
             const SizedBox(height: 10),
             Text(
-              t.scanner_tpl_saved_summary,
+              tr.scanner_tpl_saved_summary,
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
@@ -396,12 +402,12 @@ class _SaveScannerTemplateDialogState
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.scanner_tpl_cancel),
+          child: Text(tr.scanner_tpl_cancel),
         ),
         FilledButton(
           key: const Key('btn_confirm_save_template'),
           onPressed: _confirm,
-          child: Text(t.scanner_tpl_save_btn),
+          child: Text(tr.scanner_tpl_save_btn),
         ),
       ],
     );
@@ -482,64 +488,102 @@ Future<String?> _showRenameTemplateDialog(
   BuildContext context,
   String currentName,
 ) {
-  final controller = TextEditingController(text: currentName);
   return showDialog<String>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(t.scanner_tpl_rename),
+    builder: (ctx) => _RenameTemplateDialog(currentName: currentName),
+  );
+}
+
+class _RenameTemplateDialog extends StatefulWidget {
+  final String currentName;
+
+  const _RenameTemplateDialog({required this.currentName});
+
+  @override
+  State<_RenameTemplateDialog> createState() => _RenameTemplateDialogState();
+}
+
+class _RenameTemplateDialogState extends State<_RenameTemplateDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.currentName);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _confirm() {
+    final trimmed = _controller.text.trim();
+    if (trimmed.isNotEmpty) Navigator.of(context).pop(trimmed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tr = _resolveTranslations(context);
+    return AlertDialog(
+      title: Text(tr.scanner_tpl_rename),
       content: TextField(
-        controller: controller,
+        controller: _controller,
         autofocus: true,
+        textInputAction: TextInputAction.done,
         decoration: InputDecoration(
-          hintText: t.scanner_tpl_name_hint,
+          hintText: tr.scanner_tpl_name_hint,
           border: const OutlineInputBorder(),
           isDense: true,
         ),
+        onSubmitted: (_) => _confirm(),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(ctx).pop(),
-          child: Text(t.scanner_tpl_cancel),
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(tr.scanner_tpl_cancel),
         ),
         FilledButton(
-          onPressed: () {
-            final trimmed = controller.text.trim();
-            if (trimmed.isNotEmpty) Navigator.of(ctx).pop(trimmed);
-          },
-          child: Text(t.scanner_tpl_save_btn),
+          onPressed: _confirm,
+          child: Text(tr.scanner_tpl_save_btn),
         ),
       ],
-    ),
-  );
+    );
+  }
 }
 
 Future<bool> _confirmDeleteTemplate(BuildContext context, String name) async {
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(t.scanner_tpl_delete_confirm_title),
-      content: Text(t.scanner_tpl_delete_confirm_body.replaceAll('{name}', name)),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: Text(t.scanner_tpl_cancel),
-        ),
-        FilledButton(
-          key: const Key('btn_confirm_delete_tpl'),
-          style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(ctx).colorScheme.error,
-            foregroundColor: Theme.of(ctx).colorScheme.onError,
+    builder: (ctx) {
+      final tr = _resolveTranslations(ctx);
+      return AlertDialog(
+        title: Text(tr.scanner_tpl_delete_confirm_title),
+        content:
+            Text(tr.scanner_tpl_delete_confirm_body.replaceAll('{name}', name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(tr.scanner_tpl_cancel),
           ),
-          onPressed: () => Navigator.of(ctx).pop(true),
-          child: Text(t.scanner_tpl_delete),
-        ),
-      ],
-    ),
+          FilledButton(
+            key: const Key('btn_confirm_delete_tpl'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(tr.scanner_tpl_delete),
+          ),
+        ],
+      );
+    },
   );
   return confirmed ?? false;
 }
 
-class _TemplateManagerBody extends StatelessWidget {
+class _TemplateManagerBody extends StatefulWidget {
   final List<ScannerTemplate> templates;
   final String? activeTemplateId;
   final Future<void> Function(ScannerTemplate template) onApply;
@@ -549,6 +593,7 @@ class _TemplateManagerBody extends StatelessWidget {
   final Future<void> Function(ScannerTemplate template) onExportSingle;
   final Future<void> Function() onExportAll;
   final Future<void> Function() onImport;
+  final Future<List<ScannerTemplate>> Function()? onReload;
 
   const _TemplateManagerBody({
     required this.templates,
@@ -560,10 +605,52 @@ class _TemplateManagerBody extends StatelessWidget {
     required this.onExportSingle,
     required this.onExportAll,
     required this.onImport,
+    this.onReload,
   });
 
   @override
+  State<_TemplateManagerBody> createState() => _TemplateManagerBodyState();
+}
+
+class _TemplateManagerBodyState extends State<_TemplateManagerBody> {
+  late List<ScannerTemplate> _templates;
+  String? _activeTemplateId;
+
+  @override
+  void initState() {
+    super.initState();
+    _templates = List<ScannerTemplate>.from(widget.templates);
+    _activeTemplateId = widget.activeTemplateId;
+  }
+
+  @override
+  void didUpdateWidget(covariant _TemplateManagerBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.templates != widget.templates) {
+      _templates = List<ScannerTemplate>.from(widget.templates);
+    }
+    if (oldWidget.activeTemplateId != widget.activeTemplateId) {
+      _activeTemplateId = widget.activeTemplateId;
+    }
+  }
+
+  Future<void> _refreshTemplates() async {
+    final reload = widget.onReload;
+    if (reload == null) return;
+    final next = await reload();
+    if (!mounted) return;
+    setState(() {
+      _templates = List<ScannerTemplate>.from(next);
+      if (_activeTemplateId != null &&
+          !_templates.any((tpl) => tpl.id == _activeTemplateId)) {
+        _activeTemplateId = null;
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final tr = _resolveTranslations(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colors = Theme.of(context).colorScheme;
 
@@ -571,11 +658,11 @@ class _TemplateManagerBody extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (templates.isEmpty)
+        if (_templates.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
             child: Text(
-              t.scanner_tpl_empty,
+              tr.scanner_tpl_empty,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: colors.onSurfaceVariant,
@@ -587,11 +674,11 @@ class _TemplateManagerBody extends StatelessWidget {
             constraints: const BoxConstraints(maxHeight: 340),
             child: ListView.separated(
               shrinkWrap: true,
-              itemCount: templates.length,
+              itemCount: _templates.length,
               separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (ctx, index) {
-                final tpl = templates[index];
-                final isActive = tpl.id == activeTemplateId;
+                final tpl = _templates[index];
+                final isActive = tpl.id == _activeTemplateId;
                 return Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
@@ -631,11 +718,11 @@ class _TemplateManagerBody extends StatelessWidget {
                               ),
                             ),
                             onPressed: () async {
-                              await onApply(tpl);
+                              await widget.onApply(tpl);
                               if (context.mounted) Navigator.of(context).pop();
                             },
                             child: Text(
-                              t.scanner_tpl_apply,
+                              tr.scanner_tpl_apply,
                               style: const TextStyle(fontSize: 11.5),
                             ),
                           ),
@@ -650,32 +737,38 @@ class _TemplateManagerBody extends StatelessWidget {
                         children: [
                           IconButton(
                             key: Key('btn_rename_tpl_${tpl.id}'),
-                            tooltip: t.scanner_tpl_rename,
+                            tooltip: tr.scanner_tpl_rename,
                             icon: const Icon(Icons.edit_outlined, size: 16),
                             visualDensity: VisualDensity.compact,
                             onPressed: () async {
                               final next =
                                   await _showRenameTemplateDialog(ctx, tpl.name);
-                              if (next != null) await onRename(tpl.id, next);
+                              if (next != null) {
+                                await widget.onRename(tpl.id, next);
+                                await _refreshTemplates();
+                              }
                             },
                           ),
                           IconButton(
                             key: Key('btn_dup_tpl_${tpl.id}'),
-                            tooltip: t.scanner_tpl_duplicate,
+                            tooltip: tr.scanner_tpl_duplicate,
                             icon: const Icon(Icons.copy_outlined, size: 16),
                             visualDensity: VisualDensity.compact,
-                            onPressed: () => onDuplicate(tpl),
+                            onPressed: () async {
+                              await widget.onDuplicate(tpl);
+                              await _refreshTemplates();
+                            },
                           ),
                           IconButton(
                             key: Key('btn_export_tpl_${tpl.id}'),
-                            tooltip: t.scanner_tpl_export_single,
+                            tooltip: tr.scanner_tpl_export_single,
                             icon: const Icon(Icons.ios_share_outlined, size: 16),
                             visualDensity: VisualDensity.compact,
-                            onPressed: () => onExportSingle(tpl),
+                            onPressed: () => widget.onExportSingle(tpl),
                           ),
                           IconButton(
                             key: Key('btn_delete_tpl_${tpl.id}'),
-                            tooltip: t.scanner_tpl_delete,
+                            tooltip: tr.scanner_tpl_delete,
                             icon: Icon(
                               Icons.delete_outline,
                               size: 16,
@@ -685,7 +778,10 @@ class _TemplateManagerBody extends StatelessWidget {
                             onPressed: () async {
                               final ok =
                                   await _confirmDeleteTemplate(ctx, tpl.name);
-                              if (ok) await onDelete(tpl.id);
+                              if (ok) {
+                                await widget.onDelete(tpl.id);
+                                await _refreshTemplates();
+                              }
                             },
                           ),
                         ],
@@ -705,20 +801,23 @@ class _TemplateManagerBody extends StatelessWidget {
           children: [
             OutlinedButton.icon(
               key: const Key('btn_import_templates'),
-              onPressed: onImport,
+              onPressed: () async {
+                await widget.onImport();
+                await _refreshTemplates();
+              },
               icon: const Icon(Icons.file_download_outlined, size: 16),
               label: Text(
-                t.scanner_tpl_import,
+                tr.scanner_tpl_import,
                 style: const TextStyle(fontSize: 12),
               ),
             ),
-            if (templates.isNotEmpty)
+            if (_templates.isNotEmpty)
               OutlinedButton.icon(
                 key: const Key('btn_export_all_templates'),
-                onPressed: onExportAll,
+                onPressed: widget.onExportAll,
                 icon: const Icon(Icons.file_upload_outlined, size: 16),
                 label: Text(
-                  t.scanner_tpl_export_all,
+                  tr.scanner_tpl_export_all,
                   style: const TextStyle(fontSize: 12),
                 ),
               ),
@@ -742,32 +841,37 @@ Future<void> showScannerTemplateManagerDialog(
   required Future<void> Function(ScannerTemplate template) onExportSingle,
   required Future<void> Function() onExportAll,
   required Future<void> Function() onImport,
+  Future<List<ScannerTemplate>> Function()? onReload,
 }) {
   return showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(title),
-      content: SizedBox(
-        width: 460,
-        child: _TemplateManagerBody(
-          templates: templates,
-          activeTemplateId: activeTemplateId,
-          onApply: onApply,
-          onRename: onRename,
-          onDuplicate: onDuplicate,
-          onDelete: onDelete,
-          onExportSingle: onExportSingle,
-          onExportAll: onExportAll,
-          onImport: onImport,
+    builder: (ctx) {
+      final tr = _resolveTranslations(ctx);
+      return AlertDialog(
+        title: Text(title),
+        content: SizedBox(
+          width: 460,
+          child: _TemplateManagerBody(
+            templates: templates,
+            activeTemplateId: activeTemplateId,
+            onApply: onApply,
+            onRename: onRename,
+            onDuplicate: onDuplicate,
+            onDelete: onDelete,
+            onExportSingle: onExportSingle,
+            onExportAll: onExportAll,
+            onImport: onImport,
+            onReload: onReload,
+          ),
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(),
-          child: Text(t.scanner_tpl_close),
-        ),
-      ],
-    ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(tr.scanner_tpl_close),
+          ),
+        ],
+      );
+    },
   );
 }
 
@@ -785,63 +889,68 @@ Future<void> showScannerTemplateBottomSheet(
   required Future<void> Function(ScannerTemplate template) onExportSingle,
   required Future<void> Function() onExportAll,
   required Future<void> Function() onImport,
+  Future<List<ScannerTemplate>> Function()? onReload,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (ctx) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+    builder: (ctx) {
+      final tr = _resolveTranslations(ctx);
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                  ),
-                  FilledButton.icon(
-                    key: const Key('btn_sheet_save_template'),
-                    style: FilledButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
+                    FilledButton.icon(
+                      key: const Key('btn_sheet_save_template'),
+                      style: FilledButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: () async {
+                        Navigator.of(ctx).pop();
+                        await onSaveCurrent();
+                      },
+                      icon: const Icon(Icons.save_outlined, size: 16),
+                      label: Text(
+                        tr.scanner_tpl_save_btn,
+                        style: const TextStyle(fontSize: 12),
+                      ),
                     ),
-                    onPressed: () async {
-                      Navigator.of(ctx).pop();
-                      await onSaveCurrent();
-                    },
-                    icon: const Icon(Icons.save_outlined, size: 16),
-                    label: Text(
-                      t.scanner_tpl_save_btn,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              _TemplateManagerBody(
-                templates: templates,
-                activeTemplateId: activeTemplateId,
-                onApply: onApply,
-                onRename: onRename,
-                onDuplicate: onDuplicate,
-                onDelete: onDelete,
-                onExportSingle: onExportSingle,
-                onExportAll: onExportAll,
-                onImport: onImport,
-              ),
-            ],
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _TemplateManagerBody(
+                  templates: templates,
+                  activeTemplateId: activeTemplateId,
+                  onApply: onApply,
+                  onRename: onRename,
+                  onDuplicate: onDuplicate,
+                  onDelete: onDelete,
+                  onExportSingle: onExportSingle,
+                  onExportAll: onExportAll,
+                  onImport: onImport,
+                  onReload: onReload,
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }

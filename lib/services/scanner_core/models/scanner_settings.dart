@@ -42,6 +42,12 @@ extension OcrPreprocessProfileUi on OcrPreprocessProfile {
         OcrPreprocessProfile.pixelArtDs => 'Pixel-Art (DS)',
         OcrPreprocessProfile.cameraDisplay => 'Kamera / Display',
       };
+
+  String get labelEn => switch (this) {
+        OcrPreprocessProfile.standard => 'Standard',
+        OcrPreprocessProfile.pixelArtDs => 'Pixel-Art (DS)',
+        OcrPreprocessProfile.cameraDisplay => 'Camera / Display',
+      };
 }
 
 /// Pre-configured scan regions for different console types and emulator layouts.

@@ -933,7 +933,9 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
           ),
         ),
       );
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Failed to save camera template: $e');
+    }
   }
 
   Future<void> _applyTemplate(ScannerTemplate tpl) async {
@@ -1032,6 +1034,10 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
             ),
           );
         }
+      },
+      onReload: () async {
+        await _loadTemplates();
+        return _cameraTemplates;
       },
     );
   }

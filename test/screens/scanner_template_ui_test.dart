@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/screens/desktop_tracker/widgets/desktop_webcam_stage.dart';
 import 'package:pkscope/screens/scanner_templates/scanner_template_dialogs.dart';
 import 'package:pkscope/services/desktop_tracker/screen_region.dart';
+import 'package:pkscope/services/mobile_scanner/camera_scan_region.dart';
 import 'package:pkscope/services/scanner_core/models/scanner_settings.dart';
 import 'package:pkscope/services/scanner_core/models/scanner_template.dart';
 
@@ -282,6 +284,187 @@ void main() {
       await tester.tap(find.byKey(Key('btn_apply_tpl_${sampleCamera.id}')));
       await tester.pumpAndSettle();
       expect(applied?.id, sampleCamera.id);
+    });
+
+    testWidgets('Manager dialog refreshes live via onReload on rename, duplicate, delete, and import', (tester) async {
+      final store = <ScannerTemplate>[sampleDesktop];
+
+      await tester.pumpWidget(
+        _wrapTestApp(
+          Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showScannerTemplateManagerDialog(
+                context,
+                title: 'Manage OCR Scanner Templates',
+                templates: List<ScannerTemplate>.from(store),
+                activeTemplateId: sampleDesktop.id,
+                onApply: (t) async {},
+                onRename: (id, name) async {
+                  final idx = store.indexWhere((e) => e.id == id);
+                  if (idx != -1) {
+                    store[idx] = store[idx].copyWith(name: name);
+                  }
+                },
+                onDuplicate: (tpl) async {
+                  store.add(
+                    tpl.copyWith(id: '${tpl.id}_copy', name: '${tpl.name} (Copy)'),
+                  );
+                },
+                onDelete: (id) async {
+                  store.removeWhere((e) => e.id == id);
+                },
+                onExportSingle: (t) async {},
+                onExportAll: () async {},
+                onImport: () async {
+                  store.add(
+                    sampleDesktop.copyWith(
+                      id: 'tpl_imported',
+                      name: 'Imported Profile',
+                    ),
+                  );
+                },
+                onReload: () async => List<ScannerTemplate>.from(store),
+              ),
+              child: const Text('ManageLive'),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('ManageLive'));
+      await tester.pumpAndSettle();
+      expect(find.text('MelonDS Platinum'), findsOneWidget);
+
+      // Rename via keyboard Enter (submit)
+      await tester.tap(find.byKey(Key('btn_rename_tpl_${sampleDesktop.id}')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'MelonDS Renamed');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.text('MelonDS Renamed'), findsOneWidget);
+      expect(find.text('MelonDS Platinum'), findsNothing);
+
+      // Duplicate updates list immediately inside open dialog
+      await tester.tap(find.byKey(Key('btn_dup_tpl_${sampleDesktop.id}')));
+      await tester.pumpAndSettle();
+      expect(find.text('MelonDS Renamed (Copy)'), findsOneWidget);
+
+      // Delete both templates -> transitions live to empty state without closing
+      await tester.tap(find.byKey(Key('btn_delete_tpl_${sampleDesktop.id}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('btn_confirm_delete_tpl')));
+      await tester.pumpAndSettle();
+      expect(find.text('MelonDS Renamed'), findsNothing);
+
+      await tester.tap(find.byKey(Key('btn_delete_tpl_${sampleDesktop.id}_copy')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('btn_confirm_delete_tpl')));
+      await tester.pumpAndSettle();
+      expect(find.text(t.scanner_tpl_empty), findsOneWidget);
+
+      // Import immediately shows the newly imported template
+      await tester.tap(find.byKey(const Key('btn_import_templates')));
+      await tester.pumpAndSettle();
+      expect(find.text('Imported Profile'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Bottom sheet refreshes live via onReload when deleting a template', (tester) async {
+      final store = <ScannerTemplate>[sampleCamera];
+
+      await tester.pumpWidget(
+        _wrapTestApp(
+          Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showScannerTemplateBottomSheet(
+                context,
+                title: 'Camera Templates',
+                templates: List<ScannerTemplate>.from(store),
+                activeTemplateId: sampleCamera.id,
+                onSaveCurrent: () async {},
+                onApply: (t) async {},
+                onRename: (id, name) async {},
+                onDuplicate: (t) async {},
+                onDelete: (id) async {
+                  store.removeWhere((e) => e.id == id);
+                },
+                onExportSingle: (t) async {},
+                onExportAll: () async {},
+                onImport: () async {},
+                onReload: () async => List<ScannerTemplate>.from(store),
+              ),
+              child: const Text('SheetLive'),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('SheetLive'));
+      await tester.pumpAndSettle();
+      expect(find.text('3DS Tripod'), findsOneWidget);
+
+      await tester.tap(find.byKey(Key('btn_delete_tpl_${sampleCamera.id}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('btn_confirm_delete_tpl')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('3DS Tripod'), findsNothing);
+      expect(find.text(t.scanner_tpl_empty), findsOneWidget);
+    });
+
+    testWidgets('Template meta chips localize OcrPreprocessProfile label EN <-> DE', (tester) async {
+      await tester.pumpWidget(
+        _wrapTestApp(
+          DesktopScannerTemplateBar(
+            templates: [sampleCamera],
+            activeTemplateId: sampleCamera.id,
+            isDirty: false,
+            isDark: true,
+            onSelectTemplate: (_) {},
+            onSavePressed: () {},
+            onManagePressed: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Camera / Display'), findsOneWidget);
+
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      await tester.pumpAndSettle();
+      expect(find.text('Kamera / Display'), findsOneWidget);
+    });
+
+    testWidgets('DesktopWebcamStage template button uses localized chip label', (tester) async {
+      LocaleSettings.setLocaleSync(AppLocale.es);
+      await tester.pumpWidget(
+        _wrapTestApp(
+          DesktopWebcamStage(
+            cameraTitle: 'Webcam',
+            cameraController: null,
+            isInitializing: false,
+            errorText: null,
+            isPermissionDenied: false,
+            isTrackingActive: false,
+            hasMultipleCameras: false,
+            isEditingRegions: false,
+            scanMode: MobileCameraScanMode.autoFull,
+            autoPreset: ScanRegionPreset.fullWindow,
+            regions: const [],
+            activeBrushRole: CameraZoneRole.scan,
+            onRegionsChanged: (_) {},
+            onToggleEditRegions: () {},
+            onImportPhoto: () {},
+            onOpenTemplates: () {},
+            templateCount: 0,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(t.scanner_tpl_chip_label.replaceAll('{count}', '0')),
+        findsOneWidget,
+      );
     });
   });
 }

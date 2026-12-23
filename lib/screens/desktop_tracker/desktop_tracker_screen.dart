@@ -1674,6 +1674,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       if (!mounted) return;
       if (result != null) {
         setState(() {
+          if (!_isApplyingTemplate && _activeDesktopTemplateId != null) {
+            _isDesktopTemplateDirty = true;
+          }
           _customScreenRegion = result.region;
           _snippetPreviewBytes = result.previewBytes;
           _activeWindowSource.setScreenRegion(result.region);
@@ -2062,7 +2065,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           ),
         ),
       );
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Failed to save scanner template: $e');
+    }
   }
 
   Future<void> _applyDesktopTemplate(ScannerTemplate tpl) async {
@@ -2164,6 +2169,10 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         }
       },
       onImport: _importTemplatesFromFile,
+      onReload: () async {
+        await _loadTemplates();
+        return _desktopTemplates;
+      },
     );
   }
 
@@ -2210,7 +2219,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           ),
         ),
       );
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Failed to save scanner template: $e');
+    }
   }
 
   Future<void> _applyCameraTemplate(ScannerTemplate tpl) async {
@@ -2287,6 +2298,10 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         }
       },
       onImport: _importTemplatesFromFile,
+      onReload: () async {
+        await _loadTemplates();
+        return _cameraTemplates;
+      },
     );
   }
 
@@ -3088,6 +3103,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                     return;
                   }
                   setState(() {
+                    if (!_isApplyingTemplate && _activeDesktopTemplateId != null) {
+                      _isDesktopTemplateDirty = true;
+                    }
                     _customScreenRegion = region;
                     _isSnippingMode = false;
                     _activeWindowSource.setScreenRegion(region);
