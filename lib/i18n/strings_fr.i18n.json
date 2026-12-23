@@ -2003,6 +2003,7 @@
   "scanner_dock_missing": "Manque dans le Dex cible",
   "scanner_dock_target_dex": "Dex cible : {title} ({count} attrapés)",
   "scanner_dock_add_caught": "+ S'inscrire",
+  "scanner_open_pokemon_info_tooltip": "Ouvrir les détails du Pokémon",
   "scanner_dock_pause_tooltip": "Pause",
   "scanner_dock_resume_tooltip": "Continuer",
   "scanner_dock_hud_hide_tooltip": "Masquer le HUD",

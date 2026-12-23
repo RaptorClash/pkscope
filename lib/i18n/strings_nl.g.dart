@@ -2037,6 +2037,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_dock_missing => 'Ontbreekt in de doeldex';
 	@override String get scanner_dock_target_dex => 'Doel-Dex: {title} ({count} gevangen)';
 	@override String get scanner_dock_add_caught => '+ Invoeren';
+	@override String get scanner_open_pokemon_info_tooltip => 'Pokémon-details openen';
 	@override String get scanner_dock_pause_tooltip => 'Pauze';
 	@override String get scanner_dock_resume_tooltip => 'Ga door';
 	@override String get scanner_dock_hud_hide_tooltip => 'HUD verbergen';
@@ -4799,6 +4800,7 @@ extension on TranslationsNl {
 			'scanner_dock_missing' => 'Ontbreekt in de doeldex',
 			'scanner_dock_target_dex' => 'Doel-Dex: {title} ({count} gevangen)',
 			'scanner_dock_add_caught' => '+ Invoeren',
+			'scanner_open_pokemon_info_tooltip' => 'Pokémon-details openen',
 			'scanner_dock_pause_tooltip' => 'Pauze',
 			'scanner_dock_resume_tooltip' => 'Ga door',
 			'scanner_dock_hud_hide_tooltip' => 'HUD verbergen',
@@ -4848,9 +4850,9 @@ extension on TranslationsNl {
 			'scanner_no_dex_selected' => 'Geen Dex geselecteerd',
 			'scanner_caught_of_total' => '{caught} gevangen door {total}',
 			'scanner_show_borders_label' => 'Gekleurde schermranden weergeven',
-			'scanner_zone_a_header' => 'SCAN-BEREIK (ZONE A)',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_zone_a_header' => 'SCAN-BEREIK (ZONE A)',
 			'scanner_zone_a_badge' => 'GROEN · TEKSTVAK',
 			'scanner_zone_a_info_tooltip' => 'Info over scangebied (Zone A)',
 			'scanner_zone_a_info_title' => 'Waar is het scangebied (Zone A) voor?',
@@ -5362,9 +5364,9 @@ extension on TranslationsNl {
 			'import_dexes_target_folder' => 'Map "{folder}" (geëxporteerde submappen worden behouden)',
 			'import_dexes_target_new_folder' => 'Nieuwe map „{folder}“',
 			'import_dexes_confirm_btn' => '{count} Dexes importeren',
-			'import_dexes_confirm_single_btn' => '1 Dex importeren',
 			_ => null,
 		} ?? switch (path) {
+			'import_dexes_confirm_single_btn' => '1 Dex importeren',
 			'import_dexes_success' => '{count} Dex(es) succesvol toegevoegd! Bestaande Dexes bleven ongewijzigd.',
 			'import_dexes_empty_error' => 'Er zijn geen importeerbare dexes gevonden in dit JSON-bestand.',
 			'backup_add_dexes_title' => 'Dex(es) importeren (toevoegen)',

@@ -26,6 +26,7 @@ class DesktopEventFeedCard extends StatelessWidget {
   final Future<void> Function(ScannerEvent event)? onMarkEventCaught;
   final Future<void> Function(int pokemonId)? onUnmarkCaught;
   final Future<void> Function(ScannerEvent event)? onUnmarkEventCaught;
+  final ValueChanged<ScannerEvent>? onOpenPokemonInfo;
 
   const DesktopEventFeedCard({
     super.key,
@@ -40,6 +41,7 @@ class DesktopEventFeedCard extends StatelessWidget {
     this.onMarkEventCaught,
     this.onUnmarkCaught,
     this.onUnmarkEventCaught,
+    this.onOpenPokemonInfo,
   });
 
   @override
@@ -160,7 +162,13 @@ class DesktopEventFeedCard extends StatelessWidget {
                           ev,
                         );
 
-                        return _buildEventTile(ev, index, isCaught, poke);
+                        return _buildEventTile(
+                          context,
+                          ev,
+                          index,
+                          isCaught,
+                          poke,
+                        );
                       },
                     ),
             ),
@@ -170,12 +178,22 @@ class DesktopEventFeedCard extends StatelessWidget {
     );
   }
 
+  String _resolveOpenInfoTooltip(BuildContext context) {
+    try {
+      return Translations.of(context).scanner_open_pokemon_info_tooltip;
+    } catch (_) {
+      return t.scanner_open_pokemon_info_tooltip;
+    }
+  }
+
   Widget _buildEventTile(
+    BuildContext context,
     ScannerEvent ev,
     int index,
     bool isCaught,
     Pokemon? pokemon,
   ) {
+    final openInfoTooltip = _resolveOpenInfoTooltip(context);
     final id = ev.pokemonId;
     final isShiny = ev.isShiny;
     final lang = LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en';
@@ -186,6 +204,7 @@ class DesktopEventFeedCard extends StatelessWidget {
     final spriteUrl = id != null && id > 0
         ? ScannerFormSpriteHelper.resolveImageUrl(ev, pokemon)
         : '';
+    final canOpenInfo = onOpenPokemonInfo != null && id != null && id > 0;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -198,113 +217,145 @@ class DesktopEventFeedCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1B1B24) : Colors.white,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Center(
-              child: spriteUrl.isNotEmpty
-                  ? Image.network(
-                      spriteUrl,
-                      errorBuilder: (_, _, _) =>
-                          const Icon(Icons.pets, size: 20),
-                    )
-                  : const Icon(Icons.help_outline, size: 20),
-            ),
-          ),
-          const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      ev.matchedName,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                      ),
+            child: Material(
+              color: Colors.transparent,
+              child: Tooltip(
+                message: canOpenInfo ? openInfoTooltip : '',
+                child: InkWell(
+                  key: Key('event_tile_info_$index'),
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: canOpenInfo ? () => onOpenPokemonInfo!(ev) : null,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 2,
+                      vertical: 2,
                     ),
-                    if (ev.instanceIndex != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Color(ev.instanceColorHex ?? 0xFFA855F7)
-                              .withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: Text(
-                          '#${ev.instanceIndex}',
-                          style: const TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF1B1B24)
+                                : Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Center(
+                            child: spriteUrl.isNotEmpty
+                                ? Image.network(
+                                    spriteUrl,
+                                    errorBuilder: (_, _, _) =>
+                                        const Icon(Icons.pets, size: 20),
+                                  )
+                                : const Icon(Icons.help_outline, size: 20),
                           ),
                         ),
-                      ),
-                    if (isShiny) const Text('✨'),
-                    if (formLabel.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.purpleAccent.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: Text(
-                          formLabel,
-                          style: const TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.purpleAccent,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    ev.matchedName,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  if (ev.instanceIndex != null)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 5,
+                                        vertical: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Color(
+                                          ev.instanceColorHex ?? 0xFFA855F7,
+                                        ).withValues(alpha: 0.2),
+                                        borderRadius: BorderRadius.circular(5),
+                                      ),
+                                      child: Text(
+                                        '#${ev.instanceIndex}',
+                                        style: const TextStyle(
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  if (isShiny) const Text('✨'),
+                                  if (formLabel.isNotEmpty)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 5,
+                                        vertical: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.purpleAccent
+                                            .withValues(alpha: 0.16),
+                                        borderRadius: BorderRadius.circular(5),
+                                      ),
+                                      child: Text(
+                                        formLabel,
+                                        style: const TextStyle(
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.purpleAccent,
+                                        ),
+                                      ),
+                                    ),
+                                  _buildEventTypeBadge(ev.type),
+                                  if (ev.isSmartMatch)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 5,
+                                        vertical: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.lightBlueAccent
+                                            .withValues(alpha: 0.16),
+                                        borderRadius: BorderRadius.circular(5),
+                                      ),
+                                      child: Text(
+                                        'SMART ${(ev.confidence * 100).round()}%',
+                                        style: const TextStyle(
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.lightBlueAccent,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                ev.rawText.replaceAll('\n', ' · '),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                    _buildEventTypeBadge(ev.type),
-                    if (ev.isSmartMatch)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.lightBlueAccent.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: Text(
-                          'SMART ${(ev.confidence * 100).round()}%',
-                          style: const TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.lightBlueAccent,
-                          ),
-                        ),
-                      ),
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  ev.rawText.replaceAll('\n', ' · '),
-                  style: const TextStyle(fontSize: 11, color: Colors.grey),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+              ),
             ),
           ),
+          const SizedBox(width: 6),
           Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,

@@ -2037,6 +2037,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_dock_missing => 'Missing in the target Dex';
 	@override String get scanner_dock_target_dex => 'Target Dex: {title} ({count} caught)';
 	@override String get scanner_dock_add_caught => '+ Register';
+	@override String get scanner_open_pokemon_info_tooltip => 'Open Pokémon details';
 	@override String get scanner_dock_pause_tooltip => 'Pause';
 	@override String get scanner_dock_resume_tooltip => 'Resume';
 	@override String get scanner_dock_hud_hide_tooltip => 'Hide HUD';
@@ -4799,6 +4800,7 @@ extension on TranslationsEn {
 			'scanner_dock_missing' => 'Missing in the target Dex',
 			'scanner_dock_target_dex' => 'Target Dex: {title} ({count} caught)',
 			'scanner_dock_add_caught' => '+ Register',
+			'scanner_open_pokemon_info_tooltip' => 'Open Pokémon details',
 			'scanner_dock_pause_tooltip' => 'Pause',
 			'scanner_dock_resume_tooltip' => 'Resume',
 			'scanner_dock_hud_hide_tooltip' => 'Hide HUD',
@@ -4848,9 +4850,9 @@ extension on TranslationsEn {
 			'scanner_no_dex_selected' => 'No Dex selected',
 			'scanner_caught_of_total' => '{caught} caught by {total}',
 			'scanner_show_borders_label' => 'Show colored screen borders',
-			'scanner_zone_a_header' => 'SCAN AREA (ZONE A)',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_zone_a_header' => 'SCAN AREA (ZONE A)',
 			'scanner_zone_a_badge' => 'GREEN · TEXT BOX',
 			'scanner_zone_a_info_tooltip' => 'Info on scan area (Zone A)',
 			'scanner_zone_a_info_title' => 'What is Scan Area (Zone A) for?',
@@ -5362,9 +5364,9 @@ extension on TranslationsEn {
 			'import_dexes_target_folder' => 'Folder "{folder}" (exported subfolders preserved)',
 			'import_dexes_target_new_folder' => 'New folder "{folder}"',
 			'import_dexes_confirm_btn' => 'Import {count} Dexes',
-			'import_dexes_confirm_single_btn' => 'Import 1 Dex',
 			_ => null,
 		} ?? switch (path) {
+			'import_dexes_confirm_single_btn' => 'Import 1 Dex',
 			'import_dexes_success' => '{count} Dex(es) added successfully! Existing Dexes were left unchanged.',
 			'import_dexes_empty_error' => 'No importable Dexes were found in this JSON file.',
 			'backup_add_dexes_title' => 'Import Dex(es) (add)',

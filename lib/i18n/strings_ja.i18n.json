@@ -2003,6 +2003,7 @@
   "scanner_dock_missing": "目的のデックスに存在しない",
   "scanner_dock_target_dex": "目標図鑑: {title} ({count} 捕まえた)",
   "scanner_dock_add_caught": "+ 登録",
+  "scanner_open_pokemon_info_tooltip": "ポケモンの詳細を開く",
   "scanner_dock_pause_tooltip": "一時停止",
   "scanner_dock_resume_tooltip": "続ける",
   "scanner_dock_hud_hide_tooltip": "HUDを非表示にする",

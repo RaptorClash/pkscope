@@ -2037,6 +2037,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_dock_missing => '目的のデックスに存在しない';
 	@override String get scanner_dock_target_dex => '目標図鑑: {title} ({count} 捕まえた)';
 	@override String get scanner_dock_add_caught => '+ 登録';
+	@override String get scanner_open_pokemon_info_tooltip => 'ポケモンの詳細を開く';
 	@override String get scanner_dock_pause_tooltip => '一時停止';
 	@override String get scanner_dock_resume_tooltip => '続ける';
 	@override String get scanner_dock_hud_hide_tooltip => 'HUDを非表示にする';
@@ -4799,6 +4800,7 @@ extension on TranslationsJa {
 			'scanner_dock_missing' => '目的のデックスに存在しない',
 			'scanner_dock_target_dex' => '目標図鑑: {title} ({count} 捕まえた)',
 			'scanner_dock_add_caught' => '+ 登録',
+			'scanner_open_pokemon_info_tooltip' => 'ポケモンの詳細を開く',
 			'scanner_dock_pause_tooltip' => '一時停止',
 			'scanner_dock_resume_tooltip' => '続ける',
 			'scanner_dock_hud_hide_tooltip' => 'HUDを非表示にする',
@@ -4848,9 +4850,9 @@ extension on TranslationsJa {
 			'scanner_no_dex_selected' => 'DEXが選択されていません',
 			'scanner_caught_of_total' => '{total} によって {caught} が捕まった',
 			'scanner_show_borders_label' => 'カラースクリーン枠を表示',
-			'scanner_zone_a_header' => 'スキャン範囲（ゾーンA）',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_zone_a_header' => 'スキャン範囲（ゾーンA）',
 			'scanner_zone_a_badge' => '緑 · テキストボックス',
 			'scanner_zone_a_info_tooltip' => 'スキャン範囲に関する情報（ゾーンA）',
 			'scanner_zone_a_info_title' => 'スキャン範囲 (ゾーンA) は何のためですか?',
@@ -5362,9 +5364,9 @@ extension on TranslationsJa {
 			'import_dexes_target_folder' => 'フォルダー「{folder}」（エクスポートされたサブフォルダーは保持されます）',
 			'import_dexes_target_new_folder' => '新しいフォルダー「{folder}」',
 			'import_dexes_confirm_btn' => '{count} デックスをインポートする',
-			'import_dexes_confirm_single_btn' => '1 デックスをインポートする',
 			_ => null,
 		} ?? switch (path) {
+			'import_dexes_confirm_single_btn' => '1 デックスをインポートする',
 			'import_dexes_success' => '{count} の図鑑が正常に追加されました！既存の図鑑は変更されませんでした。',
 			'import_dexes_empty_error' => 'このJSONファイルにはインポート可能なDexは見つかりませんでした。',
 			'backup_add_dexes_title' => 'Dexをインポート（追加）する',

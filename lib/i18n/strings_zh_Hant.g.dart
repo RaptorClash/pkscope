@@ -2037,6 +2037,7 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get scanner_dock_missing => '目標 Dex 中缺失';
 	@override String get scanner_dock_target_dex => '目標圖鑑：{title}（捕獲 {count}）';
 	@override String get scanner_dock_add_caught => '+ 登錄';
+	@override String get scanner_open_pokemon_info_tooltip => '開啟寶可夢詳情';
 	@override String get scanner_dock_pause_tooltip => '暫停';
 	@override String get scanner_dock_resume_tooltip => '繼續';
 	@override String get scanner_dock_hud_hide_tooltip => '隱藏 HUD';
@@ -4799,6 +4800,7 @@ extension on TranslationsZhHant {
 			'scanner_dock_missing' => '目標 Dex 中缺失',
 			'scanner_dock_target_dex' => '目標圖鑑：{title}（捕獲 {count}）',
 			'scanner_dock_add_caught' => '+ 登錄',
+			'scanner_open_pokemon_info_tooltip' => '開啟寶可夢詳情',
 			'scanner_dock_pause_tooltip' => '暫停',
 			'scanner_dock_resume_tooltip' => '繼續',
 			'scanner_dock_hud_hide_tooltip' => '隱藏 HUD',
@@ -4848,9 +4850,9 @@ extension on TranslationsZhHant {
 			'scanner_no_dex_selected' => '未選擇 Dex',
 			'scanner_caught_of_total' => '從 {total} 捕獲 {caught}',
 			'scanner_show_borders_label' => '顯示彩色螢幕邊框',
-			'scanner_zone_a_header' => '掃描區域（區域 A）',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_zone_a_header' => '掃描區域（區域 A）',
 			'scanner_zone_a_badge' => '綠色 · 文本框',
 			'scanner_zone_a_info_tooltip' => '掃描區域資訊（區域 A）',
 			'scanner_zone_a_info_title' => '掃描區域（區域 A）是用來做什麼的？',
@@ -5362,9 +5364,9 @@ extension on TranslationsZhHant {
 			'import_dexes_target_folder' => '資料夾「{folder}」（匯出的子資料夾會保留）',
 			'import_dexes_target_new_folder' => '新資料夾「{folder}」',
 			'import_dexes_confirm_btn' => '導入 {count} Dexes',
-			'import_dexes_confirm_single_btn' => '導入 Dex 1',
 			_ => null,
 		} ?? switch (path) {
+			'import_dexes_confirm_single_btn' => '導入 Dex 1',
 			'import_dexes_success' => '{count} Dex 已成功添加！現有的 Dex 保持不變。',
 			'import_dexes_empty_error' => '在此 JSON 文件中未找到可導入的 Dexes。',
 			'backup_add_dexes_title' => '導入 Dex（添加）',

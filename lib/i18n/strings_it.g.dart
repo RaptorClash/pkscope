@@ -2037,6 +2037,7 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_dock_missing => 'Manca nel Dex di destinazione';
 	@override String get scanner_dock_target_dex => 'Dex obiettivo: {title} ({count} catturati)';
 	@override String get scanner_dock_add_caught => '+ Registrare';
+	@override String get scanner_open_pokemon_info_tooltip => 'Apri i dettagli del Pokémon';
 	@override String get scanner_dock_pause_tooltip => 'Pausa';
 	@override String get scanner_dock_resume_tooltip => 'Continua';
 	@override String get scanner_dock_hud_hide_tooltip => 'Nascondi HUD';
@@ -4799,6 +4800,7 @@ extension on TranslationsIt {
 			'scanner_dock_missing' => 'Manca nel Dex di destinazione',
 			'scanner_dock_target_dex' => 'Dex obiettivo: {title} ({count} catturati)',
 			'scanner_dock_add_caught' => '+ Registrare',
+			'scanner_open_pokemon_info_tooltip' => 'Apri i dettagli del Pokémon',
 			'scanner_dock_pause_tooltip' => 'Pausa',
 			'scanner_dock_resume_tooltip' => 'Continua',
 			'scanner_dock_hud_hide_tooltip' => 'Nascondi HUD',
@@ -4848,9 +4850,9 @@ extension on TranslationsIt {
 			'scanner_no_dex_selected' => 'Nessun Dex selezionato',
 			'scanner_caught_of_total' => '{caught} catturato da {total}',
 			'scanner_show_borders_label' => 'Mostra bordi dello schermo colorati',
-			'scanner_zone_a_header' => 'AREA DI SCANSIONE (ZONA A)',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_zone_a_header' => 'AREA DI SCANSIONE (ZONA A)',
 			'scanner_zone_a_badge' => 'VERDE · CASUELLA DI TESTO',
 			'scanner_zone_a_info_tooltip' => 'Informazioni sull\'area di scansione (Zona A)',
 			'scanner_zone_a_info_title' => 'A cosa serve l\'area di scansione (Zona A)?',
@@ -5362,9 +5364,9 @@ extension on TranslationsIt {
 			'import_dexes_target_folder' => 'Cartella „{folder}“ (le sottocartelle esportate vengono mantenute)',
 			'import_dexes_target_new_folder' => 'Nuova cartella „{folder}“',
 			'import_dexes_confirm_btn' => 'Importa Dexes di {count}',
-			'import_dexes_confirm_single_btn' => 'Importare 1 Dex',
 			_ => null,
 		} ?? switch (path) {
+			'import_dexes_confirm_single_btn' => 'Importare 1 Dex',
 			'import_dexes_success' => '{count} Dex(es) aggiunto con successo! I Dex esistenti sono rimasti invariati.',
 			'import_dexes_empty_error' => 'In questo file JSON non sono stati trovati Dex importabili.',
 			'backup_add_dexes_title' => 'Importare (aggiungere) Dex(es)',

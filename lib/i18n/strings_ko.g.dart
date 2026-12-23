@@ -2037,6 +2037,7 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_dock_missing => '목표 포켓덱스에 없음';
 	@override String get scanner_dock_target_dex => '목표 덱스: {title} ({count} 포획됨)';
 	@override String get scanner_dock_add_caught => '+ 입력';
+	@override String get scanner_open_pokemon_info_tooltip => '포켓몬 정보 열기';
 	@override String get scanner_dock_pause_tooltip => '일시중지';
 	@override String get scanner_dock_resume_tooltip => '계속';
 	@override String get scanner_dock_hud_hide_tooltip => 'HUD 숨기기';
@@ -4799,6 +4800,7 @@ extension on TranslationsKo {
 			'scanner_dock_missing' => '목표 포켓덱스에 없음',
 			'scanner_dock_target_dex' => '목표 덱스: {title} ({count} 포획됨)',
 			'scanner_dock_add_caught' => '+ 입력',
+			'scanner_open_pokemon_info_tooltip' => '포켓몬 정보 열기',
 			'scanner_dock_pause_tooltip' => '일시중지',
 			'scanner_dock_resume_tooltip' => '계속',
 			'scanner_dock_hud_hide_tooltip' => 'HUD 숨기기',
@@ -4848,9 +4850,9 @@ extension on TranslationsKo {
 			'scanner_no_dex_selected' => '선택된 Dex 없음',
 			'scanner_caught_of_total' => '{total}에게 {caught}가 잡혔다',
 			'scanner_show_borders_label' => '컬러 화면 테두리 표시',
-			'scanner_zone_a_header' => '스캔 영역 (영역 A)',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_zone_a_header' => '스캔 영역 (영역 A)',
 			'scanner_zone_a_badge' => '녹색 · 텍스트박스',
 			'scanner_zone_a_info_tooltip' => '스캔 영역 정보 (구역 A)',
 			'scanner_zone_a_info_title' => '스캔 영역(구역 A)은 무엇을 위한 것인가요?',
@@ -5362,9 +5364,9 @@ extension on TranslationsKo {
 			'import_dexes_target_folder' => '폴더 „{folder}“ (내보낸 하위 폴더는 유지됨)',
 			'import_dexes_target_new_folder' => '새 폴더 "{folder}"',
 			'import_dexes_confirm_btn' => '{count} 덱 가져오기',
-			'import_dexes_confirm_single_btn' => '1 Dex 가져오기',
 			_ => null,
 		} ?? switch (path) {
+			'import_dexes_confirm_single_btn' => '1 Dex 가져오기',
 			'import_dexes_success' => '{count} 덱(들) 성공적으로 추가됨! 기존 덱은 그대로 유지되었습니다.',
 			'import_dexes_empty_error' => '이 JSON 파일에서는 가져올 수 있는 Dex를 찾을 수 없습니다.',
 			'backup_add_dexes_title' => '덱 가져오기(추가)',

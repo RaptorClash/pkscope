@@ -2037,6 +2037,7 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get scanner_dock_missing => '在目标图鉴中缺失';
 	@override String get scanner_dock_target_dex => '目标Dex: {title} ({count} 被捕)';
 	@override String get scanner_dock_add_caught => '+ 注册';
+	@override String get scanner_open_pokemon_info_tooltip => '打开宝可梦详情';
 	@override String get scanner_dock_pause_tooltip => '暂停';
 	@override String get scanner_dock_resume_tooltip => '继续';
 	@override String get scanner_dock_hud_hide_tooltip => '隐藏HUD';
@@ -4799,6 +4800,7 @@ extension on TranslationsZhHans {
 			'scanner_dock_missing' => '在目标图鉴中缺失',
 			'scanner_dock_target_dex' => '目标Dex: {title} ({count} 被捕)',
 			'scanner_dock_add_caught' => '+ 注册',
+			'scanner_open_pokemon_info_tooltip' => '打开宝可梦详情',
 			'scanner_dock_pause_tooltip' => '暂停',
 			'scanner_dock_resume_tooltip' => '继续',
 			'scanner_dock_hud_hide_tooltip' => '隐藏HUD',
@@ -4848,9 +4850,9 @@ extension on TranslationsZhHans {
 			'scanner_no_dex_selected' => '未选择 Dex',
 			'scanner_caught_of_total' => '{total} 捕获的 {caught}',
 			'scanner_show_borders_label' => '显示彩色屏幕框架',
-			'scanner_zone_a_header' => '扫描区域（A区）',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_zone_a_header' => '扫描区域（A区）',
 			'scanner_zone_a_badge' => '绿色 · 文本框',
 			'scanner_zone_a_info_tooltip' => '关于扫描区域的信息（区域A）',
 			'scanner_zone_a_info_title' => '扫描区域（区域A）是做什么的？',
@@ -5362,9 +5364,9 @@ extension on TranslationsZhHans {
 			'import_dexes_target_folder' => '文件夹“{folder}”（导出的子文件夹保持不变）',
 			'import_dexes_target_new_folder' => '新建文件夹 „{folder}“',
 			'import_dexes_confirm_btn' => '{count} 导入图鉴',
-			'import_dexes_confirm_single_btn' => '导入1个Dex',
 			_ => null,
 		} ?? switch (path) {
+			'import_dexes_confirm_single_btn' => '导入1个Dex',
 			'import_dexes_success' => '{count} 个图鉴已成功添加！现有图鉴保持不变。',
 			'import_dexes_empty_error' => '在此 JSON 文件中未找到可导入的 Dex。',
 			'backup_add_dexes_title' => '导入（添加）Dex（交易所）',

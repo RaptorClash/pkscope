@@ -39,6 +39,7 @@ class MobileFocusDexTab extends StatelessWidget {
     String? newFormName,
     int? newImageId,
   )? onSelectForm;
+  final ValueChanged<ScannerEvent>? onOpenPokemonInfo;
 
   const MobileFocusDexTab({
     super.key,
@@ -59,6 +60,7 @@ class MobileFocusDexTab extends StatelessWidget {
     this.onUnmarkCaught,
     this.onUnmarkEventCaught,
     this.onSelectForm,
+    this.onOpenPokemonInfo,
   });
 
   @override
@@ -269,6 +271,7 @@ class MobileFocusDexTab extends StatelessWidget {
               )
             : colors.primary);
 
+    final canOpenInfo = onOpenPokemonInfo != null && pid != null && pid > 0;
     return Card(
       key: showInstanceBadge
           ? Key('mobile_live_focus_card_${ev.instanceIndex ?? 1}')
@@ -310,66 +313,89 @@ class MobileFocusDexTab extends StatelessWidget {
                 ),
               ),
             ],
-            Row(
-              children: [
-                if (spriteUrl.isNotEmpty) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      width: compact ? 34 : 42,
-                      height: compact ? 34 : 42,
-                      color: colors.surfaceContainerHighest,
-                      child: Image.network(
-                        spriteUrl,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const Icon(
-                          Icons.catching_pokemon,
-                          size: 18,
+            Material(
+              color: Colors.transparent,
+              child: Tooltip(
+                message:
+                    canOpenInfo ? t.scanner_open_pokemon_info_tooltip : '',
+                child: InkWell(
+                  key: showInstanceBadge
+                      ? Key('btn_mobile_focus_info_${ev.instanceIndex ?? 1}')
+                      : const Key('btn_mobile_focus_info'),
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: canOpenInfo ? () => onOpenPokemonInfo!(ev) : null,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 2,
+                      vertical: 2,
+                    ),
+                    child: Row(
+                      children: [
+                        if (spriteUrl.isNotEmpty) ...[
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              width: compact ? 34 : 42,
+                              height: compact ? 34 : 42,
+                              color: colors.surfaceContainerHighest,
+                              child: Image.network(
+                                spriteUrl,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, _, _) => const Icon(
+                                  Icons.catching_pokemon,
+                                  size: 18,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        if (ev.isShiny)
+                          const Padding(
+                            padding: EdgeInsets.only(right: 4),
+                            child: Text('✨', style: TextStyle(fontSize: 16)),
+                          ),
+                        if (ev.isAlpha)
+                          const Padding(
+                            padding: EdgeInsets.only(right: 4),
+                            child: Text('🔥', style: TextStyle(fontSize: 15)),
+                          ),
+                        Expanded(
+                          child: Text(
+                            '${ev.matchedName}${pid != null ? ' (#$pid)' : ''}',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: compact ? 13 : 15,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                if (ev.isShiny)
-                  const Padding(
-                    padding: EdgeInsets.only(right: 4),
-                    child: Text('✨', style: TextStyle(fontSize: 16)),
-                  ),
-                if (ev.isAlpha)
-                  const Padding(
-                    padding: EdgeInsets.only(right: 4),
-                    child: Text('🔥', style: TextStyle(fontSize: 15)),
-                  ),
-                Expanded(
-                  child: Text(
-                    '${ev.matchedName}${pid != null ? ' (#$pid)' : ''}',
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: compact ? 13 : 15,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: (caught ? Colors.green : Colors.orange)
-                        .withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    caught
-                        ? t.scanner_caught_badge_short
-                        : t.scanner_mob_missing,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: caught ? Colors.green : Colors.orange,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: (caught ? Colors.green : Colors.orange)
+                                .withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            caught
+                                ? t.scanner_caught_badge_short
+                                : t.scanner_mob_missing,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: caught ? Colors.green : Colors.orange,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ],
+              ),
             ),
             const SizedBox(height: 6),
             Wrap(
@@ -1414,6 +1440,7 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
   final bool Function(ScannerEvent event)? isEventCaught;
   final void Function(int pokemonId)? onUnmarkCaught;
   final Future<void> Function(ScannerEvent event)? onUnmarkEventCaught;
+  final ValueChanged<ScannerEvent>? onOpenPokemonInfo;
 
   const MobileFeedDiagnoseTab({
     super.key,
@@ -1427,6 +1454,7 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
     this.isEventCaught,
     this.onUnmarkCaught,
     this.onUnmarkEventCaught,
+    this.onOpenPokemonInfo,
   });
 
   @override
@@ -1470,6 +1498,8 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
                 ? ScannerFormSpriteHelper.resolveImageUrl(ev, poke)
                 : '';
             final meta = ScannerEventPresentation.of(ev.type);
+            final canOpenInfo =
+                onOpenPokemonInfo != null && pid != null && pid > 0;
             return Card(
               elevation: 0,
               color: colors.surface,
@@ -1483,7 +1513,12 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
                 ),
               ),
               child: ListTile(
+                key: Key('mobile_feed_tile_$i'),
                 dense: true,
+                onTap: canOpenInfo ? () => onOpenPokemonInfo!(ev) : null,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 leading: spriteUrl.isNotEmpty
                     ? SizedBox(
                         width: 30,
