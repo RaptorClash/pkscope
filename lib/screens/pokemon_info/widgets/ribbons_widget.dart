@@ -4,6 +4,7 @@ import '../../../models/dex_view_models.dart';
 import '../../../models/user_dex.dart';
 import '../../../models/ribbon.dart';
 import '../../../providers/dex_provider.dart';
+import '../../../providers/settings_provider.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../services/database_service.dart';
 import '../../../utils/dex_logic_helper.dart';
@@ -96,7 +97,13 @@ class _RibbonsWidgetState extends State<RibbonsWidget> {
     );
     List<String> earnedRibbons =
         liveDex.caughtRibbons[widget.entry.uniqueId] ?? [];
-    final lang = LocaleSettings.currentLocale.languageTag;
+    String lang = LocaleSettings.currentLocale.languageTag;
+    try {
+      final eff = context.watch<SettingsProvider>().effectivePokemonLanguage;
+      if (eff.trim().isNotEmpty) {
+        lang = eff;
+      }
+    } catch (_) {}
 
     int earnedCount = _ribbons!
         .where((r) => earnedRibbons.contains(r.id))

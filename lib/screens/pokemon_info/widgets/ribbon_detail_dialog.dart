@@ -44,6 +44,7 @@ class RibbonDetailDialog extends StatelessWidget {
 
     final rawDesc = ribbon.getDesc(lang);
     final showDesc = RibbonHandbookHelper.hasMeaningfulDescription(rawDesc);
+    final isGerman = lang.trim().toLowerCase().startsWith('de');
     final cleanedLocation = RibbonHandbookHelper.sanitizeLocationText(ribbon.locationDe);
     final gameCodes = ribbon.availableGames
         .map((g) => g.trim())
@@ -134,7 +135,7 @@ class RibbonDetailDialog extends StatelessWidget {
                 ],
               ),
             ],
-            if (ribbon.titleDe.trim().isNotEmpty) ...[
+            if (isGerman && ribbon.titleDe.trim().isNotEmpty) ...[
               const SizedBox(height: 14),
               Text(
                 tr.title,
@@ -143,7 +144,7 @@ class RibbonDetailDialog extends StatelessWidget {
               const SizedBox(height: 2),
               Text(ribbon.titleDe),
             ],
-            if (cleanedLocation.isNotEmpty) ...[
+            if (isGerman && cleanedLocation.isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(
                 tr.location,

@@ -16,14 +16,18 @@ import 'package:pkscope/models/pokemon.dart';
 import 'package:pkscope/models/ribbon.dart';
 import 'package:pkscope/models/user_dex.dart';
 import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
 import 'package:pkscope/screens/pokemon_info/widgets/marks_widget.dart';
 import 'package:pkscope/screens/pokemon_info/widgets/ribbon_detail_dialog.dart';
 import 'package:pkscope/screens/pokemon_info/widgets/ribbon_guide_banner.dart';
 import 'package:pkscope/screens/pokemon_info/widgets/ribbons_widget.dart';
+import 'package:pkscope/services/database_path_helper.dart';
 import 'package:pkscope/services/database_service.dart';
 import 'package:pkscope/utils/ribbon_handbook_helper.dart';
 
 class MockDexProvider extends Mock implements DexProvider {}
+
+class MockSettingsProvider extends Mock implements SettingsProvider {}
 
 class _MockPathProviderPlatform extends Fake
     with MockPlatformInterfaceMixin
@@ -106,17 +110,28 @@ final Uint8List _kTransparentImage = Uint8List.fromList(<int>[
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  late Directory isolatedDbRoot;
+
   setUpAll(() {
     HttpOverrides.global = _MockHttpOverrides();
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
     PathProviderPlatform.instance = _MockPathProviderPlatform();
-    SharedPreferences.setMockInitialValues({
-      'app_db_version': DatabaseService.currentAppDbVersion,
-    });
+    isolatedDbRoot = Directory.systemTemp.createTempSync('ribbon_guide_widget_test_');
+    File('${isolatedDbRoot.path}${Platform.pathSeparator}pubspec.yaml')
+        .writeAsStringSync('name: pkscope_test\n');
+    DatabasePathHelper.overrideCurrentDirectory = isolatedDbRoot;
+    SharedPreferences.setMockInitialValues({});
   });
 
-  tearDownAll(() {
+  tearDownAll(() async {
+    await DatabaseService.instance.closeAppDatabaseForTesting();
+    DatabasePathHelper.resetOverrides();
+    if (isolatedDbRoot.existsSync()) {
+      try {
+        isolatedDbRoot.deleteSync(recursive: true);
+      } catch (_) {}
+    }
     HttpOverrides.global = null;
   });
 
@@ -245,11 +260,63 @@ void main() {
       expect(find.text('Ruby'), findsOneWidget);
       expect(find.text('Sapphire'), findsOneWidget);
       expect(find.text('Emerald'), findsOneWidget);
-      expect(find.text('Prachtpolis City / Indigo Plateau'), findsOneWidget);
+      expect(find.text('Champ'), findsNothing);
+      expect(find.text('Prachtpolis City / Indigo Plateau'), findsNothing);
 
       await tester.tap(find.text('Open in Handbook'));
       await tester.pump();
       expect(launchedUrl, 'https://sites.google.com/view/athis-ribbon-handbook/hoenn');
+    });
+
+    testWidgets('shows German title and sanitized location for de and de-DE locales',
+        (tester) async {
+      final ribbon = Ribbon(
+        id: 'champion-ribbon',
+        nameEn: 'Champion Ribbon',
+        nameDe: 'Band des Champs',
+        descEn: 'No description available.',
+        descDe: 'No description available.',
+        titleDe: 'Champ',
+        locationDe: 'Prachtpolis City | / | Indigo Plateau',
+        imageUrl: 'https://example.com/champion.png',
+        isMark: 0,
+        minGen: 3,
+        availableGames: const ['ruby', 'sapphire', 'emerald'],
+      );
+
+      await tester.binding.setSurfaceSize(const Size(320, 480));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      for (final lang in ['de', 'de-DE']) {
+        await tester.pumpWidget(
+          TranslationProvider(
+            child: MaterialApp(
+              home: Scaffold(
+                body: Builder(
+                  builder: (ctx) => ElevatedButton(
+                    onPressed: () => RibbonDetailDialog.show(
+                      ctx,
+                      ribbon: ribbon,
+                      lang: lang,
+                      onLaunchUrl: (_) async {},
+                    ),
+                    child: Text('Open_$lang'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Open_$lang'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Champ'), findsOneWidget);
+        expect(find.text('Prachtpolis City / Indigo Plateau'), findsOneWidget);
+
+        await tester.tap(find.text(t.close));
+        await tester.pumpAndSettle();
+      }
     });
 
     testWidgets('shows localized Japanese description and falls back to English for nl', (tester) async {
@@ -299,6 +366,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('あいぼうのあかし'), findsOneWidget);
       expect(find.text('いつも いっしょに いる あかし。'), findsOneWidget);
+      expect(find.text('Verlässlicher Partner'), findsNothing);
 
       await tester.tap(find.text(t.close));
       await tester.pumpAndSettle();
@@ -327,6 +395,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Partner Mark'), findsOneWidget);
       expect(find.text('A mark for a friendly Pokémon.'), findsOneWidget);
+      expect(find.text('Verlässlicher Partner'), findsNothing);
     });
 
     testWidgets('hides Available Games header when minGen <= 0 and availableGames is empty',
@@ -545,6 +614,104 @@ void main() {
       await tester.tap(find.text(t.marks));
       await tester.pumpAndSettle();
       expect(find.byType(RibbonGuideBanner), findsNWidgets(2));
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    });
+
+    testWidgets('RibbonsWidget respects SettingsProvider.effectivePokemonLanguage over app locale',
+        (tester) async {
+      final mockDexProvider = MockDexProvider();
+      final mockSettingsProvider = MockSettingsProvider();
+      when(() => mockDexProvider.userDexes).thenReturn([
+        UserDex.fallback('national_overall'),
+      ]);
+      when(() => mockSettingsProvider.effectivePokemonLanguage).thenReturn('ja');
+
+      final pikachu = Pokemon(
+        id: 25,
+        nameDe: 'Pikachu',
+        nameEn: 'Pikachu',
+        hasGenderDifferences: true,
+        genderRate: 4,
+        captureRate: 190,
+        evolutionChainId: 10,
+        eggGroups: ['Field', 'Fairy'],
+        weight: 6.0,
+        speed: 90,
+        forms: [],
+      );
+      final entry = DexDisplayEntry(
+        pokemon: pikachu,
+        uniqueId: '25',
+        displaySuffix: '',
+        imageUrl: 'https://example.com/25.png',
+      );
+
+      LocaleSettings.setLocale(AppLocale.en);
+
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: Scaffold(
+              body: MultiProvider(
+                providers: [
+                  ChangeNotifierProvider<DexProvider>.value(
+                    value: mockDexProvider,
+                  ),
+                  ChangeNotifierProvider<SettingsProvider>.value(
+                    value: mockSettingsProvider,
+                  ),
+                ],
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      RibbonsWidget(
+                        entry: entry,
+                        dexId: 'national_overall',
+                        ribbonsKey: GlobalKey(),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      for (int i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.runAsync(() async {
+          await Future.delayed(const Duration(milliseconds: 50));
+        });
+        await tester.pump();
+        if (find.byType(ExpansionTile).evaluate().isNotEmpty) {
+          break;
+        }
+      }
+
+      await tester.tap(find.text(t.ribbons));
+      await tester.pumpAndSettle();
+
+      // Search for Japanese Champion Ribbon name while app UI locale is EN.
+      await tester.enterText(find.byType(TextField).first, 'チャンプリ');
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(GridView),
+          matching: find.text('チャンプリボン'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(GridView),
+          matching: find.text('Champion Ribbon'),
+        ),
+        findsNothing,
+      );
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
