@@ -25,17 +25,18 @@ class TrackerSettingsDialog extends StatefulWidget {
 
 class _TrackerSettingsDialogState extends State<TrackerSettingsDialog> {
   late ScanRegionPreset _preset;
-  late bool _autoMark;
-  late bool _maskSelfWindow;
-  late String _ocrLanguage;
+  late ScannerSettings _settings;
 
   @override
   void initState() {
     super.initState();
     _preset = widget.currentPreset;
-    _autoMark = widget.settings.autoMarkCaught;
-    _maskSelfWindow = widget.settings.maskSelfWindow;
-    _ocrLanguage = widget.settings.ocrLanguage;
+    _settings = widget.settings;
+  }
+
+  void _updateSettings(ScannerSettings next) {
+    setState(() => _settings = next);
+    widget.onSettingsChanged(next);
   }
 
   @override
@@ -44,15 +45,20 @@ class _TrackerSettingsDialogState extends State<TrackerSettingsDialog> {
       title: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.settings, size: 20),
-              const SizedBox(width: 8),
-              Text(
-                t.scanner_settings_dialog_title,
-                style: const TextStyle(fontSize: 16),
-              ),
-            ],
+          Expanded(
+            child: Row(
+              children: [
+                const Icon(Icons.settings, size: 20),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    t.scanner_settings_dialog_title,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                ),
+              ],
+            ),
           ),
           IconButton(
             key: const Key('btn_close_settings'),
@@ -127,13 +133,10 @@ class _TrackerSettingsDialogState extends State<TrackerSettingsDialog> {
                   t.scanner_settings_auto_mark_sub,
                   style: const TextStyle(fontSize: 11, color: Colors.grey),
                 ),
-                value: _autoMark,
-                onChanged: (val) {
-                  setState(() => _autoMark = val);
-                  widget.onSettingsChanged(
-                    widget.settings.copyWith(autoMarkCaught: val),
-                  );
-                },
+                value: _settings.autoMarkCaught,
+                onChanged: (val) => _updateSettings(
+                  _settings.copyWith(autoMarkCaught: val),
+                ),
               ),
               SwitchListTile(
                 key: const Key('switch_mask_self_window'),
@@ -146,13 +149,10 @@ class _TrackerSettingsDialogState extends State<TrackerSettingsDialog> {
                   'Maskiert das eigene Fenster vor der OCR schwarz, um Self-Scans und unnötige CPU-Last zu verhindern.',
                   style: TextStyle(fontSize: 11, color: Colors.grey),
                 ),
-                value: _maskSelfWindow,
-                onChanged: (val) {
-                  setState(() => _maskSelfWindow = val);
-                  widget.onSettingsChanged(
-                    widget.settings.copyWith(maskSelfWindow: val),
-                  );
-                },
+                value: _settings.maskSelfWindow,
+                onChanged: (val) => _updateSettings(
+                  _settings.copyWith(maskSelfWindow: val),
+                ),
               ),
               const Divider(height: 24),
               Text(
@@ -164,8 +164,8 @@ class _TrackerSettingsDialogState extends State<TrackerSettingsDialog> {
                 key: const Key('dropdown_desktop_ocr_language'),
                 isExpanded: true,
                 initialValue: kSupportedScannerOcrLanguages
-                        .any((o) => o.code == _ocrLanguage)
-                    ? _ocrLanguage
+                        .any((o) => o.code == _settings.ocrLanguage)
+                    ? _settings.ocrLanguage
                     : 'auto',
                 decoration: const InputDecoration(
                   isDense: true,
@@ -181,10 +181,54 @@ class _TrackerSettingsDialogState extends State<TrackerSettingsDialog> {
                     .toList(),
                 onChanged: (val) {
                   if (val == null) return;
-                  setState(() => _ocrLanguage = val);
-                  widget.onSettingsChanged(
-                    widget.settings.copyWith(ocrLanguage: val),
-                  );
+                  _updateSettings(_settings.copyWith(ocrLanguage: val));
+                },
+              ),
+              const Divider(height: 24),
+              Text(
+                t.scanner_settings_dex_filter_title,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                t.scanner_settings_dex_filter_desc,
+                style: const TextStyle(fontSize: 11, color: Colors.grey),
+              ),
+              const SizedBox(height: 6),
+              DropdownButtonFormField<ScannerDexFilterMode>(
+                key: const Key('dropdown_desktop_dex_filter_mode'),
+                isExpanded: true,
+                initialValue: _settings.dexFilterMode,
+                decoration: const InputDecoration(
+                  isDense: true,
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: ScannerDexFilterMode.targetDexOnly,
+                    child: Text(
+                      t.scanner_settings_dex_filter_target_dex,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: ScannerDexFilterMode.upToTargetGeneration,
+                    child: Text(
+                      t.scanner_settings_dex_filter_target_gen,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: ScannerDexFilterMode.off,
+                    child: Text(
+                      t.scanner_settings_dex_filter_off,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+                onChanged: (val) {
+                  if (val == null) return;
+                  _updateSettings(_settings.copyWith(dexFilterMode: val));
                 },
               ),
             ],

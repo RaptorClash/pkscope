@@ -460,5 +460,83 @@ void main() {
       expect(repeated.first.pokemonId, 5);
       expect(repeated.first.confidence, 1.0);
     });
+
+    group('allowedPokemonIds filter', () {
+      late PokemonFuzzyMatcher dexMatcher;
+
+      setUp(() {
+        dexMatcher = PokemonFuzzyMatcher.withEntries(const [
+          PokemonMatcherEntry(id: 25, name: 'Pikachu', language: 'de'),
+          PokemonMatcherEntry(id: 25, name: 'Pikachu', language: 'en'),
+          PokemonMatcherEntry(id: 25, name: 'ピカチュウ', language: 'ja'),
+          PokemonMatcherEntry(id: 215, name: 'Sniebel', language: 'de'),
+          PokemonMatcherEntry(id: 215, name: 'Sneasel', language: 'en'),
+          PokemonMatcherEntry(id: 903, name: 'Snieboss', language: 'de'),
+          PokemonMatcherEntry(id: 903, name: 'Sneasler', language: 'en'),
+          PokemonMatcherEntry(id: 903, name: 'オオニューラ', language: 'ja'),
+        ]);
+      });
+
+      test('blocks later-gen Snieboss and resolves OCR glitch to Sniebel', () {
+        expect(dexMatcher.allowedPokemonIds, isNull);
+        expect(dexMatcher.match('Snieboss')?.pokemonId, 903);
+
+        dexMatcher.setAllowedPokemonIds({25, 215});
+        expect(dexMatcher.allowedPokemonIds, equals({25, 215}));
+
+        expect(dexMatcher.match('Snieboss'), isNull);
+        expect(dexMatcher.matchTopK('Snieboss', limit: 3, threshold: 0.72), isEmpty);
+
+        final glitchMatch = dexMatcher.matchTopK('Sniebl', limit: 3, threshold: 0.72);
+        expect(glitchMatch, isNotEmpty);
+        expect(glitchMatch.first.pokemonId, 215);
+        expect(glitchMatch.first.canonicalName, 'Sniebel');
+
+        final glitchMatch2 = dexMatcher.matchTopK('Sniebe', limit: 3, threshold: 0.72);
+        expect(glitchMatch2, isNotEmpty);
+        expect(glitchMatch2.first.pokemonId, 215);
+        expect(glitchMatch2.first.canonicalName, 'Sniebel');
+      });
+
+      test('CJK exact extraction respects allowedPokemonIds', () {
+        dexMatcher.setAllowedPokemonIds({25, 215});
+
+        final lineMatches = dexMatcher.matchTokensFromLine('やせいのオオニューラがとびだしてきた');
+        expect(lineMatches, isEmpty);
+
+        final multiMatches = dexMatcher.matchAllFromText('ピカチュウとオオニューラLv12');
+        expect(multiMatches.map((m) => m.pokemonId).toList(), [25]);
+      });
+
+      test('explicit empty allowedPokemonIds set returns no matches', () {
+        dexMatcher.setAllowedPokemonIds(<int>{});
+        expect(dexMatcher.allowedPokemonIds, isEmpty);
+        expect(dexMatcher.match('Pikachu'), isNull);
+        expect(dexMatcher.matchTopK('Sniebel', threshold: 0.5), isEmpty);
+        expect(dexMatcher.matchAllFromText('Pikachu Lv.5 Sniebel Lv.10'), isEmpty);
+      });
+
+      test('cache invalidates on pool change and preserves cache on identical set', () {
+        dexMatcher.setAllowedPokemonIds({25, 215});
+        expect(dexMatcher.matchTopK('Snieboss', limit: 1, threshold: 0.72), isEmpty);
+        final cachedSize = dexMatcher.debugCacheSize;
+        expect(cachedSize, greaterThan(0));
+
+        // Structurally identical set must NOT clear cache
+        dexMatcher.setAllowedPokemonIds({215, 25});
+        expect(dexMatcher.debugCacheSize, cachedSize);
+
+        // Changing to null clears cache and re-enables Snieboss immediately
+        dexMatcher.setAllowedPokemonIds(null);
+        expect(dexMatcher.debugCacheSize, 0);
+        expect(dexMatcher.allowedPokemonIds, isNull);
+        expect(dexMatcher.matchTopK('Snieboss', limit: 1, threshold: 0.72).first.pokemonId, 903);
+
+        // Restricting back clears cache and blocks Snieboss again
+        dexMatcher.setAllowedPokemonIds({25, 215});
+        expect(dexMatcher.debugCacheSize, 0);
+        expect(dexMatcher.matchTopK('Snieboss', limit: 1, threshold: 0.72), isEmpty);
+      });
+    });
   });
 }

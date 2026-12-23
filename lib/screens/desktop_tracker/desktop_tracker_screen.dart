@@ -23,6 +23,7 @@ import '../../services/desktop_tracker/windows_desktop_bridge.dart';
 import '../../services/mobile_scanner/camera_scan_region.dart';
 import '../../services/mobile_scanner/mobile_camera_source.dart';
 import '../../services/scanner_core/engine/form_detection_strategy.dart';
+import '../../services/scanner_core/engine/scanner_dex_filter_helper.dart';
 import '../../services/scanner_core/media/visual_form_color_matcher.dart';
 import '../../services/scanner_core/models/scanner_event.dart';
 import '../../services/scanner_core/models/scanner_settings.dart';
@@ -556,7 +557,8 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           !current.maskSelfWindow &&
           !current.suppressSelfScanWarning &&
           current.enableVisualFormDetection &&
-          current.spriteZoneScreenRegion == null;
+          current.spriteZoneScreenRegion == null &&
+          current.dexFilterMode == ScannerDexFilterMode.targetDexOnly;
       if (!isPristine) return;
 
       final merged = current.copyWith(
@@ -576,6 +578,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         enableVisualFormDetection: saved.enableVisualFormDetection,
         spriteZoneScreenRegion: saved.spriteZoneScreenRegion,
         clearSpriteZone: saved.spriteZoneScreenRegion == null,
+        dexFilterMode: saved.dexFilterMode,
       );
       if (merged.scanIntervalMs == current.scanIntervalMs &&
           merged.preprocessProfile == current.preprocessProfile &&
@@ -590,7 +593,8 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           !merged.suppressSelfScanWarning &&
           merged.enableVisualFormDetection ==
               current.enableVisualFormDetection &&
-          merged.spriteZoneScreenRegion == null) {
+          merged.spriteZoneScreenRegion == null &&
+          merged.dexFilterMode == current.dexFilterMode) {
         return;
       }
       widget.coordinator.updateSettings(merged);
@@ -606,6 +610,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         merged.enableVisualFormDetection,
       );
       _syncOcrLanguage(listen: false);
+      _syncTargetDexFilter();
       _syncAutoCounterSlots(merged.multiInstanceSlots);
       _syncOverlayBorders();
       if (mounted) setState(() {});
@@ -621,6 +626,41 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     } catch (_) {
       return 'de';
     }
+  }
+
+  void _syncTargetDexFilter({DexProvider? dexProvider}) {
+    DexProvider? dexProv = dexProvider ?? _dexProvider;
+    if (dexProv == null && mounted) {
+      try {
+        dexProv = Provider.of<DexProvider>(context, listen: false);
+      } catch (_) {}
+    }
+    if (dexProv == null) return;
+    final targetDex = DesktopTrackerDexController.resolveTargetDex(
+      dexProv,
+      _selectedDexId,
+    );
+    List<Pokemon> dexPokemonList = const <Pokemon>[];
+    if (targetDex != null) {
+      try {
+        dexPokemonList = dexProv.getPokemonListForDex(targetDex);
+      } catch (_) {
+        dexPokemonList = const <Pokemon>[];
+      }
+    }
+    List<Pokemon> allPokemon = const <Pokemon>[];
+    try {
+      allPokemon = dexProv.allPokemon;
+    } catch (_) {
+      allPokemon = const <Pokemon>[];
+    }
+    final allowedIds = ScannerDexFilterHelper.resolveAllowedPokemonIds(
+      mode: widget.coordinator.settings.dexFilterMode,
+      targetDex: targetDex,
+      dexPokemonList: dexPokemonList,
+      allPokemon: allPokemon,
+    );
+    widget.coordinator.setAllowedPokemonIds(allowedIds);
   }
 
   void _updateSettingsAndPersist(ScannerSettings next) {
@@ -640,6 +680,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       next.enableVisualFormDetection,
     );
     _syncOcrLanguage(listen: false);
+    _syncTargetDexFilter();
     _syncOverlayBorders();
     _syncAutoCounterSlots(next.multiInstanceSlots);
     unawaited(_persistenceService.saveScannerSettings(next));
@@ -692,6 +733,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       _dexProvider = Provider.of<DexProvider>(context, listen: false);
     } catch (_) {}
     _syncOcrLanguage(listen: true);
+    _syncTargetDexFilter();
   }
 
   void _handleOcrMetaResult(OcrRecognitionResult res) {
@@ -1928,6 +1970,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
             _selectedDexId = dex.id;
           });
           DesktopTrackerService.instance.setActiveDexId(dex.id);
+          _syncTargetDexFilter(dexProvider: dexProvider);
           Navigator.of(ctx).pop();
         },
       ),
@@ -2713,6 +2756,8 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       activeDex: activeDex,
       dexProvider: dexProvider,
       isDark: isDark,
+      dexFilterMode: widget.coordinator.settings.dexFilterMode,
+      allowedPokemonCount: widget.coordinator.activeAllowedPokemonIds?.length,
       scanRegionSection: _buildScanRegionSection(isDark),
       onRefreshWindows: _refreshWindows,
       onExitCustomRegion: () => _selectPresetMode(_scanRegion),

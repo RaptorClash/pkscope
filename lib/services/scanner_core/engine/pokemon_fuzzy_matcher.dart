@@ -53,6 +53,8 @@ class PokemonFuzzyMatcher {
   final List<_PreparedEntry> _prepared = [];
   final Set<String> _availableLanguages = {};
   String? _activeLanguage;
+  Set<int>? _allowedPokemonIds;
+  int _allowedPoolVersion = 0;
   final LinkedHashMap<String, List<FuzzyMatchResult>> _topKCache =
       LinkedHashMap<String, List<FuzzyMatchResult>>();
   final LinkedHashMap<String, List<({FuzzyMatchResult match, int count})>>
@@ -61,6 +63,32 @@ class PokemonFuzzyMatcher {
 
   /// Active Pokémon dictionary language filter (`null` = search all languages).
   String? get activeLanguage => _activeLanguage;
+
+  /// Active Pokémon ID whitelist (`null` = all Pokémon allowed; empty set = none allowed).
+  Set<int>? get allowedPokemonIds => _allowedPokemonIds == null
+      ? null
+      : Set<int>.unmodifiable(_allowedPokemonIds!);
+
+  static bool _sameIdSet(Set<int>? a, Set<int>? b) {
+    if (identical(a, b)) return true;
+    if (a == null || b == null) return false;
+    if (a.length != b.length) return false;
+    return a.containsAll(b);
+  }
+
+  /// Restricts dictionary matching to [ids] (`null` allows all Pokémon; `{}` allows none).
+  /// Immediately invalidates LRU caches when the set changes structurally.
+  void setAllowedPokemonIds(Set<int>? ids) {
+    if (_sameIdSet(_allowedPokemonIds, ids)) return;
+    _allowedPokemonIds = ids == null ? null : Set<int>.unmodifiable(ids);
+    _allowedPoolVersion++;
+    clearCache();
+  }
+
+  bool _isPokemonAllowed(int pokemonId) {
+    final allowed = _allowedPokemonIds;
+    return allowed == null || allowed.contains(pokemonId);
+  }
 
   static String? _normalizeLangCode(String? raw) {
     if (raw == null) return null;
@@ -193,14 +221,16 @@ class PokemonFuzzyMatcher {
     if (!_letterRegExp.hasMatch(normKey)) return const [];
 
     final cacheKey =
-        '${_activeLanguage ?? 'all'}|$normKey|$limit|${threshold.toStringAsFixed(2)}';
+        '${_activeLanguage ?? 'all'}|p$_allowedPoolVersion|$normKey|$limit|${threshold.toStringAsFixed(2)}';
     final cached = _lruGet(_topKCache, cacheKey);
     if (cached != null) return cached;
 
     final byPokemonId = <int, FuzzyMatchResult>{};
 
     void recordCandidate(PokemonMatcherEntry entry, double score) {
-      if (!_isLanguageAllowed(entry.language)) return;
+      if (!_isLanguageAllowed(entry.language) || !_isPokemonAllowed(entry.id)) {
+        return;
+      }
       final rounded = (score.clamp(0.0, 1.0) * 100).round() / 100.0;
       if (rounded < threshold) return;
       final existing = byPokemonId[entry.id];
@@ -308,6 +338,7 @@ class PokemonFuzzyMatcher {
         }
 
         for (final pEntry in _prepared) {
+          if (!_isPokemonAllowed(pEntry.entry.id)) continue;
           if (filterByLang &&
               _normalizeLangCode(pEntry.entry.language) != activeLang) {
             continue;
@@ -500,7 +531,7 @@ class PokemonFuzzyMatcher {
     if (trimmedText.isEmpty || maxPokemon <= 0) return const [];
 
     final cacheKey =
-        '${_activeLanguage ?? 'all'}|$trimmedText|$maxPokemon|${threshold.toStringAsFixed(2)}';
+        '${_activeLanguage ?? 'all'}|p$_allowedPoolVersion|$trimmedText|$maxPokemon|${threshold.toStringAsFixed(2)}';
     final cached = _lruGet(_matchAllCache, cacheKey);
     if (cached != null) return cached;
 
@@ -617,7 +648,7 @@ class PokemonFuzzyMatcher {
           final entries = _exactMap[sub];
           if (entries != null && entries.isNotEmpty) {
             for (final e in entries) {
-              if (_isLanguageAllowed(e.language)) {
+              if (_isLanguageAllowed(e.language) && _isPokemonAllowed(e.id)) {
                 hit = e;
                 hitLen = len;
                 break;

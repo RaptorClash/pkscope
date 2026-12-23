@@ -24,6 +24,7 @@ import '../../services/mobile_scanner/camera_scan_region.dart';
 import '../../services/mobile_scanner/mobile_camera_source.dart';
 import '../../services/mobile_scanner/mobile_camera_tracker_service.dart';
 import '../../services/scanner_core/engine/form_detection_strategy.dart';
+import '../../services/scanner_core/engine/scanner_dex_filter_helper.dart';
 import '../../services/scanner_core/media/visual_form_color_matcher.dart';
 import '../../services/scanner_core/models/scanner_event.dart';
 import '../../services/scanner_core/models/scanner_settings.dart';
@@ -312,6 +313,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
       _dexProvider = Provider.of<DexProvider>(context, listen: false);
     } catch (_) {}
     _syncOcrLanguageTag();
+    _syncTargetDexFilter();
   }
 
   @override
@@ -397,6 +399,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
         customPatterns: savedSettings.customPatterns,
         ignoredPokemonIds: savedSettings.ignoredPokemonIds,
         enableVisualFormDetection: savedSettings.enableVisualFormDetection,
+        dexFilterMode: savedSettings.dexFilterMode,
       );
       widget.coordinator.updateSettings(merged);
       _cameraSource.setPollInterval(
@@ -406,6 +409,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
         merged.enableVisualFormDetection,
       );
       _syncOcrLanguageTag();
+      _syncTargetDexFilter();
     } catch (_) {}
   }
 
@@ -756,6 +760,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
         onDexSelected: (dex) {
           setState(() => _selectedDexId = dex.id);
           _trackerService.setActiveDexId(dex.id);
+          _syncTargetDexFilter(dexProvider: dexProv);
           Navigator.of(ctx).pop();
         },
       ),
@@ -1051,6 +1056,41 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     );
   }
 
+  void _syncTargetDexFilter({DexProvider? dexProvider}) {
+    DexProvider? dexProv = dexProvider ?? _dexProvider;
+    if (dexProv == null && mounted) {
+      try {
+        dexProv = Provider.of<DexProvider>(context, listen: false);
+      } catch (_) {}
+    }
+    if (dexProv == null) return;
+    final targetDex = DesktopTrackerDexController.resolveTargetDex(
+      dexProv,
+      _selectedDexId,
+    );
+    List<Pokemon> dexPokemonList = const <Pokemon>[];
+    if (targetDex != null) {
+      try {
+        dexPokemonList = dexProv.getPokemonListForDex(targetDex);
+      } catch (_) {
+        dexPokemonList = const <Pokemon>[];
+      }
+    }
+    List<Pokemon> allPokemon = const <Pokemon>[];
+    try {
+      allPokemon = dexProv.allPokemon;
+    } catch (_) {
+      allPokemon = const <Pokemon>[];
+    }
+    final allowedIds = ScannerDexFilterHelper.resolveAllowedPokemonIds(
+      mode: widget.coordinator.settings.dexFilterMode,
+      targetDex: targetDex,
+      dexPokemonList: dexPokemonList,
+      allPokemon: allPokemon,
+    );
+    widget.coordinator.setAllowedPokemonIds(allowedIds);
+  }
+
   void _updateSettings(ScannerSettings next) {
     widget.coordinator.updateSettings(next);
     _cameraSource.setPollInterval(Duration(milliseconds: next.scanIntervalMs));
@@ -1059,6 +1099,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
       next.enableVisualFormDetection,
     );
     _syncOcrLanguageTag();
+    _syncTargetDexFilter();
     unawaited(_persistenceService.saveScannerSettings(next));
     if (!_isApplyingTemplate) {
       setState(() {});
@@ -1423,6 +1464,8 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
           isExpanded: _isDrawerExpanded,
           eventCount: _events.length,
           activeDex: activeDex,
+          dexFilterMode: widget.coordinator.settings.dexFilterMode,
+          allowedPokemonCount: widget.coordinator.activeAllowedPokemonIds?.length,
           maxHeight: math.max(90, mediaH * 0.42),
           onExpandedChanged: (v) => setState(() => _isDrawerExpanded = v),
           buildTabbedPanel: (headerAction) => _buildTabbedPanel(

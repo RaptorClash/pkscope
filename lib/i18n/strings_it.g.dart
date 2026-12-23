@@ -2201,6 +2201,14 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_settings_auto_mark_title => 'Inserimento automatico';
 	@override String get scanner_settings_auto_mark_sub => 'Salvare le catture riconosciute direttamente nel Pokédex di destinazione senza clic';
 	@override String get scanner_settings_ocr_lang_title => 'Lingua OCR (Riconoscimento del testo di gioco)';
+	@override String get scanner_settings_dex_filter_title => 'Filtro riconoscimento Pokédex';
+	@override String get scanner_settings_dex_filter_desc => 'Limita il riconoscimento OCR automatico ai Pokémon che possono apparire nel Pokédex o nella generazione di destinazione.';
+	@override String get scanner_settings_dex_filter_off => 'Disattivato (Tutti i Pokémon / Randomizer)';
+	@override String get scanner_settings_dex_filter_target_dex => 'Solo Pokédex obiettivo';
+	@override String get scanner_settings_dex_filter_target_gen => 'Fino alla generazione obiettivo';
+	@override String get scanner_dex_filter_badge_dex => 'Filtro: Dex ({count})';
+	@override String get scanner_dex_filter_badge_gen => 'Filtro: ≤ Gen {gen}';
+	@override String get scanner_dex_filter_badge_off => 'Filtro: Off';
 	@override String get scanner_correction_dialog_title => 'Correggi evento';
 	@override String get scanner_correction_search_hint => 'Cerca in tutti i Pokémon (nome o #ID)...';
 	@override String get scanner_correction_top10_header => 'TOP-10 RISULTATI OCR (PER PROBABILITÀ)';
@@ -4983,6 +4991,14 @@ extension on TranslationsIt {
 			'scanner_settings_auto_mark_title' => 'Inserimento automatico',
 			'scanner_settings_auto_mark_sub' => 'Salvare le catture riconosciute direttamente nel Pokédex di destinazione senza clic',
 			'scanner_settings_ocr_lang_title' => 'Lingua OCR (Riconoscimento del testo di gioco)',
+			'scanner_settings_dex_filter_title' => 'Filtro riconoscimento Pokédex',
+			'scanner_settings_dex_filter_desc' => 'Limita il riconoscimento OCR automatico ai Pokémon che possono apparire nel Pokédex o nella generazione di destinazione.',
+			'scanner_settings_dex_filter_off' => 'Disattivato (Tutti i Pokémon / Randomizer)',
+			'scanner_settings_dex_filter_target_dex' => 'Solo Pokédex obiettivo',
+			'scanner_settings_dex_filter_target_gen' => 'Fino alla generazione obiettivo',
+			'scanner_dex_filter_badge_dex' => 'Filtro: Dex ({count})',
+			'scanner_dex_filter_badge_gen' => 'Filtro: ≤ Gen {gen}',
+			'scanner_dex_filter_badge_off' => 'Filtro: Off',
 			'scanner_correction_dialog_title' => 'Correggi evento',
 			'scanner_correction_search_hint' => 'Cerca in tutti i Pokémon (nome o #ID)...',
 			'scanner_correction_top10_header' => 'TOP-10 RISULTATI OCR (PER PROBABILITÀ)',
@@ -5373,6 +5389,8 @@ extension on TranslationsIt {
 			'import_dexes_bundle_in_folder_sub' => 'Metti tutti i Dex importati insieme in una nuova cartella',
 			'import_dexes_bundle_folder_hint' => 'Nome della cartella di destinazione',
 			'import_dexes_collision_suffix' => '(Importato)',
+			_ => null,
+		} ?? switch (path) {
 			'import_dexes_collision_badge' => 'Nome esistente → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} Box personalizzate',
 			'import_dexes_shiny_badge' => 'Dex brillante',
@@ -5381,8 +5399,6 @@ extension on TranslationsIt {
 			'import_dexes_target_folder' => 'Cartella „{folder}“ (le sottocartelle esportate vengono mantenute)',
 			'import_dexes_target_new_folder' => 'Nuova cartella „{folder}“',
 			'import_dexes_confirm_btn' => 'Importa Dexes di {count}',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_confirm_single_btn' => 'Importare 1 Dex',
 			'import_dexes_success' => '{count} Dex(es) aggiunto con successo! I Dex esistenti sono rimasti invariati.',
 			'import_dexes_empty_error' => 'In questo file JSON non sono stati trovati Dex importabili.',

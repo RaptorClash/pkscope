@@ -17,6 +17,7 @@ import 'package:pkscope/screens/mobile_scanner/widgets/mobile_tracker_tabs.dart'
 import 'package:pkscope/services/scanner_core/models/scanner_event.dart';
 import 'package:pkscope/widgets/tutorial/tutorial_overlay.dart';
 import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
+import 'package:pkscope/services/desktop_tracker/tracker_alert_service.dart';
 import 'package:pkscope/services/mobile_scanner/camera_scan_region.dart';
 import 'package:pkscope/services/mobile_scanner/mobile_camera_source.dart';
 import 'package:pkscope/services/mobile_scanner/mobile_camera_tracker_service.dart';
@@ -775,6 +776,145 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Remove from Dex'), findsOneWidget);
       expect(find.text('- Remove'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('MobileZonesSettingsTab updates dexFilterMode and MobileFullscreenBottomPanel badge adapts to 320x480 and DE/EN switch', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 480));
+      addTearDown(() async {
+        LocaleSettings.setLocaleSync(AppLocale.de);
+        await tester.binding.setSurfaceSize(null);
+      });
+
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      var currentSettings = ScannerSettings.defaults();
+      final unovaDex = UserDex(
+        id: 'unova_mob',
+        title: 'Einall Living Dex',
+        region: 'unova',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      );
+
+      // 1) Collapsed bottom panel badge on narrow 320x480 viewport (DE -> EN)
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: Scaffold(
+              body: Align(
+                alignment: Alignment.bottomCenter,
+                child: MobileFullscreenBottomPanel(
+                  tutorialKey: GlobalKey(),
+                  isExpanded: false,
+                  eventCount: 3,
+                  activeDex: unovaDex,
+                  maxHeight: 200,
+                  onExpandedChanged: (_) {},
+                  buildTabbedPanel: (_) => const SizedBox.shrink(),
+                  dexFilterMode: ScannerDexFilterMode.targetDexOnly,
+                  allowedPokemonCount: 156,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('badge_mobile_dex_filter')), findsOneWidget);
+      expect(find.text('Filter: Ziel-Dex (156)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      LocaleSettings.setLocaleSync(AppLocale.en);
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: Scaffold(
+              body: Align(
+                alignment: Alignment.bottomCenter,
+                child: MobileFullscreenBottomPanel(
+                  tutorialKey: GlobalKey(),
+                  isExpanded: false,
+                  eventCount: 3,
+                  activeDex: unovaDex,
+                  maxHeight: 200,
+                  onExpandedChanged: (_) {},
+                  buildTabbedPanel: (_) => const SizedBox.shrink(),
+                  dexFilterMode: ScannerDexFilterMode.upToTargetGeneration,
+                  allowedPokemonCount: 649,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Filter: ≤ Gen 5'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // 2) Settings tab dropdown updates dexFilterMode
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: Scaffold(
+              body: StatefulBuilder(
+                builder: (context, setState) {
+                  return MobileZonesCameraTab(
+                    scanMode: MobileCameraScanMode.autoFull,
+                    autoPreset: ScanRegionPreset.fullWindow,
+                    regions: const [],
+                    activeBrushTarget: CameraBrushTarget.zoneA(),
+                    multiSlotIds: const [],
+                    isEditingRegions: false,
+                    settings: currentSettings,
+                    ocrLanguageCode: 'auto',
+                    alertSettings: const TrackerAlertSettings(),
+                    onScanModeChanged: (_) {},
+                    onAutoPresetChanged: (_) {},
+                    onSelectBrushTarget: (_) {},
+                    onEditingChanged: (_) {},
+                    onAddMultiSlot: () {},
+                    onRemoveMultiSlot: (_) {},
+                    onToggleMultiSlotEnabled: (_) {},
+                    onClearRegions: () {},
+                    onDeleteRegion: (_) {},
+                    onToggleRegionEnabled: (_) {},
+                    onToggleTorch: () {},
+                    onZoomChanged: (_) {},
+                    onSelectCameraIndex: (_) {},
+                    onSwitchCamera: () {},
+                    onImportPhoto: () {},
+                    onSettingsChanged: (next) => setState(() => currentSettings = next),
+                    onOcrLanguageChanged: (_) {},
+                    onAlertSettingsChanged: (_) {},
+                    onOpenCustomPatterns: () {},
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final dropdown = find.byKey(const Key('dropdown_mobile_dex_filter_mode'));
+      await tester.scrollUntilVisible(
+        dropdown,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(dropdown);
+      await tester.tap(dropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Aus (Alle Pokémon / Randomizer)').last);
+      await tester.pumpAndSettle();
+
+      expect(currentSettings.dexFilterMode, ScannerDexFilterMode.off);
       expect(tester.takeException(), isNull);
     });
   });

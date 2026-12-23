@@ -2201,6 +2201,14 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get scanner_settings_auto_mark_title => '自动填写';
 	@override String get scanner_settings_auto_mark_sub => '直接在目标图鉴中保存识别的捕获，无需点击';
 	@override String get scanner_settings_ocr_lang_title => 'OCR语言（游戏文本识别）';
+	@override String get scanner_settings_dex_filter_title => '图鉴识别筛选';
+	@override String get scanner_settings_dex_filter_desc => '将自动OCR识别限制在所选目标图鉴或世代中可能出现的宝可梦。';
+	@override String get scanner_settings_dex_filter_off => '关闭（全部宝可梦 / 随机化）';
+	@override String get scanner_settings_dex_filter_target_dex => '仅限目标图鉴';
+	@override String get scanner_settings_dex_filter_target_gen => '截至目标世代';
+	@override String get scanner_dex_filter_badge_dex => '筛选: 图鉴 ({count})';
+	@override String get scanner_dex_filter_badge_gen => '筛选: ≤ 第{gen}世代';
+	@override String get scanner_dex_filter_badge_off => '筛选: 关闭';
 	@override String get scanner_correction_dialog_title => '修正事件';
 	@override String get scanner_correction_search_hint => '搜索所有宝可梦（名称或编号）...';
 	@override String get scanner_correction_top10_header => '前10大OCR结果（按可能性排序）';
@@ -4983,6 +4991,14 @@ extension on TranslationsZhHans {
 			'scanner_settings_auto_mark_title' => '自动填写',
 			'scanner_settings_auto_mark_sub' => '直接在目标图鉴中保存识别的捕获，无需点击',
 			'scanner_settings_ocr_lang_title' => 'OCR语言（游戏文本识别）',
+			'scanner_settings_dex_filter_title' => '图鉴识别筛选',
+			'scanner_settings_dex_filter_desc' => '将自动OCR识别限制在所选目标图鉴或世代中可能出现的宝可梦。',
+			'scanner_settings_dex_filter_off' => '关闭（全部宝可梦 / 随机化）',
+			'scanner_settings_dex_filter_target_dex' => '仅限目标图鉴',
+			'scanner_settings_dex_filter_target_gen' => '截至目标世代',
+			'scanner_dex_filter_badge_dex' => '筛选: 图鉴 ({count})',
+			'scanner_dex_filter_badge_gen' => '筛选: ≤ 第{gen}世代',
+			'scanner_dex_filter_badge_off' => '筛选: 关闭',
 			'scanner_correction_dialog_title' => '修正事件',
 			'scanner_correction_search_hint' => '搜索所有宝可梦（名称或编号）...',
 			'scanner_correction_top10_header' => '前10大OCR结果（按可能性排序）',
@@ -5373,6 +5389,8 @@ extension on TranslationsZhHans {
 			'import_dexes_bundle_in_folder_sub' => '将所有导入的 Dex 一起保存到一个新文件夹中',
 			'import_dexes_bundle_folder_hint' => '目标文件夹名称',
 			'import_dexes_collision_suffix' => '(已导入)',
+			_ => null,
+		} ?? switch (path) {
 			'import_dexes_collision_badge' => '名称存在 → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} 自定义盒',
 			'import_dexes_shiny_badge' => '闪亮的德克斯',
@@ -5381,8 +5399,6 @@ extension on TranslationsZhHans {
 			'import_dexes_target_folder' => '文件夹“{folder}”（导出的子文件夹保持不变）',
 			'import_dexes_target_new_folder' => '新建文件夹 „{folder}“',
 			'import_dexes_confirm_btn' => '{count} 导入图鉴',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_confirm_single_btn' => '导入1个Dex',
 			'import_dexes_success' => '{count} 个图鉴已成功添加！现有图鉴保持不变。',
 			'import_dexes_empty_error' => '在此 JSON 文件中未找到可导入的 Dex。',

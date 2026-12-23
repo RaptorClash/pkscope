@@ -2201,6 +2201,14 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_settings_auto_mark_title => 'Automatically fill in';
 	@override String get scanner_settings_auto_mark_sub => 'Save detected catches directly in target Dex without clicking';
 	@override String get scanner_settings_ocr_lang_title => 'OCR Language (Game Text Recognition)';
+	@override String get scanner_settings_dex_filter_title => 'Pokédex Recognition Filter';
+	@override String get scanner_settings_dex_filter_desc => 'Restricts automatic OCR matching to Pokémon that can appear in the selected target Dex or generation.';
+	@override String get scanner_settings_dex_filter_off => 'Off (All Pokémon / Randomizer)';
+	@override String get scanner_settings_dex_filter_target_dex => 'Target Dex only';
+	@override String get scanner_settings_dex_filter_target_gen => 'Up to Target Generation';
+	@override String get scanner_dex_filter_badge_dex => 'Filter: Dex ({count})';
+	@override String get scanner_dex_filter_badge_gen => 'Filter: ≤ Gen {gen}';
+	@override String get scanner_dex_filter_badge_off => 'Filter: Off';
 	@override String get scanner_correction_dialog_title => 'Correct Event';
 	@override String get scanner_correction_search_hint => 'Search all Pokémon (Name or #ID)...';
 	@override String get scanner_correction_top10_header => 'TOP 10 OCR HITS (BY PROBABILITY)';
@@ -4983,6 +4991,14 @@ extension on TranslationsEn {
 			'scanner_settings_auto_mark_title' => 'Automatically fill in',
 			'scanner_settings_auto_mark_sub' => 'Save detected catches directly in target Dex without clicking',
 			'scanner_settings_ocr_lang_title' => 'OCR Language (Game Text Recognition)',
+			'scanner_settings_dex_filter_title' => 'Pokédex Recognition Filter',
+			'scanner_settings_dex_filter_desc' => 'Restricts automatic OCR matching to Pokémon that can appear in the selected target Dex or generation.',
+			'scanner_settings_dex_filter_off' => 'Off (All Pokémon / Randomizer)',
+			'scanner_settings_dex_filter_target_dex' => 'Target Dex only',
+			'scanner_settings_dex_filter_target_gen' => 'Up to Target Generation',
+			'scanner_dex_filter_badge_dex' => 'Filter: Dex ({count})',
+			'scanner_dex_filter_badge_gen' => 'Filter: ≤ Gen {gen}',
+			'scanner_dex_filter_badge_off' => 'Filter: Off',
 			'scanner_correction_dialog_title' => 'Correct Event',
 			'scanner_correction_search_hint' => 'Search all Pokémon (Name or #ID)...',
 			'scanner_correction_top10_header' => 'TOP 10 OCR HITS (BY PROBABILITY)',
@@ -5373,6 +5389,8 @@ extension on TranslationsEn {
 			'import_dexes_bundle_in_folder_sub' => 'Places all imported Dexes together inside a new folder',
 			'import_dexes_bundle_folder_hint' => 'Target folder name',
 			'import_dexes_collision_suffix' => '(Imported)',
+			_ => null,
+		} ?? switch (path) {
 			'import_dexes_collision_badge' => 'Name exists → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} custom boxes',
 			'import_dexes_shiny_badge' => 'Shiny Dex',
@@ -5381,8 +5399,6 @@ extension on TranslationsEn {
 			'import_dexes_target_folder' => 'Folder "{folder}" (exported subfolders preserved)',
 			'import_dexes_target_new_folder' => 'New folder "{folder}"',
 			'import_dexes_confirm_btn' => 'Import {count} Dexes',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_confirm_single_btn' => 'Import 1 Dex',
 			'import_dexes_success' => '{count} Dex(es) added successfully! Existing Dexes were left unchanged.',
 			'import_dexes_empty_error' => 'No importable Dexes were found in this JSON file.',

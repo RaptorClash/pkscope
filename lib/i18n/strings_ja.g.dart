@@ -2201,6 +2201,14 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_settings_auto_mark_title => '自動入力';
 	@override String get scanner_settings_auto_mark_sub => '認識した捕獲を、ターゲット図鑑にクリックせず直接保存する';
 	@override String get scanner_settings_ocr_lang_title => 'OCR言語（ゲームテキスト認識）';
+	@override String get scanner_settings_dex_filter_title => '図鑑認識フィルター';
+	@override String get scanner_settings_dex_filter_desc => '自動OCR認識を、選択した対象図鑑または世代に出現するポケモンに制限します。';
+	@override String get scanner_settings_dex_filter_off => 'オフ（全ポケモン / ランダマイザー）';
+	@override String get scanner_settings_dex_filter_target_dex => '対象図鑑のみ';
+	@override String get scanner_settings_dex_filter_target_gen => '対象世代まで';
+	@override String get scanner_dex_filter_badge_dex => 'フィルター: 図鑑 ({count})';
+	@override String get scanner_dex_filter_badge_gen => 'フィルター: ≤ 第{gen}世代';
+	@override String get scanner_dex_filter_badge_off => 'フィルター: オフ';
 	@override String get scanner_correction_dialog_title => 'イベントを修正する';
 	@override String get scanner_correction_search_hint => '全てのポケモンを検索（名前または#ID）...';
 	@override String get scanner_correction_top10_header => '確率順のTOP-10 OCRヒット';
@@ -4983,6 +4991,14 @@ extension on TranslationsJa {
 			'scanner_settings_auto_mark_title' => '自動入力',
 			'scanner_settings_auto_mark_sub' => '認識した捕獲を、ターゲット図鑑にクリックせず直接保存する',
 			'scanner_settings_ocr_lang_title' => 'OCR言語（ゲームテキスト認識）',
+			'scanner_settings_dex_filter_title' => '図鑑認識フィルター',
+			'scanner_settings_dex_filter_desc' => '自動OCR認識を、選択した対象図鑑または世代に出現するポケモンに制限します。',
+			'scanner_settings_dex_filter_off' => 'オフ（全ポケモン / ランダマイザー）',
+			'scanner_settings_dex_filter_target_dex' => '対象図鑑のみ',
+			'scanner_settings_dex_filter_target_gen' => '対象世代まで',
+			'scanner_dex_filter_badge_dex' => 'フィルター: 図鑑 ({count})',
+			'scanner_dex_filter_badge_gen' => 'フィルター: ≤ 第{gen}世代',
+			'scanner_dex_filter_badge_off' => 'フィルター: オフ',
 			'scanner_correction_dialog_title' => 'イベントを修正する',
 			'scanner_correction_search_hint' => '全てのポケモンを検索（名前または#ID）...',
 			'scanner_correction_top10_header' => '確率順のTOP-10 OCRヒット',
@@ -5373,6 +5389,8 @@ extension on TranslationsJa {
 			'import_dexes_bundle_in_folder_sub' => 'インポートしたすべてのDEXを新しいフォルダーにまとめて保存します',
 			'import_dexes_bundle_folder_hint' => 'ターゲットフォルダーの名前',
 			'import_dexes_collision_suffix' => '(輸入済み)',
+			_ => null,
+		} ?? switch (path) {
 			'import_dexes_collision_badge' => '名前が存在します → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} カスタムボックス',
 			'import_dexes_shiny_badge' => 'シャイニーデックス',
@@ -5381,8 +5399,6 @@ extension on TranslationsJa {
 			'import_dexes_target_folder' => 'フォルダー「{folder}」（エクスポートされたサブフォルダーは保持されます）',
 			'import_dexes_target_new_folder' => '新しいフォルダー「{folder}」',
 			'import_dexes_confirm_btn' => '{count} デックスをインポートする',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_confirm_single_btn' => '1 デックスをインポートする',
 			'import_dexes_success' => '{count} の図鑑が正常に追加されました！既存の図鑑は変更されませんでした。',
 			'import_dexes_empty_error' => 'このJSONファイルにはインポート可能なDexは見つかりませんでした。',

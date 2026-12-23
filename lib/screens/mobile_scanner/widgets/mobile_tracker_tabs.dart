@@ -1054,6 +1054,7 @@ class MobileZonesCameraTab extends StatelessWidget {
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 key: const Key('dropdown_mobile_ocr_language'),
+                isExpanded: true,
                 initialValue: kSupportedScannerOcrLanguages
                         .any((o) => o.code == ocrLanguageCode)
                     ? ocrLanguageCode
@@ -1073,6 +1074,46 @@ class MobileZonesCameraTab extends StatelessWidget {
                     .toList(),
                 onChanged: (val) {
                   if (val != null) onOcrLanguageChanged(val);
+                },
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<ScannerDexFilterMode>(
+                key: const Key('dropdown_mobile_dex_filter_mode'),
+                isExpanded: true,
+                initialValue: settings.dexFilterMode,
+                decoration: InputDecoration(
+                  labelText: t.scanner_settings_dex_filter_title,
+                  helperText: t.scanner_settings_dex_filter_desc,
+                  helperMaxLines: 2,
+                  isDense: true,
+                  border: const OutlineInputBorder(),
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: ScannerDexFilterMode.targetDexOnly,
+                    child: Text(
+                      t.scanner_settings_dex_filter_target_dex,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: ScannerDexFilterMode.upToTargetGeneration,
+                    child: Text(
+                      t.scanner_settings_dex_filter_target_gen,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: ScannerDexFilterMode.off,
+                    child: Text(
+                      t.scanner_settings_dex_filter_off,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+                onChanged: (val) {
+                  if (val == null) return;
+                  onSettingsChanged(settings.copyWith(dexFilterMode: val));
                 },
               ),
               const SizedBox(height: 10),

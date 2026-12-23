@@ -82,6 +82,7 @@ class ScannerCoordinator {
   bool _isProcessingQueue = false;
   int _droppedFramesCount = 0;
   String? _effectiveOcrLanguage;
+  Set<int>? _targetDexAllowedPokemonIds;
   List<CustomOcrPattern> _overlayCustomPatterns = const [];
   bool Function(int slotId, String patternId)? _slotCustomPatternFilter;
   bool _suppressEncounterFeedback = false;
@@ -99,6 +100,9 @@ class ScannerCoordinator {
 
   /// Resolved effective game/OCR language code (e.g. `'de'`, `'en'`), or `null` for all.
   String? get effectiveOcrLanguage => _effectiveOcrLanguage;
+
+  /// Currently enforced Pokémon ID whitelist on [matcher] (`null` = unfiltered).
+  Set<int>? get activeAllowedPokemonIds => matcher.allowedPokemonIds;
 
   /// Number of stale intermediate frames dropped by per-slot backpressure.
   int get debugDroppedFramesCount => _droppedFramesCount;
@@ -137,6 +141,7 @@ class ScannerCoordinator {
         _onDemandFrameIsPreCropped = onDemandFrameIsPreCropped {
     _syncEngineCustomPatterns();
     setEffectiveOcrLanguage(_effectiveOcrLanguage);
+    _syncMatcherAllowedPokemonIds();
   }
 
   /// Attaches or updates form resolution dependencies dynamically (e.g. once
@@ -383,11 +388,29 @@ class ScannerCoordinator {
     matcher.setActiveLanguage(targetLang);
   }
 
+  /// Sets the target-Dex Pokémon ID whitelist. When `settings.dexFilterMode` is
+  /// [ScannerDexFilterMode.off], the matcher stays unfiltered while remembering
+  /// [allowedIds] so toggling the filter back on takes effect immediately.
+  void setAllowedPokemonIds(Set<int>? allowedIds) {
+    _targetDexAllowedPokemonIds =
+        allowedIds == null ? null : Set<int>.unmodifiable(allowedIds);
+    _syncMatcherAllowedPokemonIds();
+  }
+
+  void _syncMatcherAllowedPokemonIds() {
+    if (_settings.dexFilterMode == ScannerDexFilterMode.off) {
+      matcher.setAllowedPokemonIds(null);
+    } else {
+      matcher.setAllowedPokemonIds(_targetDexAllowedPokemonIds);
+    }
+  }
+
   /// Updates current settings dynamically.
   void updateSettings(ScannerSettings newSettings) {
     _settings = newSettings;
     _syncEngineCustomPatterns();
     setEffectiveOcrLanguage(_effectiveOcrLanguage);
+    _syncMatcherAllowedPokemonIds();
   }
 
   /// Attaches a [ScannerSource] to receive continuous OCR text frames.
@@ -1020,6 +1043,11 @@ class ScannerCoordinator {
 
     final match = candidates.isNotEmpty ? candidates.first : null;
     final pokemonId = match?.pokemonId;
+    if (!isResetEventType &&
+        matcher.allowedPokemonIds != null &&
+        pokemonId == null) {
+      return const [];
+    }
     if ((effectiveType == ScannerEventType.gift ||
             effectiveType == ScannerEventType.trade) &&
         pokemonId == null) {

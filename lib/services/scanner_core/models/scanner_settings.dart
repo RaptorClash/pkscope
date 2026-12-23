@@ -22,6 +22,13 @@ enum LivingDexEvolutionAction {
   keepPreEvolution,
 }
 
+/// Controls how OCR Pokémon matching is restricted to the active target Pokédex.
+enum ScannerDexFilterMode {
+  off,
+  targetDexOnly,
+  upToTargetGeneration,
+}
+
 /// Display and interaction mode for the desktop overlay.
 enum DesktopOverlayMode {
   floatingHud,
@@ -369,6 +376,7 @@ class ScannerSettings {
   final bool suppressSelfScanWarning;
   final bool enableVisualFormDetection;
   final ScreenRegion? spriteZoneScreenRegion;
+  final ScannerDexFilterMode dexFilterMode;
 
   static const int minScanIntervalMs = 150;
   static const int maxScanIntervalMs = 5000;
@@ -396,6 +404,7 @@ class ScannerSettings {
     this.suppressSelfScanWarning = false,
     this.enableVisualFormDetection = true,
     this.spriteZoneScreenRegion,
+    this.dexFilterMode = ScannerDexFilterMode.targetDexOnly,
   });
 
   factory ScannerSettings.defaults() => const ScannerSettings();
@@ -429,6 +438,7 @@ class ScannerSettings {
     bool? enableVisualFormDetection,
     ScreenRegion? spriteZoneScreenRegion,
     bool clearSpriteZone = false,
+    ScannerDexFilterMode? dexFilterMode,
   }) {
     return ScannerSettings(
       autoMarkCaught: autoMarkCaught ?? this.autoMarkCaught,
@@ -459,6 +469,7 @@ class ScannerSettings {
       spriteZoneScreenRegion: clearSpriteZone
           ? null
           : (spriteZoneScreenRegion ?? this.spriteZoneScreenRegion),
+      dexFilterMode: dexFilterMode ?? this.dexFilterMode,
     );
   }
 
@@ -486,6 +497,7 @@ class ScannerSettings {
       'enableVisualFormDetection': enableVisualFormDetection,
       if (spriteZoneScreenRegion != null)
         'spriteZoneScreenRegion': spriteZoneScreenRegion!.toMap(),
+      'dexFilterMode': dexFilterMode.name,
     };
   }
 
@@ -589,6 +601,17 @@ class ScannerSettings {
       spriteZone = ScreenRegion.fromMap(Map<String, dynamic>.from(rawSpriteZone));
     }
 
+    ScannerDexFilterMode dexFilterMode = ScannerDexFilterMode.targetDexOnly;
+    final dexFilterStr = map['dexFilterMode']?.toString();
+    if (dexFilterStr != null) {
+      for (final modeValue in ScannerDexFilterMode.values) {
+        if (modeValue.name == dexFilterStr) {
+          dexFilterMode = modeValue;
+          break;
+        }
+      }
+    }
+
     return ScannerSettings(
       autoMarkCaught: map['autoMarkCaught'] as bool? ?? true,
       trackEvolutions: map['trackEvolutions'] as bool? ?? true,
@@ -612,6 +635,7 @@ class ScannerSettings {
       enableVisualFormDetection:
           map['enableVisualFormDetection'] as bool? ?? true,
       spriteZoneScreenRegion: spriteZone,
+      dexFilterMode: dexFilterMode,
     );
   }
 }
