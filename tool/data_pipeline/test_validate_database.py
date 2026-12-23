@@ -43,7 +43,7 @@ def create_minimal_valid_db(path: Path, row_overrides: dict | None = None, extra
         CREATE TABLE pokemon_abilities (pokemon_id INTEGER, ability_id INTEGER, is_hidden INTEGER);
         CREATE TABLE encounters (pokemon_id INTEGER, gen TEXT, version TEXT, location_data TEXT);
         CREATE TABLE evolutions (chain_id INTEGER PRIMARY KEY, chain_json TEXT);
-        CREATE TABLE ribbons (id TEXT PRIMARY KEY, name_en TEXT, name_de TEXT, is_mark INTEGER);
+        CREATE TABLE ribbons (id TEXT PRIMARY KEY, name_en TEXT, name_de TEXT, is_mark INTEGER, names_json TEXT, descs_json TEXT);
         CREATE TABLE shiny_locks (id INTEGER PRIMARY KEY, pokemon_id INTEGER, form_name TEXT, game_version TEXT, lock_type TEXT);
         CREATE TABLE matching_balls (unique_id TEXT PRIMARY KEY, normal_balls TEXT, shiny_balls TEXT);
         CREATE TABLE abilities (id INTEGER PRIMARY KEY, name_de TEXT, name_en TEXT);
@@ -86,7 +86,17 @@ def create_minimal_valid_db(path: Path, row_overrides: dict | None = None, extra
     for i in range(1, counts["evolutions"] + 1):
         cur.execute("INSERT INTO evolutions VALUES (?, ?)", (i, "{}"))
     for i in range(1, counts["ribbons"] + 1):
-        cur.execute("INSERT INTO ribbons VALUES (?, ?, ?, ?)", (f"r_{i}", f"Ribbon {i}", f"Band {i}", 0))
+        cur.execute(
+            "INSERT INTO ribbons VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                f"r_{i}",
+                f"Ribbon {i}",
+                f"Band {i}",
+                0,
+                json.dumps({"en": f"Ribbon {i}", "de": f"Band {i}"}),
+                json.dumps({"en": f"Desc {i}", "de": f"Beschreibung {i}"}),
+            ),
+        )
     for i in range(1, counts["shiny_locks"] + 1):
         cur.execute("INSERT INTO shiny_locks VALUES (?, ?, ?, ?, ?)", (i, i, "normal", "sv", "locked"))
     for i in range(1, counts["matching_balls"] + 1):
@@ -478,6 +488,159 @@ class ValidateDatabaseTests(unittest.TestCase):
                 res["pruned_assets"],
                 [old_entries[-1]["asset_name"]],
             )
+
+
+    def test_validate_database_rejects_ribbons_missing_i18n_columns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            for missing_col in ("names_json", "descs_json"):
+                db = tmp_path / f"missing_{missing_col}.sqlite"
+                create_minimal_valid_db(db)
+                conn = sqlite3.connect(str(db))
+                conn.execute(f"ALTER TABLE ribbons DROP COLUMN {missing_col}")
+                conn.commit()
+                conn.close()
+                with self.assertRaises(validate_database.ValidationError) as ctx:
+                    validate_database.validate_and_package(
+                        db_path=db,
+                        out_dir=tmp_path / f"out_{missing_col}",
+                        version="2026.12.06",
+                        skip_min_thresholds=True,
+                    )
+                self.assertIn(missing_col, str(ctx.exception))
+
+
+class RibbonLocalizationPipelineTests(unittest.TestCase):
+    SUBMODULE_JSON = Path(__file__).resolve().parent / "ribbons_guide" / "data" / "ribbons.json"
+
+    def test_parse_ribbons_json_extracts_multilingual_names_and_descs(self):
+        import build_database  # noqa: E402
+
+        fixture = {
+            "cool-ribbon-hoenn": {
+                "gen": 3,
+                "isMark": False,
+                "available": ["ruby", "sapphire", "emerald"],
+                "names": {
+                    "en": "Cool Ribbon",
+                    "de": "Band der Coolness",
+                    "es-ES": "Cinta Carisma",
+                    "fr": "Ruban Sang-froid",
+                    "it": "Fiocco Classe",
+                    "ja": "クールリボン",
+                    "ko": "쿨리본",
+                    "zh-Hans": "帅气奖章",
+                    "zh-Hant": "帥氣獎章",
+                },
+                "descs": {
+                    "en": "Hoenn Cool Contest winner!",
+                    "de": "Hoenn Coolness-Wettbewerb Sieger!",
+                    "es-419": "Ganador concurso carisma.",
+                    "fr": "Gagnant concours sang-froid !",
+                    "it": "Vincitore gara di classe!",
+                    "ja": "ホウエン コンテスト ゆうしょう！",
+                    "ko": "호연 콘테스트 우승!",
+                    "zh-Hans": "丰缘优胜！",
+                    "zh-Hant": "豐緣優勝！",
+                },
+            },
+            "no-desc-mark": {
+                "gen": 9,
+                "isMark": True,
+                "available": ["scar", "vio"],
+                "names": {"en": "Test Mark"},
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_json = Path(tmp) / "ribbons.json"
+            tmp_json.write_text(json.dumps(fixture, ensure_ascii=False), encoding="utf-8")
+
+            ribbons = build_database.parse_ribbons_json(tmp_json)
+            self.assertEqual(len(ribbons), 2)
+
+            cool = ribbons["cool-ribbon-hoenn"]
+            self.assertEqual(cool["name_en"], "Cool Ribbon")
+            self.assertEqual(cool["name_de"], "Band der Coolness")
+            self.assertEqual(cool["desc_en"], "Hoenn Cool Contest winner!")
+            self.assertEqual(cool["desc_de"], "Hoenn Coolness-Wettbewerb Sieger!")
+            self.assertEqual(cool["is_mark"], 0)
+            self.assertEqual(cool["min_gen"], 3)
+            self.assertEqual(cool["available_games"], "ruby,sapphire,emerald")
+
+            names = json.loads(cool["names_json"])
+            descs = json.loads(cool["descs_json"])
+            self.assertEqual(names["es"], "Cinta Carisma")
+            self.assertEqual(descs["es"], "Ganador concurso carisma.")
+            for lang_key in ("en", "de", "es", "fr", "it", "ja", "ko", "zh-hans", "zh-hant"):
+                self.assertTrue(names.get(lang_key), f"missing name for {lang_key}")
+                self.assertTrue(descs.get(lang_key), f"missing desc for {lang_key}")
+
+            no_desc = ribbons["no-desc-mark"]
+            self.assertEqual(no_desc["is_mark"], 1)
+            self.assertEqual(no_desc["desc_en"], "")
+            self.assertNotEqual(no_desc["desc_en"], "No description available.")
+
+    @unittest.skipUnless(
+        SUBMODULE_JSON.exists(),
+        "ribbons_guide submodule not checked out",
+    )
+    def test_get_ribbons_from_submodule_extracts_multilingual_names_and_descs(self):
+        import build_database  # noqa: E402
+
+        ribbons = build_database.get_ribbons_from_submodule()
+        self.assertGreater(len(ribbons), 100)
+        cool = ribbons["cool-ribbon-hoenn"]
+        self.assertEqual(cool["name_en"], "Cool Ribbon")
+        self.assertEqual(cool["name_de"], "Band der Coolness")
+        self.assertNotEqual(cool["desc_en"], "No description available.")
+        self.assertTrue(cool["desc_en"])
+        self.assertIn("Hoenn", cool["desc_de"])
+
+        names = json.loads(cool["names_json"])
+        descs = json.loads(cool["descs_json"])
+        for lang_key in ("en", "de", "es", "fr", "it", "ja", "ko"):
+            self.assertTrue(names.get(lang_key), f"missing name for {lang_key}")
+            self.assertTrue(descs.get(lang_key), f"missing desc for {lang_key}")
+
+        champion = ribbons["champion-ribbon"]
+        champ_names = json.loads(champion["names_json"])
+        champ_descs = json.loads(champion["descs_json"])
+        for lang_key in ("en", "de", "es", "fr", "it", "ja", "ko", "zh-hans", "zh-hant"):
+            self.assertTrue(champ_names.get(lang_key), f"missing champion name for {lang_key}")
+            self.assertTrue(champ_descs.get(lang_key), f"missing champion desc for {lang_key}")
+
+    def test_bundled_pokedex_sqlite_has_multilingual_ribbons_without_placeholders(self):
+        repo_root = Path(__file__).resolve().parents[2]
+        db_path = repo_root / "assets" / "db" / "pokedex.sqlite"
+        self.assertTrue(db_path.exists())
+        conn = sqlite3.connect(str(db_path))
+        try:
+            cur = conn.cursor()
+            cols = {c[1] for c in cur.execute("PRAGMA table_info(ribbons)").fetchall()}
+            self.assertIn("names_json", cols)
+            self.assertIn("descs_json", cols)
+
+            placeholders = cur.execute(
+                "SELECT COUNT(*) FROM ribbons WHERE desc_en = 'No description available.' OR desc_de = 'No description available.'"
+            ).fetchone()[0]
+            self.assertEqual(placeholders, 0)
+
+            row = cur.execute(
+                "SELECT name_en, name_de, desc_en, desc_de, names_json, descs_json FROM ribbons WHERE id = 'champion-ribbon'"
+            ).fetchone()
+            self.assertIsNotNone(row)
+            self.assertEqual(row[0], "Champion Ribbon")
+            self.assertEqual(row[1], "Band des Champs")
+            self.assertTrue(row[2])
+            self.assertTrue(row[3])
+            names = json.loads(row[4])
+            descs = json.loads(row[5])
+            self.assertIn("fr", names)
+            self.assertIn("ja", descs)
+            self.assertIn("zh-hans", descs)
+            self.assertIn("zh-hant", descs)
+        finally:
+            conn.close()
 
 
 if __name__ == "__main__":

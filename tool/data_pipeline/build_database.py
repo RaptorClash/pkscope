@@ -17,8 +17,14 @@ import os
 import re
 import time
 from pathlib import Path
-import openpyxl
-from bs4 import BeautifulSoup
+try:
+    import openpyxl
+except ImportError:
+    openpyxl = None
+try:
+    from bs4 import BeautifulSoup
+except ImportError:
+    BeautifulSoup = None
 from database_constants import *
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -289,37 +295,77 @@ def scrape_pokewiki_ribbons(html_path):
         except Exception: pass
     return pw_db
 
+def _normalize_ribbon_i18n_map(raw_map):
+    """Normalize a ribbons.json names/descs dict to lowercase BCP-47 keys."""
+    normalized = {}
+    if not isinstance(raw_map, dict):
+        return normalized
+    for key, val in raw_map.items():
+        if not isinstance(val, str):
+            continue
+        cleaned = val.strip()
+        if not cleaned:
+            continue
+        norm_key = str(key).strip().lower().replace("_", "-")
+        if norm_key:
+            normalized[norm_key] = cleaned
+    if "es" not in normalized:
+        if "es-es" in normalized:
+            normalized["es"] = normalized["es-es"]
+        elif "es-419" in normalized:
+            normalized["es"] = normalized["es-419"]
+    return normalized
+
+
+def parse_ribbons_json(json_path):
+    """Parses a Ribbons.Guide ribbons.json file into normalized SQLite-ready dicts."""
+    with open(json_path, 'r', encoding='utf-8') as f:
+        ribbons_data = json.load(f)
+
+    formatted_ribbons = {}
+    for r_id, r_info in ribbons_data.items():
+        avail = r_info.get('available', [])
+        if not isinstance(avail, list):
+            avail = []
+        names_map = _normalize_ribbon_i18n_map(r_info.get('names'))
+        descs_map = _normalize_ribbon_i18n_map(r_info.get('descs'))
+
+        name_en = names_map.get('en') or r_info.get('name') or r_id.replace('-', ' ').title()
+        name_de = names_map.get('de') or ""
+        desc_en = descs_map.get('en') or r_info.get('description') or ""
+        desc_de = descs_map.get('de') or ""
+
+        if name_en and 'en' not in names_map:
+            names_map['en'] = name_en
+        if name_de and 'de' not in names_map:
+            names_map['de'] = name_de
+        if desc_en and 'en' not in descs_map:
+            descs_map['en'] = desc_en
+        if desc_de and 'de' not in descs_map:
+            descs_map['de'] = desc_de
+
+        formatted_ribbons[r_id] = {
+            "is_mark": 1 if r_info.get('isMark') else 0,
+            "min_gen": r_info.get('gen', r_info.get('generation', 3)),
+            "name_en": name_en,
+            "name_de": name_de,
+            "desc_en": desc_en,
+            "desc_de": desc_de,
+            "names_json": json.dumps(names_map, ensure_ascii=False, sort_keys=True),
+            "descs_json": json.dumps(descs_map, ensure_ascii=False, sort_keys=True),
+            "available_games": ",".join([str(x) for x in avail])
+        }
+    return formatted_ribbons
+
+
 def get_ribbons_from_submodule():
     submodule_json = BASE_DIR / "ribbons_guide" / "data" / "ribbons.json"
-    possible_paths = [
-        str(submodule_json),
-        str(REPO_ROOT / "tool" / "data_pipeline" / "ribbons_guide" / "data" / "ribbons.json")
-    ]
-    json_path = None
-    for p in possible_paths:
-        if os.path.exists(p):
-            json_path = p
-            break
-            
-    if not json_path: return {}
+    if not submodule_json.exists():
+        return {}
     try:
-        with open(json_path, 'r', encoding='utf-8') as f:
-            ribbons_data = json.load(f)
-            
-        formatted_ribbons = {}
-        for r_id, r_info in ribbons_data.items():
-            avail = r_info.get('available', [])
-            if not isinstance(avail, list):
-                avail = []
-            formatted_ribbons[r_id] = {
-                "is_mark": 1 if r_info.get('isMark') else 0,
-                "min_gen": r_info.get('gen', r_info.get('generation', 3)),
-                "name_en": r_info.get('name', r_id.replace('-', ' ').title()),
-                "desc_en": r_info.get('description', "No description available."),
-                "available_games": ",".join([str(x) for x in avail])
-            }
-        return formatted_ribbons
+        return parse_ribbons_json(submodule_json)
     except Exception as e:
+        print(f"Warnung: ribbons.json konnte nicht geladen werden: {e}")
         return {}
 
 
@@ -854,7 +900,8 @@ def main():
         );
         CREATE TABLE IF NOT EXISTS ribbons (
             id TEXT PRIMARY KEY, name_en TEXT, name_de TEXT, desc_en TEXT, desc_de TEXT,
-            title_de TEXT, location_de TEXT, image_url TEXT, is_mark INTEGER, min_gen INTEGER, available_games TEXT
+            title_de TEXT, location_de TEXT, image_url TEXT, is_mark INTEGER, min_gen INTEGER,
+            available_games TEXT, names_json TEXT, descs_json TEXT
         );
         CREATE TABLE IF NOT EXISTS encounters (
             pokemon_id INTEGER, gen TEXT, version TEXT, location_data TEXT
@@ -955,18 +1002,32 @@ def main():
     for r_id, r_info in rg_ribbons.items():
         de_info = de_ribbons.get(r_id, {})
         name_en = r_info['name_en']
-        name_de = de_info.get("name_de", name_en)
+        name_de = de_info.get("name_de") or r_info.get("name_de") or name_en
         desc_en = r_info['desc_en']
-        desc_de = de_info.get("desc_de", desc_en)
+        desc_de = de_info.get("desc_de") or r_info.get("desc_de") or desc_en
         title_de = de_info.get("title_de", "")
         location_de = de_info.get("location_de", "")
         image_url = f"https://raw.githubusercontent.com/SlyAceZeta/Ribbons.Guide/main/img/ribbons-and-marks/{r_id}.png"
 
+        names_map = json.loads(r_info.get("names_json") or "{}")
+        descs_map = json.loads(r_info.get("descs_json") or "{}")
+        if name_en:
+            names_map.setdefault("en", name_en)
+        if name_de:
+            names_map["de"] = name_de
+        if desc_en:
+            descs_map.setdefault("en", desc_en)
+        if desc_de:
+            descs_map["de"] = desc_de
+        names_json = json.dumps(names_map, ensure_ascii=False, sort_keys=True)
+        descs_json = json.dumps(descs_map, ensure_ascii=False, sort_keys=True)
+
         c.execute('''INSERT INTO ribbons 
-                     (id, name_en, name_de, desc_en, desc_de, title_de, location_de, image_url, is_mark, min_gen, available_games)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+                     (id, name_en, name_de, desc_en, desc_de, title_de, location_de, image_url, is_mark, min_gen, available_games, names_json, descs_json)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
                   (r_id, name_en, name_de, desc_en, desc_de, title_de, location_de,
-                   image_url, r_info['is_mark'], r_info['min_gen'], r_info['available_games']))
+                   image_url, r_info['is_mark'], r_info['min_gen'], r_info['available_games'],
+                   names_json, descs_json))
 
     print("\n1. Verarbeite Matching Pokeballs...")
     actual_path = EXCEL_PATH

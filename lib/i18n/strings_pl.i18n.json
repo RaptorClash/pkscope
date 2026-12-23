@@ -2743,5 +2743,22 @@
   "scanner_tpl_deleted_toast": "Szablon został usunięty.",
   "scanner_tpl_exported_toast": "Szablony wyeksportowane.",
   "scanner_tpl_imported_toast": "{count} Szablon(y) zaimportowano.",
-  "scanner_tpl_import_empty": "Nie znaleziono żadnych ważnych szablonów w wybranym pliku."
+  "scanner_tpl_import_empty": "Nie znaleziono żadnych ważnych szablonów w wybranym pliku.",
+  "ribbon_guide_banner_title": "Poradnik Ribbon Master",
+  "ribbon_guide_banner_subtitle": "Athi's Ribbon Handbook · Start: {region}",
+  "ribbon_guide_banner_subtitle_home": "Athi's Ribbon Handbook (Poradnik krok po kroku)",
+  "ribbon_guide_open_handbook": "Otwórz w Handbook",
+  "ribbon_info_available_games": "Dostępne gry",
+  "ribbon_info_min_gen": "Od Gen {gen}",
+  "ribbon_region_orre": "Orre",
+  "ribbon_region_hoenn": "Hoenn (Gen 3)",
+  "ribbon_region_hoenn_remake": "Remake Hoenn (OR/AS)",
+  "ribbon_region_sinnoh": "Sinnoh (Gen 4)",
+  "ribbon_region_sinnoh_remake": "Remake Sinnoh (BD/SP)",
+  "ribbon_region_johto_remake": "Remake Johto (HG/SS)",
+  "ribbon_region_kalos": "Kalos",
+  "ribbon_region_alola": "Alola",
+  "ribbon_region_galar": "Galar",
+  "ribbon_region_hisui": "Hisui",
+  "ribbon_region_paldea": "Paldea"
 }

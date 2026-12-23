@@ -8176,6 +8176,57 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Keine gültigen Templates in der ausgewählten Datei gefunden.'
 	String get scanner_tpl_import_empty => 'Keine gültigen Templates in der ausgewählten Datei gefunden.';
+
+	/// de: 'Ribbon-Master-Guide'
+	String get ribbon_guide_banner_title => 'Ribbon-Master-Guide';
+
+	/// de: 'Athi's Ribbon Handbook · Start: {region}'
+	String get ribbon_guide_banner_subtitle => 'Athi\'s Ribbon Handbook · Start: {region}';
+
+	/// de: 'Athi's Ribbon Handbook (Schritt-für-Schritt-Guide)'
+	String get ribbon_guide_banner_subtitle_home => 'Athi\'s Ribbon Handbook (Schritt-für-Schritt-Guide)';
+
+	/// de: 'Im Handbook öffnen'
+	String get ribbon_guide_open_handbook => 'Im Handbook öffnen';
+
+	/// de: 'Verfügbare Spiele'
+	String get ribbon_info_available_games => 'Verfügbare Spiele';
+
+	/// de: 'Ab Gen {gen}'
+	String get ribbon_info_min_gen => 'Ab Gen {gen}';
+
+	/// de: 'Orre'
+	String get ribbon_region_orre => 'Orre';
+
+	/// de: 'Hoenn (Gen 3)'
+	String get ribbon_region_hoenn => 'Hoenn (Gen 3)';
+
+	/// de: 'Hoenn-Remake (OR/AS)'
+	String get ribbon_region_hoenn_remake => 'Hoenn-Remake (OR/AS)';
+
+	/// de: 'Sinnoh (Gen 4)'
+	String get ribbon_region_sinnoh => 'Sinnoh (Gen 4)';
+
+	/// de: 'Sinnoh-Remake (SD/LP)'
+	String get ribbon_region_sinnoh_remake => 'Sinnoh-Remake (SD/LP)';
+
+	/// de: 'Johto-Remake (HG/SS)'
+	String get ribbon_region_johto_remake => 'Johto-Remake (HG/SS)';
+
+	/// de: 'Kalos'
+	String get ribbon_region_kalos => 'Kalos';
+
+	/// de: 'Alola'
+	String get ribbon_region_alola => 'Alola';
+
+	/// de: 'Galar'
+	String get ribbon_region_galar => 'Galar';
+
+	/// de: 'Hisui'
+	String get ribbon_region_hisui => 'Hisui';
+
+	/// de: 'Paldea'
+	String get ribbon_region_paldea => 'Paldea';
 }
 
 // Path: cli_api
@@ -11020,6 +11071,23 @@ extension on Translations {
 			'scanner_tpl_exported_toast' => 'Templates exportiert.',
 			'scanner_tpl_imported_toast' => '{count} Template(s) importiert.',
 			'scanner_tpl_import_empty' => 'Keine gültigen Templates in der ausgewählten Datei gefunden.',
+			'ribbon_guide_banner_title' => 'Ribbon-Master-Guide',
+			'ribbon_guide_banner_subtitle' => 'Athi\'s Ribbon Handbook · Start: {region}',
+			'ribbon_guide_banner_subtitle_home' => 'Athi\'s Ribbon Handbook (Schritt-für-Schritt-Guide)',
+			'ribbon_guide_open_handbook' => 'Im Handbook öffnen',
+			'ribbon_info_available_games' => 'Verfügbare Spiele',
+			'ribbon_info_min_gen' => 'Ab Gen {gen}',
+			'ribbon_region_orre' => 'Orre',
+			'ribbon_region_hoenn' => 'Hoenn (Gen 3)',
+			'ribbon_region_hoenn_remake' => 'Hoenn-Remake (OR/AS)',
+			'ribbon_region_sinnoh' => 'Sinnoh (Gen 4)',
+			'ribbon_region_sinnoh_remake' => 'Sinnoh-Remake (SD/LP)',
+			'ribbon_region_johto_remake' => 'Johto-Remake (HG/SS)',
+			'ribbon_region_kalos' => 'Kalos',
+			'ribbon_region_alola' => 'Alola',
+			'ribbon_region_galar' => 'Galar',
+			'ribbon_region_hisui' => 'Hisui',
+			'ribbon_region_paldea' => 'Paldea',
 			_ => null,
 		};
 	}

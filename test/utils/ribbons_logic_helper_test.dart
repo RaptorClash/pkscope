@@ -75,12 +75,12 @@ void main() {
         'or', 'as',
         'diamond', 'pearl',
         'platinum',
-        'heartgold', 'soulsilver',
+        'heartgold', 'soulsilver', 'hg', 'ss',
         'ruby', 'sapphire',
         'emerald',
-        'firered', 'leafgreen',
+        'firered', 'leafgreen', 'fr', 'lg', 'fr-switch', 'lg-switch',
         'colosseum',
-        'xd',
+        'xd', 'xd-nso',
       ]));
       expect(mapped.contains('unknown-game-group'), isFalse);
     });
@@ -272,6 +272,64 @@ void main() {
         ['sword-shield'],
       );
       expect(resultSwSh, contains(rareMark));
+    });
+
+    test('getGameGeneration handles short SQLite game codes for Gen 3 and Gen 4', () {
+      expect(RibbonLogicHelper.getGameGeneration('fr'), 3);
+      expect(RibbonLogicHelper.getGameGeneration('lg'), 3);
+      expect(RibbonLogicHelper.getGameGeneration('fr-switch'), 3);
+      expect(RibbonLogicHelper.getGameGeneration('lg-switch'), 3);
+      expect(RibbonLogicHelper.getGameGeneration('xd-nso'), 3);
+      expect(RibbonLogicHelper.getGameGeneration('hg'), 4);
+      expect(RibbonLogicHelper.getGameGeneration('ss'), 4);
+    });
+
+    test('getValidRibbonsForPokemon matches short SQLite game codes (hg/ss, fr/lg, xd-nso)', () {
+      final poke = _createPoke(id: 25);
+      final legendRibbon = _createRibbon(
+        id: 'legend-ribbon',
+        availableGames: ['hg', 'ss'],
+      );
+      final championRibbon = _createRibbon(
+        id: 'champion-ribbon',
+        availableGames: ['fr', 'lg', 'fr-switch', 'lg-switch'],
+      );
+      final nationalRibbon = _createRibbon(
+        id: 'national-ribbon',
+        availableGames: ['xd-nso'],
+      );
+
+      final resultHgSs = RibbonLogicHelper.getValidRibbonsForPokemon(
+        poke,
+        25,
+        [legendRibbon],
+        ['heartgold-soulsilver'],
+      );
+      expect(resultHgSs, contains(legendRibbon));
+
+      final resultDp = RibbonLogicHelper.getValidRibbonsForPokemon(
+        poke,
+        25,
+        [legendRibbon],
+        ['diamond-pearl'],
+      );
+      expect(resultDp, isEmpty);
+
+      final resultFrLg = RibbonLogicHelper.getValidRibbonsForPokemon(
+        poke,
+        25,
+        [championRibbon],
+        ['firered-leafgreen'],
+      );
+      expect(resultFrLg, contains(championRibbon));
+
+      final resultXd = RibbonLogicHelper.getValidRibbonsForPokemon(
+        poke,
+        25,
+        [nationalRibbon],
+        ['xd'],
+      );
+      expect(resultXd, contains(nationalRibbon));
     });
   });
 }

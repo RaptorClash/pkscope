@@ -4,11 +4,15 @@ import '../../../models/dex_view_models.dart';
 import '../../../models/user_dex.dart';
 import '../../../models/ribbon.dart';
 import '../../../providers/dex_provider.dart';
+import '../../../providers/settings_provider.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../services/database_service.dart';
 import '../../../utils/dex_logic_helper.dart';
+import '../../../utils/ribbon_handbook_helper.dart';
 import '../../../utils/ribbons_logic_helper.dart';
 import '../../../widgets/universal_poke_image.dart';
+import 'ribbon_detail_dialog.dart';
+import 'ribbon_guide_banner.dart';
 
 class MarksWidget extends StatefulWidget {
   final DexDisplayEntry entry;
@@ -73,57 +77,7 @@ class _MarksWidgetState extends State<MarksWidget> {
   }
 
   void _showMarkInfo(BuildContext context, Ribbon mark, String lang) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            UniversalPokeImage(imageUrl: mark.imageUrl, width: 40, height: 40),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                mark.getName(lang),
-                style: const TextStyle(fontSize: 16),
-              ),
-            ),
-          ],
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                mark.getDesc(lang),
-                style: const TextStyle(fontStyle: FontStyle.italic),
-              ),
-              const SizedBox(height: 16),
-              if (mark.titleDe.isNotEmpty) ...[
-                Text(
-                  t.title,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                Text(mark.titleDe),
-                const SizedBox(height: 12),
-              ],
-              if (mark.locationDe.isNotEmpty) ...[
-                Text(
-                  t.location,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                Text(mark.locationDe),
-              ],
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(t.close),
-          ),
-        ],
-      ),
-    );
+    RibbonDetailDialog.show(context, ribbon: mark, lang: lang);
   }
 
   @override
@@ -144,8 +98,19 @@ class _MarksWidgetState extends State<MarksWidget> {
 
     List<String> earnedRibbons =
         liveDex.caughtRibbons[widget.entry.uniqueId] ?? [];
-    final lang = LocaleSettings.currentLocale.languageCode;
+    String lang = LocaleSettings.currentLocale.languageTag;
+    try {
+      final eff = context.watch<SettingsProvider>().effectivePokemonLanguage;
+      if (eff.trim().isNotEmpty) {
+        lang = eff;
+      }
+    } catch (_) {}
     int earnedCount = _marks!.where((m) => earnedRibbons.contains(m.id)).length;
+
+    final handbookTarget = RibbonHandbookHelper.resolveHandbookTarget(
+      dexRegion: liveDex.region,
+      validItems: _marks!,
+    );
 
     final filteredMarks = _marks!
         .where(
@@ -191,7 +156,11 @@ class _MarksWidgetState extends State<MarksWidget> {
         ),
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: RibbonGuideBanner(target: handbookTarget),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: TextField(
               decoration: InputDecoration(
                 labelText: t.search,

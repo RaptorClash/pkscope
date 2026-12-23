@@ -72,7 +72,7 @@ class RibbonLogicHelper {
           mapped.add('platinum');
           break;
         case 'heartgold-soulsilver':
-          mapped.addAll(['heartgold', 'soulsilver']);
+          mapped.addAll(['heartgold', 'soulsilver', 'hg', 'ss']);
           break;
         case 'ruby-sapphire':
           mapped.addAll(['ruby', 'sapphire']);
@@ -81,13 +81,20 @@ class RibbonLogicHelper {
           mapped.add('emerald');
           break;
         case 'firered-leafgreen':
-          mapped.addAll(['firered', 'leafgreen']);
+          mapped.addAll([
+            'firered',
+            'leafgreen',
+            'fr',
+            'lg',
+            'fr-switch',
+            'lg-switch',
+          ]);
           break;
         case 'colosseum':
           mapped.add('colosseum');
           break;
         case 'xd':
-          mapped.add('xd');
+          mapped.addAll(['xd', 'xd-nso']);
           break;
       }
     }
@@ -101,14 +108,21 @@ class RibbonLogicHelper {
       case 'emerald':
       case 'firered':
       case 'leafgreen':
+      case 'fr':
+      case 'lg':
+      case 'fr-switch':
+      case 'lg-switch':
       case 'colosseum':
       case 'xd':
+      case 'xd-nso':
         return 3;
       case 'diamond':
       case 'pearl':
       case 'platinum':
       case 'heartgold':
       case 'soulsilver':
+      case 'hg':
+      case 'ss':
         return 4;
       case 'x':
       case 'y':

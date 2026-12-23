@@ -2743,5 +2743,22 @@
   "scanner_tpl_deleted_toast": "Template gelöscht.",
   "scanner_tpl_exported_toast": "Templates exportiert.",
   "scanner_tpl_imported_toast": "{count} Template(s) importiert.",
-  "scanner_tpl_import_empty": "Keine gültigen Templates in der ausgewählten Datei gefunden."
+  "scanner_tpl_import_empty": "Keine gültigen Templates in der ausgewählten Datei gefunden.",
+  "ribbon_guide_banner_title": "Ribbon-Master-Guide",
+  "ribbon_guide_banner_subtitle": "Athi's Ribbon Handbook · Start: {region}",
+  "ribbon_guide_banner_subtitle_home": "Athi's Ribbon Handbook (Schritt-für-Schritt-Guide)",
+  "ribbon_guide_open_handbook": "Im Handbook öffnen",
+  "ribbon_info_available_games": "Verfügbare Spiele",
+  "ribbon_info_min_gen": "Ab Gen {gen}",
+  "ribbon_region_orre": "Orre",
+  "ribbon_region_hoenn": "Hoenn (Gen 3)",
+  "ribbon_region_hoenn_remake": "Hoenn-Remake (OR/AS)",
+  "ribbon_region_sinnoh": "Sinnoh (Gen 4)",
+  "ribbon_region_sinnoh_remake": "Sinnoh-Remake (SD/LP)",
+  "ribbon_region_johto_remake": "Johto-Remake (HG/SS)",
+  "ribbon_region_kalos": "Kalos",
+  "ribbon_region_alola": "Alola",
+  "ribbon_region_galar": "Galar",
+  "ribbon_region_hisui": "Hisui",
+  "ribbon_region_paldea": "Paldea"
 }
