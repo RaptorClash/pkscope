@@ -149,18 +149,21 @@ class _CustomPatternStudioDialogState extends State<CustomPatternStudioDialog> {
         parsed.extractedPokemonName,
         limit: 3,
         threshold: 0.72,
+        ignoreAllowedIds: true,
       );
     } else {
       matches = widget.matcher.matchTopK(
         parsed.extractedPokemonName,
         limit: 3,
         threshold: 0.72,
+        ignoreAllowedIds: true,
       );
       if (matches.isEmpty && parsed.extractedPokemonName.contains(' ')) {
         matches = widget.matcher.matchTokensFromLine(
           parsed.extractedPokemonName,
           limit: 3,
           threshold: 0.72,
+          ignoreAllowedIds: true,
         );
       }
     }

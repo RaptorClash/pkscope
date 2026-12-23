@@ -1005,6 +1005,42 @@ void main() {
         dexCoord.clearBattleState();
         expect(await dexCoord.processFrameText('Ein wildes Sniebel erscheint!'), isEmpty);
       });
+
+      test('resolves preEvolutionId even when pre-evolution is outside allowedPokemonIds (e.g. mega_dex)', () async {
+        final evoMatcher = PokemonFuzzyMatcher.withEntries(const [
+          PokemonMatcherEntry(id: 5, name: 'Glutexo', language: 'de'),
+          PokemonMatcherEntry(id: 5, name: 'Charmeleon', language: 'en'),
+          PokemonMatcherEntry(id: 6, name: 'Glurak', language: 'de'),
+          PokemonMatcherEntry(id: 6, name: 'Charizard', language: 'en'),
+        ]);
+        final evoCoord = ScannerCoordinator(
+          engine: OcrDetectionEngine(),
+          matcher: evoMatcher,
+          settings: ScannerSettings.defaults().copyWith(
+            dexFilterMode: ScannerDexFilterMode.targetDexOnly,
+          ),
+        );
+        addTearDown(() async => await evoCoord.dispose());
+
+        // Only Charizard (#6) is in the Mega Dex pool; Charmeleon (#5) is not.
+        evoCoord.setAllowedPokemonIds({6});
+
+        final events = await evoCoord.processFrameText(
+          'Glutexo hat sich zu Glurak entwickelt!',
+        );
+        expect(events, hasLength(1));
+        expect(events.single.type, ScannerEventType.evolved);
+        expect(events.single.pokemonId, 6);
+        expect(events.single.preEvolutionId, 5);
+        expect(events.single.preEvolutionName, 'Glutexo');
+
+        // Main target filtering remains active for non-mega pre-evolution encounters
+        evoCoord.clearBattleState();
+        expect(
+          await evoCoord.processFrameText('Ein wildes Glutexo erscheint!'),
+          isEmpty,
+        );
+      });
     });
   });
 }

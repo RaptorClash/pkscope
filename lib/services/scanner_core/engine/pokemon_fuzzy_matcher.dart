@@ -198,8 +198,17 @@ class PokemonFuzzyMatcher {
   }
 
   /// Finds the best matching Pokémon entry for [query] if confidence >= [threshold].
-  FuzzyMatchResult? match(String query, {double threshold = 0.75}) {
-    final results = matchTopK(query, limit: 1, threshold: threshold);
+  FuzzyMatchResult? match(
+    String query, {
+    double threshold = 0.75,
+    bool ignoreAllowedIds = false,
+  }) {
+    final results = matchTopK(
+      query,
+      limit: 1,
+      threshold: threshold,
+      ignoreAllowedIds: ignoreAllowedIds,
+    );
     return results.isEmpty ? null : results.first;
   }
 
@@ -209,6 +218,7 @@ class PokemonFuzzyMatcher {
     String query, {
     int limit = 3,
     double threshold = 0.65,
+    bool ignoreAllowedIds = false,
   }) {
     if (limit <= 0) return const [];
     final cleaned = _cleanQuery(query);
@@ -220,15 +230,18 @@ class PokemonFuzzyMatcher {
     }
     if (!_letterRegExp.hasMatch(normKey)) return const [];
 
+    final poolSegment =
+        ignoreAllowedIds ? 'unfiltered' : 'p$_allowedPoolVersion';
     final cacheKey =
-        '${_activeLanguage ?? 'all'}|p$_allowedPoolVersion|$normKey|$limit|${threshold.toStringAsFixed(2)}';
+        '${_activeLanguage ?? 'all'}|$poolSegment|$normKey|$limit|${threshold.toStringAsFixed(2)}';
     final cached = _lruGet(_topKCache, cacheKey);
     if (cached != null) return cached;
 
     final byPokemonId = <int, FuzzyMatchResult>{};
 
     void recordCandidate(PokemonMatcherEntry entry, double score) {
-      if (!_isLanguageAllowed(entry.language) || !_isPokemonAllowed(entry.id)) {
+      if (!_isLanguageAllowed(entry.language) ||
+          (!ignoreAllowedIds && !_isPokemonAllowed(entry.id))) {
         return;
       }
       final rounded = (score.clamp(0.0, 1.0) * 100).round() / 100.0;
@@ -338,7 +351,7 @@ class PokemonFuzzyMatcher {
         }
 
         for (final pEntry in _prepared) {
-          if (!_isPokemonAllowed(pEntry.entry.id)) continue;
+          if (!ignoreAllowedIds && !_isPokemonAllowed(pEntry.entry.id)) continue;
           if (filterByLang &&
               _normalizeLangCode(pEntry.entry.language) != activeLang) {
             continue;
@@ -447,6 +460,7 @@ class PokemonFuzzyMatcher {
     String line, {
     int limit = 3,
     double threshold = 0.72,
+    bool ignoreAllowedIds = false,
   }) {
     if (line.trim().isEmpty || limit <= 0) return const [];
 
@@ -472,7 +486,10 @@ class PokemonFuzzyMatcher {
       cleanTokens.add(cleaned);
     }
 
-    final cjkCandidates = _extractCjkExactCandidates(line);
+    final cjkCandidates = _extractCjkExactCandidates(
+      line,
+      ignoreAllowedIds: ignoreAllowedIds,
+    );
     if (cleanTokens.isEmpty && cjkCandidates.isEmpty) return const [];
 
     final probeStrings = <String>[...cleanTokens];
@@ -488,7 +505,12 @@ class PokemonFuzzyMatcher {
       }
     }
     for (final probe in probeStrings) {
-      final candidates = matchTopK(probe, limit: limit, threshold: threshold);
+      final candidates = matchTopK(
+        probe,
+        limit: limit,
+        threshold: threshold,
+        ignoreAllowedIds: ignoreAllowedIds,
+      );
       for (final cand in candidates) {
         final existing = merged[cand.pokemonId];
         if (existing == null || cand.confidence > existing.confidence) {
@@ -630,7 +652,10 @@ class PokemonFuzzyMatcher {
 
   /// Extracts non-overlapping CJK Pokémon names in appearance order from unspaced runs
   /// using longest-match-first lookup against [_exactMap].
-  List<FuzzyMatchResult> _extractCjkExactCandidates(String input) {
+  List<FuzzyMatchResult> _extractCjkExactCandidates(
+    String input, {
+    bool ignoreAllowedIds = false,
+  }) {
     if (!_cjkRegExp.hasMatch(input)) return const [];
     final results = <FuzzyMatchResult>[];
     final seenIds = <int>{};
@@ -648,7 +673,8 @@ class PokemonFuzzyMatcher {
           final entries = _exactMap[sub];
           if (entries != null && entries.isNotEmpty) {
             for (final e in entries) {
-              if (_isLanguageAllowed(e.language) && _isPokemonAllowed(e.id)) {
+              if (_isLanguageAllowed(e.language) &&
+                  (ignoreAllowedIds || _isPokemonAllowed(e.id))) {
                 hit = e;
                 hitLen = len;
                 break;

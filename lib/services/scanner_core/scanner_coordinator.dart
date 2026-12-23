@@ -1070,7 +1070,10 @@ class ScannerCoordinator {
     String? preEvoName;
     if (effectiveType == ScannerEventType.evolved &&
         parseResult.extractedPreEvolutionName != null) {
-      final preMatch = matcher.match(parseResult.extractedPreEvolutionName!);
+      final preMatch = matcher.match(
+        parseResult.extractedPreEvolutionName!,
+        ignoreAllowedIds: true,
+      );
       preEvoId = preMatch?.pokemonId;
       preEvoName = preMatch?.canonicalName ?? parseResult.extractedPreEvolutionName;
     }

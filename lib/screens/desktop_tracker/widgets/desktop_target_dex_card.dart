@@ -5,6 +5,7 @@ import '../../../models/user_dex.dart';
 import '../../../providers/dex_provider.dart';
 import '../../../services/scanner_core/models/scanner_settings.dart';
 import '../../../utils/dex_logic_helper.dart';
+import 'scanner_dex_filter_badge.dart';
 
 /// Displays the selected target Pokédex progress card with a quick-switch button.
 class DesktopTargetDexCard extends StatelessWidget {
@@ -195,7 +196,14 @@ class DesktopTargetDexCard extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            if (_buildFilterBadge(isDark) case final badge?) ...[
+                            if (ScannerDexFilterBadge.buildOrNull(
+                              context: context,
+                              badgeKey: const Key('badge_desktop_dex_filter'),
+                              dexFilterMode: dexFilterMode,
+                              allowedPokemonCount: allowedPokemonCount,
+                              activeDex: activeDex,
+                              isDark: isDark,
+                            ) case final badge?) ...[
                               const SizedBox(width: 6),
                               Flexible(child: badge),
                             ],
@@ -210,48 +218,6 @@ class DesktopTargetDexCard extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  Widget? _buildFilterBadge(bool isDark) {
-    final String label;
-    final Color color;
-    if (dexFilterMode == ScannerDexFilterMode.off) {
-      label = t.scanner_dex_filter_badge_off;
-      color = isDark ? Colors.white54 : Colors.black45;
-    } else if (dexFilterMode == ScannerDexFilterMode.upToTargetGeneration &&
-        allowedPokemonCount != null &&
-        activeDex != null) {
-      final maxGen = DexLogicHelper.getMaxGenForDex(activeDex!.region);
-      label = t.scanner_dex_filter_badge_gen.replaceAll('{gen}', '$maxGen');
-      color = Colors.amber;
-    } else if (dexFilterMode == ScannerDexFilterMode.targetDexOnly &&
-        allowedPokemonCount != null) {
-      label = t.scanner_dex_filter_badge_dex
-          .replaceAll('{count}', '$allowedPokemonCount');
-      color = Colors.tealAccent.shade400;
-    } else {
-      return null;
-    }
-
-    return Container(
-      key: const Key('badge_desktop_dex_filter'),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Text(
-        label,
-        overflow: TextOverflow.ellipsis,
-        maxLines: 1,
-        style: TextStyle(
-          fontSize: 9,
-          fontWeight: FontWeight.w600,
-          color: color,
-        ),
-      ),
     );
   }
 }

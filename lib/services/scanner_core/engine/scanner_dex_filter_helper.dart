@@ -30,6 +30,33 @@ class ScannerDexFilterHelper {
   static const Set<int> _glitchDexIds = {151, 252, 253, 254, 255, 256, 257};
   static const Set<int> _icognitoDexIds = {201};
 
+  /// Safely resolves the Dex's Pokémon list via [getPokemonListForDex] and
+  /// delegates to [resolveAllowedPokemonIds].
+  static Set<int>? resolveAllowedPokemonIdsForTarget({
+    required ScannerDexFilterMode mode,
+    required UserDex? targetDex,
+    required List<Pokemon> Function(UserDex dex) getPokemonListForDex,
+    required List<Pokemon> allPokemon,
+  }) {
+    if (mode == ScannerDexFilterMode.off || targetDex == null) {
+      return null;
+    }
+
+    List<Pokemon> dexPokemonList = const <Pokemon>[];
+    try {
+      dexPokemonList = getPokemonListForDex(targetDex);
+    } catch (_) {
+      dexPokemonList = const <Pokemon>[];
+    }
+
+    return resolveAllowedPokemonIds(
+      mode: mode,
+      targetDex: targetDex,
+      dexPokemonList: dexPokemonList,
+      allPokemon: allPokemon,
+    );
+  }
+
   /// Computes the allowed Pokémon species IDs for OCR matching.
   ///
   /// Returns `null` when no restriction should be applied (e.g. filter mode is

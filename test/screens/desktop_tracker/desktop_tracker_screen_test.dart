@@ -11,6 +11,7 @@ import 'package:pkscope/providers/dex_provider.dart';
 import 'package:pkscope/providers/settings_provider.dart';
 import 'package:pkscope/i18n/strings.g.dart';
 import 'package:pkscope/screens/desktop_tracker/desktop_tracker_screen.dart';
+import 'package:pkscope/screens/desktop_tracker/widgets/custom_pattern_studio_dialog.dart';
 import 'package:pkscope/screens/desktop_tracker/widgets/desktop_event_feed_card.dart';
 import 'package:pkscope/screens/desktop_tracker/widgets/desktop_target_dex_card.dart';
 import 'package:pkscope/screens/desktop_tracker/widgets/desktop_target_focus_card.dart';
@@ -3320,6 +3321,269 @@ void main() {
       expect(find.text('Filter: ≤ Gen 5'), findsOneWidget);
       expect(find.text('Filter: Off'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('DesktopTargetDexCard badge uses high-contrast Light and Dark Mode colors', (tester) async {
+      LocaleSettings.setLocaleSync(AppLocale.en);
+      final unovaDex = UserDex(
+        id: 'unova_contrast',
+        title: 'Unova Dex',
+        region: 'unova',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      );
+      final mockDexProvider = MockDexProvider();
+      when(() => mockDexProvider.userDexes).thenReturn([unovaDex]);
+      when(() => mockDexProvider.allPokemon).thenReturn(const []);
+
+      Color badgeTextColor(String text) {
+        final widget = tester.widget<Text>(find.text(text));
+        return widget.style!.color!;
+      }
+
+      // Light Mode colors
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            theme: ThemeData.light(),
+            home: Scaffold(
+              body: Column(
+                children: [
+                  DesktopTargetDexCard(
+                    activeDex: unovaDex,
+                    dexProvider: mockDexProvider,
+                    isDark: false,
+                    onChangeDex: () {},
+                    dexFilterMode: ScannerDexFilterMode.targetDexOnly,
+                    allowedPokemonCount: 156,
+                  ),
+                  DesktopTargetDexCard(
+                    activeDex: unovaDex,
+                    dexProvider: mockDexProvider,
+                    isDark: false,
+                    onChangeDex: () {},
+                    dexFilterMode: ScannerDexFilterMode.upToTargetGeneration,
+                    allowedPokemonCount: 649,
+                  ),
+                  DesktopTargetDexCard(
+                    activeDex: unovaDex,
+                    dexProvider: mockDexProvider,
+                    isDark: false,
+                    onChangeDex: () {},
+                    dexFilterMode: ScannerDexFilterMode.off,
+                    allowedPokemonCount: null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(badgeTextColor('Filter: Dex (156)'), Colors.teal.shade700);
+      expect(badgeTextColor('Filter: ≤ Gen 5'), Colors.amber.shade800);
+      expect(badgeTextColor('Filter: Off'), Colors.black54);
+
+      // Dark Mode colors
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            theme: ThemeData.dark(),
+            home: Scaffold(
+              body: Column(
+                children: [
+                  DesktopTargetDexCard(
+                    activeDex: unovaDex,
+                    dexProvider: mockDexProvider,
+                    isDark: true,
+                    onChangeDex: () {},
+                    dexFilterMode: ScannerDexFilterMode.targetDexOnly,
+                    allowedPokemonCount: 156,
+                  ),
+                  DesktopTargetDexCard(
+                    activeDex: unovaDex,
+                    dexProvider: mockDexProvider,
+                    isDark: true,
+                    onChangeDex: () {},
+                    dexFilterMode: ScannerDexFilterMode.upToTargetGeneration,
+                    allowedPokemonCount: 649,
+                  ),
+                  DesktopTargetDexCard(
+                    activeDex: unovaDex,
+                    dexProvider: mockDexProvider,
+                    isDark: true,
+                    onChangeDex: () {},
+                    dexFilterMode: ScannerDexFilterMode.off,
+                    allowedPokemonCount: null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(badgeTextColor('Filter: Dex (156)'), Colors.tealAccent.shade400);
+      expect(badgeTextColor('Filter: ≤ Gen 5'), Colors.amber);
+      expect(badgeTextColor('Filter: Off'), Colors.white54);
+    });
+
+    testWidgets('CustomPatternStudioDialog sandbox matches out-of-dex Pokemon despite active allowedPokemonIds', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final filteredMatcher = PokemonFuzzyMatcher.withEntries(const [
+        PokemonMatcherEntry(id: 25, name: 'Pikachu', language: 'de'),
+        PokemonMatcherEntry(id: 903, name: 'Snieboss', language: 'de'),
+      ])
+        ..setAllowedPokemonIds({25});
+
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: Scaffold(
+              body: CustomPatternStudioDialog(
+                initialPatterns: const [
+                  CustomOcrPattern(
+                    id: 'pat_test',
+                    template: 'Gefangen: {pokemon}',
+                    eventType: ScannerEventType.caught,
+                  ),
+                ],
+                matcher: filteredMatcher,
+                initialProfile: OcrPreprocessProfile.pixelArtDs,
+                onPatternsChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final sandboxInput = find.byKey(const Key('sandbox_text_input'));
+      await tester.ensureVisible(sandboxInput);
+      await tester.enterText(sandboxInput, 'Gefangen: Snieboss');
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('sandbox_result_card')),
+          matching: find.textContaining('Snieboss'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('sandbox_result_card')),
+          matching: find.textContaining('#903'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('DesktopTrackerDialogs.showEventCorrection keeps Top-10 filtered but allows fuzzy out-of-dex manual search', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      LocaleSettings.setLocaleSync(AppLocale.de);
+
+      final filteredMatcher = PokemonFuzzyMatcher.withEntries(const [
+        PokemonMatcherEntry(id: 215, name: 'Sniebel', language: 'de'),
+        PokemonMatcherEntry(id: 903, name: 'Snieboss', language: 'de'),
+      ])
+        ..setAllowedPokemonIds({215});
+
+      final dexProvider = MockDexProvider();
+      when(() => dexProvider.allPokemon).thenReturn([
+        Pokemon(
+          id: 215,
+          nameDe: 'Sniebel',
+          nameEn: 'Sneasel',
+          hasGenderDifferences: false,
+          genderRate: 4,
+          captureRate: 60,
+          evolutionChainId: 109,
+          eggGroups: const [],
+          weight: 28.0,
+          speed: 115,
+          forms: const [],
+        ),
+        Pokemon(
+          id: 903,
+          nameDe: 'Snieboss',
+          nameEn: 'Sneasler',
+          hasGenderDifferences: false,
+          genderRate: 4,
+          captureRate: 45,
+          evolutionChainId: 109,
+          eggGroups: const [],
+          weight: 43.0,
+          speed: 120,
+          forms: const [],
+        ),
+      ]);
+
+      final sampleEvent = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 215,
+        rawText: 'Snieboss',
+        matchedName: 'Sniebel',
+        confidence: 0.78,
+        timestamp: DateTime(2026, 1, 1),
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<DexProvider>.value(
+          value: dexProvider,
+          child: TranslationProvider(
+            child: MaterialApp(
+              home: Builder(
+                builder: (context) => Scaffold(
+                  body: ElevatedButton(
+                    key: const Key('open_correction'),
+                    onPressed: () {
+                      DesktopTrackerDialogs.showEventCorrection(
+                        context,
+                        event: sampleEvent,
+                        matcher: filteredMatcher,
+                        onCorrect: ({
+                          required int newPokemonId,
+                          required String newPokemonName,
+                          ScannerEventType? newType,
+                          required bool isShiny,
+                          required bool isAlpha,
+                        }) async {},
+                        onDelete: () async {},
+                        onIgnoreTeam: (_, _) {},
+                      );
+                    },
+                    child: const Text('Open'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('open_correction')));
+      await tester.pumpAndSettle();
+
+      // Top-10 OCR hits remain filtered: #215 visible, #903 hidden when search is empty
+      expect(find.byKey(const Key('edit_pick_pokemon_215')), findsOneWidget);
+      expect(find.byKey(const Key('edit_pick_pokemon_903')), findsNothing);
+
+      // Manual search with a typo ('Sniebosz') uses fuzzy unfiltered matching -> finds #903 Snieboss
+      await tester.enterText(
+        find.byKey(const Key('correction_search_field')),
+        'Sniebosz',
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('edit_pick_pokemon_903')), findsOneWidget);
     });
   });
 }

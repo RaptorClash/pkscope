@@ -7,7 +7,7 @@ import '../../../services/mobile_scanner/camera_scan_region.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
 import '../../../services/scanner_core/models/scanner_settings.dart';
-import '../../../utils/dex_logic_helper.dart';
+import '../../desktop_tracker/widgets/scanner_dex_filter_badge.dart';
 
 Translations _resolveTranslations(BuildContext context) {
   try {
@@ -385,7 +385,14 @@ class MobileFullscreenBottomPanel extends StatelessWidget {
                     style: TextStyle(color: colors.onSurface, fontSize: 12),
                   ),
                 ),
-                if (_buildFilterBadge(context) case final badge?) ...[
+                if (ScannerDexFilterBadge.buildOrNull(
+                  context: context,
+                  badgeKey: const Key('badge_mobile_dex_filter'),
+                  dexFilterMode: dexFilterMode,
+                  allowedPokemonCount: allowedPokemonCount,
+                  activeDex: activeDex,
+                  isDark: Theme.of(context).brightness == Brightness.dark,
+                ) case final badge?) ...[
                   const SizedBox(width: 6),
                   Flexible(child: badge),
                 ],
@@ -414,50 +421,6 @@ class MobileFullscreenBottomPanel extends StatelessWidget {
             visualDensity: VisualDensity.compact,
             onPressed: () => onExpandedChanged(false),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget? _buildFilterBadge(BuildContext context) {
-    final tr = _resolveTranslations(context);
-    final colors = Theme.of(context).colorScheme;
-    final String label;
-    final Color color;
-    if (dexFilterMode == ScannerDexFilterMode.off) {
-      label = tr.scanner_dex_filter_badge_off;
-      color = colors.onSurfaceVariant;
-    } else if (dexFilterMode == ScannerDexFilterMode.upToTargetGeneration &&
-        allowedPokemonCount != null &&
-        activeDex != null) {
-      final maxGen = DexLogicHelper.getMaxGenForDex(activeDex!.region);
-      label = tr.scanner_dex_filter_badge_gen.replaceAll('{gen}', '$maxGen');
-      color = Colors.amber.shade700;
-    } else if (dexFilterMode == ScannerDexFilterMode.targetDexOnly &&
-        allowedPokemonCount != null) {
-      label = tr.scanner_dex_filter_badge_dex
-          .replaceAll('{count}', '$allowedPokemonCount');
-      color = Colors.teal;
-    } else {
-      return null;
-    }
-
-    return Container(
-      key: const Key('badge_mobile_dex_filter'),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Text(
-        label,
-        overflow: TextOverflow.ellipsis,
-        maxLines: 1,
-        style: TextStyle(
-          fontSize: 9,
-          fontWeight: FontWeight.w600,
-          color: color,
         ),
       ),
     );

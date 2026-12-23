@@ -1068,24 +1068,16 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
       dexProv,
       _selectedDexId,
     );
-    List<Pokemon> dexPokemonList = const <Pokemon>[];
-    if (targetDex != null) {
-      try {
-        dexPokemonList = dexProv.getPokemonListForDex(targetDex);
-      } catch (_) {
-        dexPokemonList = const <Pokemon>[];
-      }
-    }
     List<Pokemon> allPokemon = const <Pokemon>[];
     try {
       allPokemon = dexProv.allPokemon;
     } catch (_) {
       allPokemon = const <Pokemon>[];
     }
-    final allowedIds = ScannerDexFilterHelper.resolveAllowedPokemonIds(
+    final allowedIds = ScannerDexFilterHelper.resolveAllowedPokemonIdsForTarget(
       mode: widget.coordinator.settings.dexFilterMode,
       targetDex: targetDex,
-      dexPokemonList: dexPokemonList,
+      getPokemonListForDex: dexProv.getPokemonListForDex,
       allPokemon: allPokemon,
     );
     widget.coordinator.setAllowedPokemonIds(allowedIds);

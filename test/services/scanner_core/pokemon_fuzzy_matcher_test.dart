@@ -537,6 +537,72 @@ void main() {
         expect(dexMatcher.debugCacheSize, 0);
         expect(dexMatcher.matchTopK('Snieboss', limit: 1, threshold: 0.72), isEmpty);
       });
+
+      test('ignoreAllowedIds bypasses whitelist across match, matchTopK, matchTokensFromLine, and CJK', () {
+        dexMatcher.setAllowedPokemonIds({25, 215});
+
+        // Filtered calls still block #903 Snieboss / オオニューラ
+        expect(dexMatcher.match('Snieboss'), isNull);
+        expect(dexMatcher.matchTopK('Snieboss', limit: 3, threshold: 0.72), isEmpty);
+        expect(dexMatcher.matchTokensFromLine('やせいのオオニューラがとびだしてきた'), isEmpty);
+
+        // Unfiltered bypass resolves #903 across all methods including CJK
+        expect(
+          dexMatcher.match('Snieboss', ignoreAllowedIds: true)?.pokemonId,
+          903,
+        );
+        final topKUnfiltered = dexMatcher.matchTopK(
+          'Snieboss',
+          limit: 3,
+          threshold: 0.72,
+          ignoreAllowedIds: true,
+        );
+        expect(topKUnfiltered, isNotEmpty);
+        expect(topKUnfiltered.first.pokemonId, 903);
+
+        final lineUnfiltered = dexMatcher.matchTokensFromLine(
+          'Wildes Snieboss erscheint',
+          ignoreAllowedIds: true,
+        );
+        expect(lineUnfiltered.map((m) => m.pokemonId), contains(903));
+
+        final cjkUnfiltered = dexMatcher.matchTokensFromLine(
+          'やせいのオオニューラがとびだしてきた',
+          ignoreAllowedIds: true,
+        );
+        expect(cjkUnfiltered.map((m) => m.pokemonId), contains(903));
+      });
+
+      test('LRU cache does not collide between filtered and unfiltered matchTopK queries', () {
+        dexMatcher.setAllowedPokemonIds({25, 215});
+
+        // Prime cache with filtered miss, then verify unfiltered hit
+        expect(dexMatcher.matchTopK('Snieboss', limit: 1, threshold: 0.72), isEmpty);
+        final sizeAfterFiltered = dexMatcher.debugCacheSize;
+        final unfiltered = dexMatcher.matchTopK(
+          'Snieboss',
+          limit: 1,
+          threshold: 0.72,
+          ignoreAllowedIds: true,
+        );
+        expect(unfiltered, hasLength(1));
+        expect(unfiltered.first.pokemonId, 903);
+        expect(dexMatcher.debugCacheSize, greaterThan(sizeAfterFiltered));
+
+        // Subsequent filtered lookup must still return empty (not poisoned by unfiltered entry)
+        expect(dexMatcher.matchTopK('Snieboss', limit: 1, threshold: 0.72), isEmpty);
+
+        // Reverse order: prime with unfiltered hit first, then filtered must still be empty
+        dexMatcher.clearCache();
+        expect(
+          dexMatcher
+              .matchTopK('Snieboss', limit: 1, threshold: 0.72, ignoreAllowedIds: true)
+              .first
+              .pokemonId,
+          903,
+        );
+        expect(dexMatcher.matchTopK('Snieboss', limit: 1, threshold: 0.72), isEmpty);
+      });
     });
   });
 }

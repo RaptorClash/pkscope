@@ -240,5 +240,73 @@ void main() {
         );
       }
     });
+
+    test('resolveAllowedPokemonIdsForTarget delegates cleanly and handles exceptions', () {
+      final unovaDex = _makeDex('unova');
+      final dexEntries = [_makePokemon(494), _makePokemon(554)];
+
+      final resolved = ScannerDexFilterHelper.resolveAllowedPokemonIdsForTarget(
+        mode: ScannerDexFilterMode.targetDexOnly,
+        targetDex: unovaDex,
+        getPokemonListForDex: (dex) {
+          expect(dex, same(unovaDex));
+          return dexEntries;
+        },
+        allPokemon: allPokemon,
+      );
+      expect(resolved, equals({494, 554}));
+
+      // Null targetDex returns null without invoking getPokemonListForDex
+      var called = false;
+      expect(
+        ScannerDexFilterHelper.resolveAllowedPokemonIdsForTarget(
+          mode: ScannerDexFilterMode.targetDexOnly,
+          targetDex: null,
+          getPokemonListForDex: (_) {
+            called = true;
+            return dexEntries;
+          },
+          allPokemon: allPokemon,
+        ),
+        isNull,
+      );
+      expect(called, isFalse);
+
+      // mode.off returns null without invoking getPokemonListForDex
+      expect(
+        ScannerDexFilterHelper.resolveAllowedPokemonIdsForTarget(
+          mode: ScannerDexFilterMode.off,
+          targetDex: unovaDex,
+          getPokemonListForDex: (_) {
+            called = true;
+            return dexEntries;
+          },
+          allPokemon: allPokemon,
+        ),
+        isNull,
+      );
+      expect(called, isFalse);
+
+      // Exception thrown by getPokemonListForDex falls back safely to empty list -> null
+      expect(
+        ScannerDexFilterHelper.resolveAllowedPokemonIdsForTarget(
+          mode: ScannerDexFilterMode.targetDexOnly,
+          targetDex: unovaDex,
+          getPokemonListForDex: (_) => throw StateError('db not ready'),
+          allPokemon: allPokemon,
+        ),
+        isNull,
+      );
+
+      // Exception thrown in upToTargetGeneration still resolves using allPokemon
+      final genResolved = ScannerDexFilterHelper.resolveAllowedPokemonIdsForTarget(
+        mode: ScannerDexFilterMode.upToTargetGeneration,
+        targetDex: unovaDex,
+        getPokemonListForDex: (_) => throw StateError('db not ready'),
+        allPokemon: allPokemon,
+      );
+      expect(genResolved, containsAll([6, 25, 494, 649]));
+      expect(genResolved, isNot(contains(650)));
+    });
   });
 }
