@@ -172,7 +172,14 @@ class PersistentTrackerDock extends StatelessWidget {
                           scrollDirection: Axis.horizontal,
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
-                            children: focusEvents.take(5).map((ev) {
+                            children: focusEvents
+                                .take(5)
+                                .toList()
+                                .asMap()
+                                .entries
+                                .map((entry) {
+                              final idx = entry.key;
+                              final ev = entry.value;
                               final enemyCaught = _isEventCaught(ev);
                               final canQuickCatch = !enemyCaught &&
                                   ev.pokemonId != null &&
@@ -204,11 +211,12 @@ class PersistentTrackerDock extends StatelessWidget {
                                       message: (onOpenPokemonInfo != null &&
                                               ev.pokemonId != null &&
                                               ev.pokemonId! > 0)
-                                          ? t.scanner_open_pokemon_info_tooltip
+                                          ? ScannerPokemonNavigationHelper
+                                              .resolveOpenInfoTooltip(context)
                                           : '',
                                       child: InkWell(
                                         key: Key(
-                                          'btn_dock_open_info_${ev.pokemonId ?? ev.matchedName}',
+                                          'btn_dock_open_info_${idx}_${ev.pokemonId ?? ev.matchedName}',
                                         ),
                                         borderRadius: BorderRadius.circular(6),
                                         onTap: (onOpenPokemonInfo != null &&
@@ -342,7 +350,8 @@ class PersistentTrackerDock extends StatelessWidget {
                                   event != null &&
                                   event.pokemonId != null &&
                                   event.pokemonId! > 0)
-                              ? t.scanner_open_pokemon_info_tooltip
+                              ? ScannerPokemonNavigationHelper
+                                  .resolveOpenInfoTooltip(context)
                               : '',
                           child: InkWell(
                             key: const Key('btn_dock_open_info'),

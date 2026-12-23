@@ -7,6 +7,7 @@ import '../../../services/desktop_tracker/evolution_chain_helper.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_event_presentation.dart';
 import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
+import '../../../services/scanner_core/scanner_pokemon_navigation_helper.dart';
 import '../../../utils/dex_logic_helper.dart';
 import '../controllers/desktop_tracker_dex_controller.dart';
 
@@ -329,11 +330,12 @@ class DesktopTargetFocusCard extends StatelessWidget {
                                     message: (onOpenPokemonInfo != null &&
                                             enemyId != null &&
                                             enemyId > 0)
-                                        ? t.scanner_open_pokemon_info_tooltip
+                                        ? ScannerPokemonNavigationHelper
+                                            .resolveOpenInfoTooltip(context)
                                         : '',
                                     child: InkWell(
                                       key: Key(
-                                        'btn_focus_enemy_info_${enemyId ?? idx}',
+                                        'btn_focus_enemy_info_${idx}_${enemyId ?? 'unknown'}',
                                       ),
                                       borderRadius: BorderRadius.circular(8),
                                       onTap: (onOpenPokemonInfo != null &&
@@ -587,7 +589,8 @@ class DesktopTargetFocusCard extends StatelessWidget {
                                 singleEvent != null &&
                                 id != null &&
                                 id > 0)
-                            ? t.scanner_open_pokemon_info_tooltip
+                            ? ScannerPokemonNavigationHelper
+                                .resolveOpenInfoTooltip(context)
                             : '',
                         child: InkWell(
                           key: const Key('btn_focus_open_info'),

@@ -318,7 +318,7 @@ void main() {
       );
       await tester.pump();
 
-      await tester.tap(find.byKey(const Key('btn_focus_enemy_info_25')));
+      await tester.tap(find.byKey(const Key('btn_focus_enemy_info_1_25')));
       await tester.pump();
       expect(opened, hasLength(1));
       expect(opened.first.pokemonId, 25);
@@ -327,6 +327,80 @@ void main() {
       await tester.pump();
       expect(markCalls, 1);
       expect(opened, hasLength(1));
+    });
+
+    testWidgets('multi encounter with duplicate species uses unique index-qualified keys and preserves form', (tester) async {
+      final opened = <ScannerEvent>[];
+      final ev1 = _makeEvent(
+        pokemonId: 37,
+        matchedName: 'Vulpix',
+        formName: 'normal',
+      );
+      final ev2 = _makeEvent(
+        pokemonId: 37,
+        matchedName: 'Vulpix',
+        formName: 'alola',
+      );
+
+      await tester.pumpWidget(
+        wrap(
+          SingleChildScrollView(
+            child: DesktopTargetFocusCard(
+              latestEvent: ev1,
+              activeFocusEvents: [ev1, ev2],
+              activeEvolutionStatus: null,
+              activeDex: dex,
+              isDark: true,
+              pokemonLookup: (id) => pokemonById[id],
+              onMarkCaught: (_, {required isShiny, required isAlpha}) async {},
+              onMarkEventCaught: (_) async {},
+              onSelectAlternative: ({required pokemonId, required pokemonName}) async {},
+              onOpenPokemonInfo: opened.add,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byKey(const Key('btn_focus_enemy_info_0_37')), findsOneWidget);
+      expect(find.byKey(const Key('btn_focus_enemy_info_1_37')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('btn_focus_enemy_info_0_37')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('btn_focus_enemy_info_1_37')));
+      await tester.pump();
+
+      expect(opened, hasLength(2));
+      expect(opened[0].formName, 'normal');
+      expect(opened[1].formName, 'alola');
+    });
+
+    testWidgets('updates tooltip on runtime locale switch DE <-> EN', (tester) async {
+      final ev = _makeEvent(pokemonId: 25, matchedName: 'Pikachu');
+
+      await tester.pumpWidget(
+        wrap(
+          SingleChildScrollView(
+            child: DesktopTargetFocusCard(
+              latestEvent: ev,
+              activeFocusEvents: [ev],
+              activeEvolutionStatus: null,
+              activeDex: dex,
+              isDark: true,
+              pokemonLookup: (id) => pokemonById[id],
+              onMarkCaught: (_, {required isShiny, required isAlpha}) async {},
+              onSelectAlternative: ({required pokemonId, required pokemonName}) async {},
+              onOpenPokemonInfo: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byTooltip('Pokémon-Infos öffnen'), findsOneWidget);
+
+      await LocaleSettings.setLocale(AppLocale.en);
+      await tester.pump();
+      expect(find.byTooltip('Open Pokémon details'), findsOneWidget);
     });
   });
 
@@ -441,6 +515,90 @@ void main() {
       expect(deleteCalls, 1);
       expect(opened, hasLength(1));
     });
+
+    testWidgets('MobileFocusDexTab shows chevron cue at 320x480 and updates tooltip on runtime locale switch', (tester) async {
+      tester.view.physicalSize = const Size(320, 480);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final ev = _makeEvent(pokemonId: 25, matchedName: 'Pikachu');
+
+      await tester.pumpWidget(
+        wrap(
+          MobileFocusDexTab(
+            activeDex: dex,
+            activeFocusEvents: [ev],
+            latestEvent: ev,
+            evolutionStatus: null,
+            pokemonById: pokemonById,
+            ignoredPokemonIds: const [],
+            isPokemonCaught: (_) => false,
+            onSelectDex: () {},
+            onOpenStarterFilterInfo: () {},
+            onUnignorePokemon: (_) {},
+            onIgnorePokemon: (_, {displayName}) {},
+            onMarkCaught: (_, {isShiny = false, isAlpha = false}) {},
+            onOpenPokemonInfo: (_) {},
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+      expect(find.byTooltip('Pokémon-Infos öffnen'), findsOneWidget);
+
+      await LocaleSettings.setLocale(AppLocale.en);
+      await tester.pump();
+      expect(find.byTooltip('Open Pokémon details'), findsOneWidget);
+
+      // Unknown pokemonId omits chevron cue.
+      final unknownEv = _makeEvent(pokemonId: null, matchedName: 'Unbekannt');
+      await tester.pumpWidget(
+        wrap(
+          MobileFocusDexTab(
+            activeDex: dex,
+            activeFocusEvents: [unknownEv],
+            latestEvent: unknownEv,
+            evolutionStatus: null,
+            pokemonById: pokemonById,
+            ignoredPokemonIds: const [],
+            isPokemonCaught: (_) => false,
+            onSelectDex: () {},
+            onOpenStarterFilterInfo: () {},
+            onUnignorePokemon: (_) {},
+            onIgnorePokemon: (_, {displayName}) {},
+            onMarkCaught: (_, {isShiny = false, isAlpha = false}) {},
+            onOpenPokemonInfo: (_) {},
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byIcon(Icons.chevron_right), findsNothing);
+    });
+
+    testWidgets('MobileFeedDiagnoseTab shows chevron cue only for valid pokemonId', (tester) async {
+      final validEv = _makeEvent(pokemonId: 25, matchedName: 'Pikachu');
+      final unknownEv = _makeEvent(pokemonId: null, matchedName: 'Unbekannt');
+      final cameraSource = MobileCameraSource(ocrDriver: _FakeOcrDriver());
+      addTearDown(cameraSource.dispose);
+
+      await tester.pumpWidget(
+        wrap(
+          MobileFeedDiagnoseTab(
+            events: [validEv, unknownEv],
+            cameraSource: cameraSource,
+            pokemonById: pokemonById,
+            onCorrectEvent: (_) {},
+            onDeleteEvent: (_) {},
+            onMarkCaught: (_, {isShiny = false, isAlpha = false}) {},
+            onOpenPokemonInfo: (_) {},
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+    });
   });
 
   group('PersistentTrackerDock click-to-open info', () {
@@ -507,7 +665,7 @@ void main() {
       );
       await tester.pump();
 
-      await tester.tap(find.byKey(const Key('btn_dock_open_info_25')));
+      await tester.tap(find.byKey(const Key('btn_dock_open_info_1_25')));
       await tester.pump();
       expect(opened, hasLength(1));
       expect(opened.first.pokemonId, 25);
@@ -517,6 +675,81 @@ void main() {
       await tester.pump();
       expect(marked, [25]);
       expect(opened, hasLength(1));
+    });
+
+    testWidgets('multi encounter with duplicate species uses unique index-qualified keys and preserves form', (tester) async {
+      final opened = <ScannerEvent>[];
+      final ev1 = _makeEvent(
+        pokemonId: 37,
+        matchedName: 'Vulpix',
+        formName: 'normal',
+      );
+      final ev2 = _makeEvent(
+        pokemonId: 37,
+        matchedName: 'Vulpix',
+        formName: 'alola',
+      );
+
+      await tester.pumpWidget(
+        wrap(
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: PersistentTrackerDock(
+              latestEvent: ev1,
+              focusEvents: [ev1, ev2],
+              activeDex: dex,
+              isScanningActive: true,
+              pokemonLookup: (id) => pokemonById[id],
+              onOpenHud: () {},
+              onOpenSetup: () {},
+              onTogglePause: () {},
+              onOpenPokemonInfo: opened.add,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byKey(const Key('btn_dock_open_info_0_37')), findsOneWidget);
+      expect(find.byKey(const Key('btn_dock_open_info_1_37')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('btn_dock_open_info_0_37')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('btn_dock_open_info_1_37')));
+      await tester.pump();
+
+      expect(opened, hasLength(2));
+      expect(opened[0].formName, 'normal');
+      expect(opened[1].formName, 'alola');
+    });
+
+    testWidgets('updates tooltip on runtime locale switch DE <-> EN', (tester) async {
+      final ev = _makeEvent(pokemonId: 25, matchedName: 'Pikachu');
+
+      await tester.pumpWidget(
+        wrap(
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: PersistentTrackerDock(
+              latestEvent: ev,
+              focusEvents: [ev],
+              activeDex: dex,
+              isScanningActive: true,
+              pokemonLookup: (id) => pokemonById[id],
+              onOpenHud: () {},
+              onOpenSetup: () {},
+              onTogglePause: () {},
+              onOpenPokemonInfo: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byTooltip('Pokémon-Infos öffnen'), findsOneWidget);
+
+      await LocaleSettings.setLocale(AppLocale.en);
+      await tester.pump();
+      expect(find.byTooltip('Open Pokémon details'), findsOneWidget);
     });
   });
 
@@ -599,6 +832,84 @@ void main() {
 
       expect(find.byKey(const Key('pushed_pokemon_info_route')), findsNothing);
       expect(find.byType(DesktopEventFeedCard), findsOneWidget);
+    });
+
+    testWidgets('rapid double-tap pushes route only once and works again after pop', (tester) async {
+      final mockDexProvider = _MockDexProvider();
+      final mockTutorialProvider = _MockTutorialProvider();
+      final pokemonList = [bulbasaur, pikachu, vulpix];
+
+      when(() => mockDexProvider.allPokemon).thenReturn(pokemonList);
+      when(() => mockDexProvider.specialObtainables).thenReturn(const []);
+      when(() => mockDexProvider.getPokemonListForDex(any())).thenReturn(pokemonList);
+      when(() => mockDexProvider.userDexes).thenReturn([dex]);
+      when(() => mockTutorialProvider.hasSeenFeature(any())).thenReturn(true);
+
+      final ev = _makeEvent(pokemonId: 25, matchedName: 'Pikachu');
+      int pushCount = 0;
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<DexProvider>.value(value: mockDexProvider),
+            ChangeNotifierProvider<TutorialProvider>.value(
+              value: mockTutorialProvider,
+            ),
+          ],
+          child: TranslationProvider(
+            child: MaterialApp(
+              home: Scaffold(
+                body: Builder(
+                  builder: (ctx) => DesktopEventFeedCard(
+                    tutorialKey: GlobalKey(),
+                    events: [ev],
+                    activeDex: dex,
+                    isDark: true,
+                    pokemonLookup: (id) => pokemonById[id],
+                    onClearEvents: () {},
+                    onEditEvent: (_) {},
+                    onMarkCaught: (_, {required isShiny, required isAlpha}) async {},
+                    onOpenPokemonInfo: (event) {
+                      ScannerPokemonNavigationHelper.openPokemonInfo(
+                        ctx,
+                        event: event,
+                        activeDex: dex,
+                        pageBuilder: (_) {
+                          pushCount++;
+                          return const Scaffold(
+                            key: Key('pushed_pokemon_info_route'),
+                            body: Center(child: Text('Mock Info Route')),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Back-to-back taps before transition completes.
+      await tester.tap(find.byKey(const Key('event_tile_info_0')));
+      await tester.tap(find.byKey(const Key('event_tile_info_0')), warnIfMissed: false);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(pushCount, 1);
+      expect(find.byKey(const Key('pushed_pokemon_info_route')), findsOneWidget);
+
+      final navState = tester.state<NavigatorState>(find.byType(Navigator));
+      navState.pop();
+      await tester.pumpAndSettle();
+
+      // Tapping again after pop pushes cleanly.
+      await tester.tap(find.byKey(const Key('event_tile_info_0')));
+      await tester.pumpAndSettle();
+      expect(pushCount, 2);
+      expect(find.byKey(const Key('pushed_pokemon_info_route')), findsOneWidget);
     });
   });
 }

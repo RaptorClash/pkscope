@@ -35,6 +35,19 @@ class ScannerPokemonNavTarget {
 class ScannerPokemonNavigationHelper {
   const ScannerPokemonNavigationHelper._();
 
+  static bool _isPushing = false;
+
+  /// Resolves the localized tooltip label for opening Pokémon details,
+  /// registering a dependency on [Translations] when available so runtime
+  /// locale switches update tooltips immediately.
+  static String resolveOpenInfoTooltip(BuildContext context) {
+    try {
+      return Translations.of(context).scanner_open_pokemon_info_tooltip;
+    } catch (_) {
+      return t.scanner_open_pokemon_info_tooltip;
+    }
+  }
+
   /// Resolves the target entries and starting index for [event] inside
   /// [activeDex], or returns a single-entry fallback if missing from the dex.
   ///
@@ -149,6 +162,10 @@ class ScannerPokemonNavigationHelper {
     UserDex? activeDex,
     Widget Function(ScannerPokemonNavTarget target)? pageBuilder,
   }) async {
+    final currentRoute = ModalRoute.of(context);
+    if (currentRoute != null && !currentRoute.isCurrent) return;
+    if (_isPushing) return;
+
     DexProvider dexProvider;
     try {
       dexProvider = Provider.of<DexProvider>(context, listen: false);
@@ -169,12 +186,19 @@ class ScannerPokemonNavigationHelper {
     );
     if (target == null || !context.mounted) return;
 
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => pageBuilder != null
-            ? pageBuilder(target)
-            : buildPokemonInfoScreen(target),
-      ),
-    );
+    final Future<void> pushFuture;
+    try {
+      _isPushing = true;
+      pushFuture = Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => pageBuilder != null
+              ? pageBuilder(target)
+              : buildPokemonInfoScreen(target),
+        ),
+      );
+    } finally {
+      _isPushing = false;
+    }
+    await pushFuture;
   }
 }

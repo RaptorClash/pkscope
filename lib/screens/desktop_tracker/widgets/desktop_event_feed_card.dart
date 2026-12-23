@@ -6,6 +6,7 @@ import '../../../models/user_dex.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_event_presentation.dart';
 import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
+import '../../../services/scanner_core/scanner_pokemon_navigation_helper.dart';
 import '../controllers/desktop_tracker_dex_controller.dart';
 
 /// Right-column live event feed displaying detected Pokémon catches,
@@ -178,14 +179,6 @@ class DesktopEventFeedCard extends StatelessWidget {
     );
   }
 
-  String _resolveOpenInfoTooltip(BuildContext context) {
-    try {
-      return Translations.of(context).scanner_open_pokemon_info_tooltip;
-    } catch (_) {
-      return t.scanner_open_pokemon_info_tooltip;
-    }
-  }
-
   Widget _buildEventTile(
     BuildContext context,
     ScannerEvent ev,
@@ -193,7 +186,8 @@ class DesktopEventFeedCard extends StatelessWidget {
     bool isCaught,
     Pokemon? pokemon,
   ) {
-    final openInfoTooltip = _resolveOpenInfoTooltip(context);
+    final openInfoTooltip =
+        ScannerPokemonNavigationHelper.resolveOpenInfoTooltip(context);
     final id = ev.pokemonId;
     final isShiny = ev.isShiny;
     final lang = LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en';

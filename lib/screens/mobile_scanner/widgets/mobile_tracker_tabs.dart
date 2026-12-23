@@ -14,6 +14,7 @@ import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_event_presentation.dart';
 import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
 import '../../../services/scanner_core/models/scanner_settings.dart';
+import '../../../services/scanner_core/scanner_pokemon_navigation_helper.dart';
 import '../../../utils/dex_logic_helper.dart';
 
 /// Tab 1: Active target Pokédex, Live-Fokus cards, evolution chain check, and buddy ignore filter.
@@ -316,8 +317,11 @@ class MobileFocusDexTab extends StatelessWidget {
             Material(
               color: Colors.transparent,
               child: Tooltip(
-                message:
-                    canOpenInfo ? t.scanner_open_pokemon_info_tooltip : '',
+                message: canOpenInfo
+                    ? ScannerPokemonNavigationHelper.resolveOpenInfoTooltip(
+                        context,
+                      )
+                    : '',
                 child: InkWell(
                   key: showInstanceBadge
                       ? Key('btn_mobile_focus_info_${ev.instanceIndex ?? 1}')
@@ -391,6 +395,14 @@ class MobileFocusDexTab extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (canOpenInfo) ...[
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.chevron_right,
+                            size: compact ? 16 : 18,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -1542,10 +1554,28 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
                           color: meta.color,
                         ),
                       ),
-                title: Text(
-                  '${ev.isShiny ? '✨ ' : ''}${ev.isAlpha ? '🔥 ' : ''}${ev.matchedName}${formLabel.isNotEmpty ? ' ($formLabel)' : ''}',
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                title: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        '${ev.isShiny ? '✨ ' : ''}${ev.isAlpha ? '🔥 ' : ''}${ev.matchedName}${formLabel.isNotEmpty ? ' ($formLabel)' : ''}',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    if (canOpenInfo) ...[
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.chevron_right,
+                        size: 14,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ],
+                  ],
                 ),
                 subtitle: Text(
                   '${meta.label} · ${ev.rawText}',
