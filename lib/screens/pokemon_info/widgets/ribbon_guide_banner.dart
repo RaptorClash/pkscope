@@ -64,7 +64,9 @@ class RibbonGuideBanner extends StatelessWidget {
         ? tr.ribbon_guide_banner_subtitle_home
         : tr.ribbon_guide_banner_subtitle.replaceAll('{region}', regionLabel);
 
-    final accentColor = Colors.amber.shade700;
+    final accentColor = Theme.of(context).brightness == Brightness.dark
+        ? Colors.amber.shade400
+        : Colors.amber.shade900;
     final borderRadius = BorderRadius.circular(12);
 
     return Material(

@@ -17,8 +17,14 @@ import os
 import re
 import time
 from pathlib import Path
-import openpyxl
-from bs4 import BeautifulSoup
+try:
+    import openpyxl
+except ImportError:
+    openpyxl = None
+try:
+    from bs4 import BeautifulSoup
+except ImportError:
+    BeautifulSoup = None
 from database_constants import *
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -311,58 +317,55 @@ def _normalize_ribbon_i18n_map(raw_map):
     return normalized
 
 
+def parse_ribbons_json(json_path):
+    """Parses a Ribbons.Guide ribbons.json file into normalized SQLite-ready dicts."""
+    with open(json_path, 'r', encoding='utf-8') as f:
+        ribbons_data = json.load(f)
+
+    formatted_ribbons = {}
+    for r_id, r_info in ribbons_data.items():
+        avail = r_info.get('available', [])
+        if not isinstance(avail, list):
+            avail = []
+        names_map = _normalize_ribbon_i18n_map(r_info.get('names'))
+        descs_map = _normalize_ribbon_i18n_map(r_info.get('descs'))
+
+        name_en = names_map.get('en') or r_info.get('name') or r_id.replace('-', ' ').title()
+        name_de = names_map.get('de') or ""
+        desc_en = descs_map.get('en') or r_info.get('description') or ""
+        desc_de = descs_map.get('de') or ""
+
+        if name_en and 'en' not in names_map:
+            names_map['en'] = name_en
+        if name_de and 'de' not in names_map:
+            names_map['de'] = name_de
+        if desc_en and 'en' not in descs_map:
+            descs_map['en'] = desc_en
+        if desc_de and 'de' not in descs_map:
+            descs_map['de'] = desc_de
+
+        formatted_ribbons[r_id] = {
+            "is_mark": 1 if r_info.get('isMark') else 0,
+            "min_gen": r_info.get('gen', r_info.get('generation', 3)),
+            "name_en": name_en,
+            "name_de": name_de,
+            "desc_en": desc_en,
+            "desc_de": desc_de,
+            "names_json": json.dumps(names_map, ensure_ascii=False, sort_keys=True),
+            "descs_json": json.dumps(descs_map, ensure_ascii=False, sort_keys=True),
+            "available_games": ",".join([str(x) for x in avail])
+        }
+    return formatted_ribbons
+
+
 def get_ribbons_from_submodule():
     submodule_json = BASE_DIR / "ribbons_guide" / "data" / "ribbons.json"
-    possible_paths = [
-        str(submodule_json),
-        str(REPO_ROOT / "tool" / "data_pipeline" / "ribbons_guide" / "data" / "ribbons.json")
-    ]
-    json_path = None
-    for p in possible_paths:
-        if os.path.exists(p):
-            json_path = p
-            break
-            
-    if not json_path: return {}
+    if not submodule_json.exists():
+        return {}
     try:
-        with open(json_path, 'r', encoding='utf-8') as f:
-            ribbons_data = json.load(f)
-            
-        formatted_ribbons = {}
-        for r_id, r_info in ribbons_data.items():
-            avail = r_info.get('available', [])
-            if not isinstance(avail, list):
-                avail = []
-            names_map = _normalize_ribbon_i18n_map(r_info.get('names'))
-            descs_map = _normalize_ribbon_i18n_map(r_info.get('descs'))
-
-            name_en = names_map.get('en') or r_info.get('name') or r_id.replace('-', ' ').title()
-            name_de = names_map.get('de') or ""
-            desc_en = descs_map.get('en') or r_info.get('description') or ""
-            desc_de = descs_map.get('de') or ""
-
-            if name_en and 'en' not in names_map:
-                names_map['en'] = name_en
-            if name_de and 'de' not in names_map:
-                names_map['de'] = name_de
-            if desc_en and 'en' not in descs_map:
-                descs_map['en'] = desc_en
-            if desc_de and 'de' not in descs_map:
-                descs_map['de'] = desc_de
-
-            formatted_ribbons[r_id] = {
-                "is_mark": 1 if r_info.get('isMark') else 0,
-                "min_gen": r_info.get('gen', r_info.get('generation', 3)),
-                "name_en": name_en,
-                "name_de": name_de,
-                "desc_en": desc_en,
-                "desc_de": desc_de,
-                "names_json": json.dumps(names_map, ensure_ascii=False, sort_keys=True),
-                "descs_json": json.dumps(descs_map, ensure_ascii=False, sort_keys=True),
-                "available_games": ",".join([str(x) for x in avail])
-            }
-        return formatted_ribbons
+        return parse_ribbons_json(submodule_json)
     except Exception as e:
+        print(f"Warnung: ribbons.json konnte nicht geladen werden: {e}")
         return {}
 
 

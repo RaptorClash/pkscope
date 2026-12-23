@@ -208,5 +208,27 @@ void main() {
       expect(ribbon.getDesc('en'), 'Desc EN');
       expect(ribbon.getDesc('pt'), 'Desc EN');
     });
+
+    test('fromMap trims whitespace and removes empty tokens from available_games', () {
+      final ribbon = Ribbon.fromMap({
+        'id': 'games-cleanup',
+        'name_en': 'Cleanup Ribbon',
+        'name_de': 'Bereinigtes Band',
+        'desc_en': 'Desc',
+        'desc_de': 'Beschr',
+        'available_games': ' ruby , , sapphire , emerald ',
+      });
+      expect(ribbon.availableGames, ['ruby', 'sapphire', 'emerald']);
+
+      final emptyGames = Ribbon.fromMap({
+        'id': 'games-empty',
+        'name_en': 'Empty Ribbon',
+        'name_de': 'Leeres Band',
+        'desc_en': 'Desc',
+        'desc_de': 'Beschr',
+        'available_games': ' ,  , ',
+      });
+      expect(emptyGames.availableGames, isEmpty);
+    });
   });
 }

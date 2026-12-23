@@ -328,6 +328,124 @@ void main() {
       expect(find.text('Partner Mark'), findsOneWidget);
       expect(find.text('A mark for a friendly Pokémon.'), findsOneWidget);
     });
+
+    testWidgets('hides Available Games header when minGen <= 0 and availableGames is empty',
+        (tester) async {
+      final ribbon = Ribbon(
+        id: 'mystery-ribbon',
+        nameEn: 'Mystery Ribbon',
+        nameDe: 'Mysteriöses Band',
+        descEn: 'A rare ribbon.',
+        descDe: 'Ein seltenes Band.',
+        titleDe: '',
+        locationDe: '',
+        imageUrl: 'https://example.com/mystery.png',
+        isMark: 0,
+        minGen: 0,
+        availableGames: const [],
+      );
+
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (ctx) => ElevatedButton(
+                  onPressed: () => RibbonDetailDialog.show(
+                    ctx,
+                    ribbon: ribbon,
+                    lang: 'en',
+                    onLaunchUrl: (_) async {},
+                  ),
+                  child: const Text('OpenMystery'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('OpenMystery'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mystery Ribbon'), findsOneWidget);
+      expect(find.text('Available Games'), findsNothing);
+    });
+
+    testWidgets('uses high-contrast amber accent color in light and dark themes',
+        (tester) async {
+      final ribbon = Ribbon(
+        id: 'contrast-ribbon',
+        nameEn: 'Contrast Ribbon',
+        nameDe: 'Kontrast-Band',
+        descEn: 'A readable ribbon.',
+        descDe: 'Ein gut lesbares Band.',
+        titleDe: '',
+        locationDe: '',
+        imageUrl: 'https://example.com/contrast.png',
+        isMark: 0,
+        minGen: 3,
+        availableGames: const ['ruby'],
+      );
+      const target = RibbonHandbookTarget(
+        slug: 'hoenn',
+        url: 'https://sites.google.com/view/athis-ribbon-handbook/hoenn',
+        regionKey: 'ribbon_region_hoenn',
+      );
+
+      // Light mode
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            theme: ThemeData.light(),
+            home: Scaffold(
+              body: Column(
+                children: [
+                  RibbonGuideBanner(target: target, onLaunchUrl: (_) async {}),
+                  RibbonDetailDialog(
+                    ribbon: ribbon,
+                    lang: 'en',
+                    onLaunchUrl: (_) async {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final lightBannerIcon = tester.widget<Icon>(find.byIcon(Icons.open_in_new));
+      expect(lightBannerIcon.color, Colors.amber.shade900);
+      final lightDialogText = tester.widget<Text>(find.text('Open in Handbook'));
+      expect(lightDialogText.style?.color, Colors.amber.shade900);
+
+      // Dark mode
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            theme: ThemeData.dark(),
+            home: Scaffold(
+              body: Column(
+                children: [
+                  RibbonGuideBanner(target: target, onLaunchUrl: (_) async {}),
+                  RibbonDetailDialog(
+                    ribbon: ribbon,
+                    lang: 'en',
+                    onLaunchUrl: (_) async {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final darkBannerIcon = tester.widget<Icon>(find.byIcon(Icons.open_in_new));
+      expect(darkBannerIcon.color, Colors.amber.shade400);
+      final darkDialogText = tester.widget<Text>(find.text('Open in Handbook'));
+      expect(darkDialogText.style?.color, Colors.amber.shade400);
+    });
   });
 
   group('RibbonsWidget & MarksWidget integration', () {

@@ -28,7 +28,7 @@ REQUIRED_TABLES: dict[str, list[str]] = {
     "pokemon_abilities": ["pokemon_id", "ability_id", "is_hidden"],
     "encounters": ["pokemon_id", "gen", "version", "location_data"],
     "evolutions": ["chain_id", "chain_json"],
-    "ribbons": ["id", "name_en", "name_de", "is_mark"],
+    "ribbons": ["id", "name_en", "name_de", "is_mark", "names_json", "descs_json"],
     "shiny_locks": ["id", "pokemon_id", "form_name", "game_version", "lock_type"],
     "matching_balls": ["unique_id", "normal_balls", "shiny_balls"],
     "abilities": ["id", "name_de", "name_en"],

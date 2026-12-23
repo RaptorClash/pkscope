@@ -99,7 +99,11 @@ class Ribbon {
       imageUrl: map['image_url']?.toString() ?? '',
       isMark: (map['is_mark'] as num?)?.toInt() ?? 0,
       minGen: (map['min_gen'] as num?)?.toInt() ?? 3,
-      availableGames: availableStr.isNotEmpty ? availableStr.split(',') : [],
+      availableGames: availableStr
+          .split(',')
+          .map((g) => g.trim())
+          .where((g) => g.isNotEmpty)
+          .toList(),
       names: names,
       descs: descs,
     );

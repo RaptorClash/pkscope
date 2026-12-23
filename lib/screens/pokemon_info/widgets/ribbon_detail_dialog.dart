@@ -50,6 +50,9 @@ class RibbonDetailDialog extends StatelessWidget {
         .where((g) => g.isNotEmpty)
         .toList();
     final handbookTarget = RibbonHandbookHelper.resolveRibbonTarget(ribbon);
+    final accentColor = Theme.of(context).brightness == Brightness.dark
+        ? Colors.amber.shade400
+        : Colors.amber.shade900;
 
     return AlertDialog(
       title: Row(
@@ -81,54 +84,56 @@ class RibbonDetailDialog extends StatelessWidget {
               ),
               const SizedBox(height: 16),
             ],
-            Text(
-              tr.ribbon_info_available_games,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
-            ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                if (ribbon.minGen > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: colorScheme.primaryContainer.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: colorScheme.primary.withValues(alpha: 0.5),
+            if (ribbon.minGen > 0 || gameCodes.isNotEmpty) ...[
+              Text(
+                tr.ribbon_info_available_games,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  if (ribbon.minGen > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: colorScheme.primaryContainer.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: colorScheme.primary.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Text(
+                        tr.ribbon_info_min_gen.replaceAll(
+                          '{gen}',
+                          ribbon.minGen.toString(),
+                        ),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: colorScheme.primary,
+                        ),
                       ),
                     ),
-                    child: Text(
-                      tr.ribbon_info_min_gen.replaceAll(
-                        '{gen}',
-                        ribbon.minGen.toString(),
+                  for (final code in gameCodes)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+                        ),
                       ),
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                        color: colorScheme.primary,
-                      ),
-                    ),
-                  ),
-                for (final code in gameCodes)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.65),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+                      child: Text(
+                        RibbonHandbookHelper.formatGameCode(code, lang),
+                        style: const TextStyle(fontSize: 11.5),
                       ),
                     ),
-                    child: Text(
-                      RibbonHandbookHelper.formatGameCode(code, lang),
-                      style: const TextStyle(fontSize: 11.5),
-                    ),
-                  ),
-              ],
-            ),
+                ],
+              ),
+            ],
             if (ribbon.titleDe.trim().isNotEmpty) ...[
               const SizedBox(height: 14),
               Text(
@@ -162,11 +167,11 @@ class RibbonDetailDialog extends StatelessWidget {
           icon: Icon(
             Icons.menu_book_rounded,
             size: 16,
-            color: Colors.amber.shade700,
+            color: accentColor,
           ),
           label: Text(
             tr.ribbon_guide_open_handbook,
-            style: TextStyle(color: Colors.amber.shade700),
+            style: TextStyle(color: accentColor),
           ),
         ),
         TextButton(
