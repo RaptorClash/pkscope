@@ -2,10 +2,19 @@ import 'dart:math' as math;
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
+import '../../../i18n/strings.g.dart';
 import '../../../services/camera_ocr/web_ocr_status.dart';
 import '../../../services/mobile_scanner/camera_scan_region.dart';
 import '../../../services/scanner_core/models/scanner_settings.dart';
 import '../../mobile_scanner/widgets/camera_region_overlay.dart';
+
+Translations _resolveTranslations(BuildContext context) {
+  try {
+    return Translations.of(context);
+  } catch (_) {
+    return t;
+  }
+}
 
 /// Widescreen Live Webcam preview card integrated into the right column of
 /// [DesktopTrackerScreen] above the `Live-Ereignisse` event feed when a webcam
@@ -30,6 +39,8 @@ class DesktopWebcamStage extends StatelessWidget {
   final VoidCallback onImportPhoto;
   final VoidCallback? onSwitchCamera;
   final VoidCallback? onRetryCamera;
+  final VoidCallback? onOpenTemplates;
+  final int templateCount;
 
   const DesktopWebcamStage({
     super.key,
@@ -52,6 +63,8 @@ class DesktopWebcamStage extends StatelessWidget {
     this.webOcrStatusListenable,
     this.onSwitchCamera,
     this.onRetryCamera,
+    this.onOpenTemplates,
+    this.templateCount = 0,
   });
 
   double _resolveAspectRatio(CameraController? ctrl) {
@@ -205,6 +218,23 @@ class DesktopWebcamStage extends StatelessWidget {
                 onPressed: onSwitchCamera,
                 icon: const Icon(Icons.cameraswitch_outlined, size: 15),
                 label: const Text('Wechseln', style: TextStyle(fontSize: 12)),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+            if (onOpenTemplates != null)
+              OutlinedButton.icon(
+                key: const Key('btn_webcam_templates'),
+                onPressed: onOpenTemplates,
+                icon: const Icon(Icons.layers_outlined, size: 15),
+                label: Text(
+                  _resolveTranslations(context)
+                      .scanner_tpl_chip_label
+                      .replaceAll('{count}', '$templateCount'),
+                  style: const TextStyle(fontSize: 12),
+                ),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   minimumSize: Size.zero,

@@ -7,6 +7,14 @@ import '../../../services/mobile_scanner/camera_scan_region.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
 
+Translations _resolveTranslations(BuildContext context) {
+  try {
+    return Translations.of(context);
+  } catch (_) {
+    return t;
+  }
+}
+
 /// Horizontal brush selector bar shown when drawing custom scan/focus/multi-instance rectangles.
 class MobileDrawBrushBar extends StatelessWidget {
   final CameraBrushTarget activeBrushTarget;
@@ -15,6 +23,8 @@ class MobileDrawBrushBar extends StatelessWidget {
   final ValueChanged<CameraBrushTarget> onSelectBrushTarget;
   final VoidCallback onAddMultiSlot;
   final ValueChanged<bool> onEditingChanged;
+  final VoidCallback? onOpenTemplates;
+  final int templateCount;
 
   const MobileDrawBrushBar({
     super.key,
@@ -24,6 +34,8 @@ class MobileDrawBrushBar extends StatelessWidget {
     required this.onSelectBrushTarget,
     required this.onAddMultiSlot,
     required this.onEditingChanged,
+    this.onOpenTemplates,
+    this.templateCount = 0,
   });
 
   @override
@@ -40,6 +52,21 @@ class MobileDrawBrushBar extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         child: Row(
           children: [
+            if (onOpenTemplates != null) ...[
+              ActionChip(
+                key: const Key('chip_mobile_templates'),
+                avatar: const Icon(Icons.layers_outlined, size: 14),
+                label: Text(
+                  _resolveTranslations(context)
+                      .scanner_tpl_chip_label
+                      .replaceAll('{count}', '$templateCount'),
+                  style: const TextStyle(fontSize: 10),
+                ),
+                visualDensity: VisualDensity.compact,
+                onPressed: onOpenTemplates,
+              ),
+              const SizedBox(width: 4),
+            ],
             ChoiceChip(
               label: const Text('Zone A', style: TextStyle(fontSize: 10)),
               selected: activeBrushTarget == CameraBrushTarget.zoneA(),

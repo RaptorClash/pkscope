@@ -104,6 +104,17 @@ class DatabaseMigrator {
           deleted_at INTEGER DEFAULT 0
         )
       ''');
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS scanner_templates (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          kind TEXT NOT NULL,
+          payload_json TEXT NOT NULL,
+          created_at INTEGER DEFAULT 0,
+          updated_at INTEGER DEFAULT 0,
+          deleted_at INTEGER DEFAULT 0
+        )
+      ''');
     } catch (e) {
       onError?.call('Database table creation failed: $e');
     }
@@ -186,6 +197,7 @@ class DatabaseMigrator {
     await _createIndexIfTableExists(db, 'shiny_hunts', 'idx_shiny_hunts_target_dex', 'target_dex_id');
     await _createIndexIfTableExists(db, 'user_dexes', 'idx_user_dexes_deleted_updated', 'deleted_at, updated_at DESC');
     await _createIndexIfTableExists(db, 'folders', 'idx_folders_deleted_updated', 'deleted_at, updated_at DESC');
+    await _createIndexIfTableExists(db, 'scanner_templates', 'idx_scanner_templates_kind_deleted', 'kind, deleted_at, updated_at');
   }
 
   /// Ensures composite and lookup indexes are created on large static app database tables.
@@ -399,6 +411,24 @@ class DatabaseMigrator {
         _log("Datenbank erfolgreich auf Version 13 (Glitch Pokemon) migriert!");
       } catch (e) {
         _log("Migrations-Fehler V13: $e");
+      }
+    }
+    if (oldVersion < 14) {
+      try {
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS scanner_templates (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            payload_json TEXT NOT NULL,
+            created_at INTEGER DEFAULT 0,
+            updated_at INTEGER DEFAULT 0,
+            deleted_at INTEGER DEFAULT 0
+          )
+        ''');
+        _log("Datenbank erfolgreich auf Version 14 (OCR-Scanner Templates) migriert!");
+      } catch (e) {
+        _log("Migrations-Fehler V14: $e");
       }
     }
   }

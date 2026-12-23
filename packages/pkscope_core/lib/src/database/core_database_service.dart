@@ -6,6 +6,7 @@ import 'package:universal_io/io.dart';
 import '../dao/cloud_sync_dao.dart';
 import '../dao/database_migrator.dart';
 import '../dao/pokemon_dao.dart';
+import '../dao/scanner_template_dao.dart';
 import '../dao/shiny_hunt_dao.dart';
 import '../dao/user_dex_dao.dart';
 import '../identity/app_identity.dart';
@@ -35,6 +36,7 @@ class CoreDatabaseService {
   late final PokemonDao pokemonDao;
   late final UserDexDao userDexDao;
   late final ShinyHuntDao shinyHuntDao;
+  late final ScannerTemplateDao scannerTemplateDao;
   late final CloudSyncDao cloudSyncDao;
 
   CoreDatabaseService({
@@ -48,6 +50,7 @@ class CoreDatabaseService {
     pokemonDao = PokemonDao(() => appDatabase, onLog: onLog);
     userDexDao = UserDexDao(() => userDatabase);
     shinyHuntDao = ShinyHuntDao(() => userDatabase);
+    scannerTemplateDao = ScannerTemplateDao(() => userDatabase);
     cloudSyncDao = CloudSyncDao(() => userDatabase);
   }
 
@@ -133,7 +136,7 @@ class CoreDatabaseService {
     _userDatabase = await _factory.openDatabase(
       userDatabasePath,
       options: OpenDatabaseOptions(
-        version: 13,
+        version: 14,
         onCreate: DatabaseMigrator.createUserDataTables,
         onUpgrade: DatabaseMigrator.upgradeUserDataTables,
         onDowngrade: DatabaseMigrator.downgradeUserDataTables,

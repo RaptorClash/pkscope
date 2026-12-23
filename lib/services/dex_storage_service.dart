@@ -50,11 +50,18 @@ class DexStorageService {
       } catch (_) {
         shinyHunts = [];
       }
+      List<Map<String, dynamic>> scannerTemplates = [];
+      try {
+        scannerTemplates = await provider.db.getScannerTemplates();
+      } catch (_) {
+        scannerTemplates = [];
+      }
       final Map<String, dynamic> exportData = {
         'dexes': dexes.map((d) => d.toJson()).toList(),
         'folders': provider.folders.map((f) => f.toJson()).toList(),
         'structure': provider.structure,
         'shiny_hunts': shinyHunts.map((h) => h.toMap()).toList(),
+        if (scannerTemplates.isNotEmpty) 'scanner_templates': scannerTemplates,
       };
 
       final String jsonString = await compute(_encodeJsonTask, exportData);
@@ -91,12 +98,19 @@ class DexStorageService {
     } catch (_) {
       shinyHunts = [];
     }
+    List<Map<String, dynamic>> scannerTemplates = [];
+    try {
+      scannerTemplates = await db.getScannerTemplates();
+    } catch (_) {
+      scannerTemplates = [];
+    }
 
     final Map<String, dynamic> exportData = {
       'dexes': dexes.map((d) => d.toJson()).toList(),
       'folders': folders.map((f) => f.toJson()).toList(),
       'structure': structure,
       'shiny_hunts': shinyHunts.map((h) => h.toMap()).toList(),
+      if (scannerTemplates.isNotEmpty) 'scanner_templates': scannerTemplates,
     };
 
     final String jsonString = await compute(_encodeJsonTask, exportData);

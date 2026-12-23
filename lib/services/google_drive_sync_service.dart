@@ -372,6 +372,7 @@ class GoogleDriveSyncService {
       case 'user_dexes':
       case 'folders':
       case 'shiny_hunts':
+      case 'scanner_templates':
         return ['id'];
       case 'folder_structure':
         return ['parent_id', 'child_id'];

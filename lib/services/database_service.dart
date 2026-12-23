@@ -10,6 +10,7 @@ import 'package:pkscope_core/pkscope_core.dart'
         DatabaseUpdateService,
         DbUpdatePrefs,
         PokemonDao,
+        ScannerTemplateDao,
         ShinyHuntDao,
         UserDexDao;
 import 'package:sqflite/sqflite.dart';
@@ -82,6 +83,9 @@ class DatabaseService {
   /// DAO for Shiny Hunt tracking.
   late final ShinyHuntDao shinyHuntDao;
 
+  /// DAO for OCR-Scanner Templates.
+  late final ScannerTemplateDao scannerTemplateDao;
+
   /// DAO for Cloud Sync export and transactional merge.
   late final CloudSyncDao cloudSyncDao;
 
@@ -91,6 +95,7 @@ class DatabaseService {
     pokemonDao = PokemonDao(() => appDatabase, onLog: (msg) => debugPrint(msg));
     userDexDao = UserDexDao(() => userDatabase);
     shinyHuntDao = ShinyHuntDao(() => userDatabase);
+    scannerTemplateDao = ScannerTemplateDao(() => userDatabase);
     cloudSyncDao = CloudSyncDao(() => userDatabase);
   }
 
@@ -521,7 +526,7 @@ class DatabaseService {
     return await factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 13,
+        version: 14,
         onCreate: DatabaseMigrator.createUserDataTables,
         onUpgrade: DatabaseMigrator.upgradeUserDataTables,
         onDowngrade: DatabaseMigrator.downgradeUserDataTables,
@@ -703,6 +708,23 @@ class DatabaseService {
 
   Future<void> deleteShinyHunt(String id, {bool softDelete = true}) =>
       shinyHuntDao.deleteShinyHunt(id, softDelete: softDelete);
+
+  // --- ScannerTemplateDao Forwarders ---
+
+  Future<List<Map<String, dynamic>>> getScannerTemplates({
+    String? kind,
+    bool includeDeleted = false,
+  }) =>
+      scannerTemplateDao.getTemplates(
+        kind: kind,
+        includeDeleted: includeDeleted,
+      );
+
+  Future<void> upsertScannerTemplate(Map<String, dynamic> row) =>
+      scannerTemplateDao.upsertTemplate(row);
+
+  Future<void> softDeleteScannerTemplate(String id, {int? timestampMs}) =>
+      scannerTemplateDao.softDeleteTemplate(id, timestampMs: timestampMs);
 
   /// Flushes WAL pages into `user_data.sqlite` before a raw file backup
   /// without closing an active database handle.
