@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pkscope/i18n/strings.g.dart';
 import 'package:pkscope/screens/desktop_tracker/widgets/desktop_webcam_stage.dart';
+import 'package:pkscope/screens/mobile_scanner/widgets/mobile_scanner_bottom_panel.dart';
 import 'package:pkscope/screens/scanner_templates/scanner_template_dialogs.dart';
 import 'package:pkscope/services/desktop_tracker/screen_region.dart';
 import 'package:pkscope/services/mobile_scanner/camera_scan_region.dart';
@@ -14,6 +15,28 @@ Widget _wrapTestApp(Widget child) {
       home: Scaffold(body: child),
     ),
   );
+}
+
+class _StaticBrushBarHost extends StatelessWidget {
+  const _StaticBrushBarHost();
+
+  @override
+  Widget build(BuildContext context) {
+    return MobileDrawBrushBar(
+      activeBrushTarget: CameraBrushTarget.zoneA(),
+      multiSlotIds: const [],
+      isEditingRegions: true,
+      onSelectBrushTarget: _noopBrushTarget,
+      onAddMultiSlot: _noop,
+      onEditingChanged: _noopBool,
+      onOpenTemplates: _noop,
+      templateCount: 2,
+    );
+  }
+
+  static void _noop() {}
+  static void _noopBool(bool _) {}
+  static void _noopBrushTarget(CameraBrushTarget _) {}
 }
 
 void main() {
@@ -465,6 +488,25 @@ void main() {
         find.text(t.scanner_tpl_chip_label.replaceAll('{count}', '0')),
         findsOneWidget,
       );
+    });
+
+    testWidgets('MobileDrawBrushBar template chip updates dynamically on locale switch EN <-> ES', (tester) async {
+      await tester.pumpWidget(
+        _wrapTestApp(const _StaticBrushBarHost()),
+      );
+      await tester.pumpAndSettle();
+
+      final enLabel = AppLocale.en.translations.scanner_tpl_chip_label
+          .replaceAll('{count}', '2');
+      final esLabel = AppLocale.es.translations.scanner_tpl_chip_label
+          .replaceAll('{count}', '2');
+      expect(esLabel, isNot(equals(enLabel)));
+      expect(find.text(enLabel), findsOneWidget);
+
+      LocaleSettings.setLocaleSync(AppLocale.es);
+      await tester.pumpAndSettle();
+
+      expect(find.text(esLabel), findsOneWidget);
     });
   });
 }

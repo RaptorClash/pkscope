@@ -44,6 +44,14 @@ import 'widgets/mobile_scanner_bottom_panel.dart';
 import 'widgets/mobile_scanner_dialogs.dart';
 import 'widgets/mobile_tracker_tabs.dart';
 
+Translations _resolveTranslations(BuildContext context) {
+  try {
+    return Translations.of(context);
+  } catch (_) {
+    return t;
+  }
+}
+
 /// Feature-complete Mobile Camera Tracker screen supporting Auto full-frame OCR,
 /// freely drawn/resizable rectangle zones, Fullscreen/Split-Screen/PiP modes,
 /// hardware camera controls, photo import, and direct Pokédex/evolution tracking.
@@ -1282,7 +1290,8 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
                       color: colors.onSurface,
                       size: 20,
                     ),
-                    tooltip: t.scanner_tpl_manage_tooltip,
+                    tooltip: _resolveTranslations(context)
+                        .scanner_tpl_manage_tooltip,
                     visualDensity: VisualDensity.compact,
                     onPressed: () => unawaited(_openTemplatesBottomSheet()),
                   ),

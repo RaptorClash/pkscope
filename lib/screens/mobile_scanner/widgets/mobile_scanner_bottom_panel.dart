@@ -7,6 +7,14 @@ import '../../../services/mobile_scanner/camera_scan_region.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
 
+Translations _resolveTranslations(BuildContext context) {
+  try {
+    return Translations.of(context);
+  } catch (_) {
+    return t;
+  }
+}
+
 /// Horizontal brush selector bar shown when drawing custom scan/focus/multi-instance rectangles.
 class MobileDrawBrushBar extends StatelessWidget {
   final CameraBrushTarget activeBrushTarget;
@@ -49,7 +57,9 @@ class MobileDrawBrushBar extends StatelessWidget {
                 key: const Key('chip_mobile_templates'),
                 avatar: const Icon(Icons.layers_outlined, size: 14),
                 label: Text(
-                  t.scanner_tpl_chip_label.replaceAll('{count}', '$templateCount'),
+                  _resolveTranslations(context)
+                      .scanner_tpl_chip_label
+                      .replaceAll('{count}', '$templateCount'),
                   style: const TextStyle(fontSize: 10),
                 ),
                 visualDensity: VisualDensity.compact,

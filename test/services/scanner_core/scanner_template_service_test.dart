@@ -135,4 +135,24 @@ void main() {
       isEmpty,
     );
   });
+
+  test('importTemplatesFromFile catches read/decoding errors and returns 0', () async {
+    final failingService = ScannerTemplateService(
+      dao: dao,
+      onMutated: () => syncCallCount++,
+      pickFileJsonOverride: () async =>
+          throw const FormatException('Invalid UTF-8'),
+    );
+
+    final result = await failingService.importTemplatesFromFile();
+    expect(result, 0);
+    expect(syncCallCount, 0);
+
+    final cancelledService = ScannerTemplateService(
+      dao: dao,
+      onMutated: () => syncCallCount++,
+      pickFileJsonOverride: () async => null,
+    );
+    expect(await cancelledService.importTemplatesFromFile(), isNull);
+  });
 }

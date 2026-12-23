@@ -1370,6 +1370,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       if (!mounted) return;
       if (result != null) {
         setState(() {
+          if (!_isApplyingTemplate && _activeDesktopTemplateId != null) {
+            _isDesktopTemplateDirty = true;
+          }
           _focusSnippetPreviewBytes = result.previewBytes;
           _activeWindowSource.setLiveFocusScreenRegion(result.region);
           _isScanningActive = true;
@@ -3085,6 +3088,10 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                   }
                   if (_isSnippingForFocusZone) {
                     setState(() {
+                      if (!_isApplyingTemplate &&
+                          _activeDesktopTemplateId != null) {
+                        _isDesktopTemplateDirty = true;
+                      }
                       _isSnippingForFocusZone = false;
                       _isSnippingMode = false;
                       _focusSnippetPreviewBytes = null;

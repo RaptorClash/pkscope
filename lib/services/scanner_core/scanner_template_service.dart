@@ -278,16 +278,20 @@ class ScannerTemplateService {
   /// Returns the count of imported/updated templates, or `null` if cancelled.
   Future<int?> importTemplatesFromFile() async {
     String? rawJson;
-    if (pickFileJsonOverride != null) {
-      rawJson = await pickFileJsonOverride!();
-    } else {
-      final file = await openFile(
-        acceptedTypeGroups: const [
-          XTypeGroup(label: 'JSON', extensions: ['json']),
-        ],
-      );
-      if (file == null) return null;
-      rawJson = await file.readAsString();
+    try {
+      if (pickFileJsonOverride != null) {
+        rawJson = await pickFileJsonOverride!();
+      } else {
+        final file = await openFile(
+          acceptedTypeGroups: const [
+            XTypeGroup(label: 'JSON', extensions: ['json']),
+          ],
+        );
+        if (file == null) return null;
+        rawJson = await file.readAsString();
+      }
+    } catch (_) {
+      return 0;
     }
     if (rawJson == null) return null;
     final parsed = parseTemplatesFromJson(rawJson);
