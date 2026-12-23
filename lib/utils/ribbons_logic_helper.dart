@@ -101,14 +101,21 @@ class RibbonLogicHelper {
       case 'emerald':
       case 'firered':
       case 'leafgreen':
+      case 'fr':
+      case 'lg':
+      case 'fr-switch':
+      case 'lg-switch':
       case 'colosseum':
       case 'xd':
+      case 'xd-nso':
         return 3;
       case 'diamond':
       case 'pearl':
       case 'platinum':
       case 'heartgold':
       case 'soulsilver':
+      case 'hg':
+      case 'ss':
         return 4;
       case 'x':
       case 'y':

@@ -7,8 +7,11 @@ import '../../../providers/dex_provider.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../services/database_service.dart';
 import '../../../utils/dex_logic_helper.dart';
+import '../../../utils/ribbon_handbook_helper.dart';
 import '../../../utils/ribbons_logic_helper.dart';
 import '../../../widgets/universal_poke_image.dart';
+import 'ribbon_detail_dialog.dart';
+import 'ribbon_guide_banner.dart';
 
 class RibbonsWidget extends StatefulWidget {
   final DexDisplayEntry entry;
@@ -73,61 +76,7 @@ class _RibbonsWidgetState extends State<RibbonsWidget> {
   }
 
   void _showRibbonInfo(BuildContext context, Ribbon ribbon, String lang) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            UniversalPokeImage(
-              imageUrl: ribbon.imageUrl,
-              width: 40,
-              height: 40,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                ribbon.getName(lang),
-                style: const TextStyle(fontSize: 16),
-              ),
-            ),
-          ],
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                ribbon.getDesc(lang),
-                style: const TextStyle(fontStyle: FontStyle.italic),
-              ),
-              const SizedBox(height: 16),
-              if (ribbon.titleDe.isNotEmpty) ...[
-                Text(
-                  t.title,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                Text(ribbon.titleDe),
-                const SizedBox(height: 12),
-              ],
-              if (ribbon.locationDe.isNotEmpty) ...[
-                Text(
-                  t.location,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                Text(ribbon.locationDe),
-              ],
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(t.close),
-          ),
-        ],
-      ),
-    );
+    RibbonDetailDialog.show(context, ribbon: ribbon, lang: lang);
   }
 
   @override
@@ -147,11 +96,16 @@ class _RibbonsWidgetState extends State<RibbonsWidget> {
     );
     List<String> earnedRibbons =
         liveDex.caughtRibbons[widget.entry.uniqueId] ?? [];
-    final lang = LocaleSettings.currentLocale.languageCode;
+    final lang = LocaleSettings.currentLocale.languageTag;
 
     int earnedCount = _ribbons!
         .where((r) => earnedRibbons.contains(r.id))
         .length;
+
+    final handbookTarget = RibbonHandbookHelper.resolveHandbookTarget(
+      dexRegion: liveDex.region,
+      validItems: _ribbons!,
+    );
 
     final filteredRibbons = _ribbons!
         .where(
@@ -197,7 +151,11 @@ class _RibbonsWidgetState extends State<RibbonsWidget> {
         ),
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: RibbonGuideBanner(target: handbookTarget),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: TextField(
               decoration: InputDecoration(
                 labelText: t.search,

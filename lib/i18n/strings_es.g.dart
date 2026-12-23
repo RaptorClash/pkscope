@@ -2751,6 +2751,23 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_tpl_exported_toast => 'Plantillas exportadas.';
 	@override String get scanner_tpl_imported_toast => '{count} Plantilla(s) importada(s).';
 	@override String get scanner_tpl_import_empty => 'No se encontraron plantillas válidas en el archivo seleccionado.';
+	@override String get ribbon_guide_banner_title => 'Guía de Ribbon Master';
+	@override String get ribbon_guide_banner_subtitle => 'Athi\'s Ribbon Handbook · Inicio: {region}';
+	@override String get ribbon_guide_banner_subtitle_home => 'Athi\'s Ribbon Handbook (Guía paso a paso)';
+	@override String get ribbon_guide_open_handbook => 'Abrir en el Handbook';
+	@override String get ribbon_info_available_games => 'Juegos disponibles';
+	@override String get ribbon_info_min_gen => 'Desde Gen {gen}';
+	@override String get ribbon_region_orre => 'Aura';
+	@override String get ribbon_region_hoenn => 'Hoenn (Gen 3)';
+	@override String get ribbon_region_hoenn_remake => 'Remake de Hoenn (RΩ/Zα)';
+	@override String get ribbon_region_sinnoh => 'Sinnoh (Gen 4)';
+	@override String get ribbon_region_sinnoh_remake => 'Remake de Sinnoh (DB/PR)';
+	@override String get ribbon_region_johto_remake => 'Remake de Johto (OC/PA)';
+	@override String get ribbon_region_kalos => 'Kalos';
+	@override String get ribbon_region_alola => 'Alola';
+	@override String get ribbon_region_galar => 'Galar';
+	@override String get ribbon_region_hisui => 'Hisui';
+	@override String get ribbon_region_paldea => 'Paldea';
 }
 
 // Path: cli_api
@@ -5543,6 +5560,23 @@ extension on TranslationsEs {
 			'scanner_tpl_exported_toast' => 'Plantillas exportadas.',
 			'scanner_tpl_imported_toast' => '{count} Plantilla(s) importada(s).',
 			'scanner_tpl_import_empty' => 'No se encontraron plantillas válidas en el archivo seleccionado.',
+			'ribbon_guide_banner_title' => 'Guía de Ribbon Master',
+			'ribbon_guide_banner_subtitle' => 'Athi\'s Ribbon Handbook · Inicio: {region}',
+			'ribbon_guide_banner_subtitle_home' => 'Athi\'s Ribbon Handbook (Guía paso a paso)',
+			'ribbon_guide_open_handbook' => 'Abrir en el Handbook',
+			'ribbon_info_available_games' => 'Juegos disponibles',
+			'ribbon_info_min_gen' => 'Desde Gen {gen}',
+			'ribbon_region_orre' => 'Aura',
+			'ribbon_region_hoenn' => 'Hoenn (Gen 3)',
+			'ribbon_region_hoenn_remake' => 'Remake de Hoenn (RΩ/Zα)',
+			'ribbon_region_sinnoh' => 'Sinnoh (Gen 4)',
+			'ribbon_region_sinnoh_remake' => 'Remake de Sinnoh (DB/PR)',
+			'ribbon_region_johto_remake' => 'Remake de Johto (OC/PA)',
+			'ribbon_region_kalos' => 'Kalos',
+			'ribbon_region_alola' => 'Alola',
+			'ribbon_region_galar' => 'Galar',
+			'ribbon_region_hisui' => 'Hisui',
+			'ribbon_region_paldea' => 'Paldea',
 			_ => null,
 		};
 	}

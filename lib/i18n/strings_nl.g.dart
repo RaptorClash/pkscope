@@ -2751,6 +2751,23 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_tpl_exported_toast => 'Sjablonen geëxporteerd.';
 	@override String get scanner_tpl_imported_toast => '{count} sjabloon(s) geïmporteerd.';
 	@override String get scanner_tpl_import_empty => 'Geen geldige sjablonen gevonden in het geselecteerde bestand.';
+	@override String get ribbon_guide_banner_title => 'Ribbon Master-gids';
+	@override String get ribbon_guide_banner_subtitle => 'Athi\'s Ribbon Handbook · Start: {region}';
+	@override String get ribbon_guide_banner_subtitle_home => 'Athi\'s Ribbon Handbook (Stap-voor-stapgids)';
+	@override String get ribbon_guide_open_handbook => 'Openen in Handbook';
+	@override String get ribbon_info_available_games => 'Beschikbare spellen';
+	@override String get ribbon_info_min_gen => 'Vanaf Gen {gen}';
+	@override String get ribbon_region_orre => 'Orre';
+	@override String get ribbon_region_hoenn => 'Hoenn (Gen 3)';
+	@override String get ribbon_region_hoenn_remake => 'Hoenn-remake (OR/AS)';
+	@override String get ribbon_region_sinnoh => 'Sinnoh (Gen 4)';
+	@override String get ribbon_region_sinnoh_remake => 'Sinnoh-remake (BD/SP)';
+	@override String get ribbon_region_johto_remake => 'Johto-remake (HG/SS)';
+	@override String get ribbon_region_kalos => 'Kalos';
+	@override String get ribbon_region_alola => 'Alola';
+	@override String get ribbon_region_galar => 'Galar';
+	@override String get ribbon_region_hisui => 'Hisui';
+	@override String get ribbon_region_paldea => 'Paldea';
 }
 
 // Path: cli_api
@@ -5543,6 +5560,23 @@ extension on TranslationsNl {
 			'scanner_tpl_exported_toast' => 'Sjablonen geëxporteerd.',
 			'scanner_tpl_imported_toast' => '{count} sjabloon(s) geïmporteerd.',
 			'scanner_tpl_import_empty' => 'Geen geldige sjablonen gevonden in het geselecteerde bestand.',
+			'ribbon_guide_banner_title' => 'Ribbon Master-gids',
+			'ribbon_guide_banner_subtitle' => 'Athi\'s Ribbon Handbook · Start: {region}',
+			'ribbon_guide_banner_subtitle_home' => 'Athi\'s Ribbon Handbook (Stap-voor-stapgids)',
+			'ribbon_guide_open_handbook' => 'Openen in Handbook',
+			'ribbon_info_available_games' => 'Beschikbare spellen',
+			'ribbon_info_min_gen' => 'Vanaf Gen {gen}',
+			'ribbon_region_orre' => 'Orre',
+			'ribbon_region_hoenn' => 'Hoenn (Gen 3)',
+			'ribbon_region_hoenn_remake' => 'Hoenn-remake (OR/AS)',
+			'ribbon_region_sinnoh' => 'Sinnoh (Gen 4)',
+			'ribbon_region_sinnoh_remake' => 'Sinnoh-remake (BD/SP)',
+			'ribbon_region_johto_remake' => 'Johto-remake (HG/SS)',
+			'ribbon_region_kalos' => 'Kalos',
+			'ribbon_region_alola' => 'Alola',
+			'ribbon_region_galar' => 'Galar',
+			'ribbon_region_hisui' => 'Hisui',
+			'ribbon_region_paldea' => 'Paldea',
 			_ => null,
 		};
 	}

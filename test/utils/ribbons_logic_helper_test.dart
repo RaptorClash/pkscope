@@ -273,5 +273,15 @@ void main() {
       );
       expect(resultSwSh, contains(rareMark));
     });
+
+    test('getGameGeneration handles short SQLite game codes for Gen 3 and Gen 4', () {
+      expect(RibbonLogicHelper.getGameGeneration('fr'), 3);
+      expect(RibbonLogicHelper.getGameGeneration('lg'), 3);
+      expect(RibbonLogicHelper.getGameGeneration('fr-switch'), 3);
+      expect(RibbonLogicHelper.getGameGeneration('lg-switch'), 3);
+      expect(RibbonLogicHelper.getGameGeneration('xd-nso'), 3);
+      expect(RibbonLogicHelper.getGameGeneration('hg'), 4);
+      expect(RibbonLogicHelper.getGameGeneration('ss'), 4);
+    });
   });
 }

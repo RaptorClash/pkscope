@@ -2751,6 +2751,23 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_tpl_exported_toast => 'テンプレートがエクスポートされました。';
 	@override String get scanner_tpl_imported_toast => '{count} テンプレートがインポートされました。';
 	@override String get scanner_tpl_import_empty => '選択したファイルに有効なテンプレートが見つかりませんでした。';
+	@override String get ribbon_guide_banner_title => 'リボンマスターガイド';
+	@override String get ribbon_guide_banner_subtitle => 'Athi\'s Ribbon Handbook · 開始: {region}';
+	@override String get ribbon_guide_banner_subtitle_home => 'Athi\'s Ribbon Handbook（ステップ別ガイド）';
+	@override String get ribbon_guide_open_handbook => 'Handbookで開く';
+	@override String get ribbon_info_available_games => '入手できるソフト';
+	@override String get ribbon_info_min_gen => '第{gen}世代から';
+	@override String get ribbon_region_orre => 'オーレ地方';
+	@override String get ribbon_region_hoenn => 'ホウエン（第3世代）';
+	@override String get ribbon_region_hoenn_remake => 'ホウエンリメイク（OR/AS）';
+	@override String get ribbon_region_sinnoh => 'シンオウ（第4世代）';
+	@override String get ribbon_region_sinnoh_remake => 'シンオウリメイク（BD/SP）';
+	@override String get ribbon_region_johto_remake => 'ジョウトリメイク（HG/SS）';
+	@override String get ribbon_region_kalos => 'カロス';
+	@override String get ribbon_region_alola => 'アローラ';
+	@override String get ribbon_region_galar => 'ガラル';
+	@override String get ribbon_region_hisui => 'ヒスイ';
+	@override String get ribbon_region_paldea => 'パルデア';
 }
 
 // Path: cli_api
@@ -5543,6 +5560,23 @@ extension on TranslationsJa {
 			'scanner_tpl_exported_toast' => 'テンプレートがエクスポートされました。',
 			'scanner_tpl_imported_toast' => '{count} テンプレートがインポートされました。',
 			'scanner_tpl_import_empty' => '選択したファイルに有効なテンプレートが見つかりませんでした。',
+			'ribbon_guide_banner_title' => 'リボンマスターガイド',
+			'ribbon_guide_banner_subtitle' => 'Athi\'s Ribbon Handbook · 開始: {region}',
+			'ribbon_guide_banner_subtitle_home' => 'Athi\'s Ribbon Handbook（ステップ別ガイド）',
+			'ribbon_guide_open_handbook' => 'Handbookで開く',
+			'ribbon_info_available_games' => '入手できるソフト',
+			'ribbon_info_min_gen' => '第{gen}世代から',
+			'ribbon_region_orre' => 'オーレ地方',
+			'ribbon_region_hoenn' => 'ホウエン（第3世代）',
+			'ribbon_region_hoenn_remake' => 'ホウエンリメイク（OR/AS）',
+			'ribbon_region_sinnoh' => 'シンオウ（第4世代）',
+			'ribbon_region_sinnoh_remake' => 'シンオウリメイク（BD/SP）',
+			'ribbon_region_johto_remake' => 'ジョウトリメイク（HG/SS）',
+			'ribbon_region_kalos' => 'カロス',
+			'ribbon_region_alola' => 'アローラ',
+			'ribbon_region_galar' => 'ガラル',
+			'ribbon_region_hisui' => 'ヒスイ',
+			'ribbon_region_paldea' => 'パルデア',
 			_ => null,
 		};
 	}

@@ -2751,6 +2751,23 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_tpl_exported_toast => 'Шаблоны экспортированы.';
 	@override String get scanner_tpl_imported_toast => '{count} шаблон(ы) импортирован(ы).';
 	@override String get scanner_tpl_import_empty => 'В выбранном файле не найдено действительных шаблонов.';
+	@override String get ribbon_guide_banner_title => 'Руководство по Ribbon Master';
+	@override String get ribbon_guide_banner_subtitle => 'Athi\'s Ribbon Handbook · Старт: {region}';
+	@override String get ribbon_guide_banner_subtitle_home => 'Athi\'s Ribbon Handbook (Пошаговое руководство)';
+	@override String get ribbon_guide_open_handbook => 'Открыть в Handbook';
+	@override String get ribbon_info_available_games => 'Доступные игры';
+	@override String get ribbon_info_min_gen => 'С Gen {gen}';
+	@override String get ribbon_region_orre => 'Орре';
+	@override String get ribbon_region_hoenn => 'Хоэнн (Gen 3)';
+	@override String get ribbon_region_hoenn_remake => 'Ремейк Хоэнна (OR/AS)';
+	@override String get ribbon_region_sinnoh => 'Синно (Gen 4)';
+	@override String get ribbon_region_sinnoh_remake => 'Ремейк Синно (BD/SP)';
+	@override String get ribbon_region_johto_remake => 'Ремейк Джото (HG/SS)';
+	@override String get ribbon_region_kalos => 'Калос';
+	@override String get ribbon_region_alola => 'Алола';
+	@override String get ribbon_region_galar => 'Галар';
+	@override String get ribbon_region_hisui => 'Хисуи';
+	@override String get ribbon_region_paldea => 'Палдея';
 }
 
 // Path: cli_api
@@ -5543,6 +5560,23 @@ extension on TranslationsRu {
 			'scanner_tpl_exported_toast' => 'Шаблоны экспортированы.',
 			'scanner_tpl_imported_toast' => '{count} шаблон(ы) импортирован(ы).',
 			'scanner_tpl_import_empty' => 'В выбранном файле не найдено действительных шаблонов.',
+			'ribbon_guide_banner_title' => 'Руководство по Ribbon Master',
+			'ribbon_guide_banner_subtitle' => 'Athi\'s Ribbon Handbook · Старт: {region}',
+			'ribbon_guide_banner_subtitle_home' => 'Athi\'s Ribbon Handbook (Пошаговое руководство)',
+			'ribbon_guide_open_handbook' => 'Открыть в Handbook',
+			'ribbon_info_available_games' => 'Доступные игры',
+			'ribbon_info_min_gen' => 'С Gen {gen}',
+			'ribbon_region_orre' => 'Орре',
+			'ribbon_region_hoenn' => 'Хоэнн (Gen 3)',
+			'ribbon_region_hoenn_remake' => 'Ремейк Хоэнна (OR/AS)',
+			'ribbon_region_sinnoh' => 'Синно (Gen 4)',
+			'ribbon_region_sinnoh_remake' => 'Ремейк Синно (BD/SP)',
+			'ribbon_region_johto_remake' => 'Ремейк Джото (HG/SS)',
+			'ribbon_region_kalos' => 'Калос',
+			'ribbon_region_alola' => 'Алола',
+			'ribbon_region_galar' => 'Галар',
+			'ribbon_region_hisui' => 'Хисуи',
+			'ribbon_region_paldea' => 'Палдея',
 			_ => null,
 		};
 	}

@@ -2751,6 +2751,23 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get scanner_tpl_exported_toast => '模板已导出。';
 	@override String get scanner_tpl_imported_toast => '{count} 模板已导入。';
 	@override String get scanner_tpl_import_empty => '在所选文件中未找到有效的模板。';
+	@override String get ribbon_guide_banner_title => '奖章大师指南';
+	@override String get ribbon_guide_banner_subtitle => 'Athi\'s Ribbon Handbook · 起点：{region}';
+	@override String get ribbon_guide_banner_subtitle_home => 'Athi\'s Ribbon Handbook（分步指南）';
+	@override String get ribbon_guide_open_handbook => '在 Handbook 中打开';
+	@override String get ribbon_info_available_games => '可获取游戏';
+	@override String get ribbon_info_min_gen => '自第 {gen} 世代起';
+	@override String get ribbon_region_orre => '欧雷';
+	@override String get ribbon_region_hoenn => '丰缘（第 3 世代）';
+	@override String get ribbon_region_hoenn_remake => '丰缘重制（OR/AS）';
+	@override String get ribbon_region_sinnoh => '神奥（第 4 世代）';
+	@override String get ribbon_region_sinnoh_remake => '神奥重制（BD/SP）';
+	@override String get ribbon_region_johto_remake => '城都重制（HG/SS）';
+	@override String get ribbon_region_kalos => '卡洛斯';
+	@override String get ribbon_region_alola => '阿罗拉';
+	@override String get ribbon_region_galar => '伽勒尔';
+	@override String get ribbon_region_hisui => '洗翠';
+	@override String get ribbon_region_paldea => '帕底亚';
 }
 
 // Path: cli_api
@@ -5543,6 +5560,23 @@ extension on TranslationsZhHans {
 			'scanner_tpl_exported_toast' => '模板已导出。',
 			'scanner_tpl_imported_toast' => '{count} 模板已导入。',
 			'scanner_tpl_import_empty' => '在所选文件中未找到有效的模板。',
+			'ribbon_guide_banner_title' => '奖章大师指南',
+			'ribbon_guide_banner_subtitle' => 'Athi\'s Ribbon Handbook · 起点：{region}',
+			'ribbon_guide_banner_subtitle_home' => 'Athi\'s Ribbon Handbook（分步指南）',
+			'ribbon_guide_open_handbook' => '在 Handbook 中打开',
+			'ribbon_info_available_games' => '可获取游戏',
+			'ribbon_info_min_gen' => '自第 {gen} 世代起',
+			'ribbon_region_orre' => '欧雷',
+			'ribbon_region_hoenn' => '丰缘（第 3 世代）',
+			'ribbon_region_hoenn_remake' => '丰缘重制（OR/AS）',
+			'ribbon_region_sinnoh' => '神奥（第 4 世代）',
+			'ribbon_region_sinnoh_remake' => '神奥重制（BD/SP）',
+			'ribbon_region_johto_remake' => '城都重制（HG/SS）',
+			'ribbon_region_kalos' => '卡洛斯',
+			'ribbon_region_alola' => '阿罗拉',
+			'ribbon_region_galar' => '伽勒尔',
+			'ribbon_region_hisui' => '洗翠',
+			'ribbon_region_paldea' => '帕底亚',
 			_ => null,
 		};
 	}

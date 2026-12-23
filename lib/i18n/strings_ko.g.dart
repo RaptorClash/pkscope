@@ -2751,6 +2751,23 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_tpl_exported_toast => '템플릿 내보내기 완료.';
 	@override String get scanner_tpl_imported_toast => '{count} 템플릿 가져옴.';
 	@override String get scanner_tpl_import_empty => '선택한 파일에서 유효한 템플릿을 찾을 수 없습니다.';
+	@override String get ribbon_guide_banner_title => '리본 마스터 가이드';
+	@override String get ribbon_guide_banner_subtitle => 'Athi\'s Ribbon Handbook · 시작: {region}';
+	@override String get ribbon_guide_banner_subtitle_home => 'Athi\'s Ribbon Handbook (단계별 가이드)';
+	@override String get ribbon_guide_open_handbook => 'Handbook에서 열기';
+	@override String get ribbon_info_available_games => '획득 가능 게임';
+	@override String get ribbon_info_min_gen => '{gen}세대부터';
+	@override String get ribbon_region_orre => '오레 지방';
+	@override String get ribbon_region_hoenn => '호연 (3세대)';
+	@override String get ribbon_region_hoenn_remake => '호연 리메이크 (OR/AS)';
+	@override String get ribbon_region_sinnoh => '신오 (4세대)';
+	@override String get ribbon_region_sinnoh_remake => '신오 리메이크 (BD/SP)';
+	@override String get ribbon_region_johto_remake => '성도 리메이크 (HG/SS)';
+	@override String get ribbon_region_kalos => '칼로스';
+	@override String get ribbon_region_alola => '알로라';
+	@override String get ribbon_region_galar => '가라르';
+	@override String get ribbon_region_hisui => '히스이';
+	@override String get ribbon_region_paldea => '팔데아';
 }
 
 // Path: cli_api
@@ -5543,6 +5560,23 @@ extension on TranslationsKo {
 			'scanner_tpl_exported_toast' => '템플릿 내보내기 완료.',
 			'scanner_tpl_imported_toast' => '{count} 템플릿 가져옴.',
 			'scanner_tpl_import_empty' => '선택한 파일에서 유효한 템플릿을 찾을 수 없습니다.',
+			'ribbon_guide_banner_title' => '리본 마스터 가이드',
+			'ribbon_guide_banner_subtitle' => 'Athi\'s Ribbon Handbook · 시작: {region}',
+			'ribbon_guide_banner_subtitle_home' => 'Athi\'s Ribbon Handbook (단계별 가이드)',
+			'ribbon_guide_open_handbook' => 'Handbook에서 열기',
+			'ribbon_info_available_games' => '획득 가능 게임',
+			'ribbon_info_min_gen' => '{gen}세대부터',
+			'ribbon_region_orre' => '오레 지방',
+			'ribbon_region_hoenn' => '호연 (3세대)',
+			'ribbon_region_hoenn_remake' => '호연 리메이크 (OR/AS)',
+			'ribbon_region_sinnoh' => '신오 (4세대)',
+			'ribbon_region_sinnoh_remake' => '신오 리메이크 (BD/SP)',
+			'ribbon_region_johto_remake' => '성도 리메이크 (HG/SS)',
+			'ribbon_region_kalos' => '칼로스',
+			'ribbon_region_alola' => '알로라',
+			'ribbon_region_galar' => '가라르',
+			'ribbon_region_hisui' => '히스이',
+			'ribbon_region_paldea' => '팔데아',
 			_ => null,
 		};
 	}

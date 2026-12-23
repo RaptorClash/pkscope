@@ -480,5 +480,65 @@ class ValidateDatabaseTests(unittest.TestCase):
             )
 
 
+class RibbonLocalizationPipelineTests(unittest.TestCase):
+    def test_get_ribbons_from_submodule_extracts_multilingual_names_and_descs(self):
+        import build_database  # noqa: E402
+
+        ribbons = build_database.get_ribbons_from_submodule()
+        self.assertGreater(len(ribbons), 100)
+        cool = ribbons["cool-ribbon-hoenn"]
+        self.assertEqual(cool["name_en"], "Cool Ribbon")
+        self.assertEqual(cool["name_de"], "Band der Coolness")
+        self.assertNotEqual(cool["desc_en"], "No description available.")
+        self.assertTrue(cool["desc_en"])
+        self.assertIn("Hoenn", cool["desc_de"])
+
+        names = json.loads(cool["names_json"])
+        descs = json.loads(cool["descs_json"])
+        for lang_key in ("en", "de", "es", "fr", "it", "ja", "ko"):
+            self.assertTrue(names.get(lang_key), f"missing name for {lang_key}")
+            self.assertTrue(descs.get(lang_key), f"missing desc for {lang_key}")
+
+        champion = ribbons["champion-ribbon"]
+        champ_names = json.loads(champion["names_json"])
+        champ_descs = json.loads(champion["descs_json"])
+        for lang_key in ("en", "de", "es", "fr", "it", "ja", "ko", "zh-hans", "zh-hant"):
+            self.assertTrue(champ_names.get(lang_key), f"missing champion name for {lang_key}")
+            self.assertTrue(champ_descs.get(lang_key), f"missing champion desc for {lang_key}")
+
+    def test_bundled_pokedex_sqlite_has_multilingual_ribbons_without_placeholders(self):
+        repo_root = Path(__file__).resolve().parents[2]
+        db_path = repo_root / "assets" / "db" / "pokedex.sqlite"
+        self.assertTrue(db_path.exists())
+        conn = sqlite3.connect(str(db_path))
+        try:
+            cur = conn.cursor()
+            cols = {c[1] for c in cur.execute("PRAGMA table_info(ribbons)").fetchall()}
+            self.assertIn("names_json", cols)
+            self.assertIn("descs_json", cols)
+
+            placeholders = cur.execute(
+                "SELECT COUNT(*) FROM ribbons WHERE desc_en = 'No description available.' OR desc_de = 'No description available.'"
+            ).fetchone()[0]
+            self.assertEqual(placeholders, 0)
+
+            row = cur.execute(
+                "SELECT name_en, name_de, desc_en, desc_de, names_json, descs_json FROM ribbons WHERE id = 'champion-ribbon'"
+            ).fetchone()
+            self.assertIsNotNone(row)
+            self.assertEqual(row[0], "Champion Ribbon")
+            self.assertEqual(row[1], "Band des Champs")
+            self.assertTrue(row[2])
+            self.assertTrue(row[3])
+            names = json.loads(row[4])
+            descs = json.loads(row[5])
+            self.assertIn("fr", names)
+            self.assertIn("ja", descs)
+            self.assertIn("zh-hans", descs)
+            self.assertIn("zh-hant", descs)
+        finally:
+            conn.close()
+
+
 if __name__ == "__main__":
     unittest.main()
