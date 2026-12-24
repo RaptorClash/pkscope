@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'models.dart';
 import 'strategy_base.dart';
 import '../../i18n/strings.g.dart';
+import '../../widgets/universal_poke_image.dart';
 
 class Gen75Strategy extends CatchRateStrategy {
   Gen75Strategy() : super(7.5);
@@ -31,11 +32,12 @@ class Gen75Strategy extends CatchRateStrategy {
       value: 1.5,
       child: Row(
         children: [
-          Image.network(
-            'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/razz-berry.png',
+          const UniversalPokeImage(
+            imageUrl:
+                'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/razz-berry.png',
             width: 24,
             height: 24,
-            errorBuilder: (c, e, s) => const Icon(Icons.grass, size: 20),
+            errorIconSize: 20,
           ),
           const SizedBox(width: 8),
           Text(t.berry_razz),
@@ -46,11 +48,12 @@ class Gen75Strategy extends CatchRateStrategy {
       value: 2.25,
       child: Row(
         children: [
-          Image.network(
-            'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/silver-razz-berry.png',
+          const UniversalPokeImage(
+            imageUrl:
+                'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/silver-razz-berry.png',
             width: 24,
             height: 24,
-            errorBuilder: (c, e, s) => const Icon(Icons.grass, size: 20),
+            errorIconSize: 20,
           ),
           const SizedBox(width: 8),
           Text(t.berry_silver_razz),
@@ -61,11 +64,12 @@ class Gen75Strategy extends CatchRateStrategy {
       value: 2.5,
       child: Row(
         children: [
-          Image.network(
-            'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/golden-razz-berry.png',
+          const UniversalPokeImage(
+            imageUrl:
+                'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/golden-razz-berry.png',
             width: 24,
             height: 24,
-            errorBuilder: (c, e, s) => const Icon(Icons.grass, size: 20),
+            errorIconSize: 20,
           ),
           const SizedBox(width: 8),
           Text(t.berry_golden_razz),

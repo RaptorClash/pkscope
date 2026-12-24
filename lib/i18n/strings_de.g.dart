@@ -8254,6 +8254,234 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Paldea'
 	String get ribbon_region_paldea => 'Paldea';
+
+	/// de: 'Offline-Bilder'
+	String get offline_images_title => 'Offline-Bilder';
+
+	/// de: 'Dedupliziert'
+	String get offline_images_badge_dedup => 'Dedupliziert';
+
+	/// de: 'Offline-Pokémon-Bilder'
+	String get offline_images_entry_title => 'Offline-Pokémon-Bilder';
+
+	/// de: 'Artworks & Sprites für Offline-Nutzung laden'
+	String get offline_images_entry_empty => 'Artworks & Sprites für Offline-Nutzung laden';
+
+	/// de: '{size} · {count} Bilder lokal gespeichert'
+	String get offline_images_entry_summary => '{size} · {count} Bilder lokal gespeichert';
+
+	/// de: 'Lade herunter… {pct}%'
+	String get offline_images_entry_downloading => 'Lade herunter… {pct}%';
+
+	/// de: 'Bilder für diesen Dex laden'
+	String get offline_images_dex_menu_action => 'Bilder für diesen Dex laden';
+
+	/// de: '{count} Bilder lokal gespeichert'
+	String get offline_images_files_saved => '{count} Bilder lokal gespeichert';
+
+	/// de: '{pct} % lokal'
+	String get offline_images_coverage_badge => '{pct} % lokal';
+
+	/// de: 'Normal-Artwork: {size}'
+	String get offline_images_legend_normal => 'Normal-Artwork: {size}';
+
+	/// de: 'Shiny-Artwork: {size}'
+	String get offline_images_legend_shiny => 'Shiny-Artwork: {size}';
+
+	/// de: 'Sprites & Items: {size}'
+	String get offline_images_legend_sprites => 'Sprites & Items: {size}';
+
+	/// de: 'Gerätelokaler Speicher (database/image_cache/) — wird nicht über Google Drive synchronisiert und nicht in Backups aufgenommen.'
+	String get offline_images_local_only_hint => 'Gerätelokaler Speicher (database/image_cache/) — wird nicht über Google Drive synchronisiert und nicht in Backups aufgenommen.';
+
+	/// de: 'Lade herunter: {label}'
+	String get offline_images_downloading_label => 'Lade herunter: {label}';
+
+	/// de: 'Fertig: {label}'
+	String get offline_images_completed_label => 'Fertig: {label}';
+
+	/// de: 'Abgebrochen: {label}'
+	String get offline_images_cancelled_label => 'Abgebrochen: {label}';
+
+	/// de: 'Bildschirm wach (Wakelock)'
+	String get offline_images_wakelock_active => 'Bildschirm wach (Wakelock)';
+
+	/// de: 'Wakelock freigegeben'
+	String get offline_images_wakelock_idle => 'Wakelock freigegeben';
+
+	/// de: '{skipped} übersprungen · {fallback} Fallback'
+	String get offline_images_skipped_fallback => '{skipped} übersprungen · {fallback} Fallback';
+
+	/// de: 'Bereits gespeicherte Bilder werden übersprungen. Fehlende 404-Artworks fallen auf Pixel-Sprites zurück.'
+	String get offline_images_progress_hint => 'Bereits gespeicherte Bilder werden übersprungen. Fehlende 404-Artworks fallen auf Pixel-Sprites zurück.';
+
+	/// de: 'Pause'
+	String get offline_images_pause => 'Pause';
+
+	/// de: 'Fortsetzen'
+	String get offline_images_resume => 'Fortsetzen';
+
+	/// de: 'Abbrechen'
+	String get offline_images_cancel => 'Abbrechen';
+
+	/// de: 'Download pausiert (Mobiles Netz)'
+	String get offline_images_wifi_paused_title => 'Download pausiert (Mobiles Netz)';
+
+	/// de: '„Nur über WLAN“ ist aktiv. Der Download setzt automatisch fort, sobald wieder WLAN verfügbar ist.'
+	String get offline_images_wifi_paused_desc => '„Nur über WLAN“ ist aktiv. Der Download setzt automatisch fort, sobald wieder WLAN verfügbar ist.';
+
+	/// de: 'Download pausiert — Speicher voll'
+	String get offline_images_disk_full_title => 'Download pausiert — Speicher voll';
+
+	/// de: 'Es konnte nicht weiter auf das Gerät geschrieben werden. Gib Speicher frei und setze danach fort.'
+	String get offline_images_disk_full_desc => 'Es konnte nicht weiter auf das Gerät geschrieben werden. Gib Speicher frei und setze danach fort.';
+
+	/// de: 'Bilder herunterladen'
+	String get offline_images_download_section => 'Bilder herunterladen';
+
+	/// de: 'Schätzung kalibriert'
+	String get offline_images_calibrated_badge => 'Schätzung kalibriert';
+
+	/// de: 'Alle Bilder'
+	String get offline_images_tab_all => 'Alle Bilder';
+
+	/// de: 'Pakete'
+	String get offline_images_tab_packs => 'Pakete';
+
+	/// de: 'Nach Dex'
+	String get offline_images_tab_dexes => 'Nach Dex';
+
+	/// de: 'Komplettpaket (Normal + Shiny + Sprites + Items)'
+	String get offline_images_all_title => 'Komplettpaket (Normal + Shiny + Sprites + Items)';
+
+	/// de: 'Noch ca. {size} ({missing} fehlende Bilder) · {local} bereits lokal'
+	String get offline_images_all_sub => 'Noch ca. {size} ({missing} fehlende Bilder) · {local} bereits lokal';
+
+	/// de: 'Alles laden'
+	String get offline_images_all_btn => 'Alles laden';
+
+	/// de: 'Normal-Artwork & Formen'
+	String get offline_images_pack_normal_title => 'Normal-Artwork & Formen';
+
+	/// de: 'Noch ca. {size} ({missing} fehlend) · {local} lokal'
+	String get offline_images_pack_normal_sub => 'Noch ca. {size} ({missing} fehlend) · {local} lokal';
+
+	/// de: 'Shiny-Artwork & Formen'
+	String get offline_images_pack_shiny_title => 'Shiny-Artwork & Formen';
+
+	/// de: 'Noch ca. {size} ({missing} fehlend) · {local} lokal'
+	String get offline_images_pack_shiny_sub => 'Noch ca. {size} ({missing} fehlend) · {local} lokal';
+
+	/// de: 'Pixel-Sprites & Items'
+	String get offline_images_pack_sprites_title => 'Pixel-Sprites & Items';
+
+	/// de: 'Attacken, Fähigkeiten, Shiny-Hub, Pokébälle & Beeren · ca. {size} ({missing} fehlend)'
+	String get offline_images_pack_sprites_sub => 'Attacken, Fähigkeiten, Shiny-Hub, Pokébälle & Beeren · ca. {size} ({missing} fehlend)';
+
+	/// de: 'Standard'
+	String get offline_images_badge_default => 'Standard';
+
+	/// de: 'Klein'
+	String get offline_images_badge_small => 'Klein';
+
+	/// de: '100 % lokal'
+	String get offline_images_badge_complete => '100 % lokal';
+
+	/// de: 'Ausgewählt'
+	String get offline_images_badge_selected => 'Ausgewählt';
+
+	/// de: 'Laden'
+	String get offline_images_btn_download => 'Laden';
+
+	/// de: 'Vollständig'
+	String get offline_images_btn_complete => 'Vollständig';
+
+	/// de: 'Gemeinsame Bilder zwischen Dexes werden nur einmal gespeichert und bei weiteren Downloads übersprungen.'
+	String get offline_images_dex_dedup_hint => 'Gemeinsame Bilder zwischen Dexes werden nur einmal gespeichert und bei weiteren Downloads übersprungen.';
+
+	/// de: 'Noch keine Living Dexes angelegt.'
+	String get offline_images_dex_empty => 'Noch keine Living Dexes angelegt.';
+
+	/// de: '{total} Bilder · {local} lokal (geteilt) · noch ca. {size} ({missing} fehlend)'
+	String get offline_images_dex_row_sub => '{total} Bilder · {local} lokal (geteilt) · noch ca. {size} ({missing} fehlend)';
+
+	/// de: '{total} Bilder · alle bereits lokal vorhanden (0,0 MB benötigt)'
+	String get offline_images_dex_row_complete => '{total} Bilder · alle bereits lokal vorhanden (0,0 MB benötigt)';
+
+	/// de: 'Download starten: {label}'
+	String get offline_images_confirm_dl_title => 'Download starten: {label}';
+
+	/// de: 'Der Download läuft im Hintergrund weiter, während du die App nutzt. Vorhandene Bilder werden übersprungen.'
+	String get offline_images_confirm_dl_desc => 'Der Download läuft im Hintergrund weiter, während du die App nutzt. Vorhandene Bilder werden übersprungen.';
+
+	/// de: 'Fehlende Bilder: {count}'
+	String get offline_images_confirm_dl_missing => 'Fehlende Bilder: {count}';
+
+	/// de: 'Bereits lokal (geteilt): {count}'
+	String get offline_images_confirm_dl_local => 'Bereits lokal (geteilt): {count}';
+
+	/// de: 'Geschätzte Größe (kalibriert): ca. {size}'
+	String get offline_images_confirm_dl_size => 'Geschätzte Größe (kalibriert): ca. {size}';
+
+	/// de: 'Mobiles Netz aktiv: „Nur über WLAN“ ist aktiviert. Der Download wartet pausiert auf WLAN.'
+	String get offline_images_confirm_dl_wifi_warn => 'Mobiles Netz aktiv: „Nur über WLAN“ ist aktiviert. Der Download wartet pausiert auf WLAN.';
+
+	/// de: 'Netzwerk & Datensparmodus'
+	String get offline_images_network_section => 'Netzwerk & Datensparmodus';
+
+	/// de: 'Nur über WLAN herunterladen'
+	String get offline_images_wifi_only_title => 'Nur über WLAN herunterladen';
+
+	/// de: 'Pausiert aktive Downloads automatisch bei mobilem Netz und setzt bei WLAN-Rückkehr fort.'
+	String get offline_images_wifi_only_sub => 'Pausiert aktive Downloads automatisch bei mobilem Netz und setzt bei WLAN-Rückkehr fort.';
+
+	/// de: 'Nur Offline-Bilder nutzen (Datensparmodus)'
+	String get offline_images_offline_only_title => 'Nur Offline-Bilder nutzen (Datensparmodus)';
+
+	/// de: 'Lädt fehlende Bilder nicht aus dem Internet nach (zeigt einen Platzhalter).'
+	String get offline_images_offline_only_sub => 'Lädt fehlende Bilder nicht aus dem Internet nach (zeigt einen Platzhalter).';
+
+	/// de: 'Speicher freigeben'
+	String get offline_images_cleanup_section => 'Speicher freigeben';
+
+	/// de: 'Nur Shiny löschen ({size})'
+	String get offline_images_delete_shiny_btn => 'Nur Shiny löschen ({size})';
+
+	/// de: 'Ungenutzte Bilder löschen ({size})'
+	String get offline_images_delete_unused_btn => 'Ungenutzte Bilder löschen ({size})';
+
+	/// de: 'Alle Offline-Bilder löschen ({size})'
+	String get offline_images_delete_all_btn => 'Alle Offline-Bilder löschen ({size})';
+
+	/// de: 'Shiny-Artwork löschen?'
+	String get offline_images_confirm_del_shiny_title => 'Shiny-Artwork löschen?';
+
+	/// de: 'Es werden nur heruntergeladene Shiny-Artworks entfernt. Normale Bilder bleiben erhalten.'
+	String get offline_images_confirm_del_shiny_desc => 'Es werden nur heruntergeladene Shiny-Artworks entfernt. Normale Bilder bleiben erhalten.';
+
+	/// de: 'Ungenutzte Bilder löschen?'
+	String get offline_images_confirm_del_unused_title => 'Ungenutzte Bilder löschen?';
+
+	/// de: 'Entfernt Bilder, die in keinem deiner aktuellen Living Dexes verwendet werden.'
+	String get offline_images_confirm_del_unused_desc => 'Entfernt Bilder, die in keinem deiner aktuellen Living Dexes verwendet werden.';
+
+	/// de: 'Alle Offline-Bilder löschen?'
+	String get offline_images_confirm_del_all_title => 'Alle Offline-Bilder löschen?';
+
+	/// de: 'Löscht alle heruntergeladenen Bilder, den 404-Statusindex, den RAM-Bildcache sowie den alten Temp-Cache.'
+	String get offline_images_confirm_del_all_desc => 'Löscht alle heruntergeladenen Bilder, den 404-Statusindex, den RAM-Bildcache sowie den alten Temp-Cache.';
+
+	/// de: 'Freizugebender Speicher: {size}'
+	String get offline_images_confirm_del_freed => 'Freizugebender Speicher: {size}';
+
+	/// de: 'Löschen'
+	String get offline_images_delete_btn => 'Löschen';
+
+	/// de: '{size} freigegeben.'
+	String get offline_images_deleted_toast => '{size} freigegeben.';
+
+	/// de: 'Analysiere Bildkatalog…'
+	String get offline_images_loading_catalog => 'Analysiere Bildkatalog…';
 }
 
 // Path: cli_api
@@ -11124,6 +11352,82 @@ extension on Translations {
 			'ribbon_region_galar' => 'Galar',
 			'ribbon_region_hisui' => 'Hisui',
 			'ribbon_region_paldea' => 'Paldea',
+			'offline_images_title' => 'Offline-Bilder',
+			'offline_images_badge_dedup' => 'Dedupliziert',
+			'offline_images_entry_title' => 'Offline-Pokémon-Bilder',
+			'offline_images_entry_empty' => 'Artworks & Sprites für Offline-Nutzung laden',
+			'offline_images_entry_summary' => '{size} · {count} Bilder lokal gespeichert',
+			'offline_images_entry_downloading' => 'Lade herunter… {pct}%',
+			'offline_images_dex_menu_action' => 'Bilder für diesen Dex laden',
+			'offline_images_files_saved' => '{count} Bilder lokal gespeichert',
+			'offline_images_coverage_badge' => '{pct} % lokal',
+			'offline_images_legend_normal' => 'Normal-Artwork: {size}',
+			'offline_images_legend_shiny' => 'Shiny-Artwork: {size}',
+			'offline_images_legend_sprites' => 'Sprites & Items: {size}',
+			'offline_images_local_only_hint' => 'Gerätelokaler Speicher (database/image_cache/) — wird nicht über Google Drive synchronisiert und nicht in Backups aufgenommen.',
+			'offline_images_downloading_label' => 'Lade herunter: {label}',
+			'offline_images_completed_label' => 'Fertig: {label}',
+			'offline_images_cancelled_label' => 'Abgebrochen: {label}',
+			'offline_images_wakelock_active' => 'Bildschirm wach (Wakelock)',
+			'offline_images_wakelock_idle' => 'Wakelock freigegeben',
+			'offline_images_skipped_fallback' => '{skipped} übersprungen · {fallback} Fallback',
+			'offline_images_progress_hint' => 'Bereits gespeicherte Bilder werden übersprungen. Fehlende 404-Artworks fallen auf Pixel-Sprites zurück.',
+			'offline_images_pause' => 'Pause',
+			'offline_images_resume' => 'Fortsetzen',
+			'offline_images_cancel' => 'Abbrechen',
+			'offline_images_wifi_paused_title' => 'Download pausiert (Mobiles Netz)',
+			'offline_images_wifi_paused_desc' => '„Nur über WLAN“ ist aktiv. Der Download setzt automatisch fort, sobald wieder WLAN verfügbar ist.',
+			'offline_images_disk_full_title' => 'Download pausiert — Speicher voll',
+			'offline_images_disk_full_desc' => 'Es konnte nicht weiter auf das Gerät geschrieben werden. Gib Speicher frei und setze danach fort.',
+			'offline_images_download_section' => 'Bilder herunterladen',
+			'offline_images_calibrated_badge' => 'Schätzung kalibriert',
+			'offline_images_tab_all' => 'Alle Bilder',
+			'offline_images_tab_packs' => 'Pakete',
+			'offline_images_tab_dexes' => 'Nach Dex',
+			'offline_images_all_title' => 'Komplettpaket (Normal + Shiny + Sprites + Items)',
+			'offline_images_all_sub' => 'Noch ca. {size} ({missing} fehlende Bilder) · {local} bereits lokal',
+			'offline_images_all_btn' => 'Alles laden',
+			'offline_images_pack_normal_title' => 'Normal-Artwork & Formen',
+			'offline_images_pack_normal_sub' => 'Noch ca. {size} ({missing} fehlend) · {local} lokal',
+			'offline_images_pack_shiny_title' => 'Shiny-Artwork & Formen',
+			'offline_images_pack_shiny_sub' => 'Noch ca. {size} ({missing} fehlend) · {local} lokal',
+			'offline_images_pack_sprites_title' => 'Pixel-Sprites & Items',
+			'offline_images_pack_sprites_sub' => 'Attacken, Fähigkeiten, Shiny-Hub, Pokébälle & Beeren · ca. {size} ({missing} fehlend)',
+			'offline_images_badge_default' => 'Standard',
+			'offline_images_badge_small' => 'Klein',
+			'offline_images_badge_complete' => '100 % lokal',
+			'offline_images_badge_selected' => 'Ausgewählt',
+			'offline_images_btn_download' => 'Laden',
+			'offline_images_btn_complete' => 'Vollständig',
+			'offline_images_dex_dedup_hint' => 'Gemeinsame Bilder zwischen Dexes werden nur einmal gespeichert und bei weiteren Downloads übersprungen.',
+			'offline_images_dex_empty' => 'Noch keine Living Dexes angelegt.',
+			'offline_images_dex_row_sub' => '{total} Bilder · {local} lokal (geteilt) · noch ca. {size} ({missing} fehlend)',
+			'offline_images_dex_row_complete' => '{total} Bilder · alle bereits lokal vorhanden (0,0 MB benötigt)',
+			'offline_images_confirm_dl_title' => 'Download starten: {label}',
+			'offline_images_confirm_dl_desc' => 'Der Download läuft im Hintergrund weiter, während du die App nutzt. Vorhandene Bilder werden übersprungen.',
+			'offline_images_confirm_dl_missing' => 'Fehlende Bilder: {count}',
+			'offline_images_confirm_dl_local' => 'Bereits lokal (geteilt): {count}',
+			'offline_images_confirm_dl_size' => 'Geschätzte Größe (kalibriert): ca. {size}',
+			'offline_images_confirm_dl_wifi_warn' => 'Mobiles Netz aktiv: „Nur über WLAN“ ist aktiviert. Der Download wartet pausiert auf WLAN.',
+			'offline_images_network_section' => 'Netzwerk & Datensparmodus',
+			'offline_images_wifi_only_title' => 'Nur über WLAN herunterladen',
+			'offline_images_wifi_only_sub' => 'Pausiert aktive Downloads automatisch bei mobilem Netz und setzt bei WLAN-Rückkehr fort.',
+			'offline_images_offline_only_title' => 'Nur Offline-Bilder nutzen (Datensparmodus)',
+			'offline_images_offline_only_sub' => 'Lädt fehlende Bilder nicht aus dem Internet nach (zeigt einen Platzhalter).',
+			'offline_images_cleanup_section' => 'Speicher freigeben',
+			'offline_images_delete_shiny_btn' => 'Nur Shiny löschen ({size})',
+			'offline_images_delete_unused_btn' => 'Ungenutzte Bilder löschen ({size})',
+			'offline_images_delete_all_btn' => 'Alle Offline-Bilder löschen ({size})',
+			'offline_images_confirm_del_shiny_title' => 'Shiny-Artwork löschen?',
+			'offline_images_confirm_del_shiny_desc' => 'Es werden nur heruntergeladene Shiny-Artworks entfernt. Normale Bilder bleiben erhalten.',
+			'offline_images_confirm_del_unused_title' => 'Ungenutzte Bilder löschen?',
+			'offline_images_confirm_del_unused_desc' => 'Entfernt Bilder, die in keinem deiner aktuellen Living Dexes verwendet werden.',
+			'offline_images_confirm_del_all_title' => 'Alle Offline-Bilder löschen?',
+			'offline_images_confirm_del_all_desc' => 'Löscht alle heruntergeladenen Bilder, den 404-Statusindex, den RAM-Bildcache sowie den alten Temp-Cache.',
+			'offline_images_confirm_del_freed' => 'Freizugebender Speicher: {size}',
+			'offline_images_delete_btn' => 'Löschen',
+			'offline_images_deleted_toast' => '{size} freigegeben.',
+			'offline_images_loading_catalog' => 'Analysiere Bildkatalog…',
 			_ => null,
 		};
 	}

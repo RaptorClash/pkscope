@@ -7,6 +7,7 @@ import '../../providers/tutorial_provider.dart';
 import '../../models/tutorial_step.dart';
 import '../../widgets/tutorial/tutorial_overlay.dart';
 import '../../utils/notification_helper.dart';
+import '../../widgets/universal_poke_image.dart';
 
 class CreateDexBottomSheet extends StatefulWidget {
   final DexProvider provider;
@@ -338,14 +339,14 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
           child: Row(
             children: [
               Expanded(
-                child: Image.network(
-                  '$baseUrl${ids[0]}.png',
+                child: UniversalPokeImage(
+                  imageUrl: '$baseUrl${ids[0]}.png',
                   fit: BoxFit.contain,
                 ),
               ),
               Expanded(
-                child: Image.network(
-                  '$baseUrl${ids[1]}.png',
+                child: UniversalPokeImage(
+                  imageUrl: '$baseUrl${ids[1]}.png',
                   fit: BoxFit.contain,
                 ),
               ),
@@ -356,14 +357,14 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
           child: Row(
             children: [
               Expanded(
-                child: Image.network(
-                  '$baseUrl${ids[2]}.png',
+                child: UniversalPokeImage(
+                  imageUrl: '$baseUrl${ids[2]}.png',
                   fit: BoxFit.contain,
                 ),
               ),
               Expanded(
-                child: Image.network(
-                  '$baseUrl${ids[3]}.png',
+                child: UniversalPokeImage(
+                  imageUrl: '$baseUrl${ids[3]}.png',
                   fit: BoxFit.contain,
                 ),
               ),

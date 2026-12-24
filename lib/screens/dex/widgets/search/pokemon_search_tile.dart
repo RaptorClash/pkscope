@@ -1,4 +1,4 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../../../widgets/universal_poke_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../../../providers/settings_provider.dart';
@@ -149,21 +149,17 @@ class PokemonSearchTile extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(4.0),
-                  child: CachedNetworkImage(
+                  child: UniversalPokeImage(
                     imageUrl: effectiveImageUrl,
                     fit: BoxFit.contain,
-                    memCacheWidth: 150,
+                    cacheWidth: 150,
+                    errorIconSize: 32,
                     placeholder: (context, url) => Center(
                       child: Icon(
                         Icons.catching_pokemon,
                         color: theme.colorScheme.onSurface.withValues(alpha: 0.15),
                         size: 28,
                       ),
-                    ),
-                    errorWidget: (context, url, error) => const Icon(
-                      Icons.catching_pokemon,
-                      color: Colors.grey,
-                      size: 32,
                     ),
                   ),
                 ),

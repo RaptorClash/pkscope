@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pkscope_core/pkscope_core.dart'
@@ -5,10 +6,13 @@ import 'package:pkscope_core/pkscope_core.dart'
 import 'package:provider/provider.dart';
 import '../../../../i18n/strings.g.dart';
 import '../../../../i18n/language_registry.g.dart';
+import '../../../../models/offline_image_models.dart';
 import '../../../../providers/settings_provider.dart';
 import '../../../../providers/dex_provider.dart';
+import '../../../../providers/offline_image_provider.dart';
 import '../../../../providers/shiny_hunt_provider.dart';
 import '../../../../services/database_service.dart';
+import '../../../../services/offline_image_store.dart';
 import '../../../../services/google_drive_sync_service.dart';
 import '../../../../utils/notification_helper.dart';
 import '../../../../utils/update_helper.dart';
@@ -17,6 +21,7 @@ import '../../home/widgets/import_dex_preview_dialog.dart';
 import '../../../widgets/dialogs/update_dialog.dart';
 import '../downgrade_screen.dart';
 import '../controls_guide_screen.dart';
+import '../offline_images_screen.dart';
 import '../tutorial_settings_screen.dart';
 import 'settings_helper.dart';
 
@@ -192,6 +197,13 @@ class _UpdatesCardState extends State<UpdatesCard> {
           );
       final applied = await (widget.reloadAppDatabaseOverride?.call() ??
           DatabaseService.instance.reloadAppDatabase());
+      if (applied) {
+        unawaited(
+          OfflineImageStore.instance.clearUnavailableUrls(
+            dbVersion: DatabaseService.currentAppDbVersion,
+          ),
+        );
+      }
       try {
         if (applied && mounted) {
           await context.read<DexProvider>().retryInit();
@@ -966,6 +978,54 @@ class _DataManagementCardState extends State<DataManagementCard> {
                   onTap: _isSqliteBusy
                       ? null
                       : () => _confirmSqliteImport(context, dexProvider),
+                ),
+              ],
+              if (!kIsWeb) ...[
+                const Divider(height: 1),
+                Builder(
+                  builder: (context) {
+                    OfflineImageProvider? imgProv;
+                    try {
+                      imgProv = context.watch<OfflineImageProvider>();
+                    } catch (_) {
+                      imgProv = null;
+                    }
+                    final String subtitle;
+                    if (imgProv != null &&
+                        imgProv.progress.status ==
+                            OfflineDownloadStatus.downloading) {
+                      subtitle = t.offline_images_entry_downloading.replaceAll(
+                        '{pct}',
+                        '${(imgProv.progress.fraction * 100).round()}',
+                      );
+                    } else if (imgProv != null &&
+                        imgProv.stats.totalFiles > 0) {
+                      subtitle = t.offline_images_entry_summary
+                          .replaceAll(
+                            '{size}',
+                            formatOfflineBytes(imgProv.stats.totalBytes),
+                          )
+                          .replaceAll(
+                            '{count}',
+                            '${imgProv.stats.totalFiles}',
+                          );
+                    } else {
+                      subtitle = t.offline_images_entry_empty;
+                    }
+                    return ListTile(
+                      key: const Key('settings_offline_images_tile'),
+                      leading: const Icon(Icons.offline_pin_outlined),
+                      title: Text(t.offline_images_entry_title),
+                      subtitle: Text(subtitle),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const OfflineImagesScreen(),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ],
               const Divider(height: 1),

@@ -4,6 +4,7 @@ import '../../../models/pokemon.dart';
 import '../../../models/user_dex.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
+import '../../../widgets/universal_poke_image.dart';
 import '../controllers/desktop_tracker_dex_controller.dart';
 import 'desktop_target_focus_card.dart';
 
@@ -502,15 +503,12 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                       ),
                       child: Center(
                         child: event.pokemonId != null && event.pokemonId! > 0
-                            ? Image.network(
-                                ScannerFormSpriteHelper.resolveImageUrl(
+                            ? UniversalPokeImage(
+                                imageUrl: ScannerFormSpriteHelper.resolveImageUrl(
                                   event,
                                   widget.pokemonLookup?.call(event.pokemonId!),
                                 ),
-                                errorBuilder: (_, _, _) => Text(
-                                  isShiny ? '✨' : '🎮',
-                                  style: TextStyle(fontSize: _compact ? 18 : 24),
-                                ),
+                                errorIconSize: _compact ? 18 : 24,
                               )
                             : Text(
                                 isShiny ? '✨' : '🎮',

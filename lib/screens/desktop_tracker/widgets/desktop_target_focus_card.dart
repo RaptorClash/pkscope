@@ -9,6 +9,7 @@ import '../../../services/scanner_core/models/scanner_event_presentation.dart';
 import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
 import '../../../services/scanner_core/scanner_pokemon_navigation_helper.dart';
 import '../../../utils/dex_logic_helper.dart';
+import '../../../widgets/universal_poke_image.dart';
 import '../controllers/desktop_tracker_dex_controller.dart';
 
 /// Displays the currently focused single or multi-encounter Pokémon card with
@@ -109,11 +110,12 @@ class DesktopTargetFocusCard extends StatelessWidget {
                   SizedBox(
                     width: 24,
                     height: 24,
-                    child: Image.network(
-                      opt.previewImageUrl,
+                    child: UniversalPokeImage(
+                      imageUrl: opt.previewImageUrl,
+                      width: 24,
+                      height: 24,
                       fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) =>
-                          const Icon(Icons.catching_pokemon, size: 16),
+                      errorIconSize: 16,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -302,12 +304,9 @@ class DesktopTargetFocusCard extends StatelessWidget {
                             )
                           : '';
                       final spriteWidget = enemySpriteUrl.isNotEmpty
-                          ? Image.network(
-                              enemySpriteUrl,
-                              errorBuilder: (_, _, _) => const Icon(
-                                Icons.pets,
-                                size: 18,
-                              ),
+                          ? UniversalPokeImage(
+                              imageUrl: enemySpriteUrl,
+                              errorIconSize: 18,
                             )
                           : const Icon(
                               Icons.search,
@@ -664,17 +663,13 @@ class DesktopTargetFocusCard extends StatelessWidget {
                                     child: singleEvent != null &&
                                             id != null &&
                                             id > 0
-                                        ? Image.network(
-                                            ScannerFormSpriteHelper
+                                        ? UniversalPokeImage(
+                                            imageUrl: ScannerFormSpriteHelper
                                                 .resolveImageUrl(
                                               singleEvent,
                                               singlePokemon,
                                             ),
-                                            errorBuilder: (_, _, _) =>
-                                                const Icon(
-                                              Icons.pets,
-                                              size: 28,
-                                            ),
+                                            errorIconSize: 28,
                                           )
                                         : const Icon(
                                             Icons.search,

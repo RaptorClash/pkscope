@@ -13,6 +13,7 @@ import '../../../services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_event_presentation.dart';
 import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
+import '../../../widgets/universal_poke_image.dart';
 import '../controllers/desktop_tracker_dex_controller.dart';
 import 'live_frame_thumbnail.dart';
 
@@ -587,14 +588,11 @@ class DesktopTrackerDialogs {
                                       key: Key(
                                         'correction_form_chip_${opt.formName}',
                                       ),
-                                      avatar: Image.network(
-                                        opt.previewImageUrl,
+                                      avatar: UniversalPokeImage(
+                                        imageUrl: opt.previewImageUrl,
                                         width: 18,
                                         height: 18,
-                                        errorBuilder: (_, _, _) => const Icon(
-                                          Icons.catching_pokemon,
-                                          size: 14,
-                                        ),
+                                        errorIconSize: 14,
                                       ),
                                       label: Text(
                                         opt.label,
@@ -681,15 +679,13 @@ class DesktopTrackerDialogs {
                                     width: 36,
                                     height: 36,
                                     color: Colors.black26,
-                                    child: Image.network(
-                                      'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${shinyDraft ? 'shiny/' : ''}${cand.id}.png',
+                                    child: UniversalPokeImage(
+                                      imageUrl:
+                                          'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${shinyDraft ? 'shiny/' : ''}${cand.id}.png',
                                       width: 36,
                                       height: 36,
                                       fit: BoxFit.contain,
-                                      errorBuilder: (_, _, _) => const Icon(
-                                        Icons.catching_pokemon,
-                                        size: 18,
-                                      ),
+                                      errorIconSize: 18,
                                     ),
                                   ),
                                 ),

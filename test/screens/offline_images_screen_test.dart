@@ -1,0 +1,213 @@
+import 'dart:async';
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/offline_image_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/screens/settings/offline_images_screen.dart';
+import 'package:pkscope/services/network_connectivity_monitor.dart';
+import 'package:pkscope/services/offline_image_store.dart';
+import 'package:pkscope/services/wakelock_controller.dart';
+
+class _FakeConnectivity implements NetworkConnectivityMonitor {
+  final _ctrl = StreamController<bool>.broadcast();
+  @override
+  Future<bool> isOnWifiOrEthernet() async => true;
+  @override
+  Stream<bool> get onWifiOrEthernetChanged => _ctrl.stream;
+  @override
+  void dispose() => _ctrl.close();
+}
+
+class _FakeWakelock implements WakelockController {
+  @override
+  Future<void> enable() async {}
+  @override
+  Future<void> disable() async {}
+}
+
+class _StubDexProvider extends ChangeNotifier implements DexProvider {
+  @override
+  final List<UserDex> userDexes;
+  @override
+  final List<Pokemon> allPokemon;
+
+  _StubDexProvider({required this.userDexes, required this.allPokemon});
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  late Directory tempDir;
+  late OfflineImageStore store;
+  late _FakeConnectivity connectivity;
+  late OfflineImageProvider offlineProvider;
+  late SettingsProvider settingsProvider;
+
+  final samplePokemon = [
+    Pokemon(
+      id: 1,
+      nameDe: 'Bisasam',
+      nameEn: 'Bulbasaur',
+      hasGenderDifferences: false,
+      genderRate: 1,
+      captureRate: 45,
+      evolutionChainId: 1,
+      eggGroups: const ['monster'],
+      weight: 6.9,
+      speed: 45,
+      forms: const [],
+    ),
+    Pokemon(
+      id: 25,
+      nameDe: 'Pikachu',
+      nameEn: 'Pikachu',
+      hasGenderDifferences: true,
+      genderRate: 4,
+      captureRate: 190,
+      evolutionChainId: 10,
+      eggGroups: const ['field'],
+      weight: 6.0,
+      speed: 90,
+      forms: const [],
+    ),
+  ];
+
+  final sampleDex = UserDex(
+    id: 'kanto_1',
+    title: 'Kanto Living Dex',
+    region: 'kanto',
+    includeGenders: false,
+    includeRegional: false,
+    includeMega: false,
+    includeGMax: false,
+    includeOther: false,
+    isShinyDex: false,
+  );
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({
+      'language': 'en',
+      'wifiOnlyImageDownloads': true,
+      'offlineImagesOnly': false,
+    });
+    LocaleSettings.setLocaleSync(AppLocale.en);
+
+    tempDir = await Directory.systemTemp.createTemp('pkscope_offline_ui_test_');
+    OfflineImageStore.overrideRootDir = tempDir;
+    store = OfflineImageStore.instance;
+    store.resetForTesting();
+    await store.initialize(dbVersion: 33);
+
+    connectivity = _FakeConnectivity();
+    settingsProvider = SettingsProvider();
+    offlineProvider = OfflineImageProvider(
+      store: store,
+      connectivityMonitor: connectivity,
+      wakelockController: _FakeWakelock(),
+      httpClient: MockClient((_) async => http.Response.bytes(List<int>.filled(32, 1), 200)),
+      wifiOnlyGetter: () => settingsProvider.wifiOnlyImageDownloads,
+      retryDelay: (_) async {},
+    );
+  });
+
+  tearDown(() async {
+    offlineProvider.dispose();
+    connectivity.dispose();
+    OfflineImageStore.resetOverrides();
+    if (tempDir.existsSync()) {
+      await tempDir.delete(recursive: true);
+    }
+  });
+
+  Widget buildTestApp({String? initialDexId}) {
+    final dexStub = _StubDexProvider(
+      userDexes: [sampleDex],
+      allPokemon: samplePokemon,
+    );
+    return TranslationProvider(
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
+          ChangeNotifierProvider<OfflineImageProvider>.value(value: offlineProvider),
+          ChangeNotifierProvider<DexProvider>.value(value: dexStub),
+        ],
+        child: MaterialApp(
+          home: OfflineImagesScreen(
+            initialDexId: initialDexId,
+            debugPokemonList: samplePokemon,
+            debugSpecialObtainables: const [],
+          ),
+        ),
+      ),
+    );
+  }
+
+  testWidgets('renders summary card, switches tabs, and toggles settings', (tester) async {
+    await tester.pumpWidget(buildTestApp());
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('offline_images_total_bytes')), findsOneWidget);
+    expect(find.text('All Images'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('offline_tab_packs')));
+    await tester.pumpAndSettle();
+    expect(find.text('Normal Artwork & Forms'), findsOneWidget);
+    expect(find.text('Shiny Artwork & Forms'), findsOneWidget);
+
+    final offlineSwitch = find.byKey(const Key('offline_images_offline_only_switch'));
+    await tester.scrollUntilVisible(offlineSwitch, 200);
+    await tester.ensureVisible(offlineSwitch);
+    await tester.pumpAndSettle();
+    await tester.tap(offlineSwitch);
+    await tester.pumpAndSettle();
+    expect(settingsProvider.offlineImagesOnly, isTrue);
+  });
+
+  testWidgets('highlights initialDexId in By Dex tab when opened from Dex menu', (tester) async {
+    await tester.pumpWidget(buildTestApp(initialDexId: 'kanto_1'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('offline_dex_row_kanto_1')), findsOneWidget);
+    expect(find.text('Selected'), findsOneWidget);
+  });
+
+  testWidgets('renders cleanly on narrow 320x480 viewport without overflow', (tester) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(buildTestApp());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    final dexTab = find.byKey(const Key('offline_tab_dexes'));
+    await tester.ensureVisible(dexTab);
+    await tester.pumpAndSettle();
+    await tester.tap(dexTab);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('switches locale dynamically from EN to DE', (tester) async {
+    await tester.pumpWidget(buildTestApp());
+    await tester.pumpAndSettle();
+    expect(find.text('Offline Images'), findsOneWidget);
+
+    LocaleSettings.setLocaleSync(AppLocale.de);
+    await tester.pumpAndSettle();
+    expect(find.text('Offline-Bilder'), findsOneWidget);
+  });
+}

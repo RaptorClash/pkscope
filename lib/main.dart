@@ -10,8 +10,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'providers/theme_provider.dart';
 import 'providers/dex_provider.dart';
 import 'providers/tutorial_provider.dart';
+import 'providers/offline_image_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/shiny_hunt_provider.dart';
+import 'services/offline_image_store.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/settings/update_recovery_screen.dart';
 import 'screens/mobile_scanner/widgets/mobile_camera_pip_overlay.dart';
@@ -192,6 +194,14 @@ void _launchNormalApp(SharedPreferences prefs) {
           ChangeNotifierProvider(create: (context) => DexProvider()),
           ChangeNotifierProvider(create: (_) => TutorialProvider(prefs)),
           ChangeNotifierProvider(create: (_) => SettingsProvider()),
+          ChangeNotifierProvider(
+            create: (context) {
+              final settings = context.read<SettingsProvider>();
+              return OfflineImageProvider(
+                wifiOnlyGetter: () => settings.wifiOnlyImageDownloads,
+              );
+            },
+          ),
           ChangeNotifierProvider(create: (context) {
             final dexProvider = context.read<DexProvider>();
             return ShinyHuntProvider(dexProvider: dexProvider);
@@ -202,6 +212,11 @@ void _launchNormalApp(SharedPreferences prefs) {
     ),
   );
   if (!kIsWeb) {
+    unawaited(
+      OfflineImageStore.instance.initialize(
+        dbVersion: DatabaseService.currentAppDbVersion,
+      ),
+    );
     unawaited(_runStartupDatabaseUpdateCheck());
   }
 }

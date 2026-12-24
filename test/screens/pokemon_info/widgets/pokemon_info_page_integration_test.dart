@@ -48,6 +48,18 @@ class FakeSettingsProvider extends ChangeNotifier implements SettingsProvider {
   Future<void> setAllowShinyLockOverride(bool enabled) async {}
 
   @override
+  bool get wifiOnlyImageDownloads => true;
+
+  @override
+  Future<void> setWifiOnlyImageDownloads(bool enabled) async {}
+
+  @override
+  bool get offlineImagesOnly => false;
+
+  @override
+  Future<void> setOfflineImagesOnly(bool enabled) async {}
+
+  @override
   void setLanguage(String lang) {
     currentLanguage = lang;
     notifyListeners();

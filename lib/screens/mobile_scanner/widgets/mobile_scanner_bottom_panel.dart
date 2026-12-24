@@ -7,6 +7,7 @@ import '../../../services/mobile_scanner/camera_scan_region.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
 import '../../../services/scanner_core/models/scanner_settings.dart';
+import '../../../widgets/universal_poke_image.dart';
 import '../../desktop_tracker/widgets/scanner_dex_filter_badge.dart';
 
 Translations _resolveTranslations(BuildContext context) {
@@ -186,14 +187,12 @@ class MobileCompactFocusPill extends StatelessWidget {
               SizedBox(
                 width: 30,
                 height: 30,
-                child: Image.network(
-                  spriteUrl,
+                child: UniversalPokeImage(
+                  imageUrl: spriteUrl,
+                  width: 30,
+                  height: 30,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => const Icon(
-                    Icons.catching_pokemon,
-                    size: 18,
-                    color: Colors.white54,
-                  ),
+                  errorIconSize: 18,
                 ),
               ),
               const SizedBox(width: 8),
