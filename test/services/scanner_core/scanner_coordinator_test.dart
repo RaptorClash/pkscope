@@ -1227,6 +1227,48 @@ void main() {
         expect(focus.last, hasLength(5));
         expect(focus.last.every((e) => e.pokemonId == 41 && e.encounterCount == 1), isTrue);
       });
+
+      test('Allocates distinct ScannerEvent instances for duplicate focus slots', () async {
+        var elapsed = Duration.zero;
+        final coord = buildDupCoord(() => elapsed);
+        addTearDown(coord.dispose);
+
+        final focus = <List<ScannerEvent>>[];
+        coord.activeFocusStream.listen(focus.add);
+
+        // 1. Fresh battle with 2x Roselia
+        await coord.processFrameText(
+          'Roselia Lv. 14\nRoselia Lv. 14',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(2));
+        expect(identical(focus.last[0], focus.last[1]), isFalse);
+        expect(focus.last.indexOf(focus.last[1]), 1);
+
+        // 2. Active battle Pass 4 insertion: 2 additional copies added in one frame (Zubat -> 3x Zubat)
+        elapsed += const Duration(seconds: 12);
+        await coord.processFrameText(
+          'Zubat Lv. 10',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(1));
+
+        elapsed += const Duration(milliseconds: 400);
+        await coord.processFrameText(
+          'Zubat Lv. 10\nZubat Lv. 10\nZubat Lv. 10',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(3));
+        expect(identical(focus.last[1], focus.last[2]), isFalse);
+        expect(focus.last.indexOf(focus.last[1]), 1);
+        expect(focus.last.indexOf(focus.last[2]), 2);
+      });
     });
   });
 }

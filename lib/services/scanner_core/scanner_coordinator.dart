@@ -959,10 +959,10 @@ class ScannerCoordinator {
               if (remaining <= 0) continue;
             }
 
-            final slotBaseEvent =
-                eventsByPid[pid]!.copyWith(encounterCount: 1, isInactive: false);
             while (remaining > 0) {
               remaining--;
+              final slotEvent = eventsByPid[pid]!
+                  .copyWith(encounterCount: 1, isInactive: false);
               int inactiveIdx = existingFocus.entries.indexWhere(
                 (e) =>
                     e.isInactive &&
@@ -987,14 +987,14 @@ class ScannerCoordinator {
               }
               if (inactiveIdx >= 0) {
                 existingFocus.entries[inactiveIdx] = _TrackedFocusEntry(
-                  event: slotBaseEvent,
+                  event: slotEvent,
                   lastSeenAt: elapsed,
                   isInactive: false,
                 );
               } else if (existingFocus.entries.length < 5) {
                 existingFocus.entries.add(
                   _TrackedFocusEntry(
-                    event: slotBaseEvent,
+                    event: slotEvent,
                     lastSeenAt: elapsed,
                     isInactive: false,
                   ),
@@ -1008,12 +1008,11 @@ class ScannerCoordinator {
         } else {
           final freshState = _ActiveFocusState(lastAnyEnemySeenAt: elapsed);
           for (final pid in filteredIds) {
-            final slotEvent = eventsByPid[pid]!.copyWith(encounterCount: 1);
             final count = countsById[pid] ?? 1;
             for (int c = 0; c < count && freshState.entries.length < 5; c++) {
               freshState.entries.add(
                 _TrackedFocusEntry(
-                  event: slotEvent,
+                  event: eventsByPid[pid]!.copyWith(encounterCount: 1),
                   lastSeenAt: elapsed,
                 ),
               );
@@ -1035,10 +1034,9 @@ class ScannerCoordinator {
       } else {
         final expanded = <ScannerEvent>[];
         for (final pid in filteredIds) {
-          final slotEvent = eventsByPid[pid]!.copyWith(encounterCount: 1);
           final count = countsById[pid] ?? 1;
           for (int c = 0; c < count && expanded.length < 5; c++) {
-            expanded.add(slotEvent);
+            expanded.add(eventsByPid[pid]!.copyWith(encounterCount: 1));
           }
         }
         focusGroup = expanded;

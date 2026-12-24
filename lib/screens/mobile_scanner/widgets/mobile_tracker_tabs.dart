@@ -296,195 +296,230 @@ class MobileFocusDexTab extends StatelessWidget {
         key: showInstanceBadge
             ? Key('mobile_live_focus_card_${ev.instanceIndex ?? 1}$keySuffix')
             : const Key('mobile_live_focus_card'),
-      elevation: 0,
-      color: colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: ev.isShiny
-              ? const Color(0xFFFBC02D)
-              : (caught ? Colors.green : slotColor.withValues(alpha: 0.7)),
-          width: ev.isShiny ? 1.8 : 1.2,
+        elevation: 0,
+        color: colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: ev.isShiny
+                ? const Color(0xFFFBC02D)
+                : (caught ? Colors.green : slotColor.withValues(alpha: 0.7)),
+            width: ev.isShiny ? 1.8 : 1.2,
+          ),
         ),
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(compact ? 10 : 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (showInstanceBadge) ...[
-              Container(
-                margin: const EdgeInsets.only(bottom: 4),
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: slotColor.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  t.scanner_multi_instance_title.replaceAll(
-                    '{label}',
-                    '#${ev.instanceIndex ?? 1}',
+        child: Padding(
+          padding: EdgeInsets.all(compact ? 10 : 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (showInstanceBadge) ...[
+                Container(
+                  margin: const EdgeInsets.only(bottom: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: slotColor.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: slotColor,
-                  ),
-                ),
-              ),
-            ],
-            Material(
-              color: Colors.transparent,
-              child: Tooltip(
-                message: canOpenInfo
-                    ? ScannerPokemonNavigationHelper.resolveOpenInfoTooltip(
-                        context,
-                      )
-                    : '',
-                child: InkWell(
-                  key: showInstanceBadge
-                      ? Key(
-                          'btn_mobile_focus_info_${ev.instanceIndex ?? 1}$keySuffix',
-                        )
-                      : const Key('btn_mobile_focus_info'),
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: canOpenInfo ? () => onOpenPokemonInfo!(ev) : null,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 2,
-                      vertical: 2,
+                  child: Text(
+                    t.scanner_multi_instance_title.replaceAll(
+                      '{label}',
+                      '#${ev.instanceIndex ?? 1}',
                     ),
-                    child: Row(
-                      children: [
-                        if (spriteUrl.isNotEmpty) ...[
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Container(
-                              width: compact ? 34 : 42,
-                              height: compact ? 34 : 42,
-                              color: colors.surfaceContainerHighest,
-                              child: Image.network(
-                                spriteUrl,
-                                fit: BoxFit.contain,
-                                errorBuilder: (_, _, _) => const Icon(
-                                  Icons.catching_pokemon,
-                                  size: 18,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: slotColor,
+                    ),
+                  ),
+                ),
+              ],
+              Material(
+                color: Colors.transparent,
+                child: Tooltip(
+                  message: canOpenInfo
+                      ? ScannerPokemonNavigationHelper.resolveOpenInfoTooltip(
+                          context,
+                        )
+                      : '',
+                  child: InkWell(
+                    key: showInstanceBadge
+                        ? Key(
+                            'btn_mobile_focus_info_${ev.instanceIndex ?? 1}$keySuffix',
+                          )
+                        : const Key('btn_mobile_focus_info'),
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: canOpenInfo ? () => onOpenPokemonInfo!(ev) : null,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 2,
+                        vertical: 2,
+                      ),
+                      child: Row(
+                        children: [
+                          if (spriteUrl.isNotEmpty) ...[
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Container(
+                                width: compact ? 34 : 42,
+                                height: compact ? 34 : 42,
+                                color: colors.surfaceContainerHighest,
+                                child: Image.network(
+                                  spriteUrl,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, _, _) => const Icon(
+                                    Icons.catching_pokemon,
+                                    size: 18,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-                        if (ev.isShiny)
-                          const Padding(
-                            padding: EdgeInsets.only(right: 4),
-                            child: Text('✨', style: TextStyle(fontSize: 16)),
-                          ),
-                        if (ev.isAlpha)
-                          const Padding(
-                            padding: EdgeInsets.only(right: 4),
-                            child: Text('🔥', style: TextStyle(fontSize: 15)),
-                          ),
-                        Expanded(
-                          child: Text(
-                            '${ev.matchedName}${pid != null ? ' (#$pid)' : ''}',
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: compact ? 13 : 15,
-                              fontWeight: FontWeight.bold,
+                            const SizedBox(width: 8),
+                          ],
+                          if (ev.isShiny)
+                            const Padding(
+                              padding: EdgeInsets.only(right: 4),
+                              child: Text('✨', style: TextStyle(fontSize: 16)),
+                            ),
+                          if (ev.isAlpha)
+                            const Padding(
+                              padding: EdgeInsets.only(right: 4),
+                              child: Text('🔥', style: TextStyle(fontSize: 15)),
+                            ),
+                          Expanded(
+                            child: Text(
+                              '${ev.matchedName}${pid != null ? ' (#$pid)' : ''}',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: compact ? 13 : 15,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: (caught ? Colors.green : Colors.orange)
-                                .withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            caught
-                                ? t.scanner_caught_badge_short
-                                : t.scanner_mob_missing,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: caught ? Colors.green : Colors.orange,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: (caught ? Colors.green : Colors.orange)
+                                  .withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              caught
+                                  ? t.scanner_caught_badge_short
+                                  : t.scanner_mob_missing,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: caught ? Colors.green : Colors.orange,
+                              ),
                             ),
                           ),
-                        ),
-                        if (canOpenInfo) ...[
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.chevron_right,
-                            size: compact ? 16 : 18,
-                            color: colors.onSurfaceVariant,
-                          ),
+                          if (canOpenInfo) ...[
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.chevron_right,
+                              size: compact ? 16 : 18,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                ScannerEventPresentation.badge(
-                  ev.type,
-                  showIcon: true,
-                  fontSize: 9.5,
-                ),
-                if (formOpts.length > 1)
-                  PopupMenuButton<ScannerFormOption>(
-                    key: showInstanceBadge
-                        ? Key(
-                            'btn_mobile_focus_form_switcher_${ev.instanceIndex ?? 1}$keySuffix',
-                          )
-                        : const Key('btn_mobile_focus_form_switcher'),
-                    enabled: onSelectForm != null,
-                    padding: EdgeInsets.zero,
-                    onSelected: (opt) =>
-                        onSelectForm?.call(ev, opt.formName, opt.imageId),
-                    itemBuilder: (_) => formOpts
-                        .map(
-                          (opt) => PopupMenuItem<ScannerFormOption>(
-                            value: opt,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: Image.network(
-                                    opt.previewImageUrl,
-                                    fit: BoxFit.contain,
-                                    errorBuilder: (_, _, _) => const Icon(
-                                      Icons.catching_pokemon,
-                                      size: 14,
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  ScannerEventPresentation.badge(
+                    ev.type,
+                    showIcon: true,
+                    fontSize: 9.5,
+                  ),
+                  if (formOpts.length > 1)
+                    PopupMenuButton<ScannerFormOption>(
+                      key: showInstanceBadge
+                          ? Key(
+                              'btn_mobile_focus_form_switcher_${ev.instanceIndex ?? 1}$keySuffix',
+                            )
+                          : const Key('btn_mobile_focus_form_switcher'),
+                      enabled: onSelectForm != null,
+                      padding: EdgeInsets.zero,
+                      onSelected: (opt) =>
+                          onSelectForm?.call(ev, opt.formName, opt.imageId),
+                      itemBuilder: (_) => formOpts
+                          .map(
+                            (opt) => PopupMenuItem<ScannerFormOption>(
+                              value: opt,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: Image.network(
+                                      opt.previewImageUrl,
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (_, _, _) => const Icon(
+                                        Icons.catching_pokemon,
+                                        size: 14,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    opt.label,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 12),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      opt.label,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
+                          )
+                          .toList(),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.purpleAccent.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: Colors.purpleAccent.withValues(alpha: 0.35),
                           ),
-                        )
-                        .toList(),
-                    child: Container(
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              formLabel.isNotEmpty
+                                  ? formLabel
+                                  : t.scanner_form_default,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.purpleAccent,
+                              ),
+                            ),
+                            const Icon(
+                              Icons.arrow_drop_down,
+                              size: 14,
+                              color: Colors.purpleAccent,
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else if (formLabel.isNotEmpty)
+                    Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
                         vertical: 2,
@@ -492,161 +527,126 @@ class MobileFocusDexTab extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.purpleAccent.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                          color: Colors.purpleAccent.withValues(alpha: 0.35),
+                      ),
+                      child: Text(
+                        formLabel,
+                        style: const TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.purpleAccent,
                         ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            formLabel.isNotEmpty
-                                ? formLabel
-                                : t.scanner_form_default,
-                            style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.purpleAccent,
+                    ),
+                ],
+              ),
+              if (evo != null && evo.hasEvolutions) ...[
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: (evo.hasMissingEvolutions ? Colors.amber : Colors.green)
+                        .withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    evo.summaryLabel,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: evo.hasMissingEvolutions
+                          ? Colors.amber.shade700
+                          : Colors.green,
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  if (pid != null)
+                    (caught &&
+                            (onUnmarkEventCaught != null ||
+                                onUnmarkCaught != null))
+                        ? OutlinedButton.icon(
+                            key: showInstanceBadge
+                                ? Key(
+                                    'btn_mobile_focus_unmark_caught_${ev.instanceIndex ?? 1}$keySuffix',
+                                  )
+                                : const Key('btn_mobile_focus_unmark_caught'),
+                            onPressed: () {
+                              if (onUnmarkEventCaught != null) {
+                                onUnmarkEventCaught!(ev);
+                              } else {
+                                onUnmarkCaught!(pid);
+                              }
+                            },
+                            icon: const Icon(
+                              Icons.remove_circle_outline,
+                              size: 16,
+                            ),
+                            label: Text(
+                              t.scanner_mob_remove_from_dex,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.redAccent,
+                              side: BorderSide(
+                                color: Colors.redAccent.withValues(alpha: 0.55),
+                              ),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          )
+                        : ElevatedButton.icon(
+                            key: showInstanceBadge
+                                ? Key(
+                                    'btn_mobile_focus_mark_caught_${ev.instanceIndex ?? 1}$keySuffix',
+                                  )
+                                : const Key('btn_mobile_focus_mark_caught'),
+                            onPressed: () {
+                              if (onMarkEventCaught != null) {
+                                onMarkEventCaught!(ev);
+                              } else {
+                                onMarkCaught(
+                                  pid,
+                                  isShiny: ev.isShiny,
+                                  isAlpha: ev.isAlpha,
+                                );
+                              }
+                            },
+                            icon: Icon(
+                              caught ? Icons.check_circle : Icons.catching_pokemon,
+                              size: 16,
+                            ),
+                            label: Text(
+                              caught
+                                  ? t.scanner_mob_mark_again
+                                  : t.scanner_mob_mark_in_dex,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
                             ),
                           ),
-                          const Icon(
-                            Icons.arrow_drop_down,
-                            size: 14,
-                            color: Colors.purpleAccent,
-                          ),
-                        ],
+                  if (pid != null && !compact)
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          onIgnorePokemon(pid, displayName: ev.matchedName),
+                      icon: const Icon(Icons.visibility_off_outlined, size: 15),
+                      label: Text(
+                        t.scanner_mob_ignore_starter,
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
                       ),
                     ),
-                  )
-                else if (formLabel.isNotEmpty)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.purpleAccent.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      formLabel,
-                      style: const TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.purpleAccent,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            if (evo != null && evo.hasEvolutions) ...[
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: (evo.hasMissingEvolutions ? Colors.amber : Colors.green)
-                      .withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  evo.summaryLabel,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: evo.hasMissingEvolutions
-                        ? Colors.amber.shade700
-                        : Colors.green,
-                  ),
-                ),
+                ],
               ),
             ],
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                if (pid != null)
-                  (caught &&
-                          (onUnmarkEventCaught != null ||
-                              onUnmarkCaught != null))
-                      ? OutlinedButton.icon(
-                          key: showInstanceBadge
-                              ? Key(
-                                  'btn_mobile_focus_unmark_caught_${ev.instanceIndex ?? 1}$keySuffix',
-                                )
-                              : const Key('btn_mobile_focus_unmark_caught'),
-                          onPressed: () {
-                            if (onUnmarkEventCaught != null) {
-                              onUnmarkEventCaught!(ev);
-                            } else {
-                              onUnmarkCaught!(pid);
-                            }
-                          },
-                          icon: const Icon(
-                            Icons.remove_circle_outline,
-                            size: 16,
-                          ),
-                          label: Text(
-                            t.scanner_mob_remove_from_dex,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.redAccent,
-                            side: BorderSide(
-                              color: Colors.redAccent.withValues(alpha: 0.55),
-                            ),
-                            visualDensity: VisualDensity.compact,
-                          ),
-                        )
-                      : ElevatedButton.icon(
-                          key: showInstanceBadge
-                              ? Key(
-                                  'btn_mobile_focus_mark_caught_${ev.instanceIndex ?? 1}$keySuffix',
-                                )
-                              : const Key('btn_mobile_focus_mark_caught'),
-                          onPressed: () {
-                            if (onMarkEventCaught != null) {
-                              onMarkEventCaught!(ev);
-                            } else {
-                              onMarkCaught(
-                                pid,
-                                isShiny: ev.isShiny,
-                                isAlpha: ev.isAlpha,
-                              );
-                            }
-                          },
-                          icon: Icon(
-                            caught ? Icons.check_circle : Icons.catching_pokemon,
-                            size: 16,
-                          ),
-                          label: Text(
-                            caught
-                                ? t.scanner_mob_mark_again
-                                : t.scanner_mob_mark_in_dex,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                          ),
-                        ),
-                if (pid != null && !compact)
-                  OutlinedButton.icon(
-                    onPressed: () =>
-                        onIgnorePokemon(pid, displayName: ev.matchedName),
-                    icon: const Icon(Icons.visibility_off_outlined, size: 15),
-                    label: Text(
-                      t.scanner_mob_ignore_starter,
-                      style: const TextStyle(fontSize: 11),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ),
-              ],
-            ),
-          ],
+          ),
         ),
-      ),
       ),
     );
   }

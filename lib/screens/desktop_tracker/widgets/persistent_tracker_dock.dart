@@ -189,87 +189,131 @@ class PersistentTrackerDock extends StatelessWidget {
                                   seenPidCounts[idBase] = occ + 1;
                                   final dupSuffix = occ == 0 ? '' : '_dup_$occ';
                                   final enemyCaught = _isEventCaught(ev);
-                              final canQuickCatch = !enemyCaught &&
-                                  ev.pokemonId != null &&
-                                  (onMarkEventCaught != null ||
-                                      onMarkCaught != null);
-                              return Container(
-                                margin: const EdgeInsets.only(right: 6),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: (enemyCaught
-                                          ? const Color(0xFF10B981)
-                                          : const Color(0xFFF59E0B))
-                                      .withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: (enemyCaught
-                                            ? const Color(0xFF10B981)
-                                            : const Color(0xFFF59E0B))
-                                        .withValues(alpha: 0.45),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Tooltip(
-                                      message: (onOpenPokemonInfo != null &&
-                                              ev.pokemonId != null &&
-                                              ev.pokemonId! > 0)
-                                          ? ScannerPokemonNavigationHelper
-                                              .resolveOpenInfoTooltip(context)
-                                          : '',
-                                      child: InkWell(
-                                        key: Key(
-                                          'btn_dock_open_info_${idx}_${ev.pokemonId ?? ev.matchedName}',
-                                        ),
-                                        borderRadius: BorderRadius.circular(6),
-                                        onTap: (onOpenPokemonInfo != null &&
-                                                ev.pokemonId != null &&
-                                                ev.pokemonId! > 0)
-                                            ? () => onOpenPokemonInfo!(ev)
-                                            : null,
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 2,
-                                            vertical: 1,
-                                          ),
-                                          child: Text(
-                                            '${ev.isShiny ? '✨ ' : ''}${ev.matchedName}${ev.encounterCount > 1 ? ' ×${ev.encounterCount}' : ''}',
-                                            style: TextStyle(
-                                              color: ev.isShiny
-                                                  ? const Color(0xFFFDD835)
-                                                  : colors.onSurface,
-                                              fontSize:
-                                                  isVeryCompact ? 10 : 11.5,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ),
+                                  final canQuickCatch = !enemyCaught &&
+                                      ev.pokemonId != null &&
+                                      (onMarkEventCaught != null ||
+                                          onMarkCaught != null);
+                                  return Container(
+                                    margin: const EdgeInsets.only(right: 6),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: (enemyCaught
+                                              ? const Color(0xFF10B981)
+                                              : const Color(0xFFF59E0B))
+                                          .withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: (enemyCaught
+                                                ? const Color(0xFF10B981)
+                                                : const Color(0xFFF59E0B))
+                                            .withValues(alpha: 0.45),
                                       ),
                                     ),
-                                    const SizedBox(width: 4),
-                                    if (enemyCaught &&
-                                        ev.pokemonId != null &&
-                                        (onUnmarkEventCaught != null ||
-                                            onUnmarkCaught != null))
-                                      Semantics(
-                                        button: true,
-                                        label: t.scanner_hud_remove_tooltip,
-                                        child: Tooltip(
-                                          message: t.scanner_hud_remove_tooltip,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Tooltip(
+                                          message: (onOpenPokemonInfo != null &&
+                                                  ev.pokemonId != null &&
+                                                  ev.pokemonId! > 0)
+                                              ? ScannerPokemonNavigationHelper
+                                                  .resolveOpenInfoTooltip(context)
+                                              : '',
                                           child: InkWell(
                                             key: Key(
-                                              'btn_dock_unmark_caught_${ev.pokemonId}$dupSuffix',
+                                              'btn_dock_open_info_${idx}_${ev.pokemonId ?? ev.matchedName}',
+                                            ),
+                                            borderRadius: BorderRadius.circular(6),
+                                            onTap: (onOpenPokemonInfo != null &&
+                                                    ev.pokemonId != null &&
+                                                    ev.pokemonId! > 0)
+                                                ? () => onOpenPokemonInfo!(ev)
+                                                : null,
+                                            child: Padding(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 2,
+                                                vertical: 1,
+                                              ),
+                                              child: Text(
+                                                '${ev.isShiny ? '✨ ' : ''}${ev.matchedName}${ev.encounterCount > 1 ? ' ×${ev.encounterCount}' : ''}',
+                                                style: TextStyle(
+                                                  color: ev.isShiny
+                                                      ? const Color(0xFFFDD835)
+                                                      : colors.onSurface,
+                                                  fontSize:
+                                                      isVeryCompact ? 10 : 11.5,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        if (enemyCaught &&
+                                            ev.pokemonId != null &&
+                                            (onUnmarkEventCaught != null ||
+                                                onUnmarkCaught != null))
+                                          Semantics(
+                                            button: true,
+                                            label: t.scanner_hud_remove_tooltip,
+                                            child: Tooltip(
+                                              message: t.scanner_hud_remove_tooltip,
+                                              child: InkWell(
+                                                key: Key(
+                                                  'btn_dock_unmark_caught_${ev.pokemonId}$dupSuffix',
+                                                ),
+                                                onTap: () {
+                                                  if (onUnmarkEventCaught != null) {
+                                                    onUnmarkEventCaught!(ev);
+                                                  } else {
+                                                    onUnmarkCaught?.call();
+                                                  }
+                                                },
+                                                child: Container(
+                                                  padding: const EdgeInsets.symmetric(
+                                                    horizontal: 5,
+                                                    vertical: 1,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.redAccent
+                                                        .withValues(alpha: 0.22),
+                                                    borderRadius:
+                                                        BorderRadius.circular(5),
+                                                  ),
+                                                  child: const Text(
+                                                    '−',
+                                                    style: TextStyle(
+                                                      color: Colors.redAccent,
+                                                      fontSize: 10.5,
+                                                      fontWeight: FontWeight.w900,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          )
+                                        else if (enemyCaught)
+                                          const Text(
+                                            '✔',
+                                            style: TextStyle(
+                                              color: Color(0xFF34D399),
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          )
+                                        else if (canQuickCatch)
+                                          InkWell(
+                                            key: Key(
+                                              'btn_dock_mark_caught_${ev.pokemonId}$dupSuffix',
                                             ),
                                             onTap: () {
-                                              if (onUnmarkEventCaught != null) {
-                                                onUnmarkEventCaught!(ev);
+                                              if (onMarkEventCaught != null) {
+                                                onMarkEventCaught!(ev);
                                               } else {
-                                                onUnmarkCaught?.call();
+                                                onMarkCaught?.call();
                                               }
                                             },
                                             child: Container(
@@ -278,78 +322,34 @@ class PersistentTrackerDock extends StatelessWidget {
                                                 vertical: 1,
                                               ),
                                               decoration: BoxDecoration(
-                                                color: Colors.redAccent
-                                                    .withValues(alpha: 0.22),
+                                                color: const Color(0xFF10B981)
+                                                    .withValues(alpha: 0.25),
                                                 borderRadius:
                                                     BorderRadius.circular(5),
                                               ),
                                               child: const Text(
-                                                '−',
+                                                '+',
                                                 style: TextStyle(
-                                                  color: Colors.redAccent,
+                                                  color: Color(0xFF34D399),
                                                   fontSize: 10.5,
                                                   fontWeight: FontWeight.w900,
                                                 ),
                                               ),
                                             ),
-                                          ),
-                                        ),
-                                      )
-                                    else if (enemyCaught)
-                                      const Text(
-                                        '✔',
-                                        style: TextStyle(
-                                          color: Color(0xFF34D399),
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      )
-                                    else if (canQuickCatch)
-                                      InkWell(
-                                        key: Key(
-                                          'btn_dock_mark_caught_${ev.pokemonId}$dupSuffix',
-                                        ),
-                                        onTap: () {
-                                          if (onMarkEventCaught != null) {
-                                            onMarkEventCaught!(ev);
-                                          } else {
-                                            onMarkCaught?.call();
-                                          }
-                                        },
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 5,
-                                            vertical: 1,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFF10B981)
-                                                .withValues(alpha: 0.25),
-                                            borderRadius:
-                                                BorderRadius.circular(5),
-                                          ),
-                                          child: const Text(
-                                            '+',
+                                          )
+                                        else
+                                          const Text(
+                                            '!',
                                             style: TextStyle(
-                                              color: Color(0xFF34D399),
-                                              fontSize: 10.5,
-                                              fontWeight: FontWeight.w900,
+                                              color: Color(0xFFFBBF24),
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
                                             ),
                                           ),
-                                        ),
-                                      )
-                                    else
-                                      const Text(
-                                        '!',
-                                        style: TextStyle(
-                                          color: Color(0xFFFBBF24),
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              );
-                            }).toList(),
+                                      ],
+                                    ),
+                                  );
+                                }).toList(),
                               );
                             },
                           ),
