@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../../i18n/strings.g.dart';
+import '../../../../widgets/universal_poke_image.dart';
 
 class PokemonAutocompleteField extends StatelessWidget {
   final int startId;
@@ -58,13 +59,13 @@ class PokemonAutocompleteField extends StatelessWidget {
                             color: Colors.amber.withValues(alpha: 0.5),
                           ),
                         ),
-                        child: Image.network(
-                          'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/$startId.png',
+                        child: UniversalPokeImage(
+                          imageUrl:
+                              'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/$startId.png',
                           width: 36,
                           height: 36,
                           fit: BoxFit.contain,
-                          errorBuilder: (c, e, s) =>
-                              const SizedBox(width: 36, height: 36),
+                          errorIconSize: 24,
                         ),
                       ),
                     ],
@@ -115,12 +116,12 @@ class PokemonAutocompleteField extends StatelessWidget {
                     itemBuilder: (BuildContext context, int index) {
                       final int option = options.elementAt(index);
                       return ListTile(
-                        leading: Image.network(
-                          'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/$option.png',
+                        leading: UniversalPokeImage(
+                          imageUrl:
+                              'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/$option.png',
                           width: 40,
                           height: 40,
-                          errorBuilder: (c, e, s) =>
-                              const Icon(Icons.catching_pokemon),
+                          errorIconSize: 24,
                         ),
                         title: Text(getDisplayName(option)),
                         onTap: () {

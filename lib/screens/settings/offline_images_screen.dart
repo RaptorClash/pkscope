@@ -65,6 +65,11 @@ class _OfflineImagesScreenState extends State<OfflineImagesScreen> {
   List<OfflineImageEntry> _normalEntries = const [];
   List<OfflineImageEntry> _shinyEntries = const [];
   List<OfflineImageEntry> _spriteEntries = const [];
+  int _unusedBytes = 0;
+  int _lastUnusedTotalBytes = -1;
+  int _lastUnusedTotalFiles = -1;
+  int _lastUnusedDexCount = -1;
+  bool _recomputingUnused = false;
 
   @override
   void initState() {
@@ -73,6 +78,38 @@ class _OfflineImagesScreenState extends State<OfflineImagesScreen> {
       _selectedTab = 2;
     }
     unawaited(_loadCatalog());
+  }
+
+  @override
+  void didUpdateWidget(covariant OfflineImagesScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.debugPokemonList != widget.debugPokemonList ||
+        oldWidget.debugSpecialObtainables != widget.debugSpecialObtainables) {
+      _lastUnusedTotalBytes = -1;
+      unawaited(_loadCatalog());
+    }
+  }
+
+  Future<void> _recomputeUnusedBytes(List<UserDex> userDexes, OfflineStorageStats stats) async {
+    if (_loadingCatalog || _allPokemon.isEmpty || _recomputingUnused) return;
+    _recomputingUnused = true;
+    try {
+      final referenced = OfflineImageCatalog.collectReferencedPaths(
+        userDexes,
+        _allPokemon,
+        _specialObtainables,
+      );
+      final bytes = await OfflineImageStore.instance.estimateUnusedBytes(referenced);
+      if (!mounted) return;
+      _lastUnusedTotalBytes = stats.totalBytes;
+      _lastUnusedTotalFiles = stats.totalFiles;
+      _lastUnusedDexCount = userDexes.length;
+      if (bytes != _unusedBytes) {
+        setState(() => _unusedBytes = bytes);
+      }
+    } finally {
+      _recomputingUnused = false;
+    }
   }
 
   Future<void> _loadCatalog() async {
@@ -125,7 +162,18 @@ class _OfflineImagesScreenState extends State<OfflineImagesScreen> {
         _spriteEntries = sprites;
         _allEntries = allMap.values.toList(growable: false);
         _loadingCatalog = false;
+        if (pokemon.isEmpty) {
+          _unusedBytes = 0;
+        }
       });
+      if (pokemon.isNotEmpty) {
+        List<UserDex> dexes = const [];
+        try {
+          dexes = context.read<DexProvider>().userDexes;
+        } catch (_) {}
+        final stats = context.read<OfflineImageProvider>().stats;
+        await _recomputeUnusedBytes(dexes, stats);
+      }
     } catch (_) {
       if (mounted) {
         setState(() => _loadingCatalog = false);
@@ -294,6 +342,18 @@ class _OfflineImagesScreenState extends State<OfflineImagesScreen> {
     final stats = provider.stats;
     final progress = provider.progress;
     final store = OfflineImageStore.instance;
+
+    if (!_loadingCatalog &&
+        _allPokemon.isNotEmpty &&
+        (stats.totalBytes != _lastUnusedTotalBytes ||
+            stats.totalFiles != _lastUnusedTotalFiles ||
+            userDexes.length != _lastUnusedDexCount)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          unawaited(_recomputeUnusedBytes(userDexes, stats));
+        }
+      });
+    }
 
     final allEstimate = OfflineImageCatalog.estimateDownload(
       _allEntries,
@@ -1147,7 +1207,12 @@ class _OfflineImagesScreenState extends State<OfflineImagesScreen> {
                   ),
                 ),
                 OutlinedButton(
-                  onPressed: isBusy || stats.totalFiles == 0
+                  key: const Key('offline_images_delete_unused_btn'),
+                  onPressed: isBusy ||
+                          _loadingCatalog ||
+                          _allPokemon.isEmpty ||
+                          stats.totalFiles == 0 ||
+                          _unusedBytes == 0
                       ? null
                       : () {
                           final referenced =
@@ -1162,7 +1227,7 @@ class _OfflineImagesScreenState extends State<OfflineImagesScreen> {
                               title: tr.offline_images_confirm_del_unused_title,
                               description:
                                   tr.offline_images_confirm_del_unused_desc,
-                              bytesToFree: 0,
+                              bytesToFree: _unusedBytes,
                               action: () => provider.deleteUnused(referenced),
                             ),
                           );
@@ -1170,7 +1235,7 @@ class _OfflineImagesScreenState extends State<OfflineImagesScreen> {
                   child: Text(
                     tr.offline_images_delete_unused_btn.replaceAll(
                       '{size}',
-                      '—',
+                      formatOfflineBytes(_unusedBytes),
                     ),
                   ),
                 ),

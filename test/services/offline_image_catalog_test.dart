@@ -91,8 +91,8 @@ void main() {
         const [],
       );
       expect(referenced, containsAll(pathsA.union(pathsB)));
-      // Includes 3 primary artwork paths + 3 fallback pixel sprite paths.
-      expect(referenced.length, 6);
+      // Includes 3 primary artwork paths + 3 fallback pixel sprite paths + item sprites.
+      expect(referenced.length, 6 + OfflineImageCatalog.itemSpriteIds.length);
     });
 
     test('empty Dex returns empty entry list and zero estimate', () {
@@ -105,6 +105,22 @@ void main() {
       expect(est.missingCount, 0);
       expect(est.alreadyLocalCount, 0);
       expect(est.estimatedMissingBytes, 0);
+    });
+
+    test('collectReferencedPaths preserves item sprites', () {
+      final pokemon = [_makePokemon(1)];
+      final dex = _makeDex('dex_a', 'kanto');
+
+      final referenced = OfflineImageCatalog.collectReferencedPaths(
+        [dex],
+        pokemon,
+        const [],
+      );
+      expect(referenced, contains('items/poke-ball.png'));
+      expect(referenced, contains('items/golden-razz-berry.png'));
+      for (final itemId in OfflineImageCatalog.itemSpriteIds) {
+        expect(referenced, contains('items/$itemId.png'));
+      }
     });
   });
 

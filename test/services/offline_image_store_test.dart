@@ -216,5 +216,40 @@ void main() {
       expect(stats.totalFiles, 0);
       expect(stats.totalBytes, 0);
     });
+
+    test('concurrent markUnavailable calls persist all paths without losing entries', () async {
+      final paths = List.generate(
+        20,
+        (i) => 'pokemon/other/official-artwork/shiny/${9000 + i}.png',
+      );
+      await Future.wait(paths.map((p) => store.markUnavailable(p)));
+
+      store.resetForTesting();
+      await store.initialize(dbVersion: 33);
+
+      for (final rel in paths) {
+        expect(store.isUnavailable(rel), isTrue, reason: 'Missing $rel after concurrent persist');
+      }
+    });
+
+    test('estimateUnusedBytes returns exact byte count for unreferenced files', () async {
+      await store.saveBytes(
+        'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png',
+        List<int>.filled(100, 1),
+      );
+      await store.saveBytes(
+        'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/2.png',
+        List<int>.filled(150, 2),
+      );
+      await store.saveBytes(
+        'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/3.png',
+        List<int>.filled(200, 3),
+      );
+
+      final unused = await store.estimateUnusedBytes({
+        'pokemon/other/official-artwork/1.png',
+      });
+      expect(unused, 350);
+    });
   });
 }

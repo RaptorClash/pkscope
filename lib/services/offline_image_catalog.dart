@@ -214,6 +214,9 @@ class OfflineImageCatalog {
         }
       }
     }
+    for (final itemId in itemSpriteIds) {
+      paths.add('items/$itemId.png');
+    }
     return paths;
   }
 

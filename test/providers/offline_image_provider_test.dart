@@ -12,6 +12,7 @@ import 'package:pkscope/services/wakelock_controller.dart';
 class _FakeConnectivity implements NetworkConnectivityMonitor {
   final StreamController<bool> _ctrl = StreamController<bool>.broadcast();
   bool wifi = true;
+  bool disposed = false;
 
   void emitWifi(bool value) {
     wifi = value;
@@ -26,7 +27,10 @@ class _FakeConnectivity implements NetworkConnectivityMonitor {
 
   @override
   void dispose() {
-    _ctrl.close();
+    disposed = true;
+    if (!_ctrl.isClosed) {
+      _ctrl.close();
+    }
   }
 }
 
@@ -276,5 +280,134 @@ void main() {
     expect(requests, 1);
     expect(provider.progress.label, 'Run1');
     provider.dispose();
+  });
+
+  test('dispose() disposes connectivityMonitor', () {
+    final client = MockClient((_) async => http.Response('', 200));
+    final provider = OfflineImageProvider(
+      store: store,
+      connectivityMonitor: connectivity,
+      wakelockController: wakelock,
+      httpClient: client,
+      wifiOnlyGetter: () => true,
+      retryDelay: (_) async {},
+    );
+
+    expect(connectivity.disposed, isFalse);
+    provider.dispose();
+    expect(connectivity.disposed, isTrue);
+  });
+
+  test('pausedDiskFull with concurrent workers retries the exact failed item without dropping or duplicating', () async {
+    final requested = <String>[];
+    final client = MockClient((req) async {
+      requested.add(req.url.toString());
+      return http.Response.bytes(List<int>.filled(16, 2), 200);
+    });
+
+    OfflineImageStore.overrideSimulateDiskFull = true;
+    final provider = OfflineImageProvider(
+      store: store,
+      connectivityMonitor: connectivity,
+      wakelockController: wakelock,
+      httpClient: client,
+      wifiOnlyGetter: () => true,
+      concurrency: 3,
+      retryDelay: (_) async {},
+    );
+
+    final entries = [_entry(1), _entry(2), _entry(3), _entry(4)];
+    final runFuture = provider.startDownload(
+      label: 'DiskFullConcurrent',
+      entries: entries,
+    );
+
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(provider.progress.status, OfflineDownloadStatus.pausedDiskFull);
+
+    OfflineImageStore.overrideSimulateDiskFull = false;
+    provider.resume();
+    await runFuture;
+
+    expect(provider.progress.status, OfflineDownloadStatus.completed);
+    expect(provider.progress.completedCount, 4);
+    expect(provider.progress.failedCount, 0);
+    for (final e in entries) {
+      expect(store.getLocalFileSync(e.url), isNotNull, reason: '${e.url} should exist');
+    }
+    provider.dispose();
+  });
+
+  test('deleteAll waits for cancelled in-flight workers so no stray files remain', () async {
+    OfflineImageStore.overrideClearExternalCaches = () async {};
+    final gate = Completer<void>();
+    final started = Completer<void>();
+    final entry = _entry(42);
+    final client = MockClient((req) async {
+      if (!started.isCompleted) started.complete();
+      await gate.future;
+      return http.Response.bytes(List<int>.filled(64, 7), 200);
+    });
+
+    final provider = OfflineImageProvider(
+      store: store,
+      connectivityMonitor: connectivity,
+      wakelockController: wakelock,
+      httpClient: client,
+      wifiOnlyGetter: () => true,
+      concurrency: 1,
+      retryDelay: (_) async {},
+    );
+
+    final dlFuture = provider.startDownload(label: 'InFlight', entries: [entry]);
+    await started.future;
+
+    final delFuture = provider.deleteAll();
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    gate.complete();
+
+    await Future.wait([delFuture, dlFuture]);
+
+    expect(provider.stats.totalFiles, 0);
+    expect(store.getLocalFileSync(entry.url), isNull);
+    provider.dispose();
+  });
+
+  test('primary 404 with no fallback or failing fallback counts as failed', () async {
+    const missingFbUrl = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/998.png';
+    final noFbEntry = _entry(997);
+    final failingFbEntry = _entry(998, fallback: missingFbUrl);
+
+    final client = MockClient((req) async => http.Response('Not Found', 404));
+
+    final providerNoFb = OfflineImageProvider(
+      store: store,
+      connectivityMonitor: connectivity,
+      wakelockController: wakelock,
+      httpClient: client,
+      wifiOnlyGetter: () => true,
+      retryDelay: (_) async {},
+    );
+
+    await providerNoFb.startDownload(label: 'NoFb', entries: [noFbEntry]);
+    expect(providerNoFb.progress.failedCount, 1);
+    expect(providerNoFb.progress.completedCount, 0);
+    expect(providerNoFb.progress.fallbackCount, 0);
+    providerNoFb.dispose();
+
+    final providerFailingFb = OfflineImageProvider(
+      store: store,
+      connectivityMonitor: _FakeConnectivity(),
+      wakelockController: wakelock,
+      httpClient: MockClient((req) async => http.Response('Not Found', 404)),
+      wifiOnlyGetter: () => true,
+      retryDelay: (_) async {},
+    );
+
+    await providerFailingFb.startDownload(label: 'FailFb', entries: [failingFbEntry]);
+    expect(providerFailingFb.progress.failedCount, 1);
+    expect(providerFailingFb.progress.completedCount, 0);
+    expect(providerFailingFb.progress.fallbackCount, 0);
+    providerFailingFb.dispose();
   });
 }

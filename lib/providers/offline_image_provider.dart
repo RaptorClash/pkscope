@@ -30,6 +30,7 @@ class OfflineImageProvider with ChangeNotifier {
   bool _disposed = false;
   bool _cancelRequested = false;
   Completer<void>? _resumeCompleter;
+  Future<void>? _activeDownloadFuture;
 
   OfflineImageProvider({
     OfflineImageStore? store,
@@ -64,9 +65,11 @@ class OfflineImageProvider with ChangeNotifier {
 
   /// Refreshes exact byte & file statistics from disk.
   Future<void> refreshStats() async {
-    if (kIsWeb) return;
+    if (kIsWeb || _disposed) return;
     await _store.initialize(dbVersion: _dbVersion);
+    if (_disposed) return;
     _isOnWifi = await _connectivity.isOnWifiOrEthernet();
+    if (_disposed) return;
     _stats = await _store.computeStats();
     _safeNotify();
   }
@@ -205,6 +208,7 @@ class OfflineImageProvider with ChangeNotifier {
       _safeNotify();
 
       int nextIndex = 0;
+      final retryQueue = <OfflineImageEntry>[];
       int completed = 0;
       int failed = 0;
       int downloadedBytes = 0;
@@ -238,11 +242,18 @@ class OfflineImageProvider with ChangeNotifier {
             _pauseInternal(OfflineDownloadStatus.pausedNoWifi);
             continue;
           }
-          if (nextIndex >= queue.length) break;
-          final item = queue[nextIndex++];
+          final OfflineImageEntry item;
+          if (retryQueue.isNotEmpty) {
+            item = retryQueue.removeLast();
+          } else if (nextIndex < queue.length) {
+            item = queue[nextIndex++];
+          } else {
+            break;
+          }
 
           try {
             final result = await _downloadWithFallbackAndRetry(item);
+            if (_cancelRequested || _disposed) break;
             if (result.bytesSaved > 0) {
               downloadedBytes += result.bytesSaved;
             }
@@ -255,12 +266,13 @@ class OfflineImageProvider with ChangeNotifier {
               failed++;
             }
           } on FileSystemException catch (e) {
-            // Put item back so resume retries it once space is freed.
-            nextIndex = nextIndex > 0 ? nextIndex - 1 : 0;
+            // Re-queue the exact failed item so resume retries it once space is freed.
+            retryQueue.add(item);
             _progress = _progress.copyWith(errorMessage: e.message);
             _pauseInternal(OfflineDownloadStatus.pausedDiskFull);
             continue;
           } catch (_) {
+            if (_cancelRequested || _disposed) break;
             failed++;
           }
           maybeEmitProgress();
@@ -268,8 +280,10 @@ class OfflineImageProvider with ChangeNotifier {
       }
 
       final workerCount = _concurrency.clamp(1, queue.length);
+      final poolFuture = Future.wait(List.generate(workerCount, (_) => worker()));
+      _activeDownloadFuture = poolFuture;
       try {
-        await Future.wait(List.generate(workerCount, (_) => worker()));
+        await poolFuture;
         maybeEmitProgress(force: true);
         if (!_cancelRequested && !_disposed) {
           _progress = _progress.copyWith(
@@ -277,6 +291,7 @@ class OfflineImageProvider with ChangeNotifier {
           );
         }
       } finally {
+        _activeDownloadFuture = null;
         await _wakelock.disable();
         _stats = await _store.computeStats();
         _safeNotify();
@@ -312,8 +327,11 @@ class OfflineImageProvider with ChangeNotifier {
             usedFallback: true,
           );
         }
+        if (fbStatus.notFound && fbRel != null) {
+          await _store.markUnavailable(fbRel, dbVersion: _dbVersion);
+        }
       }
-      return const _DownloadResult(succeeded: true, usedFallback: true);
+      return const _DownloadResult(succeeded: false);
     }
     return const _DownloadResult(succeeded: false);
   }
@@ -327,6 +345,7 @@ class OfflineImageProvider with ChangeNotifier {
         final response = await _httpClient
             .get(uri)
             .timeout(const Duration(seconds: 20));
+        if (_cancelRequested || _disposed) return const _FetchStatus();
         if (response.statusCode == 200) {
           await _store.saveBytes(url, response.bodyBytes);
           return _FetchStatus(saved: true, bytes: response.bodyBytes.length);
@@ -351,13 +370,23 @@ class OfflineImageProvider with ChangeNotifier {
     return const _FetchStatus();
   }
 
+  Future<void> _cancelAndAwaitActive() async {
+    if (_progress.isActive) cancel();
+    final active = _activeDownloadFuture;
+    if (active != null) {
+      try {
+        await active;
+      } catch (_) {}
+    }
+  }
+
   /// Deletes all offline images (plus RAM & legacy temp cache).
   Future<int> deleteAll() async {
     if (kIsWeb || _isBusyDeleting) return 0;
-    if (_progress.isActive) cancel();
     _isBusyDeleting = true;
     _safeNotify();
     try {
+      await _cancelAndAwaitActive();
       final freed = await _store.deleteAll();
       _progress = OfflineDownloadProgress.idle;
       _stats = await _store.computeStats();
@@ -371,10 +400,10 @@ class OfflineImageProvider with ChangeNotifier {
   /// Deletes only files belonging to [category].
   Future<int> deleteCategory(OfflineImageCategory category) async {
     if (kIsWeb || _isBusyDeleting) return 0;
-    if (_progress.isActive) cancel();
     _isBusyDeleting = true;
     _safeNotify();
     try {
+      await _cancelAndAwaitActive();
       final freed = await _store.deleteCategory(category);
       _stats = await _store.computeStats();
       return freed;
@@ -387,10 +416,10 @@ class OfflineImageProvider with ChangeNotifier {
   /// Deletes locally cached files not referenced by any current user Dex.
   Future<int> deleteUnused(Set<String> referencedPaths) async {
     if (kIsWeb || _isBusyDeleting) return 0;
-    if (_progress.isActive) cancel();
     _isBusyDeleting = true;
     _safeNotify();
     try {
+      await _cancelAndAwaitActive();
       final freed = await _store.deleteUnused(referencedPaths);
       _stats = await _store.computeStats();
       return freed;
@@ -410,6 +439,7 @@ class OfflineImageProvider with ChangeNotifier {
       gate.complete();
     }
     _wifiSub?.cancel();
+    _connectivity.dispose();
     unawaited(_wakelock.disable());
     _httpClient.close();
     super.dispose();

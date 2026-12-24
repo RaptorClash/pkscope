@@ -118,6 +118,7 @@ void main() {
       wifiOnlyGetter: () => settingsProvider.wifiOnlyImageDownloads,
       retryDelay: (_) async {},
     );
+    await offlineProvider.refreshStats();
   });
 
   tearDown(() async {
@@ -129,10 +130,14 @@ void main() {
     }
   });
 
-  Widget buildTestApp({String? initialDexId}) {
+  Widget buildTestApp({
+    String? initialDexId,
+    List<Pokemon>? pokemonOverride,
+  }) {
+    final pokemon = pokemonOverride ?? samplePokemon;
     final dexStub = _StubDexProvider(
       userDexes: [sampleDex],
-      allPokemon: samplePokemon,
+      allPokemon: pokemon,
     );
     return TranslationProvider(
       child: MultiProvider(
@@ -144,7 +149,7 @@ void main() {
         child: MaterialApp(
           home: OfflineImagesScreen(
             initialDexId: initialDexId,
-            debugPokemonList: samplePokemon,
+            debugPokemonList: pokemon,
             debugSpecialObtainables: const [],
           ),
         ),
@@ -209,5 +214,50 @@ void main() {
     LocaleSettings.setLocaleSync(AppLocale.de);
     await tester.pumpAndSettle();
     expect(find.text('Offline-Bilder'), findsOneWidget);
+  });
+
+  testWidgets('delete unused button displays real unused byte count and is disabled when catalog is empty', (tester) async {
+    await tester.runAsync(() async {
+      await store.saveBytes(
+        'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/999.png',
+        List<int>.filled(2048, 1),
+      );
+      await offlineProvider.refreshStats();
+    });
+
+    await tester.pumpWidget(buildTestApp());
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    final deleteUnusedBtn = find.byKey(const Key('offline_images_delete_unused_btn'));
+    await tester.scrollUntilVisible(deleteUnusedBtn, 200);
+    await tester.ensureVisible(deleteUnusedBtn);
+    await tester.pumpAndSettle();
+
+    expect(deleteUnusedBtn, findsOneWidget);
+    final btnWidget = tester.widget<OutlinedButton>(deleteUnusedBtn);
+    expect(btnWidget.onPressed, isNotNull);
+    final labelText = tester.widget<Text>(
+      find.descendant(of: deleteUnusedBtn, matching: find.byType(Text)),
+    );
+    expect(labelText.data, isNot(contains('—')));
+    expect(labelText.data, contains('2.0 KB'));
+
+    await tester.tap(deleteUnusedBtn);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2.0 KB'), findsWidgets);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    // Now test empty catalog disables the delete unused button
+    await tester.pumpWidget(buildTestApp(pokemonOverride: const []));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    final disabledBtn = tester.widget<OutlinedButton>(
+      find.byKey(const Key('offline_images_delete_unused_btn')),
+    );
+    expect(disabledBtn.onPressed, isNull);
   });
 }

@@ -46,6 +46,8 @@ class OfflineImageStore {
   int? _unavailableDbVersion;
   bool _initialized = false;
   Future<void>? _initFuture;
+  Future<void> _persistChain = Future<void>.value();
+  bool _persistScheduled = false;
 
   bool get isInitialized => _initialized;
   int get unavailableCount => _unavailablePaths.length;
@@ -59,6 +61,8 @@ class OfflineImageStore {
     _unavailableDbVersion = null;
     _initialized = false;
     _initFuture = null;
+    _persistChain = Future<void>.value();
+    _persistScheduled = false;
   }
 
   /// Normalizes a PokeAPI sprite URL into a safe POSIX-style relative path,
@@ -123,7 +127,7 @@ class OfflineImageStore {
       }
 
       _existingPaths.clear();
-      _scanDirectorySync(root, cleanOrphanedTemp: true);
+      await _scanDirectory(root, cleanOrphanedTemp: true);
       await _loadUnavailable(expectedDbVersion: dbVersion);
       _initialized = true;
     } finally {
@@ -137,16 +141,15 @@ class OfflineImageStore {
     return Directory(p.join(dbDir, 'image_cache'));
   }
 
-  void _scanDirectorySync(Directory root, {required bool cleanOrphanedTemp}) {
+  Future<void> _scanDirectory(Directory root, {required bool cleanOrphanedTemp}) async {
     if (!root.existsSync()) return;
-    final entities = root.listSync(recursive: true, followLinks: false);
-    for (final entity in entities) {
+    await for (final entity in root.list(recursive: true, followLinks: false)) {
       if (entity is! File) continue;
       final name = p.basename(entity.path);
       if (name.endsWith('.tmp')) {
         if (cleanOrphanedTemp) {
           try {
-            entity.deleteSync();
+            await entity.delete();
           } catch (_) {}
         }
         continue;
@@ -278,7 +281,17 @@ class OfflineImageStore {
     }
   }
 
-  Future<void> _persistUnavailable() async {
+  Future<void> _persistUnavailable() {
+    if (_persistScheduled) return _persistChain;
+    _persistScheduled = true;
+    _persistChain = _persistChain.then((_) async {
+      _persistScheduled = false;
+      await _writeUnavailableFile();
+    });
+    return _persistChain;
+  }
+
+  Future<void> _writeUnavailableFile() async {
     final root = _rootDir;
     if (root == null) return;
     final meta = File(p.join(root.path, unavailableFileName));
@@ -315,31 +328,35 @@ class OfflineImageStore {
     int shinyFiles = 0, shinyBytes = 0;
     int spriteFiles = 0, spriteBytes = 0;
 
-    final entities = root.listSync(recursive: true, followLinks: false);
-    for (final entity in entities) {
-      if (entity is! File) continue;
-      final name = p.basename(entity.path);
-      if (name == _noMediaFileName ||
-          name == unavailableFileName ||
-          name.endsWith('.tmp')) {
-        continue;
+    try {
+      await for (final entity in root.list(recursive: true, followLinks: false)) {
+        if (entity is! File) continue;
+        final name = p.basename(entity.path);
+        if (name == _noMediaFileName ||
+            name == unavailableFileName ||
+            name.endsWith('.tmp')) {
+          continue;
+        }
+        final rel = p.relative(entity.path, from: root.path).replaceAll('\\', '/');
+        final len = await entity.length();
+        switch (classifyRelativePath(rel)) {
+          case OfflineImageCategory.normalArtwork:
+            normalFiles++;
+            normalBytes += len;
+            break;
+          case OfflineImageCategory.shinyArtwork:
+            shinyFiles++;
+            shinyBytes += len;
+            break;
+          case OfflineImageCategory.pixelSpritesAndItems:
+            spriteFiles++;
+            spriteBytes += len;
+            break;
+        }
       }
-      final rel = p.relative(entity.path, from: root.path).replaceAll('\\', '/');
-      final len = entity.lengthSync();
-      switch (classifyRelativePath(rel)) {
-        case OfflineImageCategory.normalArtwork:
-          normalFiles++;
-          normalBytes += len;
-          break;
-        case OfflineImageCategory.shinyArtwork:
-          shinyFiles++;
-          shinyBytes += len;
-          break;
-        case OfflineImageCategory.pixelSpritesAndItems:
-          spriteFiles++;
-          spriteBytes += len;
-          break;
-      }
+    } on FileSystemException {
+      // Directory may have been removed concurrently (e.g. cache wipe or teardown).
+      return OfflineStorageStats(unavailableCount: _unavailablePaths.length);
     }
 
     return OfflineStorageStats(
@@ -351,6 +368,23 @@ class OfflineImageStore {
       pixelSpritesAndItemsBytes: spriteBytes,
       unavailableCount: _unavailablePaths.length,
     );
+  }
+
+  /// Computes exact total bytes occupied by cached files NOT in [referencedPaths].
+  Future<int> estimateUnusedBytes(Set<String> referencedPaths) async {
+    if (kIsWeb) return 0;
+    if (!_initialized) await initialize();
+    int unusedBytes = 0;
+    for (final rel in _existingPaths.toList()) {
+      if (referencedPaths.contains(rel)) continue;
+      final file = _fileForRelativePath(rel);
+      if (file.existsSync()) {
+        try {
+          unusedBytes += await file.length();
+        } catch (_) {}
+      }
+    }
+    return unusedBytes;
   }
 
   /// Deletes all locally cached files in [category] and returns bytes freed.
@@ -431,13 +465,5 @@ class OfflineImageStore {
     }
 
     return freed;
-  }
-
-  /// Helper returning whether [filePath] resides inside the offline image cache directory.
-  /// Used by backup/sync guards to keep `image_cache/` strictly device-local.
-  static bool isInsideImageCache(String filePath) {
-    final normalized = filePath.replaceAll('\\', '/').toLowerCase();
-    return normalized.contains('/image_cache/') ||
-        normalized.endsWith('/image_cache');
   }
 }
