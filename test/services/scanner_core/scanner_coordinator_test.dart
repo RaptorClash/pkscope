@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/services/scanner_core/engine/form_detection_strategy.dart';
 import 'package:pkscope/services/scanner_core/engine/ocr_detection_engine.dart';
 import 'package:pkscope/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
 import 'package:pkscope/services/scanner_core/feedback/scanner_feedback.dart';
@@ -1268,6 +1270,139 @@ void main() {
         expect(identical(focus.last[1], focus.last[2]), isFalse);
         expect(focus.last.indexOf(focus.last[1]), 1);
         expect(focus.last.indexOf(focus.last[2]), 2);
+      });
+
+      test('preserves per-occurrence forms for duplicate species and prevents slot-order form swapping', () async {
+        var elapsed = Duration.zero;
+        final vulpixSpecies = Pokemon(
+          id: 37,
+          nameDe: 'Vulpix',
+          nameEn: 'Vulpix',
+          hasGenderDifferences: false,
+          genderRate: 6,
+          captureRate: 190,
+          evolutionChainId: 15,
+          eggGroups: const ['ground'],
+          weight: 9.9,
+          speed: 65,
+          forms: [
+            PokemonForm(
+              name: 'normal',
+              formType: 'normal',
+              minGen: 1,
+              imageId: 37,
+              types: const ['fire'],
+              exclusiveRegions: const [],
+            ),
+            PokemonForm(
+              name: 'alola',
+              formType: 'regional',
+              minGen: 7,
+              imageId: 10103,
+              types: const ['ice'],
+              exclusiveRegions: const [],
+            ),
+          ],
+        );
+        final rotomSpecies = Pokemon(
+          id: 479,
+          nameDe: 'Rotom',
+          nameEn: 'Rotom',
+          hasGenderDifferences: false,
+          genderRate: -1,
+          captureRate: 45,
+          evolutionChainId: 243,
+          eggGroups: const ['indeterminate'],
+          weight: 0.3,
+          speed: 91,
+          forms: [
+            PokemonForm(
+              name: 'normal',
+              formType: 'normal',
+              minGen: 4,
+              imageId: 479,
+              types: const ['electric', 'ghost'],
+              exclusiveRegions: const [],
+            ),
+            PokemonForm(
+              name: 'heat',
+              formType: 'other',
+              minGen: 4,
+              imageId: 10008,
+              types: const ['electric', 'fire'],
+              exclusiveRegions: const [],
+            ),
+            PokemonForm(
+              name: 'wash',
+              formType: 'other',
+              minGen: 4,
+              imageId: 10009,
+              types: const ['electric', 'water'],
+              exclusiveRegions: const [],
+            ),
+          ],
+        );
+
+        final coord = ScannerCoordinator(
+          engine: OcrDetectionEngine(),
+          matcher: PokemonFuzzyMatcher.withEntries(const [
+            PokemonMatcherEntry(id: 37, name: 'Vulpix', language: 'de'),
+            PokemonMatcherEntry(id: 479, name: 'Rotom', language: 'de'),
+          ]),
+          settings: ScannerSettings.defaults(),
+          encounterCooldown: Duration.zero,
+          elapsedClock: () => elapsed,
+          formResolver: ScannerFormResolver(),
+          pokemonLookup: (id) {
+            if (id == 37) return vulpixSpecies;
+            if (id == 479) return rotomSpecies;
+            return null;
+          },
+        );
+        addTearDown(coord.dispose);
+
+        final focus = <List<ScannerEvent>>[];
+        coord.activeFocusStream.listen(focus.add);
+
+        // 1. Zone B: base Vulpix + Alola-Vulpix
+        await coord.processFrameText(
+          'Vulpix Lv. 14\nAlola-Vulpix Lv. 14',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(2));
+        expect(identical(focus.last[0], focus.last[1]), isFalse);
+        expect(focus.last[0].pokemonId, 37);
+        expect(focus.last[0].formName, isNull);
+        expect(focus.last[1].pokemonId, 37);
+        expect(focus.last[1].formName, 'alola');
+
+        // 2. Reversed OCR line order preserves slot forms (no flicker/swap)
+        elapsed += const Duration(milliseconds: 400);
+        await coord.processFrameText(
+          'Alola-Vulpix Lv. 14\nVulpix Lv. 14',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(2));
+        expect(focus.last[0].formName, isNull);
+        expect(focus.last[1].formName, 'alola');
+
+        // 3. Multi-trainer dialogue: Hitze-Rotom + Wasch-Rotom
+        elapsed += const Duration(seconds: 12);
+        await coord.processFrameText(
+          'Trainer schickt Hitze-Rotom und Wasch-Rotom in den Kampf!',
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(2));
+        expect(identical(focus.last[0], focus.last[1]), isFalse);
+        expect(focus.last[0].pokemonId, 479);
+        expect(focus.last[0].formName, 'heat');
+        expect(focus.last[1].pokemonId, 479);
+        expect(focus.last[1].formName, 'wash');
       });
     });
   });

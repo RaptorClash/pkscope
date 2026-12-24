@@ -453,5 +453,39 @@ Ein wildes Glumanda ♂ erscheint!
         expect(engine.parse('ignoriere Flampion'), isNull);
       });
     });
+
+    group('Per-occurrence form hints (Issue #76)', () {
+      test('preserves index-aligned form hints for duplicate species in dialogues and Zone B HUD', () {
+        final multiWild = engine.parse(
+          'Ein wildes Vulpix und ein wildes Alola-Vulpix erscheinen!',
+        );
+        expect(multiWild, isNotNull);
+        expect(multiWild!.extractedPokemonNames, ['Vulpix', 'Vulpix']);
+        expect(multiWild.extractedPokemonFormHints, [null, 'alola']);
+
+        final multiTrainer = engine.parse(
+          'Trainer schickt Hitze-Rotom und Wasch-Rotom in den Kampf!',
+        );
+        expect(multiTrainer, isNotNull);
+        expect(multiTrainer!.extractedPokemonNames, ['Rotom', 'Rotom']);
+        expect(multiTrainer.extractedPokemonFormHints, ['heat', 'wash']);
+
+        final hudNormal = engine.parse(
+          'Vulpix Lv. 14\nAlola-Vulpix Lv. 14',
+          role: OcrScanRole.enemyHudFocusOnly,
+        );
+        expect(hudNormal, isNotNull);
+        expect(hudNormal!.extractedPokemonNames, ['Vulpix', 'Vulpix']);
+        expect(hudNormal.extractedPokemonFormHints, [null, 'alola']);
+
+        final hudReversed = engine.parse(
+          'Alola-Vulpix Lv. 14\nVulpix Lv. 14',
+          role: OcrScanRole.enemyHudFocusOnly,
+        );
+        expect(hudReversed, isNotNull);
+        expect(hudReversed!.extractedPokemonNames, ['Vulpix', 'Vulpix']);
+        expect(hudReversed.extractedPokemonFormHints, ['alola', null]);
+      });
+    });
   });
 }

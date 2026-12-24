@@ -37,6 +37,7 @@ class OcrParseResult {
   final ScannerEventType type;
   final String extractedPokemonName;
   final List<String> extractedPokemonNames;
+  final List<String?> extractedPokemonFormHints;
   final String? extractedPreEvolutionName;
   final String? detectedLanguage;
   final bool isShiny;
@@ -53,6 +54,7 @@ class OcrParseResult {
     required this.type,
     required this.extractedPokemonName,
     this.extractedPokemonNames = const [],
+    this.extractedPokemonFormHints = const [],
     this.extractedPreEvolutionName,
     this.detectedLanguage,
     this.isShiny = false,
@@ -1142,6 +1144,7 @@ class OcrDetectionEngine {
     // Dedicated enemy HUD focus role (Zone B): never emit caught/evolved, allow multi-enemy names.
     if (role == OcrScanRole.enemyHudFocusOnly) {
       final hudNames = <String>[];
+      final hudFormHints = <String?>[];
       final hudFormHintsByName = <String, String>{};
       for (final rawLine in filteredLines) {
         final rawStripped = _stripHudMetadataRaw(rawLine);
@@ -1158,6 +1161,7 @@ class OcrDetectionEngine {
           if (part.isEmpty || _isInvalidCandidate(part)) continue;
           if (part.length >= (_cjkPattern.hasMatch(part) ? 2 : 3)) {
             hudNames.add(part);
+            hudFormHints.add(partHint);
             if (partHint != null) {
               hudFormHintsByName[part.toLowerCase()] = partHint;
             }
@@ -1189,6 +1193,7 @@ class OcrDetectionEngine {
         type: ScannerEventType.encounter,
         extractedPokemonName: joinedHud,
         extractedPokemonNames: List.unmodifiable(hudNames),
+        extractedPokemonFormHints: List.unmodifiable(hudFormHints),
         detectedLanguage: null,
         isShiny: isShiny,
         gender: gender,
@@ -1398,6 +1403,7 @@ class OcrDetectionEngine {
               type: ScannerEventType.trainerBattle,
               extractedPokemonName: names.first,
               extractedPokemonNames: names,
+              extractedPokemonFormHints: parsed.formHints,
               detectedLanguage: mt.lang,
               isShiny: isShiny,
               gender: gender,
@@ -1456,6 +1462,7 @@ class OcrDetectionEngine {
               type: ScannerEventType.encounter,
               extractedPokemonName: names.first,
               extractedPokemonNames: names,
+              extractedPokemonFormHints: parsed.formHints,
               detectedLanguage: me.lang,
               isShiny: isShiny,
               gender: gender,
@@ -1799,9 +1806,13 @@ class OcrDetectionEngine {
     return out;
   }
 
-  ({List<String> names, Map<String, String> formHintsByName})
-      _splitMultiPokemonNamesWithHints(List<String> rawGroups) {
+  ({
+    List<String> names,
+    List<String?> formHints,
+    Map<String, String> formHintsByName,
+  }) _splitMultiPokemonNamesWithHints(List<String> rawGroups) {
     final out = <String>[];
+    final formHints = <String?>[];
     final hints = <String, String>{};
     for (final group in rawGroups) {
       final parts = group.split(
@@ -1816,6 +1827,7 @@ class OcrDetectionEngine {
         if (cleaned.isEmpty || _isInvalidCandidate(cleaned)) continue;
         final key = cleaned.toLowerCase();
         out.add(cleaned);
+        formHints.add(hint);
         if (hint != null) {
           hints[key] = hint;
         }
@@ -1823,6 +1835,7 @@ class OcrDetectionEngine {
     }
     return (
       names: List.unmodifiable(out),
+      formHints: List.unmodifiable(formHints),
       formHintsByName: Map.unmodifiable(hints),
     );
   }
