@@ -9,6 +9,7 @@ Widget buildPokeImage({
   BoxFit fit = BoxFit.contain,
   double errorIconSize = 24.0,
   Widget Function(BuildContext, String)? placeholder,
+  Widget? errorWidget,
   int? cacheWidth,
   int? cacheHeight,
 }) {
@@ -39,18 +40,21 @@ Widget buildPokeImage({
           fit: fit,
           cacheWidth: cacheWidth,
           cacheHeight: cacheHeight,
-          errorBuilder: (c, e, s) => Icon(
+          errorBuilder: (c, e, s) =>
+              errorWidget ??
+              Icon(
+                Icons.catching_pokemon,
+                color: Colors.grey,
+                size: errorIconSize,
+              ),
+        );
+      }
+      return errorWidget ??
+          Icon(
             Icons.catching_pokemon,
             color: Colors.grey,
             size: errorIconSize,
-          ),
-        );
-      }
-      return Icon(
-        Icons.catching_pokemon,
-        color: Colors.grey,
-        size: errorIconSize,
-      );
+          );
     },
   );
 }

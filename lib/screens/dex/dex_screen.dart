@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -25,6 +26,7 @@ import '../../services/database_service.dart';
 import 'dex_sort_settings_screen.dart';
 import 'box_edit_screen.dart';
 import '../../utils/box_sequence_manager.dart';
+import '../settings/offline_images_screen.dart';
 import '../shiny_hunt/shiny_hunts_hub_screen.dart';
 import 'widgets/dex_progress_dialog.dart';
 import 'widgets/dex_completion_card_dialog.dart';
@@ -1897,6 +1899,18 @@ class _DexScreenState extends State<DexScreen> {
                   _recalculateBoxesAsync(liveDex);
                 });
               },
+              onDownloadDexImages: kIsWeb
+                  ? null
+                  : () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => OfflineImagesScreen(
+                            initialDexId: liveDex.id,
+                          ),
+                        ),
+                      );
+                    },
               onOpenIgnoredList: () {
                 Navigator.push(
                   context,

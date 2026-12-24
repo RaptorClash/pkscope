@@ -28,6 +28,11 @@ class SettingsProvider with ChangeNotifier {
   String _googleClientId = '';
   bool _autoSyncEnabled = false;
   bool _allowShinyLockOverride = false;
+  bool _wifiOnlyImageDownloads = true;
+  bool _offlineImagesOnly = false;
+
+  /// Lightweight synchronous mirror of [offlineImagesOnly] for image widgets.
+  static bool offlineImagesOnlyMirror = false;
 
   /// Google OAuth2 Client ID for Drive synchronization.
   String get googleClientId => _googleClientId;
@@ -37,6 +42,12 @@ class SettingsProvider with ChangeNotifier {
 
   /// Whether users are allowed to check/mark shiny-locked entries anyway.
   bool get allowShinyLockOverride => _allowShinyLockOverride;
+
+  /// Device-local preference: pause offline image downloads when not on Wi-Fi/Ethernet.
+  bool get wifiOnlyImageDownloads => _wifiOnlyImageDownloads;
+
+  /// Device-local preference: avoid network fetches for uncached Pokémon images.
+  bool get offlineImagesOnly => _offlineImagesOnly;
   String _googleClientSecret = '';
 
   /// Google OAuth2 Client Secret for Drive synchronization.
@@ -67,6 +78,23 @@ class SettingsProvider with ChangeNotifier {
     await prefs.setBool('allowShinyLockOverride', enabled);
   }
 
+  /// Enables or disables Wi-Fi-only offline image downloads (device-local).
+  Future<void> setWifiOnlyImageDownloads(bool enabled) async {
+    _wifiOnlyImageDownloads = enabled;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('wifiOnlyImageDownloads', enabled);
+  }
+
+  /// Enables or disables offline-only image rendering mode (device-local).
+  Future<void> setOfflineImagesOnly(bool enabled) async {
+    _offlineImagesOnly = enabled;
+    offlineImagesOnlyMirror = enabled;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('offlineImagesOnly', enabled);
+  }
+
   /// Updates and persists the Google OAuth2 client [secret].
   Future<void> setGoogleClientSecret(String secret) async {
     _googleClientSecret = secret;
@@ -86,6 +114,9 @@ class SettingsProvider with ChangeNotifier {
     _autoSyncEnabled = prefs.getBool('autoSyncEnabled') ?? false;
     _allowShinyLockOverride = prefs.getBool('allowShinyLockOverride') ?? false;
     ShinyLockService.allowOverride = _allowShinyLockOverride;
+    _wifiOnlyImageDownloads = prefs.getBool('wifiOnlyImageDownloads') ?? true;
+    _offlineImagesOnly = prefs.getBool('offlineImagesOnly') ?? false;
+    offlineImagesOnlyMirror = _offlineImagesOnly;
     _googleClientSecret = prefs.getString('googleClientSecret') ?? '';
 
     if (prefs.containsKey('language')) {

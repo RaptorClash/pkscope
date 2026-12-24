@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../../widgets/universal_poke_image.dart';
 
 class TargetPokemonDisplay extends StatelessWidget {
   final int targetId;
@@ -32,13 +33,13 @@ class TargetPokemonDisplay extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: Colors.amber.withValues(alpha: 0.5)),
             ),
-            child: Image.network(
-              'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/$targetId.png',
+            child: UniversalPokeImage(
+              imageUrl:
+                  'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/$targetId.png',
               width: 56,
               height: 56,
               fit: BoxFit.contain,
-              errorBuilder: (c, e, s) =>
-                  const Icon(Icons.catching_pokemon, color: Colors.grey),
+              errorIconSize: 24,
             ),
           ),
           const SizedBox(width: 16),

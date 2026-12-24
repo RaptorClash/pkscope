@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../widgets/universal_poke_image.dart';
 
 import '../../models/dex_card_models.dart';
 import '../../models/dex_progress_models.dart';
@@ -838,11 +838,11 @@ class DexCompletionCard extends StatelessWidget {
 
     return Opacity(
       opacity: config.watermarkOpacity,
-      child: CachedNetworkImage(
+      child: UniversalPokeImage(
         imageUrl: wm.imageUrl,
         fit: BoxFit.contain,
         placeholder: (context, url) => const SizedBox.shrink(),
-        errorWidget: (context, url, error) => const SizedBox.shrink(),
+        errorWidget: const SizedBox.shrink(),
       ),
     );
   }

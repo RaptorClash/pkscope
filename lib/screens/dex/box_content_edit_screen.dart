@@ -7,7 +7,7 @@ import '../../providers/settings_provider.dart';
 import '../../utils/dex_logic_helper.dart';
 import '../../i18n/strings.g.dart';
 import '../../services/database_service.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../widgets/universal_poke_image.dart';
 import 'pokemon_search_selection.dart';
 import '../../utils/box_sequence_manager.dart';
 import '../../models/tutorial_step.dart';
@@ -248,11 +248,11 @@ class _BoxContentEditScreenState extends State<BoxContentEditScreen> {
                 const Icon(Icons.drag_handle, color: Colors.grey),
                 const SizedBox(width: 8),
                 if (entry != null && !entry.isPlaceholder)
-                  CachedNetworkImage(
+                  UniversalPokeImage(
                     imageUrl: entry.imageUrl,
                     width: 40,
                     height: 40,
-                    errorWidget: (context, url, error) => const Icon(Icons.error),
+                    errorIconSize: 24,
                   )
                 else if (entry != null && entry.isPlaceholder)
                   Container(

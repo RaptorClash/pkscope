@@ -7,6 +7,7 @@ import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_event_presentation.dart';
 import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
 import '../../../services/scanner_core/scanner_pokemon_navigation_helper.dart';
+import '../../../widgets/universal_poke_image.dart';
 import '../controllers/desktop_tracker_dex_controller.dart';
 
 /// Right-column live event feed displaying detected Pokémon catches,
@@ -238,10 +239,9 @@ class DesktopEventFeedCard extends StatelessWidget {
                           ),
                           child: Center(
                             child: spriteUrl.isNotEmpty
-                                ? Image.network(
-                                    spriteUrl,
-                                    errorBuilder: (_, _, _) =>
-                                        const Icon(Icons.pets, size: 20),
+                                ? UniversalPokeImage(
+                                    imageUrl: spriteUrl,
+                                    errorIconSize: 20,
                                   )
                                 : const Icon(Icons.help_outline, size: 20),
                           ),

@@ -9,6 +9,7 @@ import '../../i18n/strings.g.dart';
 import '../../models/tutorial_step.dart';
 import '../../providers/tutorial_provider.dart';
 import '../../widgets/tutorial/tutorial_overlay.dart';
+import '../../widgets/universal_poke_image.dart';
 
 class RawEncounter {
   final String version;
@@ -488,15 +489,11 @@ class _RouteTrackerScreenState extends State<RouteTrackerScreen> {
                         entry.uniqueId,
                       );
                       return ListTile(
-                        leading: Image.network(
-                          entry.imageUrl,
+                        leading: UniversalPokeImage(
+                          imageUrl: entry.imageUrl,
                           width: 40,
                           height: 40,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Icon(
-                                Icons.catching_pokemon,
-                                color: Colors.grey,
-                              ),
+                          errorIconSize: 24,
                         ),
                         title: Text(
                           entry.pokemon.getName(

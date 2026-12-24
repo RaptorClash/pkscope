@@ -10,6 +10,7 @@ class UniversalPokeImage extends StatelessWidget {
   final BoxFit fit;
   final double errorIconSize;
   final Widget Function(BuildContext, String)? placeholder;
+  final Widget? errorWidget;
   final int? cacheWidth;
   final int? cacheHeight;
 
@@ -22,6 +23,7 @@ class UniversalPokeImage extends StatelessWidget {
     this.fit = BoxFit.contain,
     this.errorIconSize = 24.0,
     this.placeholder,
+    this.errorWidget,
     this.cacheWidth,
     this.cacheHeight,
   });
@@ -37,6 +39,7 @@ class UniversalPokeImage extends StatelessWidget {
       fit: fit,
       errorIconSize: errorIconSize,
       placeholder: placeholder,
+      errorWidget: errorWidget,
       cacheWidth: cacheWidth,
       cacheHeight: cacheHeight,
     );

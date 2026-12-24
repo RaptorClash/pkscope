@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../widgets/universal_poke_image.dart';
 import 'package:provider/provider.dart';
 import '../../models/user_dex.dart';
 import '../../models/dex_view_models.dart';
@@ -162,27 +162,18 @@ class DexListView extends StatelessWidget {
                         Expanded(
                           child: Builder(
                             builder: (context) {
-                              final imageWidget = CachedNetworkImage(
+                              final imageWidget = UniversalPokeImage(
                                 imageUrl: entry.imageUrl,
-                                memCacheWidth: 200,
+                                fallbackUrl:
+                                    'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${liveDex.isShinyDex ? 'shiny/' : ''}${entry.pokemon.id}.png',
+                                cacheWidth: 200,
                                 fit: BoxFit.contain,
-                                fadeInDuration: const Duration(milliseconds: 150),
+                                errorIconSize: 24,
                                 placeholder: (context, url) => const Center(
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
                                   ),
                                 ),
-                                errorWidget: (context, url, error) =>
-                                    CachedNetworkImage(
-                                      imageUrl:
-                                          'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${liveDex.isShinyDex ? 'shiny/' : ''}${entry.pokemon.id}.png',
-                                      memCacheWidth: 200,
-                                      fit: BoxFit.contain,
-                                      errorWidget: (c, e, s) => const Icon(
-                                        Icons.catching_pokemon,
-                                        size: 24,
-                                      ),
-                                    ),
                               );
 
                               if (isCaught) {

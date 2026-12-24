@@ -35,6 +35,7 @@ class DexAppBarActions extends StatelessWidget {
   final VoidCallback? onToggleSeparateForms;
   final VoidCallback? onOpenSortSettings;
   final VoidCallback? onOpenIgnoredList;
+  final VoidCallback? onDownloadDexImages;
   final VoidCallback? onDeleteDex;
 
   const DexAppBarActions({
@@ -66,6 +67,7 @@ class DexAppBarActions extends StatelessWidget {
     this.onToggleSeparateForms,
     this.onOpenSortSettings,
     this.onOpenIgnoredList,
+    this.onDownloadDexImages,
     this.onDeleteDex,
   });
 
@@ -192,6 +194,9 @@ class DexAppBarActions extends StatelessWidget {
               case 'ignored_list':
                 onOpenIgnoredList?.call();
                 break;
+              case 'download_dex_images':
+                onDownloadDexImages?.call();
+                break;
               case 'share_card':
                 onShareCard?.call();
                 break;
@@ -269,6 +274,21 @@ class DexAppBarActions extends StatelessWidget {
                 ],
               ),
             ),
+            if (onDownloadDexImages != null) ...[
+              const PopupMenuDivider(),
+              PopupMenuItem(
+                value: 'download_dex_images',
+                child: Row(
+                  children: [
+                    const Icon(Icons.download_for_offline_outlined, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(t.offline_images_dex_menu_action),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             if (onShareCard != null) ...[
               const PopupMenuDivider(),
               PopupMenuItem(

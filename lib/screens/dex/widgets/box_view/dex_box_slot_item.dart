@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../../../widgets/universal_poke_image.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../constants/app_vectors.dart';
 import '../../../../models/dex_view_models.dart';
@@ -411,27 +411,16 @@ class DexBoxSlotItem extends StatelessWidget {
                             builder: (context) {
                               final imageWidget = Padding(
                                 padding: const EdgeInsets.all(4.0),
-                                child: CachedNetworkImage(
+                                child: UniversalPokeImage(
                                   imageUrl: entry.imageUrl,
-                                  memCacheWidth: 200,
+                                  fallbackUrl:
+                                      'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${liveDex.isShinyDex ? 'shiny/' : ''}${entry.pokemon.id}.png',
+                                  cacheWidth: 200,
                                   fit: BoxFit.contain,
-                                  fadeInDuration: const Duration(
-                                    milliseconds: 150,
-                                  ),
+                                  errorIconSize: 24,
                                   placeholder: (context, url) => const Center(
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                    ),
-                                  ),
-                                  errorWidget: (context, error, stackTrace) =>
-                                      CachedNetworkImage(
-                                    imageUrl:
-                                        'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${liveDex.isShinyDex ? 'shiny/' : ''}${entry.pokemon.id}.png',
-                                    memCacheWidth: 200,
-                                    fit: BoxFit.contain,
-                                    errorWidget: (c, e, s) => const Icon(
-                                      Icons.catching_pokemon,
-                                      size: 24,
                                     ),
                                   ),
                                 ),

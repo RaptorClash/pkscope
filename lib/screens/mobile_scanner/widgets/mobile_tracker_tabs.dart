@@ -16,6 +16,7 @@ import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
 import '../../../services/scanner_core/models/scanner_settings.dart';
 import '../../../services/scanner_core/scanner_pokemon_navigation_helper.dart';
 import '../../../utils/dex_logic_helper.dart';
+import '../../../widgets/universal_poke_image.dart';
 import '../../desktop_tracker/controllers/desktop_tracker_dex_controller.dart';
 
 Translations _resolveTranslations(BuildContext context) {
@@ -373,13 +374,10 @@ class MobileFocusDexTab extends StatelessWidget {
                                 width: compact ? 34 : 42,
                                 height: compact ? 34 : 42,
                                 color: colors.surfaceContainerHighest,
-                                child: Image.network(
-                                  spriteUrl,
+                                child: UniversalPokeImage(
+                                  imageUrl: spriteUrl,
                                   fit: BoxFit.contain,
-                                  errorBuilder: (_, _, _) => const Icon(
-                                    Icons.catching_pokemon,
-                                    size: 18,
-                                  ),
+                                  errorIconSize: 18,
                                 ),
                               ),
                             ),
@@ -472,13 +470,12 @@ class MobileFocusDexTab extends StatelessWidget {
                                   SizedBox(
                                     width: 22,
                                     height: 22,
-                                    child: Image.network(
-                                      opt.previewImageUrl,
+                                    child: UniversalPokeImage(
+                                      imageUrl: opt.previewImageUrl,
+                                      width: 22,
+                                      height: 22,
                                       fit: BoxFit.contain,
-                                      errorBuilder: (_, _, _) => const Icon(
-                                        Icons.catching_pokemon,
-                                        size: 14,
-                                      ),
+                                      errorIconSize: 14,
                                     ),
                                   ),
                                   const SizedBox(width: 6),
@@ -1638,14 +1635,12 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
                     ? SizedBox(
                         width: 30,
                         height: 30,
-                        child: Image.network(
-                          spriteUrl,
+                        child: UniversalPokeImage(
+                          imageUrl: spriteUrl,
+                          width: 30,
+                          height: 30,
                           fit: BoxFit.contain,
-                          errorBuilder: (_, _, _) => CircleAvatar(
-                            radius: 14,
-                            backgroundColor: meta.color.withValues(alpha: 0.2),
-                            child: Icon(meta.icon, size: 16, color: meta.color),
-                          ),
+                          errorIconSize: 16,
                         ),
                       )
                     : CircleAvatar(
