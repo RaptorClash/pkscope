@@ -64,6 +64,8 @@ class _OfflineImagesScreenState extends State<OfflineImagesScreen> {
   List<OfflineImageEntry> _normalEntries = const [];
   List<OfflineImageEntry> _shinyEntries = const [];
   List<OfflineImageEntry> _spriteEntries = const [];
+  final Map<String, ({String sig, List<OfflineImageEntry> entries})>
+      _dexEntriesCache = {};
   int _unusedBytes = 0;
   int _lastUnusedTotalBytes = -1;
   int _lastUnusedTotalFiles = -1;
@@ -87,6 +89,41 @@ class _OfflineImagesScreenState extends State<OfflineImagesScreen> {
       _lastUnusedTotalBytes = -1;
       unawaited(_loadCatalog());
     }
+  }
+
+  String _dexCacheSignature(UserDex dex) {
+    final boxesSig = dex.customBoxes
+        .map((b) => '${b.regionKey}:${b.pokemonIds.length}')
+        .join(',');
+    return [
+      dex.region,
+      dex.isShinyDex,
+      dex.includeGenders,
+      dex.includeRegional,
+      dex.includeMega,
+      dex.includeGMax,
+      dex.includeOther,
+      dex.includeTrades,
+      dex.includeGifts,
+      dex.includeGlitch,
+      dex.ignoredIds.length,
+      boxesSig,
+    ].join('|');
+  }
+
+  List<OfflineImageEntry> _getCachedDexEntries(UserDex dex) {
+    final sig = _dexCacheSignature(dex);
+    final cached = _dexEntriesCache[dex.id];
+    if (cached != null && cached.sig == sig) {
+      return cached.entries;
+    }
+    final entries = OfflineImageCatalog.collectForDex(
+      dex,
+      _allPokemon,
+      _specialObtainables,
+    );
+    _dexEntriesCache[dex.id] = (sig: sig, entries: entries);
+    return entries;
   }
 
   Future<void> _recomputeUnusedBytes(List<UserDex> userDexes, OfflineStorageStats stats) async {
@@ -136,23 +173,21 @@ class _OfflineImagesScreenState extends State<OfflineImagesScreen> {
       final normal = OfflineImageCatalog.collectForCategory(
         OfflineImageCategory.normalArtwork,
         pokemon,
-        specialObtainables: specials,
       );
       final shiny = OfflineImageCatalog.collectForCategory(
         OfflineImageCategory.shinyArtwork,
         pokemon,
-        specialObtainables: specials,
       );
       final sprites = OfflineImageCatalog.collectForCategory(
         OfflineImageCategory.pixelSpritesAndItems,
         pokemon,
-        specialObtainables: specials,
       );
       final allMap = <String, OfflineImageEntry>{};
       for (final e in [...normal, ...shiny, ...sprites]) {
         allMap.putIfAbsent(e.relativePath, () => e);
       }
 
+      _dexEntriesCache.clear();
       setState(() {
         _allPokemon = pokemon;
         _specialObtainables = specials;
@@ -614,8 +649,7 @@ class _OfflineImagesScreenState extends State<OfflineImagesScreen> {
   ) {
     final theme = Theme.of(context);
     final isDownloading = progress.status == OfflineDownloadStatus.downloading;
-    final isPaused = progress.status == OfflineDownloadStatus.pausedByUser ||
-        progress.status == OfflineDownloadStatus.pausedNoWifi ||
+    final canResume = progress.status == OfflineDownloadStatus.pausedByUser ||
         progress.status == OfflineDownloadStatus.pausedDiskFull;
     final isError = progress.status == OfflineDownloadStatus.error;
     final accentColor = isError ? theme.colorScheme.error : theme.colorScheme.primary;
@@ -713,7 +747,10 @@ class _OfflineImagesScreenState extends State<OfflineImagesScreen> {
               runSpacing: 6,
               children: [
                 OutlinedButton(
-                  onPressed: isDownloading ? provider.pause : (isPaused ? provider.resume : null),
+                  key: const Key('offline_images_pause_resume_btn'),
+                  onPressed: isDownloading
+                      ? provider.pause
+                      : (canResume ? provider.resume : null),
                   child: Text(
                     isDownloading
                         ? tr.offline_images_pause
@@ -956,11 +993,7 @@ class _OfflineImagesScreenState extends State<OfflineImagesScreen> {
                     )
                   else
                     ...userDexes.map((dex) {
-                      final entries = OfflineImageCatalog.collectForDex(
-                        dex,
-                        _allPokemon,
-                        _specialObtainables,
-                      );
+                      final entries = _getCachedDexEntries(dex);
                       final est = OfflineImageCatalog.estimateDownload(
                         entries,
                         OfflineImageStore.instance,

@@ -13,6 +13,7 @@ class _FakeConnectivity implements NetworkConnectivityMonitor {
   final StreamController<bool> _ctrl = StreamController<bool>.broadcast();
   bool wifi = true;
   bool disposed = false;
+  Future<bool> Function()? checkOverride;
 
   void emitWifi(bool value) {
     wifi = value;
@@ -20,7 +21,8 @@ class _FakeConnectivity implements NetworkConnectivityMonitor {
   }
 
   @override
-  Future<bool> isOnWifiOrEthernet() async => wifi;
+  Future<bool> isOnWifiOrEthernet() async =>
+      checkOverride != null ? await checkOverride!() : wifi;
 
   @override
   Stream<bool> get onWifiOrEthernetChanged => _ctrl.stream;
@@ -454,6 +456,46 @@ void main() {
     expect(provider.progress.status, OfflineDownloadStatus.completed);
     expect(provider.progress.completedCount, 1);
     expect(provider.progress.failedCount, 1);
+    provider.dispose();
+  });
+
+  test('startDownload aborts cleanly if deleteAll begins while awaiting connectivity check', () async {
+    OfflineImageStore.overrideClearExternalCaches = () async {};
+    final checkStarted = Completer<void>();
+    final checkGate = Completer<bool>();
+    int httpRequests = 0;
+
+    final provider = OfflineImageProvider(
+      store: store,
+      connectivityMonitor: connectivity,
+      wakelockController: wakelock,
+      httpClient: MockClient((req) async {
+        httpRequests++;
+        return http.Response.bytes(List<int>.filled(32, 1), 200);
+      }),
+      wifiOnlyGetter: () => true,
+      retryDelay: (_) async {},
+    );
+    await provider.refreshStats();
+
+    connectivity.checkOverride = () {
+      if (!checkStarted.isCompleted) checkStarted.complete();
+      return checkGate.future;
+    };
+
+    final dlFuture = provider.startDownload(label: 'Race', entries: [_entry(50)]);
+    await checkStarted.future;
+
+    final delFuture = provider.deleteAll();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    checkGate.complete(true);
+
+    await Future.wait([dlFuture, delFuture]);
+
+    expect(httpRequests, 0);
+    expect(provider.stats.totalFiles, 0);
+    expect(store.getLocalFileSync(_entry(50).url), isNull);
+    expect(provider.progress.status, OfflineDownloadStatus.idle);
     provider.dispose();
   });
 }

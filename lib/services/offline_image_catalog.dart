@@ -69,17 +69,10 @@ class OfflineImageCatalog {
   }
 
   /// Collects all unique artwork, form, gender, pixel sprite, and item URLs.
-  static List<OfflineImageEntry> collectAll(
-    List<Pokemon> allPokemon, {
-    List<Map<String, dynamic>> specialObtainables = const [],
-  }) {
+  static List<OfflineImageEntry> collectAll(List<Pokemon> allPokemon) {
     final map = <String, OfflineImageEntry>{};
     for (final cat in OfflineImageCategory.values) {
-      for (final e in collectForCategory(
-        cat,
-        allPokemon,
-        specialObtainables: specialObtainables,
-      )) {
+      for (final e in collectForCategory(cat, allPokemon)) {
         map.putIfAbsent(e.relativePath, () => e);
       }
     }
@@ -89,9 +82,8 @@ class OfflineImageCatalog {
   /// Collects deduplicated entries for a single [category].
   static List<OfflineImageEntry> collectForCategory(
     OfflineImageCategory category,
-    List<Pokemon> allPokemon, {
-    List<Map<String, dynamic>> specialObtainables = const [],
-  }) {
+    List<Pokemon> allPokemon,
+  ) {
     final map = <String, OfflineImageEntry>{};
     switch (category) {
       case OfflineImageCategory.normalArtwork:

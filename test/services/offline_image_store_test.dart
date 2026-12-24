@@ -251,5 +251,60 @@ void main() {
       });
       expect(unused, 350);
     });
+
+    test('evictMissingPath removes indexed path and getLocalFileSync trusts in-memory index', () async {
+      const url = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/77.png';
+      const rel = 'pokemon/other/official-artwork/77.png';
+      await store.saveBytes(url, List<int>.filled(64, 9));
+      final saved = store.getLocalFileSync(url);
+      expect(saved, isNotNull);
+
+      // Delete externally behind store's back: in-memory index is still trusted without existsSync.
+      saved!.deleteSync();
+      expect(store.getLocalFileSync(url), isNotNull);
+
+      // Evicting the missing path clears it from the index so lookups return null.
+      store.evictMissingPath(url);
+      expect(store.hasRelativePath(rel), isFalse);
+      expect(store.getLocalFileSync(url), isNull);
+    });
+
+    test('deleteCategory clears memory image cache only when at least one file is deleted', () async {
+      int clearCalls = 0;
+      OfflineImageStore.overrideClearMemoryCache = () => clearCalls++;
+
+      // Deleting an empty category must not trigger a cache clear.
+      final emptyFreed = await store.deleteCategory(OfflineImageCategory.shinyArtwork);
+      expect(emptyFreed, 0);
+      expect(clearCalls, 0);
+
+      await store.saveBytes(
+        'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/1.png',
+        List<int>.filled(64, 2),
+      );
+      final freed = await store.deleteCategory(OfflineImageCategory.shinyArtwork);
+      expect(freed, 64);
+      expect(clearCalls, 1);
+    });
+
+    test('deleteUnused clears memory image cache only when at least one file is deleted', () async {
+      int clearCalls = 0;
+      OfflineImageStore.overrideClearMemoryCache = () => clearCalls++;
+
+      await store.saveBytes(
+        'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png',
+        List<int>.filled(64, 1),
+      );
+
+      // Everything is referenced -> nothing deleted -> no cache clear.
+      final noneFreed = await store.deleteUnused({'pokemon/other/official-artwork/1.png'});
+      expect(noneFreed, 0);
+      expect(clearCalls, 0);
+
+      // Unreferenced -> deleted -> cache cleared.
+      final freed = await store.deleteUnused(<String>{});
+      expect(freed, 64);
+      expect(clearCalls, 1);
+    });
   });
 }

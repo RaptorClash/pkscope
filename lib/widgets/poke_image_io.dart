@@ -39,6 +39,7 @@ Widget buildPokeImage({
       resolvedCacheHeight ?? (resolvedCacheWidth == null ? 400 : null);
 
   final store = OfflineImageStore.instance;
+  final primaryRel = OfflineImageStore.urlToRelativePath(imageUrl);
   final localFile = store.getLocalFileSync(imageUrl);
   if (localFile != null) {
     return Image.file(
@@ -49,6 +50,7 @@ Widget buildPokeImage({
       cacheWidth: effectiveCacheWidth,
       cacheHeight: effectiveCacheHeight,
       errorBuilder: (context, error, stackTrace) {
+        store.evictMissingPath(imageUrl);
         if (fallbackUrl != null && fallbackUrl.isNotEmpty) {
           final fbFile = store.getLocalFileSync(fallbackUrl);
           if (fbFile != null) {
@@ -59,8 +61,10 @@ Widget buildPokeImage({
               fit: fit,
               cacheWidth: effectiveCacheWidth,
               cacheHeight: effectiveCacheHeight,
-              errorBuilder: (c, e, s) =>
-                  errorWidget ?? _buildOfflinePlaceholder(errorIconSize),
+              errorBuilder: (c, e, s) {
+                store.evictMissingPath(fallbackUrl);
+                return errorWidget ?? _buildOfflinePlaceholder(errorIconSize);
+              },
             );
           }
         }
@@ -73,19 +77,26 @@ Widget buildPokeImage({
       ? store.getLocalFileSync(fallbackUrl)
       : null;
 
+  if (localFallback != null &&
+      (SettingsProvider.offlineImagesOnlyMirror ||
+          (primaryRel != null && store.isUnavailable(primaryRel)))) {
+    return Image.file(
+      localFallback,
+      width: width,
+      height: height,
+      fit: fit,
+      cacheWidth: effectiveCacheWidth,
+      cacheHeight: effectiveCacheHeight,
+      errorBuilder: (c, e, s) {
+        if (fallbackUrl != null) {
+          store.evictMissingPath(fallbackUrl);
+        }
+        return errorWidget ?? _buildOfflinePlaceholder(errorIconSize);
+      },
+    );
+  }
+
   if (SettingsProvider.offlineImagesOnlyMirror) {
-    if (localFallback != null) {
-      return Image.file(
-        localFallback,
-        width: width,
-        height: height,
-        fit: fit,
-        cacheWidth: effectiveCacheWidth,
-        cacheHeight: effectiveCacheHeight,
-        errorBuilder: (c, e, s) =>
-            errorWidget ?? _buildOfflinePlaceholder(errorIconSize),
-      );
-    }
     return errorWidget ?? _buildOfflinePlaceholder(errorIconSize);
   }
 
@@ -115,8 +126,12 @@ Widget buildPokeImage({
           fit: fit,
           cacheWidth: effectiveCacheWidth,
           cacheHeight: effectiveCacheHeight,
-          errorBuilder: (c, e, s) =>
-              errorWidget ?? _buildOfflinePlaceholder(errorIconSize),
+          errorBuilder: (c, e, s) {
+            if (fallbackUrl != null) {
+              store.evictMissingPath(fallbackUrl);
+            }
+            return errorWidget ?? _buildOfflinePlaceholder(errorIconSize);
+          },
         );
       }
       if (fallbackUrl != null && fallbackUrl.isNotEmpty) {

@@ -31,12 +31,16 @@ class OfflineImageStore {
   static Future<void> Function()? overrideClearExternalCaches;
 
   @visibleForTesting
+  static VoidCallback? overrideClearMemoryCache;
+
+  @visibleForTesting
   static bool overrideSimulateDiskFull = false;
 
   @visibleForTesting
   static void resetOverrides() {
     overrideRootDir = null;
     overrideClearExternalCaches = null;
+    overrideClearMemoryCache = null;
     overrideSimulateDiskFull = false;
   }
 
@@ -172,13 +176,35 @@ class OfflineImageStore {
     return File(p.joinAll([root.path, ...relativePath.split('/')]));
   }
 
-  /// Synchronously returns the local [File] for [url] if cached on disk.
+  /// Synchronously returns the local [File] for [url] if indexed on disk.
+  ///
+  /// Trusts the in-memory [_existingPaths] index to avoid synchronous disk
+  /// `existsSync()` stats during UI builds; external deletions are evicted via
+  /// [evictMissingPath] from image `errorBuilder` callbacks.
   File? getLocalFileSync(String url) {
     if (kIsWeb || _rootDir == null) return null;
     final rel = urlToRelativePath(url);
     if (rel == null || !_existingPaths.contains(rel)) return null;
-    final file = _fileForRelativePath(rel);
-    return file.existsSync() ? file : null;
+    return _fileForRelativePath(rel);
+  }
+
+  /// Removes [url] from the in-memory index after a local file read fails.
+  void evictMissingPath(String url) {
+    final rel = urlToRelativePath(url);
+    if (rel != null) {
+      _existingPaths.remove(rel);
+    }
+  }
+
+  void _clearMemoryImageCache() {
+    if (overrideClearMemoryCache != null) {
+      overrideClearMemoryCache!();
+      return;
+    }
+    try {
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
+    } catch (_) {}
   }
 
   /// Whether [relativePath] is indexed as existing on disk.
@@ -405,6 +431,9 @@ class OfflineImageStore {
       toRemove.add(rel);
     }
     _existingPaths.removeAll(toRemove);
+    if (toRemove.isNotEmpty) {
+      _clearMemoryImageCache();
+    }
     return freed;
   }
 
@@ -426,6 +455,9 @@ class OfflineImageStore {
       toRemove.add(rel);
     }
     _existingPaths.removeAll(toRemove);
+    if (toRemove.isNotEmpty) {
+      _clearMemoryImageCache();
+    }
     return freed;
   }
 

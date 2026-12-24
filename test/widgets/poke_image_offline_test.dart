@@ -139,4 +139,36 @@ void main() {
     expect(find.byType(Image), findsNothing);
     expect(find.byType(SizedBox), findsOneWidget);
   });
+
+  testWidgets('skips CachedNetworkImage in online mode when primary is known 404 and local fallback exists', (tester) async {
+    SettingsProvider.offlineImagesOnlyMirror = false;
+    const primaryUrl = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/998.png';
+    const primaryRel = 'pokemon/other/official-artwork/998.png';
+    const fallbackUrl = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/998.png';
+    await tester.runAsync(() async {
+      await store.markUnavailable(primaryRel);
+      await store.saveBytes(fallbackUrl, _kTransparentPng);
+    });
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: UniversalPokeImage(
+            imageUrl: primaryUrl,
+            fallbackUrl: fallbackUrl,
+            width: 48,
+            height: 48,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final imageFinder = find.byType(Image);
+    expect(imageFinder, findsOneWidget);
+    final widget = tester.widget<Image>(imageFinder);
+    expect(widget.image, isA<ResizeImage>());
+    final resized = widget.image as ResizeImage;
+    expect(resized.imageProvider, isA<FileImage>());
+  });
 }

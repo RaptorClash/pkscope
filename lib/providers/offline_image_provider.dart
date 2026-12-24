@@ -29,6 +29,7 @@ class OfflineImageProvider with ChangeNotifier {
   bool _isStartingDownload = false;
   bool _disposed = false;
   bool _cancelRequested = false;
+  int _deleteGeneration = 0;
   Completer<void>? _resumeCompleter;
   Future<void>? _activeDownloadFuture;
 
@@ -159,8 +160,12 @@ class OfflineImageProvider with ChangeNotifier {
       return;
     }
     _isStartingDownload = true;
+    final startDeleteGen = _deleteGeneration;
     try {
       await _store.initialize(dbVersion: _dbVersion);
+      if (_isBusyDeleting || _disposed || _deleteGeneration != startDeleteGen) {
+        return;
+      }
 
       // Filter out already-local & known-404 entries up front (deduplication).
       final queue = <OfflineImageEntry>[];
@@ -190,6 +195,9 @@ class OfflineImageProvider with ChangeNotifier {
       _cancelRequested = false;
       _resumeCompleter = null;
       _isOnWifi = await _connectivity.isOnWifiOrEthernet();
+      if (_isBusyDeleting || _disposed || _deleteGeneration != startDeleteGen) {
+        return;
+      }
 
       final shouldStartPausedWifi = wifiOnlyGetter() && !_isOnWifi;
       _progress = OfflineDownloadProgress(
@@ -385,6 +393,7 @@ class OfflineImageProvider with ChangeNotifier {
   /// Deletes all offline images (plus RAM & legacy temp cache).
   Future<int> deleteAll() async {
     if (kIsWeb || _isBusyDeleting) return 0;
+    _deleteGeneration++;
     _isBusyDeleting = true;
     _safeNotify();
     try {

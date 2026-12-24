@@ -20,8 +20,9 @@ import 'package:pkscope/services/wakelock_controller.dart';
 
 class _FakeConnectivity implements NetworkConnectivityMonitor {
   final _ctrl = StreamController<bool>.broadcast();
+  bool wifi = true;
   @override
-  Future<bool> isOnWifiOrEthernet() async => true;
+  Future<bool> isOnWifiOrEthernet() async => wifi;
   @override
   Stream<bool> get onWifiOrEthernetChanged => _ctrl.stream;
   @override
@@ -339,5 +340,83 @@ void main() {
     final failedDe = tester.widget<Text>(failedDeFinder);
     expect(failedDe.data, contains('2'));
     expect(failedDe.data!.toLowerCase(), contains('fehlgeschlagen'));
+  });
+
+  testWidgets('disables pause/resume button when pausedNoWifi', (tester) async {
+    connectivity.wifi = false;
+    await tester.runAsync(() async {
+      await offlineProvider.refreshStats();
+    });
+
+    final dexStub = _StubDexProvider(
+      userDexes: [sampleDex],
+      allPokemon: samplePokemon,
+    );
+
+    late Future<void> dlFuture;
+    await tester.runAsync(() async {
+      dlFuture = offlineProvider.startDownload(
+        label: 'WifiWait',
+        entries: const [
+          OfflineImageEntry(
+            url: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png',
+            relativePath: 'pokemon/other/official-artwork/1.png',
+            category: OfflineImageCategory.normalArtwork,
+          ),
+        ],
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+    });
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MultiProvider(
+          providers: [
+            ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
+            ChangeNotifierProvider<OfflineImageProvider>.value(value: offlineProvider),
+            ChangeNotifierProvider<DexProvider>.value(value: dexStub),
+          ],
+          child: MaterialApp(
+            home: OfflineImagesScreen(
+              debugPokemonList: samplePokemon,
+              debugSpecialObtainables: const [],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(offlineProvider.progress.status, OfflineDownloadStatus.pausedNoWifi);
+    final btnFinder = find.byKey(const Key('offline_images_pause_resume_btn'));
+    expect(btnFinder, findsOneWidget);
+    final btn = tester.widget<OutlinedButton>(btnFinder);
+    expect(btn.onPressed, isNull);
+
+    offlineProvider.cancel();
+    await tester.runAsync(() => dlFuture);
+  });
+
+  testWidgets('By Dex tab rebuilds cleanly on 320x480 during provider notifications', (tester) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(buildTestApp(initialDexId: 'kanto_1'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('offline_dex_row_kanto_1')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Trigger a rebuild via provider notification as happens during active downloads.
+    offlineProvider.pause();
+    await tester.runAsync(() => offlineProvider.refreshStats());
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('offline_dex_row_kanto_1')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
