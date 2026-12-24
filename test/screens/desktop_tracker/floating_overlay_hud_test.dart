@@ -376,5 +376,53 @@ void main() {
       expect(legacyCalled, isFalse);
       expect(eventUnmarkedIds, [4]);
     });
+
+    testWidgets('Issue #76: renders duplicate Roselia focus entries with unique keys and inactive state', (tester) async {
+      final userDex = UserDex(
+        id: 'dex_hud_dup',
+        title: 'Hoenn Dex',
+        region: 'hoenn',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: [],
+      );
+      final r1 = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Roselia',
+        pokemonId: 315,
+        rawText: 'Roselia\nRoselia',
+        timestamp: DateTime(2026),
+      );
+      final r2 = r1.copyWith(isInactive: true);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: FloatingOverlayHud(
+              latestEvent: r1,
+              focusEvents: [r1, r2],
+              activeDex: userDex,
+              onMarkEventCaught: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('2 Gegner'), findsOneWidget);
+      expect(find.byKey(const Key('hud_focus_item_315')), findsOneWidget);
+      expect(find.byKey(const Key('hud_focus_item_315_dup_1')), findsOneWidget);
+      expect(find.byKey(const Key('btn_hud_mark_caught_315')), findsOneWidget);
+      expect(find.byKey(const Key('btn_hud_mark_caught_315_dup_1')), findsOneWidget);
+      expect(
+        tester.widget<Opacity>(find.byKey(const Key('hud_focus_item_315_dup_1'))).opacity,
+        0.45,
+      );
+    });
   });
 }

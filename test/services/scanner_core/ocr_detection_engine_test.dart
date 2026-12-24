@@ -391,6 +391,30 @@ Ein wildes Glumanda ♂ erscheint!
         expect(garbledMulti!.type, ScannerEventType.encounter);
         expect(garbledMulti.isMultiEncounter, isTrue);
       });
+
+      test('Issue #76: preserves duplicate Pokemon names in multi-encounter and double trainer send-out dialogues', () {
+        final wildDupDe = engine.parse(
+          'Ein wildes Roselia und ein wildes Roselia erscheinen!',
+        );
+        expect(wildDupDe, isNotNull);
+        expect(wildDupDe!.type, ScannerEventType.encounter);
+        expect(wildDupDe.isMultiEncounter, isTrue);
+        expect(wildDupDe.extractedPokemonNames, ['Roselia', 'Roselia']);
+
+        final trainerDupDe = engine.parse(
+          'Trainer X schickt Roselia und Roselia in den Kampf!',
+        );
+        expect(trainerDupDe, isNotNull);
+        expect(trainerDupDe!.type, ScannerEventType.trainerBattle);
+        expect(trainerDupDe.isMultiEncounter, isTrue);
+        expect(trainerDupDe.extractedPokemonNames, ['Roselia', 'Roselia']);
+
+        final wildDupEn = engine.parse('Wild Roselia and Roselia appeared!');
+        expect(wildDupEn, isNotNull);
+        expect(wildDupEn!.type, ScannerEventType.encounter);
+        expect(wildDupEn.isMultiEncounter, isTrue);
+        expect(wildDupEn.extractedPokemonNames, ['Roselia', 'Roselia']);
+      });
     });
 
     group('Custom user OCR patterns', () {

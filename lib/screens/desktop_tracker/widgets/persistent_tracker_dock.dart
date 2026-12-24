@@ -170,17 +170,25 @@ class PersistentTrackerDock extends StatelessWidget {
                       if (isMulti)
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: focusEvents
-                                .take(5)
-                                .toList()
-                                .asMap()
-                                .entries
-                                .map((entry) {
-                              final idx = entry.key;
-                              final ev = entry.value;
-                              final enemyCaught = _isEventCaught(ev);
+                          child: Builder(
+                            builder: (context) {
+                              final seenPidCounts = <String, int>{};
+                              return Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: focusEvents
+                                    .take(5)
+                                    .toList()
+                                    .asMap()
+                                    .entries
+                                    .map((entry) {
+                                  final idx = entry.key;
+                                  final ev = entry.value;
+                                  final idBase =
+                                      '${ev.pokemonId ?? ev.matchedName}';
+                                  final occ = seenPidCounts[idBase] ?? 0;
+                                  seenPidCounts[idBase] = occ + 1;
+                                  final dupSuffix = occ == 0 ? '' : '_dup_$occ';
+                                  final enemyCaught = _isEventCaught(ev);
                               final canQuickCatch = !enemyCaught &&
                                   ev.pokemonId != null &&
                                   (onMarkEventCaught != null ||
@@ -255,7 +263,7 @@ class PersistentTrackerDock extends StatelessWidget {
                                           message: t.scanner_hud_remove_tooltip,
                                           child: InkWell(
                                             key: Key(
-                                              'btn_dock_unmark_caught_${ev.pokemonId}',
+                                              'btn_dock_unmark_caught_${ev.pokemonId}$dupSuffix',
                                             ),
                                             onTap: () {
                                               if (onUnmarkEventCaught != null) {
@@ -299,7 +307,7 @@ class PersistentTrackerDock extends StatelessWidget {
                                     else if (canQuickCatch)
                                       InkWell(
                                         key: Key(
-                                          'btn_dock_mark_caught_${ev.pokemonId}',
+                                          'btn_dock_mark_caught_${ev.pokemonId}$dupSuffix',
                                         ),
                                         onTap: () {
                                           if (onMarkEventCaught != null) {
@@ -342,6 +350,8 @@ class PersistentTrackerDock extends StatelessWidget {
                                 ),
                               );
                             }).toList(),
+                              );
+                            },
                           ),
                         )
                       else

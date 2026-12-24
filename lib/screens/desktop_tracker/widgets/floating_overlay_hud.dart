@@ -255,10 +255,17 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
 
               // Content Body
               if (isMulti)
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: activeFocus.take(5).map((ev) {
-                    final enemyCaught = _isEventCaught(ev);
+                Builder(
+                  builder: (context) {
+                    final seenPidCounts = <String, int>{};
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: activeFocus.take(5).map((ev) {
+                        final idBase = '${ev.pokemonId ?? ev.matchedName}';
+                        final occ = seenPidCounts[idBase] ?? 0;
+                        seenPidCounts[idBase] = occ + 1;
+                        final dupSuffix = occ == 0 ? '' : '_dup_$occ';
+                        final enemyCaught = _isEventCaught(ev);
                     final isInactive = ev.isInactive;
                     final canCatch = !enemyCaught &&
                         ev.pokemonId != null &&
@@ -362,7 +369,9 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                           ),
                           if (canCatch)
                             FilledButton(
-                              key: Key('btn_hud_mark_caught_${ev.pokemonId}'),
+                              key: Key(
+                                'btn_hud_mark_caught_${ev.pokemonId}$dupSuffix',
+                              ),
                               onPressed: () {
                                 if (widget.onMarkEventCaught != null) {
                                   widget.onMarkEventCaught!(ev);
@@ -396,7 +405,9 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                               (widget.onUnmarkEventCaught != null ||
                                   widget.onUnmarkCaught != null))
                             FilledButton(
-                              key: Key('btn_hud_unmark_caught_${ev.pokemonId}'),
+                              key: Key(
+                                'btn_hud_unmark_caught_${ev.pokemonId}$dupSuffix',
+                              ),
                               onPressed: () {
                                 if (widget.onUnmarkEventCaught != null) {
                                   widget.onUnmarkEventCaught!(ev);
@@ -439,7 +450,9 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                       ),
                     );
                     return Opacity(
-                      key: Key('hud_focus_item_${ev.pokemonId ?? ev.matchedName}'),
+                      key: Key(
+                        'hud_focus_item_${ev.pokemonId ?? ev.matchedName}$dupSuffix',
+                      ),
                       opacity: isInactive ? 0.45 : 1.0,
                       child: isInactive
                           ? ColorFiltered(
@@ -450,6 +463,8 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                           : itemBox,
                     );
                   }).toList(),
+                );
+                  },
                 )
               else if (event == null)
                 Padding(

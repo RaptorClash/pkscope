@@ -883,47 +883,123 @@ class ScannerCoordinator {
 
         if (focusSharesSpecies) {
           existingFocus.lastAnyEnemySeenAt = elapsed;
+          final remainingByPid = <int, int>{
+            for (final pid in filteredIds) pid: countsById[pid] ?? 1,
+          };
+          final matchedIndices = <int>{};
 
-          // Update seen entries in-place without changing slot order
-          for (final entry in existingFocus.entries) {
+          // Pass 1: Refresh active entries first (preserve slot order)
+          for (int i = 0; i < existingFocus.entries.length; i++) {
+            final entry = existingFocus.entries[i];
             final pid = entry.event.pokemonId;
-            if (pid != null && eventsByPid.containsKey(pid)) {
-              final lockedInactive = entry.isInactive &&
-                  entry.explicitlyInactivatedAt != null &&
+            if (!entry.isInactive &&
+                pid != null &&
+                (remainingByPid[pid] ?? 0) > 0) {
+              entry.event = eventsByPid[pid]!
+                  .copyWith(encounterCount: 1, isInactive: false);
+              entry.lastSeenAt = elapsed;
+              entry.isInactive = false;
+              entry.explicitlyInactivatedAt = null;
+              remainingByPid[pid] = remainingByPid[pid]! - 1;
+              matchedIndices.add(i);
+            }
+          }
+
+          // Pass 2: Reactivate eligible (non-locked) inactive entries for same species
+          for (int i = 0; i < existingFocus.entries.length; i++) {
+            if (matchedIndices.contains(i)) continue;
+            final entry = existingFocus.entries[i];
+            final pid = entry.event.pokemonId;
+            if (entry.isInactive &&
+                pid != null &&
+                (remainingByPid[pid] ?? 0) > 0) {
+              final lockedInactive = entry.explicitlyInactivatedAt != null &&
                   elapsed - entry.explicitlyInactivatedAt! < focusGracePeriod;
               if (!lockedInactive) {
-                entry.event = eventsByPid[pid]!.copyWith(isInactive: false);
+                entry.event = eventsByPid[pid]!
+                    .copyWith(encounterCount: 1, isInactive: false);
                 entry.lastSeenAt = elapsed;
                 entry.isInactive = false;
                 entry.explicitlyInactivatedAt = null;
+                remainingByPid[pid] = remainingByPid[pid]! - 1;
+                matchedIndices.add(i);
               }
-            } else if (!entry.isInactive &&
+            }
+          }
+
+          // Pass 3: Age out unmatched active entries past grace period
+          for (int i = 0; i < existingFocus.entries.length; i++) {
+            if (matchedIndices.contains(i)) continue;
+            final entry = existingFocus.entries[i];
+            if (!entry.isInactive &&
                 elapsed - entry.lastSeenAt >= focusGracePeriod) {
               entry.isInactive = true;
               entry.event = entry.event.copyWith(isInactive: true);
             }
           }
 
-          // New Pokémon appearing during active battle: replace first inactive slot in-place, else append
+          // Pass 4: Insert newly appearing or additional occurrences (max 5 slots)
           for (final pid in filteredIds) {
-            if (existingIds.contains(pid)) continue;
-            final newEv = eventsByPid[pid]!.copyWith(isInactive: false);
-            final inactiveIdx =
-                existingFocus.entries.indexWhere((e) => e.isInactive);
-            if (inactiveIdx >= 0) {
-              existingFocus.entries[inactiveIdx] = _TrackedFocusEntry(
-                event: newEv,
-                lastSeenAt: elapsed,
-                isInactive: false,
+            var remaining = remainingByPid[pid] ?? 0;
+            if (remaining <= 0) continue;
+
+            // Do not spawn extra duplicate slots while a fainted/caught copy
+            // of the same species is still within its explicit inactive lock.
+            final lockedSamePid = existingFocus.entries
+                .where(
+                  (e) =>
+                      e.event.pokemonId == pid &&
+                      e.isInactive &&
+                      e.explicitlyInactivatedAt != null &&
+                      elapsed - e.explicitlyInactivatedAt! < focusGracePeriod,
+                )
+                .length;
+            if (lockedSamePid > 0) {
+              remaining = remaining - lockedSamePid;
+              if (remaining <= 0) continue;
+            }
+
+            final slotBaseEvent =
+                eventsByPid[pid]!.copyWith(encounterCount: 1, isInactive: false);
+            while (remaining > 0) {
+              remaining--;
+              int inactiveIdx = existingFocus.entries.indexWhere(
+                (e) =>
+                    e.isInactive &&
+                    e.event.pokemonId != pid &&
+                    (e.explicitlyInactivatedAt == null ||
+                        elapsed - e.explicitlyInactivatedAt! >=
+                            focusGracePeriod),
               );
-            } else if (existingFocus.entries.length < 5) {
-              existingFocus.entries.add(
-                _TrackedFocusEntry(
-                  event: newEv,
+              if (inactiveIdx < 0) {
+                inactiveIdx = existingFocus.entries.indexWhere(
+                  (e) => e.isInactive && e.event.pokemonId != pid,
+                );
+              }
+              if (inactiveIdx < 0) {
+                inactiveIdx = existingFocus.entries.indexWhere(
+                  (e) =>
+                      e.isInactive &&
+                      (e.explicitlyInactivatedAt == null ||
+                          elapsed - e.explicitlyInactivatedAt! >=
+                              focusGracePeriod),
+                );
+              }
+              if (inactiveIdx >= 0) {
+                existingFocus.entries[inactiveIdx] = _TrackedFocusEntry(
+                  event: slotBaseEvent,
                   lastSeenAt: elapsed,
                   isInactive: false,
-                ),
-              );
+                );
+              } else if (existingFocus.entries.length < 5) {
+                existingFocus.entries.add(
+                  _TrackedFocusEntry(
+                    event: slotBaseEvent,
+                    lastSeenAt: elapsed,
+                    isInactive: false,
+                  ),
+                );
+              }
             }
           }
           focusGroup = existingFocus.entries
@@ -932,12 +1008,16 @@ class ScannerCoordinator {
         } else {
           final freshState = _ActiveFocusState(lastAnyEnemySeenAt: elapsed);
           for (final pid in filteredIds) {
-            freshState.entries.add(
-              _TrackedFocusEntry(
-                event: eventsByPid[pid]!,
-                lastSeenAt: elapsed,
-              ),
-            );
+            final slotEvent = eventsByPid[pid]!.copyWith(encounterCount: 1);
+            final count = countsById[pid] ?? 1;
+            for (int c = 0; c < count && freshState.entries.length < 5; c++) {
+              freshState.entries.add(
+                _TrackedFocusEntry(
+                  event: slotEvent,
+                  lastSeenAt: elapsed,
+                ),
+              );
+            }
           }
           _activeFocusBySlot[battleSlotKey] = freshState;
           focusGroup = freshState.entries
@@ -953,7 +1033,15 @@ class ScannerCoordinator {
           eventType: effectiveType,
         );
       } else {
-        focusGroup = filteredIds.map((id) => eventsByPid[id]!).toList();
+        final expanded = <ScannerEvent>[];
+        for (final pid in filteredIds) {
+          final slotEvent = eventsByPid[pid]!.copyWith(encounterCount: 1);
+          final count = countsById[pid] ?? 1;
+          for (int c = 0; c < count && expanded.length < 5; c++) {
+            expanded.add(slotEvent);
+          }
+        }
+        focusGroup = expanded;
         if (effectiveType == ScannerEventType.caught) {
           _activeBattlesBySlot.remove(battleSlotKey);
           _activeFocusBySlot.remove(battleSlotKey);

@@ -614,19 +614,31 @@ class PokemonFuzzyMatcher {
 
     int i = 0;
     while (i < cleanTokens.length) {
+      final token = cleanTokens[i];
+      if (_cjkRegExp.hasMatch(token) &&
+          _extractCjkExactCandidates(token).isNotEmpty) {
+        i += 1;
+        continue;
+      }
+
       final singleMatch = matchTopK(
-        cleanTokens[i],
+        token,
         limit: 1,
         threshold: threshold,
       ).firstOrNull;
 
       FuzzyMatchResult? bigramMatch;
       if (i + 1 < cleanTokens.length) {
-        bigramMatch = matchTopK(
-          '${cleanTokens[i]} ${cleanTokens[i + 1]}',
-          limit: 1,
-          threshold: threshold,
-        ).firstOrNull;
+        final nextToken = cleanTokens[i + 1];
+        final nextCoveredByCjk = _cjkRegExp.hasMatch(nextToken) &&
+            _extractCjkExactCandidates(nextToken).isNotEmpty;
+        if (!nextCoveredByCjk) {
+          bigramMatch = matchTopK(
+            '$token $nextToken',
+            limit: 1,
+            threshold: threshold,
+          ).firstOrNull;
+        }
       }
 
       if (bigramMatch != null &&
@@ -658,7 +670,6 @@ class PokemonFuzzyMatcher {
   }) {
     if (!_cjkRegExp.hasMatch(input)) return const [];
     final results = <FuzzyMatchResult>[];
-    final seenIds = <int>{};
 
     for (final runMatch in _cjkRunRegExp.allMatches(input)) {
       final run = runMatch.group(0)!;
@@ -684,16 +695,14 @@ class PokemonFuzzyMatcher {
           }
         }
         if (hit != null) {
-          if (seenIds.add(hit.id)) {
-            results.add(
-              FuzzyMatchResult(
-                pokemonId: hit.id,
-                canonicalName: hit.name,
-                matchedLanguage: hit.language,
-                confidence: 1.0,
-              ),
-            );
-          }
+          results.add(
+            FuzzyMatchResult(
+              pokemonId: hit.id,
+              canonicalName: hit.name,
+              matchedLanguage: hit.language,
+              confidence: 1.0,
+            ),
+          );
           pos += hitLen;
         } else {
           pos += 1;

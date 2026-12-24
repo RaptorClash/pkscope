@@ -494,12 +494,17 @@ class MobileCameraSource
     List<String> baseLines,
   ) async {
     final merged = <String>[];
-    final seenLower = <String>{};
+    final mergedCounts = <String, int>{};
     void addLines(List<String> raw) {
+      final passCounts = <String, int>{};
       for (final line in raw) {
         final trimmed = line.trim();
         if (trimmed.isEmpty) continue;
-        if (seenLower.add(trimmed.toLowerCase())) {
+        final key = trimmed.toLowerCase();
+        final nextCount = (passCounts[key] ?? 0) + 1;
+        passCounts[key] = nextCount;
+        if (nextCount > (mergedCounts[key] ?? 0)) {
+          mergedCounts[key] = nextCount;
           merged.add(trimmed);
         }
       }

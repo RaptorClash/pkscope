@@ -1803,7 +1803,6 @@ class OcrDetectionEngine {
       _splitMultiPokemonNamesWithHints(List<String> rawGroups) {
     final out = <String>[];
     final hints = <String, String>{};
-    final seen = <String>{};
     for (final group in rawGroups) {
       final parts = group.split(
         RegExp(r'(?:,|\s+(?:und|and|&)\s+)', caseSensitive: false),
@@ -1816,9 +1815,7 @@ class OcrDetectionEngine {
         final cleaned = _cleanName(part);
         if (cleaned.isEmpty || _isInvalidCandidate(cleaned)) continue;
         final key = cleaned.toLowerCase();
-        if (seen.add(key)) {
-          out.add(cleaned);
-        }
+        out.add(cleaned);
         if (hint != null) {
           hints[key] = hint;
         }

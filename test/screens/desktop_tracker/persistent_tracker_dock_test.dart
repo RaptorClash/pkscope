@@ -1094,5 +1094,51 @@ void main() {
       expect(legacyCalled, isFalse);
       expect(eventUnmarkedIds, [4]);
     });
+
+    testWidgets('Issue #76: renders duplicate Roselia chips with unique mark/unmark keys', (tester) async {
+      final dex = UserDex(
+        id: 'dex_dock_dup',
+        title: 'Hoenn Dex',
+        region: 'hoenn',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: [],
+      );
+      final r1 = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Roselia',
+        pokemonId: 315,
+        rawText: 'Roselia\nRoselia',
+        timestamp: DateTime(2026),
+      );
+      final r2 = r1.copyWith(isInactive: true);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            bottomNavigationBar: PersistentTrackerDock(
+              latestEvent: r1,
+              focusEvents: [r1, r2],
+              activeDex: dex,
+              isScanningActive: true,
+              onOpenHud: () {},
+              onOpenSetup: () {},
+              onTogglePause: () {},
+              onMarkEventCaught: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Roselia'), findsNWidgets(2));
+      expect(find.byKey(const Key('btn_dock_mark_caught_315')), findsOneWidget);
+      expect(find.byKey(const Key('btn_dock_mark_caught_315_dup_1')), findsOneWidget);
+    });
   });
 }

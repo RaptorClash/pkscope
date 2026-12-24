@@ -115,21 +115,29 @@ class MobileFocusDexTab extends StatelessWidget {
         final twoCols = constraints.maxWidth >= 340;
         final itemWidth =
             twoCols ? (constraints.maxWidth - 8) / 2 : constraints.maxWidth;
+        final seenSlotCounts = <int, int>{};
         return Wrap(
           spacing: 8,
           runSpacing: 8,
           children: events
               .map(
-                (ev) => SizedBox(
-                  width: itemWidth,
-                  child: _buildLiveFocusCard(
-                    context,
-                    ev,
-                    theme,
-                    showInstanceBadge: true,
-                    compact: twoCols,
-                  ),
-                ),
+                (ev) {
+                  final slotId = ev.instanceIndex ?? 1;
+                  final occ = seenSlotCounts[slotId] ?? 0;
+                  seenSlotCounts[slotId] = occ + 1;
+                  final dupSuffix = occ == 0 ? '' : '_dup_$occ';
+                  return SizedBox(
+                    width: itemWidth,
+                    child: _buildLiveFocusCard(
+                      context,
+                      ev,
+                      theme,
+                      showInstanceBadge: true,
+                      compact: twoCols,
+                      keySuffix: dupSuffix,
+                    ),
+                  );
+                },
               )
               .toList(growable: false),
         );
@@ -222,6 +230,7 @@ class MobileFocusDexTab extends StatelessWidget {
     ThemeData theme, {
     bool showInstanceBadge = false,
     bool compact = false,
+    String keySuffix = '',
   }) {
     final colors = theme.colorScheme;
     if (ev == null) {
@@ -281,10 +290,12 @@ class MobileFocusDexTab extends StatelessWidget {
             : colors.primary);
 
     final canOpenInfo = onOpenPokemonInfo != null && pid != null && pid > 0;
-    return Card(
-      key: showInstanceBadge
-          ? Key('mobile_live_focus_card_${ev.instanceIndex ?? 1}')
-          : const Key('mobile_live_focus_card'),
+    return Opacity(
+      opacity: ev.isInactive ? 0.45 : 1.0,
+      child: Card(
+        key: showInstanceBadge
+            ? Key('mobile_live_focus_card_${ev.instanceIndex ?? 1}$keySuffix')
+            : const Key('mobile_live_focus_card'),
       elevation: 0,
       color: colors.surface,
       shape: RoundedRectangleBorder(
@@ -332,7 +343,9 @@ class MobileFocusDexTab extends StatelessWidget {
                     : '',
                 child: InkWell(
                   key: showInstanceBadge
-                      ? Key('btn_mobile_focus_info_${ev.instanceIndex ?? 1}')
+                      ? Key(
+                          'btn_mobile_focus_info_${ev.instanceIndex ?? 1}$keySuffix',
+                        )
                       : const Key('btn_mobile_focus_info'),
                   borderRadius: BorderRadius.circular(10),
                   onTap: canOpenInfo ? () => onOpenPokemonInfo!(ev) : null,
@@ -431,7 +444,9 @@ class MobileFocusDexTab extends StatelessWidget {
                 if (formOpts.length > 1)
                   PopupMenuButton<ScannerFormOption>(
                     key: showInstanceBadge
-                        ? Key('btn_mobile_focus_form_switcher_${ev.instanceIndex ?? 1}')
+                        ? Key(
+                            'btn_mobile_focus_form_switcher_${ev.instanceIndex ?? 1}$keySuffix',
+                          )
                         : const Key('btn_mobile_focus_form_switcher'),
                     enabled: onSelectForm != null,
                     padding: EdgeInsets.zero,
@@ -557,7 +572,7 @@ class MobileFocusDexTab extends StatelessWidget {
                       ? OutlinedButton.icon(
                           key: showInstanceBadge
                               ? Key(
-                                  'btn_mobile_focus_unmark_caught_${ev.instanceIndex ?? 1}',
+                                  'btn_mobile_focus_unmark_caught_${ev.instanceIndex ?? 1}$keySuffix',
                                 )
                               : const Key('btn_mobile_focus_unmark_caught'),
                           onPressed: () {
@@ -586,7 +601,7 @@ class MobileFocusDexTab extends StatelessWidget {
                       : ElevatedButton.icon(
                           key: showInstanceBadge
                               ? Key(
-                                  'btn_mobile_focus_mark_caught_${ev.instanceIndex ?? 1}',
+                                  'btn_mobile_focus_mark_caught_${ev.instanceIndex ?? 1}$keySuffix',
                                 )
                               : const Key('btn_mobile_focus_mark_caught'),
                           onPressed: () {
@@ -631,6 +646,7 @@ class MobileFocusDexTab extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

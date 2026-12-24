@@ -244,6 +244,26 @@ void main() {
       final zhSentence = cjkMatcher.matchTokensFromLine('野生的皮卡丘出现了');
       expect(zhSentence, isNotEmpty);
       expect(zhSentence.first.pokemonId, 25);
+
+      // Issue #76: Duplicate CJK names in matchAllWithCounts
+      final cjkDupMatcher = PokemonFuzzyMatcher.withEntries(const [
+        PokemonMatcherEntry(id: 315, name: 'ロゼリア', language: 'ja'),
+      ]);
+      final cjkDupCounts = cjkDupMatcher.matchAllWithCounts(
+        'ロゼリア ロゼリア',
+        threshold: 0.72,
+      );
+      expect(cjkDupCounts, hasLength(1));
+      expect(cjkDupCounts.first.match.pokemonId, 315);
+      expect(cjkDupCounts.first.count, 2);
+
+      final cjkGluedCounts = cjkDupMatcher.matchAllWithCounts(
+        'ロゼリアLv14 ロゼリアLv14',
+        threshold: 0.72,
+      );
+      expect(cjkGluedCounts, hasLength(1));
+      expect(cjkGluedCounts.first.match.pokemonId, 315);
+      expect(cjkGluedCounts.first.count, 2);
     });
 
     test('extracts stacked/glued multi-encounter HUD tokens and aggregates species counts', () {

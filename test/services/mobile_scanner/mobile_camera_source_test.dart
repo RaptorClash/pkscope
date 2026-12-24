@@ -667,6 +667,77 @@ void main() {
       await sub.cancel();
       await source.dispose();
     });
+
+    test('Issue #76: focus frame preserves duplicate identical lines without falsely duplicating single line across fallback passes', () async {
+      const w = 80;
+      const h = 80;
+      final bytes = List<int>.filled(w * h * 4, 180);
+      for (int off = 3; off < bytes.length; off += 4) {
+        bytes[off] = 255;
+      }
+      final frame = CapturedFrame(
+        width: w,
+        height: h,
+        bytes: bytes,
+        pixelFormat: 'bgra8888',
+      );
+
+      // Case 1: Full-frame OCR returns 2 identical Roselia lines -> both preserved
+      final dupOcr = _GatedOcrDriver(
+        onRecognize: (f) async => const ['Roselia Lv. 14', 'Roselia Lv. 14'],
+      );
+      final dupSource = MobileCameraSource(ocrDriver: dupOcr);
+      dupSource.setScanMode(MobileCameraScanMode.customRegions);
+      dupSource.setRegions([
+        NormalizedScanRect(
+          id: 'zone_b_dup',
+          role: CameraZoneRole.focus,
+          left: 0.0,
+          top: 0.0,
+          width: 1.0,
+          height: 1.0,
+          colorHex: 0xFF06B6D4,
+          label: 'Zone B',
+          encounterOnly: true,
+        ),
+      ]);
+      final dupTexts = <String>[];
+      final dupSub = dupSource.focusTextStream.listen(dupTexts.add);
+      await dupSource.start();
+      await dupSource.submitCameraFrame(frame, bypassThrottle: true);
+      await Future<void>.delayed(Duration.zero);
+      expect(dupTexts.last, 'Roselia Lv. 14\nRoselia Lv. 14');
+      await dupSub.cancel();
+      await dupSource.dispose();
+
+      // Case 2: Every fallback pass sees only 1 Roselia -> stays 1 line
+      final singleOcr = _GatedOcrDriver(
+        onRecognize: (f) async => const ['Roselia Lv. 14'],
+      );
+      final singleSource = MobileCameraSource(ocrDriver: singleOcr);
+      singleSource.setScanMode(MobileCameraScanMode.customRegions);
+      singleSource.setRegions([
+        NormalizedScanRect(
+          id: 'zone_b_single',
+          role: CameraZoneRole.focus,
+          left: 0.0,
+          top: 0.0,
+          width: 1.0,
+          height: 1.0,
+          colorHex: 0xFF06B6D4,
+          label: 'Zone B',
+          encounterOnly: true,
+        ),
+      ]);
+      final singleTexts = <String>[];
+      final singleSub = singleSource.focusTextStream.listen(singleTexts.add);
+      await singleSource.start();
+      await singleSource.submitCameraFrame(frame, bypassThrottle: true);
+      await Future<void>.delayed(Duration.zero);
+      expect(singleTexts.last, 'Roselia Lv. 14');
+      await singleSub.cancel();
+      await singleSource.dispose();
+    });
   });
 }
 

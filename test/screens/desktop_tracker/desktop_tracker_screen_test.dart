@@ -2079,14 +2079,23 @@ void main() {
         2,
       );
 
-      // Emit a multi-encounter with count x3 in Live Focus
+      // Clear any previous focus emitted by B1+B2 MockOcrDriver before testing 3x Pikachu + 1x Glumanda
+      coordinator.clearBattleState(null, true);
+      await tester.pumpAndSettle();
+
+      // Emit a multi-encounter with 3x Pikachu + 1x Glumanda in Live Focus (Issue #76: separate cards per instance)
       await coordinator.processFrameText(
         'Pikachu Lv.7\nPikachu Lv.7\nPikachu Lv.7\nGlumanda Lv.17',
         encounterOnly: true,
         allowMultiEncounter: true,
       );
       await tester.pumpAndSettle();
-      expect(find.text('×3'), findsOneWidget);
+      expect(find.text('MEHRFACHBEGEGNUNG (4)'), findsOneWidget);
+      expect(find.byKey(const Key('focus_enemy_card_25')), findsOneWidget);
+      expect(find.byKey(const Key('focus_enemy_card_25_dup_1')), findsOneWidget);
+      expect(find.byKey(const Key('focus_enemy_card_25_dup_2')), findsOneWidget);
+      expect(find.byKey(const Key('focus_enemy_card_4')), findsOneWidget);
+      expect(find.text('×3'), findsNothing);
 
       // Remove B2 via chip delete icon
       await tester.ensureVisible(find.byKey(const Key('extra_focus_chip_B2')));
@@ -3698,6 +3707,60 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Pokédex Recognition Filter'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Issue #76: DesktopTargetFocusCard renders duplicate Roselia cards with unique keys and inactive opacity', (tester) async {
+      final dex = UserDex(
+        id: 'dex_focus_dup',
+        title: 'Hoenn Dex',
+        region: 'hoenn',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: [],
+      );
+      final r1 = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Roselia',
+        pokemonId: 315,
+        rawText: 'Roselia\nRoselia',
+        timestamp: DateTime(2026),
+      );
+      final r2 = r1.copyWith(isInactive: true);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: DesktopTargetFocusCard(
+              latestEvent: r1,
+              activeFocusEvents: [r1, r2],
+              activeEvolutionStatus: null,
+              activeDex: dex,
+              isDark: true,
+              onMarkCaught: (_, {required isShiny, required isAlpha}) async {},
+              onSelectAlternative: ({required pokemonId, required pokemonName}) async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('MEHRFACHBEGEGNUNG (2)'), findsOneWidget);
+      expect(find.byKey(const Key('focus_enemy_card_315')), findsOneWidget);
+      expect(find.byKey(const Key('focus_enemy_card_315_dup_1')), findsOneWidget);
+      expect(find.byKey(const Key('btn_mark_focus_caught_315')), findsOneWidget);
+      expect(find.byKey(const Key('btn_mark_focus_caught_315_dup_1')), findsOneWidget);
+      final dupOpacity = tester.widget<Opacity>(
+        find.ancestor(
+          of: find.byKey(const Key('focus_enemy_card_315_dup_1')),
+          matching: find.byType(Opacity),
+        ).first,
+      );
+      expect(dupOpacity.opacity, 0.45);
     });
   });
 }
