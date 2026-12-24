@@ -1405,13 +1405,17 @@ bool RunZoneBMultiBandOcr(OcrRuntimeCache* cache,
                           std::vector<std::string>* out_available_languages,
                           std::string* out_error_hint) {
   std::vector<std::string> merged;
-  std::unordered_set<std::string> seen_lower;
+  std::unordered_map<std::string, int> merged_counts;
   auto add_lines = [&](const std::vector<std::string>& lines) {
+    std::unordered_map<std::string, int> pass_counts;
     for (const auto& l : lines) {
       std::string key = l;
       std::transform(key.begin(), key.end(), key.begin(),
                      [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-      if (seen_lower.insert(key).second) {
+      const int next_count = ++pass_counts[key];
+      int& existing_count = merged_counts[key];
+      if (next_count > existing_count) {
+        existing_count = next_count;
         merged.push_back(l);
       }
     }

@@ -263,6 +263,7 @@ class DesktopTargetFocusCard extends StatelessWidget {
                   final cardWidth = constraints.maxWidth >= 290
                       ? (constraints.maxWidth - 8) / 2
                       : constraints.maxWidth;
+                  final seenPidCounts = <int, int>{};
                   return Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -270,6 +271,13 @@ class DesktopTargetFocusCard extends StatelessWidget {
                       final idx = entry.key;
                       final ev = entry.value;
                       final enemyId = ev.pokemonId;
+                      final occ = enemyId != null
+                          ? (seenPidCounts[enemyId] ?? 0)
+                          : 0;
+                      if (enemyId != null) {
+                        seenPidCounts[enemyId] = occ + 1;
+                      }
+                      final dupSuffix = occ == 0 ? '' : '_dup_$occ';
                       final enemyPokemon =
                           enemyId != null ? pokemonLookup?.call(enemyId) : null;
                       final enemyCaught = activeDex != null &&
@@ -306,7 +314,9 @@ class DesktopTargetFocusCard extends StatelessWidget {
                         child: Opacity(
                           opacity: isInactive ? 0.45 : 1.0,
                           child: Container(
-                            key: Key('focus_enemy_card_${enemyId ?? idx}'),
+                            key: Key(
+                              'focus_enemy_card_${enemyId != null ? '$enemyId$dupSuffix' : idx}',
+                            ),
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
                               color: isDark
@@ -483,7 +493,7 @@ class DesktopTargetFocusCard extends StatelessWidget {
                                               onUnmarkCaught != null))
                                       ? FilledButton.tonalIcon(
                                           key: Key(
-                                            'btn_unmark_focus_caught_$enemyId',
+                                            'btn_unmark_focus_caught_$enemyId$dupSuffix',
                                           ),
                                           onPressed: () {
                                             if (onUnmarkEventCaught != null) {
@@ -521,7 +531,7 @@ class DesktopTargetFocusCard extends StatelessWidget {
                                         )
                                       : FilledButton.icon(
                                           key: Key(
-                                            'btn_mark_focus_caught_$enemyId',
+                                            'btn_mark_focus_caught_$enemyId$dupSuffix',
                                           ),
                                           onPressed: () {
                                             if (onMarkEventCaught != null) {

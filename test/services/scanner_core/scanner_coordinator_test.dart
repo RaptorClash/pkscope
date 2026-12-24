@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/services/scanner_core/engine/form_detection_strategy.dart';
 import 'package:pkscope/services/scanner_core/engine/ocr_detection_engine.dart';
 import 'package:pkscope/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
 import 'package:pkscope/services/scanner_core/feedback/scanner_feedback.dart';
@@ -442,7 +444,8 @@ void main() {
       expect(focusBatches.last[0].isInactive, isTrue);
       expect(focusBatches.last[1].isInactive, isFalse);
 
-      // Battle ends -> focus clears -> new horde battle aggregates Zubat x3 + Porenta x1
+      // Battle ends -> focus clears -> new horde battle aggregates Zubat x3 + Porenta x1 in feed,
+      // while Live-Focus expands into 4 separate cards (3x Zubat + 1x Porenta)
       fakeElapsed += const Duration(milliseconds: 500);
       await battleCoord.processFrameText('Du bist erfolgreich geflohen!');
       await Future.delayed(const Duration(milliseconds: 10));
@@ -455,11 +458,13 @@ void main() {
         allowMultiEncounter: true,
       );
       await Future.delayed(const Duration(milliseconds: 10));
-      expect(focusBatches.last, hasLength(2));
-      expect(focusBatches.last[0].pokemonId, 41);
-      expect(focusBatches.last[0].encounterCount, 3);
-      expect(focusBatches.last[1].pokemonId, 83);
-      expect(focusBatches.last[1].encounterCount, 1);
+      expect(focusBatches.last, hasLength(4));
+      expect(focusBatches.last.map((e) => e.pokemonId).toList(), [41, 41, 41, 83]);
+      expect(focusBatches.last.every((e) => e.encounterCount == 1), isTrue);
+      final hordeFeedZubat = feedEvents.where((e) => e.pokemonId == 41).last;
+      final hordeFeedPorenta = feedEvents.where((e) => e.pokemonId == 83).last;
+      expect(hordeFeedZubat.encounterCount, 3);
+      expect(hordeFeedPorenta.encounterCount, 1);
     });
 
     test('Issue #62 & #64: Multi-battle stabilization, gray-out, reactivation, in-place swap, Zone-A protection, and battle-end clearing', () async {
@@ -1040,6 +1045,364 @@ void main() {
           await evoCoord.processFrameText('Ein wildes Glutexo erscheint!'),
           isEmpty,
         );
+      });
+    });
+
+    group('Issue #76: Duplicate Pokemon in Live-Focus', () {
+      ScannerCoordinator buildDupCoord(Duration Function() clock) {
+        return ScannerCoordinator(
+          engine: OcrDetectionEngine(),
+          matcher: PokemonFuzzyMatcher.withEntries(const [
+            PokemonMatcherEntry(id: 315, name: 'Roselia', language: 'de'),
+            PokemonMatcherEntry(id: 41, name: 'Zubat', language: 'de'),
+          ]),
+          settings: ScannerSettings.defaults(),
+          encounterCooldown: Duration.zero,
+          elapsedClock: clock,
+        );
+      }
+
+      test('2x Roselia in Zone B expands to 2 focus cards while feed stays 1 compact event with encounterCount 2', () async {
+        var elapsed = Duration.zero;
+        final coord = buildDupCoord(() => elapsed);
+        addTearDown(coord.dispose);
+
+        final feed = <ScannerEvent>[];
+        final focus = <List<ScannerEvent>>[];
+        coord.events.listen(feed.add);
+        coord.activeFocusStream.listen(focus.add);
+
+        await coord.processFrameText(
+          'Roselia Lv. 14\nRoselia Lv. 14',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+
+        expect(feed, hasLength(1));
+        expect(feed.single.pokemonId, 315);
+        expect(feed.single.encounterCount, 2);
+
+        expect(focus.last, hasLength(2));
+        expect(focus.last.map((e) => e.pokemonId).toList(), [315, 315]);
+        expect(focus.last.every((e) => e.encounterCount == 1), isTrue);
+        expect(focus.last.every((e) => !e.isInactive), isTrue);
+      });
+
+      test('Expands 1x Roselia -> 2x Roselia without spamming feed, then grays out 1 after grace period', () async {
+        var elapsed = Duration.zero;
+        final coord = buildDupCoord(() => elapsed);
+        addTearDown(coord.dispose);
+
+        final feed = <ScannerEvent>[];
+        final focus = <List<ScannerEvent>>[];
+        coord.events.listen(feed.add);
+        coord.activeFocusStream.listen(focus.add);
+
+        // Frame 1: 1x Roselia
+        await coord.processFrameText(
+          'Roselia Lv. 14',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(1));
+        expect(feed, hasLength(1));
+
+        // Frame 2: 2x Roselia -> expands to 2 focus cards, no duplicate feed event
+        elapsed += const Duration(milliseconds: 400);
+        await coord.processFrameText(
+          'Roselia Lv. 14\nRoselia Lv. 14',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(2));
+        expect(focus.last.every((e) => !e.isInactive), isTrue);
+        expect(feed, hasLength(1));
+
+        // Frame 3 after grace period: only 1 Roselia visible -> 1 stays active, 1 grays out
+        elapsed += const Duration(milliseconds: 2600);
+        await coord.processFrameText(
+          'Roselia Lv. 14',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(2));
+        expect(focus.last.where((e) => !e.isInactive), hasLength(1));
+        expect(focus.last.where((e) => e.isInactive), hasLength(1));
+
+        // Frame 4: New enemy Zubat replaces the inactive Roselia slot in-place
+        elapsed += const Duration(milliseconds: 400);
+        await coord.processFrameText(
+          'Roselia Lv. 14\nZubat Lv. 12',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(2));
+        expect(focus.last.map((e) => e.pokemonId).toList(), [315, 41]);
+        expect(focus.last.every((e) => !e.isInactive), isTrue);
+      });
+
+      test('Single faint cue and single catch in 2x Roselia gray out exactly 1 slot and avoid spawning a 3rd slot during lock', () async {
+        var elapsed = Duration.zero;
+        final coord = buildDupCoord(() => elapsed);
+        addTearDown(coord.dispose);
+
+        final focus = <List<ScannerEvent>>[];
+        coord.activeFocusStream.listen(focus.add);
+
+        await coord.processFrameText(
+          'Roselia Lv. 14\nRoselia Lv. 14',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(2));
+
+        // First faint -> exactly 1 inactive, 1 active
+        elapsed += const Duration(milliseconds: 200);
+        await coord.processFrameText('Wildes Roselia wurde besiegt!');
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(2));
+        expect(focus.last.where((e) => e.isInactive), hasLength(1));
+        expect(focus.last.where((e) => !e.isInactive), hasLength(1));
+
+        // Transient Zone B frame still showing 2x Roselia within grace lock must NOT spawn a 3rd slot
+        elapsed += const Duration(milliseconds: 300);
+        await coord.processFrameText(
+          'Roselia Lv. 14\nRoselia Lv. 14',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(2));
+        expect(focus.last.where((e) => e.isInactive), hasLength(1));
+        expect(focus.last.where((e) => !e.isInactive), hasLength(1));
+
+        // Second faint -> focus clears completely
+        elapsed += const Duration(milliseconds: 300);
+        await coord.processFrameText('Wildes Roselia wurde besiegt!');
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, isEmpty);
+
+        // Repeat with catch
+        elapsed += const Duration(milliseconds: 500);
+        await coord.processFrameText(
+          'Roselia Lv. 14\nRoselia Lv. 14',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(2));
+
+        elapsed += const Duration(milliseconds: 200);
+        await coord.processFrameText('Roselia wurde gefangen!');
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(2));
+        expect(focus.last.where((e) => e.isInactive), hasLength(1));
+        expect(focus.last.where((e) => !e.isInactive), hasLength(1));
+      });
+
+      test('Caps expanded focus cards at 5 while preserving full feed encounterCount', () async {
+        var elapsed = Duration.zero;
+        final coord = buildDupCoord(() => elapsed);
+        addTearDown(coord.dispose);
+
+        final feed = <ScannerEvent>[];
+        final focus = <List<ScannerEvent>>[];
+        coord.events.listen(feed.add);
+        coord.activeFocusStream.listen(focus.add);
+
+        await coord.processFrameText(
+          'Zubat Lv.7\nZubat Lv.7\nZubat Lv.7\nZubat Lv.7\nZubat Lv.7\nZubat Lv.7',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+
+        expect(feed, hasLength(1));
+        expect(feed.single.pokemonId, 41);
+        expect(feed.single.encounterCount, 6);
+        expect(focus.last, hasLength(5));
+        expect(focus.last.every((e) => e.pokemonId == 41 && e.encounterCount == 1), isTrue);
+      });
+
+      test('Allocates distinct ScannerEvent instances for duplicate focus slots', () async {
+        var elapsed = Duration.zero;
+        final coord = buildDupCoord(() => elapsed);
+        addTearDown(coord.dispose);
+
+        final focus = <List<ScannerEvent>>[];
+        coord.activeFocusStream.listen(focus.add);
+
+        // 1. Fresh battle with 2x Roselia
+        await coord.processFrameText(
+          'Roselia Lv. 14\nRoselia Lv. 14',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(2));
+        expect(identical(focus.last[0], focus.last[1]), isFalse);
+        expect(focus.last.indexOf(focus.last[1]), 1);
+
+        // 2. Active battle Pass 4 insertion: 2 additional copies added in one frame (Zubat -> 3x Zubat)
+        elapsed += const Duration(seconds: 12);
+        await coord.processFrameText(
+          'Zubat Lv. 10',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(1));
+
+        elapsed += const Duration(milliseconds: 400);
+        await coord.processFrameText(
+          'Zubat Lv. 10\nZubat Lv. 10\nZubat Lv. 10',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(3));
+        expect(identical(focus.last[1], focus.last[2]), isFalse);
+        expect(focus.last.indexOf(focus.last[1]), 1);
+        expect(focus.last.indexOf(focus.last[2]), 2);
+      });
+
+      test('preserves per-occurrence forms for duplicate species and prevents slot-order form swapping', () async {
+        var elapsed = Duration.zero;
+        final vulpixSpecies = Pokemon(
+          id: 37,
+          nameDe: 'Vulpix',
+          nameEn: 'Vulpix',
+          hasGenderDifferences: false,
+          genderRate: 6,
+          captureRate: 190,
+          evolutionChainId: 15,
+          eggGroups: const ['ground'],
+          weight: 9.9,
+          speed: 65,
+          forms: [
+            PokemonForm(
+              name: 'normal',
+              formType: 'normal',
+              minGen: 1,
+              imageId: 37,
+              types: const ['fire'],
+              exclusiveRegions: const [],
+            ),
+            PokemonForm(
+              name: 'alola',
+              formType: 'regional',
+              minGen: 7,
+              imageId: 10103,
+              types: const ['ice'],
+              exclusiveRegions: const [],
+            ),
+          ],
+        );
+        final rotomSpecies = Pokemon(
+          id: 479,
+          nameDe: 'Rotom',
+          nameEn: 'Rotom',
+          hasGenderDifferences: false,
+          genderRate: -1,
+          captureRate: 45,
+          evolutionChainId: 243,
+          eggGroups: const ['indeterminate'],
+          weight: 0.3,
+          speed: 91,
+          forms: [
+            PokemonForm(
+              name: 'normal',
+              formType: 'normal',
+              minGen: 4,
+              imageId: 479,
+              types: const ['electric', 'ghost'],
+              exclusiveRegions: const [],
+            ),
+            PokemonForm(
+              name: 'heat',
+              formType: 'other',
+              minGen: 4,
+              imageId: 10008,
+              types: const ['electric', 'fire'],
+              exclusiveRegions: const [],
+            ),
+            PokemonForm(
+              name: 'wash',
+              formType: 'other',
+              minGen: 4,
+              imageId: 10009,
+              types: const ['electric', 'water'],
+              exclusiveRegions: const [],
+            ),
+          ],
+        );
+
+        final coord = ScannerCoordinator(
+          engine: OcrDetectionEngine(),
+          matcher: PokemonFuzzyMatcher.withEntries(const [
+            PokemonMatcherEntry(id: 37, name: 'Vulpix', language: 'de'),
+            PokemonMatcherEntry(id: 479, name: 'Rotom', language: 'de'),
+          ]),
+          settings: ScannerSettings.defaults(),
+          encounterCooldown: Duration.zero,
+          elapsedClock: () => elapsed,
+          formResolver: ScannerFormResolver(),
+          pokemonLookup: (id) {
+            if (id == 37) return vulpixSpecies;
+            if (id == 479) return rotomSpecies;
+            return null;
+          },
+        );
+        addTearDown(coord.dispose);
+
+        final focus = <List<ScannerEvent>>[];
+        coord.activeFocusStream.listen(focus.add);
+
+        // 1. Zone B: base Vulpix + Alola-Vulpix
+        await coord.processFrameText(
+          'Vulpix Lv. 14\nAlola-Vulpix Lv. 14',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(2));
+        expect(identical(focus.last[0], focus.last[1]), isFalse);
+        expect(focus.last[0].pokemonId, 37);
+        expect(focus.last[0].formName, isNull);
+        expect(focus.last[1].pokemonId, 37);
+        expect(focus.last[1].formName, 'alola');
+
+        // 2. Reversed OCR line order preserves slot forms (no flicker/swap)
+        elapsed += const Duration(milliseconds: 400);
+        await coord.processFrameText(
+          'Alola-Vulpix Lv. 14\nVulpix Lv. 14',
+          encounterOnly: true,
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(2));
+        expect(focus.last[0].formName, isNull);
+        expect(focus.last[1].formName, 'alola');
+
+        // 3. Multi-trainer dialogue: Hitze-Rotom + Wasch-Rotom
+        elapsed += const Duration(seconds: 12);
+        await coord.processFrameText(
+          'Trainer schickt Hitze-Rotom und Wasch-Rotom in den Kampf!',
+          allowMultiEncounter: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(focus.last, hasLength(2));
+        expect(identical(focus.last[0], focus.last[1]), isFalse);
+        expect(focus.last[0].pokemonId, 479);
+        expect(focus.last[0].formName, 'heat');
+        expect(focus.last[1].pokemonId, 479);
+        expect(focus.last[1].formName, 'wash');
       });
     });
   });

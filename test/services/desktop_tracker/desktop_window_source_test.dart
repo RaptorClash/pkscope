@@ -496,6 +496,127 @@ void main() {
       expect(multiBandSource.focusBoxPreviewLines['B2'], contains('Flampion'));
     });
 
+    test('Issue #76: Zone B preserves duplicate identical lines across B1+B2 and within a single frame without false band duplication', () async {
+      const w = 160;
+      const h = 100;
+      final zoneBBytes = List<int>.filled(w * h * 4, 255);
+      for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+          final off = (y * w + x) * 4;
+          zoneBBytes[off] = y < 40 ? 30 : (y >= 60 ? 200 : 100);
+        }
+      }
+      final b1Frame = CapturedFrame(
+        width: w,
+        height: h,
+        bytes: zoneBBytes,
+        pixelFormat: 'bgra8888',
+      );
+      final b2Frame = CapturedFrame(
+        width: 120,
+        height: 40,
+        bytes: List<int>.filled(120 * 40 * 4, 88),
+        pixelFormat: 'bgra8888',
+      );
+
+      // 1) Separate focus boxes B1 and B2 both reporting "Roselia Lv. 14"
+      final capBoxes = _RegionAwareCaptureDriver({50: b1Frame, 300: b2Frame});
+      final ocrBoxes = _BandSensitiveOcrDriver(
+        extraBoxWidth: 120,
+        fullFrameLines: const ['Roselia Lv. 14'],
+        topBandLines: const ['Roselia Lv. 14'],
+        bottomBandLines: const ['Roselia Lv. 14'],
+        extraBoxLines: const ['Roselia Lv. 14'],
+      );
+      final boxSource = DesktopWindowSource(
+        captureDriver: capBoxes,
+        ocrDriver: ocrBoxes,
+        pollInterval: const Duration(milliseconds: 50),
+      );
+      addTearDown(boxSource.dispose);
+      boxSource.setSelectedWindow(
+        const DesktopWindowInfo(id: 78, hwnd: 1235, title: 'melonDS 1.1', width: 960, height: 1040),
+      );
+      boxSource.setLiveFocusScreenRegion(
+        ScreenRegion(x: 50, y: 50, width: 160, height: 100, isAbsoluteScreen: true, label: 'B1'),
+      );
+      boxSource.setExtraFocusRegions([
+        ScreenRegion(x: 300, y: 50, width: 120, height: 40, isAbsoluteScreen: true, label: 'B2'),
+      ]);
+
+      final boxTexts = <String>[];
+      final boxSub = boxSource.focusTextStream.listen(boxTexts.add);
+      addTearDown(boxSub.cancel);
+
+      // First scan (changed frame)
+      await boxSource.triggerSingleScan();
+      await Future<void>.delayed(Duration.zero);
+      expect(boxTexts.last, 'Roselia Lv. 14\nRoselia Lv. 14');
+
+      // Second scan (cached unchanged frame) must also keep both lines
+      await boxSource.triggerSingleScan();
+      await Future<void>.delayed(Duration.zero);
+      expect(boxTexts.last, 'Roselia Lv. 14\nRoselia Lv. 14');
+
+      // 2) Single Zone B frame returning two identical lines preserves both
+      final singleDupCap = _RegionAwareCaptureDriver({50: b1Frame});
+      final singleDupOcr = _BandSensitiveOcrDriver(
+        extraBoxWidth: 120,
+        fullFrameLines: const ['Roselia Lv. 14', 'Roselia Lv. 14'],
+        topBandLines: const ['Roselia Lv. 14'],
+        bottomBandLines: const ['Roselia Lv. 14'],
+        extraBoxLines: const [],
+      );
+      final singleDupSource = DesktopWindowSource(
+        captureDriver: singleDupCap,
+        ocrDriver: singleDupOcr,
+        pollInterval: const Duration(milliseconds: 50),
+      );
+      addTearDown(singleDupSource.dispose);
+      singleDupSource.setSelectedWindow(
+        const DesktopWindowInfo(id: 79, hwnd: 1236, title: 'melonDS 1.1', width: 960, height: 1040),
+      );
+      singleDupSource.setLiveFocusScreenRegion(
+        ScreenRegion(x: 50, y: 50, width: 160, height: 100, isAbsoluteScreen: true, label: 'B1'),
+      );
+      final singleDupTexts = <String>[];
+      final singleDupSub = singleDupSource.focusTextStream.listen(singleDupTexts.add);
+      addTearDown(singleDupSub.cancel);
+
+      await singleDupSource.triggerSingleScan();
+      await Future<void>.delayed(Duration.zero);
+      expect(singleDupTexts.last, 'Roselia Lv. 14\nRoselia Lv. 14');
+
+      // 3) Single Zone B frame with only ONE Roselia seen across overlapping bands must NOT duplicate
+      final oneOnlyCap = _RegionAwareCaptureDriver({50: b1Frame});
+      final oneOnlyOcr = _BandSensitiveOcrDriver(
+        extraBoxWidth: 120,
+        fullFrameLines: const ['Roselia Lv. 14'],
+        topBandLines: const ['Roselia Lv. 14'],
+        bottomBandLines: const ['Roselia Lv. 14'],
+        extraBoxLines: const [],
+      );
+      final oneOnlySource = DesktopWindowSource(
+        captureDriver: oneOnlyCap,
+        ocrDriver: oneOnlyOcr,
+        pollInterval: const Duration(milliseconds: 50),
+      );
+      addTearDown(oneOnlySource.dispose);
+      oneOnlySource.setSelectedWindow(
+        const DesktopWindowInfo(id: 80, hwnd: 1237, title: 'melonDS 1.1', width: 960, height: 1040),
+      );
+      oneOnlySource.setLiveFocusScreenRegion(
+        ScreenRegion(x: 50, y: 50, width: 160, height: 100, isAbsoluteScreen: true, label: 'B1'),
+      );
+      final oneOnlyTexts = <String>[];
+      final oneOnlySub = oneOnlySource.focusTextStream.listen(oneOnlyTexts.add);
+      addTearDown(oneOnlySub.cancel);
+
+      await oneOnlySource.triggerSingleScan();
+      await Future<void>.delayed(Duration.zero);
+      expect(oneOnlyTexts.last, 'Roselia Lv. 14');
+    });
+
     test('computeFrameFingerprint detects small localized pixel changes inside BGRA8888 Zone B frames', () {
       const w = 240;
       const h = 60;

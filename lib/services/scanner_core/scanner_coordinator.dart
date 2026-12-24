@@ -181,6 +181,7 @@ class ScannerCoordinator {
             type: parseResult.type,
             extractedPokemonName: parseResult.extractedPokemonName,
             extractedPokemonNames: parseResult.extractedPokemonNames,
+            extractedPokemonFormHints: parseResult.extractedPokemonFormHints,
             extractedPreEvolutionName: parseResult.extractedPreEvolutionName,
             detectedLanguage: parseResult.detectedLanguage,
             isShiny: parseResult.isShiny,
@@ -727,7 +728,7 @@ class ScannerCoordinator {
       final orderedIds = <int>[];
       final bestById = <int, FuzzyMatchResult>{};
       final countsById = <int, int>{};
-      final hintById = <int, String>{};
+      final hintsById = <int, List<String?>>{};
 
       void recordCandidate(
         FuzzyMatchResult hit,
@@ -746,15 +747,23 @@ class ScannerCoordinator {
           countsById[hit.pokemonId] =
               (countsById[hit.pokemonId] ?? 1) + addCount;
         }
-        if (formHint != null && formHint.isNotEmpty) {
-          hintById[hit.pokemonId] = formHint;
+        final occHints = hintsById.putIfAbsent(hit.pokemonId, () => <String?>[]);
+        for (int i = 0; i < addCount; i++) {
+          occHints.add(
+            formHint != null && formHint.isNotEmpty ? formHint : null,
+          );
         }
       }
 
       if (parseResult.extractedPokemonNames.isNotEmpty) {
-        for (final rawName in parseResult.extractedPokemonNames) {
+        for (int nameIdx = 0;
+            nameIdx < parseResult.extractedPokemonNames.length;
+            nameIdx++) {
+          final rawName = parseResult.extractedPokemonNames[nameIdx];
           final perNameHint =
-              parseResult.formHintsByName[rawName.toLowerCase()];
+              nameIdx < parseResult.extractedPokemonFormHints.length
+                  ? parseResult.extractedPokemonFormHints[nameIdx]
+                  : parseResult.formHintsByName[rawName.toLowerCase()];
           final direct =
               matcher.matchTopK(rawName, limit: 1, threshold: 0.72).firstOrNull;
           if (direct != null) {
@@ -814,17 +823,62 @@ class ScannerCoordinator {
           sharesAnySpecies ? activeBattle.speciesIds : <int>{};
 
       final eventsByPid = <int, ScannerEvent>{};
+      final slotEventsByPid = <int, List<ScannerEvent>>{};
       for (final pid in filteredIds) {
         final match = bestById[pid]!;
         final count = countsById[pid] ?? 1;
+        final occHints = hintsById[pid] ?? const <String?>[];
+        final hasScopedHints = parseResult.formHintsByName.isNotEmpty ||
+            occHints.any((h) => h != null && h.isNotEmpty);
         final isSmartMatch =
             parseResult.isSmartSearchFallback || match.confidence < 1.0;
-        final resolvedForm = await _resolveFormFor(
-          match.pokemonId,
-          parseResult,
-          overrideFormHint: parseResult.formHintsByName.isNotEmpty,
-          formHintOverride: hintById[pid],
-        );
+
+        final resolvedByHint = <String?, ResolvedFormResult?>{};
+        final slotEvents = <ScannerEvent>[];
+        ResolvedFormResult? primaryForm;
+        for (int c = 0; c < count; c++) {
+          final hint = c < occHints.length ? occHints[c] : null;
+          final ResolvedFormResult? resolvedForm;
+          if (resolvedByHint.containsKey(hint)) {
+            resolvedForm = resolvedByHint[hint];
+          } else {
+            resolvedForm = await _resolveFormFor(
+              match.pokemonId,
+              parseResult,
+              overrideFormHint: hasScopedHints,
+              formHintOverride: hint,
+            );
+            resolvedByHint[hint] = resolvedForm;
+          }
+          if (c == 0) {
+            primaryForm = resolvedForm;
+          }
+          slotEvents.add(
+            ScannerEvent(
+              type: effectiveType,
+              pokemonId: match.pokemonId,
+              rawText: rawText,
+              matchedName: match.canonicalName,
+              isShiny: isShiny,
+              gender: parseResult.gender,
+              isAlpha: isAlpha,
+              confidence: match.confidence,
+              timestamp: now,
+              languageCode: parseResult.detectedLanguage,
+              alternatives: [match],
+              isSmartMatch: isSmartMatch,
+              instanceIndex: instanceIndex,
+              instanceColorHex: instanceColorHex,
+              encounterCount: 1,
+              matchedCustomPatternId: parseResult.matchedCustomPatternId,
+              formName: resolvedForm?.formName,
+              formImageId: resolvedForm?.imageId,
+              formDetectionSource: resolvedForm?.source,
+            ),
+          );
+        }
+        slotEventsByPid[pid] = slotEvents;
+
         final event = ScannerEvent(
           type: effectiveType,
           pokemonId: match.pokemonId,
@@ -842,9 +896,9 @@ class ScannerCoordinator {
           instanceColorHex: instanceColorHex,
           encounterCount: count,
           matchedCustomPatternId: parseResult.matchedCustomPatternId,
-          formName: resolvedForm?.formName,
-          formImageId: resolvedForm?.imageId,
-          formDetectionSource: resolvedForm?.source,
+          formName: primaryForm?.formName,
+          formImageId: primaryForm?.imageId,
+          formDetectionSource: primaryForm?.source,
         );
         eventsByPid[pid] = event;
 
@@ -883,47 +937,159 @@ class ScannerCoordinator {
 
         if (focusSharesSpecies) {
           existingFocus.lastAnyEnemySeenAt = elapsed;
+          final remainingEventsByPid = <int, List<ScannerEvent>>{
+            for (final pid in filteredIds)
+              pid: List<ScannerEvent>.from(slotEventsByPid[pid]!),
+          };
+          final matchedIndices = <int>{};
 
-          // Update seen entries in-place without changing slot order
-          for (final entry in existingFocus.entries) {
+          ScannerEvent? takeExactForm(int pid, String? formName) {
+            final list = remainingEventsByPid[pid];
+            if (list == null || list.isEmpty) return null;
+            final idx = list.indexWhere((e) => e.formName == formName);
+            if (idx < 0) return null;
+            return list.removeAt(idx);
+          }
+
+          ScannerEvent? takeFirst(int pid) {
+            final list = remainingEventsByPid[pid];
+            if (list == null || list.isEmpty) return null;
+            return list.removeAt(0);
+          }
+
+          // Pass 1a: Refresh active entries matching exact (pid, formName) first
+          // to preserve slot order and avoid form-swapping flicker on OCR reorder.
+          for (int i = 0; i < existingFocus.entries.length; i++) {
+            final entry = existingFocus.entries[i];
             final pid = entry.event.pokemonId;
-            if (pid != null && eventsByPid.containsKey(pid)) {
-              final lockedInactive = entry.isInactive &&
-                  entry.explicitlyInactivatedAt != null &&
-                  elapsed - entry.explicitlyInactivatedAt! < focusGracePeriod;
-              if (!lockedInactive) {
-                entry.event = eventsByPid[pid]!.copyWith(isInactive: false);
+            if (!entry.isInactive && pid != null) {
+              final nextEv = takeExactForm(pid, entry.event.formName);
+              if (nextEv != null) {
+                entry.event = nextEv.copyWith(encounterCount: 1, isInactive: false);
                 entry.lastSeenAt = elapsed;
                 entry.isInactive = false;
                 entry.explicitlyInactivatedAt = null;
+                matchedIndices.add(i);
               }
-            } else if (!entry.isInactive &&
+            }
+          }
+
+          // Pass 1b: Refresh remaining unmatched active entries for same species
+          for (int i = 0; i < existingFocus.entries.length; i++) {
+            if (matchedIndices.contains(i)) continue;
+            final entry = existingFocus.entries[i];
+            final pid = entry.event.pokemonId;
+            if (!entry.isInactive && pid != null) {
+              final nextEv = takeFirst(pid);
+              if (nextEv != null) {
+                entry.event = nextEv.copyWith(encounterCount: 1, isInactive: false);
+                entry.lastSeenAt = elapsed;
+                entry.isInactive = false;
+                entry.explicitlyInactivatedAt = null;
+                matchedIndices.add(i);
+              }
+            }
+          }
+
+          // Pass 2: Reactivate eligible (non-locked) inactive entries for same species
+          for (int i = 0; i < existingFocus.entries.length; i++) {
+            if (matchedIndices.contains(i)) continue;
+            final entry = existingFocus.entries[i];
+            final pid = entry.event.pokemonId;
+            if (entry.isInactive && pid != null) {
+              final lockedInactive = entry.explicitlyInactivatedAt != null &&
+                  elapsed - entry.explicitlyInactivatedAt! < focusGracePeriod;
+              if (!lockedInactive) {
+                final nextEv = takeExactForm(pid, entry.event.formName) ??
+                    takeFirst(pid);
+                if (nextEv != null) {
+                  entry.event = nextEv.copyWith(encounterCount: 1, isInactive: false);
+                  entry.lastSeenAt = elapsed;
+                  entry.isInactive = false;
+                  entry.explicitlyInactivatedAt = null;
+                  matchedIndices.add(i);
+                }
+              }
+            }
+          }
+
+          // Pass 3: Age out unmatched active entries past grace period
+          for (int i = 0; i < existingFocus.entries.length; i++) {
+            if (matchedIndices.contains(i)) continue;
+            final entry = existingFocus.entries[i];
+            if (!entry.isInactive &&
                 elapsed - entry.lastSeenAt >= focusGracePeriod) {
               entry.isInactive = true;
               entry.event = entry.event.copyWith(isInactive: true);
             }
           }
 
-          // New Pokémon appearing during active battle: replace first inactive slot in-place, else append
+          // Pass 4: Insert newly appearing or additional occurrences (max 5 slots)
           for (final pid in filteredIds) {
-            if (existingIds.contains(pid)) continue;
-            final newEv = eventsByPid[pid]!.copyWith(isInactive: false);
-            final inactiveIdx =
-                existingFocus.entries.indexWhere((e) => e.isInactive);
-            if (inactiveIdx >= 0) {
-              existingFocus.entries[inactiveIdx] = _TrackedFocusEntry(
-                event: newEv,
-                lastSeenAt: elapsed,
+            final remainingEvents = remainingEventsByPid[pid];
+            if (remainingEvents == null || remainingEvents.isEmpty) continue;
+
+            // Do not spawn extra duplicate slots while a fainted/caught copy
+            // of the same species is still within its explicit inactive lock.
+            final lockedSamePid = existingFocus.entries
+                .where(
+                  (e) =>
+                      e.event.pokemonId == pid &&
+                      e.isInactive &&
+                      e.explicitlyInactivatedAt != null &&
+                      elapsed - e.explicitlyInactivatedAt! < focusGracePeriod,
+                )
+                .length;
+            if (lockedSamePid > 0) {
+              final skip = lockedSamePid < remainingEvents.length
+                  ? lockedSamePid
+                  : remainingEvents.length;
+              remainingEvents.removeRange(0, skip);
+              if (remainingEvents.isEmpty) continue;
+            }
+
+            for (final rawSlotEvent in remainingEvents) {
+              final slotEvent = rawSlotEvent.copyWith(
+                encounterCount: 1,
                 isInactive: false,
               );
-            } else if (existingFocus.entries.length < 5) {
-              existingFocus.entries.add(
-                _TrackedFocusEntry(
-                  event: newEv,
+              int inactiveIdx = existingFocus.entries.indexWhere(
+                (e) =>
+                    e.isInactive &&
+                    e.event.pokemonId != pid &&
+                    (e.explicitlyInactivatedAt == null ||
+                        elapsed - e.explicitlyInactivatedAt! >=
+                            focusGracePeriod),
+              );
+              if (inactiveIdx < 0) {
+                inactiveIdx = existingFocus.entries.indexWhere(
+                  (e) => e.isInactive && e.event.pokemonId != pid,
+                );
+              }
+              if (inactiveIdx < 0) {
+                inactiveIdx = existingFocus.entries.indexWhere(
+                  (e) =>
+                      e.isInactive &&
+                      (e.explicitlyInactivatedAt == null ||
+                          elapsed - e.explicitlyInactivatedAt! >=
+                              focusGracePeriod),
+                );
+              }
+              if (inactiveIdx >= 0) {
+                existingFocus.entries[inactiveIdx] = _TrackedFocusEntry(
+                  event: slotEvent,
                   lastSeenAt: elapsed,
                   isInactive: false,
-                ),
-              );
+                );
+              } else if (existingFocus.entries.length < 5) {
+                existingFocus.entries.add(
+                  _TrackedFocusEntry(
+                    event: slotEvent,
+                    lastSeenAt: elapsed,
+                    isInactive: false,
+                  ),
+                );
+              }
             }
           }
           focusGroup = existingFocus.entries
@@ -932,12 +1098,15 @@ class ScannerCoordinator {
         } else {
           final freshState = _ActiveFocusState(lastAnyEnemySeenAt: elapsed);
           for (final pid in filteredIds) {
-            freshState.entries.add(
-              _TrackedFocusEntry(
-                event: eventsByPid[pid]!,
-                lastSeenAt: elapsed,
-              ),
-            );
+            for (final slotEvent in slotEventsByPid[pid]!) {
+              if (freshState.entries.length >= 5) break;
+              freshState.entries.add(
+                _TrackedFocusEntry(
+                  event: slotEvent,
+                  lastSeenAt: elapsed,
+                ),
+              );
+            }
           }
           _activeFocusBySlot[battleSlotKey] = freshState;
           focusGroup = freshState.entries
@@ -953,7 +1122,14 @@ class ScannerCoordinator {
           eventType: effectiveType,
         );
       } else {
-        focusGroup = filteredIds.map((id) => eventsByPid[id]!).toList();
+        final expanded = <ScannerEvent>[];
+        for (final pid in filteredIds) {
+          for (final slotEvent in slotEventsByPid[pid]!) {
+            if (expanded.length >= 5) break;
+            expanded.add(slotEvent);
+          }
+        }
+        focusGroup = expanded;
         if (effectiveType == ScannerEventType.caught) {
           _activeBattlesBySlot.remove(battleSlotKey);
           _activeFocusBySlot.remove(battleSlotKey);

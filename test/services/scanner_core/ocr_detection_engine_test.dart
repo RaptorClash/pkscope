@@ -391,6 +391,30 @@ Ein wildes Glumanda ♂ erscheint!
         expect(garbledMulti!.type, ScannerEventType.encounter);
         expect(garbledMulti.isMultiEncounter, isTrue);
       });
+
+      test('Issue #76: preserves duplicate Pokemon names in multi-encounter and double trainer send-out dialogues', () {
+        final wildDupDe = engine.parse(
+          'Ein wildes Roselia und ein wildes Roselia erscheinen!',
+        );
+        expect(wildDupDe, isNotNull);
+        expect(wildDupDe!.type, ScannerEventType.encounter);
+        expect(wildDupDe.isMultiEncounter, isTrue);
+        expect(wildDupDe.extractedPokemonNames, ['Roselia', 'Roselia']);
+
+        final trainerDupDe = engine.parse(
+          'Trainer X schickt Roselia und Roselia in den Kampf!',
+        );
+        expect(trainerDupDe, isNotNull);
+        expect(trainerDupDe!.type, ScannerEventType.trainerBattle);
+        expect(trainerDupDe.isMultiEncounter, isTrue);
+        expect(trainerDupDe.extractedPokemonNames, ['Roselia', 'Roselia']);
+
+        final wildDupEn = engine.parse('Wild Roselia and Roselia appeared!');
+        expect(wildDupEn, isNotNull);
+        expect(wildDupEn!.type, ScannerEventType.encounter);
+        expect(wildDupEn.isMultiEncounter, isTrue);
+        expect(wildDupEn.extractedPokemonNames, ['Roselia', 'Roselia']);
+      });
     });
 
     group('Custom user OCR patterns', () {
@@ -427,6 +451,40 @@ Ein wildes Glumanda ♂ erscheint!
         expect(r2.extractedPokemonName, 'Milza');
 
         expect(engine.parse('ignoriere Flampion'), isNull);
+      });
+    });
+
+    group('Per-occurrence form hints (Issue #76)', () {
+      test('preserves index-aligned form hints for duplicate species in dialogues and Zone B HUD', () {
+        final multiWild = engine.parse(
+          'Ein wildes Vulpix und ein wildes Alola-Vulpix erscheinen!',
+        );
+        expect(multiWild, isNotNull);
+        expect(multiWild!.extractedPokemonNames, ['Vulpix', 'Vulpix']);
+        expect(multiWild.extractedPokemonFormHints, [null, 'alola']);
+
+        final multiTrainer = engine.parse(
+          'Trainer schickt Hitze-Rotom und Wasch-Rotom in den Kampf!',
+        );
+        expect(multiTrainer, isNotNull);
+        expect(multiTrainer!.extractedPokemonNames, ['Rotom', 'Rotom']);
+        expect(multiTrainer.extractedPokemonFormHints, ['heat', 'wash']);
+
+        final hudNormal = engine.parse(
+          'Vulpix Lv. 14\nAlola-Vulpix Lv. 14',
+          role: OcrScanRole.enemyHudFocusOnly,
+        );
+        expect(hudNormal, isNotNull);
+        expect(hudNormal!.extractedPokemonNames, ['Vulpix', 'Vulpix']);
+        expect(hudNormal.extractedPokemonFormHints, [null, 'alola']);
+
+        final hudReversed = engine.parse(
+          'Alola-Vulpix Lv. 14\nVulpix Lv. 14',
+          role: OcrScanRole.enemyHudFocusOnly,
+        );
+        expect(hudReversed, isNotNull);
+        expect(hudReversed!.extractedPokemonNames, ['Vulpix', 'Vulpix']);
+        expect(hudReversed.extractedPokemonFormHints, ['alola', null]);
       });
     });
   });

@@ -255,201 +255,216 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
 
               // Content Body
               if (isMulti)
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: activeFocus.take(5).map((ev) {
-                    final enemyCaught = _isEventCaught(ev);
-                    final isInactive = ev.isInactive;
-                    final canCatch = !enemyCaught &&
-                        ev.pokemonId != null &&
-                        (widget.onMarkEventCaught != null ||
-                            widget.onMarkCaught != null);
-                    final itemBox = Container(
-                      margin: const EdgeInsets.only(bottom: 5),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: isInactive
-                              ? Colors.grey.withValues(alpha: 0.35)
-                              : (ev.isShiny
-                                  ? const Color(0xFFFBC02D).withValues(alpha: 0.7)
-                                  : Colors.white12),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        '${ev.isShiny ? '✨ ' : ''}${ev.matchedName}',
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color: ev.isShiny
-                                              ? const Color(0xFFFFF176)
-                                              : Colors.white,
-                                          fontSize: _compact ? 11.5 : 12.5,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                    if (ev.encounterCount > 1) ...[
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        '×${ev.encounterCount}',
-                                        style: const TextStyle(
-                                          color: Colors.cyanAccent,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ],
-                                    if (ev.pokemonId != null) ...[
-                                      const SizedBox(width: 5),
-                                      Flexible(
-                                        child: Text(
-                                          () {
-                                            final lang =
-                                                LocaleSettings.currentLocale ==
-                                                        AppLocale.de
-                                                    ? 'de'
-                                                    : 'en';
-                                            final fLabel =
-                                                ScannerFormSpriteHelper
-                                                    .resolveFormDisplayLabel(
-                                              ev,
-                                              languageCode: lang,
-                                            );
-                                            final idStr =
-                                                '#${ev.pokemonId!.toString().padLeft(3, '0')}';
-                                            return fLabel.isNotEmpty
-                                                ? '$idStr · $fLabel'
-                                                : idStr;
-                                          }(),
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Colors.white54,
-                                            fontSize: 9.5,
-                                            fontFamily: 'monospace',
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                                Text(
-                                  enemyCaught ? '✔ Im Dex' : '⚠ Fehlt im Ziel-Dex',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: enemyCaught
-                                        ? Colors.greenAccent
-                                        : Colors.amberAccent,
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+                Builder(
+                  builder: (context) {
+                    final seenPidCounts = <String, int>{};
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: activeFocus.take(5).map((ev) {
+                        final idBase = '${ev.pokemonId ?? ev.matchedName}';
+                        final occ = seenPidCounts[idBase] ?? 0;
+                        seenPidCounts[idBase] = occ + 1;
+                        final dupSuffix = occ == 0 ? '' : '_dup_$occ';
+                        final enemyCaught = _isEventCaught(ev);
+                        final isInactive = ev.isInactive;
+                        final canCatch = !enemyCaught &&
+                            ev.pokemonId != null &&
+                            (widget.onMarkEventCaught != null ||
+                                widget.onMarkCaught != null);
+                        final itemBox = Container(
+                          margin: const EdgeInsets.only(bottom: 5),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.05),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: isInactive
+                                  ? Colors.grey.withValues(alpha: 0.35)
+                                  : (ev.isShiny
+                                      ? const Color(0xFFFBC02D).withValues(alpha: 0.7)
+                                      : Colors.white12),
                             ),
                           ),
-                          if (canCatch)
-                            FilledButton(
-                              key: Key('btn_hud_mark_caught_${ev.pokemonId}'),
-                              onPressed: () {
-                                if (widget.onMarkEventCaught != null) {
-                                  widget.onMarkEventCaught!(ev);
-                                } else {
-                                  widget.onMarkCaught?.call();
-                                }
-                              },
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Colors.green.shade700,
-                                foregroundColor: Colors.white,
-                                visualDensity: VisualDensity.compact,
-                                minimumSize: const Size(0, 26),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            '${ev.isShiny ? '✨ ' : ''}${ev.matchedName}',
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: ev.isShiny
+                                                  ? const Color(0xFFFFF176)
+                                                  : Colors.white,
+                                              fontSize: _compact ? 11.5 : 12.5,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                        if (ev.encounterCount > 1) ...[
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            '×${ev.encounterCount}',
+                                            style: const TextStyle(
+                                              color: Colors.cyanAccent,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
+                                        if (ev.pokemonId != null) ...[
+                                          const SizedBox(width: 5),
+                                          Flexible(
+                                            child: Text(
+                                              () {
+                                                final lang =
+                                                    LocaleSettings.currentLocale ==
+                                                            AppLocale.de
+                                                        ? 'de'
+                                                        : 'en';
+                                                final fLabel =
+                                                    ScannerFormSpriteHelper
+                                                        .resolveFormDisplayLabel(
+                                                  ev,
+                                                  languageCode: lang,
+                                                );
+                                                final idStr =
+                                                    '#${ev.pokemonId!.toString().padLeft(3, '0')}';
+                                                return fLabel.isNotEmpty
+                                                    ? '$idStr · $fLabel'
+                                                    : idStr;
+                                              }(),
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: Colors.white54,
+                                                fontSize: 9.5,
+                                                fontFamily: 'monospace',
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                    Text(
+                                      enemyCaught ? '✔ Im Dex' : '⚠ Fehlt im Ziel-Dex',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: enemyCaught
+                                            ? Colors.greenAccent
+                                            : Colors.amberAccent,
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              child: Text(
-                                t.scanner_hud_add_short,
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
+                              if (canCatch)
+                                FilledButton(
+                                  key: Key(
+                                    'btn_hud_mark_caught_${ev.pokemonId}$dupSuffix',
+                                  ),
+                                  onPressed: () {
+                                    if (widget.onMarkEventCaught != null) {
+                                      widget.onMarkEventCaught!(ev);
+                                    } else {
+                                      widget.onMarkCaught?.call();
+                                    }
+                                  },
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: Colors.green.shade700,
+                                    foregroundColor: Colors.white,
+                                    visualDensity: VisualDensity.compact,
+                                    minimumSize: const Size(0, 26),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    t.scanner_hud_add_short,
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                )
+                              else if (enemyCaught &&
+                                  ev.pokemonId != null &&
+                                  (widget.onUnmarkEventCaught != null ||
+                                      widget.onUnmarkCaught != null))
+                                FilledButton(
+                                  key: Key(
+                                    'btn_hud_unmark_caught_${ev.pokemonId}$dupSuffix',
+                                  ),
+                                  onPressed: () {
+                                    if (widget.onUnmarkEventCaught != null) {
+                                      widget.onUnmarkEventCaught!(ev);
+                                    } else {
+                                      widget.onUnmarkCaught?.call();
+                                    }
+                                  },
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor:
+                                        Colors.redAccent.withValues(alpha: 0.2),
+                                    foregroundColor: Colors.redAccent,
+                                    visualDensity: VisualDensity.compact,
+                                    minimumSize: const Size(0, 26),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    t.scanner_hud_remove_short,
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                )
+                              else if (enemyCaught)
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 6),
+                                  child: Icon(
+                                    Icons.check_circle,
+                                    color: Colors.greenAccent,
+                                    size: 16,
+                                  ),
                                 ),
-                              ),
-                            )
-                          else if (enemyCaught &&
-                              ev.pokemonId != null &&
-                              (widget.onUnmarkEventCaught != null ||
-                                  widget.onUnmarkCaught != null))
-                            FilledButton(
-                              key: Key('btn_hud_unmark_caught_${ev.pokemonId}'),
-                              onPressed: () {
-                                if (widget.onUnmarkEventCaught != null) {
-                                  widget.onUnmarkEventCaught!(ev);
-                                } else {
-                                  widget.onUnmarkCaught?.call();
-                                }
-                              },
-                              style: FilledButton.styleFrom(
-                                backgroundColor:
-                                    Colors.redAccent.withValues(alpha: 0.2),
-                                foregroundColor: Colors.redAccent,
-                                visualDensity: VisualDensity.compact,
-                                minimumSize: const Size(0, 26),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
-                              child: Text(
-                                t.scanner_hud_remove_short,
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            )
-                          else if (enemyCaught)
-                            const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 6),
-                              child: Icon(
-                                Icons.check_circle,
-                                color: Colors.greenAccent,
-                                size: 16,
-                              ),
-                            ),
-                        ],
-                      ),
+                            ],
+                          ),
+                        );
+                        return Opacity(
+                          key: Key(
+                            'hud_focus_item_${ev.pokemonId ?? ev.matchedName}$dupSuffix',
+                          ),
+                          opacity: isInactive ? 0.45 : 1.0,
+                          child: isInactive
+                              ? ColorFiltered(
+                                  colorFilter:
+                                      DesktopTargetFocusCard.inactiveGrayscaleFilter,
+                                  child: itemBox,
+                                )
+                              : itemBox,
+                        );
+                      }).toList(),
                     );
-                    return Opacity(
-                      key: Key('hud_focus_item_${ev.pokemonId ?? ev.matchedName}'),
-                      opacity: isInactive ? 0.45 : 1.0,
-                      child: isInactive
-                          ? ColorFiltered(
-                              colorFilter:
-                                  DesktopTargetFocusCard.inactiveGrayscaleFilter,
-                              child: itemBox,
-                            )
-                          : itemBox,
-                    );
-                  }).toList(),
+                  },
                 )
               else if (event == null)
                 Padding(

@@ -1079,5 +1079,64 @@ void main() {
       await tester.pumpAndSettle();
       expect(() => reactiveDexProvider.notifyListeners(), returnsNormally);
     });
+
+    testWidgets('Issue #76: MobileFocusDexTab renders duplicate Roselia cards with unique keys and inactive opacity', (tester) async {
+      final dex = UserDex(
+        id: 'dex_mob_dup',
+        title: 'Hoenn Dex',
+        region: 'hoenn',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: [],
+      );
+      final r1 = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Roselia',
+        pokemonId: 315,
+        rawText: 'Roselia\nRoselia',
+        timestamp: DateTime(2026),
+      );
+      final r2 = r1.copyWith(isInactive: true);
+
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: Scaffold(
+              body: MobileFocusDexTab(
+                activeDex: dex,
+                activeFocusEvents: [r1, r2],
+                latestEvent: r1,
+                evolutionStatus: null,
+                pokemonById: const {},
+                ignoredPokemonIds: const [],
+                isPokemonCaught: (_) => false,
+                onSelectDex: () {},
+                onOpenStarterFilterInfo: () {},
+                onUnignorePokemon: (_) {},
+                onIgnorePokemon: (_, {displayName}) {},
+                onMarkCaught: (_, {isShiny = false, isAlpha = false}) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('mobile_multi_focus_grid')), findsOneWidget);
+      expect(find.byKey(const Key('mobile_live_focus_card_1')), findsOneWidget);
+      expect(find.byKey(const Key('mobile_live_focus_card_1_dup_1')), findsOneWidget);
+      final dupOpacity = tester.widget<Opacity>(
+        find.ancestor(
+          of: find.byKey(const Key('mobile_live_focus_card_1_dup_1')),
+          matching: find.byType(Opacity),
+        ).first,
+      );
+      expect(dupOpacity.opacity, 0.45);
+    });
   });
 }

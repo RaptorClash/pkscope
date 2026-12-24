@@ -1141,11 +1141,15 @@ class DesktopWindowSource
     }
 
     final merged = <String>[];
-    final seenLower = <String>{};
+    final mergedCounts = <String, int>{};
     void addLines(List<String> lines) {
+      final passCounts = <String, int>{};
       for (final l in lines) {
         final key = l.toLowerCase();
-        if (seenLower.add(key)) {
+        final nextCount = (passCounts[key] ?? 0) + 1;
+        passCounts[key] = nextCount;
+        if (nextCount > (mergedCounts[key] ?? 0)) {
+          mergedCounts[key] = nextCount;
           merged.add(l);
         }
       }
@@ -1398,13 +1402,10 @@ class DesktopWindowSource
         }
         if (anyCaptured && !_focusTextController.isClosed) {
           final cachedLines = <String>[];
-          final seenCached = <String>{};
           for (final key in orderedKeys) {
-            for (final l in (_cachedFocusLinesByBox[key] ?? const <String>[])) {
-              if (seenCached.add(l.toLowerCase())) {
-                cachedLines.add(l);
-              }
-            }
+            cachedLines.addAll(
+              _cachedFocusLinesByBox[key] ?? const <String>[],
+            );
           }
           _focusTextController.add(
             cachedLines.isEmpty ? '' : cachedLines.join('\n'),
@@ -1414,17 +1415,12 @@ class DesktopWindowSource
       }
 
       final combinedLines = <String>[];
-      final seenCombined = <String>{};
       final previewsMap = <String, String>{};
 
       for (final key in orderedKeys) {
         final boxLines = _cachedFocusLinesByBox[key] ?? const [];
         previewsMap[key] = boxLines.join(' · ');
-        for (final l in boxLines) {
-          if (seenCombined.add(l.toLowerCase())) {
-            combinedLines.add(l);
-          }
-        }
+        combinedLines.addAll(boxLines);
       }
 
       focusBoxPreviewsNotifier.value = Map.unmodifiable(previewsMap);
