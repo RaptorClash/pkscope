@@ -6,6 +6,8 @@ import '../../../services/desktop_tracker/evolution_chain_helper.dart';
 import '../../../services/mobile_scanner/camera_scan_region.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
+import '../../../services/scanner_core/models/scanner_settings.dart';
+import '../../desktop_tracker/widgets/scanner_dex_filter_badge.dart';
 
 Translations _resolveTranslations(BuildContext context) {
   try {
@@ -340,6 +342,8 @@ class MobileFullscreenBottomPanel extends StatelessWidget {
   final double maxHeight;
   final ValueChanged<bool> onExpandedChanged;
   final Widget Function(Widget headerAction) buildTabbedPanel;
+  final ScannerDexFilterMode dexFilterMode;
+  final int? allowedPokemonCount;
 
   const MobileFullscreenBottomPanel({
     super.key,
@@ -350,6 +354,8 @@ class MobileFullscreenBottomPanel extends StatelessWidget {
     required this.maxHeight,
     required this.onExpandedChanged,
     required this.buildTabbedPanel,
+    this.dexFilterMode = ScannerDexFilterMode.targetDexOnly,
+    this.allowedPokemonCount,
   });
 
   @override
@@ -379,10 +385,24 @@ class MobileFullscreenBottomPanel extends StatelessWidget {
                     style: TextStyle(color: colors.onSurface, fontSize: 12),
                   ),
                 ),
-                Text(
-                  activeDex?.title ?? '',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11),
+                if (ScannerDexFilterBadge.buildOrNull(
+                  context: context,
+                  badgeKey: const Key('badge_mobile_dex_filter'),
+                  dexFilterMode: dexFilterMode,
+                  allowedPokemonCount: allowedPokemonCount,
+                  activeDex: activeDex,
+                  isDark: Theme.of(context).brightness == Brightness.dark,
+                ) case final badge?) ...[
+                  const SizedBox(width: 6),
+                  Flexible(child: badge),
+                ],
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    activeDex?.title ?? '',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11),
+                  ),
                 ),
               ],
             ),

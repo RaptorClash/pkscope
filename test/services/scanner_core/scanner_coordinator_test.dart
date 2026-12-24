@@ -906,6 +906,142 @@ void main() {
       );
       expect(events, isEmpty);
     });
+
+    group('dexFilterMode and allowedPokemonIds (Issue #74)', () {
+      test('ScannerSettings round-trips dexFilterMode and defaults legacy maps to targetDexOnly', () {
+        expect(ScannerSettings.defaults().dexFilterMode, ScannerDexFilterMode.targetDexOnly);
+
+        for (final mode in ScannerDexFilterMode.values) {
+          final settings = ScannerSettings.defaults().copyWith(dexFilterMode: mode);
+          final restored = ScannerSettings.fromMap(settings.toMap());
+          expect(restored.dexFilterMode, mode);
+        }
+
+        final legacy = ScannerSettings.fromMap({'autoMarkCaught': true});
+        expect(legacy.dexFilterMode, ScannerDexFilterMode.targetDexOnly);
+      });
+
+      test('suppresses disallowed single-match events, allows glitches to match pool, preserves resets, and updates at runtime', () async {
+        final dexMatcher = PokemonFuzzyMatcher.withEntries(const [
+          PokemonMatcherEntry(id: 25, name: 'Pikachu', language: 'de'),
+          PokemonMatcherEntry(id: 215, name: 'Sniebel', language: 'de'),
+          PokemonMatcherEntry(id: 903, name: 'Snieboss', language: 'de'),
+        ]);
+        final dexEngine = OcrDetectionEngine();
+        final dexCoord = ScannerCoordinator(
+          engine: dexEngine,
+          matcher: dexMatcher,
+          settings: ScannerSettings.defaults().copyWith(
+            dexFilterMode: ScannerDexFilterMode.targetDexOnly,
+            customPatterns: const [
+              CustomOcrPattern(
+                id: 'rst_1',
+                template: 'Titelbildschirm',
+                eventType: ScannerEventType.customReset,
+              ),
+            ],
+          ),
+        );
+        addTearDown(() async => await dexCoord.dispose());
+
+        final emittedEvents = <ScannerEvent>[];
+        final emittedFocus = <List<ScannerEvent>>[];
+        final evSub = dexCoord.events.listen(emittedEvents.add);
+        final focSub = dexCoord.activeFocusStream.listen(emittedFocus.add);
+        addTearDown(() async {
+          await evSub.cancel();
+          await focSub.cancel();
+        });
+
+        dexCoord.setAllowedPokemonIds({25, 215});
+        expect(dexCoord.activeAllowedPokemonIds, equals({25, 215}));
+
+        // Disallowed Snieboss must be suppressed completely (no event, no focus)
+        final blocked = await dexCoord.processFrameText('Ein wildes Snieboss erscheint!');
+        expect(blocked, isEmpty);
+        await pumpEventQueue();
+        expect(emittedEvents, isEmpty);
+        expect(emittedFocus, isEmpty);
+
+        // Allowed Sniebel and OCR glitch 'Sniebl' must resolve to #215
+        final allowed = await dexCoord.processFrameText('Ein wildes Sniebel erscheint!');
+        expect(allowed, hasLength(1));
+        expect(allowed.first.pokemonId, 215);
+        expect(allowed.first.matchedName, 'Sniebel');
+
+        dexCoord.clearBattleState();
+        final glitch = await dexCoord.processFrameText('Ein wildes Sniebl erscheint!');
+        expect(glitch, hasLength(1));
+        expect(glitch.first.pokemonId, 215);
+
+        // Reset events remain unaffected even with active Dex filter
+        final reset = await dexCoord.processFrameText('Titelbildschirm');
+        expect(reset, hasLength(1));
+        expect(reset.first.type, ScannerEventType.customReset);
+
+        // Switching dexFilterMode to off immediately unlocks Snieboss at runtime
+        dexCoord.updateSettings(
+          dexCoord.settings.copyWith(dexFilterMode: ScannerDexFilterMode.off),
+        );
+        expect(dexCoord.activeAllowedPokemonIds, isNull);
+        final unlocked = await dexCoord.processFrameText('Ein wildes Snieboss erscheint!');
+        expect(unlocked, hasLength(1));
+        expect(unlocked.first.pokemonId, 903);
+
+        // Switching back to targetDexOnly re-applies the stored pool immediately
+        dexCoord.clearBattleState();
+        dexCoord.updateSettings(
+          dexCoord.settings.copyWith(dexFilterMode: ScannerDexFilterMode.targetDexOnly),
+        );
+        expect(dexCoord.activeAllowedPokemonIds, equals({25, 215}));
+        expect(await dexCoord.processFrameText('Ein wildes Snieboss erscheint!'), isEmpty);
+
+        // Runtime pool switch to {903} allows Snieboss and blocks Sniebel
+        dexCoord.setAllowedPokemonIds({903});
+        expect(dexCoord.activeAllowedPokemonIds, equals({903}));
+        final sniebossNow = await dexCoord.processFrameText('Ein wildes Snieboss erscheint!');
+        expect(sniebossNow, hasLength(1));
+        expect(sniebossNow.first.pokemonId, 903);
+        dexCoord.clearBattleState();
+        expect(await dexCoord.processFrameText('Ein wildes Sniebel erscheint!'), isEmpty);
+      });
+
+      test('resolves preEvolutionId even when pre-evolution is outside allowedPokemonIds (e.g. mega_dex)', () async {
+        final evoMatcher = PokemonFuzzyMatcher.withEntries(const [
+          PokemonMatcherEntry(id: 5, name: 'Glutexo', language: 'de'),
+          PokemonMatcherEntry(id: 5, name: 'Charmeleon', language: 'en'),
+          PokemonMatcherEntry(id: 6, name: 'Glurak', language: 'de'),
+          PokemonMatcherEntry(id: 6, name: 'Charizard', language: 'en'),
+        ]);
+        final evoCoord = ScannerCoordinator(
+          engine: OcrDetectionEngine(),
+          matcher: evoMatcher,
+          settings: ScannerSettings.defaults().copyWith(
+            dexFilterMode: ScannerDexFilterMode.targetDexOnly,
+          ),
+        );
+        addTearDown(() async => await evoCoord.dispose());
+
+        // Only Charizard (#6) is in the Mega Dex pool; Charmeleon (#5) is not.
+        evoCoord.setAllowedPokemonIds({6});
+
+        final events = await evoCoord.processFrameText(
+          'Glutexo hat sich zu Glurak entwickelt!',
+        );
+        expect(events, hasLength(1));
+        expect(events.single.type, ScannerEventType.evolved);
+        expect(events.single.pokemonId, 6);
+        expect(events.single.preEvolutionId, 5);
+        expect(events.single.preEvolutionName, 'Glutexo');
+
+        // Main target filtering remains active for non-mega pre-evolution encounters
+        evoCoord.clearBattleState();
+        expect(
+          await evoCoord.processFrameText('Ein wildes Glutexo erscheint!'),
+          isEmpty,
+        );
+      });
+    });
   });
 }
 

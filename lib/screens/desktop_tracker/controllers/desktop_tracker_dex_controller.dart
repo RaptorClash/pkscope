@@ -8,7 +8,9 @@ import '../../../services/desktop_tracker/desktop_tracker_service.dart';
 import '../../../services/desktop_tracker/evolution_chain_helper.dart';
 import '../../../services/scanner_core/engine/form_detection_strategy.dart';
 import '../../../services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
+import '../../../services/scanner_core/engine/scanner_dex_filter_helper.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
+import '../../../services/scanner_core/scanner_coordinator.dart';
 import '../../../utils/dex_logic_helper.dart';
 
 /// Handles target Pokédex resolution, caught/shiny/alpha persistence,
@@ -28,6 +30,30 @@ class DesktopTrackerDexController {
           (d) => d?.id == dexId,
           orElse: () => dexes.first,
         );
+  }
+
+  /// Resolves and applies the allowed Pokémon ID whitelist for [selectedDexId]
+  /// to [coordinator] based on the active `dexFilterMode`.
+  static void syncTargetDexFilter({
+    required DexProvider? dexProvider,
+    required String? selectedDexId,
+    required ScannerCoordinator coordinator,
+  }) {
+    if (dexProvider == null) return;
+    final targetDex = resolveTargetDex(dexProvider, selectedDexId);
+    List<Pokemon> allPokemon = const <Pokemon>[];
+    try {
+      allPokemon = dexProvider.allPokemon;
+    } catch (_) {
+      allPokemon = const <Pokemon>[];
+    }
+    final allowedIds = ScannerDexFilterHelper.resolveAllowedPokemonIdsForTarget(
+      mode: coordinator.settings.dexFilterMode,
+      targetDex: targetDex,
+      getPokemonListForDex: dexProvider.getPokemonListForDex,
+      allPokemon: allPokemon,
+    );
+    coordinator.setAllowedPokemonIds(allowedIds);
   }
 
   /// Resolves a Pokémon's localized display name or `#id` fallback.

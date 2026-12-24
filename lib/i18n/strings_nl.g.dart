@@ -2201,6 +2201,14 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_settings_auto_mark_title => 'Automatisch invullen';
 	@override String get scanner_settings_auto_mark_sub => 'Herkende vangsten direct zonder te klikken in de doel-Dex opslaan';
 	@override String get scanner_settings_ocr_lang_title => 'OCR-taal (speltekstenherkenning)';
+	@override String get scanner_settings_dex_filter_title => 'Pokédex-herkenningsfilter';
+	@override String get scanner_settings_dex_filter_desc => 'Beperkt automatische OCR-herkenning tot Pokémon die in de geselecteerde doel-Dex of generatie kunnen voorkomen.';
+	@override String get scanner_settings_dex_filter_off => 'Uit (Alle Pokémon / Randomizer)';
+	@override String get scanner_settings_dex_filter_target_dex => 'Alleen doel-Dex';
+	@override String get scanner_settings_dex_filter_target_gen => 'Tot doelgeneratie';
+	@override String get scanner_dex_filter_badge_dex => 'Filter: Dex ({count})';
+	@override String get scanner_dex_filter_badge_gen => 'Filter: ≤ Gen {gen}';
+	@override String get scanner_dex_filter_badge_off => 'Filter: Uit';
 	@override String get scanner_correction_dialog_title => 'Gebeurtenis corrigeren';
 	@override String get scanner_correction_search_hint => 'Alle Pokémon doorzoeken (Naam of #ID)...';
 	@override String get scanner_correction_top10_header => 'TOP-10 OCR-TREFFERS (OP WAARSCHIJNLIJKHEID)';
@@ -4983,6 +4991,14 @@ extension on TranslationsNl {
 			'scanner_settings_auto_mark_title' => 'Automatisch invullen',
 			'scanner_settings_auto_mark_sub' => 'Herkende vangsten direct zonder te klikken in de doel-Dex opslaan',
 			'scanner_settings_ocr_lang_title' => 'OCR-taal (speltekstenherkenning)',
+			'scanner_settings_dex_filter_title' => 'Pokédex-herkenningsfilter',
+			'scanner_settings_dex_filter_desc' => 'Beperkt automatische OCR-herkenning tot Pokémon die in de geselecteerde doel-Dex of generatie kunnen voorkomen.',
+			'scanner_settings_dex_filter_off' => 'Uit (Alle Pokémon / Randomizer)',
+			'scanner_settings_dex_filter_target_dex' => 'Alleen doel-Dex',
+			'scanner_settings_dex_filter_target_gen' => 'Tot doelgeneratie',
+			'scanner_dex_filter_badge_dex' => 'Filter: Dex ({count})',
+			'scanner_dex_filter_badge_gen' => 'Filter: ≤ Gen {gen}',
+			'scanner_dex_filter_badge_off' => 'Filter: Uit',
 			'scanner_correction_dialog_title' => 'Gebeurtenis corrigeren',
 			'scanner_correction_search_hint' => 'Alle Pokémon doorzoeken (Naam of #ID)...',
 			'scanner_correction_top10_header' => 'TOP-10 OCR-TREFFERS (OP WAARSCHIJNLIJKHEID)',
@@ -5373,6 +5389,8 @@ extension on TranslationsNl {
 			'import_dexes_bundle_in_folder_sub' => 'Slaat alle geïmporteerde Dexes samen op in een nieuwe map',
 			'import_dexes_bundle_folder_hint' => 'Naam van de doelmap',
 			'import_dexes_collision_suffix' => '(Geïmporteerd)',
+			_ => null,
+		} ?? switch (path) {
 			'import_dexes_collision_badge' => 'Naam bestaat → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} Custom-boxen',
 			'import_dexes_shiny_badge' => 'Glanzende Dex',
@@ -5381,8 +5399,6 @@ extension on TranslationsNl {
 			'import_dexes_target_folder' => 'Map "{folder}" (geëxporteerde submappen worden behouden)',
 			'import_dexes_target_new_folder' => 'Nieuwe map „{folder}“',
 			'import_dexes_confirm_btn' => '{count} Dexes importeren',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_confirm_single_btn' => '1 Dex importeren',
 			'import_dexes_success' => '{count} Dex(es) succesvol toegevoegd! Bestaande Dexes bleven ongewijzigd.',
 			'import_dexes_empty_error' => 'Er zijn geen importeerbare dexes gevonden in dit JSON-bestand.',

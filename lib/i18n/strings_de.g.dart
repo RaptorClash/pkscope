@@ -6528,6 +6528,30 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'OCR-Sprache (Spieltext-Erkennung)'
 	String get scanner_settings_ocr_lang_title => 'OCR-Sprache (Spieltext-Erkennung)';
 
+	/// de: 'Pokédex-Erkennungsfilter'
+	String get scanner_settings_dex_filter_title => 'Pokédex-Erkennungsfilter';
+
+	/// de: 'Begrenzt die automatische OCR-Erkennung auf Pokémon, die im ausgewählten Ziel-Dex bzw. der Generation vorkommen können.'
+	String get scanner_settings_dex_filter_desc => 'Begrenzt die automatische OCR-Erkennung auf Pokémon, die im ausgewählten Ziel-Dex bzw. der Generation vorkommen können.';
+
+	/// de: 'Aus (Alle Pokémon / Randomizer)'
+	String get scanner_settings_dex_filter_off => 'Aus (Alle Pokémon / Randomizer)';
+
+	/// de: 'Nur Ziel-Dex'
+	String get scanner_settings_dex_filter_target_dex => 'Nur Ziel-Dex';
+
+	/// de: 'Bis Ziel-Generation'
+	String get scanner_settings_dex_filter_target_gen => 'Bis Ziel-Generation';
+
+	/// de: 'Filter: Ziel-Dex ({count})'
+	String get scanner_dex_filter_badge_dex => 'Filter: Ziel-Dex ({count})';
+
+	/// de: 'Filter: ≤ Gen {gen}'
+	String get scanner_dex_filter_badge_gen => 'Filter: ≤ Gen {gen}';
+
+	/// de: 'Filter: Aus'
+	String get scanner_dex_filter_badge_off => 'Filter: Aus';
+
 	/// de: 'Ereignis korrigieren'
 	String get scanner_correction_dialog_title => 'Ereignis korrigieren';
 
@@ -10494,6 +10518,14 @@ extension on Translations {
 			'scanner_settings_auto_mark_title' => 'Automatisch eintragen',
 			'scanner_settings_auto_mark_sub' => 'Erkannte Fänge direkt ohne Klick im Ziel-Dex speichern',
 			'scanner_settings_ocr_lang_title' => 'OCR-Sprache (Spieltext-Erkennung)',
+			'scanner_settings_dex_filter_title' => 'Pokédex-Erkennungsfilter',
+			'scanner_settings_dex_filter_desc' => 'Begrenzt die automatische OCR-Erkennung auf Pokémon, die im ausgewählten Ziel-Dex bzw. der Generation vorkommen können.',
+			'scanner_settings_dex_filter_off' => 'Aus (Alle Pokémon / Randomizer)',
+			'scanner_settings_dex_filter_target_dex' => 'Nur Ziel-Dex',
+			'scanner_settings_dex_filter_target_gen' => 'Bis Ziel-Generation',
+			'scanner_dex_filter_badge_dex' => 'Filter: Ziel-Dex ({count})',
+			'scanner_dex_filter_badge_gen' => 'Filter: ≤ Gen {gen}',
+			'scanner_dex_filter_badge_off' => 'Filter: Aus',
 			'scanner_correction_dialog_title' => 'Ereignis korrigieren',
 			'scanner_correction_search_hint' => 'Alle Pokémon durchsuchen (Name oder #ID)...',
 			'scanner_correction_top10_header' => 'TOP-10 OCR-TREFFER (NACH WAHRSCHEINLICHKEIT)',
@@ -10884,6 +10916,8 @@ extension on Translations {
 			'import_dexes_bundle_in_folder_sub' => 'Legt alle importierten Dexes gemeinsam in einem neuen Ordner ab',
 			'import_dexes_bundle_folder_hint' => 'Name des Zielordners',
 			'import_dexes_collision_suffix' => '(Importiert)',
+			_ => null,
+		} ?? switch (path) {
 			'import_dexes_collision_badge' => 'Name existiert → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} Custom-Boxen',
 			'import_dexes_shiny_badge' => 'Shiny Dex',
@@ -10892,8 +10926,6 @@ extension on Translations {
 			'import_dexes_target_folder' => 'Ordner „{folder}“ (exportierte Unterordner bleiben erhalten)',
 			'import_dexes_target_new_folder' => 'Neuer Ordner „{folder}“',
 			'import_dexes_confirm_btn' => '{count} Dexes importieren',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_confirm_single_btn' => '1 Dex importieren',
 			'import_dexes_success' => '{count} Dex(es) erfolgreich hinzugefügt! Bestehende Dexes blieben unverändert.',
 			'import_dexes_empty_error' => 'In dieser JSON-Datei wurden keine importierbaren Dexes gefunden.',

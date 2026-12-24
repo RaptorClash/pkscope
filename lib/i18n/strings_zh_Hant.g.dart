@@ -2201,6 +2201,14 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get scanner_settings_auto_mark_title => '自動填入';
 	@override String get scanner_settings_auto_mark_sub => '直接將識別的捕獲存入目標圖鑑而無需點擊';
 	@override String get scanner_settings_ocr_lang_title => 'OCR 語言 (遊戲文字識別)';
+	@override String get scanner_settings_dex_filter_title => '圖鑑識別篩選';
+	@override String get scanner_settings_dex_filter_desc => '將自動 OCR 識別限制在所選目標圖鑑或世代中可能出現的寶可夢。';
+	@override String get scanner_settings_dex_filter_off => '關閉（全部寶可夢 / 隨機化）';
+	@override String get scanner_settings_dex_filter_target_dex => '僅限目標圖鑑';
+	@override String get scanner_settings_dex_filter_target_gen => '截至目標世代';
+	@override String get scanner_dex_filter_badge_dex => '篩選: 圖鑑 ({count})';
+	@override String get scanner_dex_filter_badge_gen => '篩選: ≤ 第{gen}世代';
+	@override String get scanner_dex_filter_badge_off => '篩選: 關閉';
 	@override String get scanner_correction_dialog_title => '修正事件';
 	@override String get scanner_correction_search_hint => '搜尋所有寶可夢 (名稱或 #ID)...';
 	@override String get scanner_correction_top10_header => '前十大 OCR 結果（按可能性排序）';
@@ -4983,6 +4991,14 @@ extension on TranslationsZhHant {
 			'scanner_settings_auto_mark_title' => '自動填入',
 			'scanner_settings_auto_mark_sub' => '直接將識別的捕獲存入目標圖鑑而無需點擊',
 			'scanner_settings_ocr_lang_title' => 'OCR 語言 (遊戲文字識別)',
+			'scanner_settings_dex_filter_title' => '圖鑑識別篩選',
+			'scanner_settings_dex_filter_desc' => '將自動 OCR 識別限制在所選目標圖鑑或世代中可能出現的寶可夢。',
+			'scanner_settings_dex_filter_off' => '關閉（全部寶可夢 / 隨機化）',
+			'scanner_settings_dex_filter_target_dex' => '僅限目標圖鑑',
+			'scanner_settings_dex_filter_target_gen' => '截至目標世代',
+			'scanner_dex_filter_badge_dex' => '篩選: 圖鑑 ({count})',
+			'scanner_dex_filter_badge_gen' => '篩選: ≤ 第{gen}世代',
+			'scanner_dex_filter_badge_off' => '篩選: 關閉',
 			'scanner_correction_dialog_title' => '修正事件',
 			'scanner_correction_search_hint' => '搜尋所有寶可夢 (名稱或 #ID)...',
 			'scanner_correction_top10_header' => '前十大 OCR 結果（按可能性排序）',
@@ -5373,6 +5389,8 @@ extension on TranslationsZhHant {
 			'import_dexes_bundle_in_folder_sub' => '將所有導入的 Dexes 一起存放在一個新資料夾中',
 			'import_dexes_bundle_folder_hint' => '目標資料夾名稱',
 			'import_dexes_collision_suffix' => '(已導入)',
+			_ => null,
+		} ?? switch (path) {
 			'import_dexes_collision_badge' => '名稱存在 → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} 客製化箱',
 			'import_dexes_shiny_badge' => '閃亮圖鑑',
@@ -5381,8 +5399,6 @@ extension on TranslationsZhHant {
 			'import_dexes_target_folder' => '資料夾「{folder}」（匯出的子資料夾會保留）',
 			'import_dexes_target_new_folder' => '新資料夾「{folder}」',
 			'import_dexes_confirm_btn' => '導入 {count} Dexes',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_confirm_single_btn' => '導入 Dex 1',
 			'import_dexes_success' => '{count} Dex 已成功添加！現有的 Dex 保持不變。',
 			'import_dexes_empty_error' => '在此 JSON 文件中未找到可導入的 Dexes。',

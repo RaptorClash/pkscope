@@ -2201,6 +2201,14 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_settings_auto_mark_title => '자동 등록';
 	@override String get scanner_settings_auto_mark_sub => '인식된 포획물을 목표 덱스에 클릭 없이 바로 저장';
 	@override String get scanner_settings_ocr_lang_title => 'OCR 언어 (게임 텍스트 인식)';
+	@override String get scanner_settings_dex_filter_title => '도감 인식 필터';
+	@override String get scanner_settings_dex_filter_desc => '자동 OCR 인식을 선택한 대상 도감 또는 세대에 등장하는 포켓몬으로 제한합니다.';
+	@override String get scanner_settings_dex_filter_off => '끄기 (전체 포켓몬 / 랜덤마이저)';
+	@override String get scanner_settings_dex_filter_target_dex => '대상 도감만';
+	@override String get scanner_settings_dex_filter_target_gen => '대상 세대까지';
+	@override String get scanner_dex_filter_badge_dex => '필터: 도감 ({count})';
+	@override String get scanner_dex_filter_badge_gen => '필터: ≤ {gen}세대';
+	@override String get scanner_dex_filter_badge_off => '필터: 끔';
 	@override String get scanner_correction_dialog_title => '이벤트 수정';
 	@override String get scanner_correction_search_hint => '모든 포켓몬 검색 (이름 또는 #ID)...';
 	@override String get scanner_correction_top10_header => 'TOP-10 OCR 결과 (가능성 순)';
@@ -4983,6 +4991,14 @@ extension on TranslationsKo {
 			'scanner_settings_auto_mark_title' => '자동 등록',
 			'scanner_settings_auto_mark_sub' => '인식된 포획물을 목표 덱스에 클릭 없이 바로 저장',
 			'scanner_settings_ocr_lang_title' => 'OCR 언어 (게임 텍스트 인식)',
+			'scanner_settings_dex_filter_title' => '도감 인식 필터',
+			'scanner_settings_dex_filter_desc' => '자동 OCR 인식을 선택한 대상 도감 또는 세대에 등장하는 포켓몬으로 제한합니다.',
+			'scanner_settings_dex_filter_off' => '끄기 (전체 포켓몬 / 랜덤마이저)',
+			'scanner_settings_dex_filter_target_dex' => '대상 도감만',
+			'scanner_settings_dex_filter_target_gen' => '대상 세대까지',
+			'scanner_dex_filter_badge_dex' => '필터: 도감 ({count})',
+			'scanner_dex_filter_badge_gen' => '필터: ≤ {gen}세대',
+			'scanner_dex_filter_badge_off' => '필터: 끔',
 			'scanner_correction_dialog_title' => '이벤트 수정',
 			'scanner_correction_search_hint' => '모든 포켓몬 검색 (이름 또는 #ID)...',
 			'scanner_correction_top10_header' => 'TOP-10 OCR 결과 (가능성 순)',
@@ -5373,6 +5389,8 @@ extension on TranslationsKo {
 			'import_dexes_bundle_in_folder_sub' => '모든 가져온 덱을 새 폴더에 함께 저장합니다',
 			'import_dexes_bundle_folder_hint' => '대상 폴더 이름',
 			'import_dexes_collision_suffix' => '(수입됨)',
+			_ => null,
+		} ?? switch (path) {
 			'import_dexes_collision_badge' => '이름 존재 → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} 커스텀 박스',
 			'import_dexes_shiny_badge' => '샤이니 덱스',
@@ -5381,8 +5399,6 @@ extension on TranslationsKo {
 			'import_dexes_target_folder' => '폴더 „{folder}“ (내보낸 하위 폴더는 유지됨)',
 			'import_dexes_target_new_folder' => '새 폴더 "{folder}"',
 			'import_dexes_confirm_btn' => '{count} 덱 가져오기',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_confirm_single_btn' => '1 Dex 가져오기',
 			'import_dexes_success' => '{count} 덱(들) 성공적으로 추가됨! 기존 덱은 그대로 유지되었습니다.',
 			'import_dexes_empty_error' => '이 JSON 파일에서는 가져올 수 있는 Dex를 찾을 수 없습니다.',

@@ -11,13 +11,16 @@ import 'package:pkscope/providers/dex_provider.dart';
 import 'package:pkscope/providers/settings_provider.dart';
 import 'package:pkscope/i18n/strings.g.dart';
 import 'package:pkscope/screens/desktop_tracker/desktop_tracker_screen.dart';
+import 'package:pkscope/screens/desktop_tracker/widgets/custom_pattern_studio_dialog.dart';
 import 'package:pkscope/screens/desktop_tracker/widgets/desktop_event_feed_card.dart';
+import 'package:pkscope/screens/desktop_tracker/widgets/desktop_target_dex_card.dart';
 import 'package:pkscope/screens/desktop_tracker/widgets/desktop_target_focus_card.dart';
 import 'package:pkscope/screens/desktop_tracker/widgets/desktop_tracker_dialogs.dart';
 import 'package:pkscope/screens/desktop_tracker/widgets/dex_selection_modal.dart';
 import 'package:pkscope/screens/desktop_tracker/widgets/floating_overlay_hud.dart';
 import 'package:pkscope/screens/desktop_tracker/widgets/live_frame_thumbnail.dart';
 import 'package:pkscope/screens/desktop_tracker/widgets/screen_snipping_overlay.dart';
+import 'package:pkscope/screens/desktop_tracker/widgets/tracker_settings_dialog.dart';
 import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
 import 'package:pkscope/services/desktop_tracker/desktop_ocr_driver.dart';
 import 'package:pkscope/services/desktop_tracker/desktop_system_snipping_service.dart';
@@ -76,6 +79,10 @@ class MockOcrDriver implements DesktopOcrDriver {
 }
 
 class MockDexProvider extends Mock implements DexProvider {}
+
+class _ReactiveMockDexProvider extends Mock
+    with ChangeNotifier
+    implements DexProvider {}
 
 class MockSettingsProvider extends ChangeNotifier implements SettingsProvider {
   @override
@@ -3172,6 +3179,525 @@ void main() {
 
       expect(find.byKey(const Key('btn_unmark_caught_in_dex')), findsOneWidget);
       expect(find.byKey(const Key('btn_mark_caught_in_dex')), findsNothing);
+    });
+
+    testWidgets('TrackerSettingsDialog updates dexFilterMode without reverting sibling toggles and DesktopTargetDexCard badge adapts to narrow 320x480 viewport and DE/EN locale switch', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 480));
+      addTearDown(() async {
+        LocaleSettings.setLocaleSync(AppLocale.de);
+        await tester.binding.setSurfaceSize(null);
+      });
+
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      var latestSettings = ScannerSettings.defaults();
+      final unovaDex = UserDex(
+        id: 'unova_1',
+        title: 'Einall Dex',
+        region: 'unova',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      );
+      final mockDexProvider = MockDexProvider();
+      when(() => mockDexProvider.userDexes).thenReturn([unovaDex]);
+      when(() => mockDexProvider.allPokemon).thenReturn(const []);
+
+      // 1) TrackerSettingsDialog preserves autoMarkCaught toggle when changing dexFilterMode
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: Scaffold(
+              body: TrackerSettingsDialog(
+                currentPreset: ScanRegionPreset.fullWindow,
+                settings: latestSettings,
+                onPresetChanged: (_) {},
+                onSettingsChanged: (next) => latestSettings = next,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final autoMarkSwitch = find.byKey(const Key('switch_auto_mark_caught'));
+      await tester.ensureVisible(autoMarkSwitch);
+      await tester.tap(autoMarkSwitch);
+      await tester.pumpAndSettle();
+      expect(latestSettings.autoMarkCaught, isFalse);
+
+      final dropdown = find.byKey(const Key('dropdown_desktop_dex_filter_mode'));
+      await tester.ensureVisible(dropdown);
+      await tester.tap(dropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bis Ziel-Generation').last);
+      await tester.pumpAndSettle();
+
+      expect(latestSettings.dexFilterMode, ScannerDexFilterMode.upToTargetGeneration);
+      expect(latestSettings.autoMarkCaught, isFalse);
+      expect(tester.takeException(), isNull);
+
+      // 2) DesktopTargetDexCard badge renders cleanly on 320x480 and switches DE <-> EN
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 300,
+                  child: DesktopTargetDexCard(
+                    activeDex: unovaDex,
+                    dexProvider: mockDexProvider,
+                    isDark: true,
+                    onChangeDex: () {},
+                    dexFilterMode: ScannerDexFilterMode.targetDexOnly,
+                    allowedPokemonCount: 156,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('badge_desktop_dex_filter')), findsOneWidget);
+      expect(find.text('Filter: Ziel-Dex (156)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      LocaleSettings.setLocaleSync(AppLocale.en);
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 300,
+                  child: DesktopTargetDexCard(
+                    activeDex: unovaDex,
+                    dexProvider: mockDexProvider,
+                    isDark: true,
+                    onChangeDex: () {},
+                    dexFilterMode: ScannerDexFilterMode.targetDexOnly,
+                    allowedPokemonCount: 156,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Filter: Dex (156)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // 3) Off & Gen modes render expected badges
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: Scaffold(
+              body: Column(
+                children: [
+                  DesktopTargetDexCard(
+                    activeDex: unovaDex,
+                    dexProvider: mockDexProvider,
+                    isDark: true,
+                    onChangeDex: () {},
+                    dexFilterMode: ScannerDexFilterMode.upToTargetGeneration,
+                    allowedPokemonCount: 649,
+                  ),
+                  DesktopTargetDexCard(
+                    activeDex: unovaDex,
+                    dexProvider: mockDexProvider,
+                    isDark: true,
+                    onChangeDex: () {},
+                    dexFilterMode: ScannerDexFilterMode.off,
+                    allowedPokemonCount: null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Filter: ≤ Gen 5'), findsOneWidget);
+      expect(find.text('Filter: Off'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('DesktopTargetDexCard badge uses high-contrast Light and Dark Mode colors', (tester) async {
+      LocaleSettings.setLocaleSync(AppLocale.en);
+      final unovaDex = UserDex(
+        id: 'unova_contrast',
+        title: 'Unova Dex',
+        region: 'unova',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      );
+      final mockDexProvider = MockDexProvider();
+      when(() => mockDexProvider.userDexes).thenReturn([unovaDex]);
+      when(() => mockDexProvider.allPokemon).thenReturn(const []);
+
+      Color badgeTextColor(String text) {
+        final widget = tester.widget<Text>(find.text(text));
+        return widget.style!.color!;
+      }
+
+      // Light Mode colors
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            theme: ThemeData.light(),
+            home: Scaffold(
+              body: Column(
+                children: [
+                  DesktopTargetDexCard(
+                    activeDex: unovaDex,
+                    dexProvider: mockDexProvider,
+                    isDark: false,
+                    onChangeDex: () {},
+                    dexFilterMode: ScannerDexFilterMode.targetDexOnly,
+                    allowedPokemonCount: 156,
+                  ),
+                  DesktopTargetDexCard(
+                    activeDex: unovaDex,
+                    dexProvider: mockDexProvider,
+                    isDark: false,
+                    onChangeDex: () {},
+                    dexFilterMode: ScannerDexFilterMode.upToTargetGeneration,
+                    allowedPokemonCount: 649,
+                  ),
+                  DesktopTargetDexCard(
+                    activeDex: unovaDex,
+                    dexProvider: mockDexProvider,
+                    isDark: false,
+                    onChangeDex: () {},
+                    dexFilterMode: ScannerDexFilterMode.off,
+                    allowedPokemonCount: null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(badgeTextColor('Filter: Dex (156)'), Colors.teal.shade700);
+      expect(badgeTextColor('Filter: ≤ Gen 5'), Colors.amber.shade800);
+      expect(badgeTextColor('Filter: Off'), Colors.black54);
+
+      // Dark Mode colors
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            theme: ThemeData.dark(),
+            home: Scaffold(
+              body: Column(
+                children: [
+                  DesktopTargetDexCard(
+                    activeDex: unovaDex,
+                    dexProvider: mockDexProvider,
+                    isDark: true,
+                    onChangeDex: () {},
+                    dexFilterMode: ScannerDexFilterMode.targetDexOnly,
+                    allowedPokemonCount: 156,
+                  ),
+                  DesktopTargetDexCard(
+                    activeDex: unovaDex,
+                    dexProvider: mockDexProvider,
+                    isDark: true,
+                    onChangeDex: () {},
+                    dexFilterMode: ScannerDexFilterMode.upToTargetGeneration,
+                    allowedPokemonCount: 649,
+                  ),
+                  DesktopTargetDexCard(
+                    activeDex: unovaDex,
+                    dexProvider: mockDexProvider,
+                    isDark: true,
+                    onChangeDex: () {},
+                    dexFilterMode: ScannerDexFilterMode.off,
+                    allowedPokemonCount: null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(badgeTextColor('Filter: Dex (156)'), Colors.tealAccent.shade400);
+      expect(badgeTextColor('Filter: ≤ Gen 5'), Colors.amber);
+      expect(badgeTextColor('Filter: Off'), Colors.white54);
+    });
+
+    testWidgets('CustomPatternStudioDialog sandbox matches out-of-dex Pokemon despite active allowedPokemonIds', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final filteredMatcher = PokemonFuzzyMatcher.withEntries(const [
+        PokemonMatcherEntry(id: 25, name: 'Pikachu', language: 'de'),
+        PokemonMatcherEntry(id: 903, name: 'Snieboss', language: 'de'),
+      ])
+        ..setAllowedPokemonIds({25});
+
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: Scaffold(
+              body: CustomPatternStudioDialog(
+                initialPatterns: const [
+                  CustomOcrPattern(
+                    id: 'pat_test',
+                    template: 'Gefangen: {pokemon}',
+                    eventType: ScannerEventType.caught,
+                  ),
+                ],
+                matcher: filteredMatcher,
+                initialProfile: OcrPreprocessProfile.pixelArtDs,
+                onPatternsChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final sandboxInput = find.byKey(const Key('sandbox_text_input'));
+      await tester.ensureVisible(sandboxInput);
+      await tester.enterText(sandboxInput, 'Gefangen: Snieboss');
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('sandbox_result_card')),
+          matching: find.textContaining('Snieboss'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('sandbox_result_card')),
+          matching: find.textContaining('#903'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('DesktopTrackerDialogs.showEventCorrection keeps Top-10 filtered but allows fuzzy out-of-dex manual search', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      LocaleSettings.setLocaleSync(AppLocale.de);
+
+      final filteredMatcher = PokemonFuzzyMatcher.withEntries(const [
+        PokemonMatcherEntry(id: 215, name: 'Sniebel', language: 'de'),
+        PokemonMatcherEntry(id: 903, name: 'Snieboss', language: 'de'),
+      ])
+        ..setAllowedPokemonIds({215});
+
+      final dexProvider = MockDexProvider();
+      when(() => dexProvider.allPokemon).thenReturn([
+        Pokemon(
+          id: 215,
+          nameDe: 'Sniebel',
+          nameEn: 'Sneasel',
+          hasGenderDifferences: false,
+          genderRate: 4,
+          captureRate: 60,
+          evolutionChainId: 109,
+          eggGroups: const [],
+          weight: 28.0,
+          speed: 115,
+          forms: const [],
+        ),
+        Pokemon(
+          id: 903,
+          nameDe: 'Snieboss',
+          nameEn: 'Sneasler',
+          hasGenderDifferences: false,
+          genderRate: 4,
+          captureRate: 45,
+          evolutionChainId: 109,
+          eggGroups: const [],
+          weight: 43.0,
+          speed: 120,
+          forms: const [],
+        ),
+      ]);
+
+      final sampleEvent = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 215,
+        rawText: 'Snieboss',
+        matchedName: 'Sniebel',
+        confidence: 0.78,
+        timestamp: DateTime(2026, 1, 1),
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<DexProvider>.value(
+          value: dexProvider,
+          child: TranslationProvider(
+            child: MaterialApp(
+              home: Builder(
+                builder: (context) => Scaffold(
+                  body: ElevatedButton(
+                    key: const Key('open_correction'),
+                    onPressed: () {
+                      DesktopTrackerDialogs.showEventCorrection(
+                        context,
+                        event: sampleEvent,
+                        matcher: filteredMatcher,
+                        onCorrect: ({
+                          required int newPokemonId,
+                          required String newPokemonName,
+                          ScannerEventType? newType,
+                          required bool isShiny,
+                          required bool isAlpha,
+                        }) async {},
+                        onDelete: () async {},
+                        onIgnoreTeam: (_, _) {},
+                      );
+                    },
+                    child: const Text('Open'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('open_correction')));
+      await tester.pumpAndSettle();
+
+      // Top-10 OCR hits remain filtered: #215 visible, #903 hidden when search is empty
+      expect(find.byKey(const Key('edit_pick_pokemon_215')), findsOneWidget);
+      expect(find.byKey(const Key('edit_pick_pokemon_903')), findsNothing);
+
+      // Manual search with a typo ('Sniebosz') uses fuzzy unfiltered matching -> finds #903 Snieboss
+      await tester.enterText(
+        find.byKey(const Key('correction_search_field')),
+        'Sniebosz',
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('edit_pick_pokemon_903')), findsOneWidget);
+    });
+
+    testWidgets('re-syncs desktop dex filter when DexProvider notifies asynchronously and detaches on dispose', (tester) async {
+      addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.de));
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final reactiveDexProvider = _ReactiveMockDexProvider();
+      var currentPokemon = <Pokemon>[];
+      when(() => reactiveDexProvider.userDexes).thenReturn([kantoDex]);
+      when(() => reactiveDexProvider.allPokemon)
+          .thenAnswer((_) => currentPokemon);
+      when(() => reactiveDexProvider.getPokemonListForDex(any()))
+          .thenAnswer((_) => currentPokemon);
+      when(() => reactiveDexProvider.saveUserDexAndSync(any()))
+          .thenAnswer((_) async {});
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<DexProvider>.value(
+          value: reactiveDexProvider,
+          child: TranslationProvider(
+            child: MaterialApp(
+              home: DesktopTrackerScreen(
+                coordinator: coordinator,
+                initialDexId: kantoDex.id,
+                detectedWindows: WindowDetector().getFallbackWindows(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Initially empty Pokémon list -> unfiltered fallback (null)
+      expect(coordinator.activeAllowedPokemonIds, isNull);
+      expect(find.byKey(const Key('badge_desktop_dex_filter')), findsNothing);
+
+      // Populate DexProvider asynchronously and fire notifyListeners()
+      currentPokemon = [
+        Pokemon(
+          id: 4,
+          nameDe: 'Glumanda',
+          nameEn: 'Charmander',
+          hasGenderDifferences: false,
+          genderRate: 1,
+          captureRate: 45,
+          evolutionChainId: 2,
+          eggGroups: const [],
+          weight: 8.5,
+          speed: 65,
+          forms: const [],
+        ),
+        Pokemon(
+          id: 25,
+          nameDe: 'Pikachu',
+          nameEn: 'Pikachu',
+          hasGenderDifferences: false,
+          genderRate: 4,
+          captureRate: 190,
+          evolutionChainId: 10,
+          eggGroups: const [],
+          weight: 6.0,
+          speed: 90,
+          forms: const [],
+        ),
+      ];
+      reactiveDexProvider.notifyListeners();
+      await tester.pumpAndSettle();
+
+      expect(coordinator.activeAllowedPokemonIds, {4, 25});
+      expect(find.byKey(const Key('badge_desktop_dex_filter')), findsOneWidget);
+      expect(find.text('Filter: Ziel-Dex (2)'), findsOneWidget);
+
+      // Unmount must cleanly detach listener
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      expect(() => reactiveDexProvider.notifyListeners(), returnsNormally);
+    });
+
+    testWidgets('TrackerSettingsDialog dex filter labels react to DE <-> EN locale switch', (tester) async {
+      addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.de));
+      LocaleSettings.setLocaleSync(AppLocale.de);
+
+      Widget buildDialog() => TranslationProvider(
+            child: MaterialApp(
+              home: Scaffold(
+                body: TrackerSettingsDialog(
+                  currentPreset: ScanRegionPreset.fullWindow,
+                  settings: ScannerSettings.defaults(),
+                  onPresetChanged: (_) {},
+                  onSettingsChanged: (_) {},
+                ),
+              ),
+            ),
+          );
+
+      await tester.pumpWidget(buildDialog());
+      await tester.pumpAndSettle();
+      expect(find.text('Pokédex-Erkennungsfilter'), findsOneWidget);
+
+      LocaleSettings.setLocaleSync(AppLocale.en);
+      await tester.pumpWidget(buildDialog());
+      await tester.pumpAndSettle();
+      expect(find.text('Pokédex Recognition Filter'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

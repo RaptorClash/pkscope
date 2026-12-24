@@ -4,6 +4,7 @@ import '../../../models/user_dex.dart';
 import '../../../providers/dex_provider.dart';
 import '../../../services/desktop_tracker/screen_region.dart';
 import '../../../services/desktop_tracker/window_detector.dart';
+import '../../../services/scanner_core/models/scanner_settings.dart';
 import 'desktop_target_dex_card.dart';
 
 /// Left-column setup card combining scan source selection, target Pokédex,
@@ -21,6 +22,8 @@ class DesktopWindowControlCard extends StatelessWidget {
   final UserDex? activeDex;
   final DexProvider dexProvider;
   final bool isDark;
+  final ScannerDexFilterMode dexFilterMode;
+  final int? allowedPokemonCount;
   final Widget scanRegionSection;
   final VoidCallback onRefreshWindows;
   final VoidCallback onExitCustomRegion;
@@ -44,6 +47,8 @@ class DesktopWindowControlCard extends StatelessWidget {
     required this.activeDex,
     required this.dexProvider,
     required this.isDark,
+    this.dexFilterMode = ScannerDexFilterMode.targetDexOnly,
+    this.allowedPokemonCount,
     required this.scanRegionSection,
     required this.onRefreshWindows,
     required this.onExitCustomRegion,
@@ -277,6 +282,8 @@ class DesktopWindowControlCard extends StatelessWidget {
               dexProvider: dexProvider,
               isDark: isDark,
               onChangeDex: onChangeDex,
+              dexFilterMode: dexFilterMode,
+              allowedPokemonCount: allowedPokemonCount,
             ),
             const SizedBox(height: 10),
             scanRegionSection,

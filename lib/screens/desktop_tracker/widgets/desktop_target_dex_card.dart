@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../models/user_dex.dart';
 import '../../../providers/dex_provider.dart';
+import '../../../services/scanner_core/models/scanner_settings.dart';
 import '../../../utils/dex_logic_helper.dart';
+import 'scanner_dex_filter_badge.dart';
 
 /// Displays the selected target Pokédex progress card with a quick-switch button.
 class DesktopTargetDexCard extends StatelessWidget {
@@ -12,6 +14,8 @@ class DesktopTargetDexCard extends StatelessWidget {
   final DexProvider dexProvider;
   final bool isDark;
   final VoidCallback onChangeDex;
+  final ScannerDexFilterMode dexFilterMode;
+  final int? allowedPokemonCount;
 
   const DesktopTargetDexCard({
     super.key,
@@ -20,6 +24,8 @@ class DesktopTargetDexCard extends StatelessWidget {
     required this.dexProvider,
     required this.isDark,
     required this.onChangeDex,
+    this.dexFilterMode = ScannerDexFilterMode.targetDexOnly,
+    this.allowedPokemonCount,
   });
 
   @override
@@ -176,14 +182,32 @@ class DesktopTargetDexCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          t.scanner_caught_of_total
-                              .replaceAll('{caught}', '${stats.caughtCount}')
-                              .replaceAll('{total}', '${stats.totalCount}'),
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: isDark ? Colors.white54 : Colors.black45,
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                t.scanner_caught_of_total
+                                    .replaceAll('{caught}', '${stats.caughtCount}')
+                                    .replaceAll('{total}', '${stats.totalCount}'),
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: isDark ? Colors.white54 : Colors.black45,
+                                ),
+                              ),
+                            ),
+                            if (ScannerDexFilterBadge.buildOrNull(
+                              context: context,
+                              badgeKey: const Key('badge_desktop_dex_filter'),
+                              dexFilterMode: dexFilterMode,
+                              allowedPokemonCount: allowedPokemonCount,
+                              activeDex: activeDex,
+                              isDark: isDark,
+                            ) case final badge?) ...[
+                              const SizedBox(width: 6),
+                              Flexible(child: badge),
+                            ],
+                          ],
                         ),
                       ],
                     ),

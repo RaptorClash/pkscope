@@ -46,6 +46,9 @@ class ScannerPersistenceService {
             : fallback.enableVisualFormDetection,
         spriteZoneScreenRegion: persisted.spriteZoneScreenRegion,
         clearSpriteZone: !map.containsKey('spriteZoneScreenRegion'),
+        dexFilterMode: map.containsKey('dexFilterMode')
+            ? persisted.dexFilterMode
+            : fallback.dexFilterMode,
       );
     } catch (_) {
       return fallback;

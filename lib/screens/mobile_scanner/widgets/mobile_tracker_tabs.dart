@@ -17,6 +17,14 @@ import '../../../services/scanner_core/models/scanner_settings.dart';
 import '../../../services/scanner_core/scanner_pokemon_navigation_helper.dart';
 import '../../../utils/dex_logic_helper.dart';
 
+Translations _resolveTranslations(BuildContext context) {
+  try {
+    return Translations.of(context);
+  } catch (_) {
+    return t;
+  }
+}
+
 /// Tab 1: Active target Pokédex, Live-Fokus cards, evolution chain check, and buddy ignore filter.
 class MobileFocusDexTab extends StatelessWidget {
   final UserDex? activeDex;
@@ -821,6 +829,7 @@ class MobileZonesCameraTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tr = _resolveTranslations(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final cardColor = colors.surface;
@@ -1054,6 +1063,7 @@ class MobileZonesCameraTab extends StatelessWidget {
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 key: const Key('dropdown_mobile_ocr_language'),
+                isExpanded: true,
                 initialValue: kSupportedScannerOcrLanguages
                         .any((o) => o.code == ocrLanguageCode)
                     ? ocrLanguageCode
@@ -1073,6 +1083,46 @@ class MobileZonesCameraTab extends StatelessWidget {
                     .toList(),
                 onChanged: (val) {
                   if (val != null) onOcrLanguageChanged(val);
+                },
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<ScannerDexFilterMode>(
+                key: const Key('dropdown_mobile_dex_filter_mode'),
+                isExpanded: true,
+                initialValue: settings.dexFilterMode,
+                decoration: InputDecoration(
+                  labelText: tr.scanner_settings_dex_filter_title,
+                  helperText: tr.scanner_settings_dex_filter_desc,
+                  helperMaxLines: 2,
+                  isDense: true,
+                  border: const OutlineInputBorder(),
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: ScannerDexFilterMode.targetDexOnly,
+                    child: Text(
+                      tr.scanner_settings_dex_filter_target_dex,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: ScannerDexFilterMode.upToTargetGeneration,
+                    child: Text(
+                      tr.scanner_settings_dex_filter_target_gen,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: ScannerDexFilterMode.off,
+                    child: Text(
+                      tr.scanner_settings_dex_filter_off,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+                onChanged: (val) {
+                  if (val == null) return;
+                  onSettingsChanged(settings.copyWith(dexFilterMode: val));
                 },
               ),
               const SizedBox(height: 10),

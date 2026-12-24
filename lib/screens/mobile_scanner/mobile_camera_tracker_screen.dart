@@ -305,18 +305,33 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     _hardwareController.handleAppLifecycleChange(state);
   }
 
+  void _attachDexProviderListener(DexProvider? next) {
+    if (identical(_dexProvider, next)) return;
+    _dexProvider?.removeListener(_onDexProviderChanged);
+    _dexProvider = next;
+    _dexProvider?.addListener(_onDexProviderChanged);
+  }
+
+  void _onDexProviderChanged() {
+    if (!mounted) return;
+    _syncTargetDexFilter();
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     try {
-      _dexProvider = Provider.of<DexProvider>(context, listen: false);
+      final nextProv = Provider.of<DexProvider>(context, listen: false);
+      _attachDexProviderListener(nextProv);
     } catch (_) {}
     _syncOcrLanguageTag();
+    _syncTargetDexFilter();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _dexProvider?.removeListener(_onDexProviderChanged);
     TutorialOverlay.resetShowing();
     _splitTabController.dispose();
     _eventSub?.cancel();
@@ -397,6 +412,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
         customPatterns: savedSettings.customPatterns,
         ignoredPokemonIds: savedSettings.ignoredPokemonIds,
         enableVisualFormDetection: savedSettings.enableVisualFormDetection,
+        dexFilterMode: savedSettings.dexFilterMode,
       );
       widget.coordinator.updateSettings(merged);
       _cameraSource.setPollInterval(
@@ -406,6 +422,8 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
         merged.enableVisualFormDetection,
       );
       _syncOcrLanguageTag();
+      _syncTargetDexFilter();
+      if (mounted) setState(() {});
     } catch (_) {}
   }
 
@@ -756,6 +774,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
         onDexSelected: (dex) {
           setState(() => _selectedDexId = dex.id);
           _trackerService.setActiveDexId(dex.id);
+          _syncTargetDexFilter(dexProvider: dexProv);
           Navigator.of(ctx).pop();
         },
       ),
@@ -1051,6 +1070,20 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     );
   }
 
+  void _syncTargetDexFilter({DexProvider? dexProvider}) {
+    DexProvider? dexProv = dexProvider ?? _dexProvider;
+    if (dexProv == null && mounted) {
+      try {
+        dexProv = Provider.of<DexProvider>(context, listen: false);
+      } catch (_) {}
+    }
+    DesktopTrackerDexController.syncTargetDexFilter(
+      dexProvider: dexProv,
+      selectedDexId: _selectedDexId,
+      coordinator: widget.coordinator,
+    );
+  }
+
   void _updateSettings(ScannerSettings next) {
     widget.coordinator.updateSettings(next);
     _cameraSource.setPollInterval(Duration(milliseconds: next.scanIntervalMs));
@@ -1059,6 +1092,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
       next.enableVisualFormDetection,
     );
     _syncOcrLanguageTag();
+    _syncTargetDexFilter();
     unawaited(_persistenceService.saveScannerSettings(next));
     if (!_isApplyingTemplate) {
       setState(() {});
@@ -1423,6 +1457,8 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
           isExpanded: _isDrawerExpanded,
           eventCount: _events.length,
           activeDex: activeDex,
+          dexFilterMode: widget.coordinator.settings.dexFilterMode,
+          allowedPokemonCount: widget.coordinator.activeAllowedPokemonIds?.length,
           maxHeight: math.max(90, mediaH * 0.42),
           onExpandedChanged: (v) => setState(() => _isDrawerExpanded = v),
           buildTabbedPanel: (headerAction) => _buildTabbedPanel(

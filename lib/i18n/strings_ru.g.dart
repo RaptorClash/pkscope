@@ -2201,6 +2201,14 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_settings_auto_mark_title => 'Автоматически вносить';
 	@override String get scanner_settings_auto_mark_sub => 'Распознанные ловли сразу сохранять в целевой Покедекс без клика';
 	@override String get scanner_settings_ocr_lang_title => 'OCR-язык (распознавание текста в игре)';
+	@override String get scanner_settings_dex_filter_title => 'Фильтр распознавания Покедекса';
+	@override String get scanner_settings_dex_filter_desc => 'Ограничивает автоматическое OCR-распознавание покемонами, которые могут встречаться в выбранном целевом дексе или поколении.';
+	@override String get scanner_settings_dex_filter_off => 'Выкл. (Все покемоны / Рандомайзер)';
+	@override String get scanner_settings_dex_filter_target_dex => 'Только целевой декс';
+	@override String get scanner_settings_dex_filter_target_gen => 'До целевого поколения';
+	@override String get scanner_dex_filter_badge_dex => 'Фильтр: Декс ({count})';
+	@override String get scanner_dex_filter_badge_gen => 'Фильтр: ≤ Пок. {gen}';
+	@override String get scanner_dex_filter_badge_off => 'Фильтр: Выкл.';
 	@override String get scanner_correction_dialog_title => 'Исправить событие';
 	@override String get scanner_correction_search_hint => 'Искать всех покемонов (по имени или #ID)...';
 	@override String get scanner_correction_top10_header => 'ТОП-10 результатов OCR (ПО ВЕРОЯТНОСТИ)';
@@ -4983,6 +4991,14 @@ extension on TranslationsRu {
 			'scanner_settings_auto_mark_title' => 'Автоматически вносить',
 			'scanner_settings_auto_mark_sub' => 'Распознанные ловли сразу сохранять в целевой Покедекс без клика',
 			'scanner_settings_ocr_lang_title' => 'OCR-язык (распознавание текста в игре)',
+			'scanner_settings_dex_filter_title' => 'Фильтр распознавания Покедекса',
+			'scanner_settings_dex_filter_desc' => 'Ограничивает автоматическое OCR-распознавание покемонами, которые могут встречаться в выбранном целевом дексе или поколении.',
+			'scanner_settings_dex_filter_off' => 'Выкл. (Все покемоны / Рандомайзер)',
+			'scanner_settings_dex_filter_target_dex' => 'Только целевой декс',
+			'scanner_settings_dex_filter_target_gen' => 'До целевого поколения',
+			'scanner_dex_filter_badge_dex' => 'Фильтр: Декс ({count})',
+			'scanner_dex_filter_badge_gen' => 'Фильтр: ≤ Пок. {gen}',
+			'scanner_dex_filter_badge_off' => 'Фильтр: Выкл.',
 			'scanner_correction_dialog_title' => 'Исправить событие',
 			'scanner_correction_search_hint' => 'Искать всех покемонов (по имени или #ID)...',
 			'scanner_correction_top10_header' => 'ТОП-10 результатов OCR (ПО ВЕРОЯТНОСТИ)',
@@ -5373,6 +5389,8 @@ extension on TranslationsRu {
 			'import_dexes_bundle_in_folder_sub' => 'Сохраняет все импортированные Dexes вместе в новой папке',
 			'import_dexes_bundle_folder_hint' => 'Имя целевой папки',
 			'import_dexes_collision_suffix' => '(Импортировано)',
+			_ => null,
+		} ?? switch (path) {
 			'import_dexes_collision_badge' => 'Имя существует → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} Пользовательские коробки',
 			'import_dexes_shiny_badge' => 'Блестящий Декс',
@@ -5381,8 +5399,6 @@ extension on TranslationsRu {
 			'import_dexes_target_folder' => 'Папка „{folder}“ (экспортированные подпапки остаются)',
 			'import_dexes_target_new_folder' => 'Новый каталог „{folder}“',
 			'import_dexes_confirm_btn' => 'Импортировать {count} Dexes',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_confirm_single_btn' => 'Импортировать 1 Dex',
 			'import_dexes_success' => '{count} Dex(ы) успешно добавлены! Существующие Dexes остались без изменений.',
 			'import_dexes_empty_error' => 'В этом JSON-файле не найдено импортируемых Dex.',

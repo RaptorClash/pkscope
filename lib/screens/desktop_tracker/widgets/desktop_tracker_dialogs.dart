@@ -423,6 +423,7 @@ class DesktopTrackerDialogs {
                 q,
                 limit: 15,
                 threshold: 0.25,
+                ignoreAllowedIds: true,
               );
               for (final fuzzy in fuzzySearch) {
                 if (!seenIds.add(fuzzy.pokemonId)) continue;
