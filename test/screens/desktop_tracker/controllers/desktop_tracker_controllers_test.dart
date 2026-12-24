@@ -1482,4 +1482,589 @@ void main() {
       expect(marked, [25]);
     });
   });
+
+  group('Issue #77 permanent forms, Smart-Fill, and write parity (TDD)', () {
+    late _MockDexProvider mockDexProvider;
+
+    setUp(() {
+      mockDexProvider = _MockDexProvider();
+      when(() => mockDexProvider.saveUserDexAndSync(any()))
+          .thenAnswer((_) async {});
+    });
+
+    Pokemon buildFrillish() => Pokemon(
+          id: 592,
+          nameDe: 'Quabbel',
+          nameEn: 'Frillish',
+          hasGenderDifferences: true,
+          genderRate: 4,
+          captureRate: 190,
+          evolutionChainId: 301,
+          eggGroups: const [],
+          weight: 33.0,
+          speed: 40,
+          forms: [
+            PokemonForm(
+              name: 'normal',
+              imageId: 592,
+              types: const ['Water', 'Ghost'],
+              formType: 'normal',
+              minGen: 5,
+              exclusiveRegions: const [],
+            ),
+          ],
+        );
+
+    Pokemon buildMeowstic() => Pokemon(
+          id: 678,
+          nameDe: 'Psiaugon',
+          nameEn: 'Meowstic',
+          hasGenderDifferences: false,
+          genderRate: 4,
+          captureRate: 75,
+          evolutionChainId: 348,
+          eggGroups: const [],
+          weight: 8.5,
+          speed: 104,
+          forms: [
+            PokemonForm(
+              name: 'male',
+              imageId: 678,
+              types: const ['Psychic'],
+              formType: 'other',
+              minGen: 6,
+              exclusiveRegions: const [],
+            ),
+            PokemonForm(
+              name: 'female',
+              imageId: 10025,
+              types: const ['Psychic'],
+              formType: 'other',
+              minGen: 6,
+              exclusiveRegions: const [],
+            ),
+          ],
+        );
+
+    Pokemon buildDeerling() => Pokemon(
+          id: 585,
+          nameDe: 'Sesokitz',
+          nameEn: 'Deerling',
+          hasGenderDifferences: false,
+          genderRate: 4,
+          captureRate: 190,
+          evolutionChainId: 297,
+          eggGroups: const [],
+          weight: 19.5,
+          speed: 75,
+          forms: [
+            PokemonForm(name: 'spring', imageId: 585, types: const ['Normal', 'Grass'], formType: 'other', minGen: 5, exclusiveRegions: const []),
+            PokemonForm(name: 'summer', imageId: 585, types: const ['Normal', 'Grass'], formType: 'other', minGen: 5, exclusiveRegions: const []),
+            PokemonForm(name: 'autumn', imageId: 585, types: const ['Normal', 'Grass'], formType: 'other', minGen: 5, exclusiveRegions: const []),
+            PokemonForm(name: 'winter', imageId: 585, types: const ['Normal', 'Grass'], formType: 'other', minGen: 5, exclusiveRegions: const []),
+          ],
+        );
+
+    Pokemon buildRattata() => Pokemon(
+          id: 19,
+          nameDe: 'Rattfratz',
+          nameEn: 'Rattata',
+          hasGenderDifferences: true,
+          genderRate: 4,
+          captureRate: 255,
+          evolutionChainId: 7,
+          eggGroups: const [],
+          weight: 3.5,
+          speed: 72,
+          forms: [
+            PokemonForm(name: 'normal', imageId: 19, types: const ['Normal'], formType: 'normal', minGen: 1, exclusiveRegions: const []),
+            PokemonForm(
+              name: 'alola',
+              imageId: 10091,
+              types: const ['Dark', 'Normal'],
+              formType: 'regional',
+              minGen: 7,
+              exclusiveRegions: const [],
+            ),
+          ],
+        );
+
+    Pokemon buildCharizard() => Pokemon(
+          id: 6,
+          nameDe: 'Glurak',
+          nameEn: 'Charizard',
+          hasGenderDifferences: false,
+          genderRate: 1,
+          captureRate: 45,
+          evolutionChainId: 2,
+          eggGroups: const [],
+          weight: 90.5,
+          speed: 100,
+          forms: [
+            PokemonForm(name: 'normal', imageId: 6, types: const ['Fire', 'Flying'], formType: 'normal', minGen: 1, exclusiveRegions: const []),
+            PokemonForm(name: 'mega-x', imageId: 10034, types: const ['Fire', 'Dragon'], formType: 'mega', minGen: 6, exclusiveRegions: const []),
+            PokemonForm(name: 'mega-y', imageId: 10035, types: const ['Fire', 'Flying'], formType: 'mega', minGen: 6, exclusiveRegions: const []),
+            PokemonForm(name: 'gmax', imageId: 10196, types: const ['Fire', 'Flying'], formType: 'gmax', minGen: 8, exclusiveRegions: const []),
+          ],
+        );
+
+    Pokemon buildGiratina() => Pokemon(
+          id: 487,
+          nameDe: 'Giratina',
+          nameEn: 'Giratina',
+          hasGenderDifferences: false,
+          genderRate: -1,
+          captureRate: 3,
+          evolutionChainId: 248,
+          eggGroups: const [],
+          weight: 750.0,
+          speed: 90,
+          forms: [
+            PokemonForm(name: 'altered', imageId: 487, types: const ['Ghost', 'Dragon'], formType: 'normal', minGen: 4, exclusiveRegions: const []),
+            PokemonForm(name: 'origin', imageId: 10007, types: const ['Ghost', 'Dragon'], formType: 'other', minGen: 4, exclusiveRegions: const []),
+          ],
+        );
+
+    test('includeGenders: Quabbel #592 requires both 592_m and 592_f when OCR omits gender, Smart-Fill picks next missing, and unmark removes both', () async {
+      final dex = UserDex(
+        id: 'dex_nat_gender',
+        title: 'Nationaldex',
+        region: 'national_overall',
+        isShinyDex: false,
+        includeGenders: true,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: [],
+      );
+      final frillish = buildFrillish();
+      final ungenderedEvent = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 592,
+        matchedName: 'Quabbel',
+        rawText: 'Quabbel',
+        timestamp: DateTime(2026),
+      );
+      final femaleEvent = ungenderedEvent.copyWith(formName: 'female');
+
+      // 0/2 caught -> missing, Smart-Fill selects 592_m
+      final p0 = DesktopTrackerDexController.evaluateEventCaughtProgress(
+        dex,
+        frillish,
+        ungenderedEvent,
+      );
+      expect(p0.isCaught, isFalse);
+      expect(p0.caughtCount, 0);
+      expect(p0.totalCount, 2);
+      expect(p0.isPartiallyCaught, isFalse);
+      expect(p0.missingUniqueIds, ['592_m', '592_f']);
+      expect(
+        DesktopTrackerDexController.resolveNextCatchTargetUniqueId(
+          targetDex: dex,
+          pokemon: frillish,
+          pokemonId: 592,
+        ),
+        '592_m',
+      );
+
+      // 1/2 caught (only 592_m) -> partially caught, Smart-Fill selects 592_f
+      dex.caughtIds.add('592_m');
+      final p1 = DesktopTrackerDexController.evaluateEventCaughtProgress(
+        dex,
+        frillish,
+        ungenderedEvent,
+      );
+      expect(p1.isCaught, isFalse);
+      expect(p1.caughtCount, 1);
+      expect(p1.totalCount, 2);
+      expect(p1.isPartiallyCaught, isTrue);
+      expect(p1.missingUniqueIds, ['592_f']);
+      expect(
+        DesktopTrackerDexController.isEventCaughtInDex(dex, frillish, ungenderedEvent),
+        isFalse,
+      );
+      expect(
+        DesktopTrackerDexController.resolveNextCatchTargetUniqueId(
+          targetDex: dex,
+          pokemon: frillish,
+          pokemonId: 592,
+        ),
+        '592_f',
+      );
+
+      // 2/2 caught -> caught
+      dex.caughtIds.add('592_f');
+      final p2 = DesktopTrackerDexController.evaluateEventCaughtProgress(
+        dex,
+        frillish,
+        ungenderedEvent,
+      );
+      expect(p2.isCaught, isTrue);
+      expect(p2.caughtCount, 2);
+      expect(p2.totalCount, 2);
+      expect(p2.isPartiallyCaught, isFalse);
+      expect(
+        DesktopTrackerDexController.isEventCaughtInDex(dex, frillish, ungenderedEvent),
+        isTrue,
+      );
+
+      // Explicit female unmark only removes 592_f, leaving 592_m intact
+      await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        dex,
+        592,
+        targetUniqueId: DesktopTrackerDexController.resolveTargetUniqueId(
+          targetDex: dex,
+          pokemon: frillish,
+          pokemonId: 592,
+          formName: 'female',
+        ),
+      );
+      expect(dex.caughtIds, ['592_m']);
+      expect(
+        DesktopTrackerDexController.evaluateEventCaughtProgress(
+          dex,
+          frillish,
+          femaleEvent,
+        ).isCaught,
+        isFalse,
+      );
+
+      // Unmark without form removes ALL permanent entries for #592
+      dex.caughtIds.add('592_f');
+      final permanentIds =
+          DesktopTrackerDexController.resolvePermanentEntryIdsForSpecies(
+        dex,
+        frillish,
+        592,
+      );
+      expect(permanentIds, ['592_m', '592_f']);
+      await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        dex,
+        592,
+        targetUniqueIds: permanentIds,
+      );
+      expect(dex.caughtIds, isEmpty);
+    });
+
+    test('explicit gender forms (Meowstic) require both male and female when includeOther is active', () {
+      final dex = UserDex(
+        id: 'dex_explicit_gender',
+        title: 'Nat Dex',
+        region: 'national_overall',
+        isShinyDex: false,
+        includeGenders: true,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: true,
+        caughtIds: ['678_male'],
+      );
+      final meowstic = buildMeowstic();
+      final ev = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 678,
+        matchedName: 'Psiaugon',
+        rawText: 'Psiaugon',
+        timestamp: DateTime(2026),
+      );
+      final prog = DesktopTrackerDexController.evaluateEventCaughtProgress(
+        dex,
+        meowstic,
+        ev,
+      );
+      expect(prog.isCaught, isFalse);
+      expect(prog.caughtCount, 1);
+      expect(prog.totalCount, 2);
+      expect(prog.isPartiallyCaught, isTrue);
+      expect(
+        DesktopTrackerDexController.resolveNextCatchTargetUniqueId(
+          targetDex: dex,
+          pokemon: meowstic,
+          pokemonId: 678,
+        ),
+        '678_female',
+      );
+    });
+
+    test('includeOther: Deerling requires all 4 seasonal forms and Smart-Fill marks next missing', () {
+      final dex = UserDex(
+        id: 'dex_deerling',
+        title: 'Nat Dex',
+        region: 'national_overall',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: true,
+        caughtIds: ['585_spring', '585_winter'],
+      );
+      final deerling = buildDeerling();
+      final ev = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 585,
+        matchedName: 'Sesokitz',
+        rawText: 'Sesokitz',
+        timestamp: DateTime(2026),
+      );
+
+      final pPartial = DesktopTrackerDexController.evaluateEventCaughtProgress(
+        dex,
+        deerling,
+        ev,
+      );
+      expect(pPartial.isCaught, isFalse);
+      expect(pPartial.caughtCount, 2);
+      expect(pPartial.totalCount, 4);
+      expect(pPartial.isPartiallyCaught, isTrue);
+      expect(pPartial.missingUniqueIds, ['585_summer', '585_autumn']);
+      expect(
+        DesktopTrackerDexController.resolveNextCatchTargetUniqueId(
+          targetDex: dex,
+          pokemon: deerling,
+          pokemonId: 585,
+        ),
+        '585_summer',
+      );
+
+      dex.caughtIds.addAll(['585_summer', '585_autumn']);
+      final pFull = DesktopTrackerDexController.evaluateEventCaughtProgress(
+        dex,
+        deerling,
+        ev,
+      );
+      expect(pFull.isCaught, isTrue);
+      expect(pFull.caughtCount, 4);
+      expect(pFull.totalCount, 4);
+    });
+
+    test('includeRegional: Rattata requires normal + alola; native alola dex only requires 19_alola', () {
+      final natRegional = UserDex(
+        id: 'dex_nat_reg',
+        title: 'Nat Dex',
+        region: 'national_overall',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: true,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['19_normal'],
+      );
+      final rattata = buildRattata();
+      final ev = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 19,
+        matchedName: 'Rattfratz',
+        rawText: 'Rattfratz',
+        timestamp: DateTime(2026),
+      );
+
+      final p1 = DesktopTrackerDexController.evaluateEventCaughtProgress(
+        natRegional,
+        rattata,
+        ev,
+      );
+      expect(p1.isCaught, isFalse);
+      expect(p1.caughtCount, 1);
+      expect(p1.totalCount, 2);
+      expect(p1.isPartiallyCaught, isTrue);
+
+      natRegional.caughtIds.add('19_alola');
+      expect(
+        DesktopTrackerDexController.isEventCaughtInDex(natRegional, rattata, ev),
+        isTrue,
+      );
+
+      final alolaDex = UserDex(
+        id: 'dex_alola_native',
+        title: 'Alola Dex',
+        region: 'alola',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['19_alola'],
+      );
+      final pAlola = DesktopTrackerDexController.evaluateEventCaughtProgress(
+        alolaDex,
+        rattata,
+        ev,
+      );
+      expect(pAlola.activeUniqueIds, ['19_alola']);
+      expect(pAlola.isCaught, isTrue);
+    });
+
+    test('temporary battle forms (Mega/GMax) do NOT block base species; mega_dex checks mega forms', () {
+      final dex = UserDex(
+        id: 'dex_mega_gmax',
+        title: 'Nat Dex',
+        region: 'national_overall',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: true,
+        includeGMax: true,
+        includeOther: false,
+        caughtIds: ['6_normal'],
+      );
+      final charizard = buildCharizard();
+      final baseEv = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 6,
+        matchedName: 'Glurak',
+        rawText: 'Glurak',
+        timestamp: DateTime(2026),
+      );
+      final megaXEv = baseEv.copyWith(formName: 'mega-x');
+
+      final pBase = DesktopTrackerDexController.evaluateEventCaughtProgress(
+        dex,
+        charizard,
+        baseEv,
+      );
+      expect(pBase.activeUniqueIds, ['6_normal']);
+      expect(pBase.isCaught, isTrue);
+      expect(pBase.totalCount, 1);
+
+      expect(
+        DesktopTrackerDexController.isEventCaughtInDex(dex, charizard, megaXEv),
+        isFalse,
+      );
+
+      final megaDex = UserDex(
+        id: 'dex_only_mega',
+        title: 'Mega Dex',
+        region: 'mega_dex',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: true,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['6_mega-x'],
+      );
+      final pMega = DesktopTrackerDexController.evaluateEventCaughtProgress(
+        megaDex,
+        charizard,
+        baseEv,
+      );
+      expect(pMega.activeUniqueIds, ['6_mega-x', '6_mega-y']);
+      expect(pMega.isPartiallyCaught, isTrue);
+      expect(pMega.caughtCount, 1);
+      expect(pMega.totalCount, 2);
+    });
+
+    test('canonical base form (487_altered) stored without bare 487 matches base species', () {
+      final dex = UserDex(
+        id: 'dex_giratina',
+        title: 'Nat Dex',
+        region: 'national_overall',
+        isShinyDex: false,
+        includeGenders: false,
+        includeRegional: true,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['487_altered'],
+      );
+      final giratina = buildGiratina();
+      final ev = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 487,
+        matchedName: 'Giratina',
+        rawText: 'Giratina',
+        timestamp: DateTime(2026),
+      );
+      expect(
+        DesktopTrackerDexController.isEventCaughtInDex(dex, giratina, ev),
+        isTrue,
+      );
+      expect(
+        DesktopTrackerDexController.isEventCaughtInDex(dex, null, ev),
+        isTrue,
+      );
+    });
+
+    test('ignored permanent form (592_f) does not block completion when 592_m is caught', () {
+      final dex = UserDex(
+        id: 'dex_ignored_gender',
+        title: 'Nat Dex',
+        region: 'national_overall',
+        isShinyDex: false,
+        includeGenders: true,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['592_m'],
+        ignoredIds: ['592_f'],
+      );
+      final frillish = buildFrillish();
+      final ev = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 592,
+        matchedName: 'Quabbel',
+        rawText: 'Quabbel',
+        timestamp: DateTime(2026),
+      );
+      final prog = DesktopTrackerDexController.evaluateEventCaughtProgress(
+        dex,
+        frillish,
+        ev,
+      );
+      expect(prog.activeUniqueIds, ['592_m']);
+      expect(prog.isCaught, isTrue);
+      expect(prog.caughtCount, 1);
+      expect(prog.totalCount, 1);
+    });
+
+    test('persistCaughtStatus & persistUncaughtStatus sync Custom Boxes and Shiny Dex shinyIds', () async {
+      final dex = UserDex(
+        id: 'dex_shiny_custom',
+        title: 'Shiny Living Dex',
+        region: 'national_overall',
+        isShinyDex: true,
+        includeGenders: true,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: [],
+        shinyIds: [],
+        customBoxes: [
+          CustomBoxState(
+            title: 'Box 1',
+            regionKey: 'national_overall',
+            pokemonIds: ['592_m__12345_0', '592_f__12345_1'],
+          ),
+        ],
+      );
+
+      await DesktopTrackerDexController.persistCaughtStatus(
+        mockDexProvider,
+        dex,
+        592,
+        targetUniqueId: '592_m',
+        isShiny: false,
+      );
+      expect(dex.caughtIds, containsAll(['592_m', '592_m__12345_0']));
+      expect(dex.shinyIds, containsAll(['592_m', '592_m__12345_0']));
+      expect(dex.caughtIds, isNot(contains('592_f__12345_1')));
+
+      await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        dex,
+        592,
+        targetUniqueId: '592_m',
+      );
+      expect(dex.caughtIds, isEmpty);
+      expect(dex.shinyIds, isEmpty);
+    });
+  });
 }

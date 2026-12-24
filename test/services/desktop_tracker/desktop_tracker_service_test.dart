@@ -536,7 +536,67 @@ void main() {
       expect(service.activeFocusEventsNotifier.value, isEmpty);
       expect(service.latestEventNotifier.value, isNull);
     });
+
+    test('Issue #77: attachBackgroundDexListener refreshes Native HUD on notifyListeners and detaches cleanly', () async {
+      final fakeBridge = _RecordingUpdateBridge();
+      final dexNotifier = _SimpleChangeNotifier();
+      var caught = false;
+
+      final coord = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries(const []),
+        settings: ScannerSettings.defaults(),
+      );
+      addTearDown(coord.dispose);
+
+      service.startTracking(coordinator: coord, dexId: 'dex_bg');
+      service.configureNativeHudBridge(
+        bridge: fakeBridge,
+        isEventCaughtChecker: (_) => caught,
+      );
+      service.latestEventNotifier.value = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 592,
+        matchedName: 'Quabbel',
+        rawText: 'Quabbel',
+        timestamp: DateTime(2026),
+      );
+      await service.setFloatingHudVisible(true);
+
+      service.attachBackgroundDexListener(dexNotifier);
+      final before = fakeBridge.updateCalls.length;
+
+      caught = true;
+      dexNotifier.ping();
+      expect(fakeBridge.updateCalls.length, before + 1);
+      expect(fakeBridge.updateCalls.last.isCaught, isTrue);
+
+      // Detaching via null stops updates
+      service.attachBackgroundDexListener(null);
+      caught = false;
+      dexNotifier.ping();
+      expect(fakeBridge.updateCalls.length, before + 1);
+
+      // Re-attach and verify stopTracking detaches cleanly
+      service.attachBackgroundDexListener(dexNotifier);
+      await service.stopTracking();
+      expect(() => dexNotifier.ping(), returnsNormally);
+      expect(fakeBridge.updateCalls.length, before + 1);
+    });
   });
+}
+
+class _SimpleChangeNotifier extends ChangeNotifier {
+  void ping() => notifyListeners();
+}
+
+class _RecordingUpdateBridge extends _FakeBridge {
+  final List<NativeHudState> updateCalls = [];
+  @override
+  Future<bool> updateFloatingHud(NativeHudState state) async {
+    updateCalls.add(state);
+    return true;
+  }
 }
 
 class _StubScannerSource implements ScannerSource {

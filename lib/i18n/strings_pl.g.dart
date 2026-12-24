@@ -2716,6 +2716,7 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_hud_remove_tooltip => 'Usuń z docelowego Dexa';
 	@override String get scanner_mob_remove_from_dex => 'Usuń z Dexa';
 	@override String get scanner_focus_add_short => 'Dodaj';
+	@override String get scanner_focus_partial_forms => '{caught}/{total} form w Dex';
 	@override String get scanner_focus_add_to_dex => 'Dodaj do „{title}”';
 	@override String get scanner_feed_in_dex => '✓ W Dexie';
 	@override String get scanner_hud_add_short => '+ Dex';
@@ -5533,6 +5534,7 @@ extension on TranslationsPl {
 			'scanner_hud_remove_tooltip' => 'Usuń z docelowego Dexa',
 			'scanner_mob_remove_from_dex' => 'Usuń z Dexa',
 			'scanner_focus_add_short' => 'Dodaj',
+			'scanner_focus_partial_forms' => '{caught}/{total} form w Dex',
 			'scanner_focus_add_to_dex' => 'Dodaj do „{title}”',
 			'scanner_feed_in_dex' => '✓ W Dexie',
 			'scanner_hud_add_short' => '+ Dex',

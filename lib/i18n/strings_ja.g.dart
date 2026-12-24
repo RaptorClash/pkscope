@@ -2716,6 +2716,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_hud_remove_tooltip => '対象図鑑から解除';
 	@override String get scanner_mob_remove_from_dex => '図鑑から解除';
 	@override String get scanner_focus_add_short => '登録';
+	@override String get scanner_focus_partial_forms => '図鑑に{caught}/{total}種類登録済み';
 	@override String get scanner_focus_add_to_dex => '「{title}」に登録';
 	@override String get scanner_feed_in_dex => '✓ 図鑑済み';
 	@override String get scanner_hud_add_short => '+ 図鑑';
@@ -5533,6 +5534,7 @@ extension on TranslationsJa {
 			'scanner_hud_remove_tooltip' => '対象図鑑から解除',
 			'scanner_mob_remove_from_dex' => '図鑑から解除',
 			'scanner_focus_add_short' => '登録',
+			'scanner_focus_partial_forms' => '図鑑に{caught}/{total}種類登録済み',
 			'scanner_focus_add_to_dex' => '「{title}」に登録',
 			'scanner_feed_in_dex' => '✓ 図鑑済み',
 			'scanner_hud_add_short' => '+ 図鑑',

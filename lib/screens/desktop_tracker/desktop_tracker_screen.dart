@@ -283,6 +283,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     service.showFloatingHudNotifier
         .addListener(_onServiceHudVisibilityChanged);
     service.isPausedNotifier.addListener(_onServicePausedChanged);
+    service.attachBackgroundDexListener(null);
     service.configureBackgroundHandlers(onBackgroundAutoCatch: null);
 
     service.configureNativeHudBridge(
@@ -637,6 +638,14 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   void _onDexProviderChanged() {
     if (!mounted) return;
     _syncTargetDexFilter();
+    DesktopTrackerService.instance.refreshNativeHud();
+    final dexProv = _dexProvider;
+    final focusEv = _activeFocusEvents.isNotEmpty
+        ? _activeFocusEvents.first
+        : (_events.isNotEmpty ? _events.first : null);
+    if (dexProv != null && focusEv != null) {
+      _refreshEvolutionStatusFor(focusEv, _getActiveDex(dexProv), dexProv);
+    }
   }
 
   void _syncTargetDexFilter({DexProvider? dexProvider}) {
@@ -1082,11 +1091,14 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           final poke = dexProv.allPokemon
               .where((p) => p.id == ev.pokemonId)
               .firstOrNull;
-          final targetId = DesktopTrackerDexController.resolveTargetUniqueId(
+          final targetId =
+              DesktopTrackerDexController.resolveNextCatchTargetUniqueId(
             targetDex: targetDex,
             pokemon: poke,
             pokemonId: ev.pokemonId!,
             formName: ev.formName,
+            isShiny: ev.isShiny,
+            isAlpha: ev.isAlpha,
           );
           await DesktopTrackerDexController.persistCaughtStatus(
             dexProv,
@@ -1107,17 +1119,31 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           final poke = dexProv.allPokemon
               .where((p) => p.id == ev.pokemonId)
               .firstOrNull;
-          final targetId = DesktopTrackerDexController.resolveTargetUniqueId(
-            targetDex: targetDex,
-            pokemon: poke,
-            pokemonId: ev.pokemonId!,
-            formName: ev.formName,
-          );
+          final trimmedForm = ev.formName?.trim();
+          final hasExplicitForm = trimmedForm != null &&
+              trimmedForm.isNotEmpty &&
+              trimmedForm != 'normal';
+          final targetIds = hasExplicitForm
+              ? null
+              : DesktopTrackerDexController.resolvePermanentEntryIdsForSpecies(
+                  targetDex,
+                  poke,
+                  ev.pokemonId!,
+                );
+          final targetId = hasExplicitForm
+              ? DesktopTrackerDexController.resolveTargetUniqueId(
+                  targetDex: targetDex,
+                  pokemon: poke,
+                  pokemonId: ev.pokemonId!,
+                  formName: trimmedForm,
+                )
+              : null;
           await DesktopTrackerDexController.persistUncaughtStatus(
             dexProv,
             targetDex,
             ev.pokemonId!,
             targetUniqueId: targetId,
+            targetUniqueIds: targetIds,
             skipSaveIfUnchanged: true,
           );
         },
@@ -1137,11 +1163,13 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                     .where((p) => p.id == ev.pokemonId)
                     .firstOrNull;
                 final targetId =
-                    DesktopTrackerDexController.resolveTargetUniqueId(
+                    DesktopTrackerDexController.resolveNextCatchTargetUniqueId(
                   targetDex: targetDex,
                   pokemon: poke,
                   pokemonId: ev.pokemonId!,
                   formName: ev.formName,
+                  isShiny: ev.isShiny,
+                  isAlpha: ev.isAlpha,
                 );
                 await DesktopTrackerDexController.persistCaughtStatus(
                   dexProv,
@@ -1154,6 +1182,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
               }
             : null,
       );
+      service.attachBackgroundDexListener(dexProv);
     } else {
       unawaited(_effectiveNativeBridge?.setScanRegionBorder(null));
       unawaited(_effectiveNativeBridge?.setOverlayBorders(const []));
@@ -1866,11 +1895,14 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     final targetDex = _getActiveDex(dexProvider);
     if (targetDex == null) return;
     final poke = _lookupPokemon(pokemonId, dexProvider: dexProvider);
-    final targetUniqueId = DesktopTrackerDexController.resolveTargetUniqueId(
+    final targetUniqueId =
+        DesktopTrackerDexController.resolveNextCatchTargetUniqueId(
       targetDex: targetDex,
       pokemon: poke,
       pokemonId: pokemonId,
       formName: formName,
+      isShiny: isShiny,
+      isAlpha: isAlpha,
     );
 
     await DesktopTrackerDexController.persistCaughtStatus(
@@ -1880,6 +1912,11 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       targetUniqueId: targetUniqueId,
       isShiny: isShiny,
       isAlpha: isAlpha,
+      onLocalStateUpdated: () {
+        if (mounted) {
+          setState(() {});
+        }
+      },
     );
 
     if (mounted) {
@@ -1911,18 +1948,31 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     final targetDex = _getActiveDex(dexProvider);
     if (targetDex == null) return;
     final poke = _lookupPokemon(pokemonId, dexProvider: dexProvider);
-    final targetUniqueId = DesktopTrackerDexController.resolveTargetUniqueId(
-      targetDex: targetDex,
-      pokemon: poke,
-      pokemonId: pokemonId,
-      formName: formName,
-    );
+    final trimmedForm = formName?.trim();
+    final hasExplicitForm =
+        trimmedForm != null && trimmedForm.isNotEmpty && trimmedForm != 'normal';
+    final targetUniqueIds = hasExplicitForm
+        ? null
+        : DesktopTrackerDexController.resolvePermanentEntryIdsForSpecies(
+            targetDex,
+            poke,
+            pokemonId,
+          );
+    final targetUniqueId = hasExplicitForm
+        ? DesktopTrackerDexController.resolveTargetUniqueId(
+            targetDex: targetDex,
+            pokemon: poke,
+            pokemonId: pokemonId,
+            formName: trimmedForm,
+          )
+        : null;
 
     await DesktopTrackerDexController.persistUncaughtStatus(
       dexProvider,
       targetDex,
       pokemonId,
       targetUniqueId: targetUniqueId,
+      targetUniqueIds: targetUniqueIds,
       skipSaveIfUnchanged: true,
       onLocalStateUpdated: () {
         if (mounted) {

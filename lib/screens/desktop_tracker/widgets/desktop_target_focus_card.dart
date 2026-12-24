@@ -174,15 +174,18 @@ class DesktopTargetFocusCard extends StatelessWidget {
     final id = singleEvent?.pokemonId;
     final singlePokemon = id != null ? pokemonLookup?.call(id) : null;
     final name = singleEvent?.matchedName ?? 'Warte auf Spiel...';
-    final isCaught = activeDex != null &&
-        id != null &&
-        (singleEvent != null
-            ? DesktopTrackerDexController.isEventCaughtInDex(
-                activeDex,
-                singlePokemon,
-                singleEvent,
-              )
-            : DexLogicHelper.isPokemonCaught(activeDex!, id.toString()));
+    final singleProgress = activeDex != null && id != null && singleEvent != null
+        ? DesktopTrackerDexController.evaluateEventCaughtProgress(
+            activeDex,
+            singlePokemon,
+            singleEvent,
+          )
+        : null;
+    final isCaught = singleProgress != null
+        ? singleProgress.isCaught
+        : (activeDex != null &&
+            id != null &&
+            DexLogicHelper.isPokemonCaught(activeDex!, id.toString()));
     final isShiny = singleEvent?.isShiny ?? false;
     final singleFormOptions = singlePokemon != null
         ? ScannerFormSpriteHelper.availableFormsFor(
@@ -280,13 +283,15 @@ class DesktopTargetFocusCard extends StatelessWidget {
                       final dupSuffix = occ == 0 ? '' : '_dup_$occ';
                       final enemyPokemon =
                           enemyId != null ? pokemonLookup?.call(enemyId) : null;
-                      final enemyCaught = activeDex != null &&
-                          enemyId != null &&
-                          DesktopTrackerDexController.isEventCaughtInDex(
-                            activeDex,
-                            enemyPokemon,
-                            ev,
-                          );
+                      final enemyProgress = activeDex != null && enemyId != null
+                          ? DesktopTrackerDexController
+                              .evaluateEventCaughtProgress(
+                              activeDex,
+                              enemyPokemon,
+                              ev,
+                            )
+                          : null;
+                      final enemyCaught = enemyProgress?.isCaught ?? false;
                       final enemyFormLabel = ScannerFormSpriteHelper
                           .resolveFormDisplayLabel(ev, languageCode: lang);
                       final isInactive = ev.isInactive;
@@ -461,28 +466,59 @@ class DesktopTargetFocusCard extends StatelessWidget {
                                   ),
                                 ),
                               const SizedBox(height: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: enemyCaught
-                                      ? Colors.green.withValues(alpha: 0.14)
-                                      : Colors.amber.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  enemyCaught ? '✓ Im Dex' : '★ Fehlt!',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.bold,
-                                    color: enemyCaught
-                                        ? Colors.green
-                                        : Colors.amber,
+                              Wrap(
+                                spacing: 4,
+                                runSpacing: 3,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: enemyCaught
+                                          ? Colors.green.withValues(alpha: 0.14)
+                                          : Colors.amber.withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      enemyCaught ? '✓ Im Dex' : '★ Fehlt!',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.bold,
+                                        color: enemyCaught
+                                            ? Colors.green
+                                            : Colors.amber,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                  if (enemyProgress != null &&
+                                      enemyProgress.isPartiallyCaught)
+                                    Container(
+                                      key: Key(
+                                        'focus_enemy_partial_badge_${enemyId ?? idx}$dupSuffix',
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 5,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.orange
+                                            .withValues(alpha: 0.14),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        '${enemyProgress.caughtCount}/${enemyProgress.totalCount}',
+                                        style: const TextStyle(
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.orange,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                               if (enemyId != null) ...[
                                 const SizedBox(height: 6),
@@ -732,32 +768,73 @@ class DesktopTargetFocusCard extends StatelessWidget {
                             ),
                             const SizedBox(height: 6),
                           ],
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isCaught
-                                  ? Colors.green.withValues(alpha: 0.15)
-                                  : Colors.amber.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: isCaught
-                                    ? Colors.green.withValues(alpha: 0.4)
-                                    : Colors.amber.withValues(alpha: 0.4),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isCaught
+                                      ? Colors.green.withValues(alpha: 0.15)
+                                      : Colors.amber.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: isCaught
+                                        ? Colors.green.withValues(alpha: 0.4)
+                                        : Colors.amber.withValues(alpha: 0.4),
+                                  ),
+                                ),
+                                child: Text(
+                                  isCaught
+                                      ? '✓ Im Ziel-Dex gefangen'
+                                      : '★ Fehlt im Ziel-Dex!',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: isCaught ? Colors.green : Colors.amber,
+                                  ),
+                                ),
                               ),
-                            ),
-                            child: Text(
-                              isCaught
-                                  ? '✓ Im Ziel-Dex gefangen'
-                                  : '★ Fehlt im Ziel-Dex!',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: isCaught ? Colors.green : Colors.amber,
-                              ),
-                            ),
+                              if (singleProgress != null &&
+                                  singleProgress.isPartiallyCaught)
+                                Container(
+                                  key: const Key('focus_partial_forms_badge'),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.orange.withValues(alpha: 0.16),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color:
+                                          Colors.orange.withValues(alpha: 0.4),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    t.scanner_focus_partial_forms
+                                        .replaceAll(
+                                          '{caught}',
+                                          '${singleProgress.caughtCount}',
+                                        )
+                                        .replaceAll(
+                                          '{total}',
+                                          '${singleProgress.totalCount}',
+                                        ),
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.orange,
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                           if (singleEvent != null &&
                               singleEvent.instanceIndex != null) ...[

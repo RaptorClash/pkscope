@@ -16,6 +16,7 @@ import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
 import '../../../services/scanner_core/models/scanner_settings.dart';
 import '../../../services/scanner_core/scanner_pokemon_navigation_helper.dart';
 import '../../../utils/dex_logic_helper.dart';
+import '../../desktop_tracker/controllers/desktop_tracker_dex_controller.dart';
 
 Translations _resolveTranslations(BuildContext context) {
   try {
@@ -276,8 +277,17 @@ class MobileFocusDexTab extends StatelessWidget {
     final spriteUrl = pid != null && pid > 0
         ? ScannerFormSpriteHelper.resolveImageUrl(ev, poke)
         : '';
+    final progress = (activeDex != null && pid != null)
+        ? DesktopTrackerDexController.evaluateEventCaughtProgress(
+            activeDex,
+            poke,
+            ev,
+          )
+        : null;
     final caught = pid != null &&
-        (isEventCaught != null ? isEventCaught!(ev) : isPokemonCaught(pid));
+        (isEventCaught != null
+            ? isEventCaught!(ev)
+            : (progress?.isCaught ?? isPokemonCaught(pid)));
     final evo = compact ? null : evolutionStatus;
     final slotColor = ev.instanceColorHex != null
         ? Color(ev.instanceColorHex!)
@@ -534,6 +544,33 @@ class MobileFocusDexTab extends StatelessWidget {
                           fontSize: 9.5,
                           fontWeight: FontWeight.bold,
                           color: Colors.purpleAccent,
+                        ),
+                      ),
+                    ),
+                  if (progress != null && progress.isPartiallyCaught)
+                    Container(
+                      key: showInstanceBadge
+                          ? Key(
+                              'mobile_focus_partial_badge_${ev.instanceIndex ?? 1}$keySuffix',
+                            )
+                          : const Key('mobile_focus_partial_badge'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        t.scanner_focus_partial_forms
+                            .replaceAll('{caught}', '${progress.caughtCount}')
+                            .replaceAll('{total}', '${progress.totalCount}'),
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.orange,
                         ),
                       ),
                     ),

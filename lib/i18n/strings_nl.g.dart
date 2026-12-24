@@ -2716,6 +2716,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_hud_remove_tooltip => 'Verwijderen uit doel-Dex';
 	@override String get scanner_mob_remove_from_dex => 'Verwijderen uit Dex';
 	@override String get scanner_focus_add_short => 'Toevoegen';
+	@override String get scanner_focus_partial_forms => '{caught}/{total} vormen in Dex';
 	@override String get scanner_focus_add_to_dex => 'Toevoegen aan "{title}"';
 	@override String get scanner_feed_in_dex => '✓ In Dex';
 	@override String get scanner_hud_add_short => '+ Dex';
@@ -5533,6 +5534,7 @@ extension on TranslationsNl {
 			'scanner_hud_remove_tooltip' => 'Verwijderen uit doel-Dex',
 			'scanner_mob_remove_from_dex' => 'Verwijderen uit Dex',
 			'scanner_focus_add_short' => 'Toevoegen',
+			'scanner_focus_partial_forms' => '{caught}/{total} vormen in Dex',
 			'scanner_focus_add_to_dex' => 'Toevoegen aan "{title}"',
 			'scanner_feed_in_dex' => '✓ In Dex',
 			'scanner_hud_add_short' => '+ Dex',
