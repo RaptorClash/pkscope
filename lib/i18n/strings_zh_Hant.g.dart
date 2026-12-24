@@ -2716,6 +2716,7 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get scanner_hud_remove_tooltip => '從目標圖鑑中移除';
 	@override String get scanner_mob_remove_from_dex => '從圖鑑中移除';
 	@override String get scanner_focus_add_short => '新增';
+	@override String get scanner_focus_partial_forms => '圖鑑中已有 {caught}/{total} 種形態';
 	@override String get scanner_focus_add_to_dex => '新增至「{title}」';
 	@override String get scanner_feed_in_dex => '✓ 已在圖鑑';
 	@override String get scanner_hud_add_short => '+ 圖鑑';
@@ -5533,6 +5534,7 @@ extension on TranslationsZhHant {
 			'scanner_hud_remove_tooltip' => '從目標圖鑑中移除',
 			'scanner_mob_remove_from_dex' => '從圖鑑中移除',
 			'scanner_focus_add_short' => '新增',
+			'scanner_focus_partial_forms' => '圖鑑中已有 {caught}/{total} 種形態',
 			'scanner_focus_add_to_dex' => '新增至「{title}」',
 			'scanner_feed_in_dex' => '✓ 已在圖鑑',
 			'scanner_hud_add_short' => '+ 圖鑑',

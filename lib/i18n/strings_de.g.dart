@@ -8072,6 +8072,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Eintragen'
 	String get scanner_focus_add_short => 'Eintragen';
 
+	/// de: '{caught}/{total} Formen im Dex'
+	String get scanner_focus_partial_forms => '{caught}/{total} Formen im Dex';
+
 	/// de: 'In "{title}" eintragen'
 	String get scanner_focus_add_to_dex => 'In "{title}" eintragen';
 
@@ -11060,6 +11063,7 @@ extension on Translations {
 			'scanner_hud_remove_tooltip' => 'Aus Ziel-Dex austragen',
 			'scanner_mob_remove_from_dex' => 'Aus Dex austragen',
 			'scanner_focus_add_short' => 'Eintragen',
+			'scanner_focus_partial_forms' => '{caught}/{total} Formen im Dex',
 			'scanner_focus_add_to_dex' => 'In "{title}" eintragen',
 			'scanner_feed_in_dex' => '✓ Im Dex',
 			'scanner_hud_add_short' => '+ Dex',

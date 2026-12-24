@@ -1138,5 +1138,98 @@ void main() {
       );
       expect(dupOpacity.opacity, 0.45);
     });
+
+    testWidgets(
+      'Issue #77: MobileFocusDexTab renders partial badge (1/2) cleanly at 320x480 and reacts to DE <-> EN locale switch',
+      (tester) async {
+        final prevLocale = LocaleSettings.currentLocale;
+        LocaleSettings.setLocaleSync(AppLocale.de);
+        addTearDown(() => LocaleSettings.setLocaleSync(prevLocale));
+
+        tester.view.physicalSize = const Size(320, 480);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final dex = UserDex(
+          id: 'dex_mob_partial',
+          title: 'Living Dex',
+          region: 'national_overall',
+          isShinyDex: false,
+          includeGenders: true,
+          includeRegional: false,
+          includeMega: false,
+          includeGMax: false,
+          includeOther: false,
+          caughtIds: ['592_m'],
+        );
+        final frillish = Pokemon(
+          id: 592,
+          nameDe: 'Quabbel',
+          nameEn: 'Frillish',
+          hasGenderDifferences: true,
+          genderRate: 4,
+          captureRate: 190,
+          evolutionChainId: 301,
+          eggGroups: const [],
+          weight: 33.0,
+          speed: 40,
+          forms: [
+            PokemonForm(
+              name: 'normal',
+              imageId: 592,
+              types: const ['Water', 'Ghost'],
+              formType: 'normal',
+              minGen: 5,
+              exclusiveRegions: const [],
+            ),
+          ],
+        );
+        final ev = ScannerEvent(
+          type: ScannerEventType.encounter,
+          matchedName: 'Quabbel',
+          pokemonId: 592,
+          rawText: 'Quabbel',
+          timestamp: DateTime(2026),
+        );
+
+        Widget buildTab() => TranslationProvider(
+              child: MaterialApp(
+                home: Scaffold(
+                  body: MobileFocusDexTab(
+                    activeDex: dex,
+                    activeFocusEvents: [ev],
+                    latestEvent: ev,
+                    evolutionStatus: null,
+                    pokemonById: {592: frillish},
+                    ignoredPokemonIds: const [],
+                    isPokemonCaught: (_) => false,
+                    onSelectDex: () {},
+                    onOpenStarterFilterInfo: () {},
+                    onUnignorePokemon: (_) {},
+                    onIgnorePokemon: (_, {displayName}) {},
+                    onMarkCaught: (_, {isShiny = false, isAlpha = false}) {},
+                  ),
+                ),
+              ),
+            );
+
+        await tester.pumpWidget(buildTab());
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key('mobile_focus_partial_badge')), findsOneWidget);
+        expect(find.text('1/2 Formen im Dex'), findsOneWidget);
+
+        LocaleSettings.setLocaleSync(AppLocale.en);
+        await tester.pumpWidget(buildTab());
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('1/2 forms in Dex'), findsOneWidget);
+      },
+    );
   });
 }

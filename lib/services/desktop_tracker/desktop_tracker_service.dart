@@ -49,6 +49,7 @@ class DesktopTrackerService {
   Future<void> Function(ScannerEvent event)? _onHudUnmarkCaughtCallback;
   Future<void> Function(ScannerEvent event)? _onBackgroundAutoCatchCallback;
   Future<void> Function()? _backgroundCleanupCallback;
+  ChangeNotifier? _backgroundDexListenable;
   final List<ScannerEvent> _recentEvents = [];
 
   bool _isTracking = false;
@@ -493,6 +494,20 @@ class DesktopTrackerService {
     setFloatingHudVisible(!showFloatingHudNotifier.value);
   }
 
+  void _onBackgroundDexChanged() {
+    _syncNativeHudIfVisible();
+  }
+
+  /// Attaches a [ChangeNotifier] (typically `DexProvider`) so external Dex
+  /// mutations keep the Native HUD refreshed while the tracker screen is closed.
+  /// Passing `null` detaches any active listener.
+  void attachBackgroundDexListener(ChangeNotifier? dexListenable) {
+    if (identical(_backgroundDexListenable, dexListenable)) return;
+    _backgroundDexListenable?.removeListener(_onBackgroundDexChanged);
+    _backgroundDexListenable = dexListenable;
+    _backgroundDexListenable?.addListener(_onBackgroundDexChanged);
+  }
+
   void refreshNativeHud() {
     _syncNativeHudIfVisible();
   }
@@ -602,6 +617,7 @@ class DesktopTrackerService {
       bridge.onHudAction = null;
     }
     _backgroundCleanupCallback = null;
+    attachBackgroundDexListener(null);
     _nativeBridge = null;
     _isCaughtChecker = null;
     _isEventCaughtChecker = null;

@@ -2716,6 +2716,7 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_hud_remove_tooltip => 'Убрать из целевого декса';
 	@override String get scanner_mob_remove_from_dex => 'Убрать из декса';
 	@override String get scanner_focus_add_short => 'Добавить';
+	@override String get scanner_focus_partial_forms => '{caught}/{total} форм в Dex';
 	@override String get scanner_focus_add_to_dex => 'Добавить в «{title}»';
 	@override String get scanner_feed_in_dex => '✓ В дексе';
 	@override String get scanner_hud_add_short => '+ Декс';
@@ -5533,6 +5534,7 @@ extension on TranslationsRu {
 			'scanner_hud_remove_tooltip' => 'Убрать из целевого декса',
 			'scanner_mob_remove_from_dex' => 'Убрать из декса',
 			'scanner_focus_add_short' => 'Добавить',
+			'scanner_focus_partial_forms' => '{caught}/{total} форм в Dex',
 			'scanner_focus_add_to_dex' => 'Добавить в «{title}»',
 			'scanner_feed_in_dex' => '✓ В дексе',
 			'scanner_hud_add_short' => '+ Декс',

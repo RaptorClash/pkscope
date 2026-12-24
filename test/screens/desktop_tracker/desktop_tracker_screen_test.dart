@@ -26,6 +26,7 @@ import 'package:pkscope/services/desktop_tracker/desktop_ocr_driver.dart';
 import 'package:pkscope/services/desktop_tracker/desktop_system_snipping_service.dart';
 import 'package:pkscope/services/desktop_tracker/desktop_tracker_service.dart';
 import 'package:pkscope/services/desktop_tracker/desktop_window_source.dart';
+import 'package:pkscope/services/desktop_tracker/evolution_chain_helper.dart';
 import 'package:pkscope/services/desktop_tracker/screen_region.dart';
 import 'package:pkscope/services/desktop_tracker/tracker_alert_service.dart';
 import 'package:pkscope/services/desktop_tracker/window_detector.dart';
@@ -117,6 +118,7 @@ class FakeWindowsDesktopBridge implements DesktopPlatformBridge {
   final Future<void> Function()? onHideHud;
   final List<({ScreenRegion? region, bool active})> borderCalls = [];
   final List<List<OverlayBorderSpec>> overlayBorderCalls = [];
+  final List<NativeHudState> updateHudCalls = [];
 
   FakeWindowsDesktopBridge({this.onShowHud, this.onHideHud});
 
@@ -194,7 +196,10 @@ class FakeWindowsDesktopBridge implements DesktopPlatformBridge {
       null;
 
   @override
-  Future<bool> updateFloatingHud(NativeHudState state) async => true;
+  Future<bool> updateFloatingHud(NativeHudState state) async {
+    updateHudCalls.add(state);
+    return true;
+  }
 }
 
 void main() {
@@ -3761,6 +3766,221 @@ void main() {
         ).first,
       );
       expect(dupOpacity.opacity, 0.45);
+    });
+
+    testWidgets('Issue #77: Quabbel partial badge (1/2), Smart-Fill catch (592_f), unmark both, and external DexProvider live HUD refresh', (tester) async {
+      addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.de));
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      tester.view.physicalSize = const Size(1280, 960);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final frillish = Pokemon(
+        id: 592,
+        nameDe: 'Quabbel',
+        nameEn: 'Frillish',
+        hasGenderDifferences: true,
+        genderRate: 4,
+        captureRate: 190,
+        evolutionChainId: 301,
+        eggGroups: const [],
+        weight: 33.0,
+        speed: 40,
+        forms: [
+          PokemonForm(
+            name: 'normal',
+            imageId: 592,
+            types: const ['Water', 'Ghost'],
+            formType: 'normal',
+            minGen: 5,
+            exclusiveRegions: const [],
+          ),
+        ],
+      );
+      final genderDex = UserDex(
+        id: 'dex_issue77',
+        title: 'Nationaldex',
+        region: 'national_overall',
+        isShinyDex: false,
+        includeGenders: true,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: <String>['592_m'],
+      );
+      final reactiveDex = _ReactiveMockDexProvider();
+      when(() => reactiveDex.userDexes).thenReturn([genderDex]);
+      when(() => reactiveDex.allPokemon).thenReturn([frillish]);
+      when(() => reactiveDex.getPokemonListForDex(any())).thenReturn([frillish]);
+      when(() => reactiveDex.saveUserDexAndSync(any())).thenAnswer((_) async {});
+
+      final fakeBridge = FakeWindowsDesktopBridge();
+      final issueCoord = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries(const [
+          PokemonMatcherEntry(id: 592, name: 'Quabbel', language: 'de'),
+        ]),
+        settings: ScannerSettings.defaults(),
+      );
+      addTearDown(() async => await issueCoord.dispose());
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<DexProvider>.value(
+          value: reactiveDex,
+          child: TranslationProvider(
+            child: MaterialApp(
+              home: DesktopTrackerScreen(
+                coordinator: issueCoord,
+                nativeBridge: fakeBridge,
+                initialDexId: 'dex_issue77',
+                detectedWindows: WindowDetector().getFallbackWindows(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open floating HUD so native HUD updates are recorded
+      await tester.tap(find.byKey(const Key('btn_open_floating_hud')));
+      await tester.pumpAndSettle();
+
+      // Emit ungendered Quabbel encounter -> 1/2 partial badge & add button shown
+      await issueCoord.processFrameText(
+        'Quabbel',
+        encounterOnly: true,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('focus_partial_forms_badge')), findsOneWidget);
+      expect(find.text('1/2 Formen im Dex'), findsOneWidget);
+      expect(find.byKey(const Key('btn_mark_caught_in_dex')), findsOneWidget);
+
+      // Tap add -> Smart-Fill marks 592_f, now 2/2 caught -> unmark button shown, partial badge gone
+      await tester.ensureVisible(find.byKey(const Key('btn_mark_caught_in_dex')));
+      await tester.tap(find.byKey(const Key('btn_mark_caught_in_dex')));
+      await tester.pumpAndSettle();
+
+      expect(genderDex.caughtIds, containsAll(['592_m', '592_f']));
+      expect(find.byKey(const Key('focus_partial_forms_badge')), findsNothing);
+      expect(find.text('✓ Im Ziel-Dex gefangen'), findsOneWidget);
+      expect(find.byKey(const Key('btn_unmark_caught_in_dex')), findsOneWidget);
+
+      // Dismiss the confirmation SnackBar so it does not cover the unmark button
+      ScaffoldMessenger.of(
+        tester.element(find.byKey(const Key('btn_unmark_caught_in_dex'))),
+      ).clearSnackBars();
+      await tester.pumpAndSettle();
+
+      // Tap unmark -> removes both 592_m and 592_f
+      await tester.ensureVisible(find.byKey(const Key('btn_unmark_caught_in_dex')));
+      await tester.tap(find.byKey(const Key('btn_unmark_caught_in_dex')));
+      await tester.pumpAndSettle();
+
+      expect(genderDex.caughtIds, isEmpty);
+      expect(find.byKey(const Key('btn_mark_caught_in_dex')), findsOneWidget);
+
+      // External DexProvider update -> native HUD receives updated isCaught: true
+      genderDex.caughtIds.addAll(['592_m', '592_f']);
+      final hudUpdatesBefore = fakeBridge.updateHudCalls.length;
+      reactiveDex.notifyListeners();
+      await tester.pumpAndSettle();
+
+      expect(fakeBridge.updateHudCalls.length, greaterThan(hudUpdatesBefore));
+      expect(fakeBridge.updateHudCalls.last.isCaught, isTrue);
+    });
+
+    testWidgets('Issue #77: DesktopTargetFocusCard narrow viewport (320x480) & DE<->EN locale switch for partial badge', (tester) async {
+      addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.de));
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      tester.view.physicalSize = const Size(320, 480);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final frillish = Pokemon(
+        id: 592,
+        nameDe: 'Quabbel',
+        nameEn: 'Frillish',
+        hasGenderDifferences: true,
+        genderRate: 4,
+        captureRate: 190,
+        evolutionChainId: 301,
+        eggGroups: const [],
+        weight: 33.0,
+        speed: 40,
+        forms: [
+          PokemonForm(
+            name: 'normal',
+            imageId: 592,
+            types: const ['Water', 'Ghost'],
+            formType: 'normal',
+            minGen: 5,
+            exclusiveRegions: const [],
+          ),
+        ],
+      );
+      final dex = UserDex(
+        id: 'dex_narrow_77',
+        title: 'Nationaldex',
+        region: 'national_overall',
+        isShinyDex: false,
+        includeGenders: true,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['592_m'],
+      );
+      final ev = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 592,
+        matchedName: 'Quabbel',
+        rawText: 'Quabbel',
+        timestamp: DateTime(2026),
+      );
+
+      Widget buildCard() => TranslationProvider(
+            child: MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: DesktopTargetFocusCard(
+                    latestEvent: ev,
+                    activeFocusEvents: [ev],
+                    activeEvolutionStatus: const EvolutionCheckStatus(
+                      pokemonId: 592,
+                      totalFutureCount: 1,
+                      missingIds: [593],
+                      missingNames: ['Apoquallyp'],
+                    ),
+                    activeDex: dex,
+                    isDark: true,
+                    pokemonLookup: (id) => id == 592 ? frillish : null,
+                    onMarkCaught: (_, {required isShiny, required isAlpha}) async {},
+                    onSelectAlternative: ({required pokemonId, required pokemonName}) async {},
+                  ),
+                ),
+              ),
+            ),
+          );
+
+      await tester.pumpWidget(buildCard());
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('focus_partial_forms_badge')), findsOneWidget);
+      expect(find.text('1/2 Formen im Dex'), findsOneWidget);
+
+      LocaleSettings.setLocaleSync(AppLocale.en);
+      await tester.pumpWidget(buildCard());
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('1/2 forms in Dex'), findsOneWidget);
     });
   });
 }
