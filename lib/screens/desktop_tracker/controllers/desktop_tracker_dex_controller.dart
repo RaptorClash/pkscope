@@ -573,6 +573,40 @@ class DesktopTrackerDexController {
     );
   }
 
+  /// Resolves the target ID or list of permanent form IDs to unmark for a
+  /// species/form combination.
+  static ({String? targetUniqueId, List<String>? targetUniqueIds})
+      resolveUncaughtTargets({
+    required UserDex targetDex,
+    required Pokemon? pokemon,
+    required int pokemonId,
+    String? formName,
+  }) {
+    final trimmedForm = formName?.trim();
+    final hasExplicitForm = trimmedForm != null &&
+        trimmedForm.isNotEmpty &&
+        trimmedForm != 'normal';
+    if (hasExplicitForm) {
+      return (
+        targetUniqueId: resolveTargetUniqueId(
+          targetDex: targetDex,
+          pokemon: pokemon,
+          pokemonId: pokemonId,
+          formName: trimmedForm,
+        ),
+        targetUniqueIds: null,
+      );
+    }
+    return (
+      targetUniqueId: null,
+      targetUniqueIds: resolvePermanentEntryIdsForSpecies(
+        targetDex,
+        pokemon,
+        pokemonId,
+      ),
+    );
+  }
+
   /// Annotates an incoming acquisition [event] (`caught`, `gift`, `trade`) with
   /// `autoAddedCaught`, `autoAddedShiny`, `autoAddedAlpha`, and `autoAddedTargetId`
   /// relative to [targetDex] when [autoMarkCaught] is enabled.
@@ -588,16 +622,24 @@ class DesktopTrackerDexController {
         targetDex == null) {
       return event;
     }
-    final targetId = resolveTargetUniqueId(
+    final targetId = resolveNextCatchTargetUniqueId(
       targetDex: targetDex,
       pokemon: pokemon,
       pokemonId: event.pokemonId!,
       formName: event.formName,
+      isShiny: event.isShiny,
+      isAlpha: event.isAlpha,
     );
+    final alreadyCaught =
+        targetDex.caughtIds.any((id) => _matchesTargetId(id, targetId));
+    final alreadyShiny =
+        targetDex.shinyIds.any((id) => _matchesTargetId(id, targetId));
+    final alreadyAlpha =
+        targetDex.alphaIds.any((id) => _matchesTargetId(id, targetId));
     return event.copyWith(
-      autoAddedCaught: !targetDex.caughtIds.contains(targetId),
-      autoAddedShiny: event.isShiny && !targetDex.shinyIds.contains(targetId),
-      autoAddedAlpha: event.isAlpha && !targetDex.alphaIds.contains(targetId),
+      autoAddedCaught: !alreadyCaught,
+      autoAddedShiny: event.isShiny && !alreadyShiny,
+      autoAddedAlpha: event.isAlpha && !alreadyAlpha,
       autoAddedTargetId: targetId,
     );
   }
@@ -782,14 +824,37 @@ class DesktopTrackerDexController {
     if (effectiveTargets.length > 1) {
       final rawSpecies = pokemonId.toString();
       final hasRemainingEntry = targetDex.caughtIds.any((id) {
-        final base = DexLogicHelper.getBaseId(id);
+        final clean = id.startsWith('shiny:') ? id.substring(6) : id;
+        if (clean == rawSpecies) return false;
+        final base = DexLogicHelper.getBaseId(clean);
         return base == rawSpecies || base.startsWith('${rawSpecies}_');
       });
-      if (!hasRemainingEntry && targetDex.caughtIds.remove(rawSpecies)) {
-        mutated = true;
-        final hadShiny = targetDex.shinyIds.remove(rawSpecies);
-        final hadAlpha = targetDex.alphaIds.remove(rawSpecies);
-        removedFlags[rawSpecies] = (hadShiny: hadShiny, hadAlpha: hadAlpha);
+      if (!hasRemainingEntry) {
+        final orphanIds = <String>{
+          ...targetDex.caughtIds.where((id) {
+            final clean = id.startsWith('shiny:') ? id.substring(6) : id;
+            return clean == rawSpecies;
+          }),
+          ...targetDex.shinyIds.where((id) {
+            final clean = id.startsWith('shiny:') ? id.substring(6) : id;
+            return clean == rawSpecies;
+          }),
+          ...targetDex.alphaIds.where((id) {
+            final clean = id.startsWith('shiny:') ? id.substring(6) : id;
+            return clean == rawSpecies;
+          }),
+        };
+        for (final orphanId in orphanIds) {
+          final hadShiny = targetDex.shinyIds.contains(orphanId);
+          final hadAlpha = targetDex.alphaIds.contains(orphanId);
+          final removedCaught = targetDex.caughtIds.remove(orphanId);
+          final removedShiny = targetDex.shinyIds.remove(orphanId);
+          final removedAlpha = targetDex.alphaIds.remove(orphanId);
+          if (removedCaught || removedShiny || removedAlpha) {
+            mutated = true;
+            removedFlags[orphanId] = (hadShiny: hadShiny, hadAlpha: hadAlpha);
+          }
+        }
       }
     }
 
@@ -857,13 +922,51 @@ class DesktopTrackerDexController {
           targetDex: targetDex,
           pokemon: pokeMap[pokemonId],
         );
-        if (evTargetId != desiredTargetId) continue;
+        if (evTargetId != desiredTargetId &&
+            !_matchesTargetId(evTargetId, desiredTargetId)) {
+          continue;
+        }
       }
       if (requireShiny && !ev.isShiny) continue;
       if (requireAlpha && !ev.isAlpha) continue;
       return true;
     }
     return false;
+  }
+
+  static Set<String> _rollbackMatchingIds(
+    UserDex targetDex,
+    String oldTargetId, {
+    required bool removeCaught,
+    required bool removeShiny,
+    required bool removeAlpha,
+  }) {
+    final affectedIds = <String>{};
+    if (removeCaught) {
+      final toRemove = targetDex.caughtIds
+          .where((id) => _matchesTargetId(id, oldTargetId))
+          .toList(growable: false);
+      for (final id in toRemove) {
+        if (targetDex.caughtIds.remove(id)) affectedIds.add(id);
+      }
+    }
+    if (removeShiny) {
+      final toRemove = targetDex.shinyIds
+          .where((id) => _matchesTargetId(id, oldTargetId))
+          .toList(growable: false);
+      for (final id in toRemove) {
+        if (targetDex.shinyIds.remove(id)) affectedIds.add(id);
+      }
+    }
+    if (removeAlpha) {
+      final toRemove = targetDex.alphaIds
+          .where((id) => _matchesTargetId(id, oldTargetId))
+          .toList(growable: false);
+      for (final id in toRemove) {
+        if (targetDex.alphaIds.remove(id)) affectedIds.add(id);
+      }
+    }
+    return affectedIds;
   }
 
   /// Corrects event at [index] in [events], rolling back auto-added dex flags
@@ -937,9 +1040,13 @@ class DesktopTrackerDexController {
           )
         : newPokemonId.toString();
 
+    final rolledBackIds = <String>{};
+
     if (targetDex != null) {
       if (wasAcquisition && oldId != null && oldTargetId != null) {
-        final leavingTarget = !isNowAcquisition || oldTargetId != newTargetId;
+        final leavingTarget = !isNowAcquisition ||
+            (oldTargetId != newTargetId &&
+                !_matchesTargetId(oldTargetId, newTargetId));
         removeCaught = oldEvent.autoAddedCaught &&
             leavingTarget &&
             !hasOtherCaughtEvent(
@@ -973,19 +1080,25 @@ class DesktopTrackerDexController {
               requireAlpha: true,
             );
 
-        if (removeCaught && targetDex.caughtIds.remove(oldTargetId)) {
-          dexMutated = true;
-        }
-        if (removeShiny && targetDex.shinyIds.remove(oldTargetId)) {
-          dexMutated = true;
-        }
-        if (removeAlpha && targetDex.alphaIds.remove(oldTargetId)) {
+        rolledBackIds.addAll(
+          _rollbackMatchingIds(
+            targetDex,
+            oldTargetId,
+            removeCaught: removeCaught,
+            removeShiny: removeShiny,
+            removeAlpha: removeAlpha,
+          ),
+        );
+        if (rolledBackIds.isNotEmpty) {
           dexMutated = true;
         }
       }
 
       if (autoMarkCaught && isNowAcquisition) {
-        final sameTargetAndWasAcq = wasAcquisition && oldTargetId == newTargetId;
+        final sameTargetAndWasAcq = wasAcquisition &&
+            oldTargetId != null &&
+            (oldTargetId == newTargetId ||
+                _matchesTargetId(oldTargetId, newTargetId));
         addedTargetId = newTargetId;
         addedCaught = (sameTargetAndWasAcq && oldEvent.autoAddedCaught) ||
             !targetDex.caughtIds.contains(newTargetId);
@@ -1031,15 +1144,19 @@ class DesktopTrackerDexController {
 
     if (targetDex != null && dexMutated) {
       if (oldTargetId != null && (removeCaught || removeShiny || removeAlpha)) {
-        try {
-          await DatabaseService.instance.savePokemonStatus(
-            targetDex.id,
-            oldTargetId,
-            isCaught: removeCaught ? false : null,
-            isShiny: removeShiny ? false : null,
-            isAlpha: removeAlpha ? false : null,
-          );
-        } catch (_) {}
+        final dbTargets =
+            rolledBackIds.isNotEmpty ? rolledBackIds : <String>{oldTargetId};
+        for (final id in dbTargets) {
+          try {
+            await DatabaseService.instance.savePokemonStatus(
+              targetDex.id,
+              id,
+              isCaught: removeCaught ? false : null,
+              isShiny: removeShiny ? false : null,
+              isAlpha: removeAlpha ? false : null,
+            );
+          } catch (_) {}
+        }
       }
       if (autoMarkCaught && isNowAcquisition) {
         try {
@@ -1109,29 +1226,29 @@ class DesktopTrackerDexController {
             requireAlpha: true,
           );
 
-      bool dexMutated = false;
-      if (removeCaught && targetDex.caughtIds.remove(oldTargetId)) {
-        dexMutated = true;
-      }
-      if (removeShiny && targetDex.shinyIds.remove(oldTargetId)) {
-        dexMutated = true;
-      }
-      if (removeAlpha && targetDex.alphaIds.remove(oldTargetId)) {
-        dexMutated = true;
-      }
+      final rolledBackIds = _rollbackMatchingIds(
+        targetDex,
+        oldTargetId,
+        removeCaught: removeCaught,
+        removeShiny: removeShiny,
+        removeAlpha: removeAlpha,
+      );
+      final dexMutated = rolledBackIds.isNotEmpty;
 
       events.removeAt(index);
 
       if (dexMutated) {
-        try {
-          await DatabaseService.instance.savePokemonStatus(
-            targetDex.id,
-            oldTargetId,
-            isCaught: removeCaught ? false : null,
-            isShiny: removeShiny ? false : null,
-            isAlpha: removeAlpha ? false : null,
-          );
-        } catch (_) {}
+        for (final id in rolledBackIds) {
+          try {
+            await DatabaseService.instance.savePokemonStatus(
+              targetDex.id,
+              id,
+              isCaught: removeCaught ? false : null,
+              isShiny: removeShiny ? false : null,
+              isAlpha: removeAlpha ? false : null,
+            );
+          } catch (_) {}
+        }
         try {
           await dexProvider.saveUserDexAndSync(targetDex);
         } catch (_) {}

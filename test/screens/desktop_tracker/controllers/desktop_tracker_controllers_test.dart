@@ -2066,5 +2066,104 @@ void main() {
       expect(dex.caughtIds, isEmpty);
       expect(dex.shinyIds, isEmpty);
     });
+
+    test('persistUncaughtStatus removes orphaned bare species ID on multi-form unmark and preserves remaining forms otherwise', () async {
+      final dex = UserDex(
+        id: 'dex_orphan_raw',
+        title: 'Living Dex',
+        region: 'national_overall',
+        isShinyDex: false,
+        includeGenders: true,
+        includeRegional: true,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['592', '592_m', '592_f', '19', '19_normal', '19_alola'],
+        shinyIds: ['592', '592_m'],
+        alphaIds: ['592'],
+      );
+
+      await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        dex,
+        592,
+        targetUniqueIds: ['592_m', '592_f'],
+      );
+      expect(dex.caughtIds.where((id) => id == '592' || id.startsWith('592_')), isEmpty);
+      expect(dex.shinyIds, isEmpty);
+      expect(dex.alphaIds, isEmpty);
+
+      await DesktopTrackerDexController.persistUncaughtStatus(
+        mockDexProvider,
+        dex,
+        19,
+        targetUniqueIds: ['19_alola'],
+      );
+      expect(dex.caughtIds, containsAll(['19', '19_normal']));
+      expect(dex.caughtIds, isNot(contains('19_alola')));
+    });
+
+    test('prepareIncomingEvent uses Smart-Fill target so deleteEventAt rolls back the actual caught form', () async {
+      final frillish = buildFrillish();
+      when(() => mockDexProvider.allPokemon).thenReturn([frillish]);
+
+      final dex = UserDex(
+        id: 'dex_smart_fill_rollback',
+        title: 'Living Dex',
+        region: 'national_overall',
+        isShinyDex: false,
+        includeGenders: true,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        caughtIds: ['592_m'],
+        shinyIds: [],
+        alphaIds: [],
+      );
+
+      final rawEvent = ScannerEvent(
+        type: ScannerEventType.caught,
+        pokemonId: 592,
+        matchedName: 'Quabbel',
+        rawText: 'Quabbel',
+        formName: null,
+        timestamp: DateTime(2026),
+      );
+
+      final prepared = DesktopTrackerDexController.prepareIncomingEvent(
+        rawEvent,
+        targetDex: dex,
+        autoMarkCaught: true,
+        pokemon: frillish,
+      );
+      expect(prepared.autoAddedTargetId, '592_f');
+      expect(prepared.autoAddedCaught, isTrue);
+
+      final smartTarget =
+          DesktopTrackerDexController.resolveNextCatchTargetUniqueId(
+        targetDex: dex,
+        pokemon: frillish,
+        pokemonId: 592,
+      );
+      expect(smartTarget, '592_f');
+      await DesktopTrackerDexController.persistCaughtStatus(
+        mockDexProvider,
+        dex,
+        592,
+        targetUniqueId: smartTarget,
+      );
+      expect(dex.caughtIds, containsAll(['592_m', '592_f']));
+
+      final events = <ScannerEvent>[prepared];
+      await DesktopTrackerDexController.deleteEventAt(
+        events: events,
+        index: 0,
+        dexProvider: mockDexProvider,
+        targetDex: dex,
+      );
+      expect(events, isEmpty);
+      expect(dex.caughtIds, ['592_m']);
+    });
   });
 }

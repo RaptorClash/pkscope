@@ -621,31 +621,19 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     final targetDex = _getActiveDex(dexProv);
     if (targetDex == null) return;
     final poke = _lookupPokemon(pokemonId, dexProv: dexProv);
-    final trimmedForm = formName?.trim();
-    final hasExplicitForm =
-        trimmedForm != null && trimmedForm.isNotEmpty && trimmedForm != 'normal';
-    final targetUniqueIds = hasExplicitForm
-        ? null
-        : DesktopTrackerDexController.resolvePermanentEntryIdsForSpecies(
-            targetDex,
-            poke,
-            pokemonId,
-          );
-    final targetUniqueId = hasExplicitForm
-        ? DesktopTrackerDexController.resolveTargetUniqueId(
-            targetDex: targetDex,
-            pokemon: poke,
-            pokemonId: pokemonId,
-            formName: trimmedForm,
-          )
-        : null;
+    final targets = DesktopTrackerDexController.resolveUncaughtTargets(
+      targetDex: targetDex,
+      pokemon: poke,
+      pokemonId: pokemonId,
+      formName: formName,
+    );
 
     await DesktopTrackerDexController.persistUncaughtStatus(
       dexProv,
       targetDex,
       pokemonId,
-      targetUniqueId: targetUniqueId,
-      targetUniqueIds: targetUniqueIds,
+      targetUniqueId: targets.targetUniqueId,
+      targetUniqueIds: targets.targetUniqueIds,
       skipSaveIfUnchanged: true,
       onLocalStateUpdated: () {
         if (mounted) {
