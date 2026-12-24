@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,6 +29,10 @@ import 'package:pkscope/services/scanner_core/models/scanner_settings.dart';
 import 'package:pkscope/services/scanner_core/scanner_coordinator.dart';
 
 class _MockDexProvider extends Mock implements DexProvider {}
+
+class _ReactiveMockDexProvider extends Mock
+    with ChangeNotifier
+    implements DexProvider {}
 
 class _MockSettingsProvider extends ChangeNotifier implements SettingsProvider {
   @override
@@ -916,6 +921,163 @@ void main() {
 
       expect(currentSettings.dexFilterMode, ScannerDexFilterMode.off);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('MobileZonesCameraTab dex filter dropdown updates labels on DE <-> EN locale switch', (tester) async {
+      addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.de));
+      LocaleSettings.setLocaleSync(AppLocale.de);
+
+      Widget buildTab() => TranslationProvider(
+            child: MaterialApp(
+              home: Scaffold(
+                body: MobileZonesCameraTab(
+                  scanMode: MobileCameraScanMode.autoFull,
+                  autoPreset: ScanRegionPreset.fullWindow,
+                  regions: const [],
+                  activeBrushTarget: CameraBrushTarget.zoneA(),
+                  multiSlotIds: const [],
+                  isEditingRegions: false,
+                  settings: ScannerSettings.defaults(),
+                  ocrLanguageCode: 'auto',
+                  alertSettings: const TrackerAlertSettings(),
+                  onScanModeChanged: (_) {},
+                  onAutoPresetChanged: (_) {},
+                  onSelectBrushTarget: (_) {},
+                  onEditingChanged: (_) {},
+                  onAddMultiSlot: () {},
+                  onRemoveMultiSlot: (_) {},
+                  onToggleMultiSlotEnabled: (_) {},
+                  onClearRegions: () {},
+                  onDeleteRegion: (_) {},
+                  onToggleRegionEnabled: (_) {},
+                  onToggleTorch: () {},
+                  onZoomChanged: (_) {},
+                  onSelectCameraIndex: (_) {},
+                  onSwitchCamera: () {},
+                  onImportPhoto: () {},
+                  onSettingsChanged: (_) {},
+                  onOcrLanguageChanged: (_) {},
+                  onAlertSettingsChanged: (_) {},
+                  onOpenCustomPatterns: () {},
+                ),
+              ),
+            ),
+          );
+
+      await tester.pumpWidget(buildTab());
+      await tester.pumpAndSettle();
+      expect(find.text('Pokédex-Erkennungsfilter'), findsOneWidget);
+
+      LocaleSettings.setLocaleSync(AppLocale.en);
+      await tester.pumpWidget(buildTab());
+      await tester.pumpAndSettle();
+      expect(find.text('Pokédex Recognition Filter'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('repaints badge after async persisted dexFilterMode load and re-syncs on DexProvider updates', (tester) async {
+      addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.de));
+      LocaleSettings.setLocaleSync(AppLocale.de);
+
+      SharedPreferences.setMockInitialValues({
+        'pokevault_scanner_settings_v1': jsonEncode(
+          ScannerSettings.defaults()
+              .copyWith(dexFilterMode: ScannerDexFilterMode.off)
+              .toMap(),
+        ),
+      });
+
+      final reactiveDexProvider = _ReactiveMockDexProvider();
+      var currentPokemon = <Pokemon>[];
+      when(() => reactiveDexProvider.userDexes).thenReturn([testDex]);
+      when(() => reactiveDexProvider.allPokemon)
+          .thenAnswer((_) => currentPokemon);
+      when(() => reactiveDexProvider.getPokemonListForDex(any()))
+          .thenAnswer((_) => currentPokemon);
+      when(() => reactiveDexProvider.allAvailableDexes).thenReturn({
+        'kanto': [1, 4, 25],
+      });
+      when(() => reactiveDexProvider.saveUserDexAndSync(any()))
+          .thenAnswer((_) async {});
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<DexProvider>.value(
+              value: reactiveDexProvider,
+            ),
+            ChangeNotifierProvider<SettingsProvider>.value(
+              value: mockSettingsProvider,
+            ),
+          ],
+          child: TranslationProvider(
+            child: MaterialApp(
+              home: MobileCameraTrackerScreen(
+                coordinator: coordinator,
+                cameraSource: cameraSource,
+                initialDexId: testDex.id,
+                disableHardwareCamera: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1) After async _loadPersistedState(), coordinator AND visible badge must reflect 'off'
+      expect(coordinator.settings.dexFilterMode, ScannerDexFilterMode.off);
+      expect(find.byKey(const Key('badge_mobile_dex_filter')), findsOneWidget);
+      expect(find.text('Filter: Aus'), findsOneWidget);
+
+      // 2) Switch back to targetDexOnly while DexProvider still has empty Pokemon
+      coordinator.updateSettings(
+        coordinator.settings.copyWith(
+          dexFilterMode: ScannerDexFilterMode.targetDexOnly,
+        ),
+      );
+      expect(coordinator.activeAllowedPokemonIds, isNull);
+
+      // 3) Populate DexProvider asynchronously and notify listeners -> must auto re-sync
+      currentPokemon = [
+        Pokemon(
+          id: 1,
+          nameDe: 'Bisasam',
+          nameEn: 'Bulbasaur',
+          names: const {'de': 'Bisasam', 'en': 'Bulbasaur'},
+          hasGenderDifferences: false,
+          genderRate: 1,
+          captureRate: 45,
+          evolutionChainId: 1,
+          eggGroups: const ['monster', 'plant'],
+          weight: 6.9,
+          speed: 45,
+          forms: const [],
+        ),
+        Pokemon(
+          id: 25,
+          nameDe: 'Pikachu',
+          nameEn: 'Pikachu',
+          names: const {'de': 'Pikachu', 'en': 'Pikachu'},
+          hasGenderDifferences: true,
+          genderRate: 4,
+          captureRate: 190,
+          evolutionChainId: 10,
+          eggGroups: const ['ground', 'fairy'],
+          weight: 6.0,
+          speed: 90,
+          forms: const [],
+        ),
+      ];
+      reactiveDexProvider.notifyListeners();
+      await tester.pumpAndSettle();
+
+      expect(coordinator.activeAllowedPokemonIds, {1, 25});
+      expect(find.text('Filter: Ziel-Dex (2)'), findsOneWidget);
+
+      // 4) Disposing the screen must detach the DexProvider listener cleanly
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      expect(() => reactiveDexProvider.notifyListeners(), returnsNormally);
     });
   });
 }

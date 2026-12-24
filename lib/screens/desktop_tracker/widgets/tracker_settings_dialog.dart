@@ -3,6 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../services/scanner_core/models/scanner_settings.dart';
 
+Translations _resolveTranslations(BuildContext context) {
+  try {
+    return Translations.of(context);
+  } catch (_) {
+    return t;
+  }
+}
+
 /// Modal configuration dialog for preset scan region, auto-mark caught,
 /// and OCR language selection in [DesktopTrackerScreen].
 class TrackerSettingsDialog extends StatefulWidget {
@@ -41,6 +49,7 @@ class _TrackerSettingsDialogState extends State<TrackerSettingsDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final tr = _resolveTranslations(context);
     return AlertDialog(
       title: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -186,12 +195,12 @@ class _TrackerSettingsDialogState extends State<TrackerSettingsDialog> {
               ),
               const Divider(height: 24),
               Text(
-                t.scanner_settings_dex_filter_title,
+                tr.scanner_settings_dex_filter_title,
                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 4),
               Text(
-                t.scanner_settings_dex_filter_desc,
+                tr.scanner_settings_dex_filter_desc,
                 style: const TextStyle(fontSize: 11, color: Colors.grey),
               ),
               const SizedBox(height: 6),
@@ -207,21 +216,21 @@ class _TrackerSettingsDialogState extends State<TrackerSettingsDialog> {
                   DropdownMenuItem(
                     value: ScannerDexFilterMode.targetDexOnly,
                     child: Text(
-                      t.scanner_settings_dex_filter_target_dex,
+                      tr.scanner_settings_dex_filter_target_dex,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   DropdownMenuItem(
                     value: ScannerDexFilterMode.upToTargetGeneration,
                     child: Text(
-                      t.scanner_settings_dex_filter_target_gen,
+                      tr.scanner_settings_dex_filter_target_gen,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   DropdownMenuItem(
                     value: ScannerDexFilterMode.off,
                     child: Text(
-                      t.scanner_settings_dex_filter_off,
+                      tr.scanner_settings_dex_filter_off,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),

@@ -23,7 +23,6 @@ import '../../services/desktop_tracker/windows_desktop_bridge.dart';
 import '../../services/mobile_scanner/camera_scan_region.dart';
 import '../../services/mobile_scanner/mobile_camera_source.dart';
 import '../../services/scanner_core/engine/form_detection_strategy.dart';
-import '../../services/scanner_core/engine/scanner_dex_filter_helper.dart';
 import '../../services/scanner_core/media/visual_form_color_matcher.dart';
 import '../../services/scanner_core/models/scanner_event.dart';
 import '../../services/scanner_core/models/scanner_settings.dart';
@@ -628,6 +627,18 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     }
   }
 
+  void _attachDexProviderListener(DexProvider? next) {
+    if (identical(_dexProvider, next)) return;
+    _dexProvider?.removeListener(_onDexProviderChanged);
+    _dexProvider = next;
+    _dexProvider?.addListener(_onDexProviderChanged);
+  }
+
+  void _onDexProviderChanged() {
+    if (!mounted) return;
+    _syncTargetDexFilter();
+  }
+
   void _syncTargetDexFilter({DexProvider? dexProvider}) {
     DexProvider? dexProv = dexProvider ?? _dexProvider;
     if (dexProv == null && mounted) {
@@ -635,24 +646,11 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         dexProv = Provider.of<DexProvider>(context, listen: false);
       } catch (_) {}
     }
-    if (dexProv == null) return;
-    final targetDex = DesktopTrackerDexController.resolveTargetDex(
-      dexProv,
-      _selectedDexId,
+    DesktopTrackerDexController.syncTargetDexFilter(
+      dexProvider: dexProv,
+      selectedDexId: _selectedDexId,
+      coordinator: widget.coordinator,
     );
-    List<Pokemon> allPokemon = const <Pokemon>[];
-    try {
-      allPokemon = dexProv.allPokemon;
-    } catch (_) {
-      allPokemon = const <Pokemon>[];
-    }
-    final allowedIds = ScannerDexFilterHelper.resolveAllowedPokemonIdsForTarget(
-      mode: widget.coordinator.settings.dexFilterMode,
-      targetDex: targetDex,
-      getPokemonListForDex: dexProv.getPokemonListForDex,
-      allPokemon: allPokemon,
-    );
-    widget.coordinator.setAllowedPokemonIds(allowedIds);
   }
 
   void _updateSettingsAndPersist(ScannerSettings next) {
@@ -722,7 +720,8 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     try {
-      _dexProvider = Provider.of<DexProvider>(context, listen: false);
+      final nextProv = Provider.of<DexProvider>(context, listen: false);
+      _attachDexProviderListener(nextProv);
     } catch (_) {}
     _syncOcrLanguage(listen: true);
     _syncTargetDexFilter();
@@ -1003,6 +1002,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   @override
   void dispose() {
     TutorialOverlay.resetShowing();
+    _dexProvider?.removeListener(_onDexProviderChanged);
     _activeWindowSource.selfWindowOverlapNotifier
         .removeListener(_onSelfWindowOverlapChanged);
     final service = DesktopTrackerService.instance;

@@ -17,6 +17,14 @@ import '../../../services/scanner_core/models/scanner_settings.dart';
 import '../../../services/scanner_core/scanner_pokemon_navigation_helper.dart';
 import '../../../utils/dex_logic_helper.dart';
 
+Translations _resolveTranslations(BuildContext context) {
+  try {
+    return Translations.of(context);
+  } catch (_) {
+    return t;
+  }
+}
+
 /// Tab 1: Active target Pokédex, Live-Fokus cards, evolution chain check, and buddy ignore filter.
 class MobileFocusDexTab extends StatelessWidget {
   final UserDex? activeDex;
@@ -821,6 +829,7 @@ class MobileZonesCameraTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tr = _resolveTranslations(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final cardColor = colors.surface;
@@ -1082,8 +1091,8 @@ class MobileZonesCameraTab extends StatelessWidget {
                 isExpanded: true,
                 initialValue: settings.dexFilterMode,
                 decoration: InputDecoration(
-                  labelText: t.scanner_settings_dex_filter_title,
-                  helperText: t.scanner_settings_dex_filter_desc,
+                  labelText: tr.scanner_settings_dex_filter_title,
+                  helperText: tr.scanner_settings_dex_filter_desc,
                   helperMaxLines: 2,
                   isDense: true,
                   border: const OutlineInputBorder(),
@@ -1092,21 +1101,21 @@ class MobileZonesCameraTab extends StatelessWidget {
                   DropdownMenuItem(
                     value: ScannerDexFilterMode.targetDexOnly,
                     child: Text(
-                      t.scanner_settings_dex_filter_target_dex,
+                      tr.scanner_settings_dex_filter_target_dex,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   DropdownMenuItem(
                     value: ScannerDexFilterMode.upToTargetGeneration,
                     child: Text(
-                      t.scanner_settings_dex_filter_target_gen,
+                      tr.scanner_settings_dex_filter_target_gen,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   DropdownMenuItem(
                     value: ScannerDexFilterMode.off,
                     child: Text(
-                      t.scanner_settings_dex_filter_off,
+                      tr.scanner_settings_dex_filter_off,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),

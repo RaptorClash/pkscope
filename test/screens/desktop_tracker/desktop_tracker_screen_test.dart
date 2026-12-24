@@ -80,6 +80,10 @@ class MockOcrDriver implements DesktopOcrDriver {
 
 class MockDexProvider extends Mock implements DexProvider {}
 
+class _ReactiveMockDexProvider extends Mock
+    with ChangeNotifier
+    implements DexProvider {}
+
 class MockSettingsProvider extends ChangeNotifier implements SettingsProvider {
   @override
   String currentLanguage = 'de';
@@ -3584,6 +3588,116 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('edit_pick_pokemon_903')), findsOneWidget);
+    });
+
+    testWidgets('re-syncs desktop dex filter when DexProvider notifies asynchronously and detaches on dispose', (tester) async {
+      addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.de));
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final reactiveDexProvider = _ReactiveMockDexProvider();
+      var currentPokemon = <Pokemon>[];
+      when(() => reactiveDexProvider.userDexes).thenReturn([kantoDex]);
+      when(() => reactiveDexProvider.allPokemon)
+          .thenAnswer((_) => currentPokemon);
+      when(() => reactiveDexProvider.getPokemonListForDex(any()))
+          .thenAnswer((_) => currentPokemon);
+      when(() => reactiveDexProvider.saveUserDexAndSync(any()))
+          .thenAnswer((_) async {});
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<DexProvider>.value(
+          value: reactiveDexProvider,
+          child: TranslationProvider(
+            child: MaterialApp(
+              home: DesktopTrackerScreen(
+                coordinator: coordinator,
+                initialDexId: kantoDex.id,
+                detectedWindows: WindowDetector().getFallbackWindows(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Initially empty Pokémon list -> unfiltered fallback (null)
+      expect(coordinator.activeAllowedPokemonIds, isNull);
+      expect(find.byKey(const Key('badge_desktop_dex_filter')), findsNothing);
+
+      // Populate DexProvider asynchronously and fire notifyListeners()
+      currentPokemon = [
+        Pokemon(
+          id: 4,
+          nameDe: 'Glumanda',
+          nameEn: 'Charmander',
+          hasGenderDifferences: false,
+          genderRate: 1,
+          captureRate: 45,
+          evolutionChainId: 2,
+          eggGroups: const [],
+          weight: 8.5,
+          speed: 65,
+          forms: const [],
+        ),
+        Pokemon(
+          id: 25,
+          nameDe: 'Pikachu',
+          nameEn: 'Pikachu',
+          hasGenderDifferences: false,
+          genderRate: 4,
+          captureRate: 190,
+          evolutionChainId: 10,
+          eggGroups: const [],
+          weight: 6.0,
+          speed: 90,
+          forms: const [],
+        ),
+      ];
+      reactiveDexProvider.notifyListeners();
+      await tester.pumpAndSettle();
+
+      expect(coordinator.activeAllowedPokemonIds, {4, 25});
+      expect(find.byKey(const Key('badge_desktop_dex_filter')), findsOneWidget);
+      expect(find.text('Filter: Ziel-Dex (2)'), findsOneWidget);
+
+      // Unmount must cleanly detach listener
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      expect(() => reactiveDexProvider.notifyListeners(), returnsNormally);
+    });
+
+    testWidgets('TrackerSettingsDialog dex filter labels react to DE <-> EN locale switch', (tester) async {
+      addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.de));
+      LocaleSettings.setLocaleSync(AppLocale.de);
+
+      Widget buildDialog() => TranslationProvider(
+            child: MaterialApp(
+              home: Scaffold(
+                body: TrackerSettingsDialog(
+                  currentPreset: ScanRegionPreset.fullWindow,
+                  settings: ScannerSettings.defaults(),
+                  onPresetChanged: (_) {},
+                  onSettingsChanged: (_) {},
+                ),
+              ),
+            ),
+          );
+
+      await tester.pumpWidget(buildDialog());
+      await tester.pumpAndSettle();
+      expect(find.text('Pokédex-Erkennungsfilter'), findsOneWidget);
+
+      LocaleSettings.setLocaleSync(AppLocale.en);
+      await tester.pumpWidget(buildDialog());
+      await tester.pumpAndSettle();
+      expect(find.text('Pokédex Recognition Filter'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }
