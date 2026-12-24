@@ -2793,6 +2793,8 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get offline_images_downloading_label => 'Downloading: {label}';
 	@override String get offline_images_completed_label => 'Finished: {label}';
 	@override String get offline_images_cancelled_label => 'Cancelled: {label}';
+	@override String get offline_images_error_label => 'Failed: {label}';
+	@override String get offline_images_failed_count => '{failed} failed';
 	@override String get offline_images_wakelock_active => 'Screen awake (Wakelock)';
 	@override String get offline_images_wakelock_idle => 'Wakelock released';
 	@override String get offline_images_skipped_fallback => '{skipped} skipped · {fallback} fallback';
@@ -5687,6 +5689,8 @@ extension on TranslationsEn {
 			'offline_images_downloading_label' => 'Downloading: {label}',
 			'offline_images_completed_label' => 'Finished: {label}',
 			'offline_images_cancelled_label' => 'Cancelled: {label}',
+			'offline_images_error_label' => 'Failed: {label}',
+			'offline_images_failed_count' => '{failed} failed',
 			'offline_images_wakelock_active' => 'Screen awake (Wakelock)',
 			'offline_images_wakelock_idle' => 'Wakelock released',
 			'offline_images_skipped_fallback' => '{skipped} skipped · {fallback} fallback',

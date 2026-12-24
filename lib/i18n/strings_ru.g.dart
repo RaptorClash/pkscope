@@ -2793,6 +2793,8 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get offline_images_downloading_label => 'Скачать: {label}';
 	@override String get offline_images_completed_label => 'Готово: {label}';
 	@override String get offline_images_cancelled_label => 'Прервано: {label}';
+	@override String get offline_images_error_label => 'Ошибка: {label}';
+	@override String get offline_images_failed_count => 'Ошибок: {failed}';
 	@override String get offline_images_wakelock_active => 'Экран активен (Wakelock)';
 	@override String get offline_images_wakelock_idle => 'Разблокирован Wakelock';
 	@override String get offline_images_skipped_fallback => '{skipped} пропущено · {fallback} резервный вариант';
@@ -5687,6 +5689,8 @@ extension on TranslationsRu {
 			'offline_images_downloading_label' => 'Скачать: {label}',
 			'offline_images_completed_label' => 'Готово: {label}',
 			'offline_images_cancelled_label' => 'Прервано: {label}',
+			'offline_images_error_label' => 'Ошибка: {label}',
+			'offline_images_failed_count' => 'Ошибок: {failed}',
 			'offline_images_wakelock_active' => 'Экран активен (Wakelock)',
 			'offline_images_wakelock_idle' => 'Разблокирован Wakelock',
 			'offline_images_skipped_fallback' => '{skipped} пропущено · {fallback} резервный вариант',

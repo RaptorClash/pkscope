@@ -2793,6 +2793,8 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get offline_images_downloading_label => 'Téléchargement : {label}';
 	@override String get offline_images_completed_label => 'Terminé : {label}';
 	@override String get offline_images_cancelled_label => 'Annulé : {label}';
+	@override String get offline_images_error_label => 'Échec : {label}';
+	@override String get offline_images_failed_count => '{failed} échoués';
 	@override String get offline_images_wakelock_active => 'Écran actif (verrouillage d\'activité)';
 	@override String get offline_images_wakelock_idle => 'Verrouillage d\'écran libéré';
 	@override String get offline_images_skipped_fallback => '{skipped} ignoré · Contournement {fallback}';
@@ -5687,6 +5689,8 @@ extension on TranslationsFr {
 			'offline_images_downloading_label' => 'Téléchargement : {label}',
 			'offline_images_completed_label' => 'Terminé : {label}',
 			'offline_images_cancelled_label' => 'Annulé : {label}',
+			'offline_images_error_label' => 'Échec : {label}',
+			'offline_images_failed_count' => '{failed} échoués',
 			'offline_images_wakelock_active' => 'Écran actif (verrouillage d\'activité)',
 			'offline_images_wakelock_idle' => 'Verrouillage d\'écran libéré',
 			'offline_images_skipped_fallback' => '{skipped} ignoré · Contournement {fallback}',

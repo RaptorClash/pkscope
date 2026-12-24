@@ -842,6 +842,7 @@ class DexCompletionCard extends StatelessWidget {
         imageUrl: wm.imageUrl,
         fit: BoxFit.contain,
         placeholder: (context, url) => const SizedBox.shrink(),
+        errorWidget: const SizedBox.shrink(),
       ),
     );
   }

@@ -410,4 +410,50 @@ void main() {
     expect(providerFailingFb.progress.fallbackCount, 0);
     providerFailingFb.dispose();
   });
+
+  test('sets status to error when all queued downloads fail with HTTP 500', () async {
+    final client = MockClient((req) async => http.Response('Server Error', 500));
+    final provider = OfflineImageProvider(
+      store: store,
+      connectivityMonitor: connectivity,
+      wakelockController: wakelock,
+      httpClient: client,
+      wifiOnlyGetter: () => true,
+      retryDelay: (_) async {},
+    );
+
+    final entries = [_entry(10), _entry(11)];
+    await provider.startDownload(label: 'AllFail', entries: entries);
+
+    expect(provider.progress.status, OfflineDownloadStatus.error);
+    expect(provider.progress.completedCount, 0);
+    expect(provider.progress.failedCount, entries.length);
+    provider.dispose();
+  });
+
+  test('sets status to completed with failedCount on partial failure', () async {
+    final okEntry = _entry(20);
+    final failEntry = _entry(21);
+    final client = MockClient((req) async {
+      if (req.url.toString() == okEntry.url) {
+        return http.Response.bytes(List<int>.filled(32, 4), 200);
+      }
+      return http.Response('Server Error', 500);
+    });
+    final provider = OfflineImageProvider(
+      store: store,
+      connectivityMonitor: connectivity,
+      wakelockController: wakelock,
+      httpClient: client,
+      wifiOnlyGetter: () => true,
+      retryDelay: (_) async {},
+    );
+
+    await provider.startDownload(label: 'PartialFail', entries: [okEntry, failEntry]);
+
+    expect(provider.progress.status, OfflineDownloadStatus.completed);
+    expect(provider.progress.completedCount, 1);
+    expect(provider.progress.failedCount, 1);
+    provider.dispose();
+  });
 }

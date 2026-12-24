@@ -2793,6 +2793,8 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get offline_images_downloading_label => 'Download: {label}';
 	@override String get offline_images_completed_label => 'Klaar: {label}';
 	@override String get offline_images_cancelled_label => 'Afgebroken: {label}';
+	@override String get offline_images_error_label => 'Mislukt: {label}';
+	@override String get offline_images_failed_count => '{failed} mislukt';
 	@override String get offline_images_wakelock_active => 'Scherm aan (Wakelock)';
 	@override String get offline_images_wakelock_idle => 'Wakelock vrijgegeven';
 	@override String get offline_images_skipped_fallback => '{skipped} overgeslagen · {fallback} fallback';
@@ -5687,6 +5689,8 @@ extension on TranslationsNl {
 			'offline_images_downloading_label' => 'Download: {label}',
 			'offline_images_completed_label' => 'Klaar: {label}',
 			'offline_images_cancelled_label' => 'Afgebroken: {label}',
+			'offline_images_error_label' => 'Mislukt: {label}',
+			'offline_images_failed_count' => '{failed} mislukt',
 			'offline_images_wakelock_active' => 'Scherm aan (Wakelock)',
 			'offline_images_wakelock_idle' => 'Wakelock vrijgegeven',
 			'offline_images_skipped_fallback' => '{skipped} overgeslagen · {fallback} fallback',

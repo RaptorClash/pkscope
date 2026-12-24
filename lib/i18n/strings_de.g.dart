@@ -8303,6 +8303,12 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Abgebrochen: {label}'
 	String get offline_images_cancelled_label => 'Abgebrochen: {label}';
 
+	/// de: 'Fehlgeschlagen: {label}'
+	String get offline_images_error_label => 'Fehlgeschlagen: {label}';
+
+	/// de: '{failed} fehlgeschlagen'
+	String get offline_images_failed_count => '{failed} fehlgeschlagen';
+
 	/// de: 'Bildschirm wach (Wakelock)'
 	String get offline_images_wakelock_active => 'Bildschirm wach (Wakelock)';
 
@@ -11368,6 +11374,8 @@ extension on Translations {
 			'offline_images_downloading_label' => 'Lade herunter: {label}',
 			'offline_images_completed_label' => 'Fertig: {label}',
 			'offline_images_cancelled_label' => 'Abgebrochen: {label}',
+			'offline_images_error_label' => 'Fehlgeschlagen: {label}',
+			'offline_images_failed_count' => '{failed} fehlgeschlagen',
 			'offline_images_wakelock_active' => 'Bildschirm wach (Wakelock)',
 			'offline_images_wakelock_idle' => 'Wakelock freigegeben',
 			'offline_images_skipped_fallback' => '{skipped} übersprungen · {fallback} Fallback',

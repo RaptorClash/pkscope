@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/models/offline_image_models.dart';
 import 'package:pkscope/models/pokemon.dart';
 import 'package:pkscope/models/user_dex.dart';
 import 'package:pkscope/providers/dex_provider.dart';
@@ -259,5 +260,84 @@ void main() {
       find.byKey(const Key('offline_images_delete_unused_btn')),
     );
     expect(disabledBtn.onPressed, isNull);
+  });
+
+  testWidgets('shows failed count and error banner on 320x480 and updates on EN <-> DE locale switch', (tester) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final failingProvider = OfflineImageProvider(
+      store: store,
+      connectivityMonitor: connectivity,
+      wakelockController: _FakeWakelock(),
+      httpClient: MockClient((_) async => http.Response('Server Error', 500)),
+      wifiOnlyGetter: () => settingsProvider.wifiOnlyImageDownloads,
+      retryDelay: (_) async {},
+    );
+    addTearDown(failingProvider.dispose);
+
+    await tester.runAsync(() async {
+      await failingProvider.startDownload(
+        label: 'TestPack',
+        entries: const [
+          OfflineImageEntry(
+            url: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png',
+            relativePath: 'pokemon/other/official-artwork/1.png',
+            category: OfflineImageCategory.normalArtwork,
+          ),
+          OfflineImageEntry(
+            url: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/2.png',
+            relativePath: 'pokemon/other/official-artwork/2.png',
+            category: OfflineImageCategory.normalArtwork,
+          ),
+        ],
+      );
+    });
+
+    final dexStub = _StubDexProvider(
+      userDexes: [sampleDex],
+      allPokemon: samplePokemon,
+    );
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MultiProvider(
+          providers: [
+            ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
+            ChangeNotifierProvider<OfflineImageProvider>.value(value: failingProvider),
+            ChangeNotifierProvider<DexProvider>.value(value: dexStub),
+          ],
+          child: MaterialApp(
+            home: OfflineImagesScreen(
+              debugPokemonList: samplePokemon,
+              debugSpecialObtainables: const [],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('offline_images_progress_banner')), findsOneWidget);
+    expect(find.byKey(const Key('offline_images_failed_count')), findsOneWidget);
+    final failedEn = tester.widget<Text>(find.byKey(const Key('offline_images_failed_count')));
+    expect(failedEn.data, contains('2'));
+    expect(failedEn.data!.toLowerCase(), contains('fail'));
+
+    LocaleSettings.setLocaleSync(AppLocale.de);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final failedDeFinder = find.byKey(const Key('offline_images_failed_count'));
+    await tester.scrollUntilVisible(failedDeFinder, 120);
+    await tester.ensureVisible(failedDeFinder);
+    await tester.pumpAndSettle();
+    final failedDe = tester.widget<Text>(failedDeFinder);
+    expect(failedDe.data, contains('2'));
+    expect(failedDe.data!.toLowerCase(), contains('fehlgeschlagen'));
   });
 }

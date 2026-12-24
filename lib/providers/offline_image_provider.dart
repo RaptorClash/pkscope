@@ -287,7 +287,9 @@ class OfflineImageProvider with ChangeNotifier {
         maybeEmitProgress(force: true);
         if (!_cancelRequested && !_disposed) {
           _progress = _progress.copyWith(
-            status: OfflineDownloadStatus.completed,
+            status: (completed == 0 && failed > 0)
+                ? OfflineDownloadStatus.error
+                : OfflineDownloadStatus.completed,
           );
         }
       } finally {

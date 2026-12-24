@@ -2793,6 +2793,8 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get offline_images_downloading_label => '下载：{label}';
 	@override String get offline_images_completed_label => '完成：{label}';
 	@override String get offline_images_cancelled_label => '已取消: {label}';
+	@override String get offline_images_error_label => '失败：{label}';
+	@override String get offline_images_failed_count => '{failed} 个失败';
 	@override String get offline_images_wakelock_active => '屏幕唤醒（Wakelock）';
 	@override String get offline_images_wakelock_idle => '唤醒锁已释放';
 	@override String get offline_images_skipped_fallback => '跳过 {skipped} · {fallback} 回退';
@@ -5687,6 +5689,8 @@ extension on TranslationsZhHans {
 			'offline_images_downloading_label' => '下载：{label}',
 			'offline_images_completed_label' => '完成：{label}',
 			'offline_images_cancelled_label' => '已取消: {label}',
+			'offline_images_error_label' => '失败：{label}',
+			'offline_images_failed_count' => '{failed} 个失败',
 			'offline_images_wakelock_active' => '屏幕唤醒（Wakelock）',
 			'offline_images_wakelock_idle' => '唤醒锁已释放',
 			'offline_images_skipped_fallback' => '跳过 {skipped} · {fallback} 回退',

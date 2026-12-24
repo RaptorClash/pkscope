@@ -20,6 +20,7 @@ Widget buildPokeImage({
   BoxFit fit = BoxFit.contain,
   double errorIconSize = 24.0,
   Widget Function(BuildContext, String)? placeholder,
+  Widget? errorWidget,
   int? cacheWidth,
   int? cacheHeight,
 }) {
@@ -58,11 +59,12 @@ Widget buildPokeImage({
               fit: fit,
               cacheWidth: effectiveCacheWidth,
               cacheHeight: effectiveCacheHeight,
-              errorBuilder: (c, e, s) => _buildOfflinePlaceholder(errorIconSize),
+              errorBuilder: (c, e, s) =>
+                  errorWidget ?? _buildOfflinePlaceholder(errorIconSize),
             );
           }
         }
-        return _buildOfflinePlaceholder(errorIconSize);
+        return errorWidget ?? _buildOfflinePlaceholder(errorIconSize);
       },
     );
   }
@@ -80,10 +82,11 @@ Widget buildPokeImage({
         fit: fit,
         cacheWidth: effectiveCacheWidth,
         cacheHeight: effectiveCacheHeight,
-        errorBuilder: (c, e, s) => _buildOfflinePlaceholder(errorIconSize),
+        errorBuilder: (c, e, s) =>
+            errorWidget ?? _buildOfflinePlaceholder(errorIconSize),
       );
     }
-    return _buildOfflinePlaceholder(errorIconSize);
+    return errorWidget ?? _buildOfflinePlaceholder(errorIconSize);
   }
 
   return CachedNetworkImage(
@@ -112,7 +115,8 @@ Widget buildPokeImage({
           fit: fit,
           cacheWidth: effectiveCacheWidth,
           cacheHeight: effectiveCacheHeight,
-          errorBuilder: (c, e, s) => _buildOfflinePlaceholder(errorIconSize),
+          errorBuilder: (c, e, s) =>
+              errorWidget ?? _buildOfflinePlaceholder(errorIconSize),
         );
       }
       if (fallbackUrl != null && fallbackUrl.isNotEmpty) {
@@ -132,10 +136,11 @@ Widget buildPokeImage({
                   size: errorIconSize,
                 ),
               ),
-          errorWidget: (c, e, s) => _buildOfflinePlaceholder(errorIconSize),
+          errorWidget: (c, e, s) =>
+              errorWidget ?? _buildOfflinePlaceholder(errorIconSize),
         );
       }
-      return _buildOfflinePlaceholder(errorIconSize);
+      return errorWidget ?? _buildOfflinePlaceholder(errorIconSize);
     },
   );
 }

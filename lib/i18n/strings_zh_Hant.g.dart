@@ -2793,6 +2793,8 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get offline_images_downloading_label => '下載中：{label}';
 	@override String get offline_images_completed_label => '完成：{label}';
 	@override String get offline_images_cancelled_label => '已取消：{label}';
+	@override String get offline_images_error_label => '失敗：{label}';
+	@override String get offline_images_failed_count => '{failed} 個失敗';
 	@override String get offline_images_wakelock_active => '螢幕常亮（Wakelock）';
 	@override String get offline_images_wakelock_idle => '喚醒鎖已釋放';
 	@override String get offline_images_skipped_fallback => '跳過 {skipped} · {fallback} 備用';
@@ -5687,6 +5689,8 @@ extension on TranslationsZhHant {
 			'offline_images_downloading_label' => '下載中：{label}',
 			'offline_images_completed_label' => '完成：{label}',
 			'offline_images_cancelled_label' => '已取消：{label}',
+			'offline_images_error_label' => '失敗：{label}',
+			'offline_images_failed_count' => '{failed} 個失敗',
 			'offline_images_wakelock_active' => '螢幕常亮（Wakelock）',
 			'offline_images_wakelock_idle' => '喚醒鎖已釋放',
 			'offline_images_skipped_fallback' => '跳過 {skipped} · {fallback} 備用',

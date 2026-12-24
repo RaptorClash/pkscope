@@ -150,6 +150,8 @@ void main(List<String> args) async {
     }
 
     final prefs = await SharedPreferences.getInstance();
+    SettingsProvider.offlineImagesOnlyMirror =
+        prefs.getBool('offlineImagesOnly') ?? false;
     final savedLanguage = prefs.getString('language');
     if (savedLanguage != null && savedLanguage.isNotEmpty) {
       try {
@@ -176,6 +178,15 @@ void main(List<String> args) async {
     }
 
     await guard.beginStartup(prefs);
+    if (!kIsWeb) {
+      try {
+        await OfflineImageStore.instance.initialize(
+          dbVersion: DatabaseService.currentAppDbVersion,
+        );
+      } catch (e) {
+        debugPrint('OfflineImageStore init failed: $e');
+      }
+    }
     _launchNormalApp(prefs);
   } catch (e, stackTrace) {
     debugPrint('Fataler Init-Fehler: $e\n$stackTrace');
@@ -212,11 +223,6 @@ void _launchNormalApp(SharedPreferences prefs) {
     ),
   );
   if (!kIsWeb) {
-    unawaited(
-      OfflineImageStore.instance.initialize(
-        dbVersion: DatabaseService.currentAppDbVersion,
-      ),
-    );
     unawaited(_runStartupDatabaseUpdateCheck());
   }
 }

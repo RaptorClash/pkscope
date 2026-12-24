@@ -116,4 +116,27 @@ void main() {
     expect(find.byIcon(Icons.catching_pokemon), findsOneWidget);
     expect(find.byType(Image), findsNothing);
   });
+
+  testWidgets('renders custom errorWidget instead of default icon when uncached in offline-only mode', (tester) async {
+    SettingsProvider.offlineImagesOnlyMirror = true;
+    const uncachedUrl = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/151.png';
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: UniversalPokeImage(
+            imageUrl: uncachedUrl,
+            width: 64,
+            height: 64,
+            errorWidget: SizedBox.shrink(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byIcon(Icons.catching_pokemon), findsNothing);
+    expect(find.byType(Image), findsNothing);
+    expect(find.byType(SizedBox), findsOneWidget);
+  });
 }

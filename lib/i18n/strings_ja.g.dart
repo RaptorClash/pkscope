@@ -2793,6 +2793,8 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get offline_images_downloading_label => 'ダウンロード: {label}';
 	@override String get offline_images_completed_label => '完了：{label}';
 	@override String get offline_images_cancelled_label => '中止されました: {label}';
+	@override String get offline_images_error_label => '失敗: {label}';
+	@override String get offline_images_failed_count => '{failed} 件失敗';
 	@override String get offline_images_wakelock_active => '画面をオンにする（ウェイクロック）';
 	@override String get offline_images_wakelock_idle => 'ウェイクロックが解放されました';
 	@override String get offline_images_skipped_fallback => '{skipped} スキップ · {fallback} フォールバック';
@@ -5687,6 +5689,8 @@ extension on TranslationsJa {
 			'offline_images_downloading_label' => 'ダウンロード: {label}',
 			'offline_images_completed_label' => '完了：{label}',
 			'offline_images_cancelled_label' => '中止されました: {label}',
+			'offline_images_error_label' => '失敗: {label}',
+			'offline_images_failed_count' => '{failed} 件失敗',
 			'offline_images_wakelock_active' => '画面をオンにする（ウェイクロック）',
 			'offline_images_wakelock_idle' => 'ウェイクロックが解放されました',
 			'offline_images_skipped_fallback' => '{skipped} スキップ · {fallback} フォールバック',

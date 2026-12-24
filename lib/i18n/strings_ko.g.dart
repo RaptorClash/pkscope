@@ -2793,6 +2793,8 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get offline_images_downloading_label => '다운로드: {label}';
 	@override String get offline_images_completed_label => '완료: {label}';
 	@override String get offline_images_cancelled_label => '취소됨: {label}';
+	@override String get offline_images_error_label => '실패: {label}';
+	@override String get offline_images_failed_count => '{failed}개 실패';
 	@override String get offline_images_wakelock_active => '화면 켜짐 (웨이크록)';
 	@override String get offline_images_wakelock_idle => '웨이크락 해제됨';
 	@override String get offline_images_skipped_fallback => '{skipped} 건너뜀 · {fallback} 대체';
@@ -5687,6 +5689,8 @@ extension on TranslationsKo {
 			'offline_images_downloading_label' => '다운로드: {label}',
 			'offline_images_completed_label' => '완료: {label}',
 			'offline_images_cancelled_label' => '취소됨: {label}',
+			'offline_images_error_label' => '실패: {label}',
+			'offline_images_failed_count' => '{failed}개 실패',
 			'offline_images_wakelock_active' => '화면 켜짐 (웨이크록)',
 			'offline_images_wakelock_idle' => '웨이크락 해제됨',
 			'offline_images_skipped_fallback' => '{skipped} 건너뜀 · {fallback} 대체',

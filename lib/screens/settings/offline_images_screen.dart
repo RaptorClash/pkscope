@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../i18n/strings.g.dart';
@@ -407,7 +406,8 @@ class _OfflineImagesScreenState extends State<OfflineImagesScreen> {
           _buildStorageCard(context, tr, stats, allEstimate),
           if (progress.isActive ||
               progress.status == OfflineDownloadStatus.completed ||
-              progress.status == OfflineDownloadStatus.cancelled) ...[
+              progress.status == OfflineDownloadStatus.cancelled ||
+              progress.status == OfflineDownloadStatus.error) ...[
             const SizedBox(height: 12),
             _buildProgressBanner(context, tr, provider, progress),
           ],
@@ -617,11 +617,15 @@ class _OfflineImagesScreenState extends State<OfflineImagesScreen> {
     final isPaused = progress.status == OfflineDownloadStatus.pausedByUser ||
         progress.status == OfflineDownloadStatus.pausedNoWifi ||
         progress.status == OfflineDownloadStatus.pausedDiskFull;
+    final isError = progress.status == OfflineDownloadStatus.error;
+    final accentColor = isError ? theme.colorScheme.error : theme.colorScheme.primary;
     final title = switch (progress.status) {
       OfflineDownloadStatus.completed =>
         tr.offline_images_completed_label.replaceAll('{label}', progress.label),
       OfflineDownloadStatus.cancelled =>
         tr.offline_images_cancelled_label.replaceAll('{label}', progress.label),
+      OfflineDownloadStatus.error =>
+        tr.offline_images_error_label.replaceAll('{label}', progress.label),
       _ => tr.offline_images_downloading_label
           .replaceAll('{label}', progress.label),
     };
@@ -630,9 +634,9 @@ class _OfflineImagesScreenState extends State<OfflineImagesScreen> {
       key: const Key('offline_images_progress_banner'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: theme.colorScheme.primary.withValues(alpha: 0.1),
+        color: accentColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: theme.colorScheme.primary),
+        border: Border.all(color: accentColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -677,6 +681,16 @@ class _OfflineImagesScreenState extends State<OfflineImagesScreen> {
                     .replaceAll('{fallback}', '${progress.fallbackCount}'),
                 style: theme.textTheme.bodySmall,
               ),
+              if (progress.failedCount > 0)
+                Text(
+                  tr.offline_images_failed_count
+                      .replaceAll('{failed}', '${progress.failedCount}'),
+                  key: const Key('offline_images_failed_count'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.error,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 8),
@@ -1269,6 +1283,3 @@ class _OfflineImagesScreenState extends State<OfflineImagesScreen> {
     );
   }
 }
-
-/// Convenience helper for passing an injectable [http.Client] in tests.
-typedef OfflineImageHttpClient = http.Client;

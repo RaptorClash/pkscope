@@ -122,6 +122,73 @@ void main() {
         expect(referenced, contains('items/$itemId.png'));
       }
     });
+
+    test('collectAll includes Spiky-eared Pichu artwork (normal and shiny)', () {
+      final pichu = _makePokemon(
+        172,
+        forms: [
+          PokemonForm(
+            name: 'spiky-eared',
+            formType: 'other',
+            minGen: 4,
+            imageId: 172,
+            types: const ['electric'],
+            exclusiveRegions: const [],
+          ),
+        ],
+      );
+      final paths = OfflineImageCatalog.collectAll([pichu])
+          .map((e) => e.relativePath)
+          .toSet();
+      expect(paths, contains('pokemon/other/official-artwork/172-spiky-eared.png'));
+      expect(paths, contains('pokemon/other/official-artwork/shiny/172-spiky-eared.png'));
+    });
+
+    test('collectAll includes gender-difference Home sprites and pixel fallbacks', () {
+      final pikachu = _makePokemon(25, hasGenderDiff: true);
+      final meowstic = _makePokemon(
+        678,
+        hasGenderDiff: true,
+        forms: [
+          PokemonForm(
+            name: 'male',
+            formType: 'gender',
+            minGen: 6,
+            imageId: 678,
+            types: const ['psychic'],
+            exclusiveRegions: const [],
+          ),
+          PokemonForm(
+            name: 'female',
+            formType: 'gender',
+            minGen: 6,
+            imageId: 678,
+            types: const ['psychic'],
+            exclusiveRegions: const [],
+          ),
+        ],
+      );
+
+      final paths = OfflineImageCatalog.collectAll([pikachu, meowstic])
+          .map((e) => e.relativePath)
+          .toSet();
+
+      // Standard gender-difference Pokemon (no explicit male/female forms)
+      expect(paths, contains('pokemon/other/home/25.png'));
+      expect(paths, contains('pokemon/other/home/shiny/25.png'));
+      expect(paths, contains('pokemon/other/home/female/25.png'));
+      expect(paths, contains('pokemon/other/home/shiny/female/25.png'));
+      expect(paths, contains('pokemon/female/25.png'));
+      expect(paths, contains('pokemon/shiny/female/25.png'));
+
+      // Explicit male/female form Pokemon
+      expect(paths, contains('pokemon/other/home/678-male.png'));
+      expect(paths, contains('pokemon/other/home/shiny/678-male.png'));
+      expect(paths, contains('pokemon/other/home/678-female.png'));
+      expect(paths, contains('pokemon/other/home/shiny/678-female.png'));
+      expect(paths, contains('pokemon/678-female.png'));
+      expect(paths, contains('pokemon/shiny/678-female.png'));
+    });
   });
 
   group('Size estimation & calibration', () {

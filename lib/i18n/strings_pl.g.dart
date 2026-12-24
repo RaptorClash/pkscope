@@ -2793,6 +2793,8 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get offline_images_downloading_label => 'Pobieranie: {label}';
 	@override String get offline_images_completed_label => 'Gotowe: {label}';
 	@override String get offline_images_cancelled_label => 'Przerwano: {label}';
+	@override String get offline_images_error_label => 'Błąd: {label}';
+	@override String get offline_images_failed_count => '{failed} niepowodzeń';
 	@override String get offline_images_wakelock_active => 'Ekran aktywny (Wakelock)';
 	@override String get offline_images_wakelock_idle => 'Wakelock zwolniony';
 	@override String get offline_images_skipped_fallback => '{skipped} pominięto · {fallback} awaryjny';
@@ -5687,6 +5689,8 @@ extension on TranslationsPl {
 			'offline_images_downloading_label' => 'Pobieranie: {label}',
 			'offline_images_completed_label' => 'Gotowe: {label}',
 			'offline_images_cancelled_label' => 'Przerwano: {label}',
+			'offline_images_error_label' => 'Błąd: {label}',
+			'offline_images_failed_count' => '{failed} niepowodzeń',
 			'offline_images_wakelock_active' => 'Ekran aktywny (Wakelock)',
 			'offline_images_wakelock_idle' => 'Wakelock zwolniony',
 			'offline_images_skipped_fallback' => '{skipped} pominięto · {fallback} awaryjny',

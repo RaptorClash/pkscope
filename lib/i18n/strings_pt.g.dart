@@ -2793,6 +2793,8 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get offline_images_downloading_label => 'Baixando: {label}';
 	@override String get offline_images_completed_label => 'Pronto: {label}';
 	@override String get offline_images_cancelled_label => 'Cancelado: {label}';
+	@override String get offline_images_error_label => 'Falha: {label}';
+	@override String get offline_images_failed_count => '{failed} falharam';
 	@override String get offline_images_wakelock_active => 'Tela ligada (Wakelock)';
 	@override String get offline_images_wakelock_idle => 'Wakelock liberado';
 	@override String get offline_images_skipped_fallback => '{skipped} pulado · {fallback} fallback';
@@ -5687,6 +5689,8 @@ extension on TranslationsPt {
 			'offline_images_downloading_label' => 'Baixando: {label}',
 			'offline_images_completed_label' => 'Pronto: {label}',
 			'offline_images_cancelled_label' => 'Cancelado: {label}',
+			'offline_images_error_label' => 'Falha: {label}',
+			'offline_images_failed_count' => '{failed} falharam',
 			'offline_images_wakelock_active' => 'Tela ligada (Wakelock)',
 			'offline_images_wakelock_idle' => 'Wakelock liberado',
 			'offline_images_skipped_fallback' => '{skipped} pulado · {fallback} fallback',

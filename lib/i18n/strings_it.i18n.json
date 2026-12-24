@@ -2786,6 +2786,8 @@
   "offline_images_downloading_label": "Scarica: {label}",
   "offline_images_completed_label": "Fatto: {label}",
   "offline_images_cancelled_label": "Annullato: {label}",
+  "offline_images_error_label": "Errore: {label}",
+  "offline_images_failed_count": "{failed} non riusciti",
   "offline_images_wakelock_active": "Schermo acceso (Wakelock)",
   "offline_images_wakelock_idle": "Wakelock rilasciato",
   "offline_images_skipped_fallback": "{skipped} saltato · {fallback} fallback",

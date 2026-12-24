@@ -124,14 +124,35 @@ class OfflineImageCatalog {
       );
 
       if (p.hasGenderDifferences) {
+        final hasExplicitMale = p.forms.any((f) => f.name == 'male');
+        final hasExplicitFemale = p.forms.any((f) => f.name == 'female');
+        _addEntry(
+          map,
+          '${_base}pokemon/other/home/$shinyPath${p.id}${hasExplicitMale ? '-male' : ''}.png',
+          fallbackUrl: fallback,
+        );
         _addEntry(
           map,
           '${_base}pokemon/other/home/$femalePath/${p.id}.png',
           fallbackUrl: fallback,
         );
+        if (hasExplicitFemale) {
+          _addEntry(
+            map,
+            '${_base}pokemon/other/home/$shinyPath${p.id}-female.png',
+            fallbackUrl: '${_base}pokemon/$shinyPath${p.id}-female.png',
+          );
+        }
       }
 
       for (final form in p.forms) {
+        if (p.id == 172 && form.name == 'spiky-eared') {
+          _addEntry(
+            map,
+            '${_base}pokemon/other/official-artwork/$shinyPath${p.id}-${form.name}.png',
+            fallbackUrl: fallback,
+          );
+        }
         if (form.imageId > 0 && form.imageId != p.id) {
           final formFallback = '${_base}pokemon/$shinyPath${form.imageId}.png';
           _addEntry(
@@ -165,6 +186,16 @@ class OfflineImageCatalog {
     for (final p in allPokemon) {
       _addEntry(map, '${_base}pokemon/${p.id}.png');
       _addEntry(map, '${_base}pokemon/shiny/${p.id}.png');
+      if (p.hasGenderDifferences) {
+        final hasExplicitFemale = p.forms.any((f) => f.name == 'female');
+        if (hasExplicitFemale) {
+          _addEntry(map, '${_base}pokemon/${p.id}-female.png');
+          _addEntry(map, '${_base}pokemon/shiny/${p.id}-female.png');
+        } else {
+          _addEntry(map, '${_base}pokemon/female/${p.id}.png');
+          _addEntry(map, '${_base}pokemon/shiny/female/${p.id}.png');
+        }
+      }
       for (final form in p.forms) {
         if (form.imageId > 0 && form.imageId != p.id) {
           _addEntry(map, '${_base}pokemon/${form.imageId}.png');

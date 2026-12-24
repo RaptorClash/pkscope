@@ -2786,6 +2786,8 @@
   "offline_images_downloading_label": "Téléchargement : {label}",
   "offline_images_completed_label": "Terminé : {label}",
   "offline_images_cancelled_label": "Annulé : {label}",
+  "offline_images_error_label": "Échec : {label}",
+  "offline_images_failed_count": "{failed} échoués",
   "offline_images_wakelock_active": "Écran actif (verrouillage d'activité)",
   "offline_images_wakelock_idle": "Verrouillage d'écran libéré",
   "offline_images_skipped_fallback": "{skipped} ignoré · Contournement {fallback}",
