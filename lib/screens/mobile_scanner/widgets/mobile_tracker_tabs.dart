@@ -892,6 +892,7 @@ class MobileZonesCameraTab extends StatelessWidget {
     final borderColor = colors.outlineVariant;
     final mainZoneA = _findById('zone_a');
     final mainZoneB = _findById('zone_b');
+    final mainZoneC = _findById('zone_c');
 
     return ListView(
       padding: const EdgeInsets.all(12),
@@ -982,6 +983,14 @@ class MobileZonesCameraTab extends StatelessWidget {
                   drawLabel: mainZoneB == null
                       ? t.scanner_mob_draw_zone_b
                       : t.scanner_mob_redraw_zone_b,
+                ),
+                const SizedBox(height: 6),
+                _buildZoneRow(
+                  context: context,
+                  target: CameraBrushTarget.zoneC(),
+                  region: mainZoneC,
+                  drawLabel: t.scanner_route_zone_c_pick,
+                  drawButtonKey: const Key('btn_mobile_draw_zone_c'),
                 ),
               ],
             ],
@@ -1480,9 +1489,11 @@ class MobileZonesCameraTab extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  target.encounterOnly
-                      ? t.scanner_mob_zone_b_focus
-                      : t.scanner_mob_zone_a_scan,
+                  target.role == CameraZoneRole.route
+                      ? t.scanner_route_zone_c_label
+                      : (target.encounterOnly
+                          ? t.scanner_mob_zone_b_focus
+                          : t.scanner_mob_zone_a_scan),
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 11,

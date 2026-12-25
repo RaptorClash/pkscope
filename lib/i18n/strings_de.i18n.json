@@ -2873,5 +2873,20 @@
   "scanner_route_zone_c_preset_custom": "Eigener Bereich",
   "scanner_route_entered_log": "{route} betreten · {count} fehlen",
   "scanner_route_mark_caught_tooltip": "Als gefangen markieren",
-  "scanner_route_caught_label": "Gefangen"
+  "scanner_route_caught_label": "Gefangen",
+  "scanner_route_method_walk": "Gras",
+  "scanner_route_method_surf": "Surfer",
+  "scanner_route_method_old_rod": "Angel",
+  "scanner_route_method_good_rod": "Profiangel",
+  "scanner_route_method_super_rod": "Superangel",
+  "scanner_route_method_gift": "Geschenk",
+  "scanner_route_method_gift_egg": "Ei",
+  "scanner_route_method_rock_smash": "Zertrümmerer",
+  "scanner_route_method_headbutt": "Kopfnuss",
+  "scanner_route_method_overworld": "Overworld",
+  "scanner_route_method_only_one": "Einmalig",
+  "scanner_route_method_pokeflute": "Pokéflöte",
+  "scanner_route_method_island_scan": "Insel-Scanner",
+  "scanner_route_more_games": "+{count} mehr",
+  "scanner_route_less_games": "Weniger"
 }

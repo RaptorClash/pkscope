@@ -38,6 +38,7 @@ class LiveRouteTrackerCard extends StatefulWidget {
 
 class _LiveRouteTrackerCardState extends State<LiveRouteTrackerCard> {
   bool _onlyMissing = false;
+  bool _showAllGames = false;
   late bool _collapsed;
 
   @override
@@ -46,40 +47,29 @@ class _LiveRouteTrackerCardState extends State<LiveRouteTrackerCard> {
     _collapsed = widget.initiallyCollapsed;
   }
 
-  String _formatMethod(String raw) {
+  String _formatMethod(String raw, Translations i18n) {
     final cleaned = raw.trim().toLowerCase();
     if (cleaned.isEmpty) return '';
     return switch (cleaned) {
-      'walk' => 'Gras',
-      'surf' => 'Surfer',
-      'old-rod' => 'Angel',
-      'good-rod' => 'Profiangel',
-      'super-rod' => 'Superangel',
-      'gift' => 'Geschenk',
-      'gift-egg' => 'Ei',
-      'rock-smash' => 'Zertrümmerer',
-      'headbutt' => 'Kopfnuss',
-      'overworld' || 'overworld-special' => 'Overworld',
-      'only-one' => 'Einmalig',
-      'pokeflute' => 'Pokéflöte',
-      'island-scan' => 'Insel-Scanner',
+      'walk' => i18n.scanner_route_method_walk,
+      'surf' => i18n.scanner_route_method_surf,
+      'old-rod' => i18n.scanner_route_method_old_rod,
+      'good-rod' => i18n.scanner_route_method_good_rod,
+      'super-rod' => i18n.scanner_route_method_super_rod,
+      'gift' => i18n.scanner_route_method_gift,
+      'gift-egg' => i18n.scanner_route_method_gift_egg,
+      'rock-smash' => i18n.scanner_route_method_rock_smash,
+      'headbutt' => i18n.scanner_route_method_headbutt,
+      'overworld' || 'overworld-special' => i18n.scanner_route_method_overworld,
+      'only-one' => i18n.scanner_route_method_only_one,
+      'pokeflute' => i18n.scanner_route_method_pokeflute,
+      'island-scan' => i18n.scanner_route_method_island_scan,
       _ => raw
+          .trim()
           .split('-')
           .map((s) => s.isNotEmpty ? '${s[0].toUpperCase()}${s.substring(1)}' : '')
           .join(' '),
     };
-  }
-
-  String _formatMethodForLocale(String raw, String langCode) {
-    if (langCode != 'de') {
-      final cleaned = raw.trim();
-      if (cleaned.isEmpty) return '';
-      return cleaned
-          .split('-')
-          .map((s) => s.isNotEmpty ? '${s[0].toUpperCase()}${s.substring(1)}' : '')
-          .join(' ');
-    }
-    return _formatMethod(raw);
   }
 
   Future<void> _openManualSearchDialog(
@@ -295,7 +285,12 @@ class _LiveRouteTrackerCardState extends State<LiveRouteTrackerCard> {
     ActiveRouteState route,
     ColorScheme colorScheme,
   ) {
-    final visibleGames = route.availableVersions.take(8).toList();
+    const collapsedLimit = 8;
+    final hasOverflowGames = route.availableVersions.length > collapsedLimit;
+    final visibleGames = _showAllGames || !hasOverflowGames
+        ? route.availableVersions
+        : route.availableVersions.take(collapsedLimit).toList();
+    final hiddenCount = route.availableVersions.length - visibleGames.length;
     return Wrap(
       spacing: 6,
       runSpacing: 6,
@@ -313,6 +308,21 @@ class _LiveRouteTrackerCardState extends State<LiveRouteTrackerCard> {
             onSelected: widget.onToggleGameVersion == null
                 ? null
                 : (_) => widget.onToggleGameVersion!(game),
+          ),
+        if (hasOverflowGames)
+          ActionChip(
+            key: const Key('route_card_toggle_all_games'),
+            label: Text(
+              _showAllGames
+                  ? i18n.scanner_route_less_games
+                  : i18n.scanner_route_more_games
+                      .replaceAll('{count}', '$hiddenCount'),
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+            ),
+            visualDensity: VisualDensity.compact,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            onPressed: () => setState(() => _showAllGames = !_showAllGames),
           ),
         FilterChip(
           label: Text(
@@ -401,7 +411,7 @@ class _LiveRouteTrackerCardState extends State<LiveRouteTrackerCard> {
     final colorScheme = theme.colorScheme;
     final displayName = enc.pokemon?.getName(langCode) ?? '#${enc.pokemonId}';
     final methodLabel = enc.methods
-        .map((m) => _formatMethodForLocale(m, langCode))
+        .map((m) => _formatMethod(m, i18n))
         .where((m) => m.isNotEmpty)
         .take(2)
         .join(' · ');

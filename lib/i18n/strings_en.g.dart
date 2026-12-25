@@ -2881,6 +2881,21 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_entered_log => '{route} entered · {count} missing';
 	@override String get scanner_route_mark_caught_tooltip => 'Mark caught';
 	@override String get scanner_route_caught_label => 'Caught';
+	@override String get scanner_route_method_walk => 'Grass';
+	@override String get scanner_route_method_surf => 'Surf';
+	@override String get scanner_route_method_old_rod => 'Old Rod';
+	@override String get scanner_route_method_good_rod => 'Good Rod';
+	@override String get scanner_route_method_super_rod => 'Super Rod';
+	@override String get scanner_route_method_gift => 'Gift';
+	@override String get scanner_route_method_gift_egg => 'Egg';
+	@override String get scanner_route_method_rock_smash => 'Rock Smash';
+	@override String get scanner_route_method_headbutt => 'Headbutt';
+	@override String get scanner_route_method_overworld => 'Overworld';
+	@override String get scanner_route_method_only_one => 'Special';
+	@override String get scanner_route_method_pokeflute => 'Poké Flute';
+	@override String get scanner_route_method_island_scan => 'Island Scan';
+	@override String get scanner_route_more_games => '+{count} more';
+	@override String get scanner_route_less_games => 'Less';
 }
 
 // Path: cli_api
@@ -5803,6 +5818,21 @@ extension on TranslationsEn {
 			'scanner_route_entered_log' => '{route} entered · {count} missing',
 			'scanner_route_mark_caught_tooltip' => 'Mark caught',
 			'scanner_route_caught_label' => 'Caught',
+			'scanner_route_method_walk' => 'Grass',
+			'scanner_route_method_surf' => 'Surf',
+			'scanner_route_method_old_rod' => 'Old Rod',
+			'scanner_route_method_good_rod' => 'Good Rod',
+			'scanner_route_method_super_rod' => 'Super Rod',
+			'scanner_route_method_gift' => 'Gift',
+			'scanner_route_method_gift_egg' => 'Egg',
+			'scanner_route_method_rock_smash' => 'Rock Smash',
+			'scanner_route_method_headbutt' => 'Headbutt',
+			'scanner_route_method_overworld' => 'Overworld',
+			'scanner_route_method_only_one' => 'Special',
+			'scanner_route_method_pokeflute' => 'Poké Flute',
+			'scanner_route_method_island_scan' => 'Island Scan',
+			'scanner_route_more_games' => '+{count} more',
+			'scanner_route_less_games' => 'Less',
 			_ => null,
 		};
 	}

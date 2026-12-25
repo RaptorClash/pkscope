@@ -13,6 +13,7 @@ import 'package:pkscope/services/scanner_core/models/scanner_event.dart';
 import 'package:pkscope/services/scanner_core/models/scanner_settings.dart';
 import 'package:pkscope/services/scanner_core/models/scanner_template.dart';
 import 'package:pkscope/services/scanner_core/route_encounter_service.dart';
+import 'package:pkscope/services/scanner_core/route_tracker_session_controller.dart';
 import 'package:pkscope/services/scanner_core/scanner_coordinator.dart';
 import 'package:pkscope/services/scanner_core/source/scanner_source.dart';
 
@@ -280,6 +281,119 @@ void main() {
       expect(parsedModern!.routeZonePreset, RouteZonePreset.customRegion);
       expect(parsedModern.routeZoneRegion?.region.width, 150);
       expect(parsedModern.routeSelectedGames, ['platinum']);
+    });
+  });
+
+  group('RouteTrackerSessionController concurrency', () {
+    test('discards stale encounter response when a newer route completes first', () async {
+      final completerA = Completer<List<Map<String, dynamic>>>();
+      final completerB = Completer<List<Map<String, dynamic>>>();
+
+      final coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.fromPokemonData(const []),
+        settings: ScannerSettings.defaults().copyWith(routeTrackerEnabled: true),
+      );
+      final controller = RouteTrackerSessionController(
+        coordinator: coordinator,
+        onStateChanged: () {},
+        locationNamesLoader: () async => {
+          'Route 1': {'en': 'Route 1', 'de': 'Route 1'},
+          'Route 2': {'en': 'Route 2', 'de': 'Route 2'},
+        },
+        encounterLoader: (loc, {versions}) {
+          if (loc == 'Route 1') return completerA.future;
+          return completerB.future;
+        },
+        locationsForVersionsLoader: (_) async => {'Route 1', 'Route 2'},
+      );
+
+      final dex = UserDex.fallback('d1').copyWith(title: 'Kanto', region: 'Kanto');
+      await controller.initialize(activeDex: dex, pokemonById: const {});
+
+      controller.selectManualRoute(
+        const RouteMatchResult(
+          canonicalLocation: 'Route 1',
+          displayName: 'Route 1',
+          matchedLanguage: 'en',
+          confidence: 1.0,
+          rawText: 'Route 1',
+        ),
+      );
+      controller.selectManualRoute(
+        const RouteMatchResult(
+          canonicalLocation: 'Route 2',
+          displayName: 'Route 2',
+          matchedLanguage: 'en',
+          confidence: 1.0,
+          rawText: 'Route 2',
+        ),
+      );
+
+      // Route B finishes first
+      completerB.complete([
+        {'pokemon_id': 19, 'version': 'red', 'method': 'walk'},
+      ]);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(controller.activeRoute?.canonicalLocation, 'Route 2');
+
+      // Stale Route A finishes later -> must be discarded
+      completerA.complete([
+        {'pokemon_id': 16, 'version': 'red', 'method': 'walk'},
+      ]);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(controller.activeRoute?.canonicalLocation, 'Route 2');
+      expect(controller.isLoadingRoute, isFalse);
+
+      controller.dispose();
+      await coordinator.dispose();
+    });
+
+    test('clearRoute cancels an in-flight encounter load', () async {
+      final completer = Completer<List<Map<String, dynamic>>>();
+      final coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.fromPokemonData(const []),
+        settings: ScannerSettings.defaults().copyWith(routeTrackerEnabled: true),
+      );
+      final controller = RouteTrackerSessionController(
+        coordinator: coordinator,
+        onStateChanged: () {},
+        locationNamesLoader: () async => {
+          'Route 1': {'en': 'Route 1', 'de': 'Route 1'},
+        },
+        encounterLoader: (_, {versions}) => completer.future,
+        locationsForVersionsLoader: (_) async => {'Route 1'},
+      );
+
+      final dex = UserDex.fallback('d1').copyWith(title: 'Kanto', region: 'Kanto');
+      await controller.initialize(activeDex: dex, pokemonById: const {});
+
+      controller.selectManualRoute(
+        const RouteMatchResult(
+          canonicalLocation: 'Route 1',
+          displayName: 'Route 1',
+          matchedLanguage: 'en',
+          confidence: 1.0,
+          rawText: 'Route 1',
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(controller.isLoadingRoute, isTrue);
+
+      controller.clearRoute();
+      expect(controller.activeRoute, isNull);
+      expect(controller.isLoadingRoute, isFalse);
+
+      completer.complete([
+        {'pokemon_id': 16, 'version': 'red', 'method': 'walk'},
+      ]);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(controller.activeRoute, isNull);
+      expect(controller.isLoadingRoute, isFalse);
+
+      controller.dispose();
+      await coordinator.dispose();
     });
   });
 }

@@ -1641,6 +1641,22 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
                               onMarkCaught: (pokemonId) => unawaited(
                                 _markPokemonCaughtInDex(pokemonId),
                               ),
+                              onPokemonTap: (pokemonId) =>
+                                  ScannerPokemonNavigationHelper.openPokemonInfo(
+                                context,
+                                event: ScannerEvent(
+                                  type: ScannerEventType.encounter,
+                                  rawText: '#$pokemonId',
+                                  matchedName: byId[pokemonId]?.getName(
+                                        LocaleSettings.currentLocale.languageCode,
+                                      ) ??
+                                      '#$pokemonId',
+                                  pokemonId: pokemonId,
+                                  confidence: 1.0,
+                                  timestamp: DateTime.now(),
+                                ),
+                                activeDex: activeDex,
+                              ),
                             )
                           : null,
                   isPokemonCaught: _isPokemonCaughtInActiveDex,

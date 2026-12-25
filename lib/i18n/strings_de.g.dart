@@ -8566,6 +8566,51 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Gefangen'
 	String get scanner_route_caught_label => 'Gefangen';
+
+	/// de: 'Gras'
+	String get scanner_route_method_walk => 'Gras';
+
+	/// de: 'Surfer'
+	String get scanner_route_method_surf => 'Surfer';
+
+	/// de: 'Angel'
+	String get scanner_route_method_old_rod => 'Angel';
+
+	/// de: 'Profiangel'
+	String get scanner_route_method_good_rod => 'Profiangel';
+
+	/// de: 'Superangel'
+	String get scanner_route_method_super_rod => 'Superangel';
+
+	/// de: 'Geschenk'
+	String get scanner_route_method_gift => 'Geschenk';
+
+	/// de: 'Ei'
+	String get scanner_route_method_gift_egg => 'Ei';
+
+	/// de: 'Zertrümmerer'
+	String get scanner_route_method_rock_smash => 'Zertrümmerer';
+
+	/// de: 'Kopfnuss'
+	String get scanner_route_method_headbutt => 'Kopfnuss';
+
+	/// de: 'Overworld'
+	String get scanner_route_method_overworld => 'Overworld';
+
+	/// de: 'Einmalig'
+	String get scanner_route_method_only_one => 'Einmalig';
+
+	/// de: 'Pokéflöte'
+	String get scanner_route_method_pokeflute => 'Pokéflöte';
+
+	/// de: 'Insel-Scanner'
+	String get scanner_route_method_island_scan => 'Insel-Scanner';
+
+	/// de: '+{count} mehr'
+	String get scanner_route_more_games => '+{count} mehr';
+
+	/// de: 'Weniger'
+	String get scanner_route_less_games => 'Weniger';
 }
 
 // Path: cli_api
@@ -11540,6 +11585,21 @@ extension on Translations {
 			'scanner_route_entered_log' => '{route} betreten · {count} fehlen',
 			'scanner_route_mark_caught_tooltip' => 'Als gefangen markieren',
 			'scanner_route_caught_label' => 'Gefangen',
+			'scanner_route_method_walk' => 'Gras',
+			'scanner_route_method_surf' => 'Surfer',
+			'scanner_route_method_old_rod' => 'Angel',
+			'scanner_route_method_good_rod' => 'Profiangel',
+			'scanner_route_method_super_rod' => 'Superangel',
+			'scanner_route_method_gift' => 'Geschenk',
+			'scanner_route_method_gift_egg' => 'Ei',
+			'scanner_route_method_rock_smash' => 'Zertrümmerer',
+			'scanner_route_method_headbutt' => 'Kopfnuss',
+			'scanner_route_method_overworld' => 'Overworld',
+			'scanner_route_method_only_one' => 'Einmalig',
+			'scanner_route_method_pokeflute' => 'Pokéflöte',
+			'scanner_route_method_island_scan' => 'Insel-Scanner',
+			'scanner_route_more_games' => '+{count} mehr',
+			'scanner_route_less_games' => 'Weniger',
 			_ => null,
 		};
 	}

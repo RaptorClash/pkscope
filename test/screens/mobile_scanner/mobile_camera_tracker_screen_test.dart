@@ -411,6 +411,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('mobile_multi_card_2')), findsOneWidget);
+      expect(find.byKey(const Key('btn_mobile_draw_zone_c')), findsOneWidget);
       expect(find.byKey(const Key('btn_mobile_multi_draw_scan_2')), findsOneWidget);
       expect(find.byKey(const Key('btn_mobile_multi_draw_focus_2')), findsOneWidget);
 

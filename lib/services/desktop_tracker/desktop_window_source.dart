@@ -835,10 +835,13 @@ class DesktopWindowSource
 
   /// Triggers an immediate capture and recognition cycle on demand,
   /// even if periodic polling is paused.
-  Future<CapturedFrame?> triggerSingleScan() =>
-      _runSingleScan(requireRunning: false);
+  Future<CapturedFrame?> triggerSingleScan({bool forceOcr = false}) =>
+      _runSingleScan(requireRunning: false, forceOcr: forceOcr);
 
-  Future<CapturedFrame?> _runSingleScan({required bool requireRunning}) async {
+  Future<CapturedFrame?> _runSingleScan({
+    required bool requireRunning,
+    bool forceOcr = false,
+  }) async {
     if (_shouldAbortScan(requireRunning) || _scanInFlight) return null;
     final hasZoneA = _selectedWindow != null || _screenRegion != null;
     final hasZoneB =
@@ -856,7 +859,7 @@ class DesktopWindowSource
     final sourceMode = _screenRegion != null ? 'desktop-region' : 'window';
     final targetDesc = _describeTarget(window);
     final capWatch = Stopwatch()..start();
-    final cycleForceOcr = _forceNextNativeOcr;
+    final cycleForceOcr = forceOcr || _forceNextNativeOcr;
     final cycleGen = _cacheGeneration;
     bool cycleSelfWindowOverlaps = false;
 
@@ -1165,6 +1168,8 @@ class DesktopWindowSource
             (zoneBRes.anyCaptured || multiRes.anyCaptured)) {
           _forceNextNativeOcr = false;
         }
+      } else if (_cacheGeneration == cycleGen) {
+        _forceNextNativeOcr = false;
       }
 
       return frame;
@@ -1549,7 +1554,7 @@ class DesktopWindowSource
       if (routeFrame == null) return;
 
       final fp = computeFrameFingerprint(routeFrame);
-      if (_lastZoneCFingerprint == fp) return;
+      if (!forceOcr && _lastZoneCFingerprint == fp) return;
       _lastZoneCFingerprint = fp;
 
       final lines = await ocrDriver.recognizeText(routeFrame);

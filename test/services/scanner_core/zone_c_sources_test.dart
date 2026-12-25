@@ -162,6 +162,48 @@ void main() {
       await source.dispose();
     });
 
+    test('forceOcr bypasses Zone C frame fingerprint cache and re-emits OCR', () async {
+      final capture = _StubCaptureDriver();
+      final ocr = _StubOcrDriver()..nextLines = ['Route 201'];
+      final source = DesktopWindowSource(
+        captureDriver: capture,
+        ocrDriver: ocr,
+      );
+      source.setSelectedWindow(
+        const DesktopWindowInfo(
+          id: 1,
+          hwnd: 1,
+          title: 'Emulator',
+          processName: 'emu',
+          width: 800,
+          height: 600,
+        ),
+      );
+      source.setRouteZonePreset(RouteZonePreset.topLeft);
+
+      final routeEvents = <String>[];
+      source.routeTextStream.listen(routeEvents.add);
+
+      await source.triggerSingleScan();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(routeEvents, ['Route 201']);
+      final ocrAfterFirst = ocr.ocrCallCount;
+
+      // Identical frame without forceOcr skips Zone C OCR via fingerprint cache
+      await source.triggerSingleScan();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(routeEvents, ['Route 201']);
+
+      // Identical frame with forceOcr: true must bypass fingerprint cache
+      ocr.nextLines = ['Route 202'];
+      await source.triggerSingleScan(forceOcr: true);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(ocr.ocrCallCount, greaterThan(ocrAfterFirst));
+      expect(routeEvents, ['Route 201', 'Route 202']);
+
+      await source.dispose();
+    });
+
     test('calculates distinct Zone C crop regions for presets', () {
       final tl = DesktopWindowSource.calculateRouteCropRegion(
         RouteZonePreset.topLeft,

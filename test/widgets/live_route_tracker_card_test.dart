@@ -189,12 +189,28 @@ void main() {
 
     testWidgets('updates labels on runtime locale switch DE <-> EN', (tester) async {
       LocaleSettings.setLocale(AppLocale.de);
+      final route = ActiveRouteState(
+        canonicalLocation: 'Route 201',
+        displayName: 'Route 201',
+        detectedAt: DateTime(2026, 12, 25),
+        availableVersions: const ['diamond', 'pearl', 'platinum'],
+        selectedVersions: const ['platinum'],
+        encounters: [
+          RouteEncounterPokemon(
+            pokemonId: 401,
+            pokemon: _poke(401, 'Zirpurze', 'Kricketot'),
+            methods: const ['walk', 'old-rod'],
+            versions: const ['platinum'],
+            isCaughtInDex: false,
+          ),
+        ],
+      );
       await tester.pumpWidget(
         TranslationProvider(
           child: MaterialApp(
             home: Scaffold(
               body: LiveRouteTrackerCard(
-                routeState: _sampleRoute(),
+                routeState: route,
               ),
             ),
           ),
@@ -202,11 +218,83 @@ void main() {
       );
       expect(find.text('1 fehlen'), findsOneWidget);
       expect(find.text('Nur fehlende'), findsOneWidget);
+      expect(find.text('Gras · Angel'), findsOneWidget);
 
       LocaleSettings.setLocale(AppLocale.en);
       await tester.pumpAndSettle();
       expect(find.text('1 missing'), findsOneWidget);
       expect(find.text('Only missing'), findsOneWidget);
+      expect(find.text('Grass · Old Rod'), findsOneWidget);
+    });
+
+    testWidgets('expands game filter chips beyond 8 versions without overflow at 320x480', (tester) async {
+      String? toggled;
+      const manyGames = [
+        'red',
+        'blue',
+        'yellow',
+        'gold',
+        'silver',
+        'crystal',
+        'ruby',
+        'sapphire',
+        'emerald',
+        'diamond',
+        'pearl',
+        'scarlet',
+      ];
+      final route = ActiveRouteState(
+        canonicalLocation: 'Route 1',
+        displayName: 'Route 1',
+        detectedAt: DateTime(2026, 12, 25),
+        availableVersions: manyGames,
+        selectedVersions: const ['scarlet'],
+        encounters: [
+          RouteEncounterPokemon(
+            pokemonId: 16,
+            pokemon: _poke(16, 'Taubsi', 'Pidgey'),
+            methods: const ['walk'],
+            versions: manyGames,
+            isCaughtInDex: false,
+          ),
+        ],
+      );
+
+      tester.view.physicalSize = const Size(320, 480);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: LiveRouteTrackerCard(
+                  routeState: route,
+                  onToggleGameVersion: (v) => toggled = v,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final expandBtn = find.byKey(const Key('route_card_toggle_all_games'));
+      expect(expandBtn, findsOneWidget);
+      await tester.tap(expandBtn);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final scarletChip = find.textContaining('Karmesin');
+      expect(scarletChip, findsOneWidget);
+      await tester.tap(scarletChip);
+      await tester.pumpAndSettle();
+      expect(toggled, 'scarlet');
     });
   });
 

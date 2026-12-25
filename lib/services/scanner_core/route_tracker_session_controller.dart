@@ -33,6 +33,7 @@ class RouteTrackerSessionController {
   bool _isLoadingRoute = false;
   bool _initialized = false;
   bool _disposed = false;
+  int _loadToken = 0;
   String? _lastDexId;
   List<String> _availableRegionGames = const [];
   Set<String> _allowedLocationKeys = const {};
@@ -60,6 +61,7 @@ class RouteTrackerSessionController {
     _routeSub = coordinator.activeRouteChanges.listen((match) {
       if (_disposed) return;
       if (match == null) {
+        _loadToken++;
         _activeRoute = null;
         _isLoadingRoute = false;
         onStateChanged();
@@ -194,6 +196,7 @@ class RouteTrackerSessionController {
     final service = _encounterService;
     if (service == null) return;
 
+    final token = ++_loadToken;
     _isLoadingRoute = true;
     onStateChanged();
 
@@ -211,12 +214,12 @@ class RouteTrackerSessionController {
         pokemonById: pokemonById,
         isManualOverride: match.isManualOverride,
       );
-      if (_disposed) return;
+      if (_disposed || token != _loadToken) return;
       _activeRoute = state;
     } catch (_) {
       // Keep previous route state on transient DB read errors.
     } finally {
-      if (!_disposed) {
+      if (!_disposed && token == _loadToken) {
         _isLoadingRoute = false;
         onStateChanged();
       }
@@ -242,7 +245,9 @@ class RouteTrackerSessionController {
       next.add(version);
     }
 
+    final token = ++_loadToken;
     await onPersistGames(next);
+    if (_disposed || token != _loadToken) return;
     final service = _encounterService;
     if (service == null) return;
 
@@ -258,11 +263,11 @@ class RouteTrackerSessionController {
         pokemonById: pokemonById,
         isManualOverride: current.isManualOverride,
       );
-      if (!_disposed) {
+      if (!_disposed && token == _loadToken) {
         _activeRoute = reloaded;
       }
     } finally {
-      if (!_disposed) {
+      if (!_disposed && token == _loadToken) {
         _isLoadingRoute = false;
         onStateChanged();
       }
@@ -287,8 +292,10 @@ class RouteTrackerSessionController {
   }
 
   void clearRoute() {
-    coordinator.clearCurrentRoute();
+    _loadToken++;
+    _isLoadingRoute = false;
     _activeRoute = null;
+    coordinator.clearCurrentRoute();
     onStateChanged();
   }
 
