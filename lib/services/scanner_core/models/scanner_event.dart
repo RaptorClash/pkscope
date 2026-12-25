@@ -13,6 +13,7 @@ enum ScannerEventType {
   eggHatched,
   softReset,
   customReset,
+  routeEntered,
   unknown,
 }
 
@@ -67,6 +68,7 @@ class ScannerEvent {
   final int? formImageId;
   final FormDetectionSource? formDetectionSource;
   final String? autoAddedTargetId;
+  final String? locationKey;
 
   const ScannerEvent({
     required this.type,
@@ -95,6 +97,7 @@ class ScannerEvent {
     this.formImageId,
     this.formDetectionSource,
     this.autoAddedTargetId,
+    this.locationKey,
   });
 
   ScannerEvent copyWith({
@@ -124,6 +127,7 @@ class ScannerEvent {
     int? formImageId,
     FormDetectionSource? formDetectionSource,
     String? autoAddedTargetId,
+    String? locationKey,
     bool clearForm = false,
     bool clearAutoAddedTargetId = false,
   }) {
@@ -159,6 +163,7 @@ class ScannerEvent {
       autoAddedTargetId: clearAutoAddedTargetId
           ? null
           : (autoAddedTargetId ?? this.autoAddedTargetId),
+      locationKey: locationKey ?? this.locationKey,
     );
   }
 

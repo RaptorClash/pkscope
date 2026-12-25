@@ -16,6 +16,7 @@ import 'camera_scan_region.dart';
 class MobileCameraSource
     implements
         DualZoneScannerSource,
+        RouteZoneScannerSource,
         MultiInstanceScannerSource,
         FrameTransitionScannerSource,
         VisualFrameScannerSource {
@@ -40,6 +41,8 @@ class MobileCameraSource
   final StreamController<String> _textController =
       StreamController<String>.broadcast();
   final StreamController<String> _focusTextController =
+      StreamController<String>.broadcast();
+  final StreamController<String> _routeTextController =
       StreamController<String>.broadcast();
   final StreamController<MultiInstanceTextEmission> _multiTextController =
       StreamController<MultiInstanceTextEmission>.broadcast();
@@ -70,6 +73,9 @@ class MobileCameraSource
 
   @override
   Stream<String> get focusTextStream => _focusTextController.stream;
+
+  @override
+  Stream<String> get routeTextStream => _routeTextController.stream;
 
   @override
   Stream<MultiInstanceTextEmission> get multiInstanceTextStream =>
@@ -440,6 +446,13 @@ class MobileCameraSource
       return;
     }
 
+    if (role == CameraZoneRole.route) {
+      if (joined.isNotEmpty && !_routeTextController.isClosed) {
+        _routeTextController.add(joined);
+      }
+      return;
+    }
+
     if (role == CameraZoneRole.multiInstance) {
       if (encounterOnly) {
         liveFocusStatusNotifier.value = status;
@@ -566,6 +579,7 @@ class MobileCameraSource
     scanLogsNotifier.dispose();
     await _textController.close();
     await _focusTextController.close();
+    await _routeTextController.close();
     await _multiTextController.close();
     await _transitionController.close();
     await _visualFrameController.close();

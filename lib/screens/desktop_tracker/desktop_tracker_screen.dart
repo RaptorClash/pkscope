@@ -27,6 +27,7 @@ import '../../services/scanner_core/media/visual_form_color_matcher.dart';
 import '../../services/scanner_core/models/scanner_event.dart';
 import '../../services/scanner_core/models/scanner_settings.dart';
 import '../../services/scanner_core/models/scanner_template.dart';
+import '../../services/scanner_core/route_tracker_session_controller.dart';
 import '../../services/scanner_core/scanner_coordinator.dart';
 import '../../services/scanner_core/scanner_persistence_service.dart';
 import '../../services/scanner_core/scanner_pokemon_navigation_helper.dart';
@@ -52,6 +53,7 @@ import 'widgets/desktop_webcam_stage.dart';
 import 'widgets/desktop_window_control_card.dart';
 import 'widgets/dex_selection_modal.dart';
 import 'widgets/floating_overlay_hud.dart';
+import 'widgets/live_route_tracker_card.dart';
 import 'widgets/screen_snipping_overlay.dart';
 import 'widgets/tracker_settings_dialog.dart';
 
@@ -106,6 +108,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   bool _isSnippingForFocusZone = false;
   bool _isSnippingForExtraFocusBox = false;
   bool _isSnippingForSpriteZone = false;
+  bool _isSnippingForRouteZone = false;
   bool _isLaunchingSnipping = false;
   ScreenRegion? _customScreenRegion;
   Uint8List? _snippetPreviewBytes;
@@ -139,6 +142,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   final DesktopTrackerTutorialController _tutorialController =
       DesktopTrackerTutorialController();
   late final DesktopTrackerWebcamController _webcamController;
+  late final RouteTrackerSessionController _routeController;
   int? _snippingMultiSlotId;
   bool _snippingMultiIsFocus = false;
   bool _showZoneAInfo = false;
@@ -224,6 +228,14 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     _activeWindowSource.setLiveFocusPreset(
       widget.coordinator.settings.liveFocusPreset,
     );
+    _activeWindowSource.setRouteZonePreset(
+      widget.coordinator.settings.routeZonePreset,
+    );
+    if (widget.coordinator.settings.routeCustomRegion != null) {
+      _activeWindowSource.setRouteScreenRegion(
+        widget.coordinator.settings.routeCustomRegion,
+      );
+    }
     _activeWindowSource.setExtraFocusRegions(
       widget.coordinator.settings.extraFocusRegions,
     );
@@ -488,6 +500,230 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         );
       }
     });
+
+    _routeController = RouteTrackerSessionController(
+      coordinator: widget.coordinator,
+      onStateChanged: () {
+        if (mounted) setState(() {});
+      },
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _syncRouteTrackerContext(initialize: true);
+    });
+  }
+
+  Map<int, Pokemon> _buildPokemonLookupMap(DexProvider? dexProv) {
+    if (dexProv == null) return const {};
+    try {
+      return {for (final p in dexProv.allPokemon) p.id: p};
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  void _syncRouteTrackerContext({bool initialize = false}) {
+    DexProvider? dexProv = _dexProvider;
+    if (dexProv == null) {
+      try {
+        dexProv = Provider.of<DexProvider>(context, listen: false);
+      } catch (_) {}
+    }
+    final activeDex = dexProv != null ? _getActiveDex(dexProv) : null;
+    final byId = _buildPokemonLookupMap(dexProv);
+    if (initialize) {
+      unawaited(
+        _routeController.initialize(activeDex: activeDex, pokemonById: byId),
+      );
+    } else {
+      unawaited(
+        _routeController.syncTargetDex(activeDex: activeDex, pokemonById: byId),
+      );
+    }
+  }
+
+  Widget _buildRouteZoneBar(bool isDark) {
+    Translations i18n;
+    try {
+      i18n = Translations.of(context);
+    } catch (_) {
+      i18n = t;
+    }
+    final currentPreset = widget.coordinator.settings.routeZonePreset;
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF222230) : Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: currentPreset != RouteZonePreset.disabled
+              ? Colors.amber.withValues(alpha: 0.45)
+              : (isDark ? const Color(0xFF2F2F42) : Colors.grey.shade300),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.place_outlined, size: 15, color: Colors.amber),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  i18n.scanner_route_zone_c_label,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final preset in const [
+                RouteZonePreset.disabled,
+                RouteZonePreset.topLeft,
+                RouteZonePreset.topCenter,
+                RouteZonePreset.topBanner,
+                RouteZonePreset.customRegion,
+              ])
+                ChoiceChip(
+                  key: Key('chip_route_zone_${preset.name}'),
+                  label: Text(
+                    switch (preset) {
+                      RouteZonePreset.disabled =>
+                        i18n.scanner_route_zone_c_preset_disabled,
+                      RouteZonePreset.topLeft =>
+                        i18n.scanner_route_zone_c_preset_top_left,
+                      RouteZonePreset.topCenter =>
+                        i18n.scanner_route_zone_c_preset_top_center,
+                      RouteZonePreset.topBanner =>
+                        i18n.scanner_route_zone_c_preset_top_banner,
+                      RouteZonePreset.customRegion =>
+                        i18n.scanner_route_zone_c_preset_custom,
+                    },
+                    style: const TextStyle(fontSize: 10),
+                  ),
+                  selected: currentPreset == preset,
+                  visualDensity: VisualDensity.compact,
+                  onSelected: (_) {
+                    if (preset == RouteZonePreset.customRegion) {
+                      unawaited(_handleStartRouteZoneSnipping());
+                      return;
+                    }
+                    final nextSettings = widget.coordinator.settings.copyWith(
+                      routeZonePreset: preset,
+                      clearRouteCustomRegion: true,
+                    );
+                    _updateSettingsAndPersist(nextSettings);
+                    setState(() {});
+                  },
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget? _buildRouteTrackerCard(UserDex? activeDex) {
+    if (!widget.coordinator.settings.routeTrackerEnabled) return null;
+    final dexProv = _dexProvider;
+    final byId = _buildPokemonLookupMap(dexProv);
+    return LiveRouteTrackerCard(
+      routeState: _routeController.activeRoute,
+      isLoading: _routeController.isLoadingRoute,
+      onSearchLocations: _routeController.searchLocations,
+      onSelectManualRoute: _routeController.selectManualRoute,
+      onClearRoute: _routeController.clearRoute,
+      onToggleGameVersion: (version) {
+        unawaited(
+          _routeController.toggleGameVersion(
+            version,
+            activeDex: activeDex,
+            pokemonById: byId,
+            onPersistGames: (updatedGames) async {
+              final dexId = activeDex?.id ?? '';
+              final nextMap = Map<String, List<String>>.from(
+                widget.coordinator.settings.routeSelectedGamesByDex,
+              )..[dexId] = updatedGames;
+              final nextSettings = widget.coordinator.settings.copyWith(
+                routeSelectedGamesByDex: nextMap,
+              );
+              widget.coordinator.updateSettings(nextSettings);
+              await _persistenceService.saveScannerSettings(nextSettings);
+            },
+          ),
+        );
+      },
+      onMarkCaught: (pokemonId) => unawaited(
+        _markPokemonCaughtInDex(pokemonId),
+      ),
+      onPokemonTap: (pokemonId) => ScannerPokemonNavigationHelper.openPokemonInfo(
+        context,
+        event: ScannerEvent(
+          type: ScannerEventType.encounter,
+          rawText: '#$pokemonId',
+          matchedName:
+              byId[pokemonId]?.getName(LocaleSettings.currentLocale.languageCode) ??
+                  '#$pokemonId',
+          pokemonId: pokemonId,
+          confidence: 1.0,
+          timestamp: DateTime.now(),
+        ),
+        activeDex: activeDex,
+      ),
+    );
+  }
+
+  Future<void> _handleStartRouteZoneSnipping() async {
+    if (_isLaunchingSnipping) return;
+
+    final bridge = _effectiveNativeBridge;
+    final launcher = widget.desktopSnippingLauncher ??
+        (bridge != null
+            ? () => bridge.startDesktopSnipping(hideAppWindow: false)
+            : null);
+
+    if (launcher == null) {
+      setState(() {
+        _isSnippingForFocusZone = false;
+        _isSnippingForExtraFocusBox = false;
+        _isSnippingForSpriteZone = false;
+        _isSnippingForRouteZone = true;
+        _isSnippingMode = true;
+      });
+      return;
+    }
+
+    _isLaunchingSnipping = true;
+    try {
+      final result = await launcher();
+      if (!mounted) return;
+      if (result != null) {
+        _updateSettingsAndPersist(
+          widget.coordinator.settings.copyWith(
+            routeZonePreset: RouteZonePreset.customRegion,
+            routeCustomRegion: result.region,
+          ),
+        );
+        setState(() {
+          _isScanningActive = true;
+          _hasUserToggledScan = false;
+        });
+        DesktopTrackerService.instance.isPaused = false;
+        widget.coordinator.start();
+        unawaited(_activeWindowSource.triggerSingleScan(forceOcr: true));
+      }
+    } finally {
+      _isLaunchingSnipping = false;
+    }
   }
 
   void _syncAutoCounterSlots(List<MultiInstanceSlot> slots) {
@@ -558,7 +794,11 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           !current.suppressSelfScanWarning &&
           current.enableVisualFormDetection &&
           current.spriteZoneScreenRegion == null &&
-          current.dexFilterMode == ScannerDexFilterMode.targetDexOnly;
+          current.dexFilterMode == ScannerDexFilterMode.targetDexOnly &&
+          current.routeTrackerEnabled &&
+          current.routeZonePreset == RouteZonePreset.disabled &&
+          current.routeCustomRegion == null &&
+          current.routeSelectedGamesByDex.isEmpty;
       if (!isPristine) return;
 
       final merged = current.copyWith(
@@ -579,6 +819,11 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         spriteZoneScreenRegion: saved.spriteZoneScreenRegion,
         clearSpriteZone: saved.spriteZoneScreenRegion == null,
         dexFilterMode: saved.dexFilterMode,
+        routeTrackerEnabled: saved.routeTrackerEnabled,
+        routeZonePreset: saved.routeZonePreset,
+        routeCustomRegion: saved.routeCustomRegion,
+        clearRouteCustomRegion: saved.routeCustomRegion == null,
+        routeSelectedGamesByDex: saved.routeSelectedGamesByDex,
       );
       if (merged.scanIntervalMs == current.scanIntervalMs &&
           merged.preprocessProfile == current.preprocessProfile &&
@@ -594,7 +839,11 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           merged.enableVisualFormDetection ==
               current.enableVisualFormDetection &&
           merged.spriteZoneScreenRegion == null &&
-          merged.dexFilterMode == current.dexFilterMode) {
+          merged.dexFilterMode == current.dexFilterMode &&
+          merged.routeTrackerEnabled == current.routeTrackerEnabled &&
+          merged.routeZonePreset == current.routeZonePreset &&
+          merged.routeCustomRegion == null &&
+          merged.routeSelectedGamesByDex.isEmpty) {
         return;
       }
       widget.coordinator.updateSettings(merged);
@@ -603,6 +852,12 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       );
       _activeWindowSource.setPreprocessProfile(merged.preprocessProfile);
       _activeWindowSource.setLiveFocusPreset(merged.liveFocusPreset);
+      if (merged.routeZonePreset == RouteZonePreset.customRegion &&
+          merged.routeCustomRegion != null) {
+        _activeWindowSource.setRouteScreenRegion(merged.routeCustomRegion);
+      } else {
+        _activeWindowSource.setRouteZonePreset(merged.routeZonePreset);
+      }
       _activeWindowSource.setExtraFocusRegions(merged.extraFocusRegions);
       _activeWindowSource.setMultiInstanceSlots(merged.multiInstanceSlots);
       _activeWindowSource.setMaskSelfWindow(merged.maskSelfWindow);
@@ -638,6 +893,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   void _onDexProviderChanged() {
     if (!mounted) return;
     _syncTargetDexFilter();
+    _syncRouteTrackerContext();
     DesktopTrackerService.instance.refreshNativeHud();
     final dexProv = _dexProvider;
     final focusEv = _activeFocusEvents.isNotEmpty
@@ -672,6 +928,12 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     );
     _activeWindowSource.setPreprocessProfile(next.preprocessProfile);
     _activeWindowSource.setLiveFocusPreset(next.liveFocusPreset);
+    if (next.routeZonePreset == RouteZonePreset.customRegion &&
+        next.routeCustomRegion != null) {
+      _activeWindowSource.setRouteScreenRegion(next.routeCustomRegion);
+    } else {
+      _activeWindowSource.setRouteZonePreset(next.routeZonePreset);
+    }
     _activeWindowSource.setExtraFocusRegions(next.extraFocusRegions);
     _activeWindowSource.setMultiInstanceSlots(next.multiInstanceSlots);
     _activeWindowSource.setMaskSelfWindow(next.maskSelfWindow);
@@ -1019,6 +1281,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         .removeListener(_onServiceHudVisibilityChanged);
     service.isPausedNotifier.removeListener(_onServicePausedChanged);
     _webcamController.removeListener(_onWebcamControllerChanged);
+    _routeController.dispose();
     _hudPositionNotifier.dispose();
 
     final autoCounterUsingThisCoordinator =
@@ -2080,6 +2343,13 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     final spriteZone = rawSprite != null
         ? AnchoredScreenRegion.capture(rawSprite, windowBounds: bounds)
         : null;
+    final rawRoute = widget.coordinator.settings.routeCustomRegion;
+    final routeZone = rawRoute != null
+        ? AnchoredScreenRegion.capture(rawRoute, windowBounds: bounds)
+        : null;
+    final routeSelectedGames =
+        widget.coordinator.settings.routeSelectedGamesByDex[_selectedDexId ?? ''] ??
+            const <String>[];
     final multiSlots = widget.coordinator.settings.multiInstanceSlots
         .map((s) => AnchoredMultiInstanceSlot.capture(s, windowBounds: bounds))
         .toList(growable: false);
@@ -2098,6 +2368,10 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
             extraFocusRegions: extraFocus,
             spriteZoneRegion: spriteZone,
             clearSpriteZoneRegion: spriteZone == null,
+            routeZonePreset: widget.coordinator.settings.routeZonePreset,
+            routeZoneRegion: routeZone,
+            clearRouteZoneRegion: routeZone == null,
+            routeSelectedGames: routeSelectedGames,
             multiInstanceSlots: multiSlots,
           ),
         );
@@ -2111,6 +2385,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           customZoneB: zoneB,
           extraFocusRegions: extraFocus,
           spriteZoneRegion: spriteZone,
+          routeZonePreset: widget.coordinator.settings.routeZonePreset,
+          routeZoneRegion: routeZone,
+          routeSelectedGames: routeSelectedGames,
           multiInstanceSlots: multiSlots,
         );
       }
@@ -2142,15 +2419,28 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         .map((r) => r.resolve(windowBounds: bounds))
         .toList(growable: false);
     final resolvedSprite = tpl.spriteZoneRegion?.resolve(windowBounds: bounds);
+    final resolvedRoute = tpl.routeZoneRegion?.resolve(windowBounds: bounds);
     final resolvedMulti = tpl.multiInstanceSlots
         .map((s) => s.resolve(windowBounds: bounds))
         .toList(growable: false);
+
+    final nextRouteGamesMap = Map<String, List<String>>.from(
+      tpl.settings.routeSelectedGamesByDex,
+    );
+    if (tpl.routeSelectedGames.isNotEmpty && _selectedDexId != null) {
+      nextRouteGamesMap[_selectedDexId!] =
+          List<String>.unmodifiable(tpl.routeSelectedGames);
+    }
 
     final nextSettings = tpl.settings.copyWith(
       extraFocusRegions: resolvedExtraFocus,
       multiInstanceSlots: resolvedMulti,
       spriteZoneScreenRegion: resolvedSprite,
       clearSpriteZone: resolvedSprite == null,
+      routeZonePreset: tpl.routeZonePreset,
+      routeCustomRegion: resolvedRoute,
+      clearRouteCustomRegion: resolvedRoute == null,
+      routeSelectedGamesByDex: nextRouteGamesMap,
     );
 
     _isApplyingTemplate = true;
@@ -2546,6 +2836,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       isScanningActive: _isScanningActive,
       showZoneAInfo: _showZoneAInfo,
       windowSource: _activeWindowSource,
+      routeZoneBar: _buildRouteZoneBar(isDark),
       templateBar: DesktopScannerTemplateBar(
         templates: _desktopTemplates,
         activeTemplateId: _activeDesktopTemplateId,
@@ -2821,6 +3112,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         activeDex: activeDex,
       ),
     );
+    final routeTrackerCard = _buildRouteTrackerCard(activeDex);
 
     return Scaffold(
       appBar: AppBar(
@@ -3001,6 +3293,10 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                                     windowControlCard,
                                     const SizedBox(height: 14),
                                     targetFocusCard,
+                                    if (routeTrackerCard != null) ...[
+                                      const SizedBox(height: 14),
+                                      routeTrackerCard,
+                                    ],
                                   ],
                                 ),
                               ),
@@ -3023,6 +3319,10 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                             windowControlCard,
                             const SizedBox(height: 14),
                             targetFocusCard,
+                            if (routeTrackerCard != null) ...[
+                              const SizedBox(height: 14),
+                              routeTrackerCard,
+                            ],
                             const SizedBox(height: 14),
                             _buildRightColumn(
                               activeDex,
@@ -3053,6 +3353,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                   focusEvents: _activeFocusEvents,
                   activeDex: activeDex,
                   pokemonLookup: _lookupPokemon,
+                  activeRoute: _routeController.activeRoute,
                   isCompact: _hudCompact,
                   initialOpacity: _hudOpacity,
                   isPinned: _hudPinned,
@@ -3159,6 +3460,24 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                     );
                     return;
                   }
+                  if (_isSnippingForRouteZone) {
+                    setState(() {
+                      _isSnippingForRouteZone = false;
+                      _isSnippingMode = false;
+                      _isScanningActive = true;
+                      _hasUserToggledScan = false;
+                    });
+                    _updateSettingsAndPersist(
+                      widget.coordinator.settings.copyWith(
+                        routeZonePreset: RouteZonePreset.customRegion,
+                        routeCustomRegion: region,
+                      ),
+                    );
+                    widget.coordinator.start();
+                    DesktopTrackerService.instance.isPaused = false;
+                    unawaited(_activeWindowSource.triggerSingleScan(forceOcr: true));
+                    return;
+                  }
                   if (_isSnippingForFocusZone) {
                     setState(() {
                       if (!_isApplyingTemplate &&
@@ -3208,6 +3527,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                     _isSnippingForFocusZone = false;
                     _isSnippingForExtraFocusBox = false;
                     _isSnippingForSpriteZone = false;
+                    _isSnippingForRouteZone = false;
                     _isSnippingMode = false;
                   });
                 },

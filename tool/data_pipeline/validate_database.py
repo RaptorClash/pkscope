@@ -213,6 +213,30 @@ def validate_and_package(
                         f"Table '{table}' has {count} rows, below minimum threshold {min_rows}"
                     )
 
+        # Optional multilingual location_names check (backward-compatible with older snapshots)
+        if "location_names" in existing_tables:
+            loc_cols = {
+                r[1].lower()
+                for r in conn.execute('PRAGMA table_info("location_names")').fetchall()
+            }
+            missing_loc_cols = [
+                c
+                for c in ("canonical_key", "lang_code", "display_name")
+                if c not in loc_cols
+            ]
+            if missing_loc_cols:
+                raise ValidationError(
+                    f"Table 'location_names' missing required columns: {missing_loc_cols}"
+                )
+            loc_count = int(
+                conn.execute('SELECT COUNT(*) FROM "location_names"').fetchone()[0]
+            )
+            if loc_count <= 0:
+                raise ValidationError(
+                    "Table 'location_names' exists but contains 0 rows."
+                )
+            row_counts["location_names"] = loc_count
+
         prev_manifest: dict[str, Any] | None = None
         if previous_manifest_path and previous_manifest_path.exists():
             try:

@@ -21,11 +21,14 @@ class PokemonDao {
   final Map<int, int> _defaultLevelsCache = {};
   final Map<int, List<String>> _shinyCategoriesCache = {};
   List<Map<String, dynamic>>? _cachedShinyLocks;
+  Map<String, Map<String, String>>? _cachedLocationNames;
+  static final RegExp _floorSuffixRegex = RegExp(r'\s*\(.*\)');
 
   /// Clears in-memory caches of static reference data.
   void clearMemoryCache() {
     _cachedRibbons = null;
     _cachedShinyLocks = null;
+    _cachedLocationNames = null;
     _versionGroupsCache.clear();
     _evolutionChainCache.clear();
     _matchingBallsCache.clear();
@@ -412,5 +415,161 @@ class PokemonDao {
       };
     }
     return null;
+  }
+
+  /// Extracts the canonical location key from a raw encounter location entry.
+  static String extractCanonicalLocation(String rawEntry) {
+    final head = rawEntry.split('|||').first;
+    return head.replaceAll(_floorSuffixRegex, '').trim();
+  }
+
+  /// Returns `canonicalKey -> {langCode: displayName}` for all known encounter locations.
+  ///
+  /// Uses the `location_names` table when present and gracefully falls back to
+  /// distinct canonical keys parsed from `encounters` on older databases.
+  Future<Map<String, Map<String, String>>> getAllLocationNames({
+    List<String>? languages,
+  }) async {
+    if (_cachedLocationNames == null) {
+      final db = await _getDatabase();
+      final result = <String, Map<String, String>>{};
+      final tableCheck = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='location_names'",
+      );
+
+      if (tableCheck.isNotEmpty) {
+        final rows = await db.query('location_names');
+        for (final row in rows) {
+          final key = row['canonical_key']?.toString().trim() ?? '';
+          final lang = row['lang_code']?.toString().trim() ?? '';
+          final display = row['display_name']?.toString().trim() ?? '';
+          if (key.isEmpty || lang.isEmpty || display.isEmpty) continue;
+          result.putIfAbsent(key, () => {})[lang] = display;
+        }
+      }
+
+      if (result.isEmpty) {
+        final rows = await db.query('encounters', columns: ['location_data']);
+        for (final row in rows) {
+          final locData = row['location_data']?.toString() ?? '';
+          if (locData.isEmpty) continue;
+          for (final entry in locData.split('|||||')) {
+            final baseLoc = extractCanonicalLocation(entry);
+            if (baseLoc.isNotEmpty) {
+              result.putIfAbsent(baseLoc, () => {'en': baseLoc});
+            }
+          }
+        }
+      }
+      _cachedLocationNames = result;
+    }
+
+    if (languages == null || languages.isEmpty) {
+      return _cachedLocationNames!;
+    }
+    final allowed = languages.toSet();
+    final filtered = <String, Map<String, String>>{};
+    _cachedLocationNames!.forEach((key, langMap) {
+      final sub = <String, String>{};
+      langMap.forEach((lang, val) {
+        if (allowed.contains(lang)) sub[lang] = val;
+      });
+      if (sub.isNotEmpty) filtered[key] = sub;
+    });
+    return filtered;
+  }
+
+  /// Returns encounter records matching [canonicalLocation], optionally filtered by [versions].
+  ///
+  /// Each entry contains `pokemon_id` (int), `version` (String), `gen` (String),
+  /// `location` (String), `method` (String), `level` (String), and `chance` (String).
+  Future<List<Map<String, dynamic>>> getEncountersForLocation(
+    String canonicalLocation, {
+    List<String>? versions,
+  }) async {
+    final target = canonicalLocation.trim().toLowerCase();
+    if (target.isEmpty) return const [];
+
+    final escapedTarget = target
+        .replaceAll(r'\', r'\\')
+        .replaceAll('%', r'\%')
+        .replaceAll('_', r'\_');
+
+    final db = await _getDatabase();
+    List<Map<String, Object?>> rows;
+    if (versions != null && versions.isNotEmpty) {
+      final placeholders = List.filled(versions.length, '?').join(',');
+      rows = await db.query(
+        'encounters',
+        where:
+            "version IN ($placeholders) AND LOWER(location_data) LIKE ? ESCAPE '\\'",
+        whereArgs: [...versions, '%$escapedTarget%'],
+      );
+    } else {
+      rows = await db.query(
+        'encounters',
+        where: "LOWER(location_data) LIKE ? ESCAPE '\\'",
+        whereArgs: ['%$escapedTarget%'],
+      );
+    }
+
+    final results = <Map<String, dynamic>>[];
+    for (final row in rows) {
+      final pokemonId = (row['pokemon_id'] as num?)?.toInt() ?? 0;
+      if (pokemonId <= 0) continue;
+      final version = row['version']?.toString() ?? '';
+      final gen = row['gen']?.toString() ?? '';
+      final locData = row['location_data']?.toString() ?? '';
+
+      for (final rawEntry in locData.split('|||||')) {
+        if (rawEntry.trim().isEmpty) continue;
+        final parts = rawEntry.split('|||');
+        final baseLoc = extractCanonicalLocation(rawEntry);
+        if (baseLoc.toLowerCase() != target) continue;
+
+        final method = parts.length > 1 ? parts[1].trim() : '';
+        final level = parts.length > 2 ? parts[2].trim() : '';
+        final chance = parts.length > 3 ? parts[3].trim() : '';
+
+        results.add({
+          'pokemon_id': pokemonId,
+          'version': version,
+          'gen': gen,
+          'location': baseLoc,
+          'method': method,
+          'level': level,
+          'chance': chance,
+        });
+      }
+    }
+    return results;
+  }
+
+  /// Returns all canonical encounter location keys present in the given [versions].
+  Future<Set<String>> getAvailableLocationsForVersions(
+    List<String> versions,
+  ) async {
+    if (versions.isEmpty) return <String>{};
+    final db = await _getDatabase();
+    final placeholders = List.filled(versions.length, '?').join(',');
+    final rows = await db.query(
+      'encounters',
+      columns: ['location_data'],
+      where: 'version IN ($placeholders)',
+      whereArgs: versions,
+    );
+
+    final locations = <String>{};
+    for (final row in rows) {
+      final locData = row['location_data']?.toString() ?? '';
+      if (locData.isEmpty) continue;
+      for (final entry in locData.split('|||||')) {
+        final baseLoc = extractCanonicalLocation(entry);
+        if (baseLoc.isNotEmpty) {
+          locations.add(baseLoc);
+        }
+      }
+    }
+    return locations;
   }
 }

@@ -411,6 +411,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('mobile_multi_card_2')), findsOneWidget);
+      expect(find.byKey(const Key('btn_mobile_draw_zone_c')), findsOneWidget);
       expect(find.byKey(const Key('btn_mobile_multi_draw_scan_2')), findsOneWidget);
       expect(find.byKey(const Key('btn_mobile_multi_draw_focus_2')), findsOneWidget);
 
@@ -1231,5 +1232,136 @@ void main() {
         expect(find.text('1/2 forms in Dex'), findsOneWidget);
       },
     );
+
+    testWidgets('restores persisted routeTrackerEnabled and routeSelectedGamesByDex in _loadPersistedState', (tester) async {
+      addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.de));
+      LocaleSettings.setLocaleSync(AppLocale.de);
+
+      SharedPreferences.setMockInitialValues({
+        'pokevault_scanner_settings_v1': jsonEncode(
+          ScannerSettings.defaults()
+              .copyWith(
+                routeTrackerEnabled: false,
+                routeSelectedGamesByDex: {
+                  testDex.id: const ['red', 'blue'],
+                },
+              )
+              .toMap(),
+        ),
+      });
+
+      final reactiveDexProvider = _ReactiveMockDexProvider();
+      when(() => reactiveDexProvider.userDexes).thenReturn([testDex]);
+      when(() => reactiveDexProvider.allPokemon).thenReturn(const []);
+      when(() => reactiveDexProvider.getPokemonListForDex(any()))
+          .thenReturn(const []);
+      when(() => reactiveDexProvider.allAvailableDexes).thenReturn({
+        'kanto': [1, 4, 25],
+      });
+      when(() => reactiveDexProvider.saveUserDexAndSync(any()))
+          .thenAnswer((_) async {});
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<DexProvider>.value(
+              value: reactiveDexProvider,
+            ),
+            ChangeNotifierProvider<SettingsProvider>.value(
+              value: mockSettingsProvider,
+            ),
+          ],
+          child: TranslationProvider(
+            child: MaterialApp(
+              home: MobileCameraTrackerScreen(
+                coordinator: coordinator,
+                cameraSource: cameraSource,
+                initialDexId: testDex.id,
+                disableHardwareCamera: true,
+                initialSplitView: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(coordinator.settings.routeTrackerEnabled, isFalse);
+      expect(
+        coordinator.settings.routeSelectedGamesByDex[testDex.id],
+        ['red', 'blue'],
+      );
+      expect(find.text('Aktuelle Route'), findsNothing);
+    });
+
+    testWidgets('MobileZonesCameraTab toggles routeTrackerEnabled via switch_mobile_route_tracker', (tester) async {
+      addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.de));
+      LocaleSettings.setLocaleSync(AppLocale.de);
+
+      ScannerSettings currentSettings = ScannerSettings.defaults();
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: Scaffold(
+              body: StatefulBuilder(
+                builder: (context, setState) {
+                  return MobileZonesCameraTab(
+                    scanMode: MobileCameraScanMode.autoFull,
+                    autoPreset: ScanRegionPreset.fullWindow,
+                    regions: const [],
+                    activeBrushTarget: CameraBrushTarget.zoneA(),
+                    multiSlotIds: const [],
+                    isEditingRegions: false,
+                    settings: currentSettings,
+                    ocrLanguageCode: 'auto',
+                    alertSettings: const TrackerAlertSettings(),
+                    onScanModeChanged: (_) {},
+                    onAutoPresetChanged: (_) {},
+                    onSelectBrushTarget: (_) {},
+                    onEditingChanged: (_) {},
+                    onAddMultiSlot: () {},
+                    onRemoveMultiSlot: (_) {},
+                    onToggleMultiSlotEnabled: (_) {},
+                    onClearRegions: () {},
+                    onDeleteRegion: (_) {},
+                    onToggleRegionEnabled: (_) {},
+                    onToggleTorch: () {},
+                    onZoomChanged: (_) {},
+                    onSelectCameraIndex: (_) {},
+                    onSwitchCamera: () {},
+                    onImportPhoto: () {},
+                    onSettingsChanged: (next) =>
+                        setState(() => currentSettings = next),
+                    onOcrLanguageChanged: (_) {},
+                    onAlertSettingsChanged: (_) {},
+                    onOpenCustomPatterns: () {},
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final toggle = find.byKey(const Key('switch_mobile_route_tracker'));
+      await tester.scrollUntilVisible(
+        toggle,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
+      expect(toggle, findsOneWidget);
+      expect(currentSettings.routeTrackerEnabled, isTrue);
+
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(currentSettings.routeTrackerEnabled, isFalse);
+
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(currentSettings.routeTrackerEnabled, isTrue);
+    });
   });
 }

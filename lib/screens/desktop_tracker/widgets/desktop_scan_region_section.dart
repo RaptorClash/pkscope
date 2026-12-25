@@ -29,6 +29,7 @@ class DesktopScanRegionSection extends StatelessWidget {
   final DesktopWindowSource windowSource;
   final Widget? templateBar;
   final Widget liveFocusZoneBar;
+  final Widget? routeZoneBar;
   final Widget multiInstanceCard;
   final Widget refreshRateAndPatternsBar;
   final ValueChanged<bool> onToggleScreenBorders;
@@ -59,6 +60,7 @@ class DesktopScanRegionSection extends StatelessWidget {
     required this.windowSource,
     this.templateBar,
     required this.liveFocusZoneBar,
+    this.routeZoneBar,
     required this.multiInstanceCard,
     required this.refreshRateAndPatternsBar,
     required this.onToggleScreenBorders,
@@ -594,6 +596,10 @@ class DesktopScanRegionSection extends StatelessWidget {
               ],
             ),
           ),
+        ],
+        if (routeZoneBar != null) ...[
+          const SizedBox(height: 10),
+          routeZoneBar!,
         ],
       ],
     );

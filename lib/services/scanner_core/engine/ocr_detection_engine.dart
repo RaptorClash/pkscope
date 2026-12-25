@@ -9,6 +9,9 @@ enum OcrScanRole {
 
   /// Opponent HUD scanner: strictly extracts encounter/focus targets, never catches.
   enemyHudFocusOnly,
+
+  /// Location banner scanner (Zone C): strictly extracts route/city names.
+  routeBannerOnly,
 }
 
 /// Semantic combat-phase cues used by the single-screen battle state machine.

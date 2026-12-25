@@ -28,6 +28,7 @@ import '../../services/scanner_core/media/visual_form_color_matcher.dart';
 import '../../services/scanner_core/models/scanner_event.dart';
 import '../../services/scanner_core/models/scanner_settings.dart';
 import '../../services/scanner_core/models/scanner_template.dart';
+import '../../services/scanner_core/route_tracker_session_controller.dart';
 import '../../services/scanner_core/scanner_coordinator.dart';
 import '../../services/scanner_core/scanner_persistence_service.dart';
 import '../../services/scanner_core/scanner_pokemon_navigation_helper.dart';
@@ -37,6 +38,7 @@ import '../../widgets/tutorial/tutorial_overlay.dart';
 import '../desktop_tracker/controllers/desktop_tracker_dex_controller.dart';
 import '../desktop_tracker/widgets/custom_pattern_studio_dialog.dart';
 import '../desktop_tracker/widgets/dex_selection_modal.dart';
+import '../desktop_tracker/widgets/live_route_tracker_card.dart';
 import '../scanner_templates/scanner_template_dialogs.dart';
 import 'controllers/mobile_camera_hardware_controller.dart';
 import 'controllers/mobile_scanner_tutorial_controller.dart';
@@ -117,6 +119,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
 
   StreamSubscription<ScannerEvent>? _eventSub;
   StreamSubscription<List<ScannerEvent>>? _focusSub;
+  late final RouteTrackerSessionController _routeController;
   DexProvider? _dexProvider;
 
   MobileScannerViewMode _viewMode = MobileScannerViewMode.fullscreen;
@@ -275,6 +278,17 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
       }
     });
 
+    _routeController = RouteTrackerSessionController(
+      coordinator: widget.coordinator,
+      onStateChanged: () {
+        if (mounted) setState(() {});
+      },
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _syncRouteTrackerContext(initialize: true);
+    });
+
     unawaited(_enableWakelock());
     unawaited(_loadPersistedState());
     if (widget.templateService != null ||
@@ -315,6 +329,36 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
   void _onDexProviderChanged() {
     if (!mounted) return;
     _syncTargetDexFilter();
+    _syncRouteTrackerContext();
+  }
+
+  Map<int, Pokemon> _buildPokemonLookupMap(DexProvider? dexProv) {
+    if (dexProv == null) return const {};
+    try {
+      return {for (final p in dexProv.allPokemon) p.id: p};
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  void _syncRouteTrackerContext({bool initialize = false}) {
+    DexProvider? dexProv = _dexProvider;
+    if (dexProv == null) {
+      try {
+        dexProv = Provider.of<DexProvider>(context, listen: false);
+      } catch (_) {}
+    }
+    final activeDex = dexProv != null ? _getActiveDex(dexProv) : null;
+    final byId = _buildPokemonLookupMap(dexProv);
+    if (initialize) {
+      unawaited(
+        _routeController.initialize(activeDex: activeDex, pokemonById: byId),
+      );
+    } else {
+      unawaited(
+        _routeController.syncTargetDex(activeDex: activeDex, pokemonById: byId),
+      );
+    }
   }
 
   @override
@@ -336,6 +380,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     _splitTabController.dispose();
     _eventSub?.cancel();
     _focusSub?.cancel();
+    _routeController.dispose();
 
     if (!_handedOffToPip) {
       unawaited(_trackerService.stopSession());
@@ -413,6 +458,8 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
         ignoredPokemonIds: savedSettings.ignoredPokemonIds,
         enableVisualFormDetection: savedSettings.enableVisualFormDetection,
         dexFilterMode: savedSettings.dexFilterMode,
+        routeTrackerEnabled: savedSettings.routeTrackerEnabled,
+        routeSelectedGamesByDex: savedSettings.routeSelectedGamesByDex,
       );
       widget.coordinator.updateSettings(merged);
       _cameraSource.setPollInterval(
@@ -1558,6 +1605,62 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
                   pokemonById: byId,
                   ignoredPokemonIds:
                       widget.coordinator.settings.ignoredPokemonIds,
+                  routeTrackerCard:
+                      widget.coordinator.settings.routeTrackerEnabled
+                          ? LiveRouteTrackerCard(
+                              routeState: _routeController.activeRoute,
+                              isLoading: _routeController.isLoadingRoute,
+                              onSearchLocations:
+                                  _routeController.searchLocations,
+                              onSelectManualRoute:
+                                  _routeController.selectManualRoute,
+                              onClearRoute: _routeController.clearRoute,
+                              onToggleGameVersion: (version) {
+                                unawaited(
+                                  _routeController.toggleGameVersion(
+                                    version,
+                                    activeDex: activeDex,
+                                    pokemonById: byId,
+                                    onPersistGames: (updatedGames) async {
+                                      final dexId = activeDex?.id ?? '';
+                                      final nextMap =
+                                          Map<String, List<String>>.from(
+                                        widget.coordinator.settings
+                                            .routeSelectedGamesByDex,
+                                      )..[dexId] = updatedGames;
+                                      final nextSettings =
+                                          widget.coordinator.settings.copyWith(
+                                        routeSelectedGamesByDex: nextMap,
+                                      );
+                                      widget.coordinator
+                                          .updateSettings(nextSettings);
+                                      await _persistenceService
+                                          .saveScannerSettings(nextSettings);
+                                    },
+                                  ),
+                                );
+                              },
+                              onMarkCaught: (pokemonId) => unawaited(
+                                _markPokemonCaughtInDex(pokemonId),
+                              ),
+                              onPokemonTap: (pokemonId) =>
+                                  ScannerPokemonNavigationHelper.openPokemonInfo(
+                                context,
+                                event: ScannerEvent(
+                                  type: ScannerEventType.encounter,
+                                  rawText: '#$pokemonId',
+                                  matchedName: byId[pokemonId]?.getName(
+                                        LocaleSettings.currentLocale.languageCode,
+                                      ) ??
+                                      '#$pokemonId',
+                                  pokemonId: pokemonId,
+                                  confidence: 1.0,
+                                  timestamp: DateTime.now(),
+                                ),
+                                activeDex: activeDex,
+                              ),
+                            )
+                          : null,
                   isPokemonCaught: _isPokemonCaughtInActiveDex,
                   isEventCaught: _isEventCaughtInActiveDex,
                   onSelectDex: () => _openTargetDexModal(dexProv),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../models/pokemon.dart';
 import '../../../models/user_dex.dart';
+import '../../../services/scanner_core/models/route_detection_event.dart';
 import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
 import '../../../widgets/universal_poke_image.dart';
@@ -28,6 +29,7 @@ class FloatingOverlayHud extends StatefulWidget {
   final String? evolutionSummary;
   final bool hasMissingEvolutions;
   final Pokemon? Function(int pokemonId)? pokemonLookup;
+  final ActiveRouteState? activeRoute;
 
   const FloatingOverlayHud({
     super.key,
@@ -48,6 +50,7 @@ class FloatingOverlayHud extends StatefulWidget {
     this.evolutionSummary,
     this.hasMissingEvolutions = false,
     this.pokemonLookup,
+    this.activeRoute,
   });
 
   @override
@@ -104,6 +107,57 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
     if (event == null || dex == null || event.pokemonId == null) return false;
     final poke = widget.pokemonLookup?.call(event.pokemonId!);
     return DesktopTrackerDexController.isEventCaughtInDex(dex, poke, event);
+  }
+
+  Widget _buildRouteBadge(BuildContext context, ActiveRouteState route) {
+    Translations i18n;
+    try {
+      i18n = Translations.of(context);
+    } catch (_) {
+      i18n = t;
+    }
+    final isComplete = route.isComplete;
+    final statusColor = isComplete ? Colors.greenAccent : Colors.redAccent;
+    final statusText = isComplete
+        ? i18n.scanner_route_complete_badge
+        : i18n.scanner_route_missing_badge
+            .replaceAll('{count}', '${route.missingCount}');
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.amber.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.amber.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.place_outlined, size: 13, color: Colors.amber),
+          const SizedBox(width: 5),
+          Expanded(
+            child: Text(
+              route.displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            statusText,
+            style: TextStyle(
+              color: statusColor,
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -253,6 +307,10 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
               ),
 
               const SizedBox(height: 6),
+              if (widget.activeRoute != null) ...[
+                _buildRouteBadge(context, widget.activeRoute!),
+                const SizedBox(height: 6),
+              ],
 
               // Content Body
               if (isMulti)

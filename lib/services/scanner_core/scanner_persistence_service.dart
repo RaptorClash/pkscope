@@ -49,6 +49,17 @@ class ScannerPersistenceService {
         dexFilterMode: map.containsKey('dexFilterMode')
             ? persisted.dexFilterMode
             : fallback.dexFilterMode,
+        routeTrackerEnabled: map.containsKey('routeTrackerEnabled')
+            ? persisted.routeTrackerEnabled
+            : fallback.routeTrackerEnabled,
+        routeZonePreset: map.containsKey('routeZonePreset')
+            ? persisted.routeZonePreset
+            : fallback.routeZonePreset,
+        routeCustomRegion: persisted.routeCustomRegion,
+        clearRouteCustomRegion: !map.containsKey('routeCustomRegion'),
+        routeSelectedGamesByDex: map.containsKey('routeSelectedGamesByDex')
+            ? persisted.routeSelectedGamesByDex
+            : fallback.routeSelectedGamesByDex,
       );
     } catch (_) {
       return fallback;

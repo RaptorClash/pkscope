@@ -601,6 +601,21 @@ class DatabaseService {
   Future<Map<String, Map<String, List<String>>>?> getEncounters(int pokemonId) =>
       pokemonDao.getEncounters(pokemonId);
 
+  Future<Map<String, Map<String, String>>> getAllLocationNames({
+    List<String>? languages,
+  }) => pokemonDao.getAllLocationNames(languages: languages);
+
+  Future<List<Map<String, dynamic>>> getEncountersForLocation(
+    String canonicalLocation, {
+    List<String>? versions,
+  }) => pokemonDao.getEncountersForLocation(
+    canonicalLocation,
+    versions: versions,
+  );
+
+  Future<Set<String>> getAvailableLocationsForVersions(List<String> versions) =>
+      pokemonDao.getAvailableLocationsForVersions(versions);
+
   Future<Map<String, dynamic>?> getEvolutionChain(int chainId) =>
       pokemonDao.getEvolutionChain(chainId);
 

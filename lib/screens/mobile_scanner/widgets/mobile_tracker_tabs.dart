@@ -51,6 +51,7 @@ class MobileFocusDexTab extends StatelessWidget {
     int? newImageId,
   )? onSelectForm;
   final ValueChanged<ScannerEvent>? onOpenPokemonInfo;
+  final Widget? routeTrackerCard;
 
   const MobileFocusDexTab({
     super.key,
@@ -72,6 +73,7 @@ class MobileFocusDexTab extends StatelessWidget {
     this.onUnmarkEventCaught,
     this.onSelectForm,
     this.onOpenPokemonInfo,
+    this.routeTrackerCard,
   });
 
   @override
@@ -98,6 +100,10 @@ class MobileFocusDexTab extends StatelessWidget {
           _buildMultiFocusGrid(context, activeFocusEvents, theme)
         else
           _buildLiveFocusCard(context, focusEvent, theme),
+        if (routeTrackerCard != null) ...[
+          const SizedBox(height: 10),
+          routeTrackerCard!,
+        ],
         if (ignoredPokemonIds.isNotEmpty) ...[
           const SizedBox(height: 10),
           _buildIgnoredSection(theme),
@@ -886,6 +892,7 @@ class MobileZonesCameraTab extends StatelessWidget {
     final borderColor = colors.outlineVariant;
     final mainZoneA = _findById('zone_a');
     final mainZoneB = _findById('zone_b');
+    final mainZoneC = _findById('zone_c');
 
     return ListView(
       padding: const EdgeInsets.all(12),
@@ -976,6 +983,14 @@ class MobileZonesCameraTab extends StatelessWidget {
                   drawLabel: mainZoneB == null
                       ? t.scanner_mob_draw_zone_b
                       : t.scanner_mob_redraw_zone_b,
+                ),
+                const SizedBox(height: 6),
+                _buildZoneRow(
+                  context: context,
+                  target: CameraBrushTarget.zoneC(),
+                  region: mainZoneC,
+                  drawLabel: t.scanner_route_zone_c_pick,
+                  drawButtonKey: const Key('btn_mobile_draw_zone_c'),
                 ),
               ],
             ],
@@ -1243,6 +1258,19 @@ class MobileZonesCameraTab extends StatelessWidget {
                 ),
               ),
               SwitchListTile(
+                key: const Key('switch_mobile_route_tracker'),
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  t.scanner_route_toggle_setting,
+                  style: const TextStyle(fontSize: 12),
+                ),
+                value: settings.routeTrackerEnabled,
+                onChanged: (val) => onSettingsChanged(
+                  settings.copyWith(routeTrackerEnabled: val),
+                ),
+              ),
+              SwitchListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 title: Text(
@@ -1474,9 +1502,11 @@ class MobileZonesCameraTab extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  target.encounterOnly
-                      ? t.scanner_mob_zone_b_focus
-                      : t.scanner_mob_zone_a_scan,
+                  target.role == CameraZoneRole.route
+                      ? t.scanner_route_zone_c_label
+                      : (target.encounterOnly
+                          ? t.scanner_mob_zone_b_focus
+                          : t.scanner_mob_zone_a_scan),
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 11,

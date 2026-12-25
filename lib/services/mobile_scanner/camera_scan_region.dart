@@ -10,6 +10,9 @@ enum CameraZoneRole {
   /// Opponent HUD live-focus zone (Zone B, cyan, encounter-only).
   focus,
 
+  /// Route/city banner scan zone (Zone C, amber, route-only).
+  route,
+
   /// Additional coupled multi-instance scan zone (#1, #2, ...).
   multiInstance,
 }
@@ -258,6 +261,7 @@ class CameraBrushTarget {
   String get regionId {
     if (role == CameraZoneRole.scan) return 'zone_a';
     if (role == CameraZoneRole.focus) return 'zone_b';
+    if (role == CameraZoneRole.route) return 'zone_c';
     return 'multi_${slotId}_${encounterOnly ? 'focus' : 'scan'}';
   }
 
@@ -277,6 +281,15 @@ class CameraBrushTarget {
         encounterOnly: true,
         colorHex: 0xFF06B6D4,
         label: 'Zone B · Fokus',
+      );
+
+  /// Primary Zone C (Route banner) brush for main instance #1.
+  factory CameraBrushTarget.zoneC() => const CameraBrushTarget(
+        role: CameraZoneRole.route,
+        slotId: 1,
+        encounterOnly: false,
+        colorHex: 0xFFF59E0B,
+        label: 'Zone C · Route',
       );
 
   /// Multi-instance Zone A (Scan) brush for [slotId] (#2, #3, ...).
