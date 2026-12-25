@@ -341,6 +341,83 @@ void main() {
         expect(result, equals(t.oauth_cancelled));
       });
 
+      test('handles non-cancel OAuth error with localized google_rejected message', () async {
+        final port = await findFreePort();
+        bool tokenCalled = false;
+        http.Response? callbackResp;
+
+        syncService.setHttpClientFactoryForTesting(
+          () => MockClient((request) async {
+            tokenCalled = true;
+            return http.Response('{}', 200);
+          }),
+        );
+
+        syncService.setLaunchUrlForTesting((uri) async {
+          final redirectUri = Uri.parse(uri.queryParameters['redirect_uri']!);
+          callbackResp = await http.get(
+            redirectUri.replace(
+              queryParameters: {
+                'error': 'redirect_uri_mismatch',
+                'error_description': 'Bad redirect',
+                'state': uri.queryParameters['state']!,
+              },
+            ),
+          );
+          return true;
+        });
+
+        final result = await syncService.signIn(
+          'cid',
+          'csec',
+          preferredPort: port,
+          callbackTimeout: const Duration(seconds: 5),
+        );
+
+        expect(tokenCalled, isFalse);
+        expect(callbackResp!.statusCode, equals(400));
+        expect(callbackResp!.body, contains(t.oauth_callback_error_title));
+        expect(result, equals(t.oauth_google_rejected(details: 'Bad redirect')));
+      });
+
+      test('rejects OAuth error callback with invalid state as state mismatch', () async {
+        final port = await findFreePort();
+        bool tokenCalled = false;
+        http.Response? callbackResp;
+
+        syncService.setHttpClientFactoryForTesting(
+          () => MockClient((request) async {
+            tokenCalled = true;
+            return http.Response('{}', 200);
+          }),
+        );
+
+        syncService.setLaunchUrlForTesting((uri) async {
+          final redirectUri = Uri.parse(uri.queryParameters['redirect_uri']!);
+          callbackResp = await http.get(
+            redirectUri.replace(
+              queryParameters: {
+                'error': 'access_denied',
+                'state': 'wrong_state',
+              },
+            ),
+          );
+          return true;
+        });
+
+        final result = await syncService.signIn(
+          'cid',
+          'csec',
+          preferredPort: port,
+          callbackTimeout: const Duration(seconds: 5),
+        );
+
+        expect(tokenCalled, isFalse);
+        expect(callbackResp!.statusCode, equals(400));
+        expect(callbackResp!.body, contains(t.oauth_callback_state_error_title));
+        expect(result, equals(t.oauth_state_mismatch));
+      });
+
       test('timeout closes loopback server and releases port immediately', () async {
         final port = await findFreePort();
 

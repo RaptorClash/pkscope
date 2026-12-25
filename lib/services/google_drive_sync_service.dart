@@ -210,8 +210,28 @@ class GoogleDriveSyncService {
           receivedState != null &&
           constantTimeEquals(receivedState, expectedState);
 
+      if (!hasValidState) {
+        await _sendCallbackHtml(
+          request.response,
+          statusCode: HttpStatus.badRequest,
+          isSuccess: false,
+          title: t.oauth_callback_state_error_title,
+          message: t.oauth_callback_state_error_message,
+          closeHint: t.oauth_callback_error_hint,
+        );
+        if (!resultCompleter.isCompleted) {
+          resultCompleter.complete((code: null, error: t.oauth_state_mismatch));
+        }
+        break;
+      }
+
       if (query.containsKey('error')) {
         final isCancelled = query['error'] == 'access_denied';
+        final errorDescription = query['error_description'];
+        final errorDetails =
+            (errorDescription != null && errorDescription.isNotEmpty)
+            ? errorDescription
+            : (query['error'] ?? '');
         await _sendCallbackHtml(
           request.response,
           statusCode: HttpStatus.badRequest,
@@ -225,22 +245,12 @@ class GoogleDriveSyncService {
           closeHint: t.oauth_callback_error_hint,
         );
         if (!resultCompleter.isCompleted) {
-          resultCompleter.complete((code: null, error: t.oauth_cancelled));
-        }
-        break;
-      }
-
-      if (!hasValidState) {
-        await _sendCallbackHtml(
-          request.response,
-          statusCode: HttpStatus.badRequest,
-          isSuccess: false,
-          title: t.oauth_callback_state_error_title,
-          message: t.oauth_callback_state_error_message,
-          closeHint: t.oauth_callback_error_hint,
-        );
-        if (!resultCompleter.isCompleted) {
-          resultCompleter.complete((code: null, error: t.oauth_state_mismatch));
+          resultCompleter.complete((
+            code: null,
+            error: isCancelled
+                ? t.oauth_cancelled
+                : t.oauth_google_rejected(details: errorDetails),
+          ));
         }
         break;
       }

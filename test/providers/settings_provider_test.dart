@@ -1,9 +1,34 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pkscope/providers/settings_provider.dart';
 import 'package:pkscope/services/secure_secret_store.dart';
 import 'package:pkscope/i18n/strings.g.dart';
+
+class _DelayedSecureSecretStore implements SecureSecretStore {
+  final Map<String, String> _data = {};
+  final Completer<void> firstWriteGate = Completer<void>();
+  int writeCount = 0;
+
+  @override
+  Future<String?> read(String key) async => _data[key];
+
+  @override
+  Future<bool> write(String key, String value) async {
+    writeCount++;
+    if (writeCount == 1) {
+      await firstWriteGate.future;
+    }
+    _data[key] = value;
+    return true;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    _data.remove(key);
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -149,6 +174,26 @@ void main() {
       await provider.setGoogleClientSecret('');
       expect(provider.googleClientSecret, isEmpty);
       expect(await secretStore.read('googleClientSecret'), isNull);
+    });
+
+    test('setGoogleClientSecret serialisiert und coalesced schnelle parallele Writes', () async {
+      final delayedStore = _DelayedSecureSecretStore();
+      final provider = SettingsProvider(secretStore: delayedStore);
+      await Future.delayed(const Duration(milliseconds: 50));
+
+      final f1 = provider.setGoogleClientSecret('a');
+      final f2 = provider.setGoogleClientSecret('ab');
+      final f3 = provider.setGoogleClientSecret('abc');
+      final f4 = provider.setGoogleClientSecret('abcd');
+
+      expect(provider.googleClientSecret, equals('abcd'));
+
+      delayedStore.firstWriteGate.complete();
+      await Future.wait([f1, f2, f3, f4]);
+
+      expect(provider.googleClientSecret, equals('abcd'));
+      expect(await delayedStore.read('googleClientSecret'), equals('abcd'));
+      expect(delayedStore.writeCount, lessThan(4));
     });
 
     test('setLanguage aktualisiert currentLanguage und LocaleSettings', () async {

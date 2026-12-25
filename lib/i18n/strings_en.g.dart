@@ -1634,7 +1634,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get gender_female => 'Female (♀)';
 	@override String get gender_differences => 'Differences';
 	@override String get filter_variant => 'Variant';
-	@override String get variant_normal => 'Default';
+	@override String get variant_normal => 'Standard';
 	@override String get variant_shiny => 'Shiny';
 	@override String get box_menu => 'Box Menu';
 	@override String get reset_filters => 'Reset filters';
@@ -2028,7 +2028,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_home_desktop_only => 'Desktop Tracker & Overlay';
 	@override String get scanner_home_mobile_camera => 'Camera tracker';
 	@override String get scanner_home_webcam_photo => 'Webcam & Photo Tracker';
-	@override String get scanner_profile_standard => 'Default';
+	@override String get scanner_profile_standard => 'Standard';
 	@override String get scanner_profile_pixel_art => 'Pixel Art (DS)';
 	@override String get scanner_profile_camera_display => 'Camera / Display';
 	@override String get scanner_preset_full_window => 'Entire Window';
@@ -2186,7 +2186,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_event_type_gift => 'GIFT';
 	@override String get scanner_event_type_trade => 'TRADE';
 	@override String get scanner_event_type_evolved => 'EVOLUTION';
-	@override String get scanner_event_type_shiny => 'glänzend';
+	@override String get scanner_event_type_shiny => 'SHINY';
 	@override String get scanner_event_type_alpha => 'ALPHA';
 	@override String get scanner_event_type_reset => 'RESET';
 	@override String get scanner_event_type_info => 'INFO';
@@ -2562,7 +2562,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_chapter_automation_desc => 'Synchronize emulators, terminal UI, and scripts securely with PKScope.';
 	@override String get tutorial_auto_api_demo_server_title => 'Secure Local Live API Server';
 	@override String get tutorial_auto_api_demo_server_text => 'The local REST & WebSocket server by default only listens on 127.0.0.1:59123 and protects every mutation with a 256-bit bearer token.';
-	@override String get tutorial_auto_api_demo_cli_title => 'PokéVault CLI (pokevault)';
+	@override String get tutorial_auto_api_demo_cli_title => 'PKScope CLI (pkscope)';
 	@override String get tutorial_auto_api_demo_cli_text => 'Control Dexe, catches, shiny hunts, and exports directly in the terminal. When the app is running, the GUI updates live – otherwise, the CLI accesses SQLite (WAL) directly.';
 	@override String get tutorial_auto_api_demo_tui_title => 'Terminal Dashboard (pkscope-tui)';
 	@override String get tutorial_auto_api_demo_tui_text => 'The interactive terminal UI offers 4 display styles (Modern, Purist, Classic, High-Contrast), mouse support, and live sync via WebSocket.';
@@ -2818,7 +2818,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get offline_images_wakelock_idle => 'Wakelock released';
 	@override String get offline_images_skipped_fallback => '{skipped} skipped · {fallback} fallback';
 	@override String get offline_images_progress_hint => 'Already-saved images are skipped automatically. Missing 404 artworks fall back to pixel sprites.';
-	@override String get offline_images_pause => 'Break';
+	@override String get offline_images_pause => 'Pause';
 	@override String get offline_images_resume => 'Resume';
 	@override String get offline_images_cancel => 'Cancel';
 	@override String get offline_images_wifi_paused_title => 'Download paused (Mobile data)';
@@ -4557,7 +4557,7 @@ extension on TranslationsEn {
 			'gender_female' => 'Female (♀)',
 			'gender_differences' => 'Differences',
 			'filter_variant' => 'Variant',
-			'variant_normal' => 'Default',
+			'variant_normal' => 'Standard',
 			'variant_shiny' => 'Shiny',
 			'box_menu' => 'Box Menu',
 			'reset_filters' => 'Reset filters',
@@ -4951,7 +4951,7 @@ extension on TranslationsEn {
 			'scanner_home_desktop_only' => 'Desktop Tracker & Overlay',
 			'scanner_home_mobile_camera' => 'Camera tracker',
 			'scanner_home_webcam_photo' => 'Webcam & Photo Tracker',
-			'scanner_profile_standard' => 'Default',
+			'scanner_profile_standard' => 'Standard',
 			'scanner_profile_pixel_art' => 'Pixel Art (DS)',
 			'scanner_profile_camera_display' => 'Camera / Display',
 			'scanner_preset_full_window' => 'Entire Window',
@@ -5111,7 +5111,7 @@ extension on TranslationsEn {
 			'scanner_event_type_gift' => 'GIFT',
 			'scanner_event_type_trade' => 'TRADE',
 			'scanner_event_type_evolved' => 'EVOLUTION',
-			'scanner_event_type_shiny' => 'glänzend',
+			'scanner_event_type_shiny' => 'SHINY',
 			'scanner_event_type_alpha' => 'ALPHA',
 			'scanner_event_type_reset' => 'RESET',
 			'scanner_event_type_info' => 'INFO',
@@ -5487,7 +5487,7 @@ extension on TranslationsEn {
 			'tutorial_chapter_automation_desc' => 'Synchronize emulators, terminal UI, and scripts securely with PKScope.',
 			'tutorial_auto_api_demo_server_title' => 'Secure Local Live API Server',
 			'tutorial_auto_api_demo_server_text' => 'The local REST & WebSocket server by default only listens on 127.0.0.1:59123 and protects every mutation with a 256-bit bearer token.',
-			'tutorial_auto_api_demo_cli_title' => 'PokéVault CLI (pokevault)',
+			'tutorial_auto_api_demo_cli_title' => 'PKScope CLI (pkscope)',
 			'tutorial_auto_api_demo_cli_text' => 'Control Dexe, catches, shiny hunts, and exports directly in the terminal. When the app is running, the GUI updates live – otherwise, the CLI accesses SQLite (WAL) directly.',
 			'tutorial_auto_api_demo_tui_title' => 'Terminal Dashboard (pkscope-tui)',
 			'tutorial_auto_api_demo_tui_text' => 'The interactive terminal UI offers 4 display styles (Modern, Purist, Classic, High-Contrast), mouse support, and live sync via WebSocket.',
@@ -5770,7 +5770,7 @@ extension on TranslationsEn {
 			'offline_images_wakelock_idle' => 'Wakelock released',
 			'offline_images_skipped_fallback' => '{skipped} skipped · {fallback} fallback',
 			'offline_images_progress_hint' => 'Already-saved images are skipped automatically. Missing 404 artworks fall back to pixel sprites.',
-			'offline_images_pause' => 'Break',
+			'offline_images_pause' => 'Pause',
 			'offline_images_resume' => 'Resume',
 			'offline_images_cancel' => 'Cancel',
 			'offline_images_wifi_paused_title' => 'Download paused (Mobile data)',

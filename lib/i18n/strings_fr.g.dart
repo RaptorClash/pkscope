@@ -2896,7 +2896,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_zone_c_preset_top_banner => 'Bande supérieure';
 	@override String get scanner_route_zone_c_preset_custom => 'Espace personnel';
 	@override String get scanner_route_mark_caught_tooltip => 'Marquer comme capturé';
-	@override String get scanner_route_method_walk => 'Graisse';
+	@override String get scanner_route_method_walk => 'Gras';
 	@override String get scanner_route_method_surf => 'Surfeurs';
 	@override String get scanner_route_method_old_rod => 'Ange';
 	@override String get scanner_route_method_good_rod => 'Canne Pro';
@@ -5848,7 +5848,7 @@ extension on TranslationsFr {
 			'scanner_route_zone_c_preset_top_banner' => 'Bande supérieure',
 			'scanner_route_zone_c_preset_custom' => 'Espace personnel',
 			'scanner_route_mark_caught_tooltip' => 'Marquer comme capturé',
-			'scanner_route_method_walk' => 'Graisse',
+			'scanner_route_method_walk' => 'Gras',
 			'scanner_route_method_surf' => 'Surfeurs',
 			'scanner_route_method_old_rod' => 'Ange',
 			'scanner_route_method_good_rod' => 'Canne Pro',

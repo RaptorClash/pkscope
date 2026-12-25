@@ -2759,7 +2759,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_tpl_close => 'Sluiten';
 	@override String get scanner_tpl_manager_title => 'OCR-scanner Sjablonen beheren';
 	@override String get scanner_tpl_empty => 'Nog geen sjablonen opgeslagen. Stel je scanzones en instellingen in en klik op Opslaan.';
-	@override String get scanner_tpl_apply => 'Winkel';
+	@override String get scanner_tpl_apply => 'Laden';
 	@override String get scanner_tpl_rename => 'Hernoemen';
 	@override String get scanner_tpl_duplicate => 'Dupliceren';
 	@override String get scanner_tpl_copy_suffix => '(Kopie)';
@@ -2843,7 +2843,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get offline_images_badge_small => 'Klein';
 	@override String get offline_images_badge_complete => '100% lokaal';
 	@override String get offline_images_badge_selected => 'Geselecteerd';
-	@override String get offline_images_btn_download => 'Winkel';
+	@override String get offline_images_btn_download => 'Laden';
 	@override String get offline_images_btn_complete => 'Volledig';
 	@override String get offline_images_dex_dedup_hint => 'Gezamenlijke afbeeldingen tussen Dexes worden slechts één keer opgeslagen en bij verdere downloads overgeslagen.';
 	@override String get offline_images_dex_empty => 'Nog geen Living Dexes aangemaakt.';
@@ -5711,7 +5711,7 @@ extension on TranslationsNl {
 			'scanner_tpl_close' => 'Sluiten',
 			'scanner_tpl_manager_title' => 'OCR-scanner Sjablonen beheren',
 			'scanner_tpl_empty' => 'Nog geen sjablonen opgeslagen. Stel je scanzones en instellingen in en klik op Opslaan.',
-			'scanner_tpl_apply' => 'Winkel',
+			'scanner_tpl_apply' => 'Laden',
 			'scanner_tpl_rename' => 'Hernoemen',
 			'scanner_tpl_duplicate' => 'Dupliceren',
 			'scanner_tpl_copy_suffix' => '(Kopie)',
@@ -5795,7 +5795,7 @@ extension on TranslationsNl {
 			'offline_images_badge_small' => 'Klein',
 			'offline_images_badge_complete' => '100% lokaal',
 			'offline_images_badge_selected' => 'Geselecteerd',
-			'offline_images_btn_download' => 'Winkel',
+			'offline_images_btn_download' => 'Laden',
 			'offline_images_btn_complete' => 'Volledig',
 			'offline_images_dex_dedup_hint' => 'Gezamenlijke afbeeldingen tussen Dexes worden slechts één keer opgeslagen en bij verdere downloads overgeslagen.',
 			'offline_images_dex_empty' => 'Nog geen Living Dexes aangemaakt.',

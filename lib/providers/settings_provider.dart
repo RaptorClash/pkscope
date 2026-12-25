@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../i18n/strings.g.dart';
@@ -100,10 +101,30 @@ class SettingsProvider with ChangeNotifier {
   SecureSecretStore get _secretStore =>
       _injectedSecretStore ?? SecretStorage.instance;
 
+  bool _isPersistingSecret = false;
+  bool _hasPendingSecretWrite = false;
+  String _pendingSecretValue = '';
+  Completer<void>? _nextSecretWriteCompleter;
+
   /// Updates and persists the Google OAuth2 client [secret] in encrypted storage.
-  Future<void> setGoogleClientSecret(String secret) async {
+  ///
+  /// Concurrent calls are serialized and intermediate values are coalesced so
+  /// rapid typing never races out of order against OS keystore writes.
+  Future<void> setGoogleClientSecret(String secret) {
     _googleClientSecret = secret;
     notifyListeners();
+
+    if (_isPersistingSecret) {
+      _pendingSecretValue = secret;
+      _hasPendingSecretWrite = true;
+      _nextSecretWriteCompleter ??= Completer<void>();
+      return _nextSecretWriteCompleter!.future;
+    }
+
+    return _runSecretPersistence(secret);
+  }
+
+  Future<void> _persistGoogleClientSecret(String secret) async {
     if (secret.isEmpty) {
       await _secretStore.delete('googleClientSecret');
     } else {
@@ -112,6 +133,56 @@ class SettingsProvider with ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.containsKey('googleClientSecret')) {
       await prefs.remove('googleClientSecret');
+    }
+  }
+
+  Future<void> _runSecretPersistence(String initialSecret) async {
+    _isPersistingSecret = true;
+    var valueToWrite = initialSecret;
+    Completer<void>? currentBatchCompleter;
+
+    try {
+      while (true) {
+        Object? writeError;
+        StackTrace? writeStackTrace;
+        try {
+          await _persistGoogleClientSecret(valueToWrite);
+        } catch (e, st) {
+          writeError = e;
+          writeStackTrace = st;
+        }
+
+        if (currentBatchCompleter != null &&
+            !currentBatchCompleter.isCompleted) {
+          if (writeError != null) {
+            currentBatchCompleter.completeError(writeError, writeStackTrace);
+          } else {
+            currentBatchCompleter.complete();
+          }
+          currentBatchCompleter = null;
+        } else if (writeError != null && !_hasPendingSecretWrite) {
+          Error.throwWithStackTrace(writeError, writeStackTrace!);
+        }
+
+        if (!_hasPendingSecretWrite) {
+          break;
+        }
+        valueToWrite = _pendingSecretValue;
+        _hasPendingSecretWrite = false;
+        currentBatchCompleter = _nextSecretWriteCompleter;
+        _nextSecretWriteCompleter = null;
+      }
+    } finally {
+      _isPersistingSecret = false;
+      final remaining = _nextSecretWriteCompleter;
+      _nextSecretWriteCompleter = null;
+      _hasPendingSecretWrite = false;
+      if (currentBatchCompleter != null && !currentBatchCompleter.isCompleted) {
+        currentBatchCompleter.complete();
+      }
+      if (remaining != null && !remaining.isCompleted) {
+        remaining.complete();
+      }
     }
   }
 
