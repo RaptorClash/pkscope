@@ -2867,8 +2867,6 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_missing_badge => '{count} отсутствуют';
 	@override String get scanner_route_complete_badge => 'Полный';
 	@override String get scanner_route_no_encounters => 'Для выбранных изданий не найдено встреч.';
-	@override String get scanner_route_games_filter => 'Издания';
-	@override String get scanner_route_all_games => 'Все';
 	@override String get scanner_route_toggle_setting => 'Трекер маршрутов в реальном времени';
 	@override String get scanner_route_toggle_setting_desc => 'Определяет баннеры маршрутов и мест с помощью OCR и показывает пойманных покемонов.';
 	@override String get scanner_route_zone_c_label => 'Зона C · Баннер маршрутов';
@@ -2878,9 +2876,7 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_zone_c_preset_top_center => 'Верхний центр';
 	@override String get scanner_route_zone_c_preset_top_banner => 'Верхняя полоса';
 	@override String get scanner_route_zone_c_preset_custom => 'Собственная область';
-	@override String get scanner_route_entered_log => '{route} вошли · {count} отсутствуют';
 	@override String get scanner_route_mark_caught_tooltip => 'Отметить как захваченный';
-	@override String get scanner_route_caught_label => 'пойман';
 	@override String get scanner_route_method_walk => 'трава';
 	@override String get scanner_route_method_surf => 'Сёрфер';
 	@override String get scanner_route_method_old_rod => 'Рыбалка';
@@ -5804,8 +5800,6 @@ extension on TranslationsRu {
 			'scanner_route_missing_badge' => '{count} отсутствуют',
 			'scanner_route_complete_badge' => 'Полный',
 			'scanner_route_no_encounters' => 'Для выбранных изданий не найдено встреч.',
-			'scanner_route_games_filter' => 'Издания',
-			'scanner_route_all_games' => 'Все',
 			'scanner_route_toggle_setting' => 'Трекер маршрутов в реальном времени',
 			'scanner_route_toggle_setting_desc' => 'Определяет баннеры маршрутов и мест с помощью OCR и показывает пойманных покемонов.',
 			'scanner_route_zone_c_label' => 'Зона C · Баннер маршрутов',
@@ -5815,9 +5809,7 @@ extension on TranslationsRu {
 			'scanner_route_zone_c_preset_top_center' => 'Верхний центр',
 			'scanner_route_zone_c_preset_top_banner' => 'Верхняя полоса',
 			'scanner_route_zone_c_preset_custom' => 'Собственная область',
-			'scanner_route_entered_log' => '{route} вошли · {count} отсутствуют',
 			'scanner_route_mark_caught_tooltip' => 'Отметить как захваченный',
-			'scanner_route_caught_label' => 'пойман',
 			'scanner_route_method_walk' => 'трава',
 			'scanner_route_method_surf' => 'Сёрфер',
 			'scanner_route_method_old_rod' => 'Рыбалка',

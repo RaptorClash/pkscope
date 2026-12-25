@@ -2867,8 +2867,6 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_missing_badge => '{count} が不足しています';
 	@override String get scanner_route_complete_badge => '完全';
 	@override String get scanner_route_no_encounters => '選択したエディションに対する遭遇は見つかりませんでした。';
-	@override String get scanner_route_games_filter => '版';
-	@override String get scanner_route_all_games => 'すべて';
 	@override String get scanner_route_toggle_setting => 'ライブルートトラッカー';
 	@override String get scanner_route_toggle_setting_desc => 'ルートと場所のバナーをOCRで認識し、捕まえられるポケモンを表示します。';
 	@override String get scanner_route_zone_c_label => 'ゾーンC · ルートバナー';
@@ -2878,9 +2876,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_zone_c_preset_top_center => '上中央';
 	@override String get scanner_route_zone_c_preset_top_banner => '上のストリップ';
 	@override String get scanner_route_zone_c_preset_custom => '自分のエリア';
-	@override String get scanner_route_entered_log => '{route} に入る · {count} が不足しています';
 	@override String get scanner_route_mark_caught_tooltip => '捕獲済みとしてマークする';
-	@override String get scanner_route_caught_label => '捕まった';
 	@override String get scanner_route_method_walk => '草';
 	@override String get scanner_route_method_surf => 'サーファー';
 	@override String get scanner_route_method_old_rod => '釣り';
@@ -5804,8 +5800,6 @@ extension on TranslationsJa {
 			'scanner_route_missing_badge' => '{count} が不足しています',
 			'scanner_route_complete_badge' => '完全',
 			'scanner_route_no_encounters' => '選択したエディションに対する遭遇は見つかりませんでした。',
-			'scanner_route_games_filter' => '版',
-			'scanner_route_all_games' => 'すべて',
 			'scanner_route_toggle_setting' => 'ライブルートトラッカー',
 			'scanner_route_toggle_setting_desc' => 'ルートと場所のバナーをOCRで認識し、捕まえられるポケモンを表示します。',
 			'scanner_route_zone_c_label' => 'ゾーンC · ルートバナー',
@@ -5815,9 +5809,7 @@ extension on TranslationsJa {
 			'scanner_route_zone_c_preset_top_center' => '上中央',
 			'scanner_route_zone_c_preset_top_banner' => '上のストリップ',
 			'scanner_route_zone_c_preset_custom' => '自分のエリア',
-			'scanner_route_entered_log' => '{route} に入る · {count} が不足しています',
 			'scanner_route_mark_caught_tooltip' => '捕獲済みとしてマークする',
-			'scanner_route_caught_label' => '捕まった',
 			'scanner_route_method_walk' => '草',
 			'scanner_route_method_surf' => 'サーファー',
 			'scanner_route_method_old_rod' => '釣り',

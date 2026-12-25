@@ -2867,8 +2867,6 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_missing_badge => 'Faltan {count}';
 	@override String get scanner_route_complete_badge => 'Completo';
 	@override String get scanner_route_no_encounters => 'No se encontraron encuentros para las ediciones seleccionadas.';
-	@override String get scanner_route_games_filter => 'Ediciones';
-	@override String get scanner_route_all_games => 'Todos';
 	@override String get scanner_route_toggle_setting => 'Rastreador de rutas en vivo';
 	@override String get scanner_route_toggle_setting_desc => 'Reconoce pancartas de rutas y lugares mediante OCR y muestra Pokémon capturables.';
 	@override String get scanner_route_zone_c_label => 'Zona C · Banner de rutas';
@@ -2878,9 +2876,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_zone_c_preset_top_center => 'Arriba en el medio';
 	@override String get scanner_route_zone_c_preset_top_banner => 'Franja superior';
 	@override String get scanner_route_zone_c_preset_custom => 'Área propia';
-	@override String get scanner_route_entered_log => '{route} entrar · {count} faltar';
 	@override String get scanner_route_mark_caught_tooltip => 'Marcar como capturado';
-	@override String get scanner_route_caught_label => 'atrapado';
 	@override String get scanner_route_method_walk => 'Hierba';
 	@override String get scanner_route_method_surf => 'Surfista';
 	@override String get scanner_route_method_old_rod => 'Anzuelo';
@@ -5804,8 +5800,6 @@ extension on TranslationsEs {
 			'scanner_route_missing_badge' => 'Faltan {count}',
 			'scanner_route_complete_badge' => 'Completo',
 			'scanner_route_no_encounters' => 'No se encontraron encuentros para las ediciones seleccionadas.',
-			'scanner_route_games_filter' => 'Ediciones',
-			'scanner_route_all_games' => 'Todos',
 			'scanner_route_toggle_setting' => 'Rastreador de rutas en vivo',
 			'scanner_route_toggle_setting_desc' => 'Reconoce pancartas de rutas y lugares mediante OCR y muestra Pokémon capturables.',
 			'scanner_route_zone_c_label' => 'Zona C · Banner de rutas',
@@ -5815,9 +5809,7 @@ extension on TranslationsEs {
 			'scanner_route_zone_c_preset_top_center' => 'Arriba en el medio',
 			'scanner_route_zone_c_preset_top_banner' => 'Franja superior',
 			'scanner_route_zone_c_preset_custom' => 'Área propia',
-			'scanner_route_entered_log' => '{route} entrar · {count} faltar',
 			'scanner_route_mark_caught_tooltip' => 'Marcar como capturado',
-			'scanner_route_caught_label' => 'atrapado',
 			'scanner_route_method_walk' => 'Hierba',
 			'scanner_route_method_surf' => 'Surfista',
 			'scanner_route_method_old_rod' => 'Anzuelo',

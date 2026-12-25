@@ -2867,8 +2867,6 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get scanner_route_missing_badge => '{count} 缺少';
 	@override String get scanner_route_complete_badge => '完整';
 	@override String get scanner_route_no_encounters => '未找到所選版本的任何遇見。';
-	@override String get scanner_route_games_filter => '版本';
-	@override String get scanner_route_all_games => '全部';
 	@override String get scanner_route_toggle_setting => '即時路線追蹤器';
 	@override String get scanner_route_toggle_setting_desc => '透過 OCR 辨識路線與地點橫幅，並顯示可捕捉的寶可夢。';
 	@override String get scanner_route_zone_c_label => 'C 區 · 路線橫幅';
@@ -2878,9 +2876,7 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get scanner_route_zone_c_preset_top_center => '上方中央';
 	@override String get scanner_route_zone_c_preset_top_banner => '上條';
 	@override String get scanner_route_zone_c_preset_custom => '個人區域';
-	@override String get scanner_route_entered_log => '{route} 進入 · 缺少 {count}';
 	@override String get scanner_route_mark_caught_tooltip => '標記為被捕';
-	@override String get scanner_route_caught_label => '被困';
 	@override String get scanner_route_method_walk => '草';
 	@override String get scanner_route_method_surf => '衝浪者';
 	@override String get scanner_route_method_old_rod => '釣竿';
@@ -5804,8 +5800,6 @@ extension on TranslationsZhHant {
 			'scanner_route_missing_badge' => '{count} 缺少',
 			'scanner_route_complete_badge' => '完整',
 			'scanner_route_no_encounters' => '未找到所選版本的任何遇見。',
-			'scanner_route_games_filter' => '版本',
-			'scanner_route_all_games' => '全部',
 			'scanner_route_toggle_setting' => '即時路線追蹤器',
 			'scanner_route_toggle_setting_desc' => '透過 OCR 辨識路線與地點橫幅，並顯示可捕捉的寶可夢。',
 			'scanner_route_zone_c_label' => 'C 區 · 路線橫幅',
@@ -5815,9 +5809,7 @@ extension on TranslationsZhHant {
 			'scanner_route_zone_c_preset_top_center' => '上方中央',
 			'scanner_route_zone_c_preset_top_banner' => '上條',
 			'scanner_route_zone_c_preset_custom' => '個人區域',
-			'scanner_route_entered_log' => '{route} 進入 · 缺少 {count}',
 			'scanner_route_mark_caught_tooltip' => '標記為被捕',
-			'scanner_route_caught_label' => '被困',
 			'scanner_route_method_walk' => '草',
 			'scanner_route_method_surf' => '衝浪者',
 			'scanner_route_method_old_rod' => '釣竿',

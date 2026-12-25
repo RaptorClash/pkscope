@@ -344,5 +344,22 @@ void main() {
         'Route 1',
       );
     });
+
+    test('normalizes OCR O↔0 confusion adjacent to digits in route numbers', () {
+      final ocrMatcher = LocationFuzzyMatcher.fromLanguageMap({
+        'Route 1': {'en': 'Route 1', 'de': 'Route 1'},
+        'Route 10': {'en': 'Route 10', 'de': 'Route 10'},
+        'Hoenn Route 101': {'en': 'Route 101', 'de': 'Route 101'},
+        'Viridian Forest': {'en': 'Viridian Forest', 'de': 'Vertania-Wald'},
+      });
+
+      expect(ocrMatcher.match('Route O1')?.canonicalLocation, 'Route 1');
+      expect(ocrMatcher.match('Route 1O')?.canonicalLocation, 'Route 10');
+      expect(ocrMatcher.match('Route 1O1')?.canonicalLocation, 'Hoenn Route 101');
+      expect(
+        ocrMatcher.match('Viridian Forest')?.canonicalLocation,
+        'Viridian Forest',
+      );
+    });
   });
 }

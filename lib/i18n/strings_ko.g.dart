@@ -2867,8 +2867,6 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_missing_badge => '{count}이/가 부족하다';
 	@override String get scanner_route_complete_badge => '완전한';
 	@override String get scanner_route_no_encounters => '선택한 판에 대한 만남을 찾을 수 없습니다.';
-	@override String get scanner_route_games_filter => '판';
-	@override String get scanner_route_all_games => '모두';
 	@override String get scanner_route_toggle_setting => '실시간 경로 추적기';
 	@override String get scanner_route_toggle_setting_desc => '경로 및 장소 배너를 OCR로 인식하고 잡을 수 있는 포켓몬을 표시합니다.';
 	@override String get scanner_route_zone_c_label => 'C 구역 · 경로 배너';
@@ -2878,9 +2876,7 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_zone_c_preset_top_center => '위 중앙';
 	@override String get scanner_route_zone_c_preset_top_banner => '상단 줄';
 	@override String get scanner_route_zone_c_preset_custom => '개인 영역';
-	@override String get scanner_route_entered_log => '{route} 입장 · {count} 누락';
 	@override String get scanner_route_mark_caught_tooltip => '캡처된 것으로 표시';
-	@override String get scanner_route_caught_label => '붙잡힌';
 	@override String get scanner_route_method_walk => '잔디';
 	@override String get scanner_route_method_surf => '서퍼';
 	@override String get scanner_route_method_old_rod => '낚시';
@@ -5804,8 +5800,6 @@ extension on TranslationsKo {
 			'scanner_route_missing_badge' => '{count}이/가 부족하다',
 			'scanner_route_complete_badge' => '완전한',
 			'scanner_route_no_encounters' => '선택한 판에 대한 만남을 찾을 수 없습니다.',
-			'scanner_route_games_filter' => '판',
-			'scanner_route_all_games' => '모두',
 			'scanner_route_toggle_setting' => '실시간 경로 추적기',
 			'scanner_route_toggle_setting_desc' => '경로 및 장소 배너를 OCR로 인식하고 잡을 수 있는 포켓몬을 표시합니다.',
 			'scanner_route_zone_c_label' => 'C 구역 · 경로 배너',
@@ -5815,9 +5809,7 @@ extension on TranslationsKo {
 			'scanner_route_zone_c_preset_top_center' => '위 중앙',
 			'scanner_route_zone_c_preset_top_banner' => '상단 줄',
 			'scanner_route_zone_c_preset_custom' => '개인 영역',
-			'scanner_route_entered_log' => '{route} 입장 · {count} 누락',
 			'scanner_route_mark_caught_tooltip' => '캡처된 것으로 표시',
-			'scanner_route_caught_label' => '붙잡힌',
 			'scanner_route_method_walk' => '잔디',
 			'scanner_route_method_surf' => '서퍼',
 			'scanner_route_method_old_rod' => '낚시',

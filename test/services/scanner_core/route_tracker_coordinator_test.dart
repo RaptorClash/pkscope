@@ -571,5 +571,112 @@ void main() {
       controller.dispose();
       await coordinator.dispose();
     });
+
+    test('toggleGameVersion is a no-op when tapping the only remaining selected game', () async {
+      int persistCalls = 0;
+      int encounterCalls = 0;
+      final coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.fromPokemonData(const []),
+        settings: ScannerSettings.defaults().copyWith(
+          routeTrackerEnabled: true,
+          routeSelectedGamesByDex: const {
+            'd_kanto': ['red'],
+          },
+        ),
+      );
+      final controller = RouteTrackerSessionController(
+        coordinator: coordinator,
+        onStateChanged: () {},
+        locationNamesLoader: () async => {
+          'Route 1': {'en': 'Route 1', 'de': 'Route 1'},
+        },
+        encounterLoader: (_, {versions}) async {
+          encounterCalls++;
+          return [
+            {
+              'pokemon_id': 16,
+              'version': 'red',
+              'gen': 'gen_1',
+              'location': 'Route 1',
+              'method': 'walk',
+              'level': '2-5',
+              'chance': '50',
+            },
+          ];
+        },
+        locationsForVersionsLoader: (_) async => {'Route 1'},
+      );
+
+      final kantoDex =
+          UserDex.fallback('d_kanto').copyWith(title: 'Kanto', region: 'Kanto');
+
+      await controller.initialize(activeDex: kantoDex, pokemonById: const {});
+      coordinator.processRouteText('Route 1');
+      await Future<void>.delayed(Duration.zero);
+
+      expect(controller.activeRoute?.selectedVersions, ['red']);
+      final callsBefore = encounterCalls;
+
+      await controller.toggleGameVersion(
+        'red',
+        activeDex: kantoDex,
+        pokemonById: const {},
+        onPersistGames: (_) async {
+          persistCalls++;
+        },
+      );
+
+      expect(persistCalls, 0);
+      expect(encounterCalls, callsBefore);
+      expect(controller.activeRoute?.selectedVersions, ['red']);
+
+      controller.dispose();
+      await coordinator.dispose();
+    });
+
+    test('syncTargetDex(null) during initialize is not overwritten by stale initial activeDex', () async {
+      final locationsCompleter = Completer<Map<String, Map<String, String>>>();
+      int allowedLoaderCalls = 0;
+      final coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.fromPokemonData(const []),
+        settings: ScannerSettings.defaults().copyWith(routeTrackerEnabled: true),
+      );
+      final controller = RouteTrackerSessionController(
+        coordinator: coordinator,
+        onStateChanged: () {},
+        locationNamesLoader: () => locationsCompleter.future,
+        encounterLoader: (_, {versions}) async => const [],
+        locationsForVersionsLoader: (versions) async {
+          allowedLoaderCalls++;
+          return {'Kanto Route 1'};
+        },
+      );
+
+      final kantoDex =
+          UserDex.fallback('d_kanto').copyWith(title: 'Kanto', region: 'Kanto');
+
+      final initFuture =
+          controller.initialize(activeDex: kantoDex, pokemonById: const {});
+      // Active dex cleared while locationNamesLoader is still pending
+      await controller.syncTargetDex(activeDex: null, pokemonById: const {});
+
+      locationsCompleter.complete({
+        'Unova Route 1': {'en': 'Route 1', 'de': 'Route 1'},
+        'Kanto Route 1': {'en': 'Route 1', 'de': 'Route 1'},
+        'Goldenrod City': {'en': 'Goldenrod City', 'de': 'Dukatia City'},
+      });
+      await initFuture;
+
+      expect(allowedLoaderCalls, 0);
+      expect(
+        controller.searchLocations('Goldenrod').map((e) => e.canonicalLocation),
+        ['Goldenrod City'],
+      );
+
+      controller.dispose();
+      await coordinator.dispose();
+    });
   });
 }

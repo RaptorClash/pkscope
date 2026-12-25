@@ -102,24 +102,6 @@ enum RouteZonePreset {
   customRegion,
 }
 
-extension RouteZonePresetUi on RouteZonePreset {
-  String get labelDe => switch (this) {
-        RouteZonePreset.disabled => 'Aus',
-        RouteZonePreset.topLeft => 'Oben Links',
-        RouteZonePreset.topCenter => 'Oben Mitte',
-        RouteZonePreset.topBanner => 'Oberer Streifen',
-        RouteZonePreset.customRegion => 'Eigener Bereich',
-      };
-
-  String get labelEn => switch (this) {
-        RouteZonePreset.disabled => 'Off',
-        RouteZonePreset.topLeft => 'Top Left',
-        RouteZonePreset.topCenter => 'Top Center',
-        RouteZonePreset.topBanner => 'Top Banner',
-        RouteZonePreset.customRegion => 'Custom Region',
-      };
-}
-
 /// User-defined OCR pattern rule supporting `{pokemon}` and `*` wildcards.
 class CustomOcrPattern {
   final String id;

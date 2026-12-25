@@ -23,7 +23,7 @@ class _IndexedLocationEntry {
 ///
 /// Design guarantees:
 /// - Supports all 10 franchise languages (`de`, `en`, `fr`, `es`, `es-419`, `it`, `ja`, `ko`, `zh-Hans`, `zh-Hant`).
-/// - Handles OCR confusions (`0↔O`, `1↔I↔l`) and leading zeros (`Route 01` ↔ `Route 1`).
+/// - Handles OCR confusions (`0↔O`, `|→l`) and leading zeros (`Route 01` ↔ `Route 1`).
 /// - Strict numeric token guard: `Route 1` NEVER matches `Route 10`, `Route 11`, or `Route 2`.
 /// - Rejects battle dialogue, move usage, menu lines, and noisy/short text.
 /// - Disambiguates shared names (e.g. "Route 1" in Kanto vs. Unova) via `allowedCanonicalKeys`.
@@ -123,6 +123,9 @@ class LocationFuzzyMatcher {
     // Normalize punctuation and separators
     s = s.replaceAll(RegExp(r"['\-_.,!?:;()\[\]{}]"), ' ');
     s = s.replaceAll(RegExp(r'\s+'), ' ').trim();
+    // OCR glyph confusion inside numeric tokens: 'O' adjacent to digits -> '0' (e.g. "Route 1O", "Route O1", "Route 1O1")
+    s = s.replaceAllMapped(RegExp(r'(?<=\d)o(?=\d|\b)'), (_) => '0');
+    s = s.replaceAllMapped(RegExp(r'(?<!\w)o(?=\d)'), (_) => '0');
     // Normalize leading zeros on route numbers: "route 01" -> "route 1"
     s = s.replaceAllMapped(
       RegExp(r'\b0+(\d+)\b'),

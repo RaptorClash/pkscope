@@ -2867,8 +2867,6 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_missing_badge => '{count} missing';
 	@override String get scanner_route_complete_badge => 'Complete';
 	@override String get scanner_route_no_encounters => 'No encounters found for the selected games.';
-	@override String get scanner_route_games_filter => 'Games';
-	@override String get scanner_route_all_games => 'All';
 	@override String get scanner_route_toggle_setting => 'Live Route Tracker';
 	@override String get scanner_route_toggle_setting_desc => 'Detects route and city banners via OCR and lists catchable Pokémon.';
 	@override String get scanner_route_zone_c_label => 'Zone C · Route Banner';
@@ -2878,9 +2876,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_zone_c_preset_top_center => 'Top Center';
 	@override String get scanner_route_zone_c_preset_top_banner => 'Top Banner';
 	@override String get scanner_route_zone_c_preset_custom => 'Custom Region';
-	@override String get scanner_route_entered_log => '{route} entered · {count} missing';
 	@override String get scanner_route_mark_caught_tooltip => 'Mark caught';
-	@override String get scanner_route_caught_label => 'Caught';
 	@override String get scanner_route_method_walk => 'Grass';
 	@override String get scanner_route_method_surf => 'Surf';
 	@override String get scanner_route_method_old_rod => 'Old Rod';
@@ -5804,8 +5800,6 @@ extension on TranslationsEn {
 			'scanner_route_missing_badge' => '{count} missing',
 			'scanner_route_complete_badge' => 'Complete',
 			'scanner_route_no_encounters' => 'No encounters found for the selected games.',
-			'scanner_route_games_filter' => 'Games',
-			'scanner_route_all_games' => 'All',
 			'scanner_route_toggle_setting' => 'Live Route Tracker',
 			'scanner_route_toggle_setting_desc' => 'Detects route and city banners via OCR and lists catchable Pokémon.',
 			'scanner_route_zone_c_label' => 'Zone C · Route Banner',
@@ -5815,9 +5809,7 @@ extension on TranslationsEn {
 			'scanner_route_zone_c_preset_top_center' => 'Top Center',
 			'scanner_route_zone_c_preset_top_banner' => 'Top Banner',
 			'scanner_route_zone_c_preset_custom' => 'Custom Region',
-			'scanner_route_entered_log' => '{route} entered · {count} missing',
 			'scanner_route_mark_caught_tooltip' => 'Mark caught',
-			'scanner_route_caught_label' => 'Caught',
 			'scanner_route_method_walk' => 'Grass',
 			'scanner_route_method_surf' => 'Surf',
 			'scanner_route_method_old_rod' => 'Old Rod',

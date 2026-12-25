@@ -8525,12 +8525,6 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Keine Begegnungen für die gewählten Editionen gefunden.'
 	String get scanner_route_no_encounters => 'Keine Begegnungen für die gewählten Editionen gefunden.';
 
-	/// de: 'Editionen'
-	String get scanner_route_games_filter => 'Editionen';
-
-	/// de: 'Alle'
-	String get scanner_route_all_games => 'Alle';
-
 	/// de: 'Live-Routen-Tracker'
 	String get scanner_route_toggle_setting => 'Live-Routen-Tracker';
 
@@ -8558,14 +8552,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Eigener Bereich'
 	String get scanner_route_zone_c_preset_custom => 'Eigener Bereich';
 
-	/// de: '{route} betreten · {count} fehlen'
-	String get scanner_route_entered_log => '{route} betreten · {count} fehlen';
-
 	/// de: 'Als gefangen markieren'
 	String get scanner_route_mark_caught_tooltip => 'Als gefangen markieren';
-
-	/// de: 'Gefangen'
-	String get scanner_route_caught_label => 'Gefangen';
 
 	/// de: 'Gras'
 	String get scanner_route_method_walk => 'Gras';
@@ -11571,8 +11559,6 @@ extension on Translations {
 			'scanner_route_missing_badge' => '{count} fehlen',
 			'scanner_route_complete_badge' => 'Komplett',
 			'scanner_route_no_encounters' => 'Keine Begegnungen für die gewählten Editionen gefunden.',
-			'scanner_route_games_filter' => 'Editionen',
-			'scanner_route_all_games' => 'Alle',
 			'scanner_route_toggle_setting' => 'Live-Routen-Tracker',
 			'scanner_route_toggle_setting_desc' => 'Erkennt Routen- und Orts-Banner per OCR und zeigt fangbare Pokémon an.',
 			'scanner_route_zone_c_label' => 'Zone C · Routen-Banner',
@@ -11582,9 +11568,7 @@ extension on Translations {
 			'scanner_route_zone_c_preset_top_center' => 'Oben Mitte',
 			'scanner_route_zone_c_preset_top_banner' => 'Oberer Streifen',
 			'scanner_route_zone_c_preset_custom' => 'Eigener Bereich',
-			'scanner_route_entered_log' => '{route} betreten · {count} fehlen',
 			'scanner_route_mark_caught_tooltip' => 'Als gefangen markieren',
-			'scanner_route_caught_label' => 'Gefangen',
 			'scanner_route_method_walk' => 'Gras',
 			'scanner_route_method_surf' => 'Surfer',
 			'scanner_route_method_old_rod' => 'Angel',

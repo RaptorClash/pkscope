@@ -2867,8 +2867,6 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_missing_badge => '{count} ontbreken';
 	@override String get scanner_route_complete_badge => 'Compleet';
 	@override String get scanner_route_no_encounters => 'Geen ontmoetingen gevonden voor de geselecteerde edities.';
-	@override String get scanner_route_games_filter => 'Edities';
-	@override String get scanner_route_all_games => 'Alles';
 	@override String get scanner_route_toggle_setting => 'Live-routes-tracker';
 	@override String get scanner_route_toggle_setting_desc => 'Herkent route- en plaatsbanners via OCR en toont vangbare Pokémon.';
 	@override String get scanner_route_zone_c_label => 'Zone C · Route-banner';
@@ -2878,9 +2876,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_zone_c_preset_top_center => 'Boven Midden';
 	@override String get scanner_route_zone_c_preset_top_banner => 'Bovenste balk';
 	@override String get scanner_route_zone_c_preset_custom => 'Eigen gebied';
-	@override String get scanner_route_entered_log => '{route} betreden · {count} ontbreken';
 	@override String get scanner_route_mark_caught_tooltip => 'Markeer als vastgelegd';
-	@override String get scanner_route_caught_label => 'Gevangen';
 	@override String get scanner_route_method_walk => 'Gras';
 	@override String get scanner_route_method_surf => 'Surfer';
 	@override String get scanner_route_method_old_rod => 'Hengel';
@@ -5804,8 +5800,6 @@ extension on TranslationsNl {
 			'scanner_route_missing_badge' => '{count} ontbreken',
 			'scanner_route_complete_badge' => 'Compleet',
 			'scanner_route_no_encounters' => 'Geen ontmoetingen gevonden voor de geselecteerde edities.',
-			'scanner_route_games_filter' => 'Edities',
-			'scanner_route_all_games' => 'Alles',
 			'scanner_route_toggle_setting' => 'Live-routes-tracker',
 			'scanner_route_toggle_setting_desc' => 'Herkent route- en plaatsbanners via OCR en toont vangbare Pokémon.',
 			'scanner_route_zone_c_label' => 'Zone C · Route-banner',
@@ -5815,9 +5809,7 @@ extension on TranslationsNl {
 			'scanner_route_zone_c_preset_top_center' => 'Boven Midden',
 			'scanner_route_zone_c_preset_top_banner' => 'Bovenste balk',
 			'scanner_route_zone_c_preset_custom' => 'Eigen gebied',
-			'scanner_route_entered_log' => '{route} betreden · {count} ontbreken',
 			'scanner_route_mark_caught_tooltip' => 'Markeer als vastgelegd',
-			'scanner_route_caught_label' => 'Gevangen',
 			'scanner_route_method_walk' => 'Gras',
 			'scanner_route_method_surf' => 'Surfer',
 			'scanner_route_method_old_rod' => 'Hengel',

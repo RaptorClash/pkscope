@@ -127,5 +127,50 @@ void main() {
 
       await db.close();
     });
+
+    test('getEncountersForLocation escapes SQL LIKE wildcards', () async {
+      final db = await createDb(includeLocationNames: true);
+      await db.insert('encounters', {
+        'pokemon_id': 25,
+        'gen': 'gen_1',
+        'version': 'yellow',
+        'location_data': 'area_1|||walk|||3|||5',
+      });
+      await db.insert('encounters', {
+        'pokemon_id': 26,
+        'gen': 'gen_1',
+        'version': 'yellow',
+        'location_data': 'areaX1|||walk|||3|||5',
+      });
+      await db.insert('encounters', {
+        'pokemon_id': 52,
+        'gen': 'gen_1',
+        'version': 'yellow',
+        'location_data': '100% Cave|||walk|||10|||20',
+      });
+      await db.insert('encounters', {
+        'pokemon_id': 53,
+        'gen': 'gen_1',
+        'version': 'yellow',
+        'location_data': '1000 Cave|||walk|||10|||20',
+      });
+
+      final dao = PokemonDao(() async => db);
+
+      // Exact match for underscore-containing key works and ignores areaX1
+      final exactUnderscore = await dao.getEncountersForLocation('area_1');
+      expect(exactUnderscore.map((e) => e['pokemon_id']).toList(), [25]);
+
+      // Pure wildcard queries must NOT match unrelated rows
+      expect(await dao.getEncountersForLocation('area%'), isEmpty);
+      expect(await dao.getEncountersForLocation('_____'), isEmpty);
+      expect(await dao.getEncountersForLocation('%'), isEmpty);
+
+      // Exact match for percent-containing key works and ignores 1000 Cave
+      final exactPercent = await dao.getEncountersForLocation('100% Cave');
+      expect(exactPercent.map((e) => e['pokemon_id']).toList(), [52]);
+
+      await db.close();
+    });
   });
 }

@@ -69,7 +69,6 @@ class ScannerEvent {
   final FormDetectionSource? formDetectionSource;
   final String? autoAddedTargetId;
   final String? locationKey;
-  final int? routeMissingCount;
 
   const ScannerEvent({
     required this.type,
@@ -99,7 +98,6 @@ class ScannerEvent {
     this.formDetectionSource,
     this.autoAddedTargetId,
     this.locationKey,
-    this.routeMissingCount,
   });
 
   ScannerEvent copyWith({
@@ -130,7 +128,6 @@ class ScannerEvent {
     FormDetectionSource? formDetectionSource,
     String? autoAddedTargetId,
     String? locationKey,
-    int? routeMissingCount,
     bool clearForm = false,
     bool clearAutoAddedTargetId = false,
   }) {
@@ -167,7 +164,6 @@ class ScannerEvent {
           ? null
           : (autoAddedTargetId ?? this.autoAddedTargetId),
       locationKey: locationKey ?? this.locationKey,
-      routeMissingCount: routeMissingCount ?? this.routeMissingCount,
     );
   }
 

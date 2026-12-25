@@ -490,20 +490,26 @@ class PokemonDao {
     final target = canonicalLocation.trim().toLowerCase();
     if (target.isEmpty) return const [];
 
+    final escapedTarget = target
+        .replaceAll(r'\', r'\\')
+        .replaceAll('%', r'\%')
+        .replaceAll('_', r'\_');
+
     final db = await _getDatabase();
     List<Map<String, Object?>> rows;
     if (versions != null && versions.isNotEmpty) {
       final placeholders = List.filled(versions.length, '?').join(',');
       rows = await db.query(
         'encounters',
-        where: 'version IN ($placeholders) AND LOWER(location_data) LIKE ?',
-        whereArgs: [...versions, '%$target%'],
+        where:
+            "version IN ($placeholders) AND LOWER(location_data) LIKE ? ESCAPE '\\'",
+        whereArgs: [...versions, '%$escapedTarget%'],
       );
     } else {
       rows = await db.query(
         'encounters',
-        where: 'LOWER(location_data) LIKE ?',
-        whereArgs: ['%$target%'],
+        where: "LOWER(location_data) LIKE ? ESCAPE '\\'",
+        whereArgs: ['%$escapedTarget%'],
       );
     }
 

@@ -2867,8 +2867,6 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get scanner_route_missing_badge => '{count} 缺失';
 	@override String get scanner_route_complete_badge => '完整';
 	@override String get scanner_route_no_encounters => '未找到所选版本的遭遇。';
-	@override String get scanner_route_games_filter => '版本';
-	@override String get scanner_route_all_games => '全部';
 	@override String get scanner_route_toggle_setting => '实时路线追踪器';
 	@override String get scanner_route_toggle_setting_desc => '通过OCR识别路线和地点横幅，并显示可捕捉的宝可梦。';
 	@override String get scanner_route_zone_c_label => 'C区 · 路线横幅';
@@ -2878,9 +2876,7 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get scanner_route_zone_c_preset_top_center => '上中';
 	@override String get scanner_route_zone_c_preset_top_banner => '上条';
 	@override String get scanner_route_zone_c_preset_custom => '个人区域';
-	@override String get scanner_route_entered_log => '进入{route} · 缺少{count}';
 	@override String get scanner_route_mark_caught_tooltip => '标记为已捕获';
-	@override String get scanner_route_caught_label => '被抓住';
 	@override String get scanner_route_method_walk => '草';
 	@override String get scanner_route_method_surf => '冲浪者';
 	@override String get scanner_route_method_old_rod => '钓竿';
@@ -5804,8 +5800,6 @@ extension on TranslationsZhHans {
 			'scanner_route_missing_badge' => '{count} 缺失',
 			'scanner_route_complete_badge' => '完整',
 			'scanner_route_no_encounters' => '未找到所选版本的遭遇。',
-			'scanner_route_games_filter' => '版本',
-			'scanner_route_all_games' => '全部',
 			'scanner_route_toggle_setting' => '实时路线追踪器',
 			'scanner_route_toggle_setting_desc' => '通过OCR识别路线和地点横幅，并显示可捕捉的宝可梦。',
 			'scanner_route_zone_c_label' => 'C区 · 路线横幅',
@@ -5815,9 +5809,7 @@ extension on TranslationsZhHans {
 			'scanner_route_zone_c_preset_top_center' => '上中',
 			'scanner_route_zone_c_preset_top_banner' => '上条',
 			'scanner_route_zone_c_preset_custom' => '个人区域',
-			'scanner_route_entered_log' => '进入{route} · 缺少{count}',
 			'scanner_route_mark_caught_tooltip' => '标记为已捕获',
-			'scanner_route_caught_label' => '被抓住',
 			'scanner_route_method_walk' => '草',
 			'scanner_route_method_surf' => '冲浪者',
 			'scanner_route_method_old_rod' => '钓竿',

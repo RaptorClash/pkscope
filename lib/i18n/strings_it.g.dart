@@ -2867,8 +2867,6 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_missing_badge => 'manca {count}';
 	@override String get scanner_route_complete_badge => 'Completo';
 	@override String get scanner_route_no_encounters => 'Nessun incontro trovato per le edizioni selezionate.';
-	@override String get scanner_route_games_filter => 'Edizioni';
-	@override String get scanner_route_all_games => 'Tutti';
 	@override String get scanner_route_toggle_setting => 'Tracker di percorsi in tempo reale';
 	@override String get scanner_route_toggle_setting_desc => 'Riconosce banner di percorsi e luoghi tramite OCR e mostra i Pokémon catturabili.';
 	@override String get scanner_route_zone_c_label => 'Zona C · Banner dei percorsi';
@@ -2878,9 +2876,7 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_zone_c_preset_top_center => 'In alto al centro';
 	@override String get scanner_route_zone_c_preset_top_banner => 'Striscia superiore';
 	@override String get scanner_route_zone_c_preset_custom => 'Area propria';
-	@override String get scanner_route_entered_log => '{route} inseriti · {count} mancanti';
 	@override String get scanner_route_mark_caught_tooltip => 'Segna come catturato';
-	@override String get scanner_route_caught_label => 'Catturato';
 	@override String get scanner_route_method_walk => 'Erba';
 	@override String get scanner_route_method_surf => 'Surfista';
 	@override String get scanner_route_method_old_rod => 'Amo';
@@ -5804,8 +5800,6 @@ extension on TranslationsIt {
 			'scanner_route_missing_badge' => 'manca {count}',
 			'scanner_route_complete_badge' => 'Completo',
 			'scanner_route_no_encounters' => 'Nessun incontro trovato per le edizioni selezionate.',
-			'scanner_route_games_filter' => 'Edizioni',
-			'scanner_route_all_games' => 'Tutti',
 			'scanner_route_toggle_setting' => 'Tracker di percorsi in tempo reale',
 			'scanner_route_toggle_setting_desc' => 'Riconosce banner di percorsi e luoghi tramite OCR e mostra i Pokémon catturabili.',
 			'scanner_route_zone_c_label' => 'Zona C · Banner dei percorsi',
@@ -5815,9 +5809,7 @@ extension on TranslationsIt {
 			'scanner_route_zone_c_preset_top_center' => 'In alto al centro',
 			'scanner_route_zone_c_preset_top_banner' => 'Striscia superiore',
 			'scanner_route_zone_c_preset_custom' => 'Area propria',
-			'scanner_route_entered_log' => '{route} inseriti · {count} mancanti',
 			'scanner_route_mark_caught_tooltip' => 'Segna come catturato',
-			'scanner_route_caught_label' => 'Catturato',
 			'scanner_route_method_walk' => 'Erba',
 			'scanner_route_method_surf' => 'Surfista',
 			'scanner_route_method_old_rod' => 'Amo',

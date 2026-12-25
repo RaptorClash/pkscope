@@ -2867,8 +2867,6 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_missing_badge => '{count} brakuje';
 	@override String get scanner_route_complete_badge => 'Kompletny';
 	@override String get scanner_route_no_encounters => 'Nie znaleziono spotkań dla wybranych edycji.';
-	@override String get scanner_route_games_filter => 'Wydania';
-	@override String get scanner_route_all_games => 'Wszystkie';
 	@override String get scanner_route_toggle_setting => 'Śledzenie tras na żywo';
 	@override String get scanner_route_toggle_setting_desc => 'Rozpoznaje banery tras i miejsc za pomocą OCR i pokazuje możliwe do złapania Pokémony.';
 	@override String get scanner_route_zone_c_label => 'Strefa C · Baner trasy';
@@ -2878,9 +2876,7 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_zone_c_preset_top_center => 'Na środku u góry';
 	@override String get scanner_route_zone_c_preset_top_banner => 'Górny pasek';
 	@override String get scanner_route_zone_c_preset_custom => 'Własny obszar';
-	@override String get scanner_route_entered_log => '{route} wejść · brak {count}';
 	@override String get scanner_route_mark_caught_tooltip => 'Oznacz jako przechwycone';
-	@override String get scanner_route_caught_label => 'Złapany';
 	@override String get scanner_route_method_walk => 'Trawa';
 	@override String get scanner_route_method_surf => 'Surfista';
 	@override String get scanner_route_method_old_rod => 'Rybka';
@@ -5804,8 +5800,6 @@ extension on TranslationsPl {
 			'scanner_route_missing_badge' => '{count} brakuje',
 			'scanner_route_complete_badge' => 'Kompletny',
 			'scanner_route_no_encounters' => 'Nie znaleziono spotkań dla wybranych edycji.',
-			'scanner_route_games_filter' => 'Wydania',
-			'scanner_route_all_games' => 'Wszystkie',
 			'scanner_route_toggle_setting' => 'Śledzenie tras na żywo',
 			'scanner_route_toggle_setting_desc' => 'Rozpoznaje banery tras i miejsc za pomocą OCR i pokazuje możliwe do złapania Pokémony.',
 			'scanner_route_zone_c_label' => 'Strefa C · Baner trasy',
@@ -5815,9 +5809,7 @@ extension on TranslationsPl {
 			'scanner_route_zone_c_preset_top_center' => 'Na środku u góry',
 			'scanner_route_zone_c_preset_top_banner' => 'Górny pasek',
 			'scanner_route_zone_c_preset_custom' => 'Własny obszar',
-			'scanner_route_entered_log' => '{route} wejść · brak {count}',
 			'scanner_route_mark_caught_tooltip' => 'Oznacz jako przechwycone',
-			'scanner_route_caught_label' => 'Złapany',
 			'scanner_route_method_walk' => 'Trawa',
 			'scanner_route_method_surf' => 'Surfista',
 			'scanner_route_method_old_rod' => 'Rybka',

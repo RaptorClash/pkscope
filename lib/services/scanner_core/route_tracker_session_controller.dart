@@ -36,6 +36,7 @@ class RouteTrackerSessionController {
   int _loadToken = 0;
   int _dexSyncToken = 0;
   String? _lastDexId;
+  bool _hasSyncedDex = false;
   bool _allowedLocationsSynced = false;
   List<String> _availableRegionGames = const [];
   Set<String> _allowedLocationKeys = const {};
@@ -117,8 +118,8 @@ class RouteTrackerSessionController {
       );
       coordinator.setLocationMatcher(_matcher);
 
-      _latestDex ??= activeDex;
-      if (_latestPokemonById.isEmpty) {
+      if (!_hasSyncedDex) {
+        _latestDex = activeDex;
         _latestPokemonById = pokemonById;
       }
       await syncTargetDex(
@@ -148,6 +149,7 @@ class RouteTrackerSessionController {
   }) async {
     _latestDex = activeDex;
     _latestPokemonById = pokemonById;
+    _hasSyncedDex = true;
 
     final dexId = activeDex?.id;
     final dexChanged = dexId != _lastDexId;
@@ -275,9 +277,8 @@ class RouteTrackerSessionController {
 
     final next = List<String>.from(current.selectedVersions);
     if (next.contains(version)) {
-      if (next.length > 1) {
-        next.remove(version);
-      }
+      if (next.length <= 1) return;
+      next.remove(version);
     } else {
       next.add(version);
     }
