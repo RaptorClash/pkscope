@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import '../../../services/mobile_scanner/camera_frame_pump.dart';
 import '../../../services/mobile_scanner/camera_image_converter.dart';
+import '../../../services/mobile_scanner/camera_still_capture_helper.dart';
 import '../../../services/mobile_scanner/mobile_camera_source.dart';
 import '../../../services/mobile_scanner/mobile_camera_tracker_service.dart';
 import '../../../services/scanner_core/media/image_frame_decoder.dart';
@@ -163,7 +164,7 @@ class MobileCameraHardwareController extends ChangeNotifier {
       captureStillBytes: () async {
         if (!nextCtrl.value.isInitialized) return null;
         final xfile = await nextCtrl.takePicture();
-        return await xfile.readAsBytes();
+        return readAndDeleteCapturedXFile(xfile);
       },
       decodeStillFrame: (bytes) => ImageFrameDecoder.decodeBytesToBgraFrame(
         bytes,

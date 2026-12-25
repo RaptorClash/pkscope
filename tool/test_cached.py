@@ -27,6 +27,17 @@ from urllib.parse import unquote
 CACHE_SCHEMA_VERSION = 1
 DEFAULT_CACHE_REL = Path(".dart_tool") / "pkscope_test_cache.json"
 TEST_TEMP_DIR_NAMES: tuple[str, ...] = ("pkscope_test_dbs", "pokevault_test_dbs")
+STALE_TEST_TEMP_PREFIXES: tuple[str, ...] = (
+    "shiny_hunt_sync_test_",
+    "pokevault_",
+    "pkscope_",
+    "pv_",
+    "shiny_lock_",
+    "cap_pikachu_test_",
+    "cosplay_starter_",
+    "ribbon_guide_widget_test_",
+)
+DEFAULT_STALE_PREFIX_MAX_AGE_SECONDS: float = 3600.0
 
 WORKSPACE_PACKAGES: dict[str, Path] = {
     "pkscope": Path("lib"),
@@ -837,8 +848,13 @@ def _package_dir_for_test(test_rel: str, repo_root: Path) -> Path:
     raise ValueError(f"Test {test_rel} does not belong to a known workspace package.")
 
 
-def cleanup_test_temp_dirs(temp_root: Path | None = None) -> int:
-    """Best-effort cleanup of test worker temp directories (skips locked/active dirs)."""
+def cleanup_test_temp_dirs(
+    temp_root: Path | None = None,
+    *,
+    stale_prefix_max_age_seconds: float = DEFAULT_STALE_PREFIX_MAX_AGE_SECONDS,
+    now: float | None = None,
+) -> int:
+    """Best-effort cleanup of test worker temp directories and stale orphaned test dirs."""
     base = (temp_root or Path(tempfile.gettempdir())).resolve()
     removed = 0
     for dir_name in TEST_TEMP_DIR_NAMES:
@@ -861,6 +877,37 @@ def cleanup_test_temp_dirs(temp_root: Path | None = None) -> int:
                 target.rmdir()
         except OSError:
             pass
+
+    reference_now = time.time() if now is None else now
+    try:
+        top_entries = list(base.iterdir())
+    except OSError:
+        return removed
+
+    for entry in top_entries:
+        if not entry.is_dir():
+            continue
+        name = entry.name
+        if name in TEST_TEMP_DIR_NAMES or not name.startswith(STALE_TEST_TEMP_PREFIXES):
+            continue
+        try:
+            newest_mtime = entry.stat().st_mtime
+            for child in entry.iterdir():
+                try:
+                    child_mtime = child.stat().st_mtime
+                    if child_mtime > newest_mtime:
+                        newest_mtime = child_mtime
+                except OSError:
+                    pass
+        except OSError:
+            continue
+        age = reference_now - newest_mtime
+        if age >= 0 and age >= stale_prefix_max_age_seconds:
+            try:
+                shutil.rmtree(entry)
+                removed += 1
+            except OSError:
+                pass
     return removed
 
 

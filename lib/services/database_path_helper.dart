@@ -139,6 +139,37 @@ class DatabasePathHelper {
     return deletedCount;
   }
 
+  /// Best-effort cleanup of the current process's `proc_<pid>` directory inside [baseDir].
+  ///
+  /// Also removes [baseDir] if it becomes empty. Returns `true` if the worker
+  /// directory existed and was removed.
+  static bool cleanupCurrentTestDirectory({
+    Directory? baseDir,
+    int? currentPid,
+  }) {
+    final targetBase = baseDir ??
+        Directory(p.join(Directory.systemTemp.path, 'pkscope_test_dbs'));
+    final activeDir = Directory(
+      p.join(targetBase.path, 'proc_${currentPid ?? pid}'),
+    );
+    var deleted = false;
+    try {
+      if (activeDir.existsSync()) {
+        activeDir.deleteSync(recursive: true);
+        deleted = true;
+      }
+    } catch (_) {
+      return false;
+    }
+    try {
+      if (targetBase.existsSync() &&
+          targetBase.listSync(followLinks: false).isEmpty) {
+        targetBase.deleteSync();
+      }
+    } catch (_) {}
+    return deleted;
+  }
+
   static bool get _isDesktop {
     if (overrideIsDesktop != null) return overrideIsDesktop!;
     if (kIsWeb) return false;

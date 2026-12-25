@@ -25,7 +25,8 @@ void main() {
     DatabasePathHelper.overrideIsDesktop = true;
   });
 
-  tearDown(() {
+  tearDown(() async {
+    await DatabaseService.instance.closeUserDatabase();
     DatabaseService.setUserDatabaseForTesting(null);
     DatabasePathHelper.resetOverrides();
     try {
@@ -85,6 +86,9 @@ void main() {
           },
         ),
       );
+      addTearDown(() async {
+        if (dbV11.isOpen) await dbV11.close();
+      });
       await dbV11.close();
 
       // 2. Open DB with version 10 (simulating downgrade to older app version)
@@ -95,6 +99,9 @@ void main() {
           onDowngrade: DatabaseService.downgradeUserDataTables,
         ),
       );
+      addTearDown(() async {
+        if (dbV10.isOpen) await dbV10.close();
+      });
 
       final rows = await dbV10.query('shiny_hunts', where: 'id = ?', whereArgs: ['hunt_test_1']);
       expect(rows.first['future_column'], equals('preserved_data'));
@@ -112,6 +119,9 @@ void main() {
           },
         ),
       );
+      addTearDown(() async {
+        if (dbReUpgraded.isOpen) await dbReUpgraded.close();
+      });
 
       final reRows = await dbReUpgraded.query('shiny_hunts', where: 'id = ?', whereArgs: ['hunt_test_1']);
       expect(reRows.first['future_column'], equals('preserved_data'));
@@ -132,6 +142,9 @@ void main() {
           },
         ),
       );
+      addTearDown(() async {
+        if (db.isOpen) await db.close();
+      });
       DatabaseService.setUserDatabaseForTesting(db);
 
       // Insert initial row with future column populated

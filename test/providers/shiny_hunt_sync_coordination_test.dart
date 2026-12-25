@@ -15,6 +15,7 @@ void main() {
   late Directory tempDir;
   late String dbPath;
   late Database db;
+  late Database appDb;
 
   setUpAll(() {
     sqfliteFfiInit();
@@ -39,7 +40,7 @@ void main() {
 
     final dbDir = Directory(p.join(tempDir.path, 'database'));
     if (!dbDir.existsSync()) dbDir.createSync(recursive: true);
-    final appDb = await databaseFactory.openDatabase(
+    appDb = await databaseFactory.openDatabase(
       p.join(dbDir.path, 'pokedex.sqlite'),
       options: OpenDatabaseOptions(
         version: 1,
@@ -58,7 +59,12 @@ void main() {
   });
 
   tearDown(() async {
-    await db.close();
+    if (db.isOpen) {
+      await db.close();
+    }
+    if (appDb.isOpen) {
+      await appDb.close();
+    }
     DatabaseService.setUserDatabaseForTesting(null);
     DatabaseService.setAppDatabaseForTesting(null);
     DatabasePathHelper.resetOverrides();

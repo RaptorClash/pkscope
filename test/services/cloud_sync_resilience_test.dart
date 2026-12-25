@@ -24,7 +24,8 @@ void main() {
     DatabasePathHelper.overrideIsDesktop = true;
   });
 
-  tearDown(() {
+  tearDown(() async {
+    await DatabaseService.instance.closeUserDatabase();
     DatabaseService.setUserDatabaseForTesting(null);
     DatabasePathHelper.resetOverrides();
     try {

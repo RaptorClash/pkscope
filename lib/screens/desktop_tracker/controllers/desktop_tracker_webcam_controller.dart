@@ -11,6 +11,7 @@ import '../../../services/desktop_tracker/windows_desktop_bridge.dart';
 import '../../../services/mobile_scanner/camera_frame_pump.dart';
 import '../../../services/mobile_scanner/camera_image_converter.dart';
 import '../../../services/mobile_scanner/camera_scan_region.dart';
+import '../../../services/mobile_scanner/camera_still_capture_helper.dart';
 import '../../../services/mobile_scanner/mobile_camera_source.dart';
 import '../../../services/scanner_core/media/image_frame_decoder.dart';
 import '../../../services/scanner_core/models/scanner_settings.dart';
@@ -211,7 +212,7 @@ class DesktopTrackerWebcamController extends ChangeNotifier {
         captureStillBytes: () async {
           if (!controller.value.isInitialized) return null;
           final xfile = await controller.takePicture();
-          return xfile.readAsBytes();
+          return readAndDeleteCapturedXFile(xfile);
         },
         decodeStillFrame: (bytes) =>
             ImageFrameDecoder.decodeBytesToBgraFrame(bytes),
