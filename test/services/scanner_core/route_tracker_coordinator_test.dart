@@ -526,5 +526,50 @@ void main() {
       controller.dispose();
       await coordinator.dispose();
     });
+
+    test('syncTargetDex called while initialize is still loading still syncs allowed locations afterwards', () async {
+      final locationsCompleter = Completer<Map<String, Map<String, String>>>();
+      int allowedLoaderCalls = 0;
+      final coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.fromPokemonData(const []),
+        settings: ScannerSettings.defaults().copyWith(routeTrackerEnabled: true),
+      );
+      final controller = RouteTrackerSessionController(
+        coordinator: coordinator,
+        onStateChanged: () {},
+        locationNamesLoader: () => locationsCompleter.future,
+        encounterLoader: (_, {versions}) async => const [],
+        locationsForVersionsLoader: (versions) async {
+          allowedLoaderCalls++;
+          if (versions.contains('red')) {
+            return {'Kanto Route 1'};
+          }
+          return {'Unova Route 1'};
+        },
+      );
+
+      final kantoDex =
+          UserDex.fallback('d_kanto').copyWith(title: 'Kanto', region: 'Kanto');
+
+      final initFuture =
+          controller.initialize(activeDex: kantoDex, pokemonById: const {});
+      // Simulate DexProvider firing before locationNamesLoader completes
+      await controller.syncTargetDex(activeDex: kantoDex, pokemonById: const {});
+      expect(allowedLoaderCalls, 0);
+
+      locationsCompleter.complete({
+        'Unova Route 1': {'en': 'Route 1', 'de': 'Route 1'},
+        'Kanto Route 1': {'en': 'Route 1', 'de': 'Route 1'},
+      });
+      await initFuture;
+
+      expect(allowedLoaderCalls, greaterThanOrEqualTo(1));
+      final matched = coordinator.processRouteText('Route 1');
+      expect(matched?.canonicalLocation, 'Kanto Route 1');
+
+      controller.dispose();
+      await coordinator.dispose();
+    });
   });
 }

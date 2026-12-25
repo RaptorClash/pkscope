@@ -1258,6 +1258,19 @@ class MobileZonesCameraTab extends StatelessWidget {
                 ),
               ),
               SwitchListTile(
+                key: const Key('switch_mobile_route_tracker'),
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  t.scanner_route_toggle_setting,
+                  style: const TextStyle(fontSize: 12),
+                ),
+                value: settings.routeTrackerEnabled,
+                onChanged: (val) => onSettingsChanged(
+                  settings.copyWith(routeTrackerEnabled: val),
+                ),
+              ),
+              SwitchListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 title: Text(

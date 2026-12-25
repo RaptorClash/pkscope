@@ -273,5 +273,76 @@ void main() {
       expect(fuzzy.matchedLanguage, 'de');
       expect(fuzzy.displayName, 'Vertania-Wald');
     });
+
+    test('ADVERSARIAL: preserves internal zeros in 3-digit routes while stripping leading zeros', () {
+      final threeDigitMatcher = LocationFuzzyMatcher.fromLanguageMap({
+        'Route 1': {
+          'en': 'Route 1',
+          'de': 'Route 1',
+          'ja': '1ばんどうろ',
+        },
+        'Route 10': {
+          'en': 'Route 10',
+          'de': 'Route 10',
+          'ja': '10ばんどうろ',
+        },
+        'Route 11': {
+          'en': 'Route 11',
+          'de': 'Route 11',
+          'ja': '11ばんどうろ',
+        },
+        'Route 21': {
+          'en': 'Route 21',
+          'de': 'Route 21',
+          'ja': '21ばんどうろ',
+        },
+        'Route 100': {
+          'en': 'Route 100',
+          'de': 'Route 100',
+        },
+        'Hoenn Route 101': {
+          'en': 'Route 101',
+          'de': 'Route 101',
+          'ja': '101ばんどうろ',
+        },
+        'Sinnoh Route 201': {
+          'en': 'Route 201',
+          'de': 'Route 201',
+          'ja': '201ばんどうろ',
+        },
+      });
+
+      // Internal zeros must NOT be stripped
+      expect(
+        threeDigitMatcher.match('Route 100')?.canonicalLocation,
+        'Route 100',
+      );
+      expect(
+        threeDigitMatcher.match('Route 101')?.canonicalLocation,
+        'Hoenn Route 101',
+      );
+      expect(
+        threeDigitMatcher.match('Route 201')?.canonicalLocation,
+        'Sinnoh Route 201',
+      );
+      expect(
+        threeDigitMatcher.match('101ばんどうろ')?.canonicalLocation,
+        'Hoenn Route 101',
+      );
+      expect(
+        threeDigitMatcher.match('201ばんどうろ')?.canonicalLocation,
+        'Sinnoh Route 201',
+      );
+
+      // Leading zeros must still normalize
+      expect(
+        threeDigitMatcher.match('Route 01')?.canonicalLocation,
+        'Route 1',
+      );
+      expect(
+        threeDigitMatcher.match('01ばんどうろ')?.canonicalLocation,
+        'Route 1',
+      );
+    });
   });
 }

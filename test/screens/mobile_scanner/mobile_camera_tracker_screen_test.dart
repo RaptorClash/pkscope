@@ -1293,5 +1293,75 @@ void main() {
       );
       expect(find.text('Aktuelle Route'), findsNothing);
     });
+
+    testWidgets('MobileZonesCameraTab toggles routeTrackerEnabled via switch_mobile_route_tracker', (tester) async {
+      addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.de));
+      LocaleSettings.setLocaleSync(AppLocale.de);
+
+      ScannerSettings currentSettings = ScannerSettings.defaults();
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: Scaffold(
+              body: StatefulBuilder(
+                builder: (context, setState) {
+                  return MobileZonesCameraTab(
+                    scanMode: MobileCameraScanMode.autoFull,
+                    autoPreset: ScanRegionPreset.fullWindow,
+                    regions: const [],
+                    activeBrushTarget: CameraBrushTarget.zoneA(),
+                    multiSlotIds: const [],
+                    isEditingRegions: false,
+                    settings: currentSettings,
+                    ocrLanguageCode: 'auto',
+                    alertSettings: const TrackerAlertSettings(),
+                    onScanModeChanged: (_) {},
+                    onAutoPresetChanged: (_) {},
+                    onSelectBrushTarget: (_) {},
+                    onEditingChanged: (_) {},
+                    onAddMultiSlot: () {},
+                    onRemoveMultiSlot: (_) {},
+                    onToggleMultiSlotEnabled: (_) {},
+                    onClearRegions: () {},
+                    onDeleteRegion: (_) {},
+                    onToggleRegionEnabled: (_) {},
+                    onToggleTorch: () {},
+                    onZoomChanged: (_) {},
+                    onSelectCameraIndex: (_) {},
+                    onSwitchCamera: () {},
+                    onImportPhoto: () {},
+                    onSettingsChanged: (next) =>
+                        setState(() => currentSettings = next),
+                    onOcrLanguageChanged: (_) {},
+                    onAlertSettingsChanged: (_) {},
+                    onOpenCustomPatterns: () {},
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final toggle = find.byKey(const Key('switch_mobile_route_tracker'));
+      await tester.scrollUntilVisible(
+        toggle,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
+      expect(toggle, findsOneWidget);
+      expect(currentSettings.routeTrackerEnabled, isTrue);
+
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(currentSettings.routeTrackerEnabled, isFalse);
+
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(currentSettings.routeTrackerEnabled, isTrue);
+    });
   });
 }

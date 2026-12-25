@@ -128,9 +128,9 @@ class LocationFuzzyMatcher {
       RegExp(r'\b0+(\d+)\b'),
       (m) => m.group(1)!,
     );
-    // Also handle CJK numbers with leading zeros
+    // Also handle CJK numbers with leading zeros (never strip internal zeros like 101/201/100)
     s = s.replaceAllMapped(
-      RegExp(r'0+(\d+)'),
+      RegExp(r'(?<!\d)0+(\d+)'),
       (m) => m.group(1)!,
     );
     return s;

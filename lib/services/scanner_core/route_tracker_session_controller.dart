@@ -36,6 +36,7 @@ class RouteTrackerSessionController {
   int _loadToken = 0;
   int _dexSyncToken = 0;
   String? _lastDexId;
+  bool _allowedLocationsSynced = false;
   List<String> _availableRegionGames = const [];
   Set<String> _allowedLocationKeys = const {};
 
@@ -116,13 +117,20 @@ class RouteTrackerSessionController {
       );
       coordinator.setLocationMatcher(_matcher);
 
-      await syncTargetDex(activeDex: activeDex, pokemonById: pokemonById);
+      _latestDex ??= activeDex;
+      if (_latestPokemonById.isEmpty) {
+        _latestPokemonById = pokemonById;
+      }
+      await syncTargetDex(
+        activeDex: _latestDex,
+        pokemonById: _latestPokemonById,
+      );
       final existing = coordinator.currentRoute;
       if (existing != null) {
         await _loadForMatch(
           existing,
-          activeDex: activeDex,
-          pokemonById: pokemonById,
+          activeDex: _latestDex,
+          pokemonById: _latestPokemonById,
         );
       }
     } catch (_) {
@@ -143,13 +151,16 @@ class RouteTrackerSessionController {
 
     final dexId = activeDex?.id;
     final dexChanged = dexId != _lastDexId;
+    final service = _encounterService;
+    final needsAllowedSync =
+        dexChanged || (service != null && !_allowedLocationsSynced);
     _lastDexId = dexId;
 
-    if (dexChanged) {
+    if (needsAllowedSync) {
       final syncToken = ++_dexSyncToken;
+      _allowedLocationsSynced = false;
       final region = activeDex?.region ?? '';
       _availableRegionGames = RegionGameHelper.getGamesForRegion(region);
-      final service = _encounterService;
       if (service != null && _availableRegionGames.isNotEmpty) {
         try {
           final allowed = await service.getAllowedLocationsForVersions(
@@ -157,22 +168,28 @@ class RouteTrackerSessionController {
           );
           if (_disposed || syncToken != _dexSyncToken) return;
           _allowedLocationKeys = allowed;
+          _allowedLocationsSynced = true;
           coordinator.setAllowedRouteLocations(
             _allowedLocationKeys.isEmpty ? null : _allowedLocationKeys,
           );
         } catch (_) {
           if (_disposed || syncToken != _dexSyncToken) return;
           _allowedLocationKeys = const {};
+          _allowedLocationsSynced = false;
         }
+      } else if (service != null) {
+        _allowedLocationKeys = const {};
+        _allowedLocationsSynced = true;
+        coordinator.setAllowedRouteLocations(null);
       } else {
         _allowedLocationKeys = const {};
+        _allowedLocationsSynced = false;
         coordinator.setAllowedRouteLocations(null);
       }
     }
 
     // Refresh route encounters/versions when Target Dex changes, or just caught status otherwise
     final current = _activeRoute;
-    final service = _encounterService;
     if (current != null && service != null && !_disposed) {
       if (dexChanged) {
         await _loadForMatch(
