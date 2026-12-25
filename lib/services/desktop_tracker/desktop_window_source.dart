@@ -1544,6 +1544,7 @@ class DesktopWindowSource
               windowWidth: primaryWindow.width,
               windowHeight: primaryWindow.height,
             );
+      if (!isCustom && crop == null) return false;
       final targetWindow =
           isCustom ? DesktopWindowInfo.primaryScreen() : primaryWindow;
 

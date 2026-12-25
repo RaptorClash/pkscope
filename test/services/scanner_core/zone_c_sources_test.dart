@@ -261,6 +261,40 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(ocr.ocrCallCount, 1);
     });
+
+    test('customRegion without routeScreenRegion does not capture uncropped window or emit', () async {
+      final capture = _StubCaptureDriver();
+      final ocr = _StubOcrDriver()..nextLines = ['Route 201'];
+      final source = DesktopWindowSource(
+        captureDriver: capture,
+        ocrDriver: ocr,
+      );
+      addTearDown(source.dispose);
+
+      source.setSelectedWindow(
+        const DesktopWindowInfo(
+          id: 1,
+          hwnd: 1,
+          title: 'Emulator',
+          processName: 'emu',
+          width: 800,
+          height: 600,
+        ),
+      );
+      source.setRouteZonePreset(RouteZonePreset.customRegion);
+      expect(source.routeScreenRegion, isNull);
+
+      final routeEvents = <String>[];
+      source.routeTextStream.listen(routeEvents.add);
+
+      await source.triggerSingleScan();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      // Only Zone A (with its non-null default crop) should capture; Zone C must skip.
+      expect(capture.captureCount, 1);
+      expect(capture.captureCrops.where((c) => c == null), isEmpty);
+      expect(routeEvents, isEmpty);
+    });
   });
 }
 
