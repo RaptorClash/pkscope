@@ -1232,5 +1232,66 @@ void main() {
         expect(find.text('1/2 forms in Dex'), findsOneWidget);
       },
     );
+
+    testWidgets('restores persisted routeTrackerEnabled and routeSelectedGamesByDex in _loadPersistedState', (tester) async {
+      addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.de));
+      LocaleSettings.setLocaleSync(AppLocale.de);
+
+      SharedPreferences.setMockInitialValues({
+        'pokevault_scanner_settings_v1': jsonEncode(
+          ScannerSettings.defaults()
+              .copyWith(
+                routeTrackerEnabled: false,
+                routeSelectedGamesByDex: {
+                  testDex.id: const ['red', 'blue'],
+                },
+              )
+              .toMap(),
+        ),
+      });
+
+      final reactiveDexProvider = _ReactiveMockDexProvider();
+      when(() => reactiveDexProvider.userDexes).thenReturn([testDex]);
+      when(() => reactiveDexProvider.allPokemon).thenReturn(const []);
+      when(() => reactiveDexProvider.getPokemonListForDex(any()))
+          .thenReturn(const []);
+      when(() => reactiveDexProvider.allAvailableDexes).thenReturn({
+        'kanto': [1, 4, 25],
+      });
+      when(() => reactiveDexProvider.saveUserDexAndSync(any()))
+          .thenAnswer((_) async {});
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<DexProvider>.value(
+              value: reactiveDexProvider,
+            ),
+            ChangeNotifierProvider<SettingsProvider>.value(
+              value: mockSettingsProvider,
+            ),
+          ],
+          child: TranslationProvider(
+            child: MaterialApp(
+              home: MobileCameraTrackerScreen(
+                coordinator: coordinator,
+                cameraSource: cameraSource,
+                initialDexId: testDex.id,
+                disableHardwareCamera: true,
+                initialSplitView: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(coordinator.settings.routeTrackerEnabled, isFalse);
+      expect(
+        coordinator.settings.routeSelectedGamesByDex[testDex.id],
+        ['red', 'blue'],
+      );
+      expect(find.text('Aktuelle Route'), findsNothing);
+    });
   });
 }

@@ -209,7 +209,7 @@ class LocationFuzzyMatcher {
               canonicalLocation: chosen.canonicalKey,
               displayName: resolveDisplayName(
                 chosen.canonicalKey,
-                languageCode: activeLanguage ?? chosen.langCode,
+                languageCode: normLang ?? chosen.langCode,
               ),
               matchedLanguage: chosen.langCode,
               confidence: 1.0,
@@ -259,7 +259,7 @@ class LocationFuzzyMatcher {
             canonicalLocation: entry.canonicalKey,
             displayName: resolveDisplayName(
               entry.canonicalKey,
-              languageCode: activeLanguage ?? entry.langCode,
+              languageCode: normLang ?? entry.langCode,
             ),
             matchedLanguage: entry.langCode,
             confidence: similarity,

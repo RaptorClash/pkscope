@@ -1001,7 +1001,7 @@ class DesktopWindowSource
             forceOcr: cycleForceOcr,
             requireRunning: requireRunning,
           );
-          await _pollZoneCRoute(
+          final zoneCCaptured = await _pollZoneCRoute(
             window,
             forceOcr: cycleForceOcr,
             requireRunning: requireRunning,
@@ -1016,6 +1016,7 @@ class DesktopWindowSource
               multiRes.selfWindowOverlaps;
           anyNativeCaptureSucceeded = anyNativeCaptureSucceeded ||
               zoneBRes.anyCaptured ||
+              zoneCCaptured ||
               multiRes.anyCaptured;
           selfWindowOverlapNotifier.value =
               cycleSelfWindowOverlaps && !_maskSelfWindow;
@@ -1147,7 +1148,7 @@ class DesktopWindowSource
         requireRunning: requireRunning,
       );
       // Zone C: Optional route/city banner capture
-      await _pollZoneCRoute(
+      final zoneCCaptured = await _pollZoneCRoute(
         window,
         forceOcr: cycleForceOcr,
         requireRunning: requireRunning,
@@ -1165,7 +1166,7 @@ class DesktopWindowSource
         selfWindowOverlapNotifier.value =
             cycleSelfWindowOverlaps && !_maskSelfWindow;
         if (_cacheGeneration == cycleGen &&
-            (zoneBRes.anyCaptured || multiRes.anyCaptured)) {
+            (zoneBRes.anyCaptured || zoneCCaptured || multiRes.anyCaptured)) {
           _forceNextNativeOcr = false;
         }
       } else if (_cacheGeneration == cycleGen) {
@@ -1521,7 +1522,7 @@ class DesktopWindowSource
     return (anyCaptured: anyCaptured, selfWindowOverlaps: selfOverlaps);
   }
 
-  Future<void> _pollZoneCRoute(
+  Future<bool> _pollZoneCRoute(
     DesktopWindowInfo primaryWindow, {
     bool forceOcr = false,
     bool requireRunning = false,
@@ -1529,7 +1530,7 @@ class DesktopWindowSource
     if (_shouldAbortScan(requireRunning) ||
         (_routeZonePreset == RouteZonePreset.disabled &&
             _routeScreenRegion == null)) {
-      return;
+      return false;
     }
 
     try {
@@ -1551,10 +1552,10 @@ class DesktopWindowSource
         cropRegion: crop,
         screenRegion: region,
       );
-      if (routeFrame == null) return;
+      if (routeFrame == null) return false;
 
       final fp = computeFrameFingerprint(routeFrame);
-      if (!forceOcr && _lastZoneCFingerprint == fp) return;
+      if (!forceOcr && _lastZoneCFingerprint == fp) return true;
       _lastZoneCFingerprint = fp;
 
       final lines = await ocrDriver.recognizeText(routeFrame);
@@ -1565,8 +1566,10 @@ class DesktopWindowSource
       if (joined.isNotEmpty && !_routeTextController.isClosed) {
         _routeTextController.add(joined);
       }
+      return true;
     } catch (_) {
       // Non-fatal: Zone C polling must never interrupt Zone A/B tracking
+      return false;
     }
   }
 

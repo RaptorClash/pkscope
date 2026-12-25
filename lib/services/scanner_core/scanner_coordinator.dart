@@ -211,7 +211,7 @@ class ScannerCoordinator {
 
     final match = locMatcher.match(
       rawText,
-      activeLanguage: _effectiveOcrLanguage,
+      activeLanguage: _resolvedOcrLanguage,
       allowedCanonicalKeys: _allowedRouteLocations,
       passiveMode: passiveMode,
     );
@@ -479,14 +479,18 @@ class ScannerCoordinator {
     }
   }
 
+  String? get _resolvedOcrLanguage {
+    final configured = _settings.ocrLanguage;
+    return (configured != 'auto' && configured.isNotEmpty)
+        ? configured
+        : _effectiveOcrLanguage;
+  }
+
   /// Sets the app/Dex fallback game language and updates [matcher]'s active language filter.
   /// If `settings.ocrLanguage` is an explicit override (not `'auto'`), that override wins.
   void setEffectiveOcrLanguage(String? languageCode) {
     _effectiveOcrLanguage = languageCode;
-    final configured = _settings.ocrLanguage;
-    final targetLang =
-        (configured != 'auto' && configured.isNotEmpty) ? configured : languageCode;
-    matcher.setActiveLanguage(targetLang);
+    matcher.setActiveLanguage(_resolvedOcrLanguage);
   }
 
   /// Sets the target-Dex Pokémon ID whitelist. When `settings.dexFilterMode` is

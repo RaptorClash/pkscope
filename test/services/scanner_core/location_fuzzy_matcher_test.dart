@@ -253,5 +253,25 @@ void main() {
 
       expect(matcher.searchLocations('').length, greaterThanOrEqualTo(5));
     });
+
+    test('activeLanguage auto resolves displayName to matched language instead of English fallback', () {
+      final exact = matcher.match(
+        'Vertania-Wald',
+        activeLanguage: 'auto',
+      );
+      expect(exact, isNotNull);
+      expect(exact!.canonicalLocation, 'Viridian Forest');
+      expect(exact.matchedLanguage, 'de');
+      expect(exact.displayName, 'Vertania-Wald');
+
+      final fuzzy = matcher.match(
+        'Vertania-WaId',
+        activeLanguage: 'auto',
+      );
+      expect(fuzzy, isNotNull);
+      expect(fuzzy!.canonicalLocation, 'Viridian Forest');
+      expect(fuzzy.matchedLanguage, 'de');
+      expect(fuzzy.displayName, 'Vertania-Wald');
+    });
   });
 }

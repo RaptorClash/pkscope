@@ -7,6 +7,7 @@ import 'package:pkscope/services/desktop_tracker/desktop_ocr_driver.dart';
 import 'package:pkscope/services/desktop_tracker/desktop_window_source.dart';
 import 'package:pkscope/services/desktop_tracker/screen_region.dart';
 import 'package:pkscope/services/desktop_tracker/window_detector.dart';
+import 'package:pkscope/services/desktop_tracker/windows_desktop_bridge.dart';
 import 'package:pkscope/services/mobile_scanner/camera_scan_region.dart';
 import 'package:pkscope/services/mobile_scanner/mobile_camera_source.dart';
 import 'package:pkscope/services/scanner_core/models/scanner_settings.dart';
@@ -233,5 +234,49 @@ void main() {
       expect(tl!.left, lessThan(tc!.left));
       expect(tb!.width, greaterThan(tl.width));
     });
+
+    test('solo Zone C clears _forceNextNativeOcr after first capture when nativeBridge is attached', () async {
+      final capture = _StubCaptureDriver();
+      final ocr = _StubOcrDriver()..nextLines = ['Route 201'];
+      final bridge = _NoopNativeBridge();
+      final source = DesktopWindowSource(
+        captureDriver: capture,
+        ocrDriver: ocr,
+        nativeBridge: bridge,
+      );
+      addTearDown(source.dispose);
+
+      source.setRouteScreenRegion(
+        ScreenRegion(x: 0, y: 0, width: 200, height: 60),
+      );
+      // Triggers _invalidateNativeScanCache() -> _forceNextNativeOcr = true
+      source.setOcrLanguageTag('de');
+
+      await source.triggerSingleScan();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(ocr.ocrCallCount, 1);
+
+      // Identical frame on second scan must skip OCR via fingerprint cache
+      await source.triggerSingleScan();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(ocr.ocrCallCount, 1);
+    });
   });
+}
+
+class _NoopNativeBridge implements DesktopPlatformBridge {
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    switch (invocation.memberName) {
+      case #clearNativeScanCache:
+      case #hideFloatingHud:
+      case #setOverlayBorders:
+      case #setScanRegionBorder:
+        return Future<void>.value();
+      case #captureAndAnalyze:
+        return Future<NativeCaptureAnalyzeResult?>.value(null);
+      default:
+        return super.noSuchMethod(invocation);
+    }
+  }
 }

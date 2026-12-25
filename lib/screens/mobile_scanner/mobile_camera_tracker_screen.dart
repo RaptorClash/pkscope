@@ -458,6 +458,8 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
         ignoredPokemonIds: savedSettings.ignoredPokemonIds,
         enableVisualFormDetection: savedSettings.enableVisualFormDetection,
         dexFilterMode: savedSettings.dexFilterMode,
+        routeTrackerEnabled: savedSettings.routeTrackerEnabled,
+        routeSelectedGamesByDex: savedSettings.routeSelectedGamesByDex,
       );
       widget.coordinator.updateSettings(merged);
       _cameraSource.setPollInterval(
@@ -1632,7 +1634,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
                                       );
                                       widget.coordinator
                                           .updateSettings(nextSettings);
-                                      await ScannerPersistenceService()
+                                      await _persistenceService
                                           .saveScannerSettings(nextSettings);
                                     },
                                   ),

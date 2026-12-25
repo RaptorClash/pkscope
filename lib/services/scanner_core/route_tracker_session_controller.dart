@@ -34,6 +34,7 @@ class RouteTrackerSessionController {
   bool _initialized = false;
   bool _disposed = false;
   int _loadToken = 0;
+  int _dexSyncToken = 0;
   String? _lastDexId;
   List<String> _availableRegionGames = const [];
   Set<String> _allowedLocationKeys = const {};
@@ -145,18 +146,22 @@ class RouteTrackerSessionController {
     _lastDexId = dexId;
 
     if (dexChanged) {
+      final syncToken = ++_dexSyncToken;
       final region = activeDex?.region ?? '';
       _availableRegionGames = RegionGameHelper.getGamesForRegion(region);
       final service = _encounterService;
       if (service != null && _availableRegionGames.isNotEmpty) {
         try {
-          _allowedLocationKeys = await service.getAllowedLocationsForVersions(
+          final allowed = await service.getAllowedLocationsForVersions(
             _availableRegionGames,
           );
+          if (_disposed || syncToken != _dexSyncToken) return;
+          _allowedLocationKeys = allowed;
           coordinator.setAllowedRouteLocations(
             _allowedLocationKeys.isEmpty ? null : _allowedLocationKeys,
           );
         } catch (_) {
+          if (_disposed || syncToken != _dexSyncToken) return;
           _allowedLocationKeys = const {};
         }
       } else {
@@ -165,16 +170,31 @@ class RouteTrackerSessionController {
       }
     }
 
-    // Refresh caught/missing status live if a route is currently active
+    // Refresh route encounters/versions when Target Dex changes, or just caught status otherwise
     final current = _activeRoute;
     final service = _encounterService;
     if (current != null && service != null && !_disposed) {
-      _activeRoute = service.recomputeDexStatus(
-        current,
-        activeDex,
-        pokemonById,
-      );
-      onStateChanged();
+      if (dexChanged) {
+        await _loadForMatch(
+          RouteMatchResult(
+            canonicalLocation: current.canonicalLocation,
+            displayName: current.displayName,
+            matchedLanguage: LocaleSettings.currentLocale.languageCode,
+            confidence: 1.0,
+            rawText: current.displayName,
+            isManualOverride: current.isManualOverride,
+          ),
+          activeDex: activeDex,
+          pokemonById: pokemonById,
+        );
+      } else {
+        _activeRoute = service.recomputeDexStatus(
+          current,
+          activeDex,
+          pokemonById,
+        );
+        onStateChanged();
+      }
     }
   }
 

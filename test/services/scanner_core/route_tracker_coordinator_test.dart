@@ -161,6 +161,28 @@ void main() {
       coordinator.clearCurrentRoute();
       expect(coordinator.currentRoute, isNull);
     });
+
+    test('respects explicit settings.ocrLanguage override over effectiveOcrLanguage in route matching', () async {
+      final frLocMatcher = LocationFuzzyMatcher.fromLanguageMap({
+        'Viridian Forest': {
+          'en': 'Viridian Forest',
+          'de': 'Vertania-Wald',
+          'fr': 'Foret de Jade',
+        },
+      });
+      coordinator.setLocationMatcher(frLocMatcher);
+      coordinator.setEffectiveOcrLanguage('de');
+      coordinator.updateSettings(
+        coordinator.settings.copyWith(ocrLanguage: 'fr'),
+      );
+
+      // 1-char OCR typo of French location name should match when ocrLanguage='fr' overrides 'de'
+      final match = coordinator.processRouteText('Foret de Jabe');
+      expect(match, isNotNull);
+      expect(match!.canonicalLocation, 'Viridian Forest');
+      expect(match.matchedLanguage, 'fr');
+      expect(match.displayName, 'Foret de Jade');
+    });
   });
 
   group('RouteEncounterService', () {
@@ -391,6 +413,115 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(controller.activeRoute, isNull);
       expect(controller.isLoadingRoute, isFalse);
+
+      controller.dispose();
+      await coordinator.dispose();
+    });
+
+    test('syncTargetDex reloads active route versions, selectedGames, and encounters when dex changes', () async {
+      final coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.fromPokemonData(const []),
+        settings: ScannerSettings.defaults().copyWith(
+          routeTrackerEnabled: true,
+          routeSelectedGamesByDex: const {
+            'd_johto': ['crystal'],
+          },
+        ),
+      );
+      final controller = RouteTrackerSessionController(
+        coordinator: coordinator,
+        onStateChanged: () {},
+        locationNamesLoader: () async => {
+          'Route 1': {'en': 'Route 1', 'de': 'Route 1'},
+        },
+        encounterLoader: (loc, {versions}) async {
+          final rows = <Map<String, dynamic>>[
+            {'pokemon_id': 16, 'version': 'red', 'method': 'walk'},
+            {'pokemon_id': 161, 'version': 'crystal', 'method': 'walk'},
+          ];
+          if (versions == null || versions.isEmpty) return rows;
+          return rows.where((r) => versions.contains(r['version'])).toList();
+        },
+        locationsForVersionsLoader: (_) async => {'Route 1'},
+      );
+
+      final kantoDex =
+          UserDex.fallback('d_kanto').copyWith(title: 'Kanto', region: 'Kanto');
+      final johtoDex =
+          UserDex.fallback('d_johto').copyWith(title: 'Johto', region: 'Johto');
+
+      await controller.initialize(activeDex: kantoDex, pokemonById: const {});
+      controller.selectManualRoute(
+        const RouteMatchResult(
+          canonicalLocation: 'Route 1',
+          displayName: 'Route 1',
+          matchedLanguage: 'en',
+          confidence: 1.0,
+          rawText: 'Route 1',
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(controller.activeRoute?.availableVersions, contains('red'));
+      expect(controller.activeRoute?.encounters.map((e) => e.pokemonId), [16]);
+
+      await controller.syncTargetDex(activeDex: johtoDex, pokemonById: const {});
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(controller.activeRoute?.availableVersions, contains('crystal'));
+      expect(controller.activeRoute?.availableVersions, isNot(contains('red')));
+      expect(controller.activeRoute?.selectedVersions, ['crystal']);
+      expect(controller.activeRoute?.encounters.map((e) => e.pokemonId), [161]);
+
+      controller.dispose();
+      await coordinator.dispose();
+    });
+
+    test('syncTargetDex ignores stale out-of-order allowed-locations response', () async {
+      final kantoCompleter = Completer<Set<String>>();
+      final johtoCompleter = Completer<Set<String>>();
+      final coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.fromPokemonData(const []),
+        settings: ScannerSettings.defaults().copyWith(routeTrackerEnabled: true),
+      );
+      final controller = RouteTrackerSessionController(
+        coordinator: coordinator,
+        onStateChanged: () {},
+        locationNamesLoader: () async => {
+          'Kanto Only': {'en': 'Kanto Only', 'de': 'Kanto Only'},
+          'Johto Only': {'en': 'Johto Only', 'de': 'Johto Only'},
+        },
+        encounterLoader: (_, {versions}) async => const [],
+        locationsForVersionsLoader: (versions) {
+          if (versions.contains('red')) return kantoCompleter.future;
+          return johtoCompleter.future;
+        },
+      );
+
+      final kantoDex =
+          UserDex.fallback('d_kanto').copyWith(title: 'Kanto', region: 'Kanto');
+      final johtoDex =
+          UserDex.fallback('d_johto').copyWith(title: 'Johto', region: 'Johto');
+
+      await controller.initialize(activeDex: null, pokemonById: const {});
+      final f1 = controller.syncTargetDex(activeDex: kantoDex, pokemonById: const {});
+      final f2 = controller.syncTargetDex(activeDex: johtoDex, pokemonById: const {});
+
+      // Newer Johto finishes first
+      johtoCompleter.complete({'Johto Only'});
+      await f2;
+      expect(
+        controller.searchLocations('Only').map((e) => e.canonicalLocation),
+        ['Johto Only'],
+      );
+
+      // Stale Kanto finishes later -> must NOT overwrite Johto's allowed locations
+      kantoCompleter.complete({'Kanto Only'});
+      await f1;
+      expect(
+        controller.searchLocations('Only').map((e) => e.canonicalLocation),
+        ['Johto Only'],
+      );
 
       controller.dispose();
       await coordinator.dispose();
