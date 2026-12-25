@@ -26,6 +26,7 @@ from urllib.parse import unquote
 
 CACHE_SCHEMA_VERSION = 1
 DEFAULT_CACHE_REL = Path(".dart_tool") / "pkscope_test_cache.json"
+TEST_TEMP_DIR_NAMES: tuple[str, ...] = ("pkscope_test_dbs", "pokevault_test_dbs")
 
 WORKSPACE_PACKAGES: dict[str, Path] = {
     "pkscope": Path("lib"),
@@ -836,12 +837,40 @@ def _package_dir_for_test(test_rel: str, repo_root: Path) -> Path:
     raise ValueError(f"Test {test_rel} does not belong to a known workspace package.")
 
 
+def cleanup_test_temp_dirs(temp_root: Path | None = None) -> int:
+    """Best-effort cleanup of test worker temp directories (skips locked/active dirs)."""
+    base = (temp_root or Path(tempfile.gettempdir())).resolve()
+    removed = 0
+    for dir_name in TEST_TEMP_DIR_NAMES:
+        target = base / dir_name
+        if not target.is_dir():
+            continue
+        try:
+            children = list(target.iterdir())
+        except OSError:
+            continue
+        for child in children:
+            if child.is_dir() and child.name.startswith("proc_"):
+                try:
+                    shutil.rmtree(child)
+                    removed += 1
+                except OSError:
+                    pass
+        try:
+            if not any(target.iterdir()):
+                target.rmdir()
+        except OSError:
+            pass
+    return removed
+
+
 def main(
     argv: list[str] | None = None,
     repo_root: Path | None = None,
     runner_fn: Callable[
         [str, list[str], Path, Path | None, list[str], Path | None], int
     ] | None = None,
+    cleanup_fn: Callable[[], int] | None = None,
     toolchain_versions: dict[str, str] | None = None,
     env: Mapping[str, str] | None = None,
 ) -> int:
@@ -904,6 +933,11 @@ def main(
     root = (repo_root or Path(__file__).resolve().parent.parent).resolve()
     cache_path = root / DEFAULT_CACHE_REL
     run_fn = runner_fn or _default_subprocess_runner
+    active_cleanup_fn = (
+        cleanup_fn
+        if cleanup_fn is not None
+        else (cleanup_test_temp_dirs if runner_fn is None else None)
+    )
 
     if args.clear_cache:
         if cache_path.is_file():
@@ -1020,6 +1054,7 @@ def main(
         extra_dart_args.extend(["--name", args.name])
 
     overall_exit = 0
+    ran_dart_or_flutter = False
 
     def _record_result(suite: str, rel: str, status: str, duration_ms: int) -> None:
         if not allow_cache_write:
@@ -1035,78 +1070,42 @@ def main(
             "salt": salt_by_suite[suite],
         }
 
-    for suite in ("packages", "python", "flutter"):
-        if args.suite and suite not in args.suite:
-            continue
-        cached_list = cached_by_suite[suite]
-        dirty_list = dirty_by_suite[suite]
-        if not cached_list and not dirty_list:
-            continue
+    try:
+        for suite in ("packages", "python", "flutter"):
+            if args.suite and suite not in args.suite:
+                continue
+            cached_list = cached_by_suite[suite]
+            dirty_list = dirty_by_suite[suite]
+            if not cached_list and not dirty_list:
+                continue
 
-        t0 = time.monotonic()
-        passed_count = 0
-        failed_count = 0
+            t0 = time.monotonic()
+            passed_count = 0
+            failed_count = 0
 
-        if dirty_list:
-            if suite == "flutter":
-                for batch in chunk_paths_for_cli(dirty_list):
-                    with tempfile.NamedTemporaryFile(
-                        prefix="pkscope_flutter_report_",
-                        suffix=".json",
-                        delete=False,
-                    ) as tf:
-                        report_path = Path(tf.name)
-                    batch_t0 = time.monotonic()
-                    try:
-                        rc = run_fn("flutter", batch, root, None, extra_dart_args, report_path)
-                        report_text = report_path.read_text(encoding="utf-8") if report_path.is_file() else ""
-                    finally:
-                        if report_path.is_file():
-                            report_path.unlink()
-                    batch_ms = int((time.monotonic() - batch_t0) * 1000)
-                    parsed = parse_dart_json_report(report_text, root)
-
-                    for rel in batch:
-                        st = parsed.get(rel)
-                        # Cache each suite that completed cleanly even if another suite in the batch failed.
-                        if st == "passed":
-                            passed_count += 1
-                            _record_result(suite, rel, "passed", batch_ms)
-                        else:
-                            failed_count += 1
-                            _record_result(suite, rel, "failed", batch_ms)
-                    if rc != 0:
-                        overall_exit = 1
-                    if allow_cache_write:
-                        save_cache_atomic(cache_path, cache_data)
-                        cache_dirty = False
-
-            elif suite == "packages":
-                by_pkg: dict[Path, list[str]] = {}
-                for rel in dirty_list:
-                    pkg_dir = _package_dir_for_test(rel, root)
-                    by_pkg.setdefault(pkg_dir, []).append(rel)
-
-                for pkg_dir, pkg_files in by_pkg.items():
-                    for batch in chunk_paths_for_cli(pkg_files):
+            if dirty_list:
+                if suite == "flutter":
+                    ran_dart_or_flutter = True
+                    for batch in chunk_paths_for_cli(dirty_list):
                         with tempfile.NamedTemporaryFile(
-                            prefix="pkscope_dart_report_",
+                            prefix="pkscope_flutter_report_",
                             suffix=".json",
                             delete=False,
                         ) as tf:
                             report_path = Path(tf.name)
                         batch_t0 = time.monotonic()
                         try:
-                            rc = run_fn("packages", batch, root, pkg_dir, extra_dart_args, report_path)
+                            rc = run_fn("flutter", batch, root, None, extra_dart_args, report_path)
                             report_text = report_path.read_text(encoding="utf-8") if report_path.is_file() else ""
                         finally:
                             if report_path.is_file():
                                 report_path.unlink()
                         batch_ms = int((time.monotonic() - batch_t0) * 1000)
-                        parsed = parse_dart_json_report(report_text, root, base_dir=pkg_dir)
+                        parsed = parse_dart_json_report(report_text, root)
 
                         for rel in batch:
                             st = parsed.get(rel)
+                            # Cache each suite that completed cleanly even if another suite in the batch failed.
                             if st == "passed":
                                 passed_count += 1
                                 _record_result(suite, rel, "passed", batch_ms)
@@ -1119,33 +1118,78 @@ def main(
                             save_cache_atomic(cache_path, cache_data)
                             cache_dirty = False
 
-            elif suite == "python":
-                py_extra = ["-k", args.name] if args.name else []
-                for rel in dirty_list:
-                    item_t0 = time.monotonic()
-                    rc = run_fn("python", [rel], root, None, py_extra, None)
-                    item_ms = int((time.monotonic() - item_t0) * 1000)
-                    if rc == 0:
-                        passed_count += 1
-                        _record_result(suite, rel, "passed", item_ms)
-                    else:
-                        failed_count += 1
-                        overall_exit = 1
-                        _record_result(suite, rel, "failed", item_ms)
-                    if allow_cache_write:
-                        save_cache_atomic(cache_path, cache_data)
-                        cache_dirty = False
+                elif suite == "packages":
+                    ran_dart_or_flutter = True
+                    by_pkg: dict[Path, list[str]] = {}
+                    for rel in dirty_list:
+                        pkg_dir = _package_dir_for_test(rel, root)
+                        by_pkg.setdefault(pkg_dir, []).append(rel)
 
-        elapsed = time.monotonic() - t0
-        cached_count = len(cached_list)
-        ran_count = len(dirty_list)
-        if ran_count == 0:
-            print(f"[{suite}] {cached_count} cached, 0 ran (0.00s)")
-        else:
-            print(
-                f"[{suite}] {cached_count} cached, {ran_count} ran "
-                f"({passed_count} passed, {failed_count} failed) in {elapsed:.2f}s"
-            )
+                    for pkg_dir, pkg_files in by_pkg.items():
+                        for batch in chunk_paths_for_cli(pkg_files):
+                            with tempfile.NamedTemporaryFile(
+                                prefix="pkscope_dart_report_",
+                                suffix=".json",
+                                delete=False,
+                            ) as tf:
+                                report_path = Path(tf.name)
+                            batch_t0 = time.monotonic()
+                            try:
+                                rc = run_fn("packages", batch, root, pkg_dir, extra_dart_args, report_path)
+                                report_text = report_path.read_text(encoding="utf-8") if report_path.is_file() else ""
+                            finally:
+                                if report_path.is_file():
+                                    report_path.unlink()
+                            batch_ms = int((time.monotonic() - batch_t0) * 1000)
+                            parsed = parse_dart_json_report(report_text, root, base_dir=pkg_dir)
+
+                            for rel in batch:
+                                st = parsed.get(rel)
+                                if st == "passed":
+                                    passed_count += 1
+                                    _record_result(suite, rel, "passed", batch_ms)
+                                else:
+                                    failed_count += 1
+                                    _record_result(suite, rel, "failed", batch_ms)
+                            if rc != 0:
+                                overall_exit = 1
+                            if allow_cache_write:
+                                save_cache_atomic(cache_path, cache_data)
+                                cache_dirty = False
+
+                elif suite == "python":
+                    py_extra = ["-k", args.name] if args.name else []
+                    for rel in dirty_list:
+                        item_t0 = time.monotonic()
+                        rc = run_fn("python", [rel], root, None, py_extra, None)
+                        item_ms = int((time.monotonic() - item_t0) * 1000)
+                        if rc == 0:
+                            passed_count += 1
+                            _record_result(suite, rel, "passed", item_ms)
+                        else:
+                            failed_count += 1
+                            overall_exit = 1
+                            _record_result(suite, rel, "failed", item_ms)
+                        if allow_cache_write:
+                            save_cache_atomic(cache_path, cache_data)
+                            cache_dirty = False
+
+            elapsed = time.monotonic() - t0
+            cached_count = len(cached_list)
+            ran_count = len(dirty_list)
+            if ran_count == 0:
+                print(f"[{suite}] {cached_count} cached, 0 ran (0.00s)")
+            else:
+                print(
+                    f"[{suite}] {cached_count} cached, {ran_count} ran "
+                    f"({passed_count} passed, {failed_count} failed) in {elapsed:.2f}s"
+                )
+    finally:
+        if ran_dart_or_flutter and active_cleanup_fn is not None:
+            try:
+                active_cleanup_fn()
+            except Exception:
+                pass
 
     if cache_dirty and allow_cache_write:
         save_cache_atomic(cache_path, cache_data)
