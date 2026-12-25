@@ -10,6 +10,7 @@ import 'package:pkscope/services/api/local_api_lifecycle.dart';
 import 'package:pkscope/services/api/local_api_server.dart';
 import 'package:pkscope/services/api/provider_local_api_backend.dart';
 import 'package:pkscope/services/desktop_tracker/desktop_tracker_service.dart';
+import 'package:pkscope/utils/app_environment.dart';
 import 'package:pkscope_core/pkscope_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -843,6 +844,68 @@ void main() {
     );
     expect(dex1.hasListeners, isFalse);
     expect(dex2.hasListeners, isTrue);
+  });
+
+  test('LocalApiLifecycle uses dev port 59124 in dev mode, prod port 59123 in prod mode, and honors custom port', () async {
+    final lifecycleDir = await Directory.systemTemp.createTemp('pkscope_lifecycle_port_test_');
+    addTearDown(() async {
+      AppEnvironment.resetForTesting();
+      await LocalApiLifecycle.instance.stop();
+      LocalApiLifecycle.instance.resetForTesting();
+      await lifecycleDir.delete(recursive: true);
+    });
+
+    final dex = _TestDexProvider([]);
+    final hunt = _TestShinyHuntProvider();
+    final settings = _TestSettingsProvider();
+
+    // Dev mode without stored localApiPort -> 59124
+    AppEnvironment.debugOverrideIsDebugMode = true;
+    AppEnvironment.debugUseFlavorOverride = true;
+    AppEnvironment.debugOverrideAppFlavor = null;
+    LocalApiLifecycle.instance.resetForTesting();
+    SharedPreferences.setMockInitialValues({'localApiEnabled': false});
+    expect(LocalApiLifecycle.defaultPort, 59124);
+    await LocalApiLifecycle.instance.attachAndSync(
+      dexProvider: dex,
+      shinyHuntProvider: hunt,
+      settingsProvider: settings,
+      forceInTests: true,
+      overrideDatabaseDirectory: lifecycleDir.path,
+    );
+    expect(LocalApiLifecycle.instance.configuredPort, 59124);
+
+    // Prod mode without stored localApiPort -> 59123
+    AppEnvironment.debugOverrideIsDebugMode = false;
+    AppEnvironment.debugOverrideAppFlavor = 'prod';
+    LocalApiLifecycle.instance.resetForTesting();
+    SharedPreferences.setMockInitialValues({'localApiEnabled': false});
+    expect(LocalApiLifecycle.defaultPort, 59123);
+    await LocalApiLifecycle.instance.attachAndSync(
+      dexProvider: dex,
+      shinyHuntProvider: hunt,
+      settingsProvider: settings,
+      forceInTests: true,
+      overrideDatabaseDirectory: lifecycleDir.path,
+    );
+    expect(LocalApiLifecycle.instance.configuredPort, 59123);
+
+    // Explicit custom port overrides default in both dev and prod modes
+    AppEnvironment.debugOverrideIsDebugMode = true;
+    AppEnvironment.debugOverrideAppFlavor = 'dev';
+    LocalApiLifecycle.instance.resetForTesting();
+    SharedPreferences.setMockInitialValues({
+      'localApiEnabled': false,
+      'localApiPort': 59200,
+    });
+    await LocalApiLifecycle.instance.attachAndSync(
+      dexProvider: dex,
+      shinyHuntProvider: hunt,
+      settingsProvider: settings,
+      forceInTests: true,
+      overrideDatabaseDirectory: lifecycleDir.path,
+    );
+    expect(LocalApiLifecycle.instance.configuredPort, 59200);
   });
 
   test('POST /api/tracker/focus enforces auth, validates payloads, pushes 3 enemies, clears, and broadcasts WS event', () async {

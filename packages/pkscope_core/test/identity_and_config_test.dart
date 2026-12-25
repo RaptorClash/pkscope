@@ -7,6 +7,7 @@ void main() {
   group('AppIdentity', () {
     test('provides centralized non-empty rebrand-safe constants', () {
       expect(AppIdentity.appName, 'PKScope');
+      expect(AppIdentity.devAppName, 'PKScope Dev');
       expect(AppIdentity.appSlug, 'pkscope');
       expect(AppIdentity.cliCommand, 'pkscope');
       expect(AppIdentity.tuiCommand, 'pkscope-tui');
@@ -16,6 +17,8 @@ void main() {
       expect(AppIdentity.envPrefix, 'PKSCOPE');
       expect(AppIdentity.defaultApiHost, '127.0.0.1');
       expect(AppIdentity.defaultApiPort, inInclusiveRange(1024, 65535));
+      expect(AppIdentity.defaultDevApiPort, 59124);
+      expect(AppIdentity.defaultDevApiPort, isNot(AppIdentity.defaultApiPort));
       expect(AppIdentity.dbDirEnvVar, '${AppIdentity.envPrefix}_DB_DIR');
       expect(AppIdentity.apiUrlEnvVar, '${AppIdentity.envPrefix}_API_URL');
       expect(AppIdentity.tokenEnvVar, '${AppIdentity.envPrefix}_TOKEN');

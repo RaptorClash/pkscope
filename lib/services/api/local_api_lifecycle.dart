@@ -6,6 +6,7 @@ import 'package:universal_io/io.dart';
 import '../../providers/dex_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/shiny_hunt_provider.dart';
+import '../../utils/app_environment.dart';
 import '../database_path_helper.dart';
 import 'local_api_server.dart';
 import 'provider_local_api_backend.dart';
@@ -22,9 +23,13 @@ class LocalApiLifecycle extends ChangeNotifier {
   Future<void> _mutationChain = Future.value();
   String? _overrideDatabaseDirectory;
 
+  /// Default Local API port for the current build environment
+  /// (`59124` in Dev builds, `59123` in Production builds).
+  static int get defaultPort => AppEnvironment.defaultLocalApiPort;
+
   bool _enabled = true;
   String _host = AppIdentity.defaultApiHost;
-  int _port = AppIdentity.defaultApiPort;
+  int _port = defaultPort;
   bool _allowLan = false;
   String _customToken = '';
   String? _lastError;
@@ -71,7 +76,7 @@ class LocalApiLifecycle extends ChangeNotifier {
     _overrideDatabaseDirectory = null;
     _enabled = true;
     _host = AppIdentity.defaultApiHost;
-    _port = AppIdentity.defaultApiPort;
+    _port = defaultPort;
     _allowLan = false;
     _customToken = '';
     _lastError = null;
@@ -121,7 +126,7 @@ class LocalApiLifecycle extends ChangeNotifier {
 
       _enabled = prefs.getBool('localApiEnabled') ?? true;
       _host = prefs.getString('localApiHost') ?? AppIdentity.defaultApiHost;
-      _port = prefs.getInt('localApiPort') ?? AppIdentity.defaultApiPort;
+      _port = prefs.getInt('localApiPort') ?? defaultPort;
       _allowLan = prefs.getBool('localApiAllowLan') ?? false;
 
       var storedToken = (await store.readCustomToken()) ?? '';

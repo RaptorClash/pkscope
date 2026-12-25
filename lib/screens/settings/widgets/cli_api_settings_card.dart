@@ -28,7 +28,7 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
   bool _initialized = false;
   bool _isDirty = false;
   String _lastSyncedHost = '';
-  int _lastSyncedPort = AppIdentity.defaultApiPort;
+  int _lastSyncedPort = LocalApiLifecycle.defaultPort;
   bool _lastSyncedAllowLan = false;
   String _lastSyncedToken = '';
 
@@ -246,7 +246,7 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                                     onChanged: (_) => setState(() => _isDirty = true),
                                     decoration: InputDecoration(
                                       labelText: strings.port_label,
-                                      hintText: '${AppIdentity.defaultApiPort}',
+                                      hintText: '${LocalApiLifecycle.defaultPort}',
                                       border: const OutlineInputBorder(),
                                     ),
                                   ),
