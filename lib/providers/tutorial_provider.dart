@@ -330,6 +330,8 @@ class TutorialProvider extends ChangeNotifier {
 
     final systemKeys = [
       'migrated_to_sqlite_v2',
+      // Legacy plaintext Drive keys kept here defensively so tutorial resets
+      // before first secure-storage migration never wipe unmigrated credentials.
       'drive_access_token',
       'drive_refresh_token',
       'drive_expiry',

@@ -1292,6 +1292,25 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cloud_tut_step8 => 'En la ventana del navegador, seleccione la dirección de correo electrónico exacta que ingresó previamente como usuario de prueba.';
 	@override String get cloud_tut_step9 => 'Confirma la solicitud de acceso haciendo clic dos veces en \'Continuar\'.';
 	@override String get cloud_tut_step10 => '¡El inicio de sesión debería ser exitoso ahora! Puedes cerrar la ventana del navegador y volver a la app.';
+	@override String get oauth_callback_success_title => '¡Inicio de sesión exitoso!';
+	@override String get oauth_callback_success_message => 'Tu cuenta de Google Drive se conectó de forma segura con PKScope.';
+	@override String get oauth_callback_success_hint => 'Puedes cerrar esta ventana del navegador ahora y volver a la aplicación.';
+	@override String get oauth_callback_error_title => 'Inicio de sesión fallido';
+	@override String get oauth_callback_error_message => 'Google no devolvió un código de autorización válido.';
+	@override String get oauth_callback_error_hint => 'Puedes cerrar esta ventana y volver a intentarlo en PKScope.';
+	@override String get oauth_callback_state_error_title => 'Fallo en la verificación de seguridad';
+	@override String get oauth_callback_state_error_message => 'No se pudo verificar la solicitud OAuth (parámetro de estado inválido). Por favor, inicia nuevamente el inicio de sesión en PKScope.';
+	@override String get oauth_callback_cancelled_title => 'Inicio de sesión cancelado';
+	@override String get oauth_callback_cancelled_message => 'El inicio de sesión en Google Drive fue cancelado o rechazado.';
+	@override String get oauth_web_cancelled => 'Inicio de sesión web cancelado.';
+	@override String oauth_web_error({required Object error}) => 'Error de inicio de sesión web: ${error}';
+	@override String get oauth_timeout => 'Tiempo de espera excedido al iniciar sesión. Por favor, inténtalo de nuevo.';
+	@override String get oauth_state_mismatch => 'Fallo en la verificación de seguridad OAuth (estado inválido). Por favor, inténtalo de nuevo.';
+	@override String get oauth_cancelled => 'El inicio de sesión en Google Drive fue cancelado o rechazado.';
+	@override String get oauth_no_code => 'No se recibió ningún código de autorización de Google.';
+	@override String oauth_network_blocked({required Object error}) => 'Red bloqueada (la app estuvo demasiado tiempo en segundo plano): ${error}';
+	@override String oauth_google_rejected({required Object details}) => 'Google rechazó el inicio de sesión: ${details}';
+	@override String oauth_server_error({required Object error}) => 'Error del servidor local: ${error}';
 	@override String get close => 'Cerrar';
 	@override String get tutorial_organize_intro_title => '¡El pedido es imprescindible!';
 	@override String get tutorial_organize_intro_text => 'Ahora que tienes tu primer Dex, te mostraré brevemente cómo organizar todo con claridad.';
@@ -4194,6 +4213,25 @@ extension on TranslationsEs {
 			'cloud_tut_step8' => 'En la ventana del navegador, seleccione la dirección de correo electrónico exacta que ingresó previamente como usuario de prueba.',
 			'cloud_tut_step9' => 'Confirma la solicitud de acceso haciendo clic dos veces en \'Continuar\'.',
 			'cloud_tut_step10' => '¡El inicio de sesión debería ser exitoso ahora! Puedes cerrar la ventana del navegador y volver a la app.',
+			'oauth_callback_success_title' => '¡Inicio de sesión exitoso!',
+			'oauth_callback_success_message' => 'Tu cuenta de Google Drive se conectó de forma segura con PKScope.',
+			'oauth_callback_success_hint' => 'Puedes cerrar esta ventana del navegador ahora y volver a la aplicación.',
+			'oauth_callback_error_title' => 'Inicio de sesión fallido',
+			'oauth_callback_error_message' => 'Google no devolvió un código de autorización válido.',
+			'oauth_callback_error_hint' => 'Puedes cerrar esta ventana y volver a intentarlo en PKScope.',
+			'oauth_callback_state_error_title' => 'Fallo en la verificación de seguridad',
+			'oauth_callback_state_error_message' => 'No se pudo verificar la solicitud OAuth (parámetro de estado inválido). Por favor, inicia nuevamente el inicio de sesión en PKScope.',
+			'oauth_callback_cancelled_title' => 'Inicio de sesión cancelado',
+			'oauth_callback_cancelled_message' => 'El inicio de sesión en Google Drive fue cancelado o rechazado.',
+			'oauth_web_cancelled' => 'Inicio de sesión web cancelado.',
+			'oauth_web_error' => ({required Object error}) => 'Error de inicio de sesión web: ${error}',
+			'oauth_timeout' => 'Tiempo de espera excedido al iniciar sesión. Por favor, inténtalo de nuevo.',
+			'oauth_state_mismatch' => 'Fallo en la verificación de seguridad OAuth (estado inválido). Por favor, inténtalo de nuevo.',
+			'oauth_cancelled' => 'El inicio de sesión en Google Drive fue cancelado o rechazado.',
+			'oauth_no_code' => 'No se recibió ningún código de autorización de Google.',
+			'oauth_network_blocked' => ({required Object error}) => 'Red bloqueada (la app estuvo demasiado tiempo en segundo plano): ${error}',
+			'oauth_google_rejected' => ({required Object details}) => 'Google rechazó el inicio de sesión: ${details}',
+			'oauth_server_error' => ({required Object error}) => 'Error del servidor local: ${error}',
 			'close' => 'Cerrar',
 			'tutorial_organize_intro_title' => '¡El pedido es imprescindible!',
 			'tutorial_organize_intro_text' => 'Ahora que tienes tu primer Dex, te mostraré brevemente cómo organizar todo con claridad.',
@@ -4458,6 +4496,8 @@ extension on TranslationsEs {
 			'sort_mechanic_mega' => 'Región de Mecánica (Kalos/Hoenn)',
 			'sort_mechanic_gmax' => 'Región de la mecánica (Galar)',
 			'sort_mechanic_regional' => 'Región del formulario (por ejemplo, Alola)',
+			_ => null,
+		} ?? switch (path) {
 			'cat_silvally' => 'Amigento',
 			'cat_arceus' => 'Arceus',
 			'cat_furfrou' => 'Armadura de Coiffwaff',
@@ -4477,8 +4517,6 @@ extension on TranslationsEs {
 			'encounter_gift_route24' => 'Regalo (Ruta 24)',
 			'encounter_gift_vermilion' => 'Regalo (Ciudad de Orania)',
 			'encounter_gift_mansion' => 'Regalo (Villa Prismania)',
-			_ => null,
-		} ?? switch (path) {
 			'encounter_gift_silph' => 'Regalo (Silph Co.)',
 			'encounter_gift_dojo' => 'Regalo (Dojo de Combate)',
 			'encounter_fossil_restoration' => 'Revivificación de fósiles',
@@ -4972,6 +5010,8 @@ extension on TranslationsEs {
 			'scanner_ocr_active' => 'OCR activado',
 			'scanner_ocr_paused' => 'Pausado',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Alternativa: {fallback})',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_close_btn' => 'Cerrar HUD',
 			'scanner_hud_open_btn' => 'Abrir HUD flotante',
 			'scanner_alert_settings_tooltip' => 'Ajustes de alarmas y sonidos',
@@ -4991,8 +5031,6 @@ extension on TranslationsEs {
 			'scanner_no_dex_selected' => 'Ningún Dex seleccionado',
 			'scanner_caught_of_total' => '{caught} atrapado por {total}',
 			'scanner_show_borders_label' => 'Mostrar bordes de pantalla en color',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_zone_a_header' => 'ÁREA DE ESCANEO (ZONA A)',
 			'scanner_zone_a_badge' => 'VERDE · CUADRO DE TEXTO',
 			'scanner_zone_a_info_tooltip' => 'Información sobre el área de escaneo (Zona A)',
@@ -5486,6 +5524,8 @@ extension on TranslationsEs {
 			'recovery_title' => 'Error crítico al iniciar',
 			'recovery_subtitle' => 'La aplicación no pudo iniciarse debido a un error de base de datos o actualización. Puedes buscar una actualización urgente o volver a una versión anterior.',
 			'recovery_no_update_found' => 'No se encontró ninguna actualización más reciente. Usa Degradar para volver a una versión anterior.',
+			_ => null,
+		} ?? switch (path) {
 			'recovery_check_failed' => 'Error al comprobar actualizaciones. Revisa tu conexión a Internet.',
 			'recovery_error_details' => 'Detalles técnicos del error',
 			'recovery_copy_error' => 'Copiar error',
@@ -5505,8 +5545,6 @@ extension on TranslationsEs {
 			'import_dexes_bundle_in_folder_sub' => 'Coloca todos los Dex importados juntos en una nueva carpeta',
 			'import_dexes_bundle_folder_hint' => 'Nombre de la carpeta de destino',
 			'import_dexes_collision_suffix' => '(Importado)',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_collision_badge' => 'Nombre existe → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} cajas personalizadas',
 			'import_dexes_shiny_badge' => 'Dex brillante',

@@ -1292,6 +1292,25 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get cloud_tut_step8 => '在瀏覽器視窗中準確地選取你之前作為測試用戶所填寫的電子郵件地址。';
 	@override String get cloud_tut_step9 => '通過連點兩次「繼續」來確認訪問請求。';
 	@override String get cloud_tut_step10 => '登入現在應該成功！你可以關閉瀏覽器視窗並返回應用程式。';
+	@override String get oauth_callback_success_title => '登入成功！';
+	@override String get oauth_callback_success_message => '你的 Google 雲端硬碟帳戶已安全地連接到 PKScope。';
+	@override String get oauth_callback_success_hint => '你現在可以關閉這個瀏覽器視窗並返回應用程式。';
+	@override String get oauth_callback_error_title => '登入失敗';
+	@override String get oauth_callback_error_message => 'Google 沒有返回有效的授權碼。';
+	@override String get oauth_callback_error_hint => '你可以關閉此視窗，然後在 PKScope 中再次嘗試。';
+	@override String get oauth_callback_state_error_title => '安全檢查失敗';
+	@override String get oauth_callback_state_error_message => '無法驗證 OAuth 請求（無效的 State 參數）。請在 PKScope 中重新開始登入。';
+	@override String get oauth_callback_cancelled_title => '登入已取消';
+	@override String get oauth_callback_cancelled_message => '登入 Google 雲端硬碟已被取消或拒絕。';
+	@override String get oauth_web_cancelled => '網頁登入已取消。';
+	@override String oauth_web_error({required Object error}) => '網頁登入錯誤：${error}';
+	@override String get oauth_timeout => '登入超時。請再試一次。';
+	@override String get oauth_state_mismatch => 'OAuth 安全檢查失敗（無效的 State）。請再試一次。';
+	@override String get oauth_cancelled => 'Google 雲端硬碟登入已被取消或拒絕。';
+	@override String get oauth_no_code => '未收到 Google 的授權碼。';
+	@override String oauth_network_blocked({required Object error}) => '網路被封鎖（應用程式在背景運行時間過長）：${error}';
+	@override String oauth_google_rejected({required Object details}) => 'Google 拒絕了登入：${details}';
+	@override String oauth_server_error({required Object error}) => '本地伺服器錯誤：${error}';
 	@override String get close => '關閉';
 	@override String get tutorial_organize_intro_title => '必須整齊！';
 	@override String get tutorial_organize_intro_text => '既然你現在有了你的第一個圖鑑，我將簡要地向你展示如何把所有東西井然有序地整理起來。';
@@ -4194,6 +4213,25 @@ extension on TranslationsZhHant {
 			'cloud_tut_step8' => '在瀏覽器視窗中準確地選取你之前作為測試用戶所填寫的電子郵件地址。',
 			'cloud_tut_step9' => '通過連點兩次「繼續」來確認訪問請求。',
 			'cloud_tut_step10' => '登入現在應該成功！你可以關閉瀏覽器視窗並返回應用程式。',
+			'oauth_callback_success_title' => '登入成功！',
+			'oauth_callback_success_message' => '你的 Google 雲端硬碟帳戶已安全地連接到 PKScope。',
+			'oauth_callback_success_hint' => '你現在可以關閉這個瀏覽器視窗並返回應用程式。',
+			'oauth_callback_error_title' => '登入失敗',
+			'oauth_callback_error_message' => 'Google 沒有返回有效的授權碼。',
+			'oauth_callback_error_hint' => '你可以關閉此視窗，然後在 PKScope 中再次嘗試。',
+			'oauth_callback_state_error_title' => '安全檢查失敗',
+			'oauth_callback_state_error_message' => '無法驗證 OAuth 請求（無效的 State 參數）。請在 PKScope 中重新開始登入。',
+			'oauth_callback_cancelled_title' => '登入已取消',
+			'oauth_callback_cancelled_message' => '登入 Google 雲端硬碟已被取消或拒絕。',
+			'oauth_web_cancelled' => '網頁登入已取消。',
+			'oauth_web_error' => ({required Object error}) => '網頁登入錯誤：${error}',
+			'oauth_timeout' => '登入超時。請再試一次。',
+			'oauth_state_mismatch' => 'OAuth 安全檢查失敗（無效的 State）。請再試一次。',
+			'oauth_cancelled' => 'Google 雲端硬碟登入已被取消或拒絕。',
+			'oauth_no_code' => '未收到 Google 的授權碼。',
+			'oauth_network_blocked' => ({required Object error}) => '網路被封鎖（應用程式在背景運行時間過長）：${error}',
+			'oauth_google_rejected' => ({required Object details}) => 'Google 拒絕了登入：${details}',
+			'oauth_server_error' => ({required Object error}) => '本地伺服器錯誤：${error}',
 			'close' => '關閉',
 			'tutorial_organize_intro_title' => '必須整齊！',
 			'tutorial_organize_intro_text' => '既然你現在有了你的第一個圖鑑，我將簡要地向你展示如何把所有東西井然有序地整理起來。',
@@ -4458,6 +4496,8 @@ extension on TranslationsZhHant {
 			'sort_mechanic_mega' => '機械區域（卡洛斯/豐緬）',
 			'sort_mechanic_gmax' => '力學區（伽勒爾）',
 			'sort_mechanic_regional' => '形態地區（例如阿羅拉）',
+			_ => null,
+		} ?? switch (path) {
 			'cat_silvally' => '阿米根托',
 			'cat_arceus' => '阿爾宙斯',
 			'cat_furfrou' => 'coiffarm',
@@ -4477,8 +4517,6 @@ extension on TranslationsZhHant {
 			'encounter_gift_route24' => '禮物（24號路線）',
 			'encounter_gift_vermilion' => '禮物（Orania 城市）',
 			'encounter_gift_mansion' => '禮物（Prismania 別墅）',
-			_ => null,
-		} ?? switch (path) {
 			'encounter_gift_silph' => '禮物（Silph 公司）',
 			'encounter_gift_dojo' => '禮物（格鬥道場）',
 			'encounter_fossil_restoration' => '化石復活',
@@ -4972,6 +5010,8 @@ extension on TranslationsZhHant {
 			'scanner_ocr_active' => 'OCR 已啟用',
 			'scanner_ocr_paused' => '已暫停',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag}（備用：{fallback}）',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_close_btn' => '關閉 HUD',
 			'scanner_hud_open_btn' => '打開浮動 HUD',
 			'scanner_alert_settings_tooltip' => '鬧鐘 & 音效設定',
@@ -4991,8 +5031,6 @@ extension on TranslationsZhHant {
 			'scanner_no_dex_selected' => '未選擇 Dex',
 			'scanner_caught_of_total' => '從 {total} 捕獲 {caught}',
 			'scanner_show_borders_label' => '顯示彩色螢幕邊框',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_zone_a_header' => '掃描區域（區域 A）',
 			'scanner_zone_a_badge' => '綠色 · 文本框',
 			'scanner_zone_a_info_tooltip' => '掃描區域資訊（區域 A）',
@@ -5486,6 +5524,8 @@ extension on TranslationsZhHant {
 			'recovery_title' => '啟動時發生嚴重錯誤',
 			'recovery_subtitle' => '由於資料庫或更新錯誤，應用程式無法啟動。您可以檢查熱修復更新或降級至先前版本。',
 			'recovery_no_update_found' => '找不到較新的更新。請改用降級功能返回舊版本。',
+			_ => null,
+		} ?? switch (path) {
 			'recovery_check_failed' => '檢查更新失敗，請檢查您的網路連線。',
 			'recovery_error_details' => '技術錯誤詳情',
 			'recovery_copy_error' => '複製錯誤',
@@ -5505,8 +5545,6 @@ extension on TranslationsZhHant {
 			'import_dexes_bundle_in_folder_sub' => '將所有導入的 Dexes 一起存放在一個新資料夾中',
 			'import_dexes_bundle_folder_hint' => '目標資料夾名稱',
 			'import_dexes_collision_suffix' => '(已導入)',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_collision_badge' => '名稱存在 → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} 客製化箱',
 			'import_dexes_shiny_badge' => '閃亮圖鑑',

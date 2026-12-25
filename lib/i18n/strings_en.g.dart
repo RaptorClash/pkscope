@@ -1292,6 +1292,25 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cloud_tut_step8 => 'In the browser window, select the exact email address you added as a test user.';
 	@override String get cloud_tut_step9 => 'Confirm the access request by clicking \'Continue\' twice.';
 	@override String get cloud_tut_step10 => 'The login should now be successful! You can close the browser window and return to the app.';
+	@override String get oauth_callback_success_title => 'Login successful!';
+	@override String get oauth_callback_success_message => 'Your Google Drive account has been securely connected to PKScope.';
+	@override String get oauth_callback_success_hint => 'You can close this browser window now and return to the app.';
+	@override String get oauth_callback_error_title => 'Login failed';
+	@override String get oauth_callback_error_message => 'Google did not return a valid authorization code.';
+	@override String get oauth_callback_error_hint => 'You can close this window and try again in PKScope.';
+	@override String get oauth_callback_state_error_title => 'Security check failed';
+	@override String get oauth_callback_state_error_message => 'The OAuth request could not be verified (invalid state parameter). Please start the login again in PKScope.';
+	@override String get oauth_callback_cancelled_title => 'Login cancelled';
+	@override String get oauth_callback_cancelled_message => 'Google Drive sign-in was cancelled or denied.';
+	@override String get oauth_web_cancelled => 'Web login cancelled.';
+	@override String oauth_web_error({required Object error}) => 'Web login error: ${error}';
+	@override String get oauth_timeout => 'Login timed out. Please try again.';
+	@override String get oauth_state_mismatch => 'OAuth security check failed (state mismatch). Please try again.';
+	@override String get oauth_cancelled => 'Google Drive login was cancelled or denied.';
+	@override String get oauth_no_code => 'No authorization code received from Google.';
+	@override String oauth_network_blocked({required Object error}) => 'Network blocked (app was in background too long): ${error}';
+	@override String oauth_google_rejected({required Object details}) => 'Google rejected the login: ${details}';
+	@override String oauth_server_error({required Object error}) => 'Local server error: ${error}';
 	@override String get close => 'Close';
 	@override String get tutorial_organize_intro_title => 'Organization is key!';
 	@override String get tutorial_organize_intro_text => 'Now that you have your first Dex, let me quickly show you how to organize everything neatly.';
@@ -4194,6 +4213,25 @@ extension on TranslationsEn {
 			'cloud_tut_step8' => 'In the browser window, select the exact email address you added as a test user.',
 			'cloud_tut_step9' => 'Confirm the access request by clicking \'Continue\' twice.',
 			'cloud_tut_step10' => 'The login should now be successful! You can close the browser window and return to the app.',
+			'oauth_callback_success_title' => 'Login successful!',
+			'oauth_callback_success_message' => 'Your Google Drive account has been securely connected to PKScope.',
+			'oauth_callback_success_hint' => 'You can close this browser window now and return to the app.',
+			'oauth_callback_error_title' => 'Login failed',
+			'oauth_callback_error_message' => 'Google did not return a valid authorization code.',
+			'oauth_callback_error_hint' => 'You can close this window and try again in PKScope.',
+			'oauth_callback_state_error_title' => 'Security check failed',
+			'oauth_callback_state_error_message' => 'The OAuth request could not be verified (invalid state parameter). Please start the login again in PKScope.',
+			'oauth_callback_cancelled_title' => 'Login cancelled',
+			'oauth_callback_cancelled_message' => 'Google Drive sign-in was cancelled or denied.',
+			'oauth_web_cancelled' => 'Web login cancelled.',
+			'oauth_web_error' => ({required Object error}) => 'Web login error: ${error}',
+			'oauth_timeout' => 'Login timed out. Please try again.',
+			'oauth_state_mismatch' => 'OAuth security check failed (state mismatch). Please try again.',
+			'oauth_cancelled' => 'Google Drive login was cancelled or denied.',
+			'oauth_no_code' => 'No authorization code received from Google.',
+			'oauth_network_blocked' => ({required Object error}) => 'Network blocked (app was in background too long): ${error}',
+			'oauth_google_rejected' => ({required Object details}) => 'Google rejected the login: ${details}',
+			'oauth_server_error' => ({required Object error}) => 'Local server error: ${error}',
 			'close' => 'Close',
 			'tutorial_organize_intro_title' => 'Organization is key!',
 			'tutorial_organize_intro_text' => 'Now that you have your first Dex, let me quickly show you how to organize everything neatly.',
@@ -4458,6 +4496,8 @@ extension on TranslationsEn {
 			'sort_mechanic_mega' => 'Mechanic Region (Kalos/Hoenn)',
 			'sort_mechanic_gmax' => 'Mechanic Region (Galar)',
 			'sort_mechanic_regional' => 'Form Region (e.g. Alola)',
+			_ => null,
+		} ?? switch (path) {
 			'cat_silvally' => 'Silvally',
 			'cat_arceus' => 'Arceus',
 			'cat_furfrou' => 'Furfrou',
@@ -4477,8 +4517,6 @@ extension on TranslationsEn {
 			'encounter_gift_route24' => 'Gift (Route 24)',
 			'encounter_gift_vermilion' => 'Gift (Vermilion City)',
 			'encounter_gift_mansion' => 'Gift (Celadon Mansion)',
-			_ => null,
-		} ?? switch (path) {
 			'encounter_gift_silph' => 'Gift (Silph Co.)',
 			'encounter_gift_dojo' => 'Gift (Fighting Dojo)',
 			'encounter_fossil_restoration' => 'Fossil Restoration',
@@ -4972,6 +5010,8 @@ extension on TranslationsEn {
 			'scanner_ocr_active' => 'OCR Active',
 			'scanner_ocr_paused' => 'Paused',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Fallback: {fallback})',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_close_btn' => 'Close HUD',
 			'scanner_hud_open_btn' => 'Open floating HUD',
 			'scanner_alert_settings_tooltip' => 'Alarm & Sound Settings',
@@ -4991,8 +5031,6 @@ extension on TranslationsEn {
 			'scanner_no_dex_selected' => 'No Dex selected',
 			'scanner_caught_of_total' => '{caught} caught by {total}',
 			'scanner_show_borders_label' => 'Show colored screen borders',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_zone_a_header' => 'SCAN AREA (ZONE A)',
 			'scanner_zone_a_badge' => 'GREEN · TEXT BOX',
 			'scanner_zone_a_info_tooltip' => 'Info on scan area (Zone A)',
@@ -5486,6 +5524,8 @@ extension on TranslationsEn {
 			'recovery_title' => 'Critical Startup Error',
 			'recovery_subtitle' => 'The app could not start due to a database or update error. You can check for a hotfix update or downgrade to a previous version.',
 			'recovery_no_update_found' => 'No newer update found. Use Downgrade instead to return to a previous version.',
+			_ => null,
+		} ?? switch (path) {
 			'recovery_check_failed' => 'Update check failed. Please check your internet connection.',
 			'recovery_error_details' => 'Technical error details',
 			'recovery_copy_error' => 'Copy error',
@@ -5505,8 +5545,6 @@ extension on TranslationsEn {
 			'import_dexes_bundle_in_folder_sub' => 'Places all imported Dexes together inside a new folder',
 			'import_dexes_bundle_folder_hint' => 'Target folder name',
 			'import_dexes_collision_suffix' => '(Imported)',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_collision_badge' => 'Name exists → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} custom boxes',
 			'import_dexes_shiny_badge' => 'Shiny Dex',

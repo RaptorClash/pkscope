@@ -1292,6 +1292,25 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cloud_tut_step8 => '브라우저 창에서 이전에 테스트 사용자로 입력한 정확한 이메일 주소를 선택하십시오.';
 	@override String get cloud_tut_step9 => '접근 요청을 확인하려면 \'계속\'을 두 번 클릭하세요.';
 	@override String get cloud_tut_step10 => '로그인이 이제 성공해야 합니다! 브라우저 창을 닫고 앱으로 돌아갈 수 있습니다.';
+	@override String get oauth_callback_success_title => '로그인 성공!';
+	@override String get oauth_callback_success_message => '당신의 Google Drive 계정이 PKScope와 안전하게 연결되었습니다.';
+	@override String get oauth_callback_success_hint => '이제 이 브라우저 창을 닫고 앱으로 돌아갈 수 있습니다.';
+	@override String get oauth_callback_error_title => '로그인 실패';
+	@override String get oauth_callback_error_message => 'Google이 유효한 인증 코드를 반환하지 않았습니다.';
+	@override String get oauth_callback_error_hint => '이 창을 닫고 PKScope에서 다시 시도할 수 있습니다.';
+	@override String get oauth_callback_state_error_title => '보안 검증 실패';
+	@override String get oauth_callback_state_error_message => 'OAuth 요청을 확인할 수 없습니다 (잘못된 상태 매개변수). PKScope에서 로그인을 다시 시작하십시오.';
+	@override String get oauth_callback_cancelled_title => '로그인 취소됨';
+	@override String get oauth_callback_cancelled_message => 'Google 드라이브 로그인은 취소되었거나 거부되었습니다.';
+	@override String get oauth_web_cancelled => '웹 로그인 취소됨.';
+	@override String oauth_web_error({required Object error}) => '웹 로그인 오류: ${error}';
+	@override String get oauth_timeout => '로그인 시간 초과. 다시 시도해주세요.';
+	@override String get oauth_state_mismatch => 'OAuth 보안 검사에 실패했습니다 (잘못된 상태). 다시 시도하십시오.';
+	@override String get oauth_cancelled => 'Google Drive 로그인 취소되었거나 거부되었습니다.';
+	@override String get oauth_no_code => 'Google에서 인증 코드를 받지 못했습니다.';
+	@override String oauth_network_blocked({required Object error}) => '네트워크 차단됨 (앱이 너무 오랫동안 백그라운드에 있음): ${error}';
+	@override String oauth_google_rejected({required Object details}) => 'Google이 로그인을 거부했습니다: ${details}';
+	@override String oauth_server_error({required Object error}) => '로컬 서버 오류: ${error}';
 	@override String get close => '닫기';
 	@override String get tutorial_organize_intro_title => '정돈해야 합니다!';
 	@override String get tutorial_organize_intro_text => '이제 첫 번째 Dex가 생겼으니 모든 것을 명확하게 정리하는 방법을 간략하게 보여 드리겠습니다.';
@@ -4194,6 +4213,25 @@ extension on TranslationsKo {
 			'cloud_tut_step8' => '브라우저 창에서 이전에 테스트 사용자로 입력한 정확한 이메일 주소를 선택하십시오.',
 			'cloud_tut_step9' => '접근 요청을 확인하려면 \'계속\'을 두 번 클릭하세요.',
 			'cloud_tut_step10' => '로그인이 이제 성공해야 합니다! 브라우저 창을 닫고 앱으로 돌아갈 수 있습니다.',
+			'oauth_callback_success_title' => '로그인 성공!',
+			'oauth_callback_success_message' => '당신의 Google Drive 계정이 PKScope와 안전하게 연결되었습니다.',
+			'oauth_callback_success_hint' => '이제 이 브라우저 창을 닫고 앱으로 돌아갈 수 있습니다.',
+			'oauth_callback_error_title' => '로그인 실패',
+			'oauth_callback_error_message' => 'Google이 유효한 인증 코드를 반환하지 않았습니다.',
+			'oauth_callback_error_hint' => '이 창을 닫고 PKScope에서 다시 시도할 수 있습니다.',
+			'oauth_callback_state_error_title' => '보안 검증 실패',
+			'oauth_callback_state_error_message' => 'OAuth 요청을 확인할 수 없습니다 (잘못된 상태 매개변수). PKScope에서 로그인을 다시 시작하십시오.',
+			'oauth_callback_cancelled_title' => '로그인 취소됨',
+			'oauth_callback_cancelled_message' => 'Google 드라이브 로그인은 취소되었거나 거부되었습니다.',
+			'oauth_web_cancelled' => '웹 로그인 취소됨.',
+			'oauth_web_error' => ({required Object error}) => '웹 로그인 오류: ${error}',
+			'oauth_timeout' => '로그인 시간 초과. 다시 시도해주세요.',
+			'oauth_state_mismatch' => 'OAuth 보안 검사에 실패했습니다 (잘못된 상태). 다시 시도하십시오.',
+			'oauth_cancelled' => 'Google Drive 로그인 취소되었거나 거부되었습니다.',
+			'oauth_no_code' => 'Google에서 인증 코드를 받지 못했습니다.',
+			'oauth_network_blocked' => ({required Object error}) => '네트워크 차단됨 (앱이 너무 오랫동안 백그라운드에 있음): ${error}',
+			'oauth_google_rejected' => ({required Object details}) => 'Google이 로그인을 거부했습니다: ${details}',
+			'oauth_server_error' => ({required Object error}) => '로컬 서버 오류: ${error}',
 			'close' => '닫기',
 			'tutorial_organize_intro_title' => '정돈해야 합니다!',
 			'tutorial_organize_intro_text' => '이제 첫 번째 Dex가 생겼으니 모든 것을 명확하게 정리하는 방법을 간략하게 보여 드리겠습니다.',
@@ -4458,6 +4496,8 @@ extension on TranslationsKo {
 			'sort_mechanic_mega' => '역학 영역(Kalos/Hoenn)',
 			'sort_mechanic_gmax' => '메커닉 지역 (가라르)',
 			'sort_mechanic_regional' => '양식의 영역(예: Alola)',
+			_ => null,
+		} ?? switch (path) {
 			'cat_silvally' => '아미젠토',
 			'cat_arceus' => '아르세우스',
 			'cat_furfrou' => '포와프',
@@ -4477,8 +4517,6 @@ extension on TranslationsKo {
 			'encounter_gift_route24' => '선물(24번 도로)',
 			'encounter_gift_vermilion' => '선물(오라니아시티)',
 			'encounter_gift_mansion' => '선물 (프리즈마니아 빌라)',
-			_ => null,
-		} ?? switch (path) {
 			'encounter_gift_silph' => '선물 (주식회사 실프)',
 			'encounter_gift_dojo' => '선물 (배틀 도장)',
 			'encounter_fossil_restoration' => '화석 부활',
@@ -4972,6 +5010,8 @@ extension on TranslationsKo {
 			'scanner_ocr_active' => 'OCR 활성',
 			'scanner_ocr_paused' => '일시 중지',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (대체: {fallback})',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_close_btn' => 'HUD 닫기',
 			'scanner_hud_open_btn' => '플로팅 HUD 열기',
 			'scanner_alert_settings_tooltip' => '알람 & 소리 설정',
@@ -4991,8 +5031,6 @@ extension on TranslationsKo {
 			'scanner_no_dex_selected' => '선택된 Dex 없음',
 			'scanner_caught_of_total' => '{total}에게 {caught}가 잡혔다',
 			'scanner_show_borders_label' => '컬러 화면 테두리 표시',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_zone_a_header' => '스캔 영역 (영역 A)',
 			'scanner_zone_a_badge' => '녹색 · 텍스트박스',
 			'scanner_zone_a_info_tooltip' => '스캔 영역 정보 (구역 A)',
@@ -5486,6 +5524,8 @@ extension on TranslationsKo {
 			'recovery_title' => '치명적인 시작 오류',
 			'recovery_subtitle' => '데이터베이스 또는 업데이트 오류로 인해 앱을 시작할 수 없습니다. 핫픽스 업데이트를 확인하거나 이전 버전으로 다운그레이드할 수 있습니다.',
 			'recovery_no_update_found' => '새 업데이트를 찾을 수 없습니다. 다운그레이드를 사용하여 이전 버전으로 돌아가세요.',
+			_ => null,
+		} ?? switch (path) {
 			'recovery_check_failed' => '업데이트 확인에 실패했습니다. 인터넷 연결을 확인하세요.',
 			'recovery_error_details' => '기술적 오류 세부 정보',
 			'recovery_copy_error' => '오류 복사',
@@ -5505,8 +5545,6 @@ extension on TranslationsKo {
 			'import_dexes_bundle_in_folder_sub' => '모든 가져온 덱을 새 폴더에 함께 저장합니다',
 			'import_dexes_bundle_folder_hint' => '대상 폴더 이름',
 			'import_dexes_collision_suffix' => '(수입됨)',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_collision_badge' => '이름 존재 → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} 커스텀 박스',
 			'import_dexes_shiny_badge' => '샤이니 덱스',

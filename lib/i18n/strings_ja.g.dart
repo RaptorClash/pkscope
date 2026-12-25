@@ -1292,6 +1292,25 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cloud_tut_step8 => 'ブラウザ ウィンドウで、テスト ユーザーとして以前に入力した正確な電子メール アドレスを選択します。';
 	@override String get cloud_tut_step9 => 'アクセス要求を確認するには、『次へ』を2回クリックしてください。';
 	@override String get cloud_tut_step10 => 'ログインはこれで成功するはずです!ブラウザのウィンドウを閉じてアプリに戻ることができます。';
+	@override String get oauth_callback_success_title => 'ログイン成功！';
+	@override String get oauth_callback_success_message => 'あなたのGoogleドライブアカウントはPKScopeと安全に接続されました。';
+	@override String get oauth_callback_success_hint => 'このブラウザウィンドウを今閉じて、アプリに戻ることができます。';
+	@override String get oauth_callback_error_title => 'ログインに失敗しました';
+	@override String get oauth_callback_error_message => 'Googleは有効な認証コードを返しませんでした。';
+	@override String get oauth_callback_error_hint => 'このウィンドウを閉じて、PKScopeで再度試すことができます。';
+	@override String get oauth_callback_state_error_title => 'セキュリティチェックに失敗しました';
+	@override String get oauth_callback_state_error_message => 'OAuthリクエストを確認できませんでした（無効なStateパラメータ）。PKScopeで再度ログインを開始してください。';
+	@override String get oauth_callback_cancelled_title => 'ログインがキャンセルされました';
+	@override String get oauth_callback_cancelled_message => 'Google ドライブへの登録は中断されたか、拒否されました。';
+	@override String get oauth_web_cancelled => 'Webログインが中止されました。';
+	@override String oauth_web_error({required Object error}) => 'Webログインエラー: ${error}';
+	@override String get oauth_timeout => 'ログインのタイムアウト。もう一度お試しください。';
+	@override String get oauth_state_mismatch => 'OAuthセキュリティチェックに失敗しました（無効なState）。もう一度お試しください。';
+	@override String get oauth_cancelled => 'Google ドライブのログインが中止されたか、拒否されました。';
+	@override String get oauth_no_code => 'Googleから認証コードを受け取っていません。';
+	@override String oauth_network_blocked({required Object error}) => 'ネットワークがブロックされました（アプリがバックグラウンドで長時間実行されていました）：${error}';
+	@override String oauth_google_rejected({required Object details}) => 'Googleはログインを拒否しました: ${details}';
+	@override String oauth_server_error({required Object error}) => 'ローカルサーバーエラー: ${error}';
 	@override String get close => '閉じる';
 	@override String get tutorial_organize_intro_title => '秩序が必要です！';
 	@override String get tutorial_organize_intro_text => '最初の Dex を作成したので、すべてを明確に整理する方法を簡単に説明します。';
@@ -4194,6 +4213,25 @@ extension on TranslationsJa {
 			'cloud_tut_step8' => 'ブラウザ ウィンドウで、テスト ユーザーとして以前に入力した正確な電子メール アドレスを選択します。',
 			'cloud_tut_step9' => 'アクセス要求を確認するには、『次へ』を2回クリックしてください。',
 			'cloud_tut_step10' => 'ログインはこれで成功するはずです!ブラウザのウィンドウを閉じてアプリに戻ることができます。',
+			'oauth_callback_success_title' => 'ログイン成功！',
+			'oauth_callback_success_message' => 'あなたのGoogleドライブアカウントはPKScopeと安全に接続されました。',
+			'oauth_callback_success_hint' => 'このブラウザウィンドウを今閉じて、アプリに戻ることができます。',
+			'oauth_callback_error_title' => 'ログインに失敗しました',
+			'oauth_callback_error_message' => 'Googleは有効な認証コードを返しませんでした。',
+			'oauth_callback_error_hint' => 'このウィンドウを閉じて、PKScopeで再度試すことができます。',
+			'oauth_callback_state_error_title' => 'セキュリティチェックに失敗しました',
+			'oauth_callback_state_error_message' => 'OAuthリクエストを確認できませんでした（無効なStateパラメータ）。PKScopeで再度ログインを開始してください。',
+			'oauth_callback_cancelled_title' => 'ログインがキャンセルされました',
+			'oauth_callback_cancelled_message' => 'Google ドライブへの登録は中断されたか、拒否されました。',
+			'oauth_web_cancelled' => 'Webログインが中止されました。',
+			'oauth_web_error' => ({required Object error}) => 'Webログインエラー: ${error}',
+			'oauth_timeout' => 'ログインのタイムアウト。もう一度お試しください。',
+			'oauth_state_mismatch' => 'OAuthセキュリティチェックに失敗しました（無効なState）。もう一度お試しください。',
+			'oauth_cancelled' => 'Google ドライブのログインが中止されたか、拒否されました。',
+			'oauth_no_code' => 'Googleから認証コードを受け取っていません。',
+			'oauth_network_blocked' => ({required Object error}) => 'ネットワークがブロックされました（アプリがバックグラウンドで長時間実行されていました）：${error}',
+			'oauth_google_rejected' => ({required Object details}) => 'Googleはログインを拒否しました: ${details}',
+			'oauth_server_error' => ({required Object error}) => 'ローカルサーバーエラー: ${error}',
 			'close' => '閉じる',
 			'tutorial_organize_intro_title' => '秩序が必要です！',
 			'tutorial_organize_intro_text' => '最初の Dex を作成したので、すべてを明確に整理する方法を簡単に説明します。',
@@ -4458,6 +4496,8 @@ extension on TranslationsJa {
 			'sort_mechanic_mega' => '力学の領域 (カロス/ホウエン)',
 			'sort_mechanic_gmax' => 'メカニクスの地域 (ガラル)',
 			'sort_mechanic_regional' => 'フォームの領域 (例: アローラ)',
+			_ => null,
+		} ?? switch (path) {
 			'cat_silvally' => 'アミジェント',
 			'cat_arceus' => 'アルセウス',
 			'cat_furfrou' => 'コイフワッフ',
@@ -4477,8 +4517,6 @@ extension on TranslationsJa {
 			'encounter_gift_route24' => 'ギフト（国道24号線）',
 			'encounter_gift_vermilion' => 'ギフト（オラニアシティ）',
 			'encounter_gift_mansion' => 'プレゼント (プリスマニアヴィラ)',
-			_ => null,
-		} ?? switch (path) {
 			'encounter_gift_silph' => 'ギフト（シルフ社）',
 			'encounter_gift_dojo' => 'プレゼント（バトル道場）',
 			'encounter_fossil_restoration' => '化石復活',
@@ -4972,6 +5010,8 @@ extension on TranslationsJa {
 			'scanner_ocr_active' => 'OCR 有効',
 			'scanner_ocr_paused' => '一時停止中',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag}（フォールバック: {fallback}）',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_close_btn' => 'HUDを閉じる',
 			'scanner_hud_open_btn' => 'フローティングHUDを開く',
 			'scanner_alert_settings_tooltip' => 'アラーム・音設定',
@@ -4991,8 +5031,6 @@ extension on TranslationsJa {
 			'scanner_no_dex_selected' => 'DEXが選択されていません',
 			'scanner_caught_of_total' => '{total} によって {caught} が捕まった',
 			'scanner_show_borders_label' => 'カラースクリーン枠を表示',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_zone_a_header' => 'スキャン範囲（ゾーンA）',
 			'scanner_zone_a_badge' => '緑 · テキストボックス',
 			'scanner_zone_a_info_tooltip' => 'スキャン範囲に関する情報（ゾーンA）',
@@ -5486,6 +5524,8 @@ extension on TranslationsJa {
 			'recovery_title' => '起動時の致命的なエラー',
 			'recovery_subtitle' => 'データベースまたはアップデートのエラーによりアプリを起動できませんでした。ホットフィックスの確認、または以前のバージョンへのダウングレードを行えます。',
 			'recovery_no_update_found' => '新しいアップデートは見つかりませんでした。ダウングレードから以前のバージョンに戻してください。',
+			_ => null,
+		} ?? switch (path) {
 			'recovery_check_failed' => 'アップデートの確認に失敗しました。インターネット接続を確認してください。',
 			'recovery_error_details' => '技術的なエラー詳細',
 			'recovery_copy_error' => 'エラーをコピー',
@@ -5505,8 +5545,6 @@ extension on TranslationsJa {
 			'import_dexes_bundle_in_folder_sub' => 'インポートしたすべてのDEXを新しいフォルダーにまとめて保存します',
 			'import_dexes_bundle_folder_hint' => 'ターゲットフォルダーの名前',
 			'import_dexes_collision_suffix' => '(輸入済み)',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_collision_badge' => '名前が存在します → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} カスタムボックス',
 			'import_dexes_shiny_badge' => 'シャイニーデックス',

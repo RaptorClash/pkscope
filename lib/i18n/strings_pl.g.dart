@@ -1292,6 +1292,25 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cloud_tut_step8 => 'W oknie przeglądarki wybierz dokładnie adres e-mail, który wpisałeś wcześniej jako użytkownik testowy.';
 	@override String get cloud_tut_step9 => 'Potwierdź prośbę o dostęp, klikając dwa razy \'Dalej\'.';
 	@override String get cloud_tut_step10 => 'Logowanie powinno teraz być udane! Możesz zamknąć okno przeglądarki i wrócić do aplikacji.';
+	@override String get oauth_callback_success_title => 'Logowanie powiodło się!';
+	@override String get oauth_callback_success_message => 'Twoje konto Google Drive zostało bezpiecznie połączone z PKScope.';
+	@override String get oauth_callback_success_hint => 'Możesz teraz zamknąć to okno przeglądarki i wrócić do aplikacji.';
+	@override String get oauth_callback_error_title => 'Logowanie nie powiodło się';
+	@override String get oauth_callback_error_message => 'Google nie zwrócił ważnego kodu autoryzacyjnego.';
+	@override String get oauth_callback_error_hint => 'Możesz zamknąć to okno i spróbować ponownie w PKScope.';
+	@override String get oauth_callback_state_error_title => 'Kontrola bezpieczeństwa nie powiodła się';
+	@override String get oauth_callback_state_error_message => 'Żądanie OAuth nie mogło zostać zweryfikowane (nieprawidłowy parametr stanu). Proszę rozpocząć logowanie do PKScope ponownie.';
+	@override String get oauth_callback_cancelled_title => 'Logowanie anulowane';
+	@override String get oauth_callback_cancelled_message => 'Logowanie do Google Drive zostało anulowane lub odrzucone.';
+	@override String get oauth_web_cancelled => 'Logowanie do sieci anulowane.';
+	@override String oauth_web_error({required Object error}) => 'Błąd logowania do sieci: ${error}';
+	@override String get oauth_timeout => 'Przekroczono czas logowania. Spróbuj ponownie.';
+	@override String get oauth_state_mismatch => 'Kontrola bezpieczeństwa OAuth nie powiodła się (nieprawidłowy stan). Spróbuj ponownie.';
+	@override String get oauth_cancelled => 'Logowanie do Google Drive zostało przerwane lub odrzucone.';
+	@override String get oauth_no_code => 'Nie otrzymano kodu autoryzacyjnego od Google.';
+	@override String oauth_network_blocked({required Object error}) => 'Sieć zablokowana (aplikacja była zbyt długo w tle): ${error}';
+	@override String oauth_google_rejected({required Object details}) => 'Google odrzuciło logowanie: ${details}';
+	@override String oauth_server_error({required Object error}) => 'Błąd lokalnego serwera: ${error}';
 	@override String get close => 'Zamknij';
 	@override String get tutorial_organize_intro_title => 'Porządek musi być!';
 	@override String get tutorial_organize_intro_text => 'Teraz, gdy masz już swojego pierwszego Dexa, pokrótce pokażę Ci, jak wszystko jasno zorganizować.';
@@ -4194,6 +4213,25 @@ extension on TranslationsPl {
 			'cloud_tut_step8' => 'W oknie przeglądarki wybierz dokładnie adres e-mail, który wpisałeś wcześniej jako użytkownik testowy.',
 			'cloud_tut_step9' => 'Potwierdź prośbę o dostęp, klikając dwa razy \'Dalej\'.',
 			'cloud_tut_step10' => 'Logowanie powinno teraz być udane! Możesz zamknąć okno przeglądarki i wrócić do aplikacji.',
+			'oauth_callback_success_title' => 'Logowanie powiodło się!',
+			'oauth_callback_success_message' => 'Twoje konto Google Drive zostało bezpiecznie połączone z PKScope.',
+			'oauth_callback_success_hint' => 'Możesz teraz zamknąć to okno przeglądarki i wrócić do aplikacji.',
+			'oauth_callback_error_title' => 'Logowanie nie powiodło się',
+			'oauth_callback_error_message' => 'Google nie zwrócił ważnego kodu autoryzacyjnego.',
+			'oauth_callback_error_hint' => 'Możesz zamknąć to okno i spróbować ponownie w PKScope.',
+			'oauth_callback_state_error_title' => 'Kontrola bezpieczeństwa nie powiodła się',
+			'oauth_callback_state_error_message' => 'Żądanie OAuth nie mogło zostać zweryfikowane (nieprawidłowy parametr stanu). Proszę rozpocząć logowanie do PKScope ponownie.',
+			'oauth_callback_cancelled_title' => 'Logowanie anulowane',
+			'oauth_callback_cancelled_message' => 'Logowanie do Google Drive zostało anulowane lub odrzucone.',
+			'oauth_web_cancelled' => 'Logowanie do sieci anulowane.',
+			'oauth_web_error' => ({required Object error}) => 'Błąd logowania do sieci: ${error}',
+			'oauth_timeout' => 'Przekroczono czas logowania. Spróbuj ponownie.',
+			'oauth_state_mismatch' => 'Kontrola bezpieczeństwa OAuth nie powiodła się (nieprawidłowy stan). Spróbuj ponownie.',
+			'oauth_cancelled' => 'Logowanie do Google Drive zostało przerwane lub odrzucone.',
+			'oauth_no_code' => 'Nie otrzymano kodu autoryzacyjnego od Google.',
+			'oauth_network_blocked' => ({required Object error}) => 'Sieć zablokowana (aplikacja była zbyt długo w tle): ${error}',
+			'oauth_google_rejected' => ({required Object details}) => 'Google odrzuciło logowanie: ${details}',
+			'oauth_server_error' => ({required Object error}) => 'Błąd lokalnego serwera: ${error}',
 			'close' => 'Zamknij',
 			'tutorial_organize_intro_title' => 'Porządek musi być!',
 			'tutorial_organize_intro_text' => 'Teraz, gdy masz już swojego pierwszego Dexa, pokrótce pokażę Ci, jak wszystko jasno zorganizować.',
@@ -4458,6 +4496,8 @@ extension on TranslationsPl {
 			'sort_mechanic_mega' => 'Region Mechaniki (Kalos/Hoenn)',
 			'sort_mechanic_gmax' => 'Region mechaniki (Galar)',
 			'sort_mechanic_regional' => 'Region formy (np. Alola)',
+			_ => null,
+		} ?? switch (path) {
 			'cat_silvally' => 'Amigento',
 			'cat_arceus' => 'Arceus',
 			'cat_furfrou' => 'Coiffwaff',
@@ -4477,8 +4517,6 @@ extension on TranslationsPl {
 			'encounter_gift_route24' => 'Prezent (trasa 24)',
 			'encounter_gift_vermilion' => 'Prezent (miasto Orania)',
 			'encounter_gift_mansion' => 'Prezent (Prismania Villa)',
-			_ => null,
-		} ?? switch (path) {
 			'encounter_gift_silph' => 'Prezent (Silph Co.)',
 			'encounter_gift_dojo' => 'Prezent (Dojo Walki)',
 			'encounter_fossil_restoration' => 'Odrodzenie skamieniałości',
@@ -4972,6 +5010,8 @@ extension on TranslationsPl {
 			'scanner_ocr_active' => 'OCR aktywny',
 			'scanner_ocr_paused' => 'Wstrzymane',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Awaryjnie: {fallback})',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_close_btn' => 'Zamknij HUD',
 			'scanner_hud_open_btn' => 'Otwórz pływający HUD',
 			'scanner_alert_settings_tooltip' => 'Ustawienia alarmów i dźwięków',
@@ -4991,8 +5031,6 @@ extension on TranslationsPl {
 			'scanner_no_dex_selected' => 'Nie wybrano Dex',
 			'scanner_caught_of_total' => '{caught} złapano z {total}',
 			'scanner_show_borders_label' => 'Pokaż kolorowe ramki ekranu',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_zone_a_header' => 'OBSZAR SKANOWANIA (STREFA A)',
 			'scanner_zone_a_badge' => 'ZIELONY · POLA TEKSTOWE',
 			'scanner_zone_a_info_tooltip' => 'Informacje o obszarze skanowania (Strefa A)',
@@ -5486,6 +5524,8 @@ extension on TranslationsPl {
 			'recovery_title' => 'Krytyczny błąd uruchamiania',
 			'recovery_subtitle' => 'Nie udało się uruchomić aplikacji z powodu błędu bazy danych lub aktualizacji. Możesz sprawdzić dostępność poprawki albo wrócić do poprzedniej wersji.',
 			'recovery_no_update_found' => 'Nie znaleziono nowszej aktualizacji. Użyj opcji obniżenia wersji, aby wrócić do starszego wydania.',
+			_ => null,
+		} ?? switch (path) {
 			'recovery_check_failed' => 'Sprawdzanie aktualizacji nie powiodło się. Sprawdź połączenie z internetem.',
 			'recovery_error_details' => 'Szczegóły techniczne błędu',
 			'recovery_copy_error' => 'Kopiuj błąd',
@@ -5505,8 +5545,6 @@ extension on TranslationsPl {
 			'import_dexes_bundle_in_folder_sub' => 'Umieść wszystkie zaimportowane Dexy razem w nowym folderze',
 			'import_dexes_bundle_folder_hint' => 'Nazwa folderu docelowego',
 			'import_dexes_collision_suffix' => '(Importowane)',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_collision_badge' => 'Nazwa istnieje → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} niestandardowe pudełka',
 			'import_dexes_shiny_badge' => 'Błyszczący Dex',

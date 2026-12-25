@@ -1292,6 +1292,25 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cloud_tut_step8 => 'Sélectionnez exactement dans la fenêtre du navigateur l\'adresse e-mail que vous avez précédemment entrée comme utilisateur test.';
 	@override String get cloud_tut_step9 => 'Confirmez la demande d\'accès en cliquant deux fois sur « Suivant ».';
 	@override String get cloud_tut_step10 => 'La connexion devrait maintenant réussir ! Vous pouvez fermer la fenêtre du navigateur et revenir à l\'application.';
+	@override String get oauth_callback_success_title => 'Connexion réussie !';
+	@override String get oauth_callback_success_message => 'Votre compte Google Drive a été sécurisé avec PKScope.';
+	@override String get oauth_callback_success_hint => 'Vous pouvez maintenant fermer cette fenêtre de navigateur et revenir à l\'application.';
+	@override String get oauth_callback_error_title => 'Échec de la connexion';
+	@override String get oauth_callback_error_message => 'Google n\'a pas renvoyé de code d\'autorisation valide.';
+	@override String get oauth_callback_error_hint => 'Tu peux fermer cette fenêtre et réessayer dans PKScope.';
+	@override String get oauth_callback_state_error_title => 'Échec de la vérification de sécurité';
+	@override String get oauth_callback_state_error_message => 'La demande OAuth n\'a pas pu être vérifiée (paramètre d\'état invalide). Veuillez relancer la connexion dans PKScope.';
+	@override String get oauth_callback_cancelled_title => 'Connexion annulée';
+	@override String get oauth_callback_cancelled_message => 'L\'inscription à Google Drive a été annulée ou refusée.';
+	@override String get oauth_web_cancelled => 'Connexion Web annulée.';
+	@override String oauth_web_error({required Object error}) => 'Erreur de connexion Web : ${error}';
+	@override String get oauth_timeout => 'Délai d\'attente dépassé lors de la connexion. Veuillez réessayer.';
+	@override String get oauth_state_mismatch => 'Échec de la vérification de sécurité OAuth (état invalide). Veuillez réessayer.';
+	@override String get oauth_cancelled => 'La connexion à Google Drive a été annulée ou refusée.';
+	@override String get oauth_no_code => 'Aucun code d\'autorisation reçu de Google.';
+	@override String oauth_network_blocked({required Object error}) => 'Réseau bloqué (l\'application était trop longtemps en arrière-plan) : ${error}';
+	@override String oauth_google_rejected({required Object details}) => 'Google a refusé la connexion : ${details}';
+	@override String oauth_server_error({required Object error}) => 'Erreur locale du serveur : ${error}';
 	@override String get close => 'Fermer';
 	@override String get tutorial_organize_intro_title => 'L\'ordre doit être respecté !';
 	@override String get tutorial_organize_intro_text => 'Maintenant que vous avez votre premier Dex, je vais vous montrer brièvement comment tout organiser clairement.';
@@ -4194,6 +4213,25 @@ extension on TranslationsFr {
 			'cloud_tut_step8' => 'Sélectionnez exactement dans la fenêtre du navigateur l\'adresse e-mail que vous avez précédemment entrée comme utilisateur test.',
 			'cloud_tut_step9' => 'Confirmez la demande d\'accès en cliquant deux fois sur « Suivant ».',
 			'cloud_tut_step10' => 'La connexion devrait maintenant réussir ! Vous pouvez fermer la fenêtre du navigateur et revenir à l\'application.',
+			'oauth_callback_success_title' => 'Connexion réussie !',
+			'oauth_callback_success_message' => 'Votre compte Google Drive a été sécurisé avec PKScope.',
+			'oauth_callback_success_hint' => 'Vous pouvez maintenant fermer cette fenêtre de navigateur et revenir à l\'application.',
+			'oauth_callback_error_title' => 'Échec de la connexion',
+			'oauth_callback_error_message' => 'Google n\'a pas renvoyé de code d\'autorisation valide.',
+			'oauth_callback_error_hint' => 'Tu peux fermer cette fenêtre et réessayer dans PKScope.',
+			'oauth_callback_state_error_title' => 'Échec de la vérification de sécurité',
+			'oauth_callback_state_error_message' => 'La demande OAuth n\'a pas pu être vérifiée (paramètre d\'état invalide). Veuillez relancer la connexion dans PKScope.',
+			'oauth_callback_cancelled_title' => 'Connexion annulée',
+			'oauth_callback_cancelled_message' => 'L\'inscription à Google Drive a été annulée ou refusée.',
+			'oauth_web_cancelled' => 'Connexion Web annulée.',
+			'oauth_web_error' => ({required Object error}) => 'Erreur de connexion Web : ${error}',
+			'oauth_timeout' => 'Délai d\'attente dépassé lors de la connexion. Veuillez réessayer.',
+			'oauth_state_mismatch' => 'Échec de la vérification de sécurité OAuth (état invalide). Veuillez réessayer.',
+			'oauth_cancelled' => 'La connexion à Google Drive a été annulée ou refusée.',
+			'oauth_no_code' => 'Aucun code d\'autorisation reçu de Google.',
+			'oauth_network_blocked' => ({required Object error}) => 'Réseau bloqué (l\'application était trop longtemps en arrière-plan) : ${error}',
+			'oauth_google_rejected' => ({required Object details}) => 'Google a refusé la connexion : ${details}',
+			'oauth_server_error' => ({required Object error}) => 'Erreur locale du serveur : ${error}',
 			'close' => 'Fermer',
 			'tutorial_organize_intro_title' => 'L\'ordre doit être respecté !',
 			'tutorial_organize_intro_text' => 'Maintenant que vous avez votre premier Dex, je vais vous montrer brièvement comment tout organiser clairement.',
@@ -4458,6 +4496,8 @@ extension on TranslationsFr {
 			'sort_mechanic_mega' => 'Région de mécanique (Kalos/Hoenn)',
 			'sort_mechanic_gmax' => 'Région de Mécanique (Galar)',
 			'sort_mechanic_regional' => 'Région du formulaire (par exemple Alola)',
+			_ => null,
+		} ?? switch (path) {
 			'cat_silvally' => 'Amigento',
 			'cat_arceus' => 'Arceus',
 			'cat_furfrou' => 'Coiffwaff',
@@ -4477,8 +4517,6 @@ extension on TranslationsFr {
 			'encounter_gift_route24' => 'Cadeau (Route 24)',
 			'encounter_gift_vermilion' => 'Cadeau (Orania City)',
 			'encounter_gift_mansion' => 'Cadeau (Villa Prismanie)',
-			_ => null,
-		} ?? switch (path) {
 			'encounter_gift_silph' => 'Cadeau (Silph Co.)',
 			'encounter_gift_dojo' => 'Cadeau (Dojo de combat)',
 			'encounter_fossil_restoration' => 'La renaissance des fossiles',
@@ -4972,6 +5010,8 @@ extension on TranslationsFr {
 			'scanner_ocr_active' => 'OCR activé',
 			'scanner_ocr_paused' => 'En pause',
 			'scanner_ocr_fallback_badge' => 'OCR : {tag} (Solution de repli : {fallback})',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_close_btn' => 'Fermer le HUD',
 			'scanner_hud_open_btn' => 'Ouvrir le HUD flottant',
 			'scanner_alert_settings_tooltip' => 'Paramètres d\'alarme et de sons',
@@ -4991,8 +5031,6 @@ extension on TranslationsFr {
 			'scanner_no_dex_selected' => 'Aucun Dex sélectionné',
 			'scanner_caught_of_total' => '{caught} attrapé par {total}',
 			'scanner_show_borders_label' => 'Afficher les bordures d\'écran en couleur',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_zone_a_header' => 'ZONE DE SCAN (ZONE A)',
 			'scanner_zone_a_badge' => 'VERT · ZONE DE TEXTE',
 			'scanner_zone_a_info_tooltip' => 'Infos sur la zone de numérisation (Zone A)',
@@ -5486,6 +5524,8 @@ extension on TranslationsFr {
 			'recovery_title' => 'Erreur critique au démarrage',
 			'recovery_subtitle' => 'L\'application n\'a pas pu démarrer en raison d\'une erreur de base de données ou de mise à jour. Vous pouvez rechercher un correctif ou revenir à une version précédente.',
 			'recovery_no_update_found' => 'Aucune mise à jour plus récente trouvée. Utilisez la rétrogradation pour revenir à une version précédente.',
+			_ => null,
+		} ?? switch (path) {
 			'recovery_check_failed' => 'Échec de la vérification des mises à jour. Veuillez vérifier votre connexion Internet.',
 			'recovery_error_details' => 'Détails techniques de l\'erreur',
 			'recovery_copy_error' => 'Copier l\'erreur',
@@ -5505,8 +5545,6 @@ extension on TranslationsFr {
 			'import_dexes_bundle_in_folder_sub' => 'Placez tous les Dex importés ensemble dans un nouveau dossier',
 			'import_dexes_bundle_folder_hint' => 'Nom du dossier cible',
 			'import_dexes_collision_suffix' => '(Importé)',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_collision_badge' => 'Le nom existe → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} boîtes personnalisées',
 			'import_dexes_shiny_badge' => 'Dex brillant',

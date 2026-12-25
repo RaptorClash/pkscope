@@ -25,10 +25,10 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Install System Dependencies (SQLite FFI)
+      - name: Install System Dependencies (SQLite FFI, Secret Storage)
         run: |
           sudo apt-get update
-          sudo apt-get install -y libsqlite3-dev
+          sudo apt-get install -y libsqlite3-dev libsecret-1-dev libjsoncpp-dev
 
       - name: Compute Test Cache Keys
         id: cache-keys

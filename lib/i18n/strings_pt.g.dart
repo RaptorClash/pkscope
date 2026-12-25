@@ -1292,6 +1292,25 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cloud_tut_step8 => 'Na janela do navegador, selecione o endereço de e-mail exato que você inseriu anteriormente como usuário de teste.';
 	@override String get cloud_tut_step9 => 'Confirme a solicitação de acesso clicando em \'Avançar\' duas vezes.';
 	@override String get cloud_tut_step10 => 'O login deve ter sido bem-sucedido! Você pode fechar a janela do navegador e voltar para o aplicativo.';
+	@override String get oauth_callback_success_title => 'Login bem-sucedido!';
+	@override String get oauth_callback_success_message => 'Sua conta do Google Drive foi conectada de forma segura com PKScope.';
+	@override String get oauth_callback_success_hint => 'Você pode fechar esta janela do navegador agora e voltar para o aplicativo.';
+	@override String get oauth_callback_error_title => 'Falha no login';
+	@override String get oauth_callback_error_message => 'O Google não retornou um código de autorização válido.';
+	@override String get oauth_callback_error_hint => 'Você pode fechar esta janela e tentar novamente no PKScope.';
+	@override String get oauth_callback_state_error_title => 'Verificação de segurança falhou';
+	@override String get oauth_callback_state_error_message => 'Não foi possível verificar a solicitação OAuth (parâmetro de estado inválido). Por favor, inicie o login no PKScope novamente.';
+	@override String get oauth_callback_cancelled_title => 'Login cancelado';
+	@override String get oauth_callback_cancelled_message => 'O login no Google Drive foi cancelado ou recusado.';
+	@override String get oauth_web_cancelled => 'Login na Web cancelado.';
+	@override String oauth_web_error({required Object error}) => 'Erro de login na web: ${error}';
+	@override String get oauth_timeout => 'Tempo de login esgotado. Por favor, tente novamente.';
+	@override String get oauth_state_mismatch => 'Falha na verificação de segurança OAuth (State inválido). Por favor, tente novamente.';
+	@override String get oauth_cancelled => 'O login do Google Drive foi cancelado ou recusado.';
+	@override String get oauth_no_code => 'Código de autorização do Google não recebido.';
+	@override String oauth_network_blocked({required Object error}) => 'Rede bloqueada (o aplicativo ficou em segundo plano por muito tempo): ${error}';
+	@override String oauth_google_rejected({required Object details}) => 'O Google rejeitou o login: ${details}';
+	@override String oauth_server_error({required Object error}) => 'Erro no servidor local: ${error}';
 	@override String get close => 'Fechar';
 	@override String get tutorial_organize_intro_title => 'Ordem é tudo!';
 	@override String get tutorial_organize_intro_text => 'Agora que você tem seu primeiro Dex, mostrarei brevemente como organizar tudo com clareza.';
@@ -4194,6 +4213,25 @@ extension on TranslationsPt {
 			'cloud_tut_step8' => 'Na janela do navegador, selecione o endereço de e-mail exato que você inseriu anteriormente como usuário de teste.',
 			'cloud_tut_step9' => 'Confirme a solicitação de acesso clicando em \'Avançar\' duas vezes.',
 			'cloud_tut_step10' => 'O login deve ter sido bem-sucedido! Você pode fechar a janela do navegador e voltar para o aplicativo.',
+			'oauth_callback_success_title' => 'Login bem-sucedido!',
+			'oauth_callback_success_message' => 'Sua conta do Google Drive foi conectada de forma segura com PKScope.',
+			'oauth_callback_success_hint' => 'Você pode fechar esta janela do navegador agora e voltar para o aplicativo.',
+			'oauth_callback_error_title' => 'Falha no login',
+			'oauth_callback_error_message' => 'O Google não retornou um código de autorização válido.',
+			'oauth_callback_error_hint' => 'Você pode fechar esta janela e tentar novamente no PKScope.',
+			'oauth_callback_state_error_title' => 'Verificação de segurança falhou',
+			'oauth_callback_state_error_message' => 'Não foi possível verificar a solicitação OAuth (parâmetro de estado inválido). Por favor, inicie o login no PKScope novamente.',
+			'oauth_callback_cancelled_title' => 'Login cancelado',
+			'oauth_callback_cancelled_message' => 'O login no Google Drive foi cancelado ou recusado.',
+			'oauth_web_cancelled' => 'Login na Web cancelado.',
+			'oauth_web_error' => ({required Object error}) => 'Erro de login na web: ${error}',
+			'oauth_timeout' => 'Tempo de login esgotado. Por favor, tente novamente.',
+			'oauth_state_mismatch' => 'Falha na verificação de segurança OAuth (State inválido). Por favor, tente novamente.',
+			'oauth_cancelled' => 'O login do Google Drive foi cancelado ou recusado.',
+			'oauth_no_code' => 'Código de autorização do Google não recebido.',
+			'oauth_network_blocked' => ({required Object error}) => 'Rede bloqueada (o aplicativo ficou em segundo plano por muito tempo): ${error}',
+			'oauth_google_rejected' => ({required Object details}) => 'O Google rejeitou o login: ${details}',
+			'oauth_server_error' => ({required Object error}) => 'Erro no servidor local: ${error}',
 			'close' => 'Fechar',
 			'tutorial_organize_intro_title' => 'Ordem é tudo!',
 			'tutorial_organize_intro_text' => 'Agora que você tem seu primeiro Dex, mostrarei brevemente como organizar tudo com clareza.',
@@ -4458,6 +4496,8 @@ extension on TranslationsPt {
 			'sort_mechanic_mega' => 'Região de Mecânica (Kalos/Hoenn)',
 			'sort_mechanic_gmax' => 'Região da Mecânica (Galar)',
 			'sort_mechanic_regional' => 'Região do formulário (por exemplo, Alola)',
+			_ => null,
+		} ?? switch (path) {
 			'cat_silvally' => 'Amigento',
 			'cat_arceus' => 'Arceus',
 			'cat_furfrou' => 'Coiffwaff',
@@ -4477,8 +4517,6 @@ extension on TranslationsPt {
 			'encounter_gift_route24' => 'Presente (Rota 24)',
 			'encounter_gift_vermilion' => 'Presente (cidade de Orânia)',
 			'encounter_gift_mansion' => 'Presente (Vila Prismania)',
-			_ => null,
-		} ?? switch (path) {
 			'encounter_gift_silph' => 'Presente (Silph Co.)',
 			'encounter_gift_dojo' => 'Presente (Dojo de Batalha)',
 			'encounter_fossil_restoration' => 'Reviver fóssil',
@@ -4972,6 +5010,8 @@ extension on TranslationsPt {
 			'scanner_ocr_active' => 'OCR Ativo',
 			'scanner_ocr_paused' => 'Pausado',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Substituto: {fallback})',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_close_btn' => 'Fechar HUD',
 			'scanner_hud_open_btn' => 'Abrir HUD flutuante',
 			'scanner_alert_settings_tooltip' => 'Configurações de Alarmes e Sons',
@@ -4991,8 +5031,6 @@ extension on TranslationsPt {
 			'scanner_no_dex_selected' => 'Nenhum Dex selecionado',
 			'scanner_caught_of_total' => '{caught} de {total} capturado',
 			'scanner_show_borders_label' => 'Mostrar bordas coloridas da tela',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_zone_a_header' => 'ÁREA DE ESCANEAMENTO (ZONA A)',
 			'scanner_zone_a_badge' => 'VERDE · CAIXA DE TEXTO',
 			'scanner_zone_a_info_tooltip' => 'Informações sobre a área de varredura (Zona A)',
@@ -5486,6 +5524,8 @@ extension on TranslationsPt {
 			'recovery_title' => 'Erro crítico ao iniciar',
 			'recovery_subtitle' => 'Não foi possível iniciar o aplicativo devido a um erro de banco de dados ou atualização. Você pode procurar uma atualização de correção ou voltar para uma versão anterior.',
 			'recovery_no_update_found' => 'Nenhuma atualização mais recente encontrada. Use o Downgrade para retornar a uma versão anterior.',
+			_ => null,
+		} ?? switch (path) {
 			'recovery_check_failed' => 'Falha ao verificar atualizações. Verifique sua conexão com a internet.',
 			'recovery_error_details' => 'Detalhes técnicos do erro',
 			'recovery_copy_error' => 'Copiar erro',
@@ -5505,8 +5545,6 @@ extension on TranslationsPt {
 			'import_dexes_bundle_in_folder_sub' => 'Coloca todos os Dexes importados juntos em uma nova pasta',
 			'import_dexes_bundle_folder_hint' => 'Nome da pasta de destino',
 			'import_dexes_collision_suffix' => '(Importado)',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_collision_badge' => 'Nome existe → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} Caixas personalizadas',
 			'import_dexes_shiny_badge' => 'Dex brilhante',

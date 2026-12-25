@@ -1292,6 +1292,25 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get cloud_tut_step8 => '在浏览器窗口中，选择您之前作为测试用户输入的确切电子邮件地址。';
 	@override String get cloud_tut_step9 => '通过双击“继续”确认访问请求。';
 	@override String get cloud_tut_step10 => '现在登录应该成功了！你可以关闭浏览器窗口，返回应用。';
+	@override String get oauth_callback_success_title => '登录成功！';
+	@override String get oauth_callback_success_message => '你的 Google Drive 账户已安全地与 PKScope 连接。';
+	@override String get oauth_callback_success_hint => '你现在可以关闭这个浏览器窗口并返回应用程序。';
+	@override String get oauth_callback_error_title => '登录失败';
+	@override String get oauth_callback_error_message => '谷歌没有返回有效的授权码。';
+	@override String get oauth_callback_error_hint => '你可以关闭这个窗口，然后在 PKScope 中重新尝试。';
+	@override String get oauth_callback_state_error_title => '安全检查失败';
+	@override String get oauth_callback_state_error_message => '无法验证 OAuth 请求（无效的状态参数）。请在 PKScope 中重新启动登录。';
+	@override String get oauth_callback_cancelled_title => '登录已取消';
+	@override String get oauth_callback_cancelled_message => 'Google 云端硬盘的登录已被取消或拒绝。';
+	@override String get oauth_web_cancelled => '网页登录已取消。';
+	@override String oauth_web_error({required Object error}) => '网页登录错误：${error}';
+	@override String get oauth_timeout => '登录超时。请重试。';
+	@override String get oauth_state_mismatch => 'OAuth 安全检查失败（无效状态）。请重试。';
+	@override String get oauth_cancelled => 'Google 云端硬盘登录已被取消或拒绝。';
+	@override String get oauth_no_code => '未收到 Google 的授权码。';
+	@override String oauth_network_blocked({required Object error}) => '网络被阻止（应用在后台运行时间过长）：${error}';
+	@override String oauth_google_rejected({required Object details}) => 'Google 拒绝了登录：${details}';
+	@override String oauth_server_error({required Object error}) => '本地服务器错误：${error}';
 	@override String get close => '关闭';
 	@override String get tutorial_organize_intro_title => '必须有秩序！';
 	@override String get tutorial_organize_intro_text => '现在您已经有了第一个 Dex，我将简要向您展示如何清晰地组织一切。';
@@ -4194,6 +4213,25 @@ extension on TranslationsZhHans {
 			'cloud_tut_step8' => '在浏览器窗口中，选择您之前作为测试用户输入的确切电子邮件地址。',
 			'cloud_tut_step9' => '通过双击“继续”确认访问请求。',
 			'cloud_tut_step10' => '现在登录应该成功了！你可以关闭浏览器窗口，返回应用。',
+			'oauth_callback_success_title' => '登录成功！',
+			'oauth_callback_success_message' => '你的 Google Drive 账户已安全地与 PKScope 连接。',
+			'oauth_callback_success_hint' => '你现在可以关闭这个浏览器窗口并返回应用程序。',
+			'oauth_callback_error_title' => '登录失败',
+			'oauth_callback_error_message' => '谷歌没有返回有效的授权码。',
+			'oauth_callback_error_hint' => '你可以关闭这个窗口，然后在 PKScope 中重新尝试。',
+			'oauth_callback_state_error_title' => '安全检查失败',
+			'oauth_callback_state_error_message' => '无法验证 OAuth 请求（无效的状态参数）。请在 PKScope 中重新启动登录。',
+			'oauth_callback_cancelled_title' => '登录已取消',
+			'oauth_callback_cancelled_message' => 'Google 云端硬盘的登录已被取消或拒绝。',
+			'oauth_web_cancelled' => '网页登录已取消。',
+			'oauth_web_error' => ({required Object error}) => '网页登录错误：${error}',
+			'oauth_timeout' => '登录超时。请重试。',
+			'oauth_state_mismatch' => 'OAuth 安全检查失败（无效状态）。请重试。',
+			'oauth_cancelled' => 'Google 云端硬盘登录已被取消或拒绝。',
+			'oauth_no_code' => '未收到 Google 的授权码。',
+			'oauth_network_blocked' => ({required Object error}) => '网络被阻止（应用在后台运行时间过长）：${error}',
+			'oauth_google_rejected' => ({required Object details}) => 'Google 拒绝了登录：${details}',
+			'oauth_server_error' => ({required Object error}) => '本地服务器错误：${error}',
 			'close' => '关闭',
 			'tutorial_organize_intro_title' => '必须有秩序！',
 			'tutorial_organize_intro_text' => '现在您已经有了第一个 Dex，我将简要向您展示如何清晰地组织一切。',
@@ -4458,6 +4496,8 @@ extension on TranslationsZhHans {
 			'sort_mechanic_mega' => '力学区（Kalos/Hoenn）',
 			'sort_mechanic_gmax' => '机械区域（伽勒尔）',
 			'sort_mechanic_regional' => '形态区域（例如阿罗拉）',
+			_ => null,
+		} ?? switch (path) {
 			'cat_silvally' => '阿米根托',
 			'cat_arceus' => '阿尔宙斯',
 			'cat_furfrou' => '波奇武夫',
@@ -4477,8 +4517,6 @@ extension on TranslationsZhHans {
 			'encounter_gift_route24' => '礼物（24号公路）',
 			'encounter_gift_vermilion' => '礼物（奥拉尼亚市）',
 			'encounter_gift_mansion' => '礼物（Prismania 别墅）',
-			_ => null,
-		} ?? switch (path) {
 			'encounter_gift_silph' => '礼品（西尔夫公司）',
 			'encounter_gift_dojo' => '礼物（战斗道场）',
 			'encounter_fossil_restoration' => '化石复活',
@@ -4972,6 +5010,8 @@ extension on TranslationsZhHans {
 			'scanner_ocr_active' => 'OCR 激活',
 			'scanner_ocr_paused' => '已暂停',
 			'scanner_ocr_fallback_badge' => 'OCR：{tag}（备用：{fallback}）',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_close_btn' => '关闭HUD',
 			'scanner_hud_open_btn' => '打开悬浮HUD',
 			'scanner_alert_settings_tooltip' => '报警与声音设置',
@@ -4991,8 +5031,6 @@ extension on TranslationsZhHans {
 			'scanner_no_dex_selected' => '未选择 Dex',
 			'scanner_caught_of_total' => '{total} 捕获的 {caught}',
 			'scanner_show_borders_label' => '显示彩色屏幕框架',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_zone_a_header' => '扫描区域（A区）',
 			'scanner_zone_a_badge' => '绿色 · 文本框',
 			'scanner_zone_a_info_tooltip' => '关于扫描区域的信息（区域A）',
@@ -5486,6 +5524,8 @@ extension on TranslationsZhHans {
 			'recovery_title' => '启动时发生严重错误',
 			'recovery_subtitle' => '由于数据库或更新错误，应用无法启动。您可以检查热修复更新或降级到之前的版本。',
 			'recovery_no_update_found' => '未找到更新版本。请改用降级功能返回旧版本。',
+			_ => null,
+		} ?? switch (path) {
 			'recovery_check_failed' => '检查更新失败，请检查您的网络连接。',
 			'recovery_error_details' => '技术错误详情',
 			'recovery_copy_error' => '复制错误',
@@ -5505,8 +5545,6 @@ extension on TranslationsZhHans {
 			'import_dexes_bundle_in_folder_sub' => '将所有导入的 Dex 一起保存到一个新文件夹中',
 			'import_dexes_bundle_folder_hint' => '目标文件夹名称',
 			'import_dexes_collision_suffix' => '(已导入)',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_collision_badge' => '名称存在 → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} 自定义盒',
 			'import_dexes_shiny_badge' => '闪亮的德克斯',

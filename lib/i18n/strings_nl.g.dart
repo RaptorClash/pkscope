@@ -1292,6 +1292,25 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cloud_tut_step8 => 'Selecteer in het browservenster het exacte e-mailadres dat u eerder als testgebruiker heeft ingevoerd.';
 	@override String get cloud_tut_step9 => 'Bevestig het toegangsverzoek door twee keer op \'Doorgaan\' te klikken.';
 	@override String get cloud_tut_step10 => 'De login zou nu succesvol moeten zijn! Je kunt het browservenster sluiten en terugkeren naar de app.';
+	@override String get oauth_callback_success_title => 'Inloggen geslaagd!';
+	@override String get oauth_callback_success_message => 'Je Google Drive-account is veilig verbonden met PKScope.';
+	@override String get oauth_callback_success_hint => 'Je kunt dit browsertvenster nu sluiten en terugkeren naar de app.';
+	@override String get oauth_callback_error_title => 'Inloggen mislukt';
+	@override String get oauth_callback_error_message => 'Google heeft geen geldige autorisatiecode teruggegeven.';
+	@override String get oauth_callback_error_hint => 'Je kunt dit venster sluiten en het opnieuw proberen in PKScope.';
+	@override String get oauth_callback_state_error_title => 'Beveiligingscontrole mislukt';
+	@override String get oauth_callback_state_error_message => 'Het OAuth-verzoek kon niet worden geverifieerd (ongeldige state-parameter). Start alsjeblieft de login in PKScope opnieuw.';
+	@override String get oauth_callback_cancelled_title => 'Inloggen geannuleerd';
+	@override String get oauth_callback_cancelled_message => 'De aanmelding bij Google Drive is geannuleerd of geweigerd.';
+	@override String get oauth_web_cancelled => 'Web-login geannuleerd.';
+	@override String oauth_web_error({required Object error}) => 'Web-loginfout: ${error}';
+	@override String get oauth_timeout => 'Time-out bij het inloggen. Probeer het alstublieft opnieuw.';
+	@override String get oauth_state_mismatch => 'OAuth-beveiligingscontrole mislukt (ongeldige status). Probeer het alstublieft opnieuw.';
+	@override String get oauth_cancelled => 'Google Drive-login is geannuleerd of geweigerd.';
+	@override String get oauth_no_code => 'Geen autorisatiecode van Google ontvangen.';
+	@override String oauth_network_blocked({required Object error}) => 'Netwerk geblokkeerd (App stond te lang op de achtergrond): ${error}';
+	@override String oauth_google_rejected({required Object details}) => 'Google weigerde de login: ${details}';
+	@override String oauth_server_error({required Object error}) => 'Lokale serverfout: ${error}';
 	@override String get close => 'Sluiten';
 	@override String get tutorial_organize_intro_title => 'Orde moet er zijn!';
 	@override String get tutorial_organize_intro_text => 'Nu je je eerste Dex hebt, laat ik je kort zien hoe je alles overzichtelijk kunt ordenen.';
@@ -4194,6 +4213,25 @@ extension on TranslationsNl {
 			'cloud_tut_step8' => 'Selecteer in het browservenster het exacte e-mailadres dat u eerder als testgebruiker heeft ingevoerd.',
 			'cloud_tut_step9' => 'Bevestig het toegangsverzoek door twee keer op \'Doorgaan\' te klikken.',
 			'cloud_tut_step10' => 'De login zou nu succesvol moeten zijn! Je kunt het browservenster sluiten en terugkeren naar de app.',
+			'oauth_callback_success_title' => 'Inloggen geslaagd!',
+			'oauth_callback_success_message' => 'Je Google Drive-account is veilig verbonden met PKScope.',
+			'oauth_callback_success_hint' => 'Je kunt dit browsertvenster nu sluiten en terugkeren naar de app.',
+			'oauth_callback_error_title' => 'Inloggen mislukt',
+			'oauth_callback_error_message' => 'Google heeft geen geldige autorisatiecode teruggegeven.',
+			'oauth_callback_error_hint' => 'Je kunt dit venster sluiten en het opnieuw proberen in PKScope.',
+			'oauth_callback_state_error_title' => 'Beveiligingscontrole mislukt',
+			'oauth_callback_state_error_message' => 'Het OAuth-verzoek kon niet worden geverifieerd (ongeldige state-parameter). Start alsjeblieft de login in PKScope opnieuw.',
+			'oauth_callback_cancelled_title' => 'Inloggen geannuleerd',
+			'oauth_callback_cancelled_message' => 'De aanmelding bij Google Drive is geannuleerd of geweigerd.',
+			'oauth_web_cancelled' => 'Web-login geannuleerd.',
+			'oauth_web_error' => ({required Object error}) => 'Web-loginfout: ${error}',
+			'oauth_timeout' => 'Time-out bij het inloggen. Probeer het alstublieft opnieuw.',
+			'oauth_state_mismatch' => 'OAuth-beveiligingscontrole mislukt (ongeldige status). Probeer het alstublieft opnieuw.',
+			'oauth_cancelled' => 'Google Drive-login is geannuleerd of geweigerd.',
+			'oauth_no_code' => 'Geen autorisatiecode van Google ontvangen.',
+			'oauth_network_blocked' => ({required Object error}) => 'Netwerk geblokkeerd (App stond te lang op de achtergrond): ${error}',
+			'oauth_google_rejected' => ({required Object details}) => 'Google weigerde de login: ${details}',
+			'oauth_server_error' => ({required Object error}) => 'Lokale serverfout: ${error}',
 			'close' => 'Sluiten',
 			'tutorial_organize_intro_title' => 'Orde moet er zijn!',
 			'tutorial_organize_intro_text' => 'Nu je je eerste Dex hebt, laat ik je kort zien hoe je alles overzichtelijk kunt ordenen.',
@@ -4458,6 +4496,8 @@ extension on TranslationsNl {
 			'sort_mechanic_mega' => 'Regio Mechanica (Kalos/Hoenn)',
 			'sort_mechanic_gmax' => 'Regio van de Mechanica (Galar)',
 			'sort_mechanic_regional' => 'Regio van het formulier (bijvoorbeeld Alola)',
+			_ => null,
+		} ?? switch (path) {
 			'cat_silvally' => 'Amigento',
 			'cat_arceus' => 'Arceus',
 			'cat_furfrou' => 'Coiffwap',
@@ -4477,8 +4517,6 @@ extension on TranslationsNl {
 			'encounter_gift_route24' => 'Cadeau (Route 24)',
 			'encounter_gift_vermilion' => 'Geschenk (Orania-stad)',
 			'encounter_gift_mansion' => 'Cadeau (Prismania Villa)',
-			_ => null,
-		} ?? switch (path) {
 			'encounter_gift_silph' => 'Cadeau (Silph Co.)',
 			'encounter_gift_dojo' => 'Cadeau (Kampf-Dojo)',
 			'encounter_fossil_restoration' => 'Fossiel-reanimatie',
@@ -4972,6 +5010,8 @@ extension on TranslationsNl {
 			'scanner_ocr_active' => 'OCR Actief',
 			'scanner_ocr_paused' => 'Gepauzeerd',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Terugvaloptie: {fallback})',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_close_btn' => 'HUD sluiten',
 			'scanner_hud_open_btn' => 'Floating HUD openen',
 			'scanner_alert_settings_tooltip' => 'Alarm- & Geluidsinstellingen',
@@ -4991,8 +5031,6 @@ extension on TranslationsNl {
 			'scanner_no_dex_selected' => 'Geen Dex geselecteerd',
 			'scanner_caught_of_total' => '{caught} gevangen door {total}',
 			'scanner_show_borders_label' => 'Gekleurde schermranden weergeven',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_zone_a_header' => 'SCAN-BEREIK (ZONE A)',
 			'scanner_zone_a_badge' => 'GROEN · TEKSTVAK',
 			'scanner_zone_a_info_tooltip' => 'Info over scangebied (Zone A)',
@@ -5486,6 +5524,8 @@ extension on TranslationsNl {
 			'recovery_title' => 'Kritieke opstartfout',
 			'recovery_subtitle' => 'De app kon niet worden gestart door een database- of updatefout. Je kunt controleren op een hotfix-update of downgraden naar een eerdere versie.',
 			'recovery_no_update_found' => 'Geen nieuwere update gevonden. Gebruik Downgrade om terug te keren naar een eerdere versie.',
+			_ => null,
+		} ?? switch (path) {
 			'recovery_check_failed' => 'Controleren op updates mislukt. Controleer je internetverbinding.',
 			'recovery_error_details' => 'Technische foutdetails',
 			'recovery_copy_error' => 'Fout kopiëren',
@@ -5505,8 +5545,6 @@ extension on TranslationsNl {
 			'import_dexes_bundle_in_folder_sub' => 'Slaat alle geïmporteerde Dexes samen op in een nieuwe map',
 			'import_dexes_bundle_folder_hint' => 'Naam van de doelmap',
 			'import_dexes_collision_suffix' => '(Geïmporteerd)',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_collision_badge' => 'Naam bestaat → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} Custom-boxen',
 			'import_dexes_shiny_badge' => 'Glanzende Dex',
