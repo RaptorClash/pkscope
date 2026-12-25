@@ -90,12 +90,21 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "RaptorClash" "\0"
+#ifdef _DEBUG
+            VALUE "FileDescription", "PKScope Dev" "\0"
+            VALUE "FileVersion", VERSION_AS_STRING "\0"
+            VALUE "InternalName", "com.raptorclash.pkscope.dev" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 RaptorClash. All rights reserved." "\0"
+            VALUE "OriginalFilename", "PKScope.exe" "\0"
+            VALUE "ProductName", "PKScope Dev" "\0"
+#else
             VALUE "FileDescription", "PKScope" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "com.raptorclash.pkscope" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 RaptorClash. All rights reserved." "\0"
             VALUE "OriginalFilename", "PKScope.exe" "\0"
             VALUE "ProductName", "PKScope" "\0"
+#endif
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

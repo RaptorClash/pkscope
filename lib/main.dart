@@ -21,6 +21,7 @@ import 'services/api/local_api_lifecycle.dart';
 import 'services/database_service.dart';
 import 'services/mobile_scanner/mobile_camera_tracker_service.dart';
 import 'services/startup_guard_service.dart';
+import 'utils/app_environment.dart';
 import 'utils/notification_helper.dart';
 import 'utils/tracker_platform_helper.dart';
 import 'i18n/strings.g.dart';
@@ -305,7 +306,7 @@ class _PokedexAppState extends State<PokedexApp> {
     }
 
     return MaterialApp(
-      title: 'PKScope',
+      title: AppEnvironment.appTitle,
       debugShowCheckedModeBanner: false,
       locale: appLocale,
       supportedLocales: AppLocaleUtils.supportedLocales,

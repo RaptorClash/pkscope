@@ -8,6 +8,7 @@ import 'package:googleapis_auth/auth_io.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:extension_google_sign_in_as_googleapis_auth/extension_google_sign_in_as_googleapis_auth.dart';
+import '../utils/app_environment.dart';
 
 /// Service managing cloud synchronization with the user's private Google Drive AppData folder.
 ///
@@ -20,6 +21,17 @@ class GoogleDriveSyncService {
   GoogleDriveSyncService._init();
 
   static const List<String> _driveScopes = [drive.DriveApi.driveAppdataScope];
+
+  /// Remote backup filename used in production builds.
+  static const String prodSyncFileName = 'pokevault_sync.json';
+
+  /// Remote backup filename used in dev/debug builds to avoid touching production data.
+  static const String devSyncFileName = 'pokevault_sync_dev.json';
+
+  /// Active remote sync filename (`pokevault_sync_dev.json` in Dev builds,
+  /// `pokevault_sync.json` in Production builds).
+  static String get syncFileName =>
+      AppEnvironment.isDevBuild ? devSyncFileName : prodSyncFileName;
 
   AuthClient? _authClient;
   bool _webSignInInitialized = false;
@@ -383,7 +395,7 @@ class GoogleDriveSyncService {
     }
   }
 
-  /// Uploads user data to `pokevault_sync.json` in the Google Drive AppData folder.
+  /// Uploads user data to [syncFileName] in the Google Drive AppData folder.
   ///
   /// Automatically pulls the current remote file first, invokes [mergeForUpload] to
   /// protect cloud state, and overwrites the file in place.
@@ -399,7 +411,7 @@ class GoogleDriveSyncService {
 
       final fileList = await _driveApi!.files.list(
         spaces: 'appDataFolder',
-        q: "name='pokevault_sync.json'",
+        q: "name='$syncFileName'",
       );
 
       if (fileList.files != null && fileList.files!.isNotEmpty) {
@@ -410,7 +422,7 @@ class GoogleDriveSyncService {
         );
       } else {
         final newFile = drive.File()
-          ..name = 'pokevault_sync.json'
+          ..name = syncFileName
           ..parents = ['appDataFolder'];
         await _driveApi!.files.create(
           newFile,
@@ -437,7 +449,7 @@ class GoogleDriveSyncService {
     try {
       final fileList = await _driveApi!.files.list(
         spaces: 'appDataFolder',
-        q: "name='pokevault_sync.json'",
+        q: "name='$syncFileName'",
       );
 
       if (fileList.files != null && fileList.files!.isNotEmpty) {
@@ -472,7 +484,7 @@ class GoogleDriveSyncService {
     try {
       final fileList = await _driveApi!.files.list(
         spaces: 'appDataFolder',
-        q: "name='pokevault_sync.json'",
+        q: "name='$syncFileName'",
         $fields:
             'files(id, modifiedTime)', // Wir laden NUR die ID und die Zeit herunter!
       );

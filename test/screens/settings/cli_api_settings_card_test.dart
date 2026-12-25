@@ -6,6 +6,7 @@ import 'package:pkscope/i18n/strings.g.dart';
 import 'package:pkscope/providers/settings_provider.dart';
 import 'package:pkscope/screens/settings/widgets/cli_api_settings_card.dart';
 import 'package:pkscope/services/api/local_api_lifecycle.dart';
+import 'package:pkscope/utils/app_environment.dart';
 import 'package:pkscope/utils/tracker_platform_helper.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -35,6 +36,7 @@ void main() {
   });
 
   tearDown(() {
+    AppEnvironment.resetForTesting();
     LocalApiLifecycle.instance.resetForTesting();
     TrackerPlatformHelper.resetDebugOverrides();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -85,13 +87,13 @@ void main() {
       final generated = tester.widget<TextField>(tokenFieldFinder).controller?.text ?? '';
       expect(generated.length, greaterThanOrEqualTo(43));
 
-      // Copy TUI command on loopback: must NOT leak token in clipboard
+      // Copy TUI command on loopback: must include dev port 59124 and MUST NOT leak token
       await tester.ensureVisible(find.byKey(const Key('cli_api_copy_tui_command')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('cli_api_copy_tui_command')));
       await tester.pump();
       expect(copiedClipboardText, isNotNull);
-      expect(copiedClipboardText, equals('pkscope-tui'));
+      expect(copiedClipboardText, equals('pkscope-tui --port 59124'));
       expect(copiedClipboardText, isNot(contains(generated)));
       expect(copiedClipboardText, isNot(contains('--token')));
 
@@ -172,6 +174,29 @@ void main() {
         find.text('SocketException: Address already in use (port 59123)'),
         findsNothing,
       );
+    },
+  );
+
+  testWidgets(
+    'CliApiSettingsCard copies bare pkscope-tui command on prod default port 59123',
+    (tester) async {
+      AppEnvironment.debugOverrideIsDebugMode = false;
+      AppEnvironment.debugUseFlavorOverride = true;
+      AppEnvironment.debugOverrideAppFlavor = 'prod';
+      LocalApiLifecycle.instance.resetForTesting();
+
+      await tester.pumpWidget(buildCard());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(t.cli_api.network_title));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.byKey(const Key('cli_api_copy_tui_command')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('cli_api_copy_tui_command')));
+      await tester.pump();
+
+      expect(copiedClipboardText, equals('pkscope-tui'));
     },
   );
 }
