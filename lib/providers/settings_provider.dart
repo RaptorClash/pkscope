@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../i18n/strings.g.dart';
 import '../i18n/language_registry.g.dart';
 import '../services/google_drive_sync_service.dart';
+import '../services/secure_secret_store.dart';
 import '../services/shiny_lock_service.dart';
 
 /// Provider managing persistent user preferences such as theme, language, and cloud credentials.
@@ -95,15 +96,27 @@ class SettingsProvider with ChangeNotifier {
     await prefs.setBool('offlineImagesOnly', enabled);
   }
 
-  /// Updates and persists the Google OAuth2 client [secret].
+  final SecureSecretStore? _injectedSecretStore;
+  SecureSecretStore get _secretStore =>
+      _injectedSecretStore ?? SecretStorage.instance;
+
+  /// Updates and persists the Google OAuth2 client [secret] in encrypted storage.
   Future<void> setGoogleClientSecret(String secret) async {
     _googleClientSecret = secret;
     notifyListeners();
+    if (secret.isEmpty) {
+      await _secretStore.delete('googleClientSecret');
+    } else {
+      await _secretStore.write('googleClientSecret', secret);
+    }
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('googleClientSecret', secret);
+    if (prefs.containsKey('googleClientSecret')) {
+      await prefs.remove('googleClientSecret');
+    }
   }
 
-  SettingsProvider() {
+  SettingsProvider({SecureSecretStore? secretStore})
+    : _injectedSecretStore = secretStore {
     _init();
   }
 
@@ -117,7 +130,13 @@ class SettingsProvider with ChangeNotifier {
     _wifiOnlyImageDownloads = prefs.getBool('wifiOnlyImageDownloads') ?? true;
     _offlineImagesOnly = prefs.getBool('offlineImagesOnly') ?? false;
     offlineImagesOnlyMirror = _offlineImagesOnly;
-    _googleClientSecret = prefs.getString('googleClientSecret') ?? '';
+    _googleClientSecret =
+        await SecretStorage.readWithLegacyMigration(
+          key: 'googleClientSecret',
+          prefs: prefs,
+          store: _secretStore,
+        ) ??
+        '';
 
     if (prefs.containsKey('language')) {
       currentLanguage = prefs.getString('language')!;

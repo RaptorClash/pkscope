@@ -1292,6 +1292,25 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cloud_tut_step8 => 'В окне браузера выберите точный адрес электронной почты, который вы ранее ввели в качестве тестового пользователя.';
 	@override String get cloud_tut_step9 => 'Подтвердите запрос доступа, дважды нажимая «Далее».';
 	@override String get cloud_tut_step10 => 'Вход теперь должен быть успешным! Вы можете закрыть окно браузера и вернуться к приложению.';
+	@override String get oauth_callback_success_title => 'Вход выполнен успешно!';
+	@override String get oauth_callback_success_message => 'Твой аккаунт Google Drive был безопасно подключен к PKScope.';
+	@override String get oauth_callback_success_hint => 'Теперь вы можете закрыть это окно браузера и вернуться в приложение.';
+	@override String get oauth_callback_error_title => 'Вход не выполнен';
+	@override String get oauth_callback_error_message => 'Google не вернул действительный код авторизации.';
+	@override String get oauth_callback_error_hint => 'Вы можете закрыть это окно и попробовать снова в PKScope.';
+	@override String get oauth_callback_state_error_title => 'Проверка безопасности не удалась';
+	@override String get oauth_callback_state_error_message => 'Запрос OAuth не удалось подтвердить (недействительный параметр State). Пожалуйста, повторите вход в PKScope.';
+	@override String get oauth_callback_cancelled_title => 'Вход отменен';
+	@override String get oauth_callback_cancelled_message => 'Вход в Google Drive был прерван или отклонён.';
+	@override String get oauth_web_cancelled => 'Веб-вход отменен.';
+	@override String oauth_web_error({required Object error}) => 'Ошибка веб-входа: ${error}';
+	@override String get oauth_timeout => 'Время ожидания при входе превышено. Пожалуйста, попробуйте снова.';
+	@override String get oauth_state_mismatch => 'Проверка безопасности OAuth не прошла (недействительный State). Пожалуйста, попробуйте снова.';
+	@override String get oauth_cancelled => 'Вход в Google Drive был отменен или отклонен.';
+	@override String get oauth_no_code => 'Не получен код авторизации от Google.';
+	@override String oauth_network_blocked({required Object error}) => 'Сеть заблокирована (приложение слишком долго было в фоновом режиме): ${error}';
+	@override String oauth_google_rejected({required Object details}) => 'Google отклонил вход: ${details}';
+	@override String oauth_server_error({required Object error}) => 'Локальная ошибка сервера: ${error}';
 	@override String get close => 'Закрыть';
 	@override String get tutorial_organize_intro_title => 'Порядок должен быть!';
 	@override String get tutorial_organize_intro_text => 'Теперь, когда у вас есть первый Декс, я вкратце покажу вам, как все наглядно организовать.';
@@ -4194,6 +4213,25 @@ extension on TranslationsRu {
 			'cloud_tut_step8' => 'В окне браузера выберите точный адрес электронной почты, который вы ранее ввели в качестве тестового пользователя.',
 			'cloud_tut_step9' => 'Подтвердите запрос доступа, дважды нажимая «Далее».',
 			'cloud_tut_step10' => 'Вход теперь должен быть успешным! Вы можете закрыть окно браузера и вернуться к приложению.',
+			'oauth_callback_success_title' => 'Вход выполнен успешно!',
+			'oauth_callback_success_message' => 'Твой аккаунт Google Drive был безопасно подключен к PKScope.',
+			'oauth_callback_success_hint' => 'Теперь вы можете закрыть это окно браузера и вернуться в приложение.',
+			'oauth_callback_error_title' => 'Вход не выполнен',
+			'oauth_callback_error_message' => 'Google не вернул действительный код авторизации.',
+			'oauth_callback_error_hint' => 'Вы можете закрыть это окно и попробовать снова в PKScope.',
+			'oauth_callback_state_error_title' => 'Проверка безопасности не удалась',
+			'oauth_callback_state_error_message' => 'Запрос OAuth не удалось подтвердить (недействительный параметр State). Пожалуйста, повторите вход в PKScope.',
+			'oauth_callback_cancelled_title' => 'Вход отменен',
+			'oauth_callback_cancelled_message' => 'Вход в Google Drive был прерван или отклонён.',
+			'oauth_web_cancelled' => 'Веб-вход отменен.',
+			'oauth_web_error' => ({required Object error}) => 'Ошибка веб-входа: ${error}',
+			'oauth_timeout' => 'Время ожидания при входе превышено. Пожалуйста, попробуйте снова.',
+			'oauth_state_mismatch' => 'Проверка безопасности OAuth не прошла (недействительный State). Пожалуйста, попробуйте снова.',
+			'oauth_cancelled' => 'Вход в Google Drive был отменен или отклонен.',
+			'oauth_no_code' => 'Не получен код авторизации от Google.',
+			'oauth_network_blocked' => ({required Object error}) => 'Сеть заблокирована (приложение слишком долго было в фоновом режиме): ${error}',
+			'oauth_google_rejected' => ({required Object details}) => 'Google отклонил вход: ${details}',
+			'oauth_server_error' => ({required Object error}) => 'Локальная ошибка сервера: ${error}',
 			'close' => 'Закрыть',
 			'tutorial_organize_intro_title' => 'Порядок должен быть!',
 			'tutorial_organize_intro_text' => 'Теперь, когда у вас есть первый Декс, я вкратце покажу вам, как все наглядно организовать.',
@@ -4458,6 +4496,8 @@ extension on TranslationsRu {
 			'sort_mechanic_mega' => 'Регион механики (Калос/Хенн)',
 			'sort_mechanic_gmax' => 'Регион механики (Галар)',
 			'sort_mechanic_regional' => 'Регион формы (например, Алола)',
+			_ => null,
+		} ?? switch (path) {
 			'cat_silvally' => 'Амигенто',
 			'cat_arceus' => 'Аркеус',
 			'cat_furfrou' => 'Куффвафф',
@@ -4477,8 +4517,6 @@ extension on TranslationsRu {
 			'encounter_gift_route24' => 'Подарок (Маршрут 24)',
 			'encounter_gift_vermilion' => 'Гифт (Город Орания)',
 			'encounter_gift_mansion' => 'Подарок (Вилла Присмания)',
-			_ => null,
-		} ?? switch (path) {
 			'encounter_gift_silph' => 'Гифт (компания «Сильф»)',
 			'encounter_gift_dojo' => 'Подарок (Боевой ДОЖО)',
 			'encounter_fossil_restoration' => 'Возрождение окаменелостей',
@@ -4972,6 +5010,8 @@ extension on TranslationsRu {
 			'scanner_ocr_active' => 'OCR Активен',
 			'scanner_ocr_paused' => 'На паузе',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Резерв: {fallback})',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_close_btn' => 'Закрыть HUD',
 			'scanner_hud_open_btn' => 'Открыть плавающий HUD',
 			'scanner_alert_settings_tooltip' => 'Настройки сигналов и звуков',
@@ -4991,8 +5031,6 @@ extension on TranslationsRu {
 			'scanner_no_dex_selected' => 'Декс не выбран',
 			'scanner_caught_of_total' => '{caught} пойман из {total}',
 			'scanner_show_borders_label' => 'Показывать цветные рамки экрана',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_zone_a_header' => 'ОБЛАСТЬ СКАНИРОВАНИЯ (ЗОНА А)',
 			'scanner_zone_a_badge' => 'ЗЕЛЕНЫЙ · ТЕКСТОВОЕ ПОЛЕ',
 			'scanner_zone_a_info_tooltip' => 'Информация о зоне сканирования (Зона А)',
@@ -5486,6 +5524,8 @@ extension on TranslationsRu {
 			'recovery_title' => 'Критическая ошибка запуска',
 			'recovery_subtitle' => 'Не удалось запустить приложение из-за ошибки базы данных или обновления. Вы можете проверить наличие исправления или откатиться к предыдущей версии.',
 			'recovery_no_update_found' => 'Новых обновлений не найдено. Используйте откат, чтобы вернуться к предыдущей версии.',
+			_ => null,
+		} ?? switch (path) {
 			'recovery_check_failed' => 'Не удалось проверить обновления. Проверьте подключение к интернету.',
 			'recovery_error_details' => 'Технические сведения об ошибке',
 			'recovery_copy_error' => 'Копировать ошибку',
@@ -5505,8 +5545,6 @@ extension on TranslationsRu {
 			'import_dexes_bundle_in_folder_sub' => 'Сохраняет все импортированные Dexes вместе в новой папке',
 			'import_dexes_bundle_folder_hint' => 'Имя целевой папки',
 			'import_dexes_collision_suffix' => '(Импортировано)',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_collision_badge' => 'Имя существует → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} Пользовательские коробки',
 			'import_dexes_shiny_badge' => 'Блестящий Декс',

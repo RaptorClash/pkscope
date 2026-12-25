@@ -3801,6 +3801,63 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Der Login sollte nun erfolgreich sein! Du kannst das Browserfenster schließen und zur App zurückkehren.'
 	String get cloud_tut_step10 => 'Der Login sollte nun erfolgreich sein! Du kannst das Browserfenster schließen und zur App zurückkehren.';
 
+	/// de: 'Login erfolgreich!'
+	String get oauth_callback_success_title => 'Login erfolgreich!';
+
+	/// de: 'Dein Google Drive-Konto wurde sicher mit PKScope verbunden.'
+	String get oauth_callback_success_message => 'Dein Google Drive-Konto wurde sicher mit PKScope verbunden.';
+
+	/// de: 'Du kannst dieses Browserfenster jetzt schließen und zur App zurückkehren.'
+	String get oauth_callback_success_hint => 'Du kannst dieses Browserfenster jetzt schließen und zur App zurückkehren.';
+
+	/// de: 'Login fehlgeschlagen'
+	String get oauth_callback_error_title => 'Login fehlgeschlagen';
+
+	/// de: 'Google hat keinen gültigen Autorisierungscode zurückgegeben.'
+	String get oauth_callback_error_message => 'Google hat keinen gültigen Autorisierungscode zurückgegeben.';
+
+	/// de: 'Du kannst dieses Fenster schließen und es in PKScope erneut versuchen.'
+	String get oauth_callback_error_hint => 'Du kannst dieses Fenster schließen und es in PKScope erneut versuchen.';
+
+	/// de: 'Sicherheitsprüfung fehlgeschlagen'
+	String get oauth_callback_state_error_title => 'Sicherheitsprüfung fehlgeschlagen';
+
+	/// de: 'Die OAuth-Anfrage konnte nicht verifiziert werden (ungültiger State-Parameter). Bitte starte den Login in PKScope erneut.'
+	String get oauth_callback_state_error_message => 'Die OAuth-Anfrage konnte nicht verifiziert werden (ungültiger State-Parameter). Bitte starte den Login in PKScope erneut.';
+
+	/// de: 'Login abgebrochen'
+	String get oauth_callback_cancelled_title => 'Login abgebrochen';
+
+	/// de: 'Die Anmeldung bei Google Drive wurde abgebrochen oder abgelehnt.'
+	String get oauth_callback_cancelled_message => 'Die Anmeldung bei Google Drive wurde abgebrochen oder abgelehnt.';
+
+	/// de: 'Web-Login abgebrochen.'
+	String get oauth_web_cancelled => 'Web-Login abgebrochen.';
+
+	/// de: 'Web-Login Fehler: $error'
+	String oauth_web_error({required Object error}) => 'Web-Login Fehler: ${error}';
+
+	/// de: 'Zeitüberschreitung beim Login. Bitte versuche es erneut.'
+	String get oauth_timeout => 'Zeitüberschreitung beim Login. Bitte versuche es erneut.';
+
+	/// de: 'OAuth-Sicherheitsprüfung fehlgeschlagen (ungültiger State). Bitte versuche es erneut.'
+	String get oauth_state_mismatch => 'OAuth-Sicherheitsprüfung fehlgeschlagen (ungültiger State). Bitte versuche es erneut.';
+
+	/// de: 'Google Drive-Login wurde abgebrochen oder abgelehnt.'
+	String get oauth_cancelled => 'Google Drive-Login wurde abgebrochen oder abgelehnt.';
+
+	/// de: 'Kein Autorisierungscode von Google erhalten.'
+	String get oauth_no_code => 'Kein Autorisierungscode von Google erhalten.';
+
+	/// de: 'Netzwerk blockiert (App war zu lange im Hintergrund): $error'
+	String oauth_network_blocked({required Object error}) => 'Netzwerk blockiert (App war zu lange im Hintergrund): ${error}';
+
+	/// de: 'Google lehnte den Login ab: $details'
+	String oauth_google_rejected({required Object details}) => 'Google lehnte den Login ab: ${details}';
+
+	/// de: 'Lokaler Serverfehler: $error'
+	String oauth_server_error({required Object error}) => 'Lokaler Serverfehler: ${error}';
+
 	/// de: 'Schließen'
 	String get close => 'Schließen';
 
@@ -9953,6 +10010,25 @@ extension on Translations {
 			'cloud_tut_step8' => 'Wähle im Browserfenster exakt die E-Mail-Adresse aus, die du vorher als Testnutzer eingetragen hast.',
 			'cloud_tut_step9' => 'Bestätige die Zugriffsanfrage, indem du zweimal auf \'Weiter\' klickst.',
 			'cloud_tut_step10' => 'Der Login sollte nun erfolgreich sein! Du kannst das Browserfenster schließen und zur App zurückkehren.',
+			'oauth_callback_success_title' => 'Login erfolgreich!',
+			'oauth_callback_success_message' => 'Dein Google Drive-Konto wurde sicher mit PKScope verbunden.',
+			'oauth_callback_success_hint' => 'Du kannst dieses Browserfenster jetzt schließen und zur App zurückkehren.',
+			'oauth_callback_error_title' => 'Login fehlgeschlagen',
+			'oauth_callback_error_message' => 'Google hat keinen gültigen Autorisierungscode zurückgegeben.',
+			'oauth_callback_error_hint' => 'Du kannst dieses Fenster schließen und es in PKScope erneut versuchen.',
+			'oauth_callback_state_error_title' => 'Sicherheitsprüfung fehlgeschlagen',
+			'oauth_callback_state_error_message' => 'Die OAuth-Anfrage konnte nicht verifiziert werden (ungültiger State-Parameter). Bitte starte den Login in PKScope erneut.',
+			'oauth_callback_cancelled_title' => 'Login abgebrochen',
+			'oauth_callback_cancelled_message' => 'Die Anmeldung bei Google Drive wurde abgebrochen oder abgelehnt.',
+			'oauth_web_cancelled' => 'Web-Login abgebrochen.',
+			'oauth_web_error' => ({required Object error}) => 'Web-Login Fehler: ${error}',
+			'oauth_timeout' => 'Zeitüberschreitung beim Login. Bitte versuche es erneut.',
+			'oauth_state_mismatch' => 'OAuth-Sicherheitsprüfung fehlgeschlagen (ungültiger State). Bitte versuche es erneut.',
+			'oauth_cancelled' => 'Google Drive-Login wurde abgebrochen oder abgelehnt.',
+			'oauth_no_code' => 'Kein Autorisierungscode von Google erhalten.',
+			'oauth_network_blocked' => ({required Object error}) => 'Netzwerk blockiert (App war zu lange im Hintergrund): ${error}',
+			'oauth_google_rejected' => ({required Object details}) => 'Google lehnte den Login ab: ${details}',
+			'oauth_server_error' => ({required Object error}) => 'Lokaler Serverfehler: ${error}',
 			'close' => 'Schließen',
 			'tutorial_organize_intro_title' => 'Ordnung muss sein!',
 			'tutorial_organize_intro_text' => 'Da du jetzt deinen ersten Dex hast, zeige ich dir kurz, wie du alles übersichtlich organisieren kannst.',
@@ -10217,6 +10293,8 @@ extension on Translations {
 			'sort_mechanic_mega' => 'Region der Mechanik (Kalos/Hoenn)',
 			'sort_mechanic_gmax' => 'Region der Mechanik (Galar)',
 			'sort_mechanic_regional' => 'Region der Form (z.B. Alola)',
+			_ => null,
+		} ?? switch (path) {
 			'cat_silvally' => 'Amigento',
 			'cat_arceus' => 'Arceus',
 			'cat_furfrou' => 'Coiffwaff',
@@ -10236,8 +10314,6 @@ extension on Translations {
 			'encounter_gift_route24' => 'Geschenk (Route 24)',
 			'encounter_gift_vermilion' => 'Geschenk (Orania City)',
 			'encounter_gift_mansion' => 'Geschenk (Prismania Villa)',
-			_ => null,
-		} ?? switch (path) {
 			'encounter_gift_silph' => 'Geschenk (Silph Co.)',
 			'encounter_gift_dojo' => 'Geschenk (Kampf-Dojo)',
 			'encounter_fossil_restoration' => 'Fossil-Wiederbelebung',
@@ -10731,6 +10807,8 @@ extension on Translations {
 			'scanner_ocr_active' => 'OCR Aktiv',
 			'scanner_ocr_paused' => 'Pausiert',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Fallback: {fallback})',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_close_btn' => 'HUD schließen',
 			'scanner_hud_open_btn' => 'Floating HUD öffnen',
 			'scanner_alert_settings_tooltip' => 'Alarm- & Töne-Einstellungen',
@@ -10750,8 +10828,6 @@ extension on Translations {
 			'scanner_no_dex_selected' => 'Kein Dex ausgewählt',
 			'scanner_caught_of_total' => '{caught} von {total} gefangen',
 			'scanner_show_borders_label' => 'Farbige Bildschirm-Rahmen anzeigen',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_zone_a_header' => 'SCAN-BEREICH (ZONE A)',
 			'scanner_zone_a_badge' => 'GRÜN · TEXTBOX',
 			'scanner_zone_a_info_tooltip' => 'Info zu Scan-Bereich (Zone A)',
@@ -11245,6 +11321,8 @@ extension on Translations {
 			'recovery_title' => 'Kritischer Fehler beim Starten',
 			'recovery_subtitle' => 'Die App konnte wegen eines Datenbank- oder Update-Fehlers nicht gestartet werden. Du kannst nach einem Hotfix-Update suchen oder auf eine vorherige Version wechseln.',
 			'recovery_no_update_found' => 'Kein neueres Update gefunden. Nutze stattdessen Downgrade, um zu einer früheren Version zurückzukehren.',
+			_ => null,
+		} ?? switch (path) {
 			'recovery_check_failed' => 'Update-Prüfung fehlgeschlagen. Bitte prüfe deine Internetverbindung.',
 			'recovery_error_details' => 'Technische Fehlerdetails',
 			'recovery_copy_error' => 'Fehler kopieren',
@@ -11264,8 +11342,6 @@ extension on Translations {
 			'import_dexes_bundle_in_folder_sub' => 'Legt alle importierten Dexes gemeinsam in einem neuen Ordner ab',
 			'import_dexes_bundle_folder_hint' => 'Name des Zielordners',
 			'import_dexes_collision_suffix' => '(Importiert)',
-			_ => null,
-		} ?? switch (path) {
 			'import_dexes_collision_badge' => 'Name existiert → {suffix}',
 			'import_dexes_custom_boxes_count' => '{count} Custom-Boxen',
 			'import_dexes_shiny_badge' => 'Shiny Dex',

@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:universal_io/io.dart';
 import 'package:http/http.dart' as http;
@@ -8,7 +11,10 @@ import 'package:googleapis_auth/auth_io.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:extension_google_sign_in_as_googleapis_auth/extension_google_sign_in_as_googleapis_auth.dart';
+import '../i18n/strings.g.dart';
 import '../utils/app_environment.dart';
+import 'oauth_callback_page.dart';
+import 'secure_secret_store.dart';
 
 /// Service managing cloud synchronization with the user's private Google Drive AppData folder.
 ///
@@ -33,8 +39,66 @@ class GoogleDriveSyncService {
   static String get syncFileName =>
       AppEnvironment.isDevBuild ? devSyncFileName : prodSyncFileName;
 
+  /// Secure storage key for the OAuth2 access token.
+  static const String accessTokenKey = 'drive_access_token';
+
+  /// Secure storage key for the OAuth2 refresh token.
+  static const String refreshTokenKey = 'drive_refresh_token';
+
+  /// Secure storage key for the OAuth2 access token expiry timestamp (ms).
+  static const String expiryKey = 'drive_expiry';
+
+  /// Default preferred localhost port for the OAuth2 loopback callback server.
+  static const int defaultLoopbackPort = 8080;
+
+  /// Default timeout before the temporary loopback callback server closes.
+  static const Duration defaultCallbackTimeout = Duration(minutes: 3);
+
+  /// Generates a 256-bit URL-safe unpadded random PKCE `code_verifier`.
+  static String generateCodeVerifier() {
+    final rng = Random.secure();
+    final bytes = List<int>.generate(32, (_) => rng.nextInt(256));
+    return base64UrlEncode(bytes).replaceAll('=', '');
+  }
+
+  /// Derives the RFC 7636 `S256` PKCE `code_challenge` from [verifier].
+  static String deriveCodeChallenge(String verifier) {
+    final digest = sha256.convert(utf8.encode(verifier));
+    return base64UrlEncode(digest.bytes).replaceAll('=', '');
+  }
+
+  /// Generates a 256-bit URL-safe unpadded random OAuth2 `state` token.
+  static String generateOAuthState() {
+    final rng = Random.secure();
+    final bytes = List<int>.generate(32, (_) => rng.nextInt(256));
+    return base64UrlEncode(bytes).replaceAll('=', '');
+  }
+
+  /// Constant-time string comparison to avoid timing side channels during
+  /// OAuth2 `state` validation.
+  static bool constantTimeEquals(String a, String b) {
+    final aBytes = utf8.encode(a);
+    final bBytes = utf8.encode(b);
+    var diff = aBytes.length ^ bBytes.length;
+    final len = aBytes.length < bBytes.length ? aBytes.length : bBytes.length;
+    for (var i = 0; i < len; i++) {
+      diff |= aBytes[i] ^ bBytes[i];
+    }
+    return diff == 0;
+  }
+
   AuthClient? _authClient;
+  StreamSubscription<AccessCredentials>? _credentialSubscription;
+  HttpServer? _activeLoopbackServer;
   bool _webSignInInitialized = false;
+
+  SecureSecretStore? _secretStoreOverride;
+  http.Client Function()? _httpClientFactory;
+  Future<bool> Function(Uri uri)? _launchUrlOverride;
+
+  SecureSecretStore get _secretStore =>
+      _secretStoreOverride ?? SecretStorage.instance;
+
   drive.DriveApi? get _driveApi =>
       _authClient != null ? drive.DriveApi(_authClient!) : null;
 
@@ -43,7 +107,197 @@ class GoogleDriveSyncService {
 
   @visibleForTesting
   void setAuthClientForTesting(AuthClient? client) {
+    unawaited(_credentialSubscription?.cancel());
+    _credentialSubscription = null;
     _authClient = client;
+  }
+
+  @visibleForTesting
+  void setSecretStoreForTesting(SecureSecretStore? store) {
+    _secretStoreOverride = store;
+  }
+
+  @visibleForTesting
+  void setHttpClientFactoryForTesting(http.Client Function()? factory) {
+    _httpClientFactory = factory;
+  }
+
+  @visibleForTesting
+  void setLaunchUrlForTesting(Future<bool> Function(Uri uri)? launcher) {
+    _launchUrlOverride = launcher;
+  }
+
+  @visibleForTesting
+  void resetForTesting() {
+    unawaited(_credentialSubscription?.cancel());
+    _credentialSubscription = null;
+    _authClient?.close();
+    _authClient = null;
+    unawaited(_closeActiveLoopbackServer());
+    _secretStoreOverride = null;
+    _httpClientFactory = null;
+    _launchUrlOverride = null;
+  }
+
+  Future<void> _closeActiveLoopbackServer() async {
+    final existing = _activeLoopbackServer;
+    _activeLoopbackServer = null;
+    if (existing != null) {
+      try {
+        await existing.close(force: true);
+      } catch (_) {}
+    }
+  }
+
+  Future<HttpServer> _bindLoopbackServer(int preferredPort) async {
+    try {
+      return await HttpServer.bind(
+        InternetAddress.loopbackIPv4,
+        preferredPort,
+      );
+    } on SocketException {
+      if (preferredPort == 0) rethrow;
+      return HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    }
+  }
+
+  Future<void> _sendCallbackHtml(
+    HttpResponse response, {
+    required int statusCode,
+    required bool isSuccess,
+    required String title,
+    required String message,
+    required String closeHint,
+  }) async {
+    response
+      ..statusCode = statusCode
+      ..headers.contentType = ContentType.html
+      ..write(
+        OAuthCallbackPage.render(
+          isSuccess: isSuccess,
+          title: title,
+          message: message,
+          closeHint: closeHint,
+          langCode: LocaleSettings.currentLocale.languageCode,
+        ),
+      );
+    await response.close();
+  }
+
+  Future<void> _listenForOAuthCallback(
+    HttpServer activeServer, {
+    required String expectedState,
+    required Completer<({String? code, String? error})> resultCompleter,
+  }) async {
+    await for (final request in activeServer) {
+      final query = request.uri.queryParameters;
+      final isRootPath = request.uri.path.isEmpty || request.uri.path == '/';
+      final hasOAuthParam =
+          query.containsKey('code') ||
+          query.containsKey('error') ||
+          query.containsKey('state');
+
+      if (!isRootPath && !hasOAuthParam) {
+        request.response
+          ..statusCode = HttpStatus.notFound
+          ..write('Not Found');
+        await request.response.close();
+        continue;
+      }
+
+      final receivedState = query['state'];
+      final hasValidState =
+          receivedState != null &&
+          constantTimeEquals(receivedState, expectedState);
+
+      if (query.containsKey('error')) {
+        final isCancelled = query['error'] == 'access_denied';
+        await _sendCallbackHtml(
+          request.response,
+          statusCode: HttpStatus.badRequest,
+          isSuccess: false,
+          title: isCancelled
+              ? t.oauth_callback_cancelled_title
+              : t.oauth_callback_error_title,
+          message: isCancelled
+              ? t.oauth_callback_cancelled_message
+              : t.oauth_callback_error_message,
+          closeHint: t.oauth_callback_error_hint,
+        );
+        if (!resultCompleter.isCompleted) {
+          resultCompleter.complete((code: null, error: t.oauth_cancelled));
+        }
+        break;
+      }
+
+      if (!hasValidState) {
+        await _sendCallbackHtml(
+          request.response,
+          statusCode: HttpStatus.badRequest,
+          isSuccess: false,
+          title: t.oauth_callback_state_error_title,
+          message: t.oauth_callback_state_error_message,
+          closeHint: t.oauth_callback_error_hint,
+        );
+        if (!resultCompleter.isCompleted) {
+          resultCompleter.complete((code: null, error: t.oauth_state_mismatch));
+        }
+        break;
+      }
+
+      final authCode = query['code'];
+      if (authCode != null && authCode.isNotEmpty) {
+        await _sendCallbackHtml(
+          request.response,
+          statusCode: HttpStatus.ok,
+          isSuccess: true,
+          title: t.oauth_callback_success_title,
+          message: t.oauth_callback_success_message,
+          closeHint: t.oauth_callback_success_hint,
+        );
+        if (!resultCompleter.isCompleted) {
+          resultCompleter.complete((code: authCode, error: null));
+        }
+        break;
+      }
+
+      await _sendCallbackHtml(
+        request.response,
+        statusCode: HttpStatus.badRequest,
+        isSuccess: false,
+        title: t.oauth_callback_error_title,
+        message: t.oauth_callback_error_message,
+        closeHint: t.oauth_callback_error_hint,
+      );
+      if (!resultCompleter.isCompleted) {
+        resultCompleter.complete((code: null, error: t.oauth_no_code));
+      }
+      break;
+    }
+  }
+
+  Future<void> _persistCredentials(AccessCredentials credentials) async {
+    await _secretStore.write(accessTokenKey, credentials.accessToken.data);
+    if (credentials.refreshToken != null &&
+        credentials.refreshToken!.isNotEmpty) {
+      await _secretStore.write(refreshTokenKey, credentials.refreshToken!);
+    }
+    await _secretStore.write(
+      expiryKey,
+      credentials.accessToken.expiry.millisecondsSinceEpoch.toString(),
+    );
+  }
+
+  Future<void> _removeLegacyPrefsTokens(SharedPreferences prefs) async {
+    if (prefs.containsKey(accessTokenKey)) {
+      await prefs.remove(accessTokenKey);
+    }
+    if (prefs.containsKey(refreshTokenKey)) {
+      await prefs.remove(refreshTokenKey);
+    }
+    if (prefs.containsKey(expiryKey)) {
+      await prefs.remove(expiryKey);
+    }
   }
 
   Future<void> _ensureWebSignInInitialized(String clientId) async {
@@ -55,11 +309,18 @@ class GoogleDriveSyncService {
 
   /// Authenticates with Google Drive using the provided OAuth [clientId] and [clientSecret].
   ///
-  /// On Desktop and Mobile, spawns a temporary localhost loopback server on port 8080
-  /// to receive the OAuth2 authorization code callback.
+  /// On Desktop and Mobile, spawns a temporary localhost loopback server (trying
+  /// [preferredPort], defaulting to `8080`, and falling back to an ephemeral port
+  /// if occupied) protected by PKCE (`S256`), constant-time `state` validation,
+  /// and [callbackTimeout] (defaulting to 3 minutes).
   /// On Web, utilizes the [GoogleSignIn] plugin.
-  /// Returns `"OK"` on success, or an error description string on failure.
-  Future<String> signIn(String clientId, String clientSecret) async {
+  /// Returns `"OK"` on success, or a localized error description on failure.
+  Future<String> signIn(
+    String clientId,
+    String clientSecret, {
+    Duration? callbackTimeout,
+    int? preferredPort,
+  }) async {
     clientId = clientId.trim();
     clientSecret = clientSecret.trim();
 
@@ -87,112 +348,169 @@ class GoogleDriveSyncService {
         return "OK";
       } on GoogleSignInException catch (e) {
         if (e.code == GoogleSignInExceptionCode.canceled) {
-          return "Web-Login abgebrochen.";
+          return t.oauth_web_cancelled;
         }
-        return "Web-Login Fehler: $e";
+        return t.oauth_web_error(error: e.toString());
       } catch (e) {
-        return "Web-Login Fehler: $e";
+        return t.oauth_web_error(error: e.toString());
       }
     }
 
     // ==========================================
     // 2. MOBILE / DESKTOP LOGIK
     // ==========================================
+    final effectiveTimeout = callbackTimeout ?? defaultCallbackTimeout;
+    final effectivePreferredPort = preferredPort ?? defaultLoopbackPort;
+
+    HttpServer? server;
+    Timer? timeoutTimer;
     try {
-      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 8080);
+      await _closeActiveLoopbackServer();
+      server = await _bindLoopbackServer(effectivePreferredPort);
+      _activeLoopbackServer = server;
+
+      final redirectUri = 'http://127.0.0.1:${server.port}';
+      final codeVerifier = generateCodeVerifier();
+      final codeChallenge = deriveCodeChallenge(codeVerifier);
+      final expectedState = generateOAuthState();
 
       final authUrl = Uri.https('accounts.google.com', '/o/oauth2/v2/auth', {
         'client_id': clientId,
-        'redirect_uri': 'http://127.0.0.1:8080',
+        'redirect_uri': redirectUri,
         'response_type': 'code',
         'scope': drive.DriveApi.driveAppdataScope,
         'access_type': 'offline',
         'prompt': 'consent',
+        'state': expectedState,
+        'code_challenge': codeChallenge,
+        'code_challenge_method': 'S256',
       });
 
-      await launchUrl(authUrl, mode: LaunchMode.externalApplication);
+      final resultCompleter = Completer<({String? code, String? error})>();
+      final activeServer = server;
 
-      String? authCode;
-      await for (var request in server) {
-        if (request.uri.queryParameters.containsKey('code')) {
-          authCode = request.uri.queryParameters['code'];
-          request.response
-            ..statusCode = 200
-            ..headers.contentType = ContentType.html
-            ..write(
-              '<html><body><h1 style="color:green; text-align:center; font-family:sans-serif; margin-top:50px;">Login erfolgreich!</h1><p style="text-align:center; font-family:sans-serif;">Du kannst dieses Fenster jetzt schliessen und zurueckkehren.</p></body></html>',
-            );
-          await request.response.close();
-          break;
-        } else {
-          request.response
-            ..statusCode = 400
-            ..write('Fehler. Bitte Fenster schliessen.');
-          await request.response.close();
-          break;
+      timeoutTimer = Timer(effectiveTimeout, () {
+        if (!resultCompleter.isCompleted) {
+          resultCompleter.complete((code: null, error: t.oauth_timeout));
         }
-      }
-      await server.close(force: true);
+        unawaited(activeServer.close(force: true));
+      });
 
-      if (authCode == null) {
-        return "Kein Autorisierungscode von Google erhalten.";
+      final serverLoop = _listenForOAuthCallback(
+        activeServer,
+        expectedState: expectedState,
+        resultCompleter: resultCompleter,
+      );
+
+      final launcher =
+          _launchUrlOverride ??
+          (Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
+      await launcher(authUrl);
+      await serverLoop;
+
+      if (!resultCompleter.isCompleted) {
+        resultCompleter.complete((code: null, error: t.oauth_cancelled));
       }
 
-      await Future.delayed(const Duration(seconds: 1));
+      timeoutTimer.cancel();
+      timeoutTimer = null;
+      await activeServer.close(force: true);
+      if (identical(_activeLoopbackServer, activeServer)) {
+        _activeLoopbackServer = null;
+      }
+
+      final callbackResult = await resultCompleter.future;
+      if (callbackResult.error != null) {
+        return callbackResult.error!;
+      }
+      final authCode = callbackResult.code;
+      if (authCode == null || authCode.isEmpty) {
+        return t.oauth_no_code;
+      }
+
+      if (_httpClientFactory == null) {
+        await Future.delayed(const Duration(seconds: 1));
+      }
 
       http.Response? tokenResponse;
       String? lastError;
 
       for (int i = 0; i < 4; i++) {
+        final tokenClient = _httpClientFactory?.call() ?? http.Client();
         try {
-          tokenResponse = await http.post(
+          tokenResponse = await tokenClient.post(
             Uri.parse('https://oauth2.googleapis.com/token'),
             body: {
               'code': authCode,
               'client_id': clientId,
               'client_secret': clientSecret,
-              'redirect_uri': 'http://127.0.0.1:8080',
+              'redirect_uri': redirectUri,
               'grant_type': 'authorization_code',
+              'code_verifier': codeVerifier,
             },
           );
           break;
         } catch (e) {
           lastError = e.toString();
           await Future.delayed(const Duration(seconds: 2));
+        } finally {
+          tokenClient.close();
         }
       }
 
       if (tokenResponse == null) {
-        return "Netzwerk blockiert (App war zu lange im Hintergrund): $lastError";
+        return t.oauth_network_blocked(error: lastError ?? 'unknown');
       }
 
       if (tokenResponse.statusCode == 200) {
-        final data = jsonDecode(tokenResponse.body);
+        final data = jsonDecode(tokenResponse.body) as Map<String, dynamic>;
+        final accessToken = data['access_token'] as String;
+        final existingRefresh = await _secretStore.read(refreshTokenKey);
+        final refreshToken =
+            (data['refresh_token'] as String?) ?? existingRefresh ?? '';
+        final expiresIn = (data['expires_in'] as num).toInt();
+        final expiryDate = DateTime.now().toUtc().add(
+          Duration(seconds: expiresIn),
+        );
+
+        await _secretStore.write(accessTokenKey, accessToken);
+        if (data['refresh_token'] != null) {
+          await _secretStore.write(
+            refreshTokenKey,
+            data['refresh_token'] as String,
+          );
+        }
+        await _secretStore.write(
+          expiryKey,
+          expiryDate.millisecondsSinceEpoch.toString(),
+        );
 
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('drive_access_token', data['access_token']);
-        if (data['refresh_token'] != null) {
-          await prefs.setString('drive_refresh_token', data['refresh_token']);
-        }
-        await prefs.setInt(
-          'drive_expiry',
-          DateTime.now().millisecondsSinceEpoch +
-              ((data['expires_in'] as int) * 1000),
-        );
+        await _removeLegacyPrefsTokens(prefs);
 
         _createAuthClient(
           clientId,
           clientSecret,
-          data['access_token'],
-          data['refresh_token'] ?? prefs.getString('drive_refresh_token') ?? '',
-          data['expires_in'],
+          accessToken,
+          refreshToken,
+          expiresIn,
         );
         return "OK";
       } else {
-        return "Google lehnte den Login ab: ${tokenResponse.body}";
+        return t.oauth_google_rejected(details: tokenResponse.body);
       }
     } catch (e) {
-      return "Lokaler Serverfehler: $e";
+      return t.oauth_server_error(error: e.toString());
+    } finally {
+      timeoutTimer?.cancel();
+      if (server != null) {
+        try {
+          await server.close(force: true);
+        } catch (_) {}
+        if (identical(_activeLoopbackServer, server)) {
+          _activeLoopbackServer = null;
+        }
+      }
     }
   }
 
@@ -224,24 +542,37 @@ class GoogleDriveSyncService {
 
     if (clientId.isEmpty || clientSecret.isEmpty) return false;
     final prefs = await SharedPreferences.getInstance();
-    final accessToken = prefs.getString('drive_access_token');
-    final refreshToken = prefs.getString('drive_refresh_token');
-    final expiry = prefs.getInt('drive_expiry');
+    final accessToken = await SecretStorage.readWithLegacyMigration(
+      key: accessTokenKey,
+      prefs: prefs,
+      store: _secretStore,
+    );
+    final refreshToken = await SecretStorage.readWithLegacyMigration(
+      key: refreshTokenKey,
+      prefs: prefs,
+      store: _secretStore,
+    );
+    final expiryRaw = await SecretStorage.readWithLegacyMigration(
+      key: expiryKey,
+      prefs: prefs,
+      store: _secretStore,
+    );
+    final expiry = expiryRaw != null ? int.tryParse(expiryRaw) : null;
 
-    if (accessToken != null && refreshToken != null && expiry != null) {
+    if (accessToken != null &&
+        accessToken.isNotEmpty &&
+        refreshToken != null &&
+        refreshToken.isNotEmpty &&
+        expiry != null) {
       final expiryDate = DateTime.fromMillisecondsSinceEpoch(expiry).toUtc();
 
-      AccessCredentials credentials = AccessCredentials(
+      final credentials = AccessCredentials(
         AccessToken('Bearer', accessToken, expiryDate),
         refreshToken,
         [drive.DriveApi.driveAppdataScope],
       );
 
-      _authClient = autoRefreshingClient(
-        ClientId(clientId, clientSecret),
-        credentials,
-        http.Client(),
-      );
+      _attachAutoRefreshingClient(clientId, clientSecret, credentials);
       return true;
     }
     return false;
@@ -255,29 +586,52 @@ class GoogleDriveSyncService {
     int expiresIn,
   ) {
     final expiryDate = DateTime.now().toUtc().add(Duration(seconds: expiresIn));
-    AccessCredentials credentials = AccessCredentials(
+    final credentials = AccessCredentials(
       AccessToken('Bearer', accessToken, expiryDate),
       refreshToken,
       [drive.DriveApi.driveAppdataScope],
     );
-    _authClient = autoRefreshingClient(
-      ClientId(clientId, secret),
-      credentials,
-      http.Client(),
-    );
+    _attachAutoRefreshingClient(clientId, secret, credentials);
   }
 
-  /// Revokes active session tokens, closes the HTTP auth client, and clears stored credentials.
+  void _attachAutoRefreshingClient(
+    String clientId,
+    String secret,
+    AccessCredentials credentials,
+  ) {
+    unawaited(_credentialSubscription?.cancel());
+    _credentialSubscription = null;
+    _authClient?.close();
+
+    final baseClient = _httpClientFactory?.call() ?? http.Client();
+    final refreshingClient = autoRefreshingClient(
+      ClientId(clientId, secret),
+      credentials,
+      baseClient,
+    );
+    _credentialSubscription = refreshingClient.credentialUpdates.listen((
+      AccessCredentials updated,
+    ) {
+      unawaited(_persistCredentials(updated));
+    });
+    _authClient = refreshingClient;
+  }
+
+  /// Revokes active session tokens, cancels credential refresh listeners,
+  /// closes the HTTP auth client, and clears stored credentials.
   Future<void> signOut() async {
     if (kIsWeb && _webSignInInitialized) {
       await GoogleSignIn.instance.signOut();
     }
+    await _credentialSubscription?.cancel();
+    _credentialSubscription = null;
     _authClient?.close();
     _authClient = null;
+    await _secretStore.delete(accessTokenKey);
+    await _secretStore.delete(refreshTokenKey);
+    await _secretStore.delete(expiryKey);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('drive_access_token');
-    await prefs.remove('drive_refresh_token');
-    await prefs.remove('drive_expiry');
+    await _removeLegacyPrefsTokens(prefs);
   }
 
   /// Performs a resilient field-level patch merge between [localData] and [remoteData].

@@ -74,6 +74,8 @@ dependencies:
   google_mlkit_text_recognition: ^1.0.3
   camera_desktop: ^2.0.0
   material_ui: ^1.11.1
+  flutter_secure_storage: ^11.2.0
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:
