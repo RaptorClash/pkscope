@@ -14,8 +14,8 @@ void main() {
 
   late Directory tempDir;
   late String dbPath;
-  late Database db;
-  late Database appDb;
+  Database? db;
+  Database? appDb;
 
   setUpAll(() {
     sqfliteFfiInit();
@@ -59,12 +59,14 @@ void main() {
   });
 
   tearDown(() async {
-    if (db.isOpen) {
-      await db.close();
+    if (db != null && db!.isOpen) {
+      await db!.close();
     }
-    if (appDb.isOpen) {
-      await appDb.close();
+    if (appDb != null && appDb!.isOpen) {
+      await appDb!.close();
     }
+    db = null;
+    appDb = null;
     DatabaseService.setUserDatabaseForTesting(null);
     DatabaseService.setAppDatabaseForTesting(null);
     DatabasePathHelper.resetOverrides();
@@ -110,7 +112,7 @@ void main() {
       await dexProvider.runBeforeUploadHooksForTesting();
 
       // Check SQLite directly
-      final rows = await db.query('shiny_hunts', where: 'id = ?', whereArgs: ['hunt_coord_1']);
+      final rows = await db!.query('shiny_hunts', where: 'id = ?', whereArgs: ['hunt_coord_1']);
       expect(rows, isNotEmpty);
       expect(rows.first['current_encounters'], equals(2));
 
@@ -209,7 +211,7 @@ void main() {
       expect(huntProvider.getHuntById('hunt_rollback_test')?.currentEncounters, equals(13));
 
       // Check SQLite has persisted the 13 encounters
-      final rows = await db.query('shiny_hunts', where: 'id = ?', whereArgs: ['hunt_rollback_test']);
+      final rows = await db!.query('shiny_hunts', where: 'id = ?', whereArgs: ['hunt_rollback_test']);
       expect(rows.first['current_encounters'], equals(13));
 
       huntProvider.dispose();

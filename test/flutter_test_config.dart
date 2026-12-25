@@ -19,7 +19,9 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     try {
       await DatabaseService.instance.closeUserDatabase();
     } catch (_) {}
-    DatabasePathHelper.cleanupCurrentTestDirectory();
+    try {
+      DatabasePathHelper.cleanupCurrentTestDirectory();
+    } catch (_) {}
   });
 
   await testMain();

@@ -146,12 +146,23 @@ class DatabasePathHelper {
   static bool cleanupCurrentTestDirectory({
     Directory? baseDir,
     int? currentPid,
+    bool? isWebOverride,
   }) {
-    final targetBase = baseDir ??
-        Directory(p.join(Directory.systemTemp.path, 'pkscope_test_dbs'));
-    final activeDir = Directory(
-      p.join(targetBase.path, 'proc_${currentPid ?? pid}'),
-    );
+    final isWeb = isWebOverride ?? kIsWeb;
+    if (isWeb && baseDir == null) return false;
+
+    Directory targetBase;
+    Directory activeDir;
+    try {
+      targetBase = baseDir ??
+          Directory(p.join(Directory.systemTemp.path, 'pkscope_test_dbs'));
+      activeDir = Directory(
+        p.join(targetBase.path, 'proc_${currentPid ?? pid}'),
+      );
+    } catch (_) {
+      return false;
+    }
+
     var deleted = false;
     try {
       if (activeDir.existsSync()) {

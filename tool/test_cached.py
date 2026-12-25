@@ -31,7 +31,10 @@ STALE_TEST_TEMP_PREFIXES: tuple[str, ...] = (
     "shiny_hunt_sync_test_",
     "pokevault_",
     "pkscope_",
-    "pv_",
+    "pv_unified_screen_",
+    "pv_cloud_prefs_",
+    "pv_manual_sync_prefs_",
+    "pv_app_ota_test_",
     "shiny_lock_",
     "cap_pikachu_test_",
     "cosplay_starter_",
@@ -885,7 +888,7 @@ def cleanup_test_temp_dirs(
         return removed
 
     for entry in top_entries:
-        if not entry.is_dir():
+        if entry.is_symlink() or not entry.is_dir():
             continue
         name = entry.name
         if name in TEST_TEMP_DIR_NAMES or not name.startswith(STALE_TEST_TEMP_PREFIXES):

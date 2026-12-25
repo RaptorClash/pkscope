@@ -443,5 +443,12 @@ void main() {
         isFalse,
       );
     });
+
+    test('returns false safely on web when baseDir is omitted', () {
+      expect(
+        DatabasePathHelper.cleanupCurrentTestDirectory(isWebOverride: true),
+        isFalse,
+      );
+    });
   });
 }

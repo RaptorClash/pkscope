@@ -827,6 +827,77 @@ class TestTempDirCleanup(unittest.TestCase):
             self.assertTrue(locked.exists())
             self.assertFalse(unlocked.exists())
 
+    def test_cleanup_matches_specific_pv_prefixes_and_preserves_other_pv_dirs(self):
+        import os
+
+        with tempfile.TemporaryDirectory() as tmp:
+            temp_root = Path(tmp)
+            now = 1_700_000_000.0
+            old_ts = now - 7200.0
+
+            pv_test_dirs = [
+                temp_root / "pv_unified_screen_abc",
+                temp_root / "pv_cloud_prefs_def",
+                temp_root / "pv_manual_sync_prefs_ghi",
+                temp_root / "pv_app_ota_test_jkl",
+            ]
+            for d in pv_test_dirs:
+                d.mkdir()
+                os.utime(d, (old_ts, old_ts))
+
+            unrelated_pv = temp_root / "pv_other_tool_123"
+            unrelated_pv.mkdir()
+            os.utime(unrelated_pv, (old_ts, old_ts))
+
+            removed = test_cached.cleanup_test_temp_dirs(
+                temp_root=temp_root,
+                stale_prefix_max_age_seconds=3600.0,
+                now=now,
+            )
+
+            self.assertEqual(removed, 4)
+            for d in pv_test_dirs:
+                self.assertFalse(d.exists(), f"Expected stale pv test dir removed: {d}")
+            self.assertTrue(unrelated_pv.exists(), "Expected unrelated pv_ dir preserved")
+
+    def test_cleanup_skips_symlinked_stale_prefix_dir(self):
+        import os
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            temp_root = Path(tmp)
+            now = 1_700_000_000.0
+            old_ts = now - 7200.0
+
+            symlink_dir = temp_root / "pkscope_symlink_test_1"
+            symlink_dir.mkdir()
+            os.utime(symlink_dir, (old_ts, old_ts))
+
+            real_dir = temp_root / "pkscope_real_test_1"
+            real_dir.mkdir()
+            os.utime(real_dir, (old_ts, old_ts))
+
+            real_is_symlink = Path.is_symlink
+
+            def fake_is_symlink(self):
+                if self.name == "pkscope_symlink_test_1":
+                    return True
+                return real_is_symlink(self)
+
+            with mock.patch.object(Path, "is_symlink", fake_is_symlink), \
+                 mock.patch.object(Path, "iterdir", autospec=True, wraps=Path.iterdir) as mock_iterdir:
+                removed = test_cached.cleanup_test_temp_dirs(
+                    temp_root=temp_root,
+                    stale_prefix_max_age_seconds=3600.0,
+                    now=now,
+                )
+
+            self.assertEqual(removed, 1)
+            self.assertTrue(symlink_dir.exists(), "Expected symlinked dir skipped")
+            self.assertFalse(real_dir.exists(), "Expected real stale dir removed")
+            traversed = [call.args[0] for call in mock_iterdir.call_args_list]
+            self.assertNotIn(symlink_dir, traversed)
+
 
 if __name__ == "__main__":
     unittest.main()
