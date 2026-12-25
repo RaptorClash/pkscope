@@ -2936,6 +2936,7 @@ class _Translations$cli_api$en extends Translations$cli_api$de {
 	@override String get port_label => 'Port (WS & REST)';
 	@override String get allow_lan_title => 'Allow LAN access (0.0.0.0)';
 	@override String get allow_lan_subtitle => 'Non-loopback IPs or LAN access require a custom auth token.';
+	@override String get lan_http_badge => 'LAN (HTTP)';
 	@override String get lan_http_warning => 'LAN connections use unencrypted HTTP. Use only on trusted local networks or over a VPN (e.g. Tailscale/SSH).';
 	@override String get custom_token_label => 'Custom Auth Token (optional for loopback, required for LAN/custom IP)';
 	@override String get toggle_token_visibility_tooltip => 'Show / hide token';
@@ -2945,6 +2946,7 @@ class _Translations$cli_api$en extends Translations$cli_api$de {
 	@override String get save_and_restart => 'Save & Restart';
 	@override String get invalid_port_warning => 'Please enter a valid port (1024–65535).';
 	@override String get token_required_warning => 'A custom token is required for LAN or non-loopback IP access.';
+	@override String get token_min_length_warning => 'For LAN or non-loopback IP access, the custom token must be at least {min} characters long.';
 	@override String get config_saved_success => 'Server configuration ({host}:{port}) saved.';
 }
 
@@ -5511,6 +5513,7 @@ extension on TranslationsEn {
 			'cli_api.port_label' => 'Port (WS & REST)',
 			'cli_api.allow_lan_title' => 'Allow LAN access (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => 'Non-loopback IPs or LAN access require a custom auth token.',
+			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'LAN connections use unencrypted HTTP. Use only on trusted local networks or over a VPN (e.g. Tailscale/SSH).',
 			'cli_api.custom_token_label' => 'Custom Auth Token (optional for loopback, required for LAN/custom IP)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Show / hide token',
@@ -5520,12 +5523,13 @@ extension on TranslationsEn {
 			'cli_api.save_and_restart' => 'Save & Restart',
 			'cli_api.invalid_port_warning' => 'Please enter a valid port (1024–65535).',
 			'cli_api.token_required_warning' => 'A custom token is required for LAN or non-loopback IP access.',
+			'cli_api.token_min_length_warning' => 'For LAN or non-loopback IP access, the custom token must be at least {min} characters long.',
 			'cli_api.config_saved_success' => 'Server configuration ({host}:{port}) saved.',
 			'recovery_title' => 'Critical Startup Error',
-			'recovery_subtitle' => 'The app could not start due to a database or update error. You can check for a hotfix update or downgrade to a previous version.',
-			'recovery_no_update_found' => 'No newer update found. Use Downgrade instead to return to a previous version.',
 			_ => null,
 		} ?? switch (path) {
+			'recovery_subtitle' => 'The app could not start due to a database or update error. You can check for a hotfix update or downgrade to a previous version.',
+			'recovery_no_update_found' => 'No newer update found. Use Downgrade instead to return to a previous version.',
 			'recovery_check_failed' => 'Update check failed. Please check your internet connection.',
 			'recovery_error_details' => 'Technical error details',
 			'recovery_copy_error' => 'Copy error',

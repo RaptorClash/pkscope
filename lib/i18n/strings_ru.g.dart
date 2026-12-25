@@ -2936,6 +2936,7 @@ class _Translations$cli_api$ru extends Translations$cli_api$de {
 	@override String get port_label => 'Порт (WS и REST)';
 	@override String get allow_lan_title => 'Разрешить доступ по LAN (0.0.0.0)';
 	@override String get allow_lan_subtitle => 'Для внешних IP или LAN требуется свой токен авторизации.';
+	@override String get lan_http_badge => 'LAN (HTTP)';
 	@override String get lan_http_warning => 'Подключения по LAN используют незашифрованный HTTP. Используйте только в доверенных сетях или через VPN (например, Tailscale/SSH).';
 	@override String get custom_token_label => 'Свой токен (необязательно для loopback, обязателен для LAN)';
 	@override String get toggle_token_visibility_tooltip => 'Показать / скрыть токен';
@@ -2945,6 +2946,7 @@ class _Translations$cli_api$ru extends Translations$cli_api$de {
 	@override String get save_and_restart => 'Сохранить и перезапустить';
 	@override String get invalid_port_warning => 'Введите корректный порт (1024–65535).';
 	@override String get token_required_warning => 'Для LAN или внешнего IP необходимо указать свой токен.';
+	@override String get token_min_length_warning => 'Для доступа по LAN или внешнему IP собственный токен должен содержать не менее {min} символов.';
 	@override String get config_saved_success => 'Конфигурация сервера ({host}:{port}) сохранена.';
 }
 
@@ -5511,6 +5513,7 @@ extension on TranslationsRu {
 			'cli_api.port_label' => 'Порт (WS и REST)',
 			'cli_api.allow_lan_title' => 'Разрешить доступ по LAN (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => 'Для внешних IP или LAN требуется свой токен авторизации.',
+			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'Подключения по LAN используют незашифрованный HTTP. Используйте только в доверенных сетях или через VPN (например, Tailscale/SSH).',
 			'cli_api.custom_token_label' => 'Свой токен (необязательно для loopback, обязателен для LAN)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Показать / скрыть токен',
@@ -5520,12 +5523,13 @@ extension on TranslationsRu {
 			'cli_api.save_and_restart' => 'Сохранить и перезапустить',
 			'cli_api.invalid_port_warning' => 'Введите корректный порт (1024–65535).',
 			'cli_api.token_required_warning' => 'Для LAN или внешнего IP необходимо указать свой токен.',
+			'cli_api.token_min_length_warning' => 'Для доступа по LAN или внешнему IP собственный токен должен содержать не менее {min} символов.',
 			'cli_api.config_saved_success' => 'Конфигурация сервера ({host}:{port}) сохранена.',
 			'recovery_title' => 'Критическая ошибка запуска',
-			'recovery_subtitle' => 'Не удалось запустить приложение из-за ошибки базы данных или обновления. Вы можете проверить наличие исправления или откатиться к предыдущей версии.',
-			'recovery_no_update_found' => 'Новых обновлений не найдено. Используйте откат, чтобы вернуться к предыдущей версии.',
 			_ => null,
 		} ?? switch (path) {
+			'recovery_subtitle' => 'Не удалось запустить приложение из-за ошибки базы данных или обновления. Вы можете проверить наличие исправления или откатиться к предыдущей версии.',
+			'recovery_no_update_found' => 'Новых обновлений не найдено. Используйте откат, чтобы вернуться к предыдущей версии.',
 			'recovery_check_failed' => 'Не удалось проверить обновления. Проверьте подключение к интернету.',
 			'recovery_error_details' => 'Технические сведения об ошибке',
 			'recovery_copy_error' => 'Копировать ошибку',

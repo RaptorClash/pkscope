@@ -2553,6 +2553,7 @@
     "port_label": "Port (WS & REST)",
     "allow_lan_title": "Autoriser l'accès LAN (0.0.0.0)",
     "allow_lan_subtitle": "Un jeton personnalisé est requis pour les IP externes ou le LAN.",
+    "lan_http_badge": "LAN (HTTP)",
     "lan_http_warning": "Les connexions LAN utilisent HTTP non chiffré. À utiliser uniquement sur un réseau de confiance ou via un VPN (ex. Tailscale/SSH).",
     "custom_token_label": "Jeton personnalisé (optionnel en loopback, requis en LAN)",
     "toggle_token_visibility_tooltip": "Afficher / masquer le jeton",
@@ -2562,6 +2563,7 @@
     "save_and_restart": "Enregistrer & Redémarrer",
     "invalid_port_warning": "Veuillez saisir un port valide (1024–65535).",
     "token_required_warning": "Un jeton personnalisé est requis pour le LAN ou une IP externe.",
+    "token_min_length_warning": "Pour le LAN ou une IP externe, le jeton personnalisé doit comporter au moins {min} caractères.",
     "config_saved_success": "Configuration serveur ({host}:{port}) enregistrée."
   },
   "recovery_title": "Erreur critique au démarrage",

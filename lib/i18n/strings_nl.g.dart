@@ -2936,6 +2936,7 @@ class _Translations$cli_api$nl extends Translations$cli_api$de {
 	@override String get port_label => 'Poort (WS & REST)';
 	@override String get allow_lan_title => 'LAN-toegang toestaan (0.0.0.0)';
 	@override String get allow_lan_subtitle => 'Externe IP\'s of LAN-toegang vereisen een eigen auth-token.';
+	@override String get lan_http_badge => 'LAN (HTTP)';
 	@override String get lan_http_warning => 'LAN-verbindingen gebruiken onversleuteld HTTP. Gebruik dit alleen op vertrouwde netwerken of via een VPN (bijv. Tailscale/SSH).';
 	@override String get custom_token_label => 'Eigen auth-token (optioneel voor loopback, verplicht voor LAN)';
 	@override String get toggle_token_visibility_tooltip => 'Token tonen / verbergen';
@@ -2945,6 +2946,7 @@ class _Translations$cli_api$nl extends Translations$cli_api$de {
 	@override String get save_and_restart => 'Opslaan & Herstarten';
 	@override String get invalid_port_warning => 'Voer een geldige poort in (1024–65535).';
 	@override String get token_required_warning => 'Een eigen token is verplicht voor LAN of extern IP.';
+	@override String get token_min_length_warning => 'Voor LAN- of extern IP-toegang moet het eigen token minimaal {min} tekens lang zijn.';
 	@override String get config_saved_success => 'Serverconfiguratie ({host}:{port}) opgeslagen.';
 }
 
@@ -5511,6 +5513,7 @@ extension on TranslationsNl {
 			'cli_api.port_label' => 'Poort (WS & REST)',
 			'cli_api.allow_lan_title' => 'LAN-toegang toestaan (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => 'Externe IP\'s of LAN-toegang vereisen een eigen auth-token.',
+			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'LAN-verbindingen gebruiken onversleuteld HTTP. Gebruik dit alleen op vertrouwde netwerken of via een VPN (bijv. Tailscale/SSH).',
 			'cli_api.custom_token_label' => 'Eigen auth-token (optioneel voor loopback, verplicht voor LAN)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Token tonen / verbergen',
@@ -5520,12 +5523,13 @@ extension on TranslationsNl {
 			'cli_api.save_and_restart' => 'Opslaan & Herstarten',
 			'cli_api.invalid_port_warning' => 'Voer een geldige poort in (1024–65535).',
 			'cli_api.token_required_warning' => 'Een eigen token is verplicht voor LAN of extern IP.',
+			'cli_api.token_min_length_warning' => 'Voor LAN- of extern IP-toegang moet het eigen token minimaal {min} tekens lang zijn.',
 			'cli_api.config_saved_success' => 'Serverconfiguratie ({host}:{port}) opgeslagen.',
 			'recovery_title' => 'Kritieke opstartfout',
-			'recovery_subtitle' => 'De app kon niet worden gestart door een database- of updatefout. Je kunt controleren op een hotfix-update of downgraden naar een eerdere versie.',
-			'recovery_no_update_found' => 'Geen nieuwere update gevonden. Gebruik Downgrade om terug te keren naar een eerdere versie.',
 			_ => null,
 		} ?? switch (path) {
+			'recovery_subtitle' => 'De app kon niet worden gestart door een database- of updatefout. Je kunt controleren op een hotfix-update of downgraden naar een eerdere versie.',
+			'recovery_no_update_found' => 'Geen nieuwere update gevonden. Gebruik Downgrade om terug te keren naar een eerdere versie.',
 			'recovery_check_failed' => 'Controleren op updates mislukt. Controleer je internetverbinding.',
 			'recovery_error_details' => 'Technische foutdetails',
 			'recovery_copy_error' => 'Fout kopiëren',

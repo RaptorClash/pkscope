@@ -307,6 +307,166 @@ void main() {
       await store.writeCustomToken('   ');
       expect(store.customTokenFile.existsSync(), isFalse);
     });
+
+    test('hardens .runtime dir ACL before writing secrets on Windows using DOMAIN\\USER', () async {
+      final events = <String>[];
+      final commands = <List<String>>[];
+      final store = ServerSessionStore(
+        databaseDirectory: tempDir.path,
+        isWindowsOverride: true,
+        isPosixOverride: false,
+        environmentOverride: {'USERDOMAIN': 'CORP', 'USERNAME': 'alice'},
+        processRunner: (exe, args) async {
+          commands.add([exe, ...args]);
+          if (args.isNotEmpty && args.first == p.join(tempDir.path, AppIdentity.runtimeSubdir)) {
+            final hasAnyFile = Directory(args.first)
+                .listSync()
+                .whereType<File>()
+                .isNotEmpty;
+            events.add(hasAnyFile ? 'dir_acl_after_file' : 'dir_acl_before_file');
+          } else {
+            events.add('file_acl:${p.basename(args.first)}');
+          }
+          return ProcessResult(0, 0, '', '');
+        },
+      );
+
+      final session = ServerSessionInfo(
+        host: '127.0.0.1',
+        port: 59123,
+        token: 'tok_123456789012345678901234',
+        pid: pid,
+        startedAt: DateTime.utc(2026, 12, 25),
+      );
+      await store.writeSession(session);
+
+      expect(events.first, 'dir_acl_before_file');
+      expect(
+        commands.first,
+        equals([
+          'icacls',
+          store.runtimeDir.path,
+          '/inheritance:r',
+          '/grant:r',
+          r'CORP\alice:(OI)(CI)F',
+        ]),
+      );
+      // Temp file ACL and final file ACL must both be restricted with (R,W)
+      final tempAclCmd = commands.firstWhere(
+        (c) => c[1].endsWith('.tmp'),
+        orElse: () => const [],
+      );
+      expect(tempAclCmd, isNotEmpty);
+      expect(tempAclCmd.sublist(2), equals(['/inheritance:r', '/grant:r', r'CORP\alice:(R,W)']));
+      expect(
+        commands.last,
+        equals([
+          'icacls',
+          store.sessionFile.path,
+          '/inheritance:r',
+          '/grant:r',
+          r'CORP\alice:(R,W)',
+        ]),
+      );
+
+      // Atomic write leaves no stray .tmp files
+      final runtimeFiles = store.runtimeDir.listSync().whereType<File>().toList();
+      expect(runtimeFiles.map((f) => p.basename(f.path)), equals([AppIdentity.sessionFileName]));
+      expect((await store.readSession())?.token, 'tok_123456789012345678901234');
+
+      // Also verify writeCustomToken hardens dir ACL and writes atomically
+      commands.clear();
+      await store.writeCustomToken('custom_secret_token_123456');
+      expect(
+        commands.first,
+        equals([
+          'icacls',
+          store.runtimeDir.path,
+          '/inheritance:r',
+          '/grant:r',
+          r'CORP\alice:(OI)(CI)F',
+        ]),
+      );
+      expect(
+        commands.last,
+        equals([
+          'icacls',
+          store.customTokenFile.path,
+          '/inheritance:r',
+          '/grant:r',
+          r'CORP\alice:(R,W)',
+        ]),
+      );
+      final allNames = store.runtimeDir.listSync().whereType<File>().map((f) => p.basename(f.path)).toSet();
+      expect(allNames, equals({AppIdentity.sessionFileName, AppIdentity.customTokenFileName}));
+      expect(await store.readCustomToken(), 'custom_secret_token_123456');
+    });
+
+    test('falls back to USERNAME when USERDOMAIN is empty or unset on Windows', () async {
+      final commands = <List<String>>[];
+      final store = ServerSessionStore(
+        databaseDirectory: tempDir.path,
+        isWindowsOverride: true,
+        isPosixOverride: false,
+        environmentOverride: {'USERDOMAIN': '   ', 'USERNAME': 'alice'},
+        processRunner: (exe, args) async {
+          commands.add([exe, ...args]);
+          return ProcessResult(0, 0, '', '');
+        },
+      );
+
+      await store.writeCustomToken('fallback_principal_token_1234');
+      expect(
+        commands.first,
+        equals([
+          'icacls',
+          store.runtimeDir.path,
+          '/inheritance:r',
+          '/grant:r',
+          'alice:(OI)(CI)F',
+        ]),
+      );
+      expect(
+        commands.last,
+        equals([
+          'icacls',
+          store.customTokenFile.path,
+          '/inheritance:r',
+          '/grant:r',
+          'alice:(R,W)',
+        ]),
+      );
+    });
+
+    test('remains resilient (best-effort) when ACL process runner throws (e.g. FAT32/exFAT)', () async {
+      final store = ServerSessionStore(
+        databaseDirectory: tempDir.path,
+        isWindowsOverride: true,
+        isPosixOverride: false,
+        environmentOverride: {'USERDOMAIN': 'CORP', 'USERNAME': 'alice'},
+        processRunner: (exe, args) async {
+          throw const ProcessException('icacls', [], 'Unsupported filesystem');
+        },
+      );
+
+      final session = ServerSessionInfo(
+        host: '127.0.0.1',
+        port: 59123,
+        token: 'resilient_token_1234567890',
+        pid: pid,
+        startedAt: DateTime.utc(2026, 12, 25),
+      );
+      await store.writeSession(session);
+      await store.writeCustomToken('resilient_custom_token_12345');
+
+      expect((await store.readSession())?.token, 'resilient_token_1234567890');
+      expect(await store.readCustomToken(), 'resilient_custom_token_12345');
+      final tmpFiles = store.runtimeDir
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.tmp'));
+      expect(tmpFiles, isEmpty);
+    });
   });
 
   group('PKScopeApiClient.connectEventsWithReconnect', () {

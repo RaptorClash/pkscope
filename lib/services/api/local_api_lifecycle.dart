@@ -188,9 +188,9 @@ class LocalApiLifecycle extends ChangeNotifier {
     }
     final trimmedToken = customToken.trim();
     if ((allowLan || !LocalApiServer.isLoopbackHost(normalizedHost)) &&
-        trimmedToken.isEmpty) {
+        !LocalApiServer.isLanTokenValid(trimmedToken)) {
       throw ArgumentError(
-        'Non-loopback / LAN binding requires a custom Auth Token.',
+        'Non-loopback / LAN binding requires a custom Auth Token of at least ${LocalApiServer.minLanTokenLength} characters.',
       );
     }
 
@@ -258,10 +258,12 @@ class LocalApiLifecycle extends ChangeNotifier {
           : _host;
 
       if ((_allowLan || !LocalApiServer.isLoopbackHost(effectiveHost)) &&
-          _customToken.trim().isEmpty) {
-        debugPrint(
-          'LocalApiLifecycle: non-loopback mode skipped until a custom auth token is configured.',
-        );
+          !LocalApiServer.isLanTokenValid(_customToken)) {
+        await stop();
+        _lastError =
+            'LAN / non-loopback mode requires a custom Auth Token of at least ${LocalApiServer.minLanTokenLength} characters.';
+        debugPrint('LocalApiLifecycle: $_lastError');
+        notifyListeners();
         return;
       }
 

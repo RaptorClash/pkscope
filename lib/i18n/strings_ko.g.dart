@@ -2936,6 +2936,7 @@ class _Translations$cli_api$ko extends Translations$cli_api$de {
 	@override String get port_label => '포트 (WS & REST)';
 	@override String get allow_lan_title => 'LAN 액세스 허용 (0.0.0.0)';
 	@override String get allow_lan_subtitle => '외부 IP 또는 LAN 액세스에는 사용자 지정 토큰이 필요합니다.';
+	@override String get lan_http_badge => 'LAN (HTTP)';
 	@override String get lan_http_warning => 'LAN 연결은 암호화되지 않은 HTTP를 사용합니다. 신뢰할 수 있는 네트워크나 VPN(예: Tailscale/SSH)에서만 사용하세요.';
 	@override String get custom_token_label => '사용자 지정 토큰 (루프백은 선택, LAN은 필수)';
 	@override String get toggle_token_visibility_tooltip => '토큰 표시 / 숨기기';
@@ -2945,6 +2946,7 @@ class _Translations$cli_api$ko extends Translations$cli_api$de {
 	@override String get save_and_restart => '저장 및 재시작';
 	@override String get invalid_port_warning => '올바른 포트(1024–65535)를 입력하세요.';
 	@override String get token_required_warning => 'LAN 또는 외부 IP 액세스에는 사용자 지정 토큰이 필요합니다.';
+	@override String get token_min_length_warning => 'LAN 또는 외부 IP 액세스의 경우 사용자 지정 토큰은 최소 {min}자 이상이어야 합니다.';
 	@override String get config_saved_success => '서버 설정({host}:{port})이 저장되었습니다.';
 }
 
@@ -5511,6 +5513,7 @@ extension on TranslationsKo {
 			'cli_api.port_label' => '포트 (WS & REST)',
 			'cli_api.allow_lan_title' => 'LAN 액세스 허용 (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => '외부 IP 또는 LAN 액세스에는 사용자 지정 토큰이 필요합니다.',
+			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'LAN 연결은 암호화되지 않은 HTTP를 사용합니다. 신뢰할 수 있는 네트워크나 VPN(예: Tailscale/SSH)에서만 사용하세요.',
 			'cli_api.custom_token_label' => '사용자 지정 토큰 (루프백은 선택, LAN은 필수)',
 			'cli_api.toggle_token_visibility_tooltip' => '토큰 표시 / 숨기기',
@@ -5520,12 +5523,13 @@ extension on TranslationsKo {
 			'cli_api.save_and_restart' => '저장 및 재시작',
 			'cli_api.invalid_port_warning' => '올바른 포트(1024–65535)를 입력하세요.',
 			'cli_api.token_required_warning' => 'LAN 또는 외부 IP 액세스에는 사용자 지정 토큰이 필요합니다.',
+			'cli_api.token_min_length_warning' => 'LAN 또는 외부 IP 액세스의 경우 사용자 지정 토큰은 최소 {min}자 이상이어야 합니다.',
 			'cli_api.config_saved_success' => '서버 설정({host}:{port})이 저장되었습니다.',
 			'recovery_title' => '치명적인 시작 오류',
-			'recovery_subtitle' => '데이터베이스 또는 업데이트 오류로 인해 앱을 시작할 수 없습니다. 핫픽스 업데이트를 확인하거나 이전 버전으로 다운그레이드할 수 있습니다.',
-			'recovery_no_update_found' => '새 업데이트를 찾을 수 없습니다. 다운그레이드를 사용하여 이전 버전으로 돌아가세요.',
 			_ => null,
 		} ?? switch (path) {
+			'recovery_subtitle' => '데이터베이스 또는 업데이트 오류로 인해 앱을 시작할 수 없습니다. 핫픽스 업데이트를 확인하거나 이전 버전으로 다운그레이드할 수 있습니다.',
+			'recovery_no_update_found' => '새 업데이트를 찾을 수 없습니다. 다운그레이드를 사용하여 이전 버전으로 돌아가세요.',
 			'recovery_check_failed' => '업데이트 확인에 실패했습니다. 인터넷 연결을 확인하세요.',
 			'recovery_error_details' => '기술적 오류 세부 정보',
 			'recovery_copy_error' => '오류 복사',

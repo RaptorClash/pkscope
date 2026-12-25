@@ -2936,6 +2936,7 @@ class _Translations$cli_api$pt extends Translations$cli_api$de {
 	@override String get port_label => 'Porta (WS e REST)';
 	@override String get allow_lan_title => 'Permitir acesso LAN (0.0.0.0)';
 	@override String get allow_lan_subtitle => 'IPs externos ou acesso LAN exigem um token personalizado.';
+	@override String get lan_http_badge => 'LAN (HTTP)';
 	@override String get lan_http_warning => 'As conexões LAN usam HTTP não criptografado. Use apenas em redes confiáveis ou via VPN (ex.: Tailscale/SSH).';
 	@override String get custom_token_label => 'Token personalizado (opcional para loopback, obrigatório para LAN)';
 	@override String get toggle_token_visibility_tooltip => 'Mostrar / ocultar token';
@@ -2945,6 +2946,7 @@ class _Translations$cli_api$pt extends Translations$cli_api$de {
 	@override String get save_and_restart => 'Salvar e Reiniciar';
 	@override String get invalid_port_warning => 'Digite uma porta válida (1024–65535).';
 	@override String get token_required_warning => 'Um token personalizado é obrigatório para LAN ou IP externo.';
+	@override String get token_min_length_warning => 'Para acesso LAN ou IP externo, o token personalizado deve ter pelo menos {min} caracteres.';
 	@override String get config_saved_success => 'Configuração do servidor ({host}:{port}) salva.';
 }
 
@@ -5511,6 +5513,7 @@ extension on TranslationsPt {
 			'cli_api.port_label' => 'Porta (WS e REST)',
 			'cli_api.allow_lan_title' => 'Permitir acesso LAN (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => 'IPs externos ou acesso LAN exigem um token personalizado.',
+			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'As conexões LAN usam HTTP não criptografado. Use apenas em redes confiáveis ou via VPN (ex.: Tailscale/SSH).',
 			'cli_api.custom_token_label' => 'Token personalizado (opcional para loopback, obrigatório para LAN)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Mostrar / ocultar token',
@@ -5520,12 +5523,13 @@ extension on TranslationsPt {
 			'cli_api.save_and_restart' => 'Salvar e Reiniciar',
 			'cli_api.invalid_port_warning' => 'Digite uma porta válida (1024–65535).',
 			'cli_api.token_required_warning' => 'Um token personalizado é obrigatório para LAN ou IP externo.',
+			'cli_api.token_min_length_warning' => 'Para acesso LAN ou IP externo, o token personalizado deve ter pelo menos {min} caracteres.',
 			'cli_api.config_saved_success' => 'Configuração do servidor ({host}:{port}) salva.',
 			'recovery_title' => 'Erro crítico ao iniciar',
-			'recovery_subtitle' => 'Não foi possível iniciar o aplicativo devido a um erro de banco de dados ou atualização. Você pode procurar uma atualização de correção ou voltar para uma versão anterior.',
-			'recovery_no_update_found' => 'Nenhuma atualização mais recente encontrada. Use o Downgrade para retornar a uma versão anterior.',
 			_ => null,
 		} ?? switch (path) {
+			'recovery_subtitle' => 'Não foi possível iniciar o aplicativo devido a um erro de banco de dados ou atualização. Você pode procurar uma atualização de correção ou voltar para uma versão anterior.',
+			'recovery_no_update_found' => 'Nenhuma atualização mais recente encontrada. Use o Downgrade para retornar a uma versão anterior.',
 			'recovery_check_failed' => 'Falha ao verificar atualizações. Verifique sua conexão com a internet.',
 			'recovery_error_details' => 'Detalhes técnicos do erro',
 			'recovery_copy_error' => 'Copiar erro',

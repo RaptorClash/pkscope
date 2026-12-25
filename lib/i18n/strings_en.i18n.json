@@ -2553,6 +2553,7 @@
     "port_label": "Port (WS & REST)",
     "allow_lan_title": "Allow LAN access (0.0.0.0)",
     "allow_lan_subtitle": "Non-loopback IPs or LAN access require a custom auth token.",
+    "lan_http_badge": "LAN (HTTP)",
     "lan_http_warning": "LAN connections use unencrypted HTTP. Use only on trusted local networks or over a VPN (e.g. Tailscale/SSH).",
     "custom_token_label": "Custom Auth Token (optional for loopback, required for LAN/custom IP)",
     "toggle_token_visibility_tooltip": "Show / hide token",
@@ -2562,6 +2563,7 @@
     "save_and_restart": "Save & Restart",
     "invalid_port_warning": "Please enter a valid port (1024–65535).",
     "token_required_warning": "A custom token is required for LAN or non-loopback IP access.",
+    "token_min_length_warning": "For LAN or non-loopback IP access, the custom token must be at least {min} characters long.",
     "config_saved_success": "Server configuration ({host}:{port}) saved."
   },
   "recovery_title": "Critical Startup Error",

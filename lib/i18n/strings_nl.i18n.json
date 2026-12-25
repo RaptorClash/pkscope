@@ -2553,6 +2553,7 @@
     "port_label": "Poort (WS & REST)",
     "allow_lan_title": "LAN-toegang toestaan (0.0.0.0)",
     "allow_lan_subtitle": "Externe IP's of LAN-toegang vereisen een eigen auth-token.",
+    "lan_http_badge": "LAN (HTTP)",
     "lan_http_warning": "LAN-verbindingen gebruiken onversleuteld HTTP. Gebruik dit alleen op vertrouwde netwerken of via een VPN (bijv. Tailscale/SSH).",
     "custom_token_label": "Eigen auth-token (optioneel voor loopback, verplicht voor LAN)",
     "toggle_token_visibility_tooltip": "Token tonen / verbergen",
@@ -2562,6 +2563,7 @@
     "save_and_restart": "Opslaan & Herstarten",
     "invalid_port_warning": "Voer een geldige poort in (1024–65535).",
     "token_required_warning": "Een eigen token is verplicht voor LAN of extern IP.",
+    "token_min_length_warning": "Voor LAN- of extern IP-toegang moet het eigen token minimaal {min} tekens lang zijn.",
     "config_saved_success": "Serverconfiguratie ({host}:{port}) opgeslagen."
   },
   "recovery_title": "Kritieke opstartfout",

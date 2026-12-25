@@ -2936,6 +2936,7 @@ class _Translations$cli_api$pl extends Translations$cli_api$de {
 	@override String get port_label => 'Port (WS i REST)';
 	@override String get allow_lan_title => 'Zezwól na dostęp LAN (0.0.0.0)';
 	@override String get allow_lan_subtitle => 'Zewnętrzne IP lub dostęp LAN wymagają własnego tokenu.';
+	@override String get lan_http_badge => 'LAN (HTTP)';
 	@override String get lan_http_warning => 'Połączenia LAN używają nieszyfrowanego HTTP. Korzystaj tylko w zaufanych sieciach lub przez VPN (np. Tailscale/SSH).';
 	@override String get custom_token_label => 'Własny token (opcjonalny dla loopback, wymagany dla LAN)';
 	@override String get toggle_token_visibility_tooltip => 'Pokaż / ukryj token';
@@ -2945,6 +2946,7 @@ class _Translations$cli_api$pl extends Translations$cli_api$de {
 	@override String get save_and_restart => 'Zapisz i Uruchom ponownie';
 	@override String get invalid_port_warning => 'Podaj poprawny port (1024–65535).';
 	@override String get token_required_warning => 'Własny token jest wymagany dla LAN lub zewnętrznego IP.';
+	@override String get token_min_length_warning => 'Dla dostępu LAN lub zewnętrznego IP własny token musi mieć co najmniej {min} znaków.';
 	@override String get config_saved_success => 'Konfiguracja serwera ({host}:{port}) zapisana.';
 }
 
@@ -5511,6 +5513,7 @@ extension on TranslationsPl {
 			'cli_api.port_label' => 'Port (WS i REST)',
 			'cli_api.allow_lan_title' => 'Zezwól na dostęp LAN (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => 'Zewnętrzne IP lub dostęp LAN wymagają własnego tokenu.',
+			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'Połączenia LAN używają nieszyfrowanego HTTP. Korzystaj tylko w zaufanych sieciach lub przez VPN (np. Tailscale/SSH).',
 			'cli_api.custom_token_label' => 'Własny token (opcjonalny dla loopback, wymagany dla LAN)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Pokaż / ukryj token',
@@ -5520,12 +5523,13 @@ extension on TranslationsPl {
 			'cli_api.save_and_restart' => 'Zapisz i Uruchom ponownie',
 			'cli_api.invalid_port_warning' => 'Podaj poprawny port (1024–65535).',
 			'cli_api.token_required_warning' => 'Własny token jest wymagany dla LAN lub zewnętrznego IP.',
+			'cli_api.token_min_length_warning' => 'Dla dostępu LAN lub zewnętrznego IP własny token musi mieć co najmniej {min} znaków.',
 			'cli_api.config_saved_success' => 'Konfiguracja serwera ({host}:{port}) zapisana.',
 			'recovery_title' => 'Krytyczny błąd uruchamiania',
-			'recovery_subtitle' => 'Nie udało się uruchomić aplikacji z powodu błędu bazy danych lub aktualizacji. Możesz sprawdzić dostępność poprawki albo wrócić do poprzedniej wersji.',
-			'recovery_no_update_found' => 'Nie znaleziono nowszej aktualizacji. Użyj opcji obniżenia wersji, aby wrócić do starszego wydania.',
 			_ => null,
 		} ?? switch (path) {
+			'recovery_subtitle' => 'Nie udało się uruchomić aplikacji z powodu błędu bazy danych lub aktualizacji. Możesz sprawdzić dostępność poprawki albo wrócić do poprzedniej wersji.',
+			'recovery_no_update_found' => 'Nie znaleziono nowszej aktualizacji. Użyj opcji obniżenia wersji, aby wrócić do starszego wydania.',
 			'recovery_check_failed' => 'Sprawdzanie aktualizacji nie powiodło się. Sprawdź połączenie z internetem.',
 			'recovery_error_details' => 'Szczegóły techniczne błędu',
 			'recovery_copy_error' => 'Kopiuj błąd',

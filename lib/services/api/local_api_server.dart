@@ -12,6 +12,19 @@ class _RateWindow {
   _RateWindow(this.windowStartMs, this.count);
 }
 
+class _AuthFailureState {
+  int windowStartMs;
+  int failureCount;
+  int lockoutUntilMs;
+  int lockoutStrikes;
+  _AuthFailureState(
+    this.windowStartMs,
+    this.failureCount,
+    this.lockoutUntilMs,
+    this.lockoutStrikes,
+  );
+}
+
 /// Domain adapter contract bridging [LocalApiServer] HTTP/WS requests to PKScope state.
 abstract class LocalApiBackend {
   Future<Map<String, dynamic>> getStatus();
@@ -67,6 +80,11 @@ abstract class LocalApiBackend {
 /// - Emits no wildcard CORS headers (`Access-Control-Allow-Origin: *`).
 class LocalApiServer {
   static const int maxJsonBodyBytes = 1024 * 1024;
+  static const int minLanTokenLength = 24;
+  static const int defaultMaxWebSocketClients = 32;
+
+  static bool isLanTokenValid(String token) =>
+      token.trim().length >= minLanTokenLength;
 
   final LocalApiBackend backend;
   final String databaseDirectory;
@@ -75,11 +93,19 @@ class LocalApiServer {
   final bool allowLan;
   final String? customToken;
   final int maxRequestsPerSecond;
+  final int maxWebSocketClients;
+  final int maxAuthFailuresPerWindow;
+  final Duration authFailureWindow;
+  final Duration initialAuthLockout;
+  final Duration maxAuthLockout;
+  final DateTime Function() _clock;
 
   HttpServer? _server;
   String _activeToken = '';
   final Set<WebSocket> _wsClients = {};
+  int _pendingWsUpgrades = 0;
   final Map<String, _RateWindow> _rateWindows = {};
+  final Map<String, _AuthFailureState> _authFailureStates = {};
   late final ServerSessionStore _sessionStore;
 
   LocalApiServer({
@@ -91,7 +117,14 @@ class LocalApiServer {
     this.allowLan = false,
     this.customToken,
     this.maxRequestsPerSecond = 120,
-  }) : _requestedPort = port ?? requestedPort {
+    this.maxWebSocketClients = defaultMaxWebSocketClients,
+    this.maxAuthFailuresPerWindow = 5,
+    this.authFailureWindow = const Duration(seconds: 60),
+    this.initialAuthLockout = const Duration(seconds: 15),
+    this.maxAuthLockout = const Duration(seconds: 300),
+    DateTime Function()? clock,
+  }) : _requestedPort = port ?? requestedPort,
+       _clock = clock ?? DateTime.now {
     _sessionStore = ServerSessionStore(databaseDirectory: databaseDirectory);
   }
 
@@ -118,9 +151,9 @@ class LocalApiServer {
 
     final targetHost = effectiveBindHost;
     final custom = customToken?.trim() ?? '';
-    if ((allowLan || !isLoopbackHost(targetHost)) && custom.isEmpty) {
+    if ((allowLan || !isLoopbackHost(targetHost)) && !isLanTokenValid(custom)) {
       throw ArgumentError(
-        'Non-loopback or LAN binding ($targetHost) requires a non-empty custom Auth Token for security.',
+        'Non-loopback or LAN binding ($targetHost) requires a custom Auth Token of at least $minLanTokenLength characters.',
       );
     }
 
@@ -177,6 +210,8 @@ class LocalApiServer {
 
     final srv = _server;
     _server = null;
+    _rateWindows.clear();
+    _authFailureStates.clear();
     if (srv != null) {
       await srv.close(force: true);
     }
@@ -224,14 +259,31 @@ class LocalApiServer {
       return;
     }
 
+    final lockoutRemainingSeconds = _getAuthLockoutRemainingSeconds(request);
+    if (lockoutRemainingSeconds > 0) {
+      res.statusCode = HttpStatus.tooManyRequests;
+      res.headers.set('Retry-After', '$lockoutRemainingSeconds');
+      res.headers.contentType = ContentType.json;
+      res.write(
+        jsonEncode({
+          'error': 'Too many authentication failures. Try again later.',
+          'retryAfterSeconds': lockoutRemainingSeconds,
+        }),
+      );
+      await res.close();
+      return;
+    }
+
     // Enforce Bearer token authentication on every route (including /ws)
     if (!_isAuthorized(request)) {
+      _recordAuthFailure(request);
       res.statusCode = HttpStatus.unauthorized;
       res.headers.contentType = ContentType.json;
       res.write(jsonEncode({'error': 'Unauthorized'}));
       await res.close();
       return;
     }
+    _clearAuthFailures(request);
 
     final path = request.uri.path;
     if (path == '/ws') {
@@ -280,9 +332,24 @@ class LocalApiServer {
       return;
     }
 
-    final ws = await WebSocketTransformer.upgrade(request);
-    ws.pingInterval = const Duration(seconds: 30);
-    _wsClients.add(ws);
+    _wsClients.removeWhere((ws) => ws.readyState != WebSocket.open);
+    if (maxWebSocketClients > 0 &&
+        _wsClients.length + _pendingWsUpgrades >= maxWebSocketClients) {
+      await _sendJson(request, HttpStatus.serviceUnavailable, {
+        'error': 'Too many WebSocket clients (max $maxWebSocketClients)',
+      });
+      return;
+    }
+
+    _pendingWsUpgrades += 1;
+    final WebSocket ws;
+    try {
+      ws = await WebSocketTransformer.upgrade(request);
+      ws.pingInterval = const Duration(seconds: 30);
+      _wsClients.add(ws);
+    } finally {
+      _pendingWsUpgrades -= 1;
+    }
     ws.listen(
       (_) {},
       onDone: () => _wsClients.remove(ws),
@@ -585,10 +652,80 @@ class LocalApiServer {
     throw const FormatException('JSON body must be an object.');
   }
 
+  int _getAuthLockoutRemainingSeconds(HttpRequest request) {
+    if (maxAuthFailuresPerWindow <= 0) return 0;
+    final ip = request.connectionInfo?.remoteAddress.address ?? 'unknown';
+    final state = _authFailureStates[ip];
+    if (state == null || state.lockoutUntilMs <= 0) return 0;
+    final nowMs = _clock().millisecondsSinceEpoch;
+    final remainingMs = state.lockoutUntilMs - nowMs;
+    if (remainingMs <= 0) {
+      state.lockoutUntilMs = 0;
+      return 0;
+    }
+    return (remainingMs / 1000).ceil();
+  }
+
+  void _recordAuthFailure(HttpRequest request) {
+    if (maxAuthFailuresPerWindow <= 0) return;
+    final ip = request.connectionInfo?.remoteAddress.address ?? 'unknown';
+    final nowMs = _clock().millisecondsSinceEpoch;
+    final windowMs = authFailureWindow.inMilliseconds;
+    final staleThresholdMs = windowMs + maxAuthLockout.inMilliseconds;
+
+    if (_authFailureStates.length > 256) {
+      _authFailureStates.removeWhere(
+        (_, s) => nowMs - s.windowStartMs >= staleThresholdMs && s.lockoutUntilMs <= nowMs,
+      );
+    }
+
+    final state = _authFailureStates[ip];
+    if (state == null) {
+      final initialState = _AuthFailureState(nowMs, 1, 0, 0);
+      _authFailureStates[ip] = initialState;
+      if (initialState.failureCount >= maxAuthFailuresPerWindow) {
+        _armAuthLockout(initialState, nowMs);
+      }
+      return;
+    }
+
+    if (nowMs - state.windowStartMs >= staleThresholdMs) {
+      state.lockoutStrikes = 0;
+      state.windowStartMs = nowMs;
+      state.failureCount = 1;
+    } else if (nowMs - state.windowStartMs >= windowMs) {
+      state.windowStartMs = nowMs;
+      state.failureCount = 1;
+    } else {
+      state.failureCount += 1;
+    }
+
+    if (state.failureCount >= maxAuthFailuresPerWindow) {
+      _armAuthLockout(state, nowMs);
+    }
+  }
+
+  void _armAuthLockout(_AuthFailureState state, int nowMs) {
+    final baseMs = initialAuthLockout.inMilliseconds;
+    final capMs = maxAuthLockout.inMilliseconds;
+    final multiplier = 1 << state.lockoutStrikes.clamp(0, 10);
+    final rawMs = baseMs * multiplier;
+    final lockoutMs = rawMs.clamp(baseMs, capMs);
+    state.lockoutUntilMs = nowMs + lockoutMs;
+    state.lockoutStrikes += 1;
+    state.failureCount = 0;
+    state.windowStartMs = nowMs;
+  }
+
+  void _clearAuthFailures(HttpRequest request) {
+    final ip = request.connectionInfo?.remoteAddress.address ?? 'unknown';
+    _authFailureStates.remove(ip);
+  }
+
   bool _checkRateLimit(HttpRequest request) {
     if (maxRequestsPerSecond <= 0) return true;
     final ip = request.connectionInfo?.remoteAddress.address ?? 'unknown';
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final nowMs = _clock().millisecondsSinceEpoch;
     final win = _rateWindows[ip];
     if (win == null || nowMs - win.windowStartMs >= 1000) {
       if (_rateWindows.length > 256) {

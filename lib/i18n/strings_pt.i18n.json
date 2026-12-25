@@ -2553,6 +2553,7 @@
     "port_label": "Porta (WS e REST)",
     "allow_lan_title": "Permitir acesso LAN (0.0.0.0)",
     "allow_lan_subtitle": "IPs externos ou acesso LAN exigem um token personalizado.",
+    "lan_http_badge": "LAN (HTTP)",
     "lan_http_warning": "As conexões LAN usam HTTP não criptografado. Use apenas em redes confiáveis ou via VPN (ex.: Tailscale/SSH).",
     "custom_token_label": "Token personalizado (opcional para loopback, obrigatório para LAN)",
     "toggle_token_visibility_tooltip": "Mostrar / ocultar token",
@@ -2562,6 +2563,7 @@
     "save_and_restart": "Salvar e Reiniciar",
     "invalid_port_warning": "Digite uma porta válida (1024–65535).",
     "token_required_warning": "Um token personalizado é obrigatório para LAN ou IP externo.",
+    "token_min_length_warning": "Para acesso LAN ou IP externo, o token personalizado deve ter pelo menos {min} caracteres.",
     "config_saved_success": "Configuração do servidor ({host}:{port}) salva."
   },
   "recovery_title": "Erro crítico ao iniciar",

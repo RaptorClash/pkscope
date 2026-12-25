@@ -2553,6 +2553,7 @@
     "port_label": "포트 (WS & REST)",
     "allow_lan_title": "LAN 액세스 허용 (0.0.0.0)",
     "allow_lan_subtitle": "외부 IP 또는 LAN 액세스에는 사용자 지정 토큰이 필요합니다.",
+    "lan_http_badge": "LAN (HTTP)",
     "lan_http_warning": "LAN 연결은 암호화되지 않은 HTTP를 사용합니다. 신뢰할 수 있는 네트워크나 VPN(예: Tailscale/SSH)에서만 사용하세요.",
     "custom_token_label": "사용자 지정 토큰 (루프백은 선택, LAN은 필수)",
     "toggle_token_visibility_tooltip": "토큰 표시 / 숨기기",
@@ -2562,6 +2563,7 @@
     "save_and_restart": "저장 및 재시작",
     "invalid_port_warning": "올바른 포트(1024–65535)를 입력하세요.",
     "token_required_warning": "LAN 또는 외부 IP 액세스에는 사용자 지정 토큰이 필요합니다.",
+    "token_min_length_warning": "LAN 또는 외부 IP 액세스의 경우 사용자 지정 토큰은 최소 {min}자 이상이어야 합니다.",
     "config_saved_success": "서버 설정({host}:{port})이 저장되었습니다."
   },
   "recovery_title": "치명적인 시작 오류",

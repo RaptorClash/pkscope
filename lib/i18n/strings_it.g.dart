@@ -2936,6 +2936,7 @@ class _Translations$cli_api$it extends Translations$cli_api$de {
 	@override String get port_label => 'Porta (WS e REST)';
 	@override String get allow_lan_title => 'Consenti accesso LAN (0.0.0.0)';
 	@override String get allow_lan_subtitle => 'IP esterni o accesso LAN richiedono un token personalizzato.';
+	@override String get lan_http_badge => 'LAN (HTTP)';
 	@override String get lan_http_warning => 'Le connessioni LAN usano HTTP non crittografato. Usa solo su reti fidate o tramite VPN (es. Tailscale/SSH).';
 	@override String get custom_token_label => 'Token personalizzato (opzionale su loopback, richiesto per LAN)';
 	@override String get toggle_token_visibility_tooltip => 'Mostra / nascondi token';
@@ -2945,6 +2946,7 @@ class _Translations$cli_api$it extends Translations$cli_api$de {
 	@override String get save_and_restart => 'Salva e Riavvia';
 	@override String get invalid_port_warning => 'Inserisci una porta valida (1024–65535).';
 	@override String get token_required_warning => 'È richiesto un token personalizzato per LAN o IP esterno.';
+	@override String get token_min_length_warning => 'Per l\'accesso LAN o IP esterno, il token personalizzato deve essere lungo almeno {min} caratteri.';
 	@override String get config_saved_success => 'Configurazione server ({host}:{port}) salvata.';
 }
 
@@ -5511,6 +5513,7 @@ extension on TranslationsIt {
 			'cli_api.port_label' => 'Porta (WS e REST)',
 			'cli_api.allow_lan_title' => 'Consenti accesso LAN (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => 'IP esterni o accesso LAN richiedono un token personalizzato.',
+			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'Le connessioni LAN usano HTTP non crittografato. Usa solo su reti fidate o tramite VPN (es. Tailscale/SSH).',
 			'cli_api.custom_token_label' => 'Token personalizzato (opzionale su loopback, richiesto per LAN)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Mostra / nascondi token',
@@ -5520,12 +5523,13 @@ extension on TranslationsIt {
 			'cli_api.save_and_restart' => 'Salva e Riavvia',
 			'cli_api.invalid_port_warning' => 'Inserisci una porta valida (1024–65535).',
 			'cli_api.token_required_warning' => 'È richiesto un token personalizzato per LAN o IP esterno.',
+			'cli_api.token_min_length_warning' => 'Per l\'accesso LAN o IP esterno, il token personalizzato deve essere lungo almeno {min} caratteri.',
 			'cli_api.config_saved_success' => 'Configurazione server ({host}:{port}) salvata.',
 			'recovery_title' => 'Errore critico all\'avvio',
-			'recovery_subtitle' => 'L\'app non può avviarsi a causa di un errore del database o di aggiornamento. Puoi cercare un aggiornamento correttivo o tornare a una versione precedente.',
-			'recovery_no_update_found' => 'Nessun aggiornamento più recente trovato. Usa il downgrade per tornare a una versione precedente.',
 			_ => null,
 		} ?? switch (path) {
+			'recovery_subtitle' => 'L\'app non può avviarsi a causa di un errore del database o di aggiornamento. Puoi cercare un aggiornamento correttivo o tornare a una versione precedente.',
+			'recovery_no_update_found' => 'Nessun aggiornamento più recente trovato. Usa il downgrade per tornare a una versione precedente.',
 			'recovery_check_failed' => 'Controllo degli aggiornamenti non riuscito. Controlla la connessione Internet.',
 			'recovery_error_details' => 'Dettagli tecnici dell\'errore',
 			'recovery_copy_error' => 'Copia errore',
