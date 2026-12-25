@@ -389,4 +389,66 @@ void main() {
       );
     });
   });
+
+  group('cleanupCurrentTestDirectory', () {
+    test('removes only proc_<currentPid> and leaves sibling proc_* intact', () {
+      final baseDir = Directory(p.join(tempRoot.path, 'pkscope_test_dbs'))..createSync(recursive: true);
+      final ownDir = Directory(p.join(baseDir.path, 'proc_1234'))..createSync();
+      File(p.join(ownDir.path, 'user_data.sqlite')).writeAsStringSync('own');
+      final otherDir = Directory(p.join(baseDir.path, 'proc_5678'))..createSync();
+      File(p.join(otherDir.path, 'user_data.sqlite')).writeAsStringSync('other');
+
+      final deleted = DatabasePathHelper.cleanupCurrentTestDirectory(
+        baseDir: baseDir,
+        currentPid: 1234,
+      );
+
+      expect(deleted, isTrue);
+      expect(ownDir.existsSync(), isFalse);
+      expect(otherDir.existsSync(), isTrue);
+      expect(baseDir.existsSync(), isTrue);
+    });
+
+    test('removes parent baseDir when proc_<currentPid> was the last entry', () {
+      final baseDir = Directory(p.join(tempRoot.path, 'pkscope_test_dbs'))..createSync(recursive: true);
+      final ownDir = Directory(p.join(baseDir.path, 'proc_1234'))..createSync();
+      File(p.join(ownDir.path, 'user_data.sqlite')).writeAsStringSync('own');
+
+      final deleted = DatabasePathHelper.cleanupCurrentTestDirectory(
+        baseDir: baseDir,
+        currentPid: 1234,
+      );
+
+      expect(deleted, isTrue);
+      expect(ownDir.existsSync(), isFalse);
+      expect(baseDir.existsSync(), isFalse);
+    });
+
+    test('returns false safely when proc_<currentPid> or baseDir does not exist', () {
+      final missingBase = Directory(p.join(tempRoot.path, 'missing_base'));
+      expect(
+        DatabasePathHelper.cleanupCurrentTestDirectory(
+          baseDir: missingBase,
+          currentPid: 1234,
+        ),
+        isFalse,
+      );
+
+      final emptyBase = Directory(p.join(tempRoot.path, 'empty_base'))..createSync(recursive: true);
+      expect(
+        DatabasePathHelper.cleanupCurrentTestDirectory(
+          baseDir: emptyBase,
+          currentPid: 1234,
+        ),
+        isFalse,
+      );
+    });
+
+    test('returns false safely on web when baseDir is omitted', () {
+      expect(
+        DatabasePathHelper.cleanupCurrentTestDirectory(isWebOverride: true),
+        isFalse,
+      );
+    });
+  });
 }
