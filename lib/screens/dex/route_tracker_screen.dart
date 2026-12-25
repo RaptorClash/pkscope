@@ -8,6 +8,7 @@ import '../../services/database_service.dart';
 import '../../i18n/strings.g.dart';
 import '../../models/tutorial_step.dart';
 import '../../providers/tutorial_provider.dart';
+import '../../utils/region_game_helper.dart';
 import '../../widgets/tutorial/tutorial_overlay.dart';
 import '../../widgets/universal_poke_image.dart';
 
@@ -64,202 +65,13 @@ class _RouteTrackerScreenState extends State<RouteTrackerScreen> {
     super.dispose();
   }
 
-  List<String> _getGamesForRegion(String region) {
-    final reg = region.toLowerCase();
+  List<String> _getGamesForRegion(String region) =>
+      RegionGameHelper.getGamesForRegion(region);
 
-    if (reg.contains('national') ||
-        reg.contains('mega') ||
-        reg.contains('icognito')) {
-      return [
-        'red',
-        'blue',
-        'yellow',
-        'gold',
-        'silver',
-        'crystal',
-        'ruby',
-        'sapphire',
-        'emerald',
-        'firered',
-        'leafgreen',
-        'diamond',
-        'pearl',
-        'platinum',
-        'heartgold',
-        'soulsilver',
-        'black',
-        'white',
-        'black-2',
-        'white-2',
-        'x',
-        'y',
-        'omega-ruby',
-        'alpha-sapphire',
-        'sun',
-        'moon',
-        'ultra-sun',
-        'ultra-moon',
-        'lets-go-pikachu',
-        'lets-go-eevee',
-        'sword',
-        'shield',
-        'the-isle-of-armor-sword',
-        'the-isle-of-armor-shield',
-        'the-crown-tundra-sword',
-        'the-crown-tundra-shield',
-        'brilliant-diamond',
-        'shining-pearl',
-        'legends-arceus',
-        'scarlet',
-        'violet',
-        'the-teal-mask-scarlet',
-        'the-teal-mask-violet',
-        'the-indigo-disk-scarlet',
-        'the-indigo-disk-violet',
-        'legends-z-a',
-      ];
-    }
+  int _getGenForGame(String game) => RegionGameHelper.getGenForGame(game);
 
-    if (reg.contains('kanto')) {
-      return [
-        'red',
-        'blue',
-        'yellow',
-        'firered',
-        'leafgreen',
-        'lets-go-pikachu',
-        'lets-go-eevee',
-      ];
-    }
-    if (reg.contains('johto')) {
-      return ['gold', 'silver', 'crystal', 'heartgold', 'soulsilver'];
-    }
-    if (reg.contains('hoenn')) {
-      return ['ruby', 'sapphire', 'emerald', 'omega-ruby', 'alpha-sapphire'];
-    }
-    if (reg.contains('sinnoh')) {
-      return [
-        'diamond',
-        'pearl',
-        'platinum',
-        'brilliant-diamond',
-        'shining-pearl',
-      ];
-    }
-    if (reg.contains('unova')) {
-      return ['black', 'white', 'black-2', 'white-2'];
-    }
-    if (reg.contains('kalos') || reg.contains('lumiose')) {
-      return ['x', 'y', 'legends-z-a'];
-    }
-    if (reg.contains('alola') ||
-        reg.contains('melemele') ||
-        reg.contains('akala') ||
-        reg.contains('ulaula') ||
-        reg.contains('poni')) {
-      return ['sun', 'moon', 'ultra-sun', 'ultra-moon'];
-    }
-    if (reg.contains('galar') ||
-        reg.contains('armor') ||
-        reg.contains('tundra')) {
-      return [
-        'sword',
-        'shield',
-        'the-isle-of-armor-sword',
-        'the-isle-of-armor-shield',
-        'the-crown-tundra-sword',
-        'the-crown-tundra-shield',
-      ];
-    }
-    if (reg.contains('hisui')) return ['legends-arceus'];
-    if (reg.contains('paldea') ||
-        reg.contains('kitakami') ||
-        reg.contains('blueberry')) {
-      return [
-        'scarlet',
-        'violet',
-        'the-teal-mask-scarlet',
-        'the-teal-mask-violet',
-        'the-indigo-disk-scarlet',
-        'the-indigo-disk-violet',
-      ];
-    }
-
-    return [];
-  }
-
-  int _getGenForGame(String game) {
-    if (['red', 'blue', 'yellow'].contains(game)) return 1;
-    if (['gold', 'silver', 'crystal'].contains(game)) return 2;
-    if ([
-      'ruby',
-      'sapphire',
-      'emerald',
-      'firered',
-      'leafgreen',
-    ].contains(game)) {
-      return 3;
-    }
-    if ([
-      'diamond',
-      'pearl',
-      'platinum',
-      'heartgold',
-      'soulsilver',
-    ].contains(game)) {
-      return 4;
-    }
-    if (['black', 'white', 'black-2', 'white-2'].contains(game)) return 5;
-    if (['x', 'y', 'omega-ruby', 'alpha-sapphire'].contains(game)) return 6;
-    if ([
-      'sun',
-      'moon',
-      'ultra-sun',
-      'ultra-moon',
-      'lets-go-pikachu',
-      'lets-go-eevee',
-    ].contains(game)) {
-      return 7;
-    }
-    if ([
-      'sword',
-      'shield',
-      'the-isle-of-armor-sword',
-      'the-isle-of-armor-shield',
-      'the-crown-tundra-sword',
-      'the-crown-tundra-shield',
-      'brilliant-diamond',
-      'shining-pearl',
-      'legends-arceus',
-    ].contains(game)) {
-      return 8;
-    }
-    if ([
-      'scarlet',
-      'violet',
-      'the-teal-mask-scarlet',
-      'the-teal-mask-violet',
-      'the-indigo-disk-scarlet',
-      'the-indigo-disk-violet',
-      'legends-z-a',
-    ].contains(game)) {
-      return 9;
-    }
-    return 0;
-  }
-
-  String _getTranslatedGameName(String game) {
-    String key = 'version_$game';
-    String translated = (t[key] ?? key);
-
-    if (translated == key) {
-      return game
-          .split('-')
-          .map((s) => s.isNotEmpty ? s[0].toUpperCase() + s.substring(1) : '')
-          .join(' ');
-    }
-    return translated;
-  }
+  String _getTranslatedGameName(String game) =>
+      RegionGameHelper.getTranslatedGameName(game);
 
   Future<void> _loadRouteDataOptimized() async {
     List<RawEncounter> tempEncounters = [];

@@ -525,6 +525,7 @@ class _CameraRegionOverlayState extends State<CameraRegionOverlay> {
   Color _colorForRole(CameraZoneRole role) => switch (role) {
         CameraZoneRole.scan => const Color(0xFF10B981),
         CameraZoneRole.focus => const Color(0xFF06B6D4),
+        CameraZoneRole.route => const Color(0xFFF59E0B),
         CameraZoneRole.multiInstance => const Color(0xFFA855F7),
       };
 }

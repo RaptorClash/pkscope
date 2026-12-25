@@ -2855,6 +2855,32 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get offline_images_delete_btn => 'Delete';
 	@override String get offline_images_deleted_toast => '{size} freed.';
 	@override String get offline_images_loading_catalog => 'Scanning image catalog…';
+	@override String get scanner_event_type_route => 'Route';
+	@override String get scanner_route_tracker_title => 'Current Route';
+	@override String get scanner_route_waiting => 'Waiting for location banner (Zone C or full frame)…';
+	@override String get scanner_route_manual_select => 'Select Route';
+	@override String get scanner_route_search_hint => 'Search route, city or area…';
+	@override String get scanner_route_no_results => 'No matching locations found';
+	@override String get scanner_route_clear_tooltip => 'Clear current route';
+	@override String get scanner_route_only_missing => 'Only missing';
+	@override String get scanner_route_all_caught => 'All Pokémon on this route are caught!';
+	@override String get scanner_route_missing_badge => '{count} missing';
+	@override String get scanner_route_complete_badge => 'Complete';
+	@override String get scanner_route_no_encounters => 'No encounters found for the selected games.';
+	@override String get scanner_route_games_filter => 'Games';
+	@override String get scanner_route_all_games => 'All';
+	@override String get scanner_route_toggle_setting => 'Live Route Tracker';
+	@override String get scanner_route_toggle_setting_desc => 'Detects route and city banners via OCR and lists catchable Pokémon.';
+	@override String get scanner_route_zone_c_label => 'Zone C · Route Banner';
+	@override String get scanner_route_zone_c_pick => 'Select Route Zone';
+	@override String get scanner_route_zone_c_preset_disabled => 'Off (passive only)';
+	@override String get scanner_route_zone_c_preset_top_left => 'Top Left';
+	@override String get scanner_route_zone_c_preset_top_center => 'Top Center';
+	@override String get scanner_route_zone_c_preset_top_banner => 'Top Banner';
+	@override String get scanner_route_zone_c_preset_custom => 'Custom Region';
+	@override String get scanner_route_entered_log => '{route} entered · {count} missing';
+	@override String get scanner_route_mark_caught_tooltip => 'Mark caught';
+	@override String get scanner_route_caught_label => 'Caught';
 }
 
 // Path: cli_api
@@ -5751,6 +5777,32 @@ extension on TranslationsEn {
 			'offline_images_delete_btn' => 'Delete',
 			'offline_images_deleted_toast' => '{size} freed.',
 			'offline_images_loading_catalog' => 'Scanning image catalog…',
+			'scanner_event_type_route' => 'Route',
+			'scanner_route_tracker_title' => 'Current Route',
+			'scanner_route_waiting' => 'Waiting for location banner (Zone C or full frame)…',
+			'scanner_route_manual_select' => 'Select Route',
+			'scanner_route_search_hint' => 'Search route, city or area…',
+			'scanner_route_no_results' => 'No matching locations found',
+			'scanner_route_clear_tooltip' => 'Clear current route',
+			'scanner_route_only_missing' => 'Only missing',
+			'scanner_route_all_caught' => 'All Pokémon on this route are caught!',
+			'scanner_route_missing_badge' => '{count} missing',
+			'scanner_route_complete_badge' => 'Complete',
+			'scanner_route_no_encounters' => 'No encounters found for the selected games.',
+			'scanner_route_games_filter' => 'Games',
+			'scanner_route_all_games' => 'All',
+			'scanner_route_toggle_setting' => 'Live Route Tracker',
+			'scanner_route_toggle_setting_desc' => 'Detects route and city banners via OCR and lists catchable Pokémon.',
+			'scanner_route_zone_c_label' => 'Zone C · Route Banner',
+			'scanner_route_zone_c_pick' => 'Select Route Zone',
+			'scanner_route_zone_c_preset_disabled' => 'Off (passive only)',
+			'scanner_route_zone_c_preset_top_left' => 'Top Left',
+			'scanner_route_zone_c_preset_top_center' => 'Top Center',
+			'scanner_route_zone_c_preset_top_banner' => 'Top Banner',
+			'scanner_route_zone_c_preset_custom' => 'Custom Region',
+			'scanner_route_entered_log' => '{route} entered · {count} missing',
+			'scanner_route_mark_caught_tooltip' => 'Mark caught',
+			'scanner_route_caught_label' => 'Caught',
 			_ => null,
 		};
 	}

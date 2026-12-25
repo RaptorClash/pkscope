@@ -17,6 +17,12 @@ abstract interface class DualZoneScannerSource implements ScannerSource {
   Stream<String> get focusTextStream;
 }
 
+/// Optional extension for capture sources that provide a dedicated Zone C
+/// location-banner OCR stream (`routeTextStream`).
+abstract interface class RouteZoneScannerSource implements ScannerSource {
+  Stream<String> get routeTextStream;
+}
+
 /// Tagged OCR text emission from one numbered Multi-Instance desktop slot.
 class MultiInstanceTextEmission {
   final int slotId;

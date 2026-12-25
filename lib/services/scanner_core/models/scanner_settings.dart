@@ -93,6 +93,33 @@ extension LiveFocusPresetUi on LiveFocusPreset {
       };
 }
 
+/// Optional third scan zone (Zone C) dedicated to in-game route/city banners.
+enum RouteZonePreset {
+  disabled,
+  topLeft,
+  topCenter,
+  topBanner,
+  customRegion,
+}
+
+extension RouteZonePresetUi on RouteZonePreset {
+  String get labelDe => switch (this) {
+        RouteZonePreset.disabled => 'Aus',
+        RouteZonePreset.topLeft => 'Oben Links',
+        RouteZonePreset.topCenter => 'Oben Mitte',
+        RouteZonePreset.topBanner => 'Oberer Streifen',
+        RouteZonePreset.customRegion => 'Eigener Bereich',
+      };
+
+  String get labelEn => switch (this) {
+        RouteZonePreset.disabled => 'Off',
+        RouteZonePreset.topLeft => 'Top Left',
+        RouteZonePreset.topCenter => 'Top Center',
+        RouteZonePreset.topBanner => 'Top Banner',
+        RouteZonePreset.customRegion => 'Custom Region',
+      };
+}
+
 /// User-defined OCR pattern rule supporting `{pokemon}` and `*` wildcards.
 class CustomOcrPattern {
   final String id;
@@ -377,6 +404,10 @@ class ScannerSettings {
   final bool enableVisualFormDetection;
   final ScreenRegion? spriteZoneScreenRegion;
   final ScannerDexFilterMode dexFilterMode;
+  final bool routeTrackerEnabled;
+  final RouteZonePreset routeZonePreset;
+  final ScreenRegion? routeCustomRegion;
+  final Map<String, List<String>> routeSelectedGamesByDex;
 
   static const int minScanIntervalMs = 150;
   static const int maxScanIntervalMs = 5000;
@@ -405,6 +436,10 @@ class ScannerSettings {
     this.enableVisualFormDetection = true,
     this.spriteZoneScreenRegion,
     this.dexFilterMode = ScannerDexFilterMode.targetDexOnly,
+    this.routeTrackerEnabled = true,
+    this.routeZonePreset = RouteZonePreset.disabled,
+    this.routeCustomRegion,
+    this.routeSelectedGamesByDex = const {},
   });
 
   factory ScannerSettings.defaults() => const ScannerSettings();
@@ -439,6 +474,11 @@ class ScannerSettings {
     ScreenRegion? spriteZoneScreenRegion,
     bool clearSpriteZone = false,
     ScannerDexFilterMode? dexFilterMode,
+    bool? routeTrackerEnabled,
+    RouteZonePreset? routeZonePreset,
+    ScreenRegion? routeCustomRegion,
+    bool clearRouteCustomRegion = false,
+    Map<String, List<String>>? routeSelectedGamesByDex,
   }) {
     return ScannerSettings(
       autoMarkCaught: autoMarkCaught ?? this.autoMarkCaught,
@@ -470,6 +510,13 @@ class ScannerSettings {
           ? null
           : (spriteZoneScreenRegion ?? this.spriteZoneScreenRegion),
       dexFilterMode: dexFilterMode ?? this.dexFilterMode,
+      routeTrackerEnabled: routeTrackerEnabled ?? this.routeTrackerEnabled,
+      routeZonePreset: routeZonePreset ?? this.routeZonePreset,
+      routeCustomRegion: clearRouteCustomRegion
+          ? null
+          : (routeCustomRegion ?? this.routeCustomRegion),
+      routeSelectedGamesByDex:
+          routeSelectedGamesByDex ?? this.routeSelectedGamesByDex,
     );
   }
 
@@ -498,6 +545,12 @@ class ScannerSettings {
       if (spriteZoneScreenRegion != null)
         'spriteZoneScreenRegion': spriteZoneScreenRegion!.toMap(),
       'dexFilterMode': dexFilterMode.name,
+      'routeTrackerEnabled': routeTrackerEnabled,
+      'routeZonePreset': routeZonePreset.name,
+      if (routeCustomRegion != null)
+        'routeCustomRegion': routeCustomRegion!.toMap(),
+      if (routeSelectedGamesByDex.isNotEmpty)
+        'routeSelectedGamesByDex': routeSelectedGamesByDex,
     };
   }
 
@@ -612,6 +665,36 @@ class ScannerSettings {
       }
     }
 
+    RouteZonePreset routeZonePreset = RouteZonePreset.disabled;
+    final routeZoneStr = map['routeZonePreset']?.toString();
+    if (routeZoneStr != null) {
+      for (final value in RouteZonePreset.values) {
+        if (value.name == routeZoneStr) {
+          routeZonePreset = value;
+          break;
+        }
+      }
+    }
+
+    ScreenRegion? routeCustomRegion;
+    final rawRouteCustom = map['routeCustomRegion'];
+    if (rawRouteCustom is Map) {
+      routeCustomRegion =
+          ScreenRegion.fromMap(Map<String, dynamic>.from(rawRouteCustom));
+    }
+
+    final routeSelectedGamesByDex = <String, List<String>>{};
+    final rawRouteGames = map['routeSelectedGamesByDex'];
+    if (rawRouteGames is Map) {
+      rawRouteGames.forEach((key, value) {
+        if (value is List) {
+          routeSelectedGamesByDex[key.toString()] = List<String>.unmodifiable(
+            value.map((e) => e.toString()).where((e) => e.isNotEmpty),
+          );
+        }
+      });
+    }
+
     return ScannerSettings(
       autoMarkCaught: map['autoMarkCaught'] as bool? ?? true,
       trackEvolutions: map['trackEvolutions'] as bool? ?? true,
@@ -636,6 +719,10 @@ class ScannerSettings {
           map['enableVisualFormDetection'] as bool? ?? true,
       spriteZoneScreenRegion: spriteZone,
       dexFilterMode: dexFilterMode,
+      routeTrackerEnabled: map['routeTrackerEnabled'] as bool? ?? true,
+      routeZonePreset: routeZonePreset,
+      routeCustomRegion: routeCustomRegion,
+      routeSelectedGamesByDex: Map.unmodifiable(routeSelectedGamesByDex),
     );
   }
 }

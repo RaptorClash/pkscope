@@ -324,6 +324,9 @@ class ScannerTemplate {
   final List<AnchoredScreenRegion> extraFocusRegions;
   final AnchoredScreenRegion? spriteZoneRegion;
   final List<AnchoredMultiInstanceSlot> multiInstanceSlots;
+  final RouteZonePreset routeZonePreset;
+  final AnchoredScreenRegion? routeZoneRegion;
+  final List<String> routeSelectedGames;
 
   // Camera-specific configuration (Mobile & Desktop Webcam)
   final MobileCameraScanMode cameraScanMode;
@@ -345,6 +348,9 @@ class ScannerTemplate {
     this.extraFocusRegions = const [],
     this.spriteZoneRegion,
     this.multiInstanceSlots = const [],
+    this.routeZonePreset = RouteZonePreset.disabled,
+    this.routeZoneRegion,
+    this.routeSelectedGames = const [],
     this.cameraScanMode = MobileCameraScanMode.autoFull,
     this.cameraAutoPreset = ScanRegionPreset.fullWindow,
     this.cameraRegions = const [],
@@ -356,6 +362,9 @@ class ScannerTemplate {
     if (customZoneA?.anchorMode == RegionAnchorMode.windowRelative) return true;
     if (customZoneB?.anchorMode == RegionAnchorMode.windowRelative) return true;
     if (spriteZoneRegion?.anchorMode == RegionAnchorMode.windowRelative) {
+      return true;
+    }
+    if (routeZoneRegion?.anchorMode == RegionAnchorMode.windowRelative) {
       return true;
     }
     if (extraFocusRegions
@@ -377,6 +386,7 @@ class ScannerTemplate {
     if (customZoneB != null) count++;
     count += extraFocusRegions.length;
     if (spriteZoneRegion != null) count++;
+    if (routeZoneRegion != null) count++;
     for (final slot in multiInstanceSlots) {
       if (slot.scanRegion != null) count++;
       if (slot.focusRegion != null) count++;
@@ -401,6 +411,10 @@ class ScannerTemplate {
     AnchoredScreenRegion? spriteZoneRegion,
     bool clearSpriteZoneRegion = false,
     List<AnchoredMultiInstanceSlot>? multiInstanceSlots,
+    RouteZonePreset? routeZonePreset,
+    AnchoredScreenRegion? routeZoneRegion,
+    bool clearRouteZoneRegion = false,
+    List<String>? routeSelectedGames,
     MobileCameraScanMode? cameraScanMode,
     ScanRegionPreset? cameraAutoPreset,
     List<NormalizedScanRect>? cameraRegions,
@@ -422,6 +436,11 @@ class ScannerTemplate {
           ? null
           : (spriteZoneRegion ?? this.spriteZoneRegion),
       multiInstanceSlots: multiInstanceSlots ?? this.multiInstanceSlots,
+      routeZonePreset: routeZonePreset ?? this.routeZonePreset,
+      routeZoneRegion: clearRouteZoneRegion
+          ? null
+          : (routeZoneRegion ?? this.routeZoneRegion),
+      routeSelectedGames: routeSelectedGames ?? this.routeSelectedGames,
       cameraScanMode: cameraScanMode ?? this.cameraScanMode,
       cameraAutoPreset: cameraAutoPreset ?? this.cameraAutoPreset,
       cameraRegions: cameraRegions ?? this.cameraRegions,
@@ -436,15 +455,19 @@ class ScannerTemplate {
           multiInstanceSlots: const [],
           extraFocusRegions: const [],
           clearSpriteZone: true,
+          clearRouteCustomRegion: true,
         )
         .toMap()
       ..remove('multiInstanceSlots')
       ..remove('extraFocusRegions')
-      ..remove('spriteZoneScreenRegion');
+      ..remove('spriteZoneScreenRegion')
+      ..remove('routeCustomRegion');
 
     return {
       'version': payloadVersion,
       'settings': cleanSettings,
+      if (routeSelectedGames.isNotEmpty)
+        'routeSelectedGames': routeSelectedGames,
       if (kind == ScannerTemplateKind.desktop) ...{
         'scanRegionPreset': scanRegionPreset.name,
         if (customZoneA != null) 'customZoneA': customZoneA!.toMap(),
@@ -452,6 +475,9 @@ class ScannerTemplate {
         'extraFocusRegions': extraFocusRegions.map((r) => r.toMap()).toList(),
         if (spriteZoneRegion != null)
           'spriteZoneRegion': spriteZoneRegion!.toMap(),
+        'routeZonePreset': routeZonePreset.name,
+        if (routeZoneRegion != null)
+          'routeZoneRegion': routeZoneRegion!.toMap(),
         'multiInstanceSlots':
             multiInstanceSlots.map((s) => s.toMap()).toList(),
       },
@@ -520,6 +546,26 @@ class ScannerTemplate {
     final rawZoneA = payload['customZoneA'];
     final rawZoneB = payload['customZoneB'];
     final rawSprite = payload['spriteZoneRegion'];
+    final rawRouteZone = payload['routeZoneRegion'];
+
+    RouteZonePreset routeZonePreset = RouteZonePreset.disabled;
+    final routeZoneStr = payload['routeZonePreset']?.toString();
+    if (routeZoneStr != null) {
+      for (final value in RouteZonePreset.values) {
+        if (value.name == routeZoneStr) {
+          routeZonePreset = value;
+          break;
+        }
+      }
+    }
+
+    final routeSelectedGames = <String>[];
+    if (payload['routeSelectedGames'] is List) {
+      for (final item in payload['routeSelectedGames'] as List) {
+        final s = item.toString().trim();
+        if (s.isNotEmpty) routeSelectedGames.add(s);
+      }
+    }
 
     final extraFocus = <AnchoredScreenRegion>[];
     if (payload['extraFocusRegions'] is List) {
@@ -591,6 +637,13 @@ class ScannerTemplate {
           ? AnchoredScreenRegion.fromMap(Map<String, dynamic>.from(rawSprite))
           : null,
       multiInstanceSlots: List.unmodifiable(multiSlots),
+      routeZonePreset: routeZonePreset,
+      routeZoneRegion: rawRouteZone is Map
+          ? AnchoredScreenRegion.fromMap(
+              Map<String, dynamic>.from(rawRouteZone),
+            )
+          : null,
+      routeSelectedGames: List.unmodifiable(routeSelectedGames),
       cameraScanMode: camScanMode,
       cameraAutoPreset: _parsePreset(payload['cameraAutoPreset']),
       cameraRegions: List.unmodifiable(camRegions),

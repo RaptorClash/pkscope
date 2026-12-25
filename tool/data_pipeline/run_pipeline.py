@@ -91,6 +91,11 @@ def main():
             [],
         ),
         (
+            "Mehrsprachige Ortsnamen synchronisieren",
+            BASE_DIR / "update_location_languages.py",
+            [],
+        ),
+        (
             "Evolutionsbäume anreichern",
             BASE_DIR / "update_evolutions_db.py",
             [],

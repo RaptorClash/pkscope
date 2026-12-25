@@ -4,9 +4,11 @@ import '../../models/pokemon.dart';
 import '../../models/user_dex.dart';
 import '../desktop_tracker/desktop_capture_driver.dart';
 import 'engine/form_detection_strategy.dart';
+import 'engine/location_fuzzy_matcher.dart';
 import 'engine/ocr_detection_engine.dart';
 import 'engine/pokemon_fuzzy_matcher.dart';
 import 'feedback/scanner_feedback.dart';
+import 'models/route_detection_event.dart';
 import 'models/scanner_event.dart';
 import 'models/scanner_settings.dart';
 import 'source/scanner_source.dart';
@@ -39,7 +41,12 @@ class ScannerCoordinator {
   ScannerSource? _source;
   StreamSubscription<String>? _sourceSub;
   StreamSubscription<String>? _focusSourceSub;
+  StreamSubscription<String>? _routeSourceSub;
   StreamSubscription<MultiInstanceTextEmission>? _multiSourceSub;
+
+  LocationFuzzyMatcher? _locationMatcher;
+  Set<String>? _allowedRouteLocations;
+  RouteMatchResult? _currentRoute;
 
   final StreamController<ScannerEvent> _eventsController =
       StreamController<ScannerEvent>.broadcast();
@@ -47,6 +54,10 @@ class ScannerCoordinator {
       StreamController<List<ScannerEvent>>.broadcast();
   final StreamController<ScannerCueSignal> _cueController =
       StreamController<ScannerCueSignal>.broadcast();
+  final StreamController<RouteMatchResult?> _activeRouteClearableController =
+      StreamController<RouteMatchResult?>.broadcast();
+  final StreamController<RouteMatchResult> _activeRouteController =
+      StreamController<RouteMatchResult>.broadcast();
 
   // Debouncing / Duplicate suppression cache per (role/type/pokemonId/shiny) key
   final Map<String, Duration> _recentEmittedAt = {};
@@ -124,6 +135,7 @@ class ScannerCoordinator {
     CapturedFrame? Function()? latestFrameProvider,
     Future<CapturedFrame?> Function()? onDemandFrameProvider,
     bool onDemandFrameIsPreCropped = false,
+    LocationFuzzyMatcher? locationMatcher,
   }) : _settings = settings ?? ScannerSettings.defaults(),
         _feedback = feedback ?? const SilentScannerFeedback(),
         _duplicateCooldown = encounterCooldown,
@@ -138,10 +150,98 @@ class ScannerCoordinator {
         // ignore: prefer_initializing_formals
         _onDemandFrameProvider = onDemandFrameProvider,
         // ignore: prefer_initializing_formals
-        _onDemandFrameIsPreCropped = onDemandFrameIsPreCropped {
+        _onDemandFrameIsPreCropped = onDemandFrameIsPreCropped,
+        // ignore: prefer_initializing_formals
+        _locationMatcher = locationMatcher {
     _syncEngineCustomPatterns();
     setEffectiveOcrLanguage(_effectiveOcrLanguage);
     _syncMatcherAllowedPokemonIds();
+  }
+
+  /// Broadcast stream emitting every newly detected/selected route transition.
+  Stream<RouteMatchResult> get activeRouteStream =>
+      _activeRouteController.stream;
+
+  /// Broadcast stream emitting route updates including `null` when cleared.
+  Stream<RouteMatchResult?> get activeRouteChanges =>
+      _activeRouteClearableController.stream;
+
+  /// Most recently detected or manually selected route, or `null` if none active.
+  RouteMatchResult? get currentRoute => _currentRoute;
+
+  /// Attaches or replaces the [LocationFuzzyMatcher] used for route/city banner detection.
+  void setLocationMatcher(LocationFuzzyMatcher? matcher) {
+    _locationMatcher = matcher;
+  }
+
+  /// Restricts route matching/disambiguation to [canonicalKeys] (`null` allows all).
+  void setAllowedRouteLocations(Set<String>? canonicalKeys) {
+    _allowedRouteLocations =
+        canonicalKeys == null ? null : Set<String>.from(canonicalKeys);
+  }
+
+  /// Manually selects [route] and broadcasts the change.
+  void setManualRoute(RouteMatchResult route) {
+    _currentRoute = route.copyWith(isManualOverride: true);
+    if (!_activeRouteController.isClosed) {
+      _activeRouteController.add(_currentRoute!);
+    }
+    if (!_activeRouteClearableController.isClosed) {
+      _activeRouteClearableController.add(_currentRoute);
+    }
+  }
+
+  /// Clears the currently active route.
+  void clearCurrentRoute() {
+    _currentRoute = null;
+    if (!_activeRouteClearableController.isClosed) {
+      _activeRouteClearableController.add(null);
+    }
+  }
+
+  /// Runs route/city banner matching against [rawText] (used by Zone C and passive fallback).
+  RouteMatchResult? processRouteText(
+    String rawText, {
+    bool passiveMode = false,
+  }) {
+    if (!_settings.routeTrackerEnabled) return null;
+    final locMatcher = _locationMatcher;
+    if (locMatcher == null || locMatcher.isEmpty) return null;
+    if (rawText.trim().isEmpty) return null;
+
+    final match = locMatcher.match(
+      rawText,
+      activeLanguage: _effectiveOcrLanguage,
+      allowedCanonicalKeys: _allowedRouteLocations,
+      passiveMode: passiveMode,
+    );
+    if (match == null) return null;
+
+    if (_currentRoute?.canonicalLocation == match.canonicalLocation) {
+      return null;
+    }
+
+    _currentRoute = match;
+    if (!_activeRouteController.isClosed) {
+      _activeRouteController.add(match);
+    }
+    if (!_activeRouteClearableController.isClosed) {
+      _activeRouteClearableController.add(match);
+    }
+    if (!_eventsController.isClosed) {
+      _eventsController.add(
+        ScannerEvent(
+          type: ScannerEventType.routeEntered,
+          rawText: match.rawText,
+          matchedName: match.displayName,
+          confidence: match.confidence,
+          timestamp: DateTime.now(),
+          languageCode: match.matchedLanguage,
+          locationKey: match.canonicalLocation,
+        ),
+      );
+    }
+    return match;
   }
 
   /// Attaches or updates form resolution dependencies dynamically (e.g. once
@@ -418,6 +518,7 @@ class ScannerCoordinator {
   void bindSource(ScannerSource source) {
     _sourceSub?.cancel();
     _focusSourceSub?.cancel();
+    _routeSourceSub?.cancel();
     _multiSourceSub?.cancel();
     _source = source;
     _sourceSub = _source!.textStream.listen((text) {
@@ -434,6 +535,11 @@ class ScannerCoordinator {
           debugPrint('ScannerCoordinator bindSource focus error: $e');
           return const <ScannerEvent>[];
         });
+      });
+    }
+    if (source is RouteZoneScannerSource) {
+      _routeSourceSub = source.routeTextStream.listen((text) {
+        processRouteText(text, passiveMode: false);
       });
     }
     if (source is MultiInstanceScannerSource) {
@@ -690,6 +796,11 @@ class ScannerCoordinator {
           : (patternId) => slotFilter(battleSlotKey, patternId),
     );
     if (parseResult == null) {
+      if (battleCue == BattleCue.none &&
+          eggHatchCue == EggHatchCue.none &&
+          resetCue == ResetCue.none) {
+        processRouteText(rawText, passiveMode: true);
+      }
       if (encounterOnly) {
         _handleEmptyZoneBFrame(battleSlotKey, elapsed);
       }
@@ -801,6 +912,11 @@ class ScannerCoordinator {
           .where((id) => !_settings.ignoredPokemonIds.contains(id))
           .toList();
       if (filteredIds.isEmpty) {
+        if (battleCue == BattleCue.none &&
+            eggHatchCue == EggHatchCue.none &&
+            resetCue == ResetCue.none) {
+          processRouteText(rawText, passiveMode: true);
+        }
         if (encounterOnly) {
           _handleEmptyZoneBFrame(battleSlotKey, elapsed);
         }
@@ -1438,13 +1554,17 @@ class ScannerCoordinator {
     _pendingQueue.clear();
     await _sourceSub?.cancel();
     await _focusSourceSub?.cancel();
+    await _routeSourceSub?.cancel();
     await _multiSourceSub?.cancel();
     _sourceSub = null;
     _focusSourceSub = null;
+    _routeSourceSub = null;
     _multiSourceSub = null;
     await _eventsController.close();
     await _activeFocusController.close();
     await _cueController.close();
+    await _activeRouteController.close();
+    await _activeRouteClearableController.close();
   }
 }
 

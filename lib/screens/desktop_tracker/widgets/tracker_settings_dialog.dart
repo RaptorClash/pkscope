@@ -194,6 +194,26 @@ class _TrackerSettingsDialogState extends State<TrackerSettingsDialog> {
                 },
               ),
               const Divider(height: 24),
+              SwitchListTile(
+                key: const Key('switch_route_tracker_enabled'),
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                title: Text(
+                  tr.scanner_route_toggle_setting,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                subtitle: Text(
+                  tr.scanner_route_toggle_setting_desc,
+                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                ),
+                value: _settings.routeTrackerEnabled,
+                onChanged: (val) =>
+                    _updateSettings(_settings.copyWith(routeTrackerEnabled: val)),
+              ),
+              const Divider(height: 24),
               Text(
                 tr.scanner_settings_dex_filter_title,
                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),

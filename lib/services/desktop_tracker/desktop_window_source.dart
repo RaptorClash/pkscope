@@ -193,6 +193,7 @@ int computeFrameFingerprint(CapturedFrame frame) {
 class DesktopWindowSource
     implements
         DualZoneScannerSource,
+        RouteZoneScannerSource,
         MultiInstanceScannerSource,
         FrameTransitionScannerSource,
         VisualFrameScannerSource {
@@ -207,6 +208,9 @@ class DesktopWindowSource
   ScreenRegion? _screenRegion;
   LiveFocusPreset _liveFocusPreset = LiveFocusPreset.disabled;
   ScreenRegion? _liveFocusScreenRegion;
+  RouteZonePreset _routeZonePreset = RouteZonePreset.disabled;
+  ScreenRegion? _routeScreenRegion;
+  int? _lastZoneCFingerprint;
   List<ScreenRegion> _extraFocusRegions = const [];
   CapturedFrame? _latestSnippetFrame;
   String? _ocrLanguageTag;
@@ -234,6 +238,8 @@ class DesktopWindowSource
   final StreamController<String> _textController =
       StreamController<String>.broadcast();
   final StreamController<String> _focusTextController =
+      StreamController<String>.broadcast();
+  final StreamController<String> _routeTextController =
       StreamController<String>.broadcast();
   final StreamController<MultiInstanceTextEmission> _multiTextController =
       StreamController<MultiInstanceTextEmission>.broadcast();
@@ -314,6 +320,7 @@ class DesktopWindowSource
     _maskSelfWindow = enabled;
     _lastZoneAFingerprint = null;
     _lastZoneBFingerprint = null;
+    _lastZoneCFingerprint = null;
     _lastExtraZoneBFingerprints.clear();
     _lastSlotScanFingerprints.clear();
     _lastSlotFocusFingerprints.clear();
@@ -430,6 +437,9 @@ class DesktopWindowSource
   Stream<String> get focusTextStream => _focusTextController.stream;
 
   @override
+  Stream<String> get routeTextStream => _routeTextController.stream;
+
+  @override
   Stream<MultiInstanceTextEmission> get multiInstanceTextStream =>
       _multiTextController.stream;
 
@@ -492,6 +502,7 @@ class DesktopWindowSource
     _ocrLanguageTag = languageTag;
     _lastZoneAFingerprint = null;
     _lastZoneBFingerprint = null;
+    _lastZoneCFingerprint = null;
     _lastExtraZoneBFingerprints.clear();
     _lastSlotScanFingerprints.clear();
     _lastSlotFocusFingerprints.clear();
@@ -505,6 +516,7 @@ class DesktopWindowSource
     _preprocessProfile = profile;
     _lastZoneAFingerprint = null;
     _lastZoneBFingerprint = null;
+    _lastZoneCFingerprint = null;
     _lastExtraZoneBFingerprints.clear();
     _lastSlotScanFingerprints.clear();
     _lastSlotFocusFingerprints.clear();
@@ -520,6 +532,7 @@ class DesktopWindowSource
     _selectedWindow = window;
     _lastZoneAFingerprint = null;
     _lastZoneBFingerprint = null;
+    _lastZoneCFingerprint = null;
     _invalidateNativeScanCache();
     if (window != null && _cropRegion == null) {
       _cropRegion = WindowDetector().calculateDefaultDialogueRegion(
@@ -542,6 +555,50 @@ class DesktopWindowSource
     if (region == null) {
       selfWindowOverlapNotifier.value = false;
     }
+  }
+
+  /// Configures Zone C (Route / Location Banner) preset mode.
+  void setRouteZonePreset(RouteZonePreset preset) {
+    _routeZonePreset = preset;
+    _lastZoneCFingerprint = null;
+    if (preset != RouteZonePreset.customRegion) {
+      _routeScreenRegion = null;
+    }
+  }
+
+  /// Configures Zone C with an explicit desktop snipping region (`customRegion`).
+  void setRouteScreenRegion(ScreenRegion? region) {
+    _routeScreenRegion = region;
+    _lastZoneCFingerprint = null;
+    if (region != null) {
+      _routeZonePreset = RouteZonePreset.customRegion;
+    } else if (_routeZonePreset == RouteZonePreset.customRegion) {
+      _routeZonePreset = RouteZonePreset.disabled;
+    }
+  }
+
+  /// Active Zone C preset.
+  RouteZonePreset get routeZonePreset => _routeZonePreset;
+
+  /// Active custom Zone C desktop screen region, if any.
+  ScreenRegion? get routeScreenRegion => _routeScreenRegion;
+
+  /// Computes a normalized window-relative crop rectangle for a [RouteZonePreset].
+  static Rect? calculateRouteCropRegion(
+    RouteZonePreset preset, {
+    required double windowWidth,
+    required double windowHeight,
+  }) {
+    if (windowWidth <= 0 || windowHeight <= 0) return null;
+    final w = windowWidth;
+    final h = windowHeight;
+    return switch (preset) {
+      RouteZonePreset.disabled || RouteZonePreset.customRegion => null,
+      RouteZonePreset.topLeft => Rect.fromLTWH(0.0, 0.0, w * 0.45, h * 0.16),
+      RouteZonePreset.topCenter =>
+        Rect.fromLTWH(w * 0.20, 0.0, w * 0.60, h * 0.16),
+      RouteZonePreset.topBanner => Rect.fromLTWH(0.0, 0.0, w, h * 0.18),
+    };
   }
 
   /// Configures Zone B (Live-Focus / Opponent HUD) preset mode.
@@ -788,8 +845,11 @@ class DesktopWindowSource
         _liveFocusPreset != LiveFocusPreset.disabled ||
         _liveFocusScreenRegion != null ||
         _extraFocusRegions.isNotEmpty;
+    final hasZoneC =
+        _routeZonePreset != RouteZonePreset.disabled ||
+        _routeScreenRegion != null;
     final hasMultiSlots = _multiInstanceSlots.any((s) => s.enabled);
-    if (!hasZoneA && !hasZoneB && !hasMultiSlots) return null;
+    if (!hasZoneA && !hasZoneB && !hasZoneC && !hasMultiSlots) return null;
 
     final window = _selectedWindow ?? DesktopWindowInfo.primaryScreen();
     _scanInFlight = true;
@@ -938,6 +998,11 @@ class DesktopWindowSource
             forceOcr: cycleForceOcr,
             requireRunning: requireRunning,
           );
+          await _pollZoneCRoute(
+            window,
+            forceOcr: cycleForceOcr,
+            requireRunning: requireRunning,
+          );
           final multiRes = await _pollMultiInstanceSlots(
             forceOcr: cycleForceOcr,
             requireRunning: requireRunning,
@@ -1074,6 +1139,12 @@ class DesktopWindowSource
 
       // Zone B: Optional opponent HUD capture strictly for Live-Fokus encounters
       final zoneBRes = await _pollZoneBFocus(
+        window,
+        forceOcr: cycleForceOcr,
+        requireRunning: requireRunning,
+      );
+      // Zone C: Optional route/city banner capture
+      await _pollZoneCRoute(
         window,
         forceOcr: cycleForceOcr,
         requireRunning: requireRunning,
@@ -1445,6 +1516,55 @@ class DesktopWindowSource
     return (anyCaptured: anyCaptured, selfWindowOverlaps: selfOverlaps);
   }
 
+  Future<void> _pollZoneCRoute(
+    DesktopWindowInfo primaryWindow, {
+    bool forceOcr = false,
+    bool requireRunning = false,
+  }) async {
+    if (_shouldAbortScan(requireRunning) ||
+        (_routeZonePreset == RouteZonePreset.disabled &&
+            _routeScreenRegion == null)) {
+      return;
+    }
+
+    try {
+      final isCustom = _routeZonePreset == RouteZonePreset.customRegion &&
+          _routeScreenRegion != null;
+      final ScreenRegion? region = isCustom ? _routeScreenRegion : null;
+      final Rect? crop = isCustom
+          ? null
+          : calculateRouteCropRegion(
+              _routeZonePreset,
+              windowWidth: primaryWindow.width,
+              windowHeight: primaryWindow.height,
+            );
+      final targetWindow =
+          isCustom ? DesktopWindowInfo.primaryScreen() : primaryWindow;
+
+      final routeFrame = await captureDriver.captureWindow(
+        window: targetWindow,
+        cropRegion: crop,
+        screenRegion: region,
+      );
+      if (routeFrame == null) return;
+
+      final fp = computeFrameFingerprint(routeFrame);
+      if (_lastZoneCFingerprint == fp) return;
+      _lastZoneCFingerprint = fp;
+
+      final lines = await ocrDriver.recognizeText(routeFrame);
+      final joined = lines
+          .map((l) => l.trim())
+          .where((l) => l.isNotEmpty)
+          .join('\n');
+      if (joined.isNotEmpty && !_routeTextController.isClosed) {
+        _routeTextController.add(joined);
+      }
+    } catch (_) {
+      // Non-fatal: Zone C polling must never interrupt Zone A/B tracking
+    }
+  }
+
   DesktopWindowInfo? _resolveBoundWindow(MultiInstanceSlot slot) {
     if (!slot.isWindowBound) return null;
     final candidates = [
@@ -1800,6 +1920,7 @@ class DesktopWindowSource
     selfWindowOverlapNotifier.dispose();
     await _textController.close();
     await _focusTextController.close();
+    await _routeTextController.close();
     await _multiTextController.close();
     await _transitionController.close();
     await _visualFrameController.close();

@@ -8488,6 +8488,84 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Analysiere Bildkatalog…'
 	String get offline_images_loading_catalog => 'Analysiere Bildkatalog…';
+
+	/// de: 'Route'
+	String get scanner_event_type_route => 'Route';
+
+	/// de: 'Aktuelle Route'
+	String get scanner_route_tracker_title => 'Aktuelle Route';
+
+	/// de: 'Warte auf Orts-Banner (Zone C oder Vollbild)…'
+	String get scanner_route_waiting => 'Warte auf Orts-Banner (Zone C oder Vollbild)…';
+
+	/// de: 'Route wählen'
+	String get scanner_route_manual_select => 'Route wählen';
+
+	/// de: 'Route, Stadt oder Gebiet suchen…'
+	String get scanner_route_search_hint => 'Route, Stadt oder Gebiet suchen…';
+
+	/// de: 'Keine passenden Orte gefunden'
+	String get scanner_route_no_results => 'Keine passenden Orte gefunden';
+
+	/// de: 'Aktuelle Route leeren'
+	String get scanner_route_clear_tooltip => 'Aktuelle Route leeren';
+
+	/// de: 'Nur fehlende'
+	String get scanner_route_only_missing => 'Nur fehlende';
+
+	/// de: 'Alle Pokémon dieser Route sind bereits gefangen!'
+	String get scanner_route_all_caught => 'Alle Pokémon dieser Route sind bereits gefangen!';
+
+	/// de: '{count} fehlen'
+	String get scanner_route_missing_badge => '{count} fehlen';
+
+	/// de: 'Komplett'
+	String get scanner_route_complete_badge => 'Komplett';
+
+	/// de: 'Keine Begegnungen für die gewählten Editionen gefunden.'
+	String get scanner_route_no_encounters => 'Keine Begegnungen für die gewählten Editionen gefunden.';
+
+	/// de: 'Editionen'
+	String get scanner_route_games_filter => 'Editionen';
+
+	/// de: 'Alle'
+	String get scanner_route_all_games => 'Alle';
+
+	/// de: 'Live-Routen-Tracker'
+	String get scanner_route_toggle_setting => 'Live-Routen-Tracker';
+
+	/// de: 'Erkennt Routen- und Orts-Banner per OCR und zeigt fangbare Pokémon an.'
+	String get scanner_route_toggle_setting_desc => 'Erkennt Routen- und Orts-Banner per OCR und zeigt fangbare Pokémon an.';
+
+	/// de: 'Zone C · Routen-Banner'
+	String get scanner_route_zone_c_label => 'Zone C · Routen-Banner';
+
+	/// de: 'Routen-Zone wählen'
+	String get scanner_route_zone_c_pick => 'Routen-Zone wählen';
+
+	/// de: 'Aus (nur passiv)'
+	String get scanner_route_zone_c_preset_disabled => 'Aus (nur passiv)';
+
+	/// de: 'Oben Links'
+	String get scanner_route_zone_c_preset_top_left => 'Oben Links';
+
+	/// de: 'Oben Mitte'
+	String get scanner_route_zone_c_preset_top_center => 'Oben Mitte';
+
+	/// de: 'Oberer Streifen'
+	String get scanner_route_zone_c_preset_top_banner => 'Oberer Streifen';
+
+	/// de: 'Eigener Bereich'
+	String get scanner_route_zone_c_preset_custom => 'Eigener Bereich';
+
+	/// de: '{route} betreten · {count} fehlen'
+	String get scanner_route_entered_log => '{route} betreten · {count} fehlen';
+
+	/// de: 'Als gefangen markieren'
+	String get scanner_route_mark_caught_tooltip => 'Als gefangen markieren';
+
+	/// de: 'Gefangen'
+	String get scanner_route_caught_label => 'Gefangen';
 }
 
 // Path: cli_api
@@ -11436,6 +11514,32 @@ extension on Translations {
 			'offline_images_delete_btn' => 'Löschen',
 			'offline_images_deleted_toast' => '{size} freigegeben.',
 			'offline_images_loading_catalog' => 'Analysiere Bildkatalog…',
+			'scanner_event_type_route' => 'Route',
+			'scanner_route_tracker_title' => 'Aktuelle Route',
+			'scanner_route_waiting' => 'Warte auf Orts-Banner (Zone C oder Vollbild)…',
+			'scanner_route_manual_select' => 'Route wählen',
+			'scanner_route_search_hint' => 'Route, Stadt oder Gebiet suchen…',
+			'scanner_route_no_results' => 'Keine passenden Orte gefunden',
+			'scanner_route_clear_tooltip' => 'Aktuelle Route leeren',
+			'scanner_route_only_missing' => 'Nur fehlende',
+			'scanner_route_all_caught' => 'Alle Pokémon dieser Route sind bereits gefangen!',
+			'scanner_route_missing_badge' => '{count} fehlen',
+			'scanner_route_complete_badge' => 'Komplett',
+			'scanner_route_no_encounters' => 'Keine Begegnungen für die gewählten Editionen gefunden.',
+			'scanner_route_games_filter' => 'Editionen',
+			'scanner_route_all_games' => 'Alle',
+			'scanner_route_toggle_setting' => 'Live-Routen-Tracker',
+			'scanner_route_toggle_setting_desc' => 'Erkennt Routen- und Orts-Banner per OCR und zeigt fangbare Pokémon an.',
+			'scanner_route_zone_c_label' => 'Zone C · Routen-Banner',
+			'scanner_route_zone_c_pick' => 'Routen-Zone wählen',
+			'scanner_route_zone_c_preset_disabled' => 'Aus (nur passiv)',
+			'scanner_route_zone_c_preset_top_left' => 'Oben Links',
+			'scanner_route_zone_c_preset_top_center' => 'Oben Mitte',
+			'scanner_route_zone_c_preset_top_banner' => 'Oberer Streifen',
+			'scanner_route_zone_c_preset_custom' => 'Eigener Bereich',
+			'scanner_route_entered_log' => '{route} betreten · {count} fehlen',
+			'scanner_route_mark_caught_tooltip' => 'Als gefangen markieren',
+			'scanner_route_caught_label' => 'Gefangen',
 			_ => null,
 		};
 	}

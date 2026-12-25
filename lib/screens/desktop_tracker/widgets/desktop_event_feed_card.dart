@@ -243,7 +243,16 @@ class DesktopEventFeedCard extends StatelessWidget {
                                     imageUrl: spriteUrl,
                                     errorIconSize: 20,
                                   )
-                                : const Icon(Icons.help_outline, size: 20),
+                                : Icon(
+                                    ev.type == ScannerEventType.routeEntered
+                                        ? Icons.place_outlined
+                                        : Icons.help_outline,
+                                    size: 20,
+                                    color:
+                                        ev.type == ScannerEventType.routeEntered
+                                            ? Colors.amber
+                                            : null,
+                                  ),
                           ),
                         ),
                         const SizedBox(width: 12),

@@ -51,6 +51,7 @@ class MobileFocusDexTab extends StatelessWidget {
     int? newImageId,
   )? onSelectForm;
   final ValueChanged<ScannerEvent>? onOpenPokemonInfo;
+  final Widget? routeTrackerCard;
 
   const MobileFocusDexTab({
     super.key,
@@ -72,6 +73,7 @@ class MobileFocusDexTab extends StatelessWidget {
     this.onUnmarkEventCaught,
     this.onSelectForm,
     this.onOpenPokemonInfo,
+    this.routeTrackerCard,
   });
 
   @override
@@ -98,6 +100,10 @@ class MobileFocusDexTab extends StatelessWidget {
           _buildMultiFocusGrid(context, activeFocusEvents, theme)
         else
           _buildLiveFocusCard(context, focusEvent, theme),
+        if (routeTrackerCard != null) ...[
+          const SizedBox(height: 10),
+          routeTrackerCard!,
+        ],
         if (ignoredPokemonIds.isNotEmpty) ...[
           const SizedBox(height: 10),
           _buildIgnoredSection(theme),

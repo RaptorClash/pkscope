@@ -83,6 +83,12 @@ class ScannerEventPresentation {
           color: Colors.orange,
           icon: Icons.restart_alt,
         );
+      case ScannerEventType.routeEntered:
+        return (
+          label: t.scanner_event_type_route,
+          color: Colors.amber,
+          icon: Icons.place_outlined,
+        );
       case ScannerEventType.unknown:
         return (
           label: t.scanner_event_type_info,
