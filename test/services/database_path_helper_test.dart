@@ -261,4 +261,132 @@ void main() {
       expect(docPokedexDb.existsSync(), isFalse);
     });
   });
+
+  group('DatabasePathHelper Test Temp Cleanup & Bundled Asset Resolution', () {
+    test('cleanupStaleTestDirectories deletes stale proc_* dirs and keeps recent ones', () {
+      final baseDir = Directory(p.join(tempRoot.path, 'pkscope_test_dbs'))..createSync(recursive: true);
+      final staleDir = Directory(p.join(baseDir.path, 'proc_1001'))..createSync();
+      final staleFile = File(p.join(staleDir.path, 'pokedex.sqlite'))..writeAsStringSync('old');
+      final freshDir = Directory(p.join(baseDir.path, 'proc_1002'))..createSync();
+      final freshFile = File(p.join(freshDir.path, 'pokedex.sqlite'))..writeAsStringSync('new');
+
+      final now = DateTime.now();
+      final refNow = now.add(const Duration(hours: 2));
+      staleFile.setLastModifiedSync(now);
+      freshFile.setLastModifiedSync(refNow.subtract(const Duration(minutes: 10)));
+
+      final deleted = DatabasePathHelper.cleanupStaleTestDirectories(
+        baseDir: baseDir,
+        maxAge: const Duration(hours: 1),
+        now: refNow,
+        currentPid: 999999,
+      );
+
+      expect(deleted, equals(1));
+      expect(staleDir.existsSync(), isFalse);
+      expect(freshDir.existsSync(), isTrue);
+    });
+
+    test('cleanupStaleTestDirectories never deletes current process proc_<pid> directory', () {
+      final baseDir = Directory(p.join(tempRoot.path, 'pkscope_test_dbs'))..createSync(recursive: true);
+      const ownPid = 424242;
+      final ownDir = Directory(p.join(baseDir.path, 'proc_$ownPid'))..createSync();
+      final ownFile = File(p.join(ownDir.path, 'user_data.sqlite'))..writeAsStringSync('active');
+
+      final futureNow = DateTime.now().add(const Duration(hours: 5));
+      ownFile.setLastModifiedSync(DateTime.now().subtract(const Duration(hours: 2)));
+
+      final deleted = DatabasePathHelper.cleanupStaleTestDirectories(
+        baseDir: baseDir,
+        maxAge: const Duration(hours: 1),
+        now: futureNow,
+        currentPid: ownPid,
+      );
+
+      expect(deleted, equals(0));
+      expect(ownDir.existsSync(), isTrue);
+    });
+
+    test('cleanupStaleTestDirectories ignores non-proc_* directories and regular files', () {
+      final baseDir = Directory(p.join(tempRoot.path, 'pkscope_test_dbs'))..createSync(recursive: true);
+      final otherDir = Directory(p.join(baseDir.path, 'shared_cache'))..createSync();
+      final otherFile = File(p.join(baseDir.path, 'notes.txt'))..writeAsStringSync('keep');
+
+      final futureNow = DateTime.now().add(const Duration(hours: 5));
+
+      final deleted = DatabasePathHelper.cleanupStaleTestDirectories(
+        baseDir: baseDir,
+        maxAge: const Duration(hours: 1),
+        now: futureNow,
+        currentPid: 999999,
+      );
+
+      expect(deleted, equals(0));
+      expect(otherDir.existsSync(), isTrue);
+      expect(otherFile.existsSync(), isTrue);
+    });
+
+    test('cleanupStaleTestDirectories preserves proc_* dir when a child file was recently modified', () {
+      final baseDir = Directory(p.join(tempRoot.path, 'pkscope_test_dbs'))..createSync(recursive: true);
+      final activeDir = Directory(p.join(baseDir.path, 'proc_99999'))..createSync();
+      final activeFile = File(p.join(activeDir.path, 'user_data.sqlite'))..writeAsStringSync('writing');
+
+      final now = DateTime.now();
+      // Child file is 5 minutes old while directory itself was created at ~now - 2h relative to fake referenceNow
+      final refNow = now.add(const Duration(hours: 2));
+      activeFile.setLastModifiedSync(refNow.subtract(const Duration(minutes: 5)));
+
+      final deleted = DatabasePathHelper.cleanupStaleTestDirectories(
+        baseDir: baseDir,
+        maxAge: const Duration(hours: 1),
+        now: refNow,
+        currentPid: 111111,
+      );
+
+      expect(deleted, equals(0));
+      expect(activeDir.existsSync(), isTrue);
+    });
+
+    test('cleanupStaleTestDirectories returns 0 when baseDir does not exist', () {
+      final missingDir = Directory(p.join(tempRoot.path, 'does_not_exist'));
+      final deleted = DatabasePathHelper.cleanupStaleTestDirectories(
+        baseDir: missingDir,
+        maxAge: const Duration(hours: 1),
+        currentPid: 999999,
+      );
+      expect(deleted, equals(0));
+    });
+
+    test('resolveBundledAssetDatabasePath finds asset from root and nested subdir, else null', () {
+      final workspaceRoot = Directory(p.join(tempRoot.path, 'ws'))..createSync(recursive: true);
+      File(p.join(workspaceRoot.path, 'pubspec.yaml')).writeAsStringSync('name: pkscope\n');
+      final assetsDbDir = Directory(p.join(workspaceRoot.path, 'assets', 'db'))..createSync(recursive: true);
+      final assetDb = File(p.join(assetsDbDir.path, 'pokedex.sqlite'))..writeAsStringSync('sqlite');
+      final nestedDir = Directory(p.join(workspaceRoot.path, 'a', 'b'))..createSync(recursive: true);
+
+      expect(
+        DatabasePathHelper.resolveBundledAssetDatabasePath(
+          'pokedex.sqlite',
+          currentDirectory: workspaceRoot,
+        ),
+        equals(assetDb.path),
+      );
+      expect(
+        DatabasePathHelper.resolveBundledAssetDatabasePath(
+          'pokedex.sqlite',
+          currentDirectory: nestedDir,
+        ),
+        equals(assetDb.path),
+      );
+
+      final emptyDir = Directory(p.join(tempRoot.path, 'empty'))..createSync(recursive: true);
+      expect(
+        DatabasePathHelper.resolveBundledAssetDatabasePath(
+          'pokedex.sqlite',
+          currentDirectory: emptyDir,
+        ),
+        isNull,
+      );
+    });
+  });
 }

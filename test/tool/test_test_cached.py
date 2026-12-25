@@ -555,5 +555,186 @@ class TestRunnerEndToEndAndCLI(unittest.TestCase):
             self.assertNotIn("test/beta_test.dart", data_after["tests"])
 
 
+class TestTempDirCleanup(unittest.TestCase):
+    def _create_sample_repo(self, root: Path) -> None:
+        (root / "lib").mkdir(parents=True)
+        (root / "test").mkdir(parents=True)
+        (root / "test" / "tool").mkdir(parents=True)
+        (root / "packages" / "pkscope_core" / "test").mkdir(parents=True)
+        (root / "pubspec.yaml").write_text("name: pkscope\n", encoding="utf-8")
+        (root / "pubspec.lock").write_text("packages: {}\n", encoding="utf-8")
+        (root / "lib" / "alpha.dart").write_text("int alpha() => 1;\n", encoding="utf-8")
+        (root / "test" / "alpha_test.dart").write_text(
+            "import 'package:pkscope/alpha.dart';\nvoid main() {}\n",
+            encoding="utf-8",
+        )
+        (root / "packages" / "pkscope_core" / "test" / "core_test.dart").write_text(
+            "void main() {}\n",
+            encoding="utf-8",
+        )
+        (root / "test" / "tool" / "test_sample.py").write_text(
+            "import unittest\nclass T(unittest.TestCase):\n    def test_ok(self): pass\n",
+            encoding="utf-8",
+        )
+
+    def _write_passing_report(self, batch, repo_root, pkg_dir, json_report_path):
+        events = []
+        for idx, rel in enumerate(batch, start=1):
+            suite_path = (
+                str((repo_root / rel).relative_to(pkg_dir))
+                if pkg_dir is not None
+                else str((repo_root / rel).resolve())
+            )
+            events.append({"type": "suite", "suite": {"id": idx, "path": suite_path}})
+            events.append({"type": "testStart", "test": {"id": idx, "suiteID": idx, "name": "t"}})
+            events.append(
+                {"type": "testDone", "testID": idx, "result": "success", "hidden": False, "skipped": False}
+            )
+        events.append({"type": "done", "success": True})
+        json_report_path.write_text("\n".join(json.dumps(e) for e in events), encoding="utf-8")
+
+    def test_cleanup_removes_proc_dirs_and_empty_parents_for_both_prefixes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            temp_root = Path(tmp)
+            pks = temp_root / "pkscope_test_dbs"
+            pv = temp_root / "pokevault_test_dbs"
+            (pks / "proc_1001").mkdir(parents=True)
+            (pks / "proc_1001" / "pokedex.sqlite").write_bytes(b"db")
+            (pks / "proc_1002").mkdir(parents=True)
+            (pv / "proc_2001").mkdir(parents=True)
+            (pv / "proc_2001" / "user_data.sqlite").write_bytes(b"db")
+
+            removed = test_cached.cleanup_test_temp_dirs(temp_root=temp_root)
+            self.assertEqual(removed, 3)
+            self.assertFalse(pks.exists())
+            self.assertFalse(pv.exists())
+
+    def test_cleanup_preserves_non_proc_entries_and_non_empty_parent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            temp_root = Path(tmp)
+            pks = temp_root / "pkscope_test_dbs"
+            (pks / "proc_1001").mkdir(parents=True)
+            (pks / "keep_dir").mkdir(parents=True)
+            (pks / "notes.txt").write_text("keep", encoding="utf-8")
+
+            removed = test_cached.cleanup_test_temp_dirs(temp_root=temp_root)
+            self.assertEqual(removed, 1)
+            self.assertFalse((pks / "proc_1001").exists())
+            self.assertTrue((pks / "keep_dir").exists())
+            self.assertTrue((pks / "notes.txt").exists())
+            self.assertTrue(pks.exists())
+
+    def test_cleanup_continues_when_one_dir_is_locked(self):
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            temp_root = Path(tmp)
+            pks = temp_root / "pkscope_test_dbs"
+            locked = pks / "proc_1111"
+            unlocked = pks / "proc_2222"
+            locked.mkdir(parents=True)
+            unlocked.mkdir(parents=True)
+
+            real_rmtree = test_cached.shutil.rmtree
+
+            def selective_rmtree(path, *args, **kwargs):
+                if Path(path).resolve() == locked.resolve():
+                    raise PermissionError("file in use")
+                return real_rmtree(path, *args, **kwargs)
+
+            with mock.patch.object(test_cached.shutil, "rmtree", side_effect=selective_rmtree):
+                removed = test_cached.cleanup_test_temp_dirs(temp_root=temp_root)
+
+            self.assertEqual(removed, 1)
+            self.assertTrue(locked.exists())
+            self.assertFalse(unlocked.exists())
+            self.assertTrue(pks.exists())
+
+    def test_main_invokes_cleanup_on_flutter_and_packages_even_on_failure_and_interrupt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._create_sample_repo(root)
+            versions = {"flutter": "3.41.0", "dart": "3.12.2", "python": "3.12.0"}
+
+            # 1. Flutter success -> cleanup called once
+            cleanup_calls = []
+
+            def pass_runner(suite, batch, repo_root, pkg_dir, extra_args, json_report_path):
+                if json_report_path is not None:
+                    self._write_passing_report(batch, repo_root, pkg_dir, json_report_path)
+                return 0
+
+            rc = test_cached.main(
+                ["--suite", "flutter"],
+                repo_root=root,
+                runner_fn=pass_runner,
+                cleanup_fn=lambda: cleanup_calls.append("called") or 0,
+                toolchain_versions=versions,
+                env={},
+            )
+            self.assertEqual(rc, 0)
+            self.assertEqual(len(cleanup_calls), 1)
+
+            # 2. Warm cache hit (0 ran) -> cleanup NOT called
+            cleanup_calls.clear()
+            rc = test_cached.main(
+                ["--suite", "flutter"],
+                repo_root=root,
+                runner_fn=pass_runner,
+                cleanup_fn=lambda: cleanup_calls.append("called") or 0,
+                toolchain_versions=versions,
+                env={},
+            )
+            self.assertEqual(rc, 0)
+            self.assertEqual(len(cleanup_calls), 0)
+
+            # 3. Packages failure (rc=1) -> cleanup still called
+            cleanup_calls.clear()
+
+            def fail_runner(suite, batch, repo_root, pkg_dir, extra_args, json_report_path):
+                return 1
+
+            rc = test_cached.main(
+                ["--suite", "packages", "--no-cache"],
+                repo_root=root,
+                runner_fn=fail_runner,
+                cleanup_fn=lambda: cleanup_calls.append("called") or 0,
+                toolchain_versions=versions,
+                env={},
+            )
+            self.assertEqual(rc, 1)
+            self.assertEqual(len(cleanup_calls), 1)
+
+            # 4. KeyboardInterrupt during flutter run -> cleanup still called
+            cleanup_calls.clear()
+
+            def interrupt_runner(suite, batch, repo_root, pkg_dir, extra_args, json_report_path):
+                raise KeyboardInterrupt()
+
+            with self.assertRaises(KeyboardInterrupt):
+                test_cached.main(
+                    ["--suite", "flutter", "--no-cache"],
+                    repo_root=root,
+                    runner_fn=interrupt_runner,
+                    cleanup_fn=lambda: cleanup_calls.append("called") or 0,
+                    toolchain_versions=versions,
+                    env={},
+                )
+            self.assertEqual(len(cleanup_calls), 1)
+
+            # 5. Python-only suite -> cleanup NOT called
+            cleanup_calls.clear()
+            rc = test_cached.main(
+                ["--suite", "python", "--no-cache"],
+                repo_root=root,
+                runner_fn=pass_runner,
+                cleanup_fn=lambda: cleanup_calls.append("called") or 0,
+                toolchain_versions=versions,
+                env={},
+            )
+            self.assertEqual(rc, 0)
+            self.assertEqual(len(cleanup_calls), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -35,6 +35,20 @@ class DatabasePathHelper {
   @visibleForTesting
   static bool? overrideSimulateReadOnly;
 
+  /// Default maximum age before an inactive `proc_*` test temp directory is pruned.
+  static const Duration defaultTestDirMaxAge = Duration(hours: 1);
+
+  static bool _hasCleanedStaleTestDirs = false;
+
+  /// Returns `true` when running inside a Flutter or Dart test environment.
+  static bool get isRunningInTestEnvironment =>
+      Platform.environment.containsKey('FLUTTER_TEST') ||
+      Platform.environment.containsKey('DART_TEST') ||
+      Platform.script.path.contains('test');
+
+  /// Returns `true` when a test has overridden the working directory.
+  static bool get hasDirectoryOverride => overrideCurrentDirectory != null;
+
   @visibleForTesting
   static void resetOverrides() {
     overrideCurrentDirectory = null;
@@ -43,6 +57,86 @@ class DatabasePathHelper {
     overrideIsDesktop = null;
     overrideExecutablePath = null;
     overrideSimulateReadOnly = null;
+    _hasCleanedStaleTestDirs = false;
+  }
+
+  /// Resolves `<workspace_root>/assets/db/<fileName>` when running from a dev/test
+  /// workspace (walking up to 6 parent directories), or `null` if unavailable.
+  static String? resolveBundledAssetDatabasePath(
+    String fileName, {
+    Directory? currentDirectory,
+  }) {
+    var cursor = currentDirectory ?? Directory.current;
+    for (var i = 0; i < 6; i++) {
+      final pubspec = File(p.join(cursor.path, 'pubspec.yaml'));
+      final assetDb = File(p.join(cursor.path, 'assets', 'db', fileName));
+      if (pubspec.existsSync() && assetDb.existsSync()) {
+        return assetDb.path;
+      }
+      final parent = cursor.parent;
+      if (parent.path == cursor.path) break;
+      cursor = parent;
+    }
+    return null;
+  }
+
+  /// Best-effort cleanup of stale `proc_*` directories inside [baseDir].
+  ///
+  /// Skips the current process's `proc_<pid>` folder, non-`proc_*` entries,
+  /// and any directory that is still locked or has a recently modified child file.
+  static int cleanupStaleTestDirectories({
+    Directory? baseDir,
+    Duration maxAge = defaultTestDirMaxAge,
+    DateTime? now,
+    int? currentPid,
+  }) {
+    final targetBase = baseDir ??
+        Directory(p.join(Directory.systemTemp.path, 'pkscope_test_dbs'));
+    if (!targetBase.existsSync()) return 0;
+
+    final referenceNow = now ?? DateTime.now();
+    final activeDirName = 'proc_${currentPid ?? pid}';
+    int deletedCount = 0;
+
+    List<FileSystemEntity> entries;
+    try {
+      entries = targetBase.listSync(followLinks: false);
+    } catch (_) {
+      return 0;
+    }
+
+    for (final entity in entries) {
+      if (entity is! Directory) continue;
+      final name = p.basename(entity.path);
+      if (!name.startsWith('proc_') || name == activeDirName) continue;
+
+      DateTime newestModified;
+      try {
+        newestModified = entity.statSync().modified;
+        for (final child in entity.listSync(followLinks: false)) {
+          try {
+            final childModified = child.statSync().modified;
+            if (childModified.isAfter(newestModified)) {
+              newestModified = childModified;
+            }
+          } catch (_) {}
+        }
+      } catch (_) {
+        continue;
+      }
+
+      final age = referenceNow.difference(newestModified);
+      if (!age.isNegative && age >= maxAge) {
+        try {
+          entity.deleteSync(recursive: true);
+          deletedCount++;
+        } catch (_) {
+          // Ignore locked/in-use directories from concurrent test workers.
+        }
+      }
+    }
+
+    return deletedCount;
   }
 
   static bool get _isDesktop {
@@ -59,10 +153,13 @@ class DatabasePathHelper {
     if (kIsWeb) return '';
 
     if (_isDesktop) {
-      if (overrideCurrentDirectory == null &&
-          (Platform.environment.containsKey('FLUTTER_TEST') ||
-           Platform.environment.containsKey('DART_TEST') ||
-           Platform.script.path.contains('test'))) {
+      if (overrideCurrentDirectory == null && isRunningInTestEnvironment) {
+        if (!_hasCleanedStaleTestDirs) {
+          _hasCleanedStaleTestDirs = true;
+          try {
+            cleanupStaleTestDirectories();
+          } catch (_) {}
+        }
         final testDir = Directory(p.join(Directory.systemTemp.path, 'pkscope_test_dbs', 'proc_$pid'));
         if (!testDir.existsSync()) {
           testDir.createSync(recursive: true);
@@ -142,10 +239,7 @@ class DatabasePathHelper {
   /// conflicts with automatic backups, and removes obsolete files after verification.
   static Future<void> migrateLegacyDocumentsDatabasesIfNeeded() async {
     if (kIsWeb) return;
-    if (overrideDocumentsDirectory == null &&
-        (Platform.environment.containsKey('FLUTTER_TEST') ||
-         Platform.environment.containsKey('DART_TEST') ||
-         Platform.script.path.contains('test'))) {
+    if (overrideDocumentsDirectory == null && isRunningInTestEnvironment) {
       return;
     }
 

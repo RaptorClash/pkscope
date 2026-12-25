@@ -348,6 +348,33 @@ class DatabaseService {
     }
 
     try {
+      final bool canUseReadOnlyTestAsset =
+          !kIsWeb &&
+          fileName == 'pokedex.sqlite' &&
+          DatabasePathHelper.isRunningInTestEnvironment &&
+          !DatabasePathHelper.hasDirectoryOverride &&
+          bundledPokedexBytesLoaderOverride == null &&
+          applyPendingOverride == null &&
+          minSupportedSchemaVersionOverride == null &&
+          !File(path).existsSync();
+
+      if (canUseReadOnlyTestAsset) {
+        final bundledAssetPath =
+            DatabasePathHelper.resolveBundledAssetDatabasePath(fileName);
+        if (bundledAssetPath != null) {
+          return await factory.openDatabase(
+            bundledAssetPath,
+            options: OpenDatabaseOptions(
+              readOnly: true,
+              onOpen: (db) async {
+                await db.rawQuery('PRAGMA busy_timeout = 30000;');
+                await db.rawQuery('PRAGMA temp_store = MEMORY;');
+              },
+            ),
+          );
+        }
+      }
+
       final prefs = await SharedPreferences.getInstance();
       final int storedDbVersion = prefs.getInt('app_db_version') ?? 0;
       final bool dbExists = await factory.databaseExists(path);
