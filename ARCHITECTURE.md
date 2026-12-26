@@ -248,3 +248,31 @@ To achieve a **Single Source of Truth** across the Flutter GUI, native CLI, and 
 - **`packages/pkscope_tui`** (`pkscope-tui`): Flicker-free double-buffered ANSI terminal UI with 4 switchable render profiles (`modern`, `purist`, `classic`, `high-contrast`), SGR mouse support, optional half-block pixel art, and live synchronization via WebSocket `/ws` or SQLite `PRAGMA data_version` polling.
 
 Full usage and API details are documented in [docs/CLI_AND_API.md](docs/CLI_AND_API.md).
+
+---
+
+## 11. Web Security, CSP & Export Hardening
+
+PKScope applies defense-in-depth hardening across exports and the Flutter Web (GitHub Pages) build:
+
+### 11.1 Shared CSV Formula-Injection Sanitization (`CsvExporter`)
+- **`packages/pkscope_core/lib/src/export/csv_exporter.dart`** provides the single shared CSV formatter used by both the live desktop Local-API backend (`ProviderLocalApiBackend.exportData(format: 'csv')`) and the offline CLI gateway (`DataGateway.exportData(format: 'csv')`).
+- Any cell starting with `\t` or `\r`, or whose `trimLeft()` starts with `=`, `+`, `-`, or `@`, is prefixed with a leading single quote (`'`) before RFC-4180 quoting/escaping so spreadsheet software (Excel, LibreOffice Calc, Google Sheets) treats it as literal text.
+- Normal rows keep backwards-compatible formatting (`dex_id` and `region` quoted only when needed, `title` always quoted).
+- `XlsxExporter` writes all text cells using `t="inlineStr"` (literal strings, never `<f>` formulas), so OOXML exports are not vulnerable to formula injection.
+
+### 11.2 Flutter Web Content-Security-Policy (`web/index.html`)
+`web/index.html` ships a `<meta http-equiv="Content-Security-Policy">` tailored to the GitHub Pages deployment:
+- **`default-src 'self'`, `object-src 'none'`, `base-uri 'self'`**: Restricts fallback resources, blocks plugin embeds, and prevents `<base>` hijacking.
+- **`script-src`**: Allows `'self'`, `'unsafe-inline'` (Flutter splash/bootstrap compatibility), `'wasm-unsafe-eval'` (required for `sqlite3.wasm`, Tesseract WASM, and CanvasKit without enabling JS `'unsafe-eval'`), `https://accounts.google.com/gsi/client`, and `https://www.gstatic.com`.
+- **`style-src` / `font-src`**: Allows inline styles, Google Identity Services styles, and Google/Flutter static fonts (`fonts.googleapis.com`, `fonts.gstatic.com`, `www.gstatic.com`).
+- **`img-src`**: Allows `'self'`, `data:`, `blob:`, PokéAPI sprites (`raw.githubusercontent.com`), and Google profile avatars (`*.googleusercontent.com`).
+- **`connect-src`**: Explicitly allowlists CanvasKit/fonts (`www.gstatic.com`, `fonts.gstatic.com`), PokéAPI sprites (`raw.githubusercontent.com`), Google Identity/OAuth/Drive (`accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com`), GitHub update checks (`api.github.com`, `github.com`, `objects.githubusercontent.com`), and lazy OCR language packs (`tessdata.projectnaptha.com`).
+- **`worker-src 'self' blob:` / `media-src 'self' blob:` / `frame-src 'self' https://accounts.google.com`**: Required for Tesseract.js workers, webcam capture streams, and Google Sign-In iframes.
+- `frame-ancestors` is intentionally omitted because browsers ignore it inside `<meta>` CSP tags.
+
+### 11.3 External Web OCR Language Fetching (`web/ocr/pkscope_ocr.js`)
+- `deu` and `eng` `.traineddata.gz` files are bundled locally under `web/ocr/lang/` (zero external network traffic, full offline support).
+- The remaining 11 supported languages (`fra`, `spa`, `ita`, `jpn`, `kor`, `chi_sim`, `chi_tra`, `nld`, `pol`, `por`, `rus`) are lazily downloaded once from `https://tessdata.projectnaptha.com/4.0.0_fast` and cached in browser IndexedDB (`keyval-store`) to keep the GitHub Pages web bundle small.
+- Before any IndexedDB lookup or `Tesseract.createWorker` fetch, `langCode` is trimmed and strictly validated against `ALLOWED_LANGS` to prevent untrusted inputs from altering request paths.
+- Automated regression checks in `test/services/scanner_core/web_security_guard_test.dart` verify both the CSP policy invariants and the `ALLOWED_LANGS` allowlist.

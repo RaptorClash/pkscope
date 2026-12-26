@@ -682,14 +682,10 @@ class DataGateway {
       };
     }
     if (format == 'csv') {
-      final buf = StringBuffer('dex_id,title,region,caught_count,shiny_count\n');
-      for (final d in dexes) {
-        final safeTitle = d.title.replaceAll('"', '""');
-        buf.writeln(
-          '${d.id},"$safeTitle",${d.region},${countUniqueDexCaught(d)},${d.shinyIds.length}',
-        );
-      }
-      return {'format': 'csv', 'content': buf.toString()};
+      return {
+        'format': 'csv',
+        'content': CsvExporter.buildDexSummaryCsv(dexes: dexes),
+      };
     }
     return {
       'format': 'json',

@@ -11,5 +11,6 @@ export 'src/api/api_events.dart';
 export 'src/api/pkscope_api_client.dart';
 export 'src/i18n/core_i18n.dart';
 export 'src/calculators/core_calculators.dart';
+export 'src/export/csv_exporter.dart';
 export 'src/export/xlsx_exporter.dart';
 export 'src/system/path_installer.dart';

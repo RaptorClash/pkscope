@@ -489,14 +489,13 @@ class ProviderLocalApiBackend implements LocalApiBackend {
       };
     }
     if (format == 'csv') {
-      final buf = StringBuffer('dex_id,title,region,caught_count,shiny_count\n');
-      for (final d in dexProvider.userDexes) {
-        final safeTitle = d.title.replaceAll('"', '""');
-        buf.writeln(
-          '${d.id},"$safeTitle",${d.region},${dexProvider.getCaughtCount(d)},${d.shinyIds.length}',
-        );
-      }
-      return {'format': 'csv', 'content': buf.toString()};
+      return {
+        'format': 'csv',
+        'content': CsvExporter.buildDexSummaryCsv(
+          dexes: dexProvider.userDexes,
+          caughtCountResolver: dexProvider.getCaughtCount,
+        ),
+      };
     }
     return {
       'format': 'json',
