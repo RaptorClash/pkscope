@@ -1820,7 +1820,7 @@ class _DexScreenState extends State<DexScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  '${_selectedForEdit.length} PokÃ©mon ${t.selected}',
+                                  '${_selectedForEdit.length} Pokémon ${t.selected}',
                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                                 ),
                                 if (_isMoveTargetMode)

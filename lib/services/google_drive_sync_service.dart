@@ -1058,7 +1058,8 @@ class GoogleDriveSyncService {
         final meta = drive.File()
           ..name = remoteName
           ..parents = ['appDataFolder'];
-        final media = drive.Media(localFile.openRead(), ref.sizeBytes);
+        final fileLength = await localFile.length();
+        final media = drive.Media(localFile.openRead(), fileLength);
         await _driveApi!.files.create(meta, uploadMedia: media);
       },
     );

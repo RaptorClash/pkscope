@@ -61,10 +61,28 @@ class _EventDexViewState extends State<EventDexView> {
   List<String> _shinyTypes = [];
   bool _isRefreshing = false;
   bool _isBoxLayout = false;
+  Map<int, Pokemon> _pokemonById = const {};
 
-  Map<int, Pokemon> get _pokemonById => {
-    for (final p in widget.allPokemon) p.id: p,
-  };
+  @override
+  void initState() {
+    super.initState();
+    _rebuildPokemonIndex();
+  }
+
+  @override
+  void didUpdateWidget(covariant EventDexView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.allPokemon, widget.allPokemon) &&
+        oldWidget.allPokemon != widget.allPokemon) {
+      _rebuildPokemonIndex();
+    }
+  }
+
+  void _rebuildPokemonIndex() {
+    _pokemonById = {
+      for (final p in widget.allPokemon) p.id: p,
+    };
+  }
 
   List<EventDistribution> get _filteredEvents {
     return widget.events
@@ -157,8 +175,15 @@ class _EventDexViewState extends State<EventDexView> {
   @override
   Widget build(BuildContext context) {
     final filtered = _filteredEvents;
+    final caughtSet = widget.dex.caughtIds.toSet();
+    final instanceCounts = <String, int>{};
+    for (final inst in widget.instances) {
+      if (!inst.isDeleted) {
+        instanceCounts[inst.eventId] = (instanceCounts[inst.eventId] ?? 0) + 1;
+      }
+    }
     final caughtInFiltered = filtered
-        .where((e) => widget.dex.caughtIds.contains(e.dexUniqueId))
+        .where((e) => caughtSet.contains(e.dexUniqueId))
         .length;
     final isByPokemon = widget.dex.eventViewMode == 'by_pokemon';
 
@@ -271,13 +296,23 @@ class _EventDexViewState extends State<EventDexView> {
                     ),
                   ),
                 )
-              : _buildGroupedContent(filtered, isByPokemon),
+              : _buildGroupedContent(
+                  filtered,
+                  isByPokemon,
+                  caughtSet,
+                  instanceCounts,
+                ),
         ),
       ],
     );
   }
 
-  Widget _buildGroupedContent(List<EventDistribution> events, bool isByPokemon) {
+  Widget _buildGroupedContent(
+    List<EventDistribution> events,
+    bool isByPokemon,
+    Set<String> caughtSet,
+    Map<String, int> instanceCounts,
+  ) {
     final grouped = <String, List<EventDistribution>>{};
     for (final ev in events) {
       final String key;
@@ -299,16 +334,21 @@ class _EventDexViewState extends State<EventDexView> {
         final label = keys[idx];
         final list = grouped[label]!;
         if (_isBoxLayout) {
-          return _buildBoxSections(label, list);
+          return _buildBoxSections(label, list, caughtSet, instanceCounts);
         }
-        return _buildGridSection(label, list);
+        return _buildGridSection(label, list, caughtSet, instanceCounts);
       },
     );
   }
 
-  Widget _buildGridSection(String label, List<EventDistribution> list) {
+  Widget _buildGridSection(
+    String label,
+    List<EventDistribution> list,
+    Set<String> caughtSet,
+    Map<String, int> instanceCounts,
+  ) {
     final caughtCount = list
-        .where((ev) => widget.dex.caughtIds.contains(ev.dexUniqueId))
+        .where((ev) => caughtSet.contains(ev.dexUniqueId))
         .length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -353,7 +393,11 @@ class _EventDexViewState extends State<EventDexView> {
                 childAspectRatio: 0.78,
               ),
               itemCount: list.length,
-              itemBuilder: (_, i) => _buildEventTile(list[i]),
+              itemBuilder: (_, i) => _buildEventTile(
+                list[i],
+                caughtSet,
+                instanceCounts,
+              ),
             );
           },
         ),
@@ -361,7 +405,12 @@ class _EventDexViewState extends State<EventDexView> {
     );
   }
 
-  Widget _buildBoxSections(String label, List<EventDistribution> list) {
+  Widget _buildBoxSections(
+    String label,
+    List<EventDistribution> list,
+    Set<String> caughtSet,
+    Map<String, int> instanceCounts,
+  ) {
     const capacity = 30;
     final boxCount = (list.length / capacity).ceil();
     return Column(
@@ -371,7 +420,7 @@ class _EventDexViewState extends State<EventDexView> {
         final end = (start + capacity > list.length) ? list.length : start + capacity;
         final chunk = list.sublist(start, end);
         final caughtCount = chunk
-            .where((ev) => widget.dex.caughtIds.contains(ev.dexUniqueId))
+            .where((ev) => caughtSet.contains(ev.dexUniqueId))
             .length;
         return Card(
           margin: const EdgeInsets.symmetric(vertical: 6),
@@ -411,7 +460,11 @@ class _EventDexViewState extends State<EventDexView> {
                         childAspectRatio: 0.78,
                       ),
                       itemCount: chunk.length,
-                      itemBuilder: (_, i) => _buildEventTile(chunk[i]),
+                      itemBuilder: (_, i) => _buildEventTile(
+                        chunk[i],
+                        caughtSet,
+                        instanceCounts,
+                      ),
                     );
                   },
                 ),
@@ -423,12 +476,14 @@ class _EventDexViewState extends State<EventDexView> {
     );
   }
 
-  Widget _buildEventTile(EventDistribution ev) {
-    final isCaught = widget.dex.caughtIds.contains(ev.dexUniqueId);
+  Widget _buildEventTile(
+    EventDistribution ev,
+    Set<String> caughtSet,
+    Map<String, int> instanceCounts,
+  ) {
+    final isCaught = caughtSet.contains(ev.dexUniqueId);
     final status = ev.effectiveLifecycleStatus();
-    final instCount = widget.instances
-        .where((i) => i.eventId == ev.eventId && !i.isDeleted)
-        .length;
+    final instCount = instanceCounts[ev.eventId] ?? 0;
     final subtitle = ev.gameVersions.isNotEmpty
         ? ev.gameVersions
         : EventLabelHelper.regionLabel(ev.regionCode);

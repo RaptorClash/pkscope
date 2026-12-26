@@ -436,5 +436,72 @@ void main() {
       expect(locked.matchesFilters(shinyOnly: true), isFalse);
       expect(locked.matchesFilters(shinyOnly: false), isTrue);
     });
+
+    test('UserDexDao.deleteUserDex soft-deletes event_instances for that dex only', () async {
+      final dbPath = p.join(tempDir.path, 'delete_dex_events.sqlite');
+      final db = await databaseFactoryFfi.openDatabase(
+        dbPath,
+        options: OpenDatabaseOptions(
+          version: 15,
+          onCreate: DatabaseMigrator.createUserDataTables,
+          onOpen: DatabaseMigrator.ensureUserDataIndexes,
+        ),
+      );
+      final userDexDao = UserDexDao(() async => db);
+      final instanceDao = EventInstanceDao(() async => db);
+      try {
+        await userDexDao.saveUserDexWithPokemon(
+          UserDex(
+            id: 'dex_a',
+            title: 'Dex A',
+            region: 'event_dex',
+            includeGenders: false,
+            includeRegional: false,
+            includeMega: false,
+            includeGMax: false,
+            includeOther: false,
+            isShinyDex: false,
+          ),
+        );
+        await userDexDao.saveUserDexWithPokemon(
+          UserDex(
+            id: 'dex_b',
+            title: 'Dex B',
+            region: 'event_dex',
+            includeGenders: false,
+            includeRegional: false,
+            includeMega: false,
+            includeGMax: false,
+            includeOther: false,
+            isShinyDex: false,
+          ),
+        );
+        await instanceDao.saveInstance(const EventInstance(
+          id: 'inst_a1',
+          dexId: 'dex_a',
+          eventId: 'ev_1',
+          language: 'GER',
+        ));
+        await instanceDao.saveInstance(const EventInstance(
+          id: 'inst_b1',
+          dexId: 'dex_b',
+          eventId: 'ev_1',
+          language: 'ENG',
+        ));
+
+        await userDexDao.deleteUserDex('dex_a');
+
+        final active = await instanceDao.getAllInstances();
+        expect(active.map((i) => i.id).toList(), ['inst_b1']);
+
+        final all = await instanceDao.getAllInstances(includeDeleted: true);
+        final deletedA = all.singleWhere((i) => i.id == 'inst_a1');
+        final keptB = all.singleWhere((i) => i.id == 'inst_b1');
+        expect(deletedA.deletedAt, greaterThan(0));
+        expect(keptB.deletedAt, 0);
+      } finally {
+        await db.close();
+      }
+    });
   });
 }

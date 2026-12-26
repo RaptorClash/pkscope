@@ -600,6 +600,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// Deletes the Dex with [id] from local memory, database, and folder structure.
   void deleteDex(String id) {
     _userDexes.removeWhere((d) => d.id == id);
+    eventInstances = eventInstances.where((i) => i.dexId != id).toList();
     for (var key in structure.keys) {
       structure[key]?.remove(id);
     }

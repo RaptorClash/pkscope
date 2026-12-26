@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/ribbon.dart';
 import 'package:pkscope/models/shiny_hunt.dart';
 import 'package:pkscope/models/user_dex.dart';
 import 'package:pkscope/providers/dex_provider.dart';
@@ -27,7 +29,21 @@ class _FakeDexProvider extends ChangeNotifier implements DexProvider {
 class _FakeEventRestoreDb extends Fake implements DatabaseService {
   final List<EventInstance> savedInstances = [];
   final List<UserDex> savedDexes = [];
+  final List<String> deletedDexIds = [];
   List<EventDistribution> eventDistributions = const [];
+
+  @override
+  Future<List<Pokemon>> getAllPokemon() async => const [];
+
+  @override
+  Future<List<Ribbon>> getAllRibbons() async => const [];
+
+  @override
+  Future<void> deleteUserDex(String dexId) async {
+    deletedDexIds.add(dexId);
+    savedDexes.removeWhere((d) => d.id == dexId);
+    savedInstances.removeWhere((i) => i.dexId == dexId);
+  }
 
   @override
   Future<List<UserDex>> getAllUserDexes() async => List.of(savedDexes);
@@ -349,5 +365,58 @@ void main() {
 
     expect(fakeDb.savedInstances.map((i) => i.id).toList(), ['inst_new']);
     expect(provider.eventInstances.map((i) => i.id).toList(), ['inst_new']);
+  });
+
+  test('deleteDex removes eventInstances belonging to deleted dex only', () async {
+    final fakeDb = _FakeEventRestoreDb();
+    final provider = DexProvider(databaseService: fakeDb);
+    final dexA = UserDex(
+      id: 'dex_del_a',
+      title: 'Delete A',
+      region: 'event_dex',
+      includeGenders: false,
+      includeRegional: false,
+      includeMega: false,
+      includeGMax: false,
+      includeOther: false,
+      isShinyDex: false,
+    );
+    final dexB = UserDex(
+      id: 'dex_keep_b',
+      title: 'Keep B',
+      region: 'event_dex',
+      includeGenders: false,
+      includeRegional: false,
+      includeMega: false,
+      includeGMax: false,
+      includeOther: false,
+      isShinyDex: false,
+    );
+
+    const instA = EventInstance(
+      id: 'inst_del_a1',
+      dexId: 'dex_del_a',
+      eventId: 'ev_1',
+      language: 'GER',
+    );
+    const instB = EventInstance(
+      id: 'inst_keep_b1',
+      dexId: 'dex_keep_b',
+      eventId: 'ev_1',
+      language: 'ENG',
+    );
+    provider.eventInstances = [instA, instB];
+    await provider.restoreFromJsonData({
+      'dexes': [dexA.toJson(), dexB.toJson()],
+      'folders': const [],
+      'structure': {'root': [dexA.id, dexB.id]},
+      'shiny_hunts': const [],
+      'event_instances': [instA.toMap(), instB.toMap()],
+    });
+
+    provider.deleteDex(dexA.id);
+
+    expect(fakeDb.deletedDexIds, [dexA.id]);
+    expect(provider.eventInstances.map((i) => i.id).toList(), ['inst_keep_b1']);
   });
 }
