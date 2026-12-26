@@ -18,6 +18,7 @@ class CatchRateResult {
 
 class CatchRateParams {
   final Pokemon pokemon;
+  final PokemonForm? selectedForm;
   final String ballId;
   final double hpPercent;
   final int statusType;
@@ -51,6 +52,7 @@ class CatchRateParams {
 
   CatchRateParams({
     required this.pokemon,
+    this.selectedForm,
     required this.ballId,
     required this.hpPercent,
     required this.statusType,
@@ -81,6 +83,11 @@ class CatchRateParams {
     this.missingBadges = 0,
     this.isTargetShiny = false,
   });
+
+  /// Returns the types of [selectedForm], falling back to the first form on [pokemon].
+  List<String> get activeTypes =>
+      selectedForm?.types ??
+      (pokemon.forms.isNotEmpty ? pokemon.forms.first.types : const []);
 }
 
 class BallOption {

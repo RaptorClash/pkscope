@@ -154,6 +154,127 @@ def _build_diff_metadata(
     return ("changes", diff_counts, " · ".join(parts[:4]))
 
 
+def _validate_matching_balls(
+    conn: sqlite3.Connection,
+    *,
+    skip_min_thresholds: bool = False,
+) -> None:
+    """Validates `matching_balls` referential integrity, form parity, and sentinel coverage."""
+    existing_tables = {
+        r[0]
+        for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        ).fetchall()
+    }
+    if "matching_balls" not in existing_tables:
+        return
+
+    rows = conn.execute(
+        "SELECT unique_id, normal_balls, shiny_balls FROM matching_balls"
+    ).fetchall()
+
+    if "ball_urls" in existing_tables:
+        valid_balls = {
+            str(r[0]).strip()
+            for r in conn.execute("SELECT ball_name FROM ball_urls").fetchall()
+            if r[0] is not None
+        }
+        unknown_balls: list[str] = []
+        for uid, nb, sb in rows:
+            for col_name, raw in (("normal_balls", nb), ("shiny_balls", sb)):
+                val = str(raw or "").strip()
+                if not val or val == "any_ball":
+                    continue
+                for key in val.split(","):
+                    k = key.strip()
+                    if k and k != "any_ball" and k not in valid_balls:
+                        unknown_balls.append(f"{uid}.{col_name}={k}")
+        if unknown_balls:
+            raise ValidationError(
+                f"matching_balls contains unknown ball key(s) missing from ball_urls: {unknown_balls[:10]}"
+            )
+
+    if skip_min_thresholds:
+        return
+
+    any_normal = [
+        str(uid)
+        for uid, nb, _ in rows
+        if not str(nb or "").strip() or str(nb or "").strip() == "any_ball"
+    ]
+    if any_normal:
+        raise ValidationError(
+            f"matching_balls contains {len(any_normal)} row(s) with empty/any_ball normal_balls: {any_normal[:10]}"
+        )
+
+    forms_set = {
+        f"{int(pid)}_{name}"
+        for pid, name in conn.execute("SELECT pokemon_id, name FROM forms").fetchall()
+    }
+    pokemon_ids = {
+        int(r[0]) for r in conn.execute("SELECT id FROM pokemon").fetchall()
+    }
+
+    mb_map = {str(uid): (str(nb or "").strip(), str(sb or "").strip()) for uid, nb, sb in rows}
+
+    orphans: list[str] = []
+    for uid in sorted(mb_map.keys()):
+        if uid in forms_set:
+            continue
+        if "_" in uid:
+            pid_str, suffix = uid.split("_", 1)
+            if pid_str.isdigit() and int(pid_str) in pokemon_ids and suffix in ("m", "f"):
+                continue
+        orphans.append(uid)
+    if orphans:
+        raise ValidationError(
+            f"matching_balls contains {len(orphans)} orphan unique_id(s) not present in forms: {orphans[:10]}"
+        )
+
+    missing_forms = sorted(forms_set - set(mb_map.keys()))
+    if missing_forms:
+        raise ValidationError(
+            f"forms has {len(missing_forms)} entry/entries missing from matching_balls: {missing_forms[:10]}"
+        )
+
+    for sentinel in ("2_normal", "10_normal", "50_normal", "78_normal", "638_normal"):
+        entry = mb_map.get(sentinel)
+        if not entry or not entry[0] or entry[0] == "any_ball":
+            raise ValidationError(
+                f"Sentinel matching_balls entry '{sentinel}' is missing or has any_ball normal_balls."
+            )
+
+    vivillon = {uid: vals for uid, vals in mb_map.items() if uid.startswith("666_")}
+    if len(vivillon) < 20:
+        raise ValidationError(
+            f"Expected at least 20 Vivillon matching_balls entries (666_*), found {len(vivillon)}."
+        )
+    bad_vivillon = [
+        uid for uid, (nb, sb) in vivillon.items() if nb == "any_ball" or sb == "any_ball" or not nb or not sb
+    ]
+    if bad_vivillon:
+        raise ValidationError(
+            f"Vivillon matching_balls has incomplete entries: {bad_vivillon[:10]}"
+        )
+
+    alcremie = {
+        uid: vals
+        for uid, vals in mb_map.items()
+        if uid.startswith("869_") and uid != "869_gmax"
+    }
+    if len(alcremie) < 63:
+        raise ValidationError(
+            f"Expected at least 63 Alcremie matching_balls entries (869_*), found {len(alcremie)}."
+        )
+    bad_alcremie = [
+        uid for uid, (nb, sb) in alcremie.items() if nb == "any_ball" or sb == "any_ball" or not nb or not sb
+    ]
+    if bad_alcremie:
+        raise ValidationError(
+            f"Alcremie matching_balls has incomplete entries: {bad_alcremie[:10]}"
+        )
+
+
 def validate_and_package(
     *,
     db_path: Path,
@@ -248,6 +369,8 @@ def validate_and_package(
                 )
             row_counts["location_names"] = loc_count
 
+        _validate_matching_balls(conn, skip_min_thresholds=skip_min_thresholds)
+
         prev_manifest: dict[str, Any] | None = None
         if previous_manifest_path and previous_manifest_path.exists():
             try:
@@ -289,6 +412,12 @@ def validate_and_package(
                     curr_count = row_counts[table]
                     drop_ratio = (prev_count - curr_count) / prev_count
                     if drop_ratio > 0.10:
+                        if (
+                            table == "matching_balls"
+                            and not skip_min_thresholds
+                            and curr_count >= row_counts.get("forms", 0)
+                        ):
+                            continue
                         raise ValidationError(
                             f"Regression guard triggered on '{table}': dropped from {prev_count} to {curr_count} ({drop_ratio:.1%} loss > 10%)"
                         )

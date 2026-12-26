@@ -210,6 +210,304 @@ def get_form(name, is_direct=False):
 def to_key(name):
     return name.lower().replace('é', 'e').replace('è', 'e').replace(' ', '_').strip()
 
+def _normalize_sheet_slug(name):
+    cleaned = str(name).lower().replace('é', 'e').replace('è', 'e').replace("'", '').strip()
+    return re.sub(r'[^a-z0-9]+', '-', cleaned).strip('-')
+
+def _dedupe_preserve_order(items):
+    seen = set()
+    out = []
+    for item in items:
+        if item and item not in seen:
+            seen.add(item)
+            out.append(item)
+    return out
+
+MATCHING_BALL_FORM_ALIASES = {
+    (128, 'combat-breed'): ['paldea-combat-breed'],
+    (128, 'blaze-breed'): ['paldea-blaze-breed'],
+    (128, 'aqua-breed'): ['paldea-aqua-breed'],
+    (521, 'male'): ['m'],
+    (521, 'female'): ['f'],
+    (555, 'galar'): ['galar-standard', 'galar-zen'],
+    (676, 'pharoah'): ['pharaoh'],
+    (718, '10%'): ['10', '10-power-construct'],
+    (800, 'dusk-mane'): ['dusk'],
+    (800, 'dawn-wings'): ['dawn'],
+    (898, 'ice-rider'): ['ice'],
+    (898, 'shadow-rider'): ['shadow'],
+    (931, 'green'): ['green-plumage'],
+    (931, 'blue'): ['blue-plumage'],
+    (931, 'yellow'): ['yellow-plumage'],
+    (931, 'white'): ['white-plumage'],
+    (1017, 'teal-mask'): ['normal'],
+    (1017, 'wellspring'): ['wellspring-mask'],
+    (1017, 'hearthflame'): ['hearthflame-mask'],
+    (1017, 'cornerstone'): ['cornerstone-mask'],
+}
+
+MULTI_FORM_EXPANSION_KEYS = {'all', 'both', 'all-drives'}
+
+def load_ball_url_maps(wb):
+    """Extracts ball URL <-> ball key mappings from the workbook's Intro sheet."""
+    url_to_key = {}
+    key_to_url = {}
+    intro_sheet = wb['Intro']
+    for row in intro_sheet.iter_rows(min_row=1, max_row=100, values_only=True):
+        for col in range(len(row) - 1):
+            url = get_url(row[col])
+            if url:
+                name = str(row[col + 1]).replace('"', '').strip()
+                if 'ball' in name.lower():
+                    key = to_key(name)
+                    url_to_key[url] = key
+                    key_to_url[key] = url
+
+    url_to_key['https://i.imgur.com/eru43o1.png'] = 'strange_ball'
+    key_to_url['strange_ball'] = 'https://i.imgur.com/eru43o1.png'
+    url_to_key['https://i.imgur.com/aeqHLEh.png'] = 'cherish_ball'
+    key_to_url['cherish_ball'] = 'https://i.imgur.com/aeqHLEh.png'
+    return url_to_key, key_to_url
+
+def parse_gen_sheets(wb, url_to_key):
+    """Parses all standard generation sheets using strict 3-4 digit Dex ID matching."""
+    balls_database = {}
+    for sheet_name in wb.sheetnames:
+        if sheet_name in ['Intro', 'Vivillon', 'Alcremie']:
+            continue
+        sheet = wb[sheet_name]
+        rows = list(sheet.iter_rows(values_only=True))
+
+        for r in range(0, len(rows), 7):
+            if r >= len(rows):
+                break
+            row_0 = rows[r]
+            for col in range(len(row_0) - 1):
+                id_val = str(row_0[col] or '').strip()
+                if not re.fullmatch(r'\d{3,4}', id_val):
+                    continue
+
+                poke_id = int(id_val)
+                name_str = str(row_0[col + 1] or '').replace('*', '').strip()
+                form = get_form(name_str)
+                unique_id = f"{poke_id}_{form}".replace("'", "")
+
+                normal_balls, shiny_balls = [], []
+                for offset in [1, 2, 3]:
+                    if r + offset < len(rows) and col < len(rows[r + offset]):
+                        url = get_url(rows[r + offset][col])
+                        if url and url in url_to_key and url_to_key[url] not in normal_balls:
+                            normal_balls.append(url_to_key[url])
+
+                for offset in [4, 5, 6]:
+                    if r + offset < len(rows) and col < len(rows[r + offset]):
+                        url = get_url(rows[r + offset][col])
+                        if url and url in url_to_key and url_to_key[url] not in shiny_balls:
+                            shiny_balls.append(url_to_key[url])
+
+                if not normal_balls and (
+                    (poke_id == 493 and form == 'plates')
+                    or (poke_id in (666, 869) and form == 'normal')
+                ):
+                    continue
+
+                norm_str = ",".join(normal_balls) if normal_balls else "any_ball"
+                shin_str = ",".join(shiny_balls) if shiny_balls else "any_ball"
+                balls_database[unique_id] = {'normal': norm_str, 'shiny': shin_str}
+    return balls_database
+
+def parse_vivillon_sheet(wb, url_to_key):
+    """Parses all 20 Vivillon pattern entries; shiny balls mirror normal balls per sheet note."""
+    if 'Vivillon' not in wb.sheetnames:
+        return {}
+    ws = wb['Vivillon']
+    rows = list(ws.iter_rows(min_row=1, max_row=min(ws.max_row, 50), values_only=True))
+    result = {}
+    for r_idx, row in enumerate(rows):
+        # Skip title/note rows and image formula rows
+        if r_idx == 0 or not row:
+            continue
+        has_pattern_label = False
+        for c_idx in range(1, len(row), 2):
+            val = row[c_idx]
+            if not isinstance(val, str):
+                continue
+            text = val.strip()
+            if not text or text.startswith('=') or text.upper().startswith('NOTE:'):
+                continue
+            if '★' in text:
+                continue
+            has_pattern_label = True
+            balls = []
+            for offset in (1, 2, 3):
+                if r_idx + offset < len(rows) and c_idx < len(rows[r_idx + offset]):
+                    url = get_url(rows[r_idx + offset][c_idx])
+                    if url and url in url_to_key and url_to_key[url] not in balls:
+                        balls.append(url_to_key[url])
+            if balls:
+                slug = _normalize_sheet_slug(text)
+                joined = ",".join(balls)
+                result[f"666_{slug}"] = {'normal': joined, 'shiny': joined}
+        if has_pattern_label:
+            continue
+    return result
+
+def parse_alcremie_sheet(wb, url_to_key):
+    """Parses all 63 Alcremie (9 creams x 7 sweets) entries plus the ★ Shiny row."""
+    if 'Alcremie' not in wb.sheetnames:
+        return {}
+    ws = wb['Alcremie']
+    rows = list(ws.iter_rows(min_row=1, max_row=min(ws.max_row, 60), values_only=True))
+    if len(rows) < 4:
+        return {}
+
+    sweet_cols = []
+    header_row = rows[1]
+    for c_idx in range(2, len(header_row)):
+        val = header_row[c_idx]
+        if isinstance(val, str):
+            text = val.strip()
+            if text and not text.startswith('='):
+                sweet_cols.append((c_idx, _normalize_sheet_slug(text)))
+
+    if not sweet_cols:
+        return {}
+
+    shiny_by_sweet = {}
+    flavor_rows = []
+    for r_idx in range(2, len(rows)):
+        row = rows[r_idx]
+        if not row or not isinstance(row[0], str):
+            continue
+        label = row[0].strip()
+        if not label or label.startswith('='):
+            continue
+        if '★' in label or 'shiny' in label.lower():
+            for sweet_col, sweet_slug in sweet_cols:
+                ball_col = sweet_col - 1
+                balls = []
+                for offset in (0, 1):
+                    if r_idx + offset < len(rows) and ball_col < len(rows[r_idx + offset]):
+                        url = get_url(rows[r_idx + offset][ball_col])
+                        if url and url in url_to_key:
+                            balls.append(url_to_key[url])
+                deduped = _dedupe_preserve_order(balls)
+                if deduped:
+                    shiny_by_sweet[sweet_slug] = ",".join(deduped)
+        else:
+            flavor_rows.append((r_idx, _normalize_sheet_slug(label)))
+
+    result = {}
+    for r_idx, flavor_slug in flavor_rows:
+        for sweet_col, sweet_slug in sweet_cols:
+            ball_col = sweet_col - 1
+            balls = []
+            for offset in (0, 1):
+                if r_idx + offset < len(rows) and ball_col < len(rows[r_idx + offset]):
+                    url = get_url(rows[r_idx + offset][ball_col])
+                    if url and url in url_to_key:
+                        balls.append(url_to_key[url])
+            deduped = _dedupe_preserve_order(balls)
+            norm_str = ",".join(deduped) if deduped else "any_ball"
+            shin_str = shiny_by_sweet.get(sweet_slug, norm_str)
+            result[f"869_{flavor_slug}-{sweet_slug}"] = {
+                'normal': norm_str,
+                'shiny': shin_str,
+            }
+    return result
+
+def parse_matching_balls_workbook(excel_path):
+    """Loads and parses all matching Pokéball sheets (Gen 1–9, Vivillon, Alcremie)."""
+    wb = openpyxl.load_workbook(excel_path, data_only=False)
+    url_to_key, key_to_url = load_ball_url_maps(wb)
+    balls_database = parse_gen_sheets(wb, url_to_key)
+    balls_database.update(parse_vivillon_sheet(wb, url_to_key))
+    balls_database.update(parse_alcremie_sheet(wb, url_to_key))
+    return balls_database, key_to_url
+
+def normalize_and_expand_matching_balls(raw_balls, forms_by_pid, type_ball_mapping=None):
+    """Aligns parsed matching ball keys to `forms.name`, expands multi-form entries, and prunes orphans."""
+    if type_ball_mapping is None:
+        type_ball_mapping = TYPE_BALL_MAPPING
+
+    normalized = {}
+    multi_defaults = {}
+    normal_sources = {}
+    gender_overrides = {}
+
+    # 1. Apply aliases, capture multi-form defaults & base normal sources
+    for uid, data in raw_balls.items():
+        if '_' not in uid:
+            continue
+        pid_str, form_key = uid.split('_', 1)
+        if not pid_str.isdigit():
+            continue
+        pid = int(pid_str)
+        norm_val = data.get('normal') or 'any_ball'
+        shin_val = data.get('shiny') or 'any_ball'
+        entry = {'normal': norm_val, 'shiny': shin_val}
+
+        if form_key == 'normal' and norm_val != 'any_ball':
+            normal_sources[pid] = entry
+
+        if form_key in MULTI_FORM_EXPANSION_KEYS:
+            if norm_val != 'any_ball':
+                multi_defaults[pid] = entry
+            continue
+
+        target_forms = MATCHING_BALL_FORM_ALIASES.get((pid, form_key), [form_key])
+        valid_forms = forms_by_pid.get(pid, set())
+        for target_form in target_forms:
+            target_uid = f"{pid}_{target_form}"
+            if target_form in valid_forms:
+                normalized[target_uid] = dict(entry)
+            elif (pid, form_key) in MATCHING_BALL_FORM_ALIASES and target_form in ('m', 'f') and norm_val != 'any_ball':
+                gender_overrides[target_uid] = dict(entry)
+
+    # 2. Hardcoded type-based ball mappings for Arceus (#493) and Silvally (#773)
+    for poke_id in (493, 773):
+        valid_forms = forms_by_pid.get(poke_id, set())
+        if not valid_forms:
+            continue
+        for type_name, ball_key in type_ball_mapping.items():
+            entry = {'normal': ball_key, 'shiny': ball_key}
+            if type_name in valid_forms:
+                normalized[f"{poke_id}_{type_name}"] = dict(entry)
+            if type_name == 'normal':
+                normal_sources[poke_id] = dict(entry)
+
+    # 3. Ensure every known form has a valid entry (handling base/non-normal, power-construct, gmax, vc_glitch)
+    first_valid_by_pid = {}
+    for uid in sorted(normalized.keys()):
+        pid = int(uid.split('_', 1)[0])
+        if pid not in first_valid_by_pid and normalized[uid]['normal'] != 'any_ball':
+            first_valid_by_pid[pid] = normalized[uid]
+    for uid in sorted(gender_overrides.keys()):
+        pid = int(uid.split('_', 1)[0])
+        if pid not in first_valid_by_pid and gender_overrides[uid]['normal'] != 'any_ball':
+            first_valid_by_pid[pid] = gender_overrides[uid]
+
+    for pid, form_names in forms_by_pid.items():
+        for form_name in form_names:
+            uid = f"{pid}_{form_name}"
+            if uid in normalized and normalized[uid]['normal'] != 'any_ball':
+                continue
+            fallback = (
+                multi_defaults.get(pid)
+                or normal_sources.get(pid)
+                or first_valid_by_pid.get(pid)
+            )
+            if fallback:
+                normalized[uid] = dict(fallback)
+            else:
+                normalized[uid] = {'normal': 'any_ball', 'shiny': 'any_ball'}
+
+    # 4. Keep genuine Excel gender overrides (e.g. 521_m / 521_f)
+    for uid, entry in gender_overrides.items():
+        normalized[uid] = dict(entry)
+
+    return normalized
+
 def scrape_pokewiki_marks(html_path):
     if not os.path.exists(html_path): return {}
     with open(html_path, 'r', encoding='utf-8') as f:
@@ -1048,57 +1346,7 @@ def main():
 
     if os.path.exists(actual_path):
         try:
-            wb = openpyxl.load_workbook(actual_path, data_only=False)
-            intro_sheet = wb['Intro']
-            for row in intro_sheet.iter_rows(min_row=1, max_row=100, values_only=True):
-                for col in range(len(row) - 1):
-                    url = get_url(row[col])
-                    if url:
-                        name = str(row[col+1]).replace('"', '').strip()
-                        if 'ball' in name.lower():
-                            key = to_key(name)
-                            url_to_key[url] = key
-                            key_to_url[key] = url
-
-            url_to_key['https://i.imgur.com/eru43o1.png'] = 'strange_ball'
-            key_to_url['strange_ball'] = 'https://i.imgur.com/eru43o1.png'
-            url_to_key['https://i.imgur.com/aeqHLEh.png'] = 'cherish_ball'
-            key_to_url['cherish_ball'] = 'https://i.imgur.com/aeqHLEh.png'
-
-            for sheet_name in wb.sheetnames:
-                if sheet_name in ['Intro', 'Vivillon', 'Alcremie']: continue
-                sheet = wb[sheet_name]
-                rows = list(sheet.iter_rows(values_only=True))
-                
-                for r in range(0, len(rows), 7):
-                    if r >= len(rows): break
-                    row_0 = rows[r]
-                    for col in range(len(row_0) - 1):
-                        id_val = str(row_0[col] or '').strip()
-                        id_match = re.sub(r'[^0-9]', '', id_val)
-                        if not id_match: continue
-                        
-                        poke_id = int(id_match)
-                        name_str = str(row_0[col+1] or '').replace('*', '').strip()
-                        form = get_form(name_str)
-                        unique_id = f"{poke_id}_{form}".replace("'", "")
-                        
-                        normal_balls, shiny_balls = [], []
-                        for offset in [1, 2, 3]:
-                            if r + offset < len(rows) and col < len(rows[r+offset]):
-                                url = get_url(rows[r+offset][col])
-                                if url and url in url_to_key and url_to_key[url] not in normal_balls:
-                                    normal_balls.append(url_to_key[url])
-                        
-                        for offset in [4, 5, 6]:
-                            if r + offset < len(rows) and col < len(rows[r+offset]):
-                                url = get_url(rows[r+offset][col])
-                                if url and url in url_to_key and url_to_key[url] not in shiny_balls:
-                                    shiny_balls.append(url_to_key[url])
-                        
-                        norm_str = ",".join(normal_balls) if normal_balls else "any_ball"
-                        shin_str = ",".join(shiny_balls) if shiny_balls else "any_ball"
-                        balls_database[unique_id] = {'normal': norm_str, 'shiny': shin_str}
+            balls_database, key_to_url = parse_matching_balls_workbook(actual_path)
         except Exception as e:
             print(f"Fehler beim Laden/Parsen der Excel-Datei: {e}")
 
@@ -1120,7 +1368,7 @@ def main():
                 custom_enc = json.load(f)
         except Exception as e: pass
 
-    expected_app_uids = set()
+    forms_by_pid = {}
     processed_abilities = set()
     processed_moves = set()
     
@@ -1225,7 +1473,6 @@ def main():
                                 move_data['damage_class']['name'] if move_data.get('damage_class') else 'unknown', desc_de, desc_en))
 
             varieties = species.get('varieties', [])
-            if not varieties: expected_app_uids.add(f"{i}_normal")
 
             for variety in varieties:
                 v_poke = fetch_json(variety['pokemon']['url'])
@@ -1255,7 +1502,6 @@ def main():
                 past_types_json = json.dumps(parsed_past_types, separators=(',', ':')) if parsed_past_types else None
 
                 forms_list = v_poke.get('forms', [])
-                if not forms_list: expected_app_uids.add(f"{i}_normal")
 
                 for form_obj in forms_list:
                     f_data = fetch_json(form_obj['url'])
@@ -1264,7 +1510,7 @@ def main():
                     types = ",".join([t['type']['name'] for t in f_data.get('types', [])] if f_data.get('types') else [t['type']['name'] for t in v_poke.get('types', [])])
                     raw_name = f_data.get('name', '')
                     clean_form = raw_name.replace(species['name'], '').lstrip('-').strip() or 'normal'
-                    expected_app_uids.add(f"{i}_{clean_form}")
+                    forms_by_pid.setdefault(i, set()).add(clean_form)
                     
                     form_type = 'other'
                     min_gen = get_gen_by_id(i)
@@ -1324,10 +1570,6 @@ def main():
                                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)''',
                               (i, clean_form, form_type, min_gen, v_id, types, exclusives, forced_tera, past_types_json))
 
-            if has_gender_diff:
-                expected_app_uids.add(f"{i}_m")
-                expected_app_uids.add(f"{i}_f")
-
             encounters = fetch_json(f"https://pokeapi.co/api/v2/pokemon/{i}/encounters") or []
             enc_data = {}
             if str(i) in custom_enc:
@@ -1376,33 +1618,33 @@ def main():
             
     conn.commit()
 
-    print("\n3. Führe API Form/Geschlechter-Fallbacks durch...")
-    for uid in expected_app_uids:
-        if uid not in balls_database or balls_database[uid]['normal'] == "any_ball":
-            parts = uid.split('_', 1)
-            if not parts[0].isdigit(): continue
-            poke_id = int(parts[0])
-            
-            fallback_data = None
-            base_key = f"{poke_id}_normal"
-            
-            if base_key in balls_database and balls_database[base_key]['normal'] != "any_ball":
-                fallback_data = balls_database[base_key]
-            else:
-                for db_uid, db_data in balls_database.items():
-                    if db_uid.startswith(f"{poke_id}_") and db_data['normal'] != "any_ball":
-                        fallback_data = db_data
-                        break
-            
-            if fallback_data:
-                balls_database[uid] = {'normal': fallback_data['normal'], 'shiny': fallback_data['shiny']}
-            else:
-                balls_database[uid] = {'normal': 'any_ball', 'shiny': 'any_ball'}
+    print("\n3. Erstelle Glitch-Starter Formen und Glitch-Dex...")
+    glitch_forms = [
+        (252, 'vc_glitch', 'other', 2, 252, 'grass'),
+        (253, 'vc_glitch', 'other', 2, 253, 'grass'),
+        (254, 'vc_glitch', 'other', 2, 254, 'grass'),
+        (255, 'vc_glitch', 'other', 2, 255, 'fire'),
+        (256, 'vc_glitch', 'other', 2, 256, 'fire,fighting'),
+        (257, 'vc_glitch', 'other', 2, 257, 'fire,fighting'),
+    ]
+    for g_pid, g_name, g_type, g_gen, g_img, g_types in glitch_forms:
+        forms_by_pid.setdefault(g_pid, set()).add(g_name)
+        c.execute('''INSERT INTO forms (pokemon_id, name, form_type, min_gen, image_id, types, exclusive_regions, forced_tera_type, past_types)
+                     VALUES (?, ?, ?, ?, ?, ?, '', NULL, NULL)''',
+                  (g_pid, g_name, g_type, g_gen, g_img, g_types))
 
-    for poke_id in [493, 773]:
-        for type_name, ball_key in TYPE_BALL_MAPPING.items():
-            balls_database[f"{poke_id}_{type_name}"] = {'normal': ball_key, 'shiny': ball_key}
-            if type_name == 'normal': balls_database[f"{poke_id}_normal"] = {'normal': ball_key, 'shiny': ball_key}
+    glitch_dex_pokes = [151, 252, 253, 254, 255, 256, 257]
+    for idx, pid in enumerate(glitch_dex_pokes):
+        c.execute('INSERT INTO special_dexes (dex_name, pokemon_id) VALUES (?, ?)', ('glitch_dex', pid))
+        c.execute('INSERT INTO dex_orders (dex_name, pokemon_id, order_index) VALUES (?, ?, ?)', ('glitch_dex', pid, idx))
+    conn.commit()
+
+    print("\n3b. Normalisiere und expandiere Matching Balls gegen forms-Tabelle...")
+    balls_database = normalize_and_expand_matching_balls(
+        balls_database,
+        forms_by_pid,
+        TYPE_BALL_MAPPING,
+    )
 
     print("Schreibe Matching Balls in die Datenbank...")
     for key, url in key_to_url.items():
@@ -1420,26 +1662,6 @@ def main():
                 parsed_chain = parse_chain(chain_data['chain'])
                 c.execute('INSERT INTO evolutions (chain_id, chain_json) VALUES (?, ?)', (i, json.dumps(parsed_chain)))
         except Exception as e: pass
-    conn.commit()
-
-    print("\n -> Erstelle Glitch-Starter Formen und Glitch-Dex...")
-    glitch_forms = [
-        (252, 'vc_glitch', 'other', 2, 252, 'grass'),
-        (253, 'vc_glitch', 'other', 2, 253, 'grass'),
-        (254, 'vc_glitch', 'other', 2, 254, 'grass'),
-        (255, 'vc_glitch', 'other', 2, 255, 'fire'),
-        (256, 'vc_glitch', 'other', 2, 256, 'fire,fighting'),
-        (257, 'vc_glitch', 'other', 2, 257, 'fire,fighting'),
-    ]
-    for g_pid, g_name, g_type, g_gen, g_img, g_types in glitch_forms:
-        c.execute('''INSERT INTO forms (pokemon_id, name, form_type, min_gen, image_id, types, exclusive_regions, forced_tera_type, past_types)
-                     VALUES (?, ?, ?, ?, ?, ?, '', NULL, NULL)''',
-                  (g_pid, g_name, g_type, g_gen, g_img, g_types))
-
-    glitch_dex_pokes = [151, 252, 253, 254, 255, 256, 257]
-    for idx, pid in enumerate(glitch_dex_pokes):
-        c.execute('INSERT INTO special_dexes (dex_name, pokemon_id) VALUES (?, ?)', ('glitch_dex', pid))
-        c.execute('INSERT INTO dex_orders (dex_name, pokemon_id, order_index) VALUES (?, ?, ?)', ('glitch_dex', pid, idx))
     conn.commit()
 
 

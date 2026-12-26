@@ -179,7 +179,10 @@ class PokemonInfoPage extends StatelessWidget {
                   t.catch_calculator_title,
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-                builder: (context) => CatchRateCalculator(pokemon: entry.pokemon),
+                builder: (context) => CatchRateCalculator(
+                  pokemon: entry.pokemon,
+                  currentForm: currentForm,
+                ),
               ),
               MatchingBallsWidget(
                 entry: entry,

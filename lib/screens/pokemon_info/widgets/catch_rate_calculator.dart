@@ -11,7 +11,12 @@ import 'catch_rate_ui_components.dart';
 
 class CatchRateCalculator extends StatefulWidget {
   final Pokemon pokemon;
-  const CatchRateCalculator({super.key, required this.pokemon});
+  final PokemonForm? currentForm;
+  const CatchRateCalculator({
+    super.key,
+    required this.pokemon,
+    this.currentForm,
+  });
   @override
   State<CatchRateCalculator> createState() => _CatchRateCalculatorState();
 }
@@ -227,6 +232,7 @@ class _CatchRateCalculatorState extends State<CatchRateCalculator> {
     try {
       final params = CatchRateParams(
         pokemon: widget.pokemon,
+        selectedForm: widget.currentForm,
         ballId: _selectedBallId,
         hpPercent: _hpPercent,
         statusType: _statusType,
