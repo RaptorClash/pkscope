@@ -88,6 +88,13 @@ void main() {
               category TEXT
             );
           ''');
+          await db.execute('''
+            CREATE TABLE matching_balls (
+              unique_id TEXT PRIMARY KEY,
+              normal_balls TEXT,
+              shiny_balls TEXT
+            );
+          ''');
         },
       ),
     );
@@ -140,6 +147,26 @@ void main() {
     await db.insert('shiny_categories', {
       'pokemon_id': 25,
       'category': 'gen1_wild',
+    });
+    await db.insert('matching_balls', {
+      'unique_id': '3_normal',
+      'normal_balls': 'nest_ball',
+      'shiny_balls': 'dusk_ball',
+    });
+    await db.insert('matching_balls', {
+      'unique_id': '252_normal',
+      'normal_balls': 'friend_ball',
+      'shiny_balls': 'dive_ball',
+    });
+    await db.insert('matching_balls', {
+      'unique_id': '412_plant',
+      'normal_balls': 'nest_ball',
+      'shiny_balls': 'dive_ball',
+    });
+    await db.insert('matching_balls', {
+      'unique_id': '638_normal',
+      'normal_balls': 'dive_ball,heavy_ball',
+      'shiny_balls': 'love_ball',
     });
 
     pokemonDao = PokemonDao(() async => db);
@@ -198,6 +225,24 @@ void main() {
 
       final cats = await pokemonDao.getShinyCategories(25);
       expect(cats, equals(['gen1_wild']));
+    });
+
+    test('getMatchingBalls resolves instance, gender, special and glitch ids and stops at <id>_normal', () async {
+      final instance = await pokemonDao.getMatchingBalls('638_normal__1');
+      expect(instance?['normal'], equals(['dive_ball', 'heavy_ball']));
+      expect(instance?['shiny'], equals(['love_ball']));
+
+      final genderF = await pokemonDao.getMatchingBalls('3_f');
+      expect(genderF?['normal'], equals(['nest_ball']));
+
+      final special = await pokemonDao.getMatchingBalls('638_special_event');
+      expect(special?['normal'], equals(['dive_ball', 'heavy_ball']));
+
+      final glitch = await pokemonDao.getMatchingBalls('252_vc_glitch');
+      expect(glitch?['normal'], equals(['friend_ball']));
+
+      // Species without a normal row must return null after <id>_normal
+      expect(await pokemonDao.getMatchingBalls('412'), isNull);
     });
   });
 }

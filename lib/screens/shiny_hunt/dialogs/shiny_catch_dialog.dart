@@ -54,10 +54,7 @@ class _ShinyCatchDialogState extends State<ShinyCatchDialog> {
       final db = widget.databaseService ?? DatabaseService.instance;
       final urls = await db.getBallUrls();
       final targetUid = widget.hunt.targetUniqueId ?? '${widget.hunt.pokemonId}_normal';
-      var matchingData = await db.getMatchingBalls(targetUid);
-      if (matchingData == null && targetUid != '${widget.hunt.pokemonId}_normal') {
-        matchingData = await db.getMatchingBalls('${widget.hunt.pokemonId}_normal');
-      }
+      final matchingData = await db.getMatchingBalls(targetUid);
       final shinyList = List<String>.from(matchingData?['shiny'] ?? []);
       final normalList = List<String>.from(matchingData?['normal'] ?? []);
       final targetMatching = shinyList.isNotEmpty ? shinyList : normalList;

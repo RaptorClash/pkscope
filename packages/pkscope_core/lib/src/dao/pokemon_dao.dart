@@ -177,33 +177,120 @@ class PokemonDao {
     return null;
   }
 
+  /// Builds the ordered, deduplicated list of `matching_balls.unique_id`
+  /// lookup candidates for [uniqueId].
+  ///
+  /// Resolution order:
+  /// 1. Exact trimmed [uniqueId]
+  /// 2. Instance suffix stripped (`__.*`, e.g. `638_normal__1` -> `638_normal`)
+  /// 3. Special (`_special_`) skips directly to `<id>_normal`; gender suffixes
+  ///    (`_normal_m`/`_f`, `_m`/`_f`, `_male`/`_female`) resolve across short
+  ///    and long variants and their base form
+  /// 4. `<pokemonId>_normal` when a numeric species prefix is present
+  ///
+  /// Intentionally does not fall back to `<pokemonId>_%`.
+  static List<String> buildMatchingBallLookupCandidates(String uniqueId) {
+    final trimmed = uniqueId.trim();
+    if (trimmed.isEmpty) return const [];
+
+    final candidates = <String>[];
+    void addCandidate(String value) {
+      if (value.isNotEmpty && !candidates.contains(value)) {
+        candidates.add(value);
+      }
+    }
+
+    addCandidate(trimmed);
+
+    final instanceIdx = trimmed.indexOf('__');
+    final base = instanceIdx >= 0 ? trimmed.substring(0, instanceIdx) : trimmed;
+    addCandidate(base);
+
+    String? pid;
+    if (RegExp(r'^\d+$').hasMatch(base)) {
+      pid = base;
+    } else {
+      final pidMatch = RegExp(r'^(\d+)_').firstMatch(base);
+      pid = pidMatch?.group(1);
+    }
+
+    if (!base.contains('_special_')) {
+      if (base.endsWith('_normal_m') || base.endsWith('_normal_f')) {
+        final isMale = base.endsWith('_m');
+        if (pid != null) {
+          addCandidate('${pid}_${isMale ? 'm' : 'f'}');
+          addCandidate('${pid}_${isMale ? 'male' : 'female'}');
+          addCandidate('${pid}_normal');
+        }
+      } else if (base.endsWith('_m') || base.endsWith('_f')) {
+        final isMale = base.endsWith('_m');
+        final stem = base.substring(0, base.length - 2);
+        if (stem.isNotEmpty) {
+          addCandidate('${stem}_${isMale ? 'male' : 'female'}');
+          if (stem.contains('_')) {
+            addCandidate(stem);
+          }
+        }
+      } else if (base.endsWith('_male') || base.endsWith('_female')) {
+        final isMale = base.endsWith('_male');
+        final stem = base.substring(0, base.length - (isMale ? 5 : 7));
+        if (stem.isNotEmpty) {
+          addCandidate('${stem}_${isMale ? 'm' : 'f'}');
+          if (stem.contains('_')) {
+            addCandidate(stem);
+          }
+        }
+      }
+    }
+
+    if (pid != null) {
+      addCandidate('${pid}_normal');
+    }
+
+    return candidates;
+  }
+
   /// Returns legal and recommended Pokéball lists for [uniqueId] in normal and shiny variations.
   Future<Map<String, dynamic>?> getMatchingBalls(String uniqueId) async {
     if (_matchingBallsCache.containsKey(uniqueId)) {
       return _matchingBallsCache[uniqueId];
     }
-    final db = await _getDatabase();
-    var maps = await db.query(
-      'matching_balls',
-      where: 'unique_id = ?',
-      whereArgs: [uniqueId],
-    );
-    if (maps.isEmpty && !uniqueId.contains('_')) {
-      maps = await db.query(
-        'matching_balls',
-        where: 'unique_id = ?',
-        whereArgs: ['${uniqueId}_normal'],
-      );
+    final candidates = buildMatchingBallLookupCandidates(uniqueId);
+    if (candidates.isEmpty) {
+      _matchingBallsCache[uniqueId] = null;
+      return null;
     }
+
+    final db = await _getDatabase();
+    final placeholders = List.filled(candidates.length, '?').join(',');
+    final maps = await db.query(
+      'matching_balls',
+      where: 'unique_id IN ($placeholders)',
+      whereArgs: candidates,
+    );
     if (maps.isNotEmpty) {
-      String nb = maps.first['normal_balls']?.toString() ?? 'any_ball';
-      String sb = maps.first['shiny_balls']?.toString() ?? 'any_ball';
-      final res = {
-        'normal': nb == 'any_ball' ? [] : nb.split(','),
-        'shiny': sb == 'any_ball' ? [] : sb.split(','),
+      final byId = <String, Map<String, Object?>>{
+        for (final row in maps)
+          if (row['unique_id'] != null) row['unique_id'].toString(): row,
       };
-      _matchingBallsCache[uniqueId] = res;
-      return res;
+      Map<String, Object?>? bestRow;
+      for (final candidate in candidates) {
+        final match = byId[candidate];
+        if (match != null) {
+          bestRow = match;
+          break;
+        }
+      }
+      if (bestRow != null) {
+        String nb = bestRow['normal_balls']?.toString() ?? 'any_ball';
+        String sb = bestRow['shiny_balls']?.toString() ?? 'any_ball';
+        final res = {
+          'normal': nb == 'any_ball' ? [] : nb.split(','),
+          'shiny': sb == 'any_ball' ? [] : sb.split(','),
+        };
+        _matchingBallsCache[uniqueId] = res;
+        return res;
+      }
     }
     _matchingBallsCache[uniqueId] = null;
     return null;

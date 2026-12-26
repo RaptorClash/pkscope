@@ -659,5 +659,198 @@ class RibbonLocalizationPipelineTests(unittest.TestCase):
             conn.close()
 
 
+class TestMatchingBallsValidation(unittest.TestCase):
+    def _create_db(self, path: Path) -> sqlite3.Connection:
+        conn = sqlite3.connect(str(path))
+        conn.executescript(
+            """
+            CREATE TABLE pokemon (id INTEGER PRIMARY KEY, name_de TEXT, name_en TEXT);
+            CREATE TABLE forms (id INTEGER PRIMARY KEY, pokemon_id INTEGER, name TEXT);
+            CREATE TABLE ball_urls (ball_name TEXT PRIMARY KEY, image_url TEXT);
+            CREATE TABLE matching_balls (unique_id TEXT PRIMARY KEY, normal_balls TEXT, shiny_balls TEXT);
+            """
+        )
+        conn.executemany(
+            "INSERT INTO ball_urls VALUES (?, ?)",
+            [
+                ("poke_ball", "https://example.com/poke.png"),
+                ("friend_ball", "https://example.com/friend.png"),
+                ("luxury_ball", "https://example.com/luxury.png"),
+                ("net_ball", "https://example.com/net.png"),
+            ],
+        )
+        conn.executemany(
+            "INSERT INTO pokemon VALUES (?, ?, ?)",
+            [
+                (2, "Bisaknosp", "Ivysaur"),
+                (10, "Raupy", "Caterpie"),
+                (50, "Digda", "Diglett"),
+                (78, "Gallopa", "Rapidash"),
+                (521, "Fasasnob", "Unfezant"),
+                (638, "Kobalium", "Cobalion"),
+                (666, "Vivillon", "Vivillon"),
+                (869, "Pokusan", "Alcremie"),
+            ],
+        )
+        form_id = 1
+        for pid in (2, 10, 50, 78, 521, 638):
+            conn.execute("INSERT INTO forms VALUES (?, ?, ?)", (form_id, pid, "normal"))
+            form_id += 1
+            conn.execute(
+                "INSERT INTO matching_balls VALUES (?, ?, ?)",
+                (f"{pid}_normal", "poke_ball", "luxury_ball"),
+            )
+        # Genuine gender overrides for #521
+        conn.execute(
+            "INSERT INTO matching_balls VALUES (?, ?, ?)",
+            ("521_m", "luxury_ball", "any_ball"),
+        )
+        conn.execute(
+            "INSERT INTO matching_balls VALUES (?, ?, ?)",
+            ("521_f", "friend_ball", "any_ball"),
+        )
+        for i in range(20):
+            fname = f"pat-{i}"
+            conn.execute("INSERT INTO forms VALUES (?, ?, ?)", (form_id, 666, fname))
+            form_id += 1
+            conn.execute(
+                "INSERT INTO matching_balls VALUES (?, ?, ?)",
+                (f"666_{fname}", "net_ball", "net_ball"),
+            )
+        for i in range(63):
+            fname = f"sweet-{i}"
+            conn.execute("INSERT INTO forms VALUES (?, ?, ?)", (form_id, 869, fname))
+            form_id += 1
+            conn.execute(
+                "INSERT INTO matching_balls VALUES (?, ?, ?)",
+                (f"869_{fname}", "poke_ball", "luxury_ball"),
+            )
+        conn.commit()
+        return conn
+
+    def test_valid_matching_balls_passes_and_allows_shiny_any_ball(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "ok.sqlite"
+            conn = self._create_db(db_path)
+            try:
+                # Should not raise even though 521_m / 521_f have shiny_balls='any_ball'
+                validate_database._validate_matching_balls(
+                    conn, skip_min_thresholds=False
+                )
+            finally:
+                conn.close()
+
+    def test_rejects_unknown_ball_key_not_in_ball_urls(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "bad_ball.sqlite"
+            create_minimal_valid_db(db_path)
+            conn = sqlite3.connect(str(db_path))
+            try:
+                conn.execute(
+                    "CREATE TABLE ball_urls (ball_name TEXT PRIMARY KEY, image_url TEXT)"
+                )
+                conn.execute(
+                    "INSERT INTO ball_urls VALUES ('poke_ball', 'https://example.com/poke.png')"
+                )
+                conn.execute(
+                    "UPDATE matching_balls SET normal_balls = 'nonexistent_ball' WHERE unique_id = '1_normal'"
+                )
+                conn.commit()
+            finally:
+                conn.close()
+
+            with self.assertRaises(validate_database.ValidationError) as ctx:
+                validate_database.validate_and_package(
+                    db_path=db_path,
+                    out_dir=Path(tmp) / "out",
+                    skip_min_thresholds=True,
+                )
+            self.assertIn("nonexistent_ball", str(ctx.exception))
+
+    def test_rejects_any_ball_normal_on_full_validation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "any_norm.sqlite"
+            conn = self._create_db(db_path)
+            try:
+                conn.execute(
+                    "UPDATE matching_balls SET normal_balls = 'any_ball' WHERE unique_id = '2_normal'"
+                )
+                conn.commit()
+                with self.assertRaises(validate_database.ValidationError) as ctx:
+                    validate_database._validate_matching_balls(
+                        conn, skip_min_thresholds=False
+                    )
+                self.assertIn("any_ball", str(ctx.exception))
+            finally:
+                conn.close()
+
+    def test_rejects_orphan_matching_balls_id_on_full_validation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "orphan.sqlite"
+            conn = self._create_db(db_path)
+            try:
+                conn.execute(
+                    "INSERT INTO matching_balls VALUES ('676_pharoah', 'poke_ball', 'poke_ball')"
+                )
+                conn.commit()
+                with self.assertRaises(validate_database.ValidationError) as ctx:
+                    validate_database._validate_matching_balls(
+                        conn, skip_min_thresholds=False
+                    )
+                self.assertIn("676_pharoah", str(ctx.exception))
+            finally:
+                conn.close()
+
+    def test_rejects_missing_form_in_matching_balls_on_full_validation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "missing_form.sqlite"
+            conn = self._create_db(db_path)
+            try:
+                conn.execute("INSERT INTO forms VALUES (9999, 638, 'special-missing')")
+                conn.commit()
+                with self.assertRaises(validate_database.ValidationError) as ctx:
+                    validate_database._validate_matching_balls(
+                        conn, skip_min_thresholds=False
+                    )
+                self.assertIn("638_special-missing", str(ctx.exception))
+            finally:
+                conn.close()
+
+    def test_allows_matching_balls_prune_drop_when_full_form_parity_holds(self):
+        repo_root = Path(__file__).resolve().parents[2]
+        db_path = repo_root / "assets" / "db" / "pokedex.sqlite"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            prev_manifest = tmp_path / "prev_manifest.json"
+            prev_manifest.write_text(
+                json.dumps(
+                    {
+                        "manifest_version": 1,
+                        "schema_version": 1,
+                        "latest_version": "2026.12.20",
+                        "versions": [
+                            {
+                                "version": "2026.12.20",
+                                "content_hash": "old-hash",
+                                "row_counts": {
+                                    "forms": 1585,
+                                    "matching_balls": 1861,
+                                },
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            result = validate_database.validate_and_package(
+                db_path=db_path,
+                out_dir=tmp_path / "out",
+                previous_manifest_path=prev_manifest,
+                version="2026.12.26",
+                skip_min_thresholds=False,
+            )
+            self.assertTrue(result["changed"])
+
+
 if __name__ == "__main__":
     unittest.main()

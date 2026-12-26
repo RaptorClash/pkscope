@@ -293,9 +293,7 @@ class Gen95Strategy extends CatchRateStrategy {
 
     bool isUB = params.pokemon.isUltraBeast;
 
-    List<String> types = params.pokemon.forms.isNotEmpty
-        ? params.pokemon.forms.first.types
-        : [];
+    List<String> types = params.activeTypes;
 
     switch (params.ballId) {
       case 'great':

@@ -35,6 +35,7 @@ void main() {
 
     CatchRateParams buildParams(
       Pokemon poke, {
+      PokemonForm? selectedForm,
       required String ballId,
       int turnCount = 1,
       int statusType = 0,
@@ -51,6 +52,7 @@ void main() {
     }) {
       return CatchRateParams(
         pokemon: poke,
+        selectedForm: selectedForm,
         ballId: ballId,
         hpPercent: hpPercent,
         statusType: statusType,
@@ -247,6 +249,76 @@ void main() {
           buildParams(bulbasaur, ballId: 'poke', donutPenalty: 2),
         );
         expect(penaltyResult.catchChance < normalResult.catchChance, isTrue);
+      });
+    });
+
+    group('Aktive Form-Typen (Netzball)', () {
+      final kantoTaurosForm = PokemonForm(
+        name: 'normal',
+        formType: 'normal',
+        minGen: 1,
+        imageId: 128,
+        types: ['normal'],
+        exclusiveRegions: [],
+      );
+      final paldeaAquaTaurosForm = PokemonForm(
+        name: 'paldea-aqua-breed',
+        formType: 'regional',
+        minGen: 9,
+        imageId: 10252,
+        types: ['fighting', 'water'],
+        exclusiveRegions: [],
+      );
+      final tauros = Pokemon(
+        id: 128,
+        nameDe: 'Tauros',
+        nameEn: 'Tauros',
+        hasGenderDifferences: false,
+        genderRate: 0,
+        captureRate: 45,
+        evolutionChainId: 63,
+        eggGroups: ['ground'],
+        weight: 88.4,
+        speed: 110,
+        forms: [kantoTaurosForm, paldeaAquaTaurosForm],
+      );
+
+      test('Gen 9 Netzball nutzt activeTypes der gewählten Form', () {
+        final strategyGen9 = CatchRateStrategyFactory.getStrategy(9.0);
+        final aquaResult = strategyGen9.calculate(
+          buildParams(tauros, selectedForm: paldeaAquaTaurosForm, ballId: 'net'),
+        );
+        final normalResult = strategyGen9.calculate(
+          buildParams(tauros, selectedForm: kantoTaurosForm, ballId: 'net'),
+        );
+        final fallbackResult = strategyGen9.calculate(
+          buildParams(tauros, selectedForm: null, ballId: 'net'),
+        );
+
+        expect(aquaResult.bonus, equals(3.5));
+        expect(normalResult.bonus, equals(1.0));
+        expect(fallbackResult.bonus, equals(1.0));
+      });
+
+      test('Gen 6 Netzball nutzt 3.0x für ausgewählte Wasser-Form', () {
+        final strategyGen6 = CatchRateStrategyFactory.getStrategy(6.0);
+        final aquaResult = strategyGen6.calculate(
+          buildParams(tauros, selectedForm: paldeaAquaTaurosForm, ballId: 'net'),
+        );
+        expect(aquaResult.bonus, equals(3.0));
+      });
+
+      test('Gen 9.5 (Legends Z-A) Netzball nutzt activeTypes der gewählten Form', () {
+        final strategyZA = CatchRateStrategyFactory.getStrategy(9.5);
+        final aquaResult = strategyZA.calculate(
+          buildParams(tauros, selectedForm: paldeaAquaTaurosForm, ballId: 'net'),
+        );
+        final normalResult = strategyZA.calculate(
+          buildParams(tauros, selectedForm: kantoTaurosForm, ballId: 'net'),
+        );
+
+        expect(aquaResult.bonus, equals(3.5));
+        expect(normalResult.bonus, equals(1.0));
       });
     });
   });

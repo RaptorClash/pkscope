@@ -82,9 +82,7 @@ abstract class ModernStrategyBase extends CatchRateStrategy {
     int modifiedBaseRate = params.pokemon.captureRate;
     double weight = params.pokemon.weight;
     int speed = params.pokemon.speed;
-    List<String> types = params.pokemon.forms.isNotEmpty
-        ? params.pokemon.forms.first.types
-        : [];
+    List<String> types = params.activeTypes;
 
     bool isUB = params.pokemon.isUltraBeast;
 

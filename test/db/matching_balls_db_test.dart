@@ -90,5 +90,65 @@ void main() {
       );
       expect(amigentoSteel.first['normal_balls'], contains('heavy_ball'));
     });
+
+    test('7. Issue #96 Sentinels (#2, #10, #50, #78, #638) haben korrekte Bälle', () async {
+      for (final entry in {
+        '2_normal': 'friend_ball',
+        '10_normal': 'nest_ball',
+        '50_normal': 'nest_ball',
+        '78_normal': 'fast_ball',
+        '638_normal': 'net_ball',
+        '128_paldea-aqua-breed': 'dive_ball',
+        '676_pharaoh': 'great_ball',
+      }.entries) {
+        final rows = await db.query(
+          'matching_balls',
+          where: 'unique_id = ?',
+          whereArgs: [entry.key],
+        );
+        expect(rows.isNotEmpty, isTrue, reason: '${entry.key} fehlt');
+        final nb = rows.first['normal_balls']?.toString() ?? '';
+        expect(nb, isNot('any_ball'), reason: '${entry.key} hat any_ball');
+        expect(nb, contains(entry.value), reason: '${entry.key} erwartet ${entry.value}');
+      }
+    });
+
+    test('8. Alle 20 Vivillon- und 63 Alcremie-Formen haben normal & shiny Bälle', () async {
+      final vivillon = await db.query(
+        'matching_balls',
+        where: 'unique_id LIKE ?',
+        whereArgs: ['666_%'],
+      );
+      expect(vivillon.length, equals(20));
+      for (final row in vivillon) {
+        expect(row['normal_balls'], isNot('any_ball'), reason: '${row['unique_id']} normal');
+        expect(row['shiny_balls'], isNot('any_ball'), reason: '${row['unique_id']} shiny');
+      }
+
+      final alcremie = await db.query(
+        'matching_balls',
+        where: "unique_id LIKE '869_%' AND unique_id != '869_gmax'",
+      );
+      expect(alcremie.length, equals(63));
+      for (final row in alcremie) {
+        expect(row['normal_balls'], isNot('any_ball'), reason: '${row['unique_id']} normal');
+        expect(row['shiny_balls'], isNot('any_ball'), reason: '${row['unique_id']} shiny');
+      }
+    });
+
+    test('9. Keine normal_balls == any_ball Einträge und keine verwaisten IDs', () async {
+      final anyNormal = await db.query(
+        'matching_balls',
+        where: "normal_balls = 'any_ball' OR normal_balls IS NULL OR normal_balls = ''",
+      );
+      expect(anyNormal, isEmpty, reason: 'Unerwartete any_ball normal Einträge: $anyNormal');
+
+      final pharoah = await db.query(
+        'matching_balls',
+        where: 'unique_id = ?',
+        whereArgs: ['676_pharoah'],
+      );
+      expect(pharoah, isEmpty, reason: 'Tippfehler-Key 676_pharoah darf nicht mehr existieren');
+    });
   });
 }
