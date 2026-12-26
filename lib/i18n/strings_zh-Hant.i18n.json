@@ -2553,6 +2553,7 @@
     "port_label": "連接埠 (WS 與 REST)",
     "allow_lan_title": "允許區域網路存取 (0.0.0.0)",
     "allow_lan_subtitle": "外部 IP 或區域網路存取必須設定自訂驗證權杖。",
+    "lan_http_badge": "區域網路 (HTTP)",
     "lan_http_warning": "區網連線使用未加密的 HTTP。請僅在受信任的網路或透過 VPN（如 Tailscale/SSH）使用。",
     "custom_token_label": "自訂權杖 (本機迴路可選，區域網路/自訂 IP 必填)",
     "toggle_token_visibility_tooltip": "顯示 / 隱藏權杖",
@@ -2562,6 +2563,7 @@
     "save_and_restart": "儲存並重新啟動",
     "invalid_port_warning": "請輸入有效的連接埠 (1024–65535)。",
     "token_required_warning": "區域網路或非本機迴路 IP 存取必須設定自訂權杖。",
+    "token_min_length_warning": "區域網路或非本機迴路 IP 存取時，自訂權杖長度必須至少為 {min} 個字元。",
     "config_saved_success": "伺服器設定 ({host}:{port}) 已儲存。"
   },
   "recovery_title": "啟動時發生嚴重錯誤",

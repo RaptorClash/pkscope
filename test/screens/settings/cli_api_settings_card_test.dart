@@ -148,7 +148,8 @@ void main() {
       expect(hostField.controller?.text, '192.168.1.42');
       expect(portField.controller?.text, '59990');
       expect(tokenField.controller?.text, 'async_loaded_secret_99');
-      expect(find.text(t.cli_api.lan_http_warning), findsOneWidget);
+      expect(find.byKey(const Key('cli_api_collapsed_lan_warning')), findsOneWidget);
+      expect(find.text(t.cli_api.lan_http_warning), findsWidgets);
     },
   );
 
@@ -197,6 +198,93 @@ void main() {
       await tester.pump();
 
       expect(copiedClipboardText, equals('pkscope-tui'));
+    },
+  );
+
+  testWidgets(
+    'CliApiSettingsCard shows collapsed LAN HTTP warning and badge when LAN mode is active, hides on loopback',
+    (tester) async {
+      // Loopback default: neither collapsed warning nor LAN badge visible
+      await tester.pumpWidget(buildCard());
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('cli_api_collapsed_lan_warning')), findsNothing);
+      expect(find.byKey(const Key('cli_api_lan_http_badge')), findsNothing);
+
+      // Enable LAN mode asynchronously while Network & Security stays collapsed
+      LocalApiLifecycle.instance.setConfigForTesting(
+        host: '0.0.0.0',
+        allowLan: true,
+        customToken: 'a' * 24,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('cli_api_collapsed_lan_warning')), findsOneWidget);
+      expect(find.text(t.cli_api.lan_http_warning), findsOneWidget);
+      expect(find.byKey(const Key('cli_api_lan_http_badge')), findsOneWidget);
+      expect(find.text(t.cli_api.lan_http_badge), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'CliApiSettingsCard renders without overflow on narrow 320x480 viewport with LAN enabled',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 480);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      LocalApiLifecycle.instance.setConfigForTesting(
+        host: '0.0.0.0',
+        allowLan: true,
+        customToken: 'short_10ch',
+      );
+      await tester.pumpWidget(buildCard());
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.ensureVisible(find.text(t.cli_api.network_title));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.cli_api.network_title));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'CliApiSettingsCard blocks saving LAN config with token < 24 chars, shows live error, and verifies all 13 locales',
+    (tester) async {
+      await tester.pumpWidget(buildCard());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(t.cli_api.network_title));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('cli_api_allow_lan_switch')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(const Key('cli_api_token_field')), 'short_tok');
+      await tester.pumpAndSettle();
+
+      final expectedError = t.cli_api.token_min_length_warning.replaceAll('{min}', '24');
+      expect(find.text(expectedError), findsOneWidget);
+
+      await tester.ensureVisible(find.text(t.cli_api.save_and_restart));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.cli_api.save_and_restart));
+      await tester.pumpAndSettle();
+
+      // Must NOT save invalid LAN config
+      expect(LocalApiLifecycle.instance.allowLan, isFalse);
+
+      // Verify all 13 locales provide non-empty lan_http_badge and token_min_length_warning
+      for (final loc in AppLocale.values) {
+        final tr = loc.buildSync();
+        expect(tr.cli_api.lan_http_badge.trim(), isNotEmpty);
+        expect(tr.cli_api.token_min_length_warning.trim(), isNotEmpty);
+        expect(tr.cli_api.token_min_length_warning, contains('{min}'));
+      }
     },
   );
 }

@@ -2553,6 +2553,7 @@
     "port_label": "ポート (WS & REST)",
     "allow_lan_title": "LANアクセスを許可 (0.0.0.0)",
     "allow_lan_subtitle": "外部IPまたはLANアクセスにはカスタムトークンが必要です。",
+    "lan_http_badge": "LAN (HTTP)",
     "lan_http_warning": "LAN接続は暗号化されていないHTTPを使用します。信頼できるネットワークまたはVPN（Tailscale/SSHなど）経由でのみ使用してください。",
     "custom_token_label": "カスタムトークン (ループバックでは任意、LANでは必須)",
     "toggle_token_visibility_tooltip": "トークンの表示 / 非表示",
@@ -2562,6 +2563,7 @@
     "save_and_restart": "保存して再起動",
     "invalid_port_warning": "有効なポート (1024–65535) を入力してください。",
     "token_required_warning": "LANまたは外部IPアクセスにはカスタムトークンが必要です。",
+    "token_min_length_warning": "LANまたは外部IPアクセスでは、カスタムトークンは{min}文字以上である必要があります。",
     "config_saved_success": "サーバー設定 ({host}:{port}) を保存しました。"
   },
   "recovery_title": "起動時の致命的なエラー",

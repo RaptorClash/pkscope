@@ -115,6 +115,15 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
         final draftHost = _hostController.text.trim();
         final showLanWarning = _allowLanDraft ||
             (draftHost.isNotEmpty && !LocalApiServer.isLoopbackHost(draftHost));
+        final isActiveLanMode = apiLifecycle.allowLan ||
+            !LocalApiServer.isLoopbackHost(apiLifecycle.configuredHost);
+        final tokenTrimmed = _tokenController.text.trim();
+        final showTokenLengthError = showLanWarning &&
+            tokenTrimmed.isNotEmpty &&
+            !LocalApiServer.isLanTokenValid(tokenTrimmed);
+        final tokenMinLengthError = strings.token_min_length_warning
+            .replaceAll('{min}', '${LocalApiServer.minLanTokenLength}');
+        final colorScheme = Theme.of(context).colorScheme;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -146,7 +155,7 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                               Text(
                                 apiLifecycle.lastError!,
                                 style: TextStyle(
-                                  color: Theme.of(context).colorScheme.error,
+                                  color: colorScheme.error,
                                   fontSize: 12,
                                 ),
                               ),
@@ -162,49 +171,164 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                     value: apiLifecycle.enabled,
                     onChanged: (val) => apiLifecycle.setEnabled(val),
                   ),
+                  if (apiLifecycle.enabled && isActiveLanMode)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: Container(
+                        key: const Key('cli_api_collapsed_lan_warning'),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: colorScheme.errorContainer.withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.warning_amber_rounded,
+                              size: 18,
+                              color: colorScheme.error,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                strings.lan_http_warning,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: colorScheme.onErrorContainer,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.add_to_queue),
-                    title: Text(strings.path_title),
-                    subtitle: Text(
-                      strings.path_subtitle
-                          .replaceAll('{cli}', AppIdentity.cliCommand)
-                          .replaceAll('{tui}', AppIdentity.tuiCommand),
-                    ),
-                    trailing: Wrap(
-                      spacing: 8,
-                      children: [
-                        FilledButton.tonal(
-                          onPressed: () async {
-                            final dir = PathInstaller.defaultBinDirectory();
-                            final result = await PathInstaller.installToUserPath(dir);
-                            if (result.success) {
-                              NotificationHelper.showSuccess(result.message);
-                            } else {
-                              NotificationHelper.showError(result.message);
-                            }
-                          },
-                          child: Text(strings.install_button),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final buttons = Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          FilledButton.tonal(
+                            onPressed: () async {
+                              final dir = PathInstaller.defaultBinDirectory();
+                              final result = await PathInstaller.installToUserPath(dir);
+                              if (result.success) {
+                                NotificationHelper.showSuccess(result.message);
+                              } else {
+                                NotificationHelper.showError(result.message);
+                              }
+                            },
+                            child: Text(strings.install_button),
+                          ),
+                          OutlinedButton(
+                            onPressed: () async {
+                              final dir = PathInstaller.defaultBinDirectory();
+                              final result = await PathInstaller.uninstallFromUserPath(dir);
+                              if (result.success) {
+                                NotificationHelper.showSuccess(result.message);
+                              } else {
+                                NotificationHelper.showError(result.message);
+                              }
+                            },
+                            child: Text(strings.uninstall_button),
+                          ),
+                        ],
+                      );
+                      if (constraints.maxWidth < 460) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(Icons.add_to_queue),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          strings.path_title,
+                                          style: Theme.of(context).textTheme.bodyLarge,
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          strings.path_subtitle
+                                              .replaceAll('{cli}', AppIdentity.cliCommand)
+                                              .replaceAll('{tui}', AppIdentity.tuiCommand),
+                                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                                color: colorScheme.onSurfaceVariant,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              buttons,
+                            ],
+                          ),
+                        );
+                      }
+                      return ListTile(
+                        leading: const Icon(Icons.add_to_queue),
+                        title: Text(strings.path_title),
+                        subtitle: Text(
+                          strings.path_subtitle
+                              .replaceAll('{cli}', AppIdentity.cliCommand)
+                              .replaceAll('{tui}', AppIdentity.tuiCommand),
                         ),
-                        OutlinedButton(
-                          onPressed: () async {
-                            final dir = PathInstaller.defaultBinDirectory();
-                            final result = await PathInstaller.uninstallFromUserPath(dir);
-                            if (result.success) {
-                              NotificationHelper.showSuccess(result.message);
-                            } else {
-                              NotificationHelper.showError(result.message);
-                            }
-                          },
-                          child: Text(strings.uninstall_button),
-                        ),
-                      ],
-                    ),
+                        trailing: buttons,
+                      );
+                    },
                   ),
                   const Divider(height: 1),
                   ExpansionTile(
                     leading: const Icon(Icons.security),
-                    title: Text(strings.network_title),
+                    title: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(strings.network_title),
+                        if (showLanWarning || isActiveLanMode)
+                          Container(
+                            key: const Key('cli_api_lan_http_badge'),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colorScheme.errorContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.warning_amber_rounded,
+                                  size: 14,
+                                  color: colorScheme.error,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  strings.lan_http_badge,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: colorScheme.onErrorContainer,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                     subtitle: Text(
                       strings.network_subtitle
                           .replaceAll('{host}', apiLifecycle.configuredHost)
@@ -277,7 +401,7 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                               Container(
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: Theme.of(context).colorScheme.errorContainer.withValues(alpha: 0.45),
+                                  color: colorScheme.errorContainer.withValues(alpha: 0.45),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Row(
@@ -286,7 +410,7 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                                     Icon(
                                       Icons.warning_amber_rounded,
                                       size: 18,
-                                      color: Theme.of(context).colorScheme.error,
+                                      color: colorScheme.error,
                                     ),
                                     const SizedBox(width: 8),
                                     Expanded(
@@ -294,7 +418,7 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                                         strings.lan_http_warning,
                                         style: TextStyle(
                                           fontSize: 12,
-                                          color: Theme.of(context).colorScheme.onErrorContainer,
+                                          color: colorScheme.onErrorContainer,
                                         ),
                                       ),
                                     ),
@@ -311,6 +435,8 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                               decoration: InputDecoration(
                                 labelText: strings.custom_token_label,
                                 border: const OutlineInputBorder(),
+                                errorText: showTokenLengthError ? tokenMinLengthError : null,
+                                errorMaxLines: 2,
                                 suffixIcon: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -366,19 +492,25 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                                       );
                                       return;
                                     }
-                                    if ((_allowLanDraft || !LocalApiServer.isLoopbackHost(host)) &&
-                                        _tokenController.text.trim().isEmpty) {
-                                      NotificationHelper.showWarning(
-                                        strings.token_required_warning,
-                                      );
-                                      return;
+                                    final token = _tokenController.text.trim();
+                                    if (_allowLanDraft || !LocalApiServer.isLoopbackHost(host)) {
+                                      if (token.isEmpty) {
+                                        NotificationHelper.showWarning(
+                                          strings.token_required_warning,
+                                        );
+                                        return;
+                                      }
+                                      if (!LocalApiServer.isLanTokenValid(token)) {
+                                        NotificationHelper.showWarning(tokenMinLengthError);
+                                        return;
+                                      }
                                     }
                                     try {
                                       await apiLifecycle.setNetworkConfig(
                                         host: host,
                                         port: port,
                                         allowLan: _allowLanDraft,
-                                        customToken: _tokenController.text.trim(),
+                                        customToken: token,
                                       );
                                       if (mounted) {
                                         setState(() {

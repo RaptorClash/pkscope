@@ -8714,6 +8714,9 @@ class Translations$cli_api$de {
 	/// de: 'Für externe IPs oder LAN-Zugriff ist ein eigener Auth-Token Pflicht.'
 	String get allow_lan_subtitle => 'Für externe IPs oder LAN-Zugriff ist ein eigener Auth-Token Pflicht.';
 
+	/// de: 'LAN (HTTP)'
+	String get lan_http_badge => 'LAN (HTTP)';
+
 	/// de: 'LAN-Verbindungen nutzen unverschlüsseltes HTTP. Bitte nur in vertrauenswürdigen Heimnetzen oder über ein VPN (z. B. Tailscale/SSH) verwenden.'
 	String get lan_http_warning => 'LAN-Verbindungen nutzen unverschlüsseltes HTTP. Bitte nur in vertrauenswürdigen Heimnetzen oder über ein VPN (z. B. Tailscale/SSH) verwenden.';
 
@@ -8740,6 +8743,9 @@ class Translations$cli_api$de {
 
 	/// de: 'Für LAN- oder Custom-IP-Zugriff muss ein eigener Token gesetzt werden.'
 	String get token_required_warning => 'Für LAN- oder Custom-IP-Zugriff muss ein eigener Token gesetzt werden.';
+
+	/// de: 'Für LAN- oder Custom-IP-Zugriff muss der eigene Token mindestens {min} Zeichen lang sein.'
+	String get token_min_length_warning => 'Für LAN- oder Custom-IP-Zugriff muss der eigene Token mindestens {min} Zeichen lang sein.';
 
 	/// de: 'Server-Konfiguration ({host}:{port}) gespeichert.'
 	String get config_saved_success => 'Server-Konfiguration ({host}:{port}) gespeichert.';
@@ -11308,6 +11314,7 @@ extension on Translations {
 			'cli_api.port_label' => 'Port (WebSocket & REST)',
 			'cli_api.allow_lan_title' => 'Zugriff aus lokalem Netzwerk erlauben (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => 'Für externe IPs oder LAN-Zugriff ist ein eigener Auth-Token Pflicht.',
+			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'LAN-Verbindungen nutzen unverschlüsseltes HTTP. Bitte nur in vertrauenswürdigen Heimnetzen oder über ein VPN (z. B. Tailscale/SSH) verwenden.',
 			'cli_api.custom_token_label' => 'Eigener Auth-Token (optional für Loopback, Pflicht für LAN/Custom IP)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Token anzeigen / verbergen',
@@ -11317,12 +11324,13 @@ extension on Translations {
 			'cli_api.save_and_restart' => 'Speichern & Neustarten',
 			'cli_api.invalid_port_warning' => 'Bitte einen gültigen Port (1024–65535) eingeben.',
 			'cli_api.token_required_warning' => 'Für LAN- oder Custom-IP-Zugriff muss ein eigener Token gesetzt werden.',
+			'cli_api.token_min_length_warning' => 'Für LAN- oder Custom-IP-Zugriff muss der eigene Token mindestens {min} Zeichen lang sein.',
 			'cli_api.config_saved_success' => 'Server-Konfiguration ({host}:{port}) gespeichert.',
 			'recovery_title' => 'Kritischer Fehler beim Starten',
-			'recovery_subtitle' => 'Die App konnte wegen eines Datenbank- oder Update-Fehlers nicht gestartet werden. Du kannst nach einem Hotfix-Update suchen oder auf eine vorherige Version wechseln.',
-			'recovery_no_update_found' => 'Kein neueres Update gefunden. Nutze stattdessen Downgrade, um zu einer früheren Version zurückzukehren.',
 			_ => null,
 		} ?? switch (path) {
+			'recovery_subtitle' => 'Die App konnte wegen eines Datenbank- oder Update-Fehlers nicht gestartet werden. Du kannst nach einem Hotfix-Update suchen oder auf eine vorherige Version wechseln.',
+			'recovery_no_update_found' => 'Kein neueres Update gefunden. Nutze stattdessen Downgrade, um zu einer früheren Version zurückzukehren.',
 			'recovery_check_failed' => 'Update-Prüfung fehlgeschlagen. Bitte prüfe deine Internetverbindung.',
 			'recovery_error_details' => 'Technische Fehlerdetails',
 			'recovery_copy_error' => 'Fehler kopieren',

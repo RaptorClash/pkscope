@@ -2553,6 +2553,7 @@
     "port_label": "Port (WebSocket & REST)",
     "allow_lan_title": "Zugriff aus lokalem Netzwerk erlauben (0.0.0.0)",
     "allow_lan_subtitle": "Für externe IPs oder LAN-Zugriff ist ein eigener Auth-Token Pflicht.",
+    "lan_http_badge": "LAN (HTTP)",
     "lan_http_warning": "LAN-Verbindungen nutzen unverschlüsseltes HTTP. Bitte nur in vertrauenswürdigen Heimnetzen oder über ein VPN (z. B. Tailscale/SSH) verwenden.",
     "custom_token_label": "Eigener Auth-Token (optional für Loopback, Pflicht für LAN/Custom IP)",
     "toggle_token_visibility_tooltip": "Token anzeigen / verbergen",
@@ -2562,6 +2563,7 @@
     "save_and_restart": "Speichern & Neustarten",
     "invalid_port_warning": "Bitte einen gültigen Port (1024–65535) eingeben.",
     "token_required_warning": "Für LAN- oder Custom-IP-Zugriff muss ein eigener Token gesetzt werden.",
+    "token_min_length_warning": "Für LAN- oder Custom-IP-Zugriff muss der eigene Token mindestens {min} Zeichen lang sein.",
     "config_saved_success": "Server-Konfiguration ({host}:{port}) gespeichert."
   },
   "recovery_title": "Kritischer Fehler beim Starten",

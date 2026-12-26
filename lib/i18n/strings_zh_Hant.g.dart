@@ -2936,6 +2936,7 @@ class Translations$cli_api$zh_Hant extends Translations$cli_api$de {
 	@override String get port_label => '連接埠 (WS 與 REST)';
 	@override String get allow_lan_title => '允許區域網路存取 (0.0.0.0)';
 	@override String get allow_lan_subtitle => '外部 IP 或區域網路存取必須設定自訂驗證權杖。';
+	@override String get lan_http_badge => '區域網路 (HTTP)';
 	@override String get lan_http_warning => '區網連線使用未加密的 HTTP。請僅在受信任的網路或透過 VPN（如 Tailscale/SSH）使用。';
 	@override String get custom_token_label => '自訂權杖 (本機迴路可選，區域網路/自訂 IP 必填)';
 	@override String get toggle_token_visibility_tooltip => '顯示 / 隱藏權杖';
@@ -2945,6 +2946,7 @@ class Translations$cli_api$zh_Hant extends Translations$cli_api$de {
 	@override String get save_and_restart => '儲存並重新啟動';
 	@override String get invalid_port_warning => '請輸入有效的連接埠 (1024–65535)。';
 	@override String get token_required_warning => '區域網路或非本機迴路 IP 存取必須設定自訂權杖。';
+	@override String get token_min_length_warning => '區域網路或非本機迴路 IP 存取時，自訂權杖長度必須至少為 {min} 個字元。';
 	@override String get config_saved_success => '伺服器設定 ({host}:{port}) 已儲存。';
 }
 
@@ -5511,6 +5513,7 @@ extension on TranslationsZhHant {
 			'cli_api.port_label' => '連接埠 (WS 與 REST)',
 			'cli_api.allow_lan_title' => '允許區域網路存取 (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => '外部 IP 或區域網路存取必須設定自訂驗證權杖。',
+			'cli_api.lan_http_badge' => '區域網路 (HTTP)',
 			'cli_api.lan_http_warning' => '區網連線使用未加密的 HTTP。請僅在受信任的網路或透過 VPN（如 Tailscale/SSH）使用。',
 			'cli_api.custom_token_label' => '自訂權杖 (本機迴路可選，區域網路/自訂 IP 必填)',
 			'cli_api.toggle_token_visibility_tooltip' => '顯示 / 隱藏權杖',
@@ -5520,12 +5523,13 @@ extension on TranslationsZhHant {
 			'cli_api.save_and_restart' => '儲存並重新啟動',
 			'cli_api.invalid_port_warning' => '請輸入有效的連接埠 (1024–65535)。',
 			'cli_api.token_required_warning' => '區域網路或非本機迴路 IP 存取必須設定自訂權杖。',
+			'cli_api.token_min_length_warning' => '區域網路或非本機迴路 IP 存取時，自訂權杖長度必須至少為 {min} 個字元。',
 			'cli_api.config_saved_success' => '伺服器設定 ({host}:{port}) 已儲存。',
 			'recovery_title' => '啟動時發生嚴重錯誤',
-			'recovery_subtitle' => '由於資料庫或更新錯誤，應用程式無法啟動。您可以檢查熱修復更新或降級至先前版本。',
-			'recovery_no_update_found' => '找不到較新的更新。請改用降級功能返回舊版本。',
 			_ => null,
 		} ?? switch (path) {
+			'recovery_subtitle' => '由於資料庫或更新錯誤，應用程式無法啟動。您可以檢查熱修復更新或降級至先前版本。',
+			'recovery_no_update_found' => '找不到較新的更新。請改用降級功能返回舊版本。',
 			'recovery_check_failed' => '檢查更新失敗，請檢查您的網路連線。',
 			'recovery_error_details' => '技術錯誤詳情',
 			'recovery_copy_error' => '複製錯誤',

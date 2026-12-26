@@ -2936,6 +2936,7 @@ class _Translations$cli_api$ja extends Translations$cli_api$de {
 	@override String get port_label => 'ポート (WS & REST)';
 	@override String get allow_lan_title => 'LANアクセスを許可 (0.0.0.0)';
 	@override String get allow_lan_subtitle => '外部IPまたはLANアクセスにはカスタムトークンが必要です。';
+	@override String get lan_http_badge => 'LAN (HTTP)';
 	@override String get lan_http_warning => 'LAN接続は暗号化されていないHTTPを使用します。信頼できるネットワークまたはVPN（Tailscale/SSHなど）経由でのみ使用してください。';
 	@override String get custom_token_label => 'カスタムトークン (ループバックでは任意、LANでは必須)';
 	@override String get toggle_token_visibility_tooltip => 'トークンの表示 / 非表示';
@@ -2945,6 +2946,7 @@ class _Translations$cli_api$ja extends Translations$cli_api$de {
 	@override String get save_and_restart => '保存して再起動';
 	@override String get invalid_port_warning => '有効なポート (1024–65535) を入力してください。';
 	@override String get token_required_warning => 'LANまたは外部IPアクセスにはカスタムトークンが必要です。';
+	@override String get token_min_length_warning => 'LANまたは外部IPアクセスでは、カスタムトークンは{min}文字以上である必要があります。';
 	@override String get config_saved_success => 'サーバー設定 ({host}:{port}) を保存しました。';
 }
 
@@ -5511,6 +5513,7 @@ extension on TranslationsJa {
 			'cli_api.port_label' => 'ポート (WS & REST)',
 			'cli_api.allow_lan_title' => 'LANアクセスを許可 (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => '外部IPまたはLANアクセスにはカスタムトークンが必要です。',
+			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'LAN接続は暗号化されていないHTTPを使用します。信頼できるネットワークまたはVPN（Tailscale/SSHなど）経由でのみ使用してください。',
 			'cli_api.custom_token_label' => 'カスタムトークン (ループバックでは任意、LANでは必須)',
 			'cli_api.toggle_token_visibility_tooltip' => 'トークンの表示 / 非表示',
@@ -5520,12 +5523,13 @@ extension on TranslationsJa {
 			'cli_api.save_and_restart' => '保存して再起動',
 			'cli_api.invalid_port_warning' => '有効なポート (1024–65535) を入力してください。',
 			'cli_api.token_required_warning' => 'LANまたは外部IPアクセスにはカスタムトークンが必要です。',
+			'cli_api.token_min_length_warning' => 'LANまたは外部IPアクセスでは、カスタムトークンは{min}文字以上である必要があります。',
 			'cli_api.config_saved_success' => 'サーバー設定 ({host}:{port}) を保存しました。',
 			'recovery_title' => '起動時の致命的なエラー',
-			'recovery_subtitle' => 'データベースまたはアップデートのエラーによりアプリを起動できませんでした。ホットフィックスの確認、または以前のバージョンへのダウングレードを行えます。',
-			'recovery_no_update_found' => '新しいアップデートは見つかりませんでした。ダウングレードから以前のバージョンに戻してください。',
 			_ => null,
 		} ?? switch (path) {
+			'recovery_subtitle' => 'データベースまたはアップデートのエラーによりアプリを起動できませんでした。ホットフィックスの確認、または以前のバージョンへのダウングレードを行えます。',
+			'recovery_no_update_found' => '新しいアップデートは見つかりませんでした。ダウングレードから以前のバージョンに戻してください。',
 			'recovery_check_failed' => 'アップデートの確認に失敗しました。インターネット接続を確認してください。',
 			'recovery_error_details' => '技術的なエラー詳細',
 			'recovery_copy_error' => 'エラーをコピー',

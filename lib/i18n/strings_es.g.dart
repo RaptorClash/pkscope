@@ -2936,6 +2936,7 @@ class _Translations$cli_api$es extends Translations$cli_api$de {
 	@override String get port_label => 'Puerto (WS y REST)';
 	@override String get allow_lan_title => 'Permitir acceso LAN (0.0.0.0)';
 	@override String get allow_lan_subtitle => 'Las IP externas o acceso LAN requieren un token personalizado.';
+	@override String get lan_http_badge => 'LAN (HTTP)';
 	@override String get lan_http_warning => 'Las conexiones LAN usan HTTP sin cifrar. Úsalo solo en redes de confianza o mediante VPN (p. ej., Tailscale/SSH).';
 	@override String get custom_token_label => 'Token personalizado (opcional en loopback, obligatorio en LAN)';
 	@override String get toggle_token_visibility_tooltip => 'Mostrar / ocultar token';
@@ -2945,6 +2946,7 @@ class _Translations$cli_api$es extends Translations$cli_api$de {
 	@override String get save_and_restart => 'Guardar y Reiniciar';
 	@override String get invalid_port_warning => 'Introduce un puerto válido (1024–65535).';
 	@override String get token_required_warning => 'Se requiere un token personalizado para LAN o IP externa.';
+	@override String get token_min_length_warning => 'Para el acceso LAN o a una IP externa, el token personalizado debe tener al menos {min} caracteres.';
 	@override String get config_saved_success => 'Configuración del servidor ({host}:{port}) guardada.';
 }
 
@@ -5511,6 +5513,7 @@ extension on TranslationsEs {
 			'cli_api.port_label' => 'Puerto (WS y REST)',
 			'cli_api.allow_lan_title' => 'Permitir acceso LAN (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => 'Las IP externas o acceso LAN requieren un token personalizado.',
+			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'Las conexiones LAN usan HTTP sin cifrar. Úsalo solo en redes de confianza o mediante VPN (p. ej., Tailscale/SSH).',
 			'cli_api.custom_token_label' => 'Token personalizado (opcional en loopback, obligatorio en LAN)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Mostrar / ocultar token',
@@ -5520,12 +5523,13 @@ extension on TranslationsEs {
 			'cli_api.save_and_restart' => 'Guardar y Reiniciar',
 			'cli_api.invalid_port_warning' => 'Introduce un puerto válido (1024–65535).',
 			'cli_api.token_required_warning' => 'Se requiere un token personalizado para LAN o IP externa.',
+			'cli_api.token_min_length_warning' => 'Para el acceso LAN o a una IP externa, el token personalizado debe tener al menos {min} caracteres.',
 			'cli_api.config_saved_success' => 'Configuración del servidor ({host}:{port}) guardada.',
 			'recovery_title' => 'Error crítico al iniciar',
-			'recovery_subtitle' => 'La aplicación no pudo iniciarse debido a un error de base de datos o actualización. Puedes buscar una actualización urgente o volver a una versión anterior.',
-			'recovery_no_update_found' => 'No se encontró ninguna actualización más reciente. Usa Degradar para volver a una versión anterior.',
 			_ => null,
 		} ?? switch (path) {
+			'recovery_subtitle' => 'La aplicación no pudo iniciarse debido a un error de base de datos o actualización. Puedes buscar una actualización urgente o volver a una versión anterior.',
+			'recovery_no_update_found' => 'No se encontró ninguna actualización más reciente. Usa Degradar para volver a una versión anterior.',
 			'recovery_check_failed' => 'Error al comprobar actualizaciones. Revisa tu conexión a Internet.',
 			'recovery_error_details' => 'Detalles técnicos del error',
 			'recovery_copy_error' => 'Copiar error',

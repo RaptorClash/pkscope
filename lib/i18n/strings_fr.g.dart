@@ -2936,6 +2936,7 @@ class _Translations$cli_api$fr extends Translations$cli_api$de {
 	@override String get port_label => 'Port (WS & REST)';
 	@override String get allow_lan_title => 'Autoriser l\'accès LAN (0.0.0.0)';
 	@override String get allow_lan_subtitle => 'Un jeton personnalisé est requis pour les IP externes ou le LAN.';
+	@override String get lan_http_badge => 'LAN (HTTP)';
 	@override String get lan_http_warning => 'Les connexions LAN utilisent HTTP non chiffré. À utiliser uniquement sur un réseau de confiance ou via un VPN (ex. Tailscale/SSH).';
 	@override String get custom_token_label => 'Jeton personnalisé (optionnel en loopback, requis en LAN)';
 	@override String get toggle_token_visibility_tooltip => 'Afficher / masquer le jeton';
@@ -2945,6 +2946,7 @@ class _Translations$cli_api$fr extends Translations$cli_api$de {
 	@override String get save_and_restart => 'Enregistrer & Redémarrer';
 	@override String get invalid_port_warning => 'Veuillez saisir un port valide (1024–65535).';
 	@override String get token_required_warning => 'Un jeton personnalisé est requis pour le LAN ou une IP externe.';
+	@override String get token_min_length_warning => 'Pour le LAN ou une IP externe, le jeton personnalisé doit comporter au moins {min} caractères.';
 	@override String get config_saved_success => 'Configuration serveur ({host}:{port}) enregistrée.';
 }
 
@@ -5511,6 +5513,7 @@ extension on TranslationsFr {
 			'cli_api.port_label' => 'Port (WS & REST)',
 			'cli_api.allow_lan_title' => 'Autoriser l\'accès LAN (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => 'Un jeton personnalisé est requis pour les IP externes ou le LAN.',
+			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'Les connexions LAN utilisent HTTP non chiffré. À utiliser uniquement sur un réseau de confiance ou via un VPN (ex. Tailscale/SSH).',
 			'cli_api.custom_token_label' => 'Jeton personnalisé (optionnel en loopback, requis en LAN)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Afficher / masquer le jeton',
@@ -5520,12 +5523,13 @@ extension on TranslationsFr {
 			'cli_api.save_and_restart' => 'Enregistrer & Redémarrer',
 			'cli_api.invalid_port_warning' => 'Veuillez saisir un port valide (1024–65535).',
 			'cli_api.token_required_warning' => 'Un jeton personnalisé est requis pour le LAN ou une IP externe.',
+			'cli_api.token_min_length_warning' => 'Pour le LAN ou une IP externe, le jeton personnalisé doit comporter au moins {min} caractères.',
 			'cli_api.config_saved_success' => 'Configuration serveur ({host}:{port}) enregistrée.',
 			'recovery_title' => 'Erreur critique au démarrage',
-			'recovery_subtitle' => 'L\'application n\'a pas pu démarrer en raison d\'une erreur de base de données ou de mise à jour. Vous pouvez rechercher un correctif ou revenir à une version précédente.',
-			'recovery_no_update_found' => 'Aucune mise à jour plus récente trouvée. Utilisez la rétrogradation pour revenir à une version précédente.',
 			_ => null,
 		} ?? switch (path) {
+			'recovery_subtitle' => 'L\'application n\'a pas pu démarrer en raison d\'une erreur de base de données ou de mise à jour. Vous pouvez rechercher un correctif ou revenir à une version précédente.',
+			'recovery_no_update_found' => 'Aucune mise à jour plus récente trouvée. Utilisez la rétrogradation pour revenir à une version précédente.',
 			'recovery_check_failed' => 'Échec de la vérification des mises à jour. Veuillez vérifier votre connexion Internet.',
 			'recovery_error_details' => 'Détails techniques de l\'erreur',
 			'recovery_copy_error' => 'Copier l\'erreur',

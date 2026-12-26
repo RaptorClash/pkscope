@@ -2553,6 +2553,7 @@
     "port_label": "端口 (WS 与 REST)",
     "allow_lan_title": "允许局域网访问 (0.0.0.0)",
     "allow_lan_subtitle": "外部 IP 或局域网访问必须设置自定义认证令牌。",
+    "lan_http_badge": "局域网 (HTTP)",
     "lan_http_warning": "局域网连接使用未加密的 HTTP。请仅在受信任的网络或通过 VPN（如 Tailscale/SSH）使用。",
     "custom_token_label": "自定义令牌 (回环地址可选，局域网/自定义 IP 必填)",
     "toggle_token_visibility_tooltip": "显示 / 隐藏令牌",
@@ -2562,6 +2563,7 @@
     "save_and_restart": "保存并重启",
     "invalid_port_warning": "请输入有效端口 (1024–65535)。",
     "token_required_warning": "局域网或非回环 IP 访问必须设置自定义令牌。",
+    "token_min_length_warning": "局域网或非回环 IP 访问时，自定义令牌长度必须至少为 {min} 个字符。",
     "config_saved_success": "服务器配置 ({host}:{port}) 已保存。"
   },
   "recovery_title": "启动时发生严重错误",

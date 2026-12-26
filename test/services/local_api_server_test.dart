@@ -610,21 +610,21 @@ void main() {
       backend: backend,
       databaseDirectory: tempDir.path,
       allowLan: true,
-      customToken: 'lan-secret-token-123456',
+      customToken: 'lan-secret-token-12345678',
       port: 0,
     );
     await lanServer.start();
     addTearDown(lanServer.stop);
 
     final reqLanIp = await client.get('127.0.0.1', lanServer.port, '/api/status');
-    reqLanIp.headers.set('Authorization', 'Bearer lan-secret-token-123456');
+    reqLanIp.headers.set('Authorization', 'Bearer lan-secret-token-12345678');
     reqLanIp.headers.set('Host', '192.168.1.42:${lanServer.port}');
     final resLanIp = await reqLanIp.close();
     expect(resLanIp.statusCode, 200);
     await resLanIp.drain<void>();
 
     final reqLanEvil = await client.get('127.0.0.1', lanServer.port, '/api/status');
-    reqLanEvil.headers.set('Authorization', 'Bearer lan-secret-token-123456');
+    reqLanEvil.headers.set('Authorization', 'Bearer lan-secret-token-12345678');
     reqLanEvil.headers.set('Host', 'attacker.invalid:${lanServer.port}');
     final resLanEvil = await reqLanEvil.close();
     expect(resLanEvil.statusCode, 403);
@@ -1113,6 +1113,248 @@ void main() {
     final evNone = DesktopTrackerService.instance.activeFocusEventsNotifier.value.single;
     expect(evNone.instanceIndex, isNull);
     expect(evNone.rawText, 'lua_tracker:single');
+  });
+
+  test('enforces minimum 24-character custom token for LAN / non-loopback bindings', () async {
+    expect(LocalApiServer.minLanTokenLength, 24);
+    expect(LocalApiServer.isLanTokenValid('a' * 23), isFalse);
+    expect(LocalApiServer.isLanTokenValid('a' * 24), isTrue);
+    expect(LocalApiServer.isLanTokenValid('   ${'a' * 23}   '), isFalse);
+
+    // 23-char token rejected for allowLan: true
+    final shortLan = LocalApiServer(
+      backend: backend,
+      databaseDirectory: tempDir.path,
+      allowLan: true,
+      customToken: 'a' * 23,
+      port: 0,
+    );
+    await expectLater(shortLan.start(), throwsA(isA<ArgumentError>()));
+
+    // 23-char token rejected for non-loopback bindHost
+    final shortCustomHost = LocalApiServer(
+      backend: backend,
+      databaseDirectory: tempDir.path,
+      bindHost: '192.168.1.50',
+      customToken: 'a' * 23,
+      port: 0,
+    );
+    await expectLater(shortCustomHost.start(), throwsA(isA<ArgumentError>()));
+
+    // 24-char token accepted for allowLan: true
+    final validLan = LocalApiServer(
+      backend: backend,
+      databaseDirectory: tempDir.path,
+      allowLan: true,
+      customToken: 'a' * 24,
+      port: 0,
+    );
+    await validLan.start();
+    await validLan.stop();
+
+    // Short custom token still allowed on loopback
+    final loopbackShort = LocalApiServer(
+      backend: backend,
+      databaseDirectory: tempDir.path,
+      bindHost: '127.0.0.1',
+      customToken: 'short',
+      port: 0,
+    );
+    await loopbackShort.start();
+    await loopbackShort.stop();
+
+    // LocalApiLifecycle rejects < 24 chars on setNetworkConfig
+    final lifecycleDir = await Directory.systemTemp.createTemp('pkscope_lan_min_tok_');
+    addTearDown(() async {
+      await LocalApiLifecycle.instance.stop();
+      LocalApiLifecycle.instance.resetForTesting();
+      await lifecycleDir.delete(recursive: true);
+    });
+    await expectLater(
+      LocalApiLifecycle.instance.setNetworkConfig(
+        host: '0.0.0.0',
+        port: 59124,
+        allowLan: true,
+        customToken: 'a' * 23,
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+
+    // LocalApiLifecycle keeps server stopped and populates lastError for legacy short LAN token
+    final store = ServerSessionStore(databaseDirectory: lifecycleDir.path);
+    await store.writeCustomToken('too_short_token');
+    SharedPreferences.setMockInitialValues({
+      'localApiEnabled': true,
+      'localApiHost': '0.0.0.0',
+      'localApiPort': 0,
+      'localApiAllowLan': true,
+    });
+    final dex = _TestDexProvider([]);
+    final hunt = _TestShinyHuntProvider();
+    final settings = _TestSettingsProvider();
+    await LocalApiLifecycle.instance.attachAndSync(
+      dexProvider: dex,
+      shinyHuntProvider: hunt,
+      settingsProvider: settings,
+      forceInTests: true,
+      overrideDatabaseDirectory: lifecycleDir.path,
+    );
+    expect(LocalApiLifecycle.instance.isRunning, isFalse);
+    expect(LocalApiLifecycle.instance.lastError, isNotNull);
+    expect(LocalApiLifecycle.instance.lastError, contains('24'));
+  });
+
+  test('applies per-IP 401 rate-limiting with exponential backoff and reset on valid auth', () async {
+    var now = DateTime.utc(2026, 12, 25, 12, 0, 0);
+    final authServer = LocalApiServer(
+      backend: backend,
+      databaseDirectory: tempDir.path,
+      port: 0,
+      maxAuthFailuresPerWindow: 5,
+      authFailureWindow: const Duration(seconds: 60),
+      initialAuthLockout: const Duration(seconds: 15),
+      maxAuthLockout: const Duration(seconds: 45),
+      clock: () => now,
+    );
+    await authServer.start();
+    addTearDown(authServer.stop);
+
+    final statusUri = Uri.parse('http://127.0.0.1:${authServer.port}/api/status');
+
+    // First 5 failures return 401
+    for (var i = 0; i < 5; i++) {
+      final res = await http.get(
+        statusUri,
+        headers: {'Authorization': 'Bearer wrong-$i'},
+      );
+      expect(res.statusCode, 401);
+    }
+
+    // 6th request during lockout returns 429 with Retry-After: 15, even with valid token
+    final lockedRes = await http.get(
+      statusUri,
+      headers: {'Authorization': 'Bearer ${authServer.activeToken}'},
+    );
+    expect(lockedRes.statusCode, 429);
+    expect(lockedRes.headers['retry-after'], '15');
+
+    // Advance 15s -> lockout expires; 5 more failures trigger 30s lockout
+    now = now.add(const Duration(seconds: 15));
+    for (var i = 0; i < 5; i++) {
+      final res = await http.get(
+        statusUri,
+        headers: {'Authorization': 'Bearer wrong-again-$i'},
+      );
+      expect(res.statusCode, 401);
+    }
+    final lockedRes2 = await http.get(
+      statusUri,
+      headers: {'Authorization': 'Bearer ${authServer.activeToken}'},
+    );
+    expect(lockedRes2.statusCode, 429);
+    expect(lockedRes2.headers['retry-after'], '30');
+
+    // Advance 30s -> 5 more failures hit maxAuthLockout cap (45s, not 60s)
+    now = now.add(const Duration(seconds: 30));
+    for (var i = 0; i < 5; i++) {
+      final res = await http.get(
+        statusUri,
+        headers: {'Authorization': 'Bearer wrong-cap-$i'},
+      );
+      expect(res.statusCode, 401);
+    }
+    final lockedResCap = await http.get(
+      statusUri,
+      headers: {'Authorization': 'Bearer wrong-cap-check'},
+    );
+    expect(lockedResCap.statusCode, 429);
+    expect(lockedResCap.headers['retry-after'], '45');
+
+    // Advance 45s -> valid auth succeeds and resets failure count & strikes
+    now = now.add(const Duration(seconds: 45));
+    final okRes = await http.get(
+      statusUri,
+      headers: {'Authorization': 'Bearer ${authServer.activeToken}'},
+    );
+    expect(okRes.statusCode, 200);
+
+    // Next 5 failures via /ws upgrade also trigger initial 15s lockout (reset verified)
+    Future<({int statusCode, String? retryAfter})> attemptWsUpgrade(String token) async {
+      final client = HttpClient();
+      try {
+        final req = await client.get('127.0.0.1', authServer.port, '/ws');
+        req.persistentConnection = false;
+        req.headers.set('Authorization', 'Bearer $token');
+        req.headers.set('Connection', 'Upgrade');
+        req.headers.set('Upgrade', 'websocket');
+        req.headers.set('Sec-WebSocket-Version', '13');
+        req.headers.set('Sec-WebSocket-Key', 'dGhlIHNhbXBsZSBub25jZQ==');
+        final res = await req.close();
+        final retryAfter = res.headers.value('retry-after');
+        await res.drain<void>();
+        return (statusCode: res.statusCode, retryAfter: retryAfter);
+      } finally {
+        client.close(force: true);
+      }
+    }
+
+    for (var i = 0; i < 5; i++) {
+      final res = await attemptWsUpgrade('bad-ws-$i');
+      expect(res.statusCode, 401);
+    }
+    final lockedWsRes = await attemptWsUpgrade(authServer.activeToken);
+    expect(lockedWsRes.statusCode, 429);
+    expect(lockedWsRes.retryAfter, '15');
+  });
+
+  test('caps concurrent WebSocket clients with HTTP 503 and reuses freed slots', () async {
+    expect(LocalApiServer.defaultMaxWebSocketClients, 32);
+    final wsServer = LocalApiServer(
+      backend: backend,
+      databaseDirectory: tempDir.path,
+      port: 0,
+      maxWebSocketClients: 2,
+    );
+    await wsServer.start();
+    addTearDown(wsServer.stop);
+
+    final wsUrl = 'ws://127.0.0.1:${wsServer.port}/ws';
+    final headers = {'Authorization': 'Bearer ${wsServer.activeToken}'};
+
+    final ws1 = await WebSocket.connect(wsUrl, headers: headers);
+    addTearDown(() async => ws1.close());
+    final ws2 = await WebSocket.connect(wsUrl, headers: headers);
+    addTearDown(() async => ws2.close());
+    for (var i = 0; i < 20 && wsServer.connectedClientCount < 2; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(wsServer.connectedClientCount, 2);
+
+    // 3rd WebSocket upgrade must be rejected with HTTP 503 JSON error
+    final client = HttpClient();
+    addTearDown(client.close);
+    final req3 = await client.get('127.0.0.1', wsServer.port, '/ws');
+    req3.headers.set('Authorization', 'Bearer ${wsServer.activeToken}');
+    req3.headers.set('Connection', 'Upgrade');
+    req3.headers.set('Upgrade', 'websocket');
+    req3.headers.set('Sec-WebSocket-Version', '13');
+    req3.headers.set('Sec-WebSocket-Key', 'dGhlIHNhbXBsZSBub25jZQ==');
+    final res3 = await req3.close();
+    expect(res3.statusCode, HttpStatus.serviceUnavailable);
+    final body3 = jsonDecode(await utf8.decoder.bind(res3).join()) as Map<String, dynamic>;
+    expect(body3['error'], contains('WebSocket'));
+
+    // Closing one existing socket frees a slot for a new client
+    await ws1.close();
+    for (var i = 0; i < 20 && wsServer.connectedClientCount > 1; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    final ws3 = await WebSocket.connect(wsUrl, headers: headers);
+    addTearDown(() async => ws3.close());
+    for (var i = 0; i < 20 && wsServer.connectedClientCount < 2; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(wsServer.connectedClientCount, 2);
   });
 }
 

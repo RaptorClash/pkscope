@@ -2936,6 +2936,7 @@ class Translations$cli_api$zh_Hans extends Translations$cli_api$de {
 	@override String get port_label => '端口 (WS 与 REST)';
 	@override String get allow_lan_title => '允许局域网访问 (0.0.0.0)';
 	@override String get allow_lan_subtitle => '外部 IP 或局域网访问必须设置自定义认证令牌。';
+	@override String get lan_http_badge => '局域网 (HTTP)';
 	@override String get lan_http_warning => '局域网连接使用未加密的 HTTP。请仅在受信任的网络或通过 VPN（如 Tailscale/SSH）使用。';
 	@override String get custom_token_label => '自定义令牌 (回环地址可选，局域网/自定义 IP 必填)';
 	@override String get toggle_token_visibility_tooltip => '显示 / 隐藏令牌';
@@ -2945,6 +2946,7 @@ class Translations$cli_api$zh_Hans extends Translations$cli_api$de {
 	@override String get save_and_restart => '保存并重启';
 	@override String get invalid_port_warning => '请输入有效端口 (1024–65535)。';
 	@override String get token_required_warning => '局域网或非回环 IP 访问必须设置自定义令牌。';
+	@override String get token_min_length_warning => '局域网或非回环 IP 访问时，自定义令牌长度必须至少为 {min} 个字符。';
 	@override String get config_saved_success => '服务器配置 ({host}:{port}) 已保存。';
 }
 
@@ -5511,6 +5513,7 @@ extension on TranslationsZhHans {
 			'cli_api.port_label' => '端口 (WS 与 REST)',
 			'cli_api.allow_lan_title' => '允许局域网访问 (0.0.0.0)',
 			'cli_api.allow_lan_subtitle' => '外部 IP 或局域网访问必须设置自定义认证令牌。',
+			'cli_api.lan_http_badge' => '局域网 (HTTP)',
 			'cli_api.lan_http_warning' => '局域网连接使用未加密的 HTTP。请仅在受信任的网络或通过 VPN（如 Tailscale/SSH）使用。',
 			'cli_api.custom_token_label' => '自定义令牌 (回环地址可选，局域网/自定义 IP 必填)',
 			'cli_api.toggle_token_visibility_tooltip' => '显示 / 隐藏令牌',
@@ -5520,12 +5523,13 @@ extension on TranslationsZhHans {
 			'cli_api.save_and_restart' => '保存并重启',
 			'cli_api.invalid_port_warning' => '请输入有效端口 (1024–65535)。',
 			'cli_api.token_required_warning' => '局域网或非回环 IP 访问必须设置自定义令牌。',
+			'cli_api.token_min_length_warning' => '局域网或非回环 IP 访问时，自定义令牌长度必须至少为 {min} 个字符。',
 			'cli_api.config_saved_success' => '服务器配置 ({host}:{port}) 已保存。',
 			'recovery_title' => '启动时发生严重错误',
-			'recovery_subtitle' => '由于数据库或更新错误，应用无法启动。您可以检查热修复更新或降级到之前的版本。',
-			'recovery_no_update_found' => '未找到更新版本。请改用降级功能返回旧版本。',
 			_ => null,
 		} ?? switch (path) {
+			'recovery_subtitle' => '由于数据库或更新错误，应用无法启动。您可以检查热修复更新或降级到之前的版本。',
+			'recovery_no_update_found' => '未找到更新版本。请改用降级功能返回旧版本。',
 			'recovery_check_failed' => '检查更新失败，请检查您的网络连接。',
 			'recovery_error_details' => '技术错误详情',
 			'recovery_copy_error' => '复制错误',
