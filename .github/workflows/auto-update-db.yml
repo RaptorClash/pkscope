@@ -89,14 +89,15 @@ jobs:
           python update_data.py --remote-submodules $STRICT_ARG
 
       - name: Run Offline Data Pipeline
+        shell: bash
         run: |
-          python tool/data_pipeline/run_pipeline.py --skip-download
+          EVENTS_ARGS="--events-updates-out dist_db/events_updates.json"
           if git clone --depth 1 https://github.com/projectpokemon/EventsGallery.git /tmp/EventsGallery; then
-            python tool/data_pipeline/build_events.py --events-gallery /tmp/EventsGallery --db assets/db/pokedex.sqlite --updates-out dist_db/events_updates.json
+            EVENTS_ARGS="--events-gallery /tmp/EventsGallery $EVENTS_ARGS"
           else
             echo "::warning::EventsGallery clone failed; continuing with cached/curated event overrides."
-            python tool/data_pipeline/build_events.py --db assets/db/pokedex.sqlite --updates-out dist_db/events_updates.json
           fi
+          python tool/data_pipeline/run_pipeline.py --skip-download $EVENTS_ARGS
 
       - name: Validate & Package Pokédex Database
         id: validate_db

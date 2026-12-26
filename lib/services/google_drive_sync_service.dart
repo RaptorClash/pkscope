@@ -979,7 +979,13 @@ class GoogleDriveSyncService {
         deferredVideos++;
         continue;
       }
-      final file = await storageService.resolveLocalFileAsync(ref.relativePath);
+      final File file;
+      try {
+        file = await storageService.resolveLocalFileAsync(ref.relativePath);
+      } on ArgumentError {
+        missing++;
+        continue;
+      }
       if (!file.existsSync()) {
         missing++;
         continue;

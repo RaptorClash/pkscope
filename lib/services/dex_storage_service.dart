@@ -941,11 +941,12 @@ class DexStorageService {
     int restored = 0;
     for (final entry in stagedProofs.entries) {
       final expected = expectedHashes[entry.key];
-      if (expected != null) {
-        final actual = sha256.convert(entry.value).toString().toLowerCase();
-        if (actual != expected) {
-          continue; // Skip corrupted media payload
-        }
+      if (expected == null) {
+        continue; // Skip unreferenced proof files not declared in backup.json
+      }
+      final actual = sha256.convert(entry.value).toString().toLowerCase();
+      if (actual != expected) {
+        continue; // Skip corrupted media payload
       }
       final dest = File(p.joinAll([targetDatabaseDirectory, ...entry.key.split('/')]));
       final rootAbs = p.normalize(p.absolute(targetDatabaseDirectory));

@@ -122,4 +122,33 @@ void main() {
     expect(visitedTokens, [null, 'page2']);
     expect(result, {hash1, hash2, hash3.toLowerCase()});
   });
+
+  test('syncProofMediaDeltaWithAdapters skips unsafe relativePath without aborting remaining uploads', () async {
+    final validSrc = File(p.join(tempDir.path, 'valid.jpg'))..writeAsBytesSync([1, 2, 3]);
+    final validRef = await storage.saveProofFile(instanceId: 'i_ok', sourceFilePath: validSrc.path);
+    final corruptRef = EventProofMediaRef(
+      id: 'm_bad',
+      fileName: 'escape.jpg',
+      mimeType: 'image/jpeg',
+      sha256: 'b' * 64,
+      sizeBytes: 3,
+      relativePath: '../escape.jpg',
+    );
+
+    final uploaded = <String>[];
+    final result = await GoogleDriveSyncService.syncProofMediaDeltaWithAdapters(
+      localRefs: [corruptRef, validRef],
+      storageService: storage,
+      wifiOnlyVideos: true,
+      connectivityCheck: () async => [ConnectivityResult.wifi],
+      listRemoteHashes: () async => <String>{},
+      uploadFile: (ref, file) async {
+        uploaded.add(ref.sha256);
+      },
+    );
+
+    expect(result.uploadedCount, 1);
+    expect(result.missingLocalCount, 1);
+    expect(uploaded, [validRef.sha256]);
+  });
 }

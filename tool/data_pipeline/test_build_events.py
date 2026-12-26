@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_events  # noqa: E402
+import run_pipeline  # noqa: E402
 
 
 class BuildEventsTests(unittest.TestCase):
@@ -350,6 +351,28 @@ class BuildEventsTests(unittest.TestCase):
         self.assertEqual(len(deduped), 1)
         self.assertEqual(deduped[0]["game_versions"], "X/Y/OR/AS")
         self.assertEqual(deduped[0]["region_code"], "EU/NA")
+
+    def test_run_pipeline_forwards_event_args_before_optimize(self):
+        steps = run_pipeline.build_pipeline_steps(
+            skip_download=True,
+            events_gallery="/tmp/EventsGallery",
+            events_updates_out="dist_db/events_updates.json",
+        )
+        names = [Path(script_path).name for _, script_path, _ in steps]
+        self.assertIn("build_events.py", names)
+        self.assertIn("optimize_databases.py", names)
+        ev_idx = names.index("build_events.py")
+        opt_idx = names.index("optimize_databases.py")
+        self.assertLess(ev_idx, opt_idx)
+        self.assertEqual(
+            steps[ev_idx][2],
+            [
+                "--events-gallery",
+                "/tmp/EventsGallery",
+                "--updates-out",
+                "dist_db/events_updates.json",
+            ],
+        )
 
 
 if __name__ == "__main__":

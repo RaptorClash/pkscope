@@ -59,25 +59,26 @@ def run_step(step_num: int, total_steps: int, title: str, script_path: Path, arg
         return False
 
 
-def main():
-    """Main entrypoint for running the end-to-end PKScope data pipeline."""
-    parser = argparse.ArgumentParser(
-        description="PKScope - Führt die gesamte Offline-Datenbank-Pipeline mit einem einzigen Befehl aus."
-    )
-    parser.add_argument(
-        "--skip-download",
-        action="store_true",
-        help="Überspringt das Herunterladen von Webseiten und Git-Submodul-Updates (update_data.py).",
-    )
-    args = parser.parse_args()
-
-    steps = []
-    if not args.skip_download:
+def build_pipeline_steps(
+    *,
+    skip_download: bool = False,
+    events_gallery: str | None = None,
+    events_updates_out: str | None = None,
+) -> list[tuple[str, Path, list[str]]]:
+    """Builds the ordered list of data pipeline steps."""
+    steps: list[tuple[str, Path, list[str]]] = []
+    if not skip_download:
         steps.append((
             "Externe Rohdaten & Git-Submodule aktualisieren",
             REPO_ROOT / "update_data.py",
             [],
         ))
+
+    event_args: list[str] = []
+    if events_gallery:
+        event_args.extend(["--events-gallery", events_gallery])
+    if events_updates_out:
+        event_args.extend(["--updates-out", events_updates_out])
 
     steps.extend([
         (
@@ -108,7 +109,7 @@ def main():
         (
             "Event-Verteilungen (event_distributions) bauen",
             BASE_DIR / "build_events.py",
-            [],
+            event_args,
         ),
         (
             "Covering-Indizes erstellen, optimieren & VACUUM",
@@ -116,6 +117,36 @@ def main():
             [],
         ),
     ])
+    return steps
+
+
+def main():
+    """Main entrypoint for running the end-to-end PKScope data pipeline."""
+    parser = argparse.ArgumentParser(
+        description="PKScope - Führt die gesamte Offline-Datenbank-Pipeline mit einem einzigen Befehl aus."
+    )
+    parser.add_argument(
+        "--skip-download",
+        action="store_true",
+        help="Überspringt das Herunterladen von Webseiten und Git-Submodul-Updates (update_data.py).",
+    )
+    parser.add_argument(
+        "--events-gallery",
+        default=None,
+        help="Optionaler Pfad zu einem geklonten projectpokemon/EventsGallery Repository für build_events.py.",
+    )
+    parser.add_argument(
+        "--events-updates-out",
+        default=None,
+        help="Optionaler Ausgabepfad für das OTA-Overlay (events_updates.json) aus build_events.py.",
+    )
+    args = parser.parse_args()
+
+    steps = build_pipeline_steps(
+        skip_download=args.skip_download,
+        events_gallery=args.events_gallery,
+        events_updates_out=args.events_updates_out,
+    )
 
     total_steps = len(steps)
     overall_start = time.time()
