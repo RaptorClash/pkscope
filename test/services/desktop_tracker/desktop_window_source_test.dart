@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1497,7 +1498,73 @@ void main() {
       expect(combined, contains('Panzaeron'));
       expect(combined, contains('Tangela'));
     });
+
+    test('Issue #110: setters and in-flight scans after dispose do not throw or mutate disposed ValueNotifiers', () async {
+      final captureStarted = Completer<void>();
+      final releaseCapture = Completer<CapturedFrame?>();
+      final gatedCapture = _CompleterCaptureDriver(
+        onStart: () {
+          if (!captureStarted.isCompleted) captureStarted.complete();
+        },
+        future: releaseCapture.future,
+      );
+      final src = DesktopWindowSource(
+        captureDriver: gatedCapture,
+        ocrDriver: _CountingOcrDriver(const ['Pikachu Lv.10']),
+        pollInterval: const Duration(milliseconds: 50),
+      );
+
+      src.setSelectedWindow(
+        const DesktopWindowInfo(id: 42, hwnd: 1001, title: 'mGBA', width: 800, height: 600),
+      );
+      src.setScreenRegion(
+        ScreenRegion(x: 10, y: 20, width: 200, height: 100, isAbsoluteScreen: true),
+      );
+      src.setLiveFocusScreenRegion(
+        ScreenRegion(x: 10, y: 150, width: 200, height: 80, isAbsoluteScreen: true),
+      );
+
+      final scanFuture = src.triggerSingleScan();
+      await captureStarted.future;
+
+      await src.dispose();
+
+      // Release in-flight capture after dispose
+      releaseCapture.complete(
+        CapturedFrame(
+          width: 40,
+          height: 20,
+          bytes: List<int>.filled(40 * 20 * 4, 128),
+          pixelFormat: 'bgra8888',
+        ),
+      );
+      await expectLater(scanFuture, completes);
+
+      // Post-dispose mutations must not throw "ValueNotifier used after being disposed"
+      expect(() => src.setMaskSelfWindow(true), returnsNormally);
+      expect(() => src.setScreenRegion(null), returnsNormally);
+      expect(() => src.setLiveFocusPreset(LiveFocusPreset.disabled), returnsNormally);
+      expect(() => src.setLiveFocusScreenRegion(null), returnsNormally);
+      expect(() => src.setExtraFocusRegions(const []), returnsNormally);
+      expect(() => src.clearScanLogs(), returnsNormally);
+    });
   });
+}
+
+class _CompleterCaptureDriver implements DesktopCaptureDriver {
+  final VoidCallback onStart;
+  final Future<CapturedFrame?> future;
+  _CompleterCaptureDriver({required this.onStart, required this.future});
+
+  @override
+  Future<CapturedFrame?> captureWindow({
+    required DesktopWindowInfo window,
+    Rect? cropRegion,
+    ScreenRegion? screenRegion,
+  }) {
+    onStart();
+    return future;
+  }
 }
 
 class _CountingOnlyCaptureDriver implements DesktopCaptureDriver {

@@ -213,6 +213,8 @@ void main() {
       await tester.pumpAndSettle();
 
       final btn = find.byKey(const Key('btn_start_snipping'));
+      await tester.ensureVisible(btn);
+      await tester.pump();
       await tester.tap(btn);
       await tester.pump();
       await tester.tap(btn);

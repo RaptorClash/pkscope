@@ -12,10 +12,10 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
+#include <deque>
 #include <map>
 #include <memory>
 #include <mutex>
-#include <queue>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -204,6 +204,9 @@ class DesktopTrackerPlugin {
   };
 
   void OcrWorkerLoop();
+  void EnqueueWorkerTaskLocked(WorkerTask task,
+                               std::vector<WorkerTask>* evicted);
+  static void CompleteDroppedTask(WorkerTask& task);
 
   void HandleMethodCall(
       const flutter::MethodCall<flutter::EncodableValue>& call,
@@ -304,9 +307,10 @@ class DesktopTrackerPlugin {
       std::make_shared<std::atomic<bool>>(true);
 
   // Dedicated OCR + Capture background worker thread
+  static constexpr size_t kMaxOcrQueueSize = 16;
   std::mutex ocr_queue_mutex_;
   std::condition_variable ocr_queue_cv_;
-  std::queue<WorkerTask> ocr_queue_;
+  std::deque<WorkerTask> ocr_queue_;
   bool ocr_worker_stopping_ = false;
   HANDLE ocr_stop_event_ = nullptr;
   std::thread ocr_worker_thread_;

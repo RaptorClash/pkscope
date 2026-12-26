@@ -226,10 +226,11 @@ void main() {
       expect(dialogue.height, 240.0); // 30% of 800
     });
 
-    test('getOpenWindowsAsync completes asynchronously without blocking', () async {
+    test('getOpenWindowsAsync returns only primaryScreen without fake emulators when no enumerator is available', () async {
       final windows = await detector.getOpenWindowsAsync();
-      expect(windows, isNotEmpty);
-      expect(windows.any((w) => w.isKnownEmulator), isTrue);
+      expect(windows, hasLength(1));
+      expect(windows.first.isDesktopScreen, isTrue);
+      expect(windows.any((w) => w.isKnownEmulator), isFalse);
     });
 
     test('getOpenWindowsAsync executes tasklist with SESSION ne 0 filter and parses output', () async {
