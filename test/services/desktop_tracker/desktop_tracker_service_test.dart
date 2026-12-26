@@ -701,6 +701,44 @@ void main() {
       expect(s1.hashCode, equals(s2.hashCode));
       expect(s1, isNot(equals(s3)));
     });
+
+    test('setFloatingHudVisible does not overwrite newer HUD state sent while showFloatingHud awaits', () async {
+      final showCompleter = Completer<bool>();
+      final fakeBridge = _DeferredShowBridge(showCompleter.future);
+
+      final coord = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries(const []),
+        settings: ScannerSettings.defaults(),
+      );
+      addTearDown(coord.dispose);
+
+      service.startTracking(coordinator: coord, dexId: 'dex_race');
+      service.configureNativeHudBridge(
+        bridge: fakeBridge,
+        isEventCaughtChecker: (_) => false,
+      );
+
+      final showFuture = service.setFloatingHudVisible(true);
+
+      final event = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 25,
+        matchedName: 'Pikachu',
+        rawText: 'Pikachu',
+        timestamp: DateTime(2026),
+      );
+      service.applyExternalFocus(events: [event]);
+      expect(fakeBridge.updateCalls, hasLength(1));
+      expect(fakeBridge.updateCalls.last.pokemonId, 25);
+
+      showCompleter.complete(true);
+      await showFuture;
+
+      service.applyExternalFocus(events: const []);
+      expect(fakeBridge.updateCalls, hasLength(2));
+      expect(fakeBridge.updateCalls.last.hasEvent, isFalse);
+    });
   });
 }
 
@@ -720,6 +758,18 @@ class _RecordingUpdateBridge extends _FakeBridge {
   Future<bool> updateFloatingHud(NativeHudState state) async {
     updateCalls.add(state);
     return true;
+  }
+}
+
+class _DeferredShowBridge extends _RecordingUpdateBridge {
+  final Future<bool> showResult;
+  _DeferredShowBridge(this.showResult);
+
+  @override
+  Future<bool> showFloatingHud(NativeHudState state) async {
+    showCalls.add(state);
+    hudVisible = true;
+    return showResult;
   }
 }
 

@@ -486,8 +486,8 @@ class DesktopTrackerService {
     if (bridge == null) return;
     if (visible) {
       final state = buildNativeHudState();
-      await bridge.showFloatingHud(state);
       _lastSentHudState = state;
+      await bridge.showFloatingHud(state);
     } else {
       _lastSentHudState = null;
       await bridge.hideFloatingHud();

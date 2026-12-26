@@ -400,5 +400,37 @@ void main() {
       verify(() => mockSyncService.uploadBackup(any())).called(1);
       expect(coordinator.hasPendingChanges, isFalse);
     });
+
+    test('Re-queue: changes arriving during checkForRemoteUpdates still trigger follow-up upload', () async {
+      final downloadCompleter = Completer<Map<String, dynamic>?>();
+      when(() => mockSyncService.getRemoteModifiedTime()).thenAnswer(
+        (_) async => DateTime.now().toUtc().add(const Duration(minutes: 1)),
+      );
+      when(() => mockSyncService.downloadBackup())
+          .thenAnswer((_) => downloadCompleter.future);
+      when(() => mockDb.mergeCloudSyncData(any())).thenAnswer((_) async {});
+
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        debouncerDuration: const Duration(milliseconds: 50),
+      );
+
+      final checkFuture = coordinator.checkForRemoteUpdates();
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(coordinator.isSyncing, isTrue);
+
+      coordinator.triggerAutoUpload();
+      expect(coordinator.hasPendingChanges, isTrue);
+
+      downloadCompleter.complete({'format_version': 2});
+      await checkFuture;
+
+      await Future.delayed(const Duration(milliseconds: 100));
+      verify(() => mockSyncService.uploadBackup(any())).called(1);
+      expect(coordinator.hasPendingChanges, isFalse);
+    });
   });
 }

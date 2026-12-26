@@ -125,6 +125,14 @@ class GoogleDriveSyncCoordinator {
     });
   }
 
+  void _drainPendingRequeue() {
+    final requeueDelay = _pendingRequeueDelay;
+    _pendingRequeueDelay = null;
+    if (requeueDelay != null && syncService.isSignedIn) {
+      triggerAutoUpload(delay: requeueDelay);
+    }
+  }
+
   Future<void> executeSilentUpload() async {
     if (!syncService.isSignedIn) return;
     if (_isSyncing) {
@@ -165,11 +173,7 @@ class GoogleDriveSyncCoordinator {
       }
     } finally {
       _isSyncing = false;
-      final requeueDelay = _pendingRequeueDelay;
-      _pendingRequeueDelay = null;
-      if (requeueDelay != null && syncService.isSignedIn) {
-        triggerAutoUpload(delay: requeueDelay);
-      }
+      _drainPendingRequeue();
     }
   }
 
@@ -194,6 +198,7 @@ class GoogleDriveSyncCoordinator {
         }
       } finally {
         _isSyncing = false;
+        _drainPendingRequeue();
       }
     }
   }
