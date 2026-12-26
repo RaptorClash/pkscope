@@ -1,8 +1,24 @@
 // Offline Smart-Hybrid Tesseract.js OCR wrapper for PKScope Web
-// Bundles DE/EN locally under ./ocr/lang/ and lazily caches extra languages in IndexedDB.
+// - Local bundled languages (`deu`, `eng`) are served from ./ocr/lang/ (100% offline, no external requests).
+// - Additional supported languages (`fra`, `spa`, `ita`, `jpn`, `kor`, `chi_sim`, `chi_tra`, `nld`, `pol`, `por`, `rus`)
+//   are lazily fetched once from https://tessdata.projectnaptha.com/4.0.0_fast and cached in IndexedDB (`keyval-store`).
+//   This origin is explicitly allowlisted in web/index.html's Content-Security-Policy `connect-src`.
+// - Security: ALLOWED_LANGS strictly validates `langCode` before any IndexedDB lookup or worker/URL fetch.
 (function () {
   const LOCAL_LANGS = new Set(['deu', 'eng']);
+  const ALLOWED_LANGS = new Set([
+    'deu', 'eng', 'fra', 'spa', 'ita', 'jpn', 'kor',
+    'chi_sim', 'chi_tra', 'nld', 'pol', 'por', 'rus',
+  ]);
   const REMOTE_TESSDATA_URL = 'https://tessdata.projectnaptha.com/4.0.0_fast';
+
+  function normalizeAndValidateLangCode(langCode) {
+    const normalized = typeof langCode === 'string' ? langCode.trim() : '';
+    if (!ALLOWED_LANGS.has(normalized)) {
+      throw new Error(`Unsupported Web OCR language code: ${normalized || '(empty)'}`);
+    }
+    return normalized;
+  }
 
   let activeWorker = null;
   let activeLang = null;
@@ -30,6 +46,7 @@
   }
 
   async function isLangInIndexedDb(langCode) {
+    if (!ALLOWED_LANGS.has(langCode)) return false;
     if (cachedExtraLangs.has(langCode)) return true;
     try {
       const dbReq = indexedDB.open('keyval-store');
@@ -74,11 +91,12 @@
   }
 
   async function ensureWorker(langCode) {
+    const validatedLang = normalizeAndValidateLangCode(langCode);
     if (!window.Tesseract || typeof window.Tesseract.createWorker !== 'function') {
       throw new Error('Tesseract.js ist noch nicht geladen.');
     }
-    if (activeWorker && activeLang === langCode) {
-      return { worker: activeWorker, cacheSource: LOCAL_LANGS.has(langCode) ? 'localBundled' : 'indexedDbCache' };
+    if (activeWorker && activeLang === validatedLang) {
+      return { worker: activeWorker, cacheSource: LOCAL_LANGS.has(validatedLang) ? 'localBundled' : 'indexedDbCache' };
     }
     if (activeWorker) {
       try {
@@ -89,19 +107,19 @@
     }
 
     const base = getBaseHrefPath();
-    const isLocal = LOCAL_LANGS.has(langCode);
-    const alreadyCached = isLocal ? true : await isLangInIndexedDb(langCode);
+    const isLocal = LOCAL_LANGS.has(validatedLang);
+    const alreadyCached = isLocal ? true : await isLangInIndexedDb(validatedLang);
     const langPath = isLocal ? `${base}ocr/lang` : REMOTE_TESSDATA_URL;
 
-    activeWorker = await window.Tesseract.createWorker(langCode, 1, {
+    activeWorker = await window.Tesseract.createWorker(validatedLang, 1, {
       workerPath: `${base}ocr/worker.min.js`,
       corePath: `${base}ocr/`,
       langPath,
       cacheMethod: 'write',
       logger: () => {},
     });
-    activeLang = langCode;
-    if (!isLocal) cachedExtraLangs.add(langCode);
+    activeLang = validatedLang;
+    if (!isLocal) cachedExtraLangs.add(validatedLang);
 
     return {
       worker: activeWorker,

@@ -636,6 +636,39 @@ void main() {
       expect(cDualCsv, 0);
       expect(outDualCsv, contains('dex_dual_csv,"DualCsvDex",kanto,1,0'));
 
+      // CSV export neutralizes leading spreadsheet formula-injection triggers
+      final injTitles = <String, String>{
+        'dex_inj_eq': "=CMD|' /C calc'!A0",
+        'dex_inj_plus': '+1+1',
+        'dex_inj_minus': '-2+3',
+        'dex_inj_at': '@SUM(1+1)',
+        'dex_inj_tab': '\t=1+1',
+        'dex_inj_cr': '\r=1+1',
+      };
+      final injDb = CoreDatabaseService(databaseDirectory: tempDir.path);
+      for (final entry in injTitles.entries) {
+        await injDb.userDexDao.saveUserDex(
+          UserDex(
+            id: entry.key,
+            title: entry.value,
+            region: 'kanto',
+            includeGenders: false,
+            includeRegional: false,
+            includeMega: false,
+            includeGMax: false,
+            includeOther: false,
+            isShinyDex: false,
+          ),
+        );
+      }
+      await injDb.close();
+
+      final (cInjCsv, outInjCsv, _) = await runCli(['export', '--format', 'csv']);
+      expect(cInjCsv, 0);
+      for (final entry in injTitles.entries) {
+        expect(outInjCsv, contains('${entry.key},"\'${entry.value}",kanto,0,0'));
+      }
+
       // XLSX export to file (human & --json) and safety error without --out
       final xlsxPath = p.join(tempDir.path, 'backup.xlsx');
       final (cXlsx, outXlsx, _) = await runCli(['export', '--format', 'xlsx', '--out', xlsxPath]);
