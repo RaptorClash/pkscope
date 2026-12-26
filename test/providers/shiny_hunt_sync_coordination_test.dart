@@ -686,5 +686,63 @@ void main() {
       huntProvider.dispose();
       dexProvider.dispose();
     });
+
+    test('deleteDex flushes pending shiny hunt counter writes before clearing targetDexId', () async {
+      final dexProvider = DexProvider(databaseService: DatabaseService.instance);
+      await dexProvider.initialized;
+      final huntProvider = ShinyHuntProvider(
+        databaseService: DatabaseService.instance,
+        enableTimer: true,
+        dexProvider: dexProvider,
+      );
+      await huntProvider.initialized;
+
+      final dex = dexProvider.createDex(
+        'Race Dex',
+        'kanto',
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        'root',
+      );
+      final dexId = dex.id;
+      await Future.delayed(const Duration(milliseconds: 50));
+
+      final now = DateTime.now();
+      await huntProvider.createHunt(
+        ShinyHunt(
+          id: 'hunt_race_1',
+          title: 'Race Hunt',
+          pokemonId: 25,
+          pokemonName: 'Pikachu',
+          targetDexId: dexId,
+          game: 'Yellow',
+          generation: 1,
+          method: 'soft_reset',
+          baseOdds: 8192,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+
+      // Leave counter increment dirty inside the 250ms debounce window
+      huntProvider.increment('hunt_race_1');
+      expect(huntProvider.getHuntById('hunt_race_1')?.currentEncounters, equals(1));
+
+      await dexProvider.deleteDex(dexId);
+
+      expect(huntProvider.getHuntById('hunt_race_1')?.currentEncounters, equals(1));
+      expect(huntProvider.getHuntById('hunt_race_1')?.targetDexId, isNull);
+
+      final huntRows = await db!.query('shiny_hunts', where: 'id = ?', whereArgs: ['hunt_race_1']);
+      expect(huntRows.first['current_encounters'], equals(1));
+      expect(huntRows.first['target_dex_id'], isNull);
+
+      huntProvider.dispose();
+      dexProvider.dispose();
+    });
   });
 }

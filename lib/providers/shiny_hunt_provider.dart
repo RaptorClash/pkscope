@@ -69,6 +69,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     dexProvider.registerCloudDataMergedHook(loadHunts);
     dexProvider.registerBeforeFullRestoreHook(discardPendingWrites);
     dexProvider.registerAfterFullRestoreHook(_reloadHuntsAfterFullRestore);
+    dexProvider.registerBeforeDexDeletedHook(flushPendingWrites);
     dexProvider.registerAfterDexDeletedHook(loadHunts);
   }
 
@@ -79,6 +80,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     _attachedDexProvider?.unregisterCloudDataMergedHook(loadHunts);
     _attachedDexProvider?.unregisterBeforeFullRestoreHook(discardPendingWrites);
     _attachedDexProvider?.unregisterAfterFullRestoreHook(_reloadHuntsAfterFullRestore);
+    _attachedDexProvider?.unregisterBeforeDexDeletedHook(flushPendingWrites);
     _attachedDexProvider?.unregisterAfterDexDeletedHook(loadHunts);
     _attachedDexProvider = null;
   }

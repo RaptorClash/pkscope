@@ -154,6 +154,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   final List<Future<void> Function()> _beforeFullRestoreHooks = [];
   final List<Future<void> Function()> _afterFullRestoreHooks = [];
+  final List<Future<void> Function()> _beforeDexDeletedHooks = [];
   final List<Future<void> Function()> _afterDexDeletedHooks = [];
 
   /// Registers an asynchronous callback executed immediately before clearing user data for a full restore.
@@ -180,6 +181,18 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     _afterFullRestoreHooks.remove(hook);
   }
 
+  /// Registers an asynchronous callback executed immediately before a Dex (or recursive folder) is deleted.
+  void registerBeforeDexDeletedHook(Future<void> Function() hook) {
+    if (!_beforeDexDeletedHooks.contains(hook)) {
+      _beforeDexDeletedHooks.add(hook);
+    }
+  }
+
+  /// Removes a previously registered before-dex-deleted hook callback.
+  void unregisterBeforeDexDeletedHook(Future<void> Function() hook) {
+    _beforeDexDeletedHooks.remove(hook);
+  }
+
   /// Registers an asynchronous callback executed after a Dex (or recursive folder) is deleted.
   void registerAfterDexDeletedHook(Future<void> Function() hook) {
     if (!_afterDexDeletedHooks.contains(hook)) {
@@ -200,6 +213,12 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _runAfterFullRestoreHooks() async {
     for (final hook in List<Future<void> Function()>.of(_afterFullRestoreHooks)) {
+      await hook();
+    }
+  }
+
+  Future<void> _runBeforeDexDeletedHooks() async {
+    for (final hook in List<Future<void> Function()>.of(_beforeDexDeletedHooks)) {
       await hook();
     }
   }
@@ -672,6 +691,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       structure[key]?.remove(id);
     }
     notifyListeners();
+    await _runBeforeDexDeletedHooks();
     await db.deleteUserDex(id);
     await db.saveStructure(structure);
     await _runAfterDexDeletedHooks();
@@ -704,6 +724,9 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// Deletes the folder with [folderId], either recursively removing all descendants
   /// or promoting direct children one level up to its parent (fallback `'root'`).
   Future<void> deleteFolder(String folderId, bool recursive) async {
+    if (recursive) {
+      await _runBeforeDexDeletedHooks();
+    }
     await db.deleteFolder(folderId, recursive: recursive);
 
     if (!recursive) {

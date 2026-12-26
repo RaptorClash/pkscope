@@ -933,8 +933,16 @@ void main() {
     ) async {
       final mockDex = _MockDexProvider();
       final mockShiny = _MockShinyHuntProvider();
-      when(() => mockDex.reloadFromDatabase()).thenAnswer((_) async {});
-      when(() => mockShiny.loadHunts()).thenAnswer((_) async {});
+      final events = <String>[];
+      when(() => mockShiny.discardPendingWrites()).thenAnswer((_) async {
+        events.add('discard');
+      });
+      when(() => mockDex.reloadFromDatabase()).thenAnswer((_) async {
+        events.add('reload_dex');
+      });
+      when(() => mockShiny.loadHunts(replaceInMemory: true)).thenAnswer((_) async {
+        events.add('reload_shiny');
+      });
 
       await tester.pumpWidget(
         MultiProvider(
@@ -946,7 +954,10 @@ void main() {
             home: UpdateRecoveryScreen(
               errorMessage: 'Manual recovery',
               showBackButton: true,
-              importSqliteOverride: () async => 'restored_backup.sqlite',
+              importSqliteOverride: () async {
+                events.add('import');
+                return 'restored_backup.sqlite';
+              },
             ),
           ),
         ),
@@ -958,8 +969,10 @@ void main() {
       await tester.tap(find.text(t.backup_restore_confirm_btn));
       await tester.pumpAndSettle();
 
+      verify(() => mockShiny.discardPendingWrites()).called(1);
       verify(() => mockDex.reloadFromDatabase()).called(1);
-      verify(() => mockShiny.loadHunts()).called(1);
+      verify(() => mockShiny.loadHunts(replaceInMemory: true)).called(1);
+      expect(events, equals(['discard', 'import', 'reload_dex', 'reload_shiny']));
       expect(find.textContaining(t.recovery_import_sqlite_success), findsOneWidget);
     });
 

@@ -414,7 +414,7 @@ void main() {
       'event_instances': [instA.toMap(), instB.toMap()],
     });
 
-    provider.deleteDex(dexA.id);
+    await provider.deleteDex(dexA.id);
 
     expect(fakeDb.deletedDexIds, [dexA.id]);
     expect(provider.eventInstances.map((i) => i.id).toList(), ['inst_keep_b1']);

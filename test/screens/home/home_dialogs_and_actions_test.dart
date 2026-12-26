@@ -232,6 +232,41 @@ void main() {
 
       verify(() => mockDexProvider.deleteDex('dex_del_1')).called(1);
     });
+
+    testWidgets('confirmDeleteDex awaits deleteDex and catches async exception cleanly', (
+      WidgetTester tester,
+    ) async {
+      when(() => mockDexProvider.deleteDex('dex_err'))
+          .thenAnswer((_) async => throw Exception('db fail'));
+      final dex = createTestUserDex(id: 'dex_err', title: 'Fehler Dex');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => HomeDialogs.confirmDeleteDex(
+                  context,
+                  mockDexProvider,
+                  dex,
+                ),
+                child: const Text('Delete Dex Err'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Delete Dex Err'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(t.delete));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(t.dex_delete_title), findsNothing);
+      verify(() => mockDexProvider.deleteDex('dex_err')).called(1);
+    });
   });
 
   group('EditDexDialog Tests', () {

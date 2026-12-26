@@ -83,7 +83,7 @@ void main() {
       },
     );
 
-    test('deleteDex entfernt den Dex aus der Liste und der Struktur', () {
+    test('deleteDex entfernt den Dex aus der Liste und der Struktur', () async {
       dexProvider.createDex(
         'To Be Deleted',
         'kanto',
@@ -97,7 +97,7 @@ void main() {
       );
       final dexId = dexProvider.userDexes.first.id;
 
-      dexProvider.deleteDex(dexId);
+      await dexProvider.deleteDex(dexId);
 
       expect(dexProvider.userDexes, isEmpty);
       expect(dexProvider.structure['root'], isEmpty);
