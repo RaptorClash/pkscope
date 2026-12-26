@@ -409,6 +409,25 @@ class _FakeApiBackend implements LocalApiBackend {
       'enemies': enemies,
     };
   }
+
+  @override
+  Future<List<Map<String, dynamic>>> listEvents({Map<String, String>? query}) async => const [];
+
+  @override
+  Future<Map<String, dynamic>?> getEventById(String eventId) async => null;
+
+  @override
+  Future<List<Map<String, dynamic>>> listEventInstances(String dexId, {String? eventId}) async => const [];
+
+  @override
+  Future<Map<String, dynamic>> createEventInstance(String dexId, Map<String, dynamic> body) async =>
+      {'id': 'stub', 'dex_id': dexId, ...body};
+
+  @override
+  Future<Map<String, dynamic>?> updateEventInstance(String dexId, String instanceId, Map<String, dynamic> body) async => null;
+
+  @override
+  Future<bool> deleteEventInstance(String dexId, String instanceId) async => false;
 }
 
 void main() {
@@ -1359,6 +1378,8 @@ void main() {
 }
 
 class _TestDexProvider extends ChangeNotifier implements DexProvider {
+  @override
+  void Function(String eventName, Map<String, dynamic> payload)? onEventStreamNotify;
   final List<UserDex> _dexes;
   @override
   final List<Pokemon> allPokemon;

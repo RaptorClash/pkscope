@@ -93,6 +93,11 @@ class UserDex {
   final bool includeTrades;
   final bool includeGifts;
   final bool includeGlitch;
+  final bool includeEvents;
+  List<String> eventRegions;
+  List<String> eventCategories;
+  List<String> eventTypes;
+  String eventViewMode;
   final bool isShinyDex;
   List<String> caughtIds;
   List<String> shinyIds;
@@ -120,6 +125,11 @@ class UserDex {
     this.includeTrades = false,
     this.includeGifts = false,
     this.includeGlitch = false,
+    this.includeEvents = false,
+    List<String>? eventRegions,
+    List<String>? eventCategories,
+    List<String>? eventTypes,
+    this.eventViewMode = 'by_event',
     required this.isShinyDex,
     List<String>? caughtIds,
     List<String>? shinyIds,
@@ -134,7 +144,10 @@ class UserDex {
     Map<String, List<String>>? caughtRibbons,
     Map<String, List<String>>? caughtTeraTypes,
     Map<String, List<String>>? caughtLanguages,
-  })  : caughtIds = caughtIds != null ? List.from(caughtIds) : [],
+  })  : eventRegions = eventRegions != null ? List.from(eventRegions) : [],
+        eventCategories = eventCategories != null ? List.from(eventCategories) : [],
+        eventTypes = eventTypes != null ? List.from(eventTypes) : [],
+        caughtIds = caughtIds != null ? List.from(caughtIds) : [],
         shinyIds = shinyIds != null ? List.from(shinyIds) : [],
         ignoredIds = ignoredIds != null ? List.from(ignoredIds) : [],
         alphaIds = alphaIds != null ? List.from(alphaIds) : [],
@@ -172,6 +185,11 @@ class UserDex {
     bool? includeTrades,
     bool? includeGifts,
     bool? includeGlitch,
+    bool? includeEvents,
+    List<String>? eventRegions,
+    List<String>? eventCategories,
+    List<String>? eventTypes,
+    String? eventViewMode,
     bool? isShinyDex,
     List<String>? caughtIds,
     List<String>? shinyIds,
@@ -203,6 +221,11 @@ class UserDex {
       includeTrades: includeTrades ?? this.includeTrades,
       includeGifts: includeGifts ?? this.includeGifts,
       includeGlitch: includeGlitch ?? this.includeGlitch,
+      includeEvents: includeEvents ?? this.includeEvents,
+      eventRegions: eventRegions ?? List<String>.from(this.eventRegions),
+      eventCategories: eventCategories ?? List<String>.from(this.eventCategories),
+      eventTypes: eventTypes ?? List<String>.from(this.eventTypes),
+      eventViewMode: eventViewMode ?? this.eventViewMode,
       isShinyDex: isShinyDex ?? this.isShinyDex,
       caughtIds: caughtIds ?? this.caughtIds,
       shinyIds: shinyIds ?? this.shinyIds,
@@ -233,6 +256,13 @@ class UserDex {
       includeTrades: (map['include_trades'] as num?)?.toInt() == 1,
       includeGifts: (map['include_gifts'] as num?)?.toInt() == 1,
       includeGlitch: (map['include_glitch'] as num?)?.toInt() == 1,
+      includeEvents: (map['include_events'] as num?)?.toInt() == 1,
+      eventRegions: _decodeStringList(map['event_regions']),
+      eventCategories: _decodeStringList(map['event_categories']),
+      eventTypes: _decodeStringList(map['event_types']),
+      eventViewMode: map['event_view_mode']?.toString().isNotEmpty == true
+          ? map['event_view_mode'].toString()
+          : 'by_event',
       isShinyDex: (map['is_shiny_dex'] as num?)?.toInt() == 1,
       viewMode: map['view_mode']?.toString() ?? 'list',
       sortMode: map['sort_mode']?.toString() ?? 'dex',
@@ -265,6 +295,11 @@ class UserDex {
       'include_trades': includeTrades ? 1 : 0,
       'include_gifts': includeGifts ? 1 : 0,
       'include_glitch': includeGlitch ? 1 : 0,
+      'include_events': includeEvents ? 1 : 0,
+      'event_regions': jsonEncode(eventRegions),
+      'event_categories': jsonEncode(eventCategories),
+      'event_types': jsonEncode(eventTypes),
+      'event_view_mode': eventViewMode,
       'is_shiny_dex': isShinyDex ? 1 : 0,
       'view_mode': viewMode,
       'sort_mode': sortMode,
@@ -300,6 +335,11 @@ class UserDex {
       'includeTrades': includeTrades,
       'includeGifts': includeGifts,
       'includeGlitch': includeGlitch,
+      'includeEvents': includeEvents,
+      'eventRegions': eventRegions,
+      'eventCategories': eventCategories,
+      'eventTypes': eventTypes,
+      'eventViewMode': eventViewMode,
       'isShinyDex': isShinyDex,
       'viewMode': viewMode,
       'sortMode': sortMode,
@@ -330,6 +370,13 @@ class UserDex {
       includeTrades: json['includeTrades'] ?? false,
       includeGifts: json['includeGifts'] ?? false,
       includeGlitch: json['includeGlitch'] ?? false,
+      includeEvents: json['includeEvents'] ?? false,
+      eventRegions: _decodeStringList(json['eventRegions']),
+      eventCategories: _decodeStringList(json['eventCategories']),
+      eventTypes: _decodeStringList(json['eventTypes']),
+      eventViewMode: json['eventViewMode']?.toString().isNotEmpty == true
+          ? json['eventViewMode'].toString()
+          : 'by_event',
       isShinyDex: json['isShinyDex'] ?? false,
       viewMode: json['viewMode']?.toString() ?? 'list',
       sortMode: json['sortMode']?.toString() ?? 'dex',
@@ -359,6 +406,22 @@ class UserDex {
         ),
       ),
     );
+  }
+
+  static List<String> _decodeStringList(Object? raw) {
+    if (raw == null) return [];
+    if (raw is List) {
+      return raw.map((e) => e.toString()).where((s) => s.isNotEmpty).toList();
+    }
+    final str = raw.toString().trim();
+    if (str.isEmpty) return [];
+    try {
+      final decoded = jsonDecode(str);
+      if (decoded is List) {
+        return decoded.map((e) => e.toString()).where((s) => s.isNotEmpty).toList();
+      }
+    } catch (_) {}
+    return [];
   }
 }
 

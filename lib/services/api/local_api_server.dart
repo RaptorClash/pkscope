@@ -68,6 +68,15 @@ abstract class LocalApiBackend {
   Future<Map<String, dynamic>> startTracker(Map<String, dynamic> body);
   Future<Map<String, dynamic>> stopTracker();
   Future<Map<String, dynamic>> pushTrackerFocus(Map<String, dynamic> body);
+
+  Future<List<Map<String, dynamic>>> listEvents({
+    Map<String, String>? query,
+  });
+  Future<Map<String, dynamic>?> getEventById(String eventId);
+  Future<List<Map<String, dynamic>>> listEventInstances(String dexId, {String? eventId});
+  Future<Map<String, dynamic>> createEventInstance(String dexId, Map<String, dynamic> body);
+  Future<Map<String, dynamic>?> updateEventInstance(String dexId, String instanceId, Map<String, dynamic> body);
+  Future<bool> deleteEventInstance(String dexId, String instanceId);
 }
 
 /// Authenticated local HTTP + WebSocket server enabling real-time synchronization
@@ -558,6 +567,71 @@ class LocalApiServer {
       if (updated == null) return _sendJson(request, 404, {'error': 'Hunt not found'});
       broadcastEvent(ApiEvent(type: ApiEventType.huntPhaseAdded, timestamp: DateTime.now().toUtc(), payload: updated));
       return _sendJson(request, 200, updated);
+    }
+
+    // --- Event Dex & Collector Instances ---
+    if (method == 'GET' && segments.length == 2 && segments[0] == 'api' && segments[1] == 'events') {
+      final events = await backend.listEvents(query: request.uri.queryParameters);
+      return _sendJson(request, 200, {'events': events});
+    }
+    if (method == 'GET' && segments.length == 3 && segments[0] == 'api' && segments[1] == 'events') {
+      final eventId = segments[2];
+      final ev = await backend.getEventById(eventId);
+      if (ev == null) return _sendJson(request, 404, {'error': 'Event not found'});
+      return _sendJson(request, 200, ev);
+    }
+    if (segments.length == 4 &&
+        segments[0] == 'api' &&
+        segments[1] == 'dexes' &&
+        segments[3] == 'event-instances') {
+      final dexId = segments[2];
+      if (method == 'GET') {
+        final evFilter = request.uri.queryParameters['event_id'];
+        final items = await backend.listEventInstances(dexId, eventId: evFilter);
+        return _sendJson(request, 200, {'instances': items});
+      }
+      if (method == 'POST') {
+        final body = await _readJsonBody(request);
+        final created = await backend.createEventInstance(dexId, body);
+        broadcastEvent(ApiEvent(
+          type: ApiEventType.eventInstancesUpdated,
+          timestamp: DateTime.now().toUtc(),
+          payload: created,
+        ));
+        return _sendJson(request, 201, created);
+      }
+    }
+    if (segments.length == 5 &&
+        segments[0] == 'api' &&
+        segments[1] == 'dexes' &&
+        segments[3] == 'event-instances') {
+      final dexId = segments[2];
+      final instanceId = segments[4];
+      if (method == 'PUT' || method == 'PATCH') {
+        final body = await _readJsonBody(request);
+        final updated = await backend.updateEventInstance(dexId, instanceId, body);
+        if (updated == null) {
+          return _sendJson(request, 404, {'error': 'Event instance not found'});
+        }
+        broadcastEvent(ApiEvent(
+          type: ApiEventType.eventInstancesUpdated,
+          timestamp: DateTime.now().toUtc(),
+          payload: updated,
+        ));
+        return _sendJson(request, 200, updated);
+      }
+      if (method == 'DELETE') {
+        final deleted = await backend.deleteEventInstance(dexId, instanceId);
+        if (!deleted) {
+          return _sendJson(request, 404, {'error': 'Event instance not found'});
+        }
+        broadcastEvent(ApiEvent(
+          type: ApiEventType.eventInstancesUpdated,
+          timestamp: DateTime.now().toUtc(),
+          payload: {'dexId': dexId, 'instanceId': instanceId, 'deleted': true},
+        ));
+        return _sendJson(request, 200, {'deleted': true});
+      }
     }
 
     // --- Export / Sync / Settings ---

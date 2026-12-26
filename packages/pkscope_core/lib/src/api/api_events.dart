@@ -9,7 +9,9 @@ enum ApiEventType {
   huntPhaseAdded('hunt_phase_added'),
   settingsChanged('settings_changed'),
   syncCompleted('sync_completed'),
-  trackerEvent('tracker_event');
+  trackerEvent('tracker_event'),
+  eventInstancesUpdated('event_instances_updated'),
+  eventsFeedUpdated('events_feed_updated');
 
   final String wireName;
   const ApiEventType(this.wireName);

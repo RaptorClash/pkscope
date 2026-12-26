@@ -33,6 +33,15 @@ REQUIRED_TABLES: dict[str, list[str]] = {
     "matching_balls": ["unique_id", "normal_balls", "shiny_balls"],
     "abilities": ["id", "name_de", "name_en"],
     "moves": ["id", "name_de", "name_en"],
+    "event_distributions": [
+        "event_id",
+        "pokemon_id",
+        "generation",
+        "category",
+        "region_code",
+        "distribution_type",
+        "lifecycle_status",
+    ],
 }
 
 MIN_ROW_THRESHOLDS: dict[str, int] = {
@@ -49,6 +58,7 @@ MIN_ROW_THRESHOLDS: dict[str, int] = {
     "matching_balls": 1000,
     "abilities": 200,
     "moves": 500,
+    "event_distributions": 25,
 }
 
 DIFF_LABELS_EN: dict[str, str] = {
@@ -65,6 +75,7 @@ DIFF_LABELS_EN: dict[str, str] = {
     "abilities": "Abilities",
     "moves": "Moves",
     "evolutions": "Evolution chains",
+    "event_distributions": "Events",
 }
 
 MAX_HISTORY_VERSIONS = 995

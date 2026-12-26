@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../data/dex_groups_data.dart';
+import '../../widgets/event_dex/event_filter_chips_section.dart';
 import '../../i18n/strings.g.dart';
 import '../../models/user_dex.dart';
 import '../../providers/dex_provider.dart';
@@ -20,6 +21,11 @@ class _EditDexDialogState extends State<EditDexDialog> {
   late bool includeTrades;
   late bool includeGifts;
   late bool includeGlitch;
+  late bool includeEvents;
+  late List<String> eventRegions;
+  late List<String> eventCategories;
+  late List<String> eventTypes;
+  late String eventViewMode;
   late bool includeRegional;
   late bool includeMega;
   late bool includeGMax;
@@ -35,6 +41,11 @@ class _EditDexDialogState extends State<EditDexDialog> {
     includeTrades = widget.dex.includeTrades;
     includeGifts = widget.dex.includeGifts;
     includeGlitch = widget.dex.includeGlitch;
+    includeEvents = widget.dex.includeEvents;
+    eventRegions = List<String>.from(widget.dex.eventRegions);
+    eventCategories = List<String>.from(widget.dex.eventCategories);
+    eventTypes = List<String>.from(widget.dex.eventTypes);
+    eventViewMode = widget.dex.eventViewMode;
     includeRegional = widget.dex.includeRegional;
     includeMega = widget.dex.includeMega;
     includeGMax = widget.dex.includeGMax;
@@ -114,6 +125,29 @@ class _EditDexDialogState extends State<EditDexDialog> {
               onChanged: (val) => setState(() => includeGlitch = val),
             ),
             const Divider(height: 1),
+            if (widget.dex.region != 'event_dex')
+              SwitchListTile(
+                key: const Key('edit_switch_include_events'),
+                title: Text(t.event_dex_include_events),
+                secondary: const Icon(Icons.event_available),
+                value: includeEvents,
+                activeThumbColor: Colors.red,
+                onChanged: (val) => setState(() => includeEvents = val),
+              ),
+            if (widget.dex.region == 'event_dex' || includeEvents)
+              EventFilterChipsSection(
+                selectedRegions: eventRegions,
+                selectedCategories: eventCategories,
+                selectedTypes: eventTypes,
+                viewMode: widget.dex.region == 'event_dex' ? eventViewMode : null,
+                onViewModeChanged: widget.dex.region == 'event_dex'
+                    ? (m) => setState(() => eventViewMode = m)
+                    : null,
+                onRegionsChanged: (v) => setState(() => eventRegions = v),
+                onCategoriesChanged: (v) => setState(() => eventCategories = v),
+                onTypesChanged: (v) => setState(() => eventTypes = v),
+              ),
+            const Divider(height: 1),
             ExpansionTile(
               leading: const Icon(Icons.auto_awesome),
               title: Text(t.include_forms),
@@ -179,6 +213,11 @@ class _EditDexDialogState extends State<EditDexDialog> {
                 includeTrades: includeTrades,
                 includeGifts: includeGifts,
                 includeGlitch: includeGlitch,
+                includeEvents: widget.dex.region == 'event_dex' ? true : includeEvents,
+                eventRegions: eventRegions,
+                eventCategories: eventCategories,
+                eventTypes: eventTypes,
+                eventViewMode: eventViewMode,
               );
               Navigator.pop(context);
             }

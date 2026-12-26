@@ -61,6 +61,24 @@ class FakeSettingsProvider extends ChangeNotifier implements SettingsProvider {
   Future<void> setOfflineImagesOnly(bool enabled) async {}
 
   @override
+  bool get showEventsGalleryLinks => true;
+
+  @override
+  Future<void> setShowEventsGalleryLinks(bool enabled) async {}
+
+  @override
+  bool get autoRefreshEventFeed => true;
+
+  @override
+  Future<void> setAutoRefreshEventFeed(bool enabled) async {}
+
+  @override
+  bool get syncProofVideosWifiOnly => true;
+
+  @override
+  Future<void> setSyncProofVideosWifiOnly(bool enabled) async {}
+
+  @override
   void setLanguage(String lang) {
     currentLanguage = lang;
     notifyListeners();

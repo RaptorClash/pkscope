@@ -8,6 +8,7 @@ import '../../widgets/tutorial/tutorial_overlay.dart';
 import 'widgets/appearance_card.dart';
 import 'widgets/cli_api_settings_card.dart';
 import 'widgets/cloud_sync_card.dart';
+import 'widgets/event_dex_settings_card.dart';
 import 'widgets/misc_settings_cards.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -112,6 +113,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Container(key: _dataKey, child: const DataManagementCard()),
           const SizedBox(height: 24),
           Container(key: _cloudKey, child: const CloudSyncCard()),
+          const SizedBox(height: 24),
+          const EventDexSettingsCard(),
           const SizedBox(height: 24),
           const CliApiSettingsCard(),
           const SizedBox(height: 24),

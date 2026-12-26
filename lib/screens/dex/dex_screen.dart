@@ -28,6 +28,9 @@ import 'box_edit_screen.dart';
 import '../../utils/box_sequence_manager.dart';
 import '../settings/offline_images_screen.dart';
 import '../shiny_hunt/shiny_hunts_hub_screen.dart';
+import '../../services/proof_media_storage_service.dart';
+import '../../widgets/event_dex/event_dex_view.dart';
+import '../../widgets/event_dex/event_instances_sheet.dart';
 import 'widgets/dex_progress_dialog.dart';
 import 'widgets/dex_completion_card_dialog.dart';
 import 'widgets/dex_app_bar_actions.dart';
@@ -137,12 +140,17 @@ class _DexScreenState extends State<DexScreen> {
 
       final specialObtainables = await DatabaseService.instance
           .getSpecialObtainables();
+      final eventDistributions = widget.initialDex.includeEvents ||
+              widget.initialDex.region == 'event_dex'
+          ? await DatabaseService.instance.getAllEventDistributions()
+          : const [];
 
       _rawEntries = await DexLogicHelper.buildEntriesInBackground(
         widget.initialDex,
         widget.pokemonList,
         lang,
         specialObtainables,
+        eventDistributions: eventDistributions.cast(),
       );
 
       final baseList = _rawEntries
@@ -952,6 +960,7 @@ class _DexScreenState extends State<DexScreen> {
       (d) => d.id == widget.initialDex.id,
       orElse: () => widget.initialDex,
     );
+
     liveDex.viewMode = _isBoxView ? 'box' : 'list';
     await _saveDex(liveDex);
   }
@@ -968,6 +977,7 @@ class _DexScreenState extends State<DexScreen> {
       (d) => d.id == widget.initialDex.id,
       orElse: () => widget.initialDex,
     );
+
     liveDex.sortMode = _separateForms ? 'dex' : 'forms';
     await _saveDex(liveDex);
 
@@ -1257,6 +1267,95 @@ class _DexScreenState extends State<DexScreen> {
       (d) => d.id == widget.initialDex.id,
       orElse: () => widget.initialDex,
     );
+
+    if (liveDex.region == 'event_dex') {
+      return Scaffold(
+        appBar: AppBar(title: Text(liveDex.title)),
+        body: EventDexView(
+          dex: liveDex,
+          events: provider.eventDistributions,
+          allPokemon: provider.allPokemon.isNotEmpty
+              ? provider.allPokemon
+              : widget.pokemonList,
+          instances: provider.getEventInstancesForDex(liveDex.id),
+          showEventsGalleryLinks: settingsProvider.showEventsGalleryLinks,
+          languageCode: settingsProvider.currentLanguage,
+          onToggleCaught: (ev) {
+            final uid = ev.dexUniqueId;
+            final next = List<String>.from(liveDex.caughtIds);
+            final nowCaught = !next.contains(uid);
+            if (nowCaught) {
+              next.add(uid);
+            } else {
+              next.remove(uid);
+            }
+            liveDex.caughtIds = next;
+            provider.db.savePokemonStatus(liveDex.id, uid, isCaught: nowCaught);
+            provider.triggerAutoUpload();
+            provider.saveUserDexAndSync(liveDex);
+          },
+          onToggleShiny: (ev) {
+            final uid = ev.dexUniqueId;
+            final next = List<String>.from(liveDex.shinyIds);
+            final nowShiny = !next.contains(uid);
+            if (nowShiny) {
+              next.add(uid);
+            } else {
+              next.remove(uid);
+            }
+            liveDex.shinyIds = next;
+            provider.db.savePokemonStatus(liveDex.id, uid, isShiny: nowShiny);
+            provider.triggerAutoUpload();
+            provider.saveUserDexAndSync(liveDex);
+          },
+          onToggleLanguage: (ev, langCode) {
+            final uid = ev.dexUniqueId;
+            final current = List<String>.from(liveDex.caughtLanguages[uid] ?? const []);
+            if (current.contains(langCode)) {
+              current.remove(langCode);
+            } else {
+              current.add(langCode);
+            }
+            liveDex.caughtLanguages[uid] = current;
+            provider.db.savePokemonStatus(liveDex.id, uid, languages: current);
+            provider.saveUserDexAndSync(liveDex);
+          },
+          onChangeViewMode: (mode) {
+            final updated = liveDex.copyWith(eventViewMode: mode);
+            provider.saveUserDexAndSync(updated);
+          },
+          onUpdateFilters: ({regions, categories, types}) {
+            final updated = liveDex.copyWith(
+              eventRegions: regions,
+              eventCategories: categories,
+              eventTypes: types,
+            );
+            provider.saveUserDexAndSync(updated);
+          },
+          onRefreshFeed: () async {
+            await provider.refreshEventFeed();
+          },
+          onOpenInstances: (ev) {
+            showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              builder: (_) => EventInstancesSheet(
+                dexId: liveDex.id,
+                event: ev,
+                initialInstances: provider
+                    .getEventInstancesForDex(liveDex.id)
+                    .where((i) => i.eventId == ev.eventId)
+                    .toList(),
+                storageService: ProofMediaStorageService(),
+                onSaveInstance: provider.saveEventInstanceAndSync,
+                onDeleteInstance: (instanceId) =>
+                    provider.deleteEventInstanceAndSync(liveDex.id, instanceId),
+              ),
+            );
+          },
+        ),
+      );
+    }
 
     int currentCustomBoxesCount = liveDex.customBoxes.fold(0, (sum, b) => sum + b.pokemonIds.length);
     if (liveDex.ignoredIds.length != _lastIgnoredCount || currentCustomBoxesCount != _lastCustomBoxesCount) {
@@ -1696,7 +1795,7 @@ class _DexScreenState extends State<DexScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  '${_selectedForEdit.length} Pokémon ${t.selected}',
+                                  '${_selectedForEdit.length} PokÃ©mon ${t.selected}',
                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                                 ),
                                 if (_isMoveTargetMode)

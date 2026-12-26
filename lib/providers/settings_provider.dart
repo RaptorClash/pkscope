@@ -32,6 +32,9 @@ class SettingsProvider with ChangeNotifier {
   bool _allowShinyLockOverride = false;
   bool _wifiOnlyImageDownloads = true;
   bool _offlineImagesOnly = false;
+  bool _showEventsGalleryLinks = true;
+  bool _autoRefreshEventFeed = true;
+  bool _syncProofVideosWifiOnly = true;
 
   /// Lightweight synchronous mirror of [offlineImagesOnly] for image widgets.
   static bool offlineImagesOnlyMirror = false;
@@ -50,6 +53,15 @@ class SettingsProvider with ChangeNotifier {
 
   /// Device-local preference: avoid network fetches for uncached Pokémon images.
   bool get offlineImagesOnly => _offlineImagesOnly;
+
+  /// Whether GitHub/download archive links for EXPIRED EventsGallery events are shown.
+  bool get showEventsGalleryLinks => _showEventsGalleryLinks;
+
+  /// Whether `events_updates.json` is automatically refreshed at most once per day.
+  bool get autoRefreshEventFeed => _autoRefreshEventFeed;
+
+  /// Whether proof video uploads to Google Drive wait for Wi-Fi/Ethernet.
+  bool get syncProofVideosWifiOnly => _syncProofVideosWifiOnly;
   String _googleClientSecret = '';
 
   /// Google OAuth2 Client Secret for Drive synchronization.
@@ -95,6 +107,27 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('offlineImagesOnly', enabled);
+  }
+
+  Future<void> setShowEventsGalleryLinks(bool enabled) async {
+    _showEventsGalleryLinks = enabled;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('showEventsGalleryLinks', enabled);
+  }
+
+  Future<void> setAutoRefreshEventFeed(bool enabled) async {
+    _autoRefreshEventFeed = enabled;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('autoRefreshEventFeed', enabled);
+  }
+
+  Future<void> setSyncProofVideosWifiOnly(bool enabled) async {
+    _syncProofVideosWifiOnly = enabled;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('syncProofVideosWifiOnly', enabled);
   }
 
   final SecureSecretStore? _injectedSecretStore;
@@ -201,6 +234,9 @@ class SettingsProvider with ChangeNotifier {
     _wifiOnlyImageDownloads = prefs.getBool('wifiOnlyImageDownloads') ?? true;
     _offlineImagesOnly = prefs.getBool('offlineImagesOnly') ?? false;
     offlineImagesOnlyMirror = _offlineImagesOnly;
+    _showEventsGalleryLinks = prefs.getBool('showEventsGalleryLinks') ?? true;
+    _autoRefreshEventFeed = prefs.getBool('autoRefreshEventFeed') ?? true;
+    _syncProofVideosWifiOnly = prefs.getBool('syncProofVideosWifiOnly') ?? true;
     _googleClientSecret =
         await SecretStorage.readWithLegacyMigration(
           key: 'googleClientSecret',

@@ -1,0 +1,181 @@
+import datetime as dt
+import json
+import sqlite3
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_events  # noqa: E402
+
+
+class BuildEventsTests(unittest.TestCase):
+    def _sample_mgdb_records(self) -> list[dict]:
+        return [
+            {
+                "event_id": "g6_test_pikachu",
+                "pokemon_id": 25,
+                "form": "normal",
+                "generation": 6,
+                "game_versions": "xy,oras",
+                "category": "MAIN_GEN6",
+                "region_code": "EU",
+                "distribution_type": "WIFI",
+                "title_en": "Raw MGDB Pikachu",
+                "title_de": "Raw MGDB Pikachu",
+                "ot_name": "TEST",
+                "trainer_id": "00123",
+                "secret_id": "00456",
+                "level": 50,
+                "pokeball": "cherish",
+                "ribbons_json": '["classic"]',
+                "moves_json": '{"moves":["thunderbolt"],"relearn_moves":["celebrate"]}',
+                "ability": "static",
+                "nature": "jolly",
+                "ivs_json": "{}",
+                "evs_json": "{}",
+                "held_item": "light-ball",
+                "tera_type": "",
+                "gender": "M",
+                "shiny_type": "shiny_locked",
+                "language_lock": "ANY_GAME_LANG",
+                "events_gallery_path": "Released/Gen 6/Test Pikachu.wc6",
+            },
+            {
+                "event_id": "go_should_be_excluded",
+                "pokemon_id": 25,
+                "form": "normal",
+                "generation": 9,
+                "game_versions": "pokemon_go",
+                "category": "POKEMON_GO",
+                "region_code": "GLOBAL",
+                "distribution_type": "LOCAL_IN_LIFE",
+                "title_en": "Pokémon GO Fest Pikachu",
+                "title_de": "Pokémon GO Fest Pikachu",
+                "events_gallery_path": "Released/GO/Fest.pk9",
+            },
+        ]
+
+    def test_compute_lifecycle_status(self):
+        ref = dt.date(2026, 12, 26)
+        self.assertEqual(build_events.compute_lifecycle_status("2027-01-01", "2027-02-01", "", ref), "upcoming")
+        self.assertEqual(build_events.compute_lifecycle_status("2026-12-01", "2027-01-10", "", ref), "active")
+        self.assertEqual(build_events.compute_lifecycle_status("2020-01-01", "2020-12-31", "", ref), "expired")
+        self.assertEqual(build_events.compute_lifecycle_status("2016-12-06", "", "", ref), "permanent")
+        self.assertEqual(build_events.compute_lifecycle_status("2016-12-06", "", "permanent", ref), "permanent")
+        self.assertEqual(build_events.compute_lifecycle_status("2025-01-01", "2025-02-01", "expired", ref), "expired")
+
+    def test_merge_excludes_pokemon_go_and_applies_overrides(self):
+        mgdb = self._sample_mgdb_records()
+        overrides = [
+            {
+                "event_id": "g6_test_pikachu",
+                "title_de": "Deutscher Pikachu-Titel",
+                "start_date": "2016-01-01",
+                "end_date": "2016-01-31",
+                "redeem_instructions_de": "Per Wi-Fi",
+                "redeem_instructions_en": "Via Wi-Fi",
+            },
+            {
+                "event_id": "spinoff_test_manaphy",
+                "pokemon_id": 490,
+                "generation": 4,
+                "category": "SPINOFF",
+                "region_code": "GLOBAL",
+                "distribution_type": "SPINOFF_TRANSFER",
+                "title_en": "Ranger Manaphy",
+                "title_de": "Ranger Manaphy",
+                "start_date": "2006-10-30",
+            },
+            {
+                "event_id": "g7_qr_test",
+                "pokemon_id": 801,
+                "generation": 7,
+                "category": "MAIN_GEN7",
+                "region_code": "EU",
+                "distribution_type": "QR_CODE",
+                "title_en": "QR Magearna",
+                "title_de": "QR Magearna",
+                "qr_code_payload": "TEST_QR_PAYLOAD",
+            },
+        ]
+        merged = build_events.merge_event_records(mgdb, overrides, ref_date=dt.date(2026, 12, 26))
+        ids = {r["event_id"] for r in merged}
+        self.assertNotIn("go_should_be_excluded", ids)
+        self.assertIn("g6_test_pikachu", ids)
+        self.assertIn("spinoff_test_manaphy", ids)
+        self.assertIn("g7_qr_test", ids)
+
+        pika = next(r for r in merged if r["event_id"] == "g6_test_pikachu")
+        self.assertEqual(pika["title_de"], "Deutscher Pikachu-Titel")
+        self.assertEqual(pika["lifecycle_status"], "expired")
+        self.assertEqual(pika["ot_name"], "TEST")
+
+        magearna = next(r for r in merged if r["event_id"] == "g7_qr_test")
+        self.assertEqual(magearna["qr_code_payload"], "TEST_QR_PAYLOAD")
+        self.assertEqual(magearna["lifecycle_status"], "permanent")
+
+    def test_write_event_distributions_creates_table_indexes_and_is_deterministic(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            db1 = tmp_path / "p1.sqlite"
+            db2 = tmp_path / "p2.sqlite"
+            updates_out = tmp_path / "events_updates.json"
+
+            custom_path = Path(__file__).resolve().parent / "custom_events.json"
+            count1 = build_events.build_events_into_db(
+                db_path=db1,
+                custom_events_path=custom_path,
+                mgdb_json_path=None,
+                updates_out_path=updates_out,
+                ref_date=dt.date(2026, 12, 26),
+            )
+            count2 = build_events.build_events_into_db(
+                db_path=db2,
+                custom_events_path=custom_path,
+                mgdb_json_path=None,
+                updates_out_path=None,
+                ref_date=dt.date(2026, 12, 26),
+            )
+            self.assertEqual(count1, count2)
+            self.assertGreaterEqual(count1, 25)
+
+            conn1 = sqlite3.connect(str(db1))
+            conn2 = sqlite3.connect(str(db2))
+            rows1 = conn1.execute("SELECT * FROM event_distributions ORDER BY event_id").fetchall()
+            rows2 = conn2.execute("SELECT * FROM event_distributions ORDER BY event_id").fetchall()
+            self.assertEqual(rows1, rows2)
+
+            indexes = {
+                r[0]
+                for r in conn1.execute(
+                    "SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='event_distributions'"
+                ).fetchall()
+            }
+            conn1.close()
+            conn2.close()
+
+            self.assertTrue(
+                {
+                    "idx_event_dist_pokemon_id",
+                    "idx_event_dist_generation",
+                    "idx_event_dist_region",
+                    "idx_event_dist_category",
+                    "idx_event_dist_lifecycle",
+                }.issubset(indexes)
+            )
+
+            self.assertTrue(updates_out.exists())
+            payload = json.loads(updates_out.read_text(encoding="utf-8"))
+            self.assertIn("schema_version", payload)
+            self.assertIn("content_hash", payload)
+            self.assertIn("events", payload)
+            self.assertGreaterEqual(len(payload["events"]), 1)
+            # Every event in updates overlay should be upcoming, active, or permanent
+            for ev in payload["events"]:
+                self.assertIn(ev["lifecycle_status"], {"upcoming", "active", "permanent"})
+
+
+if __name__ == "__main__":
+    unittest.main()

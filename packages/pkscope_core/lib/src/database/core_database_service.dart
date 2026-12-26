@@ -5,6 +5,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:universal_io/io.dart';
 import '../dao/cloud_sync_dao.dart';
 import '../dao/database_migrator.dart';
+import '../dao/event_distribution_dao.dart';
+import '../dao/event_instance_dao.dart';
 import '../dao/pokemon_dao.dart';
 import '../dao/scanner_template_dao.dart';
 import '../dao/shiny_hunt_dao.dart';
@@ -38,6 +40,8 @@ class CoreDatabaseService {
   late final ShinyHuntDao shinyHuntDao;
   late final ScannerTemplateDao scannerTemplateDao;
   late final CloudSyncDao cloudSyncDao;
+  late final EventDistributionDao eventDistributionDao;
+  late final EventInstanceDao eventInstanceDao;
 
   CoreDatabaseService({
     String? databaseDirectory,
@@ -52,6 +56,8 @@ class CoreDatabaseService {
     shinyHuntDao = ShinyHuntDao(() => userDatabase);
     scannerTemplateDao = ScannerTemplateDao(() => userDatabase);
     cloudSyncDao = CloudSyncDao(() => userDatabase);
+    eventDistributionDao = EventDistributionDao(() => appDatabase);
+    eventInstanceDao = EventInstanceDao(() => userDatabase);
   }
 
   static DatabaseFactory _initFfiFactory() {
@@ -111,6 +117,7 @@ class CoreDatabaseService {
           _appDatabase = null;
         }
         pokemonDao.clearMemoryCache();
+        eventDistributionDao.clearMemoryCache();
         final db = await _openAppDatabase();
         _appDatabase = db;
         completer.complete(db);
@@ -136,7 +143,7 @@ class CoreDatabaseService {
     _userDatabase = await _factory.openDatabase(
       userDatabasePath,
       options: OpenDatabaseOptions(
-        version: 14,
+        version: 15,
         onCreate: DatabaseMigrator.createUserDataTables,
         onUpgrade: DatabaseMigrator.upgradeUserDataTables,
         onDowngrade: DatabaseMigrator.downgradeUserDataTables,

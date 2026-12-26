@@ -1,3 +1,4 @@
+import 'package:pkscope_core/models.dart' show EventDistribution;
 import '../models/dex_view_models.dart';
 import '../models/pokemon.dart';
 import '../models/user_dex.dart';
@@ -71,6 +72,7 @@ class DexEntryBuilder {
     List<Pokemon> pokemonList,
     List<Map<String, dynamic>> specialObtainables, {
     String? language,
+    List<EventDistribution> eventDistributions = const [],
   }) {
     final lang = language ??
         (LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en');
@@ -81,12 +83,51 @@ class DexEntryBuilder {
     bool isMegaDex = liveDex.region == 'mega_dex';
     bool isIcognitoDex = liveDex.region == 'icognito_dex';
     bool isGlitchDex = liveDex.region == 'glitch_dex';
+    bool isEventDex = liveDex.region == 'event_dex';
     String shinyPath = liveDex.isShinyDex ? 'shiny/' : '';
     bool isMovesDex = liveDex.region == 'moves_dex';
     bool isAbilitiesDex = liveDex.region == 'abilities_dex';
 
     if (isMovesDex || isAbilitiesDex) {
       return [];
+    }
+
+    DexDisplayEntry? buildEventEntry(EventDistribution ev) {
+      final p = pokemonList.where((poke) => poke.id == ev.pokemonId).firstOrNull;
+      if (p == null) return null;
+      final matchedForm = p.forms
+              .where((f) => f.name.toLowerCase() == ev.form.toLowerCase())
+              .firstOrNull ??
+          (p.forms.isNotEmpty ? p.forms.first : null);
+      final formImgId =
+          (matchedForm != null && matchedForm.imageId > 0) ? matchedForm.imageId : p.id;
+      final evShinyPath =
+          (liveDex.isShinyDex || ev.shinyType == 'guaranteed_shiny') ? 'shiny/' : '';
+      final imageUrl =
+          'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$evShinyPath$formImgId.png';
+      final eventTitle = ev.localizedTitle(lang);
+      return DexDisplayEntry(
+        pokemon: p,
+        uniqueId: ev.dexUniqueId,
+        displaySuffix: ' ($eventTitle)',
+        imageUrl: imageUrl,
+        form: matchedForm,
+      );
+    }
+
+    if (isEventDex) {
+      for (final ev in eventDistributions) {
+        if (!ev.matchesFilters(
+          regions: liveDex.eventRegions,
+          categories: liveDex.eventCategories,
+          types: liveDex.eventTypes,
+        )) {
+          continue;
+        }
+        final entry = buildEventEntry(ev);
+        if (entry != null) entries.add(entry);
+      }
+      return entries;
     }
 
     bool isNativeRegionalForm(PokemonForm f, String region) {
@@ -421,6 +462,23 @@ class DexEntryBuilder {
           );
         }
       }
+
+      if (liveDex.includeEvents && eventDistributions.isNotEmpty) {
+        for (final ev in eventDistributions) {
+          if (!DexLogicHelper.doesEventMatchDexRegion(ev, liveDex.region)) {
+            continue;
+          }
+          if (!ev.matchesFilters(
+            regions: liveDex.eventRegions,
+            categories: liveDex.eventCategories,
+            types: liveDex.eventTypes,
+          )) {
+            continue;
+          }
+          final entry = buildEventEntry(ev);
+          if (entry != null) entries.add(entry);
+        }
+      }
     }
     return entries;
   }
@@ -432,6 +490,7 @@ class DexEntryBuilder {
       args.pokemonList,
       args.specialObtainables,
       language: args.language,
+      eventDistributions: args.eventDistributions,
     );
   }
 }

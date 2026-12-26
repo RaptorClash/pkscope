@@ -106,6 +106,11 @@ def main():
             [],
         ),
         (
+            "Event-Verteilungen (event_distributions) bauen",
+            BASE_DIR / "build_events.py",
+            [],
+        ),
+        (
             "Covering-Indizes erstellen, optimieren & VACUUM",
             BASE_DIR / "optimize_databases.py",
             [],

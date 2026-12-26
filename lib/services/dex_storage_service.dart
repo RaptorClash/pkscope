@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart';
+import 'package:pkscope_core/models.dart' show EventInstance;
 import 'package:universal_io/io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
@@ -56,12 +59,20 @@ class DexStorageService {
       } catch (_) {
         scannerTemplates = [];
       }
+      List<Map<String, dynamic>> eventInstancesData = [];
+      try {
+        eventInstancesData =
+            provider.eventInstances.map((i) => i.toMap()).toList();
+      } catch (_) {
+        eventInstancesData = [];
+      }
       final Map<String, dynamic> exportData = {
         'dexes': dexes.map((d) => d.toJson()).toList(),
         'folders': provider.folders.map((f) => f.toJson()).toList(),
         'structure': provider.structure,
         'shiny_hunts': shinyHunts.map((h) => h.toMap()).toList(),
         if (scannerTemplates.isNotEmpty) 'scanner_templates': scannerTemplates,
+        if (eventInstancesData.isNotEmpty) 'event_instances': eventInstancesData,
       };
 
       final String jsonString = await compute(_encodeJsonTask, exportData);
@@ -840,5 +851,102 @@ class DexStorageService {
     }
 
     return null;
+  }
+
+  /// Packs [backupData] (`backup.json`) and optionally `<databaseDirectory>/proofs/` into a ZIP archive.
+  static Future<List<int>> exportFullBackupZipBytes({
+    required Map<String, dynamic> backupData,
+    required String databaseDirectory,
+    bool includeProofs = true,
+  }) async {
+    final archive = Archive();
+    final jsonBytes = utf8.encode(jsonEncode(backupData));
+    archive.addFile(ArchiveFile('backup.json', jsonBytes.length, jsonBytes));
+
+    if (includeProofs) {
+      final proofsDir = Directory(p.join(databaseDirectory, 'proofs'));
+      if (proofsDir.existsSync()) {
+        await for (final entity in proofsDir.list(recursive: true, followLinks: false)) {
+          if (entity is! File) continue;
+          final rel = p
+              .relative(entity.path, from: databaseDirectory)
+              .replaceAll('\\', '/');
+          if (!rel.startsWith('proofs/') || rel.contains('..')) continue;
+          final data = await entity.readAsBytes();
+          archive.addFile(ArchiveFile(rel, data.length, data));
+        }
+      }
+    }
+
+    final encoded = ZipEncoder().encode(archive);
+    return encoded;
+  }
+
+  /// Extracts a backup ZIP archive with strict Zip-Slip protection and SHA-256 verification.
+  static Future<({Map<String, dynamic> backupData, int restoredProofCount})>
+      importFullBackupZipBytes({
+    required List<int> zipBytes,
+    required String targetDatabaseDirectory,
+  }) async {
+    final archive = ZipDecoder().decodeBytes(zipBytes);
+    Map<String, dynamic>? backupData;
+    final stagedProofs = <String, List<int>>{};
+
+    for (final file in archive) {
+      final rawName = file.name.replaceAll('\\', '/');
+      if (rawName.contains('..') ||
+          rawName.startsWith('/') ||
+          RegExp(r'^[A-Za-z]:').hasMatch(rawName)) {
+        throw FormatException('Unsafe ZIP entry path rejected (Zip-Slip): $rawName');
+      }
+      if (!file.isFile) continue;
+
+      final content = file.content;
+      if (rawName == 'backup.json') {
+        final decoded = jsonDecode(utf8.decode(content));
+        if (decoded is Map) {
+          backupData = Map<String, dynamic>.from(decoded);
+        }
+      } else if (rawName.startsWith('proofs/')) {
+        stagedProofs[rawName] = content;
+      }
+    }
+
+    if (backupData == null) {
+      throw const FormatException('ZIP backup missing backup.json');
+    }
+
+    final expectedHashes = <String, String>{};
+    final rawInstances = backupData['event_instances'];
+    if (rawInstances is List) {
+      for (final item in rawInstances.whereType<Map>()) {
+        final inst = EventInstance.fromMap(Map<String, dynamic>.from(item));
+        for (final ref in inst.mediaRefs) {
+          if (ref.relativePath.isNotEmpty && ref.sha256.isNotEmpty) {
+            expectedHashes[ref.relativePath.replaceAll('\\', '/')] =
+                ref.sha256.toLowerCase();
+          }
+        }
+      }
+    }
+
+    int restored = 0;
+    for (final entry in stagedProofs.entries) {
+      final expected = expectedHashes[entry.key];
+      if (expected != null) {
+        final actual = sha256.convert(entry.value).toString().toLowerCase();
+        if (actual != expected) {
+          continue; // Skip corrupted media payload
+        }
+      }
+      final dest = File(p.joinAll([targetDatabaseDirectory, ...entry.key.split('/')]));
+      if (!dest.parent.existsSync()) {
+        await dest.parent.create(recursive: true);
+      }
+      await dest.writeAsBytes(entry.value, flush: true);
+      restored++;
+    }
+
+    return (backupData: backupData, restoredProofCount: restored);
   }
 }

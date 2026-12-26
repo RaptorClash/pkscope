@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:pkscope_core/models.dart' show EventProofMediaRef;
 import 'package:universal_io/io.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
@@ -14,7 +16,23 @@ import 'package:extension_google_sign_in_as_googleapis_auth/extension_google_sig
 import '../i18n/strings.g.dart';
 import '../utils/app_environment.dart';
 import 'oauth_callback_page.dart';
+import 'proof_media_storage_service.dart';
 import 'secure_secret_store.dart';
+
+/// Summary of a hash-delta proof media synchronization pass.
+class ProofMediaSyncResult {
+  final int uploadedCount;
+  final int skippedExistingCount;
+  final int deferredVideoCount;
+  final int missingLocalCount;
+
+  const ProofMediaSyncResult({
+    this.uploadedCount = 0,
+    this.skippedExistingCount = 0,
+    this.deferredVideoCount = 0,
+    this.missingLocalCount = 0,
+  });
+}
 
 /// Immutable payload passed to [mergeAndEncodeBackupForIsolate] via [compute].
 class BackupMergePayload {
@@ -883,5 +901,155 @@ class GoogleDriveSyncService {
       debugPrint("Metadata Check Error: $e");
     }
     return null;
+  }
+
+  /// Remote filename prefix isolating Dev/Debug proof uploads from Production.
+  static String get proofFilePrefix =>
+      AppEnvironment.isDevBuild ? 'dev_proof_' : 'proof_';
+
+  /// Performs hash-delta upload of local proof media via injectable adapters.
+  ///
+  /// - Skips files whose SHA-256 already exists on Google Drive.
+  /// - When [wifiOnlyVideos] is true, defers `video/*` uploads unless connected
+  ///   via Wi-Fi or Ethernet (photos still sync on cellular).
+  static Future<ProofMediaSyncResult> syncProofMediaDeltaWithAdapters({
+    required List<EventProofMediaRef> localRefs,
+    required ProofMediaStorageService storageService,
+    required bool wifiOnlyVideos,
+    required Future<List<ConnectivityResult>> Function() connectivityCheck,
+    required Future<Set<String>> Function() listRemoteHashes,
+    required Future<void> Function(EventProofMediaRef ref, File localFile) uploadFile,
+  }) async {
+    final results = await connectivityCheck();
+    final isUnmetered = results.contains(ConnectivityResult.wifi) ||
+        results.contains(ConnectivityResult.ethernet);
+    final remoteHashes = await listRemoteHashes();
+
+    int uploaded = 0;
+    int skipped = 0;
+    int deferredVideos = 0;
+    int missing = 0;
+
+    for (final ref in localRefs) {
+      if (ref.sha256.isEmpty) continue;
+      if (remoteHashes.contains(ref.sha256.toLowerCase()) ||
+          remoteHashes.contains(ref.sha256)) {
+        skipped++;
+        continue;
+      }
+      if (wifiOnlyVideos && ref.isVideo && !isUnmetered) {
+        deferredVideos++;
+        continue;
+      }
+      final file = await storageService.resolveLocalFileAsync(ref.relativePath);
+      if (!file.existsSync()) {
+        missing++;
+        continue;
+      }
+      await uploadFile(ref, file);
+      remoteHashes.add(ref.sha256);
+      uploaded++;
+    }
+
+    return ProofMediaSyncResult(
+      uploadedCount: uploaded,
+      skippedExistingCount: skipped,
+      deferredVideoCount: deferredVideos,
+      missingLocalCount: missing,
+    );
+  }
+
+  /// Lazily downloads one remote proof file and verifies its SHA-256 before committing locally.
+  static Future<bool> downloadProofMediaLazyWithAdapters({
+    required EventProofMediaRef mediaRef,
+    required ProofMediaStorageService storageService,
+    required Future<List<int>?> Function(String sha256) downloadBytes,
+  }) async {
+    final bytes = await downloadBytes(mediaRef.sha256);
+    if (bytes == null || bytes.isEmpty) return false;
+    final actualHash = sha256.convert(bytes).toString();
+    if (actualHash.toLowerCase() != mediaRef.sha256.trim().toLowerCase()) {
+      return false;
+    }
+    final target = await storageService.resolveLocalFileAsync(mediaRef.relativePath);
+    if (!target.parent.existsSync()) {
+      await target.parent.create(recursive: true);
+    }
+    final tmp = File('${target.path}.tmp');
+    await tmp.writeAsBytes(bytes, flush: true);
+    await tmp.rename(target.path);
+    return true;
+  }
+
+  /// Uploads missing proof files to Google Drive `appDataFolder` using hash-delta sync.
+  Future<ProofMediaSyncResult> syncProofMediaDelta({
+    required List<EventProofMediaRef> localRefs,
+    required ProofMediaStorageService storageService,
+    bool wifiOnlyVideos = true,
+  }) async {
+    if (_driveApi == null) return const ProofMediaSyncResult();
+    return syncProofMediaDeltaWithAdapters(
+      localRefs: localRefs,
+      storageService: storageService,
+      wifiOnlyVideos: wifiOnlyVideos,
+      connectivityCheck: () => Connectivity().checkConnectivity(),
+      listRemoteHashes: () async {
+        final list = await _driveApi!.files.list(
+          spaces: 'appDataFolder',
+          q: "name contains '$proofFilePrefix'",
+          $fields: 'files(id, name)',
+        );
+        final hashes = <String>{};
+        for (final f in list.files ?? const <drive.File>[]) {
+          final name = f.name ?? '';
+          final stripped = name.startsWith(proofFilePrefix)
+              ? name.substring(proofFilePrefix.length)
+              : name;
+          final idx = stripped.indexOf('_');
+          if (idx >= 64) {
+            hashes.add(stripped.substring(0, idx).toLowerCase());
+          }
+        }
+        return hashes;
+      },
+      uploadFile: (ref, localFile) async {
+        final remoteName = '$proofFilePrefix${ref.sha256}_${ref.fileName}';
+        final meta = drive.File()
+          ..name = remoteName
+          ..parents = ['appDataFolder'];
+        final media = drive.Media(localFile.openRead(), ref.sizeBytes);
+        await _driveApi!.files.create(meta, uploadMedia: media);
+      },
+    );
+  }
+
+  /// Lazily downloads a single proof media file from Google Drive `appDataFolder` by SHA-256.
+  Future<bool> downloadProofMediaLazy({
+    required EventProofMediaRef mediaRef,
+    required ProofMediaStorageService storageService,
+  }) async {
+    if (_driveApi == null) return false;
+    return downloadProofMediaLazyWithAdapters(
+      mediaRef: mediaRef,
+      storageService: storageService,
+      downloadBytes: (hash) async {
+        final list = await _driveApi!.files.list(
+          spaces: 'appDataFolder',
+          q: "name contains '$proofFilePrefix$hash'",
+          $fields: 'files(id, name)',
+        );
+        final match = list.files?.firstOrNull;
+        if (match?.id == null) return null;
+        final media = await _driveApi!.files.get(
+          match!.id!,
+          downloadOptions: drive.DownloadOptions.fullMedia,
+        ) as drive.Media;
+        final bytes = <int>[];
+        await for (final chunk in media.stream) {
+          bytes.addAll(chunk);
+        }
+        return bytes;
+      },
+    );
   }
 }

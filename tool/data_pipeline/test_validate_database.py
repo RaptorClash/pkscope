@@ -26,6 +26,7 @@ REQUIRED_TABLES_WITH_COUNTS = {
     "matching_balls": 1861,
     "abilities": 284,
     "moves": 797,
+    "event_distributions": 30,
 }
 
 
@@ -48,6 +49,15 @@ def create_minimal_valid_db(path: Path, row_overrides: dict | None = None, extra
         CREATE TABLE matching_balls (unique_id TEXT PRIMARY KEY, normal_balls TEXT, shiny_balls TEXT);
         CREATE TABLE abilities (id INTEGER PRIMARY KEY, name_de TEXT, name_en TEXT);
         CREATE TABLE moves (id INTEGER PRIMARY KEY, name_de TEXT, name_en TEXT);
+        CREATE TABLE event_distributions (
+            event_id TEXT PRIMARY KEY,
+            pokemon_id INTEGER NOT NULL,
+            generation INTEGER NOT NULL,
+            category TEXT NOT NULL,
+            region_code TEXT NOT NULL,
+            distribution_type TEXT NOT NULL,
+            lifecycle_status TEXT NOT NULL
+        );
         """
     )
 
@@ -65,6 +75,7 @@ def create_minimal_valid_db(path: Path, row_overrides: dict | None = None, extra
         "matching_balls": 10,
         "abilities": 10,
         "moves": 10,
+        "event_distributions": 5,
     }
     if row_overrides:
         counts.update(row_overrides)
@@ -105,6 +116,11 @@ def create_minimal_valid_db(path: Path, row_overrides: dict | None = None, extra
         cur.execute("INSERT INTO abilities VALUES (?, ?, ?)", (i, f"Fähigkeit {i}", f"Ability {i}"))
     for i in range(1, counts["moves"] + 1):
         cur.execute("INSERT INTO moves VALUES (?, ?, ?)", (i, f"Attacke {i}", f"Move {i}"))
+    for i in range(1, counts["event_distributions"] + 1):
+        cur.execute(
+            "INSERT INTO event_distributions VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (f"ev_{i}", i, 9, "MAIN_GEN9", "GLOBAL", "WIFI", "expired"),
+        )
 
     conn.commit()
     conn.close()

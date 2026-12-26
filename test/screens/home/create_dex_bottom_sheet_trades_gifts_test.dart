@@ -274,6 +274,12 @@ void main() {
         false,
         includeTrades: true,
         includeGifts: false,
+        includeGlitch: false,
+        includeEvents: false,
+        eventRegions: const [],
+        eventCategories: const [],
+        eventTypes: const [],
+        eventViewMode: 'by_event',
       )).called(1);
     });
   });

@@ -1,3 +1,4 @@
+import 'event_distribution.dart';
 import 'pokemon.dart';
 import 'user_dex.dart';
 
@@ -40,11 +41,64 @@ class CoreDexEntry {
 class CoreDexEntryBuilder {
   CoreDexEntryBuilder._();
 
-  static List<CoreDexEntry> buildEntries(UserDex dex, List<Pokemon> baseList) {
+  static List<CoreDexEntry> buildEntries(
+    UserDex dex,
+    List<Pokemon> baseList, {
+    List<EventDistribution> eventDistributions = const [],
+    String language = 'en',
+  }) {
     final entries = <CoreDexEntry>[];
     final dexGen = getMaxGenForDex(dex.region);
     final isMegaDex = dex.region == 'mega_dex';
     final isNational = dex.region == 'national_overall';
+    final isEventDex = dex.region == 'event_dex';
+
+    CoreDexEntry? toEventEntry(EventDistribution ev) {
+      final p = baseList.where((poke) => poke.id == ev.pokemonId).firstOrNull;
+      final fallback = p ??
+          Pokemon(
+            id: ev.pokemonId,
+            nameDe: ev.titleDe.isNotEmpty ? ev.titleDe : '#${ev.pokemonId}',
+            nameEn: ev.titleEn.isNotEmpty ? ev.titleEn : '#${ev.pokemonId}',
+            hasGenderDifferences: false,
+            genderRate: -1,
+            captureRate: 3,
+            evolutionChainId: -1,
+            eggGroups: const [],
+            weight: 0,
+            speed: 0,
+            forms: const [],
+          );
+      return CoreDexEntry(
+        pokemon: fallback,
+        uniqueId: ev.dexUniqueId,
+        displaySuffix: ' [${ev.regionCode}/${ev.effectiveLifecycleStatus()}] ${ev.localizedTitle(language)}',
+        spriteId: fallback.id,
+        types: fallback.forms.isNotEmpty ? fallback.forms.first.types : const [],
+      );
+    }
+
+    if (isEventDex) {
+      final filtered = eventDistributions.where(
+        (ev) => ev.matchesFilters(
+          regions: dex.eventRegions,
+          categories: dex.eventCategories,
+          types: dex.eventTypes,
+        ),
+      );
+      final ordered = dex.eventViewMode == 'by_pokemon'
+          ? (filtered.toList()
+            ..sort((a, b) {
+              final c = a.pokemonId.compareTo(b.pokemonId);
+              return c != 0 ? c : a.generation.compareTo(b.generation);
+            }))
+          : filtered.toList();
+      for (final ev in ordered) {
+        final item = toEventEntry(ev);
+        if (item != null) entries.add(item);
+      }
+      return entries;
+    }
 
     for (final p in baseList) {
       if (p.forms.isEmpty) {

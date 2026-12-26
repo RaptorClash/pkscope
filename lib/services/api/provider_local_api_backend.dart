@@ -35,6 +35,13 @@ class ProviderLocalApiBackend implements LocalApiBackend {
 
   void attachServer(LocalApiServer server) {
     _server = server;
+    dexProvider.onEventStreamNotify = (eventName, payload) {
+      server.broadcastEvent(ApiEvent(
+        type: ApiEventType.fromWireName(eventName),
+        timestamp: DateTime.now().toUtc(),
+        payload: payload,
+      ));
+    };
   }
 
   void dispose() {
@@ -642,5 +649,109 @@ class ProviderLocalApiBackend implements LocalApiBackend {
       'instanceId': ?instanceId,
       'enemies': echoed,
     };
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> listEvents({
+    Map<String, String>? query,
+  }) async {
+    final q = query ?? const {};
+    final gen = int.tryParse(q['generation'] ?? '');
+    final pid = int.tryParse(q['pokemon_id'] ?? '');
+    final region = q['region'];
+    final category = q['category'];
+    final type = q['type'];
+    final lifecycle = q['lifecycle'];
+    final search = q['q'];
+
+    return dexProvider.eventDistributions
+        .where(
+          (ev) => ev.matchesFilters(
+            regions: region != null && region.isNotEmpty ? [region] : null,
+            categories: category != null && category.isNotEmpty ? [category] : null,
+            types: type != null && type.isNotEmpty ? [type] : null,
+            lifecycles: lifecycle != null && lifecycle.isNotEmpty ? [lifecycle] : null,
+            generationFilter: gen,
+            pokemonIdFilter: pid,
+            searchQuery: search,
+          ),
+        )
+        .map((e) => e.toJson())
+        .toList(growable: false);
+  }
+
+  @override
+  Future<Map<String, dynamic>?> getEventById(String eventId) async {
+    for (final ev in dexProvider.eventDistributions) {
+      if (ev.eventId == eventId) return ev.toJson();
+    }
+    return null;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> listEventInstances(
+    String dexId, {
+    String? eventId,
+  }) async {
+    return dexProvider
+        .getEventInstancesForDex(dexId)
+        .where((i) => eventId == null || eventId.isEmpty || i.eventId == eventId)
+        .map((i) => i.toJson())
+        .toList(growable: false);
+  }
+
+  @override
+  Future<Map<String, dynamic>> createEventInstance(
+    String dexId,
+    Map<String, dynamic> body,
+  ) async {
+    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final instance = EventInstance.fromMap({
+      ...body,
+      'id': (body['id']?.toString().isNotEmpty == true)
+          ? body['id'].toString()
+          : const Uuid().v4(),
+      'dex_id': dexId,
+      'event_id': body['event_id'] ?? body['eventId'] ?? '',
+      'created_at': now,
+      'updated_at': now,
+    });
+    await _runSuppressedDex(() => dexProvider.saveEventInstanceAndSync(instance));
+    return instance.toJson();
+  }
+
+  @override
+  Future<Map<String, dynamic>?> updateEventInstance(
+    String dexId,
+    String instanceId,
+    Map<String, dynamic> body,
+  ) async {
+    final existing = dexProvider
+        .getEventInstancesForDex(dexId)
+        .where((i) => i.id == instanceId)
+        .firstOrNull;
+    if (existing == null) return null;
+    final updated = EventInstance.fromMap({
+      ...existing.toMap(),
+      ...body,
+      'id': existing.id,
+      'dex_id': dexId,
+      'event_id': body['event_id'] ?? body['eventId'] ?? existing.eventId,
+      'updated_at': DateTime.now().toUtc().millisecondsSinceEpoch,
+    });
+    await _runSuppressedDex(() => dexProvider.saveEventInstanceAndSync(updated));
+    return updated.toJson();
+  }
+
+  @override
+  Future<bool> deleteEventInstance(String dexId, String instanceId) async {
+    final exists = dexProvider
+        .getEventInstancesForDex(dexId)
+        .any((i) => i.id == instanceId);
+    if (!exists) return false;
+    await _runSuppressedDex(
+      () => dexProvider.deleteEventInstanceAndSync(dexId, instanceId),
+    );
+    return true;
   }
 }

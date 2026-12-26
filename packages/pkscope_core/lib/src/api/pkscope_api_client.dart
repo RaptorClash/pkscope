@@ -310,6 +310,47 @@ class PKScopeApiClient {
     return controller.stream;
   }
 
+  Future<List<Map<String, dynamic>>> listEvents({
+    Map<String, String>? query,
+  }) async {
+    final res = await _getJson('/api/events', query: query);
+    return _mapList(res['events']);
+  }
+
+  Future<Map<String, dynamic>> getEventById(String eventId) =>
+      _getJson('/api/events/${Uri.encodeComponent(eventId)}');
+
+  Future<List<Map<String, dynamic>>> listEventInstances(
+    String dexId, {
+    String? eventId,
+  }) async {
+    final res = await _getJson(
+      '/api/dexes/${Uri.encodeComponent(dexId)}/event-instances',
+      query: eventId != null && eventId.isNotEmpty ? {'event_id': eventId} : null,
+    );
+    return _mapList(res['instances']);
+  }
+
+  Future<Map<String, dynamic>> createEventInstance(
+    String dexId,
+    Map<String, dynamic> body,
+  ) =>
+      _postJson('/api/dexes/${Uri.encodeComponent(dexId)}/event-instances', body);
+
+  Future<Map<String, dynamic>> updateEventInstance(
+    String dexId,
+    String instanceId,
+    Map<String, dynamic> body,
+  ) =>
+      _patchJson(
+        '/api/dexes/${Uri.encodeComponent(dexId)}/event-instances/${Uri.encodeComponent(instanceId)}',
+        body,
+      );
+
+  Future<void> deleteEventInstance(String dexId, String instanceId) => _delete(
+    '/api/dexes/${Uri.encodeComponent(dexId)}/event-instances/${Uri.encodeComponent(instanceId)}',
+  );
+
   Future<Map<String, dynamic>> _getJson(
     String path, {
     Map<String, String>? query,

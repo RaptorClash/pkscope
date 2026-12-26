@@ -237,13 +237,17 @@ class BuildEntriesArgs {
   /// List of special obtainability entries from database.
   final List<Map<String, dynamic>> specialObtainables;
 
+  /// List of official Event Dex distributions from `pokedex.sqlite` + live overlay.
+  final List<core.EventDistribution> eventDistributions;
+
   /// Creates a [BuildEntriesArgs] isolate payload.
   BuildEntriesArgs(
     this.liveDex,
     this.pokemonList,
     this.language,
-    this.specialObtainables,
-  );
+    this.specialObtainables, {
+    this.eventDistributions = const [],
+  });
 }
 
 /// Arguments bundle passed to background isolate for generating box layouts.
@@ -307,12 +311,19 @@ class DexLogicHelper {
     UserDex liveDex,
     List<Pokemon> pokemonList,
     String language,
-    List<Map<String, dynamic>> specialObtainables,
-  ) async {
+    List<Map<String, dynamic>> specialObtainables, {
+    List<core.EventDistribution> eventDistributions = const [],
+  }) async {
     try {
       return await compute(
         _buildEntriesTask,
-        BuildEntriesArgs(liveDex, pokemonList, language, specialObtainables),
+        BuildEntriesArgs(
+          liveDex,
+          pokemonList,
+          language,
+          specialObtainables,
+          eventDistributions: eventDistributions,
+        ),
       );
     } catch (e) {
       NotificationHelper.showError(
@@ -647,6 +658,61 @@ class DexLogicHelper {
   /// Returns the highest Pokémon generation number associated with a Pokédex region.
   static int getMaxGenForDex(String region) =>
       core.CoreDexEntryBuilder.getMaxGenForDex(region);
+
+  /// Maps an event distribution generation (1–9) to its canonical region section key.
+  static String getRegionKeyForGeneration(int generation) => switch (generation) {
+    1 => 'kanto',
+    2 => 'johto',
+    3 => 'hoenn',
+    4 => 'sinnoh',
+    5 => 'unova',
+    6 => 'kalos',
+    7 => 'alola',
+    8 => 'galar',
+    9 => 'paldea',
+    _ => 'other',
+  };
+
+  /// Returns the canonical generation number (1–9) for a regional dex key, or `null` if global.
+  static int? getExactGenerationForRegionalDex(String dexRegion) {
+    final r = dexRegion.toLowerCase();
+    if (r == 'national_overall' || r == 'custom_empty' || r == 'event_dex') {
+      return null;
+    }
+    if (r.contains('kanto')) return 1;
+    if (r.contains('johto')) return 2;
+    if (r.contains('hoenn')) return 3;
+    if (r.contains('sinnoh')) return 4;
+    if (r.contains('unova')) return 5;
+    if (r.contains('kalos') || r.contains('lumiose')) return 6;
+    if (r.contains('alola') ||
+        r.contains('melemele') ||
+        r.contains('akala') ||
+        r.contains('ulaula') ||
+        r.contains('poni')) {
+      return 7;
+    }
+    if (r.contains('galar') ||
+        r.contains('isle_of_armor') ||
+        r.contains('crown_tundra') ||
+        r.contains('hisui')) {
+      return 8;
+    }
+    if (r.contains('paldea') || r.contains('kitakami') || r.contains('blueberry')) {
+      return 9;
+    }
+    return null;
+  }
+
+  /// Checks whether [event] belongs in the given [dexRegion] when `includeEvents` is enabled.
+  static bool doesEventMatchDexRegion(
+    core.EventDistribution event,
+    String dexRegion,
+  ) {
+    final targetGen = getExactGenerationForRegionalDex(dexRegion);
+    if (targetGen == null) return true;
+    return event.generation == targetGen;
+  }
 
   static String getRegionFromGame(String gameVer) {
     String g = gameVer.toLowerCase();

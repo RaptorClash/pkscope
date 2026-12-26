@@ -1056,6 +1056,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Glitch Dex'
 	String get region_glitch_dex => 'Glitch Dex';
 
+	/// de: 'Event Dex'
+	String get region_event_dex => 'Event Dex';
+
 	/// de: 'Game Boy (VC Glitch)'
 	String get form_name_vc_glitch => 'Game Boy (VC Glitch)';
 
@@ -8731,6 +8734,180 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Lade verfügbare Versionen...'
 	String get scanner_ml_form_versions_loading => 'Lade verfügbare Versionen...';
+
+	/// de: 'Event Dex'
+	String get event_dex_title => 'Event Dex';
+
+	/// de: 'Event-Pokémon einbinden'
+	String get event_dex_include_events => 'Event-Pokémon einbinden';
+
+	/// de: 'Nach Generation / Event'
+	String get event_dex_view_by_event => 'Nach Generation / Event';
+
+	/// de: 'Nach Pokémon / Spezies'
+	String get event_dex_view_by_pokemon => 'Nach Pokémon / Spezies';
+
+	/// de: 'Regionen'
+	String get event_dex_filter_regions => 'Regionen';
+
+	/// de: 'Kategorien'
+	String get event_dex_filter_categories => 'Kategorien';
+
+	/// de: 'Verteilungstypen'
+	String get event_dex_filter_types => 'Verteilungstypen';
+
+	/// de: 'Status'
+	String get event_dex_filter_lifecycle => 'Status';
+
+	/// de: 'Alle'
+	String get event_dex_filter_all => 'Alle';
+
+	/// de: 'Keine Event-Verteilungen für die aktuellen Filter gefunden.'
+	String get event_dex_empty => 'Keine Event-Verteilungen für die aktuellen Filter gefunden.';
+
+	/// de: 'Angekündigt'
+	String get event_status_upcoming => 'Angekündigt';
+
+	/// de: 'Aktiv'
+	String get event_status_active => 'Aktiv';
+
+	/// de: 'Dauerhaft'
+	String get event_status_permanent => 'Dauerhaft';
+
+	/// de: 'Abgelaufen'
+	String get event_status_expired => 'Abgelaufen';
+
+	/// de: 'Garantiert Shiny'
+	String get event_shiny_guaranteed => 'Garantiert Shiny';
+
+	/// de: 'Shiny-gesperrt'
+	String get event_shiny_locked => 'Shiny-gesperrt';
+
+	/// de: 'Shiny möglich'
+	String get event_shiny_possible => 'Shiny möglich';
+
+	/// de: 'Sprache gebunden an'
+	String get event_lang_lock_fixed => 'Sprache gebunden an';
+
+	/// de: 'An Konsolenregion gebunden (Gen 1–5)'
+	String get event_lang_lock_console => 'An Konsolenregion gebunden (Gen 1–5)';
+
+	/// de: 'Beliebige Spielsprache (Gen 6+)'
+	String get event_lang_lock_any => 'Beliebige Spielsprache (Gen 6+)';
+
+	/// de: 'OT'
+	String get event_detail_ot => 'OT';
+
+	/// de: 'TID'
+	String get event_detail_tid => 'TID';
+
+	/// de: 'Level'
+	String get event_detail_level => 'Level';
+
+	/// de: 'Wesen'
+	String get event_detail_nature => 'Wesen';
+
+	/// de: 'Fähigkeit'
+	String get event_detail_ability => 'Fähigkeit';
+
+	/// de: 'Item'
+	String get event_detail_item => 'Item';
+
+	/// de: 'Tera-Typ'
+	String get event_detail_tera => 'Tera-Typ';
+
+	/// de: 'Attacken'
+	String get event_detail_moves => 'Attacken';
+
+	/// de: 'Erinnerbare Attacken'
+	String get event_detail_relearn_moves => 'Erinnerbare Attacken';
+
+	/// de: 'Bänder'
+	String get event_detail_ribbons => 'Bänder';
+
+	/// de: 'DVs / IVs'
+	String get event_detail_ivs => 'DVs / IVs';
+
+	/// de: 'Einlöse-Anleitung'
+	String get event_detail_redeem => 'Einlöse-Anleitung';
+
+	/// de: 'Seriencode'
+	String get event_detail_serial_code => 'Seriencode';
+
+	/// de: 'Seriencode kopiert'
+	String get event_detail_code_copied => 'Seriencode kopiert';
+
+	/// de: 'Gen-7-QR-Code'
+	String get event_detail_qr_title => 'Gen-7-QR-Code';
+
+	/// de: 'In EventsGallery ansehen (GitHub)'
+	String get event_detail_gallery_github => 'In EventsGallery ansehen (GitHub)';
+
+	/// de: 'WonderCard / PKM herunterladen'
+	String get event_detail_gallery_download => 'WonderCard / PKM herunterladen';
+
+	/// de: 'Archiv-Links werden nur bei abgelaufenen Events angezeigt.'
+	String get event_detail_gallery_expired_only => 'Archiv-Links werden nur bei abgelaufenen Events angezeigt.';
+
+	/// de: 'Sammler-Exemplare'
+	String get event_detail_instances => 'Sammler-Exemplare';
+
+	/// de: 'Exemplar hinzufügen'
+	String get event_instances_add => 'Exemplar hinzufügen';
+
+	/// de: 'Noch keine einzelnen Exemplare erfasst.'
+	String get event_instances_empty => 'Noch keine einzelnen Exemplare erfasst.';
+
+	/// de: 'Notizen'
+	String get event_instances_notes => 'Notizen';
+
+	/// de: 'Proof-Tags'
+	String get event_instances_proof_tags => 'Proof-Tags';
+
+	/// de: 'Foto / Video anhängen'
+	String get event_instances_attach_media => 'Foto / Video anhängen';
+
+	/// de: 'Exemplar löschen'
+	String get event_instances_delete => 'Exemplar löschen';
+
+	/// de: 'In der Cloud (Tippen zum Laden)'
+	String get event_instances_cloud_only => 'In der Cloud (Tippen zum Laden)';
+
+	/// de: 'Event-Feed aktualisieren'
+	String get event_feed_refresh => 'Event-Feed aktualisieren';
+
+	/// de: 'Event-Feed-Overlay zurücksetzen'
+	String get event_feed_reset => 'Event-Feed-Overlay zurücksetzen';
+
+	/// de: 'Event-Feed aktualisiert'
+	String get event_feed_updated => 'Event-Feed aktualisiert';
+
+	/// de: 'EventsGallery-Links bei abgelaufenen Events anzeigen'
+	String get event_settings_gallery_links => 'EventsGallery-Links bei abgelaufenen Events anzeigen';
+
+	/// de: 'Event-Feed automatisch aktualisieren (täglich)'
+	String get event_settings_auto_feed => 'Event-Feed automatisch aktualisieren (täglich)';
+
+	/// de: 'Proof-Videos nur über WLAN synchronisieren'
+	String get event_settings_proof_wifi_only => 'Proof-Videos nur über WLAN synchronisieren';
+
+	/// de: 'Proof-Medienordner einbeziehen (ZIP)'
+	String get event_backup_include_proofs => 'Proof-Medienordner einbeziehen (ZIP)';
+
+	/// de: 'Selbst eingelöst'
+	String get event_proof_self_redeemed => 'Selbst eingelöst';
+
+	/// de: 'WonderCard-Proof'
+	String get event_proof_wondercard => 'WonderCard-Proof';
+
+	/// de: 'Video-Proof'
+	String get event_proof_video => 'Video-Proof';
+
+	/// de: 'A-Button-Proof'
+	String get event_proof_a_button => 'A-Button-Proof';
+
+	/// de: 'Getauscht'
+	String get event_proof_traded => 'Getauscht';
 }
 
 // Path: cli_api
@@ -9172,6 +9349,7 @@ extension on Translations {
 			'region_mega_dex' => 'Mega Dex',
 			'region_icognito_dex' => 'Unkown Dex',
 			'region_glitch_dex' => 'Glitch Dex',
+			'region_event_dex' => 'Event Dex',
 			'form_name_vc_glitch' => 'Game Boy (VC Glitch)',
 			'form_vc_glitch' => 'Game Boy (VC Glitch)',
 			'appearance' => 'Erscheinungsbild',
@@ -9345,9 +9523,9 @@ extension on Translations {
 			'ball_repeat_ball' => 'Wiederball',
 			'ball_timer_ball' => 'Timerball',
 			'ball_nest_ball' => 'Nestball',
-			'ball_net_ball' => 'Netzball',
 			_ => null,
 		} ?? switch (path) {
+			'ball_net_ball' => 'Netzball',
 			'ball_dive_ball' => 'Tauchball',
 			'ball_luxury_ball' => 'Luxusball',
 			'ball_heal_ball' => 'Heilball',
@@ -9859,9 +10037,9 @@ extension on Translations {
 			'tutorial_share_card_text' => 'Generiere ein offizielles Diplom oder eine Infografik mit deinem Trainernamen.',
 			'tutorial_share_formats_title' => 'Formate & Stile',
 			'tutorial_share_formats_text' => 'Wähle zwischen Querformat (16:9), Quadrat (1:1) oder Instagram Story (9:16) und teile als PNG!',
-			'tutorial_chapter_pokemon_info_title' => '7. Pokémon-Details & Rechner (v1.6)',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_chapter_pokemon_info_title' => '7. Pokémon-Details & Rechner (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => 'Geschlechtsunterschiede, Zucht- & Fangraten-Rechner, Bälle, Tera-Typen & Event-Status.',
 			'tutorial_info_gender_title' => 'Geschlechtsunterschiede',
 			'tutorial_info_gender_text' => 'Vergleiche männliche und weibliche Formen mit detaillierten Hervorhebungen der optischen Merkmale.',
@@ -10373,9 +10551,9 @@ extension on Translations {
 			'sort_origin_kanto' => 'Ursprungsregion (z.B. Kanto)',
 			'sort_mechanic_mega' => 'Region der Mechanik (Kalos/Hoenn)',
 			'sort_mechanic_gmax' => 'Region der Mechanik (Galar)',
-			'sort_mechanic_regional' => 'Region der Form (z.B. Alola)',
 			_ => null,
 		} ?? switch (path) {
+			'sort_mechanic_regional' => 'Region der Form (z.B. Alola)',
 			'cat_silvally' => 'Amigento',
 			'cat_arceus' => 'Arceus',
 			'cat_furfrou' => 'Coiffwaff',
@@ -10887,9 +11065,9 @@ extension on Translations {
 			'scanner_webcam_title' => 'Webcam Tracker',
 			'scanner_ocr_active' => 'OCR Aktiv',
 			'scanner_ocr_paused' => 'Pausiert',
-			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Fallback: {fallback})',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Fallback: {fallback})',
 			'scanner_hud_close_btn' => 'HUD schließen',
 			'scanner_hud_open_btn' => 'Floating HUD öffnen',
 			'scanner_alert_settings_tooltip' => 'Alarm- & Töne-Einstellungen',
@@ -11401,9 +11579,9 @@ extension on Translations {
 			'cli_api.token_required_warning' => 'Für LAN- oder Custom-IP-Zugriff muss ein eigener Token gesetzt werden.',
 			'cli_api.token_min_length_warning' => 'Für LAN- oder Custom-IP-Zugriff muss der eigene Token mindestens {min} Zeichen lang sein.',
 			'cli_api.config_saved_success' => 'Server-Konfiguration ({host}:{port}) gespeichert.',
-			'recovery_title' => 'Kritischer Fehler beim Starten',
 			_ => null,
 		} ?? switch (path) {
+			'recovery_title' => 'Kritischer Fehler beim Starten',
 			'recovery_subtitle' => 'Die App konnte wegen eines Datenbank- oder Update-Fehlers nicht gestartet werden. Du kannst nach einem Hotfix-Update suchen oder auf eine vorherige Version wechseln.',
 			'recovery_no_update_found' => 'Kein neueres Update gefunden. Nutze stattdessen Downgrade, um zu einer früheren Version zurückzukehren.',
 			'recovery_check_failed' => 'Update-Prüfung fehlgeschlagen. Bitte prüfe deine Internetverbindung.',
@@ -11768,6 +11946,64 @@ extension on Translations {
 			'scanner_ml_form_version_switch_btn' => 'Wechseln',
 			'scanner_ml_form_versions_empty' => 'Keine weiteren Modell-Versionen gefunden.',
 			'scanner_ml_form_versions_loading' => 'Lade verfügbare Versionen...',
+			'event_dex_title' => 'Event Dex',
+			'event_dex_include_events' => 'Event-Pokémon einbinden',
+			'event_dex_view_by_event' => 'Nach Generation / Event',
+			'event_dex_view_by_pokemon' => 'Nach Pokémon / Spezies',
+			'event_dex_filter_regions' => 'Regionen',
+			'event_dex_filter_categories' => 'Kategorien',
+			'event_dex_filter_types' => 'Verteilungstypen',
+			'event_dex_filter_lifecycle' => 'Status',
+			'event_dex_filter_all' => 'Alle',
+			'event_dex_empty' => 'Keine Event-Verteilungen für die aktuellen Filter gefunden.',
+			'event_status_upcoming' => 'Angekündigt',
+			'event_status_active' => 'Aktiv',
+			'event_status_permanent' => 'Dauerhaft',
+			'event_status_expired' => 'Abgelaufen',
+			'event_shiny_guaranteed' => 'Garantiert Shiny',
+			'event_shiny_locked' => 'Shiny-gesperrt',
+			'event_shiny_possible' => 'Shiny möglich',
+			'event_lang_lock_fixed' => 'Sprache gebunden an',
+			'event_lang_lock_console' => 'An Konsolenregion gebunden (Gen 1–5)',
+			'event_lang_lock_any' => 'Beliebige Spielsprache (Gen 6+)',
+			'event_detail_ot' => 'OT',
+			'event_detail_tid' => 'TID',
+			'event_detail_level' => 'Level',
+			'event_detail_nature' => 'Wesen',
+			'event_detail_ability' => 'Fähigkeit',
+			'event_detail_item' => 'Item',
+			'event_detail_tera' => 'Tera-Typ',
+			'event_detail_moves' => 'Attacken',
+			'event_detail_relearn_moves' => 'Erinnerbare Attacken',
+			'event_detail_ribbons' => 'Bänder',
+			'event_detail_ivs' => 'DVs / IVs',
+			'event_detail_redeem' => 'Einlöse-Anleitung',
+			'event_detail_serial_code' => 'Seriencode',
+			'event_detail_code_copied' => 'Seriencode kopiert',
+			'event_detail_qr_title' => 'Gen-7-QR-Code',
+			'event_detail_gallery_github' => 'In EventsGallery ansehen (GitHub)',
+			'event_detail_gallery_download' => 'WonderCard / PKM herunterladen',
+			'event_detail_gallery_expired_only' => 'Archiv-Links werden nur bei abgelaufenen Events angezeigt.',
+			'event_detail_instances' => 'Sammler-Exemplare',
+			'event_instances_add' => 'Exemplar hinzufügen',
+			'event_instances_empty' => 'Noch keine einzelnen Exemplare erfasst.',
+			'event_instances_notes' => 'Notizen',
+			'event_instances_proof_tags' => 'Proof-Tags',
+			'event_instances_attach_media' => 'Foto / Video anhängen',
+			'event_instances_delete' => 'Exemplar löschen',
+			'event_instances_cloud_only' => 'In der Cloud (Tippen zum Laden)',
+			'event_feed_refresh' => 'Event-Feed aktualisieren',
+			'event_feed_reset' => 'Event-Feed-Overlay zurücksetzen',
+			'event_feed_updated' => 'Event-Feed aktualisiert',
+			'event_settings_gallery_links' => 'EventsGallery-Links bei abgelaufenen Events anzeigen',
+			'event_settings_auto_feed' => 'Event-Feed automatisch aktualisieren (täglich)',
+			'event_settings_proof_wifi_only' => 'Proof-Videos nur über WLAN synchronisieren',
+			'event_backup_include_proofs' => 'Proof-Medienordner einbeziehen (ZIP)',
+			'event_proof_self_redeemed' => 'Selbst eingelöst',
+			'event_proof_wondercard' => 'WonderCard-Proof',
+			'event_proof_video' => 'Video-Proof',
+			'event_proof_a_button' => 'A-Button-Proof',
+			'event_proof_traded' => 'Getauscht',
 			_ => null,
 		};
 	}
