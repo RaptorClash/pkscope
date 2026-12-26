@@ -378,6 +378,8 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get region_icognito_dex => 'Pokédex desconocido';
 	@override String get region_glitch_dex => 'Dex de fallos';
 	@override String get region_event_dex => 'Dex de evento';
+	@override String get region_trades_dex => 'Dex de Intercambio';
+	@override String get region_gifts_dex => 'Dex de Regalos';
 	@override String get form_name_vc_glitch => 'Game Boy (Fallo de VC)';
 	@override String get form_vc_glitch => 'Game Boy (Fallo de VC)';
 	@override String get appearance => 'Apariencia';
@@ -3015,6 +3017,12 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get event_type_spinoff_transfer => 'Transferencia de spin-off';
 	@override String get event_dex_shiny_filter_hint => 'Filtra en eventos brillantes (Garantizado y Posible)';
 	@override String get event_dex_long_press_hint => 'Tocar = Capturado · Mantener presionado / Clic derecho = Detalles';
+	@override String get special_dex_filter_games => 'Juegos y Generaciones';
+	@override String get special_dex_filter_all => 'Todos';
+	@override String get special_dex_filter_reset => 'Restablecer todo';
+	@override String get special_dex_gen_select_all => 'Elegir gen';
+	@override String get special_dex_gen_deselect_all => 'Quitar gen';
+	@override String get special_dex_gen_label => 'Gen {gen}';
 }
 
 // Path: cli_api
@@ -3401,6 +3409,8 @@ extension on TranslationsEs {
 			'region_icognito_dex' => 'Pokédex desconocido',
 			'region_glitch_dex' => 'Dex de fallos',
 			'region_event_dex' => 'Dex de evento',
+			'region_trades_dex' => 'Dex de Intercambio',
+			'region_gifts_dex' => 'Dex de Regalos',
 			'form_name_vc_glitch' => 'Game Boy (Fallo de VC)',
 			'form_vc_glitch' => 'Game Boy (Fallo de VC)',
 			'appearance' => 'Apariencia',
@@ -3572,10 +3582,10 @@ extension on TranslationsEs {
 			'ball_sport_ball' => 'pelota de torneo',
 			'ball_premier_ball' => 'Premiobola',
 			'ball_repeat_ball' => 'rebola',
-			'ball_timer_ball' => 'bola de temporizador',
-			'ball_nest_ball' => 'bola de nido',
 			_ => null,
 		} ?? switch (path) {
+			'ball_timer_ball' => 'bola de temporizador',
+			'ball_nest_ball' => 'bola de nido',
 			'ball_net_ball' => 'baloncesto',
 			'ball_dive_ball' => 'bola de buceo',
 			'ball_luxury_ball' => 'Baile de lujo',
@@ -4086,10 +4096,10 @@ extension on TranslationsEs {
 			'tutorial_stats_breakdown_text' => 'Descubre exactamente de qué generaciones o tipos aún te faltan Pokémon.',
 			'tutorial_share_card_title' => 'Tarjeta de éxito (tarjeta compartida)',
 			'tutorial_share_card_text' => 'Genera un diploma oficial o infografía con el nombre de tu formador.',
-			'tutorial_share_formats_title' => 'Formatos y estilos',
-			'tutorial_share_formats_text' => 'Elige entre paisaje (16:9), cuadrado (1:1) o historia de Instagram (9:16) y compártelo como PNG.',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_share_formats_title' => 'Formatos y estilos',
+			'tutorial_share_formats_text' => 'Elige entre paisaje (16:9), cuadrado (1:1) o historia de Instagram (9:16) y compártelo como PNG.',
 			'tutorial_chapter_pokemon_info_title' => '7. Detalles y calculadora de Pokémon (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => 'Diferencias de género, calculadora de tasas de reproducción y captura, pelotas, tipos de tera y estado del evento.',
 			'tutorial_info_gender_title' => 'Diferencias de género',
@@ -4600,10 +4610,10 @@ extension on TranslationsEs {
 			'sort_gmax_title' => 'Giga-Dinamax',
 			'sort_regional_title' => 'Formas regionales',
 			'sort_origin_kanto' => 'Región de origen (por ejemplo, Kanto)',
-			'sort_mechanic_mega' => 'Región de Mecánica (Kalos/Hoenn)',
-			'sort_mechanic_gmax' => 'Región de la mecánica (Galar)',
 			_ => null,
 		} ?? switch (path) {
+			'sort_mechanic_mega' => 'Región de Mecánica (Kalos/Hoenn)',
+			'sort_mechanic_gmax' => 'Región de la mecánica (Galar)',
 			'sort_mechanic_regional' => 'Región del formulario (por ejemplo, Alola)',
 			'cat_silvally' => 'Amigento',
 			'cat_arceus' => 'Arceus',
@@ -5114,10 +5124,10 @@ extension on TranslationsEs {
 			'scanner_native_snipping_cancel' => 'Cancelar',
 			'scanner_desk_title' => 'Rastreador y superposición de escritorio',
 			'scanner_webcam_title' => 'Rastreador de cámara web',
-			'scanner_ocr_active' => 'OCR activado',
-			'scanner_ocr_paused' => 'Pausado',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_ocr_active' => 'OCR activado',
+			'scanner_ocr_paused' => 'Pausado',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Alternativa: {fallback})',
 			'scanner_hud_close_btn' => 'Cerrar HUD',
 			'scanner_hud_open_btn' => 'Abrir HUD flotante',
@@ -5628,10 +5638,10 @@ extension on TranslationsEs {
 			'cli_api.save_and_restart' => 'Guardar y Reiniciar',
 			'cli_api.invalid_port_warning' => 'Introduce un puerto válido (1024–65535).',
 			'cli_api.token_required_warning' => 'Se requiere un token personalizado para LAN o IP externa.',
-			'cli_api.token_min_length_warning' => 'Para el acceso LAN o a una IP externa, el token personalizado debe tener al menos {min} caracteres.',
-			'cli_api.config_saved_success' => 'Configuración del servidor ({host}:{port}) guardada.',
 			_ => null,
 		} ?? switch (path) {
+			'cli_api.token_min_length_warning' => 'Para el acceso LAN o a una IP externa, el token personalizado debe tener al menos {min} caracteres.',
+			'cli_api.config_saved_success' => 'Configuración del servidor ({host}:{port}) guardada.',
 			'recovery_title' => 'Error crítico al iniciar',
 			'recovery_subtitle' => 'La aplicación no pudo iniciarse debido a un error de base de datos o actualización. Puedes buscar una actualización urgente o volver a una versión anterior.',
 			'recovery_no_update_found' => 'No se encontró ninguna actualización más reciente. Usa Degradar para volver a una versión anterior.',
@@ -6075,6 +6085,12 @@ extension on TranslationsEs {
 			'event_type_spinoff_transfer' => 'Transferencia de spin-off',
 			'event_dex_shiny_filter_hint' => 'Filtra en eventos brillantes (Garantizado y Posible)',
 			'event_dex_long_press_hint' => 'Tocar = Capturado · Mantener presionado / Clic derecho = Detalles',
+			'special_dex_filter_games' => 'Juegos y Generaciones',
+			'special_dex_filter_all' => 'Todos',
+			'special_dex_filter_reset' => 'Restablecer todo',
+			'special_dex_gen_select_all' => 'Elegir gen',
+			'special_dex_gen_deselect_all' => 'Quitar gen',
+			'special_dex_gen_label' => 'Gen {gen}',
 			_ => null,
 		};
 	}

@@ -338,6 +338,8 @@
   "region_icognito_dex": "Pokédex desconocido",
   "region_glitch_dex": "Dex de fallos",
   "region_event_dex": "Dex de evento",
+  "region_trades_dex": "Dex de Intercambio",
+  "region_gifts_dex": "Dex de Regalos",
   "form_name_vc_glitch": "Game Boy (Fallo de VC)",
   "form_vc_glitch": "Game Boy (Fallo de VC)",
   "appearance": "Apariencia",
@@ -3009,5 +3011,11 @@
   "event_type_home_gift": "Regalo de HOME",
   "event_type_spinoff_transfer": "Transferencia de spin-off",
   "event_dex_shiny_filter_hint": "Filtra en eventos brillantes (Garantizado y Posible)",
-  "event_dex_long_press_hint": "Tocar = Capturado · Mantener presionado / Clic derecho = Detalles"
+  "event_dex_long_press_hint": "Tocar = Capturado · Mantener presionado / Clic derecho = Detalles",
+  "special_dex_filter_games": "Juegos y Generaciones",
+  "special_dex_filter_all": "Todos",
+  "special_dex_filter_reset": "Restablecer todo",
+  "special_dex_gen_select_all": "Elegir gen",
+  "special_dex_gen_deselect_all": "Quitar gen",
+  "special_dex_gen_label": "Gen {gen}"
 }

@@ -952,6 +952,64 @@ void main() {
       final results = await Future.wait([f1, f2]);
       expect(results, [isTrue, isTrue]);
     });
+
+    test('offline rename preserves specialGames and event metadata in SQLite', () async {
+      final seedDb = CoreDatabaseService(
+        databaseDirectory: tempDir.path,
+        databaseFactory: databaseFactoryFfi,
+      );
+      await seedDb.userDexDao.saveUserDex(
+        UserDex(
+          id: 'td_rename',
+          title: 'Trades',
+          region: 'trades_dex',
+          includeGenders: false,
+          includeRegional: false,
+          includeMega: false,
+          includeGMax: false,
+          includeOther: false,
+          includeEvents: true,
+          eventRegions: const ['EU'],
+          eventCategories: const ['MAIN_GEN9'],
+          eventTypes: const ['WIFI'],
+          eventViewMode: 'by_pokemon',
+          specialGames: const ['rby', 'sv'],
+          isShinyDex: false,
+        ),
+      );
+      await seedDb.close();
+
+      final app = TuiApp(
+        databaseDirectory: tempDir.path,
+        forceOffline: true,
+        width: 110,
+        height: 34,
+      );
+      await app.initialize();
+      addTearDown(() => app.dispose());
+
+      app.handleInput(const TuiInputEvent.char('2')); // Home
+      app.handleInput(const TuiInputEvent.char('r')); // Rename modal
+      app.handleInput(const TuiInputEvent.char('!'));
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter));
+      await app.flushPendingWrites();
+
+      final verifyDb = CoreDatabaseService(
+        databaseDirectory: tempDir.path,
+        databaseFactory: databaseFactoryFfi,
+      );
+      final persisted = (await verifyDb.userDexDao.getAllUserDexes())
+          .firstWhere((d) => d.id == 'td_rename');
+      await verifyDb.close();
+
+      expect(persisted.title, 'Trades!');
+      expect(persisted.specialGames, const ['rby', 'sv']);
+      expect(persisted.includeEvents, isTrue);
+      expect(persisted.eventRegions, const ['EU']);
+      expect(persisted.eventCategories, const ['MAIN_GEN9']);
+      expect(persisted.eventTypes, const ['WIFI']);
+      expect(persisted.eventViewMode, 'by_pokemon');
+    });
   });
 
   group('resolveTuiConnectionOptions', () {

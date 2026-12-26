@@ -85,6 +85,7 @@ class DataGateway {
     List<String> eventRegions = const [],
     List<String> eventCategories = const [],
     List<String> eventTypes = const [],
+    List<String> specialGames = const [],
   }) async {
     if (isLive) {
       return apiClient!.createDex({
@@ -100,6 +101,7 @@ class DataGateway {
         'eventRegions': eventRegions,
         'eventCategories': eventCategories,
         'eventTypes': eventTypes,
+        'specialGames': specialGames,
       });
     }
     final dex = UserDex(
@@ -115,6 +117,7 @@ class DataGateway {
       eventRegions: eventRegions,
       eventCategories: eventCategories,
       eventTypes: eventTypes,
+      specialGames: specialGames,
       isShinyDex: isShinyDex,
     );
     final db = await _db.userDatabase;
@@ -175,7 +178,16 @@ class DataGateway {
 
     final species = await _loadDexSpecies(dex);
     final lang = await _resolvePokemonLanguage();
-    final expanded = CoreDexEntryBuilder.buildEntries(dex, species);
+    final specialObtainables =
+        (dex.region == 'trades_dex' || dex.region == 'gifts_dex')
+            ? await _loadSpecialObtainables()
+            : const <Map<String, dynamic>>[];
+    final expanded = CoreDexEntryBuilder.buildEntries(
+      dex,
+      species,
+      specialObtainables: specialObtainables,
+      language: lang,
+    );
 
     var caughtCount = 0;
     var shinyCount = 0;
@@ -217,6 +229,14 @@ class DataGateway {
       ];
     } catch (_) {
       // Reference pokedex.sqlite may be absent in lightweight unit tests
+      return const [];
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _loadSpecialObtainables() async {
+    try {
+      return await _db.pokemonDao.getSpecialObtainables();
+    } catch (_) {
       return const [];
     }
   }
@@ -406,7 +426,16 @@ class DataGateway {
 
     final species = await _loadDexSpecies(dex);
     final lang = await _resolvePokemonLanguage();
-    final expanded = CoreDexEntryBuilder.buildEntries(dex, species);
+    final specialObtainables =
+        (dex.region == 'trades_dex' || dex.region == 'gifts_dex')
+            ? await _loadSpecialObtainables()
+            : const <Map<String, dynamic>>[];
+    final expanded = CoreDexEntryBuilder.buildEntries(
+      dex,
+      species,
+      specialObtainables: specialObtainables,
+      language: lang,
+    );
 
     final missing = <Map<String, dynamic>>[];
     for (final e in expanded) {

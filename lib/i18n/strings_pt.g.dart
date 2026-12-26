@@ -378,6 +378,8 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get region_icognito_dex => 'Pokédex Desconhecida';
 	@override String get region_glitch_dex => 'Dex de Glitch';
 	@override String get region_event_dex => 'Evento Dex';
+	@override String get region_trades_dex => 'Dex de Trocas';
+	@override String get region_gifts_dex => 'Dex de Presentes';
 	@override String get form_name_vc_glitch => 'Game Boy (Glitch VC)';
 	@override String get form_vc_glitch => 'Game Boy (Glitch VC)';
 	@override String get appearance => 'Aparência';
@@ -3015,6 +3017,12 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get event_type_spinoff_transfer => 'Transferência de spin-off';
 	@override String get event_dex_shiny_filter_hint => 'Filtra para eventos Shiny (Garantido & Possível)';
 	@override String get event_dex_long_press_hint => 'Toque = Preso · Segurar / Clique com o botão direito = Detalhes';
+	@override String get special_dex_filter_games => 'Jogos e Gerações';
+	@override String get special_dex_filter_all => 'Todos';
+	@override String get special_dex_filter_reset => 'Redefinir tudo';
+	@override String get special_dex_gen_select_all => 'Selecionar gen';
+	@override String get special_dex_gen_deselect_all => 'Limpar gen';
+	@override String get special_dex_gen_label => 'Gen {gen}';
 }
 
 // Path: cli_api
@@ -3401,6 +3409,8 @@ extension on TranslationsPt {
 			'region_icognito_dex' => 'Pokédex Desconhecida',
 			'region_glitch_dex' => 'Dex de Glitch',
 			'region_event_dex' => 'Evento Dex',
+			'region_trades_dex' => 'Dex de Trocas',
+			'region_gifts_dex' => 'Dex de Presentes',
 			'form_name_vc_glitch' => 'Game Boy (Glitch VC)',
 			'form_vc_glitch' => 'Game Boy (Glitch VC)',
 			'appearance' => 'Aparência',
@@ -3572,10 +3582,10 @@ extension on TranslationsPt {
 			'ball_sport_ball' => 'Bola de torneio',
 			'ball_premier_ball' => 'Primeira bola',
 			'ball_repeat_ball' => 'Rebola',
-			'ball_timer_ball' => 'Bola temporizadora',
-			'ball_nest_ball' => 'Nestlé',
 			_ => null,
 		} ?? switch (path) {
+			'ball_timer_ball' => 'Bola temporizadora',
+			'ball_nest_ball' => 'Nestlé',
 			'ball_net_ball' => 'Netebol',
 			'ball_dive_ball' => 'Bola de mergulho',
 			'ball_luxury_ball' => 'Bola de Luxo',
@@ -4086,10 +4096,10 @@ extension on TranslationsPt {
 			'tutorial_stats_breakdown_text' => 'Descubra exatamente de quais gerações ou tipos você ainda sente falta de Pokémon.',
 			'tutorial_share_card_title' => 'Cartão de sucesso (cartão de compartilhamento)',
 			'tutorial_share_card_text' => 'Gere um diploma oficial ou infográfico com o nome do seu treinador.',
-			'tutorial_share_formats_title' => 'Formatos e estilos',
-			'tutorial_share_formats_text' => 'Escolha entre paisagem (16:9), quadrado (1:1) ou história do Instagram (9:16) e compartilhe como PNG!',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_share_formats_title' => 'Formatos e estilos',
+			'tutorial_share_formats_text' => 'Escolha entre paisagem (16:9), quadrado (1:1) ou história do Instagram (9:16) e compartilhe como PNG!',
 			'tutorial_chapter_pokemon_info_title' => '7. Detalhes do Pokémon & Calculadora (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => 'Diferenças de gênero, calculadora de taxa de reprodução e captura, bolas, tipos de Tera e status de evento.',
 			'tutorial_info_gender_title' => 'Diferenças de gênero',
@@ -4600,10 +4610,10 @@ extension on TranslationsPt {
 			'sort_gmax_title' => 'Giga-Dinamax',
 			'sort_regional_title' => 'Formas Regionais',
 			'sort_origin_kanto' => 'Região de origem (por exemplo, Kanto)',
-			'sort_mechanic_mega' => 'Região de Mecânica (Kalos/Hoenn)',
-			'sort_mechanic_gmax' => 'Região da Mecânica (Galar)',
 			_ => null,
 		} ?? switch (path) {
+			'sort_mechanic_mega' => 'Região de Mecânica (Kalos/Hoenn)',
+			'sort_mechanic_gmax' => 'Região da Mecânica (Galar)',
 			'sort_mechanic_regional' => 'Região do formulário (por exemplo, Alola)',
 			'cat_silvally' => 'Amigento',
 			'cat_arceus' => 'Arceus',
@@ -5114,10 +5124,10 @@ extension on TranslationsPt {
 			'scanner_native_snipping_cancel' => 'Cancelar',
 			'scanner_desk_title' => 'Rastreador de Área de Trabalho & Sobreposição',
 			'scanner_webcam_title' => 'Rastreador de Webcam',
-			'scanner_ocr_active' => 'OCR Ativo',
-			'scanner_ocr_paused' => 'Pausado',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_ocr_active' => 'OCR Ativo',
+			'scanner_ocr_paused' => 'Pausado',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Substituto: {fallback})',
 			'scanner_hud_close_btn' => 'Fechar HUD',
 			'scanner_hud_open_btn' => 'Abrir HUD flutuante',
@@ -5628,10 +5638,10 @@ extension on TranslationsPt {
 			'cli_api.save_and_restart' => 'Salvar e Reiniciar',
 			'cli_api.invalid_port_warning' => 'Digite uma porta válida (1024–65535).',
 			'cli_api.token_required_warning' => 'Um token personalizado é obrigatório para LAN ou IP externo.',
-			'cli_api.token_min_length_warning' => 'Para acesso LAN ou IP externo, o token personalizado deve ter pelo menos {min} caracteres.',
-			'cli_api.config_saved_success' => 'Configuração do servidor ({host}:{port}) salva.',
 			_ => null,
 		} ?? switch (path) {
+			'cli_api.token_min_length_warning' => 'Para acesso LAN ou IP externo, o token personalizado deve ter pelo menos {min} caracteres.',
+			'cli_api.config_saved_success' => 'Configuração do servidor ({host}:{port}) salva.',
 			'recovery_title' => 'Erro crítico ao iniciar',
 			'recovery_subtitle' => 'Não foi possível iniciar o aplicativo devido a um erro de banco de dados ou atualização. Você pode procurar uma atualização de correção ou voltar para uma versão anterior.',
 			'recovery_no_update_found' => 'Nenhuma atualização mais recente encontrada. Use o Downgrade para retornar a uma versão anterior.',
@@ -6075,6 +6085,12 @@ extension on TranslationsPt {
 			'event_type_spinoff_transfer' => 'Transferência de spin-off',
 			'event_dex_shiny_filter_hint' => 'Filtra para eventos Shiny (Garantido & Possível)',
 			'event_dex_long_press_hint' => 'Toque = Preso · Segurar / Clique com o botão direito = Detalhes',
+			'special_dex_filter_games' => 'Jogos e Gerações',
+			'special_dex_filter_all' => 'Todos',
+			'special_dex_filter_reset' => 'Redefinir tudo',
+			'special_dex_gen_select_all' => 'Selecionar gen',
+			'special_dex_gen_deselect_all' => 'Limpar gen',
+			'special_dex_gen_label' => 'Gen {gen}',
 			_ => null,
 		};
 	}

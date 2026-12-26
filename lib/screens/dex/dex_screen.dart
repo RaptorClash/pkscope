@@ -102,7 +102,7 @@ class _DexScreenState extends State<DexScreen> {
   String _lastEventConfigSignature = '';
 
   String _eventConfigSignatureFor(UserDex dex) =>
-      '${dex.includeEvents}|${dex.isShinyDex}|${dex.eventRegions.join(',')}|${dex.eventCategories.join(',')}|${dex.eventTypes.join(',')}';
+      '${dex.includeEvents}|${dex.isShinyDex}|${dex.eventRegions.join(',')}|${dex.eventCategories.join(',')}|${dex.eventTypes.join(',')}|${dex.specialGames.join(',')}';
 
   Future<void> _saveDex(UserDex dex) async {
     try {

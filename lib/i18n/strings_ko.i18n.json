@@ -338,6 +338,8 @@
   "region_icognito_dex": "알 수 없는 덱",
   "region_glitch_dex": "글리치 덱스",
   "region_event_dex": "이벤트 도감",
+  "region_trades_dex": "교환 도감",
+  "region_gifts_dex": "선물 도감",
   "form_name_vc_glitch": "게임보이 (VC 글리치)",
   "form_vc_glitch": "게임보이 (VC 글리치)",
   "appearance": "외관",
@@ -3009,5 +3011,11 @@
   "event_type_home_gift": "HOME 선물",
   "event_type_spinoff_transfer": "스핀오프 이전",
   "event_dex_shiny_filter_hint": "샤이니 이벤트(보장 및 가능) 필터",
-  "event_dex_long_press_hint": "탭 = 잡힘 · 길게 누르기 / 오른쪽 클릭 = 자세히"
+  "event_dex_long_press_hint": "탭 = 잡힘 · 길게 누르기 / 오른쪽 클릭 = 자세히",
+  "special_dex_filter_games": "게임 및 세대",
+  "special_dex_filter_all": "전체",
+  "special_dex_filter_reset": "모두 초기화",
+  "special_dex_gen_select_all": "세대 선택",
+  "special_dex_gen_deselect_all": "세대 해제",
+  "special_dex_gen_label": "{gen}세대"
 }

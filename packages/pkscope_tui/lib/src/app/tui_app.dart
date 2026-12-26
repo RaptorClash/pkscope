@@ -45,6 +45,7 @@ class TuiApp {
   final Map<String, bool> _expandedFolders = {};
   List<Pokemon> _catalog = [];
   List<EventDistribution> _events = [];
+  List<Map<String, dynamic>> _specialObtainables = [];
   List<ShinyHunt> _hunts = [];
   Map<String, List<int>> _dexOrders = {};
 
@@ -290,9 +291,11 @@ class TuiApp {
             try {
               _catalog = await db.pokemonDao.getAllPokemon();
               _dexOrders = await db.pokemonDao.getAllDexOrders();
+              _specialObtainables = await db.pokemonDao.getSpecialObtainables();
             } catch (_) {
               _catalog = const [];
               _dexOrders = const {};
+              _specialObtainables = const [];
             }
           }
 
@@ -494,6 +497,7 @@ class TuiApp {
         dex,
         _baseSpeciesForDex(dex),
         eventDistributions: _events,
+        specialObtainables: _specialObtainables,
         language: config.uiLanguage,
       ),
     );
@@ -702,27 +706,7 @@ class TuiApp {
     } else {
       final existing = _dexes.where((d) => d.id == dexId).firstOrNull;
       if (existing != null) {
-        final updated = UserDex(
-          id: existing.id,
-          title: newTitle,
-          region: existing.region,
-          includeGenders: existing.includeGenders,
-          includeRegional: existing.includeRegional,
-          includeMega: existing.includeMega,
-          includeGMax: existing.includeGMax,
-          includeOther: existing.includeOther,
-          includeTrades: existing.includeTrades,
-          includeGifts: existing.includeGifts,
-          includeGlitch: existing.includeGlitch,
-          isShinyDex: existing.isShinyDex,
-          caughtIds: existing.caughtIds,
-          shinyIds: existing.shinyIds,
-          ignoredIds: existing.ignoredIds,
-          alphaIds: existing.alphaIds,
-          viewMode: existing.viewMode,
-          sortMode: existing.sortMode,
-          customBoxes: existing.customBoxes,
-        );
+        final updated = existing.copyWith(title: newTitle);
         await _liveSync.dbService.userDexDao.saveUserDex(updated);
       }
     }

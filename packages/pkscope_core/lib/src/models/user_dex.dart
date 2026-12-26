@@ -98,6 +98,7 @@ class UserDex {
   List<String> eventCategories;
   List<String> eventTypes;
   String eventViewMode;
+  List<String> specialGames;
   final bool isShinyDex;
   List<String> caughtIds;
   List<String> shinyIds;
@@ -130,6 +131,7 @@ class UserDex {
     List<String>? eventCategories,
     List<String>? eventTypes,
     this.eventViewMode = 'by_event',
+    List<String>? specialGames,
     required this.isShinyDex,
     List<String>? caughtIds,
     List<String>? shinyIds,
@@ -147,6 +149,7 @@ class UserDex {
   })  : eventRegions = eventRegions != null ? List.from(eventRegions) : [],
         eventCategories = eventCategories != null ? List.from(eventCategories) : [],
         eventTypes = eventTypes != null ? List.from(eventTypes) : [],
+        specialGames = specialGames != null ? List.from(specialGames) : [],
         caughtIds = caughtIds != null ? List.from(caughtIds) : [],
         shinyIds = shinyIds != null ? List.from(shinyIds) : [],
         ignoredIds = ignoredIds != null ? List.from(ignoredIds) : [],
@@ -190,6 +193,7 @@ class UserDex {
     List<String>? eventCategories,
     List<String>? eventTypes,
     String? eventViewMode,
+    List<String>? specialGames,
     bool? isShinyDex,
     List<String>? caughtIds,
     List<String>? shinyIds,
@@ -226,6 +230,7 @@ class UserDex {
       eventCategories: eventCategories ?? List<String>.from(this.eventCategories),
       eventTypes: eventTypes ?? List<String>.from(this.eventTypes),
       eventViewMode: eventViewMode ?? this.eventViewMode,
+      specialGames: specialGames ?? List<String>.from(this.specialGames),
       isShinyDex: isShinyDex ?? this.isShinyDex,
       caughtIds: caughtIds ?? this.caughtIds,
       shinyIds: shinyIds ?? this.shinyIds,
@@ -263,6 +268,7 @@ class UserDex {
       eventViewMode: map['event_view_mode']?.toString().isNotEmpty == true
           ? map['event_view_mode'].toString()
           : 'by_event',
+      specialGames: _decodeStringList(map['special_games']),
       isShinyDex: (map['is_shiny_dex'] as num?)?.toInt() == 1,
       viewMode: map['view_mode']?.toString() ?? 'list',
       sortMode: map['sort_mode']?.toString() ?? 'dex',
@@ -300,6 +306,7 @@ class UserDex {
       'event_categories': jsonEncode(eventCategories),
       'event_types': jsonEncode(eventTypes),
       'event_view_mode': eventViewMode,
+      'special_games': jsonEncode(specialGames),
       'is_shiny_dex': isShinyDex ? 1 : 0,
       'view_mode': viewMode,
       'sort_mode': sortMode,
@@ -340,6 +347,7 @@ class UserDex {
       'eventCategories': eventCategories,
       'eventTypes': eventTypes,
       'eventViewMode': eventViewMode,
+      'specialGames': specialGames,
       'isShinyDex': isShinyDex,
       'viewMode': viewMode,
       'sortMode': sortMode,
@@ -377,6 +385,7 @@ class UserDex {
       eventViewMode: json['eventViewMode']?.toString().isNotEmpty == true
           ? json['eventViewMode'].toString()
           : 'by_event',
+      specialGames: _decodeStringList(json['specialGames']),
       isShinyDex: json['isShinyDex'] ?? false,
       viewMode: json['viewMode']?.toString() ?? 'list',
       sortMode: json['sortMode']?.toString() ?? 'dex',

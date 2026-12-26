@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pkscope_core/models.dart' show SpecialGameHelper;
 import '../../data/dex_groups_data.dart';
 import '../../widgets/event_dex/event_filter_chips_section.dart';
+import '../../widgets/special_dex/special_games_filter_chips_section.dart';
 import '../../i18n/strings.g.dart';
 import '../../models/user_dex.dart';
 import '../../providers/dex_provider.dart';
@@ -26,6 +28,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
   late List<String> eventCategories;
   late List<String> eventTypes;
   late String eventViewMode;
+  late List<String> specialGames;
   late bool includeRegional;
   late bool includeMega;
   late bool includeGMax;
@@ -46,6 +49,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
     eventCategories = List<String>.from(widget.dex.eventCategories);
     eventTypes = List<String>.from(widget.dex.eventTypes);
     eventViewMode = widget.dex.eventViewMode;
+    specialGames = List<String>.from(widget.dex.specialGames);
     includeRegional = widget.dex.includeRegional;
     includeMega = widget.dex.includeMega;
     includeGMax = widget.dex.includeGMax;
@@ -64,6 +68,8 @@ class _EditDexDialogState extends State<EditDexDialog> {
   Widget build(BuildContext context) {
     bool isMegaDex = widget.dex.region == 'mega_dex';
     bool isEventDex = widget.dex.region == 'event_dex';
+    bool isSpecialObtainableDex =
+        widget.dex.region == 'trades_dex' || widget.dex.region == 'gifts_dex';
     return AlertDialog(
       title: Text(t.edit),
       content: SingleChildScrollView(
@@ -105,6 +111,23 @@ class _EditDexDialogState extends State<EditDexDialog> {
                 onRegionsChanged: (v) => setState(() => eventRegions = v),
                 onCategoriesChanged: (v) => setState(() => eventCategories = v),
                 onTypesChanged: (v) => setState(() => eventTypes = v),
+              )
+            else if (isSpecialObtainableDex)
+              Builder(
+                builder: (context) {
+                  final obtainType =
+                      widget.dex.region == 'trades_dex' ? 'trade' : 'gift';
+                  final availKeys =
+                      SpecialGameHelper.availableGameKeysForObtainType(
+                    widget.provider.specialObtainables,
+                    obtainType,
+                  );
+                  return SpecialGamesFilterChipsSection(
+                    selectedGames: specialGames,
+                    availableGameKeys: availKeys.isEmpty ? null : availKeys,
+                    onGamesChanged: (v) => setState(() => specialGames = v),
+                  );
+                },
               )
             else ...[
             SwitchListTile(
@@ -238,6 +261,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
                 eventCategories: eventCategories,
                 eventTypes: eventTypes,
                 eventViewMode: eventViewMode,
+                specialGames: specialGames,
               );
               Navigator.pop(context);
             }

@@ -378,6 +378,8 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get region_icognito_dex => 'Icognito Dex';
 	@override String get region_glitch_dex => 'Glitch Dex';
 	@override String get region_event_dex => 'Event Dex';
+	@override String get region_trades_dex => 'Trade Dex';
+	@override String get region_gifts_dex => 'Gift Dex';
 	@override String get form_name_vc_glitch => 'Game Boy (VC Glitch)';
 	@override String get form_vc_glitch => 'Game Boy (VC Glitch)';
 	@override String get appearance => 'Appearance';
@@ -3015,6 +3017,12 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get event_type_spinoff_transfer => 'Spin-off Transfer';
 	@override String get event_dex_shiny_filter_hint => 'Filters to shiny-eligible events (Guaranteed & Possible)';
 	@override String get event_dex_long_press_hint => 'Tap = Caught · Long-press / Right-click = Details';
+	@override String get special_dex_filter_games => 'Games & Generations';
+	@override String get special_dex_filter_all => 'All';
+	@override String get special_dex_filter_reset => 'Reset all';
+	@override String get special_dex_gen_select_all => 'Select gen';
+	@override String get special_dex_gen_deselect_all => 'Clear gen';
+	@override String get special_dex_gen_label => 'Gen {gen}';
 }
 
 // Path: cli_api
@@ -3401,6 +3409,8 @@ extension on TranslationsEn {
 			'region_icognito_dex' => 'Icognito Dex',
 			'region_glitch_dex' => 'Glitch Dex',
 			'region_event_dex' => 'Event Dex',
+			'region_trades_dex' => 'Trade Dex',
+			'region_gifts_dex' => 'Gift Dex',
 			'form_name_vc_glitch' => 'Game Boy (VC Glitch)',
 			'form_vc_glitch' => 'Game Boy (VC Glitch)',
 			'appearance' => 'Appearance',
@@ -3572,10 +3582,10 @@ extension on TranslationsEn {
 			'ball_sport_ball' => 'Sport Ball',
 			'ball_premier_ball' => 'Premier Ball',
 			'ball_repeat_ball' => 'Repeat Ball',
-			'ball_timer_ball' => 'Timer Ball',
-			'ball_nest_ball' => 'Nest Ball',
 			_ => null,
 		} ?? switch (path) {
+			'ball_timer_ball' => 'Timer Ball',
+			'ball_nest_ball' => 'Nest Ball',
 			'ball_net_ball' => 'Net Ball',
 			'ball_dive_ball' => 'Dive Ball',
 			'ball_luxury_ball' => 'Luxury Ball',
@@ -4086,10 +4096,10 @@ extension on TranslationsEn {
 			'tutorial_stats_breakdown_text' => 'Find out exactly which generations or elemental types still have missing entries.',
 			'tutorial_share_card_title' => 'Living Dex Completion Card',
 			'tutorial_share_card_text' => 'Generate an official diploma or infographic card featuring your trainer name.',
-			'tutorial_share_formats_title' => 'Styles & Aspect Ratios',
-			'tutorial_share_formats_text' => 'Choose landscape (16:9), square (1:1), or story (9:16) and share as high-res PNG!',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_share_formats_title' => 'Styles & Aspect Ratios',
+			'tutorial_share_formats_text' => 'Choose landscape (16:9), square (1:1), or story (9:16) and share as high-res PNG!',
 			'tutorial_chapter_pokemon_info_title' => '7. Pokémon Details & Tools (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => 'Gender differences, breeding & catch calc, balls, Tera types & events.',
 			'tutorial_info_gender_title' => 'Gender Differences',
@@ -4600,10 +4610,10 @@ extension on TranslationsEn {
 			'sort_gmax_title' => 'Gigantamax',
 			'sort_regional_title' => 'Regional Forms',
 			'sort_origin_kanto' => 'Origin Region (e.g. Kanto)',
-			'sort_mechanic_mega' => 'Mechanic Region (Kalos/Hoenn)',
-			'sort_mechanic_gmax' => 'Mechanic Region (Galar)',
 			_ => null,
 		} ?? switch (path) {
+			'sort_mechanic_mega' => 'Mechanic Region (Kalos/Hoenn)',
+			'sort_mechanic_gmax' => 'Mechanic Region (Galar)',
 			'sort_mechanic_regional' => 'Form Region (e.g. Alola)',
 			'cat_silvally' => 'Silvally',
 			'cat_arceus' => 'Arceus',
@@ -5114,10 +5124,10 @@ extension on TranslationsEn {
 			'scanner_native_snipping_cancel' => 'Cancel',
 			'scanner_desk_title' => 'Desktop Tracker & Overlay',
 			'scanner_webcam_title' => 'Webcam Tracker',
-			'scanner_ocr_active' => 'OCR Active',
-			'scanner_ocr_paused' => 'Paused',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_ocr_active' => 'OCR Active',
+			'scanner_ocr_paused' => 'Paused',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Fallback: {fallback})',
 			'scanner_hud_close_btn' => 'Close HUD',
 			'scanner_hud_open_btn' => 'Open floating HUD',
@@ -5628,10 +5638,10 @@ extension on TranslationsEn {
 			'cli_api.save_and_restart' => 'Save & Restart',
 			'cli_api.invalid_port_warning' => 'Please enter a valid port (1024–65535).',
 			'cli_api.token_required_warning' => 'A custom token is required for LAN or non-loopback IP access.',
-			'cli_api.token_min_length_warning' => 'For LAN or non-loopback IP access, the custom token must be at least {min} characters long.',
-			'cli_api.config_saved_success' => 'Server configuration ({host}:{port}) saved.',
 			_ => null,
 		} ?? switch (path) {
+			'cli_api.token_min_length_warning' => 'For LAN or non-loopback IP access, the custom token must be at least {min} characters long.',
+			'cli_api.config_saved_success' => 'Server configuration ({host}:{port}) saved.',
 			'recovery_title' => 'Critical Startup Error',
 			'recovery_subtitle' => 'The app could not start due to a database or update error. You can check for a hotfix update or downgrade to a previous version.',
 			'recovery_no_update_found' => 'No newer update found. Use Downgrade instead to return to a previous version.',
@@ -6075,6 +6085,12 @@ extension on TranslationsEn {
 			'event_type_spinoff_transfer' => 'Spin-off Transfer',
 			'event_dex_shiny_filter_hint' => 'Filters to shiny-eligible events (Guaranteed & Possible)',
 			'event_dex_long_press_hint' => 'Tap = Caught · Long-press / Right-click = Details',
+			'special_dex_filter_games' => 'Games & Generations',
+			'special_dex_filter_all' => 'All',
+			'special_dex_filter_reset' => 'Reset all',
+			'special_dex_gen_select_all' => 'Select gen',
+			'special_dex_gen_deselect_all' => 'Clear gen',
+			'special_dex_gen_label' => 'Gen {gen}',
 			_ => null,
 		};
 	}

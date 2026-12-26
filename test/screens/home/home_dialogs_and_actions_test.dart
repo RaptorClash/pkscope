@@ -253,6 +253,7 @@ void main() {
             eventCategories: any(named: 'eventCategories'),
             eventTypes: any(named: 'eventTypes'),
             eventViewMode: any(named: 'eventViewMode'),
+            specialGames: any(named: 'specialGames'),
           )).called(1);
     });
   });

@@ -378,6 +378,8 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get region_icognito_dex => 'Onbekende Dex';
 	@override String get region_glitch_dex => 'Glitch Dex';
 	@override String get region_event_dex => 'Evenement Dex';
+	@override String get region_trades_dex => 'Ruil-Dex';
+	@override String get region_gifts_dex => 'Cadeau-Dex';
 	@override String get form_name_vc_glitch => 'Game Boy (VC-fout)';
 	@override String get form_vc_glitch => 'Game Boy (VC-fout)';
 	@override String get appearance => 'Uiterlijk';
@@ -3015,6 +3017,12 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get event_type_spinoff_transfer => 'Spin-off-overdracht';
 	@override String get event_dex_shiny_filter_hint => 'Filtert op Shiny-evenementen (Gegarandeerd & Mogelijk)';
 	@override String get event_dex_long_press_hint => 'Tikken = Gevangen · Ingedrukt houden / Rechtermuisknop = Details';
+	@override String get special_dex_filter_games => 'Games & Generaties';
+	@override String get special_dex_filter_all => 'Alle';
+	@override String get special_dex_filter_reset => 'Alles resetten';
+	@override String get special_dex_gen_select_all => 'Hele gen';
+	@override String get special_dex_gen_deselect_all => 'Gen wissen';
+	@override String get special_dex_gen_label => 'Gen {gen}';
 }
 
 // Path: cli_api
@@ -3401,6 +3409,8 @@ extension on TranslationsNl {
 			'region_icognito_dex' => 'Onbekende Dex',
 			'region_glitch_dex' => 'Glitch Dex',
 			'region_event_dex' => 'Evenement Dex',
+			'region_trades_dex' => 'Ruil-Dex',
+			'region_gifts_dex' => 'Cadeau-Dex',
 			'form_name_vc_glitch' => 'Game Boy (VC-fout)',
 			'form_vc_glitch' => 'Game Boy (VC-fout)',
 			'appearance' => 'Uiterlijk',
@@ -3572,10 +3582,10 @@ extension on TranslationsNl {
 			'ball_sport_ball' => 'Toernooibal',
 			'ball_premier_ball' => 'Premierbal',
 			'ball_repeat_ball' => 'Rebal',
-			'ball_timer_ball' => 'Timer bal',
-			'ball_nest_ball' => 'Nestbal',
 			_ => null,
 		} ?? switch (path) {
+			'ball_timer_ball' => 'Timer bal',
+			'ball_nest_ball' => 'Nestbal',
 			'ball_net_ball' => 'Netbal',
 			'ball_dive_ball' => 'Duik bal',
 			'ball_luxury_ball' => 'Luxebal',
@@ -4086,10 +4096,10 @@ extension on TranslationsNl {
 			'tutorial_stats_breakdown_text' => 'Ontdek precies van welke generaties of typen je nog Pokémon mist.',
 			'tutorial_share_card_title' => 'Succeskaart (deelkaart)',
 			'tutorial_share_card_text' => 'Genereer een officieel diploma of infographic met de naam van uw trainer.',
-			'tutorial_share_formats_title' => 'Formaten en stijlen',
-			'tutorial_share_formats_text' => 'Kies tussen liggend (16:9), vierkant (1:1) of Instagram-verhaal (9:16) en deel als PNG!',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_share_formats_title' => 'Formaten en stijlen',
+			'tutorial_share_formats_text' => 'Kies tussen liggend (16:9), vierkant (1:1) of Instagram-verhaal (9:16) en deel als PNG!',
 			'tutorial_chapter_pokemon_info_title' => '7. Pokémon-Details & Rekentool (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => 'Geslachtsverschillen, calculator voor fok- en vangstpercentages, ballen, Tera-types en evenementstatus.',
 			'tutorial_info_gender_title' => 'Geslachtsverschillen',
@@ -4600,10 +4610,10 @@ extension on TranslationsNl {
 			'sort_gmax_title' => 'Giga-Dynamax',
 			'sort_regional_title' => 'Regionale vormen',
 			'sort_origin_kanto' => 'Regio van herkomst (bijv. Kanto)',
-			'sort_mechanic_mega' => 'Regio Mechanica (Kalos/Hoenn)',
-			'sort_mechanic_gmax' => 'Regio van de Mechanica (Galar)',
 			_ => null,
 		} ?? switch (path) {
+			'sort_mechanic_mega' => 'Regio Mechanica (Kalos/Hoenn)',
+			'sort_mechanic_gmax' => 'Regio van de Mechanica (Galar)',
 			'sort_mechanic_regional' => 'Regio van het formulier (bijvoorbeeld Alola)',
 			'cat_silvally' => 'Amigento',
 			'cat_arceus' => 'Arceus',
@@ -5114,10 +5124,10 @@ extension on TranslationsNl {
 			'scanner_native_snipping_cancel' => 'Annuleren',
 			'scanner_desk_title' => 'Desktop-tracker & overlay',
 			'scanner_webcam_title' => 'Webcam-tracker',
-			'scanner_ocr_active' => 'OCR Actief',
-			'scanner_ocr_paused' => 'Gepauzeerd',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_ocr_active' => 'OCR Actief',
+			'scanner_ocr_paused' => 'Gepauzeerd',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Terugvaloptie: {fallback})',
 			'scanner_hud_close_btn' => 'HUD sluiten',
 			'scanner_hud_open_btn' => 'Floating HUD openen',
@@ -5628,10 +5638,10 @@ extension on TranslationsNl {
 			'cli_api.save_and_restart' => 'Opslaan & Herstarten',
 			'cli_api.invalid_port_warning' => 'Voer een geldige poort in (1024–65535).',
 			'cli_api.token_required_warning' => 'Een eigen token is verplicht voor LAN of extern IP.',
-			'cli_api.token_min_length_warning' => 'Voor LAN- of extern IP-toegang moet het eigen token minimaal {min} tekens lang zijn.',
-			'cli_api.config_saved_success' => 'Serverconfiguratie ({host}:{port}) opgeslagen.',
 			_ => null,
 		} ?? switch (path) {
+			'cli_api.token_min_length_warning' => 'Voor LAN- of extern IP-toegang moet het eigen token minimaal {min} tekens lang zijn.',
+			'cli_api.config_saved_success' => 'Serverconfiguratie ({host}:{port}) opgeslagen.',
 			'recovery_title' => 'Kritieke opstartfout',
 			'recovery_subtitle' => 'De app kon niet worden gestart door een database- of updatefout. Je kunt controleren op een hotfix-update of downgraden naar een eerdere versie.',
 			'recovery_no_update_found' => 'Geen nieuwere update gevonden. Gebruik Downgrade om terug te keren naar een eerdere versie.',
@@ -6075,6 +6085,12 @@ extension on TranslationsNl {
 			'event_type_spinoff_transfer' => 'Spin-off-overdracht',
 			'event_dex_shiny_filter_hint' => 'Filtert op Shiny-evenementen (Gegarandeerd & Mogelijk)',
 			'event_dex_long_press_hint' => 'Tikken = Gevangen · Ingedrukt houden / Rechtermuisknop = Details',
+			'special_dex_filter_games' => 'Games & Generaties',
+			'special_dex_filter_all' => 'Alle',
+			'special_dex_filter_reset' => 'Alles resetten',
+			'special_dex_gen_select_all' => 'Hele gen',
+			'special_dex_gen_deselect_all' => 'Gen wissen',
+			'special_dex_gen_label' => 'Gen {gen}',
 			_ => null,
 		};
 	}

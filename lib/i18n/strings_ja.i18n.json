@@ -338,6 +338,8 @@
   "region_icognito_dex": "未知の図鑑",
   "region_glitch_dex": "グリッチデックス",
   "region_event_dex": "イベントデックス",
+  "region_trades_dex": "交換図鑑",
+  "region_gifts_dex": "プレゼント図鑑",
   "form_name_vc_glitch": "ゲームボーイ（VCグリッチ）",
   "form_vc_glitch": "ゲームボーイ（VCグリッチ）",
   "appearance": "外観",
@@ -3009,5 +3011,11 @@
   "event_type_home_gift": "HOMEギフト",
   "event_type_spinoff_transfer": "スピンオフ転送",
   "event_dex_shiny_filter_hint": "色違いイベント（確定 & 可能）でフィルタリング",
-  "event_dex_long_press_hint": "タップ = 捕まえる · 長押し / 右クリック = 詳細"
+  "event_dex_long_press_hint": "タップ = 捕まえる · 長押し / 右クリック = 詳細",
+  "special_dex_filter_games": "ゲーム・世代",
+  "special_dex_filter_all": "すべて",
+  "special_dex_filter_reset": "すべてリセット",
+  "special_dex_gen_select_all": "世代を選択",
+  "special_dex_gen_deselect_all": "世代を解除",
+  "special_dex_gen_label": "第{gen}世代"
 }

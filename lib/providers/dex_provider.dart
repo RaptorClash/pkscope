@@ -356,6 +356,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     List<String> eventCategories = const [],
     List<String> eventTypes = const [],
     String eventViewMode = 'by_event',
+    List<String> specialGames = const [],
   }) {
     final newDex = UserDex(
       id: const Uuid().v4(),
@@ -374,6 +375,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       eventCategories: eventCategories,
       eventTypes: eventTypes,
       eventViewMode: eventViewMode,
+      specialGames: specialGames,
       isShinyDex: isShinyDex,
       caughtIds: [],
       shinyIds: [],
@@ -423,6 +425,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     List<String>? eventCategories,
     List<String>? eventTypes,
     String? eventViewMode,
+    List<String>? specialGames,
   }) {
     final index = _userDexes.indexWhere((d) => d.id == id);
     if (index != -1) {
@@ -442,6 +445,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
         eventCategories: eventCategories,
         eventTypes: eventTypes,
         eventViewMode: eventViewMode,
+        specialGames: specialGames,
         isShinyDex: isShinyDex,
       );
       _userDexes[index] = updated;

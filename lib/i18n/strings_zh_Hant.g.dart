@@ -378,6 +378,8 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get region_icognito_dex => '未知圖鑑';
 	@override String get region_glitch_dex => '故障圖鑑';
 	@override String get region_event_dex => '活動圖鑑';
+	@override String get region_trades_dex => '交換圖鑑';
+	@override String get region_gifts_dex => '贈送圖鑑';
 	@override String get form_name_vc_glitch => 'Game Boy（VC 錯誤）';
 	@override String get form_vc_glitch => 'Game Boy（VC 錯誤）';
 	@override String get appearance => '外觀';
@@ -3015,6 +3017,12 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get event_type_spinoff_transfer => '衍生轉移';
 	@override String get event_dex_shiny_filter_hint => '篩選閃光事件（保證 & 可能）';
 	@override String get event_dex_long_press_hint => '輕觸 = 捕獲 · 長按 / 右鍵點擊 = 詳情';
+	@override String get special_dex_filter_games => '遊戲與世代';
+	@override String get special_dex_filter_all => '全部';
+	@override String get special_dex_filter_reset => '全部重設';
+	@override String get special_dex_gen_select_all => '全選世代';
+	@override String get special_dex_gen_deselect_all => '取消世代';
+	@override String get special_dex_gen_label => '第{gen}世代';
 }
 
 // Path: cli_api
@@ -3401,6 +3409,8 @@ extension on TranslationsZhHant {
 			'region_icognito_dex' => '未知圖鑑',
 			'region_glitch_dex' => '故障圖鑑',
 			'region_event_dex' => '活動圖鑑',
+			'region_trades_dex' => '交換圖鑑',
+			'region_gifts_dex' => '贈送圖鑑',
 			'form_name_vc_glitch' => 'Game Boy（VC 錯誤）',
 			'form_vc_glitch' => 'Game Boy（VC 錯誤）',
 			'appearance' => '外觀',
@@ -3572,10 +3582,10 @@ extension on TranslationsZhHant {
 			'ball_sport_ball' => '比賽用球',
 			'ball_premier_ball' => '首映舞會',
 			'ball_repeat_ball' => '反彈球',
-			'ball_timer_ball' => '計時球',
-			'ball_nest_ball' => '巢球',
 			_ => null,
 		} ?? switch (path) {
+			'ball_timer_ball' => '計時球',
+			'ball_nest_ball' => '巢球',
 			'ball_net_ball' => '網球',
 			'ball_dive_ball' => '潛水球',
 			'ball_luxury_ball' => '高級球',
@@ -4086,10 +4096,10 @@ extension on TranslationsZhHant {
 			'tutorial_stats_breakdown_text' => '確切了解你還缺少哪些世代或類型的寶可夢。',
 			'tutorial_share_card_title' => '成功卡（分享卡）',
 			'tutorial_share_card_text' => '生成一個官方文憑或帶有你的教練名稱的信息圖。',
-			'tutorial_share_formats_title' => '格式與樣式',
-			'tutorial_share_formats_text' => '選擇橫向 (16:9)、方形 (1:1) 或 Instagram 限時動態 (9:16)，並以 PNG 分享！',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_share_formats_title' => '格式與樣式',
+			'tutorial_share_formats_text' => '選擇橫向 (16:9)、方形 (1:1) 或 Instagram 限時動態 (9:16)，並以 PNG 分享！',
 			'tutorial_chapter_pokemon_info_title' => '7. 寶可夢詳情與計算器 (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => '性別差異、繁殖與捕獲率計算器、球、Tera 類型與活動狀態。',
 			'tutorial_info_gender_title' => '性別差異',
@@ -4600,10 +4610,10 @@ extension on TranslationsZhHant {
 			'sort_gmax_title' => '極巨化 Dynamax',
 			'sort_regional_title' => '地區型態',
 			'sort_origin_kanto' => '原始地區（例如：關東）',
-			'sort_mechanic_mega' => '機械區域（卡洛斯/豐緬）',
-			'sort_mechanic_gmax' => '力學區（伽勒爾）',
 			_ => null,
 		} ?? switch (path) {
+			'sort_mechanic_mega' => '機械區域（卡洛斯/豐緬）',
+			'sort_mechanic_gmax' => '力學區（伽勒爾）',
 			'sort_mechanic_regional' => '形態地區（例如阿羅拉）',
 			'cat_silvally' => '阿米根托',
 			'cat_arceus' => '阿爾宙斯',
@@ -5114,10 +5124,10 @@ extension on TranslationsZhHant {
 			'scanner_native_snipping_cancel' => '取消',
 			'scanner_desk_title' => '桌面追蹤器與覆蓋層',
 			'scanner_webcam_title' => '網路攝影機追蹤器',
-			'scanner_ocr_active' => 'OCR 已啟用',
-			'scanner_ocr_paused' => '已暫停',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_ocr_active' => 'OCR 已啟用',
+			'scanner_ocr_paused' => '已暫停',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag}（備用：{fallback}）',
 			'scanner_hud_close_btn' => '關閉 HUD',
 			'scanner_hud_open_btn' => '打開浮動 HUD',
@@ -5628,10 +5638,10 @@ extension on TranslationsZhHant {
 			'cli_api.save_and_restart' => '儲存並重新啟動',
 			'cli_api.invalid_port_warning' => '請輸入有效的連接埠 (1024–65535)。',
 			'cli_api.token_required_warning' => '區域網路或非本機迴路 IP 存取必須設定自訂權杖。',
-			'cli_api.token_min_length_warning' => '區域網路或非本機迴路 IP 存取時，自訂權杖長度必須至少為 {min} 個字元。',
-			'cli_api.config_saved_success' => '伺服器設定 ({host}:{port}) 已儲存。',
 			_ => null,
 		} ?? switch (path) {
+			'cli_api.token_min_length_warning' => '區域網路或非本機迴路 IP 存取時，自訂權杖長度必須至少為 {min} 個字元。',
+			'cli_api.config_saved_success' => '伺服器設定 ({host}:{port}) 已儲存。',
 			'recovery_title' => '啟動時發生嚴重錯誤',
 			'recovery_subtitle' => '由於資料庫或更新錯誤，應用程式無法啟動。您可以檢查熱修復更新或降級至先前版本。',
 			'recovery_no_update_found' => '找不到較新的更新。請改用降級功能返回舊版本。',
@@ -6075,6 +6085,12 @@ extension on TranslationsZhHant {
 			'event_type_spinoff_transfer' => '衍生轉移',
 			'event_dex_shiny_filter_hint' => '篩選閃光事件（保證 & 可能）',
 			'event_dex_long_press_hint' => '輕觸 = 捕獲 · 長按 / 右鍵點擊 = 詳情',
+			'special_dex_filter_games' => '遊戲與世代',
+			'special_dex_filter_all' => '全部',
+			'special_dex_filter_reset' => '全部重設',
+			'special_dex_gen_select_all' => '全選世代',
+			'special_dex_gen_deselect_all' => '取消世代',
+			'special_dex_gen_label' => '第{gen}世代',
 			_ => null,
 		};
 	}
