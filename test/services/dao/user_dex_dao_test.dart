@@ -470,6 +470,169 @@ void main() {
       expect(await userDexDao.getAllUserDexes(), isEmpty);
       expect(await userDexDao.getStructure(), equals({'root': []}));
     });
+
+    test('clearUserData deletes scanner_templates as well', () async {
+      await userDexDao.saveUserDex(UserDex(
+        id: 'd-tpl',
+        title: 'Tpl Dex',
+        region: 'kanto',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      ));
+      await db.insert('scanner_templates', {
+        'id': 'tpl-1',
+        'name': 'Test Template',
+        'kind': 'ocr',
+        'payload_json': '{}',
+        'created_at': 1000,
+        'updated_at': 1000,
+        'deleted_at': 0,
+      });
+
+      await userDexDao.clearUserData();
+
+      final templates = await db.query('scanner_templates');
+      expect(templates, isEmpty);
+    });
+
+    test('deleteUserDex clears shiny_hunts.target_dex_id and bumps updated_at', () async {
+      await userDexDao.saveUserDex(UserDex(
+        id: 'dex-target',
+        title: 'Target Dex',
+        region: 'kanto',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      ));
+      await userDexDao.saveUserDex(UserDex(
+        id: 'dex-other',
+        title: 'Other Dex',
+        region: 'johto',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      ));
+
+      await db.insert('shiny_hunts', {
+        'id': 'hunt-target',
+        'title': 'Target Hunt',
+        'pokemon_id': 25,
+        'target_dex_id': 'dex-target',
+        'created_at': 100,
+        'updated_at': 100,
+        'deleted_at': 0,
+      });
+      await db.insert('shiny_hunts', {
+        'id': 'hunt-other',
+        'title': 'Other Hunt',
+        'pokemon_id': 152,
+        'target_dex_id': 'dex-other',
+        'created_at': 100,
+        'updated_at': 100,
+        'deleted_at': 0,
+      });
+
+      await userDexDao.deleteUserDex('dex-target');
+
+      final targetRow = (await db.query('shiny_hunts', where: 'id = ?', whereArgs: ['hunt-target'])).first;
+      expect(targetRow['target_dex_id'], isNull);
+      expect((targetRow['updated_at'] as num).toInt(), greaterThan(100));
+
+      final otherRow = (await db.query('shiny_hunts', where: 'id = ?', whereArgs: ['hunt-other'])).first;
+      expect(otherRow['target_dex_id'], equals('dex-other'));
+      expect((otherRow['updated_at'] as num).toInt(), equals(100));
+    });
+
+    test('deleteFolder recursive clears shiny_hunts.target_dex_id and bumps updated_at', () async {
+      await userDexDao.saveFolder(DexFolder(id: 'folder_rec', title: 'Rec Folder'));
+      await userDexDao.saveUserDex(UserDex(
+        id: 'dex-in-folder',
+        title: 'Dex In Folder',
+        region: 'kanto',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      ));
+      await userDexDao.saveStructure({
+        'root': ['folder_rec'],
+        'folder_rec': ['dex-in-folder'],
+      });
+      await db.insert('shiny_hunts', {
+        'id': 'hunt-in-folder',
+        'title': 'Folder Hunt',
+        'pokemon_id': 4,
+        'target_dex_id': 'dex-in-folder',
+        'created_at': 200,
+        'updated_at': 200,
+        'deleted_at': 0,
+      });
+
+      await userDexDao.deleteFolder('folder_rec', recursive: true);
+
+      final row = (await db.query('shiny_hunts', where: 'id = ?', whereArgs: ['hunt-in-folder'])).first;
+      expect(row['target_dex_id'], isNull);
+      expect((row['updated_at'] as num).toInt(), greaterThan(200));
+    });
+
+    test('cleanOrphanedUserDataBeforeFk clears target_dex_id referencing soft-deleted dexes', () async {
+      await userDexDao.saveUserDex(UserDex(
+        id: 'dex-active',
+        title: 'Active',
+        region: 'kanto',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      ));
+      await db.insert('user_dexes', {
+        'id': 'dex-soft-deleted',
+        'title': 'Soft Deleted',
+        'region': 'johto',
+        'deleted_at': 99999,
+        'updated_at': 99999,
+      });
+      await db.insert('shiny_hunts', {
+        'id': 'hunt-soft',
+        'title': 'Soft Hunt',
+        'pokemon_id': 7,
+        'target_dex_id': 'dex-soft-deleted',
+        'created_at': 100,
+        'updated_at': 100,
+        'deleted_at': 0,
+      });
+      await db.insert('shiny_hunts', {
+        'id': 'hunt-active',
+        'title': 'Active Hunt',
+        'pokemon_id': 1,
+        'target_dex_id': 'dex-active',
+        'created_at': 100,
+        'updated_at': 100,
+        'deleted_at': 0,
+      });
+
+      await DatabaseMigrator.cleanOrphanedUserDataBeforeFk(db);
+
+      final softRow = (await db.query('shiny_hunts', where: 'id = ?', whereArgs: ['hunt-soft'])).first;
+      expect(softRow['target_dex_id'], isNull);
+
+      final activeRow = (await db.query('shiny_hunts', where: 'id = ?', whereArgs: ['hunt-active'])).first;
+      expect(activeRow['target_dex_id'], equals('dex-active'));
+    });
   });
 }
 

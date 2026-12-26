@@ -196,7 +196,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     final exists = dexProvider.userDexes.any((d) => d.id == dexId);
     if (!exists) return false;
     await _runSuppressedDex(() async {
-      dexProvider.deleteDex(dexId);
+      await dexProvider.deleteDex(dexId);
     });
     return true;
   }

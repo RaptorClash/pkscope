@@ -1349,7 +1349,12 @@ class DexLogicHelper {
   /// Ensures that if [baseId] is caught in [dex] (in legacy format without instance-level IDs),
   /// the existing primary instance in [dex.customBoxes] is explicitly recorded in [caughtIds]
   /// (and [shinyIds], [alphaIds]) before a new instance of [baseId] is inserted.
-  static void ensurePrimaryInstancePersisted(UserDex dex, String baseId, [DatabaseService? databaseService]) {
+  static void ensurePrimaryInstancePersisted(
+    UserDex dex,
+    String baseId, [
+    DatabaseService? databaseService,
+    bool persistToDb = true,
+  ]) {
     if (dex.customBoxes.isEmpty || baseId.isEmpty) return;
     final allInstances = dex.customBoxes
         .expand((b) => b.pokemonIds)
@@ -1358,30 +1363,36 @@ class DexLogicHelper {
     if (allInstances.isEmpty) return;
     final primary = allInstances.first;
     final prefix = '${baseId}__';
-    final db = databaseService ?? DatabaseService.instance;
+    final db = persistToDb ? (databaseService ?? DatabaseService.instance) : null;
 
     if (dex.caughtIds.contains(baseId) && !dex.caughtIds.any((id) => id.startsWith(prefix))) {
       if (!dex.caughtIds.contains(primary)) {
         dex.caughtIds.add(primary);
-        try {
-          db.savePokemonStatus(dex.id, primary, isCaught: true).catchError((_) {});
-        } catch (_) {}
+        if (db != null) {
+          try {
+            db.savePokemonStatus(dex.id, primary, isCaught: true).catchError((_) {});
+          } catch (_) {}
+        }
       }
     }
     if (dex.shinyIds.contains(baseId) && !dex.shinyIds.any((id) => id.startsWith(prefix))) {
       if (!dex.shinyIds.contains(primary)) {
         dex.shinyIds.add(primary);
-        try {
-          db.savePokemonStatus(dex.id, primary, isShiny: true).catchError((_) {});
-        } catch (_) {}
+        if (db != null) {
+          try {
+            db.savePokemonStatus(dex.id, primary, isShiny: true).catchError((_) {});
+          } catch (_) {}
+        }
       }
     }
     if (dex.alphaIds.contains(baseId) && !dex.alphaIds.any((id) => id.startsWith(prefix))) {
       if (!dex.alphaIds.contains(primary)) {
         dex.alphaIds.add(primary);
-        try {
-          db.savePokemonStatus(dex.id, primary, isAlpha: true).catchError((_) {});
-        } catch (_) {}
+        if (db != null) {
+          try {
+            db.savePokemonStatus(dex.id, primary, isAlpha: true).catchError((_) {});
+          } catch (_) {}
+        }
       }
     }
   }

@@ -182,7 +182,7 @@ class DatabaseMigrator {
         SET target_dex_id = NULL
         WHERE target_dex_id IS NOT NULL
         AND target_dex_id != ''
-        AND target_dex_id NOT IN (SELECT id FROM user_dexes)
+        AND target_dex_id NOT IN (SELECT id FROM user_dexes WHERE deleted_at = 0)
       ''');
     } catch (e) {
       _log("Bereinigung verwaister Datensätze: $e");

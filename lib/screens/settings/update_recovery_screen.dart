@@ -146,6 +146,7 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
 
   Future<void> _reloadActiveProvidersIfAvailable({
     bool includeShinyHunts = true,
+    bool replaceShinyHuntsInMemory = false,
   }) async {
     if (!mounted) return;
     try {
@@ -155,7 +156,9 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
     }
     if (!includeShinyHunts || !mounted) return;
     try {
-      await context.read<ShinyHuntProvider>().loadHunts();
+      await context
+          .read<ShinyHuntProvider>()
+          .loadHunts(replaceInMemory: replaceShinyHuntsInMemory);
     } catch (_) {
       // Standalone recovery mode (InitErrorApp) has no ShinyHuntProvider in widget tree.
     }
@@ -350,6 +353,15 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
     });
 
     try {
+      ShinyHuntProvider? shinyProvider;
+      try {
+        shinyProvider = context.read<ShinyHuntProvider>();
+      } catch (_) {
+        // Standalone recovery mode (InitErrorApp) has no ShinyHuntProvider in widget tree.
+      }
+      if (shinyProvider != null) {
+        await shinyProvider.discardPendingWrites();
+      }
       final importedName = widget.importSqliteOverride != null
           ? await widget.importSqliteOverride!()
           : await DexStorageService.importRawSqliteDatabase(
@@ -360,7 +372,7 @@ class _UpdateRecoveryScreenState extends State<UpdateRecoveryScreen> {
         setState(() => _isImporting = false);
         return;
       }
-      await _reloadActiveProvidersIfAvailable();
+      await _reloadActiveProvidersIfAvailable(replaceShinyHuntsInMemory: true);
       if (!mounted) return;
       setState(() {
         _isImporting = false;

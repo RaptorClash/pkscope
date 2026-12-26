@@ -153,31 +153,43 @@ class UserDexDao {
     });
   }
 
-  /// Soft-deletes the user Dex identified by [dexId] and removes it from folder structures.
+  /// Soft-deletes the user Dex identified by [dexId], removes it from folder structures,
+  /// and clears orphaned `shiny_hunts.target_dex_id` references atomically.
   Future<void> deleteUserDex(String dexId) async {
     final db = await _getDatabase();
     int now = DateTime.now().toUtc().millisecondsSinceEpoch;
-    await db.update(
-      'user_dexes',
-      {'deleted_at': now, 'updated_at': now},
-      where: 'id = ?',
-      whereArgs: [dexId],
-    );
-    await db.update(
-      'folder_structure',
-      {'deleted_at': now, 'updated_at': now},
-      where: 'child_id = ?',
-      whereArgs: [dexId],
-    );
-    final evInfo = await db.rawQuery("PRAGMA table_info('event_instances')");
-    if (evInfo.isNotEmpty) {
-      await db.update(
-        'event_instances',
+    await db.transaction((txn) async {
+      await txn.update(
+        'user_dexes',
         {'deleted_at': now, 'updated_at': now},
-        where: 'dex_id = ? AND deleted_at = 0',
+        where: 'id = ?',
         whereArgs: [dexId],
       );
-    }
+      await txn.update(
+        'folder_structure',
+        {'deleted_at': now, 'updated_at': now},
+        where: 'child_id = ?',
+        whereArgs: [dexId],
+      );
+      final evInfo = await txn.rawQuery("PRAGMA table_info('event_instances')");
+      if (evInfo.isNotEmpty) {
+        await txn.update(
+          'event_instances',
+          {'deleted_at': now, 'updated_at': now},
+          where: 'dex_id = ? AND deleted_at = 0',
+          whereArgs: [dexId],
+        );
+      }
+      final shInfo = await txn.rawQuery("PRAGMA table_info('shiny_hunts')");
+      if (shInfo.isNotEmpty) {
+        await txn.update(
+          'shiny_hunts',
+          {'target_dex_id': null, 'updated_at': now},
+          where: 'target_dex_id = ? AND deleted_at = 0',
+          whereArgs: [dexId],
+        );
+      }
+    });
   }
 
   /// Persists caught, shiny, alpha, ribbon, tera, and language attributes for a Pokémon in a Dex.
@@ -345,6 +357,8 @@ class UserDexDao {
 
         final evInfo = await txn.rawQuery("PRAGMA table_info('event_instances')");
         final hasEventInstances = evInfo.isNotEmpty;
+        final shInfo = await txn.rawQuery("PRAGMA table_info('shiny_hunts')");
+        final hasShinyHunts = shInfo.isNotEmpty;
         for (final dId in dexIdsToDelete) {
           await txn.update(
             'user_dexes',
@@ -363,6 +377,14 @@ class UserDexDao {
               'event_instances',
               {'deleted_at': now, 'updated_at': now},
               where: 'dex_id = ? AND deleted_at = 0',
+              whereArgs: [dId],
+            );
+          }
+          if (hasShinyHunts) {
+            await txn.update(
+              'shiny_hunts',
+              {'target_dex_id': null, 'updated_at': now},
+              where: 'target_dex_id = ? AND deleted_at = 0',
               whereArgs: [dId],
             );
           }
@@ -488,6 +510,10 @@ class UserDexDao {
       final evInfo = await txn.rawQuery("PRAGMA table_info('event_instances')");
       if (evInfo.isNotEmpty) {
         await txn.delete('event_instances');
+      }
+      final stInfo = await txn.rawQuery("PRAGMA table_info('scanner_templates')");
+      if (stInfo.isNotEmpty) {
+        await txn.delete('scanner_templates');
       }
     });
   }

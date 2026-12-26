@@ -879,6 +879,9 @@ class _DataManagementCardState extends State<DataManagementCard> {
 
     setState(() => _isImportingSqlite = true);
     try {
+      if (shinyProvider != null) {
+        await shinyProvider.discardPendingWrites();
+      }
       final imported = widget.importSqliteOverride != null
           ? await widget.importSqliteOverride!()
           : await DexStorageService.importRawSqliteDatabase(
@@ -887,7 +890,7 @@ class _DataManagementCardState extends State<DataManagementCard> {
       if (imported == null) return;
       await dexProvider.reloadFromDatabase();
       if (shinyProvider != null) {
-        await shinyProvider.loadHunts();
+        await shinyProvider.loadHunts(replaceInMemory: true);
       }
       NotificationHelper.showSuccess(t.recovery_import_sqlite_success);
     } on InvalidSqliteBackupException {

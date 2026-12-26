@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:pkscope/models/user_dex.dart';
 import 'package:pkscope/providers/dex_provider.dart';
 import 'package:pkscope/providers/settings_provider.dart';
 import 'package:pkscope/providers/shiny_hunt_provider.dart';
@@ -56,5 +59,37 @@ void main() {
     verifyNever(
       () => syncCoordinator.executeSilentUpload(bypassAutoSyncGate: false),
     );
+  });
+
+  test('deleteDex awaits dexProvider.deleteDex before returning', () async {
+    final completer = Completer<void>();
+    final dex = UserDex(
+      id: 'dex_1',
+      title: 'Kanto',
+      region: 'kanto',
+      includeGenders: false,
+      includeRegional: false,
+      includeMega: false,
+      includeGMax: false,
+      includeOther: false,
+      isShinyDex: false,
+    );
+    when(() => dexProvider.initialized).thenAnswer((_) async {});
+    when(() => dexProvider.userDexes).thenReturn([dex]);
+    when(() => dexProvider.deleteDex('dex_1')).thenAnswer((_) => completer.future);
+
+    var completed = false;
+    final future = backend.deleteDex('dex_1').then((value) {
+      completed = true;
+      return value;
+    });
+
+    await Future<void>.delayed(Duration.zero);
+    expect(completed, isFalse);
+
+    completer.complete();
+    expect(await future, isTrue);
+    expect(completed, isTrue);
+    verify(() => dexProvider.deleteDex('dex_1')).called(1);
   });
 }

@@ -20,7 +20,7 @@ class HomeDialogs {
     if (itemId.startsWith('folder_')) {
       await provider.deleteFolder(itemId, true);
     } else {
-      provider.deleteDex(itemId);
+      await provider.deleteDex(itemId);
     }
   }
 
@@ -248,13 +248,13 @@ class HomeDialogs {
               backgroundColor: Colors.red,
               foregroundColor: Colors.white,
             ),
-            onPressed: () {
+            onPressed: () async {
               try {
-                provider.deleteDex(dex.id);
-                Navigator.pop(context);
+                await provider.deleteDex(dex.id);
+                if (context.mounted) Navigator.pop(context);
                 NotificationHelper.showSuccess(t.deleted_successfully);
               } catch (e) {
-                Navigator.pop(context);
+                if (context.mounted) Navigator.pop(context);
                 NotificationHelper.showError(
                   '${t.error_delete_dex} $e',
                 );
@@ -400,7 +400,7 @@ class HomeDialogs {
                           await provider.deleteFolder(id, false);
                         }
                       } else {
-                        provider.deleteDex(id);
+                        await provider.deleteDex(id);
                       }
                     }
                     clearSelection();
