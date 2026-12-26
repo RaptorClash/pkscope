@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -23,6 +24,10 @@ class _FakeBackend implements MlFormInferenceBackend {
   String? loadedPath;
   Float32List? nextOutput;
   int disposeCalls = 0;
+  bool throwOnInference = false;
+  Completer<void>? inferenceBlocker;
+  bool _inferring = false;
+  bool disposeCalledWhileInferring = false;
   bool Function(String modelPath, MlFormManifest manifest)? shouldFailLoad;
 
   _FakeBackend({
@@ -46,11 +51,26 @@ class _FakeBackend implements MlFormInferenceBackend {
     List<int> shape,
   ) async {
     if (!isLoaded) return null;
-    return nextOutput;
+    if (throwOnInference) {
+      throw StateError('Simulated ONNX runtime inference error');
+    }
+    _inferring = true;
+    try {
+      final blocker = inferenceBlocker;
+      if (blocker != null) {
+        await blocker.future;
+      }
+      return nextOutput;
+    } finally {
+      _inferring = false;
+    }
   }
 
   @override
   Future<void> dispose() async {
+    if (_inferring) {
+      disposeCalledWhileInferring = true;
+    }
     disposeCalls++;
     isLoaded = false;
     loadedPath = null;
@@ -579,6 +599,167 @@ void main() {
       expect(manager.status.value.state, MlModelLifecycleState.ready);
       manager.clearError();
       expect(manager.status.value.errorMessage, isNull);
+    });
+
+    test('classifySprite returns null instead of throwing when backend runInference throws',
+        () async {
+      final pack = buildValidEmbeddingPack(version: '1.0.0');
+      final archive = Archive()
+        ..addFile(ArchiveFile.string(
+          'ml_form_manifest.json',
+          jsonEncode(pack.manifestJson),
+        ))
+        ..addFile(ArchiveFile.bytes(
+          'form_mobilenetv3_small.onnx',
+          pack.modelBytes,
+        ))
+        ..addFile(ArchiveFile.bytes(
+          'form_embeddings.bin',
+          pack.embBytes,
+        ));
+      final zipBytes = Uint8List.fromList(ZipEncoder().encode(archive));
+
+      final backend = _FakeBackend();
+      final manager = MlFormModelManager(backend: backend);
+      await manager.initialize();
+      await manager.importFromZipBytes(zipBytes);
+
+      backend.throwOnInference = true;
+      final frame = CapturedFrame(
+        width: 2,
+        height: 2,
+        bytes: Uint8List(2 * 2 * 4),
+        pixelFormat: 'bgra8888',
+      );
+      final match = await manager.classifySprite(
+        pokemonId: 25,
+        frame: frame,
+        candidateForms: const ['normal', 'original-cap'],
+        minConfidence: 0.72,
+        isPreCropped: true,
+      );
+
+      expect(match, isNull);
+      expect(manager.isReady, isTrue);
+    });
+
+    test('deleteModel updates status before dispose and waits for in-flight inference to complete',
+        () async {
+      final pack = buildValidEmbeddingPack(version: '1.0.0');
+      final archive = Archive()
+        ..addFile(ArchiveFile.string(
+          'ml_form_manifest.json',
+          jsonEncode(pack.manifestJson),
+        ))
+        ..addFile(ArchiveFile.bytes(
+          'form_mobilenetv3_small.onnx',
+          pack.modelBytes,
+        ))
+        ..addFile(ArchiveFile.bytes(
+          'form_embeddings.bin',
+          pack.embBytes,
+        ));
+      final zipBytes = Uint8List.fromList(ZipEncoder().encode(archive));
+
+      final blocker = Completer<void>();
+      final backend = _FakeBackend(
+        nextOutput: Float32List.fromList([0.0, 1.0]),
+      )..inferenceBlocker = blocker;
+      final manager = MlFormModelManager(backend: backend);
+      await manager.initialize();
+      await manager.importFromZipBytes(zipBytes);
+
+      final frame = CapturedFrame(
+        width: 2,
+        height: 2,
+        bytes: Uint8List(2 * 2 * 4),
+        pixelFormat: 'bgra8888',
+      );
+
+      final inferFuture = manager.classifySprite(
+        pokemonId: 25,
+        frame: frame,
+        candidateForms: const ['normal', 'original-cap'],
+        minConfidence: 0.72,
+        isPreCropped: true,
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      final deleteFuture = manager.deleteModel();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(manager.status.value.state, MlModelLifecycleState.notInstalled);
+      expect(backend.disposeCalledWhileInferring, isFalse);
+
+      blocker.complete();
+      await Future.wait([inferFuture, deleteFuture]);
+
+      expect(backend.disposeCalledWhileInferring, isFalse);
+      expect(backend.isLoaded, isFalse);
+      expect(manager.status.value.state, MlModelLifecycleState.notInstalled);
+    });
+
+    test('downloadFromOta uses manifest downloadBaseUrl and refreshes stale remoteVersions',
+        () async {
+      final v1 = buildValidEmbeddingPack(version: '1.0.0');
+      final v2 = buildValidEmbeddingPack(version: '2.0.0');
+      const v2BaseUrl = 'https://cdn.example.com/ml-v2/';
+      const v2BaseNormalized = 'https://cdn.example.com/ml-v2';
+
+      final v1ManifestJson = Map<String, dynamic>.from(v1.manifestJson);
+      final v2Entry = Map<String, dynamic>.from(v2.manifestJson)
+        ..['downloadBaseUrl'] = v2BaseUrl;
+      final v2ManifestJson = Map<String, dynamic>.from(v2Entry)
+        ..['versions'] = [v2Entry, v1.manifestJson];
+
+      bool serveV2 = false;
+      final requestedUrls = <String>[];
+      final client = MockClient((req) async {
+        requestedUrls.add(req.url.toString());
+        final name = req.url.pathSegments.last;
+        if (name == 'ml_form_manifest.json') {
+          return http.Response(
+            jsonEncode(serveV2 ? v2ManifestJson : v1ManifestJson),
+            200,
+          );
+        }
+        if (req.url.toString().startsWith('$v2BaseNormalized/')) {
+          if (name == 'form_mobilenetv3_small.onnx') {
+            return http.Response.bytes(v2.modelBytes, 200);
+          }
+          if (name == 'form_embeddings.bin') {
+            return http.Response.bytes(v2.embBytes, 200);
+          }
+        }
+        return http.Response('Not found: ${req.url}', 404);
+      });
+
+      final backend = _FakeBackend();
+      final manager = MlFormModelManager(backend: backend, httpClient: client);
+      await manager.initialize();
+
+      // Seed stale remoteVersions with only 1.0.0.
+      final initialVersions = await manager.fetchAvailableVersions();
+      expect(initialVersions.map((v) => v.modelVersion), ['1.0.0']);
+
+      // Now manifest points to v2.0.0 hosted on custom downloadBaseUrl.
+      serveV2 = true;
+      requestedUrls.clear();
+      await manager.downloadFromOta();
+
+      expect(manager.isReady, isTrue);
+      expect(manager.status.value.installedManifest?.modelVersion, '2.0.0');
+      expect(
+        manager.status.value.remoteVersions.map((v) => v.modelVersion),
+        ['2.0.0', '1.0.0'],
+      );
+      expect(
+        requestedUrls.where((u) => !u.endsWith('ml_form_manifest.json')),
+        [
+          '$v2BaseNormalized/form_mobilenetv3_small.onnx',
+          '$v2BaseNormalized/form_embeddings.bin',
+        ],
+      );
     });
   });
 }

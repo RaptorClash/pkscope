@@ -27,6 +27,7 @@ class _StubBackend implements MlFormInferenceBackend {
   bool isLoaded = false;
 
   Float32List? output;
+  bool throwOnInference = false;
   int inferenceCalls = 0;
 
   @override
@@ -40,6 +41,9 @@ class _StubBackend implements MlFormInferenceBackend {
     List<int> shape,
   ) async {
     inferenceCalls++;
+    if (throwOnInference) {
+      throw StateError('ONNX runtime error');
+    }
     return output;
   }
 
@@ -402,6 +406,39 @@ void main() {
       expect(loaded.enableMlFormDetection, isTrue);
       expect(loaded.mlFormConfidenceThreshold, closeTo(0.81, 1e-6));
       expect(loaded.preferMlOverColor, isTrue);
+    });
+
+    test('falls back to HSV when ML inference throws with preferMlOverColor true',
+        () async {
+      final backend = _StubBackend()..throwOnInference = true;
+      final manager = await createReadyManager(backend);
+      final resolver = ScannerFormResolver(
+        visualMatcher: redNormalMatcher(),
+        mlStrategy: MlVisualFormStrategy(manager),
+      );
+
+      final result = await resolver.resolveAsync(
+        FormDetectionContext(
+          pokemon: pikachu(),
+          parseResult: const OcrParseResult(
+            type: ScannerEventType.encounter,
+            extractedPokemonName: 'Pikachu',
+          ),
+          frame: redFrame(),
+          frameIsPreCropped: true,
+          settings: const ScannerSettings(
+            enableVisualFormDetection: true,
+            enableMlFormDetection: true,
+            preferMlOverColor: true,
+            mlFormConfidenceThreshold: 0.72,
+          ),
+        ),
+      );
+
+      expect(result, isNotNull);
+      expect(result!.source, FormDetectionSource.visualColor);
+      expect(result.formName, 'normal');
+      expect(backend.inferenceCalls, 1);
     });
   });
 }

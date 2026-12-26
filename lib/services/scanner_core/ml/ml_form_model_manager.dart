@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -139,6 +140,14 @@ class MlFormModelManager {
   List<String>? _flatLabels;
   bool _initialized = false;
   bool _busy = false;
+  int _inFlightInferences = 0;
+  Completer<void>? _idleCompleter;
+
+  Future<void> _waitForInFlightInferences() async {
+    if (_inFlightInferences <= 0) return;
+    _idleCompleter ??= Completer<void>();
+    await _idleCompleter!.future;
+  }
 
   MlFormModelManager({
     MlFormInferenceBackend? backend,
@@ -248,7 +257,8 @@ class MlFormModelManager {
     final client = _httpClient ?? http.Client();
     final shouldClose = _httpClient == null;
     try {
-      final uri = Uri.parse('$otaBaseUrl/$manifestFileName');
+      final normalizedOtaUrl = otaBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+      final uri = Uri.parse('$normalizedOtaUrl/$manifestFileName');
       final response = await client.get(uri).timeout(
             const Duration(seconds: 15),
           );
@@ -269,7 +279,7 @@ class MlFormModelManager {
         remoteVersions: versions,
         availableUpdate: currentVersion != remote.modelVersion ? remote : null,
         clearAvailableUpdate: currentVersion == remote.modelVersion,
-        clearErrorMessage: true,
+        clearErrorMessage: !_busy,
       );
       return versions;
     } finally {
@@ -310,7 +320,8 @@ class MlFormModelManager {
         clearErrorMessage: true,
       );
 
-      final manifestUri = Uri.parse('$otaBaseUrl/$manifestFileName');
+      final normalizedOtaUrl = otaBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+      final manifestUri = Uri.parse('$normalizedOtaUrl/$manifestFileName');
       final manifestResp = await client.get(manifestUri).timeout(
             const Duration(seconds: 20),
           );
@@ -325,6 +336,8 @@ class MlFormModelManager {
         throw const FormatException('ML manifest root must be a JSON object');
       }
       final manifest = MlFormManifest.fromJson(decoded);
+      final assetBaseUrl = (manifest.downloadBaseUrl ?? normalizedOtaUrl)
+          .replaceFirst(RegExp(r'/+$'), '');
 
       final root = await _resolveRootDir();
       stagingDir = Directory(p.join(root.path, '.staging'));
@@ -352,7 +365,7 @@ class MlFormModelManager {
 
       for (int i = 0; i < filesToFetch.length; i++) {
         final item = filesToFetch[i];
-        final uri = Uri.parse('$otaBaseUrl/${item.name}');
+        final uri = Uri.parse('$assetBaseUrl/${item.name}');
         final resp = await client.get(uri).timeout(
               const Duration(seconds: 90),
             );
@@ -394,9 +407,7 @@ class MlFormModelManager {
         progress: 1.0,
         installedManifest: loaded,
         installedVersions: cachedVersions,
-        remoteVersions: previousStatus.remoteVersions.isNotEmpty
-            ? previousStatus.remoteVersions
-            : manifest.allVersions,
+        remoteVersions: manifest.allVersions,
       );
     } catch (e) {
       await _safeDeleteDir(stagingDir);
@@ -724,6 +735,13 @@ class MlFormModelManager {
     if (_busy) return;
     _busy = true;
     try {
+      status.value = MlModelStatus(
+        state: _backend.isSupported
+            ? MlModelLifecycleState.notInstalled
+            : MlModelLifecycleState.unsupported,
+        remoteVersions: status.value.remoteVersions,
+      );
+      await _waitForInFlightInferences();
       await _backend.dispose();
       _embeddingIndex = null;
       _labelsBySpecies = null;
@@ -734,13 +752,6 @@ class MlFormModelManager {
       await _safeDeleteDir(Directory(p.join(root.path, '.staging')));
       await _safeDeleteDir(Directory(p.join(root.path, '.backup')));
       await _safeDeleteDir(Directory(p.join(root.path, 'versions')));
-
-      status.value = MlModelStatus(
-        state: _backend.isSupported
-            ? MlModelLifecycleState.notInstalled
-            : MlModelLifecycleState.unsupported,
-        remoteVersions: status.value.remoteVersions,
-      );
     } finally {
       _busy = false;
     }
@@ -757,7 +768,9 @@ class MlFormModelManager {
     bool isPreCropped = false,
   }) async {
     final manifest = status.value.installedManifest;
-    if (manifest == null || !isReady || candidateForms.length < 2) return null;
+    if (_busy || manifest == null || !isReady || candidateForms.length < 2) {
+      return null;
+    }
 
     final tensor = MlImagePreprocessor.preprocess(
       frame,
@@ -771,7 +784,22 @@ class MlFormModelManager {
         ? [1, 3, manifest.inputHeight, manifest.inputWidth]
         : [1, manifest.inputHeight, manifest.inputWidth, 3];
 
-    final output = await _backend.runInference(tensor, shape);
+    Float32List? output;
+    _inFlightInferences++;
+    try {
+      output = await _backend.runInference(tensor, shape);
+    } catch (_) {
+      return null;
+    } finally {
+      _inFlightInferences--;
+      if (_inFlightInferences == 0) {
+        final completer = _idleCompleter;
+        _idleCompleter = null;
+        if (completer != null && !completer.isCompleted) {
+          completer.complete();
+        }
+      }
+    }
     if (output == null || output.isEmpty) return null;
 
     if (manifest.mode == MlModelMode.embedding) {
@@ -954,6 +982,7 @@ class MlFormModelManager {
     final hadActive = await active.exists();
     bool swappedToActive = false;
     try {
+      await _waitForInFlightInferences();
       await _backend.dispose();
       if (hadActive) {
         await active.rename(backup.path);

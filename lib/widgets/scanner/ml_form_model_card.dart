@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +15,7 @@ class MlFormModelCard extends StatefulWidget {
   final ScannerSettings settings;
   final ValueChanged<ScannerSettings> onSettingsChanged;
   final Future<String?> Function()? onPickLocalZip;
+  final Future<Uint8List?> Function()? onPickLocalZipBytes;
 
   const MlFormModelCard({
     super.key,
@@ -20,6 +23,7 @@ class MlFormModelCard extends StatefulWidget {
     required this.settings,
     required this.onSettingsChanged,
     this.onPickLocalZip,
+    this.onPickLocalZipBytes,
   });
 
   @override
@@ -57,19 +61,25 @@ class _MlFormModelCardState extends State<MlFormModelCard> {
     if (_actionInFlight) return;
     _actionInFlight = true;
     try {
-      String? filePath;
-      if (widget.onPickLocalZip != null) {
-        filePath = await widget.onPickLocalZip!();
+      if (widget.onPickLocalZipBytes != null) {
+        final bytes = await widget.onPickLocalZipBytes!();
+        if (bytes == null || bytes.isEmpty) return;
+        await widget.modelManager.importFromZipBytes(bytes);
+      } else if (widget.onPickLocalZip != null) {
+        final filePath = await widget.onPickLocalZip!();
+        if (filePath == null || filePath.trim().isEmpty) return;
+        await widget.modelManager.importFromZipFile(filePath);
       } else {
         final file = await openFile(
           acceptedTypeGroups: const [
             XTypeGroup(label: 'ZIP Model Pack', extensions: ['zip']),
           ],
         );
-        filePath = file?.path;
+        if (file == null) return;
+        final bytes = await file.readAsBytes();
+        if (bytes.isEmpty) return;
+        await widget.modelManager.importFromZipBytes(bytes);
       }
-      if (filePath == null || filePath.trim().isEmpty) return;
-      await widget.modelManager.importFromZipFile(filePath);
     } catch (_) {
       // Error state is surfaced via modelManager.status.
     } finally {
@@ -96,8 +106,8 @@ class _MlFormModelCardState extends State<MlFormModelCard> {
     BuildContext dialogContext,
     MlFormManifest target,
   ) async {
-    Navigator.of(dialogContext).pop();
     if (_actionInFlight) return;
+    Navigator.of(dialogContext).pop();
     _actionInFlight = true;
     try {
       await widget.modelManager.switchToVersion(target);

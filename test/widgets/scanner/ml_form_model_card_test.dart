@@ -55,6 +55,7 @@ Widget _wrap({
   required ScannerSettings settings,
   required ValueChanged<ScannerSettings> onChanged,
   Future<String?> Function()? onPickLocalZip,
+  Future<Uint8List?> Function()? onPickLocalZipBytes,
   Size viewport = const Size(390, 844),
   Brightness brightness = Brightness.dark,
 }) {
@@ -71,6 +72,7 @@ Widget _wrap({
               settings: settings,
               onSettingsChanged: onChanged,
               onPickLocalZip: onPickLocalZip,
+              onPickLocalZipBytes: onPickLocalZipBytes,
             ),
           ),
         ),
@@ -349,15 +351,46 @@ void main() {
       }
       await tester.binding.setSurfaceSize(null);
     });
+
+    testWidgets('imports local ZIP via byte-based picker (Android SAF safe)',
+        (tester) async {
+      final manager = _FakeVersionManager(
+        initialStatus: const MlModelStatus(
+          state: MlModelLifecycleState.notInstalled,
+        ),
+      );
+      final sampleBytes = Uint8List.fromList([1, 2, 3]);
+
+      await tester.pumpWidget(
+        _wrap(
+          manager: manager,
+          settings: const ScannerSettings(),
+          onChanged: (_) {},
+          onPickLocalZipBytes: () async => sampleBytes,
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('btn_ml_form_import_zip')));
+      await tester.pumpAndSettle();
+
+      expect(manager.importedBytes, sampleBytes);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
 
 class _FakeVersionManager extends MlFormModelManager {
   String? switchedToVersion;
+  Uint8List? importedBytes;
 
   _FakeVersionManager({required MlModelStatus initialStatus})
       : super(backend: _NoopBackend()) {
     status.value = initialStatus;
+  }
+
+  @override
+  Future<void> importFromZipBytes(Uint8List zipBytes) async {
+    importedBytes = zipBytes;
   }
 
   @override
