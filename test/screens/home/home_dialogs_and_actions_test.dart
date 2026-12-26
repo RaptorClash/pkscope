@@ -128,7 +128,11 @@ void main() {
     testWidgets('confirmDeleteFolder calls recursive delete when checkbox is checked', (
       WidgetTester tester,
     ) async {
-      when(() => mockDexProvider.structure).thenReturn({'root': [], 'folder_123': []});
+      when(() => mockDexProvider.structure).thenReturn({
+        'root': ['folder_123'],
+        'folder_123': ['dex_1', 'folder_sub'],
+        'folder_sub': ['dex_2'],
+      });
       when(() => mockDexProvider.deleteFolder(any(), any())).thenAnswer((_) async {});
       final folder = DexFolder(id: 'folder_123', title: 'Ordner');
 
@@ -160,6 +164,41 @@ void main() {
       await tester.pumpAndSettle();
 
       verify(() => mockDexProvider.deleteFolder('folder_123', true)).called(1);
+      verifyNever(() => mockDexProvider.deleteDex(any()));
+    });
+
+    testWidgets('confirmDeleteFolder catches async exception from deleteFolder cleanly', (
+      WidgetTester tester,
+    ) async {
+      when(() => mockDexProvider.deleteFolder('folder_err', false))
+          .thenAnswer((_) async => throw Exception('boom'));
+      final folder = DexFolder(id: 'folder_err', title: 'Fehler');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => HomeDialogs.confirmDeleteFolder(
+                  context,
+                  mockDexProvider,
+                  folder,
+                ),
+                child: const Text('Delete Err'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Delete Err'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(t.delete));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      verify(() => mockDexProvider.deleteFolder('folder_err', false)).called(1);
     });
 
     testWidgets('confirmDeleteDex calls deleteDex on provider', (

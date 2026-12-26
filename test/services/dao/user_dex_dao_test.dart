@@ -272,6 +272,204 @@ void main() {
       expect(rows.first['is_shiny'], equals(0));
       expect(rows.first['caught_ribbons'], equals(''));
     });
+
+    test('deleteFolder(recursive: false) handles tombstone collision when child was previously in root', () async {
+      await userDexDao.saveUserDex(UserDex(
+        id: 'dex-1',
+        title: 'Dex 1',
+        region: 'kanto',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      ));
+      await userDexDao.saveFolder(DexFolder(id: 'folder-1', title: 'Folder 1'));
+
+      // Initial placement in root
+      await userDexDao.saveStructure({
+        'root': ['dex-1', 'folder-1'],
+      });
+      // Move dex-1 into folder-1 (leaves tombstone ('root', 'dex-1', deleted_at > 0))
+      await userDexDao.saveStructure({
+        'root': ['folder-1'],
+        'folder-1': ['dex-1'],
+      });
+
+      await userDexDao.deleteFolder('folder-1', recursive: false);
+
+      expect(await userDexDao.getAllFolders(), isEmpty);
+      final structAfter = await userDexDao.getStructure();
+      expect(structAfter['root'], equals(['dex-1']));
+
+      final rootRow = await db.query(
+        'folder_structure',
+        where: 'parent_id = ? AND child_id = ?',
+        whereArgs: ['root', 'dex-1'],
+      );
+      expect(rootRow, hasLength(1));
+      expect(rootRow.first['deleted_at'], equals(0));
+
+      final oldFolderRow = await db.query(
+        'folder_structure',
+        where: 'parent_id = ? AND child_id = ?',
+        whereArgs: ['folder-1', 'dex-1'],
+      );
+      expect(oldFolderRow, hasLength(1));
+      expect((oldFolderRow.first['deleted_at'] as num).toInt(), greaterThan(0));
+    });
+
+    test('deleteFolder(recursive: false) promotes children one level up to direct parent and appends at end (with tombstone)', () async {
+      for (final id in ['folder_a', 'folder_b', 'folder_c']) {
+        await userDexDao.saveFolder(DexFolder(id: id, title: id));
+      }
+      for (final id in ['dex_x', 'dex_y', 'dex_d', 'dex_deep']) {
+        await userDexDao.saveUserDex(UserDex(
+          id: id,
+          title: id,
+          region: 'kanto',
+          includeGenders: false,
+          includeRegional: false,
+          includeMega: false,
+          includeGMax: false,
+          includeOther: false,
+          isShinyDex: false,
+        ));
+      }
+
+      // First place folder_c and dex_d directly under folder_a to create future tombstones
+      await userDexDao.saveStructure({
+        'root': ['folder_a'],
+        'folder_a': ['dex_x', 'folder_b', 'dex_y', 'folder_c', 'dex_d'],
+        'folder_c': ['dex_deep'],
+      });
+      // Move folder_c and dex_d inside folder_b
+      await userDexDao.saveStructure({
+        'root': ['folder_a'],
+        'folder_a': ['dex_x', 'folder_b', 'dex_y'],
+        'folder_b': ['folder_c', 'dex_d'],
+        'folder_c': ['dex_deep'],
+      });
+
+      await userDexDao.deleteFolder('folder_b', recursive: false);
+
+      final folderIds = (await userDexDao.getAllFolders()).map((f) => f.id).toSet();
+      expect(folderIds, equals({'folder_a', 'folder_c'}));
+
+      final structAfter = await userDexDao.getStructure();
+      expect(structAfter['root'], equals(['folder_a']));
+      expect(structAfter['folder_a'], equals(['dex_x', 'dex_y', 'folder_c', 'dex_d']));
+      expect(structAfter['folder_c'], equals(['dex_deep']));
+      expect(structAfter.containsKey('folder_b'), isFalse);
+    });
+
+    test('deleteFolder(recursive: true) soft-deletes nested folders, dexes, structure edges, and event_instances', () async {
+      for (final id in ['folder_a', 'folder_b', 'folder_c']) {
+        await userDexDao.saveFolder(DexFolder(id: id, title: id));
+      }
+      for (final id in ['dex_1', 'dex_2']) {
+        await userDexDao.saveUserDex(UserDex(
+          id: id,
+          title: id,
+          region: 'kanto',
+          includeGenders: false,
+          includeRegional: false,
+          includeMega: false,
+          includeGMax: false,
+          includeOther: false,
+          isShinyDex: false,
+        ));
+      }
+
+      await db.insert('event_instances', {
+        'id': 'ev-inst-1',
+        'dex_id': 'dex_2',
+        'event_id': 'event-1',
+        'created_at': 100,
+        'updated_at': 100,
+        'deleted_at': 0,
+      });
+
+      await userDexDao.saveStructure({
+        'root': ['folder_a'],
+        'folder_a': ['folder_b'],
+        'folder_b': ['dex_1', 'folder_c'],
+        'folder_c': ['dex_2'],
+      });
+
+      await userDexDao.deleteFolder('folder_a', recursive: true);
+
+      // Verify reload state is completely empty
+      expect(await userDexDao.getAllFolders(), isEmpty);
+      expect(await userDexDao.getAllUserDexes(), isEmpty);
+      expect(await userDexDao.getStructure(), equals({'root': []}));
+
+      final activeEvents = await db.query(
+        'event_instances',
+        where: 'dex_id = ? AND deleted_at = 0',
+        whereArgs: ['dex_2'],
+      );
+      expect(activeEvents, isEmpty);
+    });
+
+    test('deleteFolder(recursive: true) handles cycle in folder_structure without hanging', () async {
+      await userDexDao.saveFolder(DexFolder(id: 'folder_cycle_1', title: 'Cycle 1'));
+      await userDexDao.saveFolder(DexFolder(id: 'folder_cycle_2', title: 'Cycle 2'));
+      await db.insert('folder_structure', {
+        'parent_id': 'root',
+        'child_id': 'folder_cycle_1',
+        'order_index': 0,
+        'updated_at': 100,
+        'deleted_at': 0,
+      });
+      await db.insert('folder_structure', {
+        'parent_id': 'folder_cycle_1',
+        'child_id': 'folder_cycle_2',
+        'order_index': 0,
+        'updated_at': 100,
+        'deleted_at': 0,
+      });
+      await db.insert('folder_structure', {
+        'parent_id': 'folder_cycle_2',
+        'child_id': 'folder_cycle_1',
+        'order_index': 0,
+        'updated_at': 100,
+        'deleted_at': 0,
+      });
+
+      await userDexDao.deleteFolder('folder_cycle_1', recursive: true);
+
+      expect(await userDexDao.getAllFolders(), isEmpty);
+      expect(await userDexDao.getStructure(), equals({'root': []}));
+    });
+
+    test('deleteFolder(recursive: true) recognizes subfolder IDs without folder_ prefix', () async {
+      await userDexDao.saveFolder(DexFolder(id: 'parent-no-prefix', title: 'Parent'));
+      await userDexDao.saveFolder(DexFolder(id: 'child-no-prefix', title: 'Child'));
+      await userDexDao.saveUserDex(UserDex(
+        id: 'nested-dex',
+        title: 'Nested Dex',
+        region: 'kanto',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      ));
+      await userDexDao.saveStructure({
+        'root': ['parent-no-prefix'],
+        'parent-no-prefix': ['child-no-prefix'],
+        'child-no-prefix': ['nested-dex'],
+      });
+
+      await userDexDao.deleteFolder('parent-no-prefix', recursive: true);
+
+      expect(await userDexDao.getAllFolders(), isEmpty);
+      expect(await userDexDao.getAllUserDexes(), isEmpty);
+      expect(await userDexDao.getStructure(), equals({'root': []}));
+    });
   });
 }
 
