@@ -2929,6 +2929,13 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_ml_form_confidence_label => 'Confidence Threshold';
 	@override String get scanner_ml_form_web_unsupported => 'Local ML inference is available in Desktop and Mobile apps. Web continues to use the 4-stage cascade.';
 	@override String get scanner_ml_form_error_prefix => 'ML model error:';
+	@override String get scanner_ml_form_versions_btn => 'Versions';
+	@override String get scanner_ml_form_versions_title => 'ML Model Versions';
+	@override String get scanner_ml_form_version_active => 'Active';
+	@override String get scanner_ml_form_version_cached => 'Cached';
+	@override String get scanner_ml_form_version_switch_btn => 'Switch';
+	@override String get scanner_ml_form_versions_empty => 'No other model versions found.';
+	@override String get scanner_ml_form_versions_loading => 'Loading available versions...';
 }
 
 // Path: cli_api
@@ -5903,6 +5910,13 @@ extension on TranslationsEn {
 			'scanner_ml_form_confidence_label' => 'Confidence Threshold',
 			'scanner_ml_form_web_unsupported' => 'Local ML inference is available in Desktop and Mobile apps. Web continues to use the 4-stage cascade.',
 			'scanner_ml_form_error_prefix' => 'ML model error:',
+			'scanner_ml_form_versions_btn' => 'Versions',
+			'scanner_ml_form_versions_title' => 'ML Model Versions',
+			'scanner_ml_form_version_active' => 'Active',
+			'scanner_ml_form_version_cached' => 'Cached',
+			'scanner_ml_form_version_switch_btn' => 'Switch',
+			'scanner_ml_form_versions_empty' => 'No other model versions found.',
+			'scanner_ml_form_versions_loading' => 'Loading available versions...',
 			_ => null,
 		};
 	}

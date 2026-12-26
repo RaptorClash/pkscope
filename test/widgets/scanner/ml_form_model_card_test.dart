@@ -243,5 +243,134 @@ void main() {
       expect(find.text('ML Form Detection (Optional)'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('shows dismissible error banner in ready state', (tester) async {
+      final manager = MlFormModelManager(backend: _NoopBackend());
+      manager.status.value = MlModelStatus(
+        state: MlModelLifecycleState.ready,
+        progress: 1.0,
+        installedManifest: _sampleManifest(version: '2026.12.1'),
+        errorMessage: 'SHA-256 mismatch',
+      );
+
+      await tester.pumpWidget(
+        _wrap(
+          manager: manager,
+          settings: const ScannerSettings(enableMlFormDetection: true),
+          onChanged: (_) {},
+        ),
+      );
+
+      expect(find.byKey(const Key('banner_ml_form_error')), findsOneWidget);
+      expect(find.textContaining('SHA-256 mismatch'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('btn_ml_form_dismiss_error')));
+      await tester.pump();
+      expect(find.byKey(const Key('banner_ml_form_error')), findsNothing);
+      expect(manager.status.value.errorMessage, isNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('opens version switcher dialog with active/cached badges and switches',
+        (tester) async {
+      final v2 = _sampleManifest(version: '2026.12.2');
+      final v1 = _sampleManifest(version: '2026.12.1');
+      final manager = _FakeVersionManager(
+        initialStatus: MlModelStatus(
+          state: MlModelLifecycleState.ready,
+          progress: 1.0,
+          installedManifest: v2,
+          installedVersions: [v2, v1],
+          remoteVersions: [v2, v1],
+        ),
+      );
+
+      await tester.pumpWidget(
+        _wrap(
+          manager: manager,
+          settings: const ScannerSettings(enableMlFormDetection: true),
+          onChanged: (_) {},
+        ),
+      );
+
+      expect(find.byKey(const Key('btn_ml_form_versions')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('btn_ml_form_versions')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('dialog_ml_form_versions')), findsOneWidget);
+      expect(find.textContaining('2026.12.2'), findsWidgets);
+      expect(find.textContaining('2026.12.1'), findsWidgets);
+      expect(find.text('Aktiv'), findsOneWidget);
+      expect(find.text('Lokal'), findsWidgets);
+
+      final switchBtnV2 = find.byKey(const Key('btn_ml_version_switch_2026.12.2'));
+      final switchBtnV1 = find.byKey(const Key('btn_ml_version_switch_2026.12.1'));
+      expect(tester.widget<FilledButton>(switchBtnV2).onPressed, isNull);
+      expect(tester.widget<FilledButton>(switchBtnV1).onPressed, isNotNull);
+
+      await tester.tap(switchBtnV1);
+      await tester.pumpAndSettle();
+
+      expect(manager.switchedToVersion, '2026.12.1');
+      expect(find.byKey(const Key('dialog_ml_form_versions')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('no RenderFlex overflow on narrow screens with error banner and versions button',
+        (tester) async {
+      final v2 = _sampleManifest(version: '2026.12.2');
+      final v1 = _sampleManifest(version: '2026.12.1');
+      final manager = _FakeVersionManager(
+        initialStatus: MlModelStatus(
+          state: MlModelLifecycleState.ready,
+          progress: 1.0,
+          installedManifest: v2,
+          installedVersions: [v2, v1],
+          errorMessage: 'A very long error message that must wrap cleanly without overflowing',
+        ),
+      );
+
+      for (final size in const [Size(320, 480), Size(480, 320)]) {
+        await tester.binding.setSurfaceSize(size);
+        await tester.pumpWidget(
+          _wrap(
+            manager: manager,
+            settings: const ScannerSettings(enableMlFormDetection: true),
+            onChanged: (_) {},
+            viewport: size,
+          ),
+        );
+        await tester.pump();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Overflow detected at viewport $size',
+        );
+      }
+      await tester.binding.setSurfaceSize(null);
+    });
   });
+}
+
+class _FakeVersionManager extends MlFormModelManager {
+  String? switchedToVersion;
+
+  _FakeVersionManager({required MlModelStatus initialStatus})
+      : super(backend: _NoopBackend()) {
+    status.value = initialStatus;
+  }
+
+  @override
+  Future<List<MlFormManifest>> fetchAvailableVersions() async {
+    return status.value.availableVersions;
+  }
+
+  @override
+  Future<void> switchToVersion(MlFormManifest targetManifest) async {
+    switchedToVersion = targetManifest.modelVersion;
+    status.value = status.value.copyWith(
+      state: MlModelLifecycleState.ready,
+      installedManifest: targetManifest,
+    );
+  }
 }

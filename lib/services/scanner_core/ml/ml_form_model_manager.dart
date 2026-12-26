@@ -32,6 +32,8 @@ class MlModelStatus {
   final double progress;
   final MlFormManifest? installedManifest;
   final MlFormManifest? availableUpdate;
+  final List<MlFormManifest> installedVersions;
+  final List<MlFormManifest> remoteVersions;
   final String? errorMessage;
 
   const MlModelStatus({
@@ -39,6 +41,8 @@ class MlModelStatus {
     this.progress = 0.0,
     this.installedManifest,
     this.availableUpdate,
+    this.installedVersions = const [],
+    this.remoteVersions = const [],
     this.errorMessage,
   });
 
@@ -49,6 +53,30 @@ class MlModelStatus {
       availableUpdate != null &&
       availableUpdate!.modelVersion != installedManifest?.modelVersion;
 
+  bool isVersionCached(String modelVersion) =>
+      installedVersions.any((v) => v.modelVersion == modelVersion);
+
+  /// Deduplicated list of selectable model versions (remote history first,
+  /// followed by any extra locally cached versions and the active manifest).
+  List<MlFormManifest> get availableVersions {
+    final seen = <String>{};
+    final result = <MlFormManifest>[];
+    void addAll(Iterable<MlFormManifest> items) {
+      for (final item in items) {
+        if (seen.add(item.modelVersion)) {
+          result.add(item);
+        }
+      }
+    }
+
+    addAll(remoteVersions);
+    addAll(installedVersions);
+    if (installedManifest != null) {
+      addAll([installedManifest!]);
+    }
+    return List<MlFormManifest>.unmodifiable(result);
+  }
+
   MlModelStatus copyWith({
     MlModelLifecycleState? state,
     double? progress,
@@ -56,6 +84,8 @@ class MlModelStatus {
     bool clearInstalledManifest = false,
     MlFormManifest? availableUpdate,
     bool clearAvailableUpdate = false,
+    List<MlFormManifest>? installedVersions,
+    List<MlFormManifest>? remoteVersions,
     String? errorMessage,
     bool clearErrorMessage = false,
   }) {
@@ -68,6 +98,8 @@ class MlModelStatus {
       availableUpdate: clearAvailableUpdate
           ? null
           : (availableUpdate ?? this.availableUpdate),
+      installedVersions: installedVersions ?? this.installedVersions,
+      remoteVersions: remoteVersions ?? this.remoteVersions,
       errorMessage:
           clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
     );
@@ -167,31 +199,52 @@ class MlFormModelManager {
     final activeDir = Directory(p.join(root.path, 'active'));
     final manifestFile = File(p.join(activeDir.path, manifestFileName));
     if (!await manifestFile.exists()) {
-      status.value = const MlModelStatus(
+      final cachedVersions = await _scanInstalledVersions(root);
+      status.value = MlModelStatus(
         state: MlModelLifecycleState.notInstalled,
+        installedVersions: cachedVersions,
       );
       return;
     }
 
     try {
       final loaded = await _loadFromDirectory(activeDir);
+      await _cacheVersionDirectory(root, activeDir, loaded);
+      final cachedVersions = await _scanInstalledVersions(root);
       status.value = MlModelStatus(
         state: MlModelLifecycleState.ready,
         progress: 1.0,
         installedManifest: loaded,
+        installedVersions: cachedVersions,
       );
     } catch (e) {
+      final cachedVersions = await _scanInstalledVersions(root);
       status.value = MlModelStatus(
         state: MlModelLifecycleState.error,
+        installedVersions: cachedVersions,
         errorMessage: 'Failed to load installed ML model: $e',
       );
     }
   }
 
-  /// Fetches `ml_form_manifest.json` from `data-latest` and reports whether a
-  /// newer `modelVersion` is available.
-  Future<MlFormManifest?> checkForUpdate() async {
-    if (!_backend.isSupported) return null;
+  /// Clears any transient error message while keeping the active state intact.
+  void clearError() {
+    if (status.value.errorMessage == null) return;
+    status.value = status.value.copyWith(clearErrorMessage: true);
+  }
+
+  /// Surfaces a non-fatal error message in [status] without disturbing the
+  /// active loaded model.
+  void reportError(String message) {
+    final trimmed = message.trim();
+    if (trimmed.isEmpty) return;
+    status.value = status.value.copyWith(errorMessage: trimmed);
+  }
+
+  /// Fetches `ml_form_manifest.json` from `data-latest`, updates
+  /// [MlModelStatus.remoteVersions], and returns all listed versions.
+  Future<List<MlFormManifest>> fetchAvailableVersions() async {
+    if (!_backend.isSupported) return const [];
     final client = _httpClient ?? http.Client();
     final shouldClose = _httpClient == null;
     try {
@@ -210,21 +263,34 @@ class MlFormModelManager {
         throw const FormatException('ML manifest root must be a JSON object');
       }
       final remote = MlFormManifest.fromJson(decoded);
+      final versions = remote.allVersions;
       final currentVersion = status.value.installedManifest?.modelVersion;
-      if (currentVersion != remote.modelVersion) {
-        status.value = status.value.copyWith(
-          availableUpdate: remote,
-          clearErrorMessage: true,
-        );
-        return remote;
-      }
-      status.value = status.value.copyWith(clearAvailableUpdate: true);
-      return null;
+      status.value = status.value.copyWith(
+        remoteVersions: versions,
+        availableUpdate: currentVersion != remote.modelVersion ? remote : null,
+        clearAvailableUpdate: currentVersion == remote.modelVersion,
+        clearErrorMessage: true,
+      );
+      return versions;
     } finally {
       if (shouldClose) {
         client.close();
       }
     }
+  }
+
+  /// Fetches `ml_form_manifest.json` from `data-latest` and reports whether a
+  /// newer `modelVersion` is available.
+  Future<MlFormManifest?> checkForUpdate() async {
+    if (!_backend.isSupported) return null;
+    final versions = await fetchAvailableVersions();
+    if (versions.isEmpty) return null;
+    final remote = versions.first;
+    final currentVersion = status.value.installedManifest?.modelVersion;
+    if (currentVersion != remote.modelVersion) {
+      return remote;
+    }
+    return null;
   }
 
   /// Downloads the model pack from `data-latest`, verifies SHA-256 checksums,
@@ -321,14 +387,16 @@ class MlFormModelManager {
 
       // Validate index / labels before touching active/.
       await _validateDataAssets(stagingDir, manifest);
-      await _swapStagingToActive(root, stagingDir);
-
-      final activeDir = Directory(p.join(root.path, 'active'));
-      final loaded = await _loadFromDirectory(activeDir);
+      final loaded = await _activateStagingDirectory(root, stagingDir, manifest);
+      final cachedVersions = await _scanInstalledVersions(root);
       status.value = MlModelStatus(
         state: MlModelLifecycleState.ready,
         progress: 1.0,
         installedManifest: loaded,
+        installedVersions: cachedVersions,
+        remoteVersions: previousStatus.remoteVersions.isNotEmpty
+            ? previousStatus.remoteVersions
+            : manifest.allVersions,
       );
     } catch (e) {
       await _safeDeleteDir(stagingDir);
@@ -341,6 +409,8 @@ class MlFormModelManager {
       } else {
         status.value = MlModelStatus(
           state: MlModelLifecycleState.error,
+          installedVersions: previousStatus.installedVersions,
+          remoteVersions: previousStatus.remoteVersions,
           errorMessage: '$e',
         );
       }
@@ -350,6 +420,207 @@ class MlFormModelManager {
       if (shouldClose) {
         client.close();
       }
+    }
+  }
+
+  /// Switches to [targetManifest], using the local version cache for instant
+  /// offline switching when checksums match or downloading from
+  /// [MlFormManifest.downloadBaseUrl] / [otaBaseUrl] otherwise.
+  Future<void> switchToVersion(MlFormManifest targetManifest) async {
+    if (!_backend.isSupported || _busy) return;
+    final root = await _resolveRootDir();
+    final cachedDir = await _findVerifiedCachedVersionDir(root, targetManifest);
+    if (cachedDir != null) {
+      await switchToLocalVersion(targetManifest.modelVersion);
+      return;
+    }
+
+    _busy = true;
+    final previousStatus = status.value;
+    final client = _httpClient ?? http.Client();
+    final shouldClose = _httpClient == null;
+    final baseUrl = (targetManifest.downloadBaseUrl ?? otaBaseUrl)
+        .replaceFirst(RegExp(r'/+$'), '');
+    Directory? stagingDir;
+
+    try {
+      status.value = previousStatus.copyWith(
+        state: MlModelLifecycleState.downloading,
+        progress: 0.05,
+        clearErrorMessage: true,
+      );
+
+      stagingDir = Directory(p.join(root.path, '.staging'));
+      if (await stagingDir.exists()) {
+        await stagingDir.delete(recursive: true);
+      }
+      await stagingDir.create(recursive: true);
+
+      final manifestJson = jsonEncode(
+        targetManifest.toJson(includeVersions: false),
+      );
+      await File(p.join(stagingDir.path, manifestFileName))
+          .writeAsString(manifestJson, flush: true);
+
+      final filesToFetch = <({String name, String expectedSha256})>[
+        (
+          name: targetManifest.modelFile,
+          expectedSha256: targetManifest.modelSha256,
+        ),
+        if (targetManifest.mode == MlModelMode.embedding)
+          (
+            name: targetManifest.embeddingsFile!,
+            expectedSha256: targetManifest.embeddingsSha256!,
+          )
+        else
+          (
+            name: targetManifest.labelsFile!,
+            expectedSha256: targetManifest.labelsSha256!,
+          ),
+      ];
+
+      for (int i = 0; i < filesToFetch.length; i++) {
+        final item = filesToFetch[i];
+        final uri = Uri.parse('$baseUrl/${item.name}');
+        final resp = await client.get(uri).timeout(
+              const Duration(seconds: 90),
+            );
+        if (resp.statusCode != 200) {
+          throw HttpException(
+            'HTTP ${resp.statusCode} downloading ${item.name}',
+            uri: uri,
+          );
+        }
+        final target = File(p.join(stagingDir.path, item.name));
+        await target.writeAsBytes(resp.bodyBytes, flush: true);
+        status.value = status.value.copyWith(
+          progress: 0.15 + (0.70 * (i + 1) / filesToFetch.length),
+        );
+      }
+
+      status.value = status.value.copyWith(
+        state: MlModelLifecycleState.verifying,
+        progress: 0.90,
+      );
+
+      await _verifyManifestFilesInDir(stagingDir, targetManifest);
+      await _validateDataAssets(stagingDir, targetManifest);
+      final loaded =
+          await _activateStagingDirectory(root, stagingDir, targetManifest);
+      final cachedVersions = await _scanInstalledVersions(root);
+      final latestRemote = previousStatus.remoteVersions.isNotEmpty
+          ? previousStatus.remoteVersions.first
+          : null;
+      status.value = MlModelStatus(
+        state: MlModelLifecycleState.ready,
+        progress: 1.0,
+        installedManifest: loaded,
+        availableUpdate:
+            latestRemote != null && latestRemote.modelVersion != loaded.modelVersion
+                ? latestRemote
+                : null,
+        installedVersions: cachedVersions,
+        remoteVersions: previousStatus.remoteVersions,
+      );
+    } catch (e) {
+      await _safeDeleteDir(stagingDir);
+      if (previousStatus.installedManifest != null && _backend.isLoaded) {
+        status.value = previousStatus.copyWith(
+          state: MlModelLifecycleState.ready,
+          errorMessage: '$e',
+        );
+      } else {
+        status.value = MlModelStatus(
+          state: MlModelLifecycleState.error,
+          installedVersions: previousStatus.installedVersions,
+          remoteVersions: previousStatus.remoteVersions,
+          errorMessage: '$e',
+        );
+      }
+      rethrow;
+    } finally {
+      _busy = false;
+      if (shouldClose) {
+        client.close();
+      }
+    }
+  }
+
+  /// Activates a previously cached local model version without any network calls.
+  Future<void> switchToLocalVersion(String modelVersion) async {
+    if (!_backend.isSupported || _busy) return;
+    _busy = true;
+    final previousStatus = status.value;
+    Directory? stagingDir;
+
+    try {
+      status.value = previousStatus.copyWith(
+        state: MlModelLifecycleState.verifying,
+        progress: 0.35,
+        clearErrorMessage: true,
+      );
+
+      final root = await _resolveRootDir();
+      final sourceDir = await _resolveVersionDir(root, modelVersion);
+      if (sourceDir == null || !await sourceDir.exists()) {
+        throw FormatException('Cached ML model version not found: $modelVersion');
+      }
+
+      stagingDir = Directory(p.join(root.path, '.staging'));
+      if (await stagingDir.exists()) {
+        await stagingDir.delete(recursive: true);
+      }
+      await _copyDirectoryContents(sourceDir, stagingDir);
+
+      final manifestFile = File(p.join(stagingDir.path, manifestFileName));
+      if (!await manifestFile.exists()) {
+        throw FormatException(
+          'Cached ML version $modelVersion is missing $manifestFileName',
+        );
+      }
+      final decoded = jsonDecode(await manifestFile.readAsString());
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException('ML manifest root must be a JSON object');
+      }
+      final manifest = MlFormManifest.fromJson(decoded);
+
+      await _verifyManifestFilesInDir(stagingDir, manifest);
+      await _validateDataAssets(stagingDir, manifest);
+      final loaded =
+          await _activateStagingDirectory(root, stagingDir, manifest);
+      final cachedVersions = await _scanInstalledVersions(root);
+      final latestRemote = previousStatus.remoteVersions.isNotEmpty
+          ? previousStatus.remoteVersions.first
+          : null;
+      status.value = MlModelStatus(
+        state: MlModelLifecycleState.ready,
+        progress: 1.0,
+        installedManifest: loaded,
+        availableUpdate:
+            latestRemote != null && latestRemote.modelVersion != loaded.modelVersion
+                ? latestRemote
+                : null,
+        installedVersions: cachedVersions,
+        remoteVersions: previousStatus.remoteVersions,
+      );
+    } catch (e) {
+      await _safeDeleteDir(stagingDir);
+      if (previousStatus.installedManifest != null && _backend.isLoaded) {
+        status.value = previousStatus.copyWith(
+          state: MlModelLifecycleState.ready,
+          errorMessage: '$e',
+        );
+      } else {
+        status.value = MlModelStatus(
+          state: MlModelLifecycleState.error,
+          installedVersions: previousStatus.installedVersions,
+          remoteVersions: previousStatus.remoteVersions,
+          errorMessage: '$e',
+        );
+      }
+      rethrow;
+    } finally {
+      _busy = false;
     }
   }
 
@@ -415,52 +686,17 @@ class MlFormModelManager {
       }
       final manifest = MlFormManifest.fromJson(decoded);
 
-      final modelFile = File(p.join(stagingDir.path, manifest.modelFile));
-      if (!await modelFile.exists()) {
-        throw FormatException('ZIP archive missing ${manifest.modelFile}');
-      }
-      final actualModelHash = await _computeFileSha256(modelFile);
-      if (actualModelHash != manifest.modelSha256) {
-        throw FormatException(
-          'SHA-256 mismatch for ${manifest.modelFile}',
-        );
-      }
-
-      if (manifest.mode == MlModelMode.embedding) {
-        final embFile = File(p.join(stagingDir.path, manifest.embeddingsFile!));
-        if (!await embFile.exists()) {
-          throw FormatException(
-            'ZIP archive missing ${manifest.embeddingsFile}',
-          );
-        }
-        final actualEmbHash = await _computeFileSha256(embFile);
-        if (actualEmbHash != manifest.embeddingsSha256) {
-          throw FormatException(
-            'SHA-256 mismatch for ${manifest.embeddingsFile}',
-          );
-        }
-      } else {
-        final labelsFile = File(p.join(stagingDir.path, manifest.labelsFile!));
-        if (!await labelsFile.exists()) {
-          throw FormatException('ZIP archive missing ${manifest.labelsFile}');
-        }
-        final actualLabelsHash = await _computeFileSha256(labelsFile);
-        if (actualLabelsHash != manifest.labelsSha256) {
-          throw FormatException(
-            'SHA-256 mismatch for ${manifest.labelsFile}',
-          );
-        }
-      }
-
+      await _verifyManifestFilesInDir(stagingDir, manifest);
       await _validateDataAssets(stagingDir, manifest);
-      await _swapStagingToActive(root, stagingDir);
-
-      final activeDir = Directory(p.join(root.path, 'active'));
-      final loaded = await _loadFromDirectory(activeDir);
+      final loaded =
+          await _activateStagingDirectory(root, stagingDir, manifest);
+      final cachedVersions = await _scanInstalledVersions(root);
       status.value = MlModelStatus(
         state: MlModelLifecycleState.ready,
         progress: 1.0,
         installedManifest: loaded,
+        installedVersions: cachedVersions,
+        remoteVersions: previousStatus.remoteVersions,
       );
     } catch (e) {
       await _safeDeleteDir(stagingDir);
@@ -472,6 +708,8 @@ class MlFormModelManager {
       } else {
         status.value = MlModelStatus(
           state: MlModelLifecycleState.error,
+          installedVersions: previousStatus.installedVersions,
+          remoteVersions: previousStatus.remoteVersions,
           errorMessage: '$e',
         );
       }
@@ -494,11 +732,14 @@ class MlFormModelManager {
       final root = await _resolveRootDir();
       await _safeDeleteDir(Directory(p.join(root.path, 'active')));
       await _safeDeleteDir(Directory(p.join(root.path, '.staging')));
+      await _safeDeleteDir(Directory(p.join(root.path, '.backup')));
+      await _safeDeleteDir(Directory(p.join(root.path, 'versions')));
 
       status.value = MlModelStatus(
         state: _backend.isSupported
             ? MlModelLifecycleState.notInstalled
             : MlModelLifecycleState.unsupported,
+        remoteVersions: status.value.remoteVersions,
       );
     } finally {
       _busy = false;
@@ -665,26 +906,169 @@ class MlFormModelManager {
     throw const FormatException('labels.json must be a JSON list or map');
   }
 
-  Future<void> _swapStagingToActive(Directory root, Directory staging) async {
+  Future<void> _verifyManifestFilesInDir(
+    Directory dir,
+    MlFormManifest manifest,
+  ) async {
+    final modelFile = File(p.join(dir.path, manifest.modelFile));
+    if (!await modelFile.exists()) {
+      throw FormatException('Missing ${manifest.modelFile}');
+    }
+    final actualModelHash = await _computeFileSha256(modelFile);
+    if (actualModelHash != manifest.modelSha256) {
+      throw FormatException('SHA-256 mismatch for ${manifest.modelFile}');
+    }
+
+    if (manifest.mode == MlModelMode.embedding) {
+      final embFile = File(p.join(dir.path, manifest.embeddingsFile!));
+      if (!await embFile.exists()) {
+        throw FormatException('Missing ${manifest.embeddingsFile}');
+      }
+      final actualEmbHash = await _computeFileSha256(embFile);
+      if (actualEmbHash != manifest.embeddingsSha256) {
+        throw FormatException('SHA-256 mismatch for ${manifest.embeddingsFile}');
+      }
+    } else {
+      final labelsFile = File(p.join(dir.path, manifest.labelsFile!));
+      if (!await labelsFile.exists()) {
+        throw FormatException('Missing ${manifest.labelsFile}');
+      }
+      final actualLabelsHash = await _computeFileSha256(labelsFile);
+      if (actualLabelsHash != manifest.labelsSha256) {
+        throw FormatException('SHA-256 mismatch for ${manifest.labelsFile}');
+      }
+    }
+  }
+
+  /// Atomically swaps [staging] into `active/`, loads it via the backend, and
+  /// rolls back to `.backup/` (reloading the previous model) if loading fails.
+  Future<MlFormManifest> _activateStagingDirectory(
+    Directory root,
+    Directory staging,
+    MlFormManifest expectedManifest,
+  ) async {
     final active = Directory(p.join(root.path, 'active'));
     final backup = Directory(p.join(root.path, '.backup'));
     await _safeDeleteDir(backup);
 
     final hadActive = await active.exists();
+    bool swappedToActive = false;
     try {
       await _backend.dispose();
       if (hadActive) {
         await active.rename(backup.path);
       }
       await staging.rename(active.path);
+      swappedToActive = true;
+
+      final loaded = await _loadFromDirectory(active);
       await _safeDeleteDir(backup);
-    } catch (e) {
-      if (hadActive && await backup.exists() && !await active.exists()) {
+      await _cacheVersionDirectory(root, active, loaded);
+      return loaded;
+    } catch (_) {
+      if (swappedToActive) {
+        await _safeDeleteDir(active);
+      }
+      if (hadActive && await backup.exists()) {
         try {
           await backup.rename(active.path);
+          await _loadFromDirectory(active);
         } catch (_) {}
       }
       rethrow;
+    }
+  }
+
+  String _safeVersionDirName(String version) {
+    final sanitized = version
+        .trim()
+        .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_')
+        .replaceAll('..', '_');
+    if (sanitized.isEmpty || sanitized == '.' || sanitized == '..') {
+      final digest = sha256.convert(utf8.encode(version)).toString();
+      return 'v_${digest.substring(0, 12)}';
+    }
+    return sanitized;
+  }
+
+  Future<Directory?> _resolveVersionDir(
+    Directory root,
+    String modelVersion,
+  ) async {
+    final versionsRoot = Directory(p.join(root.path, 'versions'));
+    final normalizedRoot = p.normalize(p.absolute(versionsRoot.path));
+    final dirName = _safeVersionDirName(modelVersion);
+    final candidatePath = p.normalize(p.join(normalizedRoot, dirName));
+    if (!p.isWithin(normalizedRoot, candidatePath)) return null;
+    return Directory(candidatePath);
+  }
+
+  Future<void> _cacheVersionDirectory(
+    Directory root,
+    Directory sourceDir,
+    MlFormManifest manifest,
+  ) async {
+    try {
+      final targetDir = await _resolveVersionDir(root, manifest.modelVersion);
+      if (targetDir == null) return;
+      final tmpDir = Directory('${targetDir.path}.tmp');
+      await _safeDeleteDir(tmpDir);
+      await _copyDirectoryContents(sourceDir, tmpDir);
+      await _safeDeleteDir(targetDir);
+      await tmpDir.rename(targetDir.path);
+    } catch (_) {
+      // Best-effort version caching must not fail an otherwise valid activation.
+    }
+  }
+
+  Future<Directory?> _findVerifiedCachedVersionDir(
+    Directory root,
+    MlFormManifest expected,
+  ) async {
+    final dir = await _resolveVersionDir(root, expected.modelVersion);
+    if (dir == null || !await dir.exists()) return null;
+    try {
+      await _verifyManifestFilesInDir(dir, expected);
+      return dir;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<List<MlFormManifest>> _scanInstalledVersions(Directory root) async {
+    final versionsRoot = Directory(p.join(root.path, 'versions'));
+    if (!await versionsRoot.exists()) return const [];
+    final results = <MlFormManifest>[];
+    final seen = <String>{};
+    await for (final entity in versionsRoot.list(followLinks: false)) {
+      if (entity is! Directory) continue;
+      final manifestFile = File(p.join(entity.path, manifestFileName));
+      if (!await manifestFile.exists()) continue;
+      try {
+        final decoded = jsonDecode(await manifestFile.readAsString());
+        if (decoded is! Map<String, dynamic>) continue;
+        final manifest = MlFormManifest.fromJson(decoded);
+        if (seen.add(manifest.modelVersion)) {
+          results.add(manifest);
+        }
+      } catch (_) {
+        // Ignore corrupt/incomplete cached version directories.
+      }
+    }
+    results.sort((a, b) => b.modelVersion.compareTo(a.modelVersion));
+    return List<MlFormManifest>.unmodifiable(results);
+  }
+
+  Future<void> _copyDirectoryContents(Directory src, Directory dst) async {
+    await dst.create(recursive: true);
+    await for (final entity in src.list(followLinks: false)) {
+      final name = p.basename(entity.path);
+      final targetPath = p.join(dst.path, name);
+      if (entity is File) {
+        await entity.copy(targetPath);
+      } else if (entity is Directory) {
+        await _copyDirectoryContents(entity, Directory(targetPath));
+      }
     }
   }
 

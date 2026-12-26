@@ -2923,5 +2923,12 @@
   "scanner_ml_form_priority_prefer_ml": "ML vor HSV bevorzugen",
   "scanner_ml_form_confidence_label": "Konfidenz-Schwellenwert",
   "scanner_ml_form_web_unsupported": "Lokale ML-Inferenz ist in den Desktop- und Mobile-Apps verfügbar. Web nutzt weiterhin die 4-Stufen-Kaskade.",
-  "scanner_ml_form_error_prefix": "ML-Modell-Fehler:"
+  "scanner_ml_form_error_prefix": "ML-Modell-Fehler:",
+  "scanner_ml_form_versions_btn": "Versionen",
+  "scanner_ml_form_versions_title": "ML-Modell-Versionen",
+  "scanner_ml_form_version_active": "Aktiv",
+  "scanner_ml_form_version_cached": "Lokal",
+  "scanner_ml_form_version_switch_btn": "Wechseln",
+  "scanner_ml_form_versions_empty": "Keine weiteren Modell-Versionen gefunden.",
+  "scanner_ml_form_versions_loading": "Lade verfügbare Versionen..."
 }

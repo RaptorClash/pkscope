@@ -161,5 +161,100 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('backwards compatible when version history fields are absent', () {
+      final manifest = MlFormManifest.fromJson(validEmbeddingJson());
+      expect(manifest.publishedAt, isNull);
+      expect(manifest.releaseNotes, isNull);
+      expect(manifest.downloadBaseUrl, isNull);
+      expect(manifest.versions, isEmpty);
+      expect(manifest.allVersions, hasLength(1));
+      expect(manifest.allVersions.first.modelVersion, '2026.12.1');
+    });
+
+    test('parses and round-trips versions, publishedAt, releaseNotes, and HTTPS downloadBaseUrl', () {
+      final older = validEmbeddingJson()
+        ..['modelVersion'] = '2026.11.0'
+        ..['publishedAt'] = '2026-11-10'
+        ..['releaseNotes'] = 'Initial release'
+        ..['downloadBaseUrl'] =
+            'https://github.com/RaptorClash/pkscope/releases/download/ml-v2026.11.0/';
+      final current = validEmbeddingJson()
+        ..['modelVersion'] = '2026.12.1'
+        ..['publishedAt'] = '2026-12-26'
+        ..['releaseNotes'] = 'Improved Unown embeddings'
+        ..['downloadBaseUrl'] =
+            'https://github.com/RaptorClash/pkscope/releases/download/data-latest'
+        ..['versions'] = [
+          validEmbeddingJson()
+            ..['modelVersion'] = '2026.12.1'
+            ..['publishedAt'] = '2026-12-26'
+            ..['releaseNotes'] = 'Improved Unown embeddings'
+            ..['downloadBaseUrl'] =
+                'https://github.com/RaptorClash/pkscope/releases/download/data-latest',
+          older,
+        ];
+
+      final manifest = MlFormManifest.fromJson(current);
+      expect(manifest.publishedAt, '2026-12-26');
+      expect(manifest.releaseNotes, 'Improved Unown embeddings');
+      expect(
+        manifest.downloadBaseUrl,
+        'https://github.com/RaptorClash/pkscope/releases/download/data-latest',
+      );
+      expect(manifest.versions, hasLength(2));
+      expect(manifest.versions[1].modelVersion, '2026.11.0');
+      expect(
+        manifest.versions[1].downloadBaseUrl,
+        'https://github.com/RaptorClash/pkscope/releases/download/ml-v2026.11.0',
+      );
+      expect(manifest.versions[1].versions, isEmpty);
+      expect(manifest.allVersions.map((v) => v.modelVersion), [
+        '2026.12.1',
+        '2026.11.0',
+      ]);
+
+      final roundTripped = MlFormManifest.fromJson(manifest.toJson());
+      expect(roundTripped.publishedAt, '2026-12-26');
+      expect(roundTripped.releaseNotes, 'Improved Unown embeddings');
+      expect(roundTripped.versions, hasLength(2));
+      expect(roundTripped.versions[1].publishedAt, '2026-11-10');
+      expect(roundTripped.versions[1].releaseNotes, 'Initial release');
+      expect(
+        roundTripped.versions[1].downloadBaseUrl,
+        'https://github.com/RaptorClash/pkscope/releases/download/ml-v2026.11.0',
+      );
+    });
+
+    test('strips nested versions inside version history entries', () {
+      final nested = validEmbeddingJson()
+        ..['modelVersion'] = '2026.10.0'
+        ..['versions'] = [
+          validEmbeddingJson()..['modelVersion'] = '2026.09.0',
+        ];
+      final root = validEmbeddingJson()..['versions'] = [nested];
+
+      final manifest = MlFormManifest.fromJson(root);
+      expect(manifest.versions, hasLength(1));
+      expect(manifest.versions.first.versions, isEmpty);
+    });
+
+    test('rejects unsafe or non-HTTPS downloadBaseUrl values', () {
+      for (final badUrl in [
+        'file:///etc/passwd',
+        'http://evil.com/models',
+        'javascript:alert(1)',
+        'https://',
+        'ftp://example.com/model',
+        'not a url',
+      ]) {
+        final json = validEmbeddingJson()..['downloadBaseUrl'] = badUrl;
+        expect(
+          () => MlFormManifest.fromJson(json),
+          throwsFormatException,
+          reason: 'Expected rejection for downloadBaseUrl "$badUrl"',
+        );
+      }
+    });
   });
 }

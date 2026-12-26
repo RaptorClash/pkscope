@@ -44,6 +44,10 @@ class MlFormManifest {
   final List<double> mean;
   final List<double> std;
   final int embeddingDim;
+  final String? publishedAt;
+  final String? releaseNotes;
+  final String? downloadBaseUrl;
+  final List<MlFormManifest> versions;
 
   const MlFormManifest({
     required this.schemaVersion,
@@ -64,13 +68,27 @@ class MlFormManifest {
     this.mean = defaultMean,
     this.std = defaultStd,
     this.embeddingDim = 576,
+    this.publishedAt,
+    this.releaseNotes,
+    this.downloadBaseUrl,
+    this.versions = const [],
   });
 
   /// Combined download size in bytes of the model and embedding index (if any).
   int get totalBytes => modelBytes + (embeddingsBytes ?? 0);
 
+  /// Returns [versions] when populated, otherwise `[this]`.
+  List<MlFormManifest> get allVersions =>
+      versions.isNotEmpty ? versions : [this];
+
   /// Parses and strictly validates a decoded JSON manifest map.
-  factory MlFormManifest.fromJson(Map<String, dynamic> json) {
+  factory MlFormManifest.fromJson(Map<String, dynamic> json) =>
+      MlFormManifest._fromJsonInternal(json, allowNestedVersions: true);
+
+  factory MlFormManifest._fromJsonInternal(
+    Map<String, dynamic> json, {
+    required bool allowNestedVersions,
+  }) {
     final schemaVersion = _requirePositiveInt(json, 'schemaVersion');
     if (schemaVersion != supportedSchemaVersion) {
       throw FormatException(
@@ -159,6 +177,30 @@ class MlFormManifest {
       );
     }
 
+    final publishedAt = _optionalTrimmedString(json['publishedAt']);
+    final releaseNotes = _optionalTrimmedString(json['releaseNotes']);
+    final downloadBaseUrl = _parseOptionalHttpsBaseUrl(json['downloadBaseUrl']);
+
+    List<MlFormManifest> versions = const [];
+    if (allowNestedVersions && json.containsKey('versions') && json['versions'] != null) {
+      final rawVersions = json['versions'];
+      if (rawVersions is! List) {
+        throw const FormatException('Manifest "versions" must be a JSON list');
+      }
+      final parsed = <MlFormManifest>[];
+      for (final item in rawVersions) {
+        if (item is! Map<String, dynamic>) {
+          throw const FormatException(
+            'Each entry in manifest "versions" must be a JSON object',
+          );
+        }
+        parsed.add(
+          MlFormManifest._fromJsonInternal(item, allowNestedVersions: false),
+        );
+      }
+      versions = List<MlFormManifest>.unmodifiable(parsed);
+    }
+
     return MlFormManifest(
       schemaVersion: schemaVersion,
       modelVersion: modelVersion,
@@ -178,10 +220,14 @@ class MlFormManifest {
       mean: mean,
       std: std,
       embeddingDim: embeddingDim,
+      publishedAt: publishedAt,
+      releaseNotes: releaseNotes,
+      downloadBaseUrl: downloadBaseUrl,
+      versions: versions,
     );
   }
 
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson({bool includeVersions = true}) => {
         'schemaVersion': schemaVersion,
         'modelVersion': modelVersion,
         'mode': mode.name,
@@ -200,6 +246,13 @@ class MlFormManifest {
         'mean': mean,
         'std': std,
         'embeddingDim': embeddingDim,
+        if (publishedAt != null) 'publishedAt': publishedAt,
+        if (releaseNotes != null) 'releaseNotes': releaseNotes,
+        if (downloadBaseUrl != null) 'downloadBaseUrl': downloadBaseUrl,
+        if (includeVersions && versions.isNotEmpty)
+          'versions': versions
+              .map((v) => v.toJson(includeVersions: false))
+              .toList(growable: false),
       };
 
   static int _requirePositiveInt(Map<String, dynamic> json, String key) {
@@ -260,5 +313,27 @@ class MlFormManifest {
       result.add(val);
     }
     return List<double>.unmodifiable(result);
+  }
+
+  static String? _optionalTrimmedString(Object? raw) {
+    if (raw is! String) return null;
+    final trimmed = raw.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  static String? _parseOptionalHttpsBaseUrl(Object? raw) {
+    if (raw == null) return null;
+    if (raw is! String) {
+      throw FormatException('Invalid downloadBaseUrl: $raw');
+    }
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || uri.scheme.toLowerCase() != 'https' || uri.host.isEmpty) {
+      throw FormatException(
+        'downloadBaseUrl must be a valid HTTPS URL with a host: "$raw"',
+      );
+    }
+    return trimmed.replaceFirst(RegExp(r'/+$'), '');
   }
 }

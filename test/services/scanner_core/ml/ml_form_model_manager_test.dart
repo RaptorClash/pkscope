@@ -23,11 +23,19 @@ class _FakeBackend implements MlFormInferenceBackend {
   String? loadedPath;
   Float32List? nextOutput;
   int disposeCalls = 0;
+  bool Function(String modelPath, MlFormManifest manifest)? shouldFailLoad;
 
-  _FakeBackend({this.isSupported = true, this.nextOutput});
+  _FakeBackend({
+    this.isSupported = true,
+    this.nextOutput,
+    this.shouldFailLoad,
+  });
 
   @override
   Future<void> loadModel(String modelPath, MlFormManifest manifest) async {
+    if (shouldFailLoad?.call(modelPath, manifest) ?? false) {
+      throw StateError('Simulated ONNX loadModel failure for ${manifest.modelVersion}');
+    }
     loadedPath = modelPath;
     isLoaded = true;
   }
@@ -345,6 +353,232 @@ void main() {
         Directory(p.join(tempDir.path, 'active')).existsSync(),
         isFalse,
       );
+      expect(
+        Directory(p.join(tempDir.path, 'versions')).existsSync(),
+        isFalse,
+      );
+      expect(
+        Directory(p.join(tempDir.path, '.backup')).existsSync(),
+        isFalse,
+      );
+      expect(manager.status.value.installedVersions, isEmpty);
+    });
+
+    test('rolls back active model and reloads previous backend on loadModel failure (OTA & ZIP)',
+        () async {
+      final v1 = buildValidEmbeddingPack(version: '1.0.0');
+      final v2 = buildValidEmbeddingPack(version: '2.0.0');
+      var currentPack = v1;
+
+      final client = MockClient((req) async {
+        final name = req.url.pathSegments.last;
+        if (name == 'ml_form_manifest.json') {
+          return http.Response(jsonEncode(currentPack.manifestJson), 200);
+        }
+        if (name == 'form_mobilenetv3_small.onnx') {
+          return http.Response.bytes(currentPack.modelBytes, 200);
+        }
+        if (name == 'form_embeddings.bin') {
+          return http.Response.bytes(currentPack.embBytes, 200);
+        }
+        return http.Response('Not found', 404);
+      });
+
+      final backend = _FakeBackend(
+        shouldFailLoad: (_, manifest) => manifest.modelVersion == '2.0.0',
+      );
+      final manager = MlFormModelManager(backend: backend, httpClient: client);
+      await manager.initialize();
+      await manager.downloadFromOta();
+      expect(manager.isReady, isTrue);
+      expect(manager.status.value.installedManifest?.modelVersion, '1.0.0');
+
+      // OTA update fails in loadModel
+      currentPack = v2;
+      await expectLater(manager.downloadFromOta(), throwsA(isA<StateError>()));
+      expect(manager.isReady, isTrue);
+      expect(backend.isLoaded, isTrue);
+      expect(manager.status.value.state, MlModelLifecycleState.ready);
+      expect(manager.status.value.installedManifest?.modelVersion, '1.0.0');
+      expect(manager.status.value.errorMessage, isNotNull);
+      expect(manager.status.value.errorMessage, isNotEmpty);
+
+      // Local ZIP import fails in loadModel
+      final archive = Archive()
+        ..addFile(ArchiveFile.string(
+          'ml_form_manifest.json',
+          jsonEncode(v2.manifestJson),
+        ))
+        ..addFile(ArchiveFile.bytes(
+          'form_mobilenetv3_small.onnx',
+          v2.modelBytes,
+        ))
+        ..addFile(ArchiveFile.bytes(
+          'form_embeddings.bin',
+          v2.embBytes,
+        ));
+      final v2Zip = Uint8List.fromList(ZipEncoder().encode(archive));
+      await expectLater(
+        manager.importFromZipBytes(v2Zip),
+        throwsA(isA<StateError>()),
+      );
+      expect(manager.isReady, isTrue);
+      expect(backend.isLoaded, isTrue);
+      expect(manager.status.value.state, MlModelLifecycleState.ready);
+      expect(manager.status.value.installedManifest?.modelVersion, '1.0.0');
+      expect(manager.status.value.errorMessage, isNotEmpty);
+      expect(Directory(p.join(tempDir.path, '.backup')).existsSync(), isFalse);
+    });
+
+    test('caches installed versions and switches locally without network calls',
+        () async {
+      final v1 = buildValidEmbeddingPack(version: '1.0.0');
+      final v2 = buildValidEmbeddingPack(version: '2.0.0');
+      var currentPack = v1;
+      int httpCalls = 0;
+
+      final client = MockClient((req) async {
+        httpCalls++;
+        final name = req.url.pathSegments.last;
+        if (name == 'ml_form_manifest.json') {
+          return http.Response(jsonEncode(currentPack.manifestJson), 200);
+        }
+        if (name == 'form_mobilenetv3_small.onnx') {
+          return http.Response.bytes(currentPack.modelBytes, 200);
+        }
+        if (name == 'form_embeddings.bin') {
+          return http.Response.bytes(currentPack.embBytes, 200);
+        }
+        return http.Response('Not found', 404);
+      });
+
+      final backend = _FakeBackend();
+      final manager = MlFormModelManager(backend: backend, httpClient: client);
+      await manager.initialize();
+      await manager.downloadFromOta();
+
+      currentPack = v2;
+      await manager.downloadFromOta();
+
+      expect(manager.status.value.installedManifest?.modelVersion, '2.0.0');
+      expect(
+        manager.status.value.installedVersions.map((v) => v.modelVersion).toSet(),
+        {'1.0.0', '2.0.0'},
+      );
+      expect(manager.status.value.isVersionCached('1.0.0'), isTrue);
+      expect(manager.status.value.isVersionCached('2.0.0'), isTrue);
+
+      final callsBeforeSwitch = httpCalls;
+      await manager.switchToLocalVersion('1.0.0');
+      expect(httpCalls, callsBeforeSwitch);
+      expect(manager.isReady, isTrue);
+      expect(manager.status.value.installedManifest?.modelVersion, '1.0.0');
+
+      // Also switchToVersion with a cached manifest should make 0 HTTP calls
+      final v2Manifest = MlFormManifest.fromJson(v2.manifestJson);
+      await manager.switchToVersion(v2Manifest);
+      expect(httpCalls, callsBeforeSwitch);
+      expect(manager.isReady, isTrue);
+      expect(manager.status.value.installedManifest?.modelVersion, '2.0.0');
+    });
+
+    test('fetches remote OTA version history and switches to older version via downloadBaseUrl',
+        () async {
+      final v1 = buildValidEmbeddingPack(version: '1.0.0');
+      final v2 = buildValidEmbeddingPack(version: '2.0.0');
+      const v1BaseUrl =
+          'https://github.com/RaptorClash/pkscope/releases/download/ml-v1.0.0';
+      final v1Entry = Map<String, dynamic>.from(v1.manifestJson)
+        ..['downloadBaseUrl'] = v1BaseUrl
+        ..['publishedAt'] = '2026-11-01';
+      final v2Entry = Map<String, dynamic>.from(v2.manifestJson)
+        ..['publishedAt'] = '2026-12-26';
+      final remoteManifestJson = Map<String, dynamic>.from(v2Entry)
+        ..['versions'] = [v2Entry, v1Entry];
+
+      final requestedUrls = <String>[];
+      final client = MockClient((req) async {
+        requestedUrls.add(req.url.toString());
+        final name = req.url.pathSegments.last;
+        if (name == 'ml_form_manifest.json') {
+          return http.Response(jsonEncode(remoteManifestJson), 200);
+        }
+        if (req.url.toString().startsWith(v1BaseUrl)) {
+          if (name == 'form_mobilenetv3_small.onnx') {
+            return http.Response.bytes(v1.modelBytes, 200);
+          }
+          if (name == 'form_embeddings.bin') {
+            return http.Response.bytes(v1.embBytes, 200);
+          }
+        }
+        if (name == 'form_mobilenetv3_small.onnx') {
+          return http.Response.bytes(v2.modelBytes, 200);
+        }
+        if (name == 'form_embeddings.bin') {
+          return http.Response.bytes(v2.embBytes, 200);
+        }
+        return http.Response('Not found', 404);
+      });
+
+      final backend = _FakeBackend();
+      final manager = MlFormModelManager(backend: backend, httpClient: client);
+      await manager.initialize();
+
+      final versions = await manager.fetchAvailableVersions();
+      expect(versions.map((v) => v.modelVersion), ['2.0.0', '1.0.0']);
+      expect(
+        manager.status.value.remoteVersions.map((v) => v.modelVersion),
+        ['2.0.0', '1.0.0'],
+      );
+
+      requestedUrls.clear();
+      await manager.switchToVersion(versions[1]);
+      expect(manager.isReady, isTrue);
+      expect(manager.status.value.installedManifest?.modelVersion, '1.0.0');
+      expect(manager.status.value.isVersionCached('1.0.0'), isTrue);
+      expect(
+        requestedUrls.every((u) => u.startsWith(v1BaseUrl)),
+        isTrue,
+        reason: 'Expected download from version downloadBaseUrl, got $requestedUrls',
+      );
+    });
+
+    test('sanitizes unsafe modelVersion directory names and clears/reports errors',
+        () async {
+      final pack = buildValidEmbeddingPack(version: '../../escape');
+      final archive = Archive()
+        ..addFile(ArchiveFile.string(
+          'ml_form_manifest.json',
+          jsonEncode(pack.manifestJson),
+        ))
+        ..addFile(ArchiveFile.bytes(
+          'form_mobilenetv3_small.onnx',
+          pack.modelBytes,
+        ))
+        ..addFile(ArchiveFile.bytes(
+          'form_embeddings.bin',
+          pack.embBytes,
+        ));
+      final zipBytes = Uint8List.fromList(ZipEncoder().encode(archive));
+
+      final backend = _FakeBackend();
+      final manager = MlFormModelManager(backend: backend);
+      await manager.initialize();
+      await manager.importFromZipBytes(zipBytes);
+
+      expect(manager.isReady, isTrue);
+      expect(File(p.join(tempDir.path, 'escape')).existsSync(), isFalse);
+      final versionsDir = Directory(p.join(tempDir.path, 'versions'));
+      expect(versionsDir.existsSync(), isTrue);
+      final entries = versionsDir.listSync().whereType<Directory>().toList();
+      expect(entries, hasLength(1));
+      expect(p.isWithin(versionsDir.path, entries.first.path), isTrue);
+
+      manager.reportError('Offline');
+      expect(manager.status.value.errorMessage, 'Offline');
+      expect(manager.status.value.state, MlModelLifecycleState.ready);
+      manager.clearError();
+      expect(manager.status.value.errorMessage, isNull);
     });
   });
 }

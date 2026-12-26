@@ -142,6 +142,85 @@ class GenerateFormMlModelTest(unittest.TestCase):
                     },
                 )
 
+    def test_build_manifest_preserves_deduplicated_capped_version_history(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            model_path = root / DEFAULT_MODEL_FILE
+            emb_path = root / DEFAULT_EMBEDDINGS_FILE
+            model_path.write_bytes(b"fake-onnx-v2")
+            emb_path.write_bytes(
+                write_pkml_embeddings(
+                    [
+                        EmbeddingPrototype(
+                            pokemon_id=25,
+                            image_id=25,
+                            form_name="normal",
+                            is_shiny=False,
+                            style_tag=STYLE_SPRITE_2D,
+                            vector=[1.0, 0.0],
+                        )
+                    ],
+                    embedding_dim=2,
+                )
+            )
+
+            older = [
+                {
+                    "schemaVersion": 1,
+                    "modelVersion": f"2026.{i:02d}.0",
+                    "mode": "embedding",
+                    "modelFile": DEFAULT_MODEL_FILE,
+                    "modelSha256": sha256_file(model_path),
+                    "modelBytes": model_path.stat().st_size,
+                    "embeddingsFile": DEFAULT_EMBEDDINGS_FILE,
+                    "embeddingsSha256": sha256_file(emb_path),
+                    "embeddingsBytes": emb_path.stat().st_size,
+                    "embeddingDim": 2,
+                    "versions": [{"modelVersion": "nested-should-strip"}],
+                }
+                for i in range(12, 0, -1)
+            ]
+            # Add duplicate of new version to verify deduplication.
+            older.insert(
+                0,
+                {
+                    "schemaVersion": 1,
+                    "modelVersion": "2026.12.1",
+                    "mode": "embedding",
+                    "modelFile": DEFAULT_MODEL_FILE,
+                    "modelSha256": sha256_file(model_path),
+                    "modelBytes": model_path.stat().st_size,
+                    "embeddingsFile": DEFAULT_EMBEDDINGS_FILE,
+                    "embeddingsSha256": sha256_file(emb_path),
+                    "embeddingsBytes": emb_path.stat().st_size,
+                    "embeddingDim": 2,
+                },
+            )
+
+            manifest = build_manifest(
+                model_version="2026.12.1",
+                model_path=model_path,
+                embeddings_path=emb_path,
+                embedding_dim=2,
+                published_at="2026-12-26",
+                release_notes="Latest release",
+                download_base_url="https://github.com/RaptorClash/pkscope/releases/download/data-latest",
+                previous_versions=older,
+            )
+
+            self.assertEqual(manifest["publishedAt"], "2026-12-26")
+            self.assertEqual(manifest["releaseNotes"], "Latest release")
+            versions = manifest["versions"]
+            self.assertEqual(len(versions), 10)
+            self.assertEqual(versions[0]["modelVersion"], "2026.12.1")
+            self.assertEqual(versions[1]["modelVersion"], "2026.12.0")
+            self.assertEqual(
+                len({v["modelVersion"] for v in versions}),
+                len(versions),
+            )
+            for entry in versions:
+                self.assertNotIn("versions", entry)
+
 
 if __name__ == "__main__":
     unittest.main()

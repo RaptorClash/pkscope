@@ -167,9 +167,14 @@ def build_manifest(
     embedding_dim: int,
     display_name: str = "MobileNetV3-Small",
     input_size: int = 224,
+    published_at: Optional[str] = None,
+    release_notes: Optional[str] = None,
+    download_base_url: Optional[str] = None,
+    previous_versions: Optional[Sequence[dict]] = None,
+    max_versions: int = 10,
 ) -> dict:
     """Builds a validated ml_form_manifest.json dictionary matching Dart's schema."""
-    return {
+    current_entry = {
         "schemaVersion": 1,
         "modelVersion": model_version,
         "mode": "embedding",
@@ -187,6 +192,31 @@ def build_manifest(
         "std": list(DEFAULT_STD),
         "embeddingDim": embedding_dim,
     }
+    if published_at:
+        current_entry["publishedAt"] = published_at
+    if release_notes:
+        current_entry["releaseNotes"] = release_notes
+    if download_base_url:
+        current_entry["downloadBaseUrl"] = download_base_url.rstrip("/")
+
+    versions: List[dict] = [dict(current_entry)]
+    seen_versions = {model_version}
+    if previous_versions:
+        for raw_entry in previous_versions:
+            if not isinstance(raw_entry, dict):
+                continue
+            prev_ver = str(raw_entry.get("modelVersion", "")).strip()
+            if not prev_ver or prev_ver in seen_versions:
+                continue
+            sanitized = {k: v for k, v in raw_entry.items() if k != "versions"}
+            versions.append(sanitized)
+            seen_versions.add(prev_ver)
+            if len(versions) >= max_versions:
+                break
+
+    manifest = dict(current_entry)
+    manifest["versions"] = versions
+    return manifest
 
 
 def create_model_zip(
@@ -328,7 +358,15 @@ def _generate_embeddings(
                 cache_file.write_bytes(resp.content)
             try:
                 with Image.open(cache_file) as img:
-                    rgb = img.convert("RGB").resize(
+                    if img.mode in ("RGBA", "LA") or (
+                        img.mode == "P" and "transparency" in img.info
+                    ):
+                        rgba = img.convert("RGBA")
+                        bg = Image.new("RGBA", rgba.size, (240, 240, 240, 255))
+                        rgb = Image.alpha_composite(bg, rgba).convert("RGB")
+                    else:
+                        rgb = img.convert("RGB")
+                    rgb = rgb.resize(
                         (input_size, input_size),
                         Image.Resampling.BILINEAR,
                     )
@@ -396,6 +434,27 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         action="store_true",
         help="Also bundle pkscope_form_ml_pack.zip for local in-app import",
     )
+    parser.add_argument(
+        "--previous-manifest",
+        type=Path,
+        default=None,
+        help="Optional existing ml_form_manifest.json to carry forward version history",
+    )
+    parser.add_argument(
+        "--published-at",
+        default=None,
+        help="Optional ISO date string for this model version (e.g. 2026-12-26)",
+    )
+    parser.add_argument(
+        "--release-notes",
+        default=None,
+        help="Optional short description for this model version",
+    )
+    parser.add_argument(
+        "--download-base-url",
+        default=None,
+        help="Optional HTTPS base URL hosting this version's assets",
+    )
     args = parser.parse_args(argv)
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
@@ -415,11 +474,25 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     embeddings_path.write_bytes(write_pkml_embeddings(prototypes, emb_dim))
 
+    previous_versions: Optional[List[dict]] = None
+    if args.previous_manifest and args.previous_manifest.exists():
+        prev_data = json.loads(args.previous_manifest.read_text(encoding="utf-8"))
+        if isinstance(prev_data, dict):
+            raw_hist = prev_data.get("versions")
+            if isinstance(raw_hist, list) and raw_hist:
+                previous_versions = [e for e in raw_hist if isinstance(e, dict)]
+            else:
+                previous_versions = [prev_data]
+
     manifest = build_manifest(
         model_version=args.model_version,
         model_path=model_path,
         embeddings_path=embeddings_path,
         embedding_dim=emb_dim,
+        published_at=args.published_at,
+        release_notes=args.release_notes,
+        download_base_url=args.download_base_url,
+        previous_versions=previous_versions,
     )
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
