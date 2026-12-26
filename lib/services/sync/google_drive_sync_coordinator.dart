@@ -20,6 +20,8 @@ class GoogleDriveSyncCoordinator {
   final Duration checkInterval;
   final Future<DatabaseUpdateService?> Function()? dbUpdateServiceResolver;
   final bool Function()? isAutoSyncEnabled;
+  final bool Function()? isLocalEmptyResolver;
+  final Future<void> Function(Map<String, dynamic>)? legacyFormatMerger;
 
   Timer? _uploadDebouncer;
   DateTime? _scheduledUploadAt;
@@ -50,6 +52,8 @@ class GoogleDriveSyncCoordinator {
     this.checkInterval = const Duration(seconds: 60),
     this.dbUpdateServiceResolver,
     this.isAutoSyncEnabled,
+    this.isLocalEmptyResolver,
+    this.legacyFormatMerger,
   }) : syncService = syncService ?? GoogleDriveSyncService.instance {
     if (startDownloadTimer) {
       _downloadTimer = Timer.periodic(checkInterval, (_) {
@@ -252,8 +256,8 @@ class GoogleDriveSyncCoordinator {
         if (cloudData != null) {
           await mergeCloudData(
             cloudData,
-            isLocalEmpty: false,
-            onMergeLegacyFormat: null,
+            isLocalEmpty: isLocalEmptyResolver?.call() ?? false,
+            onMergeLegacyFormat: legacyFormatMerger,
           );
           _lastSyncTime = DateTime.now().toUtc();
         }
@@ -284,8 +288,8 @@ class GoogleDriveSyncCoordinator {
         if (cloudData != null) {
           await mergeCloudData(
             cloudData,
-            isLocalEmpty: false,
-            onMergeLegacyFormat: null,
+            isLocalEmpty: isLocalEmptyResolver?.call() ?? false,
+            onMergeLegacyFormat: legacyFormatMerger,
           );
           _lastSyncTime = DateTime.now().toUtc();
         }

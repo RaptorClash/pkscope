@@ -527,7 +527,9 @@ class ProviderLocalApiBackend implements LocalApiBackend {
 
   @override
   Future<Map<String, dynamic>> triggerSync() async {
-    await dexProvider.syncCoordinator.executeSilentUpload();
+    await dexProvider.syncCoordinator.executeSilentUpload(
+      bypassAutoSyncGate: true,
+    );
     return {'synced': true};
   }
 

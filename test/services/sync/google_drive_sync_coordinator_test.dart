@@ -704,5 +704,106 @@ void main() {
       verify(() => mockSyncService.uploadBackup(any())).called(1);
       expect(coordinator.hasPendingChanges, isFalse);
     });
+
+    test('performStartupSync invokes legacyFormatMerger and does NOT overwrite when local DB is empty and remote is legacy v1', () async {
+      final legacyPayload = <String, dynamic>{
+        'dexes': [
+          {'id': 'legacy_1', 'title': 'Old Dex'},
+        ],
+        'folders': [],
+        'structure': {'root': ['legacy_1']},
+      };
+      when(() => mockSyncService.getRemoteModifiedTime()).thenAnswer(
+        (_) async => DateTime.now().toUtc().add(const Duration(minutes: 5)),
+      );
+      when(() => mockSyncService.downloadBackup())
+          .thenAnswer((_) async => legacyPayload);
+
+      Map<String, dynamic>? mergedLegacy;
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        isAutoSyncEnabled: () => true,
+        isLocalEmptyResolver: () => true,
+        legacyFormatMerger: (data) async {
+          mergedLegacy = data;
+        },
+      );
+
+      await coordinator.performStartupSync();
+
+      expect(mergedLegacy, equals(legacyPayload));
+      verifyNever(() => mockSyncService.uploadBackup(any()));
+      verifyNever(() => mockDb.mergeCloudSyncData(any()));
+    });
+
+    test('performStartupSync blocks legacy v1 and uploads v2 when local DB is non-empty', () async {
+      final legacyPayload = <String, dynamic>{
+        'dexes': [
+          {'id': 'legacy_1', 'title': 'Old Dex'},
+        ],
+        'folders': [],
+        'structure': {'root': ['legacy_1']},
+      };
+      when(() => mockSyncService.getRemoteModifiedTime()).thenAnswer(
+        (_) async => DateTime.now().toUtc().add(const Duration(minutes: 5)),
+      );
+      when(() => mockSyncService.downloadBackup())
+          .thenAnswer((_) async => legacyPayload);
+
+      var legacyMergerCalled = false;
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        isAutoSyncEnabled: () => true,
+        isLocalEmptyResolver: () => false,
+        legacyFormatMerger: (_) async {
+          legacyMergerCalled = true;
+        },
+      );
+
+      await coordinator.performStartupSync();
+
+      expect(legacyMergerCalled, isFalse);
+      verify(() => mockSyncService.uploadBackup(any())).called(1);
+    });
+
+    test('checkForRemoteUpdates invokes legacyFormatMerger and does NOT overwrite when local DB is empty and remote is legacy v1', () async {
+      final legacyPayload = <String, dynamic>{
+        'dexes': [
+          {'id': 'legacy_2', 'title': 'Old Dex 2'},
+        ],
+        'folders': [],
+        'structure': {'root': ['legacy_2']},
+      };
+      when(() => mockSyncService.getRemoteModifiedTime()).thenAnswer(
+        (_) async => DateTime.now().toUtc().add(const Duration(minutes: 5)),
+      );
+      when(() => mockSyncService.downloadBackup())
+          .thenAnswer((_) async => legacyPayload);
+
+      Map<String, dynamic>? mergedLegacy;
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        isAutoSyncEnabled: () => true,
+        isLocalEmptyResolver: () => true,
+        legacyFormatMerger: (data) async {
+          mergedLegacy = data;
+        },
+      );
+
+      await coordinator.checkForRemoteUpdates();
+
+      expect(mergedLegacy, equals(legacyPayload));
+      verifyNever(() => mockSyncService.uploadBackup(any()));
+      verifyNever(() => mockDb.mergeCloudSyncData(any()));
+    });
   });
 }

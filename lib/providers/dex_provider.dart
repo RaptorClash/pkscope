@@ -166,6 +166,9 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
           db: db,
           onReloadRequired: reloadFromDatabase,
           isAutoSyncEnabled: isAutoSyncEnabled,
+          isLocalEmptyResolver: () =>
+              _isInitialized && _userDexes.isEmpty && _folders.isEmpty,
+          legacyFormatMerger: _mergeOldFormat,
         );
     _initFuture = _init();
     WidgetsBinding.instance.addObserver(this);

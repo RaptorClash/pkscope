@@ -387,5 +387,44 @@ void main() {
       expect(capturedTemplates, hasLength(1));
       expect(capturedTemplates.first['id'], equals('tpl_live'));
     });
+
+    test('default syncCoordinator wires isLocalEmptyResolver and legacyFormatMerger for empty local DB', () async {
+      final defaultProvider = DexProvider(databaseService: mockDb);
+      addTearDown(defaultProvider.dispose);
+
+      // Wait for initialization against empty mockDb
+      await defaultProvider.initialized;
+
+      final coordinator = defaultProvider.syncCoordinator;
+      expect(coordinator.isLocalEmptyResolver, isNotNull);
+      expect(coordinator.legacyFormatMerger, isNotNull);
+      expect(coordinator.isLocalEmptyResolver!(), isTrue);
+
+      final legacyPayload = <String, dynamic>{
+        'dexes': [
+          {
+            'id': 'legacy_startup_1',
+            'title': 'Startup Legacy Kanto',
+            'region': 'kanto',
+            'includeGenders': false,
+            'includeRegional': false,
+            'includeMega': false,
+            'includeGMax': false,
+            'includeOther': false,
+            'isShinyDex': false,
+            'caughtIds': ['1'],
+          },
+        ],
+        'folders': [],
+        'structure': {'root': ['legacy_startup_1']},
+      };
+
+      await coordinator.legacyFormatMerger!(legacyPayload);
+
+      expect(defaultProvider.userDexes, hasLength(1));
+      expect(defaultProvider.userDexes.first.id, equals('legacy_startup_1'));
+      expect(coordinator.isLocalEmptyResolver!(), isFalse);
+      verify(() => mockDb.savePokemonStatus('legacy_startup_1', '1', isCaught: true)).called(1);
+    });
   });
 }

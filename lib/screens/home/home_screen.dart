@@ -133,6 +133,9 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
     if (!settingsProvider.autoSyncEnabled) return;
 
+    await dexProvider.initialized;
+    if (!mounted) return;
+
     final clientId = settingsProvider.googleClientId;
     final clientSecret = settingsProvider.googleClientSecret;
 

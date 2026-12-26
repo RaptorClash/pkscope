@@ -77,6 +77,7 @@ void main() {
     when(() => mockSettingsProvider.currentLanguage).thenReturn('de');
     when(() => mockDexProvider.allPokemon).thenReturn([]);
     when(() => mockDexProvider.ballUrls).thenReturn({});
+    when(() => mockDexProvider.userDexes).thenReturn([]);
   });
 
   Future<void> waitForAbilitiesLoaded(WidgetTester tester) async {

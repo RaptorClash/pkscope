@@ -87,10 +87,19 @@ class _AbilitiesDexScreenState extends State<AbilitiesDexScreen> {
     );
   }
 
+  UserDex _resolveDex(BuildContext context) {
+    final dexes = context.watch<DexProvider>().userDexes;
+    for (final d in dexes) {
+      if (d.id == widget.dex.id) return d;
+    }
+    return widget.dex;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final currentDex = _resolveDex(context);
     final lang = LocaleSettings.currentLocale.languageCode;
-    final caughtCount = DexLogicHelper.getCaughtCount(widget.dex);
+    final caughtCount = DexLogicHelper.getCaughtCount(currentDex);
 
     return PopScope(
       canPop: !_searchFocusNode.hasFocus,
@@ -181,22 +190,22 @@ class _AbilitiesDexScreenState extends State<AbilitiesDexScreen> {
                   ),
                   itemCount: _filteredAbilities.length,
                   itemBuilder: (context, index) =>
-                      _buildGridItem(_filteredAbilities[index], lang),
+                      _buildGridItem(_filteredAbilities[index], lang, currentDex),
                 )
               : ListView.separated(
                   itemCount: _filteredAbilities.length,
                   separatorBuilder: (context, index) =>
                       const Divider(height: 1, indent: 56),
                   itemBuilder: (context, index) =>
-                      _buildListItem(_filteredAbilities[index], lang),
+                      _buildListItem(_filteredAbilities[index], lang, currentDex),
                 ),
         ),
       ),
     );
   }
 
-  Widget _buildGridItem(PokeAbility ability, String lang) {
-    final isCaught = widget.dex.caughtIds.contains('ability_${ability.id}');
+  Widget _buildGridItem(PokeAbility ability, String lang, UserDex currentDex) {
+    final isCaught = currentDex.caughtIds.contains('ability_${ability.id}');
     return GestureDetector(
       onSecondaryTap: () => _openDetails(ability),
       child: Card(
@@ -263,8 +272,8 @@ class _AbilitiesDexScreenState extends State<AbilitiesDexScreen> {
     );
   }
 
-  Widget _buildListItem(PokeAbility ability, String lang) {
-    final isCaught = widget.dex.caughtIds.contains('ability_${ability.id}');
+  Widget _buildListItem(PokeAbility ability, String lang, UserDex currentDex) {
+    final isCaught = currentDex.caughtIds.contains('ability_${ability.id}');
     return GestureDetector(
       onSecondaryTap: () => _openDetails(ability),
       child: ListTile(
