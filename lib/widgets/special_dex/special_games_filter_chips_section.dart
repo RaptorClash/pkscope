@@ -44,7 +44,7 @@ class SpecialGamesFilterChipsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lang = LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en';
+    final lang = LocaleSettings.currentLocale.languageTag;
     final allowed = (availableGameKeys != null && availableGameKeys!.isNotEmpty)
         ? availableGameKeys!
         : null;

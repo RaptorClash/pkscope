@@ -300,4 +300,35 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.textContaining('Reset'), findsOneWidget);
   });
+
+  testWidgets('SpecialGamesFilterChipsSection localizes game chip labels across non-DE/EN locales at 320x480', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 480));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final expectations = <(AppLocale, String, String, String)>[
+      (AppLocale.fr, 'Rouge / Bleu / Jaune', 'Écarlate / Violet', 'Légendes : Z-A'),
+      (AppLocale.ja, '赤 / 緑 / 青 / ピカチュウ', 'スカーレット / バイオレット', 'LEGENDS Z-A'),
+      (AppLocale.zhHans, '红 / 绿 / 蓝 / 皮卡丘', '朱 / 紫', '传说 Z-A'),
+      (AppLocale.ru, 'Красный / Синий / Жёлтый', 'Алый / Фиолетовый', 'Легенды: Z-A'),
+    ];
+
+    for (final (locale, rbyLabel, svLabel, zaLabel) in expectations) {
+      LocaleSettings.setLocaleSync(locale);
+      await tester.pumpWidget(
+        wrap(
+          SingleChildScrollView(
+            child: SpecialGamesFilterChipsSection(
+              selectedGames: const ['sv'],
+              onGamesChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text(rbyLabel), findsOneWidget, reason: 'rby for $locale');
+      expect(find.text(svLabel), findsOneWidget, reason: 'sv for $locale');
+      expect(find.text(zaLabel), findsOneWidget, reason: 'za for $locale');
+    }
+  });
 }

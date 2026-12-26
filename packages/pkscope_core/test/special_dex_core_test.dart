@@ -1,5 +1,4 @@
-import 'package:pkscope_core/dao.dart';
-import 'package:pkscope_core/models.dart';
+import 'package:pkscope_core/pkscope_core.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:test/test.dart';
 
@@ -673,6 +672,213 @@ void main() {
       );
       expect(entries.length, 1);
       expect(entries.first.uniqueId, '179_special_10_xd_hoenn_normal');
+    });
+
+    test('all 19 SpecialGameHelper games provide non-empty localized labels for all 13 languages', () {
+      expect(CoreI18n.supportedAppLanguages.length, 13);
+      for (final game in SpecialGameHelper.allGames) {
+        for (final lang in CoreI18n.supportedAppLanguages) {
+          final label = game.label(lang);
+          expect(
+            label.trim().isNotEmpty,
+            isTrue,
+            reason: '${game.key} missing label for $lang',
+          );
+        }
+      }
+    });
+
+    test('non-DE/EN locales return localized game labels instead of English fallback', () {
+      const expected = <String, Map<String, String>>{
+        'fr': {
+          'rby': 'Rouge / Bleu / Jaune',
+          'sv': 'Écarlate / Violet',
+          'za': 'Légendes : Z-A',
+        },
+        'es': {
+          'rby': 'Rojo / Azul / Amarillo',
+          'sv': 'Escarlata / Púrpura',
+          'za': 'Leyendas: Z-A',
+        },
+        'it': {
+          'rby': 'Rosso / Blu / Giallo',
+          'sv': 'Scarlatto / Violetto',
+          'za': 'Leggende: Z-A',
+        },
+        'ja': {
+          'rby': '赤 / 緑 / 青 / ピカチュウ',
+          'sv': 'スカーレット / バイオレット',
+          'za': 'LEGENDS Z-A',
+        },
+        'ko': {
+          'rby': '레드 / 그린 / 블루 / 피카츄',
+          'sv': '스칼렛 / 바이올렛',
+          'za': 'LEGENDS Z-A',
+        },
+        'zh-Hans': {
+          'rby': '红 / 绿 / 蓝 / 皮卡丘',
+          'sv': '朱 / 紫',
+          'za': '传说 Z-A',
+        },
+        'zh-Hant': {
+          'rby': '紅 / 綠 / 藍 / 皮卡丘',
+          'sv': '朱 / 紫',
+          'za': '傳說 Z-A',
+        },
+        'pt': {
+          'rby': 'Vermelho / Azul / Amarelo',
+          'sv': 'Escarlate / Violeta',
+          'za': 'Lendas: Z-A',
+        },
+        'nl': {
+          'rby': 'Rood / Blauw / Geel',
+          'sv': 'Scharlaken / Violet',
+          'za': 'Legenden: Z-A',
+        },
+        'pl': {
+          'rby': 'Czerwony / Niebieski / Żółty',
+          'sv': 'Szkarłat / Fiolet',
+          'za': 'Legendy: Z-A',
+        },
+        'ru': {
+          'rby': 'Красный / Синий / Жёлтый',
+          'sv': 'Алый / Фиолетовый',
+          'za': 'Легенды: Z-A',
+        },
+      };
+
+      for (final entry in expected.entries) {
+        final lang = entry.key;
+        for (final gameEntry in entry.value.entries) {
+          final game = SpecialGameHelper.definitionFor(gameEntry.key)!;
+          expect(
+            game.label(lang),
+            gameEntry.value,
+            reason: '${game.key} for $lang',
+          );
+        }
+      }
+    });
+
+    test('SpecialGameDefinition.label normalizes locale tags and falls back to EN', () {
+      final sv = SpecialGameHelper.definitionFor('sv')!;
+      expect(sv.label('zh_Hans'), '朱 / 紫');
+      expect(sv.label('zh_Hant'), '朱 / 紫');
+      expect(sv.label('FR'), 'Écarlate / Violet');
+      expect(sv.label('fr-CA'), 'Écarlate / Violet');
+      expect(sv.label('xx'), sv.labelEn);
+      final rby = SpecialGameHelper.definitionFor('rby')!;
+      expect(rby.label('zh_Hans'), '红 / 绿 / 蓝 / 皮卡丘');
+      expect(rby.label('zh_Hant'), '紅 / 綠 / 藍 / 皮卡丘');
+    });
+
+    test('CoreDexEntryBuilder localizes trade/gift suffixes across non-DE/EN languages', () {
+      final pikachu = Pokemon(
+        id: 25,
+        nameDe: 'Pikachu',
+        nameEn: 'Pikachu',
+        hasGenderDifferences: false,
+        genderRate: 4,
+        captureRate: 190,
+        evolutionChainId: 10,
+        eggGroups: const ['field'],
+        weight: 6.0,
+        speed: 90,
+        forms: [
+          PokemonForm(
+            name: 'normal',
+            formType: 'normal',
+            minGen: 1,
+            imageId: 25,
+            types: ['electric'],
+            exclusiveRegions: [],
+          ),
+        ],
+      );
+      final rows = [
+        {
+          'id': 1,
+          'pokemon_id': 25,
+          'obtain_type': 'trade',
+          'game_version': 'Pokémon Scarlet and Violet',
+          'form': 'normal',
+          'is_n_pokemon': 0,
+        },
+        {
+          'id': 2,
+          'pokemon_id': 25,
+          'obtain_type': 'gift',
+          'game_version': 'Pokémon Scarlet and Violet',
+          'form': 'normal',
+          'is_n_pokemon': 0,
+        },
+      ];
+      final tradeDex = UserDex(
+        id: 'td_lang',
+        title: 'Trades',
+        region: 'trades_dex',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      );
+      final giftDex = UserDex(
+        id: 'gd_lang',
+        title: 'Gifts',
+        region: 'gifts_dex',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      );
+
+      const expectations = <String, (String, String)>{
+        'fr': ('Échange', 'Cadeau'),
+        'ja': ('交換', 'プレゼント'),
+        'zh-Hans': ('交换', '赠送'),
+        'ru': ('Обмен', 'Подарок'),
+      };
+      for (final entry in expectations.entries) {
+        final lang = entry.key;
+        final (tradeLabel, giftLabel) = entry.value;
+        final tradeEntries = CoreDexEntryBuilder.buildEntries(
+          tradeDex,
+          [pikachu],
+          specialObtainables: rows,
+          language: lang,
+        );
+        final giftEntries = CoreDexEntryBuilder.buildEntries(
+          giftDex,
+          [pikachu],
+          specialObtainables: rows,
+          language: lang,
+        );
+        expect(
+          tradeEntries.first.displaySuffix,
+          contains('($tradeLabel - '),
+          reason: 'trade suffix for $lang',
+        );
+        expect(
+          giftEntries.first.displaySuffix,
+          contains('($giftLabel - '),
+          reason: 'gift suffix for $lang',
+        );
+      }
+    });
+
+    test('normalizeGameKey maps single-edition Pokémon X/Y without breaking XD or Z-A', () {
+      expect(SpecialGameHelper.normalizeGameKey('Pokémon X'), 'xy');
+      expect(SpecialGameHelper.normalizeGameKey('Pokémon Y'), 'xy');
+      expect(SpecialGameHelper.normalizeGameKey('Pokemon X'), 'xy');
+      expect(
+        SpecialGameHelper.normalizeGameKey('Pokémon XD: Gale of Darkness'),
+        'orre',
+      );
+      expect(SpecialGameHelper.normalizeGameKey('Pokémon Legends: Z-A'), 'za');
     });
   });
 }

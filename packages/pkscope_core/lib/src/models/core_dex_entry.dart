@@ -108,8 +108,8 @@ class CoreDexEntryBuilder {
       final targetType = isTradesDex ? 'trade' : 'gift';
       final pokemonById = {for (final p in baseList) p.id: p};
       final seenSpecial = <String>{};
-      final tradesLabel = language == 'de' ? 'Tausch' : 'Trade';
-      final giftsLabel = language == 'de' ? 'Geschenk' : 'Gift';
+      final tradesLabel = SpecialGameHelper.tradeLabel(language);
+      final giftsLabel = SpecialGameHelper.giftLabel(language);
 
       for (final spec in specialObtainables) {
         final obtainType = spec['obtain_type']?.toString() ?? '';
