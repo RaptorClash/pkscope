@@ -102,7 +102,8 @@ class GoogleDriveSyncCoordinator {
     }
 
     final candidateDeadline = DateTime.now().add(effectiveDelay);
-    if (_uploadDebouncer != null &&
+    if (effectiveDelay > debouncerDuration &&
+        _uploadDebouncer != null &&
         _uploadDebouncer!.isActive &&
         _scheduledUploadAt != null &&
         !_scheduledUploadAt!.isAfter(candidateDeadline)) {
@@ -127,7 +128,7 @@ class GoogleDriveSyncCoordinator {
   Future<void> executeSilentUpload() async {
     if (!syncService.isSignedIn) return;
     if (_isSyncing) {
-      if (_hasPendingChanges) {
+      if (_pendingRequeueDelay != null) {
         _pendingRequeueDelay = Duration.zero;
       }
       return;
@@ -258,7 +259,9 @@ class GoogleDriveSyncCoordinator {
         _uploadDebouncer = null;
         _scheduledUploadAt = null;
         if (_isSyncing) {
-          _pendingRequeueDelay = Duration.zero;
+          if (_pendingRequeueDelay != null) {
+            _pendingRequeueDelay = Duration.zero;
+          }
         } else {
           unawaited(executeSilentUpload());
         }

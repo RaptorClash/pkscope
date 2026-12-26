@@ -583,7 +583,8 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
         ? const Duration(seconds: 45)
         : const Duration(seconds: 3);
     final candidateDeadline = DateTime.now().add(delay);
-    if (_cloudDebounceTimer != null &&
+    if (isAutoEvent &&
+        _cloudDebounceTimer != null &&
         _cloudDebounceTimer!.isActive &&
         _scheduledCloudUploadAt != null &&
         !_scheduledCloudUploadAt!.isAfter(candidateDeadline)) {

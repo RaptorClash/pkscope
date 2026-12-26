@@ -318,5 +318,87 @@ void main() {
       expect(uploadCallCount, equals(2));
       expect(coordinator.hasPendingChanges, isFalse);
     });
+
+    test('Lifecycle Flush: sequential inactive -> hidden -> paused triggers only 1 upload', () async {
+      final firstUploadCompleter = Completer<bool>();
+      var uploadCallCount = 0;
+      when(() => mockSyncService.uploadBackup(any())).thenAnswer((_) {
+        uploadCallCount++;
+        if (uploadCallCount == 1) return firstUploadCompleter.future;
+        return Future.value(true);
+      });
+
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        debouncerDuration: const Duration(seconds: 10),
+      );
+
+      coordinator.triggerAutoUpload();
+      coordinator.handleAppLifecycleState(AppLifecycleState.inactive);
+      await Future.delayed(const Duration(milliseconds: 10));
+      coordinator.handleAppLifecycleState(AppLifecycleState.hidden);
+      coordinator.handleAppLifecycleState(AppLifecycleState.paused);
+
+      firstUploadCompleter.complete(true);
+      await Future.delayed(const Duration(milliseconds: 30));
+
+      expect(uploadCallCount, equals(1));
+      expect(coordinator.hasPendingChanges, isFalse);
+    });
+
+    test('executeSilentUpload while already syncing without new changes does not requeue duplicate upload', () async {
+      final firstUploadCompleter = Completer<bool>();
+      var uploadCallCount = 0;
+      when(() => mockSyncService.uploadBackup(any())).thenAnswer((_) {
+        uploadCallCount++;
+        if (uploadCallCount == 1) return firstUploadCompleter.future;
+        return Future.value(true);
+      });
+
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        debouncerDuration: const Duration(seconds: 10),
+      );
+
+      coordinator.triggerAutoUpload();
+      final firstUploadFuture = coordinator.executeSilentUpload();
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(coordinator.isSyncing, isTrue);
+
+      await coordinator.executeSilentUpload();
+
+      firstUploadCompleter.complete(true);
+      await firstUploadFuture;
+      await Future.delayed(const Duration(milliseconds: 30));
+
+      expect(uploadCallCount, equals(1));
+      expect(coordinator.hasPendingChanges, isFalse);
+    });
+
+    test('Trailing debounce: rapid manual triggerAutoUpload calls reset short debounce and coalesce into 1 upload', () async {
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        debouncerDuration: const Duration(milliseconds: 80),
+      );
+
+      coordinator.triggerAutoUpload();
+      await Future.delayed(const Duration(milliseconds: 45));
+      coordinator.triggerAutoUpload();
+      await Future.delayed(const Duration(milliseconds: 45));
+      verifyNever(() => mockSyncService.uploadBackup(any()));
+
+      await Future.delayed(const Duration(milliseconds: 60));
+      verify(() => mockSyncService.uploadBackup(any())).called(1);
+      expect(coordinator.hasPendingChanges, isFalse);
+    });
   });
 }
