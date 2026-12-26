@@ -24,6 +24,9 @@ import '../../services/mobile_scanner/camera_scan_region.dart';
 import '../../services/mobile_scanner/mobile_camera_source.dart';
 import '../../services/scanner_core/engine/form_detection_strategy.dart';
 import '../../services/scanner_core/media/visual_form_color_matcher.dart';
+import '../../services/scanner_core/ml/ml_form_model_manager.dart';
+import '../../services/scanner_core/ml/ml_visual_form_strategy.dart';
+import '../../widgets/scanner/ml_form_model_card.dart';
 import '../../services/scanner_core/models/scanner_event.dart';
 import '../../services/scanner_core/models/scanner_settings.dart';
 import '../../services/scanner_core/models/scanner_template.dart';
@@ -323,7 +326,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     );
 
     widget.coordinator.configureFormContext(
-      formResolver: ScannerFormResolver(),
+      formResolver: ScannerFormResolver(
+        mlStrategy: MlVisualFormStrategy(MlFormModelManager.instance),
+      ),
       pokemonLookup: _lookupPokemon,
       activeDexProvider: () {
         final dexProv = _dexProvider;
@@ -339,6 +344,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
             ),
       onDemandFrameIsPreCropped: true,
     );
+    unawaited(MlFormModelManager.instance.initialize());
     if (widget.templateService != null ||
         kIsWeb ||
         !io.Platform.environment.containsKey('FLUTTER_TEST')) {
@@ -348,7 +354,10 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       VisualFormColorMatcher.loadFromAsset().then((visualMatcher) {
         if (!mounted) return;
         widget.coordinator.configureFormContext(
-          formResolver: ScannerFormResolver(visualMatcher: visualMatcher),
+          formResolver: ScannerFormResolver(
+            visualMatcher: visualMatcher,
+            mlStrategy: MlVisualFormStrategy(MlFormModelManager.instance),
+          ),
         );
       }),
     );
@@ -794,6 +803,10 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           !current.suppressSelfScanWarning &&
           current.enableVisualFormDetection &&
           current.spriteZoneScreenRegion == null &&
+          !current.enableMlFormDetection &&
+          current.mlFormConfidenceThreshold ==
+              ScannerSettings.defaultMlConfidenceThreshold &&
+          !current.preferMlOverColor &&
           current.dexFilterMode == ScannerDexFilterMode.targetDexOnly &&
           current.routeTrackerEnabled &&
           current.routeZonePreset == RouteZonePreset.disabled &&
@@ -818,6 +831,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         enableVisualFormDetection: saved.enableVisualFormDetection,
         spriteZoneScreenRegion: saved.spriteZoneScreenRegion,
         clearSpriteZone: saved.spriteZoneScreenRegion == null,
+        enableMlFormDetection: saved.enableMlFormDetection,
+        mlFormConfidenceThreshold: saved.mlFormConfidenceThreshold,
+        preferMlOverColor: saved.preferMlOverColor,
         dexFilterMode: saved.dexFilterMode,
         routeTrackerEnabled: saved.routeTrackerEnabled,
         routeZonePreset: saved.routeZonePreset,
@@ -839,6 +855,10 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
           merged.enableVisualFormDetection ==
               current.enableVisualFormDetection &&
           merged.spriteZoneScreenRegion == null &&
+          merged.enableMlFormDetection == current.enableMlFormDetection &&
+          merged.mlFormConfidenceThreshold ==
+              current.mlFormConfidenceThreshold &&
+          merged.preferMlOverColor == current.preferMlOverColor &&
           merged.dexFilterMode == current.dexFilterMode &&
           merged.routeTrackerEnabled == current.routeTrackerEnabled &&
           merged.routeZonePreset == current.routeZonePreset &&
@@ -2936,6 +2956,14 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         );
         if (mounted) setState(() {});
       },
+      mlFormModelCard: MlFormModelCard(
+        modelManager: MlFormModelManager.instance,
+        settings: widget.coordinator.settings,
+        onSettingsChanged: (next) {
+          _updateSettingsAndPersist(next);
+          if (mounted) setState(() {});
+        },
+      ),
     );
   }
 

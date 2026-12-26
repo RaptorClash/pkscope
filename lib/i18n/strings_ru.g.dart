@@ -2911,6 +2911,31 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_method_island_scan => 'Сканер острова';
 	@override String get scanner_route_more_games => '+{count} ещё';
 	@override String get scanner_route_less_games => 'Меньше';
+	@override String get scanner_ml_form_title => 'Распознавание форм с использованием машинного обучения (по желанию)';
+	@override String get scanner_ml_form_subtitle => 'Распознаёт геометрические и тонкие различия формы (Icognito, Vivillon, шапки Пикачу, региональные и Shiny-формы) локально через ONNX.';
+	@override String get scanner_ml_form_not_installed => '0 МБ';
+	@override String get scanner_ml_form_installed => 'Установлена';
+	@override String get scanner_ml_form_download_btn => 'Загрузить модель';
+	@override String get scanner_ml_form_import_btn => 'Локальный пакет (.zip)';
+	@override String get scanner_ml_form_downloading => 'Загрузка пакета моделей ({percent} %)';
+	@override String get scanner_ml_form_verifying => 'Проверка контрольных сумм SHA-256...';
+	@override String get scanner_ml_form_update_available => 'Доступно обновление (v{version})';
+	@override String get scanner_ml_form_update_btn => 'Обновить';
+	@override String get scanner_ml_form_check_updates => 'Проверить обновление';
+	@override String get scanner_ml_form_remove_btn => 'Удалить';
+	@override String get scanner_ml_form_priority_label => 'Каскадный приоритет';
+	@override String get scanner_ml_form_priority_after_hsv => 'По HSV (стандарт)';
+	@override String get scanner_ml_form_priority_prefer_ml => 'Предпочитать ML против HSV';
+	@override String get scanner_ml_form_confidence_label => 'порог уверенности';
+	@override String get scanner_ml_form_web_unsupported => 'Локальный ML-инференс доступен в десктопных и мобильных приложениях. Веб по-прежнему использует 4-ступенчатую каскаду.';
+	@override String get scanner_ml_form_error_prefix => 'Ошибка модели ML:';
+	@override String get scanner_ml_form_versions_btn => 'Версии';
+	@override String get scanner_ml_form_versions_title => 'Версии моделей ML';
+	@override String get scanner_ml_form_version_active => 'Активна';
+	@override String get scanner_ml_form_version_cached => 'Местный';
+	@override String get scanner_ml_form_version_switch_btn => 'Сменить';
+	@override String get scanner_ml_form_versions_empty => 'Дополнительные версии модели не найдены.';
+	@override String get scanner_ml_form_versions_loading => 'Загрузка доступных версий...';
 }
 
 // Path: cli_api
@@ -5867,6 +5892,31 @@ extension on TranslationsRu {
 			'scanner_route_method_island_scan' => 'Сканер острова',
 			'scanner_route_more_games' => '+{count} ещё',
 			'scanner_route_less_games' => 'Меньше',
+			'scanner_ml_form_title' => 'Распознавание форм с использованием машинного обучения (по желанию)',
+			'scanner_ml_form_subtitle' => 'Распознаёт геометрические и тонкие различия формы (Icognito, Vivillon, шапки Пикачу, региональные и Shiny-формы) локально через ONNX.',
+			'scanner_ml_form_not_installed' => '0 МБ',
+			'scanner_ml_form_installed' => 'Установлена',
+			'scanner_ml_form_download_btn' => 'Загрузить модель',
+			'scanner_ml_form_import_btn' => 'Локальный пакет (.zip)',
+			'scanner_ml_form_downloading' => 'Загрузка пакета моделей ({percent} %)',
+			'scanner_ml_form_verifying' => 'Проверка контрольных сумм SHA-256...',
+			'scanner_ml_form_update_available' => 'Доступно обновление (v{version})',
+			'scanner_ml_form_update_btn' => 'Обновить',
+			'scanner_ml_form_check_updates' => 'Проверить обновление',
+			'scanner_ml_form_remove_btn' => 'Удалить',
+			'scanner_ml_form_priority_label' => 'Каскадный приоритет',
+			'scanner_ml_form_priority_after_hsv' => 'По HSV (стандарт)',
+			'scanner_ml_form_priority_prefer_ml' => 'Предпочитать ML против HSV',
+			'scanner_ml_form_confidence_label' => 'порог уверенности',
+			'scanner_ml_form_web_unsupported' => 'Локальный ML-инференс доступен в десктопных и мобильных приложениях. Веб по-прежнему использует 4-ступенчатую каскаду.',
+			'scanner_ml_form_error_prefix' => 'Ошибка модели ML:',
+			'scanner_ml_form_versions_btn' => 'Версии',
+			'scanner_ml_form_versions_title' => 'Версии моделей ML',
+			'scanner_ml_form_version_active' => 'Активна',
+			'scanner_ml_form_version_cached' => 'Местный',
+			'scanner_ml_form_version_switch_btn' => 'Сменить',
+			'scanner_ml_form_versions_empty' => 'Дополнительные версии модели не найдены.',
+			'scanner_ml_form_versions_loading' => 'Загрузка доступных версий...',
 			_ => null,
 		};
 	}

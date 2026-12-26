@@ -8656,6 +8656,81 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Weniger'
 	String get scanner_route_less_games => 'Weniger';
+
+	/// de: 'ML-Form-Erkennung (Optional)'
+	String get scanner_ml_form_title => 'ML-Form-Erkennung (Optional)';
+
+	/// de: 'Erkennt geometrische & feine Form-Unterschiede (Icognito, Vivillon, Pikachu-Mützen, regionale & Shiny-Formen) lokal per ONNX.'
+	String get scanner_ml_form_subtitle => 'Erkennt geometrische & feine Form-Unterschiede (Icognito, Vivillon, Pikachu-Mützen, regionale & Shiny-Formen) lokal per ONNX.';
+
+	/// de: '0 MB'
+	String get scanner_ml_form_not_installed => '0 MB';
+
+	/// de: 'Installiert'
+	String get scanner_ml_form_installed => 'Installiert';
+
+	/// de: 'Modell laden'
+	String get scanner_ml_form_download_btn => 'Modell laden';
+
+	/// de: 'Lokales Paket (.zip)'
+	String get scanner_ml_form_import_btn => 'Lokales Paket (.zip)';
+
+	/// de: 'Lade Modellpaket ({percent} %)...'
+	String get scanner_ml_form_downloading => 'Lade Modellpaket ({percent} %)...';
+
+	/// de: 'Prüfe SHA-256-Prüfsummen...'
+	String get scanner_ml_form_verifying => 'Prüfe SHA-256-Prüfsummen...';
+
+	/// de: 'Update verfügbar (v{version})'
+	String get scanner_ml_form_update_available => 'Update verfügbar (v{version})';
+
+	/// de: 'Aktualisieren'
+	String get scanner_ml_form_update_btn => 'Aktualisieren';
+
+	/// de: 'Update prüfen'
+	String get scanner_ml_form_check_updates => 'Update prüfen';
+
+	/// de: 'Entfernen'
+	String get scanner_ml_form_remove_btn => 'Entfernen';
+
+	/// de: 'Kaskaden-Priorität'
+	String get scanner_ml_form_priority_label => 'Kaskaden-Priorität';
+
+	/// de: 'Nach HSV (Standard)'
+	String get scanner_ml_form_priority_after_hsv => 'Nach HSV (Standard)';
+
+	/// de: 'ML vor HSV bevorzugen'
+	String get scanner_ml_form_priority_prefer_ml => 'ML vor HSV bevorzugen';
+
+	/// de: 'Konfidenz-Schwellenwert'
+	String get scanner_ml_form_confidence_label => 'Konfidenz-Schwellenwert';
+
+	/// de: 'Lokale ML-Inferenz ist in den Desktop- und Mobile-Apps verfügbar. Web nutzt weiterhin die 4-Stufen-Kaskade.'
+	String get scanner_ml_form_web_unsupported => 'Lokale ML-Inferenz ist in den Desktop- und Mobile-Apps verfügbar. Web nutzt weiterhin die 4-Stufen-Kaskade.';
+
+	/// de: 'ML-Modell-Fehler:'
+	String get scanner_ml_form_error_prefix => 'ML-Modell-Fehler:';
+
+	/// de: 'Versionen'
+	String get scanner_ml_form_versions_btn => 'Versionen';
+
+	/// de: 'ML-Modell-Versionen'
+	String get scanner_ml_form_versions_title => 'ML-Modell-Versionen';
+
+	/// de: 'Aktiv'
+	String get scanner_ml_form_version_active => 'Aktiv';
+
+	/// de: 'Lokal'
+	String get scanner_ml_form_version_cached => 'Lokal';
+
+	/// de: 'Wechseln'
+	String get scanner_ml_form_version_switch_btn => 'Wechseln';
+
+	/// de: 'Keine weiteren Modell-Versionen gefunden.'
+	String get scanner_ml_form_versions_empty => 'Keine weiteren Modell-Versionen gefunden.';
+
+	/// de: 'Lade verfügbare Versionen...'
+	String get scanner_ml_form_versions_loading => 'Lade verfügbare Versionen...';
 }
 
 // Path: cli_api
@@ -11668,6 +11743,31 @@ extension on Translations {
 			'scanner_route_method_island_scan' => 'Insel-Scanner',
 			'scanner_route_more_games' => '+{count} mehr',
 			'scanner_route_less_games' => 'Weniger',
+			'scanner_ml_form_title' => 'ML-Form-Erkennung (Optional)',
+			'scanner_ml_form_subtitle' => 'Erkennt geometrische & feine Form-Unterschiede (Icognito, Vivillon, Pikachu-Mützen, regionale & Shiny-Formen) lokal per ONNX.',
+			'scanner_ml_form_not_installed' => '0 MB',
+			'scanner_ml_form_installed' => 'Installiert',
+			'scanner_ml_form_download_btn' => 'Modell laden',
+			'scanner_ml_form_import_btn' => 'Lokales Paket (.zip)',
+			'scanner_ml_form_downloading' => 'Lade Modellpaket ({percent} %)...',
+			'scanner_ml_form_verifying' => 'Prüfe SHA-256-Prüfsummen...',
+			'scanner_ml_form_update_available' => 'Update verfügbar (v{version})',
+			'scanner_ml_form_update_btn' => 'Aktualisieren',
+			'scanner_ml_form_check_updates' => 'Update prüfen',
+			'scanner_ml_form_remove_btn' => 'Entfernen',
+			'scanner_ml_form_priority_label' => 'Kaskaden-Priorität',
+			'scanner_ml_form_priority_after_hsv' => 'Nach HSV (Standard)',
+			'scanner_ml_form_priority_prefer_ml' => 'ML vor HSV bevorzugen',
+			'scanner_ml_form_confidence_label' => 'Konfidenz-Schwellenwert',
+			'scanner_ml_form_web_unsupported' => 'Lokale ML-Inferenz ist in den Desktop- und Mobile-Apps verfügbar. Web nutzt weiterhin die 4-Stufen-Kaskade.',
+			'scanner_ml_form_error_prefix' => 'ML-Modell-Fehler:',
+			'scanner_ml_form_versions_btn' => 'Versionen',
+			'scanner_ml_form_versions_title' => 'ML-Modell-Versionen',
+			'scanner_ml_form_version_active' => 'Aktiv',
+			'scanner_ml_form_version_cached' => 'Lokal',
+			'scanner_ml_form_version_switch_btn' => 'Wechseln',
+			'scanner_ml_form_versions_empty' => 'Keine weiteren Modell-Versionen gefunden.',
+			'scanner_ml_form_versions_loading' => 'Lade verfügbare Versionen...',
 			_ => null,
 		};
 	}

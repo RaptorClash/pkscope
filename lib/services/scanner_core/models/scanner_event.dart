@@ -23,6 +23,7 @@ enum FormDetectionSource {
   ocrGender,
   dexContext,
   visualColor,
+  visualMl,
   manual,
 }
 

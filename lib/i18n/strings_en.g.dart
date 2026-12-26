@@ -2911,6 +2911,31 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_method_island_scan => 'Island Scan';
 	@override String get scanner_route_more_games => '+{count} more';
 	@override String get scanner_route_less_games => 'Less';
+	@override String get scanner_ml_form_title => 'ML Form Detection (Optional)';
+	@override String get scanner_ml_form_subtitle => 'Detects geometric & fine visual form differences (Unown, Vivillon, Pikachu caps, regional & shiny forms) locally via ONNX.';
+	@override String get scanner_ml_form_not_installed => '0 MB';
+	@override String get scanner_ml_form_installed => 'Installed';
+	@override String get scanner_ml_form_download_btn => 'Download Model';
+	@override String get scanner_ml_form_import_btn => 'Local Pack (.zip)';
+	@override String get scanner_ml_form_downloading => 'Downloading model pack ({percent}%)...';
+	@override String get scanner_ml_form_verifying => 'Verifying SHA-256 checksums...';
+	@override String get scanner_ml_form_update_available => 'Update available (v{version})';
+	@override String get scanner_ml_form_update_btn => 'Update';
+	@override String get scanner_ml_form_check_updates => 'Check Updates';
+	@override String get scanner_ml_form_remove_btn => 'Remove';
+	@override String get scanner_ml_form_priority_label => 'Cascade Priority';
+	@override String get scanner_ml_form_priority_after_hsv => 'After HSV (Default)';
+	@override String get scanner_ml_form_priority_prefer_ml => 'Prefer ML over HSV';
+	@override String get scanner_ml_form_confidence_label => 'Confidence Threshold';
+	@override String get scanner_ml_form_web_unsupported => 'Local ML inference is available in Desktop and Mobile apps. Web continues to use the 4-stage cascade.';
+	@override String get scanner_ml_form_error_prefix => 'ML model error:';
+	@override String get scanner_ml_form_versions_btn => 'Versions';
+	@override String get scanner_ml_form_versions_title => 'ML Model Versions';
+	@override String get scanner_ml_form_version_active => 'Active';
+	@override String get scanner_ml_form_version_cached => 'Cached';
+	@override String get scanner_ml_form_version_switch_btn => 'Switch';
+	@override String get scanner_ml_form_versions_empty => 'No other model versions found.';
+	@override String get scanner_ml_form_versions_loading => 'Loading available versions...';
 }
 
 // Path: cli_api
@@ -5867,6 +5892,31 @@ extension on TranslationsEn {
 			'scanner_route_method_island_scan' => 'Island Scan',
 			'scanner_route_more_games' => '+{count} more',
 			'scanner_route_less_games' => 'Less',
+			'scanner_ml_form_title' => 'ML Form Detection (Optional)',
+			'scanner_ml_form_subtitle' => 'Detects geometric & fine visual form differences (Unown, Vivillon, Pikachu caps, regional & shiny forms) locally via ONNX.',
+			'scanner_ml_form_not_installed' => '0 MB',
+			'scanner_ml_form_installed' => 'Installed',
+			'scanner_ml_form_download_btn' => 'Download Model',
+			'scanner_ml_form_import_btn' => 'Local Pack (.zip)',
+			'scanner_ml_form_downloading' => 'Downloading model pack ({percent}%)...',
+			'scanner_ml_form_verifying' => 'Verifying SHA-256 checksums...',
+			'scanner_ml_form_update_available' => 'Update available (v{version})',
+			'scanner_ml_form_update_btn' => 'Update',
+			'scanner_ml_form_check_updates' => 'Check Updates',
+			'scanner_ml_form_remove_btn' => 'Remove',
+			'scanner_ml_form_priority_label' => 'Cascade Priority',
+			'scanner_ml_form_priority_after_hsv' => 'After HSV (Default)',
+			'scanner_ml_form_priority_prefer_ml' => 'Prefer ML over HSV',
+			'scanner_ml_form_confidence_label' => 'Confidence Threshold',
+			'scanner_ml_form_web_unsupported' => 'Local ML inference is available in Desktop and Mobile apps. Web continues to use the 4-stage cascade.',
+			'scanner_ml_form_error_prefix' => 'ML model error:',
+			'scanner_ml_form_versions_btn' => 'Versions',
+			'scanner_ml_form_versions_title' => 'ML Model Versions',
+			'scanner_ml_form_version_active' => 'Active',
+			'scanner_ml_form_version_cached' => 'Cached',
+			'scanner_ml_form_version_switch_btn' => 'Switch',
+			'scanner_ml_form_versions_empty' => 'No other model versions found.',
+			'scanner_ml_form_versions_loading' => 'Loading available versions...',
 			_ => null,
 		};
 	}

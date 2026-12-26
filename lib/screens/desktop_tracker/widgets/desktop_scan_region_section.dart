@@ -41,6 +41,7 @@ class DesktopScanRegionSection extends StatelessWidget {
   final VoidCallback? onStartSpriteZoneSnipping;
   final VoidCallback? onClearSpriteZone;
   final VoidCallback? onSelectAutoSpriteZone;
+  final Widget? mlFormModelCard;
 
   const DesktopScanRegionSection({
     super.key,
@@ -72,6 +73,7 @@ class DesktopScanRegionSection extends StatelessWidget {
     this.onStartSpriteZoneSnipping,
     this.onClearSpriteZone,
     this.onSelectAutoSpriteZone,
+    this.mlFormModelCard,
   });
 
   Widget _buildScanPresetButton({
@@ -596,6 +598,10 @@ class DesktopScanRegionSection extends StatelessWidget {
               ],
             ),
           ),
+        ],
+        if (mlFormModelCard != null) ...[
+          const SizedBox(height: 10),
+          mlFormModelCard!,
         ],
         if (routeZoneBar != null) ...[
           const SizedBox(height: 10),

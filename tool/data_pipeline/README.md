@@ -165,3 +165,21 @@ REPO_ROOT = BASE_DIR.parent.parent
 ```
 - Never hardcode absolute system paths.
 - All static reference data must reside in `assets/db/pokedex.sqlite`.
+
+---
+
+## 9. Optional Local ML Form-Detection Model Pack (`#88`)
+
+`generate_form_ml_model.py` builds the optional downloadable ONNX model pack (`form_mobilenetv3_small.onnx`, `form_embeddings.bin` in `PKML` v1 format with normal & shiny multi-prototype embeddings across 2D sprites, 3D HOME renders, and official artwork, plus `ml_form_manifest.json`):
+
+```bash
+pip install torch torchvision onnx onnxruntime pillow numpy requests
+python tool/data_pipeline/generate_form_ml_model.py --model-version 2026.12.1 --create-zip
+```
+
+- **Local import testing:** Import `dist_ml/pkscope_form_ml_pack.zip` directly in the Scanner settings UI via *Local Pack (.zip)*.
+- **OTA publishing (`data-latest`):** Upload `ml_form_manifest.json`, `form_mobilenetv3_small.onnx`, and `form_embeddings.bin` to the existing rolling `data-latest` GitHub Release (these filenames do not collide with `pokedex-*.sqlite.gz` or `manifest.json`).
+- **Unit tests (no torch required):**
+  ```bash
+  python -m unittest tool/data_pipeline/test_generate_form_ml_model.py
+  ```

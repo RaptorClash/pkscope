@@ -2911,6 +2911,31 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_method_island_scan => 'Eilandscanner';
 	@override String get scanner_route_more_games => '+{count} meer';
 	@override String get scanner_route_less_games => 'Minder';
+	@override String get scanner_ml_form_title => 'ML-formulierherkenning (optioneel)';
+	@override String get scanner_ml_form_subtitle => 'Herkent geometrische & fijne vormverschillen (Icognito, Vivillon, Pikachu-mutsen, regionale & Shiny-vormen) lokaal via ONNX.';
+	@override String get scanner_ml_form_not_installed => '0 MB';
+	@override String get scanner_ml_form_installed => 'Geïnstalleerd';
+	@override String get scanner_ml_form_download_btn => 'Model laden';
+	@override String get scanner_ml_form_import_btn => 'Lokaal pakket (.zip)';
+	@override String get scanner_ml_form_downloading => 'Modelpakket laden ({percent} %)';
+	@override String get scanner_ml_form_verifying => 'Controleer SHA-256-controlesommen...';
+	@override String get scanner_ml_form_update_available => 'Update beschikbaar (v{version})';
+	@override String get scanner_ml_form_update_btn => 'Bijwerken';
+	@override String get scanner_ml_form_check_updates => 'Update controleren';
+	@override String get scanner_ml_form_remove_btn => 'Verwijderen';
+	@override String get scanner_ml_form_priority_label => 'Cascadeprioriteit';
+	@override String get scanner_ml_form_priority_after_hsv => 'Volgens HSV (Standaard)';
+	@override String get scanner_ml_form_priority_prefer_ml => 'ML verkiezen boven HSV';
+	@override String get scanner_ml_form_confidence_label => 'Vertrouwensdrempel';
+	@override String get scanner_ml_form_web_unsupported => 'Lokale ML-inferentie is beschikbaar in de desktop- en mobiele apps. Web blijft de 4-staps cascade gebruiken.';
+	@override String get scanner_ml_form_error_prefix => 'ML-modelfout:';
+	@override String get scanner_ml_form_versions_btn => 'Versies';
+	@override String get scanner_ml_form_versions_title => 'ML-modelversies';
+	@override String get scanner_ml_form_version_active => 'Actief';
+	@override String get scanner_ml_form_version_cached => 'Lokaal';
+	@override String get scanner_ml_form_version_switch_btn => 'Wisselen';
+	@override String get scanner_ml_form_versions_empty => 'Geen verdere modelversies gevonden.';
+	@override String get scanner_ml_form_versions_loading => 'Beschikbare versies laden...';
 }
 
 // Path: cli_api
@@ -5867,6 +5892,31 @@ extension on TranslationsNl {
 			'scanner_route_method_island_scan' => 'Eilandscanner',
 			'scanner_route_more_games' => '+{count} meer',
 			'scanner_route_less_games' => 'Minder',
+			'scanner_ml_form_title' => 'ML-formulierherkenning (optioneel)',
+			'scanner_ml_form_subtitle' => 'Herkent geometrische & fijne vormverschillen (Icognito, Vivillon, Pikachu-mutsen, regionale & Shiny-vormen) lokaal via ONNX.',
+			'scanner_ml_form_not_installed' => '0 MB',
+			'scanner_ml_form_installed' => 'Geïnstalleerd',
+			'scanner_ml_form_download_btn' => 'Model laden',
+			'scanner_ml_form_import_btn' => 'Lokaal pakket (.zip)',
+			'scanner_ml_form_downloading' => 'Modelpakket laden ({percent} %)',
+			'scanner_ml_form_verifying' => 'Controleer SHA-256-controlesommen...',
+			'scanner_ml_form_update_available' => 'Update beschikbaar (v{version})',
+			'scanner_ml_form_update_btn' => 'Bijwerken',
+			'scanner_ml_form_check_updates' => 'Update controleren',
+			'scanner_ml_form_remove_btn' => 'Verwijderen',
+			'scanner_ml_form_priority_label' => 'Cascadeprioriteit',
+			'scanner_ml_form_priority_after_hsv' => 'Volgens HSV (Standaard)',
+			'scanner_ml_form_priority_prefer_ml' => 'ML verkiezen boven HSV',
+			'scanner_ml_form_confidence_label' => 'Vertrouwensdrempel',
+			'scanner_ml_form_web_unsupported' => 'Lokale ML-inferentie is beschikbaar in de desktop- en mobiele apps. Web blijft de 4-staps cascade gebruiken.',
+			'scanner_ml_form_error_prefix' => 'ML-modelfout:',
+			'scanner_ml_form_versions_btn' => 'Versies',
+			'scanner_ml_form_versions_title' => 'ML-modelversies',
+			'scanner_ml_form_version_active' => 'Actief',
+			'scanner_ml_form_version_cached' => 'Lokaal',
+			'scanner_ml_form_version_switch_btn' => 'Wisselen',
+			'scanner_ml_form_versions_empty' => 'Geen verdere modelversies gevonden.',
+			'scanner_ml_form_versions_loading' => 'Beschikbare versies laden...',
 			_ => null,
 		};
 	}

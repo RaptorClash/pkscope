@@ -2911,6 +2911,31 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_method_island_scan => 'Escáner de islas';
 	@override String get scanner_route_more_games => '+{count} más';
 	@override String get scanner_route_less_games => 'Menos';
+	@override String get scanner_ml_form_title => 'Reconocimiento de forma ML (Opcional)';
+	@override String get scanner_ml_form_subtitle => 'Reconoce diferencias geométricas y de forma fina (Icognito, Vivillon, gorros de Pikachu, formas regionales y shiny) localmente mediante ONNX.';
+	@override String get scanner_ml_form_not_installed => '0 MB';
+	@override String get scanner_ml_form_installed => 'Instalado';
+	@override String get scanner_ml_form_download_btn => 'Cargando modelo';
+	@override String get scanner_ml_form_import_btn => 'Paquete local (.zip)';
+	@override String get scanner_ml_form_downloading => 'Cargando paquete de modelo ({percent} %)';
+	@override String get scanner_ml_form_verifying => 'Verificando sumas de comprobación SHA-256...';
+	@override String get scanner_ml_form_update_available => 'Actualización disponible (v{version})';
+	@override String get scanner_ml_form_update_btn => 'Actualizar';
+	@override String get scanner_ml_form_check_updates => 'Comprobar actualización';
+	@override String get scanner_ml_form_remove_btn => 'Desinstalar';
+	@override String get scanner_ml_form_priority_label => 'Prioridad de cascada';
+	@override String get scanner_ml_form_priority_after_hsv => 'Después de HSV (estándar)';
+	@override String get scanner_ml_form_priority_prefer_ml => 'Preferir ML sobre HSV';
+	@override String get scanner_ml_form_confidence_label => 'Umbral de confianza';
+	@override String get scanner_ml_form_web_unsupported => 'La inferencia de ML local está disponible en las aplicaciones de escritorio y móvil. Web sigue utilizando la cascada de 4 niveles.';
+	@override String get scanner_ml_form_error_prefix => 'Error del modelo de ML:';
+	@override String get scanner_ml_form_versions_btn => 'Versiones';
+	@override String get scanner_ml_form_versions_title => 'Versiones del modelo de ML';
+	@override String get scanner_ml_form_version_active => 'Activo';
+	@override String get scanner_ml_form_version_cached => 'Local';
+	@override String get scanner_ml_form_version_switch_btn => 'Cambiar';
+	@override String get scanner_ml_form_versions_empty => 'No se encontraron más versiones del modelo.';
+	@override String get scanner_ml_form_versions_loading => 'Cargando versiones disponibles...';
 }
 
 // Path: cli_api
@@ -5867,6 +5892,31 @@ extension on TranslationsEs {
 			'scanner_route_method_island_scan' => 'Escáner de islas',
 			'scanner_route_more_games' => '+{count} más',
 			'scanner_route_less_games' => 'Menos',
+			'scanner_ml_form_title' => 'Reconocimiento de forma ML (Opcional)',
+			'scanner_ml_form_subtitle' => 'Reconoce diferencias geométricas y de forma fina (Icognito, Vivillon, gorros de Pikachu, formas regionales y shiny) localmente mediante ONNX.',
+			'scanner_ml_form_not_installed' => '0 MB',
+			'scanner_ml_form_installed' => 'Instalado',
+			'scanner_ml_form_download_btn' => 'Cargando modelo',
+			'scanner_ml_form_import_btn' => 'Paquete local (.zip)',
+			'scanner_ml_form_downloading' => 'Cargando paquete de modelo ({percent} %)',
+			'scanner_ml_form_verifying' => 'Verificando sumas de comprobación SHA-256...',
+			'scanner_ml_form_update_available' => 'Actualización disponible (v{version})',
+			'scanner_ml_form_update_btn' => 'Actualizar',
+			'scanner_ml_form_check_updates' => 'Comprobar actualización',
+			'scanner_ml_form_remove_btn' => 'Desinstalar',
+			'scanner_ml_form_priority_label' => 'Prioridad de cascada',
+			'scanner_ml_form_priority_after_hsv' => 'Después de HSV (estándar)',
+			'scanner_ml_form_priority_prefer_ml' => 'Preferir ML sobre HSV',
+			'scanner_ml_form_confidence_label' => 'Umbral de confianza',
+			'scanner_ml_form_web_unsupported' => 'La inferencia de ML local está disponible en las aplicaciones de escritorio y móvil. Web sigue utilizando la cascada de 4 niveles.',
+			'scanner_ml_form_error_prefix' => 'Error del modelo de ML:',
+			'scanner_ml_form_versions_btn' => 'Versiones',
+			'scanner_ml_form_versions_title' => 'Versiones del modelo de ML',
+			'scanner_ml_form_version_active' => 'Activo',
+			'scanner_ml_form_version_cached' => 'Local',
+			'scanner_ml_form_version_switch_btn' => 'Cambiar',
+			'scanner_ml_form_versions_empty' => 'No se encontraron más versiones del modelo.',
+			'scanner_ml_form_versions_loading' => 'Cargando versiones disponibles...',
 			_ => null,
 		};
 	}

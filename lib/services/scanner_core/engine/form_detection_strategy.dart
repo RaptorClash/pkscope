@@ -3,6 +3,7 @@ import '../../../models/user_dex.dart';
 import '../../../utils/dex_logic_helper.dart';
 import '../../desktop_tracker/desktop_capture_driver.dart';
 import '../media/visual_form_color_matcher.dart';
+import '../ml/ml_visual_form_strategy.dart';
 import '../models/scanner_event.dart';
 import '../models/scanner_settings.dart';
 import 'ocr_detection_engine.dart';
@@ -320,6 +321,7 @@ class ScannerFormResolver {
 
   ScannerFormResolver({
     VisualFormColorMatcher? visualMatcher,
+    MlVisualFormStrategy? mlStrategy,
     List<FormDetectionStrategy>? strategies,
   }) : _strategies = List.unmodifiable(
          strategies ??
@@ -331,6 +333,7 @@ class ScannerFormResolver {
                  includeSyntheticGender: false,
                ),
                if (visualMatcher != null) VisualColorFormStrategy(visualMatcher),
+               ?mlStrategy,
                const OcrGenderFormStrategy(
                  includeExplicitForms: false,
                  includeSyntheticGender: true,
@@ -382,19 +385,44 @@ class ScannerFormResolver {
     return null;
   }
 
-  /// Resolves the active form asynchronously, supporting on-demand Stage 4 frame capture.
+  /// Resolves the active form asynchronously, supporting on-demand visual
+  /// frame capture and dynamic HSV ↔ ML priority via
+  /// [ScannerSettings.preferMlOverColor].
   Future<ResolvedFormResult?> resolveAsync(FormDetectionContext context) async {
     if (isSingleFormPokemon(context.pokemon)) {
       return null;
     }
+    final colorIdx = _strategies.indexWhere((s) => s is VisualColorFormStrategy);
+    final mlIdx = _strategies.indexWhere((s) => s is MlVisualFormStrategy);
+    final swapVisualOrder = context.settings.preferMlOverColor &&
+        colorIdx >= 0 &&
+        mlIdx > colorIdx;
+
     for (int i = 0; i < _strategies.length; i++) {
-      final strategy = _strategies[i];
+      final int effectiveIdx;
+      if (swapVisualOrder && i == colorIdx) {
+        effectiveIdx = mlIdx;
+      } else if (swapVisualOrder && i == mlIdx) {
+        effectiveIdx = colorIdx;
+      } else {
+        effectiveIdx = i;
+      }
+
+      final strategy = _strategies[effectiveIdx];
       final result = strategy is VisualColorFormStrategy
           ? await strategy.detectAsync(context)
-          : strategy.detect(context);
+          : (strategy is MlVisualFormStrategy
+                ? await strategy.detectAsync(context)
+                : strategy.detect(context));
       if (result != null) {
-        if (strategy is VisualColorFormStrategy) {
-          return _preferSyntheticGenderIfVisualBase(result, i, context);
+        if (strategy is VisualColorFormStrategy ||
+            strategy is MlVisualFormStrategy) {
+          final afterVisualIdx = swapVisualOrder ? mlIdx : effectiveIdx;
+          return _preferSyntheticGenderIfVisualBase(
+            result,
+            afterVisualIdx,
+            context,
+          );
         }
         return result;
       }
