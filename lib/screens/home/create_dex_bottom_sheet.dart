@@ -655,7 +655,6 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
             ),
             const Divider(height: 1),
             SpecialGamesFilterChipsSection(
-              obtainType: obtainType,
               selectedGames: specialGames,
               availableGameKeys: availKeys.isEmpty ? null : availKeys,
               onGamesChanged: (v) => setState(() => specialGames = v),

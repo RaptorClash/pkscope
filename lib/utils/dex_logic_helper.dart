@@ -641,6 +641,7 @@ class DexLogicHelper {
         case 'hisui':
           return 8.0;
         case 'paldea':
+        case 'lumiose':
           return 9.0;
       }
     }
@@ -707,7 +708,11 @@ class DexLogicHelper {
 
   static Set<String>? _expectedGameTokensForDex(String dexRegion) {
     final r = dexRegion.toLowerCase();
-    if (r == 'national_overall' || r == 'custom_empty' || r == 'event_dex') {
+    if (r == 'national_overall' ||
+        r == 'custom_empty' ||
+        r == 'event_dex' ||
+        r == 'trades_dex' ||
+        r == 'gifts_dex') {
       return null;
     }
     if (r.contains('lgpe') || r.contains('lets_go')) return {'lgpe'};
@@ -751,7 +756,11 @@ class DexLogicHelper {
   /// Returns the canonical generation number (1–9) for a regional dex key, or `null` if global.
   static int? getExactGenerationForRegionalDex(String dexRegion) {
     final r = dexRegion.toLowerCase();
-    if (r == 'national_overall' || r == 'custom_empty' || r == 'event_dex') {
+    if (r == 'national_overall' ||
+        r == 'custom_empty' ||
+        r == 'event_dex' ||
+        r == 'trades_dex' ||
+        r == 'gifts_dex') {
       return null;
     }
     if (r.contains('kanto')) return 1;

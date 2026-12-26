@@ -7,14 +7,12 @@ import '../../i18n/strings.g.dart';
 ///
 /// An empty [selectedGames] list means "All games".
 class SpecialGamesFilterChipsSection extends StatelessWidget {
-  final String obtainType;
   final List<String> selectedGames;
   final ValueChanged<List<String>> onGamesChanged;
   final Set<String>? availableGameKeys;
 
   const SpecialGamesFilterChipsSection({
     super.key,
-    required this.obtainType,
     required this.selectedGames,
     required this.onGamesChanged,
     this.availableGameKeys,

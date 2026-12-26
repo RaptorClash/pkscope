@@ -17,6 +17,7 @@ UserDex _makeDex({
   required String title,
   required String region,
   List<String> shinyIds = const [],
+  List<String> specialGames = const [],
 }) {
   return UserDex(
     id: id,
@@ -29,6 +30,7 @@ UserDex _makeDex({
     includeOther: false,
     isShinyDex: false,
     shinyIds: shinyIds,
+    specialGames: specialGames,
   );
 }
 
@@ -90,5 +92,131 @@ void main() {
       'dex_cr,"\'\r=1+1",kalos,3,0\n'
       'dex_ws,"\'  =1+1",alola,3,0\n',
     );
+  });
+
+  test('createDex forwards specialGames list and defaults to empty list when omitted or non-list', () async {
+    when(
+      () => dexProvider.createDex(
+        any(),
+        any(),
+        any(),
+        any(),
+        any(),
+        any(),
+        any(),
+        any(),
+        any(),
+        includeTrades: any(named: 'includeTrades'),
+        includeGifts: any(named: 'includeGifts'),
+        includeGlitch: any(named: 'includeGlitch'),
+        specialGames: any(named: 'specialGames'),
+      ),
+    ).thenAnswer((inv) {
+      final games = List<String>.from(inv.namedArguments[#specialGames] as List);
+      return _makeDex(
+        id: 'created_1',
+        title: inv.positionalArguments[0] as String,
+        region: inv.positionalArguments[1] as String,
+        specialGames: games,
+      );
+    });
+
+    final created = await backend.createDex({
+      'title': 'Trades',
+      'region': 'trades_dex',
+      'specialGames': ['sv', ' rby ', ''],
+    });
+    expect(created['specialGames'], ['sv', 'rby']);
+    verify(
+      () => dexProvider.createDex(
+        'Trades',
+        'trades_dex',
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        'root',
+        includeTrades: false,
+        includeGifts: false,
+        includeGlitch: false,
+        specialGames: ['sv', 'rby'],
+      ),
+    ).called(1);
+
+    final omitted = await backend.createDex({'title': 'Default', 'region': 'gifts_dex'});
+    expect(omitted['specialGames'], isEmpty);
+
+    final nonList = await backend.createDex({
+      'title': 'Bad',
+      'region': 'gifts_dex',
+      'specialGames': 'sv',
+    });
+    expect(nonList['specialGames'], isEmpty);
+  });
+
+  test('updateDex forwards specialGames when provided and preserves existing when omitted', () async {
+    final existing = _makeDex(
+      id: 'trades_1',
+      title: 'Trades',
+      region: 'trades_dex',
+      specialGames: const ['rby'],
+    );
+    when(() => dexProvider.userDexes).thenReturn([existing]);
+    when(
+      () => dexProvider.updateDex(
+        any(),
+        any(),
+        any(),
+        any(),
+        any(),
+        any(),
+        any(),
+        any(),
+        includeTrades: any(named: 'includeTrades'),
+        includeGifts: any(named: 'includeGifts'),
+        includeGlitch: any(named: 'includeGlitch'),
+        specialGames: any(named: 'specialGames'),
+      ),
+    ).thenAnswer((_) {});
+
+    await backend.updateDex('trades_1', {'title': 'Trades Renamed'});
+    verify(
+      () => dexProvider.updateDex(
+        'trades_1',
+        'Trades Renamed',
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        includeTrades: false,
+        includeGifts: false,
+        includeGlitch: false,
+        specialGames: const ['rby'],
+      ),
+    ).called(1);
+
+    await backend.updateDex('trades_1', {
+      'specialGames': ['za'],
+    });
+    verify(
+      () => dexProvider.updateDex(
+        'trades_1',
+        'Trades',
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        includeTrades: false,
+        includeGifts: false,
+        includeGlitch: false,
+        specialGames: ['za'],
+      ),
+    ).called(1);
   });
 }

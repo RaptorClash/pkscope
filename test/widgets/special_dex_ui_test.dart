@@ -272,7 +272,6 @@ void main() {
           return wrap(
             SingleChildScrollView(
               child: SpecialGamesFilterChipsSection(
-                obtainType: 'trade',
                 selectedGames: selected,
                 onGamesChanged: (next) => setState(() => selected = next),
               ),
@@ -291,7 +290,6 @@ void main() {
       wrap(
         SingleChildScrollView(
           child: SpecialGamesFilterChipsSection(
-            obtainType: 'trade',
             selectedGames: const ['sv'],
             onGamesChanged: (_) {},
           ),

@@ -406,6 +406,23 @@ void main() {
       final (cRenJson, outRenJson, _) = await runCli(['dex', 'rename', dexId, 'Final Dex', '--json']);
       expect(cRenJson, 0);
       expect(jsonDecode(outRenJson)['title'], 'Final Dex');
+
+      // Create trades_dex with --special-games
+      final (cTrades, outTrades, _) = await runCli([
+        'dex',
+        'create',
+        '--name',
+        'SV Trades',
+        '--region',
+        'trades_dex',
+        '--special-games',
+        'sv,rby',
+        '--json',
+      ]);
+      expect(cTrades, 0);
+      final createdTrades = jsonDecode(outTrades) as Map<String, dynamic>;
+      expect(createdTrades['region'], 'trades_dex');
+      expect(createdTrades['specialGames'], ['sv', 'rby']);
     });
 
     test('folder list, create, and delete (recursive & non-recursive)', () async {

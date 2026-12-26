@@ -127,6 +127,14 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     return dexProvider.userDexes.map((d) => d.toJson()).toList();
   }
 
+  static List<String>? _parseStringList(dynamic raw) {
+    if (raw is! List) return null;
+    return raw
+        .map((e) => e.toString().trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+  }
+
   @override
   Future<Map<String, dynamic>> createDex(Map<String, dynamic> body) async {
     await dexProvider.initialized;
@@ -146,6 +154,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
         includeTrades: (body['includeTrades'] as bool?) ?? false,
         includeGifts: (body['includeGifts'] as bool?) ?? false,
         includeGlitch: (body['includeGlitch'] as bool?) ?? false,
+        specialGames: _parseStringList(body['specialGames']) ?? const [],
       );
       return created.toJson();
     });
@@ -172,6 +181,9 @@ class ProviderLocalApiBackend implements LocalApiBackend {
         includeTrades: (body['includeTrades'] as bool?) ?? existing.includeTrades,
         includeGifts: (body['includeGifts'] as bool?) ?? existing.includeGifts,
         includeGlitch: (body['includeGlitch'] as bool?) ?? existing.includeGlitch,
+        specialGames: body.containsKey('specialGames')
+            ? (_parseStringList(body['specialGames']) ?? const [])
+            : existing.specialGames,
       );
       final updated = dexProvider.userDexes.where((d) => d.id == dexId).firstOrNull;
       return updated?.toJson();

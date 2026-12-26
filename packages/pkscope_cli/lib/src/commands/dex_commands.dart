@@ -172,6 +172,7 @@ class _DexCreateCommand extends BaseCliCommand {
       ..addOption('event-regions', help: 'Comma-separated event regions (e.g. EU,GLOBAL).')
       ..addOption('event-categories', help: 'Comma-separated event categories (e.g. MAIN_GEN9,HOME).')
       ..addOption('event-types', help: 'Comma-separated event types (e.g. WIFI,SERIAL_CODE).')
+      ..addOption('special-games', help: 'Comma-separated canonical game keys for trades_dex/gifts_dex (e.g. rby,sv,za).')
       ..addFlag('json', negatable: false, help: 'Output as JSON.');
   }
 
@@ -197,6 +198,7 @@ class _DexCreateCommand extends BaseCliCommand {
       eventRegions: splitCsv(argResults!['event-regions']?.toString()),
       eventCategories: splitCsv(argResults!['event-categories']?.toString()),
       eventTypes: splitCsv(argResults!['event-types']?.toString()),
+      specialGames: splitCsv(argResults!['special-games']?.toString()),
     );
     if (ctx.isJson() || (argResults?['json'] == true)) {
       ctx.writeJson(created);

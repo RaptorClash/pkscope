@@ -123,7 +123,6 @@ class _EditDexDialogState extends State<EditDexDialog> {
                     obtainType,
                   );
                   return SpecialGamesFilterChipsSection(
-                    obtainType: obtainType,
                     selectedGames: specialGames,
                     availableGameKeys: availKeys.isEmpty ? null : availKeys,
                     onGamesChanged: (v) => setState(() => specialGames = v),

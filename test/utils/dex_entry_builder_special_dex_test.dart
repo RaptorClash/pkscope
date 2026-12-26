@@ -286,5 +286,29 @@ void main() {
       final kalosBoxes = boxes.where((b) => b.regionKey == 'kalos').toList();
       expect(kalosBoxes.expand((b) => b.entries).any((e) => e.pokemon.id == 208 && e.uniqueId.contains('_trade_kalos_')), isTrue);
     });
+
+    test('getOriginGeneration maps lumiose and paldea special entries to gen 9.0', () {
+      expect(
+        DexLogicHelper.getOriginGeneration('700_special_8_trade_lumiose_normal'),
+        9.0,
+      );
+      expect(
+        DexLogicHelper.getOriginGeneration('915_special_9_trade_paldea_normal'),
+        9.0,
+      );
+      expect(
+        DexLogicHelper.getOriginGeneration('999_special_1_trade_unknown_normal'),
+        isNull,
+      );
+      expect(
+        DexLogicHelper.getOriginGeneration('25_normal'),
+        isNull,
+      );
+    });
+
+    test('getExactGenerationForRegionalDex returns null for trades_dex and gifts_dex', () {
+      expect(DexLogicHelper.getExactGenerationForRegionalDex('trades_dex'), isNull);
+      expect(DexLogicHelper.getExactGenerationForRegionalDex('gifts_dex'), isNull);
+    });
   });
 }
