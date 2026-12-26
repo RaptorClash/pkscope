@@ -1380,6 +1380,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     _folders.clear();
     _userDexes.clear();
     structure.clear();
+    eventInstances = [];
 
     for (final folder in bundle.folders) {
       _folders.add(folder);
@@ -1628,6 +1629,17 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       specialObtainables = await db.getSpecialObtainables();
     } catch (_) {
       specialObtainables = [];
+    }
+    try {
+      eventDistributions = await db.getAllEventDistributions();
+      ShinyLockService.registerEvents(eventDistributions);
+    } catch (_) {
+      eventDistributions = [];
+    }
+    try {
+      eventInstances = await db.getAllEventInstances();
+    } catch (_) {
+      eventInstances = [];
     }
     try {
       totalMovesCount = (await db.getAllMoves()).length;

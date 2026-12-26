@@ -92,8 +92,13 @@ class DexEntryBuilder {
       return [];
     }
 
+    final Map<int, Pokemon>? pokemonById =
+        (isEventDex || (liveDex.includeEvents && eventDistributions.isNotEmpty))
+            ? {for (final poke in pokemonList) poke.id: poke}
+            : null;
+
     DexDisplayEntry? buildEventEntry(EventDistribution ev) {
-      final p = pokemonList.where((poke) => poke.id == ev.pokemonId).firstOrNull;
+      final p = pokemonById?[ev.pokemonId];
       if (p == null) return null;
       final matchedForm = p.forms
               .where((f) => f.name.toLowerCase() == ev.form.toLowerCase())

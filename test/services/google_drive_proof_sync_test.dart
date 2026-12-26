@@ -79,4 +79,47 @@ void main() {
     expect(okGood, isTrue);
     expect(storage.resolveLocalFile(ref.relativePath).existsSync(), isTrue);
   });
+
+  test('isValidSha256Hex validates 64-char hex and rejects Drive query injection', () {
+    final valid = 'a' * 64;
+    expect(GoogleDriveSyncService.isValidSha256Hex(valid), isTrue);
+    expect(GoogleDriveSyncService.isValidSha256Hex(valid.toUpperCase()), isTrue);
+    expect(GoogleDriveSyncService.isValidSha256Hex(''), isFalse);
+    expect(GoogleDriveSyncService.isValidSha256Hex('a' * 63), isFalse);
+    expect(GoogleDriveSyncService.isValidSha256Hex('g' * 64), isFalse);
+    expect(
+      GoogleDriveSyncService.isValidSha256Hex("abc' or name contains 'x"),
+      isFalse,
+    );
+  });
+
+  test('collectPaginatedRemoteProofHashes iterates across multiple pages', () async {
+    final hash1 = '1' * 64;
+    final hash2 = '2' * 64;
+    final hash3 = 'A' * 64;
+    final visitedTokens = <String?>[];
+
+    final result = await GoogleDriveSyncService.collectPaginatedRemoteProofHashes(
+      prefix: 'proof_',
+      fetchPage: (pageToken) async {
+        visitedTokens.add(pageToken);
+        if (pageToken == null) {
+          return (
+            fileNames: ['proof_${hash1}_a.jpg', 'ignore_me.json'],
+            nextPageToken: 'page2',
+          );
+        }
+        if (pageToken == 'page2') {
+          return (
+            fileNames: ['proof_${hash2}_b.mp4', 'proof_${hash3}_c.png'],
+            nextPageToken: null,
+          );
+        }
+        return (fileNames: <String>[], nextPageToken: null);
+      },
+    );
+
+    expect(visitedTokens, [null, 'page2']);
+    expect(result, {hash1, hash2, hash3.toLowerCase()});
+  });
 }

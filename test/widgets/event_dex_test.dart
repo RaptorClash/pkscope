@@ -3,9 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pkscope/i18n/strings.g.dart';
 import 'package:pkscope/models/pokemon.dart';
 import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/services/proof_media_storage_service.dart';
 import 'package:pkscope/widgets/event_dex/event_detail_sheet.dart';
 import 'package:pkscope/widgets/event_dex/event_dex_view.dart';
-import 'package:pkscope_core/models.dart' show EventDistribution;
+import 'package:pkscope/widgets/event_dex/event_instances_sheet.dart';
+import 'package:pkscope_core/models.dart'
+    show EventDistribution, EventInstance, EventProofMediaRef;
 import 'package:qr_flutter/qr_flutter.dart';
 
 void main() {
@@ -320,5 +323,57 @@ void main() {
 
     expect(toggled, ['GER']);
     expect(tester.widget<FilterChip>(gerChip).selected, isTrue);
+  });
+
+  testWidgets('EventInstancesSheet saves a copy cleanly and hides local IO controls in web mode', (tester) async {
+    await LocaleSettings.setLocale(AppLocale.en);
+    final saved = <EventInstance>[];
+    final storage = ProofMediaStorageService(databaseDirectory: '/unused_web_dir');
+    const mediaRef = EventProofMediaRef(
+      id: 'm1',
+      fileName: 'wc.jpg',
+      mimeType: 'image/jpeg',
+      sha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      sizeBytes: 123,
+      relativePath: 'proofs/inst_web/wc.jpg',
+    );
+    const existing = EventInstance(
+      id: 'inst_web',
+      dexId: 'd1',
+      eventId: 'g6_20th_mew',
+      language: 'ENG',
+      redeemDate: '2026-01-01',
+      mediaRefs: [mediaRef],
+    );
+
+    await tester.pumpWidget(wrap(EventInstancesSheet(
+      dexId: 'd1',
+      event: expiredMew,
+      initialInstances: const [existing],
+      storageService: storage,
+      isWebOverride: true,
+      onSaveInstance: (inst) async => saved.add(inst),
+      onDeleteInstance: (_) async {},
+    )));
+    await tester.pumpAndSettle();
+
+    // Web mode hides local attach button and does not fail on local file lookup
+    expect(find.text(t.event_instances_attach_media), findsNothing);
+    expect(find.text(t.event_instances_cloud_only), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Open Add Copy dialog, enter a note, save, and verify clean disposal
+    await tester.tap(find.text(t.event_instances_add));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.textContaining(t.language), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, t.event_instances_notes), 'Test note');
+    await tester.tap(find.text(t.save));
+    await tester.pumpAndSettle();
+
+    expect(saved.length, 1);
+    expect(saved.first.notes, 'Test note');
+    expect(tester.takeException(), isNull);
   });
 }

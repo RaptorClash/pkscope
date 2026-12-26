@@ -904,7 +904,7 @@ class DexStorageService {
       final rawName = file.name.replaceAll('\\', '/');
       if (rawName.contains('..') ||
           rawName.startsWith('/') ||
-          RegExp(r'^[A-Za-z]:').hasMatch(rawName)) {
+          rawName.contains(':')) {
         throw FormatException('Unsafe ZIP entry path rejected (Zip-Slip): $rawName');
       }
       if (!file.isFile) continue;
@@ -948,6 +948,11 @@ class DexStorageService {
         }
       }
       final dest = File(p.joinAll([targetDatabaseDirectory, ...entry.key.split('/')]));
+      final rootAbs = p.normalize(p.absolute(targetDatabaseDirectory));
+      final destAbs = p.normalize(p.absolute(dest.path));
+      if (!p.isWithin(rootAbs, destAbs)) {
+        throw FormatException('ZIP proof entry escapes target directory: ${entry.key}');
+      }
       if (!dest.parent.existsSync()) {
         await dest.parent.create(recursive: true);
       }

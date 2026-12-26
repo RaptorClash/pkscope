@@ -72,5 +72,25 @@ void main() {
       () => service.resolveLocalFile('../../etc/passwd'),
       throwsA(isA<ArgumentError>()),
     );
+
+    expect(
+      () => service.resolveLocalFile('proofs/C:/evil.txt'),
+      throwsA(isA<ArgumentError>()),
+    );
+
+    expect(
+      () => service.resolveLocalFile('proofs/inst/D:evil.jpg'),
+      throwsA(isA<ArgumentError>()),
+    );
+
+    await expectLater(
+      () => service.resolveLocalFileAsync('proofs/C:/evil.txt'),
+      throwsA(isA<ArgumentError>()),
+    );
+
+    await expectLater(
+      () => service.resolveLocalFileAsync('proofs/inst/D:evil.jpg'),
+      throwsA(isA<ArgumentError>()),
+    );
   });
 }

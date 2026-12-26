@@ -8,7 +8,8 @@ import 'package:pkscope/screens/home/edit_dex_dialog.dart';
 import 'package:pkscope/screens/settings/widgets/misc_settings_cards.dart';
 import 'package:pkscope/services/database_service.dart';
 import 'package:pkscope/services/dex_storage_service.dart';
-import 'package:pkscope_core/models.dart' show EventInstance;
+import 'package:pkscope/services/shiny_lock_service.dart';
+import 'package:pkscope_core/models.dart' show EventDistribution, EventInstance;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,9 +27,16 @@ class _FakeDexProvider extends ChangeNotifier implements DexProvider {
 class _FakeEventRestoreDb extends Fake implements DatabaseService {
   final List<EventInstance> savedInstances = [];
   final List<UserDex> savedDexes = [];
+  List<EventDistribution> eventDistributions = const [];
 
   @override
   Future<List<UserDex>> getAllUserDexes() async => List.of(savedDexes);
+
+  @override
+  Future<List<EventDistribution>> getAllEventDistributions({
+    bool forceRefresh = false,
+  }) async =>
+      List.of(eventDistributions);
 
   @override
   Future<List<DexFolder>> getAllFolders() async => const [];
@@ -255,5 +263,91 @@ void main() {
     expect(find.text('MAIN_GEN9'), findsNothing);
     expect(find.text('LOCAL_IN_LIFE'), findsNothing);
     expect(find.text(t.event_type_local_in_life), findsOneWidget);
+  });
+
+  test('reloadFromDatabase reloads eventInstances and eventDistributions and registers shiny locks', () async {
+    final fakeDb = _FakeEventRestoreDb();
+    final provider = DexProvider(databaseService: fakeDb);
+
+    // Simulate cloud sync inserting rows directly into SQLite after initial load.
+    const syncedInstance = EventInstance(
+      id: 'inst_cloud_1',
+      dexId: 'dex_cloud',
+      eventId: 'ev_cloud_locked',
+      language: 'JPN',
+      notes: 'Synced from another device',
+    );
+    const syncedDistribution = EventDistribution(
+      eventId: 'ev_cloud_locked',
+      pokemonId: 151,
+      generation: 9,
+      category: 'MAIN_GEN9',
+      shinyType: 'shiny_locked',
+      titleEn: 'Cloud Locked Mew',
+    );
+    fakeDb.savedInstances.add(syncedInstance);
+    fakeDb.eventDistributions = [syncedDistribution];
+
+    await provider.reloadFromDatabase();
+
+    expect(provider.eventInstances.map((i) => i.id), ['inst_cloud_1']);
+    expect(provider.eventDistributions.map((e) => e.eventId), ['ev_cloud_locked']);
+    expect(ShinyLockService.getEventShinyType('ev_cloud_locked'), 'shiny_locked');
+  });
+
+  test('restoreFromJsonData clears pre-existing event_instances for both full and legacy backups', () async {
+    final fakeDb = _FakeEventRestoreDb();
+    final provider = DexProvider(databaseService: fakeDb);
+    final dex = UserDex(
+      id: 'dex_legacy_ev',
+      title: 'Legacy Dex',
+      region: 'event_dex',
+      includeGenders: false,
+      includeRegional: false,
+      includeMega: false,
+      includeGMax: false,
+      includeOther: false,
+      isShinyDex: false,
+    );
+
+    const staleInstance = EventInstance(
+      id: 'inst_stale',
+      dexId: 'dex_legacy_ev',
+      eventId: 'ev_old',
+      language: 'GER',
+    );
+    fakeDb.savedInstances.add(staleInstance);
+    provider.eventInstances = [staleInstance];
+
+    // Legacy backup payload without event_instances key
+    await provider.restoreFromJsonData({
+      'dexes': [dex.toJson()],
+      'folders': const [],
+      'structure': {'root': [dex.id]},
+      'shiny_hunts': const [],
+    });
+
+    expect(fakeDb.savedInstances, isEmpty);
+    expect(provider.eventInstances, isEmpty);
+
+    // Now seed stale again and restore with a replacement instance
+    fakeDb.savedInstances.add(staleInstance);
+    provider.eventInstances = [staleInstance];
+    const replacement = EventInstance(
+      id: 'inst_new',
+      dexId: 'dex_legacy_ev',
+      eventId: 'ev_new',
+      language: 'ENG',
+    );
+    await provider.restoreFromJsonData({
+      'dexes': [dex.toJson()],
+      'folders': const [],
+      'structure': {'root': [dex.id]},
+      'shiny_hunts': const [],
+      'event_instances': [replacement.toMap()],
+    });
+
+    expect(fakeDb.savedInstances.map((i) => i.id).toList(), ['inst_new']);
+    expect(provider.eventInstances.map((i) => i.id).toList(), ['inst_new']);
   });
 }

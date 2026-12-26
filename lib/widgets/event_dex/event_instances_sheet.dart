@@ -1,8 +1,9 @@
-import 'dart:io';
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:pkscope_core/models.dart'
     show EventDistribution, EventInstance, EventProofMediaRef;
+import 'package:universal_io/io.dart';
 import 'package:uuid/uuid.dart';
 import '../../i18n/strings.g.dart';
 import '../../services/proof_media_storage_service.dart';
@@ -16,6 +17,7 @@ class EventInstancesSheet extends StatefulWidget {
   final Future<void> Function(EventInstance instance) onSaveInstance;
   final Future<void> Function(String instanceId) onDeleteInstance;
   final Future<bool> Function(EventProofMediaRef ref)? onDownloadRemoteProof;
+  final bool isWebOverride;
 
   const EventInstancesSheet({
     super.key,
@@ -26,6 +28,7 @@ class EventInstancesSheet extends StatefulWidget {
     required this.onSaveInstance,
     required this.onDeleteInstance,
     this.onDownloadRemoteProof,
+    this.isWebOverride = false,
   });
 
   @override
@@ -35,6 +38,8 @@ class EventInstancesSheet extends StatefulWidget {
 class _EventInstancesSheetState extends State<EventInstancesSheet> {
   late List<EventInstance> _instances;
 
+  bool get _isWeb => kIsWeb || widget.isWebOverride;
+
   @override
   void initState() {
     super.initState();
@@ -42,99 +47,15 @@ class _EventInstancesSheetState extends State<EventInstancesSheet> {
   }
 
   Future<void> _addOrEditInstance([EventInstance? existing]) async {
-    final langCtrl = TextEditingController(text: existing?.language ?? 'GER');
-    final dateCtrl = TextEditingController(
-      text: existing?.redeemDate ?? DateTime.now().toIso8601String().split('T').first,
-    );
-    final natureCtrl = TextEditingController(text: existing?.nature ?? '');
-    final notesCtrl = TextEditingController(text: existing?.notes ?? '');
-    final selectedTags = Set<String>.from(existing?.proofTypes ?? const []);
-
+    final defaultLang = LocaleSettings.currentLocale == AppLocale.de ? 'GER' : 'ENG';
     final saved = await showDialog<EventInstance>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text(t.event_instances_add),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: langCtrl,
-                  decoration: const InputDecoration(labelText: 'Language (GER/ENG/JPN/...)'),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: dateCtrl,
-                  decoration: const InputDecoration(labelText: 'Redeem Date (YYYY-MM-DD)'),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: natureCtrl,
-                  decoration: InputDecoration(labelText: t.event_detail_nature),
-                ),
-                const SizedBox(height: 8),
-                Text(t.event_instances_proof_tags),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: EventInstance.allProofTypes
-                      .map(
-                        (tag) => FilterChip(
-                          label: Text(_tagLabel(tag)),
-                          selected: selectedTags.contains(tag),
-                          onSelected: (v) => setDialogState(() {
-                            if (v) {
-                              selectedTags.add(tag);
-                            } else {
-                              selectedTags.remove(tag);
-                            }
-                          }),
-                        ),
-                      )
-                      .toList(),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: notesCtrl,
-                  maxLines: 3,
-                  decoration: InputDecoration(labelText: t.event_instances_notes),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(t.cancel),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final now = DateTime.now().toUtc().millisecondsSinceEpoch;
-                Navigator.pop(
-                  ctx,
-                  EventInstance(
-                    id: existing?.id ?? const Uuid().v4(),
-                    dexId: widget.dexId,
-                    eventId: widget.event.eventId,
-                    language: langCtrl.text.trim(),
-                    redeemDate: dateCtrl.text.trim(),
-                    nature: natureCtrl.text.trim(),
-                    ivs: existing?.ivs ?? const {},
-                    proofTypes: selectedTags.toList(),
-                    notes: notesCtrl.text.trim(),
-                    mediaRefs: existing?.mediaRefs ?? const [],
-                    createdAt: existing?.createdAt ?? now,
-                    updatedAt: now,
-                  ),
-                );
-              },
-              child: Text(t.save),
-            ),
-          ],
-        ),
+      builder: (_) => _EventInstanceEditorDialog(
+        dexId: widget.dexId,
+        eventId: widget.event.eventId,
+        existing: existing,
+        defaultLanguage: defaultLang,
+        tagLabel: _tagLabel,
       ),
     );
 
@@ -154,6 +75,7 @@ class _EventInstancesSheetState extends State<EventInstancesSheet> {
   }
 
   Future<void> _attachMedia(EventInstance instance) async {
+    if (_isWeb) return;
     final file = await openFile();
     if (file == null) return;
     final ref = await widget.storageService.saveProofFile(
@@ -174,7 +96,9 @@ class _EventInstancesSheetState extends State<EventInstancesSheet> {
   }
 
   Future<void> _deleteInstance(EventInstance instance) async {
-    await widget.storageService.deleteInstanceMedia(instance.id);
+    if (!_isWeb) {
+      await widget.storageService.deleteInstanceMedia(instance.id);
+    }
     await widget.onDeleteInstance(instance.id);
     if (mounted) {
       setState(() {
@@ -284,12 +208,14 @@ class _EventInstancesSheetState extends State<EventInstancesSheet> {
                                     .toList(),
                               ),
                             ],
-                            const SizedBox(height: 6),
-                            TextButton.icon(
-                              onPressed: () => _attachMedia(inst),
-                              icon: const Icon(Icons.attach_file, size: 18),
-                              label: Text(t.event_instances_attach_media),
-                            ),
+                            if (!_isWeb) ...[
+                              const SizedBox(height: 6),
+                              TextButton.icon(
+                                onPressed: () => _attachMedia(inst),
+                                icon: const Icon(Icons.attach_file, size: 18),
+                                label: Text(t.event_instances_attach_media),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -304,6 +230,12 @@ class _EventInstancesSheetState extends State<EventInstancesSheet> {
   }
 
   Widget _buildMediaTile(EventProofMediaRef ref) {
+    if (_isWeb) {
+      return Chip(
+        avatar: const Icon(Icons.cloud_outlined, size: 16),
+        label: Text(t.event_instances_cloud_only),
+      );
+    }
     return FutureBuilder<File>(
       future: widget.storageService.resolveLocalFileAsync(ref.relativePath),
       builder: (context, snap) {
@@ -333,6 +265,151 @@ class _EventInstancesSheetState extends State<EventInstancesSheet> {
           onPressed: () => widget.storageService.openWithSystemPlayer(ref.relativePath),
         );
       },
+    );
+  }
+}
+
+class _EventInstanceEditorDialog extends StatefulWidget {
+  final String dexId;
+  final String eventId;
+  final EventInstance? existing;
+  final String defaultLanguage;
+  final String Function(String tag) tagLabel;
+
+  const _EventInstanceEditorDialog({
+    required this.dexId,
+    required this.eventId,
+    required this.existing,
+    required this.defaultLanguage,
+    required this.tagLabel,
+  });
+
+  @override
+  State<_EventInstanceEditorDialog> createState() =>
+      _EventInstanceEditorDialogState();
+}
+
+class _EventInstanceEditorDialogState
+    extends State<_EventInstanceEditorDialog> {
+  late final TextEditingController _langCtrl;
+  late final TextEditingController _dateCtrl;
+  late final TextEditingController _natureCtrl;
+  late final TextEditingController _notesCtrl;
+  late final Set<String> _selectedTags;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existing;
+    _langCtrl = TextEditingController(
+      text: existing?.language ?? widget.defaultLanguage,
+    );
+    _dateCtrl = TextEditingController(
+      text: existing?.redeemDate ??
+          DateTime.now().toIso8601String().split('T').first,
+    );
+    _natureCtrl = TextEditingController(text: existing?.nature ?? '');
+    _notesCtrl = TextEditingController(text: existing?.notes ?? '');
+    _selectedTags = Set<String>.from(existing?.proofTypes ?? const []);
+  }
+
+  @override
+  void dispose() {
+    _langCtrl.dispose();
+    _dateCtrl.dispose();
+    _natureCtrl.dispose();
+    _notesCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final existing = widget.existing;
+    return AlertDialog(
+      title: Text(t.event_instances_add),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _langCtrl,
+              decoration: InputDecoration(
+                labelText: '${t.language} (GER/ENG/JPN/...)',
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _dateCtrl,
+              decoration: const InputDecoration(
+                labelText: 'YYYY-MM-DD',
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _natureCtrl,
+              decoration: InputDecoration(labelText: t.event_detail_nature),
+            ),
+            const SizedBox(height: 8),
+            Text(t.event_instances_proof_tags),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: EventInstance.allProofTypes
+                  .map(
+                    (tag) => FilterChip(
+                      label: Text(widget.tagLabel(tag)),
+                      selected: _selectedTags.contains(tag),
+                      onSelected: (v) => setState(() {
+                        if (v) {
+                          _selectedTags.add(tag);
+                        } else {
+                          _selectedTags.remove(tag);
+                        }
+                      }),
+                    ),
+                  )
+                  .toList(),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _notesCtrl,
+              maxLines: 3,
+              decoration: InputDecoration(labelText: t.event_instances_notes),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(t.cancel),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+            Navigator.pop(
+              context,
+              EventInstance(
+                id: existing?.id ?? const Uuid().v4(),
+                dexId: widget.dexId,
+                eventId: widget.eventId,
+                language: _langCtrl.text.trim(),
+                redeemDate: _dateCtrl.text.trim(),
+                nature: _natureCtrl.text.trim(),
+                ivs: existing?.ivs ?? const {},
+                proofTypes: _selectedTags.toList(),
+                notes: _notesCtrl.text.trim(),
+                mediaRefs: existing?.mediaRefs ?? const [],
+                createdAt: existing?.createdAt ?? now,
+                updatedAt: now,
+              ),
+            );
+          },
+          child: Text(t.save),
+        ),
+      ],
     );
   }
 }

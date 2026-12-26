@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:universal_io/io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path/path.dart' as p;
@@ -126,33 +126,37 @@ class ProofMediaStorageService {
     );
   }
 
-  /// Resolves a stored [relativePath] safely inside the database directory.
-  File resolveLocalFile(String relativePath) {
+  File _resolveWithinDbDir(String dbDir, String relativePath) {
     final normalized = relativePath.trim().replaceAll('\\', '/');
     if (normalized.isEmpty ||
         normalized.startsWith('/') ||
         normalized.contains('..') ||
+        normalized.contains(':') ||
         !normalized.startsWith('proofs/')) {
       throw ArgumentError('Unsafe proof relativePath: "$relativePath"');
     }
+    final resolved = p.joinAll([dbDir, ...normalized.split('/')]);
+    final rootAbs = p.normalize(p.absolute(dbDir));
+    final resolvedAbs = p.normalize(p.absolute(resolved));
+    if (!p.isWithin(rootAbs, resolvedAbs)) {
+      throw ArgumentError('Proof path escapes database directory: "$relativePath"');
+    }
+    return File(resolved);
+  }
+
+  /// Resolves a stored [relativePath] safely inside the database directory.
+  File resolveLocalFile(String relativePath) {
     final dbDir = _databaseDirectoryOverride;
     if (dbDir == null || dbDir.isEmpty) {
       throw StateError('Use resolveLocalFileAsync when databaseDirectory is not injected.');
     }
-    return File(p.joinAll([dbDir, ...normalized.split('/')]));
+    return _resolveWithinDbDir(dbDir, relativePath);
   }
 
   /// Async resolver safe when using default [DatabasePathHelper] resolution.
   Future<File> resolveLocalFileAsync(String relativePath) async {
-    final normalized = relativePath.trim().replaceAll('\\', '/');
-    if (normalized.isEmpty ||
-        normalized.startsWith('/') ||
-        normalized.contains('..') ||
-        !normalized.startsWith('proofs/')) {
-      throw ArgumentError('Unsafe proof relativePath: "$relativePath"');
-    }
     final dbDir = await resolveDatabaseDirectory();
-    return File(p.joinAll([dbDir, ...normalized.split('/')]));
+    return _resolveWithinDbDir(dbDir, relativePath);
   }
 
   /// Deletes a single stored media file if present.

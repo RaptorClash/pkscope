@@ -367,6 +367,10 @@ class UserDexDao {
       await txn.delete('shiny_hunts');
       await txn.delete('folders');
       await txn.delete('user_dexes');
+      final evInfo = await txn.rawQuery("PRAGMA table_info('event_instances')");
+      if (evInfo.isNotEmpty) {
+        await txn.delete('event_instances');
+      }
     });
   }
 }

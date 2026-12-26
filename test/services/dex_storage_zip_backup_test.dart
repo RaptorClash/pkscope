@@ -76,4 +76,20 @@ void main() {
       throwsA(isA<FormatException>()),
     );
   });
+
+  test('rejects embedded Windows drive letter entries cleanly during import', () async {
+    final archive = Archive();
+    final jsonBytes = utf8.encode(jsonEncode({'dexes': [], 'event_instances': []}));
+    archive.addFile(ArchiveFile('backup.json', jsonBytes.length, jsonBytes));
+    archive.addFile(ArchiveFile('proofs/C:/evil.txt', 4, utf8.encode('hack')));
+    final zipBytes = ZipEncoder().encode(archive);
+
+    expect(
+      () => DexStorageService.importFullBackupZipBytes(
+        zipBytes: zipBytes,
+        targetDatabaseDirectory: dstDir.path,
+      ),
+      throwsA(isA<FormatException>()),
+    );
+  });
 }

@@ -907,6 +907,44 @@ class GoogleDriveSyncService {
   static String get proofFilePrefix =>
       AppEnvironment.isDevBuild ? 'dev_proof_' : 'proof_';
 
+  static final RegExp _sha256HexPattern = RegExp(r'^[0-9a-fA-F]{64}$');
+
+  /// Validates that [value] is a strict 64-character hexadecimal SHA-256 digest
+  /// (preventing Google Drive query injection).
+  static bool isValidSha256Hex(String value) =>
+      _sha256HexPattern.hasMatch(value.trim());
+
+  /// Paginates through Drive proof filenames and collects lowercased 64-char SHA-256 hashes.
+  static Future<Set<String>> collectPaginatedRemoteProofHashes({
+    required String prefix,
+    required Future<({List<String> fileNames, String? nextPageToken})> Function(
+      String? pageToken,
+    )
+    fetchPage,
+    int maxPages = 500,
+  }) async {
+    final hashes = <String>{};
+    String? pageToken;
+    for (int page = 0; page < maxPages; page++) {
+      final result = await fetchPage(pageToken);
+      for (final name in result.fileNames) {
+        if (!name.startsWith(prefix)) continue;
+        final stripped = name.substring(prefix.length);
+        final idx = stripped.indexOf('_');
+        if (idx >= 64) {
+          final candidate = stripped.substring(0, idx).trim();
+          if (isValidSha256Hex(candidate)) {
+            hashes.add(candidate.toLowerCase());
+          }
+        }
+      }
+      final next = result.nextPageToken;
+      if (next == null || next.isEmpty) break;
+      pageToken = next;
+    }
+    return hashes;
+  }
+
   /// Performs hash-delta upload of local proof media via injectable adapters.
   ///
   /// - Skips files whose SHA-256 already exists on Google Drive.
@@ -947,7 +985,7 @@ class GoogleDriveSyncService {
         continue;
       }
       await uploadFile(ref, file);
-      remoteHashes.add(ref.sha256);
+      remoteHashes.add(ref.sha256.toLowerCase());
       uploaded++;
     }
 
@@ -994,23 +1032,26 @@ class GoogleDriveSyncService {
       wifiOnlyVideos: wifiOnlyVideos,
       connectivityCheck: () => Connectivity().checkConnectivity(),
       listRemoteHashes: () async {
-        final list = await _driveApi!.files.list(
-          spaces: 'appDataFolder',
-          q: "name contains '$proofFilePrefix'",
-          $fields: 'files(id, name)',
+        final prefix = proofFilePrefix;
+        return collectPaginatedRemoteProofHashes(
+          prefix: prefix,
+          fetchPage: (pageToken) async {
+            final list = await _driveApi!.files.list(
+              spaces: 'appDataFolder',
+              q: "name contains '$prefix'",
+              pageSize: 1000,
+              pageToken: pageToken,
+              $fields: 'nextPageToken, files(id, name)',
+            );
+            return (
+              fileNames: (list.files ?? const <drive.File>[])
+                  .map((f) => f.name ?? '')
+                  .where((n) => n.isNotEmpty)
+                  .toList(growable: false),
+              nextPageToken: list.nextPageToken,
+            );
+          },
         );
-        final hashes = <String>{};
-        for (final f in list.files ?? const <drive.File>[]) {
-          final name = f.name ?? '';
-          final stripped = name.startsWith(proofFilePrefix)
-              ? name.substring(proofFilePrefix.length)
-              : name;
-          final idx = stripped.indexOf('_');
-          if (idx >= 64) {
-            hashes.add(stripped.substring(0, idx).toLowerCase());
-          }
-        }
-        return hashes;
       },
       uploadFile: (ref, localFile) async {
         final remoteName = '$proofFilePrefix${ref.sha256}_${ref.fileName}';
@@ -1033,9 +1074,11 @@ class GoogleDriveSyncService {
       mediaRef: mediaRef,
       storageService: storageService,
       downloadBytes: (hash) async {
+        if (!isValidSha256Hex(hash)) return null;
+        final safeHash = hash.trim().toLowerCase();
         final list = await _driveApi!.files.list(
           spaces: 'appDataFolder',
-          q: "name contains '$proofFilePrefix$hash'",
+          q: "name contains '$proofFilePrefix$safeHash'",
           $fields: 'files(id, name)',
         );
         final match = list.files?.firstOrNull;
