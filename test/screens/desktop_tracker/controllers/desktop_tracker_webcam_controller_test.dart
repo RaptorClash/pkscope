@@ -62,7 +62,6 @@ void main() {
         scanRegion: ScanRegionPreset.fullWindow,
       );
 
-      var pumpPaused = false;
       final pump = CameraFramePump(
         forcePollingFallback: true,
         startImageStream: () async {},
@@ -86,7 +85,6 @@ void main() {
       expect(() => pausedNotifier.value = true, returnsNormally);
       expect(() => pausedNotifier.value = false, returnsNormally);
       expect(notifyCount, countAfterDispose);
-      expect(pumpPaused, isFalse);
 
       // Calling dispose again is safe
       expect(() => controller.dispose(), returnsNormally);
