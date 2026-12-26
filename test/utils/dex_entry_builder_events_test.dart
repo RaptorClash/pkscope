@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pkscope/models/pokemon.dart';
 import 'package:pkscope/models/user_dex.dart';
-import 'package:pkscope/utils/dex_entry_builder.dart';
+import 'package:pkscope/services/shiny_lock_service.dart';
+import 'package:pkscope/utils/dex_logic_helper.dart';
 import 'package:pkscope_core/models.dart' show EventDistribution;
 
 void main() {
@@ -204,5 +205,195 @@ void main() {
       entries.where((e) => e.uniqueId.startsWith('event_')).map((e) => e.uniqueId).toList(),
       ['event_g6_helen_volcanion'],
     );
+  });
+
+  test('edition-specific matching separates HGSS, XY, ORAS and includes all in National', () {
+    const hgssEvent = EventDistribution(
+      eventId: 'g4_hgss_mew',
+      pokemonId: 151,
+      generation: 4,
+      gameVersions: 'HG/SS',
+      category: 'MAIN_GEN4',
+      regionCode: 'GLOBAL',
+      distributionType: 'WIFI',
+      titleEn: 'FAL2010 Mew',
+    );
+    const ptEvent = EventDistribution(
+      eventId: 'g4_pt_darkrai',
+      pokemonId: 151,
+      generation: 4,
+      gameVersions: 'Pt',
+      category: 'MAIN_GEN4',
+      regionCode: 'GLOBAL',
+      distributionType: 'WIFI',
+      titleEn: 'Platinum Member Card',
+    );
+    const xyEvent = EventDistribution(
+      eventId: 'g6_xy_diancie',
+      pokemonId: 721,
+      generation: 6,
+      gameVersions: 'X/Y',
+      category: 'MAIN_GEN6',
+      regionCode: 'EU',
+      distributionType: 'SERIAL_CODE',
+      titleEn: 'XY Diancie',
+    );
+    const orasEvent = EventDistribution(
+      eventId: 'g6_oras_beldum',
+      pokemonId: 721,
+      generation: 6,
+      gameVersions: 'OR/AS',
+      category: 'MAIN_GEN6',
+      regionCode: 'GLOBAL',
+      distributionType: 'WIFI',
+      titleEn: 'Steven Beldum',
+    );
+
+    expect(DexLogicHelper.doesEventMatchDexRegion(hgssEvent, 'updated_johto_regional'), isTrue);
+    expect(DexLogicHelper.doesEventMatchDexRegion(ptEvent, 'updated_johto_regional'), isFalse);
+    expect(DexLogicHelper.doesEventMatchDexRegion(xyEvent, 'kalos_central_regional'), isTrue);
+    expect(DexLogicHelper.doesEventMatchDexRegion(orasEvent, 'kalos_central_regional'), isFalse);
+    expect(DexLogicHelper.doesEventMatchDexRegion(orasEvent, 'updated_hoenn_regional'), isTrue);
+    expect(DexLogicHelper.doesEventMatchDexRegion(xyEvent, 'updated_hoenn_regional'), isFalse);
+    expect(DexLogicHelper.doesEventMatchDexRegion(hgssEvent, 'national_overall'), isTrue);
+    expect(DexLogicHelper.doesEventMatchDexRegion(orasEvent, 'national_overall'), isTrue);
+  });
+
+  test('Shiny Dex filters events to shiny-eligible only and ShinyLockService respects event shinyType', () {
+    final events = [
+      const EventDistribution(
+        eventId: 'ev_shiny_ok',
+        pokemonId: 151,
+        generation: 6,
+        category: 'MAIN_GEN6',
+        regionCode: 'GLOBAL',
+        distributionType: 'WIFI',
+        titleEn: 'Shiny Mew',
+        shinyType: 'guaranteed_shiny',
+      ),
+      const EventDistribution(
+        eventId: 'ev_shiny_possible',
+        pokemonId: 649,
+        generation: 5,
+        category: 'MAIN_GEN5',
+        regionCode: 'EU',
+        distributionType: 'WIFI',
+        titleEn: 'Huntable Genesect',
+        shinyType: 'shiny_possible',
+      ),
+      const EventDistribution(
+        eventId: 'ev_shiny_locked',
+        pokemonId: 721,
+        generation: 6,
+        category: 'MAIN_GEN6',
+        regionCode: 'EU',
+        distributionType: 'SERIAL_CODE',
+        titleEn: 'Locked Volcanion',
+        shinyType: 'shiny_locked',
+      ),
+    ];
+
+    final shinyEventDex = UserDex(
+      id: 'ev_s',
+      title: 'Shiny Events',
+      region: 'event_dex',
+      includeGenders: false,
+      includeRegional: false,
+      includeMega: false,
+      includeGMax: false,
+      includeOther: false,
+      isShinyDex: true,
+    );
+
+    final built = DexEntryBuilder.buildDisplayEntries(
+      shinyEventDex,
+      samplePokemon,
+      const [],
+      language: 'en',
+      eventDistributions: events,
+    );
+
+    expect(built.map((e) => e.uniqueId).toList(), [
+      'event_ev_shiny_ok',
+      'event_ev_shiny_possible',
+    ]);
+
+    ShinyLockService.registerEvents(events);
+    final allDex = shinyEventDex.copyWith(isShinyDex: false);
+    final allBuilt = DexEntryBuilder.buildDisplayEntries(
+      allDex,
+      samplePokemon,
+      const [],
+      language: 'en',
+      eventDistributions: events,
+    );
+    final lockedEntry = allBuilt.firstWhere((e) => e.uniqueId == 'event_ev_shiny_locked');
+    final possibleEntry = allBuilt.firstWhere((e) => e.uniqueId == 'event_ev_shiny_possible');
+    final guaranteedEntry = allBuilt.firstWhere((e) => e.uniqueId == 'event_ev_shiny_ok');
+
+    expect(ShinyLockService.isShinyLocked(lockedEntry), isTrue);
+    expect(ShinyLockService.isShinyLocked(possibleEntry), isFalse);
+    expect(ShinyLockService.isShinyLocked(guaranteedEntry), isFalse);
+    expect(ShinyLockService.isUniqueIdShinyLocked('event_ev_shiny_locked'), isTrue);
+    expect(ShinyLockService.isUniqueIdShinyLocked('event_ev_shiny_possible'), isFalse);
+  });
+
+  test('DexBoxPacker places events in dedicated Events boxes grouped by generation in National Dex', () {
+    final events = [
+      const EventDistribution(
+        eventId: 'g4_hgss_mew',
+        pokemonId: 151,
+        generation: 4,
+        gameVersions: 'HG/SS',
+        category: 'MAIN_GEN4',
+        regionCode: 'GLOBAL',
+        distributionType: 'WIFI',
+        titleEn: 'HGSS Mew',
+      ),
+      const EventDistribution(
+        eventId: 'g6_oras_volcanion',
+        pokemonId: 721,
+        generation: 6,
+        gameVersions: 'OR/AS',
+        category: 'MAIN_GEN6',
+        regionCode: 'EU',
+        distributionType: 'SERIAL_CODE',
+        titleEn: 'ORAS Volcanion',
+      ),
+    ];
+
+    final nat = UserDex(
+      id: 'n_boxes',
+      title: 'National',
+      region: 'national_overall',
+      includeGenders: false,
+      includeRegional: false,
+      includeMega: false,
+      includeGMax: false,
+      includeOther: false,
+      includeEvents: true,
+      isShinyDex: false,
+    );
+
+    final entries = DexEntryBuilder.buildDisplayEntries(
+      nat,
+      samplePokemon,
+      const [],
+      language: 'en',
+      eventDistributions: events,
+    );
+
+    // Ensure no duplicate events per species
+    final evIds = entries.where((e) => e.uniqueId.startsWith('event_')).map((e) => e.uniqueId).toList();
+    expect(evIds.length, 2);
+
+    final boxes = DexBoxPacker.generateBoxes(entries, true, nat, language: 'en');
+    final sinnohEventBox = boxes.where((b) => b.regionKey == 'sinnoh' && b.entries.any((e) => e.uniqueId == 'event_g4_hgss_mew'));
+    final kalosEventBox = boxes.where((b) => b.regionKey == 'kalos' && b.entries.any((e) => e.uniqueId == 'event_g6_oras_volcanion'));
+
+    expect(sinnohEventBox, isNotEmpty);
+    expect(kalosEventBox, isNotEmpty);
+    expect(sinnohEventBox.first.title.toLowerCase(), contains('event'));
+    expect(kalosEventBox.first.title.toLowerCase(), contains('event'));
   });
 }

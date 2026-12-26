@@ -5,13 +5,14 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../i18n/strings.g.dart';
 import '../../models/pokemon.dart';
+import 'event_label_helper.dart';
 
 /// Visual Pokémon report card bottom sheet for an [EventDistribution].
 ///
 /// Strictly enforces that `projectpokemon/EventsGallery` GitHub/download links
 /// are displayed ONLY when `event.isExpired()` is true AND [showEventsGalleryLinks]
 /// is enabled in Settings.
-class EventDetailSheet extends StatelessWidget {
+class EventDetailSheet extends StatefulWidget {
   static const List<String> trackingLanguages = [
     'GER',
     'ENG',
@@ -49,6 +50,47 @@ class EventDetailSheet extends StatelessWidget {
     required this.onOpenInstances,
   });
 
+  @override
+  State<EventDetailSheet> createState() => _EventDetailSheetState();
+}
+
+class _EventDetailSheetState extends State<EventDetailSheet> {
+  late Set<String> _caughtLanguages;
+
+  @override
+  void initState() {
+    super.initState();
+    _caughtLanguages = Set<String>.from(widget.caughtLanguages);
+  }
+
+  @override
+  void didUpdateWidget(covariant EventDetailSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.caughtLanguages != widget.caughtLanguages) {
+      _caughtLanguages = Set<String>.from(widget.caughtLanguages);
+    }
+  }
+
+  EventDistribution get event => widget.event;
+  Pokemon? get pokemon => widget.pokemon;
+  bool get isCaught => widget.isCaught;
+  List<EventInstance> get instances => widget.instances;
+  bool get showEventsGalleryLinks => widget.showEventsGalleryLinks;
+  String get languageCode => widget.languageCode;
+  VoidCallback get onToggleCaught => widget.onToggleCaught;
+  VoidCallback get onOpenInstances => widget.onOpenInstances;
+
+  void _handleToggleLanguage(String lang) {
+    setState(() {
+      if (_caughtLanguages.contains(lang)) {
+        _caughtLanguages.remove(lang);
+      } else {
+        _caughtLanguages.add(lang);
+      }
+    });
+    widget.onToggleLanguage(lang);
+  }
+
   Color _lifecycleColor(String status) => switch (status) {
     'active' => Colors.green,
     'upcoming' => Colors.blue,
@@ -56,18 +98,9 @@ class EventDetailSheet extends StatelessWidget {
     _ => Colors.grey,
   };
 
-  String _lifecycleLabel(String status) => switch (status) {
-    'active' => t.event_status_active,
-    'upcoming' => t.event_status_upcoming,
-    'permanent' => t.event_status_permanent,
-    _ => t.event_status_expired,
-  };
+  String _lifecycleLabel(String status) => EventLabelHelper.lifecycleLabel(status);
 
-  String _shinyLabel(String shinyType) => switch (shinyType) {
-    'guaranteed_shiny' => t.event_shiny_guaranteed,
-    'shiny_possible' => t.event_shiny_possible,
-    _ => t.event_shiny_locked,
-  };
+  String _shinyLabel(String shinyType) => EventLabelHelper.shinyLabel(shinyType);
 
   String _languageLockNote() {
     if (event.hasFixedLanguageLock) {
@@ -260,12 +293,12 @@ class EventDetailSheet extends StatelessWidget {
             Wrap(
               spacing: 6,
               runSpacing: 4,
-              children: trackingLanguages
+              children: EventDetailSheet.trackingLanguages
                   .map(
                     (lang) => FilterChip(
                       label: Text(lang),
-                      selected: caughtLanguages.contains(lang),
-                      onSelected: (_) => onToggleLanguage(lang),
+                      selected: _caughtLanguages.contains(lang),
+                      onSelected: (_) => _handleToggleLanguage(lang),
                       visualDensity: VisualDensity.compact,
                     ),
                   )

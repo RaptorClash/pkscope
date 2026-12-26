@@ -391,5 +391,50 @@ void main() {
       expect(() => EventFeedService.validateFeedUri(Uri.parse('http://example.com/events.json')), throwsA(isA<FormatException>()));
       service.dispose();
     });
+
+    test('EventDistribution shiny helpers and shinyOnly filter', () {
+      const guaranteed = EventDistribution(
+        eventId: 'ev_g',
+        pokemonId: 374,
+        generation: 6,
+        category: 'MAIN_GEN6',
+        regionCode: 'GLOBAL',
+        distributionType: 'WIFI',
+        titleEn: 'Shiny Beldum',
+        shinyType: 'guaranteed_shiny',
+      );
+      const possible = EventDistribution(
+        eventId: 'ev_p',
+        pokemonId: 385,
+        generation: 3,
+        category: 'SPINOFF',
+        regionCode: 'EU',
+        distributionType: 'SPINOFF_TRANSFER',
+        titleEn: 'Channel Jirachi',
+        shinyType: 'shiny_possible',
+      );
+      const locked = EventDistribution(
+        eventId: 'ev_l',
+        pokemonId: 151,
+        generation: 6,
+        category: 'MAIN_GEN6',
+        regionCode: 'EU',
+        distributionType: 'SERIAL_CODE',
+        titleEn: '20th Mew',
+        shinyType: 'shiny_locked',
+      );
+
+      expect(guaranteed.isShinyLocked, isFalse);
+      expect(guaranteed.isShinyEligible, isTrue);
+      expect(possible.isShinyLocked, isFalse);
+      expect(possible.isShinyEligible, isTrue);
+      expect(locked.isShinyLocked, isTrue);
+      expect(locked.isShinyEligible, isFalse);
+
+      expect(guaranteed.matchesFilters(shinyOnly: true), isTrue);
+      expect(possible.matchesFilters(shinyOnly: true), isTrue);
+      expect(locked.matchesFilters(shinyOnly: true), isFalse);
+      expect(locked.matchesFilters(shinyOnly: false), isTrue);
+    });
   });
 }

@@ -106,12 +106,17 @@ class DexEntryBuilder {
       final imageUrl =
           'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$evShinyPath$formImgId.png';
       final eventTitle = ev.localizedTitle(lang);
+      final regionKey = (ev.category == 'HOME' || ev.category == 'SPINOFF')
+          ? 'events'
+          : DexLogicHelper.getRegionKeyForGeneration(ev.generation);
       return DexDisplayEntry(
         pokemon: p,
         uniqueId: ev.dexUniqueId,
         displaySuffix: ' ($eventTitle)',
         imageUrl: imageUrl,
         form: matchedForm,
+        eventRegionKey: regionKey,
+        eventId: ev.eventId,
       );
     }
 
@@ -121,6 +126,7 @@ class DexEntryBuilder {
           regions: liveDex.eventRegions,
           categories: liveDex.eventCategories,
           types: liveDex.eventTypes,
+          shinyOnly: liveDex.isShinyDex ? true : null,
         )) {
           continue;
         }
@@ -464,7 +470,9 @@ class DexEntryBuilder {
       }
 
       if (liveDex.includeEvents && eventDistributions.isNotEmpty) {
+        final seenEventIds = <String>{};
         for (final ev in eventDistributions) {
+          if (!seenEventIds.add(ev.eventId)) continue;
           if (!DexLogicHelper.doesEventMatchDexRegion(ev, liveDex.region)) {
             continue;
           }
@@ -472,6 +480,7 @@ class DexEntryBuilder {
             regions: liveDex.eventRegions,
             categories: liveDex.eventCategories,
             types: liveDex.eventTypes,
+            shinyOnly: liveDex.isShinyDex ? true : null,
           )) {
             continue;
           }

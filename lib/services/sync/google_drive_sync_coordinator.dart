@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:pkscope_core/models.dart' show EventInstance, EventProofMediaRef;
+import 'package:shared_preferences/shared_preferences.dart';
+import '../proof_media_storage_service.dart';
 import 'package:flutter/widgets.dart';
 import 'package:pkscope_core/pkscope_core.dart'
     show CloudSyncDao, DatabaseUpdateService;
-import 'package:shared_preferences/shared_preferences.dart';
 import '../database_service.dart';
 import '../google_drive_sync_service.dart';
 
@@ -176,10 +178,34 @@ class GoogleDriveSyncCoordinator {
         if (_pendingRequeueDelay == null) {
           _hasPendingChanges = false;
         }
+        await _syncProofMediaBestEffort(exportData);
       }
     } finally {
       _isSyncing = false;
       _drainPendingRequeue();
+    }
+  }
+
+  Future<void> _syncProofMediaBestEffort(Map<String, dynamic> exportData) async {
+    try {
+      final rawInstances = exportData['event_instances'];
+      if (rawInstances is! List || rawInstances.isEmpty) return;
+      final refs = <EventProofMediaRef>[];
+      for (final item in rawInstances.whereType<Map>()) {
+        final inst = EventInstance.fromMap(Map<String, dynamic>.from(item));
+        if (inst.isDeleted) continue;
+        refs.addAll(inst.mediaRefs);
+      }
+      if (refs.isEmpty) return;
+      final prefs = await SharedPreferences.getInstance();
+      final wifiOnly = prefs.getBool('syncProofVideosWifiOnly') ?? true;
+      await syncService.syncProofMediaDelta(
+        localRefs: refs,
+        storageService: ProofMediaStorageService(),
+        wifiOnlyVideos: wifiOnly,
+      );
+    } catch (e) {
+      debugPrint('Proof media delta sync skipped: $e');
     }
   }
 

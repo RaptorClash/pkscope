@@ -1,23 +1,32 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pkscope_core/models.dart' show EventDistribution;
 import '../../i18n/strings.g.dart';
+import 'event_label_helper.dart';
 
-/// Compact, responsive live filter bar for the Event Dex.
+/// Compact, responsive live filter bar for the Event Dex with localized labels.
 class EventFilterBar extends StatelessWidget {
   final String searchQuery;
   final List<String> selectedRegions;
   final List<String> selectedCategories;
   final List<String> selectedTypes;
   final List<String> selectedLifecycles;
+  final List<String> selectedShinyTypes;
   final ValueChanged<String> onSearchChanged;
   final void Function({
     List<String>? regions,
     List<String>? categories,
     List<String>? types,
     List<String>? lifecycles,
+    List<String>? shinyTypes,
   }) onFiltersChanged;
   final Future<void> Function() onRefreshFeed;
   final bool isRefreshingFeed;
+
+  static const List<String> allShinyTypes = [
+    'guaranteed_shiny',
+    'shiny_possible',
+    'shiny_locked',
+  ];
 
   const EventFilterBar({
     super.key,
@@ -26,6 +35,7 @@ class EventFilterBar extends StatelessWidget {
     required this.selectedCategories,
     required this.selectedTypes,
     required this.selectedLifecycles,
+    this.selectedShinyTypes = const [],
     required this.onSearchChanged,
     required this.onFiltersChanged,
     required this.onRefreshFeed,
@@ -38,7 +48,7 @@ class EventFilterBar extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: Row(
             children: [
               Expanded(
@@ -82,6 +92,16 @@ class EventFilterBar extends StatelessWidget {
             children: [
               _buildGroupButton(
                 context,
+                group: 'shiny',
+                label: '${t.event_filter_shiny}${selectedShinyTypes.isEmpty ? '' : ' (${selectedShinyTypes.length})'}',
+                options: allShinyTypes,
+                selected: selectedShinyTypes,
+                onApply: (next) => onFiltersChanged(shinyTypes: next),
+              ),
+              const SizedBox(width: 6),
+              _buildGroupButton(
+                context,
+                group: 'lifecycle',
                 label: '${t.event_dex_filter_lifecycle}${selectedLifecycles.isEmpty ? '' : ' (${selectedLifecycles.length})'}',
                 options: EventDistribution.allLifecycleStatuses,
                 selected: selectedLifecycles,
@@ -90,6 +110,7 @@ class EventFilterBar extends StatelessWidget {
               const SizedBox(width: 6),
               _buildGroupButton(
                 context,
+                group: 'region',
                 label: '${t.event_dex_filter_regions}${selectedRegions.isEmpty ? '' : ' (${selectedRegions.length})'}',
                 options: EventDistribution.allRegions,
                 selected: selectedRegions,
@@ -98,6 +119,7 @@ class EventFilterBar extends StatelessWidget {
               const SizedBox(width: 6),
               _buildGroupButton(
                 context,
+                group: 'category',
                 label: '${t.event_dex_filter_categories}${selectedCategories.isEmpty ? '' : ' (${selectedCategories.length})'}',
                 options: EventDistribution.allCategories,
                 selected: selectedCategories,
@@ -106,6 +128,7 @@ class EventFilterBar extends StatelessWidget {
               const SizedBox(width: 6),
               _buildGroupButton(
                 context,
+                group: 'type',
                 label: '${t.event_dex_filter_types}${selectedTypes.isEmpty ? '' : ' (${selectedTypes.length})'}',
                 options: EventDistribution.allDistributionTypes,
                 selected: selectedTypes,
@@ -120,6 +143,7 @@ class EventFilterBar extends StatelessWidget {
 
   Widget _buildGroupButton(
     BuildContext context, {
+    required String group,
     required String label,
     required List<String> options,
     required List<String> selected,
@@ -131,6 +155,7 @@ class EventFilterBar extends StatelessWidget {
       selected: active,
       onSelected: (_) => _openMultiSelectDialog(
         context,
+        group: group,
         title: label,
         options: options,
         initial: selected,
@@ -141,6 +166,7 @@ class EventFilterBar extends StatelessWidget {
 
   Future<void> _openMultiSelectDialog(
     BuildContext context, {
+    required String group,
     required String title,
     required List<String> options,
     required List<String> initial,
@@ -165,7 +191,7 @@ class EventFilterBar extends StatelessWidget {
                 ...options.map(
                   (opt) => CheckboxListTile(
                     dense: true,
-                    title: Text(opt),
+                    title: Text(EventLabelHelper.resolve(group, opt)),
                     value: draft.contains(opt),
                     onChanged: (checked) => setDialogState(() {
                       if (checked == true) {

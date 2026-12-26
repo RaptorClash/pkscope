@@ -8908,6 +8908,66 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Getauscht'
 	String get event_proof_traded => 'Getauscht';
+
+	/// de: 'Kachel-Grid'
+	String get event_layout_grid => 'Kachel-Grid';
+
+	/// de: 'Box-Ansicht'
+	String get event_layout_box => 'Box-Ansicht';
+
+	/// de: 'Shiny'
+	String get event_filter_shiny => 'Shiny';
+
+	/// de: 'Global'
+	String get event_region_global => 'Global';
+
+	/// de: 'Europa (EU)'
+	String get event_region_eu => 'Europa (EU)';
+
+	/// de: 'Nordamerika (NA)'
+	String get event_region_na => 'Nordamerika (NA)';
+
+	/// de: 'Japan (JP)'
+	String get event_region_jp => 'Japan (JP)';
+
+	/// de: 'Korea (KR)'
+	String get event_region_kr => 'Korea (KR)';
+
+	/// de: 'Taiwan / HK'
+	String get event_region_tw_hk => 'Taiwan / HK';
+
+	/// de: 'Vor-Ort (In-Life)'
+	String get event_region_in_life => 'Vor-Ort (In-Life)';
+
+	/// de: 'Pokémon HOME'
+	String get event_cat_home => 'Pokémon HOME';
+
+	/// de: 'Spin-offs'
+	String get event_cat_spinoff => 'Spin-offs';
+
+	/// de: 'Wi-Fi / Online'
+	String get event_type_wifi => 'Wi-Fi / Online';
+
+	/// de: 'Seriencode'
+	String get event_type_serial_code => 'Seriencode';
+
+	/// de: 'Vor-Ort / Lokal'
+	String get event_type_local_in_life => 'Vor-Ort / Lokal';
+
+	/// de: 'QR-Code'
+	String get event_type_qr_code => 'QR-Code';
+
+	/// de: 'HOME-Geschenk'
+	String get event_type_home_gift => 'HOME-Geschenk';
+
+	/// de: 'Spin-off-Transfer'
+	String get event_type_spinoff_transfer => 'Spin-off-Transfer';
+
+	/// de: 'Filtert auf Shiny-Events (Garantiert & Möglich)'
+	String get event_dex_shiny_filter_hint => 'Filtert auf Shiny-Events (Garantiert & Möglich)';
+
+	/// de: 'Tippen = Gefangen · Gedrückt halten / Rechtsklick = Details'
+	String get event_dex_long_press_hint => 'Tippen = Gefangen · Gedrückt halten / Rechtsklick = Details';
 }
 
 // Path: cli_api
@@ -12004,6 +12064,26 @@ extension on Translations {
 			'event_proof_video' => 'Video-Proof',
 			'event_proof_a_button' => 'A-Button-Proof',
 			'event_proof_traded' => 'Getauscht',
+			'event_layout_grid' => 'Kachel-Grid',
+			'event_layout_box' => 'Box-Ansicht',
+			'event_filter_shiny' => 'Shiny',
+			'event_region_global' => 'Global',
+			'event_region_eu' => 'Europa (EU)',
+			'event_region_na' => 'Nordamerika (NA)',
+			'event_region_jp' => 'Japan (JP)',
+			'event_region_kr' => 'Korea (KR)',
+			'event_region_tw_hk' => 'Taiwan / HK',
+			'event_region_in_life' => 'Vor-Ort (In-Life)',
+			'event_cat_home' => 'Pokémon HOME',
+			'event_cat_spinoff' => 'Spin-offs',
+			'event_type_wifi' => 'Wi-Fi / Online',
+			'event_type_serial_code' => 'Seriencode',
+			'event_type_local_in_life' => 'Vor-Ort / Lokal',
+			'event_type_qr_code' => 'QR-Code',
+			'event_type_home_gift' => 'HOME-Geschenk',
+			'event_type_spinoff_transfer' => 'Spin-off-Transfer',
+			'event_dex_shiny_filter_hint' => 'Filtert auf Shiny-Events (Garantiert & Möglich)',
+			'event_dex_long_press_hint' => 'Tippen = Gefangen · Gedrückt halten / Rechtsklick = Details',
 			_ => null,
 		};
 	}

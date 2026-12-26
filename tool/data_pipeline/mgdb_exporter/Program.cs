@@ -416,19 +416,77 @@ public static class Program
         return gen <= 5 ? "CONSOLE_REGION" : "ANY_GAME_LANG";
     }
 
-    private static string InferGamesFromPath(string relPath, int gen) => gen switch
+    private static string InferGamesFromPath(string relPath, int gen)
     {
-        9 => "sv",
-        8 => "swsh,bdsp,la",
-        7 => "sm,usum,lgpe",
-        6 => "xy,oras",
-        5 => "bw,b2w2",
-        4 => "dp,pt,hgss",
-        3 => "rse,frlg",
-        2 => "gsc",
-        1 => "rby",
-        _ => ""
-    };
+        var lower = relPath.ToLowerInvariant();
+        var ext = Path.GetExtension(lower);
+
+        if (lower.Contains("/home/") || lower.Contains("pokémon home") || lower.Contains("pokemon home"))
+            return "home";
+
+        // File-extension precision first (Switch / 3DS / NDS)
+        if (ext == ".wa8" || ext == ".pa8") return "la";
+        if (ext == ".wb8" || ext == ".pb8") return "bdsp";
+        if (ext == ".pb7") return "lgpe";
+
+        var matched = new List<string>();
+        void Add(string tok) { if (!matched.Contains(tok)) matched.Add(tok); }
+
+        if (gen == 9)
+        {
+            if (lower.Contains("z-a") || lower.Contains("plza") || lower.Contains("za/")) Add("za");
+            if (lower.Contains("scarlet") || lower.Contains("violet") || lower.Contains("/sv/") || ext is ".wc9" or ".pk9") Add("sv");
+        }
+        else if (gen == 8)
+        {
+            if (lower.Contains("arceus") || lower.Contains("hisui") || lower.Contains("pla")) Add("la");
+            if (lower.Contains("brilliant") || lower.Contains("shining") || lower.Contains("bdsp")) Add("bdsp");
+            if (lower.Contains("sword") || lower.Contains("shield") || lower.Contains("swsh")) Add("swsh");
+        }
+        else if (gen == 7)
+        {
+            if (lower.Contains("let's go") || lower.Contains("lets go") || lower.Contains("lgpe")) Add("lgpe");
+            if (lower.Contains("ultra") || lower.Contains("usum")) Add("usum");
+            if (lower.Contains("sun & moon") || lower.Contains("sun and moon") || lower.Contains("/sm/") || lower.Contains(" sm ")) Add("sm");
+        }
+        else if (gen == 6)
+        {
+            if (lower.Contains("omega") || lower.Contains("alpha") || lower.Contains("oras")) Add("oras");
+            if (lower.Contains("x & y") || lower.Contains("x and y") || lower.Contains("/xy/") || lower.Contains(" xy ")) Add("xy");
+        }
+        else if (gen == 5)
+        {
+            if (lower.Contains("b2w2") || lower.Contains("black 2") || lower.Contains("white 2") || lower.Contains("bw2")) Add("b2w2");
+            if (lower.Contains("/bw/") || lower.Contains("black & white") || lower.Contains("black and white")) Add("bw");
+        }
+        else if (gen == 4)
+        {
+            if (lower.Contains("hgss") || lower.Contains("heartgold") || lower.Contains("soulsilver") || lower.Contains("hg & ss")) Add("hgss");
+            if (lower.Contains("platinum") || lower.Contains("/pt/") || lower.Contains(" pt ")) Add("pt");
+            if (lower.Contains("diamond") || lower.Contains("pearl") || lower.Contains("/dp/") || lower.Contains("d/p")) Add("dp");
+        }
+        else if (gen == 3)
+        {
+            if (lower.Contains("frlg") || lower.Contains("firered") || lower.Contains("leafgreen")) Add("frlg");
+            if (lower.Contains("rse") || lower.Contains("ruby") || lower.Contains("sapphire") || lower.Contains("emerald")) Add("rse");
+        }
+
+        if (matched.Count > 0) return string.Join(",", matched);
+
+        return gen switch
+        {
+            9 => "sv",
+            8 => "swsh,bdsp,la",
+            7 => "sm,usum,lgpe",
+            6 => "xy,oras",
+            5 => "bw,b2w2",
+            4 => "dp,pt,hgss",
+            3 => "rse,frlg",
+            2 => "gsc",
+            1 => "rby",
+            _ => ""
+        };
+    }
 
     private static string BuildEventId(int gen, int cardId, ushort species, string relPath)
     {

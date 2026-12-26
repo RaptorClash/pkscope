@@ -63,6 +63,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
   @override
   Widget build(BuildContext context) {
     bool isMegaDex = widget.dex.region == 'mega_dex';
+    bool isEventDex = widget.dex.region == 'event_dex';
     return AlertDialog(
       title: Text(t.edit),
       content: SingleChildScrollView(
@@ -82,12 +83,30 @@ class _EditDexDialogState extends State<EditDexDialog> {
             const SizedBox(height: 16),
             SwitchListTile(
               title: Text(t.shiny_dex),
+              subtitle: isEventDex
+                  ? Text(
+                      t.event_dex_shiny_filter_hint,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    )
+                  : null,
               secondary: const Icon(Icons.star, color: Colors.amber),
               value: isShinyDex,
               activeThumbColor: Colors.amber,
               onChanged: (val) => setState(() => isShinyDex = val),
             ),
             const Divider(height: 1),
+            if (isEventDex)
+              EventFilterChipsSection(
+                selectedRegions: eventRegions,
+                selectedCategories: eventCategories,
+                selectedTypes: eventTypes,
+                viewMode: eventViewMode,
+                onViewModeChanged: (m) => setState(() => eventViewMode = m),
+                onRegionsChanged: (v) => setState(() => eventRegions = v),
+                onCategoriesChanged: (v) => setState(() => eventCategories = v),
+                onTypesChanged: (v) => setState(() => eventTypes = v),
+              )
+            else ...[
             SwitchListTile(
               title: Text(t.include_genders),
               secondary: const Icon(Icons.wc),
@@ -190,6 +209,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
                 ),
               ],
             ),
+            ],
           ],
         ),
       ),

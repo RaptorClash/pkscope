@@ -181,7 +181,8 @@ class DexBoxPacker {
 
       for (var entry in entries) {
         PokemonForm? form = entry.resolvedForm;
-        String regionId = DexLogicHelper.getPokemonRegionId(entry.pokemon, form, liveDex);
+        String regionId = entry.eventRegionKey ??
+            DexLogicHelper.getPokemonRegionId(entry.pokemon, form, liveDex);
 
         if (entry.uniqueId.contains('_special_')) {
           final parts = entry.uniqueId.split('_special_')[1].split('_');
@@ -242,6 +243,7 @@ class DexBoxPacker {
           'gifts',
           'n_pokemon',
           'orre',
+          'events',
           'special',
         ];
 

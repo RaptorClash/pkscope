@@ -7,6 +7,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import re
 import sqlite3
 import subprocess
 import sys
@@ -208,6 +209,395 @@ def _normalize_record(raw: dict[str, Any], ref_date: dt.date) -> dict[str, Any]:
     }
 
 
+_POOL_INDEX_RE = re.compile(r"\(\s*\d+\s+of\s+\d+\s*\)", re.IGNORECASE)
+_HEX_TAG_PAREN_RE = re.compile(r"\(\s*[0-9A-Fa-f]{4,12}\s*\)")
+_HEX_TAG_DASH_RE = re.compile(r"\s*-\s*[0-9A-Fa-f]{8,12}\s*$")
+_LANG_SUFFIX_RE = re.compile(
+    r"\s*(?:\((?:ENG|GER|FRE|ITA|SPA|JPN|KOR|CHS|CHT|EUR|USA|PAL|NA|EU|JP|KR|TW|HK|DE|EN|FR|IT|ES)\)|"
+    r"_(?:ENG|GER|FRE|ITA|SPA|JPN|KOR|CHS|CHT))\s*",
+    re.IGNORECASE,
+)
+
+
+def _clean_ot(ot: str) -> str:
+    return (ot or "").replace("\uffff", "").replace("\x00", "").strip()
+
+
+def _is_debug_record(record: dict[str, Any]) -> bool:
+    ot = _clean_ot(str(record.get("ot_name") or "")).lower()
+    title = str(record.get("title_en") or "").lower()
+    return "デバッグ" in ot or "デバッグ" in title or "debug event" in title
+
+
+def _derive_title_from_gallery_path(gallery_path: str) -> str:
+    if not gallery_path:
+        return ""
+    stem = Path(gallery_path).stem
+    stem = _LANG_SUFFIX_RE.sub(" ", stem)
+    stem = _POOL_INDEX_RE.sub(" ", stem)
+    stem = _HEX_TAG_PAREN_RE.sub(" ", stem)
+    stem = _HEX_TAG_DASH_RE.sub("", stem)
+    stem = re.sub(r"^\d+\s*[-_]\s*", "", stem)
+    return re.sub(r"\s+", " ", stem).strip()
+
+_CANONICAL_GAME_TOKENS: list[tuple[str, str]] = [
+    ("rby", "R/B/Y"),
+    ("red", "R/B/Y"),
+    ("blue", "R/B/Y"),
+    ("yellow", "R/B/Y"),
+    ("gsc", "G/S/C"),
+    ("gold", "G/S/C"),
+    ("silver", "G/S/C"),
+    ("crystal", "G/S/C"),
+    ("rse", "R/S/E"),
+    ("frlg", "FR/LG"),
+    ("dppt", "D/P/Pt"),
+    ("dpp", "D/P/Pt"),
+    ("dp", "D/P"),
+    ("pt", "Pt"),
+    ("hgss", "HG/SS"),
+    ("b2w2", "B2/W2"),
+    ("bw2", "B2/W2"),
+    ("bw", "B/W"),
+    ("xy", "X/Y"),
+    ("oras", "OR/AS"),
+    ("usum", "US/UM"),
+    ("sm", "S/M"),
+    ("lgpe", "LGPE"),
+    ("swsh", "Sw/Sh"),
+    ("bdsp", "BD/SP"),
+    ("la", "LA"),
+    ("pla", "LA"),
+    ("sv", "S/V"),
+    ("za", "Z-A"),
+    ("home", "HOME"),
+]
+
+_GAME_ORDER: list[str] = [
+    "R/B/Y",
+    "G/S/C",
+    "R/S/E",
+    "FR/LG",
+    "D/P",
+    "Pt",
+    "D/P/Pt",
+    "HG/SS",
+    "B/W",
+    "B2/W2",
+    "X/Y",
+    "OR/AS",
+    "S/M",
+    "US/UM",
+    "LGPE",
+    "Sw/Sh",
+    "BD/SP",
+    "LA",
+    "S/V",
+    "Z-A",
+    "HOME",
+]
+
+_REGION_ORDER: list[str] = ["EU", "NA", "JP", "KR", "TW_HK", "IN_LIFE"]
+
+
+def _normalize_title_key(title: str) -> str:
+    cleaned = _LANG_SUFFIX_RE.sub(" ", title or "")
+    cleaned = _POOL_INDEX_RE.sub(" ", cleaned)
+    cleaned = _HEX_TAG_PAREN_RE.sub(" ", cleaned)
+    cleaned = _HEX_TAG_DASH_RE.sub("", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip().lower()
+    cleaned = re.sub(r"[^a-z0-9äöüßぁ-ゔァ-ヴー一-龥가-힣]+", " ", cleaned).strip()
+    return cleaned
+
+
+def _clean_display_title(title: str, gallery_path: str = "", ot_name: str = "") -> str:
+    raw = (title or "").strip()
+    if raw.lower() in {"", "mystery gift", "geheimgeschenk"}:
+        from_path = _derive_title_from_gallery_path(gallery_path)
+        if from_path:
+            raw = from_path
+        elif ot_name:
+            raw = f"{ot_name} Event"
+    cleaned = _LANG_SUFFIX_RE.sub(" ", raw)
+    cleaned = _POOL_INDEX_RE.sub(" ", cleaned)
+    cleaned = _HEX_TAG_PAREN_RE.sub(" ", cleaned)
+    cleaned = _HEX_TAG_DASH_RE.sub("", cleaned)
+    return re.sub(r"\s+", " ", cleaned).strip() or raw
+
+
+def _parse_game_tokens(raw_games: str) -> list[str]:
+    if not raw_games or not raw_games.strip():
+        return []
+    text = raw_games.strip()
+    # Split on comma, semicolon, or slash (while preserving compound labels like X/Y, OR/AS)
+    norm_lower = text.lower()
+    tokens: list[str] = []
+
+    def _add(label: str) -> None:
+        if label not in tokens:
+            tokens.append(label)
+
+    # First check direct compound labels so "X/Y" or "OR/AS" stays clean
+    compound_map = {
+        "x/y": "X/Y",
+        "xy": "X/Y",
+        "or/as": "OR/AS",
+        "oras": "OR/AS",
+        "s/m": "S/M",
+        "sm": "S/M",
+        "us/um": "US/UM",
+        "usum": "US/UM",
+        "sw/sh": "Sw/Sh",
+        "swsh": "Sw/Sh",
+        "bd/sp": "BD/SP",
+        "bdsp": "BD/SP",
+        "s/v": "S/V",
+        "sv": "S/V",
+        "hg/ss": "HG/SS",
+        "hgss": "HG/SS",
+        "b/w": "B/W",
+        "bw": "B/W",
+        "b2/w2": "B2/W2",
+        "b2w2": "B2/W2",
+        "d/p/pt": "D/P/Pt",
+        "d/p": "D/P",
+        "dp": "D/P",
+        "pt": "Pt",
+        "fr/lg": "FR/LG",
+        "frlg": "FR/LG",
+        "r/s/e": "R/S/E",
+        "rse": "R/S/E",
+        "g/s/c": "G/S/C",
+        "gsc": "G/S/C",
+        "r/b/y": "R/B/Y",
+        "rby": "R/B/Y",
+        "lgpe": "LGPE",
+        "la": "LA",
+        "pla": "LA",
+        "z-a": "Z-A",
+        "za": "Z-A",
+        "home": "HOME",
+    }
+
+    matched_any = False
+    for part in re.split(r"[,;]+", norm_lower):
+        p = part.strip()
+        if not p:
+            continue
+        if p in compound_map:
+            _add(compound_map[p])
+            matched_any = True
+            continue
+        # Handle combined slash string like "X/Y/OR/AS"
+        sub = p.replace(" ", "")
+        if "x/y/or/as" in sub:
+            _add("X/Y")
+            _add("OR/AS")
+            matched_any = True
+            continue
+        for key, label in _CANONICAL_GAME_TOKENS:
+            if re.search(rf"(?<![a-z0-9]){re.escape(key)}(?![a-z0-9])", p):
+                _add(label)
+                matched_any = True
+
+    if not matched_any:
+        return [text]
+
+    return sorted(tokens, key=lambda t: _GAME_ORDER.index(t) if t in _GAME_ORDER else 999)
+
+
+def _merge_game_versions(a: str, b: str) -> str:
+    merged: list[str] = []
+    for tok in _parse_game_tokens(a) + _parse_game_tokens(b):
+        if tok not in merged:
+            merged.append(tok)
+    merged.sort(key=lambda t: _GAME_ORDER.index(t) if t in _GAME_ORDER else 999)
+    return "/".join(merged) if merged else (a or b)
+
+
+def _merge_regions(a: str, b: str) -> str:
+    parts: list[str] = []
+    for raw in (a, b):
+        for tok in re.split(r"[/,;]+", (raw or "").strip().upper()):
+            t = tok.strip()
+            if not t:
+                continue
+            if t == "GLOBAL":
+                return "GLOBAL"
+            if t not in parts:
+                parts.append(t)
+    if len(parts) >= 3:
+        return "GLOBAL"
+    parts.sort(key=lambda r: _REGION_ORDER.index(r) if r in _REGION_ORDER else 999)
+    return "/".join(parts) if parts else "GLOBAL"
+
+
+def _merge_json_list_str(a: str, b: str) -> str:
+    def _load(val: str) -> list[Any]:
+        try:
+            parsed = json.loads(val or "[]")
+            return parsed if isinstance(parsed, list) else []
+        except ValueError:
+            return []
+
+    out: list[Any] = []
+    for item in _load(a) + _load(b):
+        if item not in out:
+            out.append(item)
+    return json.dumps(out, ensure_ascii=False, separators=(",", ":"))
+
+
+def _merge_moves_json_str(a: str, b: str) -> str:
+    def _load(val: str) -> dict[str, list[Any]]:
+        try:
+            parsed = json.loads(val or "{}")
+            if isinstance(parsed, dict):
+                return {
+                    "moves": parsed.get("moves", []) if isinstance(parsed.get("moves"), list) else [],
+                    "relearn_moves": parsed.get("relearn_moves", [])
+                    if isinstance(parsed.get("relearn_moves"), list)
+                    else [],
+                }
+        except ValueError:
+            pass
+        return {"moves": [], "relearn_moves": []}
+
+    ma, mb = _load(a), _load(b)
+    moves: list[Any] = []
+    relearn: list[Any] = []
+    for m in ma["moves"] + mb["moves"]:
+        if m not in moves:
+            moves.append(m)
+    for m in ma["relearn_moves"] + mb["relearn_moves"]:
+        if m not in relearn:
+            relearn.append(m)
+    return json.dumps({"moves": moves, "relearn_moves": relearn}, ensure_ascii=False, separators=(",", ":"))
+
+
+def _dedupe_fingerprint(record: dict[str, Any]) -> tuple[Any, ...]:
+    gen = int(record.get("generation") or 0)
+    pid = int(record.get("pokemon_id") or 0)
+    form = str(record.get("form") or "normal").strip().lower() or "normal"
+    shiny = str(record.get("shiny_type") or "shiny_locked").strip().lower()
+    level = int(record.get("level") or 0)
+    ot = _clean_ot(str(record.get("ot_name") or "")).lower()
+    tid = str(record.get("trainer_id") or "").strip()
+    title_key = _normalize_title_key(str(record.get("title_en") or record.get("title_de") or ""))
+    # Player-assigned / empty OT falls back to title + species + level + shiny
+    if not ot or ot in {"-", "—", "player", "own", "eigen-ot", "yours"}:
+        return (gen, pid, form, shiny, level, "", "", title_key)
+    # Named event distributions with identical (gen, pid, form, shiny, level, ot, tid)
+    # collapse localized WonderCards (e.g. Bullseye Charizard ENG/FRE/SPA) AND
+    # multi-dump pools (e.g. 430x MYSTRY Mew) into one entry.
+    if tid and tid != "00000":
+        return (gen, pid, form, shiny, level, ot, tid, "")
+    return (gen, pid, form, shiny, level, ot, tid, title_key)
+
+
+def deduplicate_events(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Collapses 1:1 language/file duplicates and identical sister-game distributions.
+
+    Merges `game_versions`, `region_code`, `moves_json`, `ribbons_json`, and date bounds
+    while preserving genuinely distinct distributions (different level, shiny_type, OT/TID, or form).
+    """
+    grouped: dict[tuple[Any, ...], dict[str, Any]] = {}
+    order: list[tuple[Any, ...]] = []
+
+    for raw in records:
+        if not isinstance(raw, dict) or _is_debug_record(raw):
+            continue
+        fp = _dedupe_fingerprint(raw)
+        if fp not in grouped:
+            entry = dict(raw)
+            clean_ot = _clean_ot(str(entry.get("ot_name") or ""))
+            entry["ot_name"] = clean_ot
+            gpath = str(entry.get("events_gallery_path") or "")
+            entry["game_versions"] = _merge_game_versions(str(entry.get("game_versions") or ""), "")
+            entry["title_en"] = _clean_display_title(str(entry.get("title_en") or ""), gpath, clean_ot)
+            entry["title_de"] = _clean_display_title(
+                str(entry.get("title_de") or entry["title_en"]),
+                gpath,
+                clean_ot,
+            )
+            grouped[fp] = entry
+            order.append(fp)
+            continue
+
+        cur = grouped[fp]
+        # Prefer ASCII/English/German title when merging localized copies
+        def _is_latin_title(s: str) -> bool:
+            return bool(s) and s.lower() not in {"mystery gift", "geheimgeschenk"} and sum(
+                1 for ch in s if ord(ch) < 0x0250
+            ) >= max(1, int(len(s) * 0.7))
+
+        cand_en = _clean_display_title(
+            str(raw.get("title_en") or ""),
+            str(raw.get("events_gallery_path") or ""),
+            _clean_ot(str(raw.get("ot_name") or "")),
+        )
+        if not _is_latin_title(str(cur.get("title_en") or "")) and _is_latin_title(cand_en):
+            cur["title_en"] = cand_en
+            cur["title_de"] = _clean_display_title(
+                str(raw.get("title_de") or cand_en),
+                str(raw.get("events_gallery_path") or ""),
+                _clean_ot(str(raw.get("ot_name") or "")),
+            )
+        cur["game_versions"] = _merge_game_versions(
+            str(cur.get("game_versions") or ""),
+            str(raw.get("game_versions") or ""),
+        )
+        cur["region_code"] = _merge_regions(
+            str(cur.get("region_code") or ""),
+            str(raw.get("region_code") or ""),
+        )
+        cur["ribbons_json"] = _merge_json_list_str(
+            str(cur.get("ribbons_json") or "[]"),
+            str(raw.get("ribbons_json") or "[]"),
+        )
+        cur["moves_json"] = _merge_moves_json_str(
+            str(cur.get("moves_json") or "{}"),
+            str(raw.get("moves_json") or "{}"),
+        )
+
+        # Keep earliest start_date and latest end_date
+        cur_start = str(cur.get("start_date") or "").strip()
+        new_start = str(raw.get("start_date") or "").strip()
+        if new_start and (not cur_start or new_start < cur_start):
+            cur["start_date"] = new_start
+
+        cur_end = str(cur.get("end_date") or "").strip()
+        new_end = str(raw.get("end_date") or "").strip()
+        if new_end and (not cur_end or new_end > cur_end):
+            cur["end_date"] = new_end
+
+        # Prefer non-empty metadata fields
+        for field in (
+            "events_gallery_path",
+            "redeem_instructions_de",
+            "redeem_instructions_en",
+            "serial_code",
+            "qr_code_payload",
+            "held_item",
+            "tera_type",
+            "ability",
+            "nature",
+            "secret_id",
+        ):
+            if not str(cur.get(field) or "").strip() and str(raw.get(field) or "").strip():
+                cur[field] = raw[field]
+
+        # Upgrade lifecycle conservatively if either is active/permanent/upcoming
+        cur_lc = str(cur.get("lifecycle_status") or "").lower()
+        new_lc = str(raw.get("lifecycle_status") or "").lower()
+        priority = {"active": 4, "upcoming": 3, "permanent": 2, "expired": 1}
+        if priority.get(new_lc, 0) > priority.get(cur_lc, 0):
+            cur["lifecycle_status"] = new_lc
+
+    result = [grouped[k] for k in order]
+    result.sort(key=lambda r: (int(r.get("generation") or 0), int(r.get("pokemon_id") or 0), str(r.get("event_id") or "")))
+    return result
+
+
 def merge_event_records(
     mgdb_records: list[dict[str, Any]],
     override_records: list[dict[str, Any]],
@@ -249,7 +639,7 @@ def merge_event_records(
         normalized.append(norm)
 
     normalized.sort(key=lambda r: (r["generation"], r["pokemon_id"], r["event_id"]))
-    return normalized
+    return deduplicate_events(normalized)
 
 
 def run_mgdb_exporter(events_gallery_dir: Path, out_json_path: Path) -> bool:

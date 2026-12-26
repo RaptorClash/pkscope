@@ -946,6 +946,56 @@ class _DataManagementCardState extends State<DataManagementCard> {
                   }
                 },
               ),
+              if (!kIsWeb) ...[
+                const Divider(height: 1),
+                ListTile(
+                  key: const Key('settings_export_zip_tile'),
+                  leading: const Icon(Icons.folder_zip_outlined),
+                  title: Text('${t.backup_export_full_title} (ZIP)'),
+                  subtitle: Text(t.event_backup_include_proofs),
+                  onTap: () async {
+                    bool includeProofs = true;
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => StatefulBuilder(
+                        builder: (ctx, setDialogState) => AlertDialog(
+                          title: Text('${t.backup_export_full_title} (ZIP)'),
+                          content: CheckboxListTile(
+                            value: includeProofs,
+                            title: Text(t.event_backup_include_proofs),
+                            onChanged: (v) =>
+                                setDialogState(() => includeProofs = v ?? true),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: Text(t.cancel),
+                            ),
+                            ElevatedButton(
+                              onPressed: () => Navigator.pop(ctx, true),
+                              child: Text(t.save),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                    if (confirmed == true) {
+                      await DexStorageService.exportFullBackupZip(
+                        dexProvider,
+                        includeProofs: includeProofs,
+                      );
+                    }
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  key: const Key('settings_import_zip_tile'),
+                  leading: const Icon(Icons.unarchive_outlined, color: Colors.orange),
+                  title: Text('${t.backup_restore_full_title} (ZIP)'),
+                  subtitle: Text(t.event_backup_include_proofs),
+                  onTap: () => dexProvider.importZipData(),
+                ),
+              ],
               if (showSqliteTools) ...[
                 const Divider(height: 1),
                 ListTile(

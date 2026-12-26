@@ -11,6 +11,7 @@ import '../../../../utils/box_sequence_manager.dart';
 import '../../../../utils/dex_logic_helper.dart';
 import '../../../../utils/notification_helper.dart';
 import '../../../../widgets/painters/dashed_rrect_painter.dart';
+import '../../../../widgets/event_dex/event_detail_launcher.dart';
 import '../../../../i18n/strings.g.dart';
 import '../../../pokemon_info/pokemon_info_screen.dart';
 import '../../dex_box_view.dart';
@@ -80,6 +81,14 @@ class DexBoxSlotItem extends StatelessWidget {
   });
 
   void _openInfoScreen(BuildContext context) {
+    if (EventDetailLauncher.tryOpenForEntry(
+      context: context,
+      entry: entry,
+      liveDex: liveDex,
+      provider: provider,
+    )) {
+      return;
+    }
     int initialIndex = boxOrderedEntries.indexOf(entry);
     Navigator.push(
       context,

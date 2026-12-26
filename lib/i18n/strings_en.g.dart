@@ -2995,6 +2995,26 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get event_proof_video => 'Video proof';
 	@override String get event_proof_a_button => 'A-button proof';
 	@override String get event_proof_traded => 'Traded';
+	@override String get event_layout_grid => 'Tile Grid';
+	@override String get event_layout_box => 'Box View';
+	@override String get event_filter_shiny => 'Shiny';
+	@override String get event_region_global => 'Global';
+	@override String get event_region_eu => 'Europe (EU)';
+	@override String get event_region_na => 'North America (NA)';
+	@override String get event_region_jp => 'Japan (JP)';
+	@override String get event_region_kr => 'Korea (KR)';
+	@override String get event_region_tw_hk => 'Taiwan / HK';
+	@override String get event_region_in_life => 'In-Life';
+	@override String get event_cat_home => 'Pokémon HOME';
+	@override String get event_cat_spinoff => 'Spin-offs';
+	@override String get event_type_wifi => 'Wi-Fi / Online';
+	@override String get event_type_serial_code => 'Serial Code';
+	@override String get event_type_local_in_life => 'In-Life / Local';
+	@override String get event_type_qr_code => 'QR Code';
+	@override String get event_type_home_gift => 'HOME Gift';
+	@override String get event_type_spinoff_transfer => 'Spin-off Transfer';
+	@override String get event_dex_shiny_filter_hint => 'Filters to shiny-eligible events (Guaranteed & Possible)';
+	@override String get event_dex_long_press_hint => 'Tap = Caught · Long-press / Right-click = Details';
 }
 
 // Path: cli_api
@@ -6035,6 +6055,26 @@ extension on TranslationsEn {
 			'event_proof_video' => 'Video proof',
 			'event_proof_a_button' => 'A-button proof',
 			'event_proof_traded' => 'Traded',
+			'event_layout_grid' => 'Tile Grid',
+			'event_layout_box' => 'Box View',
+			'event_filter_shiny' => 'Shiny',
+			'event_region_global' => 'Global',
+			'event_region_eu' => 'Europe (EU)',
+			'event_region_na' => 'North America (NA)',
+			'event_region_jp' => 'Japan (JP)',
+			'event_region_kr' => 'Korea (KR)',
+			'event_region_tw_hk' => 'Taiwan / HK',
+			'event_region_in_life' => 'In-Life',
+			'event_cat_home' => 'Pokémon HOME',
+			'event_cat_spinoff' => 'Spin-offs',
+			'event_type_wifi' => 'Wi-Fi / Online',
+			'event_type_serial_code' => 'Serial Code',
+			'event_type_local_in_life' => 'In-Life / Local',
+			'event_type_qr_code' => 'QR Code',
+			'event_type_home_gift' => 'HOME Gift',
+			'event_type_spinoff_transfer' => 'Spin-off Transfer',
+			'event_dex_shiny_filter_hint' => 'Filters to shiny-eligible events (Guaranteed & Possible)',
+			'event_dex_long_press_hint' => 'Tap = Caught · Long-press / Right-click = Details',
 			_ => null,
 		};
 	}

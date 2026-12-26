@@ -377,6 +377,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get region_mega_dex => 'Méga Dex';
 	@override String get region_icognito_dex => 'Dex inconnu';
 	@override String get region_glitch_dex => 'Dex de glitch';
+	@override String get region_event_dex => 'Dex d\'événement';
 	@override String get form_name_vc_glitch => 'Game Boy (Bug VC)';
 	@override String get form_vc_glitch => 'Game Boy (Bug VC)';
 	@override String get appearance => 'Apparence';
@@ -833,7 +834,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get action_delete_keep => 'Supprimer (le contenu reste)';
 	@override String get action_open => 'Ouvrir le dossier';
 	@override String get sort_manual => 'Manuellement';
-	@override String get sort_az => 'A-Z';
+	@override String get sort_az => 'De A à Z';
 	@override String get sort_progress => 'Progrès';
 	@override String get sort_region => 'Région';
 	@override String get error_cyclic_move => 'Erreur : Un dossier ne peut pas être déplacé vers lui-même ou vers ses propres sous-dossiers !';
@@ -2896,7 +2897,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_route_zone_c_preset_top_banner => 'Bande supérieure';
 	@override String get scanner_route_zone_c_preset_custom => 'Espace personnel';
 	@override String get scanner_route_mark_caught_tooltip => 'Marquer comme capturé';
-	@override String get scanner_route_method_walk => 'Gras';
+	@override String get scanner_route_method_walk => 'Graisse';
 	@override String get scanner_route_method_surf => 'Surfeurs';
 	@override String get scanner_route_method_old_rod => 'Ange';
 	@override String get scanner_route_method_good_rod => 'Canne Pro';
@@ -2936,19 +2937,18 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_ml_form_version_switch_btn => 'Changer';
 	@override String get scanner_ml_form_versions_empty => 'Aucune autre version du modèle trouvée.';
 	@override String get scanner_ml_form_versions_loading => 'Charger les versions disponibles...';
-	@override String get region_event_dex => 'Event Dex';
-	@override String get event_dex_title => 'Event Dex';
+	@override String get event_dex_title => 'Dex d\'événement';
 	@override String get event_dex_include_events => 'Include Event Pokémon';
 	@override String get event_dex_view_by_event => 'By Generation / Event';
 	@override String get event_dex_view_by_pokemon => 'By Pokémon / Species';
-	@override String get event_dex_filter_regions => 'Regions';
+	@override String get event_dex_filter_regions => 'Régions';
 	@override String get event_dex_filter_categories => 'Categories';
 	@override String get event_dex_filter_types => 'Distribution Types';
-	@override String get event_dex_filter_lifecycle => 'Status';
-	@override String get event_dex_filter_all => 'All';
+	@override String get event_dex_filter_lifecycle => 'statut';
+	@override String get event_dex_filter_all => 'Tous';
 	@override String get event_dex_empty => 'No event distributions match your current filters.';
 	@override String get event_status_upcoming => 'Upcoming';
-	@override String get event_status_active => 'Active';
+	@override String get event_status_active => 'Actif';
 	@override String get event_status_permanent => 'Permanent';
 	@override String get event_status_expired => 'Expired';
 	@override String get event_shiny_guaranteed => 'Guaranteed Shiny';
@@ -2957,16 +2957,16 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get event_lang_lock_fixed => 'Language locked to';
 	@override String get event_lang_lock_console => 'Locked to console region (Gen 1-5)';
 	@override String get event_lang_lock_any => 'Any game language (Gen 6+)';
-	@override String get event_detail_ot => 'OT';
+	@override String get event_detail_ot => 'TT';
 	@override String get event_detail_tid => 'TID';
-	@override String get event_detail_level => 'Level';
+	@override String get event_detail_level => 'niveau';
 	@override String get event_detail_nature => 'Nature';
 	@override String get event_detail_ability => 'Ability';
 	@override String get event_detail_item => 'Held Item';
 	@override String get event_detail_tera => 'Tera Type';
-	@override String get event_detail_moves => 'Moves';
+	@override String get event_detail_moves => 'Attaques';
 	@override String get event_detail_relearn_moves => 'Relearn Moves';
-	@override String get event_detail_ribbons => 'Ribbons';
+	@override String get event_detail_ribbons => 'Rubans';
 	@override String get event_detail_ivs => 'IVs';
 	@override String get event_detail_redeem => 'How to Redeem';
 	@override String get event_detail_serial_code => 'Serial Code';
@@ -2995,6 +2995,26 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get event_proof_video => 'Video proof';
 	@override String get event_proof_a_button => 'A-button proof';
 	@override String get event_proof_traded => 'Traded';
+	@override String get event_layout_grid => 'Grille de tuiles';
+	@override String get event_layout_box => 'Vue boîte';
+	@override String get event_filter_shiny => 'Brillant';
+	@override String get event_region_global => 'Global';
+	@override String get event_region_eu => 'Europe (UE)';
+	@override String get event_region_na => 'Amérique du Nord (NA)';
+	@override String get event_region_jp => 'Japon (JP)';
+	@override String get event_region_kr => 'Corée (KR)';
+	@override String get event_region_tw_hk => 'Taïwan / HK';
+	@override String get event_region_in_life => 'Sur place (In-Life)';
+	@override String get event_cat_home => 'Pokémon HOME';
+	@override String get event_cat_spinoff => 'Produits dérivés';
+	@override String get event_type_wifi => 'Wi-Fi / En ligne';
+	@override String get event_type_serial_code => 'Serial Code';
+	@override String get event_type_local_in_life => 'Sur place / Local';
+	@override String get event_type_qr_code => 'Code QR';
+	@override String get event_type_home_gift => 'CADEAU-MAISON';
+	@override String get event_type_spinoff_transfer => 'Transfert dérivé';
+	@override String get event_dex_shiny_filter_hint => 'Filtre sur les événements Shiny (Garantis & Possibles)';
+	@override String get event_dex_long_press_hint => 'Appuyer = Capturé · Maintenir / Clic droit = Détails';
 }
 
 // Path: cli_api
@@ -3380,6 +3400,7 @@ extension on TranslationsFr {
 			'region_mega_dex' => 'Méga Dex',
 			'region_icognito_dex' => 'Dex inconnu',
 			'region_glitch_dex' => 'Dex de glitch',
+			'region_event_dex' => 'Dex d\'événement',
 			'form_name_vc_glitch' => 'Game Boy (Bug VC)',
 			'form_vc_glitch' => 'Game Boy (Bug VC)',
 			'appearance' => 'Apparence',
@@ -3553,9 +3574,9 @@ extension on TranslationsFr {
 			'ball_repeat_ball' => 'Reballage',
 			'ball_timer_ball' => 'Boule de minuterie',
 			'ball_nest_ball' => 'Boule de nid',
-			'ball_net_ball' => 'Netball',
 			_ => null,
 		} ?? switch (path) {
+			'ball_net_ball' => 'Netball',
 			'ball_dive_ball' => 'Ballon de plongée',
 			'ball_luxury_ball' => 'Bal de luxe',
 			'ball_heal_ball' => 'Boule de guérison',
@@ -3838,7 +3859,7 @@ extension on TranslationsFr {
 			'action_delete_keep' => 'Supprimer (le contenu reste)',
 			'action_open' => 'Ouvrir le dossier',
 			'sort_manual' => 'Manuellement',
-			'sort_az' => 'A-Z',
+			'sort_az' => 'De A à Z',
 			'sort_progress' => 'Progrès',
 			'sort_region' => 'Région',
 			'error_cyclic_move' => 'Erreur : Un dossier ne peut pas être déplacé vers lui-même ou vers ses propres sous-dossiers !',
@@ -4067,9 +4088,9 @@ extension on TranslationsFr {
 			'tutorial_share_card_text' => 'Génère un diplôme officiel ou une infographie avec ton nom de dresseur.',
 			'tutorial_share_formats_title' => 'Formats et styles',
 			'tutorial_share_formats_text' => 'Choisissez entre paysage (16:9), carré (1:1) ou story Instagram (9:16) et partagez-le au format PNG !',
-			'tutorial_chapter_pokemon_info_title' => '7. Détails des Pokémon & Calculateur (v1.6)',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_chapter_pokemon_info_title' => '7. Détails des Pokémon & Calculateur (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => 'Différences sexuelles, calculateur de reproduction & capture, Balles, Types Tera & statut Événement.',
 			'tutorial_info_gender_title' => 'Différences sexuelles',
 			'tutorial_info_gender_text' => 'Comparez les formes masculines et féminines avec une mise en évidence détaillée des caractéristiques visuelles.',
@@ -4581,9 +4602,9 @@ extension on TranslationsFr {
 			'sort_origin_kanto' => 'Région d\'origine (par exemple Kanto)',
 			'sort_mechanic_mega' => 'Région de mécanique (Kalos/Hoenn)',
 			'sort_mechanic_gmax' => 'Région de Mécanique (Galar)',
-			'sort_mechanic_regional' => 'Région du formulaire (par exemple Alola)',
 			_ => null,
 		} ?? switch (path) {
+			'sort_mechanic_regional' => 'Région du formulaire (par exemple Alola)',
 			'cat_silvally' => 'Amigento',
 			'cat_arceus' => 'Arceus',
 			'cat_furfrou' => 'Coiffwaff',
@@ -5095,9 +5116,9 @@ extension on TranslationsFr {
 			'scanner_webcam_title' => 'Suivi de Webcam',
 			'scanner_ocr_active' => 'OCR activé',
 			'scanner_ocr_paused' => 'En pause',
-			'scanner_ocr_fallback_badge' => 'OCR : {tag} (Solution de repli : {fallback})',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_ocr_fallback_badge' => 'OCR : {tag} (Solution de repli : {fallback})',
 			'scanner_hud_close_btn' => 'Fermer le HUD',
 			'scanner_hud_open_btn' => 'Ouvrir le HUD flottant',
 			'scanner_alert_settings_tooltip' => 'Paramètres d\'alarme et de sons',
@@ -5609,9 +5630,9 @@ extension on TranslationsFr {
 			'cli_api.token_required_warning' => 'Un jeton personnalisé est requis pour le LAN ou une IP externe.',
 			'cli_api.token_min_length_warning' => 'Pour le LAN ou une IP externe, le jeton personnalisé doit comporter au moins {min} caractères.',
 			'cli_api.config_saved_success' => 'Configuration serveur ({host}:{port}) enregistrée.',
-			'recovery_title' => 'Erreur critique au démarrage',
 			_ => null,
 		} ?? switch (path) {
+			'recovery_title' => 'Erreur critique au démarrage',
 			'recovery_subtitle' => 'L\'application n\'a pas pu démarrer en raison d\'une erreur de base de données ou de mise à jour. Vous pouvez rechercher un correctif ou revenir à une version précédente.',
 			'recovery_no_update_found' => 'Aucune mise à jour plus récente trouvée. Utilisez la rétrogradation pour revenir à une version précédente.',
 			'recovery_check_failed' => 'Échec de la vérification des mises à jour. Veuillez vérifier votre connexion Internet.',
@@ -5936,7 +5957,7 @@ extension on TranslationsFr {
 			'scanner_route_zone_c_preset_top_banner' => 'Bande supérieure',
 			'scanner_route_zone_c_preset_custom' => 'Espace personnel',
 			'scanner_route_mark_caught_tooltip' => 'Marquer comme capturé',
-			'scanner_route_method_walk' => 'Gras',
+			'scanner_route_method_walk' => 'Graisse',
 			'scanner_route_method_surf' => 'Surfeurs',
 			'scanner_route_method_old_rod' => 'Ange',
 			'scanner_route_method_good_rod' => 'Canne Pro',
@@ -5976,19 +5997,18 @@ extension on TranslationsFr {
 			'scanner_ml_form_version_switch_btn' => 'Changer',
 			'scanner_ml_form_versions_empty' => 'Aucune autre version du modèle trouvée.',
 			'scanner_ml_form_versions_loading' => 'Charger les versions disponibles...',
-			'region_event_dex' => 'Event Dex',
-			'event_dex_title' => 'Event Dex',
+			'event_dex_title' => 'Dex d\'événement',
 			'event_dex_include_events' => 'Include Event Pokémon',
 			'event_dex_view_by_event' => 'By Generation / Event',
 			'event_dex_view_by_pokemon' => 'By Pokémon / Species',
-			'event_dex_filter_regions' => 'Regions',
+			'event_dex_filter_regions' => 'Régions',
 			'event_dex_filter_categories' => 'Categories',
 			'event_dex_filter_types' => 'Distribution Types',
-			'event_dex_filter_lifecycle' => 'Status',
-			'event_dex_filter_all' => 'All',
+			'event_dex_filter_lifecycle' => 'statut',
+			'event_dex_filter_all' => 'Tous',
 			'event_dex_empty' => 'No event distributions match your current filters.',
 			'event_status_upcoming' => 'Upcoming',
-			'event_status_active' => 'Active',
+			'event_status_active' => 'Actif',
 			'event_status_permanent' => 'Permanent',
 			'event_status_expired' => 'Expired',
 			'event_shiny_guaranteed' => 'Guaranteed Shiny',
@@ -5997,16 +6017,16 @@ extension on TranslationsFr {
 			'event_lang_lock_fixed' => 'Language locked to',
 			'event_lang_lock_console' => 'Locked to console region (Gen 1-5)',
 			'event_lang_lock_any' => 'Any game language (Gen 6+)',
-			'event_detail_ot' => 'OT',
+			'event_detail_ot' => 'TT',
 			'event_detail_tid' => 'TID',
-			'event_detail_level' => 'Level',
+			'event_detail_level' => 'niveau',
 			'event_detail_nature' => 'Nature',
 			'event_detail_ability' => 'Ability',
 			'event_detail_item' => 'Held Item',
 			'event_detail_tera' => 'Tera Type',
-			'event_detail_moves' => 'Moves',
+			'event_detail_moves' => 'Attaques',
 			'event_detail_relearn_moves' => 'Relearn Moves',
-			'event_detail_ribbons' => 'Ribbons',
+			'event_detail_ribbons' => 'Rubans',
 			'event_detail_ivs' => 'IVs',
 			'event_detail_redeem' => 'How to Redeem',
 			'event_detail_serial_code' => 'Serial Code',
@@ -6035,6 +6055,26 @@ extension on TranslationsFr {
 			'event_proof_video' => 'Video proof',
 			'event_proof_a_button' => 'A-button proof',
 			'event_proof_traded' => 'Traded',
+			'event_layout_grid' => 'Grille de tuiles',
+			'event_layout_box' => 'Vue boîte',
+			'event_filter_shiny' => 'Brillant',
+			'event_region_global' => 'Global',
+			'event_region_eu' => 'Europe (UE)',
+			'event_region_na' => 'Amérique du Nord (NA)',
+			'event_region_jp' => 'Japon (JP)',
+			'event_region_kr' => 'Corée (KR)',
+			'event_region_tw_hk' => 'Taïwan / HK',
+			'event_region_in_life' => 'Sur place (In-Life)',
+			'event_cat_home' => 'Pokémon HOME',
+			'event_cat_spinoff' => 'Produits dérivés',
+			'event_type_wifi' => 'Wi-Fi / En ligne',
+			'event_type_serial_code' => 'Serial Code',
+			'event_type_local_in_life' => 'Sur place / Local',
+			'event_type_qr_code' => 'Code QR',
+			'event_type_home_gift' => 'CADEAU-MAISON',
+			'event_type_spinoff_transfer' => 'Transfert dérivé',
+			'event_dex_shiny_filter_hint' => 'Filtre sur les événements Shiny (Garantis & Possibles)',
+			'event_dex_long_press_hint' => 'Appuyer = Capturé · Maintenir / Clic droit = Détails',
 			_ => null,
 		};
 	}

@@ -176,6 +176,181 @@ class BuildEventsTests(unittest.TestCase):
             for ev in payload["events"]:
                 self.assertIn(ev["lifecycle_status"], {"upcoming", "active", "permanent"})
 
+    def test_deduplicate_events_collapses_language_and_sister_game_dupes(self):
+        records = [
+            {
+                "event_id": "g6_20th_mew_eu_eng",
+                "pokemon_id": 151,
+                "form": "normal",
+                "generation": 6,
+                "game_versions": "X/Y",
+                "category": "MAIN_GEN6",
+                "region_code": "EU",
+                "distribution_type": "SERIAL_CODE",
+                "title_en": "20th Anniversary Mew (ENG)",
+                "title_de": "20. Jubiläum Mew (ENG)",
+                "ot_name": "GF",
+                "trainer_id": "02016",
+                "level": 100,
+                "shiny_type": "shiny_locked",
+                "moves_json": '{"moves":["pound"],"relearn_moves":[]}',
+                "ribbons_json": '[]',
+                "start_date": "2016-02-01",
+                "end_date": "2016-02-24",
+                "lifecycle_status": "expired",
+                "events_gallery_path": "Released/Gen 6/Wondercards/Mew/Mew_ENG.wc6",
+            },
+            {
+                "event_id": "g6_20th_mew_na_ger",
+                "pokemon_id": 151,
+                "form": "normal",
+                "generation": 6,
+                "game_versions": "OR/AS",
+                "category": "MAIN_GEN6",
+                "region_code": "NA",
+                "distribution_type": "SERIAL_CODE",
+                "title_en": "20th Anniversary Mew (GER)",
+                "title_de": "20. Jubiläum Mew (GER)",
+                "ot_name": "GF",
+                "trainer_id": "02016",
+                "level": 100,
+                "shiny_type": "shiny_locked",
+                "moves_json": '{"moves":["pound"],"relearn_moves":["celebrate"]}',
+                "ribbons_json": '["classic"]',
+                "start_date": "2016-01-30",
+                "end_date": "2016-02-28",
+                "lifecycle_status": "expired",
+                "events_gallery_path": "Released/Gen 6/Wondercards/Mew/Mew_GER.wc6",
+            },
+            {
+                "event_id": "g6_20th_mew_jp",
+                "pokemon_id": 151,
+                "form": "normal",
+                "generation": 6,
+                "game_versions": "X/Y",
+                "category": "MAIN_GEN6",
+                "region_code": "JP",
+                "distribution_type": "SERIAL_CODE",
+                "title_en": "20th Anniversary Mew (JPN)",
+                "title_de": "20. Jubiläum Mew (JPN)",
+                "ot_name": "GF",
+                "trainer_id": "02016",
+                "level": 100,
+                "shiny_type": "shiny_locked",
+                "start_date": "2016-02-01",
+                "end_date": "2016-02-24",
+                "lifecycle_status": "expired",
+                "events_gallery_path": "Released/Gen 6/Wondercards/Mew/Mew_JPN.wc6",
+            },
+            # Distinct level -> must stay separate
+            {
+                "event_id": "g6_other_mew_lv50",
+                "pokemon_id": 151,
+                "form": "normal",
+                "generation": 6,
+                "game_versions": "X/Y",
+                "category": "MAIN_GEN6",
+                "region_code": "JP",
+                "distribution_type": "LOCAL_IN_LIFE",
+                "title_en": "20th Anniversary Mew",
+                "title_de": "20. Jubiläum Mew",
+                "ot_name": "GF",
+                "trainer_id": "02016",
+                "level": 50,
+                "shiny_type": "shiny_locked",
+                "lifecycle_status": "expired",
+            },
+            # Distinct shiny_type -> must stay separate
+            {
+                "event_id": "g6_shiny_mew",
+                "pokemon_id": 151,
+                "form": "normal",
+                "generation": 6,
+                "game_versions": "X/Y",
+                "category": "MAIN_GEN6",
+                "region_code": "JP",
+                "distribution_type": "SERIAL_CODE",
+                "title_en": "20th Anniversary Mew",
+                "title_de": "20. Jubiläum Mew",
+                "ot_name": "GF",
+                "trainer_id": "02016",
+                "level": 100,
+                "shiny_type": "guaranteed_shiny",
+                "lifecycle_status": "expired",
+            },
+            # Distinct OT -> must stay separate
+            {
+                "event_id": "g6_other_ot_mew",
+                "pokemon_id": 151,
+                "form": "normal",
+                "generation": 6,
+                "game_versions": "X/Y",
+                "category": "MAIN_GEN6",
+                "region_code": "EU",
+                "distribution_type": "WIFI",
+                "title_en": "20th Anniversary Mew",
+                "title_de": "20. Jubiläum Mew",
+                "ot_name": "OTHER",
+                "trainer_id": "99999",
+                "level": 100,
+                "shiny_type": "shiny_locked",
+                "lifecycle_status": "expired",
+            },
+        ]
+
+        deduped = build_events.deduplicate_events(records)
+        self.assertEqual(len(deduped), 4)
+
+        merged_mew = next(
+            r for r in deduped if r["level"] == 100 and r["ot_name"] == "GF" and r["shiny_type"] == "shiny_locked"
+        )
+        self.assertEqual(merged_mew["game_versions"], "X/Y/OR/AS")
+        self.assertEqual(merged_mew["region_code"], "GLOBAL")
+        self.assertEqual(merged_mew["start_date"], "2016-01-30")
+        self.assertEqual(merged_mew["end_date"], "2016-02-28")
+        self.assertEqual(merged_mew["ribbons_json"], '["classic"]')
+        self.assertIn("celebrate", merged_mew["moves_json"])
+
+    def test_deduplicate_events_keeps_two_regions_merged_without_global(self):
+        records = [
+            {
+                "event_id": "ev_eu",
+                "pokemon_id": 719,
+                "form": "normal",
+                "generation": 6,
+                "game_versions": "XY",
+                "category": "MAIN_GEN6",
+                "region_code": "EU",
+                "distribution_type": "SERIAL_CODE",
+                "title_en": "October 2014 Diancie",
+                "title_de": "Oktober 2014 Diancie",
+                "ot_name": "NOV2014",
+                "trainer_id": "11064",
+                "level": 50,
+                "shiny_type": "shiny_locked",
+            },
+            {
+                "event_id": "ev_na",
+                "pokemon_id": 719,
+                "form": "normal",
+                "generation": 6,
+                "game_versions": "ORAS",
+                "category": "MAIN_GEN6",
+                "region_code": "NA",
+                "distribution_type": "SERIAL_CODE",
+                "title_en": "October 2014 Diancie",
+                "title_de": "Oktober 2014 Diancie",
+                "ot_name": "NOV2014",
+                "trainer_id": "11064",
+                "level": 50,
+                "shiny_type": "shiny_locked",
+            },
+        ]
+        deduped = build_events.deduplicate_events(records)
+        self.assertEqual(len(deduped), 1)
+        self.assertEqual(deduped[0]["game_versions"], "X/Y/OR/AS")
+        self.assertEqual(deduped[0]["region_code"], "EU/NA")
+
 
 if __name__ == "__main__":
     unittest.main()

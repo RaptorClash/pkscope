@@ -232,4 +232,93 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('EventDexView renders artwork tiles, toggles Box View, taps to catch, long-press opens detail sheet', (tester) async {
+    await LocaleSettings.setLocale(AppLocale.de);
+    final dex = UserDex(
+      id: 'ev_grid',
+      title: 'Event Dex',
+      region: 'event_dex',
+      includeGenders: false,
+      includeRegional: false,
+      includeMega: false,
+      includeGMax: false,
+      includeOther: false,
+      caughtIds: [],
+      eventViewMode: 'by_event',
+      isShinyDex: false,
+    );
+
+    await tester.pumpWidget(wrap(
+      StatefulBuilder(
+        builder: (context, setState) => EventDexView(
+          dex: dex,
+          events: const [expiredMew, activeQrMagearna],
+          allPokemon: samplePokemon,
+          instances: const [],
+          showEventsGalleryLinks: true,
+          languageCode: 'de',
+          onToggleCaught: (ev) {
+            setState(() {
+              if (dex.caughtIds.contains(ev.dexUniqueId)) {
+                dex.caughtIds.remove(ev.dexUniqueId);
+              } else {
+                dex.caughtIds.add(ev.dexUniqueId);
+              }
+            });
+          },
+          onToggleShiny: (_) {},
+          onToggleLanguage: (_, _) {},
+          onChangeViewMode: (_) {},
+          onUpdateFilters: ({regions, categories, types}) {},
+          onRefreshFeed: () async {},
+          onOpenInstances: (_) {},
+        ),
+      ),
+    ));
+
+    // Toggle to 30-slot Box View
+    expect(find.byKey(const Key('event_layout_box_btn')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('event_layout_box_btn')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Event Box'), findsWidgets);
+
+    // Tap tile to toggle caught
+    await tester.tap(find.byKey(Key('event_tile_${expiredMew.eventId}')));
+    await tester.pumpAndSettle();
+    expect(dex.caughtIds, contains(expiredMew.dexUniqueId));
+
+    // Long press tile opens EventDetailSheet
+    await tester.longPress(find.byKey(Key('event_tile_${expiredMew.eventId}')));
+    await tester.pumpAndSettle();
+    expect(find.byType(EventDetailSheet), findsOneWidget);
+    expect(find.byKey(const Key('events_gallery_github_btn')), findsOneWidget);
+  });
+
+  testWidgets('EventDetailSheet updates language chip selection immediately while open', (tester) async {
+    await LocaleSettings.setLocale(AppLocale.de);
+    final toggled = <String>[];
+
+    await tester.pumpWidget(wrap(EventDetailSheet(
+      event: expiredMew,
+      pokemon: samplePokemon.first,
+      isCaught: false,
+      caughtLanguages: const [],
+      instances: const [],
+      showEventsGalleryLinks: true,
+      languageCode: 'de',
+      onToggleCaught: () {},
+      onToggleLanguage: toggled.add,
+      onOpenInstances: () {},
+    )));
+
+    final gerChip = find.widgetWithText(FilterChip, 'GER');
+    expect(tester.widget<FilterChip>(gerChip).selected, isFalse);
+
+    await tester.tap(gerChip);
+    await tester.pumpAndSettle();
+
+    expect(toggled, ['GER']);
+    expect(tester.widget<FilterChip>(gerChip).selected, isTrue);
+  });
 }

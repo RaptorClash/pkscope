@@ -252,6 +252,13 @@ class EventDistribution {
   /// Parses EVs from [evsJson].
   Map<String, int> parseEvs() => _tryDecodeIntMap(evsJson);
 
+  /// Whether this distribution is shiny-locked (never obtainable as shiny).
+  bool get isShinyLocked => shinyType == 'shiny_locked';
+
+  /// Whether this distribution can be shiny (`guaranteed_shiny` or `shiny_possible`).
+  bool get isShinyEligible =>
+      shinyType == 'guaranteed_shiny' || shinyType == 'shiny_possible';
+
   /// Checks whether this distribution matches the supplied filter sets.
   /// Empty lists mean "all allowed".
   bool matchesFilters({
@@ -261,9 +268,13 @@ class EventDistribution {
     List<String>? lifecycles,
     int? generationFilter,
     int? pokemonIdFilter,
+    bool? shinyOnly,
     String? searchQuery,
     DateTime? now,
   }) {
+    if (shinyOnly == true && !isShinyEligible) {
+      return false;
+    }
     if (regions != null && regions.isNotEmpty && !regions.contains(regionCode)) {
       return false;
     }

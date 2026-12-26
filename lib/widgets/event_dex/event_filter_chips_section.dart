@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pkscope_core/models.dart' show EventDistribution;
 import '../../i18n/strings.g.dart';
+import 'event_label_helper.dart';
 
 /// Reusable multi-select Event Dex filter section for CreateDexBottomSheet and EditDexDialog.
 class EventFilterChipsSection extends StatelessWidget {
@@ -71,7 +72,7 @@ class EventFilterChipsSection extends StatelessWidget {
             children: EventDistribution.allRegions
                 .map(
                   (r) => FilterChip(
-                    label: Text(r),
+                    label: Text(EventLabelHelper.regionLabel(r)),
                     selected: selectedRegions.contains(r),
                     onSelected: (_) => _toggle(selectedRegions, r, onRegionsChanged),
                     visualDensity: VisualDensity.compact,
@@ -91,7 +92,7 @@ class EventFilterChipsSection extends StatelessWidget {
             children: EventDistribution.allCategories
                 .map(
                   (c) => FilterChip(
-                    label: Text(c),
+                    label: Text(EventLabelHelper.categoryLabel(c)),
                     selected: selectedCategories.contains(c),
                     onSelected: (_) => _toggle(selectedCategories, c, onCategoriesChanged),
                     visualDensity: VisualDensity.compact,
@@ -111,7 +112,7 @@ class EventFilterChipsSection extends StatelessWidget {
             children: EventDistribution.allDistributionTypes
                 .map(
                   (tp) => FilterChip(
-                    label: Text(tp),
+                    label: Text(EventLabelHelper.typeLabel(tp)),
                     selected: selectedTypes.contains(tp),
                     onSelected: (_) => _toggle(selectedTypes, tp, onTypesChanged),
                     visualDensity: VisualDensity.compact,

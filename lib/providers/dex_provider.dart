@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widgets.dart';
 import 'package:pkscope_core/pkscope_core.dart'
     show EventDistribution, EventFeedService, EventInstance;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import '../i18n/strings.g.dart';
 import '../models/dex_import_export_models.dart';
@@ -316,6 +317,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       if (_isDisposed) return;
       _isInitialized = true;
       notifyListeners();
+      unawaited(maybeAutoRefreshEventFeed());
     } catch (e, stacktrace) {
       if (_isDisposed) return;
       isMigrating = false;
@@ -462,6 +464,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
         feed.dispose();
       }
       eventDistributions = await db.getAllEventDistributions();
+      ShinyLockService.registerEvents(eventDistributions);
     } catch (_) {
       eventDistributions = [];
     }
@@ -469,6 +472,52 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       eventInstances = await db.getAllEventInstances();
     } catch (_) {
       eventInstances = [];
+    }
+  }
+
+  /// Pure cooldown guard for daily background event feed refresh.
+  static bool shouldAutoRefreshEventFeed({
+    required bool enabled,
+    required int lastRefreshMs,
+    required int nowMs,
+    Duration interval = EventFeedService.defaultAutoRefreshInterval,
+  }) {
+    if (!enabled) return false;
+    if (lastRefreshMs <= 0) return true;
+    return (nowMs - lastRefreshMs) >= interval.inMilliseconds;
+  }
+
+  /// Non-blocking daily refresh of `events_updates.json` when enabled in Settings.
+  Future<void> maybeAutoRefreshEventFeed() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final enabled = prefs.getBool('autoRefreshEventFeed') ?? true;
+      final lastMs = prefs.getInt('lastEventFeedRefreshMs') ?? 0;
+      final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+      if (!shouldAutoRefreshEventFeed(
+        enabled: enabled,
+        lastRefreshMs: lastMs,
+        nowMs: nowMs,
+      )) {
+        return;
+      }
+      final dbDir = await DatabasePathHelper.resolveDatabaseDirectory();
+      final feed = EventFeedService(databaseDirectory: dbDir);
+      try {
+        final latest = await feed.fetchAndCacheLatest();
+        await prefs.setInt('lastEventFeedRefreshMs', nowMs);
+        if (latest.isNotEmpty) {
+          db.eventDistributionDao.applyLiveOverlay(latest);
+          eventDistributions = await db.getAllEventDistributions(forceRefresh: true);
+          ShinyLockService.registerEvents(eventDistributions);
+          onEventStreamNotify?.call('events_feed_updated', {'count': latest.length});
+          if (!_isDisposed) notifyListeners();
+        }
+      } finally {
+        feed.dispose();
+      }
+    } catch (_) {
+      // Offline / transient network errors fail silently on background auto-refresh.
     }
   }
 
@@ -483,6 +532,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       final latest = await feed.fetchAndCacheLatest();
       db.eventDistributionDao.applyLiveOverlay(latest);
       eventDistributions = await db.getAllEventDistributions(forceRefresh: true);
+      ShinyLockService.registerEvents(eventDistributions);
       onEventStreamNotify?.call('events_feed_updated', {'count': latest.length});
       NotificationHelper.showSuccess(t.event_feed_updated);
       notifyListeners();
@@ -503,6 +553,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       await feed.clearCache();
       db.eventDistributionDao.clearLiveOverlay();
       eventDistributions = await db.getAllEventDistributions(forceRefresh: true);
+      ShinyLockService.registerEvents(eventDistributions);
       onEventStreamNotify?.call('events_feed_updated', {'reset': true});
       notifyListeners();
     } finally {
@@ -1305,6 +1356,13 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// Picks a `.zip` full backup (including proof media files) and restores it.
+  Future<bool> importZipData() async {
+    final data = await DexStorageService.importFullBackupZipData();
+    if (data == null) return false;
+    return restoreFromJsonData(data);
+  }
+
   /// Validates and restores a full backup (legacy `dexes` or Cloud Sync v2 payload),
   /// replacing local Dexes, folders, structure, and non-deleted Shiny Hunts.
   ///
@@ -1368,6 +1426,26 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       } catch (_) {
         // Keep Dex import resilient if template payload contains malformed entries
       }
+    }
+
+    if (data['event_instances'] is List) {
+      final restoredInstances = <EventInstance>[];
+      for (final iData in (data['event_instances'] as List)) {
+        if (iData is! Map) continue;
+        try {
+          final map = Map<String, dynamic>.from(iData);
+          if (((map['deleted_at'] as num?)?.toInt() ?? 0) != 0) continue;
+          final inst = EventInstance.fromMap(map);
+          if (inst.id.isEmpty || inst.dexId.isEmpty || inst.eventId.isEmpty) {
+            continue;
+          }
+          await db.saveEventInstance(inst);
+          restoredInstances.add(inst);
+        } catch (_) {
+          continue;
+        }
+      }
+      eventInstances = restoredInstances;
     }
 
     notifyListeners();

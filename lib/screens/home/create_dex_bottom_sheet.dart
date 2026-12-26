@@ -557,6 +557,7 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
   Widget _buildSettingsToggles() {
     bool isMoveOrAbility =
         selectedSubDex == 'moves_dex' || selectedSubDex == 'abilities_dex';
+    bool isEventDex = selectedSubDex == 'event_dex';
 
     if (isMoveOrAbility) {
       return Material(
@@ -582,6 +583,43 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
               ),
             ],
           ),
+        ),
+      );
+    }
+
+    if (isEventDex) {
+      return Material(
+        color: Theme.of(
+          context,
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            SwitchListTile(
+              key: _shinyKey,
+              title: Text(t.tutorial_create_step6_title),
+              subtitle: Text(
+                t.event_dex_shiny_filter_hint,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              secondary: const Icon(Icons.star, color: Colors.amber),
+              value: isShinyDex,
+              activeThumbColor: Colors.amber,
+              onChanged: (val) => setState(() => isShinyDex = val),
+            ),
+            const Divider(height: 1),
+            EventFilterChipsSection(
+              selectedRegions: eventRegions,
+              selectedCategories: eventCategories,
+              selectedTypes: eventTypes,
+              viewMode: eventViewMode,
+              onViewModeChanged: (m) => setState(() => eventViewMode = m),
+              onRegionsChanged: (v) => setState(() => eventRegions = v),
+              onCategoriesChanged: (v) => setState(() => eventCategories = v),
+              onTypesChanged: (v) => setState(() => eventTypes = v),
+            ),
+          ],
         ),
       );
     }

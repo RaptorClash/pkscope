@@ -115,6 +115,13 @@ class DexStorageService {
     } catch (_) {
       scannerTemplates = [];
     }
+    List<Map<String, dynamic>> eventInstances = [];
+    try {
+      final rows = await db.getAllEventInstances();
+      eventInstances = rows.map((i) => i.toMap()).toList();
+    } catch (_) {
+      eventInstances = [];
+    }
 
     final Map<String, dynamic> exportData = {
       'dexes': dexes.map((d) => d.toJson()).toList(),
@@ -122,6 +129,7 @@ class DexStorageService {
       'structure': structure,
       'shiny_hunts': shinyHunts.map((h) => h.toMap()).toList(),
       if (scannerTemplates.isNotEmpty) 'scanner_templates': scannerTemplates,
+      if (eventInstances.isNotEmpty) 'event_instances': eventInstances,
     };
 
     final String jsonString = await compute(_encodeJsonTask, exportData);
@@ -948,5 +956,91 @@ class DexStorageService {
     }
 
     return (backupData: backupData, restoredProofCount: restored);
+  }
+
+  /// Exports full backup + optional `<database_dir>/proofs/` as a `.zip` file via file picker/share.
+  static Future<String?> exportFullBackupZip(
+    DexProvider provider, {
+    bool includeProofs = true,
+  }) async {
+    if (kIsWeb) return null;
+    try {
+      final dbDir = await DatabasePathHelper.resolveDatabaseDirectory();
+      final dexes = provider.userDexes;
+      final shinyHunts = await provider.db.getAllShinyHunts();
+      List<Map<String, dynamic>> scannerTemplates = [];
+      try {
+        scannerTemplates = await provider.db.getScannerTemplates();
+      } catch (_) {}
+      final eventInstances = provider.eventInstances
+          .where((i) => !i.isDeleted)
+          .map((i) => i.toMap())
+          .toList();
+
+      final backupData = <String, dynamic>{
+        'dexes': dexes.map((d) => d.toJson()).toList(),
+        'folders': provider.folders.map((f) => f.toJson()).toList(),
+        'structure': provider.structure,
+        'shiny_hunts': shinyHunts.map((h) => h.toMap()).toList(),
+        if (scannerTemplates.isNotEmpty) 'scanner_templates': scannerTemplates,
+        if (eventInstances.isNotEmpty) 'event_instances': eventInstances,
+      };
+
+      final zipBytes = await exportFullBackupZipBytes(
+        backupData: backupData,
+        databaseDirectory: dbDir,
+        includeProofs: includeProofs,
+      );
+
+      final dateString = DateTime.now().toIso8601String().split('T')[0];
+      final fileName = 'pkscope_backup_$dateString.zip';
+
+      if (Platform.isAndroid || Platform.isIOS) {
+        final tempDir = await getTemporaryDirectory();
+        final file = File(p.join(tempDir.path, fileName));
+        await file.writeAsBytes(zipBytes, flush: true);
+        await SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
+        NotificationHelper.showSuccess(t.backup_success_android);
+        return file.path;
+      }
+
+      final saveLocation = await getSaveLocation(
+        suggestedName: fileName,
+        acceptedTypeGroups: [
+          const XTypeGroup(label: 'ZIP', extensions: ['zip']),
+        ],
+      );
+      if (saveLocation == null) return null;
+      final file = File(saveLocation.path);
+      await file.writeAsBytes(zipBytes, flush: true);
+      NotificationHelper.showSuccess(t.backup_success);
+      return saveLocation.path;
+    } catch (e) {
+      NotificationHelper.showError('${t.error_export} $e');
+      return null;
+    }
+  }
+
+  /// Picks and decodes a full `.zip` backup (restoring proof media files with SHA-256 checks).
+  static Future<Map<String, dynamic>?> importFullBackupZipData() async {
+    if (kIsWeb) return null;
+    try {
+      final file = await openFile(
+        acceptedTypeGroups: [
+          const XTypeGroup(label: 'ZIP', extensions: ['zip']),
+        ],
+      );
+      if (file == null) return null;
+      final bytes = await file.readAsBytes();
+      final dbDir = await DatabasePathHelper.resolveDatabaseDirectory();
+      final result = await importFullBackupZipBytes(
+        zipBytes: bytes,
+        targetDatabaseDirectory: dbDir,
+      );
+      return result.backupData;
+    } catch (e) {
+      NotificationHelper.showError('${t.error} $e');
+      return null;
+    }
   }
 }
