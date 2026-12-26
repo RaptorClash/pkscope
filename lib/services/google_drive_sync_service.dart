@@ -399,6 +399,7 @@ class GoogleDriveSyncService {
           authorization = await GoogleSignIn.instance.authorizationClient
               .authorizeScopes(_driveScopes);
         }
+        _authClient?.close();
         _authClient = authorization.authClient(scopes: _driveScopes);
         return "OK";
       } on GoogleSignInException catch (e) {
@@ -588,6 +589,7 @@ class GoogleDriveSyncService {
             : await GoogleSignIn.instance.authorizationClient
                 .authorizationForScopes(_driveScopes);
         if (authorization != null) {
+          _authClient?.close();
           _authClient = authorization.authClient(scopes: _driveScopes);
           return true;
         }
@@ -855,6 +857,7 @@ class GoogleDriveSyncService {
       final fileList = await _driveApi!.files.list(
         spaces: 'appDataFolder',
         q: "name='$syncFileName'",
+        orderBy: 'modifiedTime desc',
       );
 
       if (fileList.files != null && fileList.files!.isNotEmpty) {
@@ -890,6 +893,7 @@ class GoogleDriveSyncService {
       final fileList = await _driveApi!.files.list(
         spaces: 'appDataFolder',
         q: "name='$syncFileName'",
+        orderBy: 'modifiedTime desc',
         $fields:
             'files(id, modifiedTime)', // Wir laden NUR die ID und die Zeit herunter!
       );

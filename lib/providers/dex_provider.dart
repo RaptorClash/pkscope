@@ -159,11 +159,16 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
   DexProvider({
     DatabaseService? databaseService,
     GoogleDriveSyncCoordinator? syncCoordinator,
+    bool Function()? isAutoSyncEnabled,
   }) : db = databaseService ?? DatabaseService.instance {
     this.syncCoordinator = syncCoordinator ??
         GoogleDriveSyncCoordinator(
           db: db,
           onReloadRequired: reloadFromDatabase,
+          isAutoSyncEnabled: isAutoSyncEnabled,
+          isLocalEmptyResolver: () =>
+              _isInitialized && _userDexes.isEmpty && _folders.isEmpty,
+          legacyFormatMerger: _mergeOldFormat,
         );
     _initFuture = _init();
     WidgetsBinding.instance.addObserver(this);
@@ -1762,9 +1767,14 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _mergeOldFormat(Map<String, dynamic> cloudData) async {
-    final remoteDexes = (cloudData['dexes'] as List)
-        .map((d) => UserDex.fromJson(d))
-        .toList();
+    final rawDexes = cloudData['dexes'];
+    final remoteDexes = rawDexes is List
+        ? rawDexes
+            .whereType<Map>()
+            .map((d) => UserDex.fromJson(Map<String, dynamic>.from(d)))
+            .toList()
+        : <UserDex>[];
+
     for (var rDex in remoteDexes) {
       final localIndex = _userDexes.indexWhere((d) => d.id == rDex.id);
       if (localIndex != -1) {
@@ -1778,6 +1788,22 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
           ...localDex.ignoredIds,
           ...rDex.ignoredIds,
         }.toList();
+        localDex.alphaIds = {...localDex.alphaIds, ...rDex.alphaIds}.toList();
+
+        void mergeStringListMap(
+          Map<String, List<String>> target,
+          Map<String, List<String>> incoming,
+        ) {
+          for (final entry in incoming.entries) {
+            final existing = target[entry.key] ?? const <String>[];
+            target[entry.key] = {...existing, ...entry.value}.toList();
+          }
+        }
+
+        mergeStringListMap(localDex.caughtRibbons, rDex.caughtRibbons);
+        mergeStringListMap(localDex.caughtTeraTypes, rDex.caughtTeraTypes);
+        mergeStringListMap(localDex.caughtLanguages, rDex.caughtLanguages);
+
         await db.saveUserDex(localDex);
         for (var uid in rDex.caughtIds) {
           await db.savePokemonStatus(localDex.id, uid, isCaught: true);
@@ -1787,6 +1813,30 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
         }
         for (var uid in rDex.ignoredIds) {
           await db.savePokemonStatus(localDex.id, uid, isIgnored: true);
+        }
+        for (var uid in rDex.alphaIds) {
+          await db.savePokemonStatus(localDex.id, uid, isAlpha: true);
+        }
+        for (final entry in rDex.caughtRibbons.entries) {
+          await db.savePokemonStatus(
+            localDex.id,
+            entry.key,
+            ribbons: localDex.caughtRibbons[entry.key],
+          );
+        }
+        for (final entry in rDex.caughtTeraTypes.entries) {
+          await db.savePokemonStatus(
+            localDex.id,
+            entry.key,
+            teraTypes: localDex.caughtTeraTypes[entry.key],
+          );
+        }
+        for (final entry in rDex.caughtLanguages.entries) {
+          await db.savePokemonStatus(
+            localDex.id,
+            entry.key,
+            languages: localDex.caughtLanguages[entry.key],
+          );
         }
       } else {
         _userDexes.add(rDex);
@@ -1800,25 +1850,61 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
         for (var uid in rDex.ignoredIds) {
           await db.savePokemonStatus(rDex.id, uid, isIgnored: true);
         }
+        for (var uid in rDex.alphaIds) {
+          await db.savePokemonStatus(rDex.id, uid, isAlpha: true);
+        }
+        for (final entry in rDex.caughtRibbons.entries) {
+          await db.savePokemonStatus(
+            rDex.id,
+            entry.key,
+            ribbons: entry.value,
+          );
+        }
+        for (final entry in rDex.caughtTeraTypes.entries) {
+          await db.savePokemonStatus(
+            rDex.id,
+            entry.key,
+            teraTypes: entry.value,
+          );
+        }
+        for (final entry in rDex.caughtLanguages.entries) {
+          await db.savePokemonStatus(
+            rDex.id,
+            entry.key,
+            languages: entry.value,
+          );
+        }
       }
     }
-    final remoteFolders = (cloudData['folders'] as List)
-        .map((f) => DexFolder.fromMap(f))
-        .toList();
+
+    final rawFolders = cloudData['folders'];
+    final remoteFolders = rawFolders is List
+        ? rawFolders
+            .whereType<Map>()
+            .map((f) => DexFolder.fromMap(Map<String, dynamic>.from(f)))
+            .toList()
+        : <DexFolder>[];
     for (var rFolder in remoteFolders) {
       if (!_folders.any((f) => f.id == rFolder.id)) {
         _folders.add(rFolder);
         await db.saveFolder(rFolder);
       }
     }
-    final remoteStructure = Map<String, List<String>>.from(
-      (cloudData['structure'] as Map).map(
-        (k, v) => MapEntry(k.toString(), List<String>.from(v)),
-      ),
-    );
+
+    final rawStructure = cloudData['structure'];
+    final remoteStructure = rawStructure is Map
+        ? Map<String, List<String>>.from(
+            rawStructure.map(
+              (k, v) => MapEntry(
+                k.toString(),
+                v is List ? List<String>.from(v) : <String>[],
+              ),
+            ),
+          )
+        : <String, List<String>>{};
     structure.forEach((key, value) {
       if (!remoteStructure.containsKey(key)) {
-        remoteStructure[key] = value;
+        remoteStructure[key] = List<String>.from(value);
       } else {
         final missing = value.where(
           (item) => !remoteStructure[key]!.contains(item),
@@ -1828,6 +1914,86 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     });
     structure = remoteStructure;
     await db.saveStructure(structure);
+
+    if (cloudData['shiny_hunts'] is List) {
+      for (final hData in (cloudData['shiny_hunts'] as List)) {
+        if (hData is! Map) continue;
+        try {
+          final map = Map<String, dynamic>.from(hData);
+          if (((map['deleted_at'] as num?)?.toInt() ?? 0) != 0) continue;
+          final h = ShinyHunt.fromMap(map);
+          await db.saveShinyHunt(h);
+        } catch (_) {
+          continue;
+        }
+      }
+    }
+
+    if (cloudData['scanner_templates'] is List) {
+      try {
+        final rows = <Map<String, dynamic>>[];
+        for (final tData in (cloudData['scanner_templates'] as List)) {
+          if (tData is! Map) continue;
+          final map = Map<String, dynamic>.from(tData);
+          if (((map['deleted_at'] as num?)?.toInt() ?? 0) != 0) continue;
+          rows.add(map);
+        }
+        if (rows.isNotEmpty) {
+          await db.scannerTemplateDao.mergeImportedTemplates(rows);
+        }
+      } catch (_) {
+        // Keep legacy merge resilient if template payload contains malformed entries
+      }
+    }
+
+    if (cloudData['event_instances'] is List) {
+      final restoredInstances = <EventInstance>[];
+      for (final iData in (cloudData['event_instances'] as List)) {
+        if (iData is! Map) continue;
+        try {
+          final map = Map<String, dynamic>.from(iData);
+          if (((map['deleted_at'] as num?)?.toInt() ?? 0) != 0) continue;
+          final inst = EventInstance.fromMap(map);
+          if (inst.id.isEmpty || inst.dexId.isEmpty || inst.eventId.isEmpty) {
+            continue;
+          }
+          await db.saveEventInstance(inst);
+          restoredInstances.add(inst);
+        } catch (_) {
+          continue;
+        }
+      }
+      if (restoredInstances.isNotEmpty) {
+        eventInstances = restoredInstances;
+      }
+    }
+  }
+
+  Future<void> toggleSpecialDexEntry(String dexId, String uniqueId) async {
+    final dexIndex = _userDexes.indexWhere((d) => d.id == dexId);
+    if (dexIndex == -1) return;
+    final dex = _userDexes[dexIndex];
+    final bool isNowCaught;
+    if (dex.caughtIds.contains(uniqueId)) {
+      dex.caughtIds.remove(uniqueId);
+      isNowCaught = false;
+    } else {
+      dex.caughtIds.add(uniqueId);
+      isNowCaught = true;
+    }
+    notifyListeners();
+    await db.savePokemonStatus(dexId, uniqueId, isCaught: isNowCaught);
+    triggerAutoUpload();
+  }
+
+  Future<void> updateDexViewMode(String dexId, String viewMode) async {
+    final dexIndex = _userDexes.indexWhere((d) => d.id == dexId);
+    if (dexIndex == -1) return;
+    final dex = _userDexes[dexIndex];
+    dex.viewMode = viewMode;
+    notifyListeners();
+    await db.saveUserDex(dex);
+    triggerAutoUpload();
   }
 
   Future<void> toggleRibbon(
@@ -1848,11 +2014,12 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
 
     dex.caughtRibbons[uniqueId] = currentRibbons;
     notifyListeners();
-    await DatabaseService.instance.savePokemonStatus(
+    await db.savePokemonStatus(
       dexId,
       uniqueId,
       ribbons: currentRibbons,
     );
+    triggerAutoUpload();
   }
 
   Future<void> toggleTeraType(
@@ -1873,11 +2040,12 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
 
     dex.caughtTeraTypes[uniqueId] = currentTeras;
     notifyListeners();
-    await DatabaseService.instance.savePokemonStatus(
+    await db.savePokemonStatus(
       dexId,
       uniqueId,
       teraTypes: currentTeras,
     );
+    triggerAutoUpload();
   }
 
   Future<void> toggleAlpha(String dexId, String uniqueId, {bool? targetState}) async {
@@ -1952,6 +2120,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     notifyListeners();
+    triggerAutoUpload();
   }
 
   Future<void> updatePokemonLanguages(
@@ -1963,11 +2132,12 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (dexIndex != -1) {
       userDexes[dexIndex].caughtLanguages[uniqueId] = languages;
       notifyListeners();
-      await DatabaseService.instance.savePokemonStatus(
+      await db.savePokemonStatus(
         dexId,
         uniqueId,
         languages: languages,
       );
+      triggerAutoUpload();
     }
   }
 }

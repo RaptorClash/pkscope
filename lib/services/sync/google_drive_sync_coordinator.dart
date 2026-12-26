@@ -19,6 +19,9 @@ class GoogleDriveSyncCoordinator {
   final Duration autoHuntDebouncerDuration;
   final Duration checkInterval;
   final Future<DatabaseUpdateService?> Function()? dbUpdateServiceResolver;
+  final bool Function()? isAutoSyncEnabled;
+  final bool Function()? isLocalEmptyResolver;
+  final Future<void> Function(Map<String, dynamic>)? legacyFormatMerger;
 
   Timer? _uploadDebouncer;
   DateTime? _scheduledUploadAt;
@@ -27,11 +30,14 @@ class GoogleDriveSyncCoordinator {
   DateTime? _lastSyncTime;
   bool _isSyncing = false;
   bool _hasPendingChanges = false;
+  int _mutationRevision = 0;
+  int? _activeUploadRevision;
 
   final List<Future<void> Function()> _beforeUploadHooks = [];
   final List<Future<void> Function()> _beforeMergeHooks = [];
   final List<Future<void> Function()> _cloudDataMergedHooks = [];
 
+  bool get _isAutoSyncAllowed => isAutoSyncEnabled?.call() ?? true;
   bool get isSyncing => _isSyncing;
   bool get hasPendingChanges => _hasPendingChanges;
   DateTime? get lastSyncTime => _lastSyncTime;
@@ -45,6 +51,9 @@ class GoogleDriveSyncCoordinator {
     this.autoHuntDebouncerDuration = const Duration(seconds: 45),
     this.checkInterval = const Duration(seconds: 60),
     this.dbUpdateServiceResolver,
+    this.isAutoSyncEnabled,
+    this.isLocalEmptyResolver,
+    this.legacyFormatMerger,
   }) : syncService = syncService ?? GoogleDriveSyncService.instance {
     if (startDownloadTimer) {
       _downloadTimer = Timer.periodic(checkInterval, (_) {
@@ -90,9 +99,10 @@ class GoogleDriveSyncCoordinator {
   }
 
   void triggerAutoUpload({Duration? delay}) {
-    if (!syncService.isSignedIn) return;
+    if (!syncService.isSignedIn || !_isAutoSyncAllowed) return;
 
     final effectiveDelay = delay ?? debouncerDuration;
+    _mutationRevision++;
     _hasPendingChanges = true;
 
     if (_isSyncing) {
@@ -130,31 +140,15 @@ class GoogleDriveSyncCoordinator {
   void _drainPendingRequeue() {
     final requeueDelay = _pendingRequeueDelay;
     _pendingRequeueDelay = null;
-    if (requeueDelay != null && syncService.isSignedIn) {
+    if (requeueDelay != null && syncService.isSignedIn && _isAutoSyncAllowed) {
       triggerAutoUpload(delay: requeueDelay);
     }
   }
 
-  Future<void> executeSilentUpload() async {
-    if (!syncService.isSignedIn) return;
-    if (_isSyncing) {
-      final hadActiveDebouncer = _uploadDebouncer?.isActive ?? false;
-      if (hadActiveDebouncer) {
-        _uploadDebouncer?.cancel();
-        _uploadDebouncer = null;
-        _scheduledUploadAt = null;
-      }
-      if (_pendingRequeueDelay != null || hadActiveDebouncer) {
-        _pendingRequeueDelay = Duration.zero;
-      }
-      return;
-    }
-
-    _uploadDebouncer?.cancel();
-    _uploadDebouncer = null;
-    _scheduledUploadAt = null;
-    _pendingRequeueDelay = null;
-    _isSyncing = true;
+  /// Performs a single upload while the caller already holds `_isSyncing = true`.
+  Future<bool> _uploadInternal() async {
+    final targetRevision = _mutationRevision;
+    _activeUploadRevision = targetRevision;
     try {
       for (final hook in _beforeUploadHooks) {
         try {
@@ -170,16 +164,54 @@ class GoogleDriveSyncCoordinator {
           !exportData.containsKey('db_update_prefs')) {
         await _attachDbUpdatePrefs(exportData);
       }
-      bool success = await syncService.uploadBackup(exportData);
+      final bool success = await syncService.uploadBackup(exportData);
 
       if (success) {
         debugPrint("Lautloser Upload erfolgreich.");
         _lastSyncTime = DateTime.now().toUtc();
-        if (_pendingRequeueDelay == null) {
+        if (_mutationRevision == targetRevision &&
+            _pendingRequeueDelay == null) {
           _hasPendingChanges = false;
+        } else if (_mutationRevision > targetRevision &&
+            _pendingRequeueDelay == null) {
+          _pendingRequeueDelay = debouncerDuration;
         }
         await _syncProofMediaBestEffort(exportData);
       }
+      return success;
+    } finally {
+      _activeUploadRevision = null;
+    }
+  }
+
+  Future<void> executeSilentUpload({bool bypassAutoSyncGate = false}) async {
+    if (!syncService.isSignedIn) return;
+    if (!bypassAutoSyncGate && !_isAutoSyncAllowed) return;
+    if (_isSyncing) {
+      final hadActiveDebouncer = _uploadDebouncer?.isActive ?? false;
+      if (hadActiveDebouncer) {
+        _uploadDebouncer?.cancel();
+        _uploadDebouncer = null;
+        _scheduledUploadAt = null;
+      }
+      final hasNewerMutation =
+          _activeUploadRevision != null &&
+          _mutationRevision > _activeUploadRevision!;
+      if (_pendingRequeueDelay != null ||
+          hadActiveDebouncer ||
+          hasNewerMutation) {
+        _pendingRequeueDelay = Duration.zero;
+      }
+      return;
+    }
+
+    _uploadDebouncer?.cancel();
+    _uploadDebouncer = null;
+    _scheduledUploadAt = null;
+    _pendingRequeueDelay = null;
+    _isSyncing = true;
+    try {
+      await _uploadInternal();
     } finally {
       _isSyncing = false;
       _drainPendingRequeue();
@@ -209,29 +241,66 @@ class GoogleDriveSyncCoordinator {
     }
   }
 
-  Future<void> checkForRemoteUpdates() async {
+  Future<void> checkForRemoteUpdates({bool bypassAutoSyncGate = false}) async {
     if (!syncService.isSignedIn || _isSyncing) return;
+    if (!bypassAutoSyncGate && !_isAutoSyncAllowed) return;
 
-    final remoteTime = await syncService.getRemoteModifiedTime();
-    if (remoteTime == null) return;
+    _isSyncing = true;
+    try {
+      final remoteTime = await syncService.getRemoteModifiedTime();
+      if (remoteTime == null) return;
 
-    if (_lastSyncTime == null || remoteTime.isAfter(_lastSyncTime!)) {
-      _isSyncing = true;
-      try {
+      if (_lastSyncTime == null || remoteTime.isAfter(_lastSyncTime!)) {
         debugPrint("Neue Daten in der Cloud gefunden! Lade herunter...");
         final cloudData = await syncService.downloadBackup();
         if (cloudData != null) {
           await mergeCloudData(
             cloudData,
-            isLocalEmpty: false,
-            onMergeLegacyFormat: null,
+            isLocalEmpty: isLocalEmptyResolver?.call() ?? false,
+            onMergeLegacyFormat: legacyFormatMerger,
           );
           _lastSyncTime = DateTime.now().toUtc();
         }
-      } finally {
-        _isSyncing = false;
-        _drainPendingRequeue();
       }
+    } finally {
+      _isSyncing = false;
+      _drainPendingRequeue();
+    }
+  }
+
+  /// Performs a coordinated startup sync: checks remote timestamp, merges newer
+  /// remote data, and uploads only if no remote backup exists or local changes
+  /// are pending.
+  Future<void> performStartupSync() async {
+    if (!syncService.isSignedIn || !_isAutoSyncAllowed || _isSyncing) return;
+
+    _isSyncing = true;
+    try {
+      final remoteTime = await syncService.getRemoteModifiedTime();
+      if (remoteTime == null) {
+        await _uploadInternal();
+        return;
+      }
+
+      if (_lastSyncTime == null || remoteTime.isAfter(_lastSyncTime!)) {
+        debugPrint("Neue Daten in der Cloud gefunden! Lade herunter...");
+        final cloudData = await syncService.downloadBackup();
+        if (cloudData != null) {
+          await mergeCloudData(
+            cloudData,
+            isLocalEmpty: isLocalEmptyResolver?.call() ?? false,
+            onMergeLegacyFormat: legacyFormatMerger,
+          );
+          _lastSyncTime = DateTime.now().toUtc();
+        }
+      }
+
+      if (_hasPendingChanges) {
+        await _uploadInternal();
+      }
+    } finally {
+      _isSyncing = false;
+      _drainPendingRequeue();
     }
   }
 
@@ -262,7 +331,11 @@ class GoogleDriveSyncCoordinator {
           debugPrint(
             "Veraltetes Cloud-Backup blockiert! (Verhindert Zombie-Dexe)",
           );
-          await executeSilentUpload();
+          if (_isSyncing) {
+            await _uploadInternal();
+          } else {
+            await executeSilentUpload(bypassAutoSyncGate: true);
+          }
         }
       }
 
@@ -282,6 +355,7 @@ class GoogleDriveSyncCoordinator {
   }
 
   void handleAppLifecycleState(AppLifecycleState state) {
+    if (!_isAutoSyncAllowed) return;
     if (state == AppLifecycleState.resumed) {
       if (_hasPendingChanges) {
         executeSilentUpload();

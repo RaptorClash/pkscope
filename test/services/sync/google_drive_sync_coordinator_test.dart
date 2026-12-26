@@ -501,4 +501,309 @@ void main() {
       expect(coordinator.hasPendingChanges, isFalse);
     });
   });
+
+  group('Issue #107 Sync Race & Auto-Sync Gate Tests (TDD)', () {
+    test('mutationRevision: mutation arriving during upload keeps hasPendingChanges true and triggers follow-up upload', () async {
+      final firstUploadCompleter = Completer<bool>();
+      var uploadCallCount = 0;
+      when(() => mockSyncService.uploadBackup(any())).thenAnswer((_) {
+        uploadCallCount++;
+        if (uploadCallCount == 1) return firstUploadCompleter.future;
+        return Future.value(true);
+      });
+
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        debouncerDuration: const Duration(milliseconds: 40),
+      );
+
+      final uploadFuture = coordinator.executeSilentUpload();
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(coordinator.isSyncing, isTrue);
+
+      coordinator.triggerAutoUpload();
+      expect(coordinator.hasPendingChanges, isTrue);
+
+      firstUploadCompleter.complete(true);
+      await uploadFuture;
+
+      expect(uploadCallCount, equals(1));
+      expect(coordinator.hasPendingChanges, isTrue);
+
+      await Future.delayed(const Duration(milliseconds: 90));
+      expect(uploadCallCount, equals(2));
+      expect(coordinator.hasPendingChanges, isFalse);
+    });
+
+    test('mergeCloudData upgrades legacy v1 backup even when called inside checkForRemoteUpdates (_isSyncing == true)', () async {
+      when(() => mockSyncService.getRemoteModifiedTime()).thenAnswer(
+        (_) async => DateTime.now().toUtc().add(const Duration(minutes: 1)),
+      );
+      when(() => mockSyncService.downloadBackup()).thenAnswer(
+        (_) async => {
+          'dexes': [],
+          'folders': [],
+          'structure': {'root': []},
+        },
+      );
+
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+      );
+
+      await coordinator.checkForRemoteUpdates();
+
+      verify(() => mockSyncService.uploadBackup(any())).called(1);
+    });
+
+    test('checkForRemoteUpdates sets isSyncing BEFORE getRemoteModifiedTime completes and serializes concurrent calls', () async {
+      final remoteTimeCompleter = Completer<DateTime?>();
+      var metadataCalls = 0;
+      when(() => mockSyncService.getRemoteModifiedTime()).thenAnswer((_) {
+        metadataCalls++;
+        return remoteTimeCompleter.future;
+      });
+
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        debouncerDuration: const Duration(milliseconds: 30),
+      );
+
+      final firstPoll = coordinator.checkForRemoteUpdates();
+      await Future.delayed(const Duration(milliseconds: 5));
+
+      expect(coordinator.isSyncing, isTrue);
+
+      // Concurrent poll must be ignored
+      await coordinator.checkForRemoteUpdates();
+      expect(metadataCalls, equals(1));
+
+      // Concurrent silent upload with pending changes must NOT overlap getRemoteModifiedTime
+      coordinator.triggerAutoUpload();
+      await coordinator.executeSilentUpload();
+      verifyNever(() => mockSyncService.uploadBackup(any()));
+
+      remoteTimeCompleter.complete(null);
+      await firstPoll;
+
+      // Pending change must be requeued and flushed after poll finishes
+      await Future.delayed(const Duration(milliseconds: 40));
+      verify(() => mockSyncService.uploadBackup(any())).called(1);
+      expect(coordinator.hasPendingChanges, isFalse);
+    });
+
+    test('autoSyncEnabled == false blocks triggerAutoUpload, checkForRemoteUpdates, performStartupSync, and lifecycle sync', () async {
+      var autoSync = false;
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        debouncerDuration: const Duration(milliseconds: 30),
+        isAutoSyncEnabled: () => autoSync,
+      );
+
+      coordinator.triggerAutoUpload();
+      expect(coordinator.hasPendingChanges, isFalse);
+      await Future.delayed(const Duration(milliseconds: 60));
+      verifyNever(() => mockSyncService.uploadBackup(any()));
+
+      await coordinator.checkForRemoteUpdates();
+      await coordinator.performStartupSync();
+      coordinator.handleAppLifecycleState(AppLifecycleState.resumed);
+      coordinator.handleAppLifecycleState(AppLifecycleState.paused);
+      await Future.delayed(const Duration(milliseconds: 40));
+
+      verifyNever(() => mockSyncService.getRemoteModifiedTime());
+      verifyNever(() => mockSyncService.uploadBackup(any()));
+
+      // Once enabled, auto-sync resumes normally
+      autoSync = true;
+      coordinator.triggerAutoUpload();
+      expect(coordinator.hasPendingChanges, isTrue);
+      await Future.delayed(const Duration(milliseconds: 60));
+      verify(() => mockSyncService.uploadBackup(any())).called(1);
+      expect(coordinator.hasPendingChanges, isFalse);
+    });
+
+    test('performStartupSync uploads initial backup when remoteTime is null', () async {
+      when(() => mockSyncService.getRemoteModifiedTime())
+          .thenAnswer((_) async => null);
+
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        isAutoSyncEnabled: () => true,
+      );
+
+      await coordinator.performStartupSync();
+
+      verify(() => mockSyncService.getRemoteModifiedTime()).called(1);
+      verifyNever(() => mockSyncService.downloadBackup());
+      verify(() => mockSyncService.uploadBackup(any())).called(1);
+    });
+
+    test('performStartupSync downloads & merges without uploading when remote is newer and no local pending changes', () async {
+      when(() => mockSyncService.getRemoteModifiedTime()).thenAnswer(
+        (_) async => DateTime.now().toUtc().add(const Duration(minutes: 5)),
+      );
+      when(() => mockSyncService.downloadBackup())
+          .thenAnswer((_) async => {'format_version': 2});
+
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        isAutoSyncEnabled: () => true,
+      );
+
+      await coordinator.performStartupSync();
+
+      verify(() => mockSyncService.getRemoteModifiedTime()).called(1);
+      verify(() => mockSyncService.downloadBackup()).called(1);
+      verify(() => mockDb.mergeCloudSyncData(any())).called(1);
+      verifyNever(() => mockSyncService.uploadBackup(any()));
+    });
+
+    test('performStartupSync downloads & merges AND uploads when remote is newer and local has pending changes', () async {
+      when(() => mockSyncService.getRemoteModifiedTime()).thenAnswer(
+        (_) async => DateTime.now().toUtc().add(const Duration(minutes: 5)),
+      );
+      when(() => mockSyncService.downloadBackup())
+          .thenAnswer((_) async => {'format_version': 2});
+
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        debouncerDuration: const Duration(seconds: 10),
+        isAutoSyncEnabled: () => true,
+      );
+
+      coordinator.triggerAutoUpload();
+      expect(coordinator.hasPendingChanges, isTrue);
+
+      await coordinator.performStartupSync();
+
+      verify(() => mockSyncService.getRemoteModifiedTime()).called(1);
+      verify(() => mockSyncService.downloadBackup()).called(1);
+      verify(() => mockDb.mergeCloudSyncData(any())).called(1);
+      verify(() => mockSyncService.uploadBackup(any())).called(1);
+      expect(coordinator.hasPendingChanges, isFalse);
+    });
+
+    test('performStartupSync invokes legacyFormatMerger and does NOT overwrite when local DB is empty and remote is legacy v1', () async {
+      final legacyPayload = <String, dynamic>{
+        'dexes': [
+          {'id': 'legacy_1', 'title': 'Old Dex'},
+        ],
+        'folders': [],
+        'structure': {'root': ['legacy_1']},
+      };
+      when(() => mockSyncService.getRemoteModifiedTime()).thenAnswer(
+        (_) async => DateTime.now().toUtc().add(const Duration(minutes: 5)),
+      );
+      when(() => mockSyncService.downloadBackup())
+          .thenAnswer((_) async => legacyPayload);
+
+      Map<String, dynamic>? mergedLegacy;
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        isAutoSyncEnabled: () => true,
+        isLocalEmptyResolver: () => true,
+        legacyFormatMerger: (data) async {
+          mergedLegacy = data;
+        },
+      );
+
+      await coordinator.performStartupSync();
+
+      expect(mergedLegacy, equals(legacyPayload));
+      verifyNever(() => mockSyncService.uploadBackup(any()));
+      verifyNever(() => mockDb.mergeCloudSyncData(any()));
+    });
+
+    test('performStartupSync blocks legacy v1 and uploads v2 when local DB is non-empty', () async {
+      final legacyPayload = <String, dynamic>{
+        'dexes': [
+          {'id': 'legacy_1', 'title': 'Old Dex'},
+        ],
+        'folders': [],
+        'structure': {'root': ['legacy_1']},
+      };
+      when(() => mockSyncService.getRemoteModifiedTime()).thenAnswer(
+        (_) async => DateTime.now().toUtc().add(const Duration(minutes: 5)),
+      );
+      when(() => mockSyncService.downloadBackup())
+          .thenAnswer((_) async => legacyPayload);
+
+      var legacyMergerCalled = false;
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        isAutoSyncEnabled: () => true,
+        isLocalEmptyResolver: () => false,
+        legacyFormatMerger: (_) async {
+          legacyMergerCalled = true;
+        },
+      );
+
+      await coordinator.performStartupSync();
+
+      expect(legacyMergerCalled, isFalse);
+      verify(() => mockSyncService.uploadBackup(any())).called(1);
+    });
+
+    test('checkForRemoteUpdates invokes legacyFormatMerger and does NOT overwrite when local DB is empty and remote is legacy v1', () async {
+      final legacyPayload = <String, dynamic>{
+        'dexes': [
+          {'id': 'legacy_2', 'title': 'Old Dex 2'},
+        ],
+        'folders': [],
+        'structure': {'root': ['legacy_2']},
+      };
+      when(() => mockSyncService.getRemoteModifiedTime()).thenAnswer(
+        (_) async => DateTime.now().toUtc().add(const Duration(minutes: 5)),
+      );
+      when(() => mockSyncService.downloadBackup())
+          .thenAnswer((_) async => legacyPayload);
+
+      Map<String, dynamic>? mergedLegacy;
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        isAutoSyncEnabled: () => true,
+        isLocalEmptyResolver: () => true,
+        legacyFormatMerger: (data) async {
+          mergedLegacy = data;
+        },
+      );
+
+      await coordinator.checkForRemoteUpdates();
+
+      expect(mergedLegacy, equals(legacyPayload));
+      verifyNever(() => mockSyncService.uploadBackup(any()));
+      verifyNever(() => mockDb.mergeCloudSyncData(any()));
+    });
+  });
 }

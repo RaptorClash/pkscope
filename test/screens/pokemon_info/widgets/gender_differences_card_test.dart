@@ -128,6 +128,12 @@ class FakeSettingsProvider extends ChangeNotifier implements SettingsProvider {
   bool get autoSyncEnabled => false;
 
   @override
+  Future<void> get initialized => Future<void>.value();
+
+  @override
+  bool get isInitialized => true;
+
+  @override
   bool get allowShinyLockOverride => false;
 
   @override

@@ -80,35 +80,17 @@ class _MovesDexScreenState extends State<MovesDexScreen> {
   }
 
   Future<void> _toggleViewMode() async {
+    final nextMode = !_isGridView ? 'grid' : 'list';
     setState(() {
       _isGridView = !_isGridView;
-      widget.dex.viewMode = _isGridView ? 'grid' : 'list';
     });
-    await DatabaseService.instance.saveUserDex(widget.dex);
+    await context.read<DexProvider>().updateDexViewMode(widget.dex.id, nextMode);
   }
 
   void _toggleCaught(PokeMove move) {
     final uniqueId = 'move_${move.id}';
-    setState(() {
-      if (widget.dex.caughtIds.contains(uniqueId)) {
-        widget.dex.caughtIds.remove(uniqueId);
-        DatabaseService.instance.savePokemonStatus(
-          widget.dex.id,
-          uniqueId,
-          isCaught: false,
-        );
-      } else {
-        widget.dex.caughtIds.add(uniqueId);
-        DatabaseService.instance.savePokemonStatus(
-          widget.dex.id,
-          uniqueId,
-          isCaught: true,
-        );
-      }
-    });
-    try {
-      context.read<DexProvider>().forceRefresh();
-    } catch (_) {}
+    context.read<DexProvider>().toggleSpecialDexEntry(widget.dex.id, uniqueId);
+    setState(() {});
   }
 
   void _openDetails(PokeMove move) {
@@ -161,10 +143,19 @@ class _MovesDexScreenState extends State<MovesDexScreen> {
     }
   }
 
+  UserDex _resolveDex(BuildContext context) {
+    final dexes = context.watch<DexProvider>().userDexes;
+    for (final d in dexes) {
+      if (d.id == widget.dex.id) return d;
+    }
+    return widget.dex;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final currentDex = _resolveDex(context);
     final lang = LocaleSettings.currentLocale.languageCode;
-    final caughtCount = DexLogicHelper.getCaughtCount(widget.dex);
+    final caughtCount = DexLogicHelper.getCaughtCount(currentDex);
 
     return PopScope(
       canPop: !_searchFocusNode.hasFocus,
@@ -285,22 +276,22 @@ class _MovesDexScreenState extends State<MovesDexScreen> {
                   ),
                   itemCount: _filteredMoves.length,
                   itemBuilder: (context, index) =>
-                      _buildGridItem(_filteredMoves[index], lang),
+                      _buildGridItem(_filteredMoves[index], lang, currentDex),
                 )
               : ListView.separated(
                   itemCount: _filteredMoves.length,
                   separatorBuilder: (context, index) =>
                       const Divider(height: 1, indent: 56),
                   itemBuilder: (context, index) =>
-                      _buildListItem(_filteredMoves[index], lang),
+                      _buildListItem(_filteredMoves[index], lang, currentDex),
                 ),
         ),
       ),
     );
   }
 
-  Widget _buildGridItem(PokeMove move, String lang) {
-    final isCaught = widget.dex.caughtIds.contains('move_${move.id}');
+  Widget _buildGridItem(PokeMove move, String lang, UserDex currentDex) {
+    final isCaught = currentDex.caughtIds.contains('move_${move.id}');
     return GestureDetector(
       onSecondaryTap: () => _openDetails(move),
       child: Card(
@@ -384,8 +375,8 @@ class _MovesDexScreenState extends State<MovesDexScreen> {
     );
   }
 
-  Widget _buildListItem(PokeMove move, String lang) {
-    final isCaught = widget.dex.caughtIds.contains('move_${move.id}');
+  Widget _buildListItem(PokeMove move, String lang, UserDex currentDex) {
+    final isCaught = currentDex.caughtIds.contains('move_${move.id}');
     final typeStr = (t['type_${move.type.toLowerCase()}'] ?? move.type.toUpperCase(),
     );
 

@@ -11,6 +11,7 @@ import 'package:pkscope/providers/settings_provider.dart';
 import 'package:pkscope/models/user_dex.dart';
 import 'package:pkscope/models/pokemon.dart';
 import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/services/sync/google_drive_sync_coordinator.dart';
 import 'package:pkscope/widgets/tutorial/rotom_update_welcome_dialog.dart';
 import 'package:pkscope/widgets/tutorial/tutorial_overlay.dart';
 
@@ -19,6 +20,8 @@ class MockDexProvider extends Mock implements DexProvider {}
 class MockTutorialProvider extends Mock implements TutorialProvider {}
 
 class MockSettingsProvider extends Mock implements SettingsProvider {}
+
+class MockSyncCoordinator extends Mock implements GoogleDriveSyncCoordinator {}
 
 void main() {
   group('HomeScreen Integration/UI Tests', () {
@@ -84,6 +87,7 @@ void main() {
       when(() => mockSettingsProvider.autoSyncEnabled).thenReturn(false);
       when(() => mockSettingsProvider.googleClientId).thenReturn('');
       when(() => mockSettingsProvider.googleClientSecret).thenReturn('');
+      when(() => mockSettingsProvider.initialized).thenAnswer((_) async {});
 
       when(() => mockDexProvider.isInitialized).thenReturn(true);
       when(() => mockDexProvider.isMigrating).thenReturn(false);
@@ -376,6 +380,42 @@ void main() {
 
       // Step 2: FAB "+" button
       expect(find.text(t.tutorial_v16_tour_fab_title), findsOneWidget);
+    });
+
+    testWidgets('HomeScreen skips startup sync when autoSyncEnabled is false or inside a subfolder', (
+      WidgetTester tester,
+    ) async {
+      final mockSyncCoordinator = MockSyncCoordinator();
+      when(() => mockDexProvider.syncCoordinator)
+          .thenReturn(mockSyncCoordinator);
+      when(() => mockSyncCoordinator.performStartupSync())
+          .thenAnswer((_) async {});
+      when(() => mockSettingsProvider.googleClientId)
+          .thenReturn('configured_client_id');
+      when(() => mockSettingsProvider.googleClientSecret)
+          .thenReturn('configured_secret');
+      when(() => mockSettingsProvider.autoSyncEnabled).thenReturn(false);
+
+      // Case 1: root with autoSyncEnabled == false -> no startup sync
+      await tester.pumpWidget(
+        KeyedSubtree(
+          key: const ValueKey('root_case'),
+          child: buildHomeScreen(currentFolderId: 'root'),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      verifyNever(() => mockSyncCoordinator.performStartupSync());
+
+      // Case 2: subfolder even with autoSyncEnabled == true -> no startup sync
+      when(() => mockSettingsProvider.autoSyncEnabled).thenReturn(true);
+      await tester.pumpWidget(
+        KeyedSubtree(
+          key: const ValueKey('subfolder_case'),
+          child: buildHomeScreen(currentFolderId: 'folder_1'),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      verifyNever(() => mockSyncCoordinator.performStartupSync());
     });
   });
 }

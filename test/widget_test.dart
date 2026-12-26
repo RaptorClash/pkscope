@@ -42,6 +42,7 @@ void main() {
       when(() => mockSettingsProvider.autoSyncEnabled).thenReturn(false);
       when(() => mockSettingsProvider.googleClientId).thenReturn('');
       when(() => mockSettingsProvider.googleClientSecret).thenReturn('');
+      when(() => mockSettingsProvider.initialized).thenAnswer((_) async {});
     });
 
     testWidgets('Bootstraps PokedexApp and renders home screen', (WidgetTester tester) async {

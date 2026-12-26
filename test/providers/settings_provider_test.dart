@@ -229,5 +229,21 @@ void main() {
       await Future.delayed(const Duration(milliseconds: 50));
       expect(provider.themeMode, equals(ThemeMode.dark));
     });
+
+    test('initialized Future completes after loading preferences from storage', () async {
+      SharedPreferences.setMockInitialValues({
+        'googleClientId': 'init_client_id',
+        'autoSyncEnabled': true,
+      });
+
+      final provider = SettingsProvider();
+      expect(provider.isInitialized, isFalse);
+
+      await provider.initialized;
+
+      expect(provider.isInitialized, isTrue);
+      expect(provider.googleClientId, equals('init_client_id'));
+      expect(provider.autoSyncEnabled, isTrue);
+    });
   });
 }

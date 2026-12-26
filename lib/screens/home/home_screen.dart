@@ -25,7 +25,6 @@ import 'widgets/home_dialogs.dart';
 import 'widgets/home_ui_components.dart';
 import 'widgets/import_dex_preview_dialog.dart';
 import '../../services/google_drive_sync_service.dart';
-import '../../services/database_service.dart';
 import '../../services/startup_guard_service.dart';
 import '../../providers/settings_provider.dart';
 import 'widgets/breadcrumb_bar.dart';
@@ -90,12 +89,9 @@ class _HomeScreenState extends State<HomeScreen> {
         _checkWebWarning();
         _checkForUpdates();
         _showTutorialIfNeeded();
+        _autoSyncDrive();
       });
     }
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _autoSyncDrive();
-    });
   }
 
   void _startStartupWatchdog() {
@@ -133,33 +129,29 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     final dexProvider = Provider.of<DexProvider>(context, listen: false);
 
+    await settingsProvider.initialized;
+    if (!mounted) return;
+    if (!settingsProvider.autoSyncEnabled) return;
+
+    await dexProvider.initialized;
+    if (!mounted) return;
+
     final clientId = settingsProvider.googleClientId;
     final clientSecret = settingsProvider.googleClientSecret;
 
     if (clientId.isEmpty) return;
 
     try {
-      bool isConnected = await GoogleDriveSyncService.instance.restoreSignIn(
-        clientId,
-        clientSecret,
-      );
+      bool isConnected = GoogleDriveSyncService.instance.isSignedIn;
+      if (!isConnected) {
+        isConnected = await GoogleDriveSyncService.instance.restoreSignIn(
+          clientId,
+          clientSecret,
+        );
+      }
 
-      if (isConnected) {
-        if (mounted) {
-          await context.read<ShinyHuntProvider>().flushPendingWrites();
-        }
-        final cloudData = await GoogleDriveSyncService.instance
-            .downloadBackup();
-        if (cloudData != null) {
-          await dexProvider.mergeCloudData(cloudData);
-        }
-
-        if (mounted) {
-          await context.read<ShinyHuntProvider>().flushPendingWrites();
-        }
-        final Map<String, dynamic> exportData = await DatabaseService.instance
-            .exportCloudSyncData();
-        await GoogleDriveSyncService.instance.uploadBackup(exportData);
+      if (isConnected && mounted) {
+        await dexProvider.syncCoordinator.performStartupSync();
       }
     } catch (e) {
       NotificationHelper.showError("Hintergrund-Sync fehlgeschlagen.");

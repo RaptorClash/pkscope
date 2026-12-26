@@ -219,96 +219,109 @@ class SettingsProvider with ChangeNotifier {
     }
   }
 
+  late final Future<void> _initFuture;
+  bool _isInitialized = false;
+
+  /// Completes once initial preferences and credentials have been loaded.
+  Future<void> get initialized => _initFuture;
+
+  /// Whether initial preference loading has finished.
+  bool get isInitialized => _isInitialized;
+
   SettingsProvider({SecureSecretStore? secretStore})
     : _injectedSecretStore = secretStore {
-    _init();
+    _initFuture = _init();
   }
 
   Future<void> _init() async {
-    final prefs = await SharedPreferences.getInstance();
-
-    _googleClientId = prefs.getString('googleClientId') ?? '';
-    _autoSyncEnabled = prefs.getBool('autoSyncEnabled') ?? false;
-    _allowShinyLockOverride = prefs.getBool('allowShinyLockOverride') ?? false;
-    ShinyLockService.allowOverride = _allowShinyLockOverride;
-    _wifiOnlyImageDownloads = prefs.getBool('wifiOnlyImageDownloads') ?? true;
-    _offlineImagesOnly = prefs.getBool('offlineImagesOnly') ?? false;
-    offlineImagesOnlyMirror = _offlineImagesOnly;
-    _showEventsGalleryLinks = prefs.getBool('showEventsGalleryLinks') ?? true;
-    _autoRefreshEventFeed = prefs.getBool('autoRefreshEventFeed') ?? true;
-    _syncProofVideosWifiOnly = prefs.getBool('syncProofVideosWifiOnly') ?? true;
-    _googleClientSecret =
-        await SecretStorage.readWithLegacyMigration(
-          key: 'googleClientSecret',
-          prefs: prefs,
-          store: _secretStore,
-        ) ??
-        '';
-
-    if (prefs.containsKey('language')) {
-      currentLanguage = prefs.getString('language')!;
-    } else {
-      final locale = WidgetsBinding.instance.platformDispatcher.locale;
-      String? matchedCode;
-
-      if (locale.scriptCode != null && locale.scriptCode!.isNotEmpty) {
-        matchedCode = LanguageRegistry.findByCode(
-          '${locale.languageCode}-${locale.scriptCode}',
-        )?.code;
-      }
-      if (matchedCode == null &&
-          locale.countryCode != null &&
-          locale.countryCode!.isNotEmpty) {
-        matchedCode = LanguageRegistry.findByCode(
-          '${locale.languageCode}-${locale.countryCode}',
-        )?.code;
-      }
-      matchedCode ??= LanguageRegistry.findByCode(locale.languageCode)?.code;
-
-      currentLanguage = matchedCode ?? 'en';
-      await prefs.setString('language', currentLanguage);
-    }
-
-    currentLanguage = prefs.getString('language') ?? currentLanguage;
-    pokemonLanguage = prefs.getString('pokemonLanguage') ?? 'auto';
-
     try {
-      LocaleSettings.setLocaleRawSync(currentLanguage);
-    } catch (_) {
-      LocaleSettings.setLocaleSync(
-        currentLanguage == 'de' ? AppLocale.de : AppLocale.en,
-      );
-    }
+      final prefs = await SharedPreferences.getInstance();
 
-    String tm = 'system';
-    try {
-      tm = prefs.getString('themeMode') ?? 'system';
-    } catch (_) {
-      int oldTheme = prefs.getInt('themeMode') ?? 0;
-      if (oldTheme == 1) {
-        tm = 'light';
-      } else if (oldTheme == 2) {
-        tm = 'dark';
+      _googleClientId = prefs.getString('googleClientId') ?? '';
+      _autoSyncEnabled = prefs.getBool('autoSyncEnabled') ?? false;
+      _allowShinyLockOverride = prefs.getBool('allowShinyLockOverride') ?? false;
+      ShinyLockService.allowOverride = _allowShinyLockOverride;
+      _wifiOnlyImageDownloads = prefs.getBool('wifiOnlyImageDownloads') ?? true;
+      _offlineImagesOnly = prefs.getBool('offlineImagesOnly') ?? false;
+      offlineImagesOnlyMirror = _offlineImagesOnly;
+      _showEventsGalleryLinks = prefs.getBool('showEventsGalleryLinks') ?? true;
+      _autoRefreshEventFeed = prefs.getBool('autoRefreshEventFeed') ?? true;
+      _syncProofVideosWifiOnly = prefs.getBool('syncProofVideosWifiOnly') ?? true;
+      _googleClientSecret =
+          await SecretStorage.readWithLegacyMigration(
+            key: 'googleClientSecret',
+            prefs: prefs,
+            store: _secretStore,
+          ) ??
+          '';
+
+      if (prefs.containsKey('language')) {
+        currentLanguage = prefs.getString('language')!;
+      } else {
+        final locale = WidgetsBinding.instance.platformDispatcher.locale;
+        String? matchedCode;
+
+        if (locale.scriptCode != null && locale.scriptCode!.isNotEmpty) {
+          matchedCode = LanguageRegistry.findByCode(
+            '${locale.languageCode}-${locale.scriptCode}',
+          )?.code;
+        }
+        if (matchedCode == null &&
+            locale.countryCode != null &&
+            locale.countryCode!.isNotEmpty) {
+          matchedCode = LanguageRegistry.findByCode(
+            '${locale.languageCode}-${locale.countryCode}',
+          )?.code;
+        }
+        matchedCode ??= LanguageRegistry.findByCode(locale.languageCode)?.code;
+
+        currentLanguage = matchedCode ?? 'en';
+        await prefs.setString('language', currentLanguage);
       }
-      await prefs.setString('themeMode', tm);
-    }
 
-    if (tm == 'light') {
-      themeMode = ThemeMode.light;
-    } else if (tm == 'dark') {
-      themeMode = ThemeMode.dark;
-    }
+      currentLanguage = prefs.getString('language') ?? currentLanguage;
+      pokemonLanguage = prefs.getString('pokemonLanguage') ?? 'auto';
 
-    if (_googleClientId.isNotEmpty && _googleClientSecret.isNotEmpty) {
-      bool restored = await GoogleDriveSyncService.instance.restoreSignIn(
-        _googleClientId,
-        _googleClientSecret,
-      );
-      if (restored) {
-        notifyListeners();
+      try {
+        LocaleSettings.setLocaleRawSync(currentLanguage);
+      } catch (_) {
+        LocaleSettings.setLocaleSync(
+          currentLanguage == 'de' ? AppLocale.de : AppLocale.en,
+        );
       }
+
+      String tm = 'system';
+      try {
+        tm = prefs.getString('themeMode') ?? 'system';
+      } catch (_) {
+        int oldTheme = prefs.getInt('themeMode') ?? 0;
+        if (oldTheme == 1) {
+          tm = 'light';
+        } else if (oldTheme == 2) {
+          tm = 'dark';
+        }
+        await prefs.setString('themeMode', tm);
+      }
+
+      if (tm == 'light') {
+        themeMode = ThemeMode.light;
+      } else if (tm == 'dark') {
+        themeMode = ThemeMode.dark;
+      }
+
+      if (_googleClientId.isNotEmpty && _googleClientSecret.isNotEmpty) {
+        bool restored = await GoogleDriveSyncService.instance.restoreSignIn(
+          _googleClientId,
+          _googleClientSecret,
+        );
+        if (restored) {
+          notifyListeners();
+        }
+      }
+    } finally {
+      _isInitialized = true;
+      notifyListeners();
     }
-    notifyListeners();
   }
 
   /// Changes the active App UI language to [lang] (e.g. `"de"` or `"en"`) and updates translations.

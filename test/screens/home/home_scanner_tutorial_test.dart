@@ -34,6 +34,7 @@ void main() {
     when(() => mockSettingsProvider.autoSyncEnabled).thenReturn(false);
     when(() => mockSettingsProvider.googleClientId).thenReturn('');
     when(() => mockSettingsProvider.googleClientSecret).thenReturn('');
+    when(() => mockSettingsProvider.initialized).thenAnswer((_) async {});
     when(() => mockSettingsProvider.effectivePokemonLanguage).thenReturn('de');
 
     when(() => mockDexProvider.isInitialized).thenReturn(true);
