@@ -10,6 +10,7 @@ import '../../../../services/shiny_lock_service.dart';
 import '../../../../utils/box_sequence_manager.dart';
 import '../../../../utils/dex_logic_helper.dart';
 import '../../../../utils/notification_helper.dart';
+import '../../../../utils/sprite_url_helper.dart';
 import '../../../../widgets/painters/dashed_rrect_painter.dart';
 import '../../../../widgets/event_dex/event_detail_launcher.dart';
 import '../../../../i18n/strings.g.dart';
@@ -423,12 +424,19 @@ class DexBoxSlotItem extends StatelessWidget {
                         children: [
                           Builder(
                             builder: (context) {
+                              final showShiny = liveDex.isShinyDex ||
+                                  isShiny ||
+                                  (entry.isEventEntry &&
+                                      entry.imageUrl.contains('/shiny/'));
                               final imageWidget = Padding(
                                 padding: const EdgeInsets.all(4.0),
                                 child: UniversalPokeImage(
                                   imageUrl: entry.imageUrl,
                                   fallbackUrl:
-                                      'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${liveDex.isShinyDex ? 'shiny/' : ''}${entry.pokemon.id}.png',
+                                      SpriteUrlHelper.buildOfficialArtworkUrl(
+                                    entry.pokemon.id,
+                                    isShiny: showShiny,
+                                  ),
                                   cacheWidth: 200,
                                   fit: BoxFit.contain,
                                   errorIconSize: 24,

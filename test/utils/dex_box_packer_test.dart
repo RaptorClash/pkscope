@@ -23,19 +23,31 @@ void main() {
     );
   }
 
-  DexDisplayEntry createEntry(int id, String name, {String? uniqueId, PokemonForm? form}) {
+  DexDisplayEntry createEntry(
+    int id,
+    String name, {
+    String? uniqueId,
+    PokemonForm? form,
+    String? imageUrl,
+    String? eventRegionKey,
+    String? eventId,
+  }) {
     return DexDisplayEntry(
       pokemon: createDummyPokemon(id, name, forms: form != null ? [form] : []),
       uniqueId: uniqueId ?? '$id',
       displaySuffix: '',
-      imageUrl: 'https://example.com/$id.png',
+      imageUrl: imageUrl ?? 'https://example.com/$id.png',
       form: form,
+      eventRegionKey: eventRegionKey,
+      eventId: eventId,
     );
   }
 
   UserDex createDummyDex({
     String region = 'kanto',
     List<CustomBoxState>? customBoxes,
+    bool isShinyDex = false,
+    List<String>? shinyIds,
   }) {
     return UserDex(
       id: 'test_dex',
@@ -46,7 +58,8 @@ void main() {
       includeMega: true,
       includeGMax: true,
       includeOther: false,
-      isShinyDex: false,
+      isShinyDex: isShinyDex,
+      shinyIds: shinyIds,
       customBoxes: customBoxes ?? [],
     );
   }
@@ -162,6 +175,222 @@ void main() {
       expect(boxes.length, equals(1));
       expect(boxes.first.entries.length, equals(15));
       expect(boxes.first.title, contains('Box 1'));
+    });
+
+    group('Shiny sprite preservation and upgrades (Issue #104)', () {
+      const officialNormal25 =
+          'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png';
+      const officialShiny25 =
+          'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/25.png';
+      const officialNormal1 =
+          'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png';
+      const officialShiny1 =
+          'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/1.png';
+      const homeFemaleShiny25 =
+          'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/shiny/female/25.png';
+      const eventShiny150 =
+          'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/150.png';
+
+      test('Shiny Dex custom boxes preserve /shiny/ URLs for unmarked Pokémon', () {
+        final entries = [
+          createEntry(25, 'Pikachu', imageUrl: officialShiny25),
+          createEntry(25, 'Pikachu', uniqueId: '25_f', imageUrl: homeFemaleShiny25),
+        ];
+        final customBox = CustomBoxState(
+          title: 'Shiny Custom',
+          pokemonIds: ['25', '25_f'],
+          regionKey: 'custom',
+          columns: 6,
+          rows: 5,
+        );
+        final dex = createDummyDex(isShinyDex: true, customBoxes: [customBox]);
+
+        final boxes = DexBoxPacker.generateBoxes(
+          entries,
+          false,
+          dex,
+          language: 'de',
+        );
+
+        expect(boxes.first.entries[0].imageUrl, equals(officialShiny25));
+        expect(boxes.first.entries[1].imageUrl, equals(homeFemaleShiny25));
+      });
+
+      test('Shiny Dex custom boxes preserve /shiny/ URL for marked shiny Pokémon', () {
+        final entries = [
+          createEntry(25, 'Pikachu', imageUrl: officialShiny25),
+        ];
+        final customBox = CustomBoxState(
+          title: 'Shiny Custom',
+          pokemonIds: ['25'],
+          regionKey: 'custom',
+          columns: 6,
+          rows: 5,
+        );
+        final dex = createDummyDex(
+          isShinyDex: true,
+          shinyIds: ['25'],
+          customBoxes: [customBox],
+        );
+
+        final boxes = DexBoxPacker.generateBoxes(
+          entries,
+          false,
+          dex,
+          language: 'de',
+        );
+
+        expect(boxes.first.entries[0].imageUrl, equals(officialShiny25));
+      });
+
+      test('Non-Shiny Dex standard boxes (separateForms: false) upgrade manually marked shinys', () {
+        final entries = [
+          createEntry(1, 'Bulbasaur', imageUrl: officialNormal1),
+          createEntry(25, 'Pikachu', imageUrl: officialNormal25),
+        ];
+        final dex = createDummyDex(isShinyDex: false, shinyIds: ['25']);
+
+        final boxes = DexBoxPacker.generateBoxes(
+          entries,
+          false,
+          dex,
+          language: 'de',
+        );
+
+        expect(boxes.first.entries[0].imageUrl, equals(officialNormal1));
+        expect(boxes.first.entries[1].imageUrl, equals(officialShiny25));
+      });
+
+      test('Non-Shiny Dex standard boxes (separateForms: true) upgrade manually marked shinys', () {
+        final entries = [
+          createEntry(1, 'Bulbasaur', imageUrl: officialNormal1),
+          createEntry(25, 'Pikachu', imageUrl: officialNormal25),
+        ];
+        final dex = createDummyDex(isShinyDex: false, shinyIds: ['25']);
+
+        final boxes = DexBoxPacker.generateBoxes(
+          entries,
+          true,
+          dex,
+          language: 'de',
+        );
+
+        final allEntries = boxes.expand((b) => b.entries).toList();
+        final bulba = allEntries.firstWhere((e) => e.uniqueId == '1');
+        final pika = allEntries.firstWhere((e) => e.uniqueId == '25');
+        expect(bulba.imageUrl, equals(officialNormal1));
+        expect(pika.imageUrl, equals(officialShiny25));
+      });
+
+      test('Non-Shiny Dex custom boxes upgrade manually marked shinys and keep others normal', () {
+        final entries = [
+          createEntry(1, 'Bulbasaur', imageUrl: officialNormal1),
+          createEntry(25, 'Pikachu', imageUrl: officialNormal25),
+        ];
+        final customBox = CustomBoxState(
+          title: 'Mixed Custom',
+          pokemonIds: ['1', '25'],
+          regionKey: 'custom',
+          columns: 6,
+          rows: 5,
+        );
+        final dex = createDummyDex(
+          isShinyDex: false,
+          shinyIds: ['25'],
+          customBoxes: [customBox],
+        );
+
+        final boxes = DexBoxPacker.generateBoxes(
+          entries,
+          false,
+          dex,
+          language: 'de',
+        );
+
+        expect(boxes.first.entries[0].imageUrl, equals(officialNormal1));
+        expect(boxes.first.entries[1].imageUrl, equals(officialShiny25));
+      });
+
+      test('Non-Shiny Dex custom boxes preserve guaranteed_shiny event URL, eventId, and eventRegionKey', () {
+        final entries = [
+          createEntry(
+            150,
+            'Mewtwo',
+            uniqueId: 'event_ev_1',
+            imageUrl: eventShiny150,
+            eventId: 'ev_1',
+            eventRegionKey: 'events',
+          ),
+        ];
+        final customBox = CustomBoxState(
+          title: 'Events',
+          pokemonIds: ['event_ev_1'],
+          regionKey: 'custom',
+          columns: 6,
+          rows: 5,
+        );
+        final dex = createDummyDex(
+          isShinyDex: false,
+          customBoxes: [customBox],
+        );
+
+        final boxes = DexBoxPacker.generateBoxes(
+          entries,
+          false,
+          dex,
+          language: 'de',
+        );
+
+        final entry = boxes.first.entries[0];
+        expect(entry.imageUrl, equals(eventShiny150));
+        expect(entry.eventId, equals('ev_1'));
+        expect(entry.eventRegionKey, equals('events'));
+      });
+
+      test('generateBoxesIsolateTask matches generateBoxes for custom and standard shiny cases', () {
+        final shinyCustomEntries = [
+          createEntry(25, 'Pikachu', imageUrl: officialShiny25),
+        ];
+        final shinyCustomDex = createDummyDex(
+          isShinyDex: true,
+          customBoxes: [
+            CustomBoxState(
+              title: 'Shiny Custom',
+              pokemonIds: ['25'],
+              regionKey: 'custom',
+              columns: 6,
+              rows: 5,
+            ),
+          ],
+        );
+        final customIsolateBoxes = DexBoxPacker.generateBoxesIsolateTask(
+          GenerateBoxesArgs(shinyCustomEntries, false, shinyCustomDex, 'de'),
+        );
+        expect(
+          customIsolateBoxes.first.entries[0].imageUrl,
+          equals(officialShiny25),
+        );
+
+        final standardEntries = [
+          createEntry(1, 'Bulbasaur', imageUrl: officialNormal1),
+          createEntry(25, 'Pikachu', imageUrl: officialNormal25),
+        ];
+        final standardDex = createDummyDex(
+          isShinyDex: false,
+          shinyIds: ['1'],
+        );
+        final standardIsolateBoxes = DexBoxPacker.generateBoxesIsolateTask(
+          GenerateBoxesArgs(standardEntries, false, standardDex, 'de'),
+        );
+        expect(
+          standardIsolateBoxes.first.entries[0].imageUrl,
+          equals(officialShiny1),
+        );
+        expect(
+          standardIsolateBoxes.first.entries[1].imageUrl,
+          equals(officialNormal25),
+        );
+      });
     });
   });
 }

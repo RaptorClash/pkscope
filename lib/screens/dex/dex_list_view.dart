@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/user_dex.dart';
 import '../../models/dex_view_models.dart';
 import '../../utils/dex_logic_helper.dart';
+import '../../utils/sprite_url_helper.dart';
 import '../../providers/dex_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../i18n/strings.g.dart';
@@ -181,10 +182,22 @@ class DexListView extends StatelessWidget {
                         Expanded(
                           child: Builder(
                             builder: (context) {
+                              final showShiny = liveDex.isShinyDex ||
+                                  isShiny ||
+                                  (entry.isEventEntry &&
+                                      entry.imageUrl.contains('/shiny/'));
+                              final displayImageUrl =
+                                  SpriteUrlHelper.applyShinyVariant(
+                                entry.imageUrl,
+                                isShiny: showShiny,
+                              );
                               final imageWidget = UniversalPokeImage(
-                                imageUrl: entry.imageUrl,
+                                imageUrl: displayImageUrl,
                                 fallbackUrl:
-                                    'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${liveDex.isShinyDex ? 'shiny/' : ''}${entry.pokemon.id}.png',
+                                    SpriteUrlHelper.buildOfficialArtworkUrl(
+                                  entry.pokemon.id,
+                                  isShiny: showShiny,
+                                ),
                                 cacheWidth: 200,
                                 fit: BoxFit.contain,
                                 errorIconSize: 24,

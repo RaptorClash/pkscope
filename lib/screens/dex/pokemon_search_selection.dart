@@ -6,6 +6,7 @@ import '../../models/pokemon.dart';
 import '../../providers/dex_provider.dart';
 import '../../i18n/strings.g.dart';
 import '../../utils/dex_logic_helper.dart';
+import '../../utils/sprite_url_helper.dart';
 import '../pokemon_info/pokemon_info_screen.dart';
 import '../../models/tutorial_step.dart';
 import '../../widgets/tutorial/tutorial_overlay.dart';
@@ -223,24 +224,10 @@ class _PokemonSearchSelectionScreenState
   }
 
   String _getDisplayImageUrl(DexDisplayEntry entry, bool wantShiny) {
-    String url = entry.imageUrl;
-    bool isCurrentlyShiny = url.contains('/shiny/');
-    if (wantShiny && !isCurrentlyShiny) {
-      if (url.contains('official-artwork/')) {
-        return url.replaceFirst('official-artwork/', 'official-artwork/shiny/');
-      } else if (url.contains('home/female/')) {
-        return url.replaceFirst('home/female/', 'home/shiny/female/');
-      } else if (url.contains('home/')) {
-        return url.replaceFirst('home/', 'home/shiny/');
-      }
-    } else if (!wantShiny && isCurrentlyShiny) {
-      if (url.contains('/shiny/female/')) {
-        return url.replaceFirst('/shiny/female/', '/female/');
-      } else {
-        return url.replaceFirst('/shiny/', '/');
-      }
-    }
-    return url;
+    return SpriteUrlHelper.applyShinyVariant(
+      entry.imageUrl,
+      isShiny: wantShiny,
+    );
   }
 
   bool _matchesGender(DexDisplayEntry entry, String genderKey) {

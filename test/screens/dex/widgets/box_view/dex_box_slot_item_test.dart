@@ -6,6 +6,7 @@ import 'package:pkscope/models/user_dex.dart';
 import 'package:pkscope/models/pokemon.dart';
 import 'package:pkscope/screens/dex/delegates/box_action_delegate.dart';
 import 'package:pkscope/screens/dex/widgets/box_view/dex_box_slot_item.dart';
+import 'package:pkscope/widgets/universal_poke_image.dart';
 import '../../../../e2e/helpers/e2e_test_helper.dart';
 
 void main() {
@@ -47,6 +48,7 @@ void main() {
   UserDex createDummyDex({
     String id = 'test_dex',
     List<String> caughtIds = const [],
+    List<String> shinyIds = const [],
     bool isShinyDex = false,
   }) {
     return UserDex(
@@ -60,6 +62,7 @@ void main() {
       includeOther: false,
       isShinyDex: isShinyDex,
       caughtIds: caughtIds,
+      shinyIds: shinyIds,
     );
   }
 
@@ -212,6 +215,33 @@ void main() {
       expect(selectedBox, equals(0));
       expect(selectedItem, equals(0));
       verifyNever(() => mockProvider.togglePokemon(any(), any()));
+    });
+
+    testWidgets('Manually marked shiny in non-shiny dex uses shiny fallbackUrl', (tester) async {
+      final entry = createDummyEntry(id: 25, uniqueId: '25_normal');
+      final dex = createDummyDex(
+        isShinyDex: false,
+        caughtIds: ['25_normal'],
+        shinyIds: ['25_normal'],
+      );
+      when(() => mockProvider.userDexes).thenReturn([dex]);
+
+      await tester.pumpWidget(buildSlotWidget(
+        entry: entry,
+        liveDex: dex,
+        actionDelegate: const DefaultBoxActionDelegate(),
+      ));
+      await tester.pump();
+
+      final pokeImage = tester.widget<UniversalPokeImage>(
+        find.byType(UniversalPokeImage),
+      );
+      expect(
+        pokeImage.fallbackUrl,
+        equals(
+          'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/25.png',
+        ),
+      );
     });
   });
 }
