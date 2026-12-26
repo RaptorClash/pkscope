@@ -8,6 +8,21 @@ import 'package:pkscope/services/database_path_helper.dart';
 import 'package:pkscope/models/shiny_hunt.dart';
 import 'package:pkscope/providers/dex_provider.dart';
 import 'package:pkscope/providers/shiny_hunt_provider.dart';
+import 'package:pkscope/services/sync/google_drive_sync_coordinator.dart';
+
+class _RecordingSyncCoordinator extends GoogleDriveSyncCoordinator {
+  final List<Duration?> recordedDelays = [];
+
+  _RecordingSyncCoordinator({
+    required super.db,
+    required super.onReloadRequired,
+  }) : super(startDownloadTimer: false);
+
+  @override
+  void triggerAutoUpload({Duration? delay}) {
+    recordedDelays.add(delay);
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -300,6 +315,127 @@ void main() {
       huntProvider.attachDexProvider(dexProvider);
       // Detaching removes hooks without error
       huntProvider.detachDexProvider();
+      huntProvider.dispose();
+      dexProvider.dispose();
+    });
+
+    test('incrementAuto/decrementAuto use autoHuntDebouncerDuration (45s) while manual actions use default (3s)', () async {
+      final spyCoordinator = _RecordingSyncCoordinator(
+        db: DatabaseService.instance,
+        onReloadRequired: () async {},
+      );
+      final dexProvider = DexProvider(
+        databaseService: DatabaseService.instance,
+        syncCoordinator: spyCoordinator,
+      );
+      await dexProvider.initialized;
+      final huntProvider = ShinyHuntProvider(
+        databaseService: DatabaseService.instance,
+        enableTimer: true,
+        dexProvider: dexProvider,
+      );
+      await huntProvider.initialized;
+
+      final now = DateTime.now();
+      await huntProvider.createHunt(
+        ShinyHunt(
+          id: 'hunt_delay_test',
+          title: 'Delay Test',
+          pokemonId: 25,
+          pokemonName: 'Pikachu',
+          game: 'Black 2',
+          generation: 5,
+          method: 'soft_reset',
+          baseOdds: 8192,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+      spyCoordinator.recordedDelays.clear();
+
+      huntProvider.incrementAuto('hunt_delay_test');
+      expect(
+        spyCoordinator.recordedDelays,
+        equals([const Duration(seconds: 45)]),
+      );
+
+      huntProvider.decrementAuto('hunt_delay_test');
+      expect(
+        spyCoordinator.recordedDelays,
+        equals([
+          const Duration(seconds: 45),
+          const Duration(seconds: 45),
+        ]),
+      );
+
+      huntProvider.increment('hunt_delay_test');
+      expect(
+        spyCoordinator.recordedDelays.last,
+        isNull, // uses default 3s debouncerDuration
+      );
+
+      huntProvider.dispose();
+      dexProvider.dispose();
+    });
+
+    test('critical hunt transitions flush cloud upload immediately (Duration.zero)', () async {
+      final spyCoordinator = _RecordingSyncCoordinator(
+        db: DatabaseService.instance,
+        onReloadRequired: () async {},
+      );
+      final dexProvider = DexProvider(
+        databaseService: DatabaseService.instance,
+        syncCoordinator: spyCoordinator,
+      );
+      await dexProvider.initialized;
+      final huntProvider = ShinyHuntProvider(
+        databaseService: DatabaseService.instance,
+        enableTimer: true,
+        dexProvider: dexProvider,
+      );
+      await huntProvider.initialized;
+
+      final now = DateTime.now();
+      await huntProvider.createHunt(
+        ShinyHunt(
+          id: 'hunt_immediate_test',
+          title: 'Immediate Test',
+          pokemonId: 150,
+          pokemonName: 'Mewtu',
+          game: 'Black 2',
+          generation: 5,
+          method: 'soft_reset',
+          baseOdds: 8192,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+
+      spyCoordinator.recordedDelays.clear();
+      await huntProvider.pauseHunt('hunt_immediate_test');
+      await Future.delayed(const Duration(milliseconds: 20));
+      expect(spyCoordinator.recordedDelays.last, equals(Duration.zero));
+
+      spyCoordinator.recordedDelays.clear();
+      await huntProvider.recordPhaseShiny('hunt_immediate_test');
+      await Future.delayed(const Duration(milliseconds: 20));
+      expect(spyCoordinator.recordedDelays.last, equals(Duration.zero));
+
+      spyCoordinator.recordedDelays.clear();
+      await huntProvider.completeHunt('hunt_immediate_test');
+      await Future.delayed(const Duration(milliseconds: 20));
+      expect(spyCoordinator.recordedDelays.last, equals(Duration.zero));
+
+      spyCoordinator.recordedDelays.clear();
+      await huntProvider.reopenHunt('hunt_immediate_test');
+      await Future.delayed(const Duration(milliseconds: 20));
+      expect(spyCoordinator.recordedDelays.last, equals(Duration.zero));
+
+      spyCoordinator.recordedDelays.clear();
+      await huntProvider.deleteHunt('hunt_immediate_test');
+      await Future.delayed(const Duration(milliseconds: 20));
+      expect(spyCoordinator.recordedDelays.last, equals(Duration.zero));
+
       huntProvider.dispose();
       dexProvider.dispose();
     });

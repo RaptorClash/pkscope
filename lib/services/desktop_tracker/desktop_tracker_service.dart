@@ -41,6 +41,7 @@ class DesktopTrackerService {
   double _hudOpacity = 0.92;
   String _evolutionSummary = '';
   bool _hasMissingEvolutions = false;
+  NativeHudState? _lastSentHudState;
   bool _ownsWindowSource = false;
   List<OverlayBorderSpec> _activeOverlayBorders = const [];
   bool Function(int pokemonId)? _isCaughtChecker;
@@ -484,8 +485,11 @@ class DesktopTrackerService {
     }
     if (bridge == null) return;
     if (visible) {
-      await bridge.showFloatingHud(buildNativeHudState());
+      final state = buildNativeHudState();
+      _lastSentHudState = state;
+      await bridge.showFloatingHud(state);
     } else {
+      _lastSentHudState = null;
       await bridge.hideFloatingHud();
     }
   }
@@ -515,12 +519,16 @@ class DesktopTrackerService {
   void _syncNativeHudIfVisible() {
     final bridge = _nativeBridge;
     if (bridge == null || !showFloatingHudNotifier.value) return;
-    bridge.updateFloatingHud(buildNativeHudState());
+    final nextState = buildNativeHudState();
+    if (_lastSentHudState == nextState) return;
+    _lastSentHudState = nextState;
+    bridge.updateFloatingHud(nextState);
   }
 
   void _handleNativeHudAction(NativeHudAction action) {
     switch (action.type) {
       case NativeHudActionType.close:
+        _lastSentHudState = null;
         showFloatingHudNotifier.value = false;
         break;
       case NativeHudActionType.compactChanged:
@@ -639,6 +647,7 @@ class DesktopTrackerService {
 
     _isTracking = false;
     _isPaused = false;
+    _lastSentHudState = null;
     _notifySafely(() {
       if (gen != _sessionGeneration) return;
       isTrackingNotifier.value = _isTracking;

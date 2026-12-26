@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../models/dex_view_models.dart';
 import '../../../../models/user_dex.dart';
 import '../../../../providers/dex_provider.dart';
+import '../../../../utils/dex_logic_helper.dart';
 import '../../delegates/box_action_delegate.dart';
 import 'dex_box_slot_item.dart';
 
@@ -14,6 +15,7 @@ class DexBoxGrid extends StatelessWidget {
   final List<DexDisplayEntry> boxOrderedEntries;
   final UserDex liveDex;
   final DexProvider provider;
+  final DexStatusIndex? statusIndex;
   final PageController pageController;
   final bool isEditMode;
   final Set<String> selectedForEdit;
@@ -41,6 +43,7 @@ class DexBoxGrid extends StatelessWidget {
     required this.boxOrderedEntries,
     required this.liveDex,
     required this.provider,
+    this.statusIndex,
     required this.pageController,
     required this.isEditMode,
     required this.selectedForEdit,
@@ -84,6 +87,7 @@ class DexBoxGrid extends StatelessWidget {
               boxOrderedEntries: boxOrderedEntries,
               liveDex: liveDex,
               provider: provider,
+              statusIndex: statusIndex,
               pageController: pageController,
               isEditMode: isEditMode,
               selectedForEdit: selectedForEdit,

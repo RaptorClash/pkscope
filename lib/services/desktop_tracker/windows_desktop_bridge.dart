@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../scanner_core/models/scanner_settings.dart';
 import 'desktop_capture_driver.dart';
@@ -88,6 +89,28 @@ class NativeHudFocusEntry {
         'encounterCount': encounterCount,
         'isInactive': isInactive,
       };
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NativeHudFocusEntry &&
+          runtimeType == other.runtimeType &&
+          pokemonId == other.pokemonId &&
+          pokemonName == other.pokemonName &&
+          isShiny == other.isShiny &&
+          isCaught == other.isCaught &&
+          encounterCount == other.encounterCount &&
+          isInactive == other.isInactive;
+
+  @override
+  int get hashCode => Object.hash(
+        pokemonId,
+        pokemonName,
+        isShiny,
+        isCaught,
+        encounterCount,
+        isInactive,
+      );
 }
 
 /// Descriptor for one colored hollow desktop overlay rectangle (`Zone A`, `Zone B` cyan, or Multi-Instance slots).
@@ -192,6 +215,54 @@ class NativeHudState {
         },
     };
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NativeHudState &&
+          runtimeType == other.runtimeType &&
+          pokemonName == other.pokemonName &&
+          pokemonId == other.pokemonId &&
+          isShiny == other.isShiny &&
+          isCaught == other.isCaught &&
+          isCompact == other.isCompact &&
+          isPinned == other.isPinned &&
+          opacity == other.opacity &&
+          hasEvent == other.hasEvent &&
+          anchorRect == other.anchorRect &&
+          evolutionSummary == other.evolutionSummary &&
+          hasMissingEvolutions == other.hasMissingEvolutions &&
+          instanceLabel == other.instanceLabel &&
+          waitingLabel == other.waitingLabel &&
+          caughtLabel == other.caughtLabel &&
+          missingLabel == other.missingLabel &&
+          footerLabel == other.footerLabel &&
+          addDexLabel == other.addDexLabel &&
+          removeDexLabel == other.removeDexLabel &&
+          listEquals(focusEntries, other.focusEntries);
+
+  @override
+  int get hashCode => Object.hash(
+        pokemonName,
+        pokemonId,
+        isShiny,
+        isCaught,
+        isCompact,
+        isPinned,
+        opacity,
+        hasEvent,
+        anchorRect,
+        evolutionSummary,
+        hasMissingEvolutions,
+        instanceLabel,
+        waitingLabel,
+        caughtLabel,
+        missingLabel,
+        footerLabel,
+        addDexLabel,
+        removeDexLabel,
+        Object.hashAll(focusEntries),
+      );
 }
 
 /// Request payload for the native background `captureAndAnalyze` fast-path.

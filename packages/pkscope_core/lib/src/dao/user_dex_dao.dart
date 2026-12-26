@@ -172,6 +172,10 @@ class UserDexDao {
   }
 
   /// Persists caught, shiny, alpha, ribbon, tera, and language attributes for a Pokémon in a Dex.
+  ///
+  /// Uses a single atomic `INSERT ... ON CONFLICT(dex_id, unique_id) DO UPDATE` statement
+  /// updating only the non-`null` arguments to eliminate the pre-SELECT roundtrip and
+  /// prevent read-modify-write race conditions under concurrent partial updates.
   Future<void> savePokemonStatus(
     String dexId,
     String uniqueId, {
@@ -184,43 +188,16 @@ class UserDexDao {
     List<String>? languages,
   }) async {
     final db = await _getDatabase();
-    final maps = await db.query(
-      'user_pokemon',
-      where: 'dex_id = ? AND unique_id = ?',
-      whereArgs: [dexId, uniqueId],
-    );
-
-    int caught = 0, shiny = 0, ignored = 0, alpha = 0;
-    String r = '', t = '', l = '';
-
-    if (maps.isNotEmpty) {
-      caught = (maps.first['is_caught'] as num?)?.toInt() ?? 0;
-      shiny = (maps.first['is_shiny'] as num?)?.toInt() ?? 0;
-      ignored = (maps.first['is_ignored'] as num?)?.toInt() ?? 0;
-      alpha = (maps.first['is_alpha'] as num?)?.toInt() ?? 0;
-      r = maps.first['caught_ribbons']?.toString() ?? '';
-      t = maps.first['caught_tera_types']?.toString() ?? '';
-      l = maps.first['caught_languages']?.toString() ?? '';
-    }
-
-    if (isCaught != null) caught = isCaught ? 1 : 0;
-    if (isShiny != null) shiny = isShiny ? 1 : 0;
-    if (isIgnored != null) ignored = isIgnored ? 1 : 0;
-    if (isAlpha != null) alpha = isAlpha ? 1 : 0;
-    if (ribbons != null) r = ribbons.join(',');
-    if (teraTypes != null) t = teraTypes.join(',');
-    if (languages != null) l = languages.join(',');
-
-    final data = {
+    final data = <String, Object?>{
       'dex_id': dexId,
       'unique_id': uniqueId,
-      'is_caught': caught,
-      'is_shiny': shiny,
-      'is_ignored': ignored,
-      'is_alpha': alpha,
-      'caught_ribbons': r,
-      'caught_tera_types': t,
-      'caught_languages': l,
+      if (isCaught != null) 'is_caught': isCaught ? 1 : 0,
+      if (isShiny != null) 'is_shiny': isShiny ? 1 : 0,
+      if (isIgnored != null) 'is_ignored': isIgnored ? 1 : 0,
+      if (isAlpha != null) 'is_alpha': isAlpha ? 1 : 0,
+      if (ribbons != null) 'caught_ribbons': ribbons.join(','),
+      if (teraTypes != null) 'caught_tera_types': teraTypes.join(','),
+      if (languages != null) 'caught_languages': languages.join(','),
       'updated_at': DateTime.now().toUtc().millisecondsSinceEpoch,
     };
 

@@ -18,6 +18,7 @@ class DexBoxView extends StatefulWidget {
   final List<BoxData> boxes;
   final UserDex liveDex;
   final DexProvider provider;
+  final DexStatusIndex? statusIndex;
   final PageController pageController;
   final bool separateForms;
   final Set<String> highlightedIds;
@@ -67,6 +68,7 @@ class DexBoxView extends StatefulWidget {
     required this.boxes,
     required this.liveDex,
     required this.provider,
+    this.statusIndex,
     required this.pageController,
     required this.separateForms,
     required this.highlightedIds,
@@ -140,6 +142,7 @@ class _DexBoxViewState extends State<DexBoxView> {
   List<BoxData> get boxes => widget.boxes;
   UserDex get liveDex => widget.liveDex;
   DexProvider get provider => widget.provider;
+  DexStatusIndex? get statusIndex => widget.statusIndex;
   PageController get pageController => widget.pageController;
   bool get separateForms => widget.separateForms;
   Set<String> get highlightedIds => widget.highlightedIds;
@@ -323,6 +326,7 @@ class _DexBoxViewState extends State<DexBoxView> {
                       totalBoxes: boxes.length,
                       liveDex: liveDex,
                       provider: provider,
+                      statusIndex: statusIndex,
                       pageController: pageController,
                       separateForms: separateForms,
                       isSearchActive: isSearchActive,
@@ -339,6 +343,7 @@ class _DexBoxViewState extends State<DexBoxView> {
                       boxOrderedEntries: boxOrderedEntries,
                       liveDex: liveDex,
                       provider: provider,
+                      statusIndex: statusIndex,
                       pageController: pageController,
                       isEditMode: isEditMode,
                       selectedForEdit: selectedForEdit,

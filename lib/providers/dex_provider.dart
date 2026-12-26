@@ -248,8 +248,18 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     syncCoordinator.startAutoSyncIfEnabled();
   }
 
-  void triggerAutoUpload() {
-    syncCoordinator.triggerAutoUpload();
+  void triggerAutoUpload({Duration? delay}) {
+    syncCoordinator.triggerAutoUpload(delay: delay);
+  }
+
+  void triggerAutoHuntUpload() {
+    syncCoordinator.triggerAutoUpload(
+      delay: syncCoordinator.autoHuntDebouncerDuration,
+    );
+  }
+
+  void flushAutoUploadNow() {
+    syncCoordinator.triggerAutoUpload(delay: Duration.zero);
   }
 
   Future<void> _init() async {

@@ -14,10 +14,13 @@ class GoogleDriveSyncCoordinator {
   final GoogleDriveSyncService syncService;
   final Future<void> Function() onReloadRequired;
   final Duration debouncerDuration;
+  final Duration autoHuntDebouncerDuration;
   final Duration checkInterval;
   final Future<DatabaseUpdateService?> Function()? dbUpdateServiceResolver;
 
   Timer? _uploadDebouncer;
+  DateTime? _scheduledUploadAt;
+  Duration? _pendingRequeueDelay;
   Timer? _downloadTimer;
   DateTime? _lastSyncTime;
   bool _isSyncing = false;
@@ -37,6 +40,7 @@ class GoogleDriveSyncCoordinator {
     GoogleDriveSyncService? syncService,
     bool startDownloadTimer = true,
     this.debouncerDuration = const Duration(seconds: 3),
+    this.autoHuntDebouncerDuration = const Duration(seconds: 45),
     this.checkInterval = const Duration(seconds: 60),
     this.dbUpdateServiceResolver,
   }) : syncService = syncService ?? GoogleDriveSyncService.instance {
@@ -83,20 +87,71 @@ class GoogleDriveSyncCoordinator {
     }
   }
 
-  void triggerAutoUpload() {
+  void triggerAutoUpload({Duration? delay}) {
     if (!syncService.isSignedIn) return;
 
-    _uploadDebouncer?.cancel();
+    final effectiveDelay = delay ?? debouncerDuration;
     _hasPendingChanges = true;
 
-    _uploadDebouncer = Timer(debouncerDuration, () {
+    if (_isSyncing) {
+      if (_pendingRequeueDelay == null ||
+          effectiveDelay < _pendingRequeueDelay!) {
+        _pendingRequeueDelay = effectiveDelay;
+      }
+      return;
+    }
+
+    final candidateDeadline = DateTime.now().add(effectiveDelay);
+    if (effectiveDelay > debouncerDuration &&
+        _uploadDebouncer != null &&
+        _uploadDebouncer!.isActive &&
+        _scheduledUploadAt != null &&
+        !_scheduledUploadAt!.isAfter(candidateDeadline)) {
+      return;
+    }
+
+    _uploadDebouncer?.cancel();
+    if (effectiveDelay <= Duration.zero) {
+      _uploadDebouncer = null;
+      _scheduledUploadAt = null;
+      unawaited(executeSilentUpload());
+      return;
+    }
+
+    _scheduledUploadAt = candidateDeadline;
+    _uploadDebouncer = Timer(effectiveDelay, () {
+      _scheduledUploadAt = null;
       executeSilentUpload();
     });
   }
 
-  Future<void> executeSilentUpload() async {
-    if (!syncService.isSignedIn || _isSyncing) return;
+  void _drainPendingRequeue() {
+    final requeueDelay = _pendingRequeueDelay;
+    _pendingRequeueDelay = null;
+    if (requeueDelay != null && syncService.isSignedIn) {
+      triggerAutoUpload(delay: requeueDelay);
+    }
+  }
 
+  Future<void> executeSilentUpload() async {
+    if (!syncService.isSignedIn) return;
+    if (_isSyncing) {
+      final hadActiveDebouncer = _uploadDebouncer?.isActive ?? false;
+      if (hadActiveDebouncer) {
+        _uploadDebouncer?.cancel();
+        _uploadDebouncer = null;
+        _scheduledUploadAt = null;
+      }
+      if (_pendingRequeueDelay != null || hadActiveDebouncer) {
+        _pendingRequeueDelay = Duration.zero;
+      }
+      return;
+    }
+
+    _uploadDebouncer?.cancel();
+    _uploadDebouncer = null;
+    _scheduledUploadAt = null;
+    _pendingRequeueDelay = null;
     _isSyncing = true;
     try {
       for (final hook in _beforeUploadHooks) {
@@ -118,10 +173,13 @@ class GoogleDriveSyncCoordinator {
       if (success) {
         debugPrint("Lautloser Upload erfolgreich.");
         _lastSyncTime = DateTime.now().toUtc();
-        _hasPendingChanges = false;
+        if (_pendingRequeueDelay == null) {
+          _hasPendingChanges = false;
+        }
       }
     } finally {
       _isSyncing = false;
+      _drainPendingRequeue();
     }
   }
 
@@ -146,6 +204,7 @@ class GoogleDriveSyncCoordinator {
         }
       } finally {
         _isSyncing = false;
+        _drainPendingRequeue();
       }
     }
   }
@@ -203,10 +262,21 @@ class GoogleDriveSyncCoordinator {
       } else {
         checkForRemoteUpdates();
       }
-    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
-      if (_uploadDebouncer?.isActive ?? false) {
-        _uploadDebouncer!.cancel();
-        executeSilentUpload();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      if (_hasPendingChanges) {
+        final hadActiveDebouncer = _uploadDebouncer?.isActive ?? false;
+        _uploadDebouncer?.cancel();
+        _uploadDebouncer = null;
+        _scheduledUploadAt = null;
+        if (_isSyncing) {
+          if (_pendingRequeueDelay != null || hadActiveDebouncer) {
+            _pendingRequeueDelay = Duration.zero;
+          }
+        } else {
+          unawaited(executeSilentUpload());
+        }
       }
     }
   }
@@ -227,6 +297,9 @@ class GoogleDriveSyncCoordinator {
 
   void dispose() {
     _uploadDebouncer?.cancel();
+    _uploadDebouncer = null;
+    _scheduledUploadAt = null;
+    _pendingRequeueDelay = null;
     _downloadTimer?.cancel();
   }
 

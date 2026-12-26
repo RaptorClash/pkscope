@@ -16,6 +16,33 @@ import '../utils/app_environment.dart';
 import 'oauth_callback_page.dart';
 import 'secure_secret_store.dart';
 
+/// Immutable payload passed to [mergeAndEncodeBackupForIsolate] via [compute].
+class BackupMergePayload {
+  final Map<String, dynamic> localData;
+  final Map<String, dynamic>? remoteData;
+
+  const BackupMergePayload({
+    required this.localData,
+    this.remoteData,
+  });
+}
+
+/// Top-level isolate helper that decodes UTF-8 JSON backup bytes off the UI thread.
+Map<String, dynamic> decodeBackupBytesForIsolate(List<int> bytes) {
+  final jsonStr = utf8.decode(bytes);
+  return Map<String, dynamic>.from(jsonDecode(jsonStr) as Map);
+}
+
+/// Top-level isolate helper that merges local and remote backup maps and encodes
+/// the result as UTF-8 JSON bytes off the UI thread.
+Uint8List mergeAndEncodeBackupForIsolate(BackupMergePayload payload) {
+  final merged = GoogleDriveSyncService.mergeForUpload(
+    payload.localData,
+    payload.remoteData,
+  );
+  return Uint8List.fromList(utf8.encode(jsonEncode(merged)));
+}
+
 /// Service managing cloud synchronization with the user's private Google Drive AppData folder.
 ///
 /// Features cross-platform OAuth2 authentication (loopback HTTP server on desktop/mobile
@@ -766,22 +793,18 @@ class GoogleDriveSyncService {
   Future<bool> uploadBackup(Map<String, dynamic> data) async {
     if (_driveApi == null) return false;
     try {
-      final existingRemote = await _fetchBackup(rethrowOnError: true);
+      final remote = await _fetchBackupWithId(rethrowOnError: true);
 
-      final mergedData = mergeForUpload(data, existingRemote);
-      final jsonStr = jsonEncode(mergedData);
-      final List<int> bytes = utf8.encode(jsonStr);
-      final stream = Stream.value(bytes);
-
-      final fileList = await _driveApi!.files.list(
-        spaces: 'appDataFolder',
-        q: "name='$syncFileName'",
+      final bytes = await compute(
+        mergeAndEncodeBackupForIsolate,
+        BackupMergePayload(localData: data, remoteData: remote.data),
       );
+      final stream = Stream<List<int>>.value(bytes);
 
-      if (fileList.files != null && fileList.files!.isNotEmpty) {
+      if (remote.fileId != null) {
         await _driveApi!.files.update(
           drive.File(),
-          fileList.files!.first.id!,
+          remote.fileId!,
           uploadMedia: drive.Media(stream, bytes.length),
         );
       } else {
@@ -803,13 +826,13 @@ class GoogleDriveSyncService {
   /// Downloads the existing backup JSON from the Google Drive AppData folder.
   ///
   /// Returns decoded JSON map if found, or `null` if no remote backup exists or on error.
-  Future<Map<String, dynamic>?> downloadBackup() =>
-      _fetchBackup(rethrowOnError: false);
+  Future<Map<String, dynamic>?> downloadBackup() async =>
+      (await _fetchBackupWithId(rethrowOnError: false)).data;
 
-  Future<Map<String, dynamic>?> _fetchBackup({
+  Future<({String? fileId, Map<String, dynamic>? data})> _fetchBackupWithId({
     required bool rethrowOnError,
   }) async {
-    if (_driveApi == null) return null;
+    if (_driveApi == null) return (fileId: null, data: null);
     try {
       final fileList = await _driveApi!.files.list(
         spaces: 'appDataFolder',
@@ -829,14 +852,14 @@ class GoogleDriveSyncService {
         await for (var chunk in media.stream) {
           bytes.addAll(chunk);
         }
-        final jsonStr = utf8.decode(bytes);
-        return jsonDecode(jsonStr);
+        final decoded = await compute(decodeBackupBytesForIsolate, bytes);
+        return (fileId: fileId, data: decoded);
       }
     } catch (e) {
       debugPrint("Download Error: $e");
       if (rethrowOnError) rethrow;
     }
-    return null;
+    return (fileId: null, data: null);
   }
 
   /// Checks the modification timestamp of the remote backup in Google Drive.

@@ -25,6 +25,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
   final Map<String, int> _loadingDeltaById = {};
   Timer? _sqliteDebounceTimer;
   Timer? _cloudDebounceTimer;
+  DateTime? _scheduledCloudUploadAt;
   Future<void>? _flushInFlight;
 
   // Active Timer & AFK Protection
@@ -259,7 +260,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
     registerInteraction();
     _notifySafely();
-    _markDirtyAndDebounce(huntId);
+    _markDirtyAndDebounce(huntId, isAutoEvent: true);
   }
 
   /// Automatically decrements the encounter count by [delta] (e.g. for Auto-Counter Undo), clamping at zero.
@@ -277,7 +278,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
     registerInteraction();
     _notifySafely();
-    _markDirtyAndDebounce(huntId);
+    _markDirtyAndDebounce(huntId, isAutoEvent: true);
   }
 
   /// Sets the increment step size (e.g. 1, 5) for encounter counting.
@@ -479,7 +480,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  void _markDirtyAndDebounce(String huntId) {
+  void _markDirtyAndDebounce(String huntId, {bool isAutoEvent = false}) {
     _pendingDirtyHuntIds.add(huntId);
     if (_isLoading) {
       // Defer SQLite writes until loadHunts() completes and merges _loadingDeltaById.
@@ -497,7 +498,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
         debugPrint('ShinyHuntProvider debounced flush error: $e');
       }));
     });
-    _triggerCloudSyncLater();
+    _triggerCloudSyncLater(isAutoEvent: isAutoEvent);
   }
 
   /// Immediately flushes all debounced in-memory counter changes to SQLite.
@@ -552,27 +553,47 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  void _triggerCloudSyncLater({bool immediate = false}) {
+  void _triggerCloudSyncLater({
+    bool immediate = false,
+    bool isAutoEvent = false,
+  }) {
     if (!_enableTimer) return;
     if (_attachedDexProvider != null) {
       if (immediate) {
         unawaited(flushPendingWrites().then((_) {
-          _attachedDexProvider?.triggerAutoUpload();
+          _attachedDexProvider?.flushAutoUploadNow();
         }).catchError((Object e) {
           debugPrint('ShinyHuntProvider immediate cloud sync flush error: $e');
         }));
+      } else if (isAutoEvent) {
+        _attachedDexProvider!.triggerAutoHuntUpload();
       } else {
         _attachedDexProvider!.triggerAutoUpload();
       }
       return;
     }
-    _cloudDebounceTimer?.cancel();
     if (immediate) {
+      _cloudDebounceTimer?.cancel();
+      _cloudDebounceTimer = null;
+      _scheduledCloudUploadAt = null;
       _executeCloudUpload();
       return;
     }
-    // Entkoppelter Cloud Sync Debounce (3 Sekunden)
-    _cloudDebounceTimer = Timer(const Duration(seconds: 3), () {
+    final delay = isAutoEvent
+        ? const Duration(seconds: 45)
+        : const Duration(seconds: 3);
+    final candidateDeadline = DateTime.now().add(delay);
+    if (isAutoEvent &&
+        _cloudDebounceTimer != null &&
+        _cloudDebounceTimer!.isActive &&
+        _scheduledCloudUploadAt != null &&
+        !_scheduledCloudUploadAt!.isAfter(candidateDeadline)) {
+      return;
+    }
+    _cloudDebounceTimer?.cancel();
+    _scheduledCloudUploadAt = candidateDeadline;
+    _cloudDebounceTimer = Timer(delay, () {
+      _scheduledCloudUploadAt = null;
       _executeCloudUpload();
     });
   }
@@ -603,7 +624,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
           changed = true;
           // Nicht jede einzelne Sekunde auf Flash schreiben: Alle 10s debouncen
           if (hunt.totalTimeSeconds % 10 == 0) {
-            _markDirtyAndDebounce(hunt.id);
+            _markDirtyAndDebounce(hunt.id, isAutoEvent: true);
           }
         }
       }
