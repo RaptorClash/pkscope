@@ -1,8 +1,32 @@
+import 'package:pkscope_core/models.dart' show EventDistribution;
 import '../models/dex_view_models.dart';
 import 'database_service.dart';
 
 /// Service to determine whether a Pokémon, form, or special encounter is shiny-locked.
 class ShinyLockService {
+  static final Map<String, String> _eventShinyTypes = {};
+
+  /// Registers known [EventDistribution] shiny statuses so synchronous shiny-lock
+  /// checks work for `event_*` entries across list, box, and Event Dex views.
+  static void registerEvents(Iterable<EventDistribution> events) {
+    for (final ev in events) {
+      if (ev.eventId.isNotEmpty) {
+        _eventShinyTypes[ev.eventId] = ev.shinyType;
+      }
+    }
+  }
+
+  /// Returns the registered shiny type for [eventId], or `null` if unknown.
+  static String? getEventShinyType(String eventId) => _eventShinyTypes[eventId];
+
+  static String? _extractEventId(String uniqueId) {
+    final clean = uniqueId.split('__').first;
+    if (clean.startsWith('event_') && clean.length > 6) {
+      return clean.substring(6);
+    }
+    return null;
+  }
+
   /// Global override flag allowing users to check/mark shiny-locked entries anyway.
   ///
   /// When `true`, [isShinyLocked] and [isUniqueIdShinyLocked] still report the
@@ -176,8 +200,16 @@ class ShinyLockService {
     return true;
   }
 
-  /// Checks if [entry] is shiny-locked globally, by edition, or by in-game trade.
+  /// Checks if [entry] is shiny-locked globally, by edition, by event status, or by in-game trade.
   static bool isShinyLocked(DexDisplayEntry entry, {String? dexRegion}) {
+    final eventId = entry.eventId ?? _extractEventId(entry.uniqueId);
+    if (eventId != null) {
+      final evShinyType = _eventShinyTypes[eventId];
+      if (evShinyType != null) {
+        return evShinyType == 'shiny_locked';
+      }
+    }
+
     final pid = entry.pokemon.id;
     final formName = entry.resolvedForm?.name.toLowerCase() ?? 'normal';
     final uidLower = entry.uniqueId.toLowerCase();
@@ -270,6 +302,14 @@ class ShinyLockService {
   /// Checks whether a Pokémon instance identified by [uniqueId] is shiny-locked.
   static bool isUniqueIdShinyLocked(String uniqueId, {String? dexRegion}) {
     final cleanId = uniqueId.split('__').first;
+
+    final eventId = _extractEventId(cleanId);
+    if (eventId != null) {
+      final evShinyType = _eventShinyTypes[eventId];
+      if (evShinyType != null) {
+        return evShinyType == 'shiny_locked';
+      }
+    }
 
     // Check N's Pokémon
     if (isNPokemonId(cleanId)) return true;
@@ -403,6 +443,13 @@ class ShinyLockService {
     String? dexRegion,
     String lang = 'de',
   }) {
+    final eventId = entry.eventId ?? _extractEventId(entry.uniqueId);
+    if (eventId != null && _eventShinyTypes[eventId] == 'shiny_locked') {
+      return lang == 'de'
+          ? 'Shiny-Lock: Diese Event-Verteilung ist shiny-gesperrt und kann nicht schillernd erhalten werden.'
+          : 'Shiny-Lock: This event distribution is shiny-locked and cannot be obtained shiny.';
+    }
+
     if (isNPokemon(entry)) {
       return lang == 'de'
           ? "Shiny-Lock: N's Pokémon in Pokémon Schwarz 2 / Weiß 2 sind shiny-locked und können nie schillernd sein."

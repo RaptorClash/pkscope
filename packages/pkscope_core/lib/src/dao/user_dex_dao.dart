@@ -169,6 +169,15 @@ class UserDexDao {
       where: 'child_id = ?',
       whereArgs: [dexId],
     );
+    final evInfo = await db.rawQuery("PRAGMA table_info('event_instances')");
+    if (evInfo.isNotEmpty) {
+      await db.update(
+        'event_instances',
+        {'deleted_at': now, 'updated_at': now},
+        where: 'dex_id = ? AND deleted_at = 0',
+        whereArgs: [dexId],
+      );
+    }
   }
 
   /// Persists caught, shiny, alpha, ribbon, tera, and language attributes for a Pokémon in a Dex.
@@ -367,6 +376,10 @@ class UserDexDao {
       await txn.delete('shiny_hunts');
       await txn.delete('folders');
       await txn.delete('user_dexes');
+      final evInfo = await txn.rawQuery("PRAGMA table_info('event_instances')");
+      if (evInfo.isNotEmpty) {
+        await txn.delete('event_instances');
+      }
     });
   }
 }

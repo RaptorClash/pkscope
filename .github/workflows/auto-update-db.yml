@@ -46,6 +46,11 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Set up .NET 10 SDK (for PKHeX.Core MGDB exporter)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
       - name: Install Python Pipeline Dependencies
         run: |
           python -m pip install --upgrade pip
@@ -84,7 +89,15 @@ jobs:
           python update_data.py --remote-submodules $STRICT_ARG
 
       - name: Run Offline Data Pipeline
-        run: python tool/data_pipeline/run_pipeline.py --skip-download
+        shell: bash
+        run: |
+          EVENTS_ARGS="--events-updates-out dist_db/events_updates.json"
+          if git clone --depth 1 https://github.com/projectpokemon/EventsGallery.git /tmp/EventsGallery; then
+            EVENTS_ARGS="--events-gallery /tmp/EventsGallery $EVENTS_ARGS"
+          else
+            echo "::warning::EventsGallery clone failed; continuing with cached/curated event overrides."
+          fi
+          python tool/data_pipeline/run_pipeline.py --skip-download $EVENTS_ARGS
 
       - name: Validate & Package Pokédex Database
         id: validate_db
@@ -109,6 +122,7 @@ jobs:
 
       - name: Run Python Validator Tests
         run: |
+          python -m unittest tool/data_pipeline/test_build_events.py
           python -m unittest tool/data_pipeline/test_validate_database.py
           python -m unittest tool/data_pipeline/test_scrape_shiny_locks.py
 
@@ -163,6 +177,9 @@ jobs:
 
           # Upload archive(s) first, then manifest.json so manifest never points to a 404 asset
           gh release upload data-latest "${ARCHIVES[@]}" --clobber
+          if [ -f dist_db/events_updates.json ]; then
+            gh release upload data-latest dist_db/events_updates.json --clobber
+          fi
           gh release upload data-latest dist_db/manifest.json --clobber
           gh release edit data-latest --latest=false
 

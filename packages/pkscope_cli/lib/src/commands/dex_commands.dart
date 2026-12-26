@@ -168,11 +168,21 @@ class _DexCreateCommand extends BaseCliCommand {
       ..addFlag('mega', defaultsTo: false, help: 'Include Mega Evolutions.')
       ..addFlag('gmax', defaultsTo: false, help: 'Include Gigantamax forms.')
       ..addFlag('other', defaultsTo: false, help: 'Include other forms.')
+      ..addFlag('include-events', defaultsTo: false, help: 'Include Event Pokémon.')
+      ..addOption('event-regions', help: 'Comma-separated event regions (e.g. EU,GLOBAL).')
+      ..addOption('event-categories', help: 'Comma-separated event categories (e.g. MAIN_GEN9,HOME).')
+      ..addOption('event-types', help: 'Comma-separated event types (e.g. WIFI,SERIAL_CODE).')
       ..addFlag('json', negatable: false, help: 'Output as JSON.');
   }
 
   @override
   Future<int> run() => withGateway((gw) async {
+    List<String> splitCsv(String? raw) => (raw ?? '')
+        .split(',')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+
     final created = await gw.createDex(
       title: argResults!['name'] as String,
       region: argResults!['region'] as String,
@@ -182,6 +192,11 @@ class _DexCreateCommand extends BaseCliCommand {
       includeMega: argResults!['mega'] as bool,
       includeGMax: argResults!['gmax'] as bool,
       includeOther: argResults!['other'] as bool,
+      includeEvents: (argResults!['include-events'] as bool) ||
+          argResults!['region'] == 'event_dex',
+      eventRegions: splitCsv(argResults!['event-regions']?.toString()),
+      eventCategories: splitCsv(argResults!['event-categories']?.toString()),
+      eventTypes: splitCsv(argResults!['event-types']?.toString()),
     );
     if (ctx.isJson() || (argResults?['json'] == true)) {
       ctx.writeJson(created);

@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:collection';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widgets.dart';
+import 'package:pkscope_core/pkscope_core.dart'
+    show EventDistribution, EventFeedService, EventInstance;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import '../i18n/strings.g.dart';
 import '../models/dex_import_export_models.dart';
@@ -9,6 +12,7 @@ import '../models/pokemon.dart';
 import '../models/ribbon.dart';
 import '../models/shiny_hunt.dart';
 import '../models/user_dex.dart';
+import '../services/database_path_helper.dart';
 import '../services/database_service.dart';
 import '../services/dex_storage_service.dart';
 import '../services/migration_service.dart';
@@ -92,6 +96,15 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Cached special obtainability definitions (trades, gifts, glitches) from SQLite.
   List<Map<String, dynamic>> specialObtainables = [];
+
+  /// Cached official Event Dex distributions (base DB + live overlay).
+  List<EventDistribution> eventDistributions = [];
+
+  /// Cached collector Event Instances across all Dexes.
+  List<EventInstance> eventInstances = [];
+
+  /// Optional callback notified when the Event Feed or Event Instances mutate (used by LocalApiServer).
+  void Function(String eventName, Map<String, dynamic> payload)? onEventStreamNotify;
 
   /// Cached master counts of moves and abilities from SQLite.
   int totalMovesCount = 0;
@@ -288,6 +301,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       } catch (_) {
         specialObtainables = [];
       }
+      await _loadEventData();
       try {
         totalMovesCount = (await db.getAllMoves()).length;
       } catch (_) {
@@ -303,6 +317,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       if (_isDisposed) return;
       _isInitialized = true;
       notifyListeners();
+      unawaited(maybeAutoRefreshEventFeed());
     } catch (e, stacktrace) {
       if (_isDisposed) return;
       isMigrating = false;
@@ -336,6 +351,11 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     bool includeTrades = false,
     bool includeGifts = false,
     bool includeGlitch = false,
+    bool includeEvents = false,
+    List<String> eventRegions = const [],
+    List<String> eventCategories = const [],
+    List<String> eventTypes = const [],
+    String eventViewMode = 'by_event',
   }) {
     final newDex = UserDex(
       id: const Uuid().v4(),
@@ -349,6 +369,11 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       includeTrades: includeTrades,
       includeGifts: includeGifts,
       includeGlitch: includeGlitch,
+      includeEvents: includeEvents,
+      eventRegions: eventRegions,
+      eventCategories: eventCategories,
+      eventTypes: eventTypes,
+      eventViewMode: eventViewMode,
       isShinyDex: isShinyDex,
       caughtIds: [],
       shinyIds: [],
@@ -393,14 +418,17 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     bool includeTrades = false,
     bool includeGifts = false,
     bool includeGlitch = false,
+    bool? includeEvents,
+    List<String>? eventRegions,
+    List<String>? eventCategories,
+    List<String>? eventTypes,
+    String? eventViewMode,
   }) {
     final index = _userDexes.indexWhere((d) => d.id == id);
     if (index != -1) {
       final old = _userDexes[index];
-      final updated = UserDex(
-        id: old.id,
+      final updated = old.copyWith(
         title: title,
-        region: old.region,
         includeGenders: includeGenders,
         includeRegional: includeRegional,
         includeMega: includeMega,
@@ -409,10 +437,12 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
         includeTrades: includeTrades,
         includeGifts: includeGifts,
         includeGlitch: includeGlitch,
+        includeEvents: includeEvents,
+        eventRegions: eventRegions,
+        eventCategories: eventCategories,
+        eventTypes: eventTypes,
+        eventViewMode: eventViewMode,
         isShinyDex: isShinyDex,
-        caughtIds: old.caughtIds,
-        shinyIds: old.shinyIds,
-        ignoredIds: old.ignoredIds,
       );
       _userDexes[index] = updated;
       triggerAutoUpload();
@@ -421,9 +451,156 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _loadEventData() async {
+    try {
+      final dbDir = await DatabasePathHelper.resolveDatabaseDirectory();
+      final feed = EventFeedService(databaseDirectory: dbDir);
+      try {
+        final cached = await feed.loadCachedEvents();
+        if (cached.isNotEmpty) {
+          db.eventDistributionDao.applyLiveOverlay(cached);
+        }
+      } finally {
+        feed.dispose();
+      }
+      eventDistributions = await db.getAllEventDistributions();
+      ShinyLockService.registerEvents(eventDistributions);
+    } catch (_) {
+      eventDistributions = [];
+    }
+    try {
+      eventInstances = await db.getAllEventInstances();
+    } catch (_) {
+      eventInstances = [];
+    }
+  }
+
+  /// Pure cooldown guard for daily background event feed refresh.
+  static bool shouldAutoRefreshEventFeed({
+    required bool enabled,
+    required int lastRefreshMs,
+    required int nowMs,
+    Duration interval = EventFeedService.defaultAutoRefreshInterval,
+  }) {
+    if (!enabled) return false;
+    if (lastRefreshMs <= 0) return true;
+    return (nowMs - lastRefreshMs) >= interval.inMilliseconds;
+  }
+
+  /// Non-blocking daily refresh of `events_updates.json` when enabled in Settings.
+  Future<void> maybeAutoRefreshEventFeed() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final enabled = prefs.getBool('autoRefreshEventFeed') ?? true;
+      final lastMs = prefs.getInt('lastEventFeedRefreshMs') ?? 0;
+      final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+      if (!shouldAutoRefreshEventFeed(
+        enabled: enabled,
+        lastRefreshMs: lastMs,
+        nowMs: nowMs,
+      )) {
+        return;
+      }
+      final dbDir = await DatabasePathHelper.resolveDatabaseDirectory();
+      final feed = EventFeedService(databaseDirectory: dbDir);
+      try {
+        final latest = await feed.fetchAndCacheLatest();
+        await prefs.setInt('lastEventFeedRefreshMs', nowMs);
+        if (latest.isNotEmpty) {
+          db.eventDistributionDao.applyLiveOverlay(latest);
+          eventDistributions = await db.getAllEventDistributions(forceRefresh: true);
+          ShinyLockService.registerEvents(eventDistributions);
+          onEventStreamNotify?.call('events_feed_updated', {'count': latest.length});
+          if (!_isDisposed) notifyListeners();
+        }
+      } finally {
+        feed.dispose();
+      }
+    } catch (_) {
+      // Offline / transient network errors fail silently on background auto-refresh.
+    }
+  }
+
+  /// Refreshes the optional `events_updates.json` live overlay from GitHub Release `data-latest`.
+  Future<List<EventDistribution>> refreshEventFeed({String? feedUrl}) async {
+    final dbDir = await DatabasePathHelper.resolveDatabaseDirectory();
+    final feed = EventFeedService(
+      databaseDirectory: dbDir,
+      feedUrl: feedUrl ?? EventFeedService.defaultFeedUrl,
+    );
+    try {
+      final latest = await feed.fetchAndCacheLatest();
+      db.eventDistributionDao.applyLiveOverlay(latest);
+      eventDistributions = await db.getAllEventDistributions(forceRefresh: true);
+      ShinyLockService.registerEvents(eventDistributions);
+      onEventStreamNotify?.call('events_feed_updated', {'count': latest.length});
+      NotificationHelper.showSuccess(t.event_feed_updated);
+      notifyListeners();
+      return latest;
+    } catch (e) {
+      NotificationHelper.showError('${t.error} $e');
+      return const [];
+    } finally {
+      feed.dispose();
+    }
+  }
+
+  /// Clears the cached `events_updates.json` overlay and reloads base `pokedex.sqlite` events.
+  Future<void> resetEventFeedOverlay() async {
+    final dbDir = await DatabasePathHelper.resolveDatabaseDirectory();
+    final feed = EventFeedService(databaseDirectory: dbDir);
+    try {
+      await feed.clearCache();
+      db.eventDistributionDao.clearLiveOverlay();
+      eventDistributions = await db.getAllEventDistributions(forceRefresh: true);
+      ShinyLockService.registerEvents(eventDistributions);
+      onEventStreamNotify?.call('events_feed_updated', {'reset': true});
+      notifyListeners();
+    } finally {
+      feed.dispose();
+    }
+  }
+
+  /// Returns active collector instances belonging to [dexId].
+  List<EventInstance> getEventInstancesForDex(String dexId) => eventInstances
+      .where((i) => i.dexId == dexId && !i.isDeleted)
+      .toList(growable: false);
+
+  /// Saves (inserts or updates) an [EventInstance] and notifies listeners + Live-API clients.
+  Future<void> saveEventInstanceAndSync(EventInstance instance) async {
+    await db.saveEventInstance(instance);
+    final idx = eventInstances.indexWhere((i) => i.id == instance.id);
+    if (idx >= 0) {
+      eventInstances[idx] = instance;
+    } else {
+      eventInstances = [...eventInstances, instance];
+    }
+    onEventStreamNotify?.call('event_instances_updated', {
+      'dexId': instance.dexId,
+      'eventId': instance.eventId,
+      'instanceId': instance.id,
+    });
+    triggerAutoUpload();
+    notifyListeners();
+  }
+
+  /// Soft-deletes an [EventInstance] and notifies listeners + Live-API clients.
+  Future<void> deleteEventInstanceAndSync(String dexId, String instanceId) async {
+    await db.deleteEventInstance(instanceId);
+    eventInstances = eventInstances.where((i) => i.id != instanceId).toList();
+    onEventStreamNotify?.call('event_instances_updated', {
+      'dexId': dexId,
+      'instanceId': instanceId,
+      'deleted': true,
+    });
+    triggerAutoUpload();
+    notifyListeners();
+  }
+
   /// Deletes the Dex with [id] from local memory, database, and folder structure.
   void deleteDex(String id) {
     _userDexes.removeWhere((d) => d.id == id);
+    eventInstances = eventInstances.where((i) => i.dexId != id).toList();
     for (var key in structure.keys) {
       structure[key]?.remove(id);
     }
@@ -1180,6 +1357,13 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// Picks a `.zip` full backup (including proof media files) and restores it.
+  Future<bool> importZipData() async {
+    final data = await DexStorageService.importFullBackupZipData();
+    if (data == null) return false;
+    return restoreFromJsonData(data);
+  }
+
   /// Validates and restores a full backup (legacy `dexes` or Cloud Sync v2 payload),
   /// replacing local Dexes, folders, structure, and non-deleted Shiny Hunts.
   ///
@@ -1197,6 +1381,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     _folders.clear();
     _userDexes.clear();
     structure.clear();
+    eventInstances = [];
 
     for (final folder in bundle.folders) {
       _folders.add(folder);
@@ -1243,6 +1428,26 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       } catch (_) {
         // Keep Dex import resilient if template payload contains malformed entries
       }
+    }
+
+    if (data['event_instances'] is List) {
+      final restoredInstances = <EventInstance>[];
+      for (final iData in (data['event_instances'] as List)) {
+        if (iData is! Map) continue;
+        try {
+          final map = Map<String, dynamic>.from(iData);
+          if (((map['deleted_at'] as num?)?.toInt() ?? 0) != 0) continue;
+          final inst = EventInstance.fromMap(map);
+          if (inst.id.isEmpty || inst.dexId.isEmpty || inst.eventId.isEmpty) {
+            continue;
+          }
+          await db.saveEventInstance(inst);
+          restoredInstances.add(inst);
+        } catch (_) {
+          continue;
+        }
+      }
+      eventInstances = restoredInstances;
     }
 
     notifyListeners();
@@ -1425,6 +1630,17 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       specialObtainables = await db.getSpecialObtainables();
     } catch (_) {
       specialObtainables = [];
+    }
+    try {
+      eventDistributions = await db.getAllEventDistributions();
+      ShinyLockService.registerEvents(eventDistributions);
+    } catch (_) {
+      eventDistributions = [];
+    }
+    try {
+      eventInstances = await db.getAllEventInstances();
+    } catch (_) {
+      eventInstances = [];
     }
     try {
       totalMovesCount = (await db.getAllMoves()).length;

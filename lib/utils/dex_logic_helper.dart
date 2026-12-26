@@ -237,13 +237,17 @@ class BuildEntriesArgs {
   /// List of special obtainability entries from database.
   final List<Map<String, dynamic>> specialObtainables;
 
+  /// List of official Event Dex distributions from `pokedex.sqlite` + live overlay.
+  final List<core.EventDistribution> eventDistributions;
+
   /// Creates a [BuildEntriesArgs] isolate payload.
   BuildEntriesArgs(
     this.liveDex,
     this.pokemonList,
     this.language,
-    this.specialObtainables,
-  );
+    this.specialObtainables, {
+    this.eventDistributions = const [],
+  });
 }
 
 /// Arguments bundle passed to background isolate for generating box layouts.
@@ -307,12 +311,19 @@ class DexLogicHelper {
     UserDex liveDex,
     List<Pokemon> pokemonList,
     String language,
-    List<Map<String, dynamic>> specialObtainables,
-  ) async {
+    List<Map<String, dynamic>> specialObtainables, {
+    List<core.EventDistribution> eventDistributions = const [],
+  }) async {
     try {
       return await compute(
         _buildEntriesTask,
-        BuildEntriesArgs(liveDex, pokemonList, language, specialObtainables),
+        BuildEntriesArgs(
+          liveDex,
+          pokemonList,
+          language,
+          specialObtainables,
+          eventDistributions: eventDistributions,
+        ),
       );
     } catch (e) {
       NotificationHelper.showError(
@@ -648,6 +659,148 @@ class DexLogicHelper {
   static int getMaxGenForDex(String region) =>
       core.CoreDexEntryBuilder.getMaxGenForDex(region);
 
+  /// Maps an event distribution generation (1–9) to its canonical region section key.
+  static String getRegionKeyForGeneration(int generation) => switch (generation) {
+    1 => 'kanto',
+    2 => 'johto',
+    3 => 'hoenn',
+    4 => 'sinnoh',
+    5 => 'unova',
+    6 => 'kalos',
+    7 => 'alola',
+    8 => 'galar',
+    9 => 'paldea',
+    _ => 'events',
+  };
+
+  static Set<String> _extractGameTokens(String raw) {
+    final lower = raw.toLowerCase().trim();
+    if (lower.isEmpty) return const {};
+    final tokens = <String>{};
+    final parts = lower.split(RegExp(r'[,;\s]+'));
+    for (final p in parts) {
+      if (p.isEmpty) continue;
+      if (p == 'x/y' || p == 'xy' || p.contains('x/y/or/as')) tokens.add('xy');
+      if (p == 'or/as' || p == 'oras' || p.contains('x/y/or/as')) tokens.add('oras');
+      if (p == 's/m' || p == 'sm') tokens.add('sm');
+      if (p == 'us/um' || p == 'usum') tokens.add('usum');
+      if (p == 'lgpe' || p.contains("let's")) tokens.add('lgpe');
+      if (p == 'sw/sh' || p == 'swsh') tokens.add('swsh');
+      if (p == 'bd/sp' || p == 'bdsp') tokens.add('bdsp');
+      if (p == 'la' || p == 'pla') tokens.add('la');
+      if (p == 's/v' || p == 'sv') tokens.add('sv');
+      if (p == 'z-a' || p == 'za') tokens.add('za');
+      if (p == 'hg/ss' || p == 'hgss') tokens.add('hgss');
+      if (p == 'd/p/pt' || p == 'dppt') tokens.addAll({'dp', 'pt'});
+      if (p == 'd/p' || p == 'dp') tokens.add('dp');
+      if (p == 'pt') tokens.add('pt');
+      if (p == 'b/w' || p == 'bw') tokens.add('bw');
+      if (p == 'b2/w2' || p == 'b2w2') tokens.add('b2w2');
+      if (p == 'r/s/e' || p == 'rse') tokens.add('rse');
+      if (p == 'fr/lg' || p == 'frlg') tokens.add('frlg');
+      if (p == 'g/s/c' || p == 'gsc') tokens.add('gsc');
+      if (p == 'r/b/y' || p == 'rby') tokens.add('rby');
+      if (p == 'home') tokens.add('home');
+    }
+    return tokens;
+  }
+
+  static Set<String>? _expectedGameTokensForDex(String dexRegion) {
+    final r = dexRegion.toLowerCase();
+    if (r == 'national_overall' || r == 'custom_empty' || r == 'event_dex') {
+      return null;
+    }
+    if (r.contains('lgpe') || r.contains('lets_go')) return {'lgpe'};
+    if (r.contains('kanto')) return {'rby', 'frlg'};
+    if (r.contains('updated_johto') || r.contains('hgss')) return {'hgss'};
+    if (r.contains('johto')) return {'gsc'};
+    if (r.contains('updated_hoenn') || r.contains('oras')) return {'oras'};
+    if (r.contains('hoenn')) return {'rse'};
+    if (r.contains('bdsp')) return {'bdsp'};
+    if (r.contains('sinnoh') || r.contains('platinum')) return {'dp', 'pt'};
+    if (r.contains('updated_unova') || r.contains('b2w2')) return {'b2w2'};
+    if (r.contains('unova')) return {'bw'};
+    if (r.contains('lumiose') || r.contains('z-a') || r.contains('plza')) return {'za'};
+    if (r.contains('kalos')) return {'xy'};
+    if (r.contains('updated_alola') ||
+        r.contains('usum') ||
+        r.contains('ultra')) {
+      return {'usum'};
+    }
+    if (r.contains('alola') ||
+        r.contains('melemele') ||
+        r.contains('akala') ||
+        r.contains('ulaula') ||
+        r.contains('poni')) {
+      return {'sm'};
+    }
+    if (r.contains('hisui')) return {'la'};
+    if (r.contains('galar') ||
+        r.contains('isle_of_armor') ||
+        r.contains('crown_tundra')) {
+      return {'swsh'};
+    }
+    if (r.contains('paldea') ||
+        r.contains('kitakami') ||
+        r.contains('blueberry')) {
+      return {'sv'};
+    }
+    return null;
+  }
+
+  /// Returns the canonical generation number (1–9) for a regional dex key, or `null` if global.
+  static int? getExactGenerationForRegionalDex(String dexRegion) {
+    final r = dexRegion.toLowerCase();
+    if (r == 'national_overall' || r == 'custom_empty' || r == 'event_dex') {
+      return null;
+    }
+    if (r.contains('kanto')) return 1;
+    if (r.contains('johto')) return 2;
+    if (r.contains('hoenn')) return 3;
+    if (r.contains('sinnoh')) return 4;
+    if (r.contains('unova')) return 5;
+    if (r.contains('kalos') || r.contains('lumiose')) return 6;
+    if (r.contains('alola') ||
+        r.contains('melemele') ||
+        r.contains('akala') ||
+        r.contains('ulaula') ||
+        r.contains('poni')) {
+      return 7;
+    }
+    if (r.contains('galar') ||
+        r.contains('isle_of_armor') ||
+        r.contains('crown_tundra') ||
+        r.contains('hisui')) {
+      return 8;
+    }
+    if (r.contains('paldea') || r.contains('kitakami') || r.contains('blueberry')) {
+      return 9;
+    }
+    return null;
+  }
+
+  /// Checks whether [event] belongs in the given [dexRegion] when `includeEvents` is enabled.
+  ///
+  /// Game/regional dexes match edition-specifically against `event.gameVersions` (falling back
+  /// to canonical generation only when `gameVersions` is empty/unparseable). Global/National
+  /// dexes include all events.
+  static bool doesEventMatchDexRegion(
+    core.EventDistribution event,
+    String dexRegion,
+  ) {
+    final expectedGames = _expectedGameTokensForDex(dexRegion);
+    if (expectedGames == null) return true;
+
+    final eventGames = _extractGameTokens(event.gameVersions);
+    if (eventGames.isNotEmpty) {
+      return eventGames.any(expectedGames.contains);
+    }
+
+    final targetGen = getExactGenerationForRegionalDex(dexRegion);
+    if (targetGen == null) return true;
+    return event.generation == targetGen;
+  }
+
   static String getRegionFromGame(String gameVer) {
     String g = gameVer.toLowerCase();
     if (g.contains('red') ||
@@ -792,6 +945,10 @@ class DexLogicHelper {
   static String getEntryCategoryId(DexDisplayEntry entry, String region) {
     final id = entry.pokemon.id;
     final uniqueId = getBaseId(entry.uniqueId).toLowerCase();
+
+    if (entry.isEventEntry || uniqueId.startsWith('event_')) {
+      return 'events';
+    }
 
     if (uniqueId.contains('_special_')) {
       if (uniqueId.contains('_n_')) return 'n_pokemon';

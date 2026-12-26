@@ -27,6 +27,11 @@ class DatabaseMigrator {
           include_trades INTEGER DEFAULT 0,
           include_gifts INTEGER DEFAULT 0,
           include_glitch INTEGER DEFAULT 0,
+          include_events INTEGER DEFAULT 0,
+          event_regions TEXT DEFAULT '[]',
+          event_categories TEXT DEFAULT '[]',
+          event_types TEXT DEFAULT '[]',
+          event_view_mode TEXT DEFAULT 'by_event',
           is_shiny_dex INTEGER,
           is_alpha INTEGER DEFAULT 0,
           mega_sort TEXT DEFAULT 'origin',
@@ -115,6 +120,23 @@ class DatabaseMigrator {
           deleted_at INTEGER DEFAULT 0
         )
       ''');
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS event_instances (
+          id TEXT PRIMARY KEY,
+          dex_id TEXT NOT NULL,
+          event_id TEXT NOT NULL,
+          language TEXT DEFAULT '',
+          redeem_date TEXT DEFAULT '',
+          nature TEXT DEFAULT '',
+          ivs_json TEXT DEFAULT '{}',
+          proof_types TEXT DEFAULT '[]',
+          notes TEXT DEFAULT '',
+          media_refs_json TEXT DEFAULT '[]',
+          created_at INTEGER DEFAULT 0,
+          updated_at INTEGER DEFAULT 0,
+          deleted_at INTEGER DEFAULT 0
+        )
+      ''');
     } catch (e) {
       onError?.call('Database table creation failed: $e');
     }
@@ -198,6 +220,7 @@ class DatabaseMigrator {
     await _createIndexIfTableExists(db, 'user_dexes', 'idx_user_dexes_deleted_updated', 'deleted_at, updated_at DESC');
     await _createIndexIfTableExists(db, 'folders', 'idx_folders_deleted_updated', 'deleted_at, updated_at DESC');
     await _createIndexIfTableExists(db, 'scanner_templates', 'idx_scanner_templates_kind_deleted', 'kind, deleted_at, updated_at');
+    await _createIndexIfTableExists(db, 'event_instances', 'idx_event_instances_dex_event', 'dex_id, event_id');
   }
 
   /// Ensures composite and lookup indexes are created on large static app database tables.
@@ -429,6 +452,36 @@ class DatabaseMigrator {
         _log("Datenbank erfolgreich auf Version 14 (OCR-Scanner Templates) migriert!");
       } catch (e) {
         _log("Migrations-Fehler V14: $e");
+      }
+    }
+    if (oldVersion < 15) {
+      try {
+        await addColumnIfNotExists(db, 'user_dexes', 'include_events', 'INTEGER DEFAULT 0');
+        await addColumnIfNotExists(db, 'user_dexes', 'event_regions', "TEXT DEFAULT '[]'");
+        await addColumnIfNotExists(db, 'user_dexes', 'event_categories', "TEXT DEFAULT '[]'");
+        await addColumnIfNotExists(db, 'user_dexes', 'event_types', "TEXT DEFAULT '[]'");
+        await addColumnIfNotExists(db, 'user_dexes', 'event_view_mode', "TEXT DEFAULT 'by_event'");
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS event_instances (
+            id TEXT PRIMARY KEY,
+            dex_id TEXT NOT NULL,
+            event_id TEXT NOT NULL,
+            language TEXT DEFAULT '',
+            redeem_date TEXT DEFAULT '',
+            nature TEXT DEFAULT '',
+            ivs_json TEXT DEFAULT '{}',
+            proof_types TEXT DEFAULT '[]',
+            notes TEXT DEFAULT '',
+            media_refs_json TEXT DEFAULT '[]',
+            created_at INTEGER DEFAULT 0,
+            updated_at INTEGER DEFAULT 0,
+            deleted_at INTEGER DEFAULT 0
+          )
+        ''');
+        await _createIndexIfTableExists(db, 'event_instances', 'idx_event_instances_dex_event', 'dex_id, event_id');
+        _log("Datenbank erfolgreich auf Version 15 (Event Dex & Event Instances) migriert!");
+      } catch (e) {
+        _log("Migrations-Fehler V15: $e");
       }
     }
   }

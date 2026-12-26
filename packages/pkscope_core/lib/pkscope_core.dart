@@ -6,6 +6,7 @@ export 'src/database/core_database_path_helper.dart';
 export 'src/database/core_database_service.dart';
 export 'src/database/db_update_manifest.dart';
 export 'src/database/database_update_service.dart';
+export 'src/database/event_feed_service.dart';
 export 'src/api/server_session_store.dart';
 export 'src/api/api_events.dart';
 export 'src/api/pkscope_api_client.dart';

@@ -248,6 +248,11 @@ void main() {
             any(),
             any(),
             any(),
+            includeEvents: any(named: 'includeEvents'),
+            eventRegions: any(named: 'eventRegions'),
+            eventCategories: any(named: 'eventCategories'),
+            eventTypes: any(named: 'eventTypes'),
+            eventViewMode: any(named: 'eventViewMode'),
           )).called(1);
     });
   });

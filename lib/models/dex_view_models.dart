@@ -7,6 +7,8 @@ class DexDisplayEntry {
   final String displaySuffix;
   final String imageUrl;
   final PokemonForm? form;
+  final String? eventRegionKey;
+  final String? eventId;
 
   DexDisplayEntry({
     required this.pokemon,
@@ -14,7 +16,12 @@ class DexDisplayEntry {
     required this.displaySuffix,
     required this.imageUrl,
     this.form,
+    this.eventRegionKey,
+    this.eventId,
   });
+
+  bool get isEventEntry =>
+      eventId != null || uniqueId.startsWith('event_');
 
   PokemonForm? get resolvedForm =>
       form ?? DexLogicHelper.getEntryForm(pokemon, uniqueId);

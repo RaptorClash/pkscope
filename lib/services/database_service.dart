@@ -9,6 +9,10 @@ import 'package:pkscope_core/pkscope_core.dart'
         DatabaseMigrator,
         DatabaseUpdateService,
         DbUpdatePrefs,
+        EventDistribution,
+        EventDistributionDao,
+        EventInstance,
+        EventInstanceDao,
         PokemonDao,
         ScannerTemplateDao,
         ShinyHuntDao,
@@ -89,6 +93,12 @@ class DatabaseService {
   /// DAO for Cloud Sync export and transactional merge.
   late final CloudSyncDao cloudSyncDao;
 
+  /// Read-only DAO for official Event Dex distributions (with live overlay support).
+  late final EventDistributionDao eventDistributionDao;
+
+  /// DAO for collector Event Instances (multiple copies & proof media metadata).
+  late final EventInstanceDao eventInstanceDao;
+
   DatabaseService._init() {
     DatabaseMigrator.onLog ??= (msg) => debugPrint(msg);
     DatabaseMigrator.onError ??= (msg) => NotificationHelper.showError(msg);
@@ -97,11 +107,14 @@ class DatabaseService {
     shinyHuntDao = ShinyHuntDao(() => userDatabase);
     scannerTemplateDao = ScannerTemplateDao(() => userDatabase);
     cloudSyncDao = CloudSyncDao(() => userDatabase);
+    eventDistributionDao = EventDistributionDao(() => appDatabase);
+    eventInstanceDao = EventInstanceDao(() => userDatabase);
   }
 
-  /// Clears in-memory caches of static reference data in [pokemonDao].
+  /// Clears in-memory caches of static reference data in [pokemonDao] and [eventDistributionDao].
   void clearMemoryCache() {
     pokemonDao.clearMemoryCache();
+    eventDistributionDao.clearMemoryCache();
   }
 
   static Future<void> _ensureMigration() {
@@ -553,7 +566,7 @@ class DatabaseService {
     return await factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 14,
+        version: 15,
         onCreate: DatabaseMigrator.createUserDataTables,
         onUpgrade: DatabaseMigrator.upgradeUserDataTables,
         onDowngrade: DatabaseMigrator.downgradeUserDataTables,
@@ -610,6 +623,31 @@ class DatabaseService {
     int newVersion,
   ) =>
       DatabaseMigrator.upgradeUserDataTables(db, oldVersion, newVersion);
+
+  Future<List<EventDistribution>> getAllEventDistributions({
+    bool forceRefresh = false,
+  }) =>
+      eventDistributionDao.getAllEvents(forceRefresh: forceRefresh);
+
+  Future<List<EventInstance>> getAllEventInstances({
+    bool includeDeleted = false,
+  }) =>
+      eventInstanceDao.getAllInstances(includeDeleted: includeDeleted);
+
+  Future<List<EventInstance>> getEventInstancesForDex(String dexId) =>
+      eventInstanceDao.getInstancesForDex(dexId);
+
+  Future<List<EventInstance>> getEventInstancesForEvent(
+    String dexId,
+    String eventId,
+  ) =>
+      eventInstanceDao.getInstancesForEvent(dexId, eventId);
+
+  Future<void> saveEventInstance(EventInstance instance) =>
+      eventInstanceDao.saveInstance(instance);
+
+  Future<void> deleteEventInstance(String instanceId) =>
+      eventInstanceDao.deleteInstance(instanceId);
 
   // --- PokemonDao Forwarders ---
 

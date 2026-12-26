@@ -44,6 +44,7 @@ class TuiApp {
   Map<String, List<String>> _structure = {'root': []};
   final Map<String, bool> _expandedFolders = {};
   List<Pokemon> _catalog = [];
+  List<EventDistribution> _events = [];
   List<ShinyHunt> _hunts = [];
   Map<String, List<int>> _dexOrders = {};
 
@@ -307,11 +308,22 @@ class TuiApp {
             _structure = _parseStructure(rawFolders['structure']);
             final rawHunts = await _liveSync.apiClient!.listShinyHunts();
             _hunts = rawHunts.map((m) => ShinyHunt.fromMap(m)).toList();
+            try {
+              final rawEvents = await _liveSync.apiClient!.listEvents();
+              _events = rawEvents.map(EventDistribution.fromMap).toList();
+            } catch (_) {
+              _events = const [];
+            }
           } else {
             _dexes = await db.userDexDao.getAllUserDexes();
             _folders = await db.userDexDao.getAllFolders();
             _structure = await db.userDexDao.getStructure();
             _hunts = await db.shinyHuntDao.getAllShinyHunts();
+            try {
+              _events = await db.eventDistributionDao.getAllEvents();
+            } catch (_) {
+              _events = const [];
+            }
           }
 
           for (final f in _folders) {
@@ -478,7 +490,12 @@ class TuiApp {
       return cached.$2;
     }
     final built = List<TuiDexEntry>.unmodifiable(
-      TuiDexEntryBuilder.buildEntries(dex, _baseSpeciesForDex(dex)),
+      TuiDexEntryBuilder.buildEntries(
+        dex,
+        _baseSpeciesForDex(dex),
+        eventDistributions: _events,
+        language: config.uiLanguage,
+      ),
     );
     _allEntriesCache[dex.id] = (_dataRevision, built);
     return built;

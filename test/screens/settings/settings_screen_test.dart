@@ -194,6 +194,9 @@ void main() {
     when(() => mockSettingsProvider.googleClientId).thenReturn('');
     when(() => mockSettingsProvider.googleClientSecret).thenReturn('');
     when(() => mockSettingsProvider.autoSyncEnabled).thenReturn(false);
+    when(() => mockSettingsProvider.showEventsGalleryLinks).thenReturn(true);
+    when(() => mockSettingsProvider.autoRefreshEventFeed).thenReturn(true);
+    when(() => mockSettingsProvider.syncProofVideosWifiOnly).thenReturn(true);
     when(() => mockSettingsProvider.setGoogleClientId(any())).thenAnswer((_) async {});
     when(() => mockSettingsProvider.setGoogleClientSecret(any())).thenAnswer((_) async {});
     when(() => mockSettingsProvider.setLanguage(any())).thenAnswer((_) async {});
@@ -234,7 +237,7 @@ void main() {
 
   group('SettingsScreen Core Tests', () {
     testWidgets('SettingsScreen renders AppBar, all sections, and package version', (tester) async {
-      tester.view.physicalSize = const Size(800, 4500);
+      tester.view.physicalSize = const Size(800, 5600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 

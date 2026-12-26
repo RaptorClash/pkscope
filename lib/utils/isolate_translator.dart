@@ -173,6 +173,10 @@ class IsolateTranslator {
 
     if (catId == 'n_pokemon') {
       baseTitle = "N's Pokémon";
+    } else if (catId == 'events') {
+      baseTitle = regionId.toLowerCase() == 'events'
+          ? 'Events'
+          : '$localizedRegion Events';
     } else if (catId == 'trades') {
       if (regionId.toLowerCase() == 'lumiose') {
         baseTitle = '$localizedRegion $tradesLabel (Z-A)';

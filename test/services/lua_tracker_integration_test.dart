@@ -206,6 +206,25 @@ class _LuaTestApiBackend implements LocalApiBackend {
   @override
   Future<Map<String, dynamic>> pushTrackerFocus(Map<String, dynamic> body) async =>
       {'ok': true, 'count': (body['enemies'] as List? ?? const []).length};
+
+  @override
+  Future<List<Map<String, dynamic>>> listEvents({Map<String, String>? query}) async => const [];
+
+  @override
+  Future<Map<String, dynamic>?> getEventById(String eventId) async => null;
+
+  @override
+  Future<List<Map<String, dynamic>>> listEventInstances(String dexId, {String? eventId}) async => const [];
+
+  @override
+  Future<Map<String, dynamic>> createEventInstance(String dexId, Map<String, dynamic> body) async =>
+      {'id': 'stub', 'dex_id': dexId, ...body};
+
+  @override
+  Future<Map<String, dynamic>?> updateEventInstance(String dexId, String instanceId, Map<String, dynamic> body) async => null;
+
+  @override
+  Future<bool> deleteEventInstance(String dexId, String instanceId) async => false;
 }
 
 void main() {

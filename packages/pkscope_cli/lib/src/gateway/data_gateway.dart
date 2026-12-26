@@ -81,6 +81,10 @@ class DataGateway {
     bool includeGMax = false,
     bool includeOther = false,
     bool isShinyDex = false,
+    bool includeEvents = false,
+    List<String> eventRegions = const [],
+    List<String> eventCategories = const [],
+    List<String> eventTypes = const [],
   }) async {
     if (isLive) {
       return apiClient!.createDex({
@@ -92,6 +96,10 @@ class DataGateway {
         'includeGMax': includeGMax,
         'includeOther': includeOther,
         'isShinyDex': isShinyDex,
+        'includeEvents': includeEvents,
+        'eventRegions': eventRegions,
+        'eventCategories': eventCategories,
+        'eventTypes': eventTypes,
       });
     }
     final dex = UserDex(
@@ -103,6 +111,10 @@ class DataGateway {
       includeMega: includeMega,
       includeGMax: includeGMax,
       includeOther: includeOther,
+      includeEvents: includeEvents,
+      eventRegions: eventRegions,
+      eventCategories: eventCategories,
+      eventTypes: eventTypes,
       isShinyDex: isShinyDex,
     );
     final db = await _db.userDatabase;
@@ -731,6 +743,120 @@ class DataGateway {
       return {'running': false};
     }
     return apiClient!.stopTracker();
+  }
+
+  Future<List<Map<String, dynamic>>> listEvents({
+    int? generation,
+    String? region,
+    String? category,
+    String? type,
+    String? lifecycle,
+    int? pokemonId,
+    String? searchQuery,
+  }) async {
+    if (isLive) {
+      return apiClient!.listEvents(
+        query: {
+          if (generation != null) 'generation': '$generation',
+          if (region != null && region.isNotEmpty) 'region': region,
+          if (category != null && category.isNotEmpty) 'category': category,
+          if (type != null && type.isNotEmpty) 'type': type,
+          if (lifecycle != null && lifecycle.isNotEmpty) 'lifecycle': lifecycle,
+          if (pokemonId != null) 'pokemon_id': '$pokemonId',
+          if (searchQuery != null && searchQuery.isNotEmpty) 'q': searchQuery,
+        },
+      );
+    }
+    final feed = EventFeedService(databaseDirectory: databaseDirectory);
+    try {
+      final cached = await feed.loadCachedEvents();
+      if (cached.isNotEmpty) {
+        _db.eventDistributionDao.applyLiveOverlay(cached);
+      }
+    } finally {
+      feed.dispose();
+    }
+    final events = await _db.eventDistributionDao.queryEvents(
+      regions: region != null && region.isNotEmpty ? [region] : null,
+      categories: category != null && category.isNotEmpty ? [category] : null,
+      types: type != null && type.isNotEmpty ? [type] : null,
+      lifecycles: lifecycle != null && lifecycle.isNotEmpty ? [lifecycle] : null,
+      generation: generation,
+      pokemonId: pokemonId,
+      searchQuery: searchQuery,
+    );
+    return events.map((e) => e.toJson()).toList(growable: false);
+  }
+
+  Future<Map<String, dynamic>?> getEventById(String eventId) async {
+    if (isLive) {
+      try {
+        return await apiClient!.getEventById(eventId);
+      } on ApiClientException catch (e) {
+        if (e.statusCode == 404) return null;
+        rethrow;
+      }
+    }
+    final ev = await _db.eventDistributionDao.getEventById(eventId);
+    return ev?.toJson();
+  }
+
+  Future<List<Map<String, dynamic>>> listEventInstances(
+    String dexId, {
+    String? eventId,
+  }) async {
+    if (isLive) {
+      return apiClient!.listEventInstances(dexId, eventId: eventId);
+    }
+    final items = eventId != null && eventId.isNotEmpty
+        ? await _db.eventInstanceDao.getInstancesForEvent(dexId, eventId)
+        : await _db.eventInstanceDao.getInstancesForDex(dexId);
+    return items.map((i) => i.toJson()).toList(growable: false);
+  }
+
+  Future<Map<String, dynamic>> createEventInstance(
+    String dexId,
+    Map<String, dynamic> body,
+  ) async {
+    if (isLive) {
+      return apiClient!.createEventInstance(dexId, body);
+    }
+    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final instance = EventInstance.fromMap({
+      ...body,
+      'id': (body['id']?.toString().isNotEmpty == true)
+          ? body['id'].toString()
+          : const Uuid().v4(),
+      'dex_id': dexId,
+      'created_at': now,
+      'updated_at': now,
+    });
+    await _db.eventInstanceDao.saveInstance(instance);
+    return instance.toJson();
+  }
+
+  Future<void> deleteEventInstance(String dexId, String instanceId) async {
+    if (isLive) {
+      await apiClient!.deleteEventInstance(dexId, instanceId);
+      return;
+    }
+    await _db.eventInstanceDao.deleteInstance(instanceId);
+  }
+
+  Future<Map<String, dynamic>> syncEventFeed({bool reset = false}) async {
+    final feed = EventFeedService(databaseDirectory: databaseDirectory);
+    try {
+      if (reset) {
+        await feed.clearCache();
+        dbService?.eventDistributionDao.clearLiveOverlay();
+        return {'reset': true, 'count': 0};
+      }
+      final latest = await feed.fetchAndCacheLatest();
+      dbService?.eventDistributionDao.applyLiveOverlay(latest);
+      return {'reset': false, 'count': latest.length};
+    } finally {
+      feed.dispose();
+    }
   }
 
   Future<void> close() async {

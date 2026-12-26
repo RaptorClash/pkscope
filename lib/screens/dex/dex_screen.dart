@@ -28,6 +28,11 @@ import 'box_edit_screen.dart';
 import '../../utils/box_sequence_manager.dart';
 import '../settings/offline_images_screen.dart';
 import '../shiny_hunt/shiny_hunts_hub_screen.dart';
+import '../../services/google_drive_sync_service.dart';
+import '../../services/proof_media_storage_service.dart';
+import '../../services/shiny_lock_service.dart';
+import '../../widgets/event_dex/event_dex_view.dart';
+import '../../widgets/event_dex/event_instances_sheet.dart';
 import 'widgets/dex_progress_dialog.dart';
 import 'widgets/dex_completion_card_dialog.dart';
 import 'widgets/dex_app_bar_actions.dart';
@@ -94,6 +99,10 @@ class _DexScreenState extends State<DexScreen> {
   bool _showFakeMenu = false;
   String? _tutorialTargetId;
   int _lastCustomBoxesCount = 0;
+  String _lastEventConfigSignature = '';
+
+  String _eventConfigSignatureFor(UserDex dex) =>
+      '${dex.includeEvents}|${dex.isShinyDex}|${dex.eventRegions.join(',')}|${dex.eventCategories.join(',')}|${dex.eventTypes.join(',')}';
 
   Future<void> _saveDex(UserDex dex) async {
     try {
@@ -108,6 +117,7 @@ class _DexScreenState extends State<DexScreen> {
     super.initState();
     _lastIgnoredCount = widget.initialDex.ignoredIds.length;
     _lastCustomBoxesCount = widget.initialDex.customBoxes.fold(0, (sum, b) => sum + b.pokemonIds.length);
+    _lastEventConfigSignature = _eventConfigSignatureFor(widget.initialDex);
     _pageController.addListener(() {
       if (_pageController.hasClients && _pageController.page != null) {
         _lastBoxIndex = _pageController.page!.round();
@@ -126,10 +136,11 @@ class _DexScreenState extends State<DexScreen> {
     super.dispose();
   }
 
-  Future<void> _initializeDataAsync() async {
+  Future<void> _initializeDataAsync({UserDex? overrideDex}) async {
     try {
-      _isBoxView = widget.initialDex.viewMode == 'box';
-      _separateForms = widget.initialDex.sortMode != 'forms';
+      final liveDexOrInitial = overrideDex ?? widget.initialDex;
+      _isBoxView = liveDexOrInitial.viewMode == 'box';
+      _separateForms = liveDexOrInitial.sortMode != 'forms';
 
       final lang = context.read<SettingsProvider>().currentLanguage;
 
@@ -137,30 +148,38 @@ class _DexScreenState extends State<DexScreen> {
 
       final specialObtainables = await DatabaseService.instance
           .getSpecialObtainables();
+      final eventDistributions = liveDexOrInitial.includeEvents ||
+              liveDexOrInitial.region == 'event_dex'
+          ? await DatabaseService.instance.getAllEventDistributions()
+          : const [];
+      if (eventDistributions.isNotEmpty) {
+        ShinyLockService.registerEvents(eventDistributions.cast());
+      }
 
       _rawEntries = await DexLogicHelper.buildEntriesInBackground(
-        widget.initialDex,
+        liveDexOrInitial,
         widget.pokemonList,
         lang,
         specialObtainables,
+        eventDistributions: eventDistributions.cast(),
       );
 
       final baseList = _rawEntries
-          .where((e) => !DexLogicHelper.isEntryIgnored(widget.initialDex, e.uniqueId))
+          .where((e) => !DexLogicHelper.isEntryIgnored(liveDexOrInitial, e.uniqueId))
           .toList();
 
-      if (widget.initialDex.customBoxes.isNotEmpty) {
-        final migrated = DexLogicHelper.migrateCustomBoxInstances(widget.initialDex);
+      if (liveDexOrInitial.customBoxes.isNotEmpty) {
+        final migrated = DexLogicHelper.migrateCustomBoxInstances(liveDexOrInitial);
         if (migrated) {
-          _saveDex(widget.initialDex);
+          _saveDex(liveDexOrInitial);
         }
-        DexLogicHelper.enforceAutoFlow(widget.initialDex);
+        DexLogicHelper.enforceAutoFlow(liveDexOrInitial);
       }
 
       _boxes = await DexLogicHelper.generateBoxesInBackground(
         baseList,
         _separateForms,
-        widget.initialDex,
+        liveDexOrInitial,
         lang,
       );
 
@@ -952,6 +971,7 @@ class _DexScreenState extends State<DexScreen> {
       (d) => d.id == widget.initialDex.id,
       orElse: () => widget.initialDex,
     );
+
     liveDex.viewMode = _isBoxView ? 'box' : 'list';
     await _saveDex(liveDex);
   }
@@ -968,6 +988,7 @@ class _DexScreenState extends State<DexScreen> {
       (d) => d.id == widget.initialDex.id,
       orElse: () => widget.initialDex,
     );
+
     liveDex.sortMode = _separateForms ? 'dex' : 'forms';
     await _saveDex(liveDex);
 
@@ -1257,6 +1278,109 @@ class _DexScreenState extends State<DexScreen> {
       (d) => d.id == widget.initialDex.id,
       orElse: () => widget.initialDex,
     );
+
+    if (liveDex.region == 'event_dex') {
+      return Scaffold(
+        appBar: AppBar(title: Text(liveDex.title)),
+        body: EventDexView(
+          dex: liveDex,
+          events: provider.eventDistributions,
+          allPokemon: provider.allPokemon.isNotEmpty
+              ? provider.allPokemon
+              : widget.pokemonList,
+          instances: provider.getEventInstancesForDex(liveDex.id),
+          showEventsGalleryLinks: settingsProvider.showEventsGalleryLinks,
+          languageCode: settingsProvider.currentLanguage,
+          onToggleCaught: (ev) {
+            final uid = ev.dexUniqueId;
+            final next = List<String>.from(liveDex.caughtIds);
+            final nowCaught = !next.contains(uid);
+            if (nowCaught) {
+              next.add(uid);
+            } else {
+              next.remove(uid);
+            }
+            liveDex.caughtIds = next;
+            provider.db.savePokemonStatus(liveDex.id, uid, isCaught: nowCaught);
+            provider.triggerAutoUpload();
+            provider.saveUserDexAndSync(liveDex);
+          },
+          onToggleShiny: (ev) {
+            final uid = ev.dexUniqueId;
+            final next = List<String>.from(liveDex.shinyIds);
+            final nowShiny = !next.contains(uid);
+            if (nowShiny) {
+              next.add(uid);
+            } else {
+              next.remove(uid);
+            }
+            liveDex.shinyIds = next;
+            provider.db.savePokemonStatus(liveDex.id, uid, isShiny: nowShiny);
+            provider.triggerAutoUpload();
+            provider.saveUserDexAndSync(liveDex);
+          },
+          onToggleLanguage: (ev, langCode) {
+            final uid = ev.dexUniqueId;
+            final current = List<String>.from(liveDex.caughtLanguages[uid] ?? const []);
+            if (current.contains(langCode)) {
+              current.remove(langCode);
+            } else {
+              current.add(langCode);
+            }
+            liveDex.caughtLanguages[uid] = current;
+            provider.db.savePokemonStatus(liveDex.id, uid, languages: current);
+            provider.saveUserDexAndSync(liveDex);
+          },
+          onChangeViewMode: (mode) {
+            final updated = liveDex.copyWith(eventViewMode: mode);
+            provider.saveUserDexAndSync(updated);
+          },
+          onUpdateFilters: ({regions, categories, types}) {
+            final updated = liveDex.copyWith(
+              eventRegions: regions,
+              eventCategories: categories,
+              eventTypes: types,
+            );
+            provider.saveUserDexAndSync(updated);
+          },
+          onRefreshFeed: () async {
+            await provider.refreshEventFeed();
+          },
+          onOpenInstances: (ev) {
+            final storageService = ProofMediaStorageService();
+            showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              builder: (_) => EventInstancesSheet(
+                dexId: liveDex.id,
+                event: ev,
+                initialInstances: provider
+                    .getEventInstancesForDex(liveDex.id)
+                    .where((i) => i.eventId == ev.eventId)
+                    .toList(),
+                storageService: storageService,
+                onSaveInstance: provider.saveEventInstanceAndSync,
+                onDeleteInstance: (instanceId) =>
+                    provider.deleteEventInstanceAndSync(liveDex.id, instanceId),
+                onDownloadRemoteProof: (ref) =>
+                    GoogleDriveSyncService.instance.downloadProofMediaLazy(
+                  mediaRef: ref,
+                  storageService: storageService,
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    }
+
+    final currentEventSig = _eventConfigSignatureFor(liveDex);
+    if (currentEventSig != _lastEventConfigSignature) {
+      _lastEventConfigSignature = currentEventSig;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _initializeDataAsync(overrideDex: liveDex);
+      });
+    }
 
     int currentCustomBoxesCount = liveDex.customBoxes.fold(0, (sum, b) => sum + b.pokemonIds.length);
     if (liveDex.ignoredIds.length != _lastIgnoredCount || currentCustomBoxesCount != _lastCustomBoxesCount) {

@@ -96,13 +96,14 @@ class DexGroupsData {
     DexGroup(
       nameKey: 'group_special',
       dexKeys: [
+        'event_dex',
         'mega_dex',
         'icognito_dex',
         'moves_dex',
         'abilities_dex',
         'glitch_dex',
       ],
-      displayPokemonIds: [3, 6, 9, 201],
+      displayPokemonIds: [151, 3, 6, 201],
     ),
   ];
 

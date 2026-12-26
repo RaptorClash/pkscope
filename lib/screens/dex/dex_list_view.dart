@@ -9,6 +9,7 @@ import '../../providers/settings_provider.dart';
 import '../../i18n/strings.g.dart';
 import '../../services/shiny_lock_service.dart';
 import '../../utils/notification_helper.dart';
+import '../../widgets/event_dex/event_detail_launcher.dart';
 import '../pokemon_info/pokemon_info_screen.dart';
 import 'package:flutter/services.dart';
 
@@ -90,6 +91,14 @@ class DexListView extends StatelessWidget {
           );
           final isShinyLocked = ShinyLockService.isShinyLocked(entry, dexRegion: liveDex.region);
           void openInfoScreen() {
+            if (EventDetailLauncher.tryOpenForEntry(
+              context: context,
+              entry: entry,
+              liveDex: liveDex,
+              provider: provider,
+            )) {
+              return;
+            }
             Navigator.push(
               context,
               MaterialPageRoute(

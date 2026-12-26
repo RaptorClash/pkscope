@@ -3,6 +3,7 @@ import 'package:args/command_runner.dart';
 import 'package:pkscope_core/pkscope_core.dart';
 import 'package:universal_io/io.dart';
 import '../commands/cli_commands.dart';
+import '../commands/event_commands.dart';
 import '../commands/system_commands.dart';
 import '../gateway/data_gateway.dart';
 
@@ -148,6 +149,7 @@ CliContext _buildCliContext({
     'status',
     'db',
     'dex',
+    'events',
     'folder',
     'info',
     'search',
@@ -234,6 +236,7 @@ class PKScopeCommandRunner extends CommandRunner<int> {
     addCommand(StatusCommand(ctx));
     addCommand(DbCommand(ctx));
     addCommand(DexCommand(ctx));
+    addCommand(EventsCommand(ctx));
     addCommand(FolderCommand(ctx));
     addCommand(InfoCommand(ctx));
     addCommand(SearchCommand(ctx));

@@ -7,6 +7,7 @@ import '../../providers/tutorial_provider.dart';
 import '../../models/tutorial_step.dart';
 import '../../widgets/tutorial/tutorial_overlay.dart';
 import '../../utils/notification_helper.dart';
+import '../../widgets/event_dex/event_filter_chips_section.dart';
 import '../../widgets/universal_poke_image.dart';
 
 class CreateDexBottomSheet extends StatefulWidget {
@@ -52,6 +53,11 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
   bool includeTrades = false;
   bool includeGifts = false;
   bool includeGlitch = false;
+  bool includeEvents = false;
+  List<String> eventRegions = [];
+  List<String> eventCategories = [];
+  List<String> eventTypes = [];
+  String eventViewMode = 'by_event';
   bool includeRegional = false;
   bool includeMega = false;
   bool includeGMax = false;
@@ -322,6 +328,11 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
           includeTrades: includeTrades,
           includeGifts: includeGifts,
           includeGlitch: includeGlitch,
+          includeEvents: selectedSubDex == 'event_dex' ? true : includeEvents,
+          eventRegions: eventRegions,
+          eventCategories: eventCategories,
+          eventTypes: eventTypes,
+          eventViewMode: eventViewMode,
         );
         if (mounted) Navigator.pop(context);
       }
@@ -546,6 +557,7 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
   Widget _buildSettingsToggles() {
     bool isMoveOrAbility =
         selectedSubDex == 'moves_dex' || selectedSubDex == 'abilities_dex';
+    bool isEventDex = selectedSubDex == 'event_dex';
 
     if (isMoveOrAbility) {
       return Material(
@@ -571,6 +583,43 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
               ),
             ],
           ),
+        ),
+      );
+    }
+
+    if (isEventDex) {
+      return Material(
+        color: Theme.of(
+          context,
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            SwitchListTile(
+              key: _shinyKey,
+              title: Text(t.tutorial_create_step6_title),
+              subtitle: Text(
+                t.event_dex_shiny_filter_hint,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              secondary: const Icon(Icons.star, color: Colors.amber),
+              value: isShinyDex,
+              activeThumbColor: Colors.amber,
+              onChanged: (val) => setState(() => isShinyDex = val),
+            ),
+            const Divider(height: 1),
+            EventFilterChipsSection(
+              selectedRegions: eventRegions,
+              selectedCategories: eventCategories,
+              selectedTypes: eventTypes,
+              viewMode: eventViewMode,
+              onViewModeChanged: (m) => setState(() => eventViewMode = m),
+              onRegionsChanged: (v) => setState(() => eventRegions = v),
+              onCategoriesChanged: (v) => setState(() => eventCategories = v),
+              onTypesChanged: (v) => setState(() => eventTypes = v),
+            ),
+          ],
         ),
       );
     }
@@ -647,6 +696,29 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
                 onChanged: (val) => setState(() => includeGlitch = val),
               ),
             ),
+            const Divider(height: 1),
+            if (selectedSubDex != 'event_dex')
+              SwitchListTile(
+                key: const Key('switch_include_events'),
+                title: Text(t.event_dex_include_events),
+                secondary: const Icon(Icons.event_available),
+                value: includeEvents,
+                activeThumbColor: Colors.red,
+                onChanged: (val) => setState(() => includeEvents = val),
+              ),
+            if (selectedSubDex == 'event_dex' || includeEvents)
+              EventFilterChipsSection(
+                selectedRegions: eventRegions,
+                selectedCategories: eventCategories,
+                selectedTypes: eventTypes,
+                viewMode: selectedSubDex == 'event_dex' ? eventViewMode : null,
+                onViewModeChanged: selectedSubDex == 'event_dex'
+                    ? (m) => setState(() => eventViewMode = m)
+                    : null,
+                onRegionsChanged: (v) => setState(() => eventRegions = v),
+                onCategoriesChanged: (v) => setState(() => eventCategories = v),
+                onTypesChanged: (v) => setState(() => eventTypes = v),
+              ),
             const Divider(height: 1),
             ExpansionTile(
               key: _formsExpansionKey,
