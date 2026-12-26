@@ -8,6 +8,7 @@ import '../scanner_core/scanner_coordinator.dart';
 import '../shiny_auto_counter/shiny_auto_counter_service.dart';
 import 'camera_frame_pump.dart';
 import 'camera_scan_region.dart';
+import 'mobile_camera_hardware_controller.dart';
 import 'mobile_camera_source.dart';
 
 /// Singleton service managing the Mobile Camera Tracker session across
@@ -32,6 +33,7 @@ class MobileCameraTrackerService {
   Future<void> Function()? _onDisposeCameraCallback;
   Future<void> Function()? _onDisableWakelockCallback;
   Object? activeCameraController;
+  MobileCameraHardwareController? activeHardwareController;
   CameraFramePump? activeFramePump;
   List<CameraDescription> cachedCameras = const [];
   int selectedCameraIndex = 0;
@@ -39,7 +41,22 @@ class MobileCameraTrackerService {
   double maxZoom = 1.0;
   bool _ownsCameraSourceOnStop = false;
   int _sessionGeneration = 0;
-  _MobilePipLifecycleObserver? _pipLifecycleObserver;
+  _MobileSessionLifecycleObserver? _sessionLifecycleObserver;
+  Future<void>? _pauseOpChain;
+  bool? _lastAppliedPaused;
+
+  Future<void> _chainPauseOp(Future<void> Function() op) {
+    final prev = _pauseOpChain;
+    final next = prev == null ? op() : prev.then((_) => op());
+    late final Future<void> tracked;
+    tracked = next.catchError((_) {}).whenComplete(() {
+      if (identical(_pauseOpChain, tracked)) {
+        _pauseOpChain = null;
+      }
+    });
+    _pauseOpChain = tracked;
+    return next;
+  }
 
   final ValueNotifier<double?> previewAspectRatioNotifier = ValueNotifier(null);
   final ValueNotifier<bool> isTrackingNotifier = ValueNotifier(false);
@@ -73,12 +90,32 @@ class MobileCameraTrackerService {
   List<NormalizedScanRect> get regions => regionsNotifier.value;
   ScannerEvent? get latestEvent => latestEventNotifier.value;
   List<ScannerEvent> get activeFocus => activeFocusNotifier.value;
-  WidgetBuilder? get pipCameraPreviewBuilder => _pipCameraPreviewBuilder;
+  WidgetBuilder? get pipCameraPreviewBuilder =>
+      _pipCameraPreviewBuilder ??
+      (activeHardwareController != null ? _buildHardwarePipPreview : null);
+
+  Widget _buildHardwarePipPreview(BuildContext context) {
+    final hw = activeHardwareController;
+    if (hw == null) {
+      return const ColoredBox(color: Color(0xFF151822));
+    }
+    return ListenableBuilder(
+      listenable: hw,
+      builder: (context, _) {
+        final ctrl = hw.controller;
+        if (ctrl != null && ctrl.value.isInitialized) {
+          return CameraPreview(ctrl);
+        }
+        return const ColoredBox(color: Color(0xFF151822));
+      },
+    );
+  }
 
   void startSession({
     required ScannerCoordinator coordinator,
     required MobileCameraSource cameraSource,
     String? dexId,
+    MobileCameraHardwareController? hardwareController,
     WidgetBuilder? pipCameraPreviewBuilder,
     VoidCallback? onExpandFromPip,
     Future<void> Function()? onToggleTorch,
@@ -88,8 +125,18 @@ class MobileCameraTrackerService {
     final prevSource = _cameraSource;
     final prevCoord = _coordinator;
     final prevOwned = _ownsCameraSourceOnStop;
+    final prevHw = activeHardwareController;
+    final isReattaching = isTrackingNotifier.value &&
+        identical(prevCoord, coordinator) &&
+        identical(prevSource, cameraSource);
+
     if (prevCoord != null && !identical(prevCoord, coordinator)) {
       ShinyAutoCounterService.instance.onSourceStopped(prevCoord);
+    }
+    if (prevHw != null && !identical(prevHw, hardwareController)) {
+      unawaited(
+        prevHw.disposeHardwareCamera().whenComplete(prevHw.dispose),
+      );
     }
     if (prevSource != null &&
         !identical(prevSource, cameraSource) &&
@@ -99,11 +146,19 @@ class MobileCameraTrackerService {
 
     _coordinator = coordinator;
     _cameraSource = cameraSource;
+    activeHardwareController =
+        hardwareController ?? (isReattaching ? prevHw : null);
     _ownsCameraSourceOnStop = ownsCameraSource;
     _activeDexId = dexId;
-    _pipCameraPreviewBuilder = pipCameraPreviewBuilder;
-    _onExpandFromPip = onExpandFromPip;
-    _onToggleTorchCallback = onToggleTorch;
+    if (pipCameraPreviewBuilder != null || !isReattaching) {
+      _pipCameraPreviewBuilder = pipCameraPreviewBuilder;
+    }
+    if (onExpandFromPip != null || !isReattaching) {
+      _onExpandFromPip = onExpandFromPip;
+    }
+    if (onToggleTorch != null || !isReattaching) {
+      _onToggleTorchCallback = onToggleTorch;
+    }
 
     scanModeNotifier.value = cameraSource.scanMode;
     regionsNotifier.value = List.unmodifiable(cameraSource.regions);
@@ -114,7 +169,11 @@ class MobileCameraTrackerService {
     _focusSub = coordinator.activeFocusStream.listen(updateActiveFocus);
 
     isTrackingNotifier.value = true;
-    isPausedNotifier.value = false;
+    if (!isReattaching) {
+      isPausedNotifier.value = false;
+    }
+    _lastAppliedPaused = isPausedNotifier.value;
+    _registerSessionLifecycleObserver();
 
     final (:slotIds, :slotColors) = _computeActiveSlotRouting(
       cameraSource.scanMode,
@@ -198,44 +257,67 @@ class MobileCameraTrackerService {
 
   void setViewMode(MobileScannerViewMode mode) {
     viewModeNotifier.value = mode;
-    final pipActive = mode == MobileScannerViewMode.pip;
-    isPipVisibleNotifier.value = pipActive;
-    if (pipActive) {
-      _registerPipLifecycleObserver();
-    } else {
-      _unregisterPipLifecycleObserver();
-    }
+    isPipVisibleNotifier.value = mode == MobileScannerViewMode.pip;
   }
 
-  void _registerPipLifecycleObserver() {
-    if (_pipLifecycleObserver != null) return;
-    final observer = _MobilePipLifecycleObserver(this);
-    _pipLifecycleObserver = observer;
+  void _registerSessionLifecycleObserver() {
+    if (_sessionLifecycleObserver != null) return;
+    final observer = _MobileSessionLifecycleObserver(this);
+    _sessionLifecycleObserver = observer;
     WidgetsBinding.instance.addObserver(observer);
   }
 
-  void _unregisterPipLifecycleObserver() {
-    final observer = _pipLifecycleObserver;
+  void _unregisterSessionLifecycleObserver() {
+    final observer = _sessionLifecycleObserver;
     if (observer == null) return;
-    _pipLifecycleObserver = null;
+    _sessionLifecycleObserver = null;
     WidgetsBinding.instance.removeObserver(observer);
   }
 
-  void _handlePipAppLifecycleState(AppLifecycleState state) {
-    if (!isPipVisibleNotifier.value) return;
+  void _handleAppLifecycleState(AppLifecycleState state) {
+    if (!isTrackingNotifier.value) return;
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden) {
-      if (!isPausedNotifier.value) {
-        _coordinator?.stop();
-        unawaited(activeFramePump?.pause());
-      }
+      unawaited(_enqueueLifecycleBackground(state));
     } else if (state == AppLifecycleState.resumed) {
-      if (!isPausedNotifier.value && isTrackingNotifier.value) {
-        _coordinator?.start();
-        unawaited(activeFramePump?.resume());
-      }
+      unawaited(_enqueueLifecycleResume());
     }
+  }
+
+  Future<void> _enqueueLifecycleBackground(AppLifecycleState state) {
+    final opGen = _sessionGeneration;
+    return _chainPauseOp(() async {
+      if (opGen != _sessionGeneration || !isTrackingNotifier.value) return;
+      _lastAppliedPaused = true;
+      await _coordinator?.stop();
+      final hw = activeHardwareController;
+      if (hw != null) {
+        hw.handleAppLifecycleChange(state);
+      } else {
+        await activeFramePump?.pause();
+      }
+    });
+  }
+
+  Future<void> _enqueueLifecycleResume() {
+    final opGen = _sessionGeneration;
+    return _chainPauseOp(() async {
+      if (opGen != _sessionGeneration || !isTrackingNotifier.value) return;
+      final hw = activeHardwareController;
+      if (hw != null) {
+        hw.handleAppLifecycleChange(AppLifecycleState.resumed);
+      }
+      if (!isPausedNotifier.value && isTrackingNotifier.value) {
+        _lastAppliedPaused = false;
+        await _coordinator?.start();
+        if (hw == null) {
+          await activeFramePump?.resume();
+        } else if (hw.controller != null && hw.framePump != null) {
+          await hw.framePump!.resume();
+        }
+      }
+    });
   }
 
   void enterPipMode() {
@@ -257,7 +339,10 @@ class MobileCameraTrackerService {
   }
 
   Future<void> toggleTorchFromPip() async {
-    if (_onToggleTorchCallback != null) {
+    final hw = activeHardwareController;
+    if (hw != null) {
+      await hw.toggleTorch();
+    } else if (_onToggleTorchCallback != null) {
       await _onToggleTorchCallback!();
     } else {
       torchEnabledNotifier.value = !torchEnabledNotifier.value;
@@ -330,24 +415,36 @@ class MobileCameraTrackerService {
     evolutionStatusNotifier.value = status;
   }
 
-  void togglePause() {
+  Future<void> togglePause() {
     isPausedNotifier.value = !isPausedNotifier.value;
-    if (isPausedNotifier.value) {
-      _coordinator?.stop();
-      unawaited(activeFramePump?.pause());
-    } else {
-      _coordinator?.start();
-      unawaited(activeFramePump?.resume());
-    }
     if (_coordinator != null &&
         identical(ShinyAutoCounterService.instance.coordinator, _coordinator)) {
       ShinyAutoCounterService.instance.setGlobalPause(isPausedNotifier.value);
     }
+    return _enqueuePauseSync();
+  }
+
+  Future<void> _enqueuePauseSync() {
+    final opGen = _sessionGeneration;
+    return _chainPauseOp(() async {
+      if (opGen != _sessionGeneration || !isTrackingNotifier.value) return;
+      final targetPaused = isPausedNotifier.value;
+      if (_lastAppliedPaused == targetPaused) return;
+      _lastAppliedPaused = targetPaused;
+      if (targetPaused) {
+        await _coordinator?.stop();
+        await activeFramePump?.pause();
+      } else {
+        await _coordinator?.start();
+        await activeFramePump?.resume();
+      }
+    });
   }
 
   Future<void> stopSession() async {
     final stopGen = ++_sessionGeneration;
-    _unregisterPipLifecycleObserver();
+    _unregisterSessionLifecycleObserver();
+    _lastAppliedPaused = null;
 
     isTrackingNotifier.value = false;
     isPausedNotifier.value = false;
@@ -371,6 +468,8 @@ class MobileCameraTrackerService {
     _onDisposeCameraCallback = null;
     final disableWakelock = _onDisableWakelockCallback;
     _onDisableWakelockCallback = null;
+    final hwToDispose = activeHardwareController;
+    activeHardwareController = null;
     activeCameraController = null;
     final pumpToDispose = activeFramePump;
     activeFramePump = null;
@@ -387,7 +486,18 @@ class MobileCameraTrackerService {
     _ownsCameraSourceOnStop = false;
     _activeDexId = null;
 
-    await pumpToDispose?.dispose();
+    if (hwToDispose != null) {
+      final hwPump = hwToDispose.framePump;
+      if (pumpToDispose != null && !identical(pumpToDispose, hwPump)) {
+        await pumpToDispose.dispose();
+      }
+      try {
+        await hwToDispose.disposeHardwareCamera();
+      } catch (_) {}
+      hwToDispose.dispose();
+    } else {
+      await pumpToDispose?.dispose();
+    }
 
     if (disposeCamera != null) {
       try {
@@ -414,12 +524,12 @@ class MobileCameraTrackerService {
   }
 }
 
-class _MobilePipLifecycleObserver with WidgetsBindingObserver {
+class _MobileSessionLifecycleObserver with WidgetsBindingObserver {
   final MobileCameraTrackerService _service;
-  _MobilePipLifecycleObserver(this._service);
+  _MobileSessionLifecycleObserver(this._service);
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _service._handlePipAppLifecycleState(state);
+    _service._handleAppLifecycleState(state);
   }
 }

@@ -10,7 +10,7 @@ class CameraFramePump {
   final Future<Uint8List?> Function() captureStillBytes;
   final Future<CapturedFrame?> Function(Uint8List bytes) decodeStillFrame;
   final Future<void> Function(CapturedFrame frame) onDecodedFrame;
-  final Duration pollInterval;
+  Duration _pollInterval;
   final bool forcePollingFallback;
 
   bool _isRunning = false;
@@ -34,12 +34,30 @@ class CameraFramePump {
     required this.captureStillBytes,
     required this.decodeStillFrame,
     required this.onDecodedFrame,
-    this.pollInterval = const Duration(milliseconds: 450),
+    Duration pollInterval = const Duration(milliseconds: 450),
     this.forcePollingFallback = false,
-  });
+  }) : _pollInterval = pollInterval > Duration.zero
+            ? pollInterval
+            : const Duration(milliseconds: 1);
 
+  Duration get pollInterval => _pollInterval;
   bool get isRunning => _isRunning;
   bool get isUsingPollingFallback => _isUsingPollingFallback;
+
+  Future<void> updatePollInterval(Duration nextInterval) => _enqueue(() async {
+        if (_isDisposed) return;
+        final safeInterval = nextInterval > Duration.zero
+            ? nextInterval
+            : const Duration(milliseconds: 1);
+        if (_pollInterval == safeInterval) return;
+        _pollInterval = safeInterval;
+        if (!_isDisposed && _isRunning && _isUsingPollingFallback) {
+          _pollTimer?.cancel();
+          _pollTimer = Timer.periodic(_pollInterval, (_) {
+            unawaited(_launchTickPoll());
+          });
+        }
+      });
 
   Future<void> start() => _enqueue(_startInternal);
 
@@ -116,7 +134,7 @@ class CameraFramePump {
     if (_isDisposed || !_isRunning) return;
     // Trigger an immediate first tick plus periodic ticks
     unawaited(_launchTickPoll());
-    _pollTimer = Timer.periodic(pollInterval, (_) {
+    _pollTimer = Timer.periodic(_pollInterval, (_) {
       unawaited(_launchTickPoll());
     });
   }

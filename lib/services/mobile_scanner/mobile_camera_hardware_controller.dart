@@ -3,20 +3,21 @@ import 'dart:math' as math;
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import '../../../services/mobile_scanner/camera_frame_pump.dart';
-import '../../../services/mobile_scanner/camera_image_converter.dart';
-import '../../../services/mobile_scanner/camera_still_capture_helper.dart';
-import '../../../services/mobile_scanner/mobile_camera_source.dart';
-import '../../../services/mobile_scanner/mobile_camera_tracker_service.dart';
-import '../../../services/scanner_core/media/image_frame_decoder.dart';
+import '../scanner_core/media/image_frame_decoder.dart';
+import 'camera_frame_pump.dart';
+import 'camera_image_converter.dart';
+import 'camera_still_capture_helper.dart';
+import 'mobile_camera_source.dart';
+import 'mobile_camera_tracker_service.dart';
 
 /// Manages the hardware camera lifecycle, stream frame pumping, zoom, torch,
 /// tap-to-focus, and session reattachment across PiP transitions.
+///
+/// Owned by [MobileCameraTrackerService] for the duration of an active session.
 class MobileCameraHardwareController extends ChangeNotifier {
   final MobileCameraTrackerService trackerService;
   final MobileCameraSource cameraSource;
   final int Function() getScanIntervalMs;
-  final bool Function() isScanningActive;
   final bool disableHardwareCamera;
   final bool simulatePermissionDenied;
   final List<CameraDescription>? availableCamerasOverride;
@@ -39,12 +40,13 @@ class MobileCameraHardwareController extends ChangeNotifier {
   MobileCameraHardwareController({
     required this.trackerService,
     required this.cameraSource,
-    required this.getScanIntervalMs,
-    required this.isScanningActive,
+    int Function()? getScanIntervalMs,
     this.disableHardwareCamera = false,
     this.simulatePermissionDenied = false,
     this.availableCamerasOverride,
-  }) : permissionDenied = simulatePermissionDenied {
+  })  : getScanIntervalMs = getScanIntervalMs ??
+            (() => trackerService.coordinator?.settings.scanIntervalMs ?? 450),
+        permissionDenied = simulatePermissionDenied {
     if (availableCamerasOverride != null) {
       cameras = availableCamerasOverride!;
       final backIdx = cameras.indexWhere(
@@ -53,6 +55,8 @@ class MobileCameraHardwareController extends ChangeNotifier {
       selectedCameraIndex = backIdx >= 0 ? backIdx : 0;
     }
   }
+
+  bool get isDisposed => _disposed;
 
   bool get supportsTorchControl =>
       !kIsWeb &&
@@ -63,6 +67,10 @@ class MobileCameraHardwareController extends ChangeNotifier {
     if (!_disposed) {
       notifyListeners();
     }
+  }
+
+  Future<void> updateScanInterval(Duration interval) async {
+    await framePump?.updatePollInterval(interval);
   }
 
   /// Reattaches an existing initialized [CameraController] when returning from PiP.
@@ -83,7 +91,10 @@ class MobileCameraHardwareController extends ChangeNotifier {
   }
 
   Future<void> initHardwareCamera() async {
-    if (isInitializing || disableHardwareCamera || simulatePermissionDenied) {
+    if (_disposed ||
+        isInitializing ||
+        disableHardwareCamera ||
+        simulatePermissionDenied) {
       return;
     }
     isInitializing = true;
@@ -184,7 +195,9 @@ class MobileCameraHardwareController extends ChangeNotifier {
       pollInterval: Duration(milliseconds: getScanIntervalMs()),
       forcePollingFallback: kIsWeb,
     );
-    await pump.start();
+    if (!trackerService.isPausedNotifier.value) {
+      await pump.start();
+    }
 
     if (_disposed) {
       await pump.dispose();
@@ -217,7 +230,7 @@ class MobileCameraHardwareController extends ChangeNotifier {
     CameraDescription desc,
   ) async {
     if (_convertingFrame ||
-        !isScanningActive() ||
+        trackerService.isPausedNotifier.value ||
         !cameraSource.shouldProcessFrameNow()) {
       return;
     }
@@ -330,9 +343,10 @@ class MobileCameraHardwareController extends ChangeNotifier {
   }
 
   void handleAppLifecycleChange(AppLifecycleState state) {
-    if (disableHardwareCamera || simulatePermissionDenied) return;
+    if (_disposed || disableHardwareCamera || simulatePermissionDenied) return;
     if (state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.paused) {
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
       unawaited(disposeHardwareCamera());
     } else if (state == AppLifecycleState.resumed) {
       if (controller == null && !isInitializing) {
@@ -343,6 +357,7 @@ class MobileCameraHardwareController extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (_disposed) return;
     _disposed = true;
     super.dispose();
   }

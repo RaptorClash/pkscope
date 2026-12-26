@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pkscope/services/mobile_scanner/camera_frame_pump.dart';
 import 'package:pkscope/services/mobile_scanner/camera_scan_region.dart';
+import 'package:pkscope/services/mobile_scanner/mobile_camera_hardware_controller.dart';
 import 'package:pkscope/services/mobile_scanner/mobile_camera_source.dart';
 import 'package:pkscope/services/mobile_scanner/mobile_camera_tracker_service.dart';
 import 'package:pkscope/services/mobile_scanner/mobile_ocr_driver.dart';
@@ -15,6 +17,71 @@ import 'package:pkscope/models/shiny_hunt.dart';
 import 'package:pkscope/services/database_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+class _AsyncDelayCoordinator extends ScannerCoordinator {
+  bool running = false;
+  final List<String> ops = [];
+  int startDelayMs;
+  int stopDelayMs;
+
+  _AsyncDelayCoordinator({
+    this.startDelayMs = 20,
+    this.stopDelayMs = 20,
+  }) : super(
+          engine: OcrDetectionEngine(),
+          matcher: PokemonFuzzyMatcher.withEntries(const []),
+        );
+
+  @override
+  Future<void> start() async {
+    ops.add('start_begin');
+    await Future<void>.delayed(Duration(milliseconds: startDelayMs));
+    running = true;
+    ops.add('start_end');
+  }
+
+  @override
+  Future<void> stop() async {
+    ops.add('stop_begin');
+    await Future<void>.delayed(Duration(milliseconds: stopDelayMs));
+    running = false;
+    ops.add('stop_end');
+  }
+}
+
+class _SpyHardwareController extends MobileCameraHardwareController {
+  int disposeHardwareCalls = 0;
+  int initCalls = 0;
+  final List<AppLifecycleState> lifecycleStates = [];
+
+  _SpyHardwareController({
+    required super.trackerService,
+    required super.cameraSource,
+  }) : super(disableHardwareCamera: true);
+
+  @override
+  Future<void> initHardwareCamera() async {
+    initCalls++;
+  }
+
+  @override
+  Future<void> disposeHardwareCamera() async {
+    disposeHardwareCalls++;
+    await super.disposeHardwareCamera();
+  }
+
+  @override
+  void handleAppLifecycleChange(AppLifecycleState state) {
+    lifecycleStates.add(state);
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      unawaited(disposeHardwareCamera());
+    } else if (state == AppLifecycleState.resumed) {
+      unawaited(initHardwareCamera());
+    }
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -342,6 +409,149 @@ void main() {
         pipSize: const Size(168, 144),
       );
       expect(service.pipPosition, equals(const Offset(16, 16)));
+    });
+
+    test('rapid togglePause calls serialize and coalesce without inverting coordinator or pump state', () async {
+      final delayedCoord = _AsyncDelayCoordinator(startDelayMs: 25, stopDelayMs: 10);
+      addTearDown(delayedCoord.dispose);
+      final pump = CameraFramePump(
+        startImageStream: () async {
+          await Future<void>.delayed(const Duration(milliseconds: 15));
+        },
+        stopImageStream: () async {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        },
+        captureStillBytes: () async => null,
+        decodeStillFrame: (_) async => null,
+        onDecodedFrame: (_) async {},
+      );
+      await pump.start();
+      delayedCoord.running = true;
+
+      service.startSession(
+        coordinator: delayedCoord,
+        cameraSource: source,
+        dexId: 'dex_kanto',
+      );
+      service.activeFramePump = pump;
+
+      // Odd number (5) of rapid taps -> final state MUST be paused
+      final oddFutures = List.generate(5, (_) => service.togglePause());
+      await Future.wait(oddFutures);
+      expect(service.isPaused, isTrue);
+      expect(delayedCoord.running, isFalse);
+      expect(pump.isRunning, isFalse);
+
+      // Even number (6) of rapid taps -> final state MUST stay paused
+      final evenFutures = List.generate(6, (_) => service.togglePause());
+      await Future.wait(evenFutures);
+      expect(service.isPaused, isTrue);
+      expect(delayedCoord.running, isFalse);
+      expect(pump.isRunning, isFalse);
+
+      // Single tap -> resumes cleanly
+      await service.togglePause();
+      expect(service.isPaused, isFalse);
+      expect(delayedCoord.running, isTrue);
+      expect(pump.isRunning, isTrue);
+    });
+
+    test('central lifecycle observer handles Fullscreen and PiP background/resume and respects manual pause', () async {
+      final delayedCoord = _AsyncDelayCoordinator(startDelayMs: 5, stopDelayMs: 5);
+      addTearDown(delayedCoord.dispose);
+      final hw = _SpyHardwareController(
+        trackerService: service,
+        cameraSource: source,
+      );
+      final binding = TestWidgetsFlutterBinding.ensureInitialized();
+
+      delayedCoord.running = true;
+      service.startSession(
+        coordinator: delayedCoord,
+        cameraSource: source,
+        dexId: 'dex_kanto',
+        hardwareController: hw,
+      );
+
+      // Fullscreen backgrounding -> releases hardware and stops coordinator
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(hw.lifecycleStates, contains(AppLifecycleState.paused));
+      expect(hw.disposeHardwareCalls, 1);
+      expect(delayedCoord.running, isFalse);
+
+      // Fullscreen resume when NOT manually paused -> re-inits hardware and restarts coordinator
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(hw.initCalls, 1);
+      expect(delayedCoord.running, isTrue);
+
+      // Enter PiP and test hidden state
+      service.enterPipMode();
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(hw.lifecycleStates, contains(AppLifecycleState.hidden));
+      expect(hw.disposeHardwareCalls, 2);
+      expect(delayedCoord.running, isFalse);
+
+      // Resume in PiP when NOT manually paused -> restarts coordinator
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(hw.initCalls, 2);
+      expect(delayedCoord.running, isTrue);
+
+      // Manual pause in PiP -> background -> resume must re-init camera preview but NOT restart coordinator
+      await service.togglePause();
+      expect(service.isPaused, isTrue);
+      expect(delayedCoord.running, isFalse);
+
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(hw.disposeHardwareCalls, 3);
+
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(hw.initCalls, 3);
+      expect(service.isPaused, isTrue);
+      expect(delayedCoord.running, isFalse);
+    });
+
+    test('startSession owns hardwareController, preserves pause on reattach, and stopSession disposes it once', () async {
+      final hw = _SpyHardwareController(
+        trackerService: service,
+        cameraSource: source,
+      );
+
+      service.startSession(
+        coordinator: coordinator,
+        cameraSource: source,
+        dexId: 'dex_kanto',
+        hardwareController: hw,
+      );
+      expect(service.activeHardwareController, same(hw));
+
+      await service.togglePause();
+      expect(service.isPaused, isTrue);
+
+      // Reattach same session (simulating reopening from PiP)
+      service.startSession(
+        coordinator: coordinator,
+        cameraSource: source,
+        dexId: 'dex_kanto',
+        hardwareController: hw,
+      );
+      expect(service.isPaused, isTrue);
+      expect(hw.isDisposed, isFalse);
+      expect(hw.disposeHardwareCalls, 0);
+
+      await service.stopSession();
+      expect(service.activeHardwareController, isNull);
+      expect(hw.isDisposed, isTrue);
+      expect(hw.disposeHardwareCalls, 1);
+
+      // Subsequent stopSession must not dispose again
+      await service.stopSession();
+      expect(hw.disposeHardwareCalls, 1);
     });
   });
 }

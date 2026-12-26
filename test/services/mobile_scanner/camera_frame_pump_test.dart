@@ -248,6 +248,57 @@ void main() {
       expect(captureFinished, isTrue);
       expect(disposeDone, isTrue);
     });
+
+    test('updatePollInterval dynamically updates active polling timer interval', () async {
+      int captures = 0;
+      final pump = CameraFramePump(
+        startImageStream: () async => throw UnimplementedError(),
+        stopImageStream: () async {},
+        captureStillBytes: () async {
+          captures++;
+          return Uint8List.fromList([1]);
+        },
+        decodeStillFrame: (_) async => _dummyFrame(),
+        onDecodedFrame: (_) async {},
+        pollInterval: const Duration(milliseconds: 500),
+        forcePollingFallback: true,
+      );
+
+      await pump.start();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      final initialCaptures = captures;
+      expect(initialCaptures, 1);
+
+      await pump.updatePollInterval(const Duration(milliseconds: 20));
+      expect(pump.pollInterval, const Duration(milliseconds: 20));
+
+      await Future<void>.delayed(const Duration(milliseconds: 95));
+      expect(captures, greaterThanOrEqualTo(initialCaptures + 2));
+
+      await pump.dispose();
+    });
+
+    test('updatePollInterval clamps non-positive durations and is a safe no-op after dispose', () async {
+      final pump = CameraFramePump(
+        startImageStream: () async => throw UnimplementedError(),
+        stopImageStream: () async {},
+        captureStillBytes: () async => null,
+        decodeStillFrame: (_) async => null,
+        onDecodedFrame: (_) async {},
+        pollInterval: const Duration(milliseconds: 100),
+        forcePollingFallback: true,
+      );
+
+      await pump.updatePollInterval(Duration.zero);
+      expect(pump.pollInterval, const Duration(milliseconds: 1));
+
+      await pump.updatePollInterval(const Duration(milliseconds: -50));
+      expect(pump.pollInterval, const Duration(milliseconds: 1));
+
+      await pump.dispose();
+      await pump.updatePollInterval(const Duration(milliseconds: 250));
+      expect(pump.pollInterval, const Duration(milliseconds: 1));
+    });
   });
 
   group('CameraFrameProcessor.extractPackedBgraBytes (TDD)', () {

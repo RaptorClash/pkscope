@@ -19,6 +19,7 @@ import 'package:pkscope/services/scanner_core/models/scanner_event.dart';
 import 'package:pkscope/widgets/tutorial/tutorial_overlay.dart';
 import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
 import 'package:pkscope/services/desktop_tracker/tracker_alert_service.dart';
+import 'package:pkscope/services/mobile_scanner/camera_frame_pump.dart';
 import 'package:pkscope/services/mobile_scanner/camera_scan_region.dart';
 import 'package:pkscope/services/mobile_scanner/mobile_camera_source.dart';
 import 'package:pkscope/services/mobile_scanner/mobile_camera_tracker_service.dart';
@@ -1362,6 +1363,139 @@ void main() {
       await tester.tap(toggle);
       await tester.pumpAndSettle();
       expect(currentSettings.routeTrackerEnabled, isTrue);
+    });
+
+    testWidgets('Issue #109: PiP minimize preserves activeHardwareController and paused state across reopen', (tester) async {
+      final navigatorKey = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<DexProvider>.value(value: mockDexProvider),
+            ChangeNotifierProvider<SettingsProvider>.value(value: mockSettingsProvider),
+          ],
+          child: TranslationProvider(
+            child: MaterialApp(
+              navigatorKey: navigatorKey,
+              home: Builder(
+                builder: (context) => Scaffold(
+                  body: Center(
+                    child: ElevatedButton(
+                      key: const Key('btn_launch_pip_test'),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => MobileCameraTrackerScreen(
+                              coordinator: coordinator,
+                              cameraSource: cameraSource,
+                              initialDexId: testDex.id,
+                              disableHardwareCamera: true,
+                            ),
+                          ),
+                        );
+                      },
+                      child: const Text('Launch'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('btn_launch_pip_test')));
+      await tester.pumpAndSettle();
+
+      final service = MobileCameraTrackerService.instance;
+      final hw = service.activeHardwareController;
+      expect(hw, isNotNull);
+      expect(hw!.isDisposed, isFalse);
+
+      // Minimize to PiP -> hardware controller MUST stay alive
+      await tester.tap(find.byKey(const Key('btn_minimize_to_pip')));
+      await tester.pumpAndSettle();
+      expect(find.byType(MobileCameraTrackerScreen), findsNothing);
+      expect(service.isPipVisible, isTrue);
+      expect(service.activeHardwareController, same(hw));
+      expect(hw.isDisposed, isFalse);
+
+      // Pause while in PiP (flush serialized async chain inside FakeAsync)
+      final pauseFuture = service.togglePause();
+      await tester.pump();
+      await tester.runAsync(() => pauseFuture);
+      expect(service.isPaused, isTrue);
+
+      // Reopen full screen -> same hardware controller reused & paused state preserved
+      navigatorKey.currentState!.push(
+        MaterialPageRoute(
+          builder: (_) => MobileCameraTrackerScreen(
+            coordinator: coordinator,
+            cameraSource: cameraSource,
+            initialDexId: testDex.id,
+            disableHardwareCamera: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(service.activeHardwareController, same(hw));
+      expect(service.isPaused, isTrue);
+      expect(hw.isDisposed, isFalse);
+
+      // Closing normally (without PiP) stops session and disposes hardware controller
+      navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
+      expect(service.isTrackingActive, isFalse);
+      expect(service.activeHardwareController, isNull);
+      expect(hw.isDisposed, isTrue);
+    });
+
+    testWidgets('Issue #109: updating scanIntervalMs in settings updates CameraFramePump.pollInterval', (tester) async {
+      final pump = CameraFramePump(
+        startImageStream: () async => throw UnimplementedError(),
+        stopImageStream: () async {},
+        captureStillBytes: () async => null,
+        decodeStillFrame: (_) async => null,
+        onDecodedFrame: (_) async {},
+        pollInterval: const Duration(milliseconds: 500),
+        forcePollingFallback: true,
+      );
+
+      await tester.pumpWidget(
+        buildScreen(initialSplitView: true),
+      );
+      await tester.pumpAndSettle();
+
+      final hw = MobileCameraTrackerService.instance.activeHardwareController!;
+      hw.framePump = pump;
+      MobileCameraTrackerService.instance.activeFramePump = pump;
+
+      // Open Zonen & Kamera tab and drag the scan interval slider
+      await tester.tap(find.byKey(const Key('split_tab_zones')));
+      await tester.pumpAndSettle();
+
+      final intervalLabel = find.text(t.scanner_mob_scan_interval);
+      await tester.scrollUntilVisible(
+        intervalLabel,
+        200,
+        scrollable: find.descendant(
+          of: find.byType(MobileZonesCameraTab),
+          matching: find.byType(Scrollable),
+        ).first,
+      );
+      await tester.pumpAndSettle();
+
+      final slider = find.descendant(
+        of: find.ancestor(of: intervalLabel, matching: find.byType(Row)).first,
+        matching: find.byType(Slider),
+      );
+      await tester.drag(slider, const Offset(80, 0));
+      await tester.pumpAndSettle();
+
+      expect(
+        pump.pollInterval.inMilliseconds,
+        coordinator.settings.scanIntervalMs,
+      );
+      expect(pump.pollInterval.inMilliseconds, isNot(500));
     });
   });
 }
