@@ -706,27 +706,7 @@ class TuiApp {
     } else {
       final existing = _dexes.where((d) => d.id == dexId).firstOrNull;
       if (existing != null) {
-        final updated = UserDex(
-          id: existing.id,
-          title: newTitle,
-          region: existing.region,
-          includeGenders: existing.includeGenders,
-          includeRegional: existing.includeRegional,
-          includeMega: existing.includeMega,
-          includeGMax: existing.includeGMax,
-          includeOther: existing.includeOther,
-          includeTrades: existing.includeTrades,
-          includeGifts: existing.includeGifts,
-          includeGlitch: existing.includeGlitch,
-          isShinyDex: existing.isShinyDex,
-          caughtIds: existing.caughtIds,
-          shinyIds: existing.shinyIds,
-          ignoredIds: existing.ignoredIds,
-          alphaIds: existing.alphaIds,
-          viewMode: existing.viewMode,
-          sortMode: existing.sortMode,
-          customBoxes: existing.customBoxes,
-        );
+        final updated = existing.copyWith(title: newTitle);
         await _liveSync.dbService.userDexDao.saveUserDex(updated);
       }
     }

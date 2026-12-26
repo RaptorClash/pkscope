@@ -613,5 +613,66 @@ void main() {
       expect(entries.first.uniqueId, '570_special_4_n_unova_normal');
       expect(entries.first.displaySuffix, contains("N's Pokémon"));
     });
+
+    test('Colosseum & XD combined string gets specType xd and deduplicates against XD EN row', () {
+      final mareep = Pokemon(
+        id: 179,
+        nameDe: 'Voltilamm',
+        nameEn: 'Mareep',
+        hasGenderDifferences: false,
+        genderRate: 4,
+        captureRate: 235,
+        evolutionChainId: 89,
+        eggGroups: const ['monster', 'field'],
+        weight: 7.8,
+        speed: 35,
+        forms: [
+          PokemonForm(
+            name: 'normal',
+            formType: 'normal',
+            minGen: 2,
+            imageId: 179,
+            types: ['electric'],
+            exclusiveRegions: [],
+          ),
+        ],
+      );
+      final orreRows = [
+        {
+          'id': 10,
+          'pokemon_id': 179,
+          'obtain_type': 'trade',
+          'game_version': 'Colosseum & XD: Der Dunkle Sturm',
+          'form': 'normal',
+          'is_n_pokemon': 0,
+        },
+        {
+          'id': 11,
+          'pokemon_id': 179,
+          'obtain_type': 'trade',
+          'game_version': 'Pokémon XD: Gale of Darkness',
+          'form': 'normal',
+          'is_n_pokemon': 0,
+        },
+      ];
+      final tradeDex = UserDex(
+        id: 'td_orre',
+        title: 'Orre Trades',
+        region: 'trades_dex',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      );
+      final entries = CoreDexEntryBuilder.buildEntries(
+        tradeDex,
+        [mareep],
+        specialObtainables: orreRows,
+      );
+      expect(entries.length, 1);
+      expect(entries.first.uniqueId, '179_special_10_xd_hoenn_normal');
+    });
   });
 }

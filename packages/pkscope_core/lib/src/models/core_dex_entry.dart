@@ -139,8 +139,8 @@ class CoreDexEntryBuilder {
         }
         if (gvLower.contains('colosseum')) {
           specType = 'colosseum';
-        } else if (gvLower.contains('xd') ||
-            gvLower.contains('gale of darkness')) {
+        }
+        if (gvLower.contains('xd') || gvLower.contains('gale of darkness')) {
           specType = 'xd';
         }
 

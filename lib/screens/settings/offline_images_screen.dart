@@ -106,6 +106,7 @@ class _OfflineImagesScreenState extends State<OfflineImagesScreen> {
       dex.includeTrades,
       dex.includeGifts,
       dex.includeGlitch,
+      dex.specialGames.join(','),
       dex.ignoredIds.length,
       boxesSig,
     ].join('|');
