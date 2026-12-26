@@ -291,6 +291,21 @@ void main() {
       expect(content, contains('JSON_ARRAY_MT'));
       expect(content, contains('jsonArray(focusPayload)'));
       expect(content, contains('step = #newlySeen'));
+
+      // Issue #111: Transport options, session caching, async mGBA socket, file-spool & status validation
+      for (final key in ['TRANSPORT', 'SPOOL_DIR', 'HTTP_BRIDGE_URL']) {
+        expect(content, contains(key), reason: 'Missing config key $key');
+      }
+      expect(content, contains('getSessionConfig'));
+      expect(content, contains('invalidateSessionCache'));
+      expect(content, contains('sock:add'));
+      expect(content, contains('"received"'));
+      expect(content, contains('"error"'));
+      expect(content, contains('os.rename'));
+      expect(content, contains('lua_spool'));
+      expect(content, contains('HTTP/1%.[01] 2%d%d'));
+      expect(content, contains('Unauthorized'));
+      expect(content, contains('"error"%s*:'));
     });
 
     test('docs/LUA_TRACKER_GUIDE.md exists and documents emulators, Gen 1-5, auth & Gen 6+ OCR', () {
@@ -305,6 +320,8 @@ void main() {
         'Gen 5',
         'Gen 6+',
         'server_session.json',
+        'lua_spool',
+        'TRANSPORT',
         'CUSTOM_PROFILE',
         'emu_1',
       ]) {
@@ -442,6 +459,256 @@ void main() {
       expect(body['isShiny'], isTrue);
       expect(backend.dexes.first.caughtIds, contains('150'));
       expect(backend.dexes.first.shinyIds, contains('150'));
+    });
+  });
+
+  group('Lua Tracker File-Spool Bridge <-> LocalApiServer', () {
+    late Directory tempDbDir;
+    late _LuaTestApiBackend backend;
+    late LocalApiServer server;
+    const token = 'lua-spool-token-1234567890';
+
+    setUp(() async {
+      tempDbDir = await Directory.systemTemp.createTemp('pkscope_lua_spool_');
+      backend = _LuaTestApiBackend();
+      server = LocalApiServer(
+        backend: backend,
+        databaseDirectory: tempDbDir.path,
+        port: 0,
+        customToken: token,
+        enableLuaSpool: true,
+        luaSpoolPollInterval: const Duration(hours: 1),
+      );
+      await server.start();
+    });
+
+    tearDown(() async {
+      await server.stop();
+      if (tempDbDir.existsSync()) {
+        await tempDbDir.delete(recursive: true);
+      }
+    });
+
+    File spoolFile(String name) =>
+        File('${server.luaSpoolDirectory.path}${Platform.pathSeparator}$name');
+
+    Future<void> writeSpool(String name, Object content) async {
+      await server.luaSpoolDirectory.create(recursive: true);
+      final encoded = content is String ? content : jsonEncode(content);
+      await spoolFile(name).writeAsString(encoded, flush: true);
+    }
+
+    test('processes all 4 allowlisted endpoints, deletes files, and broadcasts WS events', () async {
+      final ws = await WebSocket.connect(
+        'ws://127.0.0.1:${server.port}/ws',
+        headers: {'Authorization': 'Bearer $token'},
+      );
+      final receivedTypes = <String>[];
+      final wsSub = ws.listen((msg) {
+        final decoded = jsonDecode(msg as String) as Map<String, dynamic>;
+        receivedTypes.add(decoded['type']?.toString() ?? '');
+      });
+
+      backend.hunts.first.currentEncounters = 5;
+      await writeSpool('001_inc.json', {
+        'token': token,
+        'path': '/api/shiny/inc',
+        'payload': {'huntId': 'hunt_mewtwo', 'instanceId': 'emu_1', 'step': 2},
+      });
+      await writeSpool('002_phase.json', {
+        'token': token,
+        'path': '/api/shiny/phase',
+        'payload': {
+          'huntId': 'hunt_mewtwo',
+          'caughtPokemonId': 92,
+          'caught': false,
+        },
+      });
+      await writeSpool('003_mark.json', {
+        'token': token,
+        'path': '/api/dex/mark',
+        'payload': {
+          'dexId': 'dex_kanto',
+          'pokemonId': 150,
+          'shiny': true,
+          'caught': true,
+        },
+      });
+      await writeSpool('004_focus.json', {
+        'token': token,
+        'path': '/api/tracker/focus',
+        'payload': {
+          'instanceId': 'emu_1',
+          'battleType': 'single',
+          'enemies': [
+            {'pokemonId': 150, 'shiny': true, 'inactive': false},
+          ],
+        },
+      });
+
+      final processed = await server.processLuaSpoolOnce();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(processed, 4);
+      expect(backend.hunts.first.phase, 2);
+      expect(backend.hunts.first.priorPhaseEncounters, 7);
+      expect(backend.hunts.first.currentEncounters, 0);
+      expect(backend.dexes.first.caughtIds, contains('150'));
+      expect(backend.dexes.first.shinyIds, contains('150'));
+      expect(backend.recordedInstances, contains('emu_1'));
+
+      for (final f in [
+        '001_inc.json',
+        '002_phase.json',
+        '003_mark.json',
+        '004_focus.json',
+      ]) {
+        expect(spoolFile(f).existsSync(), isFalse, reason: '$f must be deleted');
+      }
+
+      expect(
+        receivedTypes,
+        containsAll([
+          ApiEventType.huntUpdated.wireName,
+          ApiEventType.huntPhaseAdded.wireName,
+          ApiEventType.pokemonMarked.wireName,
+          ApiEventType.trackerEvent.wireName,
+        ]),
+      );
+
+      await wsSub.cancel();
+      await ws.close();
+    });
+
+    test('rejects missing or invalid token and deletes rejected file', () async {
+      await writeSpool('001_missing_token.json', {
+        'path': '/api/shiny/inc',
+        'payload': {'huntId': 'hunt_mewtwo', 'step': 1},
+      });
+      await writeSpool('002_wrong_token.json', {
+        'token': 'wrong-token-0000000000',
+        'path': '/api/shiny/inc',
+        'payload': {'huntId': 'hunt_mewtwo', 'step': 1},
+      });
+
+      final processed = await server.processLuaSpoolOnce();
+      expect(processed, 0);
+      expect(backend.hunts.first.currentEncounters, 0);
+      expect(spoolFile('001_missing_token.json').existsSync(), isFalse);
+      expect(spoolFile('002_wrong_token.json').existsSync(), isFalse);
+    });
+
+    test('ignores partial .tmp files without deleting them', () async {
+      await writeSpool('001_partial.tmp', {
+        'token': token,
+        'path': '/api/shiny/inc',
+        'payload': {'huntId': 'hunt_mewtwo', 'step': 1},
+      });
+
+      final processed = await server.processLuaSpoolOnce();
+      expect(processed, 0);
+      expect(backend.hunts.first.currentEncounters, 0);
+      expect(spoolFile('001_partial.tmp').existsSync(), isTrue);
+    });
+
+    test('discards malformed JSON safely while still processing subsequent valid file', () async {
+      await writeSpool('001_corrupt.json', '{not valid json');
+      await writeSpool('002_valid.json', {
+        'token': token,
+        'path': '/api/shiny/inc',
+        'payload': {'huntId': 'hunt_mewtwo', 'instanceId': 'emu_2', 'step': 3},
+      });
+
+      final processed = await server.processLuaSpoolOnce();
+      expect(processed, 1);
+      expect(backend.hunts.first.currentEncounters, 3);
+      expect(spoolFile('001_corrupt.json').existsSync(), isFalse);
+      expect(spoolFile('002_valid.json').existsSync(), isFalse);
+    });
+
+    test('discards oversized files (> 64 KB) safely', () async {
+      final padding = 'A' * (LocalApiServer.maxLuaSpoolFileBytes + 128);
+      await writeSpool('001_huge.json', {
+        'token': token,
+        'path': '/api/shiny/inc',
+        'payload': {'huntId': 'hunt_mewtwo', 'step': 1, 'pad': padding},
+      });
+
+      final processed = await server.processLuaSpoolOnce();
+      expect(processed, 0);
+      expect(backend.hunts.first.currentEncounters, 0);
+      expect(spoolFile('001_huge.json').existsSync(), isFalse);
+    });
+
+    test('rejects non-allowlisted paths and deletes them', () async {
+      await writeSpool('001_settings.json', {
+        'token': token,
+        'path': '/api/settings',
+        'payload': {'foo': 'bar'},
+      });
+      await writeSpool('002_dexes.json', {
+        'token': token,
+        'path': '/api/dexes',
+        'payload': {'title': 'Injected'},
+      });
+
+      final processed = await server.processLuaSpoolOnce();
+      expect(processed, 0);
+      expect(backend.dexes.length, 1);
+      expect(spoolFile('001_settings.json').existsSync(), isFalse);
+      expect(spoolFile('002_dexes.json').existsSync(), isFalse);
+    });
+
+    test('rejects invalid /api/tracker/focus payloads', () async {
+      await writeSpool('001_too_many.json', {
+        'token': token,
+        'path': '/api/tracker/focus',
+        'payload': {
+          'enemies': List.generate(
+            6,
+            (i) => {'pokemonId': i + 1, 'shiny': false, 'inactive': false},
+          ),
+        },
+      });
+      await writeSpool('002_bad_id.json', {
+        'token': token,
+        'path': '/api/tracker/focus',
+        'payload': {
+          'enemies': [
+            {'pokemonId': 0, 'shiny': false, 'inactive': false},
+          ],
+        },
+      });
+
+      final processed = await server.processLuaSpoolOnce();
+      expect(processed, 0);
+      expect(spoolFile('001_too_many.json').existsSync(), isFalse);
+      expect(spoolFile('002_bad_id.json').existsSync(), isFalse);
+    });
+
+    test('processes multi-instance emu_1..emu_4 batch losslessly in chronological order', () async {
+      final emus = ['emu_1', 'emu_2', 'emu_3', 'emu_4'];
+      for (var i = 0; i < 12; i++) {
+        final emu = emus[i % emus.length];
+        final name = '${i.toString().padLeft(4, '0')}_$emu.json';
+        await writeSpool(name, {
+          'token': token,
+          'path': '/api/shiny/inc',
+          'payload': {'huntId': 'hunt_mewtwo', 'instanceId': emu, 'step': 1},
+        });
+      }
+
+      final processed = await server.processLuaSpoolOnce();
+      expect(processed, 12);
+      expect(backend.hunts.first.currentEncounters, 12);
+      expect(
+        backend.recordedInstances,
+        equals([
+          'emu_1', 'emu_2', 'emu_3', 'emu_4',
+          'emu_1', 'emu_2', 'emu_3', 'emu_4',
+          'emu_1', 'emu_2', 'emu_3', 'emu_4',
+        ]),
+      );
     });
   });
 }
