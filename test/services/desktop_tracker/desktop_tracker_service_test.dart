@@ -739,6 +739,90 @@ void main() {
       expect(fakeBridge.updateCalls, hasLength(2));
       expect(fakeBridge.updateCalls.last.hasEvent, isFalse);
     });
+
+    test('Issue #110: rapid togglePause calls serialize and invoke backgroundPauseHandler without inverting state', () async {
+      final source = _SlowToggleScannerSource(
+        delay: const Duration(milliseconds: 25),
+      );
+      final coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries(const []),
+        settings: ScannerSettings.defaults(),
+      );
+      coordinator.bindSource(source);
+      addTearDown(coordinator.dispose);
+
+      final pauseHandlerCalls = <bool>[];
+      service.startTracking(coordinator: coordinator);
+      service.setBackgroundPauseHandler((paused) async {
+        pauseHandlerCalls.add(paused);
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      });
+
+      // Odd number of rapid toggles -> final state MUST be paused
+      final oddFutures = List.generate(5, (_) => service.togglePause());
+      await Future.wait(oddFutures);
+      expect(service.isPaused, isTrue);
+      expect(source.isRunning, isFalse);
+      expect(pauseHandlerCalls.last, isTrue);
+
+      // Even number of rapid toggles -> stays paused
+      final evenFutures = List.generate(6, (_) => service.togglePause());
+      await Future.wait(evenFutures);
+      expect(service.isPaused, isTrue);
+      expect(source.isRunning, isFalse);
+      expect(pauseHandlerCalls.last, isTrue);
+
+      // One more toggle -> resumed
+      await service.togglePause();
+      expect(service.isPaused, isFalse);
+      expect(source.isRunning, isTrue);
+      expect(pauseHandlerCalls.last, isFalse);
+    });
+
+    test('Issue #110: stopTracking and runAndClearBackgroundCleanup clear backgroundPauseHandler and abort pending pause ops', () async {
+      final gate = Completer<void>();
+      final source = _GatedScannerSource(stopGate: gate);
+      final coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries(const []),
+        settings: ScannerSettings.defaults(),
+      );
+      coordinator.bindSource(source);
+      addTearDown(coordinator.dispose);
+
+      final pauseHandlerCalls = <bool>[];
+      service.startTracking(coordinator: coordinator);
+      service.setBackgroundPauseHandler((paused) async {
+        pauseHandlerCalls.add(paused);
+      });
+
+      // Queue pause (blocks inside coordinator.stop), then immediately stopTracking
+      final pendingPause = service.togglePause();
+      final stopFuture = service.stopTracking();
+      gate.complete();
+      await Future.wait([pendingPause, stopFuture]);
+
+      // Background pause handler must have been cleared by stopTracking
+      // and must not fire after session ended
+      expect(pauseHandlerCalls, isEmpty);
+
+      // Verify runAndClearBackgroundCleanup also clears backgroundPauseHandler
+      final cleanupCalls = <String>[];
+      service.startTracking(coordinator: coordinator);
+      service.setBackgroundPauseHandler((paused) async {
+        cleanupCalls.add('pause:$paused');
+      });
+      service.setBackgroundCleanup(() async {
+        cleanupCalls.add('cleanup');
+      });
+
+      await service.runAndClearBackgroundCleanup();
+      expect(cleanupCalls, ['cleanup']);
+
+      await service.togglePause();
+      expect(cleanupCalls, ['cleanup']);
+    });
   });
 }
 
@@ -783,6 +867,53 @@ class _StubScannerSource implements ScannerSource {
   Future<void> start() async {}
   @override
   Future<void> stop() async {}
+  @override
+  Future<void> dispose() async => _ctrl.close();
+}
+
+class _SlowToggleScannerSource implements ScannerSource {
+  final Duration delay;
+  final _ctrl = StreamController<String>.broadcast();
+  bool _running = true;
+  _SlowToggleScannerSource({required this.delay});
+
+  @override
+  Stream<String> get textStream => _ctrl.stream;
+  @override
+  bool get isRunning => _running;
+  @override
+  Future<void> start() async {
+    await Future<void>.delayed(delay);
+    _running = true;
+  }
+  @override
+  Future<void> stop() async {
+    await Future<void>.delayed(delay);
+    _running = false;
+  }
+  @override
+  Future<void> dispose() async => _ctrl.close();
+}
+
+class _GatedScannerSource implements ScannerSource {
+  final Completer<void> stopGate;
+  final _ctrl = StreamController<String>.broadcast();
+  bool _running = true;
+  _GatedScannerSource({required this.stopGate});
+
+  @override
+  Stream<String> get textStream => _ctrl.stream;
+  @override
+  bool get isRunning => _running;
+  @override
+  Future<void> start() async {
+    _running = true;
+  }
+  @override
+  Future<void> stop() async {
+    await stopGate.future;
+    _running = false;
+  }
   @override
   Future<void> dispose() async => _ctrl.close();
 }

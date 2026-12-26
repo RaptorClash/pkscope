@@ -201,6 +201,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       cameraOcrDriverOverride: widget.cameraOcrDriverOverride,
       disableHardwareCamera: widget.disableHardwareCamera,
       sandboxImagePicker: widget.sandboxImagePicker,
+      isPausedListenable: DesktopTrackerService.instance.isPausedNotifier,
       initialCameras: widget.availableCamerasOverride,
     )..addListener(_onWebcamControllerChanged);
 
@@ -1323,6 +1324,15 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
             autoCounterUsingThisCoordinator);
 
     if (keepCameraAliveForAutoCounter && keepAlive) {
+      service.setBackgroundPauseHandler((paused) async {
+        final pump = _webcamController.cameraFramePump;
+        if (pump == null) return;
+        if (paused) {
+          await pump.pause();
+        } else {
+          await pump.resume();
+        }
+      });
       service.setBackgroundCleanup(() async {
         await _webcamController.stopAndDisposeSource();
         _webcamController.dispose();

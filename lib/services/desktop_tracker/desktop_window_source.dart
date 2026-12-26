@@ -314,6 +314,11 @@ class DesktopWindowSource
     }
   }
 
+  void _setNotifier<T>(ValueNotifier<T> notifier, T value) {
+    if (_disposed) return;
+    notifier.value = value;
+  }
+
   /// Controls whether PKScope's own window rectangle is masked black during desktop region OCR.
   void setMaskSelfWindow(bool enabled) {
     if (_maskSelfWindow == enabled) return;
@@ -326,7 +331,7 @@ class DesktopWindowSource
     _lastSlotFocusFingerprints.clear();
     _invalidateNativeScanCache();
     if (enabled) {
-      selfWindowOverlapNotifier.value = false;
+      _setNotifier(selfWindowOverlapNotifier, false);
     }
   }
 
@@ -553,7 +558,7 @@ class DesktopWindowSource
     _lastZoneAFingerprint = null;
     _invalidateNativeScanCache();
     if (region == null) {
-      selfWindowOverlapNotifier.value = false;
+      _setNotifier(selfWindowOverlapNotifier, false);
     }
   }
 
@@ -613,9 +618,18 @@ class DesktopWindowSource
     }
     if (preset == LiveFocusPreset.disabled) {
       _latestFocusFramesByBox.remove('B1');
-      focusBoxFramesNotifier.value = Map.unmodifiable(_latestFocusFramesByBox);
-      focusBoxPreviewsNotifier.value = const {};
-      liveFocusStatusNotifier.value = const LiveOcrScanStatus();
+      _setNotifier<Map<String, CapturedFrame>>(
+        focusBoxFramesNotifier,
+        Map<String, CapturedFrame>.unmodifiable(_latestFocusFramesByBox),
+      );
+      _setNotifier<Map<String, String>>(
+        focusBoxPreviewsNotifier,
+        const <String, String>{},
+      );
+      _setNotifier<LiveOcrScanStatus>(
+        liveFocusStatusNotifier,
+        const LiveOcrScanStatus(),
+      );
     }
   }
 
@@ -629,12 +643,18 @@ class DesktopWindowSource
       _liveFocusPreset = LiveFocusPreset.customRegion;
     } else {
       _latestFocusFramesByBox.remove('B1');
-      focusBoxFramesNotifier.value = Map.unmodifiable(_latestFocusFramesByBox);
+      _setNotifier<Map<String, CapturedFrame>>(
+        focusBoxFramesNotifier,
+        Map<String, CapturedFrame>.unmodifiable(_latestFocusFramesByBox),
+      );
       if (_liveFocusPreset == LiveFocusPreset.customRegion) {
         _liveFocusPreset = LiveFocusPreset.disabled;
       }
       if (_liveFocusPreset == LiveFocusPreset.disabled) {
-        liveFocusStatusNotifier.value = const LiveOcrScanStatus();
+        _setNotifier<LiveOcrScanStatus>(
+          liveFocusStatusNotifier,
+          const LiveOcrScanStatus(),
+        );
       }
     }
   }
@@ -645,7 +665,10 @@ class DesktopWindowSource
     _lastExtraZoneBFingerprints.clear();
     _cachedFocusLinesByBox.removeWhere((k, _) => k != 'B1');
     _latestFocusFramesByBox.removeWhere((k, _) => k != 'B1');
-    focusBoxFramesNotifier.value = Map.unmodifiable(_latestFocusFramesByBox);
+    _setNotifier<Map<String, CapturedFrame>>(
+      focusBoxFramesNotifier,
+      Map<String, CapturedFrame>.unmodifiable(_latestFocusFramesByBox),
+    );
     _invalidateNativeScanCache();
   }
 
@@ -726,16 +749,21 @@ class DesktopWindowSource
           final res = await nativeBridge!.captureAndAnalyze(req);
           if (_disposed) return null;
           if (res != null) {
-            selfWindowOverlapNotifier.value =
-                res.selfWindowOverlaps && !_maskSelfWindow;
+            _setNotifier(
+              selfWindowOverlapNotifier,
+              res.selfWindowOverlaps && !_maskSelfWindow,
+            );
             final thumb = res.thumbnailFrame;
             if (thumb != null) {
               final prev = liveScanStatusNotifier.value;
-              liveScanStatusNotifier.value = LiveOcrScanStatus(
-                scanCount: prev.scanCount,
-                lastScanAt: prev.lastScanAt,
-                recognizedLines: prev.recognizedLines,
-                latestFrame: thumb,
+              _setNotifier(
+                liveScanStatusNotifier,
+                LiveOcrScanStatus(
+                  scanCount: prev.scanCount,
+                  lastScanAt: prev.lastScanAt,
+                  recognizedLines: prev.recognizedLines,
+                  latestFrame: thumb,
+                ),
               );
             }
             return thumb;
@@ -751,11 +779,14 @@ class DesktopWindowSource
       if (_disposed) return null;
       if (frame != null) {
         final prev = liveScanStatusNotifier.value;
-        liveScanStatusNotifier.value = LiveOcrScanStatus(
-          scanCount: prev.scanCount,
-          lastScanAt: prev.lastScanAt,
-          recognizedLines: prev.recognizedLines,
-          latestFrame: frame,
+        _setNotifier(
+          liveScanStatusNotifier,
+          LiveOcrScanStatus(
+            scanCount: prev.scanCount,
+            lastScanAt: prev.lastScanAt,
+            recognizedLines: prev.recognizedLines,
+            latestFrame: frame,
+          ),
         );
       }
       return frame;
@@ -806,7 +837,10 @@ class DesktopWindowSource
 
   /// Clears accumulated temporary OCR diagnostic logs.
   void clearScanLogs() {
-    scanLogsNotifier.value = const [];
+    _setNotifier<List<OcrScanLogEntry>>(
+      scanLogsNotifier,
+      const <OcrScanLogEntry>[],
+    );
   }
 
   String _describeTarget(DesktopWindowInfo window) {
@@ -827,7 +861,7 @@ class DesktopWindowSource
     if (next.length > _maxScanLogs) {
       next.removeRange(_maxScanLogs, next.length);
     }
-    scanLogsNotifier.value = next;
+    _setNotifier(scanLogsNotifier, next);
   }
 
   bool _shouldAbortScan(bool requireRunning) =>
@@ -919,11 +953,14 @@ class DesktopWindowSource
                   .toList();
               _scanCounter++;
               final prev = liveScanStatusNotifier.value;
-              liveScanStatusNotifier.value = LiveOcrScanStatus(
-                scanCount: _scanCounter,
-                lastScanAt: DateTime.now(),
-                recognizedLines: validLines,
-                latestFrame: nativeRes.thumbnailFrame ?? prev.latestFrame,
+              _setNotifier(
+                liveScanStatusNotifier,
+                LiveOcrScanStatus(
+                  scanCount: _scanCounter,
+                  lastScanAt: DateTime.now(),
+                  recognizedLines: validLines,
+                  latestFrame: nativeRes.thumbnailFrame ?? prev.latestFrame,
+                ),
               );
 
               _appendLogEntry(
@@ -962,11 +999,14 @@ class DesktopWindowSource
               }
             } else if (nativeRes.thumbnailFrame != null) {
               final prev = liveScanStatusNotifier.value;
-              liveScanStatusNotifier.value = LiveOcrScanStatus(
-                scanCount: prev.scanCount,
-                lastScanAt: prev.lastScanAt,
-                recognizedLines: prev.recognizedLines,
-                latestFrame: nativeRes.thumbnailFrame,
+              _setNotifier(
+                liveScanStatusNotifier,
+                LiveOcrScanStatus(
+                  scanCount: prev.scanCount,
+                  lastScanAt: prev.lastScanAt,
+                  recognizedLines: prev.recognizedLines,
+                  latestFrame: nativeRes.thumbnailFrame,
+                ),
               );
             }
           } else {
@@ -1018,8 +1058,10 @@ class DesktopWindowSource
               zoneBRes.anyCaptured ||
               zoneCCaptured ||
               multiRes.anyCaptured;
-          selfWindowOverlapNotifier.value =
-              cycleSelfWindowOverlaps && !_maskSelfWindow;
+          _setNotifier(
+            selfWindowOverlapNotifier,
+            cycleSelfWindowOverlaps && !_maskSelfWindow,
+          );
           if (_cacheGeneration == cycleGen && anyNativeCaptureSucceeded) {
             _forceNextNativeOcr = false;
           }
@@ -1070,11 +1112,14 @@ class DesktopWindowSource
                 .where((l) => l.isNotEmpty)
                 .toList();
             _scanCounter++;
-            liveScanStatusNotifier.value = LiveOcrScanStatus(
-              scanCount: _scanCounter,
-              lastScanAt: DateTime.now(),
-              recognizedLines: validLines,
-              latestFrame: frame,
+            _setNotifier(
+              liveScanStatusNotifier,
+              LiveOcrScanStatus(
+                scanCount: _scanCounter,
+                lastScanAt: DateTime.now(),
+                recognizedLines: validLines,
+                latestFrame: frame,
+              ),
             );
 
             _appendLogEntry(
@@ -1163,8 +1208,10 @@ class DesktopWindowSource
         cycleSelfWindowOverlaps = cycleSelfWindowOverlaps ||
             zoneBRes.selfWindowOverlaps ||
             multiRes.selfWindowOverlaps;
-        selfWindowOverlapNotifier.value =
-            cycleSelfWindowOverlaps && !_maskSelfWindow;
+        _setNotifier(
+          selfWindowOverlapNotifier,
+          cycleSelfWindowOverlaps && !_maskSelfWindow,
+        );
         if (_cacheGeneration == cycleGen &&
             (zoneBRes.anyCaptured || zoneCCaptured || multiRes.anyCaptured)) {
           _forceNextNativeOcr = false;
@@ -1465,15 +1512,20 @@ class DesktopWindowSource
 
       if (!anyBoxChanged) {
         if (anyThumbUpdated) {
-          focusBoxFramesNotifier.value =
-              Map.unmodifiable(_latestFocusFramesByBox);
+          _setNotifier<Map<String, CapturedFrame>>(
+            focusBoxFramesNotifier,
+            Map<String, CapturedFrame>.unmodifiable(_latestFocusFramesByBox),
+          );
           if (primaryLatestFrame != null) {
             final prev = liveFocusStatusNotifier.value;
-            liveFocusStatusNotifier.value = LiveOcrScanStatus(
-              scanCount: prev.scanCount,
-              lastScanAt: prev.lastScanAt,
-              recognizedLines: prev.recognizedLines,
-              latestFrame: primaryLatestFrame,
+            _setNotifier<LiveOcrScanStatus>(
+              liveFocusStatusNotifier,
+              LiveOcrScanStatus(
+                scanCount: prev.scanCount,
+                lastScanAt: prev.lastScanAt,
+                recognizedLines: prev.recognizedLines,
+                latestFrame: primaryLatestFrame,
+              ),
             );
           }
         }
@@ -1500,15 +1552,24 @@ class DesktopWindowSource
         combinedLines.addAll(boxLines);
       }
 
-      focusBoxPreviewsNotifier.value = Map.unmodifiable(previewsMap);
-      focusBoxFramesNotifier.value = Map.unmodifiable(_latestFocusFramesByBox);
+      _setNotifier<Map<String, String>>(
+        focusBoxPreviewsNotifier,
+        Map<String, String>.unmodifiable(previewsMap),
+      );
+      _setNotifier<Map<String, CapturedFrame>>(
+        focusBoxFramesNotifier,
+        Map<String, CapturedFrame>.unmodifiable(_latestFocusFramesByBox),
+      );
       _focusScanCounter++;
-      liveFocusStatusNotifier.value = LiveOcrScanStatus(
-        scanCount: _focusScanCounter,
-        lastScanAt: DateTime.now(),
-        recognizedLines: combinedLines,
-        latestFrame: primaryLatestFrame ??
-            liveFocusStatusNotifier.value.latestFrame,
+      _setNotifier<LiveOcrScanStatus>(
+        liveFocusStatusNotifier,
+        LiveOcrScanStatus(
+          scanCount: _focusScanCounter,
+          lastScanAt: DateTime.now(),
+          recognizedLines: combinedLines,
+          latestFrame: primaryLatestFrame ??
+              liveFocusStatusNotifier.value.latestFrame,
+        ),
       );
 
       if (!_focusTextController.isClosed) {

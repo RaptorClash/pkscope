@@ -440,7 +440,7 @@ class WindowDetector {
       }
     }
 
-    return getFallbackWindows();
+    return [DesktopWindowInfo.primaryScreen()];
   }
 
   /// Default fallback windows for testing or when OS process inspection is disabled.

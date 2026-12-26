@@ -11,6 +11,7 @@ import 'package:pkscope/providers/settings_provider.dart';
 import 'package:pkscope/providers/tutorial_provider.dart';
 import 'package:pkscope/screens/desktop_tracker/desktop_tracker_screen.dart';
 import 'package:pkscope/services/desktop_tracker/desktop_tracker_service.dart';
+import 'package:pkscope/services/desktop_tracker/window_detector.dart';
 import 'package:pkscope/services/scanner_core/engine/ocr_detection_engine.dart';
 import 'package:pkscope/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
 import 'package:pkscope/services/scanner_core/models/scanner_settings.dart';
@@ -286,6 +287,14 @@ void main() {
                         MaterialPageRoute(
                           builder: (_) => DesktopTrackerScreen(
                             coordinator: coordinator,
+                            detectedWindows: const [
+                              DesktopWindowInfo(
+                                id: 1,
+                                hwnd: 101,
+                                title: 'mGBA (GameBoy Advance)',
+                                emulatorType: EmulatorType.mgba,
+                              ),
+                            ],
                             disableHardwareCamera: true,
                             keepTrackingInBackground: true,
                           ),
@@ -347,6 +356,14 @@ void main() {
                         MaterialPageRoute(
                           builder: (_) => DesktopTrackerScreen(
                             coordinator: coordinator,
+                            detectedWindows: const [
+                              DesktopWindowInfo(
+                                id: 1,
+                                hwnd: 101,
+                                title: 'mGBA (GameBoy Advance)',
+                                emulatorType: EmulatorType.mgba,
+                              ),
+                            ],
                             disableHardwareCamera: true,
                             keepTrackingInBackground: true,
                           ),

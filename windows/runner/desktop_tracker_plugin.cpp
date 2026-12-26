@@ -1620,7 +1620,7 @@ DesktopTrackerPlugin::~DesktopTrackerPlugin() {
     ocr_worker_stopping_ = true;
     while (!ocr_queue_.empty()) {
       auto item = std::move(ocr_queue_.front());
-      ocr_queue_.pop();
+      ocr_queue_.pop_front();
       if (item.ocr_payload) {
         item.ocr_payload->result.release();
         delete item.ocr_payload;
@@ -2565,6 +2565,69 @@ bool CaptureWindowRaw(CacheListT* cache_list,
 
 }  // namespace
 
+void DesktopTrackerPlugin::CompleteDroppedTask(WorkerTask& task) {
+  if (task.ocr_payload) {
+    if (task.ocr_payload->result) {
+      task.ocr_payload->result->Success(flutter::EncodableValue());
+    }
+    delete task.ocr_payload;
+    task.ocr_payload = nullptr;
+  }
+  if (task.capture_payload) {
+    if (task.capture_payload->result) {
+      task.capture_payload->result->Success(flutter::EncodableValue());
+    }
+    delete task.capture_payload;
+    task.capture_payload = nullptr;
+  }
+  if (task.analyze_payload) {
+    if (task.analyze_payload->result) {
+      task.analyze_payload->result->Success(flutter::EncodableValue());
+    }
+    delete task.analyze_payload;
+    task.analyze_payload = nullptr;
+  }
+}
+
+void DesktopTrackerPlugin::EnqueueWorkerTaskLocked(
+    WorkerTask task,
+    std::vector<WorkerTask>* evicted) {
+  // Coalesce pending kCaptureAnalyze requests targeting the same slot_key.
+  if (task.type == WorkerTask::Type::kCaptureAnalyze) {
+    for (auto it = ocr_queue_.begin(); it != ocr_queue_.end();) {
+      if (it->type == WorkerTask::Type::kCaptureAnalyze &&
+          it->slot_key == task.slot_key) {
+        if (evicted) {
+          evicted->push_back(std::move(*it));
+        }
+        it = ocr_queue_.erase(it);
+      } else {
+        ++it;
+      }
+    }
+  }
+
+  // Enforce hard cap: drop oldest non-kClearScanCache task first.
+  while (ocr_queue_.size() >= kMaxOcrQueueSize) {
+    auto victim = ocr_queue_.end();
+    for (auto it = ocr_queue_.begin(); it != ocr_queue_.end(); ++it) {
+      if (it->type != WorkerTask::Type::kClearScanCache) {
+        victim = it;
+        break;
+      }
+    }
+    if (victim == ocr_queue_.end()) {
+      victim = ocr_queue_.begin();
+    }
+    if (evicted) {
+      evicted->push_back(std::move(*victim));
+    }
+    ocr_queue_.erase(victim);
+  }
+
+  ocr_queue_.push_back(std::move(task));
+}
+
 void DesktopTrackerPlugin::CaptureRegionAsync(
     const flutter::EncodableMap& args,
     std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
@@ -2582,6 +2645,7 @@ void DesktopTrackerPlugin::CaptureRegionAsync(
 
   auto* payload = new CaptureAsyncPayload();
   payload->result = std::move(result);
+  std::vector<WorkerTask> evicted;
   {
     std::lock_guard<std::mutex> lock(ocr_queue_mutex_);
     if (ocr_worker_stopping_) {
@@ -2598,9 +2662,12 @@ void DesktopTrackerPlugin::CaptureRegionAsync(
     task.cap_w = width;
     task.cap_h = height;
     task.capture_payload = payload;
-    ocr_queue_.push(std::move(task));
+    EnqueueWorkerTaskLocked(std::move(task), &evicted);
   }
   ocr_queue_cv_.notify_one();
+  for (auto& dropped : evicted) {
+    CompleteDroppedTask(dropped);
+  }
 }
 
 void DesktopTrackerPlugin::CaptureWindowAsync(
@@ -2627,6 +2694,7 @@ void DesktopTrackerPlugin::CaptureWindowAsync(
 
   auto* payload = new CaptureAsyncPayload();
   payload->result = std::move(result);
+  std::vector<WorkerTask> evicted;
   {
     std::lock_guard<std::mutex> lock(ocr_queue_mutex_);
     if (ocr_worker_stopping_) {
@@ -2645,9 +2713,12 @@ void DesktopTrackerPlugin::CaptureWindowAsync(
     task.crop_w = crop_w;
     task.crop_h = crop_h;
     task.capture_payload = payload;
-    ocr_queue_.push(std::move(task));
+    EnqueueWorkerTaskLocked(std::move(task), &evicted);
   }
   ocr_queue_cv_.notify_one();
+  for (auto& dropped : evicted) {
+    CompleteDroppedTask(dropped);
+  }
 }
 
 void DesktopTrackerPlugin::CaptureAndAnalyzeAsync(
@@ -2706,6 +2777,7 @@ void DesktopTrackerPlugin::CaptureAndAnalyzeAsync(
   payload->requested_language_tag = language_tag;
   payload->resolved_language_tag = language_tag;
 
+  std::vector<WorkerTask> evicted;
   {
     std::lock_guard<std::mutex> lock(ocr_queue_mutex_);
     if (ocr_worker_stopping_) {
@@ -2739,20 +2811,27 @@ void DesktopTrackerPlugin::CaptureAndAnalyzeAsync(
     task.multi_band_fallback = multi_band_fallback;
     task.skip_ocr = skip_ocr;
     task.analyze_payload = payload;
-    ocr_queue_.push(std::move(task));
+    EnqueueWorkerTaskLocked(std::move(task), &evicted);
   }
   ocr_queue_cv_.notify_one();
+  for (auto& dropped : evicted) {
+    CompleteDroppedTask(dropped);
+  }
 }
 
 void DesktopTrackerPlugin::ClearScanCacheAsync() {
+  std::vector<WorkerTask> evicted;
   {
     std::lock_guard<std::mutex> lock(ocr_queue_mutex_);
     if (ocr_worker_stopping_) return;
     WorkerTask task;
     task.type = WorkerTask::Type::kClearScanCache;
-    ocr_queue_.push(std::move(task));
+    EnqueueWorkerTaskLocked(std::move(task), &evicted);
   }
   ocr_queue_cv_.notify_one();
+  for (auto& dropped : evicted) {
+    CompleteDroppedTask(dropped);
+  }
 }
 
 void DesktopTrackerPlugin::OcrWorkerLoop() {
@@ -2774,7 +2853,7 @@ void DesktopTrackerPlugin::OcrWorkerLoop() {
         break;
       }
       task = std::move(ocr_queue_.front());
-      ocr_queue_.pop();
+      ocr_queue_.pop_front();
     }
 
     if (task.type == WorkerTask::Type::kClearScanCache) {
@@ -3017,6 +3096,7 @@ void DesktopTrackerPlugin::RecognizeTextAsync(
   payload->resolved_language_tag = language_tag;
   payload->requested_language_tag = language_tag;
 
+  std::vector<WorkerTask> evicted;
   {
     std::lock_guard<std::mutex> lock(ocr_queue_mutex_);
     if (ocr_worker_stopping_) {
@@ -3034,9 +3114,12 @@ void DesktopTrackerPlugin::RecognizeTextAsync(
     item.language_tag = language_tag;
     item.preprocess_profile = preprocess_profile;
     item.ocr_payload = payload;
-    ocr_queue_.push(std::move(item));
+    EnqueueWorkerTaskLocked(std::move(item), &evicted);
   }
   ocr_queue_cv_.notify_one();
+  for (auto& dropped : evicted) {
+    CompleteDroppedTask(dropped);
+  }
 }
 
 void DesktopTrackerPlugin::ParseHudArgs(const flutter::EncodableMap& args) {

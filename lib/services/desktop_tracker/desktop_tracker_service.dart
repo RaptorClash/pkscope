@@ -50,6 +50,9 @@ class DesktopTrackerService {
   Future<void> Function(ScannerEvent event)? _onHudUnmarkCaughtCallback;
   Future<void> Function(ScannerEvent event)? _onBackgroundAutoCatchCallback;
   Future<void> Function()? _backgroundCleanupCallback;
+  Future<void> Function(bool paused)? _backgroundPauseHandler;
+  Future<void> _pauseOpChain = Future<void>.value();
+  bool? _lastAppliedPaused;
   ChangeNotifier? _backgroundDexListenable;
   final List<ScannerEvent> _recentEvents = [];
 
@@ -83,9 +86,16 @@ class DesktopTrackerService {
     _backgroundCleanupCallback = callback;
   }
 
+  /// Registers a pause/resume callback (e.g., pausing a background webcam
+  /// [CameraFramePump]) invoked whenever [togglePause] transitions pause state.
+  void setBackgroundPauseHandler(Future<void> Function(bool paused)? handler) {
+    _backgroundPauseHandler = handler;
+  }
+
   /// Runs and clears any pending background cleanup callback (e.g., before re-opening
   /// a hardware camera inside a newly mounted [DesktopTrackerScreen]).
   Future<void> runAndClearBackgroundCleanup() async {
+    _backgroundPauseHandler = null;
     final cb = _backgroundCleanupCallback;
     _backgroundCleanupCallback = null;
     if (cb != null) {
@@ -408,6 +418,7 @@ class DesktopTrackerService {
     _ownsWindowSource = ownsWindowSource;
     if (!identical(previousSource, windowSource)) {
       _backgroundCleanupCallback = null;
+      _backgroundPauseHandler = null;
     }
 
     if (previousSource != null &&
@@ -434,6 +445,7 @@ class DesktopTrackerService {
 
     _isTracking = true;
     _isPaused = initiallyPaused;
+    _lastAppliedPaused = initiallyPaused;
     _notifySafely(() {
       isTrackingNotifier.value = _isTracking;
       isPausedNotifier.value = _isPaused;
@@ -570,17 +582,12 @@ class DesktopTrackerService {
     _activeOverlayBorders = List.unmodifiable(borders);
   }
 
-  void togglePause() {
+  Future<void> togglePause() {
     _isPaused = !_isPaused;
     final paused = _isPaused;
     _notifySafely(() {
       isPausedNotifier.value = paused;
     });
-    if (paused) {
-      _coordinator?.stop();
-    } else {
-      _coordinator?.start();
-    }
     if (_coordinator != null &&
         identical(ShinyAutoCounterService.instance.coordinator, _coordinator)) {
       ShinyAutoCounterService.instance.setGlobalPause(paused);
@@ -609,10 +616,36 @@ class DesktopTrackerService {
       );
     }
     _syncNativeHudIfVisible();
+    return _enqueuePauseSync();
+  }
+
+  Future<void> _enqueuePauseSync() {
+    final opGen = _sessionGeneration;
+    final next = _pauseOpChain.then((_) async {
+      if (opGen != _sessionGeneration || !_isTracking) return;
+      final targetPaused = _isPaused;
+      if (_lastAppliedPaused == targetPaused) return;
+      _lastAppliedPaused = targetPaused;
+      if (targetPaused) {
+        await _coordinator?.stop();
+        if (opGen != _sessionGeneration || !_isTracking) return;
+        try {
+          await _backgroundPauseHandler?.call(true);
+        } catch (_) {}
+      } else {
+        await _coordinator?.start();
+        if (opGen != _sessionGeneration || !_isTracking) return;
+        try {
+          await _backgroundPauseHandler?.call(false);
+        } catch (_) {}
+      }
+    });
+    _pauseOpChain = next.catchError((_) {});
+    return next;
   }
 
   Future<void> stopTracking() async {
-    final gen = _sessionGeneration;
+    final gen = ++_sessionGeneration;
     final bridge = _nativeBridge;
     final eventSub = _eventSubscription;
     final focusSub = _focusSubscription;
@@ -625,6 +658,8 @@ class DesktopTrackerService {
       bridge.onHudAction = null;
     }
     _backgroundCleanupCallback = null;
+    _backgroundPauseHandler = null;
+    _lastAppliedPaused = null;
     attachBackgroundDexListener(null);
     _nativeBridge = null;
     _isCaughtChecker = null;

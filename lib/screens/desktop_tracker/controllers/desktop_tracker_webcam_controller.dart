@@ -24,6 +24,7 @@ class DesktopTrackerWebcamController extends ChangeNotifier {
   final DesktopOcrDriver? cameraOcrDriverOverride;
   final bool disableHardwareCamera;
   final Future<CapturedFrame?> Function()? sandboxImagePicker;
+  final ValueListenable<bool>? isPausedListenable;
 
   List<CameraDescription> cameras = const [];
   DesktopOcrDriver? cameraOcrDriver;
@@ -35,6 +36,8 @@ class DesktopTrackerWebcamController extends ChangeNotifier {
   bool isCameraPermissionDenied = false;
   String? cameraErrorText;
   bool _convertingCameraFrame = false;
+  int _cameraGeneration = 0;
+  bool _disposed = false;
 
   MobileCameraScanMode cameraScanMode = MobileCameraScanMode.autoFull;
   List<NormalizedScanRect> cameraRegions = const [];
@@ -44,8 +47,27 @@ class DesktopTrackerWebcamController extends ChangeNotifier {
     this.cameraOcrDriverOverride,
     this.disableHardwareCamera = false,
     this.sandboxImagePicker,
+    this.isPausedListenable,
     List<CameraDescription>? initialCameras,
-  }) : cameras = initialCameras ?? const [];
+  }) : cameras = initialCameras ?? const [] {
+    isPausedListenable?.addListener(_onPauseStateChanged);
+  }
+
+  void _safeNotify() {
+    if (!_disposed) {
+      notifyListeners();
+    }
+  }
+
+  void _onPauseStateChanged() {
+    if (_disposed) return;
+    final paused = isPausedListenable?.value ?? false;
+    if (paused) {
+      unawaited(cameraFramePump?.pause());
+    } else {
+      unawaited(cameraFramePump?.resume());
+    }
+  }
 
   ValueListenable<WebOcrEngineStatus>? get webOcrStatusListenable {
     if (!kIsWeb) return null;
@@ -95,13 +117,13 @@ class DesktopTrackerWebcamController extends ChangeNotifier {
   void updateScanMode(MobileCameraScanMode mode) {
     cameraScanMode = mode;
     cameraSource?.setScanMode(mode);
-    notifyListeners();
+    _safeNotify();
   }
 
   void updateRegions(List<NormalizedScanRect> regions) {
     cameraRegions = List.unmodifiable(regions);
     cameraSource?.setRegions(cameraRegions);
-    notifyListeners();
+    _safeNotify();
   }
 
   Future<void> syncHardwareForSelection({
@@ -122,7 +144,7 @@ class DesktopTrackerWebcamController extends ChangeNotifier {
         isInitializingCamera = false;
         isCameraPermissionDenied = false;
         cameraErrorText = null;
-        notifyListeners();
+        _safeNotify();
       }
       return;
     }
@@ -131,7 +153,7 @@ class DesktopTrackerWebcamController extends ChangeNotifier {
         isInitializingCamera = false;
         isCameraPermissionDenied = false;
         cameraErrorText = null;
-        notifyListeners();
+        _safeNotify();
       }
       return;
     }
@@ -146,8 +168,14 @@ class DesktopTrackerWebcamController extends ChangeNotifier {
   }
 
   Future<void> stopHardwareCamera() async {
-    await cameraFramePump?.dispose();
+    ++_cameraGeneration;
+    await _stopHardwareCameraInternal();
+  }
+
+  Future<void> _stopHardwareCameraInternal() async {
+    final pump = cameraFramePump;
     cameraFramePump = null;
+    await pump?.dispose();
     final prev = cameraController;
     cameraController = null;
     if (prev != null) {
@@ -170,12 +198,14 @@ class DesktopTrackerWebcamController extends ChangeNotifier {
     required bool Function() isScanningActive,
     required DesktopWindowInfo? Function() currentWindow,
   }) async {
-    if (!isMounted()) return;
+    if (_disposed || !isMounted()) return;
+    final gen = ++_cameraGeneration;
     isInitializingCamera = true;
     cameraErrorText = null;
     isCameraPermissionDenied = false;
-    notifyListeners();
-    await stopHardwareCamera();
+    _safeNotify();
+    await _stopHardwareCameraInternal();
+    if (_disposed || gen != _cameraGeneration || !isMounted()) return;
 
     final controller = CameraController(
       desc,
@@ -187,11 +217,15 @@ class DesktopTrackerWebcamController extends ChangeNotifier {
     try {
       await controller.initialize();
       final selected = currentWindow();
-      if (!isMounted() ||
+      if (_disposed ||
+          gen != _cameraGeneration ||
+          !isMounted() ||
           selected == null ||
           !selected.isCameraSource ||
           selected.cameraIndex != cameras.indexOf(desc)) {
-        await controller.dispose();
+        try {
+          await controller.dispose();
+        } catch (_) {}
         return;
       }
       cameraController = controller;
@@ -208,7 +242,11 @@ class DesktopTrackerWebcamController extends ChangeNotifier {
             ),
           ),
         ),
-        stopImageStream: () => controller.stopImageStream(),
+        stopImageStream: () async {
+          if (controller.value.isStreamingImages) {
+            await controller.stopImageStream();
+          }
+        },
         captureStillBytes: () async {
           if (!controller.value.isInitialized) return null;
           final xfile = await controller.takePicture();
@@ -216,36 +254,57 @@ class DesktopTrackerWebcamController extends ChangeNotifier {
         },
         decodeStillFrame: (bytes) =>
             ImageFrameDecoder.decodeBytesToBgraFrame(bytes),
-        onDecodedFrame: (frame) => ensureCameraSource(
-          ocrLanguageTag: ocrLanguageTag,
-          scanRegion: scanRegion,
-        ).submitCameraFrame(frame),
+        onDecodedFrame: (frame) async {
+          if (_disposed ||
+              gen != _cameraGeneration ||
+              !isScanningActive() ||
+              (isPausedListenable?.value ?? false)) {
+            return;
+          }
+          await ensureCameraSource(
+            ocrLanguageTag: ocrLanguageTag,
+            scanRegion: scanRegion,
+          ).submitCameraFrame(frame);
+        },
       );
       cameraFramePump = pump;
-      if (isScanningActive()) {
+      if (isScanningActive() && !(isPausedListenable?.value ?? false)) {
         await pump.start();
+      }
+      if (_disposed || gen != _cameraGeneration) {
+        if (identical(cameraFramePump, pump)) {
+          cameraFramePump = null;
+        }
+        if (identical(cameraController, controller)) {
+          cameraController = null;
+        }
+        await pump.dispose();
+        try {
+          await controller.dispose();
+        } catch (_) {}
+        return;
       }
       if (!isMounted()) return;
       isInitializingCamera = false;
-      notifyListeners();
+      _safeNotify();
     } on CameraException catch (e) {
       try {
         await controller.dispose();
       } catch (_) {}
-      if (!isMounted()) return;
+      if (_disposed || gen != _cameraGeneration || !isMounted()) return;
       final formatted = CameraImageConverter.formatCameraError(e);
       isInitializingCamera = false;
       isCameraPermissionDenied = formatted.isPermissionDenied;
       cameraErrorText = formatted.message;
-      notifyListeners();
+      _safeNotify();
     } catch (e) {
       try {
         await controller.dispose();
       } catch (_) {}
-      if (!isMounted()) return;
+      if (_disposed || gen != _cameraGeneration || !isMounted()) return;
       isInitializingCamera = false;
       cameraErrorText = e.toString();
-      notifyListeners();
+      _safeNotify();
     }
   }
 
@@ -256,13 +315,23 @@ class DesktopTrackerWebcamController extends ChangeNotifier {
     required ScanRegionPreset scanRegion,
     required bool Function() isScanningActive,
   }) async {
-    if (_convertingCameraFrame || !isScanningActive()) return;
+    if (_disposed ||
+        _convertingCameraFrame ||
+        !isScanningActive() ||
+        (isPausedListenable?.value ?? false)) {
+      return;
+    }
     _convertingCameraFrame = true;
     try {
-      final upright = CameraImageConverter.convertToUprightBgra(
+      final upright = await CameraImageConverter.convertCameraImageInIsolate(
         image,
         sensorOrientation,
       );
+      if (_disposed ||
+          !isScanningActive() ||
+          (isPausedListenable?.value ?? false)) {
+        return;
+      }
       if (upright != null) {
         await ensureCameraSource(
           ocrLanguageTag: ocrLanguageTag,
@@ -295,7 +364,26 @@ class DesktopTrackerWebcamController extends ChangeNotifier {
 
   Future<void> stopAndDisposeSource() async {
     await stopHardwareCamera();
-    await cameraSource?.dispose();
+    final source = cameraSource;
     cameraSource = null;
+    final driver = cameraOcrDriver;
+    cameraOcrDriver = null;
+    final driverOwnedBySource =
+        source != null && identical(source.ocrDriver, driver);
+    await source?.dispose();
+    if (!driverOwnedBySource && driver is DisposableOcrDriver) {
+      try {
+        await driver.dispose();
+      } catch (_) {}
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    isPausedListenable?.removeListener(_onPauseStateChanged);
+    unawaited(stopAndDisposeSource());
+    super.dispose();
   }
 }
