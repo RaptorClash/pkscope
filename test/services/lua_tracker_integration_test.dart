@@ -306,6 +306,9 @@ void main() {
       expect(content, contains('HTTP/1%.[01] 2%d%d'));
       expect(content, contains('Unauthorized'));
       expect(content, contains('"error"%s*:'));
+      expect(content, contains('SESSION_CACHE_TTL_SECONDS'));
+      expect(content, contains('not sentOk or not bytesSent'));
+      expect(content, contains('%010d_%06d_%s'));
     });
 
     test('docs/LUA_TRACKER_GUIDE.md exists and documents emulators, Gen 1-5, auth & Gen 6+ OCR', () {

@@ -257,6 +257,8 @@ end
 -- =============================================================================
 local sessionCache = {
   loaded = false,
+  loadedAt = 0,
+  loadedFrame = 0,
   host = CONFIG.API_HOST,
   port = CONFIG.API_PORT,
   token = CONFIG.AUTH_TOKEN,
@@ -267,6 +269,8 @@ local sessionCache = {
 local pendingSockets = {}
 local spoolSeq = 0
 local ASYNC_SOCKET_TIMEOUT_FRAMES = 180
+local SESSION_CACHE_TTL_SECONDS = 30
+local SESSION_CACHE_TTL_FRAMES = 1800
 
 local function dirname(path)
   if not path or path == "" then return "" end
@@ -314,10 +318,15 @@ end
 
 local function invalidateSessionCache()
   sessionCache.loaded = false
+  sessionCache.loadedAt = 0
+  sessionCache.loadedFrame = 0
 end
 
 local function getSessionConfig(forceReload)
-  if sessionCache.loaded and not forceReload then
+  local now = (os and os.time and os.time()) or 0
+  local expiredByTime = (now > 0 and sessionCache.loadedAt > 0 and (now - sessionCache.loadedAt) >= SESSION_CACHE_TTL_SECONDS)
+  local expiredByFrames = (now == 0 and (EmuAdapter.frameCount - sessionCache.loadedFrame) >= SESSION_CACHE_TTL_FRAMES)
+  if sessionCache.loaded and not forceReload and not expiredByTime and not expiredByFrames then
     return sessionCache.host, sessionCache.port, sessionCache.token, sessionCache.spoolDir
   end
 
@@ -353,6 +362,8 @@ local function getSessionConfig(forceReload)
   end
 
   sessionCache.loaded = true
+  sessionCache.loadedAt = now
+  sessionCache.loadedFrame = EmuAdapter.frameCount
   sessionCache.host = host
   sessionCache.port = port
   sessionCache.token = token
@@ -423,11 +434,12 @@ local function sendViaSocket(path, body, host, port, token, allowRetry)
   end
 
   local req = buildHttpPostRequest(path, host, port, token, body)
-  local sentOk, sentErr = pcall(function()
+  local sentOk, bytesSent, sendErr = pcall(function()
     return sock:send(req)
   end)
-  if not sentOk then
-    EmuAdapter.log("Socket send failed: " .. tostring(sentErr))
+  if not sentOk or not bytesSent then
+    local errMsg = not sentOk and bytesSent or sendErr
+    EmuAdapter.log("Socket send failed: " .. tostring(errMsg))
     invalidateSessionCache()
     if sock.close then
       pcall(function() sock:close() end)
@@ -537,7 +549,7 @@ local function sendViaSpool(path, payloadTable, token, spoolDir)
   spoolSeq = spoolSeq + 1
   local safeId = tostring(CONFIG.INSTANCE_ID or "emu"):gsub("[^%w_%-]", "_")
   local ts = os and os.time and os.time() or 0
-  local baseName = string.format("%s_%d_%06d", safeId, ts, spoolSeq)
+  local baseName = string.format("%010d_%06d_%s", ts, spoolSeq, safeId)
   local tmpPath = joinPath(spoolDir, baseName .. ".tmp")
   local jsonPath = joinPath(spoolDir, baseName .. ".json")
 

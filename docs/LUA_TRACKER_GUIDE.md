@@ -59,7 +59,7 @@ PKScope includes a language-independent Lua RAM tracker (`tool/pkscope_tracker.l
 Edit the top of `tool/pkscope_tracker.lua`:
 
 - `API_HOST` / `API_PORT`: Default `127.0.0.1:59123`.
-- `SESSION_FILE`: Optional explicit path to `server_session.json` (auto-discovered via `PKSCOPE_DB_DIR` or `./database/.runtime/server_session.json`). Cached in memory and reloaded automatically on `401` or connection errors.
+- `SESSION_FILE`: Optional explicit path to `server_session.json` (auto-discovered via `PKSCOPE_DB_DIR` or `./database/.runtime/server_session.json`). Cached in memory with a 30s TTL (so one-way file-spool clients also pick up rotated tokens after a Desktop restart) and reloaded immediately on `401` or connection errors.
 - `AUTH_TOKEN`: Manual Bearer token fallback when `server_session.json` is not on the same machine.
 - `TRANSPORT`: `"auto"` (default), `"socket"`, `"spool"`, or `"http_bridge"`. `"auto"` prefers `socket.tcp` (mGBA / LuaSocket), falls back to `http_bridge` if `HTTP_BRIDGE_URL` is set, and otherwise uses the built-in authenticated file spool (`lua_spool`) for BizHawk & DeSmuME.
 - `SPOOL_DIR`: Optional override for the file-spool directory (auto-derived as `<dir_of_server_session.json>/lua_spool`).
@@ -88,7 +88,7 @@ CUSTOM_PROFILE = {
 
 ## 5. Troubleshooting
 
-- **`401 Unauthorized` or `No API token found`:** Ensure PKScope Desktop GUI is running and `SESSION_FILE` (or `PKSCOPE_DB_DIR`) points to `database/.runtime/server_session.json`, or set `CONFIG.AUTH_TOKEN`. The tracker caches `server_session.json` in memory and automatically reloads it once if a `401` or connection error occurs after a Desktop restart.
+- **`401 Unauthorized` or `No API token found`:** Ensure PKScope Desktop GUI is running and `SESSION_FILE` (or `PKSCOPE_DB_DIR`) points to `database/.runtime/server_session.json`, or set `CONFIG.AUTH_TOKEN`. The tracker caches `server_session.json` in memory (refreshed automatically every 30s for file-spool clients) and reloads it immediately if a `401` or connection error occurs after a Desktop restart.
 - **`404 No matching hunt`:** You either have no active Shiny Hunt or multiple active hunts; set `CONFIG.HUNT_ID` explicitly.
 - **File-spool errors in BizHawk / DeSmuME (`Spool write failed`):** Ensure PKScope Desktop is running (which creates `database/.runtime/lua_spool/` automatically) or set `CONFIG.SPOOL_DIR` to the exact `.runtime/lua_spool` directory. Only the 4 tracker endpoints (`/api/shiny/inc`, `/api/shiny/phase`, `/api/dex/mark`, `/api/tracker/focus`) are accepted via spool; files must be ≤ 64 KB and carry the active session token.
 - **Socket errors or timeouts in mGBA:** mGBA uses non-blocking sockets (`sock:add("received", ...)`). The tracker reads responses asynchronously and closes stalled sockets after ~180 frames (~3s). Confirm firewall rules allow loopback TCP on port `59123` and `API_HOST` matches Desktop Settings.
