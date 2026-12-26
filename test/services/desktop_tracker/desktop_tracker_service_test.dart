@@ -583,6 +583,124 @@ void main() {
       expect(() => dexNotifier.ping(), returnsNormally);
       expect(fakeBridge.updateCalls.length, before + 1);
     });
+
+    test('Issue #91: updateFloatingHud deduplicates identical payloads and resets cache on hide/show/close', () async {
+      final fakeBridge = _RecordingUpdateBridge();
+      final dexNotifier = _SimpleChangeNotifier();
+      var caughtIds = <int>{};
+
+      final coord = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries(const []),
+        settings: ScannerSettings.defaults(),
+      );
+      addTearDown(coord.dispose);
+
+      service.startTracking(coordinator: coord, dexId: 'dex_dedup');
+      service.configureNativeHudBridge(
+        bridge: fakeBridge,
+        isEventCaughtChecker: (ev) =>
+            ev.pokemonId != null && caughtIds.contains(ev.pokemonId),
+      );
+      service.attachBackgroundDexListener(dexNotifier);
+      await service.setFloatingHudVisible(true);
+
+      final event = ScannerEvent(
+        type: ScannerEventType.encounter,
+        pokemonId: 638,
+        matchedName: 'Kobalium',
+        rawText: 'Kobalium',
+        timestamp: DateTime(2026),
+      );
+
+      // First external focus pushes an update
+      service.applyExternalFocus(events: [event]);
+      expect(fakeBridge.updateCalls, hasLength(1));
+
+      // Repeated identical Lua polls must NOT fire redundant IPC updates
+      service.applyExternalFocus(events: [event]);
+      service.applyExternalFocus(events: [event]);
+      expect(fakeBridge.updateCalls, hasLength(1));
+
+      // Unrelated Dex toggle (different pokemon caught) must NOT fire redundant IPC update
+      caughtIds.add(1);
+      dexNotifier.ping();
+      expect(fakeBridge.updateCalls, hasLength(1));
+
+      // Catching the focused pokemon MUST fire immediately
+      caughtIds.add(638);
+      dexNotifier.ping();
+      expect(fakeBridge.updateCalls, hasLength(2));
+      expect(fakeBridge.updateCalls.last.isCaught, isTrue);
+
+      // Repeating notification with no change does NOT fire again
+      dexNotifier.ping();
+      expect(fakeBridge.updateCalls, hasLength(2));
+
+      // Hide -> show resets cache so next refresh or show always syncs
+      await service.setFloatingHudVisible(false);
+      await service.setFloatingHudVisible(true);
+      expect(fakeBridge.showCalls, hasLength(2));
+
+      // Even with same state after show, redundant update is suppressed
+      service.applyExternalFocus(events: [event]);
+      expect(fakeBridge.updateCalls, hasLength(2));
+
+      // Native close action also resets cache
+      fakeBridge.onHudAction?.call(
+        const NativeHudAction(type: NativeHudActionType.close),
+      );
+      await service.setFloatingHudVisible(true);
+      expect(fakeBridge.showCalls, hasLength(3));
+    });
+
+    test('NativeHudState and NativeHudFocusEntry implement value equality', () {
+      // Non-const instances ensure operator== and hashCode are actually exercised.
+      final name = String.fromCharCodes('Pikachu'.codeUnits);
+      final e1 = NativeHudFocusEntry(
+        pokemonId: 25,
+        pokemonName: name,
+        isShiny: true,
+        isCaught: false,
+        encounterCount: 3,
+      );
+      final e2 = NativeHudFocusEntry(
+        pokemonId: 25,
+        pokemonName: name,
+        isShiny: true,
+        isCaught: false,
+        encounterCount: 3,
+      );
+      final e3 = NativeHudFocusEntry(
+        pokemonId: 25,
+        pokemonName: name,
+        isShiny: true,
+        isCaught: true,
+        encounterCount: 3,
+      );
+      expect(e1, equals(e2));
+      expect(e1.hashCode, equals(e2.hashCode));
+      expect(e1, isNot(equals(e3)));
+
+      final s1 = NativeHudState(
+        pokemonName: name,
+        pokemonId: 25,
+        focusEntries: [e1],
+      );
+      final s2 = NativeHudState(
+        pokemonName: name,
+        pokemonId: 25,
+        focusEntries: [e2],
+      );
+      final s3 = NativeHudState(
+        pokemonName: name,
+        pokemonId: 25,
+        focusEntries: [e3],
+      );
+      expect(s1, equals(s2));
+      expect(s1.hashCode, equals(s2.hashCode));
+      expect(s1, isNot(equals(s3)));
+    });
   });
 }
 
@@ -591,7 +709,13 @@ class _SimpleChangeNotifier extends ChangeNotifier {
 }
 
 class _RecordingUpdateBridge extends _FakeBridge {
+  final List<NativeHudState> showCalls = [];
   final List<NativeHudState> updateCalls = [];
+  @override
+  Future<bool> showFloatingHud(NativeHudState state) async {
+    showCalls.add(state);
+    return super.showFloatingHud(state);
+  }
   @override
   Future<bool> updateFloatingHud(NativeHudState state) async {
     updateCalls.add(state);

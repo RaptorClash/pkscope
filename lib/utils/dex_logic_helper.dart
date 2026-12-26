@@ -27,6 +27,203 @@ class TrackerDexProgress {
   });
 }
 
+class _StatusLookup {
+  final Set<String> exactIds = <String>{};
+  final Set<String> underscorePrefixes = <String>{};
+  final Set<String> instanceBaseIds = <String>{};
+
+  _StatusLookup.fromIds(Iterable<String> ids) {
+    for (final id in ids) {
+      exactIds.add(id);
+      final underscoreIdx = id.indexOf('_');
+      if (underscoreIdx != -1) {
+        underscorePrefixes.add(id.substring(0, underscoreIdx));
+      }
+      final instanceIdx = id.indexOf('__');
+      if (instanceIdx != -1) {
+        instanceBaseIds.add(id.substring(0, instanceIdx));
+      }
+    }
+  }
+
+  bool contains(String id) => exactIds.contains(id);
+
+  bool matchesExactOrUnderscorePrefix(String prefix) =>
+      exactIds.contains(prefix) || underscorePrefixes.contains(prefix);
+
+  bool hasInstanceWithPrefix(String prefix) => instanceBaseIds.contains(prefix);
+}
+
+/// Precomputed O(1) lookup index for a [UserDex]'s caught, shiny, alpha,
+/// ignored, and custom-box primary-instance state.
+///
+/// Build once per frame/rebuild via [DexStatusIndex.fromDex] and pass to
+/// [DexLogicHelper] status checks to avoid repeated O(N × M) list scans.
+class DexStatusIndex {
+  final _StatusLookup _caught;
+  final _StatusLookup _shiny;
+  final _StatusLookup _alpha;
+  final Set<String> _ignoredExact;
+  final Set<String> _ignoredCanonical;
+  final Map<String, String> _firstCustomInstanceByExactBase;
+  final Map<String, String> _firstCustomInstanceByCanonicalRaw;
+  final bool _hasCustomBoxes;
+
+  DexStatusIndex._({
+    required this._caught,
+    required this._shiny,
+    required this._alpha,
+    required this._ignoredExact,
+    required this._ignoredCanonical,
+    required this._firstCustomInstanceByExactBase,
+    required this._firstCustomInstanceByCanonicalRaw,
+    required this._hasCustomBoxes,
+  });
+
+  /// Builds an index in a single O(M) pass over [dex]'s status lists and custom boxes.
+  factory DexStatusIndex.fromDex(UserDex dex) {
+    final ignoredExact = <String>{};
+    final ignoredCanonical = <String>{};
+    for (final id in dex.ignoredIds) {
+      ignoredExact.add(id);
+      ignoredCanonical.add(DexLogicHelper.normalizeCanonicalId(id));
+    }
+
+    final firstByExactBase = <String, String>{};
+    final firstByCanonicalRaw = <String, String>{};
+    final hasCustomBoxes = dex.customBoxes.isNotEmpty;
+    if (hasCustomBoxes) {
+      for (final box in dex.customBoxes) {
+        for (final id in box.pokemonIds) {
+          if (DexLogicHelper.isPlaceholder(id)) continue;
+          final base = DexLogicHelper.getBaseId(id);
+          firstByExactBase.putIfAbsent(base, () => id);
+          final isGender = base.endsWith('_m') || base.endsWith('_f');
+          if (!DexLogicHelper.isSecondaryForm(base) && !isGender) {
+            final raw = base.split('_').first;
+            firstByCanonicalRaw.putIfAbsent(raw, () => id);
+          }
+        }
+      }
+    }
+
+    return DexStatusIndex._(
+      caught: _StatusLookup.fromIds(dex.caughtIds),
+      shiny: _StatusLookup.fromIds(dex.shinyIds),
+      alpha: _StatusLookup.fromIds(dex.alphaIds),
+      ignoredExact: ignoredExact,
+      ignoredCanonical: ignoredCanonical,
+      firstCustomInstanceByExactBase: firstByExactBase,
+      firstCustomInstanceByCanonicalRaw: firstByCanonicalRaw,
+      hasCustomBoxes: hasCustomBoxes,
+    );
+  }
+
+  bool _evaluateStatus(
+    _StatusLookup lookup,
+    String uniqueId, {
+    required bool treatShinyPrefixAsTrue,
+  }) {
+    if (uniqueId.isEmpty || DexLogicHelper.isPlaceholder(uniqueId)) return false;
+    if (treatShinyPrefixAsTrue && uniqueId.startsWith('shiny:')) return true;
+    if (lookup.contains(uniqueId)) return true;
+    final cleanId =
+        uniqueId.startsWith('shiny:') ? uniqueId.substring(6) : uniqueId;
+    if (lookup.contains(cleanId)) return true;
+
+    final isComposite = cleanId.contains('__');
+    final baseId = DexLogicHelper.getBaseId(cleanId);
+    final rawNumber = cleanId.split('_').first;
+    final isGenderVariant = cleanId.endsWith('_m') || cleanId.endsWith('_f');
+
+    if (!isComposite) {
+      if (!DexLogicHelper.isSecondaryForm(cleanId) &&
+          !isGenderVariant &&
+          (lookup.contains(rawNumber) ||
+              lookup.contains('${rawNumber}_normal'))) {
+        return true;
+      }
+      if (!cleanId.contains('_') &&
+          lookup.matchesExactOrUnderscorePrefix(cleanId)) {
+        return true;
+      }
+      if (lookup.hasInstanceWithPrefix(cleanId)) {
+        return true;
+      }
+      if (!DexLogicHelper.isSecondaryForm(cleanId) &&
+          !isGenderVariant &&
+          lookup.hasInstanceWithPrefix(rawNumber)) {
+        return true;
+      }
+      return false;
+    }
+
+    final rawBaseNumber = baseId.split('_').first;
+    final isBaseGenderVariant = baseId.endsWith('_m') || baseId.endsWith('_f');
+    final isBaseSecondary = DexLogicHelper.isSecondaryForm(baseId);
+    final hasBaseStatus = lookup.contains(baseId) ||
+        (!isBaseSecondary &&
+            !isBaseGenderVariant &&
+            (lookup.contains(rawBaseNumber) ||
+                lookup.contains('${rawBaseNumber}_normal'))) ||
+        (!baseId.contains('_') &&
+            lookup.matchesExactOrUnderscorePrefix(baseId));
+
+    if (!hasBaseStatus) {
+      return false;
+    }
+
+    if (lookup.hasInstanceWithPrefix(baseId)) {
+      return false;
+    }
+    if (!isBaseSecondary &&
+        !isBaseGenderVariant &&
+        lookup.hasInstanceWithPrefix(rawBaseNumber)) {
+      return false;
+    }
+
+    if (_hasCustomBoxes) {
+      final firstInstance = (!isBaseSecondary && !isBaseGenderVariant)
+          ? _firstCustomInstanceByCanonicalRaw[rawBaseNumber]
+          : _firstCustomInstanceByExactBase[baseId];
+      if (firstInstance != null) {
+        return firstInstance == cleanId;
+      }
+    }
+
+    return true;
+  }
+
+  bool isCaught(String uniqueId) =>
+      _evaluateStatus(_caught, uniqueId, treatShinyPrefixAsTrue: false);
+
+  bool isShiny(String uniqueId) =>
+      _evaluateStatus(_shiny, uniqueId, treatShinyPrefixAsTrue: true);
+
+  bool isAlpha(String uniqueId) =>
+      _evaluateStatus(_alpha, uniqueId, treatShinyPrefixAsTrue: false);
+
+  bool isIgnored(String uniqueId) {
+    if (uniqueId.isEmpty || _ignoredExact.isEmpty) return false;
+    final baseId = DexLogicHelper.getBaseId(uniqueId);
+    if (_ignoredExact.contains(uniqueId) || _ignoredExact.contains(baseId)) {
+      return true;
+    }
+    final isGenderVariant = baseId.endsWith('_m') || baseId.endsWith('_f');
+    if (!DexLogicHelper.isSecondaryForm(baseId) &&
+        !isGenderVariant &&
+        !baseId.startsWith('move_') &&
+        !baseId.startsWith('ability_') &&
+        !baseId.contains('_special_')) {
+      final canonical = DexLogicHelper.normalizeCanonicalId(baseId);
+      if (_ignoredCanonical.contains(canonical)) {
+        return true;
+      }
+    }
+    return false;
+  }
+}
+
 class BuildEntriesArgs {
   /// The user's Pokédex configuration and status tracking.
   final UserDex liveDex;
@@ -792,7 +989,12 @@ class DexLogicHelper {
   /// Standardizes caught evaluation across the entire app by handling both
   /// canonical base IDs (e.g. '1_normal') and custom box instance IDs
   /// (e.g. '1_normal__1728412345_0').
-  static bool isPokemonCaught(UserDex dex, String uniqueId) {
+  static bool isPokemonCaught(
+    UserDex dex,
+    String uniqueId, {
+    DexStatusIndex? statusIndex,
+  }) {
+    if (statusIndex != null) return statusIndex.isCaught(uniqueId);
     if (uniqueId.isEmpty || isPlaceholder(uniqueId)) return false;
     if (dex.caughtIds.contains(uniqueId)) return true;
     final cleanId = uniqueId.startsWith('shiny:') ? uniqueId.substring(6) : uniqueId;
@@ -880,7 +1082,12 @@ class DexLogicHelper {
   }
 
   /// Centralized helper to check if a Pokémon is marked as shiny in [dex].
-  static bool isPokemonShiny(UserDex dex, String uniqueId) {
+  static bool isPokemonShiny(
+    UserDex dex,
+    String uniqueId, {
+    DexStatusIndex? statusIndex,
+  }) {
+    if (statusIndex != null) return statusIndex.isShiny(uniqueId);
     if (uniqueId.isEmpty || isPlaceholder(uniqueId)) return false;
     if (uniqueId.startsWith('shiny:')) return true;
     if (dex.shinyIds.contains(uniqueId)) return true;
@@ -962,7 +1169,12 @@ class DexLogicHelper {
   }
 
   /// Centralized helper to check if a Pokémon is marked as alpha in [dex].
-  static bool isPokemonAlpha(UserDex dex, String uniqueId) {
+  static bool isPokemonAlpha(
+    UserDex dex,
+    String uniqueId, {
+    DexStatusIndex? statusIndex,
+  }) {
+    if (statusIndex != null) return statusIndex.isAlpha(uniqueId);
     if (uniqueId.isEmpty || isPlaceholder(uniqueId)) return false;
     if (dex.alphaIds.contains(uniqueId)) return true;
     final cleanId = uniqueId.startsWith('shiny:') ? uniqueId.substring(6) : uniqueId;
@@ -1091,8 +1303,14 @@ class DexLogicHelper {
 
   /// Returns whether [uniqueId] is ignored in [dex], matching canonical base
   /// aliases (e.g. `'1_normal'` <-> `'1'`) without ignoring secondary forms.
-  static bool isEntryIgnored(UserDex dex, String uniqueId) =>
-      core.isCanonicalEntryIgnored(dex, uniqueId);
+  static bool isEntryIgnored(
+    UserDex dex,
+    String uniqueId, {
+    DexStatusIndex? statusIndex,
+  }) =>
+      statusIndex != null
+          ? statusIndex.isIgnored(uniqueId)
+          : core.isCanonicalEntryIgnored(dex, uniqueId);
 
   static bool _matchesActiveBoxEntry(
     String slotId,
@@ -1157,13 +1375,15 @@ class DexLogicHelper {
       );
     }
 
+    final statusIndex = DexStatusIndex.fromDex(dex);
+
     if (dex.customBoxes.isNotEmpty) {
       var occupied = dex.customBoxes
           .expand((b) => b.pokemonIds)
           .where((id) =>
               id.isNotEmpty &&
               !isPlaceholder(id) &&
-              !isEntryIgnored(dex, id))
+              !isEntryIgnored(dex, id, statusIndex: statusIndex))
           .toList();
 
       if (allPokemon != null && allPokemon.isNotEmpty) {
@@ -1174,7 +1394,7 @@ class DexLogicHelper {
         ).where((e) =>
             e.uniqueId.isNotEmpty &&
             !e.isPlaceholder &&
-            !isEntryIgnored(dex, e.uniqueId)).toList();
+            !isEntryIgnored(dex, e.uniqueId, statusIndex: statusIndex)).toList();
 
         if (activeEntries.isNotEmpty || dex.region != 'custom_empty') {
           final activeBaseIds = activeEntries.map((e) => e.uniqueId).toSet();
@@ -1185,7 +1405,9 @@ class DexLogicHelper {
       }
 
       final total = occupied.length;
-      final caught = occupied.where((id) => isPokemonCaught(dex, id)).length;
+      final caught = occupied
+          .where((id) => isPokemonCaught(dex, id, statusIndex: statusIndex))
+          .length;
       final percent = total > 0 ? (caught / total).clamp(0.0, 1.0) : 0.0;
       return TrackerDexProgress(
         caughtCount: caught,
@@ -1202,11 +1424,17 @@ class DexLogicHelper {
       );
       final validEntries = entries.where((e) {
         if (e.uniqueId.isEmpty || e.isPlaceholder) return false;
-        if (isEntryIgnored(dex, e.uniqueId)) return false;
+        if (isEntryIgnored(dex, e.uniqueId, statusIndex: statusIndex)) {
+          return false;
+        }
         return true;
       }).toList();
       final total = validEntries.length;
-      final caught = validEntries.where((e) => isPokemonCaught(dex, e.uniqueId)).length;
+      final caught = validEntries
+          .where(
+            (e) => isPokemonCaught(dex, e.uniqueId, statusIndex: statusIndex),
+          )
+          .length;
       final percent = total > 0 ? (caught / total).clamp(0.0, 1.0) : 0.0;
       return TrackerDexProgress(
         caughtCount: caught,

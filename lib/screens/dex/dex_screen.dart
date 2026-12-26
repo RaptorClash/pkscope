@@ -980,6 +980,7 @@ class _DexScreenState extends State<DexScreen> {
     DexProvider provider,
     String currentLanguage, [
     String? effectivePokemonLanguage,
+    DexStatusIndex? statusIndex,
   ]) {
     if (_searchQuery.trim().isEmpty) return true;
 
@@ -1016,11 +1017,29 @@ class _DexScreenState extends State<DexScreen> {
               match = true;
             }
           } else if (term == 'shiny') {
-            if (DexLogicHelper.isPokemonShiny(liveDex, entry.uniqueId)) match = true;
+            if (DexLogicHelper.isPokemonShiny(
+              liveDex,
+              entry.uniqueId,
+              statusIndex: statusIndex,
+            )) {
+              match = true;
+            }
           } else if (term == 'caught') {
-            if (DexLogicHelper.isPokemonCaught(liveDex, entry.uniqueId)) match = true;
+            if (DexLogicHelper.isPokemonCaught(
+              liveDex,
+              entry.uniqueId,
+              statusIndex: statusIndex,
+            )) {
+              match = true;
+            }
           } else if (term == 'uncaught' || term == 'missing') {
-            if (!DexLogicHelper.isPokemonCaught(liveDex, entry.uniqueId)) match = true;
+            if (!DexLogicHelper.isPokemonCaught(
+              liveDex,
+              entry.uniqueId,
+              statusIndex: statusIndex,
+            )) {
+              match = true;
+            }
           } else if (term == 'mega' || term == 'gmax') {
             if (entry.uniqueId.contains(term)) match = true;
           } else {
@@ -1254,8 +1273,16 @@ class _DexScreenState extends State<DexScreen> {
       });
     }
 
+    final statusIndex = DexStatusIndex.fromDex(liveDex);
+
     List<DexDisplayEntry> baseList = _rawEntries
-        .where((e) => !DexLogicHelper.isEntryIgnored(liveDex, e.uniqueId))
+        .where(
+          (e) => !DexLogicHelper.isEntryIgnored(
+            liveDex,
+            e.uniqueId,
+            statusIndex: statusIndex,
+          ),
+        )
         .toList();
         
     if (liveDex.customBoxes.isNotEmpty) {
@@ -1271,12 +1298,22 @@ class _DexScreenState extends State<DexScreen> {
           (id) =>
               id.isNotEmpty &&
               !DexLogicHelper.isPlaceholder(id) &&
-              !DexLogicHelper.isEntryIgnored(liveDex, id),
+              !DexLogicHelper.isEntryIgnored(
+                liveDex,
+                id,
+                statusIndex: statusIndex,
+              ),
         )
         .toList();
 
     int caughtCount = baseList
-        .where((e) => DexLogicHelper.isPokemonCaught(liveDex, e.uniqueId))
+        .where(
+          (e) => DexLogicHelper.isPokemonCaught(
+            liveDex,
+            e.uniqueId,
+            statusIndex: statusIndex,
+          ),
+        )
         .length;
     int totalCount = baseList.length;
 
@@ -1286,10 +1323,22 @@ class _DexScreenState extends State<DexScreen> {
           : occupiedCustomPokemonIds.length;
       caughtCount = baseList.isNotEmpty
           ? baseList
-              .where((e) => DexLogicHelper.isPokemonCaught(liveDex, e.uniqueId))
+              .where(
+                (e) => DexLogicHelper.isPokemonCaught(
+                  liveDex,
+                  e.uniqueId,
+                  statusIndex: statusIndex,
+                ),
+              )
               .length
           : occupiedCustomPokemonIds
-              .where((id) => DexLogicHelper.isPokemonCaught(liveDex, id))
+              .where(
+                (id) => DexLogicHelper.isPokemonCaught(
+                  liveDex,
+                  id,
+                  statusIndex: statusIndex,
+                ),
+              )
               .length;
     } else if (liveDex.customBoxes.isNotEmpty) {
       if (occupiedCustomPokemonIds.length > totalCount) {
@@ -1310,7 +1359,11 @@ class _DexScreenState extends State<DexScreen> {
     } catch (_) {}
 
     final filteredList = baseList.where((entry) {
-      final isCaught = DexLogicHelper.isPokemonCaught(liveDex, entry.uniqueId);
+      final isCaught = DexLogicHelper.isPokemonCaught(
+        liveDex,
+        entry.uniqueId,
+        statusIndex: statusIndex,
+      );
       if (_filter == 'caught' && !isCaught) return false;
       if (_filter == 'uncaught' && isCaught) return false;
 
@@ -1320,6 +1373,7 @@ class _DexScreenState extends State<DexScreen> {
         provider,
         settingsProvider.currentLanguage,
         effectivePokeLang,
+        statusIndex,
       );
     }).toList();
 
@@ -1419,6 +1473,7 @@ class _DexScreenState extends State<DexScreen> {
                       boxes: _boxes,
                       liveDex: liveDex,
                       provider: provider,
+                      statusIndex: statusIndex,
                       pageController: _pageController,
                       separateForms: _separateForms,
                       highlightedIds: highlightedIds,
@@ -1606,6 +1661,7 @@ class _DexScreenState extends State<DexScreen> {
                       displayList: filteredList,
                       liveDex: liveDex,
                       provider: provider,
+                      statusIndex: statusIndex,
                       onInfoScreenReturned: _onInfoScreenReturned,
                     ),
               if (_isCalculatingBoxes)

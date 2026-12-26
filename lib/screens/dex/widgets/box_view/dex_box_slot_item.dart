@@ -28,6 +28,7 @@ class DexBoxSlotItem extends StatelessWidget {
   final List<DexDisplayEntry> boxOrderedEntries;
   final UserDex liveDex;
   final DexProvider provider;
+  final DexStatusIndex? statusIndex;
   final PageController pageController;
   final bool isEditMode;
   final Set<String> selectedForEdit;
@@ -57,6 +58,7 @@ class DexBoxSlotItem extends StatelessWidget {
     required this.boxOrderedEntries,
     required this.liveDex,
     required this.provider,
+    this.statusIndex,
     required this.pageController,
     required this.isEditMode,
     required this.selectedForEdit,
@@ -212,14 +214,17 @@ class DexBoxSlotItem extends StatelessWidget {
       final isCaught = DexLogicHelper.isPokemonCaught(
         liveDex,
         entry.uniqueId,
+        statusIndex: statusIndex,
       );
       final isShiny = DexLogicHelper.isPokemonShiny(
         liveDex,
         entry.uniqueId,
+        statusIndex: statusIndex,
       );
       final isAlpha = DexLogicHelper.isPokemonAlpha(
         liveDex,
         entry.uniqueId,
+        statusIndex: statusIndex,
       );
       final isShinyLocked = ShinyLockService.isShinyLocked(
         entry,

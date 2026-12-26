@@ -169,5 +169,153 @@ void main() {
       expect(await userDexDao.getAllUserDexes(), isEmpty);
       expect(await userDexDao.getAllFolders(), isEmpty);
     });
+
+    test('savePokemonStatus partial sequential updates preserve untouched columns', () async {
+      final dex = UserDex(
+        id: 'dex-atomic',
+        title: 'Atomic Dex',
+        region: 'kanto',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      );
+      await userDexDao.saveUserDex(dex);
+
+      await userDexDao.savePokemonStatus('dex-atomic', '25', isCaught: true);
+      await userDexDao.savePokemonStatus('dex-atomic', '25', isShiny: true);
+      await userDexDao.savePokemonStatus('dex-atomic', '25', isAlpha: true);
+      await userDexDao.savePokemonStatus(
+        'dex-atomic',
+        '25',
+        ribbons: ['r1', 'r2'],
+        teraTypes: ['electric'],
+        languages: ['de'],
+      );
+      await userDexDao.savePokemonStatus('dex-atomic', '25', isCaught: false);
+
+      final loaded = (await userDexDao.getAllUserDexes()).first;
+      expect(loaded.caughtIds.contains('25'), isFalse);
+      expect(loaded.shinyIds.contains('25'), isTrue);
+      expect(loaded.alphaIds.contains('25'), isTrue);
+      expect(loaded.caughtRibbons['25'], equals(['r1', 'r2']));
+      expect(loaded.caughtTeraTypes['25'], equals(['electric']));
+      expect(loaded.caughtLanguages['25'], equals(['de']));
+    });
+
+    test('savePokemonStatus handles concurrent Future.wait partial writes without lost updates', () async {
+      final dex = UserDex(
+        id: 'dex-race',
+        title: 'Race Dex',
+        region: 'kanto',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: true,
+      );
+      await userDexDao.saveUserDex(dex);
+
+      await Future.wait([
+        userDexDao.savePokemonStatus('dex-race', '150_normal', isCaught: true),
+        userDexDao.savePokemonStatus('dex-race', '150_normal', isShiny: true),
+        userDexDao.savePokemonStatus('dex-race', '150_normal', isAlpha: true),
+        userDexDao.savePokemonStatus(
+          'dex-race',
+          '150_normal',
+          ribbons: ['champion'],
+        ),
+      ]);
+
+      final loaded = (await userDexDao.getAllUserDexes()).first;
+      expect(loaded.caughtIds.contains('150_normal'), isTrue);
+      expect(loaded.shinyIds.contains('150_normal'), isTrue);
+      expect(loaded.alphaIds.contains('150_normal'), isTrue);
+      expect(loaded.caughtRibbons['150_normal'], equals(['champion']));
+    });
+
+    test('savePokemonStatus executes single atomic upsert without pre-SELECT', () async {
+      final dex = UserDex(
+        id: 'dex-single-query',
+        title: 'Single Query Dex',
+        region: 'kanto',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      );
+      await userDexDao.saveUserDex(dex);
+
+      final trackingDb = _QueryCountingDatabase(db);
+      final countingDao = UserDexDao(() async => trackingDb);
+
+      trackingDb.queryCount = 0;
+      trackingDb.rawInsertCount = 0;
+      await countingDao.savePokemonStatus('dex-single-query', '6', isCaught: true);
+      expect(trackingDb.queryCount, equals(0));
+      expect(trackingDb.rawInsertCount, equals(1));
+
+      // All-null optional params edge case inserts default row cleanly
+      await countingDao.savePokemonStatus('dex-single-query', '999');
+      final rows = await db.query(
+        'user_pokemon',
+        where: 'dex_id = ? AND unique_id = ?',
+        whereArgs: ['dex-single-query', '999'],
+      );
+      expect(rows, hasLength(1));
+      expect(rows.first['is_caught'], equals(0));
+      expect(rows.first['is_shiny'], equals(0));
+      expect(rows.first['caught_ribbons'], equals(''));
+    });
   });
+}
+
+class _QueryCountingDatabase implements Database {
+  final Database _inner;
+  int queryCount = 0;
+  int rawInsertCount = 0;
+
+  _QueryCountingDatabase(this._inner);
+
+  @override
+  Future<List<Map<String, Object?>>> query(
+    String table, {
+    bool? distinct,
+    List<String>? columns,
+    String? where,
+    List<Object?>? whereArgs,
+    String? groupBy,
+    String? having,
+    String? orderBy,
+    int? limit,
+    int? offset,
+  }) {
+    queryCount++;
+    return _inner.query(
+      table,
+      distinct: distinct,
+      columns: columns,
+      where: where,
+      whereArgs: whereArgs,
+      groupBy: groupBy,
+      having: having,
+      orderBy: orderBy,
+      limit: limit,
+      offset: offset,
+    );
+  }
+
+  @override
+  Future<int> rawInsert(String sql, [List<Object?>? arguments]) {
+    rawInsertCount++;
+    return _inner.rawInsert(sql, arguments);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

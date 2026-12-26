@@ -13,6 +13,7 @@ class DexBoxHeader extends StatelessWidget {
   final int totalBoxes;
   final UserDex liveDex;
   final DexProvider provider;
+  final DexStatusIndex? statusIndex;
   final PageController pageController;
   final bool separateForms;
   final bool isSearchActive;
@@ -28,6 +29,7 @@ class DexBoxHeader extends StatelessWidget {
     required this.totalBoxes,
     required this.liveDex,
     required this.provider,
+    this.statusIndex,
     required this.pageController,
     required this.separateForms,
     required this.isSearchActive,
@@ -207,6 +209,7 @@ class DexBoxHeader extends StatelessWidget {
                         (e) => DexLogicHelper.isPokemonCaught(
                           liveDex,
                           e.uniqueId,
+                          statusIndex: statusIndex,
                         ),
                       );
                   return IconButton(
@@ -223,6 +226,7 @@ class DexBoxHeader extends StatelessWidget {
                         bool isCaught = DexLogicHelper.isPokemonCaught(
                           liveDex,
                           entry.uniqueId,
+                          statusIndex: statusIndex,
                         );
                         if (isCaught != newState) {
                           provider.togglePokemon(

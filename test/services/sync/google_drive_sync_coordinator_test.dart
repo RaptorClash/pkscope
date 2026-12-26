@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -144,6 +145,178 @@ void main() {
       verify(() => mockDb.mergeCloudSyncData(any())).called(1);
       expect(reloadCallLog, contains('reloaded'));
       expect(coordinator.lastSyncTime, isNotNull);
+    });
+
+    test('autoHuntDebouncerDuration defaults to 45 seconds', () {
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+      );
+
+      expect(coordinator.debouncerDuration, equals(const Duration(seconds: 3)));
+      expect(
+        coordinator.autoHuntDebouncerDuration,
+        equals(const Duration(seconds: 45)),
+      );
+    });
+
+    test('Deadline priority: long delay does not push back earlier short deadline', () async {
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        debouncerDuration: const Duration(milliseconds: 60),
+        autoHuntDebouncerDuration: const Duration(milliseconds: 260),
+      );
+
+      coordinator.triggerAutoUpload(); // 60ms deadline
+      coordinator.triggerAutoUpload(
+        delay: coordinator.autoHuntDebouncerDuration,
+      ); // must NOT extend to 260ms
+
+      await Future.delayed(const Duration(milliseconds: 110));
+      verify(() => mockSyncService.uploadBackup(any())).called(1);
+      expect(coordinator.hasPendingChanges, isFalse);
+    });
+
+    test('Deadline priority: short delay shortens an active long auto-hunt timer', () async {
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        debouncerDuration: const Duration(milliseconds: 60),
+        autoHuntDebouncerDuration: const Duration(milliseconds: 300),
+      );
+
+      coordinator.triggerAutoUpload(
+        delay: coordinator.autoHuntDebouncerDuration,
+      ); // 300ms deadline
+      await Future.delayed(const Duration(milliseconds: 20));
+      verifyNever(() => mockSyncService.uploadBackup(any()));
+
+      coordinator.triggerAutoUpload(); // shortens to 60ms
+      await Future.delayed(const Duration(milliseconds: 110));
+      verify(() => mockSyncService.uploadBackup(any())).called(1);
+      expect(coordinator.hasPendingChanges, isFalse);
+    });
+
+    test('triggerAutoUpload with Duration.zero flushes immediately', () async {
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        debouncerDuration: const Duration(seconds: 10),
+        autoHuntDebouncerDuration: const Duration(seconds: 45),
+      );
+
+      coordinator.triggerAutoUpload(delay: const Duration(seconds: 45));
+      coordinator.triggerAutoUpload(delay: Duration.zero);
+
+      await Future.delayed(const Duration(milliseconds: 30));
+      verify(() => mockSyncService.uploadBackup(any())).called(1);
+      expect(coordinator.hasPendingChanges, isFalse);
+    });
+
+    test('Re-queue: changes arriving while _isSyncing reschedule with shortest delay', () async {
+      final firstUploadCompleter = Completer<bool>();
+      var uploadCallCount = 0;
+      when(() => mockSyncService.uploadBackup(any())).thenAnswer((_) {
+        uploadCallCount++;
+        if (uploadCallCount == 1) return firstUploadCompleter.future;
+        return Future.value(true);
+      });
+
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        debouncerDuration: const Duration(milliseconds: 50),
+        autoHuntDebouncerDuration: const Duration(milliseconds: 300),
+      );
+
+      final firstUploadFuture = coordinator.executeSilentUpload();
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(coordinator.isSyncing, isTrue);
+
+      // Long request followed by short request while upload is in flight
+      coordinator.triggerAutoUpload(
+        delay: coordinator.autoHuntDebouncerDuration,
+      );
+      coordinator.triggerAutoUpload(); // 50ms wins
+
+      firstUploadCompleter.complete(true);
+      await firstUploadFuture;
+
+      expect(uploadCallCount, equals(1));
+      expect(coordinator.hasPendingChanges, isTrue);
+
+      // Should fire after ~50ms, not wait 300ms
+      await Future.delayed(const Duration(milliseconds: 100));
+      expect(uploadCallCount, equals(2));
+      expect(coordinator.hasPendingChanges, isFalse);
+    });
+
+    test('Lifecycle Flush: inactive and hidden also flush when hasPendingChanges is true', () async {
+      for (final state in [
+        AppLifecycleState.paused,
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+      ]) {
+        clearInteractions(mockSyncService);
+        coordinator = GoogleDriveSyncCoordinator(
+          db: mockDb,
+          onReloadRequired: () async {},
+          syncService: mockSyncService,
+          startDownloadTimer: false,
+          debouncerDuration: const Duration(seconds: 10),
+        );
+
+        coordinator.triggerAutoUpload();
+        expect(coordinator.hasPendingChanges, isTrue);
+
+        coordinator.handleAppLifecycleState(state);
+        await Future.delayed(const Duration(milliseconds: 30));
+
+        verify(() => mockSyncService.uploadBackup(any())).called(1);
+        expect(coordinator.hasPendingChanges, isFalse);
+        coordinator.dispose();
+      }
+    });
+
+    test('Lifecycle Flush while _isSyncing queues immediate follow-up upload', () async {
+      final firstUploadCompleter = Completer<bool>();
+      var uploadCallCount = 0;
+      when(() => mockSyncService.uploadBackup(any())).thenAnswer((_) {
+        uploadCallCount++;
+        if (uploadCallCount == 1) return firstUploadCompleter.future;
+        return Future.value(true);
+      });
+
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        debouncerDuration: const Duration(seconds: 10),
+      );
+
+      final firstUploadFuture = coordinator.executeSilentUpload();
+      await Future.delayed(const Duration(milliseconds: 10));
+      coordinator.triggerAutoUpload(delay: const Duration(seconds: 45));
+      coordinator.handleAppLifecycleState(AppLifecycleState.hidden);
+
+      firstUploadCompleter.complete(true);
+      await firstUploadFuture;
+      await Future.delayed(const Duration(milliseconds: 30));
+
+      expect(uploadCallCount, equals(2));
+      expect(coordinator.hasPendingChanges, isFalse);
     });
   });
 }

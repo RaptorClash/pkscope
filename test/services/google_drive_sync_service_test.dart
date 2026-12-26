@@ -786,7 +786,7 @@ void main() {
             for (final q in queries) {
               expect(q, "name='${scenario.expectedFile}'");
             }
-            expect(queries.length, greaterThanOrEqualTo(4));
+            expect(queries.length, equals(3));
             expect(createBodies, hasLength(1));
             expect(
               createBodies.single,
@@ -795,6 +795,154 @@ void main() {
           },
         );
       }
+    });
+
+    group('Isolate offload helpers & single files.list upload', () {
+      test('decodeBackupBytesForIsolate decodes UTF-8 multilingual JSON cleanly', () {
+        final raw = {
+          'format_version': 2,
+          'user_dexes': [
+            {
+              'id': 'dex_utf8',
+              'title': 'Kanto äöüß 日本語 한국어',
+              'updated_at': 100,
+            }
+          ],
+        };
+        final bytes = utf8.encode(jsonEncode(raw));
+        final decoded = decodeBackupBytesForIsolate(bytes);
+
+        expect(decoded['format_version'], equals(2));
+        final dexes = decoded['user_dexes'] as List;
+        expect((dexes.first as Map)['title'], equals('Kanto äöüß 日本語 한국어'));
+      });
+
+      test('mergeAndEncodeBackupForIsolate preserves unknown remote fields and tables', () {
+        final localData = <String, dynamic>{
+          'format_version': 2,
+          'user_dexes': [
+            {
+              'id': 'd1',
+              'title': 'Lokal geändert äöü',
+              'updated_at': 200,
+            }
+          ],
+        };
+        final remoteData = <String, dynamic>{
+          'format_version': 3,
+          'future_table': [
+            {'id': 'f1', 'value': 'ピカチュウ'}
+          ],
+          'user_dexes': [
+            {
+              'id': 'd1',
+              'title': 'Alt',
+              'future_col': 'keep_me',
+              'updated_at': 100,
+            }
+          ],
+        };
+
+        final encodedBytes = mergeAndEncodeBackupForIsolate(
+          BackupMergePayload(localData: localData, remoteData: remoteData),
+        );
+        final roundtrip =
+            jsonDecode(utf8.decode(encodedBytes)) as Map<String, dynamic>;
+
+        expect(roundtrip['format_version'], equals(3));
+        expect(roundtrip['future_table'], isA<List>());
+        expect((roundtrip['user_dexes'] as List).first['title'],
+            equals('Lokal geändert äöü'));
+        expect((roundtrip['user_dexes'] as List).first['future_col'],
+            equals('keep_me'));
+
+        // Null remote backup should encode local data verbatim
+        final localOnlyBytes = mergeAndEncodeBackupForIsolate(
+          BackupMergePayload(localData: localData, remoteData: null),
+        );
+        final localOnly =
+            jsonDecode(utf8.decode(localOnlyBytes)) as Map<String, dynamic>;
+        expect((localOnly['user_dexes'] as List).first['title'],
+            equals('Lokal geändert äöü'));
+      });
+
+      test('uploadBackup reuses fileId from fetch and performs only 1 files.list request', () async {
+        AppEnvironment.debugOverrideIsDebugMode = false;
+        AppEnvironment.debugUseFlavorOverride = true;
+        AppEnvironment.debugOverrideAppFlavor = 'prod';
+
+        int listCalls = 0;
+        int updateCalls = 0;
+        int getCalls = 0;
+
+        final remoteJson = jsonEncode({
+          'format_version': 2,
+          'user_dexes': [
+            {
+              'id': 'd1',
+              'title': 'Remote Dex',
+              'future_field': 'preserved',
+              'updated_at': 10,
+            }
+          ],
+        });
+
+        syncService.setAuthClientForTesting(
+          buildMockAuthClient((request) async {
+            if (request.method == 'GET' &&
+                request.url.path.endsWith('/files')) {
+              listCalls++;
+              return http.Response(
+                jsonEncode({
+                  'files': [
+                    {'id': 'existing_file_42', 'name': 'pokevault_sync.json'}
+                  ]
+                }),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            if (request.method == 'GET' &&
+                request.url.path.endsWith('/files/existing_file_42')) {
+              getCalls++;
+              return http.Response.bytes(
+                utf8.encode(remoteJson),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            if ((request.method == 'PATCH' || request.method == 'PUT') &&
+                request.url.path.contains('/files/existing_file_42')) {
+              updateCalls++;
+              return http.Response(
+                jsonEncode({'id': 'existing_file_42'}),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            return http.Response(
+              'unexpected ${request.method} ${request.url}',
+              500,
+            );
+          }),
+        );
+
+        final ok = await syncService.uploadBackup({
+          'format_version': 2,
+          'user_dexes': [
+            {
+              'id': 'd1',
+              'title': 'Updated Local Dex',
+              'updated_at': 20,
+            }
+          ],
+        });
+
+        expect(ok, isTrue);
+        expect(listCalls, equals(1));
+        expect(getCalls, equals(1));
+        expect(updateCalls, equals(1));
+      });
     });
   });
 }

@@ -16,6 +16,7 @@ class DexListView extends StatelessWidget {
   final List<DexDisplayEntry> displayList;
   final UserDex liveDex;
   final DexProvider provider;
+  final DexStatusIndex? statusIndex;
   final GlobalKey? firstItemKey;
   final String? tutorialTargetId;
   final VoidCallback? onInfoScreenReturned;
@@ -25,6 +26,7 @@ class DexListView extends StatelessWidget {
     required this.displayList,
     required this.liveDex,
     required this.provider,
+    this.statusIndex,
     this.firstItemKey,
     this.tutorialTargetId,
     this.onInfoScreenReturned,
@@ -76,8 +78,16 @@ class DexListView extends StatelessWidget {
       itemBuilder: (context, index) {
         try {
           final entry = displayList[index];
-          final isCaught = DexLogicHelper.isPokemonCaught(liveDex, entry.uniqueId);
-          final isShiny = DexLogicHelper.isPokemonShiny(liveDex, entry.uniqueId);
+          final isCaught = DexLogicHelper.isPokemonCaught(
+            liveDex,
+            entry.uniqueId,
+            statusIndex: statusIndex,
+          );
+          final isShiny = DexLogicHelper.isPokemonShiny(
+            liveDex,
+            entry.uniqueId,
+            statusIndex: statusIndex,
+          );
           final isShinyLocked = ShinyLockService.isShinyLocked(entry, dexRegion: liveDex.region);
           void openInfoScreen() {
             Navigator.push(
