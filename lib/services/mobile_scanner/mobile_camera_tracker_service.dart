@@ -96,7 +96,7 @@ class MobileCameraTrackerService {
 
   Widget _buildHardwarePipPreview(BuildContext context) {
     final hw = activeHardwareController;
-    if (hw == null) {
+    if (hw == null || hw.isDisposed) {
       return const ColoredBox(color: Color(0xFF151822));
     }
     return ListenableBuilder(
@@ -129,11 +129,12 @@ class MobileCameraTrackerService {
     final isReattaching = isTrackingNotifier.value &&
         identical(prevCoord, coordinator) &&
         identical(prevSource, cameraSource);
+    final nextHw = hardwareController ?? (isReattaching ? prevHw : null);
 
     if (prevCoord != null && !identical(prevCoord, coordinator)) {
       ShinyAutoCounterService.instance.onSourceStopped(prevCoord);
     }
-    if (prevHw != null && !identical(prevHw, hardwareController)) {
+    if (prevHw != null && !identical(prevHw, nextHw)) {
       unawaited(
         prevHw.disposeHardwareCamera().whenComplete(prevHw.dispose),
       );
@@ -146,9 +147,9 @@ class MobileCameraTrackerService {
 
     _coordinator = coordinator;
     _cameraSource = cameraSource;
-    activeHardwareController =
-        hardwareController ?? (isReattaching ? prevHw : null);
-    _ownsCameraSourceOnStop = ownsCameraSource;
+    activeHardwareController = nextHw;
+    _ownsCameraSourceOnStop =
+        isReattaching ? (prevOwned || ownsCameraSource) : ownsCameraSource;
     _activeDexId = dexId;
     if (pipCameraPreviewBuilder != null || !isReattaching) {
       _pipCameraPreviewBuilder = pipCameraPreviewBuilder;
@@ -293,7 +294,7 @@ class MobileCameraTrackerService {
       await _coordinator?.stop();
       final hw = activeHardwareController;
       if (hw != null) {
-        hw.handleAppLifecycleChange(state);
+        await hw.handleAppLifecycleChange(state);
       } else {
         await activeFramePump?.pause();
       }
@@ -306,7 +307,7 @@ class MobileCameraTrackerService {
       if (opGen != _sessionGeneration || !isTrackingNotifier.value) return;
       final hw = activeHardwareController;
       if (hw != null) {
-        hw.handleAppLifecycleChange(AppLifecycleState.resumed);
+        await hw.handleAppLifecycleChange(AppLifecycleState.resumed);
       }
       if (!isPausedNotifier.value && isTrackingNotifier.value) {
         _lastAppliedPaused = false;

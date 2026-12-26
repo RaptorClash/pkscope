@@ -49,36 +49,58 @@ class _AsyncDelayCoordinator extends ScannerCoordinator {
   }
 }
 
+class _TrackingMobileCameraSource extends MobileCameraSource {
+  int disposeCalls = 0;
+
+  _TrackingMobileCameraSource({required super.ocrDriver});
+
+  @override
+  Future<void> dispose() async {
+    disposeCalls++;
+    await super.dispose();
+  }
+}
+
 class _SpyHardwareController extends MobileCameraHardwareController {
+  final int disposeDelayMs;
   int disposeHardwareCalls = 0;
   int initCalls = 0;
   final List<AppLifecycleState> lifecycleStates = [];
+  final List<String> ops = [];
 
   _SpyHardwareController({
     required super.trackerService,
     required super.cameraSource,
+    this.disposeDelayMs = 0,
   }) : super(disableHardwareCamera: true);
 
   @override
   Future<void> initHardwareCamera() async {
+    ops.add('init_begin');
     initCalls++;
+    ops.add('init_end');
   }
 
   @override
   Future<void> disposeHardwareCamera() async {
+    ops.add('dispose_begin');
     disposeHardwareCalls++;
+    if (disposeDelayMs > 0) {
+      await Future<void>.delayed(Duration(milliseconds: disposeDelayMs));
+    }
     await super.disposeHardwareCamera();
+    ops.add('dispose_end');
   }
 
   @override
-  void handleAppLifecycleChange(AppLifecycleState state) {
+  Future<void> handleAppLifecycleChange(AppLifecycleState state) async {
     lifecycleStates.add(state);
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
-      unawaited(disposeHardwareCamera());
+      await disposeHardwareCamera();
     } else if (state == AppLifecycleState.resumed) {
-      unawaited(initHardwareCamera());
+      await initHardwareCamera();
     }
   }
 }
@@ -552,6 +574,97 @@ void main() {
       // Subsequent stopSession must not dispose again
       await service.stopSession();
       expect(hw.disposeHardwareCalls, 1);
+    });
+
+    test('reattach without hardwareController preserves activeHardwareController and cameraSource ownership', () async {
+      final trackedSource = _TrackingMobileCameraSource(
+        ocrDriver: MobileOcrDriver(customRecognizer: (_, _) async => const []),
+      );
+      final hw = _SpyHardwareController(
+        trackerService: service,
+        cameraSource: trackedSource,
+      );
+
+      service.startSession(
+        coordinator: coordinator,
+        cameraSource: trackedSource,
+        dexId: 'dex_kanto',
+        hardwareController: hw,
+        ownsCameraSource: true,
+      );
+
+      // Reattach omitting hardwareController and with ownsCameraSource: false (PiP reopen)
+      service.startSession(
+        coordinator: coordinator,
+        cameraSource: trackedSource,
+        dexId: 'dex_kanto',
+        ownsCameraSource: false,
+      );
+
+      // Allow any accidental unawaited disposal microtasks to run
+      await Future<void>.delayed(Duration.zero);
+
+      expect(service.activeHardwareController, same(hw));
+      expect(hw.isDisposed, isFalse);
+      expect(hw.disposeHardwareCalls, 0);
+
+      await service.stopSession();
+      expect(hw.isDisposed, isTrue);
+      expect(hw.disposeHardwareCalls, 1);
+      expect(trackedSource.disposeCalls, 1);
+    });
+
+    test('rapid inactive -> resumed lifecycle serializes hardware dispose before init', () async {
+      final delayedCoord = _AsyncDelayCoordinator(startDelayMs: 5, stopDelayMs: 5);
+      addTearDown(delayedCoord.dispose);
+      final hw = _SpyHardwareController(
+        trackerService: service,
+        cameraSource: source,
+        disposeDelayMs: 25,
+      );
+      final binding = TestWidgetsFlutterBinding.ensureInitialized();
+
+      delayedCoord.running = true;
+      service.startSession(
+        coordinator: delayedCoord,
+        cameraSource: source,
+        dexId: 'dex_kanto',
+        hardwareController: hw,
+      );
+
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      expect(hw.ops, ['dispose_begin', 'dispose_end', 'init_begin', 'init_end']);
+    });
+
+    testWidgets('pipCameraPreviewBuilder renders ColoredBox safely if activeHardwareController is already disposed', (tester) async {
+      final hw = _SpyHardwareController(
+        trackerService: service,
+        cameraSource: source,
+      );
+
+      service.startSession(
+        coordinator: coordinator,
+        cameraSource: source,
+        dexId: 'dex_kanto',
+        hardwareController: hw,
+      );
+
+      final builder = service.pipCameraPreviewBuilder;
+      expect(builder, isNotNull);
+
+      hw.dispose();
+
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Builder(builder: builder!),
+        ),
+      );
+      expect(find.byType(ColoredBox), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

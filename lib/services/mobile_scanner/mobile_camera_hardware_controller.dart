@@ -270,17 +270,24 @@ class MobileCameraHardwareController extends ChangeNotifier {
   }
 
   Future<void> disposeHardwareCamera() async {
-    await framePump?.dispose();
+    final pumpToDispose = framePump;
     framePump = null;
-    trackerService.activeFramePump = null;
+    if (pumpToDispose != null &&
+        identical(trackerService.activeFramePump, pumpToDispose)) {
+      trackerService.activeFramePump = null;
+    }
+    await pumpToDispose?.dispose();
     await CameraImageConverter.disposeWorker();
 
     final ctrl = controller ??
-        (trackerService.activeCameraController is CameraController
+        (identical(trackerService.activeHardwareController, this) &&
+                trackerService.activeCameraController is CameraController
             ? trackerService.activeCameraController as CameraController
             : null);
     controller = null;
-    trackerService.activeCameraController = null;
+    if (ctrl != null && identical(trackerService.activeCameraController, ctrl)) {
+      trackerService.activeCameraController = null;
+    }
     if (ctrl != null) {
       try {
         if (ctrl.value.isStreamingImages) {
@@ -342,15 +349,15 @@ class MobileCameraHardwareController extends ChangeNotifier {
     } catch (_) {}
   }
 
-  void handleAppLifecycleChange(AppLifecycleState state) {
+  Future<void> handleAppLifecycleChange(AppLifecycleState state) async {
     if (_disposed || disableHardwareCamera || simulatePermissionDenied) return;
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
-      unawaited(disposeHardwareCamera());
+      await disposeHardwareCamera();
     } else if (state == AppLifecycleState.resumed) {
       if (controller == null && !isInitializing) {
-        unawaited(initHardwareCamera());
+        await initHardwareCamera();
       }
     }
   }
