@@ -9,6 +9,7 @@ import '../../../i18n/strings.g.dart';
 import '../../../utils/notification_helper.dart';
 import '../../../widgets/universal_poke_image.dart';
 import '../../../utils/dex_logic_helper.dart';
+import '../../../utils/sprite_url_helper.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../constants/app_vectors.dart';
 import '../../../services/shiny_lock_service.dart';
@@ -53,21 +54,10 @@ class PokemonHeaderWidget extends StatelessWidget {
   });
 
   String _getImageUrl(DexDisplayEntry entry, bool wantShiny) {
-    String url = entry.imageUrl;
-    bool isCurrentlyShiny = url.contains('/shiny/');
-
-    if (wantShiny && !isCurrentlyShiny) {
-      if (url.contains('official-artwork/')) {
-        return url.replaceFirst('official-artwork/', 'official-artwork/shiny/');
-      } else if (url.contains('home/female/')) {
-        return url.replaceFirst('home/female/', 'home/shiny/female/');
-      } else if (url.contains('home/')) {
-        return url.replaceFirst('home/', 'home/shiny/');
-      }
-    } else if (!wantShiny && isCurrentlyShiny) {
-      return url.replaceFirst('/shiny/', '/');
-    }
-    return url;
+    return SpriteUrlHelper.applyShinyVariant(
+      entry.imageUrl,
+      isShiny: wantShiny,
+    );
   }
 
   @override

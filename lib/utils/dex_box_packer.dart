@@ -4,9 +4,36 @@ import '../models/user_dex.dart';
 import '../i18n/strings.g.dart';
 import 'isolate_translator.dart';
 import 'dex_logic_helper.dart';
+import 'sprite_url_helper.dart';
 
 /// Handles organizing Pokémon display entries into standard or custom box collections.
 class DexBoxPacker {
+  static DexDisplayEntry _resolveEntryForBox(
+    DexDisplayEntry originalEntry,
+    String uniqueId,
+    UserDex liveDex,
+  ) {
+    final showShiny =
+        liveDex.isShinyDex || DexLogicHelper.isPokemonShiny(liveDex, uniqueId);
+    final preserveGuaranteedEventShiny =
+        originalEntry.isEventEntry && originalEntry.imageUrl.contains('/shiny/');
+    final imgUrl = SpriteUrlHelper.applyShinyVariant(
+      originalEntry.imageUrl,
+      isShiny: showShiny || preserveGuaranteedEventShiny,
+    );
+    if (imgUrl == originalEntry.imageUrl && uniqueId == originalEntry.uniqueId) {
+      return originalEntry;
+    }
+    return DexDisplayEntry(
+      pokemon: originalEntry.pokemon,
+      uniqueId: uniqueId,
+      displaySuffix: originalEntry.displaySuffix,
+      imageUrl: imgUrl,
+      form: originalEntry.form,
+      eventRegionKey: originalEntry.eventRegionKey,
+      eventId: originalEntry.eventId,
+    );
+  }
   /// Generates the list of [BoxData] instances for the given [entries] and [liveDex] configuration.
   static List<BoxData> generateBoxes(
     List<DexDisplayEntry> entries,
@@ -54,30 +81,7 @@ class DexBoxPacker {
               }
 
               if (originalEntry != null) {
-                final isShiny = DexLogicHelper.isPokemonShiny(liveDex, id);
-                String imgUrl = originalEntry.imageUrl;
-                if (isShiny && !imgUrl.contains('/shiny/')) {
-                  if (imgUrl.contains('official-artwork/')) {
-                    imgUrl = imgUrl.replaceFirst('official-artwork/', 'official-artwork/shiny/');
-                  } else if (imgUrl.contains('home/female/')) {
-                    imgUrl = imgUrl.replaceFirst('home/female/', 'home/shiny/female/');
-                  } else if (imgUrl.contains('home/')) {
-                    imgUrl = imgUrl.replaceFirst('home/', 'home/shiny/');
-                  }
-                } else if (!isShiny && imgUrl.contains('/shiny/')) {
-                  if (imgUrl.contains('/shiny/female/')) {
-                    imgUrl = imgUrl.replaceFirst('/shiny/female/', '/female/');
-                  } else {
-                    imgUrl = imgUrl.replaceFirst('/shiny/', '/');
-                  }
-                }
-                boxEntries.add(DexDisplayEntry(
-                  pokemon: originalEntry.pokemon,
-                  uniqueId: id,
-                  displaySuffix: originalEntry.displaySuffix,
-                  imageUrl: imgUrl,
-                  form: originalEntry.form,
-                ));
+                boxEntries.add(_resolveEntryForBox(originalEntry, id, liveDex));
               } else {
                 boxEntries.add(DexDisplayEntry.emptyEntry);
               }
@@ -117,6 +121,10 @@ class DexBoxPacker {
       return customBoxesList;
     }
 
+    final resolvedEntries = entries
+        .map((e) => _resolveEntryForBox(e, e.uniqueId, liveDex))
+        .toList();
+
     List<BoxData> boxes = [];
     bool isOriginalKantoJohto =
         liveDex.region == 'kanto_regional' ||
@@ -127,7 +135,7 @@ class DexBoxPacker {
     if (!separateForms) {
       List<DexDisplayEntry> baseEntries = [];
       List<DexDisplayEntry> formEntries = [];
-      for (var entry in entries) {
+      for (var entry in resolvedEntries) {
         if (DexLogicHelper.getEntryCategoryId(entry, liveDex.region) == 'base') {
           baseEntries.add(entry);
         } else {
@@ -179,7 +187,7 @@ class DexBoxPacker {
       ];
       Map<String, Map<String, List<DexDisplayEntry>>> structured = {};
 
-      for (var entry in entries) {
+      for (var entry in resolvedEntries) {
         PokemonForm? form = entry.resolvedForm;
         String regionId = entry.eventRegionKey ??
             DexLogicHelper.getPokemonRegionId(entry.pokemon, form, liveDex);

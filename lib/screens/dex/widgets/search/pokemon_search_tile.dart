@@ -5,6 +5,7 @@ import '../../../../providers/settings_provider.dart';
 import '../../../../i18n/strings.g.dart';
 import '../../../../models/dex_view_models.dart';
 import '../../../../models/pokemon.dart';
+import '../../../../utils/sprite_url_helper.dart';
 
 const Map<String, Color> _searchTileTypeColors = {
   'normal': Color(0xFFA8A77A),
@@ -49,24 +50,10 @@ class PokemonSearchTile extends StatelessWidget {
   });
 
   static String getDisplayImageUrl(DexDisplayEntry entry, bool wantShiny) {
-    String url = entry.imageUrl;
-    bool isCurrentlyShiny = url.contains('/shiny/');
-    if (wantShiny && !isCurrentlyShiny) {
-      if (url.contains('official-artwork/')) {
-        return url.replaceFirst('official-artwork/', 'official-artwork/shiny/');
-      } else if (url.contains('home/female/')) {
-        return url.replaceFirst('home/female/', 'home/shiny/female/');
-      } else if (url.contains('home/')) {
-        return url.replaceFirst('home/', 'home/shiny/');
-      }
-    } else if (!wantShiny && isCurrentlyShiny) {
-      if (url.contains('/shiny/female/')) {
-        return url.replaceFirst('/shiny/female/', '/female/');
-      } else if (url.contains('/shiny/')) {
-        return url.replaceFirst('/shiny/', '/');
-      }
-    }
-    return url;
+    return SpriteUrlHelper.applyShinyVariant(
+      entry.imageUrl,
+      isShiny: wantShiny,
+    );
   }
 
   @override

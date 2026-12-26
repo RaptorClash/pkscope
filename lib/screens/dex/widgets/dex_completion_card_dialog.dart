@@ -12,6 +12,7 @@ import '../../../services/database_service.dart';
 import '../../../services/dex_card_export_service.dart';
 import '../../../utils/dex_logic_helper.dart';
 import '../../../utils/dex_progress_helper.dart';
+import '../../../utils/sprite_url_helper.dart';
 import '../../../widgets/dex_card/dex_completion_card.dart';
 import '../../../i18n/strings.g.dart';
 import '../pokemon_search_selection.dart';
@@ -605,22 +606,10 @@ class _DexCompletionCardDialogState extends State<DexCompletionCardDialog> {
           ? '$baseName ${foundEntry.displaySuffix.trim()}'
           : baseName;
 
-      String finalUrl = foundEntry.imageUrl;
-      if (isShiny && !finalUrl.contains('/shiny/')) {
-        if (finalUrl.contains('official-artwork/')) {
-          finalUrl = finalUrl.replaceFirst('official-artwork/', 'official-artwork/shiny/');
-        } else if (finalUrl.contains('home/female/')) {
-          finalUrl = finalUrl.replaceFirst('home/female/', 'home/shiny/female/');
-        } else if (finalUrl.contains('home/')) {
-          finalUrl = finalUrl.replaceFirst('home/', 'home/shiny/');
-        }
-      } else if (!isShiny && finalUrl.contains('/shiny/')) {
-        if (finalUrl.contains('/shiny/female/')) {
-          finalUrl = finalUrl.replaceFirst('/shiny/female/', '/female/');
-        } else {
-          finalUrl = finalUrl.replaceFirst('/shiny/', '/');
-        }
-      }
+      final finalUrl = SpriteUrlHelper.applyShinyVariant(
+        foundEntry.imageUrl,
+        isShiny: isShiny,
+      );
 
       setState(() {
         _config = _config.copyWith(
