@@ -385,6 +385,9 @@ class ScannerSettings {
   final bool suppressSelfScanWarning;
   final bool enableVisualFormDetection;
   final ScreenRegion? spriteZoneScreenRegion;
+  final bool enableMlFormDetection;
+  final double mlFormConfidenceThreshold;
+  final bool preferMlOverColor;
   final ScannerDexFilterMode dexFilterMode;
   final bool routeTrackerEnabled;
   final RouteZonePreset routeZonePreset;
@@ -394,6 +397,9 @@ class ScannerSettings {
   static const int minScanIntervalMs = 150;
   static const int maxScanIntervalMs = 5000;
   static const int defaultScanIntervalMs = 400;
+  static const double minMlConfidenceThreshold = 0.50;
+  static const double maxMlConfidenceThreshold = 0.95;
+  static const double defaultMlConfidenceThreshold = 0.72;
 
   const ScannerSettings({
     this.autoMarkCaught = true,
@@ -417,6 +423,9 @@ class ScannerSettings {
     this.suppressSelfScanWarning = false,
     this.enableVisualFormDetection = true,
     this.spriteZoneScreenRegion,
+    this.enableMlFormDetection = false,
+    this.mlFormConfidenceThreshold = defaultMlConfidenceThreshold,
+    this.preferMlOverColor = false,
     this.dexFilterMode = ScannerDexFilterMode.targetDexOnly,
     this.routeTrackerEnabled = true,
     this.routeZonePreset = RouteZonePreset.disabled,
@@ -429,6 +438,13 @@ class ScannerSettings {
   static int clampScanIntervalMs(int value) {
     if (value < minScanIntervalMs) return minScanIntervalMs;
     if (value > maxScanIntervalMs) return maxScanIntervalMs;
+    return value;
+  }
+
+  static double clampMlConfidenceThreshold(double value) {
+    if (value.isNaN || value.isInfinite) return defaultMlConfidenceThreshold;
+    if (value < minMlConfidenceThreshold) return minMlConfidenceThreshold;
+    if (value > maxMlConfidenceThreshold) return maxMlConfidenceThreshold;
     return value;
   }
 
@@ -455,6 +471,9 @@ class ScannerSettings {
     bool? enableVisualFormDetection,
     ScreenRegion? spriteZoneScreenRegion,
     bool clearSpriteZone = false,
+    bool? enableMlFormDetection,
+    double? mlFormConfidenceThreshold,
+    bool? preferMlOverColor,
     ScannerDexFilterMode? dexFilterMode,
     bool? routeTrackerEnabled,
     RouteZonePreset? routeZonePreset,
@@ -491,6 +510,12 @@ class ScannerSettings {
       spriteZoneScreenRegion: clearSpriteZone
           ? null
           : (spriteZoneScreenRegion ?? this.spriteZoneScreenRegion),
+      enableMlFormDetection:
+          enableMlFormDetection ?? this.enableMlFormDetection,
+      mlFormConfidenceThreshold: mlFormConfidenceThreshold != null
+          ? clampMlConfidenceThreshold(mlFormConfidenceThreshold)
+          : this.mlFormConfidenceThreshold,
+      preferMlOverColor: preferMlOverColor ?? this.preferMlOverColor,
       dexFilterMode: dexFilterMode ?? this.dexFilterMode,
       routeTrackerEnabled: routeTrackerEnabled ?? this.routeTrackerEnabled,
       routeZonePreset: routeZonePreset ?? this.routeZonePreset,
@@ -526,6 +551,9 @@ class ScannerSettings {
       'enableVisualFormDetection': enableVisualFormDetection,
       if (spriteZoneScreenRegion != null)
         'spriteZoneScreenRegion': spriteZoneScreenRegion!.toMap(),
+      'enableMlFormDetection': enableMlFormDetection,
+      'mlFormConfidenceThreshold': mlFormConfidenceThreshold,
+      'preferMlOverColor': preferMlOverColor,
       'dexFilterMode': dexFilterMode.name,
       'routeTrackerEnabled': routeTrackerEnabled,
       'routeZonePreset': routeZonePreset.name,
@@ -700,6 +728,13 @@ class ScannerSettings {
       enableVisualFormDetection:
           map['enableVisualFormDetection'] as bool? ?? true,
       spriteZoneScreenRegion: spriteZone,
+      enableMlFormDetection: map['enableMlFormDetection'] as bool? ?? false,
+      mlFormConfidenceThreshold: map['mlFormConfidenceThreshold'] is num
+          ? clampMlConfidenceThreshold(
+              (map['mlFormConfidenceThreshold'] as num).toDouble(),
+            )
+          : defaultMlConfidenceThreshold,
+      preferMlOverColor: map['preferMlOverColor'] as bool? ?? false,
       dexFilterMode: dexFilterMode,
       routeTrackerEnabled: map['routeTrackerEnabled'] as bool? ?? true,
       routeZonePreset: routeZonePreset,

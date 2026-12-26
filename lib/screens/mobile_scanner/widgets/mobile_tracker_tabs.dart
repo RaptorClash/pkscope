@@ -14,6 +14,8 @@ import '../../../services/scanner_core/models/scanner_event.dart';
 import '../../../services/scanner_core/models/scanner_event_presentation.dart';
 import '../../../services/scanner_core/models/scanner_form_sprite_helper.dart';
 import '../../../services/scanner_core/models/scanner_settings.dart';
+import '../../../services/scanner_core/ml/ml_form_model_manager.dart';
+import '../../../widgets/scanner/ml_form_model_card.dart';
 import '../../../services/scanner_core/scanner_pokemon_navigation_helper.dart';
 import '../../../utils/dex_logic_helper.dart';
 import '../../../widgets/universal_poke_image.dart';
@@ -1255,6 +1257,14 @@ class MobileZonesCameraTab extends StatelessWidget {
                 value: settings.enableVisualFormDetection,
                 onChanged: (val) => onSettingsChanged(
                   settings.copyWith(enableVisualFormDetection: val),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: MlFormModelCard(
+                  modelManager: MlFormModelManager.instance,
+                  settings: settings,
+                  onSettingsChanged: onSettingsChanged,
                 ),
               ),
               SwitchListTile(

@@ -1,0 +1,350 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:path/path.dart' as p;
+import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
+import 'package:pkscope/services/scanner_core/ml/form_embedding_index.dart';
+import 'package:pkscope/services/scanner_core/ml/ml_form_inference_backend.dart';
+import 'package:pkscope/services/scanner_core/ml/ml_form_manifest.dart';
+import 'package:pkscope/services/scanner_core/ml/ml_form_model_manager.dart';
+
+class _FakeBackend implements MlFormInferenceBackend {
+  @override
+  bool isSupported;
+  @override
+  bool isLoaded = false;
+
+  String? loadedPath;
+  Float32List? nextOutput;
+  int disposeCalls = 0;
+
+  _FakeBackend({this.isSupported = true, this.nextOutput});
+
+  @override
+  Future<void> loadModel(String modelPath, MlFormManifest manifest) async {
+    loadedPath = modelPath;
+    isLoaded = true;
+  }
+
+  @override
+  Future<Float32List?> runInference(
+    Float32List inputTensor,
+    List<int> shape,
+  ) async {
+    if (!isLoaded) return null;
+    return nextOutput;
+  }
+
+  @override
+  Future<void> dispose() async {
+    disposeCalls++;
+    isLoaded = false;
+    loadedPath = null;
+  }
+}
+
+void main() {
+  late Directory tempDir;
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('pkscope_ml_mgr_test_');
+    MlFormModelManager.overrideRootDir = tempDir;
+  });
+
+  tearDown(() async {
+    MlFormModelManager.overrideRootDir = null;
+    if (await tempDir.exists()) {
+      await tempDir.delete(recursive: true);
+    }
+  });
+
+  String sha256Hex(List<int> bytes) => sha256.convert(bytes).toString();
+
+  ({
+    Uint8List modelBytes,
+    Uint8List embBytes,
+    Map<String, dynamic> manifestJson,
+  }) buildValidEmbeddingPack({String version = '2026.12.1'}) {
+    final modelBytes = Uint8List.fromList(utf8.encode('fake-onnx-model-$version'));
+    final embBytes = FormEmbeddingIndex(
+      embeddingDim: 2,
+      prototypes: [
+        FormEmbeddingPrototype(
+          pokemonId: 25,
+          imageId: 25,
+          formName: 'normal',
+          isShiny: false,
+          styleTag: FormPrototypeStyle.sprite2d,
+          vector: Float32List.fromList([1.0, 0.0]),
+        ),
+        FormEmbeddingPrototype(
+          pokemonId: 25,
+          imageId: 10094,
+          formName: 'original-cap',
+          isShiny: false,
+          styleTag: FormPrototypeStyle.sprite2d,
+          vector: Float32List.fromList([0.0, 1.0]),
+        ),
+      ],
+    ).toBytes();
+    final manifestJson = <String, dynamic>{
+      'schemaVersion': 1,
+      'modelVersion': version,
+      'mode': 'embedding',
+      'displayName': 'MobileNetV3-Small',
+      'modelFile': 'form_mobilenetv3_small.onnx',
+      'modelSha256': sha256Hex(modelBytes),
+      'modelBytes': modelBytes.length,
+      'embeddingsFile': 'form_embeddings.bin',
+      'embeddingsSha256': sha256Hex(embBytes),
+      'embeddingsBytes': embBytes.length,
+      'inputWidth': 2,
+      'inputHeight': 2,
+      'inputLayout': 'nchw',
+      'mean': [0.5, 0.5, 0.5],
+      'std': [0.5, 0.5, 0.5],
+      'embeddingDim': 2,
+    };
+    return (
+      modelBytes: modelBytes,
+      embBytes: embBytes,
+      manifestJson: manifestJson,
+    );
+  }
+
+  CapturedFrame solidFrame() => CapturedFrame(
+        width: 2,
+        height: 2,
+        bytes: Uint8List.fromList(List.filled(16, 128)),
+        pixelFormat: 'bgra8888',
+      );
+
+  group('MlFormModelManager', () {
+    test('reports unsupported cleanly on Web-like backend', () async {
+      final manager = MlFormModelManager(
+        backend: _FakeBackend(isSupported: false),
+      );
+      await manager.initialize();
+
+      expect(manager.status.value.state, MlModelLifecycleState.unsupported);
+      expect(manager.isReady, isFalse);
+    });
+
+    test('downloads OTA pack from data-latest, verifies SHA-256, and classifies',
+        () async {
+      final pack = buildValidEmbeddingPack();
+      final client = MockClient((req) async {
+        final name = req.url.pathSegments.last;
+        if (name == 'ml_form_manifest.json') {
+          return http.Response(jsonEncode(pack.manifestJson), 200);
+        }
+        if (name == 'form_mobilenetv3_small.onnx') {
+          return http.Response.bytes(pack.modelBytes, 200);
+        }
+        if (name == 'form_embeddings.bin') {
+          return http.Response.bytes(pack.embBytes, 200);
+        }
+        return http.Response('Not found', 404);
+      });
+
+      final backend = _FakeBackend(
+        nextOutput: Float32List.fromList([0.05, 0.99]),
+      );
+      final manager = MlFormModelManager(
+        backend: backend,
+        httpClient: client,
+      );
+
+      await manager.initialize();
+      expect(manager.status.value.state, MlModelLifecycleState.notInstalled);
+
+      await manager.downloadFromOta();
+      expect(manager.status.value.state, MlModelLifecycleState.ready);
+      expect(manager.isReady, isTrue);
+      expect(manager.status.value.installedManifest?.modelVersion, '2026.12.1');
+      expect(manager.hasSpecies(25), isTrue);
+
+      final match = await manager.classifySprite(
+        pokemonId: 25,
+        frame: solidFrame(),
+        candidateForms: const ['normal', 'original-cap'],
+        minConfidence: 0.72,
+        isPreCropped: true,
+      );
+      expect(match?.formName, 'original-cap');
+      expect(match?.imageId, 10094);
+    });
+
+    test('preserves active model when OTA download fails SHA-256 check',
+        () async {
+      final v1 = buildValidEmbeddingPack(version: '1.0.0');
+      final v2 = buildValidEmbeddingPack(version: '2.0.0');
+      bool serveCorrupt = false;
+
+      final client = MockClient((req) async {
+        final name = req.url.pathSegments.last;
+        final current = serveCorrupt ? v2 : v1;
+        if (name == 'ml_form_manifest.json') {
+          return http.Response(jsonEncode(current.manifestJson), 200);
+        }
+        if (name == 'form_mobilenetv3_small.onnx') {
+          final bytes = serveCorrupt
+              ? Uint8List.fromList(utf8.encode('corrupt-bytes'))
+              : current.modelBytes;
+          return http.Response.bytes(bytes, 200);
+        }
+        if (name == 'form_embeddings.bin') {
+          return http.Response.bytes(current.embBytes, 200);
+        }
+        return http.Response('Not found', 404);
+      });
+
+      final backend = _FakeBackend();
+      final manager = MlFormModelManager(
+        backend: backend,
+        httpClient: client,
+      );
+
+      await manager.initialize();
+      await manager.downloadFromOta();
+      expect(manager.status.value.installedManifest?.modelVersion, '1.0.0');
+
+      serveCorrupt = true;
+      final update = await manager.checkForUpdate();
+      expect(update?.modelVersion, '2.0.0');
+
+      await expectLater(manager.downloadFromOta(), throwsA(isA<Exception>()));
+      // Old active model remains intact and ready!
+      expect(manager.isReady, isTrue);
+      expect(manager.status.value.installedManifest?.modelVersion, '1.0.0');
+    });
+
+    test('imports valid local zip pack and rejects Zip-Slip attacks', () async {
+      final pack = buildValidEmbeddingPack(version: 'local-1');
+      final archive = Archive()
+        ..addFile(ArchiveFile.string(
+          'ml_form_manifest.json',
+          jsonEncode(pack.manifestJson),
+        ))
+        ..addFile(ArchiveFile.bytes(
+          'form_mobilenetv3_small.onnx',
+          pack.modelBytes,
+        ))
+        ..addFile(ArchiveFile.bytes(
+          'form_embeddings.bin',
+          pack.embBytes,
+        ));
+      final zipBytes = Uint8List.fromList(ZipEncoder().encode(archive));
+
+      final backend = _FakeBackend();
+      final manager = MlFormModelManager(backend: backend);
+      await manager.initialize();
+
+      await manager.importFromZipBytes(zipBytes);
+      expect(manager.isReady, isTrue);
+      expect(manager.status.value.installedManifest?.modelVersion, 'local-1');
+
+      // Now craft a Zip-Slip attack archive
+      final evilArchive = Archive()
+        ..addFile(ArchiveFile.string('../../escaped.txt', 'pwned'))
+        ..addFile(ArchiveFile.string(
+          'ml_form_manifest.json',
+          jsonEncode(pack.manifestJson),
+        ));
+      final evilZip = Uint8List.fromList(ZipEncoder().encode(evilArchive));
+
+      await expectLater(
+        manager.importFromZipBytes(evilZip),
+        throwsA(isA<FormatException>()),
+      );
+      expect(
+        File(p.join(tempDir.path, 'escaped.txt')).existsSync(),
+        isFalse,
+      );
+    });
+
+    test('supports classifier mode with labels.json and softmax', () async {
+      final modelBytes = Uint8List.fromList(utf8.encode('classifier-onnx'));
+      final labelsBytes = Uint8List.fromList(utf8.encode(jsonEncode({
+        '25': ['normal', 'original-cap', 'hoenn-cap'],
+      })));
+      final manifestJson = <String, dynamic>{
+        'schemaVersion': 1,
+        'modelVersion': 'cls-1.0',
+        'mode': 'classifier',
+        'displayName': 'Custom Classifier',
+        'modelFile': 'cls.onnx',
+        'modelSha256': sha256Hex(modelBytes),
+        'modelBytes': modelBytes.length,
+        'labelsFile': 'labels.json',
+        'labelsSha256': sha256Hex(labelsBytes),
+        'inputWidth': 2,
+        'inputHeight': 2,
+      };
+      final archive = Archive()
+        ..addFile(ArchiveFile.string(
+          'ml_form_manifest.json',
+          jsonEncode(manifestJson),
+        ))
+        ..addFile(ArchiveFile.bytes('cls.onnx', modelBytes))
+        ..addFile(ArchiveFile.bytes('labels.json', labelsBytes));
+      final zipBytes = Uint8List.fromList(ZipEncoder().encode(archive));
+
+      final backend = _FakeBackend(
+        nextOutput: Float32List.fromList([0.1, 0.2, 5.0]),
+      );
+      final manager = MlFormModelManager(backend: backend);
+      await manager.initialize();
+      await manager.importFromZipBytes(zipBytes);
+
+      final match = await manager.classifySprite(
+        pokemonId: 25,
+        frame: solidFrame(),
+        candidateForms: const ['normal', 'original-cap', 'hoenn-cap'],
+        minConfidence: 0.72,
+        isPreCropped: true,
+      );
+      expect(match?.formName, 'hoenn-cap');
+      expect(match!.confidence, greaterThan(0.9));
+    });
+
+    test('deleteModel disposes backend and cleans active directory', () async {
+      final pack = buildValidEmbeddingPack();
+      final archive = Archive()
+        ..addFile(ArchiveFile.string(
+          'ml_form_manifest.json',
+          jsonEncode(pack.manifestJson),
+        ))
+        ..addFile(ArchiveFile.bytes(
+          'form_mobilenetv3_small.onnx',
+          pack.modelBytes,
+        ))
+        ..addFile(ArchiveFile.bytes(
+          'form_embeddings.bin',
+          pack.embBytes,
+        ));
+      final zipBytes = Uint8List.fromList(ZipEncoder().encode(archive));
+
+      final backend = _FakeBackend();
+      final manager = MlFormModelManager(backend: backend);
+      await manager.initialize();
+      await manager.importFromZipBytes(zipBytes);
+      expect(manager.isReady, isTrue);
+
+      await manager.deleteModel();
+      expect(manager.isReady, isFalse);
+      expect(manager.status.value.state, MlModelLifecycleState.notInstalled);
+      expect(backend.disposeCalls, greaterThanOrEqualTo(1));
+      expect(
+        Directory(p.join(tempDir.path, 'active')).existsSync(),
+        isFalse,
+      );
+    });
+  });
+}

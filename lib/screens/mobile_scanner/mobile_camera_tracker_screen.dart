@@ -25,6 +25,8 @@ import '../../services/mobile_scanner/mobile_camera_source.dart';
 import '../../services/mobile_scanner/mobile_camera_tracker_service.dart';
 import '../../services/scanner_core/engine/form_detection_strategy.dart';
 import '../../services/scanner_core/media/visual_form_color_matcher.dart';
+import '../../services/scanner_core/ml/ml_form_model_manager.dart';
+import '../../services/scanner_core/ml/ml_visual_form_strategy.dart';
 import '../../services/scanner_core/models/scanner_event.dart';
 import '../../services/scanner_core/models/scanner_settings.dart';
 import '../../services/scanner_core/models/scanner_template.dart';
@@ -216,7 +218,9 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     _multiSlotIds = List<int>.from(_regions.multiSlotIds);
 
     widget.coordinator.configureFormContext(
-      formResolver: ScannerFormResolver(),
+      formResolver: ScannerFormResolver(
+        mlStrategy: MlVisualFormStrategy(MlFormModelManager.instance),
+      ),
       pokemonLookup: _lookupPokemon,
       activeDexProvider: () {
         try {
@@ -231,11 +235,15 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
       },
       latestFrameProvider: () => _cameraSource.latestUprightFrame,
     );
+    unawaited(MlFormModelManager.instance.initialize());
     unawaited(
       VisualFormColorMatcher.loadFromAsset().then((visualMatcher) {
         if (!mounted && !_handedOffToPip) return;
         widget.coordinator.configureFormContext(
-          formResolver: ScannerFormResolver(visualMatcher: visualMatcher),
+          formResolver: ScannerFormResolver(
+            visualMatcher: visualMatcher,
+            mlStrategy: MlVisualFormStrategy(MlFormModelManager.instance),
+          ),
         );
       }),
     );
@@ -457,6 +465,9 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
         customPatterns: savedSettings.customPatterns,
         ignoredPokemonIds: savedSettings.ignoredPokemonIds,
         enableVisualFormDetection: savedSettings.enableVisualFormDetection,
+        enableMlFormDetection: savedSettings.enableMlFormDetection,
+        mlFormConfidenceThreshold: savedSettings.mlFormConfidenceThreshold,
+        preferMlOverColor: savedSettings.preferMlOverColor,
         dexFilterMode: savedSettings.dexFilterMode,
         routeTrackerEnabled: savedSettings.routeTrackerEnabled,
         routeSelectedGamesByDex: savedSettings.routeSelectedGamesByDex,
