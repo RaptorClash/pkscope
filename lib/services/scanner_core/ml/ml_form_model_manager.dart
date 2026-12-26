@@ -439,22 +439,25 @@ class MlFormModelManager {
   /// [MlFormManifest.downloadBaseUrl] / [otaBaseUrl] otherwise.
   Future<void> switchToVersion(MlFormManifest targetManifest) async {
     if (!_backend.isSupported || _busy) return;
-    final root = await _resolveRootDir();
-    final cachedDir = await _findVerifiedCachedVersionDir(root, targetManifest);
-    if (cachedDir != null) {
-      await switchToLocalVersion(targetManifest.modelVersion);
-      return;
-    }
-
     _busy = true;
     final previousStatus = status.value;
-    final client = _httpClient ?? http.Client();
-    final shouldClose = _httpClient == null;
-    final baseUrl = (targetManifest.downloadBaseUrl ?? otaBaseUrl)
-        .replaceFirst(RegExp(r'/+$'), '');
+    http.Client? client;
+    bool shouldClose = false;
     Directory? stagingDir;
 
     try {
+      final root = await _resolveRootDir();
+      final cachedDir = await _findVerifiedCachedVersionDir(root, targetManifest);
+      if (cachedDir != null) {
+        await _switchToLocalVersionLocked(targetManifest.modelVersion);
+        return;
+      }
+
+      client = _httpClient ?? http.Client();
+      shouldClose = _httpClient == null;
+      final baseUrl = (targetManifest.downloadBaseUrl ?? otaBaseUrl)
+          .replaceFirst(RegExp(r'/+$'), '');
+
       status.value = previousStatus.copyWith(
         state: MlModelLifecycleState.downloading,
         progress: 0.05,
@@ -551,7 +554,7 @@ class MlFormModelManager {
       rethrow;
     } finally {
       _busy = false;
-      if (shouldClose) {
+      if (shouldClose && client != null) {
         client.close();
       }
     }
@@ -561,6 +564,14 @@ class MlFormModelManager {
   Future<void> switchToLocalVersion(String modelVersion) async {
     if (!_backend.isSupported || _busy) return;
     _busy = true;
+    try {
+      await _switchToLocalVersionLocked(modelVersion);
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<void> _switchToLocalVersionLocked(String modelVersion) async {
     final previousStatus = status.value;
     Directory? stagingDir;
 
@@ -630,8 +641,6 @@ class MlFormModelManager {
         );
       }
       rethrow;
-    } finally {
-      _busy = false;
     }
   }
 
@@ -702,10 +711,17 @@ class MlFormModelManager {
       final loaded =
           await _activateStagingDirectory(root, stagingDir, manifest);
       final cachedVersions = await _scanInstalledVersions(root);
+      final latestRemote = previousStatus.remoteVersions.isNotEmpty
+          ? previousStatus.remoteVersions.first
+          : null;
       status.value = MlModelStatus(
         state: MlModelLifecycleState.ready,
         progress: 1.0,
         installedManifest: loaded,
+        availableUpdate:
+            latestRemote != null && latestRemote.modelVersion != loaded.modelVersion
+                ? latestRemote
+                : null,
         installedVersions: cachedVersions,
         remoteVersions: previousStatus.remoteVersions,
       );

@@ -2911,6 +2911,31 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get scanner_route_method_island_scan => '岛屿扫描器';
 	@override String get scanner_route_more_games => '+{count} 更多';
 	@override String get scanner_route_less_games => '更少';
+	@override String get scanner_ml_form_title => 'ML 表单识别（可选）';
+	@override String get scanner_ml_form_subtitle => '通过 ONNX 本地识别几何和细微的形状差异（Icognito、Vivillon、皮卡丘帽子、地区和闪光形态）。';
+	@override String get scanner_ml_form_not_installed => '0 MB';
+	@override String get scanner_ml_form_installed => '已安装';
+	@override String get scanner_ml_form_download_btn => '加载模型';
+	@override String get scanner_ml_form_import_btn => '本地包（.zip）';
+	@override String get scanner_ml_form_downloading => '正在加载模型包 ({percent} %)...';
+	@override String get scanner_ml_form_verifying => '正在检查 SHA-256 校验和...';
+	@override String get scanner_ml_form_update_available => '可用更新 (v{version})';
+	@override String get scanner_ml_form_update_btn => '更新';
+	@override String get scanner_ml_form_check_updates => '检查更新';
+	@override String get scanner_ml_form_remove_btn => '移除';
+	@override String get scanner_ml_form_priority_label => '级联优先级';
+	@override String get scanner_ml_form_priority_after_hsv => '根据HSV（标准）';
+	@override String get scanner_ml_form_priority_prefer_ml => '倾向于在HSV前使用ML';
+	@override String get scanner_ml_form_confidence_label => '置信阈值';
+	@override String get scanner_ml_form_web_unsupported => '本地机器学习推理在桌面和移动应用中可用。网页仍然使用四阶段级联。';
+	@override String get scanner_ml_form_error_prefix => '机器学习模型错误：';
+	@override String get scanner_ml_form_versions_btn => '版本';
+	@override String get scanner_ml_form_versions_title => '机器学习模型版本';
+	@override String get scanner_ml_form_version_active => '活跃';
+	@override String get scanner_ml_form_version_cached => '本地';
+	@override String get scanner_ml_form_version_switch_btn => '切换';
+	@override String get scanner_ml_form_versions_empty => '未找到其他模型版本。';
+	@override String get scanner_ml_form_versions_loading => '正在加载可用版本...';
 }
 
 // Path: cli_api
@@ -5867,6 +5892,31 @@ extension on TranslationsZhHans {
 			'scanner_route_method_island_scan' => '岛屿扫描器',
 			'scanner_route_more_games' => '+{count} 更多',
 			'scanner_route_less_games' => '更少',
+			'scanner_ml_form_title' => 'ML 表单识别（可选）',
+			'scanner_ml_form_subtitle' => '通过 ONNX 本地识别几何和细微的形状差异（Icognito、Vivillon、皮卡丘帽子、地区和闪光形态）。',
+			'scanner_ml_form_not_installed' => '0 MB',
+			'scanner_ml_form_installed' => '已安装',
+			'scanner_ml_form_download_btn' => '加载模型',
+			'scanner_ml_form_import_btn' => '本地包（.zip）',
+			'scanner_ml_form_downloading' => '正在加载模型包 ({percent} %)...',
+			'scanner_ml_form_verifying' => '正在检查 SHA-256 校验和...',
+			'scanner_ml_form_update_available' => '可用更新 (v{version})',
+			'scanner_ml_form_update_btn' => '更新',
+			'scanner_ml_form_check_updates' => '检查更新',
+			'scanner_ml_form_remove_btn' => '移除',
+			'scanner_ml_form_priority_label' => '级联优先级',
+			'scanner_ml_form_priority_after_hsv' => '根据HSV（标准）',
+			'scanner_ml_form_priority_prefer_ml' => '倾向于在HSV前使用ML',
+			'scanner_ml_form_confidence_label' => '置信阈值',
+			'scanner_ml_form_web_unsupported' => '本地机器学习推理在桌面和移动应用中可用。网页仍然使用四阶段级联。',
+			'scanner_ml_form_error_prefix' => '机器学习模型错误：',
+			'scanner_ml_form_versions_btn' => '版本',
+			'scanner_ml_form_versions_title' => '机器学习模型版本',
+			'scanner_ml_form_version_active' => '活跃',
+			'scanner_ml_form_version_cached' => '本地',
+			'scanner_ml_form_version_switch_btn' => '切换',
+			'scanner_ml_form_versions_empty' => '未找到其他模型版本。',
+			'scanner_ml_form_versions_loading' => '正在加载可用版本...',
 			_ => null,
 		};
 	}

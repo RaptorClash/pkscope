@@ -761,5 +761,126 @@ void main() {
         ],
       );
     });
+
+    test('switchToVersion acquires _busy synchronously before async cache check',
+        () async {
+      final v1 = buildValidEmbeddingPack(version: '1.0.0');
+      final v2 = buildValidEmbeddingPack(version: '2.0.0');
+      final v1Manifest = MlFormManifest.fromJson(v1.manifestJson);
+
+      Uint8List zipFor(
+        ({
+          Uint8List modelBytes,
+          Uint8List embBytes,
+          Map<String, dynamic> manifestJson,
+        }) pack,
+      ) {
+        final archive = Archive()
+          ..addFile(ArchiveFile.string(
+            'ml_form_manifest.json',
+            jsonEncode(pack.manifestJson),
+          ))
+          ..addFile(ArchiveFile.bytes(
+            'form_mobilenetv3_small.onnx',
+            pack.modelBytes,
+          ))
+          ..addFile(ArchiveFile.bytes(
+            'form_embeddings.bin',
+            pack.embBytes,
+          ));
+        return Uint8List.fromList(ZipEncoder().encode(archive));
+      }
+
+      int httpRequests = 0;
+      final client = MockClient((req) async {
+        httpRequests++;
+        final name = req.url.pathSegments.last;
+        if (name == 'ml_form_manifest.json') {
+          return http.Response(jsonEncode(v2.manifestJson), 200);
+        }
+        if (name == 'form_mobilenetv3_small.onnx') {
+          return http.Response.bytes(v2.modelBytes, 200);
+        }
+        if (name == 'form_embeddings.bin') {
+          return http.Response.bytes(v2.embBytes, 200);
+        }
+        return http.Response('Not found', 404);
+      });
+
+      final backend = _FakeBackend();
+      final manager = MlFormModelManager(backend: backend, httpClient: client);
+      await manager.initialize();
+
+      // Install v1 (cached) then v2 (active while v1 remains cached).
+      await manager.importFromZipBytes(zipFor(v1));
+      await manager.importFromZipBytes(zipFor(v2));
+      expect(manager.status.value.installedManifest?.modelVersion, '2.0.0');
+
+      httpRequests = 0;
+      final switchFuture = manager.switchToVersion(v1Manifest);
+      final otaFuture = manager.downloadFromOta();
+      await Future.wait([switchFuture, otaFuture]);
+
+      expect(httpRequests, 0);
+      expect(manager.isReady, isTrue);
+      expect(manager.status.value.installedManifest?.modelVersion, '1.0.0');
+    });
+
+    test('importFromZipBytes preserves availableUpdate when remoteVersions has newer version',
+        () async {
+      final v1 = buildValidEmbeddingPack(version: '1.0.0');
+      final v2 = buildValidEmbeddingPack(version: '2.0.0');
+
+      Uint8List zipFor(
+        ({
+          Uint8List modelBytes,
+          Uint8List embBytes,
+          Map<String, dynamic> manifestJson,
+        }) pack,
+      ) {
+        final archive = Archive()
+          ..addFile(ArchiveFile.string(
+            'ml_form_manifest.json',
+            jsonEncode(pack.manifestJson),
+          ))
+          ..addFile(ArchiveFile.bytes(
+            'form_mobilenetv3_small.onnx',
+            pack.modelBytes,
+          ))
+          ..addFile(ArchiveFile.bytes(
+            'form_embeddings.bin',
+            pack.embBytes,
+          ));
+        return Uint8List.fromList(ZipEncoder().encode(archive));
+      }
+
+      final client = MockClient((req) async {
+        final name = req.url.pathSegments.last;
+        if (name == 'ml_form_manifest.json') {
+          return http.Response(jsonEncode(v2.manifestJson), 200);
+        }
+        return http.Response('Not found', 404);
+      });
+
+      final backend = _FakeBackend();
+      final manager = MlFormModelManager(backend: backend, httpClient: client);
+      await manager.initialize();
+
+      await manager.fetchAvailableVersions();
+      expect(
+        manager.status.value.remoteVersions.map((v) => v.modelVersion),
+        ['2.0.0'],
+      );
+
+      await manager.importFromZipBytes(zipFor(v1));
+      expect(manager.status.value.installedManifest?.modelVersion, '1.0.0');
+      expect(manager.status.value.hasUpdate, isTrue);
+      expect(manager.status.value.availableUpdate?.modelVersion, '2.0.0');
+
+      await manager.importFromZipBytes(zipFor(v2));
+      expect(manager.status.value.installedManifest?.modelVersion, '2.0.0');
+      expect(manager.status.value.hasUpdate, isFalse);
+      expect(manager.status.value.availableUpdate, isNull);
+    });
   });
 }
