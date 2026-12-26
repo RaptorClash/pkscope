@@ -46,6 +46,16 @@ class ScannerPersistenceService {
             : fallback.enableVisualFormDetection,
         spriteZoneScreenRegion: persisted.spriteZoneScreenRegion,
         clearSpriteZone: !map.containsKey('spriteZoneScreenRegion'),
+        enableMlFormDetection: map.containsKey('enableMlFormDetection')
+            ? persisted.enableMlFormDetection
+            : fallback.enableMlFormDetection,
+        mlFormConfidenceThreshold:
+            map.containsKey('mlFormConfidenceThreshold')
+                ? persisted.mlFormConfidenceThreshold
+                : fallback.mlFormConfidenceThreshold,
+        preferMlOverColor: map.containsKey('preferMlOverColor')
+            ? persisted.preferMlOverColor
+            : fallback.preferMlOverColor,
         dexFilterMode: map.containsKey('dexFilterMode')
             ? persisted.dexFilterMode
             : fallback.dexFilterMode,

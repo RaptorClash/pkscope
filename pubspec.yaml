@@ -76,6 +76,8 @@ dependencies:
   material_ui: ^1.11.1
   flutter_secure_storage: ^11.2.0
   crypto: ^3.0.8
+  archive: ^4.7.1
+  flutter_onnxruntime: ^1.8.1
 
 dev_dependencies:
   flutter_test:
