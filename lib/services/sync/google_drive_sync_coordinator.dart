@@ -136,7 +136,13 @@ class GoogleDriveSyncCoordinator {
   Future<void> executeSilentUpload() async {
     if (!syncService.isSignedIn) return;
     if (_isSyncing) {
-      if (_pendingRequeueDelay != null) {
+      final hadActiveDebouncer = _uploadDebouncer?.isActive ?? false;
+      if (hadActiveDebouncer) {
+        _uploadDebouncer?.cancel();
+        _uploadDebouncer = null;
+        _scheduledUploadAt = null;
+      }
+      if (_pendingRequeueDelay != null || hadActiveDebouncer) {
         _pendingRequeueDelay = Duration.zero;
       }
       return;
@@ -260,11 +266,12 @@ class GoogleDriveSyncCoordinator {
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden) {
       if (_hasPendingChanges) {
+        final hadActiveDebouncer = _uploadDebouncer?.isActive ?? false;
         _uploadDebouncer?.cancel();
         _uploadDebouncer = null;
         _scheduledUploadAt = null;
         if (_isSyncing) {
-          if (_pendingRequeueDelay != null) {
+          if (_pendingRequeueDelay != null || hadActiveDebouncer) {
             _pendingRequeueDelay = Duration.zero;
           }
         } else {

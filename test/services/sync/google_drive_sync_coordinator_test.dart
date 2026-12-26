@@ -432,5 +432,73 @@ void main() {
       verify(() => mockSyncService.uploadBackup(any())).called(1);
       expect(coordinator.hasPendingChanges, isFalse);
     });
+
+    test('Lifecycle Flush during checkForRemoteUpdates preserves previously debounced upload', () async {
+      final downloadCompleter = Completer<Map<String, dynamic>?>();
+      when(() => mockSyncService.getRemoteModifiedTime()).thenAnswer(
+        (_) async => DateTime.now().toUtc().add(const Duration(minutes: 1)),
+      );
+      when(() => mockSyncService.downloadBackup())
+          .thenAnswer((_) => downloadCompleter.future);
+      when(() => mockDb.mergeCloudSyncData(any())).thenAnswer((_) async {});
+
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        debouncerDuration: const Duration(seconds: 10),
+      );
+
+      coordinator.triggerAutoUpload();
+      expect(coordinator.hasPendingChanges, isTrue);
+
+      final checkFuture = coordinator.checkForRemoteUpdates();
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(coordinator.isSyncing, isTrue);
+
+      coordinator.handleAppLifecycleState(AppLifecycleState.paused);
+
+      downloadCompleter.complete({'format_version': 2});
+      await checkFuture;
+
+      await Future.delayed(const Duration(milliseconds: 30));
+      verify(() => mockSyncService.uploadBackup(any())).called(1);
+      expect(coordinator.hasPendingChanges, isFalse);
+    });
+
+    test('executeSilentUpload during checkForRemoteUpdates preserves previously debounced upload', () async {
+      final downloadCompleter = Completer<Map<String, dynamic>?>();
+      when(() => mockSyncService.getRemoteModifiedTime()).thenAnswer(
+        (_) async => DateTime.now().toUtc().add(const Duration(minutes: 1)),
+      );
+      when(() => mockSyncService.downloadBackup())
+          .thenAnswer((_) => downloadCompleter.future);
+      when(() => mockDb.mergeCloudSyncData(any())).thenAnswer((_) async {});
+
+      coordinator = GoogleDriveSyncCoordinator(
+        db: mockDb,
+        onReloadRequired: () async {},
+        syncService: mockSyncService,
+        startDownloadTimer: false,
+        debouncerDuration: const Duration(seconds: 10),
+      );
+
+      coordinator.triggerAutoUpload();
+      expect(coordinator.hasPendingChanges, isTrue);
+
+      final checkFuture = coordinator.checkForRemoteUpdates();
+      await Future.delayed(const Duration(milliseconds: 10));
+      expect(coordinator.isSyncing, isTrue);
+
+      await coordinator.executeSilentUpload();
+
+      downloadCompleter.complete({'format_version': 2});
+      await checkFuture;
+
+      await Future.delayed(const Duration(milliseconds: 30));
+      verify(() => mockSyncService.uploadBackup(any())).called(1);
+      expect(coordinator.hasPendingChanges, isFalse);
+    });
   });
 }
