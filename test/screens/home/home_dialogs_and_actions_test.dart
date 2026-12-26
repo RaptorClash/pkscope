@@ -208,7 +208,16 @@ void main() {
             any(),
             any(),
             any(),
-          )).thenReturn(null);
+            includeTrades: any(named: 'includeTrades'),
+            includeGifts: any(named: 'includeGifts'),
+            includeGlitch: any(named: 'includeGlitch'),
+            includeEvents: any(named: 'includeEvents'),
+            eventRegions: any(named: 'eventRegions'),
+            eventCategories: any(named: 'eventCategories'),
+            eventTypes: any(named: 'eventTypes'),
+            eventViewMode: any(named: 'eventViewMode'),
+            specialGames: any(named: 'specialGames'),
+          )).thenAnswer((_) async {});
 
       final dex = createTestUserDex(
         id: 'dex_edit_1',
@@ -248,6 +257,9 @@ void main() {
             any(),
             any(),
             any(),
+            includeTrades: any(named: 'includeTrades'),
+            includeGifts: any(named: 'includeGifts'),
+            includeGlitch: any(named: 'includeGlitch'),
             includeEvents: any(named: 'includeEvents'),
             eventRegions: any(named: 'eventRegions'),
             eventCategories: any(named: 'eventCategories'),

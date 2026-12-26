@@ -408,7 +408,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Updates settings and metadata for the existing Dex with [id].
-  void updateDex(
+  Future<void> updateDex(
     String id,
     String title,
     bool includeGenders,
@@ -417,16 +417,16 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     bool includeGMax,
     bool includeOther,
     bool isShinyDex, {
-    bool includeTrades = false,
-    bool includeGifts = false,
-    bool includeGlitch = false,
+    bool? includeTrades,
+    bool? includeGifts,
+    bool? includeGlitch,
     bool? includeEvents,
     List<String>? eventRegions,
     List<String>? eventCategories,
     List<String>? eventTypes,
     String? eventViewMode,
     List<String>? specialGames,
-  }) {
+  }) async {
     final index = _userDexes.indexWhere((d) => d.id == id);
     if (index != -1) {
       final old = _userDexes[index];
@@ -449,9 +449,9 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
         isShinyDex: isShinyDex,
       );
       _userDexes[index] = updated;
-      triggerAutoUpload();
-      db.saveUserDex(updated);
       notifyListeners();
+      await db.saveUserDex(updated);
+      triggerAutoUpload();
     }
   }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:pkscope_core/models.dart' show SpecialGameHelper;
 import '../../data/dex_groups_data.dart';
@@ -244,24 +246,26 @@ class _EditDexDialogState extends State<EditDexDialog> {
         ElevatedButton(
           onPressed: () {
             if (nameController.text.isNotEmpty) {
-              widget.provider.updateDex(
-                widget.dex.id,
-                nameController.text,
-                includeGenders,
-                includeRegional,
-                includeMega,
-                includeGMax,
-                includeOther,
-                isShinyDex,
-                includeTrades: includeTrades,
-                includeGifts: includeGifts,
-                includeGlitch: includeGlitch,
-                includeEvents: widget.dex.region == 'event_dex' ? true : includeEvents,
-                eventRegions: eventRegions,
-                eventCategories: eventCategories,
-                eventTypes: eventTypes,
-                eventViewMode: eventViewMode,
-                specialGames: specialGames,
+              unawaited(
+                widget.provider.updateDex(
+                  widget.dex.id,
+                  nameController.text,
+                  includeGenders,
+                  includeRegional,
+                  includeMega,
+                  includeGMax,
+                  includeOther,
+                  isShinyDex,
+                  includeTrades: includeTrades,
+                  includeGifts: includeGifts,
+                  includeGlitch: includeGlitch,
+                  includeEvents: widget.dex.region == 'event_dex' ? true : includeEvents,
+                  eventRegions: eventRegions,
+                  eventCategories: eventCategories,
+                  eventTypes: eventTypes,
+                  eventViewMode: eventViewMode,
+                  specialGames: specialGames,
+                ),
               );
               Navigator.pop(context);
             }
