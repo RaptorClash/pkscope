@@ -42,7 +42,7 @@ import '../desktop_tracker/widgets/custom_pattern_studio_dialog.dart';
 import '../desktop_tracker/widgets/dex_selection_modal.dart';
 import '../desktop_tracker/widgets/live_route_tracker_card.dart';
 import '../scanner_templates/scanner_template_dialogs.dart';
-import 'controllers/mobile_camera_hardware_controller.dart';
+import '../../services/mobile_scanner/mobile_camera_hardware_controller.dart';
 import 'controllers/mobile_scanner_tutorial_controller.dart';
 import 'widgets/mobile_camera_viewport.dart';
 import 'widgets/mobile_scanner_bottom_panel.dart';
@@ -92,7 +92,7 @@ class MobileCameraTrackerScreen extends StatefulWidget {
 }
 
 class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with SingleTickerProviderStateMixin {
   static const String _regionsPrefsKey = 'pokevault_mobile_camera_regions_v1';
   static const String _scanModePrefsKey =
       'pokevault_mobile_camera_scan_mode_v1';
@@ -133,7 +133,6 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
   List<int> _multiSlotIds = [];
 
   String? _selectedDexId;
-  bool _isScanningActive = true;
   bool _handedOffToPip = false;
   bool _isDrawerExpanded = false;
 
@@ -160,7 +159,6 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _splitTabController = TabController(length: 3, vsync: this);
     _selectedDexId = widget.initialDexId ?? _trackerService.activeDexId;
     if (widget.initialSplitView) {
@@ -193,16 +191,25 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
       _ownsCameraSource = true;
     }
 
-    _hardwareController = MobileCameraHardwareController(
-      trackerService: _trackerService,
-      cameraSource: _cameraSource,
-      getScanIntervalMs: () => widget.coordinator.settings.scanIntervalMs,
-      isScanningActive: () => _isScanningActive,
-      disableHardwareCamera: widget.disableHardwareCamera,
-      simulatePermissionDenied: widget.simulatePermissionDenied,
-      availableCamerasOverride: widget.availableCamerasOverride,
-    );
-    _hardwareController.tryReattachExisting();
+    final existingHw = _trackerService.activeHardwareController;
+    final isReattaching = _trackerService.isTrackingActive &&
+        identical(_trackerService.coordinator, widget.coordinator) &&
+        identical(_trackerService.cameraSource, _cameraSource);
+    if (existingHw != null &&
+        !existingHw.isDisposed &&
+        identical(existingHw.cameraSource, _cameraSource)) {
+      _hardwareController = existingHw;
+    } else {
+      _hardwareController = MobileCameraHardwareController(
+        trackerService: _trackerService,
+        cameraSource: _cameraSource,
+        getScanIntervalMs: () => widget.coordinator.settings.scanIntervalMs,
+        disableHardwareCamera: widget.disableHardwareCamera,
+        simulatePermissionDenied: widget.simulatePermissionDenied,
+        availableCamerasOverride: widget.availableCamerasOverride,
+      );
+      _hardwareController.tryReattachExisting();
+    }
 
     _tutorialController = MobileScannerTutorialController(
       viewportKey: _tutViewportKey,
@@ -249,19 +256,19 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     );
 
     widget.coordinator.bindSource(_cameraSource);
-    widget.coordinator.start();
+    if (!isReattaching || !_trackerService.isPaused) {
+      widget.coordinator.start();
+    }
 
     _trackerService.startSession(
       coordinator: widget.coordinator,
       cameraSource: _cameraSource,
       dexId: _selectedDexId,
-      pipCameraPreviewBuilder: _buildPipPreviewWidget,
+      hardwareController: _hardwareController,
       onExpandFromPip: _reopenFromPip,
-      onToggleTorch: _hardwareController.toggleTorch,
       ownsCameraSource: _ownsCameraSource,
     );
     _trackerService.attachPipCallbacks(
-      onDisposeCamera: _hardwareController.disposeHardwareCamera,
       onDisableWakelock: _disableWakelock,
     );
     if (_trackerService.viewMode == MobileScannerViewMode.pip) {
@@ -320,13 +327,6 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     });
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    super.didChangeAppLifecycleState(state);
-    if (_handedOffToPip) return;
-    _hardwareController.handleAppLifecycleChange(state);
-  }
-
   void _attachDexProviderListener(DexProvider? next) {
     if (identical(_dexProvider, next)) return;
     _dexProvider?.removeListener(_onDexProviderChanged);
@@ -382,18 +382,24 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _dexProvider?.removeListener(_onDexProviderChanged);
     TutorialOverlay.resetShowing();
     _splitTabController.dispose();
     _eventSub?.cancel();
     _focusSub?.cancel();
     _routeController.dispose();
+    _alertService.dispose();
 
     if (!_handedOffToPip) {
+      final serviceOwnsHw = identical(
+        _trackerService.activeHardwareController,
+        _hardwareController,
+      );
       unawaited(_trackerService.stopSession());
+      if (!serviceOwnsHw && !_hardwareController.isDisposed) {
+        _hardwareController.dispose();
+      }
     }
-    _hardwareController.dispose();
     super.dispose();
   }
 
@@ -475,6 +481,11 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
       widget.coordinator.updateSettings(merged);
       _cameraSource.setPollInterval(
         Duration(milliseconds: merged.scanIntervalMs),
+      );
+      unawaited(
+        _hardwareController.updateScanInterval(
+          Duration(milliseconds: merged.scanIntervalMs),
+        ),
       );
       _cameraSource.setVisualFormDetectionEnabled(
         merged.enableVisualFormDetection,
@@ -775,26 +786,13 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
   }
 
   void _toggleScanning() {
-    setState(() {
-      _isScanningActive = !_isScanningActive;
-      if (_isScanningActive) {
-        widget.coordinator.start();
-        unawaited(_hardwareController.framePump?.resume());
-      } else {
-        widget.coordinator.stop();
-        unawaited(_hardwareController.framePump?.pause());
-      }
-    });
-    _trackerService.isPausedNotifier.value = !_isScanningActive;
+    unawaited(_trackerService.togglePause());
   }
 
   void _minimizeToPip() {
     _handedOffToPip = true;
     _trackerService.attachPipCallbacks(
-      pipCameraPreviewBuilder: _buildPipPreviewWidget,
       onExpandFromPip: _reopenFromPip,
-      onToggleTorch: _hardwareController.toggleTorch,
-      onDisposeCamera: _hardwareController.disposeHardwareCamera,
       onDisableWakelock: _disableWakelock,
     );
     _trackerService.enterPipMode();
@@ -809,25 +807,12 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
         builder: (_) => MobileCameraTrackerScreen(
           coordinator: widget.coordinator,
           cameraSource: _cameraSource,
-          initialDexId: _selectedDexId,
+          initialDexId: _trackerService.activeDexId ?? _selectedDexId,
           disableHardwareCamera: widget.disableHardwareCamera,
           simulatePermissionDenied: widget.simulatePermissionDenied,
           photoFramePicker: widget.photoFramePicker,
           availableCamerasOverride: widget.availableCamerasOverride,
         ),
-      ),
-    );
-  }
-
-  Widget _buildPipPreviewWidget(BuildContext context) {
-    final ctrl = _hardwareController.controller;
-    if (ctrl != null && ctrl.value.isInitialized) {
-      return CameraPreview(ctrl);
-    }
-    return Container(
-      color: const Color(0xFF151822),
-      child: const Center(
-        child: Icon(Icons.photo_camera, color: Colors.white30, size: 26),
       ),
     );
   }
@@ -1154,6 +1139,11 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
   void _updateSettings(ScannerSettings next) {
     widget.coordinator.updateSettings(next);
     _cameraSource.setPollInterval(Duration(milliseconds: next.scanIntervalMs));
+    unawaited(
+      _hardwareController.updateScanInterval(
+        Duration(milliseconds: next.scanIntervalMs),
+      ),
+    );
     _cameraSource.setPreprocessProfile(next.preprocessProfile);
     _cameraSource.setVisualFormDetectionEnabled(
       next.enableVisualFormDetection,
@@ -1201,7 +1191,10 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     final theme = Theme.of(context);
 
     return ListenableBuilder(
-      listenable: _hardwareController,
+      listenable: Listenable.merge([
+        _hardwareController,
+        _trackerService.isPausedNotifier,
+      ]),
       builder: (context, _) {
         return PopScope(
           canPop: true,
@@ -1434,7 +1427,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
       regions: _regions,
       activeBrushTarget: _activeBrushTarget,
       isEditingRegions: _isEditingRegions,
-      isScanningActive: _isScanningActive,
+      isScanningActive: !_trackerService.isPaused,
       supportsTorchControl: _hardwareController.supportsTorchControl,
       torchEnabled: _hardwareController.torchEnabled,
       cameraCount: _hardwareController.cameras.length,

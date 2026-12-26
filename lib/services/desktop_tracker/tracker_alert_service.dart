@@ -72,6 +72,7 @@ class TrackerAlertService {
 
   final StreamController<String> _visualAlertController =
       StreamController<String>.broadcast();
+  bool _isDisposed = false;
 
   TrackerAlertService({
     TrackerAlertSettings? settings,
@@ -89,6 +90,7 @@ class TrackerAlertService {
 
   /// Dispatches audio and visual alerts according to the configured preferences.
   void handleEvent(ScannerEvent event) {
+    if (_isDisposed || _visualAlertController.isClosed) return;
     if (event.isShiny) {
       _triggerAlert('shiny');
     } else if (event.isAlpha) {
@@ -99,10 +101,13 @@ class TrackerAlertService {
   }
 
   void _triggerAlert(String type) {
+    if (_isDisposed || _visualAlertController.isClosed) return;
     // Optical alert
     if (_settings.visualGlowEnabled) {
       visualAlertHandler?.call(type);
-      _visualAlertController.add(type);
+      if (!_visualAlertController.isClosed) {
+        _visualAlertController.add(type);
+      }
     }
 
     // Sound alert
@@ -118,6 +123,10 @@ class TrackerAlertService {
   }
 
   void dispose() {
-    _visualAlertController.close();
+    if (_isDisposed) return;
+    _isDisposed = true;
+    if (!_visualAlertController.isClosed) {
+      _visualAlertController.close();
+    }
   }
 }

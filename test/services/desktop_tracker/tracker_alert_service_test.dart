@@ -104,5 +104,31 @@ void main() {
       expect(fromMap.soundOnNormal, isTrue);
       expect(fromMap.soundOnShiny, isTrue);
     });
+
+    test('handleEvent after dispose is a complete no-op with no StateError', () async {
+      final streamEvents = <String>[];
+      final sub = service.visualAlertStream.listen(streamEvents.add);
+      addTearDown(sub.cancel);
+
+      service.dispose();
+      // Double dispose must be idempotent
+      expect(() => service.dispose(), returnsNormally);
+
+      final shinyEvent = ScannerEvent(
+        type: ScannerEventType.encounter,
+        matchedName: 'Glumanda',
+        pokemonId: 4,
+        isShiny: true,
+        rawText: 'Ein wildes schillerndes Glumanda erscheint!',
+        timestamp: DateTime.now(),
+      );
+
+      expect(() => service.handleEvent(shinyEvent), returnsNormally);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(streamEvents, isEmpty);
+      expect(visualAlerts, isEmpty);
+      expect(playedSounds, isEmpty);
+    });
   });
 }
