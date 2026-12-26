@@ -120,6 +120,7 @@ void main() {
       when(() => mockSettings.autoSyncEnabled).thenReturn(false);
       when(() => mockSettings.googleClientId).thenReturn('');
       when(() => mockSettings.googleClientSecret).thenReturn('');
+      when(() => mockSettings.initialized).thenAnswer((_) async {});
 
       await tester.pumpWidget(
         MultiProvider(
@@ -580,6 +581,7 @@ void main() {
       when(() => mockSettings.autoSyncEnabled).thenReturn(false);
       when(() => mockSettings.googleClientId).thenReturn('');
       when(() => mockSettings.googleClientSecret).thenReturn('');
+      when(() => mockSettings.initialized).thenAnswer((_) async {});
 
       await tester.pumpWidget(
         MultiProvider(
@@ -669,6 +671,7 @@ void main() {
       when(() => mockSettings.autoSyncEnabled).thenReturn(false);
       when(() => mockSettings.googleClientId).thenReturn('');
       when(() => mockSettings.googleClientSecret).thenReturn('');
+      when(() => mockSettings.initialized).thenAnswer((_) async {});
       when(() => mockSettings.themeMode).thenReturn(ThemeMode.system);
       when(() => mockTheme.lightPrimaryColor).thenReturn(Colors.blue);
       when(() => mockTheme.darkPrimaryColor).thenReturn(Colors.blue);
@@ -839,6 +842,7 @@ void main() {
       when(() => mockSettings.autoSyncEnabled).thenReturn(false);
       when(() => mockSettings.googleClientId).thenReturn('');
       when(() => mockSettings.googleClientSecret).thenReturn('');
+      when(() => mockSettings.initialized).thenAnswer((_) async {});
       when(() => mockSettings.themeMode).thenReturn(ThemeMode.system);
       when(() => mockTheme.lightPrimaryColor).thenReturn(Colors.blue);
       when(() => mockTheme.darkPrimaryColor).thenReturn(Colors.blue);
@@ -988,6 +992,7 @@ void main() {
       when(() => mockSettings.autoSyncEnabled).thenReturn(false);
       when(() => mockSettings.googleClientId).thenReturn('');
       when(() => mockSettings.googleClientSecret).thenReturn('');
+      when(() => mockSettings.initialized).thenAnswer((_) async {});
       when(() => mockSettings.themeMode).thenReturn(ThemeMode.system);
       when(() => mockTheme.lightPrimaryColor).thenReturn(Colors.blue);
       when(() => mockTheme.darkPrimaryColor).thenReturn(Colors.blue);

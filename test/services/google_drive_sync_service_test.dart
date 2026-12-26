@@ -943,6 +943,46 @@ void main() {
         expect(getCalls, equals(1));
         expect(updateCalls, equals(1));
       });
+
+      test('getRemoteModifiedTime, downloadBackup, and uploadBackup request orderBy modifiedTime desc', () async {
+        AppEnvironment.debugOverrideIsDebugMode = false;
+        AppEnvironment.debugUseFlavorOverride = true;
+        AppEnvironment.debugOverrideAppFlavor = 'prod';
+
+        final orderBys = <String?>[];
+
+        syncService.setAuthClientForTesting(
+          buildMockAuthClient((request) async {
+            if (request.method == 'GET' &&
+                request.url.path.endsWith('/files')) {
+              orderBys.add(request.url.queryParameters['orderBy']);
+              return http.Response(
+                jsonEncode({'files': []}),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            if (request.method == 'POST' &&
+                request.url.path.contains('/files')) {
+              return http.Response(
+                jsonEncode({'id': 'new_id', 'name': 'pokevault_sync.json'}),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            return http.Response('unexpected', 500);
+          }),
+        );
+
+        await syncService.getRemoteModifiedTime();
+        await syncService.downloadBackup();
+        await syncService.uploadBackup({'format_version': 2});
+
+        expect(orderBys, hasLength(3));
+        for (final orderBy in orderBys) {
+          expect(orderBy, equals('modifiedTime desc'));
+        }
+      });
     });
   });
 }

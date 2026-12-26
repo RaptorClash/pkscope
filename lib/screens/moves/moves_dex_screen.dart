@@ -80,35 +80,17 @@ class _MovesDexScreenState extends State<MovesDexScreen> {
   }
 
   Future<void> _toggleViewMode() async {
+    final nextMode = !_isGridView ? 'grid' : 'list';
     setState(() {
       _isGridView = !_isGridView;
-      widget.dex.viewMode = _isGridView ? 'grid' : 'list';
     });
-    await DatabaseService.instance.saveUserDex(widget.dex);
+    await context.read<DexProvider>().updateDexViewMode(widget.dex.id, nextMode);
   }
 
   void _toggleCaught(PokeMove move) {
     final uniqueId = 'move_${move.id}';
-    setState(() {
-      if (widget.dex.caughtIds.contains(uniqueId)) {
-        widget.dex.caughtIds.remove(uniqueId);
-        DatabaseService.instance.savePokemonStatus(
-          widget.dex.id,
-          uniqueId,
-          isCaught: false,
-        );
-      } else {
-        widget.dex.caughtIds.add(uniqueId);
-        DatabaseService.instance.savePokemonStatus(
-          widget.dex.id,
-          uniqueId,
-          isCaught: true,
-        );
-      }
-    });
-    try {
-      context.read<DexProvider>().forceRefresh();
-    } catch (_) {}
+    context.read<DexProvider>().toggleSpecialDexEntry(widget.dex.id, uniqueId);
+    setState(() {});
   }
 
   void _openDetails(PokeMove move) {

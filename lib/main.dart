@@ -203,9 +203,16 @@ void _launchNormalApp(SharedPreferences prefs) {
       child: MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => ThemeProvider()),
-          ChangeNotifierProvider(create: (context) => DexProvider()),
-          ChangeNotifierProvider(create: (_) => TutorialProvider(prefs)),
           ChangeNotifierProvider(create: (_) => SettingsProvider()),
+          ChangeNotifierProvider(
+            create: (context) {
+              final settings = context.read<SettingsProvider>();
+              return DexProvider(
+                isAutoSyncEnabled: () => settings.autoSyncEnabled,
+              );
+            },
+          ),
+          ChangeNotifierProvider(create: (_) => TutorialProvider(prefs)),
           ChangeNotifierProvider(
             create: (context) {
               final settings = context.read<SettingsProvider>();

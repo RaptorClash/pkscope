@@ -154,6 +154,10 @@ void main() {
         id: 'moves_dex_toggle',
         viewMode: 'list',
       );
+      when(() => mockDexProvider.updateDexViewMode(dex.id, any()))
+          .thenAnswer((invocation) async {
+        dex.viewMode = invocation.positionalArguments[1] as String;
+      });
 
       await tester.pumpWidget(
         wrapWithApp(
@@ -187,6 +191,15 @@ void main() {
         caughtIds: [],
         viewMode: 'list',
       );
+      when(() => mockDexProvider.toggleSpecialDexEntry(dex.id, any()))
+          .thenAnswer((invocation) async {
+        final uid = invocation.positionalArguments[1] as String;
+        if (dex.caughtIds.contains(uid)) {
+          dex.caughtIds.remove(uid);
+        } else {
+          dex.caughtIds.add(uid);
+        }
+      });
 
       await tester.pumpWidget(
         wrapWithApp(
@@ -219,6 +232,15 @@ void main() {
         caughtIds: [],
         viewMode: 'grid',
       );
+      when(() => mockDexProvider.toggleSpecialDexEntry(dex.id, any()))
+          .thenAnswer((invocation) async {
+        final uid = invocation.positionalArguments[1] as String;
+        if (dex.caughtIds.contains(uid)) {
+          dex.caughtIds.remove(uid);
+        } else {
+          dex.caughtIds.add(uid);
+        }
+      });
 
       await tester.pumpWidget(
         wrapWithApp(
