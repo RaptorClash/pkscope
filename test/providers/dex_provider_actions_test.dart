@@ -86,11 +86,11 @@ void main() {
       await Future.delayed(const Duration(milliseconds: 100));
     });
 
-    test('updateDex aktualisiert die Eigenschaften des Dex und speichert in DB', () {
+    test('updateDex aktualisiert die Eigenschaften des Dex und speichert in DB', () async {
       provider.createDex('Original Title', 'kanto', false, false, false, false, false, false, 'root');
       final dexId = provider.userDexes.first.id;
 
-      provider.updateDex(
+      await provider.updateDex(
         dexId,
         'Updated Title',
         true, // includeGenders

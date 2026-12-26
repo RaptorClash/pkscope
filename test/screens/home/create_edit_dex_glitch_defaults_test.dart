@@ -210,6 +210,26 @@ void main() {
     });
 
     testWidgets('EditDexDialog renders glitch switch with dex value and calls updateDex', (tester) async {
+      when(() => mockDexProvider.updateDex(
+        any(),
+        any(),
+        any(),
+        any(),
+        any(),
+        any(),
+        any(),
+        any(),
+        includeTrades: any(named: 'includeTrades'),
+        includeGifts: any(named: 'includeGifts'),
+        includeGlitch: any(named: 'includeGlitch'),
+        includeEvents: any(named: 'includeEvents'),
+        eventRegions: any(named: 'eventRegions'),
+        eventCategories: any(named: 'eventCategories'),
+        eventTypes: any(named: 'eventTypes'),
+        eventViewMode: any(named: 'eventViewMode'),
+        specialGames: any(named: 'specialGames'),
+      )).thenAnswer((_) async {});
+
       final testDex = UserDex(
         id: 'edit_dex_glitch',
         title: 'Edit Glitch Dex',

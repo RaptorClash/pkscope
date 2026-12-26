@@ -222,7 +222,7 @@ void main() {
         eventViewMode: any(named: 'eventViewMode'),
         specialGames: any(named: 'specialGames'),
       ),
-    ).thenAnswer((inv) {
+    ).thenAnswer((inv) async {
       savedGames = List<String>.from(inv.namedArguments[#specialGames] as List);
     });
 

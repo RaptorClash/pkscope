@@ -179,7 +179,7 @@ void main() {
         includeGlitch: any(named: 'includeGlitch'),
         specialGames: any(named: 'specialGames'),
       ),
-    ).thenAnswer((_) {});
+    ).thenAnswer((_) async {});
 
     await backend.updateDex('trades_1', {'title': 'Trades Renamed'});
     verify(

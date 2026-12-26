@@ -169,7 +169,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     final existing = dexProvider.userDexes.where((d) => d.id == dexId).firstOrNull;
     if (existing == null) return null;
     return _runSuppressedDex(() async {
-      dexProvider.updateDex(
+      await dexProvider.updateDex(
         dexId,
         body['title']?.toString() ?? existing.title,
         (body['includeGenders'] as bool?) ?? existing.includeGenders,

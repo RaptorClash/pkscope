@@ -234,7 +234,13 @@ void main() {
         includeTrades: any(named: 'includeTrades'),
         includeGifts: any(named: 'includeGifts'),
         includeGlitch: any(named: 'includeGlitch'),
-      )).thenReturn(null);
+        includeEvents: any(named: 'includeEvents'),
+        eventRegions: any(named: 'eventRegions'),
+        eventCategories: any(named: 'eventCategories'),
+        eventTypes: any(named: 'eventTypes'),
+        eventViewMode: any(named: 'eventViewMode'),
+        specialGames: any(named: 'specialGames'),
+      )).thenAnswer((_) async {});
 
       await tester.pumpWidget(
         createWidgetUnderTest(
