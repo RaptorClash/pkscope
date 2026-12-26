@@ -338,6 +338,8 @@
   "region_icognito_dex": "Icognito Dex",
   "region_glitch_dex": "Glitch Dex",
   "region_event_dex": "Event Dex",
+  "region_trades_dex": "Trade Dex",
+  "region_gifts_dex": "Gift Dex",
   "form_name_vc_glitch": "Game Boy (VC Glitch)",
   "form_vc_glitch": "Game Boy (VC Glitch)",
   "appearance": "Appearance",
@@ -3009,5 +3011,11 @@
   "event_type_home_gift": "HOME Gift",
   "event_type_spinoff_transfer": "Spin-off Transfer",
   "event_dex_shiny_filter_hint": "Filters to shiny-eligible events (Guaranteed & Possible)",
-  "event_dex_long_press_hint": "Tap = Caught · Long-press / Right-click = Details"
+  "event_dex_long_press_hint": "Tap = Caught · Long-press / Right-click = Details",
+  "special_dex_filter_games": "Games & Generations",
+  "special_dex_filter_all": "All",
+  "special_dex_filter_reset": "Reset all",
+  "special_dex_gen_select_all": "Select gen",
+  "special_dex_gen_deselect_all": "Clear gen",
+  "special_dex_gen_label": "Gen {gen}"
 }

@@ -280,6 +280,7 @@ void main() {
         eventCategories: const [],
         eventTypes: const [],
         eventViewMode: 'by_event',
+        specialGames: const [],
       )).called(1);
     });
   });

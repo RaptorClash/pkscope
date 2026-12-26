@@ -378,6 +378,8 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get region_icognito_dex => 'Неизвестный Ловкость';
 	@override String get region_glitch_dex => 'Глитч Декс';
 	@override String get region_event_dex => 'Событие Dex';
+	@override String get region_trades_dex => 'Декс обменов';
+	@override String get region_gifts_dex => 'Декс подарков';
 	@override String get form_name_vc_glitch => 'Game Boy (сбой VC)';
 	@override String get form_vc_glitch => 'Game Boy (сбой VC)';
 	@override String get appearance => 'Внешний вид';
@@ -3015,6 +3017,12 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get event_type_spinoff_transfer => 'Передача дочерней компании';
 	@override String get event_dex_shiny_filter_hint => 'Фильтровать по Shiny-событиям (гарантированные и возможные)';
 	@override String get event_dex_long_press_hint => 'Нажмите = Поймано · Удерживайте / Правая кнопка мыши = Детали';
+	@override String get special_dex_filter_games => 'Игры и поколения';
+	@override String get special_dex_filter_all => 'Все';
+	@override String get special_dex_filter_reset => 'Сбросить всё';
+	@override String get special_dex_gen_select_all => 'Выбрать пок.';
+	@override String get special_dex_gen_deselect_all => 'Снять пок.';
+	@override String get special_dex_gen_label => 'Пок. {gen}';
 }
 
 // Path: cli_api
@@ -3401,6 +3409,8 @@ extension on TranslationsRu {
 			'region_icognito_dex' => 'Неизвестный Ловкость',
 			'region_glitch_dex' => 'Глитч Декс',
 			'region_event_dex' => 'Событие Dex',
+			'region_trades_dex' => 'Декс обменов',
+			'region_gifts_dex' => 'Декс подарков',
 			'form_name_vc_glitch' => 'Game Boy (сбой VC)',
 			'form_vc_glitch' => 'Game Boy (сбой VC)',
 			'appearance' => 'Внешний вид',
@@ -3572,10 +3582,10 @@ extension on TranslationsRu {
 			'ball_sport_ball' => 'Турнирный мяч',
 			'ball_premier_ball' => 'Премьербол',
 			'ball_repeat_ball' => 'Реболл',
-			'ball_timer_ball' => 'Таймер мяч',
-			'ball_nest_ball' => 'Нестбол',
 			_ => null,
 		} ?? switch (path) {
+			'ball_timer_ball' => 'Таймер мяч',
+			'ball_nest_ball' => 'Нестбол',
 			'ball_net_ball' => 'Нетбол',
 			'ball_dive_ball' => 'Дайвинг мяч',
 			'ball_luxury_ball' => 'Роскошный мяч',
@@ -4086,10 +4096,10 @@ extension on TranslationsRu {
 			'tutorial_stats_breakdown_text' => 'Узнайте, покемонов каких именно поколений или типов вам все еще не хватает.',
 			'tutorial_share_card_title' => 'Карта успеха (карта обмена)',
 			'tutorial_share_card_text' => 'Создайте официальный диплом или инфографику с именем вашего тренера.',
-			'tutorial_share_formats_title' => 'Форматы и стили',
-			'tutorial_share_formats_text' => 'Выбирайте между альбомной ориентацией (16:9), квадратной (1:1) или историей Instagram (9:16) и делитесь ею в формате PNG!',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_share_formats_title' => 'Форматы и стили',
+			'tutorial_share_formats_text' => 'Выбирайте между альбомной ориентацией (16:9), квадратной (1:1) или историей Instagram (9:16) и делитесь ею в формате PNG!',
 			'tutorial_chapter_pokemon_info_title' => '7. Детали Покемонов и калькулятор (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => 'Гендерные различия, калькулятор разведения и вылова, мячи, типы тера и статус событий.',
 			'tutorial_info_gender_title' => 'Половые различия',
@@ -4600,10 +4610,10 @@ extension on TranslationsRu {
 			'sort_gmax_title' => 'Гига-Динамикс',
 			'sort_regional_title' => 'Региональные формы',
 			'sort_origin_kanto' => 'Регион происхождения (например, Канто)',
-			'sort_mechanic_mega' => 'Регион механики (Калос/Хенн)',
-			'sort_mechanic_gmax' => 'Регион механики (Галар)',
 			_ => null,
 		} ?? switch (path) {
+			'sort_mechanic_mega' => 'Регион механики (Калос/Хенн)',
+			'sort_mechanic_gmax' => 'Регион механики (Галар)',
 			'sort_mechanic_regional' => 'Регион формы (например, Алола)',
 			'cat_silvally' => 'Амигенто',
 			'cat_arceus' => 'Аркеус',
@@ -5114,10 +5124,10 @@ extension on TranslationsRu {
 			'scanner_native_snipping_cancel' => 'Отменить',
 			'scanner_desk_title' => 'Десктоп-трекер и оверлей',
 			'scanner_webcam_title' => 'Вебкамера трекер',
-			'scanner_ocr_active' => 'OCR Активен',
-			'scanner_ocr_paused' => 'На паузе',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_ocr_active' => 'OCR Активен',
+			'scanner_ocr_paused' => 'На паузе',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Резерв: {fallback})',
 			'scanner_hud_close_btn' => 'Закрыть HUD',
 			'scanner_hud_open_btn' => 'Открыть плавающий HUD',
@@ -5628,10 +5638,10 @@ extension on TranslationsRu {
 			'cli_api.save_and_restart' => 'Сохранить и перезапустить',
 			'cli_api.invalid_port_warning' => 'Введите корректный порт (1024–65535).',
 			'cli_api.token_required_warning' => 'Для LAN или внешнего IP необходимо указать свой токен.',
-			'cli_api.token_min_length_warning' => 'Для доступа по LAN или внешнему IP собственный токен должен содержать не менее {min} символов.',
-			'cli_api.config_saved_success' => 'Конфигурация сервера ({host}:{port}) сохранена.',
 			_ => null,
 		} ?? switch (path) {
+			'cli_api.token_min_length_warning' => 'Для доступа по LAN или внешнему IP собственный токен должен содержать не менее {min} символов.',
+			'cli_api.config_saved_success' => 'Конфигурация сервера ({host}:{port}) сохранена.',
 			'recovery_title' => 'Критическая ошибка запуска',
 			'recovery_subtitle' => 'Не удалось запустить приложение из-за ошибки базы данных или обновления. Вы можете проверить наличие исправления или откатиться к предыдущей версии.',
 			'recovery_no_update_found' => 'Новых обновлений не найдено. Используйте откат, чтобы вернуться к предыдущей версии.',
@@ -6075,6 +6085,12 @@ extension on TranslationsRu {
 			'event_type_spinoff_transfer' => 'Передача дочерней компании',
 			'event_dex_shiny_filter_hint' => 'Фильтровать по Shiny-событиям (гарантированные и возможные)',
 			'event_dex_long_press_hint' => 'Нажмите = Поймано · Удерживайте / Правая кнопка мыши = Детали',
+			'special_dex_filter_games' => 'Игры и поколения',
+			'special_dex_filter_all' => 'Все',
+			'special_dex_filter_reset' => 'Сбросить всё',
+			'special_dex_gen_select_all' => 'Выбрать пок.',
+			'special_dex_gen_deselect_all' => 'Снять пок.',
+			'special_dex_gen_label' => 'Пок. {gen}',
 			_ => null,
 		};
 	}

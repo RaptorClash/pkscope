@@ -1,4 +1,5 @@
-import 'package:pkscope_core/models.dart' show EventDistribution;
+import 'package:pkscope_core/models.dart'
+    show EventDistribution, SpecialGameHelper;
 import '../models/dex_view_models.dart';
 import '../models/pokemon.dart';
 import '../models/user_dex.dart';
@@ -84,6 +85,8 @@ class DexEntryBuilder {
     bool isIcognitoDex = liveDex.region == 'icognito_dex';
     bool isGlitchDex = liveDex.region == 'glitch_dex';
     bool isEventDex = liveDex.region == 'event_dex';
+    bool isTradesDex = liveDex.region == 'trades_dex';
+    bool isGiftsDex = liveDex.region == 'gifts_dex';
     String shinyPath = liveDex.isShinyDex ? 'shiny/' : '';
     bool isMovesDex = liveDex.region == 'moves_dex';
     bool isAbilitiesDex = liveDex.region == 'abilities_dex';
@@ -138,6 +141,143 @@ class DexEntryBuilder {
         final entry = buildEventEntry(ev);
         if (entry != null) entries.add(entry);
       }
+      return entries;
+    }
+
+    final Map<int, Pokemon> allPokemonById = {
+      for (final poke in pokemonList) poke.id: poke,
+    };
+
+    void appendSpecialObtainableEntries({
+      required String? forcedObtainType,
+      required bool applyGameFilter,
+      required bool applyDexRegionFilter,
+    }) {
+      final seenSpecial = <String>{};
+      for (final spec in specialObtainables) {
+        final pId = (spec['pokemon_id'] as num?)?.toInt() ?? -1;
+        final sId = (spec['id'] as num?)?.toInt() ?? -1;
+        final isN = (spec['is_n_pokemon'] as num?)?.toInt() ?? 0;
+        final obtainType = spec['obtain_type']?.toString() ?? '';
+        final gameVer = spec['game_version']?.toString() ?? '';
+
+        if (forcedObtainType != null) {
+          if (obtainType != forcedObtainType) continue;
+        } else {
+          if (obtainType == 'trade' && !liveDex.includeTrades) continue;
+          if (obtainType == 'gift' && !liveDex.includeGifts) continue;
+          if (obtainType != 'trade' &&
+              obtainType != 'gift' &&
+              !liveDex.includeOther) {
+            continue;
+          }
+        }
+
+        if (applyGameFilter &&
+            !SpecialGameHelper.doesSpecialObtainableMatchGameFilter(
+              gameVer,
+              liveDex.specialGames,
+            )) {
+          continue;
+        }
+        if (applyDexRegionFilter &&
+            !SpecialGameHelper.doesSpecialObtainableMatchDexRegion(
+              gameVer,
+              liveDex.region,
+            )) {
+          continue;
+        }
+
+        final p = allPokemonById[pId];
+        if (p == null) continue;
+
+        var specType = obtainType;
+        var specForm = spec['form']?.toString() ?? 'normal';
+
+        if (isN == 1) specType = 'n';
+        final gvLower = gameVer.toLowerCase().replaceAll('’', "'");
+        if (gvLower.contains("let's go") && obtainType == 'trade') {
+          specForm = 'alola';
+        }
+
+        var specGameTag = '';
+        if (gvLower.contains('colosseum')) {
+          specGameTag = 'colosseum';
+        }
+        if (gvLower.contains('xd') || gvLower.contains('gale of darkness')) {
+          specGameTag = 'xd';
+        }
+        if (specGameTag.isNotEmpty) specType = specGameTag;
+
+        final specGameKey = SpecialGameHelper.normalizeGameKey(gameVer);
+        final specRegion = SpecialGameHelper.getRegionForGameKey(specGameKey);
+
+        // Deduplicate DE/EN wiki duplicates per canonical game key while
+        // keeping distinct editions within the same region separate.
+        final dedupKey = SpecialGameHelper.buildDedupKey(
+          pokemonId: pId,
+          obtainType: obtainType,
+          form: specForm,
+          specType: specType,
+          gameKey: specGameKey,
+        );
+        if (!seenSpecial.add(dedupKey)) continue;
+
+        final matchedSpecForm = p.forms
+                .where((f) => f.name.toLowerCase() == specForm.toLowerCase())
+                .firstOrNull ??
+            (p.forms.isNotEmpty ? p.forms.first : null);
+
+        String suffix = '';
+        final formPrefix = (matchedSpecForm != null &&
+                matchedSpecForm.name.toLowerCase() != 'normal')
+            ? ' (${translator.getFormDisplayName(matchedSpecForm.name)})'
+            : '';
+        if (isN == 1) {
+          suffix = "$formPrefix (N's Pokémon)";
+        } else if (obtainType == 'trade') {
+          suffix = '$formPrefix (${translator.tradesLabel} - $gameVer)';
+        } else {
+          suffix = '$formPrefix (${translator.giftsLabel} - $gameVer)';
+        }
+
+        final formImgId =
+            (matchedSpecForm != null && matchedSpecForm.imageId > 0)
+                ? matchedSpecForm.imageId
+                : p.id;
+        String imageUrl;
+        if (p.id == 172 && matchedSpecForm?.name == 'spiky-eared') {
+          imageUrl =
+              'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$shinyPath${p.id}-${matchedSpecForm!.name}.png';
+        } else if (useHomeSpritesIds.contains(p.id) &&
+            matchedSpecForm != null &&
+            matchedSpecForm.name != 'normal') {
+          imageUrl =
+              'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/$shinyPath${p.id}-${matchedSpecForm.name}.png';
+        } else {
+          imageUrl =
+              'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$shinyPath$formImgId.png';
+        }
+
+        entries.add(
+          DexDisplayEntry(
+            pokemon: p,
+            uniqueId:
+                '${p.id}_special_${sId}_${specType}_${specRegion}_$specForm',
+            displaySuffix: suffix,
+            imageUrl: imageUrl,
+            form: matchedSpecForm,
+          ),
+        );
+      }
+    }
+
+    if (isTradesDex || isGiftsDex) {
+      appendSpecialObtainableEntries(
+        forcedObtainType: isTradesDex ? 'trade' : 'gift',
+        applyGameFilter: true,
+        applyDexRegionFilter: false,
+      );
       return entries;
     }
 
@@ -381,98 +521,11 @@ class DexEntryBuilder {
         !isAbilitiesDex &&
         !isIcognitoDex &&
         !isGlitchDex) {
-      final seenSpecial = <String>{};
-      for (var spec in specialObtainables) {
-        int pId = (spec['pokemon_id'] as num?)?.toInt() ?? -1;
-        int sId = (spec['id'] as num?)?.toInt() ?? -1;
-        int isN = (spec['is_n_pokemon'] as num?)?.toInt() ?? 0;
-        String obtainType = spec['obtain_type']?.toString() ?? '';
-        String gameVer = spec['game_version']?.toString() ?? '';
-
-        if (obtainType == 'trade' && !liveDex.includeTrades) continue;
-        if (obtainType == 'gift' && !liveDex.includeGifts) continue;
-        if (obtainType != 'trade' &&
-            obtainType != 'gift' &&
-            !liveDex.includeOther) {
-          continue;
-        }
-
-        final p = pokemonList.where((poke) => poke.id == pId).firstOrNull;
-        if (p != null) {
-          String specType = obtainType;
-          String specForm = spec['form']?.toString() ?? 'normal';
-
-          if (isN == 1) specType = 'n';
-          final gvLower = gameVer.toLowerCase().replaceAll('’', "'");
-          if (gvLower.contains("let's go") && obtainType == 'trade') {
-            specForm = 'alola';
-          }
-
-          String specGameTag = '';
-          if (gameVer.toLowerCase().contains('colosseum')) {
-            specGameTag = 'colosseum';
-          }
-          if (gameVer.toLowerCase().contains('xd') ||
-              gameVer.toLowerCase().contains('gale of darkness')) {
-            specGameTag = 'xd';
-          }
-          if (specGameTag.isNotEmpty) specType = specGameTag;
-
-          String specRegion = DexLogicHelper.getRegionFromGame(gameVer);
-
-          // Deduplicate multi-source/scraped duplicates (e.g. Togetic or Larvitar across wikis)
-          final dedupKey = '$pId-$obtainType-$specForm-$specType-$specRegion';
-          if (seenSpecial.contains(dedupKey)) {
-            continue;
-          }
-          seenSpecial.add(dedupKey);
-
-          final matchedSpecForm = p.forms.where(
-            (f) => f.name.toLowerCase() == specForm.toLowerCase(),
-          ).firstOrNull ?? (p.forms.isNotEmpty ? p.forms.first : null);
-
-          String suffix = '';
-          final formPrefix = (matchedSpecForm != null &&
-                  matchedSpecForm.name.toLowerCase() != 'normal')
-              ? ' (${translator.getFormDisplayName(matchedSpecForm.name)})'
-              : '';
-          if (isN == 1) {
-            suffix = "$formPrefix (N's Pokémon)";
-          } else if (obtainType == 'trade') {
-            suffix = "$formPrefix (${translator.tradesLabel} - $gameVer)";
-          } else {
-            suffix = "$formPrefix (${translator.giftsLabel} - $gameVer)";
-          }
-
-          final formImgId = (matchedSpecForm != null && matchedSpecForm.imageId > 0)
-              ? matchedSpecForm.imageId
-              : p.id;
-          String imageUrl;
-          if (p.id == 172 && matchedSpecForm?.name == 'spiky-eared') {
-            imageUrl =
-                'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$shinyPath${p.id}-${matchedSpecForm!.name}.png';
-          } else if (useHomeSpritesIds.contains(p.id) &&
-              matchedSpecForm != null &&
-              matchedSpecForm.name != 'normal') {
-            imageUrl =
-                'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/$shinyPath${p.id}-${matchedSpecForm.name}.png';
-          } else {
-            imageUrl =
-                'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$shinyPath$formImgId.png';
-          }
-
-          entries.add(
-            DexDisplayEntry(
-              pokemon: p,
-              uniqueId:
-                  '${p.id}_special_${sId}_${specType}_${specRegion}_$specForm',
-              displaySuffix: suffix,
-              imageUrl: imageUrl,
-              form: matchedSpecForm,
-            ),
-          );
-        }
-      }
+      appendSpecialObtainableEntries(
+        forcedObtainType: null,
+        applyGameFilter: false,
+        applyDexRegionFilter: true,
+      );
 
       if (liveDex.includeEvents && eventDistributions.isNotEmpty) {
         final seenEventIds = <String>{};

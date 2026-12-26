@@ -338,6 +338,8 @@
   "region_icognito_dex": "Pokédex sconosciuto",
   "region_glitch_dex": "Dex dei Glitch",
   "region_event_dex": "Dex eventi",
+  "region_trades_dex": "Dex Scambi",
+  "region_gifts_dex": "Dex Regali",
   "form_name_vc_glitch": "Game Boy (Glitch VC)",
   "form_vc_glitch": "Game Boy (Glitch VC)",
   "appearance": "Aspetto",
@@ -3009,5 +3011,11 @@
   "event_type_home_gift": "Regalo HOME",
   "event_type_spinoff_transfer": "Trasferimento di spin-off",
   "event_dex_shiny_filter_hint": "Filtra sugli eventi Shiny (Garantiti & Possibili)",
-  "event_dex_long_press_hint": "Toccare = Intrappolato · Tenere premuto / Click destro = Dettagli"
+  "event_dex_long_press_hint": "Toccare = Intrappolato · Tenere premuto / Click destro = Dettagli",
+  "special_dex_filter_games": "Giochi e Generazioni",
+  "special_dex_filter_all": "Tutti",
+  "special_dex_filter_reset": "Reimposta tutto",
+  "special_dex_gen_select_all": "Seleziona gen",
+  "special_dex_gen_deselect_all": "Deseleziona gen",
+  "special_dex_gen_label": "Gen {gen}"
 }

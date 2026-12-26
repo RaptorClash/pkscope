@@ -1059,6 +1059,12 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Event Dex'
 	String get region_event_dex => 'Event Dex';
 
+	/// de: 'Tausch-Dex'
+	String get region_trades_dex => 'Tausch-Dex';
+
+	/// de: 'Geschenk-Dex'
+	String get region_gifts_dex => 'Geschenk-Dex';
+
 	/// de: 'Game Boy (VC Glitch)'
 	String get form_name_vc_glitch => 'Game Boy (VC Glitch)';
 
@@ -8968,6 +8974,24 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Tippen = Gefangen · Gedrückt halten / Rechtsklick = Details'
 	String get event_dex_long_press_hint => 'Tippen = Gefangen · Gedrückt halten / Rechtsklick = Details';
+
+	/// de: 'Spiele & Generationen'
+	String get special_dex_filter_games => 'Spiele & Generationen';
+
+	/// de: 'Alle'
+	String get special_dex_filter_all => 'Alle';
+
+	/// de: 'Alle zurücksetzen'
+	String get special_dex_filter_reset => 'Alle zurücksetzen';
+
+	/// de: 'Ganze Gen'
+	String get special_dex_gen_select_all => 'Ganze Gen';
+
+	/// de: 'Gen abwählen'
+	String get special_dex_gen_deselect_all => 'Gen abwählen';
+
+	/// de: 'Gen {gen}'
+	String get special_dex_gen_label => 'Gen {gen}';
 }
 
 // Path: cli_api
@@ -9410,6 +9434,8 @@ extension on Translations {
 			'region_icognito_dex' => 'Unkown Dex',
 			'region_glitch_dex' => 'Glitch Dex',
 			'region_event_dex' => 'Event Dex',
+			'region_trades_dex' => 'Tausch-Dex',
+			'region_gifts_dex' => 'Geschenk-Dex',
 			'form_name_vc_glitch' => 'Game Boy (VC Glitch)',
 			'form_vc_glitch' => 'Game Boy (VC Glitch)',
 			'appearance' => 'Erscheinungsbild',
@@ -9581,10 +9607,10 @@ extension on Translations {
 			'ball_sport_ball' => 'Turnierball',
 			'ball_premier_ball' => 'Premierball',
 			'ball_repeat_ball' => 'Wiederball',
-			'ball_timer_ball' => 'Timerball',
-			'ball_nest_ball' => 'Nestball',
 			_ => null,
 		} ?? switch (path) {
+			'ball_timer_ball' => 'Timerball',
+			'ball_nest_ball' => 'Nestball',
 			'ball_net_ball' => 'Netzball',
 			'ball_dive_ball' => 'Tauchball',
 			'ball_luxury_ball' => 'Luxusball',
@@ -10095,10 +10121,10 @@ extension on Translations {
 			'tutorial_stats_breakdown_text' => 'Erfahre genau, in welchen Generationen oder Typen dir noch Pokémon fehlen.',
 			'tutorial_share_card_title' => 'Erfolgs-Karte (Share Card)',
 			'tutorial_share_card_text' => 'Generiere ein offizielles Diplom oder eine Infografik mit deinem Trainernamen.',
-			'tutorial_share_formats_title' => 'Formate & Stile',
-			'tutorial_share_formats_text' => 'Wähle zwischen Querformat (16:9), Quadrat (1:1) oder Instagram Story (9:16) und teile als PNG!',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_share_formats_title' => 'Formate & Stile',
+			'tutorial_share_formats_text' => 'Wähle zwischen Querformat (16:9), Quadrat (1:1) oder Instagram Story (9:16) und teile als PNG!',
 			'tutorial_chapter_pokemon_info_title' => '7. Pokémon-Details & Rechner (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => 'Geschlechtsunterschiede, Zucht- & Fangraten-Rechner, Bälle, Tera-Typen & Event-Status.',
 			'tutorial_info_gender_title' => 'Geschlechtsunterschiede',
@@ -10609,10 +10635,10 @@ extension on Translations {
 			'sort_gmax_title' => 'Giga-Dynamax',
 			'sort_regional_title' => 'Regionalformen',
 			'sort_origin_kanto' => 'Ursprungsregion (z.B. Kanto)',
-			'sort_mechanic_mega' => 'Region der Mechanik (Kalos/Hoenn)',
-			'sort_mechanic_gmax' => 'Region der Mechanik (Galar)',
 			_ => null,
 		} ?? switch (path) {
+			'sort_mechanic_mega' => 'Region der Mechanik (Kalos/Hoenn)',
+			'sort_mechanic_gmax' => 'Region der Mechanik (Galar)',
 			'sort_mechanic_regional' => 'Region der Form (z.B. Alola)',
 			'cat_silvally' => 'Amigento',
 			'cat_arceus' => 'Arceus',
@@ -11123,10 +11149,10 @@ extension on Translations {
 			'scanner_native_snipping_cancel' => 'Abbrechen',
 			'scanner_desk_title' => 'Desktop Tracker & Overlay',
 			'scanner_webcam_title' => 'Webcam Tracker',
-			'scanner_ocr_active' => 'OCR Aktiv',
-			'scanner_ocr_paused' => 'Pausiert',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_ocr_active' => 'OCR Aktiv',
+			'scanner_ocr_paused' => 'Pausiert',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Fallback: {fallback})',
 			'scanner_hud_close_btn' => 'HUD schließen',
 			'scanner_hud_open_btn' => 'Floating HUD öffnen',
@@ -11637,10 +11663,10 @@ extension on Translations {
 			'cli_api.save_and_restart' => 'Speichern & Neustarten',
 			'cli_api.invalid_port_warning' => 'Bitte einen gültigen Port (1024–65535) eingeben.',
 			'cli_api.token_required_warning' => 'Für LAN- oder Custom-IP-Zugriff muss ein eigener Token gesetzt werden.',
-			'cli_api.token_min_length_warning' => 'Für LAN- oder Custom-IP-Zugriff muss der eigene Token mindestens {min} Zeichen lang sein.',
-			'cli_api.config_saved_success' => 'Server-Konfiguration ({host}:{port}) gespeichert.',
 			_ => null,
 		} ?? switch (path) {
+			'cli_api.token_min_length_warning' => 'Für LAN- oder Custom-IP-Zugriff muss der eigene Token mindestens {min} Zeichen lang sein.',
+			'cli_api.config_saved_success' => 'Server-Konfiguration ({host}:{port}) gespeichert.',
 			'recovery_title' => 'Kritischer Fehler beim Starten',
 			'recovery_subtitle' => 'Die App konnte wegen eines Datenbank- oder Update-Fehlers nicht gestartet werden. Du kannst nach einem Hotfix-Update suchen oder auf eine vorherige Version wechseln.',
 			'recovery_no_update_found' => 'Kein neueres Update gefunden. Nutze stattdessen Downgrade, um zu einer früheren Version zurückzukehren.',
@@ -12084,6 +12110,12 @@ extension on Translations {
 			'event_type_spinoff_transfer' => 'Spin-off-Transfer',
 			'event_dex_shiny_filter_hint' => 'Filtert auf Shiny-Events (Garantiert & Möglich)',
 			'event_dex_long_press_hint' => 'Tippen = Gefangen · Gedrückt halten / Rechtsklick = Details',
+			'special_dex_filter_games' => 'Spiele & Generationen',
+			'special_dex_filter_all' => 'Alle',
+			'special_dex_filter_reset' => 'Alle zurücksetzen',
+			'special_dex_gen_select_all' => 'Ganze Gen',
+			'special_dex_gen_deselect_all' => 'Gen abwählen',
+			'special_dex_gen_label' => 'Gen {gen}',
 			_ => null,
 		};
 	}

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pkscope_core/models.dart' show SpecialGameHelper;
 import 'package:provider/provider.dart';
 import '../../data/dex_groups_data.dart';
 import '../../i18n/strings.g.dart';
@@ -8,6 +9,7 @@ import '../../models/tutorial_step.dart';
 import '../../widgets/tutorial/tutorial_overlay.dart';
 import '../../utils/notification_helper.dart';
 import '../../widgets/event_dex/event_filter_chips_section.dart';
+import '../../widgets/special_dex/special_games_filter_chips_section.dart';
 import '../../widgets/universal_poke_image.dart';
 
 class CreateDexBottomSheet extends StatefulWidget {
@@ -58,6 +60,7 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
   List<String> eventCategories = [];
   List<String> eventTypes = [];
   String eventViewMode = 'by_event';
+  List<String> specialGames = [];
   bool includeRegional = false;
   bool includeMega = false;
   bool includeGMax = false;
@@ -298,6 +301,7 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
 
   void _selectSubDex(String subDex) {
     selectedSubDex = subDex;
+    specialGames = [];
     nameController.text = (t['region_$selectedSubDex'] ?? selectedSubDex);
     features = DexGroupsData.getAvailableFeatures(selectedSubDex);
     includeMega = selectedSubDex == 'mega_dex';
@@ -333,6 +337,7 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
           eventCategories: eventCategories,
           eventTypes: eventTypes,
           eventViewMode: eventViewMode,
+          specialGames: specialGames,
         );
         if (mounted) Navigator.pop(context);
       }
@@ -558,6 +563,8 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
     bool isMoveOrAbility =
         selectedSubDex == 'moves_dex' || selectedSubDex == 'abilities_dex';
     bool isEventDex = selectedSubDex == 'event_dex';
+    bool isSpecialObtainableDex =
+        selectedSubDex == 'trades_dex' || selectedSubDex == 'gifts_dex';
 
     if (isMoveOrAbility) {
       return Material(
@@ -618,6 +625,40 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
               onRegionsChanged: (v) => setState(() => eventRegions = v),
               onCategoriesChanged: (v) => setState(() => eventCategories = v),
               onTypesChanged: (v) => setState(() => eventTypes = v),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (isSpecialObtainableDex) {
+      final obtainType = selectedSubDex == 'trades_dex' ? 'trade' : 'gift';
+      final availKeys = SpecialGameHelper.availableGameKeysForObtainType(
+        widget.provider.specialObtainables,
+        obtainType,
+      );
+      return Material(
+        color: Theme.of(
+          context,
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            SwitchListTile(
+              key: _shinyKey,
+              title: Text(t.tutorial_create_step6_title),
+              secondary: const Icon(Icons.star, color: Colors.amber),
+              value: isShinyDex,
+              activeThumbColor: Colors.amber,
+              onChanged: (val) => setState(() => isShinyDex = val),
+            ),
+            const Divider(height: 1),
+            SpecialGamesFilterChipsSection(
+              obtainType: obtainType,
+              selectedGames: specialGames,
+              availableGameKeys: availKeys.isEmpty ? null : availKeys,
+              onGamesChanged: (v) => setState(() => specialGames = v),
             ),
           ],
         ),

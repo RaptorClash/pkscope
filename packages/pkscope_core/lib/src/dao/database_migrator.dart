@@ -32,6 +32,7 @@ class DatabaseMigrator {
           event_categories TEXT DEFAULT '[]',
           event_types TEXT DEFAULT '[]',
           event_view_mode TEXT DEFAULT 'by_event',
+          special_games TEXT DEFAULT '[]',
           is_shiny_dex INTEGER,
           is_alpha INTEGER DEFAULT 0,
           mega_sort TEXT DEFAULT 'origin',
@@ -482,6 +483,14 @@ class DatabaseMigrator {
         _log("Datenbank erfolgreich auf Version 15 (Event Dex & Event Instances) migriert!");
       } catch (e) {
         _log("Migrations-Fehler V15: $e");
+      }
+    }
+    if (oldVersion < 16) {
+      try {
+        await addColumnIfNotExists(db, 'user_dexes', 'special_games', "TEXT DEFAULT '[]'");
+        _log("Datenbank erfolgreich auf Version 16 (Special Dex Game Filter) migriert!");
+      } catch (e) {
+        _log("Migrations-Fehler V16: $e");
       }
     }
   }

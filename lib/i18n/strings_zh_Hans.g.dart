@@ -378,6 +378,8 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get region_icognito_dex => '未知图鉴';
 	@override String get region_glitch_dex => '故障图鉴';
 	@override String get region_event_dex => '活动指数';
+	@override String get region_trades_dex => '交换图鉴';
+	@override String get region_gifts_dex => '赠送图鉴';
 	@override String get form_name_vc_glitch => 'Game Boy（虚拟主机故障）';
 	@override String get form_vc_glitch => 'Game Boy（虚拟主机故障）';
 	@override String get appearance => '外观';
@@ -3015,6 +3017,12 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get event_type_spinoff_transfer => '衍生转移';
 	@override String get event_dex_shiny_filter_hint => '筛选闪光事件（保证 & 可能）';
 	@override String get event_dex_long_press_hint => '点击 = 捕获 · 长按 / 右键点击 = 详情';
+	@override String get special_dex_filter_games => '游戏与世代';
+	@override String get special_dex_filter_all => '全部';
+	@override String get special_dex_filter_reset => '全部重置';
+	@override String get special_dex_gen_select_all => '全选世代';
+	@override String get special_dex_gen_deselect_all => '取消世代';
+	@override String get special_dex_gen_label => '第{gen}世代';
 }
 
 // Path: cli_api
@@ -3401,6 +3409,8 @@ extension on TranslationsZhHans {
 			'region_icognito_dex' => '未知图鉴',
 			'region_glitch_dex' => '故障图鉴',
 			'region_event_dex' => '活动指数',
+			'region_trades_dex' => '交换图鉴',
+			'region_gifts_dex' => '赠送图鉴',
 			'form_name_vc_glitch' => 'Game Boy（虚拟主机故障）',
 			'form_vc_glitch' => 'Game Boy（虚拟主机故障）',
 			'appearance' => '外观',
@@ -3572,10 +3582,10 @@ extension on TranslationsZhHans {
 			'ball_sport_ball' => '比赛用球',
 			'ball_premier_ball' => '超级球',
 			'ball_repeat_ball' => '重球',
-			'ball_timer_ball' => '计时器球',
-			'ball_nest_ball' => '雀巢球',
 			_ => null,
 		} ?? switch (path) {
+			'ball_timer_ball' => '计时器球',
+			'ball_nest_ball' => '雀巢球',
 			'ball_net_ball' => '无挡板篮球',
 			'ball_dive_ball' => '跳水球',
 			'ball_luxury_ball' => '高级球',
@@ -4086,10 +4096,10 @@ extension on TranslationsZhHans {
 			'tutorial_stats_breakdown_text' => '找出您仍然缺少神奇宝贝的具体世代或类型。',
 			'tutorial_share_card_title' => '成功卡（共享卡）',
 			'tutorial_share_card_text' => '生成带有您的培训师姓名的官方文凭或信息图。',
-			'tutorial_share_formats_title' => '格式和风格',
-			'tutorial_share_formats_text' => '选择横向 (16:9)、方形 (1:1) 或 Instagram 故事 (9:16) 并以 PNG 格式分享！',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_share_formats_title' => '格式和风格',
+			'tutorial_share_formats_text' => '选择横向 (16:9)、方形 (1:1) 或 Instagram 故事 (9:16) 并以 PNG 格式分享！',
 			'tutorial_chapter_pokemon_info_title' => '7. 宝可梦详情与计算器 (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => '性别差异、育种和捕获率计算器、球、Tera 类型和事件状态。',
 			'tutorial_info_gender_title' => '性别差异',
@@ -4600,10 +4610,10 @@ extension on TranslationsZhHans {
 			'sort_gmax_title' => '超级 Dynamax',
 			'sort_regional_title' => '地区形态',
 			'sort_origin_kanto' => '原产地（关东等）',
-			'sort_mechanic_mega' => '力学区（Kalos/Hoenn）',
-			'sort_mechanic_gmax' => '机械区域（伽勒尔）',
 			_ => null,
 		} ?? switch (path) {
+			'sort_mechanic_mega' => '力学区（Kalos/Hoenn）',
+			'sort_mechanic_gmax' => '机械区域（伽勒尔）',
 			'sort_mechanic_regional' => '形态区域（例如阿罗拉）',
 			'cat_silvally' => '阿米根托',
 			'cat_arceus' => '阿尔宙斯',
@@ -5114,10 +5124,10 @@ extension on TranslationsZhHans {
 			'scanner_native_snipping_cancel' => '取消',
 			'scanner_desk_title' => '桌面追踪器与覆盖层',
 			'scanner_webcam_title' => '网络摄像头跟踪器',
-			'scanner_ocr_active' => 'OCR 激活',
-			'scanner_ocr_paused' => '已暂停',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_ocr_active' => 'OCR 激活',
+			'scanner_ocr_paused' => '已暂停',
 			'scanner_ocr_fallback_badge' => 'OCR：{tag}（备用：{fallback}）',
 			'scanner_hud_close_btn' => '关闭HUD',
 			'scanner_hud_open_btn' => '打开悬浮HUD',
@@ -5628,10 +5638,10 @@ extension on TranslationsZhHans {
 			'cli_api.save_and_restart' => '保存并重启',
 			'cli_api.invalid_port_warning' => '请输入有效端口 (1024–65535)。',
 			'cli_api.token_required_warning' => '局域网或非回环 IP 访问必须设置自定义令牌。',
-			'cli_api.token_min_length_warning' => '局域网或非回环 IP 访问时，自定义令牌长度必须至少为 {min} 个字符。',
-			'cli_api.config_saved_success' => '服务器配置 ({host}:{port}) 已保存。',
 			_ => null,
 		} ?? switch (path) {
+			'cli_api.token_min_length_warning' => '局域网或非回环 IP 访问时，自定义令牌长度必须至少为 {min} 个字符。',
+			'cli_api.config_saved_success' => '服务器配置 ({host}:{port}) 已保存。',
 			'recovery_title' => '启动时发生严重错误',
 			'recovery_subtitle' => '由于数据库或更新错误，应用无法启动。您可以检查热修复更新或降级到之前的版本。',
 			'recovery_no_update_found' => '未找到更新版本。请改用降级功能返回旧版本。',
@@ -6075,6 +6085,12 @@ extension on TranslationsZhHans {
 			'event_type_spinoff_transfer' => '衍生转移',
 			'event_dex_shiny_filter_hint' => '筛选闪光事件（保证 & 可能）',
 			'event_dex_long_press_hint' => '点击 = 捕获 · 长按 / 右键点击 = 详情',
+			'special_dex_filter_games' => '游戏与世代',
+			'special_dex_filter_all' => '全部',
+			'special_dex_filter_reset' => '全部重置',
+			'special_dex_gen_select_all' => '全选世代',
+			'special_dex_gen_deselect_all' => '取消世代',
+			'special_dex_gen_label' => '第{gen}世代',
 			_ => null,
 		};
 	}

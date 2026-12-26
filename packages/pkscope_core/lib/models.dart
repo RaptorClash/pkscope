@@ -5,5 +5,6 @@ export 'src/models/user_dex.dart';
 export 'src/models/shiny_hunt.dart';
 export 'src/models/ribbon.dart';
 export 'src/models/special_dex_models.dart';
+export 'src/models/special_game_helper.dart';
 export 'src/models/event_distribution.dart';
 export 'src/models/event_instance.dart';

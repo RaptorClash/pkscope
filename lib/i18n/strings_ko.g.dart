@@ -378,6 +378,8 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get region_icognito_dex => '알 수 없는 덱';
 	@override String get region_glitch_dex => '글리치 덱스';
 	@override String get region_event_dex => '이벤트 도감';
+	@override String get region_trades_dex => '교환 도감';
+	@override String get region_gifts_dex => '선물 도감';
 	@override String get form_name_vc_glitch => '게임보이 (VC 글리치)';
 	@override String get form_vc_glitch => '게임보이 (VC 글리치)';
 	@override String get appearance => '외관';
@@ -3015,6 +3017,12 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get event_type_spinoff_transfer => '스핀오프 이전';
 	@override String get event_dex_shiny_filter_hint => '샤이니 이벤트(보장 및 가능) 필터';
 	@override String get event_dex_long_press_hint => '탭 = 잡힘 · 길게 누르기 / 오른쪽 클릭 = 자세히';
+	@override String get special_dex_filter_games => '게임 및 세대';
+	@override String get special_dex_filter_all => '전체';
+	@override String get special_dex_filter_reset => '모두 초기화';
+	@override String get special_dex_gen_select_all => '세대 선택';
+	@override String get special_dex_gen_deselect_all => '세대 해제';
+	@override String get special_dex_gen_label => '{gen}세대';
 }
 
 // Path: cli_api
@@ -3401,6 +3409,8 @@ extension on TranslationsKo {
 			'region_icognito_dex' => '알 수 없는 덱',
 			'region_glitch_dex' => '글리치 덱스',
 			'region_event_dex' => '이벤트 도감',
+			'region_trades_dex' => '교환 도감',
+			'region_gifts_dex' => '선물 도감',
 			'form_name_vc_glitch' => '게임보이 (VC 글리치)',
 			'form_vc_glitch' => '게임보이 (VC 글리치)',
 			'appearance' => '외관',
@@ -3572,10 +3582,10 @@ extension on TranslationsKo {
 			'ball_sport_ball' => '토너먼트 볼',
 			'ball_premier_ball' => '프리미어볼',
 			'ball_repeat_ball' => '리볼',
-			'ball_timer_ball' => '타이머 볼',
-			'ball_nest_ball' => '네스트볼',
 			_ => null,
 		} ?? switch (path) {
+			'ball_timer_ball' => '타이머 볼',
+			'ball_nest_ball' => '네스트볼',
 			'ball_net_ball' => '넷볼',
 			'ball_dive_ball' => '다이빙 공',
 			'ball_luxury_ball' => '럭셔리 볼',
@@ -4086,10 +4096,10 @@ extension on TranslationsKo {
 			'tutorial_stats_breakdown_text' => '아직 포켓몬이 누락된 세대나 유형이 무엇인지 정확히 알아보세요.',
 			'tutorial_share_card_title' => '성공카드(공유카드)',
 			'tutorial_share_card_text' => '트레이너 이름으로 공식 졸업장이나 인포그래픽을 생성하세요.',
-			'tutorial_share_formats_title' => '형식 및 스타일',
-			'tutorial_share_formats_text' => '가로 모드(16:9), 정사각형(1:1) 또는 인스타그램 스토리(9:16) 중에서 선택하고 PNG로 공유하세요!',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_share_formats_title' => '형식 및 스타일',
+			'tutorial_share_formats_text' => '가로 모드(16:9), 정사각형(1:1) 또는 인스타그램 스토리(9:16) 중에서 선택하고 PNG로 공유하세요!',
 			'tutorial_chapter_pokemon_info_title' => '7. 포켓몬 상세 정보 & 계산기 (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => '성별 차이, 번식 및 포획률 계산기, 공, 테라 유형 및 이벤트 상태.',
 			'tutorial_info_gender_title' => '성별 차이',
@@ -4600,10 +4610,10 @@ extension on TranslationsKo {
 			'sort_gmax_title' => '기가-다이내맥스',
 			'sort_regional_title' => '지역 형태',
 			'sort_origin_kanto' => '원산지(예: 간토)',
-			'sort_mechanic_mega' => '역학 영역(Kalos/Hoenn)',
-			'sort_mechanic_gmax' => '메커닉 지역 (가라르)',
 			_ => null,
 		} ?? switch (path) {
+			'sort_mechanic_mega' => '역학 영역(Kalos/Hoenn)',
+			'sort_mechanic_gmax' => '메커닉 지역 (가라르)',
 			'sort_mechanic_regional' => '양식의 영역(예: Alola)',
 			'cat_silvally' => '아미젠토',
 			'cat_arceus' => '아르세우스',
@@ -5114,10 +5124,10 @@ extension on TranslationsKo {
 			'scanner_native_snipping_cancel' => '취소',
 			'scanner_desk_title' => '데스크탑 추적기 및 오버레이',
 			'scanner_webcam_title' => '웹캠 트래커',
-			'scanner_ocr_active' => 'OCR 활성',
-			'scanner_ocr_paused' => '일시 중지',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_ocr_active' => 'OCR 활성',
+			'scanner_ocr_paused' => '일시 중지',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (대체: {fallback})',
 			'scanner_hud_close_btn' => 'HUD 닫기',
 			'scanner_hud_open_btn' => '플로팅 HUD 열기',
@@ -5628,10 +5638,10 @@ extension on TranslationsKo {
 			'cli_api.save_and_restart' => '저장 및 재시작',
 			'cli_api.invalid_port_warning' => '올바른 포트(1024–65535)를 입력하세요.',
 			'cli_api.token_required_warning' => 'LAN 또는 외부 IP 액세스에는 사용자 지정 토큰이 필요합니다.',
-			'cli_api.token_min_length_warning' => 'LAN 또는 외부 IP 액세스의 경우 사용자 지정 토큰은 최소 {min}자 이상이어야 합니다.',
-			'cli_api.config_saved_success' => '서버 설정({host}:{port})이 저장되었습니다.',
 			_ => null,
 		} ?? switch (path) {
+			'cli_api.token_min_length_warning' => 'LAN 또는 외부 IP 액세스의 경우 사용자 지정 토큰은 최소 {min}자 이상이어야 합니다.',
+			'cli_api.config_saved_success' => '서버 설정({host}:{port})이 저장되었습니다.',
 			'recovery_title' => '치명적인 시작 오류',
 			'recovery_subtitle' => '데이터베이스 또는 업데이트 오류로 인해 앱을 시작할 수 없습니다. 핫픽스 업데이트를 확인하거나 이전 버전으로 다운그레이드할 수 있습니다.',
 			'recovery_no_update_found' => '새 업데이트를 찾을 수 없습니다. 다운그레이드를 사용하여 이전 버전으로 돌아가세요.',
@@ -6075,6 +6085,12 @@ extension on TranslationsKo {
 			'event_type_spinoff_transfer' => '스핀오프 이전',
 			'event_dex_shiny_filter_hint' => '샤이니 이벤트(보장 및 가능) 필터',
 			'event_dex_long_press_hint' => '탭 = 잡힘 · 길게 누르기 / 오른쪽 클릭 = 자세히',
+			'special_dex_filter_games' => '게임 및 세대',
+			'special_dex_filter_all' => '전체',
+			'special_dex_filter_reset' => '모두 초기화',
+			'special_dex_gen_select_all' => '세대 선택',
+			'special_dex_gen_deselect_all' => '세대 해제',
+			'special_dex_gen_label' => '{gen}세대',
 			_ => null,
 		};
 	}

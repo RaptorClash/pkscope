@@ -45,6 +45,7 @@ class TuiApp {
   final Map<String, bool> _expandedFolders = {};
   List<Pokemon> _catalog = [];
   List<EventDistribution> _events = [];
+  List<Map<String, dynamic>> _specialObtainables = [];
   List<ShinyHunt> _hunts = [];
   Map<String, List<int>> _dexOrders = {};
 
@@ -290,9 +291,11 @@ class TuiApp {
             try {
               _catalog = await db.pokemonDao.getAllPokemon();
               _dexOrders = await db.pokemonDao.getAllDexOrders();
+              _specialObtainables = await db.pokemonDao.getSpecialObtainables();
             } catch (_) {
               _catalog = const [];
               _dexOrders = const {};
+              _specialObtainables = const [];
             }
           }
 
@@ -494,6 +497,7 @@ class TuiApp {
         dex,
         _baseSpeciesForDex(dex),
         eventDistributions: _events,
+        specialObtainables: _specialObtainables,
         language: config.uiLanguage,
       ),
     );

@@ -102,6 +102,8 @@ class DexGroupsData {
         'moves_dex',
         'abilities_dex',
         'glitch_dex',
+        'trades_dex',
+        'gifts_dex',
       ],
       displayPokemonIds: [151, 3, 6, 201],
     ),

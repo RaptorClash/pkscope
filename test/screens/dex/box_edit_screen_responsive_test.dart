@@ -526,6 +526,7 @@ void main() {
               event_categories TEXT,
               event_types TEXT,
               event_view_mode TEXT,
+              special_games TEXT,
               is_shiny_dex INTEGER,
               view_mode TEXT,
               sort_mode TEXT,

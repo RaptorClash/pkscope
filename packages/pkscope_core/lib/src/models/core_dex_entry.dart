@@ -1,5 +1,6 @@
 import 'event_distribution.dart';
 import 'pokemon.dart';
+import 'special_game_helper.dart';
 import 'user_dex.dart';
 
 /// Represents a single renderable Pokédex slot/row across CLI & TUI, supporting base
@@ -45,6 +46,7 @@ class CoreDexEntryBuilder {
     UserDex dex,
     List<Pokemon> baseList, {
     List<EventDistribution> eventDistributions = const [],
+    List<Map<String, dynamic>> specialObtainables = const [],
     String language = 'en',
   }) {
     final entries = <CoreDexEntry>[];
@@ -52,6 +54,8 @@ class CoreDexEntryBuilder {
     final isMegaDex = dex.region == 'mega_dex';
     final isNational = dex.region == 'national_overall';
     final isEventDex = dex.region == 'event_dex';
+    final isTradesDex = dex.region == 'trades_dex';
+    final isGiftsDex = dex.region == 'gifts_dex';
 
     CoreDexEntry? toEventEntry(EventDistribution ev) {
       final p = baseList.where((poke) => poke.id == ev.pokemonId).firstOrNull;
@@ -96,6 +100,92 @@ class CoreDexEntryBuilder {
       for (final ev in ordered) {
         final item = toEventEntry(ev);
         if (item != null) entries.add(item);
+      }
+      return entries;
+    }
+
+    if (isTradesDex || isGiftsDex) {
+      final targetType = isTradesDex ? 'trade' : 'gift';
+      final pokemonById = {for (final p in baseList) p.id: p};
+      final seenSpecial = <String>{};
+      final tradesLabel = language == 'de' ? 'Tausch' : 'Trade';
+      final giftsLabel = language == 'de' ? 'Geschenk' : 'Gift';
+
+      for (final spec in specialObtainables) {
+        final obtainType = spec['obtain_type']?.toString() ?? '';
+        if (obtainType != targetType) continue;
+
+        final gameVer = spec['game_version']?.toString() ?? '';
+        if (!SpecialGameHelper.doesSpecialObtainableMatchGameFilter(
+          gameVer,
+          dex.specialGames,
+        )) {
+          continue;
+        }
+
+        final pId = (spec['pokemon_id'] as num?)?.toInt() ?? -1;
+        final p = pokemonById[pId];
+        if (p == null) continue;
+
+        final sId = (spec['id'] as num?)?.toInt() ?? -1;
+        final isN = (spec['is_n_pokemon'] as num?)?.toInt() ?? 0;
+        var specType = obtainType;
+        var specForm = spec['form']?.toString() ?? 'normal';
+
+        if (isN == 1) specType = 'n';
+        final gvLower = gameVer.toLowerCase().replaceAll('’', "'");
+        if (gvLower.contains("let's go") && obtainType == 'trade') {
+          specForm = 'alola';
+        }
+        if (gvLower.contains('colosseum')) {
+          specType = 'colosseum';
+        } else if (gvLower.contains('xd') ||
+            gvLower.contains('gale of darkness')) {
+          specType = 'xd';
+        }
+
+        final specGameKey = SpecialGameHelper.normalizeGameKey(gameVer);
+        final specRegion = SpecialGameHelper.getRegionForGameKey(specGameKey);
+        final dedupKey = SpecialGameHelper.buildDedupKey(
+          pokemonId: pId,
+          obtainType: obtainType,
+          form: specForm,
+          specType: specType,
+          gameKey: specGameKey,
+        );
+        if (!seenSpecial.add(dedupKey)) continue;
+
+        final matchedForm = p.forms
+                .where((f) => f.name.toLowerCase() == specForm.toLowerCase())
+                .firstOrNull ??
+            (p.forms.isNotEmpty ? p.forms.first : null);
+        final formPrefix = (matchedForm != null &&
+                matchedForm.name.toLowerCase() != 'normal')
+            ? ' (${_formatFormLabel(matchedForm.name)})'
+            : '';
+        final suffix = isN == 1
+            ? "$formPrefix (N's Pokémon)"
+            : (obtainType == 'trade'
+                ? '$formPrefix ($tradesLabel - $gameVer)'
+                : '$formPrefix ($giftsLabel - $gameVer)');
+        final spriteId =
+            (matchedForm != null && matchedForm.imageId > 0)
+                ? matchedForm.imageId
+                : p.id;
+        final types = matchedForm != null
+            ? getTypesForDex(matchedForm, dex.region)
+            : const <String>[];
+
+        entries.add(
+          CoreDexEntry(
+            pokemon: p,
+            uniqueId:
+                '${p.id}_special_${sId}_${specType}_${specRegion}_$specForm',
+            displaySuffix: suffix,
+            spriteId: spriteId,
+            types: types,
+          ),
+        );
       }
       return entries;
     }
@@ -236,7 +326,9 @@ class CoreDexEntryBuilder {
         region == 'icognito_dex' ||
         region == 'moves_dex' ||
         region == 'abilities_dex' ||
-        region == 'glitch_dex';
+        region == 'glitch_dex' ||
+        region == 'trades_dex' ||
+        region == 'gifts_dex';
   }
 
   /// Resolves the active types for [form] in [region], returning current types for cross-gen dexes

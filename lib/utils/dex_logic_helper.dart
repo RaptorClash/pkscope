@@ -801,82 +801,8 @@ class DexLogicHelper {
     return event.generation == targetGen;
   }
 
-  static String getRegionFromGame(String gameVer) {
-    String g = gameVer.toLowerCase();
-    if (g.contains('red') ||
-        g.contains('blue') ||
-        g.contains('yellow') ||
-        g.contains('rot') ||
-        g.contains('blau') ||
-        g.contains('gelb') ||
-        g.contains('feuerrot') ||
-        g.contains('blattgrün') ||
-        g.contains('let\'s go') ||
-        g.contains('pikachu') ||
-        g.contains('evoli')) {
-      return 'kanto';
-    }
-    if (g.contains('gold') ||
-        g.contains('silver') ||
-        g.contains('crystal') ||
-        g.contains('silber') ||
-        g.contains('kristall') ||
-        g.contains('heartgold') ||
-        g.contains('soulsilver')) {
-      return 'johto';
-    }
-    if (g.contains('ruby') ||
-        g.contains('sapphire') ||
-        g.contains('emerald') ||
-        g.contains('rubin') ||
-        g.contains('saphir') ||
-        g.contains('smaragd') ||
-        g.contains('omega') ||
-        g.contains('alpha') ||
-        g.contains('colosseum') ||
-        g.contains('xd') ||
-        g.contains('gale of darkness')) {
-      return 'hoenn';
-    }
-    if (g.contains('diamond') ||
-        g.contains('pearl') ||
-        g.contains('platinum') ||
-        g.contains('diamant') ||
-        g.contains('platin') ||
-        g.contains('strahlender') ||
-        g.contains('leuchtende')) {
-      return 'sinnoh';
-    }
-    if (g.contains('black') ||
-        g.contains('white') ||
-        g.contains('schwarz') ||
-        g.contains('weiß') ||
-        g.contains('weiss')) {
-      return 'unova';
-    }
-    if (g.contains('x') || g.contains('y')) return 'kalos';
-    if (g.contains('sun') ||
-        g.contains('moon') ||
-        g.contains('sonne') ||
-        g.contains('mond')) {
-      return 'alola';
-    }
-    if (g.contains('sword') ||
-        g.contains('shield') ||
-        g.contains('schwert') ||
-        g.contains('schild')) {
-      return 'galar';
-    }
-    if (g.contains('arceus') || g.contains('hisui')) return 'hisui';
-    if (g.contains('scarlet') ||
-        g.contains('violet') ||
-        g.contains('karmesin') ||
-        g.contains('purpur')) {
-      return 'paldea';
-    }
-    if (g.contains('z-a')) return 'lumiose';
-    return 'unknown';
-  }
+  static String getRegionFromGame(String gameVer) =>
+      core.SpecialGameHelper.getRegionFromGame(gameVer);
 
   static String getPokemonRegionId(Pokemon p, PokemonForm? f, UserDex liveDex) {
     if (f != null) {

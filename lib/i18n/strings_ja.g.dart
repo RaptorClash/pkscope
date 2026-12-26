@@ -378,6 +378,8 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get region_icognito_dex => '未知の図鑑';
 	@override String get region_glitch_dex => 'グリッチデックス';
 	@override String get region_event_dex => 'イベントデックス';
+	@override String get region_trades_dex => '交換図鑑';
+	@override String get region_gifts_dex => 'プレゼント図鑑';
 	@override String get form_name_vc_glitch => 'ゲームボーイ（VCグリッチ）';
 	@override String get form_vc_glitch => 'ゲームボーイ（VCグリッチ）';
 	@override String get appearance => '外観';
@@ -3015,6 +3017,12 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get event_type_spinoff_transfer => 'スピンオフ転送';
 	@override String get event_dex_shiny_filter_hint => '色違いイベント（確定 & 可能）でフィルタリング';
 	@override String get event_dex_long_press_hint => 'タップ = 捕まえる · 長押し / 右クリック = 詳細';
+	@override String get special_dex_filter_games => 'ゲーム・世代';
+	@override String get special_dex_filter_all => 'すべて';
+	@override String get special_dex_filter_reset => 'すべてリセット';
+	@override String get special_dex_gen_select_all => '世代を選択';
+	@override String get special_dex_gen_deselect_all => '世代を解除';
+	@override String get special_dex_gen_label => '第{gen}世代';
 }
 
 // Path: cli_api
@@ -3401,6 +3409,8 @@ extension on TranslationsJa {
 			'region_icognito_dex' => '未知の図鑑',
 			'region_glitch_dex' => 'グリッチデックス',
 			'region_event_dex' => 'イベントデックス',
+			'region_trades_dex' => '交換図鑑',
+			'region_gifts_dex' => 'プレゼント図鑑',
 			'form_name_vc_glitch' => 'ゲームボーイ（VCグリッチ）',
 			'form_vc_glitch' => 'ゲームボーイ（VCグリッチ）',
 			'appearance' => '外観',
@@ -3572,10 +3582,10 @@ extension on TranslationsJa {
 			'ball_sport_ball' => 'トーナメントボール',
 			'ball_premier_ball' => 'プレミアボール',
 			'ball_repeat_ball' => 'リボール',
-			'ball_timer_ball' => 'タイマーボール',
-			'ball_nest_ball' => 'ネストボール',
 			_ => null,
 		} ?? switch (path) {
+			'ball_timer_ball' => 'タイマーボール',
+			'ball_nest_ball' => 'ネストボール',
 			'ball_net_ball' => 'ネットボール',
 			'ball_dive_ball' => 'ダイビングボール',
 			'ball_luxury_ball' => 'ラグジュアリーボール',
@@ -4086,10 +4096,10 @@ extension on TranslationsJa {
 			'tutorial_stats_breakdown_text' => 'どの世代またはタイプのポケモンがまだ不足しているかを正確に調べてください。',
 			'tutorial_share_card_title' => 'サクセスカード（シェアカード）',
 			'tutorial_share_card_text' => 'トレーナー名を使用して、公式の卒業証書またはインフォグラフィックを生成します。',
-			'tutorial_share_formats_title' => 'フォーマットとスタイル',
-			'tutorial_share_formats_text' => '横長 (16:9)、正方形 (1:1)、または Instagram ストーリー (9:16) から選択して、PNG として共有してください。',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_share_formats_title' => 'フォーマットとスタイル',
+			'tutorial_share_formats_text' => '横長 (16:9)、正方形 (1:1)、または Instagram ストーリー (9:16) から選択して、PNG として共有してください。',
 			'tutorial_chapter_pokemon_info_title' => '7. ポケモン詳細 & 計算機 (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => '男女差、育成＆捕獲率計算、ボール、テラの種類＆イベントステータス。',
 			'tutorial_info_gender_title' => '性差',
@@ -4600,10 +4610,10 @@ extension on TranslationsJa {
 			'sort_gmax_title' => 'ギガダイナマックス',
 			'sort_regional_title' => '地域形式',
 			'sort_origin_kanto' => '原産地（例：関東）',
-			'sort_mechanic_mega' => '力学の領域 (カロス/ホウエン)',
-			'sort_mechanic_gmax' => 'メカニクスの地域 (ガラル)',
 			_ => null,
 		} ?? switch (path) {
+			'sort_mechanic_mega' => '力学の領域 (カロス/ホウエン)',
+			'sort_mechanic_gmax' => 'メカニクスの地域 (ガラル)',
 			'sort_mechanic_regional' => 'フォームの領域 (例: アローラ)',
 			'cat_silvally' => 'アミジェント',
 			'cat_arceus' => 'アルセウス',
@@ -5114,10 +5124,10 @@ extension on TranslationsJa {
 			'scanner_native_snipping_cancel' => 'キャンセル',
 			'scanner_desk_title' => 'デスクトップトラッカー＆オーバーレイ',
 			'scanner_webcam_title' => 'ウェブカムトラッカー',
-			'scanner_ocr_active' => 'OCR 有効',
-			'scanner_ocr_paused' => '一時停止中',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_ocr_active' => 'OCR 有効',
+			'scanner_ocr_paused' => '一時停止中',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag}（フォールバック: {fallback}）',
 			'scanner_hud_close_btn' => 'HUDを閉じる',
 			'scanner_hud_open_btn' => 'フローティングHUDを開く',
@@ -5628,10 +5638,10 @@ extension on TranslationsJa {
 			'cli_api.save_and_restart' => '保存して再起動',
 			'cli_api.invalid_port_warning' => '有効なポート (1024–65535) を入力してください。',
 			'cli_api.token_required_warning' => 'LANまたは外部IPアクセスにはカスタムトークンが必要です。',
-			'cli_api.token_min_length_warning' => 'LANまたは外部IPアクセスでは、カスタムトークンは{min}文字以上である必要があります。',
-			'cli_api.config_saved_success' => 'サーバー設定 ({host}:{port}) を保存しました。',
 			_ => null,
 		} ?? switch (path) {
+			'cli_api.token_min_length_warning' => 'LANまたは外部IPアクセスでは、カスタムトークンは{min}文字以上である必要があります。',
+			'cli_api.config_saved_success' => 'サーバー設定 ({host}:{port}) を保存しました。',
 			'recovery_title' => '起動時の致命的なエラー',
 			'recovery_subtitle' => 'データベースまたはアップデートのエラーによりアプリを起動できませんでした。ホットフィックスの確認、または以前のバージョンへのダウングレードを行えます。',
 			'recovery_no_update_found' => '新しいアップデートは見つかりませんでした。ダウングレードから以前のバージョンに戻してください。',
@@ -6075,6 +6085,12 @@ extension on TranslationsJa {
 			'event_type_spinoff_transfer' => 'スピンオフ転送',
 			'event_dex_shiny_filter_hint' => '色違いイベント（確定 & 可能）でフィルタリング',
 			'event_dex_long_press_hint' => 'タップ = 捕まえる · 長押し / 右クリック = 詳細',
+			'special_dex_filter_games' => 'ゲーム・世代',
+			'special_dex_filter_all' => 'すべて',
+			'special_dex_filter_reset' => 'すべてリセット',
+			'special_dex_gen_select_all' => '世代を選択',
+			'special_dex_gen_deselect_all' => '世代を解除',
+			'special_dex_gen_label' => '第{gen}世代',
 			_ => null,
 		};
 	}

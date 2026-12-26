@@ -338,6 +338,8 @@
   "region_icognito_dex": "Onbekende Dex",
   "region_glitch_dex": "Glitch Dex",
   "region_event_dex": "Evenement Dex",
+  "region_trades_dex": "Ruil-Dex",
+  "region_gifts_dex": "Cadeau-Dex",
   "form_name_vc_glitch": "Game Boy (VC-fout)",
   "form_vc_glitch": "Game Boy (VC-fout)",
   "appearance": "Uiterlijk",
@@ -3009,5 +3011,11 @@
   "event_type_home_gift": "HOME-cadeau",
   "event_type_spinoff_transfer": "Spin-off-overdracht",
   "event_dex_shiny_filter_hint": "Filtert op Shiny-evenementen (Gegarandeerd & Mogelijk)",
-  "event_dex_long_press_hint": "Tikken = Gevangen · Ingedrukt houden / Rechtermuisknop = Details"
+  "event_dex_long_press_hint": "Tikken = Gevangen · Ingedrukt houden / Rechtermuisknop = Details",
+  "special_dex_filter_games": "Games & Generaties",
+  "special_dex_filter_all": "Alle",
+  "special_dex_filter_reset": "Alles resetten",
+  "special_dex_gen_select_all": "Hele gen",
+  "special_dex_gen_deselect_all": "Gen wissen",
+  "special_dex_gen_label": "Gen {gen}"
 }

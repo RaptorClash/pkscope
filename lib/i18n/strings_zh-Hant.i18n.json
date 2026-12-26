@@ -338,6 +338,8 @@
   "region_icognito_dex": "未知圖鑑",
   "region_glitch_dex": "故障圖鑑",
   "region_event_dex": "活動圖鑑",
+  "region_trades_dex": "交換圖鑑",
+  "region_gifts_dex": "贈送圖鑑",
   "form_name_vc_glitch": "Game Boy（VC 錯誤）",
   "form_vc_glitch": "Game Boy（VC 錯誤）",
   "appearance": "外觀",
@@ -3009,5 +3011,11 @@
   "event_type_home_gift": "HOME 禮物",
   "event_type_spinoff_transfer": "衍生轉移",
   "event_dex_shiny_filter_hint": "篩選閃光事件（保證 & 可能）",
-  "event_dex_long_press_hint": "輕觸 = 捕獲 · 長按 / 右鍵點擊 = 詳情"
+  "event_dex_long_press_hint": "輕觸 = 捕獲 · 長按 / 右鍵點擊 = 詳情",
+  "special_dex_filter_games": "遊戲與世代",
+  "special_dex_filter_all": "全部",
+  "special_dex_filter_reset": "全部重設",
+  "special_dex_gen_select_all": "全選世代",
+  "special_dex_gen_deselect_all": "取消世代",
+  "special_dex_gen_label": "第{gen}世代"
 }

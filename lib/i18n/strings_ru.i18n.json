@@ -338,6 +338,8 @@
   "region_icognito_dex": "Неизвестный Ловкость",
   "region_glitch_dex": "Глитч Декс",
   "region_event_dex": "Событие Dex",
+  "region_trades_dex": "Декс обменов",
+  "region_gifts_dex": "Декс подарков",
   "form_name_vc_glitch": "Game Boy (сбой VC)",
   "form_vc_glitch": "Game Boy (сбой VC)",
   "appearance": "Внешний вид",
@@ -3009,5 +3011,11 @@
   "event_type_home_gift": "Подарок HOME",
   "event_type_spinoff_transfer": "Передача дочерней компании",
   "event_dex_shiny_filter_hint": "Фильтровать по Shiny-событиям (гарантированные и возможные)",
-  "event_dex_long_press_hint": "Нажмите = Поймано · Удерживайте / Правая кнопка мыши = Детали"
+  "event_dex_long_press_hint": "Нажмите = Поймано · Удерживайте / Правая кнопка мыши = Детали",
+  "special_dex_filter_games": "Игры и поколения",
+  "special_dex_filter_all": "Все",
+  "special_dex_filter_reset": "Сбросить всё",
+  "special_dex_gen_select_all": "Выбрать пок.",
+  "special_dex_gen_deselect_all": "Снять пок.",
+  "special_dex_gen_label": "Пок. {gen}"
 }

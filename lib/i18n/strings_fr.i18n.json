@@ -338,6 +338,8 @@
   "region_icognito_dex": "Dex inconnu",
   "region_glitch_dex": "Dex de glitch",
   "region_event_dex": "Dex d'événement",
+  "region_trades_dex": "Dex Échanges",
+  "region_gifts_dex": "Dex Cadeaux",
   "form_name_vc_glitch": "Game Boy (Bug VC)",
   "form_vc_glitch": "Game Boy (Bug VC)",
   "appearance": "Apparence",
@@ -3009,5 +3011,11 @@
   "event_type_home_gift": "CADEAU-MAISON",
   "event_type_spinoff_transfer": "Transfert dérivé",
   "event_dex_shiny_filter_hint": "Filtre sur les événements Shiny (Garantis & Possibles)",
-  "event_dex_long_press_hint": "Appuyer = Capturé · Maintenir / Clic droit = Détails"
+  "event_dex_long_press_hint": "Appuyer = Capturé · Maintenir / Clic droit = Détails",
+  "special_dex_filter_games": "Jeux & Générations",
+  "special_dex_filter_all": "Tous",
+  "special_dex_filter_reset": "Tout réinitialiser",
+  "special_dex_gen_select_all": "Toute la gén",
+  "special_dex_gen_deselect_all": "Retirer la gén",
+  "special_dex_gen_label": "Gén {gen}"
 }

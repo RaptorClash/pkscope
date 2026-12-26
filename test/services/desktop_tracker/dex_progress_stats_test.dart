@@ -108,8 +108,8 @@ void main() {
       final mockPokemon = createMockPokemonList(151);
 
       final specialObtainables = [
-        {'id': 1, 'obtain_type': 'trade', 'pokemon_id': 1},
-        {'id': 2, 'obtain_type': 'gift', 'pokemon_id': 25},
+        {'id': 1, 'obtain_type': 'trade', 'pokemon_id': 1, 'game_version': 'Rot/Blau/Gelb'},
+        {'id': 2, 'obtain_type': 'gift', 'pokemon_id': 25, 'game_version': 'Rot/Blau/Gelb'},
       ];
 
       final detailedDex = UserDex(
@@ -124,7 +124,7 @@ void main() {
         includeTrades: true,
         includeGifts: true,
         isShinyDex: false,
-        caughtIds: ['1_normal', '1_special_1_trade_unknown_normal', '25_special_2_gift_unknown_normal'],
+        caughtIds: ['1_normal', '1_special_1_trade_kanto_normal', '25_special_2_gift_kanto_normal'],
       );
 
       final stats = DexLogicHelper.computeDexProgress(

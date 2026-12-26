@@ -378,6 +378,8 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get region_icognito_dex => 'Nieznany Dex';
 	@override String get region_glitch_dex => 'Dex Glitch';
 	@override String get region_event_dex => 'Dex wydarzeń';
+	@override String get region_trades_dex => 'Dex Wymian';
+	@override String get region_gifts_dex => 'Dex Prezentów';
 	@override String get form_name_vc_glitch => 'Game Boy (błąd VC)';
 	@override String get form_vc_glitch => 'Game Boy (błąd VC)';
 	@override String get appearance => 'Wygląd';
@@ -3015,6 +3017,12 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get event_type_spinoff_transfer => 'Transfer spin-off';
 	@override String get event_dex_shiny_filter_hint => 'Filtruje na wydarzenia Shiny (Gwarantowane i Możliwe)';
 	@override String get event_dex_long_press_hint => 'Stuknij = Złapany · Przytrzymaj / Prawy przycisk myszy = Szczegóły';
+	@override String get special_dex_filter_games => 'Gry i Generacje';
+	@override String get special_dex_filter_all => 'Wszystkie';
+	@override String get special_dex_filter_reset => 'Resetuj wszystko';
+	@override String get special_dex_gen_select_all => 'Wybierz gen';
+	@override String get special_dex_gen_deselect_all => 'Wyczyść gen';
+	@override String get special_dex_gen_label => 'Gen {gen}';
 }
 
 // Path: cli_api
@@ -3401,6 +3409,8 @@ extension on TranslationsPl {
 			'region_icognito_dex' => 'Nieznany Dex',
 			'region_glitch_dex' => 'Dex Glitch',
 			'region_event_dex' => 'Dex wydarzeń',
+			'region_trades_dex' => 'Dex Wymian',
+			'region_gifts_dex' => 'Dex Prezentów',
 			'form_name_vc_glitch' => 'Game Boy (błąd VC)',
 			'form_vc_glitch' => 'Game Boy (błąd VC)',
 			'appearance' => 'Wygląd',
@@ -3572,10 +3582,10 @@ extension on TranslationsPl {
 			'ball_sport_ball' => 'Piłka turniejowa',
 			'ball_premier_ball' => 'Bal premiera',
 			'ball_repeat_ball' => 'Reball',
-			'ball_timer_ball' => 'Piłka z timerem',
-			'ball_nest_ball' => 'Piłka gniazdowa',
 			_ => null,
 		} ?? switch (path) {
+			'ball_timer_ball' => 'Piłka z timerem',
+			'ball_nest_ball' => 'Piłka gniazdowa',
 			'ball_net_ball' => 'Siatkówka',
 			'ball_dive_ball' => 'Piłka do nurkowania',
 			'ball_luxury_ball' => 'Luksusowy Ball',
@@ -4086,10 +4096,10 @@ extension on TranslationsPl {
 			'tutorial_stats_breakdown_text' => 'Dowiedz się dokładnie, z jakich pokoleń lub typów nadal brakuje Ci Pokémonów.',
 			'tutorial_share_card_title' => 'Karta sukcesu (karta udostępniania)',
 			'tutorial_share_card_text' => 'Wygeneruj oficjalny dyplom lub infografikę z imieniem i nazwiskiem trenera.',
-			'tutorial_share_formats_title' => 'Formaty i style',
-			'tutorial_share_formats_text' => 'Wybierz pomiędzy krajobrazem (16:9), kwadratem (1:1) lub historią na Instagramie (9:16) i udostępnij jako PNG!',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_share_formats_title' => 'Formaty i style',
+			'tutorial_share_formats_text' => 'Wybierz pomiędzy krajobrazem (16:9), kwadratem (1:1) lub historią na Instagramie (9:16) i udostępnij jako PNG!',
 			'tutorial_chapter_pokemon_info_title' => '7. Szczegóły Pokémonów i Kalkulator (v1.6)',
 			'tutorial_chapter_pokemon_info_desc' => 'Różnice płci, kalkulator hodowli i połowów, piłki, typy Tera i status wydarzenia.',
 			'tutorial_info_gender_title' => 'Różnice płci',
@@ -4600,10 +4610,10 @@ extension on TranslationsPl {
 			'sort_gmax_title' => 'Giga-Dynamax',
 			'sort_regional_title' => 'Formy regionalne',
 			'sort_origin_kanto' => 'Region pochodzenia (np. Kanto)',
-			'sort_mechanic_mega' => 'Region Mechaniki (Kalos/Hoenn)',
-			'sort_mechanic_gmax' => 'Region mechaniki (Galar)',
 			_ => null,
 		} ?? switch (path) {
+			'sort_mechanic_mega' => 'Region Mechaniki (Kalos/Hoenn)',
+			'sort_mechanic_gmax' => 'Region mechaniki (Galar)',
 			'sort_mechanic_regional' => 'Region formy (np. Alola)',
 			'cat_silvally' => 'Amigento',
 			'cat_arceus' => 'Arceus',
@@ -5114,10 +5124,10 @@ extension on TranslationsPl {
 			'scanner_native_snipping_cancel' => 'Anuluj',
 			'scanner_desk_title' => 'Tracker na pulpicie i nakładka',
 			'scanner_webcam_title' => 'Śledzenie kamerą internetową',
-			'scanner_ocr_active' => 'OCR aktywny',
-			'scanner_ocr_paused' => 'Wstrzymane',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_ocr_active' => 'OCR aktywny',
+			'scanner_ocr_paused' => 'Wstrzymane',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Awaryjnie: {fallback})',
 			'scanner_hud_close_btn' => 'Zamknij HUD',
 			'scanner_hud_open_btn' => 'Otwórz pływający HUD',
@@ -5628,10 +5638,10 @@ extension on TranslationsPl {
 			'cli_api.save_and_restart' => 'Zapisz i Uruchom ponownie',
 			'cli_api.invalid_port_warning' => 'Podaj poprawny port (1024–65535).',
 			'cli_api.token_required_warning' => 'Własny token jest wymagany dla LAN lub zewnętrznego IP.',
-			'cli_api.token_min_length_warning' => 'Dla dostępu LAN lub zewnętrznego IP własny token musi mieć co najmniej {min} znaków.',
-			'cli_api.config_saved_success' => 'Konfiguracja serwera ({host}:{port}) zapisana.',
 			_ => null,
 		} ?? switch (path) {
+			'cli_api.token_min_length_warning' => 'Dla dostępu LAN lub zewnętrznego IP własny token musi mieć co najmniej {min} znaków.',
+			'cli_api.config_saved_success' => 'Konfiguracja serwera ({host}:{port}) zapisana.',
 			'recovery_title' => 'Krytyczny błąd uruchamiania',
 			'recovery_subtitle' => 'Nie udało się uruchomić aplikacji z powodu błędu bazy danych lub aktualizacji. Możesz sprawdzić dostępność poprawki albo wrócić do poprzedniej wersji.',
 			'recovery_no_update_found' => 'Nie znaleziono nowszej aktualizacji. Użyj opcji obniżenia wersji, aby wrócić do starszego wydania.',
@@ -6075,6 +6085,12 @@ extension on TranslationsPl {
 			'event_type_spinoff_transfer' => 'Transfer spin-off',
 			'event_dex_shiny_filter_hint' => 'Filtruje na wydarzenia Shiny (Gwarantowane i Możliwe)',
 			'event_dex_long_press_hint' => 'Stuknij = Złapany · Przytrzymaj / Prawy przycisk myszy = Szczegóły',
+			'special_dex_filter_games' => 'Gry i Generacje',
+			'special_dex_filter_all' => 'Wszystkie',
+			'special_dex_filter_reset' => 'Resetuj wszystko',
+			'special_dex_gen_select_all' => 'Wybierz gen',
+			'special_dex_gen_deselect_all' => 'Wyczyść gen',
+			'special_dex_gen_label' => 'Gen {gen}',
 			_ => null,
 		};
 	}
