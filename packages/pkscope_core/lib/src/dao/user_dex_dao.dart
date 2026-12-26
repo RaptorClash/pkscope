@@ -289,37 +289,146 @@ class UserDexDao {
 
   Future<void> deleteFolder(String folderId, {bool recursive = false}) async {
     final db = await _getDatabase();
-    int now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final int now = DateTime.now().toUtc().millisecondsSinceEpoch;
 
-    await db.update(
-      'folders',
-      {'deleted_at': now, 'updated_at': now},
-      where: 'id = ?',
-      whereArgs: [folderId],
-    );
+    await db.transaction((txn) async {
+      if (recursive) {
+        final activeFolderRows = await txn.query(
+          'folders',
+          columns: ['id'],
+          where: 'deleted_at = 0',
+        );
+        final activeFolderIds = activeFolderRows
+            .map((r) => r['id']?.toString() ?? '')
+            .where((id) => id.isNotEmpty)
+            .toSet();
 
-    await db.update(
-      'folder_structure',
-      {'deleted_at': now, 'updated_at': now},
-      where: 'child_id = ?',
-      whereArgs: [folderId],
-    );
+        final folderIdsToDelete = <String>{folderId};
+        final dexIdsToDelete = <String>{};
+        final visited = <String>{folderId};
+        final queue = <String>[folderId];
 
-    if (recursive) {
-      await db.update(
+        while (queue.isNotEmpty) {
+          final currentParent = queue.removeAt(0);
+          final rows = await txn.query(
+            'folder_structure',
+            columns: ['child_id'],
+            where: 'parent_id = ? AND deleted_at = 0',
+            whereArgs: [currentParent],
+          );
+          for (final row in rows) {
+            final childId = row['child_id']?.toString() ?? '';
+            if (childId.isEmpty || !visited.add(childId)) continue;
+            if (childId.startsWith('folder_') || activeFolderIds.contains(childId)) {
+              folderIdsToDelete.add(childId);
+              queue.add(childId);
+            } else {
+              dexIdsToDelete.add(childId);
+            }
+          }
+        }
+
+        for (final fId in folderIdsToDelete) {
+          await txn.update(
+            'folders',
+            {'deleted_at': now, 'updated_at': now},
+            where: 'id = ?',
+            whereArgs: [fId],
+          );
+          await txn.update(
+            'folder_structure',
+            {'deleted_at': now, 'updated_at': now},
+            where: 'child_id = ? OR parent_id = ?',
+            whereArgs: [fId, fId],
+          );
+        }
+
+        final evInfo = await txn.rawQuery("PRAGMA table_info('event_instances')");
+        final hasEventInstances = evInfo.isNotEmpty;
+        for (final dId in dexIdsToDelete) {
+          await txn.update(
+            'user_dexes',
+            {'deleted_at': now, 'updated_at': now},
+            where: 'id = ?',
+            whereArgs: [dId],
+          );
+          await txn.update(
+            'folder_structure',
+            {'deleted_at': now, 'updated_at': now},
+            where: 'child_id = ?',
+            whereArgs: [dId],
+          );
+          if (hasEventInstances) {
+            await txn.update(
+              'event_instances',
+              {'deleted_at': now, 'updated_at': now},
+              where: 'dex_id = ? AND deleted_at = 0',
+              whereArgs: [dId],
+            );
+          }
+        }
+        return;
+      }
+
+      // recursive == false: promote direct children one level up to the direct parent (fallback 'root')
+      final parentRows = await txn.query(
         'folder_structure',
+        columns: ['parent_id'],
+        where: 'child_id = ? AND deleted_at = 0',
+        whereArgs: [folderId],
+        limit: 1,
+      );
+      final rawParent = parentRows.isNotEmpty
+          ? parentRows.first['parent_id']?.toString()
+          : null;
+      final targetParentId =
+          (rawParent != null && rawParent.isNotEmpty && rawParent != folderId)
+              ? rawParent
+              : 'root';
+
+      final childRows = await txn.query(
+        'folder_structure',
+        columns: ['child_id'],
+        where: 'parent_id = ? AND deleted_at = 0',
+        whereArgs: [folderId],
+        orderBy: 'order_index ASC',
+      );
+
+      final maxOrderRows = await txn.rawQuery(
+        'SELECT COALESCE(MAX(order_index), -1) AS max_idx '
+        'FROM folder_structure WHERE parent_id = ? AND deleted_at = 0',
+        [targetParentId],
+      );
+      int nextOrder = ((maxOrderRows.first['max_idx'] as num?)?.toInt() ?? -1) + 1;
+
+      for (final row in childRows) {
+        final childId = row['child_id']?.toString() ?? '';
+        if (childId.isEmpty || childId == folderId || childId == targetParentId) {
+          continue;
+        }
+        await txn.rawInsert('''
+          INSERT INTO folder_structure (parent_id, child_id, order_index, updated_at, deleted_at)
+          VALUES (?, ?, ?, ?, 0)
+          ON CONFLICT(parent_id, child_id) DO UPDATE SET
+            order_index = excluded.order_index,
+            updated_at = excluded.updated_at,
+            deleted_at = 0
+        ''', [targetParentId, childId, nextOrder++, now]);
+      }
+
+      await txn.update(
+        'folders',
         {'deleted_at': now, 'updated_at': now},
-        where: 'parent_id = ?',
+        where: 'id = ?',
         whereArgs: [folderId],
       );
-    } else {
-      await db.update(
+      await txn.update(
         'folder_structure',
-        {'parent_id': 'root', 'updated_at': now},
-        where: 'parent_id = ? AND deleted_at = ?',
-        whereArgs: [folderId, 0],
+        {'deleted_at': now, 'updated_at': now},
+        where: 'child_id = ? OR parent_id = ?',
+        whereArgs: [folderId, folderId],
       );
-    }
+    });
   }
 
   Future<Map<String, List<String>>> getStructure({DatabaseExecutor? executor}) async {

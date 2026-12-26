@@ -16,13 +16,9 @@ class HomeDialogs {
     return 'root';
   }
 
-  static void recursiveDelete(DexProvider provider, String itemId) {
+  static Future<void> recursiveDelete(DexProvider provider, String itemId) async {
     if (itemId.startsWith('folder_')) {
-      final children = List<String>.from(provider.structure[itemId] ?? []);
-      for (var child in children) {
-        recursiveDelete(provider, child);
-      }
-      provider.deleteFolder(itemId, true);
+      await provider.deleteFolder(itemId, true);
     } else {
       provider.deleteDex(itemId);
     }
@@ -320,17 +316,17 @@ class HomeDialogs {
                   backgroundColor: Colors.red,
                   foregroundColor: Colors.white,
                 ),
-                onPressed: () {
+                onPressed: () async {
                   try {
                     if (doRecursiveDelete) {
-                      HomeDialogs.recursiveDelete(provider, folder.id);
+                      await HomeDialogs.recursiveDelete(provider, folder.id);
                     } else {
-                      provider.deleteFolder(folder.id, false);
+                      await provider.deleteFolder(folder.id, false);
                     }
-                    Navigator.pop(context);
+                    if (context.mounted) Navigator.pop(context);
                     NotificationHelper.showSuccess(t.deleted_successfully);
                   } catch (e) {
-                    Navigator.pop(context);
+                    if (context.mounted) Navigator.pop(context);
                     NotificationHelper.showError(
                       '${t.error_delete_folder} $e',
                     );
@@ -394,24 +390,24 @@ class HomeDialogs {
                   backgroundColor: Colors.red,
                   foregroundColor: Colors.white,
                 ),
-                onPressed: () {
+                onPressed: () async {
                   try {
                     for (String id in selectedItemIds) {
                       if (id.startsWith('folder_')) {
                         if (doRecursiveDelete) {
-                          HomeDialogs.recursiveDelete(provider, id);
+                          await HomeDialogs.recursiveDelete(provider, id);
                         } else {
-                          provider.deleteFolder(id, false);
+                          await provider.deleteFolder(id, false);
                         }
                       } else {
                         provider.deleteDex(id);
                       }
                     }
                     clearSelection();
-                    Navigator.pop(context);
+                    if (context.mounted) Navigator.pop(context);
                     NotificationHelper.showSuccess(t.items_deleted);
                   } catch (e) {
-                    Navigator.pop(context);
+                    if (context.mounted) Navigator.pop(context);
                     NotificationHelper.showError(
                       '${t.error} $e',
                     );

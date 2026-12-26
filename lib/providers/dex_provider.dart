@@ -637,22 +637,72 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// Deletes the folder with [folderId], optionally rescuing child elements to the root level.
+  /// Deletes the folder with [folderId], either recursively removing all descendants
+  /// or promoting direct children one level up to its parent (fallback `'root'`).
   Future<void> deleteFolder(String folderId, bool recursive) async {
-    if (!recursive) {
-      final childrenToRescue = structure[folderId] ?? [];
-      structure['root']?.addAll(childrenToRescue);
-    }
-
-    structure.remove(folderId);
-    for (var list in structure.values) {
-      list.remove(folderId);
-    }
-
-    _folders.removeWhere((f) => f.id == folderId);
-    notifyListeners();
-
     await db.deleteFolder(folderId, recursive: recursive);
+
+    if (!recursive) {
+      String targetParentId = 'root';
+      for (final entry in structure.entries) {
+        if (entry.value.contains(folderId)) {
+          targetParentId = entry.key == folderId ? 'root' : entry.key;
+          break;
+        }
+      }
+
+      final childrenToRescue = List<String>.from(structure[folderId] ?? const <String>[]);
+      structure.remove(folderId);
+      for (final list in structure.values) {
+        list.remove(folderId);
+      }
+
+      final targetList = structure.putIfAbsent(targetParentId, () => []);
+      for (final child in childrenToRescue) {
+        if (child != folderId && child != targetParentId && !targetList.contains(child)) {
+          targetList.add(child);
+        }
+      }
+
+      _folders.removeWhere((f) => f.id == folderId);
+    } else {
+      final knownFolderIds = _folders.map((f) => f.id).toSet();
+      final folderIdsToDelete = <String>{folderId};
+      final dexIdsToDelete = <String>{};
+      final visited = <String>{folderId};
+      final queue = <String>[folderId];
+
+      while (queue.isNotEmpty) {
+        final current = queue.removeAt(0);
+        final children = structure[current] ?? const <String>[];
+        for (final child in children) {
+          if (child.isEmpty || !visited.add(child)) continue;
+          if (child.startsWith('folder_') || knownFolderIds.contains(child)) {
+            folderIdsToDelete.add(child);
+            queue.add(child);
+          } else {
+            dexIdsToDelete.add(child);
+          }
+        }
+      }
+
+      for (final fId in folderIdsToDelete) {
+        structure.remove(fId);
+      }
+      for (final list in structure.values) {
+        list.removeWhere(
+          (id) => folderIdsToDelete.contains(id) || dexIdsToDelete.contains(id),
+        );
+      }
+
+      _folders.removeWhere((f) => folderIdsToDelete.contains(f.id));
+      _userDexes.removeWhere((d) => dexIdsToDelete.contains(d.id));
+      eventInstances =
+          eventInstances.where((i) => !dexIdsToDelete.contains(i.dexId)).toList();
+    }
+
+    triggerAutoUpload();
+    notifyListeners();
   }
 
   /// Moves an item (Dex or folder) identified by [itemId] into [newParentId].

@@ -6,9 +6,13 @@ import 'package:file_selector_platform_interface/file_selector_platform_interfac
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:pkscope/providers/dex_provider.dart';
 import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/services/sync/google_drive_sync_coordinator.dart';
+import 'package:pkscope_core/pkscope_core.dart' show EventInstance;
 import 'package:pkscope/models/user_dex.dart';
 
 class MockDatabaseService extends Mock implements DatabaseService {}
+
+class MockSyncCoordinator extends Mock implements GoogleDriveSyncCoordinator {}
 
 class MockFileSelectorPlatform extends Fake
     with MockPlatformInterfaceMixin
@@ -49,11 +53,13 @@ void main() {
   group('DexProvider Actions Tests', () {
     late DexProvider provider;
     late MockDatabaseService mockDb;
+    late MockSyncCoordinator mockSyncCoordinator;
     late MockFileSelectorPlatform mockFileSelector;
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       mockDb = MockDatabaseService();
+      mockSyncCoordinator = MockSyncCoordinator();
       mockFileSelector = MockFileSelectorPlatform();
       FileSelectorPlatform.instance = mockFileSelector;
 
@@ -64,6 +70,9 @@ void main() {
       when(() => mockDb.getAllUserDexes()).thenAnswer((_) async => []);
       when(() => mockDb.getAllFolders()).thenAnswer((_) async => []);
       when(() => mockDb.getStructure()).thenAnswer((_) async => {'root': []});
+      when(() => mockDb.getAllEventInstances()).thenAnswer((_) async => []);
+      when(() => mockSyncCoordinator.triggerAutoUpload()).thenReturn(null);
+      when(() => mockSyncCoordinator.dispose()).thenReturn(null);
 
       when(() => mockDb.saveUserDex(any())).thenAnswer((_) async {});
       when(() => mockDb.saveUserDexWithPokemon(any())).thenAnswer((_) async {});
@@ -82,7 +91,10 @@ void main() {
       ).thenAnswer((_) async {});
       when(() => mockDb.clearUserData()).thenAnswer((_) async {});
 
-      provider = DexProvider(databaseService: mockDb);
+      provider = DexProvider(
+        databaseService: mockDb,
+        syncCoordinator: mockSyncCoordinator,
+      );
       await Future.delayed(const Duration(milliseconds: 100));
     });
 
@@ -140,7 +152,7 @@ void main() {
       verify(() => mockDb.saveStructure(any())).called(greaterThan(0));
     });
 
-    test('deleteFolder ohne Rekursion rettet Kinder in Root', () async {
+    test('deleteFolder ohne Rekursion rettet Kinder in Root und triggert Auto-Upload', () async {
       provider.addFolderForTesting(DexFolder(id: 'folder_test', title: 'Test Folder'));
       provider.structure['root'] = ['folder_test'];
       provider.structure['folder_test'] = ['child_1', 'child_2'];
@@ -153,21 +165,80 @@ void main() {
       expect(provider.structure['root'], isNot(contains('folder_test')));
 
       verify(() => mockDb.deleteFolder('folder_test', recursive: false)).called(1);
+      verify(() => mockSyncCoordinator.triggerAutoUpload()).called(1);
     });
 
-    test('deleteFolder mit Rekursion löscht Kinder ohne Rettung in Root', () async {
+    test('deleteFolder ohne Rekursion auf verschachteltem Ordner befördert Kinder eine Ebene hoch', () async {
+      provider.addFolderForTesting(DexFolder(id: 'folder_a', title: 'A'));
+      provider.addFolderForTesting(DexFolder(id: 'folder_b', title: 'B'));
+      provider.addFolderForTesting(DexFolder(id: 'folder_c', title: 'C'));
+      provider.structure = {
+        'root': ['folder_a'],
+        'folder_a': ['dex_x', 'folder_b', 'dex_y'],
+        'folder_b': ['folder_c', 'dex_d'],
+        'folder_c': ['dex_deep'],
+      };
+
+      await provider.deleteFolder('folder_b', false);
+
+      expect(provider.folders.map((f) => f.id).toSet(), equals({'folder_a', 'folder_c'}));
+      expect(provider.structure.containsKey('folder_b'), isFalse);
+      expect(provider.structure['folder_a'], equals(['dex_x', 'dex_y', 'folder_c', 'dex_d']));
+      expect(provider.structure['folder_c'], equals(['dex_deep']));
+      verify(() => mockDb.deleteFolder('folder_b', recursive: false)).called(1);
+      verify(() => mockSyncCoordinator.triggerAutoUpload()).called(1);
+    });
+
+    test('deleteFolder mit Rekursion löscht Kinder, Unterordner, Dexe und eventInstances und triggert Auto-Upload', () async {
+      provider.addFolderForTesting(DexFolder(id: 'folder_a', title: 'A'));
+      provider.addFolderForTesting(DexFolder(id: 'folder_b', title: 'B'));
+      provider.createDex('Dex 1', 'kanto', false, false, false, false, false, false, 'folder_b');
+      final dex1Id = provider.userDexes.first.id;
+      provider.createDex('Dex 2', 'kanto', false, false, false, false, false, false, 'folder_a');
+      final dex2Id = provider.userDexes.last.id;
+      provider.createDex('Dex Keep', 'kanto', false, false, false, false, false, false, 'root');
+      final dexKeepId = provider.userDexes.last.id;
+      clearInteractions(mockSyncCoordinator);
+
+      provider.structure = {
+        'root': ['folder_a', dexKeepId],
+        'folder_a': ['folder_b', dex2Id],
+        'folder_b': [dex1Id],
+      };
+      provider.eventInstances = [
+        EventInstance(id: 'ev_1', dexId: dex1Id, eventId: 'e1'),
+        EventInstance(id: 'ev_keep', dexId: dexKeepId, eventId: 'e2'),
+      ];
+
+      await provider.deleteFolder('folder_a', true);
+
+      expect(provider.folders.any((f) => f.id == 'folder_a' || f.id == 'folder_b'), isFalse);
+      expect(provider.structure.containsKey('folder_a'), isFalse);
+      expect(provider.structure.containsKey('folder_b'), isFalse);
+      expect(provider.structure['root'], equals([dexKeepId]));
+      expect(provider.userDexes.map((d) => d.id), equals([dexKeepId]));
+      expect(provider.eventInstances.map((e) => e.id), equals(['ev_keep']));
+
+      verify(() => mockDb.deleteFolder('folder_a', recursive: true)).called(1);
+      verify(() => mockSyncCoordinator.triggerAutoUpload()).called(1);
+    });
+
+    test('deleteFolder bei DB-Fehler lässt In-Memory-State unverändert und triggert keinen Auto-Upload', () async {
       provider.addFolderForTesting(DexFolder(id: 'folder_test', title: 'Test Folder'));
       provider.structure['root'] = ['folder_test'];
-      provider.structure['folder_test'] = ['child_1', 'child_2'];
+      provider.structure['folder_test'] = ['child_1'];
+      when(() => mockDb.deleteFolder('folder_test', recursive: false))
+          .thenAnswer((_) async => throw Exception('db error'));
 
-      await provider.deleteFolder('folder_test', true);
+      await expectLater(
+        () => provider.deleteFolder('folder_test', false),
+        throwsException,
+      );
 
-      expect(provider.folders.any((f) => f.id == 'folder_test'), isFalse);
-      expect(provider.structure.containsKey('folder_test'), isFalse);
-      expect(provider.structure['root'], isNot(contains('child_1')));
-      expect(provider.structure['root'], isNot(contains('child_2')));
-
-      verify(() => mockDb.deleteFolder('folder_test', recursive: true)).called(1);
+      expect(provider.folders.any((f) => f.id == 'folder_test'), isTrue);
+      expect(provider.structure['root'], equals(['folder_test']));
+      expect(provider.structure['folder_test'], equals(['child_1']));
+      verifyNever(() => mockSyncCoordinator.triggerAutoUpload());
     });
 
     test('togglePokemon fängt und entfängt Basis-Pokemon auf normalem Dex', () {
