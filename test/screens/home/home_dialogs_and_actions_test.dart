@@ -204,7 +204,7 @@ void main() {
     testWidgets('confirmDeleteDex calls deleteDex on provider', (
       WidgetTester tester,
     ) async {
-      when(() => mockDexProvider.deleteDex(any())).thenReturn(null);
+      when(() => mockDexProvider.deleteDex(any())).thenAnswer((_) async {});
       final dex = createTestUserDex(id: 'dex_del_1', title: 'Lösch Dex');
 
       await tester.pumpWidget(

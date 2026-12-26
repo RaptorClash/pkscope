@@ -439,5 +439,252 @@ void main() {
       huntProvider.dispose();
       dexProvider.dispose();
     });
+
+    test('discardPendingWrites cancels debounce and prevents dirty hunts from flushing to SQLite', () async {
+      final dexProvider = DexProvider(databaseService: DatabaseService.instance);
+      await dexProvider.initialized;
+      final huntProvider = ShinyHuntProvider(
+        databaseService: DatabaseService.instance,
+        enableTimer: true,
+        dexProvider: dexProvider,
+      );
+      await huntProvider.initialized;
+
+      final now = DateTime.now();
+      await huntProvider.createHunt(
+        ShinyHunt(
+          id: 'hunt_discard_1',
+          title: 'Discard Test',
+          pokemonId: 25,
+          pokemonName: 'Pikachu',
+          game: 'Yellow',
+          generation: 1,
+          method: 'soft_reset',
+          baseOdds: 8192,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+
+      huntProvider.increment('hunt_discard_1');
+      huntProvider.increment('hunt_discard_1');
+      expect(huntProvider.getHuntById('hunt_discard_1')?.currentEncounters, equals(2));
+
+      await huntProvider.discardPendingWrites();
+      await huntProvider.flushPendingWrites();
+      await Future.delayed(const Duration(milliseconds: 300));
+
+      final rows = await db!.query('shiny_hunts', where: 'id = ?', whereArgs: ['hunt_discard_1']);
+      expect(rows, isNotEmpty);
+      expect(rows.first['current_encounters'], equals(0));
+
+      huntProvider.dispose();
+      dexProvider.dispose();
+    });
+
+    test('restoreFromJsonData discards pending shiny writes and reloads ShinyHuntProvider', () async {
+      final dexProvider = DexProvider(databaseService: DatabaseService.instance);
+      await dexProvider.initialized;
+      final huntProvider = ShinyHuntProvider(
+        databaseService: DatabaseService.instance,
+        enableTimer: true,
+        dexProvider: dexProvider,
+      );
+      await huntProvider.initialized;
+
+      final now = DateTime.now();
+      await huntProvider.createHunt(
+        ShinyHunt(
+          id: 'old_hunt_1',
+          title: 'Old Hunt',
+          pokemonId: 1,
+          pokemonName: 'Bulbasaur',
+          game: 'Red',
+          generation: 1,
+          method: 'soft_reset',
+          baseOdds: 8192,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+      huntProvider.increment('old_hunt_1');
+      huntProvider.increment('old_hunt_1');
+
+      final nowMs = now.toUtc().millisecondsSinceEpoch;
+      final restorePayload = <String, dynamic>{
+        'format_version': 2,
+        'user_dexes': [
+          {
+            'id': 'restored_dex_1',
+            'title': 'Restored Kanto',
+            'region': 'kanto',
+            'include_genders': 0,
+            'include_regional': 0,
+            'include_mega': 0,
+            'include_gmax': 0,
+            'include_other': 0,
+            'is_shiny_dex': 0,
+            'created_at': nowMs,
+            'updated_at': nowMs,
+            'deleted_at': 0,
+          },
+        ],
+        'folders': [],
+        'folder_structure': [
+          {'parent_id': 'root', 'child_id': 'restored_dex_1', 'order_index': 0, 'updated_at': nowMs, 'deleted_at': 0},
+        ],
+        'user_pokemon': [],
+        'shiny_hunts': [
+          {
+            'id': 'restored_hunt_1',
+            'title': 'Restored Hunt',
+            'pokemon_id': 150,
+            'pokemon_name': 'Mewtwo',
+            'game': 'FireRed',
+            'generation': 3.0,
+            'method': 'soft_reset',
+            'base_odds': 8192.0,
+            'current_encounters': 42,
+            'status': 'active',
+            'phase': 1,
+            'created_at': nowMs,
+            'updated_at': nowMs,
+            'deleted_at': 0,
+          },
+        ],
+      };
+
+      final restored = await dexProvider.restoreFromJsonData(restorePayload);
+      expect(restored, isTrue);
+
+      // Flush must NOT resurrect old_hunt_1
+      await huntProvider.flushPendingWrites();
+
+      expect(huntProvider.hunts.map((h) => h.id).toList(), equals(['restored_hunt_1']));
+      expect(huntProvider.getHuntById('old_hunt_1'), isNull);
+
+      final dbHunts = await db!.query('shiny_hunts');
+      expect(dbHunts.map((r) => r['id']).toList(), equals(['restored_hunt_1']));
+
+      huntProvider.dispose();
+      dexProvider.dispose();
+    });
+
+    test('await deleteDex writes sequentially and clears targetDexId in SQLite and ShinyHuntProvider', () async {
+      final dexProvider = DexProvider(databaseService: DatabaseService.instance);
+      await dexProvider.initialized;
+      final huntProvider = ShinyHuntProvider(
+        databaseService: DatabaseService.instance,
+        enableTimer: false,
+        dexProvider: dexProvider,
+      );
+      await huntProvider.initialized;
+
+      final dex = dexProvider.createDex(
+        'To Delete',
+        'kanto',
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        'root',
+      );
+      final dexId = dex.id;
+      await Future.delayed(const Duration(milliseconds: 50));
+
+      final now = DateTime.now();
+      await huntProvider.createHunt(
+        ShinyHunt(
+          id: 'hunt_linked_dex',
+          title: 'Linked Hunt',
+          pokemonId: 4,
+          pokemonName: 'Charmander',
+          targetDexId: dexId,
+          game: 'FireRed',
+          generation: 3,
+          method: 'soft_reset',
+          baseOdds: 8192,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+
+      await dexProvider.deleteDex(dexId);
+
+      // Verify SQLite dex soft-deleted, structure updated, and hunt target_dex_id cleared
+      final dexRows = await db!.query('user_dexes', where: 'id = ?', whereArgs: [dexId]);
+      expect((dexRows.first['deleted_at'] as num).toInt(), greaterThan(0));
+
+      final structRows = await db!.query(
+        'folder_structure',
+        where: 'child_id = ? AND deleted_at = 0',
+        whereArgs: [dexId],
+      );
+      expect(structRows, isEmpty);
+
+      final huntRows = await db!.query('shiny_hunts', where: 'id = ?', whereArgs: ['hunt_linked_dex']);
+      expect(huntRows.first['target_dex_id'], isNull);
+
+      // Verify in-memory ShinyHuntProvider synchronized
+      expect(huntProvider.getHuntById('hunt_linked_dex')?.targetDexId, isNull);
+
+      huntProvider.dispose();
+      dexProvider.dispose();
+    });
+
+    test('await deleteFolder recursive clears targetDexId in ShinyHuntProvider', () async {
+      final dexProvider = DexProvider(databaseService: DatabaseService.instance);
+      await dexProvider.initialized;
+      final huntProvider = ShinyHuntProvider(
+        databaseService: DatabaseService.instance,
+        enableTimer: false,
+        dexProvider: dexProvider,
+      );
+      await huntProvider.initialized;
+
+      dexProvider.createFolder('Kill Folder', 'root');
+      final folderId = dexProvider.folders.first.id;
+      final dex = dexProvider.createDex(
+        'Nested Dex',
+        'kanto',
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        folderId,
+      );
+      final dexId = dex.id;
+      await Future.delayed(const Duration(milliseconds: 50));
+
+      final now = DateTime.now();
+      await huntProvider.createHunt(
+        ShinyHunt(
+          id: 'hunt_nested_dex',
+          title: 'Nested Hunt',
+          pokemonId: 7,
+          pokemonName: 'Squirtle',
+          targetDexId: dexId,
+          game: 'LeafGreen',
+          generation: 3,
+          method: 'soft_reset',
+          baseOdds: 8192,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+
+      await dexProvider.deleteFolder(folderId, true);
+
+      final huntRows = await db!.query('shiny_hunts', where: 'id = ?', whereArgs: ['hunt_nested_dex']);
+      expect(huntRows.first['target_dex_id'], isNull);
+      expect(huntProvider.getHuntById('hunt_nested_dex')?.targetDexId, isNull);
+
+      huntProvider.dispose();
+      dexProvider.dispose();
+    });
   });
 }

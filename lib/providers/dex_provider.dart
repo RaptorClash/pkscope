@@ -152,6 +152,64 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     syncCoordinator.unregisterCloudDataMergedHook(hook);
   }
 
+  final List<Future<void> Function()> _beforeFullRestoreHooks = [];
+  final List<Future<void> Function()> _afterFullRestoreHooks = [];
+  final List<Future<void> Function()> _afterDexDeletedHooks = [];
+
+  /// Registers an asynchronous callback executed immediately before clearing user data for a full restore.
+  void registerBeforeFullRestoreHook(Future<void> Function() hook) {
+    if (!_beforeFullRestoreHooks.contains(hook)) {
+      _beforeFullRestoreHooks.add(hook);
+    }
+  }
+
+  /// Removes a previously registered before-full-restore hook callback.
+  void unregisterBeforeFullRestoreHook(Future<void> Function() hook) {
+    _beforeFullRestoreHooks.remove(hook);
+  }
+
+  /// Registers an asynchronous callback executed after a full restore finishes persisting data.
+  void registerAfterFullRestoreHook(Future<void> Function() hook) {
+    if (!_afterFullRestoreHooks.contains(hook)) {
+      _afterFullRestoreHooks.add(hook);
+    }
+  }
+
+  /// Removes a previously registered after-full-restore hook callback.
+  void unregisterAfterFullRestoreHook(Future<void> Function() hook) {
+    _afterFullRestoreHooks.remove(hook);
+  }
+
+  /// Registers an asynchronous callback executed after a Dex (or recursive folder) is deleted.
+  void registerAfterDexDeletedHook(Future<void> Function() hook) {
+    if (!_afterDexDeletedHooks.contains(hook)) {
+      _afterDexDeletedHooks.add(hook);
+    }
+  }
+
+  /// Removes a previously registered after-dex-deleted hook callback.
+  void unregisterAfterDexDeletedHook(Future<void> Function() hook) {
+    _afterDexDeletedHooks.remove(hook);
+  }
+
+  Future<void> _runBeforeFullRestoreHooks() async {
+    for (final hook in List<Future<void> Function()>.of(_beforeFullRestoreHooks)) {
+      await hook();
+    }
+  }
+
+  Future<void> _runAfterFullRestoreHooks() async {
+    for (final hook in List<Future<void> Function()>.of(_afterFullRestoreHooks)) {
+      await hook();
+    }
+  }
+
+  Future<void> _runAfterDexDeletedHooks() async {
+    for (final hook in List<Future<void> Function()>.of(_afterDexDeletedHooks)) {
+      await hook();
+    }
+  }
+
   @visibleForTesting
   Future<void> runBeforeUploadHooksForTesting() =>
       syncCoordinator.runBeforeUploadHooks();
@@ -606,17 +664,18 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  /// Deletes the Dex with [id] from local memory, database, and folder structure.
-  void deleteDex(String id) {
+  /// Deletes the Dex with [id] from local memory, database, and folder structure sequentially.
+  Future<void> deleteDex(String id) async {
     _userDexes.removeWhere((d) => d.id == id);
     eventInstances = eventInstances.where((i) => i.dexId != id).toList();
     for (var key in structure.keys) {
       structure[key]?.remove(id);
     }
-    db.deleteUserDex(id);
-    triggerAutoUpload();
-    db.saveStructure(structure);
     notifyListeners();
+    await db.deleteUserDex(id);
+    await db.saveStructure(structure);
+    await _runAfterDexDeletedHooks();
+    triggerAutoUpload();
   }
 
   /// Creates a new visual folder container with [title] inside [currentFolderId].
@@ -704,6 +763,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       _userDexes.removeWhere((d) => dexIdsToDelete.contains(d.id));
       eventInstances =
           eventInstances.where((i) => !dexIdsToDelete.contains(i.dexId)).toList();
+      await _runAfterDexDeletedHooks();
     }
 
     triggerAutoUpload();
@@ -1435,6 +1495,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       return false;
     }
 
+    await _runBeforeFullRestoreHooks();
     await db.clearUserData();
 
     _folders.clear();
@@ -1509,6 +1570,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       eventInstances = restoredInstances;
     }
 
+    await _runAfterFullRestoreHooks();
     notifyListeners();
     NotificationHelper.showSuccess(t.import_success);
     triggerAutoUpload();

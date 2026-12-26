@@ -73,6 +73,9 @@ class _DexScreenState extends State<DexScreen> {
   final Set<String> _selectedForEdit = {};
   bool _isMoveTargetMode = false;
   List<CustomBoxState>? _customBoxesSnapshot;
+  Set<String>? _caughtIdsSnapshot;
+  Set<String>? _shinyIdsSnapshot;
+  Set<String>? _alphaIdsSnapshot;
   bool _wasCustomBoxesEmptyOriginally = false;
   int _lastBoxIndex = 0;
   late int _lastIgnoredCount;
@@ -299,15 +302,75 @@ class _DexScreenState extends State<DexScreen> {
           .where((id) => id.isNotEmpty && !DexLogicHelper.isPlaceholder(id))
           .toSet();
 
+      final caughtSnapshot = _caughtIdsSnapshot;
+      final shinySnapshot = _shinyIdsSnapshot;
+      final alphaSnapshot = _alphaIdsSnapshot;
+
       setState(() {
         _isEditMode = false;
         _selectedForEdit.clear();
         _isMoveTargetMode = false;
         _customBoxesSnapshot = null;
+        _caughtIdsSnapshot = null;
+        _shinyIdsSnapshot = null;
+        _alphaIdsSnapshot = null;
         _wasCustomBoxesEmptyOriginally = false;
       });
 
       DexLogicHelper.pruneOrphanedInstances(liveDex, activeIds);
+
+      final Map<String, ({bool? isCaught, bool? isShiny, bool? isAlpha})>
+          pendingStatus = {};
+      void recordStatus(
+        String id, {
+        bool? isCaught,
+        bool? isShiny,
+        bool? isAlpha,
+      }) {
+        final prev = pendingStatus[id];
+        pendingStatus[id] = (
+          isCaught: isCaught ?? prev?.isCaught,
+          isShiny: isShiny ?? prev?.isShiny,
+          isAlpha: isAlpha ?? prev?.isAlpha,
+        );
+      }
+
+      if (caughtSnapshot != null) {
+        for (final id in liveDex.caughtIds) {
+          if (!caughtSnapshot.contains(id)) {
+            recordStatus(id, isCaught: true);
+          }
+        }
+      }
+      if (shinySnapshot != null) {
+        for (final id in liveDex.shinyIds) {
+          if (!shinySnapshot.contains(id)) {
+            recordStatus(id, isShiny: true);
+          }
+        }
+        for (final id in shinySnapshot) {
+          if (!liveDex.shinyIds.contains(id) &&
+              (!id.contains('__') || activeIds.contains(id))) {
+            recordStatus(id, isShiny: false);
+          }
+        }
+      }
+      if (alphaSnapshot != null) {
+        for (final id in liveDex.alphaIds) {
+          if (!alphaSnapshot.contains(id)) {
+            recordStatus(id, isAlpha: true);
+          }
+        }
+      }
+      for (final entry in pendingStatus.entries) {
+        await DatabaseService.instance.savePokemonStatus(
+          liveDex.id,
+          entry.key,
+          isCaught: entry.value.isCaught,
+          isShiny: entry.value.isShiny,
+          isAlpha: entry.value.isAlpha,
+        );
+      }
 
       await _saveDex(liveDex);
       await DatabaseService.instance.cleanupOrphanedPokemon(liveDex.id, activeIds);
@@ -353,7 +416,25 @@ class _DexScreenState extends State<DexScreen> {
                 .where((id) => id.isNotEmpty && !DexLogicHelper.isPlaceholder(id)),
           );
         }
+        if (_caughtIdsSnapshot != null) {
+          liveDex.caughtIds
+            ..clear()
+            ..addAll(_caughtIdsSnapshot!);
+        }
+        if (_shinyIdsSnapshot != null) {
+          liveDex.shinyIds
+            ..clear()
+            ..addAll(_shinyIdsSnapshot!);
+        }
+        if (_alphaIdsSnapshot != null) {
+          liveDex.alphaIds
+            ..clear()
+            ..addAll(_alphaIdsSnapshot!);
+        }
         _customBoxesSnapshot = null;
+        _caughtIdsSnapshot = null;
+        _shinyIdsSnapshot = null;
+        _alphaIdsSnapshot = null;
         _wasCustomBoxesEmptyOriginally = false;
         _selectedForEdit.clear();
         _isMoveTargetMode = false;
@@ -434,7 +515,12 @@ class _DexScreenState extends State<DexScreen> {
           } else {
             final isShinySelection = selectedId.startsWith('shiny:');
             final cleanSelectedId = isShinySelection ? selectedId.substring(6) : selectedId;
-            DexLogicHelper.ensurePrimaryInstancePersisted(liveDex, cleanSelectedId);
+            DexLogicHelper.ensurePrimaryInstancePersisted(
+              liveDex,
+              cleanSelectedId,
+              null,
+              !_isEditMode,
+            );
             final instanceId =
                 '${cleanSelectedId}__${DateTime.now().millisecondsSinceEpoch}_${UniqueKey().hashCode}';
 
@@ -451,10 +537,14 @@ class _DexScreenState extends State<DexScreen> {
 
             if (isShinySelection && !liveDex.shinyIds.contains(instanceId)) {
               liveDex.shinyIds.add(instanceId);
-              DatabaseService.instance.savePokemonStatus(liveDex.id, instanceId, isShiny: true);
+              if (!_isEditMode) {
+                DatabaseService.instance.savePokemonStatus(liveDex.id, instanceId, isShiny: true);
+              }
             } else if (!isShinySelection && liveDex.shinyIds.contains(instanceId)) {
               liveDex.shinyIds.remove(instanceId);
-              DatabaseService.instance.savePokemonStatus(liveDex.id, instanceId, isShiny: false);
+              if (!_isEditMode) {
+                DatabaseService.instance.savePokemonStatus(liveDex.id, instanceId, isShiny: false);
+              }
             }
           }
         }
@@ -471,6 +561,9 @@ class _DexScreenState extends State<DexScreen> {
       }
       _customBoxesSnapshot =
           liveDex.customBoxes.map((b) => b.copyWith()).toList();
+      _caughtIdsSnapshot = Set<String>.from(liveDex.caughtIds);
+      _shinyIdsSnapshot = Set<String>.from(liveDex.shinyIds);
+      _alphaIdsSnapshot = Set<String>.from(liveDex.alphaIds);
       _isEditMode = true;
       _isBoxView = true;
     });
@@ -1668,7 +1761,12 @@ class _DexScreenState extends State<DexScreen> {
                             } else {
                               final isShinySelection = selectedId.startsWith('shiny:');
                               final cleanSelectedId = isShinySelection ? selectedId.substring(6) : selectedId;
-                              DexLogicHelper.ensurePrimaryInstancePersisted(liveDex, cleanSelectedId);
+                              DexLogicHelper.ensurePrimaryInstancePersisted(
+                                liveDex,
+                                cleanSelectedId,
+                                null,
+                                !_isEditMode,
+                              );
                               final instanceId = '${cleanSelectedId}__${DateTime.now().millisecondsSinceEpoch}_${UniqueKey().hashCode}';
 
                               if (boxIndex < liveDex.customBoxes.length) {
@@ -1689,10 +1787,14 @@ class _DexScreenState extends State<DexScreen> {
 
                               if (isShinySelection && !liveDex.shinyIds.contains(instanceId)) {
                                 liveDex.shinyIds.add(instanceId);
-                                DatabaseService.instance.savePokemonStatus(liveDex.id, instanceId, isShiny: true);
+                                if (!_isEditMode) {
+                                  DatabaseService.instance.savePokemonStatus(liveDex.id, instanceId, isShiny: true);
+                                }
                               } else if (!isShinySelection && liveDex.shinyIds.contains(instanceId)) {
                                 liveDex.shinyIds.remove(instanceId);
-                                DatabaseService.instance.savePokemonStatus(liveDex.id, instanceId, isShiny: false);
+                                if (!_isEditMode) {
+                                  DatabaseService.instance.savePokemonStatus(liveDex.id, instanceId, isShiny: false);
+                                }
                               }
                               if (!_isEditMode) {
                                 _saveDex(liveDex);

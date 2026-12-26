@@ -20,7 +20,7 @@ class HomeDialogs {
     if (itemId.startsWith('folder_')) {
       await provider.deleteFolder(itemId, true);
     } else {
-      provider.deleteDex(itemId);
+      await provider.deleteDex(itemId);
     }
   }
 
@@ -400,7 +400,7 @@ class HomeDialogs {
                           await provider.deleteFolder(id, false);
                         }
                       } else {
-                        provider.deleteDex(id);
+                        await provider.deleteDex(id);
                       }
                     }
                     clearSelection();

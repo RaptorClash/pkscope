@@ -61,12 +61,15 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// Attaches a [DexProvider] instance to coordinate cloud upload and merge hooks.
+  /// Attaches a [DexProvider] instance to coordinate cloud upload, merge, restore, and delete hooks.
   void attachDexProvider(DexProvider dexProvider) {
     _attachedDexProvider = dexProvider;
     dexProvider.registerBeforeUploadHook(flushPendingWrites);
     dexProvider.registerBeforeMergeHook(flushPendingWrites);
     dexProvider.registerCloudDataMergedHook(loadHunts);
+    dexProvider.registerBeforeFullRestoreHook(discardPendingWrites);
+    dexProvider.registerAfterFullRestoreHook(_reloadHuntsAfterFullRestore);
+    dexProvider.registerAfterDexDeletedHook(loadHunts);
   }
 
   /// Detaches the currently attached [DexProvider] and removes lifecycle hooks.
@@ -74,8 +77,14 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     _attachedDexProvider?.unregisterBeforeUploadHook(flushPendingWrites);
     _attachedDexProvider?.unregisterBeforeMergeHook(flushPendingWrites);
     _attachedDexProvider?.unregisterCloudDataMergedHook(loadHunts);
+    _attachedDexProvider?.unregisterBeforeFullRestoreHook(discardPendingWrites);
+    _attachedDexProvider?.unregisterAfterFullRestoreHook(_reloadHuntsAfterFullRestore);
+    _attachedDexProvider?.unregisterAfterDexDeletedHook(loadHunts);
     _attachedDexProvider = null;
   }
+
+  Future<void> _reloadHuntsAfterFullRestore() =>
+      loadHunts(replaceInMemory: true);
 
   bool get isLoading => _isLoading;
   List<ShinyHunt> get hunts => _hunts;
@@ -123,9 +132,16 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     _lastUserInteraction = DateTime.now();
   }
 
-  /// Loads all shiny hunts from SQLite, merging with any unsaved in-memory hunts.
-  Future<void> loadHunts() async {
-    if (_pendingDirtyHuntIds.isNotEmpty || _flushInFlight != null) {
+  /// Loads all shiny hunts from SQLite.
+  ///
+  /// By default (`replaceInMemory: false`), pending dirty writes are flushed first
+  /// and unsaved in-memory hunts are merged with the database rows.
+  /// Pass `replaceInMemory: true` after a full restore or raw SQLite import to
+  /// discard pending writes and replace the in-memory list with exact DB state.
+  Future<void> loadHunts({bool replaceInMemory = false}) async {
+    if (replaceInMemory) {
+      await discardPendingWrites();
+    } else if (_pendingDirtyHuntIds.isNotEmpty || _flushInFlight != null) {
       await flushPendingWrites();
     }
     _loadingDeltaById.clear();
@@ -133,21 +149,29 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     _notifySafely();
     try {
       final loaded = await db.getAllShinyHunts();
-      final loadedIds = loaded.map((h) => h.id).toSet();
-      final inMemoryNew = _hunts.where((h) => !loadedIds.contains(h.id)).toList();
-      final merged = [...inMemoryNew, ...loaded];
-      if (_loadingDeltaById.isNotEmpty) {
-        for (final h in merged) {
-          final delta = _loadingDeltaById[h.id];
-          if (delta != null && delta != 0) {
-            h.currentEncounters =
-                (h.currentEncounters + delta).clamp(0, 9999999);
-            _pendingDirtyHuntIds.add(h.id);
-          }
+      if (replaceInMemory) {
+        _hunts = loaded;
+        if (_activeCounterHuntId != null &&
+            !loaded.any((h) => h.id == _activeCounterHuntId)) {
+          _activeCounterHuntId = null;
         }
-        _loadingDeltaById.clear();
+      } else {
+        final loadedIds = loaded.map((h) => h.id).toSet();
+        final inMemoryNew = _hunts.where((h) => !loadedIds.contains(h.id)).toList();
+        final merged = [...inMemoryNew, ...loaded];
+        if (_loadingDeltaById.isNotEmpty) {
+          for (final h in merged) {
+            final delta = _loadingDeltaById[h.id];
+            if (delta != null && delta != 0) {
+              h.currentEncounters =
+                  (h.currentEncounters + delta).clamp(0, 9999999);
+              _pendingDirtyHuntIds.add(h.id);
+            }
+          }
+          _loadingDeltaById.clear();
+        }
+        _hunts = merged;
       }
-      _hunts = merged;
     } catch (e) {
       debugPrint('Fehler beim Laden der Shiny Hunts: $e');
     } finally {
@@ -499,6 +523,25 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
       }));
     });
     _triggerCloudSyncLater(isAutoEvent: isAutoEvent);
+  }
+
+  /// Cancels any debounced write timer, drops pending dirty hunt IDs, and waits
+  /// for any in-flight SQLite flush to finish so a subsequent full restore or
+  /// database replacement cannot race with stale writes.
+  Future<void> discardPendingWrites() async {
+    _sqliteDebounceTimer?.cancel();
+    _sqliteDebounceTimer = null;
+    _pendingDirtyHuntIds.clear();
+    while (_flushInFlight != null) {
+      try {
+        await _flushInFlight;
+      } catch (_) {
+        // Ignore errors from superseded in-flight flush during discard
+      }
+    }
+    _sqliteDebounceTimer?.cancel();
+    _sqliteDebounceTimer = null;
+    _pendingDirtyHuntIds.clear();
   }
 
   /// Immediately flushes all debounced in-memory counter changes to SQLite.
