@@ -15,6 +15,18 @@ local CONFIG = {
   -- Manual Bearer token fallback (required in LAN mode or when session file is unreachable)
   AUTH_TOKEN = "",
 
+  -- Transport mode: "auto" | "socket" | "spool" | "http_bridge"
+  -- "auto": uses socket.tcp (mGBA/LuaSocket) -> HTTP_BRIDGE_URL (if set) -> authenticated file spool (BizHawk/DeSmuME)
+  TRANSPORT = "auto",
+
+  -- Optional override directory for the authenticated file-spool bridge (.runtime/lua_spool).
+  -- When empty, automatically derived next to server_session.json (or database/.runtime/lua_spool).
+  SPOOL_DIR = "",
+
+  -- Optional opt-in URL for an external HTTP bridge that injects Authorization headers (BizHawk comm.httpPost).
+  -- Leave empty for standard local PKScope setups (which use the built-in file spool).
+  HTTP_BRIDGE_URL = "",
+
   -- Unique identifier per emulator window for multi-instance hunting (e.g. emu_1 .. emu_4)
   INSTANCE_ID = "emu_1",
 
@@ -241,8 +253,54 @@ function EmuAdapter.readString(addr, len)
 end
 
 -- =============================================================================
--- Session Token & HTTP Client (server_session.json + Bearer Auth)
+-- Session Token Cache & Multi-Transport Client (Socket / File-Spool / Bridge)
 -- =============================================================================
+local sessionCache = {
+  loaded = false,
+  loadedAt = 0,
+  loadedFrame = 0,
+  host = CONFIG.API_HOST,
+  port = CONFIG.API_PORT,
+  token = CONFIG.AUTH_TOKEN,
+  sourcePath = nil,
+  spoolDir = nil,
+}
+
+local pendingSockets = {}
+local spoolSeq = 0
+local ASYNC_SOCKET_TIMEOUT_FRAMES = 180
+local SESSION_CACHE_TTL_SECONDS = 30
+local SESSION_CACHE_TTL_FRAMES = 1800
+
+local function dirname(path)
+  if not path or path == "" then return "" end
+  local dir = path:match("^(.*)[/\\][^/\\]+$")
+  return dir or ""
+end
+
+local function joinPath(base, leaf)
+  if not base or base == "" then return leaf end
+  local cleanBase = base:gsub("[/\\]+$", "")
+  return cleanBase .. "/" .. leaf
+end
+
+local function deriveSpoolDir(sessionPath)
+  if CONFIG.SPOOL_DIR and CONFIG.SPOOL_DIR ~= "" then
+    return CONFIG.SPOOL_DIR
+  end
+  if sessionPath and sessionPath ~= "" then
+    local sessionDir = dirname(sessionPath)
+    if sessionDir ~= "" then
+      return joinPath(sessionDir, "lua_spool")
+    end
+  end
+  local envDir = os.getenv("PKSCOPE_DB_DIR")
+  if envDir and envDir ~= "" then
+    return joinPath(joinPath(envDir, ".runtime"), "lua_spool")
+  end
+  return "database/.runtime/lua_spool"
+end
+
 local function resolveSessionCandidates()
   local candidates = {}
   if CONFIG.SESSION_FILE and CONFIG.SESSION_FILE ~= "" then
@@ -250,7 +308,7 @@ local function resolveSessionCandidates()
   end
   local envDir = os.getenv("PKSCOPE_DB_DIR")
   if envDir and envDir ~= "" then
-    table.insert(candidates, envDir .. "/.runtime/server_session.json")
+    table.insert(candidates, joinPath(joinPath(envDir, ".runtime"), "server_session.json"))
   end
   table.insert(candidates, "database/.runtime/server_session.json")
   table.insert(candidates, "../database/.runtime/server_session.json")
@@ -258,10 +316,27 @@ local function resolveSessionCandidates()
   return candidates
 end
 
-local function loadSessionConfig()
+local function invalidateSessionCache()
+  sessionCache.loaded = false
+  sessionCache.loadedAt = 0
+  sessionCache.loadedFrame = 0
+end
+
+local function getSessionConfig(forceReload)
+  local now = (os and os.time and os.time()) or 0
+  local expiredByTime = (now > 0 and sessionCache.loadedAt > 0 and (now - sessionCache.loadedAt) >= SESSION_CACHE_TTL_SECONDS)
+  local expiredByFrames = (now == 0 and (EmuAdapter.frameCount - sessionCache.loadedFrame) >= SESSION_CACHE_TTL_FRAMES)
+  if sessionCache.loaded and not forceReload and not expiredByTime and not expiredByFrames then
+    return sessionCache.host, sessionCache.port, sessionCache.token, sessionCache.spoolDir
+  end
+
+  local prevSource = sessionCache.sourcePath
+  local prevToken = sessionCache.token
+
   local token = CONFIG.AUTH_TOKEN
   local host = CONFIG.API_HOST
   local port = CONFIG.API_PORT
+  local foundSource = nil
 
   for _, candidate in ipairs(resolveSessionCandidates()) do
     local raw = readFileText(candidate)
@@ -275,67 +350,320 @@ local function loadSessionConfig()
       if foundHost and foundHost ~= "" then host = foundHost end
       if foundPort then port = foundPort end
       if token and token ~= "" then
-        EmuAdapter.log("Loaded API session from " .. candidate)
+        foundSource = candidate
         break
       end
     end
   end
-  return host, port, token
+
+  local spoolDir = deriveSpoolDir(foundSource)
+  if foundSource and (foundSource ~= prevSource or token ~= prevToken or not sessionCache.loaded) then
+    EmuAdapter.log("Loaded API session from " .. foundSource)
+  end
+
+  sessionCache.loaded = true
+  sessionCache.loadedAt = now
+  sessionCache.loadedFrame = EmuAdapter.frameCount
+  sessionCache.host = host
+  sessionCache.port = port
+  sessionCache.token = token
+  sessionCache.sourcePath = foundSource
+  sessionCache.spoolDir = spoolDir
+
+  return host, port, token, spoolDir
+end
+
+local function closeSocketEntry(entry)
+  if not entry or entry.closed then return end
+  entry.closed = true
+  if entry.sock and entry.sock.close then
+    pcall(function() entry.sock:close() end)
+  end
+end
+
+local function cleanupPendingSockets()
+  if #pendingSockets == 0 then return end
+  for i = #pendingSockets, 1, -1 do
+    local entry = pendingSockets[i]
+    if entry.closed then
+      table.remove(pendingSockets, i)
+    elseif (EmuAdapter.frameCount - entry.createdFrame) >= ASYNC_SOCKET_TIMEOUT_FRAMES then
+      EmuAdapter.log("API socket response timeout: " .. tostring(entry.path))
+      closeSocketEntry(entry)
+      table.remove(pendingSockets, i)
+    end
+  end
+end
+
+local function buildHttpPostRequest(path, host, port, token, body)
+  return table.concat({
+    string.format("POST %s HTTP/1.1", path),
+    string.format("Host: %s:%d", host, port),
+    "Authorization: Bearer " .. token,
+    "Content-Type: application/json",
+    string.format("Content-Length: %d", #body),
+    "Connection: close",
+    "",
+    body,
+  }, "\r\n")
+end
+
+local function sendViaSocket(path, body, host, port, token, allowRetry)
+  if not (socket and socket.tcp) then
+    return false
+  end
+
+  local sock = socket.tcp()
+  if not sock then
+    return false
+  end
+
+  local isAsyncMgba = (sock.add ~= nil) and (sock.settimeout == nil)
+  if sock.settimeout then
+    sock:settimeout(1.5)
+  end
+
+  local ok, err = sock:connect(host, port)
+  if not ok then
+    EmuAdapter.log("Socket connect failed: " .. tostring(err))
+    invalidateSessionCache()
+    if sock.close then
+      pcall(function() sock:close() end)
+    end
+    return false
+  end
+
+  local req = buildHttpPostRequest(path, host, port, token, body)
+  local sentOk, bytesSent, sendErr = pcall(function()
+    return sock:send(req)
+  end)
+  if not sentOk or not bytesSent then
+    local errMsg = not sentOk and bytesSent or sendErr
+    EmuAdapter.log("Socket send failed: " .. tostring(errMsg))
+    invalidateSessionCache()
+    if sock.close then
+      pcall(function() sock:close() end)
+    end
+    return false
+  end
+
+  -- mGBA non-blocking socket API: handle response asynchronously via callbacks
+  if isAsyncMgba then
+    local entry = {
+      sock = sock,
+      createdFrame = EmuAdapter.frameCount,
+      buffer = "",
+      path = path,
+      body = body,
+      allowRetry = allowRetry,
+      closed = false,
+    }
+    table.insert(pendingSockets, entry)
+
+    sock:add("received", function()
+      if entry.closed then return end
+      local okRecv, chunk, recvErr = pcall(function()
+        return sock:receive(1024)
+      end)
+      if not okRecv then
+        EmuAdapter.log("Socket receive error: " .. tostring(chunk))
+        closeSocketEntry(entry)
+        return
+      end
+      if chunk and #chunk > 0 then
+        entry.buffer = entry.buffer .. chunk
+      elseif recvErr and recvErr ~= "AGAIN" and recvErr ~= "timeout" then
+        closeSocketEntry(entry)
+        return
+      end
+
+      if entry.buffer:find("\r\n", 1, true) then
+        local statusLine = entry.buffer:match("^([^\r\n]+)") or ""
+        closeSocketEntry(entry)
+        if statusLine:match("HTTP/1%.[01] 2%d%d") then
+          return
+        end
+        if statusLine:match("HTTP/1%.[01] 401") then
+          EmuAdapter.log("API returned 401 Unauthorized; reloading session cache.")
+          invalidateSessionCache()
+          if entry.allowRetry then
+            local newHost, newPort, newToken = getSessionConfig(true)
+            if newToken and newToken ~= "" then
+              sendViaSocket(entry.path, entry.body, newHost, newPort, newToken, false)
+            end
+          end
+          return
+        end
+        EmuAdapter.log("API response: " .. tostring(statusLine ~= "" and statusLine or "empty"))
+      end
+    end)
+
+    sock:add("error", function(sockErr)
+      if entry.closed then return end
+      EmuAdapter.log("API socket error: " .. tostring(sockErr))
+      invalidateSessionCache()
+      closeSocketEntry(entry)
+    end)
+
+    return true
+  end
+
+  -- Blocking LuaSocket path
+  local resp = nil
+  local okRecv, first, _, partial = pcall(function()
+    return sock:receive("*a")
+  end)
+  if okRecv then
+    resp = first or partial
+  end
+  if sock.close then
+    pcall(function() sock:close() end)
+  end
+
+  local statusLine = resp and resp:match("^([^\r\n]+)") or ""
+  if statusLine:match("HTTP/1%.[01] 2%d%d") then
+    return true
+  end
+  if statusLine:match("HTTP/1%.[01] 401") then
+    EmuAdapter.log("API returned 401 Unauthorized; reloading session cache.")
+    invalidateSessionCache()
+    if allowRetry then
+      local newHost, newPort, newToken = getSessionConfig(true)
+      if newToken and newToken ~= "" then
+        return sendViaSocket(path, body, newHost, newPort, newToken, false)
+      end
+    end
+    return false
+  end
+
+  EmuAdapter.log("API response: " .. tostring(statusLine ~= "" and statusLine or "empty"))
+  return false
+end
+
+local function sendViaSpool(path, payloadTable, token, spoolDir)
+  if not spoolDir or spoolDir == "" then
+    EmuAdapter.log("WARN: Spool directory unavailable; set CONFIG.SPOOL_DIR or start PKScope Desktop.")
+    return false
+  end
+
+  spoolSeq = spoolSeq + 1
+  local safeId = tostring(CONFIG.INSTANCE_ID or "emu"):gsub("[^%w_%-]", "_")
+  local ts = os and os.time and os.time() or 0
+  local baseName = string.format("%010d_%06d_%s", ts, spoolSeq, safeId)
+  local tmpPath = joinPath(spoolDir, baseName .. ".tmp")
+  local jsonPath = joinPath(spoolDir, baseName .. ".json")
+
+  local envelope = jsonEncode({
+    token = token,
+    path = path,
+    payload = payloadTable,
+  })
+
+  local f, openErr = io.open(tmpPath, "w")
+  if not f then
+    EmuAdapter.log("Spool write failed (" .. tostring(tmpPath) .. "): " .. tostring(openErr))
+    invalidateSessionCache()
+    return false
+  end
+
+  local writeOk, writeErr = pcall(function()
+    f:write(envelope)
+    f:close()
+  end)
+  if not writeOk then
+    pcall(function() f:close() end)
+    pcall(function() os.remove(tmpPath) end)
+    EmuAdapter.log("Spool write error: " .. tostring(writeErr))
+    return false
+  end
+
+  local renamed, renameErr = os.rename(tmpPath, jsonPath)
+  if not renamed then
+    pcall(function() os.remove(tmpPath) end)
+    EmuAdapter.log("Spool rename failed (" .. tostring(jsonPath) .. "): " .. tostring(renameErr))
+    return false
+  end
+
+  return true
+end
+
+local function sendViaHttpBridge(path, body)
+  if not (comm and comm.httpPost) then
+    EmuAdapter.log("BizHawk comm.httpPost is not available in this emulator build.")
+    return false
+  end
+  if not CONFIG.HTTP_BRIDGE_URL or CONFIG.HTTP_BRIDGE_URL == "" then
+    EmuAdapter.log("WARN: HTTP bridge requested without CONFIG.HTTP_BRIDGE_URL.")
+    return false
+  end
+
+  local baseUrl = CONFIG.HTTP_BRIDGE_URL:gsub("/+$", "")
+  local url = baseUrl .. path
+  if comm.httpSetPostUrl then
+    pcall(function() comm.httpSetPostUrl(url) end)
+  end
+
+  local ok, resp = pcall(function()
+    return comm.httpPost(url, body)
+  end)
+  if not ok then
+    EmuAdapter.log("BizHawk comm.httpPost failed: " .. tostring(resp))
+    return false
+  end
+
+  if type(resp) ~= "string" or resp == "" then
+    EmuAdapter.log("BizHawk HTTP bridge returned empty response for " .. path)
+    return false
+  end
+
+  if resp:match("HTTP/1%.[01] 401") or resp:match("Unauthorized") then
+    EmuAdapter.log("BizHawk HTTP bridge returned 401 Unauthorized; reloading session cache.")
+    invalidateSessionCache()
+    return false
+  end
+
+  if resp:match("HTTP/1%.[01] [45]%d%d") or resp:match('"error"%s*:') then
+    local firstLine = resp:match("^([^\r\n]+)") or resp
+    EmuAdapter.log("BizHawk HTTP bridge error response: " .. tostring(firstLine))
+    return false
+  end
+
+  return true
+end
+
+local function resolveTransport()
+  local mode = tostring(CONFIG.TRANSPORT or "auto"):lower()
+  if mode == "socket" or mode == "spool" or mode == "http_bridge" then
+    return mode
+  end
+  if socket and socket.tcp then
+    return "socket"
+  end
+  if CONFIG.HTTP_BRIDGE_URL and CONFIG.HTTP_BRIDGE_URL ~= "" and comm and comm.httpPost then
+    return "http_bridge"
+  end
+  return "spool"
 end
 
 function EmuAdapter.httpPost(path, payloadTable)
-  local host, port, token = loadSessionConfig()
+  local host, port, token, spoolDir = getSessionConfig(false)
+  if not token or token == "" then
+    host, port, token, spoolDir = getSessionConfig(true)
+  end
   if not token or token == "" then
     EmuAdapter.log("WARN: No API token found (start PKScope Desktop or set CONFIG.AUTH_TOKEN).")
     return false
   end
 
+  local transport = resolveTransport()
   local body = jsonEncode(payloadTable)
 
-  -- 1) mGBA built-in TCP socket API (socket.tcp)
-  if socket and socket.tcp then
-    local sock = socket.tcp()
-    if sock then
-      if sock.settimeout then sock:settimeout(1.5) end
-      local ok, err = sock:connect(host, port)
-      if ok then
-        local req = table.concat({
-          string.format("POST %s HTTP/1.1", path),
-          string.format("Host: %s:%d", host, port),
-          "Authorization: Bearer " .. token,
-          "Content-Type: application/json",
-          string.format("Content-Length: %d", #body),
-          "Connection: close",
-          "",
-          body,
-        }, "\r\n")
-        sock:send(req)
-        local resp = sock:receive(1024)
-        sock:close()
-        if resp and resp:match("HTTP/1%.[01] 2%d%d") then
-          return true
-        end
-        EmuAdapter.log("API response: " .. tostring(resp and resp:match("^[^\r\n]+") or "empty"))
-        return false
-      else
-        EmuAdapter.log("Socket connect failed: " .. tostring(err))
-        if sock.close then sock:close() end
-      end
-    end
-  end
-
-  -- 2) BizHawk built-in HTTP bridge (comm.httpPost)
-  if comm and comm.httpPost then
-    local url = string.format("http://%s:%d%s", host, port, path)
-    if comm.httpSetPostUrl then
-      comm.httpSetPostUrl(url)
-    end
-    local ok, err = pcall(function()
-      return comm.httpPost(url, body)
-    end)
-    if ok then return true end
-    EmuAdapter.log("BizHawk comm.httpPost failed: " .. tostring(err))
-    return false
+  if transport == "socket" then
+    return sendViaSocket(path, body, host, port, token, true)
+  elseif transport == "http_bridge" then
+    return sendViaHttpBridge(path, body)
+  elseif transport == "spool" then
+    return sendViaSpool(path, payloadTable, token, spoolDir)
   end
 
   EmuAdapter.log("No supported HTTP transport available in this emulator build.")
@@ -598,6 +926,7 @@ end
 
 local function onFrame()
   EmuAdapter.frameCount = EmuAdapter.frameCount + 1
+  cleanupPendingSockets()
   if EmuAdapter.frameCount % 10 ~= 0 then return end
 
   if not state.profile then
@@ -650,7 +979,7 @@ local function onFrame()
         EmuAdapter.banner(state.lastBanner)
         if CONFIG.AUTO_LOG_PHASE and CONFIG.TARGET_SPECIES_ID > 0 and e.species ~= CONFIG.TARGET_SPECIES_ID then
           EmuAdapter.httpPost("/api/shiny/phase", {
-            huntId = CONFIG.HUNT_ID,
+            huntId = CONFIG.HUNT_ID ~= "" and CONFIG.HUNT_ID or nil,
             caughtPokemonId = e.species,
             caught = false,
           })

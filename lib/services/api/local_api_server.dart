@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
 import 'package:pkscope_core/pkscope_core.dart';
 import 'package:universal_io/io.dart';
 
@@ -89,6 +90,8 @@ abstract class LocalApiBackend {
 /// - Emits no wildcard CORS headers (`Access-Control-Allow-Origin: *`).
 class LocalApiServer {
   static const int maxJsonBodyBytes = 1024 * 1024;
+  static const int maxLuaSpoolFileBytes = 64 * 1024;
+  static const int maxLuaSpoolFilesPerTick = 64;
   static const int minLanTokenLength = 24;
   static const int defaultMaxWebSocketClients = 32;
 
@@ -107,6 +110,8 @@ class LocalApiServer {
   final Duration authFailureWindow;
   final Duration initialAuthLockout;
   final Duration maxAuthLockout;
+  final bool enableLuaSpool;
+  final Duration luaSpoolPollInterval;
   final DateTime Function() _clock;
 
   HttpServer? _server;
@@ -116,6 +121,8 @@ class LocalApiServer {
   final Map<String, _RateWindow> _rateWindows = {};
   final Map<String, _AuthFailureState> _authFailureStates = {};
   late final ServerSessionStore _sessionStore;
+  Timer? _luaSpoolTimer;
+  bool _isProcessingLuaSpool = false;
 
   LocalApiServer({
     required this.backend,
@@ -131,6 +138,8 @@ class LocalApiServer {
     this.authFailureWindow = const Duration(seconds: 60),
     this.initialAuthLockout = const Duration(seconds: 15),
     this.maxAuthLockout = const Duration(seconds: 300),
+    this.enableLuaSpool = true,
+    this.luaSpoolPollInterval = const Duration(milliseconds: 200),
     DateTime Function()? clock,
   }) : _requestedPort = port ?? requestedPort,
        _clock = clock ?? DateTime.now {
@@ -143,6 +152,8 @@ class LocalApiServer {
   int get port => _server?.port ?? _requestedPort;
   String get activeToken => _activeToken;
   int get connectedClientCount => _wsClients.length;
+  Directory get luaSpoolDirectory =>
+      Directory(p.join(databaseDirectory, '.runtime', 'lua_spool'));
 
   String get effectiveBindHost {
     final trimmed = bindHost.trim();
@@ -202,6 +213,18 @@ class LocalApiServer {
       ),
     );
 
+    if (enableLuaSpool) {
+      try {
+        await luaSpoolDirectory.create(recursive: true);
+      } catch (e) {
+        debugPrint('LocalApiServer failed to create Lua spool dir: $e');
+      }
+      _luaSpoolTimer?.cancel();
+      _luaSpoolTimer = Timer.periodic(luaSpoolPollInterval, (_) {
+        unawaited(processLuaSpoolOnce());
+      });
+    }
+
     _server!.listen(
       _handleRequest,
       onError: (Object err) => debugPrint('LocalApiServer error: $err'),
@@ -209,6 +232,9 @@ class LocalApiServer {
   }
 
   Future<void> stop() async {
+    _luaSpoolTimer?.cancel();
+    _luaSpoolTimer = null;
+
     final sockets = List<WebSocket>.from(_wsClients);
     _wsClients.clear();
     for (final ws in sockets) {
@@ -676,22 +702,9 @@ class LocalApiServer {
     }
     if (method == 'POST' && request.uri.path == '/api/tracker/focus') {
       final body = await _readJsonBody(request);
-      final rawEnemies = body['enemies'];
-      if (rawEnemies != null && rawEnemies is! List) {
-        return _sendJson(request, 400, {'error': 'enemies must be a JSON array'});
-      }
-      final enemiesList = rawEnemies as List? ?? const [];
-      if (enemiesList.length > 5) {
-        return _sendJson(request, 400, {'error': 'At most 5 focus enemies allowed'});
-      }
-      for (final item in enemiesList) {
-        if (item is! Map) {
-          return _sendJson(request, 400, {'error': 'Each enemy entry must be an object'});
-        }
-        final pid = item['pokemonId'];
-        if (pid is! int || pid <= 0) {
-          return _sendJson(request, 400, {'error': 'Each enemy requires a positive integer pokemonId'});
-        }
+      final validationError = _validateTrackerFocusBody(body);
+      if (validationError != null) {
+        return _sendJson(request, 400, {'error': validationError});
       }
       final res = await backend.pushTrackerFocus(body);
       broadcastEvent(ApiEvent(type: ApiEventType.trackerEvent, timestamp: DateTime.now().toUtc(), payload: res));
@@ -699,6 +712,165 @@ class LocalApiServer {
     }
 
     return _sendJson(request, 404, {'error': 'Not found'});
+  }
+
+  String? _validateTrackerFocusBody(Map<String, dynamic> body) {
+    final rawEnemies = body['enemies'];
+    if (rawEnemies != null && rawEnemies is! List) {
+      return 'enemies must be a JSON array';
+    }
+    final enemiesList = rawEnemies as List? ?? const [];
+    if (enemiesList.length > 5) {
+      return 'At most 5 focus enemies allowed';
+    }
+    for (final item in enemiesList) {
+      if (item is! Map) {
+        return 'Each enemy entry must be an object';
+      }
+      final pid = item['pokemonId'];
+      if (pid is! int || pid <= 0) {
+        return 'Each enemy requires a positive integer pokemonId';
+      }
+    }
+    return null;
+  }
+
+  /// Processes queued, token-authenticated Lua tracker spool files (`*.json`)
+  /// from [luaSpoolDirectory] so emulators without HTTP header support
+  /// (BizHawk, DeSmuME) can communicate with PKScope securely without setup.
+  @visibleForTesting
+  Future<int> processLuaSpoolOnce() async {
+    if (!isRunning || !enableLuaSpool || _isProcessingLuaSpool) {
+      return 0;
+    }
+    _isProcessingLuaSpool = true;
+    var processed = 0;
+    try {
+      final dir = luaSpoolDirectory;
+      if (!await dir.exists()) return 0;
+
+      final jsonFiles = <File>[];
+      await for (final entity in dir.list(followLinks: false)) {
+        if (entity is! File) continue;
+        final name = p.basename(entity.path);
+        if (name.endsWith('.json')) {
+          jsonFiles.add(entity);
+        }
+      }
+      if (jsonFiles.isEmpty) return 0;
+
+      jsonFiles.sort((a, b) => p.basename(a.path).compareTo(p.basename(b.path)));
+      final batch = jsonFiles.length > maxLuaSpoolFilesPerTick
+          ? jsonFiles.sublist(0, maxLuaSpoolFilesPerTick)
+          : jsonFiles;
+
+      for (final file in batch) {
+        try {
+          if (await file.length() > maxLuaSpoolFileBytes) {
+            continue;
+          }
+          final raw = await file.readAsString();
+          final decoded = jsonDecode(raw);
+          if (decoded is! Map) continue;
+
+          final token = decoded['token']?.toString().trim() ?? '';
+          if (!_constantTimeEquals(token, _activeToken)) continue;
+
+          final path = decoded['path']?.toString().trim() ?? '';
+          final rawPayload = decoded['payload'];
+          if (rawPayload != null && rawPayload is! Map) continue;
+          final payload = rawPayload is Map
+              ? Map<String, dynamic>.from(rawPayload)
+              : <String, dynamic>{};
+
+          final handled = await _dispatchLuaSpoolEvent(path, payload);
+          if (handled) {
+            processed += 1;
+          }
+        } catch (e) {
+          debugPrint('LocalApiServer Lua spool error (${p.basename(file.path)}): $e');
+        } finally {
+          try {
+            await file.delete();
+          } catch (_) {}
+        }
+      }
+      return processed;
+    } catch (e) {
+      debugPrint('LocalApiServer Lua spool scan error: $e');
+      return processed;
+    } finally {
+      _isProcessingLuaSpool = false;
+    }
+  }
+
+  Future<bool> _dispatchLuaSpoolEvent(
+    String path,
+    Map<String, dynamic> payload,
+  ) async {
+    switch (path) {
+      case '/api/shiny/inc':
+        final updated = await backend.incrementShinyHunt(
+          huntId: payload['huntId']?.toString(),
+          instanceId: payload['instanceId']?.toString(),
+          step: (payload['step'] as num?)?.toInt() ?? 1,
+        );
+        if (updated == null) return false;
+        broadcastEvent(
+          ApiEvent(
+            type: ApiEventType.huntUpdated,
+            timestamp: DateTime.now().toUtc(),
+            payload: updated,
+          ),
+        );
+        return true;
+
+      case '/api/shiny/phase':
+        final updated = await backend.addShinyPhase(
+          huntId: payload['huntId']?.toString() ?? '',
+          caughtPokemonId: (payload['caughtPokemonId'] as num?)?.toInt(),
+          caughtPokemonName: payload['caughtPokemonName']?.toString(),
+          encounters: (payload['encounters'] as num?)?.toInt(),
+          caught: (payload['caught'] as bool?) ?? false,
+        );
+        if (updated == null) return false;
+        broadcastEvent(
+          ApiEvent(
+            type: ApiEventType.huntPhaseAdded,
+            timestamp: DateTime.now().toUtc(),
+            payload: updated,
+          ),
+        );
+        return true;
+
+      case '/api/dex/mark':
+        final res = await backend.markPokemon(payload);
+        if (res == null) return false;
+        broadcastEvent(
+          ApiEvent(
+            type: ApiEventType.pokemonMarked,
+            timestamp: DateTime.now().toUtc(),
+            payload: res,
+          ),
+        );
+        return true;
+
+      case '/api/tracker/focus':
+        final validationError = _validateTrackerFocusBody(payload);
+        if (validationError != null) return false;
+        final res = await backend.pushTrackerFocus(payload);
+        broadcastEvent(
+          ApiEvent(
+            type: ApiEventType.trackerEvent,
+            timestamp: DateTime.now().toUtc(),
+            payload: res,
+          ),
+        );
+        return true;
+
+      default:
+        return false;
+    }
   }
 
   Future<Map<String, dynamic>> _readJsonBody(HttpRequest request) async {

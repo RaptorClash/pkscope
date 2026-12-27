@@ -473,11 +473,29 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     }
     if (target == null) return null;
     final resolved = target;
+    var effectiveName = caughtPokemonName?.trim() ?? '';
+    if (effectiveName.isEmpty && caughtPokemonId != null) {
+      await dexProvider.initialized;
+      final species = dexProvider.allPokemon
+          .where((p) => p.id == caughtPokemonId)
+          .firstOrNull;
+      if (species != null) {
+        final localized = species
+            .getName(settingsProvider.effectivePokemonLanguage)
+            .trim();
+        if (localized.isNotEmpty) {
+          effectiveName = localized;
+        }
+      }
+    }
+    if (effectiveName.isEmpty) {
+      effectiveName = 'Phase Shiny';
+    }
     await _runSuppressedHunt(() async {
       await shinyHuntProvider.recordPhaseShiny(
         resolved.id,
         caughtPokemonId: caughtPokemonId,
-        caughtPokemonName: caughtPokemonName ?? 'Phase Shiny',
+        caughtPokemonName: effectiveName,
       );
       if (caught && caughtPokemonId != null && resolved.targetDexId != null) {
         await _runSuppressedDex(() async {

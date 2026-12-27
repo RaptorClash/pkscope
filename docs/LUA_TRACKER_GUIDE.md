@@ -43,12 +43,14 @@ PKScope includes a language-independent Lua RAM tracker (`tool/pkscope_tracker.l
 1. Load your ROM in BizHawk (`EmuHawk.exe`).
 2. Open **Tools → Lua Console**.
 3. Click **Script → Open Script...** and load `tool/pkscope_tracker.lua`.
-4. If connecting to a custom host/port, verify `--url_post` / Lua HTTP permissions in BizHawk's config and set `CONFIG.AUTH_TOKEN` if needed.
+4. By default (`TRANSPORT = "auto"`), BizHawk uses PKScope's built-in authenticated **file-spool bridge** (`<db_dir>/.runtime/lua_spool/`) automatically — no extra Python bridge or HTTP header hacks needed.
+   - If you run a custom external HTTP bridge that injects `Authorization: Bearer <token>`, set `CONFIG.HTTP_BRIDGE_URL` (and optionally `CONFIG.TRANSPORT = "http_bridge"`).
 
 ### DeSmuME (Gen 4–5 NDS)
 1. Load your NDS ROM in DeSmuME (with Lua support enabled).
 2. Open **Tools → Lua Scripting → New Lua Script Window...**
 3. Browse to `tool/pkscope_tracker.lua` and click **Run**.
+4. Standard DeSmuME builds lack `socket.tcp` and `comm.httpPost`; with `TRANSPORT = "auto"`, the tracker automatically writes atomic, token-authenticated `.json` events into `<db_dir>/.runtime/lua_spool/` which PKScope Desktop processes in real time.
 
 ---
 
@@ -57,8 +59,11 @@ PKScope includes a language-independent Lua RAM tracker (`tool/pkscope_tracker.l
 Edit the top of `tool/pkscope_tracker.lua`:
 
 - `API_HOST` / `API_PORT`: Default `127.0.0.1:59123`.
-- `SESSION_FILE`: Optional explicit path to `server_session.json` (auto-discovered via `PKSCOPE_DB_DIR` or `./database/.runtime/server_session.json`).
+- `SESSION_FILE`: Optional explicit path to `server_session.json` (auto-discovered via `PKSCOPE_DB_DIR` or `./database/.runtime/server_session.json`). Cached in memory with a 30s TTL (so one-way file-spool clients also pick up rotated tokens after a Desktop restart) and reloaded immediately on `401` or connection errors.
 - `AUTH_TOKEN`: Manual Bearer token fallback when `server_session.json` is not on the same machine.
+- `TRANSPORT`: `"auto"` (default), `"socket"`, `"spool"`, or `"http_bridge"`. `"auto"` prefers `socket.tcp` (mGBA / LuaSocket), falls back to `http_bridge` if `HTTP_BRIDGE_URL` is set, and otherwise uses the built-in authenticated file spool (`lua_spool`) for BizHawk & DeSmuME.
+- `SPOOL_DIR`: Optional override for the file-spool directory (auto-derived as `<dir_of_server_session.json>/lua_spool`).
+- `HTTP_BRIDGE_URL`: Optional opt-in URL for an external HTTP bridge when using BizHawk `comm.httpPost` (responses are strictly checked for errors / non-`2xx` / `401`).
 - `INSTANCE_ID`: Emulator slot ID (`"emu_1"` … `"emu_4"`).
 - `HUNT_ID`: Target Shiny Hunt ID (leave `""` when only one hunt is active).
 - `DEX_ID`: Target Dex ID (e.g. `"dex_kanto"`) to sync caught Pokémon automatically via `POST /api/dex/mark`.
@@ -83,6 +88,7 @@ CUSTOM_PROFILE = {
 
 ## 5. Troubleshooting
 
-- **`401 Unauthorized` or `No API token found`:** Ensure PKScope Desktop GUI is running and `SESSION_FILE` (or `PKSCOPE_DB_DIR`) points to `database/.runtime/server_session.json`, or set `CONFIG.AUTH_TOKEN`.
+- **`401 Unauthorized` or `No API token found`:** Ensure PKScope Desktop GUI is running and `SESSION_FILE` (or `PKSCOPE_DB_DIR`) points to `database/.runtime/server_session.json`, or set `CONFIG.AUTH_TOKEN`. The tracker caches `server_session.json` in memory (refreshed automatically every 30s for file-spool clients) and reloads it immediately if a `401` or connection error occurs after a Desktop restart.
 - **`404 No matching hunt`:** You either have no active Shiny Hunt or multiple active hunts; set `CONFIG.HUNT_ID` explicitly.
-- **Socket errors in mGBA:** Confirm firewall rules allow loopback TCP on port `59123` and `API_HOST` matches Desktop Settings.
+- **File-spool errors in BizHawk / DeSmuME (`Spool write failed`):** Ensure PKScope Desktop is running (which creates `database/.runtime/lua_spool/` automatically) or set `CONFIG.SPOOL_DIR` to the exact `.runtime/lua_spool` directory. Only the 4 tracker endpoints (`/api/shiny/inc`, `/api/shiny/phase`, `/api/dex/mark`, `/api/tracker/focus`) are accepted via spool; files must be ≤ 64 KB and carry the active session token.
+- **Socket errors or timeouts in mGBA:** mGBA uses non-blocking sockets (`sock:add("received", ...)`). The tracker reads responses asynchronously and closes stalled sockets after ~180 frames (~3s). Confirm firewall rules allow loopback TCP on port `59123` and `API_HOST` matches Desktop Settings.
