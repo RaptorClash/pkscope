@@ -134,5 +134,37 @@ void main() {
       final same = PkScopeThemeBuilder.contrastRatio(Colors.red, Colors.red);
       expect(same, closeTo(1.0, 0.001));
     });
+
+    test('applies optional granular component & button overrides', () {
+      final theme = PkScopeThemeBuilder.buildThemeData(
+        brightness: Brightness.dark,
+        overrides: const ThemePaletteOverrides(
+          primaryButton: 0xFF00BCD4,
+          fab: 0xFFFF9800,
+          activeToggle: 0xFF4CAF50,
+          progressBar: 0xFFE91E63,
+          selectedChip: 0xFF673AB7,
+        ),
+      );
+
+      expect(
+        theme.elevatedButtonTheme.style?.backgroundColor?.resolve({}),
+        const Color(0xFF00BCD4),
+      );
+      expect(
+        theme.floatingActionButtonTheme.backgroundColor,
+        const Color(0xFFFF9800),
+      );
+      expect(
+        theme.switchTheme.trackColor?.resolve({WidgetState.selected}),
+        const Color(0xFF4CAF50),
+      );
+      expect(
+        theme.checkboxTheme.fillColor?.resolve({WidgetState.selected}),
+        const Color(0xFF4CAF50),
+      );
+      expect(theme.progressIndicatorTheme.color, const Color(0xFFE91E63));
+      expect(theme.chipTheme.selectedColor, const Color(0xFF673AB7));
+    });
   });
 }

@@ -9340,6 +9340,72 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Für diesen Dex-Typ gibt es keine Shiny-, Geschlechter- oder Form-Optionen.'
 	String get dex_no_options_hint => 'Für diesen Dex-Typ gibt es keine Shiny-, Geschlechter- oder Form-Optionen.';
+
+	/// de: 'Home'
+	String get theme_studio_preview_tab_home => 'Home';
+
+	/// de: 'Pokédex'
+	String get theme_studio_preview_tab_dex => 'Pokédex';
+
+	/// de: 'Shiny Hunt'
+	String get theme_studio_preview_tab_hunt => 'Shiny Hunt';
+
+	/// de: 'Elemente'
+	String get theme_studio_preview_tab_controls => 'Elemente';
+
+	/// de: 'Buttons & Komponenten (Optional)'
+	String get theme_studio_group_components => 'Buttons & Komponenten (Optional)';
+
+	/// de: 'Einzelne Buttons, FAB, Schalter, Fortschrittsbalken & Chips gezielt anpassen'
+	String get theme_studio_group_components_hint => 'Einzelne Buttons, FAB, Schalter, Fortschrittsbalken & Chips gezielt anpassen';
+
+	/// de: 'Primäre Buttons'
+	String get theme_studio_token_primary_btn => 'Primäre Buttons';
+
+	/// de: 'Floating Action Button (FAB)'
+	String get theme_studio_token_fab => 'Floating Action Button (FAB)';
+
+	/// de: 'Aktive Schalter & Checkboxen'
+	String get theme_studio_token_active_toggle => 'Aktive Schalter & Checkboxen';
+
+	/// de: 'Fortschrittsbalken'
+	String get theme_studio_token_progress_bar => 'Fortschrittsbalken';
+
+	/// de: 'Ausgewählte Filter-Chips'
+	String get theme_studio_token_selected_chip => 'Ausgewählte Filter-Chips';
+
+	/// de: 'Gen 1–9 Sammlung'
+	String get theme_studio_preview_folder_title => 'Gen 1–9 Sammlung';
+
+	/// de: '4 Dexe · Ordner'
+	String get theme_studio_preview_folder_sub => '4 Dexe · Ordner';
+
+	/// de: 'Pokémon suchen...'
+	String get theme_studio_preview_search_hint => 'Pokémon suchen...';
+
+	/// de: 'Alle'
+	String get theme_studio_preview_chip_all => 'Alle';
+
+	/// de: 'Fehlend'
+	String get theme_studio_preview_chip_missing => 'Fehlend';
+
+	/// de: 'Nachtara · Kristall'
+	String get theme_studio_preview_hunt_title => 'Nachtara · Kristall';
+
+	/// de: 'Soft Reset · 1:8192'
+	String get theme_studio_preview_hunt_sub => 'Soft Reset · 1:8192';
+
+	/// de: 'Begegnungen'
+	String get theme_studio_preview_hunt_encounters => 'Begegnungen';
+
+	/// de: 'Phase 2'
+	String get theme_studio_preview_hunt_phase => 'Phase 2';
+
+	/// de: 'Regionalformen einschließen'
+	String get theme_studio_preview_checkbox => 'Regionalformen einschließen';
+
+	/// de: 'Vorschau Warn-Container'
+	String get theme_studio_preview_warning => 'Vorschau Warn-Container';
 }
 
 // Path: cli_api
@@ -12582,6 +12648,28 @@ extension on Translations {
 			'hunt_game_gen9_sv' => 'Gen 9: Karmesin / Purpur',
 			'hunt_game_gen95_plza' => 'Gen 9.5: Legenden: Z-A',
 			'dex_no_options_hint' => 'Für diesen Dex-Typ gibt es keine Shiny-, Geschlechter- oder Form-Optionen.',
+			'theme_studio_preview_tab_home' => 'Home',
+			'theme_studio_preview_tab_dex' => 'Pokédex',
+			'theme_studio_preview_tab_hunt' => 'Shiny Hunt',
+			'theme_studio_preview_tab_controls' => 'Elemente',
+			'theme_studio_group_components' => 'Buttons & Komponenten (Optional)',
+			'theme_studio_group_components_hint' => 'Einzelne Buttons, FAB, Schalter, Fortschrittsbalken & Chips gezielt anpassen',
+			'theme_studio_token_primary_btn' => 'Primäre Buttons',
+			'theme_studio_token_fab' => 'Floating Action Button (FAB)',
+			'theme_studio_token_active_toggle' => 'Aktive Schalter & Checkboxen',
+			'theme_studio_token_progress_bar' => 'Fortschrittsbalken',
+			'theme_studio_token_selected_chip' => 'Ausgewählte Filter-Chips',
+			'theme_studio_preview_folder_title' => 'Gen 1–9 Sammlung',
+			'theme_studio_preview_folder_sub' => '4 Dexe · Ordner',
+			'theme_studio_preview_search_hint' => 'Pokémon suchen...',
+			'theme_studio_preview_chip_all' => 'Alle',
+			'theme_studio_preview_chip_missing' => 'Fehlend',
+			'theme_studio_preview_hunt_title' => 'Nachtara · Kristall',
+			'theme_studio_preview_hunt_sub' => 'Soft Reset · 1:8192',
+			'theme_studio_preview_hunt_encounters' => 'Begegnungen',
+			'theme_studio_preview_hunt_phase' => 'Phase 2',
+			'theme_studio_preview_checkbox' => 'Regionalformen einschließen',
+			'theme_studio_preview_warning' => 'Vorschau Warn-Container',
 			_ => null,
 		};
 	}

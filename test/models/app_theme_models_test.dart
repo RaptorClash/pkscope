@@ -32,6 +32,11 @@ void main() {
         onSurface: 0xFFF5F7FA,
         outline: 0xFF2A2A35,
         error: 0xFFFF5252,
+        primaryButton: 0xFF00BCD4,
+        fab: 0xFFFF9800,
+        activeToggle: 0xFF4CAF50,
+        progressBar: 0xFFE91E63,
+        selectedChip: 0xFF673AB7,
       );
 
       final restored = ThemePaletteOverrides.fromJson(overrides.toJson());

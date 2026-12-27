@@ -269,6 +269,63 @@ abstract final class PkScopeThemeBuilder {
         backgroundColor: effectiveAppBar,
         surfaceTintColor: Colors.transparent,
       ),
+      elevatedButtonTheme: overrides.primaryButton != null
+          ? ElevatedButtonThemeData(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Color(overrides.primaryButton!),
+                foregroundColor: bestOnColor(Color(overrides.primaryButton!)),
+              ),
+            )
+          : null,
+      floatingActionButtonTheme: overrides.fab != null
+          ? FloatingActionButtonThemeData(
+              backgroundColor: Color(overrides.fab!),
+              foregroundColor: bestOnColor(Color(overrides.fab!)),
+            )
+          : null,
+      switchTheme: overrides.activeToggle != null
+          ? SwitchThemeData(
+              thumbColor: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.selected)) {
+                  return bestOnColor(Color(overrides.activeToggle!));
+                }
+                return null;
+              }),
+              trackColor: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.selected)) {
+                  return Color(overrides.activeToggle!);
+                }
+                return null;
+              }),
+            )
+          : null,
+      checkboxTheme: overrides.activeToggle != null
+          ? CheckboxThemeData(
+              fillColor: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.selected)) {
+                  return Color(overrides.activeToggle!);
+                }
+                return null;
+              }),
+              checkColor: WidgetStateProperty.all(
+                bestOnColor(Color(overrides.activeToggle!)),
+              ),
+            )
+          : null,
+      progressIndicatorTheme: overrides.progressBar != null
+          ? ProgressIndicatorThemeData(
+              color: Color(overrides.progressBar!),
+            )
+          : null,
+      chipTheme: overrides.selectedChip != null
+          ? ChipThemeData(
+              selectedColor: Color(overrides.selectedChip!),
+              secondaryLabelStyle: TextStyle(
+                color: bestOnColor(Color(overrides.selectedChip!)),
+              ),
+              checkmarkColor: bestOnColor(Color(overrides.selectedChip!)),
+            )
+          : null,
       extensions: [semanticExt],
     );
   }

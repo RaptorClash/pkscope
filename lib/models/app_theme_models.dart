@@ -12,7 +12,12 @@ enum ThemeColorToken {
   appBarBackground,
   onSurface,
   outline,
-  error;
+  error,
+  primaryButton,
+  fab,
+  activeToggle,
+  progressBar,
+  selectedChip;
 
   String get jsonKey => name;
 }
@@ -68,6 +73,11 @@ class ThemePaletteOverrides {
   final int? onSurface;
   final int? outline;
   final int? error;
+  final int? primaryButton;
+  final int? fab;
+  final int? activeToggle;
+  final int? progressBar;
+  final int? selectedChip;
 
   const ThemePaletteOverrides({
     this.primary,
@@ -80,6 +90,11 @@ class ThemePaletteOverrides {
     this.onSurface,
     this.outline,
     this.error,
+    this.primaryButton,
+    this.fab,
+    this.activeToggle,
+    this.progressBar,
+    this.selectedChip,
   });
 
   bool get isEmpty =>
@@ -92,7 +107,12 @@ class ThemePaletteOverrides {
       appBarBackground == null &&
       onSurface == null &&
       outline == null &&
-      error == null;
+      error == null &&
+      primaryButton == null &&
+      fab == null &&
+      activeToggle == null &&
+      progressBar == null &&
+      selectedChip == null;
 
   int? valueFor(ThemeColorToken token) => switch (token) {
     ThemeColorToken.primary => primary,
@@ -105,6 +125,11 @@ class ThemePaletteOverrides {
     ThemeColorToken.onSurface => onSurface,
     ThemeColorToken.outline => outline,
     ThemeColorToken.error => error,
+    ThemeColorToken.primaryButton => primaryButton,
+    ThemeColorToken.fab => fab,
+    ThemeColorToken.activeToggle => activeToggle,
+    ThemeColorToken.progressBar => progressBar,
+    ThemeColorToken.selectedChip => selectedChip,
   };
 
   ThemePaletteOverrides copyWithToken(ThemeColorToken token, int? argb) {
@@ -123,6 +148,14 @@ class ThemePaletteOverrides {
       onSurface: token == ThemeColorToken.onSurface ? argb : onSurface,
       outline: token == ThemeColorToken.outline ? argb : outline,
       error: token == ThemeColorToken.error ? argb : error,
+      primaryButton:
+          token == ThemeColorToken.primaryButton ? argb : primaryButton,
+      fab: token == ThemeColorToken.fab ? argb : fab,
+      activeToggle:
+          token == ThemeColorToken.activeToggle ? argb : activeToggle,
+      progressBar: token == ThemeColorToken.progressBar ? argb : progressBar,
+      selectedChip:
+          token == ThemeColorToken.selectedChip ? argb : selectedChip,
     );
   }
 
@@ -156,6 +189,11 @@ class ThemePaletteOverrides {
       onSurface: readInt('onSurface'),
       outline: readInt('outline'),
       error: readInt('error'),
+      primaryButton: readInt('primaryButton'),
+      fab: readInt('fab'),
+      activeToggle: readInt('activeToggle'),
+      progressBar: readInt('progressBar'),
+      selectedChip: readInt('selectedChip'),
     );
   }
 
@@ -172,7 +210,12 @@ class ThemePaletteOverrides {
             other.appBarBackground == appBarBackground &&
             other.onSurface == onSurface &&
             other.outline == outline &&
-            other.error == error;
+            other.error == error &&
+            other.primaryButton == primaryButton &&
+            other.fab == fab &&
+            other.activeToggle == activeToggle &&
+            other.progressBar == progressBar &&
+            other.selectedChip == selectedChip;
   }
 
   @override
@@ -187,6 +230,11 @@ class ThemePaletteOverrides {
     onSurface,
     outline,
     error,
+    primaryButton,
+    fab,
+    activeToggle,
+    progressBar,
+    selectedChip,
   );
 }
 

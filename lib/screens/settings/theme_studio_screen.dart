@@ -21,6 +21,8 @@ class ThemeStudioScreen extends StatefulWidget {
 class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
   bool? _editingDarkOverride;
   bool _previewSwitchOn = true;
+  bool _previewCheckboxOn = true;
+  int _previewTabIndex = 0;
 
   bool _isEditingDark(BuildContext context) {
     return _editingDarkOverride ??
@@ -38,6 +40,11 @@ class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
     ThemeColorToken.onSurface => t.theme_studio_token_on_surface,
     ThemeColorToken.outline => t.theme_studio_token_outline,
     ThemeColorToken.error => t.theme_studio_token_error,
+    ThemeColorToken.primaryButton => t.theme_studio_token_primary_btn,
+    ThemeColorToken.fab => t.theme_studio_token_fab,
+    ThemeColorToken.activeToggle => t.theme_studio_token_active_toggle,
+    ThemeColorToken.progressBar => t.theme_studio_token_progress_bar,
+    ThemeColorToken.selectedChip => t.theme_studio_token_selected_chip,
   };
 
   String _semanticLabel(SemanticColorToken token) => switch (token) {
@@ -65,6 +72,21 @@ class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
         ThemeColorToken.onSurface => previewTheme.colorScheme.onSurface,
         ThemeColorToken.outline => previewTheme.colorScheme.outline,
         ThemeColorToken.error => previewTheme.colorScheme.error,
+        ThemeColorToken.primaryButton =>
+          previewTheme.elevatedButtonTheme.style?.backgroundColor?.resolve({}) ??
+              previewTheme.colorScheme.primary,
+        ThemeColorToken.fab =>
+          previewTheme.floatingActionButtonTheme.backgroundColor ??
+              previewTheme.colorScheme.primary,
+        ThemeColorToken.activeToggle =>
+          previewTheme.switchTheme.trackColor?.resolve({WidgetState.selected}) ??
+              previewTheme.colorScheme.primary,
+        ThemeColorToken.progressBar =>
+          previewTheme.progressIndicatorTheme.color ??
+              previewTheme.colorScheme.primary,
+        ThemeColorToken.selectedChip =>
+          previewTheme.chipTheme.selectedColor ??
+              previewTheme.colorScheme.primaryContainer,
       };
 
   Future<void> _editToken(
@@ -244,12 +266,420 @@ class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
     );
   }
 
-  Widget _buildPreviewCard(ThemeData previewTheme) {
+  Widget _buildPreviewTabContent(ThemeData previewTheme) {
     final cs = previewTheme.colorScheme;
     final sem = previewTheme.extension<PkScopeSemanticColors>() ??
         (previewTheme.brightness == Brightness.dark
             ? PkScopeSemanticColors.darkDefaults
             : PkScopeSemanticColors.lightDefaults);
+
+    return switch (_previewTabIndex) {
+      // Tab 0: Home Screen (Folder, Dex card + progress bar, mini FAB)
+      0 => Stack(
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: ListTile(
+                    dense: true,
+                    leading: Icon(Icons.folder, color: cs.primary),
+                    title: Text(
+                      t.theme_studio_preview_folder_title,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      t.theme_studio_preview_folder_sub,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                    trailing: const Icon(Icons.chevron_right, size: 18),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 16,
+                              backgroundColor: cs.primary,
+                              child: Icon(
+                                Icons.catching_pokemon,
+                                size: 18,
+                                color: cs.onPrimary,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    t.theme_studio_preview_sample_dex,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: cs.onSurface,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  Text(
+                                    t.theme_studio_preview_sample_sub,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: cs.onSurfaceVariant,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              '698 / 1025',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: cs.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: const LinearProgressIndicator(
+                            value: 0.68,
+                            minHeight: 8,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 44),
+              ],
+            ),
+            Positioned(
+              right: 2,
+              bottom: 0,
+              child: FloatingActionButton.small(
+                heroTag: null,
+                onPressed: () {},
+                child: const Icon(Icons.add),
+              ),
+            ),
+          ],
+        ),
+
+      // Tab 1: Pokédex (Search bar, FilterChips, 3x2 PC-Box slot grid)
+      1 => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerHighest.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: cs.outlineVariant),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.search, size: 18, color: cs.onSurfaceVariant),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      t.theme_studio_preview_search_hint,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: cs.onSurfaceVariant,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                FilterChip(
+                  label: Text(t.theme_studio_preview_chip_all),
+                  selected: true,
+                  onSelected: (_) {},
+                ),
+                FilterChip(
+                  label: Text(t.theme_studio_preview_chip_missing),
+                  selected: false,
+                  onSelected: (_) {},
+                ),
+                FilterChip(
+                  label: Text(t.theme_studio_preview_shiny),
+                  selected: false,
+                  onSelected: (_) {},
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 1.05,
+              children: [
+                _MiniBoxSlot(
+                  numLabel: '#001',
+                  badge: t.theme_studio_preview_caught,
+                  accent: sem.caught,
+                  cardColor: previewTheme.cardTheme.color ?? cs.surfaceContainer,
+                  borderColor: sem.caught,
+                ),
+                _MiniBoxSlot(
+                  numLabel: '#025',
+                  badge: t.theme_studio_preview_shiny,
+                  accent: sem.shiny,
+                  cardColor: previewTheme.cardTheme.color ?? cs.surfaceContainer,
+                  borderColor: sem.shiny,
+                ),
+                _MiniBoxSlot(
+                  numLabel: '#143',
+                  badge: t.theme_studio_preview_alpha,
+                  accent: sem.alpha,
+                  cardColor: previewTheme.cardTheme.color ?? cs.surfaceContainer,
+                  borderColor: sem.alpha,
+                ),
+                _MiniBoxSlot(
+                  numLabel: '#004',
+                  badge: t.theme_studio_preview_chip_missing,
+                  accent: cs.onSurfaceVariant,
+                  cardColor: cs.surfaceContainerLowest,
+                  borderColor: cs.outlineVariant,
+                  muted: true,
+                ),
+                _MiniBoxSlot(
+                  numLabel: '#007',
+                  badge: t.theme_studio_preview_caught,
+                  accent: sem.caught,
+                  cardColor: previewTheme.cardTheme.color ?? cs.surfaceContainer,
+                  borderColor: sem.caught,
+                ),
+                _MiniBoxSlot(
+                  numLabel: '#133',
+                  badge: t.theme_studio_preview_shiny,
+                  accent: sem.shiny,
+                  cardColor: previewTheme.cardTheme.color ?? cs.surfaceContainer,
+                  borderColor: sem.shiny,
+                ),
+              ],
+            ),
+          ],
+        ),
+
+      // Tab 2: Shiny Hunt Tracker
+      2 => Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            t.theme_studio_preview_hunt_title,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            t.theme_studio_preview_hunt_sub,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    _StatusBadge(
+                      label: t.theme_studio_preview_hunt_phase,
+                      color: sem.shiny,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  decoration: BoxDecoration(
+                    color: cs.surfaceContainerHighest.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: cs.outlineVariant),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        '1.428',
+                        style: TextStyle(
+                          fontSize: 30,
+                          fontWeight: FontWeight.bold,
+                          color: cs.primary,
+                        ),
+                      ),
+                      Text(
+                        t.theme_studio_preview_hunt_encounters,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: const LinearProgressIndicator(
+                    value: 0.42,
+                    minHeight: 7,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: () {},
+                      icon: const Icon(Icons.add, size: 16),
+                      label: const Text('+1'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () {},
+                      icon: const Icon(Icons.pause, size: 16),
+                      label: Text(t.shiny_hunt_pause),
+                    ),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: cs.error,
+                        foregroundColor: cs.onError,
+                      ),
+                      onPressed: () {},
+                      icon: const Icon(Icons.delete_outline, size: 16),
+                      label: Text(t.theme_studio_preview_error_btn),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+
+      // Tab 3: Controls, Switches, Checkboxes & Error Banner
+      _ => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Card(
+              margin: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    dense: true,
+                    title: Text(t.theme_studio_preview_switch),
+                    value: _previewSwitchOn,
+                    onChanged: (v) => setState(() => _previewSwitchOn = v),
+                  ),
+                  const Divider(height: 1),
+                  CheckboxListTile(
+                    dense: true,
+                    title: Text(t.theme_studio_preview_checkbox),
+                    value: _previewCheckboxOn,
+                    onChanged: (v) =>
+                        setState(() => _previewCheckboxOn = v ?? false),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: cs.errorContainer,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: cs.error.withValues(alpha: 0.45)),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 18,
+                    color: cs.onErrorContainer,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      t.theme_studio_preview_warning,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onErrorContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ElevatedButton(
+                  onPressed: () {},
+                  child: Text(t.theme_studio_preview_primary_btn),
+                ),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: cs.secondary,
+                    side: BorderSide(color: cs.secondary),
+                  ),
+                  onPressed: () {},
+                  child: Text(t.theme_studio_preview_secondary_btn),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: cs.error,
+                    foregroundColor: cs.onError,
+                  ),
+                  onPressed: () {},
+                  child: Text(t.theme_studio_preview_error_btn),
+                ),
+              ],
+            ),
+          ],
+        ),
+    };
+  }
+
+  Widget _buildPreviewCard(ThemeData previewTheme) {
+    final cs = previewTheme.colorScheme;
     final contrast = PkScopeThemeBuilder.contrastRatio(
       cs.onSurface,
       previewTheme.scaffoldBackgroundColor,
@@ -313,124 +743,55 @@ class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
                 ],
               ),
             ),
+            // 4-tab preview selector
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SegmentedButton<int>(
+                  style: const ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  segments: [
+                    ButtonSegment<int>(
+                      value: 0,
+                      label: Text(
+                        t.theme_studio_preview_tab_home,
+                        key: const Key('preview_tab_home'),
+                      ),
+                    ),
+                    ButtonSegment<int>(
+                      value: 1,
+                      label: Text(
+                        t.theme_studio_preview_tab_dex,
+                        key: const Key('preview_tab_dex'),
+                      ),
+                    ),
+                    ButtonSegment<int>(
+                      value: 2,
+                      label: Text(
+                        t.theme_studio_preview_tab_hunt,
+                        key: const Key('preview_tab_hunt'),
+                      ),
+                    ),
+                    ButtonSegment<int>(
+                      value: 3,
+                      label: Text(
+                        t.theme_studio_preview_tab_controls,
+                        key: const Key('preview_tab_controls'),
+                      ),
+                    ),
+                  ],
+                  selected: {_previewTabIndex},
+                  onSelectionChanged: (sel) {
+                    setState(() => _previewTabIndex = sel.first);
+                  },
+                ),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Card(
-                    margin: EdgeInsets.zero,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  t.theme_studio_preview_sample_dex,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: cs.onSurface,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              Text(
-                                '698 / 1025',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: cs.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            t.theme_studio_preview_sample_sub,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(999),
-                            child: LinearProgressIndicator(
-                              value: 0.68,
-                              minHeight: 8,
-                              color: cs.primary,
-                              backgroundColor: cs.surfaceContainerHighest,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              _StatusBadge(
-                                label: t.theme_studio_preview_caught,
-                                color: sem.caught,
-                              ),
-                              _StatusBadge(
-                                label: t.theme_studio_preview_shiny,
-                                color: sem.shiny,
-                              ),
-                              _StatusBadge(
-                                label: t.theme_studio_preview_alpha,
-                                color: sem.alpha,
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Card(
-                    margin: EdgeInsets.zero,
-                    child: SwitchListTile(
-                      dense: true,
-                      title: Text(t.theme_studio_preview_switch),
-                      value: _previewSwitchOn,
-                      onChanged: (v) => setState(() => _previewSwitchOn = v),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: cs.primary,
-                          foregroundColor: cs.onPrimary,
-                        ),
-                        onPressed: () {},
-                        child: Text(t.theme_studio_preview_primary_btn),
-                      ),
-                      OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: cs.secondary,
-                          side: BorderSide(color: cs.secondary),
-                        ),
-                        onPressed: () {},
-                        child: Text(t.theme_studio_preview_secondary_btn),
-                      ),
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: cs.error,
-                          foregroundColor: cs.onError,
-                        ),
-                        onPressed: () {},
-                        child: Text(t.theme_studio_preview_error_btn),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+              child: _buildPreviewTabContent(previewTheme),
             ),
           ],
         ),
@@ -622,6 +983,47 @@ class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
             ThemeColorToken.outline,
             ThemeColorToken.error,
           ],
+        ),
+
+        // Optional Granular Buttons & Components section (collapsible)
+        Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          child: ExpansionTile(
+            key: const Key('studio_components_expansion'),
+            title: Text(
+              t.theme_studio_group_components,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+            ),
+            subtitle: Text(
+              t.theme_studio_group_components_hint,
+              style: const TextStyle(fontSize: 12),
+            ),
+            childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            children: [
+              for (final token in const [
+                ThemeColorToken.primaryButton,
+                ThemeColorToken.fab,
+                ThemeColorToken.activeToggle,
+                ThemeColorToken.progressBar,
+                ThemeColorToken.selectedChip,
+              ])
+                _TokenRow(
+                  tileKey: Key('studio_token_${token.name}'),
+                  resetKey: Key('studio_reset_${token.name}'),
+                  label: _tokenLabel(token),
+                  color: _effectiveColorFor(previewTheme, token),
+                  isOverridden:
+                      tp.overridesFor(isDark).valueFor(token) != null,
+                  onTap: () =>
+                      _editToken(context, tp, previewTheme, isDark, token),
+                  onReset: () => tp.setTokenOverride(
+                    isDarkMode: isDark,
+                    token: token,
+                    color: null,
+                  ),
+                ),
+            ],
+          ),
         ),
 
         // Optional Game Status Colors (collapsible)
@@ -863,6 +1265,64 @@ class _TokenRow extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _MiniBoxSlot extends StatelessWidget {
+  final String numLabel;
+  final String badge;
+  final Color accent;
+  final Color cardColor;
+  final Color borderColor;
+  final bool muted;
+
+  const _MiniBoxSlot({
+    required this.numLabel,
+    required this.badge,
+    required this.accent,
+    required this.cardColor,
+    required this.borderColor,
+    this.muted = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: borderColor.withValues(alpha: muted ? 0.5 : 0.9)),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.catching_pokemon,
+            size: 16,
+            color: muted ? accent.withValues(alpha: 0.45) : accent,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            numLabel,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.bold,
+              color: muted ? accent.withValues(alpha: 0.65) : null,
+            ),
+          ),
+          Text(
+            badge,
+            style: TextStyle(
+              fontSize: 9.5,
+              color: muted ? accent.withValues(alpha: 0.65) : accent,
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }

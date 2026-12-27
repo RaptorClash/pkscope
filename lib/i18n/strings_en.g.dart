@@ -3139,6 +3139,28 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get hunt_game_gen9_sv => 'Gen 9: Scarlet / Violet';
 	@override String get hunt_game_gen95_plza => 'Gen 9.5: Legends: Z-A';
 	@override String get dex_no_options_hint => 'This Dex type has no shiny, gender, or form options.';
+	@override String get theme_studio_preview_tab_home => 'Home';
+	@override String get theme_studio_preview_tab_dex => 'Pokédex';
+	@override String get theme_studio_preview_tab_hunt => 'Shiny Hunt';
+	@override String get theme_studio_preview_tab_controls => 'Controls';
+	@override String get theme_studio_group_components => 'Buttons & Components (Optional)';
+	@override String get theme_studio_group_components_hint => 'Override buttons, FAB, switches, progress bars & filter chips';
+	@override String get theme_studio_token_primary_btn => 'Primary Buttons';
+	@override String get theme_studio_token_fab => 'Floating Action Button (FAB)';
+	@override String get theme_studio_token_active_toggle => 'Active Switches & Checkboxes';
+	@override String get theme_studio_token_progress_bar => 'Progress Bars';
+	@override String get theme_studio_token_selected_chip => 'Selected Filter Chips';
+	@override String get theme_studio_preview_folder_title => 'Gen 1–9 Collection';
+	@override String get theme_studio_preview_folder_sub => '4 Dexes · Folder';
+	@override String get theme_studio_preview_search_hint => 'Search Pokémon...';
+	@override String get theme_studio_preview_chip_all => 'All';
+	@override String get theme_studio_preview_chip_missing => 'Missing';
+	@override String get theme_studio_preview_hunt_title => 'Umbreon · Crystal';
+	@override String get theme_studio_preview_hunt_sub => 'Soft Reset · 1:8192';
+	@override String get theme_studio_preview_hunt_encounters => 'Encounters';
+	@override String get theme_studio_preview_hunt_phase => 'Phase 2';
+	@override String get theme_studio_preview_checkbox => 'Include regional forms';
+	@override String get theme_studio_preview_warning => 'Warning container preview';
 }
 
 // Path: cli_api
@@ -6325,6 +6347,28 @@ extension on TranslationsEn {
 			'hunt_game_gen9_sv' => 'Gen 9: Scarlet / Violet',
 			'hunt_game_gen95_plza' => 'Gen 9.5: Legends: Z-A',
 			'dex_no_options_hint' => 'This Dex type has no shiny, gender, or form options.',
+			'theme_studio_preview_tab_home' => 'Home',
+			'theme_studio_preview_tab_dex' => 'Pokédex',
+			'theme_studio_preview_tab_hunt' => 'Shiny Hunt',
+			'theme_studio_preview_tab_controls' => 'Controls',
+			'theme_studio_group_components' => 'Buttons & Components (Optional)',
+			'theme_studio_group_components_hint' => 'Override buttons, FAB, switches, progress bars & filter chips',
+			'theme_studio_token_primary_btn' => 'Primary Buttons',
+			'theme_studio_token_fab' => 'Floating Action Button (FAB)',
+			'theme_studio_token_active_toggle' => 'Active Switches & Checkboxes',
+			'theme_studio_token_progress_bar' => 'Progress Bars',
+			'theme_studio_token_selected_chip' => 'Selected Filter Chips',
+			'theme_studio_preview_folder_title' => 'Gen 1–9 Collection',
+			'theme_studio_preview_folder_sub' => '4 Dexes · Folder',
+			'theme_studio_preview_search_hint' => 'Search Pokémon...',
+			'theme_studio_preview_chip_all' => 'All',
+			'theme_studio_preview_chip_missing' => 'Missing',
+			'theme_studio_preview_hunt_title' => 'Umbreon · Crystal',
+			'theme_studio_preview_hunt_sub' => 'Soft Reset · 1:8192',
+			'theme_studio_preview_hunt_encounters' => 'Encounters',
+			'theme_studio_preview_hunt_phase' => 'Phase 2',
+			'theme_studio_preview_checkbox' => 'Include regional forms',
+			'theme_studio_preview_warning' => 'Warning container preview',
 			_ => null,
 		};
 	}

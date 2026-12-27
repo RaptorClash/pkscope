@@ -169,6 +169,73 @@ void main() {
       expect(find.byKey(const Key('studio_import_error_text')), findsOneWidget);
     });
 
+    testWidgets('drags native HSV picker smoothly with zero ErrorWidget and applies color', (tester) async {
+      final tp = await pumpStudio(tester);
+
+      await tester.tap(find.byKey(const Key('studio_token_primary')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AdvancedColorPickerDialog), findsOneWidget);
+      expect(find.byType(ErrorWidget), findsNothing);
+
+      final svArea = find.byKey(const Key('picker_sv_area'));
+      expect(svArea, findsOneWidget);
+
+      await tester.drag(svArea, const Offset(60, -40));
+      await tester.pump();
+      expect(find.byType(ErrorWidget), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      final hueBar = find.byKey(const Key('picker_hue_bar'));
+      await tester.drag(hueBar, const Offset(80, 0));
+      await tester.pump();
+      expect(find.byType(ErrorWidget), findsNothing);
+
+      await tester.tap(find.byKey(const Key('picker_apply_btn')));
+      await tester.pumpAndSettle();
+      expect(tp.darkOverrides.primary, isNotNull);
+    });
+
+    testWidgets('switches all 4 preview tabs without overflow on narrow mobile (320x480)', (tester) async {
+      await pumpStudio(tester, size: const Size(320, 480));
+      for (final tabKey in const [
+        'preview_tab_home',
+        'preview_tab_dex',
+        'preview_tab_hunt',
+        'preview_tab_controls',
+      ]) {
+        final tab = find.byKey(Key(tabKey));
+        await tester.ensureVisible(tab);
+        await tester.tap(tab);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byType(ErrorWidget), findsNothing);
+      }
+    });
+
+    testWidgets('expands Buttons & Components section and overrides fab token', (tester) async {
+      final tp = await pumpStudio(tester, size: const Size(1280, 800));
+
+      final exp = find.byKey(const Key('studio_components_expansion'));
+      await tester.ensureVisible(exp);
+      await tester.tap(exp);
+      await tester.pumpAndSettle();
+
+      final fabTile = find.byKey(const Key('studio_token_fab'));
+      await tester.ensureVisible(fabTile);
+      await tester.tap(fabTile);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('picker_tab_values')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('picker_hex_field')), '#FF9800');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('picker_apply_btn')));
+      await tester.pumpAndSettle();
+
+      expect(tp.darkOverrides.fab, 0xFFFF9800);
+    });
+
     testWidgets('renders without overflow on narrow mobile (320x480)', (tester) async {
       await pumpStudio(tester, size: const Size(320, 480));
       expect(tester.takeException(), isNull);
