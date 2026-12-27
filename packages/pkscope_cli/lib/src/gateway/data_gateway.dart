@@ -609,28 +609,10 @@ class DataGateway {
     if (active.length > 1) {
       final trimmedInstance = instanceId?.trim() ?? '';
       if (trimmedInstance.isNotEmpty) {
-        final sorted = List<ShinyHunt>.from(active)
-          ..sort((a, b) {
-            final cmp = a.createdAt.compareTo(b.createdAt);
-            return cmp != 0 ? cmp : a.id.compareTo(b.id);
-          });
-        final norm = trimmedInstance.toLowerCase();
-        final exact = sorted
-            .where(
-              (h) =>
-                  h.id.toLowerCase() == norm || h.title.toLowerCase() == norm,
-            )
-            .firstOrNull;
-        if (exact != null) return exact;
-
-        final match = RegExp(r'(\d+)').firstMatch(trimmedInstance);
-        final idx = match != null ? int.tryParse(match.group(1)!) : null;
-        if (idx != null && idx >= 1 && idx <= sorted.length) {
-          return sorted[idx - 1];
-        }
-
-        throw StateError(
-          'Cannot map instanceId "$trimmedInstance" to one of ${sorted.length} active shiny hunts. Specify --id: ${sorted.map((h) => '${h.id} (${h.title})').join(', ')}',
+        return resolveShinyHuntByInstanceId(
+          active,
+          trimmedInstance,
+          idHint: '--id',
         );
       }
       throw StateError(

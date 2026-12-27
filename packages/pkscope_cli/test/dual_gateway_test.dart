@@ -492,6 +492,15 @@ void main() {
     expect(incRes['current_encounters'], 3);
     expect(incRes['instanceId'], 'emu_2');
 
+    // Multi-number instanceId uses trailing number (gen3-emu-2 -> 2nd hunt)
+    final gen3IncRes = await gw.incrementShinyHunt(
+      instanceId: 'gen3-emu-2',
+      step: 2,
+    );
+    expect(gen3IncRes['id'], 'h_offline_2');
+    expect(gen3IncRes['current_encounters'], 5);
+    expect(gen3IncRes['instanceId'], 'gen3-emu-2');
+
     // Out-of-range instanceId throws StateError
     await expectLater(
       gw.incrementShinyHunt(instanceId: 'emu_9', step: 1),

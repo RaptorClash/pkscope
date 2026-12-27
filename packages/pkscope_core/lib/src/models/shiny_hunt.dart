@@ -347,3 +347,37 @@ class ShinyHunt {
     );
   }
 }
+
+/// Resolves an [instanceId] to one of [activeHunts] deterministically.
+///
+/// Hunts are ordered by `createdAt` ascending, then `id` ascending. Exact
+/// case-insensitive matches on `id` or `title` take precedence; otherwise the
+/// trailing numeric group in [instanceId] is used as a 1-based index.
+ShinyHunt resolveShinyHuntByInstanceId(
+  List<ShinyHunt> activeHunts,
+  String instanceId, {
+  String idHint = 'huntId (--id)',
+}) {
+  final trimmed = instanceId.trim();
+  final sorted = List<ShinyHunt>.from(activeHunts)
+    ..sort((a, b) {
+      final cmp = a.createdAt.compareTo(b.createdAt);
+      return cmp != 0 ? cmp : a.id.compareTo(b.id);
+    });
+  final norm = trimmed.toLowerCase();
+  for (final hunt in sorted) {
+    if (hunt.id.toLowerCase() == norm || hunt.title.toLowerCase() == norm) {
+      return hunt;
+    }
+  }
+
+  final matches = RegExp(r'(\d+)').allMatches(trimmed).toList();
+  final idx = matches.isNotEmpty ? int.tryParse(matches.last.group(1)!) : null;
+  if (idx != null && idx >= 1 && idx <= sorted.length) {
+    return sorted[idx - 1];
+  }
+
+  throw StateError(
+    'Cannot map instanceId "$trimmed" to one of ${sorted.length} active shiny hunts. Specify $idHint: ${sorted.map((h) => '${h.id} (${h.title})').join(', ')}',
+  );
+}

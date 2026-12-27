@@ -437,7 +437,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
       final active = shinyHuntProvider.activeHunts;
       if (active.length > 1) {
         if (hasInstance) {
-          target = _resolveHuntByInstanceId(active, trimmedInstance);
+          target = resolveShinyHuntByInstanceId(active, trimmedInstance);
         } else {
           throw StateError(
             'Multiple active shiny hunts found. Specify huntId (--id): ${active.map((h) => '${h.id} (${h.title})').join(', ')}',
@@ -466,35 +466,6 @@ class ProviderLocalApiBackend implements LocalApiBackend {
       return {...json, 'instanceId': trimmedInstance};
     }
     return json;
-  }
-
-  static ShinyHunt _resolveHuntByInstanceId(
-    List<ShinyHunt> activeHunts,
-    String instanceId,
-  ) {
-    final sorted = List<ShinyHunt>.from(activeHunts)
-      ..sort((a, b) {
-        final cmp = a.createdAt.compareTo(b.createdAt);
-        return cmp != 0 ? cmp : a.id.compareTo(b.id);
-      });
-    final norm = instanceId.toLowerCase();
-    final exact = sorted
-        .where(
-          (h) =>
-              h.id.toLowerCase() == norm || h.title.toLowerCase() == norm,
-        )
-        .firstOrNull;
-    if (exact != null) return exact;
-
-    final match = RegExp(r'(\d+)').firstMatch(instanceId);
-    final idx = match != null ? int.tryParse(match.group(1)!) : null;
-    if (idx != null && idx >= 1 && idx <= sorted.length) {
-      return sorted[idx - 1];
-    }
-
-    throw StateError(
-      'Cannot map instanceId "$instanceId" to one of ${sorted.length} active shiny hunts. Specify huntId (--id): ${sorted.map((h) => '${h.id} (${h.title})').join(', ')}',
-    );
   }
 
   @override
@@ -546,10 +517,14 @@ class ProviderLocalApiBackend implements LocalApiBackend {
         caughtPokemonName: effectiveName,
         encounters: encounters,
       );
-      if (caught && caughtPokemonId != null && resolved.targetDexId != null) {
+      final targetDexId = resolved.targetDexId?.trim();
+      if (caught &&
+          caughtPokemonId != null &&
+          targetDexId != null &&
+          targetDexId.isNotEmpty) {
         await _runSuppressedDex(() async {
           await dexProvider.markPokemonCaughtAndShiny(
-            resolved.targetDexId!,
+            targetDexId,
             '$caughtPokemonId',
           );
         });

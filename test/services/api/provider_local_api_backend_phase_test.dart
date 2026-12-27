@@ -287,6 +287,13 @@ void main() {
     expect(emu2?['id'], 'hunt_b');
     expect(emu2?['instanceId'], 'emu_2');
 
+    final gen3Emu2 = await backend.incrementShinyHunt(
+      instanceId: 'gen3-emu-2',
+      step: 1,
+    );
+    expect(gen3Emu2?['id'], 'hunt_b');
+    expect(gen3Emu2?['instanceId'], 'gen3-emu-2');
+
     // Out-of-bounds instanceId fails clearly
     await expectLater(
       backend.incrementShinyHunt(instanceId: 'emu_9', step: 1),
@@ -298,6 +305,34 @@ void main() {
       backend.incrementShinyHunt(step: 1),
       throwsA(isA<StateError>()),
     );
+  });
+
+  test('addShinyPhase(caught: true) skips dex sync when targetDexId is blank or whitespace', () async {
+    final blankTargetHunt = ShinyHunt(
+      id: 'hunt_blank_dex',
+      title: 'Blank Dex Hunt',
+      pokemonId: 92,
+      pokemonName: 'Gastly',
+      targetDexId: '   ',
+      game: 'FireRed',
+      generation: 3.0,
+      method: 'Wild',
+      baseOdds: 8192.0,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+    when(
+      () => shinyHuntProvider.getHuntById('hunt_blank_dex'),
+    ).thenReturn(blankTargetHunt);
+
+    await backend.addShinyPhase(
+      huntId: 'hunt_blank_dex',
+      caughtPokemonId: 92,
+      caughtPokemonName: 'Gastly',
+      caught: true,
+    );
+
+    verifyNever(() => dexProvider.markPokemonCaughtAndShiny(any(), any()));
   });
 
   test('startTracker throws ApiHttpException(501) when no tracker session is active', () async {
