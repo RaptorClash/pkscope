@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:pkscope_core/pkscope_core.dart';
+import 'package:universal_io/io.dart';
 import 'package:uuid/uuid.dart';
 import '../../providers/dex_provider.dart';
 import '../../providers/settings_provider.dart';
@@ -252,6 +253,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
         pokemonId: pokeId,
         form: body['form']?.toString() ?? 'normal',
         gender: body['gender']?.toString(),
+        omitNormalSuffix: true,
       );
     }
     if (uniqueId.isEmpty) return null;
@@ -340,6 +342,11 @@ class ProviderLocalApiBackend implements LocalApiBackend {
             'names': p.names,
             'captureRate': p.captureRate,
             'eggGroups': p.eggGroups,
+            'weight': p.weight,
+            'speed': p.speed,
+            'genderRate': p.genderRate,
+            'hasGenderDifferences': p.hasGenderDifferences,
+            'evolutionChainId': p.evolutionChainId,
           },
         )
         .toList();
@@ -421,17 +428,24 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     int step = 1,
   }) async {
     await shinyHuntProvider.initialized;
+    final trimmedInstance = instanceId?.trim();
+    final hasInstance = trimmedInstance != null && trimmedInstance.isNotEmpty;
     final ShinyHunt? target;
     if (huntId != null && huntId.trim().isNotEmpty) {
       target = shinyHuntProvider.getHuntById(huntId.trim());
     } else {
       final active = shinyHuntProvider.activeHunts;
       if (active.length > 1) {
-        throw StateError(
-          'Multiple active shiny hunts found. Specify huntId (--id): ${active.map((h) => '${h.id} (${h.title})').join(', ')}',
-        );
+        if (hasInstance) {
+          target = _resolveHuntByInstanceId(active, trimmedInstance);
+        } else {
+          throw StateError(
+            'Multiple active shiny hunts found. Specify huntId (--id): ${active.map((h) => '${h.id} (${h.title})').join(', ')}',
+          );
+        }
+      } else {
+        target = active.firstOrNull;
       }
-      target = active.firstOrNull;
     }
     if (target == null) return null;
     final resolved = target;
@@ -446,7 +460,41 @@ class ProviderLocalApiBackend implements LocalApiBackend {
         );
       }
     });
-    return shinyHuntProvider.getHuntById(resolved.id)?.toJson();
+    final json = shinyHuntProvider.getHuntById(resolved.id)?.toJson();
+    if (json == null) return null;
+    if (hasInstance) {
+      return {...json, 'instanceId': trimmedInstance};
+    }
+    return json;
+  }
+
+  static ShinyHunt _resolveHuntByInstanceId(
+    List<ShinyHunt> activeHunts,
+    String instanceId,
+  ) {
+    final sorted = List<ShinyHunt>.from(activeHunts)
+      ..sort((a, b) {
+        final cmp = a.createdAt.compareTo(b.createdAt);
+        return cmp != 0 ? cmp : a.id.compareTo(b.id);
+      });
+    final norm = instanceId.toLowerCase();
+    final exact = sorted
+        .where(
+          (h) =>
+              h.id.toLowerCase() == norm || h.title.toLowerCase() == norm,
+        )
+        .firstOrNull;
+    if (exact != null) return exact;
+
+    final match = RegExp(r'(\d+)').firstMatch(instanceId);
+    final idx = match != null ? int.tryParse(match.group(1)!) : null;
+    if (idx != null && idx >= 1 && idx <= sorted.length) {
+      return sorted[idx - 1];
+    }
+
+    throw StateError(
+      'Cannot map instanceId "$instanceId" to one of ${sorted.length} active shiny hunts. Specify huntId (--id): ${sorted.map((h) => '${h.id} (${h.title})').join(', ')}',
+    );
   }
 
   @override
@@ -496,6 +544,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
         resolved.id,
         caughtPokemonId: caughtPokemonId,
         caughtPokemonName: effectiveName,
+        encounters: encounters,
       );
       if (caught && caughtPokemonId != null && resolved.targetDexId != null) {
         await _runSuppressedDex(() async {
@@ -602,10 +651,28 @@ class ProviderLocalApiBackend implements LocalApiBackend {
 
   @override
   Future<Map<String, dynamic>> startTracker(Map<String, dynamic> body) async {
-    return {
-      'running': DesktopTrackerService.instance.isTrackingActive,
-      'note': 'Use the Desktop Tracker screen or pre-configured source to stream OCR events.',
-    };
+    final svc = DesktopTrackerService.instance;
+    if (svc.isTrackingActive) {
+      if (svc.isPaused) {
+        await svc.togglePause();
+        return {
+          'running': svc.isTrackingActive,
+          'paused': svc.isPaused,
+          'resumed': true,
+          'window': svc.activeWindowNotifier.value?.title,
+        };
+      }
+      throw const ApiHttpException(
+        HttpStatus.conflict,
+        'Desktop Tracker is already running.',
+        extra: {'running': true, 'paused': false},
+      );
+    }
+    throw const ApiHttpException(
+      HttpStatus.notImplemented,
+      'Cold-starting the Desktop Tracker via API is not supported. Start a session in the Desktop Tracker screen first (paused sessions can be resumed via this endpoint).',
+      extra: {'running': false},
+    );
   }
 
   @override

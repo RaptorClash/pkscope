@@ -403,4 +403,114 @@ void main() {
       ['6', '25_alola'],
     );
   });
+
+  test('DataGateway offline addShinyPhase(caught: true) marks targetDexId and incrementShinyHunt routes instanceId', () async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+
+    final pokedexDb = await databaseFactoryFfi.openDatabase(
+      p.join(tempDir.path, 'pokedex.sqlite'),
+      options: OpenDatabaseOptions(
+        singleInstance: false,
+        version: 1,
+        onCreate: (db, version) async {
+          await db.execute('''
+            CREATE TABLE pokemon (
+              id INTEGER PRIMARY KEY,
+              name_de TEXT, name_en TEXT, name_fr TEXT, name_es TEXT, name_it TEXT,
+              name_ja TEXT, name_ko TEXT, name_zh_hans TEXT, name_zh_hant TEXT,
+              has_gender_differences INTEGER, gender_rate INTEGER, capture_rate INTEGER,
+              evolution_chain_id INTEGER, egg_groups TEXT, weight REAL, speed INTEGER,
+              catch_rate_tags TEXT
+            )
+          ''');
+          await db.execute('''
+            CREATE TABLE forms (
+              pokemon_id INTEGER, name TEXT, form_type TEXT, min_gen INTEGER,
+              image_id INTEGER, types TEXT, exclusive_regions TEXT, forced_tera_type TEXT
+            )
+          ''');
+          await db.insert('pokemon', {
+            'id': 25,
+            'name_de': 'Pikachu',
+            'name_en': 'Pikachu',
+            'has_gender_differences': 1,
+            'gender_rate': 4,
+            'capture_rate': 190,
+            'evolution_chain_id': 10,
+            'egg_groups': 'field',
+            'weight': 6.0,
+            'speed': 90,
+            'catch_rate_tags': '',
+          });
+        },
+      ),
+    );
+    await pokedexDb.close();
+
+    final gw = await DataGateway.open(
+      databaseDirectory: tempDir.path,
+      forceOffline: true,
+    );
+    addTearDown(gw.close);
+
+    final dex = await gw.createDex(title: 'Shiny Target', region: 'national_overall');
+    final dexId = dex['id'] as String;
+
+    // Seed two active hunts with explicit createdAt timestamps
+    final hunt1 = ShinyHunt(
+      id: 'h_offline_1',
+      title: 'First Hunt',
+      pokemonId: 25,
+      pokemonName: 'Pikachu',
+      targetDexId: dexId,
+      game: 'Emerald',
+      generation: 3.0,
+      method: 'Wild',
+      baseOdds: 8192.0,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+    final hunt2 = ShinyHunt(
+      id: 'h_offline_2',
+      title: 'Second Hunt',
+      pokemonId: 25,
+      pokemonName: 'Pikachu',
+      game: 'FireRed',
+      generation: 3.0,
+      method: 'Wild',
+      baseOdds: 8192.0,
+      createdAt: DateTime.utc(2026, 1, 2),
+      updatedAt: DateTime.utc(2026, 1, 2),
+    );
+    await gw.dbService!.shinyHuntDao.saveShinyHunt(hunt1);
+    await gw.dbService!.shinyHuntDao.saveShinyHunt(hunt2);
+
+    // Multi-instance routing without huntId
+    final incRes = await gw.incrementShinyHunt(instanceId: 'emu_2', step: 3);
+    expect(incRes['id'], 'h_offline_2');
+    expect(incRes['current_encounters'], 3);
+    expect(incRes['instanceId'], 'emu_2');
+
+    // Out-of-range instanceId throws StateError
+    await expectLater(
+      gw.incrementShinyHunt(instanceId: 'emu_9', step: 1),
+      throwsA(isA<StateError>()),
+    );
+
+    // addShinyPhase with caught: true marks #25 caught & shiny in targetDexId
+    final phaseRes = await gw.addShinyPhase(
+      huntId: 'h_offline_1',
+      pokemonToken: '25',
+      encounters: 77,
+      caught: true,
+    );
+    expect(phaseRes['phase'], 2);
+    expect(phaseRes['prior_phase_encounters'], 77);
+
+    final dexes = await gw.listDexes();
+    final targetDex = dexes.firstWhere((d) => d['id'] == dexId);
+    expect(targetDex['caughtIds'], contains('25'));
+    expect(targetDex['shinyIds'], contains('25'));
+  });
 }

@@ -168,6 +168,52 @@ void main() {
     provider.dispose();
   });
 
+  test('recordPhaseShiny respects explicit encounters override and clamps negative values', () async {
+    final provider = ShinyHuntProvider(databaseService: DatabaseService.instance);
+    await provider.initialized;
+    final now = DateTime.now();
+    final hunt = ShinyHunt(
+      id: 'hunt-phase-override',
+      title: 'Override Phase Test',
+      pokemonId: 25,
+      pokemonName: 'Pikachu',
+      game: 'Emerald',
+      generation: 3.0,
+      method: 'Wild',
+      baseOdds: 8192.0,
+      currentEncounters: 350,
+      phase: 1,
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    await provider.createHunt(hunt);
+
+    await provider.recordPhaseShiny(
+      'hunt-phase-override',
+      caughtPokemonId: 263,
+      caughtPokemonName: 'Zigzagoon',
+      encounters: 42,
+    );
+
+    final updated = provider.getHuntById('hunt-phase-override')!;
+    expect(updated.currentEncounters, equals(0));
+    expect(updated.priorPhaseEncounters, equals(42));
+    expect(updated.phase, equals(2));
+    expect(updated.phaseHistory.last.encounters, equals(42));
+
+    await provider.recordPhaseShiny(
+      'hunt-phase-override',
+      caughtPokemonId: 265,
+      caughtPokemonName: 'Wurmple',
+      encounters: -10,
+    );
+    expect(updated.priorPhaseEncounters, equals(42));
+    expect(updated.phaseHistory.last.encounters, equals(0));
+
+    provider.dispose();
+  });
+
   test('completeHunt marks hunt completed and syncs to DexProvider', () async {
     final dex = UserDex(
       id: 'test_dex_complete',

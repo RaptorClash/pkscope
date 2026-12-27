@@ -87,6 +87,7 @@ class _FakeApiBackend implements LocalApiBackend {
   bool throwOnSync = false;
   bool trackerRunning = false;
   String? trackerWindow;
+  ApiHttpException? trackerStartException;
   final List<String> seenInstances = [];
 
   @override
@@ -385,6 +386,8 @@ class _FakeApiBackend implements LocalApiBackend {
 
   @override
   Future<Map<String, dynamic>> startTracker(Map<String, dynamic> body) async {
+    final err = trackerStartException;
+    if (err != null) throw err;
     trackerRunning = true;
     trackerWindow = body['window']?.toString() ?? 'mGBA';
     return getTrackerStatus();
@@ -1374,6 +1377,153 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     expect(wsServer.connectedClientCount, 2);
+  });
+
+  test('POST /api/tracker/start propagates 501/409 without broadcasting trackerEvent and broadcasts on 200 resume', () async {
+    final testServer = LocalApiServer(
+      backend: backend,
+      databaseDirectory: tempDir.path,
+      port: 0,
+    );
+    await testServer.start();
+    addTearDown(testServer.stop);
+
+    final wsUrl = 'ws://127.0.0.1:${testServer.port}/ws';
+    final ws = await WebSocket.connect(
+      wsUrl,
+      headers: {'Authorization': 'Bearer ${testServer.activeToken}'},
+    );
+    addTearDown(() async => ws.close());
+
+    final receivedEvents = <ApiEvent>[];
+    final sub = ws.listen((raw) {
+      receivedEvents.add(ApiEvent.fromJsonString(raw.toString()));
+    });
+    addTearDown(sub.cancel);
+
+    final startUri = Uri.parse('http://127.0.0.1:${testServer.port}/api/tracker/start');
+    final authHeaders = {
+      'Authorization': 'Bearer ${testServer.activeToken}',
+      'Content-Type': 'application/json',
+    };
+
+    // 501 Not Implemented (cold start unsupported)
+    backend.trackerStartException = const ApiHttpException(
+      HttpStatus.notImplemented,
+      'Cold-starting the Desktop Tracker via API is not supported.',
+      extra: {'running': false},
+    );
+    final res501 = await http.post(startUri, headers: authHeaders, body: '{}');
+    expect(res501.statusCode, HttpStatus.notImplemented);
+    final body501 = jsonDecode(res501.body) as Map<String, dynamic>;
+    expect(body501['error'], contains('Cold-starting'));
+    expect(body501['running'], isFalse);
+
+    // 409 Conflict (already running)
+    backend.trackerStartException = const ApiHttpException(
+      HttpStatus.conflict,
+      'Desktop Tracker is already running.',
+      extra: {'running': true, 'paused': false},
+    );
+    final res409 = await http.post(startUri, headers: authHeaders, body: '{}');
+    expect(res409.statusCode, HttpStatus.conflict);
+    final body409 = jsonDecode(res409.body) as Map<String, dynamic>;
+    expect(body409['error'], contains('already running'));
+    expect(body409['running'], isTrue);
+
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(
+      receivedEvents.where((e) => e.type == ApiEventType.trackerEvent),
+      isEmpty,
+    );
+
+    // 200 OK (resume paused session) broadcasts trackerEvent
+    backend.trackerStartException = null;
+    final res200 = await http.post(startUri, headers: authHeaders, body: '{}');
+    expect(res200.statusCode, HttpStatus.ok);
+    for (var i = 0; i < 20 && receivedEvents.isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(
+      receivedEvents.any((e) => e.type == ApiEventType.trackerEvent),
+      isTrue,
+    );
+  });
+
+  test('handles abrupt client disconnect mid-request without crashing or throwing unhandled errors', () async {
+    final testServer = LocalApiServer(
+      backend: backend,
+      databaseDirectory: tempDir.path,
+      port: 0,
+    );
+    await testServer.start();
+    addTearDown(testServer.stop);
+
+    for (var i = 0; i < 5; i++) {
+      final raw = await Socket.connect('127.0.0.1', testServer.port);
+      raw.write(
+        'GET /api/status HTTP/1.1\r\n'
+        'Host: 127.0.0.1:${testServer.port}\r\n'
+        'Authorization: Bearer ${testServer.activeToken}\r\n'
+        'Connection: close\r\n\r\n',
+      );
+      await raw.flush();
+      raw.destroy();
+    }
+
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final ok = await http.get(
+      Uri.parse('http://127.0.0.1:${testServer.port}/api/status'),
+      headers: {'Authorization': 'Bearer ${testServer.activeToken}'},
+    );
+    expect(ok.statusCode, HttpStatus.ok);
+  });
+
+  test('LocalApiLifecycle stops a running loopback server if LAN is enabled without a valid token', () async {
+    final lifecycleDir = await Directory.systemTemp.createTemp('pkscope_lan_stop_');
+    addTearDown(() async {
+      await LocalApiLifecycle.instance.stop();
+      LocalApiLifecycle.instance.resetForTesting();
+      await lifecycleDir.delete(recursive: true);
+    });
+
+    final dex = _TestDexProvider([]);
+    final hunt = _TestShinyHuntProvider();
+    final settings = _TestSettingsProvider();
+
+    // 1. Start healthy loopback server
+    SharedPreferences.setMockInitialValues({
+      'localApiEnabled': true,
+      'localApiHost': '127.0.0.1',
+      'localApiPort': 0,
+      'localApiAllowLan': false,
+    });
+    await LocalApiLifecycle.instance.attachAndSync(
+      dexProvider: dex,
+      shinyHuntProvider: hunt,
+      settingsProvider: settings,
+      forceInTests: true,
+      overrideDatabaseDirectory: lifecycleDir.path,
+    );
+    expect(LocalApiLifecycle.instance.isRunning, isTrue);
+
+    // 2. Re-sync with allowLan=true and empty token -> server must stop and set lastError
+    SharedPreferences.setMockInitialValues({
+      'localApiEnabled': true,
+      'localApiHost': '127.0.0.1',
+      'localApiPort': 0,
+      'localApiAllowLan': true,
+    });
+    await LocalApiLifecycle.instance.attachAndSync(
+      dexProvider: dex,
+      shinyHuntProvider: hunt,
+      settingsProvider: settings,
+      forceInTests: true,
+      overrideDatabaseDirectory: lifecycleDir.path,
+    );
+    expect(LocalApiLifecycle.instance.isRunning, isFalse);
+    expect(LocalApiLifecycle.instance.lastError, isNotNull);
+    expect(LocalApiLifecycle.instance.lastError, contains('24'));
   });
 }
 

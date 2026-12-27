@@ -372,6 +372,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     String huntId, {
     String? caughtPokemonName,
     int? caughtPokemonId,
+    int? encounters,
     bool syncToDex = false,
     String? targetDexId,
     DexProvider? dexProvider,
@@ -379,16 +380,20 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     final hunt = getHuntById(huntId);
     if (hunt == null) return;
 
+    final phaseEncounters = (encounters ?? hunt.currentEncounters).clamp(
+      0,
+      9999999,
+    );
     final entry = ShinyPhaseEntry(
       phaseNumber: hunt.phase,
-      encounters: hunt.currentEncounters,
+      encounters: phaseEncounters,
       caughtPokemonId: caughtPokemonId,
       caughtPokemonName: caughtPokemonName,
       completedAt: DateTime.now(),
     );
 
     hunt.phaseHistory.add(entry);
-    hunt.priorPhaseEncounters += hunt.currentEncounters;
+    hunt.priorPhaseEncounters += phaseEncounters;
     hunt.currentEncounters = 0;
     hunt.phase += 1;
     hunt.updatedAt = DateTime.now();
