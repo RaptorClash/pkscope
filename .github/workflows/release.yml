@@ -26,7 +26,7 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.event_name == 'pull_request' && github.head_ref || github.ref }}
@@ -43,23 +43,41 @@ jobs:
       should_release: ${{ steps.gate.outputs.should_release }}
       is_dry_run: ${{ steps.gate.outputs.is_dry_run }}
       target_tag: ${{ steps.gate.outputs.target_tag }}
+      artifact_version: ${{ steps.gate.outputs.artifact_version }}
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
       - name: Evaluate Release Gate
         id: gate
         shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          TAG_INPUT: ${{ github.event.inputs.version_tag }}
+          PRERELEASE_INPUT: ${{ github.event.inputs.is_prerelease }}
+          DRY_RUN_INPUT: ${{ github.event.inputs.dry_run }}
         run: |
-          EVENT="${{ github.event_name }}"
-          REF_NAME="${{ github.ref_name }}"
-          TAG_INPUT="${{ github.event.inputs.version_tag }}"
-          DRY_RUN_INPUT="${{ github.event.inputs.dry_run }}"
-          
           echo "Evaluating release trigger: event=$EVENT, ref=$REF_NAME, tag_input=$TAG_INPUT, dry_run_input=$DRY_RUN_INPUT"
-          
+
+          META_OUT=$(mktemp)
+          trap 'rm -f "$META_OUT"' EXIT
+          python3 tool/extract_release_info.py \
+            --ref "$REF_NAME" \
+            --tag-input "$TAG_INPUT" \
+            --prerelease-input "$PRERELEASE_INPUT" \
+            --github-output "$META_OUT"
+          TARGET_TAG=$(grep '^tag_name=' "$META_OUT" | head -n1 | cut -d= -f2-)
+          ARTIFACT_VERSION=$(grep '^artifact_version=' "$META_OUT" | head -n1 | cut -d= -f2-)
+          if [ -z "$TARGET_TAG" ] || [ -z "$ARTIFACT_VERSION" ]; then
+            echo "::error::Failed to resolve target_tag or artifact_version from extract_release_info.py"
+            exit 1
+          fi
+          echo "target_tag=$TARGET_TAG" >> "$GITHUB_OUTPUT"
+          echo "artifact_version=$ARTIFACT_VERSION" >> "$GITHUB_OUTPUT"
+
           # 1. Pull Request trigger always runs in full end-to-end dry-run mode
           if [ "$EVENT" = "pull_request" ]; then
             echo "Pull Request dry-run -> Full build & validation enabled (no publishing)."
@@ -80,24 +98,20 @@ jobs:
             echo "should_release=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          
+
           # 3. Tag push (v*) always executes
           if [[ "$REF_NAME" =~ ^v[0-9] ]]; then
             echo "Direct tag push ($REF_NAME) -> Release enabled."
             echo "should_release=true" >> "$GITHUB_OUTPUT"
             echo "is_dry_run=false" >> "$GITHUB_OUTPUT"
-            echo "target_tag=$REF_NAME" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          
+
           # 4. Push to main: only execute if target version tag does not already exist
           git fetch --tags --force || true
-          PUBSPEC_VER=$(python3 -c "import re; print(re.search(r'^version:\s*([^\s+]+)', open('pubspec.yaml').read(), re.M).group(1))")
-          TARGET_TAG="v$PUBSPEC_VER"
           echo "Target tag for current pubspec version on main: $TARGET_TAG"
-          echo "target_tag=$TARGET_TAG" >> "$GITHUB_OUTPUT"
           echo "is_dry_run=false" >> "$GITHUB_OUTPUT"
-          
+
           if git rev-parse "refs/tags/$TARGET_TAG" >/dev/null 2>&1; then
             echo "::notice ::Release tag $TARGET_TAG already exists in repository. Skipping build & release on main to prevent unintentional overwrites."
             echo "should_release=false" >> "$GITHUB_OUTPUT"
@@ -116,16 +130,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set up Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: 'temurin'
           java-version: '21'
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: 'stable'
           cache: true
@@ -137,13 +151,18 @@ jobs:
         run: flutter build apk --flavor prod --release
 
       - name: Prepare APK Artifact
+        env:
+          ARTIFACT_VERSION: ${{ needs.check-release-needed.outputs.artifact_version }}
         run: |
+          if [ -z "$ARTIFACT_VERSION" ]; then
+            echo "::error::ARTIFACT_VERSION env var is missing or empty"
+            exit 1
+          fi
           mkdir -p dist
-          VERSION=$(python3 -c "import re; print(re.search(r'^version:\s*([^\s+]+)', open('pubspec.yaml').read(), re.M).group(1))")
-          cp build/app/outputs/flutter-apk/app-prod-release.apk "dist/PKScope_V${VERSION}.apk"
+          cp build/app/outputs/flutter-apk/app-prod-release.apk "dist/PKScope_V${ARTIFACT_VERSION}.apk"
 
       - name: Upload Android Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: PKScope-Android
           path: dist/*
@@ -159,7 +178,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Ensure unzip is available for Flutter setup
         shell: pwsh
@@ -173,7 +192,7 @@ jobs:
           }
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: 'stable'
           cache: true
@@ -192,9 +211,14 @@ jobs:
 
       - name: Package Windows Zip (GUI + CLI/TUI & Headless Archive)
         shell: pwsh
+        env:
+          ARTIFACT_VERSION: ${{ needs.check-release-needed.outputs.artifact_version }}
         run: |
           New-Item -ItemType Directory -Force -Path dist
-          $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([^\s+]+)').Matches.Groups[1].Value
+          $version = $env:ARTIFACT_VERSION
+          if ([string]::IsNullOrWhiteSpace($version)) {
+            throw "ARTIFACT_VERSION env var is missing or empty"
+          }
           $releaseDir = "build\windows\x64\runner\Release"
           New-Item -ItemType Directory -Force -Path "$releaseDir\bin" | Out-Null
           New-Item -ItemType Directory -Force -Path "$releaseDir\lib" | Out-Null
@@ -222,7 +246,7 @@ jobs:
           Compress-Archive -Path "build\headless_win\*" -DestinationPath "dist\PKScope_CLI_TUI_V${version}_Windows.zip" -Force
 
       - name: Upload Windows Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: PKScope-Windows-x64
           path: dist/*
@@ -238,7 +262,7 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install Linux Build Dependencies
         run: |
@@ -250,10 +274,10 @@ jobs:
             libgl1-mesa-dev libegl1-mesa-dev \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev appstream \
             libfuse2 desktop-file-utils python3-pip patchelf
-          sudo pip3 install appimage-builder
+          sudo pip3 install "appimage-builder==1.1.0"
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: 'stable'
           cache: true
@@ -270,10 +294,15 @@ jobs:
           dart build cli -t packages/pkscope_tui/bin/pkscope_tui.dart -o build/tui_out
 
       - name: Package Standalone Tar.gz (GUI + CLI/TUI & Headless Archive)
+        env:
+          ARTIFACT_VERSION: ${{ needs.check-release-needed.outputs.artifact_version }}
         run: |
+          if [ -z "$ARTIFACT_VERSION" ]; then
+            echo "::error::ARTIFACT_VERSION env var is missing or empty"
+            exit 1
+          fi
           mkdir -p dist build/linux/x64/release/bundle/bin build/linux/x64/release/bundle/lib
           mkdir -p build/headless_linux/bin build/headless_linux/lib build/headless_linux/database
-          VERSION=$(python3 -c "import re; print(re.search(r'^version:\s*([^\s+]+)', open('pubspec.yaml').read(), re.M).group(1))")
           cp build/cli_out/bundle/bin/pkscope build/linux/x64/release/bundle/bin/pkscope
           TUI_SRC="build/tui_out/bundle/bin/pkscope_tui"
           if [ ! -f "$TUI_SRC" ]; then TUI_SRC="build/tui_out/bundle/bin/pkscope-tui"; fi
@@ -294,21 +323,26 @@ jobs:
           if [ -f "assets/db/pokedex.sqlite" ]; then
             cp assets/db/pokedex.sqlite build/headless_linux/database/pokedex.sqlite
           fi
-          tar -czvf "dist/PKScope_V${VERSION}.tar.gz" -C build/linux/x64/release/bundle .
-          tar -czvf "dist/PKScope_CLI_TUI_V${VERSION}_Linux.tar.gz" -C build/headless_linux .
+          tar -czvf "dist/PKScope_V${ARTIFACT_VERSION}.tar.gz" -C build/linux/x64/release/bundle .
+          tar -czvf "dist/PKScope_CLI_TUI_V${ARTIFACT_VERSION}_Linux.tar.gz" -C build/headless_linux .
 
       - name: Build AppImage
+        env:
+          ARTIFACT_VERSION: ${{ needs.check-release-needed.outputs.artifact_version }}
         run: |
+          if [ -z "$ARTIFACT_VERSION" ]; then
+            echo "::error::ARTIFACT_VERSION env var is missing or empty"
+            exit 1
+          fi
           appimage-builder --recipe AppImageBuilder.yml --skip-test
           if [ ! -f "PKScope-x86_64.AppImage" ]; then
             echo "::error::PKScope-x86_64.AppImage was not generated by appimage-builder"
             exit 1
           fi
-          VERSION=$(python3 -c "import re; print(re.search(r'^version:\s*([^\s+]+)', open('pubspec.yaml').read(), re.M).group(1))")
-          cp PKScope-x86_64.AppImage "dist/PKScope_V${VERSION}.AppImage"
+          cp PKScope-x86_64.AppImage "dist/PKScope_V${ARTIFACT_VERSION}.AppImage"
 
       - name: Upload Linux Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: PKScope-Linux
           path: dist/*
@@ -322,52 +356,58 @@ jobs:
     needs: [check-release-needed, build-android, build-windows, build-linux]
     if: needs.check-release-needed.outputs.should_release == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       is_prerelease: ${{ steps.release_meta.outputs.is_prerelease }}
       tag_name: ${{ steps.release_meta.outputs.tag_name }}
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Download all Built Artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: release_assets/
           merge-multiple: true
 
       - name: Determine Release Metadata
         id: release_meta
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          TAG_INPUT: ${{ github.event.inputs.version_tag }}
+          PRERELEASE_INPUT: ${{ github.event.inputs.is_prerelease }}
         run: |
           python3 tool/extract_release_info.py \
-            --ref "${{ github.ref_name }}" \
-            --tag-input "${{ github.event.inputs.version_tag }}" \
-            --prerelease-input "${{ github.event.inputs.is_prerelease }}" \
+            --ref "$REF_NAME" \
+            --tag-input "$TAG_INPUT" \
+            --prerelease-input "$PRERELEASE_INPUT" \
             --github-output "$GITHUB_OUTPUT"
 
       - name: Verify Built Release Artifacts & Metadata
         env:
           TAG_NAME: ${{ steps.release_meta.outputs.tag_name }}
+          ARTIFACT_VERSION: ${{ steps.release_meta.outputs.artifact_version }}
           RELEASE_TITLE: ${{ steps.release_meta.outputs.release_title }}
           BODY_PATH: ${{ steps.release_meta.outputs.body_path }}
+          IS_PRERELEASE: ${{ steps.release_meta.outputs.is_prerelease }}
           IS_DRY_RUN: ${{ needs.check-release-needed.outputs.is_dry_run }}
         run: |
-          if [ -z "$TAG_NAME" ] || [ -z "$RELEASE_TITLE" ] || [ ! -s "$BODY_PATH" ]; then
-            echo "::error::Missing or empty release metadata (tag='$TAG_NAME', title='$RELEASE_TITLE', body='$BODY_PATH')"
+          if [ -z "$TAG_NAME" ] || [ -z "$ARTIFACT_VERSION" ] || [ -z "$RELEASE_TITLE" ] || [ ! -s "$BODY_PATH" ]; then
+            echo "::error::Missing or empty release metadata (tag='$TAG_NAME', artifact_version='$ARTIFACT_VERSION', title='$RELEASE_TITLE', body='$BODY_PATH')"
             exit 1
           fi
 
-          shopt -s nullglob
-          for pattern in \
-            "release_assets/PKScope_V"*.apk \
-            "release_assets/PKScope_V"*"_Windows.zip" \
-            "release_assets/PKScope_CLI_TUI_V"*"_Windows.zip" \
-            "release_assets/PKScope_V"*.tar.gz \
-            "release_assets/PKScope_CLI_TUI_V"*"_Linux.tar.gz" \
-            "release_assets/PKScope_V"*.AppImage
+          for expected in \
+            "release_assets/PKScope_V${ARTIFACT_VERSION}.apk" \
+            "release_assets/PKScope_V${ARTIFACT_VERSION}_Windows.zip" \
+            "release_assets/PKScope_CLI_TUI_V${ARTIFACT_VERSION}_Windows.zip" \
+            "release_assets/PKScope_V${ARTIFACT_VERSION}.tar.gz" \
+            "release_assets/PKScope_CLI_TUI_V${ARTIFACT_VERSION}_Linux.tar.gz" \
+            "release_assets/PKScope_V${ARTIFACT_VERSION}.AppImage"
           do
-            matches=( $pattern )
-            if [ ${#matches[@]} -eq 0 ]; then
-              echo "::error::Expected release artifact matching '$pattern' was not produced!"
+            if [ ! -f "$expected" ]; then
+              echo "::error::Expected release artifact '$expected' was not produced!"
               ls -la release_assets/
               exit 1
             fi
@@ -384,7 +424,7 @@ jobs:
             echo "- **Tag:** \`$TAG_NAME\`"
             echo "- **Title:** $RELEASE_TITLE"
             echo "- **Notes file:** \`$BODY_PATH\` ($(wc -l < "$BODY_PATH") lines)"
-            echo "- **Pre-release:** ${{ steps.release_meta.outputs.is_prerelease }}"
+            echo "- **Pre-release:** $IS_PRERELEASE"
             echo ""
             echo "### Built Assets"
             ls -lh release_assets/
@@ -392,7 +432,7 @@ jobs:
 
       - name: Create or Update GitHub Release
         if: needs.check-release-needed.outputs.is_dry_run != 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ${{ steps.release_meta.outputs.tag_name }}
           name: ${{ steps.release_meta.outputs.release_title }}
@@ -408,6 +448,8 @@ jobs:
   deploy-web:
     name: Deploy Flutter Web to GitHub Pages
     needs: [check-release-needed, publish-release]
+    permissions:
+      contents: write
     if: >-
       needs.check-release-needed.outputs.should_release == 'true' &&
       (needs.check-release-needed.outputs.is_dry_run == 'true' ||
@@ -423,6 +465,8 @@ jobs:
   dry-run-ota-db:
     name: Dry-Run OTA Pokédex Database Pipeline
     needs: [check-release-needed]
+    permissions:
+      contents: write
     if: >-
       needs.check-release-needed.outputs.should_release == 'true' &&
       needs.check-release-needed.outputs.is_dry_run == 'true'
@@ -447,12 +491,14 @@ jobs:
       issues: write
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Close Fixed Issues & Release Milestone
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.publish-release.outputs.tag_name }}
         run: |
           python3 tool/close_release_issues.py \
-            --repo "${{ github.repository }}" \
-            --tag "${{ needs.publish-release.outputs.tag_name }}"
+            --repo "$GITHUB_REPOSITORY" \
+            --tag "$RELEASE_TAG"
