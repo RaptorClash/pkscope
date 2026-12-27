@@ -312,6 +312,7 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   Future<void> updateBackgroundColor(Color newColor, bool isDarkMode) async {
+    await _initFuture;
     try {
       final argb = newColor.toARGB32();
       if (isDarkMode) {
@@ -340,6 +341,7 @@ class ThemeProvider extends ChangeNotifier {
     required ThemeColorToken token,
     required Color? color,
   }) async {
+    await _initFuture;
     final argb = color?.toARGB32();
     if (isDarkMode) {
       _darkOverrides = _darkOverrides.copyWithToken(token, argb);
@@ -356,6 +358,7 @@ class ThemeProvider extends ChangeNotifier {
     SemanticColorToken token,
     Color? color,
   ) async {
+    await _initFuture;
     _semanticOverrides = _semanticOverrides.copyWithToken(
       token,
       color?.toARGB32(),
@@ -367,6 +370,7 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   Future<void> setSchemeVariant(AppSchemeVariant variant) async {
+    await _initFuture;
     if (_schemeVariant == variant) return;
     _schemeVariant = variant;
     _activePresetId = null;
@@ -376,6 +380,7 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   Future<void> setContrastLevel(double level) async {
+    await _initFuture;
     final clamped = level.clamp(0.0, 1.0);
     if (_contrastLevel == clamped) return;
     _contrastLevel = clamped;
@@ -390,6 +395,7 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   Future<void> addCustomAccentColor(Color color) async {
+    await _initFuture;
     try {
       final argb = color.toARGB32();
       if (!_customAccentColors.any((c) => c.toARGB32() == argb)) {
@@ -403,6 +409,7 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   Future<void> removeCustomAccentColor(Color color) async {
+    await _initFuture;
     final argb = color.toARGB32();
     final before = _customAccentColors.length;
     _customAccentColors.removeWhere((c) => c.toARGB32() == argb);
@@ -413,6 +420,7 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   Future<void> addCustomBackgroundColor(Color color) async {
+    await _initFuture;
     try {
       final argb = color.toARGB32();
       if (!_customBackgroundColors.any((c) => c.toARGB32() == argb)) {
@@ -426,6 +434,7 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   Future<void> removeCustomBackgroundColor(Color color) async {
+    await _initFuture;
     final argb = color.toARGB32();
     final before = _customBackgroundColors.length;
     _customBackgroundColors.removeWhere((c) => c.toARGB32() == argb);
@@ -436,6 +445,7 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   Future<void> applyPreset(CustomThemePreset preset) async {
+    await _initFuture;
     _lightOverrides = preset.light;
     _darkOverrides = preset.dark;
     _semanticOverrides = preset.semantic;
@@ -451,6 +461,7 @@ class ThemeProvider extends ChangeNotifier {
     required String name,
     String? overwriteId,
   }) async {
+    await _initFuture;
     final trimmed = name.trim().isEmpty ? 'Custom Theme' : name.trim();
     final now = _nowIso();
     final existingIdx = overwriteId != null
@@ -499,6 +510,7 @@ class ThemeProvider extends ChangeNotifier {
     CustomThemePreset preset, {
     bool applyImmediately = true,
   }) async {
+    await _initFuture;
     final now = _nowIso();
     final normalized = preset.copyWith(
       updatedAt: now,
@@ -529,6 +541,7 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   Future<void> renameCustomPreset(String id, String newName) async {
+    await _initFuture;
     final trimmed = newName.trim();
     if (trimmed.isEmpty) return;
     final idx = _customPresets.indexWhere((p) => p.id == id);
@@ -542,6 +555,7 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   Future<void> deleteCustomPreset(String id) async {
+    await _initFuture;
     final idx = _customPresets.indexWhere((p) => p.id == id);
     if (idx == -1) return;
     _customPresets[idx] = _customPresets[idx].copyWith(
@@ -571,6 +585,7 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   Future<void> resetToDefault() async {
+    await _initFuture;
     try {
       _lightOverrides = const ThemePaletteOverrides();
       _darkOverrides = const ThemePaletteOverrides();
@@ -617,6 +632,7 @@ class ThemeProvider extends ChangeNotifier {
     Map<String, dynamic>? remote, {
     required bool applyActiveTheme,
   }) async {
+    await _initFuture;
     if (remote == null || remote.isEmpty) return false;
     var changed = false;
 

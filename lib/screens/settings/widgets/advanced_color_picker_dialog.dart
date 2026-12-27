@@ -427,6 +427,10 @@ class _NativeHsvPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final pickerWidth = (MediaQuery.sizeOf(context).width - 136).clamp(
+      160.0,
+      280.0,
+    );
     return ValueListenableBuilder<HSVColor>(
       valueListenable: hsvNotifier,
       builder: (context, hsv, _) {
@@ -441,7 +445,7 @@ class _NativeHsvPicker extends StatelessWidget {
           children: [
             // 2D Saturation / Value plane (no LayoutBuilder inside AlertDialog!)
             SizedBox(
-              width: 260,
+              width: pickerWidth,
               height: 165,
               child: Builder(
                 builder: (boxCtx) {
@@ -475,7 +479,7 @@ class _NativeHsvPicker extends StatelessWidget {
 
             // Hue rainbow bar
             SizedBox(
-              width: 260,
+              width: pickerWidth,
               height: 22,
               child: Builder(
                 builder: (hueCtx) {
@@ -504,7 +508,7 @@ class _NativeHsvPicker extends StatelessWidget {
             if (showAlpha) ...[
               const SizedBox(height: 12),
               SizedBox(
-                width: 260,
+                width: pickerWidth,
                 height: 22,
                 child: Builder(
                   builder: (alphaCtx) {
@@ -535,8 +539,10 @@ class _NativeHsvPicker extends StatelessWidget {
 
             const SizedBox(height: 12),
             // Lightweight read-only RGB(A) readout (no legacy DropdownButton!)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            Wrap(
+              alignment: WrapAlignment.spaceEvenly,
+              spacing: 6,
+              runSpacing: 6,
               children: [
                 _ReadoutPill(label: 'R', value: '$r', cs: cs),
                 _ReadoutPill(label: 'G', value: '$g', cs: cs),

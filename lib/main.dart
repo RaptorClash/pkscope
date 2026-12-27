@@ -292,9 +292,11 @@ class _PokedexAppState extends State<PokedexApp> {
         );
         themeProvider.onThemeMutation = dex.triggerAutoUpload;
         dex.syncCoordinator.themePrefsExporter = () =>
-            themeProvider.exportSyncPayload(
-              includeActiveTheme: settings.syncActiveTheme,
-            );
+            themeProvider.isInitialized
+                ? themeProvider.exportSyncPayload(
+                    includeActiveTheme: settings.syncActiveTheme,
+                  )
+                : null;
         dex.syncCoordinator.themePrefsMerger = (remote) async {
           await themeProvider.mergeSyncPayload(
             remote,

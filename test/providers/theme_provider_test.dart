@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -214,6 +215,59 @@ void main() {
       final withActive = provider.exportSyncPayload(includeActiveTheme: true);
       expect(withActive.containsKey('custom_presets'), isTrue);
       expect(withActive.containsKey('active_theme'), isTrue);
+    });
+
+    test('mergeSyncPayload awaits initialization before merging so saved local state is preserved', () async {
+      SharedPreferences.setMockInitialValues({
+        'themeCustomPresets': jsonEncode([
+          {
+            'id': 'p_local',
+            'name': 'Local Preset',
+            'updatedAt': '2026-12-27T20:00:00.000Z',
+            'isDeleted': false,
+          },
+        ]),
+        'themeDarkOverrides': jsonEncode({'primary': 0xFF00BCD4}),
+        'themeActiveUpdatedAt': '2026-12-27T20:00:00.000Z',
+      });
+
+      final provider = ThemeProvider();
+      await provider.mergeSyncPayload({
+        'custom_presets': [
+          {
+            'id': 'p_remote',
+            'name': 'Remote',
+            'updatedAt': '2026-12-27T21:00:00.000Z',
+            'isDeleted': false,
+          },
+        ],
+        'active_theme': {
+          'updatedAt': '2026-12-27T10:00:00.000Z',
+          'dark': {'primary': 0xFFE53935},
+        },
+      }, applyActiveTheme: true);
+
+      expect(
+        provider.activePresets.map((p) => p.id),
+        containsAll(['p_local', 'p_remote']),
+      );
+      expect(provider.darkOverrides.primary, 0xFF00BCD4);
+    });
+
+    test('setTokenOverride awaits initialization and does not wipe saved overrides', () async {
+      SharedPreferences.setMockInitialValues({
+        'themeDarkOverrides': jsonEncode({'surface': 0xFF112233}),
+      });
+
+      final provider = ThemeProvider();
+      await provider.setTokenOverride(
+        isDarkMode: true,
+        token: ThemeColorToken.primary,
+        color: const Color(0xFF42A5F5),
+      );
+
+      expect(provider.darkOverrides.surface, 0xFF112233);
+      expect(provider.darkOverrides.primary, 0xFF42A5F5);
     });
   });
 }

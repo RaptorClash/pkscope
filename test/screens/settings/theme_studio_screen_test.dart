@@ -245,5 +245,71 @@ void main() {
       await pumpStudio(tester, size: const Size(1280, 800));
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('AdvancedColorPickerDialog renders and responds to drag without overflow at 320x480', (tester) async {
+      SharedPreferences.setMockInitialValues({'language': 'de'});
+      LocaleSettings.setLocaleSync(AppLocale.de);
+
+      tester.view.physicalSize = const Size(320, 480);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  key: const Key('open_picker_btn'),
+                  onPressed: () {
+                    showDialog<Color>(
+                      context: context,
+                      builder: (_) => const AdvancedColorPickerDialog(
+                        initialColor: Color(0xFF7E57C2),
+                        title: 'Color',
+                        isDarkMode: true,
+                        showAlpha: true,
+                        contrastAgainst: Colors.black,
+                      ),
+                    );
+                  },
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('open_picker_btn')));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+
+      final svFinder = find.byKey(const Key('picker_sv_area'));
+      final hueFinder = find.byKey(const Key('picker_hue_bar'));
+      final alphaFinder = find.byKey(const Key('picker_alpha_bar'));
+
+      expect(svFinder, findsOneWidget);
+      expect(hueFinder, findsOneWidget);
+      expect(alphaFinder, findsOneWidget);
+
+      final svSize = tester.getSize(svFinder);
+      final hueSize = tester.getSize(hueFinder);
+      final alphaSize = tester.getSize(alphaFinder);
+      expect(svSize.width, inInclusiveRange(1.0, 260.0));
+      expect(hueSize.width, inInclusiveRange(1.0, 260.0));
+      expect(alphaSize.width, inInclusiveRange(1.0, 260.0));
+
+      await tester.ensureVisible(svFinder);
+      await tester.pumpAndSettle();
+      await tester.drag(svFinder, const Offset(30, 20));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(hueFinder);
+      await tester.pumpAndSettle();
+      await tester.drag(hueFinder, const Offset(40, 0));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
   });
 }
