@@ -577,4 +577,107 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('Target 4: Dialog TextEditingController Lifecycle (#113)', () {
+    testWidgets('4.1: Rename box dialog preserves typed text across parent rebuild and disposes cleanly', (tester) async {
+      final box = createTestCustomBox(title: 'Original Box', pokemonIds: ['1']);
+      final dex = createTestUserDex(id: 'dex_rename', title: 'Rename Dex', customBoxes: [box]);
+      when(() => mockProvider.userDexes).thenReturn([dex]);
+
+      final rebuildNotifier = ValueNotifier<int>(0);
+      addTearDown(rebuildNotifier.dispose);
+
+      await tester.pumpWidget(
+        ValueListenableBuilder<int>(
+          valueListenable: rebuildNotifier,
+          builder: (_, _, _) => wrapWithApp(
+            child: BoxEditScreen(dex: dex, initialBoxes: const []),
+            mockDexProvider: mockProvider,
+            mockSettingsProvider: mockSettings,
+            language: 'en',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.edit).first);
+      await tester.pumpAndSettle();
+
+      final fieldFinder = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      expect(fieldFinder, findsOneWidget);
+
+      await tester.enterText(fieldFinder, 'Renamed Persisted');
+      await tester.pump();
+
+      // Trigger rebuild while dialog is open
+      rebuildNotifier.value++;
+      await tester.pump();
+      await tester.pump();
+
+      expect(tester.widget<TextField>(fieldFinder).controller?.text, 'Renamed Persisted');
+
+      await tester.tap(find.widgetWithText(ElevatedButton, t.edit));
+      // Pump mid-exit-animation frame to catch used-after-disposed
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
+
+      expect(dex.customBoxes.first.title, 'Renamed Persisted');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('4.2: Grid settings dialog preserves edited dimensions across parent rebuild and disposes cleanly', (tester) async {
+      final box = createTestCustomBox(title: 'Grid Box', pokemonIds: ['1']);
+      final dex = createTestUserDex(id: 'dex_grid', title: 'Grid Dex', customBoxes: [box]);
+      when(() => mockProvider.userDexes).thenReturn([dex]);
+
+      final rebuildNotifier = ValueNotifier<int>(0);
+      addTearDown(rebuildNotifier.dispose);
+
+      await tester.pumpWidget(
+        ValueListenableBuilder<int>(
+          valueListenable: rebuildNotifier,
+          builder: (_, _, _) => wrapWithApp(
+            child: BoxEditScreen(dex: dex, initialBoxes: const []),
+            mockDexProvider: mockProvider,
+            mockSettingsProvider: mockSettings,
+            language: 'en',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.grid_view).first);
+      await tester.pumpAndSettle();
+
+      final fields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      expect(fields, findsNWidgets(2));
+
+      await tester.enterText(fields.at(0), '8');
+      await tester.enterText(fields.at(1), '6');
+      await tester.pump();
+
+      rebuildNotifier.value++;
+      await tester.pump();
+      await tester.pump();
+
+      expect(tester.widget<TextField>(fields.at(0)).controller?.text, '8');
+      expect(tester.widget<TextField>(fields.at(1)).controller?.text, '6');
+
+      await tester.tap(find.widgetWithText(ElevatedButton, t.save));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
+
+      expect(dex.customBoxes.first.columns, 8);
+      expect(dex.customBoxes.first.rows, 6);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

@@ -170,128 +170,43 @@ class _BoxEditScreenState extends State<BoxEditScreen> {
   void _renameBox(int index) {
     showDialog(
       context: context,
-      builder: (context) {
-        String newName = widget.dex.customBoxes[index].title;
-        return AlertDialog(
-          title: Text(t.box_edit_rename_box),
-          content: TextField(
-            autofocus: true,
-            controller: TextEditingController(text: newName),
-            onChanged: (val) => newName = val,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(t.cancel),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                if (newName.isNotEmpty) {
-                  setState(() {
-                    widget.dex.customBoxes[index].title = newName;
-                    _saveDex();
-                  });
-                  Navigator.pop(context);
-                }
-              },
-              child: Text(t.edit),
-            ),
-          ],
-        );
-      }
+      builder: (context) => _RenameBoxDialog(
+        initialTitle: widget.dex.customBoxes[index].title,
+        onConfirm: (newName) {
+          setState(() {
+            widget.dex.customBoxes[index].title = newName;
+            _saveDex();
+          });
+        },
+      ),
     );
   }
 
   void _showGridSettingsDialog(int index) {
     showDialog(
       context: context,
-      builder: (context) {
-        int currentCols = widget.dex.customBoxes[index].columns;
-        int currentRows = widget.dex.customBoxes[index].rows;
-        bool applyToAll = false;
-        
-        final colsController = TextEditingController(text: currentCols.toString());
-        final rowsController = TextEditingController(text: currentRows.toString());
-
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text(t.grid_size_title),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: colsController,
-                          keyboardType: TextInputType.number,
-                          decoration: InputDecoration(
-                            labelText: t.grid_columns,
-                          ),
-                          onChanged: (val) {
-                            int? parsed = int.tryParse(val);
-                            if (parsed != null && parsed > 0) currentCols = parsed;
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: TextField(
-                          controller: rowsController,
-                          keyboardType: TextInputType.number,
-                          decoration: InputDecoration(
-                            labelText: t.grid_rows,
-                          ),
-                          onChanged: (val) {
-                            int? parsed = int.tryParse(val);
-                            if (parsed != null && parsed > 0) currentRows = parsed;
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  CheckboxListTile(
-                    title: Text(t.grid_apply_all),
-                    value: applyToAll,
-                    onChanged: (val) {
-                      setDialogState(() => applyToAll = val ?? false);
-                    },
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(t.cancel),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    setState(() {
-                      if (applyToAll) {
-                        for (var box in widget.dex.customBoxes) {
-                          box.columns = currentCols;
-                          box.rows = currentRows;
-                        }
-                      } else {
-                        widget.dex.customBoxes[index].columns = currentCols;
-                        widget.dex.customBoxes[index].rows = currentRows;
-                      }
-                      if (widget.dex.customBoxes.isNotEmpty && widget.dex.customBoxes.first.autoFlow) {
-                        DexLogicHelper.enforceAutoFlow(widget.dex);
-                      }
-                      _saveDex();
-                    });
-                    Navigator.pop(context);
-                  },
-                  child: Text(t.save),
-                ),
-              ],
-            );
-          },
-        );
-      }
+      builder: (context) => _GridSettingsDialog(
+        initialColumns: widget.dex.customBoxes[index].columns,
+        initialRows: widget.dex.customBoxes[index].rows,
+        onSave: (cols, rows, applyToAll) {
+          setState(() {
+            if (applyToAll) {
+              for (var box in widget.dex.customBoxes) {
+                box.columns = cols;
+                box.rows = rows;
+              }
+            } else {
+              widget.dex.customBoxes[index].columns = cols;
+              widget.dex.customBoxes[index].rows = rows;
+            }
+            if (widget.dex.customBoxes.isNotEmpty &&
+                widget.dex.customBoxes.first.autoFlow) {
+              DexLogicHelper.enforceAutoFlow(widget.dex);
+            }
+            _saveDex();
+          });
+        },
+      ),
     );
   }
 
@@ -475,6 +390,165 @@ class _BoxEditScreenState extends State<BoxEditScreen> {
         tooltip: t.box_edit_add_box,
         child: const Icon(Icons.add),
       ),
+    );
+  }
+}
+
+class _RenameBoxDialog extends StatefulWidget {
+  final String initialTitle;
+  final ValueChanged<String> onConfirm;
+
+  const _RenameBoxDialog({
+    required this.initialTitle,
+    required this.onConfirm,
+  });
+
+  @override
+  State<_RenameBoxDialog> createState() => _RenameBoxDialogState();
+}
+
+class _RenameBoxDialogState extends State<_RenameBoxDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialTitle);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(t.box_edit_rename_box),
+      content: TextField(
+        autofocus: true,
+        controller: _controller,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(t.cancel),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            final newName = _controller.text;
+            if (newName.isNotEmpty) {
+              widget.onConfirm(newName);
+              Navigator.pop(context);
+            }
+          },
+          child: Text(t.edit),
+        ),
+      ],
+    );
+  }
+}
+
+class _GridSettingsDialog extends StatefulWidget {
+  final int initialColumns;
+  final int initialRows;
+  final void Function(int columns, int rows, bool applyToAll) onSave;
+
+  const _GridSettingsDialog({
+    required this.initialColumns,
+    required this.initialRows,
+    required this.onSave,
+  });
+
+  @override
+  State<_GridSettingsDialog> createState() => _GridSettingsDialogState();
+}
+
+class _GridSettingsDialogState extends State<_GridSettingsDialog> {
+  late final TextEditingController _colsController;
+  late final TextEditingController _rowsController;
+  late int _currentCols;
+  late int _currentRows;
+  bool _applyToAll = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentCols = widget.initialColumns;
+    _currentRows = widget.initialRows;
+    _colsController = TextEditingController(text: _currentCols.toString());
+    _rowsController = TextEditingController(text: _currentRows.toString());
+  }
+
+  @override
+  void dispose() {
+    _colsController.dispose();
+    _rowsController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(t.grid_size_title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _colsController,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: t.grid_columns,
+                  ),
+                  onChanged: (val) {
+                    final parsed = int.tryParse(val);
+                    if (parsed != null && parsed > 0) _currentCols = parsed;
+                  },
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: TextField(
+                  controller: _rowsController,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: t.grid_rows,
+                  ),
+                  onChanged: (val) {
+                    final parsed = int.tryParse(val);
+                    if (parsed != null && parsed > 0) _currentRows = parsed;
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          CheckboxListTile(
+            title: Text(t.grid_apply_all),
+            value: _applyToAll,
+            onChanged: (val) {
+              setState(() => _applyToAll = val ?? false);
+            },
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(t.cancel),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            widget.onSave(_currentCols, _currentRows, _applyToAll);
+            Navigator.pop(context);
+          },
+          child: Text(t.save),
+        ),
+      ],
     );
   }
 }

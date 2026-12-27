@@ -267,6 +267,103 @@ void main() {
       expect(find.text(t.dex_delete_title), findsNothing);
       verify(() => mockDexProvider.deleteDex('dex_err')).called(1);
     });
+
+    testWidgets('showCreateFolderDialog preserves input across rebuild and closes cleanly', (
+      WidgetTester tester,
+    ) async {
+      when(() => mockDexProvider.createFolder(any(), any())).thenReturn(null);
+      final rebuildNotifier = ValueNotifier<int>(0);
+      addTearDown(rebuildNotifier.dispose);
+
+      await tester.pumpWidget(
+        ValueListenableBuilder<int>(
+          valueListenable: rebuildNotifier,
+          builder: (_, _, _) => MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () => HomeDialogs.showCreateFolderDialog(
+                    context,
+                    mockDexProvider,
+                    'root',
+                  ),
+                  child: const Text('Open Create'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open Create'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'Ordner Persist');
+      await tester.pump();
+
+      rebuildNotifier.value++;
+      await tester.pump();
+      await tester.pump();
+
+      expect(tester.widget<TextField>(find.byType(TextField)).controller?.text, 'Ordner Persist');
+
+      await tester.tap(find.text('OK'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
+
+      verify(() => mockDexProvider.createFolder('Ordner Persist', 'root')).called(1);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('showRenameFolderDialog preserves input across rebuild and closes cleanly', (
+      WidgetTester tester,
+    ) async {
+      when(() => mockDexProvider.renameFolder(any(), any())).thenReturn(null);
+      final folder = DexFolder(id: 'folder_42', title: 'Alt');
+      final rebuildNotifier = ValueNotifier<int>(0);
+      addTearDown(rebuildNotifier.dispose);
+
+      await tester.pumpWidget(
+        ValueListenableBuilder<int>(
+          valueListenable: rebuildNotifier,
+          builder: (_, _, _) => MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () => HomeDialogs.showRenameFolderDialog(
+                    context,
+                    mockDexProvider,
+                    folder,
+                  ),
+                  child: const Text('Open Rename'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open Rename'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'Neu Persist');
+      await tester.pump();
+
+      rebuildNotifier.value++;
+      await tester.pump();
+      await tester.pump();
+
+      expect(tester.widget<TextField>(find.byType(TextField)).controller?.text, 'Neu Persist');
+
+      await tester.tap(find.text('OK'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
+
+      verify(() => mockDexProvider.renameFolder('folder_42', 'Neu Persist')).called(1);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('EditDexDialog Tests', () {

@@ -46,6 +46,22 @@ class UpdateHelper {
   static const String _repoOwner = 'RaptorClash';
   static const String _repoName = 'pkscope';
 
+  @visibleForTesting
+  static HttpClient Function()? httpClientFactoryForTesting;
+
+  @visibleForTesting
+  static Future<Directory> Function()? tempDirProviderForTesting;
+
+  @visibleForTesting
+  static Duration? retryDelayForTesting;
+
+  @visibleForTesting
+  static void resetForTesting() {
+    httpClientFactoryForTesting = null;
+    tempDirProviderForTesting = null;
+    retryDelayForTesting = null;
+  }
+
   /// Returns `true` for non-app rolling release tags (such as `data-latest`)
   /// that must never be offered as an app binary update or downgrade.
   static bool isIgnoredReleaseTag(String tagName) =>
@@ -256,13 +272,20 @@ class UpdateHelper {
 
     int maxRetries = 3;
     for (int attempt = 1; attempt <= maxRetries; attempt++) {
+      HttpClient? client;
+      IOSink? sink;
+      File? partialFile;
+      bool completed = false;
+      bool shouldRetry = false;
       try {
-        HttpClient client = HttpClient();
+        client = httpClientFactoryForTesting?.call() ?? HttpClient();
         var request = await client.getUrl(Uri.parse(url));
         var response = await request.close();
 
         if (response.statusCode == 200) {
-          Directory tempDir = await getTemporaryDirectory();
+          Directory tempDir =
+              await (tempDirProviderForTesting?.call() ??
+                  getTemporaryDirectory());
           String savePath = '';
 
           if (Platform.isAndroid && extension == '.apk') {
@@ -277,7 +300,8 @@ class UpdateHelper {
           }
 
           File file = File(savePath);
-          var sink = file.openWrite();
+          partialFile = file;
+          sink = file.openWrite();
           int downloaded = 0;
           int contentLength = response.contentLength;
 
@@ -291,6 +315,8 @@ class UpdateHelper {
 
           await sink.flush();
           await sink.close();
+          sink = null;
+          completed = true;
           return savePath;
         } else {
           throw Exception('HTTP Status Code: ${response.statusCode}');
@@ -300,7 +326,26 @@ class UpdateHelper {
         if (attempt == maxRetries) {
           throw Exception("Fehler nach $maxRetries Versuchen: $e");
         }
-        await Future.delayed(const Duration(seconds: 2));
+        shouldRetry = true;
+      } finally {
+        if (sink != null) {
+          try {
+            await sink.close();
+          } catch (_) {}
+        }
+        client?.close(force: !completed);
+        if (!completed && partialFile != null) {
+          try {
+            if (await partialFile.exists()) {
+              await partialFile.delete();
+            }
+          } catch (_) {}
+        }
+      }
+      if (shouldRetry) {
+        await Future.delayed(
+          retryDelayForTesting ?? const Duration(seconds: 2),
+        );
       }
     }
     throw Exception('Download fehlgeschlagen.');

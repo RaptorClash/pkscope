@@ -20,10 +20,12 @@ class WebTesseractOcrDriver
         LanguageAwareOcrDriver,
         PreprocessAwareOcrDriver,
         DiagnosticOcrDriver,
+        DisposableOcrDriver,
         WebOcrStatusReportingDriver {
   final WebTesseractDelegate _delegate;
   String? _languageTag;
   OcrPreprocessProfile _preprocessProfile;
+  bool _disposed = false;
   @override
   String? lastDiagnosticHint;
 
@@ -56,6 +58,7 @@ class WebTesseractOcrDriver
 
   @override
   void setLanguageTag(String? languageTag) {
+    if (_disposed) return;
     _languageTag = languageTag;
     final mapped = mapLanguageToTesseract(languageTag);
     statusNotifier.value = WebOcrEngineStatus(
@@ -108,6 +111,7 @@ class WebTesseractOcrDriver
 
   @override
   Future<List<String>> recognizeText(CapturedFrame frame) async {
+    if (_disposed) return const [];
     if (frame.width <= 0 || frame.height <= 0 || frame.bytes.isEmpty) {
       return const [];
     }
@@ -128,6 +132,7 @@ class WebTesseractOcrDriver
       height: processed.height,
       tesseractLang: tesseractLang,
     );
+    if (_disposed) return const [];
 
     statusNotifier.value = WebOcrEngineStatus(
       languageCode: tesseractLang,
@@ -142,7 +147,10 @@ class WebTesseractOcrDriver
         .toList(growable: false);
   }
 
+  @override
   Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
     await _delegate.dispose();
     statusNotifier.dispose();
   }

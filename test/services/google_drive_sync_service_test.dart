@@ -12,6 +12,31 @@ import 'package:pkscope/services/google_drive_sync_service.dart';
 import 'package:pkscope/services/secure_secret_store.dart';
 import 'package:pkscope/utils/app_environment.dart';
 
+class _ClosingTrackingAuthClient extends http.BaseClient
+    implements AuthClient {
+  int closeCalls = 0;
+
+  @override
+  AccessCredentials get credentials => AccessCredentials(
+        AccessToken(
+          'Bearer',
+          'old_access',
+          DateTime.now().toUtc().add(const Duration(hours: 1)),
+        ),
+        'old_refresh',
+        [drive.DriveApi.driveAppdataScope],
+      );
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async =>
+      throw UnimplementedError();
+
+  @override
+  void close() {
+    closeCalls++;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -982,6 +1007,30 @@ void main() {
         for (final orderBy in orderBys) {
           expect(orderBy, equals('modifiedTime desc'));
         }
+      });
+
+      test('restoreSignIn closes previous AuthClient before attaching replacement (#113)', () async {
+        final previousClient = _ClosingTrackingAuthClient();
+        syncService.setAuthClientForTesting(previousClient);
+
+        await secretStore.write('drive_access_token', 'new_access');
+        await secretStore.write('drive_refresh_token', 'new_refresh');
+        await secretStore.write(
+          'drive_expiry',
+          DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch.toString(),
+        );
+
+        syncService.setHttpClientFactoryForTesting(
+          () => MockClient((_) async => http.Response('{}', 200)),
+        );
+
+        final restored = await syncService.restoreSignIn(
+          'test_client_id',
+          'test_secret',
+        );
+
+        expect(restored, isTrue);
+        expect(previousClient.closeCalls, equals(1));
       });
     });
   });

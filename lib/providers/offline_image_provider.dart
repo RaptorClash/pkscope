@@ -411,6 +411,7 @@ class OfflineImageProvider with ChangeNotifier {
   /// Deletes only files belonging to [category].
   Future<int> deleteCategory(OfflineImageCategory category) async {
     if (kIsWeb || _isBusyDeleting) return 0;
+    _deleteGeneration++;
     _isBusyDeleting = true;
     _safeNotify();
     try {
@@ -427,6 +428,7 @@ class OfflineImageProvider with ChangeNotifier {
   /// Deletes locally cached files not referenced by any current user Dex.
   Future<int> deleteUnused(Set<String> referencedPaths) async {
     if (kIsWeb || _isBusyDeleting) return 0;
+    _deleteGeneration++;
     _isBusyDeleting = true;
     _safeNotify();
     try {
