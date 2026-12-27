@@ -1,26 +1,72 @@
-# 🟣 PK范围
-
 > **Languages / Sprachen:** [🇩🇪 Deutsch](README.de.md) | [🇬🇧 English](../README.md) | [🇫🇷 Français](README.fr.md) | [🇪🇸 Español](README.es.md) | [🇮🇹 Italiano](README.it.md) | [🇯🇵 日本語](README.ja.md) | [🇰🇷 한국어](README.ko.md) | **[🇨🇳 简体中文](README.zh-hans.md)** | [🇹🇼 繁體中文](README.zh-hant.md) | [🇵🇹 Português](README.pt.md) | [🇳🇱 Nederlands](README.nl.md) | [🇵🇱 Polski](README.pl.md) | [🇷🇺 Русский](README.ru.md)
 
-**PKScope**（以前称为 *PokéVault*）是一款离线优先的 Pokédex、Living Dex 和 Shiny Hunt 跟踪器，使用 Flutter 和 Dart 构建，适用于 Android、Windows、Linux 和 Web，以及本机 CLI 和终端 UI。
+<div align="center">
+
+<img src="../assets/app_icon.png" width="96" alt="PKScope 标志" />
+
+# PKScope
+
+**离线优先的宝可梦图鉴、活跃宝可梦跟踪器及闪光宝可梦捕捉追踪器** *(前称 PokéVault)*<br />
+使用 Flutter 和 Dart 构建，支持 **Android、Windows、Linux 和 Web** — 另有原生 **CLI** & **终端界面**。
+
+<p>
+  <a href="https://raptorclash.github.io/pkscope/"><strong>🌐 试用在线 Web 应用</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/RaptorClash/pkscope/releases/latest"><strong>⬇️ 下载最新版本</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/RaptorClash/pkscope/discussions"><strong>💬 社区讨论</strong></a>
+</p>
 
 [![CI Quality Gate](https://github.com/RaptorClash/pkscope/actions/workflows/ci.yml/badge.svg)](https://github.com/RaptorClash/pkscope/actions/workflows/ci.yml)
-![Flutter](https://img.shields.io/badge/Made%20with-Flutter-02569B?logo=flutter)
-![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart)
+[![Latest Release](https://img.shields.io/github/v/release/RaptorClash/pkscope?color=7c3aed)](https://github.com/RaptorClash/pkscope/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/RaptorClash/pkscope/total?color=6366f1)](https://github.com/RaptorClash/pkscope/releases)
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20Linux%20%7C%20Web-lightgrey)
-![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)
+![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
+![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart&logoColor=white)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](../LICENSE)
+
+<br />
+
+<img src="../docs/demo_showcase.gif" width="800" alt="PKScope 功能展示" />
+
+</div>
+
+## ⚡ 为什么选择 PKScope？
+
+| 功能 | PKScope | 典型网页追踪器 |
+| :--- | :---: | :---: |
+| **100% 离线优先 (SQLite)** | ✅ 在任何地方都能使用，无需互联网 | ❌ 需要浏览器/服务器 |
+| **无广告、无付费墙或强制账户** | ✅ 开源 (GPL-3.0) | ⚠️ 通常有广告或受限制 |
+| **实时 OCR & 模拟器 Lua 追踪** | ✅ 桌面、移动相机及 Lua 脚本 | ❌ 只能手动点击 |
+| **30 插槽 PC 盒 & 历史类型** | ✅ 区域/形态/种类 精确 | ⚠️ 基础清单 |
+| **闪光猎捕、概率 & 匹配球** | ✅ 内置计数器、阶段 & 指南 | ⚠️ 需要单独工具 |
+| **原生 CLI & 终端界面** | ✅ `pkscope` CLI & `pkscope-tui` | ❌ 不可用 |
+| **13 种界面 + 9 种物种语言** | ✅ 独立语言选择 | ⚠️ 通常仅英文 |
+| **可选云同步** | ✅ 直接 Google Drive 补丁合并 | ⚠️ 厂商锁定的服务器 |
+
+## 📥 下载与安装（面向用户）
+
+从 **[GitHub Releases](https://github.com/RaptorClash/pkscope/releases/latest)** 获取最新的预构建二进制文件 —— 无需编译：
+
+| 平台 | 下载 | 备注 |
+| :--- | :--- | :--- |
+| **🌐 网页应用** | **[raptorclash.github.io/pkscope](https://raptorclash.github.io/pkscope/)** | 在浏览器中即时访问，无需安装 |
+| **🤖 安卓** | [`PKScope_*.apk`](https://github.com/RaptorClash/pkscope/releases/latest) | 直接在安卓上下载并安装 APK |
+| **🪟 Windows** | [`PKScope_*_Windows.zip`](https://github.com/RaptorClash/pkscope/releases/latest) | 解压并运行 `pkscope.exe` |
+| **🐧 Linux** | [`PKScope_*.AppImage`](https://github.com/RaptorClash/pkscope/releases/latest) / `.tar.gz` | 使 AppImage 可执行 (`chmod +x`) 并启动 |
+| **⌨️ CLI & TUI** | [`PKScope_CLI_TUI_*`](https://github.com/RaptorClash/pkscope/releases/latest) | 独立的 Windows `.zip` 和 Linux `.tar.gz` 包
 
 ## ✨ 特点
 
-* ** Pokédex 和 Living Dex 管理：** 嵌套文件夹内的多 Dex 组织，用于单个游戏、区域、世代或自定义挑战。
-* **形式和历史类型跟踪：** 支持区域变体、Mega Evolutions、Gigantamax、性别差异和特殊形式（Unown、Vivillon、Alcremie 等），包括旧区域 Dex 中的世代精确历史类型。
-* **PC Box & 列表视图：** 交互式 30 插槽 PC 盒网格和可搜索列表视图，具有拖放自定义框编辑和批量选择功能。
-* **闪亮狩猎和方法指南：** 多狩猎仪表板，带有遭遇计数器、实时赔率计算、阶段记录、AFK 感知定时器、生成/版本过滤方法以及分步狩猎指南。
-* **计算器和共享 卡片：** 跨代捕获率计算器（包括*传奇：阿尔宙斯* 和 *传奇：Z-A*）、具有 Ditto/Baby 路径的多步骤闪亮繁殖链、合法的神奇宝贝球推荐和高分辨率 Dex 完成共享卡。
-* **实时游戏跟踪（OCR 和模拟器 Lua）：** 通过桌面窗口 OCR、移动相机 OCR 扫描仪（全屏、 分屏和画中画）和模拟器 Lua 脚本。
-* **CLI、终端 UI 和本地 Live-API：** 通过 `pkscope`（`--json`、REPL `shell`、XLSX 工作簿导出）和 `pkscope-tui`（4 种视觉样式、鼠标支持、可选像素精灵和 13 种语言）实现完全终端自动化，通过经过身份验证的实时连接 REST/WebSocket API 或离线时直接连接到 SQLite WAL。
-* **离线优先存储和云同步：** `pokedex.sqlite` 和 `user_data.sqlite` 中的本地存储，具有增量 OTA 数据库更新、完整 SQLite/JSON/选择性 Dex 备份和恢复，以及使用字段级补丁合并的可选 Google Drive 同步。
-* **13 种 UI 语言和自定义主题：** 在 13 种 UI 语言、跨 9 种官方特许经营语言的独立神奇宝贝物种语言选择器以及可定制的浅色/深色主题。
+* **Pokédex & Living Dex Management:** Multi-Dex organization inside nested folders for individual games, regions, generations, or custom challenges.
+* **Form & Historical Type Tracking:** Support for regional variants, Mega Evolutions, Gigantamax, gender differences, and special forms (Unown, Vivillon, Alcremie, etc.), including generation-accurate historical types in older regional Dexes.
+* **PC Box & List Views:** Interactive 30-slot PC Box grid and searchable List View with drag-and-drop custom box editing and batch selection.
+* **Shiny Hunts & Method Guides:** Multi-hunt dashboard with encounter counters, real-time odds calculation, phase logging, AFK-aware timers, generation/edition-filtered methods, and step-by-step hunting guides.
+* **Calculators & Share Cards:** Cross-generation catch rate calculator (including *Legends: Arceus* and *Legends: Z-A*), multi-step Shiny breeding chains with Ditto/Baby paths, legal Poké Ball recommendations, and high-resolution Dex Completion Share Cards.
+* **Live Game Tracking (OCR & Emulator Lua):** Automatic encounter and catch detection via Desktop Window OCR, the Mobile Camera OCR scanner (fullscreen, split-screen, and PiP), and emulator Lua scripts.
+* **CLI, Terminal UI & Local Live-API:** Full terminal automation via `pkscope` (`--json`, REPL `shell`, XLSX workbook export) and `pkscope-tui` (4 visual styles, mouse support, optional pixel sprites, and 13 languages), connected either live over an authenticated REST/WebSocket API or directly to SQLite WAL when offline.
+* **Offline-First Storage & Cloud Sync:** Local storage in `pokedex.sqlite` and `user_data.sqlite` with incremental OTA database updates, full SQLite/JSON/selective Dex backup & recovery, and optional Google Drive sync using field-level patch merging.
+* **13 UI Languages & Custom Themes:** Complete localization in 13 UI languages, an independent Pokémon species language selector across 9 official franchise languages, and customizable Light/Dark color themes.
 
 ## 📸 截图
 
@@ -61,9 +107,9 @@
 
 <!-- PKSCOPE:SCREENSHOTS:END -->
 
-> 使用 `python tool/generate_screenshots.py` 可以以所有 13 种语言重新生成屏幕截图。
+> 可以使用 `python tool/generate_screenshots.py` 以所有 13 种语言重新生成截图。
 
-## 🚀 开始使用
+## 🚀 开始使用（面向开发者）
 
 ### 先决条件
 * [Flutter SDK](https://docs.flutter.dev/get-started/install)（稳定通道）
@@ -71,22 +117,22 @@
 * Python 3.10+（用于数据库生成、翻译和屏幕截图脚本）
 
 ### 设置
-1。 存储库克隆：
- ```bash
+1. 克隆仓库：
+   ```bash
    git clone https://github.com/RaptorClash/pkscope.git
    cd pkscope
    ```
-2。 依赖安装：
- ```bash
+2. 安装依赖：
+   ```bash
    flutter pub get
    ```
-3。 *（可选）* 捆绑的 `assets/db/pokedex.sqlite` 参考数据库重建（`--skip-download` 重用现有的本地 Web 转储）：
- ```bash
+3. *(可选)* 重建捆绑的 `assets/db/pokedex.sqlite` 参考数据库 (`--skip-download` 重用现有本地网页转储)：
+   ```bash
    python update_data.py
    python tool/data_pipeline/run_pipeline.py
    ```
-4。 应用程序启动：
- ```bash
+4. 启动应用：
+   ```bash
    flutter run
    ```
 
@@ -116,16 +162,21 @@ dart build cli -t packages/pkscope_cli/bin/pkscope.dart -o build/cli_out
 dart build cli -t packages/pkscope_tui/bin/pkscope_tui.dart -o build/tui_out
 ```
 
-## 📚 架构和文档
-* [架构指南 (`ARCHITECTURE.md`)](ARCHITECTURE.zh-hans.md)：状态管理（提供程序）、SQLite 持久性和迁移、Google Drive 补丁合并同步和质量门。
-* [CLI、TUI 和本地 Live-API 指南 (`docs/CLI_AND_API.md`)](../docs/CLI_AND_API.md)：安全性 模型、CLI 命令 (`pkscope`)、TUI 导航和样式 (`pkscope-tui`) 以及 REST/WebSocket 端点.
-* [Lua 模拟器跟踪器指南 (`docs/LUA_TRACKER_GUIDE.md`)](../docs/LUA_TRACKER_GUIDE.md)：将 mGBA / BizHawk / DeSmuME 脚本连接到 PKScope.
-* [Git 工作流程和发布管道 (`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.zh-hans.md)：3 分支流程 (`main`、`release/*`、`feature/*`)、CI 检查和多平台发布工件。
-* [数据库生成器管道 (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.zh-hans.md)：离线 PokéAPI 解析、抓取工具、索引和 SQLite 验证。
-* [开发人员和发布工具 (`tool/README.md`)](../tool/locales/README.zh-hans.md)：版本碰撞 (`bump_version.py`)、翻译同步 (`translate_all.py`) 和屏幕截图自动化 (`generate_screenshots.py`)。
+## 📚 Architecture & Documentation
+* [Architecture Guide (`ARCHITECTURE.md`)](ARCHITECTURE.zh-hans.md): State management (Provider), SQLite persistence & migrations, Google Drive patch-merge sync, and quality gates.
+* [CLI, TUI & Local Live-API Guide (`docs/CLI_AND_API.md`)](../docs/CLI_AND_API.md): Security model, CLI commands (`pkscope`), TUI navigation & styles (`pkscope-tui`), and REST/WebSocket endpoints.
+* [Lua Emulator Tracker Guide (`docs/LUA_TRACKER_GUIDE.md`)](../docs/LUA_TRACKER_GUIDE.md): Connecting mGBA / BizHawk / DeSmuME scripts to PKScope.
+* [Git Workflow & Release Pipeline (`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.zh-hans.md): 3-branch flow (`main`, `release/*`, `feature/*`), CI checks, and multi-platform release artifacts.
+* [Database Generator Pipeline (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.zh-hans.md): Offline PokéAPI parsing, scrapers, indexes, and SQLite validation.
+* [Developer & Release Tools (`tool/README.md`)](../tool/locales/README.zh-hans.md): Version bumping (`bump_version.py`), translation sync (`translate_all.py`), and screenshot automation (`generate_screenshots.py`).
 
 ## 🤝 贡献
-欢迎通过问题或拉取请求提交缺失的遭遇地点、历史类型修复和匹配球更正。代码贡献遵循 [`AGENTS.md`](../AGENTS.md) 中的工作流程，并通过 `flutter test` 和 `flutter analyze` 检查。
+欢迎通过 Issues、Pull Requests 或 [GitHub Discussions](https://github.com/RaptorClash/pkscope/discussions) 提供缺失的遭遇地点、历史类型修正、匹配球修正和翻译改进——数据或翻译报告无需编码！
+
+* 阅读 [贡献指南 (`CONTRIBUTING.md`)](../CONTRIBUTING.md) 以开始。
+* 代码贡献应遵循 [`AGENTS.md`](../AGENTS.md)，并通过 `flutter test` 和 `flutter analyze` 检查。
+* 社区参与遵循我们的 [行为准则 (`CODE_OF_CONDUCT.md`)](../CODE_OF_CONDUCT.md)。
+* 请按照 [`SECURITY.md`](../SECURITY.md) 所述私下报告安全问题。
 
 ## 🙏 积分和数据源
 * [PokéAPI](https://pokeapi.co/)：基本神奇宝贝数据、物种名称、形态和艺术品资产。

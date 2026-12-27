@@ -1,26 +1,72 @@
-# 🟣PKScope
-
 > **Languages / Sprachen:** [🇩🇪 Deutsch](README.de.md) | [🇬🇧 English](../README.md) | [🇫🇷 Français](README.fr.md) | [🇪🇸 Español](README.es.md) | [🇮🇹 Italiano](README.it.md) | [🇯🇵 日本語](README.ja.md) | **[🇰🇷 한국어](README.ko.md)** | [🇨🇳 简体中文](README.zh-hans.md) | [🇹🇼 繁體中文](README.zh-hant.md) | [🇵🇹 Português](README.pt.md) | [🇳🇱 Nederlands](README.nl.md) | [🇵🇱 Polski](README.pl.md) | [🇷🇺 Русский](README.ru.md)
 
-**PKScope**(이전 *PokéVault*)는 기본 CLI 및 터미널 UI와 함께 Android, Windows, Linux 및 웹용 Flutter 및 Dart를 사용하여 구축된 오프라인 최초의 Pokédex, Living Dex 및 Shiny Hunt 추적기입니다.
+<div align="center">
+
+<img src="../assets/app_icon.png" width="96" alt="PKScope 로고" />
+
+# PKScope
+
+**오프라인 우선 포켓몬 도감, 생물 도감 & 샤이니 사냥 트래커** *(이전에는 PokéVault)*<br />
+Flutter & Dart로 제작, **Android, Windows, Linux, Web** 지원 — 추가로 네이티브 **CLI** & **터미널 UI** 포함.
+
+<p>
+  <a href="https://raptorclash.github.io/pkscope/"><strong>🌐 라이브 웹 앱 체험하기</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/RaptorClash/pkscope/releases/latest"><strong>⬇️ 최신 버전 다운로드</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/RaptorClash/pkscope/discussions"><strong>💬 커뮤니티 토론</strong></a>
+</p>
 
 [![CI Quality Gate](https://github.com/RaptorClash/pkscope/actions/workflows/ci.yml/badge.svg)](https://github.com/RaptorClash/pkscope/actions/workflows/ci.yml)
-![Flutter](https://img.shields.io/badge/Made%20with-Flutter-02569B?logo=flutter)
-![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart)
+[![Latest Release](https://img.shields.io/github/v/release/RaptorClash/pkscope?color=7c3aed)](https://github.com/RaptorClash/pkscope/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/RaptorClash/pkscope/total?color=6366f1)](https://github.com/RaptorClash/pkscope/releases)
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20Linux%20%7C%20Web-lightgrey)
-![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)
+![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
+![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart&logoColor=white)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](../LICENSE)
+
+<br />
+
+<img src="../docs/demo_showcase.gif" width="800" alt="PKScope 기능 쇼케이스" />
+
+</div>
+
+## ⚡ 왜 PKScope인가?
+
+| 기능 | PKScope | 일반 웹 추적기 |
+| :--- | :---: | :---: |
+| **100% 오프라인 우선 (SQLite)** | ✅ 인터넷 없이 어디서나 작동 | ❌ 브라우저/서버 필요 |
+| **광고, 결제 장벽 또는 계정 필수 없음** | ✅ 오픈 소스 (GPL-3.0) | ⚠️ 종종 광고 지원 또는 접근 제한 |
+| **실시간 OCR 및 에뮬레이터 Lua 추적** | ✅ 데스크톱, 모바일 카메라 및 Lua 스크립트 | ❌ 수동 클릭만 가능 |
+| **30 슬롯 PC 박스 및 히스토리 타입** | ✅ 지역/폼/세대 정확 | ⚠️ 기본 체크리스트 |
+| **샤이니 헌트, 확률 및 일치 볼** | ✅ 내장 카운터, 단계 및 가이드 | ⚠️ 별도 도구 필요 |
+| **네이티브 CLI 및 터미널 UI** | ✅ `pkscope` CLI & `pkscope-tui` | ❌ 사용 불가 |
+| **13 UI + 9 종 언어** | ✅ 독립적인 언어 선택 | ⚠️ 보통 영어만 지원 |
+| **선택적 클라우드 동기화** | ✅ 구글 드라이브 직접 패치 병합 | ⚠️ 공급업체 제한 서버 |
+
+## 📥 다운로드 및 설치 (사용자용)
+
+**[GitHub Releases](https://github.com/RaptorClash/pkscope/releases/latest)**에서 최신 미리 빌드된 바이너리를 받아보세요 — 컴파일이 필요 없습니다:
+
+| 플랫폼 | 다운로드 | 비고 |
+| :--- | :--- | :--- |
+| **🌐 웹 앱** | **[raptorclash.github.io/pkscope](https://raptorclash.github.io/pkscope/)** | 브라우저에서 즉시 접근 가능, 설치 불필요 |
+| **🤖 안드로이드** | [`PKScope_*.apk`](https://github.com/RaptorClash/pkscope/releases/latest) | APK를 직접 안드로이드에 다운로드하고 설치 |
+| **🪟 윈도우** | [`PKScope_*_Windows.zip`](https://github.com/RaptorClash/pkscope/releases/latest) | `pkscope.exe`를 추출하고 실행 |
+| **🐧 리눅스** | [`PKScope_*.AppImage`](https://github.com/RaptorClash/pkscope/releases/latest) / `.tar.gz` | AppImage 실행 권한 부여(`chmod +x`) 후 실행 |
+| **⌨️ CLI & TUI** | [`PKScope_CLI_TUI_*`](https://github.com/RaptorClash/pkscope/releases/latest) | 독립형 윈도우 `.zip` 및 리눅스 `.tar.gz` 번들 |
 
 ## ✨ 특징
 
-* **Pokédex 및 Living Dex 관리:** 개별 게임, 지역, 세대 또는 사용자 지정 챌린지를 위한 중첩 폴더 내부의 Multi-Dex 조직입니다.
-* **양식 및 역사적 유형 추적:** 이전 지역 Dexes의 세대별 정확한 역사적 유형을 포함하여 지역 변형, Mega Evolutions, Gigantamax, 성별 차이 및 특수 형태(Unown, Vivillon, Alcremie 등)를 지원합니다.
-* **PC Box 및 목록 보기:** 드래그 앤 드롭 사용자 정의 상자 편집 및 배치 선택 기능이 있는 대화형 30슬롯 PC Box 그리드 및 검색 가능한 목록 보기.
-* **반짝이는 헌트 및 방법 가이드:** 만남 카운터, 실시간 확률 계산, 단계 로깅, AFK 인식 타이머, 생성/에디션 필터링 방법 및 단계별 헌팅 가이드가 포함된 다중 헌트 대시보드.
-* **계산기 및 공유 카드:** 세대 간 포획률 계산기(*Legends: Arceus* 및 *Legends: Z-A* 포함), Ditto/Baby 경로가 있는 다단계 Shiny 번식 체인, 합법적인 포켓볼 권장 사항 및 고해상도 Dex Completion 공유 카드.
-* **라이브 게임 추적(OCR 및 에뮬레이터 Lua):** 데스크톱 창 OCR, 모바일 카메라 OCR 스캐너를 통한 자동 조우 및 포획 감지 (전체 화면, 분할 화면 및 PiP) 및 에뮬레이터 Lua 스크립트.
-* **CLI, 터미널 UI 및 로컬 라이브 API:** `pkscope`(`--json`, REPL `shell`, XLSX 통합 문서 내보내기) 및 `pkscope-tui`(4개의 시각적 스타일, 마우스 지원, 선택적 픽셀 스프라이트 및 13개 언어)을 통한 전체 터미널 자동화, 라이브 또는 라이브로 연결됨 인증된 REST/WebSocket API를 통해 또는 오프라인일 때 SQLite WAL에 직접 연결됩니다.
-* **오프라인 우선 스토리지 및 클라우드 동기화:** 증분 OTA 데이터베이스 업데이트가 포함된 `pokedex.sqlite` 및 `user_data.sqlite`의 로컬 스토리지, 전체 SQLite/JSON/선택적 Dex 백업 및 복구, 필드 레벨 패치 병합을 사용한 선택적 Google 드라이브 동기화
-* **13개 UI 언어 및 사용자 정의 테마:** 13개 UI 언어로 완벽한 현지화, 9개 공식 프랜차이즈 언어에 대한 독립적인 포켓몬 종 언어 선택기, 사용자 정의 가능한 밝은/어두운 색상 테마.
+* **Pokédex & Living Dex Management:** Multi-Dex organization inside nested folders for individual games, regions, generations, or custom challenges.
+* **Form & Historical Type Tracking:** Support for regional variants, Mega Evolutions, Gigantamax, gender differences, and special forms (Unown, Vivillon, Alcremie, etc.), including generation-accurate historical types in older regional Dexes.
+* **PC Box & List Views:** Interactive 30-slot PC Box grid and searchable List View with drag-and-drop custom box editing and batch selection.
+* **Shiny Hunts & Method Guides:** Multi-hunt dashboard with encounter counters, real-time odds calculation, phase logging, AFK-aware timers, generation/edition-filtered methods, and step-by-step hunting guides.
+* **Calculators & Share Cards:** Cross-generation catch rate calculator (including *Legends: Arceus* and *Legends: Z-A*), multi-step Shiny breeding chains with Ditto/Baby paths, legal Poké Ball recommendations, and high-resolution Dex Completion Share Cards.
+* **Live Game Tracking (OCR & Emulator Lua):** Automatic encounter and catch detection via Desktop Window OCR, the Mobile Camera OCR scanner (fullscreen, split-screen, and PiP), and emulator Lua scripts.
+* **CLI, Terminal UI & Local Live-API:** Full terminal automation via `pkscope` (`--json`, REPL `shell`, XLSX workbook export) and `pkscope-tui` (4 visual styles, mouse support, optional pixel sprites, and 13 languages), connected either live over an authenticated REST/WebSocket API or directly to SQLite WAL when offline.
+* **Offline-First Storage & Cloud Sync:** Local storage in `pokedex.sqlite` and `user_data.sqlite` with incremental OTA database updates, full SQLite/JSON/selective Dex backup & recovery, and optional Google Drive sync using field-level patch merging.
+* **13 UI Languages & Custom Themes:** Complete localization in 13 UI languages, an independent Pokémon species language selector across 9 official franchise languages, and customizable Light/Dark color themes.
 
 ## 📸 스크린샷
 
@@ -61,32 +107,32 @@
 
 <!-- PKSCOPE:SCREENSHOTS:END -->
 
-> 스크린샷은 `python tool/generate_screenshots.py`을 사용하여 13개 언어 모두로 다시 생성할 수 있습니다.
+> 스크린샷은 `python tool/generate_screenshots.py`를 사용하여 13개 언어 모두에서 다시 생성할 수 있습니다.
 
-## 🚀 시작하기
+## 🚀 시작하기 (개발자를 위한)
 
 ### 전제 조건
 * [Flutter SDK](https://docs.flutter.dev/get-started/install)(안정적인 채널)
 * Dart SDK(Flutter와 함께 번들로 제공)
 * Python 3.10+(데이터베이스 생성, 번역 및 스크린샷 스크립트용)
 
-### 설정
+### 설치
 1. 저장소 복제:
- ```bash
+   ```bash
    git clone https://github.com/RaptorClash/pkscope.git
    cd pkscope
    ```
-2. 종속성 설치:
- ```bash
+2. 의존성 설치:
+   ```bash
    flutter pub get
    ```
-3. *(선택 사항)* 번들 `assets/db/pokedex.sqlite` 참조 데이터베이스 재구축(`--skip-download`은 기존 로컬 웹 덤프 재사용):
- ```bash
+3. *(선택 사항)* 번들된 `assets/db/pokedex.sqlite` 참조 데이터베이스 재구성 (`--skip-download`는 기존 로컬 웹 덤프 재사용):
+   ```bash
    python update_data.py
    python tool/data_pipeline/run_pipeline.py
    ```
 4. 앱 실행:
- ```bash
+   ```bash
    flutter run
    ```
 
@@ -116,16 +162,21 @@ dart build cli -t packages/pkscope_cli/bin/pkscope.dart -o build/cli_out
 dart build cli -t packages/pkscope_tui/bin/pkscope_tui.dart -o build/tui_out
 ```
 
-## 📚 아키텍처 및 문서
-* [아키텍처 가이드(`ARCHITECTURE.md`)](ARCHITECTURE.ko.md): 상태 관리(공급자), SQLite 지속성 및 마이그레이션, Google 드라이브 패치 병합 동기화 및 품질 게이트.
-* [CLI, TUI 및 로컬 라이브 API 가이드 (`docs/CLI_AND_API.md`)](../docs/CLI_AND_API.md): 보안 모델, CLI 명령(`pkscope`), TUI 탐색 및 스타일(`pkscope-tui`), REST/WebSocket 엔드포인트.
-* [Lua 에뮬레이터 추적기 가이드(`docs/LUA_TRACKER_GUIDE.md`)](../docs/LUA_TRACKER_GUIDE.md): 연결 중 mGBA / BizHawk / DeSmuME 스크립트를 PKScope.
-* [Git 워크플로 및 릴리스 파이프라인(`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.ko.md): 3분기 흐름(`main`, `release/*`, `feature/*`), CI 검사 및 다중 플랫폼 릴리스 아티팩트.
-* [데이터베이스 생성기 파이프라인(`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.ko.md): 오프라인 PokéAPI 구문 분석, 스크래퍼, 인덱스 및 SQLite 유효성 검사.
-* [개발자 및 릴리스 도구(`tool/README.md`)](../tool/locales/README.ko.md): 버전 범핑 (`bump_version.py`), 번역 동기화(`translate_all.py`) 및 스크린샷 자동화(`generate_screenshots.py`).
+## 📚 Architecture & Documentation
+* [Architecture Guide (`ARCHITECTURE.md`)](ARCHITECTURE.ko.md): State management (Provider), SQLite persistence & migrations, Google Drive patch-merge sync, and quality gates.
+* [CLI, TUI & Local Live-API Guide (`docs/CLI_AND_API.md`)](../docs/CLI_AND_API.md): Security model, CLI commands (`pkscope`), TUI navigation & styles (`pkscope-tui`), and REST/WebSocket endpoints.
+* [Lua Emulator Tracker Guide (`docs/LUA_TRACKER_GUIDE.md`)](../docs/LUA_TRACKER_GUIDE.md): Connecting mGBA / BizHawk / DeSmuME scripts to PKScope.
+* [Git Workflow & Release Pipeline (`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.ko.md): 3-branch flow (`main`, `release/*`, `feature/*`), CI checks, and multi-platform release artifacts.
+* [Database Generator Pipeline (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.ko.md): Offline PokéAPI parsing, scrapers, indexes, and SQLite validation.
+* [Developer & Release Tools (`tool/README.md`)](../tool/locales/README.ko.md): Version bumping (`bump_version.py`), translation sync (`translate_all.py`), and screenshot automation (`generate_screenshots.py`).
 
 ## 🤝 기여
-누락된 출현 위치, 역사적 유형 수정 및 매칭 볼 수정은 Issues 또는 Pull Requests를 통해 환영됩니다. 코드 기여는 `flutter test` 및 `flutter analyze` 검사를 통과하며 [`AGENTS.md`](../AGENTS.md)의 워크플로우를 따릅니다.
+누락된 출현 위치, 역사적 유형 수정, 매칭 볼 교정 및 번역 개선은 이슈, 풀 리퀘스트 또는 [GitHub Discussions](https://github.com/RaptorClash/pkscope/discussions)를 통해 환영합니다 — 데이터나 번역 보고서를 위해 코딩은 필요하지 않습니다!
+
+* 시작하려면 [기여 가이드 (`CONTRIBUTING.md`)](../CONTRIBUTING.md)을 읽으세요.
+* 코드 기여는 `flutter test` 및 `flutter analyze` 검사를 통과한 후 [`AGENTS.md`](../AGENTS.md)을 따릅니다.
+* 커뮤니티 참여는 우리의 [행동 강령 (`CODE_OF_CONDUCT.md`)](../CODE_OF_CONDUCT.md)에 의해 규제됩니다.
+* 보안 문제는 [`SECURITY.md`](../SECURITY.md)에 설명된 대로 비공개로 보고해 주세요.
 
 ## 🙏 크레딧 및 데이터 소스
 * [PokéAPI](https://pokeapi.co/): 기본 포켓몬 데이터, 종 이름, 양식 및 아트워크 자산.
