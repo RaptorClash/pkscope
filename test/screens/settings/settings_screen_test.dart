@@ -793,6 +793,34 @@ void main() {
       expect(afterSecretField.controller!.selection.baseOffset, 3);
     });
 
+    testWidgets('CloudSyncCard syncs external SettingsProvider updates without throwing during build', (tester) async {
+      String currentId = 'initial-id';
+      String currentSecret = 'initial-secret';
+
+      when(() => mockSettingsProvider.googleClientId).thenAnswer((_) => currentId);
+      when(() => mockSettingsProvider.googleClientSecret).thenAnswer((_) => currentSecret);
+
+      await tester.pumpWidget(
+        buildApp(
+          child: const CloudSyncCard(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      currentId = 'updated-id';
+      currentSecret = 'updated-secret';
+      tester.element(find.byType(CloudSyncCard)).markNeedsBuild();
+      await tester.pump();
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+
+      final idField = tester.widget<TextField>(find.widgetWithText(TextField, t.google_client_id));
+      final secretField = tester.widget<TextField>(find.widgetWithText(TextField, t.google_client_secret));
+      expect(idField.controller!.text, 'updated-id');
+      expect(secretField.controller!.text, 'updated-secret');
+    });
+
     testWidgets('CloudSyncCard guards setState when unmounted during async signOut', (tester) async {
       final gate = Completer<void>();
       final syncService = GoogleDriveSyncService.instance;

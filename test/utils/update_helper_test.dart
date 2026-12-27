@@ -841,5 +841,66 @@ Deutscher Inhalt.
       }
       expect(tempDir.listSync(), isEmpty);
     });
+
+    test('closes HttpClient and deletes partial file before retry delay elapses', () async {
+      UpdateHelper.retryDelayForTesting = const Duration(milliseconds: 120);
+      final clients = <_TrackingHttpClient>[];
+      final firstAttemptFailed = Completer<void>();
+      int attempt = 0;
+
+      final dlFuture = HttpOverrides.runZoned(
+        () => UpdateHelper.downloadOnly(
+          'https://example.com/PKScope_1.7.1.zip',
+          '1.7.1',
+          '.zip',
+          (_) {},
+        ),
+        createHttpClient: (_) {
+          attempt++;
+          final currentAttempt = attempt;
+          final client = _TrackingHttpClient(() async {
+            if (currentAttempt == 1) {
+              final controller = StreamController<List<int>>();
+              Future.microtask(() {
+                controller.add([1, 2, 3, 4]);
+                controller.addError(const SocketException('connection reset'));
+                controller.close();
+                if (!firstAttemptFailed.isCompleted) {
+                  firstAttemptFailed.complete();
+                }
+              });
+              return _TrackingHttpClientResponse(
+                statusCode: 200,
+                contentLength: 10,
+                stream: controller.stream,
+              );
+            }
+            return _TrackingHttpClientResponse(
+              statusCode: 200,
+              contentLength: 4,
+              stream: Stream.value([10, 20, 30, 40]),
+            );
+          });
+          clients.add(client);
+          return client;
+        },
+      );
+
+      late String savedPath;
+      try {
+        await firstAttemptFailed.future;
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+
+        expect(clients.length, 1);
+        expect(clients[0].closeCalls, 1);
+        expect(clients[0].lastCloseForce, isTrue);
+        expect(tempDir.listSync(), isEmpty);
+      } finally {
+        savedPath = await dlFuture;
+      }
+
+      expect(clients.length, 2);
+      expect(File(savedPath).readAsBytesSync(), [10, 20, 30, 40]);
+    });
   });
 }

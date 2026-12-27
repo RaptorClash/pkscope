@@ -276,6 +276,7 @@ class UpdateHelper {
       IOSink? sink;
       File? partialFile;
       bool completed = false;
+      bool shouldRetry = false;
       try {
         client = httpClientFactoryForTesting?.call() ?? HttpClient();
         var request = await client.getUrl(Uri.parse(url));
@@ -325,9 +326,7 @@ class UpdateHelper {
         if (attempt == maxRetries) {
           throw Exception("Fehler nach $maxRetries Versuchen: $e");
         }
-        await Future.delayed(
-          retryDelayForTesting ?? const Duration(seconds: 2),
-        );
+        shouldRetry = true;
       } finally {
         if (sink != null) {
           try {
@@ -342,6 +341,11 @@ class UpdateHelper {
             }
           } catch (_) {}
         }
+      }
+      if (shouldRetry) {
+        await Future.delayed(
+          retryDelayForTesting ?? const Duration(seconds: 2),
+        );
       }
     }
     throw Exception('Download fehlgeschlagen.');

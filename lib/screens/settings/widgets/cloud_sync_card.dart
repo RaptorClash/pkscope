@@ -33,13 +33,22 @@ class _CloudSyncCardState extends State<CloudSyncCard> {
     );
   }
 
-  void _syncController(TextEditingController controller, String value) {
-    if (controller.text != value) {
-      controller.value = TextEditingValue(
-        text: value,
-        selection: TextSelection.collapsed(offset: value.length),
-      );
-    }
+  void _scheduleControllerSync(
+    TextEditingController controller,
+    String value,
+    String Function() latestValue,
+  ) {
+    if (controller.text == value) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final current = latestValue();
+      if (controller.text != current) {
+        controller.value = TextEditingValue(
+          text: current,
+          selection: TextSelection.collapsed(offset: current.length),
+        );
+      }
+    });
   }
 
   @override
@@ -53,10 +62,15 @@ class _CloudSyncCardState extends State<CloudSyncCard> {
   Widget build(BuildContext context) {
     final settingsProvider = context.watch<SettingsProvider>();
     final dexProvider = context.watch<DexProvider>();
-    _syncController(_clientIdController, settingsProvider.googleClientId);
-    _syncController(
+    _scheduleControllerSync(
+      _clientIdController,
+      settingsProvider.googleClientId,
+      () => context.read<SettingsProvider>().googleClientId,
+    );
+    _scheduleControllerSync(
       _clientSecretController,
       settingsProvider.googleClientSecret,
+      () => context.read<SettingsProvider>().googleClientSecret,
     );
 
     return Column(
