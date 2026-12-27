@@ -8,6 +8,7 @@ import 'package:pkscope/services/camera_ocr/platform_camera_ocr_driver_web.dart'
 import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
 import 'package:pkscope/services/desktop_tracker/desktop_ocr_driver.dart';
 import 'package:pkscope/services/desktop_tracker/windows_desktop_bridge.dart';
+import 'package:pkscope/services/mobile_scanner/mobile_camera_source.dart';
 import 'package:pkscope/services/mobile_scanner/mobile_ocr_driver.dart';
 import 'package:pkscope/services/scanner_core/models/scanner_settings.dart';
 
@@ -267,6 +268,42 @@ void main() {
       );
       expect(driver.statusNotifier.value.languageCode, 'jpn');
     });
+
+    test('implements DisposableOcrDriver and is disposed via MobileCameraSource.dispose()', () async {
+      final delegate = _FakeWebTesseractDelegate(
+        onRecognize: (_, _, _, _) async => const WebTesseractResult(
+          lines: ['Pikachu'],
+          cacheSource: WebOcrCacheSource.localBundled,
+        ),
+      );
+      final driver = WebTesseractOcrDriver(delegate: delegate);
+
+      expect(driver, isA<DisposableOcrDriver>());
+
+      final source = MobileCameraSource(ocrDriver: driver);
+      await source.dispose();
+
+      expect(delegate.disposeCalls, 1);
+    });
+
+    test('dispose is idempotent and post-dispose calls do not throw', () async {
+      final delegate = _FakeWebTesseractDelegate(
+        onRecognize: (_, _, _, _) async => const WebTesseractResult(
+          lines: ['Bisaknosp'],
+          cacheSource: WebOcrCacheSource.localBundled,
+        ),
+      );
+      final driver = WebTesseractOcrDriver(delegate: delegate);
+
+      await driver.dispose();
+      await driver.dispose();
+
+      expect(delegate.disposeCalls, 1);
+
+      expect(() => driver.setLanguageTag('en-US'), returnsNormally);
+      final lines = await driver.recognizeText(_sampleBgraFrame(width: 1, height: 1));
+      expect(lines, isEmpty);
+    });
   });
 
   group('PlatformCameraOcrDriverFactory (TDD)', () {
@@ -317,6 +354,7 @@ void main() {
 }
 
 class _FakeWebTesseractDelegate implements WebTesseractDelegate {
+  int disposeCalls = 0;
   final Future<WebTesseractResult> Function(
     Uint8List rgbaBytes,
     int width,
@@ -336,5 +374,7 @@ class _FakeWebTesseractDelegate implements WebTesseractDelegate {
       onRecognize(rgbaBytes, width, height, tesseractLang);
 
   @override
-  Future<void> dispose() async {}
+  Future<void> dispose() async {
+    disposeCalls++;
+  }
 }

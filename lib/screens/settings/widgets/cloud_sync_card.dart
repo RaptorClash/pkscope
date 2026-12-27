@@ -18,10 +18,46 @@ class CloudSyncCard extends StatefulWidget {
 }
 
 class _CloudSyncCardState extends State<CloudSyncCard> {
+  late final TextEditingController _clientIdController;
+  late final TextEditingController _clientSecretController;
+
+  @override
+  void initState() {
+    super.initState();
+    final settingsProvider = context.read<SettingsProvider>();
+    _clientIdController = TextEditingController(
+      text: settingsProvider.googleClientId,
+    );
+    _clientSecretController = TextEditingController(
+      text: settingsProvider.googleClientSecret,
+    );
+  }
+
+  void _syncController(TextEditingController controller, String value) {
+    if (controller.text != value) {
+      controller.value = TextEditingValue(
+        text: value,
+        selection: TextSelection.collapsed(offset: value.length),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _clientIdController.dispose();
+    _clientSecretController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final settingsProvider = context.watch<SettingsProvider>();
     final dexProvider = context.watch<DexProvider>();
+    _syncController(_clientIdController, settingsProvider.googleClientId);
+    _syncController(
+      _clientSecretController,
+      settingsProvider.googleClientSecret,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,13 +102,7 @@ class _CloudSyncCardState extends State<CloudSyncCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 TextField(
-                  controller:
-                      TextEditingController(
-                          text: settingsProvider.googleClientId,
-                        )
-                        ..selection = TextSelection.collapsed(
-                          offset: settingsProvider.googleClientId.length,
-                        ),
+                  controller: _clientIdController,
                   decoration: InputDecoration(
                     labelText: t.google_client_id,
                     border: OutlineInputBorder(
@@ -90,13 +120,7 @@ class _CloudSyncCardState extends State<CloudSyncCard> {
                 const SizedBox(height: 12),
                 if (!kIsWeb)
                   TextField(
-                    controller:
-                        TextEditingController(
-                            text: settingsProvider.googleClientSecret,
-                          )
-                          ..selection = TextSelection.collapsed(
-                            offset: settingsProvider.googleClientSecret.length,
-                          ),
+                    controller: _clientSecretController,
                     decoration: InputDecoration(
                       labelText: t.google_client_secret,
                       border: OutlineInputBorder(
@@ -168,6 +192,7 @@ class _CloudSyncCardState extends State<CloudSyncCard> {
                               );
                             }
                           }
+                          if (!mounted) return;
                           setState(() {});
                         },
                       ),

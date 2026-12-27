@@ -29,64 +29,13 @@ class HomeDialogs {
     DexProvider provider,
     String currentFolderId,
   ) async {
-    final TextEditingController ctrl = TextEditingController();
-    final GlobalKey okKey = GlobalKey();
     await showDialog(
       context: context,
-      builder: (ctx) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          TutorialProvider? tut;
-          try {
-            tut = Provider.of<TutorialProvider>(context, listen: false);
-          } catch (_) {}
-          if (tut != null && !tut.hasSeenFeature('create_folder_dialog')) {
-            TutorialOverlay.show(
-              ctx,
-              TutorialFeature(
-                id: 'create_folder_dialog',
-                nameKey: 'tutorial_folder_dialog_title',
-                steps: [
-                  TutorialStep(
-                    targetKey: okKey,
-                    titleKey: 'tutorial_folder_dialog_title',
-                    textKey: 'tutorial_folder_dialog_text',
-                  ),
-                ],
-              ),
-              () => tut?.markFeatureAsSeen('create_folder_dialog'),
-            );
-          }
-        });
-        return AlertDialog(
-          title: const Text('Neuer Ordner'),
-          content: TextField(
-            controller: ctrl,
-            decoration: const InputDecoration(hintText: 'Ordnername'),
-            autofocus: true,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(t.cancel),
-            ),
-            ElevatedButton(
-              key: okKey,
-              onPressed: () {
-                if (ctrl.text.isNotEmpty) {
-                  try {
-                    provider.createFolder(ctrl.text, currentFolderId);
-                    Navigator.pop(ctx);
-                  } catch (e) {
-                    Navigator.pop(ctx);
-                    NotificationHelper.showError('${t.error} $e');
-                  }
-                }
-              },
-              child: const Text('OK'),
-            ),
-          ],
-        );
-      },
+      builder: (_) => _CreateFolderDialog(
+        parentContext: context,
+        provider: provider,
+        currentFolderId: currentFolderId,
+      ),
     );
   }
 
@@ -95,34 +44,11 @@ class HomeDialogs {
     DexProvider provider,
     DexFolder folder,
   ) {
-    final TextEditingController ctrl = TextEditingController(
-      text: folder.title,
-    );
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Ordner umbenennen'),
-        content: TextField(controller: ctrl, autofocus: true),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(t.cancel),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (ctrl.text.isNotEmpty) {
-                try {
-                  provider.renameFolder(folder.id, ctrl.text);
-                  Navigator.pop(ctx);
-                } catch (e) {
-                  Navigator.pop(ctx);
-                  NotificationHelper.showError('${t.error} $e');
-                }
-              }
-            },
-            child: const Text('OK'),
-          ),
-        ],
+      builder: (_) => _RenameFolderDialog(
+        provider: provider,
+        folder: folder,
       ),
     );
   }
@@ -501,6 +427,161 @@ class HomeDialogs {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _CreateFolderDialog extends StatefulWidget {
+  final BuildContext parentContext;
+  final DexProvider provider;
+  final String currentFolderId;
+
+  const _CreateFolderDialog({
+    required this.parentContext,
+    required this.provider,
+    required this.currentFolderId,
+  });
+
+  @override
+  State<_CreateFolderDialog> createState() => _CreateFolderDialogState();
+}
+
+class _CreateFolderDialogState extends State<_CreateFolderDialog> {
+  late final TextEditingController _controller;
+  final GlobalKey _okKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      TutorialProvider? tut;
+      try {
+        tut = Provider.of<TutorialProvider>(
+          widget.parentContext,
+          listen: false,
+        );
+      } catch (_) {}
+      if (tut != null && !tut.hasSeenFeature('create_folder_dialog')) {
+        TutorialOverlay.show(
+          context,
+          TutorialFeature(
+            id: 'create_folder_dialog',
+            nameKey: 'tutorial_folder_dialog_title',
+            steps: [
+              TutorialStep(
+                targetKey: _okKey,
+                titleKey: 'tutorial_folder_dialog_title',
+                textKey: 'tutorial_folder_dialog_text',
+              ),
+            ],
+          ),
+          () => tut?.markFeatureAsSeen('create_folder_dialog'),
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Neuer Ordner'),
+      content: TextField(
+        controller: _controller,
+        decoration: const InputDecoration(hintText: 'Ordnername'),
+        autofocus: true,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(t.cancel),
+        ),
+        ElevatedButton(
+          key: _okKey,
+          onPressed: () {
+            if (_controller.text.isNotEmpty) {
+              try {
+                widget.provider.createFolder(
+                  _controller.text,
+                  widget.currentFolderId,
+                );
+                Navigator.pop(context);
+              } catch (e) {
+                Navigator.pop(context);
+                NotificationHelper.showError('${t.error} $e');
+              }
+            }
+          },
+          child: const Text('OK'),
+        ),
+      ],
+    );
+  }
+}
+
+class _RenameFolderDialog extends StatefulWidget {
+  final DexProvider provider;
+  final DexFolder folder;
+
+  const _RenameFolderDialog({
+    required this.provider,
+    required this.folder,
+  });
+
+  @override
+  State<_RenameFolderDialog> createState() => _RenameFolderDialogState();
+}
+
+class _RenameFolderDialogState extends State<_RenameFolderDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.folder.title);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Ordner umbenennen'),
+      content: TextField(controller: _controller, autofocus: true),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(t.cancel),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            if (_controller.text.isNotEmpty) {
+              try {
+                widget.provider.renameFolder(
+                  widget.folder.id,
+                  _controller.text,
+                );
+                Navigator.pop(context);
+              } catch (e) {
+                Navigator.pop(context);
+                NotificationHelper.showError('${t.error} $e');
+              }
+            }
+          },
+          child: const Text('OK'),
+        ),
+      ],
     );
   }
 }

@@ -12,6 +12,10 @@ import 'package:pkscope/providers/dex_provider.dart';
 import 'package:pkscope/providers/settings_provider.dart';
 import 'package:pkscope/providers/tutorial_provider.dart';
 import 'package:pkscope/providers/theme_provider.dart';
+import 'package:pkscope/services/google_drive_sync_service.dart';
+import 'package:pkscope/services/secure_secret_store.dart';
+import 'package:googleapis_auth/googleapis_auth.dart';
+import 'package:http/testing.dart';
 import 'package:pkscope/screens/settings/settings_screen.dart';
 import 'package:pkscope/screens/settings/downgrade_screen.dart';
 import 'package:pkscope/screens/settings/tutorial_settings_screen.dart';
@@ -145,6 +149,17 @@ class _FakeHttpClientResponse extends Stream<List<int>> implements HttpClientRes
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
+class _DelayedDeleteSecretStore extends InMemorySecureSecretStore {
+  final Completer<void> gate;
+  _DelayedDeleteSecretStore(this.gate);
+
+  @override
+  Future<void> delete(String key) async {
+    await gate.future;
+    await super.delete(key);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -255,6 +270,31 @@ void main() {
 
       // Verify version text
       expect(find.text('Version 1.5.0 (Build 6)'), findsOneWidget);
+    });
+
+    testWidgets('SettingsScreen caches PackageInfo future across rebuilds', (tester) async {
+      tester.view.physicalSize = const Size(800, 5600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(buildApp(child: const SettingsScreen(), isScreen: true));
+      await tester.pumpAndSettle();
+
+      final initialFuture = tester
+          .widget<FutureBuilder<PackageInfo>>(find.byType(FutureBuilder<PackageInfo>))
+          .future;
+      expect(initialFuture, isNotNull);
+
+      // Force a rebuild of SettingsScreen
+      await tester.pumpWidget(
+        buildApp(child: const SettingsScreen(), isDark: true, isScreen: true),
+      );
+      await tester.pumpAndSettle();
+
+      final rebuiltFuture = tester
+          .widget<FutureBuilder<PackageInfo>>(find.byType(FutureBuilder<PackageInfo>))
+          .future;
+      expect(identical(rebuiltFuture, initialFuture), isTrue);
     });
 
     testWidgets('SettingsScreen triggers tutorial when hasSeenFeature is false', (tester) async {
@@ -689,6 +729,104 @@ void main() {
 
       await tester.tap(syncBtn);
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('CloudSyncCard preserves TextEditingController instance and cursor position when typing in middle', (tester) async {
+      String currentId = 'abcde';
+      String currentSecret = '12345';
+      final notifier = ValueNotifier<int>(0);
+      addTearDown(notifier.dispose);
+
+      when(() => mockSettingsProvider.googleClientId).thenAnswer((_) => currentId);
+      when(() => mockSettingsProvider.googleClientSecret).thenAnswer((_) => currentSecret);
+      when(() => mockSettingsProvider.setGoogleClientId(any())).thenAnswer((inv) async {
+        currentId = inv.positionalArguments.first as String;
+        notifier.value++;
+      });
+      when(() => mockSettingsProvider.setGoogleClientSecret(any())).thenAnswer((inv) async {
+        currentSecret = inv.positionalArguments.first as String;
+        notifier.value++;
+      });
+
+      await tester.pumpWidget(
+        buildApp(
+          child: ValueListenableBuilder<int>(
+            valueListenable: notifier,
+            builder: (_, _, _) => const CloudSyncCard(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final idFieldFinder = find.widgetWithText(TextField, t.google_client_id);
+      final secretFieldFinder = find.widgetWithText(TextField, t.google_client_secret);
+
+      final initialIdController = tester.widget<TextField>(idFieldFinder).controller!;
+      final initialSecretController = tester.widget<TextField>(secretFieldFinder).controller!;
+
+      // Simulate typing 'X' at cursor offset 2 in Client ID
+      initialIdController.value = const TextEditingValue(
+        text: 'abXcde',
+        selection: TextSelection.collapsed(offset: 3),
+      );
+      tester.widget<TextField>(idFieldFinder).onChanged!('abXcde');
+      tester.element(find.byType(CloudSyncCard)).markNeedsBuild();
+      await tester.pump();
+
+      final afterIdField = tester.widget<TextField>(idFieldFinder);
+      expect(identical(afterIdField.controller, initialIdController), isTrue);
+      expect(afterIdField.controller!.text, 'abXcde');
+      expect(afterIdField.controller!.selection.baseOffset, 3);
+
+      // Simulate typing 'Y' at cursor offset 2 in Client Secret
+      initialSecretController.value = const TextEditingValue(
+        text: '12Y345',
+        selection: TextSelection.collapsed(offset: 3),
+      );
+      tester.widget<TextField>(secretFieldFinder).onChanged!('12Y345');
+      tester.element(find.byType(CloudSyncCard)).markNeedsBuild();
+      await tester.pump();
+
+      final afterSecretField = tester.widget<TextField>(secretFieldFinder);
+      expect(identical(afterSecretField.controller, initialSecretController), isTrue);
+      expect(afterSecretField.controller!.text, '12Y345');
+      expect(afterSecretField.controller!.selection.baseOffset, 3);
+    });
+
+    testWidgets('CloudSyncCard guards setState when unmounted during async signOut', (tester) async {
+      final gate = Completer<void>();
+      final syncService = GoogleDriveSyncService.instance;
+      addTearDown(() => syncService.resetForTesting());
+
+      syncService.setSecretStoreForTesting(_DelayedDeleteSecretStore(gate));
+      syncService.setAuthClientForTesting(
+        authenticatedClient(
+          MockClient((_) async => throw UnimplementedError()),
+          AccessCredentials(
+            AccessToken('Bearer', 'tok', DateTime.now().toUtc().add(const Duration(hours: 1))),
+            'ref',
+            const ['https://www.googleapis.com/auth/drive.appdata'],
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(buildApp(child: const CloudSyncCard()));
+      await tester.pumpAndSettle();
+
+      final logoutBtn = find.widgetWithText(ElevatedButton, t.logout_drive);
+      expect(logoutBtn, findsOneWidget);
+
+      await tester.tap(logoutBtn);
+      await tester.pump();
+
+      // Unmount while signOut is still awaiting secretStore.delete
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+
+      gate.complete();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(tester.takeException(), isNull);
     });
   });
 

@@ -498,4 +498,80 @@ void main() {
     expect(provider.progress.status, OfflineDownloadStatus.idle);
     provider.dispose();
   });
+
+  test('startDownload aborts cleanly if deleteCategory begins while awaiting connectivity check', () async {
+    OfflineImageStore.overrideClearExternalCaches = () async {};
+    final checkStarted = Completer<void>();
+    final checkGate = Completer<bool>();
+    int httpRequests = 0;
+
+    final provider = OfflineImageProvider(
+      store: store,
+      connectivityMonitor: connectivity,
+      wakelockController: wakelock,
+      httpClient: MockClient((req) async {
+        httpRequests++;
+        return http.Response.bytes(List<int>.filled(32, 1), 200);
+      }),
+      wifiOnlyGetter: () => true,
+      retryDelay: (_) async {},
+    );
+    await provider.refreshStats();
+
+    connectivity.checkOverride = () {
+      if (!checkStarted.isCompleted) checkStarted.complete();
+      return checkGate.future;
+    };
+
+    final dlFuture = provider.startDownload(label: 'RaceCat', entries: [_entry(51)]);
+    await checkStarted.future;
+
+    final delFuture = provider.deleteCategory(OfflineImageCategory.normalArtwork);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    checkGate.complete(true);
+
+    await Future.wait([dlFuture, delFuture]);
+
+    expect(httpRequests, 0);
+    expect(store.getLocalFileSync(_entry(51).url), isNull);
+    provider.dispose();
+  });
+
+  test('startDownload aborts cleanly if deleteUnused begins while awaiting connectivity check', () async {
+    OfflineImageStore.overrideClearExternalCaches = () async {};
+    final checkStarted = Completer<void>();
+    final checkGate = Completer<bool>();
+    int httpRequests = 0;
+
+    final provider = OfflineImageProvider(
+      store: store,
+      connectivityMonitor: connectivity,
+      wakelockController: wakelock,
+      httpClient: MockClient((req) async {
+        httpRequests++;
+        return http.Response.bytes(List<int>.filled(32, 1), 200);
+      }),
+      wifiOnlyGetter: () => true,
+      retryDelay: (_) async {},
+    );
+    await provider.refreshStats();
+
+    connectivity.checkOverride = () {
+      if (!checkStarted.isCompleted) checkStarted.complete();
+      return checkGate.future;
+    };
+
+    final dlFuture = provider.startDownload(label: 'RaceUnused', entries: [_entry(52)]);
+    await checkStarted.future;
+
+    final delFuture = provider.deleteUnused(<String>{});
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    checkGate.complete(true);
+
+    await Future.wait([dlFuture, delFuture]);
+
+    expect(httpRequests, 0);
+    expect(store.getLocalFileSync(_entry(52).url), isNull);
+    provider.dispose();
+  });
 }

@@ -26,10 +26,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final GlobalKey _cloudKey = GlobalKey();
   final GlobalKey _communityKey = GlobalKey();
   final GlobalKey _creditsKey = GlobalKey();
+  late final Future<PackageInfo> _packageInfoFuture;
 
   @override
   void initState() {
     super.initState();
+    _packageInfoFuture = PackageInfo.fromPlatform();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showTutorialIfNeeded();
     });
@@ -123,7 +125,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Container(key: _creditsKey, child: const CreditsCard()),
           const SizedBox(height: 32),
           FutureBuilder<PackageInfo>(
-            future: PackageInfo.fromPlatform(),
+            future: _packageInfoFuture,
             builder: (context, snapshot) {
               if (snapshot.hasData) {
                 final packageInfo = snapshot.data!;

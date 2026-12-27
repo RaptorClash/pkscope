@@ -1,5 +1,83 @@
+import 'dart:async';
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:pkscope/utils/update_helper.dart';
+
+class _FakePathProviderPlatform extends Fake
+    with MockPlatformInterfaceMixin
+    implements PathProviderPlatform {
+  final String tempPath;
+  _FakePathProviderPlatform(this.tempPath);
+
+  @override
+  Future<String?> getTemporaryPath() async => tempPath;
+}
+
+class _TrackingHttpClient implements HttpClient {
+  int closeCalls = 0;
+  bool? lastCloseForce;
+  final Future<HttpClientResponse> Function() responseBuilder;
+
+  _TrackingHttpClient(this.responseBuilder);
+
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async =>
+      _TrackingHttpClientRequest(responseBuilder);
+
+  @override
+  void close({bool force = false}) {
+    closeCalls++;
+    lastCloseForce = force;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _TrackingHttpClientRequest implements HttpClientRequest {
+  final Future<HttpClientResponse> Function() responseBuilder;
+  _TrackingHttpClientRequest(this.responseBuilder);
+
+  @override
+  Future<HttpClientResponse> close() => responseBuilder();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _TrackingHttpClientResponse extends Stream<List<int>>
+    implements HttpClientResponse {
+  @override
+  final int statusCode;
+  @override
+  final int contentLength;
+  final Stream<List<int>> _stream;
+
+  _TrackingHttpClientResponse({
+    required this.statusCode,
+    required this.contentLength,
+    required this._stream,
+  });
+
+  @override
+  StreamSubscription<List<int>> listen(
+    void Function(List<int> event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) =>
+      _stream.listen(
+        onData,
+        onError: onError,
+        onDone: onDone,
+        cancelOnError: cancelOnError,
+      );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
 
 void main() {
   group('UpdateHelper & UpdateInfo Tests', () {
@@ -663,6 +741,105 @@ Deutscher Inhalt.
       expect(script, contains(r"'C:\Users\O''Connor\PKScope App'"));
       expect(script, contains(r"'C:\Users\O''Connor\PKScope App\PKScope.exe'"));
       expect(script, contains(r"'C:\Users\O''Connor\Temp Dir\target.txt'"));
+    });
+  });
+
+  group('UpdateHelper.downloadOnly resource cleanup Tests (#113)', () {
+    late Directory tempDir;
+    late PathProviderPlatform prevPathProvider;
+
+    setUp(() async {
+      tempDir = await Directory.systemTemp.createTemp('pkscope_update_dl_test_');
+      prevPathProvider = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = _FakePathProviderPlatform(tempDir.path);
+      UpdateHelper.retryDelayForTesting = Duration.zero;
+    });
+
+    tearDown(() async {
+      UpdateHelper.resetForTesting();
+      PathProviderPlatform.instance = prevPathProvider;
+      if (tempDir.existsSync()) {
+        await tempDir.delete(recursive: true);
+      }
+    });
+
+    test('closes HttpClient & sink, deletes partial file on stream error, and succeeds on retry', () async {
+      final clients = <_TrackingHttpClient>[];
+      int attempt = 0;
+
+      final savedPath = await HttpOverrides.runZoned(
+        () => UpdateHelper.downloadOnly(
+          'https://example.com/PKScope_1.7.1.zip',
+          '1.7.1',
+          '.zip',
+          (_) {},
+        ),
+        createHttpClient: (_) {
+          attempt++;
+          final currentAttempt = attempt;
+          final client = _TrackingHttpClient(() async {
+            if (currentAttempt == 1) {
+              final controller = StreamController<List<int>>();
+              Future.microtask(() {
+                controller.add([1, 2, 3, 4]);
+                controller.addError(const SocketException('connection reset'));
+                controller.close();
+              });
+              return _TrackingHttpClientResponse(
+                statusCode: 200,
+                contentLength: 10,
+                stream: controller.stream,
+              );
+            }
+            return _TrackingHttpClientResponse(
+              statusCode: 200,
+              contentLength: 6,
+              stream: Stream.value([10, 20, 30, 40, 50, 60]),
+            );
+          });
+          clients.add(client);
+          return client;
+        },
+      );
+
+      expect(clients.length, 2);
+      expect(clients[0].closeCalls, 1);
+      expect(clients[0].lastCloseForce, isTrue);
+      expect(clients[1].closeCalls, 1);
+      expect(File(savedPath).readAsBytesSync(), [10, 20, 30, 40, 50, 60]);
+    });
+
+    test('closes HttpClient on every non-200 HTTP response attempt', () async {
+      final clients = <_TrackingHttpClient>[];
+
+      await expectLater(
+        () => HttpOverrides.runZoned(
+          () => UpdateHelper.downloadOnly(
+            'https://example.com/missing.zip',
+            '1.7.1',
+            '.zip',
+            (_) {},
+          ),
+          createHttpClient: (_) {
+            final client = _TrackingHttpClient(
+              () async => _TrackingHttpClientResponse(
+                statusCode: 500,
+                contentLength: 0,
+                stream: const Stream.empty(),
+              ),
+            );
+            clients.add(client);
+            return client;
+          },
+        ),
+        throwsException,
+      );
+
+      expect(clients.length, 3);
+      for (final client in clients) {
+        expect(client.closeCalls, 1);
+      }
+      expect(tempDir.listSync(), isEmpty);
     });
   });
 }
