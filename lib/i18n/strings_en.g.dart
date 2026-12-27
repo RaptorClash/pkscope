@@ -3057,7 +3057,9 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get theme_contrast_high => 'High';
 	@override String get theme_sync_active_title => 'Sync active theme via Google Drive';
 	@override String get theme_sync_active_subtitle => 'Off = keep device-specific colors; saved custom presets always sync';
-	@override String get theme_open_studio => 'Open Advanced Theme Studio';
+	@override String get theme_open_studio => 'Open Advanced Theme Studio (Experimental)';
+	@override String get theme_studio_experimental_badge => 'Experimental';
+	@override String get theme_studio_experimental_hint => 'Experimental feature — try out custom color schemes.';
 	@override String get theme_bg_harmonize_hint => 'AppBar, cards & dialogs adapt automatically';
 	@override String get theme_remove_custom_color => 'Remove custom color';
 	@override String get theme_studio_title => 'Advanced Theme Studio';
@@ -6263,7 +6265,9 @@ extension on TranslationsEn {
 			'theme_contrast_high' => 'High',
 			'theme_sync_active_title' => 'Sync active theme via Google Drive',
 			'theme_sync_active_subtitle' => 'Off = keep device-specific colors; saved custom presets always sync',
-			'theme_open_studio' => 'Open Advanced Theme Studio',
+			'theme_open_studio' => 'Open Advanced Theme Studio (Experimental)',
+			'theme_studio_experimental_badge' => 'Experimental',
+			'theme_studio_experimental_hint' => 'Experimental feature — try out custom color schemes.',
 			'theme_bg_harmonize_hint' => 'AppBar, cards & dialogs adapt automatically',
 			'theme_remove_custom_color' => 'Remove custom color',
 			'theme_studio_title' => 'Advanced Theme Studio',
@@ -6288,10 +6292,10 @@ extension on TranslationsEn {
 			'theme_studio_token_appbar' => 'AppBar Background',
 			'theme_studio_token_on_surface' => 'Text (On Surface)',
 			'theme_studio_token_outline' => 'Borders (Outline)',
-			'theme_studio_token_error' => 'Error / Destructive',
-			'theme_studio_token_caught' => 'Caught Status',
 			_ => null,
 		} ?? switch (path) {
+			'theme_studio_token_error' => 'Error / Destructive',
+			'theme_studio_token_caught' => 'Caught Status',
 			'theme_studio_token_shiny' => 'Shiny Status',
 			'theme_studio_token_alpha' => 'Alpha Status',
 			'theme_studio_preset_save_title' => 'Save Custom Preset',

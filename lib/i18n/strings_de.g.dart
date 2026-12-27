@@ -9095,8 +9095,14 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Aus = eigene Farben pro Gerät; gespeicherte Custom-Presets werden immer synchronisiert'
 	String get theme_sync_active_subtitle => 'Aus = eigene Farben pro Gerät; gespeicherte Custom-Presets werden immer synchronisiert';
 
-	/// de: 'Erweitertes Theme-Studio öffnen'
-	String get theme_open_studio => 'Erweitertes Theme-Studio öffnen';
+	/// de: 'Erweitertes Theme-Studio öffnen (Experimentell)'
+	String get theme_open_studio => 'Erweitertes Theme-Studio öffnen (Experimentell)';
+
+	/// de: 'Experimentell'
+	String get theme_studio_experimental_badge => 'Experimentell';
+
+	/// de: 'Experimentelle Funktion — dient zum Ausprobieren eigener Farbschemata.'
+	String get theme_studio_experimental_hint => 'Experimentelle Funktion — dient zum Ausprobieren eigener Farbschemata.';
 
 	/// de: 'AppBar, Karten & Dialoge passen sich automatisch an'
 	String get theme_bg_harmonize_hint => 'AppBar, Karten & Dialoge passen sich automatisch an';
@@ -12564,7 +12570,9 @@ extension on Translations {
 			'theme_contrast_high' => 'Hoch',
 			'theme_sync_active_title' => 'Aktives Theme über Google Drive synchronisieren',
 			'theme_sync_active_subtitle' => 'Aus = eigene Farben pro Gerät; gespeicherte Custom-Presets werden immer synchronisiert',
-			'theme_open_studio' => 'Erweitertes Theme-Studio öffnen',
+			'theme_open_studio' => 'Erweitertes Theme-Studio öffnen (Experimentell)',
+			'theme_studio_experimental_badge' => 'Experimentell',
+			'theme_studio_experimental_hint' => 'Experimentelle Funktion — dient zum Ausprobieren eigener Farbschemata.',
 			'theme_bg_harmonize_hint' => 'AppBar, Karten & Dialoge passen sich automatisch an',
 			'theme_remove_custom_color' => 'Eigene Farbe entfernen',
 			'theme_studio_title' => 'Erweitertes Theme-Studio',
@@ -12589,10 +12597,10 @@ extension on Translations {
 			'theme_studio_token_appbar' => 'AppBar-Hintergrund',
 			'theme_studio_token_on_surface' => 'Text (On Surface)',
 			'theme_studio_token_outline' => 'Rahmen (Outline)',
-			'theme_studio_token_error' => 'Fehler / Löschen',
-			'theme_studio_token_caught' => 'Status: Gefangen',
 			_ => null,
 		} ?? switch (path) {
+			'theme_studio_token_error' => 'Fehler / Löschen',
+			'theme_studio_token_caught' => 'Status: Gefangen',
 			'theme_studio_token_shiny' => 'Status: Shiny',
 			'theme_studio_token_alpha' => 'Status: Alpha',
 			'theme_studio_preset_save_title' => 'Eigenes Preset speichern',

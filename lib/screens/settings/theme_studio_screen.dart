@@ -1075,9 +1075,36 @@ class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
       isDark ? Brightness.dark : Brightness.light,
     );
 
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: Text(t.theme_studio_title),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                t.theme_studio_title,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: cs.tertiaryContainer,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                t.theme_studio_experimental_badge,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.bold,
+                  color: cs.onTertiaryContainer,
+                ),
+              ),
+            ),
+          ],
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 8),
@@ -1094,7 +1121,41 @@ class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
           final isWide = constraints.maxWidth >= 860;
           final modeToggle = Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: SegmentedButton<bool>(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: cs.tertiaryContainer.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: cs.tertiary.withValues(alpha: 0.4)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.science_outlined,
+                        size: 16,
+                        color: cs.onTertiaryContainer,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          t.theme_studio_experimental_hint,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: cs.onTertiaryContainer,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SegmentedButton<bool>(
               segments: [
                 ButtonSegment<bool>(
                   value: false,
@@ -1111,6 +1172,8 @@ class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
               onSelectionChanged: (sel) {
                 setState(() => _editingDarkOverride = sel.first);
               },
+            ),
+              ],
             ),
           );
 
