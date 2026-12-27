@@ -1,32 +1,21 @@
 import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
-import '../scanner_core/media/frame_band_cropper.dart';
 import '../scanner_core/media/frame_transition_detector.dart';
 import '../scanner_core/models/scanner_settings.dart';
 import '../scanner_core/source/scanner_source.dart';
 import 'desktop_capture_driver.dart';
 import 'desktop_ocr_driver.dart';
+import 'frame_pixel_utils.dart';
+import 'multi_instance_slot_poller.dart';
 import 'screen_region.dart';
 import 'window_detector.dart';
 import 'windows_desktop_bridge.dart';
+import 'zone_b_focus_poller.dart';
 
-/// Live telemetry emitted by [DesktopWindowSource] on every OCR scan cycle.
-class LiveOcrScanStatus {
-  final int scanCount;
-  final DateTime? lastScanAt;
-  final List<String> recognizedLines;
-  final CapturedFrame? latestFrame;
-
-  const LiveOcrScanStatus({
-    this.scanCount = 0,
-    this.lastScanAt,
-    this.recognizedLines = const [],
-    this.latestFrame,
-  });
-
-  String get previewText => recognizedLines.join(' · ');
-}
+export 'frame_pixel_utils.dart';
+export 'multi_instance_slot_poller.dart';
+export 'zone_b_focus_poller.dart';
 
 /// Temporary diagnostic log entry for investigating OCR & capture behavior.
 class OcrScanLogEntry {
@@ -105,88 +94,6 @@ class OcrScanLogEntry {
   }
 }
 
-/// Computes sampled luminance / non-black stats for diagnosing blank or dark frames.
-String computeFrameBrightnessSummary(CapturedFrame frame) {
-  if (frame.width <= 0 || frame.height <= 0) return 'empty-dims';
-  final isNv21 = frame.pixelFormat == 'nv21';
-  if (!isNv21 && frame.pixelFormat != 'bgra8888') {
-    return 'fmt=${frame.pixelFormat} (${frame.bytes.length}B)';
-  }
-  final totalPixels = frame.width * frame.height;
-  final expectedBytes = isNv21
-      ? totalPixels + (totalPixels ~/ 2)
-      : totalPixels * 4;
-  if (frame.bytes.length < expectedBytes || expectedBytes < 1) {
-    return 'short-buf (${frame.bytes.length}/$expectedBytes B)';
-  }
-
-  final step = totalPixels > 2400 ? totalPixels ~/ 1200 : 1;
-  int minLuma = 255;
-  int maxLuma = 0;
-  int sumLuma = 0;
-  int nonBlack = 0;
-  int sampled = 0;
-
-  for (int px = 0; px < totalPixels; px += step) {
-    final int luma;
-    if (isNv21) {
-      luma = frame.bytes[px].clamp(0, 255);
-    } else {
-      final off = px * 4;
-      final b = frame.bytes[off];
-      final g = frame.bytes[off + 1];
-      final r = frame.bytes[off + 2];
-      luma = ((r * 299 + g * 587 + b * 114) ~/ 1000).clamp(0, 255);
-    }
-    if (luma < minLuma) minLuma = luma;
-    if (luma > maxLuma) maxLuma = luma;
-    if (luma > 5) nonBlack++;
-    sumLuma += luma;
-    sampled++;
-  }
-  if (sampled == 0) return 'no-samples';
-  final avg = sumLuma ~/ sampled;
-  final pct = ((nonBlack * 100) / sampled).round();
-  if (maxLuma <= 2) {
-    return 'luma=0..$maxLuma ALL_BLACK (nonBlack=0%)';
-  }
-  return 'luma=$minLuma..$maxLuma avg=$avg nonBlack=$pct%';
-}
-
-/// Computes a fast, deterministic pixel-content fingerprint over evenly sampled pixels
-/// using an odd pixel stride so small localized text changes never fall between
-/// stride intervals and identical static frames skip expensive OCR.
-int computeFrameFingerprint(CapturedFrame frame) {
-  final bytes = frame.bytes;
-  int hash = 2166136261;
-  hash = ((hash ^ frame.width) * 16777619) & 0x7FFFFFFF;
-  hash = ((hash ^ frame.height) * 16777619) & 0x7FFFFFFF;
-  hash = ((hash ^ bytes.length) * 16777619) & 0x7FFFFFFF;
-  if (bytes.isEmpty) return hash;
-
-  if (bytes.length < 4) {
-    for (int i = 0; i < bytes.length; i++) {
-      hash = ((hash ^ bytes[i]) * 16777619) & 0x7FFFFFFF;
-    }
-    return hash;
-  }
-
-  final totalPixels = bytes.length ~/ 4;
-  final pixelStep = totalPixels <= 2048 ? 1 : ((totalPixels ~/ 2048) | 1);
-  for (int px = 0; px < totalPixels; px += pixelStep) {
-    final off = px * 4;
-    final rgb = bytes[off] | (bytes[off + 1] << 8) | (bytes[off + 2] << 16);
-    hash = ((hash ^ rgb) * 16777619) & 0x7FFFFFFF;
-  }
-  for (int i = totalPixels * 4; i < bytes.length; i++) {
-    hash = ((hash ^ bytes[i]) * 16777619) & 0x7FFFFFFF;
-  }
-  // Always mix first & last byte so small single-line bottom/top shifts are caught
-  hash = ((hash ^ bytes.first) * 16777619) & 0x7FFFFFFF;
-  hash = ((hash ^ bytes.last) * 16777619) & 0x7FFFFFFF;
-  return hash;
-}
-
 /// Periodic window capture source that grabs frames from a chosen desktop window,
 /// crops the dialogue/textbox area (Zone A) plus an optional opponent HUD (Zone B)
 /// and Multi-Instance slots, runs local OCR only on changed frames, and feeds streams.
@@ -260,25 +167,15 @@ class DesktopWindowSource
       ValueNotifier(const []);
   final ValueNotifier<bool> selfWindowOverlapNotifier = ValueNotifier(false);
   static const int _maxScanLogs = 40;
-  static final RegExp _focusCandidateWordRegex = RegExp(
-    r'(?:^|[\s♂♀✨])[A-Za-zÀ-ÿ]{5,}(?=$|[\s♂♀✨])',
-  );
-  static final RegExp _focusCandidateCjkRegex = RegExp(
-    r'[\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]{2,}',
-  );
   int _scanCounter = 0;
-  int _focusScanCounter = 0;
 
-  // Frame fingerprint caches (Zero-Lag static frame OCR deduplication)
+  // Frame fingerprint cache for Zone A
   int? _lastZoneAFingerprint;
-  int? _lastZoneBFingerprint;
-  final Map<int, int> _lastExtraZoneBFingerprints = {};
-  final Map<String, List<String>> _cachedFocusLinesByBox = {};
-  final Map<String, CapturedFrame> _latestFocusFramesByBox = {};
-  final Map<int, int> _lastSlotScanFingerprints = {};
-  final Map<int, int> _lastSlotFocusFingerprints = {};
   List<MultiInstanceSlot> _multiInstanceSlots = const [];
   List<DesktopWindowInfo> _knownWindows = const [];
+
+  late final ZoneBFocusPoller _zoneBPoller;
+  late final MultiInstanceSlotPoller _multiSlotPoller;
 
   DesktopWindowSource({
     required this.captureDriver,
@@ -287,7 +184,55 @@ class DesktopWindowSource
     this.elapsedClock,
     Duration? pollInterval,
   })  : _pollInterval = pollInterval ?? const Duration(milliseconds: 400),
-        _transitionDetector = FrameTransitionDetector(elapsedClock: elapsedClock);
+        _transitionDetector = FrameTransitionDetector(elapsedClock: elapsedClock) {
+    _zoneBPoller = ZoneBFocusPoller(
+      captureDriver: captureDriver,
+      ocrDriver: ocrDriver,
+      nativeBridge: nativeBridge,
+      buildNativeRequest: _buildNativeRequest,
+      shouldRequestThumbnail: _shouldRequestFocusThumbnail,
+      shouldAbortScan: _shouldAbortScan,
+      isDisposed: () => _disposed,
+      onPreviewsUpdated: (previews) =>
+          _setNotifier<Map<String, String>>(focusBoxPreviewsNotifier, previews),
+      onFramesUpdated: (frames) =>
+          _setNotifier<Map<String, CapturedFrame>>(focusBoxFramesNotifier, frames),
+      onStatusUpdated: (status) =>
+          _setNotifier<LiveOcrScanStatus>(liveFocusStatusNotifier, status),
+      getCurrentStatus: () => liveFocusStatusNotifier.value,
+      onTextEmitted: (text) {
+        if (!_focusTextController.isClosed) {
+          _focusTextController.add(text);
+        }
+      },
+    );
+
+    _multiSlotPoller = MultiInstanceSlotPoller(
+      captureDriver: captureDriver,
+      ocrDriver: ocrDriver,
+      nativeBridge: nativeBridge,
+      transitionDetector: _transitionDetector,
+      buildNativeRequest: _buildNativeRequest,
+      shouldAbortScan: _shouldAbortScan,
+      isDisposed: () => _disposed,
+      hasVisualFrameListener: () => _visualFrameController.hasListener,
+      onTransition: (transition) {
+        if (!_transitionController.isClosed) {
+          _transitionController.add(transition);
+        }
+      },
+      onVisualFrame: (frame) {
+        if (!_visualFrameController.isClosed) {
+          _visualFrameController.add(frame);
+        }
+      },
+      onTextEmission: (emission) {
+        if (!_multiTextController.isClosed) {
+          _multiTextController.add(emission);
+        }
+      },
+    );
+  }
 
   Duration get _nowElapsed => elapsedClock?.call() ?? _previewClock.elapsed;
 
@@ -319,16 +264,18 @@ class DesktopWindowSource
     notifier.value = value;
   }
 
+  void _resetAllFingerprints() {
+    _lastZoneAFingerprint = null;
+    _lastZoneCFingerprint = null;
+    _zoneBPoller.resetFingerprints();
+    _multiSlotPoller.resetCaches();
+  }
+
   /// Controls whether PKScope's own window rectangle is masked black during desktop region OCR.
   void setMaskSelfWindow(bool enabled) {
     if (_maskSelfWindow == enabled) return;
     _maskSelfWindow = enabled;
-    _lastZoneAFingerprint = null;
-    _lastZoneBFingerprint = null;
-    _lastZoneCFingerprint = null;
-    _lastExtraZoneBFingerprints.clear();
-    _lastSlotScanFingerprints.clear();
-    _lastSlotFocusFingerprints.clear();
+    _resetAllFingerprints();
     _invalidateNativeScanCache();
     if (enabled) {
       _setNotifier(selfWindowOverlapNotifier, false);
@@ -505,12 +452,7 @@ class DesktopWindowSource
 
   void setOcrLanguageTag(String? languageTag) {
     _ocrLanguageTag = languageTag;
-    _lastZoneAFingerprint = null;
-    _lastZoneBFingerprint = null;
-    _lastZoneCFingerprint = null;
-    _lastExtraZoneBFingerprints.clear();
-    _lastSlotScanFingerprints.clear();
-    _lastSlotFocusFingerprints.clear();
+    _resetAllFingerprints();
     _invalidateNativeScanCache();
     if (ocrDriver is LanguageAwareOcrDriver) {
       (ocrDriver as LanguageAwareOcrDriver).setLanguageTag(languageTag);
@@ -519,12 +461,7 @@ class DesktopWindowSource
 
   void setPreprocessProfile(OcrPreprocessProfile profile) {
     _preprocessProfile = profile;
-    _lastZoneAFingerprint = null;
-    _lastZoneBFingerprint = null;
-    _lastZoneCFingerprint = null;
-    _lastExtraZoneBFingerprints.clear();
-    _lastSlotScanFingerprints.clear();
-    _lastSlotFocusFingerprints.clear();
+    _resetAllFingerprints();
     _invalidateNativeScanCache();
     if (ocrDriver is PreprocessAwareOcrDriver) {
       (ocrDriver as PreprocessAwareOcrDriver).setPreprocessProfile(profile);
@@ -536,8 +473,8 @@ class DesktopWindowSource
   void setSelectedWindow(DesktopWindowInfo? window) {
     _selectedWindow = window;
     _lastZoneAFingerprint = null;
-    _lastZoneBFingerprint = null;
     _lastZoneCFingerprint = null;
+    _zoneBPoller.clearPrimaryFingerprint();
     _invalidateNativeScanCache();
     if (window != null && _cropRegion == null) {
       _cropRegion = WindowDetector().calculateDefaultDialogueRegion(
@@ -609,66 +546,32 @@ class DesktopWindowSource
   /// Configures Zone B (Live-Focus / Opponent HUD) preset mode.
   void setLiveFocusPreset(LiveFocusPreset preset) {
     _liveFocusPreset = preset;
-    _lastZoneBFingerprint = null;
-    _lastExtraZoneBFingerprints.clear();
-    _cachedFocusLinesByBox.clear();
     _invalidateNativeScanCache();
     if (preset != LiveFocusPreset.customRegion) {
       _liveFocusScreenRegion = null;
     }
-    if (preset == LiveFocusPreset.disabled) {
-      _latestFocusFramesByBox.remove('B1');
-      _setNotifier<Map<String, CapturedFrame>>(
-        focusBoxFramesNotifier,
-        Map<String, CapturedFrame>.unmodifiable(_latestFocusFramesByBox),
-      );
-      _setNotifier<Map<String, String>>(
-        focusBoxPreviewsNotifier,
-        const <String, String>{},
-      );
-      _setNotifier<LiveOcrScanStatus>(
-        liveFocusStatusNotifier,
-        const LiveOcrScanStatus(),
-      );
-    }
+    _zoneBPoller.onPresetChanged(preset);
   }
 
   /// Configures Zone B with an explicit desktop snipping region (`customRegion`).
   void setLiveFocusScreenRegion(ScreenRegion? region) {
     _liveFocusScreenRegion = region;
-    _lastZoneBFingerprint = null;
-    _cachedFocusLinesByBox.remove('B1');
     _invalidateNativeScanCache();
     if (region != null) {
       _liveFocusPreset = LiveFocusPreset.customRegion;
-    } else {
-      _latestFocusFramesByBox.remove('B1');
-      _setNotifier<Map<String, CapturedFrame>>(
-        focusBoxFramesNotifier,
-        Map<String, CapturedFrame>.unmodifiable(_latestFocusFramesByBox),
-      );
-      if (_liveFocusPreset == LiveFocusPreset.customRegion) {
-        _liveFocusPreset = LiveFocusPreset.disabled;
-      }
-      if (_liveFocusPreset == LiveFocusPreset.disabled) {
-        _setNotifier<LiveOcrScanStatus>(
-          liveFocusStatusNotifier,
-          const LiveOcrScanStatus(),
-        );
-      }
+    } else if (_liveFocusPreset == LiveFocusPreset.customRegion) {
+      _liveFocusPreset = LiveFocusPreset.disabled;
     }
+    _zoneBPoller.onPrimaryScreenRegionChanged(
+      hasRegion: region != null,
+      isDisabled: _liveFocusPreset == LiveFocusPreset.disabled,
+    );
   }
 
   /// Configures optional additional Zone B focus boxes (`B2`, `B3`, ...).
   void setExtraFocusRegions(List<ScreenRegion> regions) {
     _extraFocusRegions = List.unmodifiable(regions);
-    _lastExtraZoneBFingerprints.clear();
-    _cachedFocusLinesByBox.removeWhere((k, _) => k != 'B1');
-    _latestFocusFramesByBox.removeWhere((k, _) => k != 'B1');
-    _setNotifier<Map<String, CapturedFrame>>(
-      focusBoxFramesNotifier,
-      Map<String, CapturedFrame>.unmodifiable(_latestFocusFramesByBox),
-    );
+    _zoneBPoller.onExtraRegionsChanged();
     _invalidateNativeScanCache();
   }
 
@@ -680,8 +583,7 @@ class DesktopWindowSource
   /// Updates numbered Multi-Instance Shiny-Hunting slots cleanly.
   void setMultiInstanceSlots(List<MultiInstanceSlot> slots) {
     _multiInstanceSlots = List.unmodifiable(slots);
-    _lastSlotScanFingerprints.clear();
-    _lastSlotFocusFingerprints.clear();
+    _multiSlotPoller.resetCaches();
     _invalidateNativeScanCache();
   }
 
@@ -1030,14 +932,17 @@ class DesktopWindowSource
                 availableLanguages: const [],
                 rawLines: const [],
                 ocrSucceeded: false,
-                errorHint:
-                    nativeRes.errorHint ?? 'captureAndAnalyze returned not captured',
+                errorHint: nativeRes.errorHint ??
+                    'captureAndAnalyze returned not captured',
               ),
             );
           }
 
-          final zoneBRes = await _pollZoneBFocus(
-            window,
+          final zoneBRes = await _zoneBPoller.poll(
+            primaryWindow: window,
+            liveFocusPreset: _liveFocusPreset,
+            liveFocusScreenRegion: _liveFocusScreenRegion,
+            extraFocusRegions: _extraFocusRegions,
             forceOcr: cycleForceOcr,
             requireRunning: requireRunning,
           );
@@ -1046,7 +951,10 @@ class DesktopWindowSource
             forceOcr: cycleForceOcr,
             requireRunning: requireRunning,
           );
-          final multiRes = await _pollMultiInstanceSlots(
+          final multiRes = await _multiSlotPoller.poll(
+            slots: _multiInstanceSlots,
+            knownWindows: _knownWindows,
+            selectedWindow: _selectedWindow,
             forceOcr: cycleForceOcr,
             requireRunning: requireRunning,
           );
@@ -1097,9 +1005,8 @@ class DesktopWindowSource
             OcrRecognitionResult? detailedRes;
             List<String> recognizedLines;
             if (ocrDriver is WindowsDesktopOcrDriver) {
-              detailedRes =
-                  await (ocrDriver as WindowsDesktopOcrDriver)
-                      .recognizeTextDetailed(frame);
+              detailedRes = await (ocrDriver as WindowsDesktopOcrDriver)
+                  .recognizeTextDetailed(frame);
               recognizedLines = detailedRes.lines;
             } else {
               recognizedLines = await ocrDriver.recognizeText(frame);
@@ -1187,8 +1094,11 @@ class DesktopWindowSource
       }
 
       // Zone B: Optional opponent HUD capture strictly for Live-Fokus encounters
-      final zoneBRes = await _pollZoneBFocus(
-        window,
+      final zoneBRes = await _zoneBPoller.poll(
+        primaryWindow: window,
+        liveFocusPreset: _liveFocusPreset,
+        liveFocusScreenRegion: _liveFocusScreenRegion,
+        extraFocusRegions: _extraFocusRegions,
         forceOcr: cycleForceOcr,
         requireRunning: requireRunning,
       );
@@ -1199,7 +1109,10 @@ class DesktopWindowSource
         requireRunning: requireRunning,
       );
       // Multi-Instance Shiny-Hunting slots (with per-slot pixel-diff OCR skipping)
-      final multiRes = await _pollMultiInstanceSlots(
+      final multiRes = await _multiSlotPoller.poll(
+        slots: _multiInstanceSlots,
+        knownWindows: _knownWindows,
+        selectedWindow: _selectedWindow,
         forceOcr: cycleForceOcr,
         requireRunning: requireRunning,
       );
@@ -1252,337 +1165,6 @@ class DesktopWindowSource
     }
   }
 
-  Future<List<String>> _recognizeFocusFrameWithMultiBand(
-    CapturedFrame focusFrame,
-  ) async {
-    Future<List<String>> runOcr(CapturedFrame f) async {
-      final raw = ocrDriver is WindowsDesktopOcrDriver
-          ? (await (ocrDriver as WindowsDesktopOcrDriver)
-                  .recognizeTextDetailed(f))
-              .lines
-          : await ocrDriver.recognizeText(f);
-      return raw.map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
-    }
-
-    final merged = <String>[];
-    final mergedCounts = <String, int>{};
-    void addLines(List<String> lines) {
-      final passCounts = <String, int>{};
-      for (final l in lines) {
-        final key = l.toLowerCase();
-        final nextCount = (passCounts[key] ?? 0) + 1;
-        passCounts[key] = nextCount;
-        if (nextCount > (mergedCounts[key] ?? 0)) {
-          mergedCounts[key] = nextCount;
-          merged.add(l);
-        }
-      }
-    }
-
-    bool isCandidateLine(String line) {
-      final trimmed = line.trim();
-      if (trimmed.isEmpty) return false;
-      return _focusCandidateCjkRegex.hasMatch(trimmed) ||
-          _focusCandidateWordRegex.hasMatch(trimmed);
-    }
-
-    addLines(await runOcr(focusFrame));
-
-    final candidateCount = merged.where(isCandidateLine).length;
-    if (candidateCount < 2 && focusFrame.pixelFormat == 'bgra8888') {
-      final bands = await FrameBandCropper.splitZoneBBandsAsync(focusFrame);
-      for (final band in bands) {
-        addLines(await runOcr(band));
-      }
-    }
-
-    if (merged.where(isCandidateLine).length < 3 &&
-        focusFrame.pixelFormat == 'bgra8888') {
-      final dimmed =
-          await FrameBandCropper.extractDimmedHudBgraAsync(focusFrame);
-      if (dimmed != null) {
-        addLines(await runOcr(dimmed));
-        if (merged.where(isCandidateLine).length < 3) {
-          final thirds =
-              await FrameBandCropper.splitZoneBHorizontalThirdsAsync(dimmed);
-          for (final band in thirds) {
-            addLines(await runOcr(band));
-          }
-        }
-      }
-    }
-
-    if (merged.where(isCandidateLine).isEmpty &&
-        focusFrame.pixelFormat == 'bgra8888') {
-      final inverted = await FrameBandCropper.invertLuminanceBgraAsync(focusFrame);
-      if (inverted != null) {
-        addLines(await runOcr(inverted));
-        if (merged.where(isCandidateLine).length < 2) {
-          final invertedBands =
-              await FrameBandCropper.splitZoneBBandsAsync(inverted);
-          for (final band in invertedBands) {
-            addLines(await runOcr(band));
-          }
-        }
-      }
-    }
-
-    return merged;
-  }
-
-  Future<({bool anyCaptured, bool selfWindowOverlaps})> _pollZoneBFocus(
-    DesktopWindowInfo primaryWindow, {
-    bool forceOcr = false,
-    bool requireRunning = false,
-  }) async {
-    if (_shouldAbortScan(requireRunning) ||
-        (_liveFocusPreset == LiveFocusPreset.disabled &&
-            _extraFocusRegions.isEmpty)) {
-      return (anyCaptured: false, selfWindowOverlaps: false);
-    }
-
-    bool anyCaptured = false;
-    bool selfOverlaps = false;
-    try {
-      bool anyBoxChanged = false;
-      bool anyThumbUpdated = false;
-      CapturedFrame? primaryLatestFrame;
-      final requestThumb = _shouldRequestFocusThumbnail();
-
-      if (_liveFocusPreset != LiveFocusPreset.disabled) {
-        final ScreenRegion? b1Region =
-            _liveFocusPreset == LiveFocusPreset.customRegion
-                ? _liveFocusScreenRegion
-                : null;
-        final Rect? b1Crop = _liveFocusPreset == LiveFocusPreset.customRegion
-            ? null
-            : WindowDetector().calculateEnemyHudCropRegion(
-                _liveFocusPreset,
-                windowWidth: primaryWindow.width,
-                windowHeight: primaryWindow.height,
-              );
-        final b1Window = _liveFocusPreset == LiveFocusPreset.customRegion
-            ? DesktopWindowInfo.primaryScreen()
-            : primaryWindow;
-
-        final nativeB1Req = (nativeBridge != null &&
-                (b1Region != null || b1Crop != null))
-            ? _buildNativeRequest(
-                window: b1Window,
-                cropRegion: b1Crop,
-                screenRegion: b1Region,
-                slotKey: 'zoneB_1',
-                forceOcr: forceOcr,
-                computeColorHistogram: false,
-                includeThumbnail: requestThumb,
-                multiBandFallback: true,
-              )
-            : null;
-        final nativeB1Res = nativeB1Req != null
-            ? await nativeBridge!.captureAndAnalyze(nativeB1Req)
-            : null;
-        if (_shouldAbortScan(requireRunning)) {
-          return (anyCaptured: anyCaptured, selfWindowOverlaps: selfOverlaps);
-        }
-
-        if (nativeB1Res != null) {
-          if (nativeB1Res.selfWindowOverlaps) selfOverlaps = true;
-          if (nativeB1Res.captured) {
-            anyCaptured = true;
-            if (nativeB1Res.thumbnailFrame != null) {
-              primaryLatestFrame = nativeB1Res.thumbnailFrame;
-              _latestFocusFramesByBox['B1'] = nativeB1Res.thumbnailFrame!;
-              anyThumbUpdated = true;
-            }
-            if (!nativeB1Res.ocrSkipped) {
-              anyBoxChanged = true;
-              _cachedFocusLinesByBox['B1'] = nativeB1Res.lines;
-            }
-          }
-        } else {
-          CapturedFrame? focusFrame;
-          if (b1Region != null) {
-            focusFrame = await captureDriver.captureWindow(
-              window: DesktopWindowInfo.primaryScreen(),
-              cropRegion: null,
-              screenRegion: b1Region,
-            );
-          } else if (b1Crop != null) {
-            focusFrame = await captureDriver.captureWindow(
-              window: primaryWindow,
-              cropRegion: b1Crop,
-              screenRegion: null,
-            );
-          }
-          if (_shouldAbortScan(requireRunning)) {
-            return (anyCaptured: anyCaptured, selfWindowOverlaps: selfOverlaps);
-          }
-
-          if (focusFrame != null) {
-            primaryLatestFrame = focusFrame;
-            _latestFocusFramesByBox['B1'] = focusFrame;
-            anyThumbUpdated = true;
-            final fp = computeFrameFingerprint(focusFrame);
-            if (_lastZoneBFingerprint != fp) {
-              _lastZoneBFingerprint = fp;
-              anyBoxChanged = true;
-              final valid = await _recognizeFocusFrameWithMultiBand(focusFrame);
-              if (_shouldAbortScan(requireRunning)) {
-                return (
-                  anyCaptured: anyCaptured,
-                  selfWindowOverlaps: selfOverlaps,
-                );
-              }
-              _cachedFocusLinesByBox['B1'] = valid;
-            }
-          }
-        }
-      }
-
-      for (int i = 0; i < _extraFocusRegions.length; i++) {
-        final extraRegion = _extraFocusRegions[i];
-        final boxKey = 'B${i + 2}';
-        final nativeExtraReq = nativeBridge != null
-            ? _buildNativeRequest(
-                window: DesktopWindowInfo.primaryScreen(),
-                cropRegion: null,
-                screenRegion: extraRegion,
-                slotKey: 'zoneB_${i + 2}',
-                forceOcr: forceOcr,
-                computeColorHistogram: false,
-                includeThumbnail: requestThumb,
-                multiBandFallback: true,
-              )
-            : null;
-        final nativeExtraRes = nativeExtraReq != null
-            ? await nativeBridge!.captureAndAnalyze(nativeExtraReq)
-            : null;
-        if (_shouldAbortScan(requireRunning)) {
-          return (anyCaptured: anyCaptured, selfWindowOverlaps: selfOverlaps);
-        }
-
-        if (nativeExtraRes != null) {
-          if (nativeExtraRes.selfWindowOverlaps) selfOverlaps = true;
-          if (!nativeExtraRes.captured) continue;
-          anyCaptured = true;
-          if (nativeExtraRes.thumbnailFrame != null) {
-            _latestFocusFramesByBox[boxKey] = nativeExtraRes.thumbnailFrame!;
-            anyThumbUpdated = true;
-          }
-          if (!nativeExtraRes.ocrSkipped) {
-            anyBoxChanged = true;
-            _cachedFocusLinesByBox[boxKey] = nativeExtraRes.lines;
-          }
-        } else {
-          final extraFrame = await captureDriver.captureWindow(
-            window: DesktopWindowInfo.primaryScreen(),
-            cropRegion: null,
-            screenRegion: extraRegion,
-          );
-          if (_shouldAbortScan(requireRunning)) {
-            return (anyCaptured: anyCaptured, selfWindowOverlaps: selfOverlaps);
-          }
-          if (extraFrame == null) continue;
-          _latestFocusFramesByBox[boxKey] = extraFrame;
-          anyThumbUpdated = true;
-          final fp = computeFrameFingerprint(extraFrame);
-          if (_lastExtraZoneBFingerprints[i] != fp) {
-            _lastExtraZoneBFingerprints[i] = fp;
-            anyBoxChanged = true;
-            final valid = await _recognizeFocusFrameWithMultiBand(extraFrame);
-            if (_shouldAbortScan(requireRunning)) {
-              return (
-                anyCaptured: anyCaptured,
-                selfWindowOverlaps: selfOverlaps,
-              );
-            }
-            _cachedFocusLinesByBox[boxKey] = valid;
-          }
-        }
-      }
-
-      if (_disposed) {
-        return (anyCaptured: anyCaptured, selfWindowOverlaps: selfOverlaps);
-      }
-
-      final orderedKeys = [
-        if (_liveFocusPreset != LiveFocusPreset.disabled) 'B1',
-        for (int i = 0; i < _extraFocusRegions.length; i++) 'B${i + 2}',
-      ];
-
-      if (!anyBoxChanged) {
-        if (anyThumbUpdated) {
-          _setNotifier<Map<String, CapturedFrame>>(
-            focusBoxFramesNotifier,
-            Map<String, CapturedFrame>.unmodifiable(_latestFocusFramesByBox),
-          );
-          if (primaryLatestFrame != null) {
-            final prev = liveFocusStatusNotifier.value;
-            _setNotifier<LiveOcrScanStatus>(
-              liveFocusStatusNotifier,
-              LiveOcrScanStatus(
-                scanCount: prev.scanCount,
-                lastScanAt: prev.lastScanAt,
-                recognizedLines: prev.recognizedLines,
-                latestFrame: primaryLatestFrame,
-              ),
-            );
-          }
-        }
-        if (anyCaptured && !_focusTextController.isClosed) {
-          final cachedLines = <String>[];
-          for (final key in orderedKeys) {
-            cachedLines.addAll(
-              _cachedFocusLinesByBox[key] ?? const <String>[],
-            );
-          }
-          _focusTextController.add(
-            cachedLines.isEmpty ? '' : cachedLines.join('\n'),
-          );
-        }
-        return (anyCaptured: anyCaptured, selfWindowOverlaps: selfOverlaps);
-      }
-
-      final combinedLines = <String>[];
-      final previewsMap = <String, String>{};
-
-      for (final key in orderedKeys) {
-        final boxLines = _cachedFocusLinesByBox[key] ?? const [];
-        previewsMap[key] = boxLines.join(' · ');
-        combinedLines.addAll(boxLines);
-      }
-
-      _setNotifier<Map<String, String>>(
-        focusBoxPreviewsNotifier,
-        Map<String, String>.unmodifiable(previewsMap),
-      );
-      _setNotifier<Map<String, CapturedFrame>>(
-        focusBoxFramesNotifier,
-        Map<String, CapturedFrame>.unmodifiable(_latestFocusFramesByBox),
-      );
-      _focusScanCounter++;
-      _setNotifier<LiveOcrScanStatus>(
-        liveFocusStatusNotifier,
-        LiveOcrScanStatus(
-          scanCount: _focusScanCounter,
-          lastScanAt: DateTime.now(),
-          recognizedLines: combinedLines,
-          latestFrame: primaryLatestFrame ??
-              liveFocusStatusNotifier.value.latestFrame,
-        ),
-      );
-
-      if (!_focusTextController.isClosed) {
-        _focusTextController.add(
-          combinedLines.isEmpty ? '' : combinedLines.join('\n'),
-        );
-      }
-    } catch (_) {
-      // Non-fatal: Zone B HUD polling must not interrupt Zone A catch detection
-    }
-    return (anyCaptured: anyCaptured, selfWindowOverlaps: selfOverlaps);
-  }
-
   Future<bool> _pollZoneCRoute(
     DesktopWindowInfo primaryWindow, {
     bool forceOcr = false,
@@ -1633,343 +1215,6 @@ class DesktopWindowSource
       // Non-fatal: Zone C polling must never interrupt Zone A/B tracking
       return false;
     }
-  }
-
-  DesktopWindowInfo? _resolveBoundWindow(MultiInstanceSlot slot) {
-    if (!slot.isWindowBound) return null;
-    final candidates = [
-      ..._knownWindows,
-      ?_selectedWindow,
-    ];
-    if (slot.windowHwnd != null && slot.windowHwnd != 0) {
-      for (final w in candidates) {
-        if (w.hwnd == slot.windowHwnd) return w;
-      }
-    }
-    if (slot.windowId != null && slot.windowId != 0) {
-      for (final w in candidates) {
-        if (w.id == slot.windowId) return w;
-      }
-    }
-    if (slot.windowTitle != null && slot.windowTitle!.isNotEmpty) {
-      for (final w in candidates) {
-        if (w.title == slot.windowTitle) return w;
-      }
-    }
-    return null;
-  }
-
-  Future<void> _emitSlotZoneOcr({
-    required MultiInstanceSlot slot,
-    required CapturedFrame? frame,
-    required Map<int, int> fingerprintCache,
-    required bool encounterOnly,
-  }) async {
-    if (frame == null || _disposed) return;
-
-    if (!encounterOnly) {
-      final transition =
-          _transitionDetector.analyzeFrame(frame, slotId: slot.id);
-      if (transition != null && !_transitionController.isClosed) {
-        _transitionController.add(transition);
-      }
-      if (_visualFrameController.hasListener &&
-          !_visualFrameController.isClosed) {
-        _visualFrameController.add(
-          SlotVisualFrame(slotId: slot.id, frame: frame),
-        );
-      }
-    }
-
-    final fp = computeFrameFingerprint(frame);
-    if (fingerprintCache[slot.id] == fp) return;
-    fingerprintCache[slot.id] = fp;
-
-    final List<String> lines = ocrDriver is WindowsDesktopOcrDriver
-        ? (await (ocrDriver as WindowsDesktopOcrDriver)
-                .recognizeTextDetailed(frame))
-            .lines
-        : await ocrDriver.recognizeText(frame);
-    if (_disposed) return;
-
-    final valid =
-        lines.map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
-    if (valid.isNotEmpty && !_multiTextController.isClosed) {
-      _multiTextController.add(
-        MultiInstanceTextEmission(
-          slotId: slot.id,
-          colorHex: slot.colorHex,
-          rawText: valid.join('\n'),
-          encounterOnly: encounterOnly,
-        ),
-      );
-    }
-  }
-
-  Future<({bool anyCaptured, bool selfWindowOverlaps})> _pollMultiInstanceSlots({
-    bool forceOcr = false,
-    bool requireRunning = false,
-  }) async {
-    if (_shouldAbortScan(requireRunning) || _multiInstanceSlots.isEmpty) {
-      return (anyCaptured: false, selfWindowOverlaps: false);
-    }
-    final detector = WindowDetector();
-    final activeSlots = _multiInstanceSlots.where((s) => s.enabled).toList();
-    if (activeSlots.isEmpty) {
-      return (anyCaptured: false, selfWindowOverlaps: false);
-    }
-
-    final zoneSpecs = <({
-      MultiInstanceSlot slot,
-      DesktopWindowInfo targetWindow,
-      Rect? cropRegion,
-      ScreenRegion? screenRegion,
-      Map<int, int> fingerprintCache,
-      bool encounterOnly,
-    })>[];
-
-    for (final slot in activeSlots) {
-      final boundWindow = _resolveBoundWindow(slot);
-
-      if (slot.hasScan) {
-        if (slot.scanRegion != null) {
-          zoneSpecs.add((
-            slot: slot,
-            targetWindow: DesktopWindowInfo.primaryScreen(),
-            cropRegion: null,
-            screenRegion: slot.scanRegion,
-            fingerprintCache: _lastSlotScanFingerprints,
-            encounterOnly: false,
-          ));
-        } else if (boundWindow != null) {
-          zoneSpecs.add((
-            slot: slot,
-            targetWindow: boundWindow,
-            cropRegion: detector.calculateScanRegion(
-              slot.scanPreset,
-              windowWidth: boundWindow.width,
-              windowHeight: boundWindow.height,
-            ),
-            screenRegion: null,
-            fingerprintCache: _lastSlotScanFingerprints,
-            encounterOnly: false,
-          ));
-        }
-      }
-
-      if (slot.hasFocus) {
-        if (slot.focusPreset == LiveFocusPreset.customRegion &&
-            slot.focusRegion != null) {
-          zoneSpecs.add((
-            slot: slot,
-            targetWindow: DesktopWindowInfo.primaryScreen(),
-            cropRegion: null,
-            screenRegion: slot.focusRegion,
-            fingerprintCache: _lastSlotFocusFingerprints,
-            encounterOnly: true,
-          ));
-        } else if (slot.focusPreset != LiveFocusPreset.disabled &&
-            slot.focusPreset != LiveFocusPreset.customRegion &&
-            boundWindow != null) {
-          final focusCrop = detector.calculateEnemyHudCropRegion(
-            slot.focusPreset,
-            windowWidth: boundWindow.width,
-            windowHeight: boundWindow.height,
-          );
-          if (focusCrop != null) {
-            zoneSpecs.add((
-              slot: slot,
-              targetWindow: boundWindow,
-              cropRegion: focusCrop,
-              screenRegion: null,
-              fingerprintCache: _lastSlotFocusFingerprints,
-              encounterOnly: true,
-            ));
-          }
-        }
-      }
-    }
-
-    if (zoneSpecs.isEmpty) {
-      return (anyCaptured: false, selfWindowOverlaps: false);
-    }
-
-    bool anyCaptured = false;
-    bool selfOverlaps = false;
-
-    if (nativeBridge != null) {
-      final wantHist = _visualFrameController.hasListener;
-      final nativeSpecs = <({
-        MultiInstanceSlot slot,
-        bool encounterOnly,
-        NativeCaptureAnalyzeRequest req,
-      })>[];
-      final fallbackSpecs = <({
-        MultiInstanceSlot slot,
-        DesktopWindowInfo targetWindow,
-        Rect? cropRegion,
-        ScreenRegion? screenRegion,
-        Map<int, int> fingerprintCache,
-        bool encounterOnly,
-      })>[];
-
-      for (final spec in zoneSpecs) {
-        final req = _buildNativeRequest(
-          window: spec.targetWindow,
-          cropRegion: spec.cropRegion,
-          screenRegion: spec.screenRegion,
-          slotKey:
-              'multi_${spec.slot.id}_${spec.encounterOnly ? 'focus' : 'scan'}',
-          forceOcr: forceOcr,
-          computeColorHistogram: !spec.encounterOnly && wantHist,
-          includeThumbnail: false,
-        );
-        if (req == null) {
-          if (!spec.targetWindow.isMinimized) {
-            fallbackSpecs.add(spec);
-          }
-          continue;
-        }
-        nativeSpecs.add((
-          slot: spec.slot,
-          encounterOnly: spec.encounterOnly,
-          req: req,
-        ));
-      }
-
-      bool handledAny = false;
-      if (nativeSpecs.isNotEmpty) {
-        final results = await Future.wait([
-          for (final item in nativeSpecs)
-            nativeBridge!
-                .captureAndAnalyze(item.req)
-                .catchError((_) => null),
-        ]);
-        if (_shouldAbortScan(requireRunning)) {
-          return (anyCaptured: anyCaptured, selfWindowOverlaps: selfOverlaps);
-        }
-
-        for (int i = 0; i < nativeSpecs.length; i++) {
-          final res = results[i];
-          if (res == null) continue;
-          handledAny = true;
-          if (res.selfWindowOverlaps) selfOverlaps = true;
-          final item = nativeSpecs[i];
-          if (!res.captured) continue;
-          anyCaptured = true;
-
-          if (!item.encounterOnly) {
-            if (res.avgLuma != null && res.stdDev != null) {
-              final transition = _transitionDetector.analyzeLuminance(
-                avgLuma: res.avgLuma!,
-                stdDev: res.stdDev!,
-                slotId: item.slot.id,
-              );
-              if (transition != null && !_transitionController.isClosed) {
-                _transitionController.add(transition);
-              }
-            }
-            if (res.colorHistogram != null &&
-                _visualFrameController.hasListener &&
-                !_visualFrameController.isClosed) {
-              _visualFrameController.add(
-                SlotVisualFrame(
-                  slotId: item.slot.id,
-                  precomputedHistogram: res.colorHistogram,
-                ),
-              );
-            }
-          }
-
-          if (!res.ocrSkipped) {
-            final valid = res.lines
-                .map((l) => l.trim())
-                .where((l) => l.isNotEmpty)
-                .toList();
-            if (valid.isNotEmpty && !_multiTextController.isClosed) {
-              _multiTextController.add(
-                MultiInstanceTextEmission(
-                  slotId: item.slot.id,
-                  colorHex: item.slot.colorHex,
-                  rawText: valid.join('\n'),
-                  encounterOnly: item.encounterOnly,
-                ),
-              );
-            }
-          }
-        }
-        if (handledAny && fallbackSpecs.isEmpty) {
-          return (anyCaptured: anyCaptured, selfWindowOverlaps: selfOverlaps);
-        }
-      }
-      if (fallbackSpecs.isEmpty && nativeSpecs.isEmpty) {
-        return (anyCaptured: false, selfWindowOverlaps: false);
-      }
-
-      final remainingSpecs = handledAny ? fallbackSpecs : zoneSpecs;
-      final capturedFrames = await Future.wait([
-        for (final spec in remainingSpecs)
-          captureDriver
-              .captureWindow(
-                window: spec.targetWindow,
-                cropRegion: spec.cropRegion,
-                screenRegion: spec.screenRegion,
-              )
-              .catchError((_) => null),
-      ]);
-      if (_shouldAbortScan(requireRunning)) {
-        return (anyCaptured: anyCaptured, selfWindowOverlaps: selfOverlaps);
-      }
-
-      for (int i = 0; i < remainingSpecs.length; i++) {
-        if (_shouldAbortScan(requireRunning)) break;
-        final spec = remainingSpecs[i];
-        try {
-          await _emitSlotZoneOcr(
-            slot: spec.slot,
-            frame: capturedFrames[i],
-            fingerprintCache: spec.fingerprintCache,
-            encounterOnly: spec.encounterOnly,
-          );
-          if (capturedFrames[i] != null) {
-            anyCaptured = true;
-          }
-        } catch (_) {
-          // Isolate per-slot errors so other Shiny-Hunting instances keep scanning
-        }
-      }
-      return (anyCaptured: anyCaptured, selfWindowOverlaps: selfOverlaps);
-    }
-
-    final capturedFrames = await Future.wait([
-      for (final spec in zoneSpecs)
-        captureDriver
-            .captureWindow(
-              window: spec.targetWindow,
-              cropRegion: spec.cropRegion,
-              screenRegion: spec.screenRegion,
-            )
-            .catchError((_) => null),
-    ]);
-    if (_shouldAbortScan(requireRunning)) {
-      return (anyCaptured: anyCaptured, selfWindowOverlaps: selfOverlaps);
-    }
-
-    for (int i = 0; i < zoneSpecs.length; i++) {
-      if (_shouldAbortScan(requireRunning)) break;
-      final spec = zoneSpecs[i];
-      try {
-        await _emitSlotZoneOcr(
-          slot: spec.slot,
-          frame: capturedFrames[i],
-          fingerprintCache: spec.fingerprintCache,
-          encounterOnly: spec.encounterOnly,
-        );
-      } catch (_) {
-        // Isolate per-slot errors so other Shiny-Hunting instances keep scanning
-      }
-    }
-    return (anyCaptured: anyCaptured, selfWindowOverlaps: selfOverlaps);
   }
 
   Future<void> _pollOnce() async {
