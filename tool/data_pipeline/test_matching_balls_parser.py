@@ -9,17 +9,22 @@ from pathlib import Path
 
 PIPELINE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = PIPELINE_DIR.parent.parent
-EXCEL_PATH = PIPELINE_DIR / "Legal_Matching_Pokeballs.xlsx"
 DB_PATH = REPO_ROOT / "assets" / "db" / "pokedex.sqlite"
 
 sys.path.insert(0, str(PIPELINE_DIR))
 import build_database  # noqa: E402
+from database_constants import resolve_cached_web_file  # noqa: E402
+
+EXCEL_PATH = resolve_cached_web_file("Legal_Matching_Pokeballs.xlsx")
 
 
 class TestMatchingBallsParser(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        assert EXCEL_PATH.exists(), f"Missing Excel file: {EXCEL_PATH}"
+        if not EXCEL_PATH.exists():
+            raise unittest.SkipTest(
+                f"Missing cached Excel file ({EXCEL_PATH}). Run 'python update_data.py' to populate tool/data_pipeline/cache/web/."
+            )
         assert DB_PATH.exists(), f"Missing reference DB: {DB_PATH}"
         conn = sqlite3.connect(f"{DB_PATH.resolve().as_uri()}?mode=ro", uri=True)
         try:

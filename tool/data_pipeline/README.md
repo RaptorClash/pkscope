@@ -43,23 +43,24 @@ tool/data_pipeline/
 ├── update_cap_locks_and_trades.py  # In-game trades and cap/cosplay shiny locks
 ├── optimize_databases.py           # Index creation, PRAGMA ANALYZE & VACUUM
 ├── api-data/                       # Git submodule: Official PokeAPI JSON dump
-├── ribbons_guide/                  # Git submodule: Ribbons.Guide reference data
-├── Legal_Matching_Pokeballs.xlsx   # Community-curated legal ball combinations
+├── ribbons_guide/                  # Git submodule: Ribbons.Guide reference data (GPL-3.0)
 ├── custom_encounters.json          # Manual encounter additions and overrides
 ├── custom_matching_balls.json      # Manual ball aesthetics overrides
-└── *.html                          # Offline HTML caches (Bulbapedia, PokéWiki, Bisafans)
+└── cache/web/                      # Gitignored download cache (HTML dumps & Legal_Matching_Pokeballs.xlsx)
 ```
 
 1. **[PokeAPI](https://pokeapi.co/) (`api-data/`)**:
    - Structured JSON files for species core data, base stats, forms, types, abilities, moves, multi-lingual names, and evolution chains.
-2. **[PokéWiki](https://www.pokewiki.de/) (`*.html`)**:
-   - German names, ribbon and mark descriptions, gender differences, and shiny mechanics.
-3. **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`*.html`)**:
-   - Comprehensive historical ribbon lists, in-game trades, and gift Pokémon across generations.
-4. **[Bisafans](https://www.bisafans.de/) (`*.html`)**:
-   - Game-specific gifts and in-game trades from Kanto through Paldea and Z-A.
-5. **Community Spreadsheet (`Legal_Matching_Pokeballs.xlsx`)**:
+2. **[Ribbons.Guide](https://github.com/SlyAceZeta/Ribbons.Guide) (`ribbons_guide/`, GPL-3.0)**:
+   - Primary source for multi-language Ribbon & Mark names, descriptions, and titles.
+3. **[PokéWiki](https://www.pokewiki.de/) (`cache/web/*.html`, CC BY-NC-SA 3.0)**:
+   - German fallback data for ribbon locations, marks, in-game trades, gender differences, and shiny-lock references.
+4. **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`cache/web/*.html`, CC BY-NC-SA 2.5)**:
+   - In-game trades, gift Pokémon, and gender differences across generations.
+5. **Community Spreadsheet (`cache/web/Legal_Matching_Pokeballs.xlsx`)**:
    - Catchable Pokémon matrix per edition and matching ball aesthetics.
+
+> Downloaded HTML dumps and `Legal_Matching_Pokeballs.xlsx` are **not** committed to Git; `update_data.py` fetches them on demand into the gitignored `tool/data_pipeline/cache/web/` directory (cached internally in CI via `actions/cache`). See [`THIRD_PARTY_LICENSES.md`](../../THIRD_PARTY_LICENSES.md) for license boundaries.
 
 ---
 

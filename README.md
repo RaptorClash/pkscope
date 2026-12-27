@@ -179,12 +179,21 @@ Missing encounter locations, historical type fixes, Matching Ball corrections, a
 * Please report security issues privately as described in [`SECURITY.md`](SECURITY.md).
 
 ## 🙏 Credits & Data Sources
-* [PokéAPI](https://pokeapi.co/): Base Pokémon data, species names, forms, and artwork assets.
+* [PokéAPI](https://pokeapi.co/) (`BSD-3-Clause`): Base Pokémon data, species names, forms, and artwork assets.
+* [Ribbons.Guide](https://github.com/SlyAceZeta/Ribbons.Guide) (`GPL-3.0`): Primary multi-language database for Ribbons & Marks.
+* [PKHeX.Core](https://github.com/kwsch/PKHeX) (`GPL-3.0`): Event distribution database exporter (`mgdb_exporter`).
+* [PokéWiki](https://www.pokewiki.de/) (`CC BY-NC-SA 3.0`): German fallback data for ribbon locations, in-game trades, gender differences, and shiny-lock references.
+* [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate) (`CC BY-NC-SA 2.5`): Capture rate, breeding mechanic formulas, gifts, trades, and gender difference references.
+* [Bisafans](https://www.bisafans.de/): Guides and factual reference verification.
+* [Glitch City Wiki](https://glitchcity.wiki/wiki/Guides:Mail_Writer_Codes): Gen 2 Mail Writer codes & glitch mechanics reference.
+* [Blue Moon Falls](https://bluemoonfalls.com/pages/shinies/gen-1-shiny-hunting): Gen 1 DV Shiny Hunting guide.
 * [Living Dex Community Resources](https://drive.google.com/drive/folders/1jgopfeGuNA8oJX6mnYearpnNti4a8W-v): Regional Living Dex order references.
 * [Matching Balls Guide](https://docs.google.com/spreadsheets/d/1bvIx7Q2Lxp7efHRrUh48WkuwirNlKardwSHVz_R8kA0/edit?gid=877479959#gid=877479959): Curated Matching Ball recommendations.
-* [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate): Capture rate and breeding mechanic formulas.
+
+For complete third-party attribution and license boundaries, see [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
 
 ## 📄 License
-Licensed under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE).
+* **Source code** (`lib/`, `packages/`, `tool/`): Licensed under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE).
+* **Database (`assets/db/pokedex.sqlite`), submodules & external data references**: Split-licensed — see [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) for the exact separation between `GPL-3.0` code and third-party attributed content (`BSD-3-Clause`, `CC BY-NC-SA 3.0`, `CC BY-NC-SA 2.5`).
 
 **Disclaimer:** Pokémon and all related names are trademarks of Nintendo, Creatures Inc., and GAME FREAK inc. PKScope is an independent, non-commercial fan project and is not affiliated with or endorsed by Nintendo.

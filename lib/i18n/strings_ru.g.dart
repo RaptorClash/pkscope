@@ -410,7 +410,7 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get credit_ai_title => 'Гугл Близнецы';
 	@override String get credit_ai_sub => 'Помощь ИИ в программировании и рефакторинге';
 	@override String get credit_pokewiki_title => 'Покевики';
-	@override String get credit_pokewiki_sub => 'Обширная база знаний';
+	@override String get credit_pokewiki_sub => 'Обширная база знаний (CC BY-NC-SA 3.0)';
 	@override String get credit_bisafans_title => 'Бисафаны';
 	@override String get credit_bisafans_sub => 'Руководства и учебные пособия';
 	@override String get view_list => 'К просмотру списка';
@@ -1555,9 +1555,13 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get search => 'Поиск...';
 	@override String get tutorial_info_marks_title => 'персонажи';
 	@override String get credit_bulbapedia_title => 'Бульбапедия (Коэффициенты вылова)';
-	@override String get credit_bulbapedia_sub => 'Механика для Legends Z-A и Max Raids';
+	@override String get credit_bulbapedia_sub => 'Механика для Legends Z-A и Max Raids (CC BY-NC-SA 2.5)';
 	@override String get credit_ribbons_title => 'Ленты.Руководство';
-	@override String get credit_ribbons_sub => 'База данных лент и знаков';
+	@override String get credit_ribbons_sub => 'База данных лент и знаков (GPL-3.0)';
+	@override String get credit_pkhex_title => 'PKHeX.Core';
+	@override String get credit_pkhex_sub => 'Экспортёр базы данных событий (GPL-3.0)';
+	@override String get credit_licenses_title => 'Лицензии с открытым исходным кодом';
+	@override String get credit_licenses_sub => 'Показать лицензии всех используемых пакетов Dart & Flutter';
 	@override String get alpha_status => 'Альфа Покемон';
 	@override String get tutorial_info_alpha_title => 'Огромные Альфы!';
 	@override String get tutorial_info_alpha_text => 'Некоторых покемонов из Хисуи (а вскоре и из ZA) можно поймать как гигантских альф. Отмечайте их здесь!';
@@ -3445,7 +3449,7 @@ extension on TranslationsRu {
 			'credit_ai_title' => 'Гугл Близнецы',
 			'credit_ai_sub' => 'Помощь ИИ в программировании и рефакторинге',
 			'credit_pokewiki_title' => 'Покевики',
-			'credit_pokewiki_sub' => 'Обширная база знаний',
+			'credit_pokewiki_sub' => 'Обширная база знаний (CC BY-NC-SA 3.0)',
 			'credit_bisafans_title' => 'Бисафаны',
 			'credit_bisafans_sub' => 'Руководства и учебные пособия',
 			'view_list' => 'К просмотру списка',
@@ -4594,9 +4598,13 @@ extension on TranslationsRu {
 			'search' => 'Поиск...',
 			'tutorial_info_marks_title' => 'персонажи',
 			'credit_bulbapedia_title' => 'Бульбапедия (Коэффициенты вылова)',
-			'credit_bulbapedia_sub' => 'Механика для Legends Z-A и Max Raids',
+			'credit_bulbapedia_sub' => 'Механика для Legends Z-A и Max Raids (CC BY-NC-SA 2.5)',
 			'credit_ribbons_title' => 'Ленты.Руководство',
-			'credit_ribbons_sub' => 'База данных лент и знаков',
+			'credit_ribbons_sub' => 'База данных лент и знаков (GPL-3.0)',
+			'credit_pkhex_title' => 'PKHeX.Core',
+			'credit_pkhex_sub' => 'Экспортёр базы данных событий (GPL-3.0)',
+			'credit_licenses_title' => 'Лицензии с открытым исходным кодом',
+			'credit_licenses_sub' => 'Показать лицензии всех используемых пакетов Dart & Flutter',
 			'alpha_status' => 'Альфа Покемон',
 			'tutorial_info_alpha_title' => 'Огромные Альфы!',
 			'tutorial_info_alpha_text' => 'Некоторых покемонов из Хисуи (а вскоре и из ZA) можно поймать как гигантских альф. Отмечайте их здесь!',
@@ -4610,12 +4618,12 @@ extension on TranslationsRu {
 			'cat_trades' => 'Обменяться',
 			'cat_orre' => 'Колизей и XD',
 			'advanced_sort_title' => 'Расширенная сортировка',
+			_ => null,
+		} ?? switch (path) {
 			'sort_mega_title' => 'Мега Эволюции',
 			'sort_gmax_title' => 'Гига-Динамикс',
 			'sort_regional_title' => 'Региональные формы',
 			'sort_origin_kanto' => 'Регион происхождения (например, Канто)',
-			_ => null,
-		} ?? switch (path) {
 			'sort_mechanic_mega' => 'Регион механики (Калос/Хенн)',
 			'sort_mechanic_gmax' => 'Регион механики (Галар)',
 			'sort_mechanic_regional' => 'Регион формы (например, Алола)',
@@ -5124,12 +5132,12 @@ extension on TranslationsRu {
 			'scanner_hud_pin_off_tooltip' => 'Больше не закреплять',
 			'scanner_hud_pin_on_tooltip' => 'Всегда на переднем плане',
 			'scanner_hud_expand_tooltip' => 'Развернуть',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_compact_tooltip' => 'Компактный вид',
 			'scanner_hud_close_tooltip' => 'Закрыть',
 			'scanner_pause_suffix' => 'Пауза',
 			'scanner_native_snipping_hint' => 'Выделите область над игрой · Enter/Клик подтверждает · Esc отменяет',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => 'Сканировать',
 			'scanner_native_snipping_cancel' => 'Отменить',
 			'scanner_desk_title' => 'Десктоп-трекер и оверлей',
@@ -5638,12 +5646,12 @@ extension on TranslationsRu {
 			'cli_api.allow_lan_subtitle' => 'Для внешних IP или LAN требуется свой токен авторизации.',
 			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'Подключения по LAN используют незашифрованный HTTP. Используйте только в доверенных сетях или через VPN (например, Tailscale/SSH).',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.custom_token_label' => 'Свой токен (необязательно для loopback, обязателен для LAN)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Показать / скрыть токен',
 			'cli_api.generate_token_tooltip' => 'Сгенерировать надёжный случайный токен',
 			'cli_api.copy_tui_command' => 'Копировать команду TUI',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.tui_command_copied' => 'Команда TUI скопирована в буфер обмена.',
 			'cli_api.save_and_restart' => 'Сохранить и перезапустить',
 			'cli_api.invalid_port_warning' => 'Введите корректный порт (1024–65535).',

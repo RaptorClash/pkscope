@@ -410,7 +410,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get credit_ai_title => 'Google ジェミニ';
 	@override String get credit_ai_sub => 'プログラミングとリファクタリングにおける AI 支援';
 	@override String get credit_pokewiki_title => 'ポケウィキ';
-	@override String get credit_pokewiki_sub => '包括的な知識データベース';
+	@override String get credit_pokewiki_sub => '包括的な知識データベース (CC BY-NC-SA 3.0)';
 	@override String get credit_bisafans_title => 'ビサファン';
 	@override String get credit_bisafans_sub => 'ガイドとチュートリアル';
 	@override String get view_list => 'リストビューへ';
@@ -1555,9 +1555,13 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get search => '捜索...';
 	@override String get tutorial_info_marks_title => 'キャラクター';
 	@override String get credit_bulbapedia_title => 'フシギダネ (捕獲率)';
-	@override String get credit_bulbapedia_sub => 'レジェンドZ-Aとマックスレイドの仕組み';
+	@override String get credit_bulbapedia_sub => 'レジェンドZ-Aとマックスレイドの仕組み (CC BY-NC-SA 2.5)';
 	@override String get credit_ribbons_title => 'リボンガイド';
-	@override String get credit_ribbons_sub => 'リボンとサインのデータベース';
+	@override String get credit_ribbons_sub => 'リボンとサインのデータベース (GPL-3.0)';
+	@override String get credit_pkhex_title => 'PKHeX.Core';
+	@override String get credit_pkhex_sub => 'イベントデータベースエクスポーター（GPL-3.0）';
+	@override String get credit_licenses_title => 'オープンソースライセンス';
+	@override String get credit_licenses_sub => '使用されているすべてのDartおよびFlutterパッケージのライセンスを表示';
 	@override String get alpha_status => 'アルファポケモン';
 	@override String get tutorial_info_alpha_title => '巨大なアルファ！';
 	@override String get tutorial_info_alpha_text => 'ヒスイ（そしてすぐにZ-A）の一部のポケモンは、巨大なアルファとして捕まえることができます。 ここにタグを付けてください!';
@@ -3445,7 +3449,7 @@ extension on TranslationsJa {
 			'credit_ai_title' => 'Google ジェミニ',
 			'credit_ai_sub' => 'プログラミングとリファクタリングにおける AI 支援',
 			'credit_pokewiki_title' => 'ポケウィキ',
-			'credit_pokewiki_sub' => '包括的な知識データベース',
+			'credit_pokewiki_sub' => '包括的な知識データベース (CC BY-NC-SA 3.0)',
 			'credit_bisafans_title' => 'ビサファン',
 			'credit_bisafans_sub' => 'ガイドとチュートリアル',
 			'view_list' => 'リストビューへ',
@@ -4594,9 +4598,13 @@ extension on TranslationsJa {
 			'search' => '捜索...',
 			'tutorial_info_marks_title' => 'キャラクター',
 			'credit_bulbapedia_title' => 'フシギダネ (捕獲率)',
-			'credit_bulbapedia_sub' => 'レジェンドZ-Aとマックスレイドの仕組み',
+			'credit_bulbapedia_sub' => 'レジェンドZ-Aとマックスレイドの仕組み (CC BY-NC-SA 2.5)',
 			'credit_ribbons_title' => 'リボンガイド',
-			'credit_ribbons_sub' => 'リボンとサインのデータベース',
+			'credit_ribbons_sub' => 'リボンとサインのデータベース (GPL-3.0)',
+			'credit_pkhex_title' => 'PKHeX.Core',
+			'credit_pkhex_sub' => 'イベントデータベースエクスポーター（GPL-3.0）',
+			'credit_licenses_title' => 'オープンソースライセンス',
+			'credit_licenses_sub' => '使用されているすべてのDartおよびFlutterパッケージのライセンスを表示',
 			'alpha_status' => 'アルファポケモン',
 			'tutorial_info_alpha_title' => '巨大なアルファ！',
 			'tutorial_info_alpha_text' => 'ヒスイ（そしてすぐにZ-A）の一部のポケモンは、巨大なアルファとして捕まえることができます。 ここにタグを付けてください!',
@@ -4610,12 +4618,12 @@ extension on TranslationsJa {
 			'cat_trades' => '交換',
 			'cat_orre' => 'コロシアムとXD',
 			'advanced_sort_title' => '高度な並べ替え',
+			_ => null,
+		} ?? switch (path) {
 			'sort_mega_title' => 'メガシンカ',
 			'sort_gmax_title' => 'ギガダイナマックス',
 			'sort_regional_title' => '地域形式',
 			'sort_origin_kanto' => '原産地（例：関東）',
-			_ => null,
-		} ?? switch (path) {
 			'sort_mechanic_mega' => '力学の領域 (カロス/ホウエン)',
 			'sort_mechanic_gmax' => 'メカニクスの地域 (ガラル)',
 			'sort_mechanic_regional' => 'フォームの領域 (例: アローラ)',
@@ -5124,12 +5132,12 @@ extension on TranslationsJa {
 			'scanner_hud_pin_off_tooltip' => '固定を解除',
 			'scanner_hud_pin_on_tooltip' => '常に最前面',
 			'scanner_hud_expand_tooltip' => '最大化する',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_compact_tooltip' => 'コンパクトビュー',
 			'scanner_hud_close_tooltip' => '閉じる',
 			'scanner_pause_suffix' => '一時停止',
 			'scanner_native_snipping_hint' => 'ゲーム上で範囲を引く · Enter/クリックで確認 · Escでキャンセル',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => 'スキャン',
 			'scanner_native_snipping_cancel' => 'キャンセル',
 			'scanner_desk_title' => 'デスクトップトラッカー＆オーバーレイ',
@@ -5638,12 +5646,12 @@ extension on TranslationsJa {
 			'cli_api.allow_lan_subtitle' => '外部IPまたはLANアクセスにはカスタムトークンが必要です。',
 			'cli_api.lan_http_badge' => 'LAN（HTTP）',
 			'cli_api.lan_http_warning' => 'LAN接続は暗号化されていないHTTPを使用します。信頼できるネットワークまたはVPN（Tailscale/SSHなど）経由でのみ使用してください。',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.custom_token_label' => 'カスタムトークン (ループバックでは任意、LANでは必須)',
 			'cli_api.toggle_token_visibility_tooltip' => 'トークンの表示 / 非表示',
 			'cli_api.generate_token_tooltip' => '安全なランダムトークンを生成',
 			'cli_api.copy_tui_command' => 'TUIコマンドをコピー',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.tui_command_copied' => 'TUIコマンドをクリップボードにコピーしました。',
 			'cli_api.save_and_restart' => '保存して再起動',
 			'cli_api.invalid_port_warning' => '有効なポート (1024–65535) を入力してください。',

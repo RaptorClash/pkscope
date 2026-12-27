@@ -349,6 +349,39 @@ class TestReleaseWorkflows(unittest.TestCase):
         push_step = steps["Commit and push Wiki changes"]
         self.assertEqual(push_step.get("env", {}).get("GH_TOKEN"), "${{ secrets.GITHUB_TOKEN }}")
 
+    def test_auto_update_db_workflow_caches_web_downloads_with_pinned_actions(self):
+        raw = AUTO_UPDATE_DB_WORKFLOW.read_text(encoding="utf-8")
+        parsed = yaml.safe_load(raw)
+        steps = parsed["jobs"]["build-and-publish-db"]["steps"]
+        names = [s.get("name", "") for s in steps]
+
+        restore_step = next(
+            (s for s in steps if s.get("name") == "Restore Pipeline Web Cache"),
+            None,
+        )
+        save_step = next(
+            (s for s in steps if s.get("name") == "Save Pipeline Web Cache"),
+            None,
+        )
+        self.assertIsNotNone(restore_step, "Missing 'Restore Pipeline Web Cache' step")
+        self.assertIsNotNone(save_step, "Missing 'Save Pipeline Web Cache' step")
+
+        self.assertEqual(
+            restore_step["uses"],
+            "actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830",
+        )
+        self.assertEqual(
+            save_step["uses"],
+            "actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830",
+        )
+        self.assertEqual(restore_step["with"]["path"], "tool/data_pipeline/cache/web")
+        self.assertEqual(save_step["with"]["path"], "tool/data_pipeline/cache/web")
+        self.assertTrue(save_step.get("continue-on-error"))
+
+        update_idx = names.index("Update External Data & Submodules")
+        self.assertLess(names.index("Restore Pipeline Web Cache"), update_idx)
+        self.assertGreater(names.index("Save Pipeline Web Cache"), update_idx)
+
 
 if __name__ == "__main__":
     unittest.main()

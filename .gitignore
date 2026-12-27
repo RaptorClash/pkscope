@@ -62,6 +62,9 @@ appimage-build/
 
 # Data Pipeline Cache & Python Bytecode
 tool/data_pipeline/cache/
+tool/.translation_cache.json
+tool/data_pipeline/*.html
+tool/data_pipeline/Legal_Matching_Pokeballs.xlsx
 **/__pycache__/
 __pycache__/
 *.pyc

@@ -410,7 +410,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get credit_ai_title => 'Google Tweelingen';
 	@override String get credit_ai_sub => 'AI-hulp bij programmeren en refactoring';
 	@override String get credit_pokewiki_title => 'PokéWiki';
-	@override String get credit_pokewiki_sub => 'Uitgebreide kennisdatabase';
+	@override String get credit_pokewiki_sub => 'Uitgebreide kennisdatabase (CC BY-NC-SA 3.0)';
 	@override String get credit_bisafans_title => 'Bulbafan';
 	@override String get credit_bisafans_sub => 'Gidsen en tutorials';
 	@override String get view_list => 'Naar de lijstweergave';
@@ -1555,9 +1555,13 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get search => 'Zoeken...';
 	@override String get tutorial_info_marks_title => 'karakters';
 	@override String get credit_bulbapedia_title => 'Bulbapedia (vangstpercentages)';
-	@override String get credit_bulbapedia_sub => 'Mechanica voor Legends Z-A en Max Raids';
+	@override String get credit_bulbapedia_sub => 'Mechanica voor Legends Z-A en Max Raids (CC BY-NC-SA 2.5)';
 	@override String get credit_ribbons_title => 'Linten. Gids';
-	@override String get credit_ribbons_sub => 'Database met linten en tekens';
+	@override String get credit_ribbons_sub => 'Database met linten en tekens (GPL-3.0)';
+	@override String get credit_pkhex_title => 'PKHeX.Core';
+	@override String get credit_pkhex_sub => 'Evenementendatabase-exporteur (GPL-3.0)';
+	@override String get credit_licenses_title => 'Open-source-licenties';
+	@override String get credit_licenses_sub => 'Licenties van alle gebruikte Dart- & Flutter-pakketten weergeven';
 	@override String get alpha_status => 'Alfa-Pokémon';
 	@override String get tutorial_info_alpha_title => 'Enorme Alfa\'s!';
 	@override String get tutorial_info_alpha_text => 'Sommige Pokémon uit Hisui (en binnenkort Z-A) kunnen worden gevangen als gigantische alfa\'s. Tag ze hier!';
@@ -3445,7 +3449,7 @@ extension on TranslationsNl {
 			'credit_ai_title' => 'Google Tweelingen',
 			'credit_ai_sub' => 'AI-hulp bij programmeren en refactoring',
 			'credit_pokewiki_title' => 'PokéWiki',
-			'credit_pokewiki_sub' => 'Uitgebreide kennisdatabase',
+			'credit_pokewiki_sub' => 'Uitgebreide kennisdatabase (CC BY-NC-SA 3.0)',
 			'credit_bisafans_title' => 'Bulbafan',
 			'credit_bisafans_sub' => 'Gidsen en tutorials',
 			'view_list' => 'Naar de lijstweergave',
@@ -4594,9 +4598,13 @@ extension on TranslationsNl {
 			'search' => 'Zoeken...',
 			'tutorial_info_marks_title' => 'karakters',
 			'credit_bulbapedia_title' => 'Bulbapedia (vangstpercentages)',
-			'credit_bulbapedia_sub' => 'Mechanica voor Legends Z-A en Max Raids',
+			'credit_bulbapedia_sub' => 'Mechanica voor Legends Z-A en Max Raids (CC BY-NC-SA 2.5)',
 			'credit_ribbons_title' => 'Linten. Gids',
-			'credit_ribbons_sub' => 'Database met linten en tekens',
+			'credit_ribbons_sub' => 'Database met linten en tekens (GPL-3.0)',
+			'credit_pkhex_title' => 'PKHeX.Core',
+			'credit_pkhex_sub' => 'Evenementendatabase-exporteur (GPL-3.0)',
+			'credit_licenses_title' => 'Open-source-licenties',
+			'credit_licenses_sub' => 'Licenties van alle gebruikte Dart- & Flutter-pakketten weergeven',
 			'alpha_status' => 'Alfa-Pokémon',
 			'tutorial_info_alpha_title' => 'Enorme Alfa\'s!',
 			'tutorial_info_alpha_text' => 'Sommige Pokémon uit Hisui (en binnenkort Z-A) kunnen worden gevangen als gigantische alfa\'s. Tag ze hier!',
@@ -4610,12 +4618,12 @@ extension on TranslationsNl {
 			'cat_trades' => 'Ruil',
 			'cat_orre' => 'Colosseum en XD',
 			'advanced_sort_title' => 'Geavanceerde sortering',
+			_ => null,
+		} ?? switch (path) {
 			'sort_mega_title' => 'Mega-evoluties',
 			'sort_gmax_title' => 'Giga-Dynamax',
 			'sort_regional_title' => 'Regionale vormen',
 			'sort_origin_kanto' => 'Regio van herkomst (bijv. Kanto)',
-			_ => null,
-		} ?? switch (path) {
 			'sort_mechanic_mega' => 'Regio Mechanica (Kalos/Hoenn)',
 			'sort_mechanic_gmax' => 'Regio van de Mechanica (Galar)',
 			'sort_mechanic_regional' => 'Regio van het formulier (bijvoorbeeld Alola)',
@@ -5124,12 +5132,12 @@ extension on TranslationsNl {
 			'scanner_hud_pin_off_tooltip' => 'Niet meer vastzetten',
 			'scanner_hud_pin_on_tooltip' => 'Altijd op de voorgrond',
 			'scanner_hud_expand_tooltip' => 'Maximaliseren',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_compact_tooltip' => 'Compactweergave',
 			'scanner_hud_close_tooltip' => 'Sluiten',
 			'scanner_pause_suffix' => 'Pauze',
 			'scanner_native_snipping_hint' => 'Trek een gebied over het spel · Enter/Klik bevestigt · Esc annuleert',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => 'Scannen',
 			'scanner_native_snipping_cancel' => 'Annuleren',
 			'scanner_desk_title' => 'Desktop-tracker & overlay',
@@ -5638,12 +5646,12 @@ extension on TranslationsNl {
 			'cli_api.allow_lan_subtitle' => 'Externe IP\'s of LAN-toegang vereisen een eigen auth-token.',
 			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'LAN-verbindingen gebruiken onversleuteld HTTP. Gebruik dit alleen op vertrouwde netwerken of via een VPN (bijv. Tailscale/SSH).',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.custom_token_label' => 'Eigen auth-token (optioneel voor loopback, verplicht voor LAN)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Token tonen / verbergen',
 			'cli_api.generate_token_tooltip' => 'Veilig willekeurig token genereren',
 			'cli_api.copy_tui_command' => 'TUI-commando kopiëren',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.tui_command_copied' => 'TUI-commando gekopieerd naar klembord.',
 			'cli_api.save_and_restart' => 'Opslaan & Herstarten',
 			'cli_api.invalid_port_warning' => 'Voer een geldige poort in (1024–65535).',

@@ -1146,19 +1146,21 @@ class CreditsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final trans = Translations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         SettingsHelper.buildSectionHeader(
           context,
-          t.credits,
+          trans.credits,
           Icons.favorite_rounded,
         ),
         Card(
           child: Column(
             children: [
               _buildCreditLink(
+                trans,
                 'credit_api_title',
                 'credit_api_sub',
                 Icons.api_rounded,
@@ -1166,6 +1168,7 @@ class CreditsCard extends StatelessWidget {
               ),
               const Divider(height: 1),
               _buildCreditLink(
+                trans,
                 'credit_inspi_title',
                 'credit_inspi_sub',
                 Icons.lightbulb_outline_rounded,
@@ -1173,6 +1176,7 @@ class CreditsCard extends StatelessWidget {
               ),
               const Divider(height: 1),
               _buildCreditLink(
+                trans,
                 'credit_pokewiki_title',
                 'credit_pokewiki_sub',
                 Icons.menu_book,
@@ -1180,6 +1184,7 @@ class CreditsCard extends StatelessWidget {
               ),
               const Divider(height: 1),
               _buildCreditLink(
+                trans,
                 'credit_bisafans_title',
                 'credit_bisafans_sub',
                 Icons.article,
@@ -1187,6 +1192,7 @@ class CreditsCard extends StatelessWidget {
               ),
               const Divider(height: 1),
               _buildCreditLink(
+                trans,
                 'credit_shiny_gen1_title',
                 'credit_shiny_gen1_sub',
                 Icons.auto_awesome,
@@ -1194,6 +1200,7 @@ class CreditsCard extends StatelessWidget {
               ),
               const Divider(height: 1),
               _buildCreditLink(
+                trans,
                 'credit_shiny_silph_scope_title',
                 'credit_shiny_silph_scope_sub',
                 Icons.play_circle_filled,
@@ -1201,6 +1208,7 @@ class CreditsCard extends StatelessWidget {
               ),
               const Divider(height: 1),
               _buildCreditLink(
+                trans,
                 'credit_glitch_gen2_title',
                 'credit_glitch_gen2_sub',
                 Icons.bug_report_rounded,
@@ -1208,6 +1216,7 @@ class CreditsCard extends StatelessWidget {
               ),
               const Divider(height: 1),
               _buildCreditLink(
+                trans,
                 'credit_balls_title',
                 'credit_balls_sub',
                 Icons.catching_pokemon,
@@ -1215,6 +1224,7 @@ class CreditsCard extends StatelessWidget {
               ),
               const Divider(height: 1),
               _buildCreditLink(
+                trans,
                 'credit_bulbapedia_title',
                 'credit_bulbapedia_sub',
                 Icons.menu_book_rounded,
@@ -1222,6 +1232,7 @@ class CreditsCard extends StatelessWidget {
               ),
               const Divider(height: 1),
               _buildCreditLink(
+                trans,
                 'credit_ribbons_title',
                 'credit_ribbons_sub',
                 Icons.workspace_premium,
@@ -1229,10 +1240,30 @@ class CreditsCard extends StatelessWidget {
               ),
               const Divider(height: 1),
               _buildCreditLink(
+                trans,
+                'credit_pkhex_title',
+                'credit_pkhex_sub',
+                Icons.code_rounded,
+                'https://github.com/kwsch/PKHeX',
+              ),
+              const Divider(height: 1),
+              _buildCreditLink(
+                trans,
                 'credit_ai_title',
                 'credit_ai_sub',
                 Icons.memory,
                 'https://gemini.google.com/',
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.gavel_rounded),
+                title: Text(trans.credit_licenses_title),
+                subtitle: Text(trans.credit_licenses_sub),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => showLicensePage(
+                  context: context,
+                  applicationName: 'PKScope',
+                ),
               ),
             ],
           ),
@@ -1242,6 +1273,7 @@ class CreditsCard extends StatelessWidget {
   }
 
   Widget _buildCreditLink(
+    Translations trans,
     String titleKey,
     String subKey,
     IconData icon,
@@ -1250,8 +1282,8 @@ class CreditsCard extends StatelessWidget {
   }) {
     return ListTile(
       leading: Icon(icon),
-      title: Text(isDirectText ? titleKey : (t[titleKey] ?? titleKey)),
-      subtitle: Text(isDirectText ? subKey : (t[subKey] ?? subKey)),
+      title: Text(isDirectText ? titleKey : (trans[titleKey] ?? titleKey)),
+      subtitle: Text(isDirectText ? subKey : (trans[subKey] ?? subKey)),
       trailing: const Icon(Icons.open_in_new, size: 16),
       onTap: () => SettingsHelper.launchURL(url),
     );

@@ -410,7 +410,7 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get credit_ai_title => '구글 제미니';
 	@override String get credit_ai_sub => '프로그래밍 및 리팩토링에 대한 AI 지원';
 	@override String get credit_pokewiki_title => '포켓위키';
-	@override String get credit_pokewiki_sub => '방대한 지식 데이터베이스';
+	@override String get credit_pokewiki_sub => '방대한 지식 데이터베이스 (CC BY-NC-SA 3.0)';
 	@override String get credit_bisafans_title => '비사팬';
 	@override String get credit_bisafans_sub => '가이드 및 튜토리얼';
 	@override String get view_list => '목록 보기로';
@@ -1555,9 +1555,13 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get search => '검색 중...';
 	@override String get tutorial_info_marks_title => '문자';
 	@override String get credit_bulbapedia_title => 'Bulbapedia (포획율)';
-	@override String get credit_bulbapedia_sub => 'Legends Z-A 및 Max Raids의 메커니즘';
+	@override String get credit_bulbapedia_sub => 'Legends Z-A 및 Max Raids의 메커니즘 (CC BY-NC-SA 2.5)';
 	@override String get credit_ribbons_title => '리본.가이드';
-	@override String get credit_ribbons_sub => '리본 및 표지판 데이터베이스';
+	@override String get credit_ribbons_sub => '리본 및 표지판 데이터베이스 (GPL-3.0)';
+	@override String get credit_pkhex_title => 'PKHeX.코어';
+	@override String get credit_pkhex_sub => '이벤트 데이터베이스 익스포터 (GPL-3.0)';
+	@override String get credit_licenses_title => '오픈 소스 라이선스';
+	@override String get credit_licenses_sub => '사용된 모든 Dart 및 Flutter 패키지의 라이선스 표시';
 	@override String get alpha_status => '알파포켓몬';
 	@override String get tutorial_info_alpha_title => '거대한 알파!';
 	@override String get tutorial_info_alpha_text => 'Hisui(그리고 곧 Z-A)의 일부 포켓몬은 거대 알파로 잡힐 수 있습니다. 여기에 태그하세요!';
@@ -3445,7 +3449,7 @@ extension on TranslationsKo {
 			'credit_ai_title' => '구글 제미니',
 			'credit_ai_sub' => '프로그래밍 및 리팩토링에 대한 AI 지원',
 			'credit_pokewiki_title' => '포켓위키',
-			'credit_pokewiki_sub' => '방대한 지식 데이터베이스',
+			'credit_pokewiki_sub' => '방대한 지식 데이터베이스 (CC BY-NC-SA 3.0)',
 			'credit_bisafans_title' => '비사팬',
 			'credit_bisafans_sub' => '가이드 및 튜토리얼',
 			'view_list' => '목록 보기로',
@@ -4594,9 +4598,13 @@ extension on TranslationsKo {
 			'search' => '검색 중...',
 			'tutorial_info_marks_title' => '문자',
 			'credit_bulbapedia_title' => 'Bulbapedia (포획율)',
-			'credit_bulbapedia_sub' => 'Legends Z-A 및 Max Raids의 메커니즘',
+			'credit_bulbapedia_sub' => 'Legends Z-A 및 Max Raids의 메커니즘 (CC BY-NC-SA 2.5)',
 			'credit_ribbons_title' => '리본.가이드',
-			'credit_ribbons_sub' => '리본 및 표지판 데이터베이스',
+			'credit_ribbons_sub' => '리본 및 표지판 데이터베이스 (GPL-3.0)',
+			'credit_pkhex_title' => 'PKHeX.코어',
+			'credit_pkhex_sub' => '이벤트 데이터베이스 익스포터 (GPL-3.0)',
+			'credit_licenses_title' => '오픈 소스 라이선스',
+			'credit_licenses_sub' => '사용된 모든 Dart 및 Flutter 패키지의 라이선스 표시',
 			'alpha_status' => '알파포켓몬',
 			'tutorial_info_alpha_title' => '거대한 알파!',
 			'tutorial_info_alpha_text' => 'Hisui(그리고 곧 Z-A)의 일부 포켓몬은 거대 알파로 잡힐 수 있습니다. 여기에 태그하세요!',
@@ -4610,12 +4618,12 @@ extension on TranslationsKo {
 			'cat_trades' => '교환',
 			'cat_orre' => '콜로세움 및 XD',
 			'advanced_sort_title' => '고급 정렬',
+			_ => null,
+		} ?? switch (path) {
 			'sort_mega_title' => '메가 진화',
 			'sort_gmax_title' => '기가-다이내맥스',
 			'sort_regional_title' => '지역 형태',
 			'sort_origin_kanto' => '원산지(예: 간토)',
-			_ => null,
-		} ?? switch (path) {
 			'sort_mechanic_mega' => '역학 영역(Kalos/Hoenn)',
 			'sort_mechanic_gmax' => '메커닉 지역 (가라르)',
 			'sort_mechanic_regional' => '양식의 영역(예: Alola)',
@@ -5124,12 +5132,12 @@ extension on TranslationsKo {
 			'scanner_hud_pin_off_tooltip' => '더 이상 고정하지 않기',
 			'scanner_hud_pin_on_tooltip' => '항상 전면에',
 			'scanner_hud_expand_tooltip' => '최대화',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_compact_tooltip' => '간략 보기',
 			'scanner_hud_close_tooltip' => '닫기',
 			'scanner_pause_suffix' => '일시정지',
 			'scanner_native_snipping_hint' => '게임 위에 영역을 끌어 선택 · Enter/클릭 확인 · Esc 취소',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => '스캔',
 			'scanner_native_snipping_cancel' => '취소',
 			'scanner_desk_title' => '데스크탑 추적기 및 오버레이',
@@ -5638,12 +5646,12 @@ extension on TranslationsKo {
 			'cli_api.allow_lan_subtitle' => '외부 IP 또는 LAN 액세스에는 사용자 지정 토큰이 필요합니다.',
 			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'LAN 연결은 암호화되지 않은 HTTP를 사용합니다. 신뢰할 수 있는 네트워크나 VPN(예: Tailscale/SSH)에서만 사용하세요.',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.custom_token_label' => '사용자 지정 토큰 (루프백은 선택, LAN은 필수)',
 			'cli_api.toggle_token_visibility_tooltip' => '토큰 표시 / 숨기기',
 			'cli_api.generate_token_tooltip' => '보안 랜덤 토큰 생성',
 			'cli_api.copy_tui_command' => 'TUI 명령 복사',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.tui_command_copied' => 'TUI 명령이 클립보드에 복사되었습니다.',
 			'cli_api.save_and_restart' => '저장 및 재시작',
 			'cli_api.invalid_port_warning' => '올바른 포트(1024–65535)를 입력하세요.',

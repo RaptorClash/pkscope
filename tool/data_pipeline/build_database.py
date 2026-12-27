@@ -71,7 +71,7 @@ def fetch_json(url_or_path):
     time.sleep(0.05)
     for _ in range(3):
         try:
-            req = urllib.request.Request(url_or_path, headers={'User-Agent': 'Mozilla/5.0'})
+            req = urllib.request.Request(url_or_path, headers={'User-Agent': PIPELINE_USER_AGENT})
             with urllib.request.urlopen(req) as response:
                 data = json.loads(response.read().decode())
                 API_CACHE[url_or_path] = data
@@ -627,11 +627,13 @@ def parse_ribbons_json(json_path):
             avail = []
         names_map = _normalize_ribbon_i18n_map(r_info.get('names'))
         descs_map = _normalize_ribbon_i18n_map(r_info.get('descs'))
+        titles_map = _normalize_ribbon_i18n_map(r_info.get('titles'))
 
         name_en = names_map.get('en') or r_info.get('name') or r_id.replace('-', ' ').title()
         name_de = names_map.get('de') or ""
         desc_en = descs_map.get('en') or r_info.get('description') or ""
         desc_de = descs_map.get('de') or ""
+        title_de = titles_map.get('de') or ""
 
         if name_en and 'en' not in names_map:
             names_map['en'] = name_en
@@ -649,11 +651,49 @@ def parse_ribbons_json(json_path):
             "name_de": name_de,
             "desc_en": desc_en,
             "desc_de": desc_de,
+            "title_de": title_de,
             "names_json": json.dumps(names_map, ensure_ascii=False, sort_keys=True),
             "descs_json": json.dumps(descs_map, ensure_ascii=False, sort_keys=True),
             "available_games": ",".join([str(x) for x in avail])
         }
     return formatted_ribbons
+
+
+def merge_ribbon_metadata(rg_info, pw_info):
+    """Merges Ribbons.Guide (GPL-3.0) metadata with PokéWiki fallbacks.
+
+    Prioritizes Ribbons.Guide for name_de, desc_de, and title_de, falling back
+    to PokéWiki only for missing fields and location_de.
+    """
+    pw_info = pw_info or {}
+    name_en = rg_info['name_en']
+    name_de = rg_info.get("name_de") or pw_info.get("name_de") or name_en
+    desc_en = rg_info['desc_en']
+    desc_de = rg_info.get("desc_de") or pw_info.get("desc_de") or desc_en
+    title_de = rg_info.get("title_de") or pw_info.get("title_de") or ""
+    location_de = pw_info.get("location_de", "")
+
+    names_map = json.loads(rg_info.get("names_json") or "{}")
+    descs_map = json.loads(rg_info.get("descs_json") or "{}")
+    if name_en:
+        names_map.setdefault("en", name_en)
+    if name_de:
+        names_map.setdefault("de", name_de)
+    if desc_en:
+        descs_map.setdefault("en", desc_en)
+    if desc_de:
+        descs_map.setdefault("de", desc_de)
+
+    return {
+        "name_en": name_en,
+        "name_de": name_de,
+        "desc_en": desc_en,
+        "desc_de": desc_de,
+        "title_de": title_de,
+        "location_de": location_de,
+        "names_json": json.dumps(names_map, ensure_ascii=False, sort_keys=True),
+        "descs_json": json.dumps(descs_map, ensure_ascii=False, sort_keys=True),
+    }
 
 
 def get_ribbons_from_submodule():
@@ -1300,47 +1340,28 @@ def main():
     de_ribbons.update(de_marks)
 
     for r_id, r_info in rg_ribbons.items():
-        de_info = de_ribbons.get(r_id, {})
-        name_en = r_info['name_en']
-        name_de = de_info.get("name_de") or r_info.get("name_de") or name_en
-        desc_en = r_info['desc_en']
-        desc_de = de_info.get("desc_de") or r_info.get("desc_de") or desc_en
-        title_de = de_info.get("title_de", "")
-        location_de = de_info.get("location_de", "")
+        merged = merge_ribbon_metadata(r_info, de_ribbons.get(r_id, {}))
         image_url = f"https://raw.githubusercontent.com/SlyAceZeta/Ribbons.Guide/main/img/ribbons-and-marks/{r_id}.png"
-
-        names_map = json.loads(r_info.get("names_json") or "{}")
-        descs_map = json.loads(r_info.get("descs_json") or "{}")
-        if name_en:
-            names_map.setdefault("en", name_en)
-        if name_de:
-            names_map["de"] = name_de
-        if desc_en:
-            descs_map.setdefault("en", desc_en)
-        if desc_de:
-            descs_map["de"] = desc_de
-        names_json = json.dumps(names_map, ensure_ascii=False, sort_keys=True)
-        descs_json = json.dumps(descs_map, ensure_ascii=False, sort_keys=True)
 
         c.execute('''INSERT INTO ribbons 
                      (id, name_en, name_de, desc_en, desc_de, title_de, location_de, image_url, is_mark, min_gen, available_games, names_json, descs_json)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
-                  (r_id, name_en, name_de, desc_en, desc_de, title_de, location_de,
-                   image_url, r_info['is_mark'], r_info['min_gen'], r_info['available_games'],
-                   names_json, descs_json))
+                  (r_id, merged['name_en'], merged['name_de'], merged['desc_en'], merged['desc_de'],
+                   merged['title_de'], merged['location_de'], image_url, r_info['is_mark'],
+                   r_info['min_gen'], r_info['available_games'],
+                   merged['names_json'], merged['descs_json']))
 
     print("\n1. Verarbeite Matching Pokeballs...")
     actual_path = EXCEL_PATH
     if not os.path.exists(actual_path):
-        for file in os.listdir('.'):
-            if 'Legal_Matching' in file and file.endswith('.xlsx'):
-                actual_path = file
+        for search_dir in (WEB_CACHE_DIR, BASE_DIR, Path('.')):
+            if search_dir.exists():
+                for file in os.listdir(str(search_dir)):
+                    if 'Legal_Matching' in file and file.endswith('.xlsx'):
+                        actual_path = str(search_dir / file)
+                        break
+            if os.path.exists(actual_path):
                 break
-        if BASE_DIR.exists():
-            for file in os.listdir(str(BASE_DIR)):
-                if 'Legal_Matching' in file and file.endswith('.xlsx'):
-                    actual_path = str(BASE_DIR / file)
-                    break
     
     url_to_key = {}
     key_to_url = {}
@@ -1691,15 +1712,15 @@ def main():
     try:
         special_data = []
         
-        bulba_gifts = scrape_bulbapedia_gifts(str(BASE_DIR / 'Gift Pokémon - Bulbapedia.html'))
+        bulba_gifts = scrape_bulbapedia_gifts(str(resolve_cached_web_file('Gift Pokémon - Bulbapedia.html')))
         special_data.extend(bulba_gifts)
 
-        bulba_trades = scrape_wikis_trades_and_gifts(str(BASE_DIR / 'In-game trade - Bulbapedia.html'), obtain_type='trade')
+        bulba_trades = scrape_wikis_trades_and_gifts(str(resolve_cached_web_file('In-game trade - Bulbapedia.html')), obtain_type='trade')
         special_data.extend(bulba_trades)
-        pw_trades = scrape_wikis_trades_and_gifts(str(BASE_DIR / 'Tausch – PokéWiki.html'), obtain_type='trade')
+        pw_trades = scrape_wikis_trades_and_gifts(str(resolve_cached_web_file('Tausch – PokéWiki.html')), obtain_type='trade')
         special_data.extend(pw_trades)
         
-        ns_pokemon = scrape_pokewiki_ns_pokemon(str(BASE_DIR / 'Ns Pokémon – PokéWiki.html'))
+        ns_pokemon = scrape_pokewiki_ns_pokemon(str(resolve_cached_web_file('Ns Pokémon – PokéWiki.html')))
         special_data.extend(ns_pokemon)
         
         unique_entries = {}
@@ -1722,8 +1743,8 @@ def main():
     print("\n6.5. Verarbeite Geschlechtsunterschiede...")
     try:
         gender_diffs = scrape_gender_differences(
-            str(BASE_DIR / 'Geschlechtsunterschiede – PokéWiki.html'),
-            str(BASE_DIR / 'List of Pokémon with gender differences - Bulbapedia, the community-driven Pokémon encyclopedia.html'),
+            str(resolve_cached_web_file('Geschlechtsunterschiede – PokéWiki.html')),
+            str(resolve_cached_web_file('List of Pokémon with gender differences - Bulbapedia, the community-driven Pokémon encyclopedia.html')),
             c
         )
         for g_pid, g_de, g_en in gender_diffs:
@@ -1733,7 +1754,7 @@ def main():
 
     print("\n6.6. Lese und erstelle Shiny-Locks (Global, Edition, Tausche)...")
     try:
-        LOCAL_SHINY_HTML = str(BASE_DIR / 'Schillernde Pokémon – PokéWiki.html')
+        LOCAL_SHINY_HTML = str(resolve_cached_web_file('Schillernde Pokémon – PokéWiki.html'))
         shiny_locks = scrape_shiny_locks(LOCAL_SHINY_HTML, c)
         for lock in shiny_locks:
             if lock.get('lock_type') == 'global':

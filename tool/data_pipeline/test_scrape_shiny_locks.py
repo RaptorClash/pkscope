@@ -8,6 +8,7 @@ PIPELINE_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(PIPELINE_DIR))
 
 import build_database  # noqa: E402
+from database_constants import resolve_cached_web_file  # noqa: E402
 
 
 def _create_test_conn() -> sqlite3.Connection:
@@ -199,8 +200,11 @@ class TestScrapeShinyLocks(unittest.TestCase):
         self.assertEqual(rows.get(494), "normal")
 
     def test_local_cached_pokewiki_html_yields_at_least_200_locks(self):
-        local_html = PIPELINE_DIR / "Schillernde Pokémon – PokéWiki.html"
-        self.assertTrue(local_html.exists(), f"Missing local fixture: {local_html}")
+        local_html = resolve_cached_web_file("Schillernde Pokémon – PokéWiki.html")
+        if not local_html.exists():
+            self.skipTest(
+                f"Missing cached HTML ({local_html}). Run 'python update_data.py' to populate tool/data_pipeline/cache/web/."
+            )
         locks = build_database.scrape_shiny_locks(str(local_html))
         self.assertGreaterEqual(len(locks), 200)
 
