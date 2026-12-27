@@ -60,7 +60,7 @@ tool/data_pipeline/
 5. **Community Spreadsheet (`cache/web/Legal_Matching_Pokeballs.xlsx`)**:
    - エディションごとの捕まえられるポケモンのマトリックスと対応するボールのデザイン。
 
-> ダウンロードされたHTMLダンプと`Legal_Matching_Pokeballs.xlsx`は**Gitにコミットされません**；`update_data.py`は必要に応じてgitignoreされた`tool/data_pipeline/cache/web/`ディレクトリにそれらを取得します（`actions/cache`を通じてCI内で内部的にキャッシュされます）。ライセンスの範囲については[`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md)を参照してください。
+> ダウンロードされたHTMLダンプと`Legal_Matching_Pokeballs.xlsx`は**Gitにコミットされません**；`update_data.py`は必要に応じてgitignoreされた`tool/data_pipeline/cache/web/`ディレクトリにそれらを取得します（`actions/cache`を通じてCI内で内部的にキャッシュされます）。ライセンスの範囲については[`THIRD_PARTY_LICENSES.md`](../../../THIRD_PARTY_LICENSES.md)を参照してください。
 
 ---
 

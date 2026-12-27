@@ -3,7 +3,7 @@
 Aggregates data from multiple sources:
 - Local PokeAPI JSON dumps (`tool/data_pipeline/api-data/`).
 - External HTML reference scrapers (Bulbapedia ribbons/trades, PokéWiki marks/ribbons).
-- Legal matching Pokéballs spreadsheet (`tool/data_pipeline/Legal_Matching_Pokeballs.xlsx`).
+- Legal matching Pokéballs spreadsheet (`tool/data_pipeline/cache/web/Legal_Matching_Pokeballs.xlsx`).
 - Regional dex orders, encounters, evolution trees, abilities, and moves.
 
 Outputs the unified `assets/db/pokedex.sqlite` database bundle.

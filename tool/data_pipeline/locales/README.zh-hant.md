@@ -60,7 +60,7 @@ tool/data_pipeline/
 5. **社群試算表 (`cache/web/Legal_Matching_Pokeballs.xlsx`)**:
    - 每個版本可捕獲寶可夢矩陣及相應的球體美感匹配。
 
-> 下載的 HTML 備份與 `Legal_Matching_Pokeballs.xlsx` **不**會提交到 Git；`update_data.py` 會按需將它們抓取到被 Git 忽略的 `tool/data_pipeline/cache/web/` 目錄中（在 CI 中透過 `actions/cache` 內部緩存）。請參見 [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md) 了解授權範圍。
+> 下載的 HTML 備份與 `Legal_Matching_Pokeballs.xlsx` **不**會提交到 Git；`update_data.py` 會按需將它們抓取到被 Git 忽略的 `tool/data_pipeline/cache/web/` 目錄中（在 CI 中透過 `actions/cache` 內部緩存）。請參見 [`THIRD_PARTY_LICENSES.md`](../../../THIRD_PARTY_LICENSES.md) 了解授權範圍。
 
 ---
 

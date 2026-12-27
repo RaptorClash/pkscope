@@ -60,7 +60,7 @@ tool/data_pipeline/
 5. **커뮤니티 스프레드시트 (`cache/web/Legal_Matching_Pokeballs.xlsx`)**:
    - 각 버전별 잡을 수 있는 포켓몬 매트릭스 및 매칭 볼 미학.
 
-> 다운로드된 HTML 덤프와 `Legal_Matching_Pokeballs.xlsx`는 Git에 **커밋되지 않습니다**; `update_data.py`는 필요할 때 git에서 무시된 `tool/data_pipeline/cache/web/` 디렉토리로 가져옵니다(CI 내에서 `actions/cache`을 통해 내부적으로 캐시됨). 라이선스 범위는 [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md)를 참조하세요.
+> 다운로드된 HTML 덤프와 `Legal_Matching_Pokeballs.xlsx`는 Git에 **커밋되지 않습니다**; `update_data.py`는 필요할 때 git에서 무시된 `tool/data_pipeline/cache/web/` 디렉토리로 가져옵니다(CI 내에서 `actions/cache`을 통해 내부적으로 캐시됨). 라이선스 범위는 [`THIRD_PARTY_LICENSES.md`](../../../THIRD_PARTY_LICENSES.md)를 참조하세요.
 
 ---
 

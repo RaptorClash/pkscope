@@ -60,7 +60,7 @@ tool/data_pipeline/
 5. **Community Spreadsheet (`cache/web/Legal_Matching_Pokeballs.xlsx`)**:
    - 每个版本可捕捉宝可梦的矩阵及对应的精灵球美观匹配信息。
 
-> 下载的 HTML 转储和 `Legal_Matching_Pokeballs.xlsx` **不会** 提交到 Git；`update_data.py` 会按需将它们获取到被 git 忽略的 `tool/data_pipeline/cache/web/` 目录中（通过 `actions/cache` 在 CI 中内部缓存）。有关许可边界，请参见 [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md)。
+> 下载的 HTML 转储和 `Legal_Matching_Pokeballs.xlsx` **不会** 提交到 Git；`update_data.py` 会按需将它们获取到被 git 忽略的 `tool/data_pipeline/cache/web/` 目录中（通过 `actions/cache` 在 CI 中内部缓存）。有关许可边界，请参见 [`THIRD_PARTY_LICENSES.md`](../../../THIRD_PARTY_LICENSES.md)。
 
 ---
 

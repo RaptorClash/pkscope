@@ -60,7 +60,7 @@ tool/data_pipeline/
 5. **Hoja de cálculo de la comunidad (`cache/web/Legal_Matching_Pokeballs.xlsx`)**:
    - Matriz de Pokémon capturables por edición y estética de las Poké Balls correspondientes.
 
-> Los volúmenes de HTML descargados y `Legal_Matching_Pokeballs.xlsx` **no** se comprometen en Git; `update_data.py` los obtiene bajo demanda en el directorio `tool/data_pipeline/cache/web/` ignorado por Git (almacenado en caché internamente en CI a través de `actions/cache`). Consulta [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md) para los límites de la licencia.
+> Los volúmenes de HTML descargados y `Legal_Matching_Pokeballs.xlsx` **no** se comprometen en Git; `update_data.py` los obtiene bajo demanda en el directorio `tool/data_pipeline/cache/web/` ignorado por Git (almacenado en caché internamente en CI a través de `actions/cache`). Consulta [`THIRD_PARTY_LICENSES.md`](../../../THIRD_PARTY_LICENSES.md) para los límites de la licencia.
 
 ---
 
