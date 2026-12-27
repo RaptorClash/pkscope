@@ -1327,8 +1327,8 @@ void main() {
       provider.registerInteraction();
 
       await Future<void>.delayed(const Duration(milliseconds: 1150));
-      expect(provider.getHuntById('hunt-1')!.totalTimeSeconds, greaterThanOrEqualTo(1));
-      expect(provider.getHuntById('hunt-2')!.totalTimeSeconds, greaterThanOrEqualTo(1));
+      expect(provider.getHuntById('hunt-1')!.effectiveTotalTimeSeconds(), greaterThanOrEqualTo(1));
+      expect(provider.getHuntById('hunt-2')!.effectiveTotalTimeSeconds(), greaterThanOrEqualTo(1));
       provider.dispose();
     });
 

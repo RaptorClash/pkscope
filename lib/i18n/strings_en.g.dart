@@ -1681,6 +1681,10 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_settings_title => 'Counter Settings';
 	@override String get shiny_hunt_setting_haptics => 'Haptic Feedback';
 	@override String get shiny_hunt_setting_wakelock => 'Keep screen awake';
+	@override String get shiny_hunt_setting_afk_pause => 'AFK Auto-Pause';
+	@override String get shiny_hunt_setting_afk_pause_subtitle => 'Automatically pause active hunts after inactivity';
+	@override String get shiny_hunt_setting_afk_minutes_label => 'Inactivity timeout (minutes)';
+	@override String get shiny_hunt_setting_afk_custom_hint => 'Custom (1–1440)';
 	@override String get shiny_hunt_shortcuts_title => 'Keyboard Shortcuts';
 	@override String get shiny_hunt_shortcut_space => 'Space / Arrow Up: + Step';
 	@override String get shiny_hunt_shortcut_down => 'Arrow Down / Minus: - Step';
@@ -4718,6 +4722,10 @@ extension on TranslationsEn {
 			'shiny_hunt_settings_title' => 'Counter Settings',
 			'shiny_hunt_setting_haptics' => 'Haptic Feedback',
 			'shiny_hunt_setting_wakelock' => 'Keep screen awake',
+			'shiny_hunt_setting_afk_pause' => 'AFK Auto-Pause',
+			'shiny_hunt_setting_afk_pause_subtitle' => 'Automatically pause active hunts after inactivity',
+			'shiny_hunt_setting_afk_minutes_label' => 'Inactivity timeout (minutes)',
+			'shiny_hunt_setting_afk_custom_hint' => 'Custom (1–1440)',
 			'shiny_hunt_shortcuts_title' => 'Keyboard Shortcuts',
 			'shiny_hunt_shortcut_space' => 'Space / Arrow Up: + Step',
 			'shiny_hunt_shortcut_down' => 'Arrow Down / Minus: - Step',
@@ -5120,12 +5128,12 @@ extension on TranslationsEn {
 			'scanner_hud_close_tooltip' => 'Close',
 			'scanner_pause_suffix' => 'Break',
 			'scanner_native_snipping_hint' => 'Drag an area over the game · Enter/Click confirms · Esc cancels',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => 'Scan',
 			'scanner_native_snipping_cancel' => 'Cancel',
 			'scanner_desk_title' => 'Desktop Tracker & Overlay',
 			'scanner_webcam_title' => 'Webcam Tracker',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_ocr_active' => 'OCR Active',
 			'scanner_ocr_paused' => 'Paused',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Fallback: {fallback})',
@@ -5634,12 +5642,12 @@ extension on TranslationsEn {
 			'cli_api.toggle_token_visibility_tooltip' => 'Show / hide token',
 			'cli_api.generate_token_tooltip' => 'Generate secure random token',
 			'cli_api.copy_tui_command' => 'Copy TUI Command',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.tui_command_copied' => 'TUI command copied to clipboard.',
 			'cli_api.save_and_restart' => 'Save & Restart',
 			'cli_api.invalid_port_warning' => 'Please enter a valid port (1024–65535).',
 			'cli_api.token_required_warning' => 'A custom token is required for LAN or non-loopback IP access.',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.token_min_length_warning' => 'For LAN or non-loopback IP access, the custom token must be at least {min} characters long.',
 			'cli_api.config_saved_success' => 'Server configuration ({host}:{port}) saved.',
 			'recovery_title' => 'Critical Startup Error',

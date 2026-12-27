@@ -1681,6 +1681,10 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_settings_title => 'Impostazioni del contatore';
 	@override String get shiny_hunt_setting_haptics => 'Feedback tattile';
 	@override String get shiny_hunt_setting_wakelock => 'Tieni lo schermo acceso';
+	@override String get shiny_hunt_setting_afk_pause => 'Pausa automatica AFK';
+	@override String get shiny_hunt_setting_afk_pause_subtitle => 'Metti in pausa automaticamente le cacce attive dopo inattività';
+	@override String get shiny_hunt_setting_afk_minutes_label => 'Timeout di inattività (minuti)';
+	@override String get shiny_hunt_setting_afk_custom_hint => 'Personalizzato (1–1440)';
 	@override String get shiny_hunt_shortcuts_title => 'Scorciatoie da tastiera';
 	@override String get shiny_hunt_shortcut_space => 'Barra spaziatrice/Freccia su: + dimensione del passo';
 	@override String get shiny_hunt_shortcut_down => 'Freccia giù / Meno: - Passo';
@@ -4718,6 +4722,10 @@ extension on TranslationsIt {
 			'shiny_hunt_settings_title' => 'Impostazioni del contatore',
 			'shiny_hunt_setting_haptics' => 'Feedback tattile',
 			'shiny_hunt_setting_wakelock' => 'Tieni lo schermo acceso',
+			'shiny_hunt_setting_afk_pause' => 'Pausa automatica AFK',
+			'shiny_hunt_setting_afk_pause_subtitle' => 'Metti in pausa automaticamente le cacce attive dopo inattività',
+			'shiny_hunt_setting_afk_minutes_label' => 'Timeout di inattività (minuti)',
+			'shiny_hunt_setting_afk_custom_hint' => 'Personalizzato (1–1440)',
 			'shiny_hunt_shortcuts_title' => 'Scorciatoie da tastiera',
 			'shiny_hunt_shortcut_space' => 'Barra spaziatrice/Freccia su: + dimensione del passo',
 			'shiny_hunt_shortcut_down' => 'Freccia giù / Meno: - Passo',
@@ -5120,12 +5128,12 @@ extension on TranslationsIt {
 			'scanner_hud_close_tooltip' => 'Chiudi',
 			'scanner_pause_suffix' => 'Pausa',
 			'scanner_native_snipping_hint' => 'Trascina un\'area sul gioco · Invio/Clic conferma · Esc annulla',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => 'Scansionare',
 			'scanner_native_snipping_cancel' => 'Annulla',
 			'scanner_desk_title' => 'Tracker e Overlay per Desktop',
 			'scanner_webcam_title' => 'Tracker per webcam',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_ocr_active' => 'OCR Attivo',
 			'scanner_ocr_paused' => 'In pausa',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Alternativa: {fallback})',
@@ -5634,12 +5642,12 @@ extension on TranslationsIt {
 			'cli_api.toggle_token_visibility_tooltip' => 'Mostra / nascondi token',
 			'cli_api.generate_token_tooltip' => 'Genera token casuale sicuro',
 			'cli_api.copy_tui_command' => 'Copia comando TUI',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.tui_command_copied' => 'Comando TUI copiato negli appunti.',
 			'cli_api.save_and_restart' => 'Salva e Riavvia',
 			'cli_api.invalid_port_warning' => 'Inserisci una porta valida (1024–65535).',
 			'cli_api.token_required_warning' => 'È richiesto un token personalizzato per LAN o IP esterno.',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.token_min_length_warning' => 'Per l\'accesso LAN o IP esterno, il token personalizzato deve essere lungo almeno {min} caratteri.',
 			'cli_api.config_saved_success' => 'Configurazione server ({host}:{port}) salvata.',
 			'recovery_title' => 'Errore critico all\'avvio',

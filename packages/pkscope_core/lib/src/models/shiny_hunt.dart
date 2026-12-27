@@ -126,6 +126,8 @@ class ShinyHunt {
   final DateTime createdAt;
   DateTime updatedAt;
   DateTime? completedAt;
+  DateTime? timerStartedAt;
+  DateTime? lastInteractionAt;
   int deletedAt; // 0 = active, >0 = deleted
 
   ShinyHunt({
@@ -156,6 +158,8 @@ class ShinyHunt {
     required this.createdAt,
     required this.updatedAt,
     this.completedAt,
+    this.timerStartedAt,
+    this.lastInteractionAt,
     this.deletedAt = 0,
   })  : phaseHistory = phaseHistory != null ? List<ShinyPhaseEntry>.from(phaseHistory) : [],
         pauseHistory = pauseHistory != null ? List<ShinyPauseInterval>.from(pauseHistory) : [];
@@ -171,6 +175,121 @@ class ShinyHunt {
   bool get isActive => status == 'active';
   bool get isPaused => status == 'paused';
   bool get isCompleted => status == 'completed';
+
+  /// Returns total active hunt duration in seconds, including live elapsed time
+  /// since [timerStartedAt] while the hunt is active.
+  int effectiveTotalTimeSeconds({DateTime? now}) {
+    final base = totalTimeSeconds < 0 ? 0 : totalTimeSeconds;
+    if (!isActive || timerStartedAt == null) return base;
+    final current = now ?? DateTime.now();
+    final delta = current.difference(timerStartedAt!).inSeconds;
+    return delta > 0 ? base + delta : base;
+  }
+
+  /// Anchors [timerStartedAt] if the hunt is active and not yet anchored.
+  void startTimer({DateTime? now}) {
+    if (!isActive) return;
+    timerStartedAt ??= now ?? DateTime.now();
+  }
+
+  /// Folds elapsed active time into [totalTimeSeconds] and clears [timerStartedAt].
+  void pauseTimer({DateTime? now}) {
+    if (isActive && timerStartedAt != null) {
+      totalTimeSeconds = effectiveTotalTimeSeconds(now: now);
+    }
+    timerStartedAt = null;
+  }
+
+  /// Transitions the hunt to `'paused'`, folds elapsed time, and appends a pause interval.
+  /// Idempotent if already paused.
+  void applyPause({DateTime? now}) {
+    final t = now ?? DateTime.now();
+    if (status == 'paused') {
+      timerStartedAt = null;
+      return;
+    }
+    pauseTimer(now: t);
+    status = 'paused';
+    final intervals = List<ShinyPauseInterval>.from(pauseHistory);
+    intervals.add(ShinyPauseInterval(pausedAt: t));
+    pauseHistory = intervals;
+    updatedAt = t;
+  }
+
+  /// Transitions a paused hunt back to `'active'`, closes any open pause interval,
+  /// and anchors [timerStartedAt] and [lastInteractionAt] to [now].
+  void applyResume({DateTime? now}) {
+    final t = now ?? DateTime.now();
+    if (pauseHistory.isNotEmpty && pauseHistory.last.resumedAt == null) {
+      pauseHistory.last.resumedAt = t;
+    }
+    status = 'active';
+    timerStartedAt = t;
+    lastInteractionAt = t;
+    updatedAt = t;
+  }
+
+  /// Marks the hunt `'completed'`, folds elapsed active time, closes any open
+  /// pause interval without adding pause duration, and records [completedAt].
+  void applyComplete({DateTime? now, String? ballUsed}) {
+    final t = now ?? DateTime.now();
+    if (isActive) {
+      pauseTimer(now: t);
+    } else {
+      timerStartedAt = null;
+    }
+    if (pauseHistory.isNotEmpty && pauseHistory.last.resumedAt == null) {
+      pauseHistory.last.resumedAt = t;
+    }
+    status = 'completed';
+    if (ballUsed != null) {
+      this.ballUsed = ballUsed;
+    }
+    completedAt = t;
+    updatedAt = t;
+  }
+
+  /// Reopens a completed hunt, clearing [completedAt] and [ballUsed] and
+  /// starting the timer fresh from [now].
+  void applyReopen({DateTime? now}) {
+    final t = now ?? DateTime.now();
+    status = 'active';
+    completedAt = null;
+    ballUsed = null;
+    timerStartedAt = t;
+    lastInteractionAt = t;
+    updatedAt = t;
+  }
+
+  /// Automatically pauses an active hunt if [now] has reached or passed
+  /// `(lastInteractionAt ?? timerStartedAt ?? updatedAt) + timeout`.
+  ///
+  /// Time is folded strictly up to the computed deadline and the recorded
+  /// pause interval begins at that deadline (even retroactively after restart).
+  bool applyAfkAutoPauseIfExceeded({
+    required Duration timeout,
+    DateTime? now,
+  }) {
+    if (!isActive || timeout <= Duration.zero) return false;
+    final current = now ?? DateTime.now();
+    final anchor = lastInteractionAt ?? timerStartedAt ?? updatedAt;
+    final deadline = anchor.add(timeout);
+    if (current.isBefore(deadline)) return false;
+    applyPause(now: deadline);
+    updatedAt = current;
+    return true;
+  }
+
+  /// Formats seconds as `HH:MM:SS` (clamping negatives to `00:00:00`).
+  static String formatElapsedDuration(int totalSeconds) {
+    final safe = totalSeconds < 0 ? 0 : totalSeconds;
+    final hours = safe ~/ 3600;
+    final minutes = (safe % 3600) ~/ 60;
+    final seconds = safe % 60;
+    return '${hours.toString().padLeft(2, '0')}:'
+        '${minutes.toString().padLeft(2, '0')}:'
+        '${seconds.toString().padLeft(2, '0')}';
+  }
 
   Map<String, dynamic> toMap() {
     return {
@@ -201,6 +320,8 @@ class ShinyHunt {
       'created_at': createdAt.millisecondsSinceEpoch,
       'updated_at': updatedAt.millisecondsSinceEpoch,
       'completed_at': completedAt?.millisecondsSinceEpoch,
+      'timer_started_at': timerStartedAt?.millisecondsSinceEpoch,
+      'last_interaction_at': lastInteractionAt?.millisecondsSinceEpoch,
       'deleted_at': deletedAt,
     };
   }
@@ -278,6 +399,12 @@ class ShinyHunt {
       completedAt: map['completed_at'] != null
           ? DateTime.fromMillisecondsSinceEpoch((map['completed_at'] as num).toInt())
           : null,
+      timerStartedAt: map['timer_started_at'] is num
+          ? DateTime.fromMillisecondsSinceEpoch((map['timer_started_at'] as num).toInt())
+          : null,
+      lastInteractionAt: map['last_interaction_at'] is num
+          ? DateTime.fromMillisecondsSinceEpoch((map['last_interaction_at'] as num).toInt())
+          : null,
       deletedAt: (map['deleted_at'] as num?)?.toInt() ?? 0,
     );
   }
@@ -313,6 +440,8 @@ class ShinyHunt {
     DateTime? createdAt,
     DateTime? updatedAt,
     DateTime? completedAt,
+    DateTime? timerStartedAt,
+    DateTime? lastInteractionAt,
     int? deletedAt,
   }) {
     return ShinyHunt(
@@ -343,6 +472,8 @@ class ShinyHunt {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       completedAt: completedAt ?? this.completedAt,
+      timerStartedAt: timerStartedAt ?? this.timerStartedAt,
+      lastInteractionAt: lastInteractionAt ?? this.lastInteractionAt,
       deletedAt: deletedAt ?? this.deletedAt,
     );
   }

@@ -1681,6 +1681,10 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_settings_title => 'Paramètres du compteur';
 	@override String get shiny_hunt_setting_haptics => 'Retour haptique';
 	@override String get shiny_hunt_setting_wakelock => 'Laisser l\'écran allumé';
+	@override String get shiny_hunt_setting_afk_pause => 'Pause automatique AFK';
+	@override String get shiny_hunt_setting_afk_pause_subtitle => 'Mettre en pause automatiquement les chasses actives après inactivité';
+	@override String get shiny_hunt_setting_afk_minutes_label => 'Délai d\'inactivité (minutes)';
+	@override String get shiny_hunt_setting_afk_custom_hint => 'Personnalisé (1–1440)';
 	@override String get shiny_hunt_shortcuts_title => 'Raccourcis clavier';
 	@override String get shiny_hunt_shortcut_space => 'Espace / Flèche haut : + pas';
 	@override String get shiny_hunt_shortcut_down => 'Flèche vers le bas / moins : - taille du pas';
@@ -4718,6 +4722,10 @@ extension on TranslationsFr {
 			'shiny_hunt_settings_title' => 'Paramètres du compteur',
 			'shiny_hunt_setting_haptics' => 'Retour haptique',
 			'shiny_hunt_setting_wakelock' => 'Laisser l\'écran allumé',
+			'shiny_hunt_setting_afk_pause' => 'Pause automatique AFK',
+			'shiny_hunt_setting_afk_pause_subtitle' => 'Mettre en pause automatiquement les chasses actives après inactivité',
+			'shiny_hunt_setting_afk_minutes_label' => 'Délai d\'inactivité (minutes)',
+			'shiny_hunt_setting_afk_custom_hint' => 'Personnalisé (1–1440)',
 			'shiny_hunt_shortcuts_title' => 'Raccourcis clavier',
 			'shiny_hunt_shortcut_space' => 'Espace / Flèche haut : + pas',
 			'shiny_hunt_shortcut_down' => 'Flèche vers le bas / moins : - taille du pas',
@@ -5120,12 +5128,12 @@ extension on TranslationsFr {
 			'scanner_hud_close_tooltip' => 'Fermer',
 			'scanner_pause_suffix' => 'Pause',
 			'scanner_native_snipping_hint' => 'Tirez une zone sur le jeu · Entrée/Clic confirme · Échap annule',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => 'Scanner',
 			'scanner_native_snipping_cancel' => 'Annuler',
 			'scanner_desk_title' => 'Suivi et superposition de bureau',
 			'scanner_webcam_title' => 'Suivi de Webcam',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_ocr_active' => 'OCR activé',
 			'scanner_ocr_paused' => 'En pause',
 			'scanner_ocr_fallback_badge' => 'OCR : {tag} (Solution de repli : {fallback})',
@@ -5634,12 +5642,12 @@ extension on TranslationsFr {
 			'cli_api.toggle_token_visibility_tooltip' => 'Afficher / masquer le jeton',
 			'cli_api.generate_token_tooltip' => 'Générer un jeton aléatoire sécurisé',
 			'cli_api.copy_tui_command' => 'Copier la commande TUI',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.tui_command_copied' => 'Commande TUI copiée dans le presse-papiers.',
 			'cli_api.save_and_restart' => 'Enregistrer & Redémarrer',
 			'cli_api.invalid_port_warning' => 'Veuillez saisir un port valide (1024–65535).',
 			'cli_api.token_required_warning' => 'Un jeton personnalisé est requis pour le LAN ou une IP externe.',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.token_min_length_warning' => 'Pour le LAN ou une IP externe, le jeton personnalisé doit comporter au moins {min} caractères.',
 			'cli_api.config_saved_success' => 'Configuration serveur ({host}:{port}) enregistrée.',
 			'recovery_title' => 'Erreur critique au démarrage',

@@ -227,15 +227,17 @@ void main() {
   }
 
   Widget buildTestWidget(String huntId, {TutorialProvider? tutorialProvider}) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
-        ChangeNotifierProvider<DexProvider>.value(value: dexProvider),
-        if (tutorialProvider != null)
-          ChangeNotifierProvider<TutorialProvider>.value(value: tutorialProvider),
-      ],
-      child: MaterialApp(
-        home: ShinyHuntCounterScreen(huntId: huntId),
+    return TranslationProvider(
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
+          ChangeNotifierProvider<DexProvider>.value(value: dexProvider),
+          if (tutorialProvider != null)
+            ChangeNotifierProvider<TutorialProvider>.value(value: tutorialProvider),
+        ],
+        child: MaterialApp(
+          home: ShinyHuntCounterScreen(huntId: huntId),
+        ),
       ),
     );
   }
@@ -795,5 +797,66 @@ void main() {
     await pumpView(tester);
 
     expect(find.byType(TutorialOverlay), findsNothing);
+  });
+
+  testWidgets('Counter settings sheet toggles optional AFK auto-pause and custom minutes without overflow at 320x480', (tester) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final hunt = await createTestHunt();
+    await tester.pumpWidget(buildTestWidget(hunt.id));
+    await pumpView(tester);
+
+    expect(huntProvider.afkAutoPauseEnabled, isFalse);
+
+    // Open overflow menu on narrow screen -> Settings
+    await tester.tap(find.byKey(const Key('counter_appbar_more_menu')));
+    await pumpView(tester);
+    await tester.tap(find.text(t.shiny_hunt_settings_title));
+    await pumpView(tester);
+
+    expect(find.byKey(const Key('shiny_afk_pause_switch')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('shiny_afk_pause_switch')));
+    await pumpView(tester);
+    expect(huntProvider.afkAutoPauseEnabled, isTrue);
+
+    await tester.enterText(find.byKey(const Key('shiny_afk_minutes_input')), '25');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await pumpView(tester);
+    expect(huntProvider.afkAutoPauseMinutes, 25);
+
+    // Runtime locale switch DE -> EN while sheet is open
+    LocaleSettings.setLocaleSync(AppLocale.en);
+    await pumpView(tester);
+    expect(find.text(t.shiny_hunt_setting_afk_pause), findsOneWidget);
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Closing settings sheet with AFK auto-pause enabled does not dispose controller while animating out', (tester) async {
+    await huntProvider.setAfkAutoPause(enabled: false);
+    final hunt = await createTestHunt();
+    await tester.pumpWidget(buildTestWidget(hunt.id));
+    await pumpView(tester);
+
+    // Open settings sheet
+    await tester.tap(find.byIcon(Icons.settings));
+    await pumpView(tester);
+
+    // Enable AFK auto-pause so the custom minutes TextField/controller is mounted
+    await tester.tap(find.byKey(const Key('shiny_afk_pause_switch')));
+    await pumpView(tester);
+    expect(huntProvider.afkAutoPauseEnabled, isTrue);
+
+    // Dismiss the bottom sheet and rebuild mid-exit-animation via provider notify
+    Navigator.of(tester.element(find.byKey(const Key('shiny_afk_pause_switch')))).pop();
+    await tester.pump(const Duration(milliseconds: 50));
+    huntProvider.increment(hunt.id);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
   });
 }

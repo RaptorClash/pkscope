@@ -382,6 +382,8 @@ class ProviderLocalApiBackend implements LocalApiBackend {
       incrementStep: (body['incrementStep'] as num?)?.toInt() ?? 1,
       createdAt: now,
       updatedAt: now,
+      timerStartedAt: now,
+      lastInteractionAt: now,
     );
     await _runSuppressedHunt(() async {
       await shinyHuntProvider.createHunt(hunt);
@@ -397,18 +399,57 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     await shinyHuntProvider.initialized;
     final existing = shinyHuntProvider.getHuntById(id);
     if (existing == null) return null;
-    final updated = existing.copyWith(
-      title: body['title']?.toString(),
-      status: body['status']?.toString(),
-      notes: body['notes']?.toString(),
-      ballUsed: body['ballUsed']?.toString(),
-      incrementStep: (body['incrementStep'] as num?)?.toInt(),
-      updatedAt: DateTime.now().toUtc(),
-    );
+    final requestedStatus = body['status']?.toString();
+    final requestedBall = body['ballUsed']?.toString();
+    ShinyHunt? result;
     await _runSuppressedHunt(() async {
-      await shinyHuntProvider.updateHunt(updated);
+      if (requestedStatus != null && requestedStatus != existing.status) {
+        switch (requestedStatus) {
+          case 'paused':
+            await shinyHuntProvider.pauseHunt(id);
+          case 'active':
+            if (existing.isCompleted) {
+              await shinyHuntProvider.reopenHunt(id);
+            } else {
+              await shinyHuntProvider.resumeHunt(id);
+            }
+          case 'completed':
+            await shinyHuntProvider.completeHunt(id, ballUsed: requestedBall);
+        }
+      }
+      final current = shinyHuntProvider.getHuntById(id);
+      if (current == null) return;
+      final hasMetaChanges =
+          body.containsKey('title') ||
+          body.containsKey('notes') ||
+          (requestedStatus != 'completed' && body.containsKey('ballUsed')) ||
+          body.containsKey('incrementStep') ||
+          (requestedStatus != null &&
+              requestedStatus != 'paused' &&
+              requestedStatus != 'active' &&
+              requestedStatus != 'completed');
+      if (hasMetaChanges) {
+        final updated = current.copyWith(
+          title: body['title']?.toString(),
+          status:
+              (requestedStatus != null &&
+                  requestedStatus != 'paused' &&
+                  requestedStatus != 'active' &&
+                  requestedStatus != 'completed')
+              ? requestedStatus
+              : current.status,
+          notes: body['notes']?.toString(),
+          ballUsed: body['ballUsed']?.toString(),
+          incrementStep: (body['incrementStep'] as num?)?.toInt(),
+          updatedAt: DateTime.now().toUtc(),
+        );
+        await shinyHuntProvider.updateHunt(updated);
+        result = updated;
+      } else {
+        result = current;
+      }
     });
-    return updated.toJson();
+    return result?.toJson();
   }
 
   @override

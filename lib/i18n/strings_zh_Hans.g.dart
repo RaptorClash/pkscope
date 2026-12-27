@@ -1681,6 +1681,10 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get shiny_hunt_settings_title => '计数器设置';
 	@override String get shiny_hunt_setting_haptics => '触觉反馈';
 	@override String get shiny_hunt_setting_wakelock => '保持屏幕开启';
+	@override String get shiny_hunt_setting_afk_pause => '挂机自动暂停';
+	@override String get shiny_hunt_setting_afk_pause_subtitle => '无操作一段时间后自动暂停进行中的狩猎';
+	@override String get shiny_hunt_setting_afk_minutes_label => '无操作超时（分钟）';
+	@override String get shiny_hunt_setting_afk_custom_hint => '自定义 (1–1440)';
 	@override String get shiny_hunt_shortcuts_title => '键盘快捷键';
 	@override String get shiny_hunt_shortcut_space => '空格键/向上箭头：+ 步长';
 	@override String get shiny_hunt_shortcut_down => '向下箭头 / 减号：- 步长';
@@ -4718,6 +4722,10 @@ extension on TranslationsZhHans {
 			'shiny_hunt_settings_title' => '计数器设置',
 			'shiny_hunt_setting_haptics' => '触觉反馈',
 			'shiny_hunt_setting_wakelock' => '保持屏幕开启',
+			'shiny_hunt_setting_afk_pause' => '挂机自动暂停',
+			'shiny_hunt_setting_afk_pause_subtitle' => '无操作一段时间后自动暂停进行中的狩猎',
+			'shiny_hunt_setting_afk_minutes_label' => '无操作超时（分钟）',
+			'shiny_hunt_setting_afk_custom_hint' => '自定义 (1–1440)',
 			'shiny_hunt_shortcuts_title' => '键盘快捷键',
 			'shiny_hunt_shortcut_space' => '空格键/向上箭头：+ 步长',
 			'shiny_hunt_shortcut_down' => '向下箭头 / 减号：- 步长',
@@ -5120,12 +5128,12 @@ extension on TranslationsZhHans {
 			'scanner_hud_close_tooltip' => '关闭',
 			'scanner_pause_suffix' => '暂停',
 			'scanner_native_snipping_hint' => '在游戏中拖动一个区域 · 回车/点击确认 · Esc 取消',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => '扫描',
 			'scanner_native_snipping_cancel' => '取消',
 			'scanner_desk_title' => '桌面追踪器与覆盖层',
 			'scanner_webcam_title' => '网络摄像头跟踪器',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_ocr_active' => 'OCR 激活',
 			'scanner_ocr_paused' => '已暂停',
 			'scanner_ocr_fallback_badge' => 'OCR：{tag}（备用：{fallback}）',
@@ -5634,12 +5642,12 @@ extension on TranslationsZhHans {
 			'cli_api.toggle_token_visibility_tooltip' => '显示 / 隐藏令牌',
 			'cli_api.generate_token_tooltip' => '生成安全随机令牌',
 			'cli_api.copy_tui_command' => '复制 TUI 命令',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.tui_command_copied' => 'TUI 命令已复制到剪贴板。',
 			'cli_api.save_and_restart' => '保存并重启',
 			'cli_api.invalid_port_warning' => '请输入有效端口 (1024–65535)。',
 			'cli_api.token_required_warning' => '局域网或非回环 IP 访问必须设置自定义令牌。',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.token_min_length_warning' => '局域网或非回环 IP 访问时，自定义令牌长度必须至少为 {min} 个字符。',
 			'cli_api.config_saved_success' => '服务器配置 ({host}:{port}) 已保存。',
 			'recovery_title' => '启动时发生严重错误',

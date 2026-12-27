@@ -1681,6 +1681,10 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_settings_title => 'Настройки счетчика';
 	@override String get shiny_hunt_setting_haptics => 'Тактильная обратная связь';
 	@override String get shiny_hunt_setting_wakelock => 'Держать экран включённым';
+	@override String get shiny_hunt_setting_afk_pause => 'Автопауза AFK';
+	@override String get shiny_hunt_setting_afk_pause_subtitle => 'Автоматически ставить активные охоты на паузу при бездействии';
+	@override String get shiny_hunt_setting_afk_minutes_label => 'Тайм-аут бездействия (минуты)';
+	@override String get shiny_hunt_setting_afk_custom_hint => 'Своё значение (1–1440)';
 	@override String get shiny_hunt_shortcuts_title => 'Сочетания клавиш';
 	@override String get shiny_hunt_shortcut_space => 'Пробел/Стрелка вверх: + размер шага.';
 	@override String get shiny_hunt_shortcut_down => 'Стрелка вниз / минус: - размер шага';
@@ -4718,6 +4722,10 @@ extension on TranslationsRu {
 			'shiny_hunt_settings_title' => 'Настройки счетчика',
 			'shiny_hunt_setting_haptics' => 'Тактильная обратная связь',
 			'shiny_hunt_setting_wakelock' => 'Держать экран включённым',
+			'shiny_hunt_setting_afk_pause' => 'Автопауза AFK',
+			'shiny_hunt_setting_afk_pause_subtitle' => 'Автоматически ставить активные охоты на паузу при бездействии',
+			'shiny_hunt_setting_afk_minutes_label' => 'Тайм-аут бездействия (минуты)',
+			'shiny_hunt_setting_afk_custom_hint' => 'Своё значение (1–1440)',
 			'shiny_hunt_shortcuts_title' => 'Сочетания клавиш',
 			'shiny_hunt_shortcut_space' => 'Пробел/Стрелка вверх: + размер шага.',
 			'shiny_hunt_shortcut_down' => 'Стрелка вниз / минус: - размер шага',
@@ -5120,12 +5128,12 @@ extension on TranslationsRu {
 			'scanner_hud_close_tooltip' => 'Закрыть',
 			'scanner_pause_suffix' => 'Пауза',
 			'scanner_native_snipping_hint' => 'Выделите область над игрой · Enter/Клик подтверждает · Esc отменяет',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => 'Сканировать',
 			'scanner_native_snipping_cancel' => 'Отменить',
 			'scanner_desk_title' => 'Десктоп-трекер и оверлей',
 			'scanner_webcam_title' => 'Вебкамера трекер',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_ocr_active' => 'OCR Активен',
 			'scanner_ocr_paused' => 'На паузе',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Резерв: {fallback})',
@@ -5634,12 +5642,12 @@ extension on TranslationsRu {
 			'cli_api.toggle_token_visibility_tooltip' => 'Показать / скрыть токен',
 			'cli_api.generate_token_tooltip' => 'Сгенерировать надёжный случайный токен',
 			'cli_api.copy_tui_command' => 'Копировать команду TUI',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.tui_command_copied' => 'Команда TUI скопирована в буфер обмена.',
 			'cli_api.save_and_restart' => 'Сохранить и перезапустить',
 			'cli_api.invalid_port_warning' => 'Введите корректный порт (1024–65535).',
 			'cli_api.token_required_warning' => 'Для LAN или внешнего IP необходимо указать свой токен.',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.token_min_length_warning' => 'Для доступа по LAN или внешнему IP собственный токен должен содержать не менее {min} символов.',
 			'cli_api.config_saved_success' => 'Конфигурация сервера ({host}:{port}) сохранена.',
 			'recovery_title' => 'Критическая ошибка запуска',

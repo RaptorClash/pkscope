@@ -495,9 +495,21 @@ extension _TuiAppInput on TuiApp {
     } else if (ev.key == TuiKey.up || ev.char == 'k') {
       _selectedHuntIndex = (_selectedHuntIndex - 1).clamp(0, _hunts.length - 1);
     } else if (ev.char == '+' || ev.char == ' ') {
+      final now = DateTime.now().toUtc();
+      if (hunt.isPaused) {
+        hunt.applyResume(now: now);
+      } else if (hunt.isActive) {
+        hunt.startTimer(now: now);
+        hunt.lastInteractionAt = now;
+      }
       hunt.currentEncounters += hunt.incrementStep;
       _trackWrite(_persistHuntInc(hunt, hunt.incrementStep));
     } else if (ev.char == '-') {
+      final now = DateTime.now().toUtc();
+      if (hunt.isActive) {
+        hunt.startTimer(now: now);
+        hunt.lastInteractionAt = now;
+      }
       hunt.currentEncounters = (hunt.currentEncounters - hunt.incrementStep).clamp(0, 9999999);
       _trackWrite(_persistHuntInc(hunt, -hunt.incrementStep));
     } else if (ev.char == 'p') {
@@ -512,12 +524,18 @@ extension _TuiAppInput on TuiApp {
       _trackWrite(_persistHuntUpdate(hunt));
       _setStatus('Step: +${hunt.incrementStep}');
     } else if (ev.char == 'P') {
-      hunt.status = hunt.isPaused ? 'active' : 'paused';
+      final now = DateTime.now().toUtc();
+      if (hunt.isPaused) {
+        hunt.applyResume(now: now);
+      } else if (hunt.isCompleted) {
+        hunt.applyReopen(now: now);
+      } else {
+        hunt.applyPause(now: now);
+      }
       _trackWrite(_persistHuntUpdate(hunt));
       _setStatus('Hunt: ${hunt.status}');
     } else if (ev.char == 'c') {
-      hunt.status = 'completed';
-      hunt.completedAt = DateTime.now().toUtc();
+      hunt.applyComplete(now: DateTime.now().toUtc());
       _trackWrite(_persistHuntUpdate(hunt));
       _setStatus('✓ Completed hunt');
     } else if (ev.char == 'd' || ev.key == TuiKey.delete) {

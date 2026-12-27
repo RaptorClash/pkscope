@@ -586,6 +586,8 @@ class DataGateway {
       incrementStep: step,
       createdAt: now,
       updatedAt: now,
+      timerStartedAt: now,
+      lastInteractionAt: now,
     );
     await _db.shinyHuntDao.saveShinyHunt(hunt);
     return hunt.toJson();
@@ -642,11 +644,20 @@ class DataGateway {
     final hasInstance = trimmedInstance != null && trimmedInstance.isNotEmpty;
     final target = await _resolveHunt(huntId, instanceId: trimmedInstance);
 
+    final now = DateTime.now().toUtc();
+    if (step > 0 && target.isPaused) {
+      target.applyResume(now: now);
+    } else if (target.isActive) {
+      target.startTimer(now: now);
+      target.lastInteractionAt = now;
+      target.updatedAt = now;
+    } else {
+      target.updatedAt = now;
+    }
     target.currentEncounters = (target.currentEncounters + step).clamp(
       0,
       9999999,
     );
-    target.updatedAt = DateTime.now().toUtc();
     await _db.shinyHuntDao.saveShinyHunt(target);
     final json = target.toJson();
     if (hasInstance) {
@@ -684,6 +695,7 @@ class DataGateway {
       emptyActiveMessage: 'Shiny Hunt "$huntId" not found.',
     );
 
+    final now = DateTime.now().toUtc();
     final phaseEnc = (encounters ?? hunt.currentEncounters).clamp(0, 9999999);
     hunt.phaseHistory.add(
       ShinyPhaseEntry(
@@ -691,13 +703,17 @@ class DataGateway {
         encounters: phaseEnc,
         caughtPokemonId: pokeId,
         caughtPokemonName: pokeName,
-        completedAt: DateTime.now().toUtc(),
+        completedAt: now,
       ),
     );
     hunt.priorPhaseEncounters += phaseEnc;
     hunt.currentEncounters = 0;
     hunt.phase += 1;
-    hunt.updatedAt = DateTime.now().toUtc();
+    if (hunt.isActive) {
+      hunt.startTimer(now: now);
+      hunt.lastInteractionAt = now;
+    }
+    hunt.updatedAt = now;
     await _db.shinyHuntDao.saveShinyHunt(hunt);
     final targetDexId = hunt.targetDexId?.trim();
     if (caught && pokeId != null && targetDexId != null && targetDexId.isNotEmpty) {
@@ -726,11 +742,21 @@ class DataGateway {
       emptyActiveMessage: 'Shiny Hunt "$huntId" not found.',
     );
     final now = DateTime.now().toUtc();
-    hunt.status = status;
-    if (status == 'completed') {
-      hunt.completedAt = now;
+    switch (status) {
+      case 'paused':
+        hunt.applyPause(now: now);
+      case 'active':
+        if (hunt.isCompleted) {
+          hunt.applyReopen(now: now);
+        } else {
+          hunt.applyResume(now: now);
+        }
+      case 'completed':
+        hunt.applyComplete(now: now);
+      default:
+        hunt.status = status;
+        hunt.updatedAt = now;
     }
-    hunt.updatedAt = now;
     await _db.shinyHuntDao.saveShinyHunt(hunt);
     return hunt.toJson();
   }

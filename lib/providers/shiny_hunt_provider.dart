@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/shiny_hunt.dart';
 import '../models/pokemon.dart';
 import '../services/database_service.dart';
@@ -10,12 +11,22 @@ import 'dex_provider.dart';
 ///
 /// Features:
 /// * In-memory encounter increments with debounced SQLite and cloud persistence.
-/// * Real-time hunt stopwatch with automatic AFK pausing and app-lifecycle detection.
+/// * Timestamp-anchored persistent stopwatch that continues in background and while closed.
+/// * Optional configurable AFK auto-pause (disabled by default) with retroactive checks.
 /// * Phase tracking and catch dialog orchestration.
 /// * Integration with [DexProvider] via upload and merge hooks.
 class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
+  static const String prefAfkAutoPauseEnabled =
+      'shiny_hunt_afk_auto_pause_enabled';
+  static const String prefAfkAutoPauseMinutes =
+      'shiny_hunt_afk_auto_pause_minutes';
+  static const int defaultAfkAutoPauseMinutes = 15;
+  static const int minAfkAutoPauseMinutes = 1;
+  static const int maxAfkAutoPauseMinutes = 1440;
+
   /// The database service used to persist hunt entities.
   final DatabaseService db;
+  final DateTime Function() _nowProvider;
   List<ShinyHunt> _hunts = [];
   bool _isLoading = true;
   bool _disposed = false;
@@ -28,13 +39,12 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
   DateTime? _scheduledCloudUploadAt;
   Future<void>? _flushInFlight;
 
-  // Active Timer & AFK Protection
+  // Persistent Timer & Optional AFK Auto-Pause
   Timer? _oneSecondTimer;
   String? _activeCounterHuntId;
-  final Set<String> _autoCounterActiveHuntIds = {};
-  bool _autoCounterRunningAndUnpaused = false;
-  DateTime _lastUserInteraction = DateTime.now();
-  bool _isAppInForeground = true;
+  bool _afkPrefsLoaded = false;
+  bool _afkAutoPauseEnabled = false;
+  int _afkAutoPauseMinutes = defaultAfkAutoPauseMinutes;
 
   Future<void>? _initFuture;
 
@@ -49,8 +59,10 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     DatabaseService? databaseService,
     bool enableTimer = true,
     DexProvider? dexProvider,
+    DateTime Function()? nowProvider,
   })  : db = databaseService ?? DatabaseService.instance,
-        _enableTimer = enableTimer {
+        _enableTimer = enableTimer,
+        _nowProvider = nowProvider ?? DateTime.now {
     WidgetsBinding.instance.addObserver(this);
     if (dexProvider != null) {
       attachDexProvider(dexProvider);
@@ -59,6 +71,73 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (enableTimer) {
       _startOneSecondTimer();
     }
+  }
+
+  DateTime _now() => _nowProvider();
+
+  /// Whether optional AFK auto-pause is currently enabled (default: `false`).
+  bool get afkAutoPauseEnabled => _afkAutoPauseEnabled;
+
+  /// Configured AFK auto-pause inactivity timeout in minutes (default: `15`).
+  int get afkAutoPauseMinutes => _afkAutoPauseMinutes;
+
+  Future<void> _loadAfkPrefs() async {
+    if (_afkPrefsLoaded) return;
+    _afkPrefsLoaded = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _afkAutoPauseEnabled = prefs.getBool(prefAfkAutoPauseEnabled) ?? false;
+      final savedMinutes =
+          prefs.getInt(prefAfkAutoPauseMinutes) ?? defaultAfkAutoPauseMinutes;
+      _afkAutoPauseMinutes =
+          savedMinutes.clamp(minAfkAutoPauseMinutes, maxAfkAutoPauseMinutes);
+    } catch (_) {
+      // Keep defaults when SharedPreferences is unavailable (e.g. headless tests)
+    }
+  }
+
+  /// Updates the optional AFK auto-pause setting and persists it via [SharedPreferences].
+  ///
+  /// When enabling AFK auto-pause, all currently active hunts have their
+  /// `lastInteractionAt` anchored to `now` so they do not pause immediately.
+  Future<void> setAfkAutoPause({bool? enabled, int? minutes}) async {
+    final wasEnabled = _afkAutoPauseEnabled;
+    if (enabled != null) {
+      _afkAutoPauseEnabled = enabled;
+    }
+    if (minutes != null) {
+      _afkAutoPauseMinutes =
+          minutes.clamp(minAfkAutoPauseMinutes, maxAfkAutoPauseMinutes);
+    }
+
+    if (!wasEnabled && _afkAutoPauseEnabled) {
+      final now = _now();
+      for (final hunt in activeHunts) {
+        hunt.startTimer(now: now);
+        hunt.lastInteractionAt = now;
+        _pendingDirtyHuntIds.add(hunt.id);
+      }
+      if (_pendingDirtyHuntIds.isNotEmpty) {
+        if (!_enableTimer) {
+          await flushPendingWrites();
+        } else {
+          _sqliteDebounceTimer?.cancel();
+          _sqliteDebounceTimer = Timer(const Duration(milliseconds: 250), () {
+            unawaited(flushPendingWrites().catchError((Object e) {
+              debugPrint('ShinyHuntProvider AFK anchor flush error: $e');
+            }));
+          });
+        }
+      }
+    }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(prefAfkAutoPauseEnabled, _afkAutoPauseEnabled);
+      await prefs.setInt(prefAfkAutoPauseMinutes, _afkAutoPauseMinutes);
+    } catch (_) {}
+
+    _notifySafely();
   }
 
   /// Attaches a [DexProvider] instance to coordinate cloud upload, merge, restore, and delete hooks.
@@ -117,21 +196,30 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     registerInteraction();
   }
 
-  /// Registers the set of hunts actively tracked by the Shiny Auto-Counter so the
-  /// stopwatch keeps ticking across all active slots even when the desktop window is unfocused.
+  /// Retains compatibility with callers registering auto-counter slots.
   void setAutoCounterActiveHunts(
     Set<String> huntIds, {
     required bool isRunningAndUnpaused,
   }) {
-    _autoCounterActiveHuntIds
-      ..clear()
-      ..addAll(huntIds);
-    _autoCounterRunningAndUnpaused = isRunningAndUnpaused;
+    if (isRunningAndUnpaused && huntIds.isNotEmpty) {
+      final now = _now();
+      for (final id in huntIds) {
+        final hunt = getHuntById(id);
+        if (hunt != null && hunt.isActive) {
+          hunt.startTimer(now: now);
+        }
+      }
+    }
   }
 
-  /// Resets the AFK timer to prevent stopping the encounter session time tracking prematurely.
+  /// Records user interaction on the active counter hunt for optional AFK auto-pause.
   void registerInteraction() {
-    _lastUserInteraction = DateTime.now();
+    final activeId = _activeCounterHuntId;
+    if (activeId == null) return;
+    final hunt = getHuntById(activeId);
+    if (hunt != null && hunt.isActive) {
+      hunt.lastInteractionAt = _now();
+    }
   }
 
   /// Loads all shiny hunts from SQLite.
@@ -148,8 +236,10 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
     _loadingDeltaById.clear();
     _isLoading = true;
+    bool hasUrgentPostLoadWrite = false;
     _notifySafely();
     try {
+      await _loadAfkPrefs();
       final loaded = await db.getAllShinyHunts();
       if (replaceInMemory) {
         _hunts = loaded;
@@ -162,6 +252,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
         final inMemoryNew = _hunts.where((h) => !loadedIds.contains(h.id)).toList();
         final merged = [...inMemoryNew, ...loaded];
         if (_loadingDeltaById.isNotEmpty) {
+          hasUrgentPostLoadWrite = true;
           for (final h in merged) {
             final delta = _loadingDeltaById[h.id];
             if (delta != null && delta != 0) {
@@ -174,19 +265,39 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
         }
         _hunts = merged;
       }
+
+      // Anchor legacy active hunts (timerStartedAt == null) to `now` so
+      // existing totalTimeSeconds is preserved without any sudden jump.
+      final now = _now();
+      for (final hunt in _hunts) {
+        if (hunt.isActive && hunt.deletedAt == 0 && hunt.timerStartedAt == null) {
+          hunt.timerStartedAt = now;
+          hunt.lastInteractionAt ??= now;
+          if (_enableTimer) {
+            _pendingDirtyHuntIds.add(hunt.id);
+          }
+        }
+      }
+
+      // Retroactively apply optional AFK auto-pause if enabled.
+      if (_afkAutoPauseEnabled) {
+        if (_checkAfkAutoPause(triggerCloudSync: false)) {
+          hasUrgentPostLoadWrite = true;
+        }
+      }
     } catch (e) {
       debugPrint('Fehler beim Laden der Shiny Hunts: $e');
     } finally {
       _isLoading = false;
       _notifySafely();
       if (!_disposed && _pendingDirtyHuntIds.isNotEmpty) {
-        if (!_enableTimer) {
+        if (!_enableTimer && hasUrgentPostLoadWrite) {
           try {
             await flushPendingWrites();
           } catch (e) {
             debugPrint('ShinyHuntProvider post-load flush error: $e');
           }
-        } else {
+        } else if (_enableTimer) {
           _sqliteDebounceTimer?.cancel();
           _sqliteDebounceTimer = Timer(const Duration(milliseconds: 250), () {
             unawaited(flushPendingWrites().catchError((Object e) {
@@ -200,6 +311,11 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Inserts a newly created shiny hunt into in-memory state and persists it to the database.
   Future<void> createHunt(ShinyHunt hunt) async {
+    if (hunt.isActive) {
+      final now = _now();
+      hunt.timerStartedAt ??= now;
+      hunt.lastInteractionAt ??= now;
+    }
     _hunts.insert(0, hunt);
     notifyListeners();
     await db.saveShinyHunt(hunt);
@@ -210,7 +326,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> updateHunt(ShinyHunt hunt) async {
     final index = _hunts.indexWhere((h) => h.id == hunt.id);
     if (index != -1) {
-      hunt.updatedAt = DateTime.now();
+      hunt.updatedAt = _now();
       _hunts[index] = hunt;
       notifyListeners();
       await db.saveShinyHunt(hunt);
@@ -223,14 +339,15 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     final hunt = getHuntById(huntId);
     if (hunt == null || hunt.isCompleted) return;
 
+    final now = _now();
     if (hunt.isPaused) {
-      hunt.status = 'active';
-      if (hunt.pauseHistory.isNotEmpty && hunt.pauseHistory.last.resumedAt == null) {
-        hunt.pauseHistory.last.resumedAt = DateTime.now();
-      }
+      hunt.applyResume(now: now);
+    } else {
+      hunt.startTimer(now: now);
+      hunt.lastInteractionAt = now;
+      hunt.updatedAt = now;
     }
     hunt.currentEncounters += hunt.incrementStep;
-    hunt.updatedAt = DateTime.now();
     if (_isLoading) {
       _loadingDeltaById[huntId] =
           (_loadingDeltaById[huntId] ?? 0) + hunt.incrementStep;
@@ -245,10 +362,15 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     final hunt = getHuntById(huntId);
     if (hunt == null || hunt.isCompleted) return;
 
+    final now = _now();
     final prevEncounters = hunt.currentEncounters;
     hunt.currentEncounters = (hunt.currentEncounters - hunt.incrementStep).clamp(0, 9999999);
     final appliedDelta = hunt.currentEncounters - prevEncounters;
-    hunt.updatedAt = DateTime.now();
+    if (hunt.isActive) {
+      hunt.startTimer(now: now);
+      hunt.lastInteractionAt = now;
+    }
+    hunt.updatedAt = now;
     if (_isLoading && appliedDelta != 0) {
       _loadingDeltaById[huntId] =
           (_loadingDeltaById[huntId] ?? 0) + appliedDelta;
@@ -260,7 +382,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Automatically increments the encounter count by an explicit [delta] (e.g. from OCR/camera).
   ///
-  /// Resets the AFK interaction timer so hunt duration tracking stays active while auto-hunting.
+  /// Updates `lastInteractionAt` so optional AFK auto-pause stays deferred while auto-hunting.
   void incrementAuto(
     String huntId, {
     int? delta,
@@ -271,16 +393,17 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (hunt == null || hunt.isCompleted) return;
     final stepDelta = (delta ?? hunt.incrementStep).clamp(1, 9999999);
 
+    final now = _now();
     if (hunt.isPaused) {
       if (!resumeIfPaused) return;
-      hunt.status = 'active';
-      if (hunt.pauseHistory.isNotEmpty && hunt.pauseHistory.last.resumedAt == null) {
-        hunt.pauseHistory.last.resumedAt = DateTime.now();
-      }
+      hunt.applyResume(now: now);
+    } else {
+      hunt.startTimer(now: now);
+      hunt.lastInteractionAt = now;
+      hunt.updatedAt = now;
     }
 
     hunt.currentEncounters = (hunt.currentEncounters + stepDelta).clamp(0, 9999999);
-    hunt.updatedAt = DateTime.now();
     if (_isLoading) {
       _loadingDeltaById[huntId] = (_loadingDeltaById[huntId] ?? 0) + stepDelta;
     }
@@ -295,10 +418,15 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     final hunt = getHuntById(huntId);
     if (hunt == null || hunt.isCompleted || delta <= 0) return;
 
+    final now = _now();
     final prevEncounters = hunt.currentEncounters;
     hunt.currentEncounters = (hunt.currentEncounters - delta).clamp(0, 9999999);
     final appliedDelta = hunt.currentEncounters - prevEncounters;
-    hunt.updatedAt = DateTime.now();
+    if (hunt.isActive) {
+      hunt.startTimer(now: now);
+      hunt.lastInteractionAt = now;
+    }
+    hunt.updatedAt = now;
     if (_isLoading && appliedDelta != 0) {
       _loadingDeltaById[huntId] = (_loadingDeltaById[huntId] ?? 0) + appliedDelta;
     }
@@ -313,7 +441,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (hunt == null || newStep <= 0) return;
 
     hunt.incrementStep = newStep;
-    hunt.updatedAt = DateTime.now();
+    hunt.updatedAt = _now();
     notifyListeners();
     _markDirtyAndDebounce(huntId);
   }
@@ -323,46 +451,49 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     final hunt = getHuntById(huntId);
     if (hunt == null) return;
 
+    final now = _now();
     hunt.currentEncounters = newCount.clamp(0, 9999999);
-    hunt.updatedAt = DateTime.now();
+    if (hunt.isActive) {
+      hunt.startTimer(now: now);
+      hunt.lastInteractionAt = now;
+    }
+    hunt.updatedAt = now;
     registerInteraction();
     notifyListeners();
     _markDirtyAndDebounce(huntId);
   }
 
-  /// Pauses an active hunt, flushes dirty writes, and triggers cloud sync.
+  /// Pauses an active hunt, folds elapsed time, flushes dirty writes, and triggers cloud sync.
   Future<void> pauseHunt(String huntId) async {
     final hunt = getHuntById(huntId);
     if (hunt == null) return;
 
-    if (hunt.status != 'paused') {
-      hunt.status = 'paused';
-      final intervals = List<ShinyPauseInterval>.from(hunt.pauseHistory);
-      intervals.add(ShinyPauseInterval(pausedAt: DateTime.now()));
-      hunt.pauseHistory = intervals;
-    }
-    hunt.updatedAt = DateTime.now();
+    final now = _now();
+    hunt.applyPause(now: now);
+    hunt.updatedAt = now;
     notifyListeners();
     await flushPendingWrites();
     await db.saveShinyHunt(hunt);
     _triggerCloudSyncLater(immediate: true);
   }
 
-  /// Resumes a paused hunt and resets interaction timestamp.
+  /// Resumes a paused hunt and anchors timer & interaction timestamps to `now`.
   Future<void> resumeHunt(String huntId) async {
     final hunt = getHuntById(huntId);
     if (hunt == null) return;
 
+    final now = _now();
     if (hunt.isPaused) {
-      hunt.status = 'active';
-      if (hunt.pauseHistory.isNotEmpty && hunt.pauseHistory.last.resumedAt == null) {
-        hunt.pauseHistory.last.resumedAt = DateTime.now();
-      }
+      hunt.applyResume(now: now);
+    } else if (hunt.isActive) {
+      hunt.startTimer(now: now);
+      hunt.lastInteractionAt = now;
+      hunt.updatedAt = now;
     }
-    hunt.updatedAt = DateTime.now();
     registerInteraction();
     notifyListeners();
     await db.saveShinyHunt(hunt);
+    _triggerCloudSyncLater(immediate: true);
   }
 
   /// Records an unintended shiny encounter (phase), archiving encounters and incrementing phase count.
@@ -384,19 +515,24 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
       0,
       9999999,
     );
+    final now = _now();
     final entry = ShinyPhaseEntry(
       phaseNumber: hunt.phase,
       encounters: phaseEncounters,
       caughtPokemonId: caughtPokemonId,
       caughtPokemonName: caughtPokemonName,
-      completedAt: DateTime.now(),
+      completedAt: now,
     );
 
     hunt.phaseHistory.add(entry);
     hunt.priorPhaseEncounters += phaseEncounters;
     hunt.currentEncounters = 0;
     hunt.phase += 1;
-    hunt.updatedAt = DateTime.now();
+    if (hunt.isActive) {
+      hunt.startTimer(now: now);
+      hunt.lastInteractionAt = now;
+    }
+    hunt.updatedAt = now;
 
     if (syncToDex && targetDexId != null && dexProvider != null && caughtPokemonId != null) {
       final poke = dexProvider.allPokemon.where((p) => p.id == caughtPokemonId).firstOrNull;
@@ -423,15 +559,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     final hunt = getHuntById(huntId);
     if (hunt == null) return;
 
-    hunt.status = 'completed';
-    if (hunt.pauseHistory.isNotEmpty && hunt.pauseHistory.last.resumedAt == null) {
-      hunt.pauseHistory.last.resumedAt = DateTime.now();
-    }
-    if (ballUsed != null) {
-      hunt.ballUsed = ballUsed;
-    }
-    hunt.completedAt = DateTime.now();
-    hunt.updatedAt = DateTime.now();
+    hunt.applyComplete(now: _now(), ballUsed: ballUsed);
     if (notes != null && notes.trim().isNotEmpty) {
       hunt.notes = hunt.notes != null && hunt.notes!.isNotEmpty
           ? '${hunt.notes}\n$notes'
@@ -470,10 +598,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     final hunt = getHuntById(huntId);
     if (hunt == null) return;
 
-    hunt.status = 'active';
-    hunt.completedAt = null;
-    hunt.ballUsed = null;
-    hunt.updatedAt = DateTime.now();
+    hunt.applyReopen(now: _now());
     registerInteraction();
     notifyListeners();
     await db.saveShinyHunt(hunt);
@@ -648,52 +773,52 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     });
   }
 
-  // --- 1-Sekunden-Timer mit AFK-Schutz ---
+  // --- 1-Sekunden-UI-Ticker & optionaler AFK-Auto-Pause ---
+
+  bool _checkAfkAutoPause({bool triggerCloudSync = true}) {
+    if (!_afkAutoPauseEnabled) return false;
+    final timeout = Duration(minutes: _afkAutoPauseMinutes);
+    final now = _now();
+    bool anyPaused = false;
+    for (final hunt in activeHunts) {
+      if (hunt.applyAfkAutoPauseIfExceeded(timeout: timeout, now: now)) {
+        anyPaused = true;
+        _pendingDirtyHuntIds.add(hunt.id);
+      }
+    }
+    if (anyPaused && triggerCloudSync && _enableTimer) {
+      _sqliteDebounceTimer?.cancel();
+      _sqliteDebounceTimer = Timer(const Duration(milliseconds: 250), () {
+        unawaited(flushPendingWrites().catchError((Object e) {
+          debugPrint('ShinyHuntProvider AFK pause flush error: $e');
+        }));
+      });
+      _triggerCloudSyncLater(immediate: true);
+    }
+    return anyPaused;
+  }
 
   void _startOneSecondTimer() {
     _oneSecondTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      final hasActiveAuto =
-          _autoCounterRunningAndUnpaused && _autoCounterActiveHuntIds.isNotEmpty;
-      if (!_isAppInForeground && !hasActiveAuto) return;
-
-      // AFK-Schutz: Nach 3 Minuten ohne Tap/Auto-Encounter stoppt die Zeiterfassung
-      final isAfk = DateTime.now().difference(_lastUserInteraction) >
-          const Duration(minutes: 3);
-      if (isAfk) return;
-
-      final targetIds = <String>{
-        if (_isAppInForeground && _activeCounterHuntId != null)
-          _activeCounterHuntId!,
-        if (hasActiveAuto) ..._autoCounterActiveHuntIds,
-      };
-      bool changed = false;
-      for (final id in targetIds) {
-        final hunt = getHuntById(id);
-        if (hunt != null && hunt.isActive) {
-          hunt.totalTimeSeconds += 1;
-          changed = true;
-          // Nicht jede einzelne Sekunde auf Flash schreiben: Alle 10s debouncen
-          if (hunt.totalTimeSeconds % 10 == 0) {
-            _markDirtyAndDebounce(hunt.id, isAutoEvent: true);
-          }
-        }
+      if (activeHunts.isEmpty) return;
+      if (_afkAutoPauseEnabled) {
+        _checkAfkAutoPause();
       }
-      if (changed) {
-        _notifySafely();
-      }
+      _notifySafely();
     });
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _isAppInForeground = true;
-      registerInteraction();
+      if (_afkAutoPauseEnabled) {
+        _checkAfkAutoPause();
+      }
+      _notifySafely();
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden) {
-      _isAppInForeground = false;
-      // Pflicht-Flush bei App-Hintergrundwechsel!
+      // Pflicht-Flush bei App-Hintergrundwechsel (Timer läuft zeitstempelbasiert weiter!)
       unawaited(flushPendingWrites().catchError((Object e) {
         debugPrint('ShinyHuntProvider lifecycle flush error: $e');
       }));

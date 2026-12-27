@@ -1681,6 +1681,10 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_settings_title => '카운터 설정';
 	@override String get shiny_hunt_setting_haptics => '햅틱 피드백';
 	@override String get shiny_hunt_setting_wakelock => '화면 켠 상태로 유지';
+	@override String get shiny_hunt_setting_afk_pause => 'AFK 자동 일시정지';
+	@override String get shiny_hunt_setting_afk_pause_subtitle => '일정 시간 활동이 없으면 진행 중인 헌트를 자동으로 일시정지합니다';
+	@override String get shiny_hunt_setting_afk_minutes_label => '비활성 시간 제한(분)';
+	@override String get shiny_hunt_setting_afk_custom_hint => '사용자 지정 (1–1440)';
 	@override String get shiny_hunt_shortcuts_title => '키보드 단축키';
 	@override String get shiny_hunt_shortcut_space => '스페이스바 / 위쪽 화살표: + 단계 크기';
 	@override String get shiny_hunt_shortcut_down => '아래 화살표 / 마이너스: - 보폭';
@@ -4718,6 +4722,10 @@ extension on TranslationsKo {
 			'shiny_hunt_settings_title' => '카운터 설정',
 			'shiny_hunt_setting_haptics' => '햅틱 피드백',
 			'shiny_hunt_setting_wakelock' => '화면 켠 상태로 유지',
+			'shiny_hunt_setting_afk_pause' => 'AFK 자동 일시정지',
+			'shiny_hunt_setting_afk_pause_subtitle' => '일정 시간 활동이 없으면 진행 중인 헌트를 자동으로 일시정지합니다',
+			'shiny_hunt_setting_afk_minutes_label' => '비활성 시간 제한(분)',
+			'shiny_hunt_setting_afk_custom_hint' => '사용자 지정 (1–1440)',
 			'shiny_hunt_shortcuts_title' => '키보드 단축키',
 			'shiny_hunt_shortcut_space' => '스페이스바 / 위쪽 화살표: + 단계 크기',
 			'shiny_hunt_shortcut_down' => '아래 화살표 / 마이너스: - 보폭',
@@ -5120,12 +5128,12 @@ extension on TranslationsKo {
 			'scanner_hud_close_tooltip' => '닫기',
 			'scanner_pause_suffix' => '일시정지',
 			'scanner_native_snipping_hint' => '게임 위에 영역을 끌어 선택 · Enter/클릭 확인 · Esc 취소',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => '스캔',
 			'scanner_native_snipping_cancel' => '취소',
 			'scanner_desk_title' => '데스크탑 추적기 및 오버레이',
 			'scanner_webcam_title' => '웹캠 트래커',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_ocr_active' => 'OCR 활성',
 			'scanner_ocr_paused' => '일시 중지',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (대체: {fallback})',
@@ -5634,12 +5642,12 @@ extension on TranslationsKo {
 			'cli_api.toggle_token_visibility_tooltip' => '토큰 표시 / 숨기기',
 			'cli_api.generate_token_tooltip' => '보안 랜덤 토큰 생성',
 			'cli_api.copy_tui_command' => 'TUI 명령 복사',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.tui_command_copied' => 'TUI 명령이 클립보드에 복사되었습니다.',
 			'cli_api.save_and_restart' => '저장 및 재시작',
 			'cli_api.invalid_port_warning' => '올바른 포트(1024–65535)를 입력하세요.',
 			'cli_api.token_required_warning' => 'LAN 또는 외부 IP 액세스에는 사용자 지정 토큰이 필요합니다.',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.token_min_length_warning' => 'LAN 또는 외부 IP 액세스의 경우 사용자 지정 토큰은 최소 {min}자 이상이어야 합니다.',
 			'cli_api.config_saved_success' => '서버 설정({host}:{port})이 저장되었습니다.',
 			'recovery_title' => '치명적인 시작 오류',

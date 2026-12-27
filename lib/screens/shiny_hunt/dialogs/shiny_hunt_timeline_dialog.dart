@@ -97,7 +97,7 @@ class ShinyHuntTimelineDialog extends StatelessWidget {
 
     final totalPauseDuration = _calculateTotalPauseDuration();
     final totalPauseStr = _formatDuration(totalPauseDuration);
-    final netHuntTimeStr = _formatSeconds(hunt.totalTimeSeconds);
+    final netHuntTimeStr = _formatSeconds(hunt.effectiveTotalTimeSeconds());
 
     final end = hunt.completedAt ?? DateTime.now();
     final grossDiff = end.difference(hunt.createdAt);
