@@ -36,18 +36,18 @@ jobs:
 
     steps:
       - name: Checkout Repository & Submodules
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: recursive
           fetch-depth: 0
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.12'
 
       - name: Set up .NET 10 SDK (for PKHeX.Core MGDB exporter)
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: '10.0.x'
 
@@ -81,9 +81,11 @@ jobs:
 
       - name: Update External Data & Submodules
         shell: bash
+        env:
+          STRICT_DOWNLOADS: ${{ github.event.inputs.strict_downloads }}
         run: |
           STRICT_ARG=""
-          if [ "${{ github.event.inputs.strict_downloads }}" = "true" ]; then
+          if [ "$STRICT_DOWNLOADS" = "true" ]; then
             STRICT_ARG="--strict"
           fi
           python update_data.py --remote-submodules $STRICT_ARG
@@ -102,13 +104,17 @@ jobs:
       - name: Validate & Package Pokédex Database
         id: validate_db
         shell: bash
+        env:
+          FORCE_PUBLISH: ${{ github.event.inputs.force_publish }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           PREV_ARG=""
           if [ -f prev_manifest.json ]; then
             PREV_ARG="--previous-manifest prev_manifest.json"
           fi
           FORCE_ARG=""
-          if [ "${{ github.event.inputs.force_publish }}" = "true" ] || [ "${{ inputs.dry_run }}" = "true" ]; then
+          if [ "$FORCE_PUBLISH" = "true" ] || [ "$DRY_RUN" = "true" ]; then
             FORCE_ARG="--force"
           fi
           python tool/data_pipeline/validate_database.py \
@@ -116,7 +122,7 @@ jobs:
             $PREV_ARG \
             $FORCE_ARG \
             --out-dir dist_db \
-            --repo "${{ github.repository }}" \
+            --repo "$GITHUB_REPOSITORY" \
             --release-tag "data-latest" \
             --github-output "$GITHUB_OUTPUT"
 
@@ -131,7 +137,7 @@ jobs:
 
       - name: Set up Flutter SDK
         if: inputs.dry_run == true || steps.validate_db.outputs.changed == 'true' || github.event.inputs.force_publish == 'true'
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: 'stable'
           cache: true
@@ -151,7 +157,7 @@ jobs:
 
       - name: Upload OTA DB Dry-Run Artifacts
         if: inputs.dry_run == true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: PKScope-OTA-DB-DryRun
           path: dist_db/*

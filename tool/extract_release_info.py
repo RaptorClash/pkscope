@@ -10,6 +10,8 @@ import re
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+RELEASE_REF_RE = re.compile(r"^v\d")
+SEMVER_TAG_RE = re.compile(r"^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$")
 
 def extract_release_title(content: str, fallback_tag: str = "") -> str:
     """Extracts the release subtitle within quotes in the first heading/line of release notes."""
@@ -56,15 +58,23 @@ def determine_release_metadata(
 ) -> dict:
     """Calculates all metadata keys needed for creating a GitHub release."""
     # 1. Determine Tag Name
-    tag_name = input_tag.strip() if input_tag else ""
-    if not tag_name:
-        # If running on a git tag push (e.g. v1.7.0)
-        if ref_name and ref_name.startswith("v") and ref_name != "main":
-            tag_name = ref_name
-        else:
-            # Fallback to pubspec version with 'v' prefix
-            ver = pubspec_version if pubspec_version else get_pubspec_version()
-            tag_name = f"v{ver}" if not ver.startswith("v") else ver
+    raw_input = input_tag.strip() if input_tag else ""
+    if raw_input:
+        if not SEMVER_TAG_RE.match(raw_input):
+            raise ValueError(
+                f"Invalid version tag '{raw_input}'. Expected SemVer format "
+                "like 'v1.7.1' or 'v1.7.1-beta.1'."
+            )
+        tag_name = raw_input if raw_input.startswith("v") else f"v{raw_input}"
+    elif ref_name and RELEASE_REF_RE.match(ref_name):
+        # Running on a git release tag push (e.g. v1.7.0)
+        tag_name = ref_name
+    else:
+        # Fallback to pubspec version with 'v' prefix
+        ver = pubspec_version if pubspec_version else get_pubspec_version()
+        tag_name = f"v{ver}" if not ver.startswith("v") else ver
+
+    artifact_version = tag_name[1:] if tag_name.startswith("v") else tag_name
 
     # 2. Determine Pre-release flag
     tag_lower = tag_name.lower()
@@ -80,6 +90,7 @@ def determine_release_metadata(
 
     return {
         "tag_name": tag_name,
+        "artifact_version": artifact_version,
         "release_title": release_title,
         "is_prerelease": is_pre,
     }
@@ -107,6 +118,7 @@ def main():
     )
 
     print(f"Tag Name:      {meta['tag_name']}")
+    print(f"Artifact Ver:  {meta['artifact_version']}")
     print(f"Release Title: {meta['release_title']}")
     print(f"Is PreRelease: {meta['is_prerelease']}")
     print(f"Body Path:     {args.notes}")
@@ -114,6 +126,7 @@ def main():
     if args.github_output:
         with open(args.github_output, "a", encoding="utf-8") as f:
             f.write(f"tag_name={meta['tag_name']}\n")
+            f.write(f"artifact_version={meta['artifact_version']}\n")
             f.write(f"release_title={meta['release_title']}\n")
             f.write(f"is_prerelease={'true' if meta['is_prerelease'] else 'false'}\n")
             f.write(f"body_path={args.notes}\n")
