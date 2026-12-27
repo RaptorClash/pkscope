@@ -10,7 +10,7 @@ import 'dex_logic_helper.dart';
 /// Builds and compiles display entries for a given Pokédex configuration.
 class DexEntryBuilder {
   /// Pokémon IDs that must prefer Pokemon HOME sprites for forms.
-  static final List<int> useHomeSpritesIds = [
+  static const Set<int> useHomeSpritesIds = {
     201,
     412,
     413,
@@ -64,7 +64,7 @@ class DexEntryBuilder {
     1012,
     1017,
     1024,
-  ];
+  };
 
   /// Constructs the flat list of [DexDisplayEntry] items for the current [liveDex],
   /// including base Pokémon, enabled regional/cosmetic forms, and special obtainables.
@@ -95,13 +95,12 @@ class DexEntryBuilder {
       return [];
     }
 
-    final Map<int, Pokemon>? pokemonById =
-        (isEventDex || (liveDex.includeEvents && eventDistributions.isNotEmpty))
-            ? {for (final poke in pokemonList) poke.id: poke}
-            : null;
+    final Map<int, Pokemon> allPokemonById = {
+      for (final poke in pokemonList) poke.id: poke,
+    };
 
     DexDisplayEntry? buildEventEntry(EventDistribution ev) {
-      final p = pokemonById?[ev.pokemonId];
+      final p = allPokemonById[ev.pokemonId];
       if (p == null) return null;
       final matchedForm = p.forms
               .where((f) => f.name.toLowerCase() == ev.form.toLowerCase())
@@ -143,10 +142,6 @@ class DexEntryBuilder {
       }
       return entries;
     }
-
-    final Map<int, Pokemon> allPokemonById = {
-      for (final poke in pokemonList) poke.id: poke,
-    };
 
     void appendSpecialObtainableEntries({
       required String? forcedObtainType,

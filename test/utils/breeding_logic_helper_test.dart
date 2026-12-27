@@ -233,5 +233,50 @@ void main() {
       final paths = await BreedingLogicHelper.calculatePathsInBackground(args);
       expect(paths, isEmpty);
     });
+
+    test('volume test: 251-pokemon Gen 1/2 graph finds multi-hop shortest path quickly', () async {
+      final allPokemon = <Pokemon>[];
+      for (int id = 1; id <= 251; id++) {
+        List<String> groups;
+        if (id == 1) {
+          groups = const ['group_a'];
+        } else if (id == 50) {
+          groups = const ['group_a', 'group_b'];
+        } else if (id == 120) {
+          groups = const ['group_b', 'group_c'];
+        } else if (id == 200) {
+          groups = const ['group_c', 'group_d'];
+        } else if (id == 251) {
+          groups = const ['group_d'];
+        } else {
+          // Fill graph with realistic shared groups so BFS traverses many nodes
+          final bucket = id % 4;
+          groups = switch (bucket) {
+            0 => const ['group_a'],
+            1 => const ['group_b'],
+            2 => const ['group_c'],
+            _ => const ['group_d'],
+          };
+        }
+        allPokemon.add(_createPoke(id: id, name: 'Mon$id', eggGroups: groups));
+      }
+
+      final args = BreedingCalcArgs(
+        startId: 1,
+        targetId: 251,
+        useOnlyCaught: false,
+        caughtBaseIds: const {},
+        allPokemon: allPokemon,
+        preEvolutions: const {},
+      );
+
+      final sw = Stopwatch()..start();
+      final paths = await BreedingLogicHelper.calculatePathsInBackground(args);
+      sw.stop();
+
+      expect(paths, isNotEmpty);
+      expect(paths.first, equals([1, 50, 120, 200, 251]));
+      expect(sw.elapsedMilliseconds, lessThan(2000));
+    });
   });
 }

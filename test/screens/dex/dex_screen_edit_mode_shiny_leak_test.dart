@@ -22,7 +22,13 @@ import 'package:pkscope/services/database_path_helper.dart';
 import 'package:pkscope/services/database_service.dart';
 import 'package:pkscope/utils/dex_logic_helper.dart';
 
-class _MockDexProvider extends Mock implements DexProvider {}
+class _MockDexProvider extends Mock implements DexProvider {
+  @override
+  DexStatusIndex getStatusIndex(UserDex dex) => DexStatusIndex.fromDex(dex);
+
+  @override
+  void invalidateStatusIndex([String? dexId]) {}
+}
 
 class _MockSettingsProvider extends Mock implements SettingsProvider {}
 

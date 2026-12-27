@@ -303,7 +303,7 @@ _ParsedBoxName _parseBoxName(String title) {
 /// Provides business logic for Pokédex filtering, box layout calculation,
 /// caught status resolution, and instance migration.
 class DexLogicHelper {
-  static List<int> get useHomeSpritesIds => DexEntryBuilder.useHomeSpritesIds;
+  static Set<int> get useHomeSpritesIds => DexEntryBuilder.useHomeSpritesIds;
 
   /// Asynchronously compiles the display entries for a given Pokédex configuration
   /// on a background isolate, catching and notifying of any errors.
@@ -1078,6 +1078,104 @@ class DexLogicHelper {
   static bool isSecondaryForm(String uniqueId) =>
       core.isSecondaryPokemonForm(uniqueId);
 
+  static bool _evaluateStatusFallback(
+    UserDex dex,
+    List<String> statusIds,
+    String uniqueId, {
+    required bool treatShinyPrefixAsTrue,
+  }) {
+    if (uniqueId.isEmpty || isPlaceholder(uniqueId)) return false;
+    if (treatShinyPrefixAsTrue && uniqueId.startsWith('shiny:')) return true;
+    if (statusIds.contains(uniqueId)) return true;
+    final cleanId =
+        uniqueId.startsWith('shiny:') ? uniqueId.substring(6) : uniqueId;
+    if (statusIds.contains(cleanId)) return true;
+
+    final isComposite = cleanId.contains('__');
+    final baseId = getBaseId(cleanId);
+    final rawNumber = cleanId.split('_').first;
+    final isGenderVariant = cleanId.endsWith('_m') || cleanId.endsWith('_f');
+
+    if (!isComposite) {
+      if (!isSecondaryForm(cleanId) &&
+          !isGenderVariant &&
+          (statusIds.contains(rawNumber) ||
+              statusIds.contains('${rawNumber}_normal'))) {
+        return true;
+      }
+      if (!cleanId.contains('_') &&
+          statusIds.any((id) => id == cleanId || id.startsWith('${cleanId}_'))) {
+        return true;
+      }
+      final prefix = '${cleanId}__';
+      if (statusIds.any((id) => id.startsWith(prefix))) {
+        return true;
+      }
+      if (!isSecondaryForm(cleanId) && !isGenderVariant) {
+        final legacyPrefix = '${rawNumber}__';
+        if (statusIds.any((id) => id.startsWith(legacyPrefix))) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    final rawBaseNumber = baseId.split('_').first;
+    final isBaseGenderVariant = baseId.endsWith('_m') || baseId.endsWith('_f');
+    final bool hasBaseStatus = statusIds.contains(baseId) ||
+        (!isSecondaryForm(baseId) &&
+            !isBaseGenderVariant &&
+            (statusIds.contains(rawBaseNumber) ||
+                statusIds.contains('${rawBaseNumber}_normal'))) ||
+        (!baseId.contains('_') &&
+            statusIds.any((id) => id == baseId || id.startsWith('${baseId}_')));
+
+    if (!hasBaseStatus) {
+      return false;
+    }
+
+    // baseId is in statusIds.
+    // If instance-level tracking is active for this baseId (at least one instance is explicitly in statusIds),
+    // then only the instances explicitly in statusIds are considered matching.
+    final prefix = '${baseId}__';
+    if (statusIds.any((id) => id.startsWith(prefix))) {
+      return false;
+    }
+    if (!isSecondaryForm(baseId) && !isBaseGenderVariant) {
+      final legacyPrefix = '${rawBaseNumber}__';
+      if (statusIds.any((id) => id.startsWith(legacyPrefix))) {
+        return false;
+      }
+    }
+
+    // If no instance of baseId is explicitly in statusIds, check customBoxes:
+    if (dex.customBoxes.isNotEmpty) {
+      final allInstancesOfBase = dex.customBoxes
+          .expand((b) => b.pokemonIds)
+          .where((id) {
+            if (isPlaceholder(id)) return false;
+            final b = getBaseId(id);
+            final rawB = b.split('_').first;
+            return b == baseId ||
+                (rawB == rawBaseNumber &&
+                    !isSecondaryForm(baseId) &&
+                    !isSecondaryForm(b) &&
+                    !isBaseGenderVariant &&
+                    !(b.endsWith('_m') || b.endsWith('_f')));
+          })
+          .toList();
+
+      if (allInstancesOfBase.isNotEmpty) {
+        // The first/primary instance inherits status from baseId.
+        // Duplicate/subsequent instances in custom boxes remain unset.
+        return allInstancesOfBase.first == cleanId;
+      }
+    }
+
+    // Default/standard boxes (or single instance outside customBoxes):
+    return true;
+  }
+
   /// Standardizes caught evaluation across the entire app by handling both
   /// canonical base IDs (e.g. '1_normal') and custom box instance IDs
   /// (e.g. '1_normal__1728412345_0').
@@ -1087,90 +1185,12 @@ class DexLogicHelper {
     DexStatusIndex? statusIndex,
   }) {
     if (statusIndex != null) return statusIndex.isCaught(uniqueId);
-    if (uniqueId.isEmpty || isPlaceholder(uniqueId)) return false;
-    if (dex.caughtIds.contains(uniqueId)) return true;
-    final cleanId = uniqueId.startsWith('shiny:') ? uniqueId.substring(6) : uniqueId;
-    if (dex.caughtIds.contains(cleanId)) return true;
-
-    final isComposite = cleanId.contains('__');
-    final baseId = getBaseId(cleanId);
-    final rawNumber = cleanId.split('_').first;
-    final isGenderVariant = cleanId.endsWith('_m') || cleanId.endsWith('_f');
-
-    if (!isComposite) {
-      if (!isSecondaryForm(cleanId) && !isGenderVariant &&
-          (dex.caughtIds.contains(rawNumber) || dex.caughtIds.contains('${rawNumber}_normal'))) {
-        return true;
-      }
-      if (!cleanId.contains('_') &&
-          dex.caughtIds.any((id) => id == cleanId || id.startsWith('${cleanId}_'))) {
-        return true;
-      }
-      final prefix = '${cleanId}__';
-      if (dex.caughtIds.any((id) => id.startsWith(prefix))) {
-        return true;
-      }
-      if (!isSecondaryForm(cleanId) && !isGenderVariant) {
-        final legacyPrefix = '${rawNumber}__';
-        if (dex.caughtIds.any((id) => id.startsWith(legacyPrefix))) {
-          return true;
-        }
-      }
-      return false;
-    }
-
-    final rawBaseNumber = baseId.split('_').first;
-    final isBaseGenderVariant = baseId.endsWith('_m') || baseId.endsWith('_f');
-    final bool hasBaseCaught = dex.caughtIds.contains(baseId) ||
-        (!isSecondaryForm(baseId) && !isBaseGenderVariant &&
-            (dex.caughtIds.contains(rawBaseNumber) || dex.caughtIds.contains('${rawBaseNumber}_normal'))) ||
-        (!baseId.contains('_') &&
-            dex.caughtIds.any((id) => id == baseId || id.startsWith('${baseId}_')));
-
-    if (!hasBaseCaught) {
-      return false;
-    }
-
-    // baseId is in caughtIds.
-    // If instance-level tracking is active for this baseId (at least one instance is explicitly in caughtIds),
-    // then only the instances explicitly in caughtIds are considered caught.
-    final prefix = '${baseId}__';
-    if (dex.caughtIds.any((id) => id.startsWith(prefix))) {
-      return false;
-    }
-    if (!isSecondaryForm(baseId) && !isBaseGenderVariant) {
-      final legacyPrefix = '${rawBaseNumber}__';
-      if (dex.caughtIds.any((id) => id.startsWith(legacyPrefix))) {
-        return false;
-      }
-    }
-
-    // If no instance of baseId is explicitly in caughtIds, check customBoxes:
-    if (dex.customBoxes.isNotEmpty) {
-      final allInstancesOfBase = dex.customBoxes
-          .expand((b) => b.pokemonIds)
-          .where((id) {
-            if (isPlaceholder(id)) return false;
-            final b = getBaseId(id);
-            final rawB = b.split('_').first;
-            return b == baseId ||
-                (rawB == rawBaseNumber &&
-                    !isSecondaryForm(baseId) &&
-                    !isSecondaryForm(b) &&
-                    !isBaseGenderVariant &&
-                    !(b.endsWith('_m') || b.endsWith('_f')));
-          })
-          .toList();
-
-      if (allInstancesOfBase.isNotEmpty) {
-        // The first/primary instance inherits caught status from baseId.
-        // Duplicate/subsequent instances in custom boxes remain uncaught.
-        return allInstancesOfBase.first == cleanId;
-      }
-    }
-
-    // Default/standard boxes (or single instance outside customBoxes):
-    return true;
+    return _evaluateStatusFallback(
+      dex,
+      dex.caughtIds,
+      uniqueId,
+      treatShinyPrefixAsTrue: false,
+    );
   }
 
   /// Centralized helper to check if a Pokémon is marked as shiny in [dex].
@@ -1180,84 +1200,12 @@ class DexLogicHelper {
     DexStatusIndex? statusIndex,
   }) {
     if (statusIndex != null) return statusIndex.isShiny(uniqueId);
-    if (uniqueId.isEmpty || isPlaceholder(uniqueId)) return false;
-    if (uniqueId.startsWith('shiny:')) return true;
-    if (dex.shinyIds.contains(uniqueId)) return true;
-    final cleanId = uniqueId.startsWith('shiny:') ? uniqueId.substring(6) : uniqueId;
-    if (dex.shinyIds.contains(cleanId)) return true;
-
-    final isComposite = cleanId.contains('__');
-    final baseId = getBaseId(cleanId);
-    final rawNumber = cleanId.split('_').first;
-    final isGenderVariant = cleanId.endsWith('_m') || cleanId.endsWith('_f');
-
-    if (!isComposite) {
-      if (!isSecondaryForm(cleanId) && !isGenderVariant &&
-          (dex.shinyIds.contains(rawNumber) || dex.shinyIds.contains('${rawNumber}_normal'))) {
-        return true;
-      }
-      if (!cleanId.contains('_') &&
-          dex.shinyIds.any((id) => id == cleanId || id.startsWith('${cleanId}_'))) {
-        return true;
-      }
-      final prefix = '${cleanId}__';
-      if (dex.shinyIds.any((id) => id.startsWith(prefix))) {
-        return true;
-      }
-      if (!isSecondaryForm(cleanId) && !isGenderVariant) {
-        final legacyPrefix = '${rawNumber}__';
-        if (dex.shinyIds.any((id) => id.startsWith(legacyPrefix))) {
-          return true;
-        }
-      }
-      return false;
-    }
-
-    final rawBaseNumber = baseId.split('_').first;
-    final isBaseGenderVariant = baseId.endsWith('_m') || baseId.endsWith('_f');
-    final bool hasBaseShiny = dex.shinyIds.contains(baseId) ||
-        (!isSecondaryForm(baseId) && !isBaseGenderVariant &&
-            (dex.shinyIds.contains(rawBaseNumber) || dex.shinyIds.contains('${rawBaseNumber}_normal'))) ||
-        (!baseId.contains('_') &&
-            dex.shinyIds.any((id) => id == baseId || id.startsWith('${baseId}_')));
-
-    if (!hasBaseShiny) {
-      return false;
-    }
-
-    final prefix = '${baseId}__';
-    if (dex.shinyIds.any((id) => id.startsWith(prefix))) {
-      return false;
-    }
-    if (!isSecondaryForm(baseId) && !isBaseGenderVariant) {
-      final legacyPrefix = '${rawBaseNumber}__';
-      if (dex.shinyIds.any((id) => id.startsWith(legacyPrefix))) {
-        return false;
-      }
-    }
-
-    if (dex.customBoxes.isNotEmpty) {
-      final allInstancesOfBase = dex.customBoxes
-          .expand((b) => b.pokemonIds)
-          .where((id) {
-            if (isPlaceholder(id)) return false;
-            final b = getBaseId(id);
-            final rawB = b.split('_').first;
-            return b == baseId ||
-                (rawB == rawBaseNumber &&
-                    !isSecondaryForm(baseId) &&
-                    !isSecondaryForm(b) &&
-                    !isBaseGenderVariant &&
-                    !(b.endsWith('_m') || b.endsWith('_f')));
-          })
-          .toList();
-
-      if (allInstancesOfBase.isNotEmpty) {
-        return allInstancesOfBase.first == cleanId;
-      }
-    }
-
-    return true;
+    return _evaluateStatusFallback(
+      dex,
+      dex.shinyIds,
+      uniqueId,
+      treatShinyPrefixAsTrue: true,
+    );
   }
 
   /// Centralized helper to check if a Pokémon is marked as alpha in [dex].
@@ -1267,83 +1215,12 @@ class DexLogicHelper {
     DexStatusIndex? statusIndex,
   }) {
     if (statusIndex != null) return statusIndex.isAlpha(uniqueId);
-    if (uniqueId.isEmpty || isPlaceholder(uniqueId)) return false;
-    if (dex.alphaIds.contains(uniqueId)) return true;
-    final cleanId = uniqueId.startsWith('shiny:') ? uniqueId.substring(6) : uniqueId;
-    if (dex.alphaIds.contains(cleanId)) return true;
-
-    final isComposite = cleanId.contains('__');
-    final baseId = getBaseId(cleanId);
-    final rawNumber = cleanId.split('_').first;
-    final isGenderVariant = cleanId.endsWith('_m') || cleanId.endsWith('_f');
-
-    if (!isComposite) {
-      if (!isSecondaryForm(cleanId) && !isGenderVariant &&
-          (dex.alphaIds.contains(rawNumber) || dex.alphaIds.contains('${rawNumber}_normal'))) {
-        return true;
-      }
-      if (!cleanId.contains('_') &&
-          dex.alphaIds.any((id) => id == cleanId || id.startsWith('${cleanId}_'))) {
-        return true;
-      }
-      final prefix = '${cleanId}__';
-      if (dex.alphaIds.any((id) => id.startsWith(prefix))) {
-        return true;
-      }
-      if (!isSecondaryForm(cleanId) && !isGenderVariant) {
-        final legacyPrefix = '${rawNumber}__';
-        if (dex.alphaIds.any((id) => id.startsWith(legacyPrefix))) {
-          return true;
-        }
-      }
-      return false;
-    }
-
-    final rawBaseNumber = baseId.split('_').first;
-    final isBaseGenderVariant = baseId.endsWith('_m') || baseId.endsWith('_f');
-    final bool hasBaseAlpha = dex.alphaIds.contains(baseId) ||
-        (!isSecondaryForm(baseId) && !isBaseGenderVariant &&
-            (dex.alphaIds.contains(rawBaseNumber) || dex.alphaIds.contains('${rawBaseNumber}_normal'))) ||
-        (!baseId.contains('_') &&
-            dex.alphaIds.any((id) => id == baseId || id.startsWith('${baseId}_')));
-
-    if (!hasBaseAlpha) {
-      return false;
-    }
-
-    final prefix = '${baseId}__';
-    if (dex.alphaIds.any((id) => id.startsWith(prefix))) {
-      return false;
-    }
-    if (!isSecondaryForm(baseId) && !isBaseGenderVariant) {
-      final legacyPrefix = '${rawBaseNumber}__';
-      if (dex.alphaIds.any((id) => id.startsWith(legacyPrefix))) {
-        return false;
-      }
-    }
-
-    if (dex.customBoxes.isNotEmpty) {
-      final allInstancesOfBase = dex.customBoxes
-          .expand((b) => b.pokemonIds)
-          .where((id) {
-            if (isPlaceholder(id)) return false;
-            final b = getBaseId(id);
-            final rawB = b.split('_').first;
-            return b == baseId ||
-                (rawB == rawBaseNumber &&
-                    !isSecondaryForm(baseId) &&
-                    !isSecondaryForm(b) &&
-                    !isBaseGenderVariant &&
-                    !(b.endsWith('_m') || b.endsWith('_f')));
-          })
-          .toList();
-
-      if (allInstancesOfBase.isNotEmpty) {
-        return allInstancesOfBase.first == cleanId;
-      }
-    }
-
-    return true;
+    return _evaluateStatusFallback(
+      dex,
+      dex.alphaIds,
+      uniqueId,
+      treatShinyPrefixAsTrue: false,
+    );
   }
 
   /// Ensures that if [baseId] is caught in [dex] (in legacy format without instance-level IDs),
@@ -1569,12 +1446,14 @@ class DexLogicHelper {
     bool separateForms,
     UserDex liveDex, {
     String? language,
+    DexStatusIndex? statusIndex,
   }) =>
       DexBoxPacker.generateBoxes(
         entries,
         separateForms,
         liveDex,
         language: language,
+        statusIndex: statusIndex,
       );
 
   /// Constructs the flat list of [DexDisplayEntry] items for the current [liveDex],

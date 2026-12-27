@@ -12,9 +12,14 @@ class DexBoxPacker {
     DexDisplayEntry originalEntry,
     String uniqueId,
     UserDex liveDex,
+    DexStatusIndex statusIndex,
   ) {
-    final showShiny =
-        liveDex.isShinyDex || DexLogicHelper.isPokemonShiny(liveDex, uniqueId);
+    final showShiny = liveDex.isShinyDex ||
+        DexLogicHelper.isPokemonShiny(
+          liveDex,
+          uniqueId,
+          statusIndex: statusIndex,
+        );
     final preserveGuaranteedEventShiny =
         originalEntry.isEventEntry && originalEntry.imageUrl.contains('/shiny/');
     final imgUrl = SpriteUrlHelper.applyShinyVariant(
@@ -40,11 +45,22 @@ class DexBoxPacker {
     bool separateForms,
     UserDex liveDex, {
     String? language,
+    DexStatusIndex? statusIndex,
   }) {
+    final resolvedStatusIndex = statusIndex ?? DexStatusIndex.fromDex(liveDex);
     final lang = language ??
         (LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en');
     final translator = IsolateTranslator(lang);
     if (liveDex.customBoxes.isNotEmpty) {
+      final entriesByUniqueId = <String, DexDisplayEntry>{};
+      final specialEntriesByPokemonId = <int, List<DexDisplayEntry>>{};
+      for (final e in entries) {
+        entriesByUniqueId.putIfAbsent(e.uniqueId, () => e);
+        if (e.uniqueId.contains('_special_')) {
+          specialEntriesByPokemonId.putIfAbsent(e.pokemon.id, () => []).add(e);
+        }
+      }
+
       List<BoxData> customBoxesList = [];
       for (var cb in liveDex.customBoxes) {
         List<DexDisplayEntry> boxEntries = [];
@@ -56,8 +72,7 @@ class DexBoxPacker {
           } else {
             try {
               final baseId = DexLogicHelper.getBaseId(id);
-              DexDisplayEntry? originalEntry =
-                  entries.where((e) => e.uniqueId == baseId).firstOrNull;
+              DexDisplayEntry? originalEntry = entriesByUniqueId[baseId];
               if (originalEntry == null && baseId.contains('_special_')) {
                 final parts = baseId.split('_special_');
                 final pid = int.tryParse(parts[0]);
@@ -65,23 +80,33 @@ class DexBoxPacker {
                   final specParts = parts[1].split('_');
                   final specType = specParts.length > 1 ? specParts[1] : '';
                   final specRegion = specParts.length > 2 ? specParts[2] : '';
-                  originalEntry = entries.where((e) {
-                    if (e.pokemon.id != pid) return false;
-                    if (!e.uniqueId.contains('_special_')) return false;
+                  final candidates =
+                      specialEntriesByPokemonId[pid] ?? const <DexDisplayEntry>[];
+                  for (final e in candidates) {
                     final eSpecParts =
                         e.uniqueId.split('_special_')[1].split('_');
                     final eType =
                         eSpecParts.length > 1 ? eSpecParts[1] : '';
                     final eRegion =
                         eSpecParts.length > 2 ? eSpecParts[2] : '';
-                    return (specType.isEmpty || eType == specType) &&
-                        (specRegion.isEmpty || eRegion == specRegion);
-                  }).firstOrNull;
+                    if ((specType.isEmpty || eType == specType) &&
+                        (specRegion.isEmpty || eRegion == specRegion)) {
+                      originalEntry = e;
+                      break;
+                    }
+                  }
                 }
               }
 
               if (originalEntry != null) {
-                boxEntries.add(_resolveEntryForBox(originalEntry, id, liveDex));
+                boxEntries.add(
+                  _resolveEntryForBox(
+                    originalEntry,
+                    id,
+                    liveDex,
+                    resolvedStatusIndex,
+                  ),
+                );
               } else {
                 boxEntries.add(DexDisplayEntry.emptyEntry);
               }
@@ -122,7 +147,7 @@ class DexBoxPacker {
     }
 
     final resolvedEntries = entries
-        .map((e) => _resolveEntryForBox(e, e.uniqueId, liveDex))
+        .map((e) => _resolveEntryForBox(e, e.uniqueId, liveDex, resolvedStatusIndex))
         .toList();
 
     List<BoxData> boxes = [];

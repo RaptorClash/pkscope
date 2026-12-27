@@ -13,9 +13,9 @@ import '../../models/tutorial_step.dart';
 import '../../widgets/tutorial/tutorial_overlay.dart';
 import '../../i18n/strings.g.dart';
 import '../../utils/dex_logic_helper.dart';
+import '../../utils/dex_search_matcher.dart';
 import '../../utils/notification_helper.dart';
 import '../../screens/pokemon_info/widgets/breeding_data.dart';
-import '../../utils/shiny_logic_helper.dart';
 import '../ignored_list/ignored_list_screen.dart';
 import 'dex_box_view.dart';
 import 'dex_list_view.dart';
@@ -167,8 +167,15 @@ class _DexScreenState extends State<DexScreen> {
         eventDistributions: eventDistributions.cast(),
       );
 
+      final initStatusIndex = DexStatusIndex.fromDex(liveDexOrInitial);
       final baseList = _rawEntries
-          .where((e) => !DexLogicHelper.isEntryIgnored(liveDexOrInitial, e.uniqueId))
+          .where(
+            (e) => !DexLogicHelper.isEntryIgnored(
+              liveDexOrInitial,
+              e.uniqueId,
+              statusIndex: initStatusIndex,
+            ),
+          )
           .toList();
 
       if (liveDexOrInitial.customBoxes.isNotEmpty) {
@@ -221,8 +228,17 @@ class _DexScreenState extends State<DexScreen> {
     setState(() => _isCalculatingBoxes = true);
 
     try {
+      final dexProvider = context.read<DexProvider>();
+      dexProvider.invalidateStatusIndex(liveDex.id);
+      final recalcStatusIndex = dexProvider.getStatusIndex(liveDex);
       final baseList = _rawEntries
-          .where((e) => !DexLogicHelper.isEntryIgnored(liveDex, e.uniqueId))
+          .where(
+            (e) => !DexLogicHelper.isEntryIgnored(
+              liveDex,
+              e.uniqueId,
+              statusIndex: recalcStatusIndex,
+            ),
+          )
           .toList();
 
       final lang = context.read<SettingsProvider>().currentLanguage;
@@ -442,6 +458,9 @@ class _DexScreenState extends State<DexScreen> {
       });
 
       DexLogicHelper.pruneOrphanedInstances(liveDex, activeIds);
+      if (mounted) {
+        context.read<DexProvider>().invalidateStatusIndex(liveDex.id);
+      }
 
       await _saveDex(liveDex);
       await DatabaseService.instance.cleanupOrphanedPokemon(liveDex.id, activeIds);
@@ -576,6 +595,9 @@ class _DexScreenState extends State<DexScreen> {
       const [],
       boxes: _boxes,
     );
+    if (mounted) {
+      context.read<DexProvider>().invalidateStatusIndex(liveDex.id);
+    }
   }
 
   void _executeMoveMultipleToSlot(
@@ -749,11 +771,14 @@ class _DexScreenState extends State<DexScreen> {
               requireTargetTap: true,
               onTargetTap: () {
                 try {
+                  final tutStatusIndex =
+                      dexProvider.getStatusIndex(widget.initialDex);
                   final baseList = _rawEntries
                       .where(
                         (e) => !DexLogicHelper.isEntryIgnored(
                           widget.initialDex,
                           e.uniqueId,
+                          statusIndex: tutStatusIndex,
                         ),
                       )
                       .toList();
@@ -802,8 +827,15 @@ class _DexScreenState extends State<DexScreen> {
               textKey: 'tutorial_dex_search_text',
               requireTargetTap: true,
               onTargetTap: () {
+                final tutStatusIndex = dexProvider.getStatusIndex(liveDex);
                 final baseList = _rawEntries
-                    .where((e) => !DexLogicHelper.isEntryIgnored(liveDex, e.uniqueId))
+                    .where(
+                      (e) => !DexLogicHelper.isEntryIgnored(
+                        liveDex,
+                        e.uniqueId,
+                        statusIndex: tutStatusIndex,
+                      ),
+                    )
                     .toList();
                 String targetSearch = 'Gengar';
                 final hasGengar = baseList.any((e) =>
@@ -951,11 +983,26 @@ class _DexScreenState extends State<DexScreen> {
       orElse: () => widget.initialDex,
     );
 
+    final tutStatusIndex = dexProvider.getStatusIndex(liveDex);
     final baseList = _rawEntries
-        .where((e) => !DexLogicHelper.isEntryIgnored(liveDex, e.uniqueId))
+        .where(
+          (e) => !DexLogicHelper.isEntryIgnored(
+            liveDex,
+            e.uniqueId,
+            statusIndex: tutStatusIndex,
+          ),
+        )
         .toList();
+    final tutSearch = CompiledDexSearchQuery.parse(
+      query: _searchQuery,
+      pokemonList: widget.pokemonList,
+      currentLanguage: lang,
+      preEvolutions: _preEvolutions,
+      resolveFamilyIds: (targetId) =>
+          BreedingData.getFullFamily(targetId, dexProvider, _preEvolutions),
+    );
     final filtered = baseList
-        .where((e) => _matchesSearch(e, liveDex, dexProvider, lang))
+        .where((e) => tutSearch.matches(e, liveDex, tutStatusIndex))
         .toList();
 
     if (filtered.isNotEmpty) {
@@ -1086,197 +1133,6 @@ class _DexScreenState extends State<DexScreen> {
     await _saveDex(liveDex);
 
     await _recalculateBoxesAsync(liveDex);
-  }
-
-  bool _matchesSearch(
-    DexDisplayEntry entry,
-    UserDex liveDex,
-    DexProvider provider,
-    String currentLanguage, [
-    String? effectivePokemonLanguage,
-    DexStatusIndex? statusIndex,
-  ]) {
-    if (_searchQuery.trim().isEmpty) return true;
-
-    final form = entry.resolvedForm;
-
-    String regionId = DexLogicHelper.getPokemonRegionId(
-      entry.pokemon,
-      form,
-      liveDex,
-    );
-
-    final orTerms = _searchQuery.toLowerCase().split(',');
-    for (String orTerm in orTerms) {
-      if (orTerm.trim().isEmpty) continue;
-
-      final andTerms = orTerm.split('&');
-      bool allAndsMatch = true;
-
-      for (String term in andTerms) {
-        term = term.trim();
-        if (term.isEmpty) continue;
-
-        bool match = false;
-
-        final rangeMatch = RegExp(r'^#?(\d+)\s*-\s*#?(\d+)$').firstMatch(term);
-        if (rangeMatch != null) {
-          int min = int.parse(rangeMatch.group(1)!);
-          int max = int.parse(rangeMatch.group(2)!);
-          if (entry.pokemon.id >= min && entry.pokemon.id <= max) match = true;
-        } else {
-          final exactMatch = RegExp(r'^#?(\d+)$').firstMatch(term);
-          if (exactMatch != null) {
-            if (entry.pokemon.id == int.parse(exactMatch.group(1)!)) {
-              match = true;
-            }
-          } else if (term == 'shiny') {
-            if (DexLogicHelper.isPokemonShiny(
-              liveDex,
-              entry.uniqueId,
-              statusIndex: statusIndex,
-            )) {
-              match = true;
-            }
-          } else if (term == 'caught') {
-            if (DexLogicHelper.isPokemonCaught(
-              liveDex,
-              entry.uniqueId,
-              statusIndex: statusIndex,
-            )) {
-              match = true;
-            }
-          } else if (term == 'uncaught' || term == 'missing') {
-            if (!DexLogicHelper.isPokemonCaught(
-              liveDex,
-              entry.uniqueId,
-              statusIndex: statusIndex,
-            )) {
-              match = true;
-            }
-          } else if (term == 'mega' || term == 'gmax') {
-            if (entry.uniqueId.contains(term)) match = true;
-          } else {
-            final regionKeys = [
-              'kanto',
-              'johto',
-              'hoenn',
-              'sinnoh',
-              'unova',
-              'kalos',
-              'alola',
-              'galar',
-              'hisui',
-              'paldea',
-            ];
-            String? matchedRegion;
-            for (var r in regionKeys) {
-              if (term == r ||
-                  term == (t['group_$r'] ?? r).toLowerCase() ||
-                  term == (t['region_name_$r'] ?? r).toLowerCase()) {
-                matchedRegion = r;
-                break;
-              }
-            }
-
-            if (matchedRegion != null) {
-              if (regionId == matchedRegion) match = true;
-            } else if (term.startsWith('+')) {
-              String familyTarget = term.substring(1).trim();
-              if (familyTarget.isNotEmpty) {
-                final pokeLang = (effectivePokemonLanguage != null && effectivePokemonLanguage.isNotEmpty)
-                    ? effectivePokemonLanguage
-                    : currentLanguage;
-                final targetPoke = widget.pokemonList
-                    .where(
-                      (p) =>
-                          p.getName(pokeLang).toLowerCase() == familyTarget ||
-                          p.getName(currentLanguage).toLowerCase() == familyTarget,
-                    )
-                    .firstOrNull;
-
-                if (targetPoke != null) {
-                  final family = BreedingData.getFullFamily(
-                    targetPoke.id,
-                    provider,
-                    _preEvolutions,
-                  );
-                  if (family.contains(
-                    ShinyLogicHelper.getBaseForm(
-                      entry.pokemon.id,
-                      _preEvolutions,
-                    ),
-                  )) {
-                    match = true;
-                  } else if (entry.pokemon.id == targetPoke.id) {
-                    match = true;
-                  }
-                }
-              }
-            } else {
-              final types = DexLogicHelper.getTypesForDex(form, liveDex.region);
-              bool typeMatch = types.any(
-                (typeStr) =>
-                    typeStr.toLowerCase() == term ||
-                    (t['type_$typeStr'] ?? typeStr).toLowerCase() == term,
-              );
-
-              if (typeMatch) {
-                match = true;
-              } else {
-                final pokeLang = (effectivePokemonLanguage != null && effectivePokemonLanguage.isNotEmpty)
-                    ? effectivePokemonLanguage
-                    : currentLanguage;
-                final baseName = entry.pokemon.getName(pokeLang).toLowerCase();
-                final altName = entry.pokemon.getName(currentLanguage).toLowerCase();
-
-                String searchableText = '$baseName $altName';
-                if (form != null) {
-                  searchableText += ' ${form.name.toLowerCase()}';
-                  searchableText +=
-                      ' ${(t['form_name_${form.name}'] ?? form.name).toLowerCase()}';
-                }
-
-                if (entry.uniqueId.contains('_trade_')) {
-                  searchableText += ' trade tausche tausch';
-                }
-                if (entry.uniqueId.contains('_gift_')) {
-                  searchableText += ' gift geschenk';
-                }
-                if (entry.uniqueId.contains('_n_')) {
-                  searchableText += " n's pokemon n";
-                }
-
-                if (term.contains('*')) {
-                  try {
-                    String rStr =
-                        '^${term.split('*').map((s) => RegExp.escape(s)).join('.*')}\$';
-                    if (RegExp(rStr).hasMatch(searchableText)) {
-                      match = true;
-                    }
-                  } catch (_) {
-                    if (searchableText.contains(term)) match = true;
-                  }
-                } else {
-                  if (searchableText.contains(term) ||
-                      entry.pokemon.id.toString() == term) {
-                    match = true;
-                  }
-                }
-              }
-            }
-          }
-        }
-
-        if (!match) {
-          allAndsMatch = false;
-          break;
-        }
-      }
-
-      if (allAndsMatch) return true;
-    }
-    return false;
   }
 
   void _showSearchHelpDialog(BuildContext context) {
@@ -1490,7 +1346,7 @@ class _DexScreenState extends State<DexScreen> {
       });
     }
 
-    final statusIndex = DexStatusIndex.fromDex(liveDex);
+    final statusIndex = provider.getStatusIndex(liveDex);
 
     List<DexDisplayEntry> baseList = _rawEntries
         .where(
@@ -1575,6 +1431,16 @@ class _DexScreenState extends State<DexScreen> {
       if (eff.isNotEmpty) effectivePokeLang = eff;
     } catch (_) {}
 
+    final compiledSearch = CompiledDexSearchQuery.parse(
+      query: _searchQuery,
+      pokemonList: widget.pokemonList,
+      currentLanguage: settingsProvider.currentLanguage,
+      effectivePokemonLanguage: effectivePokeLang,
+      preEvolutions: _preEvolutions,
+      resolveFamilyIds: (targetId) =>
+          BreedingData.getFullFamily(targetId, provider, _preEvolutions),
+    );
+
     final filteredList = baseList.where((entry) {
       final isCaught = DexLogicHelper.isPokemonCaught(
         liveDex,
@@ -1584,14 +1450,7 @@ class _DexScreenState extends State<DexScreen> {
       if (_filter == 'caught' && !isCaught) return false;
       if (_filter == 'uncaught' && isCaught) return false;
 
-      return _matchesSearch(
-        entry,
-        liveDex,
-        provider,
-        settingsProvider.currentLanguage,
-        effectivePokeLang,
-        statusIndex,
-      );
+      return compiledSearch.matches(entry, liveDex, statusIndex);
     }).toList();
 
     final bool isSearchActive =

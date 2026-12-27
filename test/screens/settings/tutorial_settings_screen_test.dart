@@ -23,6 +23,7 @@ import 'package:pkscope/screens/home/create_dex_bottom_sheet.dart';
 import 'package:pkscope/screens/shiny_hunt/multi_hunt_dashboard_screen.dart';
 import 'package:pkscope/screens/shiny_hunt/shiny_hunts_hub_screen.dart';
 import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/utils/dex_logic_helper.dart';
 import 'package:pkscope/utils/tracker_platform_helper.dart';
 import 'package:pkscope/widgets/tutorial/tutorial_overlay.dart';
 
@@ -49,6 +50,10 @@ class MockDexProviderForTest extends ChangeNotifier implements DexProvider {
   DatabaseService get db => throw UnimplementedError();
   @override
   List<Ribbon> allRibbons = [];
+  @override
+  DexStatusIndex getStatusIndex(UserDex dex) => DexStatusIndex.fromDex(dex);
+  @override
+  void invalidateStatusIndex([String? dexId]) {}
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

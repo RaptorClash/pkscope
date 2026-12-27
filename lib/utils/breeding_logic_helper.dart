@@ -48,8 +48,10 @@ List<List<int>> _calculatePathTask(BreedingCalcArgs args) {
   }
 
   Map<int, List<String>> eggGroups = {};
+  Map<int, Pokemon> pokemonById = {};
   for (var p in allPokemon) {
     eggGroups[p.id] = p.eggGroups;
+    pokemonById.putIfAbsent(p.id, () => p);
   }
 
   Map<int, List<List<int>>> pathsToNode = {
@@ -71,7 +73,7 @@ List<List<int>> _calculatePathTask(BreedingCalcArgs args) {
     var currentGroups = eggGroups[current] ?? [];
 
     for (int nextId = 1; nextId <= 251; nextId++) {
-      final nextPoke = allPokemon.where((p) => p.id == nextId).firstOrNull;
+      final nextPoke = pokemonById[nextId];
       if (nextPoke == null) continue;
 
       if (!ShinyLogicHelper.isBreedable(nextPoke) &&
@@ -80,9 +82,7 @@ List<List<int>> _calculatePathTask(BreedingCalcArgs args) {
       }
 
       int baseNextId = ShinyLogicHelper.getBaseForm(nextId, args.preEvolutions);
-      final baseNextPoke = allPokemon
-          .where((p) => p.id == baseNextId)
-          .firstOrNull;
+      final baseNextPoke = pokemonById[baseNextId];
 
       if (useOnlyCaught &&
           nextId != targetId &&

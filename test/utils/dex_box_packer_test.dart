@@ -391,6 +391,154 @@ void main() {
           equals(officialNormal25),
         );
       });
+
+      test('custom box _special_ fallback resolves by pokemonId, type, and region', () {
+        final entries = [
+          createEntry(
+            52,
+            'Meowth',
+            uniqueId: '52_special_99_trade_kanto_normal',
+            imageUrl: officialNormal25,
+          ),
+        ];
+        final dex = createDummyDex(
+          customBoxes: [
+            CustomBoxState(
+              title: 'Trades',
+              pokemonIds: ['52_special_1_trade_kanto_normal'],
+              regionKey: 'custom',
+              columns: 6,
+              rows: 5,
+            ),
+          ],
+        );
+
+        final boxes = DexBoxPacker.generateBoxes(
+          entries,
+          false,
+          dex,
+          language: 'en',
+        );
+
+        expect(boxes.first.entries[0].pokemon.id, equals(52));
+        expect(
+          boxes.first.entries[0].uniqueId,
+          equals('52_special_1_trade_kanto_normal'),
+        );
+      });
+
+      test('statusIndex parameter matches non-indexed shiny resolution', () {
+        final entries = [
+          createEntry(1, 'Bulbasaur', imageUrl: officialNormal1),
+          createEntry(25, 'Pikachu', imageUrl: officialNormal25),
+        ];
+        final dex = createDummyDex(
+          shinyIds: ['1'],
+          customBoxes: [
+            CustomBoxState(
+              title: 'Box 1',
+              pokemonIds: ['1', '25'],
+              regionKey: 'custom',
+              columns: 6,
+              rows: 5,
+            ),
+          ],
+        );
+        final statusIndex = DexStatusIndex.fromDex(dex);
+
+        final withIndex = DexBoxPacker.generateBoxes(
+          entries,
+          false,
+          dex,
+          language: 'en',
+          statusIndex: statusIndex,
+        );
+        final withoutIndex = DexBoxPacker.generateBoxes(
+          entries,
+          false,
+          dex,
+          language: 'en',
+        );
+
+        expect(
+          withIndex.first.entries[0].imageUrl,
+          equals(withoutIndex.first.entries[0].imageUrl),
+        );
+        expect(withIndex.first.entries[0].imageUrl, equals(officialShiny1));
+        expect(withIndex.first.entries[1].imageUrl, equals(officialNormal25));
+      });
+
+      test('volume test: 2000 entries and 67 custom boxes (2010 slots) pack accurately and quickly', () {
+        const count = 2000;
+        const boxesCount = 67;
+        const slotsPerBox = 30;
+        final entries = <DexDisplayEntry>[];
+        final shinyIds = <String>[];
+        final customBoxes = <CustomBoxState>[];
+
+        for (int i = 1; i <= count; i++) {
+          final baseId = '${i}_normal';
+          entries.add(
+            createEntry(
+              i,
+              'Pokemon $i',
+              uniqueId: baseId,
+              imageUrl:
+                  'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$i.png',
+            ),
+          );
+          if (i % 4 == 0) {
+            shinyIds.add('${baseId}__1000_$i');
+          }
+        }
+
+        for (int b = 0; b < boxesCount; b++) {
+          final slotIds = <String>[];
+          for (int s = 0; s < slotsPerBox; s++) {
+            final idx = b * slotsPerBox + s + 1;
+            if (idx <= count) {
+              slotIds.add('${idx}_normal__1000_$idx');
+            } else {
+              slotIds.add('');
+            }
+          }
+          customBoxes.add(
+            CustomBoxState(
+              title: 'Box ${b + 1}',
+              pokemonIds: slotIds,
+              regionKey: 'custom',
+              columns: 6,
+              rows: 5,
+            ),
+          );
+        }
+
+        final dex = createDummyDex(
+          shinyIds: shinyIds,
+          customBoxes: customBoxes,
+        );
+
+        final sw = Stopwatch()..start();
+        final boxes = DexBoxPacker.generateBoxes(
+          entries,
+          false,
+          dex,
+          language: 'en',
+        );
+        sw.stop();
+
+        expect(boxes.length, equals(boxesCount));
+        final resolved = boxes
+            .expand((b) => b.entries)
+            .where((e) => e.uniqueId.isNotEmpty)
+            .toList();
+        expect(resolved.length, equals(count));
+        final shinyCount = resolved
+            .where((e) => e.imageUrl.contains('/shiny/'))
+            .length;
+        expect(shinyCount, equals(500));
+        expect(sw.elapsedMilliseconds, lessThan(2000));
+      });
     });
   });
 }
