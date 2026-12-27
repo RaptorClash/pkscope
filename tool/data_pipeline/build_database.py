@@ -1067,14 +1067,15 @@ def scrape_shiny_locks(html_path, cur=None):
         try:
             trade_rows = cur.execute("SELECT id, pokemon_id, game_version, form, location, npc_name FROM special_obtainable WHERE obtain_type = 'trade'").fetchall()
             for s_id, pid, gv, form, loc, npc in trade_rows:
-                if "let's go" not in gv.lower():
+                gv_str = gv or 'all'
+                if "let's go" not in gv_str.lower():
                     locks.append({
                         'pokemon_id': pid,
                         'pokemon_name': '',
                         'form_name': form or 'normal',
-                        'game_version': gv,
+                        'game_version': gv_str,
                         'lock_type': 'trade',
-                        'notes': f'In-Game Tausch mit festen DVs ({gv}, {loc}, NPC: {npc})'
+                        'notes': f'In-Game Tausch mit festen DVs ({gv_str}, {loc}, NPC: {npc})'
                     })
         except Exception as e:
             print(f"Hinweis beim Auslesen von Tausch-Locks: {e}")
@@ -1269,11 +1270,12 @@ def main():
         );
         CREATE TABLE IF NOT EXISTS shiny_locks (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            pokemon_id INTEGER,
-            form_name TEXT DEFAULT 'normal',
-            game_version TEXT DEFAULT 'all',
+            pokemon_id INTEGER NOT NULL,
+            form_name TEXT NOT NULL DEFAULT 'normal',
+            game_version TEXT NOT NULL DEFAULT 'all',
             lock_type TEXT,
-            notes TEXT
+            notes TEXT,
+            UNIQUE(pokemon_id, form_name, game_version)
         );
     ''')
 

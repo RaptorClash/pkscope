@@ -745,9 +745,14 @@ def discover_tests(
             py_candidates.extend(sorted(tool_tests_dir.glob("test_*.py")))
         # Note: tool/data_pipeline/test_scrape_shiny_locks.py is intentionally excluded
         # from this stdlib-only suite because build_database.py imports openpyxl & bs4.
-        dp_test = resolved_root / "tool" / "data_pipeline" / "test_validate_database.py"
-        if dp_test.is_file():
-            py_candidates.append(dp_test)
+        for rel_dp_test in (
+            "test_validate_database.py",
+            "test_update_location_languages.py",
+            "test_update_cap_locks_and_trades.py",
+        ):
+            dp_test = resolved_root / "tool" / "data_pipeline" / rel_dp_test
+            if dp_test.is_file():
+                py_candidates.append(dp_test)
         for f in py_candidates:
             discovered.append(("python", _to_posix_rel(f, resolved_root)))
 

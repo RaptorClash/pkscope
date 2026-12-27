@@ -28,11 +28,12 @@ def _create_test_conn() -> sqlite3.Connection:
         );
         CREATE TABLE shiny_locks (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            pokemon_id INTEGER,
-            form_name TEXT DEFAULT 'normal',
-            game_version TEXT DEFAULT 'all',
+            pokemon_id INTEGER NOT NULL,
+            form_name TEXT NOT NULL DEFAULT 'normal',
+            game_version TEXT NOT NULL DEFAULT 'all',
             lock_type TEXT,
-            notes TEXT
+            notes TEXT,
+            UNIQUE(pokemon_id, form_name, game_version)
         );
         """
     )
