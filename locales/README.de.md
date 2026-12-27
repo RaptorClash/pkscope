@@ -1,26 +1,72 @@
-# 🟣 PKScope
-
 > **Languages / Sprachen:** **[🇩🇪 Deutsch](README.de.md)** | [🇬🇧 English](../README.md) | [🇫🇷 Français](README.fr.md) | [🇪🇸 Español](README.es.md) | [🇮🇹 Italiano](README.it.md) | [🇯🇵 日本語](README.ja.md) | [🇰🇷 한국어](README.ko.md) | [🇨🇳 简体中文](README.zh-hans.md) | [🇹🇼 繁體中文](README.zh-hant.md) | [🇵🇹 Português](README.pt.md) | [🇳🇱 Nederlands](README.nl.md) | [🇵🇱 Polski](README.pl.md) | [🇷🇺 Русский](README.ru.md)
 
-**PKScope** (ehemals *PokéVault*) ist ein Offline-First-Pokédex-, Living Dex- und Shiny Hunt-Tracker, der mit Flutter und Dart für Android, Windows, Linux und Web sowie einer nativen CLI und Terminal-Benutzeroberfläche erstellt wurde.
+<div align="center">
+
+<img src="../assets/app_icon.png" width="96" alt="PKScope-Logo" />
+
+# PKScope
+
+**Offline-first Pokédex, Living Dex & Shiny Hunt Tracker** *(ehemals PokéVault)*<br />
+Erstellt mit Flutter & Dart für **Android, Windows, Linux und Web** — plus eine native **CLI** & **Terminal-Benutzeroberfläche**.
+
+<p>
+  <a href="https://raptorclash.github.io/pkscope/"><strong>🌐 Live-Web-App ausprobieren</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/RaptorClash/pkscope/releases/latest"><strong>⬇️ Neueste Version herunterladen</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/RaptorClash/pkscope/discussions"><strong>💬 Community-Diskussionen</strong></a>
+</p>
 
 [![CI Quality Gate](https://github.com/RaptorClash/pkscope/actions/workflows/ci.yml/badge.svg)](https://github.com/RaptorClash/pkscope/actions/workflows/ci.yml)
-![Flutter](https://img.shields.io/badge/Made%20with-Flutter-02569B?logo=flutter)
-![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart)
+[![Latest Release](https://img.shields.io/github/v/release/RaptorClash/pkscope?color=7c3aed)](https://github.com/RaptorClash/pkscope/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/RaptorClash/pkscope/total?color=6366f1)](https://github.com/RaptorClash/pkscope/releases)
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20Linux%20%7C%20Web-lightgrey)
-![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)
+![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
+![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart&logoColor=white)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](../LICENSE)
+
+<br />
+
+<img src="../docs/demo_showcase.gif" width="800" alt="PKScope Funktionsübersicht" />
+
+</div>
+
+## ⚡ Warum PKScope?
+
+| Fähigkeit | PKScope | Typische Web-Tracker |
+| :--- | :---: | :---: |
+| **100% Offline-First (SQLite)** | ✅ Funktioniert überall ohne Internet | ❌ Browser/Server erforderlich |
+| **Keine Werbung, Paywalls oder obligatorisches Konto** | ✅ Open Source (GPL-3.0) | ⚠️ Oft werbegestützt oder gesperrt |
+| **Live-OCR & Emulator-Lua-Tracking** | ✅ Desktop, mobile Kamera & Lua-Skripte | ❌ Nur manuelles Klicken |
+| **30-Slot-PC-Box & historische Typen** | ✅ Regional/form/gen-accurat | ⚠️ Basis-Checklisten |
+| **Shiny Hunts, Wahrscheinlichkeiten & passende Bälle** | ✅ Eingebaute Zähler, Phasen & Guides | ⚠️ Separate Tools erforderlich |
+| **Native CLI & Terminal-UI** | ✅ `pkscope` CLI & `pkscope-tui` | ❌ Nicht verfügbar |
+| **13 UI- + 9 Arten-Sprachen** | ✅ Unabhängige Sprachauswahl | ⚠️ Meist nur Englisch |
+| **Optionale Cloud-Synchronisation** | ✅ Direkte Google-Drive-Patch-Zusammenführung | ⚠️ Anbietergebundene Server |
+
+## 📥 Herunterladen & Installieren (Für Benutzer)
+
+Lade die neuesten vorgefertigten Binärdateien von **[GitHub Releases](https://github.com/RaptorClash/pkscope/releases/latest)** herunter — keine Kompilierung erforderlich:
+
+| Plattform | Download | Hinweise |
+| :--- | :--- | :--- |
+| **🌐 Web-App** | **[raptorclash.github.io/pkscope](https://raptorclash.github.io/pkscope/)** | Sofortiger Zugriff im Browser, keine Installation erforderlich |
+| **🤖 Android** | [`PKScope_*.apk`](https://github.com/RaptorClash/pkscope/releases/latest) | APK direkt auf Android herunterladen und installieren |
+| **🪟 Windows** | [`PKScope_*_Windows.zip`](https://github.com/RaptorClash/pkscope/releases/latest) | `pkscope.exe` extrahieren und ausführen |
+| **🐧 Linux** | [`PKScope_*.AppImage`](https://github.com/RaptorClash/pkscope/releases/latest) / `.tar.gz` | AppImage ausführbar machen (`chmod +x`) und starten |
+| **⌨️ CLI & TUI** | [`PKScope_CLI_TUI_*`](https://github.com/RaptorClash/pkscope/releases/latest) | Eigenständige Windows `.zip` und Linux `.tar.gz` Pakete |
 
 ## ✨ Funktionen
 
-* **Pokédex- und Living-Dex-Verwaltung:** Multi-Dex-Organisation in verschachtelten Ordnern für einzelne Spiele, Regionen, Generationen oder benutzerdefinierte Herausforderungen.
-* **Form- und historische Typverfolgung:** Unterstützung für regionale Varianten, Mega Evolutions, Gigantamax, Geschlechtsunterschiede und Sonderformen (Icognito, Vivillon, Alcremie usw.), einschließlich generationsgenauer historischer Typen in älteren regionalen Dexes.
-* **PC-Box & Listenansichten:** Interaktives 30-Slot-PC-Box-Raster und durchsuchbare Listenansicht mit Drag-and-Drop-Bearbeitung benutzerdefinierter Boxen und Stapelauswahl.
-* **Shiny Hunts & Method Guides:** Multi-Jagd-Dashboard mit Begegnungszählern, Echtzeit-Quotenberechnung, Phasenprotokollierung, AFK-fähigen Timern, nach Generierung/Edition gefilterten Methoden und Schritt-für-Schritt-Jagdanleitungen.
-* **Rechner und Share Cards:** Generationsübergreifender Fangratenrechner (einschließlich *Legends: Arceus* und *Legends: Z-A*), mehrstufige Shiny-Zuchtketten mit Ditto/Baby-Pfaden, legale Pokéball-Empfehlungen und hochauflösende Dex Completion Share Cards.
-* **Live Game Tracking (OCR & Emulator Lua):** Automatische Begegnungs- und Fangerkennung über Desktop-Fenster-OCR, den OCR-Scanner der mobilen Kamera (Vollbild, geteilter Bildschirm und PiP) und Emulator-Lua-Skripte.
-* **CLI, Terminal-UI und lokale Live-API:** Vollständige Terminalautomatisierung über `pkscope` (`--json`, REPL `shell`, XLSX-Arbeitsmappenexport) und `pkscope-tui` (4 visuelle Stile, Mausunterstützung, optionale Pixel-Sprites und 13 Sprachen), entweder live über eine authentifizierte REST/WebSocket-API verbunden oder direkt zu SQLite WAL, wenn offline.
-* **Offline-First-Speicher und Cloud-Synchronisierung:** Lokaler Speicher in `pokedex.sqlite` und `user_data.sqlite` mit inkrementellen OTA-Datenbankaktualisierungen, vollständiger SQLite/JSON/selektiver Dex-Sicherung und -Wiederherstellung und optionaler Google Drive-Synchronisierung mithilfe von Patch-Zusammenführung auf Feldebene.
-* **13 UI-Sprachen und benutzerdefinierte Designs:** Vollständige Lokalisierung in 13 UI-Sprachen, eine unabhängige Sprachauswahl für Pokémon-Arten in 9 offiziellen Franchise-Sprachen und anpassbare Hell/Dunkel-Farbthemen.
+* **Pokédex & Living Dex Management:** Multi-Dex organization inside nested folders for individual games, regions, generations, or custom challenges.
+* **Form & Historical Type Tracking:** Support for regional variants, Mega Evolutions, Gigantamax, gender differences, and special forms (Unown, Vivillon, Alcremie, etc.), including generation-accurate historical types in older regional Dexes.
+* **PC Box & List Views:** Interactive 30-slot PC Box grid and searchable List View with drag-and-drop custom box editing and batch selection.
+* **Shiny Hunts & Method Guides:** Multi-hunt dashboard with encounter counters, real-time odds calculation, phase logging, AFK-aware timers, generation/edition-filtered methods, and step-by-step hunting guides.
+* **Calculators & Share Cards:** Cross-generation catch rate calculator (including *Legends: Arceus* and *Legends: Z-A*), multi-step Shiny breeding chains with Ditto/Baby paths, legal Poké Ball recommendations, and high-resolution Dex Completion Share Cards.
+* **Live Game Tracking (OCR & Emulator Lua):** Automatic encounter and catch detection via Desktop Window OCR, the Mobile Camera OCR scanner (fullscreen, split-screen, and PiP), and emulator Lua scripts.
+* **CLI, Terminal UI & Local Live-API:** Full terminal automation via `pkscope` (`--json`, REPL `shell`, XLSX workbook export) and `pkscope-tui` (4 visual styles, mouse support, optional pixel sprites, and 13 languages), connected either live over an authenticated REST/WebSocket API or directly to SQLite WAL when offline.
+* **Offline-First Storage & Cloud Sync:** Local storage in `pokedex.sqlite` and `user_data.sqlite` with incremental OTA database updates, full SQLite/JSON/selective Dex backup & recovery, and optional Google Drive sync using field-level patch merging.
+* **13 UI Languages & Custom Themes:** Complete localization in 13 UI languages, an independent Pokémon species language selector across 9 official franchise languages, and customizable Light/Dark color themes.
 
 ## 📸 Bildschirmfotos
 
@@ -61,32 +107,32 @@
 
 <!-- PKSCOPE:SCREENSHOTS:END -->
 
-> Screenshots können mit `python tool/generate_screenshots.py` in allen 13 Sprachen neu generiert werden.
+> Screenshots können in allen 13 Sprachen mit `python tool/generate_screenshots.py` erneut erstellt werden.
 
-## 🚀 Erste Schritte
+## 🚀 Erste Schritte (Für Entwickler)
 
 ### Voraussetzungen
 * [Flutter SDK](https://docs.flutter.dev/get-started/install) (stabiler Kanal)
 * Dart SDK (im Paket mit Flutter)
 * Python 3.10+ (für Datenbankgenerierung, Übersetzung und Screenshot-Skripte)
 
-### Setup
-1. Repository-Klon:
- ```bash
+### Einrichtung
+1. Repository klonen:
+   ```bash
    git clone https://github.com/RaptorClash/pkscope.git
    cd pkscope
    ```
-2. Abhängigkeitsinstallation:
- ```bash
+2. Abhängigkeiten installieren:
+   ```bash
    flutter pub get
    ```
-3. *(Optional)* Gebündelte `assets/db/pokedex.sqlite`-Referenzdatenbank-Neuerstellung (`--skip-download` verwendet vorhandene lokale Web-Dumps wieder):
- ```bash
+3. *(Optional)* Wiederaufbau der gebündelten `assets/db/pokedex.sqlite` Referenzdatenbank (`--skip-download` verwendet vorhandene lokale Web-Dumps):
+   ```bash
    python update_data.py
    python tool/data_pipeline/run_pipeline.py
    ```
-4. App-Start:
- ```bash
+4. App starten:
+   ```bash
    flutter run
    ```
 
@@ -116,16 +162,21 @@ dart build cli -t packages/pkscope_cli/bin/pkscope.dart -o build/cli_out
 dart build cli -t packages/pkscope_tui/bin/pkscope_tui.dart -o build/tui_out
 ```
 
-## 📚 Architektur und Dokumentation
-* [Architekturleitfaden (`ARCHITECTURE.md`)](ARCHITECTURE.de.md): Statusverwaltung (Anbieter), SQLite-Persistenz und -Migrationen, Google Drive-Patch-Merge-Synchronisierung und Quality Gates.
-* [CLI-, TUI- und lokaler Live-API-Leitfaden (`docs/CLI_AND_API.md`)](../docs/CLI_AND_API.md): Sicherheitsmodell, CLI-Befehle (`pkscope`), TUI-Navigation und -Stile (`pkscope-tui`) und REST/WebSocket-Endpunkte.
-* [Lua Emulator Tracker Guide (`docs/LUA_TRACKER_GUIDE.md`)](../docs/LUA_TRACKER_GUIDE.md): Verbinden mGBA-/BizHawk-/DeSmuME-Skripte für PKScope.
-* [Git Workflow & Release Pipeline (`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.de.md): 3-Zweig-Flow (`main`, `release/*`, `feature/*`), CI-Prüfungen und mehrere Plattformen Release-Artefakte.
-* [Datenbankgenerator-Pipeline (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.de.md): Offline-PokéAPI-Parsing, Scraper, Indizes und SQLite-Validierung.
-* [Entwickler- und Release-Tools (`tool/README.md`)](../tool/locales/README.de.md): Versions-Bumping (`bump_version.py`), Übersetzung Synchronisierung (`translate_all.py`) und Screenshot-Automatisierung (`generate_screenshots.py`).
+## 📚 Architecture & Documentation
+* [Architecture Guide (`ARCHITECTURE.md`)](ARCHITECTURE.de.md): State management (Provider), SQLite persistence & migrations, Google Drive patch-merge sync, and quality gates.
+* [CLI, TUI & Local Live-API Guide (`docs/CLI_AND_API.md`)](../docs/CLI_AND_API.md): Security model, CLI commands (`pkscope`), TUI navigation & styles (`pkscope-tui`), and REST/WebSocket endpoints.
+* [Lua Emulator Tracker Guide (`docs/LUA_TRACKER_GUIDE.md`)](../docs/LUA_TRACKER_GUIDE.md): Connecting mGBA / BizHawk / DeSmuME scripts to PKScope.
+* [Git Workflow & Release Pipeline (`docs/GIT_WORKFLOW_AND_RELEASES.md`)](../docs/locales/GIT_WORKFLOW_AND_RELEASES.de.md): 3-branch flow (`main`, `release/*`, `feature/*`), CI checks, and multi-platform release artifacts.
+* [Database Generator Pipeline (`tool/data_pipeline/README.md`)](../tool/data_pipeline/locales/README.de.md): Offline PokéAPI parsing, scrapers, indexes, and SQLite validation.
+* [Developer & Release Tools (`tool/README.md`)](../tool/locales/README.de.md): Version bumping (`bump_version.py`), translation sync (`translate_all.py`), and screenshot automation (`generate_screenshots.py`).
 
-## 🤝 Mitwirken
-Fehlende Begegnungsorte, historische Typkorrekturen und Matching-Ball-Korrekturen sind über Issues oder Pull Requests willkommen. Codebeiträge folgen dem Workflow in [`AGENTS.md`](../AGENTS.md), wobei die Prüfungen `flutter test` und `flutter analyze` bestanden werden.
+## 🤝 Beitrag leisten
+Fehlende Begegnungsorte, Korrekturen historischer Typen, Anpassungen von Bällen und Übersetzungsverbesserungen sind über Issues, Pull Requests oder [GitHub Discussions](https://github.com/RaptorClash/pkscope/discussions) willkommen – kein Programmieraufwand für Daten- oder Übersetzungsberichte erforderlich!
+
+* Lies den [Leitfaden für Beiträge (`CONTRIBUTING.md`)](../CONTRIBUTING.md), um loszulegen.
+* Code-Beiträge folgen [`AGENTS.md`](../AGENTS.md) mit bestandenen `flutter test` und `flutter analyze` Prüfungen.
+* Die Teilnahme an der Community wird durch unseren [Verhaltenskodex (`CODE_OF_CONDUCT.md`)](../CODE_OF_CONDUCT.md) geregelt.
+* Bitte melde Sicherheitsprobleme privat, wie in [`SECURITY.md`](../SECURITY.md) beschrieben.
 
 ## 🙏 Credits & Datenquellen
 * [PokéAPI](https://pokeapi.co/): Basis-Pokémon-Daten, Artennamen, Formen und Bildmaterial.

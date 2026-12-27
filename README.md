@@ -51,13 +51,10 @@ Grab the latest pre-built binaries from **[GitHub Releases](https://github.com/R
 | Platform | Download | Notes |
 | :--- | :--- | :--- |
 | **🌐 Web App** | **[raptorclash.github.io/pkscope](https://raptorclash.github.io/pkscope/)** | Instant access in your browser, no install needed |
-| **🤖 Android** | [`PKScope_*.apk`](https://github.com/RaptorClash/pkscope/releases/latest) | Sideload directly, or track auto-updates via **[Obtainium](https://github.com/ImranR98/Obtainium)** using this repo URL |
+| **🤖 Android** | [`PKScope_*.apk`](https://github.com/RaptorClash/pkscope/releases/latest) | Download and install the APK directly on Android |
 | **🪟 Windows** | [`PKScope_*_Windows.zip`](https://github.com/RaptorClash/pkscope/releases/latest) | Extract and run `pkscope.exe` |
 | **🐧 Linux** | [`PKScope_*.AppImage`](https://github.com/RaptorClash/pkscope/releases/latest) / `.tar.gz` | Make AppImage executable (`chmod +x`) and launch |
 | **⌨️ CLI & TUI** | [`PKScope_CLI_TUI_*`](https://github.com/RaptorClash/pkscope/releases/latest) | Standalone Windows `.zip` and Linux `.tar.gz` bundles |
-
-> [!TIP]
-> **Auto-updates on Android:** Add `https://github.com/RaptorClash/pkscope` in [Obtainium](https://github.com/ImranR98/Obtainium) to receive release notifications and one-tap updates directly from GitHub Releases.
 
 ## ✨ Features
 
