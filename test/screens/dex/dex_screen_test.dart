@@ -22,9 +22,16 @@ import 'package:pkscope/providers/tutorial_provider.dart';
 import 'package:pkscope/models/user_dex.dart';
 import 'package:pkscope/models/pokemon.dart';
 import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/utils/dex_logic_helper.dart';
 import 'package:pkscope/widgets/tutorial/tutorial_overlay.dart';
 
-class MockDexProvider extends Mock implements DexProvider {}
+class MockDexProvider extends Mock implements DexProvider {
+  @override
+  DexStatusIndex getStatusIndex(UserDex dex) => DexStatusIndex.fromDex(dex);
+
+  @override
+  void invalidateStatusIndex([String? dexId]) {}
+}
 
 class MockSettingsProvider extends Mock implements SettingsProvider {}
 

@@ -18,12 +18,19 @@ import 'package:pkscope/screens/dex/dex_screen.dart';
 import 'package:pkscope/screens/settings/controls_guide_screen.dart';
 import 'package:pkscope/screens/settings/settings_screen.dart';
 import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/utils/dex_logic_helper.dart';
 import 'package:pkscope/widgets/tutorial/tutorial_overlay.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-class MockDexProvider extends Mock implements DexProvider {}
+class MockDexProvider extends Mock implements DexProvider {
+  @override
+  DexStatusIndex getStatusIndex(UserDex dex) => DexStatusIndex.fromDex(dex);
+
+  @override
+  void invalidateStatusIndex([String? dexId]) {}
+}
 class MockSettingsProvider extends Mock implements SettingsProvider {}
 class MockShinyHuntProvider extends Mock implements ShinyHuntProvider {}
 class MockThemeProvider extends Mock implements ThemeProvider {}

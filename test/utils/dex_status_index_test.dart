@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pkscope/models/pokemon.dart';
 import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/services/database_service.dart';
 import 'package:pkscope/utils/dex_logic_helper.dart';
 
 UserDex _makeDex({
@@ -351,6 +353,41 @@ void main() {
       );
       expect(progress.totalCount, equals(1920));
       expect(progress.caughtCount, equals(960));
+    });
+
+    test('DexProvider.getStatusIndex caches per UserDex and invalidates properly', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final provider = DexProvider(databaseService: DatabaseService.instance);
+      addTearDown(provider.dispose);
+      final dex = _makeDex(id: 'cache_dex', caughtIds: ['1_normal']);
+
+      final idx1 = provider.getStatusIndex(dex);
+      final idx2 = provider.getStatusIndex(dex);
+      expect(identical(idx1, idx2), isTrue);
+      expect(idx1.isCaught('1_normal'), isTrue);
+      expect(idx1.isCaught('25_normal'), isFalse);
+
+      // notifyListeners() clears cache
+      provider.notifyListeners();
+      final idx3 = provider.getStatusIndex(dex);
+      expect(identical(idx1, idx3), isFalse);
+
+      // In-place length change without notifyListeners() is caught by length guard
+      dex.caughtIds.add('25_normal');
+      final idx4 = provider.getStatusIndex(dex);
+      expect(identical(idx3, idx4), isFalse);
+      expect(idx4.isCaught('25_normal'), isTrue);
+
+      // Replace-in-place with same length requires explicit invalidateStatusIndex
+      dex.caughtIds[0] = '4_normal';
+      final idxStillCached = provider.getStatusIndex(dex);
+      expect(identical(idx4, idxStillCached), isTrue);
+
+      provider.invalidateStatusIndex(dex.id);
+      final idxAfterInvalidate = provider.getStatusIndex(dex);
+      expect(identical(idx4, idxAfterInvalidate), isFalse);
+      expect(idxAfterInvalidate.isCaught('1_normal'), isFalse);
+      expect(idxAfterInvalidate.isCaught('4_normal'), isTrue);
     });
   });
 }

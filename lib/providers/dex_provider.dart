@@ -115,9 +115,64 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
   final Map<String, ({UserDex dex, TrackerDexProgress progress})>
       _progressCache = {};
 
+  final Map<
+    String,
+    ({
+      UserDex dex,
+      int caughtLen,
+      int shinyLen,
+      int alphaLen,
+      int ignoredLen,
+      int customBoxSlotsLen,
+      DexStatusIndex index,
+    })
+  > _statusIndexCache = {};
+
+  /// Returns a cached O(1) [DexStatusIndex] for [dex], rebuilding only when
+  /// the [UserDex] instance changes, [notifyListeners] was called, or any
+  /// status/custom-box list length changed in-place.
+  DexStatusIndex getStatusIndex(UserDex dex) {
+    int customBoxSlotsLen = 0;
+    for (final box in dex.customBoxes) {
+      customBoxSlotsLen += box.pokemonIds.length;
+    }
+    final cached = _statusIndexCache[dex.id];
+    if (cached != null &&
+        identical(cached.dex, dex) &&
+        cached.caughtLen == dex.caughtIds.length &&
+        cached.shinyLen == dex.shinyIds.length &&
+        cached.alphaLen == dex.alphaIds.length &&
+        cached.ignoredLen == dex.ignoredIds.length &&
+        cached.customBoxSlotsLen == customBoxSlotsLen) {
+      return cached.index;
+    }
+    final index = DexStatusIndex.fromDex(dex);
+    _statusIndexCache[dex.id] = (
+      dex: dex,
+      caughtLen: dex.caughtIds.length,
+      shinyLen: dex.shinyIds.length,
+      alphaLen: dex.alphaIds.length,
+      ignoredLen: dex.ignoredIds.length,
+      customBoxSlotsLen: customBoxSlotsLen,
+      index: index,
+    );
+    return index;
+  }
+
+  /// Explicitly invalidates cached [DexStatusIndex] entries (for all dexes if
+  /// [dexId] is omitted), e.g. after same-length in-place list mutations.
+  void invalidateStatusIndex([String? dexId]) {
+    if (dexId == null) {
+      _statusIndexCache.clear();
+    } else {
+      _statusIndexCache.remove(dexId);
+    }
+  }
+
   @override
   void notifyListeners() {
     _progressCache.clear();
+    _statusIndexCache.clear();
     _pokemonByIdCache = null;
     super.notifyListeners();
   }
