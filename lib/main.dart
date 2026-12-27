@@ -133,7 +133,9 @@ void main(List<String> args) async {
     }
 
     if (NotificationHelper.scaffoldMessengerKey.currentState != null) {
-      NotificationHelper.showError("Unerwarteter Fehler: $error");
+      NotificationHelper.showError(
+        t.unexpected_error.replaceAll('{error}', error.toString()),
+      );
     }
     return true;
   };
@@ -282,11 +284,23 @@ class _PokedexAppState extends State<PokedexApp> {
         final dex = context.read<DexProvider>();
         final hunts = context.read<ShinyHuntProvider>();
         final settings = context.read<SettingsProvider>();
+        final themeProvider = context.read<ThemeProvider>();
         LocalApiLifecycle.instance.attachAndSync(
           dexProvider: dex,
           shinyHuntProvider: hunts,
           settingsProvider: settings,
         );
+        themeProvider.onThemeMutation = dex.triggerAutoUpload;
+        dex.syncCoordinator.themePrefsExporter = () =>
+            themeProvider.exportSyncPayload(
+              includeActiveTheme: settings.syncActiveTheme,
+            );
+        dex.syncCoordinator.themePrefsMerger = (remote) async {
+          await themeProvider.mergeSyncPayload(
+            remote,
+            applyActiveTheme: settings.syncActiveTheme,
+          );
+        };
       } catch (_) {
         // Widget tests may mount PokedexApp without all root providers.
       }
@@ -394,22 +408,8 @@ class _PokedexAppState extends State<PokedexApp> {
         );
       },
 
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: themeProvider.lightPrimaryColor,
-          brightness: Brightness.light,
-        ),
-        scaffoldBackgroundColor: themeProvider.lightBackgroundColor,
-        useMaterial3: true,
-      ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: themeProvider.darkPrimaryColor,
-          brightness: Brightness.dark,
-        ),
-        scaffoldBackgroundColor: themeProvider.darkBackgroundColor,
-        useMaterial3: true,
-      ),
+      theme: themeProvider.buildThemeData(Brightness.light),
+      darkTheme: themeProvider.buildThemeData(Brightness.dark),
       themeMode: settingsProvider.themeMode,
       home: const HomeScreen(),
     );

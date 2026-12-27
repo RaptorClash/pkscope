@@ -8,6 +8,7 @@ import '../../widgets/special_dex/special_games_filter_chips_section.dart';
 import '../../i18n/strings.g.dart';
 import '../../models/user_dex.dart';
 import '../../providers/dex_provider.dart';
+import '../../theme/pkscope_theme_builder.dart';
 
 class EditDexDialog extends StatefulWidget {
   final DexProvider provider;
@@ -66,14 +67,75 @@ class _EditDexDialogState extends State<EditDexDialog> {
     super.dispose();
   }
 
+  int _computeCountFor(UserDex dex) {
+    try {
+      return widget.provider.getPokemonListForDex(dex).length;
+    } catch (_) {
+      return 0;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final sem = PkScopeSemanticColors.of(context);
     bool isMegaDex = widget.dex.region == 'mega_dex';
     bool isEventDex = widget.dex.region == 'event_dex';
     bool isSpecialObtainableDex =
         widget.dex.region == 'trades_dex' || widget.dex.region == 'gifts_dex';
+    final originalCount = _computeCountFor(widget.dex);
+    final previewCount = _computeCountFor(
+      widget.dex.copyWith(
+        includeGenders: includeGenders,
+        includeTrades: includeTrades,
+        includeGifts: includeGifts,
+        includeGlitch: includeGlitch,
+        includeEvents: isEventDex ? true : includeEvents,
+        eventRegions: eventRegions,
+        eventCategories: eventCategories,
+        eventTypes: eventTypes,
+        eventViewMode: eventViewMode,
+        specialGames: specialGames,
+        includeRegional: includeRegional,
+        includeMega: isMegaDex ? true : includeMega,
+        includeGMax: includeGMax,
+        includeOther: includeOther,
+        isShinyDex: isShinyDex,
+      ),
+    );
+    final countBadgeText = (originalCount > 0 || previewCount > 0)
+        ? (originalCount != previewCount
+              ? t.dex_entries_count_diff
+                    .replaceAll('{oldCount}', '$originalCount')
+                    .replaceAll('{newCount}', '$previewCount')
+              : t.dex_entries_count.replaceAll('{count}', '$previewCount'))
+        : null;
+    final saveLabel = previewCount > 0
+        ? t.save_dex_with_count.replaceAll('{count}', '$previewCount')
+        : t.save;
+
     return AlertDialog(
-      title: Text(t.edit),
+      title: Row(
+        children: [
+          Expanded(child: Text(t.edit)),
+          if (countBadgeText != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: cs.primaryContainer,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                countBadgeText,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.bold,
+                  color: cs.onPrimaryContainer,
+                ),
+              ),
+            ),
+        ],
+      ),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -97,9 +159,9 @@ class _EditDexDialogState extends State<EditDexDialog> {
                       style: Theme.of(context).textTheme.bodySmall,
                     )
                   : null,
-              secondary: const Icon(Icons.star, color: Colors.amber),
+              secondary: Icon(Icons.star, color: sem.shiny),
               value: isShinyDex,
-              activeThumbColor: Colors.amber,
+              activeThumbColor: sem.shiny,
               onChanged: (val) => setState(() => isShinyDex = val),
             ),
             const Divider(height: 1),
@@ -136,7 +198,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
               title: Text(t.include_genders),
               secondary: const Icon(Icons.wc),
               value: includeGenders,
-              activeThumbColor: Colors.red,
+              activeThumbColor: cs.primary,
               onChanged: (val) => setState(() => includeGenders = val),
             ),
             const Divider(height: 1),
@@ -145,7 +207,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
               title: Text(t.include_trades),
               secondary: const Icon(Icons.swap_horiz),
               value: includeTrades,
-              activeThumbColor: Colors.red,
+              activeThumbColor: cs.primary,
               onChanged: (val) => setState(() => includeTrades = val),
             ),
             const Divider(height: 1),
@@ -155,7 +217,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
                 title: Text(t.include_gifts),
                 secondary: const Icon(Icons.card_giftcard),
                 value: includeGifts,
-                activeThumbColor: Colors.red,
+                activeThumbColor: cs.primary,
                 onChanged: (val) => setState(() => includeGifts = val),
               ),
             ),
@@ -165,7 +227,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
               title: Text(t.include_glitch),
               secondary: const Icon(Icons.bug_report),
               value: includeGlitch,
-              activeThumbColor: Colors.red,
+              activeThumbColor: cs.primary,
               onChanged: (val) => setState(() => includeGlitch = val),
             ),
             const Divider(height: 1),
@@ -175,7 +237,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
                 title: Text(t.event_dex_include_events),
                 secondary: const Icon(Icons.event_available),
                 value: includeEvents,
-                activeThumbColor: Colors.red,
+                activeThumbColor: cs.primary,
                 onChanged: (val) => setState(() => includeEvents = val),
               ),
             if (widget.dex.region == 'event_dex' || includeEvents)
@@ -199,7 +261,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
                 CheckboxListTile(
                   title: Text(t.form_regional_short),
                   value: includeRegional,
-                  activeColor: Colors.red,
+                  activeColor: cs.primary,
                   enabled: (features['regional'] ?? false),
                   onChanged: (features['regional'] ?? false)
                       ? (val) => setState(() => includeRegional = val ?? false)
@@ -208,7 +270,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
                 CheckboxListTile(
                   title: Text(t.form_mega),
                   value: isMegaDex ? true : includeMega,
-                  activeColor: Colors.red,
+                  activeColor: cs.primary,
                   enabled: !isMegaDex && (features['mega'] ?? false),
                   onChanged: (!isMegaDex && (features['mega'] ?? false))
                       ? (val) => setState(() => includeMega = val ?? false)
@@ -217,7 +279,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
                 CheckboxListTile(
                   title: Text(t.form_gmax),
                   value: includeGMax,
-                  activeColor: Colors.red,
+                  activeColor: cs.primary,
                   enabled: (features['gmax'] ?? false),
                   onChanged: (features['gmax'] ?? false)
                       ? (val) => setState(() => includeGMax = val ?? false)
@@ -226,7 +288,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
                 CheckboxListTile(
                   title: Text(t.form_other_short),
                   value: includeOther,
-                  activeColor: Colors.red,
+                  activeColor: cs.primary,
                   enabled: (features['other'] ?? false),
                   onChanged: (features['other'] ?? false)
                       ? (val) => setState(() => includeOther = val ?? false)
@@ -271,10 +333,10 @@ class _EditDexDialogState extends State<EditDexDialog> {
             }
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.red,
-            foregroundColor: Colors.white,
+            backgroundColor: cs.primary,
+            foregroundColor: cs.onPrimary,
           ),
-          child: Text(t.save),
+          child: Text(saveLabel),
         ),
       ],
     );

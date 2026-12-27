@@ -739,6 +739,73 @@ class GoogleDriveSyncService {
         continue;
       }
 
+      if (table == 'theme_prefs') {
+        if (entry.value is! Map) continue;
+        final localTheme = Map<String, dynamic>.from(entry.value as Map);
+        final remoteRaw = result['theme_prefs'];
+        if (remoteRaw is! Map) {
+          result['theme_prefs'] = localTheme;
+          continue;
+        }
+        final remoteTheme = Map<String, dynamic>.from(remoteRaw);
+        final mergedTheme = Map<String, dynamic>.from(remoteTheme);
+
+        // Always merge custom_presets by id + ISO updatedAt (LWW with tombstones)
+        final presetById = <String, Map<String, dynamic>>{};
+        final remotePresets = remoteTheme['custom_presets'];
+        if (remotePresets is List) {
+          for (final item in remotePresets.whereType<Map>()) {
+            final map = Map<String, dynamic>.from(item);
+            final id = map['id']?.toString();
+            if (id != null && id.isNotEmpty) presetById[id] = map;
+          }
+        }
+        final localPresets = localTheme['custom_presets'];
+        if (localPresets is List) {
+          for (final item in localPresets.whereType<Map>()) {
+            final map = Map<String, dynamic>.from(item);
+            final id = map['id']?.toString();
+            if (id == null || id.isEmpty) continue;
+            final existing = presetById[id];
+            if (existing == null ||
+                _compareIsoTimestamps(
+                      map['updatedAt']?.toString() ?? '',
+                      existing['updatedAt']?.toString() ?? '',
+                    ) >=
+                    0) {
+              presetById[id] = map;
+            }
+          }
+        }
+        mergedTheme['custom_presets'] = presetById.values.toList();
+
+        // Merge active_theme only if local included it; otherwise preserve remote
+        if (localTheme['active_theme'] is Map) {
+          final localActive = Map<String, dynamic>.from(
+            localTheme['active_theme'] as Map,
+          );
+          if (remoteTheme['active_theme'] is Map) {
+            final remoteActive = Map<String, dynamic>.from(
+              remoteTheme['active_theme'] as Map,
+            );
+            if (_compareIsoTimestamps(
+                  localActive['updatedAt']?.toString() ?? '',
+                  remoteActive['updatedAt']?.toString() ?? '',
+                ) >=
+                0) {
+              mergedTheme['active_theme'] = localActive;
+            } else {
+              mergedTheme['active_theme'] = remoteActive;
+            }
+          } else {
+            mergedTheme['active_theme'] = localActive;
+          }
+        }
+
+        result['theme_prefs'] = mergedTheme;
+        continue;
+      }
+
       if (entry.value is! List) continue;
 
       final localList = (entry.value as List)
@@ -788,6 +855,15 @@ class GoogleDriveSyncService {
     }
 
     return result;
+  }
+
+  static int _compareIsoTimestamps(String a, String b) {
+    final da = DateTime.tryParse(a);
+    final db = DateTime.tryParse(b);
+    if (da == null && db == null) return 0;
+    if (da == null) return -1;
+    if (db == null) return 1;
+    return da.compareTo(db);
   }
 
   static List<String> _getPrimaryKeysForTable(String table) {

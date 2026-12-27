@@ -13,6 +13,7 @@ import '../../../utils/sprite_url_helper.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../constants/app_vectors.dart';
 import '../../../services/shiny_lock_service.dart';
+import '../../../theme/pkscope_theme_builder.dart';
 
 const Map<String, Color> pokemonTypeColors = {
   'normal': Color(0xFFA8A77A),
@@ -368,10 +369,12 @@ class PokemonStatusTogglesWidget extends StatelessWidget {
               ),
               secondary: Icon(
                 Icons.catching_pokemon,
-                color: isCaught ? Colors.green : Colors.grey,
+                color: isCaught
+                    ? PkScopeSemanticColors.of(context).caught
+                    : Colors.grey,
               ),
               value: isCaught,
-              activeThumbColor: Colors.green,
+              activeThumbColor: PkScopeSemanticColors.of(context).caught,
               onChanged: isCaughtBlocked
                   ? null
                   : (val) {
@@ -403,19 +406,26 @@ class PokemonStatusTogglesWidget extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.red.withValues(alpha: 0.15),
+                        color: Theme.of(context).colorScheme.error.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: Colors.red, width: 1),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.error,
+                          width: 1,
+                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.lock, size: 12, color: Colors.red),
+                          Icon(
+                            Icons.lock,
+                            size: 12,
+                            color: Theme.of(context).colorScheme.error,
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             t.shiny_lock_badge,
-                            style: const TextStyle(
-                              color: Colors.red,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                             ),
@@ -437,11 +447,13 @@ class PokemonStatusTogglesWidget extends StatelessWidget {
               secondary: Icon(
                 isLocked ? Icons.lock : Icons.star,
                 color: isLocked
-                    ? Colors.red
-                    : (isShiny ? Colors.amber : Colors.grey),
+                    ? Theme.of(context).colorScheme.error
+                    : (isShiny
+                          ? PkScopeSemanticColors.of(context).shiny
+                          : Colors.grey),
               ),
               value: isShiny,
-              activeThumbColor: Colors.amber,
+              activeThumbColor: PkScopeSemanticColors.of(context).shiny,
               onChanged: isShinyBlocked
                   ? null
                   : (val) {
@@ -477,7 +489,7 @@ class PokemonStatusTogglesWidget extends StatelessWidget {
                     height: 24,
                   ),
                   value: isAlpha,
-                  activeThumbColor: Colors.red,
+                  activeThumbColor: PkScopeSemanticColors.of(context).alpha,
                   onChanged: (val) {
                     provider.toggleAlpha(dexId, entry.uniqueId, targetState: val);
                   },

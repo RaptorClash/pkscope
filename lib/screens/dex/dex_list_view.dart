@@ -53,9 +53,7 @@ class DexListView extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(32.0),
           child: Text(
-            LocaleSettings.currentLocale == AppLocale.de
-              ? 'Dieser Dex ist leer.\nKlicke oben rechts auf das Bearbeiten-Icon (Checkliste), um Pokémon hinzuzufügen!'
-              : 'This Dex is empty.\nClick the edit icon (checklist) in the top right to add Pokémon!',
+            t.dex_empty_hint,
             textAlign: TextAlign.center,
           ),
         ),

@@ -9016,6 +9016,330 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Gen {gen}'
 	String get special_dex_gen_label => 'Gen {gen}';
+
+	/// de: 'Unerwarteter Fehler: {error}'
+	String get unexpected_error => 'Unerwarteter Fehler: {error}';
+
+	/// de: 'Hintergrund-Sync fehlgeschlagen.'
+	String get bg_sync_failed => 'Hintergrund-Sync fehlgeschlagen.';
+
+	/// de: 'Dieser Dex ist leer. Klicke oben rechts auf das Bearbeiten-Icon (Checkliste), um Pokémon hinzuzufügen!'
+	String get dex_empty_hint => 'Dieser Dex ist leer.\nKlicke oben rechts auf das Bearbeiten-Icon (Checkliste), um Pokémon hinzuzufügen!';
+
+	/// de: 'Keine Kamera auf diesem Gerät gefunden.'
+	String get scanner_no_camera_found => 'Keine Kamera auf diesem Gerät gefunden.';
+
+	/// de: 'In "{dex}" eingetragen!'
+	String get scanner_added_to_dex => 'In "{dex}" eingetragen!';
+
+	/// de: '{name} wird ignoriert.'
+	String get scanner_pokemon_ignored => '{name} wird ignoriert.';
+
+	/// de: 'Fenster-/Kamera-Liste konnte nicht geladen werden: {error}'
+	String get scanner_window_camera_load_failed => 'Fenster-/Kamera-Liste konnte nicht geladen werden: {error}';
+
+	/// de: 'Design-Modus'
+	String get theme_mode_label => 'Design-Modus';
+
+	/// de: 'System-Theme folgen oder manuell wählen'
+	String get theme_mode_subtitle => 'System-Theme folgen oder manuell wählen';
+
+	/// de: 'System'
+	String get theme_mode_system => 'System';
+
+	/// de: 'Hell'
+	String get theme_mode_light => 'Hell';
+
+	/// de: 'Dunkel'
+	String get theme_mode_dark => 'Dunkel';
+
+	/// de: 'Theme-Presets'
+	String get theme_presets_title => 'Theme-Presets';
+
+	/// de: 'Eigenes'
+	String get theme_presets_custom_badge => 'Eigenes';
+
+	/// de: 'Material-3 Farbstil'
+	String get theme_style_title => 'Material-3 Farbstil';
+
+	/// de: 'Steuert Sättigung & Ton-Harmonie'
+	String get theme_style_subtitle => 'Steuert Sättigung & Ton-Harmonie';
+
+	/// de: 'Tonal'
+	String get theme_style_tonal => 'Tonal';
+
+	/// de: 'Vibrant'
+	String get theme_style_vibrant => 'Vibrant';
+
+	/// de: 'Expressiv'
+	String get theme_style_expressive => 'Expressiv';
+
+	/// de: 'Mono'
+	String get theme_style_monochrome => 'Mono';
+
+	/// de: 'Kontraststufe'
+	String get theme_contrast_title => 'Kontraststufe';
+
+	/// de: 'Normal'
+	String get theme_contrast_normal => 'Normal';
+
+	/// de: 'Mittel'
+	String get theme_contrast_medium => 'Mittel';
+
+	/// de: 'Hoch'
+	String get theme_contrast_high => 'Hoch';
+
+	/// de: 'Aktives Theme über Google Drive synchronisieren'
+	String get theme_sync_active_title => 'Aktives Theme über Google Drive synchronisieren';
+
+	/// de: 'Aus = eigene Farben pro Gerät; gespeicherte Custom-Presets werden immer synchronisiert'
+	String get theme_sync_active_subtitle => 'Aus = eigene Farben pro Gerät; gespeicherte Custom-Presets werden immer synchronisiert';
+
+	/// de: 'Erweitertes Theme-Studio öffnen'
+	String get theme_open_studio => 'Erweitertes Theme-Studio öffnen';
+
+	/// de: 'AppBar, Karten & Dialoge passen sich automatisch an'
+	String get theme_bg_harmonize_hint => 'AppBar, Karten & Dialoge passen sich automatisch an';
+
+	/// de: 'Eigene Farbe entfernen'
+	String get theme_remove_custom_color => 'Eigene Farbe entfernen';
+
+	/// de: 'Erweitertes Theme-Studio'
+	String get theme_studio_title => 'Erweitertes Theme-Studio';
+
+	/// de: 'Live-Vorschau'
+	String get theme_studio_preview_title => 'Live-Vorschau';
+
+	/// de: 'Dunkelmodus'
+	String get theme_studio_editing_dark => 'Dunkelmodus';
+
+	/// de: 'Hellmodus'
+	String get theme_studio_editing_light => 'Hellmodus';
+
+	/// de: 'Kernfarben'
+	String get theme_studio_group_core => 'Kernfarben';
+
+	/// de: 'Flächen & Layout'
+	String get theme_studio_group_surfaces => 'Flächen & Layout';
+
+	/// de: 'Text, Rahmen & Fehler'
+	String get theme_studio_group_text => 'Text, Rahmen & Fehler';
+
+	/// de: 'Spiel-Status-Farben (Optional)'
+	String get theme_studio_group_game => 'Spiel-Status-Farben (Optional)';
+
+	/// de: 'Im Normalmodus bleiben klassische Pokémon-Farben unverändert'
+	String get theme_studio_group_game_hint => 'Im Normalmodus bleiben klassische Pokémon-Farben unverändert';
+
+	/// de: 'Auto'
+	String get theme_studio_auto => 'Auto';
+
+	/// de: 'Auf Auto'
+	String get theme_studio_reset_auto => 'Auf Auto';
+
+	/// de: 'WCAG {ratio}:1 ✓'
+	String get theme_studio_wcag_ok => 'WCAG {ratio}:1 ✓';
+
+	/// de: 'Geringer Kontrast {ratio}:1'
+	String get theme_studio_wcag_warn => 'Geringer Kontrast {ratio}:1';
+
+	/// de: 'Akzent (Primary)'
+	String get theme_studio_token_primary => 'Akzent (Primary)';
+
+	/// de: 'Auf Akzent (Text/Icons)'
+	String get theme_studio_token_on_primary => 'Auf Akzent (Text/Icons)';
+
+	/// de: 'Sekundär (Secondary)'
+	String get theme_studio_token_secondary => 'Sekundär (Secondary)';
+
+	/// de: 'Tertiär (Tertiary)'
+	String get theme_studio_token_tertiary => 'Tertiär (Tertiary)';
+
+	/// de: 'Hintergrund (Scaffold)'
+	String get theme_studio_token_scaffold => 'Hintergrund (Scaffold)';
+
+	/// de: 'Karten & Dialoge (Surface)'
+	String get theme_studio_token_surface => 'Karten & Dialoge (Surface)';
+
+	/// de: 'AppBar-Hintergrund'
+	String get theme_studio_token_appbar => 'AppBar-Hintergrund';
+
+	/// de: 'Text (On Surface)'
+	String get theme_studio_token_on_surface => 'Text (On Surface)';
+
+	/// de: 'Rahmen (Outline)'
+	String get theme_studio_token_outline => 'Rahmen (Outline)';
+
+	/// de: 'Fehler / Löschen'
+	String get theme_studio_token_error => 'Fehler / Löschen';
+
+	/// de: 'Status: Gefangen'
+	String get theme_studio_token_caught => 'Status: Gefangen';
+
+	/// de: 'Status: Shiny'
+	String get theme_studio_token_shiny => 'Status: Shiny';
+
+	/// de: 'Status: Alpha'
+	String get theme_studio_token_alpha => 'Status: Alpha';
+
+	/// de: 'Eigenes Preset speichern'
+	String get theme_studio_preset_save_title => 'Eigenes Preset speichern';
+
+	/// de: 'z. B. Midnight Umbreon'
+	String get theme_studio_preset_name_hint => 'z. B. Midnight Umbreon';
+
+	/// de: 'Preset speichern'
+	String get theme_studio_preset_save_btn => 'Preset speichern';
+
+	/// de: 'Preset "{name}" gespeichert!'
+	String get theme_studio_preset_saved => 'Preset "{name}" gespeichert!';
+
+	/// de: 'Preset umbenennen'
+	String get theme_studio_preset_rename => 'Preset umbenennen';
+
+	/// de: 'Preset löschen'
+	String get theme_studio_preset_delete => 'Preset löschen';
+
+	/// de: 'Preset gelöscht'
+	String get theme_studio_preset_deleted => 'Preset gelöscht';
+
+	/// de: 'Theme teilen & exportieren'
+	String get theme_studio_share_title => 'Theme teilen & exportieren';
+
+	/// de: 'Share-Code kopieren'
+	String get theme_studio_share_copy => 'Share-Code kopieren';
+
+	/// de: 'JSON kopieren'
+	String get theme_studio_share_copy_json => 'JSON kopieren';
+
+	/// de: 'Theme-Code in die Zwischenablage kopiert!'
+	String get theme_studio_share_copied => 'Theme-Code in die Zwischenablage kopiert!';
+
+	/// de: 'Theme importieren'
+	String get theme_studio_import_title => 'Theme importieren';
+
+	/// de: 'pktheme1:... Code oder JSON einfügen'
+	String get theme_studio_import_hint => 'pktheme1:... Code oder JSON einfügen';
+
+	/// de: 'Importieren & anwenden'
+	String get theme_studio_import_btn => 'Importieren & anwenden';
+
+	/// de: 'Theme "{name}" importiert!'
+	String get theme_studio_import_success => 'Theme "{name}" importiert!';
+
+	/// de: 'Ungültiger Theme-Code: {error}'
+	String get theme_studio_import_error => 'Ungültiger Theme-Code: {error}';
+
+	/// de: 'National Living Dex'
+	String get theme_studio_preview_sample_dex => 'National Living Dex';
+
+	/// de: 'Gen 1–9 · Regionalformen'
+	String get theme_studio_preview_sample_sub => 'Gen 1–9 · Regionalformen';
+
+	/// de: 'Formen einschließen'
+	String get theme_studio_preview_switch => 'Formen einschließen';
+
+	/// de: 'Primär'
+	String get theme_studio_preview_primary_btn => 'Primär';
+
+	/// de: 'Sekundär'
+	String get theme_studio_preview_secondary_btn => 'Sekundär';
+
+	/// de: 'Löschen'
+	String get theme_studio_preview_error_btn => 'Löschen';
+
+	/// de: 'Gefangen'
+	String get theme_studio_preview_caught => 'Gefangen';
+
+	/// de: 'Shiny'
+	String get theme_studio_preview_shiny => 'Shiny';
+
+	/// de: 'Alpha'
+	String get theme_studio_preview_alpha => 'Alpha';
+
+	/// de: 'HEX (#RRGGBB / #AARRGGBB)'
+	String get theme_picker_hex_label => 'HEX (#RRGGBB / #AARRGGBB)';
+
+	/// de: 'RGBA (z. B. rgba(149, 117, 205, 1))'
+	String get theme_picker_rgba_paste_label => 'RGBA (z. B. rgba(149, 117, 205, 1))';
+
+	/// de: 'Ungültiger Farbwert'
+	String get theme_picker_invalid_color => 'Ungültiger Farbwert';
+
+	/// de: 'Wähler'
+	String get theme_picker_tab_visual => 'Wähler';
+
+	/// de: 'HEX / RGBA'
+	String get theme_picker_tab_values => 'HEX / RGBA';
+
+	/// de: '{count} Einträge'
+	String get dex_entries_count => '{count} Einträge';
+
+	/// de: '{oldCount} → {newCount} Einträge'
+	String get dex_entries_count_diff => '{oldCount} → {newCount} Einträge';
+
+	/// de: 'Dex mit {count} Einträgen erstellen'
+	String get create_dex_with_count => 'Dex mit {count} Einträgen erstellen';
+
+	/// de: 'Mit {count} Einträgen speichern'
+	String get save_dex_with_count => 'Mit {count} Einträgen speichern';
+
+	/// de: 'Gen 1: Rot / Blau / Gelb'
+	String get hunt_game_gen1 => 'Gen 1: Rot / Blau / Gelb';
+
+	/// de: 'Gen 2: Gold / Silber / Kristall'
+	String get hunt_game_gen2 => 'Gen 2: Gold / Silber / Kristall';
+
+	/// de: 'Gen 3: Rubin / Saphir / Smaragd'
+	String get hunt_game_gen3_rse => 'Gen 3: Rubin / Saphir / Smaragd';
+
+	/// de: 'Gen 3: Feuerrot / Blattgrün'
+	String get hunt_game_gen3_frlg => 'Gen 3: Feuerrot / Blattgrün';
+
+	/// de: 'Gen 4: Diamant / Perl / Platin'
+	String get hunt_game_gen4_dppt => 'Gen 4: Diamant / Perl / Platin';
+
+	/// de: 'Gen 4: HeartGold / SoulSilver'
+	String get hunt_game_gen4_hgss => 'Gen 4: HeartGold / SoulSilver';
+
+	/// de: 'Gen 4 Remake: SD / LP (BDSP)'
+	String get hunt_game_gen4_bdsp => 'Gen 4 Remake: SD / LP (BDSP)';
+
+	/// de: 'Gen 5: Schwarz / Weiß'
+	String get hunt_game_gen5_bw => 'Gen 5: Schwarz / Weiß';
+
+	/// de: 'Gen 5: Schwarz 2 / Weiß 2'
+	String get hunt_game_gen5_bw2 => 'Gen 5: Schwarz 2 / Weiß 2';
+
+	/// de: 'Gen 6: X / Y'
+	String get hunt_game_gen6_xy => 'Gen 6: X / Y';
+
+	/// de: 'Gen 6: Omega Rubin / Alpha Saphir'
+	String get hunt_game_gen6_oras => 'Gen 6: Omega Rubin / Alpha Saphir';
+
+	/// de: 'Gen 7: Sonne / Mond'
+	String get hunt_game_gen7_sm => 'Gen 7: Sonne / Mond';
+
+	/// de: 'Gen 7: Ultra Sonne / Ultra Mond'
+	String get hunt_game_gen7_usum => 'Gen 7: Ultra Sonne / Ultra Mond';
+
+	/// de: 'Gen 7.5: Let's Go'
+	String get hunt_game_gen75_lgpe => 'Gen 7.5: Let\'s Go';
+
+	/// de: 'Gen 8: Schwert / Schild'
+	String get hunt_game_gen8_swsh => 'Gen 8: Schwert / Schild';
+
+	/// de: 'Gen 8.5: Legenden: Arceus'
+	String get hunt_game_gen85_pla => 'Gen 8.5: Legenden: Arceus';
+
+	/// de: 'Gen 9: Karmesin / Purpur'
+	String get hunt_game_gen9_sv => 'Gen 9: Karmesin / Purpur';
+
+	/// de: 'Gen 9.5: Legenden: Z-A'
+	String get hunt_game_gen95_plza => 'Gen 9.5: Legenden: Z-A';
+
+	/// de: 'Für diesen Dex-Typ gibt es keine Shiny-, Geschlechter- oder Form-Optionen.'
+	String get dex_no_options_hint => 'Für diesen Dex-Typ gibt es keine Shiny-, Geschlechter- oder Form-Optionen.';
 }
 
 // Path: cli_api
@@ -12148,6 +12472,116 @@ extension on Translations {
 			'special_dex_gen_select_all' => 'Ganze Gen',
 			'special_dex_gen_deselect_all' => 'Gen abwählen',
 			'special_dex_gen_label' => 'Gen {gen}',
+			'unexpected_error' => 'Unerwarteter Fehler: {error}',
+			'bg_sync_failed' => 'Hintergrund-Sync fehlgeschlagen.',
+			'dex_empty_hint' => 'Dieser Dex ist leer.\nKlicke oben rechts auf das Bearbeiten-Icon (Checkliste), um Pokémon hinzuzufügen!',
+			'scanner_no_camera_found' => 'Keine Kamera auf diesem Gerät gefunden.',
+			'scanner_added_to_dex' => 'In "{dex}" eingetragen!',
+			'scanner_pokemon_ignored' => '{name} wird ignoriert.',
+			'scanner_window_camera_load_failed' => 'Fenster-/Kamera-Liste konnte nicht geladen werden: {error}',
+			'theme_mode_label' => 'Design-Modus',
+			'theme_mode_subtitle' => 'System-Theme folgen oder manuell wählen',
+			'theme_mode_system' => 'System',
+			'theme_mode_light' => 'Hell',
+			'theme_mode_dark' => 'Dunkel',
+			'theme_presets_title' => 'Theme-Presets',
+			'theme_presets_custom_badge' => 'Eigenes',
+			'theme_style_title' => 'Material-3 Farbstil',
+			'theme_style_subtitle' => 'Steuert Sättigung & Ton-Harmonie',
+			'theme_style_tonal' => 'Tonal',
+			'theme_style_vibrant' => 'Vibrant',
+			'theme_style_expressive' => 'Expressiv',
+			'theme_style_monochrome' => 'Mono',
+			'theme_contrast_title' => 'Kontraststufe',
+			'theme_contrast_normal' => 'Normal',
+			'theme_contrast_medium' => 'Mittel',
+			'theme_contrast_high' => 'Hoch',
+			'theme_sync_active_title' => 'Aktives Theme über Google Drive synchronisieren',
+			'theme_sync_active_subtitle' => 'Aus = eigene Farben pro Gerät; gespeicherte Custom-Presets werden immer synchronisiert',
+			'theme_open_studio' => 'Erweitertes Theme-Studio öffnen',
+			'theme_bg_harmonize_hint' => 'AppBar, Karten & Dialoge passen sich automatisch an',
+			'theme_remove_custom_color' => 'Eigene Farbe entfernen',
+			'theme_studio_title' => 'Erweitertes Theme-Studio',
+			'theme_studio_preview_title' => 'Live-Vorschau',
+			'theme_studio_editing_dark' => 'Dunkelmodus',
+			'theme_studio_editing_light' => 'Hellmodus',
+			'theme_studio_group_core' => 'Kernfarben',
+			'theme_studio_group_surfaces' => 'Flächen & Layout',
+			'theme_studio_group_text' => 'Text, Rahmen & Fehler',
+			'theme_studio_group_game' => 'Spiel-Status-Farben (Optional)',
+			'theme_studio_group_game_hint' => 'Im Normalmodus bleiben klassische Pokémon-Farben unverändert',
+			'theme_studio_auto' => 'Auto',
+			'theme_studio_reset_auto' => 'Auf Auto',
+			'theme_studio_wcag_ok' => 'WCAG {ratio}:1 ✓',
+			'theme_studio_wcag_warn' => 'Geringer Kontrast {ratio}:1',
+			'theme_studio_token_primary' => 'Akzent (Primary)',
+			'theme_studio_token_on_primary' => 'Auf Akzent (Text/Icons)',
+			'theme_studio_token_secondary' => 'Sekundär (Secondary)',
+			'theme_studio_token_tertiary' => 'Tertiär (Tertiary)',
+			'theme_studio_token_scaffold' => 'Hintergrund (Scaffold)',
+			'theme_studio_token_surface' => 'Karten & Dialoge (Surface)',
+			'theme_studio_token_appbar' => 'AppBar-Hintergrund',
+			'theme_studio_token_on_surface' => 'Text (On Surface)',
+			'theme_studio_token_outline' => 'Rahmen (Outline)',
+			'theme_studio_token_error' => 'Fehler / Löschen',
+			'theme_studio_token_caught' => 'Status: Gefangen',
+			_ => null,
+		} ?? switch (path) {
+			'theme_studio_token_shiny' => 'Status: Shiny',
+			'theme_studio_token_alpha' => 'Status: Alpha',
+			'theme_studio_preset_save_title' => 'Eigenes Preset speichern',
+			'theme_studio_preset_name_hint' => 'z. B. Midnight Umbreon',
+			'theme_studio_preset_save_btn' => 'Preset speichern',
+			'theme_studio_preset_saved' => 'Preset "{name}" gespeichert!',
+			'theme_studio_preset_rename' => 'Preset umbenennen',
+			'theme_studio_preset_delete' => 'Preset löschen',
+			'theme_studio_preset_deleted' => 'Preset gelöscht',
+			'theme_studio_share_title' => 'Theme teilen & exportieren',
+			'theme_studio_share_copy' => 'Share-Code kopieren',
+			'theme_studio_share_copy_json' => 'JSON kopieren',
+			'theme_studio_share_copied' => 'Theme-Code in die Zwischenablage kopiert!',
+			'theme_studio_import_title' => 'Theme importieren',
+			'theme_studio_import_hint' => 'pktheme1:... Code oder JSON einfügen',
+			'theme_studio_import_btn' => 'Importieren & anwenden',
+			'theme_studio_import_success' => 'Theme "{name}" importiert!',
+			'theme_studio_import_error' => 'Ungültiger Theme-Code: {error}',
+			'theme_studio_preview_sample_dex' => 'National Living Dex',
+			'theme_studio_preview_sample_sub' => 'Gen 1–9 · Regionalformen',
+			'theme_studio_preview_switch' => 'Formen einschließen',
+			'theme_studio_preview_primary_btn' => 'Primär',
+			'theme_studio_preview_secondary_btn' => 'Sekundär',
+			'theme_studio_preview_error_btn' => 'Löschen',
+			'theme_studio_preview_caught' => 'Gefangen',
+			'theme_studio_preview_shiny' => 'Shiny',
+			'theme_studio_preview_alpha' => 'Alpha',
+			'theme_picker_hex_label' => 'HEX (#RRGGBB / #AARRGGBB)',
+			'theme_picker_rgba_paste_label' => 'RGBA (z. B. rgba(149, 117, 205, 1))',
+			'theme_picker_invalid_color' => 'Ungültiger Farbwert',
+			'theme_picker_tab_visual' => 'Wähler',
+			'theme_picker_tab_values' => 'HEX / RGBA',
+			'dex_entries_count' => '{count} Einträge',
+			'dex_entries_count_diff' => '{oldCount} → {newCount} Einträge',
+			'create_dex_with_count' => 'Dex mit {count} Einträgen erstellen',
+			'save_dex_with_count' => 'Mit {count} Einträgen speichern',
+			'hunt_game_gen1' => 'Gen 1: Rot / Blau / Gelb',
+			'hunt_game_gen2' => 'Gen 2: Gold / Silber / Kristall',
+			'hunt_game_gen3_rse' => 'Gen 3: Rubin / Saphir / Smaragd',
+			'hunt_game_gen3_frlg' => 'Gen 3: Feuerrot / Blattgrün',
+			'hunt_game_gen4_dppt' => 'Gen 4: Diamant / Perl / Platin',
+			'hunt_game_gen4_hgss' => 'Gen 4: HeartGold / SoulSilver',
+			'hunt_game_gen4_bdsp' => 'Gen 4 Remake: SD / LP (BDSP)',
+			'hunt_game_gen5_bw' => 'Gen 5: Schwarz / Weiß',
+			'hunt_game_gen5_bw2' => 'Gen 5: Schwarz 2 / Weiß 2',
+			'hunt_game_gen6_xy' => 'Gen 6: X / Y',
+			'hunt_game_gen6_oras' => 'Gen 6: Omega Rubin / Alpha Saphir',
+			'hunt_game_gen7_sm' => 'Gen 7: Sonne / Mond',
+			'hunt_game_gen7_usum' => 'Gen 7: Ultra Sonne / Ultra Mond',
+			'hunt_game_gen75_lgpe' => 'Gen 7.5: Let\'s Go',
+			'hunt_game_gen8_swsh' => 'Gen 8: Schwert / Schild',
+			'hunt_game_gen85_pla' => 'Gen 8.5: Legenden: Arceus',
+			'hunt_game_gen9_sv' => 'Gen 9: Karmesin / Purpur',
+			'hunt_game_gen95_plza' => 'Gen 9.5: Legenden: Z-A',
+			'dex_no_options_hint' => 'Für diesen Dex-Typ gibt es keine Shiny-, Geschlechter- oder Form-Optionen.',
 			_ => null,
 		};
 	}

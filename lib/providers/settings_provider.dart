@@ -35,6 +35,7 @@ class SettingsProvider with ChangeNotifier {
   bool _showEventsGalleryLinks = true;
   bool _autoRefreshEventFeed = true;
   bool _syncProofVideosWifiOnly = true;
+  bool _syncActiveTheme = true;
 
   /// Lightweight synchronous mirror of [offlineImagesOnly] for image widgets.
   static bool offlineImagesOnlyMirror = false;
@@ -62,6 +63,10 @@ class SettingsProvider with ChangeNotifier {
 
   /// Whether proof video uploads to Google Drive wait for Wi-Fi/Ethernet.
   bool get syncProofVideosWifiOnly => _syncProofVideosWifiOnly;
+
+  /// Device-local preference: whether the active theme is synced via Google Drive.
+  /// Named custom presets are always synced regardless of this flag.
+  bool get syncActiveTheme => _syncActiveTheme;
   String _googleClientSecret = '';
 
   /// Google OAuth2 Client Secret for Drive synchronization.
@@ -128,6 +133,14 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('syncProofVideosWifiOnly', enabled);
+  }
+
+  /// Enables or disables syncing the active theme colors across devices.
+  Future<void> setSyncActiveTheme(bool enabled) async {
+    _syncActiveTheme = enabled;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('syncActiveTheme', enabled);
   }
 
   final SecureSecretStore? _injectedSecretStore;
@@ -247,6 +260,7 @@ class SettingsProvider with ChangeNotifier {
       _showEventsGalleryLinks = prefs.getBool('showEventsGalleryLinks') ?? true;
       _autoRefreshEventFeed = prefs.getBool('autoRefreshEventFeed') ?? true;
       _syncProofVideosWifiOnly = prefs.getBool('syncProofVideosWifiOnly') ?? true;
+      _syncActiveTheme = prefs.getBool('syncActiveTheme') ?? true;
       _googleClientSecret =
           await SecretStorage.readWithLegacyMigration(
             key: 'googleClientSecret',
@@ -347,14 +361,22 @@ class SettingsProvider with ChangeNotifier {
     });
   }
 
-  /// Toggles between light and dark theme mode.
-  void toggleTheme() async {
-    themeMode = themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+  /// Sets and persists the UI [ThemeMode] (`system`, `light`, or `dark`).
+  Future<void> setThemeMode(ThemeMode mode) async {
+    themeMode = mode;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      'themeMode',
-      themeMode == ThemeMode.dark ? 'dark' : 'light',
-    );
+    final serialized = switch (mode) {
+      ThemeMode.light => 'light',
+      ThemeMode.dark => 'dark',
+      ThemeMode.system => 'system',
+    };
+    await prefs.setString('themeMode', serialized);
+  }
+
+  /// Toggles between light and dark theme mode.
+  void toggleTheme() async {
+    final next = themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    await setThemeMode(next);
   }
 }

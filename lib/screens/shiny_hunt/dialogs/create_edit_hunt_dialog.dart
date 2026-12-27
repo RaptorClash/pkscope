@@ -68,6 +68,28 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
   final GlobalKey _paramsSectionKey = GlobalKey();
   final GlobalKey _saveBtnKey = GlobalKey();
 
+  static String _localizedGameLabel(String name) => switch (name) {
+    'Rot / Blau / Gelb' => t.hunt_game_gen1,
+    'Gold / Silber / Kristall' => t.hunt_game_gen2,
+    'Rubin / Saphir / Smaragd' => t.hunt_game_gen3_rse,
+    'Feuerrot / Blattgrün' => t.hunt_game_gen3_frlg,
+    'Diamant / Perl / Platin' => t.hunt_game_gen4_dppt,
+    'HeartGold / SoulSilver' => t.hunt_game_gen4_hgss,
+    'Strahlender Diamant / Leuchtende Perle' => t.hunt_game_gen4_bdsp,
+    'Schwarz / Weiß' => t.hunt_game_gen5_bw,
+    'Schwarz 2 / Weiß 2' => t.hunt_game_gen5_bw2,
+    'X / Y' => t.hunt_game_gen6_xy,
+    'Omega Rubin / Alpha Saphir' => t.hunt_game_gen6_oras,
+    'Sonne / Mond' => t.hunt_game_gen7_sm,
+    'Ultra Sonne / Ultra Mond' => t.hunt_game_gen7_usum,
+    "Let's Go, Pikachu! / Evoli!" => t.hunt_game_gen75_lgpe,
+    'Schwert / Schild' => t.hunt_game_gen8_swsh,
+    'Legenden: Arceus' => t.hunt_game_gen85_pla,
+    'Karmesin / Purpur' => t.hunt_game_gen9_sv,
+    'Legenden: Z-A' => t.hunt_game_gen95_plza,
+    _ => name,
+  };
+
   static const List<_GameOption> _allGames = [
     _GameOption(name: 'Rot / Blau / Gelb', generation: 1.0, label: 'Gen 1: Rot / Blau / Gelb'),
     _GameOption(name: 'Gold / Silber / Kristall', generation: 2.0, label: 'Gen 2: Gold / Silber / Kristall'),
@@ -950,7 +972,9 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
                     selectedGame: _selectedGame,
                     generation: _generation,
                     availableGames: _availableGames.map((g) => g.name).toList(),
-                    gameLabels: {for (final g in _availableGames) g.name: g.label},
+                    gameLabels: {
+            for (final g in _availableGames) g.name: _localizedGameLabel(g.name),
+          },
                     showGameSelector: _showGameSelector,
                     onToggleGameSelector: () => setState(() => _showGameSelector = true),
                     selectedMethod: _selectedMethod,

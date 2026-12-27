@@ -677,6 +677,12 @@ void main() {
       when(() => mockTheme.darkPrimaryColor).thenReturn(Colors.blue);
       when(() => mockTheme.lightBackgroundColor).thenReturn(Colors.white);
       when(() => mockTheme.darkBackgroundColor).thenReturn(Colors.black);
+      when(() => mockTheme.buildThemeData(Brightness.light))
+          .thenReturn(ThemeData.light());
+      when(() => mockTheme.buildThemeData(Brightness.dark))
+          .thenReturn(ThemeData.dark());
+      when(() => mockTheme.exportSyncPayload(includeActiveTheme: any(named: 'includeActiveTheme')))
+          .thenReturn({'custom_presets': []});
 
       await tester.pumpWidget(
         TranslationProvider(
@@ -848,6 +854,12 @@ void main() {
       when(() => mockTheme.darkPrimaryColor).thenReturn(Colors.blue);
       when(() => mockTheme.lightBackgroundColor).thenReturn(Colors.white);
       when(() => mockTheme.darkBackgroundColor).thenReturn(Colors.black);
+      when(() => mockTheme.buildThemeData(Brightness.light))
+          .thenReturn(ThemeData.light());
+      when(() => mockTheme.buildThemeData(Brightness.dark))
+          .thenReturn(ThemeData.dark());
+      when(() => mockTheme.exportSyncPayload(includeActiveTheme: any(named: 'includeActiveTheme')))
+          .thenReturn({'custom_presets': []});
 
       await tester.pumpWidget(
         TranslationProvider(
@@ -1011,6 +1023,12 @@ void main() {
       when(() => mockTheme.darkPrimaryColor).thenReturn(Colors.blue);
       when(() => mockTheme.lightBackgroundColor).thenReturn(Colors.white);
       when(() => mockTheme.darkBackgroundColor).thenReturn(Colors.black);
+      when(() => mockTheme.buildThemeData(Brightness.light))
+          .thenReturn(ThemeData.light());
+      when(() => mockTheme.buildThemeData(Brightness.dark))
+          .thenReturn(ThemeData.dark());
+      when(() => mockTheme.exportSyncPayload(includeActiveTheme: any(named: 'includeActiveTheme')))
+          .thenReturn({'custom_presets': []});
 
       await tester.pumpWidget(
         TranslationProvider(

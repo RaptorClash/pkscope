@@ -18,6 +18,7 @@ import 'package:pkscope/screens/dex/dex_screen.dart';
 import 'package:pkscope/screens/settings/controls_guide_screen.dart';
 import 'package:pkscope/screens/settings/settings_screen.dart';
 import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/models/app_theme_models.dart';
 import 'package:pkscope/utils/dex_logic_helper.dart';
 import 'package:pkscope/widgets/tutorial/tutorial_overlay.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -155,6 +156,7 @@ void main() {
     await DatabaseService.instance.userDatabase;
     LocaleSettings.setLocaleSync(AppLocale.de);
     registerFallbackValue(UserDex.fallback('fallback_dex'));
+    registerFallbackValue(ThemeMode.system);
   });
 
   tearDownAll(() async {
@@ -190,6 +192,9 @@ void main() {
     when(() => mockSettingsProvider.googleClientId).thenReturn('');
     when(() => mockSettingsProvider.googleClientSecret).thenReturn('');
     when(() => mockSettingsProvider.autoSyncEnabled).thenReturn(false);
+    when(() => mockSettingsProvider.syncActiveTheme).thenReturn(true);
+    when(() => mockSettingsProvider.setSyncActiveTheme(any())).thenAnswer((_) async {});
+    when(() => mockSettingsProvider.setThemeMode(any())).thenAnswer((_) async {});
     when(() => mockShinyHuntProvider.activeHunts).thenReturn([]);
     when(() => mockShinyHuntProvider.pausedHunts).thenReturn([]);
     when(() => mockShinyHuntProvider.completedHunts).thenReturn([]);
@@ -199,6 +204,12 @@ void main() {
     when(() => mockThemeProvider.darkPrimaryColor).thenReturn(const Color(0xFF9575CD));
     when(() => mockThemeProvider.lightPrimaryColor).thenReturn(const Color(0xFFE53935));
     when(() => mockThemeProvider.customColors).thenReturn([const Color(0xFF336699)]);
+    when(() => mockThemeProvider.customAccentColors).thenReturn([const Color(0xFF336699)]);
+    when(() => mockThemeProvider.customBackgroundColors).thenReturn(const []);
+    when(() => mockThemeProvider.activePresets).thenReturn(const []);
+    when(() => mockThemeProvider.activePresetId).thenReturn(null);
+    when(() => mockThemeProvider.schemeVariant).thenReturn(AppSchemeVariant.tonalSpot);
+    when(() => mockThemeProvider.contrastLevel).thenReturn(0.0);
   });
 
   Future<void> pumpAndLoad(WidgetTester tester, {required UserDex dex}) async {

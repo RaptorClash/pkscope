@@ -132,7 +132,7 @@ class SpecialGamesFilterChipsSection extends StatelessWidget {
                                       .labelSmall
                                       ?.copyWith(
                                         color: allGenSelected
-                                            ? Colors.red
+                                            ? Theme.of(context).colorScheme.error
                                             : Theme.of(context)
                                                 .colorScheme
                                                 .primary,

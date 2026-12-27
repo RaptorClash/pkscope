@@ -186,13 +186,13 @@ class _DexSelectionModalState extends State<DexSelectionModal> {
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
                                 color: isSelected
-                                    ? (isDark ? const Color(0xFF28283C) : Colors.red.shade50)
-                                    : (isDark ? const Color(0xFF161622) : Colors.grey.shade50),
+                                    ? Theme.of(context).colorScheme.primaryContainer.withValues(alpha: isDark ? 0.4 : 0.7)
+                                    : Theme.of(context).colorScheme.surfaceContainerLow,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
                                   color: isSelected
-                                      ? const Color(0xFFEF5350)
-                                      : (isDark ? const Color(0xFF2E2E40) : Colors.grey.shade200),
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Theme.of(context).colorScheme.outlineVariant,
                                   width: isSelected ? 1.5 : 1.0,
                                 ),
                               ),
@@ -205,7 +205,10 @@ class _DexSelectionModalState extends State<DexSelectionModal> {
                                     decoration: BoxDecoration(
                                       gradient: LinearGradient(
                                         colors: isSelected
-                                            ? const [Color(0xFFE53935), Color(0xFFC62828)]
+                                            ? [
+                                                Theme.of(context).colorScheme.primary,
+                                                Theme.of(context).colorScheme.secondary,
+                                              ]
                                             : const [Color(0xFF3949AB), Color(0xFF283593)],
                                         begin: Alignment.topLeft,
                                         end: Alignment.bottomRight,
@@ -215,8 +218,10 @@ class _DexSelectionModalState extends State<DexSelectionModal> {
                                     child: Center(
                                       child: Text(
                                         initials,
-                                        style: const TextStyle(
-                                          color: Colors.white,
+                                        style: TextStyle(
+                                          color: isSelected
+                                              ? Theme.of(context).colorScheme.onPrimary
+                                              : Colors.white,
                                           fontSize: 14,
                                           fontWeight: FontWeight.bold,
                                         ),
