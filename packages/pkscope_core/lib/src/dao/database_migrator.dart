@@ -107,6 +107,8 @@ class DatabaseMigrator {
           created_at INTEGER,
           updated_at INTEGER,
           completed_at INTEGER,
+          timer_started_at INTEGER,
+          last_interaction_at INTEGER,
           deleted_at INTEGER DEFAULT 0
         )
       ''');
@@ -491,6 +493,15 @@ class DatabaseMigrator {
         _log("Datenbank erfolgreich auf Version 16 (Special Dex Game Filter) migriert!");
       } catch (e) {
         _log("Migrations-Fehler V16: $e");
+      }
+    }
+    if (oldVersion < 17) {
+      try {
+        await addColumnIfNotExists(db, 'shiny_hunts', 'timer_started_at', 'INTEGER');
+        await addColumnIfNotExists(db, 'shiny_hunts', 'last_interaction_at', 'INTEGER');
+        _log("Datenbank erfolgreich auf Version 17 (Persistenter Shiny Hunt Timer) migriert!");
+      } catch (e) {
+        _log("Migrations-Fehler V17: $e");
       }
     }
   }

@@ -4968,6 +4968,18 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Bildschirm eingeschaltet lassen'
 	String get shiny_hunt_setting_wakelock => 'Bildschirm eingeschaltet lassen';
 
+	/// de: 'AFK-Auto-Pause'
+	String get shiny_hunt_setting_afk_pause => 'AFK-Auto-Pause';
+
+	/// de: 'Aktive Hunts nach Inaktivität automatisch pausieren'
+	String get shiny_hunt_setting_afk_pause_subtitle => 'Aktive Hunts nach Inaktivität automatisch pausieren';
+
+	/// de: 'Inaktivitäts-Zeitlimit (Minuten)'
+	String get shiny_hunt_setting_afk_minutes_label => 'Inaktivitäts-Zeitlimit (Minuten)';
+
+	/// de: 'Eigene Zeit (1–1440)'
+	String get shiny_hunt_setting_afk_custom_hint => 'Eigene Zeit (1–1440)';
+
 	/// de: 'Tastaturkürzel'
 	String get shiny_hunt_shortcuts_title => 'Tastaturkürzel';
 
@@ -10743,6 +10755,10 @@ extension on Translations {
 			'shiny_hunt_settings_title' => 'Counter-Einstellungen',
 			'shiny_hunt_setting_haptics' => 'Haptisches Feedback',
 			'shiny_hunt_setting_wakelock' => 'Bildschirm eingeschaltet lassen',
+			'shiny_hunt_setting_afk_pause' => 'AFK-Auto-Pause',
+			'shiny_hunt_setting_afk_pause_subtitle' => 'Aktive Hunts nach Inaktivität automatisch pausieren',
+			'shiny_hunt_setting_afk_minutes_label' => 'Inaktivitäts-Zeitlimit (Minuten)',
+			'shiny_hunt_setting_afk_custom_hint' => 'Eigene Zeit (1–1440)',
 			'shiny_hunt_shortcuts_title' => 'Tastaturkürzel',
 			'shiny_hunt_shortcut_space' => 'Leertaste / Pfeil oben: + Schrittweite',
 			'shiny_hunt_shortcut_down' => 'Pfeil unten / Minus: - Schrittweite',
@@ -11145,12 +11161,12 @@ extension on Translations {
 			'scanner_hud_close_tooltip' => 'Schließen',
 			'scanner_pause_suffix' => 'Pause',
 			'scanner_native_snipping_hint' => 'Ziehe einen Bereich über das Spiel · Enter/Klick bestätigt · Esc bricht ab',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => 'Scannen',
 			'scanner_native_snipping_cancel' => 'Abbrechen',
 			'scanner_desk_title' => 'Desktop Tracker & Overlay',
 			'scanner_webcam_title' => 'Webcam Tracker',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_ocr_active' => 'OCR Aktiv',
 			'scanner_ocr_paused' => 'Pausiert',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Fallback: {fallback})',
@@ -11659,12 +11675,12 @@ extension on Translations {
 			'cli_api.toggle_token_visibility_tooltip' => 'Token anzeigen / verbergen',
 			'cli_api.generate_token_tooltip' => 'Sicheren Zufalls-Token generieren',
 			'cli_api.copy_tui_command' => 'TUI-Befehl kopieren',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.tui_command_copied' => 'TUI-Befehl in die Zwischenablage kopiert.',
 			'cli_api.save_and_restart' => 'Speichern & Neustarten',
 			'cli_api.invalid_port_warning' => 'Bitte einen gültigen Port (1024–65535) eingeben.',
 			'cli_api.token_required_warning' => 'Für LAN- oder Custom-IP-Zugriff muss ein eigener Token gesetzt werden.',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.token_min_length_warning' => 'Für LAN- oder Custom-IP-Zugriff muss der eigene Token mindestens {min} Zeichen lang sein.',
 			'cli_api.config_saved_success' => 'Server-Konfiguration ({host}:{port}) gespeichert.',
 			'recovery_title' => 'Kritischer Fehler beim Starten',

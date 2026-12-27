@@ -68,6 +68,7 @@ class TuiApp {
   DateTime? _statusExpiresAt;
   bool _shouldQuit = false;
   bool _disposed = false;
+  Timer? _shinyTickTimer;
   TuiModalState? _activeModal;
   final Set<Future<void>> _pendingWrites = {};
   final List<TuiHitbox> _hitboxes = [];
@@ -463,6 +464,8 @@ class TuiApp {
         baseOdds: baseOdds,
         createdAt: now,
         updatedAt: now,
+        timerStartedAt: now,
+        lastInteractionAt: now,
       );
       await _liveSync.dbService.shinyHuntDao.saveShinyHunt(hunt);
     }
@@ -820,8 +823,21 @@ class TuiApp {
     await reloadData(redraw: true);
   }
 
+  /// Starts a 1-second redraw timer for the Shiny tab in interactive terminal sessions.
+  void startShinyTickTimer() {
+    _shinyTickTimer?.cancel();
+    _shinyTickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_disposed || _shouldQuit) return;
+      if (_activeTab == 2 && (activeHunt?.isActive ?? false)) {
+        render();
+      }
+    });
+  }
+
   Future<void> dispose() async {
     _disposed = true;
+    _shinyTickTimer?.cancel();
+    _shinyTickTimer = null;
     await _syncSub?.cancel();
     await flushPendingWrites();
     await _liveSync.dispose();

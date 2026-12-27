@@ -1681,6 +1681,10 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_settings_title => 'Ustawienia licznika';
 	@override String get shiny_hunt_setting_haptics => 'Opinia dotykowa';
 	@override String get shiny_hunt_setting_wakelock => 'Trzymać ekran włączony';
+	@override String get shiny_hunt_setting_afk_pause => 'Auto-pauza AFK';
+	@override String get shiny_hunt_setting_afk_pause_subtitle => 'Automatycznie wstrzymuj aktywne polowania po braku aktywności';
+	@override String get shiny_hunt_setting_afk_minutes_label => 'Limit bezczynności (minuty)';
+	@override String get shiny_hunt_setting_afk_custom_hint => 'Własny (1–1440)';
 	@override String get shiny_hunt_shortcuts_title => 'Skróty klawiaturowe';
 	@override String get shiny_hunt_shortcut_space => 'Spacja / strzałka w górę: + wielkość kroku';
 	@override String get shiny_hunt_shortcut_down => 'Strzałka w dół / Minus: - Kroki';
@@ -4718,6 +4722,10 @@ extension on TranslationsPl {
 			'shiny_hunt_settings_title' => 'Ustawienia licznika',
 			'shiny_hunt_setting_haptics' => 'Opinia dotykowa',
 			'shiny_hunt_setting_wakelock' => 'Trzymać ekran włączony',
+			'shiny_hunt_setting_afk_pause' => 'Auto-pauza AFK',
+			'shiny_hunt_setting_afk_pause_subtitle' => 'Automatycznie wstrzymuj aktywne polowania po braku aktywności',
+			'shiny_hunt_setting_afk_minutes_label' => 'Limit bezczynności (minuty)',
+			'shiny_hunt_setting_afk_custom_hint' => 'Własny (1–1440)',
 			'shiny_hunt_shortcuts_title' => 'Skróty klawiaturowe',
 			'shiny_hunt_shortcut_space' => 'Spacja / strzałka w górę: + wielkość kroku',
 			'shiny_hunt_shortcut_down' => 'Strzałka w dół / Minus: - Kroki',
@@ -5120,12 +5128,12 @@ extension on TranslationsPl {
 			'scanner_hud_close_tooltip' => 'Zamknij',
 			'scanner_pause_suffix' => 'Pauza',
 			'scanner_native_snipping_hint' => 'Przeciągnij obszar na grę · Enter/Klik potwierdza · Esc anuluje',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => 'Skanuj',
 			'scanner_native_snipping_cancel' => 'Anuluj',
 			'scanner_desk_title' => 'Tracker na pulpicie i nakładka',
 			'scanner_webcam_title' => 'Śledzenie kamerą internetową',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_ocr_active' => 'OCR aktywny',
 			'scanner_ocr_paused' => 'Wstrzymane',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Awaryjnie: {fallback})',
@@ -5634,12 +5642,12 @@ extension on TranslationsPl {
 			'cli_api.toggle_token_visibility_tooltip' => 'Pokaż / ukryj token',
 			'cli_api.generate_token_tooltip' => 'Wygeneruj bezpieczny losowy token',
 			'cli_api.copy_tui_command' => 'Kopiuj polecenie TUI',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.tui_command_copied' => 'Polecenie TUI skopiowano do schowka.',
 			'cli_api.save_and_restart' => 'Zapisz i Uruchom ponownie',
 			'cli_api.invalid_port_warning' => 'Podaj poprawny port (1024–65535).',
 			'cli_api.token_required_warning' => 'Własny token jest wymagany dla LAN lub zewnętrznego IP.',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.token_min_length_warning' => 'Dla dostępu LAN lub zewnętrznego IP własny token musi mieć co najmniej {min} znaków.',
 			'cli_api.config_saved_success' => 'Konfiguracja serwera ({host}:{port}) zapisana.',
 			'recovery_title' => 'Krytyczny błąd uruchamiania',

@@ -137,6 +137,7 @@ Future<void> main(List<String> args) async {
   try {
     enterTerminalModes();
     app.render(forceFullRedraw: true);
+    app.startShinyTickTimer();
 
     sigintSub = ProcessSignal.sigint.watch().listen((_) {
       if (!exitCompleter.isCompleted) exitCompleter.complete();

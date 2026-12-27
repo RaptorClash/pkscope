@@ -1681,6 +1681,10 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_settings_title => 'Tellerinstellingen';
 	@override String get shiny_hunt_setting_haptics => 'Haptische feedback';
 	@override String get shiny_hunt_setting_wakelock => 'Scherm ingeschakeld laten';
+	@override String get shiny_hunt_setting_afk_pause => 'AFK-autopauze';
+	@override String get shiny_hunt_setting_afk_pause_subtitle => 'Actieve hunts automatisch pauzeren na inactiviteit';
+	@override String get shiny_hunt_setting_afk_minutes_label => 'Inactiviteitstime-out (minuten)';
+	@override String get shiny_hunt_setting_afk_custom_hint => 'Aangepast (1–1440)';
 	@override String get shiny_hunt_shortcuts_title => 'Sneltoetsen';
 	@override String get shiny_hunt_shortcut_space => 'Spatiebalk / Pijl omhoog: + stapgrootte';
 	@override String get shiny_hunt_shortcut_down => 'Pijl naar beneden / Min: - stapgrootte';
@@ -4718,6 +4722,10 @@ extension on TranslationsNl {
 			'shiny_hunt_settings_title' => 'Tellerinstellingen',
 			'shiny_hunt_setting_haptics' => 'Haptische feedback',
 			'shiny_hunt_setting_wakelock' => 'Scherm ingeschakeld laten',
+			'shiny_hunt_setting_afk_pause' => 'AFK-autopauze',
+			'shiny_hunt_setting_afk_pause_subtitle' => 'Actieve hunts automatisch pauzeren na inactiviteit',
+			'shiny_hunt_setting_afk_minutes_label' => 'Inactiviteitstime-out (minuten)',
+			'shiny_hunt_setting_afk_custom_hint' => 'Aangepast (1–1440)',
 			'shiny_hunt_shortcuts_title' => 'Sneltoetsen',
 			'shiny_hunt_shortcut_space' => 'Spatiebalk / Pijl omhoog: + stapgrootte',
 			'shiny_hunt_shortcut_down' => 'Pijl naar beneden / Min: - stapgrootte',
@@ -5120,12 +5128,12 @@ extension on TranslationsNl {
 			'scanner_hud_close_tooltip' => 'Sluiten',
 			'scanner_pause_suffix' => 'Pauze',
 			'scanner_native_snipping_hint' => 'Trek een gebied over het spel · Enter/Klik bevestigt · Esc annuleert',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => 'Scannen',
 			'scanner_native_snipping_cancel' => 'Annuleren',
 			'scanner_desk_title' => 'Desktop-tracker & overlay',
 			'scanner_webcam_title' => 'Webcam-tracker',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_ocr_active' => 'OCR Actief',
 			'scanner_ocr_paused' => 'Gepauzeerd',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Terugvaloptie: {fallback})',
@@ -5634,12 +5642,12 @@ extension on TranslationsNl {
 			'cli_api.toggle_token_visibility_tooltip' => 'Token tonen / verbergen',
 			'cli_api.generate_token_tooltip' => 'Veilig willekeurig token genereren',
 			'cli_api.copy_tui_command' => 'TUI-commando kopiëren',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.tui_command_copied' => 'TUI-commando gekopieerd naar klembord.',
 			'cli_api.save_and_restart' => 'Opslaan & Herstarten',
 			'cli_api.invalid_port_warning' => 'Voer een geldige poort in (1024–65535).',
 			'cli_api.token_required_warning' => 'Een eigen token is verplicht voor LAN of extern IP.',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.token_min_length_warning' => 'Voor LAN- of extern IP-toegang moet het eigen token minimaal {min} tekens lang zijn.',
 			'cli_api.config_saved_success' => 'Serverconfiguratie ({host}:{port}) opgeslagen.',
 			'recovery_title' => 'Kritieke opstartfout',

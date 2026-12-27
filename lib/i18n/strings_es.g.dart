@@ -1681,6 +1681,10 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_settings_title => 'Configuración del contador';
 	@override String get shiny_hunt_setting_haptics => 'Retroalimentación háptica';
 	@override String get shiny_hunt_setting_wakelock => 'Mantener pantalla encendida';
+	@override String get shiny_hunt_setting_afk_pause => 'Pausa automática AFK';
+	@override String get shiny_hunt_setting_afk_pause_subtitle => 'Pausar automáticamente las cazas activas tras inactividad';
+	@override String get shiny_hunt_setting_afk_minutes_label => 'Tiempo de inactividad (minutos)';
+	@override String get shiny_hunt_setting_afk_custom_hint => 'Personalizado (1–1440)';
 	@override String get shiny_hunt_shortcuts_title => 'Atajos de teclado';
 	@override String get shiny_hunt_shortcut_space => 'Barra espaciadora/flecha arriba: + tamaño del paso';
 	@override String get shiny_hunt_shortcut_down => 'Flecha abajo / Menos: - Tamaño del paso';
@@ -4718,6 +4722,10 @@ extension on TranslationsEs {
 			'shiny_hunt_settings_title' => 'Configuración del contador',
 			'shiny_hunt_setting_haptics' => 'Retroalimentación háptica',
 			'shiny_hunt_setting_wakelock' => 'Mantener pantalla encendida',
+			'shiny_hunt_setting_afk_pause' => 'Pausa automática AFK',
+			'shiny_hunt_setting_afk_pause_subtitle' => 'Pausar automáticamente las cazas activas tras inactividad',
+			'shiny_hunt_setting_afk_minutes_label' => 'Tiempo de inactividad (minutos)',
+			'shiny_hunt_setting_afk_custom_hint' => 'Personalizado (1–1440)',
 			'shiny_hunt_shortcuts_title' => 'Atajos de teclado',
 			'shiny_hunt_shortcut_space' => 'Barra espaciadora/flecha arriba: + tamaño del paso',
 			'shiny_hunt_shortcut_down' => 'Flecha abajo / Menos: - Tamaño del paso',
@@ -5120,12 +5128,12 @@ extension on TranslationsEs {
 			'scanner_hud_close_tooltip' => 'Cerrar',
 			'scanner_pause_suffix' => 'Pausa',
 			'scanner_native_snipping_hint' => 'Dibuja un área sobre el juego · Enter/Clic confirma · Esc cancela',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => 'Escanear',
 			'scanner_native_snipping_cancel' => 'Cancelar',
 			'scanner_desk_title' => 'Rastreador y superposición de escritorio',
 			'scanner_webcam_title' => 'Rastreador de cámara web',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_ocr_active' => 'OCR activado',
 			'scanner_ocr_paused' => 'Pausado',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag} (Alternativa: {fallback})',
@@ -5634,12 +5642,12 @@ extension on TranslationsEs {
 			'cli_api.toggle_token_visibility_tooltip' => 'Mostrar / ocultar token',
 			'cli_api.generate_token_tooltip' => 'Generar token aleatorio seguro',
 			'cli_api.copy_tui_command' => 'Copiar comando TUI',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.tui_command_copied' => 'Comando TUI copiado al portapapeles.',
 			'cli_api.save_and_restart' => 'Guardar y Reiniciar',
 			'cli_api.invalid_port_warning' => 'Introduce un puerto válido (1024–65535).',
 			'cli_api.token_required_warning' => 'Se requiere un token personalizado para LAN o IP externa.',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.token_min_length_warning' => 'Para el acceso LAN o a una IP externa, el token personalizado debe tener al menos {min} caracteres.',
 			'cli_api.config_saved_success' => 'Configuración del servidor ({host}:{port}) guardada.',
 			'recovery_title' => 'Error crítico al iniciar',

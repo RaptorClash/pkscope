@@ -45,7 +45,80 @@ class HuntOddsCard extends StatelessWidget {
       hunt.baseOdds,
     );
 
-    final effectivePace = pace ?? calculatePacePerHour(hunt.totalEncounters, hunt.totalTimeSeconds);
+    final effectiveSeconds = hunt.effectiveTotalTimeSeconds();
+    final effectivePace = pace ?? calculatePacePerHour(hunt.totalEncounters, effectiveSeconds);
+
+    final badge = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: classification.color.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: classification.color, width: 1.5),
+      ),
+      child: Text(
+        classification.label,
+        style: TextStyle(
+          color: classification.color,
+          fontWeight: FontWeight.bold,
+          fontSize: 12,
+        ),
+      ),
+    );
+
+    final statsColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${(pProb * 100.0).toStringAsFixed(1)}% ${t.shiny_hunt_chance_at_least_one}',
+          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+          overflow: TextOverflow.ellipsis,
+        ),
+        Text(
+          '${(qProb * 100.0).toStringAsFixed(1)}% ${t.shiny_hunt_chance_none_yet} • ${ratio.toStringAsFixed(2)}x Odds',
+          style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    );
+
+    final pauseAndTime = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!hunt.isCompleted && onTogglePause != null) ...[
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            ),
+            icon: Icon(
+              hunt.isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+              size: 18,
+            ),
+            label: Text(
+              hunt.isPaused
+                  ? t.shiny_hunt_resume_hunt_btn
+                  : t.shiny_hunt_pause_hunt_btn,
+              style: const TextStyle(fontSize: 12),
+            ),
+            onPressed: onTogglePause,
+          ),
+          const SizedBox(width: 8),
+        ],
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              formatTime(effectiveSeconds),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+            ),
+            Text(
+              '${effectivePace.toStringAsFixed(0)} / h',
+              style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
+            ),
+          ],
+        ),
+      ],
+    );
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -57,83 +130,36 @@ class HuntOddsCard extends StatelessWidget {
           ),
         ),
       ),
-      child: Row(
-        children: [
-          // Status Badge
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: classification.color.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: classification.color, width: 1.5),
-            ),
-            child: Text(
-              classification.label,
-              style: TextStyle(
-                color: classification.color,
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 380) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  '${(pProb * 100.0).toStringAsFixed(1)}% ${t.shiny_hunt_chance_at_least_one}',
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                  overflow: TextOverflow.ellipsis,
+                Row(
+                  children: [
+                    badge,
+                    const SizedBox(width: 10),
+                    Expanded(child: statsColumn),
+                  ],
                 ),
-                Text(
-                  '${(qProb * 100.0).toStringAsFixed(1)}% ${t.shiny_hunt_chance_none_yet} • ${ratio.toStringAsFixed(2)}x Odds',
-                  style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
-                  overflow: TextOverflow.ellipsis,
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: pauseAndTime,
                 ),
               ],
-            ),
-          ),
-          // Zeit & Pace
-          Row(
-            mainAxisSize: MainAxisSize.min,
+            );
+          }
+          return Row(
             children: [
-              if (!hunt.isCompleted && onTogglePause != null) ...[
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  ),
-                  icon: Icon(
-                    hunt.isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                    size: 18,
-                  ),
-                  label: Text(
-                    hunt.isPaused
-                        ? t.shiny_hunt_resume_hunt_btn
-                        : t.shiny_hunt_pause_hunt_btn,
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                  onPressed: onTogglePause,
-                ),
-                const SizedBox(width: 8),
-              ],
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    formatTime(hunt.totalTimeSeconds),
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                  ),
-                  Text(
-                    '${effectivePace.toStringAsFixed(0)} / h',
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
-                  ),
-                ],
-              ),
+              badge,
+              const SizedBox(width: 12),
+              Expanded(child: statsColumn),
+              pauseAndTime,
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }

@@ -1275,6 +1275,8 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
                               targetUniqueId: resolvedUid,
                               createdAt: now,
                               updatedAt: now,
+                              timerStartedAt: now,
+                              lastInteractionAt: now,
                             );
                             await huntProvider.createHunt(newHunt);
                             if (context.mounted) {

@@ -1681,6 +1681,10 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get shiny_hunt_settings_title => '計數器設定';
 	@override String get shiny_hunt_setting_haptics => '觸覺回饋';
 	@override String get shiny_hunt_setting_wakelock => '保持螢幕開啟';
+	@override String get shiny_hunt_setting_afk_pause => '掛機自動暫停';
+	@override String get shiny_hunt_setting_afk_pause_subtitle => '無操作一段時間後自動暫停進行中的狩獵';
+	@override String get shiny_hunt_setting_afk_minutes_label => '無操作逾時（分鐘）';
+	@override String get shiny_hunt_setting_afk_custom_hint => '自訂 (1–1440)';
 	@override String get shiny_hunt_shortcuts_title => '快捷鍵';
 	@override String get shiny_hunt_shortcut_space => '空格鍵 / 上箭頭：+ 步長';
 	@override String get shiny_hunt_shortcut_down => '向下箭頭 / 減號: - 步幅';
@@ -4718,6 +4722,10 @@ extension on TranslationsZhHant {
 			'shiny_hunt_settings_title' => '計數器設定',
 			'shiny_hunt_setting_haptics' => '觸覺回饋',
 			'shiny_hunt_setting_wakelock' => '保持螢幕開啟',
+			'shiny_hunt_setting_afk_pause' => '掛機自動暫停',
+			'shiny_hunt_setting_afk_pause_subtitle' => '無操作一段時間後自動暫停進行中的狩獵',
+			'shiny_hunt_setting_afk_minutes_label' => '無操作逾時（分鐘）',
+			'shiny_hunt_setting_afk_custom_hint' => '自訂 (1–1440)',
 			'shiny_hunt_shortcuts_title' => '快捷鍵',
 			'shiny_hunt_shortcut_space' => '空格鍵 / 上箭頭：+ 步長',
 			'shiny_hunt_shortcut_down' => '向下箭頭 / 減號: - 步幅',
@@ -5120,12 +5128,12 @@ extension on TranslationsZhHant {
 			'scanner_hud_close_tooltip' => '關閉',
 			'scanner_pause_suffix' => '暫停',
 			'scanner_native_snipping_hint' => '在遊戲上拖曳一個區域 · Enter/點擊確認 · Esc 取消',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => '掃描',
 			'scanner_native_snipping_cancel' => '取消',
 			'scanner_desk_title' => '桌面追蹤器與覆蓋層',
 			'scanner_webcam_title' => '網路攝影機追蹤器',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_ocr_active' => 'OCR 已啟用',
 			'scanner_ocr_paused' => '已暫停',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag}（備用：{fallback}）',
@@ -5634,12 +5642,12 @@ extension on TranslationsZhHant {
 			'cli_api.toggle_token_visibility_tooltip' => '顯示 / 隱藏權杖',
 			'cli_api.generate_token_tooltip' => '產生安全隨機權杖',
 			'cli_api.copy_tui_command' => '複製 TUI 指令',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.tui_command_copied' => '已將 TUI 指令複製到剪貼簿。',
 			'cli_api.save_and_restart' => '儲存並重新啟動',
 			'cli_api.invalid_port_warning' => '請輸入有效的連接埠 (1024–65535)。',
 			'cli_api.token_required_warning' => '區域網路或非本機迴路 IP 存取必須設定自訂權杖。',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.token_min_length_warning' => '區域網路或非本機迴路 IP 存取時，自訂權杖長度必須至少為 {min} 個字元。',
 			'cli_api.config_saved_success' => '伺服器設定 ({host}:{port}) 已儲存。',
 			'recovery_title' => '啟動時發生嚴重錯誤',

@@ -1,4 +1,5 @@
 import 'package:args/command_runner.dart';
+import 'package:pkscope_core/pkscope_core.dart';
 import '../render/cli_table.dart';
 import 'cli_commands.dart';
 
@@ -42,7 +43,7 @@ class _ShinyListCommand extends BaseCliCommand {
     }
     ctx.out.writeln(
       CliTable.render(
-        headers: const ['ID', 'Title', 'Pokémon', 'Phase', 'Encounters', 'Status'],
+        headers: const ['ID', 'Title', 'Pokémon', 'Phase', 'Encounters', 'Time', 'Status'],
         rows: [
           for (final h in hunts)
             [
@@ -51,6 +52,9 @@ class _ShinyListCommand extends BaseCliCommand {
               '#${h['pokemon_id']} ${h['pokemon_name']}',
               '${h['phase']}',
               '${h['current_encounters']}',
+              ShinyHunt.formatElapsedDuration(
+                ShinyHunt.fromMap(h).effectiveTotalTimeSeconds(),
+              ),
               '${h['status']}',
             ],
         ],

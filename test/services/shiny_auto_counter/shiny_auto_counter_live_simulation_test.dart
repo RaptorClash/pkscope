@@ -478,21 +478,23 @@ void main() {
 
         // Simulate user focusing Emulator/Capture window instead of PokéVault
         provider.didChangeAppLifecycleState(AppLifecycleState.inactive);
-        final t1Before = provider.getHuntById(h1.id)!.totalTimeSeconds;
-        final t2Before = provider.getHuntById(h2.id)!.totalTimeSeconds;
+        final t1Before = provider.getHuntById(h1.id)!.effectiveTotalTimeSeconds();
+        final t2Before = provider.getHuntById(h2.id)!.effectiveTotalTimeSeconds();
 
         await Future<void>.delayed(const Duration(milliseconds: 2250));
-        expect(provider.getHuntById(h1.id)!.totalTimeSeconds, greaterThan(t1Before));
-        expect(provider.getHuntById(h2.id)!.totalTimeSeconds, greaterThan(t2Before));
+        expect(provider.getHuntById(h1.id)!.effectiveTotalTimeSeconds(), greaterThan(t1Before));
+        expect(provider.getHuntById(h2.id)!.effectiveTotalTimeSeconds(), greaterThan(t2Before));
 
-        // Global pause from Dock stops unfocused ticking
+        // Global pause from Dock pauses auto-counting; hunt timer stops when hunts are paused
         service.setGlobalPause(true);
-        final t1Paused = provider.getHuntById(h1.id)!.totalTimeSeconds;
-        final t2Paused = provider.getHuntById(h2.id)!.totalTimeSeconds;
+        await provider.pauseHunt(h1.id);
+        await provider.pauseHunt(h2.id);
+        final t1Paused = provider.getHuntById(h1.id)!.effectiveTotalTimeSeconds();
+        final t2Paused = provider.getHuntById(h2.id)!.effectiveTotalTimeSeconds();
 
         await Future<void>.delayed(const Duration(milliseconds: 1300));
-        expect(provider.getHuntById(h1.id)!.totalTimeSeconds, equals(t1Paused));
-        expect(provider.getHuntById(h2.id)!.totalTimeSeconds, equals(t2Paused));
+        expect(provider.getHuntById(h1.id)!.effectiveTotalTimeSeconds(), equals(t1Paused));
+        expect(provider.getHuntById(h2.id)!.effectiveTotalTimeSeconds(), equals(t2Paused));
 
         await service.stopSession();
         await DesktopTrackerService.instance.stopTracking();

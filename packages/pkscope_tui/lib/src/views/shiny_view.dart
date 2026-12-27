@@ -113,11 +113,12 @@ class ShinyView {
 
     final prob = CoreCalculators.shinyProbability(hunt.baseOdds, hunt.currentPhaseRolls);
     final pct = (prob * 100.0).toStringAsFixed(2);
+    final timeStr = ShinyHunt.formatElapsedDuration(hunt.effectiveTotalTimeSeconds());
     if (y + 7 < y + h - 2) {
       buf.drawText(
         mainX + 2,
         y + 7,
-        'Phase: ${hunt.phase} | Step: +${hunt.incrementStep} | Odds: 1:${hunt.baseOdds.round()} | Chance: $pct% | Total: ${hunt.totalEncounters}',
+        'Phase: ${hunt.phase} | Time: $timeStr | Step: +${hunt.incrementStep} | Odds: 1:${hunt.baseOdds.round()} | Chance: $pct% | Total: ${hunt.totalEncounters}',
         fg: theme.success,
         bg: theme.surfaceBg,
         maxWidth: mainW - 4,

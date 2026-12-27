@@ -1,0 +1,249 @@
+import 'dart:io';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:pkscope/models/shiny_hunt.dart';
+import 'package:pkscope/providers/shiny_hunt_provider.dart';
+import 'package:pkscope/services/database_service.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+class _MockPathProviderPlatform extends Fake
+    with MockPlatformInterfaceMixin
+    implements PathProviderPlatform {
+  final Directory tempDir;
+  _MockPathProviderPlatform(this.tempDir);
+
+  @override
+  Future<String?> getApplicationDocumentsPath() async => tempDir.path;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late Directory tempDir;
+
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    tempDir = Directory.systemTemp.createTempSync('pkscope_persistent_timer_');
+    PathProviderPlatform.instance = _MockPathProviderPlatform(tempDir);
+  });
+
+  tearDownAll(() {
+    try {
+      if (tempDir.existsSync()) {
+        tempDir.deleteSync(recursive: true);
+      }
+    } catch (_) {}
+  });
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await DatabaseService.instance.clearUserData();
+  });
+
+  group('TDD: Persistent Shiny Hunt Timer in ShinyHuntProvider', () {
+    test('Timer continues across inactive/paused/hidden lifecycle states and app restart', () async {
+      var now = DateTime.utc(2026, 12, 27, 12, 0, 0);
+      final provider = ShinyHuntProvider(
+        databaseService: DatabaseService.instance,
+        enableTimer: false,
+        nowProvider: () => now,
+      );
+      await provider.initialized;
+
+      await provider.createHunt(ShinyHunt(
+        id: 'hunt-persist-1',
+        title: 'Mewtwo SR',
+        pokemonId: 150,
+        pokemonName: 'Mewtwo',
+        game: 'FireRed',
+        generation: 3.0,
+        method: 'Soft Reset',
+        baseOdds: 8192.0,
+        createdAt: now,
+        updatedAt: now,
+      ));
+
+      // Background / unfocused on Windows & Android does not stop the timer
+      provider.didChangeAppLifecycleState(AppLifecycleState.inactive);
+      provider.didChangeAppLifecycleState(AppLifecycleState.paused);
+      provider.didChangeAppLifecycleState(AppLifecycleState.hidden);
+
+      now = now.add(const Duration(minutes: 15));
+      expect(
+        provider.getHuntById('hunt-persist-1')!.effectiveTotalTimeSeconds(now: now),
+        900,
+      );
+
+      // Simulate app closed for 2 hours
+      await provider.flushPendingWrites();
+      provider.dispose();
+
+      now = now.add(const Duration(hours: 2));
+      final reopened = ShinyHuntProvider(
+        databaseService: DatabaseService.instance,
+        enableTimer: false,
+        nowProvider: () => now,
+      );
+      await reopened.initialized;
+
+      final restored = reopened.getHuntById('hunt-persist-1')!;
+      expect(restored.isActive, isTrue);
+      expect(restored.effectiveTotalTimeSeconds(now: now), 8100); // 15m + 2h
+
+      // AFK auto-pause is OFF by default so even +5h keeps running
+      now = now.add(const Duration(hours: 5));
+      expect(reopened.afkAutoPauseEnabled, isFalse);
+      reopened.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      expect(restored.isActive, isTrue);
+      expect(restored.effectiveTotalTimeSeconds(now: now), 8100 + 18000);
+
+      reopened.dispose();
+    });
+
+    test('Multiple active hunts advance independently; pausing one freezes only that hunt', () async {
+      var now = DateTime.utc(2026, 12, 27, 12, 0, 0);
+      final provider = ShinyHuntProvider(
+        databaseService: DatabaseService.instance,
+        enableTimer: false,
+        nowProvider: () => now,
+      );
+      await provider.initialized;
+
+      await provider.createHunt(ShinyHunt(
+        id: 'hunt-a',
+        title: 'Hunt A',
+        pokemonId: 1,
+        pokemonName: 'Bulbasaur',
+        game: 'FireRed',
+        generation: 3.0,
+        method: 'Soft Reset',
+        baseOdds: 8192.0,
+        createdAt: now,
+        updatedAt: now,
+      ));
+      await provider.createHunt(ShinyHunt(
+        id: 'hunt-b',
+        title: 'Hunt B',
+        pokemonId: 4,
+        pokemonName: 'Charmander',
+        game: 'LeafGreen',
+        generation: 3.0,
+        method: 'Soft Reset',
+        baseOdds: 8192.0,
+        createdAt: now,
+        updatedAt: now,
+      ));
+
+      now = now.add(const Duration(minutes: 5));
+      await provider.pauseHunt('hunt-a');
+
+      now = now.add(const Duration(minutes: 10));
+      expect(provider.getHuntById('hunt-a')!.effectiveTotalTimeSeconds(now: now), 300);
+      expect(provider.getHuntById('hunt-b')!.effectiveTotalTimeSeconds(now: now), 900);
+
+      provider.dispose();
+    });
+
+    test('Legacy active hunt without timerStartedAt keeps totalTimeSeconds and anchors to now', () async {
+      final legacyCreated = DateTime.utc(2026, 1, 1, 0, 0, 0);
+      await DatabaseService.instance.saveShinyHunt(ShinyHunt(
+        id: 'legacy-active',
+        title: 'Old Hunt',
+        pokemonId: 25,
+        pokemonName: 'Pikachu',
+        game: 'Emerald',
+        generation: 3.0,
+        method: 'Wild',
+        baseOdds: 8192.0,
+        status: 'active',
+        totalTimeSeconds: 1234,
+        createdAt: legacyCreated,
+        updatedAt: legacyCreated,
+        timerStartedAt: null,
+        lastInteractionAt: null,
+      ));
+
+      var now = DateTime.utc(2026, 12, 27, 15, 0, 0);
+      final provider = ShinyHuntProvider(
+        databaseService: DatabaseService.instance,
+        enableTimer: false,
+        nowProvider: () => now,
+      );
+      await provider.initialized;
+
+      final loaded = provider.getHuntById('legacy-active')!;
+      expect(loaded.totalTimeSeconds, 1234);
+      expect(loaded.effectiveTotalTimeSeconds(now: now), 1234);
+      expect(loaded.timerStartedAt, now);
+
+      now = now.add(const Duration(seconds: 30));
+      expect(loaded.effectiveTotalTimeSeconds(now: now), 1264);
+
+      provider.dispose();
+    });
+
+    test('Optional AFK auto-pause pauses retroactively at deadline and resumes on increment', () async {
+      var now = DateTime.utc(2026, 12, 27, 12, 0, 0);
+      final provider = ShinyHuntProvider(
+        databaseService: DatabaseService.instance,
+        enableTimer: false,
+        nowProvider: () => now,
+      );
+      await provider.initialized;
+
+      await provider.createHunt(ShinyHunt(
+        id: 'hunt-afk',
+        title: 'AFK Test',
+        pokemonId: 133,
+        pokemonName: 'Eevee',
+        game: 'Scarlet',
+        generation: 9.0,
+        method: 'Wild',
+        baseOdds: 4096.0,
+        createdAt: now,
+        updatedAt: now,
+      ));
+
+      await provider.setAfkAutoPause(enabled: true, minutes: 10);
+      expect(provider.afkAutoPauseEnabled, isTrue);
+      expect(provider.afkAutoPauseMinutes, 10);
+
+      // Simulate app closed for 25 minutes -> retroactive auto-pause at +10m
+      await provider.flushPendingWrites();
+      provider.dispose();
+
+      final anchor = now;
+      now = now.add(const Duration(minutes: 25));
+      final reopened = ShinyHuntProvider(
+        databaseService: DatabaseService.instance,
+        enableTimer: false,
+        nowProvider: () => now,
+      );
+      await reopened.initialized;
+
+      final hunt = reopened.getHuntById('hunt-afk')!;
+      expect(hunt.isPaused, isTrue);
+      expect(hunt.totalTimeSeconds, 600);
+      expect(hunt.pauseHistory, hasLength(1));
+      expect(
+        hunt.pauseHistory.last.pausedAt.millisecondsSinceEpoch,
+        anchor.add(const Duration(minutes: 10)).millisecondsSinceEpoch,
+      );
+
+      // Next increment resumes hunt from current time
+      reopened.increment('hunt-afk');
+      expect(hunt.isActive, isTrue);
+      expect(hunt.pauseHistory.last.resumedAt, now);
+      expect(hunt.timerStartedAt, now);
+
+      now = now.add(const Duration(seconds: 45));
+      expect(hunt.effectiveTotalTimeSeconds(now: now), 645);
+
+      reopened.dispose();
+    });
+  });
+}

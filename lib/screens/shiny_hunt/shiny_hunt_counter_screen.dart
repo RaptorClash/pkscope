@@ -735,49 +735,135 @@ class _ShinyHuntCounterScreenState extends State<ShinyHuntCounterScreen> {
   }
 
   void _showSettingsSheet() {
+    final huntProvider = Provider.of<ShinyHuntProvider>(context, listen: false);
+    final minutesController = TextEditingController(
+      text: huntProvider.afkAutoPauseMinutes.toString(),
+    );
+    const presets = [5, 10, 15, 30, 60];
+
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                t.shiny_hunt_settings_title,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+      builder: (ctx) => Consumer<ShinyHuntProvider>(
+        builder: (ctx, provider, _) => StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final t = Translations.of(ctx);
+            void applyCustomMinutes(String raw) {
+              final parsed = int.tryParse(raw.trim());
+              if (parsed == null) return;
+              final clamped = parsed.clamp(
+                ShinyHuntProvider.minAfkAutoPauseMinutes,
+                ShinyHuntProvider.maxAfkAutoPauseMinutes,
+              );
+              provider.setAfkAutoPause(minutes: clamped);
+              if (clamped.toString() != raw.trim()) {
+                minutesController.text = clamped.toString();
+                minutesController.selection = TextSelection.fromPosition(
+                  TextPosition(offset: minutesController.text.length),
+                );
+              }
+            }
+
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(ctx).viewInsets.bottom,
               ),
-              const SizedBox(height: 16),
-              SwitchListTile(
-                title: Text(t.shiny_hunt_setting_haptics),
-                secondary: const Icon(Icons.vibration),
-                value: _hapticsEnabled,
-                onChanged: (val) {
-                  setSheetState(() => _hapticsEnabled = val);
-                  setState(() => _hapticsEnabled = val);
-                },
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t.shiny_hunt_settings_title,
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                    ),
+                    const SizedBox(height: 12),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(t.shiny_hunt_setting_haptics),
+                      secondary: const Icon(Icons.vibration),
+                      value: _hapticsEnabled,
+                      onChanged: (val) {
+                        setSheetState(() => _hapticsEnabled = val);
+                        setState(() => _hapticsEnabled = val);
+                      },
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(t.shiny_hunt_setting_wakelock),
+                      secondary: const Icon(Icons.screen_lock_portrait),
+                      value: _wakelockEnabled,
+                      onChanged: (val) {
+                        setSheetState(() => _wakelockEnabled = val);
+                        setState(() {
+                          _wakelockEnabled = val;
+                          _applyWakelock();
+                        });
+                      },
+                    ),
+                    const Divider(),
+                    SwitchListTile(
+                      key: const Key('shiny_afk_pause_switch'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(t.shiny_hunt_setting_afk_pause),
+                      subtitle: Text(t.shiny_hunt_setting_afk_pause_subtitle),
+                      secondary: const Icon(Icons.timer_off_outlined),
+                      value: provider.afkAutoPauseEnabled,
+                      onChanged: (val) {
+                        provider.setAfkAutoPause(enabled: val);
+                      },
+                    ),
+                    if (provider.afkAutoPauseEnabled) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        t.shiny_hunt_setting_afk_minutes_label,
+                        style: Theme.of(ctx).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: presets.map((m) {
+                          final selected = provider.afkAutoPauseMinutes == m;
+                          return ChoiceChip(
+                            key: Key('shiny_afk_preset_$m'),
+                            label: Text('$m min'),
+                            selected: selected,
+                            onSelected: (_) {
+                              provider.setAfkAutoPause(minutes: m);
+                              minutesController.text = m.toString();
+                            },
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        key: const Key('shiny_afk_minutes_input'),
+                        controller: minutesController,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        decoration: InputDecoration(
+                          isDense: true,
+                          border: const OutlineInputBorder(),
+                          labelText: t.shiny_hunt_setting_afk_custom_hint,
+                          suffixText: 'min',
+                        ),
+                        onChanged: applyCustomMinutes,
+                        onSubmitted: applyCustomMinutes,
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              SwitchListTile(
-                title: Text(t.shiny_hunt_setting_wakelock),
-                secondary: const Icon(Icons.screen_lock_portrait),
-                value: _wakelockEnabled,
-                onChanged: (val) {
-                  setSheetState(() => _wakelockEnabled = val);
-                  setState(() {
-                    _wakelockEnabled = val;
-                    _applyWakelock();
-                  });
-                },
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ),
-    );
+    ).whenComplete(minutesController.dispose);
   }
 
   @override
@@ -795,7 +881,10 @@ class _ShinyHuntCounterScreenState extends State<ShinyHuntCounterScreen> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final pace = _calculatePacePerHour(hunt.totalEncounters, hunt.totalTimeSeconds);
+    final pace = _calculatePacePerHour(
+      hunt.totalEncounters,
+      hunt.effectiveTotalTimeSeconds(),
+    );
 
     return KeyboardListener(
       focusNode: _keyboardFocusNode,

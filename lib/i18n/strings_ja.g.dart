@@ -1681,6 +1681,10 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_settings_title => 'カウンタ設定';
 	@override String get shiny_hunt_setting_haptics => '触覚フィードバック';
 	@override String get shiny_hunt_setting_wakelock => '画面をオンにしておく';
+	@override String get shiny_hunt_setting_afk_pause => 'AFK自動一時停止';
+	@override String get shiny_hunt_setting_afk_pause_subtitle => '一定時間操作がない場合、アクティブなハントを自動的に一時停止します';
+	@override String get shiny_hunt_setting_afk_minutes_label => '無操作タイムアウト（分）';
+	@override String get shiny_hunt_setting_afk_custom_hint => 'カスタム (1–1440)';
 	@override String get shiny_hunt_shortcuts_title => 'キーボードショートカット';
 	@override String get shiny_hunt_shortcut_space => 'スペースバー / 上矢印: + ステップ サイズ';
 	@override String get shiny_hunt_shortcut_down => '矢印下 / マイナス:- ステップサイズ';
@@ -4718,6 +4722,10 @@ extension on TranslationsJa {
 			'shiny_hunt_settings_title' => 'カウンタ設定',
 			'shiny_hunt_setting_haptics' => '触覚フィードバック',
 			'shiny_hunt_setting_wakelock' => '画面をオンにしておく',
+			'shiny_hunt_setting_afk_pause' => 'AFK自動一時停止',
+			'shiny_hunt_setting_afk_pause_subtitle' => '一定時間操作がない場合、アクティブなハントを自動的に一時停止します',
+			'shiny_hunt_setting_afk_minutes_label' => '無操作タイムアウト（分）',
+			'shiny_hunt_setting_afk_custom_hint' => 'カスタム (1–1440)',
 			'shiny_hunt_shortcuts_title' => 'キーボードショートカット',
 			'shiny_hunt_shortcut_space' => 'スペースバー / 上矢印: + ステップ サイズ',
 			'shiny_hunt_shortcut_down' => '矢印下 / マイナス:- ステップサイズ',
@@ -5120,12 +5128,12 @@ extension on TranslationsJa {
 			'scanner_hud_close_tooltip' => '閉じる',
 			'scanner_pause_suffix' => '一時停止',
 			'scanner_native_snipping_hint' => 'ゲーム上で範囲を引く · Enter/クリックで確認 · Escでキャンセル',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => 'スキャン',
 			'scanner_native_snipping_cancel' => 'キャンセル',
 			'scanner_desk_title' => 'デスクトップトラッカー＆オーバーレイ',
 			'scanner_webcam_title' => 'ウェブカムトラッカー',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_ocr_active' => 'OCR 有効',
 			'scanner_ocr_paused' => '一時停止中',
 			'scanner_ocr_fallback_badge' => 'OCR: {tag}（フォールバック: {fallback}）',
@@ -5634,12 +5642,12 @@ extension on TranslationsJa {
 			'cli_api.toggle_token_visibility_tooltip' => 'トークンの表示 / 非表示',
 			'cli_api.generate_token_tooltip' => '安全なランダムトークンを生成',
 			'cli_api.copy_tui_command' => 'TUIコマンドをコピー',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.tui_command_copied' => 'TUIコマンドをクリップボードにコピーしました。',
 			'cli_api.save_and_restart' => '保存して再起動',
 			'cli_api.invalid_port_warning' => '有効なポート (1024–65535) を入力してください。',
 			'cli_api.token_required_warning' => 'LANまたは外部IPアクセスにはカスタムトークンが必要です。',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.token_min_length_warning' => 'LANまたは外部IPアクセスでは、カスタムトークンは{min}文字以上である必要があります。',
 			'cli_api.config_saved_success' => 'サーバー設定 ({host}:{port}) を保存しました。',
 			'recovery_title' => '起動時の致命的なエラー',
