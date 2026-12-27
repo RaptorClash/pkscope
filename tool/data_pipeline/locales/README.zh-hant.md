@@ -43,29 +43,30 @@ tool/data_pipeline/
 ├── update_cap_locks_and_trades.py  # In-game trades and cap/cosplay shiny locks
 ├── optimize_databases.py           # Index creation, PRAGMA ANALYZE & VACUUM
 ├── api-data/                       # Git submodule: Official PokeAPI JSON dump
-├── ribbons_guide/                  # Git submodule: Ribbons.Guide reference data
-├── Legal_Matching_Pokeballs.xlsx   # Community-curated legal ball combinations
+├── ribbons_guide/                  # Git submodule: Ribbons.Guide reference data (GPL-3.0)
 ├── custom_encounters.json          # Manual encounter additions and overrides
 ├── custom_matching_balls.json      # Manual ball aesthetics overrides
-└── *.html                          # Offline HTML caches (Bulbapedia, PokéWiki, Bisafans)
+└── cache/web/                      # Gitignored download cache (HTML dumps & Legal_Matching_Pokeballs.xlsx)
 ```
 
 1. **[PokeAPI](https://pokeapi.co/) (`api-data/`)**:
-   - 提供物種核心資料、基本能力值、形態、屬性、特性、招式、多語言名稱及進化鏈的結構化 JSON 檔案。
-2. **[PokéWiki](https://www.pokewiki.de/) (`*.html`)**:
-   - 德文名稱、緞帶與標記描述、性別差異及色違機制。
-3. **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`*.html`)**:
-   - 完整的歷代緞帶列表、遊戲內交換以及各世代贈送寶可夢資料。
-4. **[Bisafans](https://www.bisafans.de/) (`*.html`)**:
-   - 從關都到帕底亞及 Z-A 的遊戲內贈送及交換資料。
-5. **Community Spreadsheet (`Legal_Matching_Pokeballs.xlsx`)**:
-   - 各版本可捕捉寶可夢矩陣及相應的精靈球美觀匹配。
+   - 提供物種核心資料、基礎能力值、形態、屬性、特性、招式、多語言名稱及進化鏈的結構化 JSON 檔案。
+2. **[Ribbons.Guide](https://github.com/SlyAceZeta/Ribbons.Guide) (`ribbons_guide/`, GPL-3.0)**:
+   - 多語言彩帶與標記名稱、描述及稱號的主要來源。
+3. **[PokéWiki](https://www.pokewiki.de/) (`cache/web/*.html`, CC BY-NC-SA 3.0)**:
+   - 德文備援資料，包括彩帶位置、標記、遊戲內交換、性別差異及閃光鎖定參考。
+4. **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`cache/web/*.html`, CC BY-NC-SA 2.5)**:
+   - 各世代遊戲內交換、贈送寶可夢及性別差異資訊。
+5. **社群試算表 (`cache/web/Legal_Matching_Pokeballs.xlsx`)**:
+   - 每個版本可捕獲寶可夢矩陣及相應的球體美感匹配。
+
+> 下載的 HTML 備份與 `Legal_Matching_Pokeballs.xlsx` **不**會提交到 Git；`update_data.py` 會按需將它們抓取到被 Git 忽略的 `tool/data_pipeline/cache/web/` 目錄中（在 CI 中透過 `actions/cache` 內部緩存）。請參見 [`THIRD_PARTY_LICENSES.md`](../../../THIRD_PARTY_LICENSES.md) 了解授權範圍。
 
 ---
 
 ## 4. 端到端流水線執行（全能執行器）
 
-要用單一指令依序執行整個流程，請執行 `run_pipeline.py`：
+要使用單個命令按順序執行整個流程，請運行 `run_pipeline.py`：
 
 ```bash
 # Full pipeline (Scrapers + Submodules + DB Build + Multi-Language + Optimization):
@@ -79,9 +80,9 @@ python tool/data_pipeline/run_pipeline.py --skip-download
 1. `update_data.py`（外部資產和子模組同步）
 2. `build_database.py`（生成 `assets/db/pokedex.sqlite`）
 3. `update_pokemon_languages.py`（同步所有 10 種官方特許經營語言的所有物種）
-4. `update_evolutions_db.py`（豐富進化鏈）
+4. `update_evolutions_db.py`（充實進化鏈）
 5. `update_cap_locks_and_trades.py`（注入交易和特殊形態鎖定）
-6. `optimize_databases.py`（建立覆蓋索引，執行 `ANALYZE`、`PRAGMA optimize;`、`VACUUM`）
+6. `optimize_databases.py`（創建覆蓋索引，運行 `ANALYZE`、`PRAGMA optimize;`、`VACUUM`）
 
 ---
 
@@ -103,7 +104,7 @@ python tool/data_pipeline/build_database.py
 ```bash
 python tool/data_pipeline/update_pokemon_languages.py
 ```
-*動態從 `lib/i18n/languages.json` 讀取系列語言，使用缺失的語言欄位（`name_fr`、`name_ja` 等）修改 `pokedex.sqlite`，並從 PokeAPI 填充本地化名稱。*
+*動態從 `lib/i18n/languages.json` 讀取系列語言，修改具有缺失語言欄位的 `pokedex.sqlite`（`name_fr`、`name_ja` 等），並從 PokeAPI 填充本地化名稱。*
 
 ### 步驟 4：豐富進化鏈
 ```bash
@@ -156,7 +157,7 @@ flutter test test/screens/pokemon_info/catch_rate_calculator_test.dart
 
 ## 8. 路徑與編碼慣例
 
-所有管道腳本都通過 `pathlib.Path`:
+所有管道腳本都透過 `pathlib.Path`:
 ```python
 from pathlib import Path
 
@@ -165,3 +166,21 @@ REPO_ROOT = BASE_DIR.parent.parent
 ```
  使用相對路徑解析 - 絕不硬編碼絕對系統路徑。
 - 所有靜態參考資料必須位於 `assets/db/pokedex.sqlite`。
+
+---
+
+## 9. 選用的本地 ML 形態檢測模型包 (`#88`)
+
+`generate_form_ml_model.py` 建構了可選下載的 ONNX 模型包 (`form_mobilenetv3_small.onnx`, `form_embeddings.bin` 為 `PKML` v1 格式，包含 2D 精靈、3D HOME 渲染及官方藝術作品的普通與光亮多原型嵌入，以及 `ml_form_manifest.json`)：
+
+```bash
+pip install torch torchvision onnx onnxruntime pillow numpy requests
+python tool/data_pipeline/generate_form_ml_model.py --model-version 2026.12.1 --create-zip
+```
+
+- **本地導入測試：** 可透過 *Local Pack (.zip)* 在掃描器設置 UI 中直接導入 `dist_ml/pkscope_form_ml_pack.zip`。
+- **OTA 發佈 (`data-latest`)：** 將 `ml_form_manifest.json`、`form_mobilenetv3_small.onnx` 和 `form_embeddings.bin` 上傳至現有的滾動 `data-latest` GitHub 釋出（這些檔案名稱不會與 `pokedex-*.sqlite.gz` 或 `manifest.json` 衝突）。
+- **單元測試（不需要 Torch）：**
+  ```bash
+  python -m unittest tool/data_pipeline/test_generate_form_ml_model.py
+  ```

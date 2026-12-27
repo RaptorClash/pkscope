@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="../assets/app_icon.png" width="96" alt="Logotipo do PKScope" />
+<img src="assets/app_icon.png" width="96" alt="Logotipo do PKScope" />
 
 # PKScope
 
@@ -23,11 +23,11 @@ Construído com Flutter & Dart para **Android, Windows, Linux e Web** — além 
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20Linux%20%7C%20Web-lightgrey)
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart&logoColor=white)
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](../LICENSE)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
 <br />
 
-<img src="../docs/demo_showcase.gif" width="800" alt="Demonstração de Funcionalidades do PKScope" />
+<img src="docs/demo_showcase.gif" width="800" alt="Demonstração de Funcionalidades do PKScope" />
 
 </div>
 
@@ -72,38 +72,38 @@ Baixe os binários pré-compilados mais recentes em **[GitHub Releases](https://
 
 <!-- PKSCOPE:SCREENSHOTS:START -->
 
-| Início e Pastas | Visão de Caixas PC (30 slots) |
+| Pastas Principais & Aninhadas | Visualização de Caixa de PC (30 Slots) |
 | :---: | :---: |
-| ![Início e Pastas](../docs/screenshots/pt/home.webp) | ![Visão de Caixas PC (30 slots)](../docs/screenshots/pt/dex_box.webp) |
+| __BLOCO_DE_EMBLEMA_7__ | __BLOCO_DE_EMBLEMA_8__ |
 
-| Detalhes & Poké Bolas combinando | Rastreador de Caças Shiny |
+| Detalhes do Pokémon & Bolas Correspondentes | Rastreador de Caça Brilhante |
 | :---: | :---: |
-| ![Detalhes & Poké Bolas combinando](../docs/screenshots/pt/pokemon_detail.webp) | ![Rastreador de Caças Shiny](../docs/screenshots/pt/shiny_hunts_overview.webp) |
+| __BLOCO_DE_DISTINTIVO_9__ | __BLOCO_DE_DISTINTIVO_10__ |
 
-| Rastreador OCR Desktop (Windows / Linux) | Scanner OCR Câmera Mobile (Android) |
+| Rastreador OCR para Desktop (Windows / Linux) | Scanner OCR de Câmera para Celular (Android) |
 | :---: | :---: |
-| ![Rastreador OCR Desktop (Windows / Linux)](../docs/screenshots/pt/ocr_desktop.webp) | ![Scanner OCR Câmera Mobile (Android)](../docs/screenshots/pt/ocr_scanner.webp) |
+| ![Desktop OCR Tracker (Windows / Linux)](../docs/screenshots/en/ocr_desktop.webp) | ![Mobile Camera OCR Scanner (Android)](../docs/screenshots/en/ocr_scanner.webp) |
 
 <details>
-<summary>Mais telas (Edição de Caixa, Gerenciar Caixas, Lista, Criar Dex, Nova Caça, Multi-Caça, Terminal UI, Configurações)</summary>
+<summary>Mais visualizações (edição de caixa, gerenciamento de caixa, visualização de lista, criação de Dex, nova caça brilhante, caça múltipla, UI de terminal, configurações)</summary>
 
-| Edição e Seleção em Lote | Gerenciar Caixas & Grade |
+| Edição de Caixa & Seleção em Lote | Gestão de Caixa & Tamanho da Grade |
 | :---: | :---: |
-| ![Edição e Seleção em Lote](../docs/screenshots/pt/dex_edit.webp) | ![Gerenciar Caixas & Grade](../docs/screenshots/pt/box_manage.webp) |
+| __BLOCO_DE_DISTINTIVO_13__ | __BLOCO_DE_DISTINTIVO_14__ |
 
-| Visão em Lista | Criação de Dex e Filtros |
+| Visualização em Lista | Criação de Dex e Filtros |
 | :---: | :---: |
-| ![Visão em Lista](../docs/screenshots/pt/dex_list.webp) | ![Criação de Dex e Filtros](../docs/screenshots/pt/dex_creation.webp) |
+| __BLOCO_DE_DISTINTIVO_15__ | __BLOCO_DE_DISTINTIVO_16__ |
 
-| Iniciar Nova Caça Shiny | Painel Multi-Caça |
+| Iniciar Nova Caçada de Shiny | Painel de Multi-Caçadas |
 | :---: | :---: |
-| ![Iniciar Nova Caça Shiny](../docs/screenshots/pt/shiny_hunt_create.webp) | ![Painel Multi-Caça](../docs/screenshots/pt/shiny_hunts_active.webp) |
+| __BLOCO_DE_DISTINTIVO_17__ | __BLOCO_DE_DISTINTIVO_18__ |
 
-| Interface de Terminal (pkscope-tui) | Configurações e Sync |
+| Interface de Terminal (pkscope-tui) | Configurações & Sincronização |
 | :---: | :---: |
-| ![Interface de Terminal (pkscope-tui)](../docs/screenshots/pt/tui.webp) | ![Configurações e Sync](../docs/screenshots/pt/settings.webp) |
+| __BLOCO_DE_DISTINTIVO_19__ | __BLOCO_DE_DISTINTIVO_20__ |
 
-</details>
+</detalhes>
 
 <!-- PKSCOPE:SCREENSHOTS:END -->
 
@@ -178,13 +178,22 @@ Locais de encontro ausentes, correções de tipos históricos, correções de Ma
 * A participação da comunidade é regida pelo nosso [Código de Conduta (`CODE_OF_CONDUCT.md`)](../CODE_OF_CONDUCT.md).
 * Por favor, reporte problemas de segurança de forma privada conforme descrito em [`SECURITY.md`](../SECURITY.md).
 
-## 🙏 Créditos e fontes de dados
-* [PokéAPI](https://pokeapi.co/): dados básicos de Pokémon, nomes de espécies, formas e recursos de arte.
-* [Recursos da comunidade Living Dex](https://drive.google.com/drive/folders/1jgopfeGuNA8oJX6mnYearpnNti4a8W-v): pedido Regional Living Dex referências.
-* [Guia de bolas correspondentes](https://docs.google.com/spreadsheets/d/1bvIx7Q2Lxp7efHRrUh48WkuwirNlKardwSHVz_R8kA0/edit?gid=877479959#gid=877479959): bola correspondente selecionada recomendações.
-* [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate): Taxa de captura e fórmulas mecânicas de reprodução.
+## 🙏 Credits & Data Sources
+* [PokéAPI](https://pokeapi.co/) (`BSD-3-Clause`): Base Pokémon data, species names, forms, and artwork assets.
+* [Ribbons.Guide](https://github.com/SlyAceZeta/Ribbons.Guide) (`GPL-3.0`): Primary multi-language database for Ribbons & Marks.
+* [PKHeX.Core](https://github.com/kwsch/PKHeX) (`GPL-3.0`): Event distribution database exporter (`mgdb_exporter`).
+* [PokéWiki](https://www.pokewiki.de/) (`CC BY-NC-SA 3.0`): German fallback data for ribbon locations, in-game trades, gender differences, and shiny-lock references.
+* [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate) (`CC BY-NC-SA 2.5`): Capture rate, breeding mechanic formulas, gifts, trades, and gender difference references.
+* [Bisafans](https://www.bisafans.de/): Guides and factual reference verification.
+* [Glitch City Wiki](https://glitchcity.wiki/wiki/Guides:Mail_Writer_Codes): Gen 2 Mail Writer codes & glitch mechanics reference.
+* [Blue Moon Falls](https://bluemoonfalls.com/pages/shinies/gen-1-shiny-hunting): Gen 1 DV Shiny Hunting guide.
+* [Living Dex Community Resources](https://drive.google.com/drive/folders/1jgopfeGuNA8oJX6mnYearpnNti4a8W-v): Regional Living Dex order references.
+* [Matching Balls Guide](https://docs.google.com/spreadsheets/d/1bvIx7Q2Lxp7efHRrUh48WkuwirNlKardwSHVz_R8kA0/edit?gid=877479959#gid=877479959): Curated Matching Ball recommendations.
+
+Para atribuição completa a terceiros e limites de licença, veja [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md).
 
 ## 📄 Licença
-Licenciado sob a [Licença Pública Geral GNU v3.0 (GPL-3.0)](../LICENÇA).
+* **Código-fonte** (`lib/`, `packages/`, `tool/`): Licenciado sob a [Licença Pública Geral GNU v3.0 (GPL-3.0)](../LICENSE).
+* **Banco de dados (`assets/db/pokedex.sqlite`), submódulos e referências a dados externos**: Licença dividida — veja [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md) para a separação exata entre o código `GPL-3.0` e o conteúdo atribuído a terceiros (`BSD-3-Clause`, `CC BY-NC-SA 3.0`, `CC BY-NC-SA 2.5`).
 
 **Isenção de responsabilidade:** Pokémon e todos os nomes relacionados são marcas registradas da Nintendo, Creatures Inc. e GAME FREAK inc. PKScope é um projeto de fã independente e não comercial e não é afiliado ou endossado pela Nintendo.

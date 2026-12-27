@@ -410,7 +410,7 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get credit_ai_title => '谷歌双子座';
 	@override String get credit_ai_sub => '人工智能协助编程和重构';
 	@override String get credit_pokewiki_title => '精灵宝可维基';
-	@override String get credit_pokewiki_sub => '广泛知识数据库';
+	@override String get credit_pokewiki_sub => '广泛知识数据库 (CC BY-NC-SA 3.0)';
 	@override String get credit_bisafans_title => '草系粉丝';
 	@override String get credit_bisafans_sub => '指南和教程';
 	@override String get view_list => '到列表视图';
@@ -1555,9 +1555,13 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get search => '搜索......';
 	@override String get tutorial_info_marks_title => '人物';
 	@override String get credit_bulbapedia_title => '神奇宝贝百科（捕获率）';
-	@override String get credit_bulbapedia_sub => 'Legends Z-A 和 Max Raids 的机制';
+	@override String get credit_bulbapedia_sub => 'Legends Z-A 和 Max Raids 的机制 (CC BY-NC-SA 2.5)';
 	@override String get credit_ribbons_title => '色带指南';
-	@override String get credit_ribbons_sub => '丝带和标志数据库';
+	@override String get credit_ribbons_sub => '丝带和标志数据库 (GPL-3.0)';
+	@override String get credit_pkhex_title => 'PKHeX.Core';
+	@override String get credit_pkhex_sub => '事件数据库导出器（GPL-3.0）';
+	@override String get credit_licenses_title => '开源许可证';
+	@override String get credit_licenses_sub => '显示所有使用的 Dart & Flutter 包的许可证';
 	@override String get alpha_status => '阿尔法宝可梦';
 	@override String get tutorial_info_alpha_title => '巨大的阿尔法！';
 	@override String get tutorial_info_alpha_text => '翡翠（以及很快的 Z-A）中的一些神奇宝贝可以作为巨型阿尔法来捕捉。 在这里标记它们！';
@@ -3445,7 +3449,7 @@ extension on TranslationsZhHans {
 			'credit_ai_title' => '谷歌双子座',
 			'credit_ai_sub' => '人工智能协助编程和重构',
 			'credit_pokewiki_title' => '精灵宝可维基',
-			'credit_pokewiki_sub' => '广泛知识数据库',
+			'credit_pokewiki_sub' => '广泛知识数据库 (CC BY-NC-SA 3.0)',
 			'credit_bisafans_title' => '草系粉丝',
 			'credit_bisafans_sub' => '指南和教程',
 			'view_list' => '到列表视图',
@@ -4594,9 +4598,13 @@ extension on TranslationsZhHans {
 			'search' => '搜索......',
 			'tutorial_info_marks_title' => '人物',
 			'credit_bulbapedia_title' => '神奇宝贝百科（捕获率）',
-			'credit_bulbapedia_sub' => 'Legends Z-A 和 Max Raids 的机制',
+			'credit_bulbapedia_sub' => 'Legends Z-A 和 Max Raids 的机制 (CC BY-NC-SA 2.5)',
 			'credit_ribbons_title' => '色带指南',
-			'credit_ribbons_sub' => '丝带和标志数据库',
+			'credit_ribbons_sub' => '丝带和标志数据库 (GPL-3.0)',
+			'credit_pkhex_title' => 'PKHeX.Core',
+			'credit_pkhex_sub' => '事件数据库导出器（GPL-3.0）',
+			'credit_licenses_title' => '开源许可证',
+			'credit_licenses_sub' => '显示所有使用的 Dart & Flutter 包的许可证',
 			'alpha_status' => '阿尔法宝可梦',
 			'tutorial_info_alpha_title' => '巨大的阿尔法！',
 			'tutorial_info_alpha_text' => '翡翠（以及很快的 Z-A）中的一些神奇宝贝可以作为巨型阿尔法来捕捉。 在这里标记它们！',
@@ -4610,12 +4618,12 @@ extension on TranslationsZhHans {
 			'cat_trades' => '交换',
 			'cat_orre' => '斗兽场和XD',
 			'advanced_sort_title' => '高级排序',
+			_ => null,
+		} ?? switch (path) {
 			'sort_mega_title' => '超级进化',
 			'sort_gmax_title' => '超级 Dynamax',
 			'sort_regional_title' => '地区形态',
 			'sort_origin_kanto' => '原产地（关东等）',
-			_ => null,
-		} ?? switch (path) {
 			'sort_mechanic_mega' => '力学区（Kalos/Hoenn）',
 			'sort_mechanic_gmax' => '机械区域（伽勒尔）',
 			'sort_mechanic_regional' => '形态区域（例如阿罗拉）',
@@ -5124,12 +5132,12 @@ extension on TranslationsZhHans {
 			'scanner_hud_pin_off_tooltip' => '不再固定',
 			'scanner_hud_pin_on_tooltip' => '总是在前景',
 			'scanner_hud_expand_tooltip' => '最大化',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_compact_tooltip' => '紧凑视图',
 			'scanner_hud_close_tooltip' => '关闭',
 			'scanner_pause_suffix' => '暂停',
 			'scanner_native_snipping_hint' => '在游戏中拖动一个区域 · 回车/点击确认 · Esc 取消',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => '扫描',
 			'scanner_native_snipping_cancel' => '取消',
 			'scanner_desk_title' => '桌面追踪器与覆盖层',
@@ -5638,12 +5646,12 @@ extension on TranslationsZhHans {
 			'cli_api.allow_lan_subtitle' => '外部 IP 或局域网访问必须设置自定义认证令牌。',
 			'cli_api.lan_http_badge' => '局域网 (HTTP)',
 			'cli_api.lan_http_warning' => '局域网连接使用未加密的 HTTP。请仅在受信任的网络或通过 VPN（如 Tailscale/SSH）使用。',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.custom_token_label' => '自定义令牌 (回环地址可选，局域网/自定义 IP 必填)',
 			'cli_api.toggle_token_visibility_tooltip' => '显示 / 隐藏令牌',
 			'cli_api.generate_token_tooltip' => '生成安全随机令牌',
 			'cli_api.copy_tui_command' => '复制 TUI 命令',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.tui_command_copied' => 'TUI 命令已复制到剪贴板。',
 			'cli_api.save_and_restart' => '保存并重启',
 			'cli_api.invalid_port_warning' => '请输入有效端口 (1024–65535)。',

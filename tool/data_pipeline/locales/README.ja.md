@@ -43,29 +43,30 @@ tool/data_pipeline/
 ├── update_cap_locks_and_trades.py  # In-game trades and cap/cosplay shiny locks
 ├── optimize_databases.py           # Index creation, PRAGMA ANALYZE & VACUUM
 ├── api-data/                       # Git submodule: Official PokeAPI JSON dump
-├── ribbons_guide/                  # Git submodule: Ribbons.Guide reference data
-├── Legal_Matching_Pokeballs.xlsx   # Community-curated legal ball combinations
+├── ribbons_guide/                  # Git submodule: Ribbons.Guide reference data (GPL-3.0)
 ├── custom_encounters.json          # Manual encounter additions and overrides
 ├── custom_matching_balls.json      # Manual ball aesthetics overrides
-└── *.html                          # Offline HTML caches (Bulbapedia, PokéWiki, Bisafans)
+└── cache/web/                      # Gitignored download cache (HTML dumps & Legal_Matching_Pokeballs.xlsx)
 ```
 
 1. **[PokeAPI](https://pokeapi.co/) (`api-data/`)**:
- - 種のコアデータ、基本ステータス、フォーム、タイプ、能力、技、多言語名、進化チェーンの構造化 JSON ファイル。
-2。 **[PokéWiki](https://www.pokewiki.de/) (`*.html`)**:
- - ドイツ語の名前、リボンとマークの説明、性別の違い、光沢のあるメカニズム。
-3。 **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`*.html`)**:
- - 世代を超えた包括的な歴史的なリボン リスト、ゲーム内トレード、ギフト ポケモン。
-4。 **[Bisafans](https://www.bisafans.de/) (`*.html`)**:
- - カントーからパルデアおよび Z-A 経由でのゲーム固有のギフトとゲーム内トレード。
-5。 **コミュニティ スプレッドシート (`Legal_Matching_Pokeballs.xlsx`)**:
- - エディションごとの捕まえられるポケモン マトリックスと一致するボールの美しさ。
+   - 種族の基本データ、基礎ステータス、フォルム、タイプ、特性、技、多言語名、進化チェーンの構造化されたJSONファイル。
+2. **[Ribbons.Guide](https://github.com/SlyAceZeta/Ribbons.Guide) (`ribbons_guide/`, GPL-3.0)**:
+   - 多言語のリボン＆マークの名前、説明、タイトルの主要な情報源。
+3. **[PokéWiki](https://www.pokewiki.de/) (`cache/web/*.html`, CC BY-NC-SA 3.0)**:
+   - リボンの場所、マーク、ゲーム内交換、性別の違い、色違いロック参照に関するドイツ語の補足データ。
+4. **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`cache/web/*.html`, CC BY-NC-SA 2.5)**:
+   - ゲーム内交換、プレゼントポケモン、および世代を通じた性別差。
+5. **Community Spreadsheet (`cache/web/Legal_Matching_Pokeballs.xlsx`)**:
+   - エディションごとの捕まえられるポケモンのマトリックスと対応するボールのデザイン。
+
+> ダウンロードされたHTMLダンプと`Legal_Matching_Pokeballs.xlsx`は**Gitにコミットされません**；`update_data.py`は必要に応じてgitignoreされた`tool/data_pipeline/cache/web/`ディレクトリにそれらを取得します（`actions/cache`を通じてCI内で内部的にキャッシュされます）。ライセンスの範囲については[`THIRD_PARTY_LICENSES.md`](../../../THIRD_PARTY_LICENSES.md)を参照してください。
 
 ---
 
 ## 4. エンドツーエンドのパイプライン実行 (オールインワン ランナー)
 
-単一のコマンドでパイプライン全体を順番に実行するには、`run_pipeline.py` を実行します。
+単一のコマンドでパイプライン全体を順番に実行するには、`run_pipeline.py` を実行します:
 
 ```bash
 # Full pipeline (Scrapers + Submodules + DB Build + Multi-Language + Optimization):
@@ -75,13 +76,13 @@ python tool/data_pipeline/run_pipeline.py
 python tool/data_pipeline/run_pipeline.py --skip-download
 ```
 
-ランナーは自動的に:
-1 を調整します。 `update_data.py` (外部アセットとサブモジュールの同期)
-2。 `build_database.py` (`assets/db/pokedex.sqlite` を生成します)
-3。 `update_pokemon_languages.py` (すべての種の 10 の公式フランチャイズ言語をすべて同期します)
-4。 `update_evolutions_db.py` (進化チェーンを強化)
-5。 `update_cap_locks_and_trades.py` (トレードおよび特殊なフォーム ロックを挿入します)
-6。 `optimize_databases.py` (カバーインデックスを作成し、`ANALYZE`、`PRAGMA optimize;`、`VACUUM` を実行)
+ランナーは自動的に以下を調整します:
+1. `update_data.py` (外部アセットおよびサブモジュールの同期)
+2. `build_database.py` (`assets/db/pokedex.sqlite` を生成)
+3. `update_pokemon_languages.py` (全10公式フランチャイズ言語を全種族で同期)
+4. `update_evolutions_db.py` (進化チェーンを充実)
+5. `update_cap_locks_and_trades.py` (トレードおよび特殊フォームのロックを注入)
+6. `optimize_databases.py` (カバリングインデックスを作成し、`ANALYZE`, `PRAGMA optimize;`, `VACUUM` を実行)
 
 ---
 
@@ -99,11 +100,11 @@ python update_data.py
 python tool/data_pipeline/build_database.py
 ```
 
-### ステップ 3: 多言語のポケモン名を同期する
+### ステップ3：多言語ポケモン名を同期
 ```bash
 python tool/data_pipeline/update_pokemon_languages.py
 ```
-*`lib/i18n/languages.json` からフランチャイズ言語を動的に読み取り、欠落している言語列 (`name_fr`、`name_ja` など) を使用して `pokedex.sqlite` を変更します。 PokeAPI からローカライズされた名前を入力します。*
+*フランチャイズの言語を`lib/i18n/languages.json`から動的に読み取り、欠落している言語列（`name_fr`、`name_ja`など）で`pokedex.sqlite`を変更し、PokeAPIからローカライズされた名前を入力します。*
 
 ### ステップ 4: 進化チェーンを強化する
 ```bash
@@ -122,22 +123,22 @@ python tool/data_pipeline/optimize_databases.py
 
 ---
 
-## 6. データベース スキーマの概要 (`pokedex.sqlite`)
+## 6. データベーススキーマの概要 (`pokedex.sqlite`)
 
-| 表 | 説明 | 主要なインデックス |
+| Table | Description | Key Indexes |
 |---|---|---|
-| `pokemon` | 10 のフランチャイズ言語列 (`name_de`、`name_en`、`name_fr`、`name_es`、`name_it`、`name_ja`、`name_ko`、 `name_zh_hans`、`name_zh_hant`) | `PRIMARY KEY (id)` |
-| `forms` | オルタナティブ、リージョナル、メガ、G-Max フォーム | `idx_forms_poke (pokemon_id)` |
-| `dex_orders` | 地域のポケモン図鑑の順序付けマッピング | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
-| `special_dexes` | 特別なグループ (伝説、ウルトラビーストなど) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
-| `pokemon_moves` | バージョン グループ全体で学習セットを完了する | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
-| `pokemon_abilities` | 能力と隠れた能力 | `idx_pokemon_abilities_poke (pokemon_id)` |
-| `encounters` | ゲーム内のエンカウントと場所の種類 | `idx_encounters_poke (pokemon_id, version_group)` |
-| `evolutions` | 再帰的な進化の連鎖 | `PRIMARY KEY (species_id)` |
-| `ribbons` | 世代を超えたリボン | `PRIMARY KEY (id)` |
-| `marks` | あらゆる世代のマーク | `PRIMARY KEY (id)` |
-| `shiny_locks` | ゲームおよびフォームごとの粒度の高い光沢のあるロック | `PRIMARY KEY (pokemon_id, form_name, game_version)` |
-| `legal_balls` | 世代ごとの合法的なモンスターボール マトリックス | `idx_legal_balls_poke (pokemon_id, gen)` |
+| `pokemon` | Core species data for 1,025+ Pokémon including 10 franchise language columns (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | `PRIMARY KEY (id)` |
+| `forms` | Alternative, Regional, Mega, G-Max forms | `idx_forms_poke (pokemon_id)` |
+| `dex_orders` | Regional Pokédex ordering mappings | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
+| `special_dexes` | Special groupings (Legendary, Ultra Beasts, etc.) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
+| `pokemon_moves` | Complete learnsets across version groups | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
+| `pokemon_abilities` | Abilities and hidden abilities | `idx_pokemon_abilities_poke (pokemon_id)` |
+| `encounters` | In-game encounters and location types | `idx_encounters_poke (pokemon_id, version_group)` |
+| `evolutions` | Recursive evolution chains | `PRIMARY KEY (species_id)` |
+| `ribbons` | Ribbons across all generations | `PRIMARY KEY (id)` |
+| `marks` | Marks across all generations | `PRIMARY KEY (id)` |
+| `shiny_locks` | Granular shiny locks per game and form | `PRIMARY KEY (pokemon_id, form_name, game_version)` |
+| `legal_balls` | Legal Pokéball matrix per generation | `idx_legal_balls_poke (pokemon_id, gen)` |
 
 ---
 
@@ -163,6 +164,24 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BASE_DIR.parent.parent
 ```
- を介して相対パス解決を利用します。
-- 絶対システムパスをハードコーディングしてはいけません。
-- すべての静的参照データは `assets/db/pokedex.sqlite` に配置する必要があります。
+ を介して相対パス解決を使用します。- 絶対システムパスをハードコーディングしないでください。- すべての静的参照データは `assets/db/pokedex.sqlite` に配置する必要があります。
+
+---
+
+## 9. オプションのローカルMLフォーム検出モデルパック (`#88`)
+
+`generate_form_ml_model.py` は、オプションのダウンロード可能なONNXモデルパックを構築します (`form_mobilenetv3_small.onnx`, `form_embeddings.bin` が `PKML` v1形式で、2Dスプライト、3D HOMEレンダリング、公式アートワークにわたる通常 & シャイニーマルチプロトタイプ埋め込み、および `ml_form_manifest.json`)。
+
+```bash
+pip install torch torchvision onnx onnxruntime pillow numpy requests
+python tool/data_pipeline/generate_form_ml_model.py --model-version 2026.12.1 --create-zip
+```
+
+- **ローカルインポートテスト:** スキャナー設定UIで *Local Pack (.zip)* を通じて `dist_ml/pkscope_form_ml_pack.zip` を直接インポートします。
+
+- **OTA公開 (`data-latest`):** 既存のローリング `data-latest` GitHubリリースに `ml_form_manifest.json`, `form_mobilenetv3_small.onnx`, `form_embeddings.bin` をアップロードします（これらのファイル名は `pokedex-*.sqlite.gz` や `manifest.json` と衝突しません）。
+
+- **ユニットテスト（torch不要）:**
+  ```bash
+  python -m unittest tool/data_pipeline/test_generate_form_ml_model.py
+  ``` 

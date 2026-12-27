@@ -14,15 +14,29 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BASE_DIR.parent.parent
+WEB_CACHE_DIR = BASE_DIR / 'cache' / 'web'
+PIPELINE_USER_AGENT = "PKScope-DataPipeline/1.0 (+https://github.com/RaptorClash/pkscope)"
 
-EXCEL_PATH = str(BASE_DIR / 'Legal_Matching_Pokeballs.xlsx')
+
+def resolve_cached_web_file(filename: str) -> Path:
+    """Resolves a downloaded web asset from cache/web/, falling back to legacy BASE_DIR."""
+    cached = WEB_CACHE_DIR / filename
+    if cached.exists():
+        return cached
+    legacy = BASE_DIR / filename
+    if legacy.exists():
+        return legacy
+    return cached
+
+
+EXCEL_PATH = str(resolve_cached_web_file('Legal_Matching_Pokeballs.xlsx'))
 CUSTOM_JSON_PATH = str(BASE_DIR / 'custom_matching_balls.json')
 CUSTOM_ENCOUNTERS_PATH = str(BASE_DIR / 'custom_encounters.json')
-LOCAL_BULBA_PATH = str(BASE_DIR / 'List of Ribbons in the games - Bulbapedia, the community-driven Pokémon encyclopedia.html')
-LOCAL_POKEWIKI_PATH = str(BASE_DIR / 'Liste aller Bänder – PokéWiki.html')
-LOCAL_MARKS_PATH = str(BASE_DIR / 'Zeichen – PokéWiki.html')
+CUSTOM_GIFTS_FALLBACK_PATH = str(BASE_DIR / 'custom_gifts_fallback.json')
+CUSTOM_TRADES_FALLBACK_PATH = str(BASE_DIR / 'custom_trades_fallback.json')
+LOCAL_POKEWIKI_PATH = str(resolve_cached_web_file('Liste aller Bänder – PokéWiki.html'))
+LOCAL_MARKS_PATH = str(resolve_cached_web_file('Zeichen – PokéWiki.html'))
 
-BULBAPEDIA_URL = "https://bulbapedia.bulbagarden.net/wiki/List_of_Ribbons_in_the_games"
 POKEWIKI_URL = "https://www.pokewiki.de/Liste_aller_B%C3%A4nder"
 POKEWIKI_MARKS_URL = "https://www.pokewiki.de/Zeichen"
 

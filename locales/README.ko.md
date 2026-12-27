@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="../assets/app_icon.png" width="96" alt="PKScope 로고" />
+<img src="assets/app_icon.png" width="96" alt="PKScope 로고" />
 
 # PKScope
 
@@ -23,11 +23,11 @@ Flutter & Dart로 제작, **Android, Windows, Linux, Web** 지원 — 추가로 
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20Linux%20%7C%20Web-lightgrey)
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart&logoColor=white)
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](../LICENSE)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
 <br />
 
-<img src="../docs/demo_showcase.gif" width="800" alt="PKScope 기능 쇼케이스" />
+<img src="docs/demo_showcase.gif" width="800" alt="PKScope 기능 쇼케이스" />
 
 </div>
 
@@ -72,38 +72,38 @@ Flutter & Dart로 제작, **Android, Windows, Linux, Web** 지원 — 추가로 
 
 <!-- PKSCOPE:SCREENSHOTS:START -->
 
-| 홈 & 폴더 | PC 박스 보기 (30슬롯) |
+| 홈 & 중첩된 폴더 | PC 박스 보기 (30 슬롯) |
 | :---: | :---: |
-| ![홈 & 폴더](../docs/screenshots/ko/home.webp) | ![PC 박스 보기 (30슬롯)](../docs/screenshots/ko/dex_box.webp) |
+| ![Home & Nested Folders](../docs/screenshots/en/home.webp) | ![PC Box View (30 Slots)](../docs/screenshots/en/dex_box.webp) |
 
-| 포켓몬 상세 & 매칭 볼 | 이로치 헌트 트래커 |
+| 포켓몬 세부 정보 & 대응 볼 | 빛나는 포켓몬 사냥 추적기 |
 | :---: | :---: |
-| ![포켓몬 상세 & 매칭 볼](../docs/screenshots/ko/pokemon_detail.webp) | ![이로치 헌트 트래커](../docs/screenshots/ko/shiny_hunts_overview.webp) |
+| ![Pokémon Details & Matching Balls](../docs/screenshots/en/pokemon_detail.webp) | ![Shiny Hunt Tracker](../docs/screenshots/en/shiny_hunts_overview.webp) |
 
-| 데스크톱 OCR 트래커 (Windows / Linux) | 모바일 카메라 OCR 스캐너 (Android) |
+| 데스크톱 OCR 추적기 (Windows / Linux) | 모바일 카메라 OCR 스캐너 (Android) |
 | :---: | :---: |
-| ![데스크톱 OCR 트래커 (Windows / Linux)](../docs/screenshots/ko/ocr_desktop.webp) | ![모바일 카메라 OCR 스캐너 (Android)](../docs/screenshots/ko/ocr_scanner.webp) |
+| ![Desktop OCR Tracker (Windows / Linux)](../docs/screenshots/en/ocr_desktop.webp) | ![Mobile Camera OCR Scanner (Android)](../docs/screenshots/en/ocr_scanner.webp) |
 
 <details>
-<summary>더 많은 화면 (박스 편집, 박스 관리, 목록 보기, 도감 생성, 새 헌트, 멀티 헌트, 터미널 UI, 설정)</summary>
+<summary>뷰 더보기(박스 편집, 박스 관리, 목록 보기, Dex 생성, New Shiny Hunt, 멀티 헌트, 터미널 UI, 설정)</summary>
 
-| 박스 편집 & 일괄 선택 | 박스 관리 & 그리드 크기 |
+| 박스 편집 및 일괄 선택 | 박스 관리 및 그리드 크기 |
 | :---: | :---: |
-| ![박스 편집 & 일괄 선택](../docs/screenshots/ko/dex_edit.webp) | ![박스 관리 & 그리드 크기](../docs/screenshots/ko/box_manage.webp) |
+| __배지_블록_13__ | __배지_블록_14__ |
 
-| 목록 보기 | 도감 생성 및 필터 |
+| 목록 보기 | 덱 생성 및 필터 |
 | :---: | :---: |
-| ![목록 보기](../docs/screenshots/ko/dex_list.webp) | ![도감 생성 및 필터](../docs/screenshots/ko/dex_creation.webp) |
+| ![List View](../docs/screenshots/en/dex_list.webp) | ![Dex Creation & Filters](../docs/screenshots/en/dex_creation.webp) |
 
-| 새 이로치 헌트 시작 | 멀티 헌트 대시보드 |
+| 새로운 샤이니 사냥 시작 | 멀티 사냥 대시보드 |
 | :---: | :---: |
-| ![새 이로치 헌트 시작](../docs/screenshots/ko/shiny_hunt_create.webp) | ![멀티 헌트 대시보드](../docs/screenshots/ko/shiny_hunts_active.webp) |
+| ![Start New Shiny Hunt](../docs/screenshots/en/shiny_hunt_create.webp) | ![Multi-Hunt Dashboard](../docs/screenshots/en/shiny_hunts_active.webp) |
 
 | 터미널 UI (pkscope-tui) | 설정 및 동기화 |
 | :---: | :---: |
-| ![터미널 UI (pkscope-tui)](../docs/screenshots/ko/tui.webp) | ![설정 및 동기화](../docs/screenshots/ko/settings.webp) |
+| ![Terminal UI (pkscope-tui)](../docs/screenshots/en/tui.webp) | ![Settings & Sync](../docs/screenshots/en/settings.webp) |
 
-</details>
+</세부사항>
 
 <!-- PKSCOPE:SCREENSHOTS:END -->
 
@@ -178,13 +178,22 @@ dart build cli -t packages/pkscope_tui/bin/pkscope_tui.dart -o build/tui_out
 * 커뮤니티 참여는 우리의 [행동 강령 (`CODE_OF_CONDUCT.md`)](../CODE_OF_CONDUCT.md)에 의해 규제됩니다.
 * 보안 문제는 [`SECURITY.md`](../SECURITY.md)에 설명된 대로 비공개로 보고해 주세요.
 
-## 🙏 크레딧 및 데이터 소스
-* [PokéAPI](https://pokeapi.co/): 기본 포켓몬 데이터, 종 이름, 양식 및 아트워크 자산.
-* [Living Dex 커뮤니티 리소스](https://drive.google.com/drive/folders/1jgopfeGuNA8oJX6mnYearpnNti4a8W-v): 지역 Living Dex 주문 참조.
-* [매칭볼 가이드](https://docs.google.com/spreadsheets/d/1bvIx7Q2Lxp7efHRrUh48WkuwirNlKardwSHVz_R8kA0/edit?gid=877479959#gid=877479959): 선별된 매칭볼 추천.
-* [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate): 포획 속도 및 번식 메커니즘 공식.
+## 🙏 Credits & Data Sources
+* [PokéAPI](https://pokeapi.co/) (`BSD-3-Clause`): Base Pokémon data, species names, forms, and artwork assets.
+* [Ribbons.Guide](https://github.com/SlyAceZeta/Ribbons.Guide) (`GPL-3.0`): Primary multi-language database for Ribbons & Marks.
+* [PKHeX.Core](https://github.com/kwsch/PKHeX) (`GPL-3.0`): Event distribution database exporter (`mgdb_exporter`).
+* [PokéWiki](https://www.pokewiki.de/) (`CC BY-NC-SA 3.0`): German fallback data for ribbon locations, in-game trades, gender differences, and shiny-lock references.
+* [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate) (`CC BY-NC-SA 2.5`): Capture rate, breeding mechanic formulas, gifts, trades, and gender difference references.
+* [Bisafans](https://www.bisafans.de/): Guides and factual reference verification.
+* [Glitch City Wiki](https://glitchcity.wiki/wiki/Guides:Mail_Writer_Codes): Gen 2 Mail Writer codes & glitch mechanics reference.
+* [Blue Moon Falls](https://bluemoonfalls.com/pages/shinies/gen-1-shiny-hunting): Gen 1 DV Shiny Hunting guide.
+* [Living Dex Community Resources](https://drive.google.com/drive/folders/1jgopfeGuNA8oJX6mnYearpnNti4a8W-v): Regional Living Dex order references.
+* [Matching Balls Guide](https://docs.google.com/spreadsheets/d/1bvIx7Q2Lxp7efHRrUh48WkuwirNlKardwSHVz_R8kA0/edit?gid=877479959#gid=877479959): Curated Matching Ball recommendations.
+
+완전한 제3자 저작권 및 라이선스 범위에 대해서는 [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md)를 참조하세요.
 
 ## 📄 라이선스
-[GNU General Public License v3.0(GPL-3.0)](../LICENSE)에 따라 라이선스가 부여됩니다.
+* **소스 코드** (`lib/`, `packages/`, `tool/`): [GNU 일반 공중 사용 허가서 v3.0 (GPL-3.0)](../LICENSE) 하에 라이선스가 부여됩니다.
+* **데이터베이스 (`assets/db/pokedex.sqlite`), 서브모듈 및 외부 데이터 참조**: 분할 라이선스 — `GPL-3.0` 코드와 제3자 귀속 콘텐츠 (`BSD-3-Clause`, `CC BY-NC-SA 3.0`, `CC BY-NC-SA 2.5`)의 정확한 구분은 [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md)를 참조하세요.
 
 **면책조항:** Pokémon 및 모든 관련 이름은 Nintendo, Creatures Inc. 및 GAME FREAK inc.의 상표입니다. PKScope는 독립적인 비상업적 팬 프로젝트이며 Nintendo와 제휴하거나 보증하지 않습니다.

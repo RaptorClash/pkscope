@@ -410,7 +410,7 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get credit_ai_title => '谷歌雙子星';
 	@override String get credit_ai_sub => '程式設計與重構的人工智慧輔助';
 	@override String get credit_pokewiki_title => '寶可百科';
-	@override String get credit_pokewiki_sub => '廣泛的知識資料庫';
+	@override String get credit_pokewiki_sub => '廣泛的知識資料庫 (CC BY-NC-SA 3.0)';
 	@override String get credit_bisafans_title => '妙蛙粉絲';
 	@override String get credit_bisafans_sub => '指南與教學';
 	@override String get view_list => '到列表視圖';
@@ -1555,9 +1555,13 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get search => '搜尋...';
 	@override String get tutorial_info_marks_title => '符號';
 	@override String get credit_bulbapedia_title => '寶可夢百科（捕捉率）';
-	@override String get credit_bulbapedia_sub => '傳說 Z-A 和極限突襲的機制';
+	@override String get credit_bulbapedia_sub => '傳說 Z-A 和極限突襲的機制 (CC BY-NC-SA 2.5)';
 	@override String get credit_ribbons_title => '絲帶.指南';
-	@override String get credit_ribbons_sub => '帶和字符的數據庫';
+	@override String get credit_ribbons_sub => '帶和字符的數據庫 (GPL-3.0)';
+	@override String get credit_pkhex_title => 'PKHeX.Core';
+	@override String get credit_pkhex_sub => '事件資料庫導出器 (GPL-3.0)';
+	@override String get credit_licenses_title => '開源許可證';
+	@override String get credit_licenses_sub => '顯示所有使用的 Dart 和 Flutter 套件的授權';
 	@override String get alpha_status => '初始寶可夢';
 	@override String get tutorial_info_alpha_title => '巨大的阿爾法！';
 	@override String get tutorial_info_alpha_text => '部分來自希斯伊（以及很快的Z-A）的寶可夢可以以巨大的阿爾法形態被捕捉。在這裡標記它們！';
@@ -3445,7 +3449,7 @@ extension on TranslationsZhHant {
 			'credit_ai_title' => '谷歌雙子星',
 			'credit_ai_sub' => '程式設計與重構的人工智慧輔助',
 			'credit_pokewiki_title' => '寶可百科',
-			'credit_pokewiki_sub' => '廣泛的知識資料庫',
+			'credit_pokewiki_sub' => '廣泛的知識資料庫 (CC BY-NC-SA 3.0)',
 			'credit_bisafans_title' => '妙蛙粉絲',
 			'credit_bisafans_sub' => '指南與教學',
 			'view_list' => '到列表視圖',
@@ -4594,9 +4598,13 @@ extension on TranslationsZhHant {
 			'search' => '搜尋...',
 			'tutorial_info_marks_title' => '符號',
 			'credit_bulbapedia_title' => '寶可夢百科（捕捉率）',
-			'credit_bulbapedia_sub' => '傳說 Z-A 和極限突襲的機制',
+			'credit_bulbapedia_sub' => '傳說 Z-A 和極限突襲的機制 (CC BY-NC-SA 2.5)',
 			'credit_ribbons_title' => '絲帶.指南',
-			'credit_ribbons_sub' => '帶和字符的數據庫',
+			'credit_ribbons_sub' => '帶和字符的數據庫 (GPL-3.0)',
+			'credit_pkhex_title' => 'PKHeX.Core',
+			'credit_pkhex_sub' => '事件資料庫導出器 (GPL-3.0)',
+			'credit_licenses_title' => '開源許可證',
+			'credit_licenses_sub' => '顯示所有使用的 Dart 和 Flutter 套件的授權',
 			'alpha_status' => '初始寶可夢',
 			'tutorial_info_alpha_title' => '巨大的阿爾法！',
 			'tutorial_info_alpha_text' => '部分來自希斯伊（以及很快的Z-A）的寶可夢可以以巨大的阿爾法形態被捕捉。在這裡標記它們！',
@@ -4610,12 +4618,12 @@ extension on TranslationsZhHant {
 			'cat_trades' => '交換',
 			'cat_orre' => '羅馬競技場 & XD',
 			'advanced_sort_title' => '進階排序',
+			_ => null,
+		} ?? switch (path) {
 			'sort_mega_title' => '巨型開發',
 			'sort_gmax_title' => '極巨化 Dynamax',
 			'sort_regional_title' => '地區型態',
 			'sort_origin_kanto' => '原始地區（例如：關東）',
-			_ => null,
-		} ?? switch (path) {
 			'sort_mechanic_mega' => '機械區域（卡洛斯/豐緬）',
 			'sort_mechanic_gmax' => '力學區（伽勒爾）',
 			'sort_mechanic_regional' => '形態地區（例如阿羅拉）',
@@ -5124,12 +5132,12 @@ extension on TranslationsZhHant {
 			'scanner_hud_pin_off_tooltip' => '不再固定',
 			'scanner_hud_pin_on_tooltip' => '總是置頂',
 			'scanner_hud_expand_tooltip' => '最大化',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_compact_tooltip' => '精簡模式',
 			'scanner_hud_close_tooltip' => '關閉',
 			'scanner_pause_suffix' => '暫停',
 			'scanner_native_snipping_hint' => '在遊戲上拖曳一個區域 · Enter/點擊確認 · Esc 取消',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => '掃描',
 			'scanner_native_snipping_cancel' => '取消',
 			'scanner_desk_title' => '桌面追蹤器與覆蓋層',
@@ -5638,12 +5646,12 @@ extension on TranslationsZhHant {
 			'cli_api.allow_lan_subtitle' => '外部 IP 或區域網路存取必須設定自訂驗證權杖。',
 			'cli_api.lan_http_badge' => '區域網路 (HTTP)',
 			'cli_api.lan_http_warning' => '區網連線使用未加密的 HTTP。請僅在受信任的網路或透過 VPN（如 Tailscale/SSH）使用。',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.custom_token_label' => '自訂權杖 (本機迴路可選，區域網路/自訂 IP 必填)',
 			'cli_api.toggle_token_visibility_tooltip' => '顯示 / 隱藏權杖',
 			'cli_api.generate_token_tooltip' => '產生安全隨機權杖',
 			'cli_api.copy_tui_command' => '複製 TUI 指令',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.tui_command_copied' => '已將 TUI 指令複製到剪貼簿。',
 			'cli_api.save_and_restart' => '儲存並重新啟動',
 			'cli_api.invalid_port_warning' => '請輸入有效的連接埠 (1024–65535)。',

@@ -43,29 +43,30 @@ tool/data_pipeline/
 ├── update_cap_locks_and_trades.py  # In-game trades and cap/cosplay shiny locks
 ├── optimize_databases.py           # Index creation, PRAGMA ANALYZE & VACUUM
 ├── api-data/                       # Git submodule: Official PokeAPI JSON dump
-├── ribbons_guide/                  # Git submodule: Ribbons.Guide reference data
-├── Legal_Matching_Pokeballs.xlsx   # Community-curated legal ball combinations
+├── ribbons_guide/                  # Git submodule: Ribbons.Guide reference data (GPL-3.0)
 ├── custom_encounters.json          # Manual encounter additions and overrides
 ├── custom_matching_balls.json      # Manual ball aesthetics overrides
-└── *.html                          # Offline HTML caches (Bulbapedia, PokéWiki, Bisafans)
+└── cache/web/                      # Gitignored download cache (HTML dumps & Legal_Matching_Pokeballs.xlsx)
 ```
 
 1. **[PokeAPI](https://pokeapi.co/) (`api-data/`)**:
- - 用于物种核心数据、基础统计数据、形式、类型、能力、动作、多语言名称和进化链的结构化 JSON 文件。
-2. **[PokéWiki](https://www.pokewiki.de/) (`*.html`)**:
- - 德国名字、丝带和标记描述、性别差异和闪亮的机制。
-3。 **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`*.html`)**:
- - 综合历史丝带列表、游戏内交易和跨代礼物神奇宝贝。
-4。 **[Bisafans](https://www.bisafans.de/) (`*.html`)**:
- - 从关东到 Paldea 和 Z-A.
-5 的游戏特定礼物和游戏内交易。 **社区电子表格 (`Legal_Matching_Pokeballs.xlsx`)**：
- - 每个版本的可捕捉神奇宝贝矩阵和匹配的球美学。
+   - 提供关于宝可梦种类核心数据、基础属性、形态、类型、能力、招式、多语言名称以及进化链的结构化 JSON 文件。
+2. **[Ribbons.Guide](https://github.com/SlyAceZeta/Ribbons.Guide) (`ribbons_guide/`, GPL-3.0)**:
+   - 多语言缎带与标记名称、描述及头衔的主要来源。
+3. **[PokéWiki](https://www.pokewiki.de/) (`cache/web/*.html`, CC BY-NC-SA 3.0)**:
+   - 提供德国备用数据，包括缎带位置、标记、游戏内交换、性别差异及闪光锁定参考。
+4. **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`cache/web/*.html`, CC BY-NC-SA 2.5)**:
+   - 各代游戏内交换、礼物宝可梦及性别差异数据。
+5. **Community Spreadsheet (`cache/web/Legal_Matching_Pokeballs.xlsx`)**:
+   - 每个版本可捕捉宝可梦的矩阵及对应的精灵球美观匹配信息。
+
+> 下载的 HTML 转储和 `Legal_Matching_Pokeballs.xlsx` **不会** 提交到 Git；`update_data.py` 会按需将它们获取到被 git 忽略的 `tool/data_pipeline/cache/web/` 目录中（通过 `actions/cache` 在 CI 中内部缓存）。有关许可边界，请参见 [`THIRD_PARTY_LICENSES.md`](../../../THIRD_PARTY_LICENSES.md)。
 
 ---
 
 ## 4. 端到端管道执行（All-in-One Runner）
 
-要使用单个命令按顺序执行整个管道，请运行 `run_pipeline.py`：
+要用单个命令按顺序执行整个管道，请运行 `run_pipeline.py`：
 
 ```bash
 # Full pipeline (Scrapers + Submodules + DB Build + Multi-Language + Optimization):
@@ -75,13 +76,13 @@ python tool/data_pipeline/run_pipeline.py
 python tool/data_pipeline/run_pipeline.py --skip-download
 ```
 
-跑步者自动坐标：
-1。 `update_data.py`（外部资产和子模块同步）
-2。 `build_database.py`（生成 `assets/db/pokedex.sqlite`）
-3。 `update_pokemon_languages.py`（同步所有物种的所有 10 种官方特许经营语言）
-4。 `update_evolutions_db.py`（丰富进化链）
-5。 `update_cap_locks_and_trades.py`（注入贸易和特殊形式锁）
-6。 `optimize_databases.py` （创建覆盖索引，运行 `ANALYZE`、`PRAGMA optimize;`、`VACUUM`）
+运行器会自动协调：
+1. `update_data.py`（外部资源和子模块同步）
+2. `build_database.py`（生成 `assets/db/pokedex.sqlite`）
+3. `update_pokemon_languages.py`（同步所有 10 种官方特许经营语言的所有物种）
+4. `update_evolutions_db.py`（丰富进化链）
+5. `update_cap_locks_and_trades.py`（注入交易和特殊形态锁）
+6. `optimize_databases.py`（创建覆盖索引，运行 `ANALYZE`、`PRAGMA optimize;`、`VACUUM`）
 
 ---
 
@@ -99,11 +100,11 @@ python update_data.py
 python tool/data_pipeline/build_database.py
 ```
 
-### 步骤 3：同步多语言神奇宝贝名称
+### 步骤 3：同步多语言宝可梦名称
 ```bash
 python tool/data_pipeline/update_pokemon_languages.py
 ```
-*从 `lib/i18n/languages.json` 动态读取特许经营语言，用缺少的语言列（`name_fr`、`name_ja` 等）更改 `pokedex.sqlite`，并从 PokeAPI 填充本地化名称。*
+*动态从 `lib/i18n/languages.json` 读取系列语言，修改 `pokedex.sqlite` 中缺失的语言列（`name_fr`、`name_ja` 等），并从 PokeAPI 填充本地化名称。*
 
 ### 步骤4：丰富进化链
 ```bash
@@ -122,22 +123,22 @@ python tool/data_pipeline/optimize_databases.py
 
 ---
 
-## 6. 数据库架构概述 (`pokedex.sqlite`)
+## 6. 数据库模式概览 (`pokedex.sqlite`)
 
-| 表| 描述 | 主要索引 |
+| Table | Description | Key Indexes |
 |---|---|---|
-| `pokemon` | `pokemon` 超过 1,025 个神奇宝贝的核心物种数据，包括 10 个特许语言列（`name_de`、`name_en`、`name_fr`、`name_es`、`name_it`、`name_ja`、`name_ko`、`name_zh_hans`、 `name_zh_hant`) | `PRIMARY KEY (id)` |
-| `forms` | `forms` 另类、区域性、大型、G-Max 形式 | `idx_forms_poke (pokemon_id)` |
-| `dex_orders` | `dex_orders` 区域图鉴订购映射 | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
-| `special_dexes` | `special_dexes` 特殊分组（传奇、究极野兽等）| `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
-| `pokemon_moves` | `pokemon_moves` 跨版本组的完整学习集 | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
-| `pokemon_abilities` | `pokemon_abilities` 能力和隐藏能力| `idx_pokemon_abilities_poke (pokemon_id)` |
-| `encounters` | `encounters` 游戏中的遭遇和地点类型 | `idx_encounters_poke (pokemon_id, version_group)` |
-| `evolutions` | `evolutions` 递归进化链| `PRIMARY KEY (species_id)` |
-| `ribbons` | `ribbons` 跨越各代的丝带| `PRIMARY KEY (id)` |
-| `marks` | `marks` 跨越各代人的印记 | `PRIMARY KEY (id)` |
-| `shiny_locks` | `shiny_locks` 每场比赛和形式的颗粒状闪亮锁 | `PRIMARY KEY (pokemon_id, form_name, game_version)` |
-| `legal_balls` | `legal_balls` 每代合法精灵球矩阵 | `idx_legal_balls_poke (pokemon_id, gen)` | `idx_legal_balls_poke (pokemon_id, gen)`
+| `pokemon` | Core species data for 1,025+ Pokémon including 10 franchise language columns (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | `PRIMARY KEY (id)` |
+| `forms` | Alternative, Regional, Mega, G-Max forms | `idx_forms_poke (pokemon_id)` |
+| `dex_orders` | Regional Pokédex ordering mappings | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
+| `special_dexes` | Special groupings (Legendary, Ultra Beasts, etc.) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
+| `pokemon_moves` | Complete learnsets across version groups | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
+| `pokemon_abilities` | Abilities and hidden abilities | `idx_pokemon_abilities_poke (pokemon_id)` |
+| `encounters` | In-game encounters and location types | `idx_encounters_poke (pokemon_id, version_group)` |
+| `evolutions` | Recursive evolution chains | `PRIMARY KEY (species_id)` |
+| `ribbons` | Ribbons across all generations | `PRIMARY KEY (id)` |
+| `marks` | Marks across all generations | `PRIMARY KEY (id)` |
+| `shiny_locks` | Granular shiny locks per game and form | `PRIMARY KEY (pokemon_id, form_name, game_version)` |
+| `legal_balls` | Legal Pokéball matrix per generation | `idx_legal_balls_poke (pokemon_id, gen)` |
 
 ---
 
@@ -156,7 +157,7 @@ flutter test test/screens/pokemon_info/catch_rate_calculator_test.dart
 
 ## 8. 路径与编码规范
 
-所有管道脚本通过 `pathlib.Path`:
+所有管道脚本都通过 `pathlib.Path`:
 ```python
 from pathlib import Path
 
@@ -164,5 +165,26 @@ BASE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BASE_DIR.parent.parent
 ```
  使用相对路径解析：
-- 永远不要硬编码绝对系统路径。
+- 禁止硬编码绝对系统路径。
 - 所有静态参考数据必须存放在 `assets/db/pokedex.sqlite` 中。
+
+---
+
+## 9. 可选本地 ML 形态检测模型包 (`#88`)
+
+`generate_form_ml_model.py` 构建了可选的可下载 ONNX 模型包 (`form_mobilenetv3_small.onnx`, `form_embeddings.bin` 以 `PKML` v1 格式，包含二维精灵、三维 HOME 渲染和官方 artwork 的普通 & 闪亮多原型嵌入，以及 `ml_form_manifest.json`)：
+
+```bash
+pip install torch torchvision onnx onnxruntime pillow numpy requests
+python tool/data_pipeline/generate_form_ml_model.py --model-version 2026.12.1 --create-zip
+```
+
+- **本地导入测试：** 通过 *本地包 (.zip)* 在扫描器设置 UI 中直接导入 `dist_ml/pkscope_form_ml_pack.zip`。
+
+- **OTA 发布 (`data-latest`)：** 将 `ml_form_manifest.json`、`form_mobilenetv3_small.onnx` 和 `form_embeddings.bin` 上传到现有的滚动 `data-latest` GitHub Release（这些文件名不会与 `pokedex-*.sqlite.gz` 或 `manifest.json` 冲突）。
+
+- **单元测试（无需 torch）：**
+
+```bash
+  python -m unittest tool/data_pipeline/test_generate_form_ml_model.py
+  ```

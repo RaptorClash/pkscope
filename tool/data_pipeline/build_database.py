@@ -3,7 +3,7 @@
 Aggregates data from multiple sources:
 - Local PokeAPI JSON dumps (`tool/data_pipeline/api-data/`).
 - External HTML reference scrapers (Bulbapedia ribbons/trades, PokéWiki marks/ribbons).
-- Legal matching Pokéballs spreadsheet (`tool/data_pipeline/Legal_Matching_Pokeballs.xlsx`).
+- Legal matching Pokéballs spreadsheet (`tool/data_pipeline/cache/web/Legal_Matching_Pokeballs.xlsx`).
 - Regional dex orders, encounters, evolution trees, abilities, and moves.
 
 Outputs the unified `assets/db/pokedex.sqlite` database bundle.
@@ -71,7 +71,7 @@ def fetch_json(url_or_path):
     time.sleep(0.05)
     for _ in range(3):
         try:
-            req = urllib.request.Request(url_or_path, headers={'User-Agent': 'Mozilla/5.0'})
+            req = urllib.request.Request(url_or_path, headers={'User-Agent': PIPELINE_USER_AGENT})
             with urllib.request.urlopen(req) as response:
                 data = json.loads(response.read().decode())
                 API_CACHE[url_or_path] = data
@@ -627,11 +627,13 @@ def parse_ribbons_json(json_path):
             avail = []
         names_map = _normalize_ribbon_i18n_map(r_info.get('names'))
         descs_map = _normalize_ribbon_i18n_map(r_info.get('descs'))
+        titles_map = _normalize_ribbon_i18n_map(r_info.get('titles'))
 
         name_en = names_map.get('en') or r_info.get('name') or r_id.replace('-', ' ').title()
         name_de = names_map.get('de') or ""
         desc_en = descs_map.get('en') or r_info.get('description') or ""
         desc_de = descs_map.get('de') or ""
+        title_de = titles_map.get('de') or ""
 
         if name_en and 'en' not in names_map:
             names_map['en'] = name_en
@@ -649,11 +651,49 @@ def parse_ribbons_json(json_path):
             "name_de": name_de,
             "desc_en": desc_en,
             "desc_de": desc_de,
+            "title_de": title_de,
             "names_json": json.dumps(names_map, ensure_ascii=False, sort_keys=True),
             "descs_json": json.dumps(descs_map, ensure_ascii=False, sort_keys=True),
             "available_games": ",".join([str(x) for x in avail])
         }
     return formatted_ribbons
+
+
+def merge_ribbon_metadata(rg_info, pw_info):
+    """Merges Ribbons.Guide (GPL-3.0) metadata with PokéWiki fallbacks.
+
+    Prioritizes Ribbons.Guide for name_de, desc_de, and title_de, falling back
+    to PokéWiki only for missing fields and location_de.
+    """
+    pw_info = pw_info or {}
+    name_en = rg_info['name_en']
+    name_de = rg_info.get("name_de") or pw_info.get("name_de") or name_en
+    desc_en = rg_info['desc_en']
+    desc_de = rg_info.get("desc_de") or pw_info.get("desc_de") or desc_en
+    title_de = rg_info.get("title_de") or pw_info.get("title_de") or ""
+    location_de = pw_info.get("location_de", "")
+
+    names_map = json.loads(rg_info.get("names_json") or "{}")
+    descs_map = json.loads(rg_info.get("descs_json") or "{}")
+    if name_en:
+        names_map.setdefault("en", name_en)
+    if name_de:
+        names_map.setdefault("de", name_de)
+    if desc_en:
+        descs_map.setdefault("en", desc_en)
+    if desc_de:
+        descs_map.setdefault("de", desc_de)
+
+    return {
+        "name_en": name_en,
+        "name_de": name_de,
+        "desc_en": desc_en,
+        "desc_de": desc_de,
+        "title_de": title_de,
+        "location_de": location_de,
+        "names_json": json.dumps(names_map, ensure_ascii=False, sort_keys=True),
+        "descs_json": json.dumps(descs_map, ensure_ascii=False, sort_keys=True),
+    }
 
 
 def get_ribbons_from_submodule():
@@ -665,6 +705,34 @@ def get_ribbons_from_submodule():
     except Exception as e:
         print(f"Warnung: ribbons.json konnte nicht geladen werden: {e}")
         return {}
+
+
+def load_gifts_fallback(path=None):
+    """Loads factual gift Pokémon fallback entries (no third-party wiki prose)."""
+    target = Path(path) if path else Path(CUSTOM_GIFTS_FALLBACK_PATH)
+    if not target.exists():
+        return []
+    try:
+        with open(target, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        return data if isinstance(data, list) else []
+    except Exception as e:
+        print(f"Warnung: Fallback-Geschenke konnten nicht geladen werden ({target}): {e}")
+        return []
+
+
+def load_trades_fallback(path=None):
+    """Loads factual in-game trade fallback entries (no third-party wiki prose)."""
+    target = Path(path) if path else Path(CUSTOM_TRADES_FALLBACK_PATH)
+    if not target.exists():
+        return []
+    try:
+        with open(target, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        return data if isinstance(data, list) else []
+    except Exception as e:
+        print(f"Warnung: Fallback-Tausche konnten nicht geladen werden ({target}): {e}")
+        return []
 
 
 def scrape_bulbapedia_gifts(html_path):
@@ -1105,7 +1173,9 @@ def scrape_shiny_locks(html_path, cur=None):
         
 def scrape_gender_differences(pokewiki_path, bulbapedia_path, cur):
     print("-> Scrape Geschlechtsunterschiede aus PokéWiki & Bulbapedia...")
-    if not os.path.exists(pokewiki_path) or not os.path.exists(bulbapedia_path):
+    has_pokewiki = bool(pokewiki_path) and os.path.exists(pokewiki_path)
+    has_bulbapedia = bool(bulbapedia_path) and os.path.exists(bulbapedia_path)
+    if not has_pokewiki and not has_bulbapedia:
         print(f"WARNUNG: HTML-Dateien für Geschlechtsunterschiede nicht gefunden: {pokewiki_path}, {bulbapedia_path}")
         return []
 
@@ -1114,48 +1184,52 @@ def scrape_gender_differences(pokewiki_path, bulbapedia_path, cur):
         for row in cur.execute("SELECT name_de, id FROM pokemon").fetchall()
     }
 
-    # 1. Bulbapedia (Englisch)
-    with open(bulbapedia_path, "r", encoding="utf-8") as f:
-        soup_b = BeautifulSoup(f.read(), "html.parser")
-
+    # 1. Bulbapedia (Englisch, optional falls in CI nicht erreichbar)
     bulba = {}
-    for t in soup_b.find_all("table"):
-        rows = t.find_all("tr")
-        for i, r in enumerate(rows):
-            cells = r.find_all(["td", "th"])
-            if len(cells) >= 2:
-                txt0 = cells[0].get_text(strip=True)
-                # 4-stellige Pokédex-Nummer filtert Hauptspiele und schließt Anime-Tabellen aus
-                if re.match(r"^\d{4}$", txt0):
-                    pid = int(txt0)
-                    desc = ""
-                    if i + 1 < len(rows):
-                        next_cells = rows[i + 1].find_all(["td", "th"])
-                        if len(next_cells) == 1 or (
-                            len(next_cells) >= 1 and "colspan" in next_cells[0].attrs
-                        ):
-                            desc = next_cells[0].get_text(separator=" ", strip=True)
-                    bulba[pid] = desc
+    if has_bulbapedia:
+        with open(bulbapedia_path, "r", encoding="utf-8") as f:
+            soup_b = BeautifulSoup(f.read(), "html.parser")
+
+        for t in soup_b.find_all("table"):
+            rows = t.find_all("tr")
+            for i, r in enumerate(rows):
+                cells = r.find_all(["td", "th"])
+                if len(cells) >= 2:
+                    txt0 = cells[0].get_text(strip=True)
+                    # 4-stellige Pokédex-Nummer filtert Hauptspiele und schließt Anime-Tabellen aus
+                    if re.match(r"^\d{4}$", txt0):
+                        pid = int(txt0)
+                        desc = ""
+                        if i + 1 < len(rows):
+                            next_cells = rows[i + 1].find_all(["td", "th"])
+                            if len(next_cells) == 1 or (
+                                len(next_cells) >= 1 and "colspan" in next_cells[0].attrs
+                            ):
+                                desc = next_cells[0].get_text(separator=" ", strip=True)
+                        bulba[pid] = desc
+    else:
+        print("-> Hinweis: Bulbapedia-HTML für Geschlechtsunterschiede fehlt; nutze PokéWiki allein.")
 
     # 2. PokéWiki (Deutsch)
-    with open(pokewiki_path, "r", encoding="utf-8") as f:
-        soup_p = BeautifulSoup(f.read(), "html.parser")
-
     wiki = {}
-    for t in soup_p.find_all("table"):
-        for r in t.find_all("tr")[1:]:
-            cells = r.find_all(["td", "th"])
-            if len(cells) >= 4:
-                name_raw = cells[0].get_text(strip=True)
-                norm_name = name_raw.lower()
-                if norm_name in de_to_id:
-                    pid = de_to_id[norm_name]
-                    desc_de = cells[3].get_text(separator=" ", strip=True)
-                    if len(cells) >= 5:
-                        note = cells[4].get_text(separator=" ", strip=True)
-                        if note:
-                            desc_de += f"\n\nHinweis: {note}"
-                    wiki[pid] = desc_de
+    if has_pokewiki:
+        with open(pokewiki_path, "r", encoding="utf-8") as f:
+            soup_p = BeautifulSoup(f.read(), "html.parser")
+
+        for t in soup_p.find_all("table"):
+            for r in t.find_all("tr")[1:]:
+                cells = r.find_all(["td", "th"])
+                if len(cells) >= 4:
+                    name_raw = cells[0].get_text(strip=True)
+                    norm_name = name_raw.lower()
+                    if norm_name in de_to_id:
+                        pid = de_to_id[norm_name]
+                        desc_de = cells[3].get_text(separator=" ", strip=True)
+                        if len(cells) >= 5:
+                            note = cells[4].get_text(separator=" ", strip=True)
+                            if note:
+                                desc_de += f"\n\nHinweis: {note}"
+                        wiki[pid] = desc_de
 
     all_pids = sorted(set(bulba.keys()) | set(wiki.keys()))
     results = []
@@ -1300,47 +1374,28 @@ def main():
     de_ribbons.update(de_marks)
 
     for r_id, r_info in rg_ribbons.items():
-        de_info = de_ribbons.get(r_id, {})
-        name_en = r_info['name_en']
-        name_de = de_info.get("name_de") or r_info.get("name_de") or name_en
-        desc_en = r_info['desc_en']
-        desc_de = de_info.get("desc_de") or r_info.get("desc_de") or desc_en
-        title_de = de_info.get("title_de", "")
-        location_de = de_info.get("location_de", "")
+        merged = merge_ribbon_metadata(r_info, de_ribbons.get(r_id, {}))
         image_url = f"https://raw.githubusercontent.com/SlyAceZeta/Ribbons.Guide/main/img/ribbons-and-marks/{r_id}.png"
-
-        names_map = json.loads(r_info.get("names_json") or "{}")
-        descs_map = json.loads(r_info.get("descs_json") or "{}")
-        if name_en:
-            names_map.setdefault("en", name_en)
-        if name_de:
-            names_map["de"] = name_de
-        if desc_en:
-            descs_map.setdefault("en", desc_en)
-        if desc_de:
-            descs_map["de"] = desc_de
-        names_json = json.dumps(names_map, ensure_ascii=False, sort_keys=True)
-        descs_json = json.dumps(descs_map, ensure_ascii=False, sort_keys=True)
 
         c.execute('''INSERT INTO ribbons 
                      (id, name_en, name_de, desc_en, desc_de, title_de, location_de, image_url, is_mark, min_gen, available_games, names_json, descs_json)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
-                  (r_id, name_en, name_de, desc_en, desc_de, title_de, location_de,
-                   image_url, r_info['is_mark'], r_info['min_gen'], r_info['available_games'],
-                   names_json, descs_json))
+                  (r_id, merged['name_en'], merged['name_de'], merged['desc_en'], merged['desc_de'],
+                   merged['title_de'], merged['location_de'], image_url, r_info['is_mark'],
+                   r_info['min_gen'], r_info['available_games'],
+                   merged['names_json'], merged['descs_json']))
 
     print("\n1. Verarbeite Matching Pokeballs...")
     actual_path = EXCEL_PATH
     if not os.path.exists(actual_path):
-        for file in os.listdir('.'):
-            if 'Legal_Matching' in file and file.endswith('.xlsx'):
-                actual_path = file
+        for search_dir in (WEB_CACHE_DIR, BASE_DIR, Path('.')):
+            if search_dir.exists():
+                for file in os.listdir(str(search_dir)):
+                    if 'Legal_Matching' in file and file.endswith('.xlsx'):
+                        actual_path = str(search_dir / file)
+                        break
+            if os.path.exists(actual_path):
                 break
-        if BASE_DIR.exists():
-            for file in os.listdir(str(BASE_DIR)):
-                if 'Legal_Matching' in file and file.endswith('.xlsx'):
-                    actual_path = str(BASE_DIR / file)
-                    break
     
     url_to_key = {}
     key_to_url = {}
@@ -1691,15 +1746,23 @@ def main():
     try:
         special_data = []
         
-        bulba_gifts = scrape_bulbapedia_gifts(str(BASE_DIR / 'Gift Pokémon - Bulbapedia.html'))
+        bulba_gifts = scrape_bulbapedia_gifts(str(resolve_cached_web_file('Gift Pokémon - Bulbapedia.html')))
+        if not bulba_gifts:
+            bulba_gifts = load_gifts_fallback()
+            if bulba_gifts:
+                print(f"-> Hinweis: Nutze {len(bulba_gifts)} Fakten-Fallbacks aus custom_gifts_fallback.json.")
         special_data.extend(bulba_gifts)
 
-        bulba_trades = scrape_wikis_trades_and_gifts(str(BASE_DIR / 'In-game trade - Bulbapedia.html'), obtain_type='trade')
+        bulba_trades = scrape_wikis_trades_and_gifts(str(resolve_cached_web_file('In-game trade - Bulbapedia.html')), obtain_type='trade')
+        if not bulba_trades:
+            bulba_trades = load_trades_fallback()
+            if bulba_trades:
+                print(f"-> Hinweis: Nutze {len(bulba_trades)} Fakten-Fallbacks aus custom_trades_fallback.json.")
         special_data.extend(bulba_trades)
-        pw_trades = scrape_wikis_trades_and_gifts(str(BASE_DIR / 'Tausch – PokéWiki.html'), obtain_type='trade')
+        pw_trades = scrape_wikis_trades_and_gifts(str(resolve_cached_web_file('Tausch – PokéWiki.html')), obtain_type='trade')
         special_data.extend(pw_trades)
         
-        ns_pokemon = scrape_pokewiki_ns_pokemon(str(BASE_DIR / 'Ns Pokémon – PokéWiki.html'))
+        ns_pokemon = scrape_pokewiki_ns_pokemon(str(resolve_cached_web_file('Ns Pokémon – PokéWiki.html')))
         special_data.extend(ns_pokemon)
         
         unique_entries = {}
@@ -1722,8 +1785,8 @@ def main():
     print("\n6.5. Verarbeite Geschlechtsunterschiede...")
     try:
         gender_diffs = scrape_gender_differences(
-            str(BASE_DIR / 'Geschlechtsunterschiede – PokéWiki.html'),
-            str(BASE_DIR / 'List of Pokémon with gender differences - Bulbapedia, the community-driven Pokémon encyclopedia.html'),
+            str(resolve_cached_web_file('Geschlechtsunterschiede – PokéWiki.html')),
+            str(resolve_cached_web_file('List of Pokémon with gender differences - Bulbapedia, the community-driven Pokémon encyclopedia.html')),
             c
         )
         for g_pid, g_de, g_en in gender_diffs:
@@ -1733,7 +1796,7 @@ def main():
 
     print("\n6.6. Lese und erstelle Shiny-Locks (Global, Edition, Tausche)...")
     try:
-        LOCAL_SHINY_HTML = str(BASE_DIR / 'Schillernde Pokémon – PokéWiki.html')
+        LOCAL_SHINY_HTML = str(resolve_cached_web_file('Schillernde Pokémon – PokéWiki.html'))
         shiny_locks = scrape_shiny_locks(LOCAL_SHINY_HTML, c)
         for lock in shiny_locks:
             if lock.get('lock_type') == 'global':

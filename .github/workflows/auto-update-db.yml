@@ -79,6 +79,15 @@ jobs:
           fi
           echo "Fetched existing manifest.json from data-latest."
 
+      - name: Restore Pipeline Web Cache
+        id: web-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: tool/data_pipeline/cache/web
+          key: pkscope-pipeline-web-cache-${{ runner.os }}-latest
+          restore-keys: |
+            pkscope-pipeline-web-cache-${{ runner.os }}-
+
       - name: Update External Data & Submodules
         shell: bash
         env:
@@ -89,6 +98,14 @@ jobs:
             STRICT_ARG="--strict"
           fi
           python update_data.py --remote-submodules $STRICT_ARG
+
+      - name: Save Pipeline Web Cache
+        if: hashFiles('tool/data_pipeline/cache/web/*') != ''
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        continue-on-error: true
+        with:
+          path: tool/data_pipeline/cache/web
+          key: pkscope-pipeline-web-cache-${{ runner.os }}-${{ hashFiles('tool/data_pipeline/cache/web/*') }}
 
       - name: Run Offline Data Pipeline
         shell: bash

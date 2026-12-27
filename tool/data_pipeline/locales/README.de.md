@@ -43,23 +43,24 @@ tool/data_pipeline/
 ├── update_cap_locks_and_trades.py  # In-game trades and cap/cosplay shiny locks
 ├── optimize_databases.py           # Index creation, PRAGMA ANALYZE & VACUUM
 ├── api-data/                       # Git submodule: Official PokeAPI JSON dump
-├── ribbons_guide/                  # Git submodule: Ribbons.Guide reference data
-├── Legal_Matching_Pokeballs.xlsx   # Community-curated legal ball combinations
+├── ribbons_guide/                  # Git submodule: Ribbons.Guide reference data (GPL-3.0)
 ├── custom_encounters.json          # Manual encounter additions and overrides
 ├── custom_matching_balls.json      # Manual ball aesthetics overrides
-└── *.html                          # Offline HTML caches (Bulbapedia, PokéWiki, Bisafans)
+└── cache/web/                      # Gitignored download cache (HTML dumps & Legal_Matching_Pokeballs.xlsx)
 ```
 
 1. **[PokeAPI](https://pokeapi.co/) (`api-data/`)**:
- – Strukturierte JSON-Dateien für Artenkerndaten, Basisstatistiken, Formen, Typen, Fähigkeiten, Bewegungen, mehrsprachige Namen und Evolutionsketten.
-2. **[PokéWiki](https://www.pokewiki.de/) (`*.html`)**:
- – Deutsche Namen, Band- und Zeichenbeschreibungen, Geschlechtsunterschiede und glänzende Mechaniken.
-3. **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`*.html`)**:
- – Umfassende historische Bandlisten, In-Game-Handel und Geschenk-Pokémon über Generationen hinweg.
-4. **[Bisafans](https://www.bisafans.de/) (`*.html`)**:
- – Spielspezifische Geschenke und In-Game-Handel von Kanto über Paldea und Z-A.
-5. **Community-Tabelle (`Legal_Matching_Pokeballs.xlsx`)**:
- – Fangbare Pokémon-Matrix pro Edition und passende Ballästhetik.
+   - Strukturierte JSON-Dateien für Spezies-Kerndaten, Basiswerte, Formen, Typen, Fähigkeiten, Attacken, mehrsprachige Namen und Evolutionsketten.
+2. **[Ribbons.Guide](https://github.com/SlyAceZeta/Ribbons.Guide) (`ribbons_guide/`, GPL-3.0)**:
+   - Primäre Quelle für mehrsprachige Ribbon- & Mark-Namen, Beschreibungen und Titel.
+3. **[PokéWiki](https://www.pokewiki.de/) (`cache/web/*.html`, CC BY-NC-SA 3.0)**:
+   - Deutsche Fallback-Daten für Ribbon-Standorte, Marks, In-Game-Trades, Geschlechtsunterschiede und Shiny-Lock-Referenzen.
+4. **[Bulbapedia](https://bulbapedia.bulbagarden.net/) (`cache/web/*.html`, CC BY-NC-SA 2.5)**:
+   - In-Game-Trades, Geschenk-Pokémon und Geschlechtsunterschiede über die Generationen hinweg.
+5. **Community Spreadsheet (`cache/web/Legal_Matching_Pokeballs.xlsx`)**:
+   - Fangbare Pokémon-Matrix pro Edition und passende Ball-Ästhetik.
+
+> Heruntergeladene HTML-Dumps und `Legal_Matching_Pokeballs.xlsx` werden **nicht** in Git committet; `update_data.py` lädt sie bei Bedarf in das git-ignorierte Verzeichnis `tool/data_pipeline/cache/web/` (intern im CI über `actions/cache` zwischengespeichert). Siehe [`THIRD_PARTY_LICENSES.md`](../../../THIRD_PARTY_LICENSES.md) für Lizenzgrenzen.
 
 ---
 
@@ -75,13 +76,13 @@ python tool/data_pipeline/run_pipeline.py
 python tool/data_pipeline/run_pipeline.py --skip-download
 ```
 
-Der Läufer koordiniert automatisch:
-1. `update_data.py` (externe Assets und Submodul-Synchronisierung)
-2. `build_database.py` (erzeugt `assets/db/pokedex.sqlite`)
-3. `update_pokemon_languages.py` (synchronisiert alle 10 offiziellen Franchise-Sprachen für alle Arten)
+Der Runner koordiniert automatisch:
+1. `update_data.py` (externe Assets und Submodul-Synchronisation)
+2. `build_database.py` (generiert `assets/db/pokedex.sqlite`)
+3. `update_pokemon_languages.py` (synchronisiert alle 10 offiziellen Franchise-Sprachen für alle Spezies)
 4. `update_evolutions_db.py` (bereichert Evolutionsketten)
-5. `update_cap_locks_and_trades.py` (fügt Handels- und Sonderformsperren ein)
-6. `optimize_databases.py` (erstellt abdeckende Indizes, führt `ANALYZE`, `PRAGMA optimize;`, `VACUUM` aus)
+5. `update_cap_locks_and_trades.py` (fügt Handels- und Spezialform-Sperren ein)
+6. `optimize_databases.py` (erstellt Abdeckungsindizes, führt `ANALYZE`, `PRAGMA optimize;`, `VACUUM` aus)
 
 ---
 
@@ -99,11 +100,11 @@ python update_data.py
 python tool/data_pipeline/build_database.py
 ```
 
-### Schritt 3: Mehrsprachige Pokémon-Namen synchronisieren
+### Schritt 3: Synchronisiere mehrsprachige Pokémon-Namen
 ```bash
 python tool/data_pipeline/update_pokemon_languages.py
 ```
-*Liest Franchise-Sprachen dynamisch aus `lib/i18n/languages.json`, ändert `pokedex.sqlite` mit fehlenden Sprachspalten (`name_fr`, `name_ja` usw.) und füllt lokalisierte Namen aus PokeAPI.*
+*Liest dynamisch die Franchise-Sprachen von `lib/i18n/languages.json`, verändert `pokedex.sqlite` mit fehlenden Sprachspalten (`name_fr`, `name_ja` usw.) und füllt die lokalisierten Namen aus der PokeAPI ein.*
 
 ### Schritt 4: Evolutionsketten anreichern
 ```bash
@@ -122,22 +123,22 @@ python tool/data_pipeline/optimize_databases.py
 
 ---
 
-## 6. Übersicht über das Datenbankschema (`pokedex.sqlite`)
+## 6. Datenbankschema Übersicht (`pokedex.sqlite`)
 
-| Tabelle | Beschreibung | Schlüsselindizes |
+| Table | Description | Key Indexes |
 |---|---|---|
-| `pokemon` | Kernartendaten für mehr als 1.025 Pokémon, einschließlich 10 Franchise-Sprachspalten (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | `PRIMARY KEY (id)` |
-| `forms` | Alternative, regionale, Mega- und G-Max-Formulare | `idx_forms_poke (pokemon_id)` |
-| `dex_orders` | Regionale Pokédex-Bestellzuordnungen | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
-| `special_dexes` | Spezielle Gruppierungen (Legendär, Ultrabestien usw.) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
-| `pokemon_moves` | Komplette Lernsätze über Versionsgruppen hinweg | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
-| `pokemon_abilities` | Fähigkeiten und verborgene Fähigkeiten | `idx_pokemon_abilities_poke (pokemon_id)` |
-| `encounters` | Begegnungen und Ortstypen im Spiel | `idx_encounters_poke (pokemon_id, version_group)` |
-| `evolutions` | Rekursive Evolutionsketten | `PRIMARY KEY (species_id)` |
-| `ribbons` | Bänder über alle Generationen hinweg | `PRIMARY KEY (id)` |
-| `marks` | Marken über alle Generationen hinweg | `PRIMARY KEY (id)` |
-| `shiny_locks` | Körnige glänzende Locken pro Spiel und Form | `PRIMARY KEY (pokemon_id, form_name, game_version)` |
-| `legal_balls` | Legale Pokéball-Matrix pro Generation | `idx_legal_balls_poke (pokemon_id, gen)` |
+| `pokemon` | Core species data for 1,025+ Pokémon including 10 franchise language columns (`name_de`, `name_en`, `name_fr`, `name_es`, `name_it`, `name_ja`, `name_ko`, `name_zh_hans`, `name_zh_hant`) | `PRIMARY KEY (id)` |
+| `forms` | Alternative, Regional, Mega, G-Max forms | `idx_forms_poke (pokemon_id)` |
+| `dex_orders` | Regional Pokédex ordering mappings | `idx_dex_orders_poke_dex (pokemon_id, dex_name, order_index)` |
+| `special_dexes` | Special groupings (Legendary, Ultra Beasts, etc.) | `idx_special_dexes_poke_dex (pokemon_id, dex_name)` |
+| `pokemon_moves` | Complete learnsets across version groups | `idx_pokemon_moves_poke (pokemon_id, version_group)` |
+| `pokemon_abilities` | Abilities and hidden abilities | `idx_pokemon_abilities_poke (pokemon_id)` |
+| `encounters` | In-game encounters and location types | `idx_encounters_poke (pokemon_id, version_group)` |
+| `evolutions` | Recursive evolution chains | `PRIMARY KEY (species_id)` |
+| `ribbons` | Ribbons across all generations | `PRIMARY KEY (id)` |
+| `marks` | Marks across all generations | `PRIMARY KEY (id)` |
+| `shiny_locks` | Granular shiny locks per game and form | `PRIMARY KEY (pokemon_id, form_name, game_version)` |
+| `legal_balls` | Legal Pokéball matrix per generation | `idx_legal_balls_poke (pokemon_id, gen)` |
 
 ---
 
@@ -156,12 +157,30 @@ flutter test test/screens/pokemon_info/catch_rate_calculator_test.dart
 
 ## 8. Pfad- und Codierungsrichtlinien
 
-Alle Pipeline-Skripte verwenden relative Pfadauflösung über `pathlib.Path`:
+Alle Pipeline-Skripte verwenden die relative Pfadauflösung über `pathlib.Path`:
 ```python
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BASE_DIR.parent.parent
 ```
-- Absolut fest codierte Systempfade niemals verwenden.
-- Alle statischen Referenzdaten müssen in `assets/db/pokedex.sqlite` gespeichert sein.
+- Niemals absolute Systempfade hartcodieren.
+- Alle statischen Referenzdaten müssen in `assets/db/pokedex.sqlite` gespeichert werden.
+
+---
+
+## 9. Optionales lokales ML-Form-Erkennungsmodell-Paket (`#88`)
+
+`generate_form_ml_model.py` erstellt das optionale herunterladbare ONNX-Modellpaket (`form_mobilenetv3_small.onnx`, `form_embeddings.bin` im `PKML` v1-Format mit normalen & glänzenden Multi-Prototyp-Embeddings für 2D-Sprites, 3D-HOME-Renderings und offizielles Artwork, plus `ml_form_manifest.json`):
+
+```bash
+pip install torch torchvision onnx onnxruntime pillow numpy requests
+python tool/data_pipeline/generate_form_ml_model.py --model-version 2026.12.1 --create-zip
+```
+
+- **Lokaler Importtest:** Importiere `dist_ml/pkscope_form_ml_pack.zip` direkt in der Scanner-Einstellungen-UI über *Lokales Paket (.zip)*.
+- **OTA-Veröffentlichung (`data-latest`):** Lade `ml_form_manifest.json`, `form_mobilenetv3_small.onnx` und `form_embeddings.bin` in das bestehende rollende `data-latest` GitHub-Release hoch (diese Dateinamen kollidieren nicht mit `pokedex-*.sqlite.gz` oder `manifest.json`).
+- **Unit-Tests (kein Torch erforderlich):**
+  ```bash
+  python -m unittest tool/data_pipeline/test_generate_form_ml_model.py
+  ```

@@ -1155,8 +1155,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'PokéWiki'
 	String get credit_pokewiki_title => 'PokéWiki';
 
-	/// de: 'Umfangreiche Wissensdatenbank'
-	String get credit_pokewiki_sub => 'Umfangreiche Wissensdatenbank';
+	/// de: 'Umfangreiche Wissensdatenbank (CC BY-NC-SA 3.0)'
+	String get credit_pokewiki_sub => 'Umfangreiche Wissensdatenbank (CC BY-NC-SA 3.0)';
 
 	/// de: 'Bisafans'
 	String get credit_bisafans_title => 'Bisafans';
@@ -4590,14 +4590,26 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Bulbapedia (Catch Rates)'
 	String get credit_bulbapedia_title => 'Bulbapedia (Catch Rates)';
 
-	/// de: 'Mechaniken für Legends Z-A und Max Raids'
-	String get credit_bulbapedia_sub => 'Mechaniken für Legends Z-A und Max Raids';
+	/// de: 'Mechaniken für Legends Z-A & Max Raids (CC BY-NC-SA 2.5)'
+	String get credit_bulbapedia_sub => 'Mechaniken für Legends Z-A & Max Raids (CC BY-NC-SA 2.5)';
 
 	/// de: 'Ribbons.Guide'
 	String get credit_ribbons_title => 'Ribbons.Guide';
 
-	/// de: 'Datenbank für Bänder & Zeichen'
-	String get credit_ribbons_sub => 'Datenbank für Bänder & Zeichen';
+	/// de: 'Datenbank für Bänder & Zeichen (GPL-3.0)'
+	String get credit_ribbons_sub => 'Datenbank für Bänder & Zeichen (GPL-3.0)';
+
+	/// de: 'PKHeX.Core'
+	String get credit_pkhex_title => 'PKHeX.Core';
+
+	/// de: 'Event-Datenbank-Exporter (GPL-3.0)'
+	String get credit_pkhex_sub => 'Event-Datenbank-Exporter (GPL-3.0)';
+
+	/// de: 'Open-Source-Lizenzen'
+	String get credit_licenses_title => 'Open-Source-Lizenzen';
+
+	/// de: 'Lizenzen aller verwendeten Dart- & Flutter-Pakete anzeigen'
+	String get credit_licenses_sub => 'Lizenzen aller verwendeten Dart- & Flutter-Pakete anzeigen';
 
 	/// de: 'Alpha-Pokémon'
 	String get alpha_status => 'Alpha-Pokémon';
@@ -9478,7 +9490,7 @@ extension on Translations {
 			'credit_ai_title' => 'Google Gemini',
 			'credit_ai_sub' => 'KI-Assistenz beim Programmieren & Refactoring',
 			'credit_pokewiki_title' => 'PokéWiki',
-			'credit_pokewiki_sub' => 'Umfangreiche Wissensdatenbank',
+			'credit_pokewiki_sub' => 'Umfangreiche Wissensdatenbank (CC BY-NC-SA 3.0)',
 			'credit_bisafans_title' => 'Bisafans',
 			'credit_bisafans_sub' => 'Guides und Tutorials',
 			'view_list' => 'Zur Listen-Ansicht',
@@ -10627,9 +10639,13 @@ extension on Translations {
 			'search' => 'Suchen...',
 			'tutorial_info_marks_title' => 'Zeichen',
 			'credit_bulbapedia_title' => 'Bulbapedia (Catch Rates)',
-			'credit_bulbapedia_sub' => 'Mechaniken für Legends Z-A und Max Raids',
+			'credit_bulbapedia_sub' => 'Mechaniken für Legends Z-A & Max Raids (CC BY-NC-SA 2.5)',
 			'credit_ribbons_title' => 'Ribbons.Guide',
-			'credit_ribbons_sub' => 'Datenbank für Bänder & Zeichen',
+			'credit_ribbons_sub' => 'Datenbank für Bänder & Zeichen (GPL-3.0)',
+			'credit_pkhex_title' => 'PKHeX.Core',
+			'credit_pkhex_sub' => 'Event-Datenbank-Exporter (GPL-3.0)',
+			'credit_licenses_title' => 'Open-Source-Lizenzen',
+			'credit_licenses_sub' => 'Lizenzen aller verwendeten Dart- & Flutter-Pakete anzeigen',
 			'alpha_status' => 'Alpha-Pokémon',
 			'tutorial_info_alpha_title' => 'Riesige Alphas!',
 			'tutorial_info_alpha_text' => 'Manche Pokémon aus Hisui (und bald Z-A) können als riesige Alphas gefangen werden. Markiere sie hier!',
@@ -10643,12 +10659,12 @@ extension on Translations {
 			'cat_trades' => 'Tausche',
 			'cat_orre' => 'Colosseum & XD',
 			'advanced_sort_title' => 'Erweiterte Sortierung',
+			_ => null,
+		} ?? switch (path) {
 			'sort_mega_title' => 'Mega-Entwicklungen',
 			'sort_gmax_title' => 'Giga-Dynamax',
 			'sort_regional_title' => 'Regionalformen',
 			'sort_origin_kanto' => 'Ursprungsregion (z.B. Kanto)',
-			_ => null,
-		} ?? switch (path) {
 			'sort_mechanic_mega' => 'Region der Mechanik (Kalos/Hoenn)',
 			'sort_mechanic_gmax' => 'Region der Mechanik (Galar)',
 			'sort_mechanic_regional' => 'Region der Form (z.B. Alola)',
@@ -11157,12 +11173,12 @@ extension on Translations {
 			'scanner_hud_pin_off_tooltip' => 'Nicht mehr fixieren',
 			'scanner_hud_pin_on_tooltip' => 'Immer im Vordergrund',
 			'scanner_hud_expand_tooltip' => 'Maximieren',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_compact_tooltip' => 'Kompaktansicht',
 			'scanner_hud_close_tooltip' => 'Schließen',
 			'scanner_pause_suffix' => 'Pause',
 			'scanner_native_snipping_hint' => 'Ziehe einen Bereich über das Spiel · Enter/Klick bestätigt · Esc bricht ab',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => 'Scannen',
 			'scanner_native_snipping_cancel' => 'Abbrechen',
 			'scanner_desk_title' => 'Desktop Tracker & Overlay',
@@ -11671,12 +11687,12 @@ extension on Translations {
 			'cli_api.allow_lan_subtitle' => 'Für externe IPs oder LAN-Zugriff ist ein eigener Auth-Token Pflicht.',
 			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'LAN-Verbindungen nutzen unverschlüsseltes HTTP. Bitte nur in vertrauenswürdigen Heimnetzen oder über ein VPN (z. B. Tailscale/SSH) verwenden.',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.custom_token_label' => 'Eigener Auth-Token (optional für Loopback, Pflicht für LAN/Custom IP)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Token anzeigen / verbergen',
 			'cli_api.generate_token_tooltip' => 'Sicheren Zufalls-Token generieren',
 			'cli_api.copy_tui_command' => 'TUI-Befehl kopieren',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.tui_command_copied' => 'TUI-Befehl in die Zwischenablage kopiert.',
 			'cli_api.save_and_restart' => 'Speichern & Neustarten',
 			'cli_api.invalid_port_warning' => 'Bitte einen gültigen Port (1024–65535) eingeben.',

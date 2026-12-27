@@ -410,7 +410,7 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get credit_ai_title => 'Google Bliźnięta';
 	@override String get credit_ai_sub => 'Pomoc AI przy programowaniu i refaktoryzacji';
 	@override String get credit_pokewiki_title => 'PokéWiki';
-	@override String get credit_pokewiki_sub => 'Obszerna baza wiedzy';
+	@override String get credit_pokewiki_sub => 'Obszerna baza wiedzy (CC BY-NC-SA 3.0)';
 	@override String get credit_bisafans_title => 'Bisafansi';
 	@override String get credit_bisafans_sub => 'Poradniki i tutoriale';
 	@override String get view_list => 'Do widoku listy';
@@ -1555,9 +1555,13 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get search => 'Szukaj...';
 	@override String get tutorial_info_marks_title => 'postacie';
 	@override String get credit_bulbapedia_title => 'Bulbapedia (wskaźniki połowów)';
-	@override String get credit_bulbapedia_sub => 'Mechanika dla Legends Z-A i Max Raids';
+	@override String get credit_bulbapedia_sub => 'Mechanika dla Legends Z-A i Max Raids (CC BY-NC-SA 2.5)';
 	@override String get credit_ribbons_title => 'Wstążki.Przewodnik';
-	@override String get credit_ribbons_sub => 'Baza danych wstążek i znaków';
+	@override String get credit_ribbons_sub => 'Baza danych wstążek i znaków (GPL-3.0)';
+	@override String get credit_pkhex_title => 'PKHeX.Core';
+	@override String get credit_pkhex_sub => 'Eksporter bazy danych zdarzeń (GPL-3.0)';
+	@override String get credit_licenses_title => 'Licencje open source';
+	@override String get credit_licenses_sub => 'Pokaż licencje wszystkich używanych pakietów Dart & Flutter';
 	@override String get alpha_status => 'Pokémon Alfa';
 	@override String get tutorial_info_alpha_title => 'Ogromne Alfy!';
 	@override String get tutorial_info_alpha_text => 'Niektóre Pokémony z Hisui (a wkrótce Z-A) można złapać jako gigantyczne alfa. Oznacz je tutaj!';
@@ -3445,7 +3449,7 @@ extension on TranslationsPl {
 			'credit_ai_title' => 'Google Bliźnięta',
 			'credit_ai_sub' => 'Pomoc AI przy programowaniu i refaktoryzacji',
 			'credit_pokewiki_title' => 'PokéWiki',
-			'credit_pokewiki_sub' => 'Obszerna baza wiedzy',
+			'credit_pokewiki_sub' => 'Obszerna baza wiedzy (CC BY-NC-SA 3.0)',
 			'credit_bisafans_title' => 'Bisafansi',
 			'credit_bisafans_sub' => 'Poradniki i tutoriale',
 			'view_list' => 'Do widoku listy',
@@ -4594,9 +4598,13 @@ extension on TranslationsPl {
 			'search' => 'Szukaj...',
 			'tutorial_info_marks_title' => 'postacie',
 			'credit_bulbapedia_title' => 'Bulbapedia (wskaźniki połowów)',
-			'credit_bulbapedia_sub' => 'Mechanika dla Legends Z-A i Max Raids',
+			'credit_bulbapedia_sub' => 'Mechanika dla Legends Z-A i Max Raids (CC BY-NC-SA 2.5)',
 			'credit_ribbons_title' => 'Wstążki.Przewodnik',
-			'credit_ribbons_sub' => 'Baza danych wstążek i znaków',
+			'credit_ribbons_sub' => 'Baza danych wstążek i znaków (GPL-3.0)',
+			'credit_pkhex_title' => 'PKHeX.Core',
+			'credit_pkhex_sub' => 'Eksporter bazy danych zdarzeń (GPL-3.0)',
+			'credit_licenses_title' => 'Licencje open source',
+			'credit_licenses_sub' => 'Pokaż licencje wszystkich używanych pakietów Dart & Flutter',
 			'alpha_status' => 'Pokémon Alfa',
 			'tutorial_info_alpha_title' => 'Ogromne Alfy!',
 			'tutorial_info_alpha_text' => 'Niektóre Pokémony z Hisui (a wkrótce Z-A) można złapać jako gigantyczne alfa. Oznacz je tutaj!',
@@ -4610,12 +4618,12 @@ extension on TranslationsPl {
 			'cat_trades' => 'Wymień',
 			'cat_orre' => 'Koloseum i XD',
 			'advanced_sort_title' => 'Zaawansowane sortowanie',
+			_ => null,
+		} ?? switch (path) {
 			'sort_mega_title' => 'Mega ewolucje',
 			'sort_gmax_title' => 'Giga-Dynamax',
 			'sort_regional_title' => 'Formy regionalne',
 			'sort_origin_kanto' => 'Region pochodzenia (np. Kanto)',
-			_ => null,
-		} ?? switch (path) {
 			'sort_mechanic_mega' => 'Region Mechaniki (Kalos/Hoenn)',
 			'sort_mechanic_gmax' => 'Region mechaniki (Galar)',
 			'sort_mechanic_regional' => 'Region formy (np. Alola)',
@@ -5124,12 +5132,12 @@ extension on TranslationsPl {
 			'scanner_hud_pin_off_tooltip' => 'Nie przypinaj już',
 			'scanner_hud_pin_on_tooltip' => 'Zawsze na wierzchu',
 			'scanner_hud_expand_tooltip' => 'Maksymalizuj',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_hud_compact_tooltip' => 'Widok kompaktowy',
 			'scanner_hud_close_tooltip' => 'Zamknij',
 			'scanner_pause_suffix' => 'Pauza',
 			'scanner_native_snipping_hint' => 'Przeciągnij obszar na grę · Enter/Klik potwierdza · Esc anuluje',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_native_snipping_confirm' => 'Skanuj',
 			'scanner_native_snipping_cancel' => 'Anuluj',
 			'scanner_desk_title' => 'Tracker na pulpicie i nakładka',
@@ -5638,12 +5646,12 @@ extension on TranslationsPl {
 			'cli_api.allow_lan_subtitle' => 'Zewnętrzne IP lub dostęp LAN wymagają własnego tokenu.',
 			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'Połączenia LAN używają nieszyfrowanego HTTP. Korzystaj tylko w zaufanych sieciach lub przez VPN (np. Tailscale/SSH).',
+			_ => null,
+		} ?? switch (path) {
 			'cli_api.custom_token_label' => 'Własny token (opcjonalny dla loopback, wymagany dla LAN)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Pokaż / ukryj token',
 			'cli_api.generate_token_tooltip' => 'Wygeneruj bezpieczny losowy token',
 			'cli_api.copy_tui_command' => 'Kopiuj polecenie TUI',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.tui_command_copied' => 'Polecenie TUI skopiowano do schowka.',
 			'cli_api.save_and_restart' => 'Zapisz i Uruchom ponownie',
 			'cli_api.invalid_port_warning' => 'Podaj poprawny port (1024–65535).',
