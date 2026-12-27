@@ -1,14 +1,63 @@
-# 🟣 PKScope
-
 > **Languages / Sprachen:** [🇩🇪 Deutsch](locales/README.de.md) | **[🇬🇧 English](README.md)** | [🇫🇷 Français](locales/README.fr.md) | [🇪🇸 Español](locales/README.es.md) | [🇮🇹 Italiano](locales/README.it.md) | [🇯🇵 日本語](locales/README.ja.md) | [🇰🇷 한국어](locales/README.ko.md) | [🇨🇳 简体中文](locales/README.zh-hans.md) | [🇹🇼 繁體中文](locales/README.zh-hant.md) | [🇵🇹 Português](locales/README.pt.md) | [🇳🇱 Nederlands](locales/README.nl.md) | [🇵🇱 Polski](locales/README.pl.md) | [🇷🇺 Русский](locales/README.ru.md)
 
-**PKScope** (formerly *PokéVault*) is an offline-first Pokédex, Living Dex, and Shiny Hunt tracker built with Flutter and Dart for Android, Windows, Linux, and Web, alongside a native CLI and Terminal UI.
+<div align="center">
+
+<img src="assets/app_icon.png" width="96" alt="PKScope Logo" />
+
+# PKScope
+
+**Offline-first Pokédex, Living Dex & Shiny Hunt tracker** *(formerly PokéVault)*<br />
+Built with Flutter & Dart for **Android, Windows, Linux, and Web** — plus a native **CLI** & **Terminal UI**.
+
+<p>
+  <a href="https://raptorclash.github.io/pkscope/"><strong>🌐 Try Live Web App</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/RaptorClash/pkscope/releases/latest"><strong>⬇️ Download Latest Release</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/RaptorClash/pkscope/discussions"><strong>💬 Community Discussions</strong></a>
+</p>
 
 [![CI Quality Gate](https://github.com/RaptorClash/pkscope/actions/workflows/ci.yml/badge.svg)](https://github.com/RaptorClash/pkscope/actions/workflows/ci.yml)
-![Flutter](https://img.shields.io/badge/Made%20with-Flutter-02569B?logo=flutter)
-![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart)
+[![Latest Release](https://img.shields.io/github/v/release/RaptorClash/pkscope?color=7c3aed)](https://github.com/RaptorClash/pkscope/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/RaptorClash/pkscope/total?color=6366f1)](https://github.com/RaptorClash/pkscope/releases)
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20Linux%20%7C%20Web-lightgrey)
-![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)
+![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
+![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart&logoColor=white)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
+
+<br />
+
+<img src="docs/demo_showcase.gif" width="800" alt="PKScope Feature Showcase" />
+
+</div>
+
+## ⚡ Why PKScope?
+
+| Capability | PKScope | Typical Web Trackers |
+| :--- | :---: | :---: |
+| **100% Offline-First (SQLite)** | ✅ Works anywhere without internet | ❌ Browser/server required |
+| **No Ads, Paywalls or Mandatory Account** | ✅ Open Source (GPL-3.0) | ⚠️ Often ad-supported or gated |
+| **Live OCR & Emulator Lua Tracking** | ✅ Desktop, Mobile Camera & Lua scripts | ❌ Manual clicking only |
+| **30-Slot PC Box & Historical Types** | ✅ Regional/form/gen-accurate | ⚠️ Basic checklists |
+| **Shiny Hunts, Odds & Matching Balls** | ✅ Built-in counters, phases & guides | ⚠️ Separate tools needed |
+| **Native CLI & Terminal UI** | ✅ `pkscope` CLI & `pkscope-tui` | ❌ Not available |
+| **13 UI + 9 Species Languages** | ✅ Independent language selection | ⚠️ Usually English only |
+| **Optional Cloud Sync** | ✅ Direct Google Drive patch-merge | ⚠️ Vendor-locked servers |
+
+## 📥 Download & Install (For Users)
+
+Grab the latest pre-built binaries from **[GitHub Releases](https://github.com/RaptorClash/pkscope/releases/latest)** — no compilation required:
+
+| Platform | Download | Notes |
+| :--- | :--- | :--- |
+| **🌐 Web App** | **[raptorclash.github.io/pkscope](https://raptorclash.github.io/pkscope/)** | Instant access in your browser, no install needed |
+| **🤖 Android** | [`PKScope_*.apk`](https://github.com/RaptorClash/pkscope/releases/latest) | Sideload directly, or track auto-updates via **[Obtainium](https://github.com/ImranR98/Obtainium)** using this repo URL |
+| **🪟 Windows** | [`PKScope_*_Windows.zip`](https://github.com/RaptorClash/pkscope/releases/latest) | Extract and run `pkscope.exe` |
+| **🐧 Linux** | [`PKScope_*.AppImage`](https://github.com/RaptorClash/pkscope/releases/latest) / `.tar.gz` | Make AppImage executable (`chmod +x`) and launch |
+| **⌨️ CLI & TUI** | [`PKScope_CLI_TUI_*`](https://github.com/RaptorClash/pkscope/releases/latest) | Standalone Windows `.zip` and Linux `.tar.gz` bundles |
+
+> [!TIP]
+> **Auto-updates on Android:** Add `https://github.com/RaptorClash/pkscope` in [Obtainium](https://github.com/ImranR98/Obtainium) to receive release notifications and one-tap updates directly from GitHub Releases.
 
 ## ✨ Features
 
@@ -63,7 +112,7 @@
 
 > Screenshots can be regenerated in all 13 languages using `python tool/generate_screenshots.py`.
 
-## 🚀 Getting Started
+## 🚀 Getting Started (For Developers)
 
 ### Prerequisites
 * [Flutter SDK](https://docs.flutter.dev/get-started/install) (stable channel)
@@ -125,7 +174,12 @@ dart build cli -t packages/pkscope_tui/bin/pkscope_tui.dart -o build/tui_out
 * [Developer & Release Tools (`tool/README.md`)](tool/README.md): Version bumping (`bump_version.py`), translation sync (`translate_all.py`), and screenshot automation (`generate_screenshots.py`).
 
 ## 🤝 Contributing
-Missing encounter locations, historical type fixes, and Matching Ball corrections are welcome via Issues or Pull Requests. Code contributions follow the workflow in [`AGENTS.md`](AGENTS.md) with passing `flutter test` and `flutter analyze` checks.
+Missing encounter locations, historical type fixes, Matching Ball corrections, and translation improvements are welcome via Issues, Pull Requests, or [GitHub Discussions](https://github.com/RaptorClash/pkscope/discussions) — no coding required for data or translation reports!
+
+* Read the [Contributing Guide (`CONTRIBUTING.md`)](CONTRIBUTING.md) to get started.
+* Code contributions follow [`AGENTS.md`](AGENTS.md) with passing `flutter test` and `flutter analyze` checks.
+* Community participation is governed by our [Code of Conduct (`CODE_OF_CONDUCT.md`)](CODE_OF_CONDUCT.md).
+* Please report security issues privately as described in [`SECURITY.md`](SECURITY.md).
 
 ## 🙏 Credits & Data Sources
 * [PokéAPI](https://pokeapi.co/): Base Pokémon data, species names, forms, and artwork assets.
