@@ -275,6 +275,33 @@ def _validate_matching_balls(
         )
 
 
+def _validate_shiny_locks(conn: sqlite3.Connection) -> None:
+    """Validates `shiny_locks` has no NULL key columns and no duplicate (pokemon_id, form_name, game_version) rows."""
+    null_count = int(
+        conn.execute(
+            "SELECT COUNT(*) FROM shiny_locks "
+            "WHERE pokemon_id IS NULL OR form_name IS NULL OR game_version IS NULL"
+        ).fetchone()[0]
+    )
+    if null_count > 0:
+        raise ValidationError(
+            f"Table 'shiny_locks' contains {null_count} row(s) with NULL pokemon_id, form_name, or game_version."
+        )
+
+    dups = conn.execute(
+        "SELECT pokemon_id, form_name, game_version, COUNT(*) AS cnt "
+        "FROM shiny_locks "
+        "GROUP BY pokemon_id, form_name, game_version "
+        "HAVING cnt > 1 "
+        "ORDER BY pokemon_id, form_name, game_version"
+    ).fetchall()
+    if dups:
+        sample = [f"({pid}, {form!r}, {ver!r}) x{cnt}" for pid, form, ver, cnt in dups[:10]]
+        raise ValidationError(
+            f"Table 'shiny_locks' contains {len(dups)} duplicate (pokemon_id, form_name, game_version) group(s): {sample}"
+        )
+
+
 def validate_and_package(
     *,
     db_path: Path,
@@ -370,6 +397,7 @@ def validate_and_package(
             row_counts["location_names"] = loc_count
 
         _validate_matching_balls(conn, skip_min_thresholds=skip_min_thresholds)
+        _validate_shiny_locks(conn)
 
         prev_manifest: dict[str, Any] | None = None
         if previous_manifest_path and previous_manifest_path.exists():

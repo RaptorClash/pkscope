@@ -852,5 +852,86 @@ class TestMatchingBallsValidation(unittest.TestCase):
             self.assertTrue(result["changed"])
 
 
+class TestShinyLocksValidation(unittest.TestCase):
+    def test_rejects_duplicate_shiny_locks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            db_path = tmp_path / "dup_locks.sqlite"
+            create_minimal_valid_db(db_path)
+            conn = sqlite3.connect(str(db_path))
+            try:
+                conn.execute(
+                    "INSERT INTO shiny_locks (pokemon_id, form_name, game_version, lock_type) "
+                    "VALUES (1, 'normal', 'sv', 'locked')"
+                )
+                conn.commit()
+            finally:
+                conn.close()
+
+            with self.assertRaises(validate_database.ValidationError) as ctx:
+                validate_database.validate_and_package(
+                    db_path=db_path,
+                    out_dir=tmp_path / "out",
+                    skip_min_thresholds=True,
+                )
+            msg = str(ctx.exception).lower()
+            self.assertIn("shiny_locks", msg)
+            self.assertIn("duplicate", msg)
+
+    def test_rejects_null_key_columns_in_shiny_locks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            for col_name, row_vals in (
+                ("form_name", (999, None, "all", "global")),
+                ("game_version", (999, "normal", None, "global")),
+            ):
+                db_path = tmp_path / f"null_{col_name}.sqlite"
+                create_minimal_valid_db(db_path)
+                conn = sqlite3.connect(str(db_path))
+                try:
+                    conn.execute(
+                        "INSERT INTO shiny_locks (pokemon_id, form_name, game_version, lock_type) "
+                        "VALUES (?, ?, ?, ?)",
+                        row_vals,
+                    )
+                    conn.commit()
+                finally:
+                    conn.close()
+
+                with self.assertRaises(validate_database.ValidationError) as ctx:
+                    validate_database.validate_and_package(
+                        db_path=db_path,
+                        out_dir=tmp_path / f"out_{col_name}",
+                        skip_min_thresholds=True,
+                    )
+                msg = str(ctx.exception).lower()
+                self.assertIn("shiny_locks", msg)
+                self.assertIn("null", msg)
+
+    def test_bundled_pokedex_sqlite_has_no_duplicate_shiny_locks(self):
+        repo_root = Path(__file__).resolve().parents[2]
+        db_path = repo_root / "assets" / "db" / "pokedex.sqlite"
+        self.assertTrue(db_path.exists())
+        conn = sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True)
+        try:
+            null_count = int(
+                conn.execute(
+                    "SELECT COUNT(*) FROM shiny_locks "
+                    "WHERE pokemon_id IS NULL OR form_name IS NULL OR game_version IS NULL"
+                ).fetchone()[0]
+            )
+            self.assertEqual(null_count, 0)
+
+            dup_groups = conn.execute(
+                "SELECT pokemon_id, form_name, game_version, COUNT(*) AS cnt "
+                "FROM shiny_locks "
+                "GROUP BY pokemon_id, form_name, game_version "
+                "HAVING cnt > 1"
+            ).fetchall()
+            self.assertEqual(dup_groups, [])
+        finally:
+            conn.close()
+
+
 if __name__ == "__main__":
     unittest.main()
