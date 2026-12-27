@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="../assets/app_icon.png" width="96" alt="PKScope 標誌" />
+<img src="assets/app_icon.png" width="96" alt="PKScope 標誌" />
 
 # PK範圍
 
@@ -23,11 +23,11 @@
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20Linux%20%7C%20Web-lightgrey)
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart&logoColor=white)
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](../LICENSE)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
 <br />
 
-<img src="../docs/demo_showcase.gif" width="800" alt="PKScope 功能展示" />
+<img src="docs/demo_showcase.gif" width="800" alt="PKScope 功能展示" />
 
 </div>
 
@@ -72,36 +72,36 @@
 
 <!-- PKSCOPE:SCREENSHOTS:START -->
 
-| 主頁與資料夾 | PC 盒檢視 (30 格) |
+| 主頁與巢狀資料夾 | 電腦盒檢視 (30 插槽) |
 | :---: | :---: |
-| ![主頁與資料夾](../docs/screenshots/zh-hant/home.webp) | ![PC 盒檢視 (30 格)](../docs/screenshots/zh-hant/dex_box.webp) |
+| ![Home & Nested Folders](../docs/screenshots/en/home.webp) | ![PC Box View (30 Slots)](../docs/screenshots/en/dex_box.webp) |
 
-| 寶可夢詳情與配對球 | 閃光狩獵追蹤器 |
+| 寵物小精靈詳情與對應精靈球 | 閃光狩獵追蹤器 |
 | :---: | :---: |
-| ![寶可夢詳情與配對球](../docs/screenshots/zh-hant/pokemon_detail.webp) | ![閃光狩獵追蹤器](../docs/screenshots/zh-hant/shiny_hunts_overview.webp) |
+| ![Pokémon Details & Matching Balls](../docs/screenshots/en/pokemon_detail.webp) | ![Shiny Hunt Tracker](../docs/screenshots/en/shiny_hunts_overview.webp) |
 
-| 桌面端 OCR 追蹤器 (Windows / Linux) | 行動端相機 OCR 掃描器 (Android) |
+| 桌面 OCR 追蹤器 (Windows / Linux) | 行動相機 OCR 掃描器 (Android) |
 | :---: | :---: |
-| ![桌面端 OCR 追蹤器 (Windows / Linux)](../docs/screenshots/zh-hant/ocr_desktop.webp) | ![行動端相機 OCR 掃描器 (Android)](../docs/screenshots/zh-hant/ocr_scanner.webp) |
+| ![Desktop OCR Tracker (Windows / Linux)](../docs/screenshots/en/ocr_desktop.webp) | ![Mobile Camera OCR Scanner (Android)](../docs/screenshots/en/ocr_scanner.webp) |
 
 <details>
-<summary>更多檢視（盒子編輯、盒子管理、清單檢視、圖鑑建立、新增狩獵、多開面板、終端機 UI、設定）</summary>
+<summary>更多檢視（方塊編輯、方塊管理、列表檢視、Dex 創建、新的閃光捕捉、多重捕捉、終端介面、設定）</summary>
 
-| 盒子編輯與批次選取 | 盒子管理與網格大小 |
+| 方框編輯 & 批量選擇 | 方框管理 & 網格大小 |
 | :---: | :---: |
-| ![盒子編輯與批次選取](../docs/screenshots/zh-hant/dex_edit.webp) | ![盒子管理與網格大小](../docs/screenshots/zh-hant/box_manage.webp) |
+| ![Box Edit & Batch Selection](../docs/screenshots/en/dex_edit.webp) | ![Box Management & Grid Size](../docs/screenshots/en/box_manage.webp) |
 
-| 清單檢視 | 圖鑑建立與篩選 |
+| 列表檢視 | 圖鑑創建 & 篩選器 |
 | :---: | :---: |
-| ![清單檢視](../docs/screenshots/zh-hant/dex_list.webp) | ![圖鑑建立與篩選](../docs/screenshots/zh-hant/dex_creation.webp) |
+| ![List View](../docs/screenshots/en/dex_list.webp) | ![Dex Creation & Filters](../docs/screenshots/en/dex_creation.webp) |
 
-| 新增閃光狩獵 | 多開閃光狩獵面板 |
+| 開始新的閃亮搜尋 | 多重搜尋儀表板 |
 | :---: | :---: |
-| ![新增閃光狩獵](../docs/screenshots/zh-hant/shiny_hunt_create.webp) | ![多開閃光狩獵面板](../docs/screenshots/zh-hant/shiny_hunts_active.webp) |
+| ![Start New Shiny Hunt](../docs/screenshots/en/shiny_hunt_create.webp) | ![Multi-Hunt Dashboard](../docs/screenshots/en/shiny_hunts_active.webp) |
 
-| 終端機介面 (pkscope-tui) | 設定與雲端同步 |
+| 終端機介面 (pkscope-tui) | 設定 & 同步 |
 | :---: | :---: |
-| ![終端機介面 (pkscope-tui)](../docs/screenshots/zh-hant/tui.webp) | ![設定與雲端同步](../docs/screenshots/zh-hant/settings.webp) |
+| ![Terminal UI (pkscope-tui)](../docs/screenshots/en/tui.webp) | ![Settings & Sync](../docs/screenshots/en/settings.webp) |
 
 </details>
 
@@ -178,13 +178,22 @@ dart build cli -t packages/pkscope_tui/bin/pkscope_tui.dart -o build/tui_out
 * 社群參與受我們的 [行為準則 (`CODE_OF_CONDUCT.md`)](../CODE_OF_CONDUCT.md) 管轄。
 * 請按照 [`SECURITY.md`](../SECURITY.md) 的說明私下回報安全問題。
 
-## 🙏 致謝與資料來源
-* [PokéAPI](https://pokeapi.co/): 基礎寶可夢資料、物種名稱、形態及美術資源。
-* [Living Dex 社群資源](https://drive.google.com/drive/folders/1jgopfeGuNA8oJX6mnYearpnNti4a8W-v): 區域 Living Dex 排序參考。
-* [匹配精靈球指南](https://docs.google.com/spreadsheets/d/1bvIx7Q2Lxp7efHRrUh48WkuwirNlKardwSHVz_R8kA0/edit?gid=877479959#gid=877479959): 精選匹配精靈球推薦。
-* [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate): 捕捉率與繁殖機制公式。
+## 🙏 Credits & Data Sources
+* [PokéAPI](https://pokeapi.co/) (`BSD-3-Clause`): Base Pokémon data, species names, forms, and artwork assets.
+* [Ribbons.Guide](https://github.com/SlyAceZeta/Ribbons.Guide) (`GPL-3.0`): Primary multi-language database for Ribbons & Marks.
+* [PKHeX.Core](https://github.com/kwsch/PKHeX) (`GPL-3.0`): Event distribution database exporter (`mgdb_exporter`).
+* [PokéWiki](https://www.pokewiki.de/) (`CC BY-NC-SA 3.0`): German fallback data for ribbon locations, in-game trades, gender differences, and shiny-lock references.
+* [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate) (`CC BY-NC-SA 2.5`): Capture rate, breeding mechanic formulas, gifts, trades, and gender difference references.
+* [Bisafans](https://www.bisafans.de/): Guides and factual reference verification.
+* [Glitch City Wiki](https://glitchcity.wiki/wiki/Guides:Mail_Writer_Codes): Gen 2 Mail Writer codes & glitch mechanics reference.
+* [Blue Moon Falls](https://bluemoonfalls.com/pages/shinies/gen-1-shiny-hunting): Gen 1 DV Shiny Hunting guide.
+* [Living Dex Community Resources](https://drive.google.com/drive/folders/1jgopfeGuNA8oJX6mnYearpnNti4a8W-v): Regional Living Dex order references.
+* [Matching Balls Guide](https://docs.google.com/spreadsheets/d/1bvIx7Q2Lxp7efHRrUh48WkuwirNlKardwSHVz_R8kA0/edit?gid=877479959#gid=877479959): Curated Matching Ball recommendations.
+
+關於完整的第三方歸屬和許可範圍，請參見 [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md)。
 
 ## 📄 授權
-根據 [GNU 通用公共授權第 3.0 版 (GPL-3.0)](../LICENSE) 授權。
+* **原始程式碼** (`lib/`, `packages/`, `tool/`): 授權於 [GNU 通用公共授權第 3 版 (GPL-3.0)](../LICENSE).
+* **資料庫 (`assets/db/pokedex.sqlite`)、子模組與外部資料參考**: 分裂授權 — 請參見 [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md) 以了解 `GPL-3.0` 程式碼與第三方歸屬內容 (`BSD-3-Clause`, `CC BY-NC-SA 3.0`, `CC BY-NC-SA 2.5`) 之間的完整區分。
 
 **免責聲明：** Pokémon 及所有相關名稱均為任天堂、Creatures Inc. 及 GAME FREAK inc. 的商標。PKScope 是一個獨立的非商業粉絲專案，與任天堂無關，也未經任天堂認可。

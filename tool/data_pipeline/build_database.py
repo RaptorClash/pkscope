@@ -707,6 +707,20 @@ def get_ribbons_from_submodule():
         return {}
 
 
+def load_gifts_fallback(path=None):
+    """Loads factual gift Pokémon fallback entries (no third-party wiki prose)."""
+    target = Path(path) if path else Path(CUSTOM_GIFTS_FALLBACK_PATH)
+    if not target.exists():
+        return []
+    try:
+        with open(target, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        return data if isinstance(data, list) else []
+    except Exception as e:
+        print(f"Warnung: Fallback-Geschenke konnten nicht geladen werden ({target}): {e}")
+        return []
+
+
 def scrape_bulbapedia_gifts(html_path):
     print(f"-> Scrape Bulbapedia Geschenke aus: {html_path}")
     if not os.path.exists(html_path): return []
@@ -1145,7 +1159,9 @@ def scrape_shiny_locks(html_path, cur=None):
         
 def scrape_gender_differences(pokewiki_path, bulbapedia_path, cur):
     print("-> Scrape Geschlechtsunterschiede aus PokéWiki & Bulbapedia...")
-    if not os.path.exists(pokewiki_path) or not os.path.exists(bulbapedia_path):
+    has_pokewiki = bool(pokewiki_path) and os.path.exists(pokewiki_path)
+    has_bulbapedia = bool(bulbapedia_path) and os.path.exists(bulbapedia_path)
+    if not has_pokewiki and not has_bulbapedia:
         print(f"WARNUNG: HTML-Dateien für Geschlechtsunterschiede nicht gefunden: {pokewiki_path}, {bulbapedia_path}")
         return []
 
@@ -1154,48 +1170,52 @@ def scrape_gender_differences(pokewiki_path, bulbapedia_path, cur):
         for row in cur.execute("SELECT name_de, id FROM pokemon").fetchall()
     }
 
-    # 1. Bulbapedia (Englisch)
-    with open(bulbapedia_path, "r", encoding="utf-8") as f:
-        soup_b = BeautifulSoup(f.read(), "html.parser")
-
+    # 1. Bulbapedia (Englisch, optional falls in CI nicht erreichbar)
     bulba = {}
-    for t in soup_b.find_all("table"):
-        rows = t.find_all("tr")
-        for i, r in enumerate(rows):
-            cells = r.find_all(["td", "th"])
-            if len(cells) >= 2:
-                txt0 = cells[0].get_text(strip=True)
-                # 4-stellige Pokédex-Nummer filtert Hauptspiele und schließt Anime-Tabellen aus
-                if re.match(r"^\d{4}$", txt0):
-                    pid = int(txt0)
-                    desc = ""
-                    if i + 1 < len(rows):
-                        next_cells = rows[i + 1].find_all(["td", "th"])
-                        if len(next_cells) == 1 or (
-                            len(next_cells) >= 1 and "colspan" in next_cells[0].attrs
-                        ):
-                            desc = next_cells[0].get_text(separator=" ", strip=True)
-                    bulba[pid] = desc
+    if has_bulbapedia:
+        with open(bulbapedia_path, "r", encoding="utf-8") as f:
+            soup_b = BeautifulSoup(f.read(), "html.parser")
+
+        for t in soup_b.find_all("table"):
+            rows = t.find_all("tr")
+            for i, r in enumerate(rows):
+                cells = r.find_all(["td", "th"])
+                if len(cells) >= 2:
+                    txt0 = cells[0].get_text(strip=True)
+                    # 4-stellige Pokédex-Nummer filtert Hauptspiele und schließt Anime-Tabellen aus
+                    if re.match(r"^\d{4}$", txt0):
+                        pid = int(txt0)
+                        desc = ""
+                        if i + 1 < len(rows):
+                            next_cells = rows[i + 1].find_all(["td", "th"])
+                            if len(next_cells) == 1 or (
+                                len(next_cells) >= 1 and "colspan" in next_cells[0].attrs
+                            ):
+                                desc = next_cells[0].get_text(separator=" ", strip=True)
+                        bulba[pid] = desc
+    else:
+        print("-> Hinweis: Bulbapedia-HTML für Geschlechtsunterschiede fehlt; nutze PokéWiki allein.")
 
     # 2. PokéWiki (Deutsch)
-    with open(pokewiki_path, "r", encoding="utf-8") as f:
-        soup_p = BeautifulSoup(f.read(), "html.parser")
-
     wiki = {}
-    for t in soup_p.find_all("table"):
-        for r in t.find_all("tr")[1:]:
-            cells = r.find_all(["td", "th"])
-            if len(cells) >= 4:
-                name_raw = cells[0].get_text(strip=True)
-                norm_name = name_raw.lower()
-                if norm_name in de_to_id:
-                    pid = de_to_id[norm_name]
-                    desc_de = cells[3].get_text(separator=" ", strip=True)
-                    if len(cells) >= 5:
-                        note = cells[4].get_text(separator=" ", strip=True)
-                        if note:
-                            desc_de += f"\n\nHinweis: {note}"
-                    wiki[pid] = desc_de
+    if has_pokewiki:
+        with open(pokewiki_path, "r", encoding="utf-8") as f:
+            soup_p = BeautifulSoup(f.read(), "html.parser")
+
+        for t in soup_p.find_all("table"):
+            for r in t.find_all("tr")[1:]:
+                cells = r.find_all(["td", "th"])
+                if len(cells) >= 4:
+                    name_raw = cells[0].get_text(strip=True)
+                    norm_name = name_raw.lower()
+                    if norm_name in de_to_id:
+                        pid = de_to_id[norm_name]
+                        desc_de = cells[3].get_text(separator=" ", strip=True)
+                        if len(cells) >= 5:
+                            note = cells[4].get_text(separator=" ", strip=True)
+                            if note:
+                                desc_de += f"\n\nHinweis: {note}"
+                        wiki[pid] = desc_de
 
     all_pids = sorted(set(bulba.keys()) | set(wiki.keys()))
     results = []
@@ -1713,6 +1733,10 @@ def main():
         special_data = []
         
         bulba_gifts = scrape_bulbapedia_gifts(str(resolve_cached_web_file('Gift Pokémon - Bulbapedia.html')))
+        if not bulba_gifts:
+            bulba_gifts = load_gifts_fallback()
+            if bulba_gifts:
+                print(f"-> Hinweis: Nutze {len(bulba_gifts)} Fakten-Fallbacks aus custom_gifts_fallback.json.")
         special_data.extend(bulba_gifts)
 
         bulba_trades = scrape_wikis_trades_and_gifts(str(resolve_cached_web_file('In-game trade - Bulbapedia.html')), obtain_type='trade')

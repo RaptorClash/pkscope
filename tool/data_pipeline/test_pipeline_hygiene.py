@@ -183,6 +183,108 @@ class TestPipelineHygiene(unittest.TestCase):
         self.assertEqual(merged_fallback["title_de"], "PW Fallback-Titel")
         self.assertEqual(merged_fallback["location_de"], "Graphitport City")
 
+    def test_update_data_bulbapedia_entries_have_mediawiki_api_and_are_optional(
+        self,
+    ) -> None:
+        bulba_items = [
+            item
+            for item in update_data.DOWNLOADS
+            if "bulbapedia.bulbagarden.net" in item["url"]
+        ]
+        other_items = [
+            item
+            for item in update_data.DOWNLOADS
+            if "bulbapedia.bulbagarden.net" not in item["url"]
+        ]
+        self.assertEqual(len(bulba_items), 3)
+        for item in bulba_items:
+            api_url = item.get("mediawiki_api_url", "")
+            self.assertTrue(
+                api_url.startswith("https://bulbapedia.bulbagarden.net/w/api.php?"),
+                f"Missing/invalid mediawiki_api_url for {item['filename']}: {api_url}",
+            )
+            self.assertTrue(
+                item.get("optional"),
+                f"Bulbapedia entry should be marked optional: {item['filename']}",
+            )
+        for item in other_items:
+            self.assertFalse(
+                item.get("optional", False),
+                f"Non-Bulbapedia entry should remain required: {item['filename']}",
+            )
+
+    def test_download_mediawiki_api_extracts_html_text(self) -> None:
+        fake_html = "<html><body>" + ("<p>In-game trade data</p>" * 120) + "</body></html>"
+        payload = json.dumps(
+            {"parse": {"title": "In-game trade", "text": fake_html}}
+        ).encode("utf-8")
+
+        class _FakeResponse:
+            status = 200
+
+            def read(self) -> bytes:
+                return payload
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out_file = Path(tmp) / "trade.html"
+            with mock.patch("urllib.request.urlopen", return_value=_FakeResponse()):
+                ok = update_data.download_mediawiki_html(
+                    "https://bulbapedia.bulbagarden.net/w/api.php?action=parse&page=In-game_trade&prop=text&format=json&formatversion=2",
+                    str(out_file),
+                )
+            self.assertTrue(ok)
+            self.assertTrue(out_file.exists())
+            self.assertEqual(out_file.read_text(encoding="utf-8"), fake_html)
+
+    def test_scrape_gender_differences_works_with_pokewiki_only(self) -> None:
+        import sqlite3
+
+        conn = sqlite3.connect(":memory:")
+        cur = conn.cursor()
+        cur.execute("CREATE TABLE pokemon (id INTEGER PRIMARY KEY, name_de TEXT)")
+        cur.execute("INSERT INTO pokemon (id, name_de) VALUES (25, 'Pikachu')")
+
+        pokewiki_html = (
+            "<html><body><table>"
+            "<tr><th>Pokémon</th><th>M</th><th>W</th><th>Unterschied</th><th>Hinweis</th></tr>"
+            "<tr><td>Pikachu</td><td></td><td></td><td>Herzförmiger Schweif</td><td>Seit Gen 4</td></tr>"
+            "</table></body></html>"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            pw_path = Path(tmp) / "pw_gender.html"
+            pw_path.write_text(pokewiki_html, encoding="utf-8")
+            missing_bulba = Path(tmp) / "does_not_exist.html"
+            rows = build_database.scrape_gender_differences(
+                str(pw_path), str(missing_bulba), cur
+            )
+        conn.close()
+
+        self.assertEqual(len(rows), 1)
+        pid, desc_de, desc_en = rows[0]
+        self.assertEqual(pid, 25)
+        self.assertIn("Herzförmiger Schweif", desc_de)
+        self.assertEqual(desc_en, "")
+
+    def test_load_gifts_fallback_returns_factual_entries_without_wiki_prose(
+        self,
+    ) -> None:
+        entries = build_database.load_gifts_fallback()
+        self.assertGreaterEqual(len(entries), 40)
+        for entry in entries:
+            self.assertEqual(entry.get("obtain_type"), "gift")
+            self.assertGreater(int(entry.get("pokemon_id", 0)), 0)
+            self.assertEqual(
+                entry.get("notes"),
+                "",
+                "Fallback gift JSON must contain pure facts with empty notes (no wiki prose)",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="../assets/app_icon.png" width="96" alt="PKScope Logo" />
+<img src="assets/app_icon.png" width="96" alt="PKScope Logo" />
 
 # PKScope
 
@@ -23,11 +23,11 @@ Gemaakt met Flutter & Dart voor **Android, Windows, Linux en Web** — plus een 
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20Linux%20%7C%20Web-lightgrey)
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart&logoColor=white)
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](../LICENSE)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
 <br />
 
-<img src="../docs/demo_showcase.gif" width="800" alt="PKScope Functie Showcase" />
+<img src="docs/demo_showcase.gif" width="800" alt="PKScope Functie Showcase" />
 
 </div>
 
@@ -72,36 +72,36 @@ Pak de nieuwste vooraf gebouwde binaire bestanden van **[GitHub Releases](https:
 
 <!-- PKSCOPE:SCREENSHOTS:START -->
 
-| Home & Mappen | PC-Boxweergave (30 vakken) |
+| Home & Geneste Mappen | PC Box Weergave (30 Slots) |
 | :---: | :---: |
-| ![Home & Mappen](../docs/screenshots/nl/home.webp) | ![PC-Boxweergave (30 vakken)](../docs/screenshots/nl/dex_box.webp) |
+| ![Home & Nested Folders](../docs/screenshots/en/home.webp) | ![PC Box View (30 Slots)](../docs/screenshots/en/dex_box.webp) |
 
-| Pokémon-details & Matching Balls | Shiny Hunt Tracker |
+| Pokémon Details & Bijpassende Ballen | Shiny Hunt Tracker |
 | :---: | :---: |
-| ![Pokémon-details & Matching Balls](../docs/screenshots/nl/pokemon_detail.webp) | ![Shiny Hunt Tracker](../docs/screenshots/nl/shiny_hunts_overview.webp) |
+| ![Pokémon Details & Matching Balls](../docs/screenshots/en/pokemon_detail.webp) | ![Shiny Hunt Tracker](../docs/screenshots/en/shiny_hunts_overview.webp) |
 
-| Desktop OCR-tracker (Windows / Linux) | Mobiele Camera OCR-scanner (Android) |
+| Desktop OCR-tracker (Windows / Linux) | Mobiele camera OCR-scanner (Android) |
 | :---: | :---: |
-| ![Desktop OCR-tracker (Windows / Linux)](../docs/screenshots/nl/ocr_desktop.webp) | ![Mobiele Camera OCR-scanner (Android)](../docs/screenshots/nl/ocr_scanner.webp) |
+| ![Desktop OCR Tracker (Windows / Linux)](../docs/screenshots/en/ocr_desktop.webp) | ![Mobile Camera OCR Scanner (Android)](../docs/screenshots/en/ocr_scanner.webp) |
 
 <details>
-<summary>Meer weergaven (Box bewerken, Boxbeheer, Lijst, Dex maken, Nieuwe Hunt, Multi-Hunt, Terminal UI, Instellingen)</summary>
+<summary>Meer weergaven (Box bewerken, Boxbeheer, Lijstweergave, Dex Creatie, Nieuwe Shiny Hunt, Multi-Hunt, Terminal UI, Instellingen)</summary>
 
-| Box bewerken & selectie | Boxbeheer & rastergrootte |
+| Boxbewerkingen & selecties in batch | Boxbeheer & rastergrootte |
 | :---: | :---: |
-| ![Box bewerken & selectie](../docs/screenshots/nl/dex_edit.webp) | ![Boxbeheer & rastergrootte](../docs/screenshots/nl/box_manage.webp) |
+| ![Box Edit & Batch Selection](../docs/screenshots/en/dex_edit.webp) | ![Box Management & Grid Size](../docs/screenshots/en/box_manage.webp) |
 
-| Lijstweergave | Dex maken & filters |
+| Lijstweergave | Dex-aanmaak & filters |
 | :---: | :---: |
-| ![Lijstweergave](../docs/screenshots/nl/dex_list.webp) | ![Dex maken & filters](../docs/screenshots/nl/dex_creation.webp) |
+| ![List View](../docs/screenshots/en/dex_list.webp) | ![Dex Creation & Filters](../docs/screenshots/en/dex_creation.webp) |
 
 | Nieuwe Shiny Hunt starten | Multi-Hunt-dashboard |
 | :---: | :---: |
-| ![Nieuwe Shiny Hunt starten](../docs/screenshots/nl/shiny_hunt_create.webp) | ![Multi-Hunt-dashboard](../docs/screenshots/nl/shiny_hunts_active.webp) |
+| ![Start New Shiny Hunt](../docs/screenshots/en/shiny_hunt_create.webp) | ![Multi-Hunt Dashboard](../docs/screenshots/en/shiny_hunts_active.webp) |
 
-| Terminal-UI (pkscope-tui) | Instellingen & Sync |
+| Terminal-UI (pkscope-tui) | Instellingen & synchronisatie |
 | :---: | :---: |
-| ![Terminal-UI (pkscope-tui)](../docs/screenshots/nl/tui.webp) | ![Instellingen & Sync](../docs/screenshots/nl/settings.webp) |
+| ![Terminal UI (pkscope-tui)](../docs/screenshots/en/tui.webp) | ![Settings & Sync](../docs/screenshots/en/settings.webp) |
 
 </details>
 
@@ -178,13 +178,22 @@ Ontbrekende ontmoetingslocaties, historische typecorrecties, correcties van Matc
 * De deelname van de gemeenschap wordt gereguleerd door onze [Gedragscode (`CODE_OF_CONDUCT.md`)](../CODE_OF_CONDUCT.md).
 * Meld beveiligingsproblemen privé zoals beschreven in [`SECURITY.md`](../SECURITY.md).
 
-## 🙏 Credits en gegevensbronnen
-* [PokéAPI](https://pokeapi.co/): Basis Pokémon-gegevens, soortnamen, formulieren en illustraties.
-* [Living Dex Community Resources](https://drive.google.com/drive/folders/1jgopfeGuNA8oJX6mnYearpnNti4a8W-v): Regionale Living Dex-bestelling referenties.
-* [Gids voor bijpassende ballen](https://docs.google.com/spreadsheets/d/1bvIx7Q2Lxp7efHRrUh48WkuwirNlKardwSHVz_R8kA0/edit?gid=877479959#gid=877479959): samengestelde bijpassende bal aanbevelingen.
-* [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate): Formules voor vangstpercentage en fokmechanisme.
+## 🙏 Credits & Data Sources
+* [PokéAPI](https://pokeapi.co/) (`BSD-3-Clause`): Base Pokémon data, species names, forms, and artwork assets.
+* [Ribbons.Guide](https://github.com/SlyAceZeta/Ribbons.Guide) (`GPL-3.0`): Primary multi-language database for Ribbons & Marks.
+* [PKHeX.Core](https://github.com/kwsch/PKHeX) (`GPL-3.0`): Event distribution database exporter (`mgdb_exporter`).
+* [PokéWiki](https://www.pokewiki.de/) (`CC BY-NC-SA 3.0`): German fallback data for ribbon locations, in-game trades, gender differences, and shiny-lock references.
+* [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate) (`CC BY-NC-SA 2.5`): Capture rate, breeding mechanic formulas, gifts, trades, and gender difference references.
+* [Bisafans](https://www.bisafans.de/): Guides and factual reference verification.
+* [Glitch City Wiki](https://glitchcity.wiki/wiki/Guides:Mail_Writer_Codes): Gen 2 Mail Writer codes & glitch mechanics reference.
+* [Blue Moon Falls](https://bluemoonfalls.com/pages/shinies/gen-1-shiny-hunting): Gen 1 DV Shiny Hunting guide.
+* [Living Dex Community Resources](https://drive.google.com/drive/folders/1jgopfeGuNA8oJX6mnYearpnNti4a8W-v): Regional Living Dex order references.
+* [Matching Balls Guide](https://docs.google.com/spreadsheets/d/1bvIx7Q2Lxp7efHRrUh48WkuwirNlKardwSHVz_R8kA0/edit?gid=877479959#gid=877479959): Curated Matching Ball recommendations.
+
+Voor volledige derden-toewijzing en licentiegrenzen, zie [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md).
 
 ## 📄 Licentie
-Gelicentieerd onder de [GNU General Public License v3.0 (GPL-3.0)](../LICENTIE).
+* **Broncode** (`lib/`, `packages/`, `tool/`): Gelicentieerd onder de [GNU General Public License v3.0 (GPL-3.0)](../LICENSE).
+* **Database (`assets/db/pokedex.sqlite`), submodules & externe dataverwijzingen**: Gesplitst gelicentieerd — zie [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md) voor de exacte scheiding tussen `GPL-3.0` code en door derden toegeschreven inhoud (`BSD-3-Clause`, `CC BY-NC-SA 3.0`, `CC BY-NC-SA 2.5`).
 
 **Disclaimer:** Pokémon en alle gerelateerde namen zijn handelsmerken van Nintendo, Creatures Inc. en GAME FREAK inc. PKScope is een onafhankelijk, niet-commercieel fanproject en is niet gelieerd aan of goedgekeurd door Nintendo.

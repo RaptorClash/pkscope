@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="../assets/app_icon.png" width="96" alt="Логотип PKScope" />
+<img src="assets/app_icon.png" width="96" alt="Логотип PKScope" />
 
 # PKScope
 
@@ -23,11 +23,11 @@
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20Linux%20%7C%20Web-lightgrey)
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart&logoColor=white)
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](../LICENSE)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
 <br />
 
-<img src="../docs/demo_showcase.gif" width="800" alt="Демонстрация функций PKScope" />
+<img src="docs/demo_showcase.gif" width="800" alt="Демонстрация функций PKScope" />
 
 </div>
 
@@ -72,38 +72,38 @@
 
 <!-- PKSCOPE:SCREENSHOTS:START -->
 
-| Главная и папки | ПК-боксы (30 ячеек) |
+| Дом и вложенные папки | Просмотр PC Box (30 слотов) |
 | :---: | :---: |
-| ![Главная и папки](../docs/screenshots/ru/home.webp) | ![ПК-боксы (30 ячеек)](../docs/screenshots/ru/dex_box.webp) |
+| ![Home & Nested Folders](../docs/screenshots/en/home.webp) | ![PC Box View (30 Slots)](../docs/screenshots/en/dex_box.webp) |
 
-| Детали Покемона и подбор болов | Трекер шайни-охоты |
+| Детали покемона и подходящие шары | Трекер охоты на блестящих |
 | :---: | :---: |
-| ![Детали Покемона и подбор болов](../docs/screenshots/ru/pokemon_detail.webp) | ![Трекер шайни-охоты](../docs/screenshots/ru/shiny_hunts_overview.webp) |
+| ![Pokémon Details & Matching Balls](../docs/screenshots/en/pokemon_detail.webp) | ![Shiny Hunt Tracker](../docs/screenshots/en/shiny_hunts_overview.webp) |
 
-| Десктопный OCR-трекер (Windows / Linux) | Мобильный OCR-сканер камеры (Android) |
+| Десктопный OCR-трекер (Windows / Linux) | Мобильный OCR-сканер с камерой (Android) |
 | :---: | :---: |
-| ![Десктопный OCR-трекер (Windows / Linux)](../docs/screenshots/ru/ocr_desktop.webp) | ![Мобильный OCR-сканер камеры (Android)](../docs/screenshots/ru/ocr_scanner.webp) |
+| ![Desktop OCR Tracker (Windows / Linux)](../docs/screenshots/en/ocr_desktop.webp) | ![Mobile Camera OCR Scanner (Android)](../docs/screenshots/en/ocr_scanner.webp) |
 
 <details>
-<summary>Ещё экраны (Редактирование бокса, Настройка боксов, Список, Создание декса, Новая охота, Мульти-хант, Терминальный UI, Настройки)</summary>
+<summary>Больше представлений (редактирование ящиков, управление ящиками, просмотр списка, создание Dex, новая блестящая охота, множественный поиск, пользовательский интерфейс терминала, настройки)</summary>
 
-| Редактирование и выделение бокса | Управление боксами и сетка |
+| Редактирование коробки и массовый выбор | Управление коробкой и размер сетки |
 | :---: | :---: |
-| ![Редактирование и выделение бокса](../docs/screenshots/ru/dex_edit.webp) | ![Управление боксами и сетка](../docs/screenshots/ru/box_manage.webp) |
+| ![Box Edit & Batch Selection](../docs/screenshots/en/dex_edit.webp) | ![Box Management & Grid Size](../docs/screenshots/en/box_manage.webp) |
 
-| Список | Создание декса и фильтры |
+| Просмотр списка | Создание и фильтры Dex |
 | :---: | :---: |
-| ![Список](../docs/screenshots/ru/dex_list.webp) | ![Создание декса и фильтры](../docs/screenshots/ru/dex_creation.webp) |
+| ![List View](../docs/screenshots/en/dex_list.webp) | ![Dex Creation & Filters](../docs/screenshots/en/dex_creation.webp) |
 
-| Начать новую шайни-охоту | Мульти-хант панель |
+| Начать новый Shiny Hunt | Панель управления многими охотами |
 | :---: | :---: |
-| ![Начать новую шайни-охоту](../docs/screenshots/ru/shiny_hunt_create.webp) | ![Мульти-хант панель](../docs/screenshots/ru/shiny_hunts_active.webp) |
+| ![Start New Shiny Hunt](../docs/screenshots/en/shiny_hunt_create.webp) | ![Multi-Hunt Dashboard](../docs/screenshots/en/shiny_hunts_active.webp) |
 
 | Терминальный интерфейс (pkscope-tui) | Настройки и синхронизация |
 | :---: | :---: |
-| ![Терминальный интерфейс (pkscope-tui)](../docs/screenshots/ru/tui.webp) | ![Настройки и синхронизация](../docs/screenshots/ru/settings.webp) |
+| ![Terminal UI (pkscope-tui)](../docs/screenshots/en/tui.webp) | ![Settings & Sync](../docs/screenshots/en/settings.webp) |
 
-</details>
+</подробнее>
 
 <!-- PKSCOPE:SCREENSHOTS:END -->
 
@@ -178,13 +178,22 @@ dart build cli -t packages/pkscope_tui/bin/pkscope_tui.dart -o build/tui_out
 * Участие в сообществе регулируется нашим [Кодексом поведения (`CODE_OF_CONDUCT.md`)](../CODE_OF_CONDUCT.md).
 * Пожалуйста, сообщайте о проблемах безопасности конфиденциально, как описано в [`SECURITY.md`](../SECURITY.md).
 
-## 🙏 Авторы и источники данных
-* [PokéAPI](https://pokeapi.co/): базовые данные о покемонах, названия видов, формы и графические объекты.
-* [Сообщество Living Dex Ресурсы](https://drive.google.com/drive/folders/1jgopfeGuNA8oJX6mnYearpnNti4a8W-v): ссылки на региональные заказы Living Dex.
-* [Соответствующие шары] Руководство](https://docs.google.com/spreadsheets/d/1bvIx7Q2Lxp7efHRrUh48WkuwirNlKardwSHVz_R8kA0/edit?gid=877479959#gid=877479959): рекомендации по подобранным мячам.
-* [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate): скорость поимки и механические формулы размножения.
+## 🙏 Credits & Data Sources
+* [PokéAPI](https://pokeapi.co/) (`BSD-3-Clause`): Base Pokémon data, species names, forms, and artwork assets.
+* [Ribbons.Guide](https://github.com/SlyAceZeta/Ribbons.Guide) (`GPL-3.0`): Primary multi-language database for Ribbons & Marks.
+* [PKHeX.Core](https://github.com/kwsch/PKHeX) (`GPL-3.0`): Event distribution database exporter (`mgdb_exporter`).
+* [PokéWiki](https://www.pokewiki.de/) (`CC BY-NC-SA 3.0`): German fallback data for ribbon locations, in-game trades, gender differences, and shiny-lock references.
+* [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate) (`CC BY-NC-SA 2.5`): Capture rate, breeding mechanic formulas, gifts, trades, and gender difference references.
+* [Bisafans](https://www.bisafans.de/): Guides and factual reference verification.
+* [Glitch City Wiki](https://glitchcity.wiki/wiki/Guides:Mail_Writer_Codes): Gen 2 Mail Writer codes & glitch mechanics reference.
+* [Blue Moon Falls](https://bluemoonfalls.com/pages/shinies/gen-1-shiny-hunting): Gen 1 DV Shiny Hunting guide.
+* [Living Dex Community Resources](https://drive.google.com/drive/folders/1jgopfeGuNA8oJX6mnYearpnNti4a8W-v): Regional Living Dex order references.
+* [Matching Balls Guide](https://docs.google.com/spreadsheets/d/1bvIx7Q2Lxp7efHRrUh48WkuwirNlKardwSHVz_R8kA0/edit?gid=877479959#gid=877479959): Curated Matching Ball recommendations.
+
+Для полной атрибуции сторонних материалов и границ лицензий см. [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md).
 
 ## 📄 Лицензия
-Лицензия на условиях [GNU General Public License v3.0 (GPL-3.0)](../ЛИЦЕНЗИЯ).
+* **Исходный код** (`lib/`, `packages/`, `tool/`): лицензируется на условиях [GNU General Public License v3.0 (GPL-3.0)](../LICENSE).
+* **База данных (`assets/db/pokedex.sqlite`), подмодули и ссылки на внешние данные**: разделённая лицензия — см. [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md) для точного разделения между кодом `GPL-3.0` и контентом сторонних авторов (`BSD-3-Clause`, `CC BY-NC-SA 3.0`, `CC BY-NC-SA 2.5`).
 
 **Отказ от ответственности:** Pokémon и все связанные с ними названия являются товарными знаками Nintendo, Creatures Inc. и GAME FREAK inc. PKScope — это независимый некоммерческий фанатский проект, не связанный с Nintendo и не одобренный ею.

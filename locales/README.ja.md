@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="../assets/app_icon.png" width="96" alt="PKScope ロゴ" />
+<img src="assets/app_icon.png" width="96" alt="PKScope ロゴ" />
 
 # PKScope
 
@@ -23,11 +23,11 @@ Flutter と Dart で **Android、Windows、Linux、Web** に対応 — さらに
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20Linux%20%7C%20Web-lightgrey)
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart&logoColor=white)
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](../LICENSE)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
 <br />
 
-<img src="../docs/demo_showcase.gif" width="800" alt="PKScope 機能紹介" />
+<img src="docs/demo_showcase.gif" width="800" alt="PKScope 機能紹介" />
 
 </div>
 
@@ -72,38 +72,38 @@ Flutter と Dart で **Android、Windows、Linux、Web** に対応 — さらに
 
 <!-- PKSCOPE:SCREENSHOTS:START -->
 
-| ホーム＆フォルダ | PCボックス表示 (30枠) |
+| ホーム & ネストされたフォルダ | PC ボックスビュー (30スロット) |
 | :---: | :---: |
-| ![ホーム＆フォルダ](../docs/screenshots/ja/home.webp) | ![PCボックス表示 (30枠)](../docs/screenshots/ja/dex_box.webp) |
+| ![Home & Nested Folders](../docs/screenshots/en/home.webp) | ![PC Box View (30 Slots)](../docs/screenshots/en/dex_box.webp) |
 
-| ポケモン詳細＆オシャボ | 色違いハント・トラッカー |
+| ポケモンの詳細と一致するボール | キラ色ハントトラッカー |
 | :---: | :---: |
-| ![ポケモン詳細＆オシャボ](../docs/screenshots/ja/pokemon_detail.webp) | ![色違いハント・トラッカー](../docs/screenshots/ja/shiny_hunts_overview.webp) |
+| ![Pokémon Details & Matching Balls](../docs/screenshots/en/pokemon_detail.webp) | ![Shiny Hunt Tracker](../docs/screenshots/en/shiny_hunts_overview.webp) |
 
-| デスクトップ OCR トラッカー (Windows / Linux) | モバイルカメラ OCR スキャナー (Android) |
+| デスクトップOCRトラッカー（Windows / Linux） | モバイルカメラOCRスキャナー（Android） |
 | :---: | :---: |
-| ![デスクトップ OCR トラッカー (Windows / Linux)](../docs/screenshots/ja/ocr_desktop.webp) | ![モバイルカメラ OCR スキャナー (Android)](../docs/screenshots/ja/ocr_scanner.webp) |
+| ![Desktop OCR Tracker (Windows / Linux)](../docs/screenshots/en/ocr_desktop.webp) | ![Mobile Camera OCR Scanner (Android)](../docs/screenshots/en/ocr_scanner.webp) |
 
 <details>
-<summary>その他の画面 (ボックス編集・ボックス設定・リスト・図鑑作成・ハント作成・マルチハント・ターミナルUI・設定)</summary>
+<summary>その他のビュー (ボックス編集、ボックス管理、リストビュー、Dex 作成、新しいシャイニーハント、マルチハント、ターミナル UI、設定)</summary>
 
-| ボックス編集＆一括選択 | ボックス管理＆グリッドサイズ |
+| ボックス編集と一括選択 | ボックス管理とグリッドサイズ |
 | :---: | :---: |
-| ![ボックス編集＆一括選択](../docs/screenshots/ja/dex_edit.webp) | ![ボックス管理＆グリッドサイズ](../docs/screenshots/ja/box_manage.webp) |
+| ![Box Edit & Batch Selection](../docs/screenshots/en/dex_edit.webp) | ![Box Management & Grid Size](../docs/screenshots/en/box_manage.webp) |
 
-| リスト表示 | 図鑑作成＆フィルター |
+| リストビュー | デックス作成とフィルター |
 | :---: | :---: |
-| ![リスト表示](../docs/screenshots/ja/dex_list.webp) | ![図鑑作成＆フィルター](../docs/screenshots/ja/dex_creation.webp) |
+| ![List View](../docs/screenshots/en/dex_list.webp) | ![Dex Creation & Filters](../docs/screenshots/en/dex_creation.webp) |
 
-| 新規色違いハント作成 | マルチハント・ダッシュボード |
+| 新しい色違いハントを開始 | マルチハントダッシュボード |
 | :---: | :---: |
-| ![新規色違いハント作成](../docs/screenshots/ja/shiny_hunt_create.webp) | ![マルチハント・ダッシュボード](../docs/screenshots/ja/shiny_hunts_active.webp) |
+| ![Start New Shiny Hunt](../docs/screenshots/en/shiny_hunt_create.webp) | ![Multi-Hunt Dashboard](../docs/screenshots/en/shiny_hunts_active.webp) |
 
-| ターミナルUI (pkscope-tui) | 設定＆同期 |
+| ターミナルUI (pkscope-tui) | 設定と同期 |
 | :---: | :---: |
-| ![ターミナルUI (pkscope-tui)](../docs/screenshots/ja/tui.webp) | ![設定＆同期](../docs/screenshots/ja/settings.webp) |
+| ![Terminal UI (pkscope-tui)](../docs/screenshots/en/tui.webp) | ![Settings & Sync](../docs/screenshots/en/settings.webp) |
 
-</details>
+</詳細>
 
 <!-- PKSCOPE:SCREENSHOTS:END -->
 
@@ -178,13 +178,22 @@ dart build cli -t packages/pkscope_tui/bin/pkscope_tui.dart -o build/tui_out
 * コミュニティ参加は、[Code of Conduct (`CODE_OF_CONDUCT.md`)](../CODE_OF_CONDUCT.md) によって規定されています。
 * セキュリティの問題は、[`SECURITY.md`](../SECURITY.md) に記載されている通り、非公開で報告してください。
 
-## 🙏 クレジットとデータ ソース
-* [PokéAPI](https://pokeapi.co/): ポケモンの基本データ、種名、フォーム、アートワーク アセット。
-* [Living Dex コミュニティ リソース](https://drive.google.com/drive/folders/1jgopfeGuNA8oJX6mnyearpnNti4a8W-v): Regional Living Dex 注文の参照。
-* [マッチング ボール ガイド](https://docs.google.com/spreadsheets/d/1bvIx7Q2Lxp7efHRrUh48WkuwirNlKardwSHVz_R8kA0/edit?gid=877479959#gid=877479959): 厳選されたマッチング ボール 推奨事項。
-* [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate): 捕獲率と繁殖メカニズムの公式。
+## 🙏 Credits & Data Sources
+* [PokéAPI](https://pokeapi.co/) (`BSD-3-Clause`): Base Pokémon data, species names, forms, and artwork assets.
+* [Ribbons.Guide](https://github.com/SlyAceZeta/Ribbons.Guide) (`GPL-3.0`): Primary multi-language database for Ribbons & Marks.
+* [PKHeX.Core](https://github.com/kwsch/PKHeX) (`GPL-3.0`): Event distribution database exporter (`mgdb_exporter`).
+* [PokéWiki](https://www.pokewiki.de/) (`CC BY-NC-SA 3.0`): German fallback data for ribbon locations, in-game trades, gender differences, and shiny-lock references.
+* [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate) (`CC BY-NC-SA 2.5`): Capture rate, breeding mechanic formulas, gifts, trades, and gender difference references.
+* [Bisafans](https://www.bisafans.de/): Guides and factual reference verification.
+* [Glitch City Wiki](https://glitchcity.wiki/wiki/Guides:Mail_Writer_Codes): Gen 2 Mail Writer codes & glitch mechanics reference.
+* [Blue Moon Falls](https://bluemoonfalls.com/pages/shinies/gen-1-shiny-hunting): Gen 1 DV Shiny Hunting guide.
+* [Living Dex Community Resources](https://drive.google.com/drive/folders/1jgopfeGuNA8oJX6mnYearpnNti4a8W-v): Regional Living Dex order references.
+* [Matching Balls Guide](https://docs.google.com/spreadsheets/d/1bvIx7Q2Lxp7efHRrUh48WkuwirNlKardwSHVz_R8kA0/edit?gid=877479959#gid=877479959): Curated Matching Ball recommendations.
 
-## 📄 License
- [GNU General Public License v3.0 (GPL-3.0)](../LICENSE) に基づいてライセンスされています。
+完全なサードパーティの帰属およびライセンスの範囲については、[`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md) を参照してください。
+
+## 📄 ライセンス
+* **ソースコード** (`lib/`, `packages/`, `tool/`): [GNU General Public License v3.0 (GPL-3.0)](../LICENSE) の下でライセンスされています。
+* **データベース (`assets/db/pokedex.sqlite`)、サブモジュール & 外部データ参照**: 分割ライセンスされています — `GPL-3.0` コードとサードパーティ提供コンテンツ (`BSD-3-Clause`, `CC BY-NC-SA 3.0`, `CC BY-NC-SA 2.5`) の正確な分離については [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md) を参照してください。
 
 **免責事項:** ポケモンおよび関連するすべての名前は、任天堂、Creatures Inc.、および GAME FREAK inc.の商標です。 PKScope は独立した非営利のファン プロジェクトであり、任天堂と提携または承認されていません。

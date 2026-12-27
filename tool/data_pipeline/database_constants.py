@@ -32,6 +32,7 @@ def resolve_cached_web_file(filename: str) -> Path:
 EXCEL_PATH = str(resolve_cached_web_file('Legal_Matching_Pokeballs.xlsx'))
 CUSTOM_JSON_PATH = str(BASE_DIR / 'custom_matching_balls.json')
 CUSTOM_ENCOUNTERS_PATH = str(BASE_DIR / 'custom_encounters.json')
+CUSTOM_GIFTS_FALLBACK_PATH = str(BASE_DIR / 'custom_gifts_fallback.json')
 LOCAL_POKEWIKI_PATH = str(resolve_cached_web_file('Liste aller Bänder – PokéWiki.html'))
 LOCAL_MARKS_PATH = str(resolve_cached_web_file('Zeichen – PokéWiki.html'))
 

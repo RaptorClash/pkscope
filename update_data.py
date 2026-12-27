@@ -7,6 +7,7 @@ prior to executing database compilation (`tool/data_pipeline/build_database.py`)
 """
 
 import argparse
+import json
 import os
 from pathlib import Path
 import ssl
@@ -40,11 +41,15 @@ DOWNLOADS = [
     },
     {
         "url": "https://bulbapedia.bulbagarden.net/wiki/In-game_trade",
+        "mediawiki_api_url": "https://bulbapedia.bulbagarden.net/w/api.php?action=parse&page=In-game_trade&prop=text&format=json&formatversion=2",
         "filename": "In-game trade - Bulbapedia.html",
+        "optional": True,
     },
     {
         "url": "https://bulbapedia.bulbagarden.net/wiki/Gift_Pok%C3%A9mon",
+        "mediawiki_api_url": "https://bulbapedia.bulbagarden.net/w/api.php?action=parse&page=Gift_Pok%C3%A9mon&prop=text&format=json&formatversion=2",
         "filename": "Gift Pokémon - Bulbapedia.html",
+        "optional": True,
     },
     {
         "url": "https://www.pokewiki.de/Tausch",
@@ -60,13 +65,75 @@ DOWNLOADS = [
     },
     {
         "url": "https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_with_gender_differences",
+        "mediawiki_api_url": "https://bulbapedia.bulbagarden.net/w/api.php?action=parse&page=List_of_Pok%C3%A9mon_with_gender_differences&prop=text&format=json&formatversion=2",
         "filename": "List of Pokémon with gender differences - Bulbapedia, the community-driven Pokémon encyclopedia.html",
+        "optional": True,
     },
     {
         "url": "https://www.pokewiki.de/Schillernde_Pok%C3%A9mon",
         "filename": "Schillernde Pokémon – PokéWiki.html",
     },
 ]
+
+
+def download_mediawiki_html(api_url, filepath, retries=2, timeout=30):
+    """Fetches rendered page HTML via a MediaWiki action=parse JSON API endpoint."""
+    print(f"Lade über MediaWiki-API: {filepath}...")
+    req = urllib.request.Request(
+        api_url,
+        headers={
+            "User-Agent": PIPELINE_USER_AGENT,
+            "Accept": "application/json",
+        },
+    )
+
+    ctx = ssl.create_default_context()
+    tmp_path = f"{filepath}.tmp"
+
+    for attempt in range(1, retries + 2):
+        try:
+            with urllib.request.urlopen(req, context=ctx, timeout=timeout) as response:
+                status = getattr(response, "status", 200)
+                if status != 200:
+                    raise RuntimeError(f"Unexpected HTTP status {status}")
+                raw = response.read()
+
+            parsed = json.loads(raw.decode("utf-8"))
+            parse_obj = parsed.get("parse") if isinstance(parsed, dict) else None
+            text_val = parse_obj.get("text") if isinstance(parse_obj, dict) else None
+            if isinstance(text_val, dict):
+                text_val = text_val.get("*", "")
+            if not isinstance(text_val, str):
+                raise RuntimeError("MediaWiki API JSON missing parse.text HTML string")
+
+            html_bytes = text_val.encode("utf-8")
+            if len(html_bytes) < MIN_DOWNLOAD_BYTES:
+                raise RuntimeError(
+                    f"API HTML too small ({len(html_bytes)} bytes < {MIN_DOWNLOAD_BYTES})"
+                )
+
+            sample = html_bytes[:8192]
+            for marker in BLOCK_MARKERS:
+                if marker in sample:
+                    raise RuntimeError(f"Blocked/anti-bot page detected ({marker!r})")
+
+            with open(tmp_path, "wb") as f:
+                f.write(html_bytes)
+            os.replace(tmp_path, filepath)
+            print(" -> Erfolgreich (MediaWiki-API)!")
+            return True
+        except Exception as e:
+            if os.path.exists(tmp_path):
+                try:
+                    os.remove(tmp_path)
+                except OSError:
+                    pass
+            if attempt <= retries:
+                print(f" -> API-Versuch {attempt} fehlgeschlagen ({e}), wiederhole...")
+                time.sleep(2)
+            else:
+                print(f" -> Fehler beim MediaWiki-API-Abruf: {e}")
+    return False
 
 
 def download_file(url, filepath, retries=2, timeout=30):
@@ -143,12 +210,22 @@ def main():
     print("=== DATEIEN WERDEN HERUNTERGELADEN ===")
     failures = 0
     missing_failures = 0
+    optional_missing_failures = 0
     for idx, item in enumerate(DOWNLOADS):
         filepath = WEB_CACHE_DIR / item["filename"]
-        if not download_file(item["url"], str(filepath)):
+        api_url = item.get("mediawiki_api_url")
+        ok = False
+        if api_url:
+            ok = download_mediawiki_html(api_url, str(filepath))
+        if not ok:
+            ok = download_file(item["url"], str(filepath))
+        if not ok:
             failures += 1
             if not filepath.exists():
-                missing_failures += 1
+                if item.get("optional", False):
+                    optional_missing_failures += 1
+                else:
+                    missing_failures += 1
         if idx < len(DOWNLOADS) - 1:
             time.sleep(REQUEST_DELAY_SECONDS)
 
@@ -176,6 +253,15 @@ def main():
             file=sys.stderr,
         )
         raise SystemExit(1)
+
+    if optional_missing_failures > 0:
+        print(
+            f"\n[!] Hinweis: {optional_missing_failures} optionale Download(s) nicht verfügbar (kein Cache); Pipeline nutzt PokéWiki-/Fakten-Fallbacks."
+        )
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            print(
+                f"::warning::{optional_missing_failures} optional external download(s) unavailable with no cache; continuing with PokéWiki/factual fallbacks."
+            )
 
     if failures > 0:
         print(f"\n[!] Hinweis: {failures} Download(s) fehlgeschlagen; bestehende Cache-Dateien wurden beibehalten.")

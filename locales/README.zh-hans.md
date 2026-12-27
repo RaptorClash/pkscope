@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="../assets/app_icon.png" width="96" alt="PKScope 标志" />
+<img src="assets/app_icon.png" width="96" alt="PKScope 标志" />
 
 # PKScope
 
@@ -23,11 +23,11 @@
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20Linux%20%7C%20Web-lightgrey)
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart&logoColor=white)
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](../LICENSE)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
 <br />
 
-<img src="../docs/demo_showcase.gif" width="800" alt="PKScope 功能展示" />
+<img src="docs/demo_showcase.gif" width="800" alt="PKScope 功能展示" />
 
 </div>
 
@@ -72,38 +72,38 @@
 
 <!-- PKSCOPE:SCREENSHOTS:START -->
 
-| 主页与文件夹 | PC 盒视图 (30 格) |
+| 主页和嵌套文件夹 | 电脑箱视图（30 个槽位） |
 | :---: | :---: |
-| ![主页与文件夹](../docs/screenshots/zh-hans/home.webp) | ![PC 盒视图 (30 格)](../docs/screenshots/zh-hans/dex_box.webp) |
+| ![Home & Nested Folders](../docs/screenshots/en/home.webp) | ![PC Box View (30 Slots)](../docs/screenshots/en/dex_box.webp) |
 
-| 宝可梦详情与匹配球 | 闪光狩猎追踪器 |
+| 宝可梦详情与匹配球 | 闪光捕猎追踪器 |
 | :---: | :---: |
-| ![宝可梦详情与匹配球](../docs/screenshots/zh-hans/pokemon_detail.webp) | ![闪光狩猎追踪器](../docs/screenshots/zh-hans/shiny_hunts_overview.webp) |
+| ![Pokémon Details & Matching Balls](../docs/screenshots/en/pokemon_detail.webp) | ![Shiny Hunt Tracker](../docs/screenshots/en/shiny_hunts_overview.webp) |
 
-| 桌面端 OCR 追踪器 (Windows / Linux) | 移动端相机 OCR 扫描器 (Android) |
+| 桌面 OCR 跟踪器（Windows / Linux） | 移动相机 OCR 扫描器（Android） |
 | :---: | :---: |
-| ![桌面端 OCR 追踪器 (Windows / Linux)](../docs/screenshots/zh-hans/ocr_desktop.webp) | ![移动端相机 OCR 扫描器 (Android)](../docs/screenshots/zh-hans/ocr_scanner.webp) |
+| ![Desktop OCR Tracker (Windows / Linux)](../docs/screenshots/en/ocr_desktop.webp) | ![Mobile Camera OCR Scanner (Android)](../docs/screenshots/en/ocr_scanner.webp) |
 
 <details>
-<summary>更多视图（箱子编辑、箱子管理、列表视图、图鉴创建、新建狩猎、多开面板、终端 UI、设置）</summary>
+<summary>更多视图（框编辑、框管理、列表视图、Dex 创建、新闪亮狩猎、多重狩猎、终端 UI、设置）</summary>
 
-| 箱子编辑与批量选择 | 箱子管理与网格大小 |
+| 盒子编辑与批量选择 | 盒子管理与网格大小 |
 | :---: | :---: |
-| ![箱子编辑与批量选择](../docs/screenshots/zh-hans/dex_edit.webp) | ![箱子管理与网格大小](../docs/screenshots/zh-hans/box_manage.webp) |
+| ![Box Edit & Batch Selection](../docs/screenshots/en/dex_edit.webp) | ![Box Management & Grid Size](../docs/screenshots/en/box_manage.webp) |
 
-| 列表视图 | 图鉴创建与筛选 |
+| 列表视图 | 德克斯创建与筛选 |
 | :---: | :---: |
-| ![列表视图](../docs/screenshots/zh-hans/dex_list.webp) | ![图鉴创建与筛选](../docs/screenshots/zh-hans/dex_creation.webp) |
+| ![List View](../docs/screenshots/en/dex_list.webp) | ![Dex Creation & Filters](../docs/screenshots/en/dex_creation.webp) |
 
-| 新建闪光狩猎 | 多开闪光狩猎面板 |
+| 开始新的闪光猎捕 | 多猎捕仪表板 |
 | :---: | :---: |
-| ![新建闪光狩猎](../docs/screenshots/zh-hans/shiny_hunt_create.webp) | ![多开闪光狩猎面板](../docs/screenshots/zh-hans/shiny_hunts_active.webp) |
+| ![Start New Shiny Hunt](../docs/screenshots/en/shiny_hunt_create.webp) | ![Multi-Hunt Dashboard](../docs/screenshots/en/shiny_hunts_active.webp) |
 
-| 终端界面 (pkscope-tui) | 设置与云同步 |
+| 终端界面 (pkscope-tui) | 设置与同步 |
 | :---: | :---: |
-| ![终端界面 (pkscope-tui)](../docs/screenshots/zh-hans/tui.webp) | ![设置与云同步](../docs/screenshots/zh-hans/settings.webp) |
+| ![Terminal UI (pkscope-tui)](../docs/screenshots/en/tui.webp) | ![Settings & Sync](../docs/screenshots/en/settings.webp) |
 
-</details>
+</详情>
 
 <!-- PKSCOPE:SCREENSHOTS:END -->
 
@@ -178,13 +178,22 @@ dart build cli -t packages/pkscope_tui/bin/pkscope_tui.dart -o build/tui_out
 * 社区参与遵循我们的 [行为准则 (`CODE_OF_CONDUCT.md`)](../CODE_OF_CONDUCT.md)。
 * 请按照 [`SECURITY.md`](../SECURITY.md) 所述私下报告安全问题。
 
-## 🙏 积分和数据源
-* [PokéAPI](https://pokeapi.co/)：基本神奇宝贝数据、物种名称、形态和艺术品资产。
-* [Living Dex 社区资源](https://drive.google.com/drive/folders/1jgopfeGuNA8oJX6mnYearpnNti4a8W-v)：区域 Living Dex 订单 参考文献.
-* [匹配球指南](https://docs.google.com/spreadsheets/d/1bvIx7Q2Lxp7efHRrUh48WkuwirNlKardwSHVz_R8kA0/edit?gid=877479959#gid=877479959)：精选匹配球建议.
-* [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate)：捕获率和繁殖机制公式。
+## 🙏 Credits & Data Sources
+* [PokéAPI](https://pokeapi.co/) (`BSD-3-Clause`): Base Pokémon data, species names, forms, and artwork assets.
+* [Ribbons.Guide](https://github.com/SlyAceZeta/Ribbons.Guide) (`GPL-3.0`): Primary multi-language database for Ribbons & Marks.
+* [PKHeX.Core](https://github.com/kwsch/PKHeX) (`GPL-3.0`): Event distribution database exporter (`mgdb_exporter`).
+* [PokéWiki](https://www.pokewiki.de/) (`CC BY-NC-SA 3.0`): German fallback data for ribbon locations, in-game trades, gender differences, and shiny-lock references.
+* [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Catch_rate) (`CC BY-NC-SA 2.5`): Capture rate, breeding mechanic formulas, gifts, trades, and gender difference references.
+* [Bisafans](https://www.bisafans.de/): Guides and factual reference verification.
+* [Glitch City Wiki](https://glitchcity.wiki/wiki/Guides:Mail_Writer_Codes): Gen 2 Mail Writer codes & glitch mechanics reference.
+* [Blue Moon Falls](https://bluemoonfalls.com/pages/shinies/gen-1-shiny-hunting): Gen 1 DV Shiny Hunting guide.
+* [Living Dex Community Resources](https://drive.google.com/drive/folders/1jgopfeGuNA8oJX6mnYearpnNti4a8W-v): Regional Living Dex order references.
+* [Matching Balls Guide](https://docs.google.com/spreadsheets/d/1bvIx7Q2Lxp7efHRrUh48WkuwirNlKardwSHVz_R8kA0/edit?gid=877479959#gid=877479959): Curated Matching Ball recommendations.
+
+有关完整的第三方归属和许可范围，请参见 [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md)。
 
 ## 📄 许可证
-根据 [GNU 通用公共许可证 v3.0 (GPL-3.0)]（许可证）获得许可。
+* **源代码** (`lib/`, `packages/`, `tool/`): 根据 [GNU 通用公共许可证 v3.0 (GPL-3.0)](../LICENSE) 许可。
+* **数据库 (`assets/db/pokedex.sqlite`)、子模块及外部数据引用**：分许可——有关 `GPL-3.0` 代码和第三方归属内容 (`BSD-3-Clause`, `CC BY-NC-SA 3.0`, `CC BY-NC-SA 2.5`) 之间的具体划分，请参见 [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md)。
 
 **免责声明：** Pokémon 和所有相关名称是 Nintendo、Creatures Inc. 和 GAME FREAK inc. 的商标。 PKScope 是一个独立的非商业粉丝项目，不隶属于任天堂，也不受任天堂认可。
