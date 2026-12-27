@@ -245,5 +245,54 @@ void main() {
 
       reopened.dispose();
     });
+
+    test('recordPhaseShiny uses nowProvider and refreshes lastInteractionAt to prevent premature AFK pause', () async {
+      var now = DateTime.utc(2026, 12, 27, 14, 0, 0);
+      final provider = ShinyHuntProvider(
+        databaseService: DatabaseService.instance,
+        enableTimer: false,
+        nowProvider: () => now,
+      );
+      await provider.initialized;
+
+      await provider.createHunt(ShinyHunt(
+        id: 'hunt-phase-afk',
+        title: 'Phase AFK Test',
+        pokemonId: 25,
+        pokemonName: 'Pikachu',
+        game: 'Scarlet',
+        generation: 9.0,
+        method: 'Wild',
+        baseOdds: 4096.0,
+        currentEncounters: 42,
+        createdAt: now,
+        updatedAt: now,
+      ));
+      await provider.setAfkAutoPause(enabled: true, minutes: 10);
+
+      // Simulate 9 minutes elapsed before recording a phase shiny
+      now = now.add(const Duration(minutes: 9));
+      await provider.recordPhaseShiny(
+        'hunt-phase-afk',
+        caughtPokemonId: 19,
+        caughtPokemonName: 'Rattata',
+      );
+
+      final hunt = provider.getHuntById('hunt-phase-afk')!;
+      expect(hunt.updatedAt, now);
+      expect(hunt.lastInteractionAt, now);
+      expect(hunt.timerStartedAt, isNotNull);
+      expect(hunt.phaseHistory.last.completedAt, now);
+
+      // 2 minutes later (11m since start, only 2m since phase) -> must NOT auto-pause
+      now = now.add(const Duration(minutes: 2));
+      expect(
+        hunt.applyAfkAutoPauseIfExceeded(timeout: const Duration(minutes: 10), now: now),
+        isFalse,
+      );
+      expect(hunt.isActive, isTrue);
+
+      provider.dispose();
+    });
   });
 }

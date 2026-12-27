@@ -493,6 +493,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     registerInteraction();
     notifyListeners();
     await db.saveShinyHunt(hunt);
+    _triggerCloudSyncLater(immediate: true);
   }
 
   /// Records an unintended shiny encounter (phase), archiving encounters and incrementing phase count.
@@ -514,19 +515,24 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
       0,
       9999999,
     );
+    final now = _now();
     final entry = ShinyPhaseEntry(
       phaseNumber: hunt.phase,
       encounters: phaseEncounters,
       caughtPokemonId: caughtPokemonId,
       caughtPokemonName: caughtPokemonName,
-      completedAt: DateTime.now(),
+      completedAt: now,
     );
 
     hunt.phaseHistory.add(entry);
     hunt.priorPhaseEncounters += phaseEncounters;
     hunt.currentEncounters = 0;
     hunt.phase += 1;
-    hunt.updatedAt = DateTime.now();
+    if (hunt.isActive) {
+      hunt.startTimer(now: now);
+      hunt.lastInteractionAt = now;
+    }
+    hunt.updatedAt = now;
 
     if (syncToDex && targetDexId != null && dexProvider != null && caughtPokemonId != null) {
       final poke = dexProvider.allPokemon.where((p) => p.id == caughtPokemonId).firstOrNull;

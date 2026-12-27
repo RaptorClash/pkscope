@@ -82,4 +82,43 @@ void main() {
     expect(done['timer_started_at'], isNull);
     expect(done['completed_at'], isNotNull);
   });
+
+  test('DataGateway.addShinyPhase updates lastInteractionAt and timerStartedAt on active hunt', () async {
+    final oldTime = DateTime.now().toUtc().subtract(const Duration(minutes: 15));
+    final coreDb = CoreDatabaseService(databaseDirectory: tempDir.path);
+    await coreDb.userDatabase;
+    await coreDb.shinyHuntDao.saveShinyHunt(ShinyHunt(
+      id: 'cli-timer-phase',
+      title: 'CLI Phase Hunt',
+      pokemonId: 25,
+      pokemonName: 'Pikachu',
+      game: 'Scarlet',
+      generation: 9.0,
+      method: 'Wild',
+      baseOdds: 4096.0,
+      currentEncounters: 12,
+      status: 'active',
+      createdAt: oldTime,
+      updatedAt: oldTime,
+      timerStartedAt: null,
+      lastInteractionAt: oldTime,
+    ));
+    await coreDb.close();
+
+    final beforeMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final (code, out, err) = await runCli([
+      'shiny',
+      'phase',
+      '--id',
+      'cli-timer-phase',
+      '--pokemon',
+      '19',
+      '--json',
+    ]);
+    expect(code, 0, reason: err);
+    final updated = jsonDecode(out) as Map<String, dynamic>;
+    expect(updated['phase'], 2);
+    expect(updated['timer_started_at'], isNotNull);
+    expect((updated['last_interaction_at'] as num).toInt(), greaterThanOrEqualTo(beforeMs));
+  });
 }

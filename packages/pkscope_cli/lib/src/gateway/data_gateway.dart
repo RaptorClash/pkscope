@@ -695,6 +695,7 @@ class DataGateway {
       emptyActiveMessage: 'Shiny Hunt "$huntId" not found.',
     );
 
+    final now = DateTime.now().toUtc();
     final phaseEnc = (encounters ?? hunt.currentEncounters).clamp(0, 9999999);
     hunt.phaseHistory.add(
       ShinyPhaseEntry(
@@ -702,13 +703,17 @@ class DataGateway {
         encounters: phaseEnc,
         caughtPokemonId: pokeId,
         caughtPokemonName: pokeName,
-        completedAt: DateTime.now().toUtc(),
+        completedAt: now,
       ),
     );
     hunt.priorPhaseEncounters += phaseEnc;
     hunt.currentEncounters = 0;
     hunt.phase += 1;
-    hunt.updatedAt = DateTime.now().toUtc();
+    if (hunt.isActive) {
+      hunt.startTimer(now: now);
+      hunt.lastInteractionAt = now;
+    }
+    hunt.updatedAt = now;
     await _db.shinyHuntDao.saveShinyHunt(hunt);
     final targetDexId = hunt.targetDexId?.trim();
     if (caught && pokeId != null && targetDexId != null && targetDexId.isNotEmpty) {

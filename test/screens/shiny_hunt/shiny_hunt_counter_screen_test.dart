@@ -834,4 +834,29 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Closing settings sheet with AFK auto-pause enabled does not dispose controller while animating out', (tester) async {
+    await huntProvider.setAfkAutoPause(enabled: false);
+    final hunt = await createTestHunt();
+    await tester.pumpWidget(buildTestWidget(hunt.id));
+    await pumpView(tester);
+
+    // Open settings sheet
+    await tester.tap(find.byIcon(Icons.settings));
+    await pumpView(tester);
+
+    // Enable AFK auto-pause so the custom minutes TextField/controller is mounted
+    await tester.tap(find.byKey(const Key('shiny_afk_pause_switch')));
+    await pumpView(tester);
+    expect(huntProvider.afkAutoPauseEnabled, isTrue);
+
+    // Dismiss the bottom sheet and rebuild mid-exit-animation via provider notify
+    Navigator.of(tester.element(find.byKey(const Key('shiny_afk_pause_switch')))).pop();
+    await tester.pump(const Duration(milliseconds: 50));
+    huntProvider.increment(hunt.id);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
 }

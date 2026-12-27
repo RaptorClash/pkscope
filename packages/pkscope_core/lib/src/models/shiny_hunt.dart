@@ -123,7 +123,7 @@ class ShinyHunt {
   String? ballUsed;
   String? notes;
   String? huntingType;
-  DateTime createdAt;
+  final DateTime createdAt;
   DateTime updatedAt;
   DateTime? completedAt;
   DateTime? timerStartedAt;
