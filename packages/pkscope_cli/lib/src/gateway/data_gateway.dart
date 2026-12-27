@@ -12,6 +12,7 @@ class DataGateway {
   final String databaseDirectory;
   final PKScopeApiClient? apiClient;
   final CoreDatabaseService? dbService;
+  CoreDatabaseService? _catalogDbService;
 
   DataGateway._({
     required this.databaseDirectory,
@@ -298,6 +299,11 @@ class DataGateway {
             'names': p.names,
             'captureRate': p.captureRate,
             'eggGroups': p.eggGroups,
+            'weight': p.weight,
+            'speed': p.speed,
+            'genderRate': p.genderRate,
+            'hasGenderDifferences': p.hasGenderDifferences,
+            'evolutionChainId': p.evolutionChainId,
           },
         )
         .toList();
@@ -461,7 +467,12 @@ class DataGateway {
   }
 
   Future<List<Pokemon>> loadCatalogForCalc() async {
-    return _db.pokemonDao.getAllPokemon();
+    final db =
+        dbService ??
+        (_catalogDbService ??= CoreDatabaseService(
+          databaseDirectory: databaseDirectory,
+        ));
+    return db.pokemonDao.getAllPokemon();
   }
 
   Future<Map<String, dynamic>> markPokemon({
@@ -582,6 +593,7 @@ class DataGateway {
 
   Future<ShinyHunt> _resolveHunt(
     String? huntId, {
+    String? instanceId,
     String emptyActiveMessage = 'No active Shiny Hunt found.',
   }) async {
     final trimmed = huntId?.trim() ?? '';
@@ -595,6 +607,14 @@ class DataGateway {
     final allHunts = await _db.shinyHuntDao.getAllShinyHunts();
     final active = allHunts.where((h) => h.isActive).toList();
     if (active.length > 1) {
+      final trimmedInstance = instanceId?.trim() ?? '';
+      if (trimmedInstance.isNotEmpty) {
+        return resolveShinyHuntByInstanceId(
+          active,
+          trimmedInstance,
+          idHint: '--id',
+        );
+      }
       throw StateError(
         'Multiple active shiny hunts found. Specify --id: ${active.map((h) => '${h.id} (${h.title})').join(', ')}',
       );
@@ -618,7 +638,9 @@ class DataGateway {
         step: step,
       );
     }
-    final target = await _resolveHunt(huntId);
+    final trimmedInstance = instanceId?.trim();
+    final hasInstance = trimmedInstance != null && trimmedInstance.isNotEmpty;
+    final target = await _resolveHunt(huntId, instanceId: trimmedInstance);
 
     target.currentEncounters = (target.currentEncounters + step).clamp(
       0,
@@ -626,7 +648,11 @@ class DataGateway {
     );
     target.updatedAt = DateTime.now().toUtc();
     await _db.shinyHuntDao.saveShinyHunt(target);
-    return target.toJson();
+    final json = target.toJson();
+    if (hasInstance) {
+      return {...json, 'instanceId': trimmedInstance};
+    }
+    return json;
   }
 
   Future<Map<String, dynamic>> addShinyPhase({
@@ -658,7 +684,7 @@ class DataGateway {
       emptyActiveMessage: 'Shiny Hunt "$huntId" not found.',
     );
 
-    final phaseEnc = encounters ?? hunt.currentEncounters;
+    final phaseEnc = (encounters ?? hunt.currentEncounters).clamp(0, 9999999);
     hunt.phaseHistory.add(
       ShinyPhaseEntry(
         phaseNumber: hunt.phase,
@@ -673,6 +699,15 @@ class DataGateway {
     hunt.phase += 1;
     hunt.updatedAt = DateTime.now().toUtc();
     await _db.shinyHuntDao.saveShinyHunt(hunt);
+    final targetDexId = hunt.targetDexId?.trim();
+    if (caught && pokeId != null && targetDexId != null && targetDexId.isNotEmpty) {
+      await _db.userDexDao.savePokemonStatus(
+        targetDexId,
+        '$pokeId',
+        isCaught: true,
+        isShiny: true,
+      );
+    }
     return hunt.toJson();
   }
 
@@ -891,5 +926,7 @@ class DataGateway {
   Future<void> close() async {
     apiClient?.close();
     await dbService?.close();
+    await _catalogDbService?.close();
+    _catalogDbService = null;
   }
 }

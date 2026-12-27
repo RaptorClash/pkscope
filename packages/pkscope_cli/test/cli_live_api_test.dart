@@ -67,6 +67,26 @@ Future<void> _seedMinimalPokedex(String dbDir) async {
           'speed': 90,
           'catch_rate_tags': '',
         });
+        await db.insert('pokemon', {
+          'id': 133,
+          'name_de': 'Evoli',
+          'name_en': 'Eevee',
+          'name_fr': 'Évoli',
+          'name_es': 'Eevee',
+          'name_it': 'Eevee',
+          'name_ja': 'イーブイ',
+          'name_ko': '이브이',
+          'name_zh_hans': '伊布',
+          'name_zh_hant': '伊布',
+          'has_gender_differences': 1,
+          'gender_rate': 1,
+          'capture_rate': 45,
+          'evolution_chain_id': 67,
+          'egg_groups': 'field',
+          'weight': 6.5,
+          'speed': 55,
+          'catch_rate_tags': '',
+        });
       },
     ),
   );
@@ -148,11 +168,36 @@ void main() {
         case 'DELETE /api/folders/f_live_1':
           req.response.write('{}');
         case 'GET /api/pokemon/search':
-          req.response.write(jsonEncode({
-            'results': [
-              {'id': 25, 'name': 'Pikachu', 'nameDe': 'Pikachu', 'nameEn': 'Pikachu', 'captureRate': 190}
-            ]
-          }));
+          final q = (req.uri.queryParameters['q'] ?? '').toLowerCase();
+          final results = [
+            {
+              'id': 25,
+              'name': 'Pikachu',
+              'nameDe': 'Pikachu',
+              'nameEn': 'Pikachu',
+              'captureRate': 190,
+              'eggGroups': ['field', 'fairy'],
+              'weight': 6.0,
+              'speed': 90,
+              'genderRate': 4,
+              'hasGenderDifferences': true,
+              'evolutionChainId': 10,
+            },
+            {
+              'id': 133,
+              'name': 'Eevee',
+              'nameDe': 'Evoli',
+              'nameEn': 'Eevee',
+              'captureRate': 45,
+              'eggGroups': ['field'],
+              'weight': 6.5,
+              'speed': 55,
+              'genderRate': 1,
+              'hasGenderDifferences': true,
+              'evolutionChainId': 67,
+            },
+          ].where((m) => '${m['id']}' == q || m['nameEn'].toString().toLowerCase().contains(q) || m['nameDe'].toString().toLowerCase().contains(q)).toList();
+          req.response.write(jsonEncode({'results': results}));
         case 'POST /api/dex/mark':
           req.response.write(jsonEncode({
             'dexId': body['dexId'],
@@ -264,6 +309,19 @@ void main() {
     expect((await runLive(['folder', 'delete', 'f_live_1', '--recursive'])).$1, 0);
 
     expect((await runLive(['search', 'Pikachu', '--json'])).$1, 0);
+    final infoRes = await runLive(['info', '25', '--json']);
+    expect(infoRes.$1, 0);
+    final infoJson = jsonDecode(infoRes.$2) as Map<String, dynamic>;
+    expect(infoJson['weight'], 6.0);
+    expect(infoJson['speed'], 90);
+    expect(infoJson['genderRate'], 4);
+    expect(infoJson['hasGenderDifferences'], isTrue);
+
+    final breedRes = await runLive(['calc', 'breed', '--start', '25', '--target', '133', '--json']);
+    expect(breedRes.$1, 0, reason: 'stderr: ${breedRes.$3}');
+    final breedJson = jsonDecode(breedRes.$2) as Map<String, dynamic>;
+    expect(breedJson['paths'], isNotEmpty);
+
     expect((await runLive(['mark', '--dex', 'dex_live_1', '--pokemon', '25', '--shiny', '--json'])).$1, 0);
 
     expect((await runLive(['shiny', 'list', '--json'])).$1, 0);

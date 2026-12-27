@@ -7,6 +7,24 @@ import 'package:universal_io/io.dart';
 
 class _PayloadTooLargeException implements Exception {}
 
+/// Typed HTTP error that [LocalApiBackend] implementations can throw to return
+/// a specific status code (e.g. `409 Conflict`, `501 Not Implemented`) without
+/// triggering post-action WebSocket event broadcasts.
+class ApiHttpException implements Exception {
+  final int statusCode;
+  final String message;
+  final Map<String, dynamic>? extra;
+
+  const ApiHttpException(
+    this.statusCode,
+    this.message, {
+    this.extra,
+  });
+
+  @override
+  String toString() => 'ApiHttpException($statusCode): $message';
+}
+
 class _RateWindow {
   int windowStartMs;
   int count;
@@ -273,49 +291,51 @@ class LocalApiServer {
   }
 
   Future<void> _handleRequest(HttpRequest request) async {
-    final res = request.response;
-    res.headers.set('X-Content-Type-Options', 'nosniff');
-    res.headers.set('Cache-Control', 'no-store');
+    try {
+      final res = request.response;
+      res.headers.set('X-Content-Type-Options', 'nosniff');
+      res.headers.set('Cache-Control', 'no-store');
+    } on SocketException {
+      return;
+    } on HttpException {
+      return;
+    } on StateError {
+      return;
+    }
 
     if (!_isAllowedHost(request)) {
-      res.statusCode = HttpStatus.forbidden;
-      res.headers.contentType = ContentType.json;
-      res.write(jsonEncode({'error': 'Forbidden host'}));
-      await res.close();
+      await _sendJson(request, HttpStatus.forbidden, {'error': 'Forbidden host'});
       return;
     }
 
     if (!_checkRateLimit(request)) {
-      res.statusCode = HttpStatus.tooManyRequests;
-      res.headers.set('Retry-After', '1');
-      res.headers.contentType = ContentType.json;
-      res.write(jsonEncode({'error': 'Too many requests'}));
-      await res.close();
+      await _sendJson(
+        request,
+        HttpStatus.tooManyRequests,
+        {'error': 'Too many requests'},
+        headers: const {'Retry-After': '1'},
+      );
       return;
     }
 
     final lockoutRemainingSeconds = _getAuthLockoutRemainingSeconds(request);
     if (lockoutRemainingSeconds > 0) {
-      res.statusCode = HttpStatus.tooManyRequests;
-      res.headers.set('Retry-After', '$lockoutRemainingSeconds');
-      res.headers.contentType = ContentType.json;
-      res.write(
-        jsonEncode({
+      await _sendJson(
+        request,
+        HttpStatus.tooManyRequests,
+        {
           'error': 'Too many authentication failures. Try again later.',
           'retryAfterSeconds': lockoutRemainingSeconds,
-        }),
+        },
+        headers: {'Retry-After': '$lockoutRemainingSeconds'},
       );
-      await res.close();
       return;
     }
 
     // Enforce Bearer token authentication on every route (including /ws)
     if (!_isAuthorized(request)) {
       _recordAuthFailure(request);
-      res.statusCode = HttpStatus.unauthorized;
-      res.headers.contentType = ContentType.json;
-      res.write(jsonEncode({'error': 'Unauthorized'}));
-      await res.close();
+      await _sendJson(request, HttpStatus.unauthorized, {'error': 'Unauthorized'});
       return;
     }
     _clearAuthFailures(request);
@@ -331,6 +351,11 @@ class LocalApiServer {
     } on _PayloadTooLargeException {
       await _sendJson(request, HttpStatus.requestEntityTooLarge, {
         'error': 'Payload too large (max $maxJsonBodyBytes bytes)',
+      });
+    } on ApiHttpException catch (e) {
+      await _sendJson(request, e.statusCode, {
+        'error': e.message,
+        ...?e.extra,
       });
     } on FormatException {
       await _sendJson(request, HttpStatus.badRequest, {
@@ -355,15 +380,16 @@ class LocalApiServer {
   Future<void> _handleWebSocketUpgrade(HttpRequest request) async {
     final origin = request.headers.value('origin');
     if (origin != null && origin.trim().isNotEmpty && !_isAllowedOrigin(origin)) {
-      request.response.statusCode = HttpStatus.forbidden;
-      request.response.write('Forbidden WebSocket origin');
-      await request.response.close();
+      await _sendResponseSafe(
+        request,
+        HttpStatus.forbidden,
+        body: 'Forbidden WebSocket origin',
+      );
       return;
     }
 
     if (!WebSocketTransformer.isUpgradeRequest(request)) {
-      request.response.statusCode = HttpStatus.badRequest;
-      await request.response.close();
+      await _sendResponseSafe(request, HttpStatus.badRequest);
       return;
     }
 
@@ -984,15 +1010,45 @@ class LocalApiServer {
     return win.count <= maxRequestsPerSecond;
   }
 
+  Future<void> _sendResponseSafe(
+    HttpRequest request,
+    int statusCode, {
+    String? body,
+    ContentType? contentType,
+    Map<String, String>? headers,
+  }) async {
+    try {
+      final res = request.response;
+      res.statusCode = statusCode;
+      if (contentType != null) {
+        res.headers.contentType = contentType;
+      }
+      if (headers != null) {
+        headers.forEach(res.headers.set);
+      }
+      if (body != null) {
+        res.write(body);
+      }
+      await res.close();
+    } on SocketException {
+      // Client disconnected before response finished writing.
+    } on HttpException {
+      // Client aborted connection mid-response.
+    } on StateError {
+      // Response headers/stream already closed.
+    }
+  }
+
   Future<void> _sendJson(
     HttpRequest request,
     int statusCode,
-    Map<String, dynamic> body,
-  ) async {
-    final res = request.response;
-    res.statusCode = statusCode;
-    res.headers.contentType = ContentType.json;
-    res.write(jsonEncode(body));
-    await res.close();
-  }
+    Map<String, dynamic> body, {
+    Map<String, String>? headers,
+  }) => _sendResponseSafe(
+    request,
+    statusCode,
+    body: jsonEncode(body),
+    contentType: ContentType.json,
+    headers: headers,
+  );
 }
