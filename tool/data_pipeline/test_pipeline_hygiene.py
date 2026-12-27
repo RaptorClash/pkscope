@@ -285,6 +285,20 @@ class TestPipelineHygiene(unittest.TestCase):
                 "Fallback gift JSON must contain pure facts with empty notes (no wiki prose)",
             )
 
+    def test_load_trades_fallback_returns_factual_entries_without_wiki_prose(
+        self,
+    ) -> None:
+        entries = build_database.load_trades_fallback()
+        self.assertGreaterEqual(len(entries), 200)
+        for entry in entries:
+            self.assertEqual(entry.get("obtain_type"), "trade")
+            self.assertGreater(int(entry.get("pokemon_id", 0)), 0)
+            self.assertEqual(
+                entry.get("notes"),
+                "",
+                "Fallback trade JSON must contain pure facts with empty notes (no wiki prose)",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

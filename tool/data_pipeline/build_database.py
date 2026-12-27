@@ -721,6 +721,20 @@ def load_gifts_fallback(path=None):
         return []
 
 
+def load_trades_fallback(path=None):
+    """Loads factual in-game trade fallback entries (no third-party wiki prose)."""
+    target = Path(path) if path else Path(CUSTOM_TRADES_FALLBACK_PATH)
+    if not target.exists():
+        return []
+    try:
+        with open(target, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        return data if isinstance(data, list) else []
+    except Exception as e:
+        print(f"Warnung: Fallback-Tausche konnten nicht geladen werden ({target}): {e}")
+        return []
+
+
 def scrape_bulbapedia_gifts(html_path):
     print(f"-> Scrape Bulbapedia Geschenke aus: {html_path}")
     if not os.path.exists(html_path): return []
@@ -1740,6 +1754,10 @@ def main():
         special_data.extend(bulba_gifts)
 
         bulba_trades = scrape_wikis_trades_and_gifts(str(resolve_cached_web_file('In-game trade - Bulbapedia.html')), obtain_type='trade')
+        if not bulba_trades:
+            bulba_trades = load_trades_fallback()
+            if bulba_trades:
+                print(f"-> Hinweis: Nutze {len(bulba_trades)} Fakten-Fallbacks aus custom_trades_fallback.json.")
         special_data.extend(bulba_trades)
         pw_trades = scrape_wikis_trades_and_gifts(str(resolve_cached_web_file('Tausch – PokéWiki.html')), obtain_type='trade')
         special_data.extend(pw_trades)
