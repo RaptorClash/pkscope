@@ -41,7 +41,10 @@ import '../../utils/dex_logic_helper.dart';
 import '../../utils/tracker_platform_helper.dart';
 import '../../widgets/tutorial/tutorial_overlay.dart';
 import '../scanner_templates/scanner_template_dialogs.dart';
+import 'controllers/desktop_tracker_background_handoff.dart';
 import 'controllers/desktop_tracker_dex_controller.dart';
+import 'controllers/desktop_tracker_snipping_coordinator.dart';
+import 'controllers/desktop_tracker_template_controller.dart';
 import 'controllers/desktop_tracker_tutorial_controller.dart';
 import 'controllers/desktop_tracker_webcam_controller.dart';
 import 'controllers/desktop_tracker_zones_controller.dart';
@@ -51,6 +54,7 @@ import 'widgets/desktop_live_focus_bar.dart';
 import 'widgets/desktop_multi_instance_card.dart';
 import 'widgets/desktop_scan_region_section.dart';
 import 'widgets/desktop_target_focus_card.dart';
+import 'widgets/desktop_tracker_columns.dart';
 import 'widgets/desktop_tracker_dialogs.dart';
 import 'widgets/desktop_webcam_stage.dart';
 import 'widgets/desktop_window_control_card.dart';
@@ -59,6 +63,10 @@ import 'widgets/floating_overlay_hud.dart';
 import 'widgets/live_route_tracker_card.dart';
 import 'widgets/screen_snipping_overlay.dart';
 import 'widgets/tracker_settings_dialog.dart';
+
+export 'controllers/desktop_tracker_background_handoff.dart';
+export 'controllers/desktop_tracker_snipping_coordinator.dart';
+export 'controllers/desktop_tracker_template_controller.dart';
 
 /// Full Desktop Tracker Dashboard supporting Full Screen, Always-on-Top Mini-HUD, and Silent tracking.
 class DesktopTrackerScreen extends StatefulWidget {
@@ -107,12 +115,8 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   List<ScannerEvent> _activeFocusEvents = const [];
   bool _focusCleared = false;
   bool _showFloatingHud = false;
-  bool _isSnippingMode = false;
-  bool _isSnippingForFocusZone = false;
-  bool _isSnippingForExtraFocusBox = false;
-  bool _isSnippingForSpriteZone = false;
-  bool _isSnippingForRouteZone = false;
-  bool _isLaunchingSnipping = false;
+  late final DesktopTrackerSnippingCoordinator _snippingCoordinator;
+  late final DesktopTrackerTemplateController _templateController;
   ScreenRegion? _customScreenRegion;
   Uint8List? _snippetPreviewBytes;
   Uint8List? _focusSnippetPreviewBytes;
@@ -130,24 +134,14 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   bool _isRefreshingWindows = false;
   ScanRegionPreset _scanRegion = ScanRegionPreset.fullWindow;
   late final DesktopWindowSource _activeWindowSource;
-  late final DesktopSystemSnippingService _snippingService;
   final ScannerPersistenceService _persistenceService =
       ScannerPersistenceService();
-  late final ScannerTemplateService _templateService;
-  List<ScannerTemplate> _desktopTemplates = const [];
-  List<ScannerTemplate> _cameraTemplates = const [];
-  String? _activeDesktopTemplateId;
-  String? _activeCameraTemplateId;
-  bool _isDesktopTemplateDirty = false;
-  bool _isApplyingTemplate = false;
   final DesktopTrackerDexController _dexController =
       DesktopTrackerDexController();
   final DesktopTrackerTutorialController _tutorialController =
       DesktopTrackerTutorialController();
   late final DesktopTrackerWebcamController _webcamController;
   late final RouteTrackerSessionController _routeController;
-  int? _snippingMultiSlotId;
-  bool _snippingMultiIsFocus = false;
   bool _showZoneAInfo = false;
   bool _showZoneBInfo = false;
   bool _showScanProfileInfo = false;
@@ -189,12 +183,16 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   void initState() {
     super.initState();
     _alertService = TrackerAlertService();
-    _templateService = widget.templateService ??
-        ScannerTemplateService(
-          onMutated: () => _dexProvider?.triggerAutoUpload(),
-        );
-    _snippingService =
-        widget.snippingService ?? DesktopSystemSnippingService.instance;
+    _templateController = DesktopTrackerTemplateController(
+      service: widget.templateService ??
+          ScannerTemplateService(
+            onMutated: () => _dexProvider?.triggerAutoUpload(),
+          ),
+    );
+    _snippingCoordinator = DesktopTrackerSnippingCoordinator(
+      snippingService:
+          widget.snippingService ?? DesktopSystemSnippingService.instance,
+    );
     _selectedDexId = widget.initialDexId;
     _webcamController = DesktopTrackerWebcamController(
       bridgeResolver: () => _effectiveNativeBridge,
@@ -553,92 +551,18 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   }
 
   Widget _buildRouteZoneBar(bool isDark) {
-    Translations i18n;
-    try {
-      i18n = Translations.of(context);
-    } catch (_) {
-      i18n = t;
-    }
-    final currentPreset = widget.coordinator.settings.routeZonePreset;
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF222230) : Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: currentPreset != RouteZonePreset.disabled
-              ? Colors.amber.withValues(alpha: 0.45)
-              : (isDark ? const Color(0xFF2F2F42) : Colors.grey.shade300),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.place_outlined, size: 15, color: Colors.amber),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  i18n.scanner_route_zone_c_label,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 4,
-            children: [
-              for (final preset in const [
-                RouteZonePreset.disabled,
-                RouteZonePreset.topLeft,
-                RouteZonePreset.topCenter,
-                RouteZonePreset.topBanner,
-                RouteZonePreset.customRegion,
-              ])
-                ChoiceChip(
-                  key: Key('chip_route_zone_${preset.name}'),
-                  label: Text(
-                    switch (preset) {
-                      RouteZonePreset.disabled =>
-                        i18n.scanner_route_zone_c_preset_disabled,
-                      RouteZonePreset.topLeft =>
-                        i18n.scanner_route_zone_c_preset_top_left,
-                      RouteZonePreset.topCenter =>
-                        i18n.scanner_route_zone_c_preset_top_center,
-                      RouteZonePreset.topBanner =>
-                        i18n.scanner_route_zone_c_preset_top_banner,
-                      RouteZonePreset.customRegion =>
-                        i18n.scanner_route_zone_c_preset_custom,
-                    },
-                    style: const TextStyle(fontSize: 10),
-                  ),
-                  selected: currentPreset == preset,
-                  visualDensity: VisualDensity.compact,
-                  onSelected: (_) {
-                    if (preset == RouteZonePreset.customRegion) {
-                      unawaited(_handleStartRouteZoneSnipping());
-                      return;
-                    }
-                    final nextSettings = widget.coordinator.settings.copyWith(
-                      routeZonePreset: preset,
-                      clearRouteCustomRegion: true,
-                    );
-                    _updateSettingsAndPersist(nextSettings);
-                    setState(() {});
-                  },
-                ),
-            ],
-          ),
-        ],
-      ),
+    return DesktopRouteZoneBar(
+      currentPreset: widget.coordinator.settings.routeZonePreset,
+      isDark: isDark,
+      onStartCustomSnipping: () => unawaited(_handleStartRouteZoneSnipping()),
+      onSelectPreset: (preset) {
+        final nextSettings = widget.coordinator.settings.copyWith(
+          routeZonePreset: preset,
+          clearRouteCustomRegion: true,
+        );
+        _updateSettingsAndPersist(nextSettings);
+        setState(() {});
+      },
     );
   }
 
@@ -693,8 +617,6 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   }
 
   Future<void> _handleStartRouteZoneSnipping() async {
-    if (_isLaunchingSnipping) return;
-
     final bridge = _effectiveNativeBridge;
     final launcher = widget.desktopSnippingLauncher ??
         (bridge != null
@@ -702,38 +624,28 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
             : null);
 
     if (launcher == null) {
+      if (_snippingCoordinator.isLaunching) return;
       setState(() {
-        _isSnippingForFocusZone = false;
-        _isSnippingForExtraFocusBox = false;
-        _isSnippingForSpriteZone = false;
-        _isSnippingForRouteZone = true;
-        _isSnippingMode = true;
+        _snippingCoordinator.startOverlay(DesktopSnippingTarget.routeZone);
       });
       return;
     }
 
-    _isLaunchingSnipping = true;
-    try {
-      final result = await launcher();
-      if (!mounted) return;
-      if (result != null) {
-        _updateSettingsAndPersist(
-          widget.coordinator.settings.copyWith(
-            routeZonePreset: RouteZonePreset.customRegion,
-            routeCustomRegion: result.region,
-          ),
-        );
-        setState(() {
-          _isScanningActive = true;
-          _hasUserToggledScan = false;
-        });
-        DesktopTrackerService.instance.isPaused = false;
-        widget.coordinator.start();
-        unawaited(_activeWindowSource.triggerSingleScan(forceOcr: true));
-      }
-    } finally {
-      _isLaunchingSnipping = false;
-    }
+    final result = await _snippingCoordinator.launchNative(launcher: launcher);
+    if (!mounted || result == null) return;
+    _updateSettingsAndPersist(
+      widget.coordinator.settings.copyWith(
+        routeZonePreset: RouteZonePreset.customRegion,
+        routeCustomRegion: result.region,
+      ),
+    );
+    setState(() {
+      _isScanningActive = true;
+      _hasUserToggledScan = false;
+    });
+    DesktopTrackerService.instance.isPaused = false;
+    widget.coordinator.start();
+    unawaited(_activeWindowSource.triggerSingleScan(forceOcr: true));
   }
 
   void _syncAutoCounterSlots(List<MultiInstanceSlot> slots) {
@@ -940,9 +852,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   }
 
   void _updateSettingsAndPersist(ScannerSettings next) {
-    if (!_isApplyingTemplate && _activeDesktopTemplateId != null) {
-      _isDesktopTemplateDirty = true;
-    }
+    _templateController.markDesktopDirty();
     widget.coordinator.updateSettings(next);
     _activeWindowSource.setPollInterval(
       Duration(milliseconds: next.scanIntervalMs),
@@ -1314,29 +1224,24 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     final keepCameraAliveForAutoCounter =
         _isCameraSourceSelected && autoCounterUsingThisCoordinator;
 
-    final keepAlive = widget.keepTrackingInBackground &&
-        (!_isCameraSourceSelected || autoCounterUsingThisCoordinator) &&
-        (service.isTrackingActive ||
-            _isScanningActive ||
-            _hasUserToggledScan ||
-            _customScreenRegion != null ||
-            _showFloatingHud ||
-            autoCounterUsingThisCoordinator);
+    final keepAlive = DesktopTrackerBackgroundHandoff.shouldKeepAlive(
+      keepTrackingInBackground: widget.keepTrackingInBackground,
+      isCameraSourceSelected: _isCameraSourceSelected,
+      autoCounterUsingThisCoordinator: autoCounterUsingThisCoordinator,
+      isServiceTrackingActive: service.isTrackingActive,
+      isScanningActive: _isScanningActive,
+      hasUserToggledScan: _hasUserToggledScan,
+      hasCustomScreenRegion: _customScreenRegion != null,
+      showFloatingHud: _showFloatingHud,
+    );
 
     if (keepCameraAliveForAutoCounter && keepAlive) {
-      service.setBackgroundPauseHandler((paused) async {
-        final pump = _webcamController.cameraFramePump;
-        if (pump == null) return;
-        if (paused) {
-          await pump.pause();
-        } else {
-          await pump.resume();
-        }
-      });
-      service.setBackgroundCleanup(() async {
-        await _webcamController.stopAndDisposeSource();
-        _webcamController.dispose();
-      });
+      DesktopTrackerBackgroundHandoff.configureCameraAutoCounterHandoff(
+        service: service,
+        getCameraFramePump: () => _webcamController.cameraFramePump,
+        stopAndDisposeSource: _webcamController.stopAndDisposeSource,
+        disposeWebcamController: _webcamController.dispose,
+      );
     } else {
       unawaited(_webcamController.stopAndDisposeSource());
       _webcamController.dispose();
@@ -1345,124 +1250,12 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     if (keepAlive) {
       _activeWindowSource.setPreviewPolicy(enabled: false);
       service.isPaused = !_isScanningActive;
-      final dexProv = _dexProvider;
-      final fallbackDexId = _selectedDexId;
-      final autoMark = widget.coordinator.settings.autoMarkCaught;
-      service.configureBackgroundHandlers(
-        isCaughtChecker: (pid) {
-          if (dexProv == null) return false;
-          final targetDex = DesktopTrackerDexController.resolveTargetDex(
-            dexProv,
-            service.activeDexId ?? fallbackDexId,
-          );
-          return targetDex != null &&
-              DexLogicHelper.isPokemonCaught(targetDex, pid.toString());
-        },
-        isEventCaughtChecker: (ev) {
-          if (dexProv == null || ev.pokemonId == null) return false;
-          final targetDex = DesktopTrackerDexController.resolveTargetDex(
-            dexProv,
-            service.activeDexId ?? fallbackDexId,
-          );
-          if (targetDex == null) return false;
-          final poke = dexProv.allPokemon
-              .where((p) => p.id == ev.pokemonId)
-              .firstOrNull;
-          return DesktopTrackerDexController.isEventCaughtInDex(
-            targetDex,
-            poke,
-            ev,
-          );
-        },
-        onMarkCaught: (ev) async {
-          if (dexProv == null || ev.pokemonId == null) return;
-          final targetDex = DesktopTrackerDexController.resolveTargetDex(
-            dexProv,
-            service.activeDexId ?? fallbackDexId,
-          );
-          if (targetDex == null) return;
-          final poke = dexProv.allPokemon
-              .where((p) => p.id == ev.pokemonId)
-              .firstOrNull;
-          final targetId =
-              DesktopTrackerDexController.resolveNextCatchTargetUniqueId(
-            targetDex: targetDex,
-            pokemon: poke,
-            pokemonId: ev.pokemonId!,
-            formName: ev.formName,
-            isShiny: ev.isShiny,
-            isAlpha: ev.isAlpha,
-          );
-          await DesktopTrackerDexController.persistCaughtStatus(
-            dexProv,
-            targetDex,
-            ev.pokemonId!,
-            targetUniqueId: targetId,
-            isShiny: ev.isShiny,
-            isAlpha: ev.isAlpha,
-          );
-        },
-        onUnmarkCaught: (ev) async {
-          if (dexProv == null || ev.pokemonId == null) return;
-          final targetDex = DesktopTrackerDexController.resolveTargetDex(
-            dexProv,
-            service.activeDexId ?? fallbackDexId,
-          );
-          if (targetDex == null) return;
-          final poke = dexProv.allPokemon
-              .where((p) => p.id == ev.pokemonId)
-              .firstOrNull;
-          final targets = DesktopTrackerDexController.resolveUncaughtTargets(
-            targetDex: targetDex,
-            pokemon: poke,
-            pokemonId: ev.pokemonId!,
-            formName: ev.formName,
-          );
-          await DesktopTrackerDexController.persistUncaughtStatus(
-            dexProv,
-            targetDex,
-            ev.pokemonId!,
-            targetUniqueId: targets.targetUniqueId,
-            targetUniqueIds: targets.targetUniqueIds,
-            skipSaveIfUnchanged: true,
-          );
-        },
-        onBackgroundAutoCatch: autoMark
-            ? (ev) async {
-                if (dexProv == null ||
-                    !ev.type.isAcquisitionEvent ||
-                    ev.pokemonId == null) {
-                  return;
-                }
-                final targetDex = DesktopTrackerDexController.resolveTargetDex(
-                  dexProv,
-                  service.activeDexId ?? fallbackDexId,
-                );
-                if (targetDex == null) return;
-                final poke = dexProv.allPokemon
-                    .where((p) => p.id == ev.pokemonId)
-                    .firstOrNull;
-                final targetId =
-                    DesktopTrackerDexController.resolveNextCatchTargetUniqueId(
-                  targetDex: targetDex,
-                  pokemon: poke,
-                  pokemonId: ev.pokemonId!,
-                  formName: ev.formName,
-                  isShiny: ev.isShiny,
-                  isAlpha: ev.isAlpha,
-                );
-                await DesktopTrackerDexController.persistCaughtStatus(
-                  dexProv,
-                  targetDex,
-                  ev.pokemonId!,
-                  targetUniqueId: targetId,
-                  isShiny: ev.isShiny,
-                  isAlpha: ev.isAlpha,
-                );
-              }
-            : null,
+      DesktopTrackerBackgroundHandoff.configureServiceHandlers(
+        service: service,
+        dexProvider: _dexProvider,
+        fallbackDexId: _selectedDexId,
+        autoMarkCaught: widget.coordinator.settings.autoMarkCaught,
       );
-      service.attachBackgroundDexListener(dexProv);
     } else {
       unawaited(_effectiveNativeBridge?.setScanRegionBorder(null));
       unawaited(_effectiveNativeBridge?.setOverlayBorders(const []));
@@ -1521,8 +1314,6 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     int slotId, {
     required bool isFocus,
   }) async {
-    if (_isLaunchingSnipping) return;
-
     final bridge = _effectiveNativeBridge;
     final launcher = widget.desktopSnippingLauncher ??
         (bridge != null
@@ -1530,23 +1321,21 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
             : null);
 
     if (launcher == null) {
+      if (_snippingCoordinator.isLaunching) return;
       setState(() {
-        _isSnippingForFocusZone = false;
-        _snippingMultiSlotId = slotId;
-        _snippingMultiIsFocus = isFocus;
-        _isSnippingMode = true;
+        _snippingCoordinator.startOverlay(
+          isFocus
+              ? DesktopSnippingTarget.multiSlotFocus
+              : DesktopSnippingTarget.multiSlotScan,
+          multiSlotId: slotId,
+        );
       });
       return;
     }
 
-    _isLaunchingSnipping = true;
-    try {
-      final result = await launcher();
-      if (!mounted || result == null) return;
-      _applyMultiSlotRegion(slotId, result.region, isFocus: isFocus);
-    } finally {
-      _isLaunchingSnipping = false;
-    }
+    final result = await _snippingCoordinator.launchNative(launcher: launcher);
+    if (!mounted || result == null) return;
+    _applyMultiSlotRegion(slotId, result.region, isFocus: isFocus);
   }
 
   void _applyMultiSlotRegion(
@@ -1562,9 +1351,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     );
 
     setState(() {
-      _snippingMultiSlotId = null;
-      _snippingMultiIsFocus = false;
-      _isSnippingMode = false;
+      _snippingCoordinator.cancel();
       _isScanningActive = true;
       _hasUserToggledScan = false;
     });
@@ -1624,8 +1411,6 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   }
 
   Future<void> _handleStartExtraFocusBoxSnipping() async {
-    if (_isLaunchingSnipping) return;
-
     final bridge = _effectiveNativeBridge;
     final launcher = widget.desktopSnippingLauncher ??
         (bridge != null
@@ -1633,22 +1418,16 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
             : null);
 
     if (launcher == null) {
+      if (_snippingCoordinator.isLaunching) return;
       setState(() {
-        _isSnippingForFocusZone = false;
-        _isSnippingForExtraFocusBox = true;
-        _isSnippingMode = true;
+        _snippingCoordinator.startOverlay(DesktopSnippingTarget.extraFocusBox);
       });
       return;
     }
 
-    _isLaunchingSnipping = true;
-    try {
-      final result = await launcher();
-      if (!mounted || result == null) return;
-      _appendExtraFocusRegion(result.region);
-    } finally {
-      _isLaunchingSnipping = false;
-    }
+    final result = await _snippingCoordinator.launchNative(launcher: launcher);
+    if (!mounted || result == null) return;
+    _appendExtraFocusRegion(result.region);
   }
 
   void _appendExtraFocusRegion(ScreenRegion region) {
@@ -1665,8 +1444,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       ),
     ];
     setState(() {
-      _isSnippingForExtraFocusBox = false;
-      _isSnippingMode = false;
+      _snippingCoordinator.cancel();
       _isScanningActive = true;
       _hasUserToggledScan = false;
     });
@@ -1692,8 +1470,6 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   }
 
   Future<void> _handleStartLiveFocusSnipping() async {
-    if (_isLaunchingSnipping) return;
-
     final bridge = _effectiveNativeBridge;
     final launcher = widget.desktopSnippingLauncher ??
         (bridge != null
@@ -1701,39 +1477,30 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
             : null);
 
     if (launcher == null) {
+      if (_snippingCoordinator.isLaunching) return;
       setState(() {
-        _isSnippingForFocusZone = true;
-        _isSnippingMode = true;
+        _snippingCoordinator.startOverlay(DesktopSnippingTarget.zoneB);
       });
       return;
     }
 
-    _isLaunchingSnipping = true;
-    try {
-      final result = await launcher();
-      if (!mounted) return;
-      if (result != null) {
-        setState(() {
-          if (!_isApplyingTemplate && _activeDesktopTemplateId != null) {
-            _isDesktopTemplateDirty = true;
-          }
-          _focusSnippetPreviewBytes = result.previewBytes;
-          _activeWindowSource.setLiveFocusScreenRegion(result.region);
-          _isScanningActive = true;
-          _hasUserToggledScan = false;
-        });
-        _updateSettingsAndPersist(
-          widget.coordinator.settings.copyWith(
-            liveFocusPreset: LiveFocusPreset.customRegion,
-          ),
-        );
-        DesktopTrackerService.instance.isPaused = false;
-        widget.coordinator.start();
-        unawaited(_activeWindowSource.triggerSingleScan());
-      }
-    } finally {
-      _isLaunchingSnipping = false;
-    }
+    final result = await _snippingCoordinator.launchNative(launcher: launcher);
+    if (!mounted || result == null) return;
+    setState(() {
+      _templateController.markDesktopDirty();
+      _focusSnippetPreviewBytes = result.previewBytes;
+      _activeWindowSource.setLiveFocusScreenRegion(result.region);
+      _isScanningActive = true;
+      _hasUserToggledScan = false;
+    });
+    _updateSettingsAndPersist(
+      widget.coordinator.settings.copyWith(
+        liveFocusPreset: LiveFocusPreset.customRegion,
+      ),
+    );
+    DesktopTrackerService.instance.isPaused = false;
+    widget.coordinator.start();
+    unawaited(_activeWindowSource.triggerSingleScan());
   }
 
   void _ignoreTeamPokemon(int pokemonId, {String? displayName}) {
@@ -1999,7 +1766,6 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       setState(() => _isEditingCameraRegions = !_isEditingCameraRegions);
       return;
     }
-    if (_isLaunchingSnipping) return;
 
     final bridge = _effectiveNativeBridge;
     final launcher = widget.desktopSnippingLauncher ??
@@ -2008,41 +1774,32 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
             : null);
 
     if (launcher == null) {
+      if (_snippingCoordinator.isLaunching) return;
       setState(() {
-        _isSnippingForFocusZone = false;
-        _isSnippingMode = true;
+        _snippingCoordinator.startOverlay(DesktopSnippingTarget.zoneA);
       });
       return;
     }
 
-    _isLaunchingSnipping = true;
-    try {
-      final result = await launcher();
-      if (!mounted) return;
-      if (result != null) {
-        setState(() {
-          if (!_isApplyingTemplate && _activeDesktopTemplateId != null) {
-            _isDesktopTemplateDirty = true;
-          }
-          _customScreenRegion = result.region;
-          _snippetPreviewBytes = result.previewBytes;
-          _activeWindowSource.setScreenRegion(result.region);
-          _isScanningActive = true;
-          _hasUserToggledScan = false;
-        });
-        widget.coordinator.start();
-        DesktopTrackerService.instance.isPaused = false;
-        DesktopTrackerService.instance.updateHudTarget(
-          window: _selectedWindow,
-          screenRegion: result.region,
-          snippetPreview: result.previewBytes,
-        );
-        _syncOverlayBorders();
-        unawaited(_activeWindowSource.triggerSingleScan());
-      }
-    } finally {
-      _isLaunchingSnipping = false;
-    }
+    final result = await _snippingCoordinator.launchNative(launcher: launcher);
+    if (!mounted || result == null) return;
+    setState(() {
+      _templateController.markDesktopDirty();
+      _customScreenRegion = result.region;
+      _snippetPreviewBytes = result.previewBytes;
+      _activeWindowSource.setScreenRegion(result.region);
+      _isScanningActive = true;
+      _hasUserToggledScan = false;
+    });
+    widget.coordinator.start();
+    DesktopTrackerService.instance.isPaused = false;
+    DesktopTrackerService.instance.updateHudTarget(
+      window: _selectedWindow,
+      screenRegion: result.region,
+      snippetPreview: result.previewBytes,
+    );
+    _syncOverlayBorders();
+    unawaited(_activeWindowSource.triggerSingleScan());
   }
 
   void _toggleScanning() {
@@ -2095,10 +1852,10 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   }
 
   Future<void> _handleSystemDesktopSnipping() async {
-    final success = await _snippingService.triggerWindowsScreenclip();
+    final snip = await _snippingCoordinator.captureSystemSnip();
     if (!mounted) return;
 
-    if (success) {
+    if (snip.launched) {
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -2111,9 +1868,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       );
     }
 
-    await Future.delayed(const Duration(milliseconds: 100));
-    final frame = await _snippingService.captureDesktopSnippet();
-    if (!mounted) return;
+    final frame = snip.frame;
     if (frame != null) {
       await _activeWindowSource.processSnippet(frame);
       if (mounted) {
@@ -2132,7 +1887,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   }
 
   Future<void> _handlePasteFromClipboard() async {
-    final frame = await _snippingService.captureDesktopSnippet();
+    final frame = await _snippingCoordinator.readClipboardImage();
     if (!mounted) return;
 
     if (frame != null) {
@@ -2316,39 +2071,16 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   }
 
   Future<void> _loadTemplates() async {
-    final desktop =
-        await _templateService.loadTemplates(kind: ScannerTemplateKind.desktop);
-    final camera =
-        await _templateService.loadTemplates(kind: ScannerTemplateKind.camera);
+    await _templateController.loadTemplates();
     if (!mounted) return;
-    setState(() {
-      _desktopTemplates = desktop;
-      _cameraTemplates = camera;
-      if (_activeDesktopTemplateId != null &&
-          !desktop.any((e) => e.id == _activeDesktopTemplateId)) {
-        _activeDesktopTemplateId = null;
-        _isDesktopTemplateDirty = false;
-      }
-      if (_activeCameraTemplateId != null &&
-          !camera.any((e) => e.id == _activeCameraTemplateId)) {
-        _activeCameraTemplateId = null;
-      }
-    });
-  }
-
-  ScannerTemplate? _findTemplateById(
-    List<ScannerTemplate> list,
-    String? id,
-  ) {
-    if (id == null) return null;
-    for (final tpl in list) {
-      if (tpl.id == id) return tpl;
-    }
-    return null;
+    setState(() {});
   }
 
   Future<void> _saveCurrentDesktopTemplate() async {
-    final active = _findTemplateById(_desktopTemplates, _activeDesktopTemplateId);
+    final active = _templateController.findTemplateById(
+      _templateController.desktopTemplates,
+      _templateController.activeDesktopTemplateId,
+    );
     final result = await showSaveScannerTemplateDialog(
       context,
       activeTemplate: active,
@@ -2358,75 +2090,20 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     );
     if (result == null || !mounted) return;
 
-    final bounds = _activeAnchorWindowBounds;
-    final zoneA = _customScreenRegion != null
-        ? AnchoredScreenRegion.capture(_customScreenRegion!, windowBounds: bounds)
-        : null;
-    final rawZoneB = _activeWindowSource.liveFocusScreenRegion;
-    final zoneB = rawZoneB != null
-        ? AnchoredScreenRegion.capture(rawZoneB, windowBounds: bounds)
-        : null;
-    final extraFocus = widget.coordinator.settings.extraFocusRegions
-        .map((r) => AnchoredScreenRegion.capture(r, windowBounds: bounds))
-        .toList(growable: false);
-    final rawSprite = widget.coordinator.settings.spriteZoneScreenRegion;
-    final spriteZone = rawSprite != null
-        ? AnchoredScreenRegion.capture(rawSprite, windowBounds: bounds)
-        : null;
-    final rawRoute = widget.coordinator.settings.routeCustomRegion;
-    final routeZone = rawRoute != null
-        ? AnchoredScreenRegion.capture(rawRoute, windowBounds: bounds)
-        : null;
-    final routeSelectedGames =
-        widget.coordinator.settings.routeSelectedGamesByDex[_selectedDexId ?? ''] ??
-            const <String>[];
-    final multiSlots = widget.coordinator.settings.multiInstanceSlots
-        .map((s) => AnchoredMultiInstanceSlot.capture(s, windowBounds: bounds))
-        .toList(growable: false);
-
     try {
-      ScannerTemplate saved;
-      if (result.updateExisting && active != null) {
-        saved = await _templateService.updateTemplate(
-          active.copyWith(
-            settings: widget.coordinator.settings,
-            scanRegionPreset: _scanRegion,
-            customZoneA: zoneA,
-            clearCustomZoneA: zoneA == null,
-            customZoneB: zoneB,
-            clearCustomZoneB: zoneB == null,
-            extraFocusRegions: extraFocus,
-            spriteZoneRegion: spriteZone,
-            clearSpriteZoneRegion: spriteZone == null,
-            routeZonePreset: widget.coordinator.settings.routeZonePreset,
-            routeZoneRegion: routeZone,
-            clearRouteZoneRegion: routeZone == null,
-            routeSelectedGames: routeSelectedGames,
-            multiInstanceSlots: multiSlots,
-          ),
-        );
-      } else {
-        saved = await _templateService.saveNewTemplate(
-          name: result.name,
-          kind: ScannerTemplateKind.desktop,
-          settings: widget.coordinator.settings,
-          scanRegionPreset: _scanRegion,
-          customZoneA: zoneA,
-          customZoneB: zoneB,
-          extraFocusRegions: extraFocus,
-          spriteZoneRegion: spriteZone,
-          routeZonePreset: widget.coordinator.settings.routeZonePreset,
-          routeZoneRegion: routeZone,
-          routeSelectedGames: routeSelectedGames,
-          multiInstanceSlots: multiSlots,
-        );
-      }
-      await _loadTemplates();
+      final saved = await _templateController.saveDesktopTemplate(
+        name: result.name,
+        updateExisting: result.updateExisting,
+        active: active,
+        settings: widget.coordinator.settings,
+        scanRegionPreset: _scanRegion,
+        windowBounds: _activeAnchorWindowBounds,
+        customZoneA: _customScreenRegion,
+        customZoneB: _activeWindowSource.liveFocusScreenRegion,
+        selectedDexId: _selectedDexId,
+      );
       if (!mounted) return;
-      setState(() {
-        _activeDesktopTemplateId = saved.id;
-        _isDesktopTemplateDirty = false;
-      });
+      setState(() {});
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -2442,59 +2119,34 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   }
 
   Future<void> _applyDesktopTemplate(ScannerTemplate tpl) async {
-    final bounds = _activeAnchorWindowBounds;
-    final resolvedZoneA = tpl.customZoneA?.resolve(windowBounds: bounds);
-    final resolvedZoneB = tpl.customZoneB?.resolve(windowBounds: bounds);
-    final resolvedExtraFocus = tpl.extraFocusRegions
-        .map((r) => r.resolve(windowBounds: bounds))
-        .toList(growable: false);
-    final resolvedSprite = tpl.spriteZoneRegion?.resolve(windowBounds: bounds);
-    final resolvedRoute = tpl.routeZoneRegion?.resolve(windowBounds: bounds);
-    final resolvedMulti = tpl.multiInstanceSlots
-        .map((s) => s.resolve(windowBounds: bounds))
-        .toList(growable: false);
-
-    final nextRouteGamesMap = Map<String, List<String>>.from(
-      tpl.settings.routeSelectedGamesByDex,
-    );
-    if (tpl.routeSelectedGames.isNotEmpty && _selectedDexId != null) {
-      nextRouteGamesMap[_selectedDexId!] =
-          List<String>.unmodifiable(tpl.routeSelectedGames);
-    }
-
-    final nextSettings = tpl.settings.copyWith(
-      extraFocusRegions: resolvedExtraFocus,
-      multiInstanceSlots: resolvedMulti,
-      spriteZoneScreenRegion: resolvedSprite,
-      clearSpriteZone: resolvedSprite == null,
-      routeZonePreset: tpl.routeZonePreset,
-      routeCustomRegion: resolvedRoute,
-      clearRouteCustomRegion: resolvedRoute == null,
-      routeSelectedGamesByDex: nextRouteGamesMap,
+    final payload = _templateController.buildDesktopApplyPayload(
+      tpl,
+      windowBounds: _activeAnchorWindowBounds,
+      selectedDexId: _selectedDexId,
     );
 
-    _isApplyingTemplate = true;
+    _templateController.isApplyingTemplate = true;
     try {
       setState(() {
-        _activeDesktopTemplateId = tpl.id;
-        _isDesktopTemplateDirty = false;
+        _templateController.activeDesktopTemplateId = tpl.id;
+        _templateController.isDesktopTemplateDirty = false;
         _scanRegion = tpl.scanRegionPreset;
-        _customScreenRegion = resolvedZoneA;
+        _customScreenRegion = payload.resolvedZoneA;
         _snippetPreviewBytes = null;
         _focusSnippetPreviewBytes = null;
       });
-      _activeWindowSource.setScreenRegion(resolvedZoneA);
-      _activeWindowSource.setLiveFocusScreenRegion(resolvedZoneB);
-      if (resolvedZoneA == null) {
+      _activeWindowSource.setScreenRegion(payload.resolvedZoneA);
+      _activeWindowSource.setLiveFocusScreenRegion(payload.resolvedZoneB);
+      if (payload.resolvedZoneA == null) {
         _applyScanRegion(_selectedWindow);
       }
-      _updateSettingsAndPersist(nextSettings);
+      _updateSettingsAndPersist(payload.nextSettings);
       DesktopTrackerService.instance.updateHudTarget(
         window: _selectedWindow,
-        screenRegion: resolvedZoneA,
+        screenRegion: payload.resolvedZoneA,
       );
     } finally {
-      _isApplyingTemplate = false;
+      _templateController.isApplyingTemplate = false;
     }
 
     if (mounted) {
@@ -2512,31 +2164,31 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     await showScannerTemplateManagerDialog(
       context,
       title: t.scanner_tpl_manager_title,
-      templates: _desktopTemplates,
-      activeTemplateId: _activeDesktopTemplateId,
+      templates: _templateController.desktopTemplates,
+      activeTemplateId: _templateController.activeDesktopTemplateId,
       onApply: _applyDesktopTemplate,
       onRename: (id, name) async {
-        await _templateService.renameTemplate(id, name);
-        await _loadTemplates();
+        await _templateController.renameTemplate(id, name);
+        if (mounted) setState(() {});
       },
       onDuplicate: (tpl) async {
-        await _templateService.duplicateTemplate(
+        await _templateController.duplicateTemplate(
           tpl,
           copySuffix: t.scanner_tpl_copy_suffix,
         );
-        await _loadTemplates();
+        if (mounted) setState(() {});
       },
       onDelete: (id) async {
-        await _templateService.deleteTemplate(id);
-        await _loadTemplates();
+        await _templateController.deleteTemplate(id);
         if (mounted) {
+          setState(() {});
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(t.scanner_tpl_deleted_toast)),
           );
         }
       },
       onExportSingle: (tpl) async {
-        final path = await _templateService.exportTemplatesToFile([tpl]);
+        final path = await _templateController.exportTemplates([tpl]);
         if (path != null && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(t.scanner_tpl_exported_toast)),
@@ -2544,8 +2196,8 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         }
       },
       onExportAll: () async {
-        final path =
-            await _templateService.exportTemplatesToFile(_desktopTemplates);
+        final path = await _templateController
+            .exportTemplates(_templateController.desktopTemplates);
         if (path != null && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(t.scanner_tpl_exported_toast)),
@@ -2555,13 +2207,16 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       onImport: _importTemplatesFromFile,
       onReload: () async {
         await _loadTemplates();
-        return _desktopTemplates;
+        return _templateController.desktopTemplates;
       },
     );
   }
 
   Future<void> _saveCurrentCameraTemplate() async {
-    final active = _findTemplateById(_cameraTemplates, _activeCameraTemplateId);
+    final active = _templateController.findTemplateById(
+      _templateController.cameraTemplates,
+      _templateController.activeCameraTemplateId,
+    );
     final result = await showSaveScannerTemplateDialog(
       context,
       activeTemplate: active,
@@ -2569,31 +2224,17 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     );
     if (result == null || !mounted) return;
     try {
-      ScannerTemplate saved;
-      if (result.updateExisting && active != null) {
-        saved = await _templateService.updateTemplate(
-          active.copyWith(
-            settings: widget.coordinator.settings,
-            cameraScanMode: _webcamController.cameraScanMode,
-            cameraAutoPreset: _scanRegion,
-            cameraRegions: _webcamController.cameraRegions,
-            cameraMultiSlotIds: _webcamController.cameraRegions.multiSlotIds,
-          ),
-        );
-      } else {
-        saved = await _templateService.saveNewTemplate(
-          name: result.name,
-          kind: ScannerTemplateKind.camera,
-          settings: widget.coordinator.settings,
-          cameraScanMode: _webcamController.cameraScanMode,
-          cameraAutoPreset: _scanRegion,
-          cameraRegions: _webcamController.cameraRegions,
-          cameraMultiSlotIds: _webcamController.cameraRegions.multiSlotIds,
-        );
-      }
-      await _loadTemplates();
+      final saved = await _templateController.saveCameraTemplate(
+        name: result.name,
+        updateExisting: result.updateExisting,
+        active: active,
+        settings: widget.coordinator.settings,
+        cameraScanMode: _webcamController.cameraScanMode,
+        cameraAutoPreset: _scanRegion,
+        cameraRegions: _webcamController.cameraRegions,
+      );
       if (!mounted) return;
-      setState(() => _activeCameraTemplateId = saved.id);
+      setState(() {});
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -2609,10 +2250,10 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
   }
 
   Future<void> _applyCameraTemplate(ScannerTemplate tpl) async {
-    _isApplyingTemplate = true;
+    _templateController.isApplyingTemplate = true;
     try {
       setState(() {
-        _activeCameraTemplateId = tpl.id;
+        _templateController.activeCameraTemplateId = tpl.id;
         _scanRegion = tpl.cameraAutoPreset;
         _webcamController.cameraScanMode = tpl.cameraScanMode;
         _webcamController.cameraRegions = List.unmodifiable(tpl.cameraRegions);
@@ -2623,7 +2264,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         ..setRegions(tpl.cameraRegions);
       _updateSettingsAndPersist(tpl.settings);
     } finally {
-      _isApplyingTemplate = false;
+      _templateController.isApplyingTemplate = false;
     }
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -2640,32 +2281,32 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
     await showScannerTemplateBottomSheet(
       context,
       title: t.scanner_tpl_camera_title,
-      templates: _cameraTemplates,
-      activeTemplateId: _activeCameraTemplateId,
+      templates: _templateController.cameraTemplates,
+      activeTemplateId: _templateController.activeCameraTemplateId,
       onSaveCurrent: _saveCurrentCameraTemplate,
       onApply: _applyCameraTemplate,
       onRename: (id, name) async {
-        await _templateService.renameTemplate(id, name);
-        await _loadTemplates();
+        await _templateController.renameTemplate(id, name);
+        if (mounted) setState(() {});
       },
       onDuplicate: (tpl) async {
-        await _templateService.duplicateTemplate(
+        await _templateController.duplicateTemplate(
           tpl,
           copySuffix: t.scanner_tpl_copy_suffix,
         );
-        await _loadTemplates();
+        if (mounted) setState(() {});
       },
       onDelete: (id) async {
-        await _templateService.deleteTemplate(id);
-        await _loadTemplates();
+        await _templateController.deleteTemplate(id);
         if (mounted) {
+          setState(() {});
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(t.scanner_tpl_deleted_toast)),
           );
         }
       },
       onExportSingle: (tpl) async {
-        final path = await _templateService.exportTemplatesToFile([tpl]);
+        final path = await _templateController.exportTemplates([tpl]);
         if (path != null && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(t.scanner_tpl_exported_toast)),
@@ -2673,8 +2314,8 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
         }
       },
       onExportAll: () async {
-        final path =
-            await _templateService.exportTemplatesToFile(_cameraTemplates);
+        final path = await _templateController
+            .exportTemplates(_templateController.cameraTemplates);
         if (path != null && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(t.scanner_tpl_exported_toast)),
@@ -2684,13 +2325,13 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       onImport: _importTemplatesFromFile,
       onReload: () async {
         await _loadTemplates();
-        return _cameraTemplates;
+        return _templateController.cameraTemplates;
       },
     );
   }
 
   Future<void> _importTemplatesFromFile() async {
-    final imported = await _templateService.importTemplatesFromFile();
+    final imported = await _templateController.importTemplatesFromFile();
     if (imported == null || !mounted) return;
     if (imported == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -2698,23 +2339,19 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       );
       return;
     }
-    await _loadTemplates();
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            t.scanner_tpl_imported_toast.replaceAll('{count}', '$imported'),
-          ),
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          t.scanner_tpl_imported_toast.replaceAll('{count}', '$imported'),
         ),
-      );
-    }
+      ),
+    );
   }
 
   void _selectPresetMode(ScanRegionPreset preset) {
     setState(() {
-      if (!_isApplyingTemplate && _activeDesktopTemplateId != null) {
-        _isDesktopTemplateDirty = true;
-      }
+      _templateController.markDesktopDirty();
       _customScreenRegion = null;
       _snippetPreviewBytes = null;
       _scanRegion = preset;
@@ -2868,19 +2505,21 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       windowSource: _activeWindowSource,
       routeZoneBar: _buildRouteZoneBar(isDark),
       templateBar: DesktopScannerTemplateBar(
-        templates: _desktopTemplates,
-        activeTemplateId: _activeDesktopTemplateId,
-        isDirty: _isDesktopTemplateDirty,
+        templates: _templateController.desktopTemplates,
+        activeTemplateId: _templateController.activeDesktopTemplateId,
+        isDirty: _templateController.isDesktopTemplateDirty,
         isDark: isDark,
         onSelectTemplate: (id) {
           if (id == null) {
             setState(() {
-              _activeDesktopTemplateId = null;
-              _isDesktopTemplateDirty = false;
+              _templateController.clearActiveDesktopTemplate();
             });
             return;
           }
-          final tpl = _findTemplateById(_desktopTemplates, id);
+          final tpl = _templateController.findTemplateById(
+            _templateController.desktopTemplates,
+            id,
+          );
           if (tpl != null) unawaited(_applyDesktopTemplate(tpl));
         },
         onSavePressed: () => unawaited(_saveCurrentDesktopTemplate()),
@@ -2945,10 +2584,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       },
       onStartSpriteZoneSnipping: () {
         setState(() {
-          _isSnippingForFocusZone = false;
-          _isSnippingForExtraFocusBox = false;
-          _isSnippingForSpriteZone = true;
-          _isSnippingMode = true;
+          _snippingCoordinator.startOverlay(DesktopSnippingTarget.spriteZone);
         });
       },
       onClearSpriteZone: () {
@@ -3013,7 +2649,11 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       ),
     );
     if (!_isCameraSourceSelected) {
-      return isWide ? feedCard : SizedBox(height: 360, child: feedCard);
+      return DesktopTrackerRightColumn(
+        feedCard: feedCard,
+        webcamStage: null,
+        isWide: isWide,
+      );
     }
 
     final selectedCamTitle = _selectedWindow?.title ?? '📷 Webcam / Foto-Scan';
@@ -3050,27 +2690,13 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       onRetryCamera: () =>
           unawaited(_syncCameraHardwareForSelection(_selectedWindow)),
       onOpenTemplates: () => unawaited(_openWebcamTemplateSheet()),
-      templateCount: _cameraTemplates.length,
+      templateCount: _templateController.cameraTemplates.length,
     );
 
-    if (isWide) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          webcamStage,
-          const SizedBox(height: 12),
-          Expanded(child: feedCard),
-        ],
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        webcamStage,
-        const SizedBox(height: 12),
-        SizedBox(height: 360, child: feedCard),
-      ],
+    return DesktopTrackerRightColumn(
+      feedCard: feedCard,
+      webcamStage: webcamStage,
+      isWide: isWide,
     );
   }
 
@@ -3310,68 +2936,15 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       ),
       body: Stack(
         children: [
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final isWide = constraints.maxWidth >= 820;
-
-              return Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: isWide
-                    ? Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                            width: 380,
-                            child: RepaintBoundary(
-                              child: SingleChildScrollView(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    windowControlCard,
-                                    const SizedBox(height: 14),
-                                    targetFocusCard,
-                                    if (routeTrackerCard != null) ...[
-                                      const SizedBox(height: 14),
-                                      routeTrackerCard,
-                                    ],
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: _buildRightColumn(
-                              activeDex,
-                              isDark,
-                              isWide: true,
-                            ),
-                          ),
-                        ],
-                      )
-                    : SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            windowControlCard,
-                            const SizedBox(height: 14),
-                            targetFocusCard,
-                            if (routeTrackerCard != null) ...[
-                              const SizedBox(height: 14),
-                              routeTrackerCard,
-                            ],
-                            const SizedBox(height: 14),
-                            _buildRightColumn(
-                              activeDex,
-                              isDark,
-                              isWide: false,
-                            ),
-                          ],
-                        ),
-                      ),
-              );
-            },
+          DesktopTrackerResponsiveLayout(
+            windowControlCard: windowControlCard,
+            targetFocusCard: targetFocusCard,
+            routeTrackerCard: routeTrackerCard,
+            rightColumnBuilder: (isWide) => _buildRightColumn(
+              activeDex,
+              isDark,
+              isWide: isWide,
+            ),
           ),
           if (_showFloatingHud && _effectiveNativeBridge == null)
             ValueListenableBuilder<Offset>(
@@ -3448,7 +3021,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                 ),
               ),
             ),
-          if (_isSnippingMode)
+          if (_snippingCoordinator.isSnipping)
             Positioned.fill(
               child: ScreenSnippingOverlay(
                 targetWindow: _selectedWindow,
@@ -3461,19 +3034,24 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                 onTriggerWindowsSnipping: _handleSystemDesktopSnipping,
                 onPasteFromClipboard: _handlePasteFromClipboard,
                 onRegionSelected: (region) {
-                  if (_snippingMultiSlotId != null) {
-                    _applyMultiSlotRegion(
-                      _snippingMultiSlotId!,
-                      region,
-                      isFocus: _snippingMultiIsFocus,
-                    );
-                    return;
+                  final target = _snippingCoordinator.activeTarget;
+                  if (target == DesktopSnippingTarget.multiSlotScan ||
+                      target == DesktopSnippingTarget.multiSlotFocus) {
+                    final slotId = _snippingCoordinator.activeMultiSlotId;
+                    if (slotId != null) {
+                      _applyMultiSlotRegion(
+                        slotId,
+                        region,
+                        isFocus: _snippingCoordinator.isMultiSlotFocus,
+                      );
+                      return;
+                    }
                   }
-                  if (_isSnippingForExtraFocusBox) {
+                  if (target == DesktopSnippingTarget.extraFocusBox) {
                     _appendExtraFocusRegion(region);
                     return;
                   }
-                  if (_isSnippingForSpriteZone) {
+                  if (target == DesktopSnippingTarget.spriteZone) {
                     final normalized =
                         DesktopTrackerZonesController.normalizeSpriteZoneForWindow(
                       ScreenRegion(
@@ -3487,8 +3065,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                       _selectedWindow?.bounds,
                     );
                     setState(() {
-                      _isSnippingForSpriteZone = false;
-                      _isSnippingMode = false;
+                      _snippingCoordinator.cancel();
                     });
                     _updateSettingsAndPersist(
                       widget.coordinator.settings.copyWith(
@@ -3498,10 +3075,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                     );
                     return;
                   }
-                  if (_isSnippingForRouteZone) {
+                  if (target == DesktopSnippingTarget.routeZone) {
                     setState(() {
-                      _isSnippingForRouteZone = false;
-                      _isSnippingMode = false;
+                      _snippingCoordinator.cancel();
                       _isScanningActive = true;
                       _hasUserToggledScan = false;
                     });
@@ -3516,14 +3092,10 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                     unawaited(_activeWindowSource.triggerSingleScan(forceOcr: true));
                     return;
                   }
-                  if (_isSnippingForFocusZone) {
+                  if (target == DesktopSnippingTarget.zoneB) {
                     setState(() {
-                      if (!_isApplyingTemplate &&
-                          _activeDesktopTemplateId != null) {
-                        _isDesktopTemplateDirty = true;
-                      }
-                      _isSnippingForFocusZone = false;
-                      _isSnippingMode = false;
+                      _templateController.markDesktopDirty();
+                      _snippingCoordinator.cancel();
                       _focusSnippetPreviewBytes = null;
                       _activeWindowSource.setLiveFocusScreenRegion(region);
                       _isScanningActive = true;
@@ -3540,11 +3112,9 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                     return;
                   }
                   setState(() {
-                    if (!_isApplyingTemplate && _activeDesktopTemplateId != null) {
-                      _isDesktopTemplateDirty = true;
-                    }
+                    _templateController.markDesktopDirty();
                     _customScreenRegion = region;
-                    _isSnippingMode = false;
+                    _snippingCoordinator.cancel();
                     _activeWindowSource.setScreenRegion(region);
                     _isScanningActive = true;
                     _hasUserToggledScan = false;
@@ -3560,13 +3130,7 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
                 },
                 onCancel: () {
                   setState(() {
-                    _snippingMultiSlotId = null;
-                    _snippingMultiIsFocus = false;
-                    _isSnippingForFocusZone = false;
-                    _isSnippingForExtraFocusBox = false;
-                    _isSnippingForSpriteZone = false;
-                    _isSnippingForRouteZone = false;
-                    _isSnippingMode = false;
+                    _snippingCoordinator.cancel();
                   });
                 },
               ),
