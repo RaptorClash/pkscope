@@ -907,15 +907,20 @@ void main() {
       await _captureBoundary(tester, boxKey, p.join(outDir, 'dex_box.png'));
 
       // 3. BOX EDIT MODE (4 selected slots + bottom action bar)
-      final editBtn = find.byIcon(Icons.checklist);
-      if (editBtn.evaluate().isNotEmpty) {
-        await tester.tap(editBtn.first);
-        await tester.pump(const Duration(milliseconds: 220));
-        final slotItems = find.byType(DexBoxSlotItem);
-        for (final idx in [3, 4, 5, 9]) {
-          if (slotItems.evaluate().length > idx) {
-            await tester.tap(slotItems.at(idx), warnIfMissed: false);
-            await tester.pump(const Duration(milliseconds: 80));
+      final toolsBtn = find.text(t.dex_tools_button);
+      if (toolsBtn.evaluate().isNotEmpty) {
+        await tester.tap(toolsBtn.first);
+        await tester.pump(const Duration(milliseconds: 250));
+        final editItem = find.text(t.box_edit_manage_content);
+        if (editItem.evaluate().isNotEmpty) {
+          await tester.tap(editItem.first);
+          await tester.pump(const Duration(milliseconds: 220));
+          final slotItems = find.byType(DexBoxSlotItem);
+          for (final idx in [3, 4, 5, 9]) {
+            if (slotItems.evaluate().length > idx) {
+              await tester.tap(slotItems.at(idx), warnIfMissed: false);
+              await tester.pump(const Duration(milliseconds: 80));
+            }
           }
         }
       }

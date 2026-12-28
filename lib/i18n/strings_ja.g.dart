@@ -3163,6 +3163,36 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get theme_studio_preview_hunt_phase => 'フェーズ 2';
 	@override String get theme_studio_preview_checkbox => '地域形態を含む';
 	@override String get theme_studio_preview_warning => 'プレビュー警告コンテナ';
+	@override String get dex_tools_button => 'ツール';
+	@override String get dex_tools_sheet_title => 'Dexツール';
+	@override String get dex_tools_group_view => '見解';
+	@override String get dex_tools_group_tools => '工具';
+	@override String get dex_tools_group_manage => '管理する';
+	@override String get dex_view_box_short => 'ボックス表示';
+	@override String get dex_view_list_short => 'リストビュー';
+	@override String get dex_stats_short => '統計';
+	@override String get dex_filter_button => 'フィルター';
+	@override String get dex_filter_shiny => '色違い';
+	@override String get dex_filter_type => '種類';
+	@override String get dex_filter_gen => '遺伝子';
+	@override String get dex_filter_forms => 'フォルム';
+	@override String get dex_filter_shiny_lock => '色違いロック';
+	@override String get dex_filter_shiny_lock_all => 'すべて';
+	@override String get dex_filter_shiny_lock_only => 'シャイニー・ロックのみ';
+	@override String get dex_filter_shiny_lock_unlocked => 'シャイニー・ロックなし';
+	@override String get dex_filter_reset => 'リセット';
+	@override String get dex_filter_done => '完了';
+	@override String dex_filter_results_count({required Object total, required Object shown}) => '${total} 件中 ${shown} 件表示';
+	@override String get dex_filter_form_regional => '地域の';
+	@override String get dex_filter_form_mega => 'メガ';
+	@override String get dex_filter_form_gmax => 'ギガダイナマックス';
+	@override String get dex_filter_form_gender => '性別';
+	@override String get dex_filter_form_alternate => '代替フォルム';
+	@override String get dex_filter_form_special => 'イベント＆スペシャル';
+	@override String get tutorial_appbar_tools_title => 'Dexツールと管理';
+	@override String get tutorial_appbar_tools_text => 'トレーナーカード、ルートトラッカー、色違いハント、ボックスエディター、ソート、非表示ポケモン用のツールを開く！';
+	@override String get tutorial_appbar_view_title => 'ボックス表示とリスト表示';
+	@override String get tutorial_appbar_view_text => 'いつでもクラシックなリスト表示とPCボックス表示を切り替え可能！';
 }
 
 // Path: cli_api
@@ -6373,6 +6403,36 @@ extension on TranslationsJa {
 			'theme_studio_preview_hunt_phase' => 'フェーズ 2',
 			'theme_studio_preview_checkbox' => '地域形態を含む',
 			'theme_studio_preview_warning' => 'プレビュー警告コンテナ',
+			'dex_tools_button' => 'ツール',
+			'dex_tools_sheet_title' => 'Dexツール',
+			'dex_tools_group_view' => '見解',
+			'dex_tools_group_tools' => '工具',
+			'dex_tools_group_manage' => '管理する',
+			'dex_view_box_short' => 'ボックス表示',
+			'dex_view_list_short' => 'リストビュー',
+			'dex_stats_short' => '統計',
+			'dex_filter_button' => 'フィルター',
+			'dex_filter_shiny' => '色違い',
+			'dex_filter_type' => '種類',
+			'dex_filter_gen' => '遺伝子',
+			'dex_filter_forms' => 'フォルム',
+			'dex_filter_shiny_lock' => '色違いロック',
+			'dex_filter_shiny_lock_all' => 'すべて',
+			'dex_filter_shiny_lock_only' => 'シャイニー・ロックのみ',
+			'dex_filter_shiny_lock_unlocked' => 'シャイニー・ロックなし',
+			'dex_filter_reset' => 'リセット',
+			'dex_filter_done' => '完了',
+			'dex_filter_results_count' => ({required Object total, required Object shown}) => '${total} 件中 ${shown} 件表示',
+			'dex_filter_form_regional' => '地域の',
+			'dex_filter_form_mega' => 'メガ',
+			'dex_filter_form_gmax' => 'ギガダイナマックス',
+			'dex_filter_form_gender' => '性別',
+			'dex_filter_form_alternate' => '代替フォルム',
+			'dex_filter_form_special' => 'イベント＆スペシャル',
+			'tutorial_appbar_tools_title' => 'Dexツールと管理',
+			'tutorial_appbar_tools_text' => 'トレーナーカード、ルートトラッカー、色違いハント、ボックスエディター、ソート、非表示ポケモン用のツールを開く！',
+			'tutorial_appbar_view_title' => 'ボックス表示とリスト表示',
+			'tutorial_appbar_view_text' => 'いつでもクラシックなリスト表示とPCボックス表示を切り替え可能！',
 			_ => null,
 		};
 	}

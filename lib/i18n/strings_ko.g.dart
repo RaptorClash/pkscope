@@ -3163,6 +3163,36 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get theme_studio_preview_hunt_phase => '2단계';
 	@override String get theme_studio_preview_checkbox => '지역적 형태를 포함하다';
 	@override String get theme_studio_preview_warning => '미리보기 경고 컨테이너';
+	@override String get dex_tools_button => '도구';
+	@override String get dex_tools_sheet_title => 'Dex 도구';
+	@override String get dex_tools_group_view => '보기';
+	@override String get dex_tools_group_tools => '도구';
+	@override String get dex_tools_group_manage => '관리하다';
+	@override String get dex_view_box_short => '박스 보기';
+	@override String get dex_view_list_short => '목록 보기';
+	@override String get dex_stats_short => '통계';
+	@override String get dex_filter_button => '필터';
+	@override String get dex_filter_shiny => '반짝이는';
+	@override String get dex_filter_type => '유형';
+	@override String get dex_filter_gen => '유전자';
+	@override String get dex_filter_forms => '형태';
+	@override String get dex_filter_shiny_lock => '빛나는 자물쇠';
+	@override String get dex_filter_shiny_lock_all => '전체';
+	@override String get dex_filter_shiny_lock_only => 'Shiny 잠금만';
+	@override String get dex_filter_shiny_lock_unlocked => '샤이니 잠금 없음';
+	@override String get dex_filter_reset => '재설정';
+	@override String get dex_filter_done => '완료';
+	@override String dex_filter_results_count({required Object total, required Object shown}) => '${total} 항목 중 ${shown} 표시';
+	@override String get dex_filter_form_regional => '지역';
+	@override String get dex_filter_form_mega => '메가';
+	@override String get dex_filter_form_gmax => '기가 다이맥스';
+	@override String get dex_filter_form_gender => '성별';
+	@override String get dex_filter_form_alternate => '대체 형태';
+	@override String get dex_filter_form_special => '이벤트 & 스페셜';
+	@override String get tutorial_appbar_tools_title => 'Dex 도구 및 관리';
+	@override String get tutorial_appbar_tools_text => '트레이너 카드, 루트 트래커, 샤이니 사냥, 박스 편집기, 정렬 및 숨겨진 포켓몬을 위한 도구를 열어라!';
+	@override String get tutorial_appbar_view_title => '박스 및 목록 보기';
+	@override String get tutorial_appbar_view_text => '언제든지 클래식 목록 보기와 PC 박스 보기 사이를 전환하세요!';
 }
 
 // Path: cli_api
@@ -6373,6 +6403,36 @@ extension on TranslationsKo {
 			'theme_studio_preview_hunt_phase' => '2단계',
 			'theme_studio_preview_checkbox' => '지역적 형태를 포함하다',
 			'theme_studio_preview_warning' => '미리보기 경고 컨테이너',
+			'dex_tools_button' => '도구',
+			'dex_tools_sheet_title' => 'Dex 도구',
+			'dex_tools_group_view' => '보기',
+			'dex_tools_group_tools' => '도구',
+			'dex_tools_group_manage' => '관리하다',
+			'dex_view_box_short' => '박스 보기',
+			'dex_view_list_short' => '목록 보기',
+			'dex_stats_short' => '통계',
+			'dex_filter_button' => '필터',
+			'dex_filter_shiny' => '반짝이는',
+			'dex_filter_type' => '유형',
+			'dex_filter_gen' => '유전자',
+			'dex_filter_forms' => '형태',
+			'dex_filter_shiny_lock' => '빛나는 자물쇠',
+			'dex_filter_shiny_lock_all' => '전체',
+			'dex_filter_shiny_lock_only' => 'Shiny 잠금만',
+			'dex_filter_shiny_lock_unlocked' => '샤이니 잠금 없음',
+			'dex_filter_reset' => '재설정',
+			'dex_filter_done' => '완료',
+			'dex_filter_results_count' => ({required Object total, required Object shown}) => '${total} 항목 중 ${shown} 표시',
+			'dex_filter_form_regional' => '지역',
+			'dex_filter_form_mega' => '메가',
+			'dex_filter_form_gmax' => '기가 다이맥스',
+			'dex_filter_form_gender' => '성별',
+			'dex_filter_form_alternate' => '대체 형태',
+			'dex_filter_form_special' => '이벤트 & 스페셜',
+			'tutorial_appbar_tools_title' => 'Dex 도구 및 관리',
+			'tutorial_appbar_tools_text' => '트레이너 카드, 루트 트래커, 샤이니 사냥, 박스 편집기, 정렬 및 숨겨진 포켓몬을 위한 도구를 열어라!',
+			'tutorial_appbar_view_title' => '박스 및 목록 보기',
+			'tutorial_appbar_view_text' => '언제든지 클래식 목록 보기와 PC 박스 보기 사이를 전환하세요!',
 			_ => null,
 		};
 	}

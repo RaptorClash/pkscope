@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../models/user_dex.dart';
 import '../../models/pokemon.dart';
 import '../../models/dex_view_models.dart';
+import '../../models/dex_filter_state.dart';
 import '../../providers/dex_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/tutorial_provider.dart';
@@ -59,9 +60,15 @@ class _DexScreenState extends State<DexScreen> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   String _searchQuery = '';
-  String _filter = 'all';
+  DexFilterState _filterState = const DexFilterState();
   String _lastSearchQuery = '';
-  String _lastFilter = 'all';
+  DexFilterState _lastFilterState = const DexFilterState();
+
+  DexCaughtFilter _mapLegacyFilter(String filter) => switch (filter) {
+        'caught' => DexCaughtFilter.caught,
+        'uncaught' || 'missing' => DexCaughtFilter.missing,
+        _ => DexCaughtFilter.all,
+      };
 
   bool _isBoxView = false;
   bool _separateForms = true;
@@ -92,12 +99,8 @@ class _DexScreenState extends State<DexScreen> {
   final GlobalKey _fakeMenuFormsKey = GlobalKey();
   final GlobalKey _fakeMenuIgnoredKey = GlobalKey();
   final GlobalKey _searchBarKey = GlobalKey();
+  final GlobalKey _viewToggleActionKey = GlobalKey();
   final GlobalKey _statsActionKey = GlobalKey();
-  final GlobalKey _shareActionKey = GlobalKey();
-  final GlobalKey _boxContentActionKey = GlobalKey();
-  final GlobalKey _boxEditActionKey = GlobalKey();
-  final GlobalKey _routeTrackerActionKey = GlobalKey();
-  final GlobalKey _shinyHuntActionKey = GlobalKey();
 
   bool _showFakeMenu = false;
   String? _tutorialTargetId;
@@ -913,39 +916,21 @@ class _DexScreenState extends State<DexScreen> {
           nameKey: 'tutorial_feature_details',
           steps: [
             TutorialStep(
+              targetKey: _viewToggleActionKey,
+              titleKey: 'tutorial_appbar_view_title',
+              textKey: 'tutorial_appbar_view_text',
+              rotomMood: RotomMood.explaining,
+            ),
+            TutorialStep(
               targetKey: _statsActionKey,
               titleKey: 'tutorial_appbar_stats_title',
               textKey: 'tutorial_appbar_stats_text',
               rotomMood: RotomMood.explaining,
             ),
             TutorialStep(
-              targetKey: _shareActionKey,
-              titleKey: 'tutorial_appbar_share_title',
-              textKey: 'tutorial_appbar_share_text',
-              rotomMood: RotomMood.happy,
-            ),
-            TutorialStep(
-              targetKey: _boxContentActionKey,
-              titleKey: 'tutorial_appbar_box_content_title',
-              textKey: 'tutorial_appbar_box_content_text',
-              rotomMood: RotomMood.thinking,
-            ),
-            TutorialStep(
-              targetKey: _boxEditActionKey,
-              titleKey: 'tutorial_appbar_box_edit_title',
-              textKey: 'tutorial_appbar_box_edit_text',
-              rotomMood: RotomMood.explaining,
-            ),
-            TutorialStep(
-              targetKey: _routeTrackerActionKey,
-              titleKey: 'tutorial_appbar_route_title',
-              textKey: 'tutorial_appbar_route_text',
-              rotomMood: RotomMood.explaining,
-            ),
-            TutorialStep(
-              targetKey: _shinyHuntActionKey,
-              titleKey: 'tutorial_appbar_shiny_title',
-              textKey: 'tutorial_appbar_shiny_text',
+              targetKey: _sortMenuKey,
+              titleKey: 'tutorial_appbar_tools_title',
+              textKey: 'tutorial_appbar_tools_text',
               rotomMood: RotomMood.happy,
             ),
           ],
@@ -1442,27 +1427,20 @@ class _DexScreenState extends State<DexScreen> {
     );
 
     final filteredList = baseList.where((entry) {
-      final isCaught = DexLogicHelper.isPokemonCaught(
-        liveDex,
-        entry.uniqueId,
-        statusIndex: statusIndex,
-      );
-      if (_filter == 'caught' && !isCaught) return false;
-      if (_filter == 'uncaught' && isCaught) return false;
-
+      if (!_filterState.matches(entry, liveDex, statusIndex)) return false;
       return compiledSearch.matches(entry, liveDex, statusIndex);
     }).toList();
 
     final bool isSearchActive =
-        _searchQuery.trim().isNotEmpty || _filter != 'all';
+        _searchQuery.trim().isNotEmpty || _filterState.hasActiveFilters;
     final Set<String> highlightedIds = filteredList
         .map((e) => e.uniqueId)
         .toSet();
 
     if (isSearchActive &&
-        (_searchQuery != _lastSearchQuery || _filter != _lastFilter)) {
+        (_searchQuery != _lastSearchQuery || _filterState != _lastFilterState)) {
       _lastSearchQuery = _searchQuery;
-      _lastFilter = _filter;
+      _lastFilterState = _filterState;
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_isBoxView && _pageController.hasClients) {
@@ -1489,7 +1467,7 @@ class _DexScreenState extends State<DexScreen> {
       });
     } else if (!isSearchActive) {
       _lastSearchQuery = _searchQuery;
-      _lastFilter = _filter;
+      _lastFilterState = _filterState;
     }
 
     Widget bodyContent = Column(
@@ -1499,7 +1477,9 @@ class _DexScreenState extends State<DexScreen> {
           searchController: _searchController,
           searchFocusNode: _searchFocusNode,
           searchQuery: _searchQuery,
-          filter: _filter,
+          filterState: _filterState,
+          filteredCount: filteredList.length,
+          totalCount: baseList.length,
           onClearSearch: () {
             _debounce?.cancel();
             _searchController.clear();
@@ -1537,7 +1517,8 @@ class _DexScreenState extends State<DexScreen> {
               }
             });
           },
-          onFilterChanged: (val) => setState(() => _filter = val ?? 'all'),
+          onFilterStateChanged: (next) =>
+              setState(() => _filterState = next),
         ),
         Expanded(
           child: Stack(
@@ -1898,7 +1879,9 @@ class _DexScreenState extends State<DexScreen> {
                   entries: baseList,
                   onFilterSelected: (filter) {
                     setState(() {
-                      _filter = filter;
+                      _filterState = _filterState.copyWith(
+                        caughtFilter: _mapLegacyFilter(filter),
+                      );
                     });
                   },
                 );
@@ -1955,12 +1938,9 @@ class _DexScreenState extends State<DexScreen> {
               selectedCount: _selectedForEdit.length,
               isBoxView: _isBoxView,
               separateForms: _separateForms,
+              viewToggleActionKey: _viewToggleActionKey,
               statsActionKey: _statsActionKey,
-              shareActionKey: _shareActionKey,
-              boxContentActionKey: _boxContentActionKey,
-              boxEditActionKey: _boxEditActionKey,
-              routeTrackerActionKey: _routeTrackerActionKey,
-              shinyHuntActionKey: _shinyHuntActionKey,
+              toolsMenuKey: _sortMenuKey,
               sortMenuKey: _sortMenuKey,
               onDeleteSelected: () => _handleDeleteSelected(liveDex),
               onAddPokemon: () => _handleAddPokemonInEditMode(liveDex),
@@ -1974,7 +1954,9 @@ class _DexScreenState extends State<DexScreen> {
                   entries: baseList,
                   onFilterSelected: (filter) {
                     setState(() {
-                      _filter = filter;
+                      _filterState = _filterState.copyWith(
+                        caughtFilter: _mapLegacyFilter(filter),
+                      );
                     });
                   },
                 );

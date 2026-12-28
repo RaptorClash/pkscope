@@ -294,19 +294,14 @@ void main() {
     await tester.pump(const Duration(seconds: 15));
   });
 
-  testWidgets('Wechsel zwischen DexListView und DexBoxView ueber Sortiermenue', (
+  testWidgets('Wechsel zwischen DexListView und DexBoxView ueber AppBar-Toggle', (
     WidgetTester tester,
   ) async {
     await pumpAndLoad(tester);
     expect(find.byType(DexListView), findsOneWidget);
 
-    // Open popup menu
-    await tester.tap(find.byIcon(Icons.sort));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-
-    // Select Box-Ansicht
-    await tester.tap(find.text(t.view_box));
+    // Switch directly to Box-Ansicht via top-level AppBar toggle
+    await tester.tap(find.byIcon(Icons.grid_view));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -314,11 +309,7 @@ void main() {
     expect(find.byType(DexListView), findsNothing);
 
     // Switch back to List-Ansicht
-    await tester.tap(find.byIcon(Icons.sort));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-
-    await tester.tap(find.text(t.view_list));
+    await tester.tap(find.byIcon(Icons.list));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -351,48 +342,54 @@ void main() {
     await tester.pump(const Duration(seconds: 15));
   });
 
-  testWidgets('Filter-Dropdown filtert nach gefangen und fehlend', (
+  testWidgets('Filter-Chips filtern nach gefangen, fehlend und Reset setzt zurueck', (
     WidgetTester tester,
   ) async {
     await pumpAndLoad(tester);
 
     // Initially Bisasam is caught (id 1_normal)
-    await tester.tap(find.byType(DropdownButton<String>));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-
-    // Select filter_caught
-    await tester.tap(find.text(t.filter_caught).last);
+    await tester.tap(find.widgetWithText(FilterChip, t.filter_caught));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.widgetWithText(Card, 'Bisasam'), findsOneWidget);
     expect(find.widgetWithText(Card, 'Glumanda'), findsNothing);
     expect(find.widgetWithText(Card, 'Schiggy'), findsNothing);
+    expect(find.text(t.dex_filter_results_count(shown: 1, total: 3)), findsOneWidget);
 
-    // Select filter_missing
-    await tester.tap(find.byType(DropdownButton<String>));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-
-    await tester.tap(find.text(t.filter_missing).last);
+    // Select filter_missing (mutually exclusive with caught)
+    await tester.tap(find.widgetWithText(FilterChip, t.filter_missing));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.widgetWithText(Card, 'Bisasam'), findsNothing);
     expect(find.widgetWithText(Card, 'Glumanda'), findsOneWidget);
     expect(find.widgetWithText(Card, 'Schiggy'), findsOneWidget);
+    expect(find.text(t.dex_filter_results_count(shown: 2, total: 3)), findsOneWidget);
+
+    // Reset clears filters and restores all entries
+    await tester.tap(find.text(t.dex_filter_reset));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.widgetWithText(Card, 'Bisasam'), findsOneWidget);
+    expect(find.widgetWithText(Card, 'Glumanda'), findsOneWidget);
+    expect(find.widgetWithText(Card, 'Schiggy'), findsOneWidget);
+    expect(find.text(t.dex_filter_reset), findsNothing);
 
     await tester.pump(const Duration(seconds: 15));
   });
 
-  testWidgets('Aktivieren des Edit-Modus ueber Checklist-Icon und Abbrechen', (
+  testWidgets('Aktivieren des Edit-Modus ueber Tools-Menue und Abbrechen', (
     WidgetTester tester,
   ) async {
     await pumpAndLoad(tester);
 
-    // Tap on checklist icon to enter edit mode
-    await tester.tap(find.byIcon(Icons.checklist));
+    // Open Tools menu and tap Box Content Edit
+    await tester.tap(find.text(t.dex_tools_button));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text(t.box_edit_manage_content));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -418,12 +415,15 @@ void main() {
     await tester.pump(const Duration(seconds: 15));
   });
 
-  testWidgets('Navigation zu RouteTrackerScreen ueber Location-Icon', (
+  testWidgets('Navigation zu RouteTrackerScreen ueber Tools-Menue', (
     WidgetTester tester,
   ) async {
     await pumpAndLoad(tester);
 
-    await tester.tap(find.byIcon(Icons.location_on));
+    await tester.tap(find.text(t.dex_tools_button));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text(t.route_tracker));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -432,12 +432,12 @@ void main() {
     await tester.pump(const Duration(seconds: 15));
   });
 
-  testWidgets('Navigation zu DexSortSettingsScreen ueber PopupMenu', (
+  testWidgets('Navigation zu DexSortSettingsScreen ueber Tools-Menue', (
     WidgetTester tester,
   ) async {
     await pumpAndLoad(tester);
 
-    await tester.tap(find.byIcon(Icons.sort));
+    await tester.tap(find.text(t.dex_tools_button));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -450,12 +450,12 @@ void main() {
     await tester.pump(const Duration(seconds: 15));
   });
 
-  testWidgets('Navigation zu IgnoredListScreen ueber PopupMenu', (
+  testWidgets('Navigation zu IgnoredListScreen ueber Tools-Menue', (
     WidgetTester tester,
   ) async {
     await pumpAndLoad(tester);
 
-    await tester.tap(find.byIcon(Icons.sort));
+    await tester.tap(find.text(t.dex_tools_button));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -588,7 +588,7 @@ void main() {
     expect(find.byType(TutorialOverlay), findsOneWidget);
     final overlay = tester.widget<TutorialOverlay>(find.byType(TutorialOverlay));
     expect(overlay.feature.id, equals('dex_appbar_tools'));
-    expect(overlay.feature.steps.length, equals(6));
+    expect(overlay.feature.steps.length, equals(3));
 
     await tester.pump(const Duration(seconds: 15));
   });
@@ -606,7 +606,7 @@ void main() {
     expect(find.byType(TutorialOverlay), findsOneWidget);
     final overlay = tester.widget<TutorialOverlay>(find.byType(TutorialOverlay));
     expect(overlay.feature.id, equals('dex_appbar_tools'));
-    expect(overlay.feature.steps.length, equals(6));
+    expect(overlay.feature.steps.length, equals(3));
 
     await tester.pump(const Duration(seconds: 15));
   });

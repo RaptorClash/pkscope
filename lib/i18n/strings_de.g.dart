@@ -9412,6 +9412,96 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Vorschau Warn-Container'
 	String get theme_studio_preview_warning => 'Vorschau Warn-Container';
+
+	/// de: 'Tools'
+	String get dex_tools_button => 'Tools';
+
+	/// de: 'Dex-Werkzeuge'
+	String get dex_tools_sheet_title => 'Dex-Werkzeuge';
+
+	/// de: 'Ansicht'
+	String get dex_tools_group_view => 'Ansicht';
+
+	/// de: 'Werkzeuge'
+	String get dex_tools_group_tools => 'Werkzeuge';
+
+	/// de: 'Verwalten'
+	String get dex_tools_group_manage => 'Verwalten';
+
+	/// de: 'Box-Ansicht'
+	String get dex_view_box_short => 'Box-Ansicht';
+
+	/// de: 'Listen-Ansicht'
+	String get dex_view_list_short => 'Listen-Ansicht';
+
+	/// de: 'Statistik'
+	String get dex_stats_short => 'Statistik';
+
+	/// de: 'Filter'
+	String get dex_filter_button => 'Filter';
+
+	/// de: 'Shiny'
+	String get dex_filter_shiny => 'Shiny';
+
+	/// de: 'Typ'
+	String get dex_filter_type => 'Typ';
+
+	/// de: 'Gen'
+	String get dex_filter_gen => 'Gen';
+
+	/// de: 'Formen'
+	String get dex_filter_forms => 'Formen';
+
+	/// de: 'Shiny-Lock'
+	String get dex_filter_shiny_lock => 'Shiny-Lock';
+
+	/// de: 'Alle'
+	String get dex_filter_shiny_lock_all => 'Alle';
+
+	/// de: 'Nur Shiny-Lock'
+	String get dex_filter_shiny_lock_only => 'Nur Shiny-Lock';
+
+	/// de: 'Ohne Shiny-Lock'
+	String get dex_filter_shiny_lock_unlocked => 'Ohne Shiny-Lock';
+
+	/// de: 'Zurücksetzen'
+	String get dex_filter_reset => 'Zurücksetzen';
+
+	/// de: 'Fertig'
+	String get dex_filter_done => 'Fertig';
+
+	/// de: '$shown von $total Einträgen'
+	String dex_filter_results_count({required Object shown, required Object total}) => '${shown} von ${total} Einträgen';
+
+	/// de: 'Regional'
+	String get dex_filter_form_regional => 'Regional';
+
+	/// de: 'Mega'
+	String get dex_filter_form_mega => 'Mega';
+
+	/// de: 'Gigadynamax'
+	String get dex_filter_form_gmax => 'Gigadynamax';
+
+	/// de: 'Geschlecht'
+	String get dex_filter_form_gender => 'Geschlecht';
+
+	/// de: 'Alternativformen'
+	String get dex_filter_form_alternate => 'Alternativformen';
+
+	/// de: 'Events & Spezial'
+	String get dex_filter_form_special => 'Events & Spezial';
+
+	/// de: 'Dex-Werkzeuge & Verwaltung'
+	String get tutorial_appbar_tools_title => 'Dex-Werkzeuge & Verwaltung';
+
+	/// de: 'Öffne Tools für Trainerkarte, Routen-Tracker, Shiny Hunts, Box-Editor, Sortierung und ausgeblendete Pokémon!'
+	String get tutorial_appbar_tools_text => 'Öffne Tools für Trainerkarte, Routen-Tracker, Shiny Hunts, Box-Editor, Sortierung und ausgeblendete Pokémon!';
+
+	/// de: 'Box- & Listen-Ansicht'
+	String get tutorial_appbar_view_title => 'Box- & Listen-Ansicht';
+
+	/// de: 'Wechsle jederzeit zwischen der klassischen Listen-Ansicht und der PC-Box-Ansicht!'
+	String get tutorial_appbar_view_text => 'Wechsle jederzeit zwischen der klassischen Listen-Ansicht und der PC-Box-Ansicht!';
 }
 
 // Path: cli_api
@@ -12678,6 +12768,36 @@ extension on Translations {
 			'theme_studio_preview_hunt_phase' => 'Phase 2',
 			'theme_studio_preview_checkbox' => 'Regionalformen einschließen',
 			'theme_studio_preview_warning' => 'Vorschau Warn-Container',
+			'dex_tools_button' => 'Tools',
+			'dex_tools_sheet_title' => 'Dex-Werkzeuge',
+			'dex_tools_group_view' => 'Ansicht',
+			'dex_tools_group_tools' => 'Werkzeuge',
+			'dex_tools_group_manage' => 'Verwalten',
+			'dex_view_box_short' => 'Box-Ansicht',
+			'dex_view_list_short' => 'Listen-Ansicht',
+			'dex_stats_short' => 'Statistik',
+			'dex_filter_button' => 'Filter',
+			'dex_filter_shiny' => 'Shiny',
+			'dex_filter_type' => 'Typ',
+			'dex_filter_gen' => 'Gen',
+			'dex_filter_forms' => 'Formen',
+			'dex_filter_shiny_lock' => 'Shiny-Lock',
+			'dex_filter_shiny_lock_all' => 'Alle',
+			'dex_filter_shiny_lock_only' => 'Nur Shiny-Lock',
+			'dex_filter_shiny_lock_unlocked' => 'Ohne Shiny-Lock',
+			'dex_filter_reset' => 'Zurücksetzen',
+			'dex_filter_done' => 'Fertig',
+			'dex_filter_results_count' => ({required Object shown, required Object total}) => '${shown} von ${total} Einträgen',
+			'dex_filter_form_regional' => 'Regional',
+			'dex_filter_form_mega' => 'Mega',
+			'dex_filter_form_gmax' => 'Gigadynamax',
+			'dex_filter_form_gender' => 'Geschlecht',
+			'dex_filter_form_alternate' => 'Alternativformen',
+			'dex_filter_form_special' => 'Events & Spezial',
+			'tutorial_appbar_tools_title' => 'Dex-Werkzeuge & Verwaltung',
+			'tutorial_appbar_tools_text' => 'Öffne Tools für Trainerkarte, Routen-Tracker, Shiny Hunts, Box-Editor, Sortierung und ausgeblendete Pokémon!',
+			'tutorial_appbar_view_title' => 'Box- & Listen-Ansicht',
+			'tutorial_appbar_view_text' => 'Wechsle jederzeit zwischen der klassischen Listen-Ansicht und der PC-Box-Ansicht!',
 			_ => null,
 		};
 	}

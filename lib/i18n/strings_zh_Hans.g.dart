@@ -3163,6 +3163,36 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get theme_studio_preview_hunt_phase => '阶段 2';
 	@override String get theme_studio_preview_checkbox => '包括地区形式';
 	@override String get theme_studio_preview_warning => '预览警告容器';
+	@override String get dex_tools_button => '工具';
+	@override String get dex_tools_sheet_title => 'Dex 工具';
+	@override String get dex_tools_group_view => '观点';
+	@override String get dex_tools_group_tools => '工具';
+	@override String get dex_tools_group_manage => '管理';
+	@override String get dex_view_box_short => '盒状视图';
+	@override String get dex_view_list_short => '列表视图';
+	@override String get dex_stats_short => '统计';
+	@override String get dex_filter_button => '过滤器';
+	@override String get dex_filter_shiny => '闪亮';
+	@override String get dex_filter_type => '类型';
+	@override String get dex_filter_gen => '生';
+	@override String get dex_filter_forms => '形态';
+	@override String get dex_filter_shiny_lock => '闪亮锁';
+	@override String get dex_filter_shiny_lock_all => '全部';
+	@override String get dex_filter_shiny_lock_only => '仅限闪亮锁定';
+	@override String get dex_filter_shiny_lock_unlocked => '没有闪光锁';
+	@override String get dex_filter_reset => '重置';
+	@override String get dex_filter_done => '完成';
+	@override String dex_filter_results_count({required Object shown, required Object total}) => '${shown} 共 ${total} 条记录';
+	@override String get dex_filter_form_regional => '区域的';
+	@override String get dex_filter_form_mega => '兆丰';
+	@override String get dex_filter_form_gmax => '极巨化';
+	@override String get dex_filter_form_gender => '性别';
+	@override String get dex_filter_form_alternate => '替代形式';
+	@override String get dex_filter_form_special => '活动与特别';
+	@override String get tutorial_appbar_tools_title => 'Dex 工具与管理';
+	@override String get tutorial_appbar_tools_text => '打开训练师卡工具、路线追踪器、闪光猎捕、箱子编辑器、排序和隐藏宝可梦！';
+	@override String get tutorial_appbar_view_title => '框视图 & 列表视图';
+	@override String get tutorial_appbar_view_text => '随时在经典列表视图和PC盒子视图之间切换！';
 }
 
 // Path: cli_api
@@ -6373,6 +6403,36 @@ extension on TranslationsZhHans {
 			'theme_studio_preview_hunt_phase' => '阶段 2',
 			'theme_studio_preview_checkbox' => '包括地区形式',
 			'theme_studio_preview_warning' => '预览警告容器',
+			'dex_tools_button' => '工具',
+			'dex_tools_sheet_title' => 'Dex 工具',
+			'dex_tools_group_view' => '观点',
+			'dex_tools_group_tools' => '工具',
+			'dex_tools_group_manage' => '管理',
+			'dex_view_box_short' => '盒状视图',
+			'dex_view_list_short' => '列表视图',
+			'dex_stats_short' => '统计',
+			'dex_filter_button' => '过滤器',
+			'dex_filter_shiny' => '闪亮',
+			'dex_filter_type' => '类型',
+			'dex_filter_gen' => '生',
+			'dex_filter_forms' => '形态',
+			'dex_filter_shiny_lock' => '闪亮锁',
+			'dex_filter_shiny_lock_all' => '全部',
+			'dex_filter_shiny_lock_only' => '仅限闪亮锁定',
+			'dex_filter_shiny_lock_unlocked' => '没有闪光锁',
+			'dex_filter_reset' => '重置',
+			'dex_filter_done' => '完成',
+			'dex_filter_results_count' => ({required Object shown, required Object total}) => '${shown} 共 ${total} 条记录',
+			'dex_filter_form_regional' => '区域的',
+			'dex_filter_form_mega' => '兆丰',
+			'dex_filter_form_gmax' => '极巨化',
+			'dex_filter_form_gender' => '性别',
+			'dex_filter_form_alternate' => '替代形式',
+			'dex_filter_form_special' => '活动与特别',
+			'tutorial_appbar_tools_title' => 'Dex 工具与管理',
+			'tutorial_appbar_tools_text' => '打开训练师卡工具、路线追踪器、闪光猎捕、箱子编辑器、排序和隐藏宝可梦！',
+			'tutorial_appbar_view_title' => '框视图 & 列表视图',
+			'tutorial_appbar_view_text' => '随时在经典列表视图和PC盒子视图之间切换！',
 			_ => null,
 		};
 	}

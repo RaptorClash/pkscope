@@ -3163,6 +3163,36 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get theme_studio_preview_hunt_phase => 'Fase 2';
 	@override String get theme_studio_preview_checkbox => 'Includere forme regionali';
 	@override String get theme_studio_preview_warning => 'Anteprima contenitore di avviso';
+	@override String get dex_tools_button => 'Strumenti';
+	@override String get dex_tools_sheet_title => 'Strumenti Dex';
+	@override String get dex_tools_group_view => 'vista';
+	@override String get dex_tools_group_tools => 'Utensili';
+	@override String get dex_tools_group_manage => 'Gestisci';
+	@override String get dex_view_box_short => 'Vista a schede';
+	@override String get dex_view_list_short => 'Vista elenco';
+	@override String get dex_stats_short => 'Statistica';
+	@override String get dex_filter_button => 'Filtro';
+	@override String get dex_filter_shiny => 'Lucido';
+	@override String get dex_filter_type => 'Digitare';
+	@override String get dex_filter_gen => 'Gen';
+	@override String get dex_filter_forms => 'Forme';
+	@override String get dex_filter_shiny_lock => 'Blocco Shiny';
+	@override String get dex_filter_shiny_lock_all => 'Tutti';
+	@override String get dex_filter_shiny_lock_only => 'Solo Shiny-Lock';
+	@override String get dex_filter_shiny_lock_unlocked => 'Senza Shiny-Lock';
+	@override String get dex_filter_reset => 'Ripristina';
+	@override String get dex_filter_done => 'Fatto';
+	@override String dex_filter_results_count({required Object shown, required Object total}) => '${shown} di ${total} voci';
+	@override String get dex_filter_form_regional => 'Regionale';
+	@override String get dex_filter_form_mega => 'Mega';
+	@override String get dex_filter_form_gmax => 'Gigantamax';
+	@override String get dex_filter_form_gender => 'Sesso';
+	@override String get dex_filter_form_alternate => 'Forme alternative';
+	@override String get dex_filter_form_special => 'Eventi & Speciale';
+	@override String get tutorial_appbar_tools_title => 'Strumenti Dex & Gestione';
+	@override String get tutorial_appbar_tools_text => 'Apri strumenti per scheda allenatore, tracciatore percorsi, Shiny Hunt, editor di scatole, ordinamento e Pokémon nascosti!';
+	@override String get tutorial_appbar_view_title => 'Visualizzazione a scatola e a elenco';
+	@override String get tutorial_appbar_view_text => 'Passa in qualsiasi momento dalla vista elenco classica alla vista scatola del PC!';
 }
 
 // Path: cli_api
@@ -6373,6 +6403,36 @@ extension on TranslationsIt {
 			'theme_studio_preview_hunt_phase' => 'Fase 2',
 			'theme_studio_preview_checkbox' => 'Includere forme regionali',
 			'theme_studio_preview_warning' => 'Anteprima contenitore di avviso',
+			'dex_tools_button' => 'Strumenti',
+			'dex_tools_sheet_title' => 'Strumenti Dex',
+			'dex_tools_group_view' => 'vista',
+			'dex_tools_group_tools' => 'Utensili',
+			'dex_tools_group_manage' => 'Gestisci',
+			'dex_view_box_short' => 'Vista a schede',
+			'dex_view_list_short' => 'Vista elenco',
+			'dex_stats_short' => 'Statistica',
+			'dex_filter_button' => 'Filtro',
+			'dex_filter_shiny' => 'Lucido',
+			'dex_filter_type' => 'Digitare',
+			'dex_filter_gen' => 'Gen',
+			'dex_filter_forms' => 'Forme',
+			'dex_filter_shiny_lock' => 'Blocco Shiny',
+			'dex_filter_shiny_lock_all' => 'Tutti',
+			'dex_filter_shiny_lock_only' => 'Solo Shiny-Lock',
+			'dex_filter_shiny_lock_unlocked' => 'Senza Shiny-Lock',
+			'dex_filter_reset' => 'Ripristina',
+			'dex_filter_done' => 'Fatto',
+			'dex_filter_results_count' => ({required Object shown, required Object total}) => '${shown} di ${total} voci',
+			'dex_filter_form_regional' => 'Regionale',
+			'dex_filter_form_mega' => 'Mega',
+			'dex_filter_form_gmax' => 'Gigantamax',
+			'dex_filter_form_gender' => 'Sesso',
+			'dex_filter_form_alternate' => 'Forme alternative',
+			'dex_filter_form_special' => 'Eventi & Speciale',
+			'tutorial_appbar_tools_title' => 'Strumenti Dex & Gestione',
+			'tutorial_appbar_tools_text' => 'Apri strumenti per scheda allenatore, tracciatore percorsi, Shiny Hunt, editor di scatole, ordinamento e Pokémon nascosti!',
+			'tutorial_appbar_view_title' => 'Visualizzazione a scatola e a elenco',
+			'tutorial_appbar_view_text' => 'Passa in qualsiasi momento dalla vista elenco classica alla vista scatola del PC!',
 			_ => null,
 		};
 	}

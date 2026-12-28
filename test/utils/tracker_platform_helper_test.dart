@@ -188,7 +188,7 @@ void main() {
       int desktopTapped = 0;
       int mobileTapped = 0;
 
-      // Mobile wide mode
+      // Mobile wide / desktop mode (inside Tools dropdown menu)
       await tester.pumpWidget(
         TranslationProvider(
           child: MaterialApp(
@@ -213,11 +213,16 @@ void main() {
       );
 
       expect(find.byIcon(Icons.track_changes), findsNothing);
-      expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.photo_camera_outlined));
+      expect(find.byIcon(Icons.photo_camera_outlined), findsNothing);
+      await tester.tap(find.byKey(const Key('_sortMenuKey')));
+      await tester.pumpAndSettle();
+      expect(find.text('Desktop Tracker & Overlay'), findsNothing);
+      expect(find.text('Kamera-Tracker'), findsOneWidget);
+      await tester.tap(find.text('Kamera-Tracker'));
+      await tester.pumpAndSettle();
       expect(mobileTapped, 1);
 
-      // Mobile narrow mode (menu item instead of AppBar icon)
+      // Mobile narrow mode (inside Tools bottom sheet)
       await tester.pumpWidget(
         TranslationProvider(
           child: MaterialApp(
@@ -242,7 +247,7 @@ void main() {
       );
 
       expect(find.byIcon(Icons.photo_camera_outlined), findsNothing);
-      await tester.tap(find.byIcon(Icons.sort));
+      await tester.tap(find.byKey(const Key('_sortMenuKey')));
       await tester.pumpAndSettle();
       expect(find.text('Desktop Tracker & Overlay'), findsNothing);
       expect(find.text('Kamera-Tracker'), findsOneWidget);
@@ -250,7 +255,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(mobileTapped, 2);
 
-      // Desktop wide mode
+      // Desktop wide mode (only Desktop Tracker present inside Tools dropdown)
       await tester.pumpWidget(
         TranslationProvider(
           child: MaterialApp(
@@ -273,9 +278,12 @@ void main() {
           ),
         ),
       );
-      expect(find.byIcon(Icons.track_changes), findsOneWidget);
-      expect(find.byIcon(Icons.photo_camera_outlined), findsNothing);
-      await tester.tap(find.byIcon(Icons.track_changes));
+      await tester.tap(find.byKey(const Key('_sortMenuKey')));
+      await tester.pumpAndSettle();
+      expect(find.text('Desktop Tracker & Overlay'), findsOneWidget);
+      expect(find.text('Kamera-Tracker'), findsNothing);
+      await tester.tap(find.text('Desktop Tracker & Overlay'));
+      await tester.pumpAndSettle();
       expect(desktopTapped, 1);
     });
   });
