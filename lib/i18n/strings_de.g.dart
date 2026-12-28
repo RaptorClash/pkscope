@@ -5208,6 +5208,81 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Form'
 	String get shiny_hunt_form_label => 'Form';
 
+	/// de: 'Ziel-Geschlecht'
+	String get shiny_hunt_target_gender => 'Ziel-Geschlecht';
+
+	/// de: 'Egal'
+	String get shiny_hunt_gender_any => 'Egal';
+
+	/// de: 'Männlich'
+	String get shiny_hunt_gender_male => 'Männlich';
+
+	/// de: 'Weiblich'
+	String get shiny_hunt_gender_female => 'Weiblich';
+
+	/// de: 'Hat Geschlechtsunterschiede'
+	String get shiny_hunt_gender_diff_hint => 'Hat Geschlechtsunterschiede';
+
+	/// de: 'Charmebolzen'
+	String get shiny_hunt_cute_charm_label => 'Charmebolzen';
+
+	/// de: 'Wilde Encounter Gen 4–8 → 66,7 % Wunsch-Geschlecht'
+	String get shiny_hunt_cute_charm_sub => 'Wilde Encounter Gen 4–8 → 66,7 % Wunsch-Geschlecht';
+
+	/// de: 'Egal / 1 Form'
+	String get shiny_hunt_form_mode_single => 'Egal / 1 Form';
+
+	/// de: 'Sammel-Hunt'
+	String get shiny_hunt_form_mode_collection => 'Sammel-Hunt';
+
+	/// de: 'Egal (100 %)'
+	String get shiny_hunt_form_any => 'Egal (100 %)';
+
+	/// de: 'Alle'
+	String get shiny_hunt_form_select_all => 'Alle';
+
+	/// de: 'Keine'
+	String get shiny_hunt_form_select_none => 'Keine';
+
+	/// de: 'Noch {remaining} / {total} Formen offen'
+	String get shiny_hunt_form_remaining => 'Noch {remaining} / {total} Formen offen';
+
+	/// de: 'Wechselbare / temporäre Form — beeinflusst die Shiny-Wahrscheinlichkeit nicht (100 %).'
+	String get shiny_hunt_form_switchable_info => 'Wechselbare / temporäre Form — beeinflusst die Shiny-Wahrscheinlichkeit nicht (100 %).';
+
+	/// de: 'Regions-, jahreszeit- oder biomabhängige Form — kein Zufalls-Malus (100 %). Bei gemischtem Spawn-Pool kann unten optional eine eigene % gesetzt werden.'
+	String get shiny_hunt_form_controlled_info => 'Regions-, jahreszeit- oder biomabhängige Form — kein Zufalls-Malus (100 %). Bei gemischtem Spawn-Pool kann unten optional eine eigene % gesetzt werden.';
+
+	/// de: 'Eigene Form-Wahrscheinlichkeit (%)'
+	String get shiny_hunt_custom_form_prob_label => 'Eigene Form-Wahrscheinlichkeit (%)';
+
+	/// de: 'Optionaler Wert, z. B. 25 für 4 Icognito in einer Kammer'
+	String get shiny_hunt_custom_form_prob_hint => 'Optionaler Wert, z. B. 25 für 4 Icognito in einer Kammer';
+
+	/// de: 'Ziel-Quote'
+	String get shiny_hunt_target_odds_label => 'Ziel-Quote';
+
+	/// de: 'Beliebiges Shiny'
+	String get shiny_hunt_any_shiny_label => 'Beliebiges Shiny';
+
+	/// de: 'Kein Geschlechts- oder Form-Malus aktiv.'
+	String get shiny_hunt_no_target_modifier => 'Kein Geschlechts- oder Form-Malus aktiv.';
+
+	/// de: 'Chance auf Ziel-Shiny'
+	String get shiny_hunt_chance_target => 'Chance auf Ziel-Shiny';
+
+	/// de: '{ratio}x Ziel-Odds'
+	String get shiny_hunt_odds_ratio_target => '{ratio}x Ziel-Odds';
+
+	/// de: 'Gefangene Ziel-Form abhaken'
+	String get shiny_hunt_phase_form_label => 'Gefangene Ziel-Form abhaken';
+
+	/// de: 'Aus offenen Ziel-Formen entfernen (Odds anpassen)'
+	String get shiny_hunt_phase_form_remove => 'Aus offenen Ziel-Formen entfernen (Odds anpassen)';
+
+	/// de: 'Sammel-Hunt: {remaining} offen'
+	String get shiny_hunt_collection_badge => 'Sammel-Hunt: {remaining} offen';
+
 	/// de: 'Bedienung & Tastaturkürzel'
 	String get controls_guide_title => 'Bedienung & Tastaturkürzel';
 
@@ -11333,6 +11408,31 @@ extension on Translations {
 			'shiny_hunt_catch_details_title' => 'Fang-Details',
 			'shiny_hunt_charm_badge' => 'Schillerpin',
 			'shiny_hunt_form_label' => 'Form',
+			'shiny_hunt_target_gender' => 'Ziel-Geschlecht',
+			'shiny_hunt_gender_any' => 'Egal',
+			'shiny_hunt_gender_male' => 'Männlich',
+			'shiny_hunt_gender_female' => 'Weiblich',
+			'shiny_hunt_gender_diff_hint' => 'Hat Geschlechtsunterschiede',
+			'shiny_hunt_cute_charm_label' => 'Charmebolzen',
+			'shiny_hunt_cute_charm_sub' => 'Wilde Encounter Gen 4–8 → 66,7 % Wunsch-Geschlecht',
+			'shiny_hunt_form_mode_single' => 'Egal / 1 Form',
+			'shiny_hunt_form_mode_collection' => 'Sammel-Hunt',
+			'shiny_hunt_form_any' => 'Egal (100 %)',
+			'shiny_hunt_form_select_all' => 'Alle',
+			'shiny_hunt_form_select_none' => 'Keine',
+			'shiny_hunt_form_remaining' => 'Noch {remaining} / {total} Formen offen',
+			'shiny_hunt_form_switchable_info' => 'Wechselbare / temporäre Form — beeinflusst die Shiny-Wahrscheinlichkeit nicht (100 %).',
+			'shiny_hunt_form_controlled_info' => 'Regions-, jahreszeit- oder biomabhängige Form — kein Zufalls-Malus (100 %). Bei gemischtem Spawn-Pool kann unten optional eine eigene % gesetzt werden.',
+			'shiny_hunt_custom_form_prob_label' => 'Eigene Form-Wahrscheinlichkeit (%)',
+			'shiny_hunt_custom_form_prob_hint' => 'Optionaler Wert, z. B. 25 für 4 Icognito in einer Kammer',
+			'shiny_hunt_target_odds_label' => 'Ziel-Quote',
+			'shiny_hunt_any_shiny_label' => 'Beliebiges Shiny',
+			'shiny_hunt_no_target_modifier' => 'Kein Geschlechts- oder Form-Malus aktiv.',
+			'shiny_hunt_chance_target' => 'Chance auf Ziel-Shiny',
+			'shiny_hunt_odds_ratio_target' => '{ratio}x Ziel-Odds',
+			'shiny_hunt_phase_form_label' => 'Gefangene Ziel-Form abhaken',
+			'shiny_hunt_phase_form_remove' => 'Aus offenen Ziel-Formen entfernen (Odds anpassen)',
+			'shiny_hunt_collection_badge' => 'Sammel-Hunt: {remaining} offen',
 			'controls_guide_title' => 'Bedienung & Tastaturkürzel',
 			'controls_guide_sub' => 'Shortcuts, Maus- & Touch-Gesten',
 			'controls_tab_desktop' => 'Desktop & Web',
@@ -11634,6 +11734,8 @@ extension on Translations {
 			'scanner_dock_live' => 'LIVE',
 			'scanner_dock_paused' => 'PAUSIERT',
 			'scanner_dock_active' => 'Live-Tracker aktiv',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_dock_inactive' => 'Tracker pausiert',
 			'scanner_dock_caught' => '✔ Gefangen',
 			'scanner_dock_missing' => 'Fehlt im Ziel-Dex',
@@ -11659,8 +11761,6 @@ extension on Translations {
 			'scanner_hud_pin_off_tooltip' => 'Nicht mehr fixieren',
 			'scanner_hud_pin_on_tooltip' => 'Immer im Vordergrund',
 			'scanner_hud_expand_tooltip' => 'Maximieren',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_hud_compact_tooltip' => 'Kompaktansicht',
 			'scanner_hud_close_tooltip' => 'Schließen',
 			'scanner_pause_suffix' => 'Pause',
@@ -12148,6 +12248,8 @@ extension on Translations {
 			'tutorial_auto_api_demo_server_title' => 'Sicherer Local Live-API Server',
 			'tutorial_auto_api_demo_server_text' => 'Der lokale REST- & WebSocket-Server lauscht standardmäßig nur auf 127.0.0.1:59123 und schützt jede Mutation mit einem 256-Bit-Bearer-Token.',
 			'tutorial_auto_api_demo_cli_title' => 'PKScope CLI (pkscope)',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_auto_api_demo_cli_text' => 'Steuere Dexe, Fänge, Shiny-Hunts und Exporte direkt im Terminal. Läuft die App, aktualisiert die GUI live – sonst greift die CLI direkt auf SQLite (WAL) zu.',
 			'tutorial_auto_api_demo_tui_title' => 'Terminal-Dashboard (pkscope-tui)',
 			'tutorial_auto_api_demo_tui_text' => 'Die interaktive Terminal-UI bietet 4 Darstellungsstile (Modern, Purist, Classic, High-Contrast), Maus-Unterstützung und Live-Sync über WebSocket.',
@@ -12173,8 +12275,6 @@ extension on Translations {
 			'cli_api.allow_lan_subtitle' => 'Für externe IPs oder LAN-Zugriff ist ein eigener Auth-Token Pflicht.',
 			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'LAN-Verbindungen nutzen unverschlüsseltes HTTP. Bitte nur in vertrauenswürdigen Heimnetzen oder über ein VPN (z. B. Tailscale/SSH) verwenden.',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.custom_token_label' => 'Eigener Auth-Token (optional für Loopback, Pflicht für LAN/Custom IP)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Token anzeigen / verbergen',
 			'cli_api.generate_token_tooltip' => 'Sicheren Zufalls-Token generieren',
@@ -12662,6 +12762,8 @@ extension on Translations {
 			'theme_sync_active_subtitle' => 'Aus = eigene Farben pro Gerät; gespeicherte Custom-Presets werden immer synchronisiert',
 			'theme_open_studio' => 'Erweitertes Theme-Studio öffnen (Experimentell)',
 			'theme_studio_experimental_badge' => 'Experimentell',
+			_ => null,
+		} ?? switch (path) {
 			'theme_studio_experimental_hint' => 'Experimentelle Funktion — dient zum Ausprobieren eigener Farbschemata.',
 			'theme_bg_harmonize_hint' => 'AppBar, Karten & Dialoge passen sich automatisch an',
 			'theme_remove_custom_color' => 'Eigene Farbe entfernen',
@@ -12687,8 +12789,6 @@ extension on Translations {
 			'theme_studio_token_appbar' => 'AppBar-Hintergrund',
 			'theme_studio_token_on_surface' => 'Text (On Surface)',
 			'theme_studio_token_outline' => 'Rahmen (Outline)',
-			_ => null,
-		} ?? switch (path) {
 			'theme_studio_token_error' => 'Fehler / Löschen',
 			'theme_studio_token_caught' => 'Status: Gefangen',
 			'theme_studio_token_shiny' => 'Status: Shiny',

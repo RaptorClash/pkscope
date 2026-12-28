@@ -1761,6 +1761,31 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_catch_details_title => 'Catch Details';
 	@override String get shiny_hunt_charm_badge => 'Shiny Charm';
 	@override String get shiny_hunt_form_label => 'Form';
+	@override String get shiny_hunt_target_gender => 'Target Gender';
+	@override String get shiny_hunt_gender_any => 'Any';
+	@override String get shiny_hunt_gender_male => 'Male';
+	@override String get shiny_hunt_gender_female => 'Female';
+	@override String get shiny_hunt_gender_diff_hint => 'Has gender differences';
+	@override String get shiny_hunt_cute_charm_label => 'Cute Charm';
+	@override String get shiny_hunt_cute_charm_sub => 'Wild encounters Gen 4–8 → 66.7% target gender';
+	@override String get shiny_hunt_form_mode_single => 'Any / 1 Form';
+	@override String get shiny_hunt_form_mode_collection => 'Collection Hunt';
+	@override String get shiny_hunt_form_any => 'Any (100%)';
+	@override String get shiny_hunt_form_select_all => 'All';
+	@override String get shiny_hunt_form_select_none => 'None';
+	@override String get shiny_hunt_form_remaining => '{remaining} / {total} forms remaining';
+	@override String get shiny_hunt_form_switchable_info => 'Switchable / temporary form — does not reduce shiny odds (100%).';
+	@override String get shiny_hunt_form_controlled_info => 'Region-, season-, or biome-controlled form — no random odds penalty (100%). You can set a custom % below if spawns are mixed.';
+	@override String get shiny_hunt_custom_form_prob_label => 'Custom Form Probability (%)';
+	@override String get shiny_hunt_custom_form_prob_hint => 'Optional override, e.g. 25 for 4 Unown in a chamber';
+	@override String get shiny_hunt_target_odds_label => 'Target Odds';
+	@override String get shiny_hunt_any_shiny_label => 'Any Shiny';
+	@override String get shiny_hunt_no_target_modifier => 'No gender or form penalty active.';
+	@override String get shiny_hunt_chance_target => 'Chance for target shiny';
+	@override String get shiny_hunt_odds_ratio_target => '{ratio}x Target Odds';
+	@override String get shiny_hunt_phase_form_label => 'Check off caught target form';
+	@override String get shiny_hunt_phase_form_remove => 'Remove from remaining target forms (update odds)';
+	@override String get shiny_hunt_collection_badge => 'Collection: {remaining} left';
 	@override String get controls_guide_title => 'Controls & Shortcuts';
 	@override String get controls_guide_sub => 'Shortcuts, Mouse & Touch Gestures';
 	@override String get controls_tab_desktop => 'Desktop & Web';
@@ -4968,6 +4993,31 @@ extension on TranslationsEn {
 			'shiny_hunt_catch_details_title' => 'Catch Details',
 			'shiny_hunt_charm_badge' => 'Shiny Charm',
 			'shiny_hunt_form_label' => 'Form',
+			'shiny_hunt_target_gender' => 'Target Gender',
+			'shiny_hunt_gender_any' => 'Any',
+			'shiny_hunt_gender_male' => 'Male',
+			'shiny_hunt_gender_female' => 'Female',
+			'shiny_hunt_gender_diff_hint' => 'Has gender differences',
+			'shiny_hunt_cute_charm_label' => 'Cute Charm',
+			'shiny_hunt_cute_charm_sub' => 'Wild encounters Gen 4–8 → 66.7% target gender',
+			'shiny_hunt_form_mode_single' => 'Any / 1 Form',
+			'shiny_hunt_form_mode_collection' => 'Collection Hunt',
+			'shiny_hunt_form_any' => 'Any (100%)',
+			'shiny_hunt_form_select_all' => 'All',
+			'shiny_hunt_form_select_none' => 'None',
+			'shiny_hunt_form_remaining' => '{remaining} / {total} forms remaining',
+			'shiny_hunt_form_switchable_info' => 'Switchable / temporary form — does not reduce shiny odds (100%).',
+			'shiny_hunt_form_controlled_info' => 'Region-, season-, or biome-controlled form — no random odds penalty (100%). You can set a custom % below if spawns are mixed.',
+			'shiny_hunt_custom_form_prob_label' => 'Custom Form Probability (%)',
+			'shiny_hunt_custom_form_prob_hint' => 'Optional override, e.g. 25 for 4 Unown in a chamber',
+			'shiny_hunt_target_odds_label' => 'Target Odds',
+			'shiny_hunt_any_shiny_label' => 'Any Shiny',
+			'shiny_hunt_no_target_modifier' => 'No gender or form penalty active.',
+			'shiny_hunt_chance_target' => 'Chance for target shiny',
+			'shiny_hunt_odds_ratio_target' => '{ratio}x Target Odds',
+			'shiny_hunt_phase_form_label' => 'Check off caught target form',
+			'shiny_hunt_phase_form_remove' => 'Remove from remaining target forms (update odds)',
+			'shiny_hunt_collection_badge' => 'Collection: {remaining} left',
 			'controls_guide_title' => 'Controls & Shortcuts',
 			'controls_guide_sub' => 'Shortcuts, Mouse & Touch Gestures',
 			'controls_tab_desktop' => 'Desktop & Web',
@@ -5269,6 +5319,8 @@ extension on TranslationsEn {
 			'scanner_dock_live' => 'LIVE',
 			'scanner_dock_paused' => 'PAUSED',
 			'scanner_dock_active' => 'Live tracker active',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_dock_inactive' => 'Tracker paused',
 			'scanner_dock_caught' => '✔ Caught',
 			'scanner_dock_missing' => 'Missing in the target Dex',
@@ -5294,8 +5346,6 @@ extension on TranslationsEn {
 			'scanner_hud_pin_off_tooltip' => 'Do not fix anymore',
 			'scanner_hud_pin_on_tooltip' => 'Always in the foreground',
 			'scanner_hud_expand_tooltip' => 'Maximize',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_hud_compact_tooltip' => 'Compact view',
 			'scanner_hud_close_tooltip' => 'Close',
 			'scanner_pause_suffix' => 'Break',
@@ -5783,6 +5833,8 @@ extension on TranslationsEn {
 			'tutorial_auto_api_demo_server_title' => 'Secure Local Live API Server',
 			'tutorial_auto_api_demo_server_text' => 'The local REST & WebSocket server by default only listens on 127.0.0.1:59123 and protects every mutation with a 256-bit bearer token.',
 			'tutorial_auto_api_demo_cli_title' => 'PKScope CLI (pkscope)',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_auto_api_demo_cli_text' => 'Control Dexe, catches, shiny hunts, and exports directly in the terminal. When the app is running, the GUI updates live – otherwise, the CLI accesses SQLite (WAL) directly.',
 			'tutorial_auto_api_demo_tui_title' => 'Terminal Dashboard (pkscope-tui)',
 			'tutorial_auto_api_demo_tui_text' => 'The interactive terminal UI offers 4 display styles (Modern, Purist, Classic, High-Contrast), mouse support, and live sync via WebSocket.',
@@ -5808,8 +5860,6 @@ extension on TranslationsEn {
 			'cli_api.allow_lan_subtitle' => 'Non-loopback IPs or LAN access require a custom auth token.',
 			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'LAN connections use unencrypted HTTP. Use only on trusted local networks or over a VPN (e.g. Tailscale/SSH).',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.custom_token_label' => 'Custom Auth Token (optional for loopback, required for LAN/custom IP)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Show / hide token',
 			'cli_api.generate_token_tooltip' => 'Generate secure random token',
@@ -6297,6 +6347,8 @@ extension on TranslationsEn {
 			'theme_sync_active_subtitle' => 'Off = keep device-specific colors; saved custom presets always sync',
 			'theme_open_studio' => 'Open Advanced Theme Studio (Experimental)',
 			'theme_studio_experimental_badge' => 'Experimental',
+			_ => null,
+		} ?? switch (path) {
 			'theme_studio_experimental_hint' => 'Experimental feature — try out custom color schemes.',
 			'theme_bg_harmonize_hint' => 'AppBar, cards & dialogs adapt automatically',
 			'theme_remove_custom_color' => 'Remove custom color',
@@ -6322,8 +6374,6 @@ extension on TranslationsEn {
 			'theme_studio_token_appbar' => 'AppBar Background',
 			'theme_studio_token_on_surface' => 'Text (On Surface)',
 			'theme_studio_token_outline' => 'Borders (Outline)',
-			_ => null,
-		} ?? switch (path) {
 			'theme_studio_token_error' => 'Error / Destructive',
 			'theme_studio_token_caught' => 'Caught Status',
 			'theme_studio_token_shiny' => 'Shiny Status',

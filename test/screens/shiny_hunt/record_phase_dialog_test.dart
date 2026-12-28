@@ -1,0 +1,122 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/models/pokemon.dart';
+import 'package:pkscope/models/shiny_hunt.dart';
+import 'package:pkscope/models/user_dex.dart';
+import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/shiny_hunt_provider.dart';
+import 'package:pkscope/screens/shiny_hunt/dialogs/record_phase_dialog.dart';
+import 'package:pkscope/services/database_service.dart';
+
+class _FakeDb extends Fake implements DatabaseService {
+  final Map<String, ShinyHunt> hunts = {};
+
+  @override
+  Future<List<ShinyHunt>> getAllShinyHunts({bool includeDeleted = false}) async =>
+      hunts.values.toList();
+
+  @override
+  Future<ShinyHunt?> getShinyHunt(String id) async => hunts[id];
+
+  @override
+  Future<void> saveShinyHunt(ShinyHunt hunt) async {
+    hunts[hunt.id] = hunt;
+  }
+}
+
+class _FakeDexProvider extends ChangeNotifier implements DexProvider {
+  @override
+  List<UserDex> get userDexes => const [];
+
+  @override
+  List<Pokemon> get allPokemon => [
+        Pokemon(
+          id: 201,
+          nameDe: 'Icognito',
+          nameEn: 'Unown',
+          hasGenderDifferences: false,
+          genderRate: -1,
+          captureRate: 225,
+          evolutionChainId: 1,
+          eggGroups: const ['no-eggs'],
+          weight: 5.0,
+          speed: 48,
+          forms: [
+            for (final f in ['a', 'b', 'c'])
+              PokemonForm(
+                name: f,
+                formType: 'other',
+                minGen: 2,
+                imageId: 201,
+                types: const ['psychic'],
+                exclusiveRegions: const [],
+              ),
+          ],
+        ),
+      ];
+
+  @override
+  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  setUpAll(() {
+    SharedPreferences.setMockInitialValues({});
+    LocaleSettings.setLocaleSync(AppLocale.de);
+  });
+
+  testWidgets('RecordPhaseDialog checks off target form in Sammel-Hunt mode', (tester) async {
+    final db = _FakeDb();
+    final now = DateTime.utc(2026, 12, 28);
+    final hunt = ShinyHunt(
+      id: 'unown-collection',
+      title: 'Unown Collection',
+      pokemonId: 201,
+      pokemonName: 'Icognito',
+      game: 'HeartGold / SoulSilver',
+      generation: 4.0,
+      method: 'Wild',
+      baseOdds: 8192.0,
+      currentEncounters: 321,
+      targetForms: const ['a', 'b', 'c'],
+      createdAt: now,
+      updatedAt: now,
+    );
+    await db.saveShinyHunt(hunt);
+
+    final huntProvider = ShinyHuntProvider(databaseService: db);
+    addTearDown(huntProvider.dispose);
+    await huntProvider.loadHunts();
+    final dexProvider = _FakeDexProvider();
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
+          ChangeNotifierProvider<DexProvider>.value(value: dexProvider),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: RecordPhaseDialog(hunt: huntProvider.getHuntById(hunt.id)!),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Collection form cross-off section must be visible for targetForms.length > 1
+    expect(find.textContaining('Ziel-Form'), findsWidgets);
+
+    // Confirm with default selected first remaining form ('a')
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Bestätigen'));
+    await tester.pumpAndSettle();
+
+    final updated = huntProvider.getHuntById(hunt.id)!;
+    expect(updated.phase, 2);
+    expect(updated.targetForms, ['b', 'c']);
+    expect(updated.phaseHistory.first.caughtFormName, 'a');
+  });
+}

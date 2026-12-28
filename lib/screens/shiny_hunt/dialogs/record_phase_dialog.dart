@@ -5,6 +5,7 @@ import '../../../models/shiny_hunt.dart';
 import '../../../providers/dex_provider.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../providers/shiny_hunt_provider.dart';
+import '../../../utils/dex_logic_helper.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../widgets/universal_poke_image.dart';
 
@@ -22,6 +23,9 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
   int? _selectedPokemonId;
   String? _selectedPokemonName;
 
+  String? _selectedTargetForm;
+  bool _removeFromTargetForms = true;
+
   bool _syncToDex = false;
   String? _selectedDexId;
 
@@ -29,6 +33,12 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
   void initState() {
     super.initState();
     _selectedDexId = widget.hunt.targetDexId;
+    if (widget.hunt.targetForms.length > 1) {
+      _selectedTargetForm = widget.hunt.targetForms.first;
+      _selectedPokemonId = widget.hunt.pokemonId;
+      _selectedPokemonName = widget.hunt.pokemonName;
+      _pokemonNameController.text = widget.hunt.pokemonName;
+    }
   }
 
   @override
@@ -134,6 +144,47 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
                 ),
                 const SizedBox(height: 16),
 
+                // Sammel-Hunt: gefangene Ziel-Form abhaken
+                if (widget.hunt.targetForms.length > 1) ...[
+                  DropdownButtonFormField<String?>(
+                    isExpanded: true,
+                    initialValue: _selectedTargetForm != null &&
+                            widget.hunt.targetForms.contains(_selectedTargetForm)
+                        ? _selectedTargetForm
+                        : null,
+                    decoration: InputDecoration(
+                      labelText: t.shiny_hunt_phase_form_label,
+                      border: const OutlineInputBorder(),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                    items: [
+                      DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text(t.shiny_hunt_gender_any),
+                      ),
+                      ...widget.hunt.targetForms.map((formName) {
+                        return DropdownMenuItem<String?>(
+                          value: formName,
+                          child: Text(DexLogicHelper.getFormDisplayName(formName)),
+                        );
+                      }),
+                    ],
+                    onChanged: (val) => setState(() => _selectedTargetForm = val),
+                  ),
+                  if (_selectedTargetForm != null)
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: _removeFromTargetForms,
+                      onChanged: (val) => setState(() => _removeFromTargetForms = val ?? true),
+                      title: Text(
+                        t.shiny_hunt_phase_form_remove,
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                      controlAffinity: ListTileControlAffinity.leading,
+                    ),
+                  const SizedBox(height: 8),
+                ],
+
                 // Dex-Sync Checkbox & Dropdown
                 if (userDexes.isNotEmpty) ...[
                   CheckboxListTile(
@@ -188,6 +239,12 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
                           widget.hunt.id,
                           caughtPokemonId: _selectedPokemonId,
                           caughtPokemonName: _selectedPokemonName ?? _pokemonNameController.text.trim(),
+                          caughtFormName: _selectedTargetForm,
+                          removeFromTargetForms:
+                              _selectedTargetForm != null && _removeFromTargetForms,
+                          phaseUniqueId: _selectedTargetForm != null
+                              ? '${widget.hunt.pokemonId}_$_selectedTargetForm'
+                              : null,
                           syncToDex: _syncToDex,
                           targetDexId: _syncToDex ? effectiveDexId : null,
                           dexProvider: dexProvider,

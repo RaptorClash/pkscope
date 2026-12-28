@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:pkscope_core/pkscope_core.dart' show ShinyTargetOddsHelper;
 import 'package:provider/provider.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../models/shiny_hunt.dart';
+import '../../../providers/dex_provider.dart';
 import '../../../providers/shiny_hunt_provider.dart';
 import '../../../services/shiny_auto_counter/shiny_auto_counter_config.dart';
 import '../../../services/shiny_auto_counter/shiny_auto_counter_service.dart';
 import '../../../services/shiny_auto_counter/shiny_slot_state_machine.dart';
+import '../../../utils/shiny_hunt_odds_helper.dart';
 import '../../../widgets/universal_poke_image.dart';
 import 'dialogs/create_edit_hunt_dialog.dart';
 import 'dialogs/record_phase_dialog.dart';
@@ -483,14 +486,37 @@ class _MultiHuntCard extends StatelessWidget {
                           fontSize: 15,
                         ),
                       ),
-                      Text(
-                        '${hunt.game} · ${hunt.method} · 1:${hunt.baseOdds.round()}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Colors.grey.shade500,
-                        ),
+                      Builder(
+                        builder: (context) {
+                          int? genderRate;
+                          try {
+                            final dp = Provider.of<DexProvider>(context, listen: false);
+                            genderRate = dp.allPokemon
+                                .where((p) => p.id == hunt.pokemonId)
+                                .firstOrNull
+                                ?.genderRate;
+                          } catch (_) {}
+                          final hasTargetMod = ShinyTargetOddsHelper.hasActiveTargetModifier(
+                            hunt,
+                            genderRate: genderRate,
+                          );
+                          final targetOdds = ShinyHuntOddsHelper.calculateTargetOdds(
+                            hunt,
+                            genderRate: genderRate,
+                          );
+                          final oddsText = hasTargetMod
+                              ? '1:${targetOdds.round()} (1:${hunt.baseOdds.round()})'
+                              : '1:${hunt.baseOdds.round()}';
+                          return Text(
+                            '${hunt.game} · ${hunt.method} · $oddsText',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.grey.shade500,
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),

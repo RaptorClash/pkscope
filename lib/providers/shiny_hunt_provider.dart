@@ -498,11 +498,16 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Records an unintended shiny encounter (phase), archiving encounters and incrementing phase count.
   ///
-  /// Optionally marks the phased Pokémon as caught & shiny in the specified Pokédex.
+  /// Optionally marks the phased Pokémon (or specific [caughtFormName]) as caught & shiny in the specified Pokédex,
+  /// and removes [caughtFormName] from [ShinyHunt.targetForms] when [removeFromTargetForms] is `true`.
   Future<void> recordPhaseShiny(
     String huntId, {
     String? caughtPokemonName,
     int? caughtPokemonId,
+    String? caughtFormName,
+    String? caughtGender,
+    bool removeFromTargetForms = false,
+    String? phaseUniqueId,
     int? encounters,
     bool syncToDex = false,
     String? targetDexId,
@@ -521,6 +526,8 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
       encounters: phaseEncounters,
       caughtPokemonId: caughtPokemonId,
       caughtPokemonName: caughtPokemonName,
+      caughtFormName: caughtFormName,
+      caughtGender: caughtGender,
       completedAt: now,
     );
 
@@ -528,6 +535,12 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     hunt.priorPhaseEncounters += phaseEncounters;
     hunt.currentEncounters = 0;
     hunt.phase += 1;
+    if (removeFromTargetForms && caughtFormName != null && caughtFormName.isNotEmpty) {
+      final normalized = caughtFormName.trim().toLowerCase();
+      hunt.targetForms = hunt.targetForms
+          .where((f) => f.trim().toLowerCase() != normalized)
+          .toList();
+    }
     if (hunt.isActive) {
       hunt.startTimer(now: now);
       hunt.lastInteractionAt = now;
@@ -535,9 +548,17 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     hunt.updatedAt = now;
 
     if (syncToDex && targetDexId != null && dexProvider != null && caughtPokemonId != null) {
-      final poke = dexProvider.allPokemon.where((p) => p.id == caughtPokemonId).firstOrNull;
-      final formName = poke?.forms.firstOrNull?.name ?? 'normal';
-      await dexProvider.markPokemonCaughtAndShiny(targetDexId, '${caughtPokemonId}_$formName');
+      final String uid;
+      if (phaseUniqueId != null && phaseUniqueId.isNotEmpty) {
+        uid = phaseUniqueId;
+      } else if (caughtFormName != null && caughtFormName.isNotEmpty) {
+        uid = '${caughtPokemonId}_$caughtFormName';
+      } else {
+        final poke = dexProvider.allPokemon.where((p) => p.id == caughtPokemonId).firstOrNull;
+        final formName = poke?.forms.firstOrNull?.name ?? 'normal';
+        uid = '${caughtPokemonId}_$formName';
+      }
+      await dexProvider.markPokemonCaughtAndShiny(targetDexId, uid);
     }
 
     notifyListeners();

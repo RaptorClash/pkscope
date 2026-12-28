@@ -316,6 +316,9 @@ class _FakeApiBackend implements LocalApiBackend {
     required String huntId,
     int? caughtPokemonId,
     String? caughtPokemonName,
+    String? caughtFormName,
+    String? caughtGender,
+    bool removeFromTargetForms = false,
     int? encounters,
     bool caught = false,
   }) async {

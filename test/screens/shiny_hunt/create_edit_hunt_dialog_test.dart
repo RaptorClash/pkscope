@@ -186,6 +186,67 @@ class FakeDexProvider extends ChangeNotifier implements DexProvider {
           speed: 80,
           forms: [],
         ),
+        Pokemon(
+          id: 255,
+          nameDe: 'Flemmli',
+          nameEn: 'Torchic',
+          hasGenderDifferences: true,
+          genderRate: 1,
+          captureRate: 45,
+          evolutionChainId: 130,
+          eggGroups: ['Field'],
+          weight: 2.5,
+          speed: 45,
+          forms: [
+            PokemonForm(
+              name: 'normal',
+              formType: 'normal',
+              minGen: 3,
+              imageId: 255,
+              types: const ['fire'],
+              exclusiveRegions: const [],
+            ),
+          ],
+        ),
+        Pokemon(
+          id: 201,
+          nameDe: 'Icognito',
+          nameEn: 'Unown',
+          hasGenderDifferences: false,
+          genderRate: -1,
+          captureRate: 225,
+          evolutionChainId: 1,
+          eggGroups: ['no-eggs'],
+          weight: 5.0,
+          speed: 48,
+          forms: [
+            for (final f in [...'abcdefghijklmnopqrstuvwxyz'.split(''), 'exclamation', 'question'])
+              PokemonForm(
+                name: f,
+                formType: 'other',
+                minGen: 2,
+                imageId: 201,
+                types: const ['psychic'],
+                exclusiveRegions: const [],
+              ),
+          ],
+        ),
+        Pokemon(
+          id: 479,
+          nameDe: 'Rotom',
+          nameEn: 'Rotom',
+          hasGenderDifferences: false,
+          genderRate: -1,
+          captureRate: 45,
+          evolutionChainId: 242,
+          eggGroups: ['Amorphous'],
+          weight: 0.3,
+          speed: 91,
+          forms: [
+            PokemonForm(name: 'normal', formType: 'normal', minGen: 4, imageId: 479, types: const ['electric', 'ghost'], exclusiveRegions: const []),
+            PokemonForm(name: 'wash', formType: 'other', minGen: 4, imageId: 10009, types: const ['electric', 'water'], exclusiveRegions: const []),
+          ],
+        ),
       ];
 
   @override
@@ -515,6 +576,118 @@ void main() {
       expect(returnedHunt!.baseOdds, equals(8192.0));
       expect(returnedHunt!.game, equals('Rot / Blau / Gelb'));
       expect(returnedHunt!.generation, equals(1.0));
+    });
+
+    testWidgets('Shows gender selector for Torchic, prefills female from 255_f, and shows dual odds preview', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      ShinyHunt? returnedHunt;
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
+            ChangeNotifierProvider<DexProvider>.value(value: dexProvider),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (ctx) => ElevatedButton(
+                  onPressed: () async {
+                    returnedHunt = await showDialog<ShinyHunt?>(
+                      context: ctx,
+                      builder: (_) => const CreateEditHuntDialog(
+                        initialPokemonId: 255,
+                        initialPokemonName: 'Flemmli',
+                        initialGame: 'Rubin / Saphir / Smaragd',
+                        initialGeneration: 3.0,
+                        initialUniqueId: '255_f',
+                      ),
+                    );
+                  },
+                  child: const Text('Open Torchic'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await pumpView(tester);
+      await tester.tap(find.text('Open Torchic'));
+      await pumpView(tester);
+
+      // Should show target gender selector and live dual odds preview (1:65536 vs 1:8192)
+      expect(find.textContaining('Ziel-Geschlecht'), findsOneWidget);
+      expect(find.textContaining('65536'), findsOneWidget);
+      // Cute Charm is NOT shown in Gen 3
+      expect(find.textContaining('Charmebolzen'), findsNothing);
+
+      final startBtn = find.widgetWithText(ElevatedButton, 'Starten');
+      await tester.tap(startBtn);
+      await pumpView(tester);
+
+      expect(returnedHunt, isNotNull);
+      expect(returnedHunt!.targetGender, equals('female'));
+      expect(returnedHunt!.baseOdds, equals(8192.0));
+      expect(returnedHunt!.targetUniqueId, equals('255_f'));
+    });
+
+    testWidgets('Shows Cute Charm toggle in Gen 4 Wild for gendered Torchic', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
+            ChangeNotifierProvider<DexProvider>.value(value: dexProvider),
+          ],
+          child: const MaterialApp(
+            home: CreateEditHuntDialog(
+              initialPokemonId: 255,
+              initialPokemonName: 'Flemmli',
+              initialGame: 'Diamant / Perl / Platin',
+              initialGeneration: 4.0,
+              initialUniqueId: '255_f',
+            ),
+          ),
+        ),
+      );
+      await pumpView(tester);
+
+      expect(find.textContaining('Charmebolzen'), findsOneWidget);
+    });
+
+    testWidgets('Hides gender selector for genderless Unown and exposes all 28 forms + collection mode', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
+            ChangeNotifierProvider<DexProvider>.value(value: dexProvider),
+          ],
+          child: const MaterialApp(
+            home: CreateEditHuntDialog(
+              initialPokemonId: 201,
+              initialPokemonName: 'Icognito',
+              initialGame: 'HeartGold / SoulSilver',
+              initialGeneration: 4.0,
+              initialUniqueId: '201_e',
+            ),
+          ),
+        ),
+      );
+      await pumpView(tester);
+
+      expect(find.textContaining('Ziel-Geschlecht'), findsNothing);
+      expect(find.textContaining('Sammel-Hunt'), findsOneWidget);
+      // Prefilled form 'e' at 1/28 -> 8192 * 28 = 229376
+      expect(find.textContaining('229376'), findsOneWidget);
     });
   });
 }

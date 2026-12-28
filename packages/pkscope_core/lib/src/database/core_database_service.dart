@@ -143,7 +143,7 @@ class CoreDatabaseService {
     _userDatabase = await _factory.openDatabase(
       userDatabasePath,
       options: OpenDatabaseOptions(
-        version: 17,
+        version: 18,
         onCreate: DatabaseMigrator.createUserDataTables,
         onUpgrade: DatabaseMigrator.upgradeUserDataTables,
         onDowngrade: DatabaseMigrator.downgradeUserDataTables,

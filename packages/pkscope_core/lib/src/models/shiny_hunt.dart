@@ -5,6 +5,8 @@ class ShinyPhaseEntry {
   final int encounters;
   final int? caughtPokemonId;
   final String? caughtPokemonName;
+  final String? caughtFormName;
+  final String? caughtGender;
   final DateTime completedAt;
 
   ShinyPhaseEntry({
@@ -12,6 +14,8 @@ class ShinyPhaseEntry {
     required this.encounters,
     this.caughtPokemonId,
     this.caughtPokemonName,
+    this.caughtFormName,
+    this.caughtGender,
     required this.completedAt,
   });
 
@@ -20,6 +24,8 @@ class ShinyPhaseEntry {
     'encounters': encounters,
     'caught_pokemon_id': caughtPokemonId,
     'caught_pokemon_name': caughtPokemonName,
+    'caught_form_name': caughtFormName,
+    'caught_gender': caughtGender,
     'completed_at': completedAt.millisecondsSinceEpoch,
   };
 
@@ -28,6 +34,8 @@ class ShinyPhaseEntry {
     encounters: (map['encounters'] as num?)?.toInt() ?? 0,
     caughtPokemonId: (map['caught_pokemon_id'] as num?)?.toInt(),
     caughtPokemonName: map['caught_pokemon_name']?.toString(),
+    caughtFormName: map['caught_form_name']?.toString(),
+    caughtGender: map['caught_gender']?.toString(),
     completedAt: DateTime.fromMillisecondsSinceEpoch(
       (map['completed_at'] as num?)?.toInt() ?? 0,
     ),
@@ -42,6 +50,8 @@ class ShinyPhaseEntry {
     int? encounters,
     int? caughtPokemonId,
     String? caughtPokemonName,
+    String? caughtFormName,
+    String? caughtGender,
     DateTime? completedAt,
   }) {
     return ShinyPhaseEntry(
@@ -49,6 +59,8 @@ class ShinyPhaseEntry {
       encounters: encounters ?? this.encounters,
       caughtPokemonId: caughtPokemonId ?? this.caughtPokemonId,
       caughtPokemonName: caughtPokemonName ?? this.caughtPokemonName,
+      caughtFormName: caughtFormName ?? this.caughtFormName,
+      caughtGender: caughtGender ?? this.caughtGender,
       completedAt: completedAt ?? this.completedAt,
     );
   }
@@ -123,6 +135,10 @@ class ShinyHunt {
   String? ballUsed;
   String? notes;
   String? huntingType;
+  String? targetGender; // null = any, 'male', 'female'
+  bool useCuteCharm;
+  List<String> targetForms; // empty = any, 1 = single, >1 = Sammel-Hunt
+  double? customFormProbability; // optional override in (0.0, 1.0]
   final DateTime createdAt;
   DateTime updatedAt;
   DateTime? completedAt;
@@ -155,6 +171,10 @@ class ShinyHunt {
     this.ballUsed,
     this.notes,
     this.huntingType,
+    this.targetGender,
+    this.useCuteCharm = false,
+    List<String>? targetForms,
+    this.customFormProbability,
     required this.createdAt,
     required this.updatedAt,
     this.completedAt,
@@ -162,7 +182,8 @@ class ShinyHunt {
     this.lastInteractionAt,
     this.deletedAt = 0,
   })  : phaseHistory = phaseHistory != null ? List<ShinyPhaseEntry>.from(phaseHistory) : [],
-        pauseHistory = pauseHistory != null ? List<ShinyPauseInterval>.from(pauseHistory) : [];
+        pauseHistory = pauseHistory != null ? List<ShinyPauseInterval>.from(pauseHistory) : [],
+        targetForms = targetForms != null ? List<String>.from(targetForms) : [];
 
   // Berechnete Werte für aktuelle Phase vs. Gesamt-Hunt
   int get currentPhaseRolls => currentEncounters * spawnsPerEncounter;
@@ -317,6 +338,10 @@ class ShinyHunt {
       'ball_used': ballUsed,
       'notes': notes,
       'hunting_type': huntingType,
+      'target_gender': targetGender,
+      'use_cute_charm': useCuteCharm ? 1 : 0,
+      'target_forms': jsonEncode(targetForms),
+      'custom_form_probability': customFormProbability,
       'created_at': createdAt.millisecondsSinceEpoch,
       'updated_at': updatedAt.millisecondsSinceEpoch,
       'completed_at': completedAt?.millisecondsSinceEpoch,
@@ -365,6 +390,36 @@ class ShinyHunt {
       }
     }
 
+    List<String> parsedTargetForms = [];
+    final rawTargetForms = map['target_forms'];
+    if (rawTargetForms != null) {
+      if (rawTargetForms is String && rawTargetForms.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(rawTargetForms);
+          if (decoded is List) {
+            parsedTargetForms = decoded
+                .map((item) => item?.toString() ?? '')
+                .where((s) => s.isNotEmpty)
+                .toList();
+          }
+        } catch (_) {}
+      } else if (rawTargetForms is List) {
+        parsedTargetForms = rawTargetForms
+            .map((item) => item?.toString() ?? '')
+            .where((s) => s.isNotEmpty)
+            .toList();
+      }
+    }
+
+    final rawTargetGender = map['target_gender']?.toString().trim().toLowerCase();
+    final parsedTargetGender = (rawTargetGender == 'male' || rawTargetGender == 'female')
+        ? rawTargetGender
+        : null;
+    final rawCustomFormProb = map['custom_form_probability'];
+    final parsedCustomFormProb = rawCustomFormProb is num
+        ? rawCustomFormProb.toDouble()
+        : (rawCustomFormProb is String ? double.tryParse(rawCustomFormProb) : null);
+
     return ShinyHunt(
       id: map['id']?.toString() ?? '',
       title: map['title']?.toString() ?? '',
@@ -390,6 +445,11 @@ class ShinyHunt {
       ballUsed: map['ball_used']?.toString(),
       notes: map['notes']?.toString(),
       huntingType: map['hunting_type']?.toString(),
+      targetGender: parsedTargetGender,
+      useCuteCharm: (map['use_cute_charm'] as num?)?.toInt() == 1 ||
+          map['use_cute_charm'] == true,
+      targetForms: parsedTargetForms,
+      customFormProbability: parsedCustomFormProb,
       createdAt: DateTime.fromMillisecondsSinceEpoch(
         (map['created_at'] as num?)?.toInt() ?? 0,
       ),
@@ -437,6 +497,12 @@ class ShinyHunt {
     String? ballUsed,
     String? notes,
     String? huntingType,
+    String? targetGender,
+    bool clearTargetGender = false,
+    bool? useCuteCharm,
+    List<String>? targetForms,
+    double? customFormProbability,
+    bool clearCustomFormProbability = false,
     DateTime? createdAt,
     DateTime? updatedAt,
     DateTime? completedAt,
@@ -469,6 +535,12 @@ class ShinyHunt {
       ballUsed: ballUsed ?? this.ballUsed,
       notes: notes ?? this.notes,
       huntingType: huntingType ?? this.huntingType,
+      targetGender: clearTargetGender ? null : (targetGender ?? this.targetGender),
+      useCuteCharm: useCuteCharm ?? this.useCuteCharm,
+      targetForms: targetForms ?? List.from(this.targetForms),
+      customFormProbability: clearCustomFormProbability
+          ? null
+          : (customFormProbability ?? this.customFormProbability),
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       completedAt: completedAt ?? this.completedAt,

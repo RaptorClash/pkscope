@@ -191,13 +191,18 @@ extension _TuiAppRender on TuiApp {
           },
         );
       case 2:
+        final currentHunt = activeHunt;
+        final activeHuntGenderRate = currentHunt != null
+            ? _tools.resolvePokemon(_catalog, currentHunt.pokemonId).genderRate
+            : null;
         ShinyView.paint(
           viewCtx,
           y: bodyY,
           h: bodyH,
           hunts: _hunts,
           selectedHuntIndex: _selectedHuntIndex,
-          activeHunt: activeHunt,
+          activeHunt: currentHunt,
+          activeHuntGenderRate: activeHuntGenderRate,
           onSelectHunt: (idx) => _selectedHuntIndex = idx,
           onNewHunt: _openCreateHuntModal,
           onActionChar: (ch) => _handleShinyKey(TuiInputEvent.char(ch)),

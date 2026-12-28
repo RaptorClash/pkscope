@@ -380,6 +380,12 @@ class ProviderLocalApiBackend implements LocalApiBackend {
       baseOdds: (body['baseOdds'] as num?)?.toDouble() ?? 4096.0,
       spawnsPerEncounter: (body['spawnsPerEncounter'] as num?)?.toInt() ?? 1,
       incrementStep: (body['incrementStep'] as num?)?.toInt() ?? 1,
+      targetGender: body['targetGender']?.toString(),
+      useCuteCharm: (body['useCuteCharm'] as bool?) ?? false,
+      targetForms: body['targetForms'] is List
+          ? (body['targetForms'] as List).map((e) => e.toString()).where((s) => s.isNotEmpty).toList()
+          : const [],
+      customFormProbability: (body['customFormProbability'] as num?)?.toDouble(),
       createdAt: now,
       updatedAt: now,
       timerStartedAt: now,
@@ -514,6 +520,9 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     required String huntId,
     int? caughtPokemonId,
     String? caughtPokemonName,
+    String? caughtFormName,
+    String? caughtGender,
+    bool removeFromTargetForms = false,
     int? encounters,
     bool caught = false,
   }) async {
@@ -556,6 +565,9 @@ class ProviderLocalApiBackend implements LocalApiBackend {
         resolved.id,
         caughtPokemonId: caughtPokemonId,
         caughtPokemonName: effectiveName,
+        caughtFormName: caughtFormName,
+        caughtGender: caughtGender,
+        removeFromTargetForms: removeFromTargetForms,
         encounters: encounters,
       );
       final targetDexId = resolved.targetDexId?.trim();
@@ -563,10 +575,13 @@ class ProviderLocalApiBackend implements LocalApiBackend {
           caughtPokemonId != null &&
           targetDexId != null &&
           targetDexId.isNotEmpty) {
+        final uid = (caughtFormName != null && caughtFormName.isNotEmpty)
+            ? '${caughtPokemonId}_$caughtFormName'
+            : '$caughtPokemonId';
         await _runSuppressedDex(() async {
           await dexProvider.markPokemonCaughtAndShiny(
             targetDexId,
-            '$caughtPokemonId',
+            uid,
           );
         });
       }

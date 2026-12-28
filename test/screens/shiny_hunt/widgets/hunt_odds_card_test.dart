@@ -111,5 +111,74 @@ void main() {
 
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('Dual Odds: shows target odds primary and general shiny odds secondary when gender modifier active', (tester) async {
+      final now = DateTime.utc(2026, 12, 28);
+      final torchicHunt = ShinyHunt(
+        id: 'torchic-f-card',
+        title: 'Torchic Female',
+        pokemonId: 255,
+        pokemonName: 'Torchic',
+        game: 'Rubin / Saphir / Smaragd',
+        generation: 3.0,
+        method: 'Soft Reset',
+        baseOdds: 8192.0,
+        currentEncounters: 8192,
+        targetGender: 'female',
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(size: Size(320, 480)),
+            child: Scaffold(
+              body: HuntOddsCard(
+                hunt: torchicHunt,
+                genderRate: 1,
+                onTogglePause: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Primary uses 1/65536 (~11.8% at 8192 encounters, 0.13x Under Odds)
+      expect(find.text('Under Odds'), findsOneWidget);
+      expect(find.textContaining('65536'), findsOneWidget);
+      // Secondary shows general 1/8192 (~63.2%)
+      expect(find.textContaining('8192'), findsOneWidget);
+      expect(find.textContaining('63.2%'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Dual Odds: switches labels cleanly between DE and EN locales at runtime', (tester) async {
+      final now = DateTime.utc(2026, 12, 28);
+      final hunt = ShinyHunt(
+        id: 'unown-a-card',
+        title: 'Unown A',
+        pokemonId: 201,
+        pokemonName: 'Unown',
+        game: 'HeartGold / SoulSilver',
+        generation: 4.0,
+        method: 'Wild',
+        baseOdds: 8192.0,
+        currentEncounters: 500,
+        targetForms: const ['a'],
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      LocaleSettings.setLocaleSync(AppLocale.de);
+      await tester.pumpWidget(buildTestWidget(hunt: hunt));
+      expect(find.textContaining('Beliebiges Shiny'), findsOneWidget);
+
+      LocaleSettings.setLocaleSync(AppLocale.en);
+      await tester.pumpWidget(buildTestWidget(hunt: hunt));
+      expect(find.textContaining('Any Shiny'), findsOneWidget);
+
+      LocaleSettings.setLocaleSync(AppLocale.de);
+    });
   });
 }

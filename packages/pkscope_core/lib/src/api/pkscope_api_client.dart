@@ -157,12 +157,18 @@ class PKScopeApiClient {
     required String huntId,
     int? caughtPokemonId,
     String? caughtPokemonName,
+    String? caughtFormName,
+    String? caughtGender,
+    bool removeFromTargetForms = false,
     int? encounters,
     bool caught = false,
   }) => _postJson('/api/shiny/phase', {
     'huntId': huntId,
     'caughtPokemonId': ?caughtPokemonId,
     'caughtPokemonName': ?caughtPokemonName,
+    'caughtFormName': ?caughtFormName,
+    'caughtGender': ?caughtGender,
+    if (removeFromTargetForms) 'removeFromTargetForms': true,
     'encounters': ?encounters,
     'caught': caught,
   });
