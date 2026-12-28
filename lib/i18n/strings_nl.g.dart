@@ -3218,6 +3218,39 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_appbar_tools_text => 'Open tools voor trainerskaart, route-tracker, shiny hunts, box-editor, sortering en verborgen Pokémon!';
 	@override String get tutorial_appbar_view_title => 'Box- & lijstweergave';
 	@override String get tutorial_appbar_view_text => 'Schakel op elk moment tussen de klassieke lijstweergave en de pc-boxweergave!';
+	@override String get search_hint_global => 'Dexe, map of Pokémon zoeken...';
+	@override String get home_search_pokemon_section => 'Pokémon in je Dexen';
+	@override String get home_search_global_badge => 'Alle Dexen';
+	@override String home_search_in_dexes_count({required Object count}) => 'In ${count} Dexen';
+	@override String cross_dex_synced_toast({required Object count}) => 'Gesynchroniseerd met ${count} gekoppelde Dex(en)';
+	@override String get cross_dex_status_title => 'In jouw Dexen';
+	@override String get cross_dex_auto_sync_active => 'Auto-synchronisatie actief';
+	@override String cross_dex_switch_tooltip({required Object dex}) => 'Openen in ${dex}';
+	@override String cross_dex_quick_toggle_tooltip({required Object dex}) => 'Status in ${dex} schakelen';
+	@override String get dex_sync_links_title => 'Auto-synchronisatie / Gekoppelde Dexe';
+	@override String get dex_sync_links_subtitle => 'Wijzigingen aan gevangen, shiny of alpha worden automatisch overgedragen naar gekoppelde Dexes (inclusief transitieve ketens), mits de Pokémon daar aanwezig is.';
+	@override String get dex_sync_links_add => 'Snelkoppeling toevoegen';
+	@override String get dex_sync_links_empty => 'Nog geen gekoppelde Dexe.';
+	@override String get dex_sync_links_no_targets => 'Geen verdere Dexe beschikbaar om te koppelen.';
+	@override String get dex_sync_links_remove => 'Snelkoppeling verwijderen';
+	@override String get dex_sync_dir_outgoing => 'Eenzijdig (→)';
+	@override String get dex_sync_dir_bidirectional => 'Bidirectioneel (↔)';
+	@override String get dex_sync_opt_caught => 'Gevangen';
+	@override String get dex_sync_opt_shiny => 'Glanzend';
+	@override String get dex_sync_opt_alpha => 'Alpha';
+	@override String get dex_sync_opt_unmark => 'Verwijderen (Schakel uit)';
+	@override String get dex_sync_opt_form_fallback => 'Sondervormen op basis van mappen';
+	@override String get dex_sync_shiny_guard_hint => 'Shiny-Dex-bescherming: Normale vangsten markeren deze Shiny-Dex niet.';
+	@override String get dex_sync_backfill_btn => 'Bestaande vangsten nu afstemmen';
+	@override String dex_sync_backfill_done({required Object count}) => '${count} bestaande vermeldingen overbrengen naar gekoppelde Dexe.';
+	@override String get dex_sync_backfill_none => 'Alle gekoppelde Dexe zijn al up-to-date.';
+	@override String get dex_sync_picker_search_hint => 'Zoek Dexes op naam, regio of map...';
+	@override String get dex_sync_picker_no_matches => 'Geen overeenkomende Dexes gevonden.';
+	@override String get dex_sync_incoming_label => 'Gesynchroniseerd vanaf:';
+	@override String dex_sync_badge_tooltip({required Object count}) => 'Gekoppeld aan ${count} Dex(es)';
+	@override String get home_search_no_results => 'Geen resultaten gevonden';
+	@override String get dex_sync_dir_incoming => 'Inkomend (←)';
+	@override String get cross_dex_current_badge => 'Huidig';
 }
 
 // Path: cli_api
@@ -6483,6 +6516,39 @@ extension on TranslationsNl {
 			'tutorial_appbar_tools_text' => 'Open tools voor trainerskaart, route-tracker, shiny hunts, box-editor, sortering en verborgen Pokémon!',
 			'tutorial_appbar_view_title' => 'Box- & lijstweergave',
 			'tutorial_appbar_view_text' => 'Schakel op elk moment tussen de klassieke lijstweergave en de pc-boxweergave!',
+			'search_hint_global' => 'Dexe, map of Pokémon zoeken...',
+			'home_search_pokemon_section' => 'Pokémon in je Dexen',
+			'home_search_global_badge' => 'Alle Dexen',
+			'home_search_in_dexes_count' => ({required Object count}) => 'In ${count} Dexen',
+			'cross_dex_synced_toast' => ({required Object count}) => 'Gesynchroniseerd met ${count} gekoppelde Dex(en)',
+			'cross_dex_status_title' => 'In jouw Dexen',
+			'cross_dex_auto_sync_active' => 'Auto-synchronisatie actief',
+			'cross_dex_switch_tooltip' => ({required Object dex}) => 'Openen in ${dex}',
+			'cross_dex_quick_toggle_tooltip' => ({required Object dex}) => 'Status in ${dex} schakelen',
+			'dex_sync_links_title' => 'Auto-synchronisatie / Gekoppelde Dexe',
+			'dex_sync_links_subtitle' => 'Wijzigingen aan gevangen, shiny of alpha worden automatisch overgedragen naar gekoppelde Dexes (inclusief transitieve ketens), mits de Pokémon daar aanwezig is.',
+			'dex_sync_links_add' => 'Snelkoppeling toevoegen',
+			'dex_sync_links_empty' => 'Nog geen gekoppelde Dexe.',
+			'dex_sync_links_no_targets' => 'Geen verdere Dexe beschikbaar om te koppelen.',
+			'dex_sync_links_remove' => 'Snelkoppeling verwijderen',
+			'dex_sync_dir_outgoing' => 'Eenzijdig (→)',
+			'dex_sync_dir_bidirectional' => 'Bidirectioneel (↔)',
+			'dex_sync_opt_caught' => 'Gevangen',
+			'dex_sync_opt_shiny' => 'Glanzend',
+			'dex_sync_opt_alpha' => 'Alpha',
+			'dex_sync_opt_unmark' => 'Verwijderen (Schakel uit)',
+			'dex_sync_opt_form_fallback' => 'Sondervormen op basis van mappen',
+			'dex_sync_shiny_guard_hint' => 'Shiny-Dex-bescherming: Normale vangsten markeren deze Shiny-Dex niet.',
+			'dex_sync_backfill_btn' => 'Bestaande vangsten nu afstemmen',
+			'dex_sync_backfill_done' => ({required Object count}) => '${count} bestaande vermeldingen overbrengen naar gekoppelde Dexe.',
+			'dex_sync_backfill_none' => 'Alle gekoppelde Dexe zijn al up-to-date.',
+			'dex_sync_picker_search_hint' => 'Zoek Dexes op naam, regio of map...',
+			'dex_sync_picker_no_matches' => 'Geen overeenkomende Dexes gevonden.',
+			'dex_sync_incoming_label' => 'Gesynchroniseerd vanaf:',
+			'dex_sync_badge_tooltip' => ({required Object count}) => 'Gekoppeld aan ${count} Dex(es)',
+			'home_search_no_results' => 'Geen resultaten gevonden',
+			'dex_sync_dir_incoming' => 'Inkomend (←)',
+			'cross_dex_current_badge' => 'Huidig',
 			_ => null,
 		};
 	}

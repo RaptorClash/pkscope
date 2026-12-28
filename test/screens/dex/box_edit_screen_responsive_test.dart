@@ -534,6 +534,7 @@ void main() {
               gmax_sort TEXT,
               regional_sort TEXT,
               custom_boxes TEXT,
+              sync_links TEXT DEFAULT '[]',
               updated_at INTEGER,
               deleted_at INTEGER
             )

@@ -186,6 +186,26 @@ class ProviderLocalApiBackend implements LocalApiBackend {
             ? (_parseStringList(body['specialGames']) ?? const [])
             : existing.specialGames,
       );
+      if (body.containsKey('syncLinks') && body['syncLinks'] is List) {
+        final rawLinks = body['syncLinks'] as List;
+        final parsedLinks = <DexSyncLink>[];
+        for (final item in rawLinks) {
+          if (item is Map<String, dynamic>) {
+            parsedLinks.add(DexSyncLink.fromJson(item));
+          } else if (item is Map) {
+            parsedLinks.add(DexSyncLink.fromJson(Map<String, dynamic>.from(item)));
+          }
+        }
+        final bidirRaw = body['bidirectionalTargetIds'];
+        final bidirIds = bidirRaw is List
+            ? bidirRaw.map((e) => e.toString()).toSet()
+            : const <String>{};
+        await dexProvider.updateDexSyncLinks(
+          dexId,
+          parsedLinks,
+          bidirectionalTargetIds: bidirIds,
+        );
+      }
       final updated = dexProvider.userDexes.where((d) => d.id == dexId).firstOrNull;
       return updated?.toJson();
     });
@@ -261,19 +281,45 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     final wantCaught = body['caught'] as bool?;
     final wantShiny = body['shiny'] as bool?;
     final wantAlpha = body['alpha'] as bool?;
+    final propagateSync = (body['sync'] as bool?) ?? true;
+    final syncedDexIds = <String>{};
 
     await _runSuppressedDex(() async {
       final currentCaught = DexLogicHelper.isPokemonCaught(dex, uniqueId);
       final currentShiny = DexLogicHelper.isPokemonShiny(dex, uniqueId);
 
       if (wantCaught != null && wantCaught != currentCaught) {
-        dexProvider.togglePokemon(dexId, uniqueId);
+        dexProvider.togglePokemon(
+          dexId,
+          uniqueId,
+          targetState: wantCaught,
+          propagateSync: propagateSync,
+        );
+        try {
+          syncedDexIds.addAll(dexProvider.lastSyncedDexIds);
+        } catch (_) {}
       }
       if (wantShiny != null && wantShiny != currentShiny) {
-        dexProvider.toggleShiny(dexId, uniqueId);
+        dexProvider.toggleShiny(
+          dexId,
+          uniqueId,
+          targetState: wantShiny,
+          propagateSync: propagateSync,
+        );
+        try {
+          syncedDexIds.addAll(dexProvider.lastSyncedDexIds);
+        } catch (_) {}
       }
       if (wantAlpha != null && wantAlpha != dex.alphaIds.contains(uniqueId)) {
-        await dexProvider.toggleAlpha(dexId, uniqueId);
+        await dexProvider.toggleAlpha(
+          dexId,
+          uniqueId,
+          targetState: wantAlpha,
+          propagateSync: propagateSync,
+        );
+        try {
+          syncedDexIds.addAll(dexProvider.lastSyncedDexIds);
+        } catch (_) {}
       }
     });
 
@@ -283,6 +329,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
       'isCaught': DexLogicHelper.isPokemonCaught(dex, uniqueId),
       'isShiny': DexLogicHelper.isPokemonShiny(dex, uniqueId),
       'isAlpha': dex.alphaIds.contains(uniqueId),
+      'syncedDexIds': syncedDexIds.toList(),
     };
   }
 

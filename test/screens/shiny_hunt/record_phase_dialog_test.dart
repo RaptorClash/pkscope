@@ -37,7 +37,11 @@ class _FakeDexProvider extends ChangeNotifier implements DexProvider {
   List<UserDex> get userDexes => dexes;
 
   @override
-  Future<void> markPokemonCaughtAndShiny(String dexId, String uniqueId) async {
+  Future<void> markPokemonCaughtAndShiny(
+    String dexId,
+    String uniqueId, {
+    bool propagateSync = true,
+  }) async {
     markedDexEntries.add('$dexId::$uniqueId');
   }
 

@@ -40,6 +40,7 @@ class DatabaseMigrator {
           regional_sort TEXT DEFAULT 'mechanic',
           view_mode TEXT DEFAULT 'list',
           custom_boxes TEXT DEFAULT '[]',
+          sync_links TEXT DEFAULT '[]',
           sort_mode TEXT DEFAULT 'dex',
           updated_at INTEGER DEFAULT 0,
           deleted_at INTEGER DEFAULT 0
@@ -517,6 +518,14 @@ class DatabaseMigrator {
         _log("Datenbank erfolgreich auf Version 18 (Shiny Hunt Target Gender & Forms) migriert!");
       } catch (e) {
         _log("Migrations-Fehler V18: $e");
+      }
+    }
+    if (oldVersion < 19) {
+      try {
+        await addColumnIfNotExists(db, 'user_dexes', 'sync_links', "TEXT DEFAULT '[]'");
+        _log("Datenbank erfolgreich auf Version 19 (Cross-Dex Sync Links) migriert!");
+      } catch (e) {
+        _log("Migrations-Fehler V19: $e");
       }
     }
   }

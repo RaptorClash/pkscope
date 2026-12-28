@@ -3218,6 +3218,39 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_appbar_tools_text => 'Открой инструменты для карты тренера, трекера маршрута, охоты на Shiny, редактора коробок, сортировки и скрытых покемонов!';
 	@override String get tutorial_appbar_view_title => 'В виде коробки и списка';
 	@override String get tutorial_appbar_view_text => 'Переключайтесь в любое время между классическим списком и видом PC-бокса!';
+	@override String get search_hint_global => 'Искать Дексе, папки или покемонов...';
+	@override String get home_search_pokemon_section => 'Покемоны в твоих Дексах';
+	@override String get home_search_global_badge => 'Все Dexы';
+	@override String home_search_in_dexes_count({required Object count}) => 'В ${count} Дексен';
+	@override String cross_dex_synced_toast({required Object count}) => 'Синхронизировано с ${count} связанными Dex(ами)';
+	@override String get cross_dex_status_title => 'В твоих Dexах';
+	@override String get cross_dex_auto_sync_active => 'Авто-синхронизация активна';
+	@override String cross_dex_switch_tooltip({required Object dex}) => 'Открыть в ${dex}';
+	@override String cross_dex_quick_toggle_tooltip({required Object dex}) => 'Переключить статус в ${dex}';
+	@override String get dex_sync_links_title => 'Авто-синхронизация / Связанные Dexe';
+	@override String get dex_sync_links_subtitle => 'Изменения в Gefangen, Shiny или Alpha автоматически передаются связанным Dex (включая транзитивные цепочки), если там содержится это Покемон.';
+	@override String get dex_sync_links_add => 'Добавить ярлык';
+	@override String get dex_sync_links_empty => 'Еще нет связанных Dex.';
+	@override String get dex_sync_links_no_targets => 'Больше нет доступных Dexe для связывания.';
+	@override String get dex_sync_links_remove => 'Удалить ссылку';
+	@override String get dex_sync_dir_outgoing => 'Односторонний (→)';
+	@override String get dex_sync_dir_bidirectional => 'Двунаправленный (↔)';
+	@override String get dex_sync_opt_caught => 'пойман';
+	@override String get dex_sync_opt_shiny => 'Блестящий';
+	@override String get dex_sync_opt_alpha => 'Альфа';
+	@override String get dex_sync_opt_unmark => 'Удалить (выключить)';
+	@override String get dex_sync_opt_form_fallback => 'Сопоставление специальных форм на базе';
+	@override String get dex_sync_shiny_guard_hint => 'Защита Shiny-Dex: обычные ловли не помечают этот Shiny-Dex.';
+	@override String get dex_sync_backfill_btn => 'Сравнить существующие ловли';
+	@override String dex_sync_backfill_done({required Object count}) => 'Передать ${count} существующих записей на связанные Dexe.';
+	@override String get dex_sync_backfill_none => 'Все связанные Dexы уже актуальны.';
+	@override String get dex_sync_picker_search_hint => 'Поиск Dex по названию, региону или папке...';
+	@override String get dex_sync_picker_no_matches => 'Подходящие Dex не найдены.';
+	@override String get dex_sync_incoming_label => 'Синхронизация из:';
+	@override String dex_sync_badge_tooltip({required Object count}) => 'Связано с ${count} Dex';
+	@override String get home_search_no_results => 'Ничего не найдено';
+	@override String get dex_sync_dir_incoming => 'Входящее (←)';
+	@override String get cross_dex_current_badge => 'Текущий';
 }
 
 // Path: cli_api
@@ -6483,6 +6516,39 @@ extension on TranslationsRu {
 			'tutorial_appbar_tools_text' => 'Открой инструменты для карты тренера, трекера маршрута, охоты на Shiny, редактора коробок, сортировки и скрытых покемонов!',
 			'tutorial_appbar_view_title' => 'В виде коробки и списка',
 			'tutorial_appbar_view_text' => 'Переключайтесь в любое время между классическим списком и видом PC-бокса!',
+			'search_hint_global' => 'Искать Дексе, папки или покемонов...',
+			'home_search_pokemon_section' => 'Покемоны в твоих Дексах',
+			'home_search_global_badge' => 'Все Dexы',
+			'home_search_in_dexes_count' => ({required Object count}) => 'В ${count} Дексен',
+			'cross_dex_synced_toast' => ({required Object count}) => 'Синхронизировано с ${count} связанными Dex(ами)',
+			'cross_dex_status_title' => 'В твоих Dexах',
+			'cross_dex_auto_sync_active' => 'Авто-синхронизация активна',
+			'cross_dex_switch_tooltip' => ({required Object dex}) => 'Открыть в ${dex}',
+			'cross_dex_quick_toggle_tooltip' => ({required Object dex}) => 'Переключить статус в ${dex}',
+			'dex_sync_links_title' => 'Авто-синхронизация / Связанные Dexe',
+			'dex_sync_links_subtitle' => 'Изменения в Gefangen, Shiny или Alpha автоматически передаются связанным Dex (включая транзитивные цепочки), если там содержится это Покемон.',
+			'dex_sync_links_add' => 'Добавить ярлык',
+			'dex_sync_links_empty' => 'Еще нет связанных Dex.',
+			'dex_sync_links_no_targets' => 'Больше нет доступных Dexe для связывания.',
+			'dex_sync_links_remove' => 'Удалить ссылку',
+			'dex_sync_dir_outgoing' => 'Односторонний (→)',
+			'dex_sync_dir_bidirectional' => 'Двунаправленный (↔)',
+			'dex_sync_opt_caught' => 'пойман',
+			'dex_sync_opt_shiny' => 'Блестящий',
+			'dex_sync_opt_alpha' => 'Альфа',
+			'dex_sync_opt_unmark' => 'Удалить (выключить)',
+			'dex_sync_opt_form_fallback' => 'Сопоставление специальных форм на базе',
+			'dex_sync_shiny_guard_hint' => 'Защита Shiny-Dex: обычные ловли не помечают этот Shiny-Dex.',
+			'dex_sync_backfill_btn' => 'Сравнить существующие ловли',
+			'dex_sync_backfill_done' => ({required Object count}) => 'Передать ${count} существующих записей на связанные Dexe.',
+			'dex_sync_backfill_none' => 'Все связанные Dexы уже актуальны.',
+			'dex_sync_picker_search_hint' => 'Поиск Dex по названию, региону или папке...',
+			'dex_sync_picker_no_matches' => 'Подходящие Dex не найдены.',
+			'dex_sync_incoming_label' => 'Синхронизация из:',
+			'dex_sync_badge_tooltip' => ({required Object count}) => 'Связано с ${count} Dex',
+			'home_search_no_results' => 'Ничего не найдено',
+			'dex_sync_dir_incoming' => 'Входящее (←)',
+			'cross_dex_current_badge' => 'Текущий',
 			_ => null,
 		};
 	}

@@ -109,6 +109,7 @@ class MarkCommand extends BaseCliCommand {
       ..addFlag('alpha', defaultsTo: false, help: 'Mark alpha.')
       ..addOption('form', defaultsTo: 'normal', help: 'Form name (e.g. normal, alola, mega).')
       ..addOption('gender', help: 'Optional gender suffix (m or f).')
+      ..addFlag('sync', defaultsTo: true, help: 'Auto-sync linked Dexes (use --no-sync to disable).')
       ..addFlag('json', negatable: false, help: 'Output as JSON.');
   }
 
@@ -172,6 +173,7 @@ class MarkCommand extends BaseCliCommand {
     final alpha = results.wasParsed('alpha') ? (results['alpha'] as bool) : null;
     final form = results['form'] as String;
     final gender = results['gender'] as String?;
+    final propagateSync = results['sync'] as bool;
 
     return withGateway((gw) async {
       if (expandedTokens.length == 1) {
@@ -183,12 +185,17 @@ class MarkCommand extends BaseCliCommand {
           alpha: alpha,
           form: form,
           gender: gender,
+          propagateSync: propagateSync,
         );
         if (ctx.isJson() || (results['json'] == true)) {
           ctx.writeJson(res);
         } else {
+          final synced = (res['syncedDexIds'] as List?) ?? const [];
+          final syncSuffix = synced.isNotEmpty
+              ? ' (synced: ${synced.join(', ')})'
+              : '';
           ctx.out.writeln(
-            'Updated ${res['uniqueId']} in ${res['dexId']} -> caught=${res['isCaught']}, shiny=${res['isShiny']}, alpha=${res['isAlpha']}',
+            'Updated ${res['uniqueId']} in ${res['dexId']} -> caught=${res['isCaught']}, shiny=${res['isShiny']}, alpha=${res['isAlpha']}$syncSuffix',
           );
         }
         return 0;
@@ -205,6 +212,7 @@ class MarkCommand extends BaseCliCommand {
             alpha: alpha,
             form: form,
             gender: gender,
+            propagateSync: propagateSync,
           ),
         );
       }

@@ -19,6 +19,7 @@ import 'language_widget.dart';
 import 'special_obtainable_card.dart';
 import 'pokemon_shiny_hunts_card.dart';
 import 'gender_differences_card.dart';
+import 'cross_dex_status_bar.dart';
 import 'lazy_expansion_card.dart';
 import '../../../utils/dex_logic_helper.dart';
 
@@ -143,6 +144,11 @@ class PokemonInfoPage extends StatelessWidget {
               caughtStatusKey: caughtStatusKey,
               shinyStatusKey: shinyStatusKey,
               alphaToggleKey: alphaToggleKey,
+            ),
+
+            CrossDexStatusBar(
+              entry: entry,
+              currentDexId: dexId,
             ),
 
             if (isSpecial)

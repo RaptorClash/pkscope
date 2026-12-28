@@ -3218,6 +3218,39 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_appbar_tools_text => 'Ouvre les outils pour la carte du dresseur, le suivi des routes, les chasses Shiny, l\'éditeur de boîte, le tri et les Pokémon cachés !';
 	@override String get tutorial_appbar_view_title => 'Vue Boîte & Liste';
 	@override String get tutorial_appbar_view_text => 'Basculez à tout moment entre la vue liste classique et la vue boîte PC !';
+	@override String get search_hint_global => 'Chercher Dexe, dossier ou Pokémon...';
+	@override String get home_search_pokemon_section => 'Pokémon dans tes Dex';
+	@override String get home_search_global_badge => 'Tous les Dexe';
+	@override String home_search_in_dexes_count({required Object count}) => 'Dans ${count} Dexen';
+	@override String cross_dex_synced_toast({required Object count}) => 'Synchronisé avec ${count} Dex lié(s)';
+	@override String get cross_dex_status_title => 'Dans tes Dexen';
+	@override String get cross_dex_auto_sync_active => 'Synchronisation automatique activée';
+	@override String cross_dex_switch_tooltip({required Object dex}) => 'Ouvrir dans ${dex}';
+	@override String cross_dex_quick_toggle_tooltip({required Object dex}) => 'Changer le statut dans ${dex}';
+	@override String get dex_sync_links_title => 'Auto-synchronisation / Dex liés';
+	@override String get dex_sync_links_subtitle => 'Les modifications apportées aux Pokémon capturés, brillants ou alpha sont automatiquement transférées aux DEX liés (y compris les chaînes transitives), à condition que le Pokémon y soit inclus.';
+	@override String get dex_sync_links_add => 'Ajouter un raccourci';
+	@override String get dex_sync_links_empty => 'Pas encore de Dexe liés.';
+	@override String get dex_sync_links_no_targets => 'Aucun autre Dex disponible pour être lié.';
+	@override String get dex_sync_links_remove => 'Supprimer le lien';
+	@override String get dex_sync_dir_outgoing => 'Unilatéral (→)';
+	@override String get dex_sync_dir_bidirectional => 'Bidirectionnel (↔)';
+	@override String get dex_sync_opt_caught => 'Attrapé';
+	@override String get dex_sync_opt_shiny => 'Brillant';
+	@override String get dex_sync_opt_alpha => 'Alpha';
+	@override String get dex_sync_opt_unmark => 'Supprimer (éteindre le switch)';
+	@override String get dex_sync_opt_form_fallback => 'Mapper des formes spéciales sur la base';
+	@override String get dex_sync_shiny_guard_hint => 'Protection Shiny-Dex : les captures normales ne marquent pas ce Shiny-Dex.';
+	@override String get dex_sync_backfill_btn => 'Mettre à jour les captures existantes maintenant';
+	@override String dex_sync_backfill_done({required Object count}) => 'Transférer ${count} entrées existantes vers les Dexes liés.';
+	@override String get dex_sync_backfill_none => 'Tous les Dex liés sont déjà à jour.';
+	@override String get dex_sync_picker_search_hint => 'Rechercher des Dex par nom, région ou dossier...';
+	@override String get dex_sync_picker_no_matches => 'Aucun Dex correspondant trouvé.';
+	@override String get dex_sync_incoming_label => 'Synchronisé depuis :';
+	@override String dex_sync_badge_tooltip({required Object count}) => 'Lié à ${count} Dex';
+	@override String get home_search_no_results => 'Aucun résultat trouvé';
+	@override String get dex_sync_dir_incoming => 'Entrant (←)';
+	@override String get cross_dex_current_badge => 'Actuel';
 }
 
 // Path: cli_api
@@ -6483,6 +6516,39 @@ extension on TranslationsFr {
 			'tutorial_appbar_tools_text' => 'Ouvre les outils pour la carte du dresseur, le suivi des routes, les chasses Shiny, l\'éditeur de boîte, le tri et les Pokémon cachés !',
 			'tutorial_appbar_view_title' => 'Vue Boîte & Liste',
 			'tutorial_appbar_view_text' => 'Basculez à tout moment entre la vue liste classique et la vue boîte PC !',
+			'search_hint_global' => 'Chercher Dexe, dossier ou Pokémon...',
+			'home_search_pokemon_section' => 'Pokémon dans tes Dex',
+			'home_search_global_badge' => 'Tous les Dexe',
+			'home_search_in_dexes_count' => ({required Object count}) => 'Dans ${count} Dexen',
+			'cross_dex_synced_toast' => ({required Object count}) => 'Synchronisé avec ${count} Dex lié(s)',
+			'cross_dex_status_title' => 'Dans tes Dexen',
+			'cross_dex_auto_sync_active' => 'Synchronisation automatique activée',
+			'cross_dex_switch_tooltip' => ({required Object dex}) => 'Ouvrir dans ${dex}',
+			'cross_dex_quick_toggle_tooltip' => ({required Object dex}) => 'Changer le statut dans ${dex}',
+			'dex_sync_links_title' => 'Auto-synchronisation / Dex liés',
+			'dex_sync_links_subtitle' => 'Les modifications apportées aux Pokémon capturés, brillants ou alpha sont automatiquement transférées aux DEX liés (y compris les chaînes transitives), à condition que le Pokémon y soit inclus.',
+			'dex_sync_links_add' => 'Ajouter un raccourci',
+			'dex_sync_links_empty' => 'Pas encore de Dexe liés.',
+			'dex_sync_links_no_targets' => 'Aucun autre Dex disponible pour être lié.',
+			'dex_sync_links_remove' => 'Supprimer le lien',
+			'dex_sync_dir_outgoing' => 'Unilatéral (→)',
+			'dex_sync_dir_bidirectional' => 'Bidirectionnel (↔)',
+			'dex_sync_opt_caught' => 'Attrapé',
+			'dex_sync_opt_shiny' => 'Brillant',
+			'dex_sync_opt_alpha' => 'Alpha',
+			'dex_sync_opt_unmark' => 'Supprimer (éteindre le switch)',
+			'dex_sync_opt_form_fallback' => 'Mapper des formes spéciales sur la base',
+			'dex_sync_shiny_guard_hint' => 'Protection Shiny-Dex : les captures normales ne marquent pas ce Shiny-Dex.',
+			'dex_sync_backfill_btn' => 'Mettre à jour les captures existantes maintenant',
+			'dex_sync_backfill_done' => ({required Object count}) => 'Transférer ${count} entrées existantes vers les Dexes liés.',
+			'dex_sync_backfill_none' => 'Tous les Dex liés sont déjà à jour.',
+			'dex_sync_picker_search_hint' => 'Rechercher des Dex par nom, région ou dossier...',
+			'dex_sync_picker_no_matches' => 'Aucun Dex correspondant trouvé.',
+			'dex_sync_incoming_label' => 'Synchronisé depuis :',
+			'dex_sync_badge_tooltip' => ({required Object count}) => 'Lié à ${count} Dex',
+			'home_search_no_results' => 'Aucun résultat trouvé',
+			'dex_sync_dir_incoming' => 'Entrant (←)',
+			'cross_dex_current_badge' => 'Actuel',
 			_ => null,
 		};
 	}

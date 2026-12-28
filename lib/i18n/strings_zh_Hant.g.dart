@@ -3138,7 +3138,7 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get theme_studio_preview_caught => '被困';
 	@override String get theme_studio_preview_shiny => '閃亮';
 	@override String get theme_studio_preview_alpha => '阿爾法';
-	@override String get theme_picker_hex_label => 'HEX (#RRGGBB / #AARRGGBB)';
+	@override String get theme_picker_hex_label => '十六進位 (#RRGGBB / #AARRGGBB)';
 	@override String get theme_picker_rgba_paste_label => 'RGBA（例如 rgba(149, 117, 205, 1)）';
 	@override String get theme_picker_invalid_color => '無效的顏色值';
 	@override String get theme_picker_tab_visual => '選民';
@@ -3218,6 +3218,39 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get tutorial_appbar_tools_text => '打開訓練家卡片、路線追蹤器、閃光狩獵、箱子編輯器、排序和隱藏寶可夢的工具！';
 	@override String get tutorial_appbar_view_title => '方塊視圖與列表視圖';
 	@override String get tutorial_appbar_view_text => '隨時在經典列表視圖和電腦方框視圖之間切換！';
+	@override String get search_hint_global => '搜尋Dexe、檔案夾或寶可夢...';
+	@override String get home_search_pokemon_section => '寶可夢在你的圖鑑裡';
+	@override String get home_search_global_badge => '所有 Dex';
+	@override String home_search_in_dexes_count({required Object count}) => '在 ${count} 個骰子';
+	@override String cross_dex_synced_toast({required Object count}) => '已同步 ${count} 個已連結的 Dex';
+	@override String get cross_dex_status_title => '在你的抽屜裡';
+	@override String get cross_dex_auto_sync_active => '自動同步已啟用';
+	@override String cross_dex_switch_tooltip({required Object dex}) => '在 ${dex} 打開';
+	@override String cross_dex_quick_toggle_tooltip({required Object dex}) => '切換 ${dex} 中的狀態';
+	@override String get dex_sync_links_title => '自動同步 / 已連結的 Dexe';
+	@override String get dex_sync_links_subtitle => '對俘虜、光亮或阿爾法的更改會自動傳遞到相關聯的圖鑑（包含傳遞鏈），前提是該寶可夢存在於其中。';
+	@override String get dex_sync_links_add => '新增連結';
+	@override String get dex_sync_links_empty => '尚未有連結的 Dexe。';
+	@override String get dex_sync_links_no_targets => '沒有更多可連結的 Dex。';
+	@override String get dex_sync_links_remove => '移除連結';
+	@override String get dex_sync_dir_outgoing => '單方面（→）';
+	@override String get dex_sync_dir_bidirectional => '雙向 (↔)';
+	@override String get dex_sync_opt_caught => '被困';
+	@override String get dex_sync_opt_shiny => '閃亮';
+	@override String get dex_sync_opt_alpha => '阿爾法';
+	@override String get dex_sync_opt_unmark => '移除（關閉開關）';
+	@override String get dex_sync_opt_form_fallback => '基於地圖的特殊形式';
+	@override String get dex_sync_shiny_guard_hint => '閃光圖鑑保護：普通捕獲將不標記此閃光圖鑑。';
+	@override String get dex_sync_backfill_btn => '現在對現有捕獲進行匹配';
+	@override String dex_sync_backfill_done({required Object count}) => '將 ${count} 個現有條目轉移到已連結的 Dex。';
+	@override String get dex_sync_backfill_none => '所有已連結的 Dex 都已是最新的。';
+	@override String get dex_sync_picker_search_hint => '依名稱、地區或資料夾搜尋 Dex...';
+	@override String get dex_sync_picker_no_matches => '找不到符合的 Dex。';
+	@override String get dex_sync_incoming_label => '同步自：';
+	@override String dex_sync_badge_tooltip({required Object count}) => '已與 ${count} 個 Dex 連結';
+	@override String get home_search_no_results => '找不到結果';
+	@override String get dex_sync_dir_incoming => '傳入 (←)';
+	@override String get cross_dex_current_badge => '目前';
 }
 
 // Path: cli_api
@@ -6403,7 +6436,7 @@ extension on TranslationsZhHant {
 			'theme_studio_preview_caught' => '被困',
 			'theme_studio_preview_shiny' => '閃亮',
 			'theme_studio_preview_alpha' => '阿爾法',
-			'theme_picker_hex_label' => 'HEX (#RRGGBB / #AARRGGBB)',
+			'theme_picker_hex_label' => '十六進位 (#RRGGBB / #AARRGGBB)',
 			'theme_picker_rgba_paste_label' => 'RGBA（例如 rgba(149, 117, 205, 1)）',
 			'theme_picker_invalid_color' => '無效的顏色值',
 			'theme_picker_tab_visual' => '選民',
@@ -6483,6 +6516,39 @@ extension on TranslationsZhHant {
 			'tutorial_appbar_tools_text' => '打開訓練家卡片、路線追蹤器、閃光狩獵、箱子編輯器、排序和隱藏寶可夢的工具！',
 			'tutorial_appbar_view_title' => '方塊視圖與列表視圖',
 			'tutorial_appbar_view_text' => '隨時在經典列表視圖和電腦方框視圖之間切換！',
+			'search_hint_global' => '搜尋Dexe、檔案夾或寶可夢...',
+			'home_search_pokemon_section' => '寶可夢在你的圖鑑裡',
+			'home_search_global_badge' => '所有 Dex',
+			'home_search_in_dexes_count' => ({required Object count}) => '在 ${count} 個骰子',
+			'cross_dex_synced_toast' => ({required Object count}) => '已同步 ${count} 個已連結的 Dex',
+			'cross_dex_status_title' => '在你的抽屜裡',
+			'cross_dex_auto_sync_active' => '自動同步已啟用',
+			'cross_dex_switch_tooltip' => ({required Object dex}) => '在 ${dex} 打開',
+			'cross_dex_quick_toggle_tooltip' => ({required Object dex}) => '切換 ${dex} 中的狀態',
+			'dex_sync_links_title' => '自動同步 / 已連結的 Dexe',
+			'dex_sync_links_subtitle' => '對俘虜、光亮或阿爾法的更改會自動傳遞到相關聯的圖鑑（包含傳遞鏈），前提是該寶可夢存在於其中。',
+			'dex_sync_links_add' => '新增連結',
+			'dex_sync_links_empty' => '尚未有連結的 Dexe。',
+			'dex_sync_links_no_targets' => '沒有更多可連結的 Dex。',
+			'dex_sync_links_remove' => '移除連結',
+			'dex_sync_dir_outgoing' => '單方面（→）',
+			'dex_sync_dir_bidirectional' => '雙向 (↔)',
+			'dex_sync_opt_caught' => '被困',
+			'dex_sync_opt_shiny' => '閃亮',
+			'dex_sync_opt_alpha' => '阿爾法',
+			'dex_sync_opt_unmark' => '移除（關閉開關）',
+			'dex_sync_opt_form_fallback' => '基於地圖的特殊形式',
+			'dex_sync_shiny_guard_hint' => '閃光圖鑑保護：普通捕獲將不標記此閃光圖鑑。',
+			'dex_sync_backfill_btn' => '現在對現有捕獲進行匹配',
+			'dex_sync_backfill_done' => ({required Object count}) => '將 ${count} 個現有條目轉移到已連結的 Dex。',
+			'dex_sync_backfill_none' => '所有已連結的 Dex 都已是最新的。',
+			'dex_sync_picker_search_hint' => '依名稱、地區或資料夾搜尋 Dex...',
+			'dex_sync_picker_no_matches' => '找不到符合的 Dex。',
+			'dex_sync_incoming_label' => '同步自：',
+			'dex_sync_badge_tooltip' => ({required Object count}) => '已與 ${count} 個 Dex 連結',
+			'home_search_no_results' => '找不到結果',
+			'dex_sync_dir_incoming' => '傳入 (←)',
+			'cross_dex_current_badge' => '目前',
 			_ => null,
 		};
 	}

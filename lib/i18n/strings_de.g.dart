@@ -9577,6 +9577,105 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Wechsle jederzeit zwischen der klassischen Listen-Ansicht und der PC-Box-Ansicht!'
 	String get tutorial_appbar_view_text => 'Wechsle jederzeit zwischen der klassischen Listen-Ansicht und der PC-Box-Ansicht!';
+
+	/// de: 'Dexe, Ordner oder Pokémon suchen...'
+	String get search_hint_global => 'Dexe, Ordner oder Pokémon suchen...';
+
+	/// de: 'Pokémon in deinen Dexen'
+	String get home_search_pokemon_section => 'Pokémon in deinen Dexen';
+
+	/// de: 'Alle Dexe'
+	String get home_search_global_badge => 'Alle Dexe';
+
+	/// de: 'In $count Dexen'
+	String home_search_in_dexes_count({required Object count}) => 'In ${count} Dexen';
+
+	/// de: 'Mit $count verknüpften Dex(en) synchronisiert'
+	String cross_dex_synced_toast({required Object count}) => 'Mit ${count} verknüpften Dex(en) synchronisiert';
+
+	/// de: 'In deinen Dexen'
+	String get cross_dex_status_title => 'In deinen Dexen';
+
+	/// de: 'Auto-Sync aktiv'
+	String get cross_dex_auto_sync_active => 'Auto-Sync aktiv';
+
+	/// de: 'In $dex öffnen'
+	String cross_dex_switch_tooltip({required Object dex}) => 'In ${dex} öffnen';
+
+	/// de: 'Status in $dex umschalten'
+	String cross_dex_quick_toggle_tooltip({required Object dex}) => 'Status in ${dex} umschalten';
+
+	/// de: 'Auto-Sync / Verknüpfte Dexe'
+	String get dex_sync_links_title => 'Auto-Sync / Verknüpfte Dexe';
+
+	/// de: 'Änderungen an Gefangen, Shiny oder Alpha werden automatisch auf verknüpfte Dexe (inkl. transitiver Ketten) übertragen, sofern das Pokémon dort enthalten ist.'
+	String get dex_sync_links_subtitle => 'Änderungen an Gefangen, Shiny oder Alpha werden automatisch auf verknüpfte Dexe (inkl. transitiver Ketten) übertragen, sofern das Pokémon dort enthalten ist.';
+
+	/// de: 'Verknüpfung hinzufügen'
+	String get dex_sync_links_add => 'Verknüpfung hinzufügen';
+
+	/// de: 'Noch keine verknüpften Dexe.'
+	String get dex_sync_links_empty => 'Noch keine verknüpften Dexe.';
+
+	/// de: 'Keine weiteren Dexe zum Verknüpfen verfügbar.'
+	String get dex_sync_links_no_targets => 'Keine weiteren Dexe zum Verknüpfen verfügbar.';
+
+	/// de: 'Verknüpfung entfernen'
+	String get dex_sync_links_remove => 'Verknüpfung entfernen';
+
+	/// de: 'Einseitig (→)'
+	String get dex_sync_dir_outgoing => 'Einseitig (→)';
+
+	/// de: 'Bidirektional (↔)'
+	String get dex_sync_dir_bidirectional => 'Bidirektional (↔)';
+
+	/// de: 'Gefangen'
+	String get dex_sync_opt_caught => 'Gefangen';
+
+	/// de: 'Shiny'
+	String get dex_sync_opt_shiny => 'Shiny';
+
+	/// de: 'Alpha'
+	String get dex_sync_opt_alpha => 'Alpha';
+
+	/// de: 'Entfernen (Switch aus)'
+	String get dex_sync_opt_unmark => 'Entfernen (Switch aus)';
+
+	/// de: 'Sonderformen auf Basis mappen'
+	String get dex_sync_opt_form_fallback => 'Sonderformen auf Basis mappen';
+
+	/// de: 'Shiny-Dex-Schutz: Normale Fänge markieren diesen Shiny-Dex nicht.'
+	String get dex_sync_shiny_guard_hint => 'Shiny-Dex-Schutz: Normale Fänge markieren diesen Shiny-Dex nicht.';
+
+	/// de: 'Bestehende Fänge jetzt abgleichen'
+	String get dex_sync_backfill_btn => 'Bestehende Fänge jetzt abgleichen';
+
+	/// de: '$count bestehende Einträge auf verknüpfte Dexe übertragen.'
+	String dex_sync_backfill_done({required Object count}) => '${count} bestehende Einträge auf verknüpfte Dexe übertragen.';
+
+	/// de: 'Alle verknüpften Dexe sind bereits aktuell.'
+	String get dex_sync_backfill_none => 'Alle verknüpften Dexe sind bereits aktuell.';
+
+	/// de: 'Dexe nach Name, Region oder Ordner suchen...'
+	String get dex_sync_picker_search_hint => 'Dexe nach Name, Region oder Ordner suchen...';
+
+	/// de: 'Keine passenden Dexe gefunden.'
+	String get dex_sync_picker_no_matches => 'Keine passenden Dexe gefunden.';
+
+	/// de: 'Synchronisiert von:'
+	String get dex_sync_incoming_label => 'Synchronisiert von:';
+
+	/// de: 'Mit $count Dex(en) verknüpft'
+	String dex_sync_badge_tooltip({required Object count}) => 'Mit ${count} Dex(en) verknüpft';
+
+	/// de: 'Keine Ergebnisse gefunden'
+	String get home_search_no_results => 'Keine Ergebnisse gefunden';
+
+	/// de: 'Eingehend (←)'
+	String get dex_sync_dir_incoming => 'Eingehend (←)';
+
+	/// de: 'Aktuell'
+	String get cross_dex_current_badge => 'Aktuell';
 }
 
 // Path: cli_api
@@ -12898,6 +12997,39 @@ extension on Translations {
 			'tutorial_appbar_tools_text' => 'Öffne Tools für Trainerkarte, Routen-Tracker, Shiny Hunts, Box-Editor, Sortierung und ausgeblendete Pokémon!',
 			'tutorial_appbar_view_title' => 'Box- & Listen-Ansicht',
 			'tutorial_appbar_view_text' => 'Wechsle jederzeit zwischen der klassischen Listen-Ansicht und der PC-Box-Ansicht!',
+			'search_hint_global' => 'Dexe, Ordner oder Pokémon suchen...',
+			'home_search_pokemon_section' => 'Pokémon in deinen Dexen',
+			'home_search_global_badge' => 'Alle Dexe',
+			'home_search_in_dexes_count' => ({required Object count}) => 'In ${count} Dexen',
+			'cross_dex_synced_toast' => ({required Object count}) => 'Mit ${count} verknüpften Dex(en) synchronisiert',
+			'cross_dex_status_title' => 'In deinen Dexen',
+			'cross_dex_auto_sync_active' => 'Auto-Sync aktiv',
+			'cross_dex_switch_tooltip' => ({required Object dex}) => 'In ${dex} öffnen',
+			'cross_dex_quick_toggle_tooltip' => ({required Object dex}) => 'Status in ${dex} umschalten',
+			'dex_sync_links_title' => 'Auto-Sync / Verknüpfte Dexe',
+			'dex_sync_links_subtitle' => 'Änderungen an Gefangen, Shiny oder Alpha werden automatisch auf verknüpfte Dexe (inkl. transitiver Ketten) übertragen, sofern das Pokémon dort enthalten ist.',
+			'dex_sync_links_add' => 'Verknüpfung hinzufügen',
+			'dex_sync_links_empty' => 'Noch keine verknüpften Dexe.',
+			'dex_sync_links_no_targets' => 'Keine weiteren Dexe zum Verknüpfen verfügbar.',
+			'dex_sync_links_remove' => 'Verknüpfung entfernen',
+			'dex_sync_dir_outgoing' => 'Einseitig (→)',
+			'dex_sync_dir_bidirectional' => 'Bidirektional (↔)',
+			'dex_sync_opt_caught' => 'Gefangen',
+			'dex_sync_opt_shiny' => 'Shiny',
+			'dex_sync_opt_alpha' => 'Alpha',
+			'dex_sync_opt_unmark' => 'Entfernen (Switch aus)',
+			'dex_sync_opt_form_fallback' => 'Sonderformen auf Basis mappen',
+			'dex_sync_shiny_guard_hint' => 'Shiny-Dex-Schutz: Normale Fänge markieren diesen Shiny-Dex nicht.',
+			'dex_sync_backfill_btn' => 'Bestehende Fänge jetzt abgleichen',
+			'dex_sync_backfill_done' => ({required Object count}) => '${count} bestehende Einträge auf verknüpfte Dexe übertragen.',
+			'dex_sync_backfill_none' => 'Alle verknüpften Dexe sind bereits aktuell.',
+			'dex_sync_picker_search_hint' => 'Dexe nach Name, Region oder Ordner suchen...',
+			'dex_sync_picker_no_matches' => 'Keine passenden Dexe gefunden.',
+			'dex_sync_incoming_label' => 'Synchronisiert von:',
+			'dex_sync_badge_tooltip' => ({required Object count}) => 'Mit ${count} Dex(en) verknüpft',
+			'home_search_no_results' => 'Keine Ergebnisse gefunden',
+			'dex_sync_dir_incoming' => 'Eingehend (←)',
+			'cross_dex_current_badge' => 'Aktuell',
 			_ => null,
 		};
 	}

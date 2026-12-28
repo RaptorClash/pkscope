@@ -3153,7 +3153,7 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get hunt_game_gen3_frlg => 'Generacja 3: FireRed / LeafGreen';
 	@override String get hunt_game_gen4_dppt => 'Gen 4: Diament / Perła / Platyna';
 	@override String get hunt_game_gen4_hgss => 'Gen 4: HeartGold / SoulSilver';
-	@override String get hunt_game_gen4_bdsp => 'Gen 4 Remake: SD / LP (BDSP)';
+	@override String get hunt_game_gen4_bdsp => 'Remake Gen 4: SD / LP (BDSP)';
 	@override String get hunt_game_gen5_bw => 'Gen 5: Czarny / Biały';
 	@override String get hunt_game_gen5_bw2 => 'Gen 5: Czarne 2 / Białe 2';
 	@override String get hunt_game_gen6_xy => 'Rdz 6: X / Y';
@@ -3218,6 +3218,39 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_appbar_tools_text => 'Otwórz narzędzia do karty trenera, śledzenia tras, polowań na shiny, edytora skrzynek, sortowania i ukrytych Pokémonów!';
 	@override String get tutorial_appbar_view_title => 'Widok pudełkowy i listy';
 	@override String get tutorial_appbar_view_text => 'Przełączaj się w każdej chwili między klasycznym widokiem listy a widokiem PC-box!';
+	@override String get search_hint_global => 'Szukaj Dexów, folderów lub Pokémonów...';
+	@override String get home_search_pokemon_section => 'Pokémon w twoich Dexach';
+	@override String get home_search_global_badge => 'Wszystkie Dexe';
+	@override String home_search_in_dexes_count({required Object count}) => 'W ${count} Dexach';
+	@override String cross_dex_synced_toast({required Object count}) => 'Synchronizowano z ${count} powiązanymi Dexami';
+	@override String get cross_dex_status_title => 'W twoich Dexach';
+	@override String get cross_dex_auto_sync_active => 'Automatyczna synchronizacja włączona';
+	@override String cross_dex_switch_tooltip({required Object dex}) => 'Otwórz w ${dex}';
+	@override String cross_dex_quick_toggle_tooltip({required Object dex}) => 'Przełącz status w ${dex}';
+	@override String get dex_sync_links_title => 'Automatyczna synchronizacja / Powiązane Dexe';
+	@override String get dex_sync_links_subtitle => 'Zmiany w Gefangen, Shiny lub Alpha są automatycznie przenoszone na powiązane Dexy (w tym łańcuchy przejściowe), jeśli Pokémon jest tam zawarty.';
+	@override String get dex_sync_links_add => 'Dodaj połączenie';
+	@override String get dex_sync_links_empty => 'Jeszcze brak powiązanych Dexów.';
+	@override String get dex_sync_links_no_targets => 'Brak dostępnych kolejnych Dex do połączenia.';
+	@override String get dex_sync_links_remove => 'Usuń skrót';
+	@override String get dex_sync_dir_outgoing => 'Jednostronnie (→)';
+	@override String get dex_sync_dir_bidirectional => 'Dwukierunkowy (↔)';
+	@override String get dex_sync_opt_caught => 'Złapany';
+	@override String get dex_sync_opt_shiny => 'Błyszczący';
+	@override String get dex_sync_opt_alpha => 'Alfa';
+	@override String get dex_sync_opt_unmark => 'Usuń (wyłącz Switch)';
+	@override String get dex_sync_opt_form_fallback => 'Mapowanie form specjalnych';
+	@override String get dex_sync_shiny_guard_hint => 'Ochrona Shiny-Dex: Zwykłe złapania nie oznaczają tego Shiny-Dexa.';
+	@override String get dex_sync_backfill_btn => 'Dopasuj teraz istniejące połowy';
+	@override String dex_sync_backfill_done({required Object count}) => 'Przenieś ${count} istniejących wpisów do powiązanych Dexów.';
+	@override String get dex_sync_backfill_none => 'Wszystkie powiązane Dexe są już aktualne.';
+	@override String get dex_sync_picker_search_hint => 'Szukaj Dexów według nazwy, regionu lub folderu...';
+	@override String get dex_sync_picker_no_matches => 'Nie znaleziono pasujących Dexów.';
+	@override String get dex_sync_incoming_label => 'Synchronizowane z:';
+	@override String dex_sync_badge_tooltip({required Object count}) => 'Powiązano z ${count} Dex(ami)';
+	@override String get home_search_no_results => 'Nie znaleziono wyników';
+	@override String get dex_sync_dir_incoming => 'Przychodzące (←)';
+	@override String get cross_dex_current_badge => 'Bieżący';
 }
 
 // Path: cli_api
@@ -6418,7 +6451,7 @@ extension on TranslationsPl {
 			'hunt_game_gen3_frlg' => 'Generacja 3: FireRed / LeafGreen',
 			'hunt_game_gen4_dppt' => 'Gen 4: Diament / Perła / Platyna',
 			'hunt_game_gen4_hgss' => 'Gen 4: HeartGold / SoulSilver',
-			'hunt_game_gen4_bdsp' => 'Gen 4 Remake: SD / LP (BDSP)',
+			'hunt_game_gen4_bdsp' => 'Remake Gen 4: SD / LP (BDSP)',
 			'hunt_game_gen5_bw' => 'Gen 5: Czarny / Biały',
 			'hunt_game_gen5_bw2' => 'Gen 5: Czarne 2 / Białe 2',
 			'hunt_game_gen6_xy' => 'Rdz 6: X / Y',
@@ -6483,6 +6516,39 @@ extension on TranslationsPl {
 			'tutorial_appbar_tools_text' => 'Otwórz narzędzia do karty trenera, śledzenia tras, polowań na shiny, edytora skrzynek, sortowania i ukrytych Pokémonów!',
 			'tutorial_appbar_view_title' => 'Widok pudełkowy i listy',
 			'tutorial_appbar_view_text' => 'Przełączaj się w każdej chwili między klasycznym widokiem listy a widokiem PC-box!',
+			'search_hint_global' => 'Szukaj Dexów, folderów lub Pokémonów...',
+			'home_search_pokemon_section' => 'Pokémon w twoich Dexach',
+			'home_search_global_badge' => 'Wszystkie Dexe',
+			'home_search_in_dexes_count' => ({required Object count}) => 'W ${count} Dexach',
+			'cross_dex_synced_toast' => ({required Object count}) => 'Synchronizowano z ${count} powiązanymi Dexami',
+			'cross_dex_status_title' => 'W twoich Dexach',
+			'cross_dex_auto_sync_active' => 'Automatyczna synchronizacja włączona',
+			'cross_dex_switch_tooltip' => ({required Object dex}) => 'Otwórz w ${dex}',
+			'cross_dex_quick_toggle_tooltip' => ({required Object dex}) => 'Przełącz status w ${dex}',
+			'dex_sync_links_title' => 'Automatyczna synchronizacja / Powiązane Dexe',
+			'dex_sync_links_subtitle' => 'Zmiany w Gefangen, Shiny lub Alpha są automatycznie przenoszone na powiązane Dexy (w tym łańcuchy przejściowe), jeśli Pokémon jest tam zawarty.',
+			'dex_sync_links_add' => 'Dodaj połączenie',
+			'dex_sync_links_empty' => 'Jeszcze brak powiązanych Dexów.',
+			'dex_sync_links_no_targets' => 'Brak dostępnych kolejnych Dex do połączenia.',
+			'dex_sync_links_remove' => 'Usuń skrót',
+			'dex_sync_dir_outgoing' => 'Jednostronnie (→)',
+			'dex_sync_dir_bidirectional' => 'Dwukierunkowy (↔)',
+			'dex_sync_opt_caught' => 'Złapany',
+			'dex_sync_opt_shiny' => 'Błyszczący',
+			'dex_sync_opt_alpha' => 'Alfa',
+			'dex_sync_opt_unmark' => 'Usuń (wyłącz Switch)',
+			'dex_sync_opt_form_fallback' => 'Mapowanie form specjalnych',
+			'dex_sync_shiny_guard_hint' => 'Ochrona Shiny-Dex: Zwykłe złapania nie oznaczają tego Shiny-Dexa.',
+			'dex_sync_backfill_btn' => 'Dopasuj teraz istniejące połowy',
+			'dex_sync_backfill_done' => ({required Object count}) => 'Przenieś ${count} istniejących wpisów do powiązanych Dexów.',
+			'dex_sync_backfill_none' => 'Wszystkie powiązane Dexe są już aktualne.',
+			'dex_sync_picker_search_hint' => 'Szukaj Dexów według nazwy, regionu lub folderu...',
+			'dex_sync_picker_no_matches' => 'Nie znaleziono pasujących Dexów.',
+			'dex_sync_incoming_label' => 'Synchronizowane z:',
+			'dex_sync_badge_tooltip' => ({required Object count}) => 'Powiązano z ${count} Dex(ami)',
+			'home_search_no_results' => 'Nie znaleziono wyników',
+			'dex_sync_dir_incoming' => 'Przychodzące (←)',
+			'cross_dex_current_badge' => 'Bieżący',
 			_ => null,
 		};
 	}

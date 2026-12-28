@@ -3218,6 +3218,39 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_appbar_tools_text => '트레이너 카드, 루트 트래커, 샤이니 사냥, 박스 편집기, 정렬 및 숨겨진 포켓몬을 위한 도구를 열어라!';
 	@override String get tutorial_appbar_view_title => '박스 및 목록 보기';
 	@override String get tutorial_appbar_view_text => '언제든지 클래식 목록 보기와 PC 박스 보기 사이를 전환하세요!';
+	@override String get search_hint_global => '덱스, 폴더 또는 포켓몬 검색...';
+	@override String get home_search_pokemon_section => '당신의 Dex에 있는 포켓몬';
+	@override String get home_search_global_badge => '모든 덱';
+	@override String home_search_in_dexes_count({required Object count}) => '${count} Dex에서';
+	@override String cross_dex_synced_toast({required Object count}) => '${count}개의 연결된 덱과 동기화됨';
+	@override String get cross_dex_status_title => '네 덱에서';
+	@override String get cross_dex_auto_sync_active => '자동 동기화 활성';
+	@override String cross_dex_switch_tooltip({required Object dex}) => '${dex}에서 열기';
+	@override String cross_dex_quick_toggle_tooltip({required Object dex}) => '${dex}에서 상태 전환';
+	@override String get dex_sync_links_title => '자동 동기화 / 연결된 Dexe';
+	@override String get dex_sync_links_subtitle => '포획, 반짝이 또는 알파에 대한 변경 사항은 해당 포켓몬이 포함되어 있는 경우 연결된 덱(전이 체인 포함)에 자동으로 적용됩니다.';
+	@override String get dex_sync_links_add => '바로 가기 추가';
+	@override String get dex_sync_links_empty => '아직 연결된 Dex가 없습니다.';
+	@override String get dex_sync_links_no_targets => '연결할 다른 Dex가 없습니다.';
+	@override String get dex_sync_links_remove => '링크 제거';
+	@override String get dex_sync_dir_outgoing => '한쪽 방향으로 (→)';
+	@override String get dex_sync_dir_bidirectional => '양방향 (↔)';
+	@override String get dex_sync_opt_caught => '붙잡힌';
+	@override String get dex_sync_opt_shiny => '반짝이는';
+	@override String get dex_sync_opt_alpha => '알파';
+	@override String get dex_sync_opt_unmark => '제거(스위치 끄기)';
+	@override String get dex_sync_opt_form_fallback => '기반 위에 특수 형태 매핑';
+	@override String get dex_sync_shiny_guard_hint => '샤이니-덱 보호: 일반 포획은 이 샤이니-덱을 표시하지 않습니다.';
+	@override String get dex_sync_backfill_btn => '기존 포획물 지금 맞추기';
+	@override String dex_sync_backfill_done({required Object count}) => '${count} 기존 항목을 연결된 Dex로 전송합니다.';
+	@override String get dex_sync_backfill_none => '모든 연결된 덱은 이미 최신입니다.';
+	@override String get dex_sync_picker_search_hint => '이름, 지방 또는 폴더로 Dex 검색...';
+	@override String get dex_sync_picker_no_matches => '일치하는 Dex를 찾을 수 없습니다.';
+	@override String get dex_sync_incoming_label => '동기화 출처:';
+	@override String dex_sync_badge_tooltip({required Object count}) => '${count}개의 Dex와 연결됨';
+	@override String get home_search_no_results => '검색 결과가 없습니다';
+	@override String get dex_sync_dir_incoming => '수신 (←)';
+	@override String get cross_dex_current_badge => '현재';
 }
 
 // Path: cli_api
@@ -6483,6 +6516,39 @@ extension on TranslationsKo {
 			'tutorial_appbar_tools_text' => '트레이너 카드, 루트 트래커, 샤이니 사냥, 박스 편집기, 정렬 및 숨겨진 포켓몬을 위한 도구를 열어라!',
 			'tutorial_appbar_view_title' => '박스 및 목록 보기',
 			'tutorial_appbar_view_text' => '언제든지 클래식 목록 보기와 PC 박스 보기 사이를 전환하세요!',
+			'search_hint_global' => '덱스, 폴더 또는 포켓몬 검색...',
+			'home_search_pokemon_section' => '당신의 Dex에 있는 포켓몬',
+			'home_search_global_badge' => '모든 덱',
+			'home_search_in_dexes_count' => ({required Object count}) => '${count} Dex에서',
+			'cross_dex_synced_toast' => ({required Object count}) => '${count}개의 연결된 덱과 동기화됨',
+			'cross_dex_status_title' => '네 덱에서',
+			'cross_dex_auto_sync_active' => '자동 동기화 활성',
+			'cross_dex_switch_tooltip' => ({required Object dex}) => '${dex}에서 열기',
+			'cross_dex_quick_toggle_tooltip' => ({required Object dex}) => '${dex}에서 상태 전환',
+			'dex_sync_links_title' => '자동 동기화 / 연결된 Dexe',
+			'dex_sync_links_subtitle' => '포획, 반짝이 또는 알파에 대한 변경 사항은 해당 포켓몬이 포함되어 있는 경우 연결된 덱(전이 체인 포함)에 자동으로 적용됩니다.',
+			'dex_sync_links_add' => '바로 가기 추가',
+			'dex_sync_links_empty' => '아직 연결된 Dex가 없습니다.',
+			'dex_sync_links_no_targets' => '연결할 다른 Dex가 없습니다.',
+			'dex_sync_links_remove' => '링크 제거',
+			'dex_sync_dir_outgoing' => '한쪽 방향으로 (→)',
+			'dex_sync_dir_bidirectional' => '양방향 (↔)',
+			'dex_sync_opt_caught' => '붙잡힌',
+			'dex_sync_opt_shiny' => '반짝이는',
+			'dex_sync_opt_alpha' => '알파',
+			'dex_sync_opt_unmark' => '제거(스위치 끄기)',
+			'dex_sync_opt_form_fallback' => '기반 위에 특수 형태 매핑',
+			'dex_sync_shiny_guard_hint' => '샤이니-덱 보호: 일반 포획은 이 샤이니-덱을 표시하지 않습니다.',
+			'dex_sync_backfill_btn' => '기존 포획물 지금 맞추기',
+			'dex_sync_backfill_done' => ({required Object count}) => '${count} 기존 항목을 연결된 Dex로 전송합니다.',
+			'dex_sync_backfill_none' => '모든 연결된 덱은 이미 최신입니다.',
+			'dex_sync_picker_search_hint' => '이름, 지방 또는 폴더로 Dex 검색...',
+			'dex_sync_picker_no_matches' => '일치하는 Dex를 찾을 수 없습니다.',
+			'dex_sync_incoming_label' => '동기화 출처:',
+			'dex_sync_badge_tooltip' => ({required Object count}) => '${count}개의 Dex와 연결됨',
+			'home_search_no_results' => '검색 결과가 없습니다',
+			'dex_sync_dir_incoming' => '수신 (←)',
+			'cross_dex_current_badge' => '현재',
 			_ => null,
 		};
 	}

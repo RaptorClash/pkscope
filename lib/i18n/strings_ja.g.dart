@@ -3218,6 +3218,39 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_appbar_tools_text => 'トレーナーカード、ルートトラッカー、色違いハント、ボックスエディター、ソート、非表示ポケモン用のツールを開く！';
 	@override String get tutorial_appbar_view_title => 'ボックス表示とリスト表示';
 	@override String get tutorial_appbar_view_text => 'いつでもクラシックなリスト表示とPCボックス表示を切り替え可能！';
+	@override String get search_hint_global => 'デックス、フォルダー、またはポケモンを検索...';
+	@override String get home_search_pokemon_section => 'あなたのデックスのポケモン';
+	@override String get home_search_global_badge => 'すべてのデックス';
+	@override String home_search_in_dexes_count({required Object count}) => '${count} のデックスで';
+	@override String cross_dex_synced_toast({required Object count}) => '${count} 件のリンクされたデックスを同期しました';
+	@override String get cross_dex_status_title => 'あなたのデックスで';
+	@override String get cross_dex_auto_sync_active => '自動同期 有効';
+	@override String cross_dex_switch_tooltip({required Object dex}) => '${dex} で開く';
+	@override String cross_dex_quick_toggle_tooltip({required Object dex}) => '${dex} でステータスを切り替える';
+	@override String get dex_sync_links_title => '自動同期 / 連携されたDexe';
+	@override String get dex_sync_links_subtitle => '捕まえたポケモン、色違い、またはアルファの変更は、自動的にリンクされたデックス（推移的チェーンを含む）に反映されます。ただし、そのポケモンが含まれている場合に限ります。';
+	@override String get dex_sync_links_add => 'ショートカットを追加';
+	@override String get dex_sync_links_empty => 'まだリンクされたDEXはありません。';
+	@override String get dex_sync_links_no_targets => 'リンク可能なデックスはありません。';
+	@override String get dex_sync_links_remove => 'リンクを削除';
+	@override String get dex_sync_dir_outgoing => '一方的（→）';
+	@override String get dex_sync_dir_bidirectional => '双方向 (↔)';
+	@override String get dex_sync_opt_caught => '捕まった';
+	@override String get dex_sync_opt_shiny => '色違い';
+	@override String get dex_sync_opt_alpha => 'アルファ';
+	@override String get dex_sync_opt_unmark => '削除（スイッチオフ）';
+	@override String get dex_sync_opt_form_fallback => '特殊な形態をベースにマッピングする';
+	@override String get dex_sync_shiny_guard_hint => '色違い図鑑の保護: 通常の捕獲はこの色違い図鑑には記録されません。';
+	@override String get dex_sync_backfill_btn => '既存の捕獲を今すぐ同期';
+	@override String dex_sync_backfill_done({required Object count}) => '${count} の既存のエントリをリンクされたデックスに転送します。';
+	@override String get dex_sync_backfill_none => 'すべてのリンクされたデックスはすでに最新です。';
+	@override String get dex_sync_picker_search_hint => '名前・地方・フォルダでDexを検索...';
+	@override String get dex_sync_picker_no_matches => '一致するDexが見つかりませんでした。';
+	@override String get dex_sync_incoming_label => '同期元:';
+	@override String dex_sync_badge_tooltip({required Object count}) => '${count} 個のDexとリンク済み';
+	@override String get home_search_no_results => '結果が見つかりませんでした';
+	@override String get dex_sync_dir_incoming => '受信 (←)';
+	@override String get cross_dex_current_badge => '現在';
 }
 
 // Path: cli_api
@@ -6483,6 +6516,39 @@ extension on TranslationsJa {
 			'tutorial_appbar_tools_text' => 'トレーナーカード、ルートトラッカー、色違いハント、ボックスエディター、ソート、非表示ポケモン用のツールを開く！',
 			'tutorial_appbar_view_title' => 'ボックス表示とリスト表示',
 			'tutorial_appbar_view_text' => 'いつでもクラシックなリスト表示とPCボックス表示を切り替え可能！',
+			'search_hint_global' => 'デックス、フォルダー、またはポケモンを検索...',
+			'home_search_pokemon_section' => 'あなたのデックスのポケモン',
+			'home_search_global_badge' => 'すべてのデックス',
+			'home_search_in_dexes_count' => ({required Object count}) => '${count} のデックスで',
+			'cross_dex_synced_toast' => ({required Object count}) => '${count} 件のリンクされたデックスを同期しました',
+			'cross_dex_status_title' => 'あなたのデックスで',
+			'cross_dex_auto_sync_active' => '自動同期 有効',
+			'cross_dex_switch_tooltip' => ({required Object dex}) => '${dex} で開く',
+			'cross_dex_quick_toggle_tooltip' => ({required Object dex}) => '${dex} でステータスを切り替える',
+			'dex_sync_links_title' => '自動同期 / 連携されたDexe',
+			'dex_sync_links_subtitle' => '捕まえたポケモン、色違い、またはアルファの変更は、自動的にリンクされたデックス（推移的チェーンを含む）に反映されます。ただし、そのポケモンが含まれている場合に限ります。',
+			'dex_sync_links_add' => 'ショートカットを追加',
+			'dex_sync_links_empty' => 'まだリンクされたDEXはありません。',
+			'dex_sync_links_no_targets' => 'リンク可能なデックスはありません。',
+			'dex_sync_links_remove' => 'リンクを削除',
+			'dex_sync_dir_outgoing' => '一方的（→）',
+			'dex_sync_dir_bidirectional' => '双方向 (↔)',
+			'dex_sync_opt_caught' => '捕まった',
+			'dex_sync_opt_shiny' => '色違い',
+			'dex_sync_opt_alpha' => 'アルファ',
+			'dex_sync_opt_unmark' => '削除（スイッチオフ）',
+			'dex_sync_opt_form_fallback' => '特殊な形態をベースにマッピングする',
+			'dex_sync_shiny_guard_hint' => '色違い図鑑の保護: 通常の捕獲はこの色違い図鑑には記録されません。',
+			'dex_sync_backfill_btn' => '既存の捕獲を今すぐ同期',
+			'dex_sync_backfill_done' => ({required Object count}) => '${count} の既存のエントリをリンクされたデックスに転送します。',
+			'dex_sync_backfill_none' => 'すべてのリンクされたデックスはすでに最新です。',
+			'dex_sync_picker_search_hint' => '名前・地方・フォルダでDexを検索...',
+			'dex_sync_picker_no_matches' => '一致するDexが見つかりませんでした。',
+			'dex_sync_incoming_label' => '同期元:',
+			'dex_sync_badge_tooltip' => ({required Object count}) => '${count} 個のDexとリンク済み',
+			'home_search_no_results' => '結果が見つかりませんでした',
+			'dex_sync_dir_incoming' => '受信 (←)',
+			'cross_dex_current_badge' => '現在',
 			_ => null,
 		};
 	}

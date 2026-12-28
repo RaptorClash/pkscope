@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pkscope_core/pkscope_core.dart' show CrossDexMembership;
 import 'package:provider/provider.dart';
+import '../../../models/pokemon.dart';
 import '../../../models/user_dex.dart';
 import '../../../providers/dex_provider.dart';
 import '../../../providers/tutorial_provider.dart';
@@ -9,6 +11,7 @@ import '../../../services/dex_storage_service.dart';
 import '../../../utils/notification_helper.dart';
 import '../../dex/widgets/dex_completion_card_dialog.dart';
 import '../edit_dex_dialog.dart';
+import 'global_pokemon_search_section.dart';
 import 'home_dialogs.dart';
 import 'home_ui_components.dart';
 
@@ -255,8 +258,21 @@ class HomeDexTreeView extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<DexProvider>();
     final items = getSortedItems(provider, currentFolderId);
+    final hasQuery = searchQuery.trim().isNotEmpty;
+    final treeWidgets = _buildTree(context, provider, currentFolderId, true);
+    List<({Pokemon pokemon, List<CrossDexMembership> memberships})>
+        pokemonMatches = const [];
+    if (hasQuery) {
+      try {
+        pokemonMatches =
+            provider.searchPokemonAcrossDexes(searchQuery, limit: 20);
+      } catch (_) {
+        pokemonMatches = const [];
+      }
+    }
+    final hasPokemonMatches = pokemonMatches.isNotEmpty;
 
-    if (items.isEmpty) {
+    if (hasQuery && treeWidgets.isEmpty && !hasPokemonMatches) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -268,9 +284,30 @@ class HomeDexTreeView extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              searchQuery.isEmpty
-                  ? t.no_dex
-                  : 'Keine Ergebnisse gefunden',
+              t.home_search_no_results,
+              style: TextStyle(
+                color: Theme.of(context).hintColor,
+                fontSize: 16,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (items.isEmpty && !hasQuery) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.catching_pokemon,
+              size: 64,
+              color: Theme.of(context).dividerColor,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              t.no_dex,
               style: TextStyle(
                 color: Theme.of(context).hintColor,
                 fontSize: 16,
@@ -311,7 +348,7 @@ class HomeDexTreeView extends StatelessWidget {
             }
           }
         },
-        children: _buildTree(context, provider, currentFolderId, true),
+        children: treeWidgets,
       );
     }
 
@@ -321,7 +358,15 @@ class HomeDexTreeView extends StatelessWidget {
         left: 16,
         right: 16,
       ),
-      children: _buildTree(context, provider, currentFolderId, true),
+      children: [
+        ...treeWidgets,
+        if (hasQuery && hasPokemonMatches)
+          GlobalPokemonSearchSection(
+            searchQuery: searchQuery,
+            provider: provider,
+            precomputedResults: pokemonMatches,
+          ),
+      ],
     );
   }
 }

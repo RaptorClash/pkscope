@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dex_sync_link.dart';
 class CustomBoxState {
   String title;
   List<String> pokemonIds;
@@ -113,6 +114,7 @@ class UserDex {
   Map<String, List<String>> caughtTeraTypes = {};
   Map<String, List<String>> caughtLanguages = {};
   List<CustomBoxState> customBoxes = [];
+  List<DexSyncLink> syncLinks = [];
 
   UserDex({
     required this.id,
@@ -146,6 +148,7 @@ class UserDex {
     Map<String, List<String>>? caughtRibbons,
     Map<String, List<String>>? caughtTeraTypes,
     Map<String, List<String>>? caughtLanguages,
+    List<DexSyncLink>? syncLinks,
   })  : eventRegions = eventRegions != null ? List.from(eventRegions) : [],
         eventCategories = eventCategories != null ? List.from(eventCategories) : [],
         eventTypes = eventTypes != null ? List.from(eventTypes) : [],
@@ -157,7 +160,8 @@ class UserDex {
         customBoxes = customBoxes != null ? List.from(customBoxes) : [],
         caughtRibbons = caughtRibbons != null ? Map.from(caughtRibbons) : {},
         caughtTeraTypes = caughtTeraTypes != null ? Map.from(caughtTeraTypes) : {},
-        caughtLanguages = caughtLanguages != null ? Map.from(caughtLanguages) : {};
+        caughtLanguages = caughtLanguages != null ? Map.from(caughtLanguages) : {},
+        syncLinks = syncLinks != null ? List.from(syncLinks) : [];
 
   factory UserDex.fallback([String id = '']) => UserDex(
     id: id,
@@ -208,6 +212,7 @@ class UserDex {
     Map<String, List<String>>? caughtTeraTypes,
     Map<String, List<String>>? caughtLanguages,
     List<CustomBoxState>? customBoxes,
+    List<DexSyncLink>? syncLinks,
   }) {
     Map<String, List<String>> cloneListMap(Map<String, List<String>> source) => {
       for (final e in source.entries) e.key: List<String>.from(e.value),
@@ -245,6 +250,7 @@ class UserDex {
       caughtTeraTypes: caughtTeraTypes != null ? cloneListMap(caughtTeraTypes) : cloneListMap(this.caughtTeraTypes),
       caughtLanguages: caughtLanguages != null ? cloneListMap(caughtLanguages) : cloneListMap(this.caughtLanguages),
       customBoxes: customBoxes ?? this.customBoxes.map((b) => b.copyWith()).toList(),
+      syncLinks: syncLinks ?? List<DexSyncLink>.from(this.syncLinks),
     );
   }
 
@@ -282,6 +288,7 @@ class UserDex {
       customBoxes: map['custom_boxes'] != null && map['custom_boxes'].toString().isNotEmpty
           ? List<CustomBoxState>.from(jsonDecode(map['custom_boxes']).map((x) => CustomBoxState.fromMap(x)))
           : [],
+      syncLinks: _decodeSyncLinks(map['sync_links']),
       caughtRibbons: {},
       caughtTeraTypes: {},
       caughtLanguages: {},
@@ -314,6 +321,7 @@ class UserDex {
       'gmax_sort': gmaxSort,
       'regional_sort': regionalSort,
       'custom_boxes': jsonEncode(customBoxes.map((e) => e.toMap()).toList()),
+      'sync_links': jsonEncode(syncLinks.map((e) => e.toJson()).toList()),
       'caught_ids': caughtIds.join(','),
       'shiny_ids': shinyIds.join(','),
       'alpha_ids': alphaIds.join(','),
@@ -355,6 +363,7 @@ class UserDex {
       'gmaxSort': gmaxSort,
       'regionalSort': regionalSort,
       'customBoxes': customBoxes.map((e) => e.toMap()).toList(),
+      'syncLinks': syncLinks.map((e) => e.toJson()).toList(),
       'alphaIds': alphaIds,
       'caughtIds': caughtIds,
       'shinyIds': shinyIds,
@@ -395,6 +404,7 @@ class UserDex {
       customBoxes: json['customBoxes'] != null
           ? List<CustomBoxState>.from((json['customBoxes'] as List).map((x) => CustomBoxState.fromMap(x)))
           : [],
+      syncLinks: _decodeSyncLinks(json['syncLinks']),
       alphaIds: List<String>.from(json['alphaIds'] ?? []),
       caughtIds: List<String>.from(json['caughtIds'] ?? []),
       shinyIds: List<String>.from(json['shinyIds'] ?? []),
@@ -415,6 +425,33 @@ class UserDex {
         ),
       ),
     );
+  }
+
+  static List<DexSyncLink> _decodeSyncLinks(Object? raw) {
+    if (raw == null) return [];
+    List<dynamic>? list;
+    if (raw is List) {
+      list = raw;
+    } else {
+      final str = raw.toString().trim();
+      if (str.isEmpty) return [];
+      try {
+        final decoded = jsonDecode(str);
+        if (decoded is List) list = decoded;
+      } catch (_) {}
+    }
+    if (list == null) return [];
+    final links = <DexSyncLink>[];
+    for (final item in list) {
+      if (item is Map<String, dynamic>) {
+        final parsed = DexSyncLink.fromJson(item);
+        if (parsed.targetDexId.isNotEmpty) links.add(parsed);
+      } else if (item is Map) {
+        final parsed = DexSyncLink.fromJson(Map<String, dynamic>.from(item));
+        if (parsed.targetDexId.isNotEmpty) links.add(parsed);
+      }
+    }
+    return links;
   }
 
   static List<String> _decodeStringList(Object? raw) {
