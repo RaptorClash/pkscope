@@ -320,4 +320,60 @@ void main() {
       expect(silphPreset.description, contains('Silph Scope'));
     });
   });
+
+  group('ShinyHuntOddsHelper - Dual Target Odds (Gender & Forms)', () {
+    test('Torchic female at 1/8192 computes combined target odds 1/65536 and dual probabilities', () {
+      final now = DateTime.utc(2026, 12, 28);
+      final hunt = ShinyHunt(
+        id: 'torchic-f',
+        title: 'Torchic Female',
+        pokemonId: 255,
+        pokemonName: 'Torchic',
+        game: 'Rubin / Saphir / Smaragd',
+        generation: 3.0,
+        method: 'Soft Reset',
+        baseOdds: 8192.0,
+        currentEncounters: 8192,
+        targetGender: 'female',
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      final targetOdds = ShinyHuntOddsHelper.calculateTargetOdds(hunt, genderRate: 1);
+      expect(targetOdds, closeTo(65536.0, 1e-6));
+
+      final generalProb = ShinyHuntOddsHelper.calculateEffectiveProbability(hunt);
+      final targetProb = ShinyHuntOddsHelper.calculateEffectiveTargetProbability(hunt, genderRate: 1);
+      final targetComp = ShinyHuntOddsHelper.calculateEffectiveTargetComplementProbability(hunt, genderRate: 1);
+
+      expect(generalProb, closeTo(1.0 - pow(1.0 - 1.0 / 8192.0, 8192), 1e-6));
+      expect(targetProb, closeTo(1.0 - pow(1.0 - 1.0 / 65536.0, 8192), 1e-6));
+      expect(targetProb, lessThan(generalProb));
+      expect(targetProb + targetComp, closeTo(1.0, 1e-9));
+    });
+
+    test('dynamic chain method scales each step probability by targetFactor', () {
+      final now = DateTime.utc(2026, 12, 28);
+      final hunt = ShinyHunt(
+        id: 'sos-f',
+        title: 'Salandit SOS Female',
+        pokemonId: 757,
+        pokemonName: 'Salandit',
+        game: 'Ultra Sonne / Ultra Mond',
+        generation: 7.0,
+        method: 'SOS-Chain',
+        baseOdds: 4096.0,
+        currentEncounters: 35,
+        targetGender: 'female',
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      final generalProb = ShinyHuntOddsHelper.calculateEffectiveProbability(hunt);
+      final targetProb = ShinyHuntOddsHelper.calculateEffectiveTargetProbability(hunt, genderRate: 1);
+      expect(targetProb, greaterThan(0.0));
+      expect(targetProb, lessThan(generalProb));
+      expect(targetProb, lessThan(generalProb * 0.2));
+    });
+  });
 }

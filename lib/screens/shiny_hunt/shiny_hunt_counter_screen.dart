@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:pkscope_core/pkscope_core.dart' show ShinyTargetOddsHelper;
 import 'package:provider/provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../models/shiny_hunt.dart';
@@ -8,9 +9,11 @@ import '../../providers/dex_provider.dart';
 import '../../providers/shiny_hunt_provider.dart';
 import '../../providers/tutorial_provider.dart';
 import '../../utils/shiny_hunt_odds_helper.dart';
+import '../../utils/shiny_hunt_sprite_helper.dart';
 import '../../utils/dex_logic_helper.dart';
 import '../../i18n/strings.g.dart';
 import '../../services/shiny_auto_counter/shiny_auto_counter_service.dart';
+import '../../widgets/shiny_hunt_sprite.dart';
 import '../../widgets/universal_poke_image.dart';
 import '../../widgets/tutorial/tutorial_overlay.dart';
 import 'dialogs/create_edit_hunt_dialog.dart';
@@ -418,9 +421,24 @@ class _ShinyHuntCounterScreenState extends State<ShinyHuntCounterScreen> {
     } catch (_) {}
 
     String? targetDexTitle;
-    if (hunt.targetDexId != null && dexProvider != null) {
-      targetDexTitle = dexProvider.userDexes.where((d) => d.id == hunt.targetDexId).firstOrNull?.title;
+    int? genderRate;
+    if (dexProvider != null) {
+      if (hunt.targetDexId != null) {
+        targetDexTitle = dexProvider.userDexes.where((d) => d.id == hunt.targetDexId).firstOrNull?.title;
+      }
+      genderRate = dexProvider.allPokemon.where((p) => p.id == hunt.pokemonId).firstOrNull?.genderRate;
     }
+    final hasTargetMod = ShinyTargetOddsHelper.hasActiveTargetModifier(hunt, genderRate: genderRate);
+    final targetOdds = ShinyHuntOddsHelper.calculateTargetOdds(hunt, genderRate: genderRate);
+    final gProb = genderRate != null
+        ? ShinyTargetOddsHelper.genderProbability(
+            genderRate,
+            hunt.targetGender,
+            useCuteCharm: hunt.useCuteCharm,
+            generation: hunt.generation,
+            huntingType: hunt.huntingType,
+          )
+        : 1.0;
 
     return Container(
       width: double.infinity,
@@ -440,9 +458,64 @@ class _ShinyHuntCounterScreenState extends State<ShinyHuntCounterScreen> {
             Chip(
               visualDensity: VisualDensity.compact,
               avatar: const Icon(Icons.track_changes_outlined, size: 16),
-              label: Text('${hunt.method} (1/${hunt.baseOdds.toInt()})', style: const TextStyle(fontSize: 12)),
+              label: Text(
+                hasTargetMod
+                    ? '${hunt.method} (1/${targetOdds.round()} · 1/${hunt.baseOdds.toInt()})'
+                    : '${hunt.method} (1/${hunt.baseOdds.toInt()})',
+                style: const TextStyle(fontSize: 12),
+              ),
             ),
             const SizedBox(width: 6),
+            // Ziel-Geschlecht
+            if (hunt.targetGender != null) ...[
+              Chip(
+                visualDensity: VisualDensity.compact,
+                avatar: Icon(
+                  hunt.targetGender == 'female' ? Icons.female_rounded : Icons.male_rounded,
+                  size: 16,
+                  color: hunt.targetGender == 'female' ? Colors.pinkAccent : Colors.lightBlueAccent,
+                ),
+                label: Text(
+                  '${hunt.targetGender == 'female' ? t.shiny_hunt_gender_female : t.shiny_hunt_gender_male} (${(gProb * 100.0).toStringAsFixed(1)}%)',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
+            // Charmebolzen
+            if (hunt.useCuteCharm && hunt.targetGender != null) ...[
+              Chip(
+                visualDensity: VisualDensity.compact,
+                avatar: const Icon(Icons.favorite_rounded, size: 15, color: Colors.pinkAccent),
+                label: Text(
+                  t.shiny_hunt_cute_charm_label,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
+            // Sammel-Hunt oder einzelne Ziel-Form
+            if (hunt.targetForms.length > 1) ...[
+              Chip(
+                visualDensity: VisualDensity.compact,
+                avatar: const Icon(Icons.collections_bookmark_outlined, size: 15, color: Colors.amber),
+                label: Text(
+                  t.shiny_hunt_collection_badge.replaceAll('{remaining}', '${hunt.targetForms.length}'),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(width: 6),
+            ] else if (hunt.targetForms.length == 1) ...[
+              Chip(
+                visualDensity: VisualDensity.compact,
+                avatar: const Icon(Icons.style_outlined, size: 16, color: Colors.amber),
+                label: Text(
+                  DexLogicHelper.getFormDisplayName(hunt.targetForms.first),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
             // Zeiten & Pausen (Timeline)
             ActionChip(
               visualDensity: VisualDensity.compact,
@@ -486,8 +559,8 @@ class _ShinyHuntCounterScreenState extends State<ShinyHuntCounterScreen> {
               ),
               const SizedBox(width: 6),
             ],
-            // Form falls vorhanden
-            if (hunt.pokemonFormId != null) ...[
+            // Form falls vorhanden (nur wenn keine explizite targetForms-Auswahl aktiv)
+            if (hunt.targetForms.isEmpty && hunt.pokemonFormId != null) ...[
               Builder(
                 builder: (context) {
                   String label = '${t.shiny_hunt_form_label} #${hunt.pokemonFormId}';
@@ -972,15 +1045,28 @@ class _ShinyHuntCounterScreenState extends State<ShinyHuntCounterScreen> {
           child: Column(
             children: [
               // 1. Wahrscheinlichkeits-Cockpit
-              HuntOddsCard(
-                hunt: hunt,
-                pace: pace,
-                onTogglePause: () {
-                  if (hunt.isPaused) {
-                    huntProvider.resumeHunt(hunt.id);
-                  } else {
-                    huntProvider.pauseHunt(hunt.id);
-                  }
+              Builder(
+                builder: (context) {
+                  int? genderRate;
+                  try {
+                    final dp = Provider.of<DexProvider>(context, listen: false);
+                    genderRate = dp.allPokemon
+                        .where((p) => p.id == hunt.pokemonId)
+                        .firstOrNull
+                        ?.genderRate;
+                  } catch (_) {}
+                  return HuntOddsCard(
+                    hunt: hunt,
+                    genderRate: genderRate,
+                    pace: pace,
+                    onTogglePause: () {
+                      if (hunt.isPaused) {
+                        huntProvider.resumeHunt(hunt.id);
+                      } else {
+                        huntProvider.pauseHunt(hunt.id);
+                      }
+                    },
+                  );
                 },
               ),
 
@@ -1050,11 +1136,28 @@ class _ShinyHuntCounterScreenState extends State<ShinyHuntCounterScreen> {
                               Stack(
                                 alignment: Alignment.bottomRight,
                                 children: [
-                                  UniversalPokeImage(
-                                    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${_showShinySprite ? "shiny/" : ""}${hunt.effectiveSpriteId}.png',
-                                    fallbackUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${_showShinySprite ? "shiny/" : ""}${hunt.effectiveSpriteId}.png',
-                                    width: spriteSize,
-                                    height: spriteSize,
+                                  Builder(
+                                    builder: (context) {
+                                      DexProvider? dp;
+                                      try {
+                                        dp = Provider.of<DexProvider>(context, listen: false);
+                                      } catch (_) {}
+                                      final poke = dp?.allPokemon
+                                          .where((p) => p.id == hunt.pokemonId)
+                                          .firstOrNull;
+                                      return ShinyHuntSprite(
+                                        sprites: ShinyHuntSpriteHelper.resolveSprites(
+                                          pokemonId: hunt.pokemonId,
+                                          pokemon: poke,
+                                          targetGender: hunt.targetGender,
+                                          targetForms: hunt.targetForms,
+                                          pokemonFormId: hunt.pokemonFormId,
+                                          isShiny: _showShinySprite,
+                                          useArtwork: true,
+                                        ),
+                                        size: spriteSize,
+                                      );
+                                    },
                                   ),
                                   if (!_isLockMode)
                                     Positioned(

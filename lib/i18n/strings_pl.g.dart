@@ -1761,6 +1761,31 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_catch_details_title => 'Uchwyć szczegóły';
 	@override String get shiny_hunt_charm_badge => 'perła Schillera';
 	@override String get shiny_hunt_form_label => 'kształt';
+	@override String get shiny_hunt_target_gender => 'Płeć docelowa';
+	@override String get shiny_hunt_gender_any => 'Obojętnie';
+	@override String get shiny_hunt_gender_male => 'Męski';
+	@override String get shiny_hunt_gender_female => 'Kobiecy';
+	@override String get shiny_hunt_gender_diff_hint => 'Ma różnice płci';
+	@override String get shiny_hunt_cute_charm_label => 'Cute Charm';
+	@override String get shiny_hunt_cute_charm_sub => 'Dzikie spotkania Gen 4–8 → 66,7% preferowana płeć';
+	@override String get shiny_hunt_form_mode_single => 'Bez znaczenia / 1 forma';
+	@override String get shiny_hunt_form_mode_collection => 'Polowanie zbiorowe';
+	@override String get shiny_hunt_form_any => 'Dowolny (100 %)';
+	@override String get shiny_hunt_form_select_all => 'Wszystko';
+	@override String get shiny_hunt_form_select_none => 'Żadne';
+	@override String get shiny_hunt_form_remaining => 'Jeszcze {remaining} / {total} formy otwarte';
+	@override String get shiny_hunt_form_switchable_info => 'Forma wymienna / tymczasowa — nie wpływa na prawdopodobieństwo Shiny (100 %).';
+	@override String get shiny_hunt_form_controlled_info => 'Forma zależna od regionu, pory roku lub biomu — brak losowego karania (100%). W przypadku mieszanej puli spawnów można opcjonalnie ustawić własny % poniżej.';
+	@override String get shiny_hunt_custom_form_prob_label => 'Własne prawdopodobieństwo formy (%)';
+	@override String get shiny_hunt_custom_form_prob_hint => 'Wartość opcjonalna, np. 25 dla 4 Unown w komnacie';
+	@override String get shiny_hunt_target_odds_label => 'Celowy wskaźnik';
+	@override String get shiny_hunt_any_shiny_label => 'Dowolny Shiny';
+	@override String get shiny_hunt_no_target_modifier => 'Brak aktywnego karnego modyfikatora płci ani formy.';
+	@override String get shiny_hunt_chance_target => 'Szansa na docelowego Shiny';
+	@override String get shiny_hunt_odds_ratio_target => '{ratio}x kursy na cel';
+	@override String get shiny_hunt_phase_form_label => 'Odznacz złapaną formę docelową';
+	@override String get shiny_hunt_phase_form_remove => 'Usuń z otwartych form celów (dostosuj kursy)';
+	@override String get shiny_hunt_collection_badge => 'Polowanie zbiorcze: {remaining} otwarte';
 	@override String get controls_guide_title => 'Obsługa i skróty klawiaturowe';
 	@override String get controls_guide_sub => 'Skróty, gesty myszy i dotyku';
 	@override String get controls_tab_desktop => 'Desktop i Web';
@@ -3174,7 +3199,7 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get dex_filter_button => 'Filtr';
 	@override String get dex_filter_shiny => 'Błyszczący';
 	@override String get dex_filter_type => 'Wpisz';
-	@override String get dex_filter_gen => 'Gen';
+	@override String get dex_filter_gen => 'Generacja';
 	@override String get dex_filter_forms => 'Formy';
 	@override String get dex_filter_shiny_lock => 'Błyszczący zamek';
 	@override String get dex_filter_shiny_lock_all => 'Wszystkie';
@@ -4968,6 +4993,31 @@ extension on TranslationsPl {
 			'shiny_hunt_catch_details_title' => 'Uchwyć szczegóły',
 			'shiny_hunt_charm_badge' => 'perła Schillera',
 			'shiny_hunt_form_label' => 'kształt',
+			'shiny_hunt_target_gender' => 'Płeć docelowa',
+			'shiny_hunt_gender_any' => 'Obojętnie',
+			'shiny_hunt_gender_male' => 'Męski',
+			'shiny_hunt_gender_female' => 'Kobiecy',
+			'shiny_hunt_gender_diff_hint' => 'Ma różnice płci',
+			'shiny_hunt_cute_charm_label' => 'Cute Charm',
+			'shiny_hunt_cute_charm_sub' => 'Dzikie spotkania Gen 4–8 → 66,7% preferowana płeć',
+			'shiny_hunt_form_mode_single' => 'Bez znaczenia / 1 forma',
+			'shiny_hunt_form_mode_collection' => 'Polowanie zbiorowe',
+			'shiny_hunt_form_any' => 'Dowolny (100 %)',
+			'shiny_hunt_form_select_all' => 'Wszystko',
+			'shiny_hunt_form_select_none' => 'Żadne',
+			'shiny_hunt_form_remaining' => 'Jeszcze {remaining} / {total} formy otwarte',
+			'shiny_hunt_form_switchable_info' => 'Forma wymienna / tymczasowa — nie wpływa na prawdopodobieństwo Shiny (100 %).',
+			'shiny_hunt_form_controlled_info' => 'Forma zależna od regionu, pory roku lub biomu — brak losowego karania (100%). W przypadku mieszanej puli spawnów można opcjonalnie ustawić własny % poniżej.',
+			'shiny_hunt_custom_form_prob_label' => 'Własne prawdopodobieństwo formy (%)',
+			'shiny_hunt_custom_form_prob_hint' => 'Wartość opcjonalna, np. 25 dla 4 Unown w komnacie',
+			'shiny_hunt_target_odds_label' => 'Celowy wskaźnik',
+			'shiny_hunt_any_shiny_label' => 'Dowolny Shiny',
+			'shiny_hunt_no_target_modifier' => 'Brak aktywnego karnego modyfikatora płci ani formy.',
+			'shiny_hunt_chance_target' => 'Szansa na docelowego Shiny',
+			'shiny_hunt_odds_ratio_target' => '{ratio}x kursy na cel',
+			'shiny_hunt_phase_form_label' => 'Odznacz złapaną formę docelową',
+			'shiny_hunt_phase_form_remove' => 'Usuń z otwartych form celów (dostosuj kursy)',
+			'shiny_hunt_collection_badge' => 'Polowanie zbiorcze: {remaining} otwarte',
 			'controls_guide_title' => 'Obsługa i skróty klawiaturowe',
 			'controls_guide_sub' => 'Skróty, gesty myszy i dotyku',
 			'controls_tab_desktop' => 'Desktop i Web',
@@ -5269,6 +5319,8 @@ extension on TranslationsPl {
 			'scanner_dock_live' => 'NA ŻYWO',
 			'scanner_dock_paused' => 'WSTRZYMANO',
 			'scanner_dock_active' => 'Tracker na żywo aktywny',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_dock_inactive' => 'Tracker wstrzymany',
 			'scanner_dock_caught' => '✔ Złapano',
 			'scanner_dock_missing' => 'Brak w Dexie docelowym',
@@ -5294,8 +5346,6 @@ extension on TranslationsPl {
 			'scanner_hud_pin_off_tooltip' => 'Nie przypinaj już',
 			'scanner_hud_pin_on_tooltip' => 'Zawsze na wierzchu',
 			'scanner_hud_expand_tooltip' => 'Maksymalizuj',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_hud_compact_tooltip' => 'Widok kompaktowy',
 			'scanner_hud_close_tooltip' => 'Zamknij',
 			'scanner_pause_suffix' => 'Pauza',
@@ -5783,6 +5833,8 @@ extension on TranslationsPl {
 			'tutorial_auto_api_demo_server_title' => 'Bezpieczny lokalny serwer API na żywo',
 			'tutorial_auto_api_demo_server_text' => 'Lokalny serwer REST i WebSocket domyślnie nasłuchuje tylko na 127.0.0.1:59123 i chroni każdą mutację za pomocą 256-bitowego tokenu Bearer.',
 			'tutorial_auto_api_demo_cli_title' => 'CLI PKScope (pkscope)',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_auto_api_demo_cli_text' => 'Steruj Dexem, Łapaniem, polowaniem na Shiny i eksportami bezpośrednio w terminalu. Gdy aplikacja działa, GUI aktualizuje się na żywo – w przeciwnym razie CLI korzysta bezpośrednio z SQLite (WAL).',
 			'tutorial_auto_api_demo_tui_title' => 'Panel terminala (pkscope-tui)',
 			'tutorial_auto_api_demo_tui_text' => 'Interaktywny interfejs terminala oferuje 4 style wyświetlania (Nowoczesny, Purystyczny, Klasyczny, Wysoki kontrast), obsługę myszy oraz synchronizację na żywo przez WebSocket.',
@@ -5808,8 +5860,6 @@ extension on TranslationsPl {
 			'cli_api.allow_lan_subtitle' => 'Zewnętrzne IP lub dostęp LAN wymagają własnego tokenu.',
 			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'Połączenia LAN używają nieszyfrowanego HTTP. Korzystaj tylko w zaufanych sieciach lub przez VPN (np. Tailscale/SSH).',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.custom_token_label' => 'Własny token (opcjonalny dla loopback, wymagany dla LAN)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Pokaż / ukryj token',
 			'cli_api.generate_token_tooltip' => 'Wygeneruj bezpieczny losowy token',
@@ -6297,6 +6347,8 @@ extension on TranslationsPl {
 			'theme_sync_active_subtitle' => 'Wyłączone = własne kolory dla każdego urządzenia; zapisane niestandardowe ustawienia będą zawsze synchronizowane',
 			'theme_open_studio' => 'Otwórz rozszerzone studio motywów (Eksperymentalne)',
 			'theme_studio_experimental_badge' => 'Eksperymentalny',
+			_ => null,
+		} ?? switch (path) {
 			'theme_studio_experimental_hint' => 'Funkcja eksperymentalna — służy do wypróbowywania własnych schematów kolorów.',
 			'theme_bg_harmonize_hint' => 'AppBar, karty i dialogi dostosowują się automatycznie',
 			'theme_remove_custom_color' => 'Usuń własny kolor',
@@ -6322,8 +6374,6 @@ extension on TranslationsPl {
 			'theme_studio_token_appbar' => 'Tło AppBar',
 			'theme_studio_token_on_surface' => 'Tekst (Na powierzchni)',
 			'theme_studio_token_outline' => 'Ramka (Outline)',
-			_ => null,
-		} ?? switch (path) {
 			'theme_studio_token_error' => 'Błąd / Usuń',
 			'theme_studio_token_caught' => 'Status: Złapany',
 			'theme_studio_token_shiny' => 'Status: Błyszczący',
@@ -6414,7 +6464,7 @@ extension on TranslationsPl {
 			'dex_filter_button' => 'Filtr',
 			'dex_filter_shiny' => 'Błyszczący',
 			'dex_filter_type' => 'Wpisz',
-			'dex_filter_gen' => 'Gen',
+			'dex_filter_gen' => 'Generacja',
 			'dex_filter_forms' => 'Formy',
 			'dex_filter_shiny_lock' => 'Błyszczący zamek',
 			'dex_filter_shiny_lock_all' => 'Wszystkie',

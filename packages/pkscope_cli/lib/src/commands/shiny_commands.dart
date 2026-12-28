@@ -43,13 +43,20 @@ class _ShinyListCommand extends BaseCliCommand {
     }
     ctx.out.writeln(
       CliTable.render(
-        headers: const ['ID', 'Title', 'Pokémon', 'Phase', 'Encounters', 'Time', 'Status'],
+        headers: const ['ID', 'Title', 'Pokémon', 'Odds', 'Phase', 'Encounters', 'Time', 'Status'],
         rows: [
           for (final h in hunts)
             [
               '${h['id']}',
               '${h['title']}',
               '#${h['pokemon_id']} ${h['pokemon_name']}',
+              () {
+                final base = ((h['base_odds'] as num?)?.toDouble() ?? 4096.0).round();
+                final eff = ((h['effective_target_odds'] as num?)?.toDouble() ??
+                        ShinyTargetOddsHelper.effectiveTargetOdds(ShinyHunt.fromMap(h)))
+                    .round();
+                return eff != base ? '1:$eff (1:$base)' : '1:$base';
+              }(),
               '${h['phase']}',
               '${h['current_encounters']}',
               ShinyHunt.formatElapsedDuration(
@@ -79,13 +86,32 @@ class _ShinyCreateCommand extends BaseCliCommand {
       ..addOption('method', defaultsTo: 'Wild', help: 'Hunting method.')
       ..addOption('odds', defaultsTo: '4096', help: 'Base odds denominator (e.g. 4096, 8192).')
       ..addOption('step', defaultsTo: '1', help: 'Increment step size.')
+      ..addOption('gender', allowed: ['any', 'male', 'female'], defaultsTo: 'any', help: 'Target gender.')
+      ..addFlag('cute-charm', defaultsTo: false, help: 'Use Cute Charm (Gen 4-8 wild, 66.7% target gender).')
+      ..addOption('forms', help: 'Comma-separated target form names (single or collection hunt).')
+      ..addOption('form-odds', help: 'Optional custom form probability (e.g. 0.25 or 25%).')
       ..addFlag('charm', defaultsTo: false, help: 'Shiny Charm active.')
       ..addFlag('json', negatable: false, help: 'Output as JSON.');
+  }
+
+  static double? _parseFormOdds(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final s = raw.trim().replaceAll(',', '.');
+    final isPct = s.endsWith('%');
+    final val = double.tryParse(isPct ? s.substring(0, s.length - 1) : s);
+    if (val == null || !val.isFinite || val <= 0) return null;
+    final normalized = isPct ? (val / 100.0) : (val > 1.0 && val <= 100.0 ? val / 100.0 : val);
+    return (normalized > 0.0 && normalized <= 1.0) ? normalized : null;
   }
 
   @override
   Future<int> run() => withGateway((gw) async {
     final r = argResults!;
+    final rawForms = r['forms'] as String?;
+    final forms = rawForms != null && rawForms.trim().isNotEmpty
+        ? rawForms.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList()
+        : const <String>[];
+    final gender = r['gender'] as String?;
     final created = await gw.createShinyHunt(
       pokemonToken: r['pokemon'] as String,
       title: r['title'] as String?,
@@ -95,6 +121,10 @@ class _ShinyCreateCommand extends BaseCliCommand {
       baseOdds: double.tryParse(r['odds'] as String) ?? 4096.0,
       charm: r['charm'] as bool,
       step: int.tryParse(r['step'] as String) ?? 1,
+      targetGender: (gender == 'male' || gender == 'female') ? gender : null,
+      useCuteCharm: r['cute-charm'] as bool,
+      targetForms: forms,
+      customFormProbability: _parseFormOdds(r['form-odds'] as String?),
     );
     if (ctx.isJson() || (r['json'] == true)) {
       ctx.writeJson(created);
@@ -147,6 +177,8 @@ class _ShinyPhaseCommand extends BaseCliCommand {
     argParser
       ..addOption('id', mandatory: true, help: 'Target Hunt ID.')
       ..addOption('pokemon', abbr: 'p', mandatory: true, help: 'Phase shiny Pokémon ID or name.')
+      ..addOption('form', help: 'Optional form name caught during this phase.')
+      ..addFlag('check-off', defaultsTo: false, help: 'Remove --form from remaining target_forms (collection hunt).')
       ..addOption('encounters', help: 'Optional explicit encounter count for this phase.')
       ..addFlag('caught', defaultsTo: false, help: 'Also mark the phase shiny as caught in target Dex.')
       ..addFlag('json', negatable: false, help: 'Output as JSON.');
@@ -158,6 +190,8 @@ class _ShinyPhaseCommand extends BaseCliCommand {
     final updated = await gw.addShinyPhase(
       huntId: r['id'] as String,
       pokemonToken: r['pokemon'] as String,
+      caughtFormName: r['form'] as String?,
+      removeFromTargetForms: r['check-off'] as bool,
       encounters: r['encounters'] != null ? int.tryParse(r['encounters'] as String) : null,
       caught: r['caught'] as bool,
     );

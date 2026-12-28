@@ -11,9 +11,11 @@ import 'package:pkscope/models/pokemon.dart';
 import 'package:pkscope/models/shiny_hunt.dart';
 import 'package:pkscope/models/user_dex.dart';
 import 'package:pkscope/providers/dex_provider.dart';
+import 'package:pkscope/providers/settings_provider.dart';
 import 'package:pkscope/providers/shiny_hunt_provider.dart';
 import 'package:pkscope/screens/shiny_hunt/dialogs/create_edit_hunt_dialog.dart';
 import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope/services/shiny_lock_service.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 // ignore: depend_on_referenced_packages
 import 'package:wakelock_plus_platform_interface/wakelock_plus_platform_interface.dart';
@@ -161,6 +163,28 @@ class FakeDexProvider extends ChangeNotifier implements DexProvider {
           forms: [],
         ),
         Pokemon(
+          id: 3,
+          nameDe: 'Bisaflor',
+          nameEn: 'Venusaur',
+          hasGenderDifferences: true,
+          genderRate: 1,
+          captureRate: 45,
+          evolutionChainId: 1,
+          eggGroups: const ['Monster', 'Grass'],
+          weight: 100.0,
+          speed: 80,
+          forms: [
+            PokemonForm(
+              name: 'normal',
+              formType: 'normal',
+              minGen: 1,
+              imageId: 3,
+              types: const ['grass', 'poison'],
+              exclusiveRegions: const [],
+            ),
+          ],
+        ),
+        Pokemon(
           id: 25,
           nameDe: 'Pikachu',
           nameEn: 'Pikachu',
@@ -171,7 +195,15 @@ class FakeDexProvider extends ChangeNotifier implements DexProvider {
           eggGroups: ['Field', 'Fairy'],
           weight: 6.0,
           speed: 90,
-          forms: [],
+          forms: [
+            PokemonForm(name: 'normal', formType: 'normal', minGen: 1, imageId: 25, types: const ['electric'], exclusiveRegions: const []),
+            PokemonForm(name: 'rock-star', formType: 'other', minGen: 6, imageId: 10080, types: const ['electric'], exclusiveRegions: const []),
+            PokemonForm(name: 'cosplay', formType: 'other', minGen: 6, imageId: 10085, types: const ['electric'], exclusiveRegions: const []),
+            PokemonForm(name: 'original-cap', formType: 'other', minGen: 7, imageId: 10094, types: const ['electric'], exclusiveRegions: const []),
+            PokemonForm(name: 'partner-cap', formType: 'other', minGen: 7, imageId: 10148, types: const ['electric'], exclusiveRegions: const []),
+            PokemonForm(name: 'starter', formType: 'other', minGen: 7, imageId: 10158, types: const ['electric'], exclusiveRegions: const []),
+            PokemonForm(name: 'gmax', formType: 'gmax', minGen: 8, imageId: 10199, types: const ['electric'], exclusiveRegions: const []),
+          ],
         ),
         Pokemon(
           id: 92,
@@ -185,6 +217,67 @@ class FakeDexProvider extends ChangeNotifier implements DexProvider {
           weight: 0.1,
           speed: 80,
           forms: [],
+        ),
+        Pokemon(
+          id: 255,
+          nameDe: 'Flemmli',
+          nameEn: 'Torchic',
+          hasGenderDifferences: true,
+          genderRate: 1,
+          captureRate: 45,
+          evolutionChainId: 130,
+          eggGroups: ['Field'],
+          weight: 2.5,
+          speed: 45,
+          forms: [
+            PokemonForm(
+              name: 'normal',
+              formType: 'normal',
+              minGen: 3,
+              imageId: 255,
+              types: const ['fire'],
+              exclusiveRegions: const [],
+            ),
+          ],
+        ),
+        Pokemon(
+          id: 201,
+          nameDe: 'Icognito',
+          nameEn: 'Unown',
+          hasGenderDifferences: false,
+          genderRate: -1,
+          captureRate: 225,
+          evolutionChainId: 1,
+          eggGroups: ['no-eggs'],
+          weight: 5.0,
+          speed: 48,
+          forms: [
+            for (final f in [...'abcdefghijklmnopqrstuvwxyz'.split(''), 'exclamation', 'question'])
+              PokemonForm(
+                name: f,
+                formType: 'other',
+                minGen: 2,
+                imageId: 201,
+                types: const ['psychic'],
+                exclusiveRegions: const [],
+              ),
+          ],
+        ),
+        Pokemon(
+          id: 479,
+          nameDe: 'Rotom',
+          nameEn: 'Rotom',
+          hasGenderDifferences: false,
+          genderRate: -1,
+          captureRate: 45,
+          evolutionChainId: 242,
+          eggGroups: ['Amorphous'],
+          weight: 0.3,
+          speed: 91,
+          forms: [
+            PokemonForm(name: 'normal', formType: 'normal', minGen: 4, imageId: 479, types: const ['electric', 'ghost'], exclusiveRegions: const []),
+            PokemonForm(name: 'wash', formType: 'other', minGen: 4, imageId: 10009, types: const ['electric', 'water'], exclusiveRegions: const []),
+          ],
         ),
       ];
 
@@ -515,6 +608,273 @@ void main() {
       expect(returnedHunt!.baseOdds, equals(8192.0));
       expect(returnedHunt!.game, equals('Rot / Blau / Gelb'));
       expect(returnedHunt!.generation, equals(1.0));
+    });
+
+    testWidgets('Shows gender selector for Torchic, prefills female from 255_f, and shows dual odds preview', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      ShinyHunt? returnedHunt;
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
+            ChangeNotifierProvider<DexProvider>.value(value: dexProvider),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (ctx) => ElevatedButton(
+                  onPressed: () async {
+                    returnedHunt = await showDialog<ShinyHunt?>(
+                      context: ctx,
+                      builder: (_) => const CreateEditHuntDialog(
+                        initialPokemonId: 255,
+                        initialPokemonName: 'Flemmli',
+                        initialGame: 'Rubin / Saphir / Smaragd',
+                        initialGeneration: 3.0,
+                        initialUniqueId: '255_f',
+                      ),
+                    );
+                  },
+                  child: const Text('Open Torchic'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await pumpView(tester);
+      await tester.tap(find.text('Open Torchic'));
+      await pumpView(tester);
+
+      // Should show target gender selector and live dual odds preview (1:65536 vs 1:8192)
+      expect(find.textContaining('Ziel-Geschlecht'), findsOneWidget);
+      expect(find.textContaining('65536'), findsOneWidget);
+      // Cute Charm is NOT shown in Gen 3
+      expect(find.textContaining('Charmebolzen'), findsNothing);
+
+      final startBtn = find.widgetWithText(ElevatedButton, 'Starten');
+      await tester.tap(startBtn);
+      await pumpView(tester);
+
+      expect(returnedHunt, isNotNull);
+      expect(returnedHunt!.targetGender, equals('female'));
+      expect(returnedHunt!.baseOdds, equals(8192.0));
+      expect(returnedHunt!.targetUniqueId, equals('255_f'));
+    });
+
+    testWidgets('Shows Cute Charm toggle in Gen 4 Wild for gendered Torchic', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
+            ChangeNotifierProvider<DexProvider>.value(value: dexProvider),
+          ],
+          child: const MaterialApp(
+            home: CreateEditHuntDialog(
+              initialPokemonId: 255,
+              initialPokemonName: 'Flemmli',
+              initialGame: 'Diamant / Perl / Platin',
+              initialGeneration: 4.0,
+              initialUniqueId: '255_f',
+            ),
+          ),
+        ),
+      );
+      await pumpView(tester);
+
+      expect(find.textContaining('Charmebolzen'), findsOneWidget);
+    });
+
+    testWidgets('Hides gender selector for genderless Unown and exposes all 28 forms + collection mode', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
+            ChangeNotifierProvider<DexProvider>.value(value: dexProvider),
+          ],
+          child: const MaterialApp(
+            home: CreateEditHuntDialog(
+              initialPokemonId: 201,
+              initialPokemonName: 'Icognito',
+              initialGame: 'HeartGold / SoulSilver',
+              initialGeneration: 4.0,
+              initialUniqueId: '201_e',
+            ),
+          ),
+        ),
+      );
+      await pumpView(tester);
+
+      expect(find.textContaining('Ziel-Geschlecht'), findsNothing);
+      expect(find.textContaining('Sammel-Hunt'), findsOneWidget);
+      // Prefilled form 'e' at 1/28 -> 8192 * 28 = 229376
+      expect(find.textContaining('229376'), findsOneWidget);
+    });
+
+    testWidgets('Prefills male gender for Venusaur when opened from 3_m', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      ShinyHunt? returnedHunt;
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
+            ChangeNotifierProvider<DexProvider>.value(value: dexProvider),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (ctx) => ElevatedButton(
+                  onPressed: () async {
+                    returnedHunt = await showDialog<ShinyHunt?>(
+                      context: ctx,
+                      builder: (_) => const CreateEditHuntDialog(
+                        initialPokemonId: 3,
+                        initialPokemonName: 'Bisaflor',
+                        initialGame: 'Rot / Blau / Gelb',
+                        initialGeneration: 1.0,
+                        initialUniqueId: '3_m',
+                      ),
+                    );
+                  },
+                  child: const Text('Open Venusaur Male'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await pumpView(tester);
+      await tester.tap(find.text('Open Venusaur Male'));
+      await pumpView(tester);
+
+      final maleChip = tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '♂ Männlich (87.5%)'));
+      expect(maleChip.selected, isTrue);
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Starten'));
+      await pumpView(tester);
+
+      expect(returnedHunt, isNotNull);
+      expect(returnedHunt!.targetGender, equals('male'));
+      expect(returnedHunt!.targetUniqueId, equals('3_m'));
+    });
+
+    testWidgets('Hides shiny-locked Pikachu forms unless allowShinyLockOverride is enabled', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+      final prevOverride = ShinyLockService.allowOverride;
+      addTearDown(() => ShinyLockService.allowOverride = prevOverride);
+
+      final settings = SettingsProvider();
+      addTearDown(settings.dispose);
+      await settings.setAllowShinyLockOverride(false);
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
+            ChangeNotifierProvider<DexProvider>.value(value: dexProvider),
+            ChangeNotifierProvider<SettingsProvider>.value(value: settings),
+          ],
+          child: const MaterialApp(
+            home: CreateEditHuntDialog(
+              initialPokemonId: 25,
+              initialPokemonName: 'Pikachu',
+              initialGame: 'Schwert / Schild',
+              initialGeneration: 8.0,
+            ),
+          ),
+        ),
+      );
+      await pumpView(tester);
+
+      final formDropdown = find.byType(DropdownButtonFormField<String>).first;
+      await tester.tap(formDropdown);
+      await pumpView(tester);
+
+      expect(find.textContaining('Original'), findsNothing);
+      expect(find.textContaining('Rock'), findsNothing);
+      expect(find.textContaining('Cosplay'), findsNothing);
+      expect(find.textContaining('Starter'), findsNothing);
+      expect(find.textContaining('Partner'), findsWidgets);
+
+      // Dismiss dropdown and enable override
+      await tester.tapAt(const Offset(10, 10));
+      await pumpView(tester);
+      await settings.setAllowShinyLockOverride(true);
+      await pumpView(tester);
+
+      await tester.tap(formDropdown);
+      await pumpView(tester);
+
+      expect(find.textContaining('Original'), findsWidgets);
+      expect(find.textContaining('Rock'), findsWidgets);
+      expect(find.textContaining('Cosplay'), findsWidgets);
+      expect(find.textContaining('Starter'), findsWidgets);
+    });
+
+    testWidgets('Clears stale gender targetUniqueId when editing targetGender back to Any', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      final now = DateTime.utc(2026, 12, 28, 12, 0);
+      final existing = ShinyHunt(
+        id: 'pika_female_edit',
+        title: 'Pikachu Female',
+        pokemonId: 25,
+        pokemonName: 'Pikachu',
+        pokemonFormId: 25,
+        game: 'Schwert / Schild',
+        generation: 8.0,
+        method: 'Wild',
+        baseOdds: 4096.0,
+        targetUniqueId: '25_f',
+        targetGender: 'female',
+        createdAt: now,
+        updatedAt: now,
+      );
+      await huntProvider.createHunt(existing);
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
+            ChangeNotifierProvider<DexProvider>.value(value: dexProvider),
+          ],
+          child: MaterialApp(
+            home: CreateEditHuntDialog(existingHunt: existing),
+          ),
+        ),
+      );
+      await pumpView(tester);
+
+      // Tap "Any" gender chip to clear female target
+      await tester.tap(find.widgetWithText(ChoiceChip, t.shiny_hunt_gender_any));
+      await pumpView(tester);
+
+      // Save updated hunt
+      await tester.tap(find.widgetWithText(ElevatedButton, t.save));
+      await pumpView(tester);
+
+      final updated = huntProvider.getHuntById('pika_female_edit');
+      expect(updated, isNotNull);
+      expect(updated!.targetGender, isNull);
+      expect(updated.targetUniqueId, equals('25_normal'));
     });
   });
 }

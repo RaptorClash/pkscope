@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pkscope_core/pkscope_core.dart' show FormOddsCategory, ShinyTargetOddsHelper;
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 import '../../../models/pokemon.dart';
@@ -7,10 +8,13 @@ import '../../../providers/dex_provider.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../providers/shiny_hunt_provider.dart';
 import '../../../utils/shiny_hunt_odds_helper.dart';
+import '../../../utils/shiny_hunt_sprite_helper.dart';
 import '../../../utils/shiny_logic_helper.dart';
 import '../../../utils/dex_logic_helper.dart';
 import '../../../services/database_service.dart';
+import '../../../services/shiny_lock_service.dart';
 import '../../../i18n/strings.g.dart';
+import '../../../widgets/shiny_hunt_sprite.dart';
 import '../../../widgets/universal_poke_image.dart';
 import '../../../models/tutorial_step.dart';
 import '../../../widgets/tutorial/tutorial_overlay.dart';
@@ -146,11 +150,17 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
   late TextEditingController _customOddsController;
   late TextEditingController _spawnsController;
   late TextEditingController _stepController;
+  late TextEditingController _customFormOddsController;
 
   int? _pokemonId;
   String _pokemonName = '';
   int? _pokemonFormId;
   String? _selectedHuntingType;
+  String? _targetGender; // null = any, 'male', 'female'
+  bool _useCuteCharm = false;
+  List<String> _targetForms = [];
+  bool _isCollectionMode = false;
+  bool _didPrefillTargetFromUniqueId = false;
 
   String? _selectedDexId;
   String? _targetUniqueId;
@@ -204,6 +214,12 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
       } else {
         _targetUniqueId = '${pokeId}_normal';
       }
+      _targetGender = null;
+      _useCuteCharm = false;
+      _targetForms = [];
+      _isCollectionMode = false;
+      _customFormOddsController.clear();
+      _didPrefillTargetFromUniqueId = true;
 
       final games = _availableGames;
       if (!games.any((g) => g.name == _selectedGame)) {
@@ -277,6 +293,11 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
         }
       }
 
+      if (!_didPrefillTargetFromUniqueId && widget.existingHunt == null && _pokemonId != null) {
+        _didPrefillTargetFromUniqueId = true;
+        _prefillTargetFromUniqueId(Provider.of<DexProvider>(context, listen: false));
+      }
+
       _updatePresets();
 
       if (_availablePresets.isNotEmpty && widget.initialMethod == null && widget.existingHunt == null) {
@@ -298,6 +319,7 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
     _customOddsController = TextEditingController();
     _spawnsController = TextEditingController();
     _stepController = TextEditingController();
+    _customFormOddsController = TextEditingController();
 
     final hunt = widget.existingHunt;
     if (hunt != null) {
@@ -314,6 +336,17 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
       _baseOdds = hunt.baseOdds;
       _spawnsPerEncounter = hunt.spawnsPerEncounter;
       _incrementStep = hunt.incrementStep;
+      _targetGender = hunt.targetGender;
+      _useCuteCharm = hunt.useCuteCharm;
+      _targetForms = List<String>.from(hunt.targetForms);
+      _isCollectionMode = hunt.targetForms.length > 1;
+      if (hunt.customFormProbability != null) {
+        final pct = hunt.customFormProbability! * 100.0;
+        _customFormOddsController.text = pct == pct.roundToDouble()
+            ? pct.toInt().toString()
+            : pct.toStringAsFixed(2);
+      }
+      _didPrefillTargetFromUniqueId = true;
       _showGameSelector = true;
       _loadPokemonMetadata(_pokemonId!);
     } else {
@@ -440,7 +473,81 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
     _customOddsController.dispose();
     _spawnsController.dispose();
     _stepController.dispose();
+    _customFormOddsController.dispose();
     super.dispose();
+  }
+
+  String _effectiveHuntingTypeForCalc() {
+    return (_selectedHuntingType == null || _selectedHuntingType == 'auto')
+        ? ShinyHuntOddsHelper.inferHuntingTypeFromMethod(_selectedMethod ?? '')
+        : _selectedHuntingType!;
+  }
+
+  double? _parsedCustomFormProbability() {
+    final raw = _customFormOddsController.text.trim().replaceAll(',', '.');
+    if (raw.isEmpty) return null;
+    final pct = double.tryParse(raw);
+    if (pct == null || !pct.isFinite || pct <= 0.0 || pct > 100.0) return null;
+    return pct / 100.0;
+  }
+
+  void _prefillTargetFromUniqueId(DexProvider dexProvider) {
+    final uid = widget.initialUniqueId?.trim();
+    if (uid == null || uid.isEmpty || _pokemonId == null) return;
+    final pokemon = dexProvider.allPokemon.where((p) => p.id == _pokemonId).firstOrNull;
+    if (pokemon == null) return;
+    final prefix = '${_pokemonId}_';
+    if (!uid.startsWith(prefix)) return;
+    final suffix = uid.substring(prefix.length).toLowerCase();
+
+    if (suffix == 'f' || suffix == 'female') {
+      if (pokemon.genderRate >= 1 && pokemon.genderRate <= 7) {
+        _targetGender = 'female';
+      }
+      return;
+    }
+    if (suffix == 'm' || suffix == 'male') {
+      if (pokemon.genderRate >= 1 && pokemon.genderRate <= 7) {
+        _targetGender = 'male';
+      }
+      return;
+    }
+    if (suffix == 'normal') {
+      final linkedDex = _selectedDexId != null
+          ? dexProvider.userDexes.where((d) => d.id == _selectedDexId).firstOrNull
+          : null;
+      if (linkedDex != null &&
+          linkedDex.includeGenders &&
+          pokemon.hasGenderDifferences &&
+          pokemon.genderRate >= 1 &&
+          pokemon.genderRate <= 7) {
+        _targetGender = 'male';
+      }
+      return;
+    }
+    final matchingForm = pokemon.forms
+        .where((f) => f.name.toLowerCase() == suffix)
+        .firstOrNull;
+    if (matchingForm != null && matchingForm.name.toLowerCase() != 'normal') {
+      _targetForms = [matchingForm.name];
+      _isCollectionMode = false;
+    }
+  }
+
+  void _syncCuteCharmEligibility(Pokemon? pokemon) {
+    if (pokemon == null) {
+      _useCuteCharm = false;
+      return;
+    }
+    final applicable = ShinyTargetOddsHelper.isCuteCharmApplicable(
+      genderRate: pokemon.genderRate,
+      targetGender: _targetGender,
+      generation: _generation,
+      huntingType: _effectiveHuntingTypeForCalc(),
+    );
+    if (!applicable) {
+      _useCuteCharm = false;
+    }
   }
 
   String _formatOddsNumber(double odds) {
@@ -800,10 +907,18 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
                         children: [
                           Row(
                             children: [
-                              UniversalPokeImage(
-                                imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/${(_pokemonFormId != null && _pokemonFormId! > 0) ? _pokemonFormId : _pokemonId}.png',
-                                width: 50,
-                                height: 50,
+                              ShinyHuntSprite(
+                                sprites: _pokemonId != null
+                                    ? ShinyHuntSpriteHelper.resolveSprites(
+                                        pokemonId: _pokemonId!,
+                                        pokemon: currentPokemon,
+                                        targetGender: _targetGender,
+                                        targetForms: _targetForms,
+                                        pokemonFormId: _pokemonFormId,
+                                        isShiny: true,
+                                      )
+                                    : const [],
+                                size: 50,
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -840,60 +955,393 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
                           ),
                           Builder(
                             builder: (context) {
-                              final seenFormIds = <int>{};
+                              // Fix: deduplicate forms by name (not imageId) so forms sharing a base sprite
+                              // (Unown 28, Deerling 4, Sinistea 2, Vivillon 20, etc.) are all selectable,
+                              // and hide shiny-locked forms unless allowShinyLockOverride is enabled.
+                              bool allowShinyLockOverride = ShinyLockService.allowOverride;
+                              try {
+                                allowShinyLockOverride = Provider.of<SettingsProvider>(context).allowShinyLockOverride;
+                              } catch (_) {}
+                              final seenFormNames = <String>{};
                               final uniqueForms = availableForms.where((f) {
-                                final imgId = f.imageId > 0 ? f.imageId : (_pokemonId ?? 0);
-                                return seenFormIds.add(imgId);
+                                final key = f.name.trim().toLowerCase();
+                                if (key.isEmpty || !seenFormNames.add(key)) return false;
+                                if (!allowShinyLockOverride && _pokemonId != null) {
+                                  final isLocked = ShinyLockService.isUniqueIdShinyLocked('${_pokemonId}_${f.name}');
+                                  if (isLocked && !_targetForms.contains(f.name)) {
+                                    return false;
+                                  }
+                                }
+                                return true;
                               }).toList();
 
-                              if (uniqueForms.length <= 1) return const SizedBox.shrink();
+                              final isOnlyGenderForms = uniqueForms.isNotEmpty &&
+                                  uniqueForms.every((f) {
+                                    final n = f.name.toLowerCase();
+                                    return n == 'male' || n == 'female';
+                                  });
 
-                              return Padding(
-                                padding: const EdgeInsets.only(top: 10),
-                                child: DropdownButtonFormField<int>(
-                                  isExpanded: true,
-                                  initialValue: _pokemonFormId != null && uniqueForms.any((f) => (f.imageId > 0 ? f.imageId : _pokemonId!) == _pokemonFormId)
-                                      ? _pokemonFormId
-                                      : (uniqueForms.first.imageId > 0 ? uniqueForms.first.imageId : _pokemonId),
-                                  decoration: InputDecoration(
-                                    labelText: t.shiny_hunt_form_label,
-                                    border: const OutlineInputBorder(),
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                  ),
-                                  items: uniqueForms.map((form) {
-                                    final formImgId = form.imageId > 0 ? form.imageId : _pokemonId!;
-                                    final formTitle = DexLogicHelper.getFormDisplayName(form.name);
-                                    return DropdownMenuItem<int>(
-                                      value: formImgId,
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          UniversalPokeImage(
-                                            imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/$formImgId.png',
-                                            width: 24,
-                                            height: 24,
+                              final genderRate = currentPokemon?.genderRate ?? -1;
+                              final hasSelectableGender = genderRate >= 1 && genderRate <= 7;
+                              final canShowCuteCharm = hasSelectableGender &&
+                                  ShinyTargetOddsHelper.isCuteCharmApplicable(
+                                    genderRate: genderRate,
+                                    targetGender: _targetGender,
+                                    generation: _generation,
+                                    huntingType: _effectiveHuntingTypeForCalc(),
+                                  );
+
+                              final supportsCollection = _pokemonId != null &&
+                                  ShinyTargetOddsHelper.supportsCollectionHunt(_pokemonId!);
+
+                              final selectedFormName = _targetForms.length == 1 ? _targetForms.first : null;
+                              final selectedFormObj = selectedFormName != null
+                                  ? uniqueForms.where((f) => f.name == selectedFormName).firstOrNull
+                                  : null;
+                              final formCat = (_pokemonId != null && selectedFormName != null)
+                                  ? ShinyTargetOddsHelper.formCategory(
+                                      _pokemonId!,
+                                      form: selectedFormObj,
+                                      formName: selectedFormName,
+                                    )
+                                  : null;
+
+                              final customFormProb = _parsedCustomFormProbability();
+                              final effectiveGenderProb = hasSelectableGender
+                                  ? ShinyTargetOddsHelper.genderProbability(
+                                      genderRate,
+                                      _targetGender,
+                                      useCuteCharm: _useCuteCharm && canShowCuteCharm,
+                                      generation: _generation,
+                                      huntingType: _effectiveHuntingTypeForCalc(),
+                                    )
+                                  : 1.0;
+                              final effectiveFormProb = _pokemonId != null
+                                  ? ShinyTargetOddsHelper.formProbability(
+                                      _pokemonId!,
+                                      _targetForms,
+                                      customFormProbability: customFormProb,
+                                    )
+                                  : 1.0;
+                              final combinedFactor = (effectiveGenderProb * effectiveFormProb).clamp(0.000001, 1.0);
+                              final hasTargetMod = combinedFactor < 0.9999;
+                              final targetOdds = _baseOdds / combinedFactor;
+
+                              final femalePct = hasSelectableGender ? (genderRate / 8.0) * 100.0 : 0.0;
+                              final malePct = hasSelectableGender ? 100.0 - femalePct : 0.0;
+
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  // Gender Target Selector
+                                  if (hasSelectableGender) ...[
+                                    const SizedBox(height: 10),
+                                    Row(
+                                      children: [
+                                        Text(
+                                          t.shiny_hunt_target_gender,
+                                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+                                        ),
+                                        if (currentPokemon?.hasGenderDifferences == true) ...[
+                                          const SizedBox(width: 6),
+                                          Flexible(
+                                            child: Text(
+                                              '· ${t.shiny_hunt_gender_diff_hint}',
+                                              style: TextStyle(fontSize: 11, color: Colors.amber.shade700),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
                                           ),
-                                          const SizedBox(width: 8),
-                                          Text(formTitle),
+                                        ],
+                                      ],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Wrap(
+                                      spacing: 6,
+                                      runSpacing: 6,
+                                      children: [
+                                        ChoiceChip(
+                                          label: Text(t.shiny_hunt_gender_any),
+                                          selected: _targetGender == null,
+                                          onSelected: (_) => setState(() {
+                                            _targetGender = null;
+                                            _useCuteCharm = false;
+                                          }),
+                                        ),
+                                        ChoiceChip(
+                                          label: Text('♂ ${t.shiny_hunt_gender_male} (${malePct.toStringAsFixed(1)}%)'),
+                                          selected: _targetGender == 'male',
+                                          onSelected: (_) => setState(() {
+                                            _targetGender = 'male';
+                                            _syncCuteCharmEligibility(currentPokemon);
+                                          }),
+                                        ),
+                                        ChoiceChip(
+                                          label: Text('♀ ${t.shiny_hunt_gender_female} (${femalePct.toStringAsFixed(1)}%)'),
+                                          selected: _targetGender == 'female',
+                                          onSelected: (_) => setState(() {
+                                            _targetGender = 'female';
+                                            _syncCuteCharmEligibility(currentPokemon);
+                                          }),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+
+                                  // Cute Charm toggle (Wild Gen 4-8 with specific gender)
+                                  if (canShowCuteCharm) ...[
+                                    const SizedBox(height: 8),
+                                    Material(
+                                      color: Colors.transparent,
+                                      child: SwitchListTile.adaptive(
+                                        contentPadding: EdgeInsets.zero,
+                                        dense: true,
+                                        title: Text(
+                                          t.shiny_hunt_cute_charm_label,
+                                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                                        ),
+                                        subtitle: Text(
+                                          t.shiny_hunt_cute_charm_sub,
+                                          style: const TextStyle(fontSize: 11),
+                                        ),
+                                        value: _useCuteCharm,
+                                        onChanged: (v) => setState(() => _useCuteCharm = v),
+                                      ),
+                                    ),
+                                  ],
+
+                                  // Form Selector (hidden if forms are solely male/female which are linked to gender)
+                                  if (uniqueForms.length > 1 && !isOnlyGenderForms) ...[
+                                    const SizedBox(height: 10),
+                                    if (supportsCollection) ...[
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 6,
+                                        children: [
+                                          ChoiceChip(
+                                            label: Text(t.shiny_hunt_form_mode_single),
+                                            selected: !_isCollectionMode,
+                                            onSelected: (_) => setState(() {
+                                              _isCollectionMode = false;
+                                              if (_targetForms.length > 1) {
+                                                _targetForms = [_targetForms.first];
+                                              }
+                                            }),
+                                          ),
+                                          ChoiceChip(
+                                            label: Text(t.shiny_hunt_form_mode_collection),
+                                            selected: _isCollectionMode,
+                                            onSelected: (_) => setState(() {
+                                              _isCollectionMode = true;
+                                              if (_targetForms.isEmpty) {
+                                                _targetForms = uniqueForms.map((f) => f.name).toList();
+                                              }
+                                            }),
+                                          ),
                                         ],
                                       ),
-                                    );
-                                  }).toList(),
-                                  onChanged: (newFormId) {
-                                    setState(() {
-                                      _pokemonFormId = newFormId;
-                                      if (_pokemonId != null) {
-                                        final matchedForm = uniqueForms.where((f) => (f.imageId > 0 ? f.imageId : _pokemonId!) == newFormId).firstOrNull;
-                                        if (matchedForm != null) {
-                                          _targetUniqueId = '${_pokemonId}_${matchedForm.name}';
-                                        } else {
-                                          _targetUniqueId = '${_pokemonId}_normal';
-                                        }
-                                      }
-                                      _titleController.text = _generateSuggestedTitle(forms: uniqueForms);
-                                    });
-                                  },
-                                ),
+                                      const SizedBox(height: 8),
+                                    ],
+                                    if (!_isCollectionMode)
+                                      DropdownButtonFormField<String>(
+                                        isExpanded: true,
+                                        initialValue: (selectedFormName != null &&
+                                                uniqueForms.any((f) => f.name == selectedFormName))
+                                            ? selectedFormName
+                                            : '__any__',
+                                        decoration: InputDecoration(
+                                          labelText: t.shiny_hunt_form_label,
+                                          border: const OutlineInputBorder(),
+                                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                        ),
+                                        items: [
+                                          DropdownMenuItem<String>(
+                                            value: '__any__',
+                                            child: Text(t.shiny_hunt_form_any),
+                                          ),
+                                          ...uniqueForms.map((form) {
+                                            final formSprite = ShinyHuntSpriteHelper.resolveFormSprite(
+                                              _pokemonId!,
+                                              form.name,
+                                              pokemon: currentPokemon,
+                                              isShiny: true,
+                                            );
+                                            final formTitle = DexLogicHelper.getFormDisplayName(form.name);
+                                            final defProb = _pokemonId != null
+                                                ? ShinyTargetOddsHelper.defaultSingleFormProbability(_pokemonId!, form.name)
+                                                : null;
+                                            final pctLabel = defProb != null && defProb < 0.9999
+                                                ? ' (${(defProb * 100.0).toStringAsFixed(defProb < 0.05 ? 1 : 0)}%)'
+                                                : '';
+                                            return DropdownMenuItem<String>(
+                                              value: form.name,
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  UniversalPokeImage(
+                                                    imageUrl: formSprite.primaryUrl,
+                                                    fallbackUrl: formSprite.fallbackUrl,
+                                                    width: 24,
+                                                    height: 24,
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  Flexible(
+                                                    child: Text(
+                                                      '$formTitle$pctLabel',
+                                                      overflow: TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            );
+                                          }),
+                                        ],
+                                        onChanged: (val) {
+                                          setState(() {
+                                            if (val == null || val == '__any__') {
+                                              _targetForms = [];
+                                              _pokemonFormId = uniqueForms.first.imageId > 0
+                                                  ? uniqueForms.first.imageId
+                                                  : _pokemonId;
+                                              if (_pokemonId != null) {
+                                                _targetUniqueId = '${_pokemonId}_${uniqueForms.first.name}';
+                                              }
+                                            } else {
+                                              _targetForms = [val];
+                                              final matchedForm = uniqueForms.where((f) => f.name == val).firstOrNull;
+                                              if (matchedForm != null) {
+                                                _pokemonFormId = matchedForm.imageId > 0
+                                                    ? matchedForm.imageId
+                                                    : _pokemonId;
+                                                _targetUniqueId = '${_pokemonId}_${matchedForm.name}';
+                                              }
+                                            }
+                                            _titleController.text = _generateSuggestedTitle(forms: uniqueForms);
+                                          });
+                                        },
+                                      )
+                                    else ...[
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              t.shiny_hunt_form_remaining
+                                                  .replaceAll('{remaining}', '${_targetForms.length}')
+                                                  .replaceAll('{total}', '${uniqueForms.length}'),
+                                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                            ),
+                                          ),
+                                          TextButton(
+                                            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                                            onPressed: () => setState(() {
+                                              _targetForms = uniqueForms.map((f) => f.name).toList();
+                                            }),
+                                            child: Text(t.shiny_hunt_form_select_all),
+                                          ),
+                                          TextButton(
+                                            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                                            onPressed: () => setState(() => _targetForms = []),
+                                            child: Text(t.shiny_hunt_form_select_none),
+                                          ),
+                                        ],
+                                      ),
+                                      ConstrainedBox(
+                                        constraints: const BoxConstraints(maxHeight: 130),
+                                        child: SingleChildScrollView(
+                                          child: Wrap(
+                                            spacing: 4,
+                                            runSpacing: 4,
+                                            children: uniqueForms.map((f) {
+                                              final selected = _targetForms.contains(f.name);
+                                              return FilterChip(
+                                                visualDensity: VisualDensity.compact,
+                                                label: Text(
+                                                  DexLogicHelper.getFormDisplayName(f.name),
+                                                  style: const TextStyle(fontSize: 11),
+                                                ),
+                                                selected: selected,
+                                                onSelected: (on) => setState(() {
+                                                  if (on) {
+                                                    if (!_targetForms.contains(f.name)) {
+                                                      _targetForms = [..._targetForms, f.name];
+                                                    }
+                                                  } else {
+                                                    _targetForms = _targetForms.where((x) => x != f.name).toList();
+                                                  }
+                                                }),
+                                              );
+                                            }).toList(),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+
+                                    // Info banner for switchable / controlled forms
+                                    if (!_isCollectionMode &&
+                                        (formCat == FormOddsCategory.switchableOrTemporary ||
+                                            formCat == FormOddsCategory.regionalOrControlled)) ...[
+                                      const SizedBox(height: 8),
+                                      Container(
+                                        padding: const EdgeInsets.all(8),
+                                        decoration: BoxDecoration(
+                                          color: Colors.blue.withValues(alpha: 0.1),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(color: Colors.blue.withValues(alpha: 0.35)),
+                                        ),
+                                        child: Text(
+                                          formCat == FormOddsCategory.switchableOrTemporary
+                                              ? t.shiny_hunt_form_switchable_info
+                                              : t.shiny_hunt_form_controlled_info,
+                                          style: const TextStyle(fontSize: 11),
+                                        ),
+                                      ),
+                                    ],
+
+                                    // Optional custom form probability override
+                                    if (_targetForms.isNotEmpty || _isCollectionMode) ...[
+                                      const SizedBox(height: 8),
+                                      TextFormField(
+                                        controller: _customFormOddsController,
+                                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                        decoration: InputDecoration(
+                                          labelText: t.shiny_hunt_custom_form_prob_label,
+                                          hintText: t.shiny_hunt_custom_form_prob_hint,
+                                          suffixText: '%',
+                                          border: const OutlineInputBorder(),
+                                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                        ),
+                                        onChanged: (_) => setState(() {}),
+                                      ),
+                                    ],
+                                  ],
+
+                                  // Live Dual Odds Preview Box
+                                  if (hasSelectableGender || (uniqueForms.length > 1 && !isOnlyGenderForms)) ...[
+                                    const SizedBox(height: 10),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                      decoration: BoxDecoration(
+                                        color: isDark ? Colors.grey.shade900 : Colors.amber.shade50,
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(color: Colors.amber.withValues(alpha: 0.6)),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            '${t.shiny_hunt_target_odds_label}: 1:${targetOdds.round()} (${(combinedFactor * 100.0).toStringAsFixed(combinedFactor < 0.05 ? 2 : 1)}%)',
+                                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                                          ),
+                                          Text(
+                                            hasTargetMod
+                                                ? '${t.shiny_hunt_any_shiny_label}: 1:${_baseOdds.round()}'
+                                                : t.shiny_hunt_no_target_modifier,
+                                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               );
                             },
                           ),
@@ -1235,19 +1683,60 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
                               ? ShinyHuntOddsHelper.inferHuntingTypeFromMethod(_selectedMethod ?? '')
                               : _selectedHuntingType;
 
+                          DexProvider? dp;
+                          try {
+                            dp = Provider.of<DexProvider>(context, listen: false);
+                          } catch (_) {}
+                          final targetPoke = dp?.allPokemon.where((p) => p.id == _pokemonId).firstOrNull;
+                          final pokeForms = targetPoke?.forms ?? const <PokemonForm>[];
+                          final linkedDex = _selectedDexId != null
+                              ? dp?.userDexes.where((d) => d.id == _selectedDexId).firstOrNull
+                              : null;
+
+                          final hasExplicitGenderForms = pokeForms.any((f) => f.name == 'male' || f.name == 'female');
+                          final effectiveCuteCharm = _useCuteCharm &&
+                              targetPoke != null &&
+                              ShinyTargetOddsHelper.isCuteCharmApplicable(
+                                genderRate: targetPoke.genderRate,
+                                targetGender: _targetGender,
+                                generation: _generation,
+                                huntingType: effectiveHuntingType,
+                              );
+                          final customFormProb = _parsedCustomFormProbability();
+
                           String? resolvedUid = _targetUniqueId;
-                          if (resolvedUid == null || resolvedUid.isEmpty) {
-                            if (_pokemonId != null) {
-                              DexProvider? dp;
-                              try {
-                                dp = Provider.of<DexProvider>(context, listen: false);
-                              } catch (_) {}
-                              final forms = dp?.allPokemon.where((p) => p.id == _pokemonId).firstOrNull?.forms ?? [];
-                              final matched = forms.where((f) => (f.imageId > 0 ? f.imageId : _pokemonId!) == _pokemonFormId).firstOrNull ?? forms.firstOrNull;
-                              if (matched != null) {
-                                resolvedUid = '${_pokemonId}_${matched.name}';
-                              } else {
-                                resolvedUid = '${_pokemonId}_normal';
+                          if (_pokemonId != null) {
+                            if (_targetForms.length == 1) {
+                              resolvedUid = '${_pokemonId}_${_targetForms.first}';
+                            } else if (_targetGender == 'female' && hasExplicitGenderForms) {
+                              resolvedUid = '${_pokemonId}_female';
+                            } else if (_targetGender == 'male' && hasExplicitGenderForms) {
+                              resolvedUid = '${_pokemonId}_male';
+                            } else if (_targetGender == 'female' &&
+                                targetPoke != null &&
+                                targetPoke.hasGenderDifferences &&
+                                (linkedDex == null || linkedDex.includeGenders)) {
+                              resolvedUid = '${_pokemonId}_f';
+                            } else if (_targetGender == 'male' &&
+                                targetPoke != null &&
+                                targetPoke.hasGenderDifferences &&
+                                (linkedDex == null || linkedDex.includeGenders)) {
+                              resolvedUid = '${_pokemonId}_m';
+                            } else {
+                              final currentLower = (resolvedUid ?? '').toLowerCase();
+                              final isStaleGenderUid = _targetGender == null &&
+                                  (currentLower == '${_pokemonId}_f' ||
+                                      currentLower == '${_pokemonId}_m' ||
+                                      currentLower == '${_pokemonId}_female' ||
+                                      currentLower == '${_pokemonId}_male');
+                              if (resolvedUid == null || resolvedUid.isEmpty || isStaleGenderUid) {
+                                final matched = pokeForms
+                                        .where((f) => (f.imageId > 0 ? f.imageId : _pokemonId!) == _pokemonFormId)
+                                        .firstOrNull ??
+                                    pokeForms.firstOrNull;
+                                resolvedUid = matched != null
+                                    ? '${_pokemonId}_${matched.name}'
+                                    : '${_pokemonId}_normal';
                               }
                             }
                           }
@@ -1270,6 +1759,12 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
                               incrementStep: _incrementStep,
                               targetDexId: _selectedDexId,
                               targetUniqueId: resolvedUid,
+                              targetGender: _targetGender,
+                              clearTargetGender: _targetGender == null,
+                              useCuteCharm: effectiveCuteCharm,
+                              targetForms: _targetForms,
+                              customFormProbability: customFormProb,
+                              clearCustomFormProbability: customFormProb == null,
                               updatedAt: now,
                             );
                             await huntProvider.updateHunt(updated);
@@ -1297,6 +1792,10 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
                               incrementStep: _incrementStep,
                               targetDexId: _selectedDexId,
                               targetUniqueId: resolvedUid,
+                              targetGender: _targetGender,
+                              useCuteCharm: effectiveCuteCharm,
+                              targetForms: _targetForms,
+                              customFormProbability: customFormProb,
                               createdAt: now,
                               updatedAt: now,
                               timerStartedAt: now,

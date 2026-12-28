@@ -1,6 +1,8 @@
 import 'dart:collection';
 import 'dart:math';
 import '../models/pokemon.dart';
+import '../models/shiny_hunt.dart';
+import 'shiny_target_odds_helper.dart';
 
 /// Pure-Dart mathematical helpers for shiny probabilities, catch-rate estimation,
 /// breeding paths, and shiny hunting guide summaries shared by CLI, TUI, and core services.
@@ -37,6 +39,10 @@ class CoreCalculators {
     final noShinyProb = pow(1.0 - p, rolls).toDouble();
     return (1.0 - noShinyProb).clamp(0.0, 1.0);
   }
+
+  /// Convenience wrapper computing combined target odds denominator for [hunt].
+  static double effectiveTargetOdds(ShinyHunt hunt, {int? genderRate}) =>
+      ShinyTargetOddsHelper.effectiveTargetOdds(hunt, genderRate: genderRate);
 
   /// Estimates modern capture probability (Gen 6–9 style shake formula) in percent `[0, 100]`.
   static double estimateCatchChancePercent({

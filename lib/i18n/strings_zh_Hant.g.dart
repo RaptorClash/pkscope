@@ -1761,6 +1761,31 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get shiny_hunt_catch_details_title => '方位詳情';
 	@override String get shiny_hunt_charm_badge => '施萊爾筆';
 	@override String get shiny_hunt_form_label => '表格';
+	@override String get shiny_hunt_target_gender => '目標性別';
+	@override String get shiny_hunt_gender_any => '無所謂';
+	@override String get shiny_hunt_gender_male => '男性';
+	@override String get shiny_hunt_gender_female => '女性';
+	@override String get shiny_hunt_gender_diff_hint => '有性別差異';
+	@override String get shiny_hunt_cute_charm_label => '迷人男子';
+	@override String get shiny_hunt_cute_charm_sub => '野生遭遇 第4–8代 → 66.7% 원하는性別';
+	@override String get shiny_hunt_form_mode_single => '無所謂 / 1 形態';
+	@override String get shiny_hunt_form_mode_collection => '收集狩獵';
+	@override String get shiny_hunt_form_any => '無所謂 (100%)';
+	@override String get shiny_hunt_form_select_all => '全部';
+	@override String get shiny_hunt_form_select_none => '沒有';
+	@override String get shiny_hunt_form_remaining => '還有 {remaining} / {total} 種形式未完成';
+	@override String get shiny_hunt_form_switchable_info => '可更換 / 暫時的形態 — 不影響閃光概率（100%）。';
+	@override String get shiny_hunt_form_controlled_info => '區域、季節或生物群系依賴的形式 — 無隨機懲罰（100%）。在混合生成池中，下方可以選擇性地設置自己的百分比。';
+	@override String get shiny_hunt_custom_form_prob_label => '自身形態機率 (%)';
+	@override String get shiny_hunt_custom_form_prob_hint => '可選值，例如 25，代表一個房間內有4隻伊布科';
+	@override String get shiny_hunt_target_odds_label => '目標配額';
+	@override String get shiny_hunt_any_shiny_label => '任意閃亮';
+	@override String get shiny_hunt_no_target_modifier => '沒有性別或形態的負面效果啟動。';
+	@override String get shiny_hunt_chance_target => '獲得目標閃光寶可夢的機會';
+	@override String get shiny_hunt_odds_ratio_target => '{ratio}x 目標賠率';
+	@override String get shiny_hunt_phase_form_label => '勾選捕獲目標表單';
+	@override String get shiny_hunt_phase_form_remove => '從開放目標形態移除（調整概率）';
+	@override String get shiny_hunt_collection_badge => '收集狩獵：{remaining} 開放';
 	@override String get controls_guide_title => '操作與鍵盤快捷鍵';
 	@override String get controls_guide_sub => '快捷鍵、滑鼠與觸控手勢';
 	@override String get controls_tab_desktop => '桌面與網頁';
@@ -4968,6 +4993,31 @@ extension on TranslationsZhHant {
 			'shiny_hunt_catch_details_title' => '方位詳情',
 			'shiny_hunt_charm_badge' => '施萊爾筆',
 			'shiny_hunt_form_label' => '表格',
+			'shiny_hunt_target_gender' => '目標性別',
+			'shiny_hunt_gender_any' => '無所謂',
+			'shiny_hunt_gender_male' => '男性',
+			'shiny_hunt_gender_female' => '女性',
+			'shiny_hunt_gender_diff_hint' => '有性別差異',
+			'shiny_hunt_cute_charm_label' => '迷人男子',
+			'shiny_hunt_cute_charm_sub' => '野生遭遇 第4–8代 → 66.7% 원하는性別',
+			'shiny_hunt_form_mode_single' => '無所謂 / 1 形態',
+			'shiny_hunt_form_mode_collection' => '收集狩獵',
+			'shiny_hunt_form_any' => '無所謂 (100%)',
+			'shiny_hunt_form_select_all' => '全部',
+			'shiny_hunt_form_select_none' => '沒有',
+			'shiny_hunt_form_remaining' => '還有 {remaining} / {total} 種形式未完成',
+			'shiny_hunt_form_switchable_info' => '可更換 / 暫時的形態 — 不影響閃光概率（100%）。',
+			'shiny_hunt_form_controlled_info' => '區域、季節或生物群系依賴的形式 — 無隨機懲罰（100%）。在混合生成池中，下方可以選擇性地設置自己的百分比。',
+			'shiny_hunt_custom_form_prob_label' => '自身形態機率 (%)',
+			'shiny_hunt_custom_form_prob_hint' => '可選值，例如 25，代表一個房間內有4隻伊布科',
+			'shiny_hunt_target_odds_label' => '目標配額',
+			'shiny_hunt_any_shiny_label' => '任意閃亮',
+			'shiny_hunt_no_target_modifier' => '沒有性別或形態的負面效果啟動。',
+			'shiny_hunt_chance_target' => '獲得目標閃光寶可夢的機會',
+			'shiny_hunt_odds_ratio_target' => '{ratio}x 目標賠率',
+			'shiny_hunt_phase_form_label' => '勾選捕獲目標表單',
+			'shiny_hunt_phase_form_remove' => '從開放目標形態移除（調整概率）',
+			'shiny_hunt_collection_badge' => '收集狩獵：{remaining} 開放',
 			'controls_guide_title' => '操作與鍵盤快捷鍵',
 			'controls_guide_sub' => '快捷鍵、滑鼠與觸控手勢',
 			'controls_tab_desktop' => '桌面與網頁',
@@ -5269,6 +5319,8 @@ extension on TranslationsZhHant {
 			'scanner_dock_live' => '直播',
 			'scanner_dock_paused' => '暫停中',
 			'scanner_dock_active' => '即時追蹤器已啟用',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_dock_inactive' => '追蹤器已暫停',
 			'scanner_dock_caught' => '✔ 被捕',
 			'scanner_dock_missing' => '目標 Dex 中缺失',
@@ -5294,8 +5346,6 @@ extension on TranslationsZhHant {
 			'scanner_hud_pin_off_tooltip' => '不再固定',
 			'scanner_hud_pin_on_tooltip' => '總是置頂',
 			'scanner_hud_expand_tooltip' => '最大化',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_hud_compact_tooltip' => '精簡模式',
 			'scanner_hud_close_tooltip' => '關閉',
 			'scanner_pause_suffix' => '暫停',
@@ -5783,6 +5833,8 @@ extension on TranslationsZhHant {
 			'tutorial_auto_api_demo_server_title' => '安全的本地直播 API 伺服器',
 			'tutorial_auto_api_demo_server_text' => '本機 REST 與 WebSocket 伺服器預設僅監聽 127.0.0.1：59123，並以 256 位元承載標記保護每一次突變。',
 			'tutorial_auto_api_demo_cli_title' => 'PKScope 命令列介面 (pkscope)',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_auto_api_demo_cli_text' => '直接在終端機中控制 dexe、catches、shiny hunts 與匯出。當應用程式執行時，GUI 會即時更新——否則 CLI 會直接存取 SQLite（WAL）。',
 			'tutorial_auto_api_demo_tui_title' => '終端儀表板（pkscope-tui）',
 			'tutorial_auto_api_demo_tui_text' => '互動終端使用者介面提供四種顯示風格（現代、純粹、經典、高對比度）、滑鼠支援以及透過 WebSocket 的即時同步。',
@@ -5808,8 +5860,6 @@ extension on TranslationsZhHant {
 			'cli_api.allow_lan_subtitle' => '外部 IP 或區域網路存取必須設定自訂驗證權杖。',
 			'cli_api.lan_http_badge' => '區域網路 (HTTP)',
 			'cli_api.lan_http_warning' => '區網連線使用未加密的 HTTP。請僅在受信任的網路或透過 VPN（如 Tailscale/SSH）使用。',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.custom_token_label' => '自訂權杖 (本機迴路可選，區域網路/自訂 IP 必填)',
 			'cli_api.toggle_token_visibility_tooltip' => '顯示 / 隱藏權杖',
 			'cli_api.generate_token_tooltip' => '產生安全隨機權杖',
@@ -6297,6 +6347,8 @@ extension on TranslationsZhHant {
 			'theme_sync_active_subtitle' => '關閉 = 每台設備的自定顏色；儲存的自定預設將總是同步',
 			'theme_open_studio' => '開啟進階主題工作室（實驗性）',
 			'theme_studio_experimental_badge' => '實驗性',
+			_ => null,
+		} ?? switch (path) {
 			'theme_studio_experimental_hint' => '實驗功能——用於嘗試自己的配色方案。',
 			'theme_bg_harmonize_hint' => 'AppBar、卡片與對話框會自動調整',
 			'theme_remove_custom_color' => '移除自定顏色',
@@ -6322,8 +6374,6 @@ extension on TranslationsZhHant {
 			'theme_studio_token_appbar' => '應用程式欄背景',
 			'theme_studio_token_on_surface' => '文字（在表面上）',
 			'theme_studio_token_outline' => '框架 (Outline)',
-			_ => null,
-		} ?? switch (path) {
 			'theme_studio_token_error' => '錯誤 / 刪除',
 			'theme_studio_token_caught' => '狀態：已捕捉',
 			'theme_studio_token_shiny' => '狀態：閃亮',

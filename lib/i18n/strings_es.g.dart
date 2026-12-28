@@ -1761,6 +1761,31 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_catch_details_title => 'Detalles de la captura';
 	@override String get shiny_hunt_charm_badge => 'Escarabajo de escarabajo';
 	@override String get shiny_hunt_form_label => 'forma';
+	@override String get shiny_hunt_target_gender => 'Género objetivo';
+	@override String get shiny_hunt_gender_any => 'Indiferente';
+	@override String get shiny_hunt_gender_male => 'Masculino';
+	@override String get shiny_hunt_gender_female => 'Femenino';
+	@override String get shiny_hunt_gender_diff_hint => 'Tiene diferencias de sexo';
+	@override String get shiny_hunt_cute_charm_label => 'galán';
+	@override String get shiny_hunt_cute_charm_sub => 'Encuentros salvajes Gen 4–8 → 66,7 % del sexo deseado';
+	@override String get shiny_hunt_form_mode_single => 'Igual / 1 Forma';
+	@override String get shiny_hunt_form_mode_collection => 'Caza de colección';
+	@override String get shiny_hunt_form_any => 'Da lo mismo (100 %)';
+	@override String get shiny_hunt_form_select_all => 'Todos';
+	@override String get shiny_hunt_form_select_none => 'Ninguno';
+	@override String get shiny_hunt_form_remaining => 'Todavía quedan {remaining} / {total} formas abiertas';
+	@override String get shiny_hunt_form_switchable_info => 'Forma intercambiable / temporal — no afecta la probabilidad de Shiny (100 %).';
+	@override String get shiny_hunt_form_controlled_info => 'Forma dependiente de región, estación o bioma — ningún malus aleatorio (100 %). En caso de un grupo de aparición mixto, a continuación se puede establecer opcionalmente un propio %.';
+	@override String get shiny_hunt_custom_form_prob_label => 'Probabilidad de forma propia (%)';
+	@override String get shiny_hunt_custom_form_prob_hint => 'Valor opcional, p. ej. 25 para 4 Incógnito en una cámara';
+	@override String get shiny_hunt_target_odds_label => 'Cuota objetivo';
+	@override String get shiny_hunt_any_shiny_label => 'Brillante cualquiera';
+	@override String get shiny_hunt_no_target_modifier => 'Ninguna penalización de género o forma activa.';
+	@override String get shiny_hunt_chance_target => 'Probabilidad de objetivo Shiny';
+	@override String get shiny_hunt_odds_ratio_target => '{ratio}x cuotas de objetivo';
+	@override String get shiny_hunt_phase_form_label => 'Marcar la Forma objetivo capturada';
+	@override String get shiny_hunt_phase_form_remove => 'Eliminar de formas de objetivo abiertas (ajustar probabilidades)';
+	@override String get shiny_hunt_collection_badge => 'Caza de colección: {remaining} abierto';
 	@override String get controls_guide_title => 'Operación y atajos de teclado';
 	@override String get controls_guide_sub => 'Atajos, mouse y gestos táctiles';
 	@override String get controls_tab_desktop => 'Escritorio y web';
@@ -4968,6 +4993,31 @@ extension on TranslationsEs {
 			'shiny_hunt_catch_details_title' => 'Detalles de la captura',
 			'shiny_hunt_charm_badge' => 'Escarabajo de escarabajo',
 			'shiny_hunt_form_label' => 'forma',
+			'shiny_hunt_target_gender' => 'Género objetivo',
+			'shiny_hunt_gender_any' => 'Indiferente',
+			'shiny_hunt_gender_male' => 'Masculino',
+			'shiny_hunt_gender_female' => 'Femenino',
+			'shiny_hunt_gender_diff_hint' => 'Tiene diferencias de sexo',
+			'shiny_hunt_cute_charm_label' => 'galán',
+			'shiny_hunt_cute_charm_sub' => 'Encuentros salvajes Gen 4–8 → 66,7 % del sexo deseado',
+			'shiny_hunt_form_mode_single' => 'Igual / 1 Forma',
+			'shiny_hunt_form_mode_collection' => 'Caza de colección',
+			'shiny_hunt_form_any' => 'Da lo mismo (100 %)',
+			'shiny_hunt_form_select_all' => 'Todos',
+			'shiny_hunt_form_select_none' => 'Ninguno',
+			'shiny_hunt_form_remaining' => 'Todavía quedan {remaining} / {total} formas abiertas',
+			'shiny_hunt_form_switchable_info' => 'Forma intercambiable / temporal — no afecta la probabilidad de Shiny (100 %).',
+			'shiny_hunt_form_controlled_info' => 'Forma dependiente de región, estación o bioma — ningún malus aleatorio (100 %). En caso de un grupo de aparición mixto, a continuación se puede establecer opcionalmente un propio %.',
+			'shiny_hunt_custom_form_prob_label' => 'Probabilidad de forma propia (%)',
+			'shiny_hunt_custom_form_prob_hint' => 'Valor opcional, p. ej. 25 para 4 Incógnito en una cámara',
+			'shiny_hunt_target_odds_label' => 'Cuota objetivo',
+			'shiny_hunt_any_shiny_label' => 'Brillante cualquiera',
+			'shiny_hunt_no_target_modifier' => 'Ninguna penalización de género o forma activa.',
+			'shiny_hunt_chance_target' => 'Probabilidad de objetivo Shiny',
+			'shiny_hunt_odds_ratio_target' => '{ratio}x cuotas de objetivo',
+			'shiny_hunt_phase_form_label' => 'Marcar la Forma objetivo capturada',
+			'shiny_hunt_phase_form_remove' => 'Eliminar de formas de objetivo abiertas (ajustar probabilidades)',
+			'shiny_hunt_collection_badge' => 'Caza de colección: {remaining} abierto',
 			'controls_guide_title' => 'Operación y atajos de teclado',
 			'controls_guide_sub' => 'Atajos, mouse y gestos táctiles',
 			'controls_tab_desktop' => 'Escritorio y web',
@@ -5269,6 +5319,8 @@ extension on TranslationsEs {
 			'scanner_dock_live' => 'EN VIVO',
 			'scanner_dock_paused' => 'PAUSADO',
 			'scanner_dock_active' => 'Rastreador en vivo activo',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_dock_inactive' => 'Rastreador en pausa',
 			'scanner_dock_caught' => '✔ Atrapado',
 			'scanner_dock_missing' => 'Falta en el Dex de destino',
@@ -5294,8 +5346,6 @@ extension on TranslationsEs {
 			'scanner_hud_pin_off_tooltip' => 'Dejar de fijar',
 			'scanner_hud_pin_on_tooltip' => 'Siempre al frente',
 			'scanner_hud_expand_tooltip' => 'Maximizar',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_hud_compact_tooltip' => 'Vista compacta',
 			'scanner_hud_close_tooltip' => 'Cerrar',
 			'scanner_pause_suffix' => 'Pausa',
@@ -5783,6 +5833,8 @@ extension on TranslationsEs {
 			'tutorial_auto_api_demo_server_title' => 'Servidor API Local en vivo seguro',
 			'tutorial_auto_api_demo_server_text' => 'El servidor local REST y WebSocket escucha por defecto solo en 127.0.0.1:59123 y protege cada mutación con un token bearer de 256 bits.',
 			'tutorial_auto_api_demo_cli_title' => 'PokéVault CLI (pokevault)',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_auto_api_demo_cli_text' => 'Controla Dexe, capturas, caza de Shiny y exportaciones directamente en el terminal. Cuando la aplicación se ejecuta, la GUI se actualiza en vivo; de lo contrario, la CLI accede directamente a SQLite (WAL).',
 			'tutorial_auto_api_demo_tui_title' => 'Panel de terminal (pkscope-tui)',
 			'tutorial_auto_api_demo_tui_text' => 'La interfaz de terminal interactiva ofrece 4 estilos de visualización (Moderno, Purista, Clásico, Alto Contraste), soporte para ratón y sincronización en vivo a través de WebSocket.',
@@ -5808,8 +5860,6 @@ extension on TranslationsEs {
 			'cli_api.allow_lan_subtitle' => 'Las IP externas o acceso LAN requieren un token personalizado.',
 			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'Las conexiones LAN usan HTTP sin cifrar. Úsalo solo en redes de confianza o mediante VPN (p. ej., Tailscale/SSH).',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.custom_token_label' => 'Token personalizado (opcional en loopback, obligatorio en LAN)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Mostrar / ocultar token',
 			'cli_api.generate_token_tooltip' => 'Generar token aleatorio seguro',
@@ -6297,6 +6347,8 @@ extension on TranslationsEs {
 			'theme_sync_active_subtitle' => 'Apagado = colores propios por dispositivo; los ajustes preestablecidos personalizados guardados siempre se sincronizan',
 			'theme_open_studio' => 'Abrir estudio de temas avanzado (Experimental)',
 			'theme_studio_experimental_badge' => 'Experimental',
+			_ => null,
+		} ?? switch (path) {
 			'theme_studio_experimental_hint' => 'Función experimental: sirve para probar tus propios esquemas de colores.',
 			'theme_bg_harmonize_hint' => 'AppBar, tarjetas y diálogos se ajustan automáticamente',
 			'theme_remove_custom_color' => 'Eliminar color propio',
@@ -6322,8 +6374,6 @@ extension on TranslationsEs {
 			'theme_studio_token_appbar' => 'Fondo de AppBar',
 			'theme_studio_token_on_surface' => 'Texto (en superficie)',
 			'theme_studio_token_outline' => 'Borde (Outline)',
-			_ => null,
-		} ?? switch (path) {
 			'theme_studio_token_error' => 'Error / Eliminar',
 			'theme_studio_token_caught' => 'Estado: Atrapado',
 			'theme_studio_token_shiny' => 'Estado: Brillante',

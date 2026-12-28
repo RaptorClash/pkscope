@@ -534,7 +534,29 @@ class DataGateway {
   Future<List<Map<String, dynamic>>> listShinyHunts() async {
     if (isLive) return apiClient!.listShinyHunts();
     final hunts = await _db.shinyHuntDao.getAllShinyHunts();
-    return hunts.map((h) => h.toJson()).toList();
+    final results = <Map<String, dynamic>>[];
+    final genderRateCache = <int, int?>{};
+    for (final h in hunts) {
+      int? genderRate;
+      if (h.targetGender != null) {
+        if (!genderRateCache.containsKey(h.pokemonId)) {
+          try {
+            final poke = await resolveSinglePokemon('${h.pokemonId}');
+            genderRateCache[h.pokemonId] = poke.genderRate;
+          } catch (_) {
+            genderRateCache[h.pokemonId] = null;
+          }
+        }
+        genderRate = genderRateCache[h.pokemonId];
+      }
+      final targetOdds = ShinyTargetOddsHelper.effectiveTargetOdds(h, genderRate: genderRate);
+      results.add({
+        ...h.toJson(),
+        'effective_target_odds': targetOdds,
+        'has_target_modifier': ShinyTargetOddsHelper.hasActiveTargetModifier(h, genderRate: genderRate),
+      });
+    }
+    return results;
   }
 
   Future<Map<String, dynamic>> createShinyHunt({
@@ -546,6 +568,10 @@ class DataGateway {
     double baseOdds = 4096.0,
     bool charm = false,
     int step = 1,
+    String? targetGender,
+    bool useCuteCharm = false,
+    List<String> targetForms = const [],
+    double? customFormProbability,
   }) async {
     final poke = await resolveSinglePokemon(pokemonToken);
     final cfg = await CliConfig.loadFromDirectory(databaseDirectory);
@@ -558,6 +584,14 @@ class DataGateway {
         ? title.trim()
         : '$name Hunt';
 
+    final normalizedGender = (targetGender == 'male' || targetGender == 'female')
+        ? targetGender
+        : null;
+    final cleanedForms = targetForms
+        .map((f) => f.trim().toLowerCase())
+        .where((f) => f.isNotEmpty && f != 'any')
+        .toList();
+
     if (isLive) {
       return apiClient!.createShinyHunt({
         'title': finalTitle,
@@ -569,6 +603,10 @@ class DataGateway {
         'baseOdds': baseOdds,
         'hasShinyCharm': charm,
         'incrementStep': step,
+        'targetGender': ?normalizedGender,
+        if (useCuteCharm) 'useCuteCharm': true,
+        if (cleanedForms.isNotEmpty) 'targetForms': cleanedForms,
+        'customFormProbability': ?customFormProbability,
       });
     }
 
@@ -584,13 +622,21 @@ class DataGateway {
       hasShinyCharm: charm,
       baseOdds: baseOdds,
       incrementStep: step,
+      targetGender: normalizedGender,
+      useCuteCharm: useCuteCharm,
+      targetForms: cleanedForms,
+      customFormProbability: customFormProbability,
       createdAt: now,
       updatedAt: now,
       timerStartedAt: now,
       lastInteractionAt: now,
     );
     await _db.shinyHuntDao.saveShinyHunt(hunt);
-    return hunt.toJson();
+    return {
+      ...hunt.toJson(),
+      'effective_target_odds': ShinyTargetOddsHelper.effectiveTargetOdds(hunt, genderRate: poke.genderRate),
+      'has_target_modifier': ShinyTargetOddsHelper.hasActiveTargetModifier(hunt, genderRate: poke.genderRate),
+    };
   }
 
   Future<ShinyHunt> _resolveHunt(
@@ -669,6 +715,8 @@ class DataGateway {
   Future<Map<String, dynamic>> addShinyPhase({
     required String huntId,
     required String pokemonToken,
+    String? caughtFormName,
+    bool removeFromTargetForms = false,
     int? encounters,
     bool caught = false,
   }) async {
@@ -685,6 +733,8 @@ class DataGateway {
         huntId: huntId,
         caughtPokemonId: pokeId,
         caughtPokemonName: pokeName,
+        caughtFormName: caughtFormName,
+        removeFromTargetForms: removeFromTargetForms,
         encounters: encounters,
         caught: caught,
       );
@@ -703,9 +753,16 @@ class DataGateway {
         encounters: phaseEnc,
         caughtPokemonId: pokeId,
         caughtPokemonName: pokeName,
+        caughtFormName: caughtFormName,
         completedAt: now,
       ),
     );
+    if (removeFromTargetForms && caughtFormName != null && caughtFormName.trim().isNotEmpty) {
+      final norm = caughtFormName.trim().toLowerCase();
+      hunt.targetForms = hunt.targetForms
+          .where((f) => f.trim().toLowerCase() != norm)
+          .toList();
+    }
     hunt.priorPhaseEncounters += phaseEnc;
     hunt.currentEncounters = 0;
     hunt.phase += 1;
@@ -717,9 +774,12 @@ class DataGateway {
     await _db.shinyHuntDao.saveShinyHunt(hunt);
     final targetDexId = hunt.targetDexId?.trim();
     if (caught && pokeId != null && targetDexId != null && targetDexId.isNotEmpty) {
+      final uid = (caughtFormName != null && caughtFormName.trim().isNotEmpty)
+          ? '${pokeId}_${caughtFormName.trim()}'
+          : '$pokeId';
       await _db.userDexDao.savePokemonStatus(
         targetDexId,
-        '$pokeId',
+        uid,
         isCaught: true,
         isShiny: true,
       );

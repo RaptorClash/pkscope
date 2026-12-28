@@ -316,6 +316,9 @@ class _FakeApiBackend implements LocalApiBackend {
     required String huntId,
     int? caughtPokemonId,
     String? caughtPokemonName,
+    String? caughtFormName,
+    String? caughtGender,
+    bool removeFromTargetForms = false,
     int? encounters,
     bool caught = false,
   }) async {
@@ -1525,15 +1528,203 @@ void main() {
     expect(LocalApiLifecycle.instance.lastError, isNotNull);
     expect(LocalApiLifecycle.instance.lastError, contains('24'));
   });
+
+  test('ProviderLocalApiBackend enriches shiny hunt JSON with gender-aware target odds and normalizes targetGender', () async {
+    final torchic = Pokemon(
+      id: 255,
+      nameDe: 'Flemmli',
+      nameEn: 'Torchic',
+      hasGenderDifferences: true,
+      genderRate: 1, // 12.5% female
+      captureRate: 45,
+      evolutionChainId: 130,
+      eggGroups: const ['field'],
+      weight: 2.5,
+      speed: 45,
+      forms: const [],
+    );
+    final dex = _TestDexProvider(const [], allPokemon: [torchic]);
+    final hunts = <ShinyHunt>[];
+    final huntProv = _MutableTestShinyHuntProvider(hunts);
+    final settings = _TestSettingsProvider();
+    final providerBackend = ProviderLocalApiBackend(
+      dexProvider: dex,
+      shinyHuntProvider: huntProv,
+      settingsProvider: settings,
+    );
+    addTearDown(providerBackend.dispose);
+
+    final created = await providerBackend.createShinyHunt({
+      'id': 'torchic_f',
+      'title': 'Female Torchic',
+      'pokemonId': 255,
+      'pokemonName': 'Torchic',
+      'baseOdds': 8192.0,
+      'generation': 3.0,
+      'targetGender': 'female',
+      'customFormProbability': 2.5, // invalid > 1.0 -> must be ignored
+    });
+    expect(created['effective_target_odds'], closeTo(65536.0, 0.01));
+    expect(created['has_target_modifier'], isTrue);
+    expect(created['custom_form_probability'], isNull);
+
+    final createdAny = await providerBackend.createShinyHunt({
+      'id': 'torchic_any',
+      'title': 'Any Torchic',
+      'pokemonId': 255,
+      'pokemonName': 'Torchic',
+      'baseOdds': 8192.0,
+      'targetGender': 'any',
+    });
+    expect(createdAny['target_gender'], isNull);
+    expect(createdAny['effective_target_odds'], closeTo(8192.0, 0.01));
+    expect(createdAny['has_target_modifier'], isFalse);
+
+    final listed = await providerBackend.listShinyHunts();
+    final femaleEntry = listed.firstWhere((h) => h['id'] == 'torchic_f');
+    expect(femaleEntry['effective_target_odds'], closeTo(65536.0, 0.01));
+    expect(femaleEntry['has_target_modifier'], isTrue);
+  });
+
+  test('ProviderLocalApiBackend.addShinyPhase trims caughtFormName and ignores whitespace-only form names', () async {
+    final targetDex = UserDex(
+      id: 'dex_phase_trim',
+      title: 'Shiny Dex',
+      region: 'national',
+      includeGenders: false,
+      includeRegional: false,
+      includeMega: false,
+      includeGMax: false,
+      includeOther: false,
+      isShinyDex: true,
+      caughtIds: [],
+      shinyIds: [],
+    );
+    final dex = _TestDexProvider([targetDex]);
+    final now = DateTime.utc(2026, 12, 28, 12, 0);
+    final hunts = <ShinyHunt>[
+      ShinyHunt(
+        id: 'sinistea_hunt',
+        title: 'Sinistea Hunt',
+        pokemonId: 854,
+        pokemonName: 'Sinistea',
+        game: 'Sword',
+        generation: 8.0,
+        method: 'Wild',
+        baseOdds: 4096.0,
+        targetDexId: 'dex_phase_trim',
+        createdAt: now,
+        updatedAt: now,
+      ),
+    ];
+    final huntProv = _MutableTestShinyHuntProvider(hunts);
+    final settings = _TestSettingsProvider();
+    final providerBackend = ProviderLocalApiBackend(
+      dexProvider: dex,
+      shinyHuntProvider: huntProv,
+      settingsProvider: settings,
+    );
+    addTearDown(providerBackend.dispose);
+
+    await providerBackend.addShinyPhase(
+      huntId: 'sinistea_hunt',
+      caughtPokemonId: 854,
+      caughtPokemonName: 'Sinistea',
+      caughtFormName: '  antique  ',
+      encounters: 120,
+      caught: true,
+    );
+    expect(hunts.single.phaseHistory.last.caughtFormName, equals('antique'));
+    expect(dex.markedCaughtAndShiny, contains('dex_phase_trim:854_antique'));
+
+    await providerBackend.addShinyPhase(
+      huntId: 'sinistea_hunt',
+      caughtPokemonId: 854,
+      caughtPokemonName: 'Sinistea',
+      caughtFormName: '   ',
+      encounters: 50,
+      caught: true,
+    );
+    expect(hunts.single.phaseHistory.last.caughtFormName, isNull);
+    expect(dex.markedCaughtAndShiny, contains('dex_phase_trim:854'));
+  });
+}
+
+class _MutableTestShinyHuntProvider extends ChangeNotifier implements ShinyHuntProvider {
+  final List<ShinyHunt> _hunts;
+  _MutableTestShinyHuntProvider(this._hunts);
+
+  @override
+  Future<void> get initialized => Future.value();
+
+  @override
+  List<ShinyHunt> get hunts => _hunts;
+
+  @override
+  List<ShinyHunt> get activeHunts => _hunts.where((h) => h.deletedAt == 0 && !h.isCompleted).toList();
+
+  @override
+  ShinyHunt? getHuntById(String id) => _hunts.where((h) => h.id == id).firstOrNull;
+
+  @override
+  Future<void> createHunt(ShinyHunt hunt) async {
+    _hunts.add(hunt);
+    notifyListeners();
+  }
+
+  @override
+  Future<void> recordPhaseShiny(
+    String huntId, {
+    String? caughtPokemonName,
+    int? caughtPokemonId,
+    String? caughtFormName,
+    String? caughtGender,
+    bool removeFromTargetForms = false,
+    String? phaseUniqueId,
+    int? encounters,
+    bool syncToDex = false,
+    String? targetDexId,
+    DexProvider? dexProvider,
+  }) async {
+    final hunt = getHuntById(huntId);
+    if (hunt == null) return;
+    final now = DateTime.now().toUtc();
+    hunt.phaseHistory.add(
+      ShinyPhaseEntry(
+        phaseNumber: hunt.phase,
+        encounters: encounters ?? hunt.currentEncounters,
+        caughtPokemonId: caughtPokemonId,
+        caughtPokemonName: caughtPokemonName,
+        caughtFormName: caughtFormName,
+        caughtGender: caughtGender,
+        completedAt: now,
+      ),
+    );
+    hunt.phase += 1;
+    notifyListeners();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _TestDexProvider extends ChangeNotifier implements DexProvider {
   @override
   void Function(String eventName, Map<String, dynamic> payload)? onEventStreamNotify;
   final List<UserDex> _dexes;
+  final List<String> markedCaughtAndShiny = [];
   @override
   final List<Pokemon> allPokemon;
   _TestDexProvider(this._dexes, {this.allPokemon = const []});
+
+  @override
+  Future<void> markPokemonCaughtAndShiny(String dexId, String pokemonUniqueId) async {
+    markedCaughtAndShiny.add('$dexId:$pokemonUniqueId');
+    final dex = _dexes.firstWhere((d) => d.id == dexId);
+    dex.caughtIds.add(pokemonUniqueId);
+    dex.shinyIds.add(pokemonUniqueId);
+    notifyListeners();
+  }
 
   @override
   bool get hasListeners => super.hasListeners;

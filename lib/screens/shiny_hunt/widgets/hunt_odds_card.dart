@@ -1,18 +1,23 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pkscope_core/pkscope_core.dart' show ShinyTargetOddsHelper;
+import 'package:provider/provider.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../models/shiny_hunt.dart';
+import '../../../providers/dex_provider.dart';
 import '../../../utils/shiny_hunt_odds_helper.dart';
 
 /// Cockpit card displaying real-time shiny probabilities, classification,
 /// hunt duration timer, pace and pause/resume button for [ShinyHuntCounterScreen].
 class HuntOddsCard extends StatelessWidget {
   final ShinyHunt hunt;
+  final int? genderRate;
   final VoidCallback? onTogglePause;
   final double? pace;
 
   const HuntOddsCard({
     super.key,
     required this.hunt,
+    this.genderRate,
     this.onTogglePause,
     this.pace,
   });
@@ -29,20 +34,52 @@ class HuntOddsCard extends StatelessWidget {
     return (encounters / totalSeconds) * 3600.0;
   }
 
+  int? _resolveGenderRate(BuildContext context) {
+    if (genderRate != null) return genderRate;
+    try {
+      final dp = Provider.of<DexProvider>(context, listen: false);
+      return dp.allPokemon.where((p) => p.id == hunt.pokemonId).firstOrNull?.genderRate;
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final pProb = ShinyHuntOddsHelper.calculateEffectiveProbability(hunt);
-    final qProb = ShinyHuntOddsHelper.calculateEffectiveComplementProbability(hunt);
+    final resolvedGenderRate = _resolveGenderRate(context);
+    final hasTargetMod = ShinyTargetOddsHelper.hasActiveTargetModifier(
+      hunt,
+      genderRate: resolvedGenderRate,
+    );
+    final targetOdds = ShinyHuntOddsHelper.calculateTargetOdds(
+      hunt,
+      genderRate: resolvedGenderRate,
+    );
+
+    final generalProb = ShinyHuntOddsHelper.calculateEffectiveProbability(hunt);
+    final pProb = hasTargetMod
+        ? ShinyHuntOddsHelper.calculateEffectiveTargetProbability(
+            hunt,
+            genderRate: resolvedGenderRate,
+          )
+        : generalProb;
+    final qProb = hasTargetMod
+        ? ShinyHuntOddsHelper.calculateEffectiveTargetComplementProbability(
+            hunt,
+            genderRate: resolvedGenderRate,
+          )
+        : ShinyHuntOddsHelper.calculateEffectiveComplementProbability(hunt);
+    final ratioOdds = hasTargetMod ? targetOdds : hunt.baseOdds;
     final ratio = ShinyHuntOddsHelper.calculateOddsRatio(
       hunt.currentPhaseRolls,
-      hunt.baseOdds,
+      ratioOdds,
     );
     final classification = ShinyHuntOddsHelper.getClassification(
       hunt.currentPhaseRolls,
-      hunt.baseOdds,
+      ratioOdds,
     );
 
     final effectiveSeconds = hunt.effectiveTotalTimeSeconds();
@@ -69,15 +106,29 @@ class HuntOddsCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${(pProb * 100.0).toStringAsFixed(1)}% ${t.shiny_hunt_chance_at_least_one}',
+          hasTargetMod
+              ? '${(pProb * 100.0).toStringAsFixed(1)}% ${t.shiny_hunt_chance_target} (1:${targetOdds.round()})'
+              : '${(pProb * 100.0).toStringAsFixed(1)}% ${t.shiny_hunt_chance_at_least_one}',
           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
           overflow: TextOverflow.ellipsis,
         ),
         Text(
-          '${(qProb * 100.0).toStringAsFixed(1)}% ${t.shiny_hunt_chance_none_yet} • ${ratio.toStringAsFixed(2)}x Odds',
+          hasTargetMod
+              ? '${(qProb * 100.0).toStringAsFixed(1)}% ${t.shiny_hunt_chance_none_yet} • ${t.shiny_hunt_odds_ratio_target.replaceAll('{ratio}', ratio.toStringAsFixed(2))}'
+              : '${(qProb * 100.0).toStringAsFixed(1)}% ${t.shiny_hunt_chance_none_yet} • ${ratio.toStringAsFixed(2)}x Odds',
           style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
           overflow: TextOverflow.ellipsis,
         ),
+        if (hasTargetMod)
+          Text(
+            '✨ ${t.shiny_hunt_any_shiny_label} (1:${hunt.baseOdds.round()}): ${(generalProb * 100.0).toStringAsFixed(1)}%',
+            style: TextStyle(
+              color: theme.colorScheme.primary,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
       ],
     );
 

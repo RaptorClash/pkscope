@@ -352,12 +352,30 @@ class ProviderLocalApiBackend implements LocalApiBackend {
         .toList();
   }
 
+  Map<String, dynamic> _enrichHuntJson(ShinyHunt hunt) {
+    final genderRate = dexProvider.allPokemon
+        .where((p) => p.id == hunt.pokemonId)
+        .firstOrNull
+        ?.genderRate;
+    return {
+      ...hunt.toJson(),
+      'effective_target_odds': ShinyTargetOddsHelper.effectiveTargetOdds(
+        hunt,
+        genderRate: genderRate,
+      ),
+      'has_target_modifier': ShinyTargetOddsHelper.hasActiveTargetModifier(
+        hunt,
+        genderRate: genderRate,
+      ),
+    };
+  }
+
   @override
   Future<List<Map<String, dynamic>>> listShinyHunts() async {
     await shinyHuntProvider.initialized;
     return shinyHuntProvider.hunts
         .where((h) => h.deletedAt == 0)
-        .map((h) => h.toJson())
+        .map(_enrichHuntJson)
         .toList();
   }
 
@@ -365,6 +383,22 @@ class ProviderLocalApiBackend implements LocalApiBackend {
   Future<Map<String, dynamic>> createShinyHunt(Map<String, dynamic> body) async {
     await shinyHuntProvider.initialized;
     final now = DateTime.now().toUtc();
+    final rawGender = body['targetGender']?.toString().trim().toLowerCase();
+    final normalizedGender =
+        (rawGender == 'male' || rawGender == 'female') ? rawGender : null;
+    final rawCustomFormProb = (body['customFormProbability'] as num?)?.toDouble();
+    final normalizedCustomFormProb = (rawCustomFormProb != null &&
+            rawCustomFormProb.isFinite &&
+            rawCustomFormProb > 0.0 &&
+            rawCustomFormProb <= 1.0)
+        ? rawCustomFormProb
+        : null;
+    final cleanedForms = body['targetForms'] is List
+        ? (body['targetForms'] as List)
+            .map((e) => e.toString().trim().toLowerCase())
+            .where((s) => s.isNotEmpty && s != 'any')
+            .toList()
+        : const <String>[];
     final hunt = ShinyHunt(
       id: body['id']?.toString() ?? const Uuid().v4(),
       title: body['title']?.toString() ?? 'Shiny Hunt',
@@ -380,6 +414,10 @@ class ProviderLocalApiBackend implements LocalApiBackend {
       baseOdds: (body['baseOdds'] as num?)?.toDouble() ?? 4096.0,
       spawnsPerEncounter: (body['spawnsPerEncounter'] as num?)?.toInt() ?? 1,
       incrementStep: (body['incrementStep'] as num?)?.toInt() ?? 1,
+      targetGender: normalizedGender,
+      useCuteCharm: (body['useCuteCharm'] as bool?) ?? false,
+      targetForms: cleanedForms,
+      customFormProbability: normalizedCustomFormProb,
       createdAt: now,
       updatedAt: now,
       timerStartedAt: now,
@@ -388,7 +426,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     await _runSuppressedHunt(() async {
       await shinyHuntProvider.createHunt(hunt);
     });
-    return hunt.toJson();
+    return _enrichHuntJson(hunt);
   }
 
   @override
@@ -449,7 +487,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
         result = current;
       }
     });
-    return result?.toJson();
+    return result != null ? _enrichHuntJson(result!) : null;
   }
 
   @override
@@ -514,6 +552,9 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     required String huntId,
     int? caughtPokemonId,
     String? caughtPokemonName,
+    String? caughtFormName,
+    String? caughtGender,
+    bool removeFromTargetForms = false,
     int? encounters,
     bool caught = false,
   }) async {
@@ -551,11 +592,19 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     if (effectiveName.isEmpty) {
       effectiveName = 'Phase Shiny';
     }
+    final trimmedFormName = caughtFormName?.trim();
+    final effectiveFormName =
+        (trimmedFormName != null && trimmedFormName.isNotEmpty)
+            ? trimmedFormName
+            : null;
     await _runSuppressedHunt(() async {
       await shinyHuntProvider.recordPhaseShiny(
         resolved.id,
         caughtPokemonId: caughtPokemonId,
         caughtPokemonName: effectiveName,
+        caughtFormName: effectiveFormName,
+        caughtGender: caughtGender,
+        removeFromTargetForms: removeFromTargetForms,
         encounters: encounters,
       );
       final targetDexId = resolved.targetDexId?.trim();
@@ -563,15 +612,19 @@ class ProviderLocalApiBackend implements LocalApiBackend {
           caughtPokemonId != null &&
           targetDexId != null &&
           targetDexId.isNotEmpty) {
+        final uid = effectiveFormName != null
+            ? '${caughtPokemonId}_$effectiveFormName'
+            : '$caughtPokemonId';
         await _runSuppressedDex(() async {
           await dexProvider.markPokemonCaughtAndShiny(
             targetDexId,
-            '$caughtPokemonId',
+            uid,
           );
         });
       }
     });
-    return shinyHuntProvider.getHuntById(resolved.id)?.toJson();
+    final updated = shinyHuntProvider.getHuntById(resolved.id);
+    return updated != null ? _enrichHuntJson(updated) : null;
   }
 
   @override

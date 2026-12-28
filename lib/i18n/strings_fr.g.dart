@@ -1761,6 +1761,31 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_catch_details_title => 'Détails de capture';
 	@override String get shiny_hunt_charm_badge => 'Badge Chatoyant';
 	@override String get shiny_hunt_form_label => 'Forme';
+	@override String get shiny_hunt_target_gender => 'Sexe cible';
+	@override String get shiny_hunt_gender_any => 'Peu importe';
+	@override String get shiny_hunt_gender_male => 'Masculin';
+	@override String get shiny_hunt_gender_female => 'Féminin';
+	@override String get shiny_hunt_gender_diff_hint => 'A des différences sexuelles';
+	@override String get shiny_hunt_cute_charm_label => 'Charmeur';
+	@override String get shiny_hunt_cute_charm_sub => 'Rencontre sauvage Gen 4–8 → 66,7 % de sexe souhaité';
+	@override String get shiny_hunt_form_mode_single => 'Peu importe / 1 forme';
+	@override String get shiny_hunt_form_mode_collection => 'Chasse aux collections';
+	@override String get shiny_hunt_form_any => 'Peu importe (100 %)';
+	@override String get shiny_hunt_form_select_all => 'Tous';
+	@override String get shiny_hunt_form_select_none => 'Aucun';
+	@override String get shiny_hunt_form_remaining => 'Encore {remaining} / {total} formes ouvertes';
+	@override String get shiny_hunt_form_switchable_info => 'Forme interchangeable / temporaire — n\'influence pas la probabilité d\'être shiny (100 %).';
+	@override String get shiny_hunt_form_controlled_info => 'Forme dépendante de la région, de la saison ou du biome — pas de malus aléatoire (100 %). En cas de pool de spawn mixte, un pourcentage propre peut être éventuellement défini ci-dessous.';
+	@override String get shiny_hunt_custom_form_prob_label => 'Probabilité de forme propre (%)';
+	@override String get shiny_hunt_custom_form_prob_hint => 'Valeur facultative, par ex. 25 pour 4 Icognito dans une chambre';
+	@override String get shiny_hunt_target_odds_label => 'Quote cible';
+	@override String get shiny_hunt_any_shiny_label => 'Brillant quelconque';
+	@override String get shiny_hunt_no_target_modifier => 'Aucune pénalité de sexe ou de forme active.';
+	@override String get shiny_hunt_chance_target => 'Chance de shiny cible';
+	@override String get shiny_hunt_odds_ratio_target => '{ratio}x cotes de but';
+	@override String get shiny_hunt_phase_form_label => 'Cocher le modèle cible captif';
+	@override String get shiny_hunt_phase_form_remove => 'Supprimer des formes cibles ouvertes (ajuster les cotes)';
+	@override String get shiny_hunt_collection_badge => 'Chasse de collection : {remaining} ouvert';
 	@override String get controls_guide_title => 'Utilisation & Raccourcis clavier';
 	@override String get controls_guide_sub => 'Raccourcis, gestes de souris et tactiles';
 	@override String get controls_tab_desktop => 'Bureau et Web';
@@ -4968,6 +4993,31 @@ extension on TranslationsFr {
 			'shiny_hunt_catch_details_title' => 'Détails de capture',
 			'shiny_hunt_charm_badge' => 'Badge Chatoyant',
 			'shiny_hunt_form_label' => 'Forme',
+			'shiny_hunt_target_gender' => 'Sexe cible',
+			'shiny_hunt_gender_any' => 'Peu importe',
+			'shiny_hunt_gender_male' => 'Masculin',
+			'shiny_hunt_gender_female' => 'Féminin',
+			'shiny_hunt_gender_diff_hint' => 'A des différences sexuelles',
+			'shiny_hunt_cute_charm_label' => 'Charmeur',
+			'shiny_hunt_cute_charm_sub' => 'Rencontre sauvage Gen 4–8 → 66,7 % de sexe souhaité',
+			'shiny_hunt_form_mode_single' => 'Peu importe / 1 forme',
+			'shiny_hunt_form_mode_collection' => 'Chasse aux collections',
+			'shiny_hunt_form_any' => 'Peu importe (100 %)',
+			'shiny_hunt_form_select_all' => 'Tous',
+			'shiny_hunt_form_select_none' => 'Aucun',
+			'shiny_hunt_form_remaining' => 'Encore {remaining} / {total} formes ouvertes',
+			'shiny_hunt_form_switchable_info' => 'Forme interchangeable / temporaire — n\'influence pas la probabilité d\'être shiny (100 %).',
+			'shiny_hunt_form_controlled_info' => 'Forme dépendante de la région, de la saison ou du biome — pas de malus aléatoire (100 %). En cas de pool de spawn mixte, un pourcentage propre peut être éventuellement défini ci-dessous.',
+			'shiny_hunt_custom_form_prob_label' => 'Probabilité de forme propre (%)',
+			'shiny_hunt_custom_form_prob_hint' => 'Valeur facultative, par ex. 25 pour 4 Icognito dans une chambre',
+			'shiny_hunt_target_odds_label' => 'Quote cible',
+			'shiny_hunt_any_shiny_label' => 'Brillant quelconque',
+			'shiny_hunt_no_target_modifier' => 'Aucune pénalité de sexe ou de forme active.',
+			'shiny_hunt_chance_target' => 'Chance de shiny cible',
+			'shiny_hunt_odds_ratio_target' => '{ratio}x cotes de but',
+			'shiny_hunt_phase_form_label' => 'Cocher le modèle cible captif',
+			'shiny_hunt_phase_form_remove' => 'Supprimer des formes cibles ouvertes (ajuster les cotes)',
+			'shiny_hunt_collection_badge' => 'Chasse de collection : {remaining} ouvert',
 			'controls_guide_title' => 'Utilisation & Raccourcis clavier',
 			'controls_guide_sub' => 'Raccourcis, gestes de souris et tactiles',
 			'controls_tab_desktop' => 'Bureau et Web',
@@ -5269,6 +5319,8 @@ extension on TranslationsFr {
 			'scanner_dock_live' => 'EN DIRECT',
 			'scanner_dock_paused' => 'EN PAUSE',
 			'scanner_dock_active' => 'Suivi en direct activé',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_dock_inactive' => 'Suivi en pause',
 			'scanner_dock_caught' => '✔ Attrapé',
 			'scanner_dock_missing' => 'Manque dans le Dex cible',
@@ -5294,8 +5346,6 @@ extension on TranslationsFr {
 			'scanner_hud_pin_off_tooltip' => 'Ne plus fixer',
 			'scanner_hud_pin_on_tooltip' => 'Toujours au premier plan',
 			'scanner_hud_expand_tooltip' => 'Maximiser',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_hud_compact_tooltip' => 'Vue compacte',
 			'scanner_hud_close_tooltip' => 'Fermer',
 			'scanner_pause_suffix' => 'Pause',
@@ -5783,6 +5833,8 @@ extension on TranslationsFr {
 			'tutorial_auto_api_demo_server_title' => 'Serveur API Local en Direct Sécurisé',
 			'tutorial_auto_api_demo_server_text' => 'Le serveur local REST & WebSocket écoute par défaut uniquement sur 127.0.0.1:59123 et protège chaque mutation avec un jeton Bearer 256 bits.',
 			'tutorial_auto_api_demo_cli_title' => 'PokéVault CLI (pokevault)',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_auto_api_demo_cli_text' => 'Contrôlez Dexe, captures, chasse aux shiny et exports directement depuis le terminal. Si l\'application est en cours, le GUI se met à jour en temps réel – sinon, l\'interface CLI accède directement à SQLite (WAL).',
 			'tutorial_auto_api_demo_tui_title' => 'Tableau de bord du terminal (pkscope-tui)',
 			'tutorial_auto_api_demo_tui_text' => 'L\'interface terminal interactive offre 4 styles d\'affichage (Moderne, Puriste, Classique, Haut Contraste), la prise en charge de la souris et la synchronisation en direct via WebSocket.',
@@ -5808,8 +5860,6 @@ extension on TranslationsFr {
 			'cli_api.allow_lan_subtitle' => 'Un jeton personnalisé est requis pour les IP externes ou le LAN.',
 			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'Les connexions LAN utilisent HTTP non chiffré. À utiliser uniquement sur un réseau de confiance ou via un VPN (ex. Tailscale/SSH).',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.custom_token_label' => 'Jeton personnalisé (optionnel en loopback, requis en LAN)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Afficher / masquer le jeton',
 			'cli_api.generate_token_tooltip' => 'Générer un jeton aléatoire sécurisé',
@@ -6297,6 +6347,8 @@ extension on TranslationsFr {
 			'theme_sync_active_subtitle' => 'Désactivé = couleurs propres par appareil ; les préréglages personnalisés enregistrés sont toujours synchronisés',
 			'theme_open_studio' => 'Ouvrir le studio de thème avancé (Expérimental)',
 			'theme_studio_experimental_badge' => 'Expérimental',
+			_ => null,
+		} ?? switch (path) {
 			'theme_studio_experimental_hint' => 'Fonction expérimentale — sert à tester ses propres schémas de couleur.',
 			'theme_bg_harmonize_hint' => 'Barre d\'application, cartes & dialogues s\'adaptent automatiquement',
 			'theme_remove_custom_color' => 'Supprimer la couleur propre',
@@ -6322,8 +6374,6 @@ extension on TranslationsFr {
 			'theme_studio_token_appbar' => 'Fond de la barre d\'applications',
 			'theme_studio_token_on_surface' => 'Texte (Sur la surface)',
 			'theme_studio_token_outline' => 'Cadre (Outline)',
-			_ => null,
-		} ?? switch (path) {
 			'theme_studio_token_error' => 'Erreur / Supprimer',
 			'theme_studio_token_caught' => 'Statut : Captif',
 			'theme_studio_token_shiny' => 'Statut : Shiny',

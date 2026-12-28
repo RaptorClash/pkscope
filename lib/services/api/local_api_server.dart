@@ -73,6 +73,9 @@ abstract class LocalApiBackend {
     required String huntId,
     int? caughtPokemonId,
     String? caughtPokemonName,
+    String? caughtFormName,
+    String? caughtGender,
+    bool removeFromTargetForms = false,
     int? encounters,
     bool caught = false,
   });
@@ -613,6 +616,9 @@ class LocalApiServer {
         huntId: body['huntId']?.toString() ?? '',
         caughtPokemonId: (body['caughtPokemonId'] as num?)?.toInt(),
         caughtPokemonName: body['caughtPokemonName']?.toString(),
+        caughtFormName: body['caughtFormName']?.toString(),
+        caughtGender: body['caughtGender']?.toString(),
+        removeFromTargetForms: (body['removeFromTargetForms'] as bool?) ?? false,
         encounters: (body['encounters'] as num?)?.toInt(),
         caught: (body['caught'] as bool?) ?? false,
       );
@@ -856,6 +862,9 @@ class LocalApiServer {
           huntId: payload['huntId']?.toString() ?? '',
           caughtPokemonId: (payload['caughtPokemonId'] as num?)?.toInt(),
           caughtPokemonName: payload['caughtPokemonName']?.toString(),
+          caughtFormName: payload['caughtFormName']?.toString(),
+          caughtGender: payload['caughtGender']?.toString(),
+          removeFromTargetForms: (payload['removeFromTargetForms'] as bool?) ?? false,
           encounters: (payload['encounters'] as num?)?.toInt(),
           caught: (payload['caught'] as bool?) ?? false,
         );

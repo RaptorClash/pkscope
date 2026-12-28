@@ -13,6 +13,7 @@ class ShinyView {
     required List<ShinyHunt> hunts,
     required int selectedHuntIndex,
     required ShinyHunt? activeHunt,
+    int? activeHuntGenderRate,
     required void Function(int idx) onSelectHunt,
     required void Function() onNewHunt,
     required void Function(String key) onActionChar,
@@ -111,46 +112,94 @@ class ShinyView {
       );
     }
 
-    final prob = CoreCalculators.shinyProbability(hunt.baseOdds, hunt.currentPhaseRolls);
-    final pct = (prob * 100.0).toStringAsFixed(2);
+    final hasTargetMod = ShinyTargetOddsHelper.hasActiveTargetModifier(
+      hunt,
+      genderRate: activeHuntGenderRate,
+    );
+    final targetOdds = ShinyTargetOddsHelper.effectiveTargetOdds(
+      hunt,
+      genderRate: activeHuntGenderRate,
+    );
+    final genProb = CoreCalculators.shinyProbability(hunt.baseOdds, hunt.currentPhaseRolls);
+    final targetProb = hasTargetMod
+        ? CoreCalculators.shinyProbability(targetOdds, hunt.currentPhaseRolls)
+        : genProb;
+    final genPct = (genProb * 100.0).toStringAsFixed(2);
+    final targetPct = (targetProb * 100.0).toStringAsFixed(2);
     final timeStr = ShinyHunt.formatElapsedDuration(hunt.effectiveTotalTimeSeconds());
+
+    final targetParts = <String>[
+      if (hunt.targetGender == 'female') '♀',
+      if (hunt.targetGender == 'male') '♂',
+      if (hunt.useCuteCharm && hunt.targetGender != null) 'CC',
+      if (hunt.targetForms.length > 1) 'Collection:${hunt.targetForms.length}',
+      if (hunt.targetForms.length == 1) hunt.targetForms.first,
+    ];
+    final targetTag = targetParts.isNotEmpty ? ' [${targetParts.join(' ')}]' : '';
+
+    var barY = y + 8;
+    var historyY = y + 10;
     if (y + 7 < y + h - 2) {
-      buf.drawText(
-        mainX + 2,
-        y + 7,
-        'Phase: ${hunt.phase} | Time: $timeStr | Step: +${hunt.incrementStep} | Odds: 1:${hunt.baseOdds.round()} | Chance: $pct% | Total: ${hunt.totalEncounters}',
-        fg: theme.success,
-        bg: theme.surfaceBg,
-        maxWidth: mainW - 4,
-      );
+      if (hasTargetMod) {
+        buf.drawText(
+          mainX + 2,
+          y + 7,
+          'Phase: ${hunt.phase} | Time: $timeStr | Total: ${hunt.totalEncounters}$targetTag',
+          fg: theme.muted,
+          bg: theme.surfaceBg,
+          maxWidth: mainW - 4,
+        );
+        if (y + 8 < y + h - 2) {
+          buf.drawText(
+            mainX + 2,
+            y + 8,
+            'Target: 1:${targetOdds.round()} ($targetPct%) | Any: 1:${hunt.baseOdds.round()} ($genPct%)',
+            fg: theme.success,
+            bg: theme.surfaceBg,
+            bold: true,
+            maxWidth: mainW - 4,
+          );
+          barY = y + 9;
+          historyY = y + 11;
+        }
+      } else {
+        buf.drawText(
+          mainX + 2,
+          y + 7,
+          'Phase: ${hunt.phase} | Time: $timeStr$targetTag | Step: +${hunt.incrementStep} | Odds: 1:${hunt.baseOdds.round()} | Chance: $genPct% | Total: ${hunt.totalEncounters}',
+          fg: theme.success,
+          bg: theme.surfaceBg,
+          maxWidth: mainW - 4,
+        );
+      }
     }
-    if (y + 8 < y + h - 2 && mainW >= 32) {
+    if (barY < y + h - 2 && mainW >= 32) {
       buf.drawProgressBar(
         mainX + 2,
-        y + 8,
+        barY,
         (mainW - 6).clamp(10, 36),
-        prob,
+        targetProb,
         fillFg: theme.gold,
         emptyFg: theme.border,
         bg: theme.surfaceBg,
       );
     }
 
-    if (y + 10 < y + h - 3 && hunt.phaseHistory.isNotEmpty) {
+    if (historyY < y + h - 3 && hunt.phaseHistory.isNotEmpty) {
       buf.drawText(
         mainX + 2,
-        y + 10,
+        historyY,
         'Phase History:',
         fg: theme.muted,
         bg: theme.surfaceBg,
         maxWidth: mainW - 4,
       );
       final recent = hunt.phaseHistory.reversed.take(4).toList();
-      for (var i = 0; i < recent.length && y + 11 + i < y + h - 2; i++) {
+      for (var i = 0; i < recent.length && historyY + 1 + i < y + h - 2; i++) {
         final ph = recent[i];
         buf.drawText(
           mainX + 3,
-          y + 11 + i,
+          historyY + 1 + i,
           'P${ph.phaseNumber}: ★ ${ph.caughtPokemonName ?? 'Shiny'} (${ph.encounters} enc.)',
           fg: theme.gold,
           bg: theme.surfaceBg,

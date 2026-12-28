@@ -1761,6 +1761,31 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_catch_details_title => '捕獲の詳細';
 	@override String get shiny_hunt_charm_badge => 'シラーピン';
 	@override String get shiny_hunt_form_label => '形';
+	@override String get shiny_hunt_target_gender => 'ターゲットの性別';
+	@override String get shiny_hunt_gender_any => '関係ない';
+	@override String get shiny_hunt_gender_male => '男性';
+	@override String get shiny_hunt_gender_female => '女性';
+	@override String get shiny_hunt_gender_diff_hint => '性差がある';
+	@override String get shiny_hunt_cute_charm_label => 'チャームボルト';
+	@override String get shiny_hunt_cute_charm_sub => 'ワイルドエンカウント 第4〜8世代 → 66.7％ 希望の性別';
+	@override String get shiny_hunt_form_mode_single => '関係ない / 1 形態';
+	@override String get shiny_hunt_form_mode_collection => '収集ハント';
+	@override String get shiny_hunt_form_any => 'どうでもいい（100％）';
+	@override String get shiny_hunt_form_select_all => 'すべて';
+	@override String get shiny_hunt_form_select_none => 'なし';
+	@override String get shiny_hunt_form_remaining => 'あと {remaining} / {total} つの形が残っています';
+	@override String get shiny_hunt_form_switchable_info => '切り替え可能 / 一時的な形態 — キラ確率には影響しません（100 %）。';
+	@override String get shiny_hunt_form_controlled_info => '地域、季節、またはバイオーム依存の形態 — ランダムペナルティなし（100％）。混合スポーンプールの場合、下に任意で独自の％を設定できます。';
+	@override String get shiny_hunt_custom_form_prob_label => '独自の形状確率 (%)';
+	@override String get shiny_hunt_custom_form_prob_hint => 'オプションの値、例：1室の4つのイカノギト用に25';
+	@override String get shiny_hunt_target_odds_label => '目標比率';
+	@override String get shiny_hunt_any_shiny_label => '任意のシャイニー';
+	@override String get shiny_hunt_no_target_modifier => '性別または形のマイナス修正はアクティブではありません。';
+	@override String get shiny_hunt_chance_target => '目標の色違いのチャンス';
+	@override String get shiny_hunt_odds_ratio_target => '{ratio}x ゴールオッズ';
+	@override String get shiny_hunt_phase_form_label => '捕獲した目標の形態にチェックを入れる';
+	@override String get shiny_hunt_phase_form_remove => 'オープンターゲットフォームから削除する（オッズを調整）';
+	@override String get shiny_hunt_collection_badge => '収集ハント: {remaining} オープン';
 	@override String get controls_guide_title => '操作とキーボードショートカット';
 	@override String get controls_guide_sub => 'ショートカット、マウス&タッチジェスチャー';
 	@override String get controls_tab_desktop => 'デスクトップ & ウェブ';
@@ -4968,6 +4993,31 @@ extension on TranslationsJa {
 			'shiny_hunt_catch_details_title' => '捕獲の詳細',
 			'shiny_hunt_charm_badge' => 'シラーピン',
 			'shiny_hunt_form_label' => '形',
+			'shiny_hunt_target_gender' => 'ターゲットの性別',
+			'shiny_hunt_gender_any' => '関係ない',
+			'shiny_hunt_gender_male' => '男性',
+			'shiny_hunt_gender_female' => '女性',
+			'shiny_hunt_gender_diff_hint' => '性差がある',
+			'shiny_hunt_cute_charm_label' => 'チャームボルト',
+			'shiny_hunt_cute_charm_sub' => 'ワイルドエンカウント 第4〜8世代 → 66.7％ 希望の性別',
+			'shiny_hunt_form_mode_single' => '関係ない / 1 形態',
+			'shiny_hunt_form_mode_collection' => '収集ハント',
+			'shiny_hunt_form_any' => 'どうでもいい（100％）',
+			'shiny_hunt_form_select_all' => 'すべて',
+			'shiny_hunt_form_select_none' => 'なし',
+			'shiny_hunt_form_remaining' => 'あと {remaining} / {total} つの形が残っています',
+			'shiny_hunt_form_switchable_info' => '切り替え可能 / 一時的な形態 — キラ確率には影響しません（100 %）。',
+			'shiny_hunt_form_controlled_info' => '地域、季節、またはバイオーム依存の形態 — ランダムペナルティなし（100％）。混合スポーンプールの場合、下に任意で独自の％を設定できます。',
+			'shiny_hunt_custom_form_prob_label' => '独自の形状確率 (%)',
+			'shiny_hunt_custom_form_prob_hint' => 'オプションの値、例：1室の4つのイカノギト用に25',
+			'shiny_hunt_target_odds_label' => '目標比率',
+			'shiny_hunt_any_shiny_label' => '任意のシャイニー',
+			'shiny_hunt_no_target_modifier' => '性別または形のマイナス修正はアクティブではありません。',
+			'shiny_hunt_chance_target' => '目標の色違いのチャンス',
+			'shiny_hunt_odds_ratio_target' => '{ratio}x ゴールオッズ',
+			'shiny_hunt_phase_form_label' => '捕獲した目標の形態にチェックを入れる',
+			'shiny_hunt_phase_form_remove' => 'オープンターゲットフォームから削除する（オッズを調整）',
+			'shiny_hunt_collection_badge' => '収集ハント: {remaining} オープン',
 			'controls_guide_title' => '操作とキーボードショートカット',
 			'controls_guide_sub' => 'ショートカット、マウス&タッチジェスチャー',
 			'controls_tab_desktop' => 'デスクトップ & ウェブ',
@@ -5269,6 +5319,8 @@ extension on TranslationsJa {
 			'scanner_dock_live' => 'ライブ',
 			'scanner_dock_paused' => '一時停止',
 			'scanner_dock_active' => 'ライブトラッカーが有効',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_dock_inactive' => 'トラッカー一時停止中',
 			'scanner_dock_caught' => '✔ 捕まえた',
 			'scanner_dock_missing' => '目的のデックスに存在しない',
@@ -5294,8 +5346,6 @@ extension on TranslationsJa {
 			'scanner_hud_pin_off_tooltip' => '固定を解除',
 			'scanner_hud_pin_on_tooltip' => '常に最前面',
 			'scanner_hud_expand_tooltip' => '最大化する',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_hud_compact_tooltip' => 'コンパクトビュー',
 			'scanner_hud_close_tooltip' => '閉じる',
 			'scanner_pause_suffix' => '一時停止',
@@ -5783,6 +5833,8 @@ extension on TranslationsJa {
 			'tutorial_auto_api_demo_server_title' => '安全なローカルライブAPIサーバー',
 			'tutorial_auto_api_demo_server_text' => 'ローカルのRESTおよびWebSocketサーバーは、デフォルトで127.0.0.1:59123のみをリッスンし、すべての変更を256ビットのベアラートークンで保護します。',
 			'tutorial_auto_api_demo_cli_title' => 'ポケボルト CLI (pkscope)',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_auto_api_demo_cli_text' => 'ターミナルで直接Dexe、捕獲、シャイニーハント、エクスポートを操作できます。アプリが起動している場合、GUIがライブで更新されます。それ以外の場合、CLIは直接SQLite（WAL）にアクセスします。',
 			'tutorial_auto_api_demo_tui_title' => 'ターミナルダッシュボード（pkscope-tui）',
 			'tutorial_auto_api_demo_tui_text' => 'インタラクティブなターミナルUIは、4つの表示スタイル（モダン、ピュリスト、クラシック、ハイコントラスト）、マウスサポート、およびWebSocketによるライブ同期を提供します。',
@@ -5808,8 +5860,6 @@ extension on TranslationsJa {
 			'cli_api.allow_lan_subtitle' => '外部IPまたはLANアクセスにはカスタムトークンが必要です。',
 			'cli_api.lan_http_badge' => 'LAN（HTTP）',
 			'cli_api.lan_http_warning' => 'LAN接続は暗号化されていないHTTPを使用します。信頼できるネットワークまたはVPN（Tailscale/SSHなど）経由でのみ使用してください。',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.custom_token_label' => 'カスタムトークン (ループバックでは任意、LANでは必須)',
 			'cli_api.toggle_token_visibility_tooltip' => 'トークンの表示 / 非表示',
 			'cli_api.generate_token_tooltip' => '安全なランダムトークンを生成',
@@ -6297,6 +6347,8 @@ extension on TranslationsJa {
 			'theme_sync_active_subtitle' => 'オフ = デバイスごとの独自カラー; 保存されたカスタムプリセットは常に同期されます',
 			'theme_open_studio' => '拡張テーマスタジオを開く（実験的）',
 			'theme_studio_experimental_badge' => '実験的',
+			_ => null,
+		} ?? switch (path) {
 			'theme_studio_experimental_hint' => '実験的機能 — 自分のカラースキームを試すためのものです。',
 			'theme_bg_harmonize_hint' => 'AppBar、カード、ダイアログは自動的に調整されます',
 			'theme_remove_custom_color' => '独自カラーを削除',
@@ -6322,8 +6374,6 @@ extension on TranslationsJa {
 			'theme_studio_token_appbar' => 'アプリバーの背景',
 			'theme_studio_token_on_surface' => 'テキスト（表面上）',
 			'theme_studio_token_outline' => 'フレーム（アウトライン）',
-			_ => null,
-		} ?? switch (path) {
 			'theme_studio_token_error' => 'エラー / 削除',
 			'theme_studio_token_caught' => '状態: 捕まった',
 			'theme_studio_token_shiny' => '状態: キラキラ',

@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pkscope_core/pkscope_core.dart' show ShinyTargetOddsHelper;
 import 'package:provider/provider.dart';
 import '../../models/shiny_hunt.dart';
 import '../../models/tutorial_step.dart';
 import '../../providers/dex_provider.dart';
 import '../../providers/shiny_hunt_provider.dart';
 import '../../providers/tutorial_provider.dart';
+import '../../utils/dex_logic_helper.dart';
 import '../../utils/shiny_hunt_odds_helper.dart';
+import '../../utils/shiny_hunt_sprite_helper.dart';
 import '../../i18n/strings.g.dart';
+import '../../widgets/shiny_hunt_sprite.dart';
 import '../../widgets/universal_poke_image.dart';
 import '../../widgets/tutorial/tutorial_overlay.dart';
 import 'multi_hunt_dashboard_screen.dart';
@@ -439,14 +443,25 @@ class _ShinyHuntsHubScreenState extends State<ShinyHuntsHubScreen>
       );
     }
 
+    DexProvider? dp;
+    try {
+      dp = Provider.of<DexProvider>(context, listen: false);
+    } catch (_) {}
+
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
       itemCount: hunts.length,
       itemBuilder: (context, index) {
         final hunt = hunts[index];
-        final pProb = ShinyHuntOddsHelper.calculateEffectiveProbability(hunt);
-        final classification = ShinyHuntOddsHelper.getClassification(hunt.currentPhaseRolls, hunt.baseOdds);
-        final ratio = ShinyHuntOddsHelper.calculateOddsRatio(hunt.currentPhaseRolls, hunt.baseOdds);
+        final genderRate = dp?.allPokemon.where((p) => p.id == hunt.pokemonId).firstOrNull?.genderRate;
+        final hasTargetMod = ShinyTargetOddsHelper.hasActiveTargetModifier(hunt, genderRate: genderRate);
+        final targetOdds = ShinyHuntOddsHelper.calculateTargetOdds(hunt, genderRate: genderRate);
+        final pProb = hasTargetMod
+            ? ShinyHuntOddsHelper.calculateEffectiveTargetProbability(hunt, genderRate: genderRate)
+            : ShinyHuntOddsHelper.calculateEffectiveProbability(hunt);
+        final ratioOdds = hasTargetMod ? targetOdds : hunt.baseOdds;
+        final classification = ShinyHuntOddsHelper.getClassification(hunt.currentPhaseRolls, ratioOdds);
+        final ratio = ShinyHuntOddsHelper.calculateOddsRatio(hunt.currentPhaseRolls, ratioOdds);
 
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
@@ -462,10 +477,16 @@ class _ShinyHuntsHubScreenState extends State<ShinyHuntsHubScreen>
                 children: [
                   Row(
                     children: [
-                      UniversalPokeImage(
-                        imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/${hunt.effectiveSpriteId}.png',
-                        width: 56,
-                        height: 56,
+                      ShinyHuntSprite(
+                        sprites: ShinyHuntSpriteHelper.resolveSprites(
+                          pokemonId: hunt.pokemonId,
+                          pokemon: dp?.allPokemon.where((p) => p.id == hunt.pokemonId).firstOrNull,
+                          targetGender: hunt.targetGender,
+                          targetForms: hunt.targetForms,
+                          pokemonFormId: hunt.pokemonFormId,
+                          isShiny: true,
+                        ),
+                        size: 56,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -477,9 +498,29 @@ class _ShinyHuntsHubScreenState extends State<ShinyHuntsHubScreen>
                               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                             ),
                             Text(
-                              '${hunt.game} • ${hunt.method}',
+                              hasTargetMod
+                                  ? '${hunt.game} • ${hunt.method} • 1:${targetOdds.round()} (1:${hunt.baseOdds.round()})'
+                                  : '${hunt.game} • ${hunt.method}',
                               style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                              overflow: TextOverflow.ellipsis,
                             ),
+                            if (hunt.targetGender != null || hunt.targetForms.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text(
+                                  [
+                                    if (hunt.targetGender == 'female') '♀ ${t.shiny_hunt_gender_female}',
+                                    if (hunt.targetGender == 'male') '♂ ${t.shiny_hunt_gender_male}',
+                                    if (hunt.useCuteCharm && hunt.targetGender != null) t.shiny_hunt_cute_charm_label,
+                                    if (hunt.targetForms.length > 1)
+                                      t.shiny_hunt_collection_badge.replaceAll('{remaining}', '${hunt.targetForms.length}'),
+                                    if (hunt.targetForms.length == 1)
+                                      DexLogicHelper.getFormDisplayName(hunt.targetForms.first),
+                                  ].join(' · '),
+                                  style: TextStyle(color: Colors.amber.shade700, fontSize: 11, fontWeight: FontWeight.w600),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
                             const SizedBox(height: 3),
                             Row(
                               children: [
@@ -727,9 +768,11 @@ class _ShinyHuntsHubScreenState extends State<ShinyHuntsHubScreen>
       );
     }
 
+    DexProvider? dp;
     Map<String, String> ballUrls = const {};
     try {
-      ballUrls = Provider.of<DexProvider>(context, listen: false).ballUrls;
+      dp = Provider.of<DexProvider>(context, listen: false);
+      ballUrls = dp.ballUrls;
     } catch (_) {}
 
     return ListView.builder(
@@ -737,8 +780,12 @@ class _ShinyHuntsHubScreenState extends State<ShinyHuntsHubScreen>
       itemCount: hunts.length,
       itemBuilder: (context, index) {
         final hunt = hunts[index];
-        final pProb = ShinyHuntOddsHelper.calculateProbability(hunt.baseOdds, hunt.totalRolls);
-        final classification = ShinyHuntOddsHelper.getClassification(hunt.totalRolls, hunt.baseOdds);
+        final genderRate = dp?.allPokemon.where((p) => p.id == hunt.pokemonId).firstOrNull?.genderRate;
+        final hasTargetMod = ShinyTargetOddsHelper.hasActiveTargetModifier(hunt, genderRate: genderRate);
+        final targetOdds = ShinyHuntOddsHelper.calculateTargetOdds(hunt, genderRate: genderRate);
+        final ratioOdds = hasTargetMod ? targetOdds : hunt.baseOdds;
+        final pProb = ShinyHuntOddsHelper.calculateProbability(ratioOdds, hunt.totalRolls);
+        final classification = ShinyHuntOddsHelper.getClassification(hunt.totalRolls, ratioOdds);
         final effectiveHuntingType = hunt.huntingType ?? ShinyHuntOddsHelper.inferHuntingTypeFromMethod(hunt.method);
         final ballImgUrl = hunt.ballUsed != null ? ballUrls[hunt.ballUsed] : null;
 
@@ -765,11 +812,17 @@ class _ShinyHuntsHubScreenState extends State<ShinyHuntsHubScreen>
                   Stack(
                     alignment: Alignment.topLeft,
                     children: [
-                      UniversalPokeImage(
-                        imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/${hunt.effectiveSpriteId}.png',
-                        fallbackUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/${hunt.effectiveSpriteId}.png',
-                        width: 60,
-                        height: 60,
+                      ShinyHuntSprite(
+                        sprites: ShinyHuntSpriteHelper.resolveSprites(
+                          pokemonId: hunt.pokemonId,
+                          pokemon: dp?.allPokemon.where((p) => p.id == hunt.pokemonId).firstOrNull,
+                          targetGender: hunt.targetGender,
+                          targetForms: hunt.targetForms,
+                          pokemonFormId: hunt.pokemonFormId,
+                          isShiny: true,
+                          useArtwork: true,
+                        ),
+                        size: 60,
                       ),
                       const Icon(Icons.star, color: Colors.amber, size: 20),
                     ],

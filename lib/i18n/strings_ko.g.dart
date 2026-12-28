@@ -1761,6 +1761,31 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_catch_details_title => '캐치 세부정보';
 	@override String get shiny_hunt_charm_badge => '쉴러핀';
 	@override String get shiny_hunt_form_label => '모양';
+	@override String get shiny_hunt_target_gender => '목표 성별';
+	@override String get shiny_hunt_gender_any => '상관없어';
+	@override String get shiny_hunt_gender_male => '남성';
+	@override String get shiny_hunt_gender_female => '여성';
+	@override String get shiny_hunt_gender_diff_hint => '성별 차이가 있다';
+	@override String get shiny_hunt_cute_charm_label => '매력적인 남자';
+	@override String get shiny_hunt_cute_charm_sub => '야생 만남 세대 4–8 → 66.7% 원하는 성별';
+	@override String get shiny_hunt_form_mode_single => '상관없음 / 1형';
+	@override String get shiny_hunt_form_mode_collection => '수집 사냥';
+	@override String get shiny_hunt_form_any => '상관없음 (100 %)';
+	@override String get shiny_hunt_form_select_all => '모두';
+	@override String get shiny_hunt_form_select_none => '없음';
+	@override String get shiny_hunt_form_remaining => '아직 {remaining} / {total} 형태가 남아 있습니다';
+	@override String get shiny_hunt_form_switchable_info => '교체 가능한 / 일시적인 형태 — 반짝임 확률에 영향을 주지 않음 (100 %).';
+	@override String get shiny_hunt_form_controlled_info => '지역, 계절 또는 생물군계 의존 형태 — 랜덤 패널티 없음 (100%). 혼합 스폰 풀의 경우 아래에 개별 %를 선택적으로 설정할 수 있음.';
+	@override String get shiny_hunt_custom_form_prob_label => '자체 형태 확률 (%)';
+	@override String get shiny_hunt_custom_form_prob_hint => '선택적 값, 예: 챔버의 4 Icognito에 대해 25';
+	@override String get shiny_hunt_target_odds_label => '목표 비율';
+	@override String get shiny_hunt_any_shiny_label => '모든 샤이니';
+	@override String get shiny_hunt_no_target_modifier => '성별 또는 형태 패널티 없음.';
+	@override String get shiny_hunt_chance_target => '목표 샤이니 확률';
+	@override String get shiny_hunt_odds_ratio_target => '{ratio}x 목표 배당률';
+	@override String get shiny_hunt_phase_form_label => '포로 목표 양식 체크';
+	@override String get shiny_hunt_phase_form_remove => '열린 목표 형식에서 제거(확률 조정)';
+	@override String get shiny_hunt_collection_badge => '수집 사냥: {remaining} 열림';
 	@override String get controls_guide_title => '작업 및 키보드 단축키';
 	@override String get controls_guide_sub => '바로가기, 마우스 및 터치 제스처';
 	@override String get controls_tab_desktop => '데스크탑 & 웹';
@@ -4968,6 +4993,31 @@ extension on TranslationsKo {
 			'shiny_hunt_catch_details_title' => '캐치 세부정보',
 			'shiny_hunt_charm_badge' => '쉴러핀',
 			'shiny_hunt_form_label' => '모양',
+			'shiny_hunt_target_gender' => '목표 성별',
+			'shiny_hunt_gender_any' => '상관없어',
+			'shiny_hunt_gender_male' => '남성',
+			'shiny_hunt_gender_female' => '여성',
+			'shiny_hunt_gender_diff_hint' => '성별 차이가 있다',
+			'shiny_hunt_cute_charm_label' => '매력적인 남자',
+			'shiny_hunt_cute_charm_sub' => '야생 만남 세대 4–8 → 66.7% 원하는 성별',
+			'shiny_hunt_form_mode_single' => '상관없음 / 1형',
+			'shiny_hunt_form_mode_collection' => '수집 사냥',
+			'shiny_hunt_form_any' => '상관없음 (100 %)',
+			'shiny_hunt_form_select_all' => '모두',
+			'shiny_hunt_form_select_none' => '없음',
+			'shiny_hunt_form_remaining' => '아직 {remaining} / {total} 형태가 남아 있습니다',
+			'shiny_hunt_form_switchable_info' => '교체 가능한 / 일시적인 형태 — 반짝임 확률에 영향을 주지 않음 (100 %).',
+			'shiny_hunt_form_controlled_info' => '지역, 계절 또는 생물군계 의존 형태 — 랜덤 패널티 없음 (100%). 혼합 스폰 풀의 경우 아래에 개별 %를 선택적으로 설정할 수 있음.',
+			'shiny_hunt_custom_form_prob_label' => '자체 형태 확률 (%)',
+			'shiny_hunt_custom_form_prob_hint' => '선택적 값, 예: 챔버의 4 Icognito에 대해 25',
+			'shiny_hunt_target_odds_label' => '목표 비율',
+			'shiny_hunt_any_shiny_label' => '모든 샤이니',
+			'shiny_hunt_no_target_modifier' => '성별 또는 형태 패널티 없음.',
+			'shiny_hunt_chance_target' => '목표 샤이니 확률',
+			'shiny_hunt_odds_ratio_target' => '{ratio}x 목표 배당률',
+			'shiny_hunt_phase_form_label' => '포로 목표 양식 체크',
+			'shiny_hunt_phase_form_remove' => '열린 목표 형식에서 제거(확률 조정)',
+			'shiny_hunt_collection_badge' => '수집 사냥: {remaining} 열림',
 			'controls_guide_title' => '작업 및 키보드 단축키',
 			'controls_guide_sub' => '바로가기, 마우스 및 터치 제스처',
 			'controls_tab_desktop' => '데스크탑 & 웹',
@@ -5269,6 +5319,8 @@ extension on TranslationsKo {
 			'scanner_dock_live' => '라이브',
 			'scanner_dock_paused' => '일시정지됨',
 			'scanner_dock_active' => '라이브 트래커 활성',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_dock_inactive' => '트래커 일시정지됨',
 			'scanner_dock_caught' => '✔ 포획됨',
 			'scanner_dock_missing' => '목표 포켓덱스에 없음',
@@ -5294,8 +5346,6 @@ extension on TranslationsKo {
 			'scanner_hud_pin_off_tooltip' => '더 이상 고정하지 않기',
 			'scanner_hud_pin_on_tooltip' => '항상 전면에',
 			'scanner_hud_expand_tooltip' => '최대화',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_hud_compact_tooltip' => '간략 보기',
 			'scanner_hud_close_tooltip' => '닫기',
 			'scanner_pause_suffix' => '일시정지',
@@ -5783,6 +5833,8 @@ extension on TranslationsKo {
 			'tutorial_auto_api_demo_server_title' => '안전한 로컬 실시간 API 서버',
 			'tutorial_auto_api_demo_server_text' => '로컬 REST 및 WebSocket 서버는 기본적으로 127.0.0.1:59123에서만 수신하며 모든 변형을 256비트 베어러 토큰으로 보호합니다.',
 			'tutorial_auto_api_demo_cli_title' => '포케볼트 CLI (pkscope)',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_auto_api_demo_cli_text' => '터미널에서 바로 덱스, 포획, 샤이니 헌트 및 내보내기를 제어하세요. 앱이 실행 중이면 GUI가 실시간으로 업데이트되며, 그렇지 않으면 CLI가 직접 SQLite(WAL)에 접근합니다.',
 			'tutorial_auto_api_demo_tui_title' => '터미널 대시보드 (pkscope-tui)',
 			'tutorial_auto_api_demo_tui_text' => '인터랙티브 터미널 UI는 4가지 표시 스타일(모던, 퓨리스트, 클래식, 하이 콘트라스트), 마우스 지원 및 WebSocket을 통한 실시간 동기화를 제공합니다.',
@@ -5808,8 +5860,6 @@ extension on TranslationsKo {
 			'cli_api.allow_lan_subtitle' => '외부 IP 또는 LAN 액세스에는 사용자 지정 토큰이 필요합니다.',
 			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'LAN 연결은 암호화되지 않은 HTTP를 사용합니다. 신뢰할 수 있는 네트워크나 VPN(예: Tailscale/SSH)에서만 사용하세요.',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.custom_token_label' => '사용자 지정 토큰 (루프백은 선택, LAN은 필수)',
 			'cli_api.toggle_token_visibility_tooltip' => '토큰 표시 / 숨기기',
 			'cli_api.generate_token_tooltip' => '보안 랜덤 토큰 생성',
@@ -6297,6 +6347,8 @@ extension on TranslationsKo {
 			'theme_sync_active_subtitle' => '끄기 = 장치별 고유 색상; 저장된 사용자 지정 프리셋은 항상 동기화됩니다',
 			'theme_open_studio' => '고급 테마 스튜디오 열기(실험적)',
 			'theme_studio_experimental_badge' => '실험적',
+			_ => null,
+		} ?? switch (path) {
 			'theme_studio_experimental_hint' => '실험 기능 — 자신의 색상 구성을 시도하는 데 사용됩니다.',
 			'theme_bg_harmonize_hint' => '앱바, 카드 및 대화상자가 자동으로 조정됩니다',
 			'theme_remove_custom_color' => '사용자 색상 제거',
@@ -6322,8 +6374,6 @@ extension on TranslationsKo {
 			'theme_studio_token_appbar' => '앱바 배경',
 			'theme_studio_token_on_surface' => '텍스트(표면에)',
 			'theme_studio_token_outline' => '틀 (윤곽)',
-			_ => null,
-		} ?? switch (path) {
 			'theme_studio_token_error' => '오류 / 삭제',
 			'theme_studio_token_caught' => '상태: 포로',
 			'theme_studio_token_shiny' => '상태: 빛남',

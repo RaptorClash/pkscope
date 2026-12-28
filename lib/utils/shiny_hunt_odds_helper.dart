@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:material_ui/material_ui.dart';
+import 'package:pkscope_core/pkscope_core.dart' show ShinyTargetOddsHelper;
 import '../models/pokemon.dart';
 import '../models/shiny_hunt.dart';
 import 'shiny_logic_helper.dart';
@@ -204,6 +205,43 @@ class ShinyHuntOddsHelper {
         lower.contains('dexnav');
   }
 
+  /// Computes the combined target odds denominator (base odds divided by gender/form factor).
+  static double calculateTargetOdds(ShinyHunt hunt, {int? genderRate}) =>
+      ShinyTargetOddsHelper.effectiveTargetOdds(hunt, genderRate: genderRate);
+
+  /// Computes the effective probability of finding the desired target shiny (including gender & form).
+  static double calculateEffectiveTargetProbability(
+    ShinyHunt hunt, {
+    int? genderRate,
+  }) {
+    final targetFactor = ShinyTargetOddsHelper.combinedTargetFactor(
+      hunt,
+      genderRate: genderRate,
+    );
+    if (isChainMethod(hunt.method) && hunt.baseOdds > 1500.0) {
+      return calculateDynamicChainProbability(
+        method: hunt.method,
+        currentChain: hunt.currentEncounters,
+        spawnsPerEncounter: hunt.spawnsPerEncounter,
+        hasShinyCharm: hunt.hasShinyCharm,
+        game: hunt.game,
+        generation: hunt.generation,
+        targetFactor: targetFactor,
+      );
+    }
+    final targetOdds = calculateTargetOdds(hunt, genderRate: genderRate);
+    return calculateProbability(targetOdds, hunt.currentPhaseRolls);
+  }
+
+  /// Complement probability of not yet encountering the target shiny.
+  static double calculateEffectiveTargetComplementProbability(
+    ShinyHunt hunt, {
+    int? genderRate,
+  }) {
+    return (1.0 - calculateEffectiveTargetProbability(hunt, genderRate: genderRate))
+        .clamp(0.0, 1.0);
+  }
+
   /// Computes the effective probability of finding a shiny for [hunt], supporting dynamic chain steps.
   static double calculateEffectiveProbability(ShinyHunt hunt) {
     if (isChainMethod(hunt.method) && hunt.baseOdds > 1500.0) {
@@ -225,7 +263,7 @@ class ShinyHuntOddsHelper {
   }
 
   /// Dynamische Ketten-Skalierung für ansteigende Wahrscheinlichkeiten
-  /// P(mindestens 1 Shiny) = 1 - prod_{i=1}^n (1 - p_i)^k
+  /// P(mindestens 1 Shiny) = 1 - prod_{i=1}^n (1 - p_i * targetFactor)^k
   static double calculateDynamicChainProbability({
     required String method,
     required int currentChain,
@@ -233,8 +271,10 @@ class ShinyHuntOddsHelper {
     required bool hasShinyCharm,
     String? game,
     double generation = 4.0,
+    double targetFactor = 1.0,
   }) {
     if (currentChain <= 0) return 0.0;
+    final clampedFactor = targetFactor.clamp(0.0, 1.0);
 
     double productNoShiny = 1.0;
     for (int i = 1; i <= currentChain; i++) {
@@ -245,7 +285,7 @@ class ShinyHuntOddsHelper {
         game: game,
         generation: generation,
       );
-      final p = (1.0 / stepOdds).clamp(0.0, 1.0);
+      final p = ((1.0 / stepOdds) * clampedFactor).clamp(0.0, 1.0);
       final q = 1.0 - p;
       final stepNoShiny = pow(q, spawnsPerEncounter).toDouble();
       productNoShiny *= stepNoShiny;
@@ -518,6 +558,9 @@ class ShinyHuntOddsHelper {
     }
     if (m.contains('tausch') || m.contains('trade')) {
       return 'trade';
+    }
+    if (m.contains('wild') && m.contains('reset')) {
+      return 'wild';
     }
     if (m.contains('reset') || m.contains('starter') || m.contains('stationary')) {
       return 'soft_reset';

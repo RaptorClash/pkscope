@@ -104,6 +104,10 @@ class DatabaseMigrator {
           ball_used TEXT,
           notes TEXT,
           hunting_type TEXT,
+          target_gender TEXT,
+          use_cute_charm INTEGER DEFAULT 0,
+          target_forms TEXT DEFAULT '[]',
+          custom_form_probability REAL,
           created_at INTEGER,
           updated_at INTEGER,
           completed_at INTEGER,
@@ -502,6 +506,17 @@ class DatabaseMigrator {
         _log("Datenbank erfolgreich auf Version 17 (Persistenter Shiny Hunt Timer) migriert!");
       } catch (e) {
         _log("Migrations-Fehler V17: $e");
+      }
+    }
+    if (oldVersion < 18) {
+      try {
+        await addColumnIfNotExists(db, 'shiny_hunts', 'target_gender', 'TEXT');
+        await addColumnIfNotExists(db, 'shiny_hunts', 'use_cute_charm', 'INTEGER DEFAULT 0');
+        await addColumnIfNotExists(db, 'shiny_hunts', 'target_forms', "TEXT DEFAULT '[]'");
+        await addColumnIfNotExists(db, 'shiny_hunts', 'custom_form_probability', 'REAL');
+        _log("Datenbank erfolgreich auf Version 18 (Shiny Hunt Target Gender & Forms) migriert!");
+      } catch (e) {
+        _log("Migrations-Fehler V18: $e");
       }
     }
   }
