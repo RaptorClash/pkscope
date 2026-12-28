@@ -283,7 +283,7 @@ void main() {
         await Future.delayed(const Duration(milliseconds: 25));
       });
       await tester.pump();
-      if (find.byIcon(Icons.checklist).evaluate().isNotEmpty &&
+      if (find.byIcon(Icons.bar_chart).evaluate().isNotEmpty &&
           find.byType(CircularProgressIndicator).evaluate().isEmpty) {
         break;
       }
@@ -371,8 +371,10 @@ void main() {
       );
       await pumpDexScreen(tester, dex);
 
-      // Enter Edit Mode
-      await tester.tap(find.byIcon(Icons.checklist));
+      // Enter Edit Mode via Tools menu
+      await tester.tap(find.text(t.dex_tools_button));
+      await pumpFrames(tester, count: 4);
+      await tester.tap(find.text(t.box_edit_manage_content));
       await pumpFrames(tester, count: 4);
 
       final baselineRows = await queryUserPokemon(tester, 'dex_edit_cancel');
@@ -423,8 +425,10 @@ void main() {
       );
       await pumpDexScreen(tester, dex);
 
-      // Enter Edit Mode
-      await tester.tap(find.byIcon(Icons.checklist));
+      // Enter Edit Mode via Tools menu
+      await tester.tap(find.text(t.dex_tools_button));
+      await pumpFrames(tester, count: 4);
+      await tester.tap(find.text(t.box_edit_manage_content));
       await pumpFrames(tester, count: 4);
 
       final baselineRows = await queryUserPokemon(tester, 'dex_edit_save');
@@ -477,8 +481,10 @@ void main() {
       );
       await pumpDexScreen(tester, dex);
 
-      // Enter Edit Mode
-      await tester.tap(find.byIcon(Icons.checklist));
+      // Enter Edit Mode via Tools menu
+      await tester.tap(find.text(t.dex_tools_button));
+      await pumpFrames(tester, count: 4);
+      await tester.tap(find.text(t.box_edit_manage_content));
       await pumpFrames(tester, count: 4);
 
       // Add shiny Pikachu (goes into slot 1)

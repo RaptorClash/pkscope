@@ -3163,6 +3163,36 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get theme_studio_preview_hunt_phase => 'Phase 2';
 	@override String get theme_studio_preview_checkbox => 'Include regional forms';
 	@override String get theme_studio_preview_warning => 'Warning container preview';
+	@override String get dex_tools_button => 'Tools';
+	@override String get dex_tools_sheet_title => 'Dex Tools';
+	@override String get dex_tools_group_view => 'View';
+	@override String get dex_tools_group_tools => 'Tools';
+	@override String get dex_tools_group_manage => 'Manage';
+	@override String get dex_view_box_short => 'Box View';
+	@override String get dex_view_list_short => 'List View';
+	@override String get dex_stats_short => 'Stats';
+	@override String get dex_filter_button => 'Filter';
+	@override String get dex_filter_shiny => 'Shiny';
+	@override String get dex_filter_type => 'Type';
+	@override String get dex_filter_gen => 'Gen';
+	@override String get dex_filter_forms => 'Forms';
+	@override String get dex_filter_shiny_lock => 'Shiny-Lock';
+	@override String get dex_filter_shiny_lock_all => 'All';
+	@override String get dex_filter_shiny_lock_only => 'Shiny-Lock only';
+	@override String get dex_filter_shiny_lock_unlocked => 'No Shiny-Lock';
+	@override String get dex_filter_reset => 'Reset';
+	@override String get dex_filter_done => 'Done';
+	@override String dex_filter_results_count({required Object shown, required Object total}) => '${shown} of ${total} entries';
+	@override String get dex_filter_form_regional => 'Regional';
+	@override String get dex_filter_form_mega => 'Mega';
+	@override String get dex_filter_form_gmax => 'Gigantamax';
+	@override String get dex_filter_form_gender => 'Gender';
+	@override String get dex_filter_form_alternate => 'Alternate Forms';
+	@override String get dex_filter_form_special => 'Events & Special';
+	@override String get tutorial_appbar_tools_title => 'Dex Tools & Management';
+	@override String get tutorial_appbar_tools_text => 'Open Tools to access Share Card, Route Tracker, Shiny Hunts, Box Editor, sorting, and ignored Pokémon!';
+	@override String get tutorial_appbar_view_title => 'Box & List View';
+	@override String get tutorial_appbar_view_text => 'Switch anytime between the classic list view and the PC box grid view!';
 }
 
 // Path: cli_api
@@ -6373,6 +6403,36 @@ extension on TranslationsEn {
 			'theme_studio_preview_hunt_phase' => 'Phase 2',
 			'theme_studio_preview_checkbox' => 'Include regional forms',
 			'theme_studio_preview_warning' => 'Warning container preview',
+			'dex_tools_button' => 'Tools',
+			'dex_tools_sheet_title' => 'Dex Tools',
+			'dex_tools_group_view' => 'View',
+			'dex_tools_group_tools' => 'Tools',
+			'dex_tools_group_manage' => 'Manage',
+			'dex_view_box_short' => 'Box View',
+			'dex_view_list_short' => 'List View',
+			'dex_stats_short' => 'Stats',
+			'dex_filter_button' => 'Filter',
+			'dex_filter_shiny' => 'Shiny',
+			'dex_filter_type' => 'Type',
+			'dex_filter_gen' => 'Gen',
+			'dex_filter_forms' => 'Forms',
+			'dex_filter_shiny_lock' => 'Shiny-Lock',
+			'dex_filter_shiny_lock_all' => 'All',
+			'dex_filter_shiny_lock_only' => 'Shiny-Lock only',
+			'dex_filter_shiny_lock_unlocked' => 'No Shiny-Lock',
+			'dex_filter_reset' => 'Reset',
+			'dex_filter_done' => 'Done',
+			'dex_filter_results_count' => ({required Object shown, required Object total}) => '${shown} of ${total} entries',
+			'dex_filter_form_regional' => 'Regional',
+			'dex_filter_form_mega' => 'Mega',
+			'dex_filter_form_gmax' => 'Gigantamax',
+			'dex_filter_form_gender' => 'Gender',
+			'dex_filter_form_alternate' => 'Alternate Forms',
+			'dex_filter_form_special' => 'Events & Special',
+			'tutorial_appbar_tools_title' => 'Dex Tools & Management',
+			'tutorial_appbar_tools_text' => 'Open Tools to access Share Card, Route Tracker, Shiny Hunts, Box Editor, sorting, and ignored Pokémon!',
+			'tutorial_appbar_view_title' => 'Box & List View',
+			'tutorial_appbar_view_text' => 'Switch anytime between the classic list view and the PC box grid view!',
 			_ => null,
 		};
 	}
