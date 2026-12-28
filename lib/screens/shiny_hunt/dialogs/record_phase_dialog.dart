@@ -98,6 +98,7 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
 
                 // Pokémon-Suche / Autocomplete
                 Autocomplete<Pokemon>(
+                  initialValue: TextEditingValue(text: _pokemonNameController.text),
                   displayStringForOption: (option) => option.getName(pokeLang),
                   optionsBuilder: (textEditingValue) {
                     final query = textEditingValue.text.trim().toLowerCase();
@@ -115,6 +116,9 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
                       _selectedPokemonId = selection.id;
                       _selectedPokemonName = selection.getName(pokeLang);
                       _pokemonNameController.text = _selectedPokemonName!;
+                      if (selection.id != widget.hunt.pokemonId) {
+                        _selectedTargetForm = null;
+                      }
                     });
                   },
                   fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
@@ -137,7 +141,14 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
                             : const Icon(Icons.search),
                       ),
                       onChanged: (val) {
-                        _selectedPokemonName = val;
+                        if (val.trim() != (_selectedPokemonName?.trim() ?? '')) {
+                          setState(() {
+                            _selectedPokemonId = null;
+                            _selectedPokemonName = val;
+                          });
+                        } else {
+                          _selectedPokemonName = val;
+                        }
                       },
                     );
                   },
@@ -145,7 +156,8 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
                 const SizedBox(height: 16),
 
                 // Sammel-Hunt: gefangene Ziel-Form abhaken
-                if (widget.hunt.targetForms.length > 1) ...[
+                if (widget.hunt.targetForms.length > 1 &&
+                    (_selectedPokemonId == null || _selectedPokemonId == widget.hunt.pokemonId)) ...[
                   DropdownButtonFormField<String?>(
                     isExpanded: true,
                     initialValue: _selectedTargetForm != null &&
@@ -235,15 +247,19 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
                         final effectiveDexId = userDexes.any((d) => d.id == _selectedDexId)
                             ? _selectedDexId
                             : (userDexes.isNotEmpty ? userDexes.first.id : null);
+                        final bool isTargetSpecies = _selectedPokemonId == null ||
+                            _selectedPokemonId == widget.hunt.pokemonId;
+                        final String? effectiveForm =
+                            isTargetSpecies ? _selectedTargetForm : null;
                         await huntProvider.recordPhaseShiny(
                           widget.hunt.id,
                           caughtPokemonId: _selectedPokemonId,
                           caughtPokemonName: _selectedPokemonName ?? _pokemonNameController.text.trim(),
-                          caughtFormName: _selectedTargetForm,
+                          caughtFormName: effectiveForm,
                           removeFromTargetForms:
-                              _selectedTargetForm != null && _removeFromTargetForms,
-                          phaseUniqueId: _selectedTargetForm != null
-                              ? '${widget.hunt.pokemonId}_$_selectedTargetForm'
+                              effectiveForm != null && _removeFromTargetForms,
+                          phaseUniqueId: effectiveForm != null
+                              ? '${widget.hunt.pokemonId}_$effectiveForm'
                               : null,
                           syncToDex: _syncToDex,
                           targetDexId: _syncToDex ? effectiveDexId : null,

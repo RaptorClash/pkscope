@@ -1761,6 +1761,31 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get shiny_hunt_catch_details_title => '捕捉详情';
 	@override String get shiny_hunt_charm_badge => '席勒平';
 	@override String get shiny_hunt_form_label => '形状';
+	@override String get shiny_hunt_target_gender => '目标性别';
+	@override String get shiny_hunt_gender_any => '无所谓';
+	@override String get shiny_hunt_gender_male => '男性';
+	@override String get shiny_hunt_gender_female => '女性';
+	@override String get shiny_hunt_gender_diff_hint => '有性别差异';
+	@override String get shiny_hunt_cute_charm_label => '魅力十足的人';
+	@override String get shiny_hunt_cute_charm_sub => '野生遭遇 第4–8世代 → 66.7% 원하는性别';
+	@override String get shiny_hunt_form_mode_single => '任意 / 1 形式';
+	@override String get shiny_hunt_form_mode_collection => '收集狩猎';
+	@override String get shiny_hunt_form_any => '无所谓（100%）';
+	@override String get shiny_hunt_form_select_all => '全部';
+	@override String get shiny_hunt_form_select_none => '无';
+	@override String get shiny_hunt_form_remaining => '还有 {remaining} / {total} 表格未完成';
+	@override String get shiny_hunt_form_switchable_info => '可更换/暂时形态——不影响闪光概率（100%）。';
+	@override String get shiny_hunt_form_controlled_info => '地区、季节或生物群系相关的形态——没有随机惩罚（100%）。在混合生成池中，下方可选择性地设置自己的百分比。';
+	@override String get shiny_hunt_custom_form_prob_label => '自身形态概率（%）';
+	@override String get shiny_hunt_custom_form_prob_hint => '可选值，例如，一个房间里4个隐身者为25';
+	@override String get shiny_hunt_target_odds_label => '目标配额';
+	@override String get shiny_hunt_any_shiny_label => '任意闪光';
+	@override String get shiny_hunt_no_target_modifier => '没有性别或形态减益生效。';
+	@override String get shiny_hunt_chance_target => '获得目标光亮宝可梦的机会';
+	@override String get shiny_hunt_odds_ratio_target => '{ratio}x 目标赔率';
+	@override String get shiny_hunt_phase_form_label => '勾选被抓获的目标表单';
+	@override String get shiny_hunt_phase_form_remove => '从开放目标形式中移除（调整赔率）';
+	@override String get shiny_hunt_collection_badge => '收集狩猎：{remaining} 开放';
 	@override String get controls_guide_title => '操作及键盘快捷键';
 	@override String get controls_guide_sub => '快捷键、鼠标和触摸手势';
 	@override String get controls_tab_desktop => '桌面 & 网络';
@@ -4968,6 +4993,31 @@ extension on TranslationsZhHans {
 			'shiny_hunt_catch_details_title' => '捕捉详情',
 			'shiny_hunt_charm_badge' => '席勒平',
 			'shiny_hunt_form_label' => '形状',
+			'shiny_hunt_target_gender' => '目标性别',
+			'shiny_hunt_gender_any' => '无所谓',
+			'shiny_hunt_gender_male' => '男性',
+			'shiny_hunt_gender_female' => '女性',
+			'shiny_hunt_gender_diff_hint' => '有性别差异',
+			'shiny_hunt_cute_charm_label' => '魅力十足的人',
+			'shiny_hunt_cute_charm_sub' => '野生遭遇 第4–8世代 → 66.7% 원하는性别',
+			'shiny_hunt_form_mode_single' => '任意 / 1 形式',
+			'shiny_hunt_form_mode_collection' => '收集狩猎',
+			'shiny_hunt_form_any' => '无所谓（100%）',
+			'shiny_hunt_form_select_all' => '全部',
+			'shiny_hunt_form_select_none' => '无',
+			'shiny_hunt_form_remaining' => '还有 {remaining} / {total} 表格未完成',
+			'shiny_hunt_form_switchable_info' => '可更换/暂时形态——不影响闪光概率（100%）。',
+			'shiny_hunt_form_controlled_info' => '地区、季节或生物群系相关的形态——没有随机惩罚（100%）。在混合生成池中，下方可选择性地设置自己的百分比。',
+			'shiny_hunt_custom_form_prob_label' => '自身形态概率（%）',
+			'shiny_hunt_custom_form_prob_hint' => '可选值，例如，一个房间里4个隐身者为25',
+			'shiny_hunt_target_odds_label' => '目标配额',
+			'shiny_hunt_any_shiny_label' => '任意闪光',
+			'shiny_hunt_no_target_modifier' => '没有性别或形态减益生效。',
+			'shiny_hunt_chance_target' => '获得目标光亮宝可梦的机会',
+			'shiny_hunt_odds_ratio_target' => '{ratio}x 目标赔率',
+			'shiny_hunt_phase_form_label' => '勾选被抓获的目标表单',
+			'shiny_hunt_phase_form_remove' => '从开放目标形式中移除（调整赔率）',
+			'shiny_hunt_collection_badge' => '收集狩猎：{remaining} 开放',
 			'controls_guide_title' => '操作及键盘快捷键',
 			'controls_guide_sub' => '快捷键、鼠标和触摸手势',
 			'controls_tab_desktop' => '桌面 & 网络',
@@ -5269,6 +5319,8 @@ extension on TranslationsZhHans {
 			'scanner_dock_live' => '直播',
 			'scanner_dock_paused' => '已暂停',
 			'scanner_dock_active' => '实时追踪器已激活',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_dock_inactive' => '追踪器已暂停',
 			'scanner_dock_caught' => '✔ 被抓住',
 			'scanner_dock_missing' => '在目标图鉴中缺失',
@@ -5294,8 +5346,6 @@ extension on TranslationsZhHans {
 			'scanner_hud_pin_off_tooltip' => '不再固定',
 			'scanner_hud_pin_on_tooltip' => '总是在前景',
 			'scanner_hud_expand_tooltip' => '最大化',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_hud_compact_tooltip' => '紧凑视图',
 			'scanner_hud_close_tooltip' => '关闭',
 			'scanner_pause_suffix' => '暂停',
@@ -5783,6 +5833,8 @@ extension on TranslationsZhHans {
 			'tutorial_auto_api_demo_server_title' => '安全的本地实时 API 服务器',
 			'tutorial_auto_api_demo_server_text' => '本地 REST 和 WebSocket 服务器默认只监听 127.0.0.1:59123，并使用 256 位承载令牌保护每次变更。',
 			'tutorial_auto_api_demo_cli_title' => 'PKScope 命令行界面 (pkscope)',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_auto_api_demo_cli_text' => '直接在终端中控制Dexe、捕捉、闪光捕猎和导出。应用程序运行时，GUI会实时更新——否则CLI会直接访问SQLite（WAL）。',
 			'tutorial_auto_api_demo_tui_title' => '终端仪表板（pkscope-tui）',
 			'tutorial_auto_api_demo_tui_text' => '交互式终端界面提供4种显示风格（现代、纯粹、经典、高对比度）、鼠标支持以及通过WebSocket的实时同步。',
@@ -5808,8 +5860,6 @@ extension on TranslationsZhHans {
 			'cli_api.allow_lan_subtitle' => '外部 IP 或局域网访问必须设置自定义认证令牌。',
 			'cli_api.lan_http_badge' => '局域网 (HTTP)',
 			'cli_api.lan_http_warning' => '局域网连接使用未加密的 HTTP。请仅在受信任的网络或通过 VPN（如 Tailscale/SSH）使用。',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.custom_token_label' => '自定义令牌 (回环地址可选，局域网/自定义 IP 必填)',
 			'cli_api.toggle_token_visibility_tooltip' => '显示 / 隐藏令牌',
 			'cli_api.generate_token_tooltip' => '生成安全随机令牌',
@@ -6297,6 +6347,8 @@ extension on TranslationsZhHans {
 			'theme_sync_active_subtitle' => '关闭 = 每台设备使用自己的颜色；保存的自定义预设始终同步',
 			'theme_open_studio' => '打开扩展主题工作室（实验性）',
 			'theme_studio_experimental_badge' => '实验性的',
+			_ => null,
+		} ?? switch (path) {
 			'theme_studio_experimental_hint' => '实验功能 — 用于尝试自己的配色方案。',
 			'theme_bg_harmonize_hint' => '应用栏、卡片和对话框会自动调整',
 			'theme_remove_custom_color' => '移除自定义颜色',
@@ -6322,8 +6374,6 @@ extension on TranslationsZhHans {
 			'theme_studio_token_appbar' => '应用栏背景',
 			'theme_studio_token_on_surface' => '文字（在表面上）',
 			'theme_studio_token_outline' => '框架（轮廓）',
-			_ => null,
-		} ?? switch (path) {
 			'theme_studio_token_error' => '错误 / 删除',
 			'theme_studio_token_caught' => '状态：被捕',
 			'theme_studio_token_shiny' => '状态：闪光',

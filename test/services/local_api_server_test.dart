@@ -1528,6 +1528,89 @@ void main() {
     expect(LocalApiLifecycle.instance.lastError, isNotNull);
     expect(LocalApiLifecycle.instance.lastError, contains('24'));
   });
+
+  test('ProviderLocalApiBackend enriches shiny hunt JSON with gender-aware target odds and normalizes targetGender', () async {
+    final torchic = Pokemon(
+      id: 255,
+      nameDe: 'Flemmli',
+      nameEn: 'Torchic',
+      hasGenderDifferences: true,
+      genderRate: 1, // 12.5% female
+      captureRate: 45,
+      evolutionChainId: 130,
+      eggGroups: const ['field'],
+      weight: 2.5,
+      speed: 45,
+      forms: const [],
+    );
+    final dex = _TestDexProvider(const [], allPokemon: [torchic]);
+    final hunts = <ShinyHunt>[];
+    final huntProv = _MutableTestShinyHuntProvider(hunts);
+    final settings = _TestSettingsProvider();
+    final providerBackend = ProviderLocalApiBackend(
+      dexProvider: dex,
+      shinyHuntProvider: huntProv,
+      settingsProvider: settings,
+    );
+    addTearDown(providerBackend.dispose);
+
+    final created = await providerBackend.createShinyHunt({
+      'id': 'torchic_f',
+      'title': 'Female Torchic',
+      'pokemonId': 255,
+      'pokemonName': 'Torchic',
+      'baseOdds': 8192.0,
+      'generation': 3.0,
+      'targetGender': 'female',
+      'customFormProbability': 2.5, // invalid > 1.0 -> must be ignored
+    });
+    expect(created['effective_target_odds'], closeTo(65536.0, 0.01));
+    expect(created['has_target_modifier'], isTrue);
+    expect(created['custom_form_probability'], isNull);
+
+    final createdAny = await providerBackend.createShinyHunt({
+      'id': 'torchic_any',
+      'title': 'Any Torchic',
+      'pokemonId': 255,
+      'pokemonName': 'Torchic',
+      'baseOdds': 8192.0,
+      'targetGender': 'any',
+    });
+    expect(createdAny['target_gender'], isNull);
+    expect(createdAny['effective_target_odds'], closeTo(8192.0, 0.01));
+    expect(createdAny['has_target_modifier'], isFalse);
+
+    final listed = await providerBackend.listShinyHunts();
+    final femaleEntry = listed.firstWhere((h) => h['id'] == 'torchic_f');
+    expect(femaleEntry['effective_target_odds'], closeTo(65536.0, 0.01));
+    expect(femaleEntry['has_target_modifier'], isTrue);
+  });
+}
+
+class _MutableTestShinyHuntProvider extends ChangeNotifier implements ShinyHuntProvider {
+  final List<ShinyHunt> _hunts;
+  _MutableTestShinyHuntProvider(this._hunts);
+
+  @override
+  Future<void> get initialized => Future.value();
+
+  @override
+  List<ShinyHunt> get hunts => _hunts;
+
+  @override
+  List<ShinyHunt> get activeHunts => _hunts.where((h) => h.deletedAt == 0 && !h.isCompleted).toList();
+
+  @override
+  ShinyHunt? getHuntById(String id) => _hunts.where((h) => h.id == id).firstOrNull;
+
+  @override
+  Future<void> createHunt(ShinyHunt hunt) async {
+    _hunts.add(hunt);
+    notifyListeners();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _TestDexProvider extends ChangeNotifier implements DexProvider {

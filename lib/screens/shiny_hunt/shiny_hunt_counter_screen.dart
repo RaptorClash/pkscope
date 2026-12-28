@@ -9,9 +9,11 @@ import '../../providers/dex_provider.dart';
 import '../../providers/shiny_hunt_provider.dart';
 import '../../providers/tutorial_provider.dart';
 import '../../utils/shiny_hunt_odds_helper.dart';
+import '../../utils/shiny_hunt_sprite_helper.dart';
 import '../../utils/dex_logic_helper.dart';
 import '../../i18n/strings.g.dart';
 import '../../services/shiny_auto_counter/shiny_auto_counter_service.dart';
+import '../../widgets/shiny_hunt_sprite.dart';
 import '../../widgets/universal_poke_image.dart';
 import '../../widgets/tutorial/tutorial_overlay.dart';
 import 'dialogs/create_edit_hunt_dialog.dart';
@@ -1134,11 +1136,28 @@ class _ShinyHuntCounterScreenState extends State<ShinyHuntCounterScreen> {
                               Stack(
                                 alignment: Alignment.bottomRight,
                                 children: [
-                                  UniversalPokeImage(
-                                    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${_showShinySprite ? "shiny/" : ""}${hunt.effectiveSpriteId}.png',
-                                    fallbackUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${_showShinySprite ? "shiny/" : ""}${hunt.effectiveSpriteId}.png',
-                                    width: spriteSize,
-                                    height: spriteSize,
+                                  Builder(
+                                    builder: (context) {
+                                      DexProvider? dp;
+                                      try {
+                                        dp = Provider.of<DexProvider>(context, listen: false);
+                                      } catch (_) {}
+                                      final poke = dp?.allPokemon
+                                          .where((p) => p.id == hunt.pokemonId)
+                                          .firstOrNull;
+                                      return ShinyHuntSprite(
+                                        sprites: ShinyHuntSpriteHelper.resolveSprites(
+                                          pokemonId: hunt.pokemonId,
+                                          pokemon: poke,
+                                          targetGender: hunt.targetGender,
+                                          targetForms: hunt.targetForms,
+                                          pokemonFormId: hunt.pokemonFormId,
+                                          isShiny: _showShinySprite,
+                                          useArtwork: true,
+                                        ),
+                                        size: spriteSize,
+                                      );
+                                    },
                                   ),
                                   if (!_isLockMode)
                                     Positioned(

@@ -352,12 +352,30 @@ class ProviderLocalApiBackend implements LocalApiBackend {
         .toList();
   }
 
+  Map<String, dynamic> _enrichHuntJson(ShinyHunt hunt) {
+    final genderRate = dexProvider.allPokemon
+        .where((p) => p.id == hunt.pokemonId)
+        .firstOrNull
+        ?.genderRate;
+    return {
+      ...hunt.toJson(),
+      'effective_target_odds': ShinyTargetOddsHelper.effectiveTargetOdds(
+        hunt,
+        genderRate: genderRate,
+      ),
+      'has_target_modifier': ShinyTargetOddsHelper.hasActiveTargetModifier(
+        hunt,
+        genderRate: genderRate,
+      ),
+    };
+  }
+
   @override
   Future<List<Map<String, dynamic>>> listShinyHunts() async {
     await shinyHuntProvider.initialized;
     return shinyHuntProvider.hunts
         .where((h) => h.deletedAt == 0)
-        .map((h) => h.toJson())
+        .map(_enrichHuntJson)
         .toList();
   }
 
@@ -365,6 +383,22 @@ class ProviderLocalApiBackend implements LocalApiBackend {
   Future<Map<String, dynamic>> createShinyHunt(Map<String, dynamic> body) async {
     await shinyHuntProvider.initialized;
     final now = DateTime.now().toUtc();
+    final rawGender = body['targetGender']?.toString().trim().toLowerCase();
+    final normalizedGender =
+        (rawGender == 'male' || rawGender == 'female') ? rawGender : null;
+    final rawCustomFormProb = (body['customFormProbability'] as num?)?.toDouble();
+    final normalizedCustomFormProb = (rawCustomFormProb != null &&
+            rawCustomFormProb.isFinite &&
+            rawCustomFormProb > 0.0 &&
+            rawCustomFormProb <= 1.0)
+        ? rawCustomFormProb
+        : null;
+    final cleanedForms = body['targetForms'] is List
+        ? (body['targetForms'] as List)
+            .map((e) => e.toString().trim().toLowerCase())
+            .where((s) => s.isNotEmpty && s != 'any')
+            .toList()
+        : const <String>[];
     final hunt = ShinyHunt(
       id: body['id']?.toString() ?? const Uuid().v4(),
       title: body['title']?.toString() ?? 'Shiny Hunt',
@@ -380,12 +414,10 @@ class ProviderLocalApiBackend implements LocalApiBackend {
       baseOdds: (body['baseOdds'] as num?)?.toDouble() ?? 4096.0,
       spawnsPerEncounter: (body['spawnsPerEncounter'] as num?)?.toInt() ?? 1,
       incrementStep: (body['incrementStep'] as num?)?.toInt() ?? 1,
-      targetGender: body['targetGender']?.toString(),
+      targetGender: normalizedGender,
       useCuteCharm: (body['useCuteCharm'] as bool?) ?? false,
-      targetForms: body['targetForms'] is List
-          ? (body['targetForms'] as List).map((e) => e.toString()).where((s) => s.isNotEmpty).toList()
-          : const [],
-      customFormProbability: (body['customFormProbability'] as num?)?.toDouble(),
+      targetForms: cleanedForms,
+      customFormProbability: normalizedCustomFormProb,
       createdAt: now,
       updatedAt: now,
       timerStartedAt: now,
@@ -394,7 +426,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     await _runSuppressedHunt(() async {
       await shinyHuntProvider.createHunt(hunt);
     });
-    return hunt.toJson();
+    return _enrichHuntJson(hunt);
   }
 
   @override
@@ -455,7 +487,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
         result = current;
       }
     });
-    return result?.toJson();
+    return result != null ? _enrichHuntJson(result!) : null;
   }
 
   @override
@@ -586,7 +618,8 @@ class ProviderLocalApiBackend implements LocalApiBackend {
         });
       }
     });
-    return shinyHuntProvider.getHuntById(resolved.id)?.toJson();
+    final updated = shinyHuntProvider.getHuntById(resolved.id);
+    return updated != null ? _enrichHuntJson(updated) : null;
   }
 
   @override

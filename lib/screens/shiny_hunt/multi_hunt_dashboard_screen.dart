@@ -11,7 +11,8 @@ import '../../../services/shiny_auto_counter/shiny_auto_counter_config.dart';
 import '../../../services/shiny_auto_counter/shiny_auto_counter_service.dart';
 import '../../../services/shiny_auto_counter/shiny_slot_state_machine.dart';
 import '../../../utils/shiny_hunt_odds_helper.dart';
-import '../../../widgets/universal_poke_image.dart';
+import '../../../utils/shiny_hunt_sprite_helper.dart';
+import '../../../widgets/shiny_hunt_sprite.dart';
 import 'dialogs/create_edit_hunt_dialog.dart';
 import 'dialogs/record_phase_dialog.dart';
 import 'dialogs/shiny_auto_counter_setup_sheet.dart';
@@ -464,13 +465,27 @@ class _MultiHuntCard extends StatelessWidget {
             // Header: Sprite + Name + Rules + Edit + Open Counter
             Row(
               children: [
-                UniversalPokeImage(
-                  imageUrl:
-                      'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/${hunt.effectiveSpriteId}.png',
-                  fallbackUrl:
-                      'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${hunt.effectiveSpriteId}.png',
-                  width: 44,
-                  height: 44,
+                Builder(
+                  builder: (context) {
+                    DexProvider? dp;
+                    try {
+                      dp = Provider.of<DexProvider>(context, listen: false);
+                    } catch (_) {}
+                    final poke = dp?.allPokemon
+                        .where((p) => p.id == hunt.pokemonId)
+                        .firstOrNull;
+                    return ShinyHuntSprite(
+                      sprites: ShinyHuntSpriteHelper.resolveSprites(
+                        pokemonId: hunt.pokemonId,
+                        pokemon: poke,
+                        targetGender: hunt.targetGender,
+                        targetForms: hunt.targetForms,
+                        pokemonFormId: hunt.pokemonFormId,
+                        isShiny: true,
+                      ),
+                      size: 44,
+                    );
+                  },
                 ),
                 const SizedBox(width: 10),
                 Expanded(

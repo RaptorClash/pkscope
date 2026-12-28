@@ -1761,6 +1761,31 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_catch_details_title => 'Детали улова';
 	@override String get shiny_hunt_charm_badge => 'Шиллерпин';
 	@override String get shiny_hunt_form_label => 'форма';
+	@override String get shiny_hunt_target_gender => 'Целевой пол';
+	@override String get shiny_hunt_gender_any => 'Все равно';
+	@override String get shiny_hunt_gender_male => 'Мужской';
+	@override String get shiny_hunt_gender_female => 'Женский';
+	@override String get shiny_hunt_gender_diff_hint => 'Есть половые различия';
+	@override String get shiny_hunt_cute_charm_label => 'Очаровательный парень';
+	@override String get shiny_hunt_cute_charm_sub => 'Дикие встречи Gen 4–8 → 66,7 % желаемого пола';
+	@override String get shiny_hunt_form_mode_single => 'Всё равно / 1 форма';
+	@override String get shiny_hunt_form_mode_collection => 'Сбор-охота';
+	@override String get shiny_hunt_form_any => 'Все равно (100 %)';
+	@override String get shiny_hunt_form_select_all => 'Все';
+	@override String get shiny_hunt_form_select_none => 'Нет';
+	@override String get shiny_hunt_form_remaining => 'Еще {remaining} / {total} формы открыты';
+	@override String get shiny_hunt_form_switchable_info => 'Съёмная / временная форма — не влияет на шанс появления Shiny (100 %).';
+	@override String get shiny_hunt_form_controlled_info => 'Региональная, сезонная или биомозависимая форма — без случайного штрафа (100 %). При смешанном пуле спауна можно ниже при желании указать свой %.';
+	@override String get shiny_hunt_custom_form_prob_label => 'Собственная вероятность формы (%)';
+	@override String get shiny_hunt_custom_form_prob_hint => 'Необязательное значение, например 25 для 4 инкогнито в камере';
+	@override String get shiny_hunt_target_odds_label => 'Целевая квота';
+	@override String get shiny_hunt_any_shiny_label => 'Любой сияющий';
+	@override String get shiny_hunt_no_target_modifier => 'Нет активного штрафа за пол или форму.';
+	@override String get shiny_hunt_chance_target => 'Шанс на целевой шини';
+	@override String get shiny_hunt_odds_ratio_target => '{ratio}x целевые коэффициенты';
+	@override String get shiny_hunt_phase_form_label => 'Отметить форму цели как захваченную';
+	@override String get shiny_hunt_phase_form_remove => 'Удалить из открытых целевых форм (скорректировать коэффициенты)';
+	@override String get shiny_hunt_collection_badge => 'Сбор-охота: {remaining} открыто';
 	@override String get controls_guide_title => 'Операции и сочетания клавиш';
 	@override String get controls_guide_sub => 'Ярлыки, мышь и сенсорные жесты';
 	@override String get controls_tab_desktop => 'Настольные и веб-приложения';
@@ -4968,6 +4993,31 @@ extension on TranslationsRu {
 			'shiny_hunt_catch_details_title' => 'Детали улова',
 			'shiny_hunt_charm_badge' => 'Шиллерпин',
 			'shiny_hunt_form_label' => 'форма',
+			'shiny_hunt_target_gender' => 'Целевой пол',
+			'shiny_hunt_gender_any' => 'Все равно',
+			'shiny_hunt_gender_male' => 'Мужской',
+			'shiny_hunt_gender_female' => 'Женский',
+			'shiny_hunt_gender_diff_hint' => 'Есть половые различия',
+			'shiny_hunt_cute_charm_label' => 'Очаровательный парень',
+			'shiny_hunt_cute_charm_sub' => 'Дикие встречи Gen 4–8 → 66,7 % желаемого пола',
+			'shiny_hunt_form_mode_single' => 'Всё равно / 1 форма',
+			'shiny_hunt_form_mode_collection' => 'Сбор-охота',
+			'shiny_hunt_form_any' => 'Все равно (100 %)',
+			'shiny_hunt_form_select_all' => 'Все',
+			'shiny_hunt_form_select_none' => 'Нет',
+			'shiny_hunt_form_remaining' => 'Еще {remaining} / {total} формы открыты',
+			'shiny_hunt_form_switchable_info' => 'Съёмная / временная форма — не влияет на шанс появления Shiny (100 %).',
+			'shiny_hunt_form_controlled_info' => 'Региональная, сезонная или биомозависимая форма — без случайного штрафа (100 %). При смешанном пуле спауна можно ниже при желании указать свой %.',
+			'shiny_hunt_custom_form_prob_label' => 'Собственная вероятность формы (%)',
+			'shiny_hunt_custom_form_prob_hint' => 'Необязательное значение, например 25 для 4 инкогнито в камере',
+			'shiny_hunt_target_odds_label' => 'Целевая квота',
+			'shiny_hunt_any_shiny_label' => 'Любой сияющий',
+			'shiny_hunt_no_target_modifier' => 'Нет активного штрафа за пол или форму.',
+			'shiny_hunt_chance_target' => 'Шанс на целевой шини',
+			'shiny_hunt_odds_ratio_target' => '{ratio}x целевые коэффициенты',
+			'shiny_hunt_phase_form_label' => 'Отметить форму цели как захваченную',
+			'shiny_hunt_phase_form_remove' => 'Удалить из открытых целевых форм (скорректировать коэффициенты)',
+			'shiny_hunt_collection_badge' => 'Сбор-охота: {remaining} открыто',
 			'controls_guide_title' => 'Операции и сочетания клавиш',
 			'controls_guide_sub' => 'Ярлыки, мышь и сенсорные жесты',
 			'controls_tab_desktop' => 'Настольные и веб-приложения',
@@ -5269,6 +5319,8 @@ extension on TranslationsRu {
 			'scanner_dock_live' => 'В ПРЯМОМ ЭФИРЕ',
 			'scanner_dock_paused' => 'ПРИОСТАНОВЛЕНО',
 			'scanner_dock_active' => 'Live-трекер активен',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_dock_inactive' => 'Трекер приостановлен',
 			'scanner_dock_caught' => '✔ Поймано',
 			'scanner_dock_missing' => 'Отсутствует в целевом Покедексе',
@@ -5294,8 +5346,6 @@ extension on TranslationsRu {
 			'scanner_hud_pin_off_tooltip' => 'Больше не закреплять',
 			'scanner_hud_pin_on_tooltip' => 'Всегда на переднем плане',
 			'scanner_hud_expand_tooltip' => 'Развернуть',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_hud_compact_tooltip' => 'Компактный вид',
 			'scanner_hud_close_tooltip' => 'Закрыть',
 			'scanner_pause_suffix' => 'Пауза',
@@ -5783,6 +5833,8 @@ extension on TranslationsRu {
 			'tutorial_auto_api_demo_server_title' => 'Надёжный локальный сервер Live-API',
 			'tutorial_auto_api_demo_server_text' => 'Локальный сервер REST и WebSocket по умолчанию слушает только 127.0.0.1:59123 и защищает каждое изменение 256-битным токеном доступа.',
 			'tutorial_auto_api_demo_cli_title' => 'PokéVault CLI (pokevault)',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_auto_api_demo_cli_text' => 'Управляй Dexe, ловлей, охотой на Shiny и экспортом прямо в терминале. Когда приложение запущено, GUI обновляется в реальном времени – иначе CLI напрямую обращается к SQLite (WAL).',
 			'tutorial_auto_api_demo_tui_title' => 'Терминальный дашборд (pkscope-tui)',
 			'tutorial_auto_api_demo_tui_text' => 'Интерактивный терминальный интерфейс предлагает 4 стиля отображения (Modern, Purist, Classic, High-Contrast), поддержку мыши и синхронизацию в реальном времени через WebSocket.',
@@ -5808,8 +5860,6 @@ extension on TranslationsRu {
 			'cli_api.allow_lan_subtitle' => 'Для внешних IP или LAN требуется свой токен авторизации.',
 			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'Подключения по LAN используют незашифрованный HTTP. Используйте только в доверенных сетях или через VPN (например, Tailscale/SSH).',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.custom_token_label' => 'Свой токен (необязательно для loopback, обязателен для LAN)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Показать / скрыть токен',
 			'cli_api.generate_token_tooltip' => 'Сгенерировать надёжный случайный токен',
@@ -6297,6 +6347,8 @@ extension on TranslationsRu {
 			'theme_sync_active_subtitle' => 'Выкл = собственные цвета для каждого устройства; сохранённые настраиваемые пресеты всегда синхронизируются',
 			'theme_open_studio' => 'Открыть расширенную студию тем (экспериментально)',
 			'theme_studio_experimental_badge' => 'Экспериментальный',
+			_ => null,
+		} ?? switch (path) {
 			'theme_studio_experimental_hint' => 'Экспериментальная функция — предназначена для тестирования собственных цветовых схем.',
 			'theme_bg_harmonize_hint' => 'AppBar, карты и диалоги автоматически подстраиваются',
 			'theme_remove_custom_color' => 'Удалить собственный цвет',
@@ -6322,8 +6374,6 @@ extension on TranslationsRu {
 			'theme_studio_token_appbar' => 'Фон панели приложений',
 			'theme_studio_token_on_surface' => 'Текст (На поверхности)',
 			'theme_studio_token_outline' => 'Рамка (Outline)',
-			_ => null,
-		} ?? switch (path) {
 			'theme_studio_token_error' => 'Ошибка / Удалить',
 			'theme_studio_token_caught' => 'Статус: Пленник',
 			'theme_studio_token_shiny' => 'Статус: Блестящий',

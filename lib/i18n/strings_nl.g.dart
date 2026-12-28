@@ -1761,6 +1761,31 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_catch_details_title => 'Vang details';
 	@override String get shiny_hunt_charm_badge => 'vlindergoud';
 	@override String get shiny_hunt_form_label => 'vorm';
+	@override String get shiny_hunt_target_gender => 'Doel-Geslacht';
+	@override String get shiny_hunt_gender_any => 'Maakt niet uit';
+	@override String get shiny_hunt_gender_male => 'Mannelijk';
+	@override String get shiny_hunt_gender_female => 'Vrouwelijk';
+	@override String get shiny_hunt_gender_diff_hint => 'Heeft geslachtsverschillen';
+	@override String get shiny_hunt_cute_charm_label => 'Charmemagneets';
+	@override String get shiny_hunt_cute_charm_sub => 'Wilde Encounter Gen 4–8 → 66,7 % Gewenst geslacht';
+	@override String get shiny_hunt_form_mode_single => 'Gelijk / 1 vorm';
+	@override String get shiny_hunt_form_mode_collection => 'Verzamel-Jacht';
+	@override String get shiny_hunt_form_any => 'Maakt niet uit (100 %)';
+	@override String get shiny_hunt_form_select_all => 'Alles';
+	@override String get shiny_hunt_form_select_none => 'Geen';
+	@override String get shiny_hunt_form_remaining => 'Nog {remaining} / {total} vormen open';
+	@override String get shiny_hunt_form_switchable_info => 'Verwisselbare / tijdelijke vorm — beïnvloedt de kans op Shiny niet (100 %).';
+	@override String get shiny_hunt_form_controlled_info => 'Regio-, seizoens- of biomaafhankelijke vorm — geen toevallige malus (100%). Bij een gemengd spawn-pool kan hieronder optioneel een eigen % worden ingesteld.';
+	@override String get shiny_hunt_custom_form_prob_label => 'Eigen vorm-kans (%)';
+	@override String get shiny_hunt_custom_form_prob_hint => 'Optionele waarde, bijvoorbeeld 25 voor 4 Inkognito in één kamer';
+	@override String get shiny_hunt_target_odds_label => 'Doelquote';
+	@override String get shiny_hunt_any_shiny_label => 'Elke Shiny';
+	@override String get shiny_hunt_no_target_modifier => 'Geen geslachts- of vormmalus actief.';
+	@override String get shiny_hunt_chance_target => 'Kans op doel-Shiny';
+	@override String get shiny_hunt_odds_ratio_target => '{ratio}x Doel-Kansen';
+	@override String get shiny_hunt_phase_form_label => 'Gevangene doelvorm afvinken';
+	@override String get shiny_hunt_phase_form_remove => 'Uit open doelvormen verwijderen (kansen aanpassen)';
+	@override String get shiny_hunt_collection_badge => 'Verzameljacht: {remaining} open';
 	@override String get controls_guide_title => 'Bediening en sneltoetsen';
 	@override String get controls_guide_sub => 'Snelkoppelingen, muis- en aanraakbewegingen';
 	@override String get controls_tab_desktop => 'Bureaublad & Web';
@@ -2370,7 +2395,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_mob_pip_enlarge => 'Camera vergroten';
 	@override String get scanner_mob_pip_scanning => 'Scannen...';
 	@override String get scanner_mob_pip_draggable => 'Verplaatsbaar';
-	@override String get scanner_mob_auto_mode => 'AUTO-MODUS · {preset}';
+	@override String get scanner_mob_auto_mode => 'AUTOMODUS · {preset}';
 	@override String get shiny_auto_btn_tooltip => 'Auto-scanner configureren';
 	@override String get shiny_auto_bar_active => 'Automatische teller actief';
 	@override String get shiny_auto_bar_paused => 'Auto-teller gepauzeerd';
@@ -2972,7 +2997,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get event_detail_level => 'niveau';
 	@override String get event_detail_nature => 'wezen';
 	@override String get event_detail_ability => 'Vermogen';
-	@override String get event_detail_item => 'Item';
+	@override String get event_detail_item => 'Voorwerp';
 	@override String get event_detail_tera => 'Tera-type';
 	@override String get event_detail_moves => 'Aanvallen';
 	@override String get event_detail_relearn_moves => 'Herinnerbare aanvallen';
@@ -4968,6 +4993,31 @@ extension on TranslationsNl {
 			'shiny_hunt_catch_details_title' => 'Vang details',
 			'shiny_hunt_charm_badge' => 'vlindergoud',
 			'shiny_hunt_form_label' => 'vorm',
+			'shiny_hunt_target_gender' => 'Doel-Geslacht',
+			'shiny_hunt_gender_any' => 'Maakt niet uit',
+			'shiny_hunt_gender_male' => 'Mannelijk',
+			'shiny_hunt_gender_female' => 'Vrouwelijk',
+			'shiny_hunt_gender_diff_hint' => 'Heeft geslachtsverschillen',
+			'shiny_hunt_cute_charm_label' => 'Charmemagneets',
+			'shiny_hunt_cute_charm_sub' => 'Wilde Encounter Gen 4–8 → 66,7 % Gewenst geslacht',
+			'shiny_hunt_form_mode_single' => 'Gelijk / 1 vorm',
+			'shiny_hunt_form_mode_collection' => 'Verzamel-Jacht',
+			'shiny_hunt_form_any' => 'Maakt niet uit (100 %)',
+			'shiny_hunt_form_select_all' => 'Alles',
+			'shiny_hunt_form_select_none' => 'Geen',
+			'shiny_hunt_form_remaining' => 'Nog {remaining} / {total} vormen open',
+			'shiny_hunt_form_switchable_info' => 'Verwisselbare / tijdelijke vorm — beïnvloedt de kans op Shiny niet (100 %).',
+			'shiny_hunt_form_controlled_info' => 'Regio-, seizoens- of biomaafhankelijke vorm — geen toevallige malus (100%). Bij een gemengd spawn-pool kan hieronder optioneel een eigen % worden ingesteld.',
+			'shiny_hunt_custom_form_prob_label' => 'Eigen vorm-kans (%)',
+			'shiny_hunt_custom_form_prob_hint' => 'Optionele waarde, bijvoorbeeld 25 voor 4 Inkognito in één kamer',
+			'shiny_hunt_target_odds_label' => 'Doelquote',
+			'shiny_hunt_any_shiny_label' => 'Elke Shiny',
+			'shiny_hunt_no_target_modifier' => 'Geen geslachts- of vormmalus actief.',
+			'shiny_hunt_chance_target' => 'Kans op doel-Shiny',
+			'shiny_hunt_odds_ratio_target' => '{ratio}x Doel-Kansen',
+			'shiny_hunt_phase_form_label' => 'Gevangene doelvorm afvinken',
+			'shiny_hunt_phase_form_remove' => 'Uit open doelvormen verwijderen (kansen aanpassen)',
+			'shiny_hunt_collection_badge' => 'Verzameljacht: {remaining} open',
 			'controls_guide_title' => 'Bediening en sneltoetsen',
 			'controls_guide_sub' => 'Snelkoppelingen, muis- en aanraakbewegingen',
 			'controls_tab_desktop' => 'Bureaublad & Web',
@@ -5269,6 +5319,8 @@ extension on TranslationsNl {
 			'scanner_dock_live' => 'LIVE',
 			'scanner_dock_paused' => 'GEPAUZEERD',
 			'scanner_dock_active' => 'Live-tracker actief',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_dock_inactive' => 'Tracker gepauzeerd',
 			'scanner_dock_caught' => '✔ Gevangen',
 			'scanner_dock_missing' => 'Ontbreekt in de doeldex',
@@ -5294,8 +5346,6 @@ extension on TranslationsNl {
 			'scanner_hud_pin_off_tooltip' => 'Niet meer vastzetten',
 			'scanner_hud_pin_on_tooltip' => 'Altijd op de voorgrond',
 			'scanner_hud_expand_tooltip' => 'Maximaliseren',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_hud_compact_tooltip' => 'Compactweergave',
 			'scanner_hud_close_tooltip' => 'Sluiten',
 			'scanner_pause_suffix' => 'Pauze',
@@ -5579,7 +5629,7 @@ extension on TranslationsNl {
 			'scanner_mob_pip_enlarge' => 'Camera vergroten',
 			'scanner_mob_pip_scanning' => 'Scannen...',
 			'scanner_mob_pip_draggable' => 'Verplaatsbaar',
-			'scanner_mob_auto_mode' => 'AUTO-MODUS · {preset}',
+			'scanner_mob_auto_mode' => 'AUTOMODUS · {preset}',
 			'shiny_auto_btn_tooltip' => 'Auto-scanner configureren',
 			'shiny_auto_bar_active' => 'Automatische teller actief',
 			'shiny_auto_bar_paused' => 'Auto-teller gepauzeerd',
@@ -5783,6 +5833,8 @@ extension on TranslationsNl {
 			'tutorial_auto_api_demo_server_title' => 'Veilige lokale Live-API-server',
 			'tutorial_auto_api_demo_server_text' => 'De lokale REST- & WebSocket-server luistert standaard alleen op 127.0.0.1:59123 en beschermt elke mutatie met een 256-bits bearer-token.',
 			'tutorial_auto_api_demo_cli_title' => 'PokéVault CLI (pokevault)',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_auto_api_demo_cli_text' => 'Beheer Dexe, vangsten, Shiny-jachten en exports direct in de terminal. Als de app draait, werkt de GUI live bij – anders gebruikt de CLI direct SQLite (WAL).',
 			'tutorial_auto_api_demo_tui_title' => 'Terminal-dashboard (pkscope-tui)',
 			'tutorial_auto_api_demo_tui_text' => 'De interactieve terminal-UI biedt 4 weergavestijlen (Modern, Purist, Classic, High-Contrast), muisondersteuning en live-synchronisatie via WebSocket.',
@@ -5808,8 +5860,6 @@ extension on TranslationsNl {
 			'cli_api.allow_lan_subtitle' => 'Externe IP\'s of LAN-toegang vereisen een eigen auth-token.',
 			'cli_api.lan_http_badge' => 'LAN (HTTP)',
 			'cli_api.lan_http_warning' => 'LAN-verbindingen gebruiken onversleuteld HTTP. Gebruik dit alleen op vertrouwde netwerken of via een VPN (bijv. Tailscale/SSH).',
-			_ => null,
-		} ?? switch (path) {
 			'cli_api.custom_token_label' => 'Eigen auth-token (optioneel voor loopback, verplicht voor LAN)',
 			'cli_api.toggle_token_visibility_tooltip' => 'Token tonen / verbergen',
 			'cli_api.generate_token_tooltip' => 'Veilig willekeurig token genereren',
@@ -6210,7 +6260,7 @@ extension on TranslationsNl {
 			'event_detail_level' => 'niveau',
 			'event_detail_nature' => 'wezen',
 			'event_detail_ability' => 'Vermogen',
-			'event_detail_item' => 'Item',
+			'event_detail_item' => 'Voorwerp',
 			'event_detail_tera' => 'Tera-type',
 			'event_detail_moves' => 'Aanvallen',
 			'event_detail_relearn_moves' => 'Herinnerbare aanvallen',
@@ -6297,6 +6347,8 @@ extension on TranslationsNl {
 			'theme_sync_active_subtitle' => 'Uit = eigen kleuren per apparaat; opgeslagen aangepaste presets worden altijd gesynchroniseerd',
 			'theme_open_studio' => 'Uitgebreide thema-studio openen (Experimenteel)',
 			'theme_studio_experimental_badge' => 'Experimenteel',
+			_ => null,
+		} ?? switch (path) {
 			'theme_studio_experimental_hint' => 'Experimentele functie — bedoeld om eigen kleurencombinaties uit te proberen.',
 			'theme_bg_harmonize_hint' => 'AppBar, kaarten en dialoogvensters passen zich automatisch aan',
 			'theme_remove_custom_color' => 'Eigen kleur verwijderen',
@@ -6322,8 +6374,6 @@ extension on TranslationsNl {
 			'theme_studio_token_appbar' => 'AppBar-achtergrond',
 			'theme_studio_token_on_surface' => 'Tekst (Op Oppervlak)',
 			'theme_studio_token_outline' => 'Frame (Omrissing)',
-			_ => null,
-		} ?? switch (path) {
 			'theme_studio_token_error' => 'Fout / Verwijderen',
 			'theme_studio_token_caught' => 'Status: Gevangene',
 			'theme_studio_token_shiny' => 'Status: Glanzend',

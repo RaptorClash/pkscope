@@ -8,10 +8,13 @@ import '../../../providers/dex_provider.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../providers/shiny_hunt_provider.dart';
 import '../../../utils/shiny_hunt_odds_helper.dart';
+import '../../../utils/shiny_hunt_sprite_helper.dart';
 import '../../../utils/shiny_logic_helper.dart';
 import '../../../utils/dex_logic_helper.dart';
 import '../../../services/database_service.dart';
+import '../../../services/shiny_lock_service.dart';
 import '../../../i18n/strings.g.dart';
+import '../../../widgets/shiny_hunt_sprite.dart';
 import '../../../widgets/universal_poke_image.dart';
 import '../../../models/tutorial_step.dart';
 import '../../../widgets/tutorial/tutorial_overlay.dart';
@@ -503,7 +506,7 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
       }
       return;
     }
-    if (suffix == 'male') {
+    if (suffix == 'm' || suffix == 'male') {
       if (pokemon.genderRate >= 1 && pokemon.genderRate <= 7) {
         _targetGender = 'male';
       }
@@ -904,10 +907,18 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
                         children: [
                           Row(
                             children: [
-                              UniversalPokeImage(
-                                imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/${(_pokemonFormId != null && _pokemonFormId! > 0) ? _pokemonFormId : _pokemonId}.png',
-                                width: 50,
-                                height: 50,
+                              ShinyHuntSprite(
+                                sprites: _pokemonId != null
+                                    ? ShinyHuntSpriteHelper.resolveSprites(
+                                        pokemonId: _pokemonId!,
+                                        pokemon: currentPokemon,
+                                        targetGender: _targetGender,
+                                        targetForms: _targetForms,
+                                        pokemonFormId: _pokemonFormId,
+                                        isShiny: true,
+                                      )
+                                    : const [],
+                                size: 50,
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -945,11 +956,23 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
                           Builder(
                             builder: (context) {
                               // Fix: deduplicate forms by name (not imageId) so forms sharing a base sprite
-                              // (Unown 28, Deerling 4, Sinistea 2, Vivillon 20, etc.) are all selectable.
+                              // (Unown 28, Deerling 4, Sinistea 2, Vivillon 20, etc.) are all selectable,
+                              // and hide shiny-locked forms unless allowShinyLockOverride is enabled.
+                              bool allowShinyLockOverride = ShinyLockService.allowOverride;
+                              try {
+                                allowShinyLockOverride = Provider.of<SettingsProvider>(context).allowShinyLockOverride;
+                              } catch (_) {}
                               final seenFormNames = <String>{};
                               final uniqueForms = availableForms.where((f) {
                                 final key = f.name.trim().toLowerCase();
-                                return key.isNotEmpty && seenFormNames.add(key);
+                                if (key.isEmpty || !seenFormNames.add(key)) return false;
+                                if (!allowShinyLockOverride && _pokemonId != null) {
+                                  final isLocked = ShinyLockService.isUniqueIdShinyLocked('${_pokemonId}_${f.name}');
+                                  if (isLocked && !_targetForms.contains(f.name)) {
+                                    return false;
+                                  }
+                                }
+                                return true;
                               }).toList();
 
                               final isOnlyGenderForms = uniqueForms.isNotEmpty &&
@@ -1136,7 +1159,12 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
                                             child: Text(t.shiny_hunt_form_any),
                                           ),
                                           ...uniqueForms.map((form) {
-                                            final formImgId = form.imageId > 0 ? form.imageId : _pokemonId!;
+                                            final formSprite = ShinyHuntSpriteHelper.resolveFormSprite(
+                                              _pokemonId!,
+                                              form.name,
+                                              pokemon: currentPokemon,
+                                              isShiny: true,
+                                            );
                                             final formTitle = DexLogicHelper.getFormDisplayName(form.name);
                                             final defProb = _pokemonId != null
                                                 ? ShinyTargetOddsHelper.defaultSingleFormProbability(_pokemonId!, form.name)
@@ -1150,7 +1178,8 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
                                                   UniversalPokeImage(
-                                                    imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/$formImgId.png',
+                                                    imageUrl: formSprite.primaryUrl,
+                                                    fallbackUrl: formSprite.fallbackUrl,
                                                     width: 24,
                                                     height: 24,
                                                   ),
@@ -1688,6 +1717,11 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
                                 targetPoke.hasGenderDifferences &&
                                 (linkedDex == null || linkedDex.includeGenders)) {
                               resolvedUid = '${_pokemonId}_f';
+                            } else if (_targetGender == 'male' &&
+                                targetPoke != null &&
+                                targetPoke.hasGenderDifferences &&
+                                (linkedDex == null || linkedDex.includeGenders)) {
+                              resolvedUid = '${_pokemonId}_m';
                             } else if (resolvedUid == null || resolvedUid.isEmpty) {
                               final matched = pokeForms.where((f) => (f.imageId > 0 ? f.imageId : _pokemonId!) == _pokemonFormId).firstOrNull ?? pokeForms.firstOrNull;
                               resolvedUid = matched != null

@@ -6,8 +6,11 @@ import '../../models/tutorial_step.dart';
 import '../../providers/dex_provider.dart';
 import '../../providers/shiny_hunt_provider.dart';
 import '../../providers/tutorial_provider.dart';
+import '../../utils/dex_logic_helper.dart';
 import '../../utils/shiny_hunt_odds_helper.dart';
+import '../../utils/shiny_hunt_sprite_helper.dart';
 import '../../i18n/strings.g.dart';
+import '../../widgets/shiny_hunt_sprite.dart';
 import '../../widgets/universal_poke_image.dart';
 import '../../widgets/tutorial/tutorial_overlay.dart';
 import 'multi_hunt_dashboard_screen.dart';
@@ -474,10 +477,16 @@ class _ShinyHuntsHubScreenState extends State<ShinyHuntsHubScreen>
                 children: [
                   Row(
                     children: [
-                      UniversalPokeImage(
-                        imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/${hunt.effectiveSpriteId}.png',
-                        width: 56,
-                        height: 56,
+                      ShinyHuntSprite(
+                        sprites: ShinyHuntSpriteHelper.resolveSprites(
+                          pokemonId: hunt.pokemonId,
+                          pokemon: dp?.allPokemon.where((p) => p.id == hunt.pokemonId).firstOrNull,
+                          targetGender: hunt.targetGender,
+                          targetForms: hunt.targetForms,
+                          pokemonFormId: hunt.pokemonFormId,
+                          isShiny: true,
+                        ),
+                        size: 56,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -505,7 +514,8 @@ class _ShinyHuntsHubScreenState extends State<ShinyHuntsHubScreen>
                                     if (hunt.useCuteCharm && hunt.targetGender != null) t.shiny_hunt_cute_charm_label,
                                     if (hunt.targetForms.length > 1)
                                       t.shiny_hunt_collection_badge.replaceAll('{remaining}', '${hunt.targetForms.length}'),
-                                    if (hunt.targetForms.length == 1) hunt.targetForms.first,
+                                    if (hunt.targetForms.length == 1)
+                                      DexLogicHelper.getFormDisplayName(hunt.targetForms.first),
                                   ].join(' · '),
                                   style: TextStyle(color: Colors.amber.shade700, fontSize: 11, fontWeight: FontWeight.w600),
                                   overflow: TextOverflow.ellipsis,
@@ -802,11 +812,17 @@ class _ShinyHuntsHubScreenState extends State<ShinyHuntsHubScreen>
                   Stack(
                     alignment: Alignment.topLeft,
                     children: [
-                      UniversalPokeImage(
-                        imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/${hunt.effectiveSpriteId}.png',
-                        fallbackUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/${hunt.effectiveSpriteId}.png',
-                        width: 60,
-                        height: 60,
+                      ShinyHuntSprite(
+                        sprites: ShinyHuntSpriteHelper.resolveSprites(
+                          pokemonId: hunt.pokemonId,
+                          pokemon: dp?.allPokemon.where((p) => p.id == hunt.pokemonId).firstOrNull,
+                          targetGender: hunt.targetGender,
+                          targetForms: hunt.targetForms,
+                          pokemonFormId: hunt.pokemonFormId,
+                          isShiny: true,
+                          useArtwork: true,
+                        ),
+                        size: 60,
                       ),
                       const Icon(Icons.star, color: Colors.amber, size: 20),
                     ],
