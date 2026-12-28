@@ -65,6 +65,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _previousDexCount = 0;
   int _previousFolderCount = 0;
   final FocusNode _searchFocusNode = FocusNode();
+  final TextEditingController _searchController = TextEditingController();
   Timer? _startupWatchdogTimer;
   bool _showStartupRecoveryAction = false;
   bool _startupMarkedHealthy = false;
@@ -119,6 +120,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _startupWatchdogTimer?.cancel();
     _searchFocusNode.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -1044,10 +1046,22 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Expanded(
                         child: TextField(
+                          controller: _searchController,
                           focusNode: _searchFocusNode,
                           decoration: InputDecoration(
                             hintText: t.search_hint_global,
                             prefixIcon: const Icon(Icons.search),
+                            suffixIcon: _searchQuery.isNotEmpty
+                                ? IconButton(
+                                    key: const Key('home_search_clear_btn'),
+                                    icon: const Icon(Icons.close, size: 20),
+                                    tooltip: t.search_clear_tooltip,
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      setState(() => _searchQuery = '');
+                                    },
+                                  )
+                                : null,
                             filled: true,
                             fillColor: Theme.of(context)
                                 .colorScheme

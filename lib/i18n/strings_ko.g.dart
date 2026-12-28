@@ -3244,6 +3244,13 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get dex_sync_backfill_btn => '기존 포획물 지금 맞추기';
 	@override String dex_sync_backfill_done({required Object count}) => '${count} 기존 항목을 연결된 Dex로 전송합니다.';
 	@override String get dex_sync_backfill_none => '모든 연결된 덱은 이미 최신입니다.';
+	@override String get dex_sync_picker_search_hint => '이름, 지방 또는 폴더로 Dex 검색...';
+	@override String get dex_sync_picker_no_matches => '일치하는 Dex를 찾을 수 없습니다.';
+	@override String get dex_sync_incoming_label => '동기화 출처:';
+	@override String dex_sync_badge_tooltip({required Object count}) => '${count}개의 Dex와 연결됨';
+	@override String get home_search_no_results => '검색 결과가 없습니다';
+	@override String get dex_sync_dir_incoming => '수신 (←)';
+	@override String get cross_dex_current_badge => '현재';
 }
 
 // Path: cli_api
@@ -6535,6 +6542,13 @@ extension on TranslationsKo {
 			'dex_sync_backfill_btn' => '기존 포획물 지금 맞추기',
 			'dex_sync_backfill_done' => ({required Object count}) => '${count} 기존 항목을 연결된 Dex로 전송합니다.',
 			'dex_sync_backfill_none' => '모든 연결된 덱은 이미 최신입니다.',
+			'dex_sync_picker_search_hint' => '이름, 지방 또는 폴더로 Dex 검색...',
+			'dex_sync_picker_no_matches' => '일치하는 Dex를 찾을 수 없습니다.',
+			'dex_sync_incoming_label' => '동기화 출처:',
+			'dex_sync_badge_tooltip' => ({required Object count}) => '${count}개의 Dex와 연결됨',
+			'home_search_no_results' => '검색 결과가 없습니다',
+			'dex_sync_dir_incoming' => '수신 (←)',
+			'cross_dex_current_badge' => '현재',
 			_ => null,
 		};
 	}

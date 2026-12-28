@@ -3238,5 +3238,12 @@
   "dex_sync_shiny_guard_hint": "Proteção Shiny-Dex: Capturas normais não marcam este Shiny-Dex.",
   "dex_sync_backfill_btn": "Combinar capturas existentes agora",
   "dex_sync_backfill_done": "Transferir $count entradas existentes para os Dexe vinculados.",
-  "dex_sync_backfill_none": "Todos os Dexe vinculados já estão atualizados."
+  "dex_sync_backfill_none": "Todos os Dexe vinculados já estão atualizados.",
+  "dex_sync_picker_search_hint": "Pesquisar Dex por nome, região ou pasta...",
+  "dex_sync_picker_no_matches": "Nenhum Dex correspondente encontrado.",
+  "dex_sync_incoming_label": "Sincronizado de:",
+  "dex_sync_badge_tooltip": "Vinculado a $count Dex(es)",
+  "home_search_no_results": "Nenhum resultado encontrado",
+  "dex_sync_dir_incoming": "Entrada (←)",
+  "cross_dex_current_badge": "Atual"
 }

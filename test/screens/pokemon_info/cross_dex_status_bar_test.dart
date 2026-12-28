@@ -183,4 +183,94 @@ void main() {
     expect(DexLogicHelper.isPokemonCaught(provider.userDexes.firstWhere((d) => d.id == 'nat'), '25_normal'), isTrue);
     expect(DexLogicHelper.isPokemonCaught(provider.userDexes.firstWhere((d) => d.id == 'hoenn'), '25_normal'), isTrue);
   });
+
+  testWidgets('CrossDexStatusBar shows ratio pill, tooltips, alpha badge, and switches DE <-> EN at 320x480', (tester) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    LocaleSettings.setLocale(AppLocale.en);
+    final provider = await createProvider(
+      dexes: [
+        UserDex(
+          id: 'hoenn',
+          title: 'Hoenn Living Dex',
+          region: 'hoenn',
+          includeGenders: false,
+          includeRegional: false,
+          includeMega: false,
+          includeGMax: false,
+          includeOther: false,
+          isShinyDex: false,
+          alphaIds: ['25_normal'],
+          syncLinks: const [DexSyncLink(targetDexId: 'nat')],
+        ),
+        UserDex(
+          id: 'nat',
+          title: 'National Living Dex',
+          region: 'national_overall',
+          includeGenders: false,
+          includeRegional: false,
+          includeMega: false,
+          includeGMax: false,
+          includeOther: false,
+          isShinyDex: false,
+          syncLinks: const [DexSyncLink(targetDexId: 'hoenn')],
+        ),
+      ],
+    );
+    addTearDown(provider.dispose);
+
+    final entry = DexDisplayEntry(
+      pokemon: _makePikachu(),
+      uniqueId: '25_normal',
+      displaySuffix: '',
+      imageUrl: '',
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<DexProvider>.value(
+        value: provider,
+        child: MaterialApp(
+          home: Scaffold(
+            body: CrossDexStatusBar(entry: entry, currentDexId: 'hoenn'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('0/2'), findsOneWidget);
+    expect(find.byKey(const Key('cross_dex_alpha_hoenn')), findsOneWidget);
+
+    final tooltips = tester.widgetList<Tooltip>(find.byType(Tooltip)).map((t) => t.message).toList();
+    expect(tooltips, contains(t.cross_dex_switch_tooltip(dex: 'National Living Dex')));
+    expect(tooltips, contains(t.cross_dex_quick_toggle_tooltip(dex: 'National Living Dex')));
+    expect(tooltips, contains(t.dex_sync_dir_bidirectional));
+
+    // Toggle National -> propagates to Hoenn -> ratio becomes 2/2
+    await tester.tap(find.byKey(const Key('cross_dex_toggle_nat')));
+    await tester.pumpAndSettle();
+    expect(find.text('2/2'), findsOneWidget);
+
+    // Switch locale to DE and ensure no overflow
+    LocaleSettings.setLocale(AppLocale.de);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<DexProvider>.value(
+        value: provider,
+        child: MaterialApp(
+          home: Scaffold(
+            body: CrossDexStatusBar(entry: entry, currentDexId: 'hoenn'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('In deinen Dexen'), findsOneWidget);
+  });
 }

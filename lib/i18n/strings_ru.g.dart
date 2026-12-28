@@ -3244,6 +3244,13 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get dex_sync_backfill_btn => 'Сравнить существующие ловли';
 	@override String dex_sync_backfill_done({required Object count}) => 'Передать ${count} существующих записей на связанные Dexe.';
 	@override String get dex_sync_backfill_none => 'Все связанные Dexы уже актуальны.';
+	@override String get dex_sync_picker_search_hint => 'Поиск Dex по названию, региону или папке...';
+	@override String get dex_sync_picker_no_matches => 'Подходящие Dex не найдены.';
+	@override String get dex_sync_incoming_label => 'Синхронизация из:';
+	@override String dex_sync_badge_tooltip({required Object count}) => 'Связано с ${count} Dex';
+	@override String get home_search_no_results => 'Ничего не найдено';
+	@override String get dex_sync_dir_incoming => 'Входящее (←)';
+	@override String get cross_dex_current_badge => 'Текущий';
 }
 
 // Path: cli_api
@@ -6535,6 +6542,13 @@ extension on TranslationsRu {
 			'dex_sync_backfill_btn' => 'Сравнить существующие ловли',
 			'dex_sync_backfill_done' => ({required Object count}) => 'Передать ${count} существующих записей на связанные Dexe.',
 			'dex_sync_backfill_none' => 'Все связанные Dexы уже актуальны.',
+			'dex_sync_picker_search_hint' => 'Поиск Dex по названию, региону или папке...',
+			'dex_sync_picker_no_matches' => 'Подходящие Dex не найдены.',
+			'dex_sync_incoming_label' => 'Синхронизация из:',
+			'dex_sync_badge_tooltip' => ({required Object count}) => 'Связано с ${count} Dex',
+			'home_search_no_results' => 'Ничего не найдено',
+			'dex_sync_dir_incoming' => 'Входящее (←)',
+			'cross_dex_current_badge' => 'Текущий',
 			_ => null,
 		};
 	}

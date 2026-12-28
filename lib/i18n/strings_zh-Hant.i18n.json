@@ -3238,5 +3238,12 @@
   "dex_sync_shiny_guard_hint": "閃光圖鑑保護：普通捕獲將不標記此閃光圖鑑。",
   "dex_sync_backfill_btn": "現在對現有捕獲進行匹配",
   "dex_sync_backfill_done": "將 $count 個現有條目轉移到已連結的 Dex。",
-  "dex_sync_backfill_none": "所有已連結的 Dex 都已是最新的。"
+  "dex_sync_backfill_none": "所有已連結的 Dex 都已是最新的。",
+  "dex_sync_picker_search_hint": "依名稱、地區或資料夾搜尋 Dex...",
+  "dex_sync_picker_no_matches": "找不到符合的 Dex。",
+  "dex_sync_incoming_label": "同步自：",
+  "dex_sync_badge_tooltip": "已與 $count 個 Dex 連結",
+  "home_search_no_results": "找不到結果",
+  "dex_sync_dir_incoming": "傳入 (←)",
+  "cross_dex_current_badge": "目前"
 }

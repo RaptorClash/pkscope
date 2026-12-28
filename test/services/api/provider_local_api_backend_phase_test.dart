@@ -203,10 +203,25 @@ void main() {
       isShinyDex: false,
     );
     when(() => dexProvider.userDexes).thenReturn([dex]);
-    when(() => dexProvider.togglePokemon(any(), any())).thenAnswer((inv) {
+    when(() => dexProvider.lastSyncedDexIds).thenReturn(const []);
+    when(
+      () => dexProvider.togglePokemon(
+        any(),
+        any(),
+        targetState: any(named: 'targetState'),
+        propagateSync: any(named: 'propagateSync'),
+      ),
+    ).thenAnswer((inv) {
       dex.caughtIds.add(inv.positionalArguments[1] as String);
     });
-    when(() => dexProvider.toggleShiny(any(), any())).thenAnswer((inv) {
+    when(
+      () => dexProvider.toggleShiny(
+        any(),
+        any(),
+        targetState: any(named: 'targetState'),
+        propagateSync: any(named: 'propagateSync'),
+      ),
+    ).thenAnswer((inv) {
       dex.shinyIds.add(inv.positionalArguments[1] as String);
     });
 
@@ -216,7 +231,14 @@ void main() {
       'caught': true,
     });
     expect(resNormal?['uniqueId'], '25');
-    verify(() => dexProvider.togglePokemon('dex_1', '25')).called(1);
+    verify(
+      () => dexProvider.togglePokemon(
+        'dex_1',
+        '25',
+        targetState: true,
+        propagateSync: true,
+      ),
+    ).called(1);
 
     final resAlola = await backend.markPokemon({
       'dexId': 'dex_1',

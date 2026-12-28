@@ -3238,5 +3238,12 @@
   "dex_sync_shiny_guard_hint": "샤이니-덱 보호: 일반 포획은 이 샤이니-덱을 표시하지 않습니다.",
   "dex_sync_backfill_btn": "기존 포획물 지금 맞추기",
   "dex_sync_backfill_done": "$count 기존 항목을 연결된 Dex로 전송합니다.",
-  "dex_sync_backfill_none": "모든 연결된 덱은 이미 최신입니다."
+  "dex_sync_backfill_none": "모든 연결된 덱은 이미 최신입니다.",
+  "dex_sync_picker_search_hint": "이름, 지방 또는 폴더로 Dex 검색...",
+  "dex_sync_picker_no_matches": "일치하는 Dex를 찾을 수 없습니다.",
+  "dex_sync_incoming_label": "동기화 출처:",
+  "dex_sync_badge_tooltip": "$count개의 Dex와 연결됨",
+  "home_search_no_results": "검색 결과가 없습니다",
+  "dex_sync_dir_incoming": "수신 (←)",
+  "cross_dex_current_badge": "현재"
 }

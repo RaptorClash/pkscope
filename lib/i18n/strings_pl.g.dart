@@ -3244,6 +3244,13 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get dex_sync_backfill_btn => 'Dopasuj teraz istniejące połowy';
 	@override String dex_sync_backfill_done({required Object count}) => 'Przenieś ${count} istniejących wpisów do powiązanych Dexów.';
 	@override String get dex_sync_backfill_none => 'Wszystkie powiązane Dexe są już aktualne.';
+	@override String get dex_sync_picker_search_hint => 'Szukaj Dexów według nazwy, regionu lub folderu...';
+	@override String get dex_sync_picker_no_matches => 'Nie znaleziono pasujących Dexów.';
+	@override String get dex_sync_incoming_label => 'Synchronizowane z:';
+	@override String dex_sync_badge_tooltip({required Object count}) => 'Powiązano z ${count} Dex(ami)';
+	@override String get home_search_no_results => 'Nie znaleziono wyników';
+	@override String get dex_sync_dir_incoming => 'Przychodzące (←)';
+	@override String get cross_dex_current_badge => 'Bieżący';
 }
 
 // Path: cli_api
@@ -6535,6 +6542,13 @@ extension on TranslationsPl {
 			'dex_sync_backfill_btn' => 'Dopasuj teraz istniejące połowy',
 			'dex_sync_backfill_done' => ({required Object count}) => 'Przenieś ${count} istniejących wpisów do powiązanych Dexów.',
 			'dex_sync_backfill_none' => 'Wszystkie powiązane Dexe są już aktualne.',
+			'dex_sync_picker_search_hint' => 'Szukaj Dexów według nazwy, regionu lub folderu...',
+			'dex_sync_picker_no_matches' => 'Nie znaleziono pasujących Dexów.',
+			'dex_sync_incoming_label' => 'Synchronizowane z:',
+			'dex_sync_badge_tooltip' => ({required Object count}) => 'Powiązano z ${count} Dex(ami)',
+			'home_search_no_results' => 'Nie znaleziono wyników',
+			'dex_sync_dir_incoming' => 'Przychodzące (←)',
+			'cross_dex_current_badge' => 'Bieżący',
 			_ => null,
 		};
 	}

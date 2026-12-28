@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pkscope_core/pkscope_core.dart' show CrossDexMembership;
 import 'package:provider/provider.dart';
+import '../../../models/pokemon.dart';
 import '../../../models/user_dex.dart';
 import '../../../providers/dex_provider.dart';
 import '../../../providers/tutorial_provider.dart';
@@ -258,15 +260,17 @@ class HomeDexTreeView extends StatelessWidget {
     final items = getSortedItems(provider, currentFolderId);
     final hasQuery = searchQuery.trim().isNotEmpty;
     final treeWidgets = _buildTree(context, provider, currentFolderId, true);
-    bool hasPokemonMatches = false;
+    List<({Pokemon pokemon, List<CrossDexMembership> memberships})>
+        pokemonMatches = const [];
     if (hasQuery) {
       try {
-        hasPokemonMatches =
-            provider.searchPokemonAcrossDexes(searchQuery, limit: 20).isNotEmpty;
+        pokemonMatches =
+            provider.searchPokemonAcrossDexes(searchQuery, limit: 20);
       } catch (_) {
-        hasPokemonMatches = false;
+        pokemonMatches = const [];
       }
     }
+    final hasPokemonMatches = pokemonMatches.isNotEmpty;
 
     if (hasQuery && treeWidgets.isEmpty && !hasPokemonMatches) {
       return Center(
@@ -280,7 +284,7 @@ class HomeDexTreeView extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'Keine Ergebnisse gefunden',
+              t.home_search_no_results,
               style: TextStyle(
                 color: Theme.of(context).hintColor,
                 fontSize: 16,
@@ -360,6 +364,7 @@ class HomeDexTreeView extends StatelessWidget {
           GlobalPokemonSearchSection(
             searchQuery: searchQuery,
             provider: provider,
+            precomputedResults: pokemonMatches,
           ),
       ],
     );

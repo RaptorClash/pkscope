@@ -3238,5 +3238,12 @@
   "dex_sync_shiny_guard_hint": "Защита Shiny-Dex: обычные ловли не помечают этот Shiny-Dex.",
   "dex_sync_backfill_btn": "Сравнить существующие ловли",
   "dex_sync_backfill_done": "Передать $count существующих записей на связанные Dexe.",
-  "dex_sync_backfill_none": "Все связанные Dexы уже актуальны."
+  "dex_sync_backfill_none": "Все связанные Dexы уже актуальны.",
+  "dex_sync_picker_search_hint": "Поиск Dex по названию, региону или папке...",
+  "dex_sync_picker_no_matches": "Подходящие Dex не найдены.",
+  "dex_sync_incoming_label": "Синхронизация из:",
+  "dex_sync_badge_tooltip": "Связано с $count Dex",
+  "home_search_no_results": "Ничего не найдено",
+  "dex_sync_dir_incoming": "Входящее (←)",
+  "cross_dex_current_badge": "Текущий"
 }

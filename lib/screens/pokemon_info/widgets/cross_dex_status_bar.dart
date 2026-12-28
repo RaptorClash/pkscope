@@ -41,6 +41,8 @@ class CrossDexStatusBar extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final sem = PkScopeSemanticColors.of(context);
     final hasAnyLink = memberships.any((m) => m.isLinked);
+    final caughtCount = memberships.where((m) => m.isCaught || m.isShiny).length;
+    final allCaught = caughtCount == memberships.length;
 
     return Container(
       width: double.infinity,
@@ -64,6 +66,23 @@ class CrossDexStatusBar extends StatelessWidget {
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: cs.onSurfaceVariant,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: allCaught
+                      ? sem.caught.withValues(alpha: 0.2)
+                      : cs.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '$caughtCount/${memberships.length}',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.bold,
+                    color: allCaught ? sem.caught : cs.onSurfaceVariant,
+                  ),
                 ),
               ),
               if (hasAnyLink)
@@ -107,6 +126,13 @@ class CrossDexStatusBar extends StatelessWidget {
                             : m.isLinkedToCurrent
                                 ? '←'
                                 : null;
+                    final String? arrowTooltip = m.isBidirectional
+                        ? t.dex_sync_dir_bidirectional
+                        : m.isLinkedFromCurrent
+                            ? t.dex_sync_dir_outgoing
+                            : m.isLinkedToCurrent
+                                ? t.dex_sync_dir_incoming
+                                : null;
 
                     final Color bgColor;
                     final Color borderColor;
@@ -130,65 +156,82 @@ class CrossDexStatusBar extends StatelessWidget {
                       iconColor = cs.onSurfaceVariant;
                     }
 
-                    return Material(
-                      color: bgColor,
-                      shape: StadiumBorder(
-                        side: BorderSide(
-                          color: borderColor,
-                          width: isCurrent ? 2 : 1,
-                        ),
-                      ),
-                      child: InkWell(
-                        customBorder: const StadiumBorder(),
-                        onTap: isCurrent
-                            ? null
-                            : () {
-                                final form = DexLogicHelper.getEntryForm(
-                                      entry.pokemon,
-                                      m.resolvedUniqueId,
-                                    ) ??
-                                    entry.form;
-                                final targetEntry = DexDisplayEntry(
-                                  pokemon: entry.pokemon,
-                                  uniqueId: m.resolvedUniqueId,
-                                  displaySuffix: '',
-                                  imageUrl: entry.imageUrl,
-                                  form: form,
-                                );
-                                Navigator.of(context).pushReplacement(
-                                  MaterialPageRoute(
-                                    builder: (_) => PokemonInfoScreen(
-                                      entries: [targetEntry],
-                                      initialIndex: 0,
-                                      dexId: m.dex.id,
-                                    ),
+                    final chipBody = InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: isCurrent
+                          ? null
+                          : () {
+                              final form = DexLogicHelper.getEntryForm(
+                                    entry.pokemon,
+                                    m.resolvedUniqueId,
+                                  ) ??
+                                  entry.form;
+                              final targetEntry = DexDisplayEntry(
+                                pokemon: entry.pokemon,
+                                uniqueId: m.resolvedUniqueId,
+                                displaySuffix: '',
+                                imageUrl: entry.imageUrl,
+                                form: form,
+                              );
+                              Navigator.of(context).pushReplacement(
+                                MaterialPageRoute(
+                                  builder: (_) => PokemonInfoScreen(
+                                    entries: [targetEntry],
+                                    initialIndex: 0,
+                                    dexId: m.dex.id,
                                   ),
-                                );
-                              },
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(maxWidth: 160),
-                                  child: Text(
-                                    m.dex.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: isCurrent
-                                          ? FontWeight.bold
-                                          : FontWeight.w600,
-                                    ),
+                                ),
+                              );
+                            },
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 160),
+                                child: Text(
+                                  m.dex.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: isCurrent
+                                        ? FontWeight.bold
+                                        : FontWeight.w600,
                                   ),
                                 ),
                               ),
-                              if (arrow != null) ...[
-                                const SizedBox(width: 4),
-                                Text(
+                            ),
+                            if (m.isAlpha) ...[
+                              const SizedBox(width: 4),
+                              Container(
+                                key: Key('cross_dex_alpha_${m.dex.id}'),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 1,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: cs.tertiaryContainer,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  'α',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: cs.onTertiaryContainer,
+                                    height: 1.0,
+                                  ),
+                                ),
+                              ),
+                            ],
+                            if (arrow != null && arrowTooltip != null) ...[
+                              const SizedBox(width: 4),
+                              Tooltip(
+                                message: arrowTooltip,
+                                child: Text(
                                   arrow,
                                   style: TextStyle(
                                     fontSize: 11,
@@ -196,18 +239,30 @@ class CrossDexStatusBar extends StatelessWidget {
                                     color: cs.primary,
                                   ),
                                 ),
-                              ],
-                              const SizedBox(width: 4),
-                              InkResponse(
+                              ),
+                            ],
+                            const SizedBox(width: 4),
+                            Tooltip(
+                              message: t.cross_dex_quick_toggle_tooltip(
+                                dex: m.dex.title,
+                              ),
+                              child: InkResponse(
                                 key: Key('cross_dex_toggle_${m.dex.id}'),
                                 radius: 16,
                                 onTap: () {
                                   if (m.dex.isShinyDex) {
-                                    provider.toggleShiny(m.dex.id, m.resolvedUniqueId);
+                                    provider.toggleShiny(
+                                      m.dex.id,
+                                      m.resolvedUniqueId,
+                                    );
                                   } else {
-                                    provider.togglePokemon(m.dex.id, m.resolvedUniqueId);
+                                    provider.togglePokemon(
+                                      m.dex.id,
+                                      m.resolvedUniqueId,
+                                    );
                                   }
-                                  final synced = provider.lastSyncedDexIds.length;
+                                  final synced =
+                                      provider.lastSyncedDexIds.length;
                                   if (synced > 0) {
                                     NotificationHelper.showSuccess(
                                       t.cross_dex_synced_toast(count: synced),
@@ -216,13 +271,35 @@ class CrossDexStatusBar extends StatelessWidget {
                                 },
                                 child: Padding(
                                   padding: const EdgeInsets.all(2),
-                                  child: Icon(statusIcon, size: 18, color: iconColor),
+                                  child: Icon(
+                                    statusIcon,
+                                    size: 18,
+                                    color: iconColor,
+                                  ),
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
+                    );
+
+                    return Material(
+                      color: bgColor,
+                      shape: StadiumBorder(
+                        side: BorderSide(
+                          color: borderColor,
+                          width: isCurrent ? 2 : 1,
+                        ),
+                      ),
+                      child: isCurrent
+                          ? chipBody
+                          : Tooltip(
+                              message: t.cross_dex_switch_tooltip(
+                                dex: m.dex.title,
+                              ),
+                              child: chipBody,
+                            ),
                     );
                   },
                 ),

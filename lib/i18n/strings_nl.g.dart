@@ -3244,6 +3244,13 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get dex_sync_backfill_btn => 'Bestaande vangsten nu afstemmen';
 	@override String dex_sync_backfill_done({required Object count}) => '${count} bestaande vermeldingen overbrengen naar gekoppelde Dexe.';
 	@override String get dex_sync_backfill_none => 'Alle gekoppelde Dexe zijn al up-to-date.';
+	@override String get dex_sync_picker_search_hint => 'Zoek Dexes op naam, regio of map...';
+	@override String get dex_sync_picker_no_matches => 'Geen overeenkomende Dexes gevonden.';
+	@override String get dex_sync_incoming_label => 'Gesynchroniseerd vanaf:';
+	@override String dex_sync_badge_tooltip({required Object count}) => 'Gekoppeld aan ${count} Dex(es)';
+	@override String get home_search_no_results => 'Geen resultaten gevonden';
+	@override String get dex_sync_dir_incoming => 'Inkomend (←)';
+	@override String get cross_dex_current_badge => 'Huidig';
 }
 
 // Path: cli_api
@@ -6535,6 +6542,13 @@ extension on TranslationsNl {
 			'dex_sync_backfill_btn' => 'Bestaande vangsten nu afstemmen',
 			'dex_sync_backfill_done' => ({required Object count}) => '${count} bestaande vermeldingen overbrengen naar gekoppelde Dexe.',
 			'dex_sync_backfill_none' => 'Alle gekoppelde Dexe zijn al up-to-date.',
+			'dex_sync_picker_search_hint' => 'Zoek Dexes op naam, regio of map...',
+			'dex_sync_picker_no_matches' => 'Geen overeenkomende Dexes gevonden.',
+			'dex_sync_incoming_label' => 'Gesynchroniseerd vanaf:',
+			'dex_sync_badge_tooltip' => ({required Object count}) => 'Gekoppeld aan ${count} Dex(es)',
+			'home_search_no_results' => 'Geen resultaten gevonden',
+			'dex_sync_dir_incoming' => 'Inkomend (←)',
+			'cross_dex_current_badge' => 'Huidig',
 			_ => null,
 		};
 	}

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pkscope_core/pkscope_core.dart' show CrossDexMembership;
 import 'package:provider/provider.dart';
 
 import '../../../i18n/strings.g.dart';
@@ -10,6 +11,7 @@ import '../../../providers/settings_provider.dart';
 import '../../../theme/pkscope_theme_builder.dart';
 import '../../../utils/dex_logic_helper.dart';
 import '../../../utils/notification_helper.dart';
+import '../../../widgets/universal_poke_image.dart';
 import '../../pokemon_info/pokemon_info_screen.dart';
 
 /// Displays global Pokémon search results across ALL user Dexes (regardless of
@@ -19,12 +21,15 @@ class GlobalPokemonSearchSection extends StatelessWidget {
   final String searchQuery;
   final DexProvider provider;
   final int maxResults;
+  final List<({Pokemon pokemon, List<CrossDexMembership> memberships})>?
+      precomputedResults;
 
   const GlobalPokemonSearchSection({
     super.key,
     required this.searchQuery,
     required this.provider,
     this.maxResults = 20,
+    this.precomputedResults,
   });
 
   String _resolveLang(BuildContext context) {
@@ -69,10 +74,25 @@ class GlobalPokemonSearchSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final results = provider.searchPokemonAcrossDexes(
-      searchQuery,
-      limit: maxResults,
+    if (precomputedResults != null) {
+      return _buildContent(context, precomputedResults!);
+    }
+    return ListenableBuilder(
+      listenable: provider,
+      builder: (context, _) => _buildContent(
+        context,
+        provider.searchPokemonAcrossDexes(
+          searchQuery,
+          limit: maxResults,
+        ),
+      ),
     );
+  }
+
+  Widget _buildContent(
+    BuildContext context,
+    List<({Pokemon pokemon, List<CrossDexMembership> memberships})> results,
+  ) {
     if (results.isEmpty) return const SizedBox.shrink();
 
     final cs = Theme.of(context).colorScheme;
@@ -121,107 +141,192 @@ class GlobalPokemonSearchSection extends StatelessWidget {
           ),
         ),
         for (final item in results)
-          Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            elevation: 0,
-            color: cs.surfaceContainerHighest.withValues(alpha: 0.35),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.4)),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: cs.surfaceContainerHigh,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          '#${item.pokemon.id.toString().padLeft(3, '0')}',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: cs.primary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.pokemon.getName(lang),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
-                              ),
-                            ),
-                            Text(
-                              t.home_search_in_dexes_count(
-                                count: item.memberships.length,
-                              ),
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: cs.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+          Builder(
+            builder: (context) {
+              final caughtCount = item.memberships
+                  .where((m) => m.isCaught || m.isShiny)
+                  .length;
+              final allCaught = caughtCount == item.memberships.length &&
+                  item.memberships.isNotEmpty;
+              final numLabel = '#${item.pokemon.id.toString().padLeft(3, '0')}';
+
+              return Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                elevation: 0,
+                color: cs.surfaceContainerHighest.withValues(alpha: 0.35),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(
+                    color: cs.outlineVariant.withValues(alpha: 0.4),
                   ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (final m in item.memberships)
-                        _GlobalSearchDexChip(
-                          pokemonId: item.pokemon.id,
-                          dexId: m.dex.id,
-                          dexTitle: m.dex.title,
-                          isCaught: m.isCaught,
-                          isShiny: m.isShiny,
-                          isLinked: m.dex.syncLinks.isNotEmpty,
-                          caughtColor: sem.caught,
-                          shinyColor: sem.shiny,
-                          onTap: () {
-                            final entry = _buildEntry(
-                              item.pokemon,
-                              m.dex,
-                              m.resolvedUniqueId,
-                            );
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => PokemonInfoScreen(
-                                  entries: [entry],
-                                  initialIndex: 0,
-                                  dexId: m.dex.id,
+                      Row(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: cs.surfaceContainerHigh,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            alignment: Alignment.center,
+                            child: UniversalPokeImage(
+                              imageUrl:
+                                  'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${item.pokemon.id}.png',
+                              width: 40,
+                              height: 40,
+                              errorIconSize: 20,
+                              placeholder: (_, _) => Center(
+                                child: Text(
+                                  numLabel,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: cs.primary,
+                                  ),
                                 ),
                               ),
-                            );
-                          },
-                          onQuickToggle: () => _quickToggle(
-                            context,
-                            m.dex,
-                            m.resolvedUniqueId,
+                              errorWidget: Center(
+                                child: Text(
+                                  numLabel,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: cs.primary,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 2,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      item.pokemon.getName(lang),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15,
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: cs.surfaceContainerHigh,
+                                        borderRadius:
+                                            BorderRadius.circular(999),
+                                      ),
+                                      child: Text(
+                                        numLabel,
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.bold,
+                                          color: cs.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: allCaught
+                                            ? sem.caught.withValues(alpha: 0.2)
+                                            : cs.surfaceContainerHigh,
+                                        borderRadius:
+                                            BorderRadius.circular(999),
+                                      ),
+                                      child: Text(
+                                        '$caughtCount/${item.memberships.length}',
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.bold,
+                                          color: allCaught
+                                              ? sem.caught
+                                              : cs.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  t.home_search_in_dexes_count(
+                                    count: item.memberships.length,
+                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(color: cs.onSurfaceVariant),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          for (final m in item.memberships)
+                            _GlobalSearchDexChip(
+                              pokemonId: item.pokemon.id,
+                              dexId: m.dex.id,
+                              dexTitle: m.dex.title,
+                              isCaught: m.isCaught,
+                              isShiny: m.isShiny,
+                              isAlpha: m.isAlpha,
+                              isLinked: m.dex.syncLinks.isNotEmpty,
+                              caughtColor: sem.caught,
+                              shinyColor: sem.shiny,
+                              onTap: () {
+                                final entry = _buildEntry(
+                                  item.pokemon,
+                                  m.dex,
+                                  m.resolvedUniqueId,
+                                );
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => PokemonInfoScreen(
+                                      entries: [entry],
+                                      initialIndex: 0,
+                                      dexId: m.dex.id,
+                                    ),
+                                  ),
+                                );
+                              },
+                              onQuickToggle: () => _quickToggle(
+                                context,
+                                m.dex,
+                                m.resolvedUniqueId,
+                              ),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
           ),
       ],
     );
@@ -234,6 +339,7 @@ class _GlobalSearchDexChip extends StatelessWidget {
   final String dexTitle;
   final bool isCaught;
   final bool isShiny;
+  final bool isAlpha;
   final bool isLinked;
   final Color caughtColor;
   final Color shinyColor;
@@ -246,6 +352,7 @@ class _GlobalSearchDexChip extends StatelessWidget {
     required this.dexTitle,
     required this.isCaught,
     required this.isShiny,
+    required this.isAlpha,
     required this.isLinked,
     required this.caughtColor,
     required this.shinyColor,
@@ -281,43 +388,72 @@ class _GlobalSearchDexChip extends StatelessWidget {
     return Material(
       color: bgColor,
       shape: StadiumBorder(side: BorderSide(color: borderColor)),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 160),
-                  child: Text(
-                    dexTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+      child: Tooltip(
+        message: t.cross_dex_switch_tooltip(dex: dexTitle),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 160),
+                    child: Text(
+                      dexTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              if (isLinked) ...[
+                if (isAlpha) ...[
+                  const SizedBox(width: 4),
+                  Container(
+                    key: Key('global_search_alpha_${pokemonId}_$dexId'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: cs.tertiaryContainer,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      'α',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: cs.onTertiaryContainer,
+                        height: 1.0,
+                      ),
+                    ),
+                  ),
+                ],
+                if (isLinked) ...[
+                  const SizedBox(width: 4),
+                  Icon(Icons.link, size: 13, color: cs.primary),
+                ],
                 const SizedBox(width: 4),
-                Icon(Icons.link, size: 13, color: cs.primary),
-              ],
-              const SizedBox(width: 4),
-              InkResponse(
-                key: Key('global_search_toggle_${pokemonId}_$dexId'),
-                radius: 16,
-                onTap: onQuickToggle,
-                child: Padding(
-                  padding: const EdgeInsets.all(2),
-                  child: Icon(statusIcon, size: 18, color: iconColor),
+                Tooltip(
+                  message: t.cross_dex_quick_toggle_tooltip(dex: dexTitle),
+                  child: InkResponse(
+                    key: Key('global_search_toggle_${pokemonId}_$dexId'),
+                    radius: 16,
+                    onTap: onQuickToggle,
+                    child: Padding(
+                      padding: const EdgeInsets.all(2),
+                      child: Icon(statusIcon, size: 18, color: iconColor),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

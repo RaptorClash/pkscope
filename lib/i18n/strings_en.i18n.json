@@ -3238,5 +3238,12 @@
   "dex_sync_shiny_guard_hint": "Shiny-Dex guard: normal catches won't mark this Shiny Dex.",
   "dex_sync_backfill_btn": "Sync existing catches now",
   "dex_sync_backfill_done": "Synced $count existing entries to linked Dexes.",
-  "dex_sync_backfill_none": "All linked Dexes are already up to date."
+  "dex_sync_backfill_none": "All linked Dexes are already up to date.",
+  "dex_sync_picker_search_hint": "Search Dexes by name, region, or folder...",
+  "dex_sync_picker_no_matches": "No matching Dexes found.",
+  "dex_sync_incoming_label": "Synced from:",
+  "dex_sync_badge_tooltip": "Linked with $count Dex(es)",
+  "home_search_no_results": "No results found",
+  "dex_sync_dir_incoming": "Incoming (←)",
+  "cross_dex_current_badge": "Current"
 }

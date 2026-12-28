@@ -3244,6 +3244,13 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get dex_sync_backfill_btn => 'Confrontare ora le catture esistenti';
 	@override String dex_sync_backfill_done({required Object count}) => 'Trasferire ${count} voci esistenti ai Dexe collegati.';
 	@override String get dex_sync_backfill_none => 'Tutti i Dexe collegati sono già aggiornati.';
+	@override String get dex_sync_picker_search_hint => 'Cerca Dex per nome, regione o cartella...';
+	@override String get dex_sync_picker_no_matches => 'Nessun Dex corrispondente trovato.';
+	@override String get dex_sync_incoming_label => 'Sincronizzato da:';
+	@override String dex_sync_badge_tooltip({required Object count}) => 'Collegato a ${count} Dex';
+	@override String get home_search_no_results => 'Nessun risultato trovato';
+	@override String get dex_sync_dir_incoming => 'In entrata (←)';
+	@override String get cross_dex_current_badge => 'Attuale';
 }
 
 // Path: cli_api
@@ -6535,6 +6542,13 @@ extension on TranslationsIt {
 			'dex_sync_backfill_btn' => 'Confrontare ora le catture esistenti',
 			'dex_sync_backfill_done' => ({required Object count}) => 'Trasferire ${count} voci esistenti ai Dexe collegati.',
 			'dex_sync_backfill_none' => 'Tutti i Dexe collegati sono già aggiornati.',
+			'dex_sync_picker_search_hint' => 'Cerca Dex per nome, regione o cartella...',
+			'dex_sync_picker_no_matches' => 'Nessun Dex corrispondente trovato.',
+			'dex_sync_incoming_label' => 'Sincronizzato da:',
+			'dex_sync_badge_tooltip' => ({required Object count}) => 'Collegato a ${count} Dex',
+			'home_search_no_results' => 'Nessun risultato trovato',
+			'dex_sync_dir_incoming' => 'In entrata (←)',
+			'cross_dex_current_badge' => 'Attuale',
 			_ => null,
 		};
 	}

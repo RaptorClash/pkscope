@@ -10,6 +10,7 @@ import 'package:pkscope/screens/home/widgets/global_pokemon_search_section.dart'
 import 'package:pkscope/screens/home/widgets/home_dex_tree_view.dart';
 import 'package:pkscope/services/database_service.dart';
 import 'package:pkscope/utils/dex_logic_helper.dart';
+import 'package:pkscope/widgets/universal_poke_image.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -226,5 +227,125 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('Pokémon in your Dexes'), findsOneWidget);
+  });
+
+  testWidgets('GlobalPokemonSearchSection renders sprite, ratio pill, tooltips, and alpha badge', (tester) async {
+    LocaleSettings.setLocale(AppLocale.en);
+    final provider = await createSeededProvider();
+    provider.userDexes[0].alphaIds.add('25_normal');
+    addTearDown(provider.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<DexProvider>.value(
+        value: provider,
+        child: MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: GlobalPokemonSearchSection(
+                searchQuery: 'Pikachu',
+                provider: provider,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.byType(UniversalPokeImage), findsOneWidget);
+    expect(find.text('0/2'), findsOneWidget);
+    expect(find.byKey(const Key('global_search_alpha_25_hoenn')), findsOneWidget);
+
+    final tooltips = tester.widgetList<Tooltip>(find.byType(Tooltip)).map((t) => t.message).toList();
+    expect(tooltips, contains(t.cross_dex_switch_tooltip(dex: 'Hoenn Dex')));
+    expect(tooltips, contains(t.cross_dex_quick_toggle_tooltip(dex: 'Hoenn Dex')));
+
+    // Quick toggle Hoenn -> syncs to National Dex -> ratio updates to 2/2
+    await tester.tap(find.byKey(const Key('global_search_toggle_25_hoenn')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('2/2'), findsOneWidget);
+  });
+
+  testWidgets('HomeDexTreeView shows localized empty search text and DexCard shows sync badge only when linked', (tester) async {
+    final provider = await createSeededProvider();
+    addTearDown(provider.dispose);
+
+    LocaleSettings.setLocale(AppLocale.en);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<DexProvider>.value(value: provider),
+          ChangeNotifierProvider<TutorialProvider>(create: (_) => _FakeTutorialProvider()),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: HomeDexTreeView(
+              currentFolderId: 'root',
+              searchQuery: 'zzznomatchzzz',
+              currentSort: 'manual',
+              selectedItemIds: const {},
+              onOpenDex: (_) {},
+              onOpenFolder: (_) {},
+              onToggleSelect: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No results found'), findsOneWidget);
+
+    LocaleSettings.setLocale(AppLocale.de);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<DexProvider>.value(value: provider),
+          ChangeNotifierProvider<TutorialProvider>(create: (_) => _FakeTutorialProvider()),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: HomeDexTreeView(
+              currentFolderId: 'root',
+              searchQuery: 'zzznomatchzzz',
+              currentSort: 'manual',
+              selectedItemIds: const {},
+              onOpenDex: (_) {},
+              onOpenFolder: (_) {},
+              onToggleSelect: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Keine Ergebnisse gefunden'), findsOneWidget);
+
+    // Clear search -> DexCards render; hoenn has syncLinks, nat does not
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<DexProvider>.value(value: provider),
+          ChangeNotifierProvider<TutorialProvider>(create: (_) => _FakeTutorialProvider()),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: HomeDexTreeView(
+              currentFolderId: 'root',
+              searchQuery: '',
+              currentSort: 'manual',
+              selectedItemIds: const {},
+              onOpenDex: (_) {},
+              onOpenFolder: (_) {},
+              onToggleSelect: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('dex_card_sync_badge_hoenn')), findsOneWidget);
+    expect(find.byKey(const Key('dex_card_sync_badge_nat')), findsNothing);
   });
 }

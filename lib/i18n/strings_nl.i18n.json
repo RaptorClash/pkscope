@@ -3238,5 +3238,12 @@
   "dex_sync_shiny_guard_hint": "Shiny-Dex-bescherming: Normale vangsten markeren deze Shiny-Dex niet.",
   "dex_sync_backfill_btn": "Bestaande vangsten nu afstemmen",
   "dex_sync_backfill_done": "$count bestaande vermeldingen overbrengen naar gekoppelde Dexe.",
-  "dex_sync_backfill_none": "Alle gekoppelde Dexe zijn al up-to-date."
+  "dex_sync_backfill_none": "Alle gekoppelde Dexe zijn al up-to-date.",
+  "dex_sync_picker_search_hint": "Zoek Dexes op naam, regio of map...",
+  "dex_sync_picker_no_matches": "Geen overeenkomende Dexes gevonden.",
+  "dex_sync_incoming_label": "Gesynchroniseerd vanaf:",
+  "dex_sync_badge_tooltip": "Gekoppeld aan $count Dex(es)",
+  "home_search_no_results": "Geen resultaten gevonden",
+  "dex_sync_dir_incoming": "Inkomend (←)",
+  "cross_dex_current_badge": "Huidig"
 }

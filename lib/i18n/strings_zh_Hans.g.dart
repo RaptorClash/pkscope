@@ -3244,6 +3244,13 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get dex_sync_backfill_btn => '现在对现有捕获进行比对';
 	@override String dex_sync_backfill_done({required Object count}) => '将 ${count} 个现有条目转移到关联的 Dex 中。';
 	@override String get dex_sync_backfill_none => '所有关联的 Dexe 都已是最新的。';
+	@override String get dex_sync_picker_search_hint => '按名称、地区或文件夹搜索 Dex...';
+	@override String get dex_sync_picker_no_matches => '未找到匹配的 Dex。';
+	@override String get dex_sync_incoming_label => '同步自：';
+	@override String dex_sync_badge_tooltip({required Object count}) => '已与 ${count} 个 Dex 关联';
+	@override String get home_search_no_results => '未找到结果';
+	@override String get dex_sync_dir_incoming => '传入 (←)';
+	@override String get cross_dex_current_badge => '当前';
 }
 
 // Path: cli_api
@@ -6535,6 +6542,13 @@ extension on TranslationsZhHans {
 			'dex_sync_backfill_btn' => '现在对现有捕获进行比对',
 			'dex_sync_backfill_done' => ({required Object count}) => '将 ${count} 个现有条目转移到关联的 Dex 中。',
 			'dex_sync_backfill_none' => '所有关联的 Dexe 都已是最新的。',
+			'dex_sync_picker_search_hint' => '按名称、地区或文件夹搜索 Dex...',
+			'dex_sync_picker_no_matches' => '未找到匹配的 Dex。',
+			'dex_sync_incoming_label' => '同步自：',
+			'dex_sync_badge_tooltip' => ({required Object count}) => '已与 ${count} 个 Dex 关联',
+			'home_search_no_results' => '未找到结果',
+			'dex_sync_dir_incoming' => '传入 (←)',
+			'cross_dex_current_badge' => '当前',
 			_ => null,
 		};
 	}

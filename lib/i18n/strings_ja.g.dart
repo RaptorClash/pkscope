@@ -3244,6 +3244,13 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get dex_sync_backfill_btn => '既存の捕獲を今すぐ同期';
 	@override String dex_sync_backfill_done({required Object count}) => '${count} の既存のエントリをリンクされたデックスに転送します。';
 	@override String get dex_sync_backfill_none => 'すべてのリンクされたデックスはすでに最新です。';
+	@override String get dex_sync_picker_search_hint => '名前・地方・フォルダでDexを検索...';
+	@override String get dex_sync_picker_no_matches => '一致するDexが見つかりませんでした。';
+	@override String get dex_sync_incoming_label => '同期元:';
+	@override String dex_sync_badge_tooltip({required Object count}) => '${count} 個のDexとリンク済み';
+	@override String get home_search_no_results => '結果が見つかりませんでした';
+	@override String get dex_sync_dir_incoming => '受信 (←)';
+	@override String get cross_dex_current_badge => '現在';
 }
 
 // Path: cli_api
@@ -6535,6 +6542,13 @@ extension on TranslationsJa {
 			'dex_sync_backfill_btn' => '既存の捕獲を今すぐ同期',
 			'dex_sync_backfill_done' => ({required Object count}) => '${count} の既存のエントリをリンクされたデックスに転送します。',
 			'dex_sync_backfill_none' => 'すべてのリンクされたデックスはすでに最新です。',
+			'dex_sync_picker_search_hint' => '名前・地方・フォルダでDexを検索...',
+			'dex_sync_picker_no_matches' => '一致するDexが見つかりませんでした。',
+			'dex_sync_incoming_label' => '同期元:',
+			'dex_sync_badge_tooltip' => ({required Object count}) => '${count} 個のDexとリンク済み',
+			'home_search_no_results' => '結果が見つかりませんでした',
+			'dex_sync_dir_incoming' => '受信 (←)',
+			'cross_dex_current_badge' => '現在',
 			_ => null,
 		};
 	}

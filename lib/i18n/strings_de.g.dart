@@ -9655,6 +9655,27 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Alle verknüpften Dexe sind bereits aktuell.'
 	String get dex_sync_backfill_none => 'Alle verknüpften Dexe sind bereits aktuell.';
+
+	/// de: 'Dexe nach Name, Region oder Ordner suchen...'
+	String get dex_sync_picker_search_hint => 'Dexe nach Name, Region oder Ordner suchen...';
+
+	/// de: 'Keine passenden Dexe gefunden.'
+	String get dex_sync_picker_no_matches => 'Keine passenden Dexe gefunden.';
+
+	/// de: 'Synchronisiert von:'
+	String get dex_sync_incoming_label => 'Synchronisiert von:';
+
+	/// de: 'Mit $count Dex(en) verknüpft'
+	String dex_sync_badge_tooltip({required Object count}) => 'Mit ${count} Dex(en) verknüpft';
+
+	/// de: 'Keine Ergebnisse gefunden'
+	String get home_search_no_results => 'Keine Ergebnisse gefunden';
+
+	/// de: 'Eingehend (←)'
+	String get dex_sync_dir_incoming => 'Eingehend (←)';
+
+	/// de: 'Aktuell'
+	String get cross_dex_current_badge => 'Aktuell';
 }
 
 // Path: cli_api
@@ -13002,6 +13023,13 @@ extension on Translations {
 			'dex_sync_backfill_btn' => 'Bestehende Fänge jetzt abgleichen',
 			'dex_sync_backfill_done' => ({required Object count}) => '${count} bestehende Einträge auf verknüpfte Dexe übertragen.',
 			'dex_sync_backfill_none' => 'Alle verknüpften Dexe sind bereits aktuell.',
+			'dex_sync_picker_search_hint' => 'Dexe nach Name, Region oder Ordner suchen...',
+			'dex_sync_picker_no_matches' => 'Keine passenden Dexe gefunden.',
+			'dex_sync_incoming_label' => 'Synchronisiert von:',
+			'dex_sync_badge_tooltip' => ({required Object count}) => 'Mit ${count} Dex(en) verknüpft',
+			'home_search_no_results' => 'Keine Ergebnisse gefunden',
+			'dex_sync_dir_incoming' => 'Eingehend (←)',
+			'cross_dex_current_badge' => 'Aktuell',
 			_ => null,
 		};
 	}
