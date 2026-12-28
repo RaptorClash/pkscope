@@ -104,7 +104,8 @@ git push -u origin feature/1.7.0-languages
 - **基底分支**: `release/1.7.0`
 - **比較分支**: `feature/1.7.0-languages`
 - GitHub Actions 會自動啟動工作流程 `CI Quality Gate` (`.github/workflows/ci.yml`)。
-- 檢查通過後 $ightarrow$ 點擊 **合併並壓縮**（或 *重基準合併*）。
+- 檢查通過後 $
+ightarrow$ 點擊 **合併並壓縮**（或 *重基準合併*）。
 
 ---
 
@@ -139,7 +140,8 @@ git push -u origin feature/1.7.0-languages
    - PKScope 的內建應用程式更新器 (`UpdateHelper`) 會檢測每個作業系統的適用檔案副檔名。
 
 ### 方法 B：透過 GitHub 網頁介面手動操作
-1. 在 GitHub 儲存庫中，導航到 **Actions** $ightarrow$ **Build & Release Multi-Platform Packages**.
+1. 在 GitHub 儲存庫中，導航到 **Actions** $
+ightarrow$ **Build & Release Multi-Platform Packages**.
 2. 在右側點擊 **Run workflow**.
 3. 選擇分支（例如 `release/1.7.0`）、輸入版本標籤（例如 `v1.7.0-beta.1`），並保持勾選 *"Mark as pre-release / beta"* 如 `true`.
 4. 點擊 **Run workflow**。

@@ -1641,7 +1641,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get gender_female => 'Female (♀)';
 	@override String get gender_differences => 'Differences';
 	@override String get filter_variant => 'Variant';
-	@override String get variant_normal => 'Standard';
+	@override String get variant_normal => 'Default';
 	@override String get variant_shiny => 'Shiny';
 	@override String get box_menu => 'Box Menu';
 	@override String get reset_filters => 'Reset filters';
@@ -2039,7 +2039,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_home_desktop_only => 'Desktop Tracker & Overlay';
 	@override String get scanner_home_mobile_camera => 'Camera tracker';
 	@override String get scanner_home_webcam_photo => 'Webcam & Photo Tracker';
-	@override String get scanner_profile_standard => 'Standard';
+	@override String get scanner_profile_standard => 'Default';
 	@override String get scanner_profile_pixel_art => 'Pixel Art (DS)';
 	@override String get scanner_profile_camera_display => 'Camera / Display';
 	@override String get scanner_preset_full_window => 'Entire Window';
@@ -2197,7 +2197,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get scanner_event_type_gift => 'GIFT';
 	@override String get scanner_event_type_trade => 'TRADE';
 	@override String get scanner_event_type_evolved => 'EVOLUTION';
-	@override String get scanner_event_type_shiny => 'SHINY';
+	@override String get scanner_event_type_shiny => 'glänzend';
 	@override String get scanner_event_type_alpha => 'ALPHA';
 	@override String get scanner_event_type_reset => 'RESET';
 	@override String get scanner_event_type_info => 'INFO';
@@ -2829,7 +2829,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get offline_images_wakelock_idle => 'Wakelock released';
 	@override String get offline_images_skipped_fallback => '{skipped} skipped · {fallback} fallback';
 	@override String get offline_images_progress_hint => 'Already-saved images are skipped automatically. Missing 404 artworks fall back to pixel sprites.';
-	@override String get offline_images_pause => 'Pause';
+	@override String get offline_images_pause => 'Break';
 	@override String get offline_images_resume => 'Resume';
 	@override String get offline_images_cancel => 'Cancel';
 	@override String get offline_images_wifi_paused_title => 'Download paused (Mobile data)';
@@ -3052,7 +3052,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get theme_style_expressive => 'Expressive';
 	@override String get theme_style_monochrome => 'Mono';
 	@override String get theme_contrast_title => 'Contrast Level';
-	@override String get theme_contrast_normal => 'Normal';
+	@override String get theme_contrast_normal => 'Average';
 	@override String get theme_contrast_medium => 'Medium';
 	@override String get theme_contrast_high => 'High';
 	@override String get theme_sync_active_title => 'Sync active theme via Google Drive';
@@ -3071,7 +3071,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get theme_studio_group_text => 'Text, Borders & Error';
 	@override String get theme_studio_group_game => 'Game Status Colors (Optional)';
 	@override String get theme_studio_group_game_hint => 'Default mode keeps classic Pokémon colors unchanged';
-	@override String get theme_studio_auto => 'Auto';
+	@override String get theme_studio_auto => 'Car';
 	@override String get theme_studio_reset_auto => 'Reset to Auto';
 	@override String get theme_studio_wcag_ok => 'WCAG {ratio}:1 ✓';
 	@override String get theme_studio_wcag_warn => 'Low contrast {ratio}:1';
@@ -4818,7 +4818,7 @@ extension on TranslationsEn {
 			'gender_female' => 'Female (♀)',
 			'gender_differences' => 'Differences',
 			'filter_variant' => 'Variant',
-			'variant_normal' => 'Standard',
+			'variant_normal' => 'Default',
 			'variant_shiny' => 'Shiny',
 			'box_menu' => 'Box Menu',
 			'reset_filters' => 'Reset filters',
@@ -5216,7 +5216,7 @@ extension on TranslationsEn {
 			'scanner_home_desktop_only' => 'Desktop Tracker & Overlay',
 			'scanner_home_mobile_camera' => 'Camera tracker',
 			'scanner_home_webcam_photo' => 'Webcam & Photo Tracker',
-			'scanner_profile_standard' => 'Standard',
+			'scanner_profile_standard' => 'Default',
 			'scanner_profile_pixel_art' => 'Pixel Art (DS)',
 			'scanner_profile_camera_display' => 'Camera / Display',
 			'scanner_preset_full_window' => 'Entire Window',
@@ -5376,7 +5376,7 @@ extension on TranslationsEn {
 			'scanner_event_type_gift' => 'GIFT',
 			'scanner_event_type_trade' => 'TRADE',
 			'scanner_event_type_evolved' => 'EVOLUTION',
-			'scanner_event_type_shiny' => 'SHINY',
+			'scanner_event_type_shiny' => 'glänzend',
 			'scanner_event_type_alpha' => 'ALPHA',
 			'scanner_event_type_reset' => 'RESET',
 			'scanner_event_type_info' => 'INFO',
@@ -6037,7 +6037,7 @@ extension on TranslationsEn {
 			'offline_images_wakelock_idle' => 'Wakelock released',
 			'offline_images_skipped_fallback' => '{skipped} skipped · {fallback} fallback',
 			'offline_images_progress_hint' => 'Already-saved images are skipped automatically. Missing 404 artworks fall back to pixel sprites.',
-			'offline_images_pause' => 'Pause',
+			'offline_images_pause' => 'Break',
 			'offline_images_resume' => 'Resume',
 			'offline_images_cancel' => 'Cancel',
 			'offline_images_wifi_paused_title' => 'Download paused (Mobile data)',
@@ -6260,7 +6260,7 @@ extension on TranslationsEn {
 			'theme_style_expressive' => 'Expressive',
 			'theme_style_monochrome' => 'Mono',
 			'theme_contrast_title' => 'Contrast Level',
-			'theme_contrast_normal' => 'Normal',
+			'theme_contrast_normal' => 'Average',
 			'theme_contrast_medium' => 'Medium',
 			'theme_contrast_high' => 'High',
 			'theme_sync_active_title' => 'Sync active theme via Google Drive',
@@ -6279,7 +6279,7 @@ extension on TranslationsEn {
 			'theme_studio_group_text' => 'Text, Borders & Error',
 			'theme_studio_group_game' => 'Game Status Colors (Optional)',
 			'theme_studio_group_game_hint' => 'Default mode keeps classic Pokémon colors unchanged',
-			'theme_studio_auto' => 'Auto',
+			'theme_studio_auto' => 'Car',
 			'theme_studio_reset_auto' => 'Reset to Auto',
 			'theme_studio_wcag_ok' => 'WCAG {ratio}:1 ✓',
 			'theme_studio_wcag_warn' => 'Low contrast {ratio}:1',

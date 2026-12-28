@@ -223,7 +223,9 @@ PKScope v1.7.0 具備自動化的本地化與文件處理流程：
 - **`LanguageRegistry` (`lib/i18n/language_registry.g.dart`)**：由 `languages.json` 經 `translate_all.py` 生成的代碼，提供小部件和供應商的類型安全列表及查找方法。
 
 ### 8.3 自動化翻譯流程
-- **多引擎級聯**：免費翻譯級聯（Bing $ightarrow$ Google $ightarrow$ MyMemory），可選支援 DeepL API (`DEEPL_API_KEY`)。
+- **多引擎級聯**：免費翻譯級聯（Bing $
+ightarrow$ Google $
+ightarrow$ MyMemory），可選支援 DeepL API (`DEEPL_API_KEY`)。
 - **標記與複數保護**：在傳輸前遮蔽俚語佔位符 (`{name}`, `{count}`)、ICU 複數與換行符 (`\n`)，之後無損恢復。
 - **MD5 快取與防中毒**：將翻譯快取於 `tool/.translation_cache.json`，並防止失敗或相同的來源字串污染快取條目。
 - **`locales/` 文件同步**：Markdown 文件維持整潔於有序的 `locales/` 目錄；相對內部連結與語言切換橫幅會動態重寫。

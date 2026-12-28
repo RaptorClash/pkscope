@@ -60,7 +60,7 @@ tool/data_pipeline/
 5. **Community Spreadsheet (`cache/web/Legal_Matching_Pokeballs.xlsx`)**:
    - Матрица ловимых Покемонов по каждому изданию и соответствие эстетики шаров.
 
-> Загруженные HTML дампы и `Legal_Matching_Pokeballs.xlsx` **не** коммитятся в Git; `update_data.py` загружает их по требованию в игнорируемый git каталог `tool/data_pipeline/cache/web/` (кэшируется внутренне в CI через `actions/cache`). См. [`THIRD_PARTY_LICENSES.md`](../../../THIRD_PARTY_LICENSES.md) для информации о границах лицензий.
+> Загруженные HTML дампы и `Legal_Matching_Pokeballs.xlsx` **не** коммитятся в Git; `update_data.py` загружает их по требованию в игнорируемый git каталог `tool/data_pipeline/cache/web/` (кэшируется внутренне в CI через `actions/cache`). См. [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md) для информации о границах лицензий.
 
 ---
 
