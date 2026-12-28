@@ -592,12 +592,17 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     if (effectiveName.isEmpty) {
       effectiveName = 'Phase Shiny';
     }
+    final trimmedFormName = caughtFormName?.trim();
+    final effectiveFormName =
+        (trimmedFormName != null && trimmedFormName.isNotEmpty)
+            ? trimmedFormName
+            : null;
     await _runSuppressedHunt(() async {
       await shinyHuntProvider.recordPhaseShiny(
         resolved.id,
         caughtPokemonId: caughtPokemonId,
         caughtPokemonName: effectiveName,
-        caughtFormName: caughtFormName,
+        caughtFormName: effectiveFormName,
         caughtGender: caughtGender,
         removeFromTargetForms: removeFromTargetForms,
         encounters: encounters,
@@ -607,8 +612,8 @@ class ProviderLocalApiBackend implements LocalApiBackend {
           caughtPokemonId != null &&
           targetDexId != null &&
           targetDexId.isNotEmpty) {
-        final uid = (caughtFormName != null && caughtFormName.isNotEmpty)
-            ? '${caughtPokemonId}_$caughtFormName'
+        final uid = effectiveFormName != null
+            ? '${caughtPokemonId}_$effectiveFormName'
             : '$caughtPokemonId';
         await _runSuppressedDex(() async {
           await dexProvider.markPokemonCaughtAndShiny(

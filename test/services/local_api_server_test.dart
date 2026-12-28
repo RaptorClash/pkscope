@@ -1585,6 +1585,69 @@ void main() {
     expect(femaleEntry['effective_target_odds'], closeTo(65536.0, 0.01));
     expect(femaleEntry['has_target_modifier'], isTrue);
   });
+
+  test('ProviderLocalApiBackend.addShinyPhase trims caughtFormName and ignores whitespace-only form names', () async {
+    final targetDex = UserDex(
+      id: 'dex_phase_trim',
+      title: 'Shiny Dex',
+      region: 'national',
+      includeGenders: false,
+      includeRegional: false,
+      includeMega: false,
+      includeGMax: false,
+      includeOther: false,
+      isShinyDex: true,
+      caughtIds: [],
+      shinyIds: [],
+    );
+    final dex = _TestDexProvider([targetDex]);
+    final now = DateTime.utc(2026, 12, 28, 12, 0);
+    final hunts = <ShinyHunt>[
+      ShinyHunt(
+        id: 'sinistea_hunt',
+        title: 'Sinistea Hunt',
+        pokemonId: 854,
+        pokemonName: 'Sinistea',
+        game: 'Sword',
+        generation: 8.0,
+        method: 'Wild',
+        baseOdds: 4096.0,
+        targetDexId: 'dex_phase_trim',
+        createdAt: now,
+        updatedAt: now,
+      ),
+    ];
+    final huntProv = _MutableTestShinyHuntProvider(hunts);
+    final settings = _TestSettingsProvider();
+    final providerBackend = ProviderLocalApiBackend(
+      dexProvider: dex,
+      shinyHuntProvider: huntProv,
+      settingsProvider: settings,
+    );
+    addTearDown(providerBackend.dispose);
+
+    await providerBackend.addShinyPhase(
+      huntId: 'sinistea_hunt',
+      caughtPokemonId: 854,
+      caughtPokemonName: 'Sinistea',
+      caughtFormName: '  antique  ',
+      encounters: 120,
+      caught: true,
+    );
+    expect(hunts.single.phaseHistory.last.caughtFormName, equals('antique'));
+    expect(dex.markedCaughtAndShiny, contains('dex_phase_trim:854_antique'));
+
+    await providerBackend.addShinyPhase(
+      huntId: 'sinistea_hunt',
+      caughtPokemonId: 854,
+      caughtPokemonName: 'Sinistea',
+      caughtFormName: '   ',
+      encounters: 50,
+      caught: true,
+    );
+    expect(hunts.single.phaseHistory.last.caughtFormName, isNull);
+    expect(dex.markedCaughtAndShiny, contains('dex_phase_trim:854'));
+  });
 }
 
 class _MutableTestShinyHuntProvider extends ChangeNotifier implements ShinyHuntProvider {
@@ -1610,6 +1673,38 @@ class _MutableTestShinyHuntProvider extends ChangeNotifier implements ShinyHuntP
   }
 
   @override
+  Future<void> recordPhaseShiny(
+    String huntId, {
+    String? caughtPokemonName,
+    int? caughtPokemonId,
+    String? caughtFormName,
+    String? caughtGender,
+    bool removeFromTargetForms = false,
+    String? phaseUniqueId,
+    int? encounters,
+    bool syncToDex = false,
+    String? targetDexId,
+    DexProvider? dexProvider,
+  }) async {
+    final hunt = getHuntById(huntId);
+    if (hunt == null) return;
+    final now = DateTime.now().toUtc();
+    hunt.phaseHistory.add(
+      ShinyPhaseEntry(
+        phaseNumber: hunt.phase,
+        encounters: encounters ?? hunt.currentEncounters,
+        caughtPokemonId: caughtPokemonId,
+        caughtPokemonName: caughtPokemonName,
+        caughtFormName: caughtFormName,
+        caughtGender: caughtGender,
+        completedAt: now,
+      ),
+    );
+    hunt.phase += 1;
+    notifyListeners();
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -1617,9 +1712,19 @@ class _TestDexProvider extends ChangeNotifier implements DexProvider {
   @override
   void Function(String eventName, Map<String, dynamic> payload)? onEventStreamNotify;
   final List<UserDex> _dexes;
+  final List<String> markedCaughtAndShiny = [];
   @override
   final List<Pokemon> allPokemon;
   _TestDexProvider(this._dexes, {this.allPokemon = const []});
+
+  @override
+  Future<void> markPokemonCaughtAndShiny(String dexId, String pokemonUniqueId) async {
+    markedCaughtAndShiny.add('$dexId:$pokemonUniqueId');
+    final dex = _dexes.firstWhere((d) => d.id == dexId);
+    dex.caughtIds.add(pokemonUniqueId);
+    dex.shinyIds.add(pokemonUniqueId);
+    notifyListeners();
+  }
 
   @override
   bool get hasListeners => super.hasListeners;

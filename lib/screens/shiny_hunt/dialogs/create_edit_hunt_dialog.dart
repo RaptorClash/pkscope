@@ -1722,11 +1722,22 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
                                 targetPoke.hasGenderDifferences &&
                                 (linkedDex == null || linkedDex.includeGenders)) {
                               resolvedUid = '${_pokemonId}_m';
-                            } else if (resolvedUid == null || resolvedUid.isEmpty) {
-                              final matched = pokeForms.where((f) => (f.imageId > 0 ? f.imageId : _pokemonId!) == _pokemonFormId).firstOrNull ?? pokeForms.firstOrNull;
-                              resolvedUid = matched != null
-                                  ? '${_pokemonId}_${matched.name}'
-                                  : '${_pokemonId}_normal';
+                            } else {
+                              final currentLower = (resolvedUid ?? '').toLowerCase();
+                              final isStaleGenderUid = _targetGender == null &&
+                                  (currentLower == '${_pokemonId}_f' ||
+                                      currentLower == '${_pokemonId}_m' ||
+                                      currentLower == '${_pokemonId}_female' ||
+                                      currentLower == '${_pokemonId}_male');
+                              if (resolvedUid == null || resolvedUid.isEmpty || isStaleGenderUid) {
+                                final matched = pokeForms
+                                        .where((f) => (f.imageId > 0 ? f.imageId : _pokemonId!) == _pokemonFormId)
+                                        .firstOrNull ??
+                                    pokeForms.firstOrNull;
+                                resolvedUid = matched != null
+                                    ? '${_pokemonId}_${matched.name}'
+                                    : '${_pokemonId}_normal';
+                              }
                             }
                           }
 

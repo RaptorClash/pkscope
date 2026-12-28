@@ -826,5 +826,55 @@ void main() {
       expect(find.textContaining('Cosplay'), findsWidgets);
       expect(find.textContaining('Starter'), findsWidgets);
     });
+
+    testWidgets('Clears stale gender targetUniqueId when editing targetGender back to Any', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      final now = DateTime.utc(2026, 12, 28, 12, 0);
+      final existing = ShinyHunt(
+        id: 'pika_female_edit',
+        title: 'Pikachu Female',
+        pokemonId: 25,
+        pokemonName: 'Pikachu',
+        pokemonFormId: 25,
+        game: 'Schwert / Schild',
+        generation: 8.0,
+        method: 'Wild',
+        baseOdds: 4096.0,
+        targetUniqueId: '25_f',
+        targetGender: 'female',
+        createdAt: now,
+        updatedAt: now,
+      );
+      await huntProvider.createHunt(existing);
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
+            ChangeNotifierProvider<DexProvider>.value(value: dexProvider),
+          ],
+          child: MaterialApp(
+            home: CreateEditHuntDialog(existingHunt: existing),
+          ),
+        ),
+      );
+      await pumpView(tester);
+
+      // Tap "Any" gender chip to clear female target
+      await tester.tap(find.widgetWithText(ChoiceChip, t.shiny_hunt_gender_any));
+      await pumpView(tester);
+
+      // Save updated hunt
+      await tester.tap(find.widgetWithText(ElevatedButton, t.save));
+      await pumpView(tester);
+
+      final updated = huntProvider.getHuntById('pika_female_edit');
+      expect(updated, isNotNull);
+      expect(updated!.targetGender, isNull);
+      expect(updated.targetUniqueId, equals('25_normal'));
+    });
   });
 }
