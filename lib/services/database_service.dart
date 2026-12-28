@@ -566,7 +566,7 @@ class DatabaseService {
     return await factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 18,
+        version: 19,
         onCreate: DatabaseMigrator.createUserDataTables,
         onUpgrade: DatabaseMigrator.upgradeUserDataTables,
         onDowngrade: DatabaseMigrator.downgradeUserDataTables,

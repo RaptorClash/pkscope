@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:sqflite_common/sqlite_api.dart';
 import '../models/user_dex.dart';
 
@@ -188,6 +189,39 @@ class UserDexDao {
           where: 'target_dex_id = ? AND deleted_at = 0',
           whereArgs: [dexId],
         );
+      }
+      // Prune dangling cross-Dex sync_links pointing to the deleted Dex.
+      final dexCols = await txn.rawQuery("PRAGMA table_info('user_dexes')");
+      if (dexCols.any((r) => r['name'].toString().toLowerCase() == 'sync_links')) {
+        final activeRows = await txn.query(
+          'user_dexes',
+          columns: ['id', 'sync_links'],
+          where: 'deleted_at = 0 AND id != ?',
+          whereArgs: [dexId],
+        );
+        for (final row in activeRows) {
+          final raw = row['sync_links']?.toString() ?? '';
+          if (raw.isEmpty || !raw.contains(dexId)) continue;
+          try {
+            final decoded = jsonDecode(raw);
+            if (decoded is List) {
+              final filtered = decoded.where((item) {
+                if (item is Map) {
+                  return item['targetDexId']?.toString() != dexId;
+                }
+                return true;
+              }).toList();
+              if (filtered.length != decoded.length) {
+                await txn.update(
+                  'user_dexes',
+                  {'sync_links': jsonEncode(filtered), 'updated_at': now},
+                  where: 'id = ?',
+                  whereArgs: [row['id']],
+                );
+              }
+            }
+          } catch (_) {}
+        }
       }
     });
   }

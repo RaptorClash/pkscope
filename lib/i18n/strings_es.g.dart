@@ -3218,6 +3218,32 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_appbar_tools_text => '¡Abre herramientas para tarjeta de entrenador, rastreador de rutas, cacerías de Shiny, editor de cajas, clasificación y Pokémon ocultos!';
 	@override String get tutorial_appbar_view_title => 'Vista de caja y lista';
 	@override String get tutorial_appbar_view_text => '¡Cambia en cualquier momento entre la vista clásica de lista y la vista de caja de PC!';
+	@override String get search_hint_global => 'Buscar Dexe, carpeta o Pokémon...';
+	@override String get home_search_pokemon_section => 'Pokémon en tus Dexes';
+	@override String get home_search_global_badge => 'Todos los DEX';
+	@override String home_search_in_dexes_count({required Object count}) => 'En ${count} Dexen';
+	@override String cross_dex_synced_toast({required Object count}) => 'Sincronizado con ${count} Dex(s) vinculados';
+	@override String get cross_dex_status_title => 'En tus Dexen';
+	@override String get cross_dex_auto_sync_active => 'Sincronización automática activada';
+	@override String cross_dex_switch_tooltip({required Object dex}) => 'Abrir en ${dex}';
+	@override String cross_dex_quick_toggle_tooltip({required Object dex}) => 'Cambiar estado en ${dex}';
+	@override String get dex_sync_links_title => 'Auto-sincronización / Dexes vinculados';
+	@override String get dex_sync_links_subtitle => 'Los cambios en Capturado, Brillante o Alfa se transferirán automáticamente a los Dex vinculados (incluidas las cadenas transitivas), siempre que el Pokémon esté presente allí.';
+	@override String get dex_sync_links_add => 'Agregar enlace';
+	@override String get dex_sync_links_empty => 'Todavía no hay Dexes vinculados.';
+	@override String get dex_sync_links_no_targets => 'No hay más Dexes disponibles para vincular.';
+	@override String get dex_sync_links_remove => 'Eliminar enlace';
+	@override String get dex_sync_dir_outgoing => 'Unilateral (→)';
+	@override String get dex_sync_dir_bidirectional => 'Bidireccional (↔)';
+	@override String get dex_sync_opt_caught => 'atrapado';
+	@override String get dex_sync_opt_shiny => 'Brillante';
+	@override String get dex_sync_opt_alpha => 'Alfa';
+	@override String get dex_sync_opt_unmark => 'Eliminar (desactivar interruptor)';
+	@override String get dex_sync_opt_form_fallback => 'Mapear formas especiales basadas';
+	@override String get dex_sync_shiny_guard_hint => 'Protección Shiny-Dex: Las capturas normales no marcan este Shiny-Dex.';
+	@override String get dex_sync_backfill_btn => 'Ajustar capturas existentes ahora';
+	@override String dex_sync_backfill_done({required Object count}) => 'Transferir ${count} entradas existentes a los Dexes vinculados.';
+	@override String get dex_sync_backfill_none => 'Todos los Dex vinculados ya están actualizados.';
 }
 
 // Path: cli_api
@@ -6483,6 +6509,32 @@ extension on TranslationsEs {
 			'tutorial_appbar_tools_text' => '¡Abre herramientas para tarjeta de entrenador, rastreador de rutas, cacerías de Shiny, editor de cajas, clasificación y Pokémon ocultos!',
 			'tutorial_appbar_view_title' => 'Vista de caja y lista',
 			'tutorial_appbar_view_text' => '¡Cambia en cualquier momento entre la vista clásica de lista y la vista de caja de PC!',
+			'search_hint_global' => 'Buscar Dexe, carpeta o Pokémon...',
+			'home_search_pokemon_section' => 'Pokémon en tus Dexes',
+			'home_search_global_badge' => 'Todos los DEX',
+			'home_search_in_dexes_count' => ({required Object count}) => 'En ${count} Dexen',
+			'cross_dex_synced_toast' => ({required Object count}) => 'Sincronizado con ${count} Dex(s) vinculados',
+			'cross_dex_status_title' => 'En tus Dexen',
+			'cross_dex_auto_sync_active' => 'Sincronización automática activada',
+			'cross_dex_switch_tooltip' => ({required Object dex}) => 'Abrir en ${dex}',
+			'cross_dex_quick_toggle_tooltip' => ({required Object dex}) => 'Cambiar estado en ${dex}',
+			'dex_sync_links_title' => 'Auto-sincronización / Dexes vinculados',
+			'dex_sync_links_subtitle' => 'Los cambios en Capturado, Brillante o Alfa se transferirán automáticamente a los Dex vinculados (incluidas las cadenas transitivas), siempre que el Pokémon esté presente allí.',
+			'dex_sync_links_add' => 'Agregar enlace',
+			'dex_sync_links_empty' => 'Todavía no hay Dexes vinculados.',
+			'dex_sync_links_no_targets' => 'No hay más Dexes disponibles para vincular.',
+			'dex_sync_links_remove' => 'Eliminar enlace',
+			'dex_sync_dir_outgoing' => 'Unilateral (→)',
+			'dex_sync_dir_bidirectional' => 'Bidireccional (↔)',
+			'dex_sync_opt_caught' => 'atrapado',
+			'dex_sync_opt_shiny' => 'Brillante',
+			'dex_sync_opt_alpha' => 'Alfa',
+			'dex_sync_opt_unmark' => 'Eliminar (desactivar interruptor)',
+			'dex_sync_opt_form_fallback' => 'Mapear formas especiales basadas',
+			'dex_sync_shiny_guard_hint' => 'Protección Shiny-Dex: Las capturas normales no marcan este Shiny-Dex.',
+			'dex_sync_backfill_btn' => 'Ajustar capturas existentes ahora',
+			'dex_sync_backfill_done' => ({required Object count}) => 'Transferir ${count} entradas existentes a los Dexes vinculados.',
+			'dex_sync_backfill_none' => 'Todos los Dex vinculados ya están actualizados.',
 			_ => null,
 		};
 	}

@@ -9,6 +9,7 @@ import '../../i18n/strings.g.dart';
 import '../../models/user_dex.dart';
 import '../../providers/dex_provider.dart';
 import '../../theme/pkscope_theme_builder.dart';
+import 'widgets/dex_sync_links_section.dart';
 
 class EditDexDialog extends StatefulWidget {
   final DexProvider provider;
@@ -38,6 +39,10 @@ class _EditDexDialogState extends State<EditDexDialog> {
   late bool includeOther;
   late bool isShinyDex;
   late Map<String, bool> features;
+  late List<DexSyncLink> syncLinks;
+  late Set<String> bidirectionalTargetIds;
+  late List<DexSyncLink> _initialSyncLinks;
+  late Set<String> _initialBidirectionalTargetIds;
 
   @override
   void initState() {
@@ -59,6 +64,22 @@ class _EditDexDialogState extends State<EditDexDialog> {
     includeOther = widget.dex.includeOther;
     isShinyDex = widget.dex.isShinyDex;
     features = DexGroupsData.getAvailableFeatures(widget.dex.region);
+    syncLinks = List<DexSyncLink>.from(widget.dex.syncLinks);
+    List<UserDex> safeDexes = const [];
+    try {
+      safeDexes = widget.provider.userDexes;
+    } catch (_) {}
+    bidirectionalTargetIds = {
+      for (final l in syncLinks)
+        if (safeDexes.any(
+          (peer) =>
+              peer.id == l.targetDexId &&
+              peer.syncLinks.any((rl) => rl.targetDexId == widget.dex.id),
+        ))
+          l.targetDexId,
+    };
+    _initialSyncLinks = List<DexSyncLink>.from(syncLinks);
+    _initialBidirectionalTargetIds = Set<String>.from(bidirectionalTargetIds);
   }
 
   @override
@@ -297,6 +318,16 @@ class _EditDexDialogState extends State<EditDexDialog> {
               ],
             ),
             ],
+            const Divider(height: 1),
+            DexSyncLinksSection(
+              dex: widget.dex,
+              provider: widget.provider,
+              links: syncLinks,
+              bidirectionalTargetIds: bidirectionalTargetIds,
+              onLinksChanged: (next) => setState(() => syncLinks = next),
+              onBidirectionalChanged: (next) =>
+                  setState(() => bidirectionalTargetIds = next),
+            ),
           ],
         ),
       ),
@@ -329,6 +360,25 @@ class _EditDexDialogState extends State<EditDexDialog> {
                   specialGames: specialGames,
                 ),
               );
+              final linksChanged = syncLinks.length != _initialSyncLinks.length ||
+                  !List.generate(
+                    syncLinks.length,
+                    (i) => syncLinks[i] == _initialSyncLinks[i],
+                  ).every((e) => e);
+              final bidirChanged = bidirectionalTargetIds.length !=
+                      _initialBidirectionalTargetIds.length ||
+                  !bidirectionalTargetIds.containsAll(
+                    _initialBidirectionalTargetIds,
+                  );
+              if (linksChanged || bidirChanged) {
+                unawaited(
+                  widget.provider.updateDexSyncLinks(
+                    widget.dex.id,
+                    syncLinks,
+                    bidirectionalTargetIds: bidirectionalTargetIds,
+                  ),
+                );
+              }
               Navigator.pop(context);
             }
           },

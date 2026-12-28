@@ -121,7 +121,11 @@ class FakeDexProvider extends ChangeNotifier implements DexProvider {
   List<Pokemon> get allPokemon => [];
 
   @override
-  Future<void> markPokemonCaughtAndShiny(String dexId, String uniqueId) async {}
+  Future<void> markPokemonCaughtAndShiny(
+    String dexId,
+    String uniqueId, {
+    bool propagateSync = true,
+  }) async {}
 
   @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

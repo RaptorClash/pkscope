@@ -16,3 +16,5 @@ export 'src/calculators/shiny_target_odds_helper.dart';
 export 'src/export/csv_exporter.dart';
 export 'src/export/xlsx_exporter.dart';
 export 'src/system/path_installer.dart';
+export 'src/services/cross_dex_lookup.dart';
+export 'src/services/dex_sync_engine.dart';

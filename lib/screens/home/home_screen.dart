@@ -1046,7 +1046,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: TextField(
                           focusNode: _searchFocusNode,
                           decoration: InputDecoration(
-                            hintText: t.search_hint,
+                            hintText: t.search_hint_global,
                             prefixIcon: const Icon(Icons.search),
                             filled: true,
                             fillColor: Theme.of(context)

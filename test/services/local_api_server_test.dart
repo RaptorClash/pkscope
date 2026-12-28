@@ -1718,7 +1718,14 @@ class _TestDexProvider extends ChangeNotifier implements DexProvider {
   _TestDexProvider(this._dexes, {this.allPokemon = const []});
 
   @override
-  Future<void> markPokemonCaughtAndShiny(String dexId, String pokemonUniqueId) async {
+  List<String> get lastSyncedDexIds => const [];
+
+  @override
+  Future<void> markPokemonCaughtAndShiny(
+    String dexId,
+    String pokemonUniqueId, {
+    bool propagateSync = true,
+  }) async {
     markedCaughtAndShiny.add('$dexId:$pokemonUniqueId');
     final dex = _dexes.firstWhere((d) => d.id == dexId);
     dex.caughtIds.add(pokemonUniqueId);
@@ -1736,7 +1743,12 @@ class _TestDexProvider extends ChangeNotifier implements DexProvider {
   List<UserDex> get userDexes => _dexes;
 
   @override
-  void togglePokemon(String dexId, String pokemonUniqueId, {bool? targetState}) {
+  void togglePokemon(
+    String dexId,
+    String pokemonUniqueId, {
+    bool? targetState,
+    bool propagateSync = true,
+  }) {
     final dex = _dexes.firstWhere((d) => d.id == dexId);
     final currentlyCaught = dex.caughtIds.contains(pokemonUniqueId);
     final next = targetState ?? !currentlyCaught;
@@ -1749,7 +1761,12 @@ class _TestDexProvider extends ChangeNotifier implements DexProvider {
   }
 
   @override
-  void toggleShiny(String dexId, String pokemonUniqueId, {bool? targetState}) {
+  void toggleShiny(
+    String dexId,
+    String pokemonUniqueId, {
+    bool? targetState,
+    bool propagateSync = true,
+  }) {
     final dex = _dexes.firstWhere((d) => d.id == dexId);
     final currentlyShiny = dex.shinyIds.contains(pokemonUniqueId);
     final next = targetState ?? !currentlyShiny;

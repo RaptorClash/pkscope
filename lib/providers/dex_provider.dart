@@ -3,7 +3,14 @@ import 'dart:collection';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widgets.dart';
 import 'package:pkscope_core/pkscope_core.dart'
-    show EventDistribution, EventFeedService, EventInstance;
+    show
+        CrossDexLookup,
+        CrossDexMembership,
+        DexSyncEngine,
+        DexSyncMutation,
+        EventDistribution,
+        EventFeedService,
+        EventInstance;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import '../i18n/strings.g.dart';
@@ -105,6 +112,303 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Optional callback notified when the Event Feed or Event Instances mutate (used by LocalApiServer).
   void Function(String eventName, Map<String, dynamic> payload)? onEventStreamNotify;
+
+  List<String> _lastSyncedDexIds = const [];
+
+  /// Target Dex IDs updated by the most recent cross-Dex auto-sync propagation.
+  List<String> get lastSyncedDexIds => _lastSyncedDexIds;
+
+  /// Resolves which `uniqueId` in [targetDex] corresponds to [sourceUniqueId].
+  String? _resolveTargetUniqueId(
+    UserDex targetDex,
+    String sourceUniqueId, {
+    required bool matchBaseSpeciesForForms,
+  }) {
+    final regionIds = allAvailableDexes[targetDex.region] ??
+        (targetDex.region == 'national_overall'
+            ? allPokemon.map((p) => p.id).toList()
+            : const <int>[]);
+    return CrossDexLookup.resolveUniqueIdInDex(
+      dex: targetDex,
+      sourceUniqueId: sourceUniqueId,
+      regionPokemonIds: regionIds,
+      matchBaseSpeciesForForms: matchBaseSpeciesForForms,
+    );
+  }
+
+  /// Returns all user Dexes containing [pokemon] (or [uniqueId]) with live statuses.
+  List<CrossDexMembership> getCrossDexMemberships(
+    Pokemon pokemon, {
+    String? uniqueId,
+    String? currentDexId,
+  }) {
+    if (userDexes.isEmpty) return const [];
+    final effectiveUid =
+        (uniqueId != null && uniqueId.isNotEmpty) ? uniqueId : '${pokemon.id}_normal';
+    final effectiveOrders = Map<String, List<int>>.from(allAvailableDexes);
+    if (!effectiveOrders.containsKey('national_overall') && allPokemon.isNotEmpty) {
+      effectiveOrders['national_overall'] = allPokemon.map((p) => p.id).toList();
+    }
+    return CrossDexLookup.findMemberships(
+      allDexes: _userDexes,
+      allDexOrders: effectiveOrders,
+      sourceUniqueId: effectiveUid,
+      currentDexId: currentDexId,
+      isCaughtFn: (dex, uid) =>
+          DexLogicHelper.isPokemonCaught(dex, uid, statusIndex: getStatusIndex(dex)),
+      isShinyFn: (dex, uid) =>
+          DexLogicHelper.isPokemonShiny(dex, uid, statusIndex: getStatusIndex(dex)),
+      isAlphaFn: (dex, uid) =>
+          DexLogicHelper.isPokemonAlpha(dex, uid, statusIndex: getStatusIndex(dex)),
+    );
+  }
+
+  /// Searches Pokémon globally across all user Dexes by ID (`#25` / `25`) or name
+  /// (German, English, or any localized name stored on [Pokemon.names]).
+  List<({Pokemon pokemon, List<CrossDexMembership> memberships})>
+      searchPokemonAcrossDexes(String query, {int limit = 20}) {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty || _userDexes.isEmpty || limit <= 0) return const [];
+
+    final q = trimmed.toLowerCase();
+    final isExactHashId = q.startsWith('#');
+    final numericCandidate = isExactHashId ? q.substring(1).trim() : q;
+    final exactId = int.tryParse(numericCandidate);
+
+    final scored = <({
+      int score,
+      Pokemon pokemon,
+    })>[];
+
+    for (final p in allPokemon) {
+      int score = 99;
+      if (exactId != null && p.id == exactId) {
+        score = 0;
+      } else if (!isExactHashId &&
+          numericCandidate.isNotEmpty &&
+          exactId != null &&
+          p.id.toString().startsWith(numericCandidate)) {
+        score = 2;
+      } else if (!isExactHashId) {
+        final candidates = <String>{
+          p.nameDe.toLowerCase(),
+          p.nameEn.toLowerCase(),
+          ...p.names.values.map((v) => v.toLowerCase()),
+        };
+        if (candidates.any((c) => c == q)) {
+          score = 1;
+        } else if (candidates.any((c) => c.startsWith(q))) {
+          score = 2;
+        } else if (candidates.any((c) => c.contains(q))) {
+          score = 3;
+        }
+      }
+
+      if (score < 99) {
+        scored.add((score: score, pokemon: p));
+      }
+    }
+
+    scored.sort((a, b) {
+      final byScore = a.score.compareTo(b.score);
+      if (byScore != 0) return byScore;
+      return a.pokemon.id.compareTo(b.pokemon.id);
+    });
+
+    final results = <({Pokemon pokemon, List<CrossDexMembership> memberships})>[];
+    for (final item in scored) {
+      if (results.length >= limit) break;
+      final memberships = getCrossDexMemberships(item.pokemon);
+      if (memberships.isEmpty) continue;
+      results.add((pokemon: item.pokemon, memberships: memberships));
+    }
+    return results;
+  }
+
+  List<Future<void>> _applySyncMutationSync(DexSyncMutation mutation) {
+    final idx = _userDexes.indexWhere((d) => d.id == mutation.dexId);
+    if (idx == -1) return const [];
+    final dex = _userDexes[idx];
+    final uid = mutation.targetUniqueId;
+    final baseId = DexLogicHelper.getBaseId(uid);
+    final rawBase = baseId.split('_').first;
+    final isSecondary = DexLogicHelper.isSecondaryForm(baseId);
+
+    void mark(List<String> list, bool value, {required bool isCaughtFlag, required bool isShinyFlag, required bool isAlphaFlag}) {
+      if (value) {
+        if (!list.contains(uid)) list.add(uid);
+        if (baseId != uid && !list.contains(baseId)) list.add(baseId);
+        if (!isSecondary && !CrossDexLookup.isGenderVariantId(baseId) && rawBase.isNotEmpty && !list.contains(rawBase)) {
+          list.add(rawBase);
+        }
+      } else {
+        _unmarkStatusForPokemon(
+          dex.id,
+          dex,
+          uid,
+          isCaughtStatus: isCaughtFlag,
+          isShinyStatus: isShinyFlag,
+          isAlphaStatus: isAlphaFlag,
+        );
+      }
+    }
+
+    if (mutation.isCaught != null) {
+      mark(dex.caughtIds, mutation.isCaught!, isCaughtFlag: true, isShinyFlag: false, isAlphaFlag: false);
+    }
+    if (mutation.isShiny != null) {
+      mark(dex.shinyIds, mutation.isShiny!, isCaughtFlag: false, isShinyFlag: true, isAlphaFlag: false);
+    }
+    if (mutation.isAlpha != null) {
+      mark(dex.alphaIds, mutation.isAlpha!, isCaughtFlag: false, isShinyFlag: false, isAlphaFlag: true);
+    }
+
+    final futures = <Future<void>>[
+      db.savePokemonStatus(
+        dex.id,
+        uid,
+        isCaught: mutation.isCaught,
+        isShiny: mutation.isShiny,
+        isAlpha: mutation.isAlpha,
+      ),
+    ];
+
+    if (mutation.isCaught == true || mutation.isShiny == true || mutation.isAlpha == true) {
+      if (baseId != uid) {
+        futures.add(
+          db.savePokemonStatus(
+            dex.id,
+            baseId,
+            isCaught: mutation.isCaught == true ? true : null,
+            isShiny: mutation.isShiny == true ? true : null,
+            isAlpha: mutation.isAlpha == true ? true : null,
+          ),
+        );
+      }
+      if (!isSecondary && !CrossDexLookup.isGenderVariantId(baseId) && rawBase.isNotEmpty && rawBase != uid && rawBase != baseId) {
+        futures.add(
+          db.savePokemonStatus(
+            dex.id,
+            rawBase,
+            isCaught: mutation.isCaught == true ? true : null,
+            isShiny: mutation.isShiny == true ? true : null,
+            isAlpha: mutation.isAlpha == true ? true : null,
+          ),
+        );
+      }
+    }
+    return futures;
+  }
+
+  List<Future<void>> _propagateCrossDexSyncSync(
+    String sourceDexId,
+    String sourceUniqueId, {
+    bool? isCaught,
+    bool? isShiny,
+    bool? isAlpha,
+  }) {
+    final mutations = DexSyncEngine.computePropagation(
+      sourceDexId: sourceDexId,
+      sourceUniqueId: sourceUniqueId,
+      allDexes: _userDexes,
+      resolver: _resolveTargetUniqueId,
+      isCaught: isCaught,
+      isShiny: isShiny,
+      isAlpha: isAlpha,
+    );
+    final synced = <String>[];
+    final futures = <Future<void>>[];
+    for (final m in mutations) {
+      futures.addAll(_applySyncMutationSync(m));
+      if (!synced.contains(m.dexId)) {
+        synced.add(m.dexId);
+      }
+    }
+    _lastSyncedDexIds = List.unmodifiable(synced);
+    return futures;
+  }
+
+  /// Replaces [dexId]'s outgoing auto-sync links and mirrors/removes reverse
+  /// links on bidirectional peer Dexes atomically.
+  Future<void> updateDexSyncLinks(
+    String dexId,
+    List<DexSyncLink> links, {
+    Set<String> bidirectionalTargetIds = const {},
+  }) async {
+    final idx = _userDexes.indexWhere((d) => d.id == dexId);
+    if (idx == -1) return;
+
+    final deduped = <String, DexSyncLink>{};
+    for (final l in links) {
+      if (l.targetDexId.isEmpty || l.targetDexId == dexId) continue;
+      deduped[l.targetDexId] = l;
+    }
+
+    final sourceDex = _userDexes[idx];
+    final previousTargets = sourceDex.syncLinks.map((l) => l.targetDexId).toSet();
+    final newLinks = deduped.values.toList();
+    sourceDex.syncLinks = newLinks;
+
+    final touchedDexes = <UserDex>[sourceDex];
+
+    for (final peer in _userDexes) {
+      if (peer.id == dexId) continue;
+      final newOutgoing = deduped[peer.id];
+      final shouldMirror = newOutgoing != null && bidirectionalTargetIds.contains(peer.id);
+      final existingReverseIdx = peer.syncLinks.indexWhere((l) => l.targetDexId == dexId);
+
+      if (shouldMirror) {
+        final mirrored = newOutgoing.copyWith(targetDexId: dexId);
+        if (existingReverseIdx != -1) {
+          peer.syncLinks[existingReverseIdx] = mirrored;
+        } else {
+          peer.syncLinks = [...peer.syncLinks, mirrored];
+        }
+        touchedDexes.add(peer);
+      } else if (existingReverseIdx != -1 &&
+          (newOutgoing != null || previousTargets.contains(peer.id))) {
+        // Switched from bidirectional to one-way, or removed the link from sourceDex.
+        peer.syncLinks = peer.syncLinks.where((l) => l.targetDexId != dexId).toList();
+        touchedDexes.add(peer);
+      }
+    }
+
+    for (final d in touchedDexes) {
+      await db.saveUserDex(d);
+    }
+    triggerAutoUpload();
+    notifyListeners();
+  }
+
+  /// Performs an additive one-time backfill from [sourceDexId] to its linked
+  /// target Dexes (or strictly [targetDexId] if specified).
+  /// Returns the number of newly synchronized entry updates.
+  Future<int> backfillSyncLinks(String sourceDexId, {String? targetDexId}) async {
+    final mutations = DexSyncEngine.computeBackfill(
+      sourceDexId: sourceDexId,
+      allDexes: _userDexes,
+      resolver: _resolveTargetUniqueId,
+      onlyTargetDexId: targetDexId,
+    );
+    if (mutations.isEmpty) {
+      _lastSyncedDexIds = const [];
+      return 0;
+    }
+
+    final synced = <String>[];
+    final futures = <Future<void>>[];
+    for (final m in mutations) {
+      futures.addAll(_applySyncMutationSync(m));
+      if (!synced.contains(m.dexId)) {
+        synced.add(m.dexId);
+      }
+    }
+    await Future.wait(futures);
+    _lastSyncedDexIds = List.unmodifiable(synced);
+    triggerAutoUpload();
+    notifyListeners();
+    return mutations.length;
+  }
 
   /// Cached master counts of moves and abilities from SQLite.
   int totalMovesCount = 0;
@@ -1083,7 +1387,12 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Toggles the caught status of [pokemonUniqueId] within the Dex identified by [dexId].
   /// Optionally sets an explicit [targetState].
-  void togglePokemon(String dexId, String pokemonUniqueId, {bool? targetState}) {
+  void togglePokemon(
+    String dexId,
+    String pokemonUniqueId, {
+    bool? targetState,
+    bool propagateSync = true,
+  }) {
     final dexIndex = userDexes.indexWhere((d) => d.id == dexId);
     if (dexIndex == -1) return;
     final dex = userDexes[dexIndex];
@@ -1222,10 +1531,26 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
 
+    if (propagateSync) {
+      _propagateCrossDexSyncSync(
+        dexId,
+        pokemonUniqueId,
+        isCaught: isCaught,
+        isShiny: dex.isShinyDex ? isCaught : null,
+      );
+    } else {
+      _lastSyncedDexIds = const [];
+    }
+
     notifyListeners();
   }
 
-  void toggleShiny(String dexId, String pokemonUniqueId, {bool? targetState}) {
+  void toggleShiny(
+    String dexId,
+    String pokemonUniqueId, {
+    bool? targetState,
+    bool propagateSync = true,
+  }) {
     final dexIndex = userDexes.indexWhere((d) => d.id == dexId);
     if (dexIndex == -1) return;
     final dex = userDexes[dexIndex];
@@ -1363,10 +1688,25 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
 
+    if (propagateSync) {
+      _propagateCrossDexSyncSync(
+        dexId,
+        pokemonUniqueId,
+        isCaught: dex.isShinyDex ? isShiny : null,
+        isShiny: isShiny,
+      );
+    } else {
+      _lastSyncedDexIds = const [];
+    }
+
     notifyListeners();
   }
 
-  Future<void> markPokemonCaughtAndShiny(String dexId, String uniqueId) async {
+  Future<void> markPokemonCaughtAndShiny(
+    String dexId,
+    String uniqueId, {
+    bool propagateSync = true,
+  }) async {
     final dexIndex = userDexes.indexWhere((d) => d.id == dexId);
     if (dexIndex == -1) return;
     final dex = userDexes[dexIndex];
@@ -1489,6 +1829,19 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
         dex.shinyIds.add(firstUnshiny);
         await db.savePokemonStatus(dexId, firstUnshiny, isShiny: true);
       }
+    }
+
+    if (propagateSync) {
+      await Future.wait(
+        _propagateCrossDexSyncSync(
+          dexId,
+          normalizedId,
+          isCaught: true,
+          isShiny: true,
+        ),
+      );
+    } else {
+      _lastSyncedDexIds = const [];
     }
 
     triggerAutoUpload();
@@ -2188,7 +2541,12 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     triggerAutoUpload();
   }
 
-  Future<void> toggleAlpha(String dexId, String uniqueId, {bool? targetState}) async {
+  Future<void> toggleAlpha(
+    String dexId,
+    String uniqueId, {
+    bool? targetState,
+    bool propagateSync = true,
+  }) async {
     final dexIndex = userDexes.indexWhere((d) => d.id == dexId);
     if (dexIndex == -1) return;
 
@@ -2257,6 +2615,18 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
     } else {
       _unmarkStatusForPokemon(dexId, dex, uniqueId, isCaughtStatus: false, isShinyStatus: false, isAlphaStatus: true);
+    }
+
+    if (propagateSync) {
+      await Future.wait(
+        _propagateCrossDexSyncSync(
+          dexId,
+          uniqueId,
+          isAlpha: isAlpha,
+        ),
+      );
+    } else {
+      _lastSyncedDexIds = const [];
     }
 
     notifyListeners();

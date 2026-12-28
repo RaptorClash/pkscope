@@ -3218,6 +3218,32 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get tutorial_appbar_tools_text => 'Open Tools to access Share Card, Route Tracker, Shiny Hunts, Box Editor, sorting, and ignored Pokémon!';
 	@override String get tutorial_appbar_view_title => 'Box & List View';
 	@override String get tutorial_appbar_view_text => 'Switch anytime between the classic list view and the PC box grid view!';
+	@override String get search_hint_global => 'Search Dexes, folders, or Pokémon...';
+	@override String get home_search_pokemon_section => 'Pokémon in your Dexes';
+	@override String get home_search_global_badge => 'All Dexes';
+	@override String home_search_in_dexes_count({required Object count}) => 'In ${count} Dexes';
+	@override String cross_dex_synced_toast({required Object count}) => 'Synced with ${count} linked Dex(es)';
+	@override String get cross_dex_status_title => 'Across your Dexes';
+	@override String get cross_dex_auto_sync_active => 'Auto-Sync active';
+	@override String cross_dex_switch_tooltip({required Object dex}) => 'Open in ${dex}';
+	@override String cross_dex_quick_toggle_tooltip({required Object dex}) => 'Toggle status in ${dex}';
+	@override String get dex_sync_links_title => 'Auto-Sync / Linked Dexes';
+	@override String get dex_sync_links_subtitle => 'Changes to Caught, Shiny, or Alpha automatically propagate to linked Dexes (including transitive chains) if the Pokémon exists there.';
+	@override String get dex_sync_links_add => 'Add link';
+	@override String get dex_sync_links_empty => 'No linked Dexes yet.';
+	@override String get dex_sync_links_no_targets => 'No other Dexes available to link.';
+	@override String get dex_sync_links_remove => 'Remove link';
+	@override String get dex_sync_dir_outgoing => 'One-way (→)';
+	@override String get dex_sync_dir_bidirectional => 'Two-way (↔)';
+	@override String get dex_sync_opt_caught => 'Caught';
+	@override String get dex_sync_opt_shiny => 'Shiny';
+	@override String get dex_sync_opt_alpha => 'Alpha';
+	@override String get dex_sync_opt_unmark => 'Unmark (switch off)';
+	@override String get dex_sync_opt_form_fallback => 'Map special forms to base';
+	@override String get dex_sync_shiny_guard_hint => 'Shiny-Dex guard: normal catches won\'t mark this Shiny Dex.';
+	@override String get dex_sync_backfill_btn => 'Sync existing catches now';
+	@override String dex_sync_backfill_done({required Object count}) => 'Synced ${count} existing entries to linked Dexes.';
+	@override String get dex_sync_backfill_none => 'All linked Dexes are already up to date.';
 }
 
 // Path: cli_api
@@ -6483,6 +6509,32 @@ extension on TranslationsEn {
 			'tutorial_appbar_tools_text' => 'Open Tools to access Share Card, Route Tracker, Shiny Hunts, Box Editor, sorting, and ignored Pokémon!',
 			'tutorial_appbar_view_title' => 'Box & List View',
 			'tutorial_appbar_view_text' => 'Switch anytime between the classic list view and the PC box grid view!',
+			'search_hint_global' => 'Search Dexes, folders, or Pokémon...',
+			'home_search_pokemon_section' => 'Pokémon in your Dexes',
+			'home_search_global_badge' => 'All Dexes',
+			'home_search_in_dexes_count' => ({required Object count}) => 'In ${count} Dexes',
+			'cross_dex_synced_toast' => ({required Object count}) => 'Synced with ${count} linked Dex(es)',
+			'cross_dex_status_title' => 'Across your Dexes',
+			'cross_dex_auto_sync_active' => 'Auto-Sync active',
+			'cross_dex_switch_tooltip' => ({required Object dex}) => 'Open in ${dex}',
+			'cross_dex_quick_toggle_tooltip' => ({required Object dex}) => 'Toggle status in ${dex}',
+			'dex_sync_links_title' => 'Auto-Sync / Linked Dexes',
+			'dex_sync_links_subtitle' => 'Changes to Caught, Shiny, or Alpha automatically propagate to linked Dexes (including transitive chains) if the Pokémon exists there.',
+			'dex_sync_links_add' => 'Add link',
+			'dex_sync_links_empty' => 'No linked Dexes yet.',
+			'dex_sync_links_no_targets' => 'No other Dexes available to link.',
+			'dex_sync_links_remove' => 'Remove link',
+			'dex_sync_dir_outgoing' => 'One-way (→)',
+			'dex_sync_dir_bidirectional' => 'Two-way (↔)',
+			'dex_sync_opt_caught' => 'Caught',
+			'dex_sync_opt_shiny' => 'Shiny',
+			'dex_sync_opt_alpha' => 'Alpha',
+			'dex_sync_opt_unmark' => 'Unmark (switch off)',
+			'dex_sync_opt_form_fallback' => 'Map special forms to base',
+			'dex_sync_shiny_guard_hint' => 'Shiny-Dex guard: normal catches won\'t mark this Shiny Dex.',
+			'dex_sync_backfill_btn' => 'Sync existing catches now',
+			'dex_sync_backfill_done' => ({required Object count}) => 'Synced ${count} existing entries to linked Dexes.',
+			'dex_sync_backfill_none' => 'All linked Dexes are already up to date.',
 			_ => null,
 		};
 	}

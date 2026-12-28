@@ -483,6 +483,7 @@ class DataGateway {
     bool? alpha,
     String form = 'normal',
     String? gender,
+    bool propagateSync = true,
   }) async {
     final poke = await resolveSinglePokemon(pokemonToken);
     final uniqueId = buildPokemonUniqueId(
@@ -502,6 +503,7 @@ class DataGateway {
         'caught': ?caught,
         'shiny': ?shiny,
         'alpha': ?alpha,
+        'sync': propagateSync,
       });
     }
 
@@ -510,13 +512,97 @@ class DataGateway {
       throw StateError('Dex "$dexId" not found.');
     }
 
-    await _db.userDexDao.savePokemonStatus(
-      dexId,
-      uniqueId,
-      isCaught: caught,
-      isShiny: shiny,
-      isAlpha: alpha,
-    );
+    final syncedDexIds = <String>[];
+    final mutations = <DexSyncMutation>[];
+    if (propagateSync) {
+      final orders = await _db.pokemonDao.getAllDexOrders();
+      final computed = DexSyncEngine.computePropagation(
+        sourceDexId: dexId,
+        sourceUniqueId: uniqueId,
+        allDexes: dexes,
+        isCaught: caught,
+        isShiny: shiny,
+        isAlpha: alpha,
+        resolver: (targetDex, srcUid, {required matchBaseSpeciesForForms}) =>
+            CrossDexLookup.resolveUniqueIdInDex(
+              dex: targetDex,
+              sourceUniqueId: srcUid,
+              regionPokemonIds: orders[targetDex.region] ?? const <int>[],
+              matchBaseSpeciesForForms: matchBaseSpeciesForForms,
+            ),
+      );
+      mutations.addAll(computed);
+    }
+
+    final db = await _db.userDatabase;
+    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    await db.transaction((txn) async {
+      Future<void> upsert(
+        String targetDexId,
+        String targetUid, {
+        bool? isCaught,
+        bool? isShiny,
+        bool? isAlpha,
+      }) async {
+        final data = <String, Object?>{
+          'dex_id': targetDexId,
+          'unique_id': targetUid,
+          if (isCaught != null) 'is_caught': isCaught ? 1 : 0,
+          if (isShiny != null) 'is_shiny': isShiny ? 1 : 0,
+          if (isAlpha != null) 'is_alpha': isAlpha ? 1 : 0,
+          'updated_at': now,
+        };
+        final cols = data.keys.toList();
+        final placeholders = cols.map((_) => '?').join(', ');
+        final updateSets = cols
+            .where((c) => c != 'dex_id' && c != 'unique_id')
+            .map((c) => '$c = excluded.$c')
+            .join(', ');
+        await txn.rawInsert(
+          '''
+          INSERT INTO user_pokemon (${cols.join(', ')})
+          VALUES ($placeholders)
+          ON CONFLICT(dex_id, unique_id) DO UPDATE SET $updateSets
+          ''',
+          cols.map((c) => data[c]).toList(),
+        );
+      }
+
+      await upsert(
+        dexId,
+        uniqueId,
+        isCaught: caught,
+        isShiny: shiny,
+        isAlpha: alpha,
+      );
+
+      for (final m in mutations) {
+        final baseId = getPokemonBaseId(m.targetUniqueId);
+        final rawBase = baseId.split('_').first;
+        await upsert(
+          m.dexId,
+          m.targetUniqueId,
+          isCaught: m.isCaught,
+          isShiny: m.isShiny,
+          isAlpha: m.isAlpha,
+        );
+        if (!isSecondaryPokemonForm(baseId) &&
+            !CrossDexLookup.isGenderVariantId(baseId) &&
+            rawBase.isNotEmpty &&
+            rawBase != m.targetUniqueId) {
+          await upsert(
+            m.dexId,
+            rawBase,
+            isCaught: m.isCaught,
+            isShiny: m.isShiny,
+            isAlpha: m.isAlpha,
+          );
+        }
+        if (!syncedDexIds.contains(m.dexId)) {
+          syncedDexIds.add(m.dexId);
+        }
+      }
+    });
 
     final refreshed = (await _db.userDexDao.getAllUserDexes())
         .where((d) => d.id == dexId)
@@ -528,6 +614,7 @@ class DataGateway {
       'isCaught': refreshed.caughtIds.contains(uniqueId),
       'isShiny': refreshed.shinyIds.contains(uniqueId),
       'isAlpha': refreshed.alphaIds.contains(uniqueId),
+      'syncedDexIds': syncedDexIds,
     };
   }
 

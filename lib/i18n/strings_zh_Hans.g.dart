@@ -3218,6 +3218,32 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get tutorial_appbar_tools_text => '打开训练师卡工具、路线追踪器、闪光猎捕、箱子编辑器、排序和隐藏宝可梦！';
 	@override String get tutorial_appbar_view_title => '框视图 & 列表视图';
 	@override String get tutorial_appbar_view_text => '随时在经典列表视图和PC盒子视图之间切换！';
+	@override String get search_hint_global => '搜索Dexe、文件夹或宝可梦...';
+	@override String get home_search_pokemon_section => '宝可梦在你的图鉴中';
+	@override String get home_search_global_badge => '所有 Dexe';
+	@override String home_search_in_dexes_count({required Object count}) => '在 ${count} 个箱子里';
+	@override String cross_dex_synced_toast({required Object count}) => '已同步 ${count} 个关联的 Dex';
+	@override String get cross_dex_status_title => '在你的骰子里';
+	@override String get cross_dex_auto_sync_active => '自动同步已启用';
+	@override String cross_dex_switch_tooltip({required Object dex}) => '在 ${dex} 打开';
+	@override String cross_dex_quick_toggle_tooltip({required Object dex}) => '切换 ${dex} 中的状态';
+	@override String get dex_sync_links_title => '自动同步 / 已关联的 Dexe';
+	@override String get dex_sync_links_subtitle => '对被捕获、闪亮或阿尔法的更改会自动应用到相关的图鉴（包括传递链），前提是该宝可梦包含在其中。';
+	@override String get dex_sync_links_add => '添加快捷方式';
+	@override String get dex_sync_links_empty => '尚无关联的 Dexe。';
+	@override String get dex_sync_links_no_targets => '没有可用的其他 Dexe 可进行链接。';
+	@override String get dex_sync_links_remove => '移除链接';
+	@override String get dex_sync_dir_outgoing => '单方面（→）';
+	@override String get dex_sync_dir_bidirectional => '双向 (↔)';
+	@override String get dex_sync_opt_caught => '被抓住';
+	@override String get dex_sync_opt_shiny => '闪亮';
+	@override String get dex_sync_opt_alpha => '阿尔法';
+	@override String get dex_sync_opt_unmark => '移除（关机）';
+	@override String get dex_sync_opt_form_fallback => '基于基础映射特殊形式';
+	@override String get dex_sync_shiny_guard_hint => '亮晶晶图鉴保护：普通捕捉不会标记这个亮晶晶图鉴。';
+	@override String get dex_sync_backfill_btn => '现在对现有捕获进行比对';
+	@override String dex_sync_backfill_done({required Object count}) => '将 ${count} 个现有条目转移到关联的 Dex 中。';
+	@override String get dex_sync_backfill_none => '所有关联的 Dexe 都已是最新的。';
 }
 
 // Path: cli_api
@@ -6483,6 +6509,32 @@ extension on TranslationsZhHans {
 			'tutorial_appbar_tools_text' => '打开训练师卡工具、路线追踪器、闪光猎捕、箱子编辑器、排序和隐藏宝可梦！',
 			'tutorial_appbar_view_title' => '框视图 & 列表视图',
 			'tutorial_appbar_view_text' => '随时在经典列表视图和PC盒子视图之间切换！',
+			'search_hint_global' => '搜索Dexe、文件夹或宝可梦...',
+			'home_search_pokemon_section' => '宝可梦在你的图鉴中',
+			'home_search_global_badge' => '所有 Dexe',
+			'home_search_in_dexes_count' => ({required Object count}) => '在 ${count} 个箱子里',
+			'cross_dex_synced_toast' => ({required Object count}) => '已同步 ${count} 个关联的 Dex',
+			'cross_dex_status_title' => '在你的骰子里',
+			'cross_dex_auto_sync_active' => '自动同步已启用',
+			'cross_dex_switch_tooltip' => ({required Object dex}) => '在 ${dex} 打开',
+			'cross_dex_quick_toggle_tooltip' => ({required Object dex}) => '切换 ${dex} 中的状态',
+			'dex_sync_links_title' => '自动同步 / 已关联的 Dexe',
+			'dex_sync_links_subtitle' => '对被捕获、闪亮或阿尔法的更改会自动应用到相关的图鉴（包括传递链），前提是该宝可梦包含在其中。',
+			'dex_sync_links_add' => '添加快捷方式',
+			'dex_sync_links_empty' => '尚无关联的 Dexe。',
+			'dex_sync_links_no_targets' => '没有可用的其他 Dexe 可进行链接。',
+			'dex_sync_links_remove' => '移除链接',
+			'dex_sync_dir_outgoing' => '单方面（→）',
+			'dex_sync_dir_bidirectional' => '双向 (↔)',
+			'dex_sync_opt_caught' => '被抓住',
+			'dex_sync_opt_shiny' => '闪亮',
+			'dex_sync_opt_alpha' => '阿尔法',
+			'dex_sync_opt_unmark' => '移除（关机）',
+			'dex_sync_opt_form_fallback' => '基于基础映射特殊形式',
+			'dex_sync_shiny_guard_hint' => '亮晶晶图鉴保护：普通捕捉不会标记这个亮晶晶图鉴。',
+			'dex_sync_backfill_btn' => '现在对现有捕获进行比对',
+			'dex_sync_backfill_done' => ({required Object count}) => '将 ${count} 个现有条目转移到关联的 Dex 中。',
+			'dex_sync_backfill_none' => '所有关联的 Dexe 都已是最新的。',
 			_ => null,
 		};
 	}
