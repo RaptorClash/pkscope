@@ -109,6 +109,24 @@ class CrossDexLookup {
           }
         }
       }
+      if (matchBaseSpeciesForForms) {
+        final withoutGender =
+            isGenderVariantId(clean) ? stripGenderSuffix(clean) : clean;
+        if (isSecondaryPokemonForm(withoutGender)) {
+          final numId = extractPokemonNumber(withoutGender);
+          if (numId != null) {
+            for (final box in dex.customBoxes) {
+              for (final id in box.pokemonIds) {
+                if (isPlaceholderUniqueId(id)) continue;
+                final b = getPokemonBaseId(id);
+                if (b == '${numId}_normal' || b == '$numId') {
+                  return id;
+                }
+              }
+            }
+          }
+        }
+      }
     }
 
     final pokemonId = extractPokemonNumber(clean);
@@ -126,7 +144,7 @@ class CrossDexLookup {
       final formPart = withoutGender.contains('_')
           ? withoutGender.substring(withoutGender.indexOf('_') + 1).toLowerCase()
           : '';
-      final isMega = formPart.startsWith('mega') || dex.region == 'mega_dex';
+      final isMega = formPart.startsWith('mega');
       final isGMax = formPart.contains('gmax');
       final isRegional = formPart.contains('alola') ||
           formPart.contains('galar') ||

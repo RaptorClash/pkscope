@@ -380,4 +380,73 @@ void main() {
       expect(mutations, isEmpty);
     });
   });
+
+  group('CrossDexLookup.resolveUniqueIdInDex edge cases', () {
+    test('mega_dex accepts mega forms only and rejects gmax/regional forms', () {
+      final megaDex = makeDex(
+        id: 'mega',
+        region: 'mega_dex',
+        includeMega: false,
+        includeGMax: false,
+        includeRegional: false,
+      );
+
+      expect(
+        CrossDexLookup.resolveUniqueIdInDex(
+          dex: megaDex,
+          sourceUniqueId: '6_mega-x',
+          regionPokemonIds: const [6, 25],
+          matchBaseSpeciesForForms: false,
+        ),
+        '6_mega-x',
+      );
+      expect(
+        CrossDexLookup.resolveUniqueIdInDex(
+          dex: megaDex,
+          sourceUniqueId: '6_gmax',
+          regionPokemonIds: const [6, 25],
+          matchBaseSpeciesForForms: false,
+        ),
+        isNull,
+      );
+      expect(
+        CrossDexLookup.resolveUniqueIdInDex(
+          dex: megaDex,
+          sourceUniqueId: '25_alola',
+          regionPokemonIds: const [6, 25],
+          matchBaseSpeciesForForms: false,
+        ),
+        isNull,
+      );
+    });
+
+    test('custom-box dex supports matchBaseSpeciesForForms fallback to base entry', () {
+      final customDex = makeDex(
+        id: 'custom',
+        region: 'custom',
+        customBoxes: [
+          CustomBoxState(title: 'Box 1', pokemonIds: const ['25_normal']),
+        ],
+      );
+
+      expect(
+        CrossDexLookup.resolveUniqueIdInDex(
+          dex: customDex,
+          sourceUniqueId: '25_alola',
+          regionPokemonIds: const [],
+          matchBaseSpeciesForForms: false,
+        ),
+        isNull,
+      );
+      expect(
+        CrossDexLookup.resolveUniqueIdInDex(
+          dex: customDex,
+          sourceUniqueId: '25_alola',
+          regionPokemonIds: const [],
+          matchBaseSpeciesForForms: true,
+        ),
+        '25_normal',
+      );
+    });
+  });
 }

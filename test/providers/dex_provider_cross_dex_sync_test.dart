@@ -388,5 +388,85 @@ void main() {
       final limited = provider.searchPokemonAcrossDexes('a', limit: 1);
       expect(limited.length, 1);
     });
+
+    test('deleteDex prunes dangling in-memory syncLinks and updateDex keeps them removed', () async {
+      when(() => mockDb.deleteUserDex(any())).thenAnswer((_) async {});
+
+      provider.userDexes = [
+        UserDex(
+          id: 'hoenn',
+          title: 'Hoenn',
+          region: 'hoenn',
+          includeGenders: false,
+          includeRegional: false,
+          includeMega: false,
+          includeGMax: false,
+          includeOther: false,
+          isShinyDex: false,
+          syncLinks: const [
+            DexSyncLink(targetDexId: 'kanto'),
+            DexSyncLink(targetDexId: 'nat'),
+          ],
+        ),
+        UserDex(
+          id: 'kanto',
+          title: 'Kanto',
+          region: 'kanto',
+          includeGenders: false,
+          includeRegional: false,
+          includeMega: false,
+          includeGMax: false,
+          includeOther: false,
+          isShinyDex: false,
+          syncLinks: const [
+            DexSyncLink(targetDexId: 'hoenn'),
+          ],
+        ),
+        UserDex(
+          id: 'nat',
+          title: 'National',
+          region: 'national_overall',
+          includeGenders: false,
+          includeRegional: false,
+          includeMega: false,
+          includeGMax: false,
+          includeOther: false,
+          isShinyDex: false,
+        ),
+      ];
+
+      await provider.deleteDex('kanto');
+
+      final hoennAfterDelete = provider.userDexes.firstWhere((d) => d.id == 'hoenn');
+      expect(
+        hoennAfterDelete.syncLinks.map((l) => l.targetDexId).toList(),
+        ['nat'],
+      );
+
+      await provider.updateDex(
+        'hoenn',
+        'Hoenn Renamed',
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+      );
+
+      final hoennAfterUpdate = provider.userDexes.firstWhere((d) => d.id == 'hoenn');
+      expect(
+        hoennAfterUpdate.syncLinks.map((l) => l.targetDexId).toList(),
+        ['nat'],
+      );
+      final savedDexes = verify(() => mockDb.saveUserDex(captureAny()))
+          .captured
+          .cast<UserDex>();
+      expect(savedDexes, isNotEmpty);
+      expect(
+        savedDexes.last.syncLinks.map((l) => l.targetDexId).toList(),
+        ['nat'],
+      );
+    });
   });
 }

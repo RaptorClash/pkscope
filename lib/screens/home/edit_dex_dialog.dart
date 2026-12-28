@@ -339,27 +339,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
         ElevatedButton(
           onPressed: () {
             if (nameController.text.isNotEmpty) {
-              unawaited(
-                widget.provider.updateDex(
-                  widget.dex.id,
-                  nameController.text,
-                  includeGenders,
-                  includeRegional,
-                  includeMega,
-                  includeGMax,
-                  includeOther,
-                  isShinyDex,
-                  includeTrades: includeTrades,
-                  includeGifts: includeGifts,
-                  includeGlitch: includeGlitch,
-                  includeEvents: widget.dex.region == 'event_dex' ? true : includeEvents,
-                  eventRegions: eventRegions,
-                  eventCategories: eventCategories,
-                  eventTypes: eventTypes,
-                  eventViewMode: eventViewMode,
-                  specialGames: specialGames,
-                ),
-              );
+              final title = nameController.text;
               final linksChanged = syncLinks.length != _initialSyncLinks.length ||
                   !List.generate(
                     syncLinks.length,
@@ -370,15 +350,41 @@ class _EditDexDialogState extends State<EditDexDialog> {
                   !bidirectionalTargetIds.containsAll(
                     _initialBidirectionalTargetIds,
                   );
-              if (linksChanged || bidirChanged) {
-                unawaited(
-                  widget.provider.updateDexSyncLinks(
-                    widget.dex.id,
-                    syncLinks,
-                    bidirectionalTargetIds: bidirectionalTargetIds,
-                  ),
+              final shouldUpdateLinks = linksChanged || bidirChanged;
+              final linksToSave = List<DexSyncLink>.from(syncLinks);
+              final bidirToSave = Set<String>.from(bidirectionalTargetIds);
+
+              Future<void> saveChanges() async {
+                await widget.provider.updateDex(
+                  widget.dex.id,
+                  title,
+                  includeGenders,
+                  includeRegional,
+                  includeMega,
+                  includeGMax,
+                  includeOther,
+                  isShinyDex,
+                  includeTrades: includeTrades,
+                  includeGifts: includeGifts,
+                  includeGlitch: includeGlitch,
+                  includeEvents:
+                      widget.dex.region == 'event_dex' ? true : includeEvents,
+                  eventRegions: eventRegions,
+                  eventCategories: eventCategories,
+                  eventTypes: eventTypes,
+                  eventViewMode: eventViewMode,
+                  specialGames: specialGames,
                 );
+                if (shouldUpdateLinks) {
+                  await widget.provider.updateDexSyncLinks(
+                    widget.dex.id,
+                    linksToSave,
+                    bidirectionalTargetIds: bidirToSave,
+                  );
+                }
               }
+
+              unawaited(saveChanges());
               Navigator.pop(context);
             }
           },
