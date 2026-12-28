@@ -3163,6 +3163,36 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get theme_studio_preview_hunt_phase => '階段 2';
 	@override String get theme_studio_preview_checkbox => '包括地方形式';
 	@override String get theme_studio_preview_warning => '預覽警告容器';
+	@override String get dex_tools_button => '工具';
+	@override String get dex_tools_sheet_title => 'Dex工具';
+	@override String get dex_tools_group_view => '觀點';
+	@override String get dex_tools_group_tools => '工具';
+	@override String get dex_tools_group_manage => '管理';
+	@override String get dex_view_box_short => '盒子視圖';
+	@override String get dex_view_list_short => '列表視圖';
+	@override String get dex_stats_short => '統計';
+	@override String get dex_filter_button => '過濾器';
+	@override String get dex_filter_shiny => '閃亮';
+	@override String get dex_filter_type => '類型';
+	@override String get dex_filter_gen => '基因';
+	@override String get dex_filter_forms => '形態';
+	@override String get dex_filter_shiny_lock => '亮鎖';
+	@override String get dex_filter_shiny_lock_all => '全部';
+	@override String get dex_filter_shiny_lock_only => '僅限亮面鎖定';
+	@override String get dex_filter_shiny_lock_unlocked => '沒有閃光鎖';
+	@override String get dex_filter_reset => '重置';
+	@override String get dex_filter_done => '完成';
+	@override String dex_filter_results_count({required Object total, required Object shown}) => '顯示 ${total} 項中的 ${shown} 項';
+	@override String get dex_filter_form_regional => '區域的';
+	@override String get dex_filter_form_mega => '巨型';
+	@override String get dex_filter_form_gmax => '超極巨化';
+	@override String get dex_filter_form_gender => '性別';
+	@override String get dex_filter_form_alternate => '替代形式';
+	@override String get dex_filter_form_special => '活動與特別';
+	@override String get tutorial_appbar_tools_title => 'Dex 工具與管理';
+	@override String get tutorial_appbar_tools_text => '打開訓練家卡片、路線追蹤器、閃光狩獵、箱子編輯器、排序和隱藏寶可夢的工具！';
+	@override String get tutorial_appbar_view_title => '方塊視圖與列表視圖';
+	@override String get tutorial_appbar_view_text => '隨時在經典列表視圖和電腦方框視圖之間切換！';
 }
 
 // Path: cli_api
@@ -6373,6 +6403,36 @@ extension on TranslationsZhHant {
 			'theme_studio_preview_hunt_phase' => '階段 2',
 			'theme_studio_preview_checkbox' => '包括地方形式',
 			'theme_studio_preview_warning' => '預覽警告容器',
+			'dex_tools_button' => '工具',
+			'dex_tools_sheet_title' => 'Dex工具',
+			'dex_tools_group_view' => '觀點',
+			'dex_tools_group_tools' => '工具',
+			'dex_tools_group_manage' => '管理',
+			'dex_view_box_short' => '盒子視圖',
+			'dex_view_list_short' => '列表視圖',
+			'dex_stats_short' => '統計',
+			'dex_filter_button' => '過濾器',
+			'dex_filter_shiny' => '閃亮',
+			'dex_filter_type' => '類型',
+			'dex_filter_gen' => '基因',
+			'dex_filter_forms' => '形態',
+			'dex_filter_shiny_lock' => '亮鎖',
+			'dex_filter_shiny_lock_all' => '全部',
+			'dex_filter_shiny_lock_only' => '僅限亮面鎖定',
+			'dex_filter_shiny_lock_unlocked' => '沒有閃光鎖',
+			'dex_filter_reset' => '重置',
+			'dex_filter_done' => '完成',
+			'dex_filter_results_count' => ({required Object total, required Object shown}) => '顯示 ${total} 項中的 ${shown} 項',
+			'dex_filter_form_regional' => '區域的',
+			'dex_filter_form_mega' => '巨型',
+			'dex_filter_form_gmax' => '超極巨化',
+			'dex_filter_form_gender' => '性別',
+			'dex_filter_form_alternate' => '替代形式',
+			'dex_filter_form_special' => '活動與特別',
+			'tutorial_appbar_tools_title' => 'Dex 工具與管理',
+			'tutorial_appbar_tools_text' => '打開訓練家卡片、路線追蹤器、閃光狩獵、箱子編輯器、排序和隱藏寶可夢的工具！',
+			'tutorial_appbar_view_title' => '方塊視圖與列表視圖',
+			'tutorial_appbar_view_text' => '隨時在經典列表視圖和電腦方框視圖之間切換！',
 			_ => null,
 		};
 	}

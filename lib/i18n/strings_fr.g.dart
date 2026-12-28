@@ -3163,6 +3163,36 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get theme_studio_preview_hunt_phase => 'Phase 2';
 	@override String get theme_studio_preview_checkbox => 'Inclure les formes régionales';
 	@override String get theme_studio_preview_warning => 'Aperçu du conteneur d\'avertissement';
+	@override String get dex_tools_button => 'outils';
+	@override String get dex_tools_sheet_title => 'Outils Dex';
+	@override String get dex_tools_group_view => 'Vue';
+	@override String get dex_tools_group_tools => 'Outils';
+	@override String get dex_tools_group_manage => 'Gérer';
+	@override String get dex_view_box_short => 'Vue en boîte';
+	@override String get dex_view_list_short => 'Vue en liste';
+	@override String get dex_stats_short => 'Statistique';
+	@override String get dex_filter_button => 'Filtre';
+	@override String get dex_filter_shiny => 'Brillant';
+	@override String get dex_filter_type => 'Tapez';
+	@override String get dex_filter_gen => 'Gén';
+	@override String get dex_filter_forms => 'formes';
+	@override String get dex_filter_shiny_lock => 'Verrouillage Shiny';
+	@override String get dex_filter_shiny_lock_all => 'Tous';
+	@override String get dex_filter_shiny_lock_only => 'Seulement verrouillé brillant';
+	@override String get dex_filter_shiny_lock_unlocked => 'Sans verrouillage brillant';
+	@override String get dex_filter_reset => 'Réinitialiser';
+	@override String get dex_filter_done => 'Terminé';
+	@override String dex_filter_results_count({required Object shown, required Object total}) => '${shown} sur ${total} entrées';
+	@override String get dex_filter_form_regional => 'Régional';
+	@override String get dex_filter_form_mega => 'Méga';
+	@override String get dex_filter_form_gmax => 'Gigamax';
+	@override String get dex_filter_form_gender => 'Sexe';
+	@override String get dex_filter_form_alternate => 'Formes alternatives';
+	@override String get dex_filter_form_special => 'Événements & Spécial';
+	@override String get tutorial_appbar_tools_title => 'Outils Dex & Gestion';
+	@override String get tutorial_appbar_tools_text => 'Ouvre les outils pour la carte du dresseur, le suivi des routes, les chasses Shiny, l\'éditeur de boîte, le tri et les Pokémon cachés !';
+	@override String get tutorial_appbar_view_title => 'Vue Boîte & Liste';
+	@override String get tutorial_appbar_view_text => 'Basculez à tout moment entre la vue liste classique et la vue boîte PC !';
 }
 
 // Path: cli_api
@@ -6373,6 +6403,36 @@ extension on TranslationsFr {
 			'theme_studio_preview_hunt_phase' => 'Phase 2',
 			'theme_studio_preview_checkbox' => 'Inclure les formes régionales',
 			'theme_studio_preview_warning' => 'Aperçu du conteneur d\'avertissement',
+			'dex_tools_button' => 'outils',
+			'dex_tools_sheet_title' => 'Outils Dex',
+			'dex_tools_group_view' => 'Vue',
+			'dex_tools_group_tools' => 'Outils',
+			'dex_tools_group_manage' => 'Gérer',
+			'dex_view_box_short' => 'Vue en boîte',
+			'dex_view_list_short' => 'Vue en liste',
+			'dex_stats_short' => 'Statistique',
+			'dex_filter_button' => 'Filtre',
+			'dex_filter_shiny' => 'Brillant',
+			'dex_filter_type' => 'Tapez',
+			'dex_filter_gen' => 'Gén',
+			'dex_filter_forms' => 'formes',
+			'dex_filter_shiny_lock' => 'Verrouillage Shiny',
+			'dex_filter_shiny_lock_all' => 'Tous',
+			'dex_filter_shiny_lock_only' => 'Seulement verrouillé brillant',
+			'dex_filter_shiny_lock_unlocked' => 'Sans verrouillage brillant',
+			'dex_filter_reset' => 'Réinitialiser',
+			'dex_filter_done' => 'Terminé',
+			'dex_filter_results_count' => ({required Object shown, required Object total}) => '${shown} sur ${total} entrées',
+			'dex_filter_form_regional' => 'Régional',
+			'dex_filter_form_mega' => 'Méga',
+			'dex_filter_form_gmax' => 'Gigamax',
+			'dex_filter_form_gender' => 'Sexe',
+			'dex_filter_form_alternate' => 'Formes alternatives',
+			'dex_filter_form_special' => 'Événements & Spécial',
+			'tutorial_appbar_tools_title' => 'Outils Dex & Gestion',
+			'tutorial_appbar_tools_text' => 'Ouvre les outils pour la carte du dresseur, le suivi des routes, les chasses Shiny, l\'éditeur de boîte, le tri et les Pokémon cachés !',
+			'tutorial_appbar_view_title' => 'Vue Boîte & Liste',
+			'tutorial_appbar_view_text' => 'Basculez à tout moment entre la vue liste classique et la vue boîte PC !',
 			_ => null,
 		};
 	}

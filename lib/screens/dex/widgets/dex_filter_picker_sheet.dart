@@ -203,8 +203,9 @@ Future<void> _showMultiSelectPicker<T>({
   required bool isDesktop,
   required ValueChanged<Set<T>> onChanged,
 }) {
+  final draft = Set<T>.from(initialSelected);
+
   Widget buildContent(BuildContext pickerContext) {
-    final draft = Set<T>.from(initialSelected);
     return StatefulBuilder(
       builder: (stateContext, setModalState) {
         return Column(

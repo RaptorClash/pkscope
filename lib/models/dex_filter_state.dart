@@ -169,15 +169,13 @@ class DexFilterState {
     }
 
     // Handle explicit gender variants that may map to 'base' (e.g. male suffix '_m').
-    // Unown (#201) letter forms (e.g. '201_f', '201_m') are NOT gender differences.
-    if (entry.pokemon.id != 201) {
-      final baseId = DexLogicHelper.getBaseId(entry.uniqueId).toLowerCase();
-      if (baseId.endsWith('_m') ||
-          baseId.endsWith('_f') ||
-          baseId.endsWith('_male') ||
-          baseId.endsWith('_female')) {
-        return DexFormFilterCategory.gender;
-      }
+    // Unown (#201) letter forms are already returned as alternate above.
+    final baseId = DexLogicHelper.getBaseId(entry.uniqueId).toLowerCase();
+    if (baseId.endsWith('_m') ||
+        baseId.endsWith('_f') ||
+        baseId.endsWith('_male') ||
+        baseId.endsWith('_female')) {
+      return DexFormFilterCategory.gender;
     }
 
     return null;
@@ -213,10 +211,11 @@ class DexFilterState {
         entry.resolvedForm,
         liveDex.region,
       );
-      final normalized = types.map((e) => e.toLowerCase()).toSet();
-      final matchesAnyType = entryTypes.any(
-        (typeStr) => normalized.contains(typeStr.toLowerCase()),
-      );
+      final matchesAnyType = entryTypes.any((typeStr) {
+        final lower = typeStr.toLowerCase();
+        return types.contains(lower) ||
+            types.any((t) => t.toLowerCase() == lower);
+      });
       if (!matchesAnyType) return false;
     }
 

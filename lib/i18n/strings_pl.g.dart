@@ -3163,6 +3163,36 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get theme_studio_preview_hunt_phase => 'Faza 2';
 	@override String get theme_studio_preview_checkbox => 'Uwzględnij formy regionalne';
 	@override String get theme_studio_preview_warning => 'Podgląd kontenera ostrzegawczego';
+	@override String get dex_tools_button => 'narzędzia';
+	@override String get dex_tools_sheet_title => 'Narzędzia Dex';
+	@override String get dex_tools_group_view => 'widok';
+	@override String get dex_tools_group_tools => 'Narzędzia';
+	@override String get dex_tools_group_manage => 'Zarządzać';
+	@override String get dex_view_box_short => 'Widok w formie pudełka';
+	@override String get dex_view_list_short => 'Widok listy';
+	@override String get dex_stats_short => 'Statystyka';
+	@override String get dex_filter_button => 'Filtr';
+	@override String get dex_filter_shiny => 'Błyszczący';
+	@override String get dex_filter_type => 'Wpisz';
+	@override String get dex_filter_gen => 'Gen';
+	@override String get dex_filter_forms => 'Formy';
+	@override String get dex_filter_shiny_lock => 'Błyszczący zamek';
+	@override String get dex_filter_shiny_lock_all => 'Wszystkie';
+	@override String get dex_filter_shiny_lock_only => 'Tylko Shiny-Lock';
+	@override String get dex_filter_shiny_lock_unlocked => 'Bez blokady Shiny';
+	@override String get dex_filter_reset => 'Resetuj';
+	@override String get dex_filter_done => 'Gotowe';
+	@override String dex_filter_results_count({required Object shown, required Object total}) => '${shown} z ${total} wpisów';
+	@override String get dex_filter_form_regional => 'Regionalny';
+	@override String get dex_filter_form_mega => 'Mega';
+	@override String get dex_filter_form_gmax => 'Gigadynamax';
+	@override String get dex_filter_form_gender => 'Płeć';
+	@override String get dex_filter_form_alternate => 'Formy alternatywne';
+	@override String get dex_filter_form_special => 'Wydarzenia i Specjalne';
+	@override String get tutorial_appbar_tools_title => 'Narzędzia Dex i zarządzanie';
+	@override String get tutorial_appbar_tools_text => 'Otwórz narzędzia do karty trenera, śledzenia tras, polowań na shiny, edytora skrzynek, sortowania i ukrytych Pokémonów!';
+	@override String get tutorial_appbar_view_title => 'Widok pudełkowy i listy';
+	@override String get tutorial_appbar_view_text => 'Przełączaj się w każdej chwili między klasycznym widokiem listy a widokiem PC-box!';
 }
 
 // Path: cli_api
@@ -6373,6 +6403,36 @@ extension on TranslationsPl {
 			'theme_studio_preview_hunt_phase' => 'Faza 2',
 			'theme_studio_preview_checkbox' => 'Uwzględnij formy regionalne',
 			'theme_studio_preview_warning' => 'Podgląd kontenera ostrzegawczego',
+			'dex_tools_button' => 'narzędzia',
+			'dex_tools_sheet_title' => 'Narzędzia Dex',
+			'dex_tools_group_view' => 'widok',
+			'dex_tools_group_tools' => 'Narzędzia',
+			'dex_tools_group_manage' => 'Zarządzać',
+			'dex_view_box_short' => 'Widok w formie pudełka',
+			'dex_view_list_short' => 'Widok listy',
+			'dex_stats_short' => 'Statystyka',
+			'dex_filter_button' => 'Filtr',
+			'dex_filter_shiny' => 'Błyszczący',
+			'dex_filter_type' => 'Wpisz',
+			'dex_filter_gen' => 'Gen',
+			'dex_filter_forms' => 'Formy',
+			'dex_filter_shiny_lock' => 'Błyszczący zamek',
+			'dex_filter_shiny_lock_all' => 'Wszystkie',
+			'dex_filter_shiny_lock_only' => 'Tylko Shiny-Lock',
+			'dex_filter_shiny_lock_unlocked' => 'Bez blokady Shiny',
+			'dex_filter_reset' => 'Resetuj',
+			'dex_filter_done' => 'Gotowe',
+			'dex_filter_results_count' => ({required Object shown, required Object total}) => '${shown} z ${total} wpisów',
+			'dex_filter_form_regional' => 'Regionalny',
+			'dex_filter_form_mega' => 'Mega',
+			'dex_filter_form_gmax' => 'Gigadynamax',
+			'dex_filter_form_gender' => 'Płeć',
+			'dex_filter_form_alternate' => 'Formy alternatywne',
+			'dex_filter_form_special' => 'Wydarzenia i Specjalne',
+			'tutorial_appbar_tools_title' => 'Narzędzia Dex i zarządzanie',
+			'tutorial_appbar_tools_text' => 'Otwórz narzędzia do karty trenera, śledzenia tras, polowań na shiny, edytora skrzynek, sortowania i ukrytych Pokémonów!',
+			'tutorial_appbar_view_title' => 'Widok pudełkowy i listy',
+			'tutorial_appbar_view_text' => 'Przełączaj się w każdej chwili między klasycznym widokiem listy a widokiem PC-box!',
 			_ => null,
 		};
 	}

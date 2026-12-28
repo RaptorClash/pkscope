@@ -3163,6 +3163,36 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get theme_studio_preview_hunt_phase => 'Fase 2';
 	@override String get theme_studio_preview_checkbox => 'Incluir formas regionais';
 	@override String get theme_studio_preview_warning => 'Visualização do contêiner de aviso';
+	@override String get dex_tools_button => 'ferramentas';
+	@override String get dex_tools_sheet_title => 'Ferramentas Dex';
+	@override String get dex_tools_group_view => 'Visualização';
+	@override String get dex_tools_group_tools => 'Ferramentas';
+	@override String get dex_tools_group_manage => 'Gerenciar';
+	@override String get dex_view_box_short => 'Visualização em caixa';
+	@override String get dex_view_list_short => 'Vista de Lista';
+	@override String get dex_stats_short => 'Estatística';
+	@override String get dex_filter_button => 'Filtro';
+	@override String get dex_filter_shiny => 'Brilhante';
+	@override String get dex_filter_type => 'Tipo';
+	@override String get dex_filter_gen => 'Gênero';
+	@override String get dex_filter_forms => 'Formas';
+	@override String get dex_filter_shiny_lock => 'Fechadura Brilhante';
+	@override String get dex_filter_shiny_lock_all => 'Todos';
+	@override String get dex_filter_shiny_lock_only => 'Somente Shiny-Lock';
+	@override String get dex_filter_shiny_lock_unlocked => 'Sem Shiny-Lock';
+	@override String get dex_filter_reset => 'Redefinir';
+	@override String get dex_filter_done => 'Concluído';
+	@override String dex_filter_results_count({required Object shown, required Object total}) => '${shown} de ${total} entradas';
+	@override String get dex_filter_form_regional => 'Regional';
+	@override String get dex_filter_form_mega => 'Mega';
+	@override String get dex_filter_form_gmax => 'Gigadínamo';
+	@override String get dex_filter_form_gender => 'Gênero';
+	@override String get dex_filter_form_alternate => 'Formas alternativas';
+	@override String get dex_filter_form_special => 'Eventos & Especial';
+	@override String get tutorial_appbar_tools_title => 'Ferramentas Dex & Administração';
+	@override String get tutorial_appbar_tools_text => 'Abra ferramentas para cartão de treinador, rastreador de rotas, caçadas de Shiny, editor de caixas, classificação e Pokémon ocultos!';
+	@override String get tutorial_appbar_view_title => 'Visualização em caixas e listas';
+	@override String get tutorial_appbar_view_text => 'Alterne a qualquer momento entre a visualização clássica em lista e a visualização em caixa de PC!';
 }
 
 // Path: cli_api
@@ -6373,6 +6403,36 @@ extension on TranslationsPt {
 			'theme_studio_preview_hunt_phase' => 'Fase 2',
 			'theme_studio_preview_checkbox' => 'Incluir formas regionais',
 			'theme_studio_preview_warning' => 'Visualização do contêiner de aviso',
+			'dex_tools_button' => 'ferramentas',
+			'dex_tools_sheet_title' => 'Ferramentas Dex',
+			'dex_tools_group_view' => 'Visualização',
+			'dex_tools_group_tools' => 'Ferramentas',
+			'dex_tools_group_manage' => 'Gerenciar',
+			'dex_view_box_short' => 'Visualização em caixa',
+			'dex_view_list_short' => 'Vista de Lista',
+			'dex_stats_short' => 'Estatística',
+			'dex_filter_button' => 'Filtro',
+			'dex_filter_shiny' => 'Brilhante',
+			'dex_filter_type' => 'Tipo',
+			'dex_filter_gen' => 'Gênero',
+			'dex_filter_forms' => 'Formas',
+			'dex_filter_shiny_lock' => 'Fechadura Brilhante',
+			'dex_filter_shiny_lock_all' => 'Todos',
+			'dex_filter_shiny_lock_only' => 'Somente Shiny-Lock',
+			'dex_filter_shiny_lock_unlocked' => 'Sem Shiny-Lock',
+			'dex_filter_reset' => 'Redefinir',
+			'dex_filter_done' => 'Concluído',
+			'dex_filter_results_count' => ({required Object shown, required Object total}) => '${shown} de ${total} entradas',
+			'dex_filter_form_regional' => 'Regional',
+			'dex_filter_form_mega' => 'Mega',
+			'dex_filter_form_gmax' => 'Gigadínamo',
+			'dex_filter_form_gender' => 'Gênero',
+			'dex_filter_form_alternate' => 'Formas alternativas',
+			'dex_filter_form_special' => 'Eventos & Especial',
+			'tutorial_appbar_tools_title' => 'Ferramentas Dex & Administração',
+			'tutorial_appbar_tools_text' => 'Abra ferramentas para cartão de treinador, rastreador de rotas, caçadas de Shiny, editor de caixas, classificação e Pokémon ocultos!',
+			'tutorial_appbar_view_title' => 'Visualização em caixas e listas',
+			'tutorial_appbar_view_text' => 'Alterne a qualquer momento entre a visualização clássica em lista e a visualização em caixa de PC!',
 			_ => null,
 		};
 	}

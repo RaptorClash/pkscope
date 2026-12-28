@@ -135,6 +135,56 @@ void main() {
 
       expect(latest?.types, {'fire', 'water'});
     });
+
+    testWidgets('Preserves multi-select picker draft across MediaQuery rebuilds', (tester) async {
+      final controller = TextEditingController();
+      DexFilterState? latest;
+      final sizeNotifier = ValueNotifier<Size>(const Size(390, 800));
+      addTearDown(sizeNotifier.dispose);
+
+      await tester.pumpWidget(
+        ValueListenableBuilder<Size>(
+          valueListenable: sizeNotifier,
+          builder: (context, size, _) => MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(size: size),
+              child: Scaffold(
+                body: DexFilterBar(
+                  searchBarKey: const Key('_searchBarKey'),
+                  searchController: controller,
+                  searchQuery: '',
+                  filterState: DexFilterState.empty,
+                  onSearchChanged: (_) {},
+                  onClearSearch: () {},
+                  onSearchHelp: () {},
+                  onFilterStateChanged: (next) => latest = next,
+                  filteredCount: 10,
+                  totalCount: 151,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Expand mobile chips and open Type picker bottom sheet
+      await tester.tap(find.byKey(const Key('dex_filter_toggle_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.dex_filter_type));
+      await tester.pumpAndSettle();
+
+      // Select Fire, then simulate resize/rotation/keyboard inset rebuild
+      await tester.tap(find.text(t.type_fire));
+      await tester.pump();
+      sizeNotifier.value = const Size(390, 700);
+      await tester.pump();
+
+      // Confirm selection is still preserved when tapping Done
+      await tester.tap(find.text(t.dex_filter_done));
+      await tester.pumpAndSettle();
+
+      expect(latest?.types, {'fire'});
+    });
   });
 
   group('DexFilterBar Desktop (>=760px)', () {

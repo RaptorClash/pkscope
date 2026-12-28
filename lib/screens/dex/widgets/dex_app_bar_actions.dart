@@ -22,11 +22,6 @@ class DexAppBarActions extends StatelessWidget {
   final Key? viewToggleActionKey;
   final Key? statsActionKey;
   final Key? toolsMenuKey;
-  final Key? shareActionKey;
-  final Key? boxContentActionKey;
-  final Key? boxEditActionKey;
-  final Key? routeTrackerActionKey;
-  final Key? shinyHuntActionKey;
   final Key? sortMenuKey;
 
   final VoidCallback? onDeleteSelected;
@@ -57,11 +52,6 @@ class DexAppBarActions extends StatelessWidget {
     this.viewToggleActionKey,
     this.statsActionKey,
     this.toolsMenuKey,
-    this.shareActionKey,
-    this.boxContentActionKey,
-    this.boxEditActionKey,
-    this.routeTrackerActionKey,
-    this.shinyHuntActionKey,
     this.sortMenuKey,
     this.onDeleteSelected,
     this.onAddPokemon,

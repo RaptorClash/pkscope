@@ -3163,6 +3163,36 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get theme_studio_preview_hunt_phase => 'Fase 2';
 	@override String get theme_studio_preview_checkbox => 'Regionale vormen opnemen';
 	@override String get theme_studio_preview_warning => 'Voorvertoning Waarschuwingscontainer';
+	@override String get dex_tools_button => 'gereedschappen';
+	@override String get dex_tools_sheet_title => 'Dex-gereedschappen';
+	@override String get dex_tools_group_view => 'Weergave';
+	@override String get dex_tools_group_tools => 'Gereedschappen';
+	@override String get dex_tools_group_manage => 'Beheren';
+	@override String get dex_view_box_short => 'Box-weergave';
+	@override String get dex_view_list_short => 'Lijstweergave';
+	@override String get dex_stats_short => 'Statistiek';
+	@override String get dex_filter_button => 'Filters';
+	@override String get dex_filter_shiny => 'Glanzend';
+	@override String get dex_filter_type => 'Type';
+	@override String get dex_filter_gen => 'Gen';
+	@override String get dex_filter_forms => 'Vormen';
+	@override String get dex_filter_shiny_lock => 'Shiny-slot';
+	@override String get dex_filter_shiny_lock_all => 'Alles';
+	@override String get dex_filter_shiny_lock_only => 'Alleen Shiny-Lock';
+	@override String get dex_filter_shiny_lock_unlocked => 'Zonder Shiny-lock';
+	@override String get dex_filter_reset => 'Resetten';
+	@override String get dex_filter_done => 'Klaar';
+	@override String dex_filter_results_count({required Object shown, required Object total}) => '${shown} van ${total} vermeldingen';
+	@override String get dex_filter_form_regional => 'Regionaal';
+	@override String get dex_filter_form_mega => ']Mega';
+	@override String get dex_filter_form_gmax => 'gigadynamax';
+	@override String get dex_filter_form_gender => 'Geslacht';
+	@override String get dex_filter_form_alternate => 'Alternatieve vormen';
+	@override String get dex_filter_form_special => 'Evenementen & speciaal';
+	@override String get tutorial_appbar_tools_title => 'Dex-gereedschappen & beheer';
+	@override String get tutorial_appbar_tools_text => 'Open tools voor trainerskaart, route-tracker, shiny hunts, box-editor, sortering en verborgen Pokémon!';
+	@override String get tutorial_appbar_view_title => 'Box- & lijstweergave';
+	@override String get tutorial_appbar_view_text => 'Schakel op elk moment tussen de klassieke lijstweergave en de pc-boxweergave!';
 }
 
 // Path: cli_api
@@ -6373,6 +6403,36 @@ extension on TranslationsNl {
 			'theme_studio_preview_hunt_phase' => 'Fase 2',
 			'theme_studio_preview_checkbox' => 'Regionale vormen opnemen',
 			'theme_studio_preview_warning' => 'Voorvertoning Waarschuwingscontainer',
+			'dex_tools_button' => 'gereedschappen',
+			'dex_tools_sheet_title' => 'Dex-gereedschappen',
+			'dex_tools_group_view' => 'Weergave',
+			'dex_tools_group_tools' => 'Gereedschappen',
+			'dex_tools_group_manage' => 'Beheren',
+			'dex_view_box_short' => 'Box-weergave',
+			'dex_view_list_short' => 'Lijstweergave',
+			'dex_stats_short' => 'Statistiek',
+			'dex_filter_button' => 'Filters',
+			'dex_filter_shiny' => 'Glanzend',
+			'dex_filter_type' => 'Type',
+			'dex_filter_gen' => 'Gen',
+			'dex_filter_forms' => 'Vormen',
+			'dex_filter_shiny_lock' => 'Shiny-slot',
+			'dex_filter_shiny_lock_all' => 'Alles',
+			'dex_filter_shiny_lock_only' => 'Alleen Shiny-Lock',
+			'dex_filter_shiny_lock_unlocked' => 'Zonder Shiny-lock',
+			'dex_filter_reset' => 'Resetten',
+			'dex_filter_done' => 'Klaar',
+			'dex_filter_results_count' => ({required Object shown, required Object total}) => '${shown} van ${total} vermeldingen',
+			'dex_filter_form_regional' => 'Regionaal',
+			'dex_filter_form_mega' => ']Mega',
+			'dex_filter_form_gmax' => 'gigadynamax',
+			'dex_filter_form_gender' => 'Geslacht',
+			'dex_filter_form_alternate' => 'Alternatieve vormen',
+			'dex_filter_form_special' => 'Evenementen & speciaal',
+			'tutorial_appbar_tools_title' => 'Dex-gereedschappen & beheer',
+			'tutorial_appbar_tools_text' => 'Open tools voor trainerskaart, route-tracker, shiny hunts, box-editor, sortering en verborgen Pokémon!',
+			'tutorial_appbar_view_title' => 'Box- & lijstweergave',
+			'tutorial_appbar_view_text' => 'Schakel op elk moment tussen de klassieke lijstweergave en de pc-boxweergave!',
 			_ => null,
 		};
 	}
