@@ -60,7 +60,7 @@ tool/data_pipeline/
 5. **Community Spreadsheet (`cache/web/Legal_Matching_Pokeballs.xlsx`)**:
    - Vangbare Pokémon-matrix per editie en bijpassende balesthetiek.
 
-> Gedownloade HTML-dumps en `Legal_Matching_Pokeballs.xlsx` worden **niet** naar Git gecommit; `update_data.py` haalt ze op aanvraag binnen in de gitignored `tool/data_pipeline/cache/web/`-map (intern gecachet in CI via `actions/cache`). Zie [`THIRD_PARTY_LICENSES.md`](../../../THIRD_PARTY_LICENSES.md) voor de licentiegrenzen.
+> Gedownloade HTML-dumps en `Legal_Matching_Pokeballs.xlsx` worden **niet** naar Git gecommit; `update_data.py` haalt ze op aanvraag binnen in de gitignored `tool/data_pipeline/cache/web/`-map (intern gecachet in CI via `actions/cache`). Zie [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md) voor de licentiegrenzen.
 
 ---
 

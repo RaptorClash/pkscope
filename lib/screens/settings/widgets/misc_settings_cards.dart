@@ -482,7 +482,10 @@ class _UpdatesCardState extends State<UpdatesCard> {
               ],
               const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.history, color: Colors.redAccent),
+                leading: Icon(
+                  Icons.history,
+                  color: Theme.of(context).colorScheme.error,
+                ),
                 title: Text(
                   tr.downgrades_title,
                 ),
@@ -790,7 +793,10 @@ class _DataManagementCardState extends State<DataManagementCard> {
       builder: (ctx) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.warning_amber_rounded, color: Colors.redAccent),
+            Icon(
+              Icons.warning_amber_rounded,
+              color: Theme.of(ctx).colorScheme.error,
+            ),
             const SizedBox(width: 8),
             Expanded(child: Text(t.backup_restore_confirm_title)),
           ],
@@ -804,8 +810,8 @@ class _DataManagementCardState extends State<DataManagementCard> {
           ElevatedButton(
             key: const Key('settings_restore_confirm_button'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.redAccent,
-              foregroundColor: Colors.white,
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(t.backup_restore_confirm_btn),
@@ -866,8 +872,8 @@ class _DataManagementCardState extends State<DataManagementCard> {
           ElevatedButton(
             key: const Key('settings_import_sqlite_confirm_button'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.redAccent,
-              foregroundColor: Colors.white,
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(t.backup_restore_confirm_btn),
@@ -1084,7 +1090,10 @@ class _DataManagementCardState extends State<DataManagementCard> {
               const Divider(height: 1),
               ListTile(
                 key: const Key('settings_restore_full_tile'),
-                leading: const Icon(Icons.restore, color: Colors.redAccent),
+                leading: Icon(
+                  Icons.restore,
+                  color: Theme.of(context).colorScheme.error,
+                ),
                 title: Text(t.backup_restore_full_title),
                 subtitle: Text(t.backup_restore_full_sub),
                 onTap: () => _confirmFullRestore(context, dexProvider),

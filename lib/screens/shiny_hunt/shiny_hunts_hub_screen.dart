@@ -143,7 +143,10 @@ class _ShinyHuntsHubScreenState extends State<ShinyHuntsHubScreen>
             child: Text(t.cancel),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
             onPressed: () {
               Provider.of<ShinyHuntProvider>(context, listen: false).deleteHunt(hunt.id);
               Navigator.of(ctx).pop();
@@ -685,7 +688,10 @@ class _ShinyHuntsHubScreenState extends State<ShinyHuntsHubScreen>
                       },
                     ),
                     IconButton(
-                      icon: const Icon(Icons.delete_outline, color: Colors.red),
+                      icon: Icon(
+                        Icons.delete_outline,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                       tooltip: t.delete,
                       onPressed: () => _confirmDeleteHunt(hunt),
                     ),

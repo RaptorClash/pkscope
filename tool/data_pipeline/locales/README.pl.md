@@ -60,7 +60,7 @@ tool/data_pipeline/
 5. **Community Spreadsheet (`cache/web/Legal_Matching_Pokeballs.xlsx`)**:
    - Macierz możliwych do złapania Pokémonów według edycji i dopasowanie estetyki pokeballi.
 
-> Pobierane zrzuty HTML i `Legal_Matching_Pokeballs.xlsx` **nie** są zatwierdzane do Git; `update_data.py` pobiera je na żądanie do katalogu `tool/data_pipeline/cache/web/` ignorowanego przez git (buforowane wewnętrznie w CI za pomocą `actions/cache`). Zobacz [`THIRD_PARTY_LICENSES.md`](../../../THIRD_PARTY_LICENSES.md) w celu poznania granic licencji.
+> Pobierane zrzuty HTML i `Legal_Matching_Pokeballs.xlsx` **nie** są zatwierdzane do Git; `update_data.py` pobiera je na żądanie do katalogu `tool/data_pipeline/cache/web/` ignorowanego przez git (buforowane wewnętrznie w CI za pomocą `actions/cache`). Zobacz [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md) w celu poznania granic licencji.
 
 ---
 

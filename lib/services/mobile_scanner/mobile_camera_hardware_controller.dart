@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import '../../i18n/strings.g.dart';
 import '../scanner_core/media/image_frame_decoder.dart';
 import 'camera_frame_pump.dart';
 import 'camera_image_converter.dart';
@@ -106,7 +107,7 @@ class MobileCameraHardwareController extends ChangeNotifier {
       cameras = availableCamerasOverride ?? await availableCameras();
       if (cameras.isEmpty) {
         isInitializing = false;
-        cameraErrorText = 'Keine Kamera auf diesem Gerät gefunden.';
+        cameraErrorText = t.scanner_no_camera_found;
         _safeNotify();
         return;
       }

@@ -8,6 +8,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/models/app_theme_models.dart';
 import 'package:pkscope/providers/dex_provider.dart';
 import 'package:pkscope/providers/settings_provider.dart';
 import 'package:pkscope/providers/tutorial_provider.dart';
@@ -170,6 +171,9 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(const Color(0xFF000000));
+    registerFallbackValue(ThemeMode.system);
+    registerFallbackValue(AppSchemeVariant.tonalSpot);
+    registerFallbackValue(BuiltInThemePresets.all.first);
     UrlLauncherPlatform.instance = _FakeUrlLauncher();
   });
 
@@ -195,13 +199,29 @@ void main() {
     when(() => mockThemeProvider.darkPrimaryColor).thenReturn(const Color(0xFF9575CD));
     when(() => mockThemeProvider.lightPrimaryColor).thenReturn(const Color(0xFFE53935));
     when(() => mockThemeProvider.customColors).thenReturn([const Color(0xFF336699)]);
+    when(() => mockThemeProvider.customAccentColors).thenReturn([const Color(0xFF336699)]);
+    when(() => mockThemeProvider.customBackgroundColors).thenReturn(const []);
+    when(() => mockThemeProvider.activePresets).thenReturn(const []);
+    when(() => mockThemeProvider.activePresetId).thenReturn(null);
+    when(() => mockThemeProvider.schemeVariant).thenReturn(AppSchemeVariant.tonalSpot);
+    when(() => mockThemeProvider.contrastLevel).thenReturn(0.0);
     when(() => mockThemeProvider.updateBackgroundColor(any(), any())).thenAnswer((_) async {});
     when(() => mockThemeProvider.updateThemeColor(any(), any())).thenAnswer((_) async {});
     when(() => mockThemeProvider.addCustomColor(any())).thenAnswer((_) async {});
+    when(() => mockThemeProvider.addCustomAccentColor(any())).thenAnswer((_) async {});
+    when(() => mockThemeProvider.addCustomBackgroundColor(any())).thenAnswer((_) async {});
+    when(() => mockThemeProvider.removeCustomAccentColor(any())).thenAnswer((_) async {});
+    when(() => mockThemeProvider.removeCustomBackgroundColor(any())).thenAnswer((_) async {});
+    when(() => mockThemeProvider.setSchemeVariant(any())).thenAnswer((_) async {});
+    when(() => mockThemeProvider.setContrastLevel(any())).thenAnswer((_) async {});
+    when(() => mockThemeProvider.applyPreset(any())).thenAnswer((_) async {});
     when(() => mockThemeProvider.resetToDefault()).thenAnswer((_) async {});
 
     // Default SettingsProvider stubs
     when(() => mockSettingsProvider.themeMode).thenReturn(ThemeMode.light);
+    when(() => mockSettingsProvider.setThemeMode(any())).thenAnswer((_) async {});
+    when(() => mockSettingsProvider.syncActiveTheme).thenReturn(true);
+    when(() => mockSettingsProvider.setSyncActiveTheme(any())).thenAnswer((_) async {});
     when(() => mockSettingsProvider.toggleTheme()).thenAnswer((_) async {});
     when(() => mockSettingsProvider.currentLanguage).thenReturn('de');
     when(() => mockSettingsProvider.pokemonLanguage).thenReturn('auto');
@@ -308,36 +328,35 @@ void main() {
   });
 
   group('AppearanceCard Tests', () {
-    testWidgets('AppearanceCard renders dark mode switch and toggles theme on tap', (tester) async {
+    testWidgets('AppearanceCard renders ThemeMode SegmentedButton and changes theme on tap', (tester) async {
       when(() => mockSettingsProvider.themeMode).thenReturn(ThemeMode.light);
 
       await tester.pumpWidget(buildApp(child: const AppearanceCard()));
       await tester.pumpAndSettle();
 
-      final switchFinder = find.byType(SwitchListTile);
-      expect(switchFinder, findsOneWidget);
-      final switchTile = tester.widget<SwitchListTile>(switchFinder);
-      expect(switchTile.value, isFalse);
+      final segFinder = find.byKey(const Key('segmented_theme_mode'));
+      expect(segFinder, findsOneWidget);
 
-      await tester.tap(switchFinder);
+      await tester.tap(find.text(t.theme_mode_dark));
       await tester.pumpAndSettle();
 
-      verify(() => mockSettingsProvider.toggleTheme()).called(1);
+      verify(() => mockSettingsProvider.setThemeMode(ThemeMode.dark)).called(1);
     });
 
     testWidgets('Tapping color circles updates theme colors', (tester) async {
       await tester.pumpWidget(buildApp(child: const AppearanceCard()));
       await tester.pumpAndSettle();
 
-      // Find color inkwells
-      final inkWells = find.descendant(
-        of: find.byType(Wrap),
+      // Wrap 0 = presets, Wrap 1 = accent colors, Wrap 2 = background colors
+      final wraps = find.byType(Wrap);
+      final accentInkWells = find.descendant(
+        of: wraps.at(1),
         matching: find.byType(InkWell),
       );
-      expect(inkWells, findsWidgets);
+      expect(accentInkWells, findsWidgets);
 
-      // Tap first color item (accent color)
-      await tester.tap(inkWells.first);
+      await tester.ensureVisible(accentInkWells.first);
+      await tester.tap(accentInkWells.first);
       await tester.pumpAndSettle();
 
       verify(() => mockThemeProvider.updateThemeColor(any(), false)).called(1);
@@ -347,14 +366,15 @@ void main() {
       await tester.pumpWidget(buildApp(child: const AppearanceCard(key: Key('app_card'))));
       await tester.pumpAndSettle();
 
-      // Second wrap is for background colors
+      // Wrap 0 = presets, Wrap 1 = accent colors, Wrap 2 = background colors
       final wraps = find.byType(Wrap);
-      expect(wraps, findsNWidgets(2));
+      expect(wraps, findsAtLeastNWidgets(3));
 
       final bgInkWells = find.descendant(
-        of: wraps.at(1),
+        of: wraps.at(2),
         matching: find.byType(InkWell),
       );
+      await tester.ensureVisible(bgInkWells.first);
       await tester.tap(bgInkWells.first);
       await tester.pumpAndSettle();
 
@@ -365,10 +385,11 @@ void main() {
       await tester.pumpWidget(buildApp(child: const AppearanceCard()));
       await tester.pumpAndSettle();
 
-      // Tap '+' button in the first Wrap
+      // Tap '+' button in the accent Wrap
       final addIcons = find.byIcon(Icons.add);
       expect(addIcons, findsNWidgets(2));
 
+      await tester.ensureVisible(addIcons.first);
       await tester.tap(addIcons.first);
       await tester.pumpAndSettle();
 
@@ -385,7 +406,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsNothing);
-      verify(() => mockThemeProvider.addCustomColor(any())).called(1);
+      verify(() => mockThemeProvider.addCustomAccentColor(any())).called(1);
       verify(() => mockThemeProvider.updateThemeColor(any(), false)).called(1);
     });
 
@@ -393,6 +414,7 @@ void main() {
       await tester.pumpWidget(buildApp(child: const AppearanceCard()));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.byIcon(Icons.add).first);
       await tester.tap(find.byIcon(Icons.add).first);
       await tester.pumpAndSettle();
 
@@ -402,7 +424,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsNothing);
-      verifyNever(() => mockThemeProvider.addCustomColor(any()));
+      verifyNever(() => mockThemeProvider.addCustomAccentColor(any()));
     });
 
     testWidgets('Tapping add color on background color wrap opens bg color dialog and applies', (tester) async {
@@ -410,6 +432,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final addIcons = find.byIcon(Icons.add);
+      await tester.ensureVisible(addIcons.last);
       await tester.tap(addIcons.last);
       await tester.pumpAndSettle();
 
@@ -422,7 +445,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsNothing);
-      verify(() => mockThemeProvider.addCustomColor(any())).called(1);
+      verify(() => mockThemeProvider.addCustomBackgroundColor(any())).called(1);
       verify(() => mockThemeProvider.updateBackgroundColor(any(), false)).called(1);
     });
 

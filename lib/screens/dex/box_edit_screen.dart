@@ -244,7 +244,10 @@ class _BoxEditScreenState extends State<BoxEditScreen> {
                       child: Text(t.cancel),
                     ),
                     ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Theme.of(ctx).colorScheme.error,
+                        foregroundColor: Theme.of(ctx).colorScheme.onError,
+                      ),
                       onPressed: () {
                         setState(() {
                           widget.dex.customBoxes.clear();
@@ -375,7 +378,11 @@ class _BoxEditScreenState extends State<BoxEditScreen> {
                     tooltip: t.box_edit_rename_box,
                   ),
                   IconButton(
-                    icon: const Icon(Icons.delete, size: 20, color: Colors.redAccent),
+                    icon: Icon(
+                      Icons.delete,
+                      size: 20,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                     onPressed: () => _deleteBox(index),
                     tooltip: t.box_edit_delete_box,
                   ),

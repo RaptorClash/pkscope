@@ -33,6 +33,18 @@ class FakeSettingsProvider extends ChangeNotifier implements SettingsProvider {
   ThemeMode themeMode = ThemeMode.system;
 
   @override
+  Future<void> setThemeMode(ThemeMode mode) async {
+    themeMode = mode;
+    notifyListeners();
+  }
+
+  @override
+  bool get syncActiveTheme => true;
+
+  @override
+  Future<void> setSyncActiveTheme(bool enabled) async {}
+
+  @override
   String get googleClientId => '';
 
   @override

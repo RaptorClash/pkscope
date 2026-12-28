@@ -37,6 +37,10 @@ class GoogleDriveSyncCoordinator {
   final List<Future<void> Function()> _beforeMergeHooks = [];
   final List<Future<void> Function()> _cloudDataMergedHooks = [];
 
+  /// Optional callbacks attached at app startup for syncing theme presets & active theme.
+  Map<String, dynamic>? Function()? themePrefsExporter;
+  Future<void> Function(Map<String, dynamic> remoteThemePrefs)? themePrefsMerger;
+
   bool get _isAutoSyncAllowed => isAutoSyncEnabled?.call() ?? true;
   bool get isSyncing => _isSyncing;
   bool get hasPendingChanges => _hasPendingChanges;
@@ -163,6 +167,10 @@ class GoogleDriveSyncCoordinator {
       if (dbUpdateServiceResolver != null ||
           !exportData.containsKey('db_update_prefs')) {
         await _attachDbUpdatePrefs(exportData);
+      }
+      final themePrefs = themePrefsExporter?.call();
+      if (themePrefs != null) {
+        exportData['theme_prefs'] = themePrefs;
       }
       final bool success = await syncService.uploadBackup(exportData);
 
@@ -323,6 +331,11 @@ class GoogleDriveSyncCoordinator {
       if (cloudData.containsKey('format_version') && formatVersion >= 2) {
         await db.mergeCloudSyncData(cloudData);
         await _mergeRemoteDbUpdatePrefs(cloudData);
+        if (cloudData['theme_prefs'] is Map && themePrefsMerger != null) {
+          await themePrefsMerger!(
+            Map<String, dynamic>.from(cloudData['theme_prefs'] as Map),
+          );
+        }
       } else {
         if (isLocalEmpty && onMergeLegacyFormat != null) {
           debugPrint("Lade altes Backup-Format herunter...");

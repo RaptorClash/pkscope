@@ -124,7 +124,9 @@ class FolderCard extends StatelessWidget {
                       value: 'delete',
                       child: Text(
                         t.menu_delete,
-                        style: const TextStyle(color: Colors.red),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
                       ),
                     ),
                   ],
@@ -229,9 +231,12 @@ class DexCard extends StatelessWidget {
         onLongPress: onLongPress,
         onTap: onTap,
         child: ListTile(
-          leading: const CircleAvatar(
-            backgroundColor: Colors.red,
-            child: Icon(Icons.catching_pokemon, color: Colors.white),
+          leading: CircleAvatar(
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            child: Icon(
+              Icons.catching_pokemon,
+              color: Theme.of(context).colorScheme.onPrimary,
+            ),
           ),
           title: Text(
             dex.title,
@@ -308,9 +313,18 @@ class DexCard extends StatelessWidget {
                     value: 'delete',
                     child: Row(
                       children: [
-                        const Icon(Icons.delete, size: 20, color: Colors.red),
+                        Icon(
+                          Icons.delete,
+                          size: 20,
+                          color: Theme.of(context).colorScheme.error,
+                        ),
                         const SizedBox(width: 8),
-                        Text(t.menu_delete, style: const TextStyle(color: Colors.red)),
+                        Text(
+                          t.menu_delete,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -449,7 +463,10 @@ class _HomeBottomSheetMenuState extends State<HomeBottomSheetMenu> {
       children: [
         ListTile(
           key: _createDexKey,
-          leading: const Icon(Icons.catching_pokemon, color: Colors.red),
+          leading: Icon(
+            Icons.catching_pokemon,
+            color: Theme.of(context).colorScheme.primary,
+          ),
           title: Text(t.create_new_pokedex),
           onTap: () {
             Navigator.pop(context);

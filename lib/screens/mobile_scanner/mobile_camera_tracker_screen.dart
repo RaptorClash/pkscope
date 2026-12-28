@@ -674,7 +674,7 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     if (!silent) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('In "${targetDex.title}" eingetragen!'),
+          content: Text(t.scanner_added_to_dex.replaceAll('{dex}', targetDex.title)),
           duration: const Duration(seconds: 2),
           behavior: SnackBarBehavior.floating,
         ),
@@ -1166,7 +1166,12 @@ class _MobileCameraTrackerScreenState extends State<MobileCameraTrackerScreen>
     );
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('${displayName ?? '#$pokemonId'} wird ignoriert.'),
+        content: Text(
+          t.scanner_pokemon_ignored.replaceAll(
+            '{name}',
+            displayName ?? '#$pokemonId',
+          ),
+        ),
         duration: const Duration(seconds: 2),
       ),
     );

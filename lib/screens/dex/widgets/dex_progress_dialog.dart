@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../models/dex_progress_models.dart';
 import '../../../models/dex_view_models.dart';
 import '../../../models/user_dex.dart';
+import '../../../theme/pkscope_theme_builder.dart';
 import '../../../utils/dex_progress_helper.dart';
 import '../../../i18n/strings.g.dart';
 import 'dex_completion_card_dialog.dart';
@@ -149,14 +150,13 @@ class _DexProgressDialogState extends State<DexProgressDialog> {
   }
 
   Widget _buildHeader(BuildContext context, bool isDark, Color borderColor) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 12, 12),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: borderColor)),
-        color: isDark ? const Color(0xFF20252E) : Colors.grey.shade100,
-        borderRadius: widget.isBottomSheet
-            ? const BorderRadius.vertical(top: Radius.circular(24))
-            : const BorderRadius.vertical(top: Radius.circular(24)),
+        color: cs.surfaceContainerHigh,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Row(
         children: [
@@ -164,21 +164,21 @@ class _DexProgressDialogState extends State<DexProgressDialog> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFEF4444), Color(0xFFE11D48)],
+              gradient: LinearGradient(
+                colors: [cs.primary, cs.secondary],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.red.withValues(alpha: 0.3),
+                  color: cs.primary.withValues(alpha: 0.3),
                   blurRadius: 8,
                   offset: const Offset(0, 3),
                 ),
               ],
             ),
-            child: const Icon(Icons.bar_chart, color: Colors.white, size: 22),
+            child: Icon(Icons.bar_chart, color: cs.onPrimary, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -328,41 +328,51 @@ class _DexProgressDialogState extends State<DexProgressDialog> {
                   ),
                 ],
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: const Color(0xFFF59E0B).withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Text(
-                  '✨ ${stats.shinyCount} ${t.shinies_count}',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFFF59E0B),
-                  ),
-                ),
+              Builder(
+                builder: (ctx) {
+                  final sem = PkScopeSemanticColors.of(ctx);
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: sem.shiny.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: sem.shiny.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Text(
+                      '✨ ${stats.shinyCount} ${t.shinies_count}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: sem.shiny,
+                      ),
+                    ),
+                  );
+                },
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEF4444).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: const Color(0xFFEF4444).withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Text(
-                  '🔴 ${stats.alphaCount} ${t.alphas_count}',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFFEF4444),
-                  ),
-                ),
+              Builder(
+                builder: (ctx) {
+                  final sem = PkScopeSemanticColors.of(ctx);
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: sem.alpha.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: sem.alpha.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Text(
+                      '🔴 ${stats.alphaCount} ${t.alphas_count}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: sem.alpha,
+                      ),
+                    ),
+                  );
+                },
               ),
             ],
           ),
@@ -396,7 +406,9 @@ class _DexProgressDialogState extends State<DexProgressDialog> {
                 decoration: BoxDecoration(
                   border: Border(
                     bottom: BorderSide(
-                      color: isSelected ? const Color(0xFFEF4444) : Colors.transparent,
+                      color: isSelected
+                          ? Theme.of(context).colorScheme.primary
+                          : Colors.transparent,
                       width: 2.5,
                     ),
                   ),

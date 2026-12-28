@@ -154,7 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
         await dexProvider.syncCoordinator.performStartupSync();
       }
     } catch (e) {
-      NotificationHelper.showError("Hintergrund-Sync fehlgeschlagen.");
+      NotificationHelper.showError(t.bg_sync_failed);
     }
   }
 

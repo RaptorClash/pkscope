@@ -1047,7 +1047,12 @@ class _DesktopTrackerScreenState extends State<DesktopTrackerScreen> {
       });
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
-          content: Text('Fenster-/Kamera-Liste konnte nicht geladen werden: $e'),
+          content: Text(
+            t.scanner_window_camera_load_failed.replaceAll(
+              '{error}',
+              e.toString(),
+            ),
+          ),
           duration: const Duration(seconds: 3),
           behavior: SnackBarBehavior.floating,
         ),

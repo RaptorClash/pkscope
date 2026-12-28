@@ -105,19 +105,28 @@ class _DowngradeDialogState extends State<DowngradeDialog> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.red.withValues(alpha: 0.15),
+              color: Theme.of(context).colorScheme.errorContainer,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.red.withValues(alpha: 0.5)),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.error.withValues(alpha: 0.5),
+              ),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.warning_rounded, color: Colors.red, size: 20),
+                Icon(
+                  Icons.warning_rounded,
+                  color: Theme.of(context).colorScheme.onErrorContainer,
+                  size: 20,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     t.downgrade_warning_text,
-                    style: const TextStyle(fontSize: 12, color: Colors.red),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onErrorContainer,
+                    ),
                   ),
                 ),
               ],
@@ -125,7 +134,10 @@ class _DowngradeDialogState extends State<DowngradeDialog> {
           ),
           if (_currentStep == DowngradeStep.downloading) ...[
             const SizedBox(height: 24),
-            LinearProgressIndicator(value: _progress, color: Colors.red),
+            LinearProgressIndicator(
+              value: _progress,
+              color: Theme.of(context).colorScheme.error,
+            ),
             const SizedBox(height: 8),
             Center(child: Text('${(_progress * 100).toStringAsFixed(1)} %')),
           ],
@@ -167,8 +179,8 @@ class _DowngradeDialogState extends State<DowngradeDialog> {
         ElevatedButton(
           onPressed: () => setState(() => _currentStep = DowngradeStep.backup),
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.red,
-            foregroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.error,
+            foregroundColor: Theme.of(context).colorScheme.onError,
           ),
           child: Text(
             t.downgrade_execute,
@@ -245,8 +257,8 @@ class _DowngradeDialogState extends State<DowngradeDialog> {
         ElevatedButton(
           onPressed: _startDownload,
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.red,
-            foregroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.error,
+            foregroundColor: Theme.of(context).colorScheme.onError,
           ),
           child: Text(t.downgrade_final_confirm),
         ),

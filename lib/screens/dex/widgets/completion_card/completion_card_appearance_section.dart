@@ -131,20 +131,25 @@ class CompletionCardAppearanceSection extends StatelessWidget {
     required String label,
   }) {
     final isSelected = config.style == style;
-    return ChoiceChip(
-      key: key,
-      label: Text(label),
-      selected: isSelected,
-      selectedColor: const Color(0xFF6366F1).withValues(alpha: 0.25),
-      labelStyle: TextStyle(
-        fontSize: 11,
-        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-        color: isSelected ? const Color(0xFFA5B4FC) : null,
-      ),
-      onSelected: (selected) {
-        if (selected) {
-          onConfigChanged(config.copyWith(style: style));
-        }
+    return Builder(
+      builder: (context) {
+        final cs = Theme.of(context).colorScheme;
+        return ChoiceChip(
+          key: key,
+          label: Text(label),
+          selected: isSelected,
+          selectedColor: cs.primaryContainer,
+          labelStyle: TextStyle(
+            fontSize: 11,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            color: isSelected ? cs.onPrimaryContainer : cs.onSurface,
+          ),
+          onSelected: (selected) {
+            if (selected) {
+              onConfigChanged(config.copyWith(style: style));
+            }
+          },
+        );
       },
     );
   }
@@ -228,12 +233,13 @@ class CompletionCardAppearanceSection extends StatelessWidget {
 
   Widget _buildWatermarkPicker(BuildContext context) {
     final wm = config.watermarkPokemon;
+    final cs = Theme.of(context).colorScheme;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.15),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        color: cs.surfaceContainerHighest.withValues(alpha: 0.5),
+        border: Border.all(color: cs.outlineVariant),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -242,13 +248,13 @@ class CompletionCardAppearanceSection extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.05),
+              color: cs.surface,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(
               wm != null ? Icons.catching_pokemon : Icons.block,
               size: 20,
-              color: wm != null ? Colors.amber : Colors.grey,
+              color: wm != null ? cs.primary : cs.onSurfaceVariant,
             ),
           ),
           const SizedBox(width: 10),
