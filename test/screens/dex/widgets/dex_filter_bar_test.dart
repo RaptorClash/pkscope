@@ -20,10 +20,11 @@ void main() {
     int? filteredCount = 10,
     int? totalCount = 151,
     double screenWidth = 390,
+    double screenHeight = 800,
   }) {
     return MaterialApp(
       home: MediaQuery(
-        data: MediaQueryData(size: Size(screenWidth, 800)),
+        data: MediaQueryData(size: Size(screenWidth, screenHeight)),
         child: Scaffold(
           body: DexFilterBar(
             searchBarKey: const Key('_searchBarKey'),
@@ -184,6 +185,40 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(latest?.types, {'fire'});
+    });
+
+    testWidgets('Shiny-Lock picker is scrollable without overflow on short landscape viewports', (tester) async {
+      tester.view.physicalSize = const Size(480, 260);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final controller = TextEditingController();
+      DexFilterState? latest;
+
+      await tester.pumpWidget(buildTestWidget(
+        controller: controller,
+        screenWidth: 480,
+        screenHeight: 260,
+        onFilterStateChanged: (next) => latest = next,
+      ));
+
+      await tester.tap(find.byKey(const Key('dex_filter_toggle_button')));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text(t.dex_filter_shiny_lock));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.dex_filter_shiny_lock));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+
+      await tester.ensureVisible(find.text(t.dex_filter_shiny_lock_only));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.dex_filter_shiny_lock_only));
+      await tester.pumpAndSettle();
+
+      expect(latest?.shinyLockFilter, DexShinyLockFilter.lockedOnly);
     });
   });
 

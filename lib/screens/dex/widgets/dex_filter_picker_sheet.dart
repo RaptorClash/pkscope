@@ -160,7 +160,9 @@ Future<void> showShinyLockFilterPicker({
         contentPadding: const EdgeInsets.symmetric(vertical: 8),
         content: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 340),
-          child: buildBody(dialogContext),
+          child: SingleChildScrollView(
+            child: buildBody(dialogContext),
+          ),
         ),
       ),
     );
@@ -168,26 +170,36 @@ Future<void> showShinyLockFilterPicker({
 
   return showModalBottomSheet<void>(
     context: context,
+    isScrollControlled: true,
     showDragHandle: true,
     builder: (sheetContext) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text(
-                t.dex_filter_shiny_lock,
-                style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.7,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  t.dex_filter_shiny_lock,
+                  style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
               ),
-            ),
-            const Divider(height: 1),
-            buildBody(sheetContext),
-          ],
+              const Divider(height: 1),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: buildBody(sheetContext),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
