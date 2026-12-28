@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../models/dex_filter_state.dart';
+import '../../../utils/dex_progress_helper.dart';
 
 /// Localized label for a canonical Pokémon type key (e.g. `'fire'`).
 String dexLocalizedTypeLabel(String typeKey) {
@@ -53,6 +54,7 @@ Future<void> showTypeFilterPicker({
     options: DexFilterState.allPokemonTypes,
     initialSelected: selectedTypes,
     labelBuilder: dexLocalizedTypeLabel,
+    colorBuilder: (type) => DexProgressHelper.typeColors[type],
     isDesktop: isDesktop,
     onChanged: onChanged,
   );
@@ -71,6 +73,7 @@ Future<void> showGenFilterPicker({
     options: DexFilterState.allGenerations,
     initialSelected: selectedGens,
     labelBuilder: (gen) => '${t.dex_filter_gen} $gen',
+    colorBuilder: (gen) => DexProgressHelper.generations[gen]?.color,
     isDesktop: isDesktop,
     onChanged: onChanged,
   );
@@ -212,6 +215,7 @@ Future<void> _showMultiSelectPicker<T>({
   required List<T> options,
   required Set<T> initialSelected,
   required String Function(T option) labelBuilder,
+  Color? Function(T option)? colorBuilder,
   required bool isDesktop,
   required ValueChanged<Set<T>> onChanged,
 }) {
@@ -232,9 +236,49 @@ Future<void> _showMultiSelectPicker<T>({
                   runSpacing: 8,
                   children: options.map((option) {
                     final isSelected = draft.contains(option);
+                    final Color? chipColor = colorBuilder?.call(option);
+                    if (chipColor == null) {
+                      return FilterChip(
+                        label: Text(labelBuilder(option)),
+                        selected: isSelected,
+                        onSelected: (selected) {
+                          setModalState(() {
+                            if (selected) {
+                              draft.add(option);
+                            } else {
+                              draft.remove(option);
+                            }
+                          });
+                        },
+                      );
+                    }
+                    final theme = Theme.of(stateContext);
+                    final isDark = theme.brightness == Brightness.dark;
+                    final onSelectedColor =
+                        ThemeData.estimateBrightnessForColor(chipColor) ==
+                                Brightness.dark
+                            ? Colors.white
+                            : Colors.black87;
                     return FilterChip(
                       label: Text(labelBuilder(option)),
                       selected: isSelected,
+                      backgroundColor:
+                          chipColor.withValues(alpha: isDark ? 0.24 : 0.18),
+                      selectedColor: chipColor,
+                      checkmarkColor: onSelectedColor,
+                      side: BorderSide(
+                        color: isSelected
+                            ? chipColor
+                            : chipColor.withValues(alpha: isDark ? 0.65 : 0.75),
+                        width: isSelected ? 1.5 : 1.0,
+                      ),
+                      labelStyle: TextStyle(
+                        color: isSelected
+                            ? onSelectedColor
+                            : theme.colorScheme.onSurface,
+                        fontWeight:
+                            isSelected ? FontWeight.w600 : FontWeight.w500,
+                      ),
                       onSelected: (selected) {
                         setModalState(() {
                           if (selected) {

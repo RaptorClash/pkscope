@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pkscope/i18n/strings.g.dart';
 import 'package:pkscope/models/dex_filter_state.dart';
 import 'package:pkscope/screens/dex/widgets/dex_filter_bar.dart';
+import 'package:pkscope/utils/dex_progress_helper.dart';
 
 void main() {
   setUpAll(() {
@@ -324,6 +325,135 @@ void main() {
       expect(find.text('Caught'), findsOneWidget);
       expect(find.text('Type'), findsOneWidget);
       expect(find.text('Forms'), findsOneWidget);
+    });
+
+    testWidgets('Search field spans full desktop width in inactive and active states without overflow', (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final controller = TextEditingController();
+
+      // Inactive state at 1280px
+      await tester.pumpWidget(buildTestWidget(
+        controller: controller,
+        screenWidth: 1280,
+        filterState: DexFilterState.empty,
+      ));
+      expect(tester.takeException(), isNull);
+      final inactiveWidth = tester.getSize(find.byKey(const Key('_searchBarKey'))).width;
+      expect(inactiveWidth, greaterThan(1000));
+
+      // Active state at 1280px (results counter visible)
+      await tester.pumpWidget(buildTestWidget(
+        controller: controller,
+        screenWidth: 1280,
+        filterState: const DexFilterState(types: {'fire'}),
+      ));
+      expect(tester.takeException(), isNull);
+      final activeWidth = tester.getSize(find.byKey(const Key('_searchBarKey'))).width;
+      expect(activeWidth, greaterThan(1000));
+      expect(find.text(t.dex_filter_results_count(shown: 10, total: 151)), findsOneWidget);
+
+      // Narrow desktop breakpoint (760px) with active filter counter
+      tester.view.physicalSize = const Size(760, 800);
+      await tester.pumpWidget(buildTestWidget(
+        controller: controller,
+        screenWidth: 760,
+        filterState: const DexFilterState(types: {'fire'}),
+      ));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      final compactDesktopWidth = tester.getSize(find.byKey(const Key('_searchBarKey'))).width;
+      expect(compactDesktopWidth, greaterThan(700));
+    });
+
+    testWidgets('Type picker renders type colors with accessible contrast on selection', (tester) async {
+      final controller = TextEditingController();
+
+      await tester.pumpWidget(buildTestWidget(
+        controller: controller,
+        screenWidth: 1280,
+      ));
+
+      await tester.tap(find.text(t.dex_filter_type));
+      await tester.pumpAndSettle();
+
+      final fireColor = DexProgressHelper.typeColors['fire']!;
+      final electricColor = DexProgressHelper.typeColors['electric']!;
+      final fightingColor = DexProgressHelper.typeColors['fighting']!;
+
+      final fireChipFinder = find.ancestor(
+        of: find.text(t.type_fire),
+        matching: find.byType(FilterChip),
+      );
+      final electricChipFinder = find.ancestor(
+        of: find.text(t.type_electric),
+        matching: find.byType(FilterChip),
+      );
+      final fightingChipFinder = find.ancestor(
+        of: find.text(t.type_fighting),
+        matching: find.byType(FilterChip),
+      );
+
+      final fireChip = tester.widget<FilterChip>(fireChipFinder);
+      final electricChip = tester.widget<FilterChip>(electricChipFinder);
+
+      expect(fireChip.selectedColor, fireColor);
+      expect(fireChip.backgroundColor, isNotNull);
+      expect(fireChip.backgroundColor!.toARGB32() & 0x00FFFFFF, fireColor.toARGB32() & 0x00FFFFFF);
+
+      expect(electricChip.selectedColor, electricColor);
+      expect(electricChip.backgroundColor, isNotNull);
+      expect(
+        electricChip.backgroundColor!.toARGB32() & 0x00FFFFFF,
+        electricColor.toARGB32() & 0x00FFFFFF,
+      );
+
+      // Select bright (Electric) and dark (Fighting) chips and verify contrast colors
+      await tester.tap(find.text(t.type_electric));
+      await tester.tap(find.text(t.type_fighting));
+      await tester.pumpAndSettle();
+
+      final selectedElectric = tester.widget<FilterChip>(electricChipFinder);
+      expect(selectedElectric.checkmarkColor, Colors.black87);
+      expect(selectedElectric.labelStyle?.color, Colors.black87);
+
+      final selectedFighting = tester.widget<FilterChip>(fightingChipFinder);
+      expect(selectedFighting.selectedColor, fightingColor);
+      expect(selectedFighting.checkmarkColor, Colors.white);
+      expect(selectedFighting.labelStyle?.color, Colors.white);
+    });
+
+    testWidgets('Generation picker renders generation colors as chip backgrounds', (tester) async {
+      final controller = TextEditingController();
+
+      await tester.pumpWidget(buildTestWidget(
+        controller: controller,
+        screenWidth: 1280,
+      ));
+
+      await tester.tap(find.text(t.dex_filter_gen));
+      await tester.pumpAndSettle();
+
+      final gen1Color = DexProgressHelper.generations[1]!.color;
+      final gen2Color = DexProgressHelper.generations[2]!.color;
+
+      final gen1Chip = tester.widget<FilterChip>(
+        find.ancestor(of: find.text('Gen 1'), matching: find.byType(FilterChip)),
+      );
+      final gen2Chip = tester.widget<FilterChip>(
+        find.ancestor(of: find.text('Gen 2'), matching: find.byType(FilterChip)),
+      );
+
+      expect(gen1Chip.selectedColor, gen1Color);
+      expect(gen1Chip.backgroundColor, isNotNull);
+      expect(gen1Chip.backgroundColor!.toARGB32() & 0x00FFFFFF, gen1Color.toARGB32() & 0x00FFFFFF);
+
+      expect(gen2Chip.selectedColor, gen2Color);
+      expect(gen2Chip.backgroundColor, isNotNull);
+      expect(gen2Chip.backgroundColor!.toARGB32() & 0x00FFFFFF, gen2Color.toARGB32() & 0x00FFFFFF);
     });
   });
 }

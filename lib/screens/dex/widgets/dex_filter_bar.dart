@@ -286,40 +286,36 @@ class _DexFilterBarState extends State<DexFilterBar> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
+            _buildSearchField(context),
+            const SizedBox(height: 8),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Flexible(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 440),
-                    child: _buildSearchField(context),
+                Expanded(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: _buildChips(
+                      context,
+                      isDesktop: true,
+                      isSearchOrFilterActive: isSearchOrFilterActive,
+                    ),
                   ),
                 ),
                 if (showCount) ...[
                   const SizedBox(width: 12),
-                  Flexible(
-                    child: Text(
-                      t.dex_filter_results_count(
-                        shown: widget.filteredCount!,
-                        total: widget.totalCount!,
-                      ),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+                  Text(
+                    t.dex_filter_results_count(
+                      shown: widget.filteredCount!,
+                      total: widget.totalCount!,
                     ),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ],
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: _buildChips(
-                context,
-                isDesktop: true,
-                isSearchOrFilterActive: isSearchOrFilterActive,
-              ),
             ),
           ],
         ),
