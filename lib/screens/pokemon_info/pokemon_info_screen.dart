@@ -490,6 +490,7 @@ class _PokemonInfoScreenState extends State<PokemonInfoScreen> {
             key: ValueKey(id),
             entry: entry,
             dexId: widget.dexId,
+            allEntries: widget.entries,
             selectionActionLabel: widget.selectionActionLabel,
             onSelectionAction: widget.onSelectionAction,
             manualShinyToggle: _manualShinyToggle,

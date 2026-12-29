@@ -9676,6 +9676,144 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Aktuell'
 	String get cross_dex_current_badge => 'Aktuell';
+
+	/// de: 'Mehrfachauswahl'
+	String get batch_select_mode => 'Mehrfachauswahl';
+
+	/// de: '$count ausgewählt'
+	String batch_selected_count({required Object count}) => '${count} ausgewählt';
+
+	/// de: 'Alle sichtbaren'
+	String get batch_select_all_visible => 'Alle sichtbaren';
+
+	/// de: 'Leeren'
+	String get batch_clear_selection => 'Leeren';
+
+	/// de: '+ Evo-Linie'
+	String get batch_expand_evo_line => '+ Evo-Linie';
+
+	/// de: 'Gefangen'
+	String get batch_mark_caught => 'Gefangen';
+
+	/// de: 'Abwählen'
+	String get batch_unmark_caught => 'Abwählen';
+
+	/// de: 'Shiny'
+	String get batch_mark_shiny => 'Shiny';
+
+	/// de: 'Alpha'
+	String get batch_mark_alpha => 'Alpha';
+
+	/// de: 'Rückgängig'
+	String get batch_undo => 'Rückgängig';
+
+	/// de: '$count Einträge aktualisiert'
+	String batch_updated_snackbar({required Object count}) => '${count} Einträge aktualisiert';
+
+	/// de: ' ($count Shiny-Locked übersprungen)'
+	String batch_skipped_shiny_locked({required Object count}) => ' (${count} Shiny-Locked übersprungen)';
+
+	/// de: 'Keine Einträge geändert'
+	String get batch_no_changes_toast => 'Keine Einträge geändert';
+
+	/// de: '$count Einträge abwählen?'
+	String batch_confirm_uncheck_title({required Object count}) => '${count} Einträge abwählen?';
+
+	/// de: 'Dadurch wird der Fangstatus (inkl. Shiny-/Alpha-Markierungen) für $count Einträge entfernt. Du kannst die Aktion direkt danach rückgängig machen.'
+	String batch_confirm_uncheck_body({required Object count}) => 'Dadurch wird der Fangstatus (inkl. Shiny-/Alpha-Markierungen) für ${count} Einträge entfernt. Du kannst die Aktion direkt danach rückgängig machen.';
+
+	/// de: 'Gefilterte ($count)'
+	String batch_filtered_actions_label({required Object count}) => 'Gefilterte (${count})';
+
+	/// de: 'Alle $count gefilterten abhaken'
+	String batch_filtered_check_all({required Object count}) => 'Alle ${count} gefilterten abhaken';
+
+	/// de: 'Alle $count gefilterten abwählen'
+	String batch_filtered_uncheck_all({required Object count}) => 'Alle ${count} gefilterten abwählen';
+
+	/// de: 'Alle $count gefilterten auswählen'
+	String batch_filtered_select_all({required Object count}) => 'Alle ${count} gefilterten auswählen';
+
+	/// de: 'Ganze Box auswählen'
+	String get batch_box_select_all => 'Ganze Box auswählen';
+
+	/// de: 'Box-Auswahl aufheben'
+	String get batch_box_deselect_all => 'Box-Auswahl aufheben';
+
+	/// de: 'Ganze Evolutionslinie abhaken ($count)'
+	String evo_line_check_all({required Object count}) => 'Ganze Evolutionslinie abhaken (${count})';
+
+	/// de: 'Ganze Evolutionslinie abwählen ($count)'
+	String evo_line_uncheck_all({required Object count}) => 'Ganze Evolutionslinie abwählen (${count})';
+
+	/// de: 'Fangliste importieren'
+	String get catch_import_title => 'Fangliste importieren';
+
+	/// de: 'Fangliste importieren (HOME / Showdown / CSV)'
+	String get catch_import_menu_action => 'Fangliste importieren (HOME / Showdown / CSV)';
+
+	/// de: 'Datei wählen'
+	String get catch_import_pick_file => 'Datei wählen';
+
+	/// de: 'Einfügen'
+	String get catch_import_paste => 'Einfügen';
+
+	/// de: 'Pokémon HOME/Tracker JSON, Showdown-Export, CSV oder Dex-Nummern/Namen einfügen...'
+	String get catch_import_input_hint => 'Pokémon HOME/Tracker JSON, Showdown-Export, CSV oder Dex-Nummern/Namen einfügen...';
+
+	/// de: 'Erkannt: $format'
+	String catch_import_detected_format({required Object format}) => 'Erkannt: ${format}';
+
+	/// de: 'CSV / TSV'
+	String get catch_import_format_csv => 'CSV / TSV';
+
+	/// de: 'Showdown-Export'
+	String get catch_import_format_showdown => 'Showdown-Export';
+
+	/// de: 'HOME / Tracker JSON'
+	String get catch_import_format_home_json => 'HOME / Tracker JSON';
+
+	/// de: 'Textliste'
+	String get catch_import_format_plain => 'Textliste';
+
+	/// de: 'Keine Daten'
+	String get catch_import_format_unknown => 'Keine Daten';
+
+	/// de: 'Zusammenführen (nur hinzufügen)'
+	String get catch_import_mode_merge => 'Zusammenführen (nur hinzufügen)';
+
+	/// de: 'Exakt übernehmen'
+	String get catch_import_mode_overwrite => 'Exakt übernehmen';
+
+	/// de: 'Neu erkannt'
+	String get catch_import_stat_new => 'Neu erkannt';
+
+	/// de: 'Bereits gefangen'
+	String get catch_import_stat_already => 'Bereits gefangen';
+
+	/// de: 'Shiny-Locked'
+	String get catch_import_stat_locked => 'Shiny-Locked';
+
+	/// de: 'Nicht zugeordnet'
+	String get catch_import_stat_unmatched => 'Nicht zugeordnet';
+
+	/// de: 'Werden abgewählt'
+	String get catch_import_stat_uncheck => 'Werden abgewählt';
+
+	/// de: 'Import anwenden'
+	String get catch_import_apply_btn => 'Import anwenden';
+
+	/// de: 'Nicht zugeordnete Einträge ($count)'
+	String catch_import_unmatched_title({required Object count}) => 'Nicht zugeordnete Einträge (${count})';
+
+	/// de: 'Import abgeschlossen: $count aktualisiert'
+	String catch_import_done_toast({required Object count}) => 'Import abgeschlossen: ${count} aktualisiert';
+
+	/// de: 'Nach dem Erstellen Fangliste importieren (HOME / Showdown / CSV)'
+	String get create_dex_import_after_toggle => 'Nach dem Erstellen Fangliste importieren (HOME / Showdown / CSV)';
+
+	/// de: 'Öffnet direkt nach dem Anlegen den Import-Dialog für diesen Dex'
+	String get create_dex_import_after_sub => 'Öffnet direkt nach dem Anlegen den Import-Dialog für diesen Dex';
 }
 
 // Path: cli_api
@@ -13030,6 +13168,52 @@ extension on Translations {
 			'home_search_no_results' => 'Keine Ergebnisse gefunden',
 			'dex_sync_dir_incoming' => 'Eingehend (←)',
 			'cross_dex_current_badge' => 'Aktuell',
+			'batch_select_mode' => 'Mehrfachauswahl',
+			'batch_selected_count' => ({required Object count}) => '${count} ausgewählt',
+			'batch_select_all_visible' => 'Alle sichtbaren',
+			'batch_clear_selection' => 'Leeren',
+			'batch_expand_evo_line' => '+ Evo-Linie',
+			'batch_mark_caught' => 'Gefangen',
+			'batch_unmark_caught' => 'Abwählen',
+			'batch_mark_shiny' => 'Shiny',
+			'batch_mark_alpha' => 'Alpha',
+			'batch_undo' => 'Rückgängig',
+			'batch_updated_snackbar' => ({required Object count}) => '${count} Einträge aktualisiert',
+			'batch_skipped_shiny_locked' => ({required Object count}) => ' (${count} Shiny-Locked übersprungen)',
+			'batch_no_changes_toast' => 'Keine Einträge geändert',
+			'batch_confirm_uncheck_title' => ({required Object count}) => '${count} Einträge abwählen?',
+			'batch_confirm_uncheck_body' => ({required Object count}) => 'Dadurch wird der Fangstatus (inkl. Shiny-/Alpha-Markierungen) für ${count} Einträge entfernt. Du kannst die Aktion direkt danach rückgängig machen.',
+			'batch_filtered_actions_label' => ({required Object count}) => 'Gefilterte (${count})',
+			'batch_filtered_check_all' => ({required Object count}) => 'Alle ${count} gefilterten abhaken',
+			'batch_filtered_uncheck_all' => ({required Object count}) => 'Alle ${count} gefilterten abwählen',
+			'batch_filtered_select_all' => ({required Object count}) => 'Alle ${count} gefilterten auswählen',
+			'batch_box_select_all' => 'Ganze Box auswählen',
+			'batch_box_deselect_all' => 'Box-Auswahl aufheben',
+			'evo_line_check_all' => ({required Object count}) => 'Ganze Evolutionslinie abhaken (${count})',
+			'evo_line_uncheck_all' => ({required Object count}) => 'Ganze Evolutionslinie abwählen (${count})',
+			'catch_import_title' => 'Fangliste importieren',
+			'catch_import_menu_action' => 'Fangliste importieren (HOME / Showdown / CSV)',
+			'catch_import_pick_file' => 'Datei wählen',
+			'catch_import_paste' => 'Einfügen',
+			'catch_import_input_hint' => 'Pokémon HOME/Tracker JSON, Showdown-Export, CSV oder Dex-Nummern/Namen einfügen...',
+			'catch_import_detected_format' => ({required Object format}) => 'Erkannt: ${format}',
+			'catch_import_format_csv' => 'CSV / TSV',
+			'catch_import_format_showdown' => 'Showdown-Export',
+			'catch_import_format_home_json' => 'HOME / Tracker JSON',
+			'catch_import_format_plain' => 'Textliste',
+			'catch_import_format_unknown' => 'Keine Daten',
+			'catch_import_mode_merge' => 'Zusammenführen (nur hinzufügen)',
+			'catch_import_mode_overwrite' => 'Exakt übernehmen',
+			'catch_import_stat_new' => 'Neu erkannt',
+			'catch_import_stat_already' => 'Bereits gefangen',
+			'catch_import_stat_locked' => 'Shiny-Locked',
+			'catch_import_stat_unmatched' => 'Nicht zugeordnet',
+			'catch_import_stat_uncheck' => 'Werden abgewählt',
+			'catch_import_apply_btn' => 'Import anwenden',
+			'catch_import_unmatched_title' => ({required Object count}) => 'Nicht zugeordnete Einträge (${count})',
+			'catch_import_done_toast' => ({required Object count}) => 'Import abgeschlossen: ${count} aktualisiert',
+			'create_dex_import_after_toggle' => 'Nach dem Erstellen Fangliste importieren (HOME / Showdown / CSV)',
+			'create_dex_import_after_sub' => 'Öffnet direkt nach dem Anlegen den Import-Dialog für diesen Dex',
 			_ => null,
 		};
 	}

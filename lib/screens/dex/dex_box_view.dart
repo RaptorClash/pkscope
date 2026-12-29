@@ -27,6 +27,14 @@ class DexBoxView extends StatefulWidget {
   final String? tutorialTargetId;
   final bool isEditMode;
   final Set<String> selectedForEdit;
+  final bool isBatchSelectMode;
+  final Set<String> selectedBatchIds;
+  final void Function(String uniqueId, {required bool isRangeSelect})?
+      onToggleBatchSelect;
+  final void Function(List<String> boxUniqueIds, bool selectAll)?
+      onToggleBoxBatchSelect;
+  final void Function(List<String> boxUniqueIds, bool markCaught)?
+      onToggleBoxCaught;
   final BoxActionDelegate actionDelegate;
 
   // Legacy callback parameters for backward-compatibility
@@ -77,6 +85,11 @@ class DexBoxView extends StatefulWidget {
     this.tutorialTargetId,
     this.isEditMode = false,
     this.selectedForEdit = const {},
+    this.isBatchSelectMode = false,
+    this.selectedBatchIds = const {},
+    this.onToggleBatchSelect,
+    this.onToggleBoxBatchSelect,
+    this.onToggleBoxCaught,
     BoxActionDelegate? actionDelegate,
     this.onSelectionChanged,
     this.onInsertPokemon,
@@ -335,6 +348,10 @@ class _DexBoxViewState extends State<DexBoxView> {
                       onTriggerPageTurn: (isNext) =>
                           _triggerPageTurn(isNext: isNext),
                       onQuickNavPressed: () => _showQuickNavDialog(context),
+                      isBatchSelectMode: widget.isBatchSelectMode,
+                      selectedBatchIds: widget.selectedBatchIds,
+                      onToggleBoxBatchSelect: widget.onToggleBoxBatchSelect,
+                      onToggleBoxCaught: widget.onToggleBoxCaught,
                     ),
                     DexBoxGrid(
                       box: box,
@@ -373,6 +390,9 @@ class _DexBoxViewState extends State<DexBoxView> {
                       onStopEdgeScroll: _stopEdgeScroll,
                       getSelectedPokemonIds: _getSelectedPokemonIds,
                       screenWidth: screenWidth,
+                      isBatchSelectMode: widget.isBatchSelectMode,
+                      selectedBatchIds: widget.selectedBatchIds,
+                      onToggleBatchSelect: widget.onToggleBatchSelect,
                     ),
                     if (!isEditMode && box.entries.isEmpty)
                       SliverToBoxAdapter(

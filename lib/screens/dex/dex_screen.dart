@@ -15,6 +15,7 @@ import '../../widgets/tutorial/tutorial_overlay.dart';
 import '../../i18n/strings.g.dart';
 import '../../utils/dex_logic_helper.dart';
 import '../../utils/dex_search_matcher.dart';
+import '../../utils/evolution_line_resolver.dart';
 import '../../utils/notification_helper.dart';
 import '../../screens/pokemon_info/widgets/breeding_data.dart';
 import '../ignored_list/ignored_list_screen.dart';
@@ -38,6 +39,8 @@ import 'widgets/dex_progress_dialog.dart';
 import 'widgets/dex_completion_card_dialog.dart';
 import 'widgets/dex_app_bar_actions.dart';
 import 'widgets/dex_filter_bar.dart';
+import 'widgets/dex_batch_action_bar.dart';
+import 'widgets/catch_list_import_dialog.dart';
 import '../../utils/tracker_platform_helper.dart';
 import '../desktop_tracker/widgets/persistent_tracker_dock.dart';
 import '../../services/scanner_core/scanner_launcher_helper.dart';
@@ -78,6 +81,9 @@ class _DexScreenState extends State<DexScreen> {
   bool _pendingRecalculate = false;
   bool _isEditMode = false;
   final Set<String> _selectedForEdit = {};
+  bool _isBatchSelectMode = false;
+  final Set<String> _selectedForBatch = {};
+  String? _lastBatchClickedId;
   bool _isMoveTargetMode = false;
   List<CustomBoxState>? _customBoxesSnapshot;
   Set<String>? _caughtIdsSnapshot;
@@ -577,6 +583,9 @@ class _DexScreenState extends State<DexScreen> {
 
   void _handleEnterEditMode(UserDex liveDex) {
     setState(() {
+      _isBatchSelectMode = false;
+      _selectedForBatch.clear();
+      _lastBatchClickedId = null;
       _wasCustomBoxesEmptyOriginally = liveDex.customBoxes.isEmpty;
       if (liveDex.customBoxes.isEmpty) {
         _ensureCustomBoxesInitialized(liveDex);
@@ -1048,6 +1057,153 @@ class _DexScreenState extends State<DexScreen> {
     );
   }
 
+  void _toggleBatchSelectMode({UserDex? liveDex}) {
+    if (_isEditMode) return;
+    setState(() {
+      _isBatchSelectMode = !_isBatchSelectMode;
+      _selectedForBatch.clear();
+      _lastBatchClickedId = null;
+    });
+  }
+
+  void _toggleBatchSelectEntry(
+    String uniqueId,
+    List<DexDisplayEntry> visibleList, {
+    required bool isRangeSelect,
+  }) {
+    setState(() {
+      if (isRangeSelect && _lastBatchClickedId != null) {
+        final a = visibleList.indexWhere((e) => e.uniqueId == _lastBatchClickedId);
+        final b = visibleList.indexWhere((e) => e.uniqueId == uniqueId);
+        if (a != -1 && b != -1) {
+          final start = a < b ? a : b;
+          final end = a < b ? b : a;
+          for (int i = start; i <= end; i++) {
+            final id = visibleList[i].uniqueId;
+            if (id.isNotEmpty && !visibleList[i].isPlaceholder) {
+              _selectedForBatch.add(id);
+            }
+          }
+          _lastBatchClickedId = uniqueId;
+          return;
+        }
+      }
+      if (_selectedForBatch.contains(uniqueId)) {
+        _selectedForBatch.remove(uniqueId);
+      } else {
+        _selectedForBatch.add(uniqueId);
+      }
+      _lastBatchClickedId = uniqueId;
+    });
+  }
+
+  Future<void> _executeBatchMutation({
+    required DexProvider provider,
+    required UserDex liveDex,
+    required Iterable<String> targetIds,
+    bool? isCaught,
+    bool? isShiny,
+    bool? isAlpha,
+  }) async {
+    final uniqueTargets = targetIds
+        .where((id) => id.isNotEmpty && !DexLogicHelper.isPlaceholder(id))
+        .toSet();
+    if (uniqueTargets.isEmpty) return;
+
+    if (isCaught == false) {
+      final statusIdx = DexStatusIndex.fromDex(liveDex);
+      final caughtAffected = uniqueTargets
+          .where(
+            (id) => DexLogicHelper.isPokemonCaught(
+              liveDex,
+              id,
+              statusIndex: statusIdx,
+            ),
+          )
+          .length;
+      if (caughtAffected >= 20 && mounted) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(t.batch_confirm_uncheck_title(count: caughtAffected)),
+            content: Text(t.batch_confirm_uncheck_body(count: caughtAffected)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(t.cancel),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(ctx).colorScheme.error,
+                ),
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: Text(t.batch_unmark_caught),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true) return;
+      }
+    }
+
+    final result = await provider.batchUpdatePokemonStatus(
+      liveDex.id,
+      uniqueTargets,
+      isCaught: isCaught,
+      isShiny: isShiny,
+      isAlpha: isAlpha,
+    );
+    if (!mounted) return;
+    _showBatchUndoSnackbar(provider, liveDex.id, result);
+  }
+
+  void _showBatchUndoSnackbar(
+    DexProvider provider,
+    String dexId,
+    BatchUpdateResult result,
+  ) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+
+    final lockedSuffix = result.skippedShinyLockedCount > 0
+        ? t.batch_skipped_shiny_locked(count: result.skippedShinyLockedCount)
+        : '';
+    final message = result.changedCount > 0
+        ? '${t.batch_updated_snackbar(count: result.changedCount)}$lockedSuffix'
+        : '${t.batch_no_changes_toast}$lockedSuffix';
+
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          action: result.changedCount > 0
+              ? SnackBarAction(
+                  label: t.batch_undo,
+                  onPressed: () => provider.restoreBatchSnapshot(
+                    dexId,
+                    result.snapshot,
+                  ),
+                )
+              : null,
+        ),
+      );
+  }
+
+  Future<void> _openCatchListImport(
+    DexProvider provider,
+    UserDex liveDex,
+  ) async {
+    final result = await CatchListImportDialog.show(
+      context,
+      dex: liveDex,
+      dexEntries: _rawEntries,
+      provider: provider,
+    );
+    if (!mounted || result == null) return;
+    _showBatchUndoSnackbar(provider, liveDex.id, result);
+  }
+
   void _onInfoScreenReturned() {
     _searchController.clear();
     setState(() {
@@ -1480,6 +1636,42 @@ class _DexScreenState extends State<DexScreen> {
           filterState: _filterState,
           filteredCount: filteredList.length,
           totalCount: baseList.length,
+          isBatchSelectMode: _isBatchSelectMode,
+          onToggleBatchSelectMode: _isEditMode
+              ? null
+              : () => _toggleBatchSelectMode(liveDex: liveDex),
+          onQuickCheckFiltered: _isEditMode
+              ? null
+              : () => _executeBatchMutation(
+                    provider: provider,
+                    liveDex: liveDex,
+                    targetIds: filteredList.map((e) => e.uniqueId),
+                    isCaught: true,
+                  ),
+          onQuickUncheckFiltered: _isEditMode
+              ? null
+              : () => _executeBatchMutation(
+                    provider: provider,
+                    liveDex: liveDex,
+                    targetIds: filteredList.map((e) => e.uniqueId),
+                    isCaught: false,
+                  ),
+          onQuickSelectFiltered: _isEditMode
+              ? null
+              : () {
+                  setState(() {
+                    _isBatchSelectMode = true;
+                    _selectedForBatch
+                      ..clear()
+                      ..addAll(
+                        filteredList
+                            .where(
+                              (e) => e.uniqueId.isNotEmpty && !e.isPlaceholder,
+                            )
+                            .map((e) => e.uniqueId),
+                      );
+                  });
+                },
           onClearSearch: () {
             _debounce?.cancel();
             _searchController.clear();
@@ -1537,6 +1729,38 @@ class _DexScreenState extends State<DexScreen> {
                       isSearchActive: isSearchActive,
                       isEditMode: _isEditMode,
                       selectedForEdit: _selectedForEdit,
+                      isBatchSelectMode: _isBatchSelectMode,
+                      selectedBatchIds: _selectedForBatch,
+                      onToggleBatchSelect: (uid, {required bool isRangeSelect}) {
+                        final boxOrdered = _boxes
+                            .expand((b) => b.entries)
+                            .where(
+                              (e) => e.uniqueId.isNotEmpty && !e.isPlaceholder,
+                            )
+                            .toList();
+                        _toggleBatchSelectEntry(
+                          uid,
+                          boxOrdered,
+                          isRangeSelect: isRangeSelect,
+                        );
+                      },
+                      onToggleBoxBatchSelect: (boxUniqueIds, selectAll) {
+                        setState(() {
+                          if (selectAll) {
+                            _selectedForBatch.addAll(boxUniqueIds);
+                          } else {
+                            _selectedForBatch.removeAll(boxUniqueIds);
+                          }
+                        });
+                      },
+                      onToggleBoxCaught: (boxUniqueIds, markCaught) {
+                        _executeBatchMutation(
+                          provider: provider,
+                          liveDex: liveDex,
+                          targetIds: boxUniqueIds,
+                          isCaught: markCaught,
+                        );
+                      },
                       actionDelegate: DefaultBoxActionDelegate(
                         onInfoScreenReturnedHandler: _onInfoScreenReturned,
                         onSelectionChangedHandler: (boxIndex, itemIndex) {
@@ -1729,6 +1953,15 @@ class _DexScreenState extends State<DexScreen> {
                       provider: provider,
                       statusIndex: statusIndex,
                       onInfoScreenReturned: _onInfoScreenReturned,
+                      isBatchSelectMode: _isBatchSelectMode,
+                      selectedBatchIds: _selectedForBatch,
+                      onToggleBatchSelect: (uid, {required bool isRangeSelect}) {
+                        _toggleBatchSelectEntry(
+                          uid,
+                          filteredList,
+                          isRangeSelect: isRangeSelect,
+                        );
+                      },
                     ),
               if (_isCalculatingBoxes)
                 const Positioned(
@@ -1852,22 +2085,32 @@ class _DexScreenState extends State<DexScreen> {
         },
       },
       child: PopScope(
-      canPop: !_isEditMode,
+      canPop: !_isEditMode && !_isBatchSelectMode,
       onPopInvokedWithResult: (bool didPop, dynamic result) async {
         if (didPop) return;
+        if (_isBatchSelectMode) {
+          _toggleBatchSelectMode(liveDex: liveDex);
+          return;
+        }
         if (_isEditMode) {
           await _handleCancelEditMode(liveDex);
         }
       },
       child: Scaffold(
         appBar: AppBar(
-          leading: _isEditMode
+          leading: _isBatchSelectMode
               ? IconButton(
                   icon: const BackButtonIcon(),
-                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                  onPressed: () => _handleCancelEditMode(liveDex),
+                  tooltip: t.dex_filter_done,
+                  onPressed: () => _toggleBatchSelectMode(liveDex: liveDex),
                 )
-              : null,
+              : (_isEditMode
+                  ? IconButton(
+                      icon: const BackButtonIcon(),
+                      tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                      onPressed: () => _handleCancelEditMode(liveDex),
+                    )
+                  : null),
           title: Tooltip(
             message: t.dex_progress_tooltip,
             child: InkWell(
@@ -1936,8 +2179,13 @@ class _DexScreenState extends State<DexScreen> {
             DexAppBarActions(
               isEditMode: _isEditMode,
               selectedCount: _selectedForEdit.length,
+              isBatchSelectMode: _isBatchSelectMode,
+              batchSelectedCount: _selectedForBatch.length,
               isBoxView: _isBoxView,
               separateForms: _separateForms,
+              onToggleBatchSelectMode: () => _toggleBatchSelectMode(liveDex: liveDex),
+              onExitBatchSelectMode: () => _toggleBatchSelectMode(liveDex: liveDex),
+              onOpenCatchListImport: () => _openCatchListImport(provider, liveDex),
               viewToggleActionKey: _viewToggleActionKey,
               statsActionKey: _statsActionKey,
               toolsMenuKey: _sortMenuKey,
@@ -2180,9 +2428,83 @@ class _DexScreenState extends State<DexScreen> {
             ),
         ],
       ),
-      bottomNavigationBar: PersistentTrackerDockHost(
-        fallbackDex: liveDex,
-        onOpenSetup: () => _openDesktopTracker(liveDex),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_isBatchSelectMode)
+            DexBatchActionBar(
+              selectedCount: _selectedForBatch.length,
+              showShinyAction: !liveDex.isShinyDex,
+              showAlphaAction: const {
+                'hisui',
+                'legends_arceus',
+                'plza',
+                'national',
+                'custom',
+              }.contains(liveDex.region),
+              onSelectAllVisible: () {
+                final visibleIds = filteredList
+                    .where((e) => e.uniqueId.isNotEmpty && !e.isPlaceholder)
+                    .map((e) => e.uniqueId)
+                    .toList();
+                final allSelected = visibleIds.isNotEmpty &&
+                    visibleIds.every(_selectedForBatch.contains);
+                setState(() {
+                  if (allSelected) {
+                    _selectedForBatch.removeAll(visibleIds);
+                  } else {
+                    _selectedForBatch.addAll(visibleIds);
+                  }
+                });
+              },
+              onClearSelection: () {
+                setState(() {
+                  _selectedForBatch.clear();
+                  _lastBatchClickedId = null;
+                });
+              },
+              onExpandEvoLine: () {
+                final selectedEntries = _rawEntries
+                    .where((e) => _selectedForBatch.contains(e.uniqueId))
+                    .toList();
+                final expanded = EvolutionLineResolver.resolveForSelection(
+                  selectedEntries,
+                  baseList,
+                );
+                setState(() {
+                  _selectedForBatch.addAll(expanded.map((e) => e.uniqueId));
+                });
+              },
+              onMarkCaught: () => _executeBatchMutation(
+                provider: provider,
+                liveDex: liveDex,
+                targetIds: _selectedForBatch,
+                isCaught: true,
+              ),
+              onUnmarkCaught: () => _executeBatchMutation(
+                provider: provider,
+                liveDex: liveDex,
+                targetIds: _selectedForBatch,
+                isCaught: false,
+              ),
+              onMarkShiny: () => _executeBatchMutation(
+                provider: provider,
+                liveDex: liveDex,
+                targetIds: _selectedForBatch,
+                isShiny: true,
+              ),
+              onMarkAlpha: () => _executeBatchMutation(
+                provider: provider,
+                liveDex: liveDex,
+                targetIds: _selectedForBatch,
+                isAlpha: true,
+              ),
+            ),
+          PersistentTrackerDockHost(
+            fallbackDex: liveDex,
+            onOpenSetup: () => _openDesktopTracker(liveDex),
+          ),
+        ],
       ),
     ),
   ),

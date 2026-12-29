@@ -22,6 +22,11 @@ class DexFilterBar extends StatefulWidget {
   final ValueChanged<DexFilterState> onFilterStateChanged;
   final int? filteredCount;
   final int? totalCount;
+  final bool isBatchSelectMode;
+  final VoidCallback? onToggleBatchSelectMode;
+  final VoidCallback? onQuickCheckFiltered;
+  final VoidCallback? onQuickUncheckFiltered;
+  final VoidCallback? onQuickSelectFiltered;
 
   const DexFilterBar({
     super.key,
@@ -36,6 +41,11 @@ class DexFilterBar extends StatefulWidget {
     required this.onFilterStateChanged,
     this.filteredCount,
     this.totalCount,
+    this.isBatchSelectMode = false,
+    this.onToggleBatchSelectMode,
+    this.onQuickCheckFiltered,
+    this.onQuickUncheckFiltered,
+    this.onQuickSelectFiltered,
   });
 
   @override
@@ -88,6 +98,80 @@ class _DexFilterBarState extends State<DexFilterBar> {
   void _resetAll() {
     widget.onClearSearch();
     widget.onFilterStateChanged(DexFilterState.empty);
+  }
+
+  Widget? _buildFilteredQuickActionsMenu(BuildContext context) {
+    final count = widget.filteredCount ?? 0;
+    if (count <= 0) return null;
+    if (widget.onQuickCheckFiltered == null &&
+        widget.onQuickUncheckFiltered == null &&
+        widget.onQuickSelectFiltered == null) {
+      return null;
+    }
+
+    return PopupMenuButton<String>(
+      key: const Key('dex_filtered_quick_actions_button'),
+      tooltip: t.batch_filtered_actions_label(count: count),
+      onSelected: (value) {
+        switch (value) {
+          case 'check_all':
+            widget.onQuickCheckFiltered?.call();
+          case 'uncheck_all':
+            widget.onQuickUncheckFiltered?.call();
+          case 'select_all':
+            widget.onQuickSelectFiltered?.call();
+        }
+      },
+      itemBuilder: (_) => [
+        if (widget.onQuickCheckFiltered != null)
+          PopupMenuItem<String>(
+            value: 'check_all',
+            child: Row(
+              children: [
+                const Icon(Icons.check_circle_outline, size: 18),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(t.batch_filtered_check_all(count: count)),
+                ),
+              ],
+            ),
+          ),
+        if (widget.onQuickUncheckFiltered != null)
+          PopupMenuItem<String>(
+            value: 'uncheck_all',
+            child: Row(
+              children: [
+                const Icon(Icons.remove_circle_outline, size: 18),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(t.batch_filtered_uncheck_all(count: count)),
+                ),
+              ],
+            ),
+          ),
+        if (widget.onQuickSelectFiltered != null)
+          PopupMenuItem<String>(
+            value: 'select_all',
+            child: Row(
+              children: [
+                const Icon(Icons.checklist, size: 18),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(t.batch_filtered_select_all(count: count)),
+                ),
+              ],
+            ),
+          ),
+      ],
+      child: IgnorePointer(
+        child: ActionChip(
+          label: Text(t.batch_filtered_actions_label(count: count)),
+          avatar: const Icon(Icons.bolt, size: 16),
+          visualDensity: VisualDensity.compact,
+          onPressed: () {},
+        ),
+      ),
+    );
   }
 
   Widget _buildSearchField(BuildContext context) {
@@ -264,6 +348,8 @@ class _DexFilterBarState extends State<DexFilterBar> {
           visualDensity: VisualDensity.compact,
           onPressed: _resetAll,
         ),
+      if (isSearchOrFilterActive && _buildFilteredQuickActionsMenu(context) != null)
+        _buildFilteredQuickActionsMenu(context)!,
     ];
   }
 
@@ -286,7 +372,25 @@ class _DexFilterBarState extends State<DexFilterBar> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildSearchField(context),
+            Row(
+              children: [
+                Expanded(child: _buildSearchField(context)),
+                if (widget.onToggleBatchSelectMode != null) ...[
+                  const SizedBox(width: 6),
+                  IconButton.filledTonal(
+                    key: const Key('dex_batch_mode_toggle_button'),
+                    tooltip: t.batch_select_mode,
+                    isSelected: widget.isBatchSelectMode,
+                    icon: Icon(
+                      widget.isBatchSelectMode
+                          ? Icons.check_box
+                          : Icons.check_box_outlined,
+                    ),
+                    onPressed: widget.onToggleBatchSelectMode,
+                  ),
+                ],
+              ],
+            ),
             const SizedBox(height: 8),
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -331,7 +435,23 @@ class _DexFilterBarState extends State<DexFilterBar> {
           Row(
             children: [
               Expanded(child: _buildSearchField(context)),
-              const SizedBox(width: 6),
+              if (widget.onToggleBatchSelectMode != null) ...[
+                const SizedBox(width: 4),
+                IconButton(
+                  key: const Key('dex_batch_mode_toggle_button'),
+                  tooltip: t.batch_select_mode,
+                  visualDensity: VisualDensity.compact,
+                  isSelected: widget.isBatchSelectMode,
+                  icon: Icon(
+                    widget.isBatchSelectMode
+                        ? Icons.check_box
+                        : Icons.check_box_outlined,
+                    size: 20,
+                  ),
+                  onPressed: widget.onToggleBatchSelectMode,
+                ),
+              ],
+              const SizedBox(width: 4),
               FilterChip(
                 key: const Key('dex_filter_toggle_button'),
                 label: Text(t.dex_filter_button),
@@ -355,14 +475,23 @@ class _DexFilterBarState extends State<DexFilterBar> {
           if (showCount)
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 6, 4, 2),
-              child: Text(
-                t.dex_filter_results_count(
-                  shown: widget.filteredCount!,
-                  total: widget.totalCount!,
-                ),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    t.dex_filter_results_count(
+                      shown: widget.filteredCount!,
+                      total: widget.totalCount!,
+                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (_buildFilteredQuickActionsMenu(context) != null)
+                    _buildFilteredQuickActionsMenu(context)!,
+                ],
               ),
             ),
           AnimatedSize(
