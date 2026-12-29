@@ -34,6 +34,10 @@ class DexBoxGrid extends StatelessWidget {
   final VoidCallback onStopEdgeScroll;
   final List<String> Function() getSelectedPokemonIds;
   final double screenWidth;
+  final bool isBatchSelectMode;
+  final Set<String> selectedBatchIds;
+  final void Function(String uniqueId, {required bool isRangeSelect})?
+      onToggleBatchSelect;
 
   const DexBoxGrid({
     super.key,
@@ -62,6 +66,9 @@ class DexBoxGrid extends StatelessWidget {
     required this.onStopEdgeScroll,
     required this.getSelectedPokemonIds,
     required this.screenWidth,
+    this.isBatchSelectMode = false,
+    this.selectedBatchIds = const {},
+    this.onToggleBatchSelect,
   });
 
   @override
@@ -106,6 +113,9 @@ class DexBoxGrid extends StatelessWidget {
               onStopEdgeScroll: onStopEdgeScroll,
               getSelectedPokemonIds: getSelectedPokemonIds,
               screenWidth: screenWidth,
+              isBatchSelectMode: isBatchSelectMode,
+              selectedBatchIds: selectedBatchIds,
+              onToggleBatchSelect: onToggleBatchSelect,
             );
           },
           childCount: box.entries.length,

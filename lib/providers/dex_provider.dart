@@ -10,7 +10,8 @@ import 'package:pkscope_core/pkscope_core.dart'
         DexSyncMutation,
         EventDistribution,
         EventFeedService,
-        EventInstance;
+        EventInstance,
+        PokemonStatusBatchItem;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import '../i18n/strings.g.dart';
@@ -2656,4 +2657,442 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       triggerAutoUpload();
     }
   }
+
+  /// Atomically updates caught, shiny, and/or alpha status for multiple Pokémon
+  /// within [dexId], mirroring base/instance ID consistency rules, respecting
+  /// shiny locks, and persisting in a single SQLite batch transaction.
+  Future<BatchUpdateResult> batchUpdatePokemonStatus(
+    String dexId,
+    Iterable<String> uniqueIds, {
+    bool? isCaught,
+    bool? isShiny,
+    bool? isAlpha,
+    bool propagateSync = true,
+  }) async {
+    final dexIndex = userDexes.indexWhere((d) => d.id == dexId);
+    if (dexIndex == -1) {
+      return BatchUpdateResult(
+        changedCount: 0,
+        skippedShinyLockedCount: 0,
+        snapshot: BatchStatusSnapshot(
+          dexId: dexId,
+          previousCaughtIds: const [],
+          previousShinyIds: const [],
+          previousAlphaIds: const [],
+        ),
+      );
+    }
+
+    final dex = userDexes[dexIndex];
+    final beforeCaught = List<String>.from(dex.caughtIds);
+    final beforeShiny = List<String>.from(dex.shinyIds);
+    final beforeAlpha = List<String>.from(dex.alphaIds);
+    final snapshot = BatchStatusSnapshot(
+      dexId: dexId,
+      previousCaughtIds: beforeCaught,
+      previousShinyIds: beforeShiny,
+      previousAlphaIds: beforeAlpha,
+    );
+
+    if (isCaught == null && isShiny == null && isAlpha == null) {
+      return BatchUpdateResult(
+        changedCount: 0,
+        skippedShinyLockedCount: 0,
+        snapshot: snapshot,
+      );
+    }
+
+    final effectiveCaught = isCaught ??
+        ((isShiny == true || isAlpha == true) ? true : null);
+    final effectiveShiny = isShiny ??
+        (dex.isShinyDex && effectiveCaught != null ? effectiveCaught : null);
+
+    final deduped = <String>{};
+    for (final raw in uniqueIds) {
+      final id = raw.trim();
+      if (id.isEmpty || DexLogicHelper.isPlaceholder(id)) continue;
+      deduped.add(id);
+    }
+
+    final pendingWrites = <String, _PendingBatchFlags>{};
+    void recordFlag(
+      String id, {
+      bool? caught,
+      bool? shiny,
+      bool? alpha,
+    }) {
+      if (id.isEmpty) return;
+      final existing = pendingWrites[id] ?? const _PendingBatchFlags();
+      pendingWrites[id] = _PendingBatchFlags(
+        isCaught: caught ?? existing.isCaught,
+        isShiny: shiny ?? existing.isShiny,
+        isAlpha: alpha ?? existing.isAlpha,
+      );
+    }
+
+    int changedCount = 0;
+    int skippedShinyLockedCount = 0;
+    final syncTargets = <String>[];
+
+    Set<String> expandIdsToMark(String pokemonUniqueId, List<String> targetList) {
+      final ids = <String>{pokemonUniqueId};
+      final isInstance = pokemonUniqueId.contains('__');
+      final baseId = DexLogicHelper.getBaseId(pokemonUniqueId);
+      final rawBaseNumber = baseId.split('_').first;
+      final isSecondary = DexLogicHelper.isSecondaryForm(baseId);
+
+      if (!isSecondary && rawBaseNumber.isNotEmpty) {
+        ids.add(rawBaseNumber);
+      }
+      if (isInstance) {
+        final wasBasePresent = targetList.contains(baseId);
+        final hadOtherInstance = targetList.any(
+          (id) => id != pokemonUniqueId && id.startsWith('${baseId}__'),
+        );
+        if (baseId.isNotEmpty && !wasBasePresent) {
+          ids.add(baseId);
+        }
+        if (wasBasePresent && !hadOtherInstance) {
+          final allInst = dex.customBoxes
+              .expand((b) => b.pokemonIds)
+              .where(
+                (id) =>
+                    !DexLogicHelper.isPlaceholder(id) &&
+                    DexLogicHelper.getBaseId(id) == baseId,
+              )
+              .toList();
+          if (allInst.isNotEmpty && allInst.first != pokemonUniqueId) {
+            ids.add(allInst.first);
+          }
+        }
+      } else {
+        if (baseId.isNotEmpty && baseId != pokemonUniqueId) {
+          ids.add(baseId);
+        }
+        for (final box in dex.customBoxes) {
+          for (final id in box.pokemonIds) {
+            if (id.contains('__') && DexLogicHelper.getBaseId(id) == baseId) {
+              ids.add(id);
+            }
+          }
+        }
+      }
+      return ids;
+    }
+
+    Set<String> expandIdsToUnmark(
+      String pokemonUniqueId, {
+      required bool unmarkCaught,
+      required bool unmarkShiny,
+      required bool unmarkAlpha,
+    }) {
+      final ids = <String>{pokemonUniqueId};
+      final isInstance = pokemonUniqueId.contains('__');
+      final baseId = DexLogicHelper.getBaseId(pokemonUniqueId);
+      final rawBaseNumber = baseId.split('_').first;
+      final isSecondary = DexLogicHelper.isSecondaryForm(baseId);
+
+      bool matchesBase(String id) {
+        final boxBase = DexLogicHelper.getBaseId(id);
+        final rawBoxNumber = boxBase.split('_').first;
+        if (boxBase == baseId) return true;
+        if (rawBoxNumber == rawBaseNumber &&
+            !DexLogicHelper.isSecondaryForm(baseId) &&
+            !DexLogicHelper.isSecondaryForm(boxBase)) {
+          return true;
+        }
+        return false;
+      }
+
+      if (isInstance) {
+        final hasOtherInstance = dex.customBoxes
+            .expand((b) => b.pokemonIds)
+            .any(
+              (id) =>
+                  id != pokemonUniqueId &&
+                  id.contains('__') &&
+                  matchesBase(id) &&
+                  ((unmarkCaught && dex.caughtIds.contains(id)) ||
+                      (unmarkShiny && dex.shinyIds.contains(id)) ||
+                      (unmarkAlpha && dex.alphaIds.contains(id))),
+            );
+        if (!hasOtherInstance) {
+          ids.add(baseId);
+          if (!isSecondary) {
+            ids.add(rawBaseNumber);
+            ids.add('${rawBaseNumber}_normal');
+            ids.add('${rawBaseNumber}_m');
+            ids.add('${rawBaseNumber}_f');
+          }
+        }
+      } else {
+        ids.add(baseId);
+        if (!isSecondary) {
+          ids.add(rawBaseNumber);
+          ids.add('${rawBaseNumber}_normal');
+          ids.add('${rawBaseNumber}_m');
+          ids.add('${rawBaseNumber}_f');
+        }
+        for (final box in dex.customBoxes) {
+          for (final id in box.pokemonIds) {
+            if (id.contains('__') && matchesBase(id)) {
+              ids.add(id);
+            }
+          }
+        }
+        if (unmarkCaught) {
+          ids.addAll(
+            dex.caughtIds.where((id) => id.contains('__') && matchesBase(id)),
+          );
+        }
+        if (unmarkShiny) {
+          ids.addAll(
+            dex.shinyIds.where((id) => id.contains('__') && matchesBase(id)),
+          );
+        }
+        if (unmarkAlpha) {
+          ids.addAll(
+            dex.alphaIds.where((id) => id.contains('__') && matchesBase(id)),
+          );
+        }
+      }
+      return ids;
+    }
+
+    for (final uid in deduped) {
+      final blocksShiny =
+          ((dex.isShinyDex && effectiveCaught == true) ||
+                  effectiveShiny == true) &&
+              ShinyLockService.isUniqueIdBlockingShinyLock(
+                uid,
+                dexRegion: dex.region,
+              );
+      if (blocksShiny) {
+        skippedShinyLockedCount++;
+        continue;
+      }
+
+      bool entryChanged = false;
+
+      if (effectiveCaught == true) {
+        final wasCaught = DexLogicHelper.isPokemonCaught(dex, uid);
+        for (final id in expandIdsToMark(uid, dex.caughtIds)) {
+          if (!dex.caughtIds.contains(id)) dex.caughtIds.add(id);
+          recordFlag(id, caught: true);
+        }
+        if (!wasCaught) entryChanged = true;
+      } else if (effectiveCaught == false) {
+        final wasCaught = DexLogicHelper.isPokemonCaught(dex, uid);
+        final idsToRemove = expandIdsToUnmark(
+          uid,
+          unmarkCaught: true,
+          unmarkShiny: false,
+          unmarkAlpha: false,
+        );
+        for (final id in idsToRemove) {
+          final hadShiny = dex.shinyIds.contains(id);
+          final hadAlpha = dex.alphaIds.contains(id);
+          if (dex.caughtIds.remove(id)) entryChanged = true;
+          if (hadShiny) dex.shinyIds.remove(id);
+          if (hadAlpha) dex.alphaIds.remove(id);
+          recordFlag(
+            id,
+            caught: false,
+            shiny: hadShiny ? false : null,
+            alpha: hadAlpha ? false : null,
+          );
+        }
+        if (wasCaught) entryChanged = true;
+      }
+
+      if (effectiveShiny == true) {
+        final wasShiny = DexLogicHelper.isPokemonShiny(dex, uid);
+        for (final id in expandIdsToMark(uid, dex.shinyIds)) {
+          if (!dex.shinyIds.contains(id)) dex.shinyIds.add(id);
+          recordFlag(id, shiny: true);
+        }
+        if (!wasShiny) entryChanged = true;
+      } else if (effectiveShiny == false) {
+        final wasShiny = DexLogicHelper.isPokemonShiny(dex, uid);
+        final idsToRemove = expandIdsToUnmark(
+          uid,
+          unmarkCaught: false,
+          unmarkShiny: true,
+          unmarkAlpha: false,
+        );
+        for (final id in idsToRemove) {
+          if (dex.shinyIds.remove(id)) entryChanged = true;
+          recordFlag(id, shiny: false);
+        }
+        if (wasShiny) entryChanged = true;
+      }
+
+      if (isAlpha == true) {
+        final wasAlpha = DexLogicHelper.isPokemonAlpha(dex, uid);
+        for (final id in expandIdsToMark(uid, dex.alphaIds)) {
+          if (!dex.alphaIds.contains(id)) dex.alphaIds.add(id);
+          recordFlag(id, alpha: true);
+        }
+        if (!wasAlpha) entryChanged = true;
+      } else if (isAlpha == false) {
+        final wasAlpha = DexLogicHelper.isPokemonAlpha(dex, uid);
+        final idsToRemove = expandIdsToUnmark(
+          uid,
+          unmarkCaught: false,
+          unmarkShiny: false,
+          unmarkAlpha: true,
+        );
+        for (final id in idsToRemove) {
+          if (dex.alphaIds.remove(id)) entryChanged = true;
+          recordFlag(id, alpha: false);
+        }
+        if (wasAlpha) entryChanged = true;
+      }
+
+      if (entryChanged) {
+        changedCount++;
+        syncTargets.add(uid);
+      }
+    }
+
+    if (pendingWrites.isNotEmpty) {
+      final batchItems = pendingWrites.entries
+          .map(
+            (e) => PokemonStatusBatchItem(
+              uniqueId: e.key,
+              isCaught: e.value.isCaught,
+              isShiny: e.value.isShiny,
+              isAlpha: e.value.isAlpha,
+            ),
+          )
+          .toList();
+      await db.saveMultiplePokemonStatuses(dexId, batchItems);
+      invalidateStatusIndex(dexId);
+
+      if (propagateSync && syncTargets.isNotEmpty) {
+        final syncFutures = <Future<void>>[];
+        for (final uid in syncTargets) {
+          syncFutures.addAll(
+            _propagateCrossDexSyncSync(
+              dexId,
+              uid,
+              isCaught: effectiveCaught,
+              isShiny: effectiveShiny,
+              isAlpha: isAlpha,
+            ),
+          );
+        }
+        if (syncFutures.isNotEmpty) {
+          await Future.wait(syncFutures);
+        }
+      } else {
+        _lastSyncedDexIds = const [];
+      }
+
+      notifyListeners();
+      triggerAutoUpload();
+    }
+
+    return BatchUpdateResult(
+      changedCount: changedCount,
+      skippedShinyLockedCount: skippedShinyLockedCount,
+      snapshot: snapshot,
+    );
+  }
+
+  /// Restores [dexId] to a previously captured [BatchStatusSnapshot] atomically.
+  Future<void> restoreBatchSnapshot(
+    String dexId,
+    BatchStatusSnapshot snapshot,
+  ) async {
+    final dexIndex = userDexes.indexWhere((d) => d.id == dexId);
+    if (dexIndex == -1) return;
+    final dex = userDexes[dexIndex];
+
+    final oldCaught = dex.caughtIds.toSet();
+    final oldShiny = dex.shinyIds.toSet();
+    final oldAlpha = dex.alphaIds.toSet();
+
+    final newCaught = snapshot.previousCaughtIds.toSet();
+    final newShiny = snapshot.previousShinyIds.toSet();
+    final newAlpha = snapshot.previousAlphaIds.toSet();
+
+    final affectedIds = <String>{
+      ...oldCaught.difference(newCaught),
+      ...newCaught.difference(oldCaught),
+      ...oldShiny.difference(newShiny),
+      ...newShiny.difference(oldShiny),
+      ...oldAlpha.difference(newAlpha),
+      ...newAlpha.difference(oldAlpha),
+    };
+
+    dex.caughtIds
+      ..clear()
+      ..addAll(snapshot.previousCaughtIds);
+    dex.shinyIds
+      ..clear()
+      ..addAll(snapshot.previousShinyIds);
+    dex.alphaIds
+      ..clear()
+      ..addAll(snapshot.previousAlphaIds);
+
+    if (affectedIds.isNotEmpty) {
+      final items = affectedIds.map((id) {
+        final caughtChanged = oldCaught.contains(id) != newCaught.contains(id);
+        final shinyChanged = oldShiny.contains(id) != newShiny.contains(id);
+        final alphaChanged = oldAlpha.contains(id) != newAlpha.contains(id);
+        return PokemonStatusBatchItem(
+          uniqueId: id,
+          isCaught: caughtChanged ? newCaught.contains(id) : null,
+          isShiny: shinyChanged ? newShiny.contains(id) : null,
+          isAlpha: alphaChanged ? newAlpha.contains(id) : null,
+        );
+      }).toList();
+      await db.saveMultiplePokemonStatuses(dexId, items);
+    }
+
+    invalidateStatusIndex(dexId);
+    notifyListeners();
+    triggerAutoUpload();
+  }
+}
+
+/// Snapshot of a Dex's tracking ID lists captured before a batch mutation for 1-click Undo.
+class BatchStatusSnapshot {
+  final String dexId;
+  final List<String> previousCaughtIds;
+  final List<String> previousShinyIds;
+  final List<String> previousAlphaIds;
+
+  const BatchStatusSnapshot({
+    required this.dexId,
+    required this.previousCaughtIds,
+    required this.previousShinyIds,
+    required this.previousAlphaIds,
+  });
+}
+
+/// Summary returned by [DexProvider.batchUpdatePokemonStatus].
+class BatchUpdateResult {
+  final int changedCount;
+  final int skippedShinyLockedCount;
+  final BatchStatusSnapshot snapshot;
+
+  const BatchUpdateResult({
+    required this.changedCount,
+    required this.skippedShinyLockedCount,
+    required this.snapshot,
+  });
+}
+
+class _PendingBatchFlags {
+  final bool? isCaught;
+  final bool? isShiny;
+  final bool? isAlpha;
+
+  const _PendingBatchFlags({
+    this.isCaught,
+    this.isShiny,
+    this.isAlpha,
+  });
 }

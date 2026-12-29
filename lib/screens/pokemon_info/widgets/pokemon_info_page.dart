@@ -22,10 +22,12 @@ import 'gender_differences_card.dart';
 import 'cross_dex_status_bar.dart';
 import 'lazy_expansion_card.dart';
 import '../../../utils/dex_logic_helper.dart';
+import 'evolution_line_batch_button.dart';
 
 class PokemonInfoPage extends StatelessWidget {
   final DexDisplayEntry entry;
   final String dexId;
+  final List<DexDisplayEntry> allEntries;
   final String? selectionActionLabel;
   final ValueChanged<String>? onSelectionAction;
   final bool? manualShinyToggle;
@@ -56,6 +58,7 @@ class PokemonInfoPage extends StatelessWidget {
     super.key,
     required this.entry,
     required this.dexId,
+    this.allEntries = const [],
     this.selectionActionLabel,
     this.onSelectionAction,
     required this.manualShinyToggle,
@@ -144,6 +147,13 @@ class PokemonInfoPage extends StatelessWidget {
               caughtStatusKey: caughtStatusKey,
               shinyStatusKey: shinyStatusKey,
               alphaToggleKey: alphaToggleKey,
+            ),
+
+            EvolutionLineBatchButton(
+              entry: entry,
+              allEntries: allEntries,
+              liveDex: liveDex,
+              provider: provider,
             ),
 
             CrossDexStatusBar(

@@ -14,6 +14,7 @@ import 'package:pkscope_core/pkscope_core.dart'
         EventInstance,
         EventInstanceDao,
         PokemonDao,
+        PokemonStatusBatchItem,
         ScannerTemplateDao,
         ShinyHuntDao,
         UserDexDao;
@@ -756,6 +757,12 @@ class DatabaseService {
         teraTypes: teraTypes,
         languages: languages,
       );
+
+  Future<void> saveMultiplePokemonStatuses(
+    String dexId,
+    List<PokemonStatusBatchItem> items,
+  ) =>
+      userDexDao.saveMultiplePokemonStatuses(dexId, items);
 
   Future<int> cleanupOrphanedPokemon(
     String dexId,

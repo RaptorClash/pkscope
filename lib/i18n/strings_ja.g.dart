@@ -3251,6 +3251,52 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get home_search_no_results => '結果が見つかりませんでした';
 	@override String get dex_sync_dir_incoming => '受信 (←)';
 	@override String get cross_dex_current_badge => '現在';
+	@override String get batch_select_mode => 'Multi-select';
+	@override String batch_selected_count({required Object count}) => '${count} selected';
+	@override String get batch_select_all_visible => 'All visible';
+	@override String get batch_clear_selection => 'Clear';
+	@override String get batch_expand_evo_line => '+ Evo line';
+	@override String get batch_mark_caught => 'Caught';
+	@override String get batch_unmark_caught => 'Uncheck';
+	@override String get batch_mark_shiny => 'Shiny';
+	@override String get batch_mark_alpha => 'Alpha';
+	@override String get batch_undo => 'Undo';
+	@override String batch_updated_snackbar({required Object count}) => 'Updated ${count} entries';
+	@override String batch_skipped_shiny_locked({required Object count}) => ' (${count} shiny-locked skipped)';
+	@override String get batch_no_changes_toast => 'No entries changed';
+	@override String batch_confirm_uncheck_title({required Object count}) => 'Uncheck ${count} entries?';
+	@override String batch_confirm_uncheck_body({required Object count}) => 'This will remove caught status (and shiny/alpha flags) from ${count} entries. You can undo right after.';
+	@override String batch_filtered_actions_label({required Object count}) => 'Filtered (${count})';
+	@override String batch_filtered_check_all({required Object count}) => 'Check all ${count} filtered';
+	@override String batch_filtered_uncheck_all({required Object count}) => 'Uncheck all ${count} filtered';
+	@override String batch_filtered_select_all({required Object count}) => 'Select all ${count} filtered';
+	@override String get batch_box_select_all => 'Select entire box';
+	@override String get batch_box_deselect_all => 'Deselect entire box';
+	@override String evo_line_check_all({required Object count}) => 'Check whole evo line (${count})';
+	@override String evo_line_uncheck_all({required Object count}) => 'Uncheck whole evo line (${count})';
+	@override String get catch_import_title => 'Import Catch List';
+	@override String get catch_import_menu_action => 'Import catch list (HOME / Showdown / CSV)';
+	@override String get catch_import_pick_file => 'Choose file';
+	@override String get catch_import_paste => 'Paste clipboard';
+	@override String get catch_import_input_hint => 'Paste Pokémon HOME/Tracker JSON, Showdown export, CSV, or Dex numbers/names...';
+	@override String catch_import_detected_format({required Object format}) => 'Detected: ${format}';
+	@override String get catch_import_format_csv => 'CSV / TSV';
+	@override String get catch_import_format_showdown => 'Showdown Export';
+	@override String get catch_import_format_home_json => 'HOME / Tracker JSON';
+	@override String get catch_import_format_plain => 'Text List';
+	@override String get catch_import_format_unknown => 'No data';
+	@override String get catch_import_mode_merge => 'Merge (add only)';
+	@override String get catch_import_mode_overwrite => 'Overwrite (exact match)';
+	@override String get catch_import_stat_new => 'New matches';
+	@override String get catch_import_stat_already => 'Already caught';
+	@override String get catch_import_stat_locked => 'Shiny-locked';
+	@override String get catch_import_stat_unmatched => 'Unmatched';
+	@override String get catch_import_stat_uncheck => 'Will uncheck';
+	@override String get catch_import_apply_btn => 'Apply import';
+	@override String catch_import_unmatched_title({required Object count}) => 'Unmatched entries (${count})';
+	@override String catch_import_done_toast({required Object count}) => 'Import complete: ${count} updated';
+	@override String get create_dex_import_after_toggle => 'Import catch list after creating (HOME / Showdown / CSV)';
+	@override String get create_dex_import_after_sub => 'Opens the import dialog right after creating this Dex';
 }
 
 // Path: cli_api
@@ -6549,6 +6595,52 @@ extension on TranslationsJa {
 			'home_search_no_results' => '結果が見つかりませんでした',
 			'dex_sync_dir_incoming' => '受信 (←)',
 			'cross_dex_current_badge' => '現在',
+			'batch_select_mode' => 'Multi-select',
+			'batch_selected_count' => ({required Object count}) => '${count} selected',
+			'batch_select_all_visible' => 'All visible',
+			'batch_clear_selection' => 'Clear',
+			'batch_expand_evo_line' => '+ Evo line',
+			'batch_mark_caught' => 'Caught',
+			'batch_unmark_caught' => 'Uncheck',
+			'batch_mark_shiny' => 'Shiny',
+			'batch_mark_alpha' => 'Alpha',
+			'batch_undo' => 'Undo',
+			'batch_updated_snackbar' => ({required Object count}) => 'Updated ${count} entries',
+			'batch_skipped_shiny_locked' => ({required Object count}) => ' (${count} shiny-locked skipped)',
+			'batch_no_changes_toast' => 'No entries changed',
+			'batch_confirm_uncheck_title' => ({required Object count}) => 'Uncheck ${count} entries?',
+			'batch_confirm_uncheck_body' => ({required Object count}) => 'This will remove caught status (and shiny/alpha flags) from ${count} entries. You can undo right after.',
+			'batch_filtered_actions_label' => ({required Object count}) => 'Filtered (${count})',
+			'batch_filtered_check_all' => ({required Object count}) => 'Check all ${count} filtered',
+			'batch_filtered_uncheck_all' => ({required Object count}) => 'Uncheck all ${count} filtered',
+			'batch_filtered_select_all' => ({required Object count}) => 'Select all ${count} filtered',
+			'batch_box_select_all' => 'Select entire box',
+			'batch_box_deselect_all' => 'Deselect entire box',
+			'evo_line_check_all' => ({required Object count}) => 'Check whole evo line (${count})',
+			'evo_line_uncheck_all' => ({required Object count}) => 'Uncheck whole evo line (${count})',
+			'catch_import_title' => 'Import Catch List',
+			'catch_import_menu_action' => 'Import catch list (HOME / Showdown / CSV)',
+			'catch_import_pick_file' => 'Choose file',
+			'catch_import_paste' => 'Paste clipboard',
+			'catch_import_input_hint' => 'Paste Pokémon HOME/Tracker JSON, Showdown export, CSV, or Dex numbers/names...',
+			'catch_import_detected_format' => ({required Object format}) => 'Detected: ${format}',
+			'catch_import_format_csv' => 'CSV / TSV',
+			'catch_import_format_showdown' => 'Showdown Export',
+			'catch_import_format_home_json' => 'HOME / Tracker JSON',
+			'catch_import_format_plain' => 'Text List',
+			'catch_import_format_unknown' => 'No data',
+			'catch_import_mode_merge' => 'Merge (add only)',
+			'catch_import_mode_overwrite' => 'Overwrite (exact match)',
+			'catch_import_stat_new' => 'New matches',
+			'catch_import_stat_already' => 'Already caught',
+			'catch_import_stat_locked' => 'Shiny-locked',
+			'catch_import_stat_unmatched' => 'Unmatched',
+			'catch_import_stat_uncheck' => 'Will uncheck',
+			'catch_import_apply_btn' => 'Apply import',
+			'catch_import_unmatched_title' => ({required Object count}) => 'Unmatched entries (${count})',
+			'catch_import_done_toast' => ({required Object count}) => 'Import complete: ${count} updated',
+			'create_dex_import_after_toggle' => 'Import catch list after creating (HOME / Showdown / CSV)',
+			'create_dex_import_after_sub' => 'Opens the import dialog right after creating this Dex',
 			_ => null,
 		};
 	}

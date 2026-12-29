@@ -21,6 +21,12 @@ class DexBoxHeader extends StatelessWidget {
   final bool isDragging;
   final void Function(bool isNext) onTriggerPageTurn;
   final VoidCallback onQuickNavPressed;
+  final bool isBatchSelectMode;
+  final Set<String> selectedBatchIds;
+  final void Function(List<String> boxUniqueIds, bool selectAll)?
+      onToggleBoxBatchSelect;
+  final void Function(List<String> boxUniqueIds, bool markCaught)?
+      onToggleBoxCaught;
 
   const DexBoxHeader({
     super.key,
@@ -37,6 +43,10 @@ class DexBoxHeader extends StatelessWidget {
     required this.isDragging,
     required this.onTriggerPageTurn,
     required this.onQuickNavPressed,
+    this.isBatchSelectMode = false,
+    this.selectedBatchIds = const {},
+    this.onToggleBoxBatchSelect,
+    this.onToggleBoxCaught,
   });
 
   @override
@@ -203,7 +213,29 @@ class DexBoxHeader extends StatelessWidget {
                   final validEntries = box.entries
                       .where((e) => e.uniqueId.isNotEmpty && !e.isPlaceholder)
                       .toList();
-                  bool allCaught =
+                  final validIds = validEntries.map((e) => e.uniqueId).toList();
+                  if (isBatchSelectMode) {
+                    final allSelected = validIds.isNotEmpty &&
+                        validIds.every(selectedBatchIds.contains);
+                    return IconButton(
+                      icon: Icon(
+                        allSelected
+                            ? Icons.check_box
+                            : Icons.check_box_outline_blank,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      tooltip: allSelected
+                          ? t.batch_box_deselect_all
+                          : t.batch_box_select_all,
+                      onPressed: validIds.isEmpty
+                          ? null
+                          : () => onToggleBoxBatchSelect?.call(
+                                validIds,
+                                !allSelected,
+                              ),
+                    );
+                  }
+                  final allCaught =
                       validEntries.isNotEmpty &&
                       validEntries.every(
                         (e) => DexLogicHelper.isPokemonCaught(
@@ -220,22 +252,20 @@ class DexBoxHeader extends StatelessWidget {
                       color: Theme.of(context).colorScheme.primary,
                     ),
                     tooltip: allCaught ? t.box_uncheck_all : t.box_check_all,
-                    onPressed: () {
-                      bool newState = !allCaught;
-                      for (var entry in validEntries) {
-                        bool isCaught = DexLogicHelper.isPokemonCaught(
-                          liveDex,
-                          entry.uniqueId,
-                          statusIndex: statusIndex,
-                        );
-                        if (isCaught != newState) {
-                          provider.togglePokemon(
-                            liveDex.id,
-                            entry.uniqueId,
-                          );
-                        }
-                      }
-                    },
+                    onPressed: validIds.isEmpty
+                        ? null
+                        : () {
+                            final newState = !allCaught;
+                            if (onToggleBoxCaught != null) {
+                              onToggleBoxCaught!(validIds, newState);
+                            } else {
+                              provider.batchUpdatePokemonStatus(
+                                liveDex.id,
+                                validIds,
+                                isCaught: newState,
+                              );
+                            }
+                          },
                   );
                 },
               ),

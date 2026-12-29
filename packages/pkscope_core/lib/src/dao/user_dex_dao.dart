@@ -2,6 +2,29 @@ import 'dart:convert';
 import 'package:sqflite_common/sqlite_api.dart';
 import '../models/user_dex.dart';
 
+/// Represents a single partial status mutation within an atomic batch write.
+class PokemonStatusBatchItem {
+  final String uniqueId;
+  final bool? isCaught;
+  final bool? isShiny;
+  final bool? isIgnored;
+  final bool? isAlpha;
+
+  const PokemonStatusBatchItem({
+    required this.uniqueId,
+    this.isCaught,
+    this.isShiny,
+    this.isIgnored,
+    this.isAlpha,
+  });
+
+  bool get hasChanges =>
+      isCaught != null ||
+      isShiny != null ||
+      isIgnored != null ||
+      isAlpha != null;
+}
+
 /// Data Access Object for User Dexes, Custom Folders, Folder Hierarchies,
 /// and individual Pokémon caught/shiny statuses persisted in `user_data.sqlite`.
 class UserDexDao {
@@ -270,6 +293,53 @@ class UserDexDao {
     ''';
 
     await db.rawInsert(sql, cols.map((c) => data[c]).toList());
+  }
+
+  /// Atomically persists multiple partial status updates for [dexId] in a
+  /// single SQLite transaction + batch, preserving untouched columns such as
+  /// ribbons, tera types, and languages.
+  Future<void> saveMultiplePokemonStatuses(
+    String dexId,
+    List<PokemonStatusBatchItem> items,
+  ) async {
+    final validItems = items
+        .where((item) => item.uniqueId.isNotEmpty && item.hasChanges)
+        .toList();
+    if (validItems.isEmpty) return;
+
+    final db = await _getDatabase();
+    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+
+    await db.transaction((txn) async {
+      final batch = txn.batch();
+      for (final item in validItems) {
+        final data = <String, Object?>{
+          'dex_id': dexId,
+          'unique_id': item.uniqueId,
+          if (item.isCaught != null) 'is_caught': item.isCaught! ? 1 : 0,
+          if (item.isShiny != null) 'is_shiny': item.isShiny! ? 1 : 0,
+          if (item.isIgnored != null) 'is_ignored': item.isIgnored! ? 1 : 0,
+          if (item.isAlpha != null) 'is_alpha': item.isAlpha! ? 1 : 0,
+          'updated_at': now,
+        };
+
+        final cols = data.keys.toList();
+        final placeholders = cols.map((_) => '?').join(', ');
+        final updateSets = cols
+            .where((c) => c != 'dex_id' && c != 'unique_id')
+            .map((c) => '$c = excluded.$c')
+            .join(', ');
+
+        final sql = '''
+          INSERT INTO user_pokemon (${cols.join(', ')})
+          VALUES ($placeholders)
+          ON CONFLICT(dex_id, unique_id) DO UPDATE SET $updateSets
+        ''';
+
+        batch.rawInsert(sql, cols.map((c) => data[c]).toList());
+      }
+      await batch.commit(noResult: true);
+    });
   }
 
   /// Cleans up orphaned custom form IDs that were unselected from a Dex.

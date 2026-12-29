@@ -13,6 +13,9 @@ import '../../utils/notification_helper.dart';
 import '../../widgets/event_dex/event_filter_chips_section.dart';
 import '../../widgets/special_dex/special_games_filter_chips_section.dart';
 import '../../widgets/universal_poke_image.dart';
+import '../../services/database_service.dart';
+import '../../utils/dex_logic_helper.dart';
+import '../dex/widgets/catch_list_import_dialog.dart';
 
 class CreateDexBottomSheet extends StatefulWidget {
   final DexProvider provider;
@@ -68,6 +71,7 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
   bool includeGMax = false;
   bool includeOther = false;
   bool isShinyDex = false;
+  bool _importAfterCreate = false;
   bool _showFakeDropdown = false;
 
   late Map<String, bool> features;
@@ -318,9 +322,12 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
     }
   }
 
-  void _createDex() {
+  Future<void> _createDex() async {
     try {
       if (nameController.text.isNotEmpty) {
+        final existingIds = _importAfterCreate
+            ? widget.provider.userDexes.map((d) => d.id).toSet()
+            : const <String>{};
         widget.provider.createDex(
           nameController.text,
           selectedSubDex,
@@ -341,6 +348,35 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
           eventViewMode: eventViewMode,
           specialGames: specialGames,
         );
+        if (_importAfterCreate && mounted) {
+          final createdDex = widget.provider.userDexes
+              .where((d) => !existingIds.contains(d.id))
+              .lastOrNull;
+          if (createdDex != null) {
+            final lang = LocaleSettings.currentLocale.languageCode;
+            final specialObtainables =
+                await DatabaseService.instance.getSpecialObtainables();
+            final events = createdDex.includeEvents ||
+                    createdDex.region == 'event_dex'
+                ? await DatabaseService.instance.getAllEventDistributions()
+                : const [];
+            final entries = await DexLogicHelper.buildEntriesInBackground(
+              createdDex,
+              widget.provider.allPokemon,
+              lang,
+              specialObtainables,
+              eventDistributions: events.cast(),
+            );
+            if (mounted) {
+              await CatchListImportDialog.show(
+                context,
+                dex: createdDex,
+                dexEntries: entries,
+                provider: widget.provider,
+              );
+            }
+          }
+        }
         if (mounted) Navigator.pop(context);
       }
     } catch (e) {
@@ -940,7 +976,16 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
             ),
             const SizedBox(height: 16),
             _buildSettingsToggles(),
-            const SizedBox(height: 24),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              secondary: const Icon(Icons.upload_file),
+              title: Text(t.create_dex_import_after_toggle),
+              subtitle: Text(t.create_dex_import_after_sub),
+              value: _importAfterCreate,
+              onChanged: (val) => setState(() => _importAfterCreate = val),
+            ),
+            const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
               height: 50,

@@ -16,6 +16,8 @@ class DexAppBarActions extends StatelessWidget {
 
   final bool isEditMode;
   final int selectedCount;
+  final bool isBatchSelectMode;
+  final int batchSelectedCount;
   final bool isBoxView;
   final bool separateForms;
 
@@ -42,11 +44,16 @@ class DexAppBarActions extends StatelessWidget {
   final VoidCallback? onOpenIgnoredList;
   final VoidCallback? onDownloadDexImages;
   final VoidCallback? onDeleteDex;
+  final VoidCallback? onToggleBatchSelectMode;
+  final VoidCallback? onExitBatchSelectMode;
+  final VoidCallback? onOpenCatchListImport;
 
   const DexAppBarActions({
     super.key,
     required this.isEditMode,
     this.selectedCount = 0,
+    this.isBatchSelectMode = false,
+    this.batchSelectedCount = 0,
     this.isBoxView = false,
     this.separateForms = false,
     this.viewToggleActionKey,
@@ -71,6 +78,9 @@ class DexAppBarActions extends StatelessWidget {
     this.onOpenIgnoredList,
     this.onDownloadDexImages,
     this.onDeleteDex,
+    this.onToggleBatchSelectMode,
+    this.onExitBatchSelectMode,
+    this.onOpenCatchListImport,
   });
 
   int _readActiveHuntCount(BuildContext context) {
@@ -170,6 +180,20 @@ class DexAppBarActions extends StatelessWidget {
           icon: Icons.edit_note,
           label: t.box_edit_title,
           onTap: onOpenBoxSettings!,
+        ),
+      if (onToggleBatchSelectMode != null)
+        _ToolsMenuItem(
+          value: 'batch_select',
+          icon: Icons.select_all,
+          label: t.batch_select_mode,
+          onTap: onToggleBatchSelectMode!,
+        ),
+      if (onOpenCatchListImport != null)
+        _ToolsMenuItem(
+          value: 'catch_list_import',
+          icon: Icons.upload_file,
+          label: t.catch_import_menu_action,
+          onTap: onOpenCatchListImport!,
         ),
       if (onDeleteDex != null)
         _ToolsMenuItem(
@@ -301,6 +325,7 @@ class DexAppBarActions extends StatelessWidget {
         entries.add(
           PopupMenuItem<String>(
             value: item.value,
+            height: 40,
             child: Row(
               children: [
                 item.badgeCount > 0
@@ -326,6 +351,19 @@ class DexAppBarActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isBatchSelectMode) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextButton.icon(
+            icon: const Icon(Icons.close),
+            label: Text(t.dex_filter_done),
+            onPressed: onExitBatchSelectMode ?? onToggleBatchSelectMode,
+          ),
+        ],
+      );
+    }
+
     if (isEditMode) {
       return Row(
         mainAxisSize: MainAxisSize.min,

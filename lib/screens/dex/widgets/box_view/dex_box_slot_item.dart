@@ -49,6 +49,10 @@ class DexBoxSlotItem extends StatelessWidget {
   final VoidCallback onStopEdgeScroll;
   final List<String> Function() getSelectedPokemonIds;
   final double screenWidth;
+  final bool isBatchSelectMode;
+  final Set<String> selectedBatchIds;
+  final void Function(String uniqueId, {required bool isRangeSelect})?
+      onToggleBatchSelect;
 
   const DexBoxSlotItem({
     super.key,
@@ -79,6 +83,9 @@ class DexBoxSlotItem extends StatelessWidget {
     required this.onStopEdgeScroll,
     required this.getSelectedPokemonIds,
     required this.screenWidth,
+    this.isBatchSelectMode = false,
+    this.selectedBatchIds = const {},
+    this.onToggleBatchSelect,
   });
 
   void _openInfoScreen(BuildContext context) {
@@ -249,6 +256,9 @@ class DexBoxSlotItem extends StatelessWidget {
                     DexLogicHelper.getBaseId(entry.uniqueId),
                   )));
       final bool isDimmed = isSearchActive && !isMatched;
+      final bool isBatchSelected = isBatchSelectMode &&
+          !entry.isPlaceholder &&
+          selectedBatchIds.contains(entry.uniqueId);
 
       Widget card = Focus(
         canRequestFocus: false,
@@ -276,25 +286,31 @@ class DexBoxSlotItem extends StatelessWidget {
                 ? () => actionDelegate.onSelectionChanged(boxIndex, index)
                 : (entry.isPlaceholder
                     ? () => actionDelegate.onInsertPokemon(boxIndex, index)
-                    : () {
-                        if (liveDex.isShinyDex &&
-                            !isCaught &&
-                            isShinyLocked &&
-                            !ShinyLockService.allowOverride) {
-                          NotificationHelper.showError(
-                            ShinyLockService.getShinyLockReason(
-                              entry,
-                              dexRegion: liveDex.region,
-                              lang: LocaleSettings.currentLocale.languageCode,
-                            ),
-                          );
-                          return;
-                        }
-                        provider.togglePokemon(
-                          liveDex.id,
-                          entry.uniqueId,
-                        );
-                      }),
+                    : (isBatchSelectMode
+                        ? () => onToggleBatchSelect?.call(
+                              entry.uniqueId,
+                              isRangeSelect:
+                                  HardwareKeyboard.instance.isShiftPressed,
+                            )
+                        : () {
+                            if (liveDex.isShinyDex &&
+                                !isCaught &&
+                                isShinyLocked &&
+                                !ShinyLockService.allowOverride) {
+                              NotificationHelper.showError(
+                                ShinyLockService.getShinyLockReason(
+                                  entry,
+                                  dexRegion: liveDex.region,
+                                  lang: LocaleSettings.currentLocale.languageCode,
+                                ),
+                              );
+                              return;
+                            }
+                            provider.togglePokemon(
+                              liveDex.id,
+                              entry.uniqueId,
+                            );
+                          })),
             onSecondaryTap:
                 (isEditMode || entry.isPlaceholder)
                     ? null
@@ -393,19 +409,24 @@ class DexBoxSlotItem extends StatelessWidget {
                     )
                   : Container(
                       decoration: BoxDecoration(
-                        color: isCaught
-                            ? Colors.green.withValues(alpha: 0.15)
-                            : Theme.of(context).cardColor,
+                        color: isBatchSelected
+                            ? Theme.of(context)
+                                .colorScheme
+                                .primaryContainer
+                                .withValues(alpha: 0.45)
+                            : (isCaught
+                                ? Colors.green.withValues(alpha: 0.15)
+                                : Theme.of(context).cardColor),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: isMatched
+                          color: (isMatched || isBatchSelected)
                               ? Theme.of(context).colorScheme.primary
                               : (isCaught
                                   ? Colors.green
                                   : Theme.of(context)
                                       .dividerColor
                                       .withValues(alpha: 0.3)),
-                          width: (isMatched || isCaught) ? 2 : 1,
+                          width: (isMatched || isCaught || isBatchSelected) ? 2 : 1,
                         ),
                         boxShadow: isMatched
                             ? [
@@ -465,7 +486,41 @@ class DexBoxSlotItem extends StatelessWidget {
                               );
                             },
                           ),
-                          if (isShinyLocked)
+                          if (isBatchSelectMode)
+                            Positioned(
+                              top: 2,
+                              left: 2,
+                              child: Container(
+                                key: Key('box_batch_check_${entry.uniqueId}'),
+                                width: 18,
+                                height: 18,
+                                decoration: BoxDecoration(
+                                  color: isBatchSelected
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Theme.of(context)
+                                          .colorScheme
+                                          .surface
+                                          .withValues(alpha: 0.9),
+                                  borderRadius: BorderRadius.circular(4),
+                                  border: Border.all(
+                                    color: isBatchSelected
+                                        ? Theme.of(context).colorScheme.primary
+                                        : Theme.of(context).colorScheme.outline,
+                                    width: 1.2,
+                                  ),
+                                ),
+                                child: isBatchSelected
+                                    ? Icon(
+                                        Icons.check,
+                                        size: 12,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onPrimary,
+                                      )
+                                    : null,
+                              ),
+                            )
+                          else if (isShinyLocked)
                             Positioned(
                               top: 2,
                               left: 2,

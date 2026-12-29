@@ -22,6 +22,10 @@ class DexListView extends StatelessWidget {
   final GlobalKey? firstItemKey;
   final String? tutorialTargetId;
   final VoidCallback? onInfoScreenReturned;
+  final bool isBatchSelectMode;
+  final Set<String> selectedBatchIds;
+  final void Function(String uniqueId, {required bool isRangeSelect})?
+      onToggleBatchSelect;
 
   const DexListView({
     super.key,
@@ -32,6 +36,9 @@ class DexListView extends StatelessWidget {
     this.firstItemKey,
     this.tutorialTargetId,
     this.onInfoScreenReturned,
+    this.isBatchSelectMode = false,
+    this.selectedBatchIds = const {},
+    this.onToggleBatchSelect,
   });
 
   @override
@@ -89,6 +96,8 @@ class DexListView extends StatelessWidget {
             statusIndex: statusIndex,
           );
           final isShinyLocked = ShinyLockService.isShinyLocked(entry, dexRegion: liveDex.region);
+          final isBatchSelected =
+              isBatchSelectMode && selectedBatchIds.contains(entry.uniqueId);
           void openInfoScreen() {
             if (EventDetailLauncher.tryOpenForEntry(
               context: context,
@@ -135,6 +144,14 @@ class DexListView extends StatelessWidget {
                       ? firstItemKey
                       : null,
               onTap: () {
+                if (isBatchSelectMode) {
+                  final isShift = HardwareKeyboard.instance.isShiftPressed;
+                  onToggleBatchSelect?.call(
+                    entry.uniqueId,
+                    isRangeSelect: isShift,
+                  );
+                  return;
+                }
                 if (liveDex.isShinyDex &&
                     !isCaught &&
                     isShinyLocked &&
@@ -153,15 +170,22 @@ class DexListView extends StatelessWidget {
               onSecondaryTap: openInfoScreen,
               onLongPress: openInfoScreen,
               child: Card(
-                color: isCaught
-                    ? Colors.green.withValues(alpha: 0.15)
-                    : Theme.of(context).cardColor,
-                elevation: isCaught ? 4 : 1,
+                color: isBatchSelected
+                    ? Theme.of(context)
+                        .colorScheme
+                        .primaryContainer
+                        .withValues(alpha: 0.45)
+                    : (isCaught
+                        ? Colors.green.withValues(alpha: 0.15)
+                        : Theme.of(context).cardColor),
+                elevation: (isCaught || isBatchSelected) ? 4 : 1,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                   side: BorderSide(
-                    color: isCaught ? Colors.green : Colors.transparent,
-                    width: 2,
+                    color: isBatchSelected
+                        ? Theme.of(context).colorScheme.primary
+                        : (isCaught ? Colors.green : Colors.transparent),
+                    width: isBatchSelected ? 2.5 : 2,
                   ),
                 ),
                 child: Stack(
@@ -279,7 +303,39 @@ class DexListView extends StatelessWidget {
                           ],
                         ),
                       ),
-                    if (isShinyLocked)
+                    if (isBatchSelectMode)
+                      Positioned(
+                        top: 6,
+                        left: 6,
+                        child: Container(
+                          key: Key('batch_check_${entry.uniqueId}'),
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            color: isBatchSelected
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context)
+                                    .colorScheme
+                                    .surface
+                                    .withValues(alpha: 0.9),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: isBatchSelected
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(context).colorScheme.outline,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: isBatchSelected
+                              ? Icon(
+                                  Icons.check,
+                                  size: 15,
+                                  color: Theme.of(context).colorScheme.onPrimary,
+                                )
+                              : null,
+                        ),
+                      )
+                    else if (isShinyLocked)
                       Positioned(
                         top: 6,
                         left: 6,
