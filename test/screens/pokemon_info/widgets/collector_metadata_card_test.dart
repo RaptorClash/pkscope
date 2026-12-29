@@ -230,6 +230,116 @@ void main() {
       expect(find.text('Pokémon GO'), findsOneWidget);
     });
 
+    testWidgets('preserves pending debounced note when selecting a Poké Ball', (tester) async {
+      await tester.pumpWidget(buildSubject());
+      await tester.pump();
+
+      await tester.tap(find.text(t.collector_metadata_title));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('collector_metadata_notes_field')),
+        'Keep me on ball pick',
+      );
+      // Do NOT wait for the 400ms debounce timer — open modal immediately.
+      await tester.tap(find.byKey(const Key('collector_metadata_ball_picker')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.ball_moon_ball));
+      await tester.pumpAndSettle();
+
+      expect(dex.entryMetadata['25']?.ball, equals('moon_ball'));
+      expect(dex.entryMetadata['25']?.notes, equals('Keep me on ball pick'));
+    });
+
+    testWidgets('preserves pending debounced note when tapping Today button', (tester) async {
+      await tester.pumpWidget(buildSubject());
+      await tester.pump();
+
+      await tester.tap(find.text(t.collector_metadata_title));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('collector_metadata_notes_field')),
+        'Keep me on today tap',
+      );
+      // Do NOT wait for the 400ms debounce timer — tap Today immediately.
+      await tester.tap(find.byKey(const Key('collector_metadata_date_today')));
+      await tester.pumpAndSettle();
+
+      final now = DateTime.now();
+      final expectedDate =
+          '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      expect(dex.entryMetadata['25']?.caughtDate, equals(expectedDate));
+      expect(dex.entryMetadata['25']?.notes, equals('Keep me on today tap'));
+    });
+
+    testWidgets('closing ball and game pickers via X button does not persist', (tester) async {
+      dex.entryMetadata['25'] = PokemonEntryMetadata(
+        ball: 'moon_ball',
+        originGame: 'emerald',
+      );
+      savedMetadata.clear();
+
+      await tester.pumpWidget(buildSubject());
+      await tester.pump();
+
+      await tester.tap(find.text(t.collector_metadata_title));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('collector_metadata_ball_picker')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('collector_metadata_game_picker')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+
+      expect(savedMetadata, isEmpty);
+    });
+
+    testWidgets('flushes pending debounced note safely on dispose', (tester) async {
+      await tester.pumpWidget(buildSubject());
+      await tester.pump();
+
+      await tester.tap(find.text(t.collector_metadata_title));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('collector_metadata_notes_field')),
+        'Flushed on dispose',
+      );
+      // Immediately unmount while debounce timer is still active.
+      await tester.pumpWidget(const MaterialApp(home: Scaffold(body: SizedBox())));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(dex.entryMetadata['25']?.notes, equals('Flushed on dispose'));
+    });
+
+    testWidgets('clamps out-of-range caughtDate when opening date picker', (tester) async {
+      for (final date in ['1990-01-01', '2200-01-01']) {
+        dex.entryMetadata['25'] = PokemonEntryMetadata(caughtDate: date);
+        await tester.pumpWidget(buildSubject());
+        await tester.pump();
+
+        if (find.byKey(const Key('collector_metadata_date_picker')).evaluate().isEmpty) {
+          await tester.tap(find.text(t.collector_metadata_title));
+          await tester.pumpAndSettle();
+        }
+
+        await tester.tap(find.byKey(const Key('collector_metadata_date_picker')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byType(DatePickerDialog), findsOneWidget);
+
+        // Dismiss the date picker dialog.
+        await tester.tap(find.text('Cancel').first);
+        await tester.pumpAndSettle();
+      }
+    });
+
     test('RegionGameHelper.getTranslatedGameName preserves custom free-text verbatim', () {
       LocaleSettings.setLocaleSync(AppLocale.de);
       expect(RegionGameHelper.getTranslatedGameName('pokemon_go'), equals('Pokémon GO'));

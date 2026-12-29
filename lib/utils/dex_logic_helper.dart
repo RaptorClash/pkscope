@@ -485,6 +485,8 @@ class DexLogicHelper {
         (id, _) => id.contains('__') && !activeUniqueIds.contains(id));
     dex.caughtLanguages.removeWhere(
         (id, _) => id.contains('__') && !activeUniqueIds.contains(id));
+    dex.entryMetadata.removeWhere(
+        (id, _) => id.contains('__') && !activeUniqueIds.contains(id));
   }
 
   /// Compresses and redistributes Pokémon across sequentially linked boxes when auto-flow is active.
