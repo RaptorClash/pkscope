@@ -516,6 +516,9 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get version_legends_z_a => 'Légendes : ZA';
 	@override String get version_colosseum => 'Pokémon Colisée';
 	@override String get version_xd => 'Pokémon XD : Le Coup de Tonnerre Obscur';
+	@override String get version_pokemon_go => 'Pokémon GO';
+	@override String get version_pokemon_bank => 'Banque Pokémon';
+	@override String get version_pokemon_home => 'Pokémon HOME';
 	@override String get region_legendary_dex => 'Dex des légendes';
 	@override String get region_mythical_dex => 'Dex mystérieux';
 	@override String get group_egg_groups => 'Groupes proprio';
@@ -1565,6 +1568,26 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get alpha_status => 'Pokémon Alpha';
 	@override String get tutorial_info_alpha_title => 'Des Alphas énormes !';
 	@override String get tutorial_info_alpha_text => 'Certains Pokémon de Hisui (et bientôt Z-A) peuvent être capturés en tant que gros Alpha. Marquez-les ici !';
+	@override String get tutorial_info_collector_metadata_title => 'Métadonnées du collectionneur';
+	@override String get tutorial_info_collector_metadata_text => 'Note ici la Pokéball, la date de capture, le jeu d\'origine et tes propres notes pour chaque Pokémon — idéal pour les collections Living-Dex et Ribbon Master. Tes informations restent enregistrées même si tu décoches « Capturé ».';
+	@override String get collector_metadata_title => 'Métadonnées du collectionneur';
+	@override String get collector_metadata_empty_hint => 'Ajouter Pokéball, date de capture, jeu d\'origine & note';
+	@override String get collector_metadata_ball => 'Pokéball';
+	@override String get collector_metadata_ball_none => 'Pas de ballon';
+	@override String get collector_metadata_ball_select => 'Choisir un Pokéball';
+	@override String get collector_metadata_ball_search => 'Recherche de Pokéball...';
+	@override String get collector_metadata_origin_game => 'Jeu d\'origine';
+	@override String get collector_metadata_origin_game_none => 'Pas de jeu';
+	@override String get collector_metadata_origin_game_select => 'Choisir le jeu d\'origine';
+	@override String get collector_metadata_origin_game_search => 'Rechercher un jeu ou entrer le sien...';
+	@override String get collector_metadata_origin_game_custom => 'Utiliser une entrée propre : {value}';
+	@override String get collector_metadata_caught_date => 'Date de capture';
+	@override String get collector_metadata_caught_date_select => 'Choisir la date';
+	@override String get collector_metadata_today => 'Aujourd\'hui';
+	@override String get collector_metadata_notes => 'Note personnelle';
+	@override String get collector_metadata_notes_hint => 'par ex. 6IV, depuis la Banque Pokémon...';
+	@override String get collector_metadata_note_badge => 'Note';
+	@override String get collector_metadata_reset => 'Réinitialiser';
 	@override String get tutorial_info_tera_title => 'Types de Téra';
 	@override String get tutorial_info_tera_text => 'À Paldea, les Pokémon peuvent avoir différents types Tera. Enregistrez ici quels types Tera vous possédez déjà pour ce Pokémon.';
 	@override String get tutorial_info_ribbons_title => 'Collectionnez les rubans';
@@ -3821,6 +3844,9 @@ extension on TranslationsFr {
 			'version_legends_z_a' => 'Légendes : ZA',
 			'version_colosseum' => 'Pokémon Colisée',
 			'version_xd' => 'Pokémon XD : Le Coup de Tonnerre Obscur',
+			'version_pokemon_go' => 'Pokémon GO',
+			'version_pokemon_bank' => 'Banque Pokémon',
+			'version_pokemon_home' => 'Pokémon HOME',
 			'region_legendary_dex' => 'Dex des légendes',
 			'region_mythical_dex' => 'Dex mystérieux',
 			'group_egg_groups' => 'Groupes proprio',
@@ -3853,11 +3879,11 @@ extension on TranslationsFr {
 			'ball_love_ball' => 'Ball Sympab',
 			'ball_heavy_ball' => 'Boule lourde',
 			'ball_fast_ball' => 'Turboballe',
+			_ => null,
+		} ?? switch (path) {
 			'ball_sport_ball' => 'Ballon de tournoi',
 			'ball_premier_ball' => 'Premier ballon',
 			'ball_repeat_ball' => 'Reballage',
-			_ => null,
-		} ?? switch (path) {
 			'ball_timer_ball' => 'Boule de minuterie',
 			'ball_nest_ball' => 'Boule de nid',
 			'ball_net_ball' => 'Netball',
@@ -4367,11 +4393,11 @@ extension on TranslationsFr {
 			'tutorial_stats_intro_title' => 'Progrès & Statistiques',
 			'tutorial_stats_intro_text' => 'Ouvrez l\'icône du graphique dans l\'en-tête Dex pour analyser votre taux de capture global en détail.',
 			'tutorial_stats_breakdown_title' => 'Générations, types & variantes',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_stats_breakdown_text' => 'Découvrez exactement de quelles générations ou types il vous manque encore des Pokémon.',
 			'tutorial_share_card_title' => 'Carte de réussite (carte de partage)',
 			'tutorial_share_card_text' => 'Génère un diplôme officiel ou une infographie avec ton nom de dresseur.',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_share_formats_title' => 'Formats et styles',
 			'tutorial_share_formats_text' => 'Choisissez entre paysage (16:9), carré (1:1) ou story Instagram (9:16) et partagez-le au format PNG !',
 			'tutorial_chapter_pokemon_info_title' => '7. Détails des Pokémon & Calculateur (v1.6)',
@@ -4874,6 +4900,28 @@ extension on TranslationsFr {
 			'alpha_status' => 'Pokémon Alpha',
 			'tutorial_info_alpha_title' => 'Des Alphas énormes !',
 			'tutorial_info_alpha_text' => 'Certains Pokémon de Hisui (et bientôt Z-A) peuvent être capturés en tant que gros Alpha. Marquez-les ici !',
+			'tutorial_info_collector_metadata_title' => 'Métadonnées du collectionneur',
+			'tutorial_info_collector_metadata_text' => 'Note ici la Pokéball, la date de capture, le jeu d\'origine et tes propres notes pour chaque Pokémon — idéal pour les collections Living-Dex et Ribbon Master. Tes informations restent enregistrées même si tu décoches « Capturé ».',
+			'collector_metadata_title' => 'Métadonnées du collectionneur',
+			'collector_metadata_empty_hint' => 'Ajouter Pokéball, date de capture, jeu d\'origine & note',
+			'collector_metadata_ball' => 'Pokéball',
+			'collector_metadata_ball_none' => 'Pas de ballon',
+			'collector_metadata_ball_select' => 'Choisir un Pokéball',
+			_ => null,
+		} ?? switch (path) {
+			'collector_metadata_ball_search' => 'Recherche de Pokéball...',
+			'collector_metadata_origin_game' => 'Jeu d\'origine',
+			'collector_metadata_origin_game_none' => 'Pas de jeu',
+			'collector_metadata_origin_game_select' => 'Choisir le jeu d\'origine',
+			'collector_metadata_origin_game_search' => 'Rechercher un jeu ou entrer le sien...',
+			'collector_metadata_origin_game_custom' => 'Utiliser une entrée propre : {value}',
+			'collector_metadata_caught_date' => 'Date de capture',
+			'collector_metadata_caught_date_select' => 'Choisir la date',
+			'collector_metadata_today' => 'Aujourd\'hui',
+			'collector_metadata_notes' => 'Note personnelle',
+			'collector_metadata_notes_hint' => 'par ex. 6IV, depuis la Banque Pokémon...',
+			'collector_metadata_note_badge' => 'Note',
+			'collector_metadata_reset' => 'Réinitialiser',
 			'tutorial_info_tera_title' => 'Types de Téra',
 			'tutorial_info_tera_text' => 'À Paldea, les Pokémon peuvent avoir différents types Tera. Enregistrez ici quels types Tera vous possédez déjà pour ce Pokémon.',
 			'tutorial_info_ribbons_title' => 'Collectionnez les rubans',
@@ -4884,8 +4932,6 @@ extension on TranslationsFr {
 			'cat_trades' => 'Échange',
 			'cat_orre' => 'Colisée & XD',
 			'advanced_sort_title' => 'Tri avancé',
-			_ => null,
-		} ?? switch (path) {
 			'sort_mega_title' => 'Méga évolutions',
 			'sort_gmax_title' => 'Giga-Dynamax',
 			'sort_regional_title' => 'Formulaires régionaux',
@@ -5375,6 +5421,8 @@ extension on TranslationsFr {
 			'scanner_home_desktop_only' => 'Suivi et superposition de bureau',
 			'scanner_home_mobile_camera' => 'Traceur de caméra',
 			'scanner_home_webcam_photo' => 'Traceur de webcam et de photos',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_profile_standard' => 'Par défaut',
 			'scanner_profile_pixel_art' => 'Pixel-Art (DS)',
 			'scanner_profile_camera_display' => 'Caméra / Écran',
@@ -5398,8 +5446,6 @@ extension on TranslationsFr {
 			'scanner_dock_live' => 'EN DIRECT',
 			'scanner_dock_paused' => 'EN PAUSE',
 			'scanner_dock_active' => 'Suivi en direct activé',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_dock_inactive' => 'Suivi en pause',
 			'scanner_dock_caught' => '✔ Attrapé',
 			'scanner_dock_missing' => 'Manque dans le Dex cible',
@@ -5889,6 +5935,8 @@ extension on TranslationsFr {
 			'scanner_self_scan_overlap_title' => 'PKScope se trouve dans la zone de scan active',
 			'scanner_self_scan_overlap_body' => 'La fenêtre PKScope chevauche la zone d\'écran surveillée. Cela peut amener l\'OCR en direct à scanner ses propres textes et à consommer inutilement des ressources.',
 			'scanner_self_scan_overlap_suppress' => 'Ne plus afficher ce conseil',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_self_scan_overlap_ignore' => 'Laisser non masqué',
 			'scanner_self_scan_overlap_mask' => 'Masquer PKScope (Recommandé)',
 			'shiny_auto_transition_none_warning' => 'En mode « Changement d\'image uniquement », ni la réinitialisation de l\'image noire ni celle de l\'image blanche n\'est actuellement active. Activez au moins une transition ou choisissez un autre mode.',
@@ -5912,8 +5960,6 @@ extension on TranslationsFr {
 			'tutorial_auto_api_demo_server_title' => 'Serveur API Local en Direct Sécurisé',
 			'tutorial_auto_api_demo_server_text' => 'Le serveur local REST & WebSocket écoute par défaut uniquement sur 127.0.0.1:59123 et protège chaque mutation avec un jeton Bearer 256 bits.',
 			'tutorial_auto_api_demo_cli_title' => 'PokéVault CLI (pokevault)',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_auto_api_demo_cli_text' => 'Contrôlez Dexe, captures, chasse aux shiny et exports directement depuis le terminal. Si l\'application est en cours, le GUI se met à jour en temps réel – sinon, l\'interface CLI accède directement à SQLite (WAL).',
 			'tutorial_auto_api_demo_tui_title' => 'Tableau de bord du terminal (pkscope-tui)',
 			'tutorial_auto_api_demo_tui_text' => 'L\'interface terminal interactive offre 4 styles d\'affichage (Moderne, Puriste, Classique, Haut Contraste), la prise en charge de la souris et la synchronisation en direct via WebSocket.',
@@ -6403,6 +6449,8 @@ extension on TranslationsFr {
 			'dex_empty_hint' => 'Ce Dex est vide.\nCliquez sur l\'icône d\'édition en haut à droite (Checkliste) pour ajouter des Pokémon !',
 			'scanner_no_camera_found' => 'Aucune caméra trouvée sur cet appareil.',
 			'scanner_added_to_dex' => 'Enregistré dans "{dex}" !',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_pokemon_ignored' => '{name} est ignoré.',
 			'scanner_window_camera_load_failed' => 'La liste des fenêtres/caméras n\'a pas pu être chargée : {error}',
 			'theme_mode_label' => 'Mode design',
@@ -6426,8 +6474,6 @@ extension on TranslationsFr {
 			'theme_sync_active_subtitle' => 'Désactivé = couleurs propres par appareil ; les préréglages personnalisés enregistrés sont toujours synchronisés',
 			'theme_open_studio' => 'Ouvrir le studio de thème avancé (Expérimental)',
 			'theme_studio_experimental_badge' => 'Expérimental',
-			_ => null,
-		} ?? switch (path) {
 			'theme_studio_experimental_hint' => 'Fonction expérimentale — sert à tester ses propres schémas de couleur.',
 			'theme_bg_harmonize_hint' => 'Barre d\'application, cartes & dialogues s\'adaptent automatiquement',
 			'theme_remove_custom_color' => 'Supprimer la couleur propre',

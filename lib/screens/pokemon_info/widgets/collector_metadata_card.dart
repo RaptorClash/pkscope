@@ -429,13 +429,23 @@ class _CollectorMetadataCardState extends State<CollectorMetadataCard> {
                         .toLowerCase();
                     return label.contains(qLower) || key.toLowerCase().contains(qLower);
                   }).toList();
+            final existingCustomGame = initialMeta.originGame != null &&
+                    !games.contains(initialMeta.originGame)
+                ? initialMeta.originGame
+                : null;
+            final showExistingCustom = existingCustomGame != null &&
+                (trimmed.isEmpty ||
+                    existingCustomGame.toLowerCase().contains(qLower));
             final hasExactMatch = trimmed.isNotEmpty &&
-                games.any(
-                  (key) =>
-                      RegionGameHelper.getTranslatedGameName(key).toLowerCase() ==
-                          qLower ||
-                      key.toLowerCase() == qLower,
-                );
+                (games.any(
+                      (key) =>
+                          RegionGameHelper.getTranslatedGameName(key)
+                                  .toLowerCase() ==
+                              qLower ||
+                          key.toLowerCase() == qLower,
+                    ) ||
+                    (existingCustomGame != null &&
+                        existingCustomGame.toLowerCase() == qLower));
 
             return Padding(
               padding: EdgeInsets.only(
@@ -493,6 +503,23 @@ class _CollectorMetadataCardState extends State<CollectorMetadataCard> {
                             onTap: () => Navigator.of(ctx).pop(''),
                           ),
                           const Divider(height: 12),
+                          if (showExistingCustom) ...[
+                            _buildSheetTile(
+                              ctx,
+                              tileKey: const Key(
+                                'collector_metadata_game_current_custom',
+                              ),
+                              leading: const Icon(
+                                Icons.edit_note_outlined,
+                                size: 20,
+                              ),
+                              title: existingCustomGame,
+                              isSelected: true,
+                              onTap: () =>
+                                  Navigator.of(ctx).pop(existingCustomGame),
+                            ),
+                            const Divider(height: 12),
+                          ],
                           ...filtered.map((gameKey) {
                             final label =
                                 RegionGameHelper.getTranslatedGameName(gameKey);

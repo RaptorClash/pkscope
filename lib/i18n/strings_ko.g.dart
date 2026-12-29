@@ -516,6 +516,9 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get version_legends_z_a => '전설: Z-A';
 	@override String get version_colosseum => '포켓몬 콜로세움';
 	@override String get version_xd => '포켓몬 XD: 다크 스톰';
+	@override String get version_pokemon_go => '포켓몬 GO';
+	@override String get version_pokemon_bank => '포켓몬 뱅크';
+	@override String get version_pokemon_home => '포켓몬 홈';
 	@override String get region_legendary_dex => '레전드 덱스';
 	@override String get region_mythical_dex => '신비한 덱스';
 	@override String get group_egg_groups => '텍스트 그룹';
@@ -1565,6 +1568,26 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get alpha_status => '알파포켓몬';
 	@override String get tutorial_info_alpha_title => '거대한 알파!';
 	@override String get tutorial_info_alpha_text => 'Hisui(그리고 곧 Z-A)의 일부 포켓몬은 거대 알파로 잡힐 수 있습니다. 여기에 태그하세요!';
+	@override String get tutorial_info_collector_metadata_title => '수집가 메타데이터';
+	@override String get tutorial_info_collector_metadata_text => '여기서 포켓몬별로 몬스터볼, 포획 날짜, 출신 게임 및 개인 메모를 기록하세요 — 리빙덱스 및 리본 마스터 컬렉션에 이상적입니다. \'획득함\' 선택을 해제해도 입력한 정보는 그대로 유지됩니다.';
+	@override String get collector_metadata_title => '수집가 메타데이터';
+	@override String get collector_metadata_empty_hint => '포켓볼, 잡은 날짜, 출신 게임 및 메모 추가';
+	@override String get collector_metadata_ball => '포켓볼';
+	@override String get collector_metadata_ball_none => '볼 없음';
+	@override String get collector_metadata_ball_select => '몬스터볼 선택';
+	@override String get collector_metadata_ball_search => '포켓볼 검색 중...';
+	@override String get collector_metadata_origin_game => '출신 게임';
+	@override String get collector_metadata_origin_game_none => '게임 없음';
+	@override String get collector_metadata_origin_game_select => '출신 게임 선택';
+	@override String get collector_metadata_origin_game_search => '게임 검색 또는 직접 입력...';
+	@override String get collector_metadata_origin_game_custom => '자신의 항목 사용: {value}';
+	@override String get collector_metadata_caught_date => '캡처 날짜';
+	@override String get collector_metadata_caught_date_select => '날짜 선택';
+	@override String get collector_metadata_today => '오늘';
+	@override String get collector_metadata_notes => '자신의 메모';
+	@override String get collector_metadata_notes_hint => '예: 6IV, 포켓몬 뱅크에서...';
+	@override String get collector_metadata_note_badge => '메모';
+	@override String get collector_metadata_reset => '재설정';
 	@override String get tutorial_info_tera_title => '테라 타입';
 	@override String get tutorial_info_tera_text => '팔데아에서는 포켓몬이 다양한 테라 타입을 가질 수 있습니다. 이 포켓몬의 테라 타입을 이미 가지고 있는지 여기에서 저장하세요.';
 	@override String get tutorial_info_ribbons_title => '리본 모으기';
@@ -3821,6 +3844,9 @@ extension on TranslationsKo {
 			'version_legends_z_a' => '전설: Z-A',
 			'version_colosseum' => '포켓몬 콜로세움',
 			'version_xd' => '포켓몬 XD: 다크 스톰',
+			'version_pokemon_go' => '포켓몬 GO',
+			'version_pokemon_bank' => '포켓몬 뱅크',
+			'version_pokemon_home' => '포켓몬 홈',
 			'region_legendary_dex' => '레전드 덱스',
 			'region_mythical_dex' => '신비한 덱스',
 			'group_egg_groups' => '텍스트 그룹',
@@ -3853,11 +3879,11 @@ extension on TranslationsKo {
 			'ball_love_ball' => '심파볼',
 			'ball_heavy_ball' => '하드볼',
 			'ball_fast_ball' => '터보볼',
+			_ => null,
+		} ?? switch (path) {
 			'ball_sport_ball' => '토너먼트 볼',
 			'ball_premier_ball' => '프리미어볼',
 			'ball_repeat_ball' => '리볼',
-			_ => null,
-		} ?? switch (path) {
 			'ball_timer_ball' => '타이머 볼',
 			'ball_nest_ball' => '네스트볼',
 			'ball_net_ball' => '넷볼',
@@ -4367,11 +4393,11 @@ extension on TranslationsKo {
 			'tutorial_stats_intro_title' => '진행 상황 및 통계',
 			'tutorial_stats_intro_text' => 'Dex 헤더의 차트 아이콘을 열어 전반적인 포획률을 자세히 분석하세요.',
 			'tutorial_stats_breakdown_title' => '세대, 유형 및 변형',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_stats_breakdown_text' => '아직 포켓몬이 누락된 세대나 유형이 무엇인지 정확히 알아보세요.',
 			'tutorial_share_card_title' => '성공카드(공유카드)',
 			'tutorial_share_card_text' => '트레이너 이름으로 공식 졸업장이나 인포그래픽을 생성하세요.',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_share_formats_title' => '형식 및 스타일',
 			'tutorial_share_formats_text' => '가로 모드(16:9), 정사각형(1:1) 또는 인스타그램 스토리(9:16) 중에서 선택하고 PNG로 공유하세요!',
 			'tutorial_chapter_pokemon_info_title' => '7. 포켓몬 상세 정보 & 계산기 (v1.6)',
@@ -4874,6 +4900,28 @@ extension on TranslationsKo {
 			'alpha_status' => '알파포켓몬',
 			'tutorial_info_alpha_title' => '거대한 알파!',
 			'tutorial_info_alpha_text' => 'Hisui(그리고 곧 Z-A)의 일부 포켓몬은 거대 알파로 잡힐 수 있습니다. 여기에 태그하세요!',
+			'tutorial_info_collector_metadata_title' => '수집가 메타데이터',
+			'tutorial_info_collector_metadata_text' => '여기서 포켓몬별로 몬스터볼, 포획 날짜, 출신 게임 및 개인 메모를 기록하세요 — 리빙덱스 및 리본 마스터 컬렉션에 이상적입니다. \'획득함\' 선택을 해제해도 입력한 정보는 그대로 유지됩니다.',
+			'collector_metadata_title' => '수집가 메타데이터',
+			'collector_metadata_empty_hint' => '포켓볼, 잡은 날짜, 출신 게임 및 메모 추가',
+			'collector_metadata_ball' => '포켓볼',
+			'collector_metadata_ball_none' => '볼 없음',
+			'collector_metadata_ball_select' => '몬스터볼 선택',
+			_ => null,
+		} ?? switch (path) {
+			'collector_metadata_ball_search' => '포켓볼 검색 중...',
+			'collector_metadata_origin_game' => '출신 게임',
+			'collector_metadata_origin_game_none' => '게임 없음',
+			'collector_metadata_origin_game_select' => '출신 게임 선택',
+			'collector_metadata_origin_game_search' => '게임 검색 또는 직접 입력...',
+			'collector_metadata_origin_game_custom' => '자신의 항목 사용: {value}',
+			'collector_metadata_caught_date' => '캡처 날짜',
+			'collector_metadata_caught_date_select' => '날짜 선택',
+			'collector_metadata_today' => '오늘',
+			'collector_metadata_notes' => '자신의 메모',
+			'collector_metadata_notes_hint' => '예: 6IV, 포켓몬 뱅크에서...',
+			'collector_metadata_note_badge' => '메모',
+			'collector_metadata_reset' => '재설정',
 			'tutorial_info_tera_title' => '테라 타입',
 			'tutorial_info_tera_text' => '팔데아에서는 포켓몬이 다양한 테라 타입을 가질 수 있습니다. 이 포켓몬의 테라 타입을 이미 가지고 있는지 여기에서 저장하세요.',
 			'tutorial_info_ribbons_title' => '리본 모으기',
@@ -4884,8 +4932,6 @@ extension on TranslationsKo {
 			'cat_trades' => '교환',
 			'cat_orre' => '콜로세움 및 XD',
 			'advanced_sort_title' => '고급 정렬',
-			_ => null,
-		} ?? switch (path) {
 			'sort_mega_title' => '메가 진화',
 			'sort_gmax_title' => '기가-다이내맥스',
 			'sort_regional_title' => '지역 형태',
@@ -5375,6 +5421,8 @@ extension on TranslationsKo {
 			'scanner_home_desktop_only' => '데스크탑 추적기 및 오버레이',
 			'scanner_home_mobile_camera' => '카메라 트래커',
 			'scanner_home_webcam_photo' => '웹캠 및 사진 추적기',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_profile_standard' => '기본값',
 			'scanner_profile_pixel_art' => '픽셀 아트 (DS)',
 			'scanner_profile_camera_display' => '카메라 / 디스플레이',
@@ -5398,8 +5446,6 @@ extension on TranslationsKo {
 			'scanner_dock_live' => '라이브',
 			'scanner_dock_paused' => '일시정지됨',
 			'scanner_dock_active' => '라이브 트래커 활성',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_dock_inactive' => '트래커 일시정지됨',
 			'scanner_dock_caught' => '✔ 포획됨',
 			'scanner_dock_missing' => '목표 포켓덱스에 없음',
@@ -5889,6 +5935,8 @@ extension on TranslationsKo {
 			'scanner_self_scan_overlap_title' => '포케볼트는 활성 스캔 영역에 있습니다',
 			'scanner_self_scan_overlap_body' => 'PKScope 창이 모니터링되는 화면 영역을 가립니다. 이로 인해 라이브 OCR이 자체 텍스트를 스캔하고 불필요하게 성능을 소모할 수 있습니다.',
 			'scanner_self_scan_overlap_suppress' => '이 알림 더 이상 표시하지 않기',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_self_scan_overlap_ignore' => '마스크를 벗은 상태로 두다',
 			'scanner_self_scan_overlap_mask' => 'PKScope 숨기기 (권장)',
 			'shiny_auto_transition_none_warning' => '현재 \'단일 이미지 전환\' 모드에서는 블랙 이미지 리셋이나 화이트 이미지 리셋이 활성화되어 있지 않습니다. 최소한 하나의 전환을 활성화하거나 다른 모드를 선택하세요.',
@@ -5912,8 +5960,6 @@ extension on TranslationsKo {
 			'tutorial_auto_api_demo_server_title' => '안전한 로컬 실시간 API 서버',
 			'tutorial_auto_api_demo_server_text' => '로컬 REST 및 WebSocket 서버는 기본적으로 127.0.0.1:59123에서만 수신하며 모든 변형을 256비트 베어러 토큰으로 보호합니다.',
 			'tutorial_auto_api_demo_cli_title' => '포케볼트 CLI (pkscope)',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_auto_api_demo_cli_text' => '터미널에서 바로 덱스, 포획, 샤이니 헌트 및 내보내기를 제어하세요. 앱이 실행 중이면 GUI가 실시간으로 업데이트되며, 그렇지 않으면 CLI가 직접 SQLite(WAL)에 접근합니다.',
 			'tutorial_auto_api_demo_tui_title' => '터미널 대시보드 (pkscope-tui)',
 			'tutorial_auto_api_demo_tui_text' => '인터랙티브 터미널 UI는 4가지 표시 스타일(모던, 퓨리스트, 클래식, 하이 콘트라스트), 마우스 지원 및 WebSocket을 통한 실시간 동기화를 제공합니다.',
@@ -6403,6 +6449,8 @@ extension on TranslationsKo {
 			'dex_empty_hint' => '이 덱은 비어 있습니다.\n오른쪽 상단의 편집 아이콘(체크리스트)을 클릭하여 포켓몬을 추가하세요!',
 			'scanner_no_camera_found' => '이 장치에서 카메라를 찾을 수 없습니다.',
 			'scanner_added_to_dex' => '"{dex}"에 등록됨!',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_pokemon_ignored' => '{name}가 무시됩니다.',
 			'scanner_window_camera_load_failed' => '창/카메라 목록을 불러올 수 없습니다: {error}',
 			'theme_mode_label' => '디자인 모드',
@@ -6426,8 +6474,6 @@ extension on TranslationsKo {
 			'theme_sync_active_subtitle' => '끄기 = 장치별 고유 색상; 저장된 사용자 지정 프리셋은 항상 동기화됩니다',
 			'theme_open_studio' => '고급 테마 스튜디오 열기(실험적)',
 			'theme_studio_experimental_badge' => '실험적',
-			_ => null,
-		} ?? switch (path) {
 			'theme_studio_experimental_hint' => '실험 기능 — 자신의 색상 구성을 시도하는 데 사용됩니다.',
 			'theme_bg_harmonize_hint' => '앱바, 카드 및 대화상자가 자동으로 조정됩니다',
 			'theme_remove_custom_color' => '사용자 색상 제거',

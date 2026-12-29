@@ -48,7 +48,7 @@ pkscope db status [--json]
 pkscope db list [--search <query>] [--all] [--json]
 pkscope db update [--unpin] [--json]
 pkscope db downgrade <version|bundled> [--json]
-pkscope export --format json|csv|xlsx [--out backup.json|backup.xlsx]   # Emits clean raw JSON/CSV to stdout when --out is omitted; XLSX writes binary workbook to --out (or base64 JSON with --json)
+pkscope export --format json|csv|xlsx [--include-metadata] [--out backup.json|backup.xlsx]   # Emits clean raw JSON/CSV to stdout when --out is omitted; XLSX writes binary workbook to --out (or base64 JSON with --json; --include-metadata adds collector metadata columns)
 pkscope sync
 pkscope config list|get <key>|set <key> <value>
 pkscope alias list|add <name> <command...>|remove <name>
@@ -109,7 +109,7 @@ Every endpoint requires `Authorization: Bearer <token>`:
 - `GET/POST /api/folders`, `DELETE /api/folders/:id`
 - `GET /api/pokemon/search?q=...`
 - `GET/POST /api/shiny/hunts`, `PATCH/DELETE /api/shiny/hunts/:id`, `POST /api/shiny/inc`, `POST /api/shiny/phase`
-- `GET /api/export?format=json|csv|xlsx`, `POST /api/sync`
+- `GET /api/export?format=json|csv|xlsx[&include_metadata=true]`, `POST /api/sync`
 - `GET/PATCH /api/settings`
 - `GET /api/tracker/status|windows`, `POST /api/tracker/start|stop`
 - `POST /api/tracker/focus` — pushes up to 5 active/inactive enemies (`{ battleType, instanceId, enemies: [{ pokemonId, shiny, inactive }] }`) directly into Live-Fokus & Floating HUD (empty `enemies: []` clears focus).

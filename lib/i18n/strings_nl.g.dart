@@ -516,6 +516,9 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get version_legends_z_a => 'Legenda\'s: Z-A';
 	@override String get version_colosseum => 'Pokémon Colosseum';
 	@override String get version_xd => 'Pokémon XD: De Donkere Storm';
+	@override String get version_pokemon_go => 'Pokémon GO';
+	@override String get version_pokemon_bank => 'Pokémon Bank';
+	@override String get version_pokemon_home => 'Pokémon HOME';
 	@override String get region_legendary_dex => 'Legendes Dex';
 	@override String get region_mythical_dex => 'Mysterieuze Dex';
 	@override String get group_egg_groups => 'Eengroepen';
@@ -1565,6 +1568,26 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get alpha_status => 'Alfa-Pokémon';
 	@override String get tutorial_info_alpha_title => 'Enorme Alfa\'s!';
 	@override String get tutorial_info_alpha_text => 'Sommige Pokémon uit Hisui (en binnenkort Z-A) kunnen worden gevangen als gigantische alfa\'s. Tag ze hier!';
+	@override String get tutorial_info_collector_metadata_title => 'Verzamelaar-metadata';
+	@override String get tutorial_info_collector_metadata_text => 'Noteer hier Pokéball, vangstdatum, herkomstspel en eigen notities per Pokémon — ideaal voor Living-Dex- en Ribbon-Master-verzamelingen. Je gegevens blijven ook behouden als je \'Gevangen\' deselecteert.';
+	@override String get collector_metadata_title => 'Verzamelaar-metadata';
+	@override String get collector_metadata_empty_hint => 'Pokébal, vangstdatum, herkomstspel & notitie toevoegen';
+	@override String get collector_metadata_ball => 'Pokébal';
+	@override String get collector_metadata_ball_none => 'Geen bal';
+	@override String get collector_metadata_ball_select => 'Pokébal kiezen';
+	@override String get collector_metadata_ball_search => 'Pokéball zoeken...';
+	@override String get collector_metadata_origin_game => 'Oorsprongsspel';
+	@override String get collector_metadata_origin_game_none => 'Geen spel';
+	@override String get collector_metadata_origin_game_select => 'Oorsprongsspel kiezen';
+	@override String get collector_metadata_origin_game_search => 'Spel zoeken of zelf invoeren...';
+	@override String get collector_metadata_origin_game_custom => 'Eigen invoer gebruiken: {value}';
+	@override String get collector_metadata_caught_date => 'Vangdatum';
+	@override String get collector_metadata_caught_date_select => 'Datum kiezen';
+	@override String get collector_metadata_today => 'Vandaag';
+	@override String get collector_metadata_notes => 'Eigen notitie';
+	@override String get collector_metadata_notes_hint => 'bijv. 6IV, uit Pokémon Bank...';
+	@override String get collector_metadata_note_badge => 'Notitie';
+	@override String get collector_metadata_reset => 'Resetten';
 	@override String get tutorial_info_tera_title => 'Tera-typen';
 	@override String get tutorial_info_tera_text => 'In Paldea kunnen Pokémon verschillende Tera-types aannemen. Sla hier op welke Tera-types je al voor deze Pokémon bezit.';
 	@override String get tutorial_info_ribbons_title => 'Verzamelbanden';
@@ -3821,6 +3844,9 @@ extension on TranslationsNl {
 			'version_legends_z_a' => 'Legenda\'s: Z-A',
 			'version_colosseum' => 'Pokémon Colosseum',
 			'version_xd' => 'Pokémon XD: De Donkere Storm',
+			'version_pokemon_go' => 'Pokémon GO',
+			'version_pokemon_bank' => 'Pokémon Bank',
+			'version_pokemon_home' => 'Pokémon HOME',
 			'region_legendary_dex' => 'Legendes Dex',
 			'region_mythical_dex' => 'Mysterieuze Dex',
 			'group_egg_groups' => 'Eengroepen',
@@ -3853,11 +3879,11 @@ extension on TranslationsNl {
 			'ball_love_ball' => 'Sympabal',
 			'ball_heavy_ball' => 'Zwaarbal',
 			'ball_fast_ball' => 'Turbobal',
+			_ => null,
+		} ?? switch (path) {
 			'ball_sport_ball' => 'Toernooibal',
 			'ball_premier_ball' => 'Premierbal',
 			'ball_repeat_ball' => 'Rebal',
-			_ => null,
-		} ?? switch (path) {
 			'ball_timer_ball' => 'Timer bal',
 			'ball_nest_ball' => 'Nestbal',
 			'ball_net_ball' => 'Netbal',
@@ -4367,11 +4393,11 @@ extension on TranslationsNl {
 			'tutorial_stats_intro_title' => 'Vooruitgang en statistieken',
 			'tutorial_stats_intro_text' => 'Open het grafiekpictogram in de Dex-koptekst om uw algehele vangstpercentage in detail te analyseren.',
 			'tutorial_stats_breakdown_title' => 'Generaties, typen en varianten',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_stats_breakdown_text' => 'Ontdek precies van welke generaties of typen je nog Pokémon mist.',
 			'tutorial_share_card_title' => 'Succeskaart (deelkaart)',
 			'tutorial_share_card_text' => 'Genereer een officieel diploma of infographic met de naam van uw trainer.',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_share_formats_title' => 'Formaten en stijlen',
 			'tutorial_share_formats_text' => 'Kies tussen liggend (16:9), vierkant (1:1) of Instagram-verhaal (9:16) en deel als PNG!',
 			'tutorial_chapter_pokemon_info_title' => '7. Pokémon-Details & Rekentool (v1.6)',
@@ -4874,6 +4900,28 @@ extension on TranslationsNl {
 			'alpha_status' => 'Alfa-Pokémon',
 			'tutorial_info_alpha_title' => 'Enorme Alfa\'s!',
 			'tutorial_info_alpha_text' => 'Sommige Pokémon uit Hisui (en binnenkort Z-A) kunnen worden gevangen als gigantische alfa\'s. Tag ze hier!',
+			'tutorial_info_collector_metadata_title' => 'Verzamelaar-metadata',
+			'tutorial_info_collector_metadata_text' => 'Noteer hier Pokéball, vangstdatum, herkomstspel en eigen notities per Pokémon — ideaal voor Living-Dex- en Ribbon-Master-verzamelingen. Je gegevens blijven ook behouden als je \'Gevangen\' deselecteert.',
+			'collector_metadata_title' => 'Verzamelaar-metadata',
+			'collector_metadata_empty_hint' => 'Pokébal, vangstdatum, herkomstspel & notitie toevoegen',
+			'collector_metadata_ball' => 'Pokébal',
+			'collector_metadata_ball_none' => 'Geen bal',
+			'collector_metadata_ball_select' => 'Pokébal kiezen',
+			_ => null,
+		} ?? switch (path) {
+			'collector_metadata_ball_search' => 'Pokéball zoeken...',
+			'collector_metadata_origin_game' => 'Oorsprongsspel',
+			'collector_metadata_origin_game_none' => 'Geen spel',
+			'collector_metadata_origin_game_select' => 'Oorsprongsspel kiezen',
+			'collector_metadata_origin_game_search' => 'Spel zoeken of zelf invoeren...',
+			'collector_metadata_origin_game_custom' => 'Eigen invoer gebruiken: {value}',
+			'collector_metadata_caught_date' => 'Vangdatum',
+			'collector_metadata_caught_date_select' => 'Datum kiezen',
+			'collector_metadata_today' => 'Vandaag',
+			'collector_metadata_notes' => 'Eigen notitie',
+			'collector_metadata_notes_hint' => 'bijv. 6IV, uit Pokémon Bank...',
+			'collector_metadata_note_badge' => 'Notitie',
+			'collector_metadata_reset' => 'Resetten',
 			'tutorial_info_tera_title' => 'Tera-typen',
 			'tutorial_info_tera_text' => 'In Paldea kunnen Pokémon verschillende Tera-types aannemen. Sla hier op welke Tera-types je al voor deze Pokémon bezit.',
 			'tutorial_info_ribbons_title' => 'Verzamelbanden',
@@ -4884,8 +4932,6 @@ extension on TranslationsNl {
 			'cat_trades' => 'Ruil',
 			'cat_orre' => 'Colosseum en XD',
 			'advanced_sort_title' => 'Geavanceerde sortering',
-			_ => null,
-		} ?? switch (path) {
 			'sort_mega_title' => 'Mega-evoluties',
 			'sort_gmax_title' => 'Giga-Dynamax',
 			'sort_regional_title' => 'Regionale vormen',
@@ -5375,6 +5421,8 @@ extension on TranslationsNl {
 			'scanner_home_desktop_only' => 'Desktop-tracker & overlay',
 			'scanner_home_mobile_camera' => 'Camera-tracker',
 			'scanner_home_webcam_photo' => 'Webcam- & Foto-tracker',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_profile_standard' => 'Standaard',
 			'scanner_profile_pixel_art' => ']Pixelkunst (DS)',
 			'scanner_profile_camera_display' => 'Camera / Scherm',
@@ -5398,8 +5446,6 @@ extension on TranslationsNl {
 			'scanner_dock_live' => 'LIVE',
 			'scanner_dock_paused' => 'GEPAUZEERD',
 			'scanner_dock_active' => 'Live-tracker actief',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_dock_inactive' => 'Tracker gepauzeerd',
 			'scanner_dock_caught' => '✔ Gevangen',
 			'scanner_dock_missing' => 'Ontbreekt in de doeldex',
@@ -5889,6 +5935,8 @@ extension on TranslationsNl {
 			'scanner_self_scan_overlap_title' => 'PKScope ligt in het actieve scangebied',
 			'scanner_self_scan_overlap_body' => 'Het PKScope-venster overlapt het bewaakte schermgebied. Hierdoor kan de live-OCR eigen teksten scannen en onnodig prestaties verbruiken.',
 			'scanner_self_scan_overlap_suppress' => 'Deze melding niet meer weergeven',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_self_scan_overlap_ignore' => 'Onverhuld laten',
 			'scanner_self_scan_overlap_mask' => 'PKScope verbergen (Aanbevolen)',
 			'shiny_auto_transition_none_warning' => 'In de modus \'Alleen beeldwisseling\' zijn momenteel noch zwartbeeld- noch witbeeld-reset actief. Schakel minstens één overgang in of kies een andere modus.',
@@ -5912,8 +5960,6 @@ extension on TranslationsNl {
 			'tutorial_auto_api_demo_server_title' => 'Veilige lokale Live-API-server',
 			'tutorial_auto_api_demo_server_text' => 'De lokale REST- & WebSocket-server luistert standaard alleen op 127.0.0.1:59123 en beschermt elke mutatie met een 256-bits bearer-token.',
 			'tutorial_auto_api_demo_cli_title' => 'PokéVault CLI (pokevault)',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_auto_api_demo_cli_text' => 'Beheer Dexe, vangsten, Shiny-jachten en exports direct in de terminal. Als de app draait, werkt de GUI live bij – anders gebruikt de CLI direct SQLite (WAL).',
 			'tutorial_auto_api_demo_tui_title' => 'Terminal-dashboard (pkscope-tui)',
 			'tutorial_auto_api_demo_tui_text' => 'De interactieve terminal-UI biedt 4 weergavestijlen (Modern, Purist, Classic, High-Contrast), muisondersteuning en live-synchronisatie via WebSocket.',
@@ -6403,6 +6449,8 @@ extension on TranslationsNl {
 			'dex_empty_hint' => 'Deze Dex is leeg.\nKlik rechtsboven op het bewerken-icoon (checklist) om Pokémon toe te voegen!',
 			'scanner_no_camera_found' => 'Geen camera op dit apparaat gevonden.',
 			'scanner_added_to_dex' => 'In "{dex}" geregistreerd!',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_pokemon_ignored' => '{name} wordt genegeerd.',
 			'scanner_window_camera_load_failed' => 'Venster-/camera-lijst kan niet worden geladen: {error}',
 			'theme_mode_label' => 'Ontwerpmodus',
@@ -6426,8 +6474,6 @@ extension on TranslationsNl {
 			'theme_sync_active_subtitle' => 'Uit = eigen kleuren per apparaat; opgeslagen aangepaste presets worden altijd gesynchroniseerd',
 			'theme_open_studio' => 'Uitgebreide thema-studio openen (Experimenteel)',
 			'theme_studio_experimental_badge' => 'Experimenteel',
-			_ => null,
-		} ?? switch (path) {
 			'theme_studio_experimental_hint' => 'Experimentele functie — bedoeld om eigen kleurencombinaties uit te proberen.',
 			'theme_bg_harmonize_hint' => 'AppBar, kaarten en dialoogvensters passen zich automatisch aan',
 			'theme_remove_custom_color' => 'Eigen kleur verwijderen',

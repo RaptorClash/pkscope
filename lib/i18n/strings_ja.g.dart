@@ -516,6 +516,9 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get version_legends_z_a => 'レジェンド：Z-A';
 	@override String get version_colosseum => 'ポケモンコロッセオ';
 	@override String get version_xd => 'ポケットモンスター XD ダークストーム';
+	@override String get version_pokemon_go => 'ポケモンGO';
+	@override String get version_pokemon_bank => 'ポケモンバンク';
+	@override String get version_pokemon_home => 'ポケモンホーム';
 	@override String get region_legendary_dex => 'レジェンドデックス';
 	@override String get region_mythical_dex => 'ミステリアスなデックス';
 	@override String get group_egg_groups => 'たまごグループ';
@@ -1565,6 +1568,26 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get alpha_status => 'アルファポケモン';
 	@override String get tutorial_info_alpha_title => '巨大なアルファ！';
 	@override String get tutorial_info_alpha_text => 'ヒスイ（そしてすぐにZ-A）の一部のポケモンは、巨大なアルファとして捕まえることができます。 ここにタグを付けてください!';
+	@override String get tutorial_info_collector_metadata_title => 'コレクターのメタデータ';
+	@override String get tutorial_info_collector_metadata_text => 'ここでモンスターボール、捕獲日、出身ゲーム、自分のメモをポケモンごとに記録できます — リビングデックスやリボンマスターのコレクションに最適です。『捕まえた』をオフにしても、あなたの情報は保持されます。';
+	@override String get collector_metadata_title => 'コレクターのメタデータ';
+	@override String get collector_metadata_empty_hint => 'モンスターボール、捕獲日、元のゲーム & メモを追加';
+	@override String get collector_metadata_ball => 'モンスターボール';
+	@override String get collector_metadata_ball_none => 'ボールがない';
+	@override String get collector_metadata_ball_select => 'モンスターボールを選択';
+	@override String get collector_metadata_ball_search => 'モンスターボールを探す...';
+	@override String get collector_metadata_origin_game => '元のゲーム';
+	@override String get collector_metadata_origin_game_none => 'ゲームなし';
+	@override String get collector_metadata_origin_game_select => '出身ゲームを選ぶ';
+	@override String get collector_metadata_origin_game_search => 'ゲームを検索するか、自分で入力...';
+	@override String get collector_metadata_origin_game_custom => '自分のエントリを使用: {value}';
+	@override String get collector_metadata_caught_date => '捕獲日';
+	@override String get collector_metadata_caught_date_select => '日付を選択';
+	@override String get collector_metadata_today => '今日';
+	@override String get collector_metadata_notes => '自分のメモ';
+	@override String get collector_metadata_notes_hint => '例：6IV、ポケモンバンクから...';
+	@override String get collector_metadata_note_badge => 'メモ';
+	@override String get collector_metadata_reset => 'リセット';
 	@override String get tutorial_info_tera_title => 'テラタイプ';
 	@override String get tutorial_info_tera_text => 'パルデアでは、ポケモンはさまざまなテラタイプを持つことができます。ここに、そのポケモンの既に持っているテラタイプを記録してください。';
 	@override String get tutorial_info_ribbons_title => 'バンドを集める';
@@ -3821,6 +3844,9 @@ extension on TranslationsJa {
 			'version_legends_z_a' => 'レジェンド：Z-A',
 			'version_colosseum' => 'ポケモンコロッセオ',
 			'version_xd' => 'ポケットモンスター XD ダークストーム',
+			'version_pokemon_go' => 'ポケモンGO',
+			'version_pokemon_bank' => 'ポケモンバンク',
+			'version_pokemon_home' => 'ポケモンホーム',
 			'region_legendary_dex' => 'レジェンドデックス',
 			'region_mythical_dex' => 'ミステリアスなデックス',
 			'group_egg_groups' => 'たまごグループ',
@@ -3853,11 +3879,11 @@ extension on TranslationsJa {
 			'ball_love_ball' => 'シンパボール',
 			'ball_heavy_ball' => 'ハードボール',
 			'ball_fast_ball' => 'ターボボール',
+			_ => null,
+		} ?? switch (path) {
 			'ball_sport_ball' => 'トーナメントボール',
 			'ball_premier_ball' => 'プレミアボール',
 			'ball_repeat_ball' => 'リボール',
-			_ => null,
-		} ?? switch (path) {
 			'ball_timer_ball' => 'タイマーボール',
 			'ball_nest_ball' => 'ネストボール',
 			'ball_net_ball' => 'ネットボール',
@@ -4367,11 +4393,11 @@ extension on TranslationsJa {
 			'tutorial_stats_intro_title' => '進捗状況と統計',
 			'tutorial_stats_intro_text' => 'Dex ヘッダーのグラフ アイコンを開いて、全体的な捕獲率を詳細に分析します。',
 			'tutorial_stats_breakdown_title' => '世代、タイプ、バリアント',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_stats_breakdown_text' => 'どの世代またはタイプのポケモンがまだ不足しているかを正確に調べてください。',
 			'tutorial_share_card_title' => 'サクセスカード（シェアカード）',
 			'tutorial_share_card_text' => 'トレーナー名を使用して、公式の卒業証書またはインフォグラフィックを生成します。',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_share_formats_title' => 'フォーマットとスタイル',
 			'tutorial_share_formats_text' => '横長 (16:9)、正方形 (1:1)、または Instagram ストーリー (9:16) から選択して、PNG として共有してください。',
 			'tutorial_chapter_pokemon_info_title' => '7. ポケモン詳細 & 計算機 (v1.6)',
@@ -4874,6 +4900,28 @@ extension on TranslationsJa {
 			'alpha_status' => 'アルファポケモン',
 			'tutorial_info_alpha_title' => '巨大なアルファ！',
 			'tutorial_info_alpha_text' => 'ヒスイ（そしてすぐにZ-A）の一部のポケモンは、巨大なアルファとして捕まえることができます。 ここにタグを付けてください!',
+			'tutorial_info_collector_metadata_title' => 'コレクターのメタデータ',
+			'tutorial_info_collector_metadata_text' => 'ここでモンスターボール、捕獲日、出身ゲーム、自分のメモをポケモンごとに記録できます — リビングデックスやリボンマスターのコレクションに最適です。『捕まえた』をオフにしても、あなたの情報は保持されます。',
+			'collector_metadata_title' => 'コレクターのメタデータ',
+			'collector_metadata_empty_hint' => 'モンスターボール、捕獲日、元のゲーム & メモを追加',
+			'collector_metadata_ball' => 'モンスターボール',
+			'collector_metadata_ball_none' => 'ボールがない',
+			'collector_metadata_ball_select' => 'モンスターボールを選択',
+			_ => null,
+		} ?? switch (path) {
+			'collector_metadata_ball_search' => 'モンスターボールを探す...',
+			'collector_metadata_origin_game' => '元のゲーム',
+			'collector_metadata_origin_game_none' => 'ゲームなし',
+			'collector_metadata_origin_game_select' => '出身ゲームを選ぶ',
+			'collector_metadata_origin_game_search' => 'ゲームを検索するか、自分で入力...',
+			'collector_metadata_origin_game_custom' => '自分のエントリを使用: {value}',
+			'collector_metadata_caught_date' => '捕獲日',
+			'collector_metadata_caught_date_select' => '日付を選択',
+			'collector_metadata_today' => '今日',
+			'collector_metadata_notes' => '自分のメモ',
+			'collector_metadata_notes_hint' => '例：6IV、ポケモンバンクから...',
+			'collector_metadata_note_badge' => 'メモ',
+			'collector_metadata_reset' => 'リセット',
 			'tutorial_info_tera_title' => 'テラタイプ',
 			'tutorial_info_tera_text' => 'パルデアでは、ポケモンはさまざまなテラタイプを持つことができます。ここに、そのポケモンの既に持っているテラタイプを記録してください。',
 			'tutorial_info_ribbons_title' => 'バンドを集める',
@@ -4884,8 +4932,6 @@ extension on TranslationsJa {
 			'cat_trades' => '交換',
 			'cat_orre' => 'コロシアムとXD',
 			'advanced_sort_title' => '高度な並べ替え',
-			_ => null,
-		} ?? switch (path) {
 			'sort_mega_title' => 'メガシンカ',
 			'sort_gmax_title' => 'ギガダイナマックス',
 			'sort_regional_title' => '地域形式',
@@ -5375,6 +5421,8 @@ extension on TranslationsJa {
 			'scanner_home_desktop_only' => 'デスクトップトラッカー＆オーバーレイ',
 			'scanner_home_mobile_camera' => 'カメラトラッカー',
 			'scanner_home_webcam_photo' => 'ウェブカメラ・写真トラッカー',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_profile_standard' => 'デフォルト',
 			'scanner_profile_pixel_art' => 'ピクセルアート（DS）',
 			'scanner_profile_camera_display' => 'カメラ / ディスプレイ',
@@ -5398,8 +5446,6 @@ extension on TranslationsJa {
 			'scanner_dock_live' => 'ライブ',
 			'scanner_dock_paused' => '一時停止',
 			'scanner_dock_active' => 'ライブトラッカーが有効',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_dock_inactive' => 'トラッカー一時停止中',
 			'scanner_dock_caught' => '✔ 捕まえた',
 			'scanner_dock_missing' => '目的のデックスに存在しない',
@@ -5889,6 +5935,8 @@ extension on TranslationsJa {
 			'scanner_self_scan_overlap_title' => 'ポケヴォルトはアクティブスキャンエリアにあります',
 			'scanner_self_scan_overlap_body' => 'PKScopeウィンドウが監視されている画面領域と重なっています。これにより、Live OCRが自分のテキストをスキャンし、不要にパフォーマンスを消費する可能性があります。',
 			'scanner_self_scan_overlap_suppress' => 'この注意を再表示しない',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_self_scan_overlap_ignore' => 'マスクを外したままにする',
 			'scanner_self_scan_overlap_mask' => 'PKScopeを非表示にする（推奨）',
 			'shiny_auto_transition_none_warning' => '「画像切替のみ」モードでは、現在、ブラック画面リセットもホワイト画面リセットも有効になっていません。少なくとも1つのトランジションを有効にするか、別のモードを選択してください。',
@@ -5912,8 +5960,6 @@ extension on TranslationsJa {
 			'tutorial_auto_api_demo_server_title' => '安全なローカルライブAPIサーバー',
 			'tutorial_auto_api_demo_server_text' => 'ローカルのRESTおよびWebSocketサーバーは、デフォルトで127.0.0.1:59123のみをリッスンし、すべての変更を256ビットのベアラートークンで保護します。',
 			'tutorial_auto_api_demo_cli_title' => 'ポケボルト CLI (pkscope)',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_auto_api_demo_cli_text' => 'ターミナルで直接Dexe、捕獲、シャイニーハント、エクスポートを操作できます。アプリが起動している場合、GUIがライブで更新されます。それ以外の場合、CLIは直接SQLite（WAL）にアクセスします。',
 			'tutorial_auto_api_demo_tui_title' => 'ターミナルダッシュボード（pkscope-tui）',
 			'tutorial_auto_api_demo_tui_text' => 'インタラクティブなターミナルUIは、4つの表示スタイル（モダン、ピュリスト、クラシック、ハイコントラスト）、マウスサポート、およびWebSocketによるライブ同期を提供します。',
@@ -6403,6 +6449,8 @@ extension on TranslationsJa {
 			'dex_empty_hint' => 'この図鑑は空です。\n右上の編集アイコン（チェックリスト）をクリックして、ポケモンを追加してください！',
 			'scanner_no_camera_found' => 'このデバイスにはカメラが見つかりませんでした。',
 			'scanner_added_to_dex' => '{dex}に登録されました！',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_pokemon_ignored' => '{name}は無視されます。',
 			'scanner_window_camera_load_failed' => 'ウィンドウ/カメラのリストを読み込めませんでした: {error}',
 			'theme_mode_label' => 'デザインモード',
@@ -6426,8 +6474,6 @@ extension on TranslationsJa {
 			'theme_sync_active_subtitle' => 'オフ = デバイスごとの独自カラー; 保存されたカスタムプリセットは常に同期されます',
 			'theme_open_studio' => '拡張テーマスタジオを開く（実験的）',
 			'theme_studio_experimental_badge' => '実験的',
-			_ => null,
-		} ?? switch (path) {
 			'theme_studio_experimental_hint' => '実験的機能 — 自分のカラースキームを試すためのものです。',
 			'theme_bg_harmonize_hint' => 'AppBar、カード、ダイアログは自動的に調整されます',
 			'theme_remove_custom_color' => '独自カラーを削除',

@@ -273,6 +273,73 @@ void main() {
       expect(dex.entryMetadata['25']?.notes, equals('Keep me on today tap'));
     });
 
+    testWidgets('highlights saved custom origin game in game picker and filters it', (tester) async {
+      dex.entryMetadata['25'] = PokemonEntryMetadata(
+        originGame: 'Pokémon Crystal VC',
+      );
+
+      await tester.pumpWidget(buildSubject());
+      await tester.pump();
+
+      await tester.tap(find.text(t.collector_metadata_title));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('collector_metadata_game_picker')));
+      await tester.pumpAndSettle();
+
+      final customTileFinder = find.byKey(
+        const Key('collector_metadata_game_current_custom'),
+      );
+      expect(customTileFinder, findsOneWidget);
+      expect(
+        find.descendant(
+          of: customTileFinder,
+          matching: find.text('Pokémon Crystal VC'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: customTileFinder,
+          matching: find.byIcon(Icons.check_rounded),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+
+      // Matching query keeps custom tile visible and avoids duplicate "Use custom" entry.
+      await tester.enterText(
+        find.byKey(const Key('collector_metadata_game_search')),
+        'pokémon crystal vc',
+      );
+      await tester.pumpAndSettle();
+      expect(customTileFinder, findsOneWidget);
+      expect(
+        find.byKey(const Key('collector_metadata_game_custom_option')),
+        findsNothing,
+      );
+
+      // Non-matching query hides custom tile.
+      await tester.enterText(
+        find.byKey(const Key('collector_metadata_game_search')),
+        'zzzznonexistent',
+      );
+      await tester.pumpAndSettle();
+      expect(customTileFinder, findsNothing);
+
+      // Partial matching query brings it back and tapping preserves the saved value.
+      await tester.enterText(
+        find.byKey(const Key('collector_metadata_game_search')),
+        'crystal',
+      );
+      await tester.pumpAndSettle();
+      expect(customTileFinder, findsOneWidget);
+      await tester.tap(customTileFinder);
+      await tester.pumpAndSettle();
+
+      expect(dex.entryMetadata['25']?.originGame, equals('Pokémon Crystal VC'));
+    });
+
     testWidgets('closing ball and game pickers via X button does not persist', (tester) async {
       dex.entryMetadata['25'] = PokemonEntryMetadata(
         ball: 'moon_ball',

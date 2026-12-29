@@ -516,6 +516,9 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get version_legends_z_a => 'Легенды: Z-A';
 	@override String get version_colosseum => 'Колизей Покемон';
 	@override String get version_xd => 'Pokémon XD: Темная буря';
+	@override String get version_pokemon_go => 'Покемон GO';
+	@override String get version_pokemon_bank => 'Банк Покемонов';
+	@override String get version_pokemon_home => 'Покемон HOME';
 	@override String get region_legendary_dex => 'Легенды Декс';
 	@override String get region_mythical_dex => 'Таинственный Декс';
 	@override String get group_egg_groups => 'Группы яиц';
@@ -1565,6 +1568,26 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get alpha_status => 'Альфа Покемон';
 	@override String get tutorial_info_alpha_title => 'Огромные Альфы!';
 	@override String get tutorial_info_alpha_text => 'Некоторых покемонов из Хисуи (а вскоре и из ZA) можно поймать как гигантских альф. Отмечайте их здесь!';
+	@override String get tutorial_info_collector_metadata_title => 'Метаданные коллекционера';
+	@override String get tutorial_info_collector_metadata_text => 'Сохраняйте здесь Покебол, дату поимки, игру-источник и собственные заметки для каждого Покемона — идеально для коллекций Living-Dex и Ribbon-Master. Ваши данные сохраняются даже при снятии выбора «Поймано».';
+	@override String get collector_metadata_title => 'Метаданные коллекционера';
+	@override String get collector_metadata_empty_hint => 'Покеболл, дата ловли, игра происхождения и заметка добавить';
+	@override String get collector_metadata_ball => 'Покебол';
+	@override String get collector_metadata_ball_none => 'Нет мяча';
+	@override String get collector_metadata_ball_select => 'Выбрать покебол';
+	@override String get collector_metadata_ball_search => 'Ищу Покебол...';
+	@override String get collector_metadata_origin_game => 'Игра происхождения';
+	@override String get collector_metadata_origin_game_none => 'Нет игры';
+	@override String get collector_metadata_origin_game_select => 'Выбрать игру происхождения';
+	@override String get collector_metadata_origin_game_search => 'Искать игру или ввести свою...';
+	@override String get collector_metadata_origin_game_custom => 'Использовать собственную запись: {value}';
+	@override String get collector_metadata_caught_date => 'Дата поимки';
+	@override String get collector_metadata_caught_date_select => 'Выбрать дату';
+	@override String get collector_metadata_today => 'Сегодня';
+	@override String get collector_metadata_notes => 'Собственная заметка';
+	@override String get collector_metadata_notes_hint => 'например, 6IV, из Pokémon Bank...';
+	@override String get collector_metadata_note_badge => 'Заметка';
+	@override String get collector_metadata_reset => 'Сбросить';
 	@override String get tutorial_info_tera_title => 'Типы Тера';
 	@override String get tutorial_info_tera_text => 'В Палдеи Покемоны могут принимать разные типы Тера. Здесь сохраняйте, какие типы Тера у этого Покемона у вас уже есть.';
 	@override String get tutorial_info_ribbons_title => 'Собирать ленты';
@@ -3821,6 +3844,9 @@ extension on TranslationsRu {
 			'version_legends_z_a' => 'Легенды: Z-A',
 			'version_colosseum' => 'Колизей Покемон',
 			'version_xd' => 'Pokémon XD: Темная буря',
+			'version_pokemon_go' => 'Покемон GO',
+			'version_pokemon_bank' => 'Банк Покемонов',
+			'version_pokemon_home' => 'Покемон HOME',
 			'region_legendary_dex' => 'Легенды Декс',
 			'region_mythical_dex' => 'Таинственный Декс',
 			'group_egg_groups' => 'Группы яиц',
@@ -3853,11 +3879,11 @@ extension on TranslationsRu {
 			'ball_love_ball' => 'Симпабол',
 			'ball_heavy_ball' => 'Тяжёлый шар',
 			'ball_fast_ball' => 'Турбошар',
+			_ => null,
+		} ?? switch (path) {
 			'ball_sport_ball' => 'Турнирный мяч',
 			'ball_premier_ball' => 'Премьербол',
 			'ball_repeat_ball' => 'Реболл',
-			_ => null,
-		} ?? switch (path) {
 			'ball_timer_ball' => 'Таймер мяч',
 			'ball_nest_ball' => 'Нестбол',
 			'ball_net_ball' => 'Нетбол',
@@ -4367,11 +4393,11 @@ extension on TranslationsRu {
 			'tutorial_stats_intro_title' => 'Прогресс и статистика',
 			'tutorial_stats_intro_text' => 'Откройте значок диаграммы в заголовке Dex, чтобы подробно проанализировать общий коэффициент вылова.',
 			'tutorial_stats_breakdown_title' => 'Поколения, типы и варианты',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_stats_breakdown_text' => 'Узнайте, покемонов каких именно поколений или типов вам все еще не хватает.',
 			'tutorial_share_card_title' => 'Карта успеха (карта обмена)',
 			'tutorial_share_card_text' => 'Создайте официальный диплом или инфографику с именем вашего тренера.',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_share_formats_title' => 'Форматы и стили',
 			'tutorial_share_formats_text' => 'Выбирайте между альбомной ориентацией (16:9), квадратной (1:1) или историей Instagram (9:16) и делитесь ею в формате PNG!',
 			'tutorial_chapter_pokemon_info_title' => '7. Детали Покемонов и калькулятор (v1.6)',
@@ -4874,6 +4900,28 @@ extension on TranslationsRu {
 			'alpha_status' => 'Альфа Покемон',
 			'tutorial_info_alpha_title' => 'Огромные Альфы!',
 			'tutorial_info_alpha_text' => 'Некоторых покемонов из Хисуи (а вскоре и из ZA) можно поймать как гигантских альф. Отмечайте их здесь!',
+			'tutorial_info_collector_metadata_title' => 'Метаданные коллекционера',
+			'tutorial_info_collector_metadata_text' => 'Сохраняйте здесь Покебол, дату поимки, игру-источник и собственные заметки для каждого Покемона — идеально для коллекций Living-Dex и Ribbon-Master. Ваши данные сохраняются даже при снятии выбора «Поймано».',
+			'collector_metadata_title' => 'Метаданные коллекционера',
+			'collector_metadata_empty_hint' => 'Покеболл, дата ловли, игра происхождения и заметка добавить',
+			'collector_metadata_ball' => 'Покебол',
+			'collector_metadata_ball_none' => 'Нет мяча',
+			'collector_metadata_ball_select' => 'Выбрать покебол',
+			_ => null,
+		} ?? switch (path) {
+			'collector_metadata_ball_search' => 'Ищу Покебол...',
+			'collector_metadata_origin_game' => 'Игра происхождения',
+			'collector_metadata_origin_game_none' => 'Нет игры',
+			'collector_metadata_origin_game_select' => 'Выбрать игру происхождения',
+			'collector_metadata_origin_game_search' => 'Искать игру или ввести свою...',
+			'collector_metadata_origin_game_custom' => 'Использовать собственную запись: {value}',
+			'collector_metadata_caught_date' => 'Дата поимки',
+			'collector_metadata_caught_date_select' => 'Выбрать дату',
+			'collector_metadata_today' => 'Сегодня',
+			'collector_metadata_notes' => 'Собственная заметка',
+			'collector_metadata_notes_hint' => 'например, 6IV, из Pokémon Bank...',
+			'collector_metadata_note_badge' => 'Заметка',
+			'collector_metadata_reset' => 'Сбросить',
 			'tutorial_info_tera_title' => 'Типы Тера',
 			'tutorial_info_tera_text' => 'В Палдеи Покемоны могут принимать разные типы Тера. Здесь сохраняйте, какие типы Тера у этого Покемона у вас уже есть.',
 			'tutorial_info_ribbons_title' => 'Собирать ленты',
@@ -4884,8 +4932,6 @@ extension on TranslationsRu {
 			'cat_trades' => 'Обменяться',
 			'cat_orre' => 'Колизей и XD',
 			'advanced_sort_title' => 'Расширенная сортировка',
-			_ => null,
-		} ?? switch (path) {
 			'sort_mega_title' => 'Мега Эволюции',
 			'sort_gmax_title' => 'Гига-Динамикс',
 			'sort_regional_title' => 'Региональные формы',
@@ -5375,6 +5421,8 @@ extension on TranslationsRu {
 			'scanner_home_desktop_only' => 'Десктоп-трекер и оверлей',
 			'scanner_home_mobile_camera' => 'Трекер камеры',
 			'scanner_home_webcam_photo' => 'Вебкамера и фото-трекер',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_profile_standard' => 'По умолчанию',
 			'scanner_profile_pixel_art' => 'Пиксель-арт (DS)',
 			'scanner_profile_camera_display' => 'Камера / Дисплей',
@@ -5398,8 +5446,6 @@ extension on TranslationsRu {
 			'scanner_dock_live' => 'В ПРЯМОМ ЭФИРЕ',
 			'scanner_dock_paused' => 'ПРИОСТАНОВЛЕНО',
 			'scanner_dock_active' => 'Live-трекер активен',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_dock_inactive' => 'Трекер приостановлен',
 			'scanner_dock_caught' => '✔ Поймано',
 			'scanner_dock_missing' => 'Отсутствует в целевом Покедексе',
@@ -5889,6 +5935,8 @@ extension on TranslationsRu {
 			'scanner_self_scan_overlap_title' => 'PKScope находится в активной области сканирования',
 			'scanner_self_scan_overlap_body' => 'Окно PKScope перекрывает контролируемую область экрана. Из-за этого Live-OCR может сканировать собственные тексты и тратить ненужные ресурсы.',
 			'scanner_self_scan_overlap_suppress' => 'Больше не показывать это уведомление',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_self_scan_overlap_ignore' => 'Оставить без маски',
 			'scanner_self_scan_overlap_mask' => 'Скрыть PKScope (Рекомендуется)',
 			'shiny_auto_transition_none_warning' => 'В режиме «Только смена изображения» в данный момент не активен ни сброс черного экрана, ни сброс белого экрана. Активируйте хотя бы один переход или выберите другой режим.',
@@ -5912,8 +5960,6 @@ extension on TranslationsRu {
 			'tutorial_auto_api_demo_server_title' => 'Надёжный локальный сервер Live-API',
 			'tutorial_auto_api_demo_server_text' => 'Локальный сервер REST и WebSocket по умолчанию слушает только 127.0.0.1:59123 и защищает каждое изменение 256-битным токеном доступа.',
 			'tutorial_auto_api_demo_cli_title' => 'PokéVault CLI (pokevault)',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_auto_api_demo_cli_text' => 'Управляй Dexe, ловлей, охотой на Shiny и экспортом прямо в терминале. Когда приложение запущено, GUI обновляется в реальном времени – иначе CLI напрямую обращается к SQLite (WAL).',
 			'tutorial_auto_api_demo_tui_title' => 'Терминальный дашборд (pkscope-tui)',
 			'tutorial_auto_api_demo_tui_text' => 'Интерактивный терминальный интерфейс предлагает 4 стиля отображения (Modern, Purist, Classic, High-Contrast), поддержку мыши и синхронизацию в реальном времени через WebSocket.',
@@ -6403,6 +6449,8 @@ extension on TranslationsRu {
 			'dex_empty_hint' => 'Этот Декс пуст.\nНажмите на значок редактирования (чек-лист) в правом верхнем углу, чтобы добавить Покемонов!',
 			'scanner_no_camera_found' => 'Камера на этом устройстве не найдена.',
 			'scanner_added_to_dex' => 'В "{dex}" внесено!',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_pokemon_ignored' => '{name} игнорируется.',
 			'scanner_window_camera_load_failed' => 'Список окон/камер не удалось загрузить: {error}',
 			'theme_mode_label' => 'Режим дизайна',
@@ -6426,8 +6474,6 @@ extension on TranslationsRu {
 			'theme_sync_active_subtitle' => 'Выкл = собственные цвета для каждого устройства; сохранённые настраиваемые пресеты всегда синхронизируются',
 			'theme_open_studio' => 'Открыть расширенную студию тем (экспериментально)',
 			'theme_studio_experimental_badge' => 'Экспериментальный',
-			_ => null,
-		} ?? switch (path) {
 			'theme_studio_experimental_hint' => 'Экспериментальная функция — предназначена для тестирования собственных цветовых схем.',
 			'theme_bg_harmonize_hint' => 'AppBar, карты и диалоги автоматически подстраиваются',
 			'theme_remove_custom_color' => 'Удалить собственный цвет',

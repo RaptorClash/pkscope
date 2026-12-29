@@ -516,6 +516,9 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get version_legends_z_a => '傳說：Z-A';
 	@override String get version_colosseum => '寶可夢競技場';
 	@override String get version_xd => '寶可夢 XD：黑暗風暴';
+	@override String get version_pokemon_go => '精靈寶可夢 GO';
+	@override String get version_pokemon_bank => '寶可夢銀行';
+	@override String get version_pokemon_home => '寶可夢 HOME';
 	@override String get region_legendary_dex => '傳說Dex';
 	@override String get region_mythical_dex => '神秘的 Dex';
 	@override String get group_egg_groups => '蛋族群';
@@ -1565,6 +1568,26 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get alpha_status => '初始寶可夢';
 	@override String get tutorial_info_alpha_title => '巨大的阿爾法！';
 	@override String get tutorial_info_alpha_text => '部分來自希斯伊（以及很快的Z-A）的寶可夢可以以巨大的阿爾法形態被捕捉。在這裡標記它們！';
+	@override String get tutorial_info_collector_metadata_title => '收藏者元資料';
+	@override String get tutorial_info_collector_metadata_text => '在這裡記錄每隻寶可夢的寶貝球、捕捉日期、原始遊戲以及個人筆記——非常適合全圖鑑和獎章大師收藏。即使取消選擇「已捕捉」，你的資料仍將保留。';
+	@override String get collector_metadata_title => '收藏者元資料';
+	@override String get collector_metadata_empty_hint => '新增寶貝球、捕捉日期、原始遊戲 & 註解';
+	@override String get collector_metadata_ball => '寶貝球';
+	@override String get collector_metadata_ball_none => '沒有球';
+	@override String get collector_metadata_ball_select => '選擇精靈球';
+	@override String get collector_metadata_ball_search => '尋找寶貝球...';
+	@override String get collector_metadata_origin_game => '來源遊戲';
+	@override String get collector_metadata_origin_game_none => '沒有遊戲';
+	@override String get collector_metadata_origin_game_select => '選擇來源遊戲';
+	@override String get collector_metadata_origin_game_search => '搜尋遊戲或輸入自訂遊戲...';
+	@override String get collector_metadata_origin_game_custom => '使用自己的條目：{value}';
+	@override String get collector_metadata_caught_date => '捕獲日期';
+	@override String get collector_metadata_caught_date_select => '選擇日期';
+	@override String get collector_metadata_today => '今天';
+	@override String get collector_metadata_notes => '個人筆記';
+	@override String get collector_metadata_notes_hint => '例如 6IV，來自精靈寶可夢銀行...';
+	@override String get collector_metadata_note_badge => '筆記';
+	@override String get collector_metadata_reset => '重置';
 	@override String get tutorial_info_tera_title => '泰拉類型';
 	@override String get tutorial_info_tera_text => '在帕底亞，寶可夢可以擁有不同的泰拉屬性。在這裡記錄你已經擁有這隻寶可夢的泰拉屬性。';
 	@override String get tutorial_info_ribbons_title => '收集手環';
@@ -3821,6 +3844,9 @@ extension on TranslationsZhHant {
 			'version_legends_z_a' => '傳說：Z-A',
 			'version_colosseum' => '寶可夢競技場',
 			'version_xd' => '寶可夢 XD：黑暗風暴',
+			'version_pokemon_go' => '精靈寶可夢 GO',
+			'version_pokemon_bank' => '寶可夢銀行',
+			'version_pokemon_home' => '寶可夢 HOME',
 			'region_legendary_dex' => '傳說Dex',
 			'region_mythical_dex' => '神秘的 Dex',
 			'group_egg_groups' => '蛋族群',
@@ -3853,11 +3879,11 @@ extension on TranslationsZhHant {
 			'ball_love_ball' => '好球',
 			'ball_heavy_ball' => '重球',
 			'ball_fast_ball' => '渦輪球',
+			_ => null,
+		} ?? switch (path) {
 			'ball_sport_ball' => '比賽用球',
 			'ball_premier_ball' => '首映舞會',
 			'ball_repeat_ball' => '反彈球',
-			_ => null,
-		} ?? switch (path) {
 			'ball_timer_ball' => '計時球',
 			'ball_nest_ball' => '巢球',
 			'ball_net_ball' => '網球',
@@ -4367,11 +4393,11 @@ extension on TranslationsZhHant {
 			'tutorial_stats_intro_title' => '進度與統計',
 			'tutorial_stats_intro_text' => '在 Dex 標題中打開圖表圖示，以詳細分析你的總捕獲率。',
 			'tutorial_stats_breakdown_title' => '世代、型號與變種',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_stats_breakdown_text' => '確切了解你還缺少哪些世代或類型的寶可夢。',
 			'tutorial_share_card_title' => '成功卡（分享卡）',
 			'tutorial_share_card_text' => '生成一個官方文憑或帶有你的教練名稱的信息圖。',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_share_formats_title' => '格式與樣式',
 			'tutorial_share_formats_text' => '選擇橫向 (16:9)、方形 (1:1) 或 Instagram 限時動態 (9:16)，並以 PNG 分享！',
 			'tutorial_chapter_pokemon_info_title' => '7. 寶可夢詳情與計算器 (v1.6)',
@@ -4874,6 +4900,28 @@ extension on TranslationsZhHant {
 			'alpha_status' => '初始寶可夢',
 			'tutorial_info_alpha_title' => '巨大的阿爾法！',
 			'tutorial_info_alpha_text' => '部分來自希斯伊（以及很快的Z-A）的寶可夢可以以巨大的阿爾法形態被捕捉。在這裡標記它們！',
+			'tutorial_info_collector_metadata_title' => '收藏者元資料',
+			'tutorial_info_collector_metadata_text' => '在這裡記錄每隻寶可夢的寶貝球、捕捉日期、原始遊戲以及個人筆記——非常適合全圖鑑和獎章大師收藏。即使取消選擇「已捕捉」，你的資料仍將保留。',
+			'collector_metadata_title' => '收藏者元資料',
+			'collector_metadata_empty_hint' => '新增寶貝球、捕捉日期、原始遊戲 & 註解',
+			'collector_metadata_ball' => '寶貝球',
+			'collector_metadata_ball_none' => '沒有球',
+			'collector_metadata_ball_select' => '選擇精靈球',
+			_ => null,
+		} ?? switch (path) {
+			'collector_metadata_ball_search' => '尋找寶貝球...',
+			'collector_metadata_origin_game' => '來源遊戲',
+			'collector_metadata_origin_game_none' => '沒有遊戲',
+			'collector_metadata_origin_game_select' => '選擇來源遊戲',
+			'collector_metadata_origin_game_search' => '搜尋遊戲或輸入自訂遊戲...',
+			'collector_metadata_origin_game_custom' => '使用自己的條目：{value}',
+			'collector_metadata_caught_date' => '捕獲日期',
+			'collector_metadata_caught_date_select' => '選擇日期',
+			'collector_metadata_today' => '今天',
+			'collector_metadata_notes' => '個人筆記',
+			'collector_metadata_notes_hint' => '例如 6IV，來自精靈寶可夢銀行...',
+			'collector_metadata_note_badge' => '筆記',
+			'collector_metadata_reset' => '重置',
 			'tutorial_info_tera_title' => '泰拉類型',
 			'tutorial_info_tera_text' => '在帕底亞，寶可夢可以擁有不同的泰拉屬性。在這裡記錄你已經擁有這隻寶可夢的泰拉屬性。',
 			'tutorial_info_ribbons_title' => '收集手環',
@@ -4884,8 +4932,6 @@ extension on TranslationsZhHant {
 			'cat_trades' => '交換',
 			'cat_orre' => '羅馬競技場 & XD',
 			'advanced_sort_title' => '進階排序',
-			_ => null,
-		} ?? switch (path) {
 			'sort_mega_title' => '巨型開發',
 			'sort_gmax_title' => '極巨化 Dynamax',
 			'sort_regional_title' => '地區型態',
@@ -5375,6 +5421,8 @@ extension on TranslationsZhHant {
 			'scanner_home_desktop_only' => '桌面追蹤器與覆蓋層',
 			'scanner_home_mobile_camera' => '攝影機追蹤器',
 			'scanner_home_webcam_photo' => '網路攝影機 & 照片追蹤器',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_profile_standard' => '標準',
 			'scanner_profile_pixel_art' => '像素藝術 (DS)',
 			'scanner_profile_camera_display' => '相機 / 顯示器',
@@ -5398,8 +5446,6 @@ extension on TranslationsZhHant {
 			'scanner_dock_live' => '直播',
 			'scanner_dock_paused' => '暫停中',
 			'scanner_dock_active' => '即時追蹤器已啟用',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_dock_inactive' => '追蹤器已暫停',
 			'scanner_dock_caught' => '✔ 被捕',
 			'scanner_dock_missing' => '目標 Dex 中缺失',
@@ -5889,6 +5935,8 @@ extension on TranslationsZhHant {
 			'scanner_self_scan_overlap_title' => 'PKScope 位於活躍掃描區域',
 			'scanner_self_scan_overlap_body' => 'PKScope 視窗會重疊被監控的螢幕區域。因此，Live OCR 可能會掃描自己的文字，並消耗不必要的性能。',
 			'scanner_self_scan_overlap_suppress' => '不再顯示此提示',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_self_scan_overlap_ignore' => '保持未遮掩',
 			'scanner_self_scan_overlap_mask' => '隱藏 PKScope（建議）',
 			'shiny_auto_transition_none_warning' => '在“僅切換圖像”模式下，目前既沒有黑屏重置也沒有白屏重置。請至少啟用一個過渡或選擇其他模式。',
@@ -5912,8 +5960,6 @@ extension on TranslationsZhHant {
 			'tutorial_auto_api_demo_server_title' => '安全的本地直播 API 伺服器',
 			'tutorial_auto_api_demo_server_text' => '本機 REST 與 WebSocket 伺服器預設僅監聽 127.0.0.1：59123，並以 256 位元承載標記保護每一次突變。',
 			'tutorial_auto_api_demo_cli_title' => 'PKScope 命令列介面 (pkscope)',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_auto_api_demo_cli_text' => '直接在終端機中控制 dexe、catches、shiny hunts 與匯出。當應用程式執行時，GUI 會即時更新——否則 CLI 會直接存取 SQLite（WAL）。',
 			'tutorial_auto_api_demo_tui_title' => '終端儀表板（pkscope-tui）',
 			'tutorial_auto_api_demo_tui_text' => '互動終端使用者介面提供四種顯示風格（現代、純粹、經典、高對比度）、滑鼠支援以及透過 WebSocket 的即時同步。',
@@ -6403,6 +6449,8 @@ extension on TranslationsZhHant {
 			'dex_empty_hint' => '這個圖鑑是空的。\n點擊右上角的編輯圖示（檢查清單）以添加寶可夢！',
 			'scanner_no_camera_found' => '在此裝置上未找到相機。',
 			'scanner_added_to_dex' => '已輸入到"{dex}"！',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_pokemon_ignored' => '{name} 被忽略。',
 			'scanner_window_camera_load_failed' => '無法載入視窗/相機清單：{error}',
 			'theme_mode_label' => '設計模式',
@@ -6426,8 +6474,6 @@ extension on TranslationsZhHant {
 			'theme_sync_active_subtitle' => '關閉 = 每台設備的自定顏色；儲存的自定預設將總是同步',
 			'theme_open_studio' => '開啟進階主題工作室（實驗性）',
 			'theme_studio_experimental_badge' => '實驗性',
-			_ => null,
-		} ?? switch (path) {
 			'theme_studio_experimental_hint' => '實驗功能——用於嘗試自己的配色方案。',
 			'theme_bg_harmonize_hint' => 'AppBar、卡片與對話框會自動調整',
 			'theme_remove_custom_color' => '移除自定顏色',
