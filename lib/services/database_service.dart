@@ -567,7 +567,7 @@ class DatabaseService {
     return await factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 19,
+        version: 20,
         onCreate: DatabaseMigrator.createUserDataTables,
         onUpgrade: DatabaseMigrator.upgradeUserDataTables,
         onDowngrade: DatabaseMigrator.downgradeUserDataTables,
@@ -745,6 +745,7 @@ class DatabaseService {
     List<String>? ribbons,
     List<String>? teraTypes,
     List<String>? languages,
+    PokemonEntryMetadata? metadata,
   }) =>
       userDexDao.savePokemonStatus(
         dexId,
@@ -756,6 +757,7 @@ class DatabaseService {
         ribbons: ribbons,
         teraTypes: teraTypes,
         languages: languages,
+        metadata: metadata,
       );
 
   Future<void> saveMultiplePokemonStatuses(

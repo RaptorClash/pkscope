@@ -675,7 +675,10 @@ class ProviderLocalApiBackend implements LocalApiBackend {
   }
 
   @override
-  Future<Map<String, dynamic>> exportData({String format = 'json'}) async {
+  Future<Map<String, dynamic>> exportData({
+    String format = 'json',
+    bool includeMetadata = false,
+  }) async {
     await dexProvider.initialized;
     await shinyHuntProvider.initialized;
     if (format == 'xlsx') {
@@ -683,6 +686,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
         dexes: dexProvider.userDexes,
         hunts: shinyHuntProvider.hunts,
         caughtCountResolver: dexProvider.getCaughtCount,
+        includeMetadata: includeMetadata,
       );
       return {
         'format': 'xlsx',

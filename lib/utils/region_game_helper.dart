@@ -54,6 +54,17 @@ class RegionGameHelper {
     'legends-z-a',
   ];
 
+  /// Ordered origin game keys for collector metadata pickers, including
+  /// spin-offs and transfer hubs alongside all mainline versions.
+  static const List<String> collectorOriginGames = [
+    ...allGames,
+    'colosseum',
+    'xd',
+    'pokemon_go',
+    'pokemon_bank',
+    'pokemon_home',
+  ];
+
   /// Returns the ordered list of game version keys belonging to [region].
   static List<String> getGamesForRegion(String region) {
     final reg = region.toLowerCase();
@@ -204,12 +215,26 @@ class RegionGameHelper {
   }
 
   /// Returns the localized display name for a [game] key.
+  ///
+  /// Unknown custom free-text entries are returned verbatim instead of being
+  /// reformatted as kebab-case keys.
   static String getTranslatedGameName(String game, {Translations? i18n}) {
+    final bundle = i18n ?? t;
     final key = 'version_$game';
-    final translated = (i18n ?? t)[key] ?? key;
-    if (translated == key) {
+    final translated = bundle[key];
+    if (translated is String && translated != key && translated.isNotEmpty) {
+      return translated;
+    }
+    final underscoreKey = 'version_${game.replaceAll('-', '_')}';
+    final translatedUnderscore = bundle[underscoreKey];
+    if (translatedUnderscore is String &&
+        translatedUnderscore != underscoreKey &&
+        translatedUnderscore.isNotEmpty) {
+      return translatedUnderscore;
+    }
+    if (collectorOriginGames.contains(game)) {
       return formatFallbackGameName(game);
     }
-    return translated;
+    return game;
   }
 }

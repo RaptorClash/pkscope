@@ -516,6 +516,9 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get version_legends_z_a => 'Legends: Z-A';
 	@override String get version_colosseum => 'Pokémon Colosseum';
 	@override String get version_xd => 'Pokémon XD: Gale of Darkness';
+	@override String get version_pokemon_go => 'Pokémon GO';
+	@override String get version_pokemon_bank => 'Pokémon Bank';
+	@override String get version_pokemon_home => 'Pokémon HOME';
 	@override String get region_legendary_dex => 'Legendary Dex';
 	@override String get region_mythical_dex => 'Mythical Dex';
 	@override String get group_egg_groups => 'Egg Groups';
@@ -1565,6 +1568,26 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get alpha_status => 'Alpha Pokémon';
 	@override String get tutorial_info_alpha_title => 'Giant Alphas!';
 	@override String get tutorial_info_alpha_text => 'Some Pokémon from Hisui (and soon Z-A) can be caught as giant Alphas. Mark them right here!';
+	@override String get tutorial_info_collector_metadata_title => 'Collector Metadata';
+	@override String get tutorial_info_collector_metadata_text => 'Record the Poké Ball, catch date, origin game, and personal notes for each Pokémon — ideal for Living Dexes and Ribbon Masters. Everything stays saved even if you toggle the caught status.';
+	@override String get collector_metadata_title => 'Collector Metadata';
+	@override String get collector_metadata_empty_hint => 'Add Poké Ball, catch date, origin game & note';
+	@override String get collector_metadata_ball => 'Poké Ball';
+	@override String get collector_metadata_ball_none => 'No Ball';
+	@override String get collector_metadata_ball_select => 'Select Poké Ball';
+	@override String get collector_metadata_ball_search => 'Search Poké Ball...';
+	@override String get collector_metadata_origin_game => 'Origin Game';
+	@override String get collector_metadata_origin_game_none => 'No Game';
+	@override String get collector_metadata_origin_game_select => 'Select Origin Game';
+	@override String get collector_metadata_origin_game_search => 'Search game or enter custom...';
+	@override String get collector_metadata_origin_game_custom => 'Use custom: {value}';
+	@override String get collector_metadata_caught_date => 'Catch Date';
+	@override String get collector_metadata_caught_date_select => 'Select date';
+	@override String get collector_metadata_today => 'Today';
+	@override String get collector_metadata_notes => 'Custom Note';
+	@override String get collector_metadata_notes_hint => 'e.g. 6IV, from Pokémon Bank...';
+	@override String get collector_metadata_note_badge => 'Note';
+	@override String get collector_metadata_reset => 'Reset';
 	@override String get tutorial_info_tera_title => 'Tera Types';
 	@override String get tutorial_info_tera_text => 'In Paldea, Pokémon can have different Tera Types. Keep track of the ones you\'ve collected for this Pokémon.';
 	@override String get tutorial_info_ribbons_title => 'Collecting Ribbons';
@@ -3821,6 +3844,9 @@ extension on TranslationsEn {
 			'version_legends_z_a' => 'Legends: Z-A',
 			'version_colosseum' => 'Pokémon Colosseum',
 			'version_xd' => 'Pokémon XD: Gale of Darkness',
+			'version_pokemon_go' => 'Pokémon GO',
+			'version_pokemon_bank' => 'Pokémon Bank',
+			'version_pokemon_home' => 'Pokémon HOME',
 			'region_legendary_dex' => 'Legendary Dex',
 			'region_mythical_dex' => 'Mythical Dex',
 			'group_egg_groups' => 'Egg Groups',
@@ -3853,11 +3879,11 @@ extension on TranslationsEn {
 			'ball_love_ball' => 'Love Ball',
 			'ball_heavy_ball' => 'Heavy Ball',
 			'ball_fast_ball' => 'Fast Ball',
+			_ => null,
+		} ?? switch (path) {
 			'ball_sport_ball' => 'Sport Ball',
 			'ball_premier_ball' => 'Premier Ball',
 			'ball_repeat_ball' => 'Repeat Ball',
-			_ => null,
-		} ?? switch (path) {
 			'ball_timer_ball' => 'Timer Ball',
 			'ball_nest_ball' => 'Nest Ball',
 			'ball_net_ball' => 'Net Ball',
@@ -4367,11 +4393,11 @@ extension on TranslationsEn {
 			'tutorial_stats_intro_title' => 'Progress & Statistics',
 			'tutorial_stats_intro_text' => 'Tap the chart icon in the dex header to inspect your complete collection analytics.',
 			'tutorial_stats_breakdown_title' => 'Generations, Types & Variants',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_stats_breakdown_text' => 'Find out exactly which generations or elemental types still have missing entries.',
 			'tutorial_share_card_title' => 'Living Dex Completion Card',
 			'tutorial_share_card_text' => 'Generate an official diploma or infographic card featuring your trainer name.',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_share_formats_title' => 'Styles & Aspect Ratios',
 			'tutorial_share_formats_text' => 'Choose landscape (16:9), square (1:1), or story (9:16) and share as high-res PNG!',
 			'tutorial_chapter_pokemon_info_title' => '7. Pokémon Details & Tools (v1.6)',
@@ -4874,6 +4900,28 @@ extension on TranslationsEn {
 			'alpha_status' => 'Alpha Pokémon',
 			'tutorial_info_alpha_title' => 'Giant Alphas!',
 			'tutorial_info_alpha_text' => 'Some Pokémon from Hisui (and soon Z-A) can be caught as giant Alphas. Mark them right here!',
+			'tutorial_info_collector_metadata_title' => 'Collector Metadata',
+			'tutorial_info_collector_metadata_text' => 'Record the Poké Ball, catch date, origin game, and personal notes for each Pokémon — ideal for Living Dexes and Ribbon Masters. Everything stays saved even if you toggle the caught status.',
+			'collector_metadata_title' => 'Collector Metadata',
+			'collector_metadata_empty_hint' => 'Add Poké Ball, catch date, origin game & note',
+			'collector_metadata_ball' => 'Poké Ball',
+			'collector_metadata_ball_none' => 'No Ball',
+			'collector_metadata_ball_select' => 'Select Poké Ball',
+			_ => null,
+		} ?? switch (path) {
+			'collector_metadata_ball_search' => 'Search Poké Ball...',
+			'collector_metadata_origin_game' => 'Origin Game',
+			'collector_metadata_origin_game_none' => 'No Game',
+			'collector_metadata_origin_game_select' => 'Select Origin Game',
+			'collector_metadata_origin_game_search' => 'Search game or enter custom...',
+			'collector_metadata_origin_game_custom' => 'Use custom: {value}',
+			'collector_metadata_caught_date' => 'Catch Date',
+			'collector_metadata_caught_date_select' => 'Select date',
+			'collector_metadata_today' => 'Today',
+			'collector_metadata_notes' => 'Custom Note',
+			'collector_metadata_notes_hint' => 'e.g. 6IV, from Pokémon Bank...',
+			'collector_metadata_note_badge' => 'Note',
+			'collector_metadata_reset' => 'Reset',
 			'tutorial_info_tera_title' => 'Tera Types',
 			'tutorial_info_tera_text' => 'In Paldea, Pokémon can have different Tera Types. Keep track of the ones you\'ve collected for this Pokémon.',
 			'tutorial_info_ribbons_title' => 'Collecting Ribbons',
@@ -4884,8 +4932,6 @@ extension on TranslationsEn {
 			'cat_trades' => 'Trades',
 			'cat_orre' => 'Colosseum & XD',
 			'advanced_sort_title' => 'Advanced Sorting',
-			_ => null,
-		} ?? switch (path) {
 			'sort_mega_title' => 'Mega Evolutions',
 			'sort_gmax_title' => 'Gigantamax',
 			'sort_regional_title' => 'Regional Forms',
@@ -5375,6 +5421,8 @@ extension on TranslationsEn {
 			'scanner_home_desktop_only' => 'Desktop Tracker & Overlay',
 			'scanner_home_mobile_camera' => 'Camera tracker',
 			'scanner_home_webcam_photo' => 'Webcam & Photo Tracker',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_profile_standard' => 'Default',
 			'scanner_profile_pixel_art' => 'Pixel Art (DS)',
 			'scanner_profile_camera_display' => 'Camera / Display',
@@ -5398,8 +5446,6 @@ extension on TranslationsEn {
 			'scanner_dock_live' => 'LIVE',
 			'scanner_dock_paused' => 'PAUSED',
 			'scanner_dock_active' => 'Live tracker active',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_dock_inactive' => 'Tracker paused',
 			'scanner_dock_caught' => '✔ Caught',
 			'scanner_dock_missing' => 'Missing in the target Dex',
@@ -5889,6 +5935,8 @@ extension on TranslationsEn {
 			'scanner_self_scan_overlap_title' => 'PKScope overlaps the active scan area',
 			'scanner_self_scan_overlap_body' => 'The PKScope window overlaps the monitored screen area. This can cause Live OCR to scan its own text and waste performance.',
 			'scanner_self_scan_overlap_suppress' => 'Don\'t show this warning again',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_self_scan_overlap_ignore' => 'Leave unmasked',
 			'scanner_self_scan_overlap_mask' => 'Hide PKScope (Recommended)',
 			'shiny_auto_transition_none_warning' => 'Neither black-screen nor white-screen reset is enabled in Screen Transition Only mode. Enable at least one transition or choose another mode.',
@@ -5912,8 +5960,6 @@ extension on TranslationsEn {
 			'tutorial_auto_api_demo_server_title' => 'Secure Local Live API Server',
 			'tutorial_auto_api_demo_server_text' => 'The local REST & WebSocket server by default only listens on 127.0.0.1:59123 and protects every mutation with a 256-bit bearer token.',
 			'tutorial_auto_api_demo_cli_title' => 'PKScope CLI (pkscope)',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_auto_api_demo_cli_text' => 'Control Dexe, catches, shiny hunts, and exports directly in the terminal. When the app is running, the GUI updates live – otherwise, the CLI accesses SQLite (WAL) directly.',
 			'tutorial_auto_api_demo_tui_title' => 'Terminal Dashboard (pkscope-tui)',
 			'tutorial_auto_api_demo_tui_text' => 'The interactive terminal UI offers 4 display styles (Modern, Purist, Classic, High-Contrast), mouse support, and live sync via WebSocket.',
@@ -6403,6 +6449,8 @@ extension on TranslationsEn {
 			'dex_empty_hint' => 'This Dex is empty.\nClick the edit icon (checklist) in the top right to add Pokémon!',
 			'scanner_no_camera_found' => 'No camera found on this device.',
 			'scanner_added_to_dex' => 'Added to "{dex}"!',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_pokemon_ignored' => '{name} is now ignored.',
 			'scanner_window_camera_load_failed' => 'Failed to load window/camera list: {error}',
 			'theme_mode_label' => 'Theme Mode',
@@ -6426,8 +6474,6 @@ extension on TranslationsEn {
 			'theme_sync_active_subtitle' => 'Off = keep device-specific colors; saved custom presets always sync',
 			'theme_open_studio' => 'Open Advanced Theme Studio (Experimental)',
 			'theme_studio_experimental_badge' => 'Experimental',
-			_ => null,
-		} ?? switch (path) {
 			'theme_studio_experimental_hint' => 'Experimental feature — try out custom color schemes.',
 			'theme_bg_harmonize_hint' => 'AppBar, cards & dialogs adapt automatically',
 			'theme_remove_custom_color' => 'Remove custom color',

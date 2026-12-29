@@ -46,6 +46,11 @@ class ExportCommand extends BaseCliCommand {
         help: 'Export format.',
       )
       ..addOption('out', abbr: 'o', help: 'Output file path (required for xlsx unless --json is passed).')
+      ..addFlag(
+        'include-metadata',
+        negatable: false,
+        help: 'Include per-entry collector metadata (ball, caught_date, origin_game, notes) in XLSX export.',
+      )
       ..addFlag('json', negatable: false, help: 'Output as JSON.');
   }
 
@@ -53,6 +58,7 @@ class ExportCommand extends BaseCliCommand {
   Future<int> run() => withGateway((gw) async {
     final format = argResults!['format'] as String;
     final outPath = argResults!['out'] as String?;
+    final includeMetadata = argResults?['include-metadata'] == true;
     final jsonOut = ctx.isJson() || (argResults?['json'] == true);
 
     if (format == 'xlsx' && (outPath == null || outPath.isEmpty) && !jsonOut) {
@@ -62,7 +68,10 @@ class ExportCommand extends BaseCliCommand {
       return 2;
     }
 
-    final data = await gw.exportData(format: format);
+    final data = await gw.exportData(
+      format: format,
+      includeMetadata: includeMetadata,
+    );
 
     if (outPath != null && outPath.isNotEmpty) {
       final file = File(outPath);

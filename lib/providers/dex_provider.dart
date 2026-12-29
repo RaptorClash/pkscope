@@ -2303,6 +2303,20 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
         mergeStringListMap(localDex.caughtRibbons, rDex.caughtRibbons);
         mergeStringListMap(localDex.caughtTeraTypes, rDex.caughtTeraTypes);
         mergeStringListMap(localDex.caughtLanguages, rDex.caughtLanguages);
+        for (final entry in rDex.entryMetadata.entries) {
+          final existing = localDex.entryMetadata[entry.key];
+          final merged = existing == null
+              ? entry.value
+              : PokemonEntryMetadata(
+                  ball: entry.value.ball ?? existing.ball,
+                  caughtDate: entry.value.caughtDate ?? existing.caughtDate,
+                  originGame: entry.value.originGame ?? existing.originGame,
+                  notes: entry.value.notes ?? existing.notes,
+                );
+          if (merged.isNotEmpty) {
+            localDex.entryMetadata[entry.key] = merged;
+          }
+        }
 
         await db.saveUserDex(localDex);
         for (var uid in rDex.caughtIds) {
@@ -2338,6 +2352,16 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
             languages: localDex.caughtLanguages[entry.key],
           );
         }
+        for (final entry in rDex.entryMetadata.entries) {
+          final merged = localDex.entryMetadata[entry.key];
+          if (merged != null && merged.isNotEmpty) {
+            await db.savePokemonStatus(
+              localDex.id,
+              entry.key,
+              metadata: merged,
+            );
+          }
+        }
       } else {
         _userDexes.add(rDex);
         await db.saveUserDex(rDex);
@@ -2372,6 +2396,13 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
             rDex.id,
             entry.key,
             languages: entry.value,
+          );
+        }
+        for (final entry in rDex.entryMetadata.entries) {
+          await db.savePokemonStatus(
+            rDex.id,
+            entry.key,
+            metadata: entry.value,
           );
         }
       }
@@ -2656,6 +2687,32 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       );
       triggerAutoUpload();
     }
+  }
+
+  /// Updates optional per-entry collector metadata (ball, catch date, origin game, notes).
+  ///
+  /// Removing all fields deletes the key from memory while persisting empty strings in SQLite
+  /// so Cloud Sync patch-merge propagates the reset cleanly.
+  Future<void> updatePokemonMetadata(
+    String dexId,
+    String uniqueId,
+    PokemonEntryMetadata metadata,
+  ) async {
+    final dexIndex = userDexes.indexWhere((d) => d.id == dexId);
+    if (dexIndex == -1) return;
+
+    if (metadata.isEmpty) {
+      userDexes[dexIndex].entryMetadata.remove(uniqueId);
+    } else {
+      userDexes[dexIndex].entryMetadata[uniqueId] = metadata;
+    }
+    notifyListeners();
+    await db.savePokemonStatus(
+      dexId,
+      uniqueId,
+      metadata: metadata,
+    );
+    triggerAutoUpload();
   }
 
   /// Atomically updates caught, shiny, and/or alpha status for multiple Pokémon

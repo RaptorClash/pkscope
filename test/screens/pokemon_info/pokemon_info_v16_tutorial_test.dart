@@ -140,6 +140,7 @@ void main() {
 
     when(() => mockDexProvider.userDexes).thenReturn([UserDex.fallback('dex_1')]);
     when(() => mockDexProvider.allPokemon).thenReturn([pikachu]);
+    when(() => mockDexProvider.ballUrls).thenReturn(const {});
     when(() => mockSettingsProvider.currentLanguage).thenReturn('de');
   });
 
@@ -179,6 +180,7 @@ void main() {
 
     final tutorialOverlay = tester.widget<TutorialOverlay>(find.byType(TutorialOverlay));
     final stepTitles = tutorialOverlay.feature.steps.map((s) => s.titleKey).toList();
+    expect(stepTitles, contains('tutorial_info_collector_metadata_title'));
     expect(stepTitles, contains('tutorial_info_gender_title'));
     expect(stepTitles, contains('tutorial_info_obtainable_title'));
     expect(stepTitles, contains('tutorial_info_direct_hunt_title'));
@@ -186,8 +188,9 @@ void main() {
     // Trigger onFinish
     tutorialOverlay.onFinish();
 
-    // Verify all 3 keys are explicitly persisted as seen in SharedPreferences
+    // Verify all 4 keys are explicitly persisted as seen in SharedPreferences
     expect(prefs.getBool('pokemon_details'), isTrue);
+    expect(prefs.getBool('collector_metadata'), isTrue);
     expect(prefs.getBool('gender_differences'), isTrue);
     expect(prefs.getBool('special_obtainable'), isTrue);
   });

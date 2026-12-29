@@ -288,6 +288,61 @@ void main() {
       final resolvedSheet1 = resolvedEntries['xl/worksheets/sheet1.xml']!;
       expect(resolvedSheet1, contains('<c r="E2" t="n"><v>42</v></c>'));
     });
+
+    test('keeps 6 columns by default and adds 4 metadata columns when includeMetadata is true', () {
+      final dex = UserDex(
+        id: 'dex_meta',
+        title: 'Collector Dex',
+        region: 'national',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+        caughtIds: ['25'],
+        entryMetadata: {
+          '25': PokemonEntryMetadata(
+            ball: 'moon_ball',
+            caughtDate: '2026-08-14',
+            originGame: 'emerald',
+            notes: '6IV & <Ribbon> "Master"',
+          ),
+          '151': PokemonEntryMetadata(
+            originGame: 'pokemon_bank',
+            notes: 'Pending',
+          ),
+        },
+      );
+
+      final defaultBytes = XlsxExporter.buildBackupWorkbook(
+        dexes: [dex],
+        hunts: const [],
+      );
+      final defaultSheet2 = _readZipEntriesAsUtf8(defaultBytes)['xl/worksheets/sheet2.xml']!;
+      expect(defaultSheet2, isNot(contains('caught_date')));
+      expect(defaultSheet2, isNot(contains('origin_game')));
+      expect(defaultSheet2, isNot(contains('moon_ball')));
+      expect(defaultSheet2, isNot(contains('pokemon_bank')));
+
+      final metaBytes = XlsxExporter.buildBackupWorkbook(
+        dexes: [dex],
+        hunts: const [],
+        includeMetadata: true,
+      );
+      final metaSheet2 = _readZipEntriesAsUtf8(metaBytes)['xl/worksheets/sheet2.xml']!;
+      for (final col in ['ball', 'caught_date', 'origin_game', 'notes']) {
+        expect(metaSheet2, contains(col));
+      }
+      expect(metaSheet2, contains('moon_ball'));
+      expect(metaSheet2, contains('2026-08-14'));
+      expect(metaSheet2, contains('emerald'));
+      expect(metaSheet2, contains('6IV &amp; &lt;Ribbon&gt; &quot;Master&quot;'));
+      // Metadata-only entry (not in caughtIds) must also be exported
+      expect(metaSheet2, contains('151'));
+      expect(metaSheet2, contains('pokemon_bank'));
+      expect(metaSheet2, contains('Pending'));
+    });
   });
 
   group('Canonical Pure-Dart Dex Counting Helpers', () {

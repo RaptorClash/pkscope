@@ -20,6 +20,7 @@ import 'special_obtainable_card.dart';
 import 'pokemon_shiny_hunts_card.dart';
 import 'gender_differences_card.dart';
 import 'cross_dex_status_bar.dart';
+import 'collector_metadata_card.dart';
 import 'lazy_expansion_card.dart';
 import '../../../utils/dex_logic_helper.dart';
 import 'evolution_line_batch_button.dart';
@@ -53,6 +54,7 @@ class PokemonInfoPage extends StatelessWidget {
   final GlobalKey? genderDifferencesKey;
   final GlobalKey? specialObtainableKey;
   final GlobalKey? shinyHuntBtnKey;
+  final GlobalKey? collectorMetadataKey;
 
   const PokemonInfoPage({
     super.key,
@@ -83,6 +85,7 @@ class PokemonInfoPage extends StatelessWidget {
     this.genderDifferencesKey,
     this.specialObtainableKey,
     this.shinyHuntBtnKey,
+    this.collectorMetadataKey,
   });
 
   @override
@@ -159,6 +162,12 @@ class PokemonInfoPage extends StatelessWidget {
             CrossDexStatusBar(
               entry: entry,
               currentDexId: dexId,
+            ),
+
+            CollectorMetadataCard(
+              key: collectorMetadataKey,
+              entry: entry,
+              dexId: dexId,
             ),
 
             if (isSpecial)

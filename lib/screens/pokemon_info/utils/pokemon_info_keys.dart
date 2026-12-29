@@ -21,6 +21,7 @@ class PokemonInfoKeys {
   final Map<String, GlobalKey> genderDifferences = {};
   final Map<String, GlobalKey> specialObtainable = {};
   final Map<String, GlobalKey> shinyHuntBtn = {};
+  final Map<String, GlobalKey> collectorMetadata = {};
 
   GlobalKey get(Map<String, GlobalKey> map, String id) {
     return map.putIfAbsent(id, () => GlobalKey());
@@ -48,5 +49,6 @@ class PokemonInfoKeys {
     genderDifferences.removeWhere((id, _) => !activeIds.contains(id));
     specialObtainable.removeWhere((id, _) => !activeIds.contains(id));
     shinyHuntBtn.removeWhere((id, _) => !activeIds.contains(id));
+    collectorMetadata.removeWhere((id, _) => !activeIds.contains(id));
   }
 }

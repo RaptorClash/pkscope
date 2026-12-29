@@ -516,6 +516,9 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get version_legends_z_a => '传说：Z-A';
 	@override String get version_colosseum => '宝可梦竞技场';
 	@override String get version_xd => '神奇宝贝 XD：黑暗风暴';
+	@override String get version_pokemon_go => '精灵宝可梦GO';
+	@override String get version_pokemon_bank => '宝可梦银行';
+	@override String get version_pokemon_home => '宝可梦HOME';
 	@override String get region_legendary_dex => '传奇德克斯';
 	@override String get region_mythical_dex => '神秘的德克斯';
 	@override String get group_egg_groups => '蛋群';
@@ -1565,6 +1568,26 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get alpha_status => '阿尔法宝可梦';
 	@override String get tutorial_info_alpha_title => '巨大的阿尔法！';
 	@override String get tutorial_info_alpha_text => '翡翠（以及很快的 Z-A）中的一些神奇宝贝可以作为巨型阿尔法来捕捉。 在这里标记它们！';
+	@override String get tutorial_info_collector_metadata_title => '收藏者元数据';
+	@override String get tutorial_info_collector_metadata_text => '在这里记录每只宝可梦的精灵球、捕捉日期、原游戏和个人笔记——非常适合完整图鉴和リボン大师收藏。即使取消选择“已捕捉”，你的信息也会保留。';
+	@override String get collector_metadata_title => '收藏者元数据';
+	@override String get collector_metadata_empty_hint => '添加精灵球、捕捉日期、原游戏及备注';
+	@override String get collector_metadata_ball => '精灵球';
+	@override String get collector_metadata_ball_none => '没有球';
+	@override String get collector_metadata_ball_select => '选择精灵球';
+	@override String get collector_metadata_ball_search => '寻找精灵球...';
+	@override String get collector_metadata_origin_game => '起源游戏';
+	@override String get collector_metadata_origin_game_none => '没有游戏';
+	@override String get collector_metadata_origin_game_select => '选择来源游戏';
+	@override String get collector_metadata_origin_game_search => '搜索游戏或输入自己的...';
+	@override String get collector_metadata_origin_game_custom => '使用自己的条目：{value}';
+	@override String get collector_metadata_caught_date => '抓获日期';
+	@override String get collector_metadata_caught_date_select => '选择日期';
+	@override String get collector_metadata_today => '今天';
+	@override String get collector_metadata_notes => '个人笔记';
+	@override String get collector_metadata_notes_hint => '例如 6IV，来自宝可梦银行...';
+	@override String get collector_metadata_note_badge => '笔记';
+	@override String get collector_metadata_reset => '重置';
 	@override String get tutorial_info_tera_title => '特拉类型';
 	@override String get tutorial_info_tera_text => '在帕尔迪亚，宝可梦可以拥有不同的泰拉属性。在这里记录你拥有的该宝可梦的泰拉属性。';
 	@override String get tutorial_info_ribbons_title => '收集徽章';
@@ -3821,6 +3844,9 @@ extension on TranslationsZhHans {
 			'version_legends_z_a' => '传说：Z-A',
 			'version_colosseum' => '宝可梦竞技场',
 			'version_xd' => '神奇宝贝 XD：黑暗风暴',
+			'version_pokemon_go' => '精灵宝可梦GO',
+			'version_pokemon_bank' => '宝可梦银行',
+			'version_pokemon_home' => '宝可梦HOME',
 			'region_legendary_dex' => '传奇德克斯',
 			'region_mythical_dex' => '神秘的德克斯',
 			'group_egg_groups' => '蛋群',
@@ -3853,11 +3879,11 @@ extension on TranslationsZhHans {
 			'ball_love_ball' => '心球',
 			'ball_heavy_ball' => '重球',
 			'ball_fast_ball' => '涡轮球',
+			_ => null,
+		} ?? switch (path) {
 			'ball_sport_ball' => '比赛用球',
 			'ball_premier_ball' => '超级球',
 			'ball_repeat_ball' => '重球',
-			_ => null,
-		} ?? switch (path) {
 			'ball_timer_ball' => '计时器球',
 			'ball_nest_ball' => '雀巢球',
 			'ball_net_ball' => '无挡板篮球',
@@ -4367,11 +4393,11 @@ extension on TranslationsZhHans {
 			'tutorial_stats_intro_title' => '进展与统计',
 			'tutorial_stats_intro_text' => '打开 Dex 标题中的图表图标，详细分析您的总体捕获率。',
 			'tutorial_stats_breakdown_title' => '世代、类型和变体',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_stats_breakdown_text' => '找出您仍然缺少神奇宝贝的具体世代或类型。',
 			'tutorial_share_card_title' => '成功卡（共享卡）',
 			'tutorial_share_card_text' => '生成带有您的培训师姓名的官方文凭或信息图。',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_share_formats_title' => '格式和风格',
 			'tutorial_share_formats_text' => '选择横向 (16:9)、方形 (1:1) 或 Instagram 故事 (9:16) 并以 PNG 格式分享！',
 			'tutorial_chapter_pokemon_info_title' => '7. 宝可梦详情与计算器 (v1.6)',
@@ -4874,6 +4900,28 @@ extension on TranslationsZhHans {
 			'alpha_status' => '阿尔法宝可梦',
 			'tutorial_info_alpha_title' => '巨大的阿尔法！',
 			'tutorial_info_alpha_text' => '翡翠（以及很快的 Z-A）中的一些神奇宝贝可以作为巨型阿尔法来捕捉。 在这里标记它们！',
+			'tutorial_info_collector_metadata_title' => '收藏者元数据',
+			'tutorial_info_collector_metadata_text' => '在这里记录每只宝可梦的精灵球、捕捉日期、原游戏和个人笔记——非常适合完整图鉴和リボン大师收藏。即使取消选择“已捕捉”，你的信息也会保留。',
+			'collector_metadata_title' => '收藏者元数据',
+			'collector_metadata_empty_hint' => '添加精灵球、捕捉日期、原游戏及备注',
+			'collector_metadata_ball' => '精灵球',
+			'collector_metadata_ball_none' => '没有球',
+			'collector_metadata_ball_select' => '选择精灵球',
+			_ => null,
+		} ?? switch (path) {
+			'collector_metadata_ball_search' => '寻找精灵球...',
+			'collector_metadata_origin_game' => '起源游戏',
+			'collector_metadata_origin_game_none' => '没有游戏',
+			'collector_metadata_origin_game_select' => '选择来源游戏',
+			'collector_metadata_origin_game_search' => '搜索游戏或输入自己的...',
+			'collector_metadata_origin_game_custom' => '使用自己的条目：{value}',
+			'collector_metadata_caught_date' => '抓获日期',
+			'collector_metadata_caught_date_select' => '选择日期',
+			'collector_metadata_today' => '今天',
+			'collector_metadata_notes' => '个人笔记',
+			'collector_metadata_notes_hint' => '例如 6IV，来自宝可梦银行...',
+			'collector_metadata_note_badge' => '笔记',
+			'collector_metadata_reset' => '重置',
 			'tutorial_info_tera_title' => '特拉类型',
 			'tutorial_info_tera_text' => '在帕尔迪亚，宝可梦可以拥有不同的泰拉属性。在这里记录你拥有的该宝可梦的泰拉属性。',
 			'tutorial_info_ribbons_title' => '收集徽章',
@@ -4884,8 +4932,6 @@ extension on TranslationsZhHans {
 			'cat_trades' => '交换',
 			'cat_orre' => '斗兽场和XD',
 			'advanced_sort_title' => '高级排序',
-			_ => null,
-		} ?? switch (path) {
 			'sort_mega_title' => '超级进化',
 			'sort_gmax_title' => '超级 Dynamax',
 			'sort_regional_title' => '地区形态',
@@ -5375,6 +5421,8 @@ extension on TranslationsZhHans {
 			'scanner_home_desktop_only' => '桌面追踪器与覆盖层',
 			'scanner_home_mobile_camera' => '摄像头追踪器',
 			'scanner_home_webcam_photo' => '网络摄像头和照片追踪器',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_profile_standard' => '默认',
 			'scanner_profile_pixel_art' => '像素艺术（DS）',
 			'scanner_profile_camera_display' => '相机 / 显示屏',
@@ -5398,8 +5446,6 @@ extension on TranslationsZhHans {
 			'scanner_dock_live' => '直播',
 			'scanner_dock_paused' => '已暂停',
 			'scanner_dock_active' => '实时追踪器已激活',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_dock_inactive' => '追踪器已暂停',
 			'scanner_dock_caught' => '✔ 被抓住',
 			'scanner_dock_missing' => '在目标图鉴中缺失',
@@ -5889,6 +5935,8 @@ extension on TranslationsZhHans {
 			'scanner_self_scan_overlap_title' => 'PKScope 位于主动扫描区域',
 			'scanner_self_scan_overlap_body' => 'PKScope 窗口覆盖了被监控的屏幕区域。因此，实时 OCR 可能会扫描自身的文本并消耗不必要的性能。',
 			'scanner_self_scan_overlap_suppress' => '不再显示此提示',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_self_scan_overlap_ignore' => '保持未掩盖',
 			'scanner_self_scan_overlap_mask' => '隐藏 PKScope（推荐）',
 			'shiny_auto_transition_none_warning' => '在“仅图片切换”模式下，目前未激活黑屏或白屏重置。请至少启用一个过渡效果或选择其他模式。',
@@ -5912,8 +5960,6 @@ extension on TranslationsZhHans {
 			'tutorial_auto_api_demo_server_title' => '安全的本地实时 API 服务器',
 			'tutorial_auto_api_demo_server_text' => '本地 REST 和 WebSocket 服务器默认只监听 127.0.0.1:59123，并使用 256 位承载令牌保护每次变更。',
 			'tutorial_auto_api_demo_cli_title' => 'PKScope 命令行界面 (pkscope)',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_auto_api_demo_cli_text' => '直接在终端中控制Dexe、捕捉、闪光捕猎和导出。应用程序运行时，GUI会实时更新——否则CLI会直接访问SQLite（WAL）。',
 			'tutorial_auto_api_demo_tui_title' => '终端仪表板（pkscope-tui）',
 			'tutorial_auto_api_demo_tui_text' => '交互式终端界面提供4种显示风格（现代、纯粹、经典、高对比度）、鼠标支持以及通过WebSocket的实时同步。',
@@ -6403,6 +6449,8 @@ extension on TranslationsZhHans {
 			'dex_empty_hint' => '这个图鉴是空的。\n点击右上角的编辑图标（清单），以添加宝可梦！',
 			'scanner_no_camera_found' => '此设备未找到摄像头。',
 			'scanner_added_to_dex' => '已登记在“{dex}”！',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_pokemon_ignored' => '忽略 {name}。',
 			'scanner_window_camera_load_failed' => '窗口/摄像头列表无法加载: {error}',
 			'theme_mode_label' => '设计模式',
@@ -6426,8 +6474,6 @@ extension on TranslationsZhHans {
 			'theme_sync_active_subtitle' => '关闭 = 每台设备使用自己的颜色；保存的自定义预设始终同步',
 			'theme_open_studio' => '打开扩展主题工作室（实验性）',
 			'theme_studio_experimental_badge' => '实验性的',
-			_ => null,
-		} ?? switch (path) {
 			'theme_studio_experimental_hint' => '实验功能 — 用于尝试自己的配色方案。',
 			'theme_bg_harmonize_hint' => '应用栏、卡片和对话框会自动调整',
 			'theme_remove_custom_color' => '移除自定义颜色',

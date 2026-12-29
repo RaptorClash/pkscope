@@ -794,6 +794,14 @@ class DexStorageService {
 
           final lStr = p['caught_languages']?.toString() ?? '';
           if (lStr.isNotEmpty) dex.caughtLanguages[uId] = lStr.split(',');
+
+          final meta = PokemonEntryMetadata(
+            ball: p['caught_ball']?.toString(),
+            caughtDate: p['caught_date']?.toString(),
+            originGame: p['origin_game']?.toString(),
+            notes: p['notes']?.toString(),
+          );
+          if (meta.isNotEmpty) dex.entryMetadata[uId] = meta;
         }
       }
 

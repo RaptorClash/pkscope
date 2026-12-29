@@ -341,7 +341,10 @@ class _FakeApiBackend implements LocalApiBackend {
   }
 
   @override
-  Future<Map<String, dynamic>> exportData({String format = 'json'}) async {
+  Future<Map<String, dynamic>> exportData({
+    String format = 'json',
+    bool includeMetadata = false,
+  }) async {
     if (format == 'csv') {
       return {'format': 'csv', 'content': 'dex_id,title\ndex_kanto,Kanto Living Dex\n'};
     }
