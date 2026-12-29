@@ -1058,12 +1058,8 @@ class _DexScreenState extends State<DexScreen> {
   }
 
   void _toggleBatchSelectMode({UserDex? liveDex}) {
+    if (_isEditMode) return;
     setState(() {
-      if (!_isBatchSelectMode && _isEditMode && liveDex != null) {
-        _isEditMode = false;
-        _selectedForEdit.clear();
-        _isMoveTargetMode = false;
-      }
       _isBatchSelectMode = !_isBatchSelectMode;
       _selectedForBatch.clear();
       _lastBatchClickedId = null;
@@ -1641,34 +1637,41 @@ class _DexScreenState extends State<DexScreen> {
           filteredCount: filteredList.length,
           totalCount: baseList.length,
           isBatchSelectMode: _isBatchSelectMode,
-          onToggleBatchSelectMode: () => _toggleBatchSelectMode(liveDex: liveDex),
-          onQuickCheckFiltered: () => _executeBatchMutation(
-            provider: provider,
-            liveDex: liveDex,
-            targetIds: filteredList.map((e) => e.uniqueId),
-            isCaught: true,
-          ),
-          onQuickUncheckFiltered: () => _executeBatchMutation(
-            provider: provider,
-            liveDex: liveDex,
-            targetIds: filteredList.map((e) => e.uniqueId),
-            isCaught: false,
-          ),
-          onQuickSelectFiltered: () {
-            setState(() {
-              _isEditMode = false;
-              _selectedForEdit.clear();
-              _isMoveTargetMode = false;
-              _isBatchSelectMode = true;
-              _selectedForBatch
-                ..clear()
-                ..addAll(
-                  filteredList
-                      .where((e) => e.uniqueId.isNotEmpty && !e.isPlaceholder)
-                      .map((e) => e.uniqueId),
-                );
-            });
-          },
+          onToggleBatchSelectMode: _isEditMode
+              ? null
+              : () => _toggleBatchSelectMode(liveDex: liveDex),
+          onQuickCheckFiltered: _isEditMode
+              ? null
+              : () => _executeBatchMutation(
+                    provider: provider,
+                    liveDex: liveDex,
+                    targetIds: filteredList.map((e) => e.uniqueId),
+                    isCaught: true,
+                  ),
+          onQuickUncheckFiltered: _isEditMode
+              ? null
+              : () => _executeBatchMutation(
+                    provider: provider,
+                    liveDex: liveDex,
+                    targetIds: filteredList.map((e) => e.uniqueId),
+                    isCaught: false,
+                  ),
+          onQuickSelectFiltered: _isEditMode
+              ? null
+              : () {
+                  setState(() {
+                    _isBatchSelectMode = true;
+                    _selectedForBatch
+                      ..clear()
+                      ..addAll(
+                        filteredList
+                            .where(
+                              (e) => e.uniqueId.isNotEmpty && !e.isPlaceholder,
+                            )
+                            .map((e) => e.uniqueId),
+                      );
+                  });
+                },
           onClearSearch: () {
             _debounce?.cancel();
             _searchController.clear();
@@ -2431,7 +2434,7 @@ class _DexScreenState extends State<DexScreen> {
           if (_isBatchSelectMode)
             DexBatchActionBar(
               selectedCount: _selectedForBatch.length,
-              showShinyAction: true,
+              showShinyAction: !liveDex.isShinyDex,
               showAlphaAction: const {
                 'hisui',
                 'legends_arceus',

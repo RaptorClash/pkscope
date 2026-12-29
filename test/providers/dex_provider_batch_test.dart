@@ -182,5 +182,56 @@ void main() {
       expect(restored25.isCaught, isFalse);
       expect(restored25.isAlpha, isFalse);
     });
+
+    test('batchApplyPokemonStatuses applies mixed flags in a single transaction and supports Undo', () async {
+      final dex = UserDex(
+        id: 'mixed',
+        title: 'Mixed',
+        region: 'national',
+        includeGenders: false,
+        includeRegional: true,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+        caughtIds: ['25'],
+      );
+      provider.addUserDexForTesting(dex);
+
+      int notifyCount = 0;
+      provider.addListener(() => notifyCount++);
+
+      final result = await provider.batchApplyPokemonStatuses(
+        'mixed',
+        const [
+          PokemonStatusBatchItem(
+            uniqueId: '4',
+            isCaught: true,
+            isShiny: true,
+            isAlpha: true,
+          ),
+          PokemonStatusBatchItem(
+            uniqueId: '25',
+            isCaught: false,
+          ),
+        ],
+      );
+
+      expect(result.changedCount, 2);
+      expect(result.skippedShinyLockedCount, 0);
+      expect(dex.caughtIds.toSet(), {'4'});
+      expect(dex.shinyIds.toSet(), {'4'});
+      expect(dex.alphaIds.toSet(), {'4'});
+      expect(notifyCount, 1);
+      expect(batchCalls, hasLength(1));
+      verify(() => mockSyncCoordinator.triggerAutoUpload()).called(1);
+
+      batchCalls.clear();
+      await provider.restoreBatchSnapshot('mixed', result.snapshot);
+      expect(dex.caughtIds.toSet(), {'25'});
+      expect(dex.shinyIds, isEmpty);
+      expect(dex.alphaIds, isEmpty);
+      expect(batchCalls, hasLength(1));
+    });
   });
 }

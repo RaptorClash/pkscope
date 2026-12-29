@@ -325,10 +325,7 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
   Future<void> _createDex() async {
     try {
       if (nameController.text.isNotEmpty) {
-        final existingIds = _importAfterCreate
-            ? widget.provider.userDexes.map((d) => d.id).toSet()
-            : const <String>{};
-        widget.provider.createDex(
+        final createdDex = widget.provider.createDex(
           nameController.text,
           selectedSubDex,
           includeGenders,
@@ -349,30 +346,30 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
           specialGames: specialGames,
         );
         if (_importAfterCreate && mounted) {
-          final createdDex = widget.provider.userDexes
-              .where((d) => !existingIds.contains(d.id))
-              .lastOrNull;
-          if (createdDex != null) {
-            final lang = LocaleSettings.currentLocale.languageCode;
-            final specialObtainables =
-                await DatabaseService.instance.getSpecialObtainables();
-            final events = createdDex.includeEvents ||
-                    createdDex.region == 'event_dex'
-                ? await DatabaseService.instance.getAllEventDistributions()
-                : const [];
-            final entries = await DexLogicHelper.buildEntriesInBackground(
-              createdDex,
-              widget.provider.allPokemon,
-              lang,
-              specialObtainables,
-              eventDistributions: events.cast(),
+          final lang = LocaleSettings.currentLocale.languageCode;
+          final specialObtainables =
+              await DatabaseService.instance.getSpecialObtainables();
+          final events = createdDex.includeEvents ||
+                  createdDex.region == 'event_dex'
+              ? await DatabaseService.instance.getAllEventDistributions()
+              : const [];
+          final entries = await DexLogicHelper.buildEntriesInBackground(
+            createdDex,
+            widget.provider.allPokemon,
+            lang,
+            specialObtainables,
+            eventDistributions: events.cast(),
+          );
+          if (mounted) {
+            final result = await CatchListImportDialog.show(
+              context,
+              dex: createdDex,
+              dexEntries: entries,
+              provider: widget.provider,
             );
-            if (mounted) {
-              await CatchListImportDialog.show(
-                context,
-                dex: createdDex,
-                dexEntries: entries,
-                provider: widget.provider,
+            if (result != null && result.changedCount > 0) {
+              NotificationHelper.showSuccess(
+                t.catch_import_done_toast(count: result.changedCount),
               );
             }
           }

@@ -195,5 +195,91 @@ MissingNo
       await provider.restoreBatchSnapshot('d2', result.snapshot);
       expect(dex.caughtIds.toSet(), {'25', '37'});
     });
+
+    test('applyImport writes CSV shiny+alpha + overwrite uncheck in one transaction without double-counting', () async {
+      final dex = UserDex(
+        id: 'd3',
+        title: 'Living',
+        region: 'national',
+        includeGenders: false,
+        includeRegional: true,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: true,
+        isShinyDex: false,
+        caughtIds: ['25'],
+      );
+      provider.addUserDexForTesting(dex);
+
+      int notifyCount = 0;
+      provider.addListener(() => notifyCount++);
+
+      const csv = '''
+id,name,caught,shiny,alpha
+4,Charmander,true,true,true
+''';
+      final preview = CatchListImportService.buildPreview(
+        csv,
+        dex,
+        dexEntries,
+        CatchListImportMode.overwrite,
+      );
+
+      final result = await CatchListImportService.applyImport(
+        provider,
+        dex,
+        preview,
+        CatchListImportMode.overwrite,
+      );
+
+      verify(() => mockDb.saveMultiplePokemonStatuses(any(), any())).called(1);
+      expect(notifyCount, 1);
+      expect(result.changedCount, 2);
+      expect(dex.caughtIds.toSet(), {'4'});
+      expect(dex.shinyIds.toSet(), {'4'});
+      expect(dex.alphaIds.toSet(), {'4'});
+    });
+
+    test('does not mark shiny-locked entry as caught or alpha in non-shiny Dex', () async {
+      final dex = UserDex(
+        id: 'd4',
+        title: 'Living',
+        region: 'national',
+        includeGenders: false,
+        includeRegional: true,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: true,
+        isShinyDex: false,
+      );
+      provider.addUserDexForTesting(dex);
+
+      const csv = '''
+id,caught,shiny,alpha
+658_ash,true,true,true
+''';
+      final preview = CatchListImportService.buildPreview(
+        csv,
+        dex,
+        dexEntries,
+        CatchListImportMode.merge,
+      );
+
+      expect(preview.skippedShinyLocked.map((e) => e.uniqueId), ['658_ash']);
+      expect(preview.newlyMatched, isEmpty);
+
+      final result = await CatchListImportService.applyImport(
+        provider,
+        dex,
+        preview,
+        CatchListImportMode.merge,
+      );
+
+      expect(dex.caughtIds, isEmpty);
+      expect(dex.shinyIds, isEmpty);
+      expect(dex.alphaIds, isEmpty);
+      expect(result.changedCount, 0);
+      expect(result.skippedShinyLockedCount, 1);
+    });
   });
 }

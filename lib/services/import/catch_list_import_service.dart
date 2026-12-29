@@ -1,3 +1,4 @@
+import 'package:pkscope_core/pkscope_core.dart' show PokemonStatusBatchItem;
 import '../../models/dex_view_models.dart';
 import '../../models/user_dex.dart';
 import '../../providers/dex_provider.dart';
@@ -135,7 +136,6 @@ class CatchListImportService {
 
       if (!seenMatchedIds.add(matched.uniqueId)) continue;
       importedCaughtIds.add(matched.uniqueId);
-      matchedRecords[matched.uniqueId] = record;
 
       final isCurrentlyCaught = DexLogicHelper.isPokemonCaught(
         dex,
@@ -151,8 +151,10 @@ class CatchListImportService {
       if (isLocked && !isCurrentlyCaught) {
         skippedShinyLocked.add(matched);
       } else if (isCurrentlyCaught) {
+        matchedRecords[matched.uniqueId] = record;
         alreadyCaught.add(matched);
       } else {
+        matchedRecords[matched.uniqueId] = record;
         newlyMatched.add(matched);
       }
     }
@@ -182,77 +184,77 @@ class CatchListImportService {
     );
   }
 
-  /// Applies [preview] atomically to [dex] via [provider.batchUpdatePokemonStatus].
+  /// Applies [preview] atomically to [dex] via [provider.batchApplyPokemonStatuses].
   static Future<BatchUpdateResult> applyImport(
     DexProvider provider,
     UserDex dex,
     CatchListPreview preview,
     CatchListImportMode mode,
   ) async {
-    final beforeCaught = List<String>.from(dex.caughtIds);
-    final beforeShiny = List<String>.from(dex.shinyIds);
-    final beforeAlpha = List<String>.from(dex.alphaIds);
+    final items = <PokemonStatusBatchItem>[];
 
-    int totalChanged = 0;
-    int totalSkippedLocked = 0;
-
-    final toCatchIds = preview.newlyMatched.map((e) => e.uniqueId).toList();
-    if (toCatchIds.isNotEmpty) {
-      final catchRes = await provider.batchUpdatePokemonStatus(
-        dex.id,
-        toCatchIds,
-        isCaught: true,
+    for (final entry in preview.newlyMatched) {
+      final record = preview.matchedRecordsByUniqueId[entry.uniqueId];
+      items.add(
+        PokemonStatusBatchItem(
+          uniqueId: entry.uniqueId,
+          isCaught: true,
+          isShiny: record?.isShiny == true ? true : null,
+          isAlpha: record?.isAlpha == true ? true : null,
+        ),
       );
-      totalChanged += catchRes.changedCount;
-      totalSkippedLocked += catchRes.skippedShinyLockedCount;
     }
 
-    final shinyIds = preview.matchedRecordsByUniqueId.entries
-        .where((e) => e.value.isShiny)
-        .map((e) => e.key)
-        .toList();
-    if (shinyIds.isNotEmpty) {
-      final shinyRes = await provider.batchUpdatePokemonStatus(
-        dex.id,
-        shinyIds,
-        isShiny: true,
-      );
-      totalChanged += shinyRes.changedCount;
-      totalSkippedLocked += shinyRes.skippedShinyLockedCount;
+    for (final entry in preview.alreadyCaught) {
+      final record = preview.matchedRecordsByUniqueId[entry.uniqueId];
+      if (record == null) continue;
+      final markShiny = record.isShiny &&
+          !ShinyLockService.isUniqueIdBlockingShinyLock(
+            entry.uniqueId,
+            dexRegion: dex.region,
+          );
+      final markAlpha = record.isAlpha;
+      if (markShiny || markAlpha) {
+        items.add(
+          PokemonStatusBatchItem(
+            uniqueId: entry.uniqueId,
+            isShiny: markShiny ? true : null,
+            isAlpha: markAlpha ? true : null,
+          ),
+        );
+      }
     }
 
-    final alphaIds = preview.matchedRecordsByUniqueId.entries
-        .where((e) => e.value.isAlpha)
-        .map((e) => e.key)
-        .toList();
-    if (alphaIds.isNotEmpty) {
-      final alphaRes = await provider.batchUpdatePokemonStatus(
-        dex.id,
-        alphaIds,
-        isAlpha: true,
-      );
-      totalChanged += alphaRes.changedCount;
+    if (mode == CatchListImportMode.overwrite) {
+      for (final entry in preview.toUncheckInOverwrite) {
+        items.add(
+          PokemonStatusBatchItem(
+            uniqueId: entry.uniqueId,
+            isCaught: false,
+          ),
+        );
+      }
     }
 
-    if (mode == CatchListImportMode.overwrite &&
-        preview.toUncheckInOverwrite.isNotEmpty) {
-      final uncheckRes = await provider.batchUpdatePokemonStatus(
-        dex.id,
-        preview.toUncheckInOverwrite.map((e) => e.uniqueId),
-        isCaught: false,
+    if (items.isEmpty) {
+      return BatchUpdateResult(
+        changedCount: 0,
+        skippedShinyLockedCount: preview.skippedShinyLocked.length,
+        snapshot: BatchStatusSnapshot(
+          dexId: dex.id,
+          previousCaughtIds: List<String>.from(dex.caughtIds),
+          previousShinyIds: List<String>.from(dex.shinyIds),
+          previousAlphaIds: List<String>.from(dex.alphaIds),
+        ),
       );
-      totalChanged += uncheckRes.changedCount;
     }
 
+    final res = await provider.batchApplyPokemonStatuses(dex.id, items);
     return BatchUpdateResult(
-      changedCount: totalChanged,
-      skippedShinyLockedCount: totalSkippedLocked,
-      snapshot: BatchStatusSnapshot(
-        dexId: dex.id,
-        previousCaughtIds: beforeCaught,
-        previousShinyIds: beforeShiny,
-        previousAlphaIds: beforeAlpha,
-      ),
+      changedCount: res.changedCount,
+      skippedShinyLockedCount:
+          res.skippedShinyLockedCount + preview.skippedShinyLocked.length,
+      snapshot: res.snapshot,
     );
   }
 }

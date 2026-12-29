@@ -2669,6 +2669,43 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     bool? isAlpha,
     bool propagateSync = true,
   }) async {
+    if (isCaught == null && isShiny == null && isAlpha == null) {
+      final dexIndex = userDexes.indexWhere((d) => d.id == dexId);
+      final dex = dexIndex == -1 ? null : userDexes[dexIndex];
+      return BatchUpdateResult(
+        changedCount: 0,
+        skippedShinyLockedCount: 0,
+        snapshot: BatchStatusSnapshot(
+          dexId: dexId,
+          previousCaughtIds: dex == null ? const [] : List<String>.from(dex.caughtIds),
+          previousShinyIds: dex == null ? const [] : List<String>.from(dex.shinyIds),
+          previousAlphaIds: dex == null ? const [] : List<String>.from(dex.alphaIds),
+        ),
+      );
+    }
+
+    return batchApplyPokemonStatuses(
+      dexId,
+      uniqueIds.map(
+        (id) => PokemonStatusBatchItem(
+          uniqueId: id,
+          isCaught: isCaught,
+          isShiny: isShiny,
+          isAlpha: isAlpha,
+        ),
+      ),
+      propagateSync: propagateSync,
+    );
+  }
+
+  /// Atomically applies per-entry caught, shiny, and/or alpha status mutations
+  /// within [dexId] in a single SQLite batch transaction, mirroring
+  /// base/instance ID consistency rules and respecting shiny locks.
+  Future<BatchUpdateResult> batchApplyPokemonStatuses(
+    String dexId,
+    Iterable<PokemonStatusBatchItem> items, {
+    bool propagateSync = true,
+  }) async {
     final dexIndex = userDexes.indexWhere((d) => d.id == dexId);
     if (dexIndex == -1) {
       return BatchUpdateResult(
@@ -2694,24 +2731,27 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       previousAlphaIds: beforeAlpha,
     );
 
-    if (isCaught == null && isShiny == null && isAlpha == null) {
+    final mergedItems = <String, _PendingBatchFlags>{};
+    for (final raw in items) {
+      final id = raw.uniqueId.trim();
+      if (id.isEmpty || DexLogicHelper.isPlaceholder(id)) continue;
+      if (raw.isCaught == null && raw.isShiny == null && raw.isAlpha == null) {
+        continue;
+      }
+      final existing = mergedItems[id] ?? const _PendingBatchFlags();
+      mergedItems[id] = _PendingBatchFlags(
+        isCaught: raw.isCaught ?? existing.isCaught,
+        isShiny: raw.isShiny ?? existing.isShiny,
+        isAlpha: raw.isAlpha ?? existing.isAlpha,
+      );
+    }
+
+    if (mergedItems.isEmpty) {
       return BatchUpdateResult(
         changedCount: 0,
         skippedShinyLockedCount: 0,
         snapshot: snapshot,
       );
-    }
-
-    final effectiveCaught = isCaught ??
-        ((isShiny == true || isAlpha == true) ? true : null);
-    final effectiveShiny = isShiny ??
-        (dex.isShinyDex && effectiveCaught != null ? effectiveCaught : null);
-
-    final deduped = <String>{};
-    for (final raw in uniqueIds) {
-      final id = raw.trim();
-      if (id.isEmpty || DexLogicHelper.isPlaceholder(id)) continue;
-      deduped.add(id);
     }
 
     final pendingWrites = <String, _PendingBatchFlags>{};
@@ -2732,7 +2772,8 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
 
     int changedCount = 0;
     int skippedShinyLockedCount = 0;
-    final syncTargets = <String>[];
+    final syncTargets =
+        <({String uid, bool? isCaught, bool? isShiny, bool? isAlpha})>[];
 
     Set<String> expandIdsToMark(String pokemonUniqueId, List<String> targetList) {
       final ids = <String>{pokemonUniqueId};
@@ -2859,7 +2900,15 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       return ids;
     }
 
-    for (final uid in deduped) {
+    for (final entry in mergedItems.entries) {
+      final uid = entry.key;
+      final item = entry.value;
+      final effectiveCaught = item.isCaught ??
+          ((item.isShiny == true || item.isAlpha == true) ? true : null);
+      final effectiveShiny = item.isShiny ??
+          (dex.isShinyDex && effectiveCaught != null ? effectiveCaught : null);
+      final isAlpha = item.isAlpha;
+
       final blocksShiny =
           ((dex.isShinyDex && effectiveCaught == true) ||
                   effectiveShiny == true) &&
@@ -2951,7 +3000,12 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
 
       if (entryChanged) {
         changedCount++;
-        syncTargets.add(uid);
+        syncTargets.add((
+          uid: uid,
+          isCaught: effectiveCaught,
+          isShiny: effectiveShiny,
+          isAlpha: isAlpha,
+        ));
       }
     }
 
@@ -2971,14 +3025,14 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
 
       if (propagateSync && syncTargets.isNotEmpty) {
         final syncFutures = <Future<void>>[];
-        for (final uid in syncTargets) {
+        for (final target in syncTargets) {
           syncFutures.addAll(
             _propagateCrossDexSyncSync(
               dexId,
-              uid,
-              isCaught: effectiveCaught,
-              isShiny: effectiveShiny,
-              isAlpha: isAlpha,
+              target.uid,
+              isCaught: target.isCaught,
+              isShiny: target.isShiny,
+              isAlpha: target.isAlpha,
             ),
           );
         }
