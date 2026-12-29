@@ -25,6 +25,7 @@ class XlsxExporter {
     required List<UserDex> dexes,
     required List<ShinyHunt> hunts,
     int Function(UserDex dex)? caughtCountResolver,
+    bool includeMetadata = false,
   }) {
     final dexRows = <List<Object?>>[
       const [
@@ -49,13 +50,14 @@ class XlsxExporter {
     ];
 
     final entryRows = <List<Object?>>[
-      const [
+      [
         'dex_id',
         'dex_title',
         'pokemon_id',
         'caught',
         'shiny',
         'alpha',
+        if (includeMetadata) ...const ['ball', 'caught_date', 'origin_game', 'notes'],
       ],
     ];
     for (final d in dexes) {
@@ -66,9 +68,11 @@ class XlsxExporter {
         ...caughtSet,
         ...shinySet,
         ...alphaSet,
+        if (includeMetadata) ...d.entryMetadata.keys,
       }.toList()
         ..sort();
       for (final uid in allIds) {
+        final meta = includeMetadata ? d.entryMetadata[uid] : null;
         entryRows.add([
           d.id,
           d.title,
@@ -76,6 +80,12 @@ class XlsxExporter {
           caughtSet.contains(uid) ? 1 : 0,
           shinySet.contains(uid) ? 1 : 0,
           alphaSet.contains(uid) ? 1 : 0,
+          if (includeMetadata) ...[
+            meta?.ball ?? '',
+            meta?.caughtDate ?? '',
+            meta?.originGame ?? '',
+            meta?.notes ?? '',
+          ],
         ]);
       }
     }

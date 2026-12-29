@@ -181,7 +181,10 @@ class _LuaTestApiBackend implements LocalApiBackend {
   }
 
   @override
-  Future<Map<String, dynamic>> exportData({String format = 'json'}) async => {};
+  Future<Map<String, dynamic>> exportData({
+    String format = 'json',
+    bool includeMetadata = false,
+  }) async => {};
 
   @override
   Future<Map<String, dynamic>> triggerSync() async => {'synced': true};

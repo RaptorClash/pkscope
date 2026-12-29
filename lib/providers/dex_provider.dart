@@ -2658,6 +2658,32 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// Updates optional per-entry collector metadata (ball, catch date, origin game, notes).
+  ///
+  /// Removing all fields deletes the key from memory while persisting empty strings in SQLite
+  /// so Cloud Sync patch-merge propagates the reset cleanly.
+  Future<void> updatePokemonMetadata(
+    String dexId,
+    String uniqueId,
+    PokemonEntryMetadata metadata,
+  ) async {
+    final dexIndex = userDexes.indexWhere((d) => d.id == dexId);
+    if (dexIndex == -1) return;
+
+    if (metadata.isEmpty) {
+      userDexes[dexIndex].entryMetadata.remove(uniqueId);
+    } else {
+      userDexes[dexIndex].entryMetadata[uniqueId] = metadata;
+    }
+    notifyListeners();
+    await db.savePokemonStatus(
+      dexId,
+      uniqueId,
+      metadata: metadata,
+    );
+    triggerAutoUpload();
+  }
+
   /// Atomically updates caught, shiny, and/or alpha status for multiple Pokémon
   /// within [dexId], mirroring base/instance ID consistency rules, respecting
   /// shiny locks, and persisting in a single SQLite batch transaction.

@@ -173,8 +173,16 @@ class PKScopeApiClient {
     'caught': caught,
   });
 
-  Future<Map<String, dynamic>> exportData({String format = 'json'}) =>
-      _getJson('/api/export', query: {'format': format});
+  Future<Map<String, dynamic>> exportData({
+    String format = 'json',
+    bool includeMetadata = false,
+  }) => _getJson(
+    '/api/export',
+    query: {
+      'format': format,
+      if (includeMetadata) 'include_metadata': 'true',
+    },
+  );
 
   Future<Map<String, dynamic>> triggerSync() => _postJson('/api/sync', const {});
 

@@ -116,7 +116,10 @@ class _EventsTestBackend implements LocalApiBackend {
   @override
   Future<Map<String, dynamic>?> addShinyPhase({required String huntId, int? caughtPokemonId, String? caughtPokemonName, String? caughtFormName, String? caughtGender, bool removeFromTargetForms = false, int? encounters, bool caught = false}) async => null;
   @override
-  Future<Map<String, dynamic>> exportData({String format = 'json'}) async => const {};
+  Future<Map<String, dynamic>> exportData({
+    String format = 'json',
+    bool includeMetadata = false,
+  }) async => const {};
   @override
   Future<Map<String, dynamic>> triggerSync() async => const {};
   @override

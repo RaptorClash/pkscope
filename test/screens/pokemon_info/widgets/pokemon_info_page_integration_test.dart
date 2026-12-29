@@ -296,6 +296,7 @@ void main() {
       final userDex = UserDex.fallback('test_dex');
 
       when(() => mockDexProvider.userDexes).thenReturn([userDex]);
+      when(() => mockDexProvider.ballUrls).thenReturn(const {});
     });
 
     testWidgets('Rendert GenderDifferencesCard wenn Pokemon hasGenderDifferences true ist', (tester) async {

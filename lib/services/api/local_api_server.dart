@@ -80,7 +80,10 @@ abstract class LocalApiBackend {
     bool caught = false,
   });
 
-  Future<Map<String, dynamic>> exportData({String format = 'json'});
+  Future<Map<String, dynamic>> exportData({
+    String format = 'json',
+    bool includeMetadata = false,
+  });
   Future<Map<String, dynamic>> triggerSync();
   Future<Map<String, dynamic>> getSettings();
   Future<Map<String, dynamic>> updateSettings(Map<String, dynamic> body);
@@ -695,7 +698,16 @@ class LocalApiServer {
     // --- Export / Sync / Settings ---
     if (method == 'GET' && request.uri.path == '/api/export') {
       final format = request.uri.queryParameters['format'] ?? 'json';
-      return _sendJson(request, 200, await backend.exportData(format: format));
+      final includeMetadata =
+          request.uri.queryParameters['include_metadata'] == 'true';
+      return _sendJson(
+        request,
+        200,
+        await backend.exportData(
+          format: format,
+          includeMetadata: includeMetadata,
+        ),
+      );
     }
     if (method == 'POST' && request.uri.path == '/api/sync') {
       final res = await backend.triggerSync();

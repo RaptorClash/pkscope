@@ -242,14 +242,17 @@ void main() {
           req.response.write('{}');
         case 'GET /api/export':
           final fmt = req.uri.queryParameters['format'] ?? 'json';
+          final incMeta = req.uri.queryParameters['include_metadata'] == 'true';
           if (fmt == 'xlsx') {
             final bytes = XlsxExporter.buildBackupWorkbook(
               dexes: const [],
               hunts: const [],
+              includeMetadata: incMeta,
             );
             req.response.write(jsonEncode({
               'format': 'xlsx',
               'encoding': 'base64',
+              'includeMetadata': incMeta,
               'content': base64Encode(bytes),
             }));
           } else {
@@ -335,6 +338,9 @@ void main() {
     final liveXlsxPath = p.join(tempDir.path, 'live_backup.xlsx');
     expect((await runLive(['export', '--format', 'xlsx', '--out', liveXlsxPath, '--json'])).$1, 0);
     expect(File(liveXlsxPath).readAsBytesSync().sublist(0, 4), [0x50, 0x4B, 0x03, 0x04]);
+    final liveXlsxMetaPath = p.join(tempDir.path, 'live_backup_meta.xlsx');
+    expect((await runLive(['export', '--format', 'xlsx', '--out', liveXlsxMetaPath, '--include-metadata', '--json'])).$1, 0);
+    expect(File(liveXlsxMetaPath).readAsBytesSync().sublist(0, 4), [0x50, 0x4B, 0x03, 0x04]);
     expect(jsonDecode((await runLive(['sync', '--json'])).$2)['synced'], isTrue);
 
     expect((await runLive(['tracker', 'windows'])).$2, contains('mGBA'));

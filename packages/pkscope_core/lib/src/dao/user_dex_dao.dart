@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:sqflite_common/sqlite_api.dart';
+import '../models/pokemon_entry_metadata.dart';
 import '../models/user_dex.dart';
 
 /// Represents a single partial status mutation within an atomic batch write.
@@ -67,6 +68,16 @@ class UserDexDao {
         if (lStr.isNotEmpty) {
           dex.caughtLanguages[uId] = lStr.split(',');
         }
+
+        final meta = PokemonEntryMetadata(
+          ball: p['caught_ball']?.toString(),
+          caughtDate: p['caught_date']?.toString(),
+          originGame: p['origin_game']?.toString(),
+          notes: p['notes']?.toString(),
+        );
+        if (meta.isNotEmpty) {
+          dex.entryMetadata[uId] = meta;
+        }
       }
       dexes.add(dex);
     }
@@ -84,6 +95,7 @@ class UserDexDao {
     dexMap.remove('caught_ribbons');
     dexMap.remove('caught_tera_types');
     dexMap.remove('caught_languages');
+    dexMap.remove('entry_metadata');
     dexMap['updated_at'] = DateTime.now().toUtc().millisecondsSinceEpoch;
     dexMap['deleted_at'] = 0;
 
@@ -125,6 +137,7 @@ class UserDexDao {
         ...dex.caughtRibbons.keys,
         ...dex.caughtTeraTypes.keys,
         ...dex.caughtLanguages.keys,
+        ...dex.entryMetadata.keys,
       }..removeWhere((id) => id.isEmpty);
 
       if (allIds.isEmpty) return;
@@ -135,12 +148,14 @@ class UserDexDao {
         final ribbons = (dex.caughtRibbons[uid] ?? const <String>[]).join(',');
         final teraTypes = (dex.caughtTeraTypes[uid] ?? const <String>[]).join(',');
         final languages = (dex.caughtLanguages[uid] ?? const <String>[]).join(',');
+        final meta = dex.entryMetadata[uid];
         batch.rawInsert('''
           INSERT INTO user_pokemon (
             dex_id, unique_id, is_caught, is_shiny, is_ignored, is_alpha,
-            caught_ribbons, caught_tera_types, caught_languages, updated_at
+            caught_ribbons, caught_tera_types, caught_languages,
+            caught_ball, caught_date, origin_game, notes, updated_at
           )
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(dex_id, unique_id) DO UPDATE SET
             is_caught = excluded.is_caught,
             is_shiny = excluded.is_shiny,
@@ -149,6 +164,10 @@ class UserDexDao {
             caught_ribbons = excluded.caught_ribbons,
             caught_tera_types = excluded.caught_tera_types,
             caught_languages = excluded.caught_languages,
+            caught_ball = excluded.caught_ball,
+            caught_date = excluded.caught_date,
+            origin_game = excluded.origin_game,
+            notes = excluded.notes,
             updated_at = excluded.updated_at
         ''', [
           dex.id,
@@ -160,6 +179,10 @@ class UserDexDao {
           ribbons,
           teraTypes,
           languages,
+          meta?.ball ?? '',
+          meta?.caughtDate ?? '',
+          meta?.originGame ?? '',
+          meta?.notes ?? '',
           now,
         ]);
       }
@@ -264,6 +287,7 @@ class UserDexDao {
     List<String>? ribbons,
     List<String>? teraTypes,
     List<String>? languages,
+    PokemonEntryMetadata? metadata,
   }) async {
     final db = await _getDatabase();
     final data = <String, Object?>{
@@ -276,6 +300,10 @@ class UserDexDao {
       if (ribbons != null) 'caught_ribbons': ribbons.join(','),
       if (teraTypes != null) 'caught_tera_types': teraTypes.join(','),
       if (languages != null) 'caught_languages': languages.join(','),
+      if (metadata != null) 'caught_ball': metadata.ball ?? '',
+      if (metadata != null) 'caught_date': metadata.caughtDate ?? '',
+      if (metadata != null) 'origin_game': metadata.originGame ?? '',
+      if (metadata != null) 'notes': metadata.notes ?? '',
       'updated_at': DateTime.now().toUtc().millisecondsSinceEpoch,
     };
 

@@ -311,20 +311,26 @@ class TutorialChapters {
       ],
     ),
 
-    // 7. Pokémon Details & Tools (v1.6)
+    // 7. Pokémon Details & Tools (v1.7)
     TutorialChapter(
       id: 'module_pokemon_info',
       titleKey: 'tutorial_chapter_pokemon_info_title',
       descKey: 'tutorial_chapter_pokemon_info_desc',
       icon: Icons.search,
-      version: 2,
+      version: 3,
       requiredFeatureKeys: const [
         'pokemon_details',
+        'collector_metadata',
         'gender_differences',
         'special_obtainable',
       ],
-      stepCount: 5,
+      stepCount: 6,
       demoSteps: [
+        TutorialStep(
+          titleKey: 'tutorial_info_collector_metadata_title',
+          textKey: 'tutorial_info_collector_metadata_text',
+          rotomMood: RotomMood.explaining,
+        ),
         TutorialStep(
           titleKey: 'tutorial_info_gender_title',
           textKey: 'tutorial_info_gender_text',

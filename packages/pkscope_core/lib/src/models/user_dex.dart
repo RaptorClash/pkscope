@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dex_sync_link.dart';
+import 'pokemon_entry_metadata.dart';
 class CustomBoxState {
   String title;
   List<String> pokemonIds;
@@ -113,6 +114,7 @@ class UserDex {
   Map<String, List<String>> caughtRibbons = {};
   Map<String, List<String>> caughtTeraTypes = {};
   Map<String, List<String>> caughtLanguages = {};
+  Map<String, PokemonEntryMetadata> entryMetadata = {};
   List<CustomBoxState> customBoxes = [];
   List<DexSyncLink> syncLinks = [];
 
@@ -148,6 +150,7 @@ class UserDex {
     Map<String, List<String>>? caughtRibbons,
     Map<String, List<String>>? caughtTeraTypes,
     Map<String, List<String>>? caughtLanguages,
+    Map<String, PokemonEntryMetadata>? entryMetadata,
     List<DexSyncLink>? syncLinks,
   })  : eventRegions = eventRegions != null ? List.from(eventRegions) : [],
         eventCategories = eventCategories != null ? List.from(eventCategories) : [],
@@ -161,6 +164,7 @@ class UserDex {
         caughtRibbons = caughtRibbons != null ? Map.from(caughtRibbons) : {},
         caughtTeraTypes = caughtTeraTypes != null ? Map.from(caughtTeraTypes) : {},
         caughtLanguages = caughtLanguages != null ? Map.from(caughtLanguages) : {},
+        entryMetadata = entryMetadata != null ? Map.from(entryMetadata) : {},
         syncLinks = syncLinks != null ? List.from(syncLinks) : [];
 
   factory UserDex.fallback([String id = '']) => UserDex(
@@ -211,12 +215,16 @@ class UserDex {
     Map<String, List<String>>? caughtRibbons,
     Map<String, List<String>>? caughtTeraTypes,
     Map<String, List<String>>? caughtLanguages,
+    Map<String, PokemonEntryMetadata>? entryMetadata,
     List<CustomBoxState>? customBoxes,
     List<DexSyncLink>? syncLinks,
   }) {
     Map<String, List<String>> cloneListMap(Map<String, List<String>> source) => {
       for (final e in source.entries) e.key: List<String>.from(e.value),
     };
+    Map<String, PokemonEntryMetadata> cloneMetaMap(
+      Map<String, PokemonEntryMetadata> source,
+    ) => {for (final e in source.entries) e.key: e.value};
 
     return UserDex(
       id: id ?? this.id,
@@ -249,6 +257,7 @@ class UserDex {
       caughtRibbons: caughtRibbons != null ? cloneListMap(caughtRibbons) : cloneListMap(this.caughtRibbons),
       caughtTeraTypes: caughtTeraTypes != null ? cloneListMap(caughtTeraTypes) : cloneListMap(this.caughtTeraTypes),
       caughtLanguages: caughtLanguages != null ? cloneListMap(caughtLanguages) : cloneListMap(this.caughtLanguages),
+      entryMetadata: entryMetadata != null ? cloneMetaMap(entryMetadata) : cloneMetaMap(this.entryMetadata),
       customBoxes: customBoxes ?? this.customBoxes.map((b) => b.copyWith()).toList(),
       syncLinks: syncLinks ?? List<DexSyncLink>.from(this.syncLinks),
     );
@@ -292,6 +301,7 @@ class UserDex {
       caughtRibbons: {},
       caughtTeraTypes: {},
       caughtLanguages: {},
+      entryMetadata: {},
     );
   }
 
@@ -371,6 +381,10 @@ class UserDex {
       'caughtRibbons': caughtRibbons,
       'caughtTeraTypes': caughtTeraTypes,
       'caughtLanguages': caughtLanguages,
+      'entryMetadata': {
+        for (final entry in entryMetadata.entries)
+          if (entry.value.isNotEmpty) entry.key: entry.value.toJson(),
+      },
     };
   }
 
@@ -424,7 +438,26 @@ class UserDex {
           (key, value) => MapEntry(key.toString(), List<String>.from(value)),
         ),
       ),
+      entryMetadata: _decodeEntryMetadata(json['entryMetadata']),
     );
+  }
+
+  static Map<String, PokemonEntryMetadata> _decodeEntryMetadata(Object? raw) {
+    if (raw is! Map) return {};
+    final out = <String, PokemonEntryMetadata>{};
+    for (final entry in raw.entries) {
+      final value = entry.value;
+      if (value is Map<String, dynamic>) {
+        final parsed = PokemonEntryMetadata.fromJson(value);
+        if (parsed.isNotEmpty) out[entry.key.toString()] = parsed;
+      } else if (value is Map) {
+        final parsed = PokemonEntryMetadata.fromJson(
+          Map<String, dynamic>.from(value),
+        );
+        if (parsed.isNotEmpty) out[entry.key.toString()] = parsed;
+      }
+    }
+    return out;
   }
 
   static List<DexSyncLink> _decodeSyncLinks(Object? raw) {

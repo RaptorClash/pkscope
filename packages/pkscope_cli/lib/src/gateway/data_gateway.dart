@@ -916,14 +916,26 @@ class DataGateway {
     await _db.shinyHuntDao.deleteShinyHunt(huntId);
   }
 
-  Future<Map<String, dynamic>> exportData({String format = 'json'}) async {
-    if (isLive) return apiClient!.exportData(format: format);
+  Future<Map<String, dynamic>> exportData({
+    String format = 'json',
+    bool includeMetadata = false,
+  }) async {
+    if (isLive) {
+      return apiClient!.exportData(
+        format: format,
+        includeMetadata: includeMetadata,
+      );
+    }
     final dexes = await _db.userDexDao.getAllUserDexes();
     final folders = await _db.userDexDao.getAllFolders();
     final structure = await _db.userDexDao.getStructure();
     final hunts = await _db.shinyHuntDao.getAllShinyHunts();
     if (format == 'xlsx') {
-      final bytes = XlsxExporter.buildBackupWorkbook(dexes: dexes, hunts: hunts);
+      final bytes = XlsxExporter.buildBackupWorkbook(
+        dexes: dexes,
+        hunts: hunts,
+        includeMetadata: includeMetadata,
+      );
       return {
         'format': 'xlsx',
         'encoding': 'base64',

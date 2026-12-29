@@ -79,6 +79,7 @@ class _PokemonInfoScreenState extends State<PokemonInfoScreen> {
         ),
         () {
           tutProvider.markFeatureAsSeen('pokemon_details');
+          tutProvider.markFeatureAsSeen('collector_metadata');
           tutProvider.markFeatureAsSeen('gender_differences');
           tutProvider.markFeatureAsSeen('special_obtainable');
         },
@@ -122,6 +123,12 @@ class _PokemonInfoScreenState extends State<PokemonInfoScreen> {
         targetKey: _keys.get(_keys.alphaToggle, currentId),
         titleKey: 'tutorial_info_alpha_title',
         textKey: 'tutorial_info_alpha_text',
+        requireTargetTap: false,
+      ),
+      TutorialStep(
+        targetKey: _keys.get(_keys.collectorMetadata, currentId),
+        titleKey: 'tutorial_info_collector_metadata_title',
+        textKey: 'tutorial_info_collector_metadata_text',
         requireTargetTap: false,
       ),
       TutorialStep(
@@ -607,6 +614,7 @@ class _PokemonInfoScreenState extends State<PokemonInfoScreen> {
             genderDifferencesKey: _keys.get(_keys.genderDifferences, id),
             specialObtainableKey: _keys.get(_keys.specialObtainable, id),
             shinyHuntBtnKey: _keys.get(_keys.shinyHuntBtn, id),
+            collectorMetadataKey: _keys.get(_keys.collectorMetadata, id),
           );
         },
       ),

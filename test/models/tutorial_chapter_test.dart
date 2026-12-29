@@ -62,13 +62,18 @@ void main() {
         'module_automation',
       ]));
 
-      // Verify v1.6 new chapters count (6 chapters: boxes, shiny, stats, info, route, controls)
+      // Verify v1.6 new chapters count (5 chapters: boxes, shiny, stats, route, controls; info bumped to v3)
       final v16Chapters = chapters.where((c) => c.isNewInV16).toList();
-      expect(v16Chapters.length, equals(6));
+      expect(v16Chapters.length, equals(5));
 
-      // Verify v1.7 new chapters (mobile scanner, desktop scanner, shiny auto-counter, languages, automation)
+      // Verify v1.7 new chapters (info updated for collector metadata + mobile/desktop scanner, auto-counter, languages, automation)
       final v17Chapters = chapters.where((c) => c.isNewInV17).toList();
-      expect(v17Chapters.length, equals(5));
+      expect(v17Chapters.length, equals(6));
+
+      final infoCh = chapters.firstWhere((c) => c.id == 'module_pokemon_info');
+      expect(infoCh.version, equals(3));
+      expect(infoCh.stepCount, equals(6));
+      expect(infoCh.requiredFeatureKeys, contains('collector_metadata'));
 
       final shinyCh = chapters.firstWhere((c) => c.id == 'module_shiny_hunt');
       expect(shinyCh.stepCount, equals(6));

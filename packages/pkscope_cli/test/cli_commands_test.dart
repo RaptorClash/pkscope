@@ -1,11 +1,47 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:path/path.dart' as p;
 import 'package:pkscope_cli/pkscope_cli.dart';
 import 'package:pkscope_cli/src/commands/system_commands.dart' show resolveSiblingBinary;
 import 'package:pkscope_core/pkscope_core.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:test/test.dart';
+
+String _readZipSheet2(Uint8List bytes) {
+  final bd = ByteData.sublistView(bytes);
+  var eocdOffset = -1;
+  for (var i = bytes.length - 22; i >= 0 && i >= bytes.length - 65557; i--) {
+    if (bytes[i] == 0x50 &&
+        bytes[i + 1] == 0x4B &&
+        bytes[i + 2] == 0x05 &&
+        bytes[i + 3] == 0x06) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  final totalEntries = bd.getUint16(eocdOffset + 10, Endian.little);
+  var cursor = bd.getUint32(eocdOffset + 16, Endian.little);
+  for (var idx = 0; idx < totalEntries; idx++) {
+    final method = bd.getUint16(cursor + 10, Endian.little);
+    final compSize = bd.getUint32(cursor + 20, Endian.little);
+    final nameLen = bd.getUint16(cursor + 28, Endian.little);
+    final extraLen = bd.getUint16(cursor + 30, Endian.little);
+    final commentLen = bd.getUint16(cursor + 32, Endian.little);
+    final localOffset = bd.getUint32(cursor + 42, Endian.little);
+    final name = utf8.decode(bytes.sublist(cursor + 46, cursor + 46 + nameLen));
+    cursor += 46 + nameLen + extraLen + commentLen;
+    if (name == 'xl/worksheets/sheet2.xml') {
+      final localNameLen = bd.getUint16(localOffset + 26, Endian.little);
+      final localExtraLen = bd.getUint16(localOffset + 28, Endian.little);
+      final start = localOffset + 30 + localNameLen + localExtraLen;
+      final payload = bytes.sublist(start, start + compSize);
+      final raw = method == 8 ? ZLibDecoder(raw: true).convert(payload) : payload;
+      return utf8.decode(raw);
+    }
+  }
+  throw StateError('xl/worksheets/sheet2.xml not found');
+}
 
 Future<void> _seedPokedex(String dbDir) async {
   sqfliteFfiInit();
@@ -705,6 +741,51 @@ void main() {
       expect(cXlsxNoOut, isNonZero);
       expect(outXlsxNoOut, isEmpty);
       expect(errXlsxNoOut, contains('--out'));
+
+      // XLSX export with --include-metadata includes collector metadata columns
+      final metaDb = await CoreDatabaseService(databaseDirectory: tempDir.path).userDatabase;
+      final metaDao = UserDexDao(() async => metaDb);
+      final metaDex = UserDex.fallback('dex_meta_cli');
+      await metaDao.saveUserDex(metaDex);
+      await metaDao.savePokemonStatus(
+        'dex_meta_cli',
+        '25',
+        isCaught: true,
+        metadata: PokemonEntryMetadata(
+          ball: 'moon_ball',
+          caughtDate: '2026-08-14',
+          originGame: 'emerald',
+          notes: '6IV CLI Note',
+        ),
+      );
+      await metaDb.close();
+
+      final xlsxNoMetaPath = p.join(tempDir.path, 'backup_no_meta.xlsx');
+      final (cNoMeta, _, _) = await runCli(['export', '--format', 'xlsx', '--out', xlsxNoMetaPath]);
+      expect(cNoMeta, 0);
+
+      final xlsxMetaPath = p.join(tempDir.path, 'backup_with_meta.xlsx');
+      final (cWithMeta, _, _) = await runCli([
+        'export',
+        '--format',
+        'xlsx',
+        '--out',
+        xlsxMetaPath,
+        '--include-metadata',
+      ]);
+      expect(cWithMeta, 0);
+
+      final noMetaSheet2 = _readZipSheet2(File(xlsxNoMetaPath).readAsBytesSync());
+      expect(noMetaSheet2, isNot(contains('origin_game')));
+      expect(noMetaSheet2, isNot(contains('moon_ball')));
+
+      final withMetaSheet2 = _readZipSheet2(File(xlsxMetaPath).readAsBytesSync());
+      expect(withMetaSheet2, contains('origin_game'));
+      expect(withMetaSheet2, contains('caught_date'));
+      expect(withMetaSheet2, contains('moon_ball'));
+      expect(withMetaSheet2, contains('2026-08-14'));
+      expect(withMetaSheet2, contains('emerald'));
+      expect(withMetaSheet2, contains('6IV CLI Note'));
     });
 
     test('config list/get/set, alias force/remove, offline tracker/sync, and system commands', () async {

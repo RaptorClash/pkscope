@@ -75,6 +75,10 @@ class DatabaseMigrator {
           caught_ribbons TEXT DEFAULT '',
           caught_tera_types TEXT DEFAULT '',
           caught_languages TEXT DEFAULT '',
+          caught_ball TEXT DEFAULT '',
+          caught_date TEXT DEFAULT '',
+          origin_game TEXT DEFAULT '',
+          notes TEXT DEFAULT '',
           updated_at INTEGER DEFAULT 0,
           PRIMARY KEY (dex_id, unique_id)
         )
@@ -526,6 +530,17 @@ class DatabaseMigrator {
         _log("Datenbank erfolgreich auf Version 19 (Cross-Dex Sync Links) migriert!");
       } catch (e) {
         _log("Migrations-Fehler V19: $e");
+      }
+    }
+    if (oldVersion < 20) {
+      try {
+        await addColumnIfNotExists(db, 'user_pokemon', 'caught_ball', "TEXT DEFAULT ''");
+        await addColumnIfNotExists(db, 'user_pokemon', 'caught_date', "TEXT DEFAULT ''");
+        await addColumnIfNotExists(db, 'user_pokemon', 'origin_game', "TEXT DEFAULT ''");
+        await addColumnIfNotExists(db, 'user_pokemon', 'notes', "TEXT DEFAULT ''");
+        _log("Datenbank erfolgreich auf Version 20 (Sammler-Metadaten pro Eintrag) migriert!");
+      } catch (e) {
+        _log("Migrations-Fehler V20: $e");
       }
     }
   }
