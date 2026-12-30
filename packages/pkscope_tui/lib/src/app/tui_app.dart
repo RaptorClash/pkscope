@@ -7,6 +7,7 @@ import '../render/sprite_pixel_decoder.dart';
 import '../render/terminal_buffer.dart';
 import '../render/tui_theme.dart';
 import '../sync/tui_live_sync.dart';
+import '../views/analytics_view.dart';
 import '../views/dex_view.dart';
 import '../views/home_view.dart';
 import '../views/settings_view.dart';
@@ -49,7 +50,7 @@ class TuiApp {
   List<ShinyHunt> _hunts = [];
   Map<String, List<int>> _dexOrders = {};
 
-  int _activeTab = 0; // 0: Dex, 1: Home, 2: Shiny, 3: Tools, 4: Settings
+  int _activeTab = 0; // 0: Dex, 1: Home, 2: Shiny, 3: Tools, 4: Settings, 5: Analytics
   int _selectedDexIndex = 0;
   int _selectedSlotIndex = 0;
   int _selectedHomeIndex = 0;
@@ -86,6 +87,7 @@ class TuiApp {
   (String dexId, int revision, DexFilterMode filter, String query, String lang, List<TuiDexEntry> entries)?
       _filteredEntriesCache;
   (int revision, List<HomeTreeNode> nodes)? _homeTreeCache;
+  (int revision, GlobalAnalyticsSnapshot snapshot)? _analyticsCache;
 
   static const List<int> _huntStepOptions = [1, 2, 4, 5, 10];
 
@@ -368,6 +370,7 @@ class TuiApp {
     _allEntriesCache.clear();
     _filteredEntriesCache = null;
     _homeTreeCache = null;
+    _analyticsCache = null;
   }
 
   static Map<String, List<String>> _parseStructure(dynamic raw) {
@@ -546,6 +549,20 @@ class TuiApp {
     final frozen = List<TuiDexEntry>.unmodifiable(result);
     _filteredEntriesCache = (dex.id, _dataRevision, _dexFilter, query, lang, frozen);
     return frozen;
+  }
+
+  GlobalAnalyticsSnapshot _getAnalyticsSnapshot() {
+    final cached = _analyticsCache;
+    if (cached != null && cached.$1 == _dataRevision) {
+      return cached.$2;
+    }
+    final snapshot = GlobalAnalyticsCalculator.calculate(
+      dexes: _dexes,
+      hunts: _hunts,
+      catalog: _catalog,
+    );
+    _analyticsCache = (_dataRevision, snapshot);
+    return snapshot;
   }
 
   List<HomeTreeNode> _buildHomeTreeNodes() {

@@ -1108,6 +1108,34 @@ class DataGateway {
     }
   }
 
+  Future<GlobalAnalyticsSnapshot> getGlobalAnalytics({DateTime? now}) async {
+    final List<UserDex> dexes;
+    final List<ShinyHunt> hunts;
+    if (isLive) {
+      final rawDexes = await apiClient!.listDexes();
+      final rawHunts = await apiClient!.listShinyHunts();
+      dexes = rawDexes.map(UserDex.fromJson).toList();
+      hunts = rawHunts.map(ShinyHunt.fromMap).toList();
+    } else {
+      dexes = await _db.userDexDao.getAllUserDexes();
+      hunts = await _db.shinyHuntDao.getAllShinyHunts();
+    }
+
+    List<Pokemon> catalog = const [];
+    try {
+      catalog = await loadCatalogForCalc();
+    } catch (_) {
+      catalog = const [];
+    }
+
+    return GlobalAnalyticsCalculator.calculate(
+      dexes: dexes,
+      hunts: hunts,
+      catalog: catalog,
+      now: now,
+    );
+  }
+
   Future<void> close() async {
     apiClient?.close();
     await dbService?.close();

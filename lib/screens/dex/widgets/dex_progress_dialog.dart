@@ -1,10 +1,14 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import '../../../models/dex_progress_models.dart';
 import '../../../models/dex_view_models.dart';
 import '../../../models/user_dex.dart';
+import '../../../providers/dex_provider.dart';
+import '../../../providers/shiny_hunt_provider.dart';
 import '../../../theme/pkscope_theme_builder.dart';
 import '../../../utils/dex_progress_helper.dart';
 import '../../../i18n/strings.g.dart';
+import '../../analytics/global_analytics_screen.dart';
 import 'dex_completion_card_dialog.dart';
 
 /// Interactive modal dashboard presenting overall dex completion,
@@ -207,6 +211,21 @@ class _DexProgressDialogState extends State<DexProgressDialog> {
               ],
             ),
           ),
+          if (_hasGlobalAnalyticsProviders(context))
+            IconButton(
+              key: const Key('dex_progress_global_analytics_button'),
+              icon: const Icon(Icons.insights_rounded, size: 20),
+              tooltip: t.analytics_tooltip,
+              onPressed: () {
+                final navigator = Navigator.of(context);
+                navigator.pop();
+                navigator.push(
+                  MaterialPageRoute(
+                    builder: (_) => const GlobalAnalyticsScreen(),
+                  ),
+                );
+              },
+            ),
           IconButton(
             key: const Key('dex_progress_header_share_button'),
             icon: const Icon(Icons.share, size: 20),
@@ -227,6 +246,16 @@ class _DexProgressDialogState extends State<DexProgressDialog> {
         ],
       ),
     );
+  }
+
+  bool _hasGlobalAnalyticsProviders(BuildContext context) {
+    try {
+      Provider.of<DexProvider>(context, listen: false);
+      Provider.of<ShinyHuntProvider>(context, listen: false);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Widget _buildHeroCard(

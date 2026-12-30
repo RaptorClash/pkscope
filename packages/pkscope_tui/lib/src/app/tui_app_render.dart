@@ -60,6 +60,7 @@ extension _TuiAppRender on TuiApp {
       '[3] ${CoreI18n.tr(config.uiLanguage, 'nav_shiny')}',
       '[4] ${CoreI18n.tr(config.uiLanguage, 'nav_tools')}',
       '[5] ${CoreI18n.tr(config.uiLanguage, 'nav_settings')}',
+      '[6] ${CoreI18n.tr(config.uiLanguage, 'nav_analytics')}',
     ];
     var tx = 1;
     for (var i = 0; i < tabs.length; i++) {
@@ -245,13 +246,20 @@ extension _TuiAppRender on TuiApp {
             _handleSettingsKey(const TuiInputEvent.key(TuiKey.enter));
           },
         );
+      case 5:
+        AnalyticsView.paint(
+          viewCtx,
+          y: bodyY,
+          h: bodyH,
+          snapshot: _getAnalyticsSnapshot(),
+        );
     }
 
     final footerY = (h - 1).clamp(0, h - 1);
     buffer.fillRect(0, footerY, w, 1, bg: theme.headerBg);
     final hint = _isSearching
         ? ' Search: ${_searchQuery}_  (Enter/Esc)'
-        : ' [Tab/1-5] Views  [Arrows/hjkl] Move  [?] ${CoreI18n.tr(config.uiLanguage, 'hint_help')}  [q] ${CoreI18n.tr(config.uiLanguage, 'hint_quit')}';
+        : ' [Tab/1-6] Views  [Arrows/hjkl] Move  [?] ${CoreI18n.tr(config.uiLanguage, 'hint_help')}  [q] ${CoreI18n.tr(config.uiLanguage, 'hint_quit')}';
 
     final toastW = _statusMessage.isNotEmpty
         ? (TerminalBuffer.textDisplayWidth(_statusMessage) + 3).clamp(0, w ~/ 2)

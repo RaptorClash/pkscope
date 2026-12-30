@@ -13,6 +13,7 @@ import '../../models/user_dex.dart';
 import '../../models/tutorial_step.dart';
 import '../../widgets/tutorial/tutorial_overlay.dart';
 import '../../widgets/tutorial/rotom_update_welcome_dialog.dart';
+import '../analytics/global_analytics_screen.dart';
 import '../dex/dex_screen.dart';
 import '../settings/settings_screen.dart';
 import '../settings/update_recovery_screen.dart';
@@ -998,6 +999,19 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             );
                           },
+                        );
+                      },
+                    ),
+                    IconButton(
+                      key: const Key('home_analytics_action_btn'),
+                      icon: const Icon(Icons.insights_rounded),
+                      tooltip: t.analytics_tooltip,
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const GlobalAnalyticsScreen(),
+                          ),
                         );
                       },
                     ),

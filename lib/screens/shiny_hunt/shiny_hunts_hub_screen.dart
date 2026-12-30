@@ -13,6 +13,7 @@ import '../../i18n/strings.g.dart';
 import '../../widgets/shiny_hunt_sprite.dart';
 import '../../widgets/universal_poke_image.dart';
 import '../../widgets/tutorial/tutorial_overlay.dart';
+import '../analytics/global_analytics_screen.dart';
 import 'multi_hunt_dashboard_screen.dart';
 import 'shiny_hunt_counter_screen.dart';
 import 'dialogs/create_edit_hunt_dialog.dart';
@@ -283,6 +284,20 @@ class _ShinyHuntsHubScreenState extends State<ShinyHuntsHubScreen>
           ],
         ),
         actions: [
+          IconButton(
+            key: const Key('hub_analytics_btn'),
+            icon: const Icon(Icons.insights_rounded),
+            tooltip: t.analytics_tooltip,
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const GlobalAnalyticsScreen(
+                    initialTabIndex: 1,
+                  ),
+                ),
+              );
+            },
+          ),
           KeyedSubtree(
             key: _dashboardBtnKey,
             child: IconButton(

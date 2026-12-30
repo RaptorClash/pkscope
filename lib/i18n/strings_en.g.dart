@@ -3320,6 +3320,56 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String catch_import_done_toast({required Object count}) => 'Import complete: ${count} updated';
 	@override String get create_dex_import_after_toggle => 'Import catch list after creating (HOME / Showdown / CSV)';
 	@override String get create_dex_import_after_sub => 'Opens the import dialog right after creating this Dex';
+	@override String get analytics_title => 'Global Statistics';
+	@override String get analytics_tooltip => 'Global Analytics';
+	@override String get analytics_tab_collector => 'Collector';
+	@override String get analytics_tab_shiny_luck => 'Shiny Luck';
+	@override String get analytics_tab_activity => 'Activity';
+	@override String get analytics_empty_title => 'No data yet';
+	@override String get analytics_empty_subtitle => 'Create your first Pokédex or start a Shiny Hunt to view your global collector and luck statistics.';
+	@override String get analytics_species_coverage => 'Global Species Coverage';
+	@override String get analytics_species_unit => 'species';
+	@override String get analytics_shiny_species => 'Shiny Species';
+	@override String get analytics_species_note => 'Deduplicated across all Dexes including Shiny Dexes, completed hunts, and phase shinies.';
+	@override String get analytics_unique_forms => 'Unique Forms';
+	@override String get analytics_shiny_forms => 'Shiny Forms';
+	@override String get analytics_alphas => 'Alpha Entries';
+	@override String get analytics_active_dexes => 'Active Dexes';
+	@override String get analytics_top_dexes => 'Top Dexes';
+	@override String get analytics_no_dexes_yet => 'No Pokédexes created yet.';
+	@override String get analytics_overall_luck => 'Overall Shiny Luck Ratio';
+	@override String get analytics_luck_under_odds => 'Under Odds';
+	@override String get analytics_luck_at_odds => 'At Odds';
+	@override String get analytics_luck_over_odds => 'Over Odds';
+	@override String analytics_luck_rolls_summary({required Object actual, required Object expected, required Object count}) => '${actual} actual rolls vs. ${expected} expected (${count} hunts)';
+	@override String get analytics_avg_hunt_ratio => 'Avg Ratio / Hunt';
+	@override String get analytics_avg_enc_per_phase => 'Avg Encounters / Phase';
+	@override String get analytics_total_encounters => 'Total Encounters';
+	@override String get analytics_total_hunt_time => 'Total Hunt Time';
+	@override String get analytics_records_title => 'Records (Completed Hunts)';
+	@override String get analytics_record_fastest_enc => 'Fastest Hunt (Encounters)';
+	@override String get analytics_record_longest_enc => 'Longest Hunt (Encounters)';
+	@override String get analytics_record_fastest_time => 'Shortest Duration';
+	@override String get analytics_record_longest_time => 'Longest Duration';
+	@override String get analytics_record_luckiest => 'Luckiest Hunt';
+	@override String get analytics_record_unluckiest => 'Unluckiest Hunt';
+	@override String get analytics_no_completed_hunts => 'Complete a Shiny Hunt to unlock luck ratios and records.';
+	@override String get analytics_activity_title => 'Shiny Activity';
+	@override String get analytics_activity_months => '12 Months';
+	@override String get analytics_activity_heatmap => 'Calendar';
+	@override String get analytics_activity_months_subtitle => 'Completed hunts and phase shinies per month (last 12 months)';
+	@override String get analytics_activity_heatmap_subtitle => 'Last 20 weeks (daily catches & phases)';
+	@override String get analytics_heatmap_less => 'Less';
+	@override String get analytics_heatmap_more => 'More';
+	@override String get analytics_method_breakdown => 'Method Breakdown';
+	@override String get analytics_game_breakdown => 'Game Breakdown';
+	@override String get analytics_recent_milestones => 'Recent Milestones';
+	@override String analytics_phase_label({required Object phase}) => 'Phase ${phase}';
+	@override String get analytics_no_activity_yet => 'No completed hunts or phases recorded yet.';
+	@override String analytics_hunts_count({required Object count}) => '${count} hunts';
+	@override String analytics_avg_enc_short({required Object count}) => 'avg ${count} enc';
+	@override String analytics_phases_count({required Object count}) => '${count} phases';
+	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} dexes · ${hunts} hunts';
 }
 
 // Path: cli_api
@@ -6687,6 +6737,56 @@ extension on TranslationsEn {
 			'catch_import_done_toast' => ({required Object count}) => 'Import complete: ${count} updated',
 			'create_dex_import_after_toggle' => 'Import catch list after creating (HOME / Showdown / CSV)',
 			'create_dex_import_after_sub' => 'Opens the import dialog right after creating this Dex',
+			'analytics_title' => 'Global Statistics',
+			'analytics_tooltip' => 'Global Analytics',
+			'analytics_tab_collector' => 'Collector',
+			'analytics_tab_shiny_luck' => 'Shiny Luck',
+			'analytics_tab_activity' => 'Activity',
+			'analytics_empty_title' => 'No data yet',
+			'analytics_empty_subtitle' => 'Create your first Pokédex or start a Shiny Hunt to view your global collector and luck statistics.',
+			'analytics_species_coverage' => 'Global Species Coverage',
+			'analytics_species_unit' => 'species',
+			'analytics_shiny_species' => 'Shiny Species',
+			'analytics_species_note' => 'Deduplicated across all Dexes including Shiny Dexes, completed hunts, and phase shinies.',
+			'analytics_unique_forms' => 'Unique Forms',
+			'analytics_shiny_forms' => 'Shiny Forms',
+			'analytics_alphas' => 'Alpha Entries',
+			'analytics_active_dexes' => 'Active Dexes',
+			'analytics_top_dexes' => 'Top Dexes',
+			'analytics_no_dexes_yet' => 'No Pokédexes created yet.',
+			'analytics_overall_luck' => 'Overall Shiny Luck Ratio',
+			'analytics_luck_under_odds' => 'Under Odds',
+			'analytics_luck_at_odds' => 'At Odds',
+			'analytics_luck_over_odds' => 'Over Odds',
+			'analytics_luck_rolls_summary' => ({required Object actual, required Object expected, required Object count}) => '${actual} actual rolls vs. ${expected} expected (${count} hunts)',
+			'analytics_avg_hunt_ratio' => 'Avg Ratio / Hunt',
+			'analytics_avg_enc_per_phase' => 'Avg Encounters / Phase',
+			'analytics_total_encounters' => 'Total Encounters',
+			'analytics_total_hunt_time' => 'Total Hunt Time',
+			'analytics_records_title' => 'Records (Completed Hunts)',
+			'analytics_record_fastest_enc' => 'Fastest Hunt (Encounters)',
+			'analytics_record_longest_enc' => 'Longest Hunt (Encounters)',
+			'analytics_record_fastest_time' => 'Shortest Duration',
+			'analytics_record_longest_time' => 'Longest Duration',
+			'analytics_record_luckiest' => 'Luckiest Hunt',
+			'analytics_record_unluckiest' => 'Unluckiest Hunt',
+			'analytics_no_completed_hunts' => 'Complete a Shiny Hunt to unlock luck ratios and records.',
+			'analytics_activity_title' => 'Shiny Activity',
+			'analytics_activity_months' => '12 Months',
+			'analytics_activity_heatmap' => 'Calendar',
+			'analytics_activity_months_subtitle' => 'Completed hunts and phase shinies per month (last 12 months)',
+			'analytics_activity_heatmap_subtitle' => 'Last 20 weeks (daily catches & phases)',
+			'analytics_heatmap_less' => 'Less',
+			'analytics_heatmap_more' => 'More',
+			'analytics_method_breakdown' => 'Method Breakdown',
+			'analytics_game_breakdown' => 'Game Breakdown',
+			'analytics_recent_milestones' => 'Recent Milestones',
+			'analytics_phase_label' => ({required Object phase}) => 'Phase ${phase}',
+			'analytics_no_activity_yet' => 'No completed hunts or phases recorded yet.',
+			'analytics_hunts_count' => ({required Object count}) => '${count} hunts',
+			'analytics_avg_enc_short' => ({required Object count}) => 'avg ${count} enc',
+			'analytics_phases_count' => ({required Object count}) => '${count} phases',
+			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} dexes · ${hunts} hunts',
 			_ => null,
 		};
 	}

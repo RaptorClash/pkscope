@@ -308,7 +308,9 @@ void main() {
       app.handleInput(const TuiInputEvent.char('f')); // shiny
       app.handleInput(const TuiInputEvent.char('f')); // all
 
-      // Shift+Tab cycles backwards (0 -> 4 Settings)
+      // Shift+Tab cycles backwards (0 -> 5 Analytics -> 4 Settings)
+      app.handleInput(const TuiInputEvent.key(TuiKey.shiftTab));
+      expect(app.renderFrameText(), contains('Statistik'));
       app.handleInput(const TuiInputEvent.key(TuiKey.shiftTab));
       expect(app.renderFrameText(), contains('Einstellungen'));
 
