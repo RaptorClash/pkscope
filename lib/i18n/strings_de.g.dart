@@ -9995,8 +9995,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Kalender'
 	String get analytics_activity_heatmap => 'Kalender';
 
-	/// de: 'Abgeschlossene Hunts und Phasen-Shinys pro Monat (letzte 12 Monate)'
-	String get analytics_activity_months_subtitle => 'Abgeschlossene Hunts und Phasen-Shinys pro Monat (letzte 12 Monate)';
+	/// de: 'Abgeschlossene Hunts und Phasen-Shinys im gewählten Zeitraum'
+	String get analytics_activity_months_subtitle => 'Abgeschlossene Hunts und Phasen-Shinys im gewählten Zeitraum';
 
 	/// de: 'Letzte 20 Wochen (tägliche Fänge & Phasen)'
 	String get analytics_activity_heatmap_subtitle => 'Letzte 20 Wochen (tägliche Fänge & Phasen)';
@@ -13532,7 +13532,7 @@ extension on Translations {
 			'analytics_activity_title' => 'Shiny-Aktivität',
 			'analytics_activity_months' => '12 Monate',
 			'analytics_activity_heatmap' => 'Kalender',
-			'analytics_activity_months_subtitle' => 'Abgeschlossene Hunts und Phasen-Shinys pro Monat (letzte 12 Monate)',
+			'analytics_activity_months_subtitle' => 'Abgeschlossene Hunts und Phasen-Shinys im gewählten Zeitraum',
 			'analytics_activity_heatmap_subtitle' => 'Letzte 20 Wochen (tägliche Fänge & Phasen)',
 			'analytics_heatmap_less' => 'Weniger',
 			'analytics_heatmap_more' => 'Mehr',

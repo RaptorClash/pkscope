@@ -3357,7 +3357,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_activity_title => 'Shiny Activity';
 	@override String get analytics_activity_months => '12 Months';
 	@override String get analytics_activity_heatmap => 'Calendar';
-	@override String get analytics_activity_months_subtitle => 'Completed hunts and phase shinies per month (last 12 months)';
+	@override String get analytics_activity_months_subtitle => 'Completed hunts and phase shinies in the selected period';
 	@override String get analytics_activity_heatmap_subtitle => 'Last 20 weeks (daily catches & phases)';
 	@override String get analytics_heatmap_less => 'Less';
 	@override String get analytics_heatmap_more => 'More';
@@ -6787,7 +6787,7 @@ extension on TranslationsEn {
 			'analytics_activity_title' => 'Shiny Activity',
 			'analytics_activity_months' => '12 Months',
 			'analytics_activity_heatmap' => 'Calendar',
-			'analytics_activity_months_subtitle' => 'Completed hunts and phase shinies per month (last 12 months)',
+			'analytics_activity_months_subtitle' => 'Completed hunts and phase shinies in the selected period',
 			'analytics_activity_heatmap_subtitle' => 'Last 20 weeks (daily catches & phases)',
 			'analytics_heatmap_less' => 'Less',
 			'analytics_heatmap_more' => 'More',

@@ -27,6 +27,7 @@ Global flags (usable before or after subcommands, before `--`): `--json`, `--no-
 
 ```bash
 pkscope status [--json]
+pkscope analytics [--json]           # Global collector, Shiny Luck & activity stats (alias: stats)
 pkscope dex list|show|missing|create|rename|delete
 pkscope dex missing <dexId> [--shiny] [--limit 50] [--json]
 pkscope folder list|create|delete
@@ -95,7 +96,7 @@ pkscope-tui [--style modern|purist|classic|high-contrast] [--pixel-art off|emble
   - `classic`: 16 ANSI colors, pure ASCII (`+--+`) for SSH/legacy terminals.
   - `high-contrast`: High-contrast borders and colors.
   - Automatically respects the `NO_COLOR` environment variable and `--no-color`.
-- **Shortcuts:** `Tab`/`1–5` switch views (`Pokédex`, `Home`, `Shiny Hunt`, `Tools & Guides`, `Settings`), `Arrows`/`hjkl` navigate, `Space` toggle caught, `s` toggle shiny, `a` toggle alpha, `v` Box/List view, `f` cycle filter, `/` live search, `g` jump to `#ID` / `box N`, `<`/`>` switch Dex, `+`/`-`/`p`/`s`/`P`/`c` Shiny Counter, `?` Help, `q`/`Ctrl+C` quit cleanly.
+- **Shortcuts:** `Tab`/`1–6` switch views (`Pokédex`, `Home`, `Shiny Hunt`, `Tools & Guides`, `Settings`, `Analytics`), `Arrows`/`hjkl` navigate, `Space` toggle caught, `s` toggle shiny, `a` toggle alpha, `v` Box/List view, `f` cycle filter, `/` live search, `g` jump to `#ID` / `box N`, `<`/`>` switch Dex, `+`/`-`/`p`/`s`/`P`/`c` Shiny Counter, `?` Help, `q`/`Ctrl+C` quit cleanly.
 
 ---
 

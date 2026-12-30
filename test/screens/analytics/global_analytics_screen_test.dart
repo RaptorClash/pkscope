@@ -204,6 +204,8 @@ void main() {
         expect(find.text('Globale Statistiken'), findsOneWidget);
         expect(find.text('4'), findsWidgets);
         expect(find.text('National Living Dex'), findsOneWidget);
+        expect(find.text('2 (50.0%)'), findsNothing);
+        expect(find.text('2'), findsWidgets);
 
         // Tab 1: Shiny Luck + Luck Trend Line Chart
         await tester.tap(find.text('Shiny-Luck'));
@@ -216,12 +218,20 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('analytics_bar_chart')), findsOneWidget);
         expect(find.byKey(const Key('analytics_all_time_growth_chart')), findsOneWidget);
+        expect(
+          find.text('Abgeschlossene Hunts und Phasen-Shinys im gewählten Zeitraum'),
+          findsOneWidget,
+        );
 
         // Toggle to Line chart
         await tester.tap(find.byKey(const Key('analytics_mode_line_btn')));
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('analytics_line_chart')), findsOneWidget);
         expect(find.byKey(const Key('analytics_bar_chart')), findsNothing);
+        expect(
+          find.text('Abgeschlossene Hunts und Phasen-Shinys im gewählten Zeitraum'),
+          findsOneWidget,
+        );
 
         // Navigate back 1 year -> enables "Current" reset button
         expect(find.byKey(const Key('analytics_period_today_btn')), findsNothing);
@@ -333,6 +343,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Global Statistics'), findsOneWidget);
       expect(find.text('Collector'), findsOneWidget);
+
+      await tester.tap(find.text('Activity'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Completed hunts and phase shinies in the selected period'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('ShinyHuntsHubScreen opens GlobalAnalyticsScreen on Shiny Luck tab', (

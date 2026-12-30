@@ -3320,6 +3320,69 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String catch_import_done_toast({required Object count}) => 'Import complete: ${count} updated';
 	@override String get create_dex_import_after_toggle => 'Import catch list after creating (HOME / Showdown / CSV)';
 	@override String get create_dex_import_after_sub => 'Opens the import dialog right after creating this Dex';
+	@override String get analytics_title => 'Statistiques globales';
+	@override String get analytics_tooltip => 'Statistiques globales';
+	@override String get analytics_tab_collector => 'Aperçu des collectionneurs';
+	@override String get analytics_tab_shiny_luck => 'Chance-Brillante';
+	@override String get analytics_tab_activity => 'Activité';
+	@override String get analytics_empty_title => 'Pas encore de données disponibles';
+	@override String get analytics_empty_subtitle => 'Créez votre premier Pokédex ou lancez une chasse Shiny pour voir vos statistiques globales de collection et de chance.';
+	@override String get analytics_species_coverage => 'Couverture globale des espèces';
+	@override String get analytics_species_unit => 'Espèce';
+	@override String get analytics_shiny_species => 'Espèces Shiny';
+	@override String get analytics_species_note => 'Dédupliqué à travers tous les Dex y compris les Dex Shiny, les chasses terminées et les Shinys de phase.';
+	@override String get analytics_unique_forms => 'Formes uniques';
+	@override String get analytics_shiny_forms => 'Formes Shiny';
+	@override String get analytics_alphas => 'Entrées Alpha';
+	@override String get analytics_active_dexes => 'Dex actifs';
+	@override String get analytics_top_dexes => 'Top Dexe';
+	@override String get analytics_no_dexes_yet => 'Aucun Pokédex créé.';
+	@override String get analytics_overall_luck => 'Ratio global de chance Shiny';
+	@override String get analytics_luck_under_odds => 'Under Odds';
+	@override String get analytics_luck_at_odds => 'At Odds';
+	@override String get analytics_luck_over_odds => 'Over Odds';
+	@override String analytics_luck_rolls_summary({required Object actual, required Object expected, required Object count}) => '${actual} Rolls réels vs. ${expected} attendus (${count} chasses)';
+	@override String get analytics_avg_hunt_ratio => 'Ø Ratio / Chasse';
+	@override String get analytics_avg_enc_per_phase => 'Ø Rencontres / phase';
+	@override String get analytics_total_encounters => 'Rencontres totales';
+	@override String get analytics_total_hunt_time => 'Temps de chasse total';
+	@override String get analytics_records_title => 'Records (Chasses terminées)';
+	@override String get analytics_record_fastest_enc => 'Chasse la plus rapide (Rencontres)';
+	@override String get analytics_record_longest_enc => 'Chasse la plus longue (Rencontres)';
+	@override String get analytics_record_fastest_time => 'Durée la plus courte';
+	@override String get analytics_record_longest_time => 'Durée la plus longue';
+	@override String get analytics_record_luckiest => 'Chasse la plus chanceuse';
+	@override String get analytics_record_unluckiest => 'Chasse la plus malheureuse';
+	@override String get analytics_no_completed_hunts => 'Termine une chasse Shiny pour voir le ratio de chance et les records.';
+	@override String get analytics_activity_title => 'Activité Shiny';
+	@override String get analytics_activity_months => '12 mois';
+	@override String get analytics_activity_heatmap => 'Calendrier';
+	@override String get analytics_activity_months_subtitle => 'Chasses terminées et Shiny de phase dans la période choisie';
+	@override String get analytics_activity_heatmap_subtitle => 'Dernières 20 semaines (captures quotidiennes & phases)';
+	@override String get analytics_heatmap_less => 'Moins';
+	@override String get analytics_heatmap_more => 'Plus';
+	@override String get analytics_method_breakdown => 'Répartition par méthode';
+	@override String get analytics_game_breakdown => 'Répartition par jeu';
+	@override String get analytics_recent_milestones => 'Derniers jalons';
+	@override String analytics_phase_label({required Object phase}) => 'Phase ${phase}';
+	@override String get analytics_no_activity_yet => 'Aucune chasse ou phase terminée enregistrée.';
+	@override String analytics_hunts_count({required Object count}) => '${count} chasses';
+	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} Rencontres';
+	@override String analytics_phases_count({required Object count}) => '${count} phases';
+	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Chasses';
+	@override String get analytics_luck_trend_title => 'Évolution du ratio de chance';
+	@override String get analytics_luck_trend_subtitle => 'Ratio cumulatif sur les chasses terminées (pointillé = cotes 1,0x)';
+	@override String get analytics_luck_trend_min_points => 'Terminez au moins 2 chasses pour voir l\'évolution de la chance.';
+	@override String get analytics_period_week => 'Semaine';
+	@override String get analytics_period_month => 'Mois';
+	@override String get analytics_period_year => 'année';
+	@override String get analytics_period_all_time => 'De tous les temps';
+	@override String get analytics_view_bars => 'Poutre';
+	@override String get analytics_view_line => 'Ligne';
+	@override String get analytics_period_today => 'Actuel';
+	@override String get analytics_all_time_growth_title => 'Croissance brillante de tous les temps';
+	@override String get analytics_all_time_growth_subtitle => 'Shinys cumulés et phases sur toute ton historique';
+	@override String analytics_window_events_badge({required Object count}) => '${count} Événements';
 }
 
 // Path: cli_api
@@ -6687,6 +6750,69 @@ extension on TranslationsFr {
 			'catch_import_done_toast' => ({required Object count}) => 'Import complete: ${count} updated',
 			'create_dex_import_after_toggle' => 'Import catch list after creating (HOME / Showdown / CSV)',
 			'create_dex_import_after_sub' => 'Opens the import dialog right after creating this Dex',
+			'analytics_title' => 'Statistiques globales',
+			'analytics_tooltip' => 'Statistiques globales',
+			'analytics_tab_collector' => 'Aperçu des collectionneurs',
+			'analytics_tab_shiny_luck' => 'Chance-Brillante',
+			'analytics_tab_activity' => 'Activité',
+			'analytics_empty_title' => 'Pas encore de données disponibles',
+			'analytics_empty_subtitle' => 'Créez votre premier Pokédex ou lancez une chasse Shiny pour voir vos statistiques globales de collection et de chance.',
+			'analytics_species_coverage' => 'Couverture globale des espèces',
+			'analytics_species_unit' => 'Espèce',
+			'analytics_shiny_species' => 'Espèces Shiny',
+			'analytics_species_note' => 'Dédupliqué à travers tous les Dex y compris les Dex Shiny, les chasses terminées et les Shinys de phase.',
+			'analytics_unique_forms' => 'Formes uniques',
+			'analytics_shiny_forms' => 'Formes Shiny',
+			'analytics_alphas' => 'Entrées Alpha',
+			'analytics_active_dexes' => 'Dex actifs',
+			'analytics_top_dexes' => 'Top Dexe',
+			'analytics_no_dexes_yet' => 'Aucun Pokédex créé.',
+			'analytics_overall_luck' => 'Ratio global de chance Shiny',
+			'analytics_luck_under_odds' => 'Under Odds',
+			'analytics_luck_at_odds' => 'At Odds',
+			'analytics_luck_over_odds' => 'Over Odds',
+			'analytics_luck_rolls_summary' => ({required Object actual, required Object expected, required Object count}) => '${actual} Rolls réels vs. ${expected} attendus (${count} chasses)',
+			'analytics_avg_hunt_ratio' => 'Ø Ratio / Chasse',
+			'analytics_avg_enc_per_phase' => 'Ø Rencontres / phase',
+			'analytics_total_encounters' => 'Rencontres totales',
+			'analytics_total_hunt_time' => 'Temps de chasse total',
+			'analytics_records_title' => 'Records (Chasses terminées)',
+			'analytics_record_fastest_enc' => 'Chasse la plus rapide (Rencontres)',
+			'analytics_record_longest_enc' => 'Chasse la plus longue (Rencontres)',
+			'analytics_record_fastest_time' => 'Durée la plus courte',
+			'analytics_record_longest_time' => 'Durée la plus longue',
+			'analytics_record_luckiest' => 'Chasse la plus chanceuse',
+			'analytics_record_unluckiest' => 'Chasse la plus malheureuse',
+			'analytics_no_completed_hunts' => 'Termine une chasse Shiny pour voir le ratio de chance et les records.',
+			'analytics_activity_title' => 'Activité Shiny',
+			'analytics_activity_months' => '12 mois',
+			'analytics_activity_heatmap' => 'Calendrier',
+			'analytics_activity_months_subtitle' => 'Chasses terminées et Shiny de phase dans la période choisie',
+			'analytics_activity_heatmap_subtitle' => 'Dernières 20 semaines (captures quotidiennes & phases)',
+			'analytics_heatmap_less' => 'Moins',
+			'analytics_heatmap_more' => 'Plus',
+			'analytics_method_breakdown' => 'Répartition par méthode',
+			'analytics_game_breakdown' => 'Répartition par jeu',
+			'analytics_recent_milestones' => 'Derniers jalons',
+			'analytics_phase_label' => ({required Object phase}) => 'Phase ${phase}',
+			'analytics_no_activity_yet' => 'Aucune chasse ou phase terminée enregistrée.',
+			'analytics_hunts_count' => ({required Object count}) => '${count} chasses',
+			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} Rencontres',
+			'analytics_phases_count' => ({required Object count}) => '${count} phases',
+			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Chasses',
+			'analytics_luck_trend_title' => 'Évolution du ratio de chance',
+			'analytics_luck_trend_subtitle' => 'Ratio cumulatif sur les chasses terminées (pointillé = cotes 1,0x)',
+			'analytics_luck_trend_min_points' => 'Terminez au moins 2 chasses pour voir l\'évolution de la chance.',
+			'analytics_period_week' => 'Semaine',
+			'analytics_period_month' => 'Mois',
+			'analytics_period_year' => 'année',
+			'analytics_period_all_time' => 'De tous les temps',
+			'analytics_view_bars' => 'Poutre',
+			'analytics_view_line' => 'Ligne',
+			'analytics_period_today' => 'Actuel',
+			'analytics_all_time_growth_title' => 'Croissance brillante de tous les temps',
+			'analytics_all_time_growth_subtitle' => 'Shinys cumulés et phases sur toute ton historique',
+			'analytics_window_events_badge' => ({required Object count}) => '${count} Événements',
 			_ => null,
 		};
 	}

@@ -3320,6 +3320,69 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String catch_import_done_toast({required Object count}) => 'Import complete: ${count} updated';
 	@override String get create_dex_import_after_toggle => 'Import catch list after creating (HOME / Showdown / CSV)';
 	@override String get create_dex_import_after_sub => 'Opens the import dialog right after creating this Dex';
+	@override String get analytics_title => '글로벌 통계';
+	@override String get analytics_tooltip => '글로벌 통계';
+	@override String get analytics_tab_collector => '수집가 개요';
+	@override String get analytics_tab_shiny_luck => '번쩍이는 럭';
+	@override String get analytics_tab_activity => '활동';
+	@override String get analytics_empty_title => '아직 데이터가 없습니다';
+	@override String get analytics_empty_subtitle => '첫 번째 포켓덱스를 만들거나 샤이니 헌트를 시작하여 전 세계 수집가 및 행운 통계를 확인하세요.';
+	@override String get analytics_species_coverage => '전 세계 종 범위';
+	@override String get analytics_species_unit => '종';
+	@override String get analytics_shiny_species => '반짝이는 종';
+	@override String get analytics_species_note => 'Shiny 도감, 완료된 헌트 및 단계별 Shiny를 포함한 모든 도감에서 중복 제거됨.';
+	@override String get analytics_unique_forms => '독특한 형태';
+	@override String get analytics_shiny_forms => '샤이니 형태';
+	@override String get analytics_alphas => '알파 항목';
+	@override String get analytics_active_dexes => '활성 Dex';
+	@override String get analytics_top_dexes => '상위 덱스';
+	@override String get analytics_no_dexes_yet => '아직 포켓덱스를 만들지 않았습니다.';
+	@override String get analytics_overall_luck => '글로벌 샤이니 운 비율';
+	@override String get analytics_luck_under_odds => 'Under Odds';
+	@override String get analytics_luck_at_odds => 'At Odds';
+	@override String get analytics_luck_over_odds => 'Over Odds';
+	@override String analytics_luck_rolls_summary({required Object actual, required Object expected, required Object count}) => '${actual} 실제 Rolls 대 ${expected} 예상 (${count} Hunts)';
+	@override String get analytics_avg_hunt_ratio => 'Ø 비율 / 사냥';
+	@override String get analytics_avg_enc_per_phase => 'Ø 조우 / 단계';
+	@override String get analytics_total_encounters => '총 대면';
+	@override String get analytics_total_hunt_time => '총 사냥 시간';
+	@override String get analytics_records_title => '기록 (완료된 헌트)';
+	@override String get analytics_record_fastest_enc => '가장 빠른 사냥 (조우)';
+	@override String get analytics_record_longest_enc => '가장 긴 사냥 (조우)';
+	@override String get analytics_record_fastest_time => '가장 짧은 기간';
+	@override String get analytics_record_longest_time => '최장 기간';
+	@override String get analytics_record_luckiest => '가장 행복한 사냥';
+	@override String get analytics_record_unluckiest => '가장 불운한 사냥';
+	@override String get analytics_no_completed_hunts => 'Shiny 사냥을 완료하여 행운 비율과 기록을 확인하세요.';
+	@override String get analytics_activity_title => '반짝이는 활동';
+	@override String get analytics_activity_months => '12개월';
+	@override String get analytics_activity_heatmap => '캘린더';
+	@override String get analytics_activity_months_subtitle => '선택한 기간 동안 완료된 헌트와 단계별 샤이니';
+	@override String get analytics_activity_heatmap_subtitle => '최근 20주 (일일 포획 & 단계)';
+	@override String get analytics_heatmap_less => '더 적게';
+	@override String get analytics_heatmap_more => '더';
+	@override String get analytics_method_breakdown => '방법별 내역';
+	@override String get analytics_game_breakdown => '게임 분석';
+	@override String get analytics_recent_milestones => '최근 이정표';
+	@override String analytics_phase_label({required Object phase}) => '단계 ${phase}';
+	@override String get analytics_no_activity_yet => '아직 완료된 헌트나 단계를 기록하지 않았습니다.';
+	@override String analytics_hunts_count({required Object count}) => '${count} 사냥';
+	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} 개 인클로저';
+	@override String analytics_phases_count({required Object count}) => '${count} 단계';
+	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} 덱스 · ${hunts} 헌츠';
+	@override String get analytics_luck_trend_title => '운-비율-추이';
+	@override String get analytics_luck_trend_subtitle => '완료된 사냥의 누적 비율 (점선 = 1.0배 확률)';
+	@override String get analytics_luck_trend_min_points => '럭 진행 상황을 보려면 최소 2번의 사냥을 완료하세요.';
+	@override String get analytics_period_week => '주';
+	@override String get analytics_period_month => '월';
+	@override String get analytics_period_year => '년';
+	@override String get analytics_period_all_time => '역대';
+	@override String get analytics_view_bars => '빔';
+	@override String get analytics_view_line => '라인';
+	@override String get analytics_period_today => '현재';
+	@override String get analytics_all_time_growth_title => '역대 반짝 성장';
+	@override String get analytics_all_time_growth_subtitle => '네 전체 기록에 걸친 누적 샤이니 & 단계';
+	@override String analytics_window_events_badge({required Object count}) => '${count} 이벤트';
 }
 
 // Path: cli_api
@@ -6687,6 +6750,69 @@ extension on TranslationsKo {
 			'catch_import_done_toast' => ({required Object count}) => 'Import complete: ${count} updated',
 			'create_dex_import_after_toggle' => 'Import catch list after creating (HOME / Showdown / CSV)',
 			'create_dex_import_after_sub' => 'Opens the import dialog right after creating this Dex',
+			'analytics_title' => '글로벌 통계',
+			'analytics_tooltip' => '글로벌 통계',
+			'analytics_tab_collector' => '수집가 개요',
+			'analytics_tab_shiny_luck' => '번쩍이는 럭',
+			'analytics_tab_activity' => '활동',
+			'analytics_empty_title' => '아직 데이터가 없습니다',
+			'analytics_empty_subtitle' => '첫 번째 포켓덱스를 만들거나 샤이니 헌트를 시작하여 전 세계 수집가 및 행운 통계를 확인하세요.',
+			'analytics_species_coverage' => '전 세계 종 범위',
+			'analytics_species_unit' => '종',
+			'analytics_shiny_species' => '반짝이는 종',
+			'analytics_species_note' => 'Shiny 도감, 완료된 헌트 및 단계별 Shiny를 포함한 모든 도감에서 중복 제거됨.',
+			'analytics_unique_forms' => '독특한 형태',
+			'analytics_shiny_forms' => '샤이니 형태',
+			'analytics_alphas' => '알파 항목',
+			'analytics_active_dexes' => '활성 Dex',
+			'analytics_top_dexes' => '상위 덱스',
+			'analytics_no_dexes_yet' => '아직 포켓덱스를 만들지 않았습니다.',
+			'analytics_overall_luck' => '글로벌 샤이니 운 비율',
+			'analytics_luck_under_odds' => 'Under Odds',
+			'analytics_luck_at_odds' => 'At Odds',
+			'analytics_luck_over_odds' => 'Over Odds',
+			'analytics_luck_rolls_summary' => ({required Object actual, required Object expected, required Object count}) => '${actual} 실제 Rolls 대 ${expected} 예상 (${count} Hunts)',
+			'analytics_avg_hunt_ratio' => 'Ø 비율 / 사냥',
+			'analytics_avg_enc_per_phase' => 'Ø 조우 / 단계',
+			'analytics_total_encounters' => '총 대면',
+			'analytics_total_hunt_time' => '총 사냥 시간',
+			'analytics_records_title' => '기록 (완료된 헌트)',
+			'analytics_record_fastest_enc' => '가장 빠른 사냥 (조우)',
+			'analytics_record_longest_enc' => '가장 긴 사냥 (조우)',
+			'analytics_record_fastest_time' => '가장 짧은 기간',
+			'analytics_record_longest_time' => '최장 기간',
+			'analytics_record_luckiest' => '가장 행복한 사냥',
+			'analytics_record_unluckiest' => '가장 불운한 사냥',
+			'analytics_no_completed_hunts' => 'Shiny 사냥을 완료하여 행운 비율과 기록을 확인하세요.',
+			'analytics_activity_title' => '반짝이는 활동',
+			'analytics_activity_months' => '12개월',
+			'analytics_activity_heatmap' => '캘린더',
+			'analytics_activity_months_subtitle' => '선택한 기간 동안 완료된 헌트와 단계별 샤이니',
+			'analytics_activity_heatmap_subtitle' => '최근 20주 (일일 포획 & 단계)',
+			'analytics_heatmap_less' => '더 적게',
+			'analytics_heatmap_more' => '더',
+			'analytics_method_breakdown' => '방법별 내역',
+			'analytics_game_breakdown' => '게임 분석',
+			'analytics_recent_milestones' => '최근 이정표',
+			'analytics_phase_label' => ({required Object phase}) => '단계 ${phase}',
+			'analytics_no_activity_yet' => '아직 완료된 헌트나 단계를 기록하지 않았습니다.',
+			'analytics_hunts_count' => ({required Object count}) => '${count} 사냥',
+			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} 개 인클로저',
+			'analytics_phases_count' => ({required Object count}) => '${count} 단계',
+			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} 덱스 · ${hunts} 헌츠',
+			'analytics_luck_trend_title' => '운-비율-추이',
+			'analytics_luck_trend_subtitle' => '완료된 사냥의 누적 비율 (점선 = 1.0배 확률)',
+			'analytics_luck_trend_min_points' => '럭 진행 상황을 보려면 최소 2번의 사냥을 완료하세요.',
+			'analytics_period_week' => '주',
+			'analytics_period_month' => '월',
+			'analytics_period_year' => '년',
+			'analytics_period_all_time' => '역대',
+			'analytics_view_bars' => '빔',
+			'analytics_view_line' => '라인',
+			'analytics_period_today' => '현재',
+			'analytics_all_time_growth_title' => '역대 반짝 성장',
+			'analytics_all_time_growth_subtitle' => '네 전체 기록에 걸친 누적 샤이니 & 단계',
+			'analytics_window_events_badge' => ({required Object count}) => '${count} 이벤트',
 			_ => null,
 		};
 	}

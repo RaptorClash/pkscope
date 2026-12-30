@@ -594,12 +594,15 @@ class GlobalAnalyticsCalculator {
             ),
           );
         }
-        String fmt(DateTime d) =>
+        String fmtDe(DateTime d) =>
             '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.';
+        final weekLabel = isGerman
+            ? '${fmtDe(weekStart)} – ${fmtDe(weekEnd)}${weekEnd.year}'
+            : '${monthNames[weekStart.month - 1]} ${weekStart.day} – ${monthNames[weekEnd.month - 1]} ${weekEnd.day}, ${weekEnd.year}';
         return ActivityTimeSeries(
           granularity: granularity,
           offset: safeOffset,
-          windowLabel: '${fmt(weekStart)} – ${fmt(weekEnd)}${weekEnd.year}',
+          windowLabel: weekLabel,
           buckets: buckets,
           canGoPrevious: safeOffset > -260,
           canGoNext: safeOffset < 0,
@@ -673,7 +676,7 @@ class GlobalAnalyticsCalculator {
           return ActivityTimeSeries(
             granularity: granularity,
             offset: 0,
-            windowLabel: 'All-Time',
+            windowLabel: isGerman ? 'Gesamt' : 'All-Time',
             buckets: const [],
             canGoPrevious: false,
             canGoNext: false,

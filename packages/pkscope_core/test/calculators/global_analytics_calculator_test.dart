@@ -548,17 +548,29 @@ void main() {
 
       final hunts = [oldHunt, midHunt, curHunt];
 
-      // Week (current offset 0)
+      // Week (current offset 0) — verify EN locale label
       final weekNow = GlobalAnalyticsCalculator.buildActivitySeries(
         hunts,
         granularity: ActivityPeriodGranularity.week,
         offset: 0,
         now: now,
+        isGerman: false,
       );
       expect(weekNow.buckets.length, 7);
       expect(weekNow.canGoNext, isFalse);
       expect(weekNow.canGoPrevious, isTrue);
       expect(weekNow.windowTotalEvents, 1);
+      expect(weekNow.windowLabel, 'Mar 9 – Mar 15, 2026');
+
+      // Week (current offset 0) — verify DE locale label
+      final weekNowDe = GlobalAnalyticsCalculator.buildActivitySeries(
+        hunts,
+        granularity: ActivityPeriodGranularity.week,
+        offset: 0,
+        now: now,
+        isGerman: true,
+      );
+      expect(weekNowDe.windowLabel, '09.03. – 15.03.2026');
 
       // Week ~2 years ago (2024-03-12 falls in offset -105 or -104 depending on weekday)
       final week2024 = GlobalAnalyticsCalculator.buildActivitySeries(
@@ -618,14 +630,24 @@ void main() {
         );
       }
 
-      // All-Time empty
+      // All-Time empty (EN + DE)
       final emptyAll = GlobalAnalyticsCalculator.buildActivitySeries(
         const [],
         granularity: ActivityPeriodGranularity.allTime,
         now: now,
+        isGerman: false,
       );
       expect(emptyAll.buckets, isEmpty);
       expect(emptyAll.windowTotalEvents, 0);
+      expect(emptyAll.windowLabel, 'All-Time');
+
+      final emptyAllDe = GlobalAnalyticsCalculator.buildActivitySeries(
+        const [],
+        granularity: ActivityPeriodGranularity.allTime,
+        now: now,
+        isGerman: true,
+      );
+      expect(emptyAllDe.windowLabel, 'Gesamt');
     });
   });
 }

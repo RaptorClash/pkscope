@@ -280,9 +280,7 @@ class CollectorOverviewTab extends StatelessWidget {
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                stats.totalCatalogSpeciesCount > 0
-                                    ? '${stats.topDexSummaries[i].caughtCount} (${(stats.topDexSummaries[i].caughtCount / stats.totalCatalogSpeciesCount * 100).clamp(0, 100).toStringAsFixed(1)}%)'
-                                    : '${stats.topDexSummaries[i].caughtCount}',
+                                '${stats.topDexSummaries[i].caughtCount}',
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,

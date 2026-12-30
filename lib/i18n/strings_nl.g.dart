@@ -3320,6 +3320,69 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String catch_import_done_toast({required Object count}) => 'Import complete: ${count} updated';
 	@override String get create_dex_import_after_toggle => 'Import catch list after creating (HOME / Showdown / CSV)';
 	@override String get create_dex_import_after_sub => 'Opens the import dialog right after creating this Dex';
+	@override String get analytics_title => 'Globale statistieken';
+	@override String get analytics_tooltip => 'Globale statistieken';
+	@override String get analytics_tab_collector => 'Verzamelaarsoverzicht';
+	@override String get analytics_tab_shiny_luck => 'Glanzend-Geluk';
+	@override String get analytics_tab_activity => 'Activiteit';
+	@override String get analytics_empty_title => 'Nog geen gegevens beschikbaar';
+	@override String get analytics_empty_subtitle => 'Maak je eerste Pokédex of begin een Shiny Hunt om je globale verzamel- en geluksstatistieken te zien.';
+	@override String get analytics_species_coverage => 'Wereldwijde soortendekking';
+	@override String get analytics_species_unit => 'Soort';
+	@override String get analytics_shiny_species => 'Shiny-soorten';
+	@override String get analytics_species_note => 'Gedupliceerd over alle Dexes inclusief Shiny-Dexes, voltooide Hunts en Fase-Shinies.';
+	@override String get analytics_unique_forms => 'Unieke vormen';
+	@override String get analytics_shiny_forms => 'Shiny-vormen';
+	@override String get analytics_alphas => 'Alpha-items';
+	@override String get analytics_active_dexes => 'Actieve Dexe';
+	@override String get analytics_top_dexes => 'Top Dexe';
+	@override String get analytics_no_dexes_yet => 'Nog geen Pokédexen aangemaakt.';
+	@override String get analytics_overall_luck => 'Globale Shiny-Geluksverhouding';
+	@override String get analytics_luck_under_odds => 'Under Odds';
+	@override String get analytics_luck_at_odds => 'At Odds';
+	@override String get analytics_luck_over_odds => 'Over Odds';
+	@override String analytics_luck_rolls_summary({required Object actual, required Object expected, required Object count}) => '${actual} daadwerkelijke Rolls vs. ${expected} verwachte (${count} Hunts)';
+	@override String get analytics_avg_hunt_ratio => 'Ø Ratio / Jacht';
+	@override String get analytics_avg_enc_per_phase => 'Ø Ontmoetingen / Fase';
+	@override String get analytics_total_encounters => 'Totale ontmoetingen';
+	@override String get analytics_total_hunt_time => 'Totale jachtijd';
+	@override String get analytics_records_title => 'Records (Voltooide Hunts)';
+	@override String get analytics_record_fastest_enc => 'Snelste Hunt (Ontmoetingen)';
+	@override String get analytics_record_longest_enc => 'Langste Hunt (Encounters)';
+	@override String get analytics_record_fastest_time => 'Kortste duur';
+	@override String get analytics_record_longest_time => 'Langste duur';
+	@override String get analytics_record_luckiest => 'Gelukkigste jacht';
+	@override String get analytics_record_unluckiest => 'Ongelukkigste Hunt';
+	@override String get analytics_no_completed_hunts => 'Voltooi een Shiny Hunt om de Luck-Ratio en records te zien.';
+	@override String get analytics_activity_title => 'Shiny-activiteit';
+	@override String get analytics_activity_months => '12 maanden';
+	@override String get analytics_activity_heatmap => 'Kalender';
+	@override String get analytics_activity_months_subtitle => 'Voltooide hunts en fase-shinies in de geselecteerde periode';
+	@override String get analytics_activity_heatmap_subtitle => 'Laatste 20 weken (dagelijkse vangsten & fasen)';
+	@override String get analytics_heatmap_less => 'Minder';
+	@override String get analytics_heatmap_more => 'Meer';
+	@override String get analytics_method_breakdown => 'Methoden-overzicht';
+	@override String get analytics_game_breakdown => 'Spellen-overzicht';
+	@override String get analytics_recent_milestones => 'Laatste mijlpalen';
+	@override String analytics_phase_label({required Object phase}) => 'Fase ${phase}';
+	@override String get analytics_no_activity_yet => 'Nog geen voltooide Hunts of fasen geregistreerd.';
+	@override String analytics_hunts_count({required Object count}) => '${count} jachten';
+	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} Enc.';
+	@override String analytics_phases_count({required Object count}) => '${count} fasen';
+	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} Dexen · ${hunts} Jachten';
+	@override String get analytics_luck_trend_title => 'Luck-ratio-verloop';
+	@override String get analytics_luck_trend_subtitle => 'Cumulatieve verhouding over voltooide jachten (gestreept = 1,0x kansen)';
+	@override String get analytics_luck_trend_min_points => 'Voltooi minstens 2 hunts om de geluksgeschiedenis te zien.';
+	@override String get analytics_period_week => 'week';
+	@override String get analytics_period_month => 'Maand';
+	@override String get analytics_period_year => 'jaar';
+	@override String get analytics_period_all_time => 'Alle tijden';
+	@override String get analytics_view_bars => 'Balken';
+	@override String get analytics_view_line => 'Lijn';
+	@override String get analytics_period_today => 'Huidig';
+	@override String get analytics_all_time_growth_title => 'All-Time Shiny-groei';
+	@override String get analytics_all_time_growth_subtitle => 'Cumulatieve Shinys & fasen over je volledige geschiedenis';
+	@override String analytics_window_events_badge({required Object count}) => '${count} evenementen';
 }
 
 // Path: cli_api
@@ -6687,6 +6750,69 @@ extension on TranslationsNl {
 			'catch_import_done_toast' => ({required Object count}) => 'Import complete: ${count} updated',
 			'create_dex_import_after_toggle' => 'Import catch list after creating (HOME / Showdown / CSV)',
 			'create_dex_import_after_sub' => 'Opens the import dialog right after creating this Dex',
+			'analytics_title' => 'Globale statistieken',
+			'analytics_tooltip' => 'Globale statistieken',
+			'analytics_tab_collector' => 'Verzamelaarsoverzicht',
+			'analytics_tab_shiny_luck' => 'Glanzend-Geluk',
+			'analytics_tab_activity' => 'Activiteit',
+			'analytics_empty_title' => 'Nog geen gegevens beschikbaar',
+			'analytics_empty_subtitle' => 'Maak je eerste Pokédex of begin een Shiny Hunt om je globale verzamel- en geluksstatistieken te zien.',
+			'analytics_species_coverage' => 'Wereldwijde soortendekking',
+			'analytics_species_unit' => 'Soort',
+			'analytics_shiny_species' => 'Shiny-soorten',
+			'analytics_species_note' => 'Gedupliceerd over alle Dexes inclusief Shiny-Dexes, voltooide Hunts en Fase-Shinies.',
+			'analytics_unique_forms' => 'Unieke vormen',
+			'analytics_shiny_forms' => 'Shiny-vormen',
+			'analytics_alphas' => 'Alpha-items',
+			'analytics_active_dexes' => 'Actieve Dexe',
+			'analytics_top_dexes' => 'Top Dexe',
+			'analytics_no_dexes_yet' => 'Nog geen Pokédexen aangemaakt.',
+			'analytics_overall_luck' => 'Globale Shiny-Geluksverhouding',
+			'analytics_luck_under_odds' => 'Under Odds',
+			'analytics_luck_at_odds' => 'At Odds',
+			'analytics_luck_over_odds' => 'Over Odds',
+			'analytics_luck_rolls_summary' => ({required Object actual, required Object expected, required Object count}) => '${actual} daadwerkelijke Rolls vs. ${expected} verwachte (${count} Hunts)',
+			'analytics_avg_hunt_ratio' => 'Ø Ratio / Jacht',
+			'analytics_avg_enc_per_phase' => 'Ø Ontmoetingen / Fase',
+			'analytics_total_encounters' => 'Totale ontmoetingen',
+			'analytics_total_hunt_time' => 'Totale jachtijd',
+			'analytics_records_title' => 'Records (Voltooide Hunts)',
+			'analytics_record_fastest_enc' => 'Snelste Hunt (Ontmoetingen)',
+			'analytics_record_longest_enc' => 'Langste Hunt (Encounters)',
+			'analytics_record_fastest_time' => 'Kortste duur',
+			'analytics_record_longest_time' => 'Langste duur',
+			'analytics_record_luckiest' => 'Gelukkigste jacht',
+			'analytics_record_unluckiest' => 'Ongelukkigste Hunt',
+			'analytics_no_completed_hunts' => 'Voltooi een Shiny Hunt om de Luck-Ratio en records te zien.',
+			'analytics_activity_title' => 'Shiny-activiteit',
+			'analytics_activity_months' => '12 maanden',
+			'analytics_activity_heatmap' => 'Kalender',
+			'analytics_activity_months_subtitle' => 'Voltooide hunts en fase-shinies in de geselecteerde periode',
+			'analytics_activity_heatmap_subtitle' => 'Laatste 20 weken (dagelijkse vangsten & fasen)',
+			'analytics_heatmap_less' => 'Minder',
+			'analytics_heatmap_more' => 'Meer',
+			'analytics_method_breakdown' => 'Methoden-overzicht',
+			'analytics_game_breakdown' => 'Spellen-overzicht',
+			'analytics_recent_milestones' => 'Laatste mijlpalen',
+			'analytics_phase_label' => ({required Object phase}) => 'Fase ${phase}',
+			'analytics_no_activity_yet' => 'Nog geen voltooide Hunts of fasen geregistreerd.',
+			'analytics_hunts_count' => ({required Object count}) => '${count} jachten',
+			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} Enc.',
+			'analytics_phases_count' => ({required Object count}) => '${count} fasen',
+			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} Dexen · ${hunts} Jachten',
+			'analytics_luck_trend_title' => 'Luck-ratio-verloop',
+			'analytics_luck_trend_subtitle' => 'Cumulatieve verhouding over voltooide jachten (gestreept = 1,0x kansen)',
+			'analytics_luck_trend_min_points' => 'Voltooi minstens 2 hunts om de geluksgeschiedenis te zien.',
+			'analytics_period_week' => 'week',
+			'analytics_period_month' => 'Maand',
+			'analytics_period_year' => 'jaar',
+			'analytics_period_all_time' => 'Alle tijden',
+			'analytics_view_bars' => 'Balken',
+			'analytics_view_line' => 'Lijn',
+			'analytics_period_today' => 'Huidig',
+			'analytics_all_time_growth_title' => 'All-Time Shiny-groei',
+			'analytics_all_time_growth_subtitle' => 'Cumulatieve Shinys & fasen over je volledige geschiedenis',
+			'analytics_window_events_badge' => ({required Object count}) => '${count} evenementen',
 			_ => null,
 		};
 	}
