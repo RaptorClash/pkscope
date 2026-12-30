@@ -1017,6 +1017,10 @@ void main() {
         'toast_saved_synced',
         'toast_saved_other_profile',
         'toast_saved_no_obs',
+        'auto_sync_on',
+        'auto_sync_off',
+        'obs_size_mismatch',
+        'obs_recommended_size',
       ];
       expect(OverlayI18n.translations.keys.toSet(), OverlayI18n.supportedLocales.toSet());
       for (final loc in OverlayI18n.supportedLocales) {
@@ -1026,6 +1030,172 @@ void main() {
           expect(dict[key]!.trim(), isNotEmpty, reason: 'Empty $key in locale $loc');
         }
       }
+    });
+
+    test('GET /overlay/api/profile/<id> returns profile JSON and enforces auth and validation', () async {
+      final unauthRes = await _get(client, baseUrl('/overlay/api/profile/stream-16x9'));
+      await _readBody(unauthRes);
+      expect(unauthRes.statusCode, HttpStatus.unauthorized);
+
+      final badTokenRes = await _get(client, baseUrl('/overlay/api/profile/stream-16x9?token=ovl_wrong'));
+      await _readBody(badTokenRes);
+      expect(badTokenRes.statusCode, HttpStatus.unauthorized);
+
+      final badIdRes = await _get(client, baseUrl('/overlay/api/profile/bad%2Fid?token=${server.overlayToken}'));
+      await _readBody(badIdRes);
+      expect(badIdRes.statusCode, HttpStatus.badRequest);
+
+      final notFoundRes = await _get(client, baseUrl('/overlay/api/profile/does-not-exist?token=${server.overlayToken}'));
+      await _readBody(notFoundRes);
+      expect(notFoundRes.statusCode, HttpStatus.notFound);
+
+      final okRes = await _get(client, baseUrl('/overlay/api/profile/stream-16x9?token=${server.overlayToken}'));
+      final okBody = jsonDecode(await _readBody(okRes)) as Map<String, dynamic>;
+      expect(okRes.statusCode, HttpStatus.ok);
+      expect(okBody['id'], 'stream-16x9');
+      expect(okBody['canvasWidth'], 1920);
+      expect(okBody['canvasHeight'], 1080);
+      expect(okBody['theme'], isA<Map>());
+      expect(okBody['widgets'], isA<List>());
+    });
+
+    test('PUT /api/overlay/profiles/:id broadcasts full profile JSON in overlay_config_updated', () async {
+      final ws = await WebSocket.connect(
+        'ws://127.0.0.1:${server.port}/overlay/ws?token=${server.overlayToken}&profileId=hot-reload-test',
+      );
+      final events = <ApiEvent>[];
+      final sub = ws.listen((raw) => events.add(ApiEvent.fromJsonString(raw.toString())));
+      try {
+        final deadlineConn = DateTime.now().add(const Duration(seconds: 3));
+        while (server.connectedOverlayClientCount < 1 && DateTime.now().isBefore(deadlineConn)) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+
+        final custom = OverlayPresets.defaults().first.copyWith(
+          id: 'hot-reload-test',
+          name: 'Hot Reload Test',
+        );
+        final saveRes = await _send(
+          client,
+          'PUT',
+          baseUrl('/api/overlay/profiles/hot-reload-test'),
+          headers: {'Authorization': 'Bearer ${server.activeToken}'},
+          jsonBody: custom.toJson(),
+        );
+        await _readBody(saveRes);
+        expect(saveRes.statusCode, HttpStatus.ok);
+
+        final deadlineEvt = DateTime.now().add(const Duration(seconds: 3));
+        while (!events.any((e) => e.type == ApiEventType.overlayConfigUpdated) &&
+            DateTime.now().isBefore(deadlineEvt)) {
+          await Future<void>.delayed(const Duration(milliseconds: 15));
+        }
+        final evt = events.firstWhere((e) => e.type == ApiEventType.overlayConfigUpdated);
+        expect(evt.payload['profileId'], 'hot-reload-test');
+        final pushedProfile = evt.payload['profile'] as Map<String, dynamic>?;
+        expect(pushedProfile, isNotNull);
+        expect(pushedProfile!['id'], 'hot-reload-test');
+        expect(pushedProfile['name'], 'Hot Reload Test');
+        expect(pushedProfile['widgets'], isA<List>());
+      } finally {
+        await sub.cancel();
+        await ws.close();
+        await _send(
+          client,
+          'DELETE',
+          baseUrl('/api/overlay/profiles/hot-reload-test'),
+          headers: {'Authorization': 'Bearer ${server.activeToken}'},
+        ).then((r) => _readBody(r));
+      }
+    });
+
+    test('tracks OBS WS viewport vw/vh in snapshot and Studio events and ignores invalid bounds', () async {
+      final studioWs = await WebSocket.connect(
+        'ws://127.0.0.1:${server.port}/overlay/ws?token=${server.overlayToken}&client=studio',
+      );
+      final studioEvents = <Map<String, dynamic>>[];
+      final studioSub = studioWs.listen((raw) {
+        studioEvents.add(jsonDecode(raw.toString()) as Map<String, dynamic>);
+      });
+
+      WebSocket? obsValid;
+      WebSocket? obsInvalid;
+      try {
+        final studioDeadline = DateTime.now().add(const Duration(seconds: 3));
+        while (server.connectedOverlayClientCount < 1 && DateTime.now().isBefore(studioDeadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+
+        obsValid = await WebSocket.connect(
+          'ws://127.0.0.1:${server.port}/overlay/ws?token=${server.overlayToken}&profileId=stream-16x9&vw=800&vh=600',
+        );
+        final d1 = DateTime.now().add(const Duration(seconds: 3));
+        while (!studioEvents.any((e) =>
+                e['type'] == 'overlay_clients_updated' &&
+                (e['payload'] as Map)['total'] == 1) &&
+            DateTime.now().isBefore(d1)) {
+          await Future<void>.delayed(const Duration(milliseconds: 15));
+        }
+
+        final evt1 = studioEvents.lastWhere((e) => e['type'] == 'overlay_clients_updated');
+        final clients1 = (evt1['payload'] as Map<String, dynamic>)['clients'] as List;
+        expect(clients1, hasLength(1));
+        expect(clients1.first, {
+          'profileId': 'stream-16x9',
+          'width': 800,
+          'height': 600,
+        });
+
+        obsInvalid = await WebSocket.connect(
+          'ws://127.0.0.1:${server.port}/overlay/ws?token=${server.overlayToken}&profileId=dex-bar&vw=-5&vh=99999',
+        );
+        final d2 = DateTime.now().add(const Duration(seconds: 3));
+        while (!studioEvents.any((e) =>
+                e['type'] == 'overlay_clients_updated' &&
+                (e['payload'] as Map)['total'] == 2) &&
+            DateTime.now().isBefore(d2)) {
+          await Future<void>.delayed(const Duration(milliseconds: 15));
+        }
+
+        final snapRes = await _get(client, baseUrl('/overlay/api/snapshot?token=${server.overlayToken}'));
+        final snap = jsonDecode(await _readBody(snapRes)) as Map<String, dynamic>;
+        final obsClients = snap['obsClients'] as Map<String, dynamic>;
+        final details = (obsClients['clients'] as List).cast<Map<String, dynamic>>();
+        expect(details, hasLength(2));
+        final dexEntry = details.firstWhere((c) => c['profileId'] == 'dex-bar');
+        expect(dexEntry.containsKey('width'), isFalse);
+        expect(dexEntry.containsKey('height'), isFalse);
+      } finally {
+        if (obsValid != null) await obsValid.close();
+        if (obsInvalid != null) await obsInvalid.close();
+        await studioSub.cancel();
+        await studioWs.close();
+      }
+    });
+
+    test('overlay HTML uses in-place applyProfileUpdate, CSS zoom, and sends vw/vh on WS', () async {
+      final htmlRes = await _get(client, baseUrl('/overlay/stream-16x9?token=${server.overlayToken}'));
+      final htmlBody = await _readBody(htmlRes);
+      expect(htmlRes.statusCode, HttpStatus.ok);
+      expect(htmlBody, contains('function applyProfileUpdate'));
+      expect(htmlBody, contains('function loadProfile'));
+      expect(htmlBody, isNot(contains('window.location.reload()')));
+      expect(htmlBody, contains('c.style.zoom'));
+      expect(htmlBody, contains('&vw='));
+      expect(htmlBody, contains('&vh='));
+      expect(htmlBody, contains('new URL('));
+    });
+
+    test('Studio HTML supports live auto-sync, OBS size mismatch warning, and disambiguated clones', () async {
+      final studioRes = await _get(client, baseUrl('/overlay/studio'));
+      final studioBody = await _readBody(studioRes);
+      expect(studioRes.statusCode, HttpStatus.ok);
+      expect(studioBody, contains('id="btnAutoSync"'));
+      expect(studioBody, contains('function scheduleAutoSync'));
+      expect(studioBody, contains('obs_size_mismatch'));
+      expect(studioBody, contains('obs_recommended_size'));
+      expect(studioBody, contains('id="obsSizeHint"'));
+      expect(studioBody, contains('clone.name'));
     });
   });
 

@@ -18,6 +18,7 @@ class OverlaySnapshotBuilder {
     String? spriteStyleOverride,
     int obsClientTotal = 0,
     Map<String, int> obsClientsByProfile = const {},
+    List<Map<String, dynamic>> obsClientDetails = const [],
   }) async {
     final status = await backend.getStatus();
     final rawHunts = await backend.listShinyHunts();
@@ -42,6 +43,7 @@ class OverlaySnapshotBuilder {
       'obsClients': {
         'total': obsClientTotal,
         'byProfile': obsClientsByProfile,
+        'clients': obsClientDetails,
       },
       'profiles': profiles.map((p) => {
         'id': p.id,

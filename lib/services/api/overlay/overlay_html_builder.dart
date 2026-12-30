@@ -402,7 +402,12 @@ class OverlayHtmlBuilder {
     var scale = !isNaN(manualScale) && manualScale > 0
       ? manualScale
       : Math.min(window.innerWidth / cw, window.innerHeight / ch);
-    c.style.transform = 'scale(' + scale + ')';
+    if (typeof c.style.zoom !== 'undefined') {
+      c.style.zoom = String(scale);
+      c.style.transform = 'none';
+    } else {
+      c.style.transform = 'scale(' + scale + ')';
+    }
   }
 
   function pickHunt(binding) {
@@ -537,8 +542,11 @@ class OverlayHtmlBuilder {
     var chain = Array.isArray(fallbackChain) ? fallbackChain.slice() : [];
     var idx = 0;
     img.dataset.primarySrc = src;
+    function resolveAbs(url) {
+      try { return new URL(url, window.location.href).href; } catch (_) { return url; }
+    }
     img.onerror = function () {
-      while (idx < chain.length && chain[idx] === img.src) idx++;
+      while (idx < chain.length && resolveAbs(chain[idx]) === img.src) idx++;
       if (idx < chain.length) {
         img.src = chain[idx++];
       }
@@ -556,7 +564,51 @@ class OverlayHtmlBuilder {
     el.style.height = (w.height || 100) + 'px';
     el.style.zIndex = String(w.zIndex || 1);
     el.dataset.widgetId = w.id;
+    el.dataset.widgetType = w.type;
     return el;
+  }
+
+  function applyProfileUpdate(nextProfile) {
+    if (!nextProfile || typeof nextProfile !== 'object') return;
+    profile = nextProfile;
+    document.title = 'PKScope Overlay — ' + (profile.name || profile.id || '');
+    var byId = {};
+    (profile.widgets || []).forEach(function (w) { byId[w.id] = w; });
+    Object.keys(widgetNodes).forEach(function (id) {
+      var w = byId[id];
+      var el = widgetNodes[id];
+      if (!w || w.visible === false || el.dataset.widgetType !== w.type) {
+        if (el.parentNode) el.parentNode.removeChild(el);
+        delete widgetNodes[id];
+        return;
+      }
+      el.style.left = (w.x || 0) + 'px';
+      el.style.top = (w.y || 0) + 'px';
+      el.style.width = (w.width || 200) + 'px';
+      el.style.height = (w.height || 100) + 'px';
+      el.style.zIndex = String(w.zIndex || 1);
+    });
+    applyTheme();
+    fitCanvas();
+    render({});
+  }
+
+  function loadProfile() {
+    if (authRevoked || !profile || !profile.id) return Promise.resolve();
+    return fetch('/overlay/api/profile/' + encodeURIComponent(profile.id) + '?token=' + encodeURIComponent(overlayToken))
+      .then(function (r) {
+        if (r.status === 401 || r.status === 403) {
+          authRevoked = true;
+          if (ws) { try { ws.close(); } catch (_) {} }
+          showAuthExpired();
+          return null;
+        }
+        return r.ok ? r.json() : null;
+      })
+      .then(function (data) {
+        if (data) applyProfileUpdate(data);
+      })
+      .catch(function () {});
   }
 
   function patchWidget(el, w, bumpedHuntIds) {
@@ -875,12 +927,16 @@ class OverlayHtmlBuilder {
   function connectWs() {
     if (authRevoked) return;
     var proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    var url = proto + '//' + window.location.host + '/overlay/ws?token=' + encodeURIComponent(overlayToken) + '&profileId=' + encodeURIComponent(profile.id);
+    var url = proto + '//' + window.location.host + '/overlay/ws?token=' + encodeURIComponent(overlayToken) +
+      '&profileId=' + encodeURIComponent(profile.id) +
+      '&vw=' + encodeURIComponent(String(window.innerWidth || 0)) +
+      '&vh=' + encodeURIComponent(String(window.innerHeight || 0));
     try {
       ws = new WebSocket(url);
       ws.onopen = function () {
         reconnectDelay = 800;
         if (hasConnectedWsOnce) {
+          loadProfile();
           loadSnapshot(false);
         }
         hasConnectedWsOnce = true;
@@ -889,10 +945,15 @@ class OverlayHtmlBuilder {
         try {
           var frame = JSON.parse(ev.data);
           if (frame.type === 'overlay_config_updated') {
-            if (!frame.payload || !frame.payload.profileId || frame.payload.profileId === profile.id) {
-              window.location.reload();
-              return;
+            var p = frame.payload || {};
+            if (!p.profileId || p.profileId === profile.id) {
+              if (p.profile && typeof p.profile === 'object') {
+                applyProfileUpdate(p.profile);
+              } else {
+                loadProfile();
+              }
             }
+            return;
           }
           loadSnapshot(true);
         } catch (_) {}
@@ -1024,6 +1085,7 @@ class OverlayHtmlBuilder {
     <button class="btn warn" id="btnTestPhase" data-i18n="test_phase_alert">Test Phase Alert</button>
     <button class="btn warn" id="btnTestCaught" data-i18n="test_caught_alert">Test Caught Alert</button>
     <button class="btn" id="btnCopyUrl" data-i18n="copy_obs_url">Copy OBS URL</button>
+    <button class="btn active" id="btnAutoSync">Live-Sync: ON</button>
     <button class="btn primary" id="btnSave" data-i18n="save_sync">Save &amp; Sync Live</button>
     <button class="btn active" id="btnToggleRight">▶</button>
   </div>
@@ -1146,6 +1208,7 @@ class OverlayHtmlBuilder {
 
     <div class="section">
       <div class="field"><label data-i18n="custom_css">Custom CSS</label><textarea id="customCss"></textarea></div>
+      <div id="obsSizeHint" style="font-size:11px;font-weight:700;color:var(--gold);background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.35);padding:5px 7px;border-radius:7px;"></div>
       <div class="field"><label data-i18n="obs_url_label">Read-Only OBS URL</label><div class="url" id="obsUrl">-</div></div>
       <div class="grid3">
         <button class="btn" id="btnExport" data-i18n="export_json">Export JSON</button>
@@ -1192,8 +1255,12 @@ class OverlayHtmlBuilder {
   var zoomMode = 'fit'; // 'fit' or numeric multiplier
   var manualZoom = 0.6;
   var idSeq = 0;
-  var snapshot = { hunts: [], dexes: [], trackerFocus: [], uiLanguage: 'en', obsClients: { total: 0, byProfile: {} } };
-  var obsClients = { total: 0, byProfile: {} };
+  var snapshot = { hunts: [], dexes: [], trackerFocus: [], uiLanguage: 'en', obsClients: { total: 0, byProfile: {}, clients: [] } };
+  var obsClients = { total: 0, byProfile: {}, clients: [] };
+  var autoSync = sessionStorage.getItem('pkscope_studio_autosync') !== '0';
+  var autoSyncTimer = null;
+  var isDragging = false;
+  var saveSeq = 0;
   var studioWs = null;
   var studioWsConnected = false;
   var studioWsDelay = 1000;
@@ -1225,9 +1292,26 @@ class OverlayHtmlBuilder {
       el.textContent = tr(el.getAttribute('data-i18n'));
     });
     document.getElementById('btnBg').textContent = simBg ? tr('game_preview_on') : tr('transparency_on');
+    syncAutoSyncBtn();
     renderObsStatus();
     renderPalette();
     if (active) syncInspector();
+  }
+
+  function syncAutoSyncBtn() {
+    var btn = document.getElementById('btnAutoSync');
+    if (!btn) return;
+    btn.classList.toggle('active', autoSync);
+    btn.textContent = autoSync ? tr('auto_sync_on') : tr('auto_sync_off');
+  }
+
+  function scheduleAutoSync() {
+    if (!autoSync || !active || !apiToken || isDragging) return;
+    clearTimeout(autoSyncTimer);
+    autoSyncTimer = setTimeout(function () {
+      autoSyncTimer = null;
+      saveActiveProfile({ silent: true });
+    }, 300);
   }
 
   function renderObsStatus() {
@@ -1239,11 +1323,28 @@ class OverlayHtmlBuilder {
       return;
     }
     var byProfile = (obsClients && obsClients.byProfile) || {};
+    var clients = (obsClients && Array.isArray(obsClients.clients)) ? obsClients.clients : [];
     var forActive = (active && byProfile[active.id]) || 0;
     var total = (obsClients && obsClients.total) || 0;
-    if (forActive > 0) {
-      badge.className = 'obs-pill synced';
-      badge.textContent = tr('obs_status_synced').replace('{n}', String(forActive));
+    if (forActive > 0 && active) {
+      var cw = active.canvasWidth || 1920;
+      var ch = active.canvasHeight || 1080;
+      var mismatch = clients.find(function (cl) {
+        return cl.profileId === active.id &&
+          cl.width > 0 && cl.height > 0 &&
+          (cl.width < cw * 0.9 || cl.height < ch * 0.9);
+      });
+      if (mismatch) {
+        badge.className = 'obs-pill other';
+        badge.textContent = tr('obs_size_mismatch')
+          .replace('{vw}', String(mismatch.width))
+          .replace('{vh}', String(mismatch.height))
+          .replace('{cw}', String(cw))
+          .replace('{ch}', String(ch));
+      } else {
+        badge.className = 'obs-pill synced';
+        badge.textContent = tr('obs_status_synced').replace('{n}', String(forActive));
+      }
     } else if (total > 0) {
       badge.className = 'obs-pill other';
       badge.textContent = tr('obs_status_other').replace('{n}', String(total));
@@ -1334,6 +1435,12 @@ class OverlayHtmlBuilder {
     if (!active) return;
     var url = window.location.origin + '/overlay/' + active.id + (overlayToken ? ('?token=' + encodeURIComponent(overlayToken)) : '');
     document.getElementById('obsUrl').textContent = url;
+    var hint = document.getElementById('obsSizeHint');
+    if (hint) {
+      hint.textContent = tr('obs_recommended_size')
+        .replace('{w}', String(active.canvasWidth || 1920))
+        .replace('{h}', String(active.canvasHeight || 1080));
+    }
   }
 
   function fillHuntOptions(sel, selectedVal) {
@@ -1365,6 +1472,7 @@ class OverlayHtmlBuilder {
         pushUndo();
         active.defaultHuntSlots[idx] = s.value;
         renderCanvas();
+        scheduleAutoSync();
       };
       f.appendChild(l); f.appendChild(s); container.appendChild(f);
     });
@@ -1393,7 +1501,7 @@ class OverlayHtmlBuilder {
       var lbl = document.createElement('label'); lbl.className = 'chk';
       var cb = document.createElement('input'); cb.type = 'checkbox';
       cb.checked = w.options[key] !== undefined ? !!w.options[key] : def;
-      cb.onchange = function () { pushUndo(); w.options[key] = cb.checked; renderCanvas(); };
+      cb.onchange = function () { pushUndo(); w.options[key] = cb.checked; renderCanvas(); scheduleAutoSync(); };
       lbl.appendChild(cb); lbl.appendChild(document.createTextNode(' ' + label));
       host.appendChild(lbl);
     }
@@ -1401,7 +1509,7 @@ class OverlayHtmlBuilder {
       var f = document.createElement('div'); f.className = 'field';
       var l = document.createElement('label'); l.textContent = label;
       var i = document.createElement('input'); i.type = type; i.value = w.options[key] !== undefined ? w.options[key] : def;
-      i.oninput = function () { w.options[key] = type === 'number' ? (parseInt(i.value, 10) || def) : i.value; renderCanvas(); };
+      i.oninput = function () { w.options[key] = type === 'number' ? (parseInt(i.value, 10) || def) : i.value; renderCanvas(); scheduleAutoSync(); };
       f.appendChild(l); f.appendChild(i); host.appendChild(f);
     }
     if (w.type === 'counter') {
@@ -1418,7 +1526,7 @@ class OverlayHtmlBuilder {
         var o = document.createElement('option'); o.value = pair[0]; o.textContent = pair[1]; ms.appendChild(o);
       });
       ms.value = w.options.displayMode || 'compact';
-      ms.onchange = function () { w.options.displayMode = ms.value; renderCanvas(); };
+      ms.onchange = function () { w.options.displayMode = ms.value; renderCanvas(); scheduleAutoSync(); };
       mf.appendChild(ml); mf.appendChild(ms); host.appendChild(mf);
       addChk('showCaughtStatus', tr('show_caught_status'), true);
       addChk('showTypes', tr('show_types'), true);
@@ -1437,7 +1545,7 @@ class OverlayHtmlBuilder {
       var s = document.createElement('select');
       ['left', 'center', 'right'].forEach(function (al) { var o = document.createElement('option'); o.value = al; o.textContent = al; s.appendChild(o); });
       s.value = w.options.textAlign || 'center';
-      s.onchange = function () { w.options.textAlign = s.value; renderCanvas(); };
+      s.onchange = function () { w.options.textAlign = s.value; renderCanvas(); scheduleAutoSync(); };
       f.appendChild(l); f.appendChild(s); host.appendChild(f);
     }
   }
@@ -1456,7 +1564,7 @@ class OverlayHtmlBuilder {
         var w = { id: nextId(), type: pair[0], label: pair[1], x: 40, y: 40, width: isCut ? 640 : 340, height: isCut ? 480 : 140, zIndex: (active.widgets || []).length + 1, visible: true, huntBinding: 'auto', dexBinding: 'auto', options: {} };
         active.widgets.push(w);
         selectedId = w.id;
-        renderCanvas(); syncInspector();
+        renderCanvas(); syncInspector(); scheduleAutoSync();
       };
       chip.appendChild(span); chip.appendChild(b); root.appendChild(chip);
     });
@@ -1469,7 +1577,7 @@ class OverlayHtmlBuilder {
       var b = document.createElement('button');
       b.className = 'profile-btn' + (active && active.id === p.id ? ' active' : '');
       b.textContent = p.name + ' (' + p.canvasWidth + '×' + p.canvasHeight + ')';
-      b.onclick = function () { active = JSON.parse(JSON.stringify(p)); ensureTheme(); selectedId = null; undoStack = []; redoStack = []; syncUndoBtns(); renderProfileList(); syncInspector(); renderCanvas(); };
+      b.onclick = function () { clearTimeout(autoSyncTimer); autoSyncTimer = null; saveSeq++; active = JSON.parse(JSON.stringify(p)); ensureTheme(); selectedId = null; undoStack = []; redoStack = []; syncUndoBtns(); renderProfileList(); syncInspector(); renderCanvas(); };
       root.appendChild(b);
     });
   }
@@ -1639,6 +1747,7 @@ class OverlayHtmlBuilder {
         var isRes = e.target === handle;
         var sx = e.clientX, sy = e.clientY, ox = w.x, oy = w.y, ow = w.width, oh = w.height;
         var moved = false;
+        isDragging = true;
         function mm(ev) {
           if (!moved) { pushUndo(); moved = true; }
           var dx = (ev.clientX - sx) / scale, dy = (ev.clientY - sy) / scale;
@@ -1657,7 +1766,12 @@ class OverlayHtmlBuilder {
             document.getElementById('selH').value = Math.round(w.height);
           }
         }
-        function mu() { window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); }
+        function mu() {
+          isDragging = false;
+          window.removeEventListener('mousemove', mm);
+          window.removeEventListener('mouseup', mu);
+          if (moved) scheduleAutoSync();
+        }
         window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu);
       };
       c.appendChild(el);
@@ -1704,7 +1818,8 @@ class OverlayHtmlBuilder {
           if (frame.type === 'overlay_clients_updated' && frame.payload) {
             obsClients = {
               total: frame.payload.total || 0,
-              byProfile: frame.payload.byProfile || {}
+              byProfile: frame.payload.byProfile || {},
+              clients: Array.isArray(frame.payload.clients) ? frame.payload.clients : []
             };
             renderObsStatus();
             return;
@@ -1755,8 +1870,8 @@ class OverlayHtmlBuilder {
   function bindLiveTheme(id, fn) {
     var el = document.getElementById(id);
     if (!el) return;
-    el.addEventListener('input', function () { if (!active) return; ensureTheme(); fn(el); renderCanvas(); });
-    el.addEventListener('change', function () { if (!active) return; ensureTheme(); fn(el); renderCanvas(); });
+    el.addEventListener('input', function () { if (!active) return; ensureTheme(); fn(el); renderCanvas(); updateObsUrl(); renderObsStatus(); scheduleAutoSync(); });
+    el.addEventListener('change', function () { if (!active) return; ensureTheme(); fn(el); renderCanvas(); updateObsUrl(); renderObsStatus(); scheduleAutoSync(); });
   }
   bindLiveTheme('profName', function (el) { active.name = el.value; document.getElementById('meta').textContent = active.name + ' • ' + active.canvasWidth + '×' + active.canvasHeight; });
   bindLiveTheme('profW', function (el) { active.canvasWidth = Math.max(100, Math.min(3840, parseInt(el.value, 10) || 1920)); });
@@ -1786,6 +1901,14 @@ class OverlayHtmlBuilder {
     pushUndo();
     active.defaultHuntSlots.push('auto:' + (active.defaultHuntSlots.length + 1));
     renderHuntSlots();
+    scheduleAutoSync();
+  };
+
+  document.getElementById('btnAutoSync').onclick = function () {
+    autoSync = !autoSync;
+    sessionStorage.setItem('pkscope_studio_autosync', autoSync ? '1' : '0');
+    syncAutoSyncBtn();
+    if (autoSync) scheduleAutoSync();
   };
 
   document.getElementById('btnToggleLeft').onclick = function () {
@@ -1824,7 +1947,11 @@ class OverlayHtmlBuilder {
     if (!tpl) return;
     var exists = profiles.some(function (p) { return p.id === tpl.id; });
     var clone = JSON.parse(JSON.stringify(tpl));
-    if (exists) clone.id = tpl.id + '-' + Math.floor(Math.random() * 900 + 100);
+    if (exists) {
+      var suffix = String(Math.floor(Math.random() * 900 + 100));
+      clone.id = tpl.id + '-' + suffix;
+      clone.name = tpl.name + ' (' + suffix + ')';
+    }
     active = clone;
     profiles.push(active);
     renderProfileList(); syncInspector(); renderCanvas();
@@ -1836,7 +1963,7 @@ class OverlayHtmlBuilder {
     pushUndo(); ensureTheme();
     var preset = PRESETS[this.value] || PRESETS.darkGlass;
     active.theme = Object.assign({}, active.theme, preset, { preset: this.value });
-    syncInspector(); renderCanvas();
+    syncInspector(); renderCanvas(); scheduleAutoSync();
   };
 
   function bindSelNum(id, prop, min, max) {
@@ -1847,6 +1974,7 @@ class OverlayHtmlBuilder {
       if (isNaN(v)) return;
       w[prop] = Math.max(min, Math.min(max, v));
       renderCanvas();
+      scheduleAutoSync();
     };
   }
   bindSelNum('selX', 'x', 0, 3840);
@@ -1856,11 +1984,11 @@ class OverlayHtmlBuilder {
   bindSelNum('selZ', 'zIndex', 0, 999);
   document.getElementById('selHuntBind').onchange = function () {
     var w = active && active.widgets.find(function (x) { return x.id === selectedId; });
-    if (w) { w.huntBinding = this.value; renderCanvas(); }
+    if (w) { w.huntBinding = this.value; renderCanvas(); scheduleAutoSync(); }
   };
   document.getElementById('selDexBind').onchange = function () {
     var w = active && active.widgets.find(function (x) { return x.id === selectedId; });
-    if (w) { w.dexBinding = this.value; renderCanvas(); }
+    if (w) { w.dexBinding = this.value; renderCanvas(); scheduleAutoSync(); }
   };
   document.querySelectorAll('#aspectRow [data-ar]').forEach(function (btn) {
     btn.onclick = function () {
@@ -1870,7 +1998,7 @@ class OverlayHtmlBuilder {
       var parts = btn.dataset.ar.split(':');
       var ratio = parseFloat(parts[0]) / parseFloat(parts[1]);
       w.height = Math.max(30, Math.round(w.width / ratio));
-      syncInspector(); renderCanvas();
+      syncInspector(); renderCanvas(); scheduleAutoSync();
     };
   });
 
@@ -1880,42 +2008,62 @@ class OverlayHtmlBuilder {
     }
   };
 
-  function saveActiveProfile() {
-    if (!active || !apiToken) return toast('Open from PKScope to save.', true);
+  function saveActiveProfile(opts) {
+    var silent = !!(opts && opts.silent);
+    if (!active || !apiToken) {
+      if (!silent) toast('Open from PKScope to save.', true);
+      return;
+    }
+    clearTimeout(autoSyncTimer);
+    autoSyncTimer = null;
     ensureTheme();
-    fetch('/api/overlay/profiles/' + encodeURIComponent(active.id), {
-      method: 'PUT', headers: authHeaders(), body: JSON.stringify(active)
+    var reqSeq = ++saveSeq;
+    var payload = JSON.stringify(active);
+    var savingId = active.id;
+    fetch('/api/overlay/profiles/' + encodeURIComponent(savingId), {
+      method: 'PUT', headers: authHeaders(), body: payload
     }).then(function (r) {
       return r.json().then(function (data) {
         if (!r.ok) throw new Error((data && data.error) || ('HTTP ' + r.status));
         return data;
       });
     }).then(function (saved) {
+      if (reqSeq !== saveSeq) return;
       var idx = profiles.findIndex(function (p) { return p.id === saved.id; });
       if (idx >= 0) profiles[idx] = saved; else profiles.push(saved);
-      active = JSON.parse(JSON.stringify(saved));
-      renderProfileList(); syncInspector(); renderCanvas();
-      var byProfile = (obsClients && obsClients.byProfile) || {};
-      var forActive = byProfile[saved.id] || 0;
-      var totalObs = (obsClients && obsClients.total) || 0;
-      if (forActive > 0) {
-        toast(tr('toast_saved_synced').replace('{n}', String(forActive)));
-      } else if (totalObs > 0) {
-        toast(tr('toast_saved_other_profile'), 'warn');
+      if (!silent) {
+        active = JSON.parse(JSON.stringify(saved));
+        renderProfileList(); syncInspector(); renderCanvas();
+        var byProfile = (obsClients && obsClients.byProfile) || {};
+        var forActive = byProfile[saved.id] || 0;
+        var totalObs = (obsClients && obsClients.total) || 0;
+        if (forActive > 0) {
+          toast(tr('toast_saved_synced').replace('{n}', String(forActive)));
+        } else if (totalObs > 0) {
+          toast(tr('toast_saved_other_profile'), 'warn');
+        } else {
+          toast(tr('toast_saved_no_obs'));
+        }
       } else {
-        toast(tr('toast_saved_no_obs'));
+        renderProfileList();
+        updateObsUrl();
+        renderObsStatus();
       }
-    }).catch(function (err) { toast('Save failed: ' + err.message, true); });
+    }).catch(function (err) {
+      if (reqSeq === saveSeq) toast('Save failed: ' + err.message, true);
+    });
   }
-  document.getElementById('btnSave').onclick = saveActiveProfile;
+  document.getElementById('btnSave').onclick = function () { saveActiveProfile({ silent: false }); };
 
   document.getElementById('btnNewProfile').onclick = function () {
+    clearTimeout(autoSyncTimer); autoSyncTimer = null; saveSeq++;
     var slug = 'custom-' + Math.floor(Math.random() * 9000 + 1000);
     active = { id: slug, name: 'Custom Overlay', canvasWidth: 1920, canvasHeight: 1080, canvasMode: 'stream16x9', defaultHuntSlots: ['auto'], defaultDexId: 'auto', language: 'auto', theme: Object.assign({}, PRESETS.darkGlass), widgets: [], customCss: '', alerts: { enableCounterBump: true, enablePhaseAlert: true, enableCaughtAlert: true, enableConfetti: true, alertDurationMs: 3200 } };
     profiles.push(active); renderProfileList(); syncInspector(); renderCanvas();
   };
   document.getElementById('btnDeleteProf').onclick = function () {
     if (!active || !apiToken) return;
+    clearTimeout(autoSyncTimer); autoSyncTimer = null; saveSeq++;
     fetch('/api/overlay/profiles/' + encodeURIComponent(active.id), { method: 'DELETE', headers: authHeaders() })
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1926,12 +2074,12 @@ class OverlayHtmlBuilder {
   document.getElementById('btnUndo').onclick = function () {
     if (!undoStack.length) return;
     redoStack.push(JSON.stringify(active)); active = JSON.parse(undoStack.pop());
-    syncUndoBtns(); syncInspector(); renderCanvas();
+    syncUndoBtns(); syncInspector(); renderCanvas(); scheduleAutoSync();
   };
   document.getElementById('btnRedo').onclick = function () {
     if (!redoStack.length) return;
     undoStack.push(JSON.stringify(active)); active = JSON.parse(redoStack.pop());
-    syncUndoBtns(); syncInspector(); renderCanvas();
+    syncUndoBtns(); syncInspector(); renderCanvas(); scheduleAutoSync();
   };
   document.getElementById('btnBg').onclick = function () {
     simBg = !simBg; this.textContent = simBg ? tr('game_preview_on') : tr('transparency_on'); renderCanvas();
@@ -1979,19 +2127,19 @@ class OverlayHtmlBuilder {
   };
   document.getElementById('selLabel').oninput = function () {
     var w = active && active.widgets.find(function (x) { return x.id === selectedId; });
-    if (w) { w.label = this.value; renderCanvas(); }
+    if (w) { w.label = this.value; renderCanvas(); scheduleAutoSync(); }
   };
   document.getElementById('btnDup').onclick = function () {
     var w = active && active.widgets.find(function (x) { return x.id === selectedId; });
     if (!w) return; pushUndo();
     var copy = JSON.parse(JSON.stringify(w));
     copy.id = nextId(); copy.x += 30; copy.y += 30;
-    active.widgets.push(copy); selectedId = copy.id; renderCanvas(); syncInspector();
+    active.widgets.push(copy); selectedId = copy.id; renderCanvas(); syncInspector(); scheduleAutoSync();
   };
   document.getElementById('btnDel').onclick = function () {
     if (!active || !selectedId) return; pushUndo();
     active.widgets = active.widgets.filter(function (x) { return x.id !== selectedId; });
-    selectedId = null; renderCanvas(); syncInspector();
+    selectedId = null; renderCanvas(); syncInspector(); scheduleAutoSync();
   };
   window.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveActiveProfile(); return; }
@@ -2013,7 +2161,7 @@ class OverlayHtmlBuilder {
     else if (e.key === 'ArrowUp') { pushUndo(); w.y = Math.max(0, w.y - step); }
     else if (e.key === 'ArrowDown') { pushUndo(); w.y = Math.min((active.canvasHeight || 1080) - w.height, w.y + step); }
     else return;
-    e.preventDefault(); renderCanvas(); syncInspector();
+    e.preventDefault(); renderCanvas(); syncInspector(); scheduleAutoSync();
   });
   window.addEventListener('resize', renderCanvas);
   initLanguageSelectors();

@@ -40,7 +40,14 @@ class _RateWindow {
 class _OverlayWsClientInfo {
   final bool isStudio;
   final String? profileId;
-  const _OverlayWsClientInfo({required this.isStudio, this.profileId});
+  final int? viewportWidth;
+  final int? viewportHeight;
+  const _OverlayWsClientInfo({
+    required this.isStudio,
+    this.profileId,
+    this.viewportWidth,
+    this.viewportHeight,
+  });
 }
 
 class _AuthFailureState {
@@ -222,6 +229,23 @@ class LocalApiServer {
     return map;
   }
 
+  /// Detailed info for each connected OBS Browser-Source WebSocket client.
+  List<Map<String, dynamic>> get obsClientDetails {
+    final details = <Map<String, dynamic>>[];
+    for (final entry in _overlayWsClients.entries) {
+      final info = entry.value;
+      if (entry.key.readyState != WebSocket.open || info.isStudio) continue;
+      details.add({
+        'profileId': info.profileId ?? '_unknown',
+        if (info.viewportWidth != null && info.viewportHeight != null) ...{
+          'width': info.viewportWidth,
+          'height': info.viewportHeight,
+        },
+      });
+    }
+    return details;
+  }
+
   /// Rotates the dedicated read-only OBS overlay token, disconnects active
   /// overlay WebSockets using the old token, and persists it immediately.
   Future<String> rotateOverlayToken() async {
@@ -399,6 +423,7 @@ class LocalApiServer {
       'payload': {
         'total': connectedObsClientCount,
         'byProfile': obsClientsByProfile,
+        'clients': obsClientDetails,
       },
     });
     _broadcastToOverlayClients(frame, studiosOnly: true);
@@ -487,7 +512,14 @@ class LocalApiServer {
 
     // Read-only OBS overlay routes (authenticated strictly via ?token=<overlayToken>)
     if (isOverlayRoute) {
-      await _handleOverlayRequest(request);
+      try {
+        await _handleOverlayRequest(request);
+      } catch (e) {
+        debugPrint('LocalApiServer overlay error: $e');
+        await _sendJson(request, HttpStatus.internalServerError, {
+          'error': 'Internal server error',
+        });
+      }
       return;
     }
 
@@ -955,7 +987,7 @@ class LocalApiServer {
           ApiEvent(
             type: ApiEventType.overlayConfigUpdated,
             timestamp: DateTime.now().toUtc(),
-            payload: {'profileId': saved.id},
+            payload: {'profileId': saved.id, 'profile': saved.toJson()},
           ),
         );
         return _sendJson(request, 200, saved.toJson());
@@ -1020,8 +1052,25 @@ class LocalApiServer {
         overlayToken: _overlayToken,
         obsClientTotal: connectedObsClientCount,
         obsClientsByProfile: obsClientsByProfile,
+        obsClientDetails: obsClientDetails,
       );
       await _sendJson(request, HttpStatus.ok, snapshot);
+      return;
+    }
+
+    // 2b. Read-only single profile JSON (for in-place live hot-reload)
+    if (rawPath.startsWith('/overlay/api/profile/')) {
+      final profileId = rawPath.substring('/overlay/api/profile/'.length);
+      if (profileId.contains('/') || !OverlayProfile.isValidProfileId(profileId)) {
+        await _sendJson(request, HttpStatus.badRequest, {'error': 'Invalid overlay profile ID'});
+        return;
+      }
+      final profile = await _overlayStore.getProfile(profileId);
+      if (profile == null) {
+        await _sendJson(request, HttpStatus.notFound, {'error': 'Overlay profile not found'});
+        return;
+      }
+      await _sendJson(request, HttpStatus.ok, profile.toJson());
       return;
     }
 
@@ -1095,6 +1144,15 @@ class LocalApiServer {
     final profileId = (!isStudio && OverlayProfile.isValidProfileId(rawProfileId))
         ? rawProfileId
         : null;
+    final parsedVw = int.tryParse(request.uri.queryParameters['vw']?.trim() ?? '');
+    final parsedVh = int.tryParse(request.uri.queryParameters['vh']?.trim() ?? '');
+    final hasValidViewport = !isStudio &&
+        parsedVw != null &&
+        parsedVh != null &&
+        parsedVw >= 1 &&
+        parsedVw <= 15360 &&
+        parsedVh >= 1 &&
+        parsedVh <= 15360;
     _pendingWsUpgrades += 1;
     final WebSocket ws;
     try {
@@ -1103,6 +1161,8 @@ class LocalApiServer {
       _overlayWsClients[ws] = _OverlayWsClientInfo(
         isStudio: isStudio,
         profileId: profileId,
+        viewportWidth: hasValidViewport ? parsedVw : null,
+        viewportHeight: hasValidViewport ? parsedVh : null,
       );
       if (!isStudio) {
         _broadcastObsClientsToStudios();

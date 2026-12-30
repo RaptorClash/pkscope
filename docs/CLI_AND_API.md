@@ -120,12 +120,13 @@ Every endpoint requires `Authorization: Bearer <token>`:
 The desktop server also serves a **read-only OBS Browser-Source overlay** secured by a dedicated `ovl_` token (stored with user-only permissions in `<db_dir>/.runtime/overlay_token`, completely isolated from the main API Bearer token):
 
 - **Read-only overlay routes (`?token=<overlayToken>`):**
-  - `GET /overlay` & `GET /overlay/<profileId>` — zero-dependency transparent HTML overlay (7 starter presets: `stream-16x9`, `vertical-9x16`, `ds-dual-screen`, `compact-hunt`, `dex-bar`, `dual-hunt`, `ocr-hud`).
-  - `GET /overlay/api/snapshot` — sanitized live JSON snapshot of Shiny Hunts (including gender/form-aware sprites, offline-first fallback chain, phase history, `lastInteractionAtMs`/`updatedAtMs`), Dex progress (`totalCount`, `caughtCount`, `shinyCount`), active `trackerFocus` enemies, and connected `obsClients` (`total`, `byProfile`).
-  - `WS /overlay/ws` — read-only real-time event stream (ignores all client messages; disconnected immediately when the overlay token is rotated). Pass `?profileId=<id>` from OBS Browser Sources or `?client=studio` from Overlay Studio to track connected OBS sources per profile.
+  - `GET /overlay` & `GET /overlay/<profileId>` — zero-dependency transparent HTML overlay (7 starter presets: `stream-16x9`, `vertical-9x16`, `ds-dual-screen`, `compact-hunt`, `dex-bar`, `dual-hunt`, `ocr-hud`). Uses crisp CSS `zoom` scaling and **in-place live hot-reload** (no full page reload) on profile updates.
+  - `GET /overlay/api/profile/<profileId>` — read-only full profile JSON for in-place live hot-reload and reconnect recovery.
+  - `GET /overlay/api/snapshot` — sanitized live JSON snapshot of Shiny Hunts (including gender/form-aware sprites, offline-first fallback chain, phase history, `lastInteractionAtMs`/`updatedAtMs`), Dex progress (`totalCount`, `caughtCount`, `shinyCount`), active `trackerFocus` enemies, and connected `obsClients` (`total`, `byProfile`, `clients` with reported `width`/`height`).
+  - `WS /overlay/ws` — read-only real-time event stream (ignores all client messages; disconnected immediately when the overlay token is rotated). Pass `?profileId=<id>&vw=<width>&vh=<height>` from OBS Browser Sources or `?client=studio` from Overlay Studio to track connected OBS sources per profile and detect viewport/resolution mismatches.
   - `GET /overlay/sprite/<relPath>` — offline-first sprite proxy serving `<db_dir>/image_cache/...` (with strict traversal protection and sandboxed CSP for `.svg`), redirecting to PokéAPI sprites CDN on cache miss.
 - **Visual Overlay Studio:**
-  - `GET /overlay/studio` — secret-free drag-&-drop layout & theme editor (tokens and optional initial `profile=<id>` are passed via URL `#fragment`, stored only in tab-scoped `sessionStorage`, and stripped from the address bar). Connects to `/overlay/ws?client=studio` for live preview & OBS connection status.
+  - `GET /overlay/studio` — secret-free drag-&-drop layout & theme editor (tokens and optional initial `profile=<id>` are passed via URL `#fragment`, stored only in tab-scoped `sessionStorage`, and stripped from the address bar). Connects to `/overlay/ws?client=studio` for live preview, OBS connection & viewport mismatch badges, and **debounced Live Auto-Sync** (`Live-Sync: ON`) directly to connected OBS sources.
 - **Admin overlay routes (main `Authorization: Bearer <apiToken>` required):**
   - `GET /api/overlay/presets`
   - `GET /api/overlay/profiles`

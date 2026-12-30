@@ -585,9 +585,10 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
     _ensureLanIpsLoaded(isLanActive, apiLifecycle);
     final profiles = apiLifecycle.overlayProfiles;
     final hasSelected = profiles.any((p) => p.id == _selectedOverlayProfileId);
-    final activeProfileId = hasSelected
-        ? _selectedOverlayProfileId
-        : (profiles.isNotEmpty ? profiles.first.id : OverlayPresets.defaultProfileId);
+    final activeProfile = hasSelected
+        ? profiles.firstWhere((p) => p.id == _selectedOverlayProfileId)
+        : (profiles.isNotEmpty ? profiles.first : null);
+    final activeProfileId = activeProfile?.id ?? OverlayPresets.defaultProfileId;
 
     List<ShinyHunt> availableHunts = const [];
     try {
@@ -693,6 +694,28 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
               }
             },
           ),
+          if (activeProfile != null) ...[
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                key: const Key('cli_api_overlay_size_hint'),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  'OBS: ${activeProfile.canvasWidth} × ${activeProfile.canvasHeight} px',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: colorScheme.onPrimaryContainer,
+                  ),
+                ),
+              ),
+            ),
+          ],
           if (availableHunts.isNotEmpty) ...[
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
