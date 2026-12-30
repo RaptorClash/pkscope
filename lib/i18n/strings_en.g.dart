@@ -3370,6 +3370,19 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String analytics_avg_enc_short({required Object count}) => 'avg ${count} enc';
 	@override String analytics_phases_count({required Object count}) => '${count} phases';
 	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} dexes · ${hunts} hunts';
+	@override String get analytics_luck_trend_title => 'Luck Ratio Trend';
+	@override String get analytics_luck_trend_subtitle => 'Cumulative ratio over completed hunts (dashed = 1.0x odds)';
+	@override String get analytics_luck_trend_min_points => 'Complete at least 2 hunts with odds to see the luck trend.';
+	@override String get analytics_period_week => 'Week';
+	@override String get analytics_period_month => 'Month';
+	@override String get analytics_period_year => 'Year';
+	@override String get analytics_period_all_time => 'All-Time';
+	@override String get analytics_view_bars => 'Bars';
+	@override String get analytics_view_line => 'Line';
+	@override String get analytics_period_today => 'Current';
+	@override String get analytics_all_time_growth_title => 'All-Time Shiny Growth';
+	@override String get analytics_all_time_growth_subtitle => 'Cumulative shinies & phases over your full history';
+	@override String analytics_window_events_badge({required Object count}) => '${count} events';
 }
 
 // Path: cli_api
@@ -6787,6 +6800,19 @@ extension on TranslationsEn {
 			'analytics_avg_enc_short' => ({required Object count}) => 'avg ${count} enc',
 			'analytics_phases_count' => ({required Object count}) => '${count} phases',
 			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} dexes · ${hunts} hunts',
+			'analytics_luck_trend_title' => 'Luck Ratio Trend',
+			'analytics_luck_trend_subtitle' => 'Cumulative ratio over completed hunts (dashed = 1.0x odds)',
+			'analytics_luck_trend_min_points' => 'Complete at least 2 hunts with odds to see the luck trend.',
+			'analytics_period_week' => 'Week',
+			'analytics_period_month' => 'Month',
+			'analytics_period_year' => 'Year',
+			'analytics_period_all_time' => 'All-Time',
+			'analytics_view_bars' => 'Bars',
+			'analytics_view_line' => 'Line',
+			'analytics_period_today' => 'Current',
+			'analytics_all_time_growth_title' => 'All-Time Shiny Growth',
+			'analytics_all_time_growth_subtitle' => 'Cumulative shinies & phases over your full history',
+			'analytics_window_events_badge' => ({required Object count}) => '${count} events',
 			_ => null,
 		};
 	}

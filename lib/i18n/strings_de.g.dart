@@ -10033,6 +10033,45 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: '$dexes Dexe · $hunts Hunts'
 	String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Hunts';
+
+	/// de: 'Luck-Ratio-Verlauf'
+	String get analytics_luck_trend_title => 'Luck-Ratio-Verlauf';
+
+	/// de: 'Kumulative Ratio über abgeschlossene Hunts (gestrichelt = 1.0x Odds)'
+	String get analytics_luck_trend_subtitle => 'Kumulative Ratio über abgeschlossene Hunts (gestrichelt = 1.0x Odds)';
+
+	/// de: 'Schließe mindestens 2 Hunts ab, um den Luck-Verlauf zu sehen.'
+	String get analytics_luck_trend_min_points => 'Schließe mindestens 2 Hunts ab, um den Luck-Verlauf zu sehen.';
+
+	/// de: 'Woche'
+	String get analytics_period_week => 'Woche';
+
+	/// de: 'Monat'
+	String get analytics_period_month => 'Monat';
+
+	/// de: 'Jahr'
+	String get analytics_period_year => 'Jahr';
+
+	/// de: 'All-Time'
+	String get analytics_period_all_time => 'All-Time';
+
+	/// de: 'Balken'
+	String get analytics_view_bars => 'Balken';
+
+	/// de: 'Linie'
+	String get analytics_view_line => 'Linie';
+
+	/// de: 'Aktuell'
+	String get analytics_period_today => 'Aktuell';
+
+	/// de: 'All-Time Shiny-Wachstum'
+	String get analytics_all_time_growth_title => 'All-Time Shiny-Wachstum';
+
+	/// de: 'Kumulative Shinys & Phasen über deine gesamte Historie'
+	String get analytics_all_time_growth_subtitle => 'Kumulative Shinys & Phasen über deine gesamte Historie';
+
+	/// de: '$count Events'
+	String analytics_window_events_badge({required Object count}) => '${count} Events';
 }
 
 // Path: cli_api
@@ -13506,6 +13545,19 @@ extension on Translations {
 			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} Enc.',
 			'analytics_phases_count' => ({required Object count}) => '${count} Phasen',
 			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Hunts',
+			'analytics_luck_trend_title' => 'Luck-Ratio-Verlauf',
+			'analytics_luck_trend_subtitle' => 'Kumulative Ratio über abgeschlossene Hunts (gestrichelt = 1.0x Odds)',
+			'analytics_luck_trend_min_points' => 'Schließe mindestens 2 Hunts ab, um den Luck-Verlauf zu sehen.',
+			'analytics_period_week' => 'Woche',
+			'analytics_period_month' => 'Monat',
+			'analytics_period_year' => 'Jahr',
+			'analytics_period_all_time' => 'All-Time',
+			'analytics_view_bars' => 'Balken',
+			'analytics_view_line' => 'Linie',
+			'analytics_period_today' => 'Aktuell',
+			'analytics_all_time_growth_title' => 'All-Time Shiny-Wachstum',
+			'analytics_all_time_growth_subtitle' => 'Kumulative Shinys & Phasen über deine gesamte Historie',
+			'analytics_window_events_badge' => ({required Object count}) => '${count} Events',
 			_ => null,
 		};
 	}

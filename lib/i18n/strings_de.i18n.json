@@ -3364,5 +3364,18 @@
   "analytics_hunts_count": "$count Hunts",
   "analytics_avg_enc_short": "Ø $count Enc.",
   "analytics_phases_count": "$count Phasen",
-  "analytics_dexes_hunts_badge": "$dexes Dexe · $hunts Hunts"
+  "analytics_dexes_hunts_badge": "$dexes Dexe · $hunts Hunts",
+  "analytics_luck_trend_title": "Luck-Ratio-Verlauf",
+  "analytics_luck_trend_subtitle": "Kumulative Ratio über abgeschlossene Hunts (gestrichelt = 1.0x Odds)",
+  "analytics_luck_trend_min_points": "Schließe mindestens 2 Hunts ab, um den Luck-Verlauf zu sehen.",
+  "analytics_period_week": "Woche",
+  "analytics_period_month": "Monat",
+  "analytics_period_year": "Jahr",
+  "analytics_period_all_time": "All-Time",
+  "analytics_view_bars": "Balken",
+  "analytics_view_line": "Linie",
+  "analytics_period_today": "Aktuell",
+  "analytics_all_time_growth_title": "All-Time Shiny-Wachstum",
+  "analytics_all_time_growth_subtitle": "Kumulative Shinys & Phasen über deine gesamte Historie",
+  "analytics_window_events_badge": "$count Events"
 }

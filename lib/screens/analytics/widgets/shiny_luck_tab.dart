@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pkscope_core/pkscope_core.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../theme/pkscope_theme_builder.dart';
+import 'analytics_line_chart.dart';
 
 /// Shiny Luck analytics tab displaying overall weighted ratio, distribution, KPIs, and records.
 class ShinyLuckTab extends StatelessWidget {
@@ -198,6 +199,65 @@ class ShinyLuckTab extends StatelessWidget {
                         ],
                       ),
                     ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // Luck Ratio Trend Line Chart Card
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: cardBg,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: borderColor),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t.analytics_luck_trend_title.toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.7,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    if (stats.luckTrendPoints.length >= 2) ...[
+                      AnalyticsLineChart(
+                        key: const Key('analytics_luck_trend_chart'),
+                        height: 165,
+                        lineColor: ratioColor,
+                        referenceValue: 1.0,
+                        referenceLabel: '1.0x',
+                        yLabelFormatter: (v) => '${v.toStringAsFixed(1)}x',
+                        points: stats.luckTrendPoints.map((p) {
+                          final dotColor = p.huntRatio < 1.0
+                              ? const Color(0xFF4CAF50)
+                              : p.huntRatio <= 2.0
+                                  ? const Color(0xFFFFB300)
+                                  : const Color(0xFFE53935);
+                          final label =
+                              '${p.completedAt.month.toString().padLeft(2, '0')}/${(p.completedAt.year % 100).toString().padLeft(2, '0')}';
+                          return AnalyticsChartPoint(
+                            label: label,
+                            value: p.cumulativeRatio,
+                            pointColor: dotColor,
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        t.analytics_luck_trend_subtitle,
+                        style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                      ),
+                    ] else
+                      Text(
+                        t.analytics_luck_trend_min_points,
+                        style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                      ),
                   ],
                 ),
               ),

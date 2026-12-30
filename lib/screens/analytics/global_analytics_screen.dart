@@ -157,6 +157,7 @@ class _GlobalAnalyticsScreenState extends State<GlobalAnalyticsScreen>
                 ShinyLuckTab(stats: snapshot.shinyLuck),
                 ActivityOverviewTab(
                   stats: snapshot.activity,
+                  hunts: huntProvider.hunts,
                   referenceDate: snapshot.generatedAt,
                 ),
               ],

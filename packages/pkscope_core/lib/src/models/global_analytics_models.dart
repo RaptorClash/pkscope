@@ -121,6 +121,99 @@ class HuntRecordEntry {
   };
 }
 
+/// Single chronological point on the cumulative Shiny Luck ratio trend chart.
+class LuckTrendPoint {
+  final String huntId;
+  final int pokemonId;
+  final String pokemonName;
+  final DateTime completedAt;
+  final double huntRatio;
+  final double cumulativeRatio;
+
+  const LuckTrendPoint({
+    required this.huntId,
+    required this.pokemonId,
+    required this.pokemonName,
+    required this.completedAt,
+    required this.huntRatio,
+    required this.cumulativeRatio,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'huntId': huntId,
+    'pokemonId': pokemonId,
+    'pokemonName': pokemonName,
+    'completedAt': completedAt.toIso8601String(),
+    'huntRatio': huntRatio,
+    'cumulativeRatio': cumulativeRatio,
+  };
+}
+
+/// Time granularity options for navigable activity charts.
+enum ActivityPeriodGranularity { week, month, year, allTime }
+
+/// Single bucket in a navigable activity time series (day, month, quarter, or year).
+class ActivityTimeBucket {
+  final String label;
+  final DateTime start;
+  final DateTime end;
+  final int completedHunts;
+  final int phaseShinies;
+  final int cumulativeEvents;
+
+  const ActivityTimeBucket({
+    required this.label,
+    required this.start,
+    required this.end,
+    required this.completedHunts,
+    required this.phaseShinies,
+    required this.cumulativeEvents,
+  });
+
+  int get totalEvents => completedHunts + phaseShinies;
+
+  Map<String, dynamic> toJson() => {
+    'label': label,
+    'start': start.toIso8601String(),
+    'end': end.toIso8601String(),
+    'completedHunts': completedHunts,
+    'phaseShinies': phaseShinies,
+    'totalEvents': totalEvents,
+    'cumulativeEvents': cumulativeEvents,
+  };
+}
+
+/// Navigable activity time series for a specific granularity and period offset.
+class ActivityTimeSeries {
+  final ActivityPeriodGranularity granularity;
+  final int offset;
+  final String windowLabel;
+  final List<ActivityTimeBucket> buckets;
+  final bool canGoPrevious;
+  final bool canGoNext;
+  final int windowTotalEvents;
+
+  const ActivityTimeSeries({
+    required this.granularity,
+    required this.offset,
+    required this.windowLabel,
+    required this.buckets,
+    required this.canGoPrevious,
+    required this.canGoNext,
+    required this.windowTotalEvents,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'granularity': granularity.name,
+    'offset': offset,
+    'windowLabel': windowLabel,
+    'buckets': buckets.map((b) => b.toJson()).toList(),
+    'canGoPrevious': canGoPrevious,
+    'canGoNext': canGoNext,
+    'windowTotalEvents': windowTotalEvents,
+  };
+}
+
 /// Aggregated Shiny Luck metrics and hunt records across all non-deleted hunts.
 class GlobalShinyLuckStats {
   final int completedHuntCount;
@@ -143,6 +236,7 @@ class GlobalShinyLuckStats {
   final HuntRecordEntry? longestByDuration;
   final HuntRecordEntry? luckiestHunt;
   final HuntRecordEntry? unluckiestHunt;
+  final List<LuckTrendPoint> luckTrendPoints;
 
   const GlobalShinyLuckStats({
     required this.completedHuntCount,
@@ -165,6 +259,7 @@ class GlobalShinyLuckStats {
     required this.longestByDuration,
     required this.luckiestHunt,
     required this.unluckiestHunt,
+    this.luckTrendPoints = const [],
   });
 
   int get evaluatedHuntCount => underOddsCount + atOddsCount + overOddsCount;
@@ -190,6 +285,7 @@ class GlobalShinyLuckStats {
     'longestByDuration': longestByDuration?.toJson(),
     'luckiestHunt': luckiestHunt?.toJson(),
     'unluckiestHunt': unluckiestHunt?.toJson(),
+    'luckTrendPoints': luckTrendPoints.map((p) => p.toJson()).toList(),
   };
 }
 

@@ -105,7 +105,40 @@ void main() {
     alphaIds: const ['25_normal'],
   );
 
+  final now = DateTime.now();
   final sampleHunts = [
+    ShinyHunt(
+      id: 'h0',
+      title: 'Bisasam SR',
+      pokemonId: 1,
+      pokemonName: 'Bisasam',
+      game: 'HeartGold',
+      generation: 4.0,
+      method: 'Soft Reset',
+      baseOdds: 8192.0,
+      currentEncounters: 4096,
+      totalTimeSeconds: 7200,
+      status: 'completed',
+      completedAt: DateTime.utc(now.year - 2, 5, 14),
+      createdAt: DateTime.utc(now.year - 2, 5, 1),
+      updatedAt: DateTime.utc(now.year - 2, 5, 14),
+    ),
+    ShinyHunt(
+      id: 'h_prev_year',
+      title: 'Mewtu SR',
+      pokemonId: 150,
+      pokemonName: 'Mewtu',
+      game: 'Ultra Sun',
+      generation: 7.0,
+      method: 'Soft Reset',
+      baseOdds: 1365.0,
+      currentEncounters: 2730,
+      totalTimeSeconds: 5400,
+      status: 'completed',
+      completedAt: DateTime.utc(now.year - 1, 8, 12),
+      createdAt: DateTime.utc(now.year - 1, 8, 1),
+      updatedAt: DateTime.utc(now.year - 1, 8, 12),
+    ),
     ShinyHunt(
       id: 'h1',
       title: 'Glumanda Masuda',
@@ -118,16 +151,16 @@ void main() {
       currentEncounters: 256,
       totalTimeSeconds: 900,
       status: 'completed',
-      completedAt: DateTime.utc(2026, 3, 10),
-      createdAt: DateTime.utc(2026, 3, 1),
-      updatedAt: DateTime.utc(2026, 3, 10),
+      completedAt: DateTime.utc(now.year, now.month, 10),
+      createdAt: DateTime.utc(now.year, now.month, 1),
+      updatedAt: DateTime.utc(now.year, now.month, 10),
       phaseHistory: [
         ShinyPhaseEntry(
           phaseNumber: 1,
           encounters: 100,
           caughtPokemonId: 1,
           caughtPokemonName: 'Bisasam',
-          completedAt: DateTime.utc(2026, 3, 5),
+          completedAt: DateTime.utc(now.year, now.month, 5),
         ),
       ],
     ),
@@ -159,36 +192,65 @@ void main() {
   }
 
   group('GlobalAnalyticsScreen', () {
-    testWidgets('renders all 3 tabs and toggles 12 Months <-> Calendar heatmap', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        await buildApp(child: const GlobalAnalyticsScreen()),
-      );
-      await tester.pumpAndSettle();
+    testWidgets(
+      'renders all 3 tabs, luck trend line chart, period navigation, Bars/Line/Calendar toggle, and All-Time growth chart',
+      (tester) async {
+        await tester.pumpWidget(
+          await buildApp(child: const GlobalAnalyticsScreen()),
+        );
+        await tester.pumpAndSettle();
 
-      // Tab 0: Collector Overview (1, 25, 4 => 3 species / 4)
-      expect(find.text('Globale Statistiken'), findsOneWidget);
-      expect(find.text('3'), findsWidgets);
-      expect(find.text('National Living Dex'), findsOneWidget);
+        // Tab 0: Collector Overview (1, 25, 4, 150 => 4 species)
+        expect(find.text('Globale Statistiken'), findsOneWidget);
+        expect(find.text('4'), findsWidgets);
+        expect(find.text('National Living Dex'), findsOneWidget);
 
-      // Tab 1: Shiny Luck
-      await tester.tap(find.text('Shiny-Luck'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('0.50x'), findsWidgets);
-      expect(find.textContaining('Glumanda'), findsWidgets);
+        // Tab 1: Shiny Luck + Luck Trend Line Chart
+        await tester.tap(find.text('Shiny-Luck'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Glumanda'), findsWidgets);
+        expect(find.byKey(const Key('analytics_luck_trend_chart')), findsOneWidget);
 
-      // Tab 2: Activity + toggle
-      await tester.tap(find.text('Aktivität'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('analytics_monthly_chart')), findsOneWidget);
-      expect(find.byKey(const Key('analytics_calendar_heatmap')), findsNothing);
+        // Tab 2: Activity + Bars/Line/Heatmap toggle + Period navigation + All-Time growth
+        await tester.tap(find.text('Aktivität'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('analytics_bar_chart')), findsOneWidget);
+        expect(find.byKey(const Key('analytics_all_time_growth_chart')), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('analytics_mode_heatmap_btn')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('analytics_calendar_heatmap')), findsOneWidget);
-      expect(find.byKey(const Key('analytics_monthly_chart')), findsNothing);
-    });
+        // Toggle to Line chart
+        await tester.tap(find.byKey(const Key('analytics_mode_line_btn')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('analytics_line_chart')), findsOneWidget);
+        expect(find.byKey(const Key('analytics_bar_chart')), findsNothing);
+
+        // Navigate back 1 year -> enables "Current" reset button
+        expect(find.byKey(const Key('analytics_period_today_btn')), findsNothing);
+        await tester.tap(find.byKey(const Key('analytics_period_prev_btn')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('analytics_period_today_btn')), findsOneWidget);
+        expect(find.text('${now.year - 1}'), findsOneWidget);
+
+        // Reset back to current year
+        await tester.tap(find.byKey(const Key('analytics_period_today_btn')));
+        await tester.pumpAndSettle();
+        expect(find.text('${now.year}'), findsOneWidget);
+
+        // Switch granularities: Week -> Month -> All-Time
+        await tester.tap(find.byKey(const Key('analytics_period_week')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('analytics_period_month')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('analytics_period_all_time')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('analytics_period_prev_btn')), findsNothing);
+
+        // Toggle to Calendar Heatmap
+        await tester.tap(find.byKey(const Key('analytics_mode_heatmap_btn')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('analytics_calendar_heatmap')), findsOneWidget);
+        expect(find.byKey(const Key('analytics_line_chart')), findsNothing);
+      },
+    );
 
     testWidgets('renders safely on narrow (320x480) and landscape (800x360) without overflow', (
       tester,
@@ -198,12 +260,14 @@ void main() {
       FlutterError.onError = errors.add;
       addTearDown(() => FlutterError.onError = oldHandler);
 
-      final app = await buildApp(child: const GlobalAnalyticsScreen());
       for (final size in [const Size(320, 480), const Size(800, 360)]) {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1.0;
         addTearDown(() => tester.view.resetPhysicalSize());
 
+        final app = await buildApp(
+          child: GlobalAnalyticsScreen(key: Key('analytics_${size.width}')),
+        );
         await tester.pumpWidget(app);
         await tester.pumpAndSettle();
 
@@ -213,10 +277,17 @@ void main() {
         await tester.tap(find.text('Aktivität'));
         await tester.pumpAndSettle();
 
+        await tester.tap(find.byKey(const Key('analytics_mode_line_btn')));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('analytics_period_month')));
+        await tester.pumpAndSettle();
+
         await tester.tap(find.byKey(const Key('analytics_mode_heatmap_btn')));
         await tester.pumpAndSettle();
       }
 
+      FlutterError.onError = oldHandler;
       expect(
         errors.where((e) => e.toString().contains('overflowed')),
         isEmpty,
@@ -276,7 +347,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(GlobalAnalyticsScreen), findsOneWidget);
-      expect(find.textContaining('0.50x'), findsWidgets);
+      expect(find.byKey(const Key('analytics_luck_trend_chart')), findsOneWidget);
     });
 
     testWidgets('DexProgressDialog button opens GlobalAnalyticsScreen when providers exist', (

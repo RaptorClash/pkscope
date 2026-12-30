@@ -456,7 +456,176 @@ void main() {
         expect(json.containsKey('activity'), isTrue);
         expect(json.containsKey('generatedAt'), isTrue);
         expect(json['isEmpty'], isFalse);
+        expect((json['shinyLuck'] as Map).containsKey('luckTrendPoints'), isTrue);
       },
     );
+
+    test('computes chronological luckTrendPoints with running cumulative ratio', () {
+      final h1 = _hunt(
+        id: 'h1',
+        pokemonId: 25,
+        pokemonName: 'Pikachu',
+        baseOdds: 500.0,
+        currentEncounters: 250,
+        completedAt: DateTime.utc(2025, 6, 1),
+      ); // ratio 0.5, cum 250/500 = 0.5
+      final h2 = _hunt(
+        id: 'h2',
+        pokemonId: 4,
+        pokemonName: 'Charmander',
+        baseOdds: 500.0,
+        currentEncounters: 750,
+        completedAt: DateTime.utc(2025, 9, 1),
+      ); // ratio 1.5, cum 1000/1000 = 1.0
+      final h3 = _hunt(
+        id: 'h3',
+        pokemonId: 7,
+        pokemonName: 'Squirtle',
+        baseOdds: 1000.0,
+        currentEncounters: 2000,
+        completedAt: DateTime.utc(2026, 2, 1),
+      ); // ratio 2.0, cum 3000/2000 = 1.5
+      final deleted = _hunt(
+        id: 'h_del',
+        pokemonId: 150,
+        pokemonName: 'Mewtwo',
+        baseOdds: 500.0,
+        currentEncounters: 100,
+        completedAt: DateTime.utc(2026, 3, 1),
+        deletedAt: 1700000000000,
+      );
+
+      final snapshot = GlobalAnalyticsCalculator.calculate(
+        dexes: const [],
+        hunts: [h3, deleted, h1, h2],
+        catalog: [_poke(4), _poke(7), _poke(25)],
+        now: DateTime.utc(2026, 3, 15),
+      );
+
+      final trend = snapshot.shinyLuck.luckTrendPoints;
+      expect(trend.length, 3);
+      expect(trend.map((p) => p.huntId).toList(), ['h1', 'h2', 'h3']);
+      expect(trend[0].huntRatio, closeTo(0.5, 0.0001));
+      expect(trend[0].cumulativeRatio, closeTo(0.5, 0.0001));
+      expect(trend[1].huntRatio, closeTo(1.5, 0.0001));
+      expect(trend[1].cumulativeRatio, closeTo(1.0, 0.0001));
+      expect(trend[2].huntRatio, closeTo(2.0, 0.0001));
+      expect(trend[2].cumulativeRatio, closeTo(1.5, 0.0001));
+    });
+
+    test('buildActivitySeries supports week, month, year, and allTime with historical offsets', () {
+      final now = DateTime.utc(2026, 3, 15);
+      final oldHunt = _hunt(
+        id: 'h_2024',
+        pokemonId: 1,
+        pokemonName: 'Bulbasaur',
+        currentEncounters: 400,
+        completedAt: DateTime.utc(2024, 3, 12),
+      );
+      final midHunt = _hunt(
+        id: 'h_2025',
+        pokemonId: 4,
+        pokemonName: 'Charmander',
+        currentEncounters: 300,
+        completedAt: DateTime.utc(2025, 8, 20),
+        phaseHistory: [
+          ShinyPhaseEntry(
+            phaseNumber: 1,
+            encounters: 120,
+            caughtPokemonId: 19,
+            caughtPokemonName: 'Rattata',
+            completedAt: DateTime.utc(2025, 8, 10),
+          ),
+        ],
+      );
+      final curHunt = _hunt(
+        id: 'h_2026',
+        pokemonId: 25,
+        pokemonName: 'Pikachu',
+        currentEncounters: 200,
+        completedAt: DateTime.utc(2026, 3, 14),
+      );
+
+      final hunts = [oldHunt, midHunt, curHunt];
+
+      // Week (current offset 0)
+      final weekNow = GlobalAnalyticsCalculator.buildActivitySeries(
+        hunts,
+        granularity: ActivityPeriodGranularity.week,
+        offset: 0,
+        now: now,
+      );
+      expect(weekNow.buckets.length, 7);
+      expect(weekNow.canGoNext, isFalse);
+      expect(weekNow.canGoPrevious, isTrue);
+      expect(weekNow.windowTotalEvents, 1);
+
+      // Week ~2 years ago (2024-03-12 falls in offset -105 or -104 depending on weekday)
+      final week2024 = GlobalAnalyticsCalculator.buildActivitySeries(
+        hunts,
+        granularity: ActivityPeriodGranularity.week,
+        offset: -104,
+        now: now,
+      );
+      expect(week2024.buckets.length, 7);
+      expect(week2024.canGoNext, isTrue);
+
+      // Month: Feb 2024 (leap year = 29 days, offset -25 from Mar 2026)
+      final feb2024 = GlobalAnalyticsCalculator.buildActivitySeries(
+        hunts,
+        granularity: ActivityPeriodGranularity.month,
+        offset: -25,
+        now: now,
+      );
+      expect(feb2024.buckets.length, 29);
+
+      // Month: Mar 2024 (31 days, offset -24)
+      final mar2024 = GlobalAnalyticsCalculator.buildActivitySeries(
+        hunts,
+        granularity: ActivityPeriodGranularity.month,
+        offset: -24,
+        now: now,
+      );
+      expect(mar2024.buckets.length, 31);
+      expect(mar2024.windowTotalEvents, 1);
+
+      // Year: 2025 (offset -1)
+      final year2025 = GlobalAnalyticsCalculator.buildActivitySeries(
+        hunts,
+        granularity: ActivityPeriodGranularity.year,
+        offset: -1,
+        now: now,
+      );
+      expect(year2025.buckets.length, 12);
+      expect(year2025.windowLabel, '2025');
+      expect(year2025.windowTotalEvents, 2); // midHunt + phase
+      expect(year2025.canGoNext, isTrue);
+
+      // All-Time: 2024-03 .. 2026-03 (25 months -> quarterly buckets)
+      final allTime = GlobalAnalyticsCalculator.buildActivitySeries(
+        hunts,
+        granularity: ActivityPeriodGranularity.allTime,
+        now: now,
+      );
+      expect(allTime.canGoPrevious, isFalse);
+      expect(allTime.canGoNext, isFalse);
+      expect(allTime.buckets, isNotEmpty);
+      expect(allTime.buckets.last.cumulativeEvents, 4);
+      for (var i = 1; i < allTime.buckets.length; i++) {
+        expect(
+          allTime.buckets[i].cumulativeEvents,
+          greaterThanOrEqualTo(allTime.buckets[i - 1].cumulativeEvents),
+        );
+      }
+
+      // All-Time empty
+      final emptyAll = GlobalAnalyticsCalculator.buildActivitySeries(
+        const [],
+        granularity: ActivityPeriodGranularity.allTime,
+        now: now,
+      );
+      expect(emptyAll.buckets, isEmpty);
+      expect(emptyAll.windowTotalEvents, 0);
+    });
   });
 }

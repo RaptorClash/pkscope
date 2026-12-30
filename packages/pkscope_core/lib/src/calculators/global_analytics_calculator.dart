@@ -157,6 +157,7 @@ class GlobalAnalyticsCalculator {
     final methodAccum = <String, _GroupAccum>{};
     final gameAccum = <String, _GroupAccum>{};
     final milestones = <RecentShinyMilestone>[];
+    final evaluatedForTrend = <({HuntRecordEntry record, DateTime ts})>[];
 
     void recordActivityDate(DateTime dt, {required bool isPhase}) {
       final monthKey = '${dt.year}-${dt.month.toString().padLeft(2, '0')}';
@@ -316,6 +317,10 @@ class GlobalAnalyticsCalculator {
       }
 
       if (oddsRatio != null) {
+        evaluatedForTrend.add((
+          record: record,
+          ts: hunt.completedAt ?? hunt.updatedAt,
+        ));
         if (luckiestHunt == null ||
             _compareDoubleAsc(
               oddsRatio,
@@ -442,6 +447,31 @@ class GlobalAnalyticsCalculator {
         ? milestones.sublist(0, maxRecentMilestones)
         : milestones;
 
+    evaluatedForTrend.sort((a, b) {
+      final t = a.ts.compareTo(b.ts);
+      if (t != 0) return t;
+      return a.record.huntId.compareTo(b.record.huntId);
+    });
+    var runningRolls = 0;
+    var runningExpected = 0.0;
+    final luckTrendPoints = <LuckTrendPoint>[];
+    for (final entry in evaluatedForTrend) {
+      final r = entry.record;
+      final expected = r.effectiveTargetOdds!;
+      runningRolls += r.totalRolls;
+      runningExpected += expected;
+      luckTrendPoints.add(
+        LuckTrendPoint(
+          huntId: r.huntId,
+          pokemonId: r.pokemonId,
+          pokemonName: r.pokemonName,
+          completedAt: entry.ts,
+          huntRatio: r.oddsRatio!,
+          cumulativeRatio: runningExpected > 0 ? runningRolls / runningExpected : r.oddsRatio!,
+        ),
+      );
+    }
+
     final overallLuckRatio =
         (totalExpectedRollsCompleted > 0 && totalRollsCompleted > 0)
         ? totalRollsCompleted / totalExpectedRollsCompleted
@@ -482,6 +512,7 @@ class GlobalAnalyticsCalculator {
         longestByDuration: longestByDuration,
         luckiestHunt: luckiestHunt,
         unluckiestHunt: unluckiestHunt,
+        luckTrendPoints: luckTrendPoints,
       ),
       activity: GlobalActivityStats(
         monthlyBuckets: monthlyBuckets,
@@ -492,6 +523,243 @@ class GlobalAnalyticsCalculator {
       ),
       generatedAt: effectiveNow,
     );
+  }
+
+  /// Builds a navigable activity time series for [granularity] and [offset] (`<= 0`).
+  ///
+  /// Supports `week` (7 days), `month` (days in month), `year` (12 months),
+  /// and `allTime` (auto-bucketed from earliest event to [now] with running cumulative totals).
+  static ActivityTimeSeries buildActivitySeries(
+    List<ShinyHunt> hunts, {
+    required ActivityPeriodGranularity granularity,
+    int offset = 0,
+    DateTime? now,
+    bool isGerman = false,
+  }) {
+    final effectiveNow = now ?? DateTime.now();
+    final safeOffset = offset > 0 ? 0 : offset;
+    const monthsDe = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+    const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const daysDe = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+    const daysEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final monthNames = isGerman ? monthsDe : monthsEn;
+    final dayNames = isGerman ? daysDe : daysEn;
+
+    final events = <({DateTime dayUtc, bool isPhase})>[];
+    for (final hunt in hunts) {
+      if (hunt.deletedAt != 0) continue;
+      for (final phase in hunt.phaseHistory) {
+        final d = phase.completedAt;
+        events.add((dayUtc: DateTime.utc(d.year, d.month, d.day), isPhase: true));
+      }
+      if (hunt.isCompleted && hunt.completedAt != null) {
+        final d = hunt.completedAt!;
+        events.add((dayUtc: DateTime.utc(d.year, d.month, d.day), isPhase: false));
+      }
+    }
+
+    int countEvents(DateTime start, DateTime end, {required bool isPhase}) {
+      var count = 0;
+      for (final ev in events) {
+        if (ev.isPhase != isPhase) continue;
+        if (!ev.dayUtc.isBefore(start) && !ev.dayUtc.isAfter(end)) {
+          count++;
+        }
+      }
+      return count;
+    }
+
+    final todayUtc = DateTime.utc(effectiveNow.year, effectiveNow.month, effectiveNow.day);
+
+    switch (granularity) {
+      case ActivityPeriodGranularity.week:
+        final mondayThisWeek = todayUtc.subtract(Duration(days: todayUtc.weekday - 1));
+        final weekStart = mondayThisWeek.add(Duration(days: safeOffset * 7));
+        final weekEnd = weekStart.add(const Duration(days: 6));
+        final buckets = <ActivityTimeBucket>[];
+        var running = 0;
+        for (var i = 0; i < 7; i++) {
+          final day = weekStart.add(Duration(days: i));
+          final c = countEvents(day, day, isPhase: false);
+          final p = countEvents(day, day, isPhase: true);
+          running += c + p;
+          buckets.add(
+            ActivityTimeBucket(
+              label: '${dayNames[i]} ${day.day}',
+              start: day,
+              end: day,
+              completedHunts: c,
+              phaseShinies: p,
+              cumulativeEvents: running,
+            ),
+          );
+        }
+        String fmt(DateTime d) =>
+            '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.';
+        return ActivityTimeSeries(
+          granularity: granularity,
+          offset: safeOffset,
+          windowLabel: '${fmt(weekStart)} – ${fmt(weekEnd)}${weekEnd.year}',
+          buckets: buckets,
+          canGoPrevious: safeOffset > -260,
+          canGoNext: safeOffset < 0,
+          windowTotalEvents: running,
+        );
+
+      case ActivityPeriodGranularity.month:
+        final monthStart = DateTime.utc(effectiveNow.year, effectiveNow.month + safeOffset, 1);
+        final daysInMonth = DateTime.utc(monthStart.year, monthStart.month + 1, 0).day;
+        final buckets = <ActivityTimeBucket>[];
+        var running = 0;
+        for (var d = 1; d <= daysInMonth; d++) {
+          final day = DateTime.utc(monthStart.year, monthStart.month, d);
+          final c = countEvents(day, day, isPhase: false);
+          final p = countEvents(day, day, isPhase: true);
+          running += c + p;
+          buckets.add(
+            ActivityTimeBucket(
+              label: '$d',
+              start: day,
+              end: day,
+              completedHunts: c,
+              phaseShinies: p,
+              cumulativeEvents: running,
+            ),
+          );
+        }
+        return ActivityTimeSeries(
+          granularity: granularity,
+          offset: safeOffset,
+          windowLabel: '${monthNames[monthStart.month - 1]} ${monthStart.year}',
+          buckets: buckets,
+          canGoPrevious: safeOffset > -120,
+          canGoNext: safeOffset < 0,
+          windowTotalEvents: running,
+        );
+
+      case ActivityPeriodGranularity.year:
+        final targetYear = effectiveNow.year + safeOffset;
+        final buckets = <ActivityTimeBucket>[];
+        var running = 0;
+        for (var m = 1; m <= 12; m++) {
+          final start = DateTime.utc(targetYear, m, 1);
+          final end = DateTime.utc(targetYear, m + 1, 0);
+          final c = countEvents(start, end, isPhase: false);
+          final p = countEvents(start, end, isPhase: true);
+          running += c + p;
+          buckets.add(
+            ActivityTimeBucket(
+              label: monthNames[m - 1],
+              start: start,
+              end: end,
+              completedHunts: c,
+              phaseShinies: p,
+              cumulativeEvents: running,
+            ),
+          );
+        }
+        return ActivityTimeSeries(
+          granularity: granularity,
+          offset: safeOffset,
+          windowLabel: '$targetYear',
+          buckets: buckets,
+          canGoPrevious: safeOffset > -15,
+          canGoNext: safeOffset < 0,
+          windowTotalEvents: running,
+        );
+
+      case ActivityPeriodGranularity.allTime:
+        if (events.isEmpty) {
+          return ActivityTimeSeries(
+            granularity: granularity,
+            offset: 0,
+            windowLabel: 'All-Time',
+            buckets: const [],
+            canGoPrevious: false,
+            canGoNext: false,
+            windowTotalEvents: 0,
+          );
+        }
+        var earliest = events.first.dayUtc;
+        var latest = todayUtc;
+        for (final ev in events) {
+          if (ev.dayUtc.isBefore(earliest)) earliest = ev.dayUtc;
+          if (ev.dayUtc.isAfter(latest)) latest = ev.dayUtc;
+        }
+        final totalMonths =
+            (latest.year - earliest.year) * 12 + (latest.month - earliest.month) + 1;
+        final buckets = <ActivityTimeBucket>[];
+        var running = 0;
+        if (totalMonths <= 24) {
+          for (var i = 0; i < totalMonths; i++) {
+            final start = DateTime.utc(earliest.year, earliest.month + i, 1);
+            final end = DateTime.utc(start.year, start.month + 1, 0);
+            final c = countEvents(start, end, isPhase: false);
+            final p = countEvents(start, end, isPhase: true);
+            running += c + p;
+            final yy = (start.year % 100).toString().padLeft(2, '0');
+            buckets.add(
+              ActivityTimeBucket(
+                label: '${monthNames[start.month - 1]} $yy',
+                start: start,
+                end: end,
+                completedHunts: c,
+                phaseShinies: p,
+                cumulativeEvents: running,
+              ),
+            );
+          }
+        } else if (totalMonths <= 72) {
+          final startQ = ((earliest.month - 1) ~/ 3);
+          var cursor = DateTime.utc(earliest.year, startQ * 3 + 1, 1);
+          while (!cursor.isAfter(latest)) {
+            final q = ((cursor.month - 1) ~/ 3) + 1;
+            final end = DateTime.utc(cursor.year, cursor.month + 3, 0);
+            final c = countEvents(cursor, end, isPhase: false);
+            final p = countEvents(cursor, end, isPhase: true);
+            running += c + p;
+            final yy = (cursor.year % 100).toString().padLeft(2, '0');
+            buckets.add(
+              ActivityTimeBucket(
+                label: 'Q$q $yy',
+                start: cursor,
+                end: end,
+                completedHunts: c,
+                phaseShinies: p,
+                cumulativeEvents: running,
+              ),
+            );
+            cursor = DateTime.utc(cursor.year, cursor.month + 3, 1);
+          }
+        } else {
+          for (var y = earliest.year; y <= latest.year; y++) {
+            final start = DateTime.utc(y, 1, 1);
+            final end = DateTime.utc(y, 12, 31);
+            final c = countEvents(start, end, isPhase: false);
+            final p = countEvents(start, end, isPhase: true);
+            running += c + p;
+            buckets.add(
+              ActivityTimeBucket(
+                label: '$y',
+                start: start,
+                end: end,
+                completedHunts: c,
+                phaseShinies: p,
+                cumulativeEvents: running,
+              ),
+            );
+          }
+        }
+        return ActivityTimeSeries(
+          granularity: granularity,
+          offset: 0,
+          windowLabel: '${earliest.year} – ${latest.year}',
+          buckets: buckets,
+          canGoPrevious: false,
+          canGoNext: false,
+          windowTotalEvents: running,
+        );
+    }
   }
 
   static int? _extractSpeciesId(String baseId) {
