@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../../utils/shiny_hunt_sprite_helper.dart';
 import '../../offline_image_store.dart';
 import '../local_api_server.dart';
@@ -18,10 +20,12 @@ class OverlaySnapshotBuilder {
     final status = await backend.getStatus();
     final rawHunts = await backend.listShinyHunts();
     final rawDexes = await backend.listDexes();
+    final trackerStatus = await backend.getTrackerStatus();
 
     final useArtwork = spriteStyleOverride == 'artwork';
     final hunts = rawHunts.map((h) => _mapHunt(h, overlayToken, useArtwork: useArtwork)).toList();
     final dexes = rawDexes.map(_mapDex).toList();
+    final trackerFocus = _mapTrackerFocus(trackerStatus['focusEnemies'], overlayToken);
 
     return {
       'generatedAt': DateTime.now().toUtc().toIso8601String(),
@@ -30,6 +34,7 @@ class OverlaySnapshotBuilder {
       'uiLanguage': status['uiLanguage'] ?? 'en',
       'hunts': hunts,
       'dexes': dexes,
+      'trackerFocus': trackerFocus,
       'profiles': profiles.map((p) => {
         'id': p.id,
         'name': p.name,
@@ -41,16 +46,46 @@ class OverlaySnapshotBuilder {
     };
   }
 
+  static List<Map<String, dynamic>> _mapTrackerFocus(
+    dynamic rawFocus,
+    String overlayToken,
+  ) {
+    final decoded = _decodeJsonList(rawFocus);
+    if (decoded.isEmpty) return const [];
+    final out = <Map<String, dynamic>>[];
+    for (final item in decoded.take(5)) {
+      if (item is! Map) continue;
+      final pid = _asInt(item['pokemonId'] ?? item['pokemon_id']);
+      if (pid == null || pid <= 0) continue;
+      final isShiny = _asBool(item['shiny'] ?? item['isShiny'] ?? item['is_shiny']);
+      final isInactive = _asBool(item['inactive'] ?? item['isInactive'] ?? item['is_inactive']);
+      final sprites = _resolveSpritesForSpecies(pid, overlayToken, isShiny: isShiny);
+      out.add({
+        'pokemonId': pid,
+        'pokemonName': item['pokemonName']?.toString() ??
+            item['pokemon_name']?.toString() ??
+            '#$pid',
+        'shiny': isShiny,
+        'inactive': isInactive,
+        'spriteUrl': sprites['pixel'] ?? sprites['home'] ?? sprites['artwork'] ?? '',
+        'sprites': sprites,
+      });
+    }
+    return out;
+  }
+
   static String _rewriteSpriteUrl(String pokeApiUrl, String overlayToken) {
     final rel = OfflineImageStore.urlToRelativePath(pokeApiUrl);
     if (rel == null) return pokeApiUrl;
     return '/overlay/sprite/$rel?token=${Uri.encodeQueryComponent(overlayToken)}';
   }
 
-  static Map<String, String> _resolveSpritesForSpecies(
+  static Map<String, dynamic> _resolveSpritesForSpecies(
     int pokemonId,
     String overlayToken, {
     int? formId,
+    String? targetGender,
+    List<String> targetForms = const [],
     bool isShiny = true,
   }) {
     final id = (formId != null && formId > 0) ? formId : pokemonId;
@@ -59,21 +94,45 @@ class OverlaySnapshotBuilder {
     final artworkDesc = ShinyHuntSpriteHelper.resolveSprites(
       pokemonId: pokemonId,
       pokemonFormId: formId,
+      targetGender: targetGender,
+      targetForms: targetForms,
       isShiny: isShiny,
       useArtwork: true,
     ).first;
     final pixelDesc = ShinyHuntSpriteHelper.resolveSprites(
       pokemonId: pokemonId,
       pokemonFormId: formId,
+      targetGender: targetGender,
+      targetForms: targetForms,
       isShiny: isShiny,
       useArtwork: false,
     ).first;
 
+    final localHome = _rewriteSpriteUrl(homeUrl, overlayToken);
+    final localArtwork = _rewriteSpriteUrl(artworkDesc.primaryUrl, overlayToken);
+    final localPixel = _rewriteSpriteUrl(pixelDesc.primaryUrl, overlayToken);
+
+    final fallbackChain = <String>[];
+    void addUnique(String? url) {
+      if (url != null && url.isNotEmpty && !fallbackChain.contains(url)) {
+        fallbackChain.add(url);
+      }
+    }
+
+    // Offline-first local proxy URLs before external CDN URLs.
+    addUnique(localArtwork);
+    addUnique(localPixel);
+    addUnique(artworkDesc.primaryUrl);
+    addUnique(pixelDesc.primaryUrl);
+    addUnique(artworkDesc.fallbackUrl);
+    addUnique(pixelDesc.fallbackUrl);
+
     return {
-      'home': _rewriteSpriteUrl(homeUrl, overlayToken),
-      'artwork': _rewriteSpriteUrl(artworkDesc.primaryUrl, overlayToken),
-      'pixel': _rewriteSpriteUrl(pixelDesc.primaryUrl, overlayToken),
-      'fallback': artworkDesc.primaryUrl,
+      'home': localHome,
+      'artwork': localArtwork,
+      'pixel': localPixel,
+      'fallback': fallbackChain.isNotEmpty ? fallbackChain.first : artworkDesc.primaryUrl,
+      'fallbackChain': fallbackChain,
     };
   }
 
@@ -84,6 +143,12 @@ class OverlaySnapshotBuilder {
   }) {
     final pokemonId = _asInt(raw['pokemon_id'] ?? raw['pokemonId']) ?? 0;
     final formId = _asInt(raw['pokemon_form_id'] ?? raw['pokemonFormId']);
+    final rawGender = (raw['target_gender'] ?? raw['targetGender'])?.toString().trim().toLowerCase();
+    final targetGender = (rawGender == 'male' || rawGender == 'female') ? rawGender : null;
+    final targetForms = _decodeJsonList(raw['target_forms'] ?? raw['targetForms'])
+        .map((e) => e.toString().trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
     final currentEncounters = _asInt(raw['current_encounters'] ?? raw['currentEncounters']) ?? 0;
     final priorPhaseEncounters = _asInt(raw['prior_phase_encounters'] ?? raw['priorPhaseEncounters']) ?? 0;
     final totalEncounters = priorPhaseEncounters + currentEncounters;
@@ -92,31 +157,43 @@ class OverlaySnapshotBuilder {
         _asDouble(raw['effective_target_odds'] ?? raw['effectiveTargetOdds']) ?? baseOdds;
     final spawnsPerEncounter = _asInt(raw['spawns_per_encounter'] ?? raw['spawnsPerEncounter']) ?? 1;
     final sprites = pokemonId > 0
-        ? _resolveSpritesForSpecies(pokemonId, overlayToken, formId: formId, isShiny: true)
-        : const <String, String>{};
+        ? _resolveSpritesForSpecies(
+            pokemonId,
+            overlayToken,
+            formId: formId,
+            targetGender: targetGender,
+            targetForms: targetForms,
+            isShiny: true,
+          )
+        : const <String, dynamic>{};
     final preferredSpriteUrl = useArtwork
-        ? (sprites['artwork'] ?? sprites['home'] ?? '')
-        : (sprites['home'] ?? sprites['artwork'] ?? '');
+        ? (sprites['artwork']?.toString() ?? sprites['home']?.toString() ?? '')
+        : (sprites['home']?.toString() ?? sprites['artwork']?.toString() ?? '');
 
-    final rawHistory = raw['phase_history'] ?? raw['phaseHistory'];
+    final rawHistory = _decodeJsonList(raw['phase_history'] ?? raw['phaseHistory']);
     final phaseHistory = <Map<String, dynamic>>[];
-    if (rawHistory is List) {
-      for (final item in rawHistory) {
-        if (item is Map) {
-          final phPokeId = _asInt(item['caught_pokemon_id'] ?? item['caughtPokemonId']);
-          phaseHistory.add({
-            'phaseNumber': _asInt(item['phase_number'] ?? item['phaseNumber']) ?? 1,
-            'encounters': _asInt(item['encounters']) ?? 0,
-            'caughtPokemonId': phPokeId,
-            'caughtPokemonName': item['caught_pokemon_name']?.toString() ??
-                item['caughtPokemonName']?.toString() ??
-                '',
-            'spriteUrl': (phPokeId != null && phPokeId > 0)
-                ? _resolveSpritesForSpecies(phPokeId, overlayToken)['pixel'] ?? ''
-                : '',
-            'completedAt': _asInt(item['completed_at'] ?? item['completedAt']) ?? 0,
-          });
-        }
+    for (final item in rawHistory) {
+      if (item is Map) {
+        final phPokeId = _asInt(item['caught_pokemon_id'] ?? item['caughtPokemonId']);
+        final phForm = (item['caught_form_name'] ?? item['caughtFormName'])?.toString().trim();
+        final phGender = (item['caught_gender'] ?? item['caughtGender'])?.toString().trim().toLowerCase();
+        phaseHistory.add({
+          'phaseNumber': _asInt(item['phase_number'] ?? item['phaseNumber']) ?? 1,
+          'encounters': _asInt(item['encounters']) ?? 0,
+          'caughtPokemonId': phPokeId,
+          'caughtPokemonName': item['caught_pokemon_name']?.toString() ??
+              item['caughtPokemonName']?.toString() ??
+              '',
+          'spriteUrl': (phPokeId != null && phPokeId > 0)
+              ? _resolveSpritesForSpecies(
+                  phPokeId,
+                  overlayToken,
+                  targetGender: (phGender == 'male' || phGender == 'female') ? phGender : null,
+                  targetForms: (phForm != null && phForm.isNotEmpty) ? [phForm] : const [],
+                )['pixel']?.toString() ?? ''
+              : '',
+          'completedAt': _asInt(item['completed_at'] ?? item['completedAt']) ?? 0,
+        });
       }
     }
 
@@ -135,7 +212,9 @@ class OverlaySnapshotBuilder {
       'pokemonName': raw['pokemon_name']?.toString() ?? raw['pokemonName']?.toString() ?? '',
       'game': raw['game']?.toString() ?? '',
       'method': raw['method']?.toString() ?? '',
-      'hasShinyCharm': (raw['has_shiny_charm'] ?? raw['hasShinyCharm']) == true,
+      'hasShinyCharm': _asBool(raw['has_shiny_charm'] ?? raw['hasShinyCharm']),
+      'targetGender': targetGender,
+      'targetForms': targetForms,
       'status': raw['status']?.toString() ?? 'active',
       'baseOdds': baseOdds,
       'effectiveTargetOdds': effectiveOdds,
@@ -172,6 +251,24 @@ class OverlaySnapshotBuilder {
       'totalCount': totalCount,
       'displayCaught': isShinyDex ? shinyCount : caughtCount,
     };
+  }
+
+  static List<dynamic> _decodeJsonList(dynamic raw) {
+    if (raw is List) return raw;
+    if (raw is String && raw.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) return decoded;
+      } catch (_) {}
+    }
+    return const [];
+  }
+
+  static bool _asBool(dynamic v) {
+    if (v is bool) return v;
+    if (v is num) return v != 0;
+    final s = v?.toString().trim().toLowerCase();
+    return s == 'true' || s == '1';
   }
 
   static int? _asInt(dynamic v) => v is num ? v.toInt() : int.tryParse(v?.toString() ?? '');

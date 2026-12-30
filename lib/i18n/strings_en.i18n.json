@@ -2637,7 +2637,8 @@
     "overlay_guide_title": "OBS quick setup (3 steps)",
     "overlay_guide_step1": "1. In OBS under Sources, click + → Browser.",
     "overlay_guide_step2": "2. Click \"Copy OBS URL\" above and paste it into the OBS URL field.",
-    "overlay_guide_step3": "3. Enter the profile size (e.g. 1920×1080 or 1080×1920). Transparent areas automatically reveal your game & webcam."
+    "overlay_guide_step3": "3. Enter the profile size (e.g. 1920×1080 or 1080×1920). Transparent areas automatically reveal your game & webcam.",
+    "overlay_lan_url_hint": "Dual-PC LAN URL ready ({ip}:{port}) — tap to copy for a streaming PC."
   },
   "recovery_title": "Critical Startup Error",
   "recovery_subtitle": "The app could not start due to a database or update error. You can check for a hotfix update or downgrade to a previous version.",

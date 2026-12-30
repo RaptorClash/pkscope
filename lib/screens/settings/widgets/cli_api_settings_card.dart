@@ -39,6 +39,8 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
   bool _lastSyncedAllowLan = false;
   String _lastSyncedToken = '';
   String _selectedOverlayProfileId = OverlayPresets.defaultProfileId;
+  List<String> _lanIps = const [];
+  bool _lanIpsLoaded = false;
 
   @override
   void dispose() {
@@ -46,6 +48,16 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
     _portController.dispose();
     _tokenController.dispose();
     super.dispose();
+  }
+
+  void _ensureLanIpsLoaded(bool shouldLoad, LocalApiLifecycle apiLifecycle) {
+    if (!shouldLoad || _lanIpsLoaded) return;
+    _lanIpsLoaded = true;
+    apiLifecycle.detectLocalLanIpv4Addresses().then((ips) {
+      if (mounted && ips.isNotEmpty) {
+        setState(() => _lanIps = ips);
+      }
+    });
   }
 
   void _syncFromLifecycleIfClean(LocalApiLifecycle apiLifecycle) {
@@ -564,6 +576,11 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
     ColorScheme colorScheme,
   ) {
     final strings = Translations.of(context).cli_api;
+    final isRunning = apiLifecycle.isRunning;
+    final isLanActive = isRunning &&
+        (apiLifecycle.allowLan ||
+            !LocalApiServer.isLoopbackHost(apiLifecycle.configuredHost));
+    _ensureLanIpsLoaded(isLanActive, apiLifecycle);
     final profiles = apiLifecycle.overlayProfiles;
     final hasSelected = profiles.any((p) => p.id == _selectedOverlayProfileId);
     final activeProfileId = hasSelected
@@ -602,6 +619,38 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
               ),
             ],
           ),
+          if (!isRunning) ...[
+            const SizedBox(height: 10),
+            Container(
+              key: const Key('cli_api_overlay_stopped_warning'),
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: colorScheme.errorContainer.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 18,
+                    color: colorScheme.error,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      strings.overlay_server_stopped_warning,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colorScheme.onErrorContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             key: const Key('cli_api_overlay_profile_dropdown'),
@@ -638,25 +687,29 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                 key: const Key('cli_api_overlay_open_studio'),
                 icon: const Icon(Icons.dashboard_customize_outlined, size: 18),
                 label: Text(strings.overlay_open_studio),
-                onPressed: () async {
-                  final uri = Uri.parse(apiLifecycle.buildStudioUrl());
-                  final opener = widget.onOpenOverlayStudio ??
-                      ((Uri u) => launchUrl(u, mode: LaunchMode.externalApplication));
-                  final ok = await opener(uri);
-                  if (!ok) {
-                    NotificationHelper.showWarning(strings.overlay_studio_open_failed);
-                  }
-                },
+                onPressed: isRunning
+                    ? () async {
+                        final uri = Uri.parse(apiLifecycle.buildStudioUrl());
+                        final opener = widget.onOpenOverlayStudio ??
+                            ((Uri u) => launchUrl(u, mode: LaunchMode.externalApplication));
+                        final ok = await opener(uri);
+                        if (!ok) {
+                          NotificationHelper.showWarning(strings.overlay_studio_open_failed);
+                        }
+                      }
+                    : null,
               ),
               OutlinedButton.icon(
                 key: const Key('cli_api_overlay_copy_url'),
                 icon: const Icon(Icons.link, size: 18),
                 label: Text(strings.overlay_copy_url),
-                onPressed: () async {
-                  final url = apiLifecycle.buildOverlayUrl(activeProfileId);
-                  await Clipboard.setData(ClipboardData(text: url));
-                  NotificationHelper.showSuccess(strings.overlay_url_copied);
-                },
+                onPressed: isRunning
+                    ? () async {
+                        final url = apiLifecycle.buildOverlayUrl(activeProfileId);
+                        await Clipboard.setData(ClipboardData(text: url));
+                        NotificationHelper.showSuccess(strings.overlay_url_copied);
+                      }
+                    : null,
               ),
               OutlinedButton.icon(
                 key: const Key('cli_api_overlay_rotate_token'),
@@ -669,6 +722,46 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
               ),
             ],
           ),
+          if (isLanActive && _lanIps.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () async {
+                final url = apiLifecycle.buildOverlayUrl(
+                  activeProfileId,
+                  hostOverride: _lanIps.first,
+                );
+                await Clipboard.setData(ClipboardData(text: url));
+                NotificationHelper.showSuccess(strings.overlay_url_copied);
+              },
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: colorScheme.secondaryContainer.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.lan_outlined, size: 16, color: colorScheme.onSecondaryContainer),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        strings.overlay_lan_url_hint
+                            .replaceAll('{ip}', _lanIps.first)
+                            .replaceAll('{port}', '${apiLifecycle.activePort}'),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colorScheme.onSecondaryContainer,
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.content_copy, size: 15, color: colorScheme.onSecondaryContainer),
+                  ],
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           Theme(
             data: Theme.of(context).copyWith(dividerColor: Colors.transparent),

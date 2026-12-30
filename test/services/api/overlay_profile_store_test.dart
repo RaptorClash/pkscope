@@ -107,6 +107,38 @@ void main() {
       expect(roundtripped.customCss, '.ov-card { border-width: 2px; }');
     });
 
+    test('sanitizes fontFamily and supports canvasBackdrop, overOddsColor, sound, confetti', () {
+      final parsed = OverlayProfile.fromJson({
+        'id': 'sanitized-theme',
+        'name': 'Sanitized',
+        'theme': {
+          'fontFamily': "Inter; }\n<script>alert(1)</script> 'sans-serif'",
+          'canvasBackdrop': 'linear-gradient(135deg, #0f172a, #1e1b4b)',
+          'overOddsColor': '#ef4444',
+          'enableSoundAlerts': true,
+        },
+        'alerts': {
+          'enableConfetti': false,
+        },
+        'widgets': [
+          {'id': 'le1', 'type': 'liveEncounter', 'label': 'Live', 'x': 0, 'y': 0, 'width': 200, 'height': 100},
+          {'id': 'g1', 'type': 'goal', 'label': 'Goal', 'x': 0, 'y': 110, 'width': 200, 'height': 80},
+        ],
+      });
+      expect(parsed.theme.fontFamily, isNot(contains('<')));
+      expect(parsed.theme.fontFamily, isNot(contains('>')));
+      expect(parsed.theme.fontFamily, isNot(contains(';')));
+      expect(parsed.theme.fontFamily, isNot(contains('\n')));
+      expect(parsed.theme.fontFamily, isNot(contains('{')));
+      expect(parsed.theme.fontFamily, isNot(contains('}')));
+      expect(parsed.theme.canvasBackdrop, 'linear-gradient(135deg, #0f172a, #1e1b4b)');
+      expect(parsed.theme.overOddsColor, '#ef4444');
+      expect(parsed.theme.enableSoundAlerts, isTrue);
+      expect(parsed.alerts.enableConfetti, isFalse);
+      expect(parsed.widgets[0].type, OverlayWidgetType.liveEncounter);
+      expect(parsed.widgets[1].type, OverlayWidgetType.goal);
+    });
+
     test('clamps out-of-bounds dimensions, opacity, blur, radius, and max widgets', () {
       final manyWidgets = List.generate(
         80,
@@ -143,7 +175,7 @@ void main() {
   });
 
   group('OverlayProfileStore persistence & token security', () {
-    test('seeds all 5 default presets on first load and writes overlay_profiles.json', () async {
+    test('seeds all 6 default presets on first load and writes overlay_profiles.json', () async {
       final profiles = await store.loadProfiles();
       expect(
         profiles.map((p) => p.id).toSet(),
@@ -153,13 +185,14 @@ void main() {
           'ds-dual-screen',
           'compact-hunt',
           'dex-bar',
+          'dual-hunt',
         }),
       );
       final file = File(p.join(tempDir.path, 'overlay_profiles.json'));
       expect(file.existsSync(), isTrue);
 
       final decoded = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
-      expect((decoded['profiles'] as List), hasLength(5));
+      expect((decoded['profiles'] as List), hasLength(6));
     });
 
     test('saveProfile persists atomically and getProfile retrieves updates', () async {
@@ -187,7 +220,7 @@ void main() {
         expect(ok, isTrue);
       }
       final after = await store.loadProfiles();
-      expect(after, hasLength(5));
+      expect(after, hasLength(6));
 
       expect(await store.deleteProfile('does-not-exist'), isFalse);
     });
@@ -221,7 +254,44 @@ void main() {
       await file.writeAsString('{ not valid json !!!');
 
       final profiles = await store.loadProfiles();
-      expect(profiles, hasLength(5));
+      expect(profiles, hasLength(6));
+    });
+
+    test('serializes concurrent saveProfile calls without leaving temp files', () async {
+      await store.loadProfiles();
+      final base = OverlayPresets.defaults().first;
+      await Future.wait(
+        List.generate(
+          8,
+          (i) => store.saveProfile(base.copyWith(id: 'concurrent-$i', name: 'C$i')),
+        ),
+      );
+      final all = await store.loadProfiles();
+      for (var i = 0; i < 8; i++) {
+        expect(all.any((p) => p.id == 'concurrent-$i'), isTrue);
+      }
+      final leftoverTmps = tempDir
+          .listSync()
+          .where((e) => e.path.endsWith('.tmp'))
+          .toList();
+      expect(leftoverTmps, isEmpty);
+    });
+
+    test('applies OS ACL restrictions via ProcessRunner when writing overlay_token', () async {
+      final commands = <String>[];
+      final aclStore = OverlayProfileStore(
+        databaseDirectory: tempDir.path,
+        isPosixOverride: true,
+        isWindowsOverride: false,
+        processRunner: (exe, args) async {
+          commands.add('$exe ${args.join(' ')}');
+          return ProcessResult(0, 0, '', '');
+        },
+      );
+      final token = await aclStore.rotateOverlayToken();
+      expect(token, startsWith('ovl_'));
+      expect(commands.any((c) => c.startsWith('chmod 700 ')), isTrue);
+      expect(commands.any((c) => c.startsWith('chmod 600 ')), isTrue);
     });
 
     test('loadOrCreateOverlayToken persists ovl_ token and rotateOverlayToken replaces it', () async {
@@ -249,7 +319,7 @@ void main() {
       try {
         final otherStore = OverlayProfileStore(databaseDirectory: otherDir.path);
         final imported = await otherStore.importProfilesJson(exported);
-        expect(imported, hasLength(5));
+        expect(imported, hasLength(6));
 
         expect(
           () => otherStore.importProfilesJson('not json'),

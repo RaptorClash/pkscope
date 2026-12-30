@@ -142,6 +142,8 @@ class LocalApiServer {
   final Duration maxAuthLockout;
   final bool enableLuaSpool;
   final Duration luaSpoolPollInterval;
+  final void Function()? onOverlayProfilesChanged;
+  final void Function(String newToken)? onOverlayTokenRotated;
   final DateTime Function() _clock;
 
   HttpServer? _server;
@@ -173,6 +175,8 @@ class LocalApiServer {
     this.maxAuthLockout = const Duration(seconds: 300),
     this.enableLuaSpool = true,
     this.luaSpoolPollInterval = const Duration(milliseconds: 200),
+    this.onOverlayProfilesChanged,
+    this.onOverlayTokenRotated,
     DateTime Function()? clock,
   }) : _requestedPort = port ?? requestedPort,
        _clock = clock ?? DateTime.now {
@@ -190,9 +194,18 @@ class LocalApiServer {
   int get connectedClientCount => _wsClients.length;
   int get connectedOverlayClientCount => _overlayWsClients.length;
 
-  /// Rotates the dedicated read-only OBS overlay token and persists it immediately.
+  /// Rotates the dedicated read-only OBS overlay token, disconnects active
+  /// overlay WebSockets using the old token, and persists it immediately.
   Future<String> rotateOverlayToken() async {
     _overlayToken = await _overlayStore.rotateOverlayToken();
+    final overlaySockets = List<WebSocket>.from(_overlayWsClients);
+    _overlayWsClients.clear();
+    for (final ws in overlaySockets) {
+      try {
+        await ws.close(WebSocketStatus.policyViolation, 'Overlay token rotated');
+      } catch (_) {}
+    }
+    onOverlayTokenRotated?.call(_overlayToken);
     return _overlayToken;
   }
   Directory get luaSpoolDirectory =>
@@ -311,6 +324,7 @@ class LocalApiServer {
     ApiEventType.huntPhaseAdded,
     ApiEventType.dexUpdated,
     ApiEventType.pokemonMarked,
+    ApiEventType.trackerEvent,
     ApiEventType.overlayConfigUpdated,
   };
 
@@ -369,21 +383,9 @@ class LocalApiServer {
       return;
     }
 
-    final lockoutRemainingSeconds = _getAuthLockoutRemainingSeconds(request);
-    if (lockoutRemainingSeconds > 0) {
-      await _sendJson(
-        request,
-        HttpStatus.tooManyRequests,
-        {
-          'error': 'Too many authentication failures. Try again later.',
-          'retryAfterSeconds': lockoutRemainingSeconds,
-        },
-        headers: {'Retry-After': '$lockoutRemainingSeconds'},
-      );
-      return;
-    }
-
     final path = request.uri.path;
+    final isOverlayRoute = path == '/overlay' || path.startsWith('/overlay/');
+    final authScope = isOverlayRoute ? 'overlay' : 'api';
 
     // Static Overlay Studio shell (no secrets embedded; saves via Bearer /api/overlay/*)
     if (path == '/overlay/studio') {
@@ -404,19 +406,33 @@ class LocalApiServer {
       return;
     }
 
+    final lockoutRemainingSeconds = _getAuthLockoutRemainingSeconds(request, scope: authScope);
+    if (lockoutRemainingSeconds > 0) {
+      await _sendJson(
+        request,
+        HttpStatus.tooManyRequests,
+        {
+          'error': 'Too many authentication failures. Try again later.',
+          'retryAfterSeconds': lockoutRemainingSeconds,
+        },
+        headers: {'Retry-After': '$lockoutRemainingSeconds'},
+      );
+      return;
+    }
+
     // Read-only OBS overlay routes (authenticated strictly via ?token=<overlayToken>)
-    if (path == '/overlay' || path.startsWith('/overlay/')) {
+    if (isOverlayRoute) {
       await _handleOverlayRequest(request);
       return;
     }
 
     // Enforce Bearer token authentication on every API route (including /ws)
     if (!_isAuthorized(request)) {
-      _recordAuthFailure(request);
+      _recordAuthFailure(request, scope: 'api');
       await _sendJson(request, HttpStatus.unauthorized, {'error': 'Unauthorized'});
       return;
     }
-    _clearAuthFailures(request);
+    _clearAuthFailures(request, scope: 'api');
 
     if (path == '/ws') {
       await _handleWebSocketUpgrade(request);
@@ -833,6 +849,24 @@ class LocalApiServer {
         'profiles': profiles.map((p) => p.toJson()).toList(),
       });
     }
+    if (method == 'POST' && request.uri.path == '/api/overlay/profiles/import') {
+      final body = await _readJsonBody(request);
+      final rawJson = body['rawJson'] is String
+          ? body['rawJson'] as String
+          : jsonEncode(body);
+      final imported = await _overlayStore.importProfilesJson(rawJson);
+      onOverlayProfilesChanged?.call();
+      broadcastEvent(
+        ApiEvent(
+          type: ApiEventType.overlayConfigUpdated,
+          timestamp: DateTime.now().toUtc(),
+          payload: {'imported': true, 'count': imported.length},
+        ),
+      );
+      return _sendJson(request, 200, {
+        'profiles': imported.map((p) => p.toJson()).toList(),
+      });
+    }
     if (segments.length == 4 &&
         segments[0] == 'api' &&
         segments[1] == 'overlay' &&
@@ -845,6 +879,7 @@ class LocalApiServer {
         final body = await _readJsonBody(request);
         body['id'] = profileId;
         final saved = await _overlayStore.saveProfile(OverlayProfile.fromJson(body));
+        onOverlayProfilesChanged?.call();
         broadcastEvent(
           ApiEvent(
             type: ApiEventType.overlayConfigUpdated,
@@ -859,6 +894,7 @@ class LocalApiServer {
         if (!deleted) {
           return _sendJson(request, 404, {'error': 'Overlay profile not found'});
         }
+        onOverlayProfilesChanged?.call();
         broadcastEvent(
           ApiEvent(
             type: ApiEventType.overlayConfigUpdated,
@@ -889,11 +925,11 @@ class LocalApiServer {
     }
 
     if (!_isOverlayTokenAuthorized(request)) {
-      _recordAuthFailure(request);
+      _recordAuthFailure(request, scope: 'overlay');
       await _sendJson(request, HttpStatus.unauthorized, {'error': 'Unauthorized'});
       return;
     }
-    _clearAuthFailures(request);
+    _clearAuthFailures(request, scope: 'overlay');
 
     final rawPath = request.uri.path;
 
@@ -1020,6 +1056,7 @@ class LocalApiServer {
     }
     final relPath = request.uri.path.substring(prefix.length);
     if (relPath.isEmpty ||
+        !RegExp(r'^[a-zA-Z0-9._/-]+$').hasMatch(relPath) ||
         relPath.contains(':') ||
         relPath.contains('..') ||
         relPath.contains(r'\') ||
@@ -1064,6 +1101,9 @@ class LocalApiServer {
         res.statusCode = HttpStatus.ok;
         res.headers.contentType = ContentType.parse(mime);
         res.headers.set('Cache-Control', 'public, max-age=3600');
+        if (ext == '.svg') {
+          res.headers.set('Content-Security-Policy', "default-src 'none'; sandbox");
+        }
         res.add(bytes);
         await res.close();
         return;
@@ -1279,10 +1319,10 @@ class LocalApiServer {
     throw const FormatException('JSON body must be an object.');
   }
 
-  int _getAuthLockoutRemainingSeconds(HttpRequest request) {
+  int _getAuthLockoutRemainingSeconds(HttpRequest request, {String scope = 'api'}) {
     if (maxAuthFailuresPerWindow <= 0) return 0;
     final ip = request.connectionInfo?.remoteAddress.address ?? 'unknown';
-    final state = _authFailureStates[ip];
+    final state = _authFailureStates['$scope:$ip'];
     if (state == null || state.lockoutUntilMs <= 0) return 0;
     final nowMs = _clock().millisecondsSinceEpoch;
     final remainingMs = state.lockoutUntilMs - nowMs;
@@ -1293,9 +1333,10 @@ class LocalApiServer {
     return (remainingMs / 1000).ceil();
   }
 
-  void _recordAuthFailure(HttpRequest request) {
+  void _recordAuthFailure(HttpRequest request, {String scope = 'api'}) {
     if (maxAuthFailuresPerWindow <= 0) return;
     final ip = request.connectionInfo?.remoteAddress.address ?? 'unknown';
+    final key = '$scope:$ip';
     final nowMs = _clock().millisecondsSinceEpoch;
     final windowMs = authFailureWindow.inMilliseconds;
     final staleThresholdMs = windowMs + maxAuthLockout.inMilliseconds;
@@ -1306,10 +1347,10 @@ class LocalApiServer {
       );
     }
 
-    final state = _authFailureStates[ip];
+    final state = _authFailureStates[key];
     if (state == null) {
       final initialState = _AuthFailureState(nowMs, 1, 0, 0);
-      _authFailureStates[ip] = initialState;
+      _authFailureStates[key] = initialState;
       if (initialState.failureCount >= maxAuthFailuresPerWindow) {
         _armAuthLockout(initialState, nowMs);
       }
@@ -1344,9 +1385,9 @@ class LocalApiServer {
     state.windowStartMs = nowMs;
   }
 
-  void _clearAuthFailures(HttpRequest request) {
+  void _clearAuthFailures(HttpRequest request, {String scope = 'api'}) {
     final ip = request.connectionInfo?.remoteAddress.address ?? 'unknown';
-    _authFailureStates.remove(ip);
+    _authFailureStates.remove('$scope:$ip');
   }
 
   bool _checkRateLimit(HttpRequest request) {

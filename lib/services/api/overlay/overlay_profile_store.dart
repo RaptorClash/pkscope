@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -16,8 +17,22 @@ class OverlayProfileStore {
   static const int schemaVersion = 1;
 
   final String databaseDirectory;
+  final ProcessRunner _processRunner;
+  final bool _isWindows;
+  final bool _isPosix;
+  final Map<String, String> _environment;
+  Future<void> _writeChain = Future<void>.value();
 
-  OverlayProfileStore({required this.databaseDirectory});
+  OverlayProfileStore({
+    required this.databaseDirectory,
+    ProcessRunner? processRunner,
+    bool? isWindowsOverride,
+    bool? isPosixOverride,
+    Map<String, String>? environmentOverride,
+  }) : _processRunner = processRunner ?? Process.run,
+       _isWindows = isWindowsOverride ?? Platform.isWindows,
+       _isPosix = isPosixOverride ?? (Platform.isLinux || Platform.isMacOS),
+       _environment = environmentOverride ?? Platform.environment;
 
   File get profilesFile => File(p.join(databaseDirectory, profilesFileName));
 
@@ -76,20 +91,34 @@ class OverlayProfileStore {
     return null;
   }
 
+  Future<T> _enqueueWrite<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    _writeChain = _writeChain.then((_) async {
+      try {
+        completer.complete(await action());
+      } catch (e, st) {
+        completer.completeError(e, st);
+      }
+    });
+    return completer.future;
+  }
+
   Future<OverlayProfile> saveProfile(OverlayProfile profile) async {
     if (!OverlayProfile.isValidProfileId(profile.id)) {
       throw ArgumentError('Invalid overlay profile id "${profile.id}".');
     }
-    final profiles = await loadProfiles();
-    final updated = profile.copyWith(updatedAt: DateTime.now().toUtc());
-    final idx = profiles.indexWhere((p) => p.id == updated.id);
-    if (idx >= 0) {
-      profiles[idx] = updated;
-    } else {
-      profiles.add(updated);
-    }
-    await _writeProfilesAtomically(profiles);
-    return updated;
+    return _enqueueWrite(() async {
+      final profiles = await loadProfiles();
+      final updated = profile.copyWith(updatedAt: DateTime.now().toUtc());
+      final idx = profiles.indexWhere((p) => p.id == updated.id);
+      if (idx >= 0) {
+        profiles[idx] = updated;
+      } else {
+        profiles.add(updated);
+      }
+      await _writeProfilesAtomically(profiles);
+      return updated;
+    });
   }
 
   Future<bool> deleteProfile(String id) async {
@@ -97,13 +126,15 @@ class OverlayProfileStore {
     if (!OverlayProfile.isValidProfileId(trimmed)) {
       throw ArgumentError('Invalid overlay profile id "$id".');
     }
-    final profiles = await loadProfiles();
-    final beforeLen = profiles.length;
-    profiles.removeWhere((p) => p.id == trimmed);
-    if (profiles.length == beforeLen) return false;
-    final toPersist = profiles.isEmpty ? OverlayPresets.defaults() : profiles;
-    await _writeProfilesAtomically(toPersist);
-    return true;
+    return _enqueueWrite(() async {
+      final profiles = await loadProfiles();
+      final beforeLen = profiles.length;
+      profiles.removeWhere((p) => p.id == trimmed);
+      if (profiles.length == beforeLen) return false;
+      final toPersist = profiles.isEmpty ? OverlayPresets.defaults() : profiles;
+      await _writeProfilesAtomically(toPersist);
+      return true;
+    });
   }
 
   Future<String> exportProfilesJson() async {
@@ -140,14 +171,16 @@ class OverlayProfileStore {
       throw const FormatException('Overlay import contains no valid profiles.');
     }
 
-    final existing = await loadProfiles();
-    final byId = <String, OverlayProfile>{for (final p in existing) p.id: p};
-    for (final p in parsed) {
-      byId[p.id] = p;
-    }
-    final merged = byId.values.toList();
-    await _writeProfilesAtomically(merged);
-    return merged;
+    return _enqueueWrite(() async {
+      final existing = await loadProfiles();
+      final byId = <String, OverlayProfile>{for (final p in existing) p.id: p};
+      for (final p in parsed) {
+        byId[p.id] = p;
+      }
+      final merged = byId.values.toList();
+      await _writeProfilesAtomically(merged);
+      return merged;
+    });
   }
 
   Future<String> loadOrCreateOverlayToken() async {
@@ -163,9 +196,11 @@ class OverlayProfileStore {
   }
 
   Future<String> rotateOverlayToken() async {
-    final token = '$overlayTokenPrefix${ServerSessionStore.generateSecureToken()}';
-    await _writeFileAtomically(overlayTokenFile, '$token\n');
-    return token;
+    return _enqueueWrite(() async {
+      final token = '$overlayTokenPrefix${ServerSessionStore.generateSecureToken()}';
+      await _writeFileAtomically(overlayTokenFile, '$token\n', restrictAcl: true);
+      return token;
+    });
   }
 
   Future<void> _writeProfilesAtomically(List<OverlayProfile> profiles) async {
@@ -177,18 +212,96 @@ class OverlayProfileStore {
     await _writeFileAtomically(profilesFile, content);
   }
 
-  Future<void> _writeFileAtomically(File targetFile, String content) async {
+  Future<void> _writeFileAtomically(
+    File targetFile,
+    String content, {
+    bool restrictAcl = false,
+  }) async {
     final parent = targetFile.parent;
     if (!parent.existsSync()) {
       parent.createSync(recursive: true);
     }
-    final tmpFile = File('${targetFile.path}.tmp');
-    await tmpFile.writeAsString(content, flush: true);
-    if (targetFile.existsSync()) {
-      try {
-        await targetFile.delete();
-      } catch (_) {}
+    if (restrictAcl) {
+      await _restrictDirPermissions(parent.path);
     }
-    await tmpFile.rename(targetFile.path);
+    final tmpFile = File(
+      '${targetFile.path}.$pid.${DateTime.now().microsecondsSinceEpoch}.tmp',
+    );
+    try {
+      await tmpFile.writeAsString(content, flush: true);
+      if (restrictAcl) {
+        await _restrictFilePermissions(tmpFile.path);
+      }
+      try {
+        await tmpFile.rename(targetFile.path);
+      } on FileSystemException {
+        if (targetFile.existsSync()) {
+          await targetFile.delete();
+        }
+        await tmpFile.rename(targetFile.path);
+      }
+      if (restrictAcl) {
+        await _restrictFilePermissions(targetFile.path);
+      }
+    } catch (_) {
+      if (tmpFile.existsSync()) {
+        try {
+          await tmpFile.delete();
+        } catch (_) {}
+      }
+      rethrow;
+    }
+  }
+
+  String? _resolveWindowsPrincipal() {
+    final user = _environment['USERNAME']?.trim();
+    if (user == null || user.isEmpty) return null;
+    final domain = _environment['USERDOMAIN']?.trim();
+    if (domain != null && domain.isNotEmpty) {
+      return '$domain\\$user';
+    }
+    return user;
+  }
+
+  Future<void> _restrictDirPermissions(String dirPath) async {
+    try {
+      final dir = Directory(dirPath);
+      if (!dir.existsSync()) dir.createSync(recursive: true);
+      if (_isPosix) {
+        await _processRunner('chmod', ['700', dirPath]);
+      } else if (_isWindows) {
+        final principal = _resolveWindowsPrincipal();
+        if (principal != null) {
+          await _processRunner('icacls', [
+            dirPath,
+            '/inheritance:r',
+            '/grant:r',
+            '$principal:(OI)(CI)F',
+          ]);
+        }
+      }
+    } catch (_) {
+      // Best-effort OS ACL hardening; ignore on non-NTFS / constrained sandboxes.
+    }
+  }
+
+  Future<void> _restrictFilePermissions(String filePath) async {
+    try {
+      if (_isPosix) {
+        await _processRunner('chmod', ['600', filePath]);
+      } else if (_isWindows) {
+        final principal = _resolveWindowsPrincipal();
+        if (principal != null) {
+          await _processRunner('icacls', [
+            filePath,
+            '/inheritance:r',
+            '/grant:r',
+            '$principal:(R,W)',
+          ]);
+        }
+      }
+    } catch (_) {
+      // Best-effort OS ACL hardening; ignore on non-NTFS / constrained sandboxes.
+    }
   }
 }

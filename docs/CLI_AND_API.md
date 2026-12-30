@@ -114,4 +114,20 @@ Every endpoint requires `Authorization: Bearer <token>`:
 - `GET/PATCH /api/settings`
 - `GET /api/tracker/status|windows`, `POST /api/tracker/start|stop`
 - `POST /api/tracker/focus` — pushes up to 5 active/inactive enemies (`{ battleType, instanceId, enemies: [{ pokemonId, shiny, inactive }] }`) directly into Live-Fokus & Floating HUD (empty `enemies: []` clears focus).
-- `WS /ws` — real-time JSON `ApiEvent` stream (`dex_updated`, `folder_updated`, `pokemon_marked`, `hunt_updated`, `hunt_phase_added`, `settings_changed`, `sync_completed`, `tracker_event`).
+- `WS /ws` — real-time JSON `ApiEvent` stream (`dex_updated`, `folder_updated`, `pokemon_marked`, `hunt_updated`, `hunt_phase_added`, `settings_changed`, `sync_completed`, `tracker_event`, `overlay_config_updated`).
+
+### OBS Browser-Source Overlay & Overlay Studio
+The desktop server also serves a **read-only OBS Browser-Source overlay** secured by a dedicated `ovl_` token (stored with user-only permissions in `<db_dir>/.runtime/overlay_token`, completely isolated from the main API Bearer token):
+
+- **Read-only overlay routes (`?token=<overlayToken>`):**
+  - `GET /overlay` & `GET /overlay/<profileId>` — zero-dependency transparent HTML overlay (6 starter presets: `stream-16x9`, `vertical-9x16`, `ds-dual-screen`, `compact-hunt`, `dex-bar`, `dual-hunt`).
+  - `GET /overlay/api/snapshot` — sanitized live JSON snapshot of Shiny Hunts (including gender/form-aware sprites, offline-first fallback chain, phase history), Dex progress (`totalCount`, `caughtCount`, `shinyCount`), and active `trackerFocus` enemies.
+  - `WS /overlay/ws` — read-only real-time event stream (ignores all client messages; disconnected immediately when the overlay token is rotated).
+  - `GET /overlay/sprite/<relPath>` — offline-first sprite proxy serving `<db_dir>/image_cache/...` (with strict traversal protection and sandboxed CSP for `.svg`), redirecting to PokéAPI sprites CDN on cache miss.
+- **Visual Overlay Studio:**
+  - `GET /overlay/studio` — secret-free drag-&-drop layout & theme editor (tokens are passed via URL `#fragment`, stored only in tab-scoped `sessionStorage`, and stripped from the address bar).
+- **Admin overlay routes (main `Authorization: Bearer <apiToken>` required):**
+  - `GET /api/overlay/profiles`
+  - `PUT /api/overlay/profiles/:id` / `DELETE /api/overlay/profiles/:id`
+  - `POST /api/overlay/profiles/import`
+  - `POST /api/overlay/token/rotate`

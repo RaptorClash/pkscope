@@ -3418,6 +3418,21 @@ class _Translations$cli_api$pt extends Translations$cli_api$de {
 	@override String get token_required_warning => 'Um token personalizado é obrigatório para LAN ou IP externo.';
 	@override String get token_min_length_warning => 'Para acesso LAN ou IP externo, o token personalizado deve ter pelo menos {min} caracteres.';
 	@override String get config_saved_success => 'Configuração do servidor ({host}:{port}) salva.';
+	@override String get overlay_title => 'Overlay de Fonte de Navegador OBS';
+	@override String get overlay_subtitle => 'Overlay HTML somente leitura com editor visual (16:9, 9:16 vertical, tela dupla DS e widgets)';
+	@override String get overlay_profile_label => 'Perfil do overlay';
+	@override String get overlay_open_studio => 'Abrir Overlay Studio';
+	@override String get overlay_copy_url => 'Copiar URL do OBS';
+	@override String get overlay_url_copied => 'URL do overlay do OBS copiada para a área de transferência.';
+	@override String get overlay_rotate_token => 'Renovar token do overlay';
+	@override String get overlay_token_rotated => 'Token somente leitura do overlay renovado. Atualize suas fontes no OBS com a nova URL.';
+	@override String get overlay_server_stopped_warning => 'Inicie primeiro o servidor local Live Sync para usar o overlay do OBS.';
+	@override String get overlay_studio_open_failed => 'Não foi possível abrir o navegador automaticamente.';
+	@override String get overlay_guide_title => 'Configuração rápida no OBS (3 passos)';
+	@override String get overlay_guide_step1 => '1. No OBS, em Fontes, clique em + → Navegador.';
+	@override String get overlay_guide_step2 => '2. Clique em "Copiar URL do OBS" acima e cole no campo de URL do OBS.';
+	@override String get overlay_guide_step3 => '3. Informe o tamanho do perfil (ex.: 1920×1080 ou 1080×1920). Áreas transparentes mostram automaticamente seu jogo e webcam.';
+	@override String get overlay_lan_url_hint => 'URL LAN Dual-PC pronta ({ip}:{port}) — toque para copiar para um PC de streaming.';
 }
 
 /// The flat map containing all translations for locale <pt>.
@@ -6056,6 +6071,21 @@ extension on TranslationsPt {
 			'cli_api.token_required_warning' => 'Um token personalizado é obrigatório para LAN ou IP externo.',
 			'cli_api.token_min_length_warning' => 'Para acesso LAN ou IP externo, o token personalizado deve ter pelo menos {min} caracteres.',
 			'cli_api.config_saved_success' => 'Configuração do servidor ({host}:{port}) salva.',
+			'cli_api.overlay_title' => 'Overlay de Fonte de Navegador OBS',
+			'cli_api.overlay_subtitle' => 'Overlay HTML somente leitura com editor visual (16:9, 9:16 vertical, tela dupla DS e widgets)',
+			'cli_api.overlay_profile_label' => 'Perfil do overlay',
+			'cli_api.overlay_open_studio' => 'Abrir Overlay Studio',
+			'cli_api.overlay_copy_url' => 'Copiar URL do OBS',
+			'cli_api.overlay_url_copied' => 'URL do overlay do OBS copiada para a área de transferência.',
+			'cli_api.overlay_rotate_token' => 'Renovar token do overlay',
+			'cli_api.overlay_token_rotated' => 'Token somente leitura do overlay renovado. Atualize suas fontes no OBS com a nova URL.',
+			'cli_api.overlay_server_stopped_warning' => 'Inicie primeiro o servidor local Live Sync para usar o overlay do OBS.',
+			'cli_api.overlay_studio_open_failed' => 'Não foi possível abrir o navegador automaticamente.',
+			'cli_api.overlay_guide_title' => 'Configuração rápida no OBS (3 passos)',
+			'cli_api.overlay_guide_step1' => '1. No OBS, em Fontes, clique em + → Navegador.',
+			'cli_api.overlay_guide_step2' => '2. Clique em "Copiar URL do OBS" acima e cole no campo de URL do OBS.',
+			'cli_api.overlay_guide_step3' => '3. Informe o tamanho do perfil (ex.: 1920×1080 ou 1080×1920). Áreas transparentes mostram automaticamente seu jogo e webcam.',
+			'cli_api.overlay_lan_url_hint' => 'URL LAN Dual-PC pronta ({ip}:{port}) — toque para copiar para um PC de streaming.',
 			'recovery_title' => 'Erro crítico ao iniciar',
 			'recovery_subtitle' => 'Não foi possível iniciar o aplicativo devido a um erro de banco de dados ou atualização. Você pode procurar uma atualização de correção ou voltar para uma versão anterior.',
 			'recovery_no_update_found' => 'Nenhuma atualização mais recente encontrada. Use o Downgrade para retornar a uma versão anterior.',
@@ -6495,6 +6525,8 @@ extension on TranslationsPt {
 			'event_type_serial_code' => 'Código da série',
 			'event_type_local_in_life' => 'No local / Local',
 			'event_type_qr_code' => 'Código QR',
+			_ => null,
+		} ?? switch (path) {
 			'event_type_home_gift' => 'Presente do HOME',
 			'event_type_spinoff_transfer' => 'Transferência de spin-off',
 			'event_dex_shiny_filter_hint' => 'Filtra para eventos Shiny (Garantido & Possível)',
@@ -6510,8 +6542,6 @@ extension on TranslationsPt {
 			'dex_empty_hint' => 'Este Dex está vazio.\nClique no ícone de edição no canto superior direito (checklist) para adicionar Pokémon!',
 			'scanner_no_camera_found' => 'Nenhuma câmera encontrada neste dispositivo.',
 			'scanner_added_to_dex' => 'Registrado em "{dex}"!',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_pokemon_ignored' => '{name} será ignorado.',
 			'scanner_window_camera_load_failed' => 'Lista de janelas/câmeras não pôde ser carregada: {error}',
 			'theme_mode_label' => 'Modo de design',

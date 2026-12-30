@@ -48,6 +48,8 @@ enum OverlayWidgetType {
   dex('dex'),
   gameCutout('gameCutout'),
   camCutout('camCutout'),
+  liveEncounter('liveEncounter'),
+  goal('goal'),
   text('text'),
   image('image');
 
@@ -61,6 +63,12 @@ enum OverlayWidgetType {
     }
     if (norm == 'cam' || norm == 'facecam' || norm == 'cam_cutout' || norm == 'camcutout') {
       return OverlayWidgetType.camCutout;
+    }
+    if (norm == 'live' || norm == 'live_encounter' || norm == 'liveencounter' || norm == 'focus') {
+      return OverlayWidgetType.liveEncounter;
+    }
+    if (norm == 'goal' || norm == 'milestone') {
+      return OverlayWidgetType.goal;
     }
     for (final type in OverlayWidgetType.values) {
       if (type.wireName.toLowerCase() == norm || type.name.toLowerCase() == norm) {
@@ -78,6 +86,8 @@ class OverlayThemeConfig {
   final String textColor;
   final String mutedColor;
   final String cardBgColor;
+  final String canvasBackdrop;
+  final String overOddsColor;
   final double cardOpacity;
   final double blurPx;
   final String borderColor;
@@ -85,6 +95,7 @@ class OverlayThemeConfig {
   final String fontFamily;
   final OverlaySpriteStyle spriteStyle;
   final bool enableAnimations;
+  final bool enableSoundAlerts;
   final bool autoHideOnPause;
 
   const OverlayThemeConfig({
@@ -93,6 +104,8 @@ class OverlayThemeConfig {
     this.textColor = '#f8fafc',
     this.mutedColor = '#94a3b8',
     this.cardBgColor = '#101420',
+    this.canvasBackdrop = 'transparent',
+    this.overOddsColor = '#f59e0b',
     this.cardOpacity = 0.82,
     this.blurPx = 10,
     this.borderColor = 'rgba(255,255,255,0.14)',
@@ -100,6 +113,7 @@ class OverlayThemeConfig {
     this.fontFamily = "'Segoe UI', system-ui, -apple-system, sans-serif",
     this.spriteStyle = OverlaySpriteStyle.home,
     this.enableAnimations = true,
+    this.enableSoundAlerts = false,
     this.autoHideOnPause = false,
   });
 
@@ -118,6 +132,8 @@ class OverlayThemeConfig {
       textColor: _sanitizeCssColor(json['textColor']?.toString(), '#f8fafc'),
       mutedColor: _sanitizeCssColor(json['mutedColor']?.toString(), '#94a3b8'),
       cardBgColor: _sanitizeCssColor(json['cardBgColor']?.toString(), '#101420'),
+      canvasBackdrop: _sanitizeCanvasBackdrop(json['canvasBackdrop']?.toString()),
+      overOddsColor: _sanitizeCssColor(json['overOddsColor']?.toString(), '#f59e0b'),
       cardOpacity: _clampFinite(json['cardOpacity'], 0.82, 0.0, 1.0),
       blurPx: _clampFinite(json['blurPx'], 10.0, 0.0, 40.0),
       borderColor: _sanitizeCssColor(
@@ -125,11 +141,10 @@ class OverlayThemeConfig {
         'rgba(255,255,255,0.14)',
       ),
       borderRadius: _clampFinite(json['borderRadius'], 14.0, 0.0, 48.0),
-      fontFamily: json['fontFamily']?.toString().trim().isNotEmpty == true
-          ? json['fontFamily'].toString().trim()
-          : "'Segoe UI', system-ui, -apple-system, sans-serif",
+      fontFamily: _sanitizeFontFamily(json['fontFamily']?.toString()),
       spriteStyle: OverlaySpriteStyle.fromWireName(json['spriteStyle']?.toString()),
       enableAnimations: (json['enableAnimations'] as bool?) ?? true,
+      enableSoundAlerts: (json['enableSoundAlerts'] as bool?) ?? false,
       autoHideOnPause: (json['autoHideOnPause'] as bool?) ?? false,
     );
   }
@@ -140,6 +155,8 @@ class OverlayThemeConfig {
     'textColor': textColor,
     'mutedColor': mutedColor,
     'cardBgColor': cardBgColor,
+    'canvasBackdrop': canvasBackdrop,
+    'overOddsColor': overOddsColor,
     'cardOpacity': cardOpacity,
     'blurPx': blurPx,
     'borderColor': borderColor,
@@ -147,6 +164,7 @@ class OverlayThemeConfig {
     'fontFamily': fontFamily,
     'spriteStyle': spriteStyle.wireName,
     'enableAnimations': enableAnimations,
+    'enableSoundAlerts': enableSoundAlerts,
     'autoHideOnPause': autoHideOnPause,
   };
 
@@ -156,6 +174,8 @@ class OverlayThemeConfig {
     String? textColor,
     String? mutedColor,
     String? cardBgColor,
+    String? canvasBackdrop,
+    String? overOddsColor,
     double? cardOpacity,
     double? blurPx,
     String? borderColor,
@@ -163,21 +183,25 @@ class OverlayThemeConfig {
     String? fontFamily,
     OverlaySpriteStyle? spriteStyle,
     bool? enableAnimations,
+    bool? enableSoundAlerts,
     bool? autoHideOnPause,
   }) {
     return OverlayThemeConfig(
       preset: preset ?? this.preset,
-      accentColor: accentColor ?? this.accentColor,
-      textColor: textColor ?? this.textColor,
-      mutedColor: mutedColor ?? this.mutedColor,
-      cardBgColor: cardBgColor ?? this.cardBgColor,
+      accentColor: _sanitizeCssColor(accentColor ?? this.accentColor, '#7c5cff'),
+      textColor: _sanitizeCssColor(textColor ?? this.textColor, '#f8fafc'),
+      mutedColor: _sanitizeCssColor(mutedColor ?? this.mutedColor, '#94a3b8'),
+      cardBgColor: _sanitizeCssColor(cardBgColor ?? this.cardBgColor, '#101420'),
+      canvasBackdrop: _sanitizeCanvasBackdrop(canvasBackdrop ?? this.canvasBackdrop),
+      overOddsColor: _sanitizeCssColor(overOddsColor ?? this.overOddsColor, '#f59e0b'),
       cardOpacity: (cardOpacity ?? this.cardOpacity).clamp(0.0, 1.0).toDouble(),
       blurPx: (blurPx ?? this.blurPx).clamp(0.0, 40.0).toDouble(),
-      borderColor: borderColor ?? this.borderColor,
+      borderColor: _sanitizeCssColor(borderColor ?? this.borderColor, 'rgba(255,255,255,0.14)'),
       borderRadius: (borderRadius ?? this.borderRadius).clamp(0.0, 48.0).toDouble(),
-      fontFamily: fontFamily ?? this.fontFamily,
+      fontFamily: _sanitizeFontFamily(fontFamily ?? this.fontFamily),
       spriteStyle: spriteStyle ?? this.spriteStyle,
       enableAnimations: enableAnimations ?? this.enableAnimations,
+      enableSoundAlerts: enableSoundAlerts ?? this.enableSoundAlerts,
       autoHideOnPause: autoHideOnPause ?? this.autoHideOnPause,
     );
   }
@@ -188,12 +212,14 @@ class OverlayAlertConfig {
   final bool enableCounterBump;
   final bool enablePhaseAlert;
   final bool enableCaughtAlert;
+  final bool enableConfetti;
   final int alertDurationMs;
 
   const OverlayAlertConfig({
     this.enableCounterBump = true,
     this.enablePhaseAlert = true,
     this.enableCaughtAlert = true,
+    this.enableConfetti = true,
     this.alertDurationMs = 3200,
   });
 
@@ -203,6 +229,7 @@ class OverlayAlertConfig {
       enableCounterBump: (json['enableCounterBump'] as bool?) ?? true,
       enablePhaseAlert: (json['enablePhaseAlert'] as bool?) ?? true,
       enableCaughtAlert: (json['enableCaughtAlert'] as bool?) ?? true,
+      enableConfetti: (json['enableConfetti'] as bool?) ?? true,
       alertDurationMs: rawDuration.clamp(800, 15000),
     );
   }
@@ -211,6 +238,7 @@ class OverlayAlertConfig {
     'enableCounterBump': enableCounterBump,
     'enablePhaseAlert': enablePhaseAlert,
     'enableCaughtAlert': enableCaughtAlert,
+    'enableConfetti': enableConfetti,
     'alertDurationMs': alertDurationMs,
   };
 
@@ -218,12 +246,14 @@ class OverlayAlertConfig {
     bool? enableCounterBump,
     bool? enablePhaseAlert,
     bool? enableCaughtAlert,
+    bool? enableConfetti,
     int? alertDurationMs,
   }) {
     return OverlayAlertConfig(
       enableCounterBump: enableCounterBump ?? this.enableCounterBump,
       enablePhaseAlert: enablePhaseAlert ?? this.enablePhaseAlert,
       enableCaughtAlert: enableCaughtAlert ?? this.enableCaughtAlert,
+      enableConfetti: enableConfetti ?? this.enableConfetti,
       alertDurationMs: (alertDurationMs ?? this.alertDurationMs).clamp(800, 15000),
     );
   }
@@ -305,6 +335,11 @@ class OverlayWidgetConfig {
     'options': options,
   };
 
+  static double _clampFiniteValue(double v, double fallback, double min, double max) {
+    if (!v.isFinite) return fallback;
+    return v.clamp(min, max).toDouble();
+  }
+
   OverlayWidgetConfig copyWith({
     String? id,
     OverlayWidgetType? type,
@@ -323,10 +358,10 @@ class OverlayWidgetConfig {
       id: id ?? this.id,
       type: type ?? this.type,
       label: label ?? this.label,
-      x: (x ?? this.x).clamp(0, 3840).toDouble(),
-      y: (y ?? this.y).clamp(0, 3840).toDouble(),
-      width: (width ?? this.width).clamp(40, 3840).toDouble(),
-      height: (height ?? this.height).clamp(30, 3840).toDouble(),
+      x: _clampFiniteValue(x ?? this.x, this.x, 0, 3840),
+      y: _clampFiniteValue(y ?? this.y, this.y, 0, 3840),
+      width: _clampFiniteValue(width ?? this.width, this.width, 40, 3840),
+      height: _clampFiniteValue(height ?? this.height, this.height, 30, 3840),
       zIndex: (zIndex ?? this.zIndex).clamp(0, 999),
       visible: visible ?? this.visible,
       huntBinding: huntBinding ?? this.huntBinding,
@@ -466,10 +501,33 @@ final RegExp _safeColorPattern = RegExp(
   r'^(#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(,\s*(0|1|0?\.\d+)\s*)?\)|transparent)$',
 );
 
+final RegExp _safeGradientPattern = RegExp(
+  r'^(linear|radial)-gradient\([a-zA-Z0-9\s,#.%()-]+\)$',
+);
+
 String _sanitizeCssColor(String? raw, String fallback) {
   final trimmed = raw?.trim() ?? '';
   if (_safeColorPattern.hasMatch(trimmed)) {
     return trimmed;
   }
   return fallback;
+}
+
+String _sanitizeCanvasBackdrop(String? raw) {
+  final trimmed = raw?.trim() ?? '';
+  if (trimmed.isEmpty || trimmed == 'transparent') return 'transparent';
+  if (_safeColorPattern.hasMatch(trimmed)) return trimmed;
+  if (_safeGradientPattern.hasMatch(trimmed) && !trimmed.contains('url(')) {
+    return trimmed;
+  }
+  return 'transparent';
+}
+
+String _sanitizeFontFamily(String? raw) {
+  const fallback = "'Segoe UI', system-ui, -apple-system, sans-serif";
+  final trimmed = raw?.trim() ?? '';
+  if (trimmed.isEmpty) return fallback;
+  final cleaned = trimmed.replaceAll(RegExp(r'[\r\n;{}<>]'), '').trim();
+  if (cleaned.isEmpty) return fallback;
+  return cleaned.length > 120 ? cleaned.substring(0, 120) : cleaned;
 }

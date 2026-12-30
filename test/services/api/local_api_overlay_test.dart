@@ -148,7 +148,13 @@ class _FakeOverlayBackend implements LocalApiBackend {
   }
 
   @override
-  Future<Map<String, dynamic>> getTrackerStatus() async => {'running': false};
+  Future<Map<String, dynamic>> getTrackerStatus() async => {
+    'running': trackerRunning,
+    'focusEnemies': focusEnemies,
+  };
+
+  bool trackerRunning = false;
+  List<Map<String, dynamic>> focusEnemies = [];
 
   @override
   Future<List<Map<String, dynamic>>> listTrackerWindows() async => [];
@@ -295,6 +301,109 @@ void main() {
       final htmlRes = await _get(client, baseUrl('/overlay/stream-16x9?token=$token'));
       final htmlBody = await _readBody(htmlRes);
       expect(htmlBody, isNot(contains('<script>alert(1)</script>')));
+    });
+
+    test('parses real ShinyHunt.toJson() stringified phase_history, int has_shiny_charm, target_gender/forms, and trackerFocus', () async {
+      backend.hunts = [
+        {
+          'id': 'hunt-real',
+          'title': 'Alolan Vulpix Female',
+          'pokemon_id': 37,
+          'pokemon_name': 'Vulpix',
+          'game': 'Scarlet',
+          'method': 'Outbreak',
+          'has_shiny_charm': 1,
+          'base_odds': 4096.0,
+          'effective_target_odds': 1365.67,
+          'spawns_per_encounter': 1,
+          'current_encounters': 250,
+          'prior_phase_encounters': 100,
+          'status': 'active',
+          'phase': 2,
+          'target_gender': 'female',
+          'target_forms': jsonEncode(['alola']),
+          'phase_history': jsonEncode([
+            {
+              'phase_number': 1,
+              'encounters': 100,
+              'caught_pokemon_id': 19,
+              'caught_pokemon_name': 'Rattata',
+              'completed_at': 1700000000000,
+            },
+          ]),
+          'total_time_seconds': 600,
+          'timer_started_at': DateTime.now().toUtc().millisecondsSinceEpoch,
+        },
+      ];
+      backend.trackerRunning = true;
+      backend.focusEnemies = [
+        {
+          'pokemonId': 25,
+          'pokemonName': 'Pikachu',
+          'shiny': true,
+          'inactive': false,
+        },
+      ];
+
+      final token = server.overlayToken;
+      final res = await _get(client, baseUrl('/overlay/api/snapshot?token=$token'));
+      expect(res.statusCode, HttpStatus.ok);
+      final data = jsonDecode(await _readBody(res)) as Map<String, dynamic>;
+
+      final hunt = (data['hunts'] as List).first as Map<String, dynamic>;
+      expect(hunt['hasShinyCharm'], isTrue);
+      expect(hunt['targetGender'], 'female');
+      expect(hunt['targetForms'], equals(['alola']));
+      final phases = hunt['phaseHistory'] as List;
+      expect(phases, hasLength(1));
+      expect((phases.first as Map)['caughtPokemonName'], 'Rattata');
+      final sprites = hunt['sprites'] as Map<String, dynamic>;
+      expect(sprites['fallbackChain'], isA<List>());
+      final chain = (sprites['fallbackChain'] as List).cast<String>();
+      expect(chain, isNotEmpty);
+      expect(chain.first, startsWith('/overlay/sprite/'));
+
+      final focus = data['trackerFocus'] as List;
+      expect(focus, hasLength(1));
+      expect((focus.first as Map)['pokemonId'], 25);
+      expect((focus.first as Map)['shiny'], isTrue);
+      expect((focus.first as Map)['spriteUrl'], contains('/overlay/sprite/pokemon/shiny/25.png'));
+    });
+
+    test('overlay WebSocket receives live tracker_event', () async {
+      final token = server.overlayToken;
+      final ws = await WebSocket.connect(
+        'ws://127.0.0.1:${server.port}/overlay/ws?token=$token',
+      );
+      final events = <ApiEvent>[];
+      final sub = ws.listen((raw) {
+        events.add(ApiEvent.fromJsonString(raw.toString()));
+      });
+      try {
+        final connDeadline = DateTime.now().add(const Duration(seconds: 3));
+        while (server.connectedOverlayClientCount < 1 &&
+            DateTime.now().isBefore(connDeadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        expect(server.connectedOverlayClientCount, greaterThanOrEqualTo(1));
+
+        server.broadcastEvent(
+          ApiEvent(
+            type: ApiEventType.trackerEvent,
+            timestamp: DateTime.now().toUtc(),
+            payload: const {'ok': true, 'count': 1},
+          ),
+        );
+        final evtDeadline = DateTime.now().add(const Duration(seconds: 3));
+        while (!events.any((e) => e.type == ApiEventType.trackerEvent) &&
+            DateTime.now().isBefore(evtDeadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 15));
+        }
+        expect(events.any((e) => e.type == ApiEventType.trackerEvent), isTrue);
+      } finally {
+        await sub.cancel();
+        await ws.close();
+      }
     });
 
     test('serves offline sprite from image_cache and redirects to PokeAPI when missing', () async {
@@ -516,6 +625,146 @@ void main() {
       await _readBody(newCheck);
       expect(newCheck.statusCode, HttpStatus.ok);
     });
+
+    test('does not inject raw uppercase </STYLE> from customCss into overlay HTML', () async {
+      final auth = {'Authorization': 'Bearer ${server.activeToken}'};
+      final injected = OverlayPresets.defaults().first.copyWith(
+        id: 'css-xss',
+        customCss: '.a{} </STYLE><script>alert(9)</script>',
+      );
+      final putRes = await _send(
+        client,
+        'PUT',
+        baseUrl('/api/overlay/profiles/css-xss'),
+        headers: auth,
+        jsonBody: injected.toJson(),
+      );
+      await _readBody(putRes);
+      expect(putRes.statusCode, HttpStatus.ok);
+
+      final htmlRes = await _get(client, baseUrl('/overlay/css-xss?token=${server.overlayToken}'));
+      final htmlBody = await _readBody(htmlRes);
+      expect(htmlRes.statusCode, HttpStatus.ok);
+      expect(htmlBody, isNot(contains('</STYLE><script>alert(9)</script>')));
+      expect(htmlBody, contains('<style id="ovCustomCss"></style>'));
+      expect(htmlBody, contains(r'/^auto:\d+$/'));
+      expect(htmlBody, contains(r'/^(https?:\/\/|\/overlay\/sprite\/)/'));
+    });
+
+    test('token rotation immediately closes already-connected overlay WebSockets', () async {
+      final ws = await WebSocket.connect(
+        'ws://127.0.0.1:${server.port}/overlay/ws?token=${server.overlayToken}',
+      );
+      var closed = false;
+      final sub = ws.listen((_) {}, onDone: () => closed = true);
+      try {
+        expect(server.connectedOverlayClientCount, 1);
+        final rotateRes = await _send(
+          client,
+          'POST',
+          baseUrl('/api/overlay/token/rotate'),
+          headers: {'Authorization': 'Bearer ${server.activeToken}'},
+        );
+        await _readBody(rotateRes);
+        expect(rotateRes.statusCode, HttpStatus.ok);
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        expect(closed, isTrue);
+        expect(server.connectedOverlayClientCount, 0);
+      } finally {
+        await sub.cancel();
+        await ws.close();
+      }
+    });
+
+    test('overlay auth lockout is scoped and does NOT lock out Bearer /api/* requests', () async {
+      for (var i = 0; i < 3; i++) {
+        final bad = await _get(client, baseUrl('/overlay/api/snapshot?token=stale_obs_token'));
+        await _readBody(bad);
+        expect(bad.statusCode, HttpStatus.unauthorized);
+      }
+      final lockedOverlay = await _get(client, baseUrl('/overlay?token=${server.overlayToken}'));
+      await _readBody(lockedOverlay);
+      expect(lockedOverlay.statusCode, HttpStatus.tooManyRequests);
+
+      final apiOk = await _get(
+        client,
+        baseUrl('/api/status'),
+        headers: {'Authorization': 'Bearer ${server.activeToken}'},
+      );
+      await _readBody(apiOk);
+      expect(apiOk.statusCode, HttpStatus.ok);
+    });
+
+    test('serves cached SVG sprites with sandbox CSP header and rejects invalid characters', () async {
+      final token = server.overlayToken;
+      final svgFile = File(p.join(tempDir.path, 'image_cache', 'pokemon', 'other', 'dream-world', '25.svg'));
+      await svgFile.parent.create(recursive: true);
+      await svgFile.writeAsString('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+
+      final okRes = await _get(
+        client,
+        baseUrl('/overlay/sprite/pokemon/other/dream-world/25.svg?token=$token'),
+      );
+      await _readBody(okRes);
+      expect(okRes.statusCode, HttpStatus.ok);
+      expect(okRes.headers.value('content-security-policy'), contains('sandbox'));
+
+      final badRes = await _get(
+        client,
+        baseUrl('/overlay/sprite/pokemon/bad%20name.png?token=$token'),
+      );
+      await _readBody(badRes);
+      expect(
+        badRes.statusCode == HttpStatus.badRequest || badRes.statusCode == HttpStatus.forbidden,
+        isTrue,
+      );
+    });
+
+    test('POST /api/overlay/profiles/import requires Bearer apiToken and broadcasts overlay_config_updated', () async {
+      final ws = await WebSocket.connect(
+        'ws://127.0.0.1:${server.port}/overlay/ws?token=${server.overlayToken}',
+      );
+      final events = <ApiEvent>[];
+      final sub = ws.listen((raw) => events.add(ApiEvent.fromJsonString(raw.toString())));
+      try {
+        final payload = {
+          'profiles': [
+            OverlayPresets.defaults().first.copyWith(id: 'imported-scene', name: 'Imported Scene').toJson(),
+          ],
+        };
+        final denied = await _send(
+          client,
+          'POST',
+          baseUrl('/api/overlay/profiles/import'),
+          headers: {'Authorization': 'Bearer ${server.overlayToken}'},
+          jsonBody: payload,
+        );
+        await _readBody(denied);
+        expect(denied.statusCode, HttpStatus.unauthorized);
+
+        final ok = await _send(
+          client,
+          'POST',
+          baseUrl('/api/overlay/profiles/import'),
+          headers: {'Authorization': 'Bearer ${server.activeToken}'},
+          jsonBody: payload,
+        );
+        final okBody = jsonDecode(await _readBody(ok)) as Map<String, dynamic>;
+        expect(ok.statusCode, HttpStatus.ok);
+        expect((okBody['profiles'] as List).any((p) => (p as Map)['id'] == 'imported-scene'), isTrue);
+
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        final evtDeadline = DateTime.now().add(const Duration(seconds: 3));
+        while (!events.any((e) => e.type == ApiEventType.overlayConfigUpdated) &&
+            DateTime.now().isBefore(evtDeadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 15));
+        }
+        expect(events.any((e) => e.type == ApiEventType.overlayConfigUpdated), isTrue);
+      } finally {
+        await sub.cancel();
+        await ws.close();
+      }
+    });
   });
 
   group('Admin profile CRUD', () {
@@ -525,7 +774,7 @@ void main() {
       final listRes = await _get(client, baseUrl('/api/overlay/profiles'), headers: auth);
       final listData = jsonDecode(await _readBody(listRes)) as Map<String, dynamic>;
       expect(listRes.statusCode, HttpStatus.ok);
-      expect((listData['profiles'] as List), hasLength(5));
+      expect((listData['profiles'] as List), hasLength(6));
 
       final custom = OverlayPresets.defaults().first.copyWith(
         id: 'tiktok-live',

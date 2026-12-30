@@ -125,7 +125,16 @@ class ProviderLocalApiBackend implements LocalApiBackend {
   @override
   Future<List<Map<String, dynamic>>> listDexes() async {
     await dexProvider.initialized;
-    return dexProvider.userDexes.map((d) => d.toJson()).toList();
+    return dexProvider.userDexes.map((d) {
+      final progress = dexProvider.getDexProgress(d);
+      return {
+        ...d.toJson(),
+        'totalCount': progress.totalCount,
+        'caughtCount': progress.caughtCount,
+        'shinyCount': d.isShinyDex ? progress.caughtCount : d.shinyIds.length,
+        'alphaCount': d.alphaIds.length,
+      };
+    }).toList();
   }
 
   static List<String>? _parseStringList(dynamic raw) {
@@ -745,11 +754,23 @@ class ProviderLocalApiBackend implements LocalApiBackend {
   @override
   Future<Map<String, dynamic>> getTrackerStatus() async {
     final svc = DesktopTrackerService.instance;
+    final focusEnemies = svc.activeFocusEventsNotifier.value
+        .where((e) => e.pokemonId != null && e.pokemonId! > 0)
+        .map(
+          (e) => {
+            'pokemonId': e.pokemonId,
+            'pokemonName': e.matchedName,
+            'shiny': e.isShiny,
+            'inactive': e.isInactive,
+          },
+        )
+        .toList();
     return {
       'running': svc.isTrackingActive,
       'paused': svc.isPausedNotifier.value,
       'activeDexId': svc.activeDexId,
       'window': svc.activeWindowNotifier.value?.title,
+      'focusEnemies': focusEnemies,
     };
   }
 

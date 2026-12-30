@@ -37,9 +37,10 @@ class LocalApiLifecycle extends ChangeNotifier {
   String _customToken = '';
   String _overlayToken = '';
   List<OverlayProfile> _overlayProfiles = OverlayPresets.defaults();
+  bool? _debugIsRunningOverride;
   String? _lastError;
 
-  bool get isRunning => _server?.isRunning ?? false;
+  bool get isRunning => _debugIsRunningOverride ?? (_server?.isRunning ?? false);
   int get activePort => _server?.port ?? _port;
   String get activeHost => _server?.effectiveBindHost ?? _host;
   bool get enabled => _enabled;
@@ -62,13 +63,21 @@ class LocalApiLifecycle extends ChangeNotifier {
   }
 
   /// Builds the read-only OBS Browser-Source URL for [profileId].
-  String buildOverlayUrl(String profileId) {
+  String buildOverlayUrl(String profileId, {String? hostOverride}) {
     final safeId = OverlayProfile.isValidProfileId(profileId)
         ? profileId
         : OverlayPresets.defaultProfileId;
+    final targetHost = (hostOverride != null && hostOverride.trim().isNotEmpty)
+        ? hostOverride.trim()
+        : urlDisplayHost;
     final token = overlayToken;
-    final query = token.isNotEmpty ? '?token=${Uri.encodeQueryComponent(token)}' : '';
-    return 'http://$urlDisplayHost:$activePort/overlay/$safeId$query';
+    return Uri(
+      scheme: 'http',
+      host: targetHost,
+      port: activePort,
+      path: '/overlay/$safeId',
+      queryParameters: token.isNotEmpty ? {'token': token} : null,
+    ).toString();
   }
 
   /// Builds the browser URL for the visual Overlay Studio, passing tokens via
@@ -80,8 +89,35 @@ class LocalApiLifecycle extends ChangeNotifier {
     final fragment = params.entries
         .map((e) => '${Uri.encodeQueryComponent(e.key)}=${Uri.encodeQueryComponent(e.value)}')
         .join('&');
-    final hash = fragment.isNotEmpty ? '#$fragment' : '';
-    return 'http://$urlDisplayHost:$activePort/overlay/studio$hash';
+    return Uri(
+      scheme: 'http',
+      host: urlDisplayHost,
+      port: activePort,
+      path: '/overlay/studio',
+      fragment: fragment.isNotEmpty ? fragment : null,
+    ).toString();
+  }
+
+  /// Detects local non-loopback IPv4 addresses for Dual-PC LAN OBS setups.
+  Future<List<String>> detectLocalLanIpv4Addresses() async {
+    try {
+      final interfaces = await NetworkInterface.list(
+        type: InternetAddressType.IPv4,
+        includeLoopback: false,
+      );
+      final addrs = <String>{};
+      for (final iface in interfaces) {
+        for (final addr in iface.addresses) {
+          if (!addr.isLoopback && !addr.address.startsWith('169.254.')) {
+            addrs.add(addr.address);
+          }
+        }
+      }
+      final sorted = addrs.toList()..sort();
+      return sorted;
+    } catch (_) {
+      return const [];
+    }
   }
 
   /// Reloads saved OBS overlay profiles from disk.
@@ -110,6 +146,12 @@ class LocalApiLifecycle extends ChangeNotifier {
   @visibleForTesting
   void setDatabaseDirectoryForTesting(String? dir) {
     _overrideDatabaseDirectory = dir;
+  }
+
+  @visibleForTesting
+  void setIsRunningForTesting(bool? running) {
+    _debugIsRunningOverride = running;
+    notifyListeners();
   }
 
   @visibleForTesting
@@ -158,6 +200,7 @@ class LocalApiLifecycle extends ChangeNotifier {
     _customToken = '';
     _overlayToken = '';
     _overlayProfiles = OverlayPresets.defaults();
+    _debugIsRunningOverride = null;
     _lastError = null;
   }
 
@@ -367,6 +410,13 @@ class LocalApiLifecycle extends ChangeNotifier {
           bindHost: effectiveHost,
           allowLan: _allowLan,
           customToken: _customToken,
+          onOverlayProfilesChanged: () {
+            unawaited(refreshOverlayProfiles());
+          },
+          onOverlayTokenRotated: (newToken) {
+            _overlayToken = newToken;
+            notifyListeners();
+          },
         );
         _backend!.attachServer(srv);
         await srv.start();

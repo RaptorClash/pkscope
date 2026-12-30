@@ -42,6 +42,7 @@ void main() {
       overlayToken: 'ovl_initial_readonly_token_9876543210',
       profiles: OverlayPresets.defaults(),
     );
+    LocalApiLifecycle.instance.setIsRunningForTesting(true);
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (call) async {
@@ -137,7 +138,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
       await tester.tap(find.byKey(const Key('cli_api_overlay_rotate_token')));
-      await Future<void>.delayed(const Duration(milliseconds: 120));
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while (LocalApiLifecycle.instance.overlayToken == oldToken &&
+          DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+      }
     });
     await tester.pumpAndSettle();
 
@@ -166,5 +171,34 @@ void main() {
     tester.view.physicalSize = const Size(800, 400);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows stopped warning and disables studio/copy buttons when server is stopped', (tester) async {
+    LocalApiLifecycle.instance.setIsRunningForTesting(false);
+    await tester.pumpWidget(buildCard());
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('cli_api_overlay_stopped_warning')), findsOneWidget);
+    expect(find.text(t.cli_api.overlay_server_stopped_warning), findsOneWidget);
+
+    final openBtn = tester.widget<FilledButton>(
+      find.byKey(const Key('cli_api_overlay_open_studio')),
+    );
+    final copyBtn = tester.widget<OutlinedButton>(
+      find.byKey(const Key('cli_api_overlay_copy_url')),
+    );
+    expect(openBtn.onPressed, isNull);
+    expect(copyBtn.onPressed, isNull);
+  });
+
+  testWidgets('all 13 locales provide non-empty overlay strings', (tester) async {
+    for (final loc in AppLocale.values) {
+      final tr = loc.buildSync();
+      expect(tr.cli_api.overlay_title.trim(), isNotEmpty);
+      expect(tr.cli_api.overlay_copy_url.trim(), isNotEmpty);
+      expect(tr.cli_api.overlay_open_studio.trim(), isNotEmpty);
+      expect(tr.cli_api.overlay_server_stopped_warning.trim(), isNotEmpty);
+      expect(tr.cli_api.overlay_lan_url_hint.trim(), isNotEmpty);
+    }
   });
 }
