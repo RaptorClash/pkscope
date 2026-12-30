@@ -162,6 +162,9 @@ class OverlayI18n {
       'auto_sync_off': 'Live-Sync: OFF',
       'obs_size_mismatch': '⚠ OBS {vw}×{vh} ≠ {cw}×{ch} (blurry)',
       'obs_recommended_size': 'OBS Browser-Source size: {w} × {h} px',
+      'obs_size_banner': '⚠ OBS Browser-Source is {vw}×{vh} instead of {cw}×{ch} (causes blur). In OBS: Properties → Width: {cw}, Height: {ch} (then Ctrl+R to reset transform).',
+      'sprite_custom_pokemon_id': 'Custom Pokémon #ID (0 = Hunt)',
+      'sprite_shiny_lbl': 'Shiny Sprite',
     },
     'de': {
       'total': 'Gesamt',
@@ -267,6 +270,9 @@ class OverlayI18n {
       'auto_sync_off': 'Live-Sync: AUS',
       'obs_size_mismatch': '⚠ OBS {vw}×{vh} ≠ {cw}×{ch} (unscharf)',
       'obs_recommended_size': 'OBS Browser-Quelle Größe: {w} × {h} px',
+      'obs_size_banner': '⚠ Deine OBS Browser-Quelle steht auf {vw}×{vh} statt {cw}×{ch} (wird unscharf!). In OBS: Eigenschaften → Breite: {cw}, Höhe: {ch} (danach Strg+R für Transform-Reset).',
+      'sprite_custom_pokemon_id': 'Eigenes Pokémon #ID (0 = Hunt)',
+      'sprite_shiny_lbl': 'Shiny-Sprite',
     },
     'fr': {
       'total': 'Total',
@@ -372,6 +378,9 @@ class OverlayI18n {
       'auto_sync_off': 'Sync live : OFF',
       'obs_size_mismatch': '⚠ OBS {vw}×{vh} ≠ {cw}×{ch} (flou)',
       'obs_recommended_size': 'Taille source navigateur OBS : {w} × {h} px',
+      'obs_size_banner': '⚠ La source navigateur OBS est en {vw}×{vh} au lieu de {cw}×{ch} (flou). Dans OBS : Propriétés → Largeur : {cw}, Hauteur : {ch} (puis Ctrl+R pour réinitialiser).',
+      'sprite_custom_pokemon_id': 'ID Pokémon personnalisé (0 = Chasse)',
+      'sprite_shiny_lbl': 'Sprite shiny',
     },
     'es': {
       'total': 'Total',
@@ -477,6 +486,9 @@ class OverlayI18n {
       'auto_sync_off': 'Sinc. en vivo: OFF',
       'obs_size_mismatch': '⚠ OBS {vw}×{vh} ≠ {cw}×{ch} (borroso)',
       'obs_recommended_size': 'Tamaño de fuente de navegador OBS: {w} × {h} px',
+      'obs_size_banner': '⚠ La fuente de navegador de OBS está en {vw}×{vh} en vez de {cw}×{ch} (borroso). En OBS: Propiedades → Ancho: {cw}, Alto: {ch} (y Ctrl+R para restablecer).',
+      'sprite_custom_pokemon_id': 'ID de Pokémon personalizado (0 = Hunt)',
+      'sprite_shiny_lbl': 'Sprite variocolor',
     },
     'it': {
       'total': 'Totale',
@@ -582,6 +594,9 @@ class OverlayI18n {
       'auto_sync_off': 'Sync live: OFF',
       'obs_size_mismatch': '⚠ OBS {vw}×{vh} ≠ {cw}×{ch} (sfocato)',
       'obs_recommended_size': 'Dimensione sorgente browser OBS: {w} × {h} px',
+      'obs_size_banner': '⚠ La sorgente browser OBS è {vw}×{vh} invece di {cw}×{ch} (sfocato). In OBS: Proprietà → Larghezza: {cw}, Altezza: {ch} (poi Ctrl+R per reimpostare).',
+      'sprite_custom_pokemon_id': 'ID Pokémon personalizzato (0 = Caccia)',
+      'sprite_shiny_lbl': 'Sprite cromatico',
     },
     'ja': {
       'total': '合計',
@@ -687,6 +702,9 @@ class OverlayI18n {
       'auto_sync_off': 'ライブ同期: OFF',
       'obs_size_mismatch': '⚠ OBS {vw}×{vh} ≠ {cw}×{ch}（ぼやけ注意）',
       'obs_recommended_size': 'OBSブラウザソースサイズ: {w} × {h} px',
+      'obs_size_banner': '⚠ OBSブラウザソースが {cw}×{ch} ではなく {vw}×{vh} です（ぼやけます）。OBSでプロパティ → 幅: {cw}、高さ: {ch} に設定してください（その後 Ctrl+R）。',
+      'sprite_custom_pokemon_id': 'カスタムポケモン #ID (0 = ハント)',
+      'sprite_shiny_lbl': '色違いスプライト',
     },
     'ko': {
       'total': '합계',
@@ -792,6 +810,9 @@ class OverlayI18n {
       'auto_sync_off': '실시간 동기화: OFF',
       'obs_size_mismatch': '⚠ OBS {vw}×{vh} ≠ {cw}×{ch} (흐릿함)',
       'obs_recommended_size': 'OBS 브라우저 소스 크기: {w} × {h} px',
+      'obs_size_banner': '⚠ OBS 브라우저 소스가 {cw}×{ch} 대신 {vw}×{vh}입니다 (흐릿함). OBS에서 속성 → 너비: {cw}, 높이: {ch}로 설정하세요 (이후 Ctrl+R).',
+      'sprite_custom_pokemon_id': '사용자 지정 포켓몬 #ID (0 = 헌트)',
+      'sprite_shiny_lbl': '이로치 스프라이트',
     },
     'zh-Hans': {
       'total': '总计',
@@ -897,6 +918,9 @@ class OverlayI18n {
       'auto_sync_off': '实时同步：关',
       'obs_size_mismatch': '⚠ OBS {vw}×{vh} ≠ {cw}×{ch}（可能模糊）',
       'obs_recommended_size': 'OBS 浏览器源尺寸：{w} × {h} px',
+      'obs_size_banner': '⚠ OBS 浏览器源当前为 {vw}×{vh} 而非 {cw}×{ch}（会模糊）。请在 OBS 属性中设置宽度 {cw}、高度 {ch}（然后按 Ctrl+R 重置变换）。',
+      'sprite_custom_pokemon_id': '自定义宝可梦 #ID（0 = 狩猎）',
+      'sprite_shiny_lbl': '闪光立绘',
     },
     'zh-Hant': {
       'total': '總計',
@@ -1002,6 +1026,9 @@ class OverlayI18n {
       'auto_sync_off': '即時同步：關',
       'obs_size_mismatch': '⚠ OBS {vw}×{vh} ≠ {cw}×{ch}（可能模糊）',
       'obs_recommended_size': 'OBS 瀏覽器來源尺寸：{w} × {h} px',
+      'obs_size_banner': '⚠ OBS 瀏覽器來源目前為 {vw}×{vh} 而非 {cw}×{ch}（會模糊）。請在 OBS 屬性中設定寬度 {cw}、高度 {ch}（然後按 Ctrl+R 重設變形）。',
+      'sprite_custom_pokemon_id': '自訂寶可夢 #ID（0 = 狩獵）',
+      'sprite_shiny_lbl': '色違圖片',
     },
     'pt': {
       'total': 'Total',
@@ -1107,6 +1134,9 @@ class OverlayI18n {
       'auto_sync_off': 'Sync ao vivo: OFF',
       'obs_size_mismatch': '⚠ OBS {vw}×{vh} ≠ {cw}×{ch} (borrado)',
       'obs_recommended_size': 'Tamanho da fonte de navegador OBS: {w} × {h} px',
+      'obs_size_banner': '⚠ A fonte de navegador do OBS está em {vw}×{vh} em vez de {cw}×{ch} (fica borrado). No OBS: Propriedades → Largura: {cw}, Altura: {ch} (depois Ctrl+R).',
+      'sprite_custom_pokemon_id': 'ID de Pokémon personalizado (0 = Hunt)',
+      'sprite_shiny_lbl': 'Sprite shiny',
     },
     'nl': {
       'total': 'Totaal',
@@ -1212,6 +1242,9 @@ class OverlayI18n {
       'auto_sync_off': 'Live-sync: UIT',
       'obs_size_mismatch': '⚠ OBS {vw}×{vh} ≠ {cw}×{ch} (onscherp)',
       'obs_recommended_size': 'OBS browserbrongrootte: {w} × {h} px',
+      'obs_size_banner': '⚠ OBS-browserbron staat op {vw}×{vh} i.p.v. {cw}×{ch} (onscherp). In OBS: Eigenschappen → Breedte: {cw}, Hoogte: {ch} (daarna Ctrl+R voor reset).',
+      'sprite_custom_pokemon_id': 'Aangepaste Pokémon #ID (0 = Hunt)',
+      'sprite_shiny_lbl': 'Shiny sprite',
     },
     'pl': {
       'total': 'Łącznie',
@@ -1317,6 +1350,9 @@ class OverlayI18n {
       'auto_sync_off': 'Sync na żywo: WYŁ',
       'obs_size_mismatch': '⚠ OBS {vw}×{vh} ≠ {cw}×{ch} (rozmyte)',
       'obs_recommended_size': 'Rozmiar źródła przeglądarki OBS: {w} × {h} px',
+      'obs_size_banner': '⚠ Źródło przeglądarki OBS ma {vw}×{vh} zamiast {cw}×{ch} (rozmyte). W OBS: Właściwości → Szerokość: {cw}, Wysokość: {ch} (potem Ctrl+R).',
+      'sprite_custom_pokemon_id': 'Własny Pokémon #ID (0 = Hunt)',
+      'sprite_shiny_lbl': 'Sprite shiny',
     },
     'ru': {
       'total': 'Всего',
@@ -1422,6 +1458,9 @@ class OverlayI18n {
       'auto_sync_off': 'Автосинк: ВЫКЛ',
       'obs_size_mismatch': '⚠ OBS {vw}×{vh} ≠ {cw}×{ch} (мыльно)',
       'obs_recommended_size': 'Размер источника браузера OBS: {w} × {h} px',
+      'obs_size_banner': '⚠ Источник браузера OBS задан как {vw}×{vh} вместо {cw}×{ch} (мыльно). В OBS: Свойства → Ширина: {cw}, Высота: {ch} (затем Ctrl+R).',
+      'sprite_custom_pokemon_id': 'Свой покемон #ID (0 = Охота)',
+      'sprite_shiny_lbl': 'Шайни-спрайт',
     },
   };
 }

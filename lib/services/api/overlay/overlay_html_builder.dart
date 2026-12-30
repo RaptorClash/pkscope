@@ -155,17 +155,24 @@ class OverlayHtmlBuilder {
   }
   @keyframes ovOverPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.78; } }
   .ov-sub { font-size: 16px; color: var(--ov-muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ov-sprite-wrap { align-items: center; text-align: center; padding: 10px; }
+  .ov-sprite-wrap { align-items: center; text-align: center; padding: 10px; gap: 4px; min-height: 0; }
   .ov-sprite-img {
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
     max-width: 100%;
-    max-height: calc(100% - 34px);
+    max-height: 100%;
     object-fit: contain;
-    filter: drop-shadow(0 8px 18px rgba(251, 191, 36, 0.35));
+    filter: drop-shadow(0 6px 12px rgba(251, 191, 36, 0.28));
+    backface-visibility: hidden;
+    transform: translateZ(0);
   }
+  .ov-sprite-img.pixel { image-rendering: pixelated; }
   .ov-sprite-img.anim { animation: ovFloat 3.2s ease-in-out infinite; }
-  @keyframes ovFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  @keyframes ovFloat { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -4px, 0); } }
   .ov-pill {
-    margin-top: 6px;
+    flex-shrink: 0;
+    margin-top: 4px;
     padding: 4px 12px;
     border-radius: 999px;
     font-size: 16px;
@@ -275,6 +282,9 @@ class OverlayHtmlBuilder {
   var authRevoked = false;
   var reconnectDelay = 800;
   var hasConnectedWsOnce = false;
+  var lastReportedVw = 0;
+  var lastReportedVh = 0;
+  var resizeReportTimer = null;
 
   var TYPE_COLORS = {
     normal:'#94a3b8', fire:'#f97316', water:'#38bdf8', electric:'#facc15', grass:'#22c55e',
@@ -398,6 +408,7 @@ class OverlayHtmlBuilder {
     var ch = profile.canvasHeight || 1080;
     c.style.width = cw + 'px';
     c.style.height = ch + 'px';
+    if (window.innerWidth <= 0 || window.innerHeight <= 0) return;
     var manualScale = parseFloat(params.get('scale'));
     var scale = !isNaN(manualScale) && manualScale > 0
       ? manualScale
@@ -413,12 +424,12 @@ class OverlayHtmlBuilder {
   function pickHunt(binding) {
     var list = snapshot.hunts || [];
     var overrideId = params.get('huntId');
-    if (overrideId) {
+    var raw = (binding && binding.trim()) ? binding.trim() : 'auto';
+    if (overrideId && raw === 'auto') {
       for (var k = 0; k < list.length; k++) {
         if (list[k].id === overrideId) return list[k];
       }
     }
-    var raw = (binding && binding.trim()) ? binding.trim() : 'auto';
     if (raw === 'auto' || /^auto:\\d+\$/.test(raw)) {
       var slotIdx = raw === 'auto' ? 0 : Math.max(0, (parseInt(raw.split(':')[1], 10) || 1) - 1);
       var slots = Array.isArray(profile.defaultHuntSlots) ? profile.defaultHuntSlots : [];
@@ -538,6 +549,27 @@ class OverlayHtmlBuilder {
     return node;
   }
 
+  function resolveCustomSprite(pokemonId, style, isShiny) {
+    var pid = parseInt(pokemonId, 10);
+    if (!pid || pid <= 0) return { src: '', chain: [] };
+    var shinySeg = isShiny !== false ? 'shiny/' : '';
+    var relHome = 'pokemon/other/home/' + shinySeg + pid + '.png';
+    var relArt = 'pokemon/other/official-artwork/' + shinySeg + pid + '.png';
+    var relPx = 'pokemon/' + shinySeg + pid + '.png';
+    var q = '?token=' + encodeURIComponent(overlayToken);
+    var cdn = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/';
+    var primaryRel = style === 'artwork' ? relArt : (style === 'pixel' ? relPx : relHome);
+    var src = '/overlay/sprite/' + primaryRel + q;
+    var chain = [
+      '/overlay/sprite/' + relArt + q,
+      '/overlay/sprite/' + relPx + q,
+      cdn + relArt,
+      cdn + relPx,
+      cdn + relHome
+    ];
+    return { src: src, chain: chain };
+  }
+
   function attachSpriteFallback(img, src, fallbackChain) {
     var chain = Array.isArray(fallbackChain) ? fallbackChain.slice() : [];
     var idx = 0;
@@ -621,23 +653,41 @@ class OverlayHtmlBuilder {
 
     if (w.type === 'sprite') {
       var style = opts.spriteStyle || t.spriteStyle || 'home';
-      var src = hunt && hunt.sprites ? (hunt.sprites[style] || hunt.spriteUrl || '') : '';
+      var customId = parseInt(opts.customPokemonId, 10) || 0;
+      var src = '';
+      var chain = [];
+      var altText = 'Target';
+      var labelText = '';
+      if (customId > 0) {
+        var customRes = resolveCustomSprite(customId, style, opts.customPokemonShiny !== false);
+        src = customRes.src;
+        chain = customRes.chain;
+        altText = w.label || ('#' + customId);
+        labelText = (opts.customPokemonShiny !== false ? '✨ ' : '') + (w.label || ('#' + customId));
+      } else {
+        src = hunt && hunt.sprites ? (hunt.sprites[style] || hunt.spriteUrl || '') : '';
+        chain = (hunt && hunt.sprites && hunt.sprites.fallbackChain) || [];
+        altText = (hunt && hunt.pokemonName) || 'Target';
+        labelText = '✨ ' + ((hunt && (hunt.pokemonName || hunt.title)) || (w.label || tr('no_active_hunt')));
+      }
       var img = el.querySelector('img.ov-sprite-img');
       if (src) {
         if (!img) {
           img = document.createElement('img');
           el.insertBefore(img, el.firstChild);
         }
-        img.className = 'ov-sprite-img' + (t.enableAnimations !== false ? ' anim' : '');
-        img.alt = (hunt && hunt.pokemonName) || 'Target';
+        img.className = 'ov-sprite-img' +
+          (style === 'pixel' ? ' pixel' : '') +
+          (t.enableAnimations !== false ? ' anim' : '');
+        img.alt = altText;
         if (img.dataset.primarySrc !== src) {
-          attachSpriteFallback(img, src, hunt && hunt.sprites && hunt.sprites.fallbackChain);
+          attachSpriteFallback(img, src, chain);
         }
       } else if (img) {
         img.remove();
       }
       var pill = el.querySelector('.ov-pill') || el.appendChild(mk('div', 'ov-pill'));
-      pill.textContent = '✨ ' + ((hunt && (hunt.pokemonName || hunt.title)) || (w.label || tr('no_active_hunt')));
+      pill.textContent = labelText;
     } else if (w.type === 'counter') {
       var lbl = el.querySelector('.ov-label') || el.appendChild(mk('div', 'ov-label'));
       lbl.textContent = w.label || tr('encounters');
@@ -927,10 +977,12 @@ class OverlayHtmlBuilder {
   function connectWs() {
     if (authRevoked) return;
     var proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    lastReportedVw = window.innerWidth || 0;
+    lastReportedVh = window.innerHeight || 0;
     var url = proto + '//' + window.location.host + '/overlay/ws?token=' + encodeURIComponent(overlayToken) +
       '&profileId=' + encodeURIComponent(profile.id) +
-      '&vw=' + encodeURIComponent(String(window.innerWidth || 0)) +
-      '&vh=' + encodeURIComponent(String(window.innerHeight || 0));
+      '&vw=' + encodeURIComponent(String(lastReportedVw)) +
+      '&vh=' + encodeURIComponent(String(lastReportedVh));
     try {
       ws = new WebSocket(url);
       ws.onopen = function () {
@@ -981,7 +1033,18 @@ class OverlayHtmlBuilder {
     });
   }, 1000);
 
-  window.addEventListener('resize', fitCanvas);
+  window.addEventListener('resize', function () {
+    fitCanvas();
+    clearTimeout(resizeReportTimer);
+    resizeReportTimer = setTimeout(function () {
+      if (authRevoked || !ws || ws.readyState !== WebSocket.OPEN) return;
+      if (window.innerWidth <= 0 || window.innerHeight <= 0) return;
+      if (window.innerWidth !== lastReportedVw || window.innerHeight !== lastReportedVh) {
+        reconnectDelay = 80;
+        try { ws.close(); } catch (_) {}
+      }
+    }, 500);
+  });
   applyTheme();
   fitCanvas();
   loadSnapshot(false);
@@ -1042,10 +1105,12 @@ class OverlayHtmlBuilder {
   #canvas { position: absolute; top: 0; left: 0; border: 1px dashed #3f4865; transform-origin: top left; overflow: hidden; user-select: none; box-shadow: 0 20px 50px rgba(0,0,0,0.65); }
   #canvas.sim-bg { background: linear-gradient(135deg, #0d2b2a, #102a43, #1a1b3a); }
   #canvas.checker { background-color: #161922; background-image: linear-gradient(45deg,#1d2230 25%,transparent 25%),linear-gradient(-45deg,#1d2230 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#1d2230 75%),linear-gradient(-45deg,transparent 75%,#1d2230 75%); background-size: 24px 24px; background-position: 0 0,0 12px,12px -12px,-12px 0; }
-  .w { position: absolute; cursor: grab; display: flex; flex-direction: column; justify-content: center; padding: 10px 14px; border-radius: 14px; background: rgba(16,20,32,0.82); border: 1px solid rgba(255,255,255,0.16); color: #f8fafc; overflow: hidden; }
+  .w { position: absolute; cursor: grab; display: flex; flex-direction: column; justify-content: center; padding: 10px 14px; border-radius: 14px; background: rgba(16,20,32,0.82); border: 1px solid rgba(255,255,255,0.16); color: #f8fafc; overflow: hidden; gap: 4px; min-height: 0; }
   .w.cutout { background: rgba(0,0,0,0.12); border: 4px solid var(--accent); align-items: center; text-align: center; }
   .w.sel { outline: 3px solid var(--accent-2); outline-offset: 2px; z-index: 999 !important; }
-  .w img.prev-sprite { max-height: 68%; max-width: 90%; object-fit: contain; align-self: center; pointer-events: none; }
+  .w img.prev-sprite { flex: 1 1 0; min-height: 0; width: 100%; max-height: 100%; max-width: 100%; object-fit: contain; align-self: center; pointer-events: none; }
+  .w img.prev-sprite.pixel { image-rendering: pixelated; }
+  .obs-banner { background: rgba(251,191,36,0.14); border-bottom: 1px solid rgba(251,191,36,0.5); color: #fde68a; font-size: 12px; font-weight: 700; padding: 7px 12px; text-align: center; }
   .handle { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; background: var(--accent-2); border-radius: 4px 0 0 0; cursor: nwse-resize; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
   .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
@@ -1117,6 +1182,7 @@ class OverlayHtmlBuilder {
         <button class="btn" id="btnZoomIn">+</button>
       </div>
     </div>
+    <div id="obsSizeBanner" class="obs-banner" style="display:none;"></div>
     <div class="viewport" id="viewport">
       <div id="canvasStage"><div id="canvas" class="sim-bg"></div></div>
     </div>
@@ -1181,6 +1247,8 @@ class OverlayHtmlBuilder {
     <div id="selBox" class="section" style="display:none;">
       <div class="label" data-i18n="selected_widget">Selected Widget</div>
       <div class="field"><label data-i18n="label">Label</label><input id="selLabel" type="text" /></div>
+      <div id="selHuntBindWrap" class="field"><label data-i18n="hunt_binding">Hunt Binding</label><select id="selHuntBind"></select></div>
+      <div id="selDexBindWrap" class="field"><label data-i18n="dex_binding">Dex Binding</label><select id="selDexBind"></select></div>
       <div class="grid2">
         <div class="field"><label>X</label><input id="selX" type="number" min="0" max="3840" /></div>
         <div class="field"><label>Y</label><input id="selY" type="number" min="0" max="3840" /></div>
@@ -1194,10 +1262,6 @@ class OverlayHtmlBuilder {
         <button class="btn" data-ar="4:3" style="flex:1;">4:3</button>
         <button class="btn" data-ar="3:2" style="flex:1;">3:2</button>
         <button class="btn" data-ar="16:9" style="flex:1;">16:9</button>
-      </div>
-      <div class="grid2">
-        <div class="field"><label data-i18n="hunt_binding">Hunt Binding</label><select id="selHuntBind"></select></div>
-        <div class="field"><label data-i18n="dex_binding">Dex Binding</label><select id="selDexBind"></select></div>
       </div>
       <div id="widgetOpts" style="display:flex;flex-direction:column;gap:6px;"></div>
       <div style="display:flex;gap:8px;margin-top:4px;">
@@ -1264,6 +1328,11 @@ class OverlayHtmlBuilder {
   var studioWs = null;
   var studioWsConnected = false;
   var studioWsDelay = 1000;
+  var studioWidgetNodes = {};
+  var currentCanvasScale = 1;
+  var snapshotRefreshTimer = null;
+  var lastSnapshotSig = '';
+  var pendingBindingsRefresh = false;
 
   var MODULES = [
     ['sprite', 'Target Sprite'], ['counter', 'Encounter Counter'], ['odds', 'Odds & P(>=1)'],
@@ -1316,7 +1385,9 @@ class OverlayHtmlBuilder {
 
   function renderObsStatus() {
     var badge = document.getElementById('obsStatusBadge');
+    var banner = document.getElementById('obsSizeBanner');
     if (!badge) return;
+    if (banner) banner.style.display = 'none';
     if (!studioWsConnected && overlayToken) {
       badge.className = 'obs-pill offline';
       badge.textContent = tr('obs_status_offline');
@@ -1341,6 +1412,14 @@ class OverlayHtmlBuilder {
           .replace('{vh}', String(mismatch.height))
           .replace('{cw}', String(cw))
           .replace('{ch}', String(ch));
+        if (banner) {
+          banner.textContent = tr('obs_size_banner')
+            .replace(/\\{vw\\}/g, String(mismatch.width))
+            .replace(/\\{vh\\}/g, String(mismatch.height))
+            .replace(/\\{cw\\}/g, String(cw))
+            .replace(/\\{ch\\}/g, String(ch));
+          banner.style.display = 'block';
+        }
       } else {
         badge.className = 'obs-pill synced';
         badge.textContent = tr('obs_status_synced').replace('{n}', String(forActive));
@@ -1420,15 +1499,40 @@ class OverlayHtmlBuilder {
     if (!active.language) active.language = 'auto';
   }
 
+  function resolveCustomSprite(pokemonId, style, isShiny) {
+    var pid = parseInt(pokemonId, 10);
+    if (!pid || pid <= 0) return { src: '', chain: [] };
+    var shinySeg = isShiny !== false ? 'shiny/' : '';
+    var relHome = 'pokemon/other/home/' + shinySeg + pid + '.png';
+    var relArt = 'pokemon/other/official-artwork/' + shinySeg + pid + '.png';
+    var relPx = 'pokemon/' + shinySeg + pid + '.png';
+    var cdn = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/';
+    var primaryRel = style === 'artwork' ? relArt : (style === 'pixel' ? relPx : relHome);
+    var q = overlayToken ? ('?token=' + encodeURIComponent(overlayToken)) : '';
+    var src = overlayToken ? ('/overlay/sprite/' + primaryRel + q) : (cdn + primaryRel);
+    var chain = overlayToken
+      ? ['/overlay/sprite/' + relArt + q, '/overlay/sprite/' + relPx + q, cdn + relArt, cdn + relPx, cdn + relHome]
+      : [cdn + relArt, cdn + relPx, cdn + relHome];
+    return { src: src, chain: chain };
+  }
+
   function attachSpriteFallback(img, src, fallbackChain) {
     var chain = Array.isArray(fallbackChain) ? fallbackChain.slice() : [];
     var idx = 0;
+    img.dataset.primarySrc = src;
+    function resolveAbs(url) {
+      try { return new URL(url, window.location.href).href; } catch (_) { return url; }
+    }
     img.onerror = function () {
-      while (idx < chain.length && chain[idx] === img.src) idx++;
+      while (idx < chain.length && resolveAbs(chain[idx]) === img.src) idx++;
       if (idx < chain.length) { img.src = chain[idx++]; }
       else { img.style.display = 'none'; }
     };
-    img.src = src;
+    img.style.display = '';
+    if (img.dataset.loadedSrc !== src) {
+      img.dataset.loadedSrc = src;
+      img.src = src;
+    }
   }
 
   function updateObsUrl() {
@@ -1457,6 +1561,46 @@ class OverlayHtmlBuilder {
     sel.value = selectedVal || 'auto';
   }
 
+  function isInspectorControlFocused() {
+    var el = document.activeElement;
+    if (!el || !el.closest) return false;
+    return !!el.closest('.insp') && ['INPUT', 'TEXTAREA', 'SELECT'].indexOf(el.tagName) >= 0;
+  }
+
+  function computeSnapshotSig() {
+    var hunts = (snapshot.hunts || []).map(function (h) {
+      return (h.id || '') + ':' + (h.pokemonName || h.title || '') + ':' + (h.currentEncounters || 0);
+    }).join('|');
+    var dexes = (snapshot.dexes || []).map(function (d) {
+      return (d.id || '') + ':' + (d.title || '');
+    }).join('|');
+    return hunts + '##' + dexes;
+  }
+
+  function refreshSnapshotBindingsIfIdle() {
+    if (!active) return;
+    var sig = computeSnapshotSig();
+    if (sig === lastSnapshotSig && !pendingBindingsRefresh) return;
+    if (isInspectorControlFocused()) {
+      pendingBindingsRefresh = true;
+      return;
+    }
+    lastSnapshotSig = sig;
+    pendingBindingsRefresh = false;
+    renderHuntSlots();
+    fillDexOptions(document.getElementById('profDefaultDex'), active.defaultDexId || 'auto');
+    var w = (active.widgets || []).find(function (x) { return x.id === selectedId; });
+    if (w) populateBindings(w);
+  }
+
+  function scheduleSnapshotRefresh() {
+    clearTimeout(snapshotRefreshTimer);
+    snapshotRefreshTimer = setTimeout(function () {
+      snapshotRefreshTimer = null;
+      loadSnapshotPreview();
+    }, 250);
+  }
+
   function renderHuntSlots() {
     if (!active) return;
     ensureTheme();
@@ -1465,7 +1609,13 @@ class OverlayHtmlBuilder {
     active.defaultHuntSlots.forEach(function (slotVal, idx) {
       var f = document.createElement('div'); f.className = 'field';
       var l = document.createElement('label'); l.textContent = tr('hunt_slot') + ' #' + (idx + 1);
+      var row = document.createElement('div');
+      row.style.display = 'flex';
+      row.style.gap = '4px';
+      row.style.alignItems = 'center';
       var s = document.createElement('select');
+      s.style.flex = '1';
+      s.style.minWidth = '0';
       if (idx === 0) s.id = 'profHuntSlot1';
       fillHuntOptions(s, slotVal);
       s.onchange = function () {
@@ -1474,7 +1624,24 @@ class OverlayHtmlBuilder {
         renderCanvas();
         scheduleAutoSync();
       };
-      f.appendChild(l); f.appendChild(s); container.appendChild(f);
+      row.appendChild(s);
+      if (idx > 0) {
+        var rm = document.createElement('button');
+        rm.className = 'btn';
+        rm.type = 'button';
+        rm.textContent = '×';
+        rm.style.padding = '4px 7px';
+        rm.style.color = 'var(--danger)';
+        rm.onclick = function () {
+          pushUndo();
+          active.defaultHuntSlots.splice(idx, 1);
+          renderHuntSlots();
+          renderCanvas();
+          scheduleAutoSync();
+        };
+        row.appendChild(rm);
+      }
+      f.appendChild(l); f.appendChild(row); container.appendChild(f);
     });
     document.getElementById('btnAddHuntSlot').disabled = active.defaultHuntSlots.length >= 4;
   }
@@ -1512,7 +1679,19 @@ class OverlayHtmlBuilder {
       i.oninput = function () { w.options[key] = type === 'number' ? (parseInt(i.value, 10) || def) : i.value; renderCanvas(); scheduleAutoSync(); };
       f.appendChild(l); f.appendChild(i); host.appendChild(f);
     }
-    if (w.type === 'counter') {
+    if (w.type === 'sprite') {
+      var sf = document.createElement('div'); sf.className = 'field';
+      var sl = document.createElement('label'); sl.textContent = tr('sprite_style');
+      var ss = document.createElement('select');
+      [['', tr('lang_auto')], ['home', 'HOME'], ['artwork', 'Official Artwork'], ['pixel', 'Pixel']].forEach(function (pair) {
+        var o = document.createElement('option'); o.value = pair[0]; o.textContent = pair[1]; ss.appendChild(o);
+      });
+      ss.value = w.options.spriteStyle || '';
+      ss.onchange = function () { pushUndo(); if (ss.value) w.options.spriteStyle = ss.value; else delete w.options.spriteStyle; renderCanvas(); scheduleAutoSync(); };
+      sf.appendChild(sl); sf.appendChild(ss); host.appendChild(sf);
+      addInput('customPokemonId', tr('sprite_custom_pokemon_id'), 'number', 0);
+      addChk('customPokemonShiny', tr('sprite_shiny_lbl'), true);
+    } else if (w.type === 'counter') {
       addChk('showTotalEncounters', tr('total'), true);
       addChk('showEncountersPerHour', 'Enc./h', true);
       addChk('showSessionDelta', tr('session') + ' +N', true);
@@ -1631,6 +1810,12 @@ class OverlayHtmlBuilder {
       document.getElementById('selZ').value = w.zIndex || 1;
       var isCut = w.type === 'gameCutout' || w.type === 'camCutout';
       document.getElementById('aspectRow').style.display = isCut ? 'flex' : 'none';
+      var showHuntBind = ['sprite', 'counter', 'odds', 'timer', 'phases', 'goal'].indexOf(w.type) >= 0;
+      var showDexBind = ['dex', 'goal'].indexOf(w.type) >= 0;
+      var hbWrap = document.getElementById('selHuntBindWrap');
+      var dbWrap = document.getElementById('selDexBindWrap');
+      if (hbWrap) hbWrap.style.display = showHuntBind ? 'flex' : 'none';
+      if (dbWrap) dbWrap.style.display = showDexBind ? 'flex' : 'none';
       populateBindings(w);
       renderWidgetOptions(w);
     }
@@ -1678,14 +1863,73 @@ class OverlayHtmlBuilder {
     return zoomMode === 'fit' ? fit : Math.max(0.12, Math.min(2.0, manualZoom));
   }
 
+  function createStudioWidgetNode(widgetId) {
+    var el = document.createElement('div');
+    el.dataset.widgetId = widgetId;
+    var handle = document.createElement('div');
+    handle.className = 'handle';
+    el.appendChild(handle);
+    el.onmousedown = function (e) {
+      e.stopPropagation();
+      if (!active) return;
+      var w = (active.widgets || []).find(function (x) { return x.id === widgetId; });
+      if (!w) return;
+      selectedId = w.id; syncInspector(); renderCanvas();
+      var cw = active.canvasWidth || 1920;
+      var ch = active.canvasHeight || 1080;
+      var scale = currentCanvasScale || 1;
+      var isRes = e.target === handle;
+      var sx = e.clientX, sy = e.clientY, ox = w.x, oy = w.y, ow = w.width, oh = w.height;
+      var moved = false;
+      isDragging = true;
+      function mm(ev) {
+        if (!moved) { pushUndo(); moved = true; }
+        var dx = (ev.clientX - sx) / scale, dy = (ev.clientY - sy) / scale;
+        if (isRes) {
+          w.width = Math.max(40, Math.min(cw - w.x, Math.round((ow + dx) / 10) * 10));
+          w.height = Math.max(30, Math.min(ch - w.y, Math.round((oh + dy) / 10) * 10));
+        } else {
+          w.x = Math.max(0, Math.min(cw - w.width, Math.round((ox + dx) / 10) * 10));
+          w.y = Math.max(0, Math.min(ch - w.height, Math.round((oy + dy) / 10) * 10));
+        }
+        el.style.left = w.x + 'px';
+        el.style.top = w.y + 'px';
+        el.style.width = w.width + 'px';
+        el.style.height = w.height + 'px';
+        if (selectedId === w.id) {
+          document.getElementById('selX').value = Math.round(w.x);
+          document.getElementById('selY').value = Math.round(w.y);
+          document.getElementById('selW').value = Math.round(w.width);
+          document.getElementById('selH').value = Math.round(w.height);
+        }
+      }
+      function mu() {
+        isDragging = false;
+        window.removeEventListener('mousemove', mm);
+        window.removeEventListener('mouseup', mu);
+        if (moved) {
+          renderCanvas();
+          scheduleAutoSync();
+        }
+      }
+      window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu);
+    };
+    return el;
+  }
+
   function renderCanvas() {
     var c = document.getElementById('canvas');
     var stage = document.getElementById('canvasStage');
-    if (!active) { c.innerHTML = ''; return; }
+    if (!active) {
+      c.innerHTML = '';
+      studioWidgetNodes = {};
+      return;
+    }
     ensureTheme();
     var cw = active.canvasWidth || 1920;
     var ch = active.canvasHeight || 1080;
     var scale = computeScale(cw, ch);
+    currentCanvasScale = scale;
     stage.style.width = Math.round(cw * scale) + 'px';
     stage.style.height = Math.round(ch * scale) + 'px';
     c.style.width = cw + 'px';
@@ -1695,10 +1939,16 @@ class OverlayHtmlBuilder {
     c.className = simBg ? 'sim-bg' : 'checker';
     var bd = (active.theme.canvasBackdrop || 'transparent').trim();
     c.style.background = (bd && bd !== 'transparent') ? bd : '';
-    c.innerHTML = '';
 
+    var activeIds = {};
     (active.widgets || []).forEach(function (w) {
-      var el = document.createElement('div');
+      activeIds[w.id] = true;
+      var el = studioWidgetNodes[w.id];
+      if (!el) {
+        el = createStudioWidgetNode(w.id);
+        studioWidgetNodes[w.id] = el;
+        c.appendChild(el);
+      }
       var isCut = w.type === 'gameCutout' || w.type === 'camCutout';
       el.className = 'w' + (isCut ? ' cutout' : '') + (selectedId === w.id ? ' sel' : '');
       el.style.left = w.x + 'px'; el.style.top = w.y + 'px';
@@ -1710,71 +1960,67 @@ class OverlayHtmlBuilder {
         el.style.background = hexToRgba(active.theme.cardBgColor || '#101420', active.theme.cardOpacity !== undefined ? active.theme.cardOpacity : 0.82);
         el.style.borderColor = active.theme.borderColor || 'rgba(255,255,255,0.2)';
       } else {
+        el.style.background = '';
         el.style.borderColor = active.theme.accentColor || '#7c5cff';
       }
 
+      var opts = w.options || {};
       var h = previewHunt(w.huntBinding);
-      if (w.type === 'sprite' && h && h.sprites) {
-        var sprStyle = active.theme.spriteStyle || 'home';
-        var sprSrc = h.sprites[sprStyle] || h.spriteUrl || '';
-        if (sprSrc) {
-          var img = document.createElement('img');
-          img.className = 'prev-sprite';
-          attachSpriteFallback(img, sprSrc, h.sprites.fallbackChain);
-          el.appendChild(img);
+      var img = el.querySelector('img.prev-sprite');
+      var sprSrc = '';
+      var sprChain = [];
+      var sprStyle = opts.spriteStyle || active.theme.spriteStyle || 'home';
+      var customId = parseInt(opts.customPokemonId, 10) || 0;
+      if (w.type === 'sprite') {
+        if (customId > 0) {
+          var customRes = resolveCustomSprite(customId, sprStyle, opts.customPokemonShiny !== false);
+          sprSrc = customRes.src;
+          sprChain = customRes.chain;
+        } else if (h && h.sprites) {
+          sprSrc = h.sprites[sprStyle] || h.spriteUrl || '';
+          sprChain = h.sprites.fallbackChain || [];
         }
       }
-      var title = document.createElement('div');
-      title.style.fontWeight = '800';
+      var title = el.querySelector('.prev-title');
+      if (sprSrc) {
+        if (!img) {
+          img = document.createElement('img');
+          el.insertBefore(img, el.firstChild);
+        }
+        img.className = 'prev-sprite' + (sprStyle === 'pixel' ? ' pixel' : '');
+        if (img.dataset.primarySrc !== sprSrc) {
+          attachSpriteFallback(img, sprSrc, sprChain);
+        }
+      } else if (img) {
+        img.remove();
+      }
+      if (!title) {
+        title = document.createElement('div');
+        title.className = 'prev-title';
+        title.style.fontWeight = '800';
+        title.style.textAlign = 'center';
+        title.style.flexShrink = '0';
+        var handleEl = el.querySelector('.handle');
+        el.insertBefore(title, handleEl || null);
+      }
       title.style.fontSize = Math.min(28, Math.max(14, Math.round(w.height * 0.22))) + 'px';
-      title.style.textAlign = 'center';
       if (w.type === 'counter' && h) title.textContent = (h.currentEncounters || 0).toLocaleString();
       else if (w.type === 'odds' && h) title.textContent = '1/' + Math.round(h.effectiveTargetOdds || h.baseOdds || 4096).toLocaleString();
-      else if (w.type === 'sprite' && h) title.textContent = h.pokemonName || w.label;
-      else if (w.type === 'liveEncounter') {
+      else if (w.type === 'sprite') {
+        if (customId > 0) title.textContent = w.label || ('#' + customId);
+        else title.textContent = (h && h.pokemonName) || w.label;
+      } else if (w.type === 'liveEncounter') {
         var focus = snapshot.trackerFocus || [];
         title.textContent = focus.length ? ('OCR: ' + focus[0].pokemonName) : (w.label || tr('live_focus'));
       } else title.textContent = w.label || w.type;
-      el.appendChild(title);
+    });
 
-      var handle = document.createElement('div');
-      handle.className = 'handle';
-      el.appendChild(handle);
-
-      el.onmousedown = function (e) {
-        e.stopPropagation();
-        selectedId = w.id; syncInspector(); renderCanvas();
-        var isRes = e.target === handle;
-        var sx = e.clientX, sy = e.clientY, ox = w.x, oy = w.y, ow = w.width, oh = w.height;
-        var moved = false;
-        isDragging = true;
-        function mm(ev) {
-          if (!moved) { pushUndo(); moved = true; }
-          var dx = (ev.clientX - sx) / scale, dy = (ev.clientY - sy) / scale;
-          if (isRes) {
-            w.width = Math.max(40, Math.min(cw - w.x, Math.round((ow + dx) / 10) * 10));
-            w.height = Math.max(30, Math.min(ch - w.y, Math.round((oh + dy) / 10) * 10));
-          } else {
-            w.x = Math.max(0, Math.min(cw - w.width, Math.round((ox + dx) / 10) * 10));
-            w.y = Math.max(0, Math.min(ch - w.height, Math.round((oy + dy) / 10) * 10));
-          }
-          renderCanvas();
-          if (selectedId === w.id) {
-            document.getElementById('selX').value = Math.round(w.x);
-            document.getElementById('selY').value = Math.round(w.y);
-            document.getElementById('selW').value = Math.round(w.width);
-            document.getElementById('selH').value = Math.round(w.height);
-          }
-        }
-        function mu() {
-          isDragging = false;
-          window.removeEventListener('mousemove', mm);
-          window.removeEventListener('mouseup', mu);
-          if (moved) scheduleAutoSync();
-        }
-        window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu);
-      };
-      c.appendChild(el);
+    Object.keys(studioWidgetNodes).forEach(function (id) {
+      if (!activeIds[id]) {
+        var stale = studioWidgetNodes[id];
+        if (stale && stale.parentNode) stale.parentNode.removeChild(stale);
+        delete studioWidgetNodes[id];
+      }
     });
   }
 
@@ -1791,10 +2037,12 @@ class OverlayHtmlBuilder {
           if (!studioLang && d.uiLanguage) {
             studioLang = normalizeLang(d.uiLanguage);
             document.getElementById('selStudioLang').value = studioLang;
+            applyStudioI18n();
+          } else {
+            renderObsStatus();
+            refreshSnapshotBindingsIfIdle();
           }
-          applyStudioI18n();
-          renderObsStatus();
-          renderCanvas();
+          if (!isDragging) renderCanvas();
         }
       })
       .catch(function () {});
@@ -1824,7 +2072,10 @@ class OverlayHtmlBuilder {
             renderObsStatus();
             return;
           }
-          loadSnapshotPreview();
+          if (frame.type === 'overlay_config_updated') {
+            return;
+          }
+          scheduleSnapshotRefresh();
         } catch (_) {}
       };
       studioWs.onclose = function (ev) {
@@ -2060,6 +2311,7 @@ class OverlayHtmlBuilder {
     var slug = 'custom-' + Math.floor(Math.random() * 9000 + 1000);
     active = { id: slug, name: 'Custom Overlay', canvasWidth: 1920, canvasHeight: 1080, canvasMode: 'stream16x9', defaultHuntSlots: ['auto'], defaultDexId: 'auto', language: 'auto', theme: Object.assign({}, PRESETS.darkGlass), widgets: [], customCss: '', alerts: { enableCounterBump: true, enablePhaseAlert: true, enableCaughtAlert: true, enableConfetti: true, alertDurationMs: 3200 } };
     profiles.push(active); renderProfileList(); syncInspector(); renderCanvas();
+    saveActiveProfile({ silent: true });
   };
   document.getElementById('btnDeleteProf').onclick = function () {
     if (!active || !apiToken) return;
@@ -2143,6 +2395,7 @@ class OverlayHtmlBuilder {
   };
   window.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveActiveProfile(); return; }
+    if (document.activeElement && ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
       if (undoStack.length) { e.preventDefault(); document.getElementById('btnUndo').click(); }
       return;
@@ -2151,7 +2404,7 @@ class OverlayHtmlBuilder {
       if (redoStack.length) { e.preventDefault(); document.getElementById('btnRedo').click(); }
       return;
     }
-    if (!active || !selectedId || ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+    if (!active || !selectedId) return;
     var w = active.widgets.find(function (x) { return x.id === selectedId; });
     if (!w) return;
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); document.getElementById('btnDel').click(); return; }
@@ -2163,6 +2416,16 @@ class OverlayHtmlBuilder {
     else return;
     e.preventDefault(); renderCanvas(); syncInspector(); scheduleAutoSync();
   });
+  var inspEl = document.querySelector('.insp');
+  if (inspEl) {
+    inspEl.addEventListener('focusout', function () {
+      setTimeout(function () {
+        if (pendingBindingsRefresh && !isInspectorControlFocused()) {
+          refreshSnapshotBindingsIfIdle();
+        }
+      }, 0);
+    });
+  }
   window.addEventListener('resize', renderCanvas);
   initLanguageSelectors();
   applyStudioI18n();

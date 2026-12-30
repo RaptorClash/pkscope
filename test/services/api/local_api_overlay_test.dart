@@ -1021,6 +1021,9 @@ void main() {
         'auto_sync_off',
         'obs_size_mismatch',
         'obs_recommended_size',
+        'obs_size_banner',
+        'sprite_custom_pokemon_id',
+        'sprite_shiny_lbl',
       ];
       expect(OverlayI18n.translations.keys.toSet(), OverlayI18n.supportedLocales.toSet());
       for (final loc in OverlayI18n.supportedLocales) {
@@ -1196,6 +1199,68 @@ void main() {
       expect(studioBody, contains('obs_recommended_size'));
       expect(studioBody, contains('id="obsSizeHint"'));
       expect(studioBody, contains('clone.name'));
+    });
+
+    test('Studio HTML prevents dropdown clobbering on WS updates and fixes UX bugs', () async {
+      final studioRes = await _get(client, baseUrl('/overlay/studio'));
+      final studioBody = await _readBody(studioRes);
+      expect(studioRes.statusCode, HttpStatus.ok);
+      expect(studioBody, contains('function isInspectorControlFocused'));
+      expect(studioBody, contains('function scheduleSnapshotRefresh'));
+      expect(studioBody, contains('function refreshSnapshotBindingsIfIdle'));
+      expect(studioBody, contains("frame.type === 'overlay_config_updated'"));
+      expect(studioBody, contains('defaultHuntSlots.splice'));
+      expect(studioBody, contains("new URL(url, window.location.href)"));
+      expect(studioBody, contains('el.dataset.widgetId = widgetId'));
+      final newProfIdx = studioBody.indexOf("document.getElementById('btnNewProfile').onclick");
+      expect(newProfIdx, greaterThan(-1));
+      final newProfSnippet = studioBody.substring(newProfIdx, newProfIdx + 760);
+      expect(newProfSnippet, contains('saveActiveProfile({ silent: true })'));
+      final keydownIdx = studioBody.indexOf("window.addEventListener('keydown'");
+      expect(keydownIdx, greaterThan(-1));
+      final keydownSnippet = studioBody.substring(keydownIdx, keydownIdx + 600);
+      final guardIdx = keydownSnippet.indexOf("['INPUT','TEXTAREA','SELECT']");
+      final undoIdx = keydownSnippet.indexOf("e.key.toLowerCase() === 'z'");
+      expect(guardIdx, greaterThan(-1));
+      expect(undoIdx, greaterThan(guardIdx));
+    });
+
+    test('Overlay HTML guards 0x0 fitCanvas and re-reports resized viewport over WS', () async {
+      final htmlRes = await _get(client, baseUrl('/overlay/stream-16x9?token=${server.overlayToken}'));
+      final htmlBody = await _readBody(htmlRes);
+      expect(htmlRes.statusCode, HttpStatus.ok);
+      expect(htmlBody, contains('window.innerWidth <= 0 || window.innerHeight <= 0'));
+      expect(htmlBody, contains('lastReportedVw'));
+      expect(htmlBody, contains('lastReportedVh'));
+    });
+
+    test('Overlay HTML scopes ?huntId= to auto, supports custom Pokemon sprites, and stabilizes sprite CSS', () async {
+      final htmlRes = await _get(client, baseUrl('/overlay/stream-16x9?token=${server.overlayToken}'));
+      final htmlBody = await _readBody(htmlRes);
+      expect(htmlRes.statusCode, HttpStatus.ok);
+      expect(htmlBody, contains("if (overrideId && raw === 'auto')"));
+      expect(htmlBody, contains('function resolveCustomSprite'));
+      expect(htmlBody, contains('customPokemonId'));
+      expect(htmlBody, contains('customPokemonShiny'));
+      expect(htmlBody, contains('image-rendering: pixelated'));
+      expect(htmlBody, contains('flex: 1 1 0'));
+      expect(htmlBody, contains('translate3d(0, -4px, 0)'));
+    });
+
+    test('Studio HTML renders OBS size banner, reconciles sprites in-place, and supports per-widget Pokemon binding', () async {
+      final studioRes = await _get(client, baseUrl('/overlay/studio'));
+      final studioBody = await _readBody(studioRes);
+      expect(studioRes.statusCode, HttpStatus.ok);
+      expect(studioBody, contains('id="obsSizeBanner"'));
+      expect(studioBody, contains('obs_size_banner'));
+      expect(studioBody, contains('var studioWidgetNodes = {}'));
+      expect(studioBody, contains('function resolveCustomSprite'));
+      expect(studioBody, contains('customPokemonId'));
+      expect(studioBody, contains('customPokemonShiny'));
+      final bindIdx = studioBody.indexOf('id="selHuntBindWrap"');
+      final xIdx = studioBody.indexOf('id="selX"');
+      expect(bindIdx, greaterThan(-1));
+      expect(xIdx, greaterThan(bindIdx));
     });
   });
 
