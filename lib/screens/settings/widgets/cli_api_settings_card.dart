@@ -740,7 +740,9 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                 label: Text(strings.overlay_open_studio),
                 onPressed: isRunning
                     ? () async {
-                        final uri = Uri.parse(apiLifecycle.buildStudioUrl());
+                        final uri = Uri.parse(
+                          apiLifecycle.buildStudioUrl(profileId: activeProfileId),
+                        );
                         final opener = widget.onOpenOverlayStudio ??
                             ((Uri u) => launchUrl(u, mode: LaunchMode.externalApplication));
                         final ok = await opener(uri);

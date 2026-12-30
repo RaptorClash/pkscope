@@ -16,6 +16,8 @@ class OverlaySnapshotBuilder {
     required List<OverlayProfile> profiles,
     required String overlayToken,
     String? spriteStyleOverride,
+    int obsClientTotal = 0,
+    Map<String, int> obsClientsByProfile = const {},
   }) async {
     final status = await backend.getStatus();
     final rawHunts = await backend.listShinyHunts();
@@ -37,6 +39,10 @@ class OverlaySnapshotBuilder {
       'trackerRunning': trackerStatus['running'] == true,
       'trackerPaused': trackerStatus['paused'] == true,
       'trackerFocus': trackerFocus,
+      'obsClients': {
+        'total': obsClientTotal,
+        'byProfile': obsClientsByProfile,
+      },
       'profiles': profiles.map((p) => {
         'id': p.id,
         'name': p.name,
@@ -214,13 +220,10 @@ class OverlaySnapshotBuilder {
       }
     }
 
-    final timerStartedRaw = raw['timer_started_at'] ?? raw['timerStartedAt'];
-    int? timerStartedAtMs;
-    if (timerStartedRaw is num) {
-      timerStartedAtMs = timerStartedRaw.toInt();
-    } else if (timerStartedRaw is String) {
-      timerStartedAtMs = DateTime.tryParse(timerStartedRaw)?.toUtc().millisecondsSinceEpoch;
-    }
+    final timerStartedAtMs = _asTimestampMs(raw['timer_started_at'] ?? raw['timerStartedAt']);
+    final lastInteractionAtMs =
+        _asTimestampMs(raw['last_interaction_at'] ?? raw['lastInteractionAt']);
+    final updatedAtMs = _asTimestampMs(raw['updated_at'] ?? raw['updatedAt']);
 
     return {
       'id': raw['id']?.toString() ?? '',
@@ -243,6 +246,8 @@ class OverlaySnapshotBuilder {
       'phaseHistory': phaseHistory,
       'totalTimeSeconds': _asInt(raw['total_time_seconds'] ?? raw['totalTimeSeconds']) ?? 0,
       'timerStartedAtMs': timerStartedAtMs,
+      'lastInteractionAtMs': lastInteractionAtMs,
+      'updatedAtMs': updatedAtMs,
       'spriteUrl': preferredSpriteUrl,
       'sprites': sprites,
     };
@@ -286,6 +291,14 @@ class OverlaySnapshotBuilder {
     if (v is num) return v != 0;
     final s = v?.toString().trim().toLowerCase();
     return s == 'true' || s == '1';
+  }
+
+  static int? _asTimestampMs(dynamic raw) {
+    if (raw is num) return raw.toInt();
+    if (raw is String && raw.trim().isNotEmpty) {
+      return DateTime.tryParse(raw.trim())?.toUtc().millisecondsSinceEpoch;
+    }
+    return null;
   }
 
   static int? _asInt(dynamic v) => v is num ? v.toInt() : int.tryParse(v?.toString() ?? '');

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:pkscope/services/api/local_api_server.dart';
+import 'package:pkscope/services/api/overlay/overlay_i18n.dart';
 import 'package:pkscope/services/api/overlay/overlay_presets.dart';
 import 'package:pkscope_core/pkscope_core.dart';
 
@@ -810,20 +811,220 @@ void main() {
           headers: {'Authorization': 'Bearer ${server.activeToken}'},
           jsonBody: payload,
         );
-        final okBody = jsonDecode(await _readBody(ok)) as Map<String, dynamic>;
-        expect(ok.statusCode, HttpStatus.ok);
-        expect((okBody['profiles'] as List).any((p) => (p as Map)['id'] == 'imported-scene'), isTrue);
+      final okBody = jsonDecode(await _readBody(ok)) as Map<String, dynamic>;
+      expect(ok.statusCode, HttpStatus.ok);
+      expect((okBody['profiles'] as List).any((p) => (p as Map)['id'] == 'imported-scene'), isTrue);
 
-        await Future<void>.delayed(const Duration(milliseconds: 150));
-        final evtDeadline = DateTime.now().add(const Duration(seconds: 3));
-        while (!events.any((e) => e.type == ApiEventType.overlayConfigUpdated) &&
-            DateTime.now().isBefore(evtDeadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      final evtDeadline = DateTime.now().add(const Duration(seconds: 3));
+      while (!events.any((e) => e.type == ApiEventType.overlayConfigUpdated) &&
+          DateTime.now().isBefore(evtDeadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 15));
+      }
+      expect(events.any((e) => e.type == ApiEventType.overlayConfigUpdated), isTrue);
+    } finally {
+      await sub.cancel();
+      await ws.close();
+    }
+  });
+});
+
+  group('Live-Sync improvements', () {
+    test('snapshot exports lastInteractionAtMs and updatedAtMs from snake_case and camelCase', () async {
+      final origHunts = List<Map<String, dynamic>>.from(backend.hunts);
+      try {
+        const lastMs = 1767110000123;
+        const updMs = 1767110000456;
+        backend.hunts = [
+          {
+            'id': 'hunt-snake',
+            'pokemon_id': 25,
+            'pokemon_name': 'Pikachu',
+            'status': 'active',
+            'last_interaction_at': lastMs,
+            'updated_at': updMs,
+          },
+          {
+            'id': 'hunt-camel',
+            'pokemonId': 150,
+            'pokemonName': 'Mewtwo',
+            'status': 'active',
+            'lastInteractionAt': '2026-12-30T18:00:00.000Z',
+            'updatedAt': '2026-12-30T18:05:00.000Z',
+          },
+        ];
+
+        final res = await _get(client, baseUrl('/overlay/api/snapshot?token=${server.overlayToken}'));
+        final body = jsonDecode(await _readBody(res)) as Map<String, dynamic>;
+        expect(res.statusCode, HttpStatus.ok);
+        final hunts = body['hunts'] as List;
+        final snake = hunts.firstWhere((h) => (h as Map)['id'] == 'hunt-snake') as Map;
+        final camel = hunts.firstWhere((h) => (h as Map)['id'] == 'hunt-camel') as Map;
+        expect(snake['lastInteractionAtMs'], lastMs);
+        expect(snake['updatedAtMs'], updMs);
+        expect(camel['lastInteractionAtMs'], DateTime.parse('2026-12-30T18:00:00.000Z').millisecondsSinceEpoch);
+        expect(camel['updatedAtMs'], DateTime.parse('2026-12-30T18:05:00.000Z').millisecondsSinceEpoch);
+      } finally {
+        backend.hunts = origHunts;
+      }
+    });
+
+    test('tracks OBS WS clients per profileId, excludes Studio WS, and notifies Studio only', () async {
+      final studioWs = await WebSocket.connect(
+        'ws://127.0.0.1:${server.port}/overlay/ws?token=${server.overlayToken}&client=studio',
+      );
+      final studioEvents = <Map<String, dynamic>>[];
+      final studioSub = studioWs.listen((raw) {
+        studioEvents.add(jsonDecode(raw.toString()) as Map<String, dynamic>);
+      });
+
+      WebSocket? obsWs;
+      dynamic obsSub;
+      final obsEvents = <Map<String, dynamic>>[];
+      try {
+        final studioDeadline = DateTime.now().add(const Duration(seconds: 3));
+        while (server.connectedOverlayClientCount < 1 && DateTime.now().isBefore(studioDeadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+
+        // Studio does NOT count as an OBS client
+        final snapBeforeRes = await _get(client, baseUrl('/overlay/api/snapshot?token=${server.overlayToken}'));
+        final snapBefore = jsonDecode(await _readBody(snapBeforeRes)) as Map<String, dynamic>;
+        final obsBefore = snapBefore['obsClients'] as Map<String, dynamic>;
+        expect(obsBefore['total'], 0);
+        expect(obsBefore['byProfile'], isEmpty);
+
+        // Connect an OBS Browser Source on ds-dual-screen
+        obsWs = await WebSocket.connect(
+          'ws://127.0.0.1:${server.port}/overlay/ws?token=${server.overlayToken}&profileId=ds-dual-screen',
+        );
+        obsSub = obsWs.listen((raw) {
+          obsEvents.add(jsonDecode(raw.toString()) as Map<String, dynamic>);
+        });
+
+        final connDeadline = DateTime.now().add(const Duration(seconds: 3));
+        while (!studioEvents.any((e) =>
+                e['type'] == 'overlay_clients_updated' &&
+                (e['payload'] as Map)['total'] == 1) &&
+            DateTime.now().isBefore(connDeadline)) {
           await Future<void>.delayed(const Duration(milliseconds: 15));
         }
-        expect(events.any((e) => e.type == ApiEventType.overlayConfigUpdated), isTrue);
+        final connectEvt = studioEvents.lastWhere((e) => e['type'] == 'overlay_clients_updated');
+        final connectPayload = connectEvt['payload'] as Map<String, dynamic>;
+        expect(connectPayload['total'], 1);
+        expect((connectPayload['byProfile'] as Map)['ds-dual-screen'], 1);
+
+        final snapDuringRes = await _get(client, baseUrl('/overlay/api/snapshot?token=${server.overlayToken}'));
+        final snapDuring = jsonDecode(await _readBody(snapDuringRes)) as Map<String, dynamic>;
+        final obsDuring = snapDuring['obsClients'] as Map<String, dynamic>;
+        expect(obsDuring['total'], 1);
+        expect((obsDuring['byProfile'] as Map)['ds-dual-screen'], 1);
+
+        // Disconnect OBS and verify Studio gets updated to 0
+        await obsSub.cancel();
+        obsSub = null;
+        await obsWs.close();
+        obsWs = null;
+
+        final discDeadline = DateTime.now().add(const Duration(seconds: 3));
+        while (!studioEvents.any((e) =>
+                e['type'] == 'overlay_clients_updated' &&
+                (e['payload'] as Map)['total'] == 0) &&
+            DateTime.now().isBefore(discDeadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 15));
+        }
+        expect(
+          studioEvents.any((e) =>
+              e['type'] == 'overlay_clients_updated' &&
+              (e['payload'] as Map)['total'] == 0),
+          isTrue,
+        );
+
+        // OBS must never receive overlay_clients_updated
+        expect(obsEvents.any((e) => e['type'] == 'overlay_clients_updated'), isFalse);
+      } finally {
+        if (obsSub != null) await obsSub.cancel();
+        if (obsWs != null) await obsWs.close();
+        await studioSub.cancel();
+        await studioWs.close();
+      }
+    });
+
+    test('forwards ApiEventType.settingsChanged over /overlay/ws', () async {
+      final ws = await WebSocket.connect(
+        'ws://127.0.0.1:${server.port}/overlay/ws?token=${server.overlayToken}&profileId=stream-16x9',
+      );
+      final events = <ApiEvent>[];
+      final sub = ws.listen((raw) => events.add(ApiEvent.fromJsonString(raw.toString())));
+      try {
+        final deadlineConn = DateTime.now().add(const Duration(seconds: 3));
+        while (server.connectedOverlayClientCount < 1 && DateTime.now().isBefore(deadlineConn)) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+
+        final patchRes = await _send(
+          client,
+          'PATCH',
+          baseUrl('/api/settings'),
+          headers: {'Authorization': 'Bearer ${server.activeToken}'},
+          jsonBody: {'uiLanguage': 'de'},
+        );
+        await _readBody(patchRes);
+        expect(patchRes.statusCode, HttpStatus.ok);
+
+        final deadlineEvt = DateTime.now().add(const Duration(seconds: 3));
+        while (!events.any((e) => e.type == ApiEventType.settingsChanged) &&
+            DateTime.now().isBefore(deadlineEvt)) {
+          await Future<void>.delayed(const Duration(milliseconds: 15));
+        }
+        expect(events.any((e) => e.type == ApiEventType.settingsChanged), isTrue);
       } finally {
         await sub.cancel();
         await ws.close();
+      }
+    });
+
+    test('overlay HTML includes profileId WS query, reconnect snapshot refresh, and lastInteractionAtMs sorting', () async {
+      final htmlRes = await _get(client, baseUrl('/overlay/ds-dual-screen?token=${server.overlayToken}'));
+      final htmlBody = await _readBody(htmlRes);
+      expect(htmlRes.statusCode, HttpStatus.ok);
+      expect(htmlBody, contains('&profileId='));
+      expect(htmlBody, contains('hasConnectedWsOnce'));
+      expect(htmlBody, contains('loadSnapshot(false)'));
+      expect(htmlBody, contains('lastInteractionAtMs'));
+    });
+
+    test('Studio HTML supports #profile selection, Studio WS client, OBS status badge, and contextual save toast', () async {
+      final studioRes = await _get(client, baseUrl('/overlay/studio'));
+      final studioBody = await _readBody(studioRes);
+      expect(studioRes.statusCode, HttpStatus.ok);
+      expect(studioBody, contains("hash.get('profile')"));
+      expect(studioBody, contains('&client=studio'));
+      expect(studioBody, contains('overlay_clients_updated'));
+      expect(studioBody, contains('id="obsStatusBadge"'));
+      expect(studioBody, contains('toast_saved_synced'));
+      expect(studioBody, contains('toast_saved_other_profile'));
+      expect(studioBody, contains('toast_saved_no_obs'));
+      expect(studioBody, contains('lastInteractionAtMs'));
+    });
+
+    test('OverlayI18n has full 13-locale parity for live-sync status and toast keys', () {
+      const requiredKeys = [
+        'obs_status_synced',
+        'obs_status_other',
+        'obs_status_none',
+        'obs_status_offline',
+        'toast_saved_synced',
+        'toast_saved_other_profile',
+        'toast_saved_no_obs',
+      ];
+      expect(OverlayI18n.translations.keys.toSet(), OverlayI18n.supportedLocales.toSet());
+      for (final loc in OverlayI18n.supportedLocales) {
+        final dict = OverlayI18n.translations[loc]!;
+        for (final key in requiredKeys) {
+          expect(dict[key], isNotNull, reason: 'Missing $key in locale $loc');
+          expect(dict[key]!.trim(), isNotEmpty, reason: 'Empty $key in locale $loc');
+        }
       }
     });
   });

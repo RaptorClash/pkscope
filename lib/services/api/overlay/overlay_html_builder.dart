@@ -274,6 +274,7 @@ class OverlayHtmlBuilder {
   var ws = null;
   var authRevoked = false;
   var reconnectDelay = 800;
+  var hasConnectedWsOnce = false;
 
   var TYPE_COLORS = {
     normal:'#94a3b8', fire:'#f97316', water:'#38bdf8', electric:'#facc15', grass:'#22c55e',
@@ -422,7 +423,13 @@ class OverlayHtmlBuilder {
           if (list[m].id === slotTarget) return list[m];
         }
       }
-      var activeOnly = list.filter(function (h) { return h.status === 'active'; });
+      var activeOnly = list
+        .filter(function (h) { return h.status === 'active'; })
+        .slice()
+        .sort(function (a, b) {
+          return (b.lastInteractionAtMs || b.updatedAtMs || 0) -
+            (a.lastInteractionAtMs || a.updatedAtMs || 0);
+        });
       return activeOnly[slotIdx] || list[slotIdx] || activeOnly[0] || list[0] || null;
     }
     for (var i = 0; i < list.length; i++) {
@@ -868,10 +875,16 @@ class OverlayHtmlBuilder {
   function connectWs() {
     if (authRevoked) return;
     var proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    var url = proto + '//' + window.location.host + '/overlay/ws?token=' + encodeURIComponent(overlayToken);
+    var url = proto + '//' + window.location.host + '/overlay/ws?token=' + encodeURIComponent(overlayToken) + '&profileId=' + encodeURIComponent(profile.id);
     try {
       ws = new WebSocket(url);
-      ws.onopen = function () { reconnectDelay = 800; };
+      ws.onopen = function () {
+        reconnectDelay = 800;
+        if (hasConnectedWsOnce) {
+          loadSnapshot(false);
+        }
+        hasConnectedWsOnce = true;
+      };
       ws.onmessage = function (ev) {
         try {
           var frame = JSON.parse(ev.data);
@@ -987,7 +1000,13 @@ class OverlayHtmlBuilder {
   .preview-alert.caught { background: linear-gradient(135deg, #10b981, #fbbf24, #ec4899); }
   .toast { position: fixed; bottom: 16px; right: 16px; background: var(--green); color: #052e16; font-weight: 700; padding: 10px 14px; border-radius: 9px; opacity: 0; transition: 0.2s; pointer-events: none; z-index: 10000; }
   .toast.err { background: var(--danger); color: #450a0a; }
+  .toast.warn { background: var(--gold); color: #451a03; }
   .toast.show { opacity: 1; }
+  .obs-pill { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
+  .obs-pill.synced { background: rgba(52,211,153,0.16); color: #6ee7b7; border-color: rgba(52,211,153,0.5); }
+  .obs-pill.other { background: rgba(251,191,36,0.16); color: #fde68a; border-color: rgba(251,191,36,0.5); }
+  .obs-pill.none { background: var(--panel-2); color: var(--muted); border-color: var(--border); }
+  .obs-pill.offline { background: rgba(248,113,113,0.16); color: #fca5a5; border-color: rgba(248,113,113,0.5); }
 </style>
 </head>
 <body>
@@ -995,6 +1014,7 @@ class OverlayHtmlBuilder {
   <div class="brand">
     <button class="btn active" id="btnToggleLeft">◀</button>
     PKScope <span class="badge" data-i18n="studio_badge">OVERLAY STUDIO</span>
+    <span id="obsStatusBadge" class="obs-pill none">OBS: 0</span>
   </div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
     <select class="top-sel" id="selStudioLang"></select>
@@ -1145,8 +1165,10 @@ class OverlayHtmlBuilder {
   var hash = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
   var apiToken = hash.get('editorToken') || sessionStorage.getItem('pkscope_ov_api') || '';
   var overlayToken = hash.get('overlayToken') || sessionStorage.getItem('pkscope_ov_token') || '';
+  var initialProfileId = hash.get('profile') || sessionStorage.getItem('pkscope_ov_profile') || '';
   if (hash.get('editorToken')) sessionStorage.setItem('pkscope_ov_api', apiToken);
   if (hash.get('overlayToken')) sessionStorage.setItem('pkscope_ov_token', overlayToken);
+  if (hash.get('profile')) sessionStorage.setItem('pkscope_ov_profile', initialProfileId);
   if (window.location.hash) {
     try { window.history.replaceState(null, '', window.location.pathname); } catch (_) {}
   }
@@ -1170,7 +1192,11 @@ class OverlayHtmlBuilder {
   var zoomMode = 'fit'; // 'fit' or numeric multiplier
   var manualZoom = 0.6;
   var idSeq = 0;
-  var snapshot = { hunts: [], dexes: [], trackerFocus: [], uiLanguage: 'en' };
+  var snapshot = { hunts: [], dexes: [], trackerFocus: [], uiLanguage: 'en', obsClients: { total: 0, byProfile: {} } };
+  var obsClients = { total: 0, byProfile: {} };
+  var studioWs = null;
+  var studioWsConnected = false;
+  var studioWsDelay = 1000;
 
   var MODULES = [
     ['sprite', 'Target Sprite'], ['counter', 'Encounter Counter'], ['odds', 'Odds & P(>=1)'],
@@ -1199,8 +1225,32 @@ class OverlayHtmlBuilder {
       el.textContent = tr(el.getAttribute('data-i18n'));
     });
     document.getElementById('btnBg').textContent = simBg ? tr('game_preview_on') : tr('transparency_on');
+    renderObsStatus();
     renderPalette();
     if (active) syncInspector();
+  }
+
+  function renderObsStatus() {
+    var badge = document.getElementById('obsStatusBadge');
+    if (!badge) return;
+    if (!studioWsConnected && overlayToken) {
+      badge.className = 'obs-pill offline';
+      badge.textContent = tr('obs_status_offline');
+      return;
+    }
+    var byProfile = (obsClients && obsClients.byProfile) || {};
+    var forActive = (active && byProfile[active.id]) || 0;
+    var total = (obsClients && obsClients.total) || 0;
+    if (forActive > 0) {
+      badge.className = 'obs-pill synced';
+      badge.textContent = tr('obs_status_synced').replace('{n}', String(forActive));
+    } else if (total > 0) {
+      badge.className = 'obs-pill other';
+      badge.textContent = tr('obs_status_other').replace('{n}', String(total));
+    } else {
+      badge.className = 'obs-pill none';
+      badge.textContent = tr('obs_status_none');
+    }
   }
 
   function initLanguageSelectors() {
@@ -1226,13 +1276,14 @@ class OverlayHtmlBuilder {
 
   function nextId() { return 'w_' + Date.now() + '_' + (++idSeq); }
 
-  function toast(msg, isErr) {
+  function toast(msg, kind) {
     var t = document.getElementById('toast');
     t.textContent = msg;
-    t.classList.toggle('err', !!isErr);
+    t.classList.toggle('err', kind === true || kind === 'err');
+    t.classList.toggle('warn', kind === 'warn');
     t.classList.add('show');
     clearTimeout(window._tt);
-    window._tt = setTimeout(function () { t.classList.remove('show'); }, 2600);
+    window._tt = setTimeout(function () { t.classList.remove('show'); }, 3200);
   }
 
   function showPreviewAlert(msg, isCaught) {
@@ -1476,6 +1527,7 @@ class OverlayHtmlBuilder {
       renderWidgetOptions(w);
     }
     updateObsUrl();
+    renderObsStatus();
   }
 
   function hexToRgba(hex, a) {
@@ -1497,7 +1549,14 @@ class OverlayHtmlBuilder {
         var matchedSlot = list.find(function (h) { return h.id === slotTarget; });
         if (matchedSlot) return matchedSlot;
       }
-      return list[slotIdx] || list[0] || null;
+      var activeOnly = list
+        .filter(function (h) { return h.status === 'active'; })
+        .slice()
+        .sort(function (a, b) {
+          return (b.lastInteractionAtMs || b.updatedAtMs || 0) -
+            (a.lastInteractionAtMs || a.updatedAtMs || 0);
+        });
+      return activeOnly[slotIdx] || list[slotIdx] || activeOnly[0] || list[0] || null;
     }
     return list.find(function (h) { return h.id === raw; }) || list[0] || null;
   }
@@ -1612,15 +1671,60 @@ class OverlayHtmlBuilder {
       .then(function (d) {
         if (d) {
           snapshot = d;
+          if (d.obsClients) {
+            obsClients = d.obsClients;
+          }
           if (!studioLang && d.uiLanguage) {
             studioLang = normalizeLang(d.uiLanguage);
             document.getElementById('selStudioLang').value = studioLang;
           }
           applyStudioI18n();
+          renderObsStatus();
           renderCanvas();
         }
       })
       .catch(function () {});
+  }
+
+  function connectStudioWs() {
+    if (!overlayToken) return;
+    var proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    var url = proto + '//' + window.location.host + '/overlay/ws?token=' + encodeURIComponent(overlayToken) + '&client=studio';
+    try {
+      studioWs = new WebSocket(url);
+      studioWs.onopen = function () {
+        studioWsConnected = true;
+        studioWsDelay = 1000;
+        renderObsStatus();
+        loadSnapshotPreview();
+      };
+      studioWs.onmessage = function (ev) {
+        try {
+          var frame = JSON.parse(ev.data);
+          if (frame.type === 'overlay_clients_updated' && frame.payload) {
+            obsClients = {
+              total: frame.payload.total || 0,
+              byProfile: frame.payload.byProfile || {}
+            };
+            renderObsStatus();
+            return;
+          }
+          loadSnapshotPreview();
+        } catch (_) {}
+      };
+      studioWs.onclose = function (ev) {
+        studioWsConnected = false;
+        renderObsStatus();
+        if (ev && ev.code === 1008) return;
+        setTimeout(connectStudioWs, studioWsDelay);
+        studioWsDelay = Math.min(15000, studioWsDelay * 1.5);
+      };
+      studioWs.onerror = function () { try { studioWs.close(); } catch (_) {} };
+    } catch (_) {
+      studioWsConnected = false;
+      renderObsStatus();
+      setTimeout(connectStudioWs, studioWsDelay);
+    }
   }
 
   function loadProfiles() {
@@ -1638,7 +1742,9 @@ class OverlayHtmlBuilder {
         profiles = d.profiles || [];
         if (profiles.length) {
           var keep = active && profiles.find(function (p) { return p.id === active.id; });
-          active = JSON.parse(JSON.stringify(keep || profiles[0]));
+          var requested = initialProfileId && profiles.find(function (p) { return p.id === initialProfileId; });
+          active = JSON.parse(JSON.stringify(keep || requested || profiles[0]));
+          if (requested) initialProfileId = '';
           ensureTheme();
         }
         renderProfileList(); syncInspector(); renderCanvas(); loadSnapshotPreview();
@@ -1789,7 +1895,16 @@ class OverlayHtmlBuilder {
       if (idx >= 0) profiles[idx] = saved; else profiles.push(saved);
       active = JSON.parse(JSON.stringify(saved));
       renderProfileList(); syncInspector(); renderCanvas();
-      toast(tr('toast_saved'));
+      var byProfile = (obsClients && obsClients.byProfile) || {};
+      var forActive = byProfile[saved.id] || 0;
+      var totalObs = (obsClients && obsClients.total) || 0;
+      if (forActive > 0) {
+        toast(tr('toast_saved_synced').replace('{n}', String(forActive)));
+      } else if (totalObs > 0) {
+        toast(tr('toast_saved_other_profile'), 'warn');
+      } else {
+        toast(tr('toast_saved_no_obs'));
+      }
     }).catch(function (err) { toast('Save failed: ' + err.message, true); });
   }
   document.getElementById('btnSave').onclick = saveActiveProfile;
@@ -1904,6 +2019,7 @@ class OverlayHtmlBuilder {
   initLanguageSelectors();
   applyStudioI18n();
   loadProfiles();
+  connectStudioWs();
 })();
 </script>
 </body>

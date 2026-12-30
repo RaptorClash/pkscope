@@ -90,12 +90,17 @@ class LocalApiLifecycle extends ChangeNotifier {
     ).toString();
   }
 
-  /// Builds the browser URL for the visual Overlay Studio, passing tokens via
-  /// URL fragment (`#...`) so they never hit HTTP server logs or Referer headers.
-  String buildStudioUrl() {
+  /// Builds the browser URL for the visual Overlay Studio, passing tokens and
+  /// the optional initial [profileId] via URL fragment (`#...`) so they never
+  /// hit HTTP server logs or Referer headers.
+  String buildStudioUrl({String? profileId}) {
     final params = <String, String>{};
     if (activeToken.isNotEmpty) params['editorToken'] = activeToken;
     if (overlayToken.isNotEmpty) params['overlayToken'] = overlayToken;
+    final trimmedProfile = profileId?.trim() ?? '';
+    if (trimmedProfile.isNotEmpty && OverlayProfile.isValidProfileId(trimmedProfile)) {
+      params['profile'] = trimmedProfile;
+    }
     final fragment = params.entries
         .map((e) => '${Uri.encodeQueryComponent(e.key)}=${Uri.encodeQueryComponent(e.value)}')
         .join('&');

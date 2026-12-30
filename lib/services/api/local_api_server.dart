@@ -37,6 +37,12 @@ class _RateWindow {
   _RateWindow(this.windowStartMs, this.count);
 }
 
+class _OverlayWsClientInfo {
+  final bool isStudio;
+  final String? profileId;
+  const _OverlayWsClientInfo({required this.isStudio, this.profileId});
+}
+
 class _AuthFailureState {
   int windowStartMs;
   int failureCount;
@@ -150,7 +156,7 @@ class LocalApiServer {
   String _activeToken = '';
   String _overlayToken = '';
   final Set<WebSocket> _wsClients = {};
-  final Set<WebSocket> _overlayWsClients = {};
+  final Map<WebSocket, _OverlayWsClientInfo> _overlayWsClients = {};
   int _pendingWsUpgrades = 0;
   final Map<String, _RateWindow> _rateWindows = {};
   final Map<String, _AuthFailureState> _authFailureStates = {};
@@ -194,11 +200,33 @@ class LocalApiServer {
   int get connectedClientCount => _wsClients.length;
   int get connectedOverlayClientCount => _overlayWsClients.length;
 
+  /// Number of connected OBS Browser-Source WebSockets (excludes Overlay Studio clients).
+  int get connectedObsClientCount {
+    var count = 0;
+    for (final entry in _overlayWsClients.entries) {
+      if (entry.key.readyState == WebSocket.open && !entry.value.isStudio) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  /// Counts connected OBS Browser-Source WebSockets grouped by `profileId`.
+  Map<String, int> get obsClientsByProfile {
+    final map = <String, int>{};
+    for (final entry in _overlayWsClients.entries) {
+      if (entry.key.readyState != WebSocket.open || entry.value.isStudio) continue;
+      final key = entry.value.profileId ?? '_unknown';
+      map[key] = (map[key] ?? 0) + 1;
+    }
+    return map;
+  }
+
   /// Rotates the dedicated read-only OBS overlay token, disconnects active
   /// overlay WebSockets using the old token, and persists it immediately.
   Future<String> rotateOverlayToken() async {
     _overlayToken = await _overlayStore.rotateOverlayToken();
-    final overlaySockets = List<WebSocket>.from(_overlayWsClients);
+    final overlaySockets = List<WebSocket>.from(_overlayWsClients.keys);
     _overlayWsClients.clear();
     for (final ws in overlaySockets) {
       try {
@@ -301,7 +329,7 @@ class LocalApiServer {
       } catch (_) {}
     }
 
-    final overlaySockets = List<WebSocket>.from(_overlayWsClients);
+    final overlaySockets = List<WebSocket>.from(_overlayWsClients.keys);
     _overlayWsClients.clear();
     for (final ws in overlaySockets) {
       try {
@@ -325,6 +353,7 @@ class LocalApiServer {
     ApiEventType.dexUpdated,
     ApiEventType.pokemonMarked,
     ApiEventType.trackerEvent,
+    ApiEventType.settingsChanged,
     ApiEventType.overlayConfigUpdated,
   };
 
@@ -335,8 +364,44 @@ class LocalApiServer {
       _broadcastToSet(_wsClients, payload);
     }
     if (_overlayWsClients.isNotEmpty && _overlayEventTypes.contains(event.type)) {
-      _broadcastToSet(_overlayWsClients, payload);
+      _broadcastToOverlayClients(payload);
     }
+  }
+
+  void _broadcastToOverlayClients(String payload, {bool studiosOnly = false}) {
+    final dead = <WebSocket>[];
+    for (final entry in _overlayWsClients.entries) {
+      final ws = entry.key;
+      if (studiosOnly && !entry.value.isStudio) continue;
+      try {
+        if (ws.readyState == WebSocket.open) {
+          ws.add(payload);
+        } else {
+          dead.add(ws);
+        }
+      } catch (_) {
+        dead.add(ws);
+      }
+    }
+    for (final ws in dead) {
+      _overlayWsClients.remove(ws);
+    }
+  }
+
+  void _broadcastObsClientsToStudios() {
+    if (_overlayWsClients.isEmpty) return;
+    _overlayWsClients.removeWhere((ws, _) => ws.readyState != WebSocket.open);
+    final hasStudio = _overlayWsClients.values.any((info) => info.isStudio);
+    if (!hasStudio) return;
+    final frame = jsonEncode({
+      'type': 'overlay_clients_updated',
+      'timestamp': DateTime.now().toUtc().toIso8601String(),
+      'payload': {
+        'total': connectedObsClientCount,
+        'byProfile': obsClientsByProfile,
+      },
+    });
+    _broadcastToOverlayClients(frame, studiosOnly: true);
   }
 
   static void _broadcastToSet(Set<WebSocket> target, String payload) {
@@ -947,11 +1012,14 @@ class LocalApiServer {
 
     // 2. Read-only live snapshot
     if (rawPath == '/overlay/api/snapshot') {
+      _overlayWsClients.removeWhere((ws, _) => ws.readyState != WebSocket.open);
       final profiles = await _overlayStore.loadProfiles();
       final snapshot = await OverlaySnapshotBuilder.build(
         backend: backend,
         profiles: profiles,
         overlayToken: _overlayToken,
+        obsClientTotal: connectedObsClientCount,
+        obsClientsByProfile: obsClientsByProfile,
       );
       await _sendJson(request, HttpStatus.ok, snapshot);
       return;
@@ -1014,7 +1082,7 @@ class LocalApiServer {
       await _sendResponseSafe(request, HttpStatus.badRequest);
       return;
     }
-    _overlayWsClients.removeWhere((ws) => ws.readyState != WebSocket.open);
+    _overlayWsClients.removeWhere((ws, _) => ws.readyState != WebSocket.open);
     if (maxWebSocketClients > 0 &&
         _overlayWsClients.length + _pendingWsUpgrades >= maxWebSocketClients) {
       await _sendJson(request, HttpStatus.serviceUnavailable, {
@@ -1022,20 +1090,37 @@ class LocalApiServer {
       });
       return;
     }
+    final isStudio = request.uri.queryParameters['client']?.trim().toLowerCase() == 'studio';
+    final rawProfileId = request.uri.queryParameters['profileId']?.trim() ?? '';
+    final profileId = (!isStudio && OverlayProfile.isValidProfileId(rawProfileId))
+        ? rawProfileId
+        : null;
     _pendingWsUpgrades += 1;
     final WebSocket ws;
     try {
       ws = await WebSocketTransformer.upgrade(request);
       ws.pingInterval = const Duration(seconds: 30);
-      _overlayWsClients.add(ws);
+      _overlayWsClients[ws] = _OverlayWsClientInfo(
+        isStudio: isStudio,
+        profileId: profileId,
+      );
+      if (!isStudio) {
+        _broadcastObsClientsToStudios();
+      }
     } finally {
       _pendingWsUpgrades -= 1;
+    }
+    void handleDisconnect() {
+      final removed = _overlayWsClients.remove(ws);
+      if (removed != null && !removed.isStudio) {
+        _broadcastObsClientsToStudios();
+      }
     }
     // Strictly read-only: ignore all incoming client messages
     ws.listen(
       (_) {},
-      onDone: () => _overlayWsClients.remove(ws),
-      onError: (_) => _overlayWsClients.remove(ws),
+      onDone: handleDisconnect,
+      onError: (_) => handleDisconnect(),
       cancelOnError: true,
     );
   }

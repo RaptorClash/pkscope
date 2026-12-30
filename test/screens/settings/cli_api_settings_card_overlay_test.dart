@@ -260,4 +260,32 @@ void main() {
     await tester.pump();
     expect(copiedClipboardText, contains('huntId=hunt-abc'));
   });
+
+  testWidgets('passes selected profile ID in Studio URL fragment', (tester) async {
+    Uri? openedUri;
+    await tester.pumpWidget(buildCard(
+      onOpenStudio: (uri) async {
+        openedUri = uri;
+        return true;
+      },
+    ));
+    await tester.pumpAndSettle();
+
+    final profileDropdown = find.byKey(const Key('cli_api_overlay_profile_dropdown'));
+    await tester.ensureVisible(profileDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(profileDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('DS / 3DS Dual-Screen (1920×1080)').last);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('cli_api_overlay_open_studio')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cli_api_overlay_open_studio')));
+    await tester.pump();
+
+    expect(openedUri, isNotNull);
+    expect(openedUri!.path, equals('/overlay/studio'));
+    expect(openedUri!.fragment, contains('profile=ds-dual-screen'));
+  });
 }
