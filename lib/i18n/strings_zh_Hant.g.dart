@@ -3320,6 +3320,67 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String catch_import_done_toast({required Object count}) => 'Import complete: ${count} updated';
 	@override String get create_dex_import_after_toggle => 'Import catch list after creating (HOME / Showdown / CSV)';
 	@override String get create_dex_import_after_sub => 'Opens the import dialog right after creating this Dex';
+	@override String get analytics_title => '全球統計';
+	@override String get analytics_tooltip => '全球統計';
+	@override String get analytics_tab_collector => '收藏家概覽';
+	@override String get analytics_tab_shiny_luck => '亮閃閃的拉克';
+	@override String get analytics_tab_activity => '活動';
+	@override String get analytics_empty_title => '尚無資料';
+	@override String get analytics_empty_subtitle => '建立你的第一個寶可夢圖鑑或開始一場閃亮狩獵，以查看你的全球收藏與運氣統計。';
+	@override String get analytics_species_coverage => '全球物種覆蓋';
+	@override String get analytics_species_unit => '物種';
+	@override String get analytics_shiny_species => '亮晶晶物種';
+	@override String get analytics_species_note => '在所有圖鑑中去重，包括閃光圖鑑、已完成的狩獵以及階段閃光。';
+	@override String get analytics_unique_forms => '獨特形態';
+	@override String get analytics_shiny_forms => '亮晶晶型態';
+	@override String get analytics_alphas => 'Alpha 條目';
+	@override String get analytics_active_dexes => '活躍的 Dexe';
+	@override String get analytics_top_dexes => '頂級 Dexe';
+	@override String get analytics_no_dexes_yet => '尚未建立任何寶可夢圖鑑。';
+	@override String get analytics_overall_luck => '全球光亮幸運比率';
+	@override String get analytics_luck_under_odds => 'Under Odds';
+	@override String get analytics_luck_at_odds => 'At Odds';
+	@override String get analytics_luck_over_odds => 'Over Odds';
+	@override String analytics_luck_rolls_summary({required Object actual, required Object expected, required Object count}) => '${actual} 實際的 Rolls vs. ${expected} 預期的 (${count} Hunts)';
+	@override String get analytics_avg_hunt_ratio => 'Ø 比率 / 狩獵';
+	@override String get analytics_avg_enc_per_phase => 'Ø 遭遇 / 階段';
+	@override String get analytics_total_encounters => '總遭遇';
+	@override String get analytics_total_hunt_time => '總狩獵時間';
+	@override String get analytics_records_title => '紀錄（完成的狩獵）';
+	@override String get analytics_record_fastest_enc => '最快的狩獵（遭遇）';
+	@override String get analytics_record_longest_enc => '最長的獵刃（遭遇戰）';
+	@override String get analytics_record_fastest_time => '最短持續時間';
+	@override String get analytics_record_longest_time => '最長時間';
+	@override String get analytics_record_luckiest => '最幸福的狗';
+	@override String get analytics_record_unluckiest => '最不幸的狩獵';
+	@override String get analytics_no_completed_hunts => '完成一次閃亮狩獵以查看幸運比率和紀錄。';
+	@override String get analytics_activity_title => '亮晶晶活動';
+	@override String get analytics_activity_heatmap => '日曆';
+	@override String get analytics_activity_months_subtitle => '在選定期間完成的獵捕和階段閃光寶可夢';
+	@override String get analytics_activity_heatmap_subtitle => '過去20週（每日捕撈量與階段）';
+	@override String get analytics_heatmap_less => '更少';
+	@override String get analytics_heatmap_more => '更多';
+	@override String get analytics_method_breakdown => '方法拆解';
+	@override String get analytics_game_breakdown => '遊戲分解';
+	@override String get analytics_recent_milestones => '最後的里程碑';
+	@override String analytics_phase_label({required Object phase}) => '階段 ${phase}';
+	@override String get analytics_no_activity_yet => '尚未記錄任何已完成的狩獵或階段。';
+	@override String analytics_hunts_count({required Object count}) => '${count} 次狩獵';
+	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} 次收件';
+	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} 狩獵';
+	@override String get analytics_luck_trend_title => '運氣比率變化';
+	@override String get analytics_luck_trend_subtitle => '已完成狩獵的累計比率（虛線 = 1.0x 機率）';
+	@override String get analytics_luck_trend_min_points => '完成至少 2 次狩獵以查看幸運變化歷程。';
+	@override String get analytics_period_week => '週';
+	@override String get analytics_period_month => '月份';
+	@override String get analytics_period_year => '年';
+	@override String get analytics_period_all_time => '所有時間';
+	@override String get analytics_view_bars => '樑';
+	@override String get analytics_view_line => '線';
+	@override String get analytics_period_today => '目前';
+	@override String get analytics_all_time_growth_title => '歷史光亮成長';
+	@override String get analytics_all_time_growth_subtitle => '你整個歷史的累計亮點與階段';
+	@override String analytics_window_events_badge({required Object count}) => '${count} 事件';
 }
 
 // Path: cli_api
@@ -6687,6 +6748,67 @@ extension on TranslationsZhHant {
 			'catch_import_done_toast' => ({required Object count}) => 'Import complete: ${count} updated',
 			'create_dex_import_after_toggle' => 'Import catch list after creating (HOME / Showdown / CSV)',
 			'create_dex_import_after_sub' => 'Opens the import dialog right after creating this Dex',
+			'analytics_title' => '全球統計',
+			'analytics_tooltip' => '全球統計',
+			'analytics_tab_collector' => '收藏家概覽',
+			'analytics_tab_shiny_luck' => '亮閃閃的拉克',
+			'analytics_tab_activity' => '活動',
+			'analytics_empty_title' => '尚無資料',
+			'analytics_empty_subtitle' => '建立你的第一個寶可夢圖鑑或開始一場閃亮狩獵，以查看你的全球收藏與運氣統計。',
+			'analytics_species_coverage' => '全球物種覆蓋',
+			'analytics_species_unit' => '物種',
+			'analytics_shiny_species' => '亮晶晶物種',
+			'analytics_species_note' => '在所有圖鑑中去重，包括閃光圖鑑、已完成的狩獵以及階段閃光。',
+			'analytics_unique_forms' => '獨特形態',
+			'analytics_shiny_forms' => '亮晶晶型態',
+			'analytics_alphas' => 'Alpha 條目',
+			'analytics_active_dexes' => '活躍的 Dexe',
+			'analytics_top_dexes' => '頂級 Dexe',
+			'analytics_no_dexes_yet' => '尚未建立任何寶可夢圖鑑。',
+			'analytics_overall_luck' => '全球光亮幸運比率',
+			'analytics_luck_under_odds' => 'Under Odds',
+			'analytics_luck_at_odds' => 'At Odds',
+			'analytics_luck_over_odds' => 'Over Odds',
+			'analytics_luck_rolls_summary' => ({required Object actual, required Object expected, required Object count}) => '${actual} 實際的 Rolls vs. ${expected} 預期的 (${count} Hunts)',
+			'analytics_avg_hunt_ratio' => 'Ø 比率 / 狩獵',
+			'analytics_avg_enc_per_phase' => 'Ø 遭遇 / 階段',
+			'analytics_total_encounters' => '總遭遇',
+			'analytics_total_hunt_time' => '總狩獵時間',
+			'analytics_records_title' => '紀錄（完成的狩獵）',
+			'analytics_record_fastest_enc' => '最快的狩獵（遭遇）',
+			'analytics_record_longest_enc' => '最長的獵刃（遭遇戰）',
+			'analytics_record_fastest_time' => '最短持續時間',
+			'analytics_record_longest_time' => '最長時間',
+			'analytics_record_luckiest' => '最幸福的狗',
+			'analytics_record_unluckiest' => '最不幸的狩獵',
+			'analytics_no_completed_hunts' => '完成一次閃亮狩獵以查看幸運比率和紀錄。',
+			'analytics_activity_title' => '亮晶晶活動',
+			'analytics_activity_heatmap' => '日曆',
+			'analytics_activity_months_subtitle' => '在選定期間完成的獵捕和階段閃光寶可夢',
+			'analytics_activity_heatmap_subtitle' => '過去20週（每日捕撈量與階段）',
+			'analytics_heatmap_less' => '更少',
+			'analytics_heatmap_more' => '更多',
+			'analytics_method_breakdown' => '方法拆解',
+			'analytics_game_breakdown' => '遊戲分解',
+			'analytics_recent_milestones' => '最後的里程碑',
+			'analytics_phase_label' => ({required Object phase}) => '階段 ${phase}',
+			'analytics_no_activity_yet' => '尚未記錄任何已完成的狩獵或階段。',
+			'analytics_hunts_count' => ({required Object count}) => '${count} 次狩獵',
+			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} 次收件',
+			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} 狩獵',
+			'analytics_luck_trend_title' => '運氣比率變化',
+			'analytics_luck_trend_subtitle' => '已完成狩獵的累計比率（虛線 = 1.0x 機率）',
+			'analytics_luck_trend_min_points' => '完成至少 2 次狩獵以查看幸運變化歷程。',
+			'analytics_period_week' => '週',
+			'analytics_period_month' => '月份',
+			'analytics_period_year' => '年',
+			'analytics_period_all_time' => '所有時間',
+			'analytics_view_bars' => '樑',
+			'analytics_view_line' => '線',
+			'analytics_period_today' => '目前',
+			'analytics_all_time_growth_title' => '歷史光亮成長',
+			'analytics_all_time_growth_subtitle' => '你整個歷史的累計亮點與階段',
+			'analytics_window_events_badge' => ({required Object count}) => '${count} 事件',
 			_ => null,
 		};
 	}

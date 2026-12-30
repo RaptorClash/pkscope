@@ -10,3 +10,4 @@ export 'src/models/special_dex_models.dart';
 export 'src/models/special_game_helper.dart';
 export 'src/models/event_distribution.dart';
 export 'src/models/event_instance.dart';
+export 'src/models/global_analytics_models.dart';

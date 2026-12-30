@@ -308,7 +308,18 @@ void main() {
       app.handleInput(const TuiInputEvent.char('f')); // shiny
       app.handleInput(const TuiInputEvent.char('f')); // all
 
-      // Shift+Tab cycles backwards (0 -> 4 Settings)
+      // Shift+Tab cycles backwards (0 -> 5 Analytics -> 4 Settings)
+      app.handleInput(const TuiInputEvent.key(TuiKey.shiftTab));
+      expect(app.renderFrameText(), contains('Statistik'));
+
+      // Help overlay (?) shows 1-6 and Analytics instead of 1-5
+      app.handleInput(const TuiInputEvent.char('?'));
+      final helpText = app.renderFrameText();
+      expect(helpText, contains('1-6'));
+      expect(helpText, contains('Analytics'));
+      expect(helpText, isNot(contains('1-5')));
+      app.handleInput(const TuiInputEvent.char('?'));
+
       app.handleInput(const TuiInputEvent.key(TuiKey.shiftTab));
       expect(app.renderFrameText(), contains('Einstellungen'));
 

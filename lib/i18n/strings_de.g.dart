@@ -9883,6 +9883,189 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Öffnet direkt nach dem Anlegen den Import-Dialog für diesen Dex'
 	String get create_dex_import_after_sub => 'Öffnet direkt nach dem Anlegen den Import-Dialog für diesen Dex';
+
+	/// de: 'Globale Statistiken'
+	String get analytics_title => 'Globale Statistiken';
+
+	/// de: 'Globale Statistiken'
+	String get analytics_tooltip => 'Globale Statistiken';
+
+	/// de: 'Sammler-Übersicht'
+	String get analytics_tab_collector => 'Sammler-Übersicht';
+
+	/// de: 'Shiny-Luck'
+	String get analytics_tab_shiny_luck => 'Shiny-Luck';
+
+	/// de: 'Aktivität'
+	String get analytics_tab_activity => 'Aktivität';
+
+	/// de: 'Noch keine Daten vorhanden'
+	String get analytics_empty_title => 'Noch keine Daten vorhanden';
+
+	/// de: 'Erstelle deinen ersten Pokédex oder starte eine Shiny Hunt, um deine globale Sammler- und Luck-Statistik zu sehen.'
+	String get analytics_empty_subtitle => 'Erstelle deinen ersten Pokédex oder starte eine Shiny Hunt, um deine globale Sammler- und Luck-Statistik zu sehen.';
+
+	/// de: 'Globale Spezies-Abdeckung'
+	String get analytics_species_coverage => 'Globale Spezies-Abdeckung';
+
+	/// de: 'Spezies'
+	String get analytics_species_unit => 'Spezies';
+
+	/// de: 'Shiny-Spezies'
+	String get analytics_shiny_species => 'Shiny-Spezies';
+
+	/// de: 'Dedupliziert über alle Dexe inkl. Shiny-Dexe, abgeschlossener Hunts und Phasen-Shinys.'
+	String get analytics_species_note => 'Dedupliziert über alle Dexe inkl. Shiny-Dexe, abgeschlossener Hunts und Phasen-Shinys.';
+
+	/// de: 'Einzigartige Formen'
+	String get analytics_unique_forms => 'Einzigartige Formen';
+
+	/// de: 'Shiny-Formen'
+	String get analytics_shiny_forms => 'Shiny-Formen';
+
+	/// de: 'Alpha-Einträge'
+	String get analytics_alphas => 'Alpha-Einträge';
+
+	/// de: 'Aktive Dexe'
+	String get analytics_active_dexes => 'Aktive Dexe';
+
+	/// de: 'Top Dexe'
+	String get analytics_top_dexes => 'Top Dexe';
+
+	/// de: 'Noch keine Pokédexe erstellt.'
+	String get analytics_no_dexes_yet => 'Noch keine Pokédexe erstellt.';
+
+	/// de: 'Globale Shiny-Luck-Ratio'
+	String get analytics_overall_luck => 'Globale Shiny-Luck-Ratio';
+
+	/// de: 'Under Odds'
+	String get analytics_luck_under_odds => 'Under Odds';
+
+	/// de: 'At Odds'
+	String get analytics_luck_at_odds => 'At Odds';
+
+	/// de: 'Over Odds'
+	String get analytics_luck_over_odds => 'Over Odds';
+
+	/// de: '$actual tatsächliche Rolls vs. $expected erwartete ($count Hunts)'
+	String analytics_luck_rolls_summary({required Object actual, required Object expected, required Object count}) => '${actual} tatsächliche Rolls vs. ${expected} erwartete (${count} Hunts)';
+
+	/// de: 'Ø Ratio / Hunt'
+	String get analytics_avg_hunt_ratio => 'Ø Ratio / Hunt';
+
+	/// de: 'Ø Encounters / Phase'
+	String get analytics_avg_enc_per_phase => 'Ø Encounters / Phase';
+
+	/// de: 'Gesamt-Encounters'
+	String get analytics_total_encounters => 'Gesamt-Encounters';
+
+	/// de: 'Gesamt-Hunt-Zeit'
+	String get analytics_total_hunt_time => 'Gesamt-Hunt-Zeit';
+
+	/// de: 'Rekorde (Abgeschlossene Hunts)'
+	String get analytics_records_title => 'Rekorde (Abgeschlossene Hunts)';
+
+	/// de: 'Schnellste Hunt (Encounters)'
+	String get analytics_record_fastest_enc => 'Schnellste Hunt (Encounters)';
+
+	/// de: 'Längste Hunt (Encounters)'
+	String get analytics_record_longest_enc => 'Längste Hunt (Encounters)';
+
+	/// de: 'Kürzeste Dauer'
+	String get analytics_record_fastest_time => 'Kürzeste Dauer';
+
+	/// de: 'Längste Dauer'
+	String get analytics_record_longest_time => 'Längste Dauer';
+
+	/// de: 'Glücklichste Hunt'
+	String get analytics_record_luckiest => 'Glücklichste Hunt';
+
+	/// de: 'Unglücklichste Hunt'
+	String get analytics_record_unluckiest => 'Unglücklichste Hunt';
+
+	/// de: 'Schließe eine Shiny Hunt ab, um Luck-Ratio und Rekorde zu sehen.'
+	String get analytics_no_completed_hunts => 'Schließe eine Shiny Hunt ab, um Luck-Ratio und Rekorde zu sehen.';
+
+	/// de: 'Shiny-Aktivität'
+	String get analytics_activity_title => 'Shiny-Aktivität';
+
+	/// de: 'Kalender'
+	String get analytics_activity_heatmap => 'Kalender';
+
+	/// de: 'Abgeschlossene Hunts und Phasen-Shinys im gewählten Zeitraum'
+	String get analytics_activity_months_subtitle => 'Abgeschlossene Hunts und Phasen-Shinys im gewählten Zeitraum';
+
+	/// de: 'Letzte 20 Wochen (tägliche Fänge & Phasen)'
+	String get analytics_activity_heatmap_subtitle => 'Letzte 20 Wochen (tägliche Fänge & Phasen)';
+
+	/// de: 'Weniger'
+	String get analytics_heatmap_less => 'Weniger';
+
+	/// de: 'Mehr'
+	String get analytics_heatmap_more => 'Mehr';
+
+	/// de: 'Methoden-Breakdown'
+	String get analytics_method_breakdown => 'Methoden-Breakdown';
+
+	/// de: 'Spiele-Breakdown'
+	String get analytics_game_breakdown => 'Spiele-Breakdown';
+
+	/// de: 'Letzte Meilensteine'
+	String get analytics_recent_milestones => 'Letzte Meilensteine';
+
+	/// de: 'Phase $phase'
+	String analytics_phase_label({required Object phase}) => 'Phase ${phase}';
+
+	/// de: 'Noch keine abgeschlossenen Hunts oder Phasen erfasst.'
+	String get analytics_no_activity_yet => 'Noch keine abgeschlossenen Hunts oder Phasen erfasst.';
+
+	/// de: '$count Hunts'
+	String analytics_hunts_count({required Object count}) => '${count} Hunts';
+
+	/// de: 'Ø $count Enc.'
+	String analytics_avg_enc_short({required Object count}) => 'Ø ${count} Enc.';
+
+	/// de: '$dexes Dexe · $hunts Hunts'
+	String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Hunts';
+
+	/// de: 'Luck-Ratio-Verlauf'
+	String get analytics_luck_trend_title => 'Luck-Ratio-Verlauf';
+
+	/// de: 'Kumulative Ratio über abgeschlossene Hunts (gestrichelt = 1.0x Odds)'
+	String get analytics_luck_trend_subtitle => 'Kumulative Ratio über abgeschlossene Hunts (gestrichelt = 1.0x Odds)';
+
+	/// de: 'Schließe mindestens 2 Hunts ab, um den Luck-Verlauf zu sehen.'
+	String get analytics_luck_trend_min_points => 'Schließe mindestens 2 Hunts ab, um den Luck-Verlauf zu sehen.';
+
+	/// de: 'Woche'
+	String get analytics_period_week => 'Woche';
+
+	/// de: 'Monat'
+	String get analytics_period_month => 'Monat';
+
+	/// de: 'Jahr'
+	String get analytics_period_year => 'Jahr';
+
+	/// de: 'All-Time'
+	String get analytics_period_all_time => 'All-Time';
+
+	/// de: 'Balken'
+	String get analytics_view_bars => 'Balken';
+
+	/// de: 'Linie'
+	String get analytics_view_line => 'Linie';
+
+	/// de: 'Aktuell'
+	String get analytics_period_today => 'Aktuell';
+
+	/// de: 'All-Time Shiny-Wachstum'
+	String get analytics_all_time_growth_title => 'All-Time Shiny-Wachstum';
+
+	/// de: 'Kumulative Shinys & Phasen über deine gesamte Historie'
+	String get analytics_all_time_growth_subtitle => 'Kumulative Shinys & Phasen über deine gesamte Historie';
+
+	/// de: '$count Events'
+	String analytics_window_events_badge({required Object count}) => '${count} Events';
 }
 
 // Path: cli_api
@@ -13306,6 +13489,67 @@ extension on Translations {
 			'catch_import_done_toast' => ({required Object count}) => 'Import abgeschlossen: ${count} aktualisiert',
 			'create_dex_import_after_toggle' => 'Nach dem Erstellen Fangliste importieren (HOME / Showdown / CSV)',
 			'create_dex_import_after_sub' => 'Öffnet direkt nach dem Anlegen den Import-Dialog für diesen Dex',
+			'analytics_title' => 'Globale Statistiken',
+			'analytics_tooltip' => 'Globale Statistiken',
+			'analytics_tab_collector' => 'Sammler-Übersicht',
+			'analytics_tab_shiny_luck' => 'Shiny-Luck',
+			'analytics_tab_activity' => 'Aktivität',
+			'analytics_empty_title' => 'Noch keine Daten vorhanden',
+			'analytics_empty_subtitle' => 'Erstelle deinen ersten Pokédex oder starte eine Shiny Hunt, um deine globale Sammler- und Luck-Statistik zu sehen.',
+			'analytics_species_coverage' => 'Globale Spezies-Abdeckung',
+			'analytics_species_unit' => 'Spezies',
+			'analytics_shiny_species' => 'Shiny-Spezies',
+			'analytics_species_note' => 'Dedupliziert über alle Dexe inkl. Shiny-Dexe, abgeschlossener Hunts und Phasen-Shinys.',
+			'analytics_unique_forms' => 'Einzigartige Formen',
+			'analytics_shiny_forms' => 'Shiny-Formen',
+			'analytics_alphas' => 'Alpha-Einträge',
+			'analytics_active_dexes' => 'Aktive Dexe',
+			'analytics_top_dexes' => 'Top Dexe',
+			'analytics_no_dexes_yet' => 'Noch keine Pokédexe erstellt.',
+			'analytics_overall_luck' => 'Globale Shiny-Luck-Ratio',
+			'analytics_luck_under_odds' => 'Under Odds',
+			'analytics_luck_at_odds' => 'At Odds',
+			'analytics_luck_over_odds' => 'Over Odds',
+			'analytics_luck_rolls_summary' => ({required Object actual, required Object expected, required Object count}) => '${actual} tatsächliche Rolls vs. ${expected} erwartete (${count} Hunts)',
+			'analytics_avg_hunt_ratio' => 'Ø Ratio / Hunt',
+			'analytics_avg_enc_per_phase' => 'Ø Encounters / Phase',
+			'analytics_total_encounters' => 'Gesamt-Encounters',
+			'analytics_total_hunt_time' => 'Gesamt-Hunt-Zeit',
+			'analytics_records_title' => 'Rekorde (Abgeschlossene Hunts)',
+			'analytics_record_fastest_enc' => 'Schnellste Hunt (Encounters)',
+			'analytics_record_longest_enc' => 'Längste Hunt (Encounters)',
+			'analytics_record_fastest_time' => 'Kürzeste Dauer',
+			'analytics_record_longest_time' => 'Längste Dauer',
+			'analytics_record_luckiest' => 'Glücklichste Hunt',
+			'analytics_record_unluckiest' => 'Unglücklichste Hunt',
+			'analytics_no_completed_hunts' => 'Schließe eine Shiny Hunt ab, um Luck-Ratio und Rekorde zu sehen.',
+			'analytics_activity_title' => 'Shiny-Aktivität',
+			'analytics_activity_heatmap' => 'Kalender',
+			'analytics_activity_months_subtitle' => 'Abgeschlossene Hunts und Phasen-Shinys im gewählten Zeitraum',
+			'analytics_activity_heatmap_subtitle' => 'Letzte 20 Wochen (tägliche Fänge & Phasen)',
+			'analytics_heatmap_less' => 'Weniger',
+			'analytics_heatmap_more' => 'Mehr',
+			'analytics_method_breakdown' => 'Methoden-Breakdown',
+			'analytics_game_breakdown' => 'Spiele-Breakdown',
+			'analytics_recent_milestones' => 'Letzte Meilensteine',
+			'analytics_phase_label' => ({required Object phase}) => 'Phase ${phase}',
+			'analytics_no_activity_yet' => 'Noch keine abgeschlossenen Hunts oder Phasen erfasst.',
+			'analytics_hunts_count' => ({required Object count}) => '${count} Hunts',
+			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} Enc.',
+			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Hunts',
+			'analytics_luck_trend_title' => 'Luck-Ratio-Verlauf',
+			'analytics_luck_trend_subtitle' => 'Kumulative Ratio über abgeschlossene Hunts (gestrichelt = 1.0x Odds)',
+			'analytics_luck_trend_min_points' => 'Schließe mindestens 2 Hunts ab, um den Luck-Verlauf zu sehen.',
+			'analytics_period_week' => 'Woche',
+			'analytics_period_month' => 'Monat',
+			'analytics_period_year' => 'Jahr',
+			'analytics_period_all_time' => 'All-Time',
+			'analytics_view_bars' => 'Balken',
+			'analytics_view_line' => 'Linie',
+			'analytics_period_today' => 'Aktuell',
+			'analytics_all_time_growth_title' => 'All-Time Shiny-Wachstum',
+			'analytics_all_time_growth_subtitle' => 'Kumulative Shinys & Phasen über deine gesamte Historie',
+			'analytics_window_events_badge' => ({required Object count}) => '${count} Events',
 			_ => null,
 		};
 	}

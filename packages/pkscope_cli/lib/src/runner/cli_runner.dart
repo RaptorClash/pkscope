@@ -146,6 +146,8 @@ CliContext _buildCliContext({
   required Future<int> Function(List<String> args) runNested,
 }) {
   const builtInNames = <String>{
+    'analytics',
+    'stats',
     'status',
     'db',
     'dex',
@@ -233,6 +235,7 @@ class PKScopeCommandRunner extends CommandRunner<int> {
       ..addOption('db-dir', help: 'Override portable database directory.')
       ..addFlag('version', abbr: 'v', negatable: false, help: 'Print version and exit.');
 
+    addCommand(AnalyticsCommand(ctx));
     addCommand(StatusCommand(ctx));
     addCommand(DbCommand(ctx));
     addCommand(DexCommand(ctx));

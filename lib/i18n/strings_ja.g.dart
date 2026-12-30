@@ -3320,6 +3320,67 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String catch_import_done_toast({required Object count}) => 'Import complete: ${count} updated';
 	@override String get create_dex_import_after_toggle => 'Import catch list after creating (HOME / Showdown / CSV)';
 	@override String get create_dex_import_after_sub => 'Opens the import dialog right after creating this Dex';
+	@override String get analytics_title => '世界の統計';
+	@override String get analytics_tooltip => '世界の統計';
+	@override String get analytics_tab_collector => 'コレクター概要';
+	@override String get analytics_tab_shiny_luck => 'ラッキー';
+	@override String get analytics_tab_activity => '活動';
+	@override String get analytics_empty_title => 'まだデータはありません';
+	@override String get analytics_empty_subtitle => '最初のポケモン図鑑を作成するか、光るポケモン探しを始めて、あなたのグローバルなコレクターおよび運の統計を確認しましょう。';
+	@override String get analytics_species_coverage => '世界の種カバー率';
+	@override String get analytics_species_unit => '種';
+	@override String get analytics_shiny_species => '色違いの種';
+	@override String get analytics_species_note => 'シャイニーデックスを含むすべてのデックス、完了したハント、およびフェーズシャイニーを通じて重複を排除しました。';
+	@override String get analytics_unique_forms => 'ユニークフォーム';
+	@override String get analytics_shiny_forms => '色違いのフォルム';
+	@override String get analytics_alphas => 'アルファエントリー';
+	@override String get analytics_active_dexes => 'アクティブなデックス';
+	@override String get analytics_top_dexes => 'トップデクス';
+	@override String get analytics_no_dexes_yet => 'まだポケモン図鑑は作成されていません。';
+	@override String get analytics_overall_luck => 'グローバル色違い運比率';
+	@override String get analytics_luck_under_odds => 'Under Odds';
+	@override String get analytics_luck_at_odds => 'At Odds';
+	@override String get analytics_luck_over_odds => 'Over Odds';
+	@override String analytics_luck_rolls_summary({required Object actual, required Object expected, required Object count}) => '${actual} 実際のロール vs. ${expected} 予想されたロール (${count} ハント)';
+	@override String get analytics_avg_hunt_ratio => 'Ø 比率 / ハント';
+	@override String get analytics_avg_enc_per_phase => 'Ø エンカウンター / フェーズ';
+	@override String get analytics_total_encounters => '総遭遇数';
+	@override String get analytics_total_hunt_time => '総狩猟時間';
+	@override String get analytics_records_title => '記録（完了したハント）';
+	@override String get analytics_record_fastest_enc => '最速ハント(遭遇)';
+	@override String get analytics_record_longest_enc => '最長の狩り(エンカウンター)';
+	@override String get analytics_record_fastest_time => '最短期間';
+	@override String get analytics_record_longest_time => '最長期間';
+	@override String get analytics_record_luckiest => '最も幸運なハント';
+	@override String get analytics_record_unluckiest => '最も不幸なハント';
+	@override String get analytics_no_completed_hunts => '色違いを探すハントを完了して、運の割合と記録を確認してください。';
+	@override String get analytics_activity_title => '光沢のある活動';
+	@override String get analytics_activity_heatmap => 'カレンダー';
+	@override String get analytics_activity_months_subtitle => '選択した期間の完了したハントとフェーズシャイニー';
+	@override String get analytics_activity_heatmap_subtitle => '過去20週間（毎日の漁獲量と段階）';
+	@override String get analytics_heatmap_less => 'より少ない';
+	@override String get analytics_heatmap_more => 'もっと見る';
+	@override String get analytics_method_breakdown => 'メソッドの内訳';
+	@override String get analytics_game_breakdown => 'ゲーム内訳';
+	@override String get analytics_recent_milestones => '最後のマイルストーン';
+	@override String analytics_phase_label({required Object phase}) => 'フェーズ ${phase}';
+	@override String get analytics_no_activity_yet => 'まだ完了したハントやフェーズは記録されていません。';
+	@override String analytics_hunts_count({required Object count}) => '${count} ハント';
+	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} 件';
+	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} デックス · ${hunts} ハント';
+	@override String get analytics_luck_trend_title => '運割合の推移';
+	@override String get analytics_luck_trend_subtitle => '完了したハントの累積比率（点線 = 1.0倍のオッズ）';
+	@override String get analytics_luck_trend_min_points => '運の推移を見るには、少なくとも2回ハントを完了してください。';
+	@override String get analytics_period_week => '週';
+	@override String get analytics_period_month => '月';
+	@override String get analytics_period_year => '年';
+	@override String get analytics_period_all_time => 'オールタイム';
+	@override String get analytics_view_bars => '梁';
+	@override String get analytics_view_line => '線';
+	@override String get analytics_period_today => '現在';
+	@override String get analytics_all_time_growth_title => 'オールタイムの色違い成長';
+	@override String get analytics_all_time_growth_subtitle => 'あなたの全履歴にわたる累積シャイニー＆フェーズ';
+	@override String analytics_window_events_badge({required Object count}) => '${count} 件のイベント';
 }
 
 // Path: cli_api
@@ -6687,6 +6748,67 @@ extension on TranslationsJa {
 			'catch_import_done_toast' => ({required Object count}) => 'Import complete: ${count} updated',
 			'create_dex_import_after_toggle' => 'Import catch list after creating (HOME / Showdown / CSV)',
 			'create_dex_import_after_sub' => 'Opens the import dialog right after creating this Dex',
+			'analytics_title' => '世界の統計',
+			'analytics_tooltip' => '世界の統計',
+			'analytics_tab_collector' => 'コレクター概要',
+			'analytics_tab_shiny_luck' => 'ラッキー',
+			'analytics_tab_activity' => '活動',
+			'analytics_empty_title' => 'まだデータはありません',
+			'analytics_empty_subtitle' => '最初のポケモン図鑑を作成するか、光るポケモン探しを始めて、あなたのグローバルなコレクターおよび運の統計を確認しましょう。',
+			'analytics_species_coverage' => '世界の種カバー率',
+			'analytics_species_unit' => '種',
+			'analytics_shiny_species' => '色違いの種',
+			'analytics_species_note' => 'シャイニーデックスを含むすべてのデックス、完了したハント、およびフェーズシャイニーを通じて重複を排除しました。',
+			'analytics_unique_forms' => 'ユニークフォーム',
+			'analytics_shiny_forms' => '色違いのフォルム',
+			'analytics_alphas' => 'アルファエントリー',
+			'analytics_active_dexes' => 'アクティブなデックス',
+			'analytics_top_dexes' => 'トップデクス',
+			'analytics_no_dexes_yet' => 'まだポケモン図鑑は作成されていません。',
+			'analytics_overall_luck' => 'グローバル色違い運比率',
+			'analytics_luck_under_odds' => 'Under Odds',
+			'analytics_luck_at_odds' => 'At Odds',
+			'analytics_luck_over_odds' => 'Over Odds',
+			'analytics_luck_rolls_summary' => ({required Object actual, required Object expected, required Object count}) => '${actual} 実際のロール vs. ${expected} 予想されたロール (${count} ハント)',
+			'analytics_avg_hunt_ratio' => 'Ø 比率 / ハント',
+			'analytics_avg_enc_per_phase' => 'Ø エンカウンター / フェーズ',
+			'analytics_total_encounters' => '総遭遇数',
+			'analytics_total_hunt_time' => '総狩猟時間',
+			'analytics_records_title' => '記録（完了したハント）',
+			'analytics_record_fastest_enc' => '最速ハント(遭遇)',
+			'analytics_record_longest_enc' => '最長の狩り(エンカウンター)',
+			'analytics_record_fastest_time' => '最短期間',
+			'analytics_record_longest_time' => '最長期間',
+			'analytics_record_luckiest' => '最も幸運なハント',
+			'analytics_record_unluckiest' => '最も不幸なハント',
+			'analytics_no_completed_hunts' => '色違いを探すハントを完了して、運の割合と記録を確認してください。',
+			'analytics_activity_title' => '光沢のある活動',
+			'analytics_activity_heatmap' => 'カレンダー',
+			'analytics_activity_months_subtitle' => '選択した期間の完了したハントとフェーズシャイニー',
+			'analytics_activity_heatmap_subtitle' => '過去20週間（毎日の漁獲量と段階）',
+			'analytics_heatmap_less' => 'より少ない',
+			'analytics_heatmap_more' => 'もっと見る',
+			'analytics_method_breakdown' => 'メソッドの内訳',
+			'analytics_game_breakdown' => 'ゲーム内訳',
+			'analytics_recent_milestones' => '最後のマイルストーン',
+			'analytics_phase_label' => ({required Object phase}) => 'フェーズ ${phase}',
+			'analytics_no_activity_yet' => 'まだ完了したハントやフェーズは記録されていません。',
+			'analytics_hunts_count' => ({required Object count}) => '${count} ハント',
+			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} 件',
+			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} デックス · ${hunts} ハント',
+			'analytics_luck_trend_title' => '運割合の推移',
+			'analytics_luck_trend_subtitle' => '完了したハントの累積比率（点線 = 1.0倍のオッズ）',
+			'analytics_luck_trend_min_points' => '運の推移を見るには、少なくとも2回ハントを完了してください。',
+			'analytics_period_week' => '週',
+			'analytics_period_month' => '月',
+			'analytics_period_year' => '年',
+			'analytics_period_all_time' => 'オールタイム',
+			'analytics_view_bars' => '梁',
+			'analytics_view_line' => '線',
+			'analytics_period_today' => '現在',
+			'analytics_all_time_growth_title' => 'オールタイムの色違い成長',
+			'analytics_all_time_growth_subtitle' => 'あなたの全履歴にわたる累積シャイニー＆フェーズ',
+			'analytics_window_events_badge' => ({required Object count}) => '${count} 件のイベント',
 			_ => null,
 		};
 	}

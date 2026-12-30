@@ -3320,6 +3320,67 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String catch_import_done_toast({required Object count}) => 'Import complete: ${count} updated';
 	@override String get create_dex_import_after_toggle => 'Import catch list after creating (HOME / Showdown / CSV)';
 	@override String get create_dex_import_after_sub => 'Opens the import dialog right after creating this Dex';
+	@override String get analytics_title => 'Estatísticas globais';
+	@override String get analytics_tooltip => 'Estatísticas globais';
+	@override String get analytics_tab_collector => 'Visão Geral do Colecionador';
+	@override String get analytics_tab_shiny_luck => 'Sorte-Brilhante';
+	@override String get analytics_tab_activity => 'Atividade';
+	@override String get analytics_empty_title => 'Ainda nenhum dado disponível';
+	@override String get analytics_empty_subtitle => 'Crie seu primeiro Pokédex ou comece uma Caçada Shiny para ver suas estatísticas globais de colecionador e sorte.';
+	@override String get analytics_species_coverage => 'Cobertura global de espécies';
+	@override String get analytics_species_unit => 'Espécie';
+	@override String get analytics_shiny_species => 'Espécies Brilhantes';
+	@override String get analytics_species_note => 'Dedupliado em todos os Dexes, incluindo Dexes Shiny, hunts concluídas e Shiny de fases.';
+	@override String get analytics_unique_forms => 'Formas únicas';
+	@override String get analytics_shiny_forms => 'Formas Brilhantes';
+	@override String get analytics_alphas => 'Entradas Alfa';
+	@override String get analytics_active_dexes => 'Dexes ativos';
+	@override String get analytics_top_dexes => 'Top Dexe';
+	@override String get analytics_no_dexes_yet => 'Ainda nenhum Pokédex criado.';
+	@override String get analytics_overall_luck => 'Taxa global de sorte Shiny';
+	@override String get analytics_luck_under_odds => 'Under Odds';
+	@override String get analytics_luck_at_odds => 'At Odds';
+	@override String get analytics_luck_over_odds => 'Over Odds';
+	@override String analytics_luck_rolls_summary({required Object actual, required Object expected, required Object count}) => '${actual} rolls reais vs. ${expected} esperados (${count} Caças)';
+	@override String get analytics_avg_hunt_ratio => 'Ø Ratio / Caça';
+	@override String get analytics_avg_enc_per_phase => 'Ø Encontros / Fase';
+	@override String get analytics_total_encounters => 'Total de Encounters';
+	@override String get analytics_total_hunt_time => 'Tempo total de caçadas';
+	@override String get analytics_records_title => 'Recordes (Caçadas concluídas)';
+	@override String get analytics_record_fastest_enc => 'Caça mais rápida (Encontros)';
+	@override String get analytics_record_longest_enc => 'Caçada Mais Longa (Encontros)';
+	@override String get analytics_record_fastest_time => 'Duração mais curta';
+	@override String get analytics_record_longest_time => 'Duração mais longa';
+	@override String get analytics_record_luckiest => 'Caçador mais feliz';
+	@override String get analytics_record_unluckiest => 'Hunt mais infeliz';
+	@override String get analytics_no_completed_hunts => 'Complete uma caça a Shiny para ver a taxa de sorte e os recordes.';
+	@override String get analytics_activity_title => 'Atividade Brilhante';
+	@override String get analytics_activity_heatmap => 'Calendário';
+	@override String get analytics_activity_months_subtitle => 'Caçadas concluídas e Shiny de fase no período selecionado';
+	@override String get analytics_activity_heatmap_subtitle => 'Últimas 20 semanas (capturas & fases diárias)';
+	@override String get analytics_heatmap_less => 'Menos';
+	@override String get analytics_heatmap_more => 'Mais';
+	@override String get analytics_method_breakdown => 'Divisão de Métodos';
+	@override String get analytics_game_breakdown => 'Divisão de Jogos';
+	@override String get analytics_recent_milestones => 'Últimos marcos';
+	@override String analytics_phase_label({required Object phase}) => 'Fase ${phase}';
+	@override String get analytics_no_activity_yet => 'Ainda não foram registradas Caçadas ou Fases concluídas.';
+	@override String analytics_hunts_count({required Object count}) => '${count} Caçadas';
+	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} Encontros';
+	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Caçadas';
+	@override String get analytics_luck_trend_title => 'Evolução da taxa de sorte';
+	@override String get analytics_luck_trend_subtitle => 'Razão Acumulativa sobre Hunts concluídas (tracejado = 1,0x Odds)';
+	@override String get analytics_luck_trend_min_points => 'Complete pelo menos 2 caçadas para ver o progresso da sorte.';
+	@override String get analytics_period_week => 'semana';
+	@override String get analytics_period_month => 'Mês';
+	@override String get analytics_period_year => 'Ano';
+	@override String get analytics_period_all_time => 'De todos os tempos';
+	@override String get analytics_view_bars => 'viga';
+	@override String get analytics_view_line => 'Linha';
+	@override String get analytics_period_today => 'Atual';
+	@override String get analytics_all_time_growth_title => 'Crescimento Brilhante de Todos os Tempos';
+	@override String get analytics_all_time_growth_subtitle => 'Brilhantes cumulativos e fases ao longo de todo o seu histórico';
+	@override String analytics_window_events_badge({required Object count}) => '${count} Eventos';
 }
 
 // Path: cli_api
@@ -6687,6 +6748,67 @@ extension on TranslationsPt {
 			'catch_import_done_toast' => ({required Object count}) => 'Import complete: ${count} updated',
 			'create_dex_import_after_toggle' => 'Import catch list after creating (HOME / Showdown / CSV)',
 			'create_dex_import_after_sub' => 'Opens the import dialog right after creating this Dex',
+			'analytics_title' => 'Estatísticas globais',
+			'analytics_tooltip' => 'Estatísticas globais',
+			'analytics_tab_collector' => 'Visão Geral do Colecionador',
+			'analytics_tab_shiny_luck' => 'Sorte-Brilhante',
+			'analytics_tab_activity' => 'Atividade',
+			'analytics_empty_title' => 'Ainda nenhum dado disponível',
+			'analytics_empty_subtitle' => 'Crie seu primeiro Pokédex ou comece uma Caçada Shiny para ver suas estatísticas globais de colecionador e sorte.',
+			'analytics_species_coverage' => 'Cobertura global de espécies',
+			'analytics_species_unit' => 'Espécie',
+			'analytics_shiny_species' => 'Espécies Brilhantes',
+			'analytics_species_note' => 'Dedupliado em todos os Dexes, incluindo Dexes Shiny, hunts concluídas e Shiny de fases.',
+			'analytics_unique_forms' => 'Formas únicas',
+			'analytics_shiny_forms' => 'Formas Brilhantes',
+			'analytics_alphas' => 'Entradas Alfa',
+			'analytics_active_dexes' => 'Dexes ativos',
+			'analytics_top_dexes' => 'Top Dexe',
+			'analytics_no_dexes_yet' => 'Ainda nenhum Pokédex criado.',
+			'analytics_overall_luck' => 'Taxa global de sorte Shiny',
+			'analytics_luck_under_odds' => 'Under Odds',
+			'analytics_luck_at_odds' => 'At Odds',
+			'analytics_luck_over_odds' => 'Over Odds',
+			'analytics_luck_rolls_summary' => ({required Object actual, required Object expected, required Object count}) => '${actual} rolls reais vs. ${expected} esperados (${count} Caças)',
+			'analytics_avg_hunt_ratio' => 'Ø Ratio / Caça',
+			'analytics_avg_enc_per_phase' => 'Ø Encontros / Fase',
+			'analytics_total_encounters' => 'Total de Encounters',
+			'analytics_total_hunt_time' => 'Tempo total de caçadas',
+			'analytics_records_title' => 'Recordes (Caçadas concluídas)',
+			'analytics_record_fastest_enc' => 'Caça mais rápida (Encontros)',
+			'analytics_record_longest_enc' => 'Caçada Mais Longa (Encontros)',
+			'analytics_record_fastest_time' => 'Duração mais curta',
+			'analytics_record_longest_time' => 'Duração mais longa',
+			'analytics_record_luckiest' => 'Caçador mais feliz',
+			'analytics_record_unluckiest' => 'Hunt mais infeliz',
+			'analytics_no_completed_hunts' => 'Complete uma caça a Shiny para ver a taxa de sorte e os recordes.',
+			'analytics_activity_title' => 'Atividade Brilhante',
+			'analytics_activity_heatmap' => 'Calendário',
+			'analytics_activity_months_subtitle' => 'Caçadas concluídas e Shiny de fase no período selecionado',
+			'analytics_activity_heatmap_subtitle' => 'Últimas 20 semanas (capturas & fases diárias)',
+			'analytics_heatmap_less' => 'Menos',
+			'analytics_heatmap_more' => 'Mais',
+			'analytics_method_breakdown' => 'Divisão de Métodos',
+			'analytics_game_breakdown' => 'Divisão de Jogos',
+			'analytics_recent_milestones' => 'Últimos marcos',
+			'analytics_phase_label' => ({required Object phase}) => 'Fase ${phase}',
+			'analytics_no_activity_yet' => 'Ainda não foram registradas Caçadas ou Fases concluídas.',
+			'analytics_hunts_count' => ({required Object count}) => '${count} Caçadas',
+			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} Encontros',
+			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Caçadas',
+			'analytics_luck_trend_title' => 'Evolução da taxa de sorte',
+			'analytics_luck_trend_subtitle' => 'Razão Acumulativa sobre Hunts concluídas (tracejado = 1,0x Odds)',
+			'analytics_luck_trend_min_points' => 'Complete pelo menos 2 caçadas para ver o progresso da sorte.',
+			'analytics_period_week' => 'semana',
+			'analytics_period_month' => 'Mês',
+			'analytics_period_year' => 'Ano',
+			'analytics_period_all_time' => 'De todos os tempos',
+			'analytics_view_bars' => 'viga',
+			'analytics_view_line' => 'Linha',
+			'analytics_period_today' => 'Atual',
+			'analytics_all_time_growth_title' => 'Crescimento Brilhante de Todos os Tempos',
+			'analytics_all_time_growth_subtitle' => 'Brilhantes cumulativos e fases ao longo de todo o seu histórico',
+			'analytics_window_events_badge' => ({required Object count}) => '${count} Eventos',
 			_ => null,
 		};
 	}

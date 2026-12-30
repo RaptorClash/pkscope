@@ -3320,6 +3320,67 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String catch_import_done_toast({required Object count}) => 'Import complete: ${count} updated';
 	@override String get create_dex_import_after_toggle => 'Import catch list after creating (HOME / Showdown / CSV)';
 	@override String get create_dex_import_after_sub => 'Opens the import dialog right after creating this Dex';
+	@override String get analytics_title => 'Глобальная статистика';
+	@override String get analytics_tooltip => 'Глобальная статистика';
+	@override String get analytics_tab_collector => 'Обзор коллекционера';
+	@override String get analytics_tab_shiny_luck => 'Блестящая удача';
+	@override String get analytics_tab_activity => 'Деятельность';
+	@override String get analytics_empty_title => 'Данные отсутствуют';
+	@override String get analytics_empty_subtitle => 'Создай свой первый Покедекс или начни охоту на Shiny, чтобы увидеть свою глобальную статистику коллекционера и удачи.';
+	@override String get analytics_species_coverage => 'Глобальное покрытие видов';
+	@override String get analytics_species_unit => 'Вид';
+	@override String get analytics_shiny_species => 'Shiny-виды';
+	@override String get analytics_species_note => 'Уникальные записи по всем Dex, включая Shiny-Dex, завершенные охоты и фазовые Shiny.';
+	@override String get analytics_unique_forms => 'Уникальные формы';
+	@override String get analytics_shiny_forms => 'Shiny-формы';
+	@override String get analytics_alphas => 'Альфа-записи';
+	@override String get analytics_active_dexes => 'Активные Дексы';
+	@override String get analytics_top_dexes => 'Топ Dexe';
+	@override String get analytics_no_dexes_yet => 'Ещё не созданы Покедексы.';
+	@override String get analytics_overall_luck => 'Глобальный коэффициент удачи Shiny';
+	@override String get analytics_luck_under_odds => 'Under Odds';
+	@override String get analytics_luck_at_odds => 'At Odds';
+	@override String get analytics_luck_over_odds => 'Over Odds';
+	@override String analytics_luck_rolls_summary({required Object actual, required Object expected, required Object count}) => '${actual} фактические броски против ${expected} ожидаемых (${count} охот)';
+	@override String get analytics_avg_hunt_ratio => 'Ø Соотношение / Охота';
+	@override String get analytics_avg_enc_per_phase => 'Ø Встречи / Фаза';
+	@override String get analytics_total_encounters => 'Общие встречи';
+	@override String get analytics_total_hunt_time => 'Общее время охоты';
+	@override String get analytics_records_title => 'Рекорды (завершённые охоты)';
+	@override String get analytics_record_fastest_enc => 'Самая быстрая охота (Встречи)';
+	@override String get analytics_record_longest_enc => 'Самые длинные охоты (встречи)';
+	@override String get analytics_record_fastest_time => 'Кратчайшая продолжительность';
+	@override String get analytics_record_longest_time => 'Самая длительная продолжительность';
+	@override String get analytics_record_luckiest => 'Счастливейшая охота';
+	@override String get analytics_record_unluckiest => 'Самая несчастная охота';
+	@override String get analytics_no_completed_hunts => 'Заверши Shiny Hunt, чтобы увидеть коэффициент удачи и рекорды.';
+	@override String get analytics_activity_title => 'Блестящая активность';
+	@override String get analytics_activity_heatmap => 'Календарь';
+	@override String get analytics_activity_months_subtitle => 'Завершенные охоты и фазовые шайн-версии за выбранный период';
+	@override String get analytics_activity_heatmap_subtitle => 'Последние 20 недель (ежедневные поимки и фазы)';
+	@override String get analytics_heatmap_less => 'Меньше';
+	@override String get analytics_heatmap_more => 'Больше';
+	@override String get analytics_method_breakdown => 'Разделение методов';
+	@override String get analytics_game_breakdown => 'Разбор игр';
+	@override String get analytics_recent_milestones => 'Последние достижения';
+	@override String analytics_phase_label({required Object phase}) => 'Фаза ${phase}';
+	@override String get analytics_no_activity_yet => 'Еще не зафиксировано завершенных охот или фаз.';
+	@override String analytics_hunts_count({required Object count}) => '${count} охот';
+	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} встреч';
+	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} Дексы · ${hunts} Охоты';
+	@override String get analytics_luck_trend_title => 'График коэффициента удачи';
+	@override String get analytics_luck_trend_subtitle => 'Накопительное соотношение по завершенным охотам (пунктир = 1,0x шансы)';
+	@override String get analytics_luck_trend_min_points => 'Завершите как минимум 2 охоты, чтобы увидеть историю удачи.';
+	@override String get analytics_period_week => 'Неделя';
+	@override String get analytics_period_month => 'Месяц';
+	@override String get analytics_period_year => 'Год';
+	@override String get analytics_period_all_time => 'Всё время';
+	@override String get analytics_view_bars => 'Балка';
+	@override String get analytics_view_line => 'Линия';
+	@override String get analytics_period_today => 'Текущий';
+	@override String get analytics_all_time_growth_title => 'Всего блестящее развитие';
+	@override String get analytics_all_time_growth_subtitle => 'Накопленные блестящие и фазы за всю вашу историю';
+	@override String analytics_window_events_badge({required Object count}) => '${count} событий';
 }
 
 // Path: cli_api
@@ -6687,6 +6748,67 @@ extension on TranslationsRu {
 			'catch_import_done_toast' => ({required Object count}) => 'Import complete: ${count} updated',
 			'create_dex_import_after_toggle' => 'Import catch list after creating (HOME / Showdown / CSV)',
 			'create_dex_import_after_sub' => 'Opens the import dialog right after creating this Dex',
+			'analytics_title' => 'Глобальная статистика',
+			'analytics_tooltip' => 'Глобальная статистика',
+			'analytics_tab_collector' => 'Обзор коллекционера',
+			'analytics_tab_shiny_luck' => 'Блестящая удача',
+			'analytics_tab_activity' => 'Деятельность',
+			'analytics_empty_title' => 'Данные отсутствуют',
+			'analytics_empty_subtitle' => 'Создай свой первый Покедекс или начни охоту на Shiny, чтобы увидеть свою глобальную статистику коллекционера и удачи.',
+			'analytics_species_coverage' => 'Глобальное покрытие видов',
+			'analytics_species_unit' => 'Вид',
+			'analytics_shiny_species' => 'Shiny-виды',
+			'analytics_species_note' => 'Уникальные записи по всем Dex, включая Shiny-Dex, завершенные охоты и фазовые Shiny.',
+			'analytics_unique_forms' => 'Уникальные формы',
+			'analytics_shiny_forms' => 'Shiny-формы',
+			'analytics_alphas' => 'Альфа-записи',
+			'analytics_active_dexes' => 'Активные Дексы',
+			'analytics_top_dexes' => 'Топ Dexe',
+			'analytics_no_dexes_yet' => 'Ещё не созданы Покедексы.',
+			'analytics_overall_luck' => 'Глобальный коэффициент удачи Shiny',
+			'analytics_luck_under_odds' => 'Under Odds',
+			'analytics_luck_at_odds' => 'At Odds',
+			'analytics_luck_over_odds' => 'Over Odds',
+			'analytics_luck_rolls_summary' => ({required Object actual, required Object expected, required Object count}) => '${actual} фактические броски против ${expected} ожидаемых (${count} охот)',
+			'analytics_avg_hunt_ratio' => 'Ø Соотношение / Охота',
+			'analytics_avg_enc_per_phase' => 'Ø Встречи / Фаза',
+			'analytics_total_encounters' => 'Общие встречи',
+			'analytics_total_hunt_time' => 'Общее время охоты',
+			'analytics_records_title' => 'Рекорды (завершённые охоты)',
+			'analytics_record_fastest_enc' => 'Самая быстрая охота (Встречи)',
+			'analytics_record_longest_enc' => 'Самые длинные охоты (встречи)',
+			'analytics_record_fastest_time' => 'Кратчайшая продолжительность',
+			'analytics_record_longest_time' => 'Самая длительная продолжительность',
+			'analytics_record_luckiest' => 'Счастливейшая охота',
+			'analytics_record_unluckiest' => 'Самая несчастная охота',
+			'analytics_no_completed_hunts' => 'Заверши Shiny Hunt, чтобы увидеть коэффициент удачи и рекорды.',
+			'analytics_activity_title' => 'Блестящая активность',
+			'analytics_activity_heatmap' => 'Календарь',
+			'analytics_activity_months_subtitle' => 'Завершенные охоты и фазовые шайн-версии за выбранный период',
+			'analytics_activity_heatmap_subtitle' => 'Последние 20 недель (ежедневные поимки и фазы)',
+			'analytics_heatmap_less' => 'Меньше',
+			'analytics_heatmap_more' => 'Больше',
+			'analytics_method_breakdown' => 'Разделение методов',
+			'analytics_game_breakdown' => 'Разбор игр',
+			'analytics_recent_milestones' => 'Последние достижения',
+			'analytics_phase_label' => ({required Object phase}) => 'Фаза ${phase}',
+			'analytics_no_activity_yet' => 'Еще не зафиксировано завершенных охот или фаз.',
+			'analytics_hunts_count' => ({required Object count}) => '${count} охот',
+			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} встреч',
+			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} Дексы · ${hunts} Охоты',
+			'analytics_luck_trend_title' => 'График коэффициента удачи',
+			'analytics_luck_trend_subtitle' => 'Накопительное соотношение по завершенным охотам (пунктир = 1,0x шансы)',
+			'analytics_luck_trend_min_points' => 'Завершите как минимум 2 охоты, чтобы увидеть историю удачи.',
+			'analytics_period_week' => 'Неделя',
+			'analytics_period_month' => 'Месяц',
+			'analytics_period_year' => 'Год',
+			'analytics_period_all_time' => 'Всё время',
+			'analytics_view_bars' => 'Балка',
+			'analytics_view_line' => 'Линия',
+			'analytics_period_today' => 'Текущий',
+			'analytics_all_time_growth_title' => 'Всего блестящее развитие',
+			'analytics_all_time_growth_subtitle' => 'Накопленные блестящие и фазы за всю вашу историю',
+			'analytics_window_events_badge' => ({required Object count}) => '${count} событий',
 			_ => null,
 		};
 	}

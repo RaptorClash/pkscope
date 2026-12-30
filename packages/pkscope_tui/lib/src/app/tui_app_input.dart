@@ -67,18 +67,19 @@ extension _TuiAppInput on TuiApp {
       return;
     }
     if (ev.key == TuiKey.tab) {
-      _activeTab = (_activeTab + 1) % 5;
+      _activeTab = (_activeTab + 1) % 6;
       return;
     }
     if (ev.key == TuiKey.shiftTab) {
-      _activeTab = (_activeTab + 4) % 5;
+      _activeTab = (_activeTab + 5) % 6;
       return;
     }
     if (ev.char == '1' ||
         ev.char == '2' ||
         ev.char == '3' ||
         ev.char == '4' ||
-        ev.char == '5') {
+        ev.char == '5' ||
+        ev.char == '6') {
       _activeTab = int.parse(ev.char!) - 1;
       return;
     }

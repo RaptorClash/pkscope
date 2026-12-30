@@ -60,6 +60,7 @@ extension _TuiAppRender on TuiApp {
       '[3] ${CoreI18n.tr(config.uiLanguage, 'nav_shiny')}',
       '[4] ${CoreI18n.tr(config.uiLanguage, 'nav_tools')}',
       '[5] ${CoreI18n.tr(config.uiLanguage, 'nav_settings')}',
+      '[6] ${CoreI18n.tr(config.uiLanguage, 'nav_analytics')}',
     ];
     var tx = 1;
     for (var i = 0; i < tabs.length; i++) {
@@ -245,13 +246,20 @@ extension _TuiAppRender on TuiApp {
             _handleSettingsKey(const TuiInputEvent.key(TuiKey.enter));
           },
         );
+      case 5:
+        AnalyticsView.paint(
+          viewCtx,
+          y: bodyY,
+          h: bodyH,
+          snapshot: _getAnalyticsSnapshot(),
+        );
     }
 
     final footerY = (h - 1).clamp(0, h - 1);
     buffer.fillRect(0, footerY, w, 1, bg: theme.headerBg);
     final hint = _isSearching
         ? ' Search: ${_searchQuery}_  (Enter/Esc)'
-        : ' [Tab/1-5] Views  [Arrows/hjkl] Move  [?] ${CoreI18n.tr(config.uiLanguage, 'hint_help')}  [q] ${CoreI18n.tr(config.uiLanguage, 'hint_quit')}';
+        : ' [Tab/1-6] Views  [Arrows/hjkl] Move  [?] ${CoreI18n.tr(config.uiLanguage, 'hint_help')}  [q] ${CoreI18n.tr(config.uiLanguage, 'hint_quit')}';
 
     final toastW = _statusMessage.isNotEmpty
         ? (TerminalBuffer.textDisplayWidth(_statusMessage) + 3).clamp(0, w ~/ 2)
@@ -312,7 +320,7 @@ extension _TuiAppRender on TuiApp {
   void _paintHelpOverlay() {
     final w = buffer.width;
     final h = buffer.height;
-    final bw = (w - 8).clamp(24, 68);
+    final bw = (w - 8).clamp(24, 76);
     final bh = (h - 6).clamp(8, 15);
     final bx = (w - bw) ~/ 2;
     final by = (h - bh) ~/ 2;
@@ -329,7 +337,7 @@ extension _TuiAppRender on TuiApp {
     );
 
     const lines = [
-      'Tab / Shift+Tab / 1-5  Switch Views (Dex, Home, Shiny, Tools, Settings)',
+      'Tab / Shift+Tab / 1-6  Views (Dex/Home/Shiny/Tools/Settings/Analytics)',
       'Arrows / hjkl / PgUp   Navigate Tree, 6x5 Box Grid & Lists',
       'Enter / Space / s / a  Open / Catch / Shiny / Alpha',
       'v / f / / / g / </>    Box<->List / Filter / Search / Jump / Switch Dex',

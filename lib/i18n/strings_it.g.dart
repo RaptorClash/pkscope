@@ -3320,6 +3320,67 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String catch_import_done_toast({required Object count}) => 'Import complete: ${count} updated';
 	@override String get create_dex_import_after_toggle => 'Import catch list after creating (HOME / Showdown / CSV)';
 	@override String get create_dex_import_after_sub => 'Opens the import dialog right after creating this Dex';
+	@override String get analytics_title => 'Statistiche globali';
+	@override String get analytics_tooltip => 'Statistiche globali';
+	@override String get analytics_tab_collector => 'Panoramica dei collezionisti';
+	@override String get analytics_tab_shiny_luck => 'Fortuna-Lucente';
+	@override String get analytics_tab_activity => 'Attività';
+	@override String get analytics_empty_title => 'Nessun dato disponibile';
+	@override String get analytics_empty_subtitle => 'Crea il tuo primo Pokédex o avvia una caccia Shiny per vedere le tue statistiche globali di collezione e fortuna.';
+	@override String get analytics_species_coverage => 'Copertura globale delle specie';
+	@override String get analytics_species_unit => 'Specie';
+	@override String get analytics_shiny_species => 'Specie Shiny';
+	@override String get analytics_species_note => 'Deduplicato su tutti i Dex inclusi Dex Shiny, Hunts completati e Shiny di fase.';
+	@override String get analytics_unique_forms => 'Forme uniche';
+	@override String get analytics_shiny_forms => 'Forme Shiny';
+	@override String get analytics_alphas => 'Voci Alpha';
+	@override String get analytics_active_dexes => 'Dex attivi';
+	@override String get analytics_top_dexes => 'Top Dexe';
+	@override String get analytics_no_dexes_yet => 'Non sono state ancora create Pokédex.';
+	@override String get analytics_overall_luck => 'Rapporto globale fortuna luccicante';
+	@override String get analytics_luck_under_odds => 'Under Odds';
+	@override String get analytics_luck_at_odds => 'At Odds';
+	@override String get analytics_luck_over_odds => 'Over Odds';
+	@override String analytics_luck_rolls_summary({required Object actual, required Object expected, required Object count}) => '${actual} Rolls effettivi vs. ${expected} previsti (${count} Hunts)';
+	@override String get analytics_avg_hunt_ratio => 'Ø Rapporto / Caccia';
+	@override String get analytics_avg_enc_per_phase => 'Ø Incontri / Fase';
+	@override String get analytics_total_encounters => 'Incontri totali';
+	@override String get analytics_total_hunt_time => 'Tempo totale di caccia';
+	@override String get analytics_records_title => 'Record (Hunt completati)';
+	@override String get analytics_record_fastest_enc => 'Caccia più veloce (Incontri)';
+	@override String get analytics_record_longest_enc => 'Caccia più lunga (Incontri)';
+	@override String get analytics_record_fastest_time => 'Durata più breve';
+	@override String get analytics_record_longest_time => 'Durata più lunga';
+	@override String get analytics_record_luckiest => 'Caccia più felice';
+	@override String get analytics_record_unluckiest => 'Caccia più infelice';
+	@override String get analytics_no_completed_hunts => 'Completa una Shiny Hunt per vedere il rapporto di fortuna e i record.';
+	@override String get analytics_activity_title => 'Attività Shiny';
+	@override String get analytics_activity_heatmap => 'Calendario';
+	@override String get analytics_activity_months_subtitle => 'Hunt completati e Shiny di fase nel periodo selezionato';
+	@override String get analytics_activity_heatmap_subtitle => 'Ultime 20 settimane (catture giornaliere e fasi)';
+	@override String get analytics_heatmap_less => 'Meno';
+	@override String get analytics_heatmap_more => 'Altri';
+	@override String get analytics_method_breakdown => 'Suddivisione dei metodi';
+	@override String get analytics_game_breakdown => 'Suddivisione dei giochi';
+	@override String get analytics_recent_milestones => 'Ultimi traguardi';
+	@override String analytics_phase_label({required Object phase}) => 'Fase ${phase}';
+	@override String get analytics_no_activity_yet => 'Non sono state ancora registrate cacce o fasi completate.';
+	@override String analytics_hunts_count({required Object count}) => '${count} Cacce';
+	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} Enc.';
+	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Cacce';
+	@override String get analytics_luck_trend_title => 'Andamento del rapporto di fortuna';
+	@override String get analytics_luck_trend_subtitle => 'Rapporto cumulativo sulle cacce completate (tratteggiato = 1,0x probabilità)';
+	@override String get analytics_luck_trend_min_points => 'Completa almeno 2 catture per vedere il grafico della fortuna.';
+	@override String get analytics_period_week => 'settimana';
+	@override String get analytics_period_month => 'Mese';
+	@override String get analytics_period_year => 'Anno';
+	@override String get analytics_period_all_time => 'Di tutti i tempi';
+	@override String get analytics_view_bars => 'Barre';
+	@override String get analytics_view_line => 'Linea';
+	@override String get analytics_period_today => 'Attuale';
+	@override String get analytics_all_time_growth_title => 'Crescita Shiny di tutti i tempi';
+	@override String get analytics_all_time_growth_subtitle => 'Shiny cumulativi & fasi su tutta la tua storia';
+	@override String analytics_window_events_badge({required Object count}) => '${count} eventi';
 }
 
 // Path: cli_api
@@ -6687,6 +6748,67 @@ extension on TranslationsIt {
 			'catch_import_done_toast' => ({required Object count}) => 'Import complete: ${count} updated',
 			'create_dex_import_after_toggle' => 'Import catch list after creating (HOME / Showdown / CSV)',
 			'create_dex_import_after_sub' => 'Opens the import dialog right after creating this Dex',
+			'analytics_title' => 'Statistiche globali',
+			'analytics_tooltip' => 'Statistiche globali',
+			'analytics_tab_collector' => 'Panoramica dei collezionisti',
+			'analytics_tab_shiny_luck' => 'Fortuna-Lucente',
+			'analytics_tab_activity' => 'Attività',
+			'analytics_empty_title' => 'Nessun dato disponibile',
+			'analytics_empty_subtitle' => 'Crea il tuo primo Pokédex o avvia una caccia Shiny per vedere le tue statistiche globali di collezione e fortuna.',
+			'analytics_species_coverage' => 'Copertura globale delle specie',
+			'analytics_species_unit' => 'Specie',
+			'analytics_shiny_species' => 'Specie Shiny',
+			'analytics_species_note' => 'Deduplicato su tutti i Dex inclusi Dex Shiny, Hunts completati e Shiny di fase.',
+			'analytics_unique_forms' => 'Forme uniche',
+			'analytics_shiny_forms' => 'Forme Shiny',
+			'analytics_alphas' => 'Voci Alpha',
+			'analytics_active_dexes' => 'Dex attivi',
+			'analytics_top_dexes' => 'Top Dexe',
+			'analytics_no_dexes_yet' => 'Non sono state ancora create Pokédex.',
+			'analytics_overall_luck' => 'Rapporto globale fortuna luccicante',
+			'analytics_luck_under_odds' => 'Under Odds',
+			'analytics_luck_at_odds' => 'At Odds',
+			'analytics_luck_over_odds' => 'Over Odds',
+			'analytics_luck_rolls_summary' => ({required Object actual, required Object expected, required Object count}) => '${actual} Rolls effettivi vs. ${expected} previsti (${count} Hunts)',
+			'analytics_avg_hunt_ratio' => 'Ø Rapporto / Caccia',
+			'analytics_avg_enc_per_phase' => 'Ø Incontri / Fase',
+			'analytics_total_encounters' => 'Incontri totali',
+			'analytics_total_hunt_time' => 'Tempo totale di caccia',
+			'analytics_records_title' => 'Record (Hunt completati)',
+			'analytics_record_fastest_enc' => 'Caccia più veloce (Incontri)',
+			'analytics_record_longest_enc' => 'Caccia più lunga (Incontri)',
+			'analytics_record_fastest_time' => 'Durata più breve',
+			'analytics_record_longest_time' => 'Durata più lunga',
+			'analytics_record_luckiest' => 'Caccia più felice',
+			'analytics_record_unluckiest' => 'Caccia più infelice',
+			'analytics_no_completed_hunts' => 'Completa una Shiny Hunt per vedere il rapporto di fortuna e i record.',
+			'analytics_activity_title' => 'Attività Shiny',
+			'analytics_activity_heatmap' => 'Calendario',
+			'analytics_activity_months_subtitle' => 'Hunt completati e Shiny di fase nel periodo selezionato',
+			'analytics_activity_heatmap_subtitle' => 'Ultime 20 settimane (catture giornaliere e fasi)',
+			'analytics_heatmap_less' => 'Meno',
+			'analytics_heatmap_more' => 'Altri',
+			'analytics_method_breakdown' => 'Suddivisione dei metodi',
+			'analytics_game_breakdown' => 'Suddivisione dei giochi',
+			'analytics_recent_milestones' => 'Ultimi traguardi',
+			'analytics_phase_label' => ({required Object phase}) => 'Fase ${phase}',
+			'analytics_no_activity_yet' => 'Non sono state ancora registrate cacce o fasi completate.',
+			'analytics_hunts_count' => ({required Object count}) => '${count} Cacce',
+			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} Enc.',
+			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Cacce',
+			'analytics_luck_trend_title' => 'Andamento del rapporto di fortuna',
+			'analytics_luck_trend_subtitle' => 'Rapporto cumulativo sulle cacce completate (tratteggiato = 1,0x probabilità)',
+			'analytics_luck_trend_min_points' => 'Completa almeno 2 catture per vedere il grafico della fortuna.',
+			'analytics_period_week' => 'settimana',
+			'analytics_period_month' => 'Mese',
+			'analytics_period_year' => 'Anno',
+			'analytics_period_all_time' => 'Di tutti i tempi',
+			'analytics_view_bars' => 'Barre',
+			'analytics_view_line' => 'Linea',
+			'analytics_period_today' => 'Attuale',
+			'analytics_all_time_growth_title' => 'Crescita Shiny di tutti i tempi',
+			'analytics_all_time_growth_subtitle' => 'Shiny cumulativi & fasi su tutta la tua storia',
+			'analytics_window_events_badge' => ({required Object count}) => '${count} eventi',
 			_ => null,
 		};
 	}

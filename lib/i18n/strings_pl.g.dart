@@ -3320,6 +3320,67 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String catch_import_done_toast({required Object count}) => 'Import complete: ${count} updated';
 	@override String get create_dex_import_after_toggle => 'Import catch list after creating (HOME / Showdown / CSV)';
 	@override String get create_dex_import_after_sub => 'Opens the import dialog right after creating this Dex';
+	@override String get analytics_title => 'Statystyki globalne';
+	@override String get analytics_tooltip => 'Statystyki globalne';
+	@override String get analytics_tab_collector => 'Przegląd kolekcji';
+	@override String get analytics_tab_shiny_luck => 'Shiny-Szczęście';
+	@override String get analytics_tab_activity => 'aktywność';
+	@override String get analytics_empty_title => 'Brak danych';
+	@override String get analytics_empty_subtitle => 'Stwórz swój pierwszy Pokédex lub rozpocznij polowanie na Shiny, aby zobaczyć swoje globalne statystyki kolekcjonera i szczęścia.';
+	@override String get analytics_species_coverage => 'Globalne pokrycie gatunkowe';
+	@override String get analytics_species_unit => 'gatunek';
+	@override String get analytics_shiny_species => 'Gatunki błyszczące';
+	@override String get analytics_species_note => 'Zdeduplikowane we wszystkich Dexach, w tym w Shiny-Dexach, ukończonych polowaniach i Shiny fazowych.';
+	@override String get analytics_unique_forms => 'Unikalne formy';
+	@override String get analytics_shiny_forms => 'Formy błyszczące';
+	@override String get analytics_alphas => 'Wpisy Alfa';
+	@override String get analytics_active_dexes => 'Aktywne Dexe';
+	@override String get analytics_top_dexes => 'Najlepsze Pokédexy';
+	@override String get analytics_no_dexes_yet => 'Jeszcze nie utworzono Pokédexów.';
+	@override String get analytics_overall_luck => 'Globalny współczynnik szczęścia Shiny';
+	@override String get analytics_luck_under_odds => 'Under Odds';
+	@override String get analytics_luck_at_odds => 'At Odds';
+	@override String get analytics_luck_over_odds => 'Over Odds';
+	@override String analytics_luck_rolls_summary({required Object actual, required Object expected, required Object count}) => '${actual} faktyczne Rolls vs. ${expected} oczekiwane (${count} Hunts)';
+	@override String get analytics_avg_hunt_ratio => 'Ø Wskaźnik / Polowanie';
+	@override String get analytics_avg_enc_per_phase => 'Ø Spotkania / Faza';
+	@override String get analytics_total_encounters => 'Łączna liczba spotkań';
+	@override String get analytics_total_hunt_time => 'Całkowity czas polowania';
+	@override String get analytics_records_title => 'Rekordy (Zakończone polowania)';
+	@override String get analytics_record_fastest_enc => 'Najszybsze polowanie (Spotkania)';
+	@override String get analytics_record_longest_enc => 'Najdłuższe poszukiwania (spotkania)';
+	@override String get analytics_record_fastest_time => 'Najkrótszy czas';
+	@override String get analytics_record_longest_time => 'Najdłuższy czas';
+	@override String get analytics_record_luckiest => 'Najszczęśliwsze polowanie';
+	@override String get analytics_record_unluckiest => 'Najsmutniejsza łowczyni';
+	@override String get analytics_no_completed_hunts => 'Zakończ Polowanie na Shiny, aby zobaczyć współczynnik szczęścia i rekordy.';
+	@override String get analytics_activity_title => 'Aktywność Shiny';
+	@override String get analytics_activity_heatmap => 'Kalendarz';
+	@override String get analytics_activity_months_subtitle => 'Zakończone polowania i fazy Shiny w wybranym okresie';
+	@override String get analytics_activity_heatmap_subtitle => 'Ostatnie 20 tygodni (codzienne połowy i fazy)';
+	@override String get analytics_heatmap_less => 'Mniej';
+	@override String get analytics_heatmap_more => 'Więcej';
+	@override String get analytics_method_breakdown => 'Rozbicie metod';
+	@override String get analytics_game_breakdown => 'Szczegóły gier';
+	@override String get analytics_recent_milestones => 'Ostatnie kamienie milowe';
+	@override String analytics_phase_label({required Object phase}) => 'Faza ${phase}';
+	@override String get analytics_no_activity_yet => 'Jeszcze nie zarejestrowano żadnych zakończonych łowów ani faz.';
+	@override String analytics_hunts_count({required Object count}) => '${count} polowań';
+	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} Enc.';
+	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Polowania';
+	@override String get analytics_luck_trend_title => 'Trend wskaźnika szczęścia';
+	@override String get analytics_luck_trend_subtitle => 'Suma stosunku dla zakończonych łowów (kreskowane = 1,0x szanse)';
+	@override String get analytics_luck_trend_min_points => 'Ukończ co najmniej 2 polowania, aby zobaczyć historię szczęścia.';
+	@override String get analytics_period_week => 'tydzień';
+	@override String get analytics_period_month => 'miesiąc';
+	@override String get analytics_period_year => 'rok';
+	@override String get analytics_period_all_time => 'Wszystkie czasy';
+	@override String get analytics_view_bars => 'belka';
+	@override String get analytics_view_line => 'Linia';
+	@override String get analytics_period_today => 'Bieżący';
+	@override String get analytics_all_time_growth_title => 'Wzrost błyszczący wszech czasów';
+	@override String get analytics_all_time_growth_subtitle => 'Skumulowane Shiny i fazy w całej Twojej historii';
+	@override String analytics_window_events_badge({required Object count}) => '${count} Wydarzeń';
 }
 
 // Path: cli_api
@@ -6687,6 +6748,67 @@ extension on TranslationsPl {
 			'catch_import_done_toast' => ({required Object count}) => 'Import complete: ${count} updated',
 			'create_dex_import_after_toggle' => 'Import catch list after creating (HOME / Showdown / CSV)',
 			'create_dex_import_after_sub' => 'Opens the import dialog right after creating this Dex',
+			'analytics_title' => 'Statystyki globalne',
+			'analytics_tooltip' => 'Statystyki globalne',
+			'analytics_tab_collector' => 'Przegląd kolekcji',
+			'analytics_tab_shiny_luck' => 'Shiny-Szczęście',
+			'analytics_tab_activity' => 'aktywność',
+			'analytics_empty_title' => 'Brak danych',
+			'analytics_empty_subtitle' => 'Stwórz swój pierwszy Pokédex lub rozpocznij polowanie na Shiny, aby zobaczyć swoje globalne statystyki kolekcjonera i szczęścia.',
+			'analytics_species_coverage' => 'Globalne pokrycie gatunkowe',
+			'analytics_species_unit' => 'gatunek',
+			'analytics_shiny_species' => 'Gatunki błyszczące',
+			'analytics_species_note' => 'Zdeduplikowane we wszystkich Dexach, w tym w Shiny-Dexach, ukończonych polowaniach i Shiny fazowych.',
+			'analytics_unique_forms' => 'Unikalne formy',
+			'analytics_shiny_forms' => 'Formy błyszczące',
+			'analytics_alphas' => 'Wpisy Alfa',
+			'analytics_active_dexes' => 'Aktywne Dexe',
+			'analytics_top_dexes' => 'Najlepsze Pokédexy',
+			'analytics_no_dexes_yet' => 'Jeszcze nie utworzono Pokédexów.',
+			'analytics_overall_luck' => 'Globalny współczynnik szczęścia Shiny',
+			'analytics_luck_under_odds' => 'Under Odds',
+			'analytics_luck_at_odds' => 'At Odds',
+			'analytics_luck_over_odds' => 'Over Odds',
+			'analytics_luck_rolls_summary' => ({required Object actual, required Object expected, required Object count}) => '${actual} faktyczne Rolls vs. ${expected} oczekiwane (${count} Hunts)',
+			'analytics_avg_hunt_ratio' => 'Ø Wskaźnik / Polowanie',
+			'analytics_avg_enc_per_phase' => 'Ø Spotkania / Faza',
+			'analytics_total_encounters' => 'Łączna liczba spotkań',
+			'analytics_total_hunt_time' => 'Całkowity czas polowania',
+			'analytics_records_title' => 'Rekordy (Zakończone polowania)',
+			'analytics_record_fastest_enc' => 'Najszybsze polowanie (Spotkania)',
+			'analytics_record_longest_enc' => 'Najdłuższe poszukiwania (spotkania)',
+			'analytics_record_fastest_time' => 'Najkrótszy czas',
+			'analytics_record_longest_time' => 'Najdłuższy czas',
+			'analytics_record_luckiest' => 'Najszczęśliwsze polowanie',
+			'analytics_record_unluckiest' => 'Najsmutniejsza łowczyni',
+			'analytics_no_completed_hunts' => 'Zakończ Polowanie na Shiny, aby zobaczyć współczynnik szczęścia i rekordy.',
+			'analytics_activity_title' => 'Aktywność Shiny',
+			'analytics_activity_heatmap' => 'Kalendarz',
+			'analytics_activity_months_subtitle' => 'Zakończone polowania i fazy Shiny w wybranym okresie',
+			'analytics_activity_heatmap_subtitle' => 'Ostatnie 20 tygodni (codzienne połowy i fazy)',
+			'analytics_heatmap_less' => 'Mniej',
+			'analytics_heatmap_more' => 'Więcej',
+			'analytics_method_breakdown' => 'Rozbicie metod',
+			'analytics_game_breakdown' => 'Szczegóły gier',
+			'analytics_recent_milestones' => 'Ostatnie kamienie milowe',
+			'analytics_phase_label' => ({required Object phase}) => 'Faza ${phase}',
+			'analytics_no_activity_yet' => 'Jeszcze nie zarejestrowano żadnych zakończonych łowów ani faz.',
+			'analytics_hunts_count' => ({required Object count}) => '${count} polowań',
+			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} Enc.',
+			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Polowania',
+			'analytics_luck_trend_title' => 'Trend wskaźnika szczęścia',
+			'analytics_luck_trend_subtitle' => 'Suma stosunku dla zakończonych łowów (kreskowane = 1,0x szanse)',
+			'analytics_luck_trend_min_points' => 'Ukończ co najmniej 2 polowania, aby zobaczyć historię szczęścia.',
+			'analytics_period_week' => 'tydzień',
+			'analytics_period_month' => 'miesiąc',
+			'analytics_period_year' => 'rok',
+			'analytics_period_all_time' => 'Wszystkie czasy',
+			'analytics_view_bars' => 'belka',
+			'analytics_view_line' => 'Linia',
+			'analytics_period_today' => 'Bieżący',
+			'analytics_all_time_growth_title' => 'Wzrost błyszczący wszech czasów',
+			'analytics_all_time_growth_subtitle' => 'Skumulowane Shiny i fazy w całej Twojej historii',
+			'analytics_window_events_badge' => ({required Object count}) => '${count} Wydarzeń',
 			_ => null,
 		};
 	}
