@@ -10159,6 +10159,48 @@ class Translations$cli_api$de {
 
 	/// de: 'Server-Konfiguration ({host}:{port}) gespeichert.'
 	String get config_saved_success => 'Server-Konfiguration ({host}:{port}) gespeichert.';
+
+	/// de: 'OBS Browser-Source Overlay'
+	String get overlay_title => 'OBS Browser-Source Overlay';
+
+	/// de: 'Read-Only HTML-Overlay mit visuellem Editor (16:9, 9:16 Hochkant, DS Dual-Screen & Widgets)'
+	String get overlay_subtitle => 'Read-Only HTML-Overlay mit visuellem Editor (16:9, 9:16 Hochkant, DS Dual-Screen & Widgets)';
+
+	/// de: 'Overlay-Profil'
+	String get overlay_profile_label => 'Overlay-Profil';
+
+	/// de: 'Overlay Studio öffnen'
+	String get overlay_open_studio => 'Overlay Studio öffnen';
+
+	/// de: 'OBS-URL kopieren'
+	String get overlay_copy_url => 'OBS-URL kopieren';
+
+	/// de: 'OBS-Overlay-URL in die Zwischenablage kopiert.'
+	String get overlay_url_copied => 'OBS-Overlay-URL in die Zwischenablage kopiert.';
+
+	/// de: 'Overlay-Token rotieren'
+	String get overlay_rotate_token => 'Overlay-Token rotieren';
+
+	/// de: 'Read-Only Overlay-Token erneuert. Bitte vorhandene OBS-Quellen mit der neuen URL aktualisieren.'
+	String get overlay_token_rotated => 'Read-Only Overlay-Token erneuert. Bitte vorhandene OBS-Quellen mit der neuen URL aktualisieren.';
+
+	/// de: 'Starte zuerst den lokalen Live-Sync-Server, um das OBS-Overlay zu nutzen.'
+	String get overlay_server_stopped_warning => 'Starte zuerst den lokalen Live-Sync-Server, um das OBS-Overlay zu nutzen.';
+
+	/// de: 'Browser konnte nicht automatisch geöffnet werden.'
+	String get overlay_studio_open_failed => 'Browser konnte nicht automatisch geöffnet werden.';
+
+	/// de: 'OBS-Kurzanleitung (3 Schritte)'
+	String get overlay_guide_title => 'OBS-Kurzanleitung (3 Schritte)';
+
+	/// de: '1. In OBS unten bei Quellen auf + → Browser klicken.'
+	String get overlay_guide_step1 => '1. In OBS unten bei Quellen auf + → Browser klicken.';
+
+	/// de: '2. Oben auf „OBS-URL kopieren“ klicken und die URL in OBS einfügen.'
+	String get overlay_guide_step2 => '2. Oben auf „OBS-URL kopieren“ klicken und die URL in OBS einfügen.';
+
+	/// de: '3. Profil-Größe eintragen (z. B. 1920×1080 oder 1080×1920). Transparente Bereiche zeigen automatisch dein Spiel & deine Webcam.'
+	String get overlay_guide_step3 => '3. Profil-Größe eintragen (z. B. 1920×1080 oder 1080×1920). Transparente Bereiche zeigen automatisch dein Spiel & deine Webcam.';
 }
 
 /// The flat map containing all translations for locale <de>.
@@ -12797,6 +12839,20 @@ extension on Translations {
 			'cli_api.token_required_warning' => 'Für LAN- oder Custom-IP-Zugriff muss ein eigener Token gesetzt werden.',
 			'cli_api.token_min_length_warning' => 'Für LAN- oder Custom-IP-Zugriff muss der eigene Token mindestens {min} Zeichen lang sein.',
 			'cli_api.config_saved_success' => 'Server-Konfiguration ({host}:{port}) gespeichert.',
+			'cli_api.overlay_title' => 'OBS Browser-Source Overlay',
+			'cli_api.overlay_subtitle' => 'Read-Only HTML-Overlay mit visuellem Editor (16:9, 9:16 Hochkant, DS Dual-Screen & Widgets)',
+			'cli_api.overlay_profile_label' => 'Overlay-Profil',
+			'cli_api.overlay_open_studio' => 'Overlay Studio öffnen',
+			'cli_api.overlay_copy_url' => 'OBS-URL kopieren',
+			'cli_api.overlay_url_copied' => 'OBS-Overlay-URL in die Zwischenablage kopiert.',
+			'cli_api.overlay_rotate_token' => 'Overlay-Token rotieren',
+			'cli_api.overlay_token_rotated' => 'Read-Only Overlay-Token erneuert. Bitte vorhandene OBS-Quellen mit der neuen URL aktualisieren.',
+			'cli_api.overlay_server_stopped_warning' => 'Starte zuerst den lokalen Live-Sync-Server, um das OBS-Overlay zu nutzen.',
+			'cli_api.overlay_studio_open_failed' => 'Browser konnte nicht automatisch geöffnet werden.',
+			'cli_api.overlay_guide_title' => 'OBS-Kurzanleitung (3 Schritte)',
+			'cli_api.overlay_guide_step1' => '1. In OBS unten bei Quellen auf + → Browser klicken.',
+			'cli_api.overlay_guide_step2' => '2. Oben auf „OBS-URL kopieren“ klicken und die URL in OBS einfügen.',
+			'cli_api.overlay_guide_step3' => '3. Profil-Größe eintragen (z. B. 1920×1080 oder 1080×1920). Transparente Bereiche zeigen automatisch dein Spiel & deine Webcam.',
 			'recovery_title' => 'Kritischer Fehler beim Starten',
 			'recovery_subtitle' => 'Die App konnte wegen eines Datenbank- oder Update-Fehlers nicht gestartet werden. Du kannst nach einem Hotfix-Update suchen oder auf eine vorherige Version wechseln.',
 			'recovery_no_update_found' => 'Kein neueres Update gefunden. Nutze stattdessen Downgrade, um zu einer früheren Version zurückzukehren.',
@@ -13237,6 +13293,8 @@ extension on Translations {
 			'event_type_local_in_life' => 'Vor-Ort / Lokal',
 			'event_type_qr_code' => 'QR-Code',
 			'event_type_home_gift' => 'HOME-Geschenk',
+			_ => null,
+		} ?? switch (path) {
 			'event_type_spinoff_transfer' => 'Spin-off-Transfer',
 			'event_dex_shiny_filter_hint' => 'Filtert auf Shiny-Events (Garantiert & Möglich)',
 			'event_dex_long_press_hint' => 'Tippen = Gefangen · Gedrückt halten / Rechtsklick = Details',
@@ -13251,8 +13309,6 @@ extension on Translations {
 			'dex_empty_hint' => 'Dieser Dex ist leer.\nKlicke oben rechts auf das Bearbeiten-Icon (Checkliste), um Pokémon hinzuzufügen!',
 			'scanner_no_camera_found' => 'Keine Kamera auf diesem Gerät gefunden.',
 			'scanner_added_to_dex' => 'In "{dex}" eingetragen!',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_pokemon_ignored' => '{name} wird ignoriert.',
 			'scanner_window_camera_load_failed' => 'Fenster-/Kamera-Liste konnte nicht geladen werden: {error}',
 			'theme_mode_label' => 'Design-Modus',

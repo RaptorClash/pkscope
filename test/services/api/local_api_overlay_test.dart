@@ -1,0 +1,563 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:pkscope/services/api/local_api_server.dart';
+import 'package:pkscope/services/api/overlay/overlay_presets.dart';
+import 'package:pkscope_core/pkscope_core.dart';
+
+class _FakeOverlayBackend implements LocalApiBackend {
+  List<Map<String, dynamic>> hunts = [
+    {
+      'id': 'hunt-1',
+      'title': 'Shiny Umbreon <script>alert(1)</script>',
+      'pokemon_id': 197,
+      'pokemon_name': 'Umbreon',
+      'game': 'HeartGold',
+      'method': 'Soft Reset',
+      'has_shiny_charm': false,
+      'base_odds': 8192.0,
+      'effective_target_odds': 8192.0,
+      'spawns_per_encounter': 1,
+      'current_encounters': 1428,
+      'prior_phase_encounters': 2463,
+      'status': 'active',
+      'phase': 3,
+      'phase_history': [
+        {
+          'phase_number': 1,
+          'encounters': 1200,
+          'caught_pokemon_id': 41,
+          'caught_pokemon_name': 'Zubat',
+          'completed_at': 1700000000000,
+        },
+      ],
+      'total_time_seconds': 5142,
+      'timer_started_at': DateTime.now().toUtc().millisecondsSinceEpoch,
+    },
+  ];
+
+  List<Map<String, dynamic>> dexes = [
+    {
+      'id': 'dex-1',
+      'title': 'National Living Dex',
+      'region': 'national_overall',
+      'isShinyDex': false,
+      'caughtIds': ['1', '2', '3'],
+      'shinyIds': ['1'],
+      'totalCount': 1025,
+    },
+  ];
+
+  int incrementCalls = 0;
+  int settingsUpdateCalls = 0;
+
+  @override
+  Future<Map<String, dynamic>> getStatus() async => {
+    'app': 'PKScope',
+    'version': '1.7.1',
+    'uiLanguage': 'en',
+    'pokemonLanguage': 'en',
+    'effectivePokemonLanguage': 'en',
+    'dexCount': dexes.length,
+    'activeHuntCount': hunts.length,
+    'trackerRunning': false,
+  };
+
+  @override
+  Future<List<Map<String, dynamic>>> listDexes() async => dexes;
+
+  @override
+  Future<Map<String, dynamic>> createDex(Map<String, dynamic> body) async => body;
+
+  @override
+  Future<Map<String, dynamic>?> updateDex(String dexId, Map<String, dynamic> body) async => null;
+
+  @override
+  Future<bool> deleteDex(String dexId) async => false;
+
+  @override
+  Future<Map<String, dynamic>?> getDexEntries(String dexId) async => null;
+
+  @override
+  Future<Map<String, dynamic>?> markPokemon(Map<String, dynamic> body) async => body;
+
+  @override
+  Future<Map<String, dynamic>> listFolders() async => {'folders': [], 'structure': {}};
+
+  @override
+  Future<Map<String, dynamic>> createFolder(String title) async => {'title': title};
+
+  @override
+  Future<bool> deleteFolder(String folderId, {bool recursive = false}) async => false;
+
+  @override
+  Future<List<Map<String, dynamic>>> searchPokemon(String query) async => [];
+
+  @override
+  Future<List<Map<String, dynamic>>> listShinyHunts() async => hunts;
+
+  @override
+  Future<Map<String, dynamic>> createShinyHunt(Map<String, dynamic> body) async => body;
+
+  @override
+  Future<Map<String, dynamic>?> updateShinyHunt(String id, Map<String, dynamic> body) async => null;
+
+  @override
+  Future<bool> deleteShinyHunt(String id) async => false;
+
+  @override
+  Future<Map<String, dynamic>?> incrementShinyHunt({
+    String? huntId,
+    String? instanceId,
+    int step = 1,
+  }) async {
+    incrementCalls++;
+    return {'id': huntId ?? 'hunt-1', 'current_encounters': 1429};
+  }
+
+  @override
+  Future<Map<String, dynamic>?> addShinyPhase({
+    required String huntId,
+    int? caughtPokemonId,
+    String? caughtPokemonName,
+    String? caughtFormName,
+    String? caughtGender,
+    bool removeFromTargetForms = false,
+    int? encounters,
+    bool caught = false,
+  }) async => null;
+
+  @override
+  Future<Map<String, dynamic>> exportData({
+    String format = 'json',
+    bool includeMetadata = false,
+  }) async => {'format': format};
+
+  @override
+  Future<Map<String, dynamic>> triggerSync() async => {'synced': true};
+
+  @override
+  Future<Map<String, dynamic>> getSettings() async => {'uiLanguage': 'en'};
+
+  @override
+  Future<Map<String, dynamic>> updateSettings(Map<String, dynamic> body) async {
+    settingsUpdateCalls++;
+    return body;
+  }
+
+  @override
+  Future<Map<String, dynamic>> getTrackerStatus() async => {'running': false};
+
+  @override
+  Future<List<Map<String, dynamic>>> listTrackerWindows() async => [];
+
+  @override
+  Future<Map<String, dynamic>> startTracker(Map<String, dynamic> body) async => {'running': true};
+
+  @override
+  Future<Map<String, dynamic>> stopTracker() async => {'running': false};
+
+  @override
+  Future<Map<String, dynamic>> pushTrackerFocus(Map<String, dynamic> body) async => body;
+
+  @override
+  Future<List<Map<String, dynamic>>> listEvents({Map<String, String>? query}) async => [];
+
+  @override
+  Future<Map<String, dynamic>?> getEventById(String eventId) async => null;
+
+  @override
+  Future<List<Map<String, dynamic>>> listEventInstances(String dexId, {String? eventId}) async => [];
+
+  @override
+  Future<Map<String, dynamic>> createEventInstance(String dexId, Map<String, dynamic> body) async => body;
+
+  @override
+  Future<Map<String, dynamic>?> updateEventInstance(
+    String dexId,
+    String instanceId,
+    Map<String, dynamic> body,
+  ) async => null;
+
+  @override
+  Future<bool> deleteEventInstance(String dexId, String instanceId) async => false;
+}
+
+Future<HttpClientResponse> _get(
+  HttpClient client,
+  String url, {
+  Map<String, String> headers = const {},
+}) async {
+  final req = await client.getUrl(Uri.parse(url));
+  req.followRedirects = false;
+  headers.forEach(req.headers.set);
+  return req.close();
+}
+
+Future<HttpClientResponse> _send(
+  HttpClient client,
+  String method,
+  String url, {
+  Map<String, String> headers = const {},
+  Object? jsonBody,
+}) async {
+  final req = await client.openUrl(method, Uri.parse(url));
+  req.followRedirects = false;
+  headers.forEach(req.headers.set);
+  if (jsonBody != null) {
+    req.headers.contentType = ContentType.json;
+    req.write(jsonEncode(jsonBody));
+  }
+  return req.close();
+}
+
+Future<String> _readBody(HttpClientResponse res) async =>
+    utf8.decode(await res.fold<List<int>>([], (acc, chunk) => acc..addAll(chunk)));
+
+void main() {
+  late Directory tempDir;
+  late _FakeOverlayBackend backend;
+  late LocalApiServer server;
+  late HttpClient client;
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('pkscope_local_api_overlay_');
+    backend = _FakeOverlayBackend();
+    server = LocalApiServer(
+      backend: backend,
+      databaseDirectory: tempDir.path,
+      port: 0,
+      enableLuaSpool: false,
+      maxAuthFailuresPerWindow: 3,
+      initialAuthLockout: const Duration(seconds: 5),
+    );
+    await server.start();
+    client = HttpClient();
+  });
+
+  tearDown(() async {
+    client.close(force: true);
+    await server.stop();
+    if (tempDir.existsSync()) {
+      await tempDir.delete(recursive: true);
+    }
+  });
+
+  String baseUrl([String path = '']) => 'http://127.0.0.1:${server.port}$path';
+
+  group('OBS Read-Only Overlay routes', () {
+    test('serves overlay HTML with CSP header and rejects unknown profile ID', () async {
+      final token = server.overlayToken;
+      expect(token, startsWith('ovl_'));
+
+      final resDefault = await _get(client, baseUrl('/overlay?token=$token'));
+      final bodyDefault = await _readBody(resDefault);
+      expect(resDefault.statusCode, HttpStatus.ok);
+      expect(resDefault.headers.contentType?.mimeType, 'text/html');
+      expect(resDefault.headers.value('content-security-policy'), isNotNull);
+      expect(bodyDefault, contains('/overlay/api/snapshot'));
+      expect(bodyDefault, isNot(contains(server.activeToken)));
+
+      final resPreset = await _get(client, baseUrl('/overlay/vertical-9x16?token=$token'));
+      final bodyPreset = await _readBody(resPreset);
+      expect(resPreset.statusCode, HttpStatus.ok);
+      expect(bodyPreset, contains('vertical-9x16'));
+
+      final resUnknown = await _get(client, baseUrl('/overlay/does-not-exist?token=$token'));
+      await _readBody(resUnknown);
+      expect(resUnknown.statusCode, HttpStatus.notFound);
+    });
+
+    test('serves read-only snapshot without leaking private API token or raw script injection', () async {
+      final token = server.overlayToken;
+      final res = await _get(client, baseUrl('/overlay/api/snapshot?token=$token'));
+      final raw = await _readBody(res);
+      expect(res.statusCode, HttpStatus.ok);
+      expect(raw, isNot(contains(server.activeToken)));
+
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      final hunts = data['hunts'] as List<dynamic>;
+      expect(hunts, hasLength(1));
+      final hunt = hunts.first as Map<String, dynamic>;
+      expect(hunt['spriteUrl'], contains('/overlay/sprite/pokemon/'));
+      expect(hunt['spriteUrl'], contains('token=$token'));
+      expect(hunt['effectiveTargetOdds'], 8192.0);
+      expect(hunt['totalEncounters'], 3891);
+
+      final dexes = data['dexes'] as List<dynamic>;
+      expect(dexes, hasLength(1));
+      expect((dexes.first as Map<String, dynamic>)['caughtCount'], 3);
+      expect((dexes.first as Map<String, dynamic>)['totalCount'], 1025);
+
+      // Verify overlay HTML itself never embeds raw <script>alert(1)</script>
+      final htmlRes = await _get(client, baseUrl('/overlay/stream-16x9?token=$token'));
+      final htmlBody = await _readBody(htmlRes);
+      expect(htmlBody, isNot(contains('<script>alert(1)</script>')));
+    });
+
+    test('serves offline sprite from image_cache and redirects to PokeAPI when missing', () async {
+      final token = server.overlayToken;
+      final cachedFile = File(p.join(tempDir.path, 'image_cache', 'pokemon', 'shiny', '197.png'));
+      await cachedFile.parent.create(recursive: true);
+      final fakePngBytes = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+      await cachedFile.writeAsBytes(fakePngBytes);
+
+      final localRes = await _get(
+        client,
+        baseUrl('/overlay/sprite/pokemon/shiny/197.png?token=$token'),
+      );
+      final localBytes = await localRes.fold<List<int>>([], (acc, c) => acc..addAll(c));
+      expect(localRes.statusCode, HttpStatus.ok);
+      expect(localRes.headers.contentType?.mimeType, 'image/png');
+      expect(localBytes, equals(fakePngBytes));
+
+      final missRes = await _get(
+        client,
+        baseUrl('/overlay/sprite/pokemon/shiny/999.png?token=$token'),
+      );
+      await _readBody(missRes);
+      expect(missRes.statusCode, HttpStatus.found);
+      expect(
+        missRes.headers.value(HttpHeaders.locationHeader),
+        'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/999.png',
+      );
+    });
+
+    test('overlay WebSocket receives live hunt and overlay_config_updated events and ignores client writes', () async {
+      final token = server.overlayToken;
+      final ws = await WebSocket.connect(
+        'ws://127.0.0.1:${server.port}/overlay/ws?token=$token',
+      );
+      final events = <ApiEvent>[];
+      final sub = ws.listen((raw) {
+        events.add(ApiEvent.fromJsonString(raw.toString()));
+      });
+
+      try {
+        // Attempt to send a malicious message over read-only socket
+        ws.add(jsonEncode({'type': 'increment', 'step': 99}));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(backend.incrementCalls, 0);
+
+        server.broadcastEvent(
+          ApiEvent(
+            type: ApiEventType.huntUpdated,
+            timestamp: DateTime.now().toUtc(),
+            payload: const {'id': 'hunt-1', 'current_encounters': 1429},
+          ),
+        );
+
+        // Save profile via authenticated admin API -> must trigger overlay_config_updated
+        final updated = OverlayPresets.defaults().first.copyWith(name: 'Renamed Stream');
+        final putRes = await _send(
+          client,
+          'PUT',
+          baseUrl('/api/overlay/profiles/${updated.id}'),
+          headers: {'Authorization': 'Bearer ${server.activeToken}'},
+          jsonBody: updated.toJson(),
+        );
+        await _readBody(putRes);
+        expect(putRes.statusCode, HttpStatus.ok);
+
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        expect(events.any((e) => e.type == ApiEventType.huntUpdated), isTrue);
+        expect(events.any((e) => e.type == ApiEventType.overlayConfigUpdated), isTrue);
+      } finally {
+        await sub.cancel();
+        await ws.close();
+      }
+    });
+  });
+
+  group('Adversarial security checks', () {
+    test('rejects overlayToken on every /api/* write and read endpoint with 401', () async {
+      final strictServer = LocalApiServer(
+        backend: backend,
+        databaseDirectory: tempDir.path,
+        port: 0,
+        enableLuaSpool: false,
+        maxAuthFailuresPerWindow: 10,
+      );
+      await strictServer.start();
+      try {
+        final ovToken = strictServer.overlayToken;
+        final headers = {'Authorization': 'Bearer $ovToken'};
+        String sUrl(String path) => 'http://127.0.0.1:${strictServer.port}$path';
+
+        final r1 = await _get(client, sUrl('/api/status'), headers: headers);
+        await _readBody(r1);
+        expect(r1.statusCode, HttpStatus.unauthorized);
+
+        final r2 = await _send(client, 'POST', sUrl('/api/shiny/inc'), headers: headers, jsonBody: {'step': 1});
+        await _readBody(r2);
+        expect(r2.statusCode, HttpStatus.unauthorized);
+
+        final r3 = await _send(client, 'PATCH', sUrl('/api/settings'), headers: headers, jsonBody: {'uiLanguage': 'de'});
+        await _readBody(r3);
+        expect(r3.statusCode, HttpStatus.unauthorized);
+
+        final r4 = await _send(
+          client,
+          'PUT',
+          sUrl('/api/overlay/profiles/stream-16x9'),
+          headers: headers,
+          jsonBody: OverlayPresets.defaults().first.toJson(),
+        );
+        await _readBody(r4);
+        expect(r4.statusCode, HttpStatus.unauthorized);
+
+        final r5 = await _send(client, 'POST', sUrl('/api/overlay/token/rotate'), headers: headers);
+        await _readBody(r5);
+        expect(r5.statusCode, HttpStatus.unauthorized);
+
+        expect(backend.incrementCalls, 0);
+        expect(backend.settingsUpdateCalls, 0);
+      } finally {
+        await strictServer.stop();
+      }
+    });
+
+    test('missing or invalid overlay token returns 401 and triggers lockout', () async {
+      final r1 = await _get(client, baseUrl('/overlay'));
+      await _readBody(r1);
+      expect(r1.statusCode, HttpStatus.unauthorized);
+
+      final r2 = await _get(client, baseUrl('/overlay/api/snapshot?token=wrong'));
+      await _readBody(r2);
+      expect(r2.statusCode, HttpStatus.unauthorized);
+
+      final r3 = await _get(client, baseUrl('/overlay/sprite/pokemon/shiny/1.png?token=wrong'));
+      await _readBody(r3);
+      expect(r3.statusCode, HttpStatus.unauthorized);
+
+      // 4th request after 3 failures must be locked out with 429
+      final r4 = await _get(client, baseUrl('/overlay?token=${server.overlayToken}'));
+      await _readBody(r4);
+      expect(r4.statusCode, HttpStatus.tooManyRequests);
+    });
+
+    test('blocks path traversal attempts on /overlay/sprite/', () async {
+      final token = server.overlayToken;
+      final secretFile = File(p.join(tempDir.path, 'user_data.sqlite'));
+      await secretFile.writeAsString('SECRET_DB');
+
+      final traversalPaths = [
+        '/overlay/sprite/%2e%2e/%2e%2e/user_data.sqlite?token=$token',
+        '/overlay/sprite/pokemon/..%2f..%2fuser_data.sqlite?token=$token',
+        '/overlay/sprite/pokemon/shiny/1.exe?token=$token',
+        '/overlay/sprite/other/secret.png?token=$token',
+      ];
+      for (final path in traversalPaths) {
+        final res = await _get(client, baseUrl(path));
+        final body = await _readBody(res);
+        expect(
+          res.statusCode == HttpStatus.badRequest ||
+              res.statusCode == HttpStatus.unauthorized ||
+              res.statusCode == HttpStatus.forbidden,
+          isTrue,
+          reason: 'Expected 400/401/403 for $path, got ${res.statusCode}',
+        );
+        expect(body, isNot(contains('SECRET_DB')));
+      }
+
+      // Raw TCP requests without Uri normalization verify wire-level blocking
+      for (final rawPath in [
+        '/overlay/sprite/../../user_data.sqlite?token=$token',
+        '/overlay/sprite/%2e%2e/%2e%2e/user_data.sqlite?token=$token',
+      ]) {
+        final socket = await Socket.connect('127.0.0.1', server.port);
+        socket.write(
+          'GET $rawPath HTTP/1.1\r\n'
+          'Host: 127.0.0.1:${server.port}\r\n'
+          'Connection: close\r\n\r\n',
+        );
+        await socket.flush();
+        final rawResp = utf8.decode(await socket.fold<List<int>>([], (a, b) => a..addAll(b)));
+        await socket.close();
+        expect(rawResp, isNot(contains('SECRET_DB')));
+        expect(
+          rawResp.startsWith('HTTP/1.1 400') ||
+              rawResp.startsWith('HTTP/1.1 401') ||
+              rawResp.startsWith('HTTP/1.1 403'),
+          isTrue,
+          reason: 'Unexpected raw traversal response for $rawPath: ${rawResp.split('\r\n').first}',
+        );
+      }
+    });
+
+    test('studio shell contains no embedded secrets and token rotation invalidates old overlayToken', () async {
+      final studioRes = await _get(client, baseUrl('/overlay/studio'));
+      final studioBody = await _readBody(studioRes);
+      expect(studioRes.statusCode, HttpStatus.ok);
+      expect(studioRes.headers.contentType?.mimeType, 'text/html');
+      expect(studioBody, isNot(contains(server.activeToken)));
+      expect(studioBody, isNot(contains(server.overlayToken)));
+
+      final oldToken = server.overlayToken;
+      final rotateRes = await _send(
+        client,
+        'POST',
+        baseUrl('/api/overlay/token/rotate'),
+        headers: {'Authorization': 'Bearer ${server.activeToken}'},
+      );
+      final rotatedJson = jsonDecode(await _readBody(rotateRes)) as Map<String, dynamic>;
+      expect(rotateRes.statusCode, HttpStatus.ok);
+      final newToken = rotatedJson['overlayToken'] as String;
+      expect(newToken, startsWith('ovl_'));
+      expect(newToken, isNot(equals(oldToken)));
+
+      final oldCheck = await _get(client, baseUrl('/overlay/api/snapshot?token=$oldToken'));
+      await _readBody(oldCheck);
+      expect(oldCheck.statusCode, HttpStatus.unauthorized);
+
+      final newCheck = await _get(client, baseUrl('/overlay/api/snapshot?token=$newToken'));
+      await _readBody(newCheck);
+      expect(newCheck.statusCode, HttpStatus.ok);
+    });
+  });
+
+  group('Admin profile CRUD', () {
+    test('lists, saves, updates, and deletes overlay profiles with Bearer apiToken', () async {
+      final auth = {'Authorization': 'Bearer ${server.activeToken}'};
+
+      final listRes = await _get(client, baseUrl('/api/overlay/profiles'), headers: auth);
+      final listData = jsonDecode(await _readBody(listRes)) as Map<String, dynamic>;
+      expect(listRes.statusCode, HttpStatus.ok);
+      expect((listData['profiles'] as List), hasLength(5));
+
+      final custom = OverlayPresets.defaults().first.copyWith(
+        id: 'tiktok-live',
+        name: 'TikTok Live',
+      );
+      final saveRes = await _send(
+        client,
+        'PUT',
+        baseUrl('/api/overlay/profiles/tiktok-live'),
+        headers: auth,
+        jsonBody: custom.toJson(),
+      );
+      await _readBody(saveRes);
+      expect(saveRes.statusCode, HttpStatus.ok);
+
+      final delRes = await _send(
+        client,
+        'DELETE',
+        baseUrl('/api/overlay/profiles/tiktok-live'),
+        headers: auth,
+      );
+      await _readBody(delRes);
+      expect(delRes.statusCode, HttpStatus.ok);
+
+      final missingDel = await _send(
+        client,
+        'DELETE',
+        baseUrl('/api/overlay/profiles/tiktok-live'),
+        headers: auth,
+      );
+      await _readBody(missingDel);
+      expect(missingDel.statusCode, HttpStatus.notFound);
+    });
+  });
+}

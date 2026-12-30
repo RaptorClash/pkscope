@@ -3418,6 +3418,20 @@ class _Translations$cli_api$en extends Translations$cli_api$de {
 	@override String get token_required_warning => 'A custom token is required for LAN or non-loopback IP access.';
 	@override String get token_min_length_warning => 'For LAN or non-loopback IP access, the custom token must be at least {min} characters long.';
 	@override String get config_saved_success => 'Server configuration ({host}:{port}) saved.';
+	@override String get overlay_title => 'OBS Browser-Source Overlay';
+	@override String get overlay_subtitle => 'Read-only HTML overlay with visual editor (16:9, 9:16 vertical, DS dual-screen & widgets)';
+	@override String get overlay_profile_label => 'Overlay profile';
+	@override String get overlay_open_studio => 'Open Overlay Studio';
+	@override String get overlay_copy_url => 'Copy OBS URL';
+	@override String get overlay_url_copied => 'OBS overlay URL copied to clipboard.';
+	@override String get overlay_rotate_token => 'Rotate overlay token';
+	@override String get overlay_token_rotated => 'Read-only overlay token rotated. Update existing OBS sources with the new URL.';
+	@override String get overlay_server_stopped_warning => 'Start the Local Live Sync Server first to use the OBS overlay.';
+	@override String get overlay_studio_open_failed => 'Could not open the browser automatically.';
+	@override String get overlay_guide_title => 'OBS quick setup (3 steps)';
+	@override String get overlay_guide_step1 => '1. In OBS under Sources, click + → Browser.';
+	@override String get overlay_guide_step2 => '2. Click "Copy OBS URL" above and paste it into the OBS URL field.';
+	@override String get overlay_guide_step3 => '3. Enter the profile size (e.g. 1920×1080 or 1080×1920). Transparent areas automatically reveal your game & webcam.';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -6056,6 +6070,20 @@ extension on TranslationsEn {
 			'cli_api.token_required_warning' => 'A custom token is required for LAN or non-loopback IP access.',
 			'cli_api.token_min_length_warning' => 'For LAN or non-loopback IP access, the custom token must be at least {min} characters long.',
 			'cli_api.config_saved_success' => 'Server configuration ({host}:{port}) saved.',
+			'cli_api.overlay_title' => 'OBS Browser-Source Overlay',
+			'cli_api.overlay_subtitle' => 'Read-only HTML overlay with visual editor (16:9, 9:16 vertical, DS dual-screen & widgets)',
+			'cli_api.overlay_profile_label' => 'Overlay profile',
+			'cli_api.overlay_open_studio' => 'Open Overlay Studio',
+			'cli_api.overlay_copy_url' => 'Copy OBS URL',
+			'cli_api.overlay_url_copied' => 'OBS overlay URL copied to clipboard.',
+			'cli_api.overlay_rotate_token' => 'Rotate overlay token',
+			'cli_api.overlay_token_rotated' => 'Read-only overlay token rotated. Update existing OBS sources with the new URL.',
+			'cli_api.overlay_server_stopped_warning' => 'Start the Local Live Sync Server first to use the OBS overlay.',
+			'cli_api.overlay_studio_open_failed' => 'Could not open the browser automatically.',
+			'cli_api.overlay_guide_title' => 'OBS quick setup (3 steps)',
+			'cli_api.overlay_guide_step1' => '1. In OBS under Sources, click + → Browser.',
+			'cli_api.overlay_guide_step2' => '2. Click "Copy OBS URL" above and paste it into the OBS URL field.',
+			'cli_api.overlay_guide_step3' => '3. Enter the profile size (e.g. 1920×1080 or 1080×1920). Transparent areas automatically reveal your game & webcam.',
 			'recovery_title' => 'Critical Startup Error',
 			'recovery_subtitle' => 'The app could not start due to a database or update error. You can check for a hotfix update or downgrade to a previous version.',
 			'recovery_no_update_found' => 'No newer update found. Use Downgrade instead to return to a previous version.',
@@ -6496,6 +6524,8 @@ extension on TranslationsEn {
 			'event_type_local_in_life' => 'In-Life / Local',
 			'event_type_qr_code' => 'QR Code',
 			'event_type_home_gift' => 'HOME Gift',
+			_ => null,
+		} ?? switch (path) {
 			'event_type_spinoff_transfer' => 'Spin-off Transfer',
 			'event_dex_shiny_filter_hint' => 'Filters to shiny-eligible events (Guaranteed & Possible)',
 			'event_dex_long_press_hint' => 'Tap = Caught · Long-press / Right-click = Details',
@@ -6510,8 +6540,6 @@ extension on TranslationsEn {
 			'dex_empty_hint' => 'This Dex is empty.\nClick the edit icon (checklist) in the top right to add Pokémon!',
 			'scanner_no_camera_found' => 'No camera found on this device.',
 			'scanner_added_to_dex' => 'Added to "{dex}"!',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_pokemon_ignored' => '{name} is now ignored.',
 			'scanner_window_camera_load_failed' => 'Failed to load window/camera list: {error}',
 			'theme_mode_label' => 'Theme Mode',

@@ -2,18 +2,25 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pkscope_core/pkscope_core.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../services/api/local_api_lifecycle.dart';
 import '../../../services/api/local_api_server.dart';
+import '../../../services/api/overlay/overlay_presets.dart';
 import '../../../utils/notification_helper.dart';
 import '../../../utils/tracker_platform_helper.dart';
 import 'settings_helper.dart';
 
-/// Desktop settings card for the authenticated Local Live-API server (custom Host/Port/Security)
-/// and CLI/TUI PATH setup.
+/// Desktop settings card for the authenticated Local Live-API server (custom Host/Port/Security),
+/// OBS Browser-Source overlay controls, and CLI/TUI PATH setup.
 class CliApiSettingsCard extends StatefulWidget {
-  const CliApiSettingsCard({super.key});
+  final Future<bool> Function(Uri uri)? onOpenOverlayStudio;
+
+  const CliApiSettingsCard({
+    super.key,
+    this.onOpenOverlayStudio,
+  });
 
   @override
   State<CliApiSettingsCard> createState() => _CliApiSettingsCardState();
@@ -31,6 +38,7 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
   int _lastSyncedPort = LocalApiLifecycle.defaultPort;
   bool _lastSyncedAllowLan = false;
   String _lastSyncedToken = '';
+  String _selectedOverlayProfileId = OverlayPresets.defaultProfileId;
 
   @override
   void dispose() {
@@ -104,7 +112,7 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
     }
 
     context.watch<SettingsProvider>();
-    final strings = t.cli_api;
+    final strings = Translations.of(context).cli_api;
     final apiLifecycle = LocalApiLifecycle.instance;
 
     return ListenableBuilder(
@@ -539,12 +547,166 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                       ),
                     ],
                   ),
+                  const Divider(height: 1),
+                  _buildOverlaySection(context, apiLifecycle, colorScheme),
                 ],
               ),
             ),
           ],
         );
       },
+    );
+  }
+
+  Widget _buildOverlaySection(
+    BuildContext context,
+    LocalApiLifecycle apiLifecycle,
+    ColorScheme colorScheme,
+  ) {
+    final strings = Translations.of(context).cli_api;
+    final profiles = apiLifecycle.overlayProfiles;
+    final hasSelected = profiles.any((p) => p.id == _selectedOverlayProfileId);
+    final activeProfileId = hasSelected
+        ? _selectedOverlayProfileId
+        : (profiles.isNotEmpty ? profiles.first.id : OverlayPresets.defaultProfileId);
+
+    return Padding(
+      key: const Key('cli_api_overlay_section'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.live_tv_rounded, color: colorScheme.primary),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      strings.overlay_title,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      strings.overlay_subtitle,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            key: const Key('cli_api_overlay_profile_dropdown'),
+            initialValue: activeProfileId,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: strings.overlay_profile_label,
+              border: const OutlineInputBorder(),
+              isDense: true,
+            ),
+            items: profiles
+                .map(
+                  (p) => DropdownMenuItem<String>(
+                    value: p.id,
+                    child: Text(
+                      '${p.name} (${p.canvasWidth}×${p.canvasHeight})',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                )
+                .toList(),
+            onChanged: (val) {
+              if (val != null) {
+                setState(() => _selectedOverlayProfileId = val);
+              }
+            },
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.tonalIcon(
+                key: const Key('cli_api_overlay_open_studio'),
+                icon: const Icon(Icons.dashboard_customize_outlined, size: 18),
+                label: Text(strings.overlay_open_studio),
+                onPressed: () async {
+                  final uri = Uri.parse(apiLifecycle.buildStudioUrl());
+                  final opener = widget.onOpenOverlayStudio ??
+                      ((Uri u) => launchUrl(u, mode: LaunchMode.externalApplication));
+                  final ok = await opener(uri);
+                  if (!ok) {
+                    NotificationHelper.showWarning(strings.overlay_studio_open_failed);
+                  }
+                },
+              ),
+              OutlinedButton.icon(
+                key: const Key('cli_api_overlay_copy_url'),
+                icon: const Icon(Icons.link, size: 18),
+                label: Text(strings.overlay_copy_url),
+                onPressed: () async {
+                  final url = apiLifecycle.buildOverlayUrl(activeProfileId);
+                  await Clipboard.setData(ClipboardData(text: url));
+                  NotificationHelper.showSuccess(strings.overlay_url_copied);
+                },
+              ),
+              OutlinedButton.icon(
+                key: const Key('cli_api_overlay_rotate_token'),
+                icon: const Icon(Icons.refresh, size: 18),
+                label: Text(strings.overlay_rotate_token),
+                onPressed: () async {
+                  await apiLifecycle.rotateOverlayToken();
+                  NotificationHelper.showSuccess(strings.overlay_token_rotated);
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              key: const Key('cli_api_overlay_guide_tile'),
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 6),
+              leading: Icon(Icons.help_outline, size: 20, color: colorScheme.primary),
+              title: Text(
+                strings.overlay_guide_title,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: colorScheme.primaryContainer.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(strings.overlay_guide_step1, style: const TextStyle(fontSize: 12.5)),
+                      const SizedBox(height: 4),
+                      Text(strings.overlay_guide_step2, style: const TextStyle(fontSize: 12.5)),
+                      const SizedBox(height: 4),
+                      Text(strings.overlay_guide_step3, style: const TextStyle(fontSize: 12.5)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

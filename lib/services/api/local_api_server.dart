@@ -4,6 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:pkscope_core/pkscope_core.dart';
 import 'package:universal_io/io.dart';
+import '../offline_image_store.dart';
+import 'overlay/overlay_html_builder.dart';
+import 'overlay/overlay_models.dart';
+import 'overlay/overlay_presets.dart';
+import 'overlay/overlay_profile_store.dart';
+import 'overlay/overlay_snapshot_builder.dart';
 
 class _PayloadTooLargeException implements Exception {}
 
@@ -140,11 +146,14 @@ class LocalApiServer {
 
   HttpServer? _server;
   String _activeToken = '';
+  String _overlayToken = '';
   final Set<WebSocket> _wsClients = {};
+  final Set<WebSocket> _overlayWsClients = {};
   int _pendingWsUpgrades = 0;
   final Map<String, _RateWindow> _rateWindows = {};
   final Map<String, _AuthFailureState> _authFailureStates = {};
   late final ServerSessionStore _sessionStore;
+  late final OverlayProfileStore _overlayStore;
   Timer? _luaSpoolTimer;
   bool _isProcessingLuaSpool = false;
 
@@ -168,6 +177,7 @@ class LocalApiServer {
   }) : _requestedPort = port ?? requestedPort,
        _clock = clock ?? DateTime.now {
     _sessionStore = ServerSessionStore(databaseDirectory: databaseDirectory);
+    _overlayStore = OverlayProfileStore(databaseDirectory: databaseDirectory);
   }
 
   final int _requestedPort;
@@ -175,7 +185,16 @@ class LocalApiServer {
   bool get isRunning => _server != null;
   int get port => _server?.port ?? _requestedPort;
   String get activeToken => _activeToken;
+  String get overlayToken => _overlayToken;
+  OverlayProfileStore get overlayStore => _overlayStore;
   int get connectedClientCount => _wsClients.length;
+  int get connectedOverlayClientCount => _overlayWsClients.length;
+
+  /// Rotates the dedicated read-only OBS overlay token and persists it immediately.
+  Future<String> rotateOverlayToken() async {
+    _overlayToken = await _overlayStore.rotateOverlayToken();
+    return _overlayToken;
+  }
   Directory get luaSpoolDirectory =>
       Directory(p.join(databaseDirectory, '.runtime', 'lua_spool'));
 
@@ -204,6 +223,8 @@ class LocalApiServer {
     _activeToken = custom.isNotEmpty
         ? custom
         : ServerSessionStore.generateSecureToken();
+    _overlayToken = await _overlayStore.loadOrCreateOverlayToken();
+    await _overlayStore.loadProfiles();
 
     final parsedAddr = InternetAddress.tryParse(targetHost);
     if (parsedAddr == null) {
@@ -267,6 +288,14 @@ class LocalApiServer {
       } catch (_) {}
     }
 
+    final overlaySockets = List<WebSocket>.from(_overlayWsClients);
+    _overlayWsClients.clear();
+    for (final ws in overlaySockets) {
+      try {
+        await ws.close();
+      } catch (_) {}
+    }
+
     final srv = _server;
     _server = null;
     _rateWindows.clear();
@@ -277,12 +306,28 @@ class LocalApiServer {
     await _sessionStore.clearSession(expectedPid: pid);
   }
 
+  static const Set<ApiEventType> _overlayEventTypes = {
+    ApiEventType.huntUpdated,
+    ApiEventType.huntPhaseAdded,
+    ApiEventType.dexUpdated,
+    ApiEventType.pokemonMarked,
+    ApiEventType.overlayConfigUpdated,
+  };
+
   /// Pushes a structured [ApiEvent] to all connected WebSocket clients.
   void broadcastEvent(ApiEvent event) {
-    if (_wsClients.isEmpty) return;
     final payload = event.toJsonString();
+    if (_wsClients.isNotEmpty) {
+      _broadcastToSet(_wsClients, payload);
+    }
+    if (_overlayWsClients.isNotEmpty && _overlayEventTypes.contains(event.type)) {
+      _broadcastToSet(_overlayWsClients, payload);
+    }
+  }
+
+  static void _broadcastToSet(Set<WebSocket> target, String payload) {
     final dead = <WebSocket>[];
-    for (final ws in _wsClients) {
+    for (final ws in target) {
       try {
         if (ws.readyState == WebSocket.open) {
           ws.add(payload);
@@ -293,7 +338,7 @@ class LocalApiServer {
         dead.add(ws);
       }
     }
-    _wsClients.removeAll(dead);
+    target.removeAll(dead);
   }
 
   Future<void> _handleRequest(HttpRequest request) async {
@@ -338,7 +383,34 @@ class LocalApiServer {
       return;
     }
 
-    // Enforce Bearer token authentication on every route (including /ws)
+    final path = request.uri.path;
+
+    // Static Overlay Studio shell (no secrets embedded; saves via Bearer /api/overlay/*)
+    if (path == '/overlay/studio') {
+      if (request.method.toUpperCase() != 'GET') {
+        await _sendJson(request, HttpStatus.methodNotAllowed, {'error': 'Method not allowed'});
+        return;
+      }
+      await _sendResponseSafe(
+        request,
+        HttpStatus.ok,
+        body: OverlayHtmlBuilder.buildStudioHtml(),
+        contentType: ContentType.html,
+        headers: const {
+          'Content-Security-Policy':
+              "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' ws: wss:;",
+        },
+      );
+      return;
+    }
+
+    // Read-only OBS overlay routes (authenticated strictly via ?token=<overlayToken>)
+    if (path == '/overlay' || path.startsWith('/overlay/')) {
+      await _handleOverlayRequest(request);
+      return;
+    }
+
+    // Enforce Bearer token authentication on every API route (including /ws)
     if (!_isAuthorized(request)) {
       _recordAuthFailure(request);
       await _sendJson(request, HttpStatus.unauthorized, {'error': 'Unauthorized'});
@@ -346,7 +418,6 @@ class LocalApiServer {
     }
     _clearAuthFailures(request);
 
-    final path = request.uri.path;
     if (path == '/ws') {
       await _handleWebSocketUpgrade(request);
       return;
@@ -755,7 +826,270 @@ class LocalApiServer {
       return _sendJson(request, 200, res);
     }
 
+    // --- Overlay Studio Admin Routes (Bearer apiToken required) ---
+    if (method == 'GET' && request.uri.path == '/api/overlay/profiles') {
+      final profiles = await _overlayStore.loadProfiles();
+      return _sendJson(request, 200, {
+        'profiles': profiles.map((p) => p.toJson()).toList(),
+      });
+    }
+    if (segments.length == 4 &&
+        segments[0] == 'api' &&
+        segments[1] == 'overlay' &&
+        segments[2] == 'profiles') {
+      final profileId = segments[3];
+      if (!OverlayProfile.isValidProfileId(profileId)) {
+        return _sendJson(request, 400, {'error': 'Invalid overlay profile ID'});
+      }
+      if (method == 'PUT') {
+        final body = await _readJsonBody(request);
+        body['id'] = profileId;
+        final saved = await _overlayStore.saveProfile(OverlayProfile.fromJson(body));
+        broadcastEvent(
+          ApiEvent(
+            type: ApiEventType.overlayConfigUpdated,
+            timestamp: DateTime.now().toUtc(),
+            payload: {'profileId': saved.id},
+          ),
+        );
+        return _sendJson(request, 200, saved.toJson());
+      }
+      if (method == 'DELETE') {
+        final deleted = await _overlayStore.deleteProfile(profileId);
+        if (!deleted) {
+          return _sendJson(request, 404, {'error': 'Overlay profile not found'});
+        }
+        broadcastEvent(
+          ApiEvent(
+            type: ApiEventType.overlayConfigUpdated,
+            timestamp: DateTime.now().toUtc(),
+            payload: {'profileId': profileId, 'deleted': true},
+          ),
+        );
+        return _sendJson(request, 200, {'deleted': true});
+      }
+    }
+    if (method == 'POST' && request.uri.path == '/api/overlay/token/rotate') {
+      final newToken = await rotateOverlayToken();
+      return _sendJson(request, 200, {'overlayToken': newToken});
+    }
+
     return _sendJson(request, 404, {'error': 'Not found'});
+  }
+
+  bool _isOverlayTokenAuthorized(HttpRequest request) {
+    final provided = request.uri.queryParameters['token']?.trim() ?? '';
+    return _constantTimeEquals(provided, _overlayToken);
+  }
+
+  Future<void> _handleOverlayRequest(HttpRequest request) async {
+    if (request.method.toUpperCase() != 'GET') {
+      await _sendJson(request, HttpStatus.methodNotAllowed, {'error': 'Method not allowed'});
+      return;
+    }
+
+    if (!_isOverlayTokenAuthorized(request)) {
+      _recordAuthFailure(request);
+      await _sendJson(request, HttpStatus.unauthorized, {'error': 'Unauthorized'});
+      return;
+    }
+    _clearAuthFailures(request);
+
+    final rawPath = request.uri.path;
+
+    // 1. Read-only WebSocket
+    if (rawPath == '/overlay/ws') {
+      await _handleOverlayWebSocketUpgrade(request);
+      return;
+    }
+
+    // 2. Read-only live snapshot
+    if (rawPath == '/overlay/api/snapshot') {
+      final profiles = await _overlayStore.loadProfiles();
+      final snapshot = await OverlaySnapshotBuilder.build(
+        backend: backend,
+        profiles: profiles,
+        overlayToken: _overlayToken,
+      );
+      await _sendJson(request, HttpStatus.ok, snapshot);
+      return;
+    }
+
+    // 3. Offline-first sprite proxy with strict path traversal protection
+    if (rawPath.startsWith('/overlay/sprite/')) {
+      await _handleOverlaySprite(request);
+      return;
+    }
+
+    // 4. Overlay HTML page (`/overlay` or `/overlay/<profileId>`)
+    String profileId = OverlayPresets.defaultProfileId;
+    if (rawPath != '/overlay' && rawPath != '/overlay/') {
+      final rest = rawPath.substring('/overlay/'.length);
+      if (rest.contains('/') || !OverlayProfile.isValidProfileId(rest)) {
+        await _sendJson(request, HttpStatus.badRequest, {'error': 'Invalid overlay profile ID'});
+        return;
+      }
+      profileId = rest;
+    }
+
+    var profile = await _overlayStore.getProfile(profileId);
+    if (profile == null && rawPath == '/overlay') {
+      final all = await _overlayStore.loadProfiles();
+      profile = all.firstOrNull;
+    }
+    if (profile == null) {
+      await _sendJson(request, HttpStatus.notFound, {'error': 'Overlay profile not found'});
+      return;
+    }
+
+    final html = OverlayHtmlBuilder.buildOverlayHtml(
+      profile: profile,
+      overlayToken: _overlayToken,
+    );
+    await _sendResponseSafe(
+      request,
+      HttpStatus.ok,
+      body: html,
+      contentType: ContentType.html,
+      headers: const {
+        'Content-Security-Policy':
+            "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' ws: wss:;",
+      },
+    );
+  }
+
+  Future<void> _handleOverlayWebSocketUpgrade(HttpRequest request) async {
+    final origin = request.headers.value('origin');
+    if (origin != null && origin.trim().isNotEmpty && !_isAllowedOrigin(origin)) {
+      await _sendResponseSafe(
+        request,
+        HttpStatus.forbidden,
+        body: 'Forbidden WebSocket origin',
+      );
+      return;
+    }
+    if (!WebSocketTransformer.isUpgradeRequest(request)) {
+      await _sendResponseSafe(request, HttpStatus.badRequest);
+      return;
+    }
+    _overlayWsClients.removeWhere((ws) => ws.readyState != WebSocket.open);
+    if (maxWebSocketClients > 0 &&
+        _overlayWsClients.length + _pendingWsUpgrades >= maxWebSocketClients) {
+      await _sendJson(request, HttpStatus.serviceUnavailable, {
+        'error': 'Too many WebSocket clients (max $maxWebSocketClients)',
+      });
+      return;
+    }
+    _pendingWsUpgrades += 1;
+    final WebSocket ws;
+    try {
+      ws = await WebSocketTransformer.upgrade(request);
+      ws.pingInterval = const Duration(seconds: 30);
+      _overlayWsClients.add(ws);
+    } finally {
+      _pendingWsUpgrades -= 1;
+    }
+    // Strictly read-only: ignore all incoming client messages
+    ws.listen(
+      (_) {},
+      onDone: () => _overlayWsClients.remove(ws),
+      onError: (_) => _overlayWsClients.remove(ws),
+      cancelOnError: true,
+    );
+  }
+
+  Future<void> _handleOverlaySprite(HttpRequest request) async {
+    // Inspect the raw percent-encoded path before normalization to catch traversal.
+    final rawUriStr = request.uri.toString();
+    final qIdx = rawUriStr.indexOf('?');
+    final rawEncodedPath = qIdx >= 0 ? rawUriStr.substring(0, qIdx) : rawUriStr;
+    final lowerRaw = rawEncodedPath.toLowerCase();
+    if (lowerRaw.contains('%2e') ||
+        lowerRaw.contains('%5c') ||
+        lowerRaw.contains('%2f') ||
+        rawEncodedPath.contains('..') ||
+        rawEncodedPath.contains(r'\')) {
+      await _sendJson(request, HttpStatus.forbidden, {'error': 'Invalid sprite path'});
+      return;
+    }
+
+    const prefix = '/overlay/sprite/';
+    if (!request.uri.path.startsWith(prefix)) {
+      await _sendJson(request, HttpStatus.badRequest, {'error': 'Invalid sprite path'});
+      return;
+    }
+    final relPath = request.uri.path.substring(prefix.length);
+    if (relPath.isEmpty ||
+        relPath.contains(':') ||
+        relPath.contains('..') ||
+        relPath.contains(r'\') ||
+        relPath.startsWith('/')) {
+      await _sendJson(request, HttpStatus.forbidden, {'error': 'Invalid sprite path'});
+      return;
+    }
+    final segments = relPath.split('/');
+    if (segments.any((s) => s.isEmpty || s == '.' || s == '..')) {
+      await _sendJson(request, HttpStatus.forbidden, {'error': 'Invalid sprite path'});
+      return;
+    }
+    if (segments.first != 'pokemon' && segments.first != 'items') {
+      await _sendJson(request, HttpStatus.forbidden, {'error': 'Unsupported sprite prefix'});
+      return;
+    }
+    final ext = p.extension(relPath).toLowerCase();
+    final mime = switch (ext) {
+      '.png' => 'image/png',
+      '.gif' => 'image/gif',
+      '.webp' => 'image/webp',
+      '.svg' => 'image/svg+xml',
+      _ => null,
+    };
+    if (mime == null) {
+      await _sendJson(request, HttpStatus.badRequest, {'error': 'Unsupported sprite extension'});
+      return;
+    }
+
+    final cacheRoot = p.normalize(p.absolute(p.join(databaseDirectory, 'image_cache')));
+    final targetPath = p.normalize(p.absolute(p.joinAll([cacheRoot, ...segments])));
+    if (!p.isWithin(cacheRoot, targetPath)) {
+      await _sendJson(request, HttpStatus.forbidden, {'error': 'Invalid sprite path'});
+      return;
+    }
+
+    final file = File(targetPath);
+    if (file.existsSync()) {
+      try {
+        final bytes = await file.readAsBytes();
+        final res = request.response;
+        res.statusCode = HttpStatus.ok;
+        res.headers.contentType = ContentType.parse(mime);
+        res.headers.set('Cache-Control', 'public, max-age=3600');
+        res.add(bytes);
+        await res.close();
+        return;
+      } on SocketException {
+        return;
+      } on HttpException {
+        return;
+      } on StateError {
+        return;
+      }
+    }
+
+    // Fallback redirect to PokéAPI sprites CDN when not cached offline
+    final redirectUrl = '${OfflineImageStore.pokeApiSpritesPrefix}$relPath';
+    try {
+      final res = request.response;
+      res.statusCode = HttpStatus.found;
+      res.headers.set(HttpHeaders.locationHeader, redirectUrl);
+      await res.close();
+    } on SocketException {
+      return;
+    } on HttpException {
+      return;
+    } on StateError {
+      return;
+    }
   }
 
   String? _validateTrackerFocusBody(Map<String, dynamic> body) {

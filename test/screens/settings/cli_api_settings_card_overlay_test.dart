@@ -1,0 +1,170 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/screens/settings/widgets/cli_api_settings_card.dart';
+import 'package:pkscope/services/api/local_api_lifecycle.dart';
+import 'package:pkscope/services/api/overlay/overlay_presets.dart';
+import 'package:pkscope/utils/app_environment.dart';
+import 'package:pkscope/utils/tracker_platform_helper.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _MockSettingsProvider extends Mock implements SettingsProvider {}
+
+void main() {
+  late _MockSettingsProvider settingsProvider;
+  late Directory tempDir;
+  String? copiedClipboardText;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    tempDir = await Directory.systemTemp.createTemp('pkscope_cli_overlay_widget_');
+    settingsProvider = _MockSettingsProvider();
+    when(() => settingsProvider.currentLanguage).thenReturn('en');
+    TrackerPlatformHelper.debugIsDesktopOverride = () => true;
+    TrackerPlatformHelper.debugIsWebOverride = () => false;
+    await LocaleSettings.setLocale(AppLocale.en);
+    copiedClipboardText = null;
+
+    LocalApiLifecycle.instance.setDatabaseDirectoryForTesting(tempDir.path);
+    LocalApiLifecycle.instance.setConfigForTesting(
+      host: '127.0.0.1',
+      port: 59124,
+      allowLan: false,
+      customToken: 'SUPER_SECRET_API_WRITE_TOKEN_123456',
+    );
+    LocalApiLifecycle.instance.setOverlayStateForTesting(
+      overlayToken: 'ovl_initial_readonly_token_9876543210',
+      profiles: OverlayPresets.defaults(),
+    );
+
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        final args = call.arguments as Map<dynamic, dynamic>;
+        copiedClipboardText = args['text']?.toString();
+      }
+      return null;
+    });
+  });
+
+  tearDown(() async {
+    AppEnvironment.resetForTesting();
+    LocalApiLifecycle.instance.resetForTesting();
+    TrackerPlatformHelper.resetDebugOverrides();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null);
+    if (tempDir.existsSync()) {
+      await tempDir.delete(recursive: true);
+    }
+  });
+
+  Widget buildCard({Future<bool> Function(Uri uri)? onOpenStudio}) {
+    return TranslationProvider(
+      child: ChangeNotifierProvider<SettingsProvider>.value(
+        value: settingsProvider,
+        child: MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: CliApiSettingsCard(onOpenOverlayStudio: onOpenStudio),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  testWidgets('copies read-only overlay URL without leaking main API write token and opens Studio', (tester) async {
+    Uri? openedUri;
+    await tester.pumpWidget(buildCard(
+      onOpenStudio: (uri) async {
+        openedUri = uri;
+        return true;
+      },
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('cli_api_overlay_section')), findsOneWidget);
+    expect(find.text(t.cli_api.overlay_title), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('cli_api_overlay_copy_url')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cli_api_overlay_copy_url')));
+    await tester.pump();
+
+    expect(copiedClipboardText, isNotNull);
+    expect(
+      copiedClipboardText,
+      equals('http://127.0.0.1:59124/overlay/stream-16x9?token=ovl_initial_readonly_token_9876543210'),
+    );
+    expect(copiedClipboardText, isNot(contains('SUPER_SECRET_API_WRITE_TOKEN_123456')));
+
+    await tester.tap(find.byKey(const Key('cli_api_overlay_open_studio')));
+    await tester.pump();
+    expect(openedUri, isNotNull);
+    expect(openedUri!.path, equals('/overlay/studio'));
+    expect(openedUri!.fragment, contains('editorToken=SUPER_SECRET_API_WRITE_TOKEN_123456'));
+  });
+
+  testWidgets('expands 3-step OBS quick setup guide and switches locale EN <-> DE dynamically', (tester) async {
+    await tester.pumpWidget(buildCard());
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.cli_api.overlay_guide_step1), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('cli_api_overlay_guide_tile')));
+    await tester.tap(find.byKey(const Key('cli_api_overlay_guide_tile')));
+    await tester.pumpAndSettle();
+    expect(find.text(t.cli_api.overlay_guide_step1), findsOneWidget);
+    expect(find.text(t.cli_api.overlay_guide_step3), findsOneWidget);
+
+    await LocaleSettings.setLocale(AppLocale.de);
+    await tester.pumpAndSettle();
+    expect(find.text('OBS-Kurzanleitung (3 Schritte)'), findsOneWidget);
+    expect(find.text('OBS-URL kopieren'), findsOneWidget);
+  });
+
+  testWidgets('rotates read-only overlay token and updates copied URL', (tester) async {
+    await tester.pumpWidget(buildCard());
+    await tester.pumpAndSettle();
+
+    final oldToken = LocalApiLifecycle.instance.overlayToken;
+    await tester.ensureVisible(find.byKey(const Key('cli_api_overlay_rotate_token')));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('cli_api_overlay_rotate_token')));
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+    });
+    await tester.pumpAndSettle();
+
+    final newToken = LocalApiLifecycle.instance.overlayToken;
+    expect(newToken, startsWith('ovl_'));
+    expect(newToken, isNot(equals(oldToken)));
+
+    await tester.ensureVisible(find.byKey(const Key('cli_api_overlay_copy_url')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cli_api_overlay_copy_url')));
+    await tester.pump();
+    expect(copiedClipboardText, contains('token=$newToken'));
+    expect(copiedClipboardText, isNot(contains(oldToken)));
+  });
+
+  testWidgets('renders with zero RenderFlex overflow on narrow 320x480 and landscape 800x400 viewports', (tester) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(buildCard());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    tester.view.physicalSize = const Size(800, 400);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+}

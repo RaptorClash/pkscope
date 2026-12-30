@@ -1,0 +1,269 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:pkscope/services/api/overlay/overlay_models.dart';
+import 'package:pkscope/services/api/overlay/overlay_presets.dart';
+import 'package:pkscope/services/api/overlay/overlay_profile_store.dart';
+
+void main() {
+  late Directory tempDir;
+  late OverlayProfileStore store;
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('pkscope_overlay_store_test_');
+    store = OverlayProfileStore(databaseDirectory: tempDir.path);
+  });
+
+  tearDown(() async {
+    if (tempDir.existsSync()) {
+      await tempDir.delete(recursive: true);
+    }
+  });
+
+  group('OverlayModels validation & serialization', () {
+    test('validates profile IDs strictly and rejects traversal', () {
+      expect(OverlayProfile.isValidProfileId('stream-16x9'), isTrue);
+      expect(OverlayProfile.isValidProfileId('vertical_9x16'), isTrue);
+      expect(OverlayProfile.isValidProfileId('a1'), isTrue);
+
+      expect(OverlayProfile.isValidProfileId(''), isFalse);
+      expect(OverlayProfile.isValidProfileId('../evil'), isFalse);
+      expect(OverlayProfile.isValidProfileId('a/b'), isFalse);
+      expect(OverlayProfile.isValidProfileId(r'a\b'), isFalse);
+      expect(OverlayProfile.isValidProfileId('UPPER'), isFalse);
+      expect(OverlayProfile.isValidProfileId('has space'), isFalse);
+      expect(OverlayProfile.isValidProfileId('a' * 49), isFalse);
+    });
+
+    test('roundtrips OverlayProfile with all nested configs', () {
+      final profile = OverlayProfile(
+        id: 'custom-test',
+        name: 'Custom Test',
+        canvasWidth: 1920,
+        canvasHeight: 1080,
+        canvasMode: OverlayCanvasMode.stream16x9,
+        theme: const OverlayThemeConfig(
+          preset: 'neonCyber',
+          accentColor: '#22d3ee',
+          textColor: '#ecfeff',
+          mutedColor: '#94a3b8',
+          cardBgColor: '#090c1a',
+          cardOpacity: 0.88,
+          blurPx: 12,
+          borderColor: 'rgba(34,211,238,0.55)',
+          borderRadius: 16,
+          fontFamily: 'monospace',
+          spriteStyle: OverlaySpriteStyle.artwork,
+          enableAnimations: true,
+          autoHideOnPause: true,
+        ),
+        alerts: const OverlayAlertConfig(
+          enableCounterBump: true,
+          enablePhaseAlert: false,
+          enableCaughtAlert: true,
+          alertDurationMs: 4000,
+        ),
+        widgets: const [
+          OverlayWidgetConfig(
+            id: 'w1',
+            type: OverlayWidgetType.counter,
+            label: 'Encounters',
+            x: 100,
+            y: 200,
+            width: 300,
+            height: 120,
+            zIndex: 3,
+            visible: true,
+            huntBinding: 'hunt-123',
+            dexBinding: 'dex-456',
+            options: {'showTotalEncounters': true, 'fontSize': 42},
+          ),
+        ],
+        customCss: '.ov-card { border-width: 2px; }',
+        updatedAt: DateTime.utc(2026, 12, 30, 12, 0),
+      );
+
+      final roundtripped = OverlayProfile.fromJson(profile.toJson());
+      expect(roundtripped.id, 'custom-test');
+      expect(roundtripped.name, 'Custom Test');
+      expect(roundtripped.canvasWidth, 1920);
+      expect(roundtripped.canvasHeight, 1080);
+      expect(roundtripped.canvasMode, OverlayCanvasMode.stream16x9);
+      expect(roundtripped.theme.preset, 'neonCyber');
+      expect(roundtripped.theme.accentColor, '#22d3ee');
+      expect(roundtripped.theme.cardOpacity, closeTo(0.88, 0.0001));
+      expect(roundtripped.theme.blurPx, 12);
+      expect(roundtripped.theme.spriteStyle, OverlaySpriteStyle.artwork);
+      expect(roundtripped.theme.autoHideOnPause, isTrue);
+      expect(roundtripped.alerts.enablePhaseAlert, isFalse);
+      expect(roundtripped.alerts.alertDurationMs, 4000);
+      expect(roundtripped.widgets, hasLength(1));
+      expect(roundtripped.widgets.first.type, OverlayWidgetType.counter);
+      expect(roundtripped.widgets.first.huntBinding, 'hunt-123');
+      expect(roundtripped.widgets.first.dexBinding, 'dex-456');
+      expect(roundtripped.widgets.first.options['fontSize'], 42);
+      expect(roundtripped.customCss, '.ov-card { border-width: 2px; }');
+    });
+
+    test('clamps out-of-bounds dimensions, opacity, blur, radius, and max widgets', () {
+      final manyWidgets = List.generate(
+        80,
+        (i) => {
+          'id': 'w$i',
+          'type': 'text',
+          'label': 'W$i',
+          'x': 0,
+          'y': 0,
+          'width': 100,
+          'height': 50,
+        },
+      );
+      final parsed = OverlayProfile.fromJson({
+        'id': 'clamped',
+        'name': 'Clamped',
+        'canvasWidth': 99999,
+        'canvasHeight': 10,
+        'theme': {
+          'cardOpacity': 5.0,
+          'blurPx': -10,
+          'borderRadius': 500,
+        },
+        'widgets': manyWidgets,
+      });
+
+      expect(parsed.canvasWidth, 3840);
+      expect(parsed.canvasHeight, 100);
+      expect(parsed.theme.cardOpacity, 1.0);
+      expect(parsed.theme.blurPx, 0);
+      expect(parsed.theme.borderRadius, 48);
+      expect(parsed.widgets.length, OverlayProfile.maxWidgets);
+    });
+  });
+
+  group('OverlayProfileStore persistence & token security', () {
+    test('seeds all 5 default presets on first load and writes overlay_profiles.json', () async {
+      final profiles = await store.loadProfiles();
+      expect(
+        profiles.map((p) => p.id).toSet(),
+        equals({
+          'stream-16x9',
+          'vertical-9x16',
+          'ds-dual-screen',
+          'compact-hunt',
+          'dex-bar',
+        }),
+      );
+      final file = File(p.join(tempDir.path, 'overlay_profiles.json'));
+      expect(file.existsSync(), isTrue);
+
+      final decoded = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+      expect((decoded['profiles'] as List), hasLength(5));
+    });
+
+    test('saveProfile persists atomically and getProfile retrieves updates', () async {
+      await store.loadProfiles();
+      final custom = OverlayPresets.defaults().first.copyWith(
+        id: 'my-scene',
+        name: 'My Scene',
+        customCss: '.ov-card { opacity: 0.9; }',
+      );
+      await store.saveProfile(custom);
+
+      final reloaded = await store.getProfile('my-scene');
+      expect(reloaded, isNotNull);
+      expect(reloaded!.name, 'My Scene');
+      expect(reloaded.customCss, '.ov-card { opacity: 0.9; }');
+
+      final tmpFile = File(p.join(tempDir.path, 'overlay_profiles.json.tmp'));
+      expect(tmpFile.existsSync(), isFalse);
+    });
+
+    test('deleteProfile removes profile and re-seeds defaults if last profile removed', () async {
+      final defaults = await store.loadProfiles();
+      for (final profile in defaults) {
+        final ok = await store.deleteProfile(profile.id);
+        expect(ok, isTrue);
+      }
+      final after = await store.loadProfiles();
+      expect(after, hasLength(5));
+
+      expect(await store.deleteProfile('does-not-exist'), isFalse);
+    });
+
+    test('rejects invalid or path-traversal profile IDs', () async {
+      final base = OverlayPresets.defaults().first;
+      expect(
+        () => store.saveProfile(base.copyWith(id: '../escape')),
+        throwsArgumentError,
+      );
+      expect(
+        () => store.saveProfile(base.copyWith(id: 'sub/dir')),
+        throwsArgumentError,
+      );
+      expect(
+        () => store.saveProfile(base.copyWith(id: '')),
+        throwsArgumentError,
+      );
+      expect(
+        () => store.getProfile('../escape'),
+        throwsArgumentError,
+      );
+      expect(
+        () => store.deleteProfile('../escape'),
+        throwsArgumentError,
+      );
+    });
+
+    test('recovers gracefully from corrupt overlay_profiles.json', () async {
+      final file = File(p.join(tempDir.path, 'overlay_profiles.json'));
+      await file.writeAsString('{ not valid json !!!');
+
+      final profiles = await store.loadProfiles();
+      expect(profiles, hasLength(5));
+    });
+
+    test('loadOrCreateOverlayToken persists ovl_ token and rotateOverlayToken replaces it', () async {
+      final t1 = await store.loadOrCreateOverlayToken();
+      expect(t1, startsWith('ovl_'));
+      expect(t1.length, greaterThanOrEqualTo(32));
+
+      final tokenFile = File(p.join(tempDir.path, '.runtime', 'overlay_token'));
+      expect(tokenFile.existsSync(), isTrue);
+
+      final t2 = await store.loadOrCreateOverlayToken();
+      expect(t2, equals(t1));
+
+      final t3 = await store.rotateOverlayToken();
+      expect(t3, startsWith('ovl_'));
+      expect(t3, isNot(equals(t1)));
+      expect(await store.loadOrCreateOverlayToken(), equals(t3));
+    });
+
+    test('exportProfilesJson and importProfilesJson roundtrip and reject malformed JSON', () async {
+      await store.loadProfiles();
+      final exported = await store.exportProfilesJson();
+
+      final otherDir = await Directory.systemTemp.createTemp('pkscope_overlay_import_');
+      try {
+        final otherStore = OverlayProfileStore(databaseDirectory: otherDir.path);
+        final imported = await otherStore.importProfilesJson(exported);
+        expect(imported, hasLength(5));
+
+        expect(
+          () => otherStore.importProfilesJson('not json'),
+          throwsFormatException,
+        );
+        expect(
+          () => otherStore.importProfilesJson('{"profiles": []}'),
+          throwsFormatException,
+        );
+      } finally {
+        if (otherDir.existsSync()) {
+          await otherDir.delete(recursive: true);
+        }
+      }
+    });
+  });
+}
