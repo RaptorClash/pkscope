@@ -3433,6 +3433,8 @@ class Translations$cli_api$zh_Hant extends Translations$cli_api$de {
 	@override String get overlay_guide_step2 => '2. 點擊上方的「複製 OBS URL」，並貼到 OBS 的 URL 欄位。';
 	@override String get overlay_guide_step3 => '3. 輸入設定檔尺寸（例如 1920×1080 或 1080×1920）。透明區域會自動顯示你的遊戲與視訊鏡頭。';
 	@override String get overlay_lan_url_hint => '雙機串流 LAN URL 已就緒 ({ip}:{port}) — 點擊複製給串流電腦使用。';
+	@override String get overlay_hunt_label => '疊加層目標狩獵';
+	@override String get overlay_hunt_auto => '自動（目前進行中）';
 }
 
 /// The flat map containing all translations for locale <zh-Hant>.
@@ -6086,6 +6088,8 @@ extension on TranslationsZhHant {
 			'cli_api.overlay_guide_step2' => '2. 點擊上方的「複製 OBS URL」，並貼到 OBS 的 URL 欄位。',
 			'cli_api.overlay_guide_step3' => '3. 輸入設定檔尺寸（例如 1920×1080 或 1080×1920）。透明區域會自動顯示你的遊戲與視訊鏡頭。',
 			'cli_api.overlay_lan_url_hint' => '雙機串流 LAN URL 已就緒 ({ip}:{port}) — 點擊複製給串流電腦使用。',
+			'cli_api.overlay_hunt_label' => '疊加層目標狩獵',
+			'cli_api.overlay_hunt_auto' => '自動（目前進行中）',
 			'recovery_title' => '啟動時發生嚴重錯誤',
 			'recovery_subtitle' => '由於資料庫或更新錯誤，應用程式無法啟動。您可以檢查熱修復更新或降級至先前版本。',
 			'recovery_no_update_found' => '找不到較新的更新。請改用降級功能返回舊版本。',
@@ -6523,10 +6527,10 @@ extension on TranslationsZhHant {
 			'event_cat_spinoff' => '衍生企業',
 			'event_type_wifi' => 'Wi-Fi / 線上',
 			'event_type_serial_code' => '序列號',
-			'event_type_local_in_life' => '現場 / 當地',
-			'event_type_qr_code' => 'QR碼',
 			_ => null,
 		} ?? switch (path) {
+			'event_type_local_in_life' => '現場 / 當地',
+			'event_type_qr_code' => 'QR碼',
 			'event_type_home_gift' => 'HOME 禮物',
 			'event_type_spinoff_transfer' => '衍生轉移',
 			'event_dex_shiny_filter_hint' => '篩選閃光事件（保證 & 可能）',

@@ -34,6 +34,8 @@ class OverlaySnapshotBuilder {
       'uiLanguage': status['uiLanguage'] ?? 'en',
       'hunts': hunts,
       'dexes': dexes,
+      'trackerRunning': trackerStatus['running'] == true,
+      'trackerPaused': trackerStatus['paused'] == true,
       'trackerFocus': trackerFocus,
       'profiles': profiles.map((p) => {
         'id': p.id,
@@ -60,6 +62,17 @@ class OverlaySnapshotBuilder {
       final isShiny = _asBool(item['shiny'] ?? item['isShiny'] ?? item['is_shiny']);
       final isInactive = _asBool(item['inactive'] ?? item['isInactive'] ?? item['is_inactive']);
       final sprites = _resolveSpritesForSpecies(pid, overlayToken, isShiny: isShiny);
+      final rawTypes = _decodeJsonList(item['types'])
+          .map((e) => e.toString().trim().toLowerCase())
+          .where((s) => s.isNotEmpty)
+          .toList();
+      final rawWeak = item['weaknesses'];
+      final weaknesses = rawWeak is Map
+          ? {
+              '4x': _decodeJsonList(rawWeak['4x']).map((e) => e.toString()).toList(),
+              '2x': _decodeJsonList(rawWeak['2x']).map((e) => e.toString()).toList(),
+            }
+          : const {'4x': <String>[], '2x': <String>[]};
       out.add({
         'pokemonId': pid,
         'pokemonName': item['pokemonName']?.toString() ??
@@ -67,6 +80,10 @@ class OverlaySnapshotBuilder {
             '#$pid',
         'shiny': isShiny,
         'inactive': isInactive,
+        'types': rawTypes,
+        'weaknesses': weaknesses,
+        'captureRate': _asInt(item['captureRate'] ?? item['capture_rate']),
+        'isCaught': _asBool(item['isCaught'] ?? item['is_caught']),
         'spriteUrl': sprites['pixel'] ?? sprites['home'] ?? sprites['artwork'] ?? '',
         'sprites': sprites,
       });

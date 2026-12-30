@@ -10204,6 +10204,12 @@ class Translations$cli_api$de {
 
 	/// de: 'Dual-PC LAN-URL bereit ({ip}:{port}) — tippen zum Kopieren für einen Streaming-PC.'
 	String get overlay_lan_url_hint => 'Dual-PC LAN-URL bereit ({ip}:{port}) — tippen zum Kopieren für einen Streaming-PC.';
+
+	/// de: 'Overlay-Hunt'
+	String get overlay_hunt_label => 'Overlay-Hunt';
+
+	/// de: 'Automatisch (aktiver Hunt)'
+	String get overlay_hunt_auto => 'Automatisch (aktiver Hunt)';
 }
 
 /// The flat map containing all translations for locale <de>.
@@ -12857,6 +12863,8 @@ extension on Translations {
 			'cli_api.overlay_guide_step2' => '2. Oben auf „OBS-URL kopieren“ klicken und die URL in OBS einfügen.',
 			'cli_api.overlay_guide_step3' => '3. Profil-Größe eintragen (z. B. 1920×1080 oder 1080×1920). Transparente Bereiche zeigen automatisch dein Spiel & deine Webcam.',
 			'cli_api.overlay_lan_url_hint' => 'Dual-PC LAN-URL bereit ({ip}:{port}) — tippen zum Kopieren für einen Streaming-PC.',
+			'cli_api.overlay_hunt_label' => 'Overlay-Hunt',
+			'cli_api.overlay_hunt_auto' => 'Automatisch (aktiver Hunt)',
 			'recovery_title' => 'Kritischer Fehler beim Starten',
 			'recovery_subtitle' => 'Die App konnte wegen eines Datenbank- oder Update-Fehlers nicht gestartet werden. Du kannst nach einem Hotfix-Update suchen oder auf eine vorherige Version wechseln.',
 			'recovery_no_update_found' => 'Kein neueres Update gefunden. Nutze stattdessen Downgrade, um zu einer früheren Version zurückzukehren.',
@@ -13294,10 +13302,10 @@ extension on Translations {
 			'event_cat_spinoff' => 'Spin-offs',
 			'event_type_wifi' => 'Wi-Fi / Online',
 			'event_type_serial_code' => 'Seriencode',
-			'event_type_local_in_life' => 'Vor-Ort / Lokal',
-			'event_type_qr_code' => 'QR-Code',
 			_ => null,
 		} ?? switch (path) {
+			'event_type_local_in_life' => 'Vor-Ort / Lokal',
+			'event_type_qr_code' => 'QR-Code',
 			'event_type_home_gift' => 'HOME-Geschenk',
 			'event_type_spinoff_transfer' => 'Spin-off-Transfer',
 			'event_dex_shiny_filter_hint' => 'Filtert auf Shiny-Events (Garantiert & Möglich)',

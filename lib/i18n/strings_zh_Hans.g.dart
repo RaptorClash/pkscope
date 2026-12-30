@@ -3433,6 +3433,8 @@ class Translations$cli_api$zh_Hans extends Translations$cli_api$de {
 	@override String get overlay_guide_step2 => '2. 点击上方的“复制 OBS URL”，并粘贴到 OBS 的 URL 栏中。';
 	@override String get overlay_guide_step3 => '3. 输入配置尺寸（例如 1920×1080 或 1080×1920）。透明区域会自动显示你的游戏和摄像头画面。';
 	@override String get overlay_lan_url_hint => '双机推流 LAN URL 已就绪 ({ip}:{port}) — 点击复制给推流电脑使用。';
+	@override String get overlay_hunt_label => '叠加层目标狩猎';
+	@override String get overlay_hunt_auto => '自动（当前进行中）';
 }
 
 /// The flat map containing all translations for locale <zh-Hans>.
@@ -6086,6 +6088,8 @@ extension on TranslationsZhHans {
 			'cli_api.overlay_guide_step2' => '2. 点击上方的“复制 OBS URL”，并粘贴到 OBS 的 URL 栏中。',
 			'cli_api.overlay_guide_step3' => '3. 输入配置尺寸（例如 1920×1080 或 1080×1920）。透明区域会自动显示你的游戏和摄像头画面。',
 			'cli_api.overlay_lan_url_hint' => '双机推流 LAN URL 已就绪 ({ip}:{port}) — 点击复制给推流电脑使用。',
+			'cli_api.overlay_hunt_label' => '叠加层目标狩猎',
+			'cli_api.overlay_hunt_auto' => '自动（当前进行中）',
 			'recovery_title' => '启动时发生严重错误',
 			'recovery_subtitle' => '由于数据库或更新错误，应用无法启动。您可以检查热修复更新或降级到之前的版本。',
 			'recovery_no_update_found' => '未找到更新版本。请改用降级功能返回旧版本。',
@@ -6523,10 +6527,10 @@ extension on TranslationsZhHans {
 			'event_cat_spinoff' => '衍生产品',
 			'event_type_wifi' => 'Wi-Fi / 在线',
 			'event_type_serial_code' => '序列号',
-			'event_type_local_in_life' => '现场 / 本地',
-			'event_type_qr_code' => '二维码',
 			_ => null,
 		} ?? switch (path) {
+			'event_type_local_in_life' => '现场 / 本地',
+			'event_type_qr_code' => '二维码',
 			'event_type_home_gift' => 'HOME礼物',
 			'event_type_spinoff_transfer' => '衍生转移',
 			'event_dex_shiny_filter_hint' => '筛选闪光事件（保证 & 可能）',

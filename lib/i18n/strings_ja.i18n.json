@@ -2638,7 +2638,9 @@
     "overlay_guide_step1": "1. OBSの「ソース」で + → 「ブラウザ」をクリックします。",
     "overlay_guide_step2": "2. 上の「OBS URLをコピー」をクリックし、OBSのURL欄に貼り付けます。",
     "overlay_guide_step3": "3. プロファイルのサイズを入力します（例: 1920×1080 または 1080×1920）。透過部分からゲームやカメラが自動で表示されます。",
-    "overlay_lan_url_hint": "デュアルPC用LAN URLが利用可能 ({ip}:{port}) — タップして配信PC用にコピー。"
+    "overlay_lan_url_hint": "デュアルPC用LAN URLが利用可能 ({ip}:{port}) — タップして配信PC用にコピー。",
+    "overlay_hunt_label": "オーバーレイ対象ハント",
+    "overlay_hunt_auto": "自動（進行中のハント）"
   },
   "recovery_title": "起動時の致命的なエラー",
   "recovery_subtitle": "データベースまたはアップデートのエラーによりアプリを起動できませんでした。ホットフィックスの確認、または以前のバージョンへのダウングレードを行えます。",

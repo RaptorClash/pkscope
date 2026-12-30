@@ -2638,7 +2638,9 @@
     "overlay_guide_step1": "1. In OBS, sotto Fonti, fai clic su + → Browser.",
     "overlay_guide_step2": "2. Fai clic su «Copia URL OBS» qui sopra e incollalo nel campo URL di OBS.",
     "overlay_guide_step3": "3. Inserisci le dimensioni del profilo (es. 1920×1080 o 1080×1920). Le aree trasparenti mostrano automaticamente gioco e webcam.",
-    "overlay_lan_url_hint": "URL LAN Dual-PC pronto ({ip}:{port}) — tocca per copiare per un PC di streaming."
+    "overlay_lan_url_hint": "URL LAN Dual-PC pronto ({ip}:{port}) — tocca per copiare per un PC di streaming.",
+    "overlay_hunt_label": "Caccia overlay",
+    "overlay_hunt_auto": "Automatico (caccia attiva)"
   },
   "recovery_title": "Errore critico all'avvio",
   "recovery_subtitle": "L'app non può avviarsi a causa di un errore del database o di aggiornamento. Puoi cercare un aggiornamento correttivo o tornare a una versione precedente.",

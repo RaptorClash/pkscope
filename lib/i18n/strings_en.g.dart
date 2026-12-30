@@ -3433,6 +3433,8 @@ class _Translations$cli_api$en extends Translations$cli_api$de {
 	@override String get overlay_guide_step2 => '2. Click "Copy OBS URL" above and paste it into the OBS URL field.';
 	@override String get overlay_guide_step3 => '3. Enter the profile size (e.g. 1920×1080 or 1080×1920). Transparent areas automatically reveal your game & webcam.';
 	@override String get overlay_lan_url_hint => 'Dual-PC LAN URL ready ({ip}:{port}) — tap to copy for a streaming PC.';
+	@override String get overlay_hunt_label => 'Overlay hunt';
+	@override String get overlay_hunt_auto => 'Automatic (active hunt)';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -6086,6 +6088,8 @@ extension on TranslationsEn {
 			'cli_api.overlay_guide_step2' => '2. Click "Copy OBS URL" above and paste it into the OBS URL field.',
 			'cli_api.overlay_guide_step3' => '3. Enter the profile size (e.g. 1920×1080 or 1080×1920). Transparent areas automatically reveal your game & webcam.',
 			'cli_api.overlay_lan_url_hint' => 'Dual-PC LAN URL ready ({ip}:{port}) — tap to copy for a streaming PC.',
+			'cli_api.overlay_hunt_label' => 'Overlay hunt',
+			'cli_api.overlay_hunt_auto' => 'Automatic (active hunt)',
 			'recovery_title' => 'Critical Startup Error',
 			'recovery_subtitle' => 'The app could not start due to a database or update error. You can check for a hotfix update or downgrade to a previous version.',
 			'recovery_no_update_found' => 'No newer update found. Use Downgrade instead to return to a previous version.',
@@ -6523,10 +6527,10 @@ extension on TranslationsEn {
 			'event_cat_spinoff' => 'Spin-offs',
 			'event_type_wifi' => 'Wi-Fi / Online',
 			'event_type_serial_code' => 'Serial Code',
-			'event_type_local_in_life' => 'In-Life / Local',
-			'event_type_qr_code' => 'QR Code',
 			_ => null,
 		} ?? switch (path) {
+			'event_type_local_in_life' => 'In-Life / Local',
+			'event_type_qr_code' => 'QR Code',
 			'event_type_home_gift' => 'HOME Gift',
 			'event_type_spinoff_transfer' => 'Spin-off Transfer',
 			'event_dex_shiny_filter_hint' => 'Filters to shiny-eligible events (Guaranteed & Possible)',

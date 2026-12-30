@@ -2638,7 +2638,9 @@
     "overlay_guide_step1": "1. W OBS w sekcji Źródła kliknij + → Przeglądarka.",
     "overlay_guide_step2": "2. Kliknij „Kopiuj URL OBS” powyżej i wklej go w polu URL w OBS.",
     "overlay_guide_step3": "3. Wpisz rozmiar profilu (np. 1920×1080 lub 1080×1920). Przezroczyste obszary automatycznie pokażą grę i kamerę.",
-    "overlay_lan_url_hint": "Adres LAN Dual-PC gotowy ({ip}:{port}) — dotknij, aby skopiować dla komputera do streamingu."
+    "overlay_lan_url_hint": "Adres LAN Dual-PC gotowy ({ip}:{port}) — dotknij, aby skopiować dla komputera do streamingu.",
+    "overlay_hunt_label": "Polowanie nakładki",
+    "overlay_hunt_auto": "Automatycznie (aktywne polowanie)"
   },
   "recovery_title": "Krytyczny błąd uruchamiania",
   "recovery_subtitle": "Nie udało się uruchomić aplikacji z powodu błędu bazy danych lub aktualizacji. Możesz sprawdzić dostępność poprawki albo wrócić do poprzedniej wersji.",

@@ -342,6 +342,10 @@ void main() {
           'pokemonName': 'Pikachu',
           'shiny': true,
           'inactive': false,
+          'types': ['electric'],
+          'weaknesses': {'4x': [], '2x': ['ground']},
+          'captureRate': 190,
+          'isCaught': true,
         },
       ];
 
@@ -368,6 +372,10 @@ void main() {
       expect((focus.first as Map)['pokemonId'], 25);
       expect((focus.first as Map)['shiny'], isTrue);
       expect((focus.first as Map)['spriteUrl'], contains('/overlay/sprite/pokemon/shiny/25.png'));
+      expect((focus.first as Map)['types'], equals(['electric']));
+      expect((focus.first as Map)['captureRate'], 190);
+      expect((focus.first as Map)['isCaught'], isTrue);
+      expect(data['trackerRunning'], isTrue);
     });
 
     test('overlay WebSocket receives live tracker_event', () async {
@@ -596,6 +604,51 @@ void main() {
       }
     });
 
+    test('studio shell contains viewport stage, zoom, sidebar toggles, hunt slots, template picker, sprite fallback, and 13-language switcher', () async {
+      final studioRes = await _get(client, baseUrl('/overlay/studio'));
+      final studioBody = await _readBody(studioRes);
+      expect(studioRes.statusCode, HttpStatus.ok);
+      expect(studioRes.headers.contentType?.mimeType, 'text/html');
+      expect(studioBody, isNot(contains(server.activeToken)));
+      expect(studioBody, isNot(contains(server.overlayToken)));
+      expect(studioBody, contains('id="canvasStage"'));
+      expect(studioBody, contains('id="btnZoomFit"'));
+      expect(studioBody, contains('id="btnZoomIn"'));
+      expect(studioBody, contains('id="btnZoomOut"'));
+      expect(studioBody, contains('id="btnToggleLeft"'));
+      expect(studioBody, contains('id="btnToggleRight"'));
+      expect(studioBody, contains('id="selStudioLang"'));
+      expect(studioBody, contains('id="profHuntSlot1"'));
+      expect(studioBody, contains('id="selTemplate"'));
+      expect(studioBody, contains('id="btnAddTemplate"'));
+      expect(studioBody, contains('attachSpriteFallback'));
+
+      final ocrRes = await _get(client, baseUrl('/overlay/ocr-hud?token=${server.overlayToken}'));
+      final ocrBody = await _readBody(ocrRes);
+      expect(ocrRes.statusCode, HttpStatus.ok);
+      expect(ocrBody, contains('ocr-hud'));
+      expect(ocrBody, contains('zh-Hant'));
+    });
+
+    test('GET /api/overlay/presets returns all 7 built-in presets with Bearer apiToken and rejects overlayToken', () async {
+      final denied = await _get(
+        client,
+        baseUrl('/api/overlay/presets'),
+        headers: {'Authorization': 'Bearer ${server.overlayToken}'},
+      );
+      await _readBody(denied);
+      expect(denied.statusCode, HttpStatus.unauthorized);
+
+      final ok = await _get(
+        client,
+        baseUrl('/api/overlay/presets'),
+        headers: {'Authorization': 'Bearer ${server.activeToken}'},
+      );
+      final body = jsonDecode(await _readBody(ok)) as Map<String, dynamic>;
+      expect(ok.statusCode, HttpStatus.ok);
+      expect((body['presets'] as List), hasLength(7));
+    });
+
     test('studio shell contains no embedded secrets and token rotation invalidates old overlayToken', () async {
       final studioRes = await _get(client, baseUrl('/overlay/studio'));
       final studioBody = await _readBody(studioRes);
@@ -658,6 +711,11 @@ void main() {
       var closed = false;
       final sub = ws.listen((_) {}, onDone: () => closed = true);
       try {
+        final connDeadline = DateTime.now().add(const Duration(seconds: 3));
+        while (server.connectedOverlayClientCount < 1 &&
+            DateTime.now().isBefore(connDeadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
         expect(server.connectedOverlayClientCount, 1);
         final rotateRes = await _send(
           client,
@@ -667,7 +725,10 @@ void main() {
         );
         await _readBody(rotateRes);
         expect(rotateRes.statusCode, HttpStatus.ok);
-        await Future<void>.delayed(const Duration(milliseconds: 120));
+        final closeDeadline = DateTime.now().add(const Duration(seconds: 3));
+        while (!closed && DateTime.now().isBefore(closeDeadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 15));
+        }
         expect(closed, isTrue);
         expect(server.connectedOverlayClientCount, 0);
       } finally {
@@ -774,7 +835,7 @@ void main() {
       final listRes = await _get(client, baseUrl('/api/overlay/profiles'), headers: auth);
       final listData = jsonDecode(await _readBody(listRes)) as Map<String, dynamic>;
       expect(listRes.statusCode, HttpStatus.ok);
-      expect((listData['profiles'] as List), hasLength(6));
+      expect((listData['profiles'] as List), hasLength(7));
 
       final custom = OverlayPresets.defaults().first.copyWith(
         id: 'tiktok-live',

@@ -369,6 +369,7 @@ class OverlayPresets {
         canvasWidth: 1920,
         canvasHeight: 1080,
         canvasMode: OverlayCanvasMode.stream16x9,
+        defaultHuntSlots: const ['auto', 'auto:2'],
         updatedAt: now,
         widgets: const [
           OverlayWidgetConfig(
@@ -482,6 +483,35 @@ class OverlayPresets {
             width: 900,
             height: 112,
             zIndex: 10,
+          ),
+        ],
+      ),
+      OverlayProfile(
+        id: 'ocr-hud',
+        name: 'OCR / Live Tracker HUD',
+        canvasWidth: 520,
+        canvasHeight: 220,
+        canvasMode: OverlayCanvasMode.widget,
+        updatedAt: now,
+        widgets: const [
+          OverlayWidgetConfig(
+            id: 'ocr_live_card',
+            type: OverlayWidgetType.liveEncounter,
+            label: 'OCR / Live Encounter',
+            x: 10,
+            y: 10,
+            width: 500,
+            height: 200,
+            zIndex: 1,
+            options: {
+              'displayMode': 'card',
+              'showCaughtStatus': true,
+              'showTypes': true,
+              'showWeaknesses': true,
+              'showCatchRate': true,
+              'showTrackerStatus': true,
+              'hideWhenEmpty': false,
+            },
           ),
         ],
       ),

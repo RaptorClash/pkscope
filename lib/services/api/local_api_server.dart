@@ -843,6 +843,12 @@ class LocalApiServer {
     }
 
     // --- Overlay Studio Admin Routes (Bearer apiToken required) ---
+    if (method == 'GET' && request.uri.path == '/api/overlay/presets') {
+      final presets = OverlayPresets.defaults();
+      return _sendJson(request, 200, {
+        'presets': presets.map((p) => p.toJson()).toList(),
+      });
+    }
     if (method == 'GET' && request.uri.path == '/api/overlay/profiles') {
       final profiles = await _overlayStore.loadProfiles();
       return _sendJson(request, 200, {

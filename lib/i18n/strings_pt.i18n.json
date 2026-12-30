@@ -2638,7 +2638,9 @@
     "overlay_guide_step1": "1. No OBS, em Fontes, clique em + → Navegador.",
     "overlay_guide_step2": "2. Clique em \"Copiar URL do OBS\" acima e cole no campo de URL do OBS.",
     "overlay_guide_step3": "3. Informe o tamanho do perfil (ex.: 1920×1080 ou 1080×1920). Áreas transparentes mostram automaticamente seu jogo e webcam.",
-    "overlay_lan_url_hint": "URL LAN Dual-PC pronta ({ip}:{port}) — toque para copiar para um PC de streaming."
+    "overlay_lan_url_hint": "URL LAN Dual-PC pronta ({ip}:{port}) — toque para copiar para um PC de streaming.",
+    "overlay_hunt_label": "Caçada do overlay",
+    "overlay_hunt_auto": "Automático (caçada ativa)"
   },
   "recovery_title": "Erro crítico ao iniciar",
   "recovery_subtitle": "Não foi possível iniciar o aplicativo devido a um erro de banco de dados ou atualização. Você pode procurar uma atualização de correção ou voltar para uma versão anterior.",

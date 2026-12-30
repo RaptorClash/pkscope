@@ -32,6 +32,11 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     dexProvider.addListener(_onDexChanged);
     shinyHuntProvider.addListener(_onHuntsChanged);
     settingsProvider.addListener(_onSettingsChanged);
+    final tracker = DesktopTrackerService.instance;
+    tracker.activeFocusEventsNotifier.addListener(_onTrackerChanged);
+    tracker.latestEventNotifier.addListener(_onTrackerChanged);
+    tracker.isTrackingNotifier.addListener(_onTrackerChanged);
+    tracker.isPausedNotifier.addListener(_onTrackerChanged);
   }
 
   void attachServer(LocalApiServer server) {
@@ -49,6 +54,28 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     dexProvider.removeListener(_onDexChanged);
     shinyHuntProvider.removeListener(_onHuntsChanged);
     settingsProvider.removeListener(_onSettingsChanged);
+    final tracker = DesktopTrackerService.instance;
+    tracker.activeFocusEventsNotifier.removeListener(_onTrackerChanged);
+    tracker.latestEventNotifier.removeListener(_onTrackerChanged);
+    tracker.isTrackingNotifier.removeListener(_onTrackerChanged);
+    tracker.isPausedNotifier.removeListener(_onTrackerChanged);
+  }
+
+  void _onTrackerChanged() {
+    final srv = _server;
+    if (srv == null) return;
+    final tracker = DesktopTrackerService.instance;
+    srv.broadcastEvent(
+      ApiEvent(
+        type: ApiEventType.trackerEvent,
+        timestamp: DateTime.now().toUtc(),
+        payload: {
+          'running': tracker.isTrackingActive,
+          'paused': tracker.isPausedNotifier.value,
+          'focusCount': tracker.activeFocusEventsNotifier.value.length,
+        },
+      ),
+    );
   }
 
   Future<T> _runSuppressedDex<T>(Future<T> Function() action) async {
@@ -751,19 +778,92 @@ class ProviderLocalApiBackend implements LocalApiBackend {
     return getSettings();
   }
 
+  static const Map<String, Map<String, double>> _defensiveChart = {
+    'normal': {'fighting': 2.0, 'ghost': 0.0},
+    'fire': {'water': 2.0, 'ground': 2.0, 'rock': 2.0, 'fire': 0.5, 'grass': 0.5, 'ice': 0.5, 'bug': 0.5, 'steel': 0.5, 'fairy': 0.5},
+    'water': {'electric': 2.0, 'grass': 2.0, 'fire': 0.5, 'water': 0.5, 'ice': 0.5, 'steel': 0.5},
+    'electric': {'ground': 2.0, 'electric': 0.5, 'flying': 0.5, 'steel': 0.5},
+    'grass': {'fire': 2.0, 'ice': 2.0, 'poison': 2.0, 'flying': 2.0, 'bug': 2.0, 'water': 0.5, 'electric': 0.5, 'grass': 0.5, 'ground': 0.5},
+    'ice': {'fire': 2.0, 'fighting': 2.0, 'rock': 2.0, 'steel': 2.0, 'ice': 0.5},
+    'fighting': {'flying': 2.0, 'psychic': 2.0, 'fairy': 2.0, 'bug': 0.5, 'rock': 0.5, 'dark': 0.5},
+    'poison': {'ground': 2.0, 'psychic': 2.0, 'grass': 0.5, 'fighting': 0.5, 'poison': 0.5, 'bug': 0.5, 'fairy': 0.5},
+    'ground': {'water': 2.0, 'grass': 2.0, 'ice': 2.0, 'poison': 0.5, 'rock': 0.5, 'electric': 0.0},
+    'flying': {'electric': 2.0, 'ice': 2.0, 'rock': 2.0, 'grass': 0.5, 'fighting': 0.5, 'bug': 0.5, 'ground': 0.0},
+    'psychic': {'bug': 2.0, 'ghost': 2.0, 'dark': 2.0, 'fighting': 0.5, 'psychic': 0.5},
+    'bug': {'fire': 2.0, 'flying': 2.0, 'rock': 2.0, 'grass': 0.5, 'fighting': 0.5, 'ground': 0.5},
+    'rock': {'water': 2.0, 'grass': 2.0, 'fighting': 2.0, 'ground': 2.0, 'steel': 2.0, 'normal': 0.5, 'fire': 0.5, 'poison': 0.5, 'flying': 0.5},
+    'ghost': {'ghost': 2.0, 'dark': 2.0, 'poison': 0.5, 'bug': 0.5, 'normal': 0.0, 'fighting': 0.0},
+    'dragon': {'ice': 2.0, 'dragon': 2.0, 'fairy': 2.0, 'fire': 0.5, 'water': 0.5, 'electric': 0.5, 'grass': 0.5},
+    'dark': {'fighting': 2.0, 'bug': 2.0, 'fairy': 2.0, 'ghost': 0.5, 'dark': 0.5, 'psychic': 0.0},
+    'steel': {'fire': 2.0, 'fighting': 2.0, 'ground': 2.0, 'normal': 0.5, 'grass': 0.5, 'ice': 0.5, 'flying': 0.5, 'psychic': 0.5, 'bug': 0.5, 'rock': 0.5, 'dragon': 0.5, 'steel': 0.5, 'fairy': 0.5, 'poison': 0.0},
+    'fairy': {'poison': 2.0, 'steel': 2.0, 'fighting': 0.5, 'bug': 0.5, 'dark': 0.5, 'dragon': 0.0},
+  };
+
+  static Map<String, List<String>> _computeWeaknesses(List<String> types) {
+    final mults = <String, double>{};
+    for (final rawType in types) {
+      final t = rawType.trim().toLowerCase();
+      final chart = _defensiveChart[t];
+      if (chart == null) continue;
+      chart.forEach((atk, factor) {
+        mults[atk] = (mults[atk] ?? 1.0) * factor;
+      });
+    }
+    final fourX = <String>[];
+    final twoX = <String>[];
+    mults.forEach((atk, val) {
+      if (val >= 3.9) {
+        fourX.add(atk);
+      } else if (val >= 1.9) {
+        twoX.add(atk);
+      }
+    });
+    fourX.sort();
+    twoX.sort();
+    return {'4x': fourX, '2x': twoX};
+  }
+
   @override
   Future<Map<String, dynamic>> getTrackerStatus() async {
     final svc = DesktopTrackerService.instance;
-    final focusEnemies = svc.activeFocusEventsNotifier.value
+    final rawEvents = svc.activeFocusEventsNotifier.value.isNotEmpty
+        ? svc.activeFocusEventsNotifier.value
+        : (svc.latestEventNotifier.value != null ? [svc.latestEventNotifier.value!] : const <ScannerEvent>[]);
+
+    List<Pokemon> catalog = const [];
+    List<UserDex> dexes = const [];
+    try {
+      catalog = dexProvider.allPokemon;
+    } catch (_) {}
+    try {
+      dexes = dexProvider.userDexes;
+    } catch (_) {}
+    final pokemonById = <int, Pokemon>{for (final p in catalog) p.id: p};
+    final activeDex = (svc.activeDexId != null && svc.activeDexId!.isNotEmpty)
+        ? dexes.where((d) => d.id == svc.activeDexId).firstOrNull ?? dexes.firstOrNull
+        : dexes.firstOrNull;
+
+    final focusEnemies = rawEvents
         .where((e) => e.pokemonId != null && e.pokemonId! > 0)
-        .map(
-          (e) => {
-            'pokemonId': e.pokemonId,
+        .map((e) {
+          final pid = e.pokemonId!;
+          final poke = pokemonById[pid];
+          final types = poke != null && poke.forms.isNotEmpty
+              ? poke.forms.first.types
+              : const <String>[];
+          final isCaught = activeDex != null &&
+              DexLogicHelper.isPokemonCaught(activeDex, '$pid');
+          return {
+            'pokemonId': pid,
             'pokemonName': e.matchedName,
             'shiny': e.isShiny,
             'inactive': e.isInactive,
-          },
-        )
+            'types': types,
+            'weaknesses': _computeWeaknesses(types),
+            'captureRate': poke?.captureRate,
+            'isCaught': isCaught,
+          };
+        })
         .toList();
     return {
       'running': svc.isTrackingActive,

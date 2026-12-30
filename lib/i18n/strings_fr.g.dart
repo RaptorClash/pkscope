@@ -3433,6 +3433,8 @@ class _Translations$cli_api$fr extends Translations$cli_api$de {
 	@override String get overlay_guide_step2 => '2. Cliquez sur « Copier l\'URL OBS » ci-dessus et collez-la dans le champ URL d\'OBS.';
 	@override String get overlay_guide_step3 => '3. Saisissez la taille du profil (ex. 1920×1080 ou 1080×1920). Les zones transparentes laissent apparaître votre jeu et votre webcam.';
 	@override String get overlay_lan_url_hint => 'URL LAN Dual-PC prête ({ip}:{port}) — appuyez pour copier pour un PC de streaming.';
+	@override String get overlay_hunt_label => 'Chasse overlay';
+	@override String get overlay_hunt_auto => 'Automatique (chasse active)';
 }
 
 /// The flat map containing all translations for locale <fr>.
@@ -6086,6 +6088,8 @@ extension on TranslationsFr {
 			'cli_api.overlay_guide_step2' => '2. Cliquez sur « Copier l\'URL OBS » ci-dessus et collez-la dans le champ URL d\'OBS.',
 			'cli_api.overlay_guide_step3' => '3. Saisissez la taille du profil (ex. 1920×1080 ou 1080×1920). Les zones transparentes laissent apparaître votre jeu et votre webcam.',
 			'cli_api.overlay_lan_url_hint' => 'URL LAN Dual-PC prête ({ip}:{port}) — appuyez pour copier pour un PC de streaming.',
+			'cli_api.overlay_hunt_label' => 'Chasse overlay',
+			'cli_api.overlay_hunt_auto' => 'Automatique (chasse active)',
 			'recovery_title' => 'Erreur critique au démarrage',
 			'recovery_subtitle' => 'L\'application n\'a pas pu démarrer en raison d\'une erreur de base de données ou de mise à jour. Vous pouvez rechercher un correctif ou revenir à une version précédente.',
 			'recovery_no_update_found' => 'Aucune mise à jour plus récente trouvée. Utilisez la rétrogradation pour revenir à une version précédente.',
@@ -6523,10 +6527,10 @@ extension on TranslationsFr {
 			'event_cat_spinoff' => 'Produits dérivés',
 			'event_type_wifi' => 'Wi-Fi / En ligne',
 			'event_type_serial_code' => 'Serial Code',
-			'event_type_local_in_life' => 'Sur place / Local',
-			'event_type_qr_code' => 'Code QR',
 			_ => null,
 		} ?? switch (path) {
+			'event_type_local_in_life' => 'Sur place / Local',
+			'event_type_qr_code' => 'Code QR',
 			'event_type_home_gift' => 'CADEAU-MAISON',
 			'event_type_spinoff_transfer' => 'Transfert dérivé',
 			'event_dex_shiny_filter_hint' => 'Filtre sur les événements Shiny (Garantis & Possibles)',

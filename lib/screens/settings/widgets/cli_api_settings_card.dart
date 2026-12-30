@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../providers/settings_provider.dart';
+import '../../../providers/shiny_hunt_provider.dart';
 import '../../../services/api/local_api_lifecycle.dart';
 import '../../../services/api/local_api_server.dart';
 import '../../../services/api/overlay/overlay_presets.dart';
@@ -39,6 +40,7 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
   bool _lastSyncedAllowLan = false;
   String _lastSyncedToken = '';
   String _selectedOverlayProfileId = OverlayPresets.defaultProfileId;
+  String _selectedOverlayHuntId = 'auto';
   List<String> _lanIps = const [];
   bool _lanIpsLoaded = false;
 
@@ -587,6 +589,19 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
         ? _selectedOverlayProfileId
         : (profiles.isNotEmpty ? profiles.first.id : OverlayPresets.defaultProfileId);
 
+    List<ShinyHunt> availableHunts = const [];
+    try {
+      final huntProvider = Provider.of<ShinyHuntProvider?>(context);
+      if (huntProvider != null) {
+        availableHunts = huntProvider.hunts
+            .where((h) => h.deletedAt == 0 && !h.isCompleted)
+            .toList();
+      }
+    } catch (_) {}
+    final hasSelectedHunt = _selectedOverlayHuntId == 'auto' ||
+        availableHunts.any((h) => h.id == _selectedOverlayHuntId);
+    final activeHuntId = hasSelectedHunt ? _selectedOverlayHuntId : 'auto';
+
     return Padding(
       key: const Key('cli_api_overlay_section'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -678,6 +693,42 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
               }
             },
           ),
+          if (availableHunts.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              key: const Key('cli_api_overlay_hunt_dropdown'),
+              initialValue: activeHuntId,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: strings.overlay_hunt_label,
+                border: const OutlineInputBorder(),
+                isDense: true,
+              ),
+              items: [
+                DropdownMenuItem<String>(
+                  value: 'auto',
+                  child: Text(
+                    strings.overlay_hunt_auto,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                ...availableHunts.map(
+                  (h) => DropdownMenuItem<String>(
+                    value: h.id,
+                    child: Text(
+                      '${h.pokemonName.isNotEmpty ? h.pokemonName : h.title} (${h.currentEncounters})',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
+              onChanged: (val) {
+                if (val != null) {
+                  setState(() => _selectedOverlayHuntId = val);
+                }
+              },
+            ),
+          ],
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
@@ -705,7 +756,10 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                 label: Text(strings.overlay_copy_url),
                 onPressed: isRunning
                     ? () async {
-                        final url = apiLifecycle.buildOverlayUrl(activeProfileId);
+                        final url = apiLifecycle.buildOverlayUrl(
+                          activeProfileId,
+                          huntId: activeHuntId,
+                        );
                         await Clipboard.setData(ClipboardData(text: url));
                         NotificationHelper.showSuccess(strings.overlay_url_copied);
                       }
@@ -730,6 +784,7 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                 final url = apiLifecycle.buildOverlayUrl(
                   activeProfileId,
                   hostOverride: _lanIps.first,
+                  huntId: activeHuntId,
                 );
                 await Clipboard.setData(ClipboardData(text: url));
                 NotificationHelper.showSuccess(strings.overlay_url_copied);

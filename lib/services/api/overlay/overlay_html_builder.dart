@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'overlay_i18n.dart';
 import 'overlay_models.dart';
 
 /// Generates zero-dependency, offline-first HTML/CSS/JS documents for:
@@ -34,6 +35,7 @@ class OverlayHtmlBuilder {
   }) {
     final profileJson = safeJsonForScript(profile.toJson());
     final tokenJson = safeJsonForScript(overlayToken);
+    final i18nJson = safeJsonForScript(OverlayI18n.translations);
     final safeTitle = _escapeHtml('PKScope Overlay — ${profile.name}');
 
     return '''<!DOCTYPE html>
@@ -190,32 +192,29 @@ class OverlayHtmlBuilder {
     background: linear-gradient(90deg, var(--ov-accent), #22d3ee);
     transition: width 0.35s ease;
   }
-  .ov-live-list {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 4px;
-    overflow: hidden;
-  }
+  .ov-live-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .ov-status-dot { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; letter-spacing: 0.6px; }
+  .ov-status-dot.live { background: rgba(52,211,153,0.2); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.45); }
+  .ov-status-dot.paused { background: rgba(251,191,36,0.2); color: #fde68a; border: 1px solid rgba(251,191,36,0.45); }
+  .ov-live-list { display: flex; align-items: center; gap: 8px; margin-top: 6px; overflow: hidden; flex-wrap: wrap; }
   .ov-live-chip {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    border-radius: 10px;
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.12);
-    font-size: 15px;
-    font-weight: 700;
-    white-space: nowrap;
+    display: flex; align-items: center; gap: 6px; padding: 4px 10px;
+    border-radius: 10px; background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12); font-size: 14px; font-weight: 700; white-space: nowrap;
   }
-  .ov-live-chip.shiny {
-    background: rgba(251, 191, 36, 0.2);
-    border-color: rgba(251, 191, 36, 0.65);
-    color: #fef08a;
-  }
+  .ov-live-chip.shiny { background: rgba(251, 191, 36, 0.2); border-color: rgba(251, 191, 36, 0.65); color: #fef08a; }
   .ov-live-chip.inactive { opacity: 0.45; }
-  .ov-live-chip img { width: 34px; height: 34px; object-fit: contain; }
+  .ov-live-chip img { width: 32px; height: 32px; object-fit: contain; }
+  .ov-live-card-grid { display: flex; gap: 12px; align-items: center; margin-top: 6px; }
+  .ov-live-card-sprite { width: 78px; height: 78px; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.4)); flex-shrink: 0; }
+  .ov-live-card-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  .ov-live-name { font-size: 22px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ov-badges { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .ov-tag { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px; background: rgba(255,255,255,0.14); color: #fff; }
+  .ov-tag.caught { background: rgba(52,211,153,0.22); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.5); }
+  .ov-tag.missing { background: rgba(248,113,113,0.2); color: #fca5a5; border: 1px solid rgba(248,113,113,0.45); }
+  .ov-tag.weak4 { background: rgba(239,68,68,0.28); color: #fecaca; border: 1px solid rgba(239,68,68,0.6); }
+  .ov-tag.weak2 { background: rgba(245,158,11,0.22); color: #fde68a; border: 1px solid rgba(245,158,11,0.45); }
   .ov-alert {
     position: absolute;
     top: 32px;
@@ -264,8 +263,9 @@ class OverlayHtmlBuilder {
 (function () {
   var profile = $profileJson;
   var overlayToken = $tokenJson;
+  var I18N = $i18nJson;
   var params = new URLSearchParams(window.location.search);
-  var snapshot = { hunts: [], dexes: [], trackerFocus: [] };
+  var snapshot = { hunts: [], dexes: [], trackerFocus: [], trackerRunning: false, trackerPaused: false, uiLanguage: 'en' };
   var lastEncountersByHunt = {};
   var lastPhaseCountByHunt = {};
   var lastStatusByHunt = {};
@@ -274,6 +274,13 @@ class OverlayHtmlBuilder {
   var ws = null;
   var authRevoked = false;
   var reconnectDelay = 800;
+
+  var TYPE_COLORS = {
+    normal:'#94a3b8', fire:'#f97316', water:'#38bdf8', electric:'#facc15', grass:'#22c55e',
+    ice:'#67e8f9', fighting:'#dc2626', poison:'#a855f7', ground:'#d97706', flying:'#818cf8',
+    psychic:'#ec4899', bug:'#84cc16', rock:'#a8a29e', ghost:'#7c3aed', dragon:'#6366f1',
+    dark:'#64748b', steel:'#cbd5e1', fairy:'#f472b6'
+  };
 
   var PRESETS = {
     darkGlass: { accentColor: '#7c5cff', textColor: '#f8fafc', mutedColor: '#94a3b8', cardBgColor: '#101420', borderColor: 'rgba(255,255,255,0.14)', cardOpacity: 0.82, blurPx: 10, borderRadius: 14 },
@@ -284,6 +291,33 @@ class OverlayHtmlBuilder {
   };
 
   var SAFE_COLOR = /^(#[0-9a-fA-F]{3,8}|rgba?\\(\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*(,\\s*(0|1|0?\\.\\d+)\\s*)?\\)|transparent)\$/;
+
+  function normalizeLang(raw) {
+    var norm = String(raw || '').trim().toLowerCase().replace(/_/g, '-');
+    if (!norm || norm === 'auto') return 'en';
+    if (norm === 'zh' || norm.indexOf('zh-cn') === 0 || norm.indexOf('zh-sg') === 0 || norm.indexOf('hans') >= 0) return 'zh-Hans';
+    if (norm.indexOf('zh-tw') === 0 || norm.indexOf('zh-hk') === 0 || norm.indexOf('zh-mo') === 0 || norm.indexOf('hant') >= 0) return 'zh-Hant';
+    if (I18N[norm]) return norm;
+    var base = norm.split('-')[0];
+    if (I18N[base]) return base;
+    return 'en';
+  }
+
+  function activeLocale() {
+    var want = (profile.language && profile.language !== 'auto')
+      ? profile.language
+      : (params.get('lang') || snapshot.uiLanguage || 'en');
+    return normalizeLang(want);
+  }
+
+  function tr(key) {
+    var loc = activeLocale();
+    return (I18N[loc] && I18N[loc][key]) || (I18N.en && I18N.en[key]) || key;
+  }
+
+  function fmtNum(n) {
+    try { return Number(n || 0).toLocaleString(activeLocale()); } catch (_) { return String(n || 0); }
+  }
 
   function hexToRgba(hex, alpha) {
     if (!hex || hex.charAt(0) !== '#') return 'rgba(16,20,32,' + alpha + ')';
@@ -373,19 +407,26 @@ class OverlayHtmlBuilder {
   function pickHunt(binding) {
     var list = snapshot.hunts || [];
     var overrideId = params.get('huntId');
-    var want = overrideId || (binding && binding !== 'auto' ? binding : null);
-    if (want && /^auto:\\d+\$/.test(want)) {
-      var slot = Math.max(1, parseInt(want.split(':')[1], 10) || 1) - 1;
-      var activeOnly = list.filter(function (h) { return h.status === 'active'; });
-      return activeOnly[slot] || list[slot] || activeOnly[0] || list[0] || null;
-    }
-    if (want) {
-      for (var i = 0; i < list.length; i++) {
-        if (list[i].id === want) return list[i];
+    if (overrideId) {
+      for (var k = 0; k < list.length; k++) {
+        if (list[k].id === overrideId) return list[k];
       }
     }
-    for (var j = 0; j < list.length; j++) {
-      if (list[j].status === 'active') return list[j];
+    var raw = (binding && binding.trim()) ? binding.trim() : 'auto';
+    if (raw === 'auto' || /^auto:\\d+\$/.test(raw)) {
+      var slotIdx = raw === 'auto' ? 0 : Math.max(0, (parseInt(raw.split(':')[1], 10) || 1) - 1);
+      var slots = Array.isArray(profile.defaultHuntSlots) ? profile.defaultHuntSlots : [];
+      var slotTarget = slots[slotIdx];
+      if (slotTarget && slotTarget !== 'auto' && !/^auto:\\d+\$/.test(slotTarget)) {
+        for (var m = 0; m < list.length; m++) {
+          if (list[m].id === slotTarget) return list[m];
+        }
+      }
+      var activeOnly = list.filter(function (h) { return h.status === 'active'; });
+      return activeOnly[slotIdx] || list[slotIdx] || activeOnly[0] || list[0] || null;
+    }
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === raw) return list[i];
     }
     return list[0] || null;
   }
@@ -393,7 +434,7 @@ class OverlayHtmlBuilder {
   function pickDex(binding) {
     var list = snapshot.dexes || [];
     var overrideId = params.get('dexId');
-    var want = overrideId || (binding && binding !== 'auto' ? binding : null);
+    var want = overrideId || (binding && binding !== 'auto' ? binding : null) || (profile.defaultDexId && profile.defaultDexId !== 'auto' ? profile.defaultDexId : null);
     if (want) {
       for (var i = 0; i < list.length; i++) {
         if (list[i].id === want) return list[i];
@@ -537,15 +578,15 @@ class OverlayHtmlBuilder {
         img.remove();
       }
       var pill = el.querySelector('.ov-pill') || el.appendChild(mk('div', 'ov-pill'));
-      pill.textContent = '✨ ' + ((hunt && (hunt.pokemonName || hunt.title)) || (w.label || 'No active hunt'));
+      pill.textContent = '✨ ' + ((hunt && (hunt.pokemonName || hunt.title)) || (w.label || tr('no_active_hunt')));
     } else if (w.type === 'counter') {
       var lbl = el.querySelector('.ov-label') || el.appendChild(mk('div', 'ov-label'));
-      lbl.textContent = w.label || 'Encounters';
+      lbl.textContent = w.label || tr('encounters');
       var numEl = el.querySelector('.ov-value') || el.appendChild(mk('div', 'ov-value'));
       var h = w.height || 100;
       numEl.style.fontSize = Math.min(58, Math.max(20, Math.round(h * (opts.showTotalEncounters !== false ? 0.36 : 0.52)))) + 'px';
       var enc = hunt ? (hunt.currentEncounters || 0) : 0;
-      numEl.textContent = enc.toLocaleString();
+      numEl.textContent = fmtNum(enc);
       var oddsVal = hunt ? (hunt.effectiveTargetOdds || hunt.baseOdds || 0) : 0;
       numEl.classList.toggle('over-odds', oddsVal > 0 && enc >= oddsVal && enc < oddsVal * 2);
       numEl.classList.toggle('double-over', oddsVal > 0 && enc >= oddsVal * 2);
@@ -562,7 +603,7 @@ class OverlayHtmlBuilder {
         subEl.style.fontSize = Math.min(18, Math.max(11, Math.round(h * 0.14))) + 'px';
         var parts = [];
         if (opts.showTotalEncounters !== false) {
-          parts.push('Total: ' + (hunt.totalEncounters || 0).toLocaleString());
+          parts.push(tr('total') + ': ' + fmtNum(hunt.totalEncounters || 0));
         }
         var secs = liveSeconds(hunt);
         if (opts.showEncountersPerHour && secs >= 60) {
@@ -571,7 +612,7 @@ class OverlayHtmlBuilder {
         }
         if (opts.showSessionDelta && typeof sessionBaselineByHunt[hunt.id] === 'number') {
           var delta = (hunt.totalEncounters || 0) - sessionBaselineByHunt[hunt.id];
-          if (delta > 0) parts.push('Session +' + delta.toLocaleString());
+          if (delta > 0) parts.push(tr('session') + ' +' + fmtNum(delta));
         }
         subEl.textContent = parts.join(' • ');
       } else if (subEl) {
@@ -579,32 +620,32 @@ class OverlayHtmlBuilder {
       }
     } else if (w.type === 'odds') {
       var oLbl = el.querySelector('.ov-label') || el.appendChild(mk('div', 'ov-label'));
-      oLbl.textContent = w.label || 'Odds';
+      oLbl.textContent = w.label || tr('odds');
       var oVal = el.querySelector('.ov-value') || el.appendChild(mk('div', 'ov-value'));
       var oOdds = hunt ? Math.round(hunt.effectiveTargetOdds || hunt.baseOdds || 4096) : 4096;
       var prob = hunt ? calcOddsProb(hunt.currentEncounters || 0, oOdds, hunt.spawnsPerEncounter || 1) : '0.0';
-      oVal.textContent = '1/' + oOdds.toLocaleString() + (opts.showBinomialOdds !== false ? ' • P(≥1) ' + prob + '%' : '');
+      oVal.textContent = '1/' + fmtNum(oOdds) + (opts.showBinomialOdds !== false ? ' • P(≥1) ' + prob + '%' : '');
       oVal.style.fontSize = Math.min(34, Math.max(16, Math.round((w.height || 100) * 0.30))) + 'px';
     } else if (w.type === 'timer') {
       var tLbl = el.querySelector('.ov-label') || el.appendChild(mk('div', 'ov-label'));
-      tLbl.textContent = w.label || 'Timer';
+      tLbl.textContent = w.label || tr('timer');
       var tEl = el.querySelector('.ov-value') || el.appendChild(mk('div', 'ov-value'));
       tEl.dataset.timer = w.huntBinding || 'auto';
       tEl.textContent = formatTime(liveSeconds(hunt));
       tEl.style.fontSize = Math.min(44, Math.max(18, Math.round((w.height || 100) * 0.36))) + 'px';
     } else if (w.type === 'phases') {
       var pLbl = el.querySelector('.ov-label') || el.appendChild(mk('div', 'ov-label'));
-      pLbl.textContent = w.label || 'Phase';
+      pLbl.textContent = w.label || tr('phase');
       var pVal = el.querySelector('.ov-value') || el.appendChild(mk('div', 'ov-value'));
       var phaseNum = hunt ? (hunt.phase || 1) : 1;
       var phaseCount = hunt && hunt.phaseHistory ? hunt.phaseHistory.length : 0;
-      pVal.textContent = 'Phase #' + phaseNum;
+      pVal.textContent = tr('phase_prefix') + ' #' + phaseNum;
       pVal.style.fontSize = Math.min(38, Math.max(18, Math.round((w.height || 100) * 0.32))) + 'px';
       var pSub = el.querySelector('.ov-sub');
       if (phaseCount > 0) {
         if (!pSub) pSub = el.appendChild(mk('div', 'ov-sub'));
         var latest = hunt.phaseHistory[phaseCount - 1];
-        pSub.textContent = phaseCount + ' found • Last: ' + (latest.caughtPokemonName || 'Shiny');
+        pSub.textContent = phaseCount + ' ' + tr('phase_found') + ' • ' + tr('last_prefix') + ': ' + (latest.caughtPokemonName || 'Shiny');
       } else if (pSub) {
         pSub.remove();
       }
@@ -621,11 +662,11 @@ class OverlayHtmlBuilder {
       if (w.type === 'goal') {
         targetVal = Math.max(1, parseInt(opts.goalTarget, 10) || (hunt ? Math.round(hunt.effectiveTargetOdds || hunt.baseOdds || 4096) : 4096));
         currentVal = hunt ? (hunt.currentEncounters || 0) : (dex ? (dex.displayCaught || 0) : 0);
-        titleText = (w.label || 'Goal') + ' — ' + currentVal.toLocaleString() + ' / ' + targetVal.toLocaleString();
+        titleText = (w.label || tr('goal_label')) + ' — ' + fmtNum(currentVal) + ' / ' + fmtNum(targetVal);
       } else {
         currentVal = dex ? (dex.displayCaught || 0) : 0;
         targetVal = dex ? (dex.totalCount || 0) : 0;
-        titleText = dex ? (dex.title + ' — ' + currentVal + ' / ' + targetVal) : (w.label || 'Living Dex');
+        titleText = dex ? (dex.title + ' — ' + fmtNum(currentVal) + ' / ' + fmtNum(targetVal)) : (w.label || tr('living_dex'));
       }
       var pct = targetVal > 0 ? Math.min(100, Math.max(0, (currentVal / targetVal) * 100)) : 0;
       left.textContent = titleText;
@@ -634,25 +675,83 @@ class OverlayHtmlBuilder {
       var fill = track.querySelector('.ov-progress-fill') || track.appendChild(mk('div', 'ov-progress-fill'));
       fill.style.width = pct + '%';
     } else if (w.type === 'liveEncounter') {
-      var lLbl = el.querySelector('.ov-label') || el.appendChild(mk('div', 'ov-label'));
-      lLbl.textContent = w.label || 'Live Focus';
-      var listEl = el.querySelector('.ov-live-list') || el.appendChild(mk('div', 'ov-live-list'));
       var focus = snapshot.trackerFocus || [];
-      listEl.innerHTML = '';
+      if (opts.hideWhenEmpty && focus.length === 0) {
+        el.style.display = 'none';
+        return;
+      }
+      el.style.display = 'flex';
+      var mode = opts.displayMode || 'compact';
+      el.innerHTML = '';
+
+      var head = mk('div', 'ov-live-head');
+      head.appendChild(mk('div', 'ov-label', w.label || tr('live_focus')));
+      if (opts.showTrackerStatus !== false && snapshot.trackerRunning) {
+        var dot = mk('span', 'ov-status-dot ' + (snapshot.trackerPaused ? 'paused' : 'live'), snapshot.trackerPaused ? tr('ocr_paused') : tr('ocr_live'));
+        head.appendChild(dot);
+      }
+      el.appendChild(head);
+
       if (focus.length === 0) {
-        listEl.appendChild(mk('div', 'ov-sub', 'Waiting for emulator encounter...'));
+        el.appendChild(mk('div', 'ov-sub', tr('waiting_encounter')));
+      } else if (mode === 'card') {
+        var primary = focus[0];
+        var grid = mk('div', 'ov-live-card-grid');
+        var sp = primary.sprites ? (primary.sprites[t.spriteStyle || 'artwork'] || primary.spriteUrl || '') : (primary.spriteUrl || '');
+        if (sp) {
+          var ci = document.createElement('img');
+          ci.className = 'ov-live-card-sprite';
+          ci.alt = primary.pokemonName || '';
+          attachSpriteFallback(ci, sp, primary.sprites && primary.sprites.fallbackChain);
+          grid.appendChild(ci);
+        }
+        var meta = mk('div', 'ov-live-card-meta');
+        meta.appendChild(mk('div', 'ov-live-name', (primary.shiny ? '✨ ' : '') + (primary.pokemonName || ('#' + primary.pokemonId))));
+        var badges = mk('div', 'ov-badges');
+        if (opts.showCaughtStatus !== false) {
+          badges.appendChild(mk('span', 'ov-tag ' + (primary.isCaught ? 'caught' : 'missing'), primary.isCaught ? ('✓ ' + tr('caught')) : tr('missing')));
+        }
+        if (opts.showTypes !== false && Array.isArray(primary.types)) {
+          primary.types.forEach(function (tp) {
+            var tg = mk('span', 'ov-tag', tp);
+            tg.style.background = TYPE_COLORS[String(tp).toLowerCase()] || '#64748b';
+            badges.appendChild(tg);
+          });
+        }
+        if (opts.showCatchRate !== false && primary.captureRate) {
+          badges.appendChild(mk('span', 'ov-tag', tr('catch_rate') + ': ' + primary.captureRate));
+        }
+        meta.appendChild(badges);
+        if (opts.showWeaknesses !== false && primary.weaknesses) {
+          var wRow = mk('div', 'ov-badges');
+          var w4 = primary.weaknesses['4x'] || [];
+          var w2 = primary.weaknesses['2x'] || [];
+          if (w4.length || w2.length) {
+            wRow.appendChild(mk('span', 'ov-sub', tr('weak_to') + ': '));
+            w4.forEach(function (x) { wRow.appendChild(mk('span', 'ov-tag weak4', '4× ' + x)); });
+            w2.slice(0, 5).forEach(function (x) { wRow.appendChild(mk('span', 'ov-tag weak2', '2× ' + x)); });
+            meta.appendChild(wRow);
+          }
+        }
+        grid.appendChild(meta);
+        el.appendChild(grid);
       } else {
+        var listEl = mk('div', 'ov-live-list');
         focus.forEach(function (enemy) {
           var chip = mk('div', 'ov-live-chip' + (enemy.shiny ? ' shiny' : '') + (enemy.inactive ? ' inactive' : ''));
           if (enemy.spriteUrl) {
             var ei = document.createElement('img');
-            ei.src = enemy.spriteUrl;
+            attachSpriteFallback(ei, enemy.spriteUrl, enemy.sprites && enemy.sprites.fallbackChain);
             ei.alt = enemy.pokemonName || '';
             chip.appendChild(ei);
           }
           chip.appendChild(mk('span', '', (enemy.shiny ? '✨ ' : '') + (enemy.pokemonName || ('#' + enemy.pokemonId))));
+          if (mode !== 'minimal' && opts.showCaughtStatus !== false) {
+            chip.appendChild(mk('span', 'ov-tag ' + (enemy.isCaught ? 'caught' : 'missing'), enemy.isCaught ? '✓' : '•'));
+          }
           listEl.appendChild(chip);
         });
+        el.appendChild(listEl);
       }
     } else if (w.type === 'image') {
       var imgUrl = opts.imageUrl || '';
@@ -716,7 +815,7 @@ class OverlayHtmlBuilder {
 
   function showAuthExpired() {
     if (document.getElementById('ovAuthError')) return;
-    var notice = mk('div', 'ov-auth-error', 'Overlay token expired — update OBS Browser-Source URL');
+    var notice = mk('div', 'ov-auth-error', tr('token_expired'));
     notice.id = 'ovAuthError';
     document.body.appendChild(notice);
   }
@@ -751,10 +850,10 @@ class OverlayHtmlBuilder {
             }
             if (profile.alerts.enablePhaseAlert && typeof prevPhases === 'number' && pCount > prevPhases) {
               var latest = h.phaseHistory[pCount - 1];
-              showAlert('✨ PHASE ' + (latest.phaseNumber || h.phase) + ' SHINY! — ' + (latest.caughtPokemonName || 'Shiny'), false);
+              showAlert('✨ ' + tr('phase_alert').replace('{n}', String(latest.phaseNumber || h.phase)) + ' — ' + (latest.caughtPokemonName || 'Shiny'), false);
             }
             if (profile.alerts.enableCaughtAlert && prevStatus && prevStatus !== 'completed' && h.status === 'completed') {
-              showAlert('🎉 SHINY CAUGHT! — ' + (h.pokemonName || h.title) + ' (' + (h.currentEncounters || 0).toLocaleString() + ')', true);
+              showAlert('🎉 ' + tr('caught_alert') + ' — ' + (h.pokemonName || h.title) + ' (' + fmtNum(h.currentEncounters || 0) + ')', true);
             }
           }
           lastEncountersByHunt[h.id] = h.currentEncounters;
@@ -820,14 +919,11 @@ class OverlayHtmlBuilder {
   }
 
   /// Builds the standalone visual drag-&-drop Overlay Studio HTML shell.
-  ///
-  /// Security: No secrets are embedded in the HTML body. When launched from
-  /// PKScope, the editor reads `#editorToken=<apiToken>` and `#overlayToken=<ovlToken>`
-  /// from the URL fragment (never sent to the server in HTTP logs), keeps them
-  /// only in tab-scoped `sessionStorage` so F5 reloads continue working, and
-  /// immediately strips them from the address bar via `history.replaceState`.
   static String buildStudioHtml() {
-    return r'''<!DOCTYPE html>
+    final i18nJson = safeJsonForScript(OverlayI18n.translations);
+    final langNamesJson = safeJsonForScript(OverlayI18n.localeNativeNames);
+
+    return '''<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
@@ -841,26 +937,35 @@ class OverlayHtmlBuilder {
   }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-  .top { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: #12151e; border-bottom: 1px solid var(--border); gap: 8px; flex-wrap: wrap; }
-  .brand { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; background: #12151e; border-bottom: 1px solid var(--border); gap: 8px; flex-wrap: wrap; }
+  .brand { font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 8px; }
   .badge { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #0b0e14; font-size: 10px; padding: 2px 8px; border-radius: 999px; font-weight: 800; }
-  .studio { flex: 1; display: grid; grid-template-columns: 250px 1fr 340px; min-height: 0; }
-  .side, .insp { background: var(--panel); padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  .studio { flex: 1; display: grid; grid-template-columns: 245px 1fr 335px; min-height: 0; min-width: 0; }
+  .studio.hide-left { grid-template-columns: 0px 1fr 335px; }
+  .studio.hide-right { grid-template-columns: 245px 1fr 0px; }
+  .studio.hide-left.hide-right { grid-template-columns: 0px 1fr 0px; }
+  .side, .insp { background: var(--panel); padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .studio.hide-left .side, .studio.hide-right .insp { padding: 0; overflow: hidden; border: none; }
   .side { border-right: 1px solid var(--border); }
   .insp { border-left: 1px solid var(--border); }
-  .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
-  .btn { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+  .btn { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); padding: 5px 9px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .btn:hover:not(:disabled) { border-color: var(--accent); }
   .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .btn.warn { border-color: var(--gold); color: var(--gold); }
+  .btn.active { border-color: var(--accent-2); color: var(--accent-2); }
   .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-  .chip { display: flex; justify-content: space-between; align-items: center; background: var(--panel-2); border: 1px solid var(--border); padding: 6px 9px; border-radius: 8px; font-size: 12px; margin-bottom: 5px; }
-  .profile-btn { width: 100%; text-align: left; background: var(--panel-2); border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 8px; cursor: pointer; margin-bottom: 6px; font-size: 12.5px; }
+  .top-sel { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); padding: 4px 8px; border-radius: 7px; font-size: 12px; }
+  .chip { display: flex; justify-content: space-between; align-items: center; background: var(--panel-2); border: 1px solid var(--border); padding: 5px 8px; border-radius: 7px; font-size: 12px; margin-bottom: 5px; gap: 6px; }
+  .profile-btn { width: 100%; text-align: left; background: var(--panel-2); border: 1px solid var(--border); color: var(--text); padding: 7px 9px; border-radius: 7px; cursor: pointer; margin-bottom: 5px; font-size: 12px; }
   .profile-btn.active { border-color: var(--accent); background: rgba(124,92,255,0.16); }
-  .center { display: flex; flex-direction: column; min-width: 0; background: #0a0c11; }
-  .bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; background: #131620; border-bottom: 1px solid var(--border); align-items: center; justify-content: space-between; }
-  .viewport { flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 20px; position: relative; }
-  #canvas { position: relative; border: 1px dashed #3f4865; transform-origin: center center; overflow: hidden; user-select: none; box-shadow: 0 20px 50px rgba(0,0,0,0.65); }
+  .center { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #0a0c11; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 7px 12px; background: #131620; border-bottom: 1px solid var(--border); align-items: center; justify-content: space-between; }
+  .zoom-bar { display: flex; align-items: center; gap: 5px; }
+  #zoomLabel { font-size: 12px; min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .viewport { flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 16px; position: relative; min-width: 0; min-height: 0; }
+  #canvasStage { position: relative; flex-shrink: 0; }
+  #canvas { position: absolute; top: 0; left: 0; border: 1px dashed #3f4865; transform-origin: top left; overflow: hidden; user-select: none; box-shadow: 0 20px 50px rgba(0,0,0,0.65); }
   #canvas.sim-bg { background: linear-gradient(135deg, #0d2b2a, #102a43, #1a1b3a); }
   #canvas.checker { background-color: #161922; background-image: linear-gradient(45deg,#1d2230 25%,transparent 25%),linear-gradient(-45deg,#1d2230 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#1d2230 75%),linear-gradient(-45deg,transparent 75%,#1d2230 75%); background-size: 24px 24px; background-position: 0 0,0 12px,12px -12px,-12px 0; }
   .w { position: absolute; cursor: grab; display: flex; flex-direction: column; justify-content: center; padding: 10px 14px; border-radius: 14px; background: rgba(16,20,32,0.82); border: 1px solid rgba(255,255,255,0.16); color: #f8fafc; overflow: hidden; }
@@ -872,11 +977,11 @@ class OverlayHtmlBuilder {
   .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
   .field { display: flex; flex-direction: column; gap: 3px; }
   .field label { font-size: 11px; color: var(--muted); }
-  .field input, .field select, .field textarea { background: #10131b; border: 1px solid var(--border); color: var(--text); padding: 6px 8px; border-radius: 7px; font-size: 12px; width: 100%; }
+  .field input, .field select, .field textarea { background: #10131b; border: 1px solid var(--border); color: var(--text); padding: 5px 7px; border-radius: 7px; font-size: 12px; width: 100%; }
   .field input[type="checkbox"] { width: auto; }
-  .chk { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text); cursor: pointer; }
-  .field textarea { font-family: ui-monospace, Consolas, monospace; min-height: 86px; }
-  .url { background: #0d1017; border: 1px solid var(--border); padding: 8px; border-radius: 8px; font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: #93c5fd; word-break: break-all; }
+  .chk { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text); cursor: pointer; }
+  .field textarea { font-family: ui-monospace, Consolas, monospace; min-height: 76px; }
+  .url { background: #0d1017; border: 1px solid var(--border); padding: 7px; border-radius: 7px; font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; color: #93c5fd; word-break: break-all; }
   .section { border-top: 1px solid var(--border); padding-top: 9px; display: flex; flex-direction: column; gap: 7px; }
   .preview-alert { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #f59e0b, #ec4899); color: #fff; font-weight: 800; padding: 10px 22px; border-radius: 999px; box-shadow: 0 10px 28px rgba(0,0,0,0.45); display: none; z-index: 9999; }
   .preview-alert.caught { background: linear-gradient(135deg, #10b981, #fbbf24, #ec4899); }
@@ -887,84 +992,113 @@ class OverlayHtmlBuilder {
 </head>
 <body>
 <div class="top">
-  <div class="brand">PKScope <span class="badge">OVERLAY STUDIO</span></div>
+  <div class="brand">
+    <button class="btn active" id="btnToggleLeft">◀</button>
+    PKScope <span class="badge" data-i18n="studio_badge">OVERLAY STUDIO</span>
+  </div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-    <button class="btn" id="btnUndo" disabled>Undo</button>
-    <button class="btn" id="btnRedo" disabled>Redo</button>
-    <button class="btn" id="btnBg">Game Preview: ON</button>
-    <button class="btn warn" id="btnTestPhase">Test Phase Alert</button>
-    <button class="btn warn" id="btnTestCaught">Test Caught Alert</button>
-    <button class="btn" id="btnCopyUrl">Copy OBS URL</button>
-    <button class="btn primary" id="btnSave">Save &amp; Sync Live</button>
+    <select class="top-sel" id="selStudioLang"></select>
+    <button class="btn" id="btnUndo" disabled data-i18n="undo">Undo</button>
+    <button class="btn" id="btnRedo" disabled data-i18n="redo">Redo</button>
+    <button class="btn" id="btnBg" data-i18n="game_preview_on">Game Preview: ON</button>
+    <button class="btn warn" id="btnTestPhase" data-i18n="test_phase_alert">Test Phase Alert</button>
+    <button class="btn warn" id="btnTestCaught" data-i18n="test_caught_alert">Test Caught Alert</button>
+    <button class="btn" id="btnCopyUrl" data-i18n="copy_obs_url">Copy OBS URL</button>
+    <button class="btn primary" id="btnSave" data-i18n="save_sync">Save &amp; Sync Live</button>
+    <button class="btn active" id="btnToggleRight">▶</button>
   </div>
 </div>
-<div class="studio">
+<div class="studio" id="studioGrid">
   <div class="side">
     <div>
-      <div class="label">Profiles</div>
+      <div class="label" data-i18n="profiles">Profiles</div>
       <div id="profileList"></div>
-      <button class="btn" style="width:100%;" id="btnNewProfile">+ New Profile</button>
+      <button class="btn" style="width:100%;" id="btnNewProfile" data-i18n="new_profile">+ New Profile</button>
     </div>
     <div class="section">
-      <div class="label">Add Modules</div>
+      <div class="label" data-i18n="from_template">From Template</div>
+      <select class="top-sel" id="selTemplate" style="width:100%;"></select>
+      <button class="btn" style="width:100%;" id="btnAddTemplate" data-i18n="add_template">+ Add Template</button>
+    </div>
+    <div class="section">
+      <div class="label" data-i18n="add_modules">Add Modules</div>
       <div id="modulePalette"></div>
     </div>
   </div>
   <div class="center">
     <div class="bar">
-      <span id="meta" style="font-size:12px;color:var(--muted);">Loading profiles...</span>
-      <span style="font-size:11px;color:var(--muted);">Drag • Resize • Arrows nudge • Del remove • Ctrl+Z/Y/S</span>
+      <span id="meta" style="font-size:12px;color:var(--muted);">Loading...</span>
+      <div class="zoom-bar">
+        <button class="btn" id="btnZoomFit" data-i18n="fit_zoom">Fit</button>
+        <button class="btn" id="btnZoomOut">−</button>
+        <span id="zoomLabel">100%</span>
+        <button class="btn" id="btnZoomIn">+</button>
+      </div>
     </div>
-    <div class="viewport" id="viewport"><div id="canvas" class="sim-bg"></div></div>
+    <div class="viewport" id="viewport">
+      <div id="canvasStage"><div id="canvas" class="sim-bg"></div></div>
+    </div>
   </div>
   <div class="insp">
-    <div class="field"><label>Profile Name</label><input id="profName" type="text" /></div>
-    <div class="grid2">
-      <div class="field"><label>Width</label><input id="profW" type="number" min="100" max="3840" /></div>
-      <div class="field"><label>Height</label><input id="profH" type="number" min="100" max="3840" /></div>
-    </div>
-    <div class="field"><label>Theme Preset</label>
-      <select id="themePreset">
-        <option value="darkGlass">Dark Glass</option>
-        <option value="neonCyber">Neon Cyber</option>
-        <option value="retroGb">Retro Game Boy</option>
-        <option value="lightFrost">Light Frost</option>
-        <option value="ultraMinimal">Ultra Minimal</option>
-      </select>
-    </div>
-    <div class="grid3">
-      <div class="field"><label>Accent</label><input id="colAccent" type="color" value="#7c5cff" /></div>
-      <div class="field"><label>Text</label><input id="colText" type="color" value="#f8fafc" /></div>
-      <div class="field"><label>Card BG</label><input id="colCardBg" type="color" value="#101420" /></div>
-    </div>
-    <div class="grid2">
-      <div class="field"><label>Opacity</label><input id="rngOpacity" type="range" min="0" max="1" step="0.02" value="0.82" /></div>
-      <div class="field"><label>Radius</label><input id="rngRadius" type="range" min="0" max="48" value="14" /></div>
-    </div>
-    <div class="grid2">
-      <div class="field"><label>Blur (px)</label><input id="rngBlur" type="range" min="0" max="40" value="10" /></div>
-      <div class="field"><label>Sprite Style</label>
-        <select id="selSprite"><option value="home">HOME</option><option value="artwork">Official Artwork</option><option value="pixel">Pixel</option></select>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <div class="label" data-i18n="active_hunts_dex">Active Hunts &amp; Dex</div>
+      <div id="huntSlotsContainer" style="display:flex;flex-direction:column;gap:5px;">
+        <div class="field"><label id="lblHuntSlot1">Hunt Slot #1</label><select id="profHuntSlot1"></select></div>
       </div>
+      <button class="btn" id="btnAddHuntSlot" data-i18n="add_hunt_slot">+ Add Hunt Slot</button>
+      <div class="field"><label data-i18n="default_dex">Default Dex</label><select id="profDefaultDex"></select></div>
+      <div class="field"><label data-i18n="overlay_language">Overlay Language</label><select id="profLanguage"></select></div>
     </div>
-    <div class="field"><label>Cutout Matte Backdrop (CSS color / gradient / transparent)</label><input id="inpBackdrop" type="text" placeholder="transparent" /></div>
-    <div class="grid2">
-      <div class="field"><label>Over-Odds Color</label><input id="colOverOdds" type="color" value="#f59e0b" /></div>
-      <div style="display:flex;flex-direction:column;justify-content:center;gap:4px;padding-top:12px;">
-        <label class="chk"><input id="chkSound" type="checkbox" /> Sound Chime</label>
-        <label class="chk"><input id="chkAutoHide" type="checkbox" /> Hide on Pause</label>
+
+    <div class="section">
+      <div class="field"><label data-i18n="profile_name">Profile Name</label><input id="profName" type="text" /></div>
+      <div class="grid2">
+        <div class="field"><label data-i18n="width">Width</label><input id="profW" type="number" min="100" max="3840" /></div>
+        <div class="field"><label data-i18n="height">Height</label><input id="profH" type="number" min="100" max="3840" /></div>
       </div>
-    </div>
-    <div class="grid2">
-      <label class="chk"><input id="chkPhaseAlert" type="checkbox" checked /> Phase Alert</label>
-      <label class="chk"><input id="chkCaughtAlert" type="checkbox" checked /> Caught Alert</label>
-      <label class="chk"><input id="chkConfetti" type="checkbox" checked /> Confetti</label>
-      <label class="chk"><input id="chkBump" type="checkbox" checked /> Counter Bump</label>
+      <div class="field"><label data-i18n="theme_preset">Theme Preset</label>
+        <select id="themePreset">
+          <option value="darkGlass">Dark Glass</option>
+          <option value="neonCyber">Neon Cyber</option>
+          <option value="retroGb">Retro Game Boy</option>
+          <option value="lightFrost">Light Frost</option>
+          <option value="ultraMinimal">Ultra Minimal</option>
+        </select>
+      </div>
+      <div class="grid3">
+        <div class="field"><label data-i18n="accent">Accent</label><input id="colAccent" type="color" value="#7c5cff" /></div>
+        <div class="field"><label data-i18n="text_color">Text</label><input id="colText" type="color" value="#f8fafc" /></div>
+        <div class="field"><label data-i18n="card_bg">Card BG</label><input id="colCardBg" type="color" value="#101420" /></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label data-i18n="opacity">Opacity</label><input id="rngOpacity" type="range" min="0" max="1" step="0.02" value="0.82" /></div>
+        <div class="field"><label data-i18n="radius">Radius</label><input id="rngRadius" type="range" min="0" max="48" value="14" /></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label data-i18n="blur">Blur (px)</label><input id="rngBlur" type="range" min="0" max="40" value="10" /></div>
+        <div class="field"><label data-i18n="sprite_style">Sprite Style</label>
+          <select id="selSprite"><option value="home">HOME</option><option value="artwork">Official Artwork</option><option value="pixel">Pixel</option></select>
+        </div>
+      </div>
+      <div class="field"><label data-i18n="backdrop_label">Cutout Matte Backdrop</label><input id="inpBackdrop" type="text" placeholder="transparent" /></div>
+      <div class="grid2">
+        <div class="field"><label data-i18n="over_odds_color">Over-Odds Color</label><input id="colOverOdds" type="color" value="#f59e0b" /></div>
+        <div style="display:flex;flex-direction:column;justify-content:center;gap:4px;padding-top:12px;">
+          <label class="chk"><input id="chkSound" type="checkbox" /> <span data-i18n="sound_chime">Sound Chime</span></label>
+          <label class="chk"><input id="chkAutoHide" type="checkbox" /> <span data-i18n="hide_on_pause">Hide on Pause</span></label>
+        </div>
+      </div>
+      <div class="grid2">
+        <label class="chk"><input id="chkPhaseAlert" type="checkbox" checked /> <span data-i18n="phase_alert_lbl">Phase Alert</span></label>
+        <label class="chk"><input id="chkCaughtAlert" type="checkbox" checked /> <span data-i18n="caught_alert_lbl">Caught Alert</span></label>
+        <label class="chk"><input id="chkConfetti" type="checkbox" checked /> <span data-i18n="confetti_lbl">Confetti</span></label>
+        <label class="chk"><input id="chkBump" type="checkbox" checked /> <span data-i18n="counter_bump_lbl">Counter Bump</span></label>
+      </div>
     </div>
 
     <div id="selBox" class="section" style="display:none;">
-      <div class="label">Selected Widget</div>
-      <div class="field"><label>Label</label><input id="selLabel" type="text" /></div>
+      <div class="label" data-i18n="selected_widget">Selected Widget</div>
+      <div class="field"><label data-i18n="label">Label</label><input id="selLabel" type="text" /></div>
       <div class="grid2">
         <div class="field"><label>X</label><input id="selX" type="number" min="0" max="3840" /></div>
         <div class="field"><label>Y</label><input id="selY" type="number" min="0" max="3840" /></div>
@@ -975,28 +1109,28 @@ class OverlayHtmlBuilder {
         <div class="field"><label>Z</label><input id="selZ" type="number" min="0" max="999" /></div>
       </div>
       <div id="aspectRow" style="display:none;gap:5px;">
-        <button class="btn" data-ar="4:3" style="flex:1;">Lock 4:3</button>
-        <button class="btn" data-ar="3:2" style="flex:1;">Lock 3:2</button>
-        <button class="btn" data-ar="16:9" style="flex:1;">Lock 16:9</button>
+        <button class="btn" data-ar="4:3" style="flex:1;">4:3</button>
+        <button class="btn" data-ar="3:2" style="flex:1;">3:2</button>
+        <button class="btn" data-ar="16:9" style="flex:1;">16:9</button>
       </div>
       <div class="grid2">
-        <div class="field"><label>Hunt Binding</label><select id="selHuntBind"></select></div>
-        <div class="field"><label>Dex Binding</label><select id="selDexBind"></select></div>
+        <div class="field"><label data-i18n="hunt_binding">Hunt Binding</label><select id="selHuntBind"></select></div>
+        <div class="field"><label data-i18n="dex_binding">Dex Binding</label><select id="selDexBind"></select></div>
       </div>
       <div id="widgetOpts" style="display:flex;flex-direction:column;gap:6px;"></div>
       <div style="display:flex;gap:8px;margin-top:4px;">
-        <button class="btn" id="btnDup" style="flex:1;">Duplicate</button>
-        <button class="btn" id="btnDel" style="flex:1;color:var(--danger);border-color:var(--danger);">Delete</button>
+        <button class="btn" id="btnDup" style="flex:1;" data-i18n="duplicate">Duplicate</button>
+        <button class="btn" id="btnDel" style="flex:1;color:var(--danger);border-color:var(--danger);" data-i18n="delete">Delete</button>
       </div>
     </div>
 
     <div class="section">
-      <div class="field"><label>Custom CSS</label><textarea id="customCss"></textarea></div>
-      <div class="field"><label>Read-Only OBS URL</label><div class="url" id="obsUrl">-</div></div>
+      <div class="field"><label data-i18n="custom_css">Custom CSS</label><textarea id="customCss"></textarea></div>
+      <div class="field"><label data-i18n="obs_url_label">Read-Only OBS URL</label><div class="url" id="obsUrl">-</div></div>
       <div class="grid3">
-        <button class="btn" id="btnExport">Export JSON</button>
-        <button class="btn" id="btnImport">Import JSON</button>
-        <button class="btn" id="btnDeleteProf" style="color:var(--danger);border-color:var(--danger);">Delete</button>
+        <button class="btn" id="btnExport" data-i18n="export_json">Export JSON</button>
+        <button class="btn" id="btnImport" data-i18n="import_json">Import JSON</button>
+        <button class="btn" id="btnDeleteProf" style="color:var(--danger);border-color:var(--danger);" data-i18n="delete">Delete</button>
       </div>
       <input id="importFile" type="file" accept=".json,application/json" style="display:none;" />
     </div>
@@ -1006,6 +1140,8 @@ class OverlayHtmlBuilder {
 <div id="toast" class="toast"></div>
 <script>
 (function () {
+  var I18N = $i18nJson;
+  var LANG_NAMES = $langNamesJson;
   var hash = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
   var apiToken = hash.get('editorToken') || sessionStorage.getItem('pkscope_ov_api') || '';
   var overlayToken = hash.get('overlayToken') || sessionStorage.getItem('pkscope_ov_token') || '';
@@ -1023,14 +1159,18 @@ class OverlayHtmlBuilder {
     ultraMinimal: { accentColor: '#ffffff', textColor: '#ffffff', cardBgColor: '#000000', cardOpacity: 0.28, blurPx: 0, borderRadius: 8, borderColor: 'rgba(255,255,255,0.0)' }
   };
 
+  var studioLang = sessionStorage.getItem('pkscope_studio_lang') || '';
   var profiles = [];
+  var builtinPresets = [];
   var active = null;
   var selectedId = null;
   var undoStack = [];
   var redoStack = [];
   var simBg = true;
+  var zoomMode = 'fit'; // 'fit' or numeric multiplier
+  var manualZoom = 0.6;
   var idSeq = 0;
-  var snapshot = { hunts: [], dexes: [], trackerFocus: [] };
+  var snapshot = { hunts: [], dexes: [], trackerFocus: [], uiLanguage: 'en' };
 
   var MODULES = [
     ['sprite', 'Target Sprite'], ['counter', 'Encounter Counter'], ['odds', 'Odds & P(>=1)'],
@@ -1038,6 +1178,51 @@ class OverlayHtmlBuilder {
     ['liveEncounter', 'Live Encounter'], ['goal', 'Goal / Milestone'],
     ['gameCutout', 'Game Cutout'], ['camCutout', 'Facecam Cutout'], ['text', 'Custom Text'], ['image', 'Custom Logo']
   ];
+
+  function normalizeLang(raw) {
+    var norm = String(raw || '').trim().toLowerCase().replace(/_/g, '-');
+    if (!norm || norm === 'auto') return 'en';
+    if (norm === 'zh' || norm.indexOf('zh-cn') === 0 || norm.indexOf('zh-sg') === 0 || norm.indexOf('hans') >= 0) return 'zh-Hans';
+    if (norm.indexOf('zh-tw') === 0 || norm.indexOf('zh-hk') === 0 || norm.indexOf('zh-mo') === 0 || norm.indexOf('hant') >= 0) return 'zh-Hant';
+    if (I18N[norm]) return norm;
+    var base = norm.split('-')[0];
+    return I18N[base] ? base : 'en';
+  }
+
+  function tr(key) {
+    var loc = normalizeLang(studioLang || snapshot.uiLanguage || 'en');
+    return (I18N[loc] && I18N[loc][key]) || (I18N.en && I18N.en[key]) || key;
+  }
+
+  function applyStudioI18n() {
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      el.textContent = tr(el.getAttribute('data-i18n'));
+    });
+    document.getElementById('btnBg').textContent = simBg ? tr('game_preview_on') : tr('transparency_on');
+    renderPalette();
+    if (active) syncInspector();
+  }
+
+  function initLanguageSelectors() {
+    var topSel = document.getElementById('selStudioLang');
+    var profSel = document.getElementById('profLanguage');
+    topSel.innerHTML = '';
+    profSel.innerHTML = '';
+    var autoOpt = document.createElement('option');
+    autoOpt.value = 'auto'; autoOpt.textContent = tr('lang_auto');
+    profSel.appendChild(autoOpt);
+    Object.keys(LANG_NAMES).forEach(function (code) {
+      var o1 = document.createElement('option'); o1.value = code; o1.textContent = LANG_NAMES[code]; topSel.appendChild(o1);
+      var o2 = document.createElement('option'); o2.value = code; o2.textContent = LANG_NAMES[code]; profSel.appendChild(o2);
+    });
+    topSel.value = normalizeLang(studioLang || snapshot.uiLanguage || 'en');
+    topSel.onchange = function () {
+      studioLang = this.value;
+      sessionStorage.setItem('pkscope_studio_lang', studioLang);
+      applyStudioI18n();
+      renderCanvas();
+    };
+  }
 
   function nextId() { return 'w_' + Date.now() + '_' + (++idSeq); }
 
@@ -1078,6 +1263,20 @@ class OverlayHtmlBuilder {
   function ensureTheme() {
     if (!active.theme) active.theme = Object.assign({}, PRESETS.darkGlass);
     if (!active.alerts) active.alerts = { enableCounterBump: true, enablePhaseAlert: true, enableCaughtAlert: true, enableConfetti: true, alertDurationMs: 3200 };
+    if (!Array.isArray(active.defaultHuntSlots) || active.defaultHuntSlots.length === 0) active.defaultHuntSlots = ['auto'];
+    if (!active.defaultDexId) active.defaultDexId = 'auto';
+    if (!active.language) active.language = 'auto';
+  }
+
+  function attachSpriteFallback(img, src, fallbackChain) {
+    var chain = Array.isArray(fallbackChain) ? fallbackChain.slice() : [];
+    var idx = 0;
+    img.onerror = function () {
+      while (idx < chain.length && chain[idx] === img.src) idx++;
+      if (idx < chain.length) { img.src = chain[idx++]; }
+      else { img.style.display = 'none'; }
+    };
+    img.src = src;
   }
 
   function updateObsUrl() {
@@ -1086,24 +1285,53 @@ class OverlayHtmlBuilder {
     document.getElementById('obsUrl').textContent = url;
   }
 
-  function populateBindings(w) {
-    var hs = document.getElementById('selHuntBind');
-    hs.innerHTML = '';
-    [['auto', 'Auto #1 (Active)'], ['auto:2', 'Auto #2'], ['auto:3', 'Auto #3'], ['auto:4', 'Auto #4']].forEach(function (pair) {
-      var o = document.createElement('option'); o.value = pair[0]; o.textContent = pair[1]; hs.appendChild(o);
+  function fillHuntOptions(sel, selectedVal) {
+    sel.innerHTML = '';
+    [['auto', tr('auto_slot_active') + ' #1'], ['auto:2', 'Auto #2'], ['auto:3', 'Auto #3'], ['auto:4', 'Auto #4']].forEach(function (pair) {
+      var o = document.createElement('option'); o.value = pair[0]; o.textContent = pair[1]; sel.appendChild(o);
     });
     (snapshot.hunts || []).forEach(function (h) {
-      var o = document.createElement('option'); o.value = h.id; o.textContent = h.pokemonName || h.title || h.id; hs.appendChild(o);
+      var o = document.createElement('option');
+      o.value = h.id;
+      o.textContent = (h.pokemonName || h.title || h.id) + ' (' + (h.currentEncounters || 0) + ')';
+      sel.appendChild(o);
     });
-    hs.value = w.huntBinding || 'auto';
+    sel.value = selectedVal || 'auto';
+  }
 
-    var ds = document.getElementById('selDexBind');
-    ds.innerHTML = '';
-    var d0 = document.createElement('option'); d0.value = 'auto'; d0.textContent = 'Auto (First Dex)'; ds.appendChild(d0);
-    (snapshot.dexes || []).forEach(function (d) {
-      var o = document.createElement('option'); o.value = d.id; o.textContent = d.title || d.id; ds.appendChild(o);
+  function renderHuntSlots() {
+    if (!active) return;
+    ensureTheme();
+    var container = document.getElementById('huntSlotsContainer');
+    container.innerHTML = '';
+    active.defaultHuntSlots.forEach(function (slotVal, idx) {
+      var f = document.createElement('div'); f.className = 'field';
+      var l = document.createElement('label'); l.textContent = tr('hunt_slot') + ' #' + (idx + 1);
+      var s = document.createElement('select');
+      if (idx === 0) s.id = 'profHuntSlot1';
+      fillHuntOptions(s, slotVal);
+      s.onchange = function () {
+        pushUndo();
+        active.defaultHuntSlots[idx] = s.value;
+        renderCanvas();
+      };
+      f.appendChild(l); f.appendChild(s); container.appendChild(f);
     });
-    ds.value = w.dexBinding || 'auto';
+    document.getElementById('btnAddHuntSlot').disabled = active.defaultHuntSlots.length >= 4;
+  }
+
+  function fillDexOptions(sel, selectedVal) {
+    sel.innerHTML = '';
+    var d0 = document.createElement('option'); d0.value = 'auto'; d0.textContent = tr('auto_slot_active'); sel.appendChild(d0);
+    (snapshot.dexes || []).forEach(function (d) {
+      var o = document.createElement('option'); o.value = d.id; o.textContent = d.title || d.id; sel.appendChild(o);
+    });
+    sel.value = selectedVal || 'auto';
+  }
+
+  function populateBindings(w) {
+    fillHuntOptions(document.getElementById('selHuntBind'), w.huntBinding || 'auto');
+    fillDexOptions(document.getElementById('selDexBind'), w.dexBinding || 'auto');
   }
 
   function renderWidgetOptions(w) {
@@ -1126,19 +1354,35 @@ class OverlayHtmlBuilder {
       f.appendChild(l); f.appendChild(i); host.appendChild(f);
     }
     if (w.type === 'counter') {
-      addChk('showTotalEncounters', 'Show Total', true);
-      addChk('showEncountersPerHour', 'Show Enc./h', true);
-      addChk('showSessionDelta', 'Show Session +N', true);
+      addChk('showTotalEncounters', tr('total'), true);
+      addChk('showEncountersPerHour', 'Enc./h', true);
+      addChk('showSessionDelta', tr('session') + ' +N', true);
     } else if (w.type === 'odds') {
-      addChk('showBinomialOdds', 'Show P(≥1)', true);
+      addChk('showBinomialOdds', 'P(≥1)', true);
+    } else if (w.type === 'liveEncounter') {
+      var mf = document.createElement('div'); mf.className = 'field';
+      var ml = document.createElement('label'); ml.textContent = tr('display_mode');
+      var ms = document.createElement('select');
+      [['compact', tr('mode_compact')], ['card', tr('mode_card')], ['minimal', tr('mode_minimal')]].forEach(function (pair) {
+        var o = document.createElement('option'); o.value = pair[0]; o.textContent = pair[1]; ms.appendChild(o);
+      });
+      ms.value = w.options.displayMode || 'compact';
+      ms.onchange = function () { w.options.displayMode = ms.value; renderCanvas(); };
+      mf.appendChild(ml); mf.appendChild(ms); host.appendChild(mf);
+      addChk('showCaughtStatus', tr('show_caught_status'), true);
+      addChk('showTypes', tr('show_types'), true);
+      addChk('showWeaknesses', tr('show_weaknesses'), true);
+      addChk('showCatchRate', tr('show_catch_rate'), true);
+      addChk('showTrackerStatus', tr('show_tracker_status'), true);
+      addChk('hideWhenEmpty', tr('hide_when_empty'), false);
     } else if (w.type === 'image') {
       addInput('imageUrl', 'Image URL (https:// or /overlay/sprite/...)', 'text', '');
     } else if (w.type === 'goal') {
-      addInput('goalTarget', 'Goal Target Count', 'number', 4096);
+      addInput('goalTarget', tr('goal_label'), 'number', 4096);
     } else if (w.type === 'text') {
       addInput('fontSize', 'Font Size (px)', 'number', 30);
       var f = document.createElement('div'); f.className = 'field';
-      var l = document.createElement('label'); l.textContent = 'Text Align';
+      var l = document.createElement('label'); l.textContent = 'Align';
       var s = document.createElement('select');
       ['left', 'center', 'right'].forEach(function (al) { var o = document.createElement('option'); o.value = al; o.textContent = al; s.appendChild(o); });
       s.value = w.options.textAlign || 'center';
@@ -1153,12 +1397,12 @@ class OverlayHtmlBuilder {
     MODULES.forEach(function (pair) {
       var chip = document.createElement('div'); chip.className = 'chip';
       var span = document.createElement('span'); span.textContent = pair[1];
-      var b = document.createElement('button'); b.className = 'btn'; b.textContent = '+ Add';
+      var b = document.createElement('button'); b.className = 'btn'; b.textContent = tr('add_btn');
       b.onclick = function () {
         if (!active) return;
         pushUndo();
         var isCut = pair[0] === 'gameCutout' || pair[0] === 'camCutout';
-        var w = { id: nextId(), type: pair[0], label: pair[1], x: 40, y: 40, width: isCut ? 640 : 320, height: isCut ? 480 : 120, zIndex: (active.widgets || []).length + 1, visible: true, huntBinding: 'auto', dexBinding: 'auto', options: {} };
+        var w = { id: nextId(), type: pair[0], label: pair[1], x: 40, y: 40, width: isCut ? 640 : 340, height: isCut ? 480 : 140, zIndex: (active.widgets || []).length + 1, visible: true, huntBinding: 'auto', dexBinding: 'auto', options: {} };
         active.widgets.push(w);
         selectedId = w.id;
         renderCanvas(); syncInspector();
@@ -1179,22 +1423,36 @@ class OverlayHtmlBuilder {
     });
   }
 
+  function renderTemplatePicker() {
+    var sel = document.getElementById('selTemplate');
+    sel.innerHTML = '';
+    builtinPresets.forEach(function (p) {
+      var o = document.createElement('option');
+      o.value = p.id;
+      o.textContent = p.name + ' (' + p.canvasWidth + '×' + p.canvasHeight + ')';
+      sel.appendChild(o);
+    });
+  }
+
   function syncInspector() {
     if (!active) return;
     ensureTheme();
+    renderHuntSlots();
+    fillDexOptions(document.getElementById('profDefaultDex'), active.defaultDexId || 'auto');
+    document.getElementById('profLanguage').value = active.language || 'auto';
     document.getElementById('profName').value = active.name || '';
     document.getElementById('profW').value = active.canvasWidth || 1920;
     document.getElementById('profH').value = active.canvasHeight || 1080;
     document.getElementById('themePreset').value = active.theme.preset || 'darkGlass';
-    document.getElementById('colAccent').value = /^#[0-9a-fA-F]{6}$/.test(active.theme.accentColor || '') ? active.theme.accentColor : '#7c5cff';
-    document.getElementById('colText').value = /^#[0-9a-fA-F]{6}$/.test(active.theme.textColor || '') ? active.theme.textColor : '#f8fafc';
-    document.getElementById('colCardBg').value = /^#[0-9a-fA-F]{6}$/.test(active.theme.cardBgColor || '') ? active.theme.cardBgColor : '#101420';
+    document.getElementById('colAccent').value = /^#[0-9a-fA-F]{6}\$/.test(active.theme.accentColor || '') ? active.theme.accentColor : '#7c5cff';
+    document.getElementById('colText').value = /^#[0-9a-fA-F]{6}\$/.test(active.theme.textColor || '') ? active.theme.textColor : '#f8fafc';
+    document.getElementById('colCardBg').value = /^#[0-9a-fA-F]{6}\$/.test(active.theme.cardBgColor || '') ? active.theme.cardBgColor : '#101420';
     document.getElementById('rngOpacity').value = active.theme.cardOpacity !== undefined ? active.theme.cardOpacity : 0.82;
     document.getElementById('rngRadius').value = active.theme.borderRadius !== undefined ? active.theme.borderRadius : 14;
     document.getElementById('rngBlur').value = active.theme.blurPx !== undefined ? active.theme.blurPx : 10;
     document.getElementById('selSprite').value = active.theme.spriteStyle || 'home';
     document.getElementById('inpBackdrop').value = active.theme.canvasBackdrop || 'transparent';
-    document.getElementById('colOverOdds').value = /^#[0-9a-fA-F]{6}$/.test(active.theme.overOddsColor || '') ? active.theme.overOddsColor : '#f59e0b';
+    document.getElementById('colOverOdds').value = /^#[0-9a-fA-F]{6}\$/.test(active.theme.overOddsColor || '') ? active.theme.overOddsColor : '#f59e0b';
     document.getElementById('chkSound').checked = !!active.theme.enableSoundAlerts;
     document.getElementById('chkAutoHide').checked = !!active.theme.autoHideOnPause;
     document.getElementById('chkPhaseAlert').checked = active.alerts.enablePhaseAlert !== false;
@@ -1230,29 +1488,43 @@ class OverlayHtmlBuilder {
 
   function previewHunt(binding) {
     var list = snapshot.hunts || [];
-    if (binding && /^auto:\d+$/.test(binding)) {
-      var idx = Math.max(1, parseInt(binding.split(':')[1], 10) || 1) - 1;
-      return list[idx] || list[0] || null;
+    var raw = (binding && binding.trim()) ? binding.trim() : 'auto';
+    if (raw === 'auto' || /^auto:\\d+\$/.test(raw)) {
+      var slotIdx = raw === 'auto' ? 0 : Math.max(0, (parseInt(raw.split(':')[1], 10) || 1) - 1);
+      var slots = (active && Array.isArray(active.defaultHuntSlots)) ? active.defaultHuntSlots : [];
+      var slotTarget = slots[slotIdx];
+      if (slotTarget && slotTarget !== 'auto' && !/^auto:\\d+\$/.test(slotTarget)) {
+        var matchedSlot = list.find(function (h) { return h.id === slotTarget; });
+        if (matchedSlot) return matchedSlot;
+      }
+      return list[slotIdx] || list[0] || null;
     }
-    if (binding && binding !== 'auto') {
-      var match = list.find(function (h) { return h.id === binding; });
-      if (match) return match;
-    }
-    return list[0] || null;
+    return list.find(function (h) { return h.id === raw; }) || list[0] || null;
+  }
+
+  function computeScale(cw, ch) {
+    var vp = document.getElementById('viewport');
+    var availW = Math.max(120, vp.clientWidth - 36);
+    var availH = Math.max(120, vp.clientHeight - 36);
+    var fit = Math.min(availW / cw, availH / ch);
+    fit = Math.max(0.12, Math.min(2.0, fit));
+    return zoomMode === 'fit' ? fit : Math.max(0.12, Math.min(2.0, manualZoom));
   }
 
   function renderCanvas() {
     var c = document.getElementById('canvas');
+    var stage = document.getElementById('canvasStage');
     if (!active) { c.innerHTML = ''; return; }
     ensureTheme();
     var cw = active.canvasWidth || 1920;
     var ch = active.canvasHeight || 1080;
-    var vp = document.getElementById('viewport');
-    var scale = Math.min(1, (vp.clientWidth - 40) / cw, (vp.clientHeight - 40) / ch);
-    scale = Math.max(0.18, scale);
+    var scale = computeScale(cw, ch);
+    stage.style.width = Math.round(cw * scale) + 'px';
+    stage.style.height = Math.round(ch * scale) + 'px';
     c.style.width = cw + 'px';
     c.style.height = ch + 'px';
     c.style.transform = 'scale(' + scale + ')';
+    document.getElementById('zoomLabel').textContent = Math.round(scale * 100) + '%';
     c.className = simBg ? 'sim-bg' : 'checker';
     var bd = (active.theme.canvasBackdrop || 'transparent').trim();
     c.style.background = (bd && bd !== 'transparent') ? bd : '';
@@ -1275,11 +1547,15 @@ class OverlayHtmlBuilder {
       }
 
       var h = previewHunt(w.huntBinding);
-      if (w.type === 'sprite' && h && h.sprites && h.sprites[active.theme.spriteStyle || 'home']) {
-        var img = document.createElement('img');
-        img.className = 'prev-sprite';
-        img.src = h.sprites[active.theme.spriteStyle || 'home'];
-        el.appendChild(img);
+      if (w.type === 'sprite' && h && h.sprites) {
+        var sprStyle = active.theme.spriteStyle || 'home';
+        var sprSrc = h.sprites[sprStyle] || h.spriteUrl || '';
+        if (sprSrc) {
+          var img = document.createElement('img');
+          img.className = 'prev-sprite';
+          attachSpriteFallback(img, sprSrc, h.sprites.fallbackChain);
+          el.appendChild(img);
+        }
       }
       var title = document.createElement('div');
       title.style.fontWeight = '800';
@@ -1287,7 +1563,11 @@ class OverlayHtmlBuilder {
       title.style.textAlign = 'center';
       if (w.type === 'counter' && h) title.textContent = (h.currentEncounters || 0).toLocaleString();
       else if (w.type === 'odds' && h) title.textContent = '1/' + Math.round(h.effectiveTargetOdds || h.baseOdds || 4096).toLocaleString();
-      else title.textContent = w.label || w.type;
+      else if (w.type === 'sprite' && h) title.textContent = h.pokemonName || w.label;
+      else if (w.type === 'liveEncounter') {
+        var focus = snapshot.trackerFocus || [];
+        title.textContent = focus.length ? ('OCR: ' + focus[0].pokemonName) : (w.label || tr('live_focus'));
+      } else title.textContent = w.label || w.type;
       el.appendChild(title);
 
       var handle = document.createElement('div');
@@ -1329,7 +1609,17 @@ class OverlayHtmlBuilder {
     if (!overlayToken) return;
     fetch('/overlay/api/snapshot?token=' + encodeURIComponent(overlayToken))
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { if (d) { snapshot = d; renderCanvas(); if (selectedId) syncInspector(); } })
+      .then(function (d) {
+        if (d) {
+          snapshot = d;
+          if (!studioLang && d.uiLanguage) {
+            studioLang = normalizeLang(d.uiLanguage);
+            document.getElementById('selStudioLang').value = studioLang;
+          }
+          applyStudioI18n();
+          renderCanvas();
+        }
+      })
       .catch(function () {});
   }
 
@@ -1338,6 +1628,10 @@ class OverlayHtmlBuilder {
       document.getElementById('meta').textContent = 'Open Studio from PKScope Settings to enable saving.';
       return;
     }
+    fetch('/api/overlay/presets', { headers: authHeaders() })
+      .then(function (r) { return r.ok ? r.json() : { presets: [] }; })
+      .then(function (d) { builtinPresets = d.presets || []; renderTemplatePicker(); })
+      .catch(function () {});
     fetch('/api/overlay/profiles', { headers: authHeaders() })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (d) {
@@ -1361,6 +1655,8 @@ class OverlayHtmlBuilder {
   bindLiveTheme('profName', function (el) { active.name = el.value; document.getElementById('meta').textContent = active.name + ' • ' + active.canvasWidth + '×' + active.canvasHeight; });
   bindLiveTheme('profW', function (el) { active.canvasWidth = Math.max(100, Math.min(3840, parseInt(el.value, 10) || 1920)); });
   bindLiveTheme('profH', function (el) { active.canvasHeight = Math.max(100, Math.min(3840, parseInt(el.value, 10) || 1080)); });
+  bindLiveTheme('profDefaultDex', function (el) { active.defaultDexId = el.value; });
+  bindLiveTheme('profLanguage', function (el) { active.language = el.value; });
   bindLiveTheme('colAccent', function (el) { active.theme.accentColor = el.value; });
   bindLiveTheme('colText', function (el) { active.theme.textColor = el.value; });
   bindLiveTheme('colCardBg', function (el) { active.theme.cardBgColor = el.value; });
@@ -1377,6 +1673,57 @@ class OverlayHtmlBuilder {
   bindLiveTheme('chkConfetti', function (el) { active.alerts.enableConfetti = el.checked; });
   bindLiveTheme('chkBump', function (el) { active.alerts.enableCounterBump = el.checked; });
   bindLiveTheme('customCss', function (el) { active.customCss = el.value; });
+
+  document.getElementById('btnAddHuntSlot').onclick = function () {
+    if (!active) return; ensureTheme();
+    if (active.defaultHuntSlots.length >= 4) return;
+    pushUndo();
+    active.defaultHuntSlots.push('auto:' + (active.defaultHuntSlots.length + 1));
+    renderHuntSlots();
+  };
+
+  document.getElementById('btnToggleLeft').onclick = function () {
+    document.getElementById('studioGrid').classList.toggle('hide-left');
+    this.classList.toggle('active');
+    setTimeout(renderCanvas, 30);
+  };
+  document.getElementById('btnToggleRight').onclick = function () {
+    document.getElementById('studioGrid').classList.toggle('hide-right');
+    this.classList.toggle('active');
+    setTimeout(renderCanvas, 30);
+  };
+
+  document.getElementById('btnZoomFit').onclick = function () { zoomMode = 'fit'; renderCanvas(); };
+  document.getElementById('btnZoomIn').onclick = function () {
+    var cw = (active && active.canvasWidth) || 1920, ch = (active && active.canvasHeight) || 1080;
+    manualZoom = Math.min(2.0, computeScale(cw, ch) + 0.1);
+    zoomMode = 'manual'; renderCanvas();
+  };
+  document.getElementById('btnZoomOut').onclick = function () {
+    var cw = (active && active.canvasWidth) || 1920, ch = (active && active.canvasHeight) || 1080;
+    manualZoom = Math.max(0.15, computeScale(cw, ch) - 0.1);
+    zoomMode = 'manual'; renderCanvas();
+  };
+  document.getElementById('viewport').addEventListener('wheel', function (e) {
+    if (!e.ctrlKey || !active) return;
+    e.preventDefault();
+    var cur = computeScale(active.canvasWidth || 1920, active.canvasHeight || 1080);
+    manualZoom = Math.max(0.15, Math.min(2.0, cur + (e.deltaY < 0 ? 0.08 : -0.08)));
+    zoomMode = 'manual'; renderCanvas();
+  }, { passive: false });
+
+  document.getElementById('btnAddTemplate').onclick = function () {
+    var selId = document.getElementById('selTemplate').value;
+    var tpl = builtinPresets.find(function (p) { return p.id === selId; });
+    if (!tpl) return;
+    var exists = profiles.some(function (p) { return p.id === tpl.id; });
+    var clone = JSON.parse(JSON.stringify(tpl));
+    if (exists) clone.id = tpl.id + '-' + Math.floor(Math.random() * 900 + 100);
+    active = clone;
+    profiles.push(active);
+    renderProfileList(); syncInspector(); renderCanvas();
+    saveActiveProfile();
+  };
 
   document.getElementById('themePreset').onchange = function () {
     if (!active) return;
@@ -1422,7 +1769,7 @@ class OverlayHtmlBuilder {
   });
 
   document.getElementById('viewport').onclick = function (e) {
-    if (e.target === this || e.target === document.getElementById('canvas')) {
+    if (e.target === this || e.target === document.getElementById('canvas') || e.target === document.getElementById('canvasStage')) {
       selectedId = null; syncInspector(); renderCanvas();
     }
   };
@@ -1442,14 +1789,14 @@ class OverlayHtmlBuilder {
       if (idx >= 0) profiles[idx] = saved; else profiles.push(saved);
       active = JSON.parse(JSON.stringify(saved));
       renderProfileList(); syncInspector(); renderCanvas();
-      toast('Saved & pushed live to OBS!');
+      toast(tr('toast_saved'));
     }).catch(function (err) { toast('Save failed: ' + err.message, true); });
   }
   document.getElementById('btnSave').onclick = saveActiveProfile;
 
   document.getElementById('btnNewProfile').onclick = function () {
     var slug = 'custom-' + Math.floor(Math.random() * 9000 + 1000);
-    active = { id: slug, name: 'Custom Overlay', canvasWidth: 1920, canvasHeight: 1080, canvasMode: 'stream16x9', theme: Object.assign({}, PRESETS.darkGlass), widgets: [], customCss: '', alerts: { enableCounterBump: true, enablePhaseAlert: true, enableCaughtAlert: true, enableConfetti: true, alertDurationMs: 3200 } };
+    active = { id: slug, name: 'Custom Overlay', canvasWidth: 1920, canvasHeight: 1080, canvasMode: 'stream16x9', defaultHuntSlots: ['auto'], defaultDexId: 'auto', language: 'auto', theme: Object.assign({}, PRESETS.darkGlass), widgets: [], customCss: '', alerts: { enableCounterBump: true, enablePhaseAlert: true, enableCaughtAlert: true, enableConfetti: true, alertDurationMs: 3200 } };
     profiles.push(active); renderProfileList(); syncInspector(); renderCanvas();
   };
   document.getElementById('btnDeleteProf').onclick = function () {
@@ -1457,7 +1804,7 @@ class OverlayHtmlBuilder {
     fetch('/api/overlay/profiles/' + encodeURIComponent(active.id), { method: 'DELETE', headers: authHeaders() })
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
-        active = null; loadProfiles(); toast('Profile deleted.');
+        active = null; loadProfiles(); toast(tr('toast_deleted'));
       })
       .catch(function (err) { toast('Delete failed: ' + err.message, true); });
   };
@@ -1472,14 +1819,14 @@ class OverlayHtmlBuilder {
     syncUndoBtns(); syncInspector(); renderCanvas();
   };
   document.getElementById('btnBg').onclick = function () {
-    simBg = !simBg; this.textContent = simBg ? 'Game Preview: ON' : 'Transparency: ON'; renderCanvas();
+    simBg = !simBg; this.textContent = simBg ? tr('game_preview_on') : tr('transparency_on'); renderCanvas();
   };
-  document.getElementById('btnTestPhase').onclick = function () { showPreviewAlert('✨ PHASE 2 SHINY! — Zubat', false); };
-  document.getElementById('btnTestCaught').onclick = function () { showPreviewAlert('🎉 SHINY CAUGHT! — Umbreon (1,428)', true); };
+  document.getElementById('btnTestPhase').onclick = function () { showPreviewAlert('✨ ' + tr('phase_alert').replace('{n}', '2') + ' — Zubat', false); };
+  document.getElementById('btnTestCaught').onclick = function () { showPreviewAlert('🎉 ' + tr('caught_alert') + ' — Umbreon (1,428)', true); };
   document.getElementById('btnCopyUrl').onclick = function () {
     var u = document.getElementById('obsUrl').textContent;
     if (navigator.clipboard) navigator.clipboard.writeText(u).catch(function () {});
-    toast('OBS URL copied!');
+    toast(tr('toast_copied'));
   };
   document.getElementById('btnExport').onclick = function () {
     if (!active) return;
@@ -1492,11 +1839,9 @@ class OverlayHtmlBuilder {
       a.download = active.id + '.overlay.json';
       a.click();
     } catch (_) {}
-    toast('Profile JSON exported & copied!');
+    toast(tr('toast_exported'));
   };
-  document.getElementById('btnImport').onclick = function () {
-    document.getElementById('importFile').click();
-  };
+  document.getElementById('btnImport').onclick = function () { document.getElementById('importFile').click(); };
   document.getElementById('importFile').onchange = function () {
     var file = this.files && this.files[0];
     if (!file || !apiToken) return;
@@ -1511,7 +1856,7 @@ class OverlayHtmlBuilder {
         });
       }).then(function () {
         loadProfiles();
-        toast('Profiles imported & synced!');
+        toast(tr('toast_imported'));
       }).catch(function (err) { toast('Import failed: ' + err.message, true); });
     };
     reader.readAsText(file);
@@ -1556,7 +1901,8 @@ class OverlayHtmlBuilder {
     e.preventDefault(); renderCanvas(); syncInspector();
   });
   window.addEventListener('resize', renderCanvas);
-  renderPalette();
+  initLanguageSelectors();
+  applyStudioI18n();
   loadProfiles();
 })();
 </script>

@@ -3433,6 +3433,8 @@ class _Translations$cli_api$pt extends Translations$cli_api$de {
 	@override String get overlay_guide_step2 => '2. Clique em "Copiar URL do OBS" acima e cole no campo de URL do OBS.';
 	@override String get overlay_guide_step3 => '3. Informe o tamanho do perfil (ex.: 1920×1080 ou 1080×1920). Áreas transparentes mostram automaticamente seu jogo e webcam.';
 	@override String get overlay_lan_url_hint => 'URL LAN Dual-PC pronta ({ip}:{port}) — toque para copiar para um PC de streaming.';
+	@override String get overlay_hunt_label => 'Caçada do overlay';
+	@override String get overlay_hunt_auto => 'Automático (caçada ativa)';
 }
 
 /// The flat map containing all translations for locale <pt>.
@@ -6086,6 +6088,8 @@ extension on TranslationsPt {
 			'cli_api.overlay_guide_step2' => '2. Clique em "Copiar URL do OBS" acima e cole no campo de URL do OBS.',
 			'cli_api.overlay_guide_step3' => '3. Informe o tamanho do perfil (ex.: 1920×1080 ou 1080×1920). Áreas transparentes mostram automaticamente seu jogo e webcam.',
 			'cli_api.overlay_lan_url_hint' => 'URL LAN Dual-PC pronta ({ip}:{port}) — toque para copiar para um PC de streaming.',
+			'cli_api.overlay_hunt_label' => 'Caçada do overlay',
+			'cli_api.overlay_hunt_auto' => 'Automático (caçada ativa)',
 			'recovery_title' => 'Erro crítico ao iniciar',
 			'recovery_subtitle' => 'Não foi possível iniciar o aplicativo devido a um erro de banco de dados ou atualização. Você pode procurar uma atualização de correção ou voltar para uma versão anterior.',
 			'recovery_no_update_found' => 'Nenhuma atualização mais recente encontrada. Use o Downgrade para retornar a uma versão anterior.',
@@ -6523,10 +6527,10 @@ extension on TranslationsPt {
 			'event_cat_spinoff' => 'Spin-offs',
 			'event_type_wifi' => 'Wi-Fi / Online',
 			'event_type_serial_code' => 'Código da série',
-			'event_type_local_in_life' => 'No local / Local',
-			'event_type_qr_code' => 'Código QR',
 			_ => null,
 		} ?? switch (path) {
+			'event_type_local_in_life' => 'No local / Local',
+			'event_type_qr_code' => 'Código QR',
 			'event_type_home_gift' => 'Presente do HOME',
 			'event_type_spinoff_transfer' => 'Transferência de spin-off',
 			'event_dex_shiny_filter_hint' => 'Filtra para eventos Shiny (Garantido & Possível)',

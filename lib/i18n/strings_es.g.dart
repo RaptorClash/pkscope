@@ -3433,6 +3433,8 @@ class _Translations$cli_api$es extends Translations$cli_api$de {
 	@override String get overlay_guide_step2 => '2. Haz clic en «Copiar URL de OBS» arriba y pégala en el campo URL de OBS.';
 	@override String get overlay_guide_step3 => '3. Introduce el tamaño del perfil (p. ej. 1920×1080 o 1080×1920). Las áreas transparentes muestran automáticamente tu juego y tu webcam.';
 	@override String get overlay_lan_url_hint => 'URL LAN Dual-PC lista ({ip}:{port}) — toca para copiar para un PC de streaming.';
+	@override String get overlay_hunt_label => 'Búsqueda de overlay';
+	@override String get overlay_hunt_auto => 'Automático (búsqueda activa)';
 }
 
 /// The flat map containing all translations for locale <es>.
@@ -6086,6 +6088,8 @@ extension on TranslationsEs {
 			'cli_api.overlay_guide_step2' => '2. Haz clic en «Copiar URL de OBS» arriba y pégala en el campo URL de OBS.',
 			'cli_api.overlay_guide_step3' => '3. Introduce el tamaño del perfil (p. ej. 1920×1080 o 1080×1920). Las áreas transparentes muestran automáticamente tu juego y tu webcam.',
 			'cli_api.overlay_lan_url_hint' => 'URL LAN Dual-PC lista ({ip}:{port}) — toca para copiar para un PC de streaming.',
+			'cli_api.overlay_hunt_label' => 'Búsqueda de overlay',
+			'cli_api.overlay_hunt_auto' => 'Automático (búsqueda activa)',
 			'recovery_title' => 'Error crítico al iniciar',
 			'recovery_subtitle' => 'La aplicación no pudo iniciarse debido a un error de base de datos o actualización. Puedes buscar una actualización urgente o volver a una versión anterior.',
 			'recovery_no_update_found' => 'No se encontró ninguna actualización más reciente. Usa Degradar para volver a una versión anterior.',
@@ -6523,10 +6527,10 @@ extension on TranslationsEs {
 			'event_cat_spinoff' => 'Escisiones',
 			'event_type_wifi' => 'Wi-Fi / En línea',
 			'event_type_serial_code' => 'Código de serie',
-			'event_type_local_in_life' => 'En el lugar / Local',
-			'event_type_qr_code' => 'Código QR',
 			_ => null,
 		} ?? switch (path) {
+			'event_type_local_in_life' => 'En el lugar / Local',
+			'event_type_qr_code' => 'Código QR',
 			'event_type_home_gift' => 'Regalo de HOME',
 			'event_type_spinoff_transfer' => 'Transferencia de spin-off',
 			'event_dex_shiny_filter_hint' => 'Filtra en eventos brillantes (Garantizado y Posible)',

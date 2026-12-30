@@ -42,11 +42,12 @@ class OverlayProfileStore {
   File get overlayTokenFile =>
       File(p.join(runtimeDir.path, overlayTokenFileName));
 
-  Future<List<OverlayProfile>> loadProfiles() async {
+  Future<({List<OverlayProfile> profiles, Set<String> deletedBuiltinIds})>
+      _readStoreState() async {
     if (!profilesFile.existsSync()) {
       final defaults = OverlayPresets.defaults();
-      await _writeProfilesAtomically(defaults);
-      return defaults;
+      await _writeStoreStateAtomically(defaults, const {});
+      return (profiles: defaults, deletedBuiltinIds: <String>{});
     }
 
     try {
@@ -71,12 +72,34 @@ class OverlayProfileStore {
       if (profiles.isEmpty) {
         throw const FormatException('No valid overlay profiles found');
       }
-      return profiles;
+      final rawDeleted = decoded['deletedBuiltinIds'];
+      final deletedBuiltins = rawDeleted is List
+          ? rawDeleted.map((e) => e.toString().trim()).where((s) => s.isNotEmpty).toSet()
+          : <String>{};
+
+      // Auto-merge newly shipped built-in presets without overwriting user edits
+      // or resurrecting presets explicitly deleted by the user.
+      final existingIds = profiles.map((p) => p.id).toSet();
+      var addedAny = false;
+      for (final preset in OverlayPresets.defaults()) {
+        if (!existingIds.contains(preset.id) && !deletedBuiltins.contains(preset.id)) {
+          profiles.add(preset);
+          addedAny = true;
+        }
+      }
+      if (addedAny) {
+        await _writeStoreStateAtomically(profiles, deletedBuiltins);
+      }
+      return (profiles: profiles, deletedBuiltinIds: deletedBuiltins);
     } catch (_) {
       final defaults = OverlayPresets.defaults();
-      await _writeProfilesAtomically(defaults);
-      return defaults;
+      await _writeStoreStateAtomically(defaults, const {});
+      return (profiles: defaults, deletedBuiltinIds: <String>{});
     }
+  }
+
+  Future<List<OverlayProfile>> loadProfiles() async {
+    return (await _readStoreState()).profiles;
   }
 
   Future<OverlayProfile?> getProfile(String id) async {
@@ -108,7 +131,10 @@ class OverlayProfileStore {
       throw ArgumentError('Invalid overlay profile id "${profile.id}".');
     }
     return _enqueueWrite(() async {
-      final profiles = await loadProfiles();
+      final state = await _readStoreState();
+      final profiles = List<OverlayProfile>.from(state.profiles);
+      final deletedBuiltins = Set<String>.from(state.deletedBuiltinIds)
+        ..remove(profile.id);
       final updated = profile.copyWith(updatedAt: DateTime.now().toUtc());
       final idx = profiles.indexWhere((p) => p.id == updated.id);
       if (idx >= 0) {
@@ -116,7 +142,7 @@ class OverlayProfileStore {
       } else {
         profiles.add(updated);
       }
-      await _writeProfilesAtomically(profiles);
+      await _writeStoreStateAtomically(profiles, deletedBuiltins);
       return updated;
     });
   }
@@ -127,12 +153,21 @@ class OverlayProfileStore {
       throw ArgumentError('Invalid overlay profile id "$id".');
     }
     return _enqueueWrite(() async {
-      final profiles = await loadProfiles();
+      final state = await _readStoreState();
+      final profiles = List<OverlayProfile>.from(state.profiles);
       final beforeLen = profiles.length;
       profiles.removeWhere((p) => p.id == trimmed);
       if (profiles.length == beforeLen) return false;
-      final toPersist = profiles.isEmpty ? OverlayPresets.defaults() : profiles;
-      await _writeProfilesAtomically(toPersist);
+      final builtinIds = OverlayPresets.defaults().map((p) => p.id).toSet();
+      final deletedBuiltins = Set<String>.from(state.deletedBuiltinIds);
+      if (builtinIds.contains(trimmed)) {
+        deletedBuiltins.add(trimmed);
+      }
+      if (profiles.isEmpty) {
+        await _writeStoreStateAtomically(OverlayPresets.defaults(), const {});
+      } else {
+        await _writeStoreStateAtomically(profiles, deletedBuiltins);
+      }
       return true;
     });
   }
@@ -172,13 +207,15 @@ class OverlayProfileStore {
     }
 
     return _enqueueWrite(() async {
-      final existing = await loadProfiles();
-      final byId = <String, OverlayProfile>{for (final p in existing) p.id: p};
+      final state = await _readStoreState();
+      final byId = <String, OverlayProfile>{for (final p in state.profiles) p.id: p};
+      final deletedBuiltins = Set<String>.from(state.deletedBuiltinIds);
       for (final p in parsed) {
         byId[p.id] = p;
+        deletedBuiltins.remove(p.id);
       }
       final merged = byId.values.toList();
-      await _writeProfilesAtomically(merged);
+      await _writeStoreStateAtomically(merged, deletedBuiltins);
       return merged;
     });
   }
@@ -203,12 +240,18 @@ class OverlayProfileStore {
     });
   }
 
-  Future<void> _writeProfilesAtomically(List<OverlayProfile> profiles) async {
+  Future<void> _writeStoreStateAtomically(
+    List<OverlayProfile> profiles,
+    Set<String> deletedBuiltinIds,
+  ) async {
     const encoder = JsonEncoder.withIndent('  ');
-    final content = '${encoder.convert({
+    final payload = <String, dynamic>{
       'schemaVersion': schemaVersion,
+      if (deletedBuiltinIds.isNotEmpty)
+        'deletedBuiltinIds': (deletedBuiltinIds.toList()..sort()),
       'profiles': profiles.map((p) => p.toJson()).toList(),
-    })}\n';
+    };
+    final content = '${encoder.convert(payload)}\n';
     await _writeFileAtomically(profilesFile, content);
   }
 

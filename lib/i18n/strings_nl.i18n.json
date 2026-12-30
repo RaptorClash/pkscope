@@ -2638,7 +2638,9 @@
     "overlay_guide_step1": "1. Klik in OBS onder Bronnen op + → Browser.",
     "overlay_guide_step2": "2. Klik hierboven op \"OBS-URL kopiëren\" en plak deze in het URL-veld van OBS.",
     "overlay_guide_step3": "3. Vul de profielgrootte in (bijv. 1920×1080 of 1080×1920). Transparante delen tonen automatisch je game en webcam.",
-    "overlay_lan_url_hint": "Dual-PC LAN-URL gereed ({ip}:{port}) — tik om te kopiëren voor een streaming-pc."
+    "overlay_lan_url_hint": "Dual-PC LAN-URL gereed ({ip}:{port}) — tik om te kopiëren voor een streaming-pc.",
+    "overlay_hunt_label": "Overlay-hunt",
+    "overlay_hunt_auto": "Automatisch (actieve hunt)"
   },
   "recovery_title": "Kritieke opstartfout",
   "recovery_subtitle": "De app kon niet worden gestart door een database- of updatefout. Je kunt controleren op een hotfix-update of downgraden naar een eerdere versie.",

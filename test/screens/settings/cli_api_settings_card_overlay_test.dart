@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pkscope/i18n/strings.g.dart';
+import 'package:pkscope/models/shiny_hunt.dart';
 import 'package:pkscope/providers/settings_provider.dart';
+import 'package:pkscope/providers/shiny_hunt_provider.dart';
 import 'package:pkscope/screens/settings/widgets/cli_api_settings_card.dart';
 import 'package:pkscope/services/api/local_api_lifecycle.dart';
 import 'package:pkscope/services/api/overlay/overlay_presets.dart';
@@ -15,6 +17,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockSettingsProvider extends Mock implements SettingsProvider {}
+
+class _MockShinyHuntProvider extends Mock implements ShinyHuntProvider {}
 
 void main() {
   late _MockSettingsProvider settingsProvider;
@@ -199,6 +203,61 @@ void main() {
       expect(tr.cli_api.overlay_open_studio.trim(), isNotEmpty);
       expect(tr.cli_api.overlay_server_stopped_warning.trim(), isNotEmpty);
       expect(tr.cli_api.overlay_lan_url_hint.trim(), isNotEmpty);
+      expect(tr.cli_api.overlay_hunt_label.trim(), isNotEmpty);
+      expect(tr.cli_api.overlay_hunt_auto.trim(), isNotEmpty);
     }
+  });
+
+  testWidgets('quick Overlay Hunt dropdown appends huntId query param when a specific hunt is selected', (tester) async {
+    final huntProvider = _MockShinyHuntProvider();
+    final now = DateTime.utc(2026, 12, 30);
+    when(() => huntProvider.hunts).thenReturn([
+      ShinyHunt(
+        id: 'hunt-abc',
+        title: 'Umbreon SR',
+        pokemonId: 197,
+        pokemonName: 'Umbreon',
+        game: 'HeartGold',
+        generation: 4.0,
+        method: 'Soft Reset',
+        baseOdds: 8192,
+        currentEncounters: 415,
+        status: 'active',
+        createdAt: now,
+        updatedAt: now,
+      ),
+    ]);
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MultiProvider(
+          providers: [
+            ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
+            ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: CliApiSettingsCard()),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final huntDropdown = find.byKey(const Key('cli_api_overlay_hunt_dropdown'));
+    expect(huntDropdown, findsOneWidget);
+
+    await tester.ensureVisible(huntDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(huntDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Umbreon (415)').last);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('cli_api_overlay_copy_url')));
+    await tester.tap(find.byKey(const Key('cli_api_overlay_copy_url')));
+    await tester.pump();
+    expect(copiedClipboardText, contains('huntId=hunt-abc'));
   });
 }

@@ -376,6 +376,7 @@ class OverlayProfile {
   static const int minCanvasSize = 100;
   static const int maxCanvasSize = 3840;
   static const int maxWidgets = 64;
+  static const int maxHuntSlots = 4;
   static const int maxCustomCssLength = 32768;
 
   static final RegExp _profileIdPattern = RegExp(r'^[a-z0-9_-]{1,48}$');
@@ -389,6 +390,9 @@ class OverlayProfile {
   final OverlayCanvasMode canvasMode;
   final OverlayThemeConfig theme;
   final List<OverlayWidgetConfig> widgets;
+  final List<String> defaultHuntSlots;
+  final String defaultDexId;
+  final String language;
   final String customCss;
   final OverlayAlertConfig alerts;
   final DateTime updatedAt;
@@ -401,10 +405,23 @@ class OverlayProfile {
     required this.canvasMode,
     this.theme = const OverlayThemeConfig(),
     this.widgets = const [],
+    List<String> defaultHuntSlots = const ['auto'],
+    this.defaultDexId = 'auto',
+    this.language = 'auto',
     this.customCss = '',
     this.alerts = const OverlayAlertConfig(),
     DateTime? updatedAt,
-  }) : updatedAt = (updatedAt ?? DateTime.now()).toUtc();
+  }) : defaultHuntSlots = _sanitizeHuntSlots(defaultHuntSlots),
+       updatedAt = (updatedAt ?? DateTime.now()).toUtc();
+
+  static List<String> _sanitizeHuntSlots(List<String> raw) {
+    final cleaned = raw
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .take(maxHuntSlots)
+        .toList();
+    return cleaned.isEmpty ? const ['auto'] : List.unmodifiable(cleaned);
+  }
 
   factory OverlayProfile.fromJson(Map<String, dynamic> json) {
     final rawId = json['id']?.toString().trim() ?? '';
@@ -425,6 +442,12 @@ class OverlayProfile {
         }
       }
     }
+    final rawSlots = json['defaultHuntSlots'];
+    final parsedSlots = rawSlots is List
+        ? rawSlots.map((e) => e.toString()).toList()
+        : const <String>['auto'];
+    final rawDefaultDex = json['defaultDexId']?.toString().trim() ?? '';
+    final rawLang = json['language']?.toString().trim() ?? '';
     var css = json['customCss']?.toString() ?? '';
     if (css.length > maxCustomCssLength) {
       css = css.substring(0, maxCustomCssLength);
@@ -440,6 +463,9 @@ class OverlayProfile {
           ? OverlayThemeConfig.fromJson(Map<String, dynamic>.from(rawTheme))
           : const OverlayThemeConfig(),
       widgets: parsedWidgets,
+      defaultHuntSlots: parsedSlots,
+      defaultDexId: rawDefaultDex.isNotEmpty ? rawDefaultDex : 'auto',
+      language: rawLang.isNotEmpty ? rawLang : 'auto',
       customCss: css,
       alerts: rawAlerts is Map
           ? OverlayAlertConfig.fromJson(Map<String, dynamic>.from(rawAlerts))
@@ -458,6 +484,9 @@ class OverlayProfile {
     'canvasMode': canvasMode.wireName,
     'theme': theme.toJson(),
     'widgets': widgets.map((w) => w.toJson()).toList(),
+    'defaultHuntSlots': defaultHuntSlots,
+    'defaultDexId': defaultDexId,
+    'language': language,
     'customCss': customCss,
     'alerts': alerts.toJson(),
     'updatedAt': updatedAt.toUtc().toIso8601String(),
@@ -471,6 +500,9 @@ class OverlayProfile {
     OverlayCanvasMode? canvasMode,
     OverlayThemeConfig? theme,
     List<OverlayWidgetConfig>? widgets,
+    List<String>? defaultHuntSlots,
+    String? defaultDexId,
+    String? language,
     String? customCss,
     OverlayAlertConfig? alerts,
     DateTime? updatedAt,
@@ -490,6 +522,9 @@ class OverlayProfile {
       widgets: nextWidgets.length > maxWidgets
           ? nextWidgets.sublist(0, maxWidgets)
           : List<OverlayWidgetConfig>.from(nextWidgets),
+      defaultHuntSlots: defaultHuntSlots ?? this.defaultHuntSlots,
+      defaultDexId: defaultDexId ?? this.defaultDexId,
+      language: language ?? this.language,
       customCss: nextCss,
       alerts: alerts ?? this.alerts,
       updatedAt: updatedAt ?? DateTime.now().toUtc(),

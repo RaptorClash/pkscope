@@ -3433,6 +3433,8 @@ class _Translations$cli_api$nl extends Translations$cli_api$de {
 	@override String get overlay_guide_step2 => '2. Klik hierboven op "OBS-URL kopiëren" en plak deze in het URL-veld van OBS.';
 	@override String get overlay_guide_step3 => '3. Vul de profielgrootte in (bijv. 1920×1080 of 1080×1920). Transparante delen tonen automatisch je game en webcam.';
 	@override String get overlay_lan_url_hint => 'Dual-PC LAN-URL gereed ({ip}:{port}) — tik om te kopiëren voor een streaming-pc.';
+	@override String get overlay_hunt_label => 'Overlay-hunt';
+	@override String get overlay_hunt_auto => 'Automatisch (actieve hunt)';
 }
 
 /// The flat map containing all translations for locale <nl>.
@@ -6086,6 +6088,8 @@ extension on TranslationsNl {
 			'cli_api.overlay_guide_step2' => '2. Klik hierboven op "OBS-URL kopiëren" en plak deze in het URL-veld van OBS.',
 			'cli_api.overlay_guide_step3' => '3. Vul de profielgrootte in (bijv. 1920×1080 of 1080×1920). Transparante delen tonen automatisch je game en webcam.',
 			'cli_api.overlay_lan_url_hint' => 'Dual-PC LAN-URL gereed ({ip}:{port}) — tik om te kopiëren voor een streaming-pc.',
+			'cli_api.overlay_hunt_label' => 'Overlay-hunt',
+			'cli_api.overlay_hunt_auto' => 'Automatisch (actieve hunt)',
 			'recovery_title' => 'Kritieke opstartfout',
 			'recovery_subtitle' => 'De app kon niet worden gestart door een database- of updatefout. Je kunt controleren op een hotfix-update of downgraden naar een eerdere versie.',
 			'recovery_no_update_found' => 'Geen nieuwere update gevonden. Gebruik Downgrade om terug te keren naar een eerdere versie.',
@@ -6523,10 +6527,10 @@ extension on TranslationsNl {
 			'event_cat_spinoff' => 'Spin-offs',
 			'event_type_wifi' => 'Wi-Fi / Online',
 			'event_type_serial_code' => 'Seriencode',
-			'event_type_local_in_life' => 'Ter plaatse / Lokaal',
-			'event_type_qr_code' => 'QR-code',
 			_ => null,
 		} ?? switch (path) {
+			'event_type_local_in_life' => 'Ter plaatse / Lokaal',
+			'event_type_qr_code' => 'QR-code',
 			'event_type_home_gift' => 'HOME-cadeau',
 			'event_type_spinoff_transfer' => 'Spin-off-overdracht',
 			'event_dex_shiny_filter_hint' => 'Filtert op Shiny-evenementen (Gegarandeerd & Mogelijk)',

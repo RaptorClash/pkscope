@@ -2638,7 +2638,9 @@
     "overlay_guide_step1": "1. 在 OBS 的“来源”中点击 + → 浏览器。",
     "overlay_guide_step2": "2. 点击上方的“复制 OBS URL”，并粘贴到 OBS 的 URL 栏中。",
     "overlay_guide_step3": "3. 输入配置尺寸（例如 1920×1080 或 1080×1920）。透明区域会自动显示你的游戏和摄像头画面。",
-    "overlay_lan_url_hint": "双机推流 LAN URL 已就绪 ({ip}:{port}) — 点击复制给推流电脑使用。"
+    "overlay_lan_url_hint": "双机推流 LAN URL 已就绪 ({ip}:{port}) — 点击复制给推流电脑使用。",
+    "overlay_hunt_label": "叠加层目标狩猎",
+    "overlay_hunt_auto": "自动（当前进行中）"
   },
   "recovery_title": "启动时发生严重错误",
   "recovery_subtitle": "由于数据库或更新错误，应用无法启动。您可以检查热修复更新或降级到之前的版本。",

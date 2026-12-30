@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:pkscope/services/api/overlay/overlay_i18n.dart';
 import 'package:pkscope/services/api/overlay/overlay_models.dart';
 import 'package:pkscope/services/api/overlay/overlay_presets.dart';
 import 'package:pkscope/services/api/overlay/overlay_profile_store.dart';
@@ -139,6 +140,28 @@ void main() {
       expect(parsed.widgets[1].type, OverlayWidgetType.goal);
     });
 
+    test('roundtrips defaultHuntSlots (max 4), defaultDexId, and language', () {
+      final profile = OverlayProfile(
+        id: 'multi-lang',
+        name: 'Multi Lang',
+        canvasWidth: 1920,
+        canvasHeight: 1080,
+        canvasMode: OverlayCanvasMode.stream16x9,
+        defaultHuntSlots: const ['hunt-1', 'hunt-2', 'hunt-3', 'hunt-4', 'hunt-5'],
+        defaultDexId: 'dex-living',
+        language: 'de',
+      );
+      final roundtripped = OverlayProfile.fromJson(profile.toJson());
+      expect(roundtripped.defaultHuntSlots, equals(['hunt-1', 'hunt-2', 'hunt-3', 'hunt-4']));
+      expect(roundtripped.defaultDexId, 'dex-living');
+      expect(roundtripped.language, 'de');
+
+      final legacy = OverlayProfile.fromJson({'id': 'legacy', 'name': 'Legacy'});
+      expect(legacy.defaultHuntSlots, equals(['auto']));
+      expect(legacy.defaultDexId, 'auto');
+      expect(legacy.language, 'auto');
+    });
+
     test('clamps out-of-bounds dimensions, opacity, blur, radius, and max widgets', () {
       final manyWidgets = List.generate(
         80,
@@ -175,7 +198,7 @@ void main() {
   });
 
   group('OverlayProfileStore persistence & token security', () {
-    test('seeds all 6 default presets on first load and writes overlay_profiles.json', () async {
+    test('seeds all 7 default presets on first load and writes overlay_profiles.json', () async {
       final profiles = await store.loadProfiles();
       expect(
         profiles.map((p) => p.id).toSet(),
@@ -186,13 +209,40 @@ void main() {
           'compact-hunt',
           'dex-bar',
           'dual-hunt',
+          'ocr-hud',
         }),
       );
       final file = File(p.join(tempDir.path, 'overlay_profiles.json'));
       expect(file.existsSync(), isTrue);
 
       final decoded = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
-      expect((decoded['profiles'] as List), hasLength(6));
+      expect((decoded['profiles'] as List), hasLength(7));
+    });
+
+    test('auto-merges new built-in presets into existing JSON without overwriting user edits or deleted builtins', () async {
+      final legacyProfiles = OverlayPresets.defaults()
+          .where((p) => p.id != 'dual-hunt' && p.id != 'ocr-hud')
+          .map((p) => p.id == 'stream-16x9' ? p.copyWith(name: 'My Custom Stream') : p)
+          .toList();
+      final file = File(p.join(tempDir.path, 'overlay_profiles.json'));
+      await file.writeAsString(jsonEncode({
+        'schemaVersion': 1,
+        'profiles': legacyProfiles.map((p) => p.toJson()).toList(),
+      }));
+
+      final loaded = await store.loadProfiles();
+      expect(loaded.map((p) => p.id).toSet(), containsAll(['dual-hunt', 'ocr-hud']));
+      expect(loaded.firstWhere((p) => p.id == 'stream-16x9').name, 'My Custom Stream');
+
+      // Explicitly delete dual-hunt -> must NOT reappear on next loadProfiles()
+      expect(await store.deleteProfile('dual-hunt'), isTrue);
+      final afterDelete = await store.loadProfiles();
+      expect(afterDelete.any((p) => p.id == 'dual-hunt'), isFalse);
+
+      // Re-saving dual-hunt clears it from deletedBuiltinIds
+      await store.saveProfile(OverlayPresets.defaults().firstWhere((p) => p.id == 'dual-hunt'));
+      final afterRestore = await store.loadProfiles();
+      expect(afterRestore.any((p) => p.id == 'dual-hunt'), isTrue);
     });
 
     test('saveProfile persists atomically and getProfile retrieves updates', () async {
@@ -220,7 +270,7 @@ void main() {
         expect(ok, isTrue);
       }
       final after = await store.loadProfiles();
-      expect(after, hasLength(6));
+      expect(after, hasLength(7));
 
       expect(await store.deleteProfile('does-not-exist'), isFalse);
     });
@@ -254,7 +304,7 @@ void main() {
       await file.writeAsString('{ not valid json !!!');
 
       final profiles = await store.loadProfiles();
-      expect(profiles, hasLength(6));
+      expect(profiles, hasLength(7));
     });
 
     test('serializes concurrent saveProfile calls without leaving temp files', () async {
@@ -319,7 +369,7 @@ void main() {
       try {
         final otherStore = OverlayProfileStore(databaseDirectory: otherDir.path);
         final imported = await otherStore.importProfilesJson(exported);
-        expect(imported, hasLength(6));
+        expect(imported, hasLength(7));
 
         expect(
           () => otherStore.importProfilesJson('not json'),
@@ -332,6 +382,33 @@ void main() {
       } finally {
         if (otherDir.existsSync()) {
           await otherDir.delete(recursive: true);
+        }
+      }
+    });
+  });
+
+  group('OverlayI18n 13-language parity', () {
+    test('contains all 13 PKScope locales with 100% key parity and no empty values', () {
+      const expectedLocales = {
+        'de', 'en', 'fr', 'es', 'it', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'pt', 'nl', 'pl', 'ru',
+      };
+      expect(OverlayI18n.supportedLocales.toSet(), equals(expectedLocales));
+      final enKeys = OverlayI18n.forLocale('en').keys.toSet();
+      expect(enKeys, isNotEmpty);
+
+      for (final loc in expectedLocales) {
+        final map = OverlayI18n.forLocale(loc);
+        expect(
+          map.keys.toSet(),
+          equals(enKeys),
+          reason: 'Key parity mismatch in OverlayI18n for locale $loc',
+        );
+        for (final entry in map.entries) {
+          expect(
+            entry.value.trim(),
+            isNotEmpty,
+            reason: 'Empty OverlayI18n value for $loc.${entry.key}',
+          );
         }
       }
     });

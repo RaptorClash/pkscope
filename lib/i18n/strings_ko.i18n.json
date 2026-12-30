@@ -2638,7 +2638,9 @@
     "overlay_guide_step1": "1. OBS의 소스에서 + → 브라우저를 클릭합니다.",
     "overlay_guide_step2": "2. 위의 'OBS URL 복사'를 클릭하고 OBS URL 입력란에 붙여넣습니다.",
     "overlay_guide_step3": "3. 프로필 크기를 입력합니다 (예: 1920×1080 또는 1080×1920). 투명 영역을 통해 게임과 웹캠이 자동으로 표시됩니다.",
-    "overlay_lan_url_hint": "듀얼 PC용 LAN URL 준비됨 ({ip}:{port}) — 탭하여 송출 PC용으로 복사."
+    "overlay_lan_url_hint": "듀얼 PC용 LAN URL 준비됨 ({ip}:{port}) — 탭하여 송출 PC용으로 복사.",
+    "overlay_hunt_label": "오버레이 헌트",
+    "overlay_hunt_auto": "자동 (진행 중인 헌트)"
   },
   "recovery_title": "치명적인 시작 오류",
   "recovery_subtitle": "데이터베이스 또는 업데이트 오류로 인해 앱을 시작할 수 없습니다. 핫픽스 업데이트를 확인하거나 이전 버전으로 다운그레이드할 수 있습니다.",

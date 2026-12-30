@@ -63,7 +63,11 @@ class LocalApiLifecycle extends ChangeNotifier {
   }
 
   /// Builds the read-only OBS Browser-Source URL for [profileId].
-  String buildOverlayUrl(String profileId, {String? hostOverride}) {
+  String buildOverlayUrl(
+    String profileId, {
+    String? hostOverride,
+    String? huntId,
+  }) {
     final safeId = OverlayProfile.isValidProfileId(profileId)
         ? profileId
         : OverlayPresets.defaultProfileId;
@@ -71,12 +75,18 @@ class LocalApiLifecycle extends ChangeNotifier {
         ? hostOverride.trim()
         : urlDisplayHost;
     final token = overlayToken;
+    final query = <String, String>{};
+    if (token.isNotEmpty) query['token'] = token;
+    final trimmedHunt = huntId?.trim() ?? '';
+    if (trimmedHunt.isNotEmpty && trimmedHunt != 'auto') {
+      query['huntId'] = trimmedHunt;
+    }
     return Uri(
       scheme: 'http',
       host: targetHost,
       port: activePort,
       path: '/overlay/$safeId',
-      queryParameters: token.isNotEmpty ? {'token': token} : null,
+      queryParameters: query.isNotEmpty ? query : null,
     ).toString();
   }
 

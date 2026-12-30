@@ -3433,6 +3433,8 @@ class _Translations$cli_api$ko extends Translations$cli_api$de {
 	@override String get overlay_guide_step2 => '2. 위의 \'OBS URL 복사\'를 클릭하고 OBS URL 입력란에 붙여넣습니다.';
 	@override String get overlay_guide_step3 => '3. 프로필 크기를 입력합니다 (예: 1920×1080 또는 1080×1920). 투명 영역을 통해 게임과 웹캠이 자동으로 표시됩니다.';
 	@override String get overlay_lan_url_hint => '듀얼 PC용 LAN URL 준비됨 ({ip}:{port}) — 탭하여 송출 PC용으로 복사.';
+	@override String get overlay_hunt_label => '오버레이 헌트';
+	@override String get overlay_hunt_auto => '자동 (진행 중인 헌트)';
 }
 
 /// The flat map containing all translations for locale <ko>.
@@ -6086,6 +6088,8 @@ extension on TranslationsKo {
 			'cli_api.overlay_guide_step2' => '2. 위의 \'OBS URL 복사\'를 클릭하고 OBS URL 입력란에 붙여넣습니다.',
 			'cli_api.overlay_guide_step3' => '3. 프로필 크기를 입력합니다 (예: 1920×1080 또는 1080×1920). 투명 영역을 통해 게임과 웹캠이 자동으로 표시됩니다.',
 			'cli_api.overlay_lan_url_hint' => '듀얼 PC용 LAN URL 준비됨 ({ip}:{port}) — 탭하여 송출 PC용으로 복사.',
+			'cli_api.overlay_hunt_label' => '오버레이 헌트',
+			'cli_api.overlay_hunt_auto' => '자동 (진행 중인 헌트)',
 			'recovery_title' => '치명적인 시작 오류',
 			'recovery_subtitle' => '데이터베이스 또는 업데이트 오류로 인해 앱을 시작할 수 없습니다. 핫픽스 업데이트를 확인하거나 이전 버전으로 다운그레이드할 수 있습니다.',
 			'recovery_no_update_found' => '새 업데이트를 찾을 수 없습니다. 다운그레이드를 사용하여 이전 버전으로 돌아가세요.',
@@ -6523,10 +6527,10 @@ extension on TranslationsKo {
 			'event_cat_spinoff' => '스핀오프',
 			'event_type_wifi' => '와이파이 / 온라인',
 			'event_type_serial_code' => '시리얼 코드',
-			'event_type_local_in_life' => '현장 / 로컬',
-			'event_type_qr_code' => 'QR코드',
 			_ => null,
 		} ?? switch (path) {
+			'event_type_local_in_life' => '현장 / 로컬',
+			'event_type_qr_code' => 'QR코드',
 			'event_type_home_gift' => 'HOME 선물',
 			'event_type_spinoff_transfer' => '스핀오프 이전',
 			'event_dex_shiny_filter_hint' => '샤이니 이벤트(보장 및 가능) 필터',

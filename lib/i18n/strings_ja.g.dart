@@ -3433,6 +3433,8 @@ class _Translations$cli_api$ja extends Translations$cli_api$de {
 	@override String get overlay_guide_step2 => '2. 上の「OBS URLをコピー」をクリックし、OBSのURL欄に貼り付けます。';
 	@override String get overlay_guide_step3 => '3. プロファイルのサイズを入力します（例: 1920×1080 または 1080×1920）。透過部分からゲームやカメラが自動で表示されます。';
 	@override String get overlay_lan_url_hint => 'デュアルPC用LAN URLが利用可能 ({ip}:{port}) — タップして配信PC用にコピー。';
+	@override String get overlay_hunt_label => 'オーバーレイ対象ハント';
+	@override String get overlay_hunt_auto => '自動（進行中のハント）';
 }
 
 /// The flat map containing all translations for locale <ja>.
@@ -6086,6 +6088,8 @@ extension on TranslationsJa {
 			'cli_api.overlay_guide_step2' => '2. 上の「OBS URLをコピー」をクリックし、OBSのURL欄に貼り付けます。',
 			'cli_api.overlay_guide_step3' => '3. プロファイルのサイズを入力します（例: 1920×1080 または 1080×1920）。透過部分からゲームやカメラが自動で表示されます。',
 			'cli_api.overlay_lan_url_hint' => 'デュアルPC用LAN URLが利用可能 ({ip}:{port}) — タップして配信PC用にコピー。',
+			'cli_api.overlay_hunt_label' => 'オーバーレイ対象ハント',
+			'cli_api.overlay_hunt_auto' => '自動（進行中のハント）',
 			'recovery_title' => '起動時の致命的なエラー',
 			'recovery_subtitle' => 'データベースまたはアップデートのエラーによりアプリを起動できませんでした。ホットフィックスの確認、または以前のバージョンへのダウングレードを行えます。',
 			'recovery_no_update_found' => '新しいアップデートは見つかりませんでした。ダウングレードから以前のバージョンに戻してください。',
@@ -6523,10 +6527,10 @@ extension on TranslationsJa {
 			'event_cat_spinoff' => 'スピンオフ',
 			'event_type_wifi' => 'Wi-Fi / オンライン',
 			'event_type_serial_code' => 'シリアルコード',
-			'event_type_local_in_life' => '現地 / ローカル',
-			'event_type_qr_code' => 'QRコード',
 			_ => null,
 		} ?? switch (path) {
+			'event_type_local_in_life' => '現地 / ローカル',
+			'event_type_qr_code' => 'QRコード',
 			'event_type_home_gift' => 'HOMEギフト',
 			'event_type_spinoff_transfer' => 'スピンオフ転送',
 			'event_dex_shiny_filter_hint' => '色違いイベント（確定 & 可能）でフィルタリング',

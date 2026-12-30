@@ -3433,6 +3433,8 @@ class _Translations$cli_api$ru extends Translations$cli_api$de {
 	@override String get overlay_guide_step2 => '2. Нажмите «Копировать URL OBS» выше и вставьте его в поле URL в OBS.';
 	@override String get overlay_guide_step3 => '3. Укажите размер профиля (например, 1920×1080 или 1080×1920). Прозрачные области автоматически покажут игру и веб-камеру.';
 	@override String get overlay_lan_url_hint => 'LAN URL для Dual-PC готов ({ip}:{port}) — нажмите, чтобы скопировать для стрим-ПК.';
+	@override String get overlay_hunt_label => 'Охота для оверлея';
+	@override String get overlay_hunt_auto => 'Автоматически (активная охота)';
 }
 
 /// The flat map containing all translations for locale <ru>.
@@ -6086,6 +6088,8 @@ extension on TranslationsRu {
 			'cli_api.overlay_guide_step2' => '2. Нажмите «Копировать URL OBS» выше и вставьте его в поле URL в OBS.',
 			'cli_api.overlay_guide_step3' => '3. Укажите размер профиля (например, 1920×1080 или 1080×1920). Прозрачные области автоматически покажут игру и веб-камеру.',
 			'cli_api.overlay_lan_url_hint' => 'LAN URL для Dual-PC готов ({ip}:{port}) — нажмите, чтобы скопировать для стрим-ПК.',
+			'cli_api.overlay_hunt_label' => 'Охота для оверлея',
+			'cli_api.overlay_hunt_auto' => 'Автоматически (активная охота)',
 			'recovery_title' => 'Критическая ошибка запуска',
 			'recovery_subtitle' => 'Не удалось запустить приложение из-за ошибки базы данных или обновления. Вы можете проверить наличие исправления или откатиться к предыдущей версии.',
 			'recovery_no_update_found' => 'Новых обновлений не найдено. Используйте откат, чтобы вернуться к предыдущей версии.',
@@ -6523,10 +6527,10 @@ extension on TranslationsRu {
 			'event_cat_spinoff' => 'Спин-оффы',
 			'event_type_wifi' => 'Wi-Fi / Онлайн',
 			'event_type_serial_code' => 'Серийный код',
-			'event_type_local_in_life' => 'На месте / локальный',
-			'event_type_qr_code' => 'QR-код',
 			_ => null,
 		} ?? switch (path) {
+			'event_type_local_in_life' => 'На месте / локальный',
+			'event_type_qr_code' => 'QR-код',
 			'event_type_home_gift' => 'Подарок HOME',
 			'event_type_spinoff_transfer' => 'Передача дочерней компании',
 			'event_dex_shiny_filter_hint' => 'Фильтровать по Shiny-событиям (гарантированные и возможные)',
