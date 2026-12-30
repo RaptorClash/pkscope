@@ -3355,7 +3355,6 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_record_unluckiest => 'Najsmutniejsza łowczyni';
 	@override String get analytics_no_completed_hunts => 'Zakończ Polowanie na Shiny, aby zobaczyć współczynnik szczęścia i rekordy.';
 	@override String get analytics_activity_title => 'Aktywność Shiny';
-	@override String get analytics_activity_months => '12 miesięcy';
 	@override String get analytics_activity_heatmap => 'Kalendarz';
 	@override String get analytics_activity_months_subtitle => 'Zakończone polowania i fazy Shiny w wybranym okresie';
 	@override String get analytics_activity_heatmap_subtitle => 'Ostatnie 20 tygodni (codzienne połowy i fazy)';
@@ -3368,7 +3367,6 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_no_activity_yet => 'Jeszcze nie zarejestrowano żadnych zakończonych łowów ani faz.';
 	@override String analytics_hunts_count({required Object count}) => '${count} polowań';
 	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} Enc.';
-	@override String analytics_phases_count({required Object count}) => '${count} fazy';
 	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Polowania';
 	@override String get analytics_luck_trend_title => 'Trend wskaźnika szczęścia';
 	@override String get analytics_luck_trend_subtitle => 'Suma stosunku dla zakończonych łowów (kreskowane = 1,0x szanse)';
@@ -6785,7 +6783,6 @@ extension on TranslationsPl {
 			'analytics_record_unluckiest' => 'Najsmutniejsza łowczyni',
 			'analytics_no_completed_hunts' => 'Zakończ Polowanie na Shiny, aby zobaczyć współczynnik szczęścia i rekordy.',
 			'analytics_activity_title' => 'Aktywność Shiny',
-			'analytics_activity_months' => '12 miesięcy',
 			'analytics_activity_heatmap' => 'Kalendarz',
 			'analytics_activity_months_subtitle' => 'Zakończone polowania i fazy Shiny w wybranym okresie',
 			'analytics_activity_heatmap_subtitle' => 'Ostatnie 20 tygodni (codzienne połowy i fazy)',
@@ -6798,7 +6795,6 @@ extension on TranslationsPl {
 			'analytics_no_activity_yet' => 'Jeszcze nie zarejestrowano żadnych zakończonych łowów ani faz.',
 			'analytics_hunts_count' => ({required Object count}) => '${count} polowań',
 			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} Enc.',
-			'analytics_phases_count' => ({required Object count}) => '${count} fazy',
 			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Polowania',
 			'analytics_luck_trend_title' => 'Trend wskaźnika szczęścia',
 			'analytics_luck_trend_subtitle' => 'Suma stosunku dla zakończonych łowów (kreskowane = 1,0x szanse)',

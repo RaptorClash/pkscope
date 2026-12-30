@@ -3355,7 +3355,6 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_record_unluckiest => 'Chasse la plus malheureuse';
 	@override String get analytics_no_completed_hunts => 'Termine une chasse Shiny pour voir le ratio de chance et les records.';
 	@override String get analytics_activity_title => 'Activité Shiny';
-	@override String get analytics_activity_months => '12 mois';
 	@override String get analytics_activity_heatmap => 'Calendrier';
 	@override String get analytics_activity_months_subtitle => 'Chasses terminées et Shiny de phase dans la période choisie';
 	@override String get analytics_activity_heatmap_subtitle => 'Dernières 20 semaines (captures quotidiennes & phases)';
@@ -3368,7 +3367,6 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_no_activity_yet => 'Aucune chasse ou phase terminée enregistrée.';
 	@override String analytics_hunts_count({required Object count}) => '${count} chasses';
 	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} Rencontres';
-	@override String analytics_phases_count({required Object count}) => '${count} phases';
 	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Chasses';
 	@override String get analytics_luck_trend_title => 'Évolution du ratio de chance';
 	@override String get analytics_luck_trend_subtitle => 'Ratio cumulatif sur les chasses terminées (pointillé = cotes 1,0x)';
@@ -6785,7 +6783,6 @@ extension on TranslationsFr {
 			'analytics_record_unluckiest' => 'Chasse la plus malheureuse',
 			'analytics_no_completed_hunts' => 'Termine une chasse Shiny pour voir le ratio de chance et les records.',
 			'analytics_activity_title' => 'Activité Shiny',
-			'analytics_activity_months' => '12 mois',
 			'analytics_activity_heatmap' => 'Calendrier',
 			'analytics_activity_months_subtitle' => 'Chasses terminées et Shiny de phase dans la période choisie',
 			'analytics_activity_heatmap_subtitle' => 'Dernières 20 semaines (captures quotidiennes & phases)',
@@ -6798,7 +6795,6 @@ extension on TranslationsFr {
 			'analytics_no_activity_yet' => 'Aucune chasse ou phase terminée enregistrée.',
 			'analytics_hunts_count' => ({required Object count}) => '${count} chasses',
 			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} Rencontres',
-			'analytics_phases_count' => ({required Object count}) => '${count} phases',
 			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Chasses',
 			'analytics_luck_trend_title' => 'Évolution du ratio de chance',
 			'analytics_luck_trend_subtitle' => 'Ratio cumulatif sur les chasses terminées (pointillé = cotes 1,0x)',

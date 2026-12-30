@@ -3355,7 +3355,6 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get analytics_record_unluckiest => '最不幸的亨特';
 	@override String get analytics_no_completed_hunts => '完成一次闪光狩猎以查看幸运比例和记录。';
 	@override String get analytics_activity_title => '闪亮活动';
-	@override String get analytics_activity_months => '12 个月';
 	@override String get analytics_activity_heatmap => '日历';
 	@override String get analytics_activity_months_subtitle => '在所选时间段内已完成的捕获和阶段闪光宝可梦';
 	@override String get analytics_activity_heatmap_subtitle => '最近20周（每日捕捞和阶段）';
@@ -3368,7 +3367,6 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get analytics_no_activity_yet => '尚未记录任何已完成的捕获或阶段。';
 	@override String analytics_hunts_count({required Object count}) => '${count} 次狩猎';
 	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} 次收治';
-	@override String analytics_phases_count({required Object count}) => '${count} 阶段';
 	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} 个图鉴 · ${hunts} 次猎捕';
 	@override String get analytics_luck_trend_title => '幸运比率变化';
 	@override String get analytics_luck_trend_subtitle => '已完成猎杀的累计比例（虚线 = 1.0x 概率）';
@@ -6785,7 +6783,6 @@ extension on TranslationsZhHans {
 			'analytics_record_unluckiest' => '最不幸的亨特',
 			'analytics_no_completed_hunts' => '完成一次闪光狩猎以查看幸运比例和记录。',
 			'analytics_activity_title' => '闪亮活动',
-			'analytics_activity_months' => '12 个月',
 			'analytics_activity_heatmap' => '日历',
 			'analytics_activity_months_subtitle' => '在所选时间段内已完成的捕获和阶段闪光宝可梦',
 			'analytics_activity_heatmap_subtitle' => '最近20周（每日捕捞和阶段）',
@@ -6798,7 +6795,6 @@ extension on TranslationsZhHans {
 			'analytics_no_activity_yet' => '尚未记录任何已完成的捕获或阶段。',
 			'analytics_hunts_count' => ({required Object count}) => '${count} 次狩猎',
 			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} 次收治',
-			'analytics_phases_count' => ({required Object count}) => '${count} 阶段',
 			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} 个图鉴 · ${hunts} 次猎捕',
 			'analytics_luck_trend_title' => '幸运比率变化',
 			'analytics_luck_trend_subtitle' => '已完成猎杀的累计比例（虚线 = 1.0x 概率）',

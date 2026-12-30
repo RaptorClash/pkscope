@@ -9989,9 +9989,6 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Shiny-Aktivität'
 	String get analytics_activity_title => 'Shiny-Aktivität';
 
-	/// de: '12 Monate'
-	String get analytics_activity_months => '12 Monate';
-
 	/// de: 'Kalender'
 	String get analytics_activity_heatmap => 'Kalender';
 
@@ -10027,9 +10024,6 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: 'Ø $count Enc.'
 	String analytics_avg_enc_short({required Object count}) => 'Ø ${count} Enc.';
-
-	/// de: '$count Phasen'
-	String analytics_phases_count({required Object count}) => '${count} Phasen';
 
 	/// de: '$dexes Dexe · $hunts Hunts'
 	String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Hunts';
@@ -13530,7 +13524,6 @@ extension on Translations {
 			'analytics_record_unluckiest' => 'Unglücklichste Hunt',
 			'analytics_no_completed_hunts' => 'Schließe eine Shiny Hunt ab, um Luck-Ratio und Rekorde zu sehen.',
 			'analytics_activity_title' => 'Shiny-Aktivität',
-			'analytics_activity_months' => '12 Monate',
 			'analytics_activity_heatmap' => 'Kalender',
 			'analytics_activity_months_subtitle' => 'Abgeschlossene Hunts und Phasen-Shinys im gewählten Zeitraum',
 			'analytics_activity_heatmap_subtitle' => 'Letzte 20 Wochen (tägliche Fänge & Phasen)',
@@ -13543,7 +13536,6 @@ extension on Translations {
 			'analytics_no_activity_yet' => 'Noch keine abgeschlossenen Hunts oder Phasen erfasst.',
 			'analytics_hunts_count' => ({required Object count}) => '${count} Hunts',
 			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} Enc.',
-			'analytics_phases_count' => ({required Object count}) => '${count} Phasen',
 			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Hunts',
 			'analytics_luck_trend_title' => 'Luck-Ratio-Verlauf',
 			'analytics_luck_trend_subtitle' => 'Kumulative Ratio über abgeschlossene Hunts (gestrichelt = 1.0x Odds)',

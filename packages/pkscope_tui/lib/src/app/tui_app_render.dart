@@ -320,7 +320,7 @@ extension _TuiAppRender on TuiApp {
   void _paintHelpOverlay() {
     final w = buffer.width;
     final h = buffer.height;
-    final bw = (w - 8).clamp(24, 68);
+    final bw = (w - 8).clamp(24, 76);
     final bh = (h - 6).clamp(8, 15);
     final bx = (w - bw) ~/ 2;
     final by = (h - bh) ~/ 2;
@@ -337,7 +337,7 @@ extension _TuiAppRender on TuiApp {
     );
 
     const lines = [
-      'Tab / Shift+Tab / 1-5  Switch Views (Dex, Home, Shiny, Tools, Settings)',
+      'Tab / Shift+Tab / 1-6  Views (Dex/Home/Shiny/Tools/Settings/Analytics)',
       'Arrows / hjkl / PgUp   Navigate Tree, 6x5 Box Grid & Lists',
       'Enter / Space / s / a  Open / Catch / Shiny / Alpha',
       'v / f / / / g / </>    Box<->List / Filter / Search / Jump / Switch Dex',

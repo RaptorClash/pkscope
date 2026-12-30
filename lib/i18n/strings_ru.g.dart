@@ -3355,7 +3355,6 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_record_unluckiest => 'Самая несчастная охота';
 	@override String get analytics_no_completed_hunts => 'Заверши Shiny Hunt, чтобы увидеть коэффициент удачи и рекорды.';
 	@override String get analytics_activity_title => 'Блестящая активность';
-	@override String get analytics_activity_months => '12 месяцев';
 	@override String get analytics_activity_heatmap => 'Календарь';
 	@override String get analytics_activity_months_subtitle => 'Завершенные охоты и фазовые шайн-версии за выбранный период';
 	@override String get analytics_activity_heatmap_subtitle => 'Последние 20 недель (ежедневные поимки и фазы)';
@@ -3368,7 +3367,6 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_no_activity_yet => 'Еще не зафиксировано завершенных охот или фаз.';
 	@override String analytics_hunts_count({required Object count}) => '${count} охот';
 	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} встреч';
-	@override String analytics_phases_count({required Object count}) => '${count} фаз';
 	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} Дексы · ${hunts} Охоты';
 	@override String get analytics_luck_trend_title => 'График коэффициента удачи';
 	@override String get analytics_luck_trend_subtitle => 'Накопительное соотношение по завершенным охотам (пунктир = 1,0x шансы)';
@@ -6785,7 +6783,6 @@ extension on TranslationsRu {
 			'analytics_record_unluckiest' => 'Самая несчастная охота',
 			'analytics_no_completed_hunts' => 'Заверши Shiny Hunt, чтобы увидеть коэффициент удачи и рекорды.',
 			'analytics_activity_title' => 'Блестящая активность',
-			'analytics_activity_months' => '12 месяцев',
 			'analytics_activity_heatmap' => 'Календарь',
 			'analytics_activity_months_subtitle' => 'Завершенные охоты и фазовые шайн-версии за выбранный период',
 			'analytics_activity_heatmap_subtitle' => 'Последние 20 недель (ежедневные поимки и фазы)',
@@ -6798,7 +6795,6 @@ extension on TranslationsRu {
 			'analytics_no_activity_yet' => 'Еще не зафиксировано завершенных охот или фаз.',
 			'analytics_hunts_count' => ({required Object count}) => '${count} охот',
 			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} встреч',
-			'analytics_phases_count' => ({required Object count}) => '${count} фаз',
 			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} Дексы · ${hunts} Охоты',
 			'analytics_luck_trend_title' => 'График коэффициента удачи',
 			'analytics_luck_trend_subtitle' => 'Накопительное соотношение по завершенным охотам (пунктир = 1,0x шансы)',

@@ -21,7 +21,12 @@ class ShinyLuckTab extends StatelessWidget {
     final borderColor =
         isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.08);
 
-    if (stats.completedHuntCount == 0 && stats.activeHuntCount == 0 && stats.pausedHuntCount == 0) {
+    final hasAnyHuntVolume = stats.activeHuntCount > 0 ||
+        stats.pausedHuntCount > 0 ||
+        stats.totalEncountersAllHunts > 0 ||
+        stats.totalPhasesCompleted > 0 ||
+        stats.totalHuntTimeSeconds > 0;
+    if (stats.completedHuntCount == 0 && !hasAnyHuntVolume) {
       return _buildEmptyMessage(context, t.analytics_no_completed_hunts, cardBg, borderColor);
     }
 
@@ -61,6 +66,68 @@ class ShinyLuckTab extends StatelessWidget {
                 : t.analytics_luck_over_odds;
 
     final totalEvaluated = stats.evaluatedHuntCount;
+    final recordRows = <({
+      IconData icon,
+      Color iconColor,
+      String label,
+      String value,
+      Color? valueColor,
+    })>[
+      if (stats.fastestByEncounters != null)
+        (
+          icon: Icons.bolt,
+          iconColor: sem.caught,
+          label: t.analytics_record_fastest_enc,
+          value:
+              '${stats.fastestByEncounters!.pokemonName} · ${stats.fastestByEncounters!.totalEncounters}',
+          valueColor: null,
+        ),
+      if (stats.longestByEncounters != null)
+        (
+          icon: Icons.trending_up,
+          iconColor: sem.alpha,
+          label: t.analytics_record_longest_enc,
+          value:
+              '${stats.longestByEncounters!.pokemonName} · ${stats.longestByEncounters!.totalEncounters}',
+          valueColor: null,
+        ),
+      if (stats.fastestByDuration != null)
+        (
+          icon: Icons.timer_outlined,
+          iconColor: sem.caught,
+          label: t.analytics_record_fastest_time,
+          value:
+              '${stats.fastestByDuration!.pokemonName} · ${ShinyHunt.formatElapsedDuration(stats.fastestByDuration!.totalTimeSeconds)}',
+          valueColor: null,
+        ),
+      if (stats.longestByDuration != null)
+        (
+          icon: Icons.hourglass_bottom,
+          iconColor: sem.shiny,
+          label: t.analytics_record_longest_time,
+          value:
+              '${stats.longestByDuration!.pokemonName} · ${ShinyHunt.formatElapsedDuration(stats.longestByDuration!.totalTimeSeconds)}',
+          valueColor: null,
+        ),
+      if (stats.luckiestHunt?.oddsRatio != null)
+        (
+          icon: Icons.star_rounded,
+          iconColor: const Color(0xFF4CAF50),
+          label: t.analytics_record_luckiest,
+          value:
+              '${stats.luckiestHunt!.pokemonName} · ${stats.luckiestHunt!.oddsRatio!.toStringAsFixed(2)}x',
+          valueColor: const Color(0xFF4CAF50),
+        ),
+      if (stats.unluckiestHunt?.oddsRatio != null)
+        (
+          icon: Icons.warning_amber_rounded,
+          iconColor: const Color(0xFFE53935),
+          label: t.analytics_record_unluckiest,
+          value:
+              '${stats.unluckiestHunt!.pokemonName} · ${stats.unluckiestHunt!.oddsRatio!.toStringAsFixed(2)}x',
+          valueColor: const Color(0xFFE53935),
+        ),
+    ];
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -268,86 +335,41 @@ class ShinyLuckTab extends StatelessWidget {
               const SizedBox(height: 14),
 
               // Records Card
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: cardBg,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: borderColor),
+              if (recordRows.isNotEmpty)
+                Container(
+                  key: const Key('analytics_records_card'),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: cardBg,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t.analytics_records_title.toUpperCase(),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.7,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      for (var i = 0; i < recordRows.length; i++)
+                        _buildRecordRow(
+                          icon: recordRows[i].icon,
+                          iconColor: recordRows[i].iconColor,
+                          label: recordRows[i].label,
+                          value: recordRows[i].value,
+                          valueColor: recordRows[i].valueColor,
+                          borderColor: borderColor,
+                          showDivider: i < recordRows.length - 1,
+                        ),
+                    ],
+                  ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      t.analytics_records_title.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.7,
-                        color: cs.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    if (stats.fastestByEncounters != null)
-                      _buildRecordRow(
-                        icon: Icons.bolt,
-                        iconColor: sem.caught,
-                        label: t.analytics_record_fastest_enc,
-                        value:
-                            '${stats.fastestByEncounters!.pokemonName} · ${stats.fastestByEncounters!.totalEncounters}',
-                        borderColor: borderColor,
-                      ),
-                    if (stats.longestByEncounters != null)
-                      _buildRecordRow(
-                        icon: Icons.trending_up,
-                        iconColor: sem.alpha,
-                        label: t.analytics_record_longest_enc,
-                        value:
-                            '${stats.longestByEncounters!.pokemonName} · ${stats.longestByEncounters!.totalEncounters}',
-                        borderColor: borderColor,
-                      ),
-                    if (stats.fastestByDuration != null)
-                      _buildRecordRow(
-                        icon: Icons.timer_outlined,
-                        iconColor: sem.caught,
-                        label: t.analytics_record_fastest_time,
-                        value:
-                            '${stats.fastestByDuration!.pokemonName} · ${ShinyHunt.formatElapsedDuration(stats.fastestByDuration!.totalTimeSeconds)}',
-                        borderColor: borderColor,
-                      ),
-                    if (stats.longestByDuration != null)
-                      _buildRecordRow(
-                        icon: Icons.hourglass_bottom,
-                        iconColor: sem.shiny,
-                        label: t.analytics_record_longest_time,
-                        value:
-                            '${stats.longestByDuration!.pokemonName} · ${ShinyHunt.formatElapsedDuration(stats.longestByDuration!.totalTimeSeconds)}',
-                        borderColor: borderColor,
-                      ),
-                    if (stats.luckiestHunt?.oddsRatio != null)
-                      _buildRecordRow(
-                        icon: Icons.star_rounded,
-                        iconColor: const Color(0xFF4CAF50),
-                        label: t.analytics_record_luckiest,
-                        value:
-                            '${stats.luckiestHunt!.pokemonName} · ${stats.luckiestHunt!.oddsRatio!.toStringAsFixed(2)}x',
-                        valueColor: const Color(0xFF4CAF50),
-                        borderColor: borderColor,
-                      ),
-                    if (stats.unluckiestHunt?.oddsRatio != null)
-                      _buildRecordRow(
-                        icon: Icons.warning_amber_rounded,
-                        iconColor: const Color(0xFFE53935),
-                        label: t.analytics_record_unluckiest,
-                        value:
-                            '${stats.unluckiestHunt!.pokemonName} · ${stats.unluckiestHunt!.oddsRatio!.toStringAsFixed(2)}x',
-                        valueColor: const Color(0xFFE53935),
-                        borderColor: borderColor,
-                        showDivider: false,
-                      ),
-                  ],
-                ),
-              ),
             ],
           ),
         ),

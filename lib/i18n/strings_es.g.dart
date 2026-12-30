@@ -3355,7 +3355,6 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_record_unluckiest => 'Caza más infeliz';
 	@override String get analytics_no_completed_hunts => 'Completa una caza de Shiny para ver la proporción de suerte y los récords.';
 	@override String get analytics_activity_title => 'Actividad Shiny';
-	@override String get analytics_activity_months => '12 meses';
 	@override String get analytics_activity_heatmap => 'Calendario';
 	@override String get analytics_activity_months_subtitle => 'Cazas completadas y shinys de fase en el período seleccionado';
 	@override String get analytics_activity_heatmap_subtitle => 'Últimas 20 semanas (capturas diarias y fases)';
@@ -3368,7 +3367,6 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_no_activity_yet => 'Aún no se han registrado búsquedas o fases completadas.';
 	@override String analytics_hunts_count({required Object count}) => '${count} Cazas';
 	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} Enc.';
-	@override String analytics_phases_count({required Object count}) => '${count} fases';
 	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} Dexes · ${hunts} Búsquedas';
 	@override String get analytics_luck_trend_title => 'Evolución de la proporción de suerte';
 	@override String get analytics_luck_trend_subtitle => 'Ratio acumulativo sobre cacerías completadas (línea discontinua = 1,0x probabilidades)';
@@ -6785,7 +6783,6 @@ extension on TranslationsEs {
 			'analytics_record_unluckiest' => 'Caza más infeliz',
 			'analytics_no_completed_hunts' => 'Completa una caza de Shiny para ver la proporción de suerte y los récords.',
 			'analytics_activity_title' => 'Actividad Shiny',
-			'analytics_activity_months' => '12 meses',
 			'analytics_activity_heatmap' => 'Calendario',
 			'analytics_activity_months_subtitle' => 'Cazas completadas y shinys de fase en el período seleccionado',
 			'analytics_activity_heatmap_subtitle' => 'Últimas 20 semanas (capturas diarias y fases)',
@@ -6798,7 +6795,6 @@ extension on TranslationsEs {
 			'analytics_no_activity_yet' => 'Aún no se han registrado búsquedas o fases completadas.',
 			'analytics_hunts_count' => ({required Object count}) => '${count} Cazas',
 			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} Enc.',
-			'analytics_phases_count' => ({required Object count}) => '${count} fases',
 			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} Dexes · ${hunts} Búsquedas',
 			'analytics_luck_trend_title' => 'Evolución de la proporción de suerte',
 			'analytics_luck_trend_subtitle' => 'Ratio acumulativo sobre cacerías completadas (línea discontinua = 1,0x probabilidades)',

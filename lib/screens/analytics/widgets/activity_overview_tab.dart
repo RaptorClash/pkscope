@@ -42,7 +42,10 @@ class _ActivityOverviewTabState extends State<ActivityOverviewTab> {
   @override
   Widget build(BuildContext context) {
     final t = Translations.of(context);
-    final isDe = LocaleSettings.currentLocale.languageCode == 'de';
+    final currentLocale = LocaleSettings.currentLocale;
+    final localeTag = currentLocale.scriptCode != null
+        ? '${currentLocale.languageCode}-${currentLocale.scriptCode}'
+        : currentLocale.languageCode;
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final sem = PkScopeSemanticColors.of(context);
@@ -56,13 +59,13 @@ class _ActivityOverviewTabState extends State<ActivityOverviewTab> {
       granularity: _granularity,
       offset: _offset,
       now: widget.referenceDate,
-      isGerman: isDe,
+      localeCode: localeTag,
     );
     final allTimeSeries = GlobalAnalyticsCalculator.buildActivitySeries(
       widget.hunts,
       granularity: ActivityPeriodGranularity.allTime,
       now: widget.referenceDate,
-      isGerman: isDe,
+      localeCode: localeTag,
     );
 
     final hasAnyActivity = widget.stats.recentMilestones.isNotEmpty ||
@@ -306,6 +309,7 @@ class _ActivityOverviewTabState extends State<ActivityOverviewTab> {
                         key: const Key('analytics_all_time_growth_chart'),
                         height: 155,
                         lineColor: cs.primary,
+                        integerYAxis: true,
                         yLabelFormatter: (v) => v.round().toString(),
                         showPoints: allTimeSeries.buckets.length <= 28,
                         points: allTimeSeries.buckets
@@ -383,7 +387,7 @@ class _ActivityOverviewTabState extends State<ActivityOverviewTab> {
                   const SizedBox(height: 14),
                 ],
                 if (widget.stats.recentMilestones.isNotEmpty)
-                  _buildRecentMilestonesCard(context, cardBg, borderColor, sem),
+                  _buildRecentMilestonesCard(context, cardBg, borderColor, sem, localeTag),
               ],
             ],
           ),
@@ -570,6 +574,7 @@ class _ActivityOverviewTabState extends State<ActivityOverviewTab> {
       key: const Key('analytics_line_chart'),
       height: 155,
       lineColor: lineColor,
+      integerYAxis: true,
       yLabelFormatter: (v) => v.round().toString(),
       points: buckets
           .map(
@@ -748,6 +753,7 @@ class _ActivityOverviewTabState extends State<ActivityOverviewTab> {
     Color cardBg,
     Color borderColor,
     PkScopeSemanticColors sem,
+    String localeTag,
   ) {
     final t = Translations.of(context);
     final cs = Theme.of(context).colorScheme;
@@ -800,7 +806,10 @@ class _ActivityOverviewTabState extends State<ActivityOverviewTab> {
                         '${items[i].encounters}',
                         if (items[i].oddsRatio != null)
                           '${items[i].oddsRatio!.toStringAsFixed(2)}x',
-                        '${items[i].timestamp.day.toString().padLeft(2, '0')}.${items[i].timestamp.month.toString().padLeft(2, '0')}.${items[i].timestamp.year}',
+                        GlobalAnalyticsCalculator.formatShortDate(
+                          items[i].timestamp,
+                          localeCode: localeTag,
+                        ),
                       ].join(' · '),
                       style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
                       textAlign: TextAlign.end,

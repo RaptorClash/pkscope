@@ -3355,7 +3355,6 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_record_unluckiest => 'Caccia più infelice';
 	@override String get analytics_no_completed_hunts => 'Completa una Shiny Hunt per vedere il rapporto di fortuna e i record.';
 	@override String get analytics_activity_title => 'Attività Shiny';
-	@override String get analytics_activity_months => '12 mesi';
 	@override String get analytics_activity_heatmap => 'Calendario';
 	@override String get analytics_activity_months_subtitle => 'Hunt completati e Shiny di fase nel periodo selezionato';
 	@override String get analytics_activity_heatmap_subtitle => 'Ultime 20 settimane (catture giornaliere e fasi)';
@@ -3368,7 +3367,6 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_no_activity_yet => 'Non sono state ancora registrate cacce o fasi completate.';
 	@override String analytics_hunts_count({required Object count}) => '${count} Cacce';
 	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} Enc.';
-	@override String analytics_phases_count({required Object count}) => '${count} fasi';
 	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Cacce';
 	@override String get analytics_luck_trend_title => 'Andamento del rapporto di fortuna';
 	@override String get analytics_luck_trend_subtitle => 'Rapporto cumulativo sulle cacce completate (tratteggiato = 1,0x probabilità)';
@@ -6785,7 +6783,6 @@ extension on TranslationsIt {
 			'analytics_record_unluckiest' => 'Caccia più infelice',
 			'analytics_no_completed_hunts' => 'Completa una Shiny Hunt per vedere il rapporto di fortuna e i record.',
 			'analytics_activity_title' => 'Attività Shiny',
-			'analytics_activity_months' => '12 mesi',
 			'analytics_activity_heatmap' => 'Calendario',
 			'analytics_activity_months_subtitle' => 'Hunt completati e Shiny di fase nel periodo selezionato',
 			'analytics_activity_heatmap_subtitle' => 'Ultime 20 settimane (catture giornaliere e fasi)',
@@ -6798,7 +6795,6 @@ extension on TranslationsIt {
 			'analytics_no_activity_yet' => 'Non sono state ancora registrate cacce o fasi completate.',
 			'analytics_hunts_count' => ({required Object count}) => '${count} Cacce',
 			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} Enc.',
-			'analytics_phases_count' => ({required Object count}) => '${count} fasi',
 			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Cacce',
 			'analytics_luck_trend_title' => 'Andamento del rapporto di fortuna',
 			'analytics_luck_trend_subtitle' => 'Rapporto cumulativo sulle cacce completate (tratteggiato = 1,0x probabilità)',

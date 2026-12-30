@@ -280,7 +280,13 @@ class _ShinyHuntsHubScreenState extends State<ShinyHuntsHubScreen>
           children: [
             const Icon(Icons.auto_awesome, color: Colors.amber),
             const SizedBox(width: 8),
-            Text(t.shiny_hunt_hub_title),
+            Flexible(
+              child: Text(
+                t.shiny_hunt_hub_title,
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
+            ),
           ],
         ),
         actions: [
@@ -322,7 +328,13 @@ class _ShinyHuntsHubScreenState extends State<ShinyHuntsHubScreen>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(t.shiny_hunt_tab_active),
+                  Flexible(
+                    child: Text(
+                      t.shiny_hunt_tab_active,
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                  ),
                   if (activeHunts.isNotEmpty) ...[
                     const SizedBox(width: 6),
                     Badge.count(
@@ -337,7 +349,13 @@ class _ShinyHuntsHubScreenState extends State<ShinyHuntsHubScreen>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(t.shiny_hunt_tab_paused),
+                  Flexible(
+                    child: Text(
+                      t.shiny_hunt_tab_paused,
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                  ),
                   if (pausedHunts.isNotEmpty) ...[
                     const SizedBox(width: 6),
                     Badge.count(
@@ -352,7 +370,13 @@ class _ShinyHuntsHubScreenState extends State<ShinyHuntsHubScreen>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(t.shiny_hunt_tab_completed),
+                  Flexible(
+                    child: Text(
+                      t.shiny_hunt_tab_completed,
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                  ),
                   if (completedHunts.isNotEmpty) ...[
                     const SizedBox(width: 6),
                     Badge.count(

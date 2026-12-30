@@ -1,13 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pkscope_core/pkscope_core.dart';
 import 'package:pkscope/i18n/strings.g.dart';
 import 'package:pkscope/models/dex_view_models.dart';
-import 'package:pkscope/models/pokemon.dart';
-import 'package:pkscope/models/shiny_hunt.dart';
-import 'package:pkscope/models/user_dex.dart';
 import 'package:pkscope/providers/dex_provider.dart';
 import 'package:pkscope/providers/shiny_hunt_provider.dart';
 import 'package:pkscope/screens/analytics/global_analytics_screen.dart';
+import 'package:pkscope/screens/analytics/widgets/analytics_line_chart.dart';
 import 'package:pkscope/screens/dex/widgets/dex_progress_dialog.dart';
 import 'package:pkscope/screens/shiny_hunt/shiny_hunts_hub_screen.dart';
 import 'package:pkscope/services/database_service.dart';
@@ -401,6 +400,200 @@ void main() {
       await tester.tap(find.byKey(const Key('dex_progress_global_analytics_button')));
       await tester.pumpAndSettle();
       expect(find.byType(GlobalAnalyticsScreen), findsOneWidget);
+    });
+
+    test('AnalyticsLineChart.computeYAxisScale prevents duplicate integer tick labels', () {
+      final zero = AnalyticsLineChart.computeYAxisScale(rawMax: 0, integerYAxis: true);
+      expect(zero.maxVal, 1.0);
+      expect(zero.ticks, [0.0, 1.0]);
+
+      final one = AnalyticsLineChart.computeYAxisScale(rawMax: 1, integerYAxis: true);
+      expect(one.maxVal, 1.0);
+      expect(one.ticks, [0.0, 1.0]);
+
+      final two = AnalyticsLineChart.computeYAxisScale(rawMax: 2, integerYAxis: true);
+      expect(two.maxVal, 2.0);
+      expect(two.ticks, [0.0, 1.0, 2.0]);
+
+      final three = AnalyticsLineChart.computeYAxisScale(rawMax: 3, integerYAxis: true);
+      expect(three.maxVal, 4.0);
+      expect(three.ticks, [0.0, 2.0, 4.0]);
+
+      final five = AnalyticsLineChart.computeYAxisScale(rawMax: 5, integerYAxis: true);
+      expect(five.maxVal, 6.0);
+      expect(five.ticks, [0.0, 3.0, 6.0]);
+
+      final ten = AnalyticsLineChart.computeYAxisScale(rawMax: 10, integerYAxis: true);
+      expect(ten.maxVal, 10.0);
+      expect(ten.ticks, [0.0, 5.0, 10.0]);
+
+      for (var raw = 0; raw <= 15; raw++) {
+        final scale = AnalyticsLineChart.computeYAxisScale(
+          rawMax: raw.toDouble(),
+          integerYAxis: true,
+        );
+        final labels = scale.ticks.map((v) => v.round().toString()).toList();
+        expect(
+          labels.toSet().length,
+          labels.length,
+          reason: 'Duplicate labels for rawMax=$raw: $labels',
+        );
+      }
+
+      final continuous = AnalyticsLineChart.computeYAxisScale(
+        rawMax: 0.8,
+        referenceValue: 1.0,
+        integerYAxis: false,
+      );
+      expect(continuous.maxVal, closeTo(1.15, 0.0001));
+      expect(continuous.ticks.length, 3);
+    });
+
+    testWidgets('ShinyLuckTab hides empty Records card and omits trailing divider', (
+      tester,
+    ) async {
+      final zeroHunt = ShinyHunt(
+        id: 'h_zero',
+        title: 'Zero Hunt',
+        pokemonId: 25,
+        pokemonName: 'Pikachu',
+        game: 'Scarlet',
+        generation: 9.0,
+        method: 'Masuda',
+        baseOdds: 0.0,
+        currentEncounters: 0,
+        totalTimeSeconds: 0,
+        status: 'completed',
+        completedAt: DateTime.utc(2026, 3, 10),
+        createdAt: DateTime.utc(2026, 3, 1),
+        updatedAt: DateTime.utc(2026, 3, 10),
+      );
+      await tester.pumpWidget(
+        await buildApp(
+          child: const GlobalAnalyticsScreen(
+            key: Key('zero_records'),
+            initialTabIndex: 1,
+          ),
+          dexes: const [],
+          hunts: [zeroHunt],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('analytics_records_card')), findsNothing);
+      expect(
+        find.text(Translations.of(tester.element(find.byType(GlobalAnalyticsScreen)))
+            .analytics_records_title
+            .toUpperCase()),
+        findsNothing,
+      );
+
+      final encOnlyHunt = ShinyHunt(
+        id: 'h_enc_only',
+        title: 'Enc Only',
+        pokemonId: 25,
+        pokemonName: 'Pikachu',
+        game: 'Scarlet',
+        generation: 9.0,
+        method: 'Masuda',
+        baseOdds: 0.0,
+        currentEncounters: 100,
+        totalTimeSeconds: 0,
+        status: 'completed',
+        completedAt: DateTime.utc(2026, 3, 10),
+        createdAt: DateTime.utc(2026, 3, 1),
+        updatedAt: DateTime.utc(2026, 3, 10),
+      );
+      await tester.pumpWidget(
+        await buildApp(
+          child: const GlobalAnalyticsScreen(
+            key: Key('two_records'),
+            initialTabIndex: 1,
+          ),
+          dexes: const [],
+          hunts: [encOnlyHunt],
+        ),
+      );
+      await tester.pumpAndSettle();
+      final recordsCard = find.byKey(const Key('analytics_records_card'));
+      expect(recordsCard, findsOneWidget);
+      // Only fastestByEncounters and longestByEncounters are populated -> 1 Divider between 2 rows
+      expect(
+        find.descendant(of: recordsCard, matching: find.byType(Divider)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('ActivityOverviewTab localizes milestone dates and week labels for DE, EN, FR, and JA', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        await buildApp(
+          child: const GlobalAnalyticsScreen(initialTabIndex: 2),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final expectedDe = GlobalAnalyticsCalculator.formatShortDate(
+        DateTime.utc(now.year, now.month, 10),
+        localeCode: 'de',
+      );
+      final expectedEn = GlobalAnalyticsCalculator.formatShortDate(
+        DateTime.utc(now.year, now.month, 10),
+        localeCode: 'en',
+      );
+      final expectedJa = GlobalAnalyticsCalculator.formatShortDate(
+        DateTime.utc(now.year, now.month, 10),
+        localeCode: 'ja',
+      );
+      final expectedFrWeek = GlobalAnalyticsCalculator.buildActivitySeries(
+        sampleHunts,
+        granularity: ActivityPeriodGranularity.week,
+        offset: 0,
+        now: DateTime.now(),
+        localeCode: 'fr',
+      ).windowLabel;
+
+      expect(find.textContaining(expectedDe), findsWidgets);
+
+      LocaleSettings.setLocaleSync(AppLocale.en);
+      await tester.pumpAndSettle();
+      expect(find.textContaining(expectedEn), findsWidgets);
+
+      LocaleSettings.setLocaleSync(AppLocale.fr);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('analytics_period_week')));
+      await tester.pumpAndSettle();
+      expect(find.text(expectedFrWeek), findsOneWidget);
+      expect(find.textContaining('Lun '), findsOneWidget);
+
+      LocaleSettings.setLocaleSync(AppLocale.ja);
+      await tester.pumpAndSettle();
+      expect(find.textContaining(expectedJa), findsWidgets);
+      expect(find.textContaining('月 '), findsOneWidget);
+    });
+
+    testWidgets('ShinyHuntsHubScreen renders on narrow 320x480 without overflow', (
+      tester,
+    ) async {
+      final errors = <FlutterErrorDetails>[];
+      final oldHandler = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      addTearDown(() => FlutterError.onError = oldHandler);
+
+      tester.view.physicalSize = const Size(320, 480);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        await buildApp(child: const ShinyHuntsHubScreen()),
+      );
+      await tester.pumpAndSettle();
+
+      FlutterError.onError = oldHandler;
+      expect(
+        errors.where((e) => e.toString().contains('overflowed')),
+        isEmpty,
+      );
     });
   });
 }

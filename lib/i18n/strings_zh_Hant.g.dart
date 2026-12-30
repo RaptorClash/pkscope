@@ -3355,7 +3355,6 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get analytics_record_unluckiest => '最不幸的狩獵';
 	@override String get analytics_no_completed_hunts => '完成一次閃亮狩獵以查看幸運比率和紀錄。';
 	@override String get analytics_activity_title => '亮晶晶活動';
-	@override String get analytics_activity_months => '12個月';
 	@override String get analytics_activity_heatmap => '日曆';
 	@override String get analytics_activity_months_subtitle => '在選定期間完成的獵捕和階段閃光寶可夢';
 	@override String get analytics_activity_heatmap_subtitle => '過去20週（每日捕撈量與階段）';
@@ -3368,7 +3367,6 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get analytics_no_activity_yet => '尚未記錄任何已完成的狩獵或階段。';
 	@override String analytics_hunts_count({required Object count}) => '${count} 次狩獵';
 	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} 次收件';
-	@override String analytics_phases_count({required Object count}) => '${count} 階段';
 	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} 狩獵';
 	@override String get analytics_luck_trend_title => '運氣比率變化';
 	@override String get analytics_luck_trend_subtitle => '已完成狩獵的累計比率（虛線 = 1.0x 機率）';
@@ -6785,7 +6783,6 @@ extension on TranslationsZhHant {
 			'analytics_record_unluckiest' => '最不幸的狩獵',
 			'analytics_no_completed_hunts' => '完成一次閃亮狩獵以查看幸運比率和紀錄。',
 			'analytics_activity_title' => '亮晶晶活動',
-			'analytics_activity_months' => '12個月',
 			'analytics_activity_heatmap' => '日曆',
 			'analytics_activity_months_subtitle' => '在選定期間完成的獵捕和階段閃光寶可夢',
 			'analytics_activity_heatmap_subtitle' => '過去20週（每日捕撈量與階段）',
@@ -6798,7 +6795,6 @@ extension on TranslationsZhHant {
 			'analytics_no_activity_yet' => '尚未記錄任何已完成的狩獵或階段。',
 			'analytics_hunts_count' => ({required Object count}) => '${count} 次狩獵',
 			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} 次收件',
-			'analytics_phases_count' => ({required Object count}) => '${count} 階段',
 			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} 狩獵',
 			'analytics_luck_trend_title' => '運氣比率變化',
 			'analytics_luck_trend_subtitle' => '已完成狩獵的累計比率（虛線 = 1.0x 機率）',

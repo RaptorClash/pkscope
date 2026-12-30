@@ -23,9 +23,7 @@ class AnalyticsView {
 
     if (snapshot.isEmpty) {
       buf.drawBox(1, y, (w - 2).clamp(2, w), h, theme: theme, title: title);
-      final msg = ctx.uiLanguage == 'de'
-          ? 'Noch keine Dexe oder Shiny Hunts vorhanden.'
-          : 'No dexes or shiny hunts yet.';
+      final msg = CoreI18n.tr(ctx.uiLanguage, 'analytics_empty');
       buf.drawText(
         3,
         y + (h ~/ 2),
@@ -73,7 +71,7 @@ class AnalyticsView {
   ) {
     final buf = ctx.buffer;
     final theme = ctx.theme;
-    final title = ctx.uiLanguage == 'de' ? 'Sammler-Übersicht' : 'Collector';
+    final title = CoreI18n.tr(ctx.uiLanguage, 'analytics_collector');
     buf.drawBox(x, y, w, h, theme: theme, title: title, borderColor: theme.accent);
 
     final innerX = x + 2;
@@ -82,9 +80,14 @@ class AnalyticsView {
     final maxRow = y + h - 2;
     if (row > maxRow) return;
 
+    final speciesWord = CoreI18n.tr(ctx.uiLanguage, 'analytics_species');
+    final shiniesWord = CoreI18n.tr(ctx.uiLanguage, 'analytics_shinies');
+    final formsWord = CoreI18n.tr(ctx.uiLanguage, 'analytics_forms');
+    final topDexesWord = CoreI18n.tr(ctx.uiLanguage, 'analytics_top_dexes');
+
     final spLabel = c.totalCatalogSpeciesCount > 0
-        ? 'Species: ${c.uniqueCaughtSpeciesCount} / ${c.totalCatalogSpeciesCount} (${c.speciesCompletionPercent.toStringAsFixed(1)}%)'
-        : 'Species: ${c.uniqueCaughtSpeciesCount}';
+        ? '$speciesWord: ${c.uniqueCaughtSpeciesCount} / ${c.totalCatalogSpeciesCount} (${c.speciesCompletionPercent.toStringAsFixed(1)}%)'
+        : '$speciesWord: ${c.uniqueCaughtSpeciesCount}';
     buf.drawText(innerX, row, spLabel, fg: theme.fg, bg: theme.bg, bold: true, maxWidth: innerW);
     row++;
     if (row <= maxRow && c.totalCatalogSpeciesCount > 0) {
@@ -101,8 +104,8 @@ class AnalyticsView {
     }
     if (row <= maxRow) {
       final shLabel = c.totalCatalogSpeciesCount > 0
-          ? 'Shinys : ${c.uniqueShinySpeciesCount} / ${c.totalCatalogSpeciesCount} (${c.shinySpeciesCompletionPercent.toStringAsFixed(1)}%)'
-          : 'Shinys : ${c.uniqueShinySpeciesCount}';
+          ? '$shiniesWord: ${c.uniqueShinySpeciesCount} / ${c.totalCatalogSpeciesCount} (${c.shinySpeciesCompletionPercent.toStringAsFixed(1)}%)'
+          : '$shiniesWord: ${c.uniqueShinySpeciesCount}';
       buf.drawText(innerX, row, shLabel, fg: theme.gold, bg: theme.bg, maxWidth: innerW);
       row++;
     }
@@ -122,7 +125,7 @@ class AnalyticsView {
       buf.drawText(
         innerX,
         row,
-        'Forms: ${c.uniqueCaughtFormsCount}  Shiny: ${c.uniqueShinyFormsCount}  Alpha: ${c.uniqueAlphaCount}',
+        '$formsWord: ${c.uniqueCaughtFormsCount}  ${CoreI18n.tr(ctx.uiLanguage, 'status_shiny')}: ${c.uniqueShinyFormsCount}  ${CoreI18n.tr(ctx.uiLanguage, 'status_alpha')}: ${c.uniqueAlphaCount}',
         fg: theme.muted,
         bg: theme.bg,
         maxWidth: innerW,
@@ -133,7 +136,7 @@ class AnalyticsView {
       buf.drawText(
         innerX,
         row,
-        'Top Dexes (${c.totalDexCount}):',
+        '$topDexesWord (${c.totalDexCount}):',
         fg: theme.fg,
         bg: theme.bg,
         bold: true,
@@ -166,7 +169,8 @@ class AnalyticsView {
   ) {
     final buf = ctx.buffer;
     final theme = ctx.theme;
-    buf.drawBox(x, y, w, h, theme: theme, title: 'Shiny Luck', borderColor: theme.gold);
+    final luckTitle = CoreI18n.tr(ctx.uiLanguage, 'analytics_shiny_luck');
+    buf.drawBox(x, y, w, h, theme: theme, title: luckTitle, borderColor: theme.gold);
 
     final innerX = x + 2;
     final innerW = (w - 4).clamp(1, w);
@@ -182,7 +186,7 @@ class AnalyticsView {
     buf.drawText(
       innerX,
       row,
-      'Luck Ratio: $ratioText',
+      '${CoreI18n.tr(ctx.uiLanguage, 'analytics_luck_ratio')}: $ratioText',
       fg: ratioColor,
       bg: theme.bg,
       bold: true,
@@ -229,7 +233,7 @@ class AnalyticsView {
       buf.drawText(
         innerX,
         row,
-        'Fastest: ${l.fastestByEncounters!.pokemonName} (${l.fastestByEncounters!.totalEncounters} enc)',
+        '${CoreI18n.tr(ctx.uiLanguage, 'analytics_fastest')}: ${l.fastestByEncounters!.pokemonName} (${l.fastestByEncounters!.totalEncounters} enc)',
         fg: theme.success,
         bg: theme.bg,
         maxWidth: innerW,
@@ -240,7 +244,7 @@ class AnalyticsView {
       buf.drawText(
         innerX,
         row,
-        'Longest: ${l.longestByEncounters!.pokemonName} (${l.longestByEncounters!.totalEncounters} enc)',
+        '${CoreI18n.tr(ctx.uiLanguage, 'analytics_longest')}: ${l.longestByEncounters!.pokemonName} (${l.longestByEncounters!.totalEncounters} enc)',
         fg: theme.danger,
         bg: theme.bg,
         maxWidth: innerW,
@@ -251,7 +255,7 @@ class AnalyticsView {
       buf.drawText(
         innerX,
         row,
-        'Luckiest: ${l.luckiestHunt!.pokemonName} (${l.luckiestHunt!.oddsRatio!.toStringAsFixed(2)}x)',
+        '${CoreI18n.tr(ctx.uiLanguage, 'analytics_luckiest')}: ${l.luckiestHunt!.pokemonName} (${l.luckiestHunt!.oddsRatio!.toStringAsFixed(2)}x)',
         fg: theme.gold,
         bg: theme.bg,
         maxWidth: innerW,
@@ -269,9 +273,7 @@ class AnalyticsView {
   ) {
     final buf = ctx.buffer;
     final theme = ctx.theme;
-    final title = ctx.uiLanguage == 'de'
-        ? 'Aktivität (12 Monate) & Methoden'
-        : 'Activity (12 Months) & Methods';
+    final title = CoreI18n.tr(ctx.uiLanguage, 'analytics_activity_12m');
     buf.drawBox(x, y, w, h, theme: theme, title: title);
 
     final innerX = x + 2;
@@ -327,7 +329,7 @@ class AnalyticsView {
       buf.drawText(
         innerX,
         row,
-        'Methods: $topMethods',
+        '${CoreI18n.tr(ctx.uiLanguage, 'analytics_methods')}: $topMethods',
         fg: theme.fg,
         bg: theme.bg,
         maxWidth: innerW,
@@ -340,7 +342,7 @@ class AnalyticsView {
       buf.drawText(
         innerX,
         row,
-        'Latest: $prefix${r.pokemonName} (${r.encounters} enc · ${r.method})',
+        '${CoreI18n.tr(ctx.uiLanguage, 'analytics_latest')}: $prefix${r.pokemonName} (${r.encounters} enc · ${r.method})',
         fg: theme.muted,
         bg: theme.bg,
         maxWidth: innerW,

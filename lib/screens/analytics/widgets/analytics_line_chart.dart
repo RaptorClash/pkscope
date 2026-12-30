@@ -23,6 +23,7 @@ class AnalyticsLineChart extends StatelessWidget {
   final String Function(double)? yLabelFormatter;
   final double height;
   final bool showPoints;
+  final bool integerYAxis;
 
   const AnalyticsLineChart({
     super.key,
@@ -33,7 +34,35 @@ class AnalyticsLineChart extends StatelessWidget {
     this.yLabelFormatter,
     this.height = 160,
     this.showPoints = true,
+    this.integerYAxis = false,
   });
+
+  /// Computes Y-axis maximum and clean tick positions (preventing duplicate rounded integer labels).
+  static ({double maxVal, List<double> ticks}) computeYAxisScale({
+    required double rawMax,
+    double? referenceValue,
+    bool integerYAxis = false,
+  }) {
+    var effectiveMax = rawMax.isFinite && rawMax > 0 ? rawMax : 0.0;
+    if (referenceValue != null &&
+        referenceValue.isFinite &&
+        referenceValue > effectiveMax) {
+      effectiveMax = referenceValue;
+    }
+    if (integerYAxis) {
+      final intMax = effectiveMax <= 0 ? 1 : effectiveMax.ceil();
+      if (intMax <= 1) {
+        return (maxVal: 1.0, ticks: const [0.0, 1.0]);
+      }
+      final top = intMax.isEven ? intMax : intMax + 1;
+      return (
+        maxVal: top.toDouble(),
+        ticks: [0.0, (top ~/ 2).toDouble(), top.toDouble()],
+      );
+    }
+    final maxVal = effectiveMax <= 0 ? 1.0 : effectiveMax * 1.15;
+    return (maxVal: maxVal, ticks: [0.0, maxVal * 0.5, maxVal]);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +89,7 @@ class AnalyticsLineChart extends StatelessWidget {
           referenceLabel: referenceLabel,
           yLabelFormatter: yLabelFormatter,
           showPoints: showPoints,
+          integerYAxis: integerYAxis,
         ),
       ),
     );
@@ -76,6 +106,7 @@ class _AnalyticsLineChartPainter extends CustomPainter {
   final String? referenceLabel;
   final String Function(double)? yLabelFormatter;
   final bool showPoints;
+  final bool integerYAxis;
 
   const _AnalyticsLineChartPainter({
     required this.points,
@@ -87,6 +118,7 @@ class _AnalyticsLineChartPainter extends CustomPainter {
     required this.referenceLabel,
     required this.yLabelFormatter,
     required this.showPoints,
+    required this.integerYAxis,
   });
 
   @override
@@ -99,18 +131,16 @@ class _AnalyticsLineChartPainter extends CustomPainter {
     final chartW = math.max(1.0, size.width - leftPad - rightPad);
     final chartH = math.max(1.0, size.height - topPad - bottomPad);
 
-    var maxVal = 0.0;
+    var rawMax = 0.0;
     for (final p in points) {
-      if (p.value.isFinite && p.value > maxVal) maxVal = p.value;
+      if (p.value.isFinite && p.value > rawMax) rawMax = p.value;
     }
-    if (referenceValue != null && referenceValue! > maxVal) {
-      maxVal = referenceValue!;
-    }
-    if (maxVal <= 0) {
-      maxVal = 1.0;
-    } else {
-      maxVal *= 1.15;
-    }
+    final scale = AnalyticsLineChart.computeYAxisScale(
+      rawMax: rawMax,
+      referenceValue: referenceValue,
+      integerYAxis: integerYAxis,
+    );
+    final maxVal = scale.maxVal;
     const minVal = 0.0;
 
     double yFor(double v) {
@@ -128,12 +158,11 @@ class _AnalyticsLineChartPainter extends CustomPainter {
       return v >= 10 ? v.round().toString() : v.toStringAsFixed(1);
     }
 
-    // Horizontal grid lines + Y labels (0%, 50%, 100%)
+    // Horizontal grid lines + Y labels
     final gridPaint = Paint()
       ..color = gridColor
       ..strokeWidth = 0.8;
-    for (final frac in [0.0, 0.5, 1.0]) {
-      final val = minVal + (maxVal - minVal) * frac;
+    for (final val in scale.ticks) {
       final y = yFor(val);
       canvas.drawLine(Offset(leftPad, y), Offset(leftPad + chartW, y), gridPaint);
       _drawText(
@@ -288,7 +317,10 @@ class _AnalyticsLineChartPainter extends CustomPainter {
         oldDelegate.lineColor != lineColor ||
         oldDelegate.gridColor != gridColor ||
         oldDelegate.labelColor != labelColor ||
+        oldDelegate.refColor != refColor ||
         oldDelegate.referenceValue != referenceValue ||
-        oldDelegate.referenceLabel != referenceLabel;
+        oldDelegate.referenceLabel != referenceLabel ||
+        oldDelegate.showPoints != showPoints ||
+        oldDelegate.integerYAxis != integerYAxis;
   }
 }

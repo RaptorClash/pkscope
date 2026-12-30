@@ -35,7 +35,6 @@ class GlobalCollectorStats {
   final int uniqueShinyFormsCount;
   final int uniqueAlphaCount;
   final int totalDexCount;
-  final double averageDexCompletionPercent;
   final List<DexAnalyticsSummary> topDexSummaries;
 
   const GlobalCollectorStats({
@@ -46,7 +45,6 @@ class GlobalCollectorStats {
     required this.uniqueShinyFormsCount,
     required this.uniqueAlphaCount,
     required this.totalDexCount,
-    required this.averageDexCompletionPercent,
     required this.topDexSummaries,
   });
 
@@ -68,7 +66,6 @@ class GlobalCollectorStats {
     'uniqueShinyFormsCount': uniqueShinyFormsCount,
     'uniqueAlphaCount': uniqueAlphaCount,
     'totalDexCount': totalDexCount,
-    'averageDexCompletionPercent': averageDexCompletionPercent,
     'speciesCompletionPercent': speciesCompletionPercent,
     'shinySpeciesCompletionPercent': shinySpeciesCompletionPercent,
     'topDexSummaries': topDexSummaries.map((d) => d.toJson()).toList(),
@@ -438,7 +435,10 @@ class GlobalAnalyticsSnapshot {
       collector.totalDexCount == 0 &&
       shinyLuck.completedHuntCount == 0 &&
       shinyLuck.activeHuntCount == 0 &&
-      shinyLuck.pausedHuntCount == 0;
+      shinyLuck.pausedHuntCount == 0 &&
+      shinyLuck.totalEncountersAllHunts == 0 &&
+      shinyLuck.totalPhasesCompleted == 0 &&
+      shinyLuck.totalHuntTimeSeconds == 0;
 
   Map<String, dynamic> toJson() => {
     'isEmpty': isEmpty,

@@ -371,21 +371,9 @@ class GlobalAnalyticsCalculator {
       }
     }
 
-    // Ensure uniqueShinySpecies is always a subset of uniqueCaughtSpecies
+    // Ensure uniqueShinySpecies/Forms are always subsets of uniqueCaughtSpecies/Forms
     uniqueCaughtSpecies.addAll(uniqueShinySpecies);
-
-    final double avgDexCompletionPercent;
-    if (dexSummaries.isEmpty || totalCatalogSpeciesCount == 0) {
-      avgDexCompletionPercent = 0.0;
-    } else {
-      final totalPct = dexSummaries.fold<double>(
-        0.0,
-        (sum, d) =>
-            sum +
-            (d.caughtCount / totalCatalogSpeciesCount * 100.0).clamp(0.0, 100.0),
-      );
-      avgDexCompletionPercent = totalPct / dexSummaries.length;
-    }
+    uniqueCaughtForms.addAll(uniqueShinyForms);
 
     final monthlyBuckets = bucketKeys.map((ym) {
       final k = '${ym.$1}-${ym.$2.toString().padLeft(2, '0')}';
@@ -486,7 +474,6 @@ class GlobalAnalyticsCalculator {
         uniqueShinyFormsCount: uniqueShinyForms.length,
         uniqueAlphaCount: uniqueAlphas.length,
         totalDexCount: dexes.length,
-        averageDexCompletionPercent: avgDexCompletionPercent,
         topDexSummaries: dexSummaries.take(5).toList(),
       ),
       shinyLuck: GlobalShinyLuckStats(
@@ -525,6 +512,93 @@ class GlobalAnalyticsCalculator {
     );
   }
 
+  static const Map<String, List<String>> _monthsByLocale = {
+    'de': ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'],
+    'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    'fr': ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jui', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'],
+    'es': ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
+    'it': ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'],
+    'ja': ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+    'ko': ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'],
+    'zh-Hans': ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+    'zh-Hant': ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+    'pt': ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
+    'nl': ['Jan', 'Feb', 'Mrt', 'Apr', 'Mei', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec'],
+    'pl': ['Sty', 'Lut', 'Mar', 'Kwi', 'Maj', 'Cze', 'Lip', 'Sie', 'Wrz', 'Paź', 'Lis', 'Gru'],
+    'ru': ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'],
+  };
+
+  static const Map<String, List<String>> _daysByLocale = {
+    'de': ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
+    'en': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    'fr': ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'],
+    'es': ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
+    'it': ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'],
+    'ja': ['月', '火', '水', '木', '金', '土', '日'],
+    'ko': ['월', '화', '수', '목', '금', '토', '일'],
+    'zh-Hans': ['一', '二', '三', '四', '五', '六', '日'],
+    'zh-Hant': ['一', '二', '三', '四', '五', '六', '日'],
+    'pt': ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
+    'nl': ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'],
+    'pl': ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'],
+    'ru': ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+  };
+
+  static const Map<String, String> _allTimeLabelByLocale = {
+    'de': 'Gesamt',
+    'en': 'All-Time',
+    'fr': 'Tout',
+    'es': 'Todo',
+    'it': 'Sempre',
+    'ja': '全期間',
+    'ko': '전체',
+    'zh-Hans': '全部',
+    'zh-Hant': '全部',
+    'pt': 'Tudo',
+    'nl': 'Alles',
+    'pl': 'Całość',
+    'ru': 'Всё время',
+  };
+
+  static String _normalizeLocale(String? code) {
+    if (code == null || code.trim().isEmpty) return 'en';
+    final normalized = code.trim().replaceAll('_', '-');
+    final lower = normalized.toLowerCase();
+    if (lower == 'zh-hans') return 'zh-Hans';
+    if (lower == 'zh-hant') return 'zh-Hant';
+    if (_monthsByLocale.containsKey(lower)) return lower;
+    final base = lower.split('-').first;
+    if (_monthsByLocale.containsKey(base)) return base;
+    return 'en';
+  }
+
+  /// Formats [dt] as a compact locale-aware calendar date across all 13 app locales.
+  static String formatShortDate(DateTime dt, {String localeCode = 'en'}) {
+    final lang = _normalizeLocale(localeCode);
+    final dd = dt.day.toString().padLeft(2, '0');
+    final mm = dt.month.toString().padLeft(2, '0');
+    switch (lang) {
+      case 'de':
+      case 'pl':
+      case 'ru':
+        return '$dd.$mm.${dt.year}';
+      case 'fr':
+      case 'es':
+      case 'it':
+      case 'pt':
+      case 'nl':
+        return '$dd/$mm/${dt.year}';
+      case 'ja':
+      case 'ko':
+      case 'zh-Hans':
+      case 'zh-Hant':
+        return '${dt.year}/$mm/$dd';
+      default:
+        final months = _monthsByLocale['en']!;
+        return '${months[dt.month - 1]} ${dt.day}, ${dt.year}';
+    }
+  }
+
   /// Builds a navigable activity time series for [granularity] and [offset] (`<= 0`).
   ///
   /// Supports `week` (7 days), `month` (days in month), `year` (12 months),
@@ -535,15 +609,13 @@ class GlobalAnalyticsCalculator {
     int offset = 0,
     DateTime? now,
     bool isGerman = false,
+    String? localeCode,
   }) {
     final effectiveNow = now ?? DateTime.now();
     final safeOffset = offset > 0 ? 0 : offset;
-    const monthsDe = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
-    const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const daysDe = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-    const daysEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    final monthNames = isGerman ? monthsDe : monthsEn;
-    final dayNames = isGerman ? daysDe : daysEn;
+    final lang = _normalizeLocale(localeCode ?? (isGerman ? 'de' : 'en'));
+    final monthNames = _monthsByLocale[lang]!;
+    final dayNames = _daysByLocale[lang]!;
 
     final events = <({DateTime dayUtc, bool isPhase})>[];
     for (final hunt in hunts) {
@@ -594,11 +666,37 @@ class GlobalAnalyticsCalculator {
             ),
           );
         }
-        String fmtDe(DateTime d) =>
+        String fmtDot(DateTime d) =>
             '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.';
-        final weekLabel = isGerman
-            ? '${fmtDe(weekStart)} – ${fmtDe(weekEnd)}${weekEnd.year}'
-            : '${monthNames[weekStart.month - 1]} ${weekStart.day} – ${monthNames[weekEnd.month - 1]} ${weekEnd.day}, ${weekEnd.year}';
+        String fmtSlash(DateTime d) =>
+            '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
+        String fmtCjkFull(DateTime d) =>
+            '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
+        String fmtCjkShort(DateTime d) =>
+            '${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
+        final String weekLabel;
+        switch (lang) {
+          case 'de':
+          case 'pl':
+          case 'ru':
+            weekLabel = '${fmtDot(weekStart)} – ${fmtDot(weekEnd)}${weekEnd.year}';
+          case 'fr':
+          case 'es':
+          case 'it':
+          case 'pt':
+          case 'nl':
+            weekLabel = '${fmtSlash(weekStart)} – ${fmtSlash(weekEnd)}/${weekEnd.year}';
+          case 'ja':
+          case 'ko':
+          case 'zh-Hans':
+          case 'zh-Hant':
+            weekLabel = weekStart.year == weekEnd.year
+                ? '${fmtCjkFull(weekStart)} – ${fmtCjkShort(weekEnd)}'
+                : '${fmtCjkFull(weekStart)} – ${fmtCjkFull(weekEnd)}';
+          default:
+            weekLabel =
+                '${monthNames[weekStart.month - 1]} ${weekStart.day} – ${monthNames[weekEnd.month - 1]} ${weekEnd.day}, ${weekEnd.year}';
+        }
         return ActivityTimeSeries(
           granularity: granularity,
           offset: safeOffset,
@@ -676,7 +774,7 @@ class GlobalAnalyticsCalculator {
           return ActivityTimeSeries(
             granularity: granularity,
             offset: 0,
-            windowLabel: isGerman ? 'Gesamt' : 'All-Time',
+            windowLabel: _allTimeLabelByLocale[lang]!,
             buckets: const [],
             canGoPrevious: false,
             canGoNext: false,

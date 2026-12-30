@@ -3355,7 +3355,6 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_record_unluckiest => 'Hunt mais infeliz';
 	@override String get analytics_no_completed_hunts => 'Complete uma caça a Shiny para ver a taxa de sorte e os recordes.';
 	@override String get analytics_activity_title => 'Atividade Brilhante';
-	@override String get analytics_activity_months => '12 meses';
 	@override String get analytics_activity_heatmap => 'Calendário';
 	@override String get analytics_activity_months_subtitle => 'Caçadas concluídas e Shiny de fase no período selecionado';
 	@override String get analytics_activity_heatmap_subtitle => 'Últimas 20 semanas (capturas & fases diárias)';
@@ -3368,7 +3367,6 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_no_activity_yet => 'Ainda não foram registradas Caçadas ou Fases concluídas.';
 	@override String analytics_hunts_count({required Object count}) => '${count} Caçadas';
 	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} Encontros';
-	@override String analytics_phases_count({required Object count}) => '${count} Fases';
 	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Caçadas';
 	@override String get analytics_luck_trend_title => 'Evolução da taxa de sorte';
 	@override String get analytics_luck_trend_subtitle => 'Razão Acumulativa sobre Hunts concluídas (tracejado = 1,0x Odds)';
@@ -6785,7 +6783,6 @@ extension on TranslationsPt {
 			'analytics_record_unluckiest' => 'Hunt mais infeliz',
 			'analytics_no_completed_hunts' => 'Complete uma caça a Shiny para ver a taxa de sorte e os recordes.',
 			'analytics_activity_title' => 'Atividade Brilhante',
-			'analytics_activity_months' => '12 meses',
 			'analytics_activity_heatmap' => 'Calendário',
 			'analytics_activity_months_subtitle' => 'Caçadas concluídas e Shiny de fase no período selecionado',
 			'analytics_activity_heatmap_subtitle' => 'Últimas 20 semanas (capturas & fases diárias)',
@@ -6798,7 +6795,6 @@ extension on TranslationsPt {
 			'analytics_no_activity_yet' => 'Ainda não foram registradas Caçadas ou Fases concluídas.',
 			'analytics_hunts_count' => ({required Object count}) => '${count} Caçadas',
 			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} Encontros',
-			'analytics_phases_count' => ({required Object count}) => '${count} Fases',
 			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} Dexe · ${hunts} Caçadas',
 			'analytics_luck_trend_title' => 'Evolução da taxa de sorte',
 			'analytics_luck_trend_subtitle' => 'Razão Acumulativa sobre Hunts concluídas (tracejado = 1,0x Odds)',

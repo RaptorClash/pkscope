@@ -3355,7 +3355,6 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_record_unluckiest => 'Ongelukkigste Hunt';
 	@override String get analytics_no_completed_hunts => 'Voltooi een Shiny Hunt om de Luck-Ratio en records te zien.';
 	@override String get analytics_activity_title => 'Shiny-activiteit';
-	@override String get analytics_activity_months => '12 maanden';
 	@override String get analytics_activity_heatmap => 'Kalender';
 	@override String get analytics_activity_months_subtitle => 'Voltooide hunts en fase-shinies in de geselecteerde periode';
 	@override String get analytics_activity_heatmap_subtitle => 'Laatste 20 weken (dagelijkse vangsten & fasen)';
@@ -3368,7 +3367,6 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_no_activity_yet => 'Nog geen voltooide Hunts of fasen geregistreerd.';
 	@override String analytics_hunts_count({required Object count}) => '${count} jachten';
 	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} Enc.';
-	@override String analytics_phases_count({required Object count}) => '${count} fasen';
 	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} Dexen · ${hunts} Jachten';
 	@override String get analytics_luck_trend_title => 'Luck-ratio-verloop';
 	@override String get analytics_luck_trend_subtitle => 'Cumulatieve verhouding over voltooide jachten (gestreept = 1,0x kansen)';
@@ -6785,7 +6783,6 @@ extension on TranslationsNl {
 			'analytics_record_unluckiest' => 'Ongelukkigste Hunt',
 			'analytics_no_completed_hunts' => 'Voltooi een Shiny Hunt om de Luck-Ratio en records te zien.',
 			'analytics_activity_title' => 'Shiny-activiteit',
-			'analytics_activity_months' => '12 maanden',
 			'analytics_activity_heatmap' => 'Kalender',
 			'analytics_activity_months_subtitle' => 'Voltooide hunts en fase-shinies in de geselecteerde periode',
 			'analytics_activity_heatmap_subtitle' => 'Laatste 20 weken (dagelijkse vangsten & fasen)',
@@ -6798,7 +6795,6 @@ extension on TranslationsNl {
 			'analytics_no_activity_yet' => 'Nog geen voltooide Hunts of fasen geregistreerd.',
 			'analytics_hunts_count' => ({required Object count}) => '${count} jachten',
 			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} Enc.',
-			'analytics_phases_count' => ({required Object count}) => '${count} fasen',
 			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} Dexen · ${hunts} Jachten',
 			'analytics_luck_trend_title' => 'Luck-ratio-verloop',
 			'analytics_luck_trend_subtitle' => 'Cumulatieve verhouding over voltooide jachten (gestreept = 1,0x kansen)',

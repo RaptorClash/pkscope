@@ -3355,7 +3355,6 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_record_unluckiest => '最も不幸なハント';
 	@override String get analytics_no_completed_hunts => '色違いを探すハントを完了して、運の割合と記録を確認してください。';
 	@override String get analytics_activity_title => '光沢のある活動';
-	@override String get analytics_activity_months => '12か月';
 	@override String get analytics_activity_heatmap => 'カレンダー';
 	@override String get analytics_activity_months_subtitle => '選択した期間の完了したハントとフェーズシャイニー';
 	@override String get analytics_activity_heatmap_subtitle => '過去20週間（毎日の漁獲量と段階）';
@@ -3368,7 +3367,6 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_no_activity_yet => 'まだ完了したハントやフェーズは記録されていません。';
 	@override String analytics_hunts_count({required Object count}) => '${count} ハント';
 	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} 件';
-	@override String analytics_phases_count({required Object count}) => '${count} フェーズ';
 	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} デックス · ${hunts} ハント';
 	@override String get analytics_luck_trend_title => '運割合の推移';
 	@override String get analytics_luck_trend_subtitle => '完了したハントの累積比率（点線 = 1.0倍のオッズ）';
@@ -6785,7 +6783,6 @@ extension on TranslationsJa {
 			'analytics_record_unluckiest' => '最も不幸なハント',
 			'analytics_no_completed_hunts' => '色違いを探すハントを完了して、運の割合と記録を確認してください。',
 			'analytics_activity_title' => '光沢のある活動',
-			'analytics_activity_months' => '12か月',
 			'analytics_activity_heatmap' => 'カレンダー',
 			'analytics_activity_months_subtitle' => '選択した期間の完了したハントとフェーズシャイニー',
 			'analytics_activity_heatmap_subtitle' => '過去20週間（毎日の漁獲量と段階）',
@@ -6798,7 +6795,6 @@ extension on TranslationsJa {
 			'analytics_no_activity_yet' => 'まだ完了したハントやフェーズは記録されていません。',
 			'analytics_hunts_count' => ({required Object count}) => '${count} ハント',
 			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} 件',
-			'analytics_phases_count' => ({required Object count}) => '${count} フェーズ',
 			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} デックス · ${hunts} ハント',
 			'analytics_luck_trend_title' => '運割合の推移',
 			'analytics_luck_trend_subtitle' => '完了したハントの累積比率（点線 = 1.0倍のオッズ）',

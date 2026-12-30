@@ -104,7 +104,10 @@ void main() {
       expect(snapshot.collector.uniqueShinyFormsCount, 0);
       expect(snapshot.collector.uniqueAlphaCount, 0);
       expect(snapshot.collector.totalDexCount, 0);
-      expect(snapshot.collector.averageDexCompletionPercent, 0.0);
+      expect(
+        snapshot.collector.toJson().containsKey('averageDexCompletionPercent'),
+        isFalse,
+      );
 
       expect(snapshot.shinyLuck.completedHuntCount, 0);
       expect(snapshot.shinyLuck.activeHuntCount, 0);
@@ -648,6 +651,201 @@ void main() {
         isGerman: true,
       );
       expect(emptyAllDe.windowLabel, 'Gesamt');
+    });
+
+    test('ensures uniqueShinyFormsCount is always <= uniqueCaughtFormsCount for shiny-only entries', () {
+      final dex = _dex(
+        id: 'd1',
+        caughtIds: const [],
+        shinyIds: const ['25_alola', '1_normal'],
+      );
+
+      final snapshot = GlobalAnalyticsCalculator.calculate(
+        dexes: [dex],
+        hunts: const [],
+        catalog: [_poke(1), _poke(25)],
+        now: DateTime.utc(2026, 3, 15),
+      );
+
+      expect(snapshot.collector.uniqueShinyFormsCount, 2);
+      expect(
+        snapshot.collector.uniqueCaughtFormsCount,
+        greaterThanOrEqualTo(snapshot.collector.uniqueShinyFormsCount),
+      );
+      expect(snapshot.collector.uniqueShinySpeciesCount, 2);
+      expect(
+        snapshot.collector.uniqueCaughtSpeciesCount,
+        greaterThanOrEqualTo(snapshot.collector.uniqueShinySpeciesCount),
+      );
+    });
+
+    test('marks snapshot non-empty when only a failed hunt with encounters exists', () {
+      final failed = _hunt(
+        id: 'h_failed',
+        pokemonId: 25,
+        pokemonName: 'Pikachu',
+        status: 'failed',
+        currentEncounters: 50,
+        totalTimeSeconds: 0,
+      );
+
+      final snapshot = GlobalAnalyticsCalculator.calculate(
+        dexes: const [],
+        hunts: [failed],
+        catalog: [_poke(25)],
+        now: DateTime.utc(2026, 3, 15),
+      );
+
+      expect(snapshot.isEmpty, isFalse);
+      expect(snapshot.shinyLuck.totalEncountersAllHunts, 50);
+    });
+
+    test('buildActivitySeries localizes labels across all 13 supported locales and preserves isGerman compatibility', () {
+      final now = DateTime.utc(2026, 3, 15);
+      const locales = CoreI18n.supportedAppLanguages;
+
+      for (final lang in locales) {
+        final week = GlobalAnalyticsCalculator.buildActivitySeries(
+          const [],
+          granularity: ActivityPeriodGranularity.week,
+          offset: 0,
+          now: now,
+          localeCode: lang,
+        );
+        expect(week.buckets.length, 7, reason: 'locale=$lang');
+        expect(week.windowLabel.trim(), isNotEmpty, reason: 'locale=$lang');
+        expect(week.buckets.first.label.trim(), isNotEmpty, reason: 'locale=$lang');
+
+        final emptyAll = GlobalAnalyticsCalculator.buildActivitySeries(
+          const [],
+          granularity: ActivityPeriodGranularity.allTime,
+          now: now,
+          localeCode: lang,
+        );
+        expect(emptyAll.windowLabel.trim(), isNotEmpty, reason: 'locale=$lang');
+      }
+
+      final frWeek = GlobalAnalyticsCalculator.buildActivitySeries(
+        const [],
+        granularity: ActivityPeriodGranularity.week,
+        offset: 0,
+        now: now,
+        localeCode: 'fr',
+      );
+      expect(frWeek.windowLabel, '09/03 – 15/03/2026');
+      expect(frWeek.buckets.first.label, 'Lun 9');
+
+      final jaWeek = GlobalAnalyticsCalculator.buildActivitySeries(
+        const [],
+        granularity: ActivityPeriodGranularity.week,
+        offset: 0,
+        now: now,
+        localeCode: 'ja',
+      );
+      expect(jaWeek.windowLabel, '2026/03/09 – 03/15');
+      expect(jaWeek.buckets.first.label, '月 9');
+
+      final deWeek = GlobalAnalyticsCalculator.buildActivitySeries(
+        const [],
+        granularity: ActivityPeriodGranularity.week,
+        offset: 0,
+        now: now,
+        localeCode: 'de',
+      );
+      expect(deWeek.windowLabel, '09.03. – 15.03.2026');
+      expect(deWeek.buckets.first.label, 'Mo 9');
+
+      final enWeek = GlobalAnalyticsCalculator.buildActivitySeries(
+        const [],
+        granularity: ActivityPeriodGranularity.week,
+        offset: 0,
+        now: now,
+        localeCode: 'en',
+      );
+      expect(enWeek.windowLabel, 'Mar 9 – Mar 15, 2026');
+      expect(enWeek.buckets.first.label, 'Mon 9');
+
+      // Backward compatibility when localeCode is omitted
+      final compatDe = GlobalAnalyticsCalculator.buildActivitySeries(
+        const [],
+        granularity: ActivityPeriodGranularity.week,
+        offset: 0,
+        now: now,
+        isGerman: true,
+      );
+      expect(compatDe.windowLabel, '09.03. – 15.03.2026');
+      expect(compatDe.buckets.first.label, 'Mo 9');
+
+      expect(
+        GlobalAnalyticsCalculator.buildActivitySeries(
+          const [],
+          granularity: ActivityPeriodGranularity.allTime,
+          now: now,
+          localeCode: 'fr',
+        ).windowLabel,
+        'Tout',
+      );
+      expect(
+        GlobalAnalyticsCalculator.buildActivitySeries(
+          const [],
+          granularity: ActivityPeriodGranularity.allTime,
+          now: now,
+          localeCode: 'ja',
+        ).windowLabel,
+        '全期間',
+      );
+      expect(
+        GlobalAnalyticsCalculator.buildActivitySeries(
+          const [],
+          granularity: ActivityPeriodGranularity.allTime,
+          now: now,
+          localeCode: 'de',
+        ).windowLabel,
+        'Gesamt',
+      );
+      expect(
+        GlobalAnalyticsCalculator.buildActivitySeries(
+          const [],
+          granularity: ActivityPeriodGranularity.allTime,
+          now: now,
+          localeCode: 'en',
+        ).windowLabel,
+        'All-Time',
+      );
+    });
+
+    test('formatShortDate formats dates per locale family across all 13 locales', () {
+      final dt = DateTime.utc(2026, 3, 10);
+
+      for (final lang in ['de', 'pl', 'ru']) {
+        expect(
+          GlobalAnalyticsCalculator.formatShortDate(dt, localeCode: lang),
+          '10.03.2026',
+          reason: 'locale=$lang',
+        );
+      }
+      for (final lang in ['fr', 'es', 'it', 'pt', 'nl']) {
+        expect(
+          GlobalAnalyticsCalculator.formatShortDate(dt, localeCode: lang),
+          '10/03/2026',
+          reason: 'locale=$lang',
+        );
+      }
+      for (final lang in ['ja', 'ko', 'zh-Hans', 'zh-Hant']) {
+        expect(
+          GlobalAnalyticsCalculator.formatShortDate(dt, localeCode: lang),
+          '2026/03/10',
+          reason: 'locale=$lang',
+        );
+      }
+      expect(
+        GlobalAnalyticsCalculator.formatShortDate(dt, localeCode: 'en'),
+        'Mar 10, 2026',
+      );
+      expect(
+        GlobalAnalyticsCalculator.formatShortDate(dt, localeCode: 'xx'),
+        'Mar 10, 2026',
+      );
     });
   });
 }

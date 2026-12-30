@@ -3355,7 +3355,6 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_record_unluckiest => 'Unluckiest Hunt';
 	@override String get analytics_no_completed_hunts => 'Complete a Shiny Hunt to unlock luck ratios and records.';
 	@override String get analytics_activity_title => 'Shiny Activity';
-	@override String get analytics_activity_months => '12 Months';
 	@override String get analytics_activity_heatmap => 'Calendar';
 	@override String get analytics_activity_months_subtitle => 'Completed hunts and phase shinies in the selected period';
 	@override String get analytics_activity_heatmap_subtitle => 'Last 20 weeks (daily catches & phases)';
@@ -3368,7 +3367,6 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_no_activity_yet => 'No completed hunts or phases recorded yet.';
 	@override String analytics_hunts_count({required Object count}) => '${count} hunts';
 	@override String analytics_avg_enc_short({required Object count}) => 'avg ${count} enc';
-	@override String analytics_phases_count({required Object count}) => '${count} phases';
 	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} dexes · ${hunts} hunts';
 	@override String get analytics_luck_trend_title => 'Luck Ratio Trend';
 	@override String get analytics_luck_trend_subtitle => 'Cumulative ratio over completed hunts (dashed = 1.0x odds)';
@@ -6785,7 +6783,6 @@ extension on TranslationsEn {
 			'analytics_record_unluckiest' => 'Unluckiest Hunt',
 			'analytics_no_completed_hunts' => 'Complete a Shiny Hunt to unlock luck ratios and records.',
 			'analytics_activity_title' => 'Shiny Activity',
-			'analytics_activity_months' => '12 Months',
 			'analytics_activity_heatmap' => 'Calendar',
 			'analytics_activity_months_subtitle' => 'Completed hunts and phase shinies in the selected period',
 			'analytics_activity_heatmap_subtitle' => 'Last 20 weeks (daily catches & phases)',
@@ -6798,7 +6795,6 @@ extension on TranslationsEn {
 			'analytics_no_activity_yet' => 'No completed hunts or phases recorded yet.',
 			'analytics_hunts_count' => ({required Object count}) => '${count} hunts',
 			'analytics_avg_enc_short' => ({required Object count}) => 'avg ${count} enc',
-			'analytics_phases_count' => ({required Object count}) => '${count} phases',
 			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} dexes · ${hunts} hunts',
 			'analytics_luck_trend_title' => 'Luck Ratio Trend',
 			'analytics_luck_trend_subtitle' => 'Cumulative ratio over completed hunts (dashed = 1.0x odds)',

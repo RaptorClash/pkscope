@@ -3355,7 +3355,6 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_record_unluckiest => '가장 불운한 사냥';
 	@override String get analytics_no_completed_hunts => 'Shiny 사냥을 완료하여 행운 비율과 기록을 확인하세요.';
 	@override String get analytics_activity_title => '반짝이는 활동';
-	@override String get analytics_activity_months => '12개월';
 	@override String get analytics_activity_heatmap => '캘린더';
 	@override String get analytics_activity_months_subtitle => '선택한 기간 동안 완료된 헌트와 단계별 샤이니';
 	@override String get analytics_activity_heatmap_subtitle => '최근 20주 (일일 포획 & 단계)';
@@ -3368,7 +3367,6 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get analytics_no_activity_yet => '아직 완료된 헌트나 단계를 기록하지 않았습니다.';
 	@override String analytics_hunts_count({required Object count}) => '${count} 사냥';
 	@override String analytics_avg_enc_short({required Object count}) => 'Ø ${count} 개 인클로저';
-	@override String analytics_phases_count({required Object count}) => '${count} 단계';
 	@override String analytics_dexes_hunts_badge({required Object dexes, required Object hunts}) => '${dexes} 덱스 · ${hunts} 헌츠';
 	@override String get analytics_luck_trend_title => '운-비율-추이';
 	@override String get analytics_luck_trend_subtitle => '완료된 사냥의 누적 비율 (점선 = 1.0배 확률)';
@@ -6785,7 +6783,6 @@ extension on TranslationsKo {
 			'analytics_record_unluckiest' => '가장 불운한 사냥',
 			'analytics_no_completed_hunts' => 'Shiny 사냥을 완료하여 행운 비율과 기록을 확인하세요.',
 			'analytics_activity_title' => '반짝이는 활동',
-			'analytics_activity_months' => '12개월',
 			'analytics_activity_heatmap' => '캘린더',
 			'analytics_activity_months_subtitle' => '선택한 기간 동안 완료된 헌트와 단계별 샤이니',
 			'analytics_activity_heatmap_subtitle' => '최근 20주 (일일 포획 & 단계)',
@@ -6798,7 +6795,6 @@ extension on TranslationsKo {
 			'analytics_no_activity_yet' => '아직 완료된 헌트나 단계를 기록하지 않았습니다.',
 			'analytics_hunts_count' => ({required Object count}) => '${count} 사냥',
 			'analytics_avg_enc_short' => ({required Object count}) => 'Ø ${count} 개 인클로저',
-			'analytics_phases_count' => ({required Object count}) => '${count} 단계',
 			'analytics_dexes_hunts_badge' => ({required Object dexes, required Object hunts}) => '${dexes} 덱스 · ${hunts} 헌츠',
 			'analytics_luck_trend_title' => '운-비율-추이',
 			'analytics_luck_trend_subtitle' => '완료된 사냥의 누적 비율 (점선 = 1.0배 확률)',
