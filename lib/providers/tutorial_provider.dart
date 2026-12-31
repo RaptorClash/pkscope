@@ -11,6 +11,72 @@ class TutorialProvider extends ChangeNotifier {
   /// Current major tutorial version (v1.6 = 2, Scanner Update = 3).
   static const int currentTutorialVersion = 3;
 
+  /// Prefix for namespaced tutorial keys (all keys with this prefix are cleared on reset).
+  static const String tutorialKeyPrefix = 'tutorial_';
+
+  /// Internal SharedPreferences key tracking dynamically written tutorial keys.
+  static const String _trackedKeysPrefKey = 'tutorial_tracked_keys';
+
+  /// Complete static set of known unprefixed tutorial feature & meta keys.
+  static const Set<String> _knownStaticTutorialKeys = {
+    // Meta keys
+    'skip_all_tutorials',
+    'completed_tutorial_version',
+    'v1_6_update_announced',
+    'scanner_update_announced',
+    // Feature keys used across lib/
+    'box_content_edit',
+    'box_drag_shift',
+    'box_edit_screen',
+    'box_management',
+    'cloud_sync',
+    'collector_metadata',
+    'completion_card',
+    'controls_guide',
+    'create_dex_sheet',
+    'create_folder_dialog',
+    'create_folder_step',
+    'create_hunt_dialog',
+    'data_backup',
+    'desktop_scanner_tour',
+    'dex_appbar_tools',
+    'dex_machomei_found',
+    'dex_pikachu_found',
+    'dex_screen',
+    'dex_statistics',
+    'gender_differences',
+    'home_bottom_sheet',
+    'home_organize_part1',
+    'home_organize_part2',
+    'home_screen',
+    'home_settings_intro',
+    'ignore_confirm',
+    'ignored_pokemon',
+    'ignored_restore',
+    'language_settings_tour',
+    'local_api_automation_tour',
+    'mobile_scanner_tour',
+    'multi_hunt_dashboard',
+    'open_dex',
+    'pokemon_details',
+    'pokemon_search_selection',
+    'route_tracker',
+    'settings_screen',
+    'shiny_auto_counter_bar',
+    'shiny_auto_counter_setup',
+    'shiny_hunt_counter',
+    'shiny_hunt_counter_v17_delta',
+    'shiny_hunt_hub',
+    'shiny_hunt_hub_v17_delta',
+    'special_obtainable',
+  };
+
+  /// All known tutorial keys: static registry merged with all [TutorialChapters.all] feature keys.
+  static Set<String> get knownTutorialKeys => {
+    ..._knownStaticTutorialKeys,
+    for (final chapter in TutorialChapters.all) ...chapter.requiredFeatureKeys,
+  };
+
   bool _isDeltaTourActive = false;
   bool _isScannerDeltaTourActive = false;
 
@@ -307,14 +373,24 @@ class TutorialProvider extends ChangeNotifier {
     );
 
     for (final key in chapter.requiredFeatureKeys) {
-      await _prefs.setBool(key, true);
+      final trackFuture = _trackTutorialKey(key);
+      final setFuture = _prefs.setBool(key, true);
+      if (trackFuture != null) {
+        await trackFuture;
+      }
+      await setFuture;
     }
     notifyListeners();
   }
 
   /// Marks a specific feature walkthrough or tooltip as seen.
   Future<void> markFeatureAsSeen(String id) async {
-    await _prefs.setBool(id, true);
+    final trackFuture = _trackTutorialKey(id);
+    final setFuture = _prefs.setBool(id, true);
+    if (trackFuture != null) {
+      await trackFuture;
+    }
+    await setFuture;
     notifyListeners();
   }
 
@@ -324,39 +400,45 @@ class TutorialProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Set<String> _readTrackedTutorialKeys() {
+    final raw = _prefs.get(_trackedKeysPrefKey);
+    if (raw is List) {
+      return raw.whereType<String>().where((k) => k.isNotEmpty).toSet();
+    }
+    return <String>{};
+  }
+
+  /// Starts tracking [id] synchronously in [_trackedKeysPrefKey] when it is not
+  /// covered by [knownTutorialKeys] or [tutorialKeyPrefix], avoiding an extra
+  /// microtask yield before updating [_prefs] for known keys.
+  Future<void>? _trackTutorialKey(String id) {
+    if (id.isEmpty ||
+        id.startsWith(tutorialKeyPrefix) ||
+        knownTutorialKeys.contains(id)) {
+      return null;
+    }
+    final tracked = _readTrackedTutorialKeys();
+    if (tracked.add(id)) {
+      return _prefs.setStringList(_trackedKeysPrefKey, tracked.toList());
+    }
+    return null;
+  }
+
   /// Resets all tutorial and walkthrough flags without clearing user preferences.
   Future<void> resetAllTutorials() async {
-    final allKeys = _prefs.getKeys();
+    final keysToRemove = <String>{
+      ...knownTutorialKeys,
+      ..._readTrackedTutorialKeys(),
+      for (final key in _prefs.getKeys())
+        if (key.startsWith(tutorialKeyPrefix)) key,
+    };
 
-    final systemKeys = [
-      'migrated_to_sqlite_v2',
-      // Legacy plaintext Drive keys kept here defensively so tutorial resets
-      // before first secure-storage migration never wipe unmigrated credentials.
-      'drive_access_token',
-      'drive_refresh_token',
-      'drive_expiry',
-      'themeMode',
-      'theme_mode',
-      'language',
-      'current_language',
-      'google_client_id',
-      'google_client_secret',
-      'saved_dexes',
-      'saved_folders',
-      'saved_structure',
-    ];
-
-    for (String key in allKeys) {
-      final isProtected =
-          systemKeys.contains(key) ||
-          key.startsWith('pokevault_') ||
-          key.startsWith('pkscope_');
-      if (!isProtected) {
+    for (final key in keysToRemove) {
+      if (_prefs.containsKey(key)) {
         await _prefs.remove(key);
       }
     }
 
-    await _prefs.setBool('migrated_to_sqlite_v2', true);
     await _prefs.setBool('v1_6_update_announced', true);
     await _prefs.setBool('scanner_update_announced', true);
     await _prefs.setInt('completed_tutorial_version', 0);
@@ -368,7 +450,12 @@ class TutorialProvider extends ChangeNotifier {
 
   /// Updates the progress step index of an active multi-step walkthrough.
   Future<void> updateFatureStep(String id, int step) async {
-    await _prefs.setInt(id, step);
+    final trackFuture = _trackTutorialKey(id);
+    final setFuture = _prefs.setInt(id, step);
+    if (trackFuture != null) {
+      await trackFuture;
+    }
+    await setFuture;
     notifyListeners();
   }
 
