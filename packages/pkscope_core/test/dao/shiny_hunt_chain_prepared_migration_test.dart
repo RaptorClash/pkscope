@@ -161,14 +161,50 @@ void main() {
       addTearDown(() => db.close());
 
       await db.insert('shiny_hunts', {
-        'id': 'legacy_hunt',
-        'title': 'Legacy Radar',
+        'id': 'legacy_prepared_radar',
+        'title': 'Legacy Prepared Radar',
         'pokemon_id': 25,
         'pokemon_name': 'Pikachu',
         'game': 'Diamant / Perl / Platin',
         'generation': 4.0,
         'method': 'Poké-Radar (Kette 40+)',
         'base_odds': 200.0,
+        'created_at': 100,
+        'updated_at': 100,
+      });
+      await db.insert('shiny_hunts', {
+        'id': 'legacy_unprepared_radar',
+        'title': 'Legacy Unprepared Radar',
+        'pokemon_id': 25,
+        'pokemon_name': 'Pikachu',
+        'game': 'Diamant / Perl / Platin',
+        'generation': 4.0,
+        'method': 'Poké-Radar (Kette 40+)',
+        'base_odds': 8192.0,
+        'created_at': 100,
+        'updated_at': 100,
+      });
+      await db.insert('shiny_hunts', {
+        'id': 'legacy_pla_outbreak',
+        'title': 'Legacy PLA Outbreak',
+        'pokemon_id': 25,
+        'pokemon_name': 'Pikachu',
+        'game': 'Pokémon-Legenden: Arceus',
+        'generation': 8.5,
+        'method': 'Massenausbruch (Outbreak)',
+        'base_odds': 158.0,
+        'created_at': 100,
+        'updated_at': 100,
+      });
+      await db.insert('shiny_hunts', {
+        'id': 'legacy_sv_sandwich',
+        'title': 'Legacy SV Sandwich',
+        'pokemon_id': 25,
+        'pokemon_name': 'Pikachu',
+        'game': 'Karmesin / Purpur',
+        'generation': 9.0,
+        'method': 'Massenausbruch + Schillerkraft-Sandwich',
+        'base_odds': 512.0,
         'created_at': 100,
         'updated_at': 100,
       });
@@ -179,30 +215,33 @@ void main() {
           .toSet();
       expect(cols, contains('is_chain_prepared'));
 
-      final row = (await db.query(
-        'shiny_hunts',
-        where: 'id = ?',
-        whereArgs: ['legacy_hunt'],
-      )).single;
-      expect(row['is_chain_prepared'], equals(0));
+      Future<int> flagFor(String id) async {
+        final row = (await db.query(
+          'shiny_hunts',
+          where: 'id = ?',
+          whereArgs: [id],
+        )).single;
+        return (row['is_chain_prepared'] as num).toInt();
+      }
 
+      expect(await flagFor('legacy_prepared_radar'), equals(1));
+      expect(await flagFor('legacy_unprepared_radar'), equals(0));
+      expect(await flagFor('legacy_pla_outbreak'), equals(0));
+      expect(await flagFor('legacy_sv_sandwich'), equals(0));
+
+      // Backfill must NOT re-run when the column already exists
       await db.update(
         'shiny_hunts',
-        {'is_chain_prepared': 1},
+        {'is_chain_prepared': 0},
         where: 'id = ?',
-        whereArgs: ['legacy_hunt'],
+        whereArgs: ['legacy_prepared_radar'],
       );
 
       await DatabaseMigrator.downgradeUserDataTables(db, 21, 20);
       await DatabaseMigrator.upgradeUserDataTables(db, 20, 21);
       await DatabaseMigrator.upgradeUserDataTables(db, 21, 21);
 
-      final afterRow = (await db.query(
-        'shiny_hunts',
-        where: 'id = ?',
-        whereArgs: ['legacy_hunt'],
-      )).single;
-      expect(afterRow['is_chain_prepared'], equals(1));
+      expect(await flagFor('legacy_prepared_radar'), equals(0));
     });
   });
 }

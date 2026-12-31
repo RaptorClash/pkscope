@@ -349,15 +349,14 @@ class ShinyHuntOddsHelper {
 
     // 4. Fangserien / Catch Combos (Gen 7.5 Let's Go)
     if (lowerMethod.contains('fangserie') || lowerMethod.contains('combo')) {
-      if (step >= 31) {
-        return hasShinyCharm ? 4096.0 / 15.0 : 4096.0 / 12.0;
-      } else if (step >= 21) {
-        return 4096.0 / (8 + (hasShinyCharm ? 2 : 0));
-      } else if (step >= 11) {
-        return 4096.0 / (4 + (hasShinyCharm ? 2 : 0));
-      } else {
-        return 4096.0 / (1 + (hasShinyCharm ? 2 : 0));
-      }
+      final hasLure = lowerMethod.contains('lockduft') ||
+          lowerMethod.contains('lockparfüm') ||
+          lowerMethod.contains('lure');
+      final extraRolls = step >= 31
+          ? 11
+          : (step >= 21 ? 7 : (step >= 11 ? 3 : 0));
+      final rolls = 1 + extraRolls + (hasLure ? 1 : 0) + (hasShinyCharm ? 2 : 0);
+      return 4096.0 / rolls;
     }
 
     // 5. DexNav (Gen 6 ORAS)
@@ -1138,9 +1137,9 @@ class ShinyHuntOddsHelper {
       ));
       presets.add(const ShinyMethodPreset(
         name: 'Fangserie 31+ (mit Lockduft)',
-        description: 'Fangserie 31+ mit Lockparfüm (1/341 ohne Pin, 1/273 mit Pin)',
-        defaultBaseOdds: 341.33,
-        oddsWithCharm: 273.07,
+        description: 'Fangserie 31+ mit Lockparfüm (1/315 ohne Pin, 1/273 mit Pin)',
+        defaultBaseOdds: 4096.0 / 13.0,
+        oddsWithCharm: 4096.0 / 15.0,
         isChainMethod: true,
         maxChain: 31,
       ));

@@ -546,7 +546,41 @@ class DatabaseMigrator {
     }
     if (oldVersion < 21) {
       try {
+        final info = await db.rawQuery("PRAGMA table_info('shiny_hunts')");
+        final hadColumn = info.any((r) => r['name'] == 'is_chain_prepared');
         await addColumnIfNotExists(db, 'shiny_hunts', 'is_chain_prepared', 'INTEGER DEFAULT 0');
+        if (!hadColumn) {
+          await db.execute('''
+            UPDATE shiny_hunts
+            SET is_chain_prepared = 1
+            WHERE base_odds IS NOT NULL
+              AND base_odds > 0
+              AND base_odds <= 1500.0
+              AND LOWER(COALESCE(method, '')) NOT LIKE '%sandwich%'
+              AND NOT (
+                (
+                  generation = 8.5
+                  OR LOWER(COALESCE(game, '')) LIKE '%arceus%'
+                  OR LOWER(COALESCE(game, '')) LIKE '%hisui%'
+                )
+                AND (
+                  LOWER(COALESCE(method, '')) LIKE '%ausbruch%'
+                  OR LOWER(COALESCE(method, '')) LIKE '%outbreak%'
+                )
+              )
+              AND (
+                LOWER(COALESCE(method, '')) LIKE '%radar%'
+                OR LOWER(COALESCE(method, '')) LIKE '%fishing%'
+                OR LOWER(COALESCE(method, '')) LIKE '%kettensurf%'
+                OR LOWER(COALESCE(method, '')) LIKE '%sos%'
+                OR LOWER(COALESCE(method, '')) LIKE '%fangserie%'
+                OR LOWER(COALESCE(method, '')) LIKE '%combo%'
+                OR LOWER(COALESCE(method, '')) LIKE '%ausbruch%'
+                OR LOWER(COALESCE(method, '')) LIKE '%outbreak%'
+                OR LOWER(COALESCE(method, '')) LIKE '%dexnav%'
+              )
+          ''');
+        }
         _log("Datenbank erfolgreich auf Version 21 (Shiny Hunt Chain-Prepared Flag) migriert!");
       } catch (e) {
         _log("Migrations-Fehler V21: $e");

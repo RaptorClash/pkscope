@@ -298,7 +298,7 @@ void main() {
         (method: 'Poké-Radar (Kette 40+)', game: 'Diamant / Perl / Platin', gen: 4.0, baseOdds: 200.0, chain: 15),
         (method: 'Kettensurfen / Chain Fishing', game: 'X / Y', gen: 6.0, baseOdds: 100.0, chain: 10),
         (method: 'SOS-Chains (Kette 31+)', game: 'Sonne / Mond', gen: 7.0, baseOdds: 1024.0, chain: 20),
-        (method: 'Fangserie 31+ (mit Lockduft)', game: "Let's Go, Pikachu! / Evoli!", gen: 7.5, baseOdds: 341.33, chain: 15),
+        (method: 'Fangserie 31+ (mit Lockduft)', game: "Let's Go, Pikachu! / Evoli!", gen: 7.5, baseOdds: 4096.0 / 13.0, chain: 15),
         (method: 'DexNav (ORAS)', game: 'Omega Rubin / Alpha Saphir', gen: 6.0, baseOdds: 173.0, chain: 25),
         (method: 'Massenausbruch 60+', game: 'Karmesin / Purpur', gen: 9.0, baseOdds: 1365.33, chain: 35),
       ];
@@ -583,8 +583,91 @@ void main() {
           hasShinyCharm: true,
           generation: 7.5,
         ),
+        closeTo(4096.0 / 14.0, 1e-6),
+      );
+      // With lure (+1 roll across all tiers)
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+ (mit Lockduft)',
+          step: 5,
+          hasShinyCharm: false,
+          generation: 7.5,
+        ),
+        closeTo(4096.0 / 2.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+ (mit Lockduft)',
+          step: 5,
+          hasShinyCharm: true,
+          generation: 7.5,
+        ),
+        closeTo(4096.0 / 4.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+ (mit Lockduft)',
+          step: 15,
+          hasShinyCharm: false,
+          generation: 7.5,
+        ),
+        closeTo(4096.0 / 5.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+ (mit Lockduft)',
+          step: 15,
+          hasShinyCharm: true,
+          generation: 7.5,
+        ),
+        closeTo(4096.0 / 7.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+ (mit Lockduft)',
+          step: 25,
+          hasShinyCharm: false,
+          generation: 7.5,
+        ),
+        closeTo(4096.0 / 9.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+ (mit Lockduft)',
+          step: 25,
+          hasShinyCharm: true,
+          generation: 7.5,
+        ),
+        closeTo(4096.0 / 11.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+ (mit Lockduft)',
+          step: 31,
+          hasShinyCharm: false,
+          generation: 7.5,
+        ),
+        closeTo(4096.0 / 13.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+ (mit Lockduft)',
+          step: 31,
+          hasShinyCharm: true,
+          generation: 7.5,
+        ),
         closeTo(4096.0 / 15.0, 1e-6),
       );
+
+      final letsGoPresets = ShinyHuntOddsHelper.getPresetsForGameAndGen(
+        "Let's Go, Pikachu! / Evoli!",
+        7.5,
+      );
+      final comboPreset = letsGoPresets.firstWhere(
+        (p) => p.name == 'Fangserie 31+ (mit Lockduft)',
+      );
+      expect(comboPreset.defaultBaseOdds, closeTo(4096.0 / 13.0, 1e-6));
+      expect(comboPreset.oddsWithCharm, closeTo(4096.0 / 15.0, 1e-6));
     });
 
     test('BDSP Poké-Radar scales 4096 -> 99 while Gen 4 DPPt scales 8192 -> 200', () {
