@@ -240,7 +240,23 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     _notifySafely();
     try {
       await _loadAfkPrefs();
-      final loaded = await db.getAllShinyHunts();
+      final allDbHunts = await db.getAllShinyHunts(includeDeleted: true);
+      final loaded = allDbHunts.where((h) => h.deletedAt == 0).toList();
+      final allDbIds = allDbHunts.map((h) => h.id).toSet();
+      final deletedIds = allDbHunts
+          .where((h) => h.deletedAt != 0)
+          .map((h) => h.id)
+          .toSet();
+      if (deletedIds.isNotEmpty) {
+        _pendingDirtyHuntIds.removeAll(deletedIds);
+        for (final id in deletedIds) {
+          _loadingDeltaById.remove(id);
+        }
+        if (_activeCounterHuntId != null &&
+            deletedIds.contains(_activeCounterHuntId)) {
+          _activeCounterHuntId = null;
+        }
+      }
       if (replaceInMemory) {
         _hunts = loaded;
         if (_activeCounterHuntId != null &&
@@ -248,8 +264,8 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
           _activeCounterHuntId = null;
         }
       } else {
-        final loadedIds = loaded.map((h) => h.id).toSet();
-        final inMemoryNew = _hunts.where((h) => !loadedIds.contains(h.id)).toList();
+        final inMemoryNew =
+            _hunts.where((h) => !allDbIds.contains(h.id)).toList();
         final merged = [...inMemoryNew, ...loaded];
         if (_loadingDeltaById.isNotEmpty) {
           hasUrgentPostLoadWrite = true;

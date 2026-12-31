@@ -133,9 +133,14 @@ class GoogleDriveSyncService {
   }
 
   AuthClient? _authClient;
+  DateTime? _lastUploadedModifiedTime;
   StreamSubscription<AccessCredentials>? _credentialSubscription;
   HttpServer? _activeLoopbackServer;
   bool _webSignInInitialized = false;
+
+  /// Server-assigned `modifiedTime` returned by the most recent successful
+  /// [uploadBackup] call, normalized to UTC.
+  DateTime? get lastUploadedModifiedTime => _lastUploadedModifiedTime;
 
   SecureSecretStore? _secretStoreOverride;
   http.Client Function()? _httpClientFactory;
@@ -178,6 +183,7 @@ class GoogleDriveSyncService {
     _credentialSubscription = null;
     _authClient?.close();
     _authClient = null;
+    _lastUploadedModifiedTime = null;
     unawaited(_closeActiveLoopbackServer());
     _secretStoreOverride = null;
     _httpClientFactory = null;
@@ -684,6 +690,7 @@ class GoogleDriveSyncService {
     _credentialSubscription = null;
     _authClient?.close();
     _authClient = null;
+    _lastUploadedModifiedTime = null;
     await _secretStore.delete(accessTokenKey);
     await _secretStore.delete(refreshTokenKey);
     await _secretStore.delete(expiryKey);
@@ -888,6 +895,7 @@ class GoogleDriveSyncService {
   /// protect cloud state, and overwrites the file in place.
   Future<bool> uploadBackup(Map<String, dynamic> data) async {
     if (_driveApi == null) return false;
+    _lastUploadedModifiedTime = null;
     try {
       final remote = await _fetchBackupWithId(rethrowOnError: true);
 
@@ -897,21 +905,25 @@ class GoogleDriveSyncService {
       );
       final stream = Stream<List<int>>.value(bytes);
 
+      final drive.File uploaded;
       if (remote.fileId != null) {
-        await _driveApi!.files.update(
+        uploaded = await _driveApi!.files.update(
           drive.File(),
           remote.fileId!,
           uploadMedia: drive.Media(stream, bytes.length),
+          $fields: 'id, modifiedTime',
         );
       } else {
         final newFile = drive.File()
           ..name = syncFileName
           ..parents = ['appDataFolder'];
-        await _driveApi!.files.create(
+        uploaded = await _driveApi!.files.create(
           newFile,
           uploadMedia: drive.Media(stream, bytes.length),
+          $fields: 'id, modifiedTime',
         );
       }
+      _lastUploadedModifiedTime = uploaded.modifiedTime?.toUtc();
       return true;
     } catch (e) {
       debugPrint("Upload Error: $e");

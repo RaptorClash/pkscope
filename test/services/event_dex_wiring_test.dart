@@ -99,6 +99,23 @@ class _FakeEventRestoreDb extends Fake implements DatabaseService {
   }
 
   @override
+  Future<void> restoreFullBackupTransactionally({
+    required List<DexFolder> folders,
+    required List<UserDex> dexes,
+    required Map<String, List<String>> structure,
+    List<ShinyHunt> shinyHunts = const [],
+    List<Map<String, dynamic>> scannerTemplates = const [],
+    List<EventInstance> eventInstances = const [],
+  }) async {
+    savedDexes
+      ..clear()
+      ..addAll(dexes);
+    savedInstances
+      ..clear()
+      ..addAll(eventInstances);
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) {
     final name = invocation.memberName;
     if (name == #getAllPokemon ||

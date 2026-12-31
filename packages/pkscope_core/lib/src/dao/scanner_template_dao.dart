@@ -125,13 +125,17 @@ class ScannerTemplateDao {
   /// - Soft-deleted local rows are revived when an explicit non-deleted row is imported.
   ///
   /// Returns the number of inserted/updated rows.
-  Future<int> mergeImportedTemplates(List<Map<String, dynamic>> rows) async {
+  Future<int> mergeImportedTemplates(
+    List<Map<String, dynamic>> rows, {
+    DatabaseExecutor? executor,
+    int? updatedAtOverride,
+  }) async {
     if (rows.isEmpty) return 0;
-    final db = await _getDatabase();
-    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final now =
+        updatedAtOverride ?? DateTime.now().toUtc().millisecondsSinceEpoch;
     var applied = 0;
 
-    await db.transaction((txn) async {
+    Future<void> writeOn(DatabaseExecutor txn) async {
       for (final raw in rows) {
         final id = raw['id']?.toString().trim() ?? '';
         final name = raw['name']?.toString().trim() ?? '';
@@ -142,8 +146,10 @@ class ScannerTemplateDao {
 
         final payloadJson = raw['payload_json']?.toString() ?? '{}';
         final createdAt = (raw['created_at'] as num?)?.toInt() ?? now;
-        final updatedAt = (raw['updated_at'] as num?)?.toInt() ?? now;
-        final deletedAt = (raw['deleted_at'] as num?)?.toInt() ?? 0;
+        final updatedAt =
+            updatedAtOverride ?? (raw['updated_at'] as num?)?.toInt() ?? now;
+        final deletedAt =
+            updatedAtOverride != null ? 0 : (raw['deleted_at'] as num?)?.toInt() ?? 0;
 
         final existing = await txn.query(
           tableName,
@@ -189,6 +195,16 @@ class ScannerTemplateDao {
           applied++;
         }
       }
+    }
+
+    if (executor != null) {
+      await writeOn(executor);
+      return applied;
+    }
+
+    final db = await _getDatabase();
+    await db.transaction((txn) async {
+      await writeOn(txn);
     });
 
     return applied;

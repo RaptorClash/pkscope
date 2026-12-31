@@ -9,6 +9,7 @@ import 'package:pkscope/providers/dex_provider.dart';
 import 'package:pkscope/screens/pokemon_info/widgets/cross_dex_status_bar.dart';
 import 'package:pkscope/services/database_service.dart';
 import 'package:pkscope/utils/dex_logic_helper.dart';
+import 'package:pkscope_core/pkscope_core.dart' show PokemonStatusBatchItem;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -41,6 +42,10 @@ Pokemon _makePikachu() => Pokemon(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  setUpAll(() {
+    registerFallbackValue(<PokemonStatusBatchItem>[]);
+  });
+
   Future<DexProvider> createProvider({required List<UserDex> dexes}) async {
     SharedPreferences.setMockInitialValues({});
     final mockDb = _MockDb();
@@ -56,6 +61,8 @@ void main() {
     when(() => mockDb.getAllUserDexes()).thenAnswer((_) async => []);
     when(() => mockDb.getAllFolders()).thenAnswer((_) async => []);
     when(() => mockDb.getStructure()).thenAnswer((_) async => {'root': []});
+    when(() => mockDb.saveMultiplePokemonStatuses(any(), any()))
+        .thenAnswer((_) async {});
     when(
       () => mockDb.savePokemonStatus(
         any(),

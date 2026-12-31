@@ -14,6 +14,7 @@ import 'package:pkscope/screens/desktop_tracker/widgets/persistent_tracker_dock.
 import 'package:pkscope/screens/ignored_list/ignored_list_screen.dart';
 import 'package:pkscope/services/database_service.dart';
 import 'package:pkscope/utils/dex_logic_helper.dart';
+import 'package:pkscope_core/pkscope_core.dart' show PokemonStatusBatchItem;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -85,6 +86,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(_makeDex());
     registerFallbackValue(<String, List<String>>{});
+    registerFallbackValue(<PokemonStatusBatchItem>[]);
   });
 
   group('Issue #23 — DexLogicHelper ID normalization & ignored precision', () {
@@ -208,6 +210,8 @@ void main() {
       when(() => mockDb.getAllFolders()).thenAnswer((_) async => []);
       when(() => mockDb.getStructure()).thenAnswer((_) async => {'root': []});
       when(() => mockDb.saveUserDex(any())).thenAnswer((_) async {});
+      when(() => mockDb.saveMultiplePokemonStatuses(any(), any()))
+          .thenAnswer((_) async {});
       when(() => mockDb.savePokemonStatus(any(), any(), isCaught: any(named: 'isCaught')))
           .thenAnswer((_) async {});
 

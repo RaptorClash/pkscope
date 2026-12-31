@@ -7,7 +7,9 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:pkscope/providers/dex_provider.dart';
 import 'package:pkscope/services/database_service.dart';
 import 'package:pkscope/services/sync/google_drive_sync_coordinator.dart';
-import 'package:pkscope_core/pkscope_core.dart' show EventInstance;
+import 'package:pkscope_core/pkscope_core.dart'
+    show EventInstance, PokemonStatusBatchItem;
+import 'package:pkscope/models/shiny_hunt.dart';
 import 'package:pkscope/models/user_dex.dart';
 
 class MockDatabaseService extends Mock implements DatabaseService {}
@@ -48,6 +50,12 @@ void main() {
     );
     registerFallbackValue(DexFolder(id: 'dummy', title: 'dummy'));
     registerFallbackValue(<String, List<String>>{});
+    registerFallbackValue(<PokemonStatusBatchItem>[]);
+    registerFallbackValue(<DexFolder>[]);
+    registerFallbackValue(<UserDex>[]);
+    registerFallbackValue(<ShinyHunt>[]);
+    registerFallbackValue(<Map<String, dynamic>>[]);
+    registerFallbackValue(<EventInstance>[]);
   });
 
   group('DexProvider Actions Tests', () {
@@ -87,6 +95,18 @@ void main() {
           isCaught: any(named: 'isCaught'),
           isShiny: any(named: 'isShiny'),
           isIgnored: any(named: 'isIgnored'),
+        ),
+      ).thenAnswer((_) async {});
+      when(() => mockDb.saveMultiplePokemonStatuses(any(), any()))
+          .thenAnswer((_) async {});
+      when(
+        () => mockDb.restoreFullBackupTransactionally(
+          folders: any(named: 'folders'),
+          dexes: any(named: 'dexes'),
+          structure: any(named: 'structure'),
+          shinyHunts: any(named: 'shinyHunts'),
+          scannerTemplates: any(named: 'scannerTemplates'),
+          eventInstances: any(named: 'eventInstances'),
         ),
       ).thenAnswer((_) async {});
       when(() => mockDb.clearUserData()).thenAnswer((_) async {});
@@ -248,12 +268,18 @@ void main() {
       // Uncaught -> Caught
       provider.togglePokemon(dexId, '25');
       expect(provider.userDexes.first.caughtIds, contains('25'));
-      verify(() => mockDb.savePokemonStatus(dexId, '25', isCaught: true)).called(1);
+      final caughtBatch = verify(
+        () => mockDb.saveMultiplePokemonStatuses(dexId, captureAny()),
+      ).captured.single as List<PokemonStatusBatchItem>;
+      expect(caughtBatch.singleWhere((i) => i.uniqueId == '25').isCaught, isTrue);
 
       // Caught -> Uncaught
       provider.togglePokemon(dexId, '25');
       expect(provider.userDexes.first.caughtIds, isNot(contains('25')));
-      verify(() => mockDb.savePokemonStatus(dexId, '25', isCaught: false)).called(2);
+      final uncaughtBatch = verify(
+        () => mockDb.saveMultiplePokemonStatuses(dexId, captureAny()),
+      ).captured.single as List<PokemonStatusBatchItem>;
+      expect(uncaughtBatch.singleWhere((i) => i.uniqueId == '25').isCaught, isFalse);
     });
 
     test('togglePokemon mit Instanz-ID aktualisiert auch Base-ID', () {
@@ -357,10 +383,17 @@ void main() {
       expect(provider.structure['root'], equals(['f_imported']));
       expect(provider.structure['f_imported'], equals(['d_imported']));
 
-      verify(() => mockDb.clearUserData()).called(1);
-      verify(() => mockDb.saveFolder(any())).called(1);
-      verify(() => mockDb.saveUserDexWithPokemon(any())).called(1);
-      verify(() => mockDb.saveStructure(any())).called(1);
+      verifyNever(() => mockDb.clearUserData());
+      verify(
+        () => mockDb.restoreFullBackupTransactionally(
+          folders: any(named: 'folders'),
+          dexes: any(named: 'dexes'),
+          structure: any(named: 'structure'),
+          shinyHunts: any(named: 'shinyHunts'),
+          scannerTemplates: any(named: 'scannerTemplates'),
+          eventInstances: any(named: 'eventInstances'),
+        ),
+      ).called(1);
     });
 
     test('importJsonData bricht ab wenn keine Datei ausgewaehlt wird', () async {

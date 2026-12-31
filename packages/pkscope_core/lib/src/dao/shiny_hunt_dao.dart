@@ -31,10 +31,18 @@ class ShinyHuntDao {
   }
 
   /// Inserts or updates [hunt] non-destructively in local SQLite.
-  Future<void> saveShinyHunt(ShinyHunt hunt) async {
-    final db = await _getDatabase();
+  Future<void> saveShinyHunt(
+    ShinyHunt hunt, {
+    DatabaseExecutor? executor,
+    int? updatedAtOverride,
+  }) async {
+    final db = executor ?? await _getDatabase();
     final map = hunt.toMap();
-    map['updated_at'] = DateTime.now().toUtc().millisecondsSinceEpoch;
+    map['updated_at'] =
+        updatedAtOverride ?? DateTime.now().toUtc().millisecondsSinceEpoch;
+    if (updatedAtOverride != null) {
+      map['deleted_at'] = 0;
+    }
 
     final cols = map.keys.toList();
     final placeholders = cols.map((_) => '?').join(', ');

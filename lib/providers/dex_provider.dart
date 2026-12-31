@@ -1212,6 +1212,42 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     return false;
   }
 
+  static void _recordPendingStatus(
+    Map<String, ({bool? isCaught, bool? isShiny, bool? isAlpha})> pending,
+    String id, {
+    bool? isCaught,
+    bool? isShiny,
+    bool? isAlpha,
+  }) {
+    if (id.isEmpty || (isCaught == null && isShiny == null && isAlpha == null)) {
+      return;
+    }
+    final prev = pending[id];
+    pending[id] = (
+      isCaught: isCaught ?? prev?.isCaught,
+      isShiny: isShiny ?? prev?.isShiny,
+      isAlpha: isAlpha ?? prev?.isAlpha,
+    );
+  }
+
+  void _flushPendingStatusUpdates(
+    String dexId,
+    Map<String, ({bool? isCaught, bool? isShiny, bool? isAlpha})> pending,
+  ) {
+    if (pending.isEmpty) return;
+    final items = pending.entries
+        .map(
+          (e) => PokemonStatusBatchItem(
+            uniqueId: e.key,
+            isCaught: e.value.isCaught,
+            isShiny: e.value.isShiny,
+            isAlpha: e.value.isAlpha,
+          ),
+        )
+        .toList(growable: false);
+    unawaited(db.saveMultiplePokemonStatuses(dexId, items));
+  }
+
   void _unmarkStatusForPokemon(
     String dexId,
     UserDex dex,
@@ -1219,6 +1255,8 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     required bool isCaughtStatus,
     required bool isShinyStatus,
     bool isAlphaStatus = false,
+    Map<String, ({bool? isCaught, bool? isShiny, bool? isAlpha})>?
+        pendingUpdates,
   }) {
     final isInstance = pokemonUniqueId.contains('__');
     final baseId = DexLogicHelper.getBaseId(pokemonUniqueId);
@@ -1260,13 +1298,27 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       if (isShinyStatus || hadShiny) dex.shinyIds.remove(id);
       if (isAlphaStatus || hadAlpha) dex.alphaIds.remove(id);
 
-      db.savePokemonStatus(
-        dexId,
-        id,
-        isCaught: isCaughtStatus ? false : null,
-        isShiny: (isShinyStatus || hadShiny) ? false : null,
-        isAlpha: (isAlphaStatus || hadAlpha) ? false : null,
-      );
+      final isCaughtVal = isCaughtStatus ? false : null;
+      final isShinyVal = (isShinyStatus || hadShiny) ? false : null;
+      final isAlphaVal = (isAlphaStatus || hadAlpha) ? false : null;
+
+      if (pendingUpdates != null) {
+        _recordPendingStatus(
+          pendingUpdates,
+          id,
+          isCaught: isCaughtVal,
+          isShiny: isShinyVal,
+          isAlpha: isAlphaVal,
+        );
+      } else {
+        db.savePokemonStatus(
+          dexId,
+          id,
+          isCaught: isCaughtVal,
+          isShiny: isShinyVal,
+          isAlpha: isAlphaVal,
+        );
+      }
     }
 
     bool checkOtherGenderHasStatus() {
@@ -1420,15 +1472,18 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     final rawBaseNumber = baseId.split('_').first;
     final isSecondary = DexLogicHelper.isSecondaryForm(baseId);
 
+    final pendingUpdates =
+        <String, ({bool? isCaught, bool? isShiny, bool? isAlpha})>{};
+
     if (isCaught) {
       if (!dex.caughtIds.contains(pokemonUniqueId)) {
         dex.caughtIds.add(pokemonUniqueId);
       }
-      db.savePokemonStatus(dexId, pokemonUniqueId, isCaught: true);
+      _recordPendingStatus(pendingUpdates, pokemonUniqueId, isCaught: true);
 
       if (!isSecondary && !dex.caughtIds.contains(rawBaseNumber)) {
         dex.caughtIds.add(rawBaseNumber);
-        db.savePokemonStatus(dexId, rawBaseNumber, isCaught: true);
+        _recordPendingStatus(pendingUpdates, rawBaseNumber, isCaught: true);
       }
 
       if (isInstance) {
@@ -1438,7 +1493,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
 
         if (baseId.isNotEmpty && !wasBaseIdCaught) {
           dex.caughtIds.add(baseId);
-          db.savePokemonStatus(dexId, baseId, isCaught: true);
+          _recordPendingStatus(pendingUpdates, baseId, isCaught: true);
         }
         if (wasBaseIdCaught && !hadOtherInstanceCaught) {
           final allInst = dex.customBoxes
@@ -1451,7 +1506,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
             final primaryInst = allInst.first;
             if (!dex.caughtIds.contains(primaryInst)) {
               dex.caughtIds.add(primaryInst);
-              db.savePokemonStatus(dexId, primaryInst, isCaught: true);
+              _recordPendingStatus(pendingUpdates, primaryInst, isCaught: true);
             }
           }
         }
@@ -1460,7 +1515,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
           if (!dex.caughtIds.contains(baseId)) {
             dex.caughtIds.add(baseId);
           }
-          db.savePokemonStatus(dexId, baseId, isCaught: true);
+          _recordPendingStatus(pendingUpdates, baseId, isCaught: true);
         }
         for (var box in dex.customBoxes) {
           for (var id in box.pokemonIds) {
@@ -1468,15 +1523,20 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
               if (!dex.caughtIds.contains(id)) {
                 dex.caughtIds.add(id);
               }
-              db.savePokemonStatus(dexId, id, isCaught: true);
+              _recordPendingStatus(pendingUpdates, id, isCaught: true);
             }
           }
         }
       }
-      triggerAutoUpload();
     } else {
-      _unmarkStatusForPokemon(dexId, dex, pokemonUniqueId, isCaughtStatus: true, isShinyStatus: false);
-      triggerAutoUpload();
+      _unmarkStatusForPokemon(
+        dexId,
+        dex,
+        pokemonUniqueId,
+        isCaughtStatus: true,
+        isShinyStatus: false,
+        pendingUpdates: pendingUpdates,
+      );
     }
 
     if (dex.isShinyDex) {
@@ -1486,10 +1546,10 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
           if (!dex.shinyIds.contains(pokemonUniqueId)) {
             dex.shinyIds.add(pokemonUniqueId);
           }
-          db.savePokemonStatus(dexId, pokemonUniqueId, isShiny: true);
+          _recordPendingStatus(pendingUpdates, pokemonUniqueId, isShiny: true);
           if (!isSecondary && !dex.shinyIds.contains(rawBaseNumber)) {
             dex.shinyIds.add(rawBaseNumber);
-            db.savePokemonStatus(dexId, rawBaseNumber, isShiny: true);
+            _recordPendingStatus(pendingUpdates, rawBaseNumber, isShiny: true);
           }
           if (isInstance) {
             final wasBaseIdShiny = dex.shinyIds.contains(baseId);
@@ -1498,7 +1558,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
 
             if (baseId.isNotEmpty && !wasBaseIdShiny) {
               dex.shinyIds.add(baseId);
-              db.savePokemonStatus(dexId, baseId, isShiny: true);
+              _recordPendingStatus(pendingUpdates, baseId, isShiny: true);
             }
             if (wasBaseIdShiny && !hadOtherInstanceShiny) {
               final allInst = dex.customBoxes
@@ -1511,7 +1571,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
                 final primaryInst = allInst.first;
                 if (!dex.shinyIds.contains(primaryInst)) {
                   dex.shinyIds.add(primaryInst);
-                  db.savePokemonStatus(dexId, primaryInst, isShiny: true);
+                  _recordPendingStatus(pendingUpdates, primaryInst, isShiny: true);
                 }
               }
             }
@@ -1520,23 +1580,32 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
               if (!dex.shinyIds.contains(baseId)) {
                 dex.shinyIds.add(baseId);
               }
-              db.savePokemonStatus(dexId, baseId, isShiny: true);
+              _recordPendingStatus(pendingUpdates, baseId, isShiny: true);
             }
             for (var box in dex.customBoxes) {
               for (var id in box.pokemonIds) {
                 if (id.contains('__') && DexLogicHelper.getBaseId(id) == baseId) {
                   if (!dex.shinyIds.contains(id)) dex.shinyIds.add(id);
-                  db.savePokemonStatus(dexId, id, isShiny: true);
+                  _recordPendingStatus(pendingUpdates, id, isShiny: true);
                 }
               }
             }
           }
         } else {
-          _unmarkStatusForPokemon(dexId, dex, pokemonUniqueId, isCaughtStatus: false, isShinyStatus: true);
+          _unmarkStatusForPokemon(
+            dexId,
+            dex,
+            pokemonUniqueId,
+            isCaughtStatus: false,
+            isShinyStatus: true,
+            pendingUpdates: pendingUpdates,
+          );
         }
-        triggerAutoUpload();
       }
     }
+
+    _flushPendingStatusUpdates(dexId, pendingUpdates);
+    triggerAutoUpload();
 
     if (propagateSync) {
       _propagateCrossDexSyncSync(
@@ -1577,15 +1646,18 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     final rawBaseNumber = baseId.split('_').first;
     final isSecondary = DexLogicHelper.isSecondaryForm(baseId);
 
+    final pendingUpdates =
+        <String, ({bool? isCaught, bool? isShiny, bool? isAlpha})>{};
+
     if (isShiny) {
       if (!dex.shinyIds.contains(pokemonUniqueId)) {
         dex.shinyIds.add(pokemonUniqueId);
       }
-      db.savePokemonStatus(dexId, pokemonUniqueId, isShiny: true);
+      _recordPendingStatus(pendingUpdates, pokemonUniqueId, isShiny: true);
 
       if (!isSecondary && !dex.shinyIds.contains(rawBaseNumber)) {
         dex.shinyIds.add(rawBaseNumber);
-        db.savePokemonStatus(dexId, rawBaseNumber, isShiny: true);
+        _recordPendingStatus(pendingUpdates, rawBaseNumber, isShiny: true);
       }
 
       if (isInstance) {
@@ -1595,7 +1667,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
 
         if (baseId.isNotEmpty && !wasBaseIdShiny) {
           dex.shinyIds.add(baseId);
-          db.savePokemonStatus(dexId, baseId, isShiny: true);
+          _recordPendingStatus(pendingUpdates, baseId, isShiny: true);
         }
         if (wasBaseIdShiny && !hadOtherInstanceShiny) {
           final allInst = dex.customBoxes
@@ -1608,7 +1680,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
             final primaryInst = allInst.first;
             if (!dex.shinyIds.contains(primaryInst)) {
               dex.shinyIds.add(primaryInst);
-              db.savePokemonStatus(dexId, primaryInst, isShiny: true);
+              _recordPendingStatus(pendingUpdates, primaryInst, isShiny: true);
             }
           }
         }
@@ -1617,7 +1689,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
           if (!dex.shinyIds.contains(baseId)) {
             dex.shinyIds.add(baseId);
           }
-          db.savePokemonStatus(dexId, baseId, isShiny: true);
+          _recordPendingStatus(pendingUpdates, baseId, isShiny: true);
         }
         for (var box in dex.customBoxes) {
           for (var id in box.pokemonIds) {
@@ -1625,15 +1697,20 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
               if (!dex.shinyIds.contains(id)) {
                 dex.shinyIds.add(id);
               }
-              db.savePokemonStatus(dexId, id, isShiny: true);
+              _recordPendingStatus(pendingUpdates, id, isShiny: true);
             }
           }
         }
       }
-      triggerAutoUpload();
     } else {
-      _unmarkStatusForPokemon(dexId, dex, pokemonUniqueId, isCaughtStatus: false, isShinyStatus: true);
-      triggerAutoUpload();
+      _unmarkStatusForPokemon(
+        dexId,
+        dex,
+        pokemonUniqueId,
+        isCaughtStatus: false,
+        isShinyStatus: true,
+        pendingUpdates: pendingUpdates,
+      );
     }
 
     if (dex.isShinyDex) {
@@ -1643,10 +1720,10 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
           if (!dex.caughtIds.contains(pokemonUniqueId)) {
             dex.caughtIds.add(pokemonUniqueId);
           }
-          db.savePokemonStatus(dexId, pokemonUniqueId, isCaught: true);
+          _recordPendingStatus(pendingUpdates, pokemonUniqueId, isCaught: true);
           if (!isSecondary && !dex.caughtIds.contains(rawBaseNumber)) {
             dex.caughtIds.add(rawBaseNumber);
-            db.savePokemonStatus(dexId, rawBaseNumber, isCaught: true);
+            _recordPendingStatus(pendingUpdates, rawBaseNumber, isCaught: true);
           }
           if (isInstance) {
             final wasBaseIdCaught = dex.caughtIds.contains(baseId);
@@ -1655,7 +1732,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
 
             if (baseId.isNotEmpty && !wasBaseIdCaught) {
               dex.caughtIds.add(baseId);
-              db.savePokemonStatus(dexId, baseId, isCaught: true);
+              _recordPendingStatus(pendingUpdates, baseId, isCaught: true);
             }
             if (wasBaseIdCaught && !hadOtherInstanceCaught) {
               final allInst = dex.customBoxes
@@ -1668,7 +1745,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
                 final primaryInst = allInst.first;
                 if (!dex.caughtIds.contains(primaryInst)) {
                   dex.caughtIds.add(primaryInst);
-                  db.savePokemonStatus(dexId, primaryInst, isCaught: true);
+                  _recordPendingStatus(pendingUpdates, primaryInst, isCaught: true);
                 }
               }
             }
@@ -1677,23 +1754,32 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
               if (!dex.caughtIds.contains(baseId)) {
                 dex.caughtIds.add(baseId);
               }
-              db.savePokemonStatus(dexId, baseId, isCaught: true);
+              _recordPendingStatus(pendingUpdates, baseId, isCaught: true);
             }
             for (var box in dex.customBoxes) {
               for (var id in box.pokemonIds) {
                 if (id.contains('__') && DexLogicHelper.getBaseId(id) == baseId) {
                   if (!dex.caughtIds.contains(id)) dex.caughtIds.add(id);
-                  db.savePokemonStatus(dexId, id, isCaught: true);
+                  _recordPendingStatus(pendingUpdates, id, isCaught: true);
                 }
               }
             }
           }
         } else {
-          _unmarkStatusForPokemon(dexId, dex, pokemonUniqueId, isCaughtStatus: true, isShinyStatus: false);
+          _unmarkStatusForPokemon(
+            dexId,
+            dex,
+            pokemonUniqueId,
+            isCaughtStatus: true,
+            isShinyStatus: false,
+            pendingUpdates: pendingUpdates,
+          );
         }
-        triggerAutoUpload();
       }
     }
+
+    _flushPendingStatusUpdates(dexId, pendingUpdates);
+    triggerAutoUpload();
 
     if (propagateSync) {
       _propagateCrossDexSyncSync(
@@ -1933,63 +2019,38 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       return false;
     }
 
-    await _runBeforeFullRestoreHooks();
-    await db.clearUserData();
-
-    _folders.clear();
-    _userDexes.clear();
-    structure.clear();
-    eventInstances = [];
-
-    for (final folder in bundle.folders) {
-      _folders.add(folder);
-      await db.saveFolder(folder);
-    }
-
-    for (final dex in bundle.dexes) {
-      _userDexes.add(dex);
-      await db.saveUserDexWithPokemon(dex);
-    }
-
-    bundle.structure.forEach((key, value) {
-      structure[key] = List<String>.from(value);
-    });
-    sanitizeStructure(persist: false);
-    await db.saveStructure(structure);
-
+    // Pre-parse optional collections and sanitize structure BEFORE mutating
+    // SQLite or in-memory state so a failure leaves existing data untouched.
+    final parsedHunts = <ShinyHunt>[];
     if (data['shiny_hunts'] is List) {
       for (final hData in (data['shiny_hunts'] as List)) {
         if (hData is! Map) continue;
         try {
           final map = Map<String, dynamic>.from(hData);
           if (((map['deleted_at'] as num?)?.toInt() ?? 0) != 0) continue;
-          final h = ShinyHunt.fromMap(map);
-          await db.saveShinyHunt(h);
+          parsedHunts.add(ShinyHunt.fromMap(map));
         } catch (_) {
           continue;
         }
       }
     }
 
+    final parsedTemplates = <Map<String, dynamic>>[];
     if (data['scanner_templates'] is List) {
       try {
-        final rows = <Map<String, dynamic>>[];
         for (final tData in (data['scanner_templates'] as List)) {
           if (tData is! Map) continue;
           final map = Map<String, dynamic>.from(tData);
           if (((map['deleted_at'] as num?)?.toInt() ?? 0) != 0) continue;
-          rows.add(map);
-        }
-        if (rows.isNotEmpty) {
-          await db.scannerTemplateDao.mergeImportedTemplates(rows);
+          parsedTemplates.add(map);
         }
       } catch (_) {
-        // Keep Dex import resilient if template payload contains malformed entries
+        // Keep Dex import resilient if template payload contains malformed entries.
       }
     }
 
+    final parsedInstances = <EventInstance>[];
     if (data['event_instances'] is List) {
-      final restoredInstances = <EventInstance>[];
       for (final iData in (data['event_instances'] as List)) {
         if (iData is! Map) continue;
         try {
@@ -1999,20 +2060,93 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
           if (inst.id.isEmpty || inst.dexId.isEmpty || inst.eventId.isEmpty) {
             continue;
           }
-          await db.saveEventInstance(inst);
-          restoredInstances.add(inst);
+          parsedInstances.add(inst);
         } catch (_) {
           continue;
         }
       }
-      eventInstances = restoredInstances;
     }
 
-    await _runAfterFullRestoreHooks();
+    final newStructure = <String, List<String>>{};
+    bundle.structure.forEach((key, value) {
+      newStructure[key] = List<String>.from(value);
+    });
+    _sanitizeStructureMap(
+      newStructure,
+      bundle.folders,
+      bundle.dexes,
+    );
+
+    await _runBeforeFullRestoreHooks();
+    try {
+      await db.restoreFullBackupTransactionally(
+        folders: bundle.folders,
+        dexes: bundle.dexes,
+        structure: newStructure,
+        shinyHunts: parsedHunts,
+        scannerTemplates: parsedTemplates,
+        eventInstances: parsedInstances,
+      );
+
+      _folders
+        ..clear()
+        ..addAll(bundle.folders);
+      _userDexes
+        ..clear()
+        ..addAll(bundle.dexes);
+      structure
+        ..clear()
+        ..addAll(newStructure);
+      eventInstances = parsedInstances;
+    } finally {
+      await _runAfterFullRestoreHooks();
+    }
     notifyListeners();
     NotificationHelper.showSuccess(t.import_success);
     triggerAutoUpload();
     return true;
+  }
+
+  static bool _sanitizeStructureMap(
+    Map<String, List<String>> targetStructure,
+    List<DexFolder> targetFolders,
+    List<UserDex> targetDexes,
+  ) {
+    if (targetDexes.isEmpty && targetFolders.isEmpty) return false;
+    final validFolderIds = targetFolders.map((f) => f.id).toSet();
+    final validDexIds = targetDexes.map((d) => d.id).toSet();
+    bool changed = false;
+
+    for (final key in targetStructure.keys.toList()) {
+      if (key != 'root' && !validFolderIds.contains(key)) {
+        targetStructure.remove(key);
+        changed = true;
+        continue;
+      }
+      final list = targetStructure[key]!;
+      final originalLen = list.length;
+      list.retainWhere((id) =>
+          id.startsWith('folder_') ? validFolderIds.contains(id) : validDexIds.contains(id));
+      if (list.length != originalLen) {
+        changed = true;
+      }
+    }
+
+    targetStructure.putIfAbsent('root', () => []);
+    final allReferencedIds = targetStructure.values.expand((l) => l).toSet();
+    for (final folder in targetFolders) {
+      if (!allReferencedIds.contains(folder.id)) {
+        targetStructure['root']!.add(folder.id);
+        changed = true;
+      }
+    }
+    for (final dex in targetDexes) {
+      if (!allReferencedIds.contains(dex.id)) {
+        targetStructure['root']!.add(dex.id);
+        changed = true;
+      }
+    }
+    return changed;
   }
 
   /// Imports only the selected Dexes from [bundle] without overwriting existing Dexes, folders, or Shiny Hunts.

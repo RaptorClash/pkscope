@@ -176,7 +176,12 @@ class GoogleDriveSyncCoordinator {
 
       if (success) {
         debugPrint("Lautloser Upload erfolgreich.");
-        _lastSyncTime = DateTime.now().toUtc();
+        final serverTime =
+            syncService.lastUploadedModifiedTime ??
+            await syncService.getRemoteModifiedTime();
+        if (serverTime != null) {
+          _lastSyncTime = serverTime.toUtc();
+        }
         if (_mutationRevision == targetRevision &&
             _pendingRequeueDelay == null) {
           _hasPendingChanges = false;
@@ -267,7 +272,7 @@ class GoogleDriveSyncCoordinator {
             isLocalEmpty: isLocalEmptyResolver?.call() ?? false,
             onMergeLegacyFormat: legacyFormatMerger,
           );
-          _lastSyncTime = DateTime.now().toUtc();
+          _lastSyncTime = remoteTime.toUtc();
         }
       }
     } finally {
@@ -299,7 +304,7 @@ class GoogleDriveSyncCoordinator {
             isLocalEmpty: isLocalEmptyResolver?.call() ?? false,
             onMergeLegacyFormat: legacyFormatMerger,
           );
-          _lastSyncTime = DateTime.now().toUtc();
+          _lastSyncTime = remoteTime.toUtc();
         }
       }
 

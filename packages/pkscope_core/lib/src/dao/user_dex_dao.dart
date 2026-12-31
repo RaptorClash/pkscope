@@ -85,7 +85,11 @@ class UserDexDao {
   }
 
   /// Inserts or updates the [dex] configuration non-destructively in local SQLite.
-  Future<void> saveUserDex(UserDex dex, {DatabaseExecutor? executor}) async {
+  Future<void> saveUserDex(
+    UserDex dex, {
+    DatabaseExecutor? executor,
+    int? updatedAtOverride,
+  }) async {
     final db = executor ?? await _getDatabase();
     Map<String, dynamic> dexMap = dex.toMap();
     dexMap.remove('caught_ids');
@@ -96,7 +100,8 @@ class UserDexDao {
     dexMap.remove('caught_tera_types');
     dexMap.remove('caught_languages');
     dexMap.remove('entry_metadata');
-    dexMap['updated_at'] = DateTime.now().toUtc().millisecondsSinceEpoch;
+    dexMap['updated_at'] =
+        updatedAtOverride ?? DateTime.now().toUtc().millisecondsSinceEpoch;
     dexMap['deleted_at'] = 0;
 
     final info = await db.rawQuery("PRAGMA table_info('user_dexes')");
@@ -121,9 +126,14 @@ class UserDexDao {
   Future<void> saveUserDexWithPokemon(
     UserDex dex, {
     DatabaseExecutor? executor,
+    int? updatedAtOverride,
   }) async {
     Future<void> writeOn(DatabaseExecutor exec) async {
-      await saveUserDex(dex, executor: exec);
+      await saveUserDex(
+        dex,
+        executor: exec,
+        updatedAtOverride: updatedAtOverride,
+      );
 
       final caughtSet = dex.caughtIds.toSet();
       final shinySet = dex.shinyIds.toSet();
@@ -142,7 +152,8 @@ class UserDexDao {
 
       if (allIds.isEmpty) return;
 
-      final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+      final now =
+          updatedAtOverride ?? DateTime.now().toUtc().millisecondsSinceEpoch;
       final batch = exec.batch();
       for (final uid in allIds) {
         final ribbons = (dex.caughtRibbons[uid] ?? const <String>[]).join(',');
@@ -370,33 +381,81 @@ class UserDexDao {
     });
   }
 
-  /// Cleans up orphaned custom form IDs that were unselected from a Dex.
+  /// Soft-resets orphaned custom form IDs that were unselected from a Dex so
+  /// cloud sync propagates the removal without breaking compatibility with
+  /// older clients (no schema migration required for `user_pokemon`).
   Future<int> cleanupOrphanedPokemon(String dexId, Set<String> activeUniqueIds) async {
     final db = await _getDatabase();
-    final rows = await db.query(
-      'user_pokemon',
-      columns: ['unique_id'],
-      where: 'dex_id = ?',
-      whereArgs: [dexId],
-    );
+    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    int resetCount = 0;
 
-    int deletedCount = 0;
-    final batch = db.batch();
-    for (final row in rows) {
-      final uId = row['unique_id'] as String? ?? '';
-      if (uId.contains('__') && !activeUniqueIds.contains(uId)) {
-        batch.delete(
+    await db.transaction((txn) async {
+      final rows = await txn.query(
+        'user_pokemon',
+        columns: [
+          'unique_id',
+          'is_caught',
+          'is_shiny',
+          'is_ignored',
+          'is_alpha',
+          'caught_ribbons',
+          'caught_tera_types',
+          'caught_languages',
+          'caught_ball',
+          'caught_date',
+          'origin_game',
+          'notes',
+        ],
+        where: 'dex_id = ?',
+        whereArgs: [dexId],
+      );
+
+      final batch = txn.batch();
+      for (final row in rows) {
+        final uId = row['unique_id'] as String? ?? '';
+        if (!uId.contains('__') || activeUniqueIds.contains(uId)) continue;
+
+        final hasData =
+            ((row['is_caught'] as num?)?.toInt() ?? 0) != 0 ||
+            ((row['is_shiny'] as num?)?.toInt() ?? 0) != 0 ||
+            ((row['is_ignored'] as num?)?.toInt() ?? 0) != 0 ||
+            ((row['is_alpha'] as num?)?.toInt() ?? 0) != 0 ||
+            (row['caught_ribbons']?.toString() ?? '').isNotEmpty ||
+            (row['caught_tera_types']?.toString() ?? '').isNotEmpty ||
+            (row['caught_languages']?.toString() ?? '').isNotEmpty ||
+            (row['caught_ball']?.toString() ?? '').isNotEmpty ||
+            (row['caught_date']?.toString() ?? '').isNotEmpty ||
+            (row['origin_game']?.toString() ?? '').isNotEmpty ||
+            (row['notes']?.toString() ?? '').isNotEmpty;
+        if (!hasData) continue;
+
+        batch.update(
           'user_pokemon',
+          {
+            'is_caught': 0,
+            'is_shiny': 0,
+            'is_ignored': 0,
+            'is_alpha': 0,
+            'caught_ribbons': '',
+            'caught_tera_types': '',
+            'caught_languages': '',
+            'caught_ball': '',
+            'caught_date': '',
+            'origin_game': '',
+            'notes': '',
+            'updated_at': now,
+          },
           where: 'dex_id = ? AND unique_id = ?',
           whereArgs: [dexId, uId],
         );
-        deletedCount++;
+        resetCount++;
       }
-    }
-    if (deletedCount > 0) {
-      await batch.commit(noResult: true);
-    }
-    return deletedCount;
+      if (resetCount > 0) {
+        await batch.commit(noResult: true);
+      }
+    });
+
+    return resetCount;
   }
 
   Future<List<DexFolder>> getAllFolders() async {
@@ -409,10 +468,15 @@ class UserDexDao {
     return maps.map((m) => DexFolder.fromMap(m)).toList();
   }
 
-  Future<void> saveFolder(DexFolder folder, {DatabaseExecutor? executor}) async {
+  Future<void> saveFolder(
+    DexFolder folder, {
+    DatabaseExecutor? executor,
+    int? updatedAtOverride,
+  }) async {
     final db = executor ?? await _getDatabase();
     Map<String, dynamic> folderMap = folder.toMap();
-    folderMap['updated_at'] = DateTime.now().toUtc().millisecondsSinceEpoch;
+    folderMap['updated_at'] =
+        updatedAtOverride ?? DateTime.now().toUtc().millisecondsSinceEpoch;
     folderMap['deleted_at'] = 0;
 
     final cols = folderMap.keys.toList();
@@ -608,26 +672,90 @@ class UserDexDao {
   Future<void> saveStructure(
     Map<String, List<String>> structure, {
     DatabaseExecutor? executor,
+    int? updatedAtOverride,
   }) async {
-    final db = executor ?? await _getDatabase();
-    int now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final now =
+        updatedAtOverride ?? DateTime.now().toUtc().millisecondsSinceEpoch;
 
-    await db.update('folder_structure', {'deleted_at': now, 'updated_at': now});
+    Future<void> writeOn(DatabaseExecutor target) async {
+      await target.update(
+        'folder_structure',
+        {'deleted_at': now, 'updated_at': now},
+      );
 
-    Batch batch = db.batch();
-    structure.forEach((parentId, children) {
-      for (int i = 0; i < children.length; i++) {
-        batch.rawInsert('''
-          INSERT INTO folder_structure (parent_id, child_id, order_index, updated_at, deleted_at)
-          VALUES (?, ?, ?, ?, 0)
-          ON CONFLICT(parent_id, child_id) DO UPDATE SET
-            order_index = excluded.order_index,
-            updated_at = excluded.updated_at,
-            deleted_at = 0
-        ''', [parentId, children[i], i, now]);
-      }
+      final batch = target.batch();
+      structure.forEach((parentId, children) {
+        for (int i = 0; i < children.length; i++) {
+          batch.rawInsert('''
+            INSERT INTO folder_structure (parent_id, child_id, order_index, updated_at, deleted_at)
+            VALUES (?, ?, ?, ?, 0)
+            ON CONFLICT(parent_id, child_id) DO UPDATE SET
+              order_index = excluded.order_index,
+              updated_at = excluded.updated_at,
+              deleted_at = 0
+          ''', [parentId, children[i], i, now]);
+        }
+      });
+      await batch.commit(noResult: true);
+    }
+
+    if (executor != null) {
+      await writeOn(executor);
+      return;
+    }
+
+    final db = await _getDatabase();
+    await db.transaction((txn) async {
+      await writeOn(txn);
     });
-    await batch.commit(noResult: true);
+  }
+
+  /// Soft-deletes all user tables with tombstones and soft-resets `user_pokemon`
+  /// rows inside an active restore transaction so cloud sync propagates removals
+  /// cleanly instead of resurrecting deleted records.
+  Future<void> softResetUserDataForRestore({
+    required DatabaseExecutor executor,
+    required int tombstoneTimestampMs,
+  }) async {
+    const softDeleteTables = [
+      'user_dexes',
+      'folders',
+      'folder_structure',
+      'shiny_hunts',
+      'event_instances',
+      'scanner_templates',
+    ];
+    for (final table in softDeleteTables) {
+      final info = await executor.rawQuery("PRAGMA table_info('$table')");
+      if (info.isEmpty) continue;
+      await executor.rawUpdate(
+        'UPDATE $table SET deleted_at = ?, '
+        'updated_at = CASE WHEN updated_at >= ? THEN updated_at + 1 ELSE ? END',
+        [tombstoneTimestampMs, tombstoneTimestampMs, tombstoneTimestampMs],
+      );
+    }
+
+    final upInfo = await executor.rawQuery("PRAGMA table_info('user_pokemon')");
+    if (upInfo.isNotEmpty) {
+      await executor.rawUpdate(
+        '''
+        UPDATE user_pokemon SET
+          is_caught = 0,
+          is_shiny = 0,
+          is_ignored = 0,
+          is_alpha = 0,
+          caught_ribbons = '',
+          caught_tera_types = '',
+          caught_languages = '',
+          caught_ball = '',
+          caught_date = '',
+          origin_game = '',
+          notes = '',
+          updated_at = CASE WHEN updated_at >= ? THEN updated_at + 1 ELSE ? END
+        ''',
+        [tombstoneTimestampMs, tombstoneTimestampMs],
+      );
+    }
   }
 
   Future<void> clearUserData() async {

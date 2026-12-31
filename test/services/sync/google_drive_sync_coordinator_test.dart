@@ -24,6 +24,8 @@ void main() {
 
     when(() => mockSyncService.isSignedIn).thenReturn(true);
     when(() => mockSyncService.uploadBackup(any())).thenAnswer((_) async => true);
+    when(() => mockSyncService.lastUploadedModifiedTime)
+        .thenReturn(DateTime.utc(2026, 1, 1));
     when(() => mockSyncService.downloadBackup()).thenAnswer((_) async => {'format_version': 2});
     when(() => mockSyncService.getRemoteModifiedTime()).thenAnswer((_) async => null);
     when(() => mockDb.exportCloudSyncData()).thenAnswer((_) async => {'format_version': 2});

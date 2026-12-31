@@ -320,20 +320,20 @@ void main() {
       expect(partial, isNotNull);
       expect(partial!.dexes.map((d) => d.id), equals(['dex_root']));
 
-      expect(
-        DexStorageService.parseImportPayload({
-          'user_dexes': [
-            {
-              'id': 'bad_v2',
-              'title': 'Broken',
-              'region': 'kanto',
-              'custom_boxes': '{invalid-json',
-              'deleted_at': 0,
-            },
-          ],
-        }),
-        isNull,
-      );
+      final recoveredV2 = DexStorageService.parseImportPayload({
+        'user_dexes': [
+          {
+            'id': 'bad_v2',
+            'title': 'Recovered',
+            'region': 'kanto',
+            'custom_boxes': '{invalid-json',
+            'deleted_at': 0,
+          },
+        ],
+      });
+      expect(recoveredV2, isNotNull);
+      expect(recoveredV2!.dexes.single.id, equals('bad_v2'));
+      expect(recoveredV2.dexes.single.customBoxes, isEmpty);
 
       expect(
         DexStorageService.parseImportPayload({

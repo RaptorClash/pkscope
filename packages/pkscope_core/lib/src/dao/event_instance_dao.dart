@@ -54,14 +54,22 @@ class EventInstanceDao {
   }
 
   /// Non-destructive upsert of an [EventInstance].
-  Future<void> saveInstance(EventInstance instance) async {
-    final db = await _getDatabase();
-    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+  Future<void> saveInstance(
+    EventInstance instance, {
+    DatabaseExecutor? executor,
+    int? updatedAtOverride,
+  }) async {
+    final db = executor ?? await _getDatabase();
+    final now =
+        updatedAtOverride ?? DateTime.now().toUtc().millisecondsSinceEpoch;
     final map = instance.toMap();
     if ((map['created_at'] as int? ?? 0) == 0) {
       map['created_at'] = now;
     }
-    if ((map['updated_at'] as int? ?? 0) == 0) {
+    if (updatedAtOverride != null) {
+      map['updated_at'] = updatedAtOverride;
+      map['deleted_at'] = 0;
+    } else if ((map['updated_at'] as int? ?? 0) == 0) {
       map['updated_at'] = now;
     }
 

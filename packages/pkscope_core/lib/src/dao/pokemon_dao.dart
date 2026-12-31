@@ -52,16 +52,12 @@ class PokemonDao {
     try {
       final db = await _getDatabase();
       final results = await db.query('shiny_locks');
-      if (results.isNotEmpty) {
-        _cachedShinyLocks = results;
-        return _cachedShinyLocks!;
-      }
+      _cachedShinyLocks = results;
+      return _cachedShinyLocks!;
     } catch (e) {
       onLog?.call('Database query for shiny_locks failed: $e');
+      return const [];
     }
-
-    _cachedShinyLocks = const [];
-    return _cachedShinyLocks!;
   }
 
   /// Returns all Pokémon from the reference database including their forms.

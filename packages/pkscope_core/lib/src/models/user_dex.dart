@@ -294,9 +294,7 @@ class UserDex {
       megaSort: map['mega_sort']?.toString() ?? 'origin',
       gmaxSort: map['gmax_sort']?.toString() ?? 'origin',
       regionalSort: map['regional_sort']?.toString() ?? 'mechanic',
-      customBoxes: map['custom_boxes'] != null && map['custom_boxes'].toString().isNotEmpty
-          ? List<CustomBoxState>.from(jsonDecode(map['custom_boxes']).map((x) => CustomBoxState.fromMap(x)))
-          : [],
+      customBoxes: _decodeCustomBoxes(map['custom_boxes']),
       syncLinks: _decodeSyncLinks(map['sync_links']),
       caughtRibbons: {},
       caughtTeraTypes: {},
@@ -485,6 +483,35 @@ class UserDex {
       }
     }
     return links;
+  }
+
+  static List<CustomBoxState> _decodeCustomBoxes(Object? raw) {
+    if (raw == null) return [];
+    List<dynamic>? list;
+    if (raw is List) {
+      list = raw;
+    } else {
+      final str = raw.toString().trim();
+      if (str.isEmpty) return [];
+      try {
+        final decoded = jsonDecode(str);
+        if (decoded is List) list = decoded;
+      } catch (_) {}
+    }
+    if (list == null) return [];
+    final boxes = <CustomBoxState>[];
+    for (final item in list) {
+      try {
+        if (item is Map<String, dynamic>) {
+          boxes.add(CustomBoxState.fromMap(item));
+        } else if (item is Map) {
+          boxes.add(CustomBoxState.fromMap(Map<String, dynamic>.from(item)));
+        }
+      } catch (_) {
+        // Skip malformed custom box entries instead of crashing startup.
+      }
+    }
+    return boxes;
   }
 
   static List<String> _decodeStringList(Object? raw) {

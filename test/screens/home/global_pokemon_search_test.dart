@@ -11,6 +11,7 @@ import 'package:pkscope/screens/home/widgets/home_dex_tree_view.dart';
 import 'package:pkscope/services/database_service.dart';
 import 'package:pkscope/utils/dex_logic_helper.dart';
 import 'package:pkscope/widgets/universal_poke_image.dart';
+import 'package:pkscope_core/pkscope_core.dart' show PokemonStatusBatchItem;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -66,6 +67,7 @@ void main() {
       ),
     );
     registerFallbackValue(<String, List<String>>{});
+    registerFallbackValue(<PokemonStatusBatchItem>[]);
   });
 
   Future<DexProvider> createSeededProvider() async {
@@ -90,6 +92,8 @@ void main() {
     when(() => mockDb.getStructure()).thenAnswer((_) async => {'root': []});
     when(() => mockDb.saveUserDex(any())).thenAnswer((_) async {});
     when(() => mockDb.saveStructure(any())).thenAnswer((_) async {});
+    when(() => mockDb.saveMultiplePokemonStatuses(any(), any()))
+        .thenAnswer((_) async {});
     when(
       () => mockDb.savePokemonStatus(
         any(),
