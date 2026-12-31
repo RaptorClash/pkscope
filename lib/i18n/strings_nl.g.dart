@@ -3418,6 +3418,23 @@ class _Translations$cli_api$nl extends Translations$cli_api$de {
 	@override String get token_required_warning => 'Een eigen token is verplicht voor LAN of extern IP.';
 	@override String get token_min_length_warning => 'Voor LAN- of extern IP-toegang moet het eigen token minimaal {min} tekens lang zijn.';
 	@override String get config_saved_success => 'Serverconfiguratie ({host}:{port}) opgeslagen.';
+	@override String get overlay_title => 'OBS Browserbron-overlay';
+	@override String get overlay_subtitle => 'Alleen-lezen HTML-overlay met visuele editor (16:9, 9:16 verticaal, DS dubbel scherm & widgets)';
+	@override String get overlay_profile_label => 'Overlayprofiel';
+	@override String get overlay_open_studio => 'Overlay Studio openen';
+	@override String get overlay_copy_url => 'OBS-URL kopiëren';
+	@override String get overlay_url_copied => 'OBS-overlay-URL gekopieerd naar klembord.';
+	@override String get overlay_rotate_token => 'Overlay-token vernieuwen';
+	@override String get overlay_token_rotated => 'Alleen-lezen overlay-token vernieuwd. Werk bestaande OBS-bronnen bij met de nieuwe URL.';
+	@override String get overlay_server_stopped_warning => 'Start eerst de lokale Live Sync-server om de OBS-overlay te gebruiken.';
+	@override String get overlay_studio_open_failed => 'Kan de browser niet automatisch openen.';
+	@override String get overlay_guide_title => 'Snelle OBS-instelling (3 stappen)';
+	@override String get overlay_guide_step1 => '1. Klik in OBS onder Bronnen op + → Browser.';
+	@override String get overlay_guide_step2 => '2. Klik hierboven op "OBS-URL kopiëren" en plak deze in het URL-veld van OBS.';
+	@override String get overlay_guide_step3 => '3. Vul de profielgrootte in (bijv. 1920×1080 of 1080×1920). Transparante delen tonen automatisch je game en webcam.';
+	@override String get overlay_lan_url_hint => 'Dual-PC LAN-URL gereed ({ip}:{port}) — tik om te kopiëren voor een streaming-pc.';
+	@override String get overlay_hunt_label => 'Overlay-hunt';
+	@override String get overlay_hunt_auto => 'Automatisch (actieve hunt)';
 }
 
 /// The flat map containing all translations for locale <nl>.
@@ -6056,6 +6073,23 @@ extension on TranslationsNl {
 			'cli_api.token_required_warning' => 'Een eigen token is verplicht voor LAN of extern IP.',
 			'cli_api.token_min_length_warning' => 'Voor LAN- of extern IP-toegang moet het eigen token minimaal {min} tekens lang zijn.',
 			'cli_api.config_saved_success' => 'Serverconfiguratie ({host}:{port}) opgeslagen.',
+			'cli_api.overlay_title' => 'OBS Browserbron-overlay',
+			'cli_api.overlay_subtitle' => 'Alleen-lezen HTML-overlay met visuele editor (16:9, 9:16 verticaal, DS dubbel scherm & widgets)',
+			'cli_api.overlay_profile_label' => 'Overlayprofiel',
+			'cli_api.overlay_open_studio' => 'Overlay Studio openen',
+			'cli_api.overlay_copy_url' => 'OBS-URL kopiëren',
+			'cli_api.overlay_url_copied' => 'OBS-overlay-URL gekopieerd naar klembord.',
+			'cli_api.overlay_rotate_token' => 'Overlay-token vernieuwen',
+			'cli_api.overlay_token_rotated' => 'Alleen-lezen overlay-token vernieuwd. Werk bestaande OBS-bronnen bij met de nieuwe URL.',
+			'cli_api.overlay_server_stopped_warning' => 'Start eerst de lokale Live Sync-server om de OBS-overlay te gebruiken.',
+			'cli_api.overlay_studio_open_failed' => 'Kan de browser niet automatisch openen.',
+			'cli_api.overlay_guide_title' => 'Snelle OBS-instelling (3 stappen)',
+			'cli_api.overlay_guide_step1' => '1. Klik in OBS onder Bronnen op + → Browser.',
+			'cli_api.overlay_guide_step2' => '2. Klik hierboven op "OBS-URL kopiëren" en plak deze in het URL-veld van OBS.',
+			'cli_api.overlay_guide_step3' => '3. Vul de profielgrootte in (bijv. 1920×1080 of 1080×1920). Transparante delen tonen automatisch je game en webcam.',
+			'cli_api.overlay_lan_url_hint' => 'Dual-PC LAN-URL gereed ({ip}:{port}) — tik om te kopiëren voor een streaming-pc.',
+			'cli_api.overlay_hunt_label' => 'Overlay-hunt',
+			'cli_api.overlay_hunt_auto' => 'Automatisch (actieve hunt)',
 			'recovery_title' => 'Kritieke opstartfout',
 			'recovery_subtitle' => 'De app kon niet worden gestart door een database- of updatefout. Je kunt controleren op een hotfix-update of downgraden naar een eerdere versie.',
 			'recovery_no_update_found' => 'Geen nieuwere update gevonden. Gebruik Downgrade om terug te keren naar een eerdere versie.',
@@ -6493,6 +6527,8 @@ extension on TranslationsNl {
 			'event_cat_spinoff' => 'Spin-offs',
 			'event_type_wifi' => 'Wi-Fi / Online',
 			'event_type_serial_code' => 'Seriencode',
+			_ => null,
+		} ?? switch (path) {
 			'event_type_local_in_life' => 'Ter plaatse / Lokaal',
 			'event_type_qr_code' => 'QR-code',
 			'event_type_home_gift' => 'HOME-cadeau',
@@ -6510,8 +6546,6 @@ extension on TranslationsNl {
 			'dex_empty_hint' => 'Deze Dex is leeg.\nKlik rechtsboven op het bewerken-icoon (checklist) om Pokémon toe te voegen!',
 			'scanner_no_camera_found' => 'Geen camera op dit apparaat gevonden.',
 			'scanner_added_to_dex' => 'In "{dex}" geregistreerd!',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_pokemon_ignored' => '{name} wordt genegeerd.',
 			'scanner_window_camera_load_failed' => 'Venster-/camera-lijst kan niet worden geladen: {error}',
 			'theme_mode_label' => 'Ontwerpmodus',

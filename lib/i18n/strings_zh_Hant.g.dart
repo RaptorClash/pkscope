@@ -3418,6 +3418,23 @@ class Translations$cli_api$zh_Hant extends Translations$cli_api$de {
 	@override String get token_required_warning => '區域網路或非本機迴路 IP 存取必須設定自訂權杖。';
 	@override String get token_min_length_warning => '區域網路或非本機迴路 IP 存取時，自訂權杖長度必須至少為 {min} 個字元。';
 	@override String get config_saved_success => '伺服器設定 ({host}:{port}) 已儲存。';
+	@override String get overlay_title => 'OBS 瀏覽器來源疊加層';
+	@override String get overlay_subtitle => '附視覺化編輯器的唯讀 HTML 疊加層（16:9、9:16 直式、DS 雙螢幕與小工具）';
+	@override String get overlay_profile_label => '疊加層設定檔';
+	@override String get overlay_open_studio => '開啟 Overlay Studio';
+	@override String get overlay_copy_url => '複製 OBS URL';
+	@override String get overlay_url_copied => 'OBS 疊加層 URL 已複製到剪貼簿。';
+	@override String get overlay_rotate_token => '輪換疊加層權杖';
+	@override String get overlay_token_rotated => '唯讀疊加層權杖已更新。請使用新 URL 更新現有的 OBS 來源。';
+	@override String get overlay_server_stopped_warning => '請先啟動本機 Live Sync 伺服器以使用 OBS 疊加層。';
+	@override String get overlay_studio_open_failed => '無法自動開啟瀏覽器。';
+	@override String get overlay_guide_title => 'OBS 快速設定（3步驟）';
+	@override String get overlay_guide_step1 => '1. 在 OBS 的「來源」中點擊 + → 瀏覽器。';
+	@override String get overlay_guide_step2 => '2. 點擊上方的「複製 OBS URL」，並貼到 OBS 的 URL 欄位。';
+	@override String get overlay_guide_step3 => '3. 輸入設定檔尺寸（例如 1920×1080 或 1080×1920）。透明區域會自動顯示你的遊戲與視訊鏡頭。';
+	@override String get overlay_lan_url_hint => '雙機串流 LAN URL 已就緒 ({ip}:{port}) — 點擊複製給串流電腦使用。';
+	@override String get overlay_hunt_label => '疊加層目標狩獵';
+	@override String get overlay_hunt_auto => '自動（目前進行中）';
 }
 
 /// The flat map containing all translations for locale <zh-Hant>.
@@ -6056,6 +6073,23 @@ extension on TranslationsZhHant {
 			'cli_api.token_required_warning' => '區域網路或非本機迴路 IP 存取必須設定自訂權杖。',
 			'cli_api.token_min_length_warning' => '區域網路或非本機迴路 IP 存取時，自訂權杖長度必須至少為 {min} 個字元。',
 			'cli_api.config_saved_success' => '伺服器設定 ({host}:{port}) 已儲存。',
+			'cli_api.overlay_title' => 'OBS 瀏覽器來源疊加層',
+			'cli_api.overlay_subtitle' => '附視覺化編輯器的唯讀 HTML 疊加層（16:9、9:16 直式、DS 雙螢幕與小工具）',
+			'cli_api.overlay_profile_label' => '疊加層設定檔',
+			'cli_api.overlay_open_studio' => '開啟 Overlay Studio',
+			'cli_api.overlay_copy_url' => '複製 OBS URL',
+			'cli_api.overlay_url_copied' => 'OBS 疊加層 URL 已複製到剪貼簿。',
+			'cli_api.overlay_rotate_token' => '輪換疊加層權杖',
+			'cli_api.overlay_token_rotated' => '唯讀疊加層權杖已更新。請使用新 URL 更新現有的 OBS 來源。',
+			'cli_api.overlay_server_stopped_warning' => '請先啟動本機 Live Sync 伺服器以使用 OBS 疊加層。',
+			'cli_api.overlay_studio_open_failed' => '無法自動開啟瀏覽器。',
+			'cli_api.overlay_guide_title' => 'OBS 快速設定（3步驟）',
+			'cli_api.overlay_guide_step1' => '1. 在 OBS 的「來源」中點擊 + → 瀏覽器。',
+			'cli_api.overlay_guide_step2' => '2. 點擊上方的「複製 OBS URL」，並貼到 OBS 的 URL 欄位。',
+			'cli_api.overlay_guide_step3' => '3. 輸入設定檔尺寸（例如 1920×1080 或 1080×1920）。透明區域會自動顯示你的遊戲與視訊鏡頭。',
+			'cli_api.overlay_lan_url_hint' => '雙機串流 LAN URL 已就緒 ({ip}:{port}) — 點擊複製給串流電腦使用。',
+			'cli_api.overlay_hunt_label' => '疊加層目標狩獵',
+			'cli_api.overlay_hunt_auto' => '自動（目前進行中）',
 			'recovery_title' => '啟動時發生嚴重錯誤',
 			'recovery_subtitle' => '由於資料庫或更新錯誤，應用程式無法啟動。您可以檢查熱修復更新或降級至先前版本。',
 			'recovery_no_update_found' => '找不到較新的更新。請改用降級功能返回舊版本。',
@@ -6493,6 +6527,8 @@ extension on TranslationsZhHant {
 			'event_cat_spinoff' => '衍生企業',
 			'event_type_wifi' => 'Wi-Fi / 線上',
 			'event_type_serial_code' => '序列號',
+			_ => null,
+		} ?? switch (path) {
 			'event_type_local_in_life' => '現場 / 當地',
 			'event_type_qr_code' => 'QR碼',
 			'event_type_home_gift' => 'HOME 禮物',
@@ -6510,8 +6546,6 @@ extension on TranslationsZhHant {
 			'dex_empty_hint' => '這個圖鑑是空的。\n點擊右上角的編輯圖示（檢查清單）以添加寶可夢！',
 			'scanner_no_camera_found' => '在此裝置上未找到相機。',
 			'scanner_added_to_dex' => '已輸入到"{dex}"！',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_pokemon_ignored' => '{name} 被忽略。',
 			'scanner_window_camera_load_failed' => '無法載入視窗/相機清單：{error}',
 			'theme_mode_label' => '設計模式',

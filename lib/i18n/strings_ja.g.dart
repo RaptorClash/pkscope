@@ -3418,6 +3418,23 @@ class _Translations$cli_api$ja extends Translations$cli_api$de {
 	@override String get token_required_warning => 'LANまたは外部IPアクセスにはカスタムトークンが必要です。';
 	@override String get token_min_length_warning => 'LANまたは外部IPアクセスでは、カスタムトークンは{min}文字以上である必要があります。';
 	@override String get config_saved_success => 'サーバー設定 ({host}:{port}) を保存しました。';
+	@override String get overlay_title => 'OBS ブラウザソース オーバーレイ';
+	@override String get overlay_subtitle => 'ビジュアルエディタ付きの読み取り専用HTMLオーバーレイ（16:9、9:16縦型、DS 2画面、ウィジェット）';
+	@override String get overlay_profile_label => 'オーバーレイプロファイル';
+	@override String get overlay_open_studio => 'Overlay Studio を開く';
+	@override String get overlay_copy_url => 'OBS URLをコピー';
+	@override String get overlay_url_copied => 'OBSオーバーレイURLをクリップボードにコピーしました。';
+	@override String get overlay_rotate_token => 'オーバーレイトークンを更新';
+	@override String get overlay_token_rotated => '読み取り専用オーバーレイトークンを更新しました。既存のOBSソースを新しいURLに更新してください。';
+	@override String get overlay_server_stopped_warning => 'OBSオーバーレイを使うには、先にローカルLive Syncサーバーを起動してください。';
+	@override String get overlay_studio_open_failed => 'ブラウザを自動で開けませんでした。';
+	@override String get overlay_guide_title => 'OBS クイック設定（3ステップ）';
+	@override String get overlay_guide_step1 => '1. OBSの「ソース」で + → 「ブラウザ」をクリックします。';
+	@override String get overlay_guide_step2 => '2. 上の「OBS URLをコピー」をクリックし、OBSのURL欄に貼り付けます。';
+	@override String get overlay_guide_step3 => '3. プロファイルのサイズを入力します（例: 1920×1080 または 1080×1920）。透過部分からゲームやカメラが自動で表示されます。';
+	@override String get overlay_lan_url_hint => 'デュアルPC用LAN URLが利用可能 ({ip}:{port}) — タップして配信PC用にコピー。';
+	@override String get overlay_hunt_label => 'オーバーレイ対象ハント';
+	@override String get overlay_hunt_auto => '自動（進行中のハント）';
 }
 
 /// The flat map containing all translations for locale <ja>.
@@ -6056,6 +6073,23 @@ extension on TranslationsJa {
 			'cli_api.token_required_warning' => 'LANまたは外部IPアクセスにはカスタムトークンが必要です。',
 			'cli_api.token_min_length_warning' => 'LANまたは外部IPアクセスでは、カスタムトークンは{min}文字以上である必要があります。',
 			'cli_api.config_saved_success' => 'サーバー設定 ({host}:{port}) を保存しました。',
+			'cli_api.overlay_title' => 'OBS ブラウザソース オーバーレイ',
+			'cli_api.overlay_subtitle' => 'ビジュアルエディタ付きの読み取り専用HTMLオーバーレイ（16:9、9:16縦型、DS 2画面、ウィジェット）',
+			'cli_api.overlay_profile_label' => 'オーバーレイプロファイル',
+			'cli_api.overlay_open_studio' => 'Overlay Studio を開く',
+			'cli_api.overlay_copy_url' => 'OBS URLをコピー',
+			'cli_api.overlay_url_copied' => 'OBSオーバーレイURLをクリップボードにコピーしました。',
+			'cli_api.overlay_rotate_token' => 'オーバーレイトークンを更新',
+			'cli_api.overlay_token_rotated' => '読み取り専用オーバーレイトークンを更新しました。既存のOBSソースを新しいURLに更新してください。',
+			'cli_api.overlay_server_stopped_warning' => 'OBSオーバーレイを使うには、先にローカルLive Syncサーバーを起動してください。',
+			'cli_api.overlay_studio_open_failed' => 'ブラウザを自動で開けませんでした。',
+			'cli_api.overlay_guide_title' => 'OBS クイック設定（3ステップ）',
+			'cli_api.overlay_guide_step1' => '1. OBSの「ソース」で + → 「ブラウザ」をクリックします。',
+			'cli_api.overlay_guide_step2' => '2. 上の「OBS URLをコピー」をクリックし、OBSのURL欄に貼り付けます。',
+			'cli_api.overlay_guide_step3' => '3. プロファイルのサイズを入力します（例: 1920×1080 または 1080×1920）。透過部分からゲームやカメラが自動で表示されます。',
+			'cli_api.overlay_lan_url_hint' => 'デュアルPC用LAN URLが利用可能 ({ip}:{port}) — タップして配信PC用にコピー。',
+			'cli_api.overlay_hunt_label' => 'オーバーレイ対象ハント',
+			'cli_api.overlay_hunt_auto' => '自動（進行中のハント）',
 			'recovery_title' => '起動時の致命的なエラー',
 			'recovery_subtitle' => 'データベースまたはアップデートのエラーによりアプリを起動できませんでした。ホットフィックスの確認、または以前のバージョンへのダウングレードを行えます。',
 			'recovery_no_update_found' => '新しいアップデートは見つかりませんでした。ダウングレードから以前のバージョンに戻してください。',
@@ -6493,6 +6527,8 @@ extension on TranslationsJa {
 			'event_cat_spinoff' => 'スピンオフ',
 			'event_type_wifi' => 'Wi-Fi / オンライン',
 			'event_type_serial_code' => 'シリアルコード',
+			_ => null,
+		} ?? switch (path) {
 			'event_type_local_in_life' => '現地 / ローカル',
 			'event_type_qr_code' => 'QRコード',
 			'event_type_home_gift' => 'HOMEギフト',
@@ -6510,8 +6546,6 @@ extension on TranslationsJa {
 			'dex_empty_hint' => 'この図鑑は空です。\n右上の編集アイコン（チェックリスト）をクリックして、ポケモンを追加してください！',
 			'scanner_no_camera_found' => 'このデバイスにはカメラが見つかりませんでした。',
 			'scanner_added_to_dex' => '{dex}に登録されました！',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_pokemon_ignored' => '{name}は無視されます。',
 			'scanner_window_camera_load_failed' => 'ウィンドウ/カメラのリストを読み込めませんでした: {error}',
 			'theme_mode_label' => 'デザインモード',

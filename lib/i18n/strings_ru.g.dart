@@ -3418,6 +3418,23 @@ class _Translations$cli_api$ru extends Translations$cli_api$de {
 	@override String get token_required_warning => 'Для LAN или внешнего IP необходимо указать свой токен.';
 	@override String get token_min_length_warning => 'Для доступа по LAN или внешнему IP собственный токен должен содержать не менее {min} символов.';
 	@override String get config_saved_success => 'Конфигурация сервера ({host}:{port}) сохранена.';
+	@override String get overlay_title => 'Оверлей источника браузера OBS';
+	@override String get overlay_subtitle => 'HTML-оверлей только для чтения с визуальным редактором (16:9, 9:16 вертикальный, двойной экран DS и виджеты)';
+	@override String get overlay_profile_label => 'Профиль оверлея';
+	@override String get overlay_open_studio => 'Открыть Overlay Studio';
+	@override String get overlay_copy_url => 'Копировать URL OBS';
+	@override String get overlay_url_copied => 'URL оверлея OBS скопирован в буфер обмена.';
+	@override String get overlay_rotate_token => 'Обновить токен оверлея';
+	@override String get overlay_token_rotated => 'Токен оверлея только для чтения обновлён. Обновите существующие источники OBS новым URL.';
+	@override String get overlay_server_stopped_warning => 'Сначала запустите локальный сервер Live Sync, чтобы использовать оверлей OBS.';
+	@override String get overlay_studio_open_failed => 'Не удалось автоматически открыть браузер.';
+	@override String get overlay_guide_title => 'Быстрая настройка OBS (3 шага)';
+	@override String get overlay_guide_step1 => '1. В OBS в разделе «Источники» нажмите + → Браузер.';
+	@override String get overlay_guide_step2 => '2. Нажмите «Копировать URL OBS» выше и вставьте его в поле URL в OBS.';
+	@override String get overlay_guide_step3 => '3. Укажите размер профиля (например, 1920×1080 или 1080×1920). Прозрачные области автоматически покажут игру и веб-камеру.';
+	@override String get overlay_lan_url_hint => 'LAN URL для Dual-PC готов ({ip}:{port}) — нажмите, чтобы скопировать для стрим-ПК.';
+	@override String get overlay_hunt_label => 'Охота для оверлея';
+	@override String get overlay_hunt_auto => 'Автоматически (активная охота)';
 }
 
 /// The flat map containing all translations for locale <ru>.
@@ -6056,6 +6073,23 @@ extension on TranslationsRu {
 			'cli_api.token_required_warning' => 'Для LAN или внешнего IP необходимо указать свой токен.',
 			'cli_api.token_min_length_warning' => 'Для доступа по LAN или внешнему IP собственный токен должен содержать не менее {min} символов.',
 			'cli_api.config_saved_success' => 'Конфигурация сервера ({host}:{port}) сохранена.',
+			'cli_api.overlay_title' => 'Оверлей источника браузера OBS',
+			'cli_api.overlay_subtitle' => 'HTML-оверлей только для чтения с визуальным редактором (16:9, 9:16 вертикальный, двойной экран DS и виджеты)',
+			'cli_api.overlay_profile_label' => 'Профиль оверлея',
+			'cli_api.overlay_open_studio' => 'Открыть Overlay Studio',
+			'cli_api.overlay_copy_url' => 'Копировать URL OBS',
+			'cli_api.overlay_url_copied' => 'URL оверлея OBS скопирован в буфер обмена.',
+			'cli_api.overlay_rotate_token' => 'Обновить токен оверлея',
+			'cli_api.overlay_token_rotated' => 'Токен оверлея только для чтения обновлён. Обновите существующие источники OBS новым URL.',
+			'cli_api.overlay_server_stopped_warning' => 'Сначала запустите локальный сервер Live Sync, чтобы использовать оверлей OBS.',
+			'cli_api.overlay_studio_open_failed' => 'Не удалось автоматически открыть браузер.',
+			'cli_api.overlay_guide_title' => 'Быстрая настройка OBS (3 шага)',
+			'cli_api.overlay_guide_step1' => '1. В OBS в разделе «Источники» нажмите + → Браузер.',
+			'cli_api.overlay_guide_step2' => '2. Нажмите «Копировать URL OBS» выше и вставьте его в поле URL в OBS.',
+			'cli_api.overlay_guide_step3' => '3. Укажите размер профиля (например, 1920×1080 или 1080×1920). Прозрачные области автоматически покажут игру и веб-камеру.',
+			'cli_api.overlay_lan_url_hint' => 'LAN URL для Dual-PC готов ({ip}:{port}) — нажмите, чтобы скопировать для стрим-ПК.',
+			'cli_api.overlay_hunt_label' => 'Охота для оверлея',
+			'cli_api.overlay_hunt_auto' => 'Автоматически (активная охота)',
 			'recovery_title' => 'Критическая ошибка запуска',
 			'recovery_subtitle' => 'Не удалось запустить приложение из-за ошибки базы данных или обновления. Вы можете проверить наличие исправления или откатиться к предыдущей версии.',
 			'recovery_no_update_found' => 'Новых обновлений не найдено. Используйте откат, чтобы вернуться к предыдущей версии.',
@@ -6493,6 +6527,8 @@ extension on TranslationsRu {
 			'event_cat_spinoff' => 'Спин-оффы',
 			'event_type_wifi' => 'Wi-Fi / Онлайн',
 			'event_type_serial_code' => 'Серийный код',
+			_ => null,
+		} ?? switch (path) {
 			'event_type_local_in_life' => 'На месте / локальный',
 			'event_type_qr_code' => 'QR-код',
 			'event_type_home_gift' => 'Подарок HOME',
@@ -6510,8 +6546,6 @@ extension on TranslationsRu {
 			'dex_empty_hint' => 'Этот Декс пуст.\nНажмите на значок редактирования (чек-лист) в правом верхнем углу, чтобы добавить Покемонов!',
 			'scanner_no_camera_found' => 'Камера на этом устройстве не найдена.',
 			'scanner_added_to_dex' => 'В "{dex}" внесено!',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_pokemon_ignored' => '{name} игнорируется.',
 			'scanner_window_camera_load_failed' => 'Список окон/камер не удалось загрузить: {error}',
 			'theme_mode_label' => 'Режим дизайна',

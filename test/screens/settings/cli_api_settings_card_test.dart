@@ -98,6 +98,8 @@ void main() {
       expect(copiedClipboardText, isNot(contains('--token')));
 
       // Enable LAN switch -> displays HTTP security warning and copies PKSCOPE_TOKEN env-var command
+      await tester.ensureVisible(find.byKey(const Key('cli_api_allow_lan_switch')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('cli_api_allow_lan_switch')));
       await tester.pumpAndSettle();
       expect(find.text(t.cli_api.lan_http_warning), findsOneWidget);

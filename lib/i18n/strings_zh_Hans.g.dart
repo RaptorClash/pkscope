@@ -3418,6 +3418,23 @@ class Translations$cli_api$zh_Hans extends Translations$cli_api$de {
 	@override String get token_required_warning => '局域网或非回环 IP 访问必须设置自定义令牌。';
 	@override String get token_min_length_warning => '局域网或非回环 IP 访问时，自定义令牌长度必须至少为 {min} 个字符。';
 	@override String get config_saved_success => '服务器配置 ({host}:{port}) 已保存。';
+	@override String get overlay_title => 'OBS 浏览器源叠加层';
+	@override String get overlay_subtitle => '带可视化编辑器的只读 HTML 叠加层（16:9、9:16 竖屏、DS 双屏与小组件）';
+	@override String get overlay_profile_label => '叠加层配置';
+	@override String get overlay_open_studio => '打开 Overlay Studio';
+	@override String get overlay_copy_url => '复制 OBS URL';
+	@override String get overlay_url_copied => 'OBS 叠加层 URL 已复制到剪贴板。';
+	@override String get overlay_rotate_token => '轮换叠加层令牌';
+	@override String get overlay_token_rotated => '只读叠加层令牌已更新。请使用新 URL 更新现有的 OBS 来源。';
+	@override String get overlay_server_stopped_warning => '请先启动本地 Live Sync 服务器以使用 OBS 叠加层。';
+	@override String get overlay_studio_open_failed => '无法自动打开浏览器。';
+	@override String get overlay_guide_title => 'OBS 快速设置（3步）';
+	@override String get overlay_guide_step1 => '1. 在 OBS 的“来源”中点击 + → 浏览器。';
+	@override String get overlay_guide_step2 => '2. 点击上方的“复制 OBS URL”，并粘贴到 OBS 的 URL 栏中。';
+	@override String get overlay_guide_step3 => '3. 输入配置尺寸（例如 1920×1080 或 1080×1920）。透明区域会自动显示你的游戏和摄像头画面。';
+	@override String get overlay_lan_url_hint => '双机推流 LAN URL 已就绪 ({ip}:{port}) — 点击复制给推流电脑使用。';
+	@override String get overlay_hunt_label => '叠加层目标狩猎';
+	@override String get overlay_hunt_auto => '自动（当前进行中）';
 }
 
 /// The flat map containing all translations for locale <zh-Hans>.
@@ -6056,6 +6073,23 @@ extension on TranslationsZhHans {
 			'cli_api.token_required_warning' => '局域网或非回环 IP 访问必须设置自定义令牌。',
 			'cli_api.token_min_length_warning' => '局域网或非回环 IP 访问时，自定义令牌长度必须至少为 {min} 个字符。',
 			'cli_api.config_saved_success' => '服务器配置 ({host}:{port}) 已保存。',
+			'cli_api.overlay_title' => 'OBS 浏览器源叠加层',
+			'cli_api.overlay_subtitle' => '带可视化编辑器的只读 HTML 叠加层（16:9、9:16 竖屏、DS 双屏与小组件）',
+			'cli_api.overlay_profile_label' => '叠加层配置',
+			'cli_api.overlay_open_studio' => '打开 Overlay Studio',
+			'cli_api.overlay_copy_url' => '复制 OBS URL',
+			'cli_api.overlay_url_copied' => 'OBS 叠加层 URL 已复制到剪贴板。',
+			'cli_api.overlay_rotate_token' => '轮换叠加层令牌',
+			'cli_api.overlay_token_rotated' => '只读叠加层令牌已更新。请使用新 URL 更新现有的 OBS 来源。',
+			'cli_api.overlay_server_stopped_warning' => '请先启动本地 Live Sync 服务器以使用 OBS 叠加层。',
+			'cli_api.overlay_studio_open_failed' => '无法自动打开浏览器。',
+			'cli_api.overlay_guide_title' => 'OBS 快速设置（3步）',
+			'cli_api.overlay_guide_step1' => '1. 在 OBS 的“来源”中点击 + → 浏览器。',
+			'cli_api.overlay_guide_step2' => '2. 点击上方的“复制 OBS URL”，并粘贴到 OBS 的 URL 栏中。',
+			'cli_api.overlay_guide_step3' => '3. 输入配置尺寸（例如 1920×1080 或 1080×1920）。透明区域会自动显示你的游戏和摄像头画面。',
+			'cli_api.overlay_lan_url_hint' => '双机推流 LAN URL 已就绪 ({ip}:{port}) — 点击复制给推流电脑使用。',
+			'cli_api.overlay_hunt_label' => '叠加层目标狩猎',
+			'cli_api.overlay_hunt_auto' => '自动（当前进行中）',
 			'recovery_title' => '启动时发生严重错误',
 			'recovery_subtitle' => '由于数据库或更新错误，应用无法启动。您可以检查热修复更新或降级到之前的版本。',
 			'recovery_no_update_found' => '未找到更新版本。请改用降级功能返回旧版本。',
@@ -6493,6 +6527,8 @@ extension on TranslationsZhHans {
 			'event_cat_spinoff' => '衍生产品',
 			'event_type_wifi' => 'Wi-Fi / 在线',
 			'event_type_serial_code' => '序列号',
+			_ => null,
+		} ?? switch (path) {
 			'event_type_local_in_life' => '现场 / 本地',
 			'event_type_qr_code' => '二维码',
 			'event_type_home_gift' => 'HOME礼物',
@@ -6510,8 +6546,6 @@ extension on TranslationsZhHans {
 			'dex_empty_hint' => '这个图鉴是空的。\n点击右上角的编辑图标（清单），以添加宝可梦！',
 			'scanner_no_camera_found' => '此设备未找到摄像头。',
 			'scanner_added_to_dex' => '已登记在“{dex}”！',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_pokemon_ignored' => '忽略 {name}。',
 			'scanner_window_camera_load_failed' => '窗口/摄像头列表无法加载: {error}',
 			'theme_mode_label' => '设计模式',

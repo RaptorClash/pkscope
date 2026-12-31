@@ -11,7 +11,8 @@ enum ApiEventType {
   syncCompleted('sync_completed'),
   trackerEvent('tracker_event'),
   eventInstancesUpdated('event_instances_updated'),
-  eventsFeedUpdated('events_feed_updated');
+  eventsFeedUpdated('events_feed_updated'),
+  overlayConfigUpdated('overlay_config_updated');
 
   final String wireName;
   const ApiEventType(this.wireName);

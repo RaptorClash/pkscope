@@ -2,18 +2,26 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pkscope_core/pkscope_core.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../providers/settings_provider.dart';
+import '../../../providers/shiny_hunt_provider.dart';
 import '../../../services/api/local_api_lifecycle.dart';
 import '../../../services/api/local_api_server.dart';
+import '../../../services/api/overlay/overlay_presets.dart';
 import '../../../utils/notification_helper.dart';
 import '../../../utils/tracker_platform_helper.dart';
 import 'settings_helper.dart';
 
-/// Desktop settings card for the authenticated Local Live-API server (custom Host/Port/Security)
-/// and CLI/TUI PATH setup.
+/// Desktop settings card for the authenticated Local Live-API server (custom Host/Port/Security),
+/// OBS Browser-Source overlay controls, and CLI/TUI PATH setup.
 class CliApiSettingsCard extends StatefulWidget {
-  const CliApiSettingsCard({super.key});
+  final Future<bool> Function(Uri uri)? onOpenOverlayStudio;
+
+  const CliApiSettingsCard({
+    super.key,
+    this.onOpenOverlayStudio,
+  });
 
   @override
   State<CliApiSettingsCard> createState() => _CliApiSettingsCardState();
@@ -31,6 +39,10 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
   int _lastSyncedPort = LocalApiLifecycle.defaultPort;
   bool _lastSyncedAllowLan = false;
   String _lastSyncedToken = '';
+  String _selectedOverlayProfileId = OverlayPresets.defaultProfileId;
+  String _selectedOverlayHuntId = 'auto';
+  List<String> _lanIps = const [];
+  bool _lanIpsLoaded = false;
 
   @override
   void dispose() {
@@ -38,6 +50,16 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
     _portController.dispose();
     _tokenController.dispose();
     super.dispose();
+  }
+
+  void _ensureLanIpsLoaded(bool shouldLoad, LocalApiLifecycle apiLifecycle) {
+    if (!shouldLoad || _lanIpsLoaded) return;
+    _lanIpsLoaded = true;
+    apiLifecycle.detectLocalLanIpv4Addresses().then((ips) {
+      if (mounted && ips.isNotEmpty) {
+        setState(() => _lanIps = ips);
+      }
+    });
   }
 
   void _syncFromLifecycleIfClean(LocalApiLifecycle apiLifecycle) {
@@ -104,7 +126,7 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
     }
 
     context.watch<SettingsProvider>();
-    final strings = t.cli_api;
+    final strings = Translations.of(context).cli_api;
     final apiLifecycle = LocalApiLifecycle.instance;
 
     return ListenableBuilder(
@@ -539,12 +561,331 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
                       ),
                     ],
                   ),
+                  const Divider(height: 1),
+                  _buildOverlaySection(context, apiLifecycle, colorScheme),
                 ],
               ),
             ),
           ],
         );
       },
+    );
+  }
+
+  Widget _buildOverlaySection(
+    BuildContext context,
+    LocalApiLifecycle apiLifecycle,
+    ColorScheme colorScheme,
+  ) {
+    final strings = Translations.of(context).cli_api;
+    final isRunning = apiLifecycle.isRunning;
+    final isLanActive = isRunning &&
+        (apiLifecycle.allowLan ||
+            !LocalApiServer.isLoopbackHost(apiLifecycle.configuredHost));
+    _ensureLanIpsLoaded(isLanActive, apiLifecycle);
+    final profiles = apiLifecycle.overlayProfiles;
+    final hasSelected = profiles.any((p) => p.id == _selectedOverlayProfileId);
+    final activeProfile = hasSelected
+        ? profiles.firstWhere((p) => p.id == _selectedOverlayProfileId)
+        : (profiles.isNotEmpty ? profiles.first : null);
+    final activeProfileId = activeProfile?.id ?? OverlayPresets.defaultProfileId;
+
+    List<ShinyHunt> availableHunts = const [];
+    try {
+      final huntProvider = Provider.of<ShinyHuntProvider?>(context);
+      if (huntProvider != null) {
+        availableHunts = huntProvider.hunts
+            .where((h) => h.deletedAt == 0 && !h.isCompleted)
+            .toList();
+      }
+    } catch (_) {}
+    final hasSelectedHunt = _selectedOverlayHuntId == 'auto' ||
+        availableHunts.any((h) => h.id == _selectedOverlayHuntId);
+    final activeHuntId = hasSelectedHunt ? _selectedOverlayHuntId : 'auto';
+
+    return Padding(
+      key: const Key('cli_api_overlay_section'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.live_tv_rounded, color: colorScheme.primary),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      strings.overlay_title,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      strings.overlay_subtitle,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (!isRunning) ...[
+            const SizedBox(height: 10),
+            Container(
+              key: const Key('cli_api_overlay_stopped_warning'),
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: colorScheme.errorContainer.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 18,
+                    color: colorScheme.error,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      strings.overlay_server_stopped_warning,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colorScheme.onErrorContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          KeyedSubtree(
+            key: const Key('cli_api_overlay_profile_dropdown'),
+            child: DropdownButtonFormField<String>(
+              key: ValueKey<String?>(activeProfile?.id),
+              initialValue: activeProfile?.id,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: strings.overlay_profile_label,
+                border: const OutlineInputBorder(),
+                isDense: true,
+              ),
+              items: profiles
+                  .map(
+                    (p) => DropdownMenuItem<String>(
+                      value: p.id,
+                      child: Text(
+                        '${p.name} (${p.canvasWidth}×${p.canvasHeight})',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (val) {
+                if (val != null) {
+                  setState(() => _selectedOverlayProfileId = val);
+                }
+              },
+            ),
+          ),
+          if (activeProfile != null) ...[
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                key: const Key('cli_api_overlay_size_hint'),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  'OBS: ${activeProfile.canvasWidth} × ${activeProfile.canvasHeight} px',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: colorScheme.onPrimaryContainer,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (availableHunts.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            KeyedSubtree(
+              key: const Key('cli_api_overlay_hunt_dropdown'),
+              child: DropdownButtonFormField<String>(
+                key: ValueKey<String>(activeHuntId),
+                initialValue: activeHuntId,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: strings.overlay_hunt_label,
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+                items: [
+                  DropdownMenuItem<String>(
+                    value: 'auto',
+                    child: Text(
+                      strings.overlay_hunt_auto,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  ...availableHunts.map(
+                    (h) => DropdownMenuItem<String>(
+                      value: h.id,
+                      child: Text(
+                        '${h.pokemonName.isNotEmpty ? h.pokemonName : h.title} (${h.currentEncounters})',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ],
+                onChanged: (val) {
+                  if (val != null) {
+                    setState(() => _selectedOverlayHuntId = val);
+                  }
+                },
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.tonalIcon(
+                key: const Key('cli_api_overlay_open_studio'),
+                icon: const Icon(Icons.dashboard_customize_outlined, size: 18),
+                label: Text(strings.overlay_open_studio),
+                onPressed: isRunning
+                    ? () async {
+                        final uri = Uri.parse(
+                          apiLifecycle.buildStudioUrl(profileId: activeProfileId),
+                        );
+                        final opener = widget.onOpenOverlayStudio ??
+                            ((Uri u) => launchUrl(u, mode: LaunchMode.externalApplication));
+                        final ok = await opener(uri);
+                        if (!ok) {
+                          NotificationHelper.showWarning(strings.overlay_studio_open_failed);
+                        }
+                      }
+                    : null,
+              ),
+              OutlinedButton.icon(
+                key: const Key('cli_api_overlay_copy_url'),
+                icon: const Icon(Icons.link, size: 18),
+                label: Text(strings.overlay_copy_url),
+                onPressed: isRunning
+                    ? () async {
+                        final url = apiLifecycle.buildOverlayUrl(
+                          activeProfileId,
+                          huntId: activeHuntId,
+                        );
+                        await Clipboard.setData(ClipboardData(text: url));
+                        NotificationHelper.showSuccess(strings.overlay_url_copied);
+                      }
+                    : null,
+              ),
+              OutlinedButton.icon(
+                key: const Key('cli_api_overlay_rotate_token'),
+                icon: const Icon(Icons.refresh, size: 18),
+                label: Text(strings.overlay_rotate_token),
+                onPressed: () async {
+                  await apiLifecycle.rotateOverlayToken();
+                  NotificationHelper.showSuccess(strings.overlay_token_rotated);
+                },
+              ),
+            ],
+          ),
+          if (isLanActive && _lanIps.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () async {
+                final url = apiLifecycle.buildOverlayUrl(
+                  activeProfileId,
+                  hostOverride: _lanIps.first,
+                  huntId: activeHuntId,
+                );
+                await Clipboard.setData(ClipboardData(text: url));
+                NotificationHelper.showSuccess(strings.overlay_url_copied);
+              },
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: colorScheme.secondaryContainer.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.lan_outlined, size: 16, color: colorScheme.onSecondaryContainer),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        strings.overlay_lan_url_hint
+                            .replaceAll('{ip}', _lanIps.first)
+                            .replaceAll('{port}', '${apiLifecycle.activePort}'),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colorScheme.onSecondaryContainer,
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.content_copy, size: 15, color: colorScheme.onSecondaryContainer),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              key: const Key('cli_api_overlay_guide_tile'),
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 6),
+              leading: Icon(Icons.help_outline, size: 20, color: colorScheme.primary),
+              title: Text(
+                strings.overlay_guide_title,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: colorScheme.primaryContainer.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(strings.overlay_guide_step1, style: const TextStyle(fontSize: 12.5)),
+                      const SizedBox(height: 4),
+                      Text(strings.overlay_guide_step2, style: const TextStyle(fontSize: 12.5)),
+                      const SizedBox(height: 4),
+                      Text(strings.overlay_guide_step3, style: const TextStyle(fontSize: 12.5)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

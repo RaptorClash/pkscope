@@ -3418,6 +3418,23 @@ class _Translations$cli_api$fr extends Translations$cli_api$de {
 	@override String get token_required_warning => 'Un jeton personnalisé est requis pour le LAN ou une IP externe.';
 	@override String get token_min_length_warning => 'Pour le LAN ou une IP externe, le jeton personnalisé doit comporter au moins {min} caractères.';
 	@override String get config_saved_success => 'Configuration serveur ({host}:{port}) enregistrée.';
+	@override String get overlay_title => 'Overlay Source navigateur OBS';
+	@override String get overlay_subtitle => 'Overlay HTML en lecture seule avec éditeur visuel (16:9, 9:16 vertical, double écran DS et widgets)';
+	@override String get overlay_profile_label => 'Profil d\'overlay';
+	@override String get overlay_open_studio => 'Ouvrir Overlay Studio';
+	@override String get overlay_copy_url => 'Copier l\'URL OBS';
+	@override String get overlay_url_copied => 'URL de l\'overlay OBS copiée dans le presse-papiers.';
+	@override String get overlay_rotate_token => 'Renouveler le jeton overlay';
+	@override String get overlay_token_rotated => 'Jeton d\'overlay en lecture seule renouvelé. Mettez à jour vos sources OBS avec la nouvelle URL.';
+	@override String get overlay_server_stopped_warning => 'Démarrez d\'abord le serveur local Live Sync pour utiliser l\'overlay OBS.';
+	@override String get overlay_studio_open_failed => 'Impossible d\'ouvrir le navigateur automatiquement.';
+	@override String get overlay_guide_title => 'Configuration rapide OBS (3 étapes)';
+	@override String get overlay_guide_step1 => '1. Dans OBS, sous Sources, cliquez sur + → Navigateur.';
+	@override String get overlay_guide_step2 => '2. Cliquez sur « Copier l\'URL OBS » ci-dessus et collez-la dans le champ URL d\'OBS.';
+	@override String get overlay_guide_step3 => '3. Saisissez la taille du profil (ex. 1920×1080 ou 1080×1920). Les zones transparentes laissent apparaître votre jeu et votre webcam.';
+	@override String get overlay_lan_url_hint => 'URL LAN Dual-PC prête ({ip}:{port}) — appuyez pour copier pour un PC de streaming.';
+	@override String get overlay_hunt_label => 'Chasse overlay';
+	@override String get overlay_hunt_auto => 'Automatique (chasse active)';
 }
 
 /// The flat map containing all translations for locale <fr>.
@@ -6056,6 +6073,23 @@ extension on TranslationsFr {
 			'cli_api.token_required_warning' => 'Un jeton personnalisé est requis pour le LAN ou une IP externe.',
 			'cli_api.token_min_length_warning' => 'Pour le LAN ou une IP externe, le jeton personnalisé doit comporter au moins {min} caractères.',
 			'cli_api.config_saved_success' => 'Configuration serveur ({host}:{port}) enregistrée.',
+			'cli_api.overlay_title' => 'Overlay Source navigateur OBS',
+			'cli_api.overlay_subtitle' => 'Overlay HTML en lecture seule avec éditeur visuel (16:9, 9:16 vertical, double écran DS et widgets)',
+			'cli_api.overlay_profile_label' => 'Profil d\'overlay',
+			'cli_api.overlay_open_studio' => 'Ouvrir Overlay Studio',
+			'cli_api.overlay_copy_url' => 'Copier l\'URL OBS',
+			'cli_api.overlay_url_copied' => 'URL de l\'overlay OBS copiée dans le presse-papiers.',
+			'cli_api.overlay_rotate_token' => 'Renouveler le jeton overlay',
+			'cli_api.overlay_token_rotated' => 'Jeton d\'overlay en lecture seule renouvelé. Mettez à jour vos sources OBS avec la nouvelle URL.',
+			'cli_api.overlay_server_stopped_warning' => 'Démarrez d\'abord le serveur local Live Sync pour utiliser l\'overlay OBS.',
+			'cli_api.overlay_studio_open_failed' => 'Impossible d\'ouvrir le navigateur automatiquement.',
+			'cli_api.overlay_guide_title' => 'Configuration rapide OBS (3 étapes)',
+			'cli_api.overlay_guide_step1' => '1. Dans OBS, sous Sources, cliquez sur + → Navigateur.',
+			'cli_api.overlay_guide_step2' => '2. Cliquez sur « Copier l\'URL OBS » ci-dessus et collez-la dans le champ URL d\'OBS.',
+			'cli_api.overlay_guide_step3' => '3. Saisissez la taille du profil (ex. 1920×1080 ou 1080×1920). Les zones transparentes laissent apparaître votre jeu et votre webcam.',
+			'cli_api.overlay_lan_url_hint' => 'URL LAN Dual-PC prête ({ip}:{port}) — appuyez pour copier pour un PC de streaming.',
+			'cli_api.overlay_hunt_label' => 'Chasse overlay',
+			'cli_api.overlay_hunt_auto' => 'Automatique (chasse active)',
 			'recovery_title' => 'Erreur critique au démarrage',
 			'recovery_subtitle' => 'L\'application n\'a pas pu démarrer en raison d\'une erreur de base de données ou de mise à jour. Vous pouvez rechercher un correctif ou revenir à une version précédente.',
 			'recovery_no_update_found' => 'Aucune mise à jour plus récente trouvée. Utilisez la rétrogradation pour revenir à une version précédente.',
@@ -6493,6 +6527,8 @@ extension on TranslationsFr {
 			'event_cat_spinoff' => 'Produits dérivés',
 			'event_type_wifi' => 'Wi-Fi / En ligne',
 			'event_type_serial_code' => 'Serial Code',
+			_ => null,
+		} ?? switch (path) {
 			'event_type_local_in_life' => 'Sur place / Local',
 			'event_type_qr_code' => 'Code QR',
 			'event_type_home_gift' => 'CADEAU-MAISON',
@@ -6510,8 +6546,6 @@ extension on TranslationsFr {
 			'dex_empty_hint' => 'Ce Dex est vide.\nCliquez sur l\'icône d\'édition en haut à droite (Checkliste) pour ajouter des Pokémon !',
 			'scanner_no_camera_found' => 'Aucune caméra trouvée sur cet appareil.',
 			'scanner_added_to_dex' => 'Enregistré dans "{dex}" !',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_pokemon_ignored' => '{name} est ignoré.',
 			'scanner_window_camera_load_failed' => 'La liste des fenêtres/caméras n\'a pas pu être chargée : {error}',
 			'theme_mode_label' => 'Mode design',
