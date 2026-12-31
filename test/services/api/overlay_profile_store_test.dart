@@ -418,6 +418,24 @@ void main() {
       }
     });
 
+    test('sanitizeCustomCss strips comment-obfuscated directives and quoted parentheses inside url()', () {
+      const input = '''
+.ov-card {
+  background: u/**/rl("https://evil.example/a)b.png");
+  /* comment */ @import "https://evil.example/x.css";
+  border-width: 2px;
+}
+''';
+      final css = OverlayProfile.sanitizeCustomCss(input);
+      final lower = css.toLowerCase();
+      expect(lower, isNot(contains('evil.example')));
+      expect(lower, isNot(contains('b.png')));
+      expect(lower, isNot(contains('url(')));
+      expect(lower, isNot(contains('@import')));
+      expect(css, contains('.ov-card {'));
+      expect(css, contains('border-width: 2px;'));
+    });
+
     test('concurrent loadProfiles and saveProfile on empty dir complete cleanly and preserve save', () async {
       final freshDir = await Directory.systemTemp.createTemp('pkscope_overlay_race_');
       try {

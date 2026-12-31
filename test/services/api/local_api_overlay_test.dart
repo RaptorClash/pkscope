@@ -1276,6 +1276,20 @@ void main() {
       expect(html, contains("window.addEventListener('beforeunload', stopRuntimeTimers)"));
       expect(html, contains('stopRuntimeTimers();'));
     });
+
+    test('Overlay HTML reuses AudioContext with cleanup and Studio HTML revokes export Blob URL', () {
+      final overlayHtml = OverlayHtmlBuilder.buildOverlayHtml(
+        profile: OverlayPresets.defaults().first,
+        overlayToken: server.overlayToken,
+      );
+      expect(overlayHtml, contains('var chimeAudioCtx = null;'));
+      expect(overlayHtml, contains("if (!chimeAudioCtx || chimeAudioCtx.state === 'closed')"));
+      expect(overlayHtml, contains('chimeAudioCtx.close()'));
+
+      final studioHtml = OverlayHtmlBuilder.buildStudioHtml();
+      expect(studioHtml, contains('var blobUrl = URL.createObjectURL(blob);'));
+      expect(studioHtml, contains('URL.revokeObjectURL(blobUrl)'));
+    });
   });
 
   group('Admin profile CRUD', () {

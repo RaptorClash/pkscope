@@ -532,6 +532,7 @@ class OverlayProfile {
     if (css.length > maxCustomCssLength) {
       css = css.substring(0, maxCustomCssLength);
     }
+    css = css.replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '');
     css = css.replaceAll(RegExp(r'@import\b[^;]*;?', caseSensitive: false), '');
     css = _stripCssFunctionCalls(css, const ['url', 'image-set', 'expression']);
     css = css.replaceAll(
@@ -561,9 +562,20 @@ class OverlayProfile {
       out.write(input.substring(cursor, start));
       var i = cursor + match.end;
       var depth = 1;
+      String? quote;
       while (i < input.length && depth > 0) {
         final ch = input[i];
-        if (ch == '(') {
+        if (quote != null) {
+          if (ch == r'\' && i + 1 < input.length) {
+            i += 2;
+            continue;
+          }
+          if (ch == quote) {
+            quote = null;
+          }
+        } else if (ch == '"' || ch == "'") {
+          quote = ch;
+        } else if (ch == '(') {
           depth++;
         } else if (ch == ')') {
           depth--;

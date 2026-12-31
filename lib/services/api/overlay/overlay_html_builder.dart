@@ -285,6 +285,7 @@ class OverlayHtmlBuilder {
   var lastReportedVw = 0;
   var lastReportedVh = 0;
   var resizeReportTimer = null;
+  var chimeAudioCtx = null;
 
   var TYPE_COLORS = {
     normal:'#94a3b8', fire:'#f97316', water:'#38bdf8', electric:'#facc15', grass:'#22c55e',
@@ -497,7 +498,13 @@ class OverlayHtmlBuilder {
     try {
       var Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      var ctx = new Ctx();
+      if (!chimeAudioCtx || chimeAudioCtx.state === 'closed') {
+        chimeAudioCtx = new Ctx();
+      }
+      var ctx = chimeAudioCtx;
+      if (ctx.state === 'suspended' && ctx.resume) {
+        try { ctx.resume(); } catch (_) {}
+      }
       [587.33, 880, 1174.66].forEach(function (freq, idx) {
         var osc = ctx.createOscillator();
         var gain = ctx.createGain();
@@ -1046,6 +1053,10 @@ class OverlayHtmlBuilder {
     if (resizeReportTimer) {
       clearTimeout(resizeReportTimer);
       resizeReportTimer = null;
+    }
+    if (chimeAudioCtx) {
+      try { chimeAudioCtx.close(); } catch (_) {}
+      chimeAudioCtx = null;
     }
   }
 
@@ -2367,10 +2378,12 @@ class OverlayHtmlBuilder {
     if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(function () {});
     try {
       var blob = new Blob([txt], { type: 'application/json' });
+      var blobUrl = URL.createObjectURL(blob);
       var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      a.href = blobUrl;
       a.download = active.id + '.overlay.json';
       a.click();
+      setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 1000);
     } catch (_) {}
     toast(tr('toast_exported'));
   };
