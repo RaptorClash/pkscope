@@ -96,6 +96,7 @@ class DatabaseMigrator {
           generation REAL,
           method TEXT,
           has_shiny_charm INTEGER DEFAULT 0,
+          is_chain_prepared INTEGER DEFAULT 0,
           base_odds REAL,
           spawns_per_encounter INTEGER DEFAULT 1,
           current_encounters INTEGER DEFAULT 0,
@@ -541,6 +542,14 @@ class DatabaseMigrator {
         _log("Datenbank erfolgreich auf Version 20 (Sammler-Metadaten pro Eintrag) migriert!");
       } catch (e) {
         _log("Migrations-Fehler V20: $e");
+      }
+    }
+    if (oldVersion < 21) {
+      try {
+        await addColumnIfNotExists(db, 'shiny_hunts', 'is_chain_prepared', 'INTEGER DEFAULT 0');
+        _log("Datenbank erfolgreich auf Version 21 (Shiny Hunt Chain-Prepared Flag) migriert!");
+      } catch (e) {
+        _log("Migrations-Fehler V21: $e");
       }
     }
   }

@@ -88,28 +88,53 @@ class CoreCalculators {
         [startId],
       ];
     }
-    if (startId == 132) {
-      return [
-        [132, targetId],
-      ];
-    }
 
     final byId = <int, Pokemon>{
       for (final p in allPokemon)
         if (p.id <= maxGenerationId) p.id: p,
     };
-    if (!byId.containsKey(startId) || !byId.containsKey(targetId)) {
-      return const [];
-    }
 
     const babies = {172, 173, 174, 175, 236, 238, 239, 240};
+    const babyToAdult = {
+      172: 25,
+      173: 35,
+      174: 39,
+      175: 176,
+      236: 106,
+      238: 124,
+      239: 125,
+      240: 126,
+    };
     bool isBreedable(Pokemon p) {
       return !p.eggGroups.any((g) {
         final l = g.toLowerCase();
         return l.contains('no-eggs') ||
             l.contains('undiscovered') ||
+            l.contains('no eggs') ||
             l.contains('ditto');
       });
+    }
+
+    if (startId == 132) {
+      final targetPoke = byId[targetId];
+      if (targetPoke == null ||
+          (!isBreedable(targetPoke) && !babies.contains(targetId))) {
+        return const [];
+      }
+      return [
+        [132, targetId],
+      ];
+    }
+
+    final startPoke = byId[startId];
+    if (startPoke == null || !byId.containsKey(targetId)) {
+      return const [];
+    }
+    if (babies.contains(startId) ||
+        !isBreedable(startPoke) ||
+        startPoke.genderRate == -1 ||
+        startPoke.genderRate == 8) {
+      return const [];
     }
 
     final pathsToNode = <int, List<List<int>>>{
@@ -134,8 +159,27 @@ class CoreCalculators {
         final nextPoke = entry.value;
         if (!isBreedable(nextPoke) && !babies.contains(nextId)) continue;
 
+        final isBabyNode = babies.contains(nextId);
+        final adultId = isBabyNode ? babyToAdult[nextId] : null;
+        final genderPoke = (adultId != null ? byId[adultId] : null) ?? nextPoke;
+
+        if (nextId == targetId) {
+          if (genderPoke.genderRate == -1 || genderPoke.genderRate == 0) {
+            continue;
+          }
+        } else {
+          if (genderPoke.genderRate == -1 ||
+              genderPoke.genderRate == 0 ||
+              genderPoke.genderRate == 8) {
+            continue;
+          }
+        }
+
+        final nextGroups = isBabyNode
+            ? (byId[adultId]?.eggGroups ?? const [])
+            : nextPoke.eggGroups;
         final sharesGroup = currentGroups.any(
-          (g) => nextPoke.eggGroups.contains(g),
+          (g) => nextGroups.contains(g),
         );
         if (!sharesGroup) continue;
 
@@ -185,7 +229,7 @@ class CoreCalculators {
     {
       'id': 'gen6',
       'title': 'Gen 6 (XY/ORAS) — Chain Fishing, DexNav & Friend Safari',
-      'odds': '1:100 Chain Fishing | 1:512 Friend Safari | 1:1365 Base',
+      'odds': '1:100 Chain Fishing | 1:819 Friend Safari (1:585 Charm) | 1:1365 Base',
       'summary':
           'Chain Fishing reaches 1:100 at 20+ consecutive reels with Suction Cups/Sticky Hold lead.',
     },

@@ -122,6 +122,7 @@ class ShinyHunt {
   double generation;
   String method;
   bool hasShinyCharm;
+  bool isChainPrepared;
   double baseOdds;
   int spawnsPerEncounter;
   int currentEncounters;
@@ -158,6 +159,7 @@ class ShinyHunt {
     required this.generation,
     required this.method,
     this.hasShinyCharm = false,
+    this.isChainPrepared = false,
     required this.baseOdds,
     this.spawnsPerEncounter = 1,
     this.currentEncounters = 0,
@@ -325,6 +327,7 @@ class ShinyHunt {
       'generation': generation,
       'method': method,
       'has_shiny_charm': hasShinyCharm ? 1 : 0,
+      'is_chain_prepared': isChainPrepared ? 1 : 0,
       'base_odds': baseOdds,
       'spawns_per_encounter': spawnsPerEncounter,
       'current_encounters': currentEncounters,
@@ -432,6 +435,9 @@ class ShinyHunt {
       generation: (map['generation'] as num?)?.toDouble() ?? 1.0,
       method: map['method']?.toString() ?? 'Wild',
       hasShinyCharm: (map['has_shiny_charm'] as num?)?.toInt() == 1,
+      isChainPrepared: map['is_chain_prepared'] == true ||
+          (map['is_chain_prepared'] is num &&
+              (map['is_chain_prepared'] as num).toInt() == 1),
       baseOdds: (map['base_odds'] as num?)?.toDouble() ?? 4096.0,
       spawnsPerEncounter: (map['spawns_per_encounter'] as num?)?.toInt() ?? 1,
       currentEncounters: (map['current_encounters'] as num?)?.toInt() ?? 0,
@@ -484,6 +490,7 @@ class ShinyHunt {
     double? generation,
     String? method,
     bool? hasShinyCharm,
+    bool? isChainPrepared,
     double? baseOdds,
     int? spawnsPerEncounter,
     int? currentEncounters,
@@ -522,6 +529,7 @@ class ShinyHunt {
       generation: generation ?? this.generation,
       method: method ?? this.method,
       hasShinyCharm: hasShinyCharm ?? this.hasShinyCharm,
+      isChainPrepared: isChainPrepared ?? this.isChainPrepared,
       baseOdds: baseOdds ?? this.baseOdds,
       spawnsPerEncounter: spawnsPerEncounter ?? this.spawnsPerEncounter,
       currentEncounters: currentEncounters ?? this.currentEncounters,
