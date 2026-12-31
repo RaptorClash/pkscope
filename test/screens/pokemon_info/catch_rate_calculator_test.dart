@@ -329,5 +329,141 @@ void main() {
 
       await tester.pump(const Duration(seconds: 15));
     });
+
+    testWidgets('Gen 6 and Gen 7 are separate dropdown options with proper Beast Ball and Roto Catch visibility', (tester) async {
+      tester.view.physicalSize = const Size(1200, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(buildWidget(pikachu));
+      await waitForLoaded(tester);
+
+      final genDropdown = find.byWidgetPredicate(
+        (widget) =>
+            widget is DropdownButtonFormField<double> &&
+            widget.decoration.labelText == t.generation,
+      );
+      expect(genDropdown, findsOneWidget);
+
+      await tester.tap(genDropdown);
+      await tester.pump();
+
+      expect(find.text(t.calc_gen_6), findsWidgets);
+      expect(find.text(t.calc_gen_7), findsWidgets);
+
+      // Select Gen 6
+      await tester.tap(find.text(t.calc_gen_6).last);
+      await tester.pump();
+
+      // In Gen 6, O-Power options are shown, NOT Roto Catch
+      expect(find.text(t.calc_power_roto), findsNothing);
+
+      // Beast Ball must not be offered in Gen 6 Autocomplete
+      final ballFieldGen6 = find.byType(TextField).first;
+      await tester.tap(ballFieldGen6);
+      await tester.pump();
+      await tester.enterText(ballFieldGen6, t.ball_beast_ball);
+      await tester.pump();
+      expect(find.widgetWithText(ListTile, t.ball_beast_ball), findsNothing);
+
+      // Switch to Gen 7
+      await tester.tap(genDropdown);
+      await tester.pump();
+      await tester.tap(find.text(t.calc_gen_7).last);
+      await tester.pump();
+
+      // Open power options dropdown in Gen 7 and verify Roto Catch exists
+      final powerDropdown = find.byWidgetPredicate(
+        (widget) =>
+            widget is DropdownButtonFormField<double> &&
+            widget.decoration.labelText == t.calc_bonus_power,
+      );
+      expect(powerDropdown, findsOneWidget);
+      await tester.tap(powerDropdown);
+      await tester.pump();
+      expect(find.text(t.calc_power_roto), findsWidgets);
+      // Dismiss power dropdown
+      await tester.tap(find.text(t.calc_power_roto).last);
+      await tester.pump();
+
+      // Beast Ball MUST be offered in Gen 7 Autocomplete
+      final ballFieldGen7 = find.byType(TextField).first;
+      await tester.tap(ballFieldGen7);
+      await tester.pump();
+      await tester.enterText(ballFieldGen7, t.ball_beast_ball);
+      await tester.pump();
+      expect(find.widgetWithText(ListTile, t.ball_beast_ball), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 15));
+    });
+
+    testWidgets('runtime locale switch DE <-> EN updates localized calc labels', (tester) async {
+      tester.view.physicalSize = const Size(1200, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(buildWidget(pikachu));
+      await waitForLoaded(tester);
+
+      // Select Gen 8 (Sword/Shield) so fishing & surfing switches are visible
+      final genDropdown = find.byWidgetPredicate(
+        (widget) =>
+            widget is DropdownButtonFormField<double> &&
+            widget.decoration.labelText == t.generation,
+      );
+      await tester.tap(genDropdown);
+      await tester.pump();
+      await tester.tap(find.textContaining('Gen 8 (Schwert/Schild)').last);
+      await tester.pump();
+
+      expect(find.text('Angel-Begegnung?'), findsOneWidget);
+      expect(find.text('Surfen / Tauchen Begegnung?'), findsOneWidget);
+
+      // Switch to EN at runtime
+      LocaleSettings.setLocaleSync(AppLocale.en);
+      await tester.pumpWidget(
+        MaterialApp(
+          key: const ValueKey('en_app'),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: CatchRateCalculator(pokemon: pikachu),
+            ),
+          ),
+        ),
+      );
+      await waitForLoaded(tester);
+
+      final enGenDropdown = find.byWidgetPredicate(
+        (widget) =>
+            widget is DropdownButtonFormField<double> &&
+            widget.decoration.labelText == t.generation,
+      );
+      await tester.tap(enGenDropdown);
+      await tester.pump();
+      expect(find.text('Gen 6 (X/Y/OR/AS)'), findsWidgets);
+      expect(find.text('Gen 7 (Sun/Moon/US/UM)'), findsWidgets);
+
+      await tester.tap(find.textContaining('Gen 8 (Sword/Shield)').last);
+      await tester.pump();
+
+      expect(find.text('Fishing Encounter?'), findsOneWidget);
+      expect(find.text('Surfing / Diving Encounter?'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 15));
+    });
+
+    testWidgets('renders without RenderFlex overflow on narrow 320x480 viewport', (tester) async {
+      tester.view.physicalSize = const Size(320, 480);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(buildWidget(pikachu));
+      await waitForLoaded(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(t.catch_chance), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 15));
+    });
   });
 }

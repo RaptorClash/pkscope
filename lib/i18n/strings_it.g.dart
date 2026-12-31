@@ -2006,6 +2006,10 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get calc_gen_3_4 => 'Gen 3 e 4 (R/S/S/D/P/P)';
 	@override String get calc_gen_5 => 'Gen 5 (Nero/Bianco 1 e 2)';
 	@override String get calc_gen_6_7 => 'Sesta e settima generazione (X/Y/S/M)';
+	@override String get calc_gen_6 => 'Gen 6 (X/Y/RO/ZA)';
+	@override String get calc_gen_7 => 'Gen 7 (Sole/Luna/US/UL)';
+	@override String get calc_fishing => 'Incontro pescando?';
+	@override String get calc_surfing => 'Incontro con Surf / Sub?';
 	@override String get calc_gen_7_5 => 'Gen 7.5 (Andiamo)';
 	@override String get calc_gen_8 => 'Gen 8 (Spada/Scudo)';
 	@override String get calc_gen_8_5 => 'Gen 8.5 (Leggende: Arceus)';
@@ -5418,6 +5422,10 @@ extension on TranslationsIt {
 			'calc_gen_3_4' => 'Gen 3 e 4 (R/S/S/D/P/P)',
 			'calc_gen_5' => 'Gen 5 (Nero/Bianco 1 e 2)',
 			'calc_gen_6_7' => 'Sesta e settima generazione (X/Y/S/M)',
+			'calc_gen_6' => 'Gen 6 (X/Y/RO/ZA)',
+			'calc_gen_7' => 'Gen 7 (Sole/Luna/US/UL)',
+			'calc_fishing' => 'Incontro pescando?',
+			'calc_surfing' => 'Incontro con Surf / Sub?',
 			'calc_gen_7_5' => 'Gen 7.5 (Andiamo)',
 			'calc_gen_8' => 'Gen 8 (Spada/Scudo)',
 			'calc_gen_8_5' => 'Gen 8.5 (Leggende: Arceus)',
@@ -5495,12 +5503,12 @@ extension on TranslationsIt {
 			'tutorial_scanner_desk_multi_text' => 'Aggiungi finestre o zone emulator parallele per scansionare più giochi contemporaneamente su Incontri e Shinies.',
 			'tutorial_scanner_desk_feed_title' => 'Eventi live e opzioni OCR',
 			'tutorial_scanner_desk_feed_text' => 'Qui appaiono tutti i risultati con voce a un clic. Attraverso l\'ingranaggio in alto puoi impostare 9 lingue di gioco, intervallo di scansione e modelli personalizzati.',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_home_desktop_webcam' => 'Seleziona Tracker & Webcam',
 			'scanner_home_desktop_only' => 'Tracker e Overlay per Desktop',
 			'scanner_home_mobile_camera' => 'Tracker della fotocamera',
 			'scanner_home_webcam_photo' => 'Tracker per Webcam e Foto',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_profile_standard' => 'Predefinito',
 			'scanner_profile_pixel_art' => 'Pixel-Art (DS)',
 			'scanner_profile_camera_display' => 'Fotocamera / Display',
@@ -6009,12 +6017,12 @@ extension on TranslationsIt {
 			'tutorial_demo_shiny_auto_badge_title' => 'Multi-Caccia · Contatore Automatico · Slot di Scansione',
 			'tutorial_demo_shiny_auto_badge_subtitle' => 'Cacce parallele, regole per caccia singola e protezione Shiny',
 			'scanner_enlarged_waiting_text' => 'Aspettando il testo...',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_enlarged_close' => 'Chiudi',
 			'scanner_self_scan_overlap_title' => 'PKScope si trova nell\'area di scansione attiva',
 			'scanner_self_scan_overlap_body' => 'La finestra PKScope sovrappone l\'area dello schermo monitorata. In questo modo, l\'OCR in diretta può scansionare i propri testi e consumare inutilmente risorse.',
 			'scanner_self_scan_overlap_suppress' => 'Non mostrare più questo avviso',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_self_scan_overlap_ignore' => 'Lasciare senza maschera',
 			'scanner_self_scan_overlap_mask' => 'Nascondi PKScope (Consigliato)',
 			'shiny_auto_transition_none_warning' => 'In modalità “Solo cambio immagine” attualmente non è attivo né il reset con schermo nero né quello con schermo bianco. Attiva almeno una transizione o scegli un\'altra modalità.',
@@ -6523,12 +6531,12 @@ extension on TranslationsIt {
 			'event_region_kr' => 'Corea (KR)',
 			'event_region_tw_hk' => 'Taiwan / HK',
 			'event_region_in_life' => 'Sul posto (In-Life)',
+			_ => null,
+		} ?? switch (path) {
 			'event_cat_home' => 'Pokémon HOME',
 			'event_cat_spinoff' => 'Spin-off',
 			'event_type_wifi' => 'Wi-Fi / Online',
 			'event_type_serial_code' => 'Codice seriale',
-			_ => null,
-		} ?? switch (path) {
 			'event_type_local_in_life' => 'Sul posto / Locale',
 			'event_type_qr_code' => 'QR code',
 			'event_type_home_gift' => 'Regalo HOME',

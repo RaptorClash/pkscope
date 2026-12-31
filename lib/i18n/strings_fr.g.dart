@@ -2006,6 +2006,10 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get calc_gen_3_4 => 'Gén 3 & 4 (R/S/S/D/P/P)';
 	@override String get calc_gen_5 => 'Génération 5 (noir/blanc 1 et 2)';
 	@override String get calc_gen_6_7 => 'Générations 6 et 7 (X/Y/S/M)';
+	@override String get calc_gen_6 => 'Gen 6 (X/Y/RO/SA)';
+	@override String get calc_gen_7 => 'Gen 7 (Soleil/Lune/US/UL)';
+	@override String get calc_fishing => 'Rencontre en pêchant ?';
+	@override String get calc_surfing => 'Rencontre en surfant / plongeant ?';
 	@override String get calc_gen_7_5 => 'Génération 7.5 (Allons-y)';
 	@override String get calc_gen_8 => 'Gen 8 (Épée/Bouclier)';
 	@override String get calc_gen_8_5 => 'Gén 8.5 (Légendes : Arceus)';
@@ -5418,6 +5422,10 @@ extension on TranslationsFr {
 			'calc_gen_3_4' => 'Gén 3 & 4 (R/S/S/D/P/P)',
 			'calc_gen_5' => 'Génération 5 (noir/blanc 1 et 2)',
 			'calc_gen_6_7' => 'Générations 6 et 7 (X/Y/S/M)',
+			'calc_gen_6' => 'Gen 6 (X/Y/RO/SA)',
+			'calc_gen_7' => 'Gen 7 (Soleil/Lune/US/UL)',
+			'calc_fishing' => 'Rencontre en pêchant ?',
+			'calc_surfing' => 'Rencontre en surfant / plongeant ?',
 			'calc_gen_7_5' => 'Génération 7.5 (Allons-y)',
 			'calc_gen_8' => 'Gen 8 (Épée/Bouclier)',
 			'calc_gen_8_5' => 'Gén 8.5 (Légendes : Arceus)',
@@ -5495,12 +5503,12 @@ extension on TranslationsFr {
 			'tutorial_scanner_desk_multi_text' => 'Ajoutez des fenêtres ou zones d\'émulateur parallèles pour scanner plusieurs jeux simultanément pour les rencontres et les shinys.',
 			'tutorial_scanner_desk_feed_title' => 'Événements en direct & options OCR',
 			'tutorial_scanner_desk_feed_text' => 'Ici apparaissent tous les résultats avec l\'entrée en un clic. Depuis l\'engrenage en haut, vous pouvez définir 9 langues de jeu, l\'intervalle de numérisation et vos propres modèles.',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_home_desktop_webcam' => 'Choisir le tracker et la webcam',
 			'scanner_home_desktop_only' => 'Suivi et superposition de bureau',
 			'scanner_home_mobile_camera' => 'Traceur de caméra',
 			'scanner_home_webcam_photo' => 'Traceur de webcam et de photos',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_profile_standard' => 'Par défaut',
 			'scanner_profile_pixel_art' => 'Pixel-Art (DS)',
 			'scanner_profile_camera_display' => 'Caméra / Écran',
@@ -6009,12 +6017,12 @@ extension on TranslationsFr {
 			'tutorial_demo_shiny_auto_badge_title' => 'Multi-Chasse · Contre-Auto · Emplacements-Scan',
 			'tutorial_demo_shiny_auto_badge_subtitle' => 'Chasses parallèles, règles par chasse et protection Shiny',
 			'scanner_enlarged_waiting_text' => 'En attente de texte...',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_enlarged_close' => 'Fermer',
 			'scanner_self_scan_overlap_title' => 'PKScope se trouve dans la zone de scan active',
 			'scanner_self_scan_overlap_body' => 'La fenêtre PKScope chevauche la zone d\'écran surveillée. Cela peut amener l\'OCR en direct à scanner ses propres textes et à consommer inutilement des ressources.',
 			'scanner_self_scan_overlap_suppress' => 'Ne plus afficher ce conseil',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_self_scan_overlap_ignore' => 'Laisser non masqué',
 			'scanner_self_scan_overlap_mask' => 'Masquer PKScope (Recommandé)',
 			'shiny_auto_transition_none_warning' => 'En mode « Changement d\'image uniquement », ni la réinitialisation de l\'image noire ni celle de l\'image blanche n\'est actuellement active. Activez au moins une transition ou choisissez un autre mode.',
@@ -6523,12 +6531,12 @@ extension on TranslationsFr {
 			'event_region_kr' => 'Corée (KR)',
 			'event_region_tw_hk' => 'Taïwan / HK',
 			'event_region_in_life' => 'Sur place (In-Life)',
+			_ => null,
+		} ?? switch (path) {
 			'event_cat_home' => 'Pokémon HOME',
 			'event_cat_spinoff' => 'Produits dérivés',
 			'event_type_wifi' => 'Wi-Fi / En ligne',
 			'event_type_serial_code' => 'Serial Code',
-			_ => null,
-		} ?? switch (path) {
 			'event_type_local_in_life' => 'Sur place / Local',
 			'event_type_qr_code' => 'Code QR',
 			'event_type_home_gift' => 'CADEAU-MAISON',
