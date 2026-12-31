@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:pkscope/services/api/local_api_server.dart';
+import 'package:pkscope/services/api/overlay/overlay_html_builder.dart';
 import 'package:pkscope/services/api/overlay/overlay_i18n.dart';
 import 'package:pkscope/services/api/overlay/overlay_presets.dart';
 import 'package:pkscope_core/pkscope_core.dart';
@@ -1261,6 +1262,19 @@ void main() {
       final xIdx = studioBody.indexOf('id="selX"');
       expect(bindIdx, greaterThan(-1));
       expect(xIdx, greaterThan(bindIdx));
+    });
+
+    test('Overlay HTML cleans up interval and resize timers on beforeunload and token revocation', () {
+      final html = OverlayHtmlBuilder.buildOverlayHtml(
+        profile: OverlayPresets.defaults().first,
+        overlayToken: server.overlayToken,
+      );
+      expect(html, contains('var liveTimerId = setInterval('));
+      expect(html, contains('function stopRuntimeTimers()'));
+      expect(html, contains('clearInterval(liveTimerId)'));
+      expect(html, contains('clearTimeout(resizeReportTimer)'));
+      expect(html, contains("window.addEventListener('beforeunload', stopRuntimeTimers)"));
+      expect(html, contains('stopRuntimeTimers();'));
     });
   });
 

@@ -99,7 +99,7 @@ class OverlayProfileStore {
   }
 
   Future<List<OverlayProfile>> loadProfiles() async {
-    return (await _readStoreState()).profiles;
+    return _enqueueWrite(() async => (await _readStoreState()).profiles);
   }
 
   Future<OverlayProfile?> getProfile(String id) async {

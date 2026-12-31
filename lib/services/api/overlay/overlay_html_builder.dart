@@ -1011,8 +1011,13 @@ class OverlayHtmlBuilder {
         } catch (_) {}
       };
       ws.onclose = function (ev) {
+        if (resizeReportTimer) {
+          clearTimeout(resizeReportTimer);
+          resizeReportTimer = null;
+        }
         if (ev && ev.code === 1008) {
           authRevoked = true;
+          stopRuntimeTimers();
           showAuthExpired();
           return;
         }
@@ -1026,12 +1031,25 @@ class OverlayHtmlBuilder {
     }
   }
 
-  setInterval(function () {
+  var liveTimerId = setInterval(function () {
     document.querySelectorAll('[data-timer]').forEach(function (el) {
       var h = pickHunt(el.dataset.timer);
       el.textContent = formatTime(liveSeconds(h));
     });
   }, 1000);
+
+  function stopRuntimeTimers() {
+    if (liveTimerId) {
+      clearInterval(liveTimerId);
+      liveTimerId = null;
+    }
+    if (resizeReportTimer) {
+      clearTimeout(resizeReportTimer);
+      resizeReportTimer = null;
+    }
+  }
+
+  window.addEventListener('beforeunload', stopRuntimeTimers);
 
   window.addEventListener('resize', function () {
     fitCanvas();

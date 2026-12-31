@@ -448,10 +448,7 @@ class OverlayProfile {
         : const <String>['auto'];
     final rawDefaultDex = json['defaultDexId']?.toString().trim() ?? '';
     final rawLang = json['language']?.toString().trim() ?? '';
-    var css = json['customCss']?.toString() ?? '';
-    if (css.length > maxCustomCssLength) {
-      css = css.substring(0, maxCustomCssLength);
-    }
+    final css = sanitizeCustomCss(json['customCss']?.toString());
 
     return OverlayProfile(
       id: rawId,
@@ -508,10 +505,7 @@ class OverlayProfile {
     DateTime? updatedAt,
   }) {
     final nextWidgets = widgets ?? this.widgets;
-    var nextCss = customCss ?? this.customCss;
-    if (nextCss.length > maxCustomCssLength) {
-      nextCss = nextCss.substring(0, maxCustomCssLength);
-    }
+    final nextCss = sanitizeCustomCss(customCss ?? this.customCss);
     return OverlayProfile(
       id: id ?? this.id,
       name: name ?? this.name,
@@ -529,6 +523,56 @@ class OverlayProfile {
       alerts: alerts ?? this.alerts,
       updatedAt: updatedAt ?? DateTime.now().toUtc(),
     );
+  }
+
+  /// Sanitizes user- or import-supplied custom CSS by removing directives that
+  /// can trigger external requests or legacy script execution.
+  static String sanitizeCustomCss(String? raw) {
+    var css = raw ?? '';
+    if (css.length > maxCustomCssLength) {
+      css = css.substring(0, maxCustomCssLength);
+    }
+    css = css.replaceAll(RegExp(r'@import\b[^;]*;?', caseSensitive: false), '');
+    css = _stripCssFunctionCalls(css, const ['url', 'image-set', 'expression']);
+    css = css.replaceAll(
+      RegExp(
+        r'(?<![a-zA-Z0-9_-])(behavior|-moz-binding)\s*:[^;{}]*;?',
+        caseSensitive: false,
+      ),
+      '',
+    );
+    return css.trim();
+  }
+
+  static String _stripCssFunctionCalls(String input, List<String> names) {
+    final pattern = RegExp(
+      '(?<![a-zA-Z0-9_-])(?:${names.join('|')})\\s*\\(',
+      caseSensitive: false,
+    );
+    final out = StringBuffer();
+    var cursor = 0;
+    while (cursor < input.length) {
+      final match = pattern.firstMatch(input.substring(cursor));
+      if (match == null) {
+        out.write(input.substring(cursor));
+        break;
+      }
+      final start = cursor + match.start;
+      out.write(input.substring(cursor, start));
+      var i = cursor + match.end;
+      var depth = 1;
+      while (i < input.length && depth > 0) {
+        final ch = input[i];
+        if (ch == '(') {
+          depth++;
+        } else if (ch == ')') {
+          depth--;
+        }
+        i++;
+      }
+      cursor = i;
+    }
+    return out.toString();
   }
 }
 
