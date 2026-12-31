@@ -668,31 +668,34 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
             ),
           ],
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
+          KeyedSubtree(
             key: const Key('cli_api_overlay_profile_dropdown'),
-            initialValue: activeProfileId,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: strings.overlay_profile_label,
-              border: const OutlineInputBorder(),
-              isDense: true,
-            ),
-            items: profiles
-                .map(
-                  (p) => DropdownMenuItem<String>(
-                    value: p.id,
-                    child: Text(
-                      '${p.name} (${p.canvasWidth}×${p.canvasHeight})',
-                      overflow: TextOverflow.ellipsis,
+            child: DropdownButtonFormField<String>(
+              key: ValueKey<String?>(activeProfile?.id),
+              initialValue: activeProfile?.id,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: strings.overlay_profile_label,
+                border: const OutlineInputBorder(),
+                isDense: true,
+              ),
+              items: profiles
+                  .map(
+                    (p) => DropdownMenuItem<String>(
+                      value: p.id,
+                      child: Text(
+                        '${p.name} (${p.canvasWidth}×${p.canvasHeight})',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                )
-                .toList(),
-            onChanged: (val) {
-              if (val != null) {
-                setState(() => _selectedOverlayProfileId = val);
-              }
-            },
+                  )
+                  .toList(),
+              onChanged: (val) {
+                if (val != null) {
+                  setState(() => _selectedOverlayProfileId = val);
+                }
+              },
+            ),
           ),
           if (activeProfile != null) ...[
             const SizedBox(height: 6),
@@ -718,38 +721,41 @@ class _CliApiSettingsCardState extends State<CliApiSettingsCard> {
           ],
           if (availableHunts.isNotEmpty) ...[
             const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
+            KeyedSubtree(
               key: const Key('cli_api_overlay_hunt_dropdown'),
-              initialValue: activeHuntId,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: strings.overlay_hunt_label,
-                border: const OutlineInputBorder(),
-                isDense: true,
-              ),
-              items: [
-                DropdownMenuItem<String>(
-                  value: 'auto',
-                  child: Text(
-                    strings.overlay_hunt_auto,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+              child: DropdownButtonFormField<String>(
+                key: ValueKey<String>(activeHuntId),
+                initialValue: activeHuntId,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: strings.overlay_hunt_label,
+                  border: const OutlineInputBorder(),
+                  isDense: true,
                 ),
-                ...availableHunts.map(
-                  (h) => DropdownMenuItem<String>(
-                    value: h.id,
+                items: [
+                  DropdownMenuItem<String>(
+                    value: 'auto',
                     child: Text(
-                      '${h.pokemonName.isNotEmpty ? h.pokemonName : h.title} (${h.currentEncounters})',
+                      strings.overlay_hunt_auto,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                ),
-              ],
-              onChanged: (val) {
-                if (val != null) {
-                  setState(() => _selectedOverlayHuntId = val);
-                }
-              },
+                  ...availableHunts.map(
+                    (h) => DropdownMenuItem<String>(
+                      value: h.id,
+                      child: Text(
+                        '${h.pokemonName.isNotEmpty ? h.pokemonName : h.title} (${h.currentEncounters})',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ],
+                onChanged: (val) {
+                  if (val != null) {
+                    setState(() => _selectedOverlayHuntId = val);
+                  }
+                },
+              ),
             ),
           ],
           const SizedBox(height: 10),

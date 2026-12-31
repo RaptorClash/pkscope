@@ -288,4 +288,120 @@ void main() {
     expect(openedUri!.path, equals('/overlay/studio'));
     expect(openedUri!.fragment, contains('profile=ds-dual-screen'));
   });
+
+  testWidgets('falls back cleanly without exception when selected overlay profile is deleted externally', (tester) async {
+    final customProfile = OverlayPresets.defaults().first.copyWith(
+      id: 'custom-temp',
+      name: 'Temp Custom',
+    );
+    LocalApiLifecycle.instance.setOverlayStateForTesting(
+      profiles: [...OverlayPresets.defaults(), customProfile],
+    );
+
+    await tester.pumpWidget(buildCard());
+    await tester.pumpAndSettle();
+
+    final profileDropdown = find.byKey(const Key('cli_api_overlay_profile_dropdown'));
+    await tester.ensureVisible(profileDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(profileDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Temp Custom (1920×1080)').last);
+    await tester.pumpAndSettle();
+
+    // Remove the currently selected profile while Settings stays mounted.
+    LocalApiLifecycle.instance.setOverlayStateForTesting(
+      profiles: OverlayPresets.defaults(),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.ensureVisible(find.byKey(const Key('cli_api_overlay_copy_url')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cli_api_overlay_copy_url')));
+    await tester.pump();
+    expect(copiedClipboardText, contains('/overlay/stream-16x9'));
+  });
+
+  testWidgets('falls back cleanly without exception when selected hunt is removed or completed externally', (tester) async {
+    final huntProvider = _MockShinyHuntProvider();
+    final listeners = <VoidCallback>[];
+    when(() => huntProvider.addListener(any())).thenAnswer((inv) {
+      listeners.add(inv.positionalArguments.first as VoidCallback);
+    });
+    when(() => huntProvider.removeListener(any())).thenAnswer((inv) {
+      listeners.remove(inv.positionalArguments.first as VoidCallback);
+    });
+    final now = DateTime.utc(2026, 12, 30);
+    var currentHunts = [
+      ShinyHunt(
+        id: 'hunt-abc',
+        title: 'Umbreon SR',
+        pokemonId: 197,
+        pokemonName: 'Umbreon',
+        game: 'HeartGold',
+        generation: 4.0,
+        method: 'Soft Reset',
+        baseOdds: 8192,
+        currentEncounters: 415,
+        status: 'active',
+        createdAt: now,
+        updatedAt: now,
+      ),
+      ShinyHunt(
+        id: 'hunt-xyz',
+        title: 'Lugias SR',
+        pokemonId: 249,
+        pokemonName: 'Lugia',
+        game: 'SoulSilver',
+        generation: 4.0,
+        method: 'Soft Reset',
+        baseOdds: 8192,
+        currentEncounters: 12,
+        status: 'active',
+        createdAt: now,
+        updatedAt: now,
+      ),
+    ];
+    when(() => huntProvider.hunts).thenAnswer((_) => currentHunts);
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MultiProvider(
+          providers: [
+            ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
+            ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: CliApiSettingsCard()),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final huntDropdown = find.byKey(const Key('cli_api_overlay_hunt_dropdown'));
+    await tester.ensureVisible(huntDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(huntDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Umbreon (415)').last);
+    await tester.pumpAndSettle();
+
+    // Remove the selected hunt while another hunt keeps the dropdown mounted.
+    currentHunts = [currentHunts.last];
+    for (final listener in List<VoidCallback>.from(listeners)) {
+      listener();
+    }
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.ensureVisible(find.byKey(const Key('cli_api_overlay_copy_url')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cli_api_overlay_copy_url')));
+    await tester.pump();
+    expect(copiedClipboardText, isNot(contains('huntId=hunt-abc')));
+  });
 }

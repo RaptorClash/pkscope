@@ -798,6 +798,17 @@ class OverlayHtmlBuilder {
       }
       el.style.display = 'flex';
       var mode = opts.displayMode || 'compact';
+      var liveSig = JSON.stringify({
+        lbl: w.label || '',
+        mode: mode,
+        run: !!snapshot.trackerRunning,
+        paused: !!snapshot.trackerPaused,
+        style: t.spriteStyle || 'artwork',
+        opts: opts,
+        focus: focus
+      });
+      if (el.dataset.liveSig === liveSig) return;
+      el.dataset.liveSig = liveSig;
       el.innerHTML = '';
 
       var head = mk('div', 'ov-live-head');
@@ -883,7 +894,10 @@ class OverlayHtmlBuilder {
           logo.style.objectFit = 'contain';
           el.appendChild(logo);
         }
-        if (logo.src !== imgUrl) logo.src = imgUrl;
+        if (logo.dataset.primarySrc !== imgUrl) {
+          logo.dataset.primarySrc = imgUrl;
+          logo.src = imgUrl;
+        }
         logo.alt = w.label || 'Image';
       } else {
         if (logo) logo.remove();

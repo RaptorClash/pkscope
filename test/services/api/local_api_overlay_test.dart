@@ -1290,6 +1290,18 @@ void main() {
       expect(studioHtml, contains('var blobUrl = URL.createObjectURL(blob);'));
       expect(studioHtml, contains('URL.revokeObjectURL(blobUrl)'));
     });
+
+    test('Overlay HTML tracks relative image URL via dataset.primarySrc and skips redundant liveEncounter rebuilds', () {
+      final overlayHtml = OverlayHtmlBuilder.buildOverlayHtml(
+        profile: OverlayPresets.defaults().first,
+        overlayToken: server.overlayToken,
+      );
+      expect(overlayHtml, contains('logo.dataset.primarySrc !== imgUrl'));
+      expect(overlayHtml, contains('logo.dataset.primarySrc = imgUrl'));
+      expect(overlayHtml, isNot(contains('if (logo.src !== imgUrl)')));
+      expect(overlayHtml, contains('if (el.dataset.liveSig === liveSig) return;'));
+      expect(overlayHtml, contains('el.dataset.liveSig = liveSig;'));
+    });
   });
 
   group('Admin profile CRUD', () {
