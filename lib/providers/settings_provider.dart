@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../i18n/strings.g.dart';
@@ -241,8 +242,19 @@ class SettingsProvider with ChangeNotifier {
   /// Whether initial preference loading has finished.
   bool get isInitialized => _isInitialized;
 
-  SettingsProvider({SecureSecretStore? secretStore})
-    : _injectedSecretStore = secretStore {
+  final bool _isWeb;
+  final Future<bool> Function(String clientId, String clientSecret)?
+      _injectedRestoreSignIn;
+
+  SettingsProvider({
+    SecureSecretStore? secretStore,
+    @visibleForTesting bool? isWebOverride,
+    @visibleForTesting
+    Future<bool> Function(String clientId, String clientSecret)?
+        restoreSignInOverride,
+  })  : _injectedSecretStore = secretStore,
+        _isWeb = isWebOverride ?? kIsWeb,
+        _injectedRestoreSignIn = restoreSignInOverride {
     _initFuture = _init();
   }
 
@@ -323,8 +335,13 @@ class SettingsProvider with ChangeNotifier {
         themeMode = ThemeMode.dark;
       }
 
-      if (_googleClientId.isNotEmpty && _googleClientSecret.isNotEmpty) {
-        bool restored = await GoogleDriveSyncService.instance.restoreSignIn(
+      final canRestoreSignIn = _isWeb
+          ? _googleClientId.isNotEmpty
+          : (_googleClientId.isNotEmpty && _googleClientSecret.isNotEmpty);
+      if (canRestoreSignIn) {
+        final restore =
+            _injectedRestoreSignIn ?? GoogleDriveSyncService.instance.restoreSignIn;
+        bool restored = await restore(
           _googleClientId,
           _googleClientSecret,
         );

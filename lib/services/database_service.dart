@@ -786,6 +786,114 @@ class DatabaseService {
 
   Future<void> clearUserData() => userDexDao.clearUserData();
 
+  /// Replaces local user data inside a single atomic SQLite transaction using
+  /// soft-delete tombstones (and `user_pokemon` soft-resets) so subsequent
+  /// Google Drive patch-merges propagate removals instead of resurrecting them.
+  Future<void> restoreFullBackupTransactionally({
+    required List<DexFolder> folders,
+    required List<UserDex> dexes,
+    required Map<String, List<String>> structure,
+    List<ShinyHunt> shinyHunts = const [],
+    List<Map<String, dynamic>> scannerTemplates = const [],
+    List<EventInstance> eventInstances = const [],
+  }) async {
+    final db = await userDatabase;
+    await db.transaction((txn) async {
+      await txn.rawQuery('PRAGMA defer_foreign_keys = ON;');
+
+      var maxExistingUpdatedAt = 0;
+      const tablesToCheck = [
+        'user_dexes',
+        'folders',
+        'folder_structure',
+        'user_pokemon',
+        'shiny_hunts',
+        'event_instances',
+        'scanner_templates',
+      ];
+      for (final table in tablesToCheck) {
+        final info = await txn.rawQuery("PRAGMA table_info('$table')");
+        if (info.isEmpty) continue;
+        final hasUpdatedAt =
+            info.any((r) => r['name'].toString().toLowerCase() == 'updated_at');
+        if (!hasUpdatedAt) continue;
+        final rows = await txn.rawQuery(
+          'SELECT COALESCE(MAX(updated_at), 0) AS max_ts FROM $table',
+        );
+        final ts = (rows.first['max_ts'] as num?)?.toInt() ?? 0;
+        if (ts > maxExistingUpdatedAt) {
+          maxExistingUpdatedAt = ts;
+        }
+      }
+
+      final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+      final baseTs = now > maxExistingUpdatedAt ? now : maxExistingUpdatedAt;
+      final tombstoneNow = baseTs + 1;
+      final restoreNow = tombstoneNow + 1;
+
+      await userDexDao.softResetUserDataForRestore(
+        executor: txn,
+        tombstoneTimestampMs: tombstoneNow,
+      );
+
+      for (final folder in folders) {
+        await userDexDao.saveFolder(
+          folder,
+          executor: txn,
+          updatedAtOverride: restoreNow,
+        );
+      }
+
+      for (final dex in dexes) {
+        await userDexDao.saveUserDexWithPokemon(
+          dex,
+          executor: txn,
+          updatedAtOverride: restoreNow,
+        );
+      }
+
+      await userDexDao.saveStructure(
+        structure,
+        executor: txn,
+        updatedAtOverride: restoreNow,
+      );
+
+      for (final hunt in shinyHunts) {
+        await shinyHuntDao.saveShinyHunt(
+          hunt,
+          executor: txn,
+          updatedAtOverride: restoreNow,
+        );
+      }
+
+      if (scannerTemplates.isNotEmpty) {
+        final tplInfo =
+            await txn.rawQuery("PRAGMA table_info('scanner_templates')");
+        if (tplInfo.isNotEmpty) {
+          await scannerTemplateDao.mergeImportedTemplates(
+            scannerTemplates,
+            executor: txn,
+            updatedAtOverride: restoreNow,
+          );
+        }
+      }
+
+      if (eventInstances.isNotEmpty) {
+        final evInfo =
+            await txn.rawQuery("PRAGMA table_info('event_instances')");
+        if (evInfo.isNotEmpty) {
+          for (final inst in eventInstances) {
+            await eventInstanceDao.saveInstance(
+              inst,
+              executor: txn,
+              updatedAtOverride: restoreNow,
+            );
+          }
+        }
+      }
+    });
+  }
+
   // --- ShinyHuntDao Forwarders ---
 
   Future<List<ShinyHunt>> getAllShinyHunts({bool includeDeleted = false}) =>

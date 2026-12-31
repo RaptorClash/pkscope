@@ -563,8 +563,19 @@ void main() {
       expect(huntProvider.hunts.map((h) => h.id).toList(), equals(['restored_hunt_1']));
       expect(huntProvider.getHuntById('old_hunt_1'), isNull);
 
-      final dbHunts = await db!.query('shiny_hunts');
-      expect(dbHunts.map((r) => r['id']).toList(), equals(['restored_hunt_1']));
+      final activeDbHunts =
+          await db!.query('shiny_hunts', where: 'deleted_at = 0');
+      expect(
+        activeDbHunts.map((r) => r['id']).toList(),
+        equals(['restored_hunt_1']),
+      );
+      final tombstonedDbHunts = await db!.query(
+        'shiny_hunts',
+        where: 'id = ?',
+        whereArgs: ['old_hunt_1'],
+      );
+      expect(tombstonedDbHunts, hasLength(1));
+      expect((tombstonedDbHunts.single['deleted_at'] as num).toInt(), greaterThan(0));
 
       huntProvider.dispose();
       dexProvider.dispose();

@@ -433,8 +433,8 @@ class DatabaseMigrator {
     }
     if (oldVersion < 12) {
       try {
-        await addColumnIfNotExists(db, 'user_dexes', 'include_trades', 'INTEGER DEFAULT 1');
-        await addColumnIfNotExists(db, 'user_dexes', 'include_gifts', 'INTEGER DEFAULT 1');
+        await addColumnIfNotExists(db, 'user_dexes', 'include_trades', 'INTEGER DEFAULT 0');
+        await addColumnIfNotExists(db, 'user_dexes', 'include_gifts', 'INTEGER DEFAULT 0');
         _log("Datenbank erfolgreich auf Version 12 (Trades & Gifts) migriert!");
       } catch (e) {
         _log("Migrations-Fehler V12: $e");

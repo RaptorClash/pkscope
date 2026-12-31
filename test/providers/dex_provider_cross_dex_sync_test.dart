@@ -5,6 +5,7 @@ import 'package:pkscope/models/user_dex.dart';
 import 'package:pkscope/providers/dex_provider.dart';
 import 'package:pkscope/services/database_service.dart';
 import 'package:pkscope/utils/dex_logic_helper.dart';
+import 'package:pkscope_core/pkscope_core.dart' show PokemonStatusBatchItem;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MockDatabaseService extends Mock implements DatabaseService {}
@@ -63,6 +64,10 @@ void main() {
     final treecko = makePoke(252, 'Geckarbor', 'Treecko');
     final bulbasaur = makePoke(1, 'Bisasam', 'Bulbasaur');
 
+    setUpAll(() {
+      registerFallbackValue(<PokemonStatusBatchItem>[]);
+    });
+
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       mockDb = MockDatabaseService();
@@ -79,6 +84,8 @@ void main() {
       when(() => mockDb.getStructure()).thenAnswer((_) async => {'root': []});
       when(() => mockDb.saveUserDex(any())).thenAnswer((_) async {});
       when(() => mockDb.saveStructure(any())).thenAnswer((_) async {});
+      when(() => mockDb.saveMultiplePokemonStatuses(any(), any()))
+          .thenAnswer((_) async {});
       when(
         () => mockDb.savePokemonStatus(
           any(),

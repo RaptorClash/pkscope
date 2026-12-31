@@ -55,7 +55,7 @@ void main() {
     expect(loaded.customBoxes.first.autoDeleteEmpty, isFalse);
   });
 
-  test('cleanupOrphanedPokemon removes unreferenced instance records', () async {
+  test('cleanupOrphanedPokemon soft-resets unreferenced instance records', () async {
     const dexId = 'test_cleanup_dex';
 
     // Insert test status rows directly or via savePokemonStatus
@@ -66,21 +66,22 @@ void main() {
 
     // Active unique IDs contains '1__dup1', while '1__dup2' and '2__dup1' are orphaned
     final activeIds = {'1', '1__dup1'};
-    final deleted = await DatabaseService.instance.cleanupOrphanedPokemon(dexId, activeIds);
-    expect(deleted, equals(2));
+    final resetCount = await DatabaseService.instance.cleanupOrphanedPokemon(dexId, activeIds);
+    expect(resetCount, equals(2));
 
     final db = await DatabaseService.instance.userDatabase;
-    final remaining = await db.query(
+    final rows = await db.query(
       'user_pokemon',
-      columns: ['unique_id'],
       where: 'dex_id = ?',
       whereArgs: [dexId],
     );
-    final remainingIds = remaining.map((r) => r['unique_id'] as String).toSet();
+    final byId = {for (final r in rows) r['unique_id'] as String: r};
 
-    expect(remainingIds.contains('1'), isTrue, reason: 'Base Pokémon without __ is preserved');
-    expect(remainingIds.contains('1__dup1'), isTrue, reason: 'Active duplicate is preserved');
-    expect(remainingIds.contains('1__dup2'), isFalse, reason: 'Orphaned duplicate is deleted');
-    expect(remainingIds.contains('2__dup1'), isFalse, reason: 'Orphaned duplicate is deleted');
+    expect(byId['1']?['is_caught'], 1, reason: 'Base Pokémon without __ is preserved');
+    expect(byId['1__dup1']?['is_caught'], 1, reason: 'Active duplicate is preserved');
+    expect(byId['1__dup2']?['is_caught'], 0, reason: 'Orphaned duplicate is soft-reset');
+    expect(byId['2__dup1']?['is_caught'], 0, reason: 'Orphaned duplicate is soft-reset');
+    expect((byId['1__dup2']?['updated_at'] as num).toInt(), greaterThan(0));
+    expect((byId['2__dup1']?['updated_at'] as num).toInt(), greaterThan(0));
   });
 }

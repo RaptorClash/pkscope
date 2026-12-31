@@ -9,6 +9,7 @@ import 'package:pkscope/screens/dex/dex_box_view.dart';
 import 'package:pkscope/utils/dex_logic_helper.dart';
 import 'package:pkscope/utils/box_sequence_manager.dart';
 import 'package:pkscope/services/database_service.dart';
+import 'package:pkscope_core/pkscope_core.dart' show PokemonStatusBatchItem;
 import '../../e2e/helpers/e2e_test_helper.dart';
 
 class MockDatabaseService extends Mock implements DatabaseService {}
@@ -35,6 +36,7 @@ void main() {
       ),
     );
     registerFallbackValue(<String, List<String>>{});
+    registerFallbackValue(<PokemonStatusBatchItem>[]);
   });
 
   setUp(() {
@@ -52,6 +54,8 @@ void main() {
     when(() => mockDb.getStructure()).thenAnswer((_) async => {'root': []});
     when(() => mockDb.saveUserDex(any())).thenAnswer((_) async {});
     when(() => mockDb.saveStructure(any())).thenAnswer((_) async {});
+    when(() => mockDb.saveMultiplePokemonStatuses(any(), any()))
+        .thenAnswer((_) async {});
     when(() => mockDb.savePokemonStatus(
           any(),
           any(),
