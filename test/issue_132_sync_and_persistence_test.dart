@@ -341,11 +341,20 @@ void main() {
           },
         };
 
+        final hookEvents = <String>[];
+        provider.registerBeforeFullRestoreHook(() async {
+          hookEvents.add('before');
+        });
+        provider.registerAfterFullRestoreHook(() async {
+          hookEvents.add('after');
+        });
+
         await expectLater(
           provider.restoreFromJsonData(payload),
           throwsStateError,
         );
 
+        expect(hookEvents, ['before', 'after']);
         verifyNever(() => mockDb.clearUserData());
         expect(provider.userDexes.map((d) => d.id), ['old_dex']);
         expect(provider.structure['root'], ['old_dex']);

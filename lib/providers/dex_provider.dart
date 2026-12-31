@@ -2078,27 +2078,29 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     );
 
     await _runBeforeFullRestoreHooks();
-    await db.restoreFullBackupTransactionally(
-      folders: bundle.folders,
-      dexes: bundle.dexes,
-      structure: newStructure,
-      shinyHunts: parsedHunts,
-      scannerTemplates: parsedTemplates,
-      eventInstances: parsedInstances,
-    );
+    try {
+      await db.restoreFullBackupTransactionally(
+        folders: bundle.folders,
+        dexes: bundle.dexes,
+        structure: newStructure,
+        shinyHunts: parsedHunts,
+        scannerTemplates: parsedTemplates,
+        eventInstances: parsedInstances,
+      );
 
-    _folders
-      ..clear()
-      ..addAll(bundle.folders);
-    _userDexes
-      ..clear()
-      ..addAll(bundle.dexes);
-    structure
-      ..clear()
-      ..addAll(newStructure);
-    eventInstances = parsedInstances;
-
-    await _runAfterFullRestoreHooks();
+      _folders
+        ..clear()
+        ..addAll(bundle.folders);
+      _userDexes
+        ..clear()
+        ..addAll(bundle.dexes);
+      structure
+        ..clear()
+        ..addAll(newStructure);
+      eventInstances = parsedInstances;
+    } finally {
+      await _runAfterFullRestoreHooks();
+    }
     notifyListeners();
     NotificationHelper.showSuccess(t.import_success);
     triggerAutoUpload();
