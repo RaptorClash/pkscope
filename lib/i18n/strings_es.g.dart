@@ -2006,6 +2006,10 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get calc_gen_3_4 => 'Generación 3 y 4 (R/S/S/D/P/P)';
 	@override String get calc_gen_5 => 'Generación 5 (Negro/Blanco 1 y 2)';
 	@override String get calc_gen_6_7 => 'Generaciones 6 y 7 (X/Y/S/M)';
+	@override String get calc_gen_6 => 'Gen 6 (X/Y/RO/ZA)';
+	@override String get calc_gen_7 => 'Gen 7 (Sol/Luna/US/UL)';
+	@override String get calc_fishing => '¿Encuentro pescando?';
+	@override String get calc_surfing => '¿Encuentro surfeando / buceando?';
 	@override String get calc_gen_7_5 => 'Gen 7.5 (Vamos)';
 	@override String get calc_gen_8 => 'Gen 8 (Espada/Escudo)';
 	@override String get calc_gen_8_5 => 'Gen 8.5 (Leyendas: Arceus)';
@@ -5418,6 +5422,10 @@ extension on TranslationsEs {
 			'calc_gen_3_4' => 'Generación 3 y 4 (R/S/S/D/P/P)',
 			'calc_gen_5' => 'Generación 5 (Negro/Blanco 1 y 2)',
 			'calc_gen_6_7' => 'Generaciones 6 y 7 (X/Y/S/M)',
+			'calc_gen_6' => 'Gen 6 (X/Y/RO/ZA)',
+			'calc_gen_7' => 'Gen 7 (Sol/Luna/US/UL)',
+			'calc_fishing' => '¿Encuentro pescando?',
+			'calc_surfing' => '¿Encuentro surfeando / buceando?',
 			'calc_gen_7_5' => 'Gen 7.5 (Vamos)',
 			'calc_gen_8' => 'Gen 8 (Espada/Escudo)',
 			'calc_gen_8_5' => 'Gen 8.5 (Leyendas: Arceus)',
@@ -5495,12 +5503,12 @@ extension on TranslationsEs {
 			'tutorial_scanner_desk_multi_text' => 'Agrega ventanas o zonas de emulador paralelas para escanear varios juegos simultáneamente en Encounters y Shinys.',
 			'tutorial_scanner_desk_feed_title' => 'Eventos en vivo y opciones OCR',
 			'tutorial_scanner_desk_feed_text' => 'Aquí aparecen todos los resultados junto con la entrada de un clic. A través del engranaje de arriba ajustas 9 idiomas de juego, el intervalo de escaneo y tus propios patrones.',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_home_desktop_webcam' => 'Elegir rastreador y webcam',
 			'scanner_home_desktop_only' => 'Rastreador y superposición de escritorio',
 			'scanner_home_mobile_camera' => 'Rastreador de cámara',
 			'scanner_home_webcam_photo' => 'Rastreador de webcam y fotos',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_profile_standard' => 'Predeterminado',
 			'scanner_profile_pixel_art' => 'Arte de píxeles (DS)',
 			'scanner_profile_camera_display' => 'Cámara / Pantalla',
@@ -6009,12 +6017,12 @@ extension on TranslationsEs {
 			'tutorial_demo_shiny_auto_badge_title' => 'Multi-Caza · Auto-Contador · Escanear-Ranuras',
 			'tutorial_demo_shiny_auto_badge_subtitle' => 'Cazas paralelas, reglas por caza y protección brillante',
 			'scanner_enlarged_waiting_text' => 'Esperando texto...',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_enlarged_close' => 'Cerrar',
 			'scanner_self_scan_overlap_title' => 'PKScope se encuentra en el área de escaneo activo',
 			'scanner_self_scan_overlap_body' => 'La ventana de PKScope se superpone a la zona de pantalla supervisada. Esto permite que el OCR en vivo escanee sus propios textos y consuma rendimiento innecesariamente.',
 			'scanner_self_scan_overlap_suppress' => 'No mostrar este aviso de nuevo',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_self_scan_overlap_ignore' => 'Dejar sin máscara',
 			'scanner_self_scan_overlap_mask' => 'Ocultar PKScope (Recomendado)',
 			'shiny_auto_transition_none_warning' => 'En el modo «Solo cambio de imagen», actualmente no está activo ni el reinicio de pantalla negra ni el de pantalla blanca. Activa al menos una transición o selecciona otro modo.',
@@ -6523,12 +6531,12 @@ extension on TranslationsEs {
 			'event_region_kr' => 'Corea (KR)',
 			'event_region_tw_hk' => 'Taiwán / HK',
 			'event_region_in_life' => 'En el lugar (En vivo)',
+			_ => null,
+		} ?? switch (path) {
 			'event_cat_home' => 'Pokémon HOME',
 			'event_cat_spinoff' => 'Escisiones',
 			'event_type_wifi' => 'Wi-Fi / En línea',
 			'event_type_serial_code' => 'Código de serie',
-			_ => null,
-		} ?? switch (path) {
 			'event_type_local_in_life' => 'En el lugar / Local',
 			'event_type_qr_code' => 'Código QR',
 			'event_type_home_gift' => 'Regalo de HOME',

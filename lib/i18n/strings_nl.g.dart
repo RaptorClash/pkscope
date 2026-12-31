@@ -2006,6 +2006,10 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get calc_gen_3_4 => 'Gen 3 & 4 (R/S/E/D/P/P)';
 	@override String get calc_gen_5 => 'Gen 5 (zwart/wit 1 en 2)';
 	@override String get calc_gen_6_7 => 'Gen 6 en 7 (X/Y/S/M)';
+	@override String get calc_gen_6 => 'Gen 6 (X/Y/OR/AS)';
+	@override String get calc_gen_7 => 'Gen 7 (Sun/Moon/US/UM)';
+	@override String get calc_fishing => 'Ontmoeting tijdens vissen?';
+	@override String get calc_surfing => 'Ontmoeting tijdens surfen / duiken?';
 	@override String get calc_gen_7_5 => 'Gen 7.5 (Laten we gaan)';
 	@override String get calc_gen_8 => 'Gen 8 (zwaard/schild)';
 	@override String get calc_gen_8_5 => 'Gen 8.5 (Legendes: Arceus)';
@@ -5418,6 +5422,10 @@ extension on TranslationsNl {
 			'calc_gen_3_4' => 'Gen 3 & 4 (R/S/E/D/P/P)',
 			'calc_gen_5' => 'Gen 5 (zwart/wit 1 en 2)',
 			'calc_gen_6_7' => 'Gen 6 en 7 (X/Y/S/M)',
+			'calc_gen_6' => 'Gen 6 (X/Y/OR/AS)',
+			'calc_gen_7' => 'Gen 7 (Sun/Moon/US/UM)',
+			'calc_fishing' => 'Ontmoeting tijdens vissen?',
+			'calc_surfing' => 'Ontmoeting tijdens surfen / duiken?',
 			'calc_gen_7_5' => 'Gen 7.5 (Laten we gaan)',
 			'calc_gen_8' => 'Gen 8 (zwaard/schild)',
 			'calc_gen_8_5' => 'Gen 8.5 (Legendes: Arceus)',
@@ -5495,12 +5503,12 @@ extension on TranslationsNl {
 			'tutorial_scanner_desk_multi_text' => 'Voeg parallelle emulatorvensters of zones toe om meerdere spellen tegelijk te scannen op Encounters en Shinys.',
 			'tutorial_scanner_desk_feed_title' => 'Live-evenementen & OCR-opties',
 			'tutorial_scanner_desk_feed_text' => 'Hier verschijnen alle treffers inclusief 1-klik-invoer. Bovenaan met het tandwiel stel je 9 spelletjestalen, scanafinterval en eigen patronen in.',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_home_desktop_webcam' => 'Tracker & Webcam kiezen',
 			'scanner_home_desktop_only' => 'Desktop-tracker & overlay',
 			'scanner_home_mobile_camera' => 'Camera-tracker',
 			'scanner_home_webcam_photo' => 'Webcam- & Foto-tracker',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_profile_standard' => 'Standaard',
 			'scanner_profile_pixel_art' => ']Pixelkunst (DS)',
 			'scanner_profile_camera_display' => 'Camera / Scherm',
@@ -6009,12 +6017,12 @@ extension on TranslationsNl {
 			'tutorial_demo_shiny_auto_badge_title' => 'Multi-Jacht · Auto-Teller · Scan-Sloten',
 			'tutorial_demo_shiny_auto_badge_subtitle' => 'Parallelle Hunts, Per-Hunt-regels & Shiny-bescherming',
 			'scanner_enlarged_waiting_text' => 'Wacht op tekst...',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_enlarged_close' => 'Sluiten',
 			'scanner_self_scan_overlap_title' => 'PKScope ligt in het actieve scangebied',
 			'scanner_self_scan_overlap_body' => 'Het PKScope-venster overlapt het bewaakte schermgebied. Hierdoor kan de live-OCR eigen teksten scannen en onnodig prestaties verbruiken.',
 			'scanner_self_scan_overlap_suppress' => 'Deze melding niet meer weergeven',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_self_scan_overlap_ignore' => 'Onverhuld laten',
 			'scanner_self_scan_overlap_mask' => 'PKScope verbergen (Aanbevolen)',
 			'shiny_auto_transition_none_warning' => 'In de modus \'Alleen beeldwisseling\' zijn momenteel noch zwartbeeld- noch witbeeld-reset actief. Schakel minstens één overgang in of kies een andere modus.',
@@ -6523,12 +6531,12 @@ extension on TranslationsNl {
 			'event_region_kr' => 'Korea (KR)',
 			'event_region_tw_hk' => 'Taiwan / HK',
 			'event_region_in_life' => 'Ter plaatse (In-Life)',
+			_ => null,
+		} ?? switch (path) {
 			'event_cat_home' => 'Pokémon HOME',
 			'event_cat_spinoff' => 'Spin-offs',
 			'event_type_wifi' => 'Wi-Fi / Online',
 			'event_type_serial_code' => 'Seriencode',
-			_ => null,
-		} ?? switch (path) {
 			'event_type_local_in_life' => 'Ter plaatse / Lokaal',
 			'event_type_qr_code' => 'QR-code',
 			'event_type_home_gift' => 'HOME-cadeau',

@@ -2006,6 +2006,10 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get calc_gen_3_4 => '第3 & 4代 (R/S/S/D/P/P)';
 	@override String get calc_gen_5 => '創世紀 5（黑白 1&2）';
 	@override String get calc_gen_6_7 => '創世記 6 & 7 (X/Y/S/M)';
+	@override String get calc_gen_6 => '第6世代 (X/Y/OR/AS)';
+	@override String get calc_gen_7 => '第7世代 (太陽/月亮/究極之日/究極之月)';
+	@override String get calc_fishing => '垂釣遭遇？';
+	@override String get calc_surfing => '衝浪／潛水遭遇？';
 	@override String get calc_gen_7_5 => '創世記 7.5（我們走吧）';
 	@override String get calc_gen_8 => '創世記 8（劍/盾）';
 	@override String get calc_gen_8_5 => '創世紀 8.5（傳說：阿爾宙斯）';
@@ -5418,6 +5422,10 @@ extension on TranslationsZhHant {
 			'calc_gen_3_4' => '第3 & 4代 (R/S/S/D/P/P)',
 			'calc_gen_5' => '創世紀 5（黑白 1&2）',
 			'calc_gen_6_7' => '創世記 6 & 7 (X/Y/S/M)',
+			'calc_gen_6' => '第6世代 (X/Y/OR/AS)',
+			'calc_gen_7' => '第7世代 (太陽/月亮/究極之日/究極之月)',
+			'calc_fishing' => '垂釣遭遇？',
+			'calc_surfing' => '衝浪／潛水遭遇？',
 			'calc_gen_7_5' => '創世記 7.5（我們走吧）',
 			'calc_gen_8' => '創世記 8（劍/盾）',
 			'calc_gen_8_5' => '創世紀 8.5（傳說：阿爾宙斯）',
@@ -5495,12 +5503,12 @@ extension on TranslationsZhHant {
 			'tutorial_scanner_desk_multi_text' => '添加平行的模擬器窗口或區域，以同時掃描多個遊戲中的遭遇和閃光寶可夢。',
 			'tutorial_scanner_desk_feed_title' => '實時事件與 OCR 選項',
 			'tutorial_scanner_desk_feed_text' => '這裡會顯示所有命中結果以及一鍵點擊條目。通過上方的齒輪，你可以設置9種遊戲語言、掃描間隔和自定義樣式。',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_home_desktop_webcam' => '選擇追蹤器與網路攝影機',
 			'scanner_home_desktop_only' => '桌面追蹤器與覆蓋層',
 			'scanner_home_mobile_camera' => '攝影機追蹤器',
 			'scanner_home_webcam_photo' => '網路攝影機 & 照片追蹤器',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_profile_standard' => '標準',
 			'scanner_profile_pixel_art' => '像素藝術 (DS)',
 			'scanner_profile_camera_display' => '相機 / 顯示器',
@@ -6009,12 +6017,12 @@ extension on TranslationsZhHant {
 			'tutorial_demo_shiny_auto_badge_title' => '多重狩獵 · 自動計數器 · 掃描插槽',
 			'tutorial_demo_shiny_auto_badge_subtitle' => '平行獵捕、每次獵捕規則與閃光保護',
 			'scanner_enlarged_waiting_text' => '等待文本...',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_enlarged_close' => '關閉',
 			'scanner_self_scan_overlap_title' => 'PKScope 位於活躍掃描區域',
 			'scanner_self_scan_overlap_body' => 'PKScope 視窗會重疊被監控的螢幕區域。因此，Live OCR 可能會掃描自己的文字，並消耗不必要的性能。',
 			'scanner_self_scan_overlap_suppress' => '不再顯示此提示',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_self_scan_overlap_ignore' => '保持未遮掩',
 			'scanner_self_scan_overlap_mask' => '隱藏 PKScope（建議）',
 			'shiny_auto_transition_none_warning' => '在“僅切換圖像”模式下，目前既沒有黑屏重置也沒有白屏重置。請至少啟用一個過渡或選擇其他模式。',
@@ -6523,12 +6531,12 @@ extension on TranslationsZhHant {
 			'event_region_kr' => '韓國 (KR)',
 			'event_region_tw_hk' => '台灣 / 香港',
 			'event_region_in_life' => '現場（實況中）',
+			_ => null,
+		} ?? switch (path) {
 			'event_cat_home' => '寶可夢 HOME',
 			'event_cat_spinoff' => '衍生企業',
 			'event_type_wifi' => 'Wi-Fi / 線上',
 			'event_type_serial_code' => '序列號',
-			_ => null,
-		} ?? switch (path) {
 			'event_type_local_in_life' => '現場 / 當地',
 			'event_type_qr_code' => 'QR碼',
 			'event_type_home_gift' => 'HOME 禮物',

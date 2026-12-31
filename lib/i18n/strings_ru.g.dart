@@ -2006,6 +2006,10 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get calc_gen_3_4 => 'Поколение 3 и 4 (R/S/S/D/P/P)';
 	@override String get calc_gen_5 => 'Поколение 5 (черный/белый 1 и 2)';
 	@override String get calc_gen_6_7 => 'Ген 6 и 7 (X/Y/S/M)';
+	@override String get calc_gen_6 => 'Пок. 6 (X/Y/OR/AS)';
+	@override String get calc_gen_7 => 'Пок. 7 (Sun/Moon/US/UM)';
+	@override String get calc_fishing => 'Встреча на рыбалке?';
+	@override String get calc_surfing => 'Встреча при сёрфинге / нырянии?';
 	@override String get calc_gen_7_5 => 'Быт 7.5 (Поехали)';
 	@override String get calc_gen_8 => 'Ген 8 (Меч/Щит)';
 	@override String get calc_gen_8_5 => 'Ген 8.5 (Легенды: Арсеус)';
@@ -5418,6 +5422,10 @@ extension on TranslationsRu {
 			'calc_gen_3_4' => 'Поколение 3 и 4 (R/S/S/D/P/P)',
 			'calc_gen_5' => 'Поколение 5 (черный/белый 1 и 2)',
 			'calc_gen_6_7' => 'Ген 6 и 7 (X/Y/S/M)',
+			'calc_gen_6' => 'Пок. 6 (X/Y/OR/AS)',
+			'calc_gen_7' => 'Пок. 7 (Sun/Moon/US/UM)',
+			'calc_fishing' => 'Встреча на рыбалке?',
+			'calc_surfing' => 'Встреча при сёрфинге / нырянии?',
 			'calc_gen_7_5' => 'Быт 7.5 (Поехали)',
 			'calc_gen_8' => 'Ген 8 (Меч/Щит)',
 			'calc_gen_8_5' => 'Ген 8.5 (Легенды: Арсеус)',
@@ -5495,12 +5503,12 @@ extension on TranslationsRu {
 			'tutorial_scanner_desk_multi_text' => 'Добавьте параллельные окна эмулятора или зоны, чтобы сканировать несколько игр одновременно на Encounters и Shinys.',
 			'tutorial_scanner_desk_feed_title' => 'Прямые события и варианты OCR',
 			'tutorial_scanner_desk_feed_text' => 'Здесь отображаются все результаты вместе с записью в 1 клик. Через шестерёнку вверху вы можете настроить 9 языков игры, интервал сканирования и собственные шаблоны.',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_home_desktop_webcam' => 'Выбрать трекер и вебкамеру',
 			'scanner_home_desktop_only' => 'Десктоп-трекер и оверлей',
 			'scanner_home_mobile_camera' => 'Трекер камеры',
 			'scanner_home_webcam_photo' => 'Вебкамера и фото-трекер',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_profile_standard' => 'По умолчанию',
 			'scanner_profile_pixel_art' => 'Пиксель-арт (DS)',
 			'scanner_profile_camera_display' => 'Камера / Дисплей',
@@ -6009,12 +6017,12 @@ extension on TranslationsRu {
 			'tutorial_demo_shiny_auto_badge_title' => 'Мульти-охота · Авто-счётчик · Скан-слоты',
 			'tutorial_demo_shiny_auto_badge_subtitle' => 'Параллельные охоты, правила на каждую охоту и защита Shiny',
 			'scanner_enlarged_waiting_text' => 'Жду текст...',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_enlarged_close' => 'Закрыть',
 			'scanner_self_scan_overlap_title' => 'PKScope находится в активной области сканирования',
 			'scanner_self_scan_overlap_body' => 'Окно PKScope перекрывает контролируемую область экрана. Из-за этого Live-OCR может сканировать собственные тексты и тратить ненужные ресурсы.',
 			'scanner_self_scan_overlap_suppress' => 'Больше не показывать это уведомление',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_self_scan_overlap_ignore' => 'Оставить без маски',
 			'scanner_self_scan_overlap_mask' => 'Скрыть PKScope (Рекомендуется)',
 			'shiny_auto_transition_none_warning' => 'В режиме «Только смена изображения» в данный момент не активен ни сброс черного экрана, ни сброс белого экрана. Активируйте хотя бы один переход или выберите другой режим.',
@@ -6523,12 +6531,12 @@ extension on TranslationsRu {
 			'event_region_kr' => 'Корейа (KR)',
 			'event_region_tw_hk' => 'Тайвань / Гонконг',
 			'event_region_in_life' => 'На месте (вживую)',
+			_ => null,
+		} ?? switch (path) {
 			'event_cat_home' => 'Покемон HOME',
 			'event_cat_spinoff' => 'Спин-оффы',
 			'event_type_wifi' => 'Wi-Fi / Онлайн',
 			'event_type_serial_code' => 'Серийный код',
-			_ => null,
-		} ?? switch (path) {
 			'event_type_local_in_life' => 'На месте / локальный',
 			'event_type_qr_code' => 'QR-код',
 			'event_type_home_gift' => 'Подарок HOME',

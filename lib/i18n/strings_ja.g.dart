@@ -2006,6 +2006,10 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get calc_gen_3_4 => '第3 & 第4世代 (R/S/S/D/P/P)';
 	@override String get calc_gen_5 => '第 5 世代 (ブラック/ホワイト 1&2)';
 	@override String get calc_gen_6_7 => '第 6 世代および第 7 世代 (X/Y/S/M)';
+	@override String get calc_gen_6 => '第6世代 (X/Y/OR/AS)';
+	@override String get calc_gen_7 => '第7世代 (サン/ムーン/US/UM)';
+	@override String get calc_fishing => 'つりでの遭遇？';
+	@override String get calc_surfing => 'なみのり・ダイビングでの遭遇？';
 	@override String get calc_gen_7_5 => '第 7.5 世代 (レッツゴー)';
 	@override String get calc_gen_8 => '第 8 世代 (ソード/シールド)';
 	@override String get calc_gen_8_5 => '第 8.5 世代 (レジェンド: アルセウス)';
@@ -5418,6 +5422,10 @@ extension on TranslationsJa {
 			'calc_gen_3_4' => '第3 & 第4世代 (R/S/S/D/P/P)',
 			'calc_gen_5' => '第 5 世代 (ブラック/ホワイト 1&2)',
 			'calc_gen_6_7' => '第 6 世代および第 7 世代 (X/Y/S/M)',
+			'calc_gen_6' => '第6世代 (X/Y/OR/AS)',
+			'calc_gen_7' => '第7世代 (サン/ムーン/US/UM)',
+			'calc_fishing' => 'つりでの遭遇？',
+			'calc_surfing' => 'なみのり・ダイビングでの遭遇？',
 			'calc_gen_7_5' => '第 7.5 世代 (レッツゴー)',
 			'calc_gen_8' => '第 8 世代 (ソード/シールド)',
 			'calc_gen_8_5' => '第 8.5 世代 (レジェンド: アルセウス)',
@@ -5495,12 +5503,12 @@ extension on TranslationsJa {
 			'tutorial_scanner_desk_multi_text' => '複数のゲームを同時にエンカウンターや色違いの対象をスキャンするために、並列のエミュレーターウィンドウやゾーンを追加してください。',
 			'tutorial_scanner_desk_feed_title' => 'ライブイベント＆OCRオプション',
 			'tutorial_scanner_desk_feed_text' => 'ここには、すべてのヒットとワンクリック登録が表示されます。上の歯車アイコンで、9つのゲーム言語、スキャン間隔、および独自のパターンを設定できます。',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_home_desktop_webcam' => 'トラッカーとウェブカメラを選択',
 			'scanner_home_desktop_only' => 'デスクトップトラッカー＆オーバーレイ',
 			'scanner_home_mobile_camera' => 'カメラトラッカー',
 			'scanner_home_webcam_photo' => 'ウェブカメラ・写真トラッカー',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_profile_standard' => 'デフォルト',
 			'scanner_profile_pixel_art' => 'ピクセルアート（DS）',
 			'scanner_profile_camera_display' => 'カメラ / ディスプレイ',
@@ -6009,12 +6017,12 @@ extension on TranslationsJa {
 			'tutorial_demo_shiny_auto_badge_title' => 'マルチハント · オートカウンター · スキャンスロット',
 			'tutorial_demo_shiny_auto_badge_subtitle' => 'パラレルハント、ハントごとのルール＆光るポケモン保護',
 			'scanner_enlarged_waiting_text' => 'テキストを待っています...',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_enlarged_close' => '閉じる',
 			'scanner_self_scan_overlap_title' => 'ポケヴォルトはアクティブスキャンエリアにあります',
 			'scanner_self_scan_overlap_body' => 'PKScopeウィンドウが監視されている画面領域と重なっています。これにより、Live OCRが自分のテキストをスキャンし、不要にパフォーマンスを消費する可能性があります。',
 			'scanner_self_scan_overlap_suppress' => 'この注意を再表示しない',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_self_scan_overlap_ignore' => 'マスクを外したままにする',
 			'scanner_self_scan_overlap_mask' => 'PKScopeを非表示にする（推奨）',
 			'shiny_auto_transition_none_warning' => '「画像切替のみ」モードでは、現在、ブラック画面リセットもホワイト画面リセットも有効になっていません。少なくとも1つのトランジションを有効にするか、別のモードを選択してください。',
@@ -6523,12 +6531,12 @@ extension on TranslationsJa {
 			'event_region_kr' => '韓国 (KR)',
 			'event_region_tw_hk' => '台湾 / 香港',
 			'event_region_in_life' => '現地（インライフ）',
+			_ => null,
+		} ?? switch (path) {
 			'event_cat_home' => 'ポケモンホーム',
 			'event_cat_spinoff' => 'スピンオフ',
 			'event_type_wifi' => 'Wi-Fi / オンライン',
 			'event_type_serial_code' => 'シリアルコード',
-			_ => null,
-		} ?? switch (path) {
 			'event_type_local_in_life' => '現地 / ローカル',
 			'event_type_qr_code' => 'QRコード',
 			'event_type_home_gift' => 'HOMEギフト',

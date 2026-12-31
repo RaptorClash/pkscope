@@ -2006,6 +2006,10 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get calc_gen_3_4 => '3 & 4세대 (R/S/S/D/P/P)';
 	@override String get calc_gen_5 => '5세대(흑백 1&2)';
 	@override String get calc_gen_6_7 => '6세대 및 7세대(X/Y/S/M)';
+	@override String get calc_gen_6 => '6세대 (X/Y/OR/AS)';
+	@override String get calc_gen_7 => '7세대 (썬/문/US/UM)';
+	@override String get calc_fishing => '낚시 조우?';
+	@override String get calc_surfing => '파도타기 / 다이빙 조우?';
 	@override String get calc_gen_7_5 => 'Gen 7.5 (가자)';
 	@override String get calc_gen_8 => '8세대(검/방패)';
 	@override String get calc_gen_8_5 => 'Gen 8.5 (전설: 아르세우스)';
@@ -5418,6 +5422,10 @@ extension on TranslationsKo {
 			'calc_gen_3_4' => '3 & 4세대 (R/S/S/D/P/P)',
 			'calc_gen_5' => '5세대(흑백 1&2)',
 			'calc_gen_6_7' => '6세대 및 7세대(X/Y/S/M)',
+			'calc_gen_6' => '6세대 (X/Y/OR/AS)',
+			'calc_gen_7' => '7세대 (썬/문/US/UM)',
+			'calc_fishing' => '낚시 조우?',
+			'calc_surfing' => '파도타기 / 다이빙 조우?',
 			'calc_gen_7_5' => 'Gen 7.5 (가자)',
 			'calc_gen_8' => '8세대(검/방패)',
 			'calc_gen_8_5' => 'Gen 8.5 (전설: 아르세우스)',
@@ -5495,12 +5503,12 @@ extension on TranslationsKo {
 			'tutorial_scanner_desk_multi_text' => '여러 게임을 동시에 Encounters와 Shinys에서 스캔할 수 있도록 병렬 에뮬레이터 창이나 영역을 추가하세요.',
 			'tutorial_scanner_desk_feed_title' => '라이브 이벤트 & OCR 옵션',
 			'tutorial_scanner_desk_feed_text' => '여기에는 모든 결과와 1클릭 항목이 표시됩니다. 위의 톱니바퀴를 통해 9개의 게임 언어, 스캔 간격 및 사용자 정의 패턴을 설정할 수 있습니다.',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_home_desktop_webcam' => '트래커 & 웹캠 선택',
 			'scanner_home_desktop_only' => '데스크탑 추적기 및 오버레이',
 			'scanner_home_mobile_camera' => '카메라 트래커',
 			'scanner_home_webcam_photo' => '웹캠 및 사진 추적기',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_profile_standard' => '기본값',
 			'scanner_profile_pixel_art' => '픽셀 아트 (DS)',
 			'scanner_profile_camera_display' => '카메라 / 디스플레이',
@@ -6009,12 +6017,12 @@ extension on TranslationsKo {
 			'tutorial_demo_shiny_auto_badge_title' => '멀티 헌트 · 자동 카운터 · 스캔 슬롯',
 			'tutorial_demo_shiny_auto_badge_subtitle' => '병렬 헌트, 헌트별 규칙 및 샤이니 보호',
 			'scanner_enlarged_waiting_text' => '텍스트를 기다리는 중...',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_enlarged_close' => '닫기',
 			'scanner_self_scan_overlap_title' => '포케볼트는 활성 스캔 영역에 있습니다',
 			'scanner_self_scan_overlap_body' => 'PKScope 창이 모니터링되는 화면 영역을 가립니다. 이로 인해 라이브 OCR이 자체 텍스트를 스캔하고 불필요하게 성능을 소모할 수 있습니다.',
 			'scanner_self_scan_overlap_suppress' => '이 알림 더 이상 표시하지 않기',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_self_scan_overlap_ignore' => '마스크를 벗은 상태로 두다',
 			'scanner_self_scan_overlap_mask' => 'PKScope 숨기기 (권장)',
 			'shiny_auto_transition_none_warning' => '현재 \'단일 이미지 전환\' 모드에서는 블랙 이미지 리셋이나 화이트 이미지 리셋이 활성화되어 있지 않습니다. 최소한 하나의 전환을 활성화하거나 다른 모드를 선택하세요.',
@@ -6523,12 +6531,12 @@ extension on TranslationsKo {
 			'event_region_kr' => '한국 (KR)',
 			'event_region_tw_hk' => '대만 / 홍콩',
 			'event_region_in_life' => '현장 (실시간)',
+			_ => null,
+		} ?? switch (path) {
 			'event_cat_home' => '포켓몬 홈',
 			'event_cat_spinoff' => '스핀오프',
 			'event_type_wifi' => '와이파이 / 온라인',
 			'event_type_serial_code' => '시리얼 코드',
-			_ => null,
-		} ?? switch (path) {
 			'event_type_local_in_life' => '현장 / 로컬',
 			'event_type_qr_code' => 'QR코드',
 			'event_type_home_gift' => 'HOME 선물',

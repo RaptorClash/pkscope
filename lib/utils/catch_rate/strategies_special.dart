@@ -237,9 +237,21 @@ class Gen95Strategy extends CatchRateStrategy {
   @override
   bool get showZaRank => true;
   @override
+  bool get showPlushLevel => true;
+  @override
   bool get showDonutPenalty => true;
   @override
   bool get showEnemyLevel => true;
+  @override
+  bool get showOwnLevel => true;
+  @override
+  bool get showTurnCount => true;
+  @override
+  bool get showSurfing => true;
+  @override
+  bool get showNightEncounter => true;
+  @override
+  bool get showLoveCondition => true;
   @override
   bool get showUnnoticed => true;
 
@@ -338,7 +350,7 @@ class Gen95Strategy extends CatchRateStrategy {
         if (params.isNightOrCave) ballBonus = 3.0;
         break;
       case 'nest':
-        ballBonus = max(1.0, 8.0 - (810.0 / 4096.0) * (params.enemyLevel - 1));
+        ballBonus = max(1.0, (41.0 - params.enemyLevel) / 10.0);
         break;
       case 'dream':
         if (params.statusType == 2) ballBonus = 4.0;
@@ -434,22 +446,29 @@ class Gen95Strategy extends CatchRateStrategy {
     if (params.powerBonus == 2.0) powerVal = 30.0;
 
     double donutPowerBonus = 0.0;
+    bool powerGuaranteesCatch = false;
     if (powerVal > 0) {
-      double d = (100.0 - c) / 100.0;
+      double d = max(0.0, (100.0 - c) / 100.0);
       double e = c + powerVal;
-      double fVal = (100.0 - e) / 100.0;
-      donutPowerBonus =
-          (pow(fVal, 1.0 / 3.0) * -65535.0).floorToDouble() -
-          (pow(d, 1.0 / 3.0) * -65535.0).floorToDouble();
+      if (e >= 100.0) {
+        powerGuaranteesCatch = true;
+      } else {
+        double fVal = max(0.0, (100.0 - e) / 100.0);
+        donutPowerBonus =
+            (pow(fVal, 1.0 / 3.0) * -65535.0).floorToDouble() -
+            (pow(d, 1.0 / 3.0) * -65535.0).floorToDouble();
+      }
     }
 
-    double inner = (65536.0 - pow(aCapped + 1.0, 2)).floorToDouble();
-    double b = 65535.0 - (inner - donutPowerBonus);
-
-    double shakeChance = min(1.0, max(0.0, b / 65535.0));
-    double catchChance = (1.0 - pow(1.0 - shakeChance, 3)) * 100.0;
-
-    if (aCapped >= 255.0) catchChance = 100.0;
+    double catchChance;
+    if (aCapped >= 255.0 || powerGuaranteesCatch) {
+      catchChance = 100.0;
+    } else {
+      double inner = (65536.0 - pow(aCapped + 1.0, 2)).floorToDouble();
+      double b = 65535.0 - (inner - donutPowerBonus);
+      double shakeChance = min(1.0, max(0.0, b / 65535.0));
+      catchChance = (1.0 - pow(1.0 - shakeChance, 3)) * 100.0;
+    }
 
     return CatchRateResult(
       catchChance: catchChance.clamp(0.0, 100.0),

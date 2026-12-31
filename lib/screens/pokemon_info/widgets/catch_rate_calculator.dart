@@ -64,7 +64,8 @@ class _CatchRateCalculatorState extends State<CatchRateCalculator> {
     2.0: t.calc_gen_2,
     3.0: t.calc_gen_3_4,
     5.0: t.calc_gen_5,
-    6.0: t.calc_gen_6_7,
+    6.0: t.calc_gen_6,
+    7.0: t.calc_gen_7,
     7.5: t.calc_gen_7_5,
     8.0: t.calc_gen_8,
     8.5: t.calc_gen_8_5,
@@ -116,7 +117,7 @@ class _CatchRateCalculatorState extends State<CatchRateCalculator> {
               validGens.add(7.5);
             }
             if (versionsMap.keys.any((v) => !v.contains('lets-go'))) {
-              validGens.add(6.0);
+              validGens.add(7.0);
             }
           }
           if (genStr == 'gen_8') {
@@ -292,8 +293,6 @@ class _CatchRateCalculatorState extends State<CatchRateCalculator> {
 
     if (gen == 9.5) return false;
 
-    if (_minGen == 7.0 && gen == 6.0) return true;
-
     return gen >= _minGen;
   }
 
@@ -381,9 +380,12 @@ class _CatchRateCalculatorState extends State<CatchRateCalculator> {
           children: [
             Icon(Icons.analytics, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 8),
-            Text(
-              '${t.calc_base_rate}: ${_currentResult.baseRate}',
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            Expanded(
+              child: Text(
+                '${t.calc_base_rate}: ${_currentResult.baseRate}',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),
@@ -408,6 +410,7 @@ class _CatchRateCalculatorState extends State<CatchRateCalculator> {
               )
             : DropdownButtonFormField<double>(
                 initialValue: _selectedGen,
+                isExpanded: true,
                 decoration: InputDecoration(
                   labelText: t.generation,
                   border: OutlineInputBorder(
@@ -421,7 +424,10 @@ class _CatchRateCalculatorState extends State<CatchRateCalculator> {
                 items: _availableGens.map((gen) {
                   return DropdownMenuItem<double>(
                     value: gen,
-                    child: Text(_genNames[gen] ?? 'Gen $gen'),
+                    child: Text(
+                      _genNames[gen] ?? 'Gen $gen',
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   );
                 }).toList(),
                 onChanged: (val) {
@@ -811,13 +817,13 @@ class _CatchRateCalculatorState extends State<CatchRateCalculator> {
                   ),
                 if (_currentStrategy.showFishing)
                   _buildSwitch(
-                    'Angel-Begegnung?',
+                    t.calc_fishing,
                     _isFishing,
                     (v) => _isFishing = v,
                   ),
                 if (_currentStrategy.showSurfing)
                   _buildSwitch(
-                    'Surfen / Tauchen Begegnung?',
+                    t.calc_surfing,
                     _isSurfingOrDiving,
                     (v) => _isSurfingOrDiving = v,
                   ),

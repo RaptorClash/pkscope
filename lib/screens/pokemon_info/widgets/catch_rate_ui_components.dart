@@ -129,6 +129,7 @@ class CatchRateHpStatusWidget extends StatelessWidget {
         children: [
           DropdownButtonFormField<int>(
             initialValue: statusType,
+            isExpanded: true,
             decoration: InputDecoration(
               labelText: t.status_condition,
               border: OutlineInputBorder(
@@ -142,15 +143,18 @@ class CatchRateHpStatusWidget extends StatelessWidget {
             items: [
               DropdownMenuItem(
                 value: 0,
-                child: Text(t.status_none),
+                child: Text(t.status_none, overflow: TextOverflow.ellipsis),
               ),
               DropdownMenuItem(
                 value: 1,
-                child: Text(t.status_par_psn_brn),
+                child: Text(
+                  t.status_par_psn_brn,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               DropdownMenuItem(
                 value: 2,
-                child: Text(t.status_slp_frz),
+                child: Text(t.status_slp_frz, overflow: TextOverflow.ellipsis),
               ),
             ],
             onChanged: (val) {

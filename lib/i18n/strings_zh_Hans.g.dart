@@ -2006,6 +2006,10 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get calc_gen_3_4 => '第3代和第4代 (R/S/S/D/P/P)';
 	@override String get calc_gen_5 => '第 5 代（黑/白 1&2）';
 	@override String get calc_gen_6_7 => '第 6 代和第 7 代（X/Y/S/M）';
+	@override String get calc_gen_6 => '第6世代 (X/Y/OR/AS)';
+	@override String get calc_gen_7 => '第7世代 (太阳/月亮/究极之日/究极之月)';
+	@override String get calc_fishing => '垂钓遭遇？';
+	@override String get calc_surfing => '冲浪／潜水遭遇？';
 	@override String get calc_gen_7_5 => 'Gen 7.5（我们走吧）';
 	@override String get calc_gen_8 => '第 8 代（剑/盾）';
 	@override String get calc_gen_8_5 => 'Gen 8.5（传说：阿尔宙斯）';
@@ -5418,6 +5422,10 @@ extension on TranslationsZhHans {
 			'calc_gen_3_4' => '第3代和第4代 (R/S/S/D/P/P)',
 			'calc_gen_5' => '第 5 代（黑/白 1&2）',
 			'calc_gen_6_7' => '第 6 代和第 7 代（X/Y/S/M）',
+			'calc_gen_6' => '第6世代 (X/Y/OR/AS)',
+			'calc_gen_7' => '第7世代 (太阳/月亮/究极之日/究极之月)',
+			'calc_fishing' => '垂钓遭遇？',
+			'calc_surfing' => '冲浪／潜水遭遇？',
 			'calc_gen_7_5' => 'Gen 7.5（我们走吧）',
 			'calc_gen_8' => '第 8 代（剑/盾）',
 			'calc_gen_8_5' => 'Gen 8.5（传说：阿尔宙斯）',
@@ -5495,12 +5503,12 @@ extension on TranslationsZhHans {
 			'tutorial_scanner_desk_multi_text' => '添加平行的模拟器窗口或区域，以同时扫描多个游戏的遭遇和闪光宝可梦。',
 			'tutorial_scanner_desk_feed_title' => '实时事件与 OCR 选项',
 			'tutorial_scanner_desk_feed_text' => '这里显示所有匹配项及一键条目。点击上方的齿轮可以设置9种游戏语言、扫描间隔和自定义模式。',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_home_desktop_webcam' => '选择追踪器和网络摄像头',
 			'scanner_home_desktop_only' => '桌面追踪器与覆盖层',
 			'scanner_home_mobile_camera' => '摄像头追踪器',
 			'scanner_home_webcam_photo' => '网络摄像头和照片追踪器',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_profile_standard' => '默认',
 			'scanner_profile_pixel_art' => '像素艺术（DS）',
 			'scanner_profile_camera_display' => '相机 / 显示屏',
@@ -6009,12 +6017,12 @@ extension on TranslationsZhHans {
 			'tutorial_demo_shiny_auto_badge_title' => '多重狩猎 · 自动反击 · 扫描插槽',
 			'tutorial_demo_shiny_auto_badge_subtitle' => '平行狩猎、每次狩猎规则与闪光保护',
 			'scanner_enlarged_waiting_text' => '等待文本...',
+			_ => null,
+		} ?? switch (path) {
 			'scanner_enlarged_close' => '关闭',
 			'scanner_self_scan_overlap_title' => 'PKScope 位于主动扫描区域',
 			'scanner_self_scan_overlap_body' => 'PKScope 窗口覆盖了被监控的屏幕区域。因此，实时 OCR 可能会扫描自身的文本并消耗不必要的性能。',
 			'scanner_self_scan_overlap_suppress' => '不再显示此提示',
-			_ => null,
-		} ?? switch (path) {
 			'scanner_self_scan_overlap_ignore' => '保持未掩盖',
 			'scanner_self_scan_overlap_mask' => '隐藏 PKScope（推荐）',
 			'shiny_auto_transition_none_warning' => '在“仅图片切换”模式下，目前未激活黑屏或白屏重置。请至少启用一个过渡效果或选择其他模式。',
@@ -6523,12 +6531,12 @@ extension on TranslationsZhHans {
 			'event_region_kr' => '韩国 (KR)',
 			'event_region_tw_hk' => '台湾 / 香港',
 			'event_region_in_life' => '现场（在生活中）',
+			_ => null,
+		} ?? switch (path) {
 			'event_cat_home' => '宝可梦HOME',
 			'event_cat_spinoff' => '衍生产品',
 			'event_type_wifi' => 'Wi-Fi / 在线',
 			'event_type_serial_code' => '序列号',
-			_ => null,
-		} ?? switch (path) {
 			'event_type_local_in_life' => '现场 / 本地',
 			'event_type_qr_code' => '二维码',
 			'event_type_home_gift' => 'HOME礼物',

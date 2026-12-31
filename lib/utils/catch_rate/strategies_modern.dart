@@ -69,7 +69,7 @@ abstract class ModernStrategyBase extends CatchRateStrategy {
         BallOption('dream', t.ball_dream_ball, 'dream-ball'),
       );
     }
-    if (gen >= 6.0) {
+    if (gen >= 7.0) {
       balls.add(
         BallOption('beast', t.ball_beast_ball, 'beast-ball'),
       );
@@ -164,12 +164,7 @@ abstract class ModernStrategyBase extends CatchRateStrategy {
         }
         break;
       case 'nest':
-        if (gen >= 7.0) {
-          ballBonus = max(
-            1.0,
-            8.0 - (810.0 / 4096.0) * (params.enemyLevel - 1),
-          );
-        } else if (gen >= 5.0) {
+        if (gen >= 5.0) {
           ballBonus = max(1.0, (41.0 - params.enemyLevel) / 10.0);
         } else {
           ballBonus = max(1.0, (40.0 - params.enemyLevel) / 10.0);
@@ -303,10 +298,6 @@ abstract class ModernStrategyBase extends CatchRateStrategy {
         diffMod *
         lvlMod;
 
-    if (gen >= 8.0 && params.ownLevel < params.enemyLevel) {
-      x *= (410.0 / 4096.0);
-    }
-
     double catchChance = 0.0;
     double critChance = 0.0;
 
@@ -437,6 +428,14 @@ class Gen8Strategy extends ModernStrategyBase {
 
   @override
   CatchRateResult calculate(CatchRateParams params) {
+    if (params.ballId == 'master' || params.ballId == 'cherish') {
+      return CatchRateResult(
+        catchChance: 100.0,
+        critChance: 0.0,
+        bonus: 1.0,
+        baseRate: params.pokemon.captureRate,
+      );
+    }
     if (params.isMaxRaid) {
       if (!params.isGuest) {
         return CatchRateResult(
