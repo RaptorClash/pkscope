@@ -101,7 +101,7 @@ void main() {
 
     test('resetAllTutorials preserves pkscope_ prefixed keys alongside pokevault_ keys', () async {
       await prefs.setBool('home_screen', true);
-      await prefs.setBool('dex_screen_tour', true);
+      await tutorialProvider.markFeatureAsSeen('dex_screen_tour');
       await prefs.setString('pokevault_scanner_settings_v1', '{"ocrLanguage":"de"}');
       await prefs.setString('pkscope_future_setting', 'keep_me');
 
