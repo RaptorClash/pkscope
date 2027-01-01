@@ -192,8 +192,16 @@ class ShinyHuntOddsHelper {
   }
 
   /// Checks whether a given method identifier represents a chaining method.
-  static bool isChainMethod(String method) {
+  static bool isChainMethod(String method, {double? generation, String? game}) {
     final lower = method.toLowerCase().replaceAll('.', '');
+    if (lower.contains('sandwich')) return false;
+    final isPla = generation == 8.5 ||
+        (game != null &&
+            (game.toLowerCase().contains('arceus') ||
+                game.toLowerCase().contains('hisui')));
+    if (isPla && (lower.contains('ausbruch') || lower.contains('outbreak'))) {
+      return false;
+    }
     return lower.contains('radar') ||
         lower.contains('fishing') ||
         lower.contains('kettensurf') ||
@@ -218,7 +226,8 @@ class ShinyHuntOddsHelper {
       hunt,
       genderRate: genderRate,
     );
-    if (isChainMethod(hunt.method) && hunt.baseOdds > 1500.0) {
+    if (isChainMethod(hunt.method, generation: hunt.generation, game: hunt.game) &&
+        !hunt.isChainPrepared) {
       return calculateDynamicChainProbability(
         method: hunt.method,
         currentChain: hunt.currentEncounters,
@@ -244,7 +253,8 @@ class ShinyHuntOddsHelper {
 
   /// Computes the effective probability of finding a shiny for [hunt], supporting dynamic chain steps.
   static double calculateEffectiveProbability(ShinyHunt hunt) {
-    if (isChainMethod(hunt.method) && hunt.baseOdds > 1500.0) {
+    if (isChainMethod(hunt.method, generation: hunt.generation, game: hunt.game) &&
+        !hunt.isChainPrepared) {
       return calculateDynamicChainProbability(
         method: hunt.method,
         currentChain: hunt.currentEncounters,
@@ -306,11 +316,13 @@ class ShinyHuntOddsHelper {
 
     // 1. Poké-Radar (Gen 4, Gen 6, BDSP)
     if (lowerMethod.contains('radar')) {
-      if (step >= 40) return 200.0;
-      final base = (generation <= 4.0 || isBDSP(game)) ? 8192.0 : 4096.0;
+      final bdsp = isBDSP(game);
+      final maxOdds = bdsp ? 99.0 : 200.0;
+      if (step >= 40) return maxOdds;
+      final base = (generation <= 4.0 && !bdsp) ? 8192.0 : 4096.0;
       final t = step / 40.0;
-      // Monotone exponentielle Skalierung von Basis-Quote bis auf 1/200 bei Kette 40
-      return base - pow(t, 3.0) * (base - 200.0);
+      // Monotone exponentielle Skalierung von Basis-Quote bis auf Max-Odds bei Kette 40
+      return base - pow(t, 3.0) * (base - maxOdds);
     }
 
     // 2. Chain Fishing / Kettensurfen (Gen 6)
@@ -337,23 +349,42 @@ class ShinyHuntOddsHelper {
 
     // 4. Fangserien / Catch Combos (Gen 7.5 Let's Go)
     if (lowerMethod.contains('fangserie') || lowerMethod.contains('combo')) {
-      if (step >= 31) {
-        return hasShinyCharm ? 273.0 : 341.3;
-      } else if (step >= 21) {
-        return 512.0;
-      } else if (step >= 11) {
-        return 1024.0;
-      } else {
-        return hasShinyCharm ? 1365.3 : 4096.0;
-      }
+      final hasLure = lowerMethod.contains('lockduft') ||
+          lowerMethod.contains('lockparfüm') ||
+          lowerMethod.contains('lure');
+      final extraRolls = step >= 31
+          ? 11
+          : (step >= 21 ? 7 : (step >= 11 ? 3 : 0));
+      final rolls = 1 + extraRolls + (hasLure ? 1 : 0) + (hasShinyCharm ? 2 : 0);
+      return 4096.0 / rolls;
     }
 
-    // 5. Massenausbrüche (Gen 9)
-    if (lowerMethod.contains('ausbruch') || lowerMethod.contains('outbreak')) {
+    // 5. DexNav (Gen 6 ORAS)
+    if (lowerMethod.contains('dexnav')) {
+      if (step <= 0) return hasShinyCharm ? 4096.0 / 3.0 : 4096.0;
+      final sl = min(step, 999);
+      final targetVal = sl <= 100
+          ? sl * 6
+          : (sl <= 200 ? 600 + (sl - 100) * 2 : 800 + (sl - 200));
+      final pDex = (targetVal / 100.0).ceil() / 10000.0;
+      final bonusRolls = step == 100 ? 10 : (step == 50 ? 5 : 0);
+      final dexRolls = 1 + (hasShinyCharm ? 2 : 0) + bonusRolls;
+      final pWild = (hasShinyCharm ? 3.0 : 1.0) / 4096.0;
+      final pTotal = 1.0 - pow(1.0 - pDex, dexRolls) * (1.0 - pWild);
+      return (1.0 / pTotal).clamp(1.0, 4096.0);
+    }
+
+    // 6. Massenausbrüche (Gen 9 SV — nicht PLA)
+    final isPla = generation == 8.5 ||
+        (game != null &&
+            (game.toLowerCase().contains('arceus') ||
+                game.toLowerCase().contains('hisui')));
+    if (!isPla &&
+        (lowerMethod.contains('ausbruch') || lowerMethod.contains('outbreak'))) {
       int extraRolls = 0;
       if (step >= 60) {
         extraRolls = 2;
-      } else if (step >= 20) {
+      } else if (step >= 30) {
         extraRolls = 1;
       }
       int rolls = 1 + extraRolls + (hasShinyCharm ? 2 : 0);
@@ -610,6 +641,10 @@ class ShinyHuntOddsHelper {
 
   /// Prüft, ob ein Pokémon züchtbar ist (inklusive Zucht von Baby-Pokémon).
   static bool isBreedablePokemon(Pokemon? pokemon, int? pokeId) {
+    final resolvedId = pokeId ?? pokemon?.id;
+    // Phione (#489) is a Mythical that hatches from eggs (Manaphy/Phione + Ditto);
+    // Manaphy (#490) itself cannot be hatched from eggs.
+    if (resolvedId == 489) return true;
     if (pokeId != null && isLegendaryOrMythicalId(pokeId)) return false;
     if (pokemon != null) {
       if (isLegendaryOrMythicalId(pokemon.id)) return false;
@@ -861,9 +896,9 @@ class ShinyHuntOddsHelper {
       ));
       presets.add(const ShinyMethodPreset(
         name: 'Poké-Radar (Kette 40+)',
-        description: 'Volle Radar-Kette erreicht (1/200)',
-        defaultBaseOdds: 200.0,
-        oddsWithCharm: 200.0,
+        description: 'Volle Radar-Kette erreicht (1/99)',
+        defaultBaseOdds: 99.0,
+        oddsWithCharm: 99.0,
         isChainMethod: true,
         maxChain: 40,
       ));
@@ -1022,9 +1057,9 @@ class ShinyHuntOddsHelper {
       if (!isORAS(game)) {
         presets.add(const ShinyMethodPreset(
           name: 'Kontaktsafari (Friend Safari)',
-          description: 'Feste flache Quote in der Kontaktsafari (1/512)',
-          defaultBaseOdds: 512.0,
-          oddsWithCharm: 512.0,
+          description: 'Erhöhte Quote in der Kontaktsafari (1/819 ohne Pin, 1/585 mit Pin)',
+          defaultBaseOdds: 4096.0 / 5.0,
+          oddsWithCharm: 4096.0 / 7.0,
         ));
       }
       presets.add(const ShinyMethodPreset(
@@ -1102,9 +1137,9 @@ class ShinyHuntOddsHelper {
       ));
       presets.add(const ShinyMethodPreset(
         name: 'Fangserie 31+ (mit Lockduft)',
-        description: 'Fangserie 31+ mit Lockparfüm (1/341 ohne Pin, 1/273 mit Pin)',
-        defaultBaseOdds: 341.33,
-        oddsWithCharm: 273.07,
+        description: 'Fangserie 31+ mit Lockparfüm (1/315 ohne Pin, 1/273 mit Pin)',
+        defaultBaseOdds: 4096.0 / 13.0,
+        oddsWithCharm: 4096.0 / 15.0,
         isChainMethod: true,
         maxChain: 31,
       ));
@@ -1128,9 +1163,9 @@ class ShinyHuntOddsHelper {
       ));
       presets.add(const ShinyMethodPreset(
         name: 'KO-Methode (500+ Besiegte)',
-        description: 'Erhöhte Würfe bei brillanten Auren (1/512 bei Auslösung)',
-        defaultBaseOdds: 585.0,
-        oddsWithCharm: 512.0,
+        description: 'Erhöhte Würfe bei brillanten Auren (1/585 ohne Pin, 1/455 mit Pin)',
+        defaultBaseOdds: 4096.0 / 7.0,
+        oddsWithCharm: 4096.0 / 9.0,
       ));
       presets.add(const ShinyMethodPreset(
         name: 'Dynamax-Abenteuer',
@@ -1146,9 +1181,9 @@ class ShinyHuntOddsHelper {
     if (generation == 8.5) {
       presets.add(const ShinyMethodPreset(
         name: 'Standard Wild',
-        description: 'Standard-Quote (1/4096 ohne Pin, 1/2048 mit Pin)',
+        description: 'Standard-Quote (1/4096 ohne Pin, 1/819 mit Pin)',
         defaultBaseOdds: 4096.0,
-        oddsWithCharm: 2048.0,
+        oddsWithCharm: 4096.0 / 5.0,
       ));
       presets.add(const ShinyMethodPreset(
         name: 'Massenausbruch (Outbreak)',

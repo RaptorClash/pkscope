@@ -333,6 +333,7 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
       _generation = hunt.generation;
       _selectedMethod = hunt.method;
       _hasShinyCharm = hunt.hasShinyCharm;
+      _isChainPrepared = hunt.isChainPrepared;
       _baseOdds = hunt.baseOdds;
       _spawnsPerEncounter = hunt.spawnsPerEncounter;
       _incrementStep = hunt.incrementStep;
@@ -648,8 +649,15 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
         return true;
       }
 
-      // If legendary / mythical: ONLY Soft Reset / Wild and Dynamax Adventures are valid!
+      // If legendary / mythical: ONLY Soft Reset / Wild and Dynamax Adventures are valid
+      // (except breedable Mythicals like Phione #489, which may use Masuda/breeding).
       if (isLegendary) {
+        if (isBreedable &&
+            (nameLower.contains('masuda') ||
+                nameLower.contains('zucht') ||
+                nameLower.contains('breeding'))) {
+          return true;
+        }
         if (nameLower.contains('dynamax')) return true;
         if (nameLower.contains('soft reset') ||
             nameLower.contains('wild') ||
@@ -740,6 +748,9 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
     if (currentMethod == null || !_availablePresets.any((p) => p.name == currentMethod)) {
       if (_availablePresets.isNotEmpty) {
         _selectedMethod = _availablePresets.first.name;
+        if (!_availablePresets.first.isChainMethod) {
+          _isChainPrepared = false;
+        }
         _baseOdds = _availablePresets.first.effectiveOdds(_hasShinyCharm);
         _spawnsPerEncounter = _availablePresets.first.defaultSpawns;
         if (mounted) {
@@ -769,9 +780,12 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
   void _onPresetSelected(ShinyMethodPreset preset) {
     setState(() {
       _selectedMethod = preset.name;
+      if (!preset.isChainMethod) {
+        _isChainPrepared = false;
+      }
       final charmApplies = ShinyHuntOddsHelper.isShinyCharmApplicable(_selectedGame, preset.name, _generation);
       if (preset.isChainMethod && !_isChainPrepared) {
-        _baseOdds = (_generation <= 4.0 || ShinyHuntOddsHelper.isBDSP(_selectedGame)) ? 8192.0 : 4096.0;
+        _baseOdds = (_generation <= 4.0 && !ShinyHuntOddsHelper.isBDSP(_selectedGame)) ? 8192.0 : 4096.0;
       } else {
         _baseOdds = preset.effectiveOdds(_hasShinyCharm && charmApplies);
       }
@@ -790,7 +804,7 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
         orElse: () => _availablePresets.first,
       );
       if (currentPreset.isChainMethod && !_isChainPrepared) {
-        _baseOdds = (_generation <= 4.0 || ShinyHuntOddsHelper.isBDSP(_selectedGame)) ? 8192.0 : 4096.0;
+        _baseOdds = (_generation <= 4.0 && !ShinyHuntOddsHelper.isBDSP(_selectedGame)) ? 8192.0 : 4096.0;
       } else {
         _baseOdds = currentPreset.effectiveOdds(value && charmApplies);
       }
@@ -1513,7 +1527,7 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
                           if (_isChainPrepared) {
                             _baseOdds = preset.effectiveOdds(_hasShinyCharm && charmApplies);
                           } else {
-                            _baseOdds = (_generation <= 4.0 || ShinyHuntOddsHelper.isBDSP(_selectedGame)) ? 8192.0 : 4096.0;
+                            _baseOdds = (_generation <= 4.0 && !ShinyHuntOddsHelper.isBDSP(_selectedGame)) ? 8192.0 : 4096.0;
                           }
                           _customOddsController.text = _formatOddsNumber(_baseOdds);
                         });
@@ -1754,6 +1768,12 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
                               generation: _generation,
                               method: _selectedMethod ?? widget.existingHunt!.method,
                               hasShinyCharm: _hasShinyCharm,
+                              isChainPrepared: _isChainPrepared &&
+                                  ShinyHuntOddsHelper.isChainMethod(
+                                    _selectedMethod ?? widget.existingHunt!.method,
+                                    generation: _generation,
+                                    game: _selectedGame,
+                                  ),
                               baseOdds: _baseOdds,
                               spawnsPerEncounter: _spawnsPerEncounter,
                               incrementStep: _incrementStep,
@@ -1787,6 +1807,15 @@ class _CreateEditHuntDialogState extends State<CreateEditHuntDialog> {
                               generation: _generation,
                               method: _selectedMethod ?? (_availablePresets.isNotEmpty ? _availablePresets.first.name : 'Standard Wild'),
                               hasShinyCharm: _hasShinyCharm,
+                              isChainPrepared: _isChainPrepared &&
+                                  ShinyHuntOddsHelper.isChainMethod(
+                                    _selectedMethod ??
+                                        (_availablePresets.isNotEmpty
+                                            ? _availablePresets.first.name
+                                            : 'Standard Wild'),
+                                    generation: _generation,
+                                    game: _selectedGame,
+                                  ),
                               baseOdds: _baseOdds,
                               spawnsPerEncounter: _spawnsPerEncounter,
                               incrementStep: _incrementStep,

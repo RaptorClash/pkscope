@@ -200,6 +200,104 @@ void main() {
       expect(directPaths.first, [133, 25]);
     });
 
+    test('enforces Ditto, genderRate, intermediate, and baby parity in findBreedingPaths', () {
+      Pokemon mon(int id, String name, List<String> groups, {int genderRate = 4}) =>
+          Pokemon(
+            id: id,
+            nameDe: name,
+            nameEn: name,
+            hasGenderDifferences: false,
+            genderRate: genderRate,
+            captureRate: 45,
+            evolutionChainId: id,
+            eggGroups: groups,
+            weight: 10.0,
+            speed: 50,
+            forms: const [],
+          );
+
+      final ditto = mon(132, 'Ditto', const ['ditto'], genderRate: -1);
+      final mewtwo = mon(150, 'Mewtwo', const ['no-eggs'], genderRate: -1);
+      final unown = mon(201, 'Unown', const ['undiscovered'], genderRate: -1);
+      final pichu = mon(172, 'Pichu', const ['no-eggs']);
+      final pikachu = mon(25, 'Pikachu', const ['field', 'fairy']);
+      final eevee = mon(133, 'Eevee', const ['field'], genderRate: 1);
+      final kangaskhan = mon(115, 'Kangaskhan', const ['monster', 'field'], genderRate: 8);
+      final bulbasaur = mon(1, 'Bulbasaur', const ['monster']);
+      final magnemite = mon(81, 'Magnemite', const ['mineral'], genderRate: -1);
+      final geodude = mon(74, 'Geodude', const ['mineral']);
+      final hitmonlee = mon(106, 'Hitmonlee', const ['humanshape'], genderRate: 0);
+      final machop = mon(66, 'Machop', const ['humanshape'], genderRate: 2);
+
+      final pool = [
+        ditto,
+        mewtwo,
+        unown,
+        pichu,
+        pikachu,
+        eevee,
+        kangaskhan,
+        bulbasaur,
+        magnemite,
+        geodude,
+        hitmonlee,
+        machop,
+      ];
+
+      // Ditto rejects unbreedable targets, allows babies
+      expect(
+        CoreCalculators.findBreedingPaths(startId: 132, targetId: 150, allPokemon: pool),
+        isEmpty,
+      );
+      expect(
+        CoreCalculators.findBreedingPaths(startId: 132, targetId: 201, allPokemon: pool),
+        isEmpty,
+      );
+      expect(
+        CoreCalculators.findBreedingPaths(startId: 132, targetId: 172, allPokemon: pool),
+        [[132, 172]],
+      );
+
+      // Start genderRate checks: 100% female or genderless rejected; 100% male allowed
+      expect(
+        CoreCalculators.findBreedingPaths(startId: 115, targetId: 1, allPokemon: pool),
+        isEmpty,
+      );
+      expect(
+        CoreCalculators.findBreedingPaths(startId: 81, targetId: 74, allPokemon: pool),
+        isEmpty,
+      );
+      expect(
+        CoreCalculators.findBreedingPaths(startId: 106, targetId: 66, allPokemon: pool),
+        [[106, 66]],
+      );
+
+      // Intermediate 100% female rejected
+      expect(
+        CoreCalculators.findBreedingPaths(startId: 1, targetId: 133, allPokemon: pool),
+        isEmpty,
+      );
+
+      // Target 100% male or genderless rejected when start != Ditto
+      expect(
+        CoreCalculators.findBreedingPaths(startId: 66, targetId: 106, allPokemon: pool),
+        isEmpty,
+      );
+
+      // Baby target resolves adult egg groups (Pichu -> Pikachu: field/fairy)
+      expect(
+        CoreCalculators.findBreedingPaths(startId: 133, targetId: 172, allPokemon: pool),
+        [[133, 172]],
+      );
+    });
+
+    test('Gen 6 shiny guide lists accurate Friend Safari odds (1:819 / 1:585)', () {
+      final gen6 = CoreCalculators.shinyGuides.firstWhere((g) => g['id'] == 'gen6');
+      expect(gen6['odds'], contains('1:819'));
+      expect(gen6['odds'], contains('1:585'));
+      expect(gen6['odds'], isNot(contains('1:512 Friend Safari')));
+    });
+
     test('provides centralized ball and status catch multipliers', () {
       expect(CoreCalculators.ballMultiplierFor('master'), 255.0);
       expect(CoreCalculators.ballMultiplierFor('ULTRA'), 2.0);

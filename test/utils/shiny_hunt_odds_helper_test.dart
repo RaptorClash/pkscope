@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pkscope/models/pokemon.dart';
 import 'package:pkscope/models/shiny_hunt.dart';
 import 'package:pkscope/utils/shiny_hunt_odds_helper.dart';
 
@@ -278,7 +279,8 @@ void main() {
         game: 'Diamant / Perl',
         generation: 4.0,
         method: 'Poké-Radar',
-        baseOdds: 200.0, // <= 1500.0 uses static binomial at max chain odds
+        baseOdds: 200.0,
+        isChainPrepared: true,
         currentEncounters: 100,
         createdAt: now,
         updatedAt: now,
@@ -288,6 +290,82 @@ void main() {
       final expectedBinomial = ShinyHuntOddsHelper.calculateProbability(200.0, 100);
 
       expect(effProb, equals(expectedBinomial));
+    });
+
+    test('calculateEffectiveProbability uses dynamic chain for ALL built-in chain presets when isChainPrepared is false (even baseOdds <= 1500)', () {
+      final now = DateTime.utc(2026, 12, 31);
+      final cases = <({String method, String game, double gen, double baseOdds, int chain})>[
+        (method: 'Poké-Radar (Kette 40+)', game: 'Diamant / Perl / Platin', gen: 4.0, baseOdds: 200.0, chain: 15),
+        (method: 'Kettensurfen / Chain Fishing', game: 'X / Y', gen: 6.0, baseOdds: 100.0, chain: 10),
+        (method: 'SOS-Chains (Kette 31+)', game: 'Sonne / Mond', gen: 7.0, baseOdds: 1024.0, chain: 20),
+        (method: 'Fangserie 31+ (mit Lockduft)', game: "Let's Go, Pikachu! / Evoli!", gen: 7.5, baseOdds: 4096.0 / 13.0, chain: 15),
+        (method: 'DexNav (ORAS)', game: 'Omega Rubin / Alpha Saphir', gen: 6.0, baseOdds: 173.0, chain: 25),
+        (method: 'Massenausbruch 60+', game: 'Karmesin / Purpur', gen: 9.0, baseOdds: 1365.33, chain: 35),
+      ];
+
+      for (final c in cases) {
+        final hunt = ShinyHunt(
+          id: 'dyn-${c.method}',
+          title: c.method,
+          pokemonId: 25,
+          pokemonName: 'Pikachu',
+          game: c.game,
+          generation: c.gen,
+          method: c.method,
+          baseOdds: c.baseOdds,
+          isChainPrepared: false,
+          currentEncounters: c.chain,
+          createdAt: now,
+          updatedAt: now,
+        );
+
+        final effProb = ShinyHuntOddsHelper.calculateEffectiveProbability(hunt);
+        final dynamicProb = ShinyHuntOddsHelper.calculateDynamicChainProbability(
+          method: c.method,
+          currentChain: c.chain,
+          spawnsPerEncounter: 1,
+          hasShinyCharm: false,
+          game: c.game,
+          generation: c.gen,
+        );
+        expect(
+          effProb,
+          equals(dynamicProb),
+          reason: 'Expected dynamic chain odds for ${c.method} when isChainPrepared is false',
+        );
+        expect(
+          effProb,
+          isNot(closeTo(ShinyHuntOddsHelper.calculateProbability(c.baseOdds, c.chain), 1e-6)),
+          reason: 'Should not use flat max-chain odds for ${c.method} when unprepared',
+        );
+      }
+    });
+
+    test('isChainMethod excludes PLA Outbreak and SV Sandwich combo', () {
+      expect(
+        ShinyHuntOddsHelper.isChainMethod(
+          'Massenausbruch (Outbreak)',
+          generation: 8.5,
+          game: 'Legenden: Arceus',
+        ),
+        isFalse,
+      );
+      expect(
+        ShinyHuntOddsHelper.isChainMethod(
+          'Ausbruch 60+ & Sandwich Lv 3 & Pin',
+          generation: 9.0,
+          game: 'Karmesin / Purpur',
+        ),
+        isFalse,
+      );
+      expect(
+        ShinyHuntOddsHelper.isChainMethod(
+          'Massenausbruch 60+',
+          generation: 9.0,
+          game: 'Karmesin / Purpur',
+        ),
+        isTrue,
+      );
     });
 
     test('calculateEffectiveProbability uses standard binomial for non-chain hunts', () {
@@ -374,6 +452,350 @@ void main() {
       expect(targetProb, greaterThan(0.0));
       expect(targetProb, lessThan(generalProb));
       expect(targetProb, lessThan(generalProb * 0.2));
+    });
+  });
+
+  group('ShinyHuntOddsHelper - Issue #134 Corrected Formulas, Presets & Phione', () {
+    test('SV Mass Outbreak bonus starts at step 30 (not 20) and ignores PLA outbreaks', () {
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Massenausbruch 60+',
+          step: 20,
+          hasShinyCharm: false,
+          game: 'Karmesin / Purpur',
+          generation: 9.0,
+        ),
+        equals(4096.0),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Massenausbruch 60+',
+          step: 20,
+          hasShinyCharm: true,
+          game: 'Karmesin / Purpur',
+          generation: 9.0,
+        ),
+        closeTo(4096.0 / 3.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Massenausbruch 60+',
+          step: 30,
+          hasShinyCharm: false,
+          game: 'Karmesin / Purpur',
+          generation: 9.0,
+        ),
+        closeTo(4096.0 / 2.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Massenausbruch 60+',
+          step: 30,
+          hasShinyCharm: true,
+          game: 'Karmesin / Purpur',
+          generation: 9.0,
+        ),
+        closeTo(4096.0 / 4.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Massenausbruch 60+',
+          step: 60,
+          hasShinyCharm: false,
+          game: 'Karmesin / Purpur',
+          generation: 9.0,
+        ),
+        closeTo(4096.0 / 3.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Massenausbruch 60+',
+          step: 60,
+          hasShinyCharm: true,
+          game: 'Karmesin / Purpur',
+          generation: 9.0,
+        ),
+        closeTo(4096.0 / 5.0, 1e-6),
+      );
+      // PLA outbreak must not fall into SV outbreak scaling
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Massenausbruch (Outbreak)',
+          step: 60,
+          hasShinyCharm: false,
+          game: 'Legenden: Arceus',
+          generation: 8.5,
+        ),
+        equals(4096.0),
+      );
+    });
+
+    test('Let\'s Go Catch Combo applies Shiny Charm across all tiers', () {
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+',
+          step: 15,
+          hasShinyCharm: false,
+          generation: 7.5,
+        ),
+        closeTo(1024.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+',
+          step: 15,
+          hasShinyCharm: true,
+          generation: 7.5,
+        ),
+        closeTo(4096.0 / 6.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+',
+          step: 25,
+          hasShinyCharm: false,
+          generation: 7.5,
+        ),
+        closeTo(512.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+',
+          step: 25,
+          hasShinyCharm: true,
+          generation: 7.5,
+        ),
+        closeTo(4096.0 / 10.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+',
+          step: 31,
+          hasShinyCharm: false,
+          generation: 7.5,
+        ),
+        closeTo(4096.0 / 12.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+',
+          step: 31,
+          hasShinyCharm: true,
+          generation: 7.5,
+        ),
+        closeTo(4096.0 / 14.0, 1e-6),
+      );
+      // With lure (+1 roll across all tiers)
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+ (mit Lockduft)',
+          step: 5,
+          hasShinyCharm: false,
+          generation: 7.5,
+        ),
+        closeTo(4096.0 / 2.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+ (mit Lockduft)',
+          step: 5,
+          hasShinyCharm: true,
+          generation: 7.5,
+        ),
+        closeTo(4096.0 / 4.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+ (mit Lockduft)',
+          step: 15,
+          hasShinyCharm: false,
+          generation: 7.5,
+        ),
+        closeTo(4096.0 / 5.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+ (mit Lockduft)',
+          step: 15,
+          hasShinyCharm: true,
+          generation: 7.5,
+        ),
+        closeTo(4096.0 / 7.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+ (mit Lockduft)',
+          step: 25,
+          hasShinyCharm: false,
+          generation: 7.5,
+        ),
+        closeTo(4096.0 / 9.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+ (mit Lockduft)',
+          step: 25,
+          hasShinyCharm: true,
+          generation: 7.5,
+        ),
+        closeTo(4096.0 / 11.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+ (mit Lockduft)',
+          step: 31,
+          hasShinyCharm: false,
+          generation: 7.5,
+        ),
+        closeTo(4096.0 / 13.0, 1e-6),
+      );
+      expect(
+        ShinyHuntOddsHelper.getStepOddsForChainMethod(
+          method: 'Fangserie 31+ (mit Lockduft)',
+          step: 31,
+          hasShinyCharm: true,
+          generation: 7.5,
+        ),
+        closeTo(4096.0 / 15.0, 1e-6),
+      );
+
+      final letsGoPresets = ShinyHuntOddsHelper.getPresetsForGameAndGen(
+        "Let's Go, Pikachu! / Evoli!",
+        7.5,
+      );
+      final comboPreset = letsGoPresets.firstWhere(
+        (p) => p.name == 'Fangserie 31+ (mit Lockduft)',
+      );
+      expect(comboPreset.defaultBaseOdds, closeTo(4096.0 / 13.0, 1e-6));
+      expect(comboPreset.oddsWithCharm, closeTo(4096.0 / 15.0, 1e-6));
+    });
+
+    test('BDSP Poké-Radar scales 4096 -> 99 while Gen 4 DPPt scales 8192 -> 200', () {
+      final bdspStep0 = ShinyHuntOddsHelper.getStepOddsForChainMethod(
+        method: 'Poké-Radar (Kette 40+)',
+        step: 0,
+        hasShinyCharm: false,
+        game: 'Strahlender Diamant / Leuchtende Perle',
+        generation: 4.0,
+      );
+      final bdspStep40 = ShinyHuntOddsHelper.getStepOddsForChainMethod(
+        method: 'Poké-Radar (Kette 40+)',
+        step: 40,
+        hasShinyCharm: false,
+        game: 'Strahlender Diamant / Leuchtende Perle',
+        generation: 4.0,
+      );
+      expect(bdspStep0, equals(4096.0));
+      expect(bdspStep40, equals(99.0));
+
+      final dpptStep0 = ShinyHuntOddsHelper.getStepOddsForChainMethod(
+        method: 'Poké-Radar (Kette 40+)',
+        step: 0,
+        hasShinyCharm: false,
+        game: 'Diamant / Perl / Platin',
+        generation: 4.0,
+      );
+      final dpptStep40 = ShinyHuntOddsHelper.getStepOddsForChainMethod(
+        method: 'Poké-Radar (Kette 40+)',
+        step: 40,
+        hasShinyCharm: false,
+        game: 'Diamant / Perl / Platin',
+        generation: 4.0,
+      );
+      expect(dpptStep0, equals(8192.0));
+      expect(dpptStep40, equals(200.0));
+
+      final bdspPresets = ShinyHuntOddsHelper.getPresetsForGameAndGen(
+        'Strahlender Diamant / Leuchtende Perle',
+        4.0,
+      );
+      final bdspRadar = bdspPresets.firstWhere((p) => p.name.contains('Radar'));
+      expect(bdspRadar.defaultBaseOdds, equals(99.0));
+      expect(bdspRadar.oddsWithCharm, equals(99.0));
+    });
+
+    test('ORAS DexNav dynamic chain odds decrease monotonically and improve with charm', () {
+      final s1 = ShinyHuntOddsHelper.getStepOddsForChainMethod(
+        method: 'DexNav (ORAS)',
+        step: 1,
+        hasShinyCharm: false,
+        game: 'Omega Rubin / Alpha Saphir',
+        generation: 6.0,
+      );
+      final s50 = ShinyHuntOddsHelper.getStepOddsForChainMethod(
+        method: 'DexNav (ORAS)',
+        step: 50,
+        hasShinyCharm: false,
+        game: 'Omega Rubin / Alpha Saphir',
+        generation: 6.0,
+      );
+      final s100 = ShinyHuntOddsHelper.getStepOddsForChainMethod(
+        method: 'DexNav (ORAS)',
+        step: 100,
+        hasShinyCharm: false,
+        game: 'Omega Rubin / Alpha Saphir',
+        generation: 6.0,
+      );
+      final s200 = ShinyHuntOddsHelper.getStepOddsForChainMethod(
+        method: 'DexNav (ORAS)',
+        step: 200,
+        hasShinyCharm: false,
+        game: 'Omega Rubin / Alpha Saphir',
+        generation: 6.0,
+      );
+      final s200Charm = ShinyHuntOddsHelper.getStepOddsForChainMethod(
+        method: 'DexNav (ORAS)',
+        step: 200,
+        hasShinyCharm: true,
+        game: 'Omega Rubin / Alpha Saphir',
+        generation: 6.0,
+      );
+      expect(s1, lessThan(4096.0));
+      expect(s50, lessThan(s1));
+      expect(s100, lessThan(s50));
+      expect(s200, lessThan(s1));
+      expect(s200Charm, lessThan(s200));
+    });
+
+    test('PLA Wild, SwSh KO, and XY Friend Safari presets use accurate odds', () {
+      final plaPresets = ShinyHuntOddsHelper.getPresetsForGameAndGen('Legenden: Arceus', 8.5);
+      final plaWild = plaPresets.firstWhere((p) => p.name == 'Standard Wild');
+      expect(plaWild.oddsWithCharm, closeTo(819.2, 0.01));
+
+      final swshPresets = ShinyHuntOddsHelper.getPresetsForGameAndGen('Schwert / Schild', 8.0);
+      final swshKo = swshPresets.firstWhere((p) => p.name.contains('KO-Methode'));
+      expect(swshKo.defaultBaseOdds, closeTo(4096.0 / 7.0, 0.01));
+      expect(swshKo.oddsWithCharm, closeTo(4096.0 / 9.0, 0.01));
+
+      final xyPresets = ShinyHuntOddsHelper.getPresetsForGameAndGen('X / Y', 6.0);
+      final friendSafari = xyPresets.firstWhere((p) => p.name.contains('Kontaktsafari'));
+      expect(friendSafari.defaultBaseOdds, closeTo(4096.0 / 5.0, 0.01));
+      expect(friendSafari.oddsWithCharm, closeTo(4096.0 / 7.0, 0.01));
+    });
+
+    test('isBreedablePokemon allows Phione (#489) only and blocks Manaphy (#490) and Mewtwo (#150)', () {
+      Pokemon makeMon(int id, String name, List<String> eggGroups) => Pokemon(
+            id: id,
+            nameDe: name,
+            nameEn: name,
+            hasGenderDifferences: false,
+            genderRate: -1,
+            captureRate: 30,
+            evolutionChainId: id,
+            eggGroups: eggGroups,
+            weight: 3.1,
+            speed: 80,
+            forms: const [],
+          );
+
+      final phione = makeMon(489, 'Phione', const ['water1', 'fairy']);
+      final manaphy = makeMon(490, 'Manaphy', const ['water1', 'fairy']);
+
+      expect(ShinyHuntOddsHelper.isBreedablePokemon(null, 489), isTrue);
+      expect(ShinyHuntOddsHelper.isBreedablePokemon(phione, 489), isTrue);
+      expect(ShinyHuntOddsHelper.isBreedablePokemon(null, 490), isFalse);
+      expect(ShinyHuntOddsHelper.isBreedablePokemon(manaphy, 490), isFalse);
+      expect(ShinyHuntOddsHelper.isBreedablePokemon(null, 150), isFalse);
     });
   });
 }
