@@ -1675,6 +1675,7 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get grid_columns_tooltip => 'Изменить количество колонок';
 	@override String get box_edit_empty_slot => 'Пустое место';
 	@override String get box_edit_remove => 'Удалить';
+	@override String get box_edit_box_full => 'Этот бокс заполнен. Освободите слот перед вставкой заполнителя.';
 	@override String get shiny_hunt_hub_title => 'Трекер охоты на Shiny';
 	@override String get shiny_hunt_tab_active => 'Активный';
 	@override String get shiny_hunt_tab_paused => 'На паузе';
@@ -5091,6 +5092,7 @@ extension on TranslationsRu {
 			'grid_columns_tooltip' => 'Изменить количество колонок',
 			'box_edit_empty_slot' => 'Пустое место',
 			'box_edit_remove' => 'Удалить',
+			'box_edit_box_full' => 'Этот бокс заполнен. Освободите слот перед вставкой заполнителя.',
 			'shiny_hunt_hub_title' => 'Трекер охоты на Shiny',
 			'shiny_hunt_tab_active' => 'Активный',
 			'shiny_hunt_tab_paused' => 'На паузе',
@@ -5502,9 +5504,9 @@ extension on TranslationsRu {
 			'tutorial_scanner_desk_multi_title' => 'Множественные экземпляры (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => 'Добавьте параллельные окна эмулятора или зоны, чтобы сканировать несколько игр одновременно на Encounters и Shinys.',
 			'tutorial_scanner_desk_feed_title' => 'Прямые события и варианты OCR',
-			'tutorial_scanner_desk_feed_text' => 'Здесь отображаются все результаты вместе с записью в 1 клик. Через шестерёнку вверху вы можете настроить 9 языков игры, интервал сканирования и собственные шаблоны.',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_scanner_desk_feed_text' => 'Здесь отображаются все результаты вместе с записью в 1 клик. Через шестерёнку вверху вы можете настроить 9 языков игры, интервал сканирования и собственные шаблоны.',
 			'scanner_home_desktop_webcam' => 'Выбрать трекер и вебкамеру',
 			'scanner_home_desktop_only' => 'Десктоп-трекер и оверлей',
 			'scanner_home_mobile_camera' => 'Трекер камеры',
@@ -6016,9 +6018,9 @@ extension on TranslationsRu {
 			'shiny_auto_reason_color_dev' => 'Обнаружено отклонение цвета ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => 'Мульти-охота · Авто-счётчик · Скан-слоты',
 			'tutorial_demo_shiny_auto_badge_subtitle' => 'Параллельные охоты, правила на каждую охоту и защита Shiny',
-			'scanner_enlarged_waiting_text' => 'Жду текст...',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_enlarged_waiting_text' => 'Жду текст...',
 			'scanner_enlarged_close' => 'Закрыть',
 			'scanner_self_scan_overlap_title' => 'PKScope находится в активной области сканирования',
 			'scanner_self_scan_overlap_body' => 'Окно PKScope перекрывает контролируемую область экрана. Из-за этого Live-OCR может сканировать собственные тексты и тратить ненужные ресурсы.',
@@ -6530,9 +6532,9 @@ extension on TranslationsRu {
 			'event_region_jp' => 'Япония (JP)',
 			'event_region_kr' => 'Корейа (KR)',
 			'event_region_tw_hk' => 'Тайвань / Гонконг',
-			'event_region_in_life' => 'На месте (вживую)',
 			_ => null,
 		} ?? switch (path) {
+			'event_region_in_life' => 'На месте (вживую)',
 			'event_cat_home' => 'Покемон HOME',
 			'event_cat_spinoff' => 'Спин-оффы',
 			'event_type_wifi' => 'Wi-Fi / Онлайн',

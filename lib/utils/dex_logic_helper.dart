@@ -29,29 +29,52 @@ class TrackerDexProgress {
 
 class _StatusLookup {
   final Set<String> exactIds = <String>{};
-  final Set<String> underscorePrefixes = <String>{};
+  final Set<String> canonicalBaseNonInstanceIds = <String>{};
   final Set<String> instanceBaseIds = <String>{};
+  final Set<String> canonicalBaseInstanceRawIds = <String>{};
+
+  static bool _isCanonicalBaseTrackingId(String baseId) {
+    if (baseId.isEmpty) return false;
+    if (baseId.startsWith('move_') ||
+        baseId.startsWith('ability_') ||
+        baseId.contains('_special_')) {
+      return false;
+    }
+    if (baseId.endsWith('_m') || baseId.endsWith('_f')) {
+      return false;
+    }
+    return !DexLogicHelper.isSecondaryForm(baseId);
+  }
 
   _StatusLookup.fromIds(Iterable<String> ids) {
     for (final id in ids) {
       exactIds.add(id);
-      final underscoreIdx = id.indexOf('_');
-      if (underscoreIdx != -1) {
-        underscorePrefixes.add(id.substring(0, underscoreIdx));
-      }
       final instanceIdx = id.indexOf('__');
       if (instanceIdx != -1) {
-        instanceBaseIds.add(id.substring(0, instanceIdx));
+        final base = id.substring(0, instanceIdx);
+        instanceBaseIds.add(base);
+        if (_isCanonicalBaseTrackingId(base)) {
+          canonicalBaseInstanceRawIds.add(
+            DexLogicHelper.normalizeCanonicalId(base),
+          );
+        }
+      } else if (_isCanonicalBaseTrackingId(id)) {
+        canonicalBaseNonInstanceIds.add(
+          DexLogicHelper.normalizeCanonicalId(id),
+        );
       }
     }
   }
 
   bool contains(String id) => exactIds.contains(id);
 
-  bool matchesExactOrUnderscorePrefix(String prefix) =>
-      exactIds.contains(prefix) || underscorePrefixes.contains(prefix);
+  bool containsCanonicalBaseNonInstance(String rawNumber) =>
+      canonicalBaseNonInstanceIds.contains(rawNumber);
 
   bool hasInstanceWithPrefix(String prefix) => instanceBaseIds.contains(prefix);
+
+  bool hasCanonicalBaseInstance(String rawNumber) =>
+      canonicalBaseInstanceRawIds.contains(rawNumber);
 }
 
 /// Precomputed O(1) lookup index for a [UserDex]'s caught, shiny, alpha,
@@ -137,22 +160,13 @@ class DexStatusIndex {
     final isGenderVariant = cleanId.endsWith('_m') || cleanId.endsWith('_f');
 
     if (!isComposite) {
-      if (!DexLogicHelper.isSecondaryForm(cleanId) &&
-          !isGenderVariant &&
-          (lookup.contains(rawNumber) ||
-              lookup.contains('${rawNumber}_normal'))) {
-        return true;
-      }
-      if (!cleanId.contains('_') &&
-          lookup.matchesExactOrUnderscorePrefix(cleanId)) {
-        return true;
+      if (!DexLogicHelper.isSecondaryForm(cleanId) && !isGenderVariant) {
+        if (lookup.containsCanonicalBaseNonInstance(rawNumber) ||
+            lookup.hasCanonicalBaseInstance(rawNumber)) {
+          return true;
+        }
       }
       if (lookup.hasInstanceWithPrefix(cleanId)) {
-        return true;
-      }
-      if (!DexLogicHelper.isSecondaryForm(cleanId) &&
-          !isGenderVariant &&
-          lookup.hasInstanceWithPrefix(rawNumber)) {
         return true;
       }
       return false;
@@ -164,10 +178,7 @@ class DexStatusIndex {
     final hasBaseStatus = lookup.contains(baseId) ||
         (!isBaseSecondary &&
             !isBaseGenderVariant &&
-            (lookup.contains(rawBaseNumber) ||
-                lookup.contains('${rawBaseNumber}_normal'))) ||
-        (!baseId.contains('_') &&
-            lookup.matchesExactOrUnderscorePrefix(baseId));
+            lookup.containsCanonicalBaseNonInstance(rawBaseNumber));
 
     if (!hasBaseStatus) {
       return false;
@@ -178,7 +189,7 @@ class DexStatusIndex {
     }
     if (!isBaseSecondary &&
         !isBaseGenderVariant &&
-        lookup.hasInstanceWithPrefix(rawBaseNumber)) {
+        lookup.hasCanonicalBaseInstance(rawBaseNumber)) {
       return false;
     }
 
@@ -532,6 +543,7 @@ class DexLogicHelper {
       }
       
       int currentIdIdx = 0;
+      int rangeOffset = 0;
       int boxIdx = 0;
       
       while (currentIdIdx < allIds.length || boxIdx < groupBoxes.length) {
@@ -572,8 +584,8 @@ class DexLogicHelper {
            }
            
            if (usesRange) {
-             int start = currentIdIdx + 1;
-             int end = currentIdIdx + capacity;
+             int start = rangeOffset + 1;
+             int end = rangeOffset + capacity;
              newTitle += ' ($start-$end)';
            }
            currentBox.title = newTitle;
@@ -581,6 +593,7 @@ class DexLogicHelper {
         
         newBoxes.add(currentBox);
         currentIdIdx += take;
+        rangeOffset += capacity;
         boxIdx++;
       }
     }
@@ -897,11 +910,31 @@ class DexLogicHelper {
       return 'special';
     }
 
+    final regionLower = region.toLowerCase();
     bool isNativeReg(String formName) {
-      if (region.contains('alola') && formName.contains('alola')) return true;
-      if (region.contains('galar') && formName.contains('galar')) return true;
-      if (region.contains('hisui') && formName.contains('hisui')) return true;
-      if (region.contains('paldea') && formName.contains('paldea')) return true;
+      if ((regionLower.contains('alola') ||
+              regionLower.contains('melemele') ||
+              regionLower.contains('akala') ||
+              regionLower.contains('ulaula') ||
+              regionLower.contains('poni')) &&
+          formName.contains('alola')) {
+        return true;
+      }
+      if ((regionLower.contains('galar') ||
+              regionLower.contains('isle_of_armor') ||
+              regionLower.contains('crown_tundra')) &&
+          formName.contains('galar')) {
+        return true;
+      }
+      if (regionLower.contains('hisui') && formName.contains('hisui')) {
+        return true;
+      }
+      if ((regionLower.contains('paldea') ||
+              regionLower.contains('kitakami') ||
+              regionLower.contains('blueberry')) &&
+          formName.contains('paldea')) {
+        return true;
+      }
       return false;
     }
 
@@ -1098,26 +1131,33 @@ class DexLogicHelper {
     final rawNumber = cleanId.split('_').first;
     final isGenderVariant = cleanId.endsWith('_m') || cleanId.endsWith('_f');
 
+    bool isCanonicalNonInstanceMatch(String id, String targetRawNumber) {
+      if (id.contains('__')) return false;
+      if (!_StatusLookup._isCanonicalBaseTrackingId(id)) return false;
+      return normalizeCanonicalId(id) == targetRawNumber;
+    }
+
+    bool isCanonicalInstanceMatch(String id, String targetRawNumber) {
+      final idx = id.indexOf('__');
+      if (idx == -1) return false;
+      final base = id.substring(0, idx);
+      if (!_StatusLookup._isCanonicalBaseTrackingId(base)) return false;
+      return normalizeCanonicalId(base) == targetRawNumber;
+    }
+
     if (!isComposite) {
-      if (!isSecondaryForm(cleanId) &&
-          !isGenderVariant &&
-          (statusIds.contains(rawNumber) ||
-              statusIds.contains('${rawNumber}_normal'))) {
-        return true;
-      }
-      if (!cleanId.contains('_') &&
-          statusIds.any((id) => id == cleanId || id.startsWith('${cleanId}_'))) {
-        return true;
+      if (!isSecondaryForm(cleanId) && !isGenderVariant) {
+        if (statusIds.any(
+          (id) =>
+              isCanonicalNonInstanceMatch(id, rawNumber) ||
+              isCanonicalInstanceMatch(id, rawNumber),
+        )) {
+          return true;
+        }
       }
       final prefix = '${cleanId}__';
       if (statusIds.any((id) => id.startsWith(prefix))) {
         return true;
-      }
-      if (!isSecondaryForm(cleanId) && !isGenderVariant) {
-        final legacyPrefix = '${rawNumber}__';
-        if (statusIds.any((id) => id.startsWith(legacyPrefix))) {
-          return true;
-        }
       }
       return false;
     }
@@ -1127,10 +1167,7 @@ class DexLogicHelper {
     final bool hasBaseStatus = statusIds.contains(baseId) ||
         (!isSecondaryForm(baseId) &&
             !isBaseGenderVariant &&
-            (statusIds.contains(rawBaseNumber) ||
-                statusIds.contains('${rawBaseNumber}_normal'))) ||
-        (!baseId.contains('_') &&
-            statusIds.any((id) => id == baseId || id.startsWith('${baseId}_')));
+            statusIds.any((id) => isCanonicalNonInstanceMatch(id, rawBaseNumber)));
 
     if (!hasBaseStatus) {
       return false;
@@ -1144,8 +1181,7 @@ class DexLogicHelper {
       return false;
     }
     if (!isSecondaryForm(baseId) && !isBaseGenderVariant) {
-      final legacyPrefix = '${rawBaseNumber}__';
-      if (statusIds.any((id) => id.startsWith(legacyPrefix))) {
+      if (statusIds.any((id) => isCanonicalInstanceMatch(id, rawBaseNumber))) {
         return false;
       }
     }

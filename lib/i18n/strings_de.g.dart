@@ -4950,6 +4950,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Entfernen'
 	String get box_edit_remove => 'Entfernen';
 
+	/// de: 'Diese Box ist voll. Leere zuerst einen Slot, um einen Platzhalter einzufügen.'
+	String get box_edit_box_full => 'Diese Box ist voll. Leere zuerst einen Slot, um einen Platzhalter einzufügen.';
+
 	/// de: 'Shiny Hunt Tracker'
 	String get shiny_hunt_hub_title => 'Shiny Hunt Tracker';
 
@@ -11874,6 +11877,7 @@ extension on Translations {
 			'grid_columns_tooltip' => 'Spaltenanzahl ändern',
 			'box_edit_empty_slot' => 'Leerer Platz',
 			'box_edit_remove' => 'Entfernen',
+			'box_edit_box_full' => 'Diese Box ist voll. Leere zuerst einen Slot, um einen Platzhalter einzufügen.',
 			'shiny_hunt_hub_title' => 'Shiny Hunt Tracker',
 			'shiny_hunt_tab_active' => 'Aktiv',
 			'shiny_hunt_tab_paused' => 'Pausiert',
@@ -12285,9 +12289,9 @@ extension on Translations {
 			'tutorial_scanner_desk_multi_title' => 'Multi-Instanzen (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => 'Füge parallele Emulator-Fenster oder Zonen hinzu, um mehrere Spiele gleichzeitig auf Encounters und Shinys zu scannen.',
 			'tutorial_scanner_desk_feed_title' => 'Live-Ereignisse & OCR-Optionen',
-			'tutorial_scanner_desk_feed_text' => 'Hier erscheinen alle Treffer samt 1-Klick-Eintrag. Über das Zahnrad oben stellst du 9 Spielsprachen, Scan-Intervall und eigene Muster ein.',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_scanner_desk_feed_text' => 'Hier erscheinen alle Treffer samt 1-Klick-Eintrag. Über das Zahnrad oben stellst du 9 Spielsprachen, Scan-Intervall und eigene Muster ein.',
 			'scanner_home_desktop_webcam' => 'Tracker & Webcam wählen',
 			'scanner_home_desktop_only' => 'Desktop Tracker & Overlay',
 			'scanner_home_mobile_camera' => 'Kamera-Tracker',
@@ -12799,9 +12803,9 @@ extension on Translations {
 			'shiny_auto_reason_color_dev' => 'Farb-Abweichung erkannt ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => 'Multi-Hunt · Auto-Counter · Scan-Slots',
 			'tutorial_demo_shiny_auto_badge_subtitle' => 'Parallele Hunts, Per-Hunt-Regeln & Shiny-Schutz',
-			'scanner_enlarged_waiting_text' => 'Warte auf Text...',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_enlarged_waiting_text' => 'Warte auf Text...',
 			'scanner_enlarged_close' => 'Schließen',
 			'scanner_self_scan_overlap_title' => 'PKScope liegt im aktiven Scan-Bereich',
 			'scanner_self_scan_overlap_body' => 'Das PKScope-Fenster überlappt den überwachten Bildschirmbereich. Dadurch kann die Live-OCR eigene Texte scannen und unnötig Leistung verbrauchen.',
@@ -13313,9 +13317,9 @@ extension on Translations {
 			'event_region_jp' => 'Japan (JP)',
 			'event_region_kr' => 'Korea (KR)',
 			'event_region_tw_hk' => 'Taiwan / HK',
-			'event_region_in_life' => 'Vor-Ort (In-Life)',
 			_ => null,
 		} ?? switch (path) {
+			'event_region_in_life' => 'Vor-Ort (In-Life)',
 			'event_cat_home' => 'Pokémon HOME',
 			'event_cat_spinoff' => 'Spin-offs',
 			'event_type_wifi' => 'Wi-Fi / Online',

@@ -535,4 +535,142 @@ void main() {
       expect(dex.customBoxes.length, equals(2));
     });
   });
+
+  group('Issue #135: Strict Placeholder Pinning on Full Box', () {
+    UserDex buildDex(List<CustomBoxState> boxes) => UserDex(
+      id: '1',
+      title: 'Dex',
+      region: 'kanto',
+      includeGenders: false,
+      includeRegional: false,
+      includeMega: false,
+      includeGMax: false,
+      includeOther: false,
+      isShinyDex: false,
+      customBoxes: boxes,
+    );
+
+    test('pinned placeholder at last slot stays pinned and non-placeholder overflows', () {
+      final b1 = CustomBoxState(
+        title: 'Box 1',
+        columns: 3,
+        rows: 1,
+        pokemonIds: ['A', 'B', 'placeholder__end'],
+        autoShift: true,
+        strictLimits: true,
+      );
+      final b2 = CustomBoxState(
+        title: 'Box 2',
+        columns: 3,
+        rows: 1,
+        pokemonIds: ['D'],
+        autoShift: true,
+        strictLimits: true,
+      );
+      final dex = buildDex([b1, b2]);
+
+      BoxSequenceManager.insertWithShiftAndOverflow(
+        dex: dex,
+        boxIndex: 0,
+        slotIndex: 0,
+        pokemonId: 'X',
+      );
+
+      expect(dex.customBoxes[0].pokemonIds, equals(['X', 'A', 'placeholder__end']));
+      expect(dex.customBoxes[1].pokemonIds, equals(['B', 'D']));
+    });
+
+    test('pinned placeholder in middle slot is skipped during shift and overflow', () {
+      final b1 = CustomBoxState(
+        title: 'Box 1',
+        columns: 3,
+        rows: 1,
+        pokemonIds: ['A', 'placeholder__mid', 'B'],
+        autoShift: true,
+        strictLimits: true,
+      );
+      final b2 = CustomBoxState(
+        title: 'Box 2',
+        columns: 3,
+        rows: 1,
+        pokemonIds: ['C'],
+        autoShift: true,
+        strictLimits: true,
+      );
+      final dex = buildDex([b1, b2]);
+
+      BoxSequenceManager.insertWithShiftAndOverflow(
+        dex: dex,
+        boxIndex: 0,
+        slotIndex: 0,
+        pokemonId: 'X',
+      );
+
+      expect(dex.customBoxes[0].pokemonIds, equals(['X', 'placeholder__mid', 'A']));
+      expect(dex.customBoxes[1].pokemonIds, equals(['B', 'C']));
+    });
+
+    test('all-placeholder box overflows inserted item directly to next box', () {
+      final b1 = CustomBoxState(
+        title: 'Box 1',
+        columns: 3,
+        rows: 1,
+        pokemonIds: ['placeholder__1', 'placeholder__2', 'placeholder__3'],
+        autoShift: true,
+        strictLimits: true,
+      );
+      final b2 = CustomBoxState(
+        title: 'Box 2',
+        columns: 3,
+        rows: 1,
+        pokemonIds: ['C'],
+        autoShift: true,
+        strictLimits: true,
+      );
+      final dex = buildDex([b1, b2]);
+
+      BoxSequenceManager.insertWithShiftAndOverflow(
+        dex: dex,
+        boxIndex: 0,
+        slotIndex: 0,
+        pokemonId: 'X',
+      );
+
+      expect(
+        dex.customBoxes[0].pokemonIds,
+        equals(['placeholder__1', 'placeholder__2', 'placeholder__3']),
+      );
+      expect(dex.customBoxes[1].pokemonIds, equals(['X', 'C']));
+    });
+
+    test('overflow into next box skips pinned placeholder at slot 0 of next box', () {
+      final b1 = CustomBoxState(
+        title: 'Box 1',
+        columns: 2,
+        rows: 1,
+        pokemonIds: ['A', 'B'],
+        autoShift: true,
+        strictLimits: true,
+      );
+      final b2 = CustomBoxState(
+        title: 'Box 2',
+        columns: 3,
+        rows: 1,
+        pokemonIds: ['placeholder__0', 'C'],
+        autoShift: true,
+        strictLimits: true,
+      );
+      final dex = buildDex([b1, b2]);
+
+      BoxSequenceManager.insertWithShiftAndOverflow(
+        dex: dex,
+        boxIndex: 0,
+        slotIndex: 0,
+        pokemonId: 'X',
+      );
+
+      expect(dex.customBoxes[0].pokemonIds, equals(['X', 'A']));
+      expect(dex.customBoxes[1].pokemonIds, equals(['placeholder__0', 'B', 'C']));
+    });
+  });
 }

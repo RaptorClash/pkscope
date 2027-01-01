@@ -1675,6 +1675,7 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get grid_columns_tooltip => '更改列數';
 	@override String get box_edit_empty_slot => '空位';
 	@override String get box_edit_remove => '移除';
+	@override String get box_edit_box_full => '此盒子已滿。請先清空一個空位再插入佔位符。';
 	@override String get shiny_hunt_hub_title => '閃光狩獵追蹤';
 	@override String get shiny_hunt_tab_active => '活躍';
 	@override String get shiny_hunt_tab_paused => '已暫停';
@@ -5091,6 +5092,7 @@ extension on TranslationsZhHant {
 			'grid_columns_tooltip' => '更改列數',
 			'box_edit_empty_slot' => '空位',
 			'box_edit_remove' => '移除',
+			'box_edit_box_full' => '此盒子已滿。請先清空一個空位再插入佔位符。',
 			'shiny_hunt_hub_title' => '閃光狩獵追蹤',
 			'shiny_hunt_tab_active' => '活躍',
 			'shiny_hunt_tab_paused' => '已暫停',
@@ -5502,9 +5504,9 @@ extension on TranslationsZhHant {
 			'tutorial_scanner_desk_multi_title' => '多重實例 (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => '添加平行的模擬器窗口或區域，以同時掃描多個遊戲中的遭遇和閃光寶可夢。',
 			'tutorial_scanner_desk_feed_title' => '實時事件與 OCR 選項',
-			'tutorial_scanner_desk_feed_text' => '這裡會顯示所有命中結果以及一鍵點擊條目。通過上方的齒輪，你可以設置9種遊戲語言、掃描間隔和自定義樣式。',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_scanner_desk_feed_text' => '這裡會顯示所有命中結果以及一鍵點擊條目。通過上方的齒輪，你可以設置9種遊戲語言、掃描間隔和自定義樣式。',
 			'scanner_home_desktop_webcam' => '選擇追蹤器與網路攝影機',
 			'scanner_home_desktop_only' => '桌面追蹤器與覆蓋層',
 			'scanner_home_mobile_camera' => '攝影機追蹤器',
@@ -6016,9 +6018,9 @@ extension on TranslationsZhHant {
 			'shiny_auto_reason_color_dev' => '檢測到顏色偏差 ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => '多重狩獵 · 自動計數器 · 掃描插槽',
 			'tutorial_demo_shiny_auto_badge_subtitle' => '平行獵捕、每次獵捕規則與閃光保護',
-			'scanner_enlarged_waiting_text' => '等待文本...',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_enlarged_waiting_text' => '等待文本...',
 			'scanner_enlarged_close' => '關閉',
 			'scanner_self_scan_overlap_title' => 'PKScope 位於活躍掃描區域',
 			'scanner_self_scan_overlap_body' => 'PKScope 視窗會重疊被監控的螢幕區域。因此，Live OCR 可能會掃描自己的文字，並消耗不必要的性能。',
@@ -6530,9 +6532,9 @@ extension on TranslationsZhHant {
 			'event_region_jp' => '日本 (JP)',
 			'event_region_kr' => '韓國 (KR)',
 			'event_region_tw_hk' => '台灣 / 香港',
-			'event_region_in_life' => '現場（實況中）',
 			_ => null,
 		} ?? switch (path) {
+			'event_region_in_life' => '現場（實況中）',
 			'event_cat_home' => '寶可夢 HOME',
 			'event_cat_spinoff' => '衍生企業',
 			'event_type_wifi' => 'Wi-Fi / 線上',

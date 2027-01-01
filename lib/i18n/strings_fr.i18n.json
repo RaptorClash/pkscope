@@ -1641,6 +1641,7 @@
   "grid_columns_tooltip": "Modifier le nombre de colonnes",
   "box_edit_empty_slot": "Espace vide",
   "box_edit_remove": "Supprimer",
+  "box_edit_box_full": "Cette boîte est pleine. Libérez un emplacement avant d’insérer un espace réservé.",
   "shiny_hunt_hub_title": "Traqueur de chasse brillant",
   "shiny_hunt_tab_active": "Actif",
   "shiny_hunt_tab_paused": "En pause",

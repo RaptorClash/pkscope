@@ -134,11 +134,6 @@ class DexBoxPacker {
               (_) => DexDisplayEntry.emptyEntry,
             ),
           ];
-
-          cb.pokemonIds = [
-            ...validEntries.map((e) => e.uniqueId),
-            ...List.generate(padCount > 0 ? padCount : 0, (_) => ''),
-          ];
         }
         
         customBoxesList.add(BoxData(cb.title, cb.regionKey, boxEntries, cb.columns));

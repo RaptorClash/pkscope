@@ -392,5 +392,143 @@ void main() {
       expect(dex.customBoxes[0].pokemonIds, equals(['3_normal__1728000000_2']));
       expect(dex.customBoxes[1].pokemonIds, equals(['1_normal__1728000000_0', '2_normal__1728000000_1', '4_normal__1728000000_3']));
     });
+
+    test('Issue #135: multi-drag overflow preserves exact order across existing linked boxes', () {
+      final dex = createTestUserDex(
+        customBoxes: [
+          createTestCustomBox(
+            title: 'Box 1',
+            columns: 3,
+            rows: 1,
+            pokemonIds: ['A', 'B'],
+          ),
+          createTestCustomBox(
+            title: 'Box 2',
+            columns: 3,
+            rows: 1,
+            pokemonIds: ['W'],
+          ),
+          createTestCustomBox(
+            title: 'Source',
+            columns: 3,
+            rows: 1,
+            pokemonIds: ['C', 'D', 'E'],
+          ),
+        ],
+      );
+
+      BoxSequenceManager.moveMultiplePokemon(
+        dex: dex,
+        sourceIds: ['C', 'D', 'E'],
+        targetBoxIndex: 0,
+        targetSlotIndex: 2,
+      );
+
+      expect(dex.customBoxes[0].pokemonIds, equals(['A', 'B', 'C']));
+      expect(dex.customBoxes[1].pokemonIds, equals(['D', 'E', 'W']));
+    });
+
+    test('Issue #135: multi-drag overflow preserves exact order when auto-creating a new linked box', () {
+      final dex = createTestUserDex(
+        customBoxes: [
+          createTestCustomBox(
+            title: 'Kanto 1',
+            columns: 3,
+            rows: 1,
+            pokemonIds: ['A', 'B'],
+            patternAutoCreate: true,
+          ),
+          createTestCustomBox(
+            title: 'Source',
+            columns: 3,
+            rows: 1,
+            pokemonIds: ['C', 'D', 'E'],
+          ),
+        ],
+      );
+
+      BoxSequenceManager.moveMultiplePokemon(
+        dex: dex,
+        sourceIds: ['C', 'D', 'E'],
+        targetBoxIndex: 0,
+        targetSlotIndex: 2,
+      );
+
+      expect(dex.customBoxes[0].pokemonIds, equals(['A', 'B', 'C']));
+      expect(dex.customBoxes[1].title, equals('Kanto 2'));
+      expect(dex.customBoxes[1].pokemonIds, equals(['D', 'E']));
+    });
+
+    test('Issue #135: multi-drag into middle of full box preserves order of both moved and displaced items', () {
+      final dex = createTestUserDex(
+        customBoxes: [
+          createTestCustomBox(
+            title: 'Box 1',
+            columns: 3,
+            rows: 1,
+            pokemonIds: ['X', 'Y', 'Z'],
+          ),
+          createTestCustomBox(
+            title: 'Box 2',
+            columns: 3,
+            rows: 1,
+            pokemonIds: ['W'],
+          ),
+          createTestCustomBox(
+            title: 'Source',
+            columns: 4,
+            rows: 1,
+            pokemonIds: ['A', 'B', 'C', 'D'],
+          ),
+        ],
+      );
+
+      BoxSequenceManager.moveMultiplePokemon(
+        dex: dex,
+        sourceIds: ['A', 'B', 'C', 'D'],
+        targetBoxIndex: 0,
+        targetSlotIndex: 1,
+      );
+
+      expect(dex.customBoxes[0].pokemonIds, equals(['X', 'A', 'B']));
+      expect(dex.customBoxes[1].pokemonIds, equals(['C', 'D', 'Y']));
+      expect(dex.customBoxes[2].pokemonIds, equals(['Z', 'W']));
+    });
+
+    test('Issue #135: multi-drag overflowing into box with pinned placeholder at slot 0 preserves order', () {
+      final dex = createTestUserDex(
+        customBoxes: [
+          createTestCustomBox(
+            title: 'Box 1',
+            columns: 3,
+            rows: 1,
+            pokemonIds: ['A', 'B'],
+          ),
+          createTestCustomBox(
+            title: 'Box 2',
+            columns: 3,
+            rows: 1,
+            pokemonIds: ['placeholder__1', 'W'],
+          ),
+          createTestCustomBox(
+            title: 'Source',
+            columns: 3,
+            rows: 1,
+            pokemonIds: ['C', 'D', 'E'],
+          ),
+        ],
+      );
+
+      BoxSequenceManager.moveMultiplePokemon(
+        dex: dex,
+        sourceIds: ['C', 'D', 'E'],
+        targetBoxIndex: 0,
+        targetSlotIndex: 2,
+      );
+
+      expect(dex.customBoxes[0].pokemonIds, equals(['A', 'B', 'C']));
+      expect(dex.customBoxes[1].pokemonIds, equals(['placeholder__1', 'D', 'E']));
+      expect(dex.customBoxes[2].pokemonIds, equals(['W']));
+    });
   });
 }

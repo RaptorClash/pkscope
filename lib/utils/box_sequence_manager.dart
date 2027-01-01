@@ -50,8 +50,30 @@ class BoxSequenceManager {
     required int slotIndex,
     required String pokemonId,
   }) {
-    if (boxIndex < 0 || boxIndex >= dex.customBoxes.length) return;
-    if (pokemonId.isEmpty) return;
+    _insertWithShiftAndOverflowWithPlacement(
+      dex: dex,
+      boxIndex: boxIndex,
+      slotIndex: slotIndex,
+      pokemonId: pokemonId,
+    );
+  }
+
+  /// Internal implementation of [insertWithShiftAndOverflow] that also returns
+  /// the exact `(boxIndex, slotIndex)` where the originally inserted [pokemonId]
+  /// landed (even if it skipped pinned placeholders or overflowed into a
+  /// subsequent/auto-created box).
+  static ({int boxIndex, int slotIndex}) _insertWithShiftAndOverflowWithPlacement({
+    required UserDex dex,
+    required int boxIndex,
+    required int slotIndex,
+    required String pokemonId,
+  }) {
+    if (boxIndex < 0 || boxIndex >= dex.customBoxes.length) {
+      return (boxIndex: boxIndex, slotIndex: slotIndex);
+    }
+    if (pokemonId.isEmpty) {
+      return (boxIndex: boxIndex, slotIndex: slotIndex);
+    }
 
     final startBox = dex.customBoxes[boxIndex];
     final linkedBoxes = getLinkedSequence(dex.customBoxes, startBox);
@@ -63,6 +85,9 @@ class BoxSequenceManager {
     CustomBoxState currentBox = startBox;
     int currentSlot = slotIndex;
     String itemToInsert = pokemonId;
+    int placedBoxIndex = boxIndex;
+    int placedSlotIndex = slotIndex;
+    bool placedRecorded = false;
 
     while (true) {
       final capacity = currentBox.capacity;
@@ -76,32 +101,51 @@ class BoxSequenceManager {
               currentBox.pokemonIds.add("");
             }
             currentBox.pokemonIds.add(itemToInsert);
+            if (!placedRecorded) {
+              placedBoxIndex = dex.customBoxes.indexOf(currentBox);
+              placedSlotIndex = currentBox.pokemonIds.length - 1;
+              placedRecorded = true;
+            }
           } else {
             final hasDownstreamPlaceholder = currentBox.pokemonIds
                 .skip(currentSlot)
                 .any(DexLogicHelper.isPlaceholder);
 
             if (hasDownstreamPlaceholder) {
-              int firstEmptyIdx = -1;
+              String? carry = itemToInsert;
               for (int i = currentSlot; i < currentBox.pokemonIds.length; i++) {
                 if (DexLogicHelper.isPlaceholder(currentBox.pokemonIds[i])) {
-                  break;
+                  continue;
+                }
+                if (!placedRecorded) {
+                  placedBoxIndex = dex.customBoxes.indexOf(currentBox);
+                  placedSlotIndex = i;
+                  placedRecorded = true;
                 }
                 if (currentBox.pokemonIds[i].isEmpty) {
-                  firstEmptyIdx = i;
+                  currentBox.pokemonIds[i] = carry!;
+                  carry = null;
                   break;
                 }
+                final prev = currentBox.pokemonIds[i];
+                currentBox.pokemonIds[i] = carry!;
+                carry = prev;
               }
-              if (firstEmptyIdx != -1) {
-                for (int i = firstEmptyIdx; i > currentSlot; i--) {
-                  currentBox.pokemonIds[i] = currentBox.pokemonIds[i - 1];
+              if (carry != null && carry.isNotEmpty) {
+                currentBox.pokemonIds.add(carry);
+                if (!placedRecorded) {
+                  placedBoxIndex = dex.customBoxes.indexOf(currentBox);
+                  placedSlotIndex = currentBox.pokemonIds.length - 1;
+                  placedRecorded = true;
                 }
-                currentBox.pokemonIds[currentSlot] = itemToInsert;
-              } else {
-                currentBox.pokemonIds.insert(currentSlot, itemToInsert);
               }
             } else {
               currentBox.pokemonIds.insert(currentSlot, itemToInsert);
+              if (!placedRecorded) {
+                placedBoxIndex = dex.customBoxes.indexOf(currentBox);
+                placedSlotIndex = currentSlot;
+                placedRecorded = true;
+              }
             }
           }
         } else {
@@ -109,6 +153,11 @@ class BoxSequenceManager {
             currentBox.pokemonIds.add("");
           }
           currentBox.pokemonIds[currentSlot] = itemToInsert;
+          if (!placedRecorded) {
+            placedBoxIndex = dex.customBoxes.indexOf(currentBox);
+            placedSlotIndex = currentSlot;
+            placedRecorded = true;
+          }
         }
         break;
       }
@@ -124,32 +173,58 @@ class BoxSequenceManager {
               currentBox.pokemonIds.add("");
             }
             currentBox.pokemonIds.add(itemToInsert);
+            if (!placedRecorded) {
+              placedBoxIndex = dex.customBoxes.indexOf(currentBox);
+              placedSlotIndex = currentSlot;
+              placedRecorded = true;
+            }
           } else {
             final hasDownstreamPlaceholder = currentBox.pokemonIds
                 .skip(currentSlot)
                 .any(DexLogicHelper.isPlaceholder);
 
             if (hasDownstreamPlaceholder) {
-              int firstEmptyIdx = -1;
-              for (int i = currentSlot; i < currentBox.pokemonIds.length; i++) {
-                if (DexLogicHelper.isPlaceholder(currentBox.pokemonIds[i])) {
+              // Strictly pin placeholders at their slot index: non-placeholder
+              // Pokémon skip over placeholders when shifting right, and only a
+              // non-placeholder item can overflow into the next box.
+              String? carry = itemToInsert;
+              for (int i = currentSlot; i < capacity; i++) {
+                if (i < currentBox.pokemonIds.length &&
+                    DexLogicHelper.isPlaceholder(currentBox.pokemonIds[i])) {
+                  continue;
+                }
+                if (!placedRecorded) {
+                  placedBoxIndex = dex.customBoxes.indexOf(currentBox);
+                  placedSlotIndex = i;
+                  placedRecorded = true;
+                }
+                if (i >= currentBox.pokemonIds.length) {
+                  while (currentBox.pokemonIds.length < i) {
+                    currentBox.pokemonIds.add("");
+                  }
+                  currentBox.pokemonIds.add(carry!);
+                  carry = null;
                   break;
                 }
                 if (currentBox.pokemonIds[i].isEmpty) {
-                  firstEmptyIdx = i;
+                  currentBox.pokemonIds[i] = carry!;
+                  carry = null;
                   break;
                 }
+                final prev = currentBox.pokemonIds[i];
+                currentBox.pokemonIds[i] = carry!;
+                carry = prev;
               }
-              if (firstEmptyIdx != -1) {
-                for (int i = firstEmptyIdx; i > currentSlot; i--) {
-                  currentBox.pokemonIds[i] = currentBox.pokemonIds[i - 1];
-                }
-                currentBox.pokemonIds[currentSlot] = itemToInsert;
-              } else {
-                currentBox.pokemonIds.insert(currentSlot, itemToInsert);
+              if (carry != null && carry.isNotEmpty) {
+                overflowItem = carry;
               }
             } else {
               currentBox.pokemonIds.insert(currentSlot, itemToInsert);
+              if (!placedRecorded) {
+                placedBoxIndex = dex.customBoxes.indexOf(currentBox);
+                placedSlotIndex = currentSlot;
+                placedRecorded = true;
+              }
             }
           }
         } else {
@@ -157,6 +232,11 @@ class BoxSequenceManager {
             currentBox.pokemonIds.add("");
           }
           currentBox.pokemonIds[currentSlot] = itemToInsert;
+          if (!placedRecorded) {
+            placedBoxIndex = dex.customBoxes.indexOf(currentBox);
+            placedSlotIndex = currentSlot;
+            placedRecorded = true;
+          }
         }
 
         // Check if length exceeds capacity
@@ -200,13 +280,25 @@ class BoxSequenceManager {
             dex.customBoxes.add(newBox);
           }
           linkedBoxes.add(newBox);
+          if (!placedRecorded) {
+            placedBoxIndex = dex.customBoxes.indexOf(newBox);
+            placedSlotIndex = 0;
+            placedRecorded = true;
+          }
         } else {
           // Auto-creation disabled or standalone: retain item in last box to prevent loss
           currentBox.pokemonIds.add(overflowItem);
+          if (!placedRecorded) {
+            placedBoxIndex = dex.customBoxes.indexOf(currentBox);
+            placedSlotIndex = currentBox.pokemonIds.length - 1;
+            placedRecorded = true;
+          }
         }
         break;
       }
     }
+
+    return (boxIndex: placedBoxIndex, slotIndex: placedSlotIndex);
   }
 
   /// Handles drag-and-drop movement of a Pokémon between boxes or within a box.
@@ -517,16 +609,36 @@ class BoxSequenceManager {
       startSlot = (targetSlotIndex - removedBeforeInTarget).clamp(0, targetBox.pokemonIds.length);
     }
 
-    // Insert items as a block sequentially with overflow handling
+    // Insert items as a block sequentially with overflow handling, advancing
+    // `(activeBoxIndex, currentSlot)` based on actual placement so overflowing
+    // blocks preserve their exact order across linked/auto-created boxes and
+    // pinned placeholders.
+    int activeBoxIndex = targetBoxIndex;
     int currentSlot = startSlot;
     for (final id in validSourceIds) {
-      insertWithShiftAndOverflow(
+      while (activeBoxIndex >= 0 && activeBoxIndex < dex.customBoxes.length) {
+        final activeBox = dex.customBoxes[activeBoxIndex];
+        if (!activeBox.strictLimits || currentSlot < activeBox.capacity) {
+          break;
+        }
+        final linked = getLinkedSequence(dex.customBoxes, activeBox);
+        final seqIdx = linked.indexOf(activeBox);
+        if (seqIdx != -1 && seqIdx + 1 < linked.length) {
+          currentSlot -= activeBox.capacity;
+          activeBoxIndex = dex.customBoxes.indexOf(linked[seqIdx + 1]);
+        } else {
+          break;
+        }
+      }
+
+      final placed = _insertWithShiftAndOverflowWithPlacement(
         dex: dex,
-        boxIndex: targetBoxIndex,
+        boxIndex: activeBoxIndex,
         slotIndex: currentSlot,
         pokemonId: id,
       );
-      currentSlot++;
+      activeBoxIndex = placed.boxIndex;
+      currentSlot = placed.slotIndex + 1;
     }
 
     // Clean up any empty overflow boxes

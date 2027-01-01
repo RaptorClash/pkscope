@@ -1675,6 +1675,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get grid_columns_tooltip => 'Change Grid Columns';
 	@override String get box_edit_empty_slot => 'Empty Slot';
 	@override String get box_edit_remove => 'Remove';
+	@override String get box_edit_box_full => 'This box is full. Clear a slot before inserting a placeholder.';
 	@override String get shiny_hunt_hub_title => 'Shiny Hunt Tracker';
 	@override String get shiny_hunt_tab_active => 'Active';
 	@override String get shiny_hunt_tab_paused => 'Paused';
@@ -5091,6 +5092,7 @@ extension on TranslationsEn {
 			'grid_columns_tooltip' => 'Change Grid Columns',
 			'box_edit_empty_slot' => 'Empty Slot',
 			'box_edit_remove' => 'Remove',
+			'box_edit_box_full' => 'This box is full. Clear a slot before inserting a placeholder.',
 			'shiny_hunt_hub_title' => 'Shiny Hunt Tracker',
 			'shiny_hunt_tab_active' => 'Active',
 			'shiny_hunt_tab_paused' => 'Paused',
@@ -5502,9 +5504,9 @@ extension on TranslationsEn {
 			'tutorial_scanner_desk_multi_title' => 'Multi-Instances (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => 'Add parallel emulator windows or zones to scan multiple games simultaneously for encounters and shinies.',
 			'tutorial_scanner_desk_feed_title' => 'Live Events & OCR Options',
-			'tutorial_scanner_desk_feed_text' => 'All matches appear here with 1-click dex entry. Use the gear icon at the top to configure 9 game languages, scan interval, and custom patterns.',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_scanner_desk_feed_text' => 'All matches appear here with 1-click dex entry. Use the gear icon at the top to configure 9 game languages, scan interval, and custom patterns.',
 			'scanner_home_desktop_webcam' => 'Select tracker & webcam',
 			'scanner_home_desktop_only' => 'Desktop Tracker & Overlay',
 			'scanner_home_mobile_camera' => 'Camera tracker',
@@ -6016,9 +6018,9 @@ extension on TranslationsEn {
 			'shiny_auto_reason_color_dev' => 'Color deviation detected ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => 'Multi-Hunt · Auto-Counter · Scan Slots',
 			'tutorial_demo_shiny_auto_badge_subtitle' => 'Parallel hunts, per-hunt rules & shiny protection',
-			'scanner_enlarged_waiting_text' => 'Waiting for text...',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_enlarged_waiting_text' => 'Waiting for text...',
 			'scanner_enlarged_close' => 'Close',
 			'scanner_self_scan_overlap_title' => 'PKScope overlaps the active scan area',
 			'scanner_self_scan_overlap_body' => 'The PKScope window overlaps the monitored screen area. This can cause Live OCR to scan its own text and waste performance.',
@@ -6530,9 +6532,9 @@ extension on TranslationsEn {
 			'event_region_jp' => 'Japan (JP)',
 			'event_region_kr' => 'Korea (KR)',
 			'event_region_tw_hk' => 'Taiwan / HK',
-			'event_region_in_life' => 'In-Life',
 			_ => null,
 		} ?? switch (path) {
+			'event_region_in_life' => 'In-Life',
 			'event_cat_home' => 'Pokémon HOME',
 			'event_cat_spinoff' => 'Spin-offs',
 			'event_type_wifi' => 'Wi-Fi / Online',

@@ -1641,6 +1641,7 @@
   "grid_columns_tooltip": "列数を変更",
   "box_edit_empty_slot": "空きスペース",
   "box_edit_remove": "削除",
+  "box_edit_box_full": "このボックスはいっぱいです。プレースホルダーを挿入する前にスロットを空けてください。",
   "shiny_hunt_hub_title": "色違い捕獲トラッカー",
   "shiny_hunt_tab_active": "アクティブ",
   "shiny_hunt_tab_paused": "一時停止中",

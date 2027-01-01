@@ -1641,6 +1641,7 @@
   "grid_columns_tooltip": "更改列數",
   "box_edit_empty_slot": "空位",
   "box_edit_remove": "移除",
+  "box_edit_box_full": "此盒子已滿。請先清空一個空位再插入佔位符。",
   "shiny_hunt_hub_title": "閃光狩獵追蹤",
   "shiny_hunt_tab_active": "活躍",
   "shiny_hunt_tab_paused": "已暫停",

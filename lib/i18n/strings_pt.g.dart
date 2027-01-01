@@ -1675,6 +1675,7 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get grid_columns_tooltip => 'Alterar número de colunas';
 	@override String get box_edit_empty_slot => 'Espaço vazio';
 	@override String get box_edit_remove => 'Remover';
+	@override String get box_edit_box_full => 'Esta caixa está cheia. Limpe um espaço antes de inserir um marcador de posição.';
 	@override String get shiny_hunt_hub_title => 'Rastreador de Shiny Hunt';
 	@override String get shiny_hunt_tab_active => 'Ativo';
 	@override String get shiny_hunt_tab_paused => 'Pausado';
@@ -5091,6 +5092,7 @@ extension on TranslationsPt {
 			'grid_columns_tooltip' => 'Alterar número de colunas',
 			'box_edit_empty_slot' => 'Espaço vazio',
 			'box_edit_remove' => 'Remover',
+			'box_edit_box_full' => 'Esta caixa está cheia. Limpe um espaço antes de inserir um marcador de posição.',
 			'shiny_hunt_hub_title' => 'Rastreador de Shiny Hunt',
 			'shiny_hunt_tab_active' => 'Ativo',
 			'shiny_hunt_tab_paused' => 'Pausado',
@@ -5502,9 +5504,9 @@ extension on TranslationsPt {
 			'tutorial_scanner_desk_multi_title' => 'Múltiplas instâncias (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => 'Adicione janelas ou zonas de emulador paralelas para escanear vários jogos simultaneamente em encontros e shinies.',
 			'tutorial_scanner_desk_feed_title' => 'Eventos ao vivo & opções de OCR',
-			'tutorial_scanner_desk_feed_text' => 'Aqui aparecem todos os acertos junto com entrada de 1 clique. Pelo engrenagem no topo você ajusta 9 idiomas do jogo, intervalo de escaneamento e padrões próprios.',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_scanner_desk_feed_text' => 'Aqui aparecem todos os acertos junto com entrada de 1 clique. Pelo engrenagem no topo você ajusta 9 idiomas do jogo, intervalo de escaneamento e padrões próprios.',
 			'scanner_home_desktop_webcam' => 'Escolher rastreador & webcam',
 			'scanner_home_desktop_only' => 'Rastreador de Área de Trabalho & Sobreposição',
 			'scanner_home_mobile_camera' => 'Rastreador de câmera',
@@ -6016,9 +6018,9 @@ extension on TranslationsPt {
 			'shiny_auto_reason_color_dev' => 'Desvio de cor detectado ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => 'Caça Múltipla · Auto-Contador · Slots de Escaneamento',
 			'tutorial_demo_shiny_auto_badge_subtitle' => 'Caças Paralelas, Regras por Caça e Proteção Shiny',
-			'scanner_enlarged_waiting_text' => 'Aguardando texto...',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_enlarged_waiting_text' => 'Aguardando texto...',
 			'scanner_enlarged_close' => 'Fechar',
 			'scanner_self_scan_overlap_title' => 'PKScope está na área de escaneamento ativo',
 			'scanner_self_scan_overlap_body' => 'A janela do PKScope sobrepõe a área de tela monitorada. Isso permite que o OCR ao vivo escaneie seus próprios textos e consuma desempenho desnecessariamente.',
@@ -6530,9 +6532,9 @@ extension on TranslationsPt {
 			'event_region_jp' => 'Japão (JP)',
 			'event_region_kr' => 'Coreia (KR)',
 			'event_region_tw_hk' => 'Taiwan / HK',
-			'event_region_in_life' => 'No local (Em vida)',
 			_ => null,
 		} ?? switch (path) {
+			'event_region_in_life' => 'No local (Em vida)',
 			'event_cat_home' => 'Pokémon HOME',
 			'event_cat_spinoff' => 'Spin-offs',
 			'event_type_wifi' => 'Wi-Fi / Online',

@@ -264,10 +264,10 @@ void main() {
       expect(DexLogicHelper.isPokemonCaught(dex, '585'), isTrue);
     });
 
-    test('species-level tracker query 585 returns true when any form like 585_summer is caught', () {
+    test('Issue #135: bare species ID 585 does not false-positive when only secondary form 585_summer is caught', () {
       final dex = _buildDex(caughtIds: ['585_summer']);
 
-      expect(DexLogicHelper.isPokemonCaught(dex, '585'), isTrue);
+      expect(DexLogicHelper.isPokemonCaught(dex, '585'), isFalse);
       expect(DexLogicHelper.isPokemonCaught(dex, '585_summer'), isTrue);
       expect(DexLogicHelper.isPokemonCaught(dex, '585_spring'), isFalse);
     });

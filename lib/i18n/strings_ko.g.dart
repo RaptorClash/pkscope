@@ -1675,6 +1675,7 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get grid_columns_tooltip => '열 수 변경';
 	@override String get box_edit_empty_slot => '빈 자리';
 	@override String get box_edit_remove => '제거';
+	@override String get box_edit_box_full => '이 박스가 가득 찼습니다. 자리 표시자를 삽입하기 전에 슬롯을 비워주세요.';
 	@override String get shiny_hunt_hub_title => '빛나는 포켓몬 사냥 추적기';
 	@override String get shiny_hunt_tab_active => '활성';
 	@override String get shiny_hunt_tab_paused => '일시 중지';
@@ -5091,6 +5092,7 @@ extension on TranslationsKo {
 			'grid_columns_tooltip' => '열 수 변경',
 			'box_edit_empty_slot' => '빈 자리',
 			'box_edit_remove' => '제거',
+			'box_edit_box_full' => '이 박스가 가득 찼습니다. 자리 표시자를 삽입하기 전에 슬롯을 비워주세요.',
 			'shiny_hunt_hub_title' => '빛나는 포켓몬 사냥 추적기',
 			'shiny_hunt_tab_active' => '활성',
 			'shiny_hunt_tab_paused' => '일시 중지',
@@ -5502,9 +5504,9 @@ extension on TranslationsKo {
 			'tutorial_scanner_desk_multi_title' => '멀티 인스턴스 (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => '여러 게임을 동시에 Encounters와 Shinys에서 스캔할 수 있도록 병렬 에뮬레이터 창이나 영역을 추가하세요.',
 			'tutorial_scanner_desk_feed_title' => '라이브 이벤트 & OCR 옵션',
-			'tutorial_scanner_desk_feed_text' => '여기에는 모든 결과와 1클릭 항목이 표시됩니다. 위의 톱니바퀴를 통해 9개의 게임 언어, 스캔 간격 및 사용자 정의 패턴을 설정할 수 있습니다.',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_scanner_desk_feed_text' => '여기에는 모든 결과와 1클릭 항목이 표시됩니다. 위의 톱니바퀴를 통해 9개의 게임 언어, 스캔 간격 및 사용자 정의 패턴을 설정할 수 있습니다.',
 			'scanner_home_desktop_webcam' => '트래커 & 웹캠 선택',
 			'scanner_home_desktop_only' => '데스크탑 추적기 및 오버레이',
 			'scanner_home_mobile_camera' => '카메라 트래커',
@@ -6016,9 +6018,9 @@ extension on TranslationsKo {
 			'shiny_auto_reason_color_dev' => '색상 편차 감지됨 ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => '멀티 헌트 · 자동 카운터 · 스캔 슬롯',
 			'tutorial_demo_shiny_auto_badge_subtitle' => '병렬 헌트, 헌트별 규칙 및 샤이니 보호',
-			'scanner_enlarged_waiting_text' => '텍스트를 기다리는 중...',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_enlarged_waiting_text' => '텍스트를 기다리는 중...',
 			'scanner_enlarged_close' => '닫기',
 			'scanner_self_scan_overlap_title' => '포케볼트는 활성 스캔 영역에 있습니다',
 			'scanner_self_scan_overlap_body' => 'PKScope 창이 모니터링되는 화면 영역을 가립니다. 이로 인해 라이브 OCR이 자체 텍스트를 스캔하고 불필요하게 성능을 소모할 수 있습니다.',
@@ -6530,9 +6532,9 @@ extension on TranslationsKo {
 			'event_region_jp' => '일본 (JP)',
 			'event_region_kr' => '한국 (KR)',
 			'event_region_tw_hk' => '대만 / 홍콩',
-			'event_region_in_life' => '현장 (실시간)',
 			_ => null,
 		} ?? switch (path) {
+			'event_region_in_life' => '현장 (실시간)',
 			'event_cat_home' => '포켓몬 홈',
 			'event_cat_spinoff' => '스핀오프',
 			'event_type_wifi' => '와이파이 / 온라인',

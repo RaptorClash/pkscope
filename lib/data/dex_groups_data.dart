@@ -112,8 +112,17 @@ class DexGroupsData {
   static Map<String, bool> getAvailableFeatures(String dexKey) {
     return {
       'regional': [
+        'letsgo_kanto_regional',
         'alola_regional',
+        'melemele_regional',
+        'akala_regional',
+        'ulaula_regional',
+        'poni_regional',
         'updated_alola_regional',
+        'updated_melemele_regional',
+        'updated_akala_regional',
+        'updated_ulaula_regional',
+        'updated_poni_regional',
         'galar_regional',
         'isle_of_armor_regional',
         'crown_tundra_regional',

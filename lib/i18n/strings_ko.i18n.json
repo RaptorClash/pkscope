@@ -1641,6 +1641,7 @@
   "grid_columns_tooltip": "열 수 변경",
   "box_edit_empty_slot": "빈 자리",
   "box_edit_remove": "제거",
+  "box_edit_box_full": "이 박스가 가득 찼습니다. 자리 표시자를 삽입하기 전에 슬롯을 비워주세요.",
   "shiny_hunt_hub_title": "빛나는 포켓몬 사냥 추적기",
   "shiny_hunt_tab_active": "활성",
   "shiny_hunt_tab_paused": "일시 중지",

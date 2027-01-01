@@ -25,5 +25,29 @@ void main() {
         expect(kantoFeatures.containsKey('mega'), isTrue);
       },
     );
+
+    test(
+      'Issue #135: getAvailableFeatures enables regional forms for Alola island dexes and Let\'s Go Kanto',
+      () {
+        const expectedRegionalDexes = [
+          'letsgo_kanto_regional',
+          'melemele_regional',
+          'akala_regional',
+          'ulaula_regional',
+          'poni_regional',
+          'updated_melemele_regional',
+          'updated_akala_regional',
+          'updated_ulaula_regional',
+          'updated_poni_regional',
+        ];
+        for (final key in expectedRegionalDexes) {
+          expect(
+            DexGroupsData.getAvailableFeatures(key)['regional'],
+            isTrue,
+            reason: 'Expected regional=true for $key',
+          );
+        }
+      },
+    );
   });
 }
