@@ -335,6 +335,37 @@ void main() {
       expect(content, contains('SESSION_CACHE_TTL_SECONDS'));
       expect(content, contains('not sentOk or not bytesSent'));
       expect(content, contains('%010d_%06d_%s'));
+
+      // Issue #140: Gen 4/5 decryption, Ruby/Sapphire IWRAM, Gen 2 language-independent, Gen 1/2 battle & catch, core guards
+      for (final token in [
+        'mul32',
+        'nextGen45Prng',
+        'decryptGen45Mon',
+        '0x03004350',
+        '0x03004360',
+        '0x030045C0',
+        'POKEMON_GLD',
+        'POKEMON_SLV',
+        'battleModeAddr',
+        'pokedexOwnedAddr',
+        'boxCountAddr',
+        'findNewlyOwnedSpecies',
+        'getSystem',
+        'safeReadString',
+        '_PKSCOPE_TEST_MODE',
+      ]) {
+        expect(content, contains(token), reason: 'Missing Issue #140 token: $token');
+      }
+      expect(
+        File('tool/test_pkscope_tracker.lua').existsSync(),
+        isTrue,
+        reason: 'Lua unit test suite must exist',
+      );
+      expect(
+        File('tool/run_lua_tests.py').existsSync(),
+        isTrue,
+        reason: 'Lua test runner script must exist',
+      );
     });
 
     test('docs/LUA_TRACKER_GUIDE.md exists and documents emulators, Gen 1-5, auth & Gen 6+ OCR', () {

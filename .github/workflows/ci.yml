@@ -32,10 +32,13 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Install System Dependencies (SQLite FFI, Secret Storage)
+      - name: Install System Dependencies (SQLite FFI, Secret Storage, Lua 5.4)
         run: |
           sudo apt-get update
-          sudo apt-get install -y libsqlite3-dev libsecret-1-dev libjsoncpp-dev
+          sudo apt-get install -y libsqlite3-dev libsecret-1-dev libjsoncpp-dev lua5.4
+
+      - name: Run Lua Tracker Unit Tests
+        run: lua5.4 tool/test_pkscope_tracker.lua
 
       - name: Compute Test Cache Keys
         id: cache-keys
