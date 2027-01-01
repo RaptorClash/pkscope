@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:args/command_runner.dart';
 import 'package:pkscope_core/pkscope_core.dart';
 import 'package:universal_io/io.dart';
-import '../gateway/data_gateway.dart';
 
 export 'analytics_commands.dart';
 export 'db_commands.dart';

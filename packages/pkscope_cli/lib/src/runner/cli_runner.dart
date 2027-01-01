@@ -5,7 +5,6 @@ import 'package:universal_io/io.dart';
 import '../commands/cli_commands.dart';
 import '../commands/event_commands.dart';
 import '../commands/system_commands.dart';
-import '../gateway/data_gateway.dart';
 
 /// Executes the PKScope CLI with alias expansion, global flags, and clean exit codes.
 Future<int> runPkScopeCli(

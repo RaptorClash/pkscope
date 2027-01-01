@@ -273,4 +273,95 @@ void main() {
       if (tempDir.existsSync()) await tempDir.delete(recursive: true);
     }
   });
+
+  test('createDex forwards event filters/trades/gifts/glitch/folderId and rejects unknown folderId with 400', () async {
+    final folder = DexFolder(id: 'f_special', title: 'Special');
+    final createdDex = UserDex(
+      id: 'dex_new',
+      title: 'Event Dex',
+      region: 'event_dex',
+      includeGenders: false,
+      includeRegional: false,
+      includeMega: false,
+      includeGMax: false,
+      includeOther: false,
+      includeTrades: true,
+      includeGifts: true,
+      includeGlitch: true,
+      includeEvents: true,
+      eventRegions: const ['EU'],
+      eventCategories: const ['MAIN_GEN9'],
+      eventTypes: const ['WIFI'],
+      isShinyDex: false,
+    );
+
+    when(() => dexProvider.initialized).thenAnswer((_) async {});
+    when(() => dexProvider.folders).thenReturn([folder]);
+    when(
+      () => dexProvider.createDex(
+        any(),
+        any(),
+        any(),
+        any(),
+        any(),
+        any(),
+        any(),
+        any(),
+        any(),
+        includeTrades: any(named: 'includeTrades'),
+        includeGifts: any(named: 'includeGifts'),
+        includeGlitch: any(named: 'includeGlitch'),
+        includeEvents: any(named: 'includeEvents'),
+        eventRegions: any(named: 'eventRegions'),
+        eventCategories: any(named: 'eventCategories'),
+        eventTypes: any(named: 'eventTypes'),
+        specialGames: any(named: 'specialGames'),
+      ),
+    ).thenReturn(createdDex);
+
+    final result = await backend.createDex({
+      'title': 'Event Dex',
+      'region': 'event_dex',
+      'folderId': 'f_special',
+      'includeTrades': true,
+      'includeGifts': true,
+      'includeGlitch': true,
+      'includeEvents': true,
+      'eventRegions': ['EU'],
+      'eventCategories': ['MAIN_GEN9'],
+      'eventTypes': ['WIFI'],
+    });
+    expect(result['id'], 'dex_new');
+
+    verify(
+      () => dexProvider.createDex(
+        'Event Dex',
+        'event_dex',
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        'f_special',
+        includeTrades: true,
+        includeGifts: true,
+        includeGlitch: true,
+        includeEvents: true,
+        eventRegions: const ['EU'],
+        eventCategories: const ['MAIN_GEN9'],
+        eventTypes: const ['WIFI'],
+        specialGames: const [],
+      ),
+    ).called(1);
+
+    await expectLater(
+      () => backend.createDex({
+        'title': 'Bad Dex',
+        'region': 'kanto_regional',
+        'folderId': 'unknown_folder',
+      }),
+      throwsA(isA<ApiHttpException>().having((e) => e.statusCode, 'statusCode', 400)),
+    );
+  });
 }

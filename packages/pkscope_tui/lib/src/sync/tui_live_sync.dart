@@ -99,6 +99,18 @@ class TuiLiveSync {
     await _startSqliteWatcher();
   }
 
+  /// Called by [DataGateway] when a live REST call fails due to an unreachable
+  /// server so the TUI tears down the dead client and falls back to SQLite WAL
+  /// polling immediately.
+  void notifyLiveUnavailable() {
+    if (_disposed) return;
+    if (_apiClient != null || _wsSub != null) {
+      _handleWsDisconnected();
+    } else if (_pollTimer == null) {
+      unawaited(_startSqliteWatcher());
+    }
+  }
+
   void _handleWsDisconnected() {
     _wsSub?.cancel();
     _wsSub = null;

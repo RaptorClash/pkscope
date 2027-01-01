@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:pkscope_core/pkscope_core.dart';
 import 'package:universal_io/io.dart';
-import 'package:uuid/uuid.dart';
 import '../render/input_parser.dart';
 import '../render/sprite_pixel_decoder.dart';
 import '../render/terminal_buffer.dart';
@@ -38,6 +37,7 @@ class TuiApp {
   late TuiTheme theme;
   late TerminalBuffer buffer;
   late TuiLiveSync _liveSync;
+  late DataGateway _gateway;
   StreamSubscription<ApiEvent>? _syncSub;
 
   List<UserDex> _dexes = [];
@@ -126,8 +126,14 @@ class TuiApp {
   }
 
   void _trackWrite(Future<void> op) {
-    _pendingWrites.add(op);
-    op.whenComplete(() => _pendingWrites.remove(op));
+    late final Future<void> guarded;
+    guarded = op.catchError((Object err, StackTrace _) {
+      if (!_disposed) {
+        _setStatus('Write failed: $err');
+        render();
+      }
+    }).whenComplete(() => _pendingWrites.remove(guarded));
+    _pendingWrites.add(guarded);
   }
 
   Future<void> _checkAndApplyDbUpdate() async {
@@ -239,6 +245,15 @@ class TuiApp {
       overrideToken: overrideToken,
     );
     await _liveSync.start();
+    _gateway = DataGateway.managed(
+      databaseDirectory: databaseDirectory,
+      apiClientProvider: () => _liveSync.apiClient,
+      dbService: _liveSync.dbService,
+      onLiveFallback: (_) {
+        _liveSync.notifyLiveUnavailable();
+        notifyLiveSyncTransition(false);
+      },
+    );
     _lastKnownLiveConnected = _liveSync.isLiveGuiConnected;
     _syncSub = _liveSync.changes.listen((_) {
       unawaited(reloadData(redraw: true));
@@ -302,34 +317,15 @@ class TuiApp {
             }
           }
 
-          if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
-            final rawDexes = await _liveSync.apiClient!.listDexes();
-            _dexes = rawDexes.map((m) => UserDex.fromJson(m)).toList();
-            final rawFolders = await _liveSync.apiClient!.listFolders();
-            final fList = rawFolders['folders'] as List? ?? const [];
-            _folders = fList
-                .whereType<Map>()
-                .map((m) => DexFolder.fromJson(Map<String, dynamic>.from(m)))
-                .toList();
-            _structure = _parseStructure(rawFolders['structure']);
-            final rawHunts = await _liveSync.apiClient!.listShinyHunts();
-            _hunts = rawHunts.map((m) => ShinyHunt.fromMap(m)).toList();
-            try {
-              final rawEvents = await _liveSync.apiClient!.listEvents();
-              _events = rawEvents.map(EventDistribution.fromMap).toList();
-            } catch (_) {
-              _events = const [];
-            }
-          } else {
-            _dexes = await db.userDexDao.getAllUserDexes();
-            _folders = await db.userDexDao.getAllFolders();
-            _structure = await db.userDexDao.getStructure();
-            _hunts = await db.shinyHuntDao.getAllShinyHunts();
-            try {
-              _events = await db.eventDistributionDao.getAllEvents();
-            } catch (_) {
-              _events = const [];
-            }
+          _dexes = await _gateway.listDexModels();
+          final folderSnapshot = await _gateway.listFolderSnapshot();
+          _folders = folderSnapshot.folders;
+          _structure = folderSnapshot.structure;
+          _hunts = await _gateway.listShinyHuntModels();
+          try {
+            _events = await _gateway.listEventModels();
+          } catch (_) {
+            _events = const [];
           }
 
           for (final f in _folders) {
@@ -373,19 +369,6 @@ class TuiApp {
     _analyticsCache = null;
   }
 
-  static Map<String, List<String>> _parseStructure(dynamic raw) {
-    final result = <String, List<String>>{'root': []};
-    if (raw is Map) {
-      for (final entry in raw.entries) {
-        final val = entry.value;
-        if (val is List) {
-          result[entry.key.toString()] = val.map((e) => e.toString()).toList();
-        }
-      }
-    }
-    return result;
-  }
-
   Future<void> seedFolderAndTreeForTest(String folderTitle, String folderId) async {
     final folder = DexFolder(id: folderId, title: folderTitle);
     await _liveSync.dbService.userDexDao.saveFolder(folder);
@@ -405,33 +388,15 @@ class TuiApp {
     bool includeGMax = false,
     bool isShinyDex = false,
   }) async {
-    if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
-      await _liveSync.apiClient!.createDex({
-        'title': title,
-        'region': region,
-        'includeGenders': includeGenders,
-        'includeRegional': includeRegional,
-        'includeMega': includeMega,
-        'includeGMax': includeGMax,
-        'isShinyDex': isShinyDex,
-      });
-    } else {
-      final dex = UserDex(
-        id: const Uuid().v4(),
-        title: title,
-        region: region,
-        includeGenders: includeGenders,
-        includeRegional: includeRegional,
-        includeMega: includeMega,
-        includeGMax: includeGMax,
-        includeOther: false,
-        isShinyDex: isShinyDex,
-      );
-      await _liveSync.dbService.userDexDao.saveUserDex(dex);
-      final struct = await _liveSync.dbService.userDexDao.getStructure();
-      struct.putIfAbsent('root', () => []).add(dex.id);
-      await _liveSync.dbService.userDexDao.saveStructure(struct);
-    }
+    await _gateway.createDex(
+      title: title,
+      region: region,
+      includeGenders: includeGenders,
+      includeRegional: includeRegional,
+      includeMega: includeMega,
+      includeGMax: includeGMax,
+      isShinyDex: isShinyDex,
+    );
     await reloadData(redraw: false);
   }
 
@@ -443,35 +408,16 @@ class TuiApp {
     double baseOdds = 4096.0,
   }) async {
     final poke = _catalog.where((p) => p.id == pokemonId).firstOrNull;
-    final name = poke?.getName(_effPokeLang) ?? 'Pokemon #$pokemonId';
-    if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
-      await _liveSync.apiClient!.createShinyHunt({
-        'title': '$name Hunt',
-        'pokemonId': pokemonId,
-        'pokemonName': name,
-        'game': game,
-        'generation': generation,
-        'method': method,
-        'baseOdds': baseOdds,
-      });
-    } else {
-      final now = DateTime.now().toUtc();
-      final hunt = ShinyHunt(
-        id: const Uuid().v4(),
-        title: '$name Hunt',
-        pokemonId: pokemonId,
-        pokemonName: name,
-        game: game,
-        generation: generation,
-        method: method,
-        baseOdds: baseOdds,
-        createdAt: now,
-        updatedAt: now,
-        timerStartedAt: now,
-        lastInteractionAt: now,
-      );
-      await _liveSync.dbService.shinyHuntDao.saveShinyHunt(hunt);
-    }
+    final fallbackName = poke?.getName(_effPokeLang) ?? 'Pokemon #$pokemonId';
+    await _gateway.createShinyHunt(
+      pokemonToken: '$pokemonId',
+      pokemonId: pokemonId,
+      pokemonName: fallbackName,
+      game: game,
+      generation: generation,
+      method: method,
+      baseOdds: baseOdds,
+    );
     await reloadData(redraw: false);
   }
 
@@ -708,68 +654,36 @@ class TuiApp {
       _renderImpl(forceFullRedraw: forceFullRedraw);
 
   Future<void> _createFolder(String title) async {
-    if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
-      await _liveSync.apiClient!.createFolder(title);
-    } else {
-      final folder = DexFolder(id: 'folder_${const Uuid().v4()}', title: title);
-      await _liveSync.dbService.userDexDao.saveFolder(folder);
-      final struct = await _liveSync.dbService.userDexDao.getStructure();
-      struct.putIfAbsent('root', () => []).add(folder.id);
-      await _liveSync.dbService.userDexDao.saveStructure(struct);
-    }
+    await _gateway.createFolder(title);
     await reloadData(redraw: false);
   }
 
   Future<void> _renameDex(String dexId, String newTitle) async {
-    if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
-      await _liveSync.apiClient!.updateDex(dexId, {'title': newTitle});
-    } else {
-      final existing = _dexes.where((d) => d.id == dexId).firstOrNull;
-      if (existing != null) {
-        final updated = existing.copyWith(title: newTitle);
-        await _liveSync.dbService.userDexDao.saveUserDex(updated);
-      }
-    }
+    await _gateway.renameDex(dexId, newTitle);
     await reloadData(redraw: false);
   }
 
   Future<void> _deleteDex(String dexId) async {
-    if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
-      await _liveSync.apiClient!.deleteDex(dexId);
-    } else {
-      await _liveSync.dbService.userDexDao.deleteUserDex(dexId);
-    }
+    await _gateway.deleteDex(dexId);
     await reloadData(redraw: false);
   }
 
   Future<void> _deleteFolder(String folderId) async {
-    if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
-      await _liveSync.apiClient!.deleteFolder(folderId, recursive: false);
-    } else {
-      await _liveSync.dbService.userDexDao.deleteFolder(folderId, recursive: false);
-    }
+    await _gateway.deleteFolder(folderId, recursive: false);
     await reloadData(redraw: false);
   }
 
   Future<void> _persistHuntUpdate(ShinyHunt hunt) async {
-    if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
-      await _liveSync.apiClient!.updateShinyHunt(hunt.id, {
-        'status': hunt.status,
-        'incrementStep': hunt.incrementStep,
-      });
-    } else {
-      hunt.updatedAt = DateTime.now().toUtc();
-      await _liveSync.dbService.shinyHuntDao.saveShinyHunt(hunt);
-    }
+    await _gateway.updateShinyHunt(
+      hunt.id,
+      status: hunt.status,
+      incrementStep: hunt.incrementStep,
+    );
     await reloadData(redraw: false);
   }
 
   Future<void> _deleteHunt(String huntId) async {
-    if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
-      await _liveSync.apiClient!.deleteShinyHunt(huntId);
-    } else {
-      await _liveSync.dbService.shinyHuntDao.deleteShinyHunt(huntId);
-    }
+    await _gateway.deleteShinyHunt(huntId);
     await reloadData(redraw: false);
   }
 
@@ -781,64 +695,31 @@ class TuiApp {
     bool? shiny,
     bool? alpha,
   ) async {
-    if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
-      await _liveSync.apiClient!.markPokemon({
-        'dexId': dexId,
-        'pokemonId': pokemonId,
-        'uniqueId': uid,
-        'caught': ?caught,
-        'shiny': ?shiny,
-        'alpha': ?alpha,
-      });
-    } else {
-      await _liveSync.dbService.userDexDao.savePokemonStatus(
-        dexId,
-        uid,
-        isCaught: caught,
-        isShiny: shiny,
-        isAlpha: alpha,
-      );
-    }
+    await _gateway.markPokemon(
+      dexId: dexId,
+      pokemonId: pokemonId,
+      uniqueId: uid,
+      caught: caught,
+      shiny: shiny,
+      alpha: alpha,
+    );
   }
 
   Future<void> _persistHuntInc(ShinyHunt hunt, int delta) async {
-    if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
-      await _liveSync.apiClient!.incrementShinyHunt(huntId: hunt.id, step: delta);
-    } else {
-      hunt.updatedAt = DateTime.now().toUtc();
-      await _liveSync.dbService.shinyHuntDao.saveShinyHunt(hunt);
-    }
+    await _gateway.incrementShinyHunt(huntId: hunt.id, step: delta);
   }
 
   Future<void> _recordPhase(ShinyHunt hunt, {Pokemon? caughtPokemon}) async {
     final pokeId = caughtPokemon?.id;
     final pokeName = caughtPokemon?.getName(_effPokeLang) ?? 'Phase Shiny';
 
-    if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
-      final res = await _liveSync.apiClient!.addShinyPhase(
-        huntId: hunt.id,
-        caughtPokemonId: pokeId,
-        caughtPokemonName: pokeName,
-      );
-      final nextPhase = (res['phase'] as num?)?.toInt() ?? (hunt.phase + 1);
-      _setStatus('★ Phase $nextPhase: $pokeName');
-    } else {
-      hunt.phaseHistory.add(
-        ShinyPhaseEntry(
-          phaseNumber: hunt.phase,
-          encounters: hunt.currentEncounters,
-          caughtPokemonId: pokeId,
-          caughtPokemonName: pokeName,
-          completedAt: DateTime.now().toUtc(),
-        ),
-      );
-      hunt.priorPhaseEncounters += hunt.currentEncounters;
-      hunt.currentEncounters = 0;
-      hunt.phase += 1;
-      hunt.updatedAt = DateTime.now().toUtc();
-      await _liveSync.dbService.shinyHuntDao.saveShinyHunt(hunt);
-      _setStatus('★ Phase ${hunt.phase}: $pokeName');
-    }
+    final res = await _gateway.addShinyPhase(
+      huntId: hunt.id,
+      caughtPokemonId: pokeId,
+      caughtPokemonName: pokeName,
+    );
+    final nextPhase = (res['phase'] as num?)?.toInt() ?? (hunt.phase + 1);
+    _setStatus('★ Phase $nextPhase: $pokeName');
     await reloadData(redraw: true);
   }
 
@@ -859,6 +740,7 @@ class TuiApp {
     _shinyTickTimer = null;
     await _syncSub?.cancel();
     await flushPendingWrites();
+    await _gateway.close();
     await _liveSync.dispose();
   }
 }
