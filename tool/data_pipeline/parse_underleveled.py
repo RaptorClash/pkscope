@@ -206,7 +206,7 @@ def normalize_game_key(game_version: str) -> str:
 
     if "z-a" in g or "plza" in g:
         return "plza"
-    if re.search(r"\bx\s*/\s*y\b", g) or re.search(r"\bxy\b", g) or "pokémon x" in g or "pokémon y" in g:
+    if re.search(r"\bx\s*(?:/|and|und)\s*y\b", g) or re.search(r"\bxy\b", g) or "pokémon x" in g or "pokémon y" in g:
         return "xy"
 
     if "ultrasonne" in g or "ultramond" in g or "ultra sun" in g or "ultra moon" in g or "usum" in g:

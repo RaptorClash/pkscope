@@ -453,4 +453,130 @@ void main() {
     expect(find.byKey(const Key('edit_switch_include_events')), findsNothing);
     expect(find.byType(SpecialGamesFilterChipsSection), findsNothing);
   });
+
+  testWidgets('SpecialObtainableCard does NOT mark fossil/odd egg as Guaranteed Shiny when notes mention shiny', (tester) async {
+    final override = [
+      {
+        'id': 245,
+        'pokemon_id': 142,
+        'obtain_type': 'gift',
+        'game_version': 'Pokémon Legends: Z-A',
+        'location': 'Pokémon Research Lab 2F',
+        'level': 20,
+        'ot_name': 'Spieler',
+        'nickname': '',
+        'item': '',
+        'is_n_pokemon': 0,
+        'is_shiny_locked': 0,
+        'is_guaranteed_shiny': 0,
+        'notes': 'First revival. Repeat attempts can be Shiny and/or alpha.',
+      },
+    ];
+
+    await tester.pumpWidget(
+      wrap(
+        SpecialObtainableCard(
+          uniqueId: '142_special_245_gift_lumiose_normal',
+          specialObtainablesOverride: override,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Shiny'), findsNothing);
+    expect(find.text(t.shiny_lock_banner), findsNothing);
+    expect(find.text(t.shiny_lock_badge), findsNothing);
+  });
+
+  testWidgets('SpecialObtainableCard shows Guaranteed Shiny badge only when is_guaranteed_shiny == 1', (tester) async {
+    final override = [
+      {
+        'id': 446,
+        'pokemon_id': 446,
+        'obtain_type': 'gift',
+        'game_version': 'Pokémon Scarlet and Violet',
+        'location': 'Kitakami Hall',
+        'level': 1,
+        'ot_name': 'Spieler',
+        'nickname': '',
+        'item': '',
+        'is_n_pokemon': 0,
+        'is_shiny_locked': 0,
+        'is_guaranteed_shiny': 1,
+        'notes': "Reward for clearing Ogre Oustin' on Hard.",
+      },
+    ];
+
+    await tester.pumpWidget(
+      wrap(
+        SpecialObtainableCard(
+          uniqueId: '446_special_446_gift_paldea_normal',
+          specialObtainablesOverride: override,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Shiny'), findsOneWidget);
+    expect(find.text(t.shiny_lock_banner), findsNothing);
+  });
+
+  testWidgets('SpecialObtainableCard shows Shiny-Lock badge & banner for locked gifts and underleveled entries', (tester) async {
+    final override = [
+      {
+        'id': 906,
+        'pokemon_id': 906,
+        'obtain_type': 'gift',
+        'game_version': 'Pokémon Scarlet and Violet',
+        'location': 'Cabo Poco',
+        'level': 5,
+        'ot_name': 'Spieler',
+        'nickname': '',
+        'item': '',
+        'is_n_pokemon': 0,
+        'is_shiny_locked': 1,
+        'is_guaranteed_shiny': 0,
+        'notes': 'First partner Pokémon',
+      },
+      {
+        'id': 581,
+        'pokemon_id': 68,
+        'obtain_type': 'underleveled',
+        'game_version': 'Schwarz / Weiß',
+        'location': 'Event',
+        'method': 'event',
+        'level': 15,
+        'level_max': 0,
+        'regular_evo_level': 28,
+        'is_n_pokemon': 0,
+        'is_shiny_locked': 1,
+        'is_guaranteed_shiny': 0,
+        'notes': 'Event-Machomei',
+      },
+    ];
+
+    await tester.pumpWidget(
+      wrap(
+        SingleChildScrollView(
+          child: Column(
+            children: [
+              SpecialObtainableCard(
+                uniqueId: '906_special_906_gift_paldea_normal',
+                specialObtainablesOverride: override,
+              ),
+              SpecialObtainableCard(
+                uniqueId: '68_special_581_underleveled_unova_normal',
+                specialObtainablesOverride: override,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.shiny_lock_badge), findsNWidgets(2));
+    expect(find.text(t.shiny_lock_banner), findsNWidgets(2));
+    expect(find.text('Shiny'), findsNothing);
+  });
 }

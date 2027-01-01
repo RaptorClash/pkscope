@@ -3,6 +3,7 @@ import 'package:pkscope_core/models.dart' show SpecialGameHelper;
 import 'package:provider/provider.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../services/database_service.dart';
+import '../../../services/shiny_lock_service.dart';
 import '../../../providers/dex_provider.dart';
 import '../../../providers/settings_provider.dart';
 
@@ -44,9 +45,65 @@ class SpecialObtainableCard extends StatelessWidget {
         final bool isUnderleveled = match['obtain_type'] == 'underleveled';
         final bool isTrade = match['obtain_type'] == 'trade';
         final int givenPokeId = (match['given_pokemon_id'] as num?)?.toInt() ?? -1;
-        final String notesStr = match['notes']?.toString().toLowerCase() ?? '';
         final bool isGuaranteedShiny =
-            notesStr.contains('shiny') || notesStr.contains('schillernd');
+            ((match['is_guaranteed_shiny'] as num?)?.toInt() ?? 0) == 1;
+        final bool isShinyLocked =
+            ((match['is_shiny_locked'] as num?)?.toInt() ?? 0) == 1 ||
+            ShinyLockService.isUniqueIdShinyLocked(uniqueId);
+
+        Widget buildShinyLockBadge() {
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: Colors.red.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(color: Colors.red.withValues(alpha: 0.6)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.lock, color: Colors.red, size: 12),
+                const SizedBox(width: 4),
+                Text(
+                  t.shiny_lock_badge,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.red,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        Widget buildShinyLockBanner() {
+          return Container(
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.red.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.red.withValues(alpha: 0.35)),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.lock_outline, size: 16, color: Colors.red),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    t.shiny_lock_banner,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.red,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
 
         if (isUnderleveled) {
           final int lvl = (match['level'] as num?)?.toInt() ?? 0;
@@ -88,6 +145,10 @@ class SpecialObtainableCard extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (isShinyLocked) ...[
+                        buildShinyLockBadge(),
+                        const SizedBox(width: 6),
+                      ],
                       if (lvlRange.isNotEmpty)
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -139,6 +200,7 @@ class SpecialObtainableCard extends StatelessWidget {
                       '${t.encounter_location}:',
                       location,
                     ),
+                  if (isShinyLocked) buildShinyLockBanner(),
                   if (notes.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Container(
@@ -245,7 +307,9 @@ class SpecialObtainableCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (isGuaranteedShiny)
+                    if (isShinyLocked)
+                      buildShinyLockBadge()
+                    else if (isGuaranteedShiny)
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 6,
@@ -310,6 +374,8 @@ class SpecialObtainableCard extends StatelessWidget {
                   'Item:',
                   match['item'].toString().isNotEmpty ? match['item'] : '—',
                 ),
+
+                if (isShinyLocked) buildShinyLockBanner(),
 
                 if (isN) ...[
                   const SizedBox(height: 8),

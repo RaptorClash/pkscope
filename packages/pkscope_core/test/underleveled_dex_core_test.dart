@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
 import 'package:pkscope_core/pkscope_core.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:test/test.dart';
@@ -273,6 +276,309 @@ void main() {
       ]);
       expect(withGender.firstWhere((e) => e.uniqueId == '255_vc_glitch_m').displaySuffix, contains('♂'));
       expect(withGender.firstWhere((e) => e.uniqueId == '255_vc_glitch_f').displaySuffix, contains('♀'));
+    });
+  });
+
+  group('CoreDexEntryBuilder regular dex special obtainables parity', () {
+    final samplePokemon = <Pokemon>[
+      Pokemon(
+        id: 25,
+        nameDe: 'Pikachu',
+        nameEn: 'Pikachu',
+        hasGenderDifferences: false,
+        genderRate: 4,
+        captureRate: 190,
+        evolutionChainId: -1,
+        eggGroups: const [],
+        weight: 60,
+        speed: 90,
+        forms: [
+          PokemonForm(
+            name: 'normal',
+            formType: 'normal',
+            imageId: 25,
+            minGen: 1,
+            types: const ['electric'],
+            exclusiveRegions: const [],
+          ),
+        ],
+      ),
+      Pokemon(
+        id: 122,
+        nameDe: 'Pantimos',
+        nameEn: 'Mr. Mime',
+        hasGenderDifferences: false,
+        genderRate: 4,
+        captureRate: 45,
+        evolutionChainId: -1,
+        eggGroups: const [],
+        weight: 545,
+        speed: 90,
+        forms: [
+          PokemonForm(
+            name: 'normal',
+            formType: 'normal',
+            imageId: 122,
+            minGen: 1,
+            types: const ['psychic'],
+            exclusiveRegions: const [],
+          ),
+        ],
+      ),
+      Pokemon(
+        id: 131,
+        nameDe: 'Lapras',
+        nameEn: 'Lapras',
+        hasGenderDifferences: false,
+        genderRate: 4,
+        captureRate: 45,
+        evolutionChainId: -1,
+        eggGroups: const [],
+        weight: 2200,
+        speed: 60,
+        forms: [
+          PokemonForm(
+            name: 'normal',
+            formType: 'normal',
+            imageId: 131,
+            minGen: 1,
+            types: const ['water', 'ice'],
+            exclusiveRegions: const [],
+          ),
+        ],
+      ),
+      Pokemon(
+        id: 101,
+        nameDe: 'Lektrobal',
+        nameEn: 'Electrode',
+        hasGenderDifferences: false,
+        genderRate: -1,
+        captureRate: 60,
+        evolutionChainId: -1,
+        eggGroups: const [],
+        weight: 666,
+        speed: 150,
+        forms: [
+          PokemonForm(
+            name: 'normal',
+            formType: 'normal',
+            imageId: 101,
+            minGen: 1,
+            types: const ['electric'],
+            exclusiveRegions: const [],
+          ),
+        ],
+      ),
+    ];
+
+    final specials = <Map<String, dynamic>>[
+      {
+        'id': 1,
+        'pokemon_id': 122,
+        'obtain_type': 'trade',
+        'game_version': 'Rot/Blau/Gelb',
+        'form': 'normal',
+        'is_n_pokemon': 0,
+      },
+      {
+        'id': 2,
+        'pokemon_id': 131,
+        'obtain_type': 'gift',
+        'game_version': 'Rot/Blau/Gelb',
+        'form': 'normal',
+        'is_n_pokemon': 0,
+      },
+      {
+        'id': 3,
+        'pokemon_id': 101,
+        'obtain_type': 'underleveled',
+        'game_version': 'Feuerrot / Blattgrün',
+        'form': 'normal',
+        'level': 3,
+        'level_max': 0,
+        'method': 'trade',
+        'is_n_pokemon': 0,
+      },
+      {
+        // Outside Kanto (SV) — must be filtered out for kanto_regional, included for national_overall
+        'id': 4,
+        'pokemon_id': 25,
+        'obtain_type': 'gift',
+        'game_version': 'Pokémon Scarlet and Violet',
+        'form': 'normal',
+        'is_n_pokemon': 0,
+      },
+    ];
+
+    test('regular kanto dex includes trades, gifts, and underleveled filtered to region', () {
+      final dex = UserDex.fallback('k1').copyWith(
+        region: 'kanto_regional',
+        includeTrades: true,
+        includeGifts: true,
+        includeUnderleveled: true,
+      );
+      final entries = CoreDexEntryBuilder.buildEntries(
+        dex,
+        samplePokemon,
+        specialObtainables: specials,
+        language: 'en',
+      );
+      final specialIds = entries
+          .map((e) => e.uniqueId)
+          .where((id) => id.contains('_special_'))
+          .toList();
+      expect(specialIds, contains('122_special_1_trade_kanto_normal'));
+      expect(specialIds, contains('131_special_2_gift_kanto_normal'));
+      expect(specialIds, contains('101_special_3_underleveled_kanto_normal'));
+      expect(specialIds, isNot(contains('25_special_4_gift_paldea_normal')));
+    });
+
+    test('national_overall dex includes cross-region specials when flags enabled and skips when disabled', () {
+      final disabled = UserDex.fallback('n0').copyWith(region: 'national_overall');
+      final entriesOff = CoreDexEntryBuilder.buildEntries(
+        disabled,
+        samplePokemon,
+        specialObtainables: specials,
+        language: 'en',
+      );
+      expect(entriesOff.where((e) => e.uniqueId.contains('_special_')), isEmpty);
+
+      final enabled = disabled.copyWith(
+        includeTrades: true,
+        includeGifts: true,
+        includeUnderleveled: true,
+      );
+      final entriesOn = CoreDexEntryBuilder.buildEntries(
+        enabled,
+        samplePokemon,
+        specialObtainables: specials,
+        language: 'en',
+      );
+      expect(entriesOn.where((e) => e.uniqueId.contains('_special_')).length, 4);
+    });
+  });
+
+  group('DataGateway offline regular dex loads specialObtainables', () {
+    test('showDex and listMissingDexEntries include trades/gifts/underleveled on regular dex', () async {
+      final tempDir = await Directory.systemTemp.createTemp('pkscope_core_reg_special_');
+      addTearDown(() async {
+        if (tempDir.existsSync()) {
+          await tempDir.delete(recursive: true);
+        }
+      });
+
+      final refPath = p.join(tempDir.path, 'pokedex.sqlite');
+      final refDb = await factory.openDatabase(
+        refPath,
+        options: OpenDatabaseOptions(
+          version: 1,
+          singleInstance: false,
+          onCreate: (db, _) async {
+            await db.execute('''
+              CREATE TABLE pokemon (
+                id INTEGER PRIMARY KEY,
+                name_de TEXT, name_en TEXT, name_fr TEXT, name_es TEXT, name_it TEXT,
+                name_ja TEXT, name_ko TEXT, name_zh_hans TEXT, name_zh_hant TEXT,
+                has_gender_differences INTEGER, gender_rate INTEGER, capture_rate INTEGER,
+                evolution_chain_id INTEGER, egg_groups TEXT, weight REAL, speed INTEGER,
+                catch_rate_tags TEXT
+              )
+            ''');
+            await db.execute(
+              'CREATE TABLE forms (pokemon_id INTEGER, name TEXT, form_type TEXT, min_gen INTEGER, image_id INTEGER, types TEXT, exclusive_regions TEXT, forced_tera_type TEXT);',
+            );
+            await db.execute('CREATE TABLE dex_orders (dex_name TEXT, pokemon_id INTEGER, order_index INTEGER);');
+            await db.execute('CREATE TABLE special_dexes (dex_name TEXT, pokemon_id INTEGER);');
+            await db.execute('''
+              CREATE TABLE special_obtainable (
+                id INTEGER PRIMARY KEY, pokemon_id INTEGER, obtain_type TEXT,
+                game_version TEXT, form TEXT DEFAULT 'normal', level INTEGER DEFAULT 5,
+                level_max INTEGER DEFAULT 0, method TEXT DEFAULT '', is_n_pokemon INTEGER DEFAULT 0
+              )
+            ''');
+            await db.insert('pokemon', {
+              'id': 131,
+              'name_de': 'Lapras',
+              'name_en': 'Lapras',
+              'name_fr': 'Lokhlass',
+              'name_es': 'Lapras',
+              'name_it': 'Lapras',
+              'name_ja': 'ラプラス',
+              'name_ko': '라프라스',
+              'name_zh_hans': '拉普拉斯',
+              'name_zh_hant': '拉普拉斯',
+              'has_gender_differences': 0,
+              'gender_rate': 4,
+              'capture_rate': 45,
+              'evolution_chain_id': 65,
+              'egg_groups': 'monster,water1',
+              'weight': 220.0,
+              'speed': 60,
+              'catch_rate_tags': '',
+            });
+            await db.insert('forms', {
+              'pokemon_id': 131,
+              'name': 'normal',
+              'form_type': 'normal',
+              'min_gen': 1,
+              'image_id': 131,
+              'types': '["water","ice"]',
+              'exclusive_regions': '[]',
+              'forced_tera_type': '',
+            });
+            await db.insert('dex_orders', {
+              'dex_name': 'kanto_regional',
+              'pokemon_id': 131,
+              'order_index': 1,
+            });
+            await db.insert('special_obtainable', {
+              'id': 77,
+              'pokemon_id': 131,
+              'obtain_type': 'gift',
+              'game_version': 'Rot/Blau/Gelb',
+              'form': 'normal',
+            });
+            await db.insert('special_obtainable', {
+              'id': 78,
+              'pokemon_id': 131,
+              'obtain_type': 'underleveled',
+              'game_version': 'Feuerrot / Blattgrün',
+              'form': 'normal',
+              'level': 3,
+              'method': 'trade',
+            });
+          },
+        ),
+      );
+      await refDb.close();
+
+      final gateway = DataGateway.managed(
+        databaseDirectory: tempDir.path,
+        apiClientProvider: () => null,
+      );
+      addTearDown(gateway.close);
+
+      final created = await gateway.createDex(
+        title: 'Kanto Plus',
+        region: 'kanto_regional',
+        includeGifts: true,
+        includeUnderleveled: true,
+      );
+      final dexId = created['id'] as String;
+
+      final shown = await gateway.showDex(dexId);
+      final shownIds = (shown['entries'] as List)
+          .map((e) => (e as Map)['uniqueId'] as String)
+          .toList();
+      expect(shownIds, contains('131_special_77_gift_kanto_normal'));
+      expect(shownIds, contains('131_special_78_underleveled_kanto_normal'));
+
+      final missing = await gateway.listMissingDexEntries(dexId);
+      final missingIds = (missing['missing'] as List)
+          .map((e) => (e as Map)['uniqueId'] as String)
+          .toList();
+      expect(missingIds, contains('131_special_77_gift_kanto_normal'));
+      expect(missingIds, contains('131_special_78_underleveled_kanto_normal'));
     });
   });
 }

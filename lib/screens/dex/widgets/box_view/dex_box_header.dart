@@ -126,37 +126,42 @@ class DexBoxHeader extends StatelessWidget {
                         : null,
                   ),
 
-            InkWell(
-              onTap: () {
-                if (separateForms && totalBoxes > 1) {
-                  onQuickNavPressed();
-                }
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .surfaceContainerHighest
-                      .withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: Theme.of(context).dividerColor.withValues(alpha: 0.5),
+            Flexible(
+              child: InkWell(
+                onTap: () {
+                  if (separateForms && totalBoxes > 1) {
+                    onQuickNavPressed();
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
                   ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      box.title,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest
+                        .withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: Theme.of(context).dividerColor.withValues(alpha: 0.5),
                     ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          box.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
                     if (separateForms &&
                         totalBoxes > 1 &&
                         !(isSearchActive && matchIndices.isNotEmpty))
@@ -203,6 +208,7 @@ class DexBoxHeader extends StatelessWidget {
                       ),
                   ],
                 ),
+              ),
               ),
             ),
 

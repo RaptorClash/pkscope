@@ -1371,7 +1371,24 @@ class _DexScreenState extends State<DexScreen> {
 
     if (liveDex.region == 'event_dex') {
       return Scaffold(
-        appBar: AppBar(title: Text(liveDex.title)),
+        appBar: AppBar(
+          title: Text(liveDex.title),
+          actions: [
+            if (_isBoxView)
+              IconButton(
+                tooltip: t.box_edit_title,
+                icon: Icon(
+                  _isEditMode ? Icons.check : Icons.edit_outlined,
+                ),
+                onPressed: () {
+                  setState(() {
+                    _isEditMode = !_isEditMode;
+                    if (!_isEditMode) _selectedForEdit.clear();
+                  });
+                },
+              ),
+          ],
+        ),
         body: EventDexView(
           dex: liveDex,
           events: provider.eventDistributions,
@@ -1381,6 +1398,35 @@ class _DexScreenState extends State<DexScreen> {
           instances: provider.getEventInstancesForDex(liveDex.id),
           showEventsGalleryLinks: settingsProvider.showEventsGalleryLinks,
           languageCode: settingsProvider.currentLanguage,
+          provider: provider,
+          statusIndex: provider.getStatusIndex(liveDex),
+          isEditMode: _isEditMode,
+          selectedForEdit: _selectedForEdit,
+          onLayoutModeChanged: (isBox) {
+            if (_isBoxView != isBox) {
+              setState(() {
+                _isBoxView = isBox;
+                if (!isBox) {
+                  _isEditMode = false;
+                  _selectedForEdit.clear();
+                }
+              });
+            }
+          },
+          onSaveCustomBoxes: (customBoxes) {
+            final updated = liveDex.copyWith(customBoxes: customBoxes);
+            provider.saveUserDexAndSync(updated);
+          },
+          onSelectionChanged: (boxIndex, itemIndex) {
+            setState(() {
+              final key = '${boxIndex}_$itemIndex';
+              if (_selectedForEdit.contains(key)) {
+                _selectedForEdit.remove(key);
+              } else {
+                _selectedForEdit.add(key);
+              }
+            });
+          },
           onToggleCaught: (ev) {
             final uid = ev.dexUniqueId;
             final next = List<String>.from(liveDex.caughtIds);

@@ -735,9 +735,36 @@ def load_trades_fallback(path=None):
         return []
 
 
+def _clean_bulbapedia_cell(cell):
+    return re.sub(r'\s+', ' ', cell.get_text(separator=' ', strip=True)).strip()
+
+
+def _resolve_bulbapedia_gift_pokemon_id(raw_name):
+    cleaned = re.sub(r'\s+', ' ', raw_name).strip()
+    pid = get_id_by_name(cleaned)
+    if pid != -1:
+        return pid, ''
+    lower = cleaned.lower()
+    for prefix, inferred_form in (
+        ('partner ', 'starter'),
+        ('alolan ', 'alola'),
+        ('galarian ', 'galar'),
+        ('hisuian ', 'hisui'),
+        ('paldean ', 'paldea'),
+    ):
+        if lower.startswith(prefix):
+            stripped = cleaned[len(prefix):].strip()
+            pid = get_id_by_name(stripped)
+            if pid != -1:
+                return pid, inferred_form
+    return -1, ''
+
+
 def scrape_bulbapedia_gifts(html_path):
     print(f"-> Scrape Bulbapedia Geschenke aus: {html_path}")
     if not os.path.exists(html_path): return []
+
+    from special_shiny_locks import normalize_gift_entry
 
     with open(html_path, 'r', encoding='utf-8') as f:
         soup = BeautifulSoup(f, 'html.parser')
@@ -779,37 +806,42 @@ def scrape_bulbapedia_gifts(html_path):
                 
                 try:
                     poke_a = None
+                    pid = -1
+                    inferred_form = ''
                     for cell in tds[:3]:
                         links = cell.find_all('a')
                         for a in links:
-                            if get_id_by_name(a.text.strip()) != -1:
+                            cand_pid, cand_form = _resolve_bulbapedia_gift_pokemon_id(a.get_text(separator=' ', strip=True))
+                            if cand_pid != -1:
                                 poke_a = a
+                                pid = cand_pid
+                                inferred_form = cand_form
                                 break
                         if poke_a: break
                         
-                    if not poke_a: continue
-                    
-                    poke_name = poke_a.text.strip()
-                    pid = get_id_by_name(poke_name)
-                    if pid == -1: continue
+                    if not poke_a or pid == -1: continue
 
-                    if len(tds) >= 5:
-                        last_loc = tds[-3].text.strip()
-                        level_str = tds[-2].text.strip()
-                        last_notes = tds[-1].text.strip()
-                        
-                        level_match = re.search(r'\d+', level_str)
+                    level_cell_text = _clean_bulbapedia_cell(tds[-2]) if len(tds) >= 2 else ''
+                    if len(tds) >= 5 and re.search(r'\d', level_cell_text):
+                        last_loc = _clean_bulbapedia_cell(tds[-3])
+                        level_match = re.search(r'\d+', level_cell_text)
                         last_level = int(level_match.group()) if level_match else 5
+                        last_notes = _clean_bulbapedia_cell(tds[-1])
+                    elif len(tds) >= 3:
+                        note_candidate = _clean_bulbapedia_cell(tds[-1])
+                        if note_candidate and note_candidate.lower() != poke_a.get_text(separator=' ', strip=True).lower():
+                            last_notes = note_candidate
 
-                    form = 'normal'
+                    form = inferred_form or 'normal'
                     n_lower = last_notes.lower()
-                    if 'alolan' in n_lower: form = 'alola'
-                    elif 'galarian' in n_lower: form = 'galar'
-                    elif 'hisuian' in n_lower: form = 'hisui'
-                    elif 'paldean' in n_lower: form = 'paldea'
-                    elif 'totem-like' in n_lower: form = 'totem'
+                    if not inferred_form:
+                        if 'alolan' in n_lower: form = 'alola'
+                        elif 'galarian' in n_lower: form = 'galar'
+                        elif 'hisuian' in n_lower: form = 'hisui'
+                        elif 'paldean' in n_lower: form = 'paldea'
+                        elif 'totem-like' in n_lower or 'totem sticker' in n_lower: form = 'totem'
 
-                    gifts.append({
+                    entry = {
                         "pokemon_id": pid,
                         "given_pokemon_id": -1,
                         "obtain_type": "gift",
@@ -825,7 +857,8 @@ def scrape_bulbapedia_gifts(html_path):
                         "is_n_pokemon": 0,
                         "notes": last_notes,
                         "form": form
-                    })
+                    }
+                    gifts.append(normalize_gift_entry(entry))
                 except Exception:
                     pass
                     
@@ -1349,6 +1382,8 @@ def main():
             ability TEXT,
             item TEXT,
             is_n_pokemon INTEGER DEFAULT 0,
+            is_shiny_locked INTEGER DEFAULT 0,
+            is_guaranteed_shiny INTEGER DEFAULT 0,
             notes TEXT,
             form TEXT DEFAULT 'normal'
         );
@@ -1775,22 +1810,29 @@ def main():
         ns_pokemon = scrape_pokewiki_ns_pokemon(str(resolve_cached_web_file('Ns Pokémon – PokéWiki.html')))
         special_data.extend(ns_pokemon)
         
+        from parse_underleveled import normalize_game_key
+        from special_shiny_locks import classify_special_obtainable, normalize_gift_entry
+
         unique_entries = {}
-        for entry in special_data:
-            loc_short = entry['location'][:8].lower()
-            key = f"{entry['pokemon_id']}_{entry['obtain_type']}_{loc_short}_{entry['form']}"
+        for raw_entry in special_data:
+            entry = normalize_gift_entry(raw_entry)
+            game_key = normalize_game_key(entry.get('game_version', ''))
+            loc_short = str(entry.get('location', ''))[:8].lower()
+            is_n = int(entry.get('is_n_pokemon', 0) or 0)
+            key = f"{entry['pokemon_id']}_{entry['obtain_type']}_{is_n}_{game_key}_{loc_short}_{entry['form']}"
             if key not in unique_entries:
                 unique_entries[key] = entry
                 
         for entry in unique_entries.values():
+            is_locked, is_guaranteed = classify_special_obtainable(entry)
             c.execute('''INSERT INTO special_obtainable 
-                        (pokemon_id, given_pokemon_id, obtain_type, game_version, location, npc_name, nickname, ot_name, level, level_max, regular_evo_level, method, category, nature, ability, item, is_n_pokemon, notes, form)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+                        (pokemon_id, given_pokemon_id, obtain_type, game_version, location, npc_name, nickname, ot_name, level, level_max, regular_evo_level, method, category, nature, ability, item, is_n_pokemon, is_shiny_locked, is_guaranteed_shiny, notes, form)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
                     (entry['pokemon_id'], entry['given_pokemon_id'], entry['obtain_type'], entry['game_version'], 
                     entry['location'], entry['npc_name'], entry['nickname'], entry['ot_name'], 
                     entry['level'], entry.get('level_max', 0), entry.get('regular_evo_level', 0),
                     entry.get('method', ''), entry.get('category', ''), entry['nature'], entry['ability'],
-                    entry['item'], entry['is_n_pokemon'], entry['notes'], entry['form']))
+                    entry['item'], entry['is_n_pokemon'], is_locked, is_guaranteed, entry['notes'], entry['form']))
 
         print("\n6b. Verarbeite unterlevelte Pokémon (PokéWiki + Fallback)...")
         try:
@@ -1804,11 +1846,14 @@ def main():
                 name_lookup=name_lookup,
             )
             for entry in underleveled_entries:
+                entry_with_type = dict(entry)
+                entry_with_type['obtain_type'] = 'underleveled'
+                is_locked, is_guaranteed = classify_special_obtainable(entry_with_type)
                 c.execute(
                     '''INSERT INTO special_obtainable
                        (pokemon_id, given_pokemon_id, obtain_type, game_version, location, npc_name, nickname, ot_name,
-                        level, level_max, regular_evo_level, method, category, nature, ability, item, is_n_pokemon, notes, form)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+                        level, level_max, regular_evo_level, method, category, nature, ability, item, is_n_pokemon, is_shiny_locked, is_guaranteed_shiny, notes, form)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
                     (
                         entry['pokemon_id'],
                         entry.get('given_pokemon_id', -1),
@@ -1827,6 +1872,8 @@ def main():
                         entry.get('ability', ''),
                         entry.get('item', ''),
                         entry.get('is_n_pokemon', 0),
+                        is_locked,
+                        is_guaranteed,
                         entry.get('notes', ''),
                         entry.get('form', 'normal'),
                     ),

@@ -302,6 +302,81 @@ def _validate_shiny_locks(conn: sqlite3.Connection) -> None:
         )
 
 
+def _validate_special_obtainables(conn: sqlite3.Connection) -> None:
+    """Validates `is_shiny_locked` and `is_guaranteed_shiny` integrity on `special_obtainable` when present."""
+    existing_tables = {
+        r[0]
+        for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        ).fetchall()
+    }
+    if "special_obtainable" not in existing_tables:
+        return
+
+    cols = {
+        r[1].lower()
+        for r in conn.execute('PRAGMA table_info("special_obtainable")').fetchall()
+    }
+    if "is_shiny_locked" not in cols and "is_guaranteed_shiny" not in cols:
+        return
+
+    missing = [c for c in ("is_shiny_locked", "is_guaranteed_shiny") if c not in cols]
+    if missing:
+        raise ValidationError(
+            f"Table 'special_obtainable' missing required columns: {missing}"
+        )
+
+    bad_rows = conn.execute(
+        "SELECT COUNT(*) FROM special_obtainable "
+        "WHERE is_shiny_locked IS NULL OR is_guaranteed_shiny IS NULL "
+        "OR is_shiny_locked NOT IN (0, 1) OR is_guaranteed_shiny NOT IN (0, 1)"
+    ).fetchone()[0]
+    if bad_rows > 0:
+        raise ValidationError(
+            f"Table 'special_obtainable' has {bad_rows} row(s) with NULL or invalid shiny flag values."
+        )
+
+    conflict_rows = conn.execute(
+        "SELECT COUNT(*) FROM special_obtainable "
+        "WHERE is_shiny_locked = 1 AND is_guaranteed_shiny = 1"
+    ).fetchone()[0]
+    if conflict_rows > 0:
+        raise ValidationError(
+            f"Table 'special_obtainable' has {conflict_rows} row(s) with both is_shiny_locked=1 and is_guaranteed_shiny=1."
+        )
+
+    sanity_locked = [
+        (906, "Pokémon Scarlet and Violet", "SV Sprigatito"),
+        (810, "Pokémon Sword and Shield", "SwSh Grookey"),
+        (152, "Pokémon Legends: Z-A", "PLZA Chikorita"),
+    ]
+    for pid, gv, label in sanity_locked:
+        row = conn.execute(
+            "SELECT is_shiny_locked FROM special_obtainable "
+            "WHERE obtain_type = 'gift' AND pokemon_id = ? AND game_version = ?",
+            (pid, gv),
+        ).fetchone()
+        if row is not None and int(row[0]) != 1:
+            raise ValidationError(f"Expected {label} (pid={pid}) to have is_shiny_locked=1.")
+
+    sanity_unlocked = [
+        (880, "Pokémon Sword and Shield", "SwSh Dracozolt fossil"),
+        (142, "Pokémon Legends: Z-A", "PLZA Aerodactyl fossil"),
+        (696, "Pokémon Legends: Z-A", "PLZA Tyrunt fossil"),
+        (698, "Pokémon Legends: Z-A", "PLZA Amaura fossil"),
+    ]
+    for pid, gv, label in sanity_unlocked:
+        row = conn.execute(
+            "SELECT is_shiny_locked, is_guaranteed_shiny FROM special_obtainable "
+            "WHERE obtain_type = 'gift' AND pokemon_id = ? AND game_version = ?",
+            (pid, gv),
+        ).fetchone()
+        if row is not None and (int(row[0]) != 0 or int(row[1]) != 0):
+            raise ValidationError(
+                f"Expected {label} (pid={pid}) to have is_shiny_locked=0 and is_guaranteed_shiny=0, got {row}."
+            )
+
+
 def _validate_underleveled(
     conn: sqlite3.Connection,
     *,
@@ -475,6 +550,7 @@ def validate_and_package(
 
         _validate_matching_balls(conn, skip_min_thresholds=skip_min_thresholds)
         _validate_shiny_locks(conn)
+        _validate_special_obtainables(conn)
         _validate_underleveled(conn, skip_min_thresholds=skip_min_thresholds)
 
         prev_manifest: dict[str, Any] | None = None

@@ -106,10 +106,12 @@ class CoreDexEntryBuilder {
       return entries;
     }
 
-    if (isTradesDex || isGiftsDex || isUnderleveledDex) {
-      final targetType = isUnderleveledDex
-          ? 'underleveled'
-          : (isTradesDex ? 'trade' : 'gift');
+    void appendSpecialObtainables({
+      required String? forcedObtainType,
+      required bool applyGameFilter,
+      required bool applyDexRegionFilter,
+    }) {
+      if (specialObtainables.isEmpty) return;
       final pokemonById = {for (final p in baseList) p.id: p};
       final seenSpecial = <String>{};
       final tradesLabel = SpecialGameHelper.tradeLabel(language);
@@ -117,13 +119,34 @@ class CoreDexEntryBuilder {
 
       for (final spec in specialObtainables) {
         final obtainType = spec['obtain_type']?.toString() ?? '';
-        if (obtainType != targetType) continue;
+        if (forcedObtainType != null) {
+          if (obtainType != forcedObtainType) continue;
+        } else {
+          if (obtainType == 'trade' && !dex.includeTrades) continue;
+          if (obtainType == 'gift' && !dex.includeGifts) continue;
+          if (obtainType == 'underleveled' && !dex.includeUnderleveled) {
+            continue;
+          }
+          if (obtainType != 'trade' &&
+              obtainType != 'gift' &&
+              obtainType != 'underleveled') {
+            continue;
+          }
+        }
 
         final gameVer = spec['game_version']?.toString() ?? '';
-        if (!SpecialGameHelper.doesSpecialObtainableMatchGameFilter(
-          gameVer,
-          dex.specialGames,
-        )) {
+        if (applyGameFilter &&
+            !SpecialGameHelper.doesSpecialObtainableMatchGameFilter(
+              gameVer,
+              dex.specialGames,
+            )) {
+          continue;
+        }
+        if (applyDexRegionFilter &&
+            !SpecialGameHelper.doesSpecialObtainableMatchDexRegion(
+              gameVer,
+              dex.region,
+            )) {
           continue;
         }
 
@@ -136,8 +159,9 @@ class CoreDexEntryBuilder {
         var specType = obtainType;
         var specForm = spec['form']?.toString() ?? 'normal';
         final method = spec['method']?.toString().trim().toLowerCase() ?? '';
+        final isUnderleveled = obtainType == 'underleveled';
 
-        if (!isUnderleveledDex) {
+        if (!isUnderleveled) {
           if (isN == 1) specType = 'n';
           final gvLower = gameVer.toLowerCase().replaceAll('’', "'");
           if (gvLower.contains("let's go") && obtainType == 'trade') {
@@ -159,7 +183,7 @@ class CoreDexEntryBuilder {
           form: specForm,
           specType: specType,
           gameKey: specGameKey,
-          method: isUnderleveledDex ? method : '',
+          method: isUnderleveled ? method : '',
         );
         if (!seenSpecial.add(dedupKey)) continue;
 
@@ -172,7 +196,7 @@ class CoreDexEntryBuilder {
             ? ' (${_formatFormLabel(matchedForm.name)})'
             : '';
         String suffix;
-        if (isUnderleveledDex) {
+        if (isUnderleveled) {
           final lvl = (spec['level'] as num?)?.toInt() ?? 0;
           final lvlMax = (spec['level_max'] as num?)?.toInt() ?? 0;
           final lvlStr = SpecialGameHelper.formatLevelRange(lvl, lvlMax);
@@ -208,6 +232,16 @@ class CoreDexEntryBuilder {
           ),
         );
       }
+    }
+
+    if (isTradesDex || isGiftsDex || isUnderleveledDex) {
+      appendSpecialObtainables(
+        forcedObtainType: isUnderleveledDex
+            ? 'underleveled'
+            : (isTradesDex ? 'trade' : 'gift'),
+        applyGameFilter: true,
+        applyDexRegionFilter: false,
+      );
       return entries;
     }
 
@@ -350,6 +384,16 @@ class CoreDexEntryBuilder {
           ),
         );
       }
+    }
+
+    if (!isGlitchDex &&
+        !isMegaDex &&
+        (dex.includeTrades || dex.includeGifts || dex.includeUnderleveled)) {
+      appendSpecialObtainables(
+        forcedObtainType: null,
+        applyGameFilter: false,
+        applyDexRegionFilter: true,
+      );
     }
 
     return entries;

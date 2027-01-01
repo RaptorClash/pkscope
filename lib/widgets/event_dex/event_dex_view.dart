@@ -1,16 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pkscope_core/models.dart' show EventDistribution, EventInstance;
+import 'package:provider/provider.dart';
 import '../../i18n/strings.g.dart';
+import '../../models/dex_view_models.dart';
 import '../../models/pokemon.dart';
 import '../../models/user_dex.dart';
+import '../../providers/dex_provider.dart';
+import '../../screens/dex/dex_box_view.dart';
 import '../../services/shiny_lock_service.dart';
+import '../../utils/dex_logic_helper.dart';
 import '../../utils/notification_helper.dart';
 import '../universal_poke_image.dart';
 import 'event_detail_sheet.dart';
 import 'event_filter_bar.dart';
 import 'event_label_helper.dart';
 
-/// Pokédex-style Event Dex supporting Sectioned Tile Grid and 30-slot Box View.
+/// Pokédex-style Event Dex supporting Sectioned Tile Grid and real 6×5 [DexBoxView].
 ///
 /// Interactions:
 /// - Tap = toggle caught (enforces [ShinyLockService] when `dex.isShinyDex` is true)
@@ -22,6 +27,13 @@ class EventDexView extends StatefulWidget {
   final List<EventInstance> instances;
   final bool showEventsGalleryLinks;
   final String languageCode;
+  final DexProvider? provider;
+  final DexStatusIndex? statusIndex;
+  final bool isEditMode;
+  final Set<String> selectedForEdit;
+  final ValueChanged<bool>? onLayoutModeChanged;
+  final ValueChanged<List<CustomBoxState>>? onSaveCustomBoxes;
+  final void Function(int boxIndex, int itemIndex)? onSelectionChanged;
   final ValueChanged<EventDistribution> onToggleCaught;
   final ValueChanged<EventDistribution> onToggleShiny;
   final void Function(EventDistribution event, String langCode) onToggleLanguage;
@@ -42,6 +54,13 @@ class EventDexView extends StatefulWidget {
     required this.instances,
     required this.showEventsGalleryLinks,
     required this.languageCode,
+    this.provider,
+    this.statusIndex,
+    this.isEditMode = false,
+    this.selectedForEdit = const {},
+    this.onLayoutModeChanged,
+    this.onSaveCustomBoxes,
+    this.onSelectionChanged,
     required this.onToggleCaught,
     required this.onToggleShiny,
     required this.onToggleLanguage,
@@ -50,6 +69,126 @@ class EventDexView extends StatefulWidget {
     required this.onRefreshFeed,
     required this.onOpenInstances,
   });
+
+  static String _buildArtworkUrl(
+    EventDistribution ev,
+    Map<int, Pokemon> pokemonById,
+    bool isShinyDex,
+  ) {
+    final shinyPath =
+        (isShinyDex || ev.shinyType == 'guaranteed_shiny') ? 'shiny/' : '';
+    final p = pokemonById[ev.pokemonId];
+    final form = p?.forms
+        .where((f) => f.name.toLowerCase() == ev.form.toLowerCase())
+        .firstOrNull;
+    final imgId =
+        (form != null && form.imageId > 0) ? form.imageId : ev.pokemonId;
+    return 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$shinyPath$imgId.png';
+  }
+
+  static Pokemon _fallbackPokemon(int id) => Pokemon(
+    id: id,
+    nameDe: '#$id',
+    nameEn: '#$id',
+    hasGenderDifferences: false,
+    genderRate: -1,
+    captureRate: 45,
+    evolutionChainId: -1,
+    eggGroups: const [],
+    weight: 0,
+    speed: 0,
+    forms: const [],
+  );
+
+  static DexDisplayEntry _toDisplayEntry(
+    EventDistribution ev,
+    Map<int, Pokemon> pokemonById,
+    String languageCode,
+    bool isShinyDex,
+  ) {
+    final pokemon = pokemonById[ev.pokemonId] ?? _fallbackPokemon(ev.pokemonId);
+    final form = pokemon.forms
+        .where((f) => f.name.toLowerCase() == ev.form.toLowerCase())
+        .firstOrNull;
+    final title = ev.localizedTitle(languageCode);
+    final versionSuffix = ev.gameVersions.isNotEmpty
+        ? ' (${ev.gameVersions})'
+        : '';
+    return DexDisplayEntry(
+      pokemon: pokemon,
+      uniqueId: ev.dexUniqueId,
+      displaySuffix: title.isNotEmpty ? ' ($title)' : versionSuffix,
+      imageUrl: _buildArtworkUrl(ev, pokemonById, isShinyDex),
+      form: form,
+      eventRegionKey: ev.regionCode.toLowerCase(),
+      eventId: ev.eventId,
+    );
+  }
+
+  /// Packs filtered [events] into 30-slot [BoxData] boxes (`crossAxisCount: 6`).
+  ///
+  /// When `!hasActiveAdHocFilters && dex.customBoxes.isNotEmpty`, resolves saved
+  /// custom box slots against [events]; otherwise dynamically groups by
+  /// `dex.eventViewMode` (`by_event` = category label, `by_pokemon` = `#id Name`).
+  static List<BoxData> buildEventBoxes({
+    required List<EventDistribution> events,
+    required Map<int, Pokemon> pokemonById,
+    required UserDex dex,
+    required String languageCode,
+    required bool hasActiveAdHocFilters,
+    int capacity = 30,
+  }) {
+    final entriesByUid = <String, DexDisplayEntry>{
+      for (final ev in events)
+        ev.dexUniqueId: _toDisplayEntry(ev, pokemonById, languageCode, dex.isShinyDex),
+    };
+
+    if (!hasActiveAdHocFilters && dex.customBoxes.isNotEmpty) {
+      return dex.customBoxes.map((cb) {
+        final cols = cb.columns > 0 ? cb.columns : 6;
+        final mapped = cb.pokemonIds.map((uid) {
+          if (uid.isEmpty) return DexDisplayEntry.emptyEntry;
+          if (uid.startsWith('placeholder') || uid.startsWith('empty_placeholder')) {
+            return DexDisplayEntry.placeholderEntry(uid);
+          }
+          return entriesByUid[uid] ?? DexDisplayEntry.emptyEntry;
+        }).toList();
+        return BoxData(cb.title, cb.regionKey, mapped, cols);
+      }).toList();
+    }
+
+    final isByPokemon = dex.eventViewMode == 'by_pokemon';
+    final grouped = <String, List<EventDistribution>>{};
+    for (final ev in events) {
+      final String key;
+      if (isByPokemon) {
+        final p = pokemonById[ev.pokemonId];
+        final name = p?.getName(languageCode) ?? '#${ev.pokemonId}';
+        key = '#${ev.pokemonId} $name';
+      } else {
+        key = EventLabelHelper.categoryLabel(ev.category);
+      }
+      grouped.putIfAbsent(key, () => []).add(ev);
+    }
+
+    final boxes = <BoxData>[];
+    grouped.forEach((label, list) {
+      final totalChunks = (list.length / capacity).ceil();
+      for (var i = 0; i < totalChunks; i++) {
+        final start = i * capacity;
+        final end = (start + capacity > list.length) ? list.length : start + capacity;
+        final chunkEntries = list
+            .sublist(start, end)
+            .map((ev) => entriesByUid[ev.dexUniqueId]!)
+            .toList();
+        final title = totalChunks > 1
+            ? '$label — Event Box ${i + 1}/$totalChunks'
+            : '$label — Event Box 1';
+        boxes.add(BoxData(title, label, chunkEntries, 6));
+      }
+    });
+    return boxes;
+  }
 
   @override
   State<EventDexView> createState() => _EventDexViewState();
@@ -61,12 +200,128 @@ class _EventDexViewState extends State<EventDexView> {
   List<String> _shinyTypes = [];
   bool _isRefreshing = false;
   bool _isBoxLayout = false;
+  late final PageController _boxPageController;
   Map<int, Pokemon> _pokemonById = const {};
 
   @override
   void initState() {
     super.initState();
+    _boxPageController = PageController();
     _rebuildPokemonIndex();
+  }
+
+  @override
+  void dispose() {
+    _boxPageController.dispose();
+    super.dispose();
+  }
+
+  bool get _hasActiveAdHocFilters =>
+      _searchQuery.trim().isNotEmpty ||
+      _lifecycles.isNotEmpty ||
+      _shinyTypes.isNotEmpty ||
+      widget.dex.eventRegions.isNotEmpty ||
+      widget.dex.eventCategories.isNotEmpty ||
+      widget.dex.eventTypes.isNotEmpty;
+
+  DexProvider? _resolveProvider(BuildContext context) {
+    if (widget.provider != null) return widget.provider;
+    try {
+      return Provider.of<DexProvider>(context, listen: false);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  List<CustomBoxState> _materializeCustomBoxes(List<BoxData> boxes) {
+    return boxes.map((b) {
+      final ids = b.entries.map((e) => e.uniqueId).toList();
+      while (ids.length < 30) {
+        ids.add('');
+      }
+      return CustomBoxState(
+        title: b.title,
+        regionKey: b.regionKey,
+        columns: b.crossAxisCount > 0 ? b.crossAxisCount : 6,
+        rows: 5,
+        pokemonIds: ids,
+      );
+    }).toList();
+  }
+
+  void _saveBoxes(List<CustomBoxState> updated) {
+    if (widget.onSaveCustomBoxes != null) {
+      widget.onSaveCustomBoxes!(updated);
+      return;
+    }
+    final p = _resolveProvider(context);
+    if (p != null) {
+      final updatedDex = widget.dex.copyWith(customBoxes: updated);
+      p.saveUserDexAndSync(updatedDex);
+    }
+  }
+
+  void _handleSwapSlots(
+    List<BoxData> boxes,
+    String sourceUniqueId,
+    int targetBoxIndex,
+    int targetIndex,
+    int? sourceBoxIndex,
+    int? sourceSlotIndex,
+  ) {
+    final custom = _materializeCustomBoxes(boxes);
+    if (targetBoxIndex < 0 || targetBoxIndex >= custom.length) return;
+    if (targetIndex < 0 || targetIndex >= custom[targetBoxIndex].pokemonIds.length) return;
+
+    int srcBox = sourceBoxIndex ?? -1;
+    int srcSlot = sourceSlotIndex ?? -1;
+    if (srcBox == -1 || srcSlot == -1) {
+      for (var bi = 0; bi < custom.length; bi++) {
+        final idx = custom[bi].pokemonIds.indexOf(sourceUniqueId);
+        if (idx >= 0) {
+          srcBox = bi;
+          srcSlot = idx;
+          break;
+        }
+      }
+    }
+    if (srcBox < 0 || srcBox >= custom.length || srcSlot < 0) return;
+
+    final targetId = custom[targetBoxIndex].pokemonIds[targetIndex];
+    custom[targetBoxIndex].pokemonIds[targetIndex] = sourceUniqueId;
+    custom[srcBox].pokemonIds[srcSlot] = targetId;
+    _saveBoxes(custom);
+  }
+
+  void _handleMoveSlot(
+    List<BoxData> boxes,
+    String sourceUniqueId,
+    int targetBoxIndex,
+    int targetIndex,
+    int? sourceBoxIndex,
+    int? sourceSlotIndex,
+  ) {
+    final custom = _materializeCustomBoxes(boxes);
+    if (targetBoxIndex < 0 || targetBoxIndex >= custom.length) return;
+    if (targetIndex < 0 || targetIndex >= custom[targetBoxIndex].pokemonIds.length) return;
+
+    int srcBox = sourceBoxIndex ?? -1;
+    int srcSlot = sourceSlotIndex ?? -1;
+    if (srcBox == -1 || srcSlot == -1) {
+      for (var bi = 0; bi < custom.length; bi++) {
+        final idx = custom[bi].pokemonIds.indexOf(sourceUniqueId);
+        if (idx >= 0) {
+          srcBox = bi;
+          srcSlot = idx;
+          break;
+        }
+      }
+    }
+    if (srcBox < 0 || srcBox >= custom.length || srcSlot < 0) return;
+
+    custom[srcBox].pokemonIds[srcSlot] = '';
+    custom[targetBoxIndex].pokemonIds[targetIndex] = sourceUniqueId;
+    _saveBoxes(custom);
   }
 
   @override
@@ -152,18 +407,11 @@ class _EventDexViewState extends State<EventDexView> {
     );
   }
 
-  String _artworkUrl(EventDistribution ev) {
-    final shinyPath =
-        (widget.dex.isShinyDex || ev.shinyType == 'guaranteed_shiny')
-            ? 'shiny/'
-            : '';
-    final p = _pokemonById[ev.pokemonId];
-    final form = p?.forms
-        .where((f) => f.name.toLowerCase() == ev.form.toLowerCase())
-        .firstOrNull;
-    final imgId = (form != null && form.imageId > 0) ? form.imageId : ev.pokemonId;
-    return 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$shinyPath$imgId.png';
-  }
+  String _artworkUrl(EventDistribution ev) => EventDexView._buildArtworkUrl(
+    ev,
+    _pokemonById,
+    widget.dex.isShinyDex,
+  );
 
   Color _lifecycleColor(String status) => switch (status) {
     'active' => Colors.green,
@@ -213,14 +461,20 @@ class _EventDexViewState extends State<EventDexView> {
                     label: Text(t.event_layout_grid, overflow: TextOverflow.ellipsis),
                     selected: !_isBoxLayout,
                     visualDensity: VisualDensity.compact,
-                    onSelected: (_) => setState(() => _isBoxLayout = false),
+                    onSelected: (_) {
+                      setState(() => _isBoxLayout = false);
+                      widget.onLayoutModeChanged?.call(false);
+                    },
                   ),
                   ChoiceChip(
                     key: const Key('event_layout_box_btn'),
                     label: Text(t.event_layout_box, overflow: TextOverflow.ellipsis),
                     selected: _isBoxLayout,
                     visualDensity: VisualDensity.compact,
-                    onSelected: (_) => setState(() => _isBoxLayout = true),
+                    onSelected: (_) {
+                      setState(() => _isBoxLayout = true);
+                      widget.onLayoutModeChanged?.call(true);
+                    },
                   ),
                   ChoiceChip(
                     key: const Key('event_view_by_event_btn'),
@@ -313,6 +567,10 @@ class _EventDexViewState extends State<EventDexView> {
     Set<String> caughtSet,
     Map<String, int> instanceCounts,
   ) {
+    if (_isBoxLayout) {
+      return _buildRealBoxView(events, caughtSet, instanceCounts);
+    }
+
     final grouped = <String, List<EventDistribution>>{};
     for (final ev in events) {
       final String key;
@@ -333,10 +591,130 @@ class _EventDexViewState extends State<EventDexView> {
       itemBuilder: (context, idx) {
         final label = keys[idx];
         final list = grouped[label]!;
-        if (_isBoxLayout) {
-          return _buildBoxSections(label, list, caughtSet, instanceCounts);
-        }
         return _buildGridSection(label, list, caughtSet, instanceCounts);
+      },
+    );
+  }
+
+  Widget _buildRealBoxView(
+    List<EventDistribution> events,
+    Set<String> caughtSet,
+    Map<String, int> instanceCounts,
+  ) {
+    final boxes = EventDexView.buildEventBoxes(
+      events: events,
+      pokemonById: _pokemonById,
+      dex: widget.dex,
+      languageCode: widget.languageCode,
+      hasActiveAdHocFilters: _hasActiveAdHocFilters,
+    );
+    if (boxes.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(t.event_dex_empty, textAlign: TextAlign.center),
+        ),
+      );
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_boxPageController.hasClients) return;
+      final current = _boxPageController.page?.round() ?? 0;
+      if (current >= boxes.length) {
+        _boxPageController.jumpToPage(boxes.length - 1);
+      }
+    });
+
+    final effectiveProvider = _resolveProvider(context);
+    if (effectiveProvider != null) {
+      return DexBoxView(
+        boxes: boxes,
+        liveDex: widget.dex,
+        provider: effectiveProvider,
+        statusIndex: widget.statusIndex,
+        pageController: _boxPageController,
+        separateForms: true,
+        highlightedIds: const {},
+        isSearchActive: false,
+        isEditMode: widget.isEditMode,
+        selectedForEdit: widget.selectedForEdit,
+        actionDelegate: DefaultBoxActionDelegate(
+          onSelectionChangedHandler: widget.onSelectionChanged,
+          onMovePokemonWithSourceHandler: (src, tgtBox, tgtIdx, srcBox, srcSlot) =>
+              _handleMoveSlot(boxes, src, tgtBox, tgtIdx, srcBox, srcSlot),
+          onSwapPokemonWithSourceHandler: (src, tgtBox, tgtIdx, srcBox, srcSlot) =>
+              _handleSwapSlots(boxes, src, tgtBox, tgtIdx, srcBox, srcSlot),
+        ),
+      );
+    }
+
+    // Standalone fallback (when no DexProvider is mounted in widget tests)
+    final eventByUid = <String, EventDistribution>{
+      for (final ev in events) ev.dexUniqueId: ev,
+    };
+    return PageView.builder(
+      controller: _boxPageController,
+      itemCount: boxes.length,
+      itemBuilder: (context, boxIdx) {
+        final box = boxes[boxIdx];
+        final caughtInBox = box.entries
+            .where((e) => e.uniqueId.isNotEmpty && caughtSet.contains(e.uniqueId))
+            .length;
+        final totalInBox = box.entries.where((e) => e.uniqueId.isNotEmpty).length;
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        box.title,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Text(
+                      '$caughtInBox / $totalInBox',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: GridView.builder(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: box.crossAxisCount,
+                    crossAxisSpacing: 4,
+                    mainAxisSpacing: 4,
+                    childAspectRatio: 1.0,
+                  ),
+                  itemCount: box.entries.length,
+                  itemBuilder: (_, i) {
+                    final entry = box.entries[i];
+                    final ev = eventByUid[entry.uniqueId];
+                    if (ev == null) {
+                      return Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: Theme.of(context).dividerColor.withValues(alpha: 0.3),
+                          ),
+                        ),
+                      );
+                    }
+                    return _buildEventTile(ev, caughtSet, instanceCounts);
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
       },
     );
   }
@@ -402,77 +780,6 @@ class _EventDexViewState extends State<EventDexView> {
           },
         ),
       ],
-    );
-  }
-
-  Widget _buildBoxSections(
-    String label,
-    List<EventDistribution> list,
-    Set<String> caughtSet,
-    Map<String, int> instanceCounts,
-  ) {
-    const capacity = 30;
-    final boxCount = (list.length / capacity).ceil();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: List.generate(boxCount, (boxIdx) {
-        final start = boxIdx * capacity;
-        final end = (start + capacity > list.length) ? list.length : start + capacity;
-        final chunk = list.sublist(start, end);
-        final caughtCount = chunk
-            .where((ev) => caughtSet.contains(ev.dexUniqueId))
-            .length;
-        return Card(
-          margin: const EdgeInsets.symmetric(vertical: 6),
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '$label — Event Box ${boxIdx + 1}',
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Text(
-                      '$caughtCount / ${chunk.length}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-                const Divider(height: 14),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final cols = constraints.maxWidth < 380 ? 3 : 6;
-                    return GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: cols,
-                        crossAxisSpacing: 6,
-                        mainAxisSpacing: 6,
-                        childAspectRatio: 0.78,
-                      ),
-                      itemCount: chunk.length,
-                      itemBuilder: (_, i) => _buildEventTile(
-                        chunk[i],
-                        caughtSet,
-                        instanceCounts,
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      }),
     );
   }
 

@@ -101,22 +101,67 @@ class ShinyLockService {
   }
 
   static final Set<int> _dynamicNPokemonSpecialIds = {...nPokemonSpecialIds};
+  static final Set<int> _dynamicSpecialLockedIds = {};
 
-  /// Asynchronously refreshes the dynamic set of N's Pokémon special IDs from the database.
+  /// Registers `special_obtainable` rows synchronously so shiny-lock checks
+  /// work without async database lookups across list, box, filter, and card UIs.
+  static void registerSpecialObtainables(
+    Iterable<Map<String, dynamic>> rows,
+  ) {
+    for (final row in rows) {
+      final rawId = row['id'];
+      final id = rawId is num ? rawId.toInt() : null;
+      if (id == null) continue;
+      final rawN = row['is_n_pokemon'];
+      if (rawN is num && rawN.toInt() == 1) {
+        _dynamicNPokemonSpecialIds.add(id);
+      }
+      final rawLocked = row['is_shiny_locked'];
+      if (rawLocked is num && rawLocked.toInt() == 1) {
+        _dynamicSpecialLockedIds.add(id);
+      }
+    }
+  }
+
+  /// Clears dynamically registered special_obtainable shiny locks for unit tests.
+  static void clearDynamicSpecialLocksForTesting() {
+    _dynamicSpecialLockedIds.clear();
+    _dynamicNPokemonSpecialIds
+      ..clear()
+      ..addAll(nPokemonSpecialIds);
+  }
+
+  /// Checks whether [uniqueId] references a `special_obtainable` row flagged `is_shiny_locked == 1`.
+  static bool isSpecialObtainableLocked(String uniqueId) {
+    final cleanId = uniqueId.split('__').first;
+    if (!cleanId.contains('_special_')) return false;
+    final match = RegExp(r'_special_(\d+)').firstMatch(cleanId);
+    if (match == null) return false;
+    final sId = int.tryParse(match.group(1)!);
+    return sId != null && _dynamicSpecialLockedIds.contains(sId);
+  }
+
+  /// Asynchronously refreshes the dynamic sets of N's Pokémon and shiny-locked
+  /// `special_obtainable` IDs from the database.
   static Future<void> refreshDynamicLocks() async {
     try {
       final db = await DatabaseService.instance.appDatabase;
-      final rows = await db.query(
-        'special_obtainable',
-        columns: ['id'],
-        where: 'is_n_pokemon = 1',
-      );
-      for (var row in rows) {
-        final id = (row['id'] as num?)?.toInt();
-        if (id != null) {
-          _dynamicNPokemonSpecialIds.add(id);
-        }
+      List<Map<String, dynamic>> rows;
+      try {
+        rows = await db.query(
+          'special_obtainable',
+          columns: ['id', 'is_n_pokemon', 'is_shiny_locked'],
+          where: 'is_n_pokemon = 1 OR is_shiny_locked = 1',
+        );
+      } catch (_) {
+        // Fallback for older test schemas lacking is_shiny_locked
+        rows = await db.query(
+          'special_obtainable',
+          columns: ['id', 'is_n_pokemon'],
+          where: 'is_n_pokemon = 1',
+        );
       }
+      registerSpecialObtainables(rows);
     } catch (_) {}
   }
 
@@ -220,6 +265,9 @@ class ShinyLockService {
     // 2. N's Pokémon (Black 2 / White 2 fixed DVs/PID, 100% shiny-locked)
     if (isNPokemon(entry)) return true;
 
+    // 2b. DB-flagged special_obtainable shiny locks (gifts, underleveled events/spin-offs)
+    if (isSpecialObtainableLocked(entry.uniqueId)) return true;
+
     // 2. Specific form global locks
     if (pid == 658 && (formName == 'ash' || uidLower.contains('ash'))) {
       return true; // Ash-Greninja
@@ -314,6 +362,9 @@ class ShinyLockService {
     // Check N's Pokémon
     if (isNPokemonId(cleanId)) return true;
 
+    // Check DB-flagged special_obtainable shiny locks (gifts, underleveled)
+    if (isSpecialObtainableLocked(cleanId)) return true;
+
     final parts = cleanId.split('_');
     final pid = int.tryParse(parts.first) ?? -1;
     if (pid == -1) return false;
@@ -388,25 +439,42 @@ class ShinyLockService {
   static Future<bool> isShinyLockedAsync(DexDisplayEntry entry, {String? gameVersion}) async {
     if (isShinyLocked(entry)) return true;
 
-    // Check database for special obtainable with is_n_pokemon == 1
+    // Check database for special obtainable with is_n_pokemon == 1 or is_shiny_locked == 1
     if (entry.uniqueId.contains('_special_')) {
       final match = RegExp(r'_special_(\d+)').firstMatch(entry.uniqueId);
       if (match != null) {
         final sId = int.tryParse(match.group(1)!);
         if (sId != null) {
-          if (_dynamicNPokemonSpecialIds.contains(sId)) return true;
+          if (_dynamicNPokemonSpecialIds.contains(sId) ||
+              _dynamicSpecialLockedIds.contains(sId)) {
+            return true;
+          }
           try {
             final db = await DatabaseService.instance.appDatabase;
-            final rows = await db.query(
-              'special_obtainable',
-              columns: ['is_n_pokemon'],
-              where: 'id = ?',
-              whereArgs: [sId],
-              limit: 1,
-            );
-            if (rows.isNotEmpty && (rows.first['is_n_pokemon'] as num?)?.toInt() == 1) {
-              _dynamicNPokemonSpecialIds.add(sId);
-              return true;
+            List<Map<String, dynamic>> rows;
+            try {
+              rows = await db.query(
+                'special_obtainable',
+                columns: ['id', 'is_n_pokemon', 'is_shiny_locked'],
+                where: 'id = ?',
+                whereArgs: [sId],
+                limit: 1,
+              );
+            } catch (_) {
+              rows = await db.query(
+                'special_obtainable',
+                columns: ['id', 'is_n_pokemon'],
+                where: 'id = ?',
+                whereArgs: [sId],
+                limit: 1,
+              );
+            }
+            if (rows.isNotEmpty) {
+              registerSpecialObtainables(rows);
+              if (_dynamicNPokemonSpecialIds.contains(sId) ||
+                  _dynamicSpecialLockedIds.contains(sId)) {
+                return true;
+              }
             }
           } catch (_) {}
         }
@@ -460,6 +528,17 @@ class ShinyLockService {
       return lang == 'de'
           ? 'In-Game Tausch: Dieses Pokémon besitzt feste Statuswerte und kann nicht schillernd sein.'
           : 'In-game trade: This Pokémon has fixed stats and cannot be shiny.';
+    }
+
+    if (isSpecialObtainableLocked(entry.uniqueId)) {
+      if (entry.uniqueId.toLowerCase().contains('_underleveled_')) {
+        return lang == 'de'
+            ? 'Shiny-Lock: Diese unterlevelte Begegnung kann nicht schillernd erhalten werden.'
+            : 'Shiny-Lock: This underleveled encounter cannot be obtained shiny.';
+      }
+      return lang == 'de'
+          ? 'Shiny-Lock: Dieses geschenkte Pokémon kann in diesem Spiel nicht schillernd erhalten werden.'
+          : 'Shiny-Lock: This gift Pokémon cannot be obtained shiny in this game.';
     }
 
     if (entry.uniqueId.toLowerCase().contains('totem') ||

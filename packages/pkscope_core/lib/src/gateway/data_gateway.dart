@@ -395,7 +395,10 @@ class DataGateway {
       final specialObtainables =
           (dex.region == 'trades_dex' ||
                   dex.region == 'gifts_dex' ||
-                  dex.region == 'underleveled_dex')
+                  dex.region == 'underleveled_dex' ||
+                  dex.includeTrades ||
+                  dex.includeGifts ||
+                  dex.includeUnderleveled)
               ? await _loadSpecialObtainables()
               : const <Map<String, dynamic>>[];
       final expanded = CoreDexEntryBuilder.buildEntries(
@@ -686,7 +689,10 @@ class DataGateway {
       final specialObtainables =
           (dex.region == 'trades_dex' ||
                   dex.region == 'gifts_dex' ||
-                  dex.region == 'underleveled_dex')
+                  dex.region == 'underleveled_dex' ||
+                  dex.includeTrades ||
+                  dex.includeGifts ||
+                  dex.includeUnderleveled)
               ? await _loadSpecialObtainables()
               : const <Map<String, dynamic>>[];
       final expanded = CoreDexEntryBuilder.buildEntries(
