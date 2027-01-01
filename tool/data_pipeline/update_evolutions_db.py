@@ -6,6 +6,7 @@ tree, and inserts/replaces the serialized JSON in the `evolutions` SQLite table.
 """
 
 import os
+import sys
 import json
 import sqlite3
 import glob
@@ -13,6 +14,9 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BASE_DIR.parent.parent
+ASSETS_DB_PATH = REPO_ROOT / 'assets' / 'db' / 'pokedex.sqlite'
+DEV_DB_PATH = REPO_ROOT / 'database' / 'pokedex.sqlite'
+DEFAULT_CHAIN_DIR = BASE_DIR / 'api-data' / 'data' / 'api' / 'v2' / 'evolution-chain'
 
 def parse_chain(node):
     """Recursively parses an evolution chain node from the PokeAPI schema.
@@ -74,41 +78,80 @@ def parse_chain(node):
         'evolves_to': evolves_to
     }
 
-def main():
-    """Scans evolution chain files and updates pokedex.sqlite evolutions table."""
-    db_path = str(REPO_ROOT / 'assets' / 'db' / 'pokedex.sqlite')
-    if not os.path.exists(db_path):
-        raise FileNotFoundError(f"Database not found at {db_path}")
-
-    conn = sqlite3.connect(db_path)
-    c = conn.cursor()
-
-    chain_files = glob.glob(str(BASE_DIR / 'api-data' / 'data' / 'api' / 'v2' / 'evolution-chain' / '*' / 'index.json'))
+def load_evolution_chains(chain_dir: Path = DEFAULT_CHAIN_DIR) -> list[tuple[int, str]]:
+    """Loads and parses all PokeAPI evolution chain JSON files from chain_dir."""
+    chain_files = sorted(glob.glob(str(chain_dir / '*' / 'index.json')))
     print(f"Gefundene Ketten-Dateien: {len(chain_files)}")
 
-    updated = 0
+    if not chain_files:
+        raise FileNotFoundError(
+            f"Keine Evolutionsketten-Dateien gefunden unter: {chain_dir} (api-data Submodul initialisiert?)"
+        )
+
+    chains: list[tuple[int, str]] = []
     for file_path in chain_files:
         try:
             with open(file_path, 'r', encoding='utf-8') as f:
                 data = json.load(f)
-            
+
             chain_id = data.get('id')
             if not chain_id:
-                # Fallback aus Pfad
                 parts = os.path.normpath(file_path).split(os.sep)
                 chain_id = int(parts[-2])
-            
+
             if 'chain' in data and data['chain']:
                 parsed = parse_chain(data['chain'])
-                c.execute('INSERT OR REPLACE INTO evolutions (chain_id, chain_json) VALUES (?, ?)',
-                          (chain_id, json.dumps(parsed)))
-                updated += 1
+                chains.append((chain_id, json.dumps(parsed)))
         except Exception as e:
-            print(f"Fehler bei {file_path}: {e}")
+            print(f"Fehler bei {file_path}: {e}", file=sys.stderr)
 
-    conn.commit()
-    conn.close()
-    print(f"Erfolgreich {updated} Evolutionsketten in {db_path} aktualisiert!")
+    if not chains:
+        raise RuntimeError(
+            f"0 gültige Evolutionsketten aus {len(chain_files)} Dateien geparst."
+        )
+
+    return chains
+
+
+def update_database(db_path: Path, chains: list[tuple[int, str]]) -> int:
+    """Writes parsed evolution chains into the given pokedex.sqlite database."""
+    conn = sqlite3.connect(str(db_path))
+    try:
+        c = conn.cursor()
+        c.executemany(
+            'INSERT OR REPLACE INTO evolutions (chain_id, chain_json) VALUES (?, ?)',
+            chains,
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    print(f"Erfolgreich {len(chains)} Evolutionsketten in {db_path} aktualisiert!")
+    return len(chains)
+
+
+def main(db_paths: list[Path] | None = None, chain_dir: Path = DEFAULT_CHAIN_DIR) -> int:
+    """Scans evolution chain files and updates pokedex.sqlite evolutions table."""
+    try:
+        chains = load_evolution_chains(chain_dir)
+    except (FileNotFoundError, RuntimeError) as exc:
+        print(f"[!] FEHLER: {exc}", file=sys.stderr)
+        return 1
+
+    if db_paths is None:
+        if not ASSETS_DB_PATH.exists():
+            print(f"[!] FEHLER: Datenbank nicht gefunden unter {ASSETS_DB_PATH}", file=sys.stderr)
+            return 1
+        targets = [p for p in (ASSETS_DB_PATH, DEV_DB_PATH) if p.exists()]
+    else:
+        targets = [Path(p) for p in db_paths if Path(p).exists()]
+        if not targets:
+            print("[!] FEHLER: Keine Ziel-Datenbank gefunden.", file=sys.stderr)
+            return 1
+
+    for db_path in targets:
+        update_database(db_path, chains)
+    return 0
+
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

@@ -4,9 +4,13 @@
 Executes all database generation and scraping scripts in the required sequence:
 1. update_data.py                    (Downloads web assets & updates git submodules)
 2. build_database.py                 (Builds core assets/db/pokedex.sqlite)
-3. update_evolutions_db.py           (Enriches evolution trees)
-4. update_cap_locks_and_trades.py    (Injects special locks & trades)
-5. optimize_databases.py             (Covering indexes, ANALYZE, VACUUM)
+3. fix_forms_metadata.py             (Fixes form_type, min_gen & exclusive_regions)
+4. update_pokemon_languages.py       (Syncs multi-language Pokémon names)
+5. update_location_languages.py      (Syncs multi-language location names)
+6. update_evolutions_db.py           (Enriches evolution trees)
+7. update_cap_locks_and_trades.py    (Injects special locks & trades)
+8. build_events.py                   (Builds event_distributions)
+9. optimize_databases.py             (Covering indexes, ANALYZE, VACUUM)
 """
 
 import argparse
@@ -84,6 +88,11 @@ def build_pipeline_steps(
         (
             "SQLite-Hauptdatenbank bauen (pokedex.sqlite)",
             BASE_DIR / "build_database.py",
+            [],
+        ),
+        (
+            "Form-Metadaten korrigieren (form_type, min_gen, exclusive_regions)",
+            BASE_DIR / "fix_forms_metadata.py",
             [],
         ),
         (

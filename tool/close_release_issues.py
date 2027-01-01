@@ -301,7 +301,8 @@ def _write_step_summary(summary: Dict[str, Any]) -> None:
         lines.append("### Warnings / Errors")
         for err in summary["errors"]:
             lines.append(f"- {err}")
-    Path(summary_path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    with open(summary_path, "a", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
 
 
 def main(argv: Optional[List[str]] = None) -> int:
