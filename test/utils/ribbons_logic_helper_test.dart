@@ -6,6 +6,7 @@ import 'package:pkscope/utils/ribbons_logic_helper.dart';
 Ribbon _createRibbon({
   required String id,
   int isMark = 0,
+  int minGen = 3,
   List<String> availableGames = const [],
 }) {
   return Ribbon(
@@ -18,7 +19,7 @@ Ribbon _createRibbon({
     locationDe: 'Loc $id',
     imageUrl: 'https://example.com/$id.png',
     isMark: isMark,
-    minGen: 3,
+    minGen: minGen,
     availableGames: availableGames,
   );
 }
@@ -138,6 +139,10 @@ void main() {
         _createRibbon(id: 'gourmand-mark', isMark: 1),
         _createRibbon(id: 'titan-mark', isMark: 1),
         _createRibbon(id: 'mightiest-mark', isMark: 1),
+        _createRibbon(id: 'jumbo-mark', isMark: 1),
+        _createRibbon(id: 'mini-mark', isMark: 1),
+        _createRibbon(id: 'once-in-a-lifetime-mark', isMark: 1),
+        _createRibbon(id: 'destiny-mark', isMark: 1),
       ];
       final poke = _createPoke(id: 25);
 
@@ -155,27 +160,236 @@ void main() {
         marks,
         ['scarlet-violet'],
       );
-      expect(resultSV, hasLength(5));
+      expect(resultSV, hasLength(9));
     });
 
     test('getValidRibbonsForPokemon restricts marks on mythical Pokémon to party marks', () {
       final mew = _createPoke(id: 151, name: 'Mew'); // 151 is in _mythicalIds
       final lunchMark = _createRibbon(id: 'lunchtime-mark', isMark: 1);
-      final destinyMark = _createRibbon(id: 'destiny-mark', isMark: 1); // in _partyMarks
-      final curryMark = _createRibbon(id: 'curry-mark', isMark: 1); // in _partyMarks
+      final destinyMark = _createRibbon(id: 'destiny-mark', isMark: 1);
+      final curryMark = _createRibbon(id: 'curry-mark', isMark: 1);
+      final fishingMark = _createRibbon(id: 'fishing-mark', isMark: 1);
+      final jumboMark = _createRibbon(id: 'jumbo-mark', isMark: 1);
+      final miniMark = _createRibbon(id: 'mini-mark', isMark: 1);
+      final itemfinderMark = _createRibbon(id: 'itemfinder-mark', isMark: 1);
+      final partnerMark = _createRibbon(id: 'partner-mark', isMark: 1);
+      final gourmandMark = _createRibbon(id: 'gourmand-mark', isMark: 1);
+      final onceInALifetimeMark = _createRibbon(id: 'once-in-a-lifetime-mark', isMark: 1);
 
-      final results = RibbonLogicHelper.getValidRibbonsForPokemon(
+      final swShResults = RibbonLogicHelper.getValidRibbonsForPokemon(
         mew,
         151,
-        [lunchMark, destinyMark, curryMark],
+        [lunchMark, destinyMark, curryMark, fishingMark],
         ['sword-shield'],
       );
 
-      // lunchtime-mark is NOT a party mark, so excluded for Mythical
-      expect(results.contains(lunchMark), isFalse);
-      // destiny-mark and curry-mark ARE party marks
-      expect(results.contains(destinyMark), isTrue);
-      expect(results.contains(curryMark), isTrue);
+      expect(swShResults, contains(curryMark));
+      expect(swShResults, isNot(contains(lunchMark)));
+      expect(swShResults, isNot(contains(destinyMark)));
+      expect(swShResults, isNot(contains(fishingMark)));
+
+      final svResults = RibbonLogicHelper.getValidRibbonsForPokemon(
+        mew,
+        151,
+        [
+          jumboMark,
+          miniMark,
+          itemfinderMark,
+          partnerMark,
+          gourmandMark,
+          onceInALifetimeMark,
+          destinyMark,
+          lunchMark,
+        ],
+        ['scarlet-violet'],
+      );
+
+      expect(
+        svResults,
+        containsAll([
+          jumboMark,
+          miniMark,
+          itemfinderMark,
+          partnerMark,
+          gourmandMark,
+        ]),
+      );
+      expect(svResults, isNot(contains(onceInALifetimeMark)));
+      expect(svResults, isNot(contains(destinyMark)));
+      expect(svResults, isNot(contains(lunchMark)));
+    });
+
+    test('SV-only mythical receives SV size marks and excludes non-party/SwSh marks', () {
+      final pecharunt = _createPoke(id: 1025, name: 'Pecharunt');
+      final jumboMark = _createRibbon(id: 'jumbo-mark', isMark: 1);
+      final miniMark = _createRibbon(id: 'mini-mark', isMark: 1);
+      final onceInALifetimeMark = _createRibbon(id: 'once-in-a-lifetime-mark', isMark: 1);
+      final destinyMark = _createRibbon(id: 'destiny-mark', isMark: 1);
+      final curryMark = _createRibbon(id: 'curry-mark', isMark: 1);
+      final fishingMark = _createRibbon(id: 'fishing-mark', isMark: 1);
+
+      final results = RibbonLogicHelper.getValidRibbonsForPokemon(
+        pecharunt,
+        1025,
+        [
+          jumboMark,
+          miniMark,
+          onceInALifetimeMark,
+          destinyMark,
+          curryMark,
+          fishingMark,
+        ],
+        ['scarlet-violet'],
+      );
+
+      expect(results, containsAll([jumboMark, miniMark]));
+      expect(results, isNot(contains(onceInALifetimeMark)));
+      expect(results, isNot(contains(destinyMark)));
+      expect(results, isNot(contains(curryMark)));
+      expect(results, isNot(contains(fishingMark)));
+    });
+
+    test('SwSh-only mythical receives curry-mark and excludes SV/wild marks', () {
+      final zarude = _createPoke(id: 893, name: 'Zarude');
+      final curryMark = _createRibbon(id: 'curry-mark', isMark: 1);
+      final jumboMark = _createRibbon(id: 'jumbo-mark', isMark: 1);
+      final miniMark = _createRibbon(id: 'mini-mark', isMark: 1);
+      final onceInALifetimeMark = _createRibbon(id: 'once-in-a-lifetime-mark', isMark: 1);
+      final destinyMark = _createRibbon(id: 'destiny-mark', isMark: 1);
+      final fishingMark = _createRibbon(id: 'fishing-mark', isMark: 1);
+
+      final results = RibbonLogicHelper.getValidRibbonsForPokemon(
+        zarude,
+        893,
+        [
+          curryMark,
+          jumboMark,
+          miniMark,
+          onceInALifetimeMark,
+          destinyMark,
+          fishingMark,
+        ],
+        ['sword-shield'],
+      );
+
+      expect(results, contains(curryMark));
+      expect(results, isNot(contains(jumboMark)));
+      expect(results, isNot(contains(miniMark)));
+      expect(results, isNot(contains(onceInALifetimeMark)));
+      expect(results, isNot(contains(destinyMark)));
+      expect(results, isNot(contains(fishingMark)));
+    });
+
+    test('SwSh-only non-mythical receives SwSh marks and excludes SV-only marks', () {
+      final yamper = _createPoke(id: 835, name: 'Yamper');
+      final curryMark = _createRibbon(id: 'curry-mark', isMark: 1);
+      final fishingMark = _createRibbon(id: 'fishing-mark', isMark: 1);
+      final jumboMark = _createRibbon(id: 'jumbo-mark', isMark: 1);
+      final miniMark = _createRibbon(id: 'mini-mark', isMark: 1);
+      final onceInALifetimeMark = _createRibbon(id: 'once-in-a-lifetime-mark', isMark: 1);
+      final destinyMark = _createRibbon(id: 'destiny-mark', isMark: 1);
+
+      final results = RibbonLogicHelper.getValidRibbonsForPokemon(
+        yamper,
+        835,
+        [
+          curryMark,
+          fishingMark,
+          jumboMark,
+          miniMark,
+          onceInALifetimeMark,
+          destinyMark,
+        ],
+        ['sword-shield'],
+      );
+
+      expect(results, containsAll([curryMark, fishingMark]));
+      expect(results, isNot(contains(jumboMark)));
+      expect(results, isNot(contains(miniMark)));
+      expect(results, isNot(contains(onceInALifetimeMark)));
+      expect(results, isNot(contains(destinyMark)));
+    });
+
+    test('SV-only non-mythical receives SV marks and excludes SwSh-only marks', () {
+      final sprigatito = _createPoke(id: 906, name: 'Sprigatito');
+      final jumboMark = _createRibbon(id: 'jumbo-mark', isMark: 1);
+      final miniMark = _createRibbon(id: 'mini-mark', isMark: 1);
+      final onceInALifetimeMark = _createRibbon(id: 'once-in-a-lifetime-mark', isMark: 1);
+      final destinyMark = _createRibbon(id: 'destiny-mark', isMark: 1);
+      final curryMark = _createRibbon(id: 'curry-mark', isMark: 1);
+      final fishingMark = _createRibbon(id: 'fishing-mark', isMark: 1);
+
+      final results = RibbonLogicHelper.getValidRibbonsForPokemon(
+        sprigatito,
+        906,
+        [
+          jumboMark,
+          miniMark,
+          onceInALifetimeMark,
+          destinyMark,
+          curryMark,
+          fishingMark,
+        ],
+        ['scarlet-violet'],
+      );
+
+      expect(
+        results,
+        containsAll([jumboMark, miniMark, onceInALifetimeMark, destinyMark]),
+      );
+      expect(results, isNot(contains(curryMark)));
+      expect(results, isNot(contains(fishingMark)));
+    });
+
+    test('originGen 9 excludes SwSh-only marks while keeping SV-only marks', () {
+      final poke = _createPoke(id: 25);
+      final curryMark = _createRibbon(id: 'curry-mark', isMark: 1, minGen: 8);
+      final fishingMark = _createRibbon(id: 'fishing-mark', isMark: 1, minGen: 8);
+      final jumboMark = _createRibbon(
+        id: 'jumbo-mark',
+        isMark: 1,
+        minGen: 9,
+        availableGames: ['scar', 'vio'],
+      );
+      final miniMark = _createRibbon(
+        id: 'mini-mark',
+        isMark: 1,
+        minGen: 9,
+        availableGames: ['scar', 'vio'],
+      );
+      final onceInALifetimeMark = _createRibbon(
+        id: 'once-in-a-lifetime-mark',
+        isMark: 1,
+        minGen: 9,
+        availableGames: ['scar', 'vio'],
+      );
+      final destinyMark = _createRibbon(
+        id: 'destiny-mark',
+        isMark: 1,
+        minGen: 9,
+      );
+
+      final results = RibbonLogicHelper.getValidRibbonsForPokemon(
+        poke,
+        25,
+        [
+          curryMark,
+          fishingMark,
+          jumboMark,
+          miniMark,
+          onceInALifetimeMark,
+          destinyMark,
+        ],
+        ['sword-shield', 'scarlet-violet'],
+        originGen: 9,
+      );
+
+      expect(results, isNot(contains(curryMark)));
+      expect(results, isNot(contains(fishingMark)));
+      expect(
+        results,
+        containsAll([jumboMark, miniMark, onceInALifetimeMark, destinyMark]),
+      );
     });
 
     test('getValidRibbonsForPokemon filters standard ribbons by availableGames', () {
