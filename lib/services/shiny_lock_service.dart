@@ -106,8 +106,15 @@ class ShinyLockService {
   /// Registers `special_obtainable` rows synchronously so shiny-lock checks
   /// work without async database lookups across list, box, filter, and card UIs.
   static void registerSpecialObtainables(
-    Iterable<Map<String, dynamic>> rows,
-  ) {
+    Iterable<Map<String, dynamic>> rows, {
+    bool replace = false,
+  }) {
+    if (replace) {
+      _dynamicSpecialLockedIds.clear();
+      _dynamicNPokemonSpecialIds
+        ..clear()
+        ..addAll(nPokemonSpecialIds);
+    }
     for (final row in rows) {
       final rawId = row['id'];
       final id = rawId is num ? rawId.toInt() : null;

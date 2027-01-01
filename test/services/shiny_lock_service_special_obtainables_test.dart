@@ -139,5 +139,27 @@ void main() {
       expect(ShinyLockService.isUniqueIdShinyLocked('25_normal'), isFalse);
       expect(ShinyLockService.isUniqueIdShinyLocked('25_special_9200_gift_kanto_normal'), isFalse);
     });
+
+    test('replace: true clears stale dynamic special and N locks while preserving static N IDs', () {
+      final staticNId = ShinyLockService.nPokemonSpecialIds.first;
+
+      ShinyLockService.registerSpecialObtainables([
+        {'id': 9301, 'pokemon_id': 906, 'obtain_type': 'gift', 'is_shiny_locked': 1, 'is_n_pokemon': 0},
+        {'id': 9302, 'pokemon_id': 570, 'obtain_type': 'gift', 'is_shiny_locked': 0, 'is_n_pokemon': 1},
+      ]);
+
+      expect(ShinyLockService.isUniqueIdShinyLocked('906_special_9301_gift_paldea_normal'), isTrue);
+      expect(ShinyLockService.isUniqueIdShinyLocked('570_special_9302_gift_unova_normal'), isTrue);
+      expect(ShinyLockService.isUniqueIdShinyLocked('570_special_${staticNId}_gift_unova_normal'), isTrue);
+
+      ShinyLockService.registerSpecialObtainables([
+        {'id': 9303, 'pokemon_id': 810, 'obtain_type': 'gift', 'is_shiny_locked': 1, 'is_n_pokemon': 0},
+      ], replace: true);
+
+      expect(ShinyLockService.isUniqueIdShinyLocked('906_special_9301_gift_paldea_normal'), isFalse);
+      expect(ShinyLockService.isUniqueIdShinyLocked('570_special_9302_gift_unova_normal'), isFalse);
+      expect(ShinyLockService.isUniqueIdShinyLocked('810_special_9303_gift_galar_normal'), isTrue);
+      expect(ShinyLockService.isUniqueIdShinyLocked('570_special_${staticNId}_gift_unova_normal'), isTrue);
+    });
   });
 }

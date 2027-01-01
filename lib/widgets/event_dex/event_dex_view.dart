@@ -206,6 +206,7 @@ class _EventDexViewState extends State<EventDexView> {
   @override
   void initState() {
     super.initState();
+    _isBoxLayout = widget.dex.viewMode == 'box';
     _boxPageController = PageController();
     _rebuildPokemonIndex();
   }
@@ -219,10 +220,7 @@ class _EventDexViewState extends State<EventDexView> {
   bool get _hasActiveAdHocFilters =>
       _searchQuery.trim().isNotEmpty ||
       _lifecycles.isNotEmpty ||
-      _shinyTypes.isNotEmpty ||
-      widget.dex.eventRegions.isNotEmpty ||
-      widget.dex.eventCategories.isNotEmpty ||
-      widget.dex.eventTypes.isNotEmpty;
+      _shinyTypes.isNotEmpty;
 
   DexProvider? _resolveProvider(BuildContext context) {
     if (widget.provider != null) return widget.provider;

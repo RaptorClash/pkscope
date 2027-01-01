@@ -292,5 +292,110 @@ void main() {
       expect(find.text(t.event_dex_empty), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('preserves saved customBoxes when permanent dex-level filters are set', (tester) async {
+      await LocaleSettings.setLocale(AppLocale.en);
+      final provider = _FakeDexProvider();
+      addTearDown(provider.dispose);
+      const euEvent = EventDistribution(
+        eventId: 'ev_eu_1',
+        pokemonId: 25,
+        form: 'normal',
+        generation: 9,
+        category: 'MAIN_GEN9',
+        regionCode: 'EU',
+        distributionType: 'WIFI',
+        titleDe: 'EU Event 1',
+        titleEn: 'EU Event 1',
+        otName: 'PKScope',
+        trainerId: '00001',
+        level: 50,
+        pokeball: 'cherish',
+        shinyType: 'shiny_possible',
+        gameVersions: 'SV',
+        lifecycleStatus: 'active',
+      );
+      final dex = UserDex.fallback('ev-eu-custom').copyWith(
+        region: 'event_dex',
+        eventRegions: const ['EU'],
+        eventCategories: const ['MAIN_GEN9'],
+        customBoxes: [
+          CustomBoxState(
+            title: 'Custom EU Box',
+            regionKey: 'event_dex',
+            columns: 6,
+            rows: 5,
+            pokemonIds: [euEvent.dexUniqueId, ...List.filled(29, '')],
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        wrap(
+          EventDexView(
+            dex: dex,
+            events: const [euEvent],
+            allPokemon: samplePokemon,
+            instances: const [],
+            showEventsGalleryLinks: false,
+            languageCode: 'en',
+            provider: provider,
+            onToggleCaught: (_) {},
+            onToggleShiny: (_) {},
+            onToggleLanguage: (_, _) {},
+            onChangeViewMode: (_) {},
+            onUpdateFilters: ({regions, categories, types}) {},
+            onRefreshFeed: () async {},
+            onOpenInstances: (_) {},
+          ),
+          provider: provider,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.byKey(const Key('event_layout_box_btn')));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byType(DexBoxView), findsOneWidget);
+      expect(find.text('Custom EU Box'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('initializes directly in box view when dex viewMode is box', (tester) async {
+      await LocaleSettings.setLocale(AppLocale.en);
+      final provider = _FakeDexProvider();
+      addTearDown(provider.dispose);
+      final events = [_makeEvent(1, pokemonId: 25), _makeEvent(2, pokemonId: 151)];
+      final dex = UserDex.fallback('ev-initial-box').copyWith(
+        region: 'event_dex',
+        viewMode: 'box',
+      );
+
+      await tester.pumpWidget(
+        wrap(
+          EventDexView(
+            dex: dex,
+            events: events,
+            allPokemon: samplePokemon,
+            instances: const [],
+            showEventsGalleryLinks: false,
+            languageCode: 'en',
+            provider: provider,
+            onToggleCaught: (_) {},
+            onToggleShiny: (_) {},
+            onToggleLanguage: (_, _) {},
+            onChangeViewMode: (_) {},
+            onUpdateFilters: ({regions, categories, types}) {},
+            onRefreshFeed: () async {},
+            onOpenInstances: (_) {},
+          ),
+          provider: provider,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.byType(DexBoxView), findsOneWidget);
+      expect(find.byType(PageView), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

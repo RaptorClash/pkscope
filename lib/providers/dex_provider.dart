@@ -757,7 +757,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       allRibbons = await db.getAllRibbons();
       try {
         specialObtainables = await db.getSpecialObtainables();
-        ShinyLockService.registerSpecialObtainables(specialObtainables);
+        ShinyLockService.registerSpecialObtainables(specialObtainables, replace: true);
       } catch (_) {
         specialObtainables = [];
       }
@@ -2343,7 +2343,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     structure = await db.getStructure();
     try {
       specialObtainables = await db.getSpecialObtainables();
-      ShinyLockService.registerSpecialObtainables(specialObtainables);
+      ShinyLockService.registerSpecialObtainables(specialObtainables, replace: true);
     } catch (_) {
       specialObtainables = [];
     }
