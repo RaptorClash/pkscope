@@ -540,5 +540,41 @@ void main() {
         expect(sw.elapsedMilliseconds, lessThan(2000));
       });
     });
+
+    test('Issue #135: generateBoxes does not mutate customBox.pokemonIds in-place for special boxes', () {
+      final entries = [
+        createEntry(25, 'Pikachu', uniqueId: '25_special_trade_kanto_normal'),
+        createEntry(133, 'Eevee', uniqueId: '133_special_gift_kanto_normal'),
+      ];
+      final originalSlots = [
+        '',
+        '25_special_trade_kanto_normal',
+        '',
+        '133_special_gift_kanto_normal',
+      ];
+      final specialBox = CustomBoxState(
+        title: 'Trades',
+        pokemonIds: List<String>.from(originalSlots),
+        regionKey: 'kanto',
+        columns: 2,
+        rows: 2,
+      );
+      final dex = createDummyDex(customBoxes: [specialBox]);
+
+      final boxes = DexBoxPacker.generateBoxes(
+        entries,
+        false,
+        dex,
+        language: 'en',
+      );
+
+      // Returned BoxData is packed
+      expect(boxes.first.entries[0].uniqueId, equals('25_special_trade_kanto_normal'));
+      expect(boxes.first.entries[1].uniqueId, equals('133_special_gift_kanto_normal'));
+      expect(boxes.first.entries[2].uniqueId, isEmpty);
+      expect(boxes.first.entries[3].uniqueId, isEmpty);
+      // Input CustomBoxState.pokemonIds must NOT have been mutated in-place
+      expect(specialBox.pokemonIds, equals(originalSlots));
+    });
   });
 }

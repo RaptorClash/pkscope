@@ -1641,6 +1641,7 @@
   "grid_columns_tooltip": "Modifica il numero di colonne",
   "box_edit_empty_slot": "Spazio vuoto",
   "box_edit_remove": "Rimuovi",
+  "box_edit_box_full": "Questo box è pieno. Libera uno slot prima di inserire un segnaposto.",
   "shiny_hunt_hub_title": "Tracciatore di Caccia Luccicante",
   "shiny_hunt_tab_active": "Attivo",
   "shiny_hunt_tab_paused": "In pausa",

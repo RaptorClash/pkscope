@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pkscope/models/dex_view_models.dart';
+import 'package:pkscope/models/pokemon.dart';
 import 'package:pkscope/models/user_dex.dart';
 import 'package:pkscope/utils/dex_logic_helper.dart';
 
@@ -182,6 +184,192 @@ void main() {
         // Uncaught items evaluate to false
         expect(DexLogicHelper.isPokemonCaught(dex, boxSlots[680]), isFalse);
         expect(DexLogicHelper.isPokemonCaught(dex, boxSlots[1019]), isFalse);
+      });
+    });
+
+    group('Issue #135: Bare-ID matching, sub-region forms, lumiose origin & enforceAutoFlow', () {
+      UserDex createIssue135Dex({
+        List<String>? caughtIds,
+        List<String>? shinyIds,
+        List<String>? alphaIds,
+      }) => UserDex(
+        id: 'issue135_dex',
+        title: 'Issue 135 Dex',
+        region: 'national_overall',
+        includeGenders: false,
+        includeRegional: true,
+        includeMega: true,
+        includeGMax: true,
+        includeOther: true,
+        isShinyDex: false,
+        caughtIds: caughtIds,
+        shinyIds: shinyIds,
+        alphaIds: alphaIds,
+      );
+
+      test('bare species ID does not false-positive when only mega, gmax, regional, gender or special form is marked (fallback & DexStatusIndex)', () {
+        final dex = createIssue135Dex(
+          caughtIds: ['6_mega-x', '6_gmax', '25_f', '25_alola', '6_special_trade_kanto_normal', '6_mega-y__123'],
+          shinyIds: ['6_mega-x', '6_gmax', '25_f'],
+          alphaIds: ['6_mega-x', '6_gmax', '25_f'],
+        );
+        final statusIndex = DexStatusIndex.fromDex(dex);
+
+        // Fallback path
+        expect(DexLogicHelper.isPokemonCaught(dex, '6'), isFalse);
+        expect(DexLogicHelper.isPokemonShiny(dex, '6'), isFalse);
+        expect(DexLogicHelper.isPokemonAlpha(dex, '6'), isFalse);
+        expect(DexLogicHelper.isPokemonCaught(dex, '25'), isFalse);
+        expect(DexLogicHelper.isPokemonShiny(dex, '25'), isFalse);
+        expect(DexLogicHelper.isPokemonAlpha(dex, '25'), isFalse);
+
+        // Composite instance of bare ID must also not false-positive
+        expect(DexLogicHelper.isPokemonCaught(dex, '6__999'), isFalse);
+        expect(DexLogicHelper.isPokemonShiny(dex, '6__999'), isFalse);
+        expect(DexLogicHelper.isPokemonAlpha(dex, '6__999'), isFalse);
+
+        // Indexed path
+        expect(DexLogicHelper.isPokemonCaught(dex, '6', statusIndex: statusIndex), isFalse);
+        expect(DexLogicHelper.isPokemonShiny(dex, '6', statusIndex: statusIndex), isFalse);
+        expect(DexLogicHelper.isPokemonAlpha(dex, '6', statusIndex: statusIndex), isFalse);
+        expect(DexLogicHelper.isPokemonCaught(dex, '25', statusIndex: statusIndex), isFalse);
+        expect(DexLogicHelper.isPokemonCaught(dex, '6__999', statusIndex: statusIndex), isFalse);
+
+        // Secondary forms themselves still evaluate true
+        expect(DexLogicHelper.isPokemonCaught(dex, '6_mega-x', statusIndex: statusIndex), isTrue);
+        expect(DexLogicHelper.isPokemonCaught(dex, '6_mega-y', statusIndex: statusIndex), isTrue);
+      });
+
+      test('bare species ID matches canonical base forms and their custom-box instances', () {
+        final dex = createIssue135Dex(
+          caughtIds: ['6_normal', '487_altered', '1_normal__100', '25__200'],
+          shinyIds: ['6_normal__300', '487_altered'],
+          alphaIds: ['6_normal', '487_altered__400'],
+        );
+        final statusIndex = DexStatusIndex.fromDex(dex);
+
+        for (final idx in [null, statusIndex]) {
+          expect(DexLogicHelper.isPokemonCaught(dex, '6', statusIndex: idx), isTrue);
+          expect(DexLogicHelper.isPokemonCaught(dex, '487', statusIndex: idx), isTrue);
+          expect(DexLogicHelper.isPokemonCaught(dex, '1', statusIndex: idx), isTrue);
+          expect(DexLogicHelper.isPokemonCaught(dex, '25', statusIndex: idx), isTrue);
+          expect(DexLogicHelper.isPokemonShiny(dex, '6', statusIndex: idx), isTrue);
+          expect(DexLogicHelper.isPokemonShiny(dex, '487', statusIndex: idx), isTrue);
+          expect(DexLogicHelper.isPokemonAlpha(dex, '6', statusIndex: idx), isTrue);
+          expect(DexLogicHelper.isPokemonAlpha(dex, '487', statusIndex: idx), isTrue);
+        }
+      });
+
+      test('getEntryCategoryId treats native regional forms as base in Alola, Galar and Paldea sub-regions', () {
+        Pokemon makeRegionalPokemon(int id, String regionalFormName) => Pokemon(
+          id: id,
+          nameDe: 'Poke $id',
+          nameEn: 'Poke $id',
+          hasGenderDifferences: false,
+          genderRate: 4,
+          captureRate: 45,
+          evolutionChainId: 1,
+          eggGroups: const ['monster'],
+          weight: 10.0,
+          speed: 50,
+          forms: [
+            PokemonForm(
+              name: 'normal',
+              formType: 'normal',
+              minGen: 1,
+              imageId: id,
+              types: const ['normal'],
+              exclusiveRegions: const [],
+            ),
+            PokemonForm(
+              name: regionalFormName,
+              formType: 'regional',
+              minGen: 7,
+              imageId: id + 10000,
+              types: const ['ice'],
+              exclusiveRegions: const [],
+            ),
+          ],
+        );
+
+        final alolanVulpix = makeRegionalPokemon(37, 'alola');
+        final alolanEntry = DexDisplayEntry(pokemon: alolanVulpix, uniqueId: '37_alola', displaySuffix: 'Alola', imageUrl: '');
+        for (final region in [
+          'melemele_regional',
+          'akala_regional',
+          'ulaula_regional',
+          'poni_regional',
+          'updated_melemele_regional',
+          'updated_akala_regional',
+          'updated_ulaula_regional',
+          'updated_poni_regional',
+        ]) {
+          expect(
+            DexLogicHelper.getEntryCategoryId(alolanEntry, region),
+            equals('base'),
+            reason: 'Alolan form should be native base in $region',
+          );
+        }
+
+        final galarianSlowpoke = makeRegionalPokemon(79, 'galar');
+        final galarianEntry = DexDisplayEntry(pokemon: galarianSlowpoke, uniqueId: '79_galar', displaySuffix: 'Galar', imageUrl: '');
+        for (final region in ['isle_of_armor_regional', 'crown_tundra_regional']) {
+          expect(
+            DexLogicHelper.getEntryCategoryId(galarianEntry, region),
+            equals('base'),
+            reason: 'Galarian form should be native base in $region',
+          );
+        }
+
+        final paldeanWooper = makeRegionalPokemon(194, 'paldea');
+        final paldeanEntry = DexDisplayEntry(pokemon: paldeanWooper, uniqueId: '194_paldea', displaySuffix: 'Paldea', imageUrl: '');
+        for (final region in ['kitakami_regional', 'blueberry_regional']) {
+          expect(
+            DexLogicHelper.getEntryCategoryId(paldeanEntry, region),
+            equals('base'),
+            reason: 'Paldean form should be native base in $region',
+          );
+        }
+      });
+
+      test('getOriginGeneration returns 9.0 for lumiose special entries', () {
+        expect(
+          DexLogicHelper.getOriginGeneration('25_special_101_trade_lumiose_normal'),
+          equals(9.0),
+        );
+      });
+
+      test('enforceAutoFlow computes sequential non-overlapping range titles based on capacity', () {
+        final dex = createIssue135Dex();
+        dex.customBoxes = [
+          CustomBoxState(
+            title: 'Kanto 1 (1-30)',
+            pokemonIds: List.generate(10, (i) => '${i + 1}_normal'),
+            columns: 6,
+            rows: 5,
+            autoFlow: true,
+          ),
+          CustomBoxState(
+            title: 'Kanto 2 (31-60)',
+            pokemonIds: [],
+            columns: 6,
+            rows: 5,
+            autoFlow: true,
+          ),
+          CustomBoxState(
+            title: 'Kanto 3 (61-90)',
+            pokemonIds: [],
+            columns: 6,
+            rows: 5,
+            autoFlow: true,
+          ),
+        ];
+
+        DexLogicHelper.enforceAutoFlow(dex);
+
+        expect(dex.customBoxes[0].title, equals('Kanto 1 (1-30)'));
+        expect(dex.customBoxes[1].title, equals('Kanto 2 (31-60)'));
+        expect(dex.customBoxes[2].title, equals('Kanto 3 (61-90)'));
       });
     });
   });

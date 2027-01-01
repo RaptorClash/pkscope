@@ -791,8 +791,7 @@ class DesktopTrackerDexController {
         !_tracksSeparateForms(targetDex)) {
       final cleanTarget =
           idStr.startsWith('shiny:') ? idStr.substring(6) : idStr;
-      if (!cleanTarget.contains('_') &&
-          DexLogicHelper.isPokemonCaught(targetDex, cleanTarget)) {
+      if (!cleanTarget.contains('_')) {
         final prefix = '${cleanTarget}_';
         bool matchesFallback(String id) {
           final clean = id.startsWith('shiny:') ? id.substring(6) : id;

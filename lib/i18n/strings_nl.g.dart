@@ -1675,6 +1675,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get grid_columns_tooltip => 'Aantal kolommen wijzigen';
 	@override String get box_edit_empty_slot => 'Lege plek';
 	@override String get box_edit_remove => 'Verwijderen';
+	@override String get box_edit_box_full => 'Deze box is vol. Maak eerst een vakje leeg voordat je een tijdelijke aanduiding invoegt.';
 	@override String get shiny_hunt_hub_title => 'Glanzende Jacht Volger';
 	@override String get shiny_hunt_tab_active => 'Actief';
 	@override String get shiny_hunt_tab_paused => 'Gepauzeerd';
@@ -5091,6 +5092,7 @@ extension on TranslationsNl {
 			'grid_columns_tooltip' => 'Aantal kolommen wijzigen',
 			'box_edit_empty_slot' => 'Lege plek',
 			'box_edit_remove' => 'Verwijderen',
+			'box_edit_box_full' => 'Deze box is vol. Maak eerst een vakje leeg voordat je een tijdelijke aanduiding invoegt.',
 			'shiny_hunt_hub_title' => 'Glanzende Jacht Volger',
 			'shiny_hunt_tab_active' => 'Actief',
 			'shiny_hunt_tab_paused' => 'Gepauzeerd',
@@ -5502,9 +5504,9 @@ extension on TranslationsNl {
 			'tutorial_scanner_desk_multi_title' => 'Multi-instanties (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => 'Voeg parallelle emulatorvensters of zones toe om meerdere spellen tegelijk te scannen op Encounters en Shinys.',
 			'tutorial_scanner_desk_feed_title' => 'Live-evenementen & OCR-opties',
-			'tutorial_scanner_desk_feed_text' => 'Hier verschijnen alle treffers inclusief 1-klik-invoer. Bovenaan met het tandwiel stel je 9 spelletjestalen, scanafinterval en eigen patronen in.',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_scanner_desk_feed_text' => 'Hier verschijnen alle treffers inclusief 1-klik-invoer. Bovenaan met het tandwiel stel je 9 spelletjestalen, scanafinterval en eigen patronen in.',
 			'scanner_home_desktop_webcam' => 'Tracker & Webcam kiezen',
 			'scanner_home_desktop_only' => 'Desktop-tracker & overlay',
 			'scanner_home_mobile_camera' => 'Camera-tracker',
@@ -6016,9 +6018,9 @@ extension on TranslationsNl {
 			'shiny_auto_reason_color_dev' => 'Kleurafwijking gedetecteerd ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => 'Multi-Jacht · Auto-Teller · Scan-Sloten',
 			'tutorial_demo_shiny_auto_badge_subtitle' => 'Parallelle Hunts, Per-Hunt-regels & Shiny-bescherming',
-			'scanner_enlarged_waiting_text' => 'Wacht op tekst...',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_enlarged_waiting_text' => 'Wacht op tekst...',
 			'scanner_enlarged_close' => 'Sluiten',
 			'scanner_self_scan_overlap_title' => 'PKScope ligt in het actieve scangebied',
 			'scanner_self_scan_overlap_body' => 'Het PKScope-venster overlapt het bewaakte schermgebied. Hierdoor kan de live-OCR eigen teksten scannen en onnodig prestaties verbruiken.',
@@ -6530,9 +6532,9 @@ extension on TranslationsNl {
 			'event_region_jp' => 'Japan (JP)',
 			'event_region_kr' => 'Korea (KR)',
 			'event_region_tw_hk' => 'Taiwan / HK',
-			'event_region_in_life' => 'Ter plaatse (In-Life)',
 			_ => null,
 		} ?? switch (path) {
+			'event_region_in_life' => 'Ter plaatse (In-Life)',
 			'event_cat_home' => 'Pokémon HOME',
 			'event_cat_spinoff' => 'Spin-offs',
 			'event_type_wifi' => 'Wi-Fi / Online',

@@ -1675,6 +1675,7 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get grid_columns_tooltip => 'Modifica il numero di colonne';
 	@override String get box_edit_empty_slot => 'Spazio vuoto';
 	@override String get box_edit_remove => 'Rimuovi';
+	@override String get box_edit_box_full => 'Questo box è pieno. Libera uno slot prima di inserire un segnaposto.';
 	@override String get shiny_hunt_hub_title => 'Tracciatore di Caccia Luccicante';
 	@override String get shiny_hunt_tab_active => 'Attivo';
 	@override String get shiny_hunt_tab_paused => 'In pausa';
@@ -5091,6 +5092,7 @@ extension on TranslationsIt {
 			'grid_columns_tooltip' => 'Modifica il numero di colonne',
 			'box_edit_empty_slot' => 'Spazio vuoto',
 			'box_edit_remove' => 'Rimuovi',
+			'box_edit_box_full' => 'Questo box è pieno. Libera uno slot prima di inserire un segnaposto.',
 			'shiny_hunt_hub_title' => 'Tracciatore di Caccia Luccicante',
 			'shiny_hunt_tab_active' => 'Attivo',
 			'shiny_hunt_tab_paused' => 'In pausa',
@@ -5502,9 +5504,9 @@ extension on TranslationsIt {
 			'tutorial_scanner_desk_multi_title' => 'Multi-istanze (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => 'Aggiungi finestre o zone emulator parallele per scansionare più giochi contemporaneamente su Incontri e Shinies.',
 			'tutorial_scanner_desk_feed_title' => 'Eventi live e opzioni OCR',
-			'tutorial_scanner_desk_feed_text' => 'Qui appaiono tutti i risultati con voce a un clic. Attraverso l\'ingranaggio in alto puoi impostare 9 lingue di gioco, intervallo di scansione e modelli personalizzati.',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_scanner_desk_feed_text' => 'Qui appaiono tutti i risultati con voce a un clic. Attraverso l\'ingranaggio in alto puoi impostare 9 lingue di gioco, intervallo di scansione e modelli personalizzati.',
 			'scanner_home_desktop_webcam' => 'Seleziona Tracker & Webcam',
 			'scanner_home_desktop_only' => 'Tracker e Overlay per Desktop',
 			'scanner_home_mobile_camera' => 'Tracker della fotocamera',
@@ -6016,9 +6018,9 @@ extension on TranslationsIt {
 			'shiny_auto_reason_color_dev' => 'Rilevata deviazione di colore ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => 'Multi-Caccia · Contatore Automatico · Slot di Scansione',
 			'tutorial_demo_shiny_auto_badge_subtitle' => 'Cacce parallele, regole per caccia singola e protezione Shiny',
-			'scanner_enlarged_waiting_text' => 'Aspettando il testo...',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_enlarged_waiting_text' => 'Aspettando il testo...',
 			'scanner_enlarged_close' => 'Chiudi',
 			'scanner_self_scan_overlap_title' => 'PKScope si trova nell\'area di scansione attiva',
 			'scanner_self_scan_overlap_body' => 'La finestra PKScope sovrappone l\'area dello schermo monitorata. In questo modo, l\'OCR in diretta può scansionare i propri testi e consumare inutilmente risorse.',
@@ -6530,9 +6532,9 @@ extension on TranslationsIt {
 			'event_region_jp' => 'Giappone (JP)',
 			'event_region_kr' => 'Corea (KR)',
 			'event_region_tw_hk' => 'Taiwan / HK',
-			'event_region_in_life' => 'Sul posto (In-Life)',
 			_ => null,
 		} ?? switch (path) {
+			'event_region_in_life' => 'Sul posto (In-Life)',
 			'event_cat_home' => 'Pokémon HOME',
 			'event_cat_spinoff' => 'Spin-off',
 			'event_type_wifi' => 'Wi-Fi / Online',

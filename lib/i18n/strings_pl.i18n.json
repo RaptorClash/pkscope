@@ -1641,6 +1641,7 @@
   "grid_columns_tooltip": "Zmień liczbę kolumn",
   "box_edit_empty_slot": "Puste miejsce",
   "box_edit_remove": "Usuń",
+  "box_edit_box_full": "To pudełko jest pełne. Najpierw zwolnij miejsce, aby wstawić symbol zastępczy.",
   "shiny_hunt_hub_title": "Śledzenie Błyszczących",
   "shiny_hunt_tab_active": "Aktywny",
   "shiny_hunt_tab_paused": "Wstrzymane",

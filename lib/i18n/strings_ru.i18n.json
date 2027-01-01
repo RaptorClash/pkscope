@@ -1641,6 +1641,7 @@
   "grid_columns_tooltip": "Изменить количество колонок",
   "box_edit_empty_slot": "Пустое место",
   "box_edit_remove": "Удалить",
+  "box_edit_box_full": "Этот бокс заполнен. Освободите слот перед вставкой заполнителя.",
   "shiny_hunt_hub_title": "Трекер охоты на Shiny",
   "shiny_hunt_tab_active": "Активный",
   "shiny_hunt_tab_paused": "На паузе",

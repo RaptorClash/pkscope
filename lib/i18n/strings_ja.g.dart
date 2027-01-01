@@ -1675,6 +1675,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get grid_columns_tooltip => '列数を変更';
 	@override String get box_edit_empty_slot => '空きスペース';
 	@override String get box_edit_remove => '削除';
+	@override String get box_edit_box_full => 'このボックスはいっぱいです。プレースホルダーを挿入する前にスロットを空けてください。';
 	@override String get shiny_hunt_hub_title => '色違い捕獲トラッカー';
 	@override String get shiny_hunt_tab_active => 'アクティブ';
 	@override String get shiny_hunt_tab_paused => '一時停止中';
@@ -5091,6 +5092,7 @@ extension on TranslationsJa {
 			'grid_columns_tooltip' => '列数を変更',
 			'box_edit_empty_slot' => '空きスペース',
 			'box_edit_remove' => '削除',
+			'box_edit_box_full' => 'このボックスはいっぱいです。プレースホルダーを挿入する前にスロットを空けてください。',
 			'shiny_hunt_hub_title' => '色違い捕獲トラッカー',
 			'shiny_hunt_tab_active' => 'アクティブ',
 			'shiny_hunt_tab_paused' => '一時停止中',
@@ -5502,9 +5504,9 @@ extension on TranslationsJa {
 			'tutorial_scanner_desk_multi_title' => 'マルチインスタンス（#2、#3 ...）',
 			'tutorial_scanner_desk_multi_text' => '複数のゲームを同時にエンカウンターや色違いの対象をスキャンするために、並列のエミュレーターウィンドウやゾーンを追加してください。',
 			'tutorial_scanner_desk_feed_title' => 'ライブイベント＆OCRオプション',
-			'tutorial_scanner_desk_feed_text' => 'ここには、すべてのヒットとワンクリック登録が表示されます。上の歯車アイコンで、9つのゲーム言語、スキャン間隔、および独自のパターンを設定できます。',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_scanner_desk_feed_text' => 'ここには、すべてのヒットとワンクリック登録が表示されます。上の歯車アイコンで、9つのゲーム言語、スキャン間隔、および独自のパターンを設定できます。',
 			'scanner_home_desktop_webcam' => 'トラッカーとウェブカメラを選択',
 			'scanner_home_desktop_only' => 'デスクトップトラッカー＆オーバーレイ',
 			'scanner_home_mobile_camera' => 'カメラトラッカー',
@@ -6016,9 +6018,9 @@ extension on TranslationsJa {
 			'shiny_auto_reason_color_dev' => '色のズレを検出 ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => 'マルチハント · オートカウンター · スキャンスロット',
 			'tutorial_demo_shiny_auto_badge_subtitle' => 'パラレルハント、ハントごとのルール＆光るポケモン保護',
-			'scanner_enlarged_waiting_text' => 'テキストを待っています...',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_enlarged_waiting_text' => 'テキストを待っています...',
 			'scanner_enlarged_close' => '閉じる',
 			'scanner_self_scan_overlap_title' => 'ポケヴォルトはアクティブスキャンエリアにあります',
 			'scanner_self_scan_overlap_body' => 'PKScopeウィンドウが監視されている画面領域と重なっています。これにより、Live OCRが自分のテキストをスキャンし、不要にパフォーマンスを消費する可能性があります。',
@@ -6530,9 +6532,9 @@ extension on TranslationsJa {
 			'event_region_jp' => '日本 (JP)',
 			'event_region_kr' => '韓国 (KR)',
 			'event_region_tw_hk' => '台湾 / 香港',
-			'event_region_in_life' => '現地（インライフ）',
 			_ => null,
 		} ?? switch (path) {
+			'event_region_in_life' => '現地（インライフ）',
 			'event_cat_home' => 'ポケモンホーム',
 			'event_cat_spinoff' => 'スピンオフ',
 			'event_type_wifi' => 'Wi-Fi / オンライン',

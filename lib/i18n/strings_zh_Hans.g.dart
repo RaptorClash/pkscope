@@ -1675,6 +1675,7 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get grid_columns_tooltip => '更改列数';
 	@override String get box_edit_empty_slot => '空位';
 	@override String get box_edit_remove => '删除';
+	@override String get box_edit_box_full => '此盒子已满。请先清空一个空位再插入占位符。';
 	@override String get shiny_hunt_hub_title => '闪光猎捕追踪器';
 	@override String get shiny_hunt_tab_active => '活跃';
 	@override String get shiny_hunt_tab_paused => '已暂停';
@@ -5091,6 +5092,7 @@ extension on TranslationsZhHans {
 			'grid_columns_tooltip' => '更改列数',
 			'box_edit_empty_slot' => '空位',
 			'box_edit_remove' => '删除',
+			'box_edit_box_full' => '此盒子已满。请先清空一个空位再插入占位符。',
 			'shiny_hunt_hub_title' => '闪光猎捕追踪器',
 			'shiny_hunt_tab_active' => '活跃',
 			'shiny_hunt_tab_paused' => '已暂停',
@@ -5502,9 +5504,9 @@ extension on TranslationsZhHans {
 			'tutorial_scanner_desk_multi_title' => '多实例 (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => '添加平行的模拟器窗口或区域，以同时扫描多个游戏的遭遇和闪光宝可梦。',
 			'tutorial_scanner_desk_feed_title' => '实时事件与 OCR 选项',
-			'tutorial_scanner_desk_feed_text' => '这里显示所有匹配项及一键条目。点击上方的齿轮可以设置9种游戏语言、扫描间隔和自定义模式。',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_scanner_desk_feed_text' => '这里显示所有匹配项及一键条目。点击上方的齿轮可以设置9种游戏语言、扫描间隔和自定义模式。',
 			'scanner_home_desktop_webcam' => '选择追踪器和网络摄像头',
 			'scanner_home_desktop_only' => '桌面追踪器与覆盖层',
 			'scanner_home_mobile_camera' => '摄像头追踪器',
@@ -6016,9 +6018,9 @@ extension on TranslationsZhHans {
 			'shiny_auto_reason_color_dev' => '检测到颜色偏差 ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => '多重狩猎 · 自动反击 · 扫描插槽',
 			'tutorial_demo_shiny_auto_badge_subtitle' => '平行狩猎、每次狩猎规则与闪光保护',
-			'scanner_enlarged_waiting_text' => '等待文本...',
 			_ => null,
 		} ?? switch (path) {
+			'scanner_enlarged_waiting_text' => '等待文本...',
 			'scanner_enlarged_close' => '关闭',
 			'scanner_self_scan_overlap_title' => 'PKScope 位于主动扫描区域',
 			'scanner_self_scan_overlap_body' => 'PKScope 窗口覆盖了被监控的屏幕区域。因此，实时 OCR 可能会扫描自身的文本并消耗不必要的性能。',
@@ -6530,9 +6532,9 @@ extension on TranslationsZhHans {
 			'event_region_jp' => '日本 (JP)',
 			'event_region_kr' => '韩国 (KR)',
 			'event_region_tw_hk' => '台湾 / 香港',
-			'event_region_in_life' => '现场（在生活中）',
 			_ => null,
 		} ?? switch (path) {
+			'event_region_in_life' => '现场（在生活中）',
 			'event_cat_home' => '宝可梦HOME',
 			'event_cat_spinoff' => '衍生产品',
 			'event_type_wifi' => 'Wi-Fi / 在线',

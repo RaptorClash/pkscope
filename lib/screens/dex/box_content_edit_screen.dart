@@ -5,6 +5,7 @@ import '../../models/dex_view_models.dart';
 import '../../providers/dex_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../utils/dex_logic_helper.dart';
+import '../../utils/notification_helper.dart';
 import '../../i18n/strings.g.dart';
 import '../../services/database_service.dart';
 import '../../widgets/universal_poke_image.dart';
@@ -126,7 +127,15 @@ class _BoxContentEditScreenState extends State<BoxContentEditScreen> {
   void _insertPlaceholder([int? index]) {
     int targetIndex = index ?? _slots.indexWhere((s) => s.pokemonId.isEmpty);
     if (targetIndex == -1) {
-      targetIndex = 0;
+      final msg = t.box_edit_box_full;
+      if (NotificationHelper.scaffoldMessengerKey.currentState != null) {
+        NotificationHelper.showWarning(msg);
+      } else {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(msg)),
+        );
+      }
+      return;
     }
     setState(() {
       final instanceId = 'placeholder__${DateTime.now().millisecondsSinceEpoch}_${UniqueKey().hashCode}_$targetIndex';

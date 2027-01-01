@@ -1641,6 +1641,7 @@
   "grid_columns_tooltip": "Change Grid Columns",
   "box_edit_empty_slot": "Empty Slot",
   "box_edit_remove": "Remove",
+  "box_edit_box_full": "This box is full. Clear a slot before inserting a placeholder.",
   "shiny_hunt_hub_title": "Shiny Hunt Tracker",
   "shiny_hunt_tab_active": "Active",
   "shiny_hunt_tab_paused": "Paused",
