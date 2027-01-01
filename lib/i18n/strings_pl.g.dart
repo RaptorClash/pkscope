@@ -1737,6 +1737,7 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_phase_dialog_title => 'Faza kłody błyszcząca';
 	@override String get shiny_hunt_phase_pokemon_name => 'Który Pokémon się pojawił?';
 	@override String get shiny_hunt_save_phase_to_dex => 'Wpisz także fazę błyszczącą w dex';
+	@override String get shiny_hunt_phase_select_pokemon_for_dex => 'Wybierz Pokémona z podpowiedzi, aby zsynchronizować z Dexem';
 	@override String get shiny_hunt_badge_tooltip => 'Aktywne polowania na Shiny';
 	@override String get shiny_hunt_start_from_guide => '🎯 Rozpocznij polowanie';
 	@override String get start => 'Zacznij';
@@ -5154,6 +5155,7 @@ extension on TranslationsPl {
 			'shiny_hunt_phase_dialog_title' => 'Faza kłody błyszcząca',
 			'shiny_hunt_phase_pokemon_name' => 'Który Pokémon się pojawił?',
 			'shiny_hunt_save_phase_to_dex' => 'Wpisz także fazę błyszczącą w dex',
+			'shiny_hunt_phase_select_pokemon_for_dex' => 'Wybierz Pokémona z podpowiedzi, aby zsynchronizować z Dexem',
 			'shiny_hunt_badge_tooltip' => 'Aktywne polowania na Shiny',
 			'shiny_hunt_start_from_guide' => '🎯 Rozpocznij polowanie',
 			'start' => 'Zacznij',
@@ -5503,9 +5505,9 @@ extension on TranslationsPl {
 			'tutorial_scanner_desk_zone_b_text' => 'Opcjonalna druga strefa dla pasków informacji przeciwnika (u góry po lewej/prawej): natychmiast rozpoznaje Pokémony i sprawdza brakujące ewolucje.',
 			'tutorial_scanner_desk_multi_title' => 'Wielokrotne instancje (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => 'Dodaj równoległe okna emulatora lub strefy, aby skanować kilka gier jednocześnie pod kątem Encounterów i Shiny.',
-			'tutorial_scanner_desk_feed_title' => 'Wydarzenia na żywo i opcje OCR',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_scanner_desk_feed_title' => 'Wydarzenia na żywo i opcje OCR',
 			'tutorial_scanner_desk_feed_text' => 'Tutaj pojawiają się wszystkie trafienia wraz z wpisem jednym kliknięciem. Za pomocą koła zębatego u góry ustawiasz 9 języków gry, interwał skanowania i własne wzorce.',
 			'scanner_home_desktop_webcam' => 'Wybierz tracker i kamerę internetową',
 			'scanner_home_desktop_only' => 'Tracker na pulpicie i nakładka',
@@ -6017,9 +6019,9 @@ extension on TranslationsPl {
 			'shiny_auto_reason_sparkle_delay' => 'Wykryto opóźnienie Sparkle ({details})',
 			'shiny_auto_reason_color_dev' => 'Wykryto odchylenie koloru ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => 'Multi-Polowanie · Auto-Licznik · Skany-Slots',
-			'tutorial_demo_shiny_auto_badge_subtitle' => 'Równoległe polowania, zasady na polowanie i ochrona Shiny',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_demo_shiny_auto_badge_subtitle' => 'Równoległe polowania, zasady na polowanie i ochrona Shiny',
 			'scanner_enlarged_waiting_text' => 'Czekam na tekst...',
 			'scanner_enlarged_close' => 'Zamknij',
 			'scanner_self_scan_overlap_title' => 'PKScope znajduje się w aktywnym obszarze skanowania',
@@ -6531,9 +6533,9 @@ extension on TranslationsPl {
 			'event_region_na' => 'Ameryka Północna (NA)',
 			'event_region_jp' => 'Japonia (JP)',
 			'event_region_kr' => 'Korea (KR)',
-			'event_region_tw_hk' => 'Tajwan / HK',
 			_ => null,
 		} ?? switch (path) {
+			'event_region_tw_hk' => 'Tajwan / HK',
 			'event_region_in_life' => 'Na miejscu (W życiu)',
 			'event_cat_home' => 'Pokémon HOME',
 			'event_cat_spinoff' => 'Spin-offy',

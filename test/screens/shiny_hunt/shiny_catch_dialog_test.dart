@@ -75,6 +75,9 @@ final Uint8List _kTransparentImage = Uint8List.fromList(<int>[
 
 class FakeDatabaseService extends Fake implements DatabaseService {
   final Map<String, ShinyHunt> hunts = {};
+  int saveCount = 0;
+  Completer<void>? saveGate;
+  Object? saveError;
 
   @override
   Future<List<ShinyHunt>> getAllShinyHunts({bool includeDeleted = false}) async =>
@@ -85,6 +88,13 @@ class FakeDatabaseService extends Fake implements DatabaseService {
 
   @override
   Future<void> saveShinyHunt(ShinyHunt hunt) async {
+    saveCount++;
+    if (saveGate != null) {
+      await saveGate!.future;
+    }
+    if (saveError != null) {
+      throw saveError!;
+    }
     hunts[hunt.id] = hunt;
   }
 
@@ -319,6 +329,166 @@ void main() {
       expect(updatedHunt.status, equals('completed'));
       expect(updatedHunt.ballUsed, isNotNull);
       expect(updatedHunt.notes, equals('Caught on SR 3500!'));
+    });
+
+    testWidgets('Double-tap on confirm only completes once without duplicate notes or double pop', (tester) async {
+      final now = DateTime.now();
+      final hunt = ShinyHunt(
+        id: 'hunt-double-tap',
+        title: 'Giratina Hunt',
+        pokemonId: 487,
+        pokemonName: 'Giratina',
+        game: 'Diamant / Perl / Platin',
+        generation: 4.0,
+        method: 'Standard Wild / Soft Reset',
+        baseOdds: 8192.0,
+        currentEncounters: 1200,
+        createdAt: now,
+        updatedAt: now,
+      );
+      await huntProvider.createHunt(hunt);
+
+      final results = <bool?>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (ctx) => ElevatedButton(
+                onPressed: () async {
+                  final res = await showDialog<bool>(
+                    context: ctx,
+                    builder: (_) => MultiProvider(
+                      providers: [
+                        ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
+                        ChangeNotifierProvider<DexProvider>.value(value: FakeDexProvider()),
+                      ],
+                      child: ShinyCatchDialog(
+                        hunt: hunt,
+                        databaseService: fakeDb,
+                      ),
+                    ),
+                  );
+                  results.add(res);
+                },
+                child: const Text('Open Catch Dialog'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await pumpView(tester);
+
+      await tester.tap(find.text('Open Catch Dialog'));
+      await pumpView(tester);
+
+      await tester.enterText(find.byType(TextFormField).last, 'First try!');
+      await pumpView(tester);
+
+      final gate = Completer<void>();
+      fakeDb.saveGate = gate;
+      final savesBefore = fakeDb.saveCount;
+
+      final confirmBtnFinder = find.byIcon(Icons.check_circle);
+      await tester.tap(confirmBtnFinder);
+      await tester.pump();
+
+      // Buttons disabled, spinner visible, PopScope blocks dismissal
+      final confirmBtn = tester.widget<ElevatedButton>(
+        find.byType(ElevatedButton).last,
+      );
+      final cancelBtn = tester.widget<TextButton>(find.byType(TextButton));
+      expect(confirmBtn.onPressed, isNull);
+      expect(cancelBtn.onPressed, isNull);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      final popScope = tester.widget<PopScope>(find.byType(PopScope));
+      expect(popScope.canPop, isFalse);
+
+      // Second tap while save is in-flight
+      await tester.tap(find.byType(ElevatedButton).last, warnIfMissed: false);
+      await tester.pump();
+
+      gate.complete();
+      await pumpView(tester);
+
+      expect(fakeDb.saveCount - savesBefore, equals(1));
+      expect(results, equals([true]));
+      expect(huntProvider.getHuntById('hunt-double-tap')!.notes, equals('First try!'));
+    });
+
+    testWidgets('Error during completeHunt resets submitting state so dialog remains usable', (tester) async {
+      final now = DateTime.now();
+      final hunt = ShinyHunt(
+        id: 'hunt-catch-error',
+        title: 'Giratina Hunt',
+        pokemonId: 487,
+        pokemonName: 'Giratina',
+        game: 'Diamant / Perl / Platin',
+        generation: 4.0,
+        method: 'Standard Wild / Soft Reset',
+        baseOdds: 8192.0,
+        currentEncounters: 1200,
+        createdAt: now,
+        updatedAt: now,
+      );
+      await huntProvider.createHunt(hunt);
+
+      final results = <bool?>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (ctx) => ElevatedButton(
+                onPressed: () async {
+                  final res = await showDialog<bool>(
+                    context: ctx,
+                    builder: (_) => MultiProvider(
+                      providers: [
+                        ChangeNotifierProvider<ShinyHuntProvider>.value(value: huntProvider),
+                        ChangeNotifierProvider<DexProvider>.value(value: FakeDexProvider()),
+                      ],
+                      child: ShinyCatchDialog(
+                        hunt: hunt,
+                        databaseService: fakeDb,
+                      ),
+                    ),
+                  );
+                  results.add(res);
+                },
+                child: const Text('Open Catch Dialog'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await pumpView(tester);
+
+      await tester.tap(find.text('Open Catch Dialog'));
+      await pumpView(tester);
+
+      final gate = Completer<void>();
+      fakeDb.saveGate = gate;
+      fakeDb.saveError = StateError('SQLite locked');
+
+      await tester.tap(find.byIcon(Icons.check_circle));
+      await tester.pump();
+
+      gate.complete();
+      await pumpView(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ShinyCatchDialog), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      final cancelBtn = tester.widget<TextButton>(find.byType(TextButton));
+      final confirmBtn = tester.widget<ElevatedButton>(
+        find.byType(ElevatedButton).last,
+      );
+      final popScope = tester.widget<PopScope>(find.byType(PopScope));
+      expect(cancelBtn.onPressed, isNotNull);
+      expect(confirmBtn.onPressed, isNotNull);
+      expect(popScope.canPop, isTrue);
+      expect(results, isEmpty);
     });
   });
 }

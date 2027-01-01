@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,28 @@ import 'package:pkscope/services/database_service.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+class _GatedDatabaseService extends Fake implements DatabaseService {
+  Completer<void>? loadGate;
+  List<ShinyHunt> rows = [];
+  final Map<String, ShinyHunt> saved = {};
+
+  @override
+  Future<List<ShinyHunt>> getAllShinyHunts({bool includeDeleted = false}) async {
+    if (loadGate != null) {
+      await loadGate!.future;
+    }
+    return rows
+        .map((h) => ShinyHunt.fromMap(h.toMap()))
+        .where((h) => includeDeleted || h.deletedAt == 0)
+        .toList();
+  }
+
+  @override
+  Future<void> saveShinyHunt(ShinyHunt hunt) async {
+    saved[hunt.id] = ShinyHunt.fromMap(hunt.toMap());
+  }
+}
 
 class _MockPathProviderPlatform extends Fake
     with MockPlatformInterfaceMixin
@@ -291,6 +314,143 @@ void main() {
         isFalse,
       );
       expect(hunt.isActive, isTrue);
+
+      provider.dispose();
+    });
+
+    test('AFK auto-pause skips only active auto-counter hunts and anchors lastInteractionAt on stop', () async {
+      var now = DateTime.utc(2026, 12, 27, 16, 0, 0);
+      final provider = ShinyHuntProvider(
+        databaseService: DatabaseService.instance,
+        enableTimer: false,
+        nowProvider: () => now,
+      );
+      await provider.initialized;
+
+      await provider.createHunt(ShinyHunt(
+        id: 'hunt-auto-protected',
+        title: 'Auto Hunt',
+        pokemonId: 150,
+        pokemonName: 'Mewtwo',
+        game: 'Shield',
+        generation: 8.0,
+        method: 'Dynamax Adventure',
+        baseOdds: 100.0,
+        createdAt: now,
+        updatedAt: now,
+      ));
+      await provider.createHunt(ShinyHunt(
+        id: 'hunt-manual-idle',
+        title: 'Manual Hunt',
+        pokemonId: 25,
+        pokemonName: 'Pikachu',
+        game: 'Scarlet',
+        generation: 9.0,
+        method: 'Wild',
+        baseOdds: 4096.0,
+        createdAt: now,
+        updatedAt: now,
+      ));
+
+      await provider.setAfkAutoPause(enabled: true, minutes: 3);
+      provider.setAutoCounterActiveHunts(
+        {'hunt-auto-protected'},
+        isRunningAndUnpaused: true,
+      );
+
+      // Advance past AFK timeout and trigger resumed check (calls _checkAfkAutoPause)
+      now = now.add(const Duration(minutes: 10));
+      provider.didChangeAppLifecycleState(AppLifecycleState.resumed);
+
+      final autoHunt = provider.getHuntById('hunt-auto-protected')!;
+      final manualHunt = provider.getHuntById('hunt-manual-idle')!;
+      expect(autoHunt.isActive, isTrue);
+      expect(autoHunt.lastInteractionAt, now);
+      expect(manualHunt.isPaused, isTrue);
+
+      // Stopping auto-counter anchors lastInteractionAt to `now`
+      now = now.add(const Duration(minutes: 5));
+      provider.setAutoCounterActiveHunts(
+        const {},
+        isRunningAndUnpaused: false,
+      );
+      expect(autoHunt.lastInteractionAt, now);
+
+      // Next check 1 minute later must NOT immediately pause autoHunt
+      now = now.add(const Duration(minutes: 1));
+      provider.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      expect(autoHunt.isActive, isTrue);
+
+      // After another 3 minutes without interaction -> NOW it auto-pauses
+      now = now.add(const Duration(minutes: 3));
+      provider.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      expect(autoHunt.isPaused, isTrue);
+
+      provider.dispose();
+    });
+
+    test('setManualCount during loadHunts survives reload and composes with subsequent increment', () async {
+      final now = DateTime.utc(2026, 12, 27, 17, 0, 0);
+      final gatedDb = _GatedDatabaseService();
+      gatedDb.rows = [
+        ShinyHunt(
+          id: 'hunt-load-race',
+          title: 'Race Hunt',
+          pokemonId: 133,
+          pokemonName: 'Eevee',
+          game: 'Scarlet',
+          generation: 9.0,
+          method: 'Wild',
+          baseOdds: 4096.0,
+          currentEncounters: 100,
+          incrementStep: 2,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ];
+
+      final provider = ShinyHuntProvider(
+        databaseService: gatedDb,
+        enableTimer: false,
+        nowProvider: () => now,
+      );
+      await provider.initialized;
+      expect(provider.getHuntById('hunt-load-race')!.currentEncounters, 100);
+
+      // Trigger a slow reload while user sets manual count and increments
+      final gate = Completer<void>();
+      gatedDb.loadGate = gate;
+      final loadFuture = provider.loadHunts();
+      await Future<void>.delayed(Duration.zero);
+      expect(provider.isLoading, isTrue);
+
+      // Earlier increment before manual override should be superseded by manual override
+      provider.increment('hunt-load-race');
+      provider.setManualCount('hunt-load-race', 500);
+      provider.increment('hunt-load-race');
+
+      gate.complete();
+      await loadFuture;
+
+      expect(provider.getHuntById('hunt-load-race')!.currentEncounters, 502);
+      expect(gatedDb.saved['hunt-load-race']?.currentEncounters, 502);
+
+      provider.dispose();
+    });
+
+    test('clearActiveCounterHunt only clears matching huntId', () async {
+      final provider = ShinyHuntProvider(
+        databaseService: DatabaseService.instance,
+        enableTimer: false,
+      );
+      await provider.initialized;
+
+      provider.setActiveCounterHunt('hunt-b');
+      provider.clearActiveCounterHunt('hunt-a');
+      expect(provider.activeCounterHuntId, 'hunt-b');
+
+      provider.clearActiveCounterHunt('hunt-b');
+      expect(provider.activeCounterHuntId, isNull);
 
       provider.dispose();
     });

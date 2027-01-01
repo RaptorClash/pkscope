@@ -5136,6 +5136,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// de: 'Phasen-Shiny ebenfalls im Dex eintragen'
 	String get shiny_hunt_save_phase_to_dex => 'Phasen-Shiny ebenfalls im Dex eintragen';
 
+	/// de: 'Wähle ein Pokémon aus den Vorschlägen, um es im Dex einzutragen'
+	String get shiny_hunt_phase_select_pokemon_for_dex => 'Wähle ein Pokémon aus den Vorschlägen, um es im Dex einzutragen';
+
 	/// de: 'Aktive Shiny Hunts'
 	String get shiny_hunt_badge_tooltip => 'Aktive Shiny Hunts';
 
@@ -11939,6 +11942,7 @@ extension on Translations {
 			'shiny_hunt_phase_dialog_title' => 'Phasen-Shiny protokollieren',
 			'shiny_hunt_phase_pokemon_name' => 'Welches Pokémon ist aufgetaucht?',
 			'shiny_hunt_save_phase_to_dex' => 'Phasen-Shiny ebenfalls im Dex eintragen',
+			'shiny_hunt_phase_select_pokemon_for_dex' => 'Wähle ein Pokémon aus den Vorschlägen, um es im Dex einzutragen',
 			'shiny_hunt_badge_tooltip' => 'Aktive Shiny Hunts',
 			'shiny_hunt_start_from_guide' => '🎯 Hunt starten',
 			'start' => 'Starten',
@@ -12288,9 +12292,9 @@ extension on Translations {
 			'tutorial_scanner_desk_zone_b_text' => 'Optionale zweite Zone für Gegner-Infoleisten (oben links/rechts): erkennt Pokémon sofort und prüft fehlende Entwicklungen.',
 			'tutorial_scanner_desk_multi_title' => 'Multi-Instanzen (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => 'Füge parallele Emulator-Fenster oder Zonen hinzu, um mehrere Spiele gleichzeitig auf Encounters und Shinys zu scannen.',
-			'tutorial_scanner_desk_feed_title' => 'Live-Ereignisse & OCR-Optionen',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_scanner_desk_feed_title' => 'Live-Ereignisse & OCR-Optionen',
 			'tutorial_scanner_desk_feed_text' => 'Hier erscheinen alle Treffer samt 1-Klick-Eintrag. Über das Zahnrad oben stellst du 9 Spielsprachen, Scan-Intervall und eigene Muster ein.',
 			'scanner_home_desktop_webcam' => 'Tracker & Webcam wählen',
 			'scanner_home_desktop_only' => 'Desktop Tracker & Overlay',
@@ -12802,9 +12806,9 @@ extension on Translations {
 			'shiny_auto_reason_sparkle_delay' => 'Sparkle-Delay erkannt ({details})',
 			'shiny_auto_reason_color_dev' => 'Farb-Abweichung erkannt ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => 'Multi-Hunt · Auto-Counter · Scan-Slots',
-			'tutorial_demo_shiny_auto_badge_subtitle' => 'Parallele Hunts, Per-Hunt-Regeln & Shiny-Schutz',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_demo_shiny_auto_badge_subtitle' => 'Parallele Hunts, Per-Hunt-Regeln & Shiny-Schutz',
 			'scanner_enlarged_waiting_text' => 'Warte auf Text...',
 			'scanner_enlarged_close' => 'Schließen',
 			'scanner_self_scan_overlap_title' => 'PKScope liegt im aktiven Scan-Bereich',
@@ -13316,9 +13320,9 @@ extension on Translations {
 			'event_region_na' => 'Nordamerika (NA)',
 			'event_region_jp' => 'Japan (JP)',
 			'event_region_kr' => 'Korea (KR)',
-			'event_region_tw_hk' => 'Taiwan / HK',
 			_ => null,
 		} ?? switch (path) {
+			'event_region_tw_hk' => 'Taiwan / HK',
 			'event_region_in_life' => 'Vor-Ort (In-Life)',
 			'event_cat_home' => 'Pokémon HOME',
 			'event_cat_spinoff' => 'Spin-offs',

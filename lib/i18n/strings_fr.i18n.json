@@ -1703,6 +1703,7 @@
   "shiny_hunt_phase_dialog_title": "Enregistrer les Shiny par phase",
   "shiny_hunt_phase_pokemon_name": "Quel Pokémon est apparu ?",
   "shiny_hunt_save_phase_to_dex": "Entrez également en phase brillant dans le dex",
+  "shiny_hunt_phase_select_pokemon_for_dex": "Sélectionnez un Pokémon parmi les suggestions pour le synchroniser avec le Dex",
   "shiny_hunt_badge_tooltip": "Chasses brillantes actives",
   "shiny_hunt_start_from_guide": "🎯 Commencer la chasse",
   "start": "Commencer",

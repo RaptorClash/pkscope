@@ -1737,6 +1737,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_phase_dialog_title => 'ログフェーズ光沢あり';
 	@override String get shiny_hunt_phase_pokemon_name => 'どのポケモンが登場する？';
 	@override String get shiny_hunt_save_phase_to_dex => 'デックスでシャイニーフェーズにも入る';
+	@override String get shiny_hunt_phase_select_pokemon_for_dex => '図鑑に同期するには候補からポケモンを選択してください';
 	@override String get shiny_hunt_badge_tooltip => 'アクティブな色違いハント';
 	@override String get shiny_hunt_start_from_guide => '🎯 狩りを開始する';
 	@override String get start => 'スタート';
@@ -5154,6 +5155,7 @@ extension on TranslationsJa {
 			'shiny_hunt_phase_dialog_title' => 'ログフェーズ光沢あり',
 			'shiny_hunt_phase_pokemon_name' => 'どのポケモンが登場する？',
 			'shiny_hunt_save_phase_to_dex' => 'デックスでシャイニーフェーズにも入る',
+			'shiny_hunt_phase_select_pokemon_for_dex' => '図鑑に同期するには候補からポケモンを選択してください',
 			'shiny_hunt_badge_tooltip' => 'アクティブな色違いハント',
 			'shiny_hunt_start_from_guide' => '🎯 狩りを開始する',
 			'start' => 'スタート',
@@ -5503,9 +5505,9 @@ extension on TranslationsJa {
 			'tutorial_scanner_desk_zone_b_text' => '敵の情報バー用のオプションの第2ゾーン（左上/右上）：ポケモンをすぐに認識し、進化が不足しているものを確認します。',
 			'tutorial_scanner_desk_multi_title' => 'マルチインスタンス（#2、#3 ...）',
 			'tutorial_scanner_desk_multi_text' => '複数のゲームを同時にエンカウンターや色違いの対象をスキャンするために、並列のエミュレーターウィンドウやゾーンを追加してください。',
-			'tutorial_scanner_desk_feed_title' => 'ライブイベント＆OCRオプション',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_scanner_desk_feed_title' => 'ライブイベント＆OCRオプション',
 			'tutorial_scanner_desk_feed_text' => 'ここには、すべてのヒットとワンクリック登録が表示されます。上の歯車アイコンで、9つのゲーム言語、スキャン間隔、および独自のパターンを設定できます。',
 			'scanner_home_desktop_webcam' => 'トラッカーとウェブカメラを選択',
 			'scanner_home_desktop_only' => 'デスクトップトラッカー＆オーバーレイ',
@@ -6017,9 +6019,9 @@ extension on TranslationsJa {
 			'shiny_auto_reason_sparkle_delay' => 'スパークル遅延検出 ({details})',
 			'shiny_auto_reason_color_dev' => '色のズレを検出 ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => 'マルチハント · オートカウンター · スキャンスロット',
-			'tutorial_demo_shiny_auto_badge_subtitle' => 'パラレルハント、ハントごとのルール＆光るポケモン保護',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_demo_shiny_auto_badge_subtitle' => 'パラレルハント、ハントごとのルール＆光るポケモン保護',
 			'scanner_enlarged_waiting_text' => 'テキストを待っています...',
 			'scanner_enlarged_close' => '閉じる',
 			'scanner_self_scan_overlap_title' => 'ポケヴォルトはアクティブスキャンエリアにあります',
@@ -6531,9 +6533,9 @@ extension on TranslationsJa {
 			'event_region_na' => '北アメリカ（NA）',
 			'event_region_jp' => '日本 (JP)',
 			'event_region_kr' => '韓国 (KR)',
-			'event_region_tw_hk' => '台湾 / 香港',
 			_ => null,
 		} ?? switch (path) {
+			'event_region_tw_hk' => '台湾 / 香港',
 			'event_region_in_life' => '現地（インライフ）',
 			'event_cat_home' => 'ポケモンホーム',
 			'event_cat_spinoff' => 'スピンオフ',

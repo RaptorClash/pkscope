@@ -127,6 +127,8 @@ class ShinyAutoCounterService {
   bool _syncingProvider = false;
   bool _settingsLoaded = false;
   Future<void>? _settingsLoadFuture;
+  final Map<String, ShinyAutoCounterSettings> _pendingHuntSettingsEdits = {};
+  final Map<int, String?> _pendingSlotAssignmentEdits = {};
   _PendingAutoCounterSession? _pendingSession;
 
   @visibleForTesting
@@ -171,7 +173,32 @@ class ShinyAutoCounterService {
         final loaded = await ShinyAutoCounterSettings.loadFromPrefs();
         if (_settingsLoaded) return;
         _settingsLoaded = true;
-        if (loaded != null && !_running) {
+        final hasPendingEdits = _pendingHuntSettingsEdits.isNotEmpty ||
+            _pendingSlotAssignmentEdits.isNotEmpty;
+        if (hasPendingEdits) {
+          final base = loaded ?? _settings;
+          final mergedHuntOverrides = Map<String, ShinyAutoCounterSettings>.from(
+            base.huntSettingsOverrides,
+          )..addAll(_pendingHuntSettingsEdits);
+          final mergedSlotOverrides = Map<int, String>.from(
+            base.slotToHuntOverrides,
+          );
+          _pendingSlotAssignmentEdits.forEach((slotId, huntId) {
+            if (huntId == null || huntId.isEmpty) {
+              mergedSlotOverrides.remove(slotId);
+            } else {
+              mergedSlotOverrides[slotId] = huntId;
+            }
+          });
+          _pendingHuntSettingsEdits.clear();
+          _pendingSlotAssignmentEdits.clear();
+          final merged = base.copyWith(
+            huntSettingsOverrides: mergedHuntOverrides,
+            slotToHuntOverrides: mergedSlotOverrides,
+          );
+          updateSettings(merged);
+          unawaited(ShinyAutoCounterSettings.saveToPrefs(_settings));
+        } else if (loaded != null && !_running) {
           _settings = _huntProvider != null
               ? _pruneStaleOverrides(loaded, _huntProvider!)
               : loaded;
@@ -270,6 +297,8 @@ class ShinyAutoCounterService {
                 ? ShinyAutoCounterSettings.forHuntMethod(hunt.method)
                 : const ShinyAutoCounterSettings()));
     _settings = _pruneStaleOverrides(rawSettings, huntProvider);
+    _pendingHuntSettingsEdits.clear();
+    _pendingSlotAssignmentEdits.clear();
     _settingsLoaded = true;
     settingsNotifier.value = _settings;
 
@@ -418,22 +447,16 @@ class ShinyAutoCounterService {
   /// immediately to all slots assigned to [huntId].
   void updateHuntSettings(String huntId, ShinyAutoCounterSettings huntRule) {
     final cleanedRule = huntRule.copyWith(huntSettingsOverrides: const {});
-    if (!_settingsLoaded) {
-      unawaited(() async {
-        await ensureSettingsLoaded();
-        updateHuntSettings(huntId, cleanedRule);
-      }());
-      final nextOverrides = Map<String, ShinyAutoCounterSettings>.from(
-        _settings.huntSettingsOverrides,
-      );
-      nextOverrides[huntId] = cleanedRule;
-      updateSettings(_settings.copyWith(huntSettingsOverrides: nextOverrides));
-      return;
-    }
     final nextOverrides =
         Map<String, ShinyAutoCounterSettings>.from(_settings.huntSettingsOverrides);
     nextOverrides[huntId] = cleanedRule;
     final updated = _settings.copyWith(huntSettingsOverrides: nextOverrides);
+    if (!_settingsLoaded) {
+      _pendingHuntSettingsEdits[huntId] = cleanedRule;
+      updateSettings(updated);
+      unawaited(ensureSettingsLoaded());
+      return;
+    }
     updateSettings(updated);
     unawaited(ShinyAutoCounterSettings.saveToPrefs(updated));
   }
@@ -554,23 +577,22 @@ class ShinyAutoCounterService {
   }
 
   void assignSlotToHunt(int slotId, String? huntId) {
-    if (!_settingsLoaded) {
-      unawaited(() async {
-        await ensureSettingsLoaded();
-        assignSlotToHunt(slotId, huntId);
-      }());
-    }
+    final normalized = (huntId == null || huntId.isEmpty) ? null : huntId;
     final nextOverrides = Map<int, String>.from(_settings.slotToHuntOverrides);
-    if (huntId == null || huntId.isEmpty) {
+    if (normalized == null) {
       nextOverrides.remove(slotId);
     } else {
-      nextOverrides[slotId] = huntId;
+      nextOverrides[slotId] = normalized;
     }
     final updated = _settings.copyWith(slotToHuntOverrides: nextOverrides);
-    updateSettings(updated);
-    if (_settingsLoaded) {
-      unawaited(ShinyAutoCounterSettings.saveToPrefs(updated));
+    if (!_settingsLoaded) {
+      _pendingSlotAssignmentEdits[slotId] = normalized;
+      updateSettings(updated);
+      unawaited(ensureSettingsLoaded());
+      return;
     }
+    updateSettings(updated);
+    unawaited(ShinyAutoCounterSettings.saveToPrefs(updated));
   }
 
   void toggleGlobalPause() {

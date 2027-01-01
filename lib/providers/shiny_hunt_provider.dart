@@ -33,6 +33,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   // Debouncing & Flush
   final Set<String> _pendingDirtyHuntIds = {};
+  final Map<String, int> _loadingManualCountById = {};
   final Map<String, int> _loadingDeltaById = {};
   Timer? _sqliteDebounceTimer;
   Timer? _cloudDebounceTimer;
@@ -42,6 +43,8 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
   // Persistent Timer & Optional AFK Auto-Pause
   Timer? _oneSecondTimer;
   String? _activeCounterHuntId;
+  Set<String> _autoCounterActiveHuntIds = {};
+  bool _autoCounterRunningAndUnpaused = false;
   bool _afkPrefsLoaded = false;
   bool _afkAutoPauseEnabled = false;
   int _afkAutoPauseMinutes = defaultAfkAutoPauseMinutes;
@@ -196,18 +199,40 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     registerInteraction();
   }
 
-  /// Retains compatibility with callers registering auto-counter slots.
+  /// Clears [_activeCounterHuntId] only if it still matches [huntId].
+  void clearActiveCounterHunt(String huntId) {
+    if (_activeCounterHuntId == huntId) {
+      _activeCounterHuntId = null;
+    }
+  }
+
+  /// Registers hunt IDs actively tracked by a running, unpaused auto-counter so
+  /// optional AFK auto-pause does not pause them mid-session.
   void setAutoCounterActiveHunts(
     Set<String> huntIds, {
     required bool isRunningAndUnpaused,
   }) {
-    if (isRunningAndUnpaused && huntIds.isNotEmpty) {
-      final now = _now();
-      for (final id in huntIds) {
-        final hunt = getHuntById(id);
-        if (hunt != null && hunt.isActive) {
-          hunt.startTimer(now: now);
-        }
+    final prevProtected = _autoCounterRunningAndUnpaused
+        ? _autoCounterActiveHuntIds
+        : const <String>{};
+    final nextProtected =
+        isRunningAndUnpaused ? Set<String>.from(huntIds) : <String>{};
+    _autoCounterActiveHuntIds = nextProtected;
+    _autoCounterRunningAndUnpaused = isRunningAndUnpaused;
+
+    final now = _now();
+    for (final id in prevProtected.difference(nextProtected)) {
+      final hunt = getHuntById(id);
+      if (hunt != null && hunt.isActive) {
+        hunt.lastInteractionAt = now;
+        _pendingDirtyHuntIds.add(id);
+      }
+    }
+    for (final id in nextProtected) {
+      final hunt = getHuntById(id);
+      if (hunt != null && hunt.isActive) {
+        hunt.startTimer(now: now);
+        hunt.lastInteractionAt = now;
       }
     }
   }
@@ -234,6 +259,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     } else if (_pendingDirtyHuntIds.isNotEmpty || _flushInFlight != null) {
       await flushPendingWrites();
     }
+    _loadingManualCountById.clear();
     _loadingDeltaById.clear();
     _isLoading = true;
     bool hasUrgentPostLoadWrite = false;
@@ -250,6 +276,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
       if (deletedIds.isNotEmpty) {
         _pendingDirtyHuntIds.removeAll(deletedIds);
         for (final id in deletedIds) {
+          _loadingManualCountById.remove(id);
           _loadingDeltaById.remove(id);
         }
         if (_activeCounterHuntId != null &&
@@ -267,9 +294,14 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
         final inMemoryNew =
             _hunts.where((h) => !allDbIds.contains(h.id)).toList();
         final merged = [...inMemoryNew, ...loaded];
-        if (_loadingDeltaById.isNotEmpty) {
+        if (_loadingManualCountById.isNotEmpty || _loadingDeltaById.isNotEmpty) {
           hasUrgentPostLoadWrite = true;
           for (final h in merged) {
+            final manualCount = _loadingManualCountById[h.id];
+            if (manualCount != null) {
+              h.currentEncounters = manualCount;
+              _pendingDirtyHuntIds.add(h.id);
+            }
             final delta = _loadingDeltaById[h.id];
             if (delta != null && delta != 0) {
               h.currentEncounters =
@@ -277,6 +309,7 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
               _pendingDirtyHuntIds.add(h.id);
             }
           }
+          _loadingManualCountById.clear();
           _loadingDeltaById.clear();
         }
         _hunts = merged;
@@ -468,7 +501,12 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (hunt == null) return;
 
     final now = _now();
-    hunt.currentEncounters = newCount.clamp(0, 9999999);
+    final clamped = newCount.clamp(0, 9999999);
+    hunt.currentEncounters = clamped;
+    if (_isLoading) {
+      _loadingManualCountById[huntId] = clamped;
+      _loadingDeltaById.remove(huntId);
+    }
     if (hunt.isActive) {
       hunt.startTimer(now: now);
       hunt.lastInteractionAt = now;
@@ -818,6 +856,11 @@ class ShinyHuntProvider extends ChangeNotifier with WidgetsBindingObserver {
     final now = _now();
     bool anyPaused = false;
     for (final hunt in activeHunts) {
+      if (_autoCounterRunningAndUnpaused &&
+          _autoCounterActiveHuntIds.contains(hunt.id)) {
+        hunt.lastInteractionAt = now;
+        continue;
+      }
       if (hunt.applyAfkAutoPauseIfExceeded(timeout: timeout, now: now)) {
         anyPaused = true;
         _pendingDirtyHuntIds.add(hunt.id);

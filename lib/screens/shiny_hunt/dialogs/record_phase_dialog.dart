@@ -28,6 +28,47 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
 
   bool _syncToDex = false;
   String? _selectedDexId;
+  bool _isSubmitting = false;
+
+  Future<void> _handleSubmit(
+    DexProvider dexProvider,
+    String? effectiveDexId,
+    bool effectiveSyncToDex,
+  ) async {
+    if (_isSubmitting) return;
+    setState(() => _isSubmitting = true);
+    try {
+      final huntProvider = Provider.of<ShinyHuntProvider>(context, listen: false);
+      final bool isTargetSpecies = _selectedPokemonId == null ||
+          _selectedPokemonId == widget.hunt.pokemonId;
+      final String? effectiveForm =
+          isTargetSpecies ? _selectedTargetForm : null;
+      await huntProvider.recordPhaseShiny(
+        widget.hunt.id,
+        caughtPokemonId: _selectedPokemonId,
+        caughtPokemonName:
+            _selectedPokemonName ?? _pokemonNameController.text.trim(),
+        caughtFormName: effectiveForm,
+        removeFromTargetForms:
+            effectiveForm != null && _removeFromTargetForms,
+        phaseUniqueId: effectiveForm != null
+            ? '${widget.hunt.pokemonId}_$effectiveForm'
+            : null,
+        syncToDex: effectiveSyncToDex,
+        targetDexId: effectiveSyncToDex ? effectiveDexId : null,
+        dexProvider: dexProvider,
+      );
+      if (mounted) {
+        Navigator.of(context).pop(true);
+      }
+    } catch (e) {
+      debugPrint('RecordPhaseDialog submit error: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -49,6 +90,10 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
 
   @override
   Widget build(BuildContext context) {
+    Translations tr = t;
+    try {
+      tr = Translations.of(context);
+    } catch (_) {}
     final dexProvider = Provider.of<DexProvider>(context);
     final userDexes = dexProvider.userDexes;
     final allPokemon = dexProvider.allPokemon;
@@ -63,10 +108,14 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
     final effectiveDexId = userDexes.any((d) => d.id == _selectedDexId)
         ? _selectedDexId
         : (userDexes.isNotEmpty ? userDexes.first.id : null);
+    final bool hasValidPokemon = _selectedPokemonId != null;
+    final bool effectiveSyncToDex = hasValidPokemon && _syncToDex;
 
     final theme = Theme.of(context);
 
-    return Dialog(
+    return PopScope(
+      canPop: !_isSubmitting,
+      child: Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480, maxHeight: 600),
@@ -83,7 +132,7 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        t.shiny_hunt_phase_dialog_title,
+                        tr.shiny_hunt_phase_dialog_title,
                         style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                       ),
                     ),
@@ -126,7 +175,7 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
                       controller: controller,
                       focusNode: focusNode,
                       decoration: InputDecoration(
-                        labelText: t.shiny_hunt_phase_pokemon_name,
+                        labelText: tr.shiny_hunt_phase_pokemon_name,
                         hintText: 'Z. B. Taubsi, Zubat, Garados...',
                         border: const OutlineInputBorder(),
                         prefixIcon: _selectedPokemonId != null
@@ -144,6 +193,7 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
                         if (val.trim() != (_selectedPokemonName?.trim() ?? '')) {
                           setState(() {
                             _selectedPokemonId = null;
+                            _syncToDex = false;
                             _selectedPokemonName = val;
                           });
                         } else {
@@ -165,14 +215,14 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
                         ? _selectedTargetForm
                         : null,
                     decoration: InputDecoration(
-                      labelText: t.shiny_hunt_phase_form_label,
+                      labelText: tr.shiny_hunt_phase_form_label,
                       border: const OutlineInputBorder(),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     ),
                     items: [
                       DropdownMenuItem<String?>(
                         value: null,
-                        child: Text(t.shiny_hunt_gender_any),
+                        child: Text(tr.shiny_hunt_gender_any),
                       ),
                       ...widget.hunt.targetForms.map((formName) {
                         return DropdownMenuItem<String?>(
@@ -189,7 +239,7 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
                       value: _removeFromTargetForms,
                       onChanged: (val) => setState(() => _removeFromTargetForms = val ?? true),
                       title: Text(
-                        t.shiny_hunt_phase_form_remove,
+                        tr.shiny_hunt_phase_form_remove,
                         style: const TextStyle(fontSize: 13),
                       ),
                       controlAffinity: ListTileControlAffinity.leading,
@@ -201,16 +251,27 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
                 if (userDexes.isNotEmpty) ...[
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
-                    value: _syncToDex,
-                    onChanged: (val) => setState(() => _syncToDex = val ?? false),
-                    title: Text(t.shiny_hunt_save_phase_to_dex),
+                    value: effectiveSyncToDex,
+                    onChanged: (!hasValidPokemon || _isSubmitting)
+                        ? null
+                        : (val) => setState(() => _syncToDex = val ?? false),
+                    title: Text(tr.shiny_hunt_save_phase_to_dex),
+                    subtitle: !hasValidPokemon
+                        ? Text(
+                            tr.shiny_hunt_phase_select_pokemon_for_dex,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
+                          )
+                        : null,
                     controlAffinity: ListTileControlAffinity.leading,
                   ),
-                  if (_syncToDex) ...[
+                  if (effectiveSyncToDex) ...[
                     DropdownButtonFormField<String>(
                       initialValue: effectiveDexId,
                       decoration: InputDecoration(
-                        labelText: t.shiny_hunt_target_dex,
+                        labelText: tr.shiny_hunt_target_dex,
                         border: const OutlineInputBorder(),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       ),
@@ -220,7 +281,9 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
                           child: Text(d.title),
                         );
                       }).toList(),
-                      onChanged: (val) => setState(() => _selectedDexId = val),
+                      onChanged: _isSubmitting
+                          ? null
+                          : (val) => setState(() => _selectedDexId = val),
                     ),
                     const SizedBox(height: 16),
                   ],
@@ -234,42 +297,33 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
                   runSpacing: 8,
                   children: [
                     TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: Text(t.cancel),
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
+                      child: Text(tr.cancel),
                     ),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.blueAccent,
                         foregroundColor: Colors.white,
                       ),
-                      onPressed: () async {
-                        final huntProvider = Provider.of<ShinyHuntProvider>(context, listen: false);
-                        final effectiveDexId = userDexes.any((d) => d.id == _selectedDexId)
-                            ? _selectedDexId
-                            : (userDexes.isNotEmpty ? userDexes.first.id : null);
-                        final bool isTargetSpecies = _selectedPokemonId == null ||
-                            _selectedPokemonId == widget.hunt.pokemonId;
-                        final String? effectiveForm =
-                            isTargetSpecies ? _selectedTargetForm : null;
-                        await huntProvider.recordPhaseShiny(
-                          widget.hunt.id,
-                          caughtPokemonId: _selectedPokemonId,
-                          caughtPokemonName: _selectedPokemonName ?? _pokemonNameController.text.trim(),
-                          caughtFormName: effectiveForm,
-                          removeFromTargetForms:
-                              effectiveForm != null && _removeFromTargetForms,
-                          phaseUniqueId: effectiveForm != null
-                              ? '${widget.hunt.pokemonId}_$effectiveForm'
-                              : null,
-                          syncToDex: _syncToDex,
-                          targetDexId: _syncToDex ? effectiveDexId : null,
-                          dexProvider: dexProvider,
-                        );
-                        if (context.mounted) {
-                          Navigator.of(context).pop(true);
-                        }
-                      },
-                      child: Text(t.confirm),
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => _handleSubmit(
+                                dexProvider,
+                                effectiveDexId,
+                                effectiveSyncToDex,
+                              ),
+                      child: _isSubmitting
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(tr.confirm),
                     ),
                   ],
                 ),
@@ -277,6 +331,7 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

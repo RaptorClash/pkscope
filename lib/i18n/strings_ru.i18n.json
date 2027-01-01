@@ -1703,6 +1703,7 @@
   "shiny_hunt_phase_dialog_title": "Журнал фазы блестящий",
   "shiny_hunt_phase_pokemon_name": "Какой покемон появился?",
   "shiny_hunt_save_phase_to_dex": "Также войдите в фазу Shiny в dex.",
+  "shiny_hunt_phase_select_pokemon_for_dex": "Выберите покемона из подсказок, чтобы синхронизировать с Дексом",
   "shiny_hunt_badge_tooltip": "Активные Shiny охоты",
   "shiny_hunt_start_from_guide": "🎯 Начать охоту",
   "start": "Старт",

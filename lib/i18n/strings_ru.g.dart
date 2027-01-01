@@ -1737,6 +1737,7 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_phase_dialog_title => 'Журнал фазы блестящий';
 	@override String get shiny_hunt_phase_pokemon_name => 'Какой покемон появился?';
 	@override String get shiny_hunt_save_phase_to_dex => 'Также войдите в фазу Shiny в dex.';
+	@override String get shiny_hunt_phase_select_pokemon_for_dex => 'Выберите покемона из подсказок, чтобы синхронизировать с Дексом';
 	@override String get shiny_hunt_badge_tooltip => 'Активные Shiny охоты';
 	@override String get shiny_hunt_start_from_guide => '🎯 Начать охоту';
 	@override String get start => 'Старт';
@@ -5154,6 +5155,7 @@ extension on TranslationsRu {
 			'shiny_hunt_phase_dialog_title' => 'Журнал фазы блестящий',
 			'shiny_hunt_phase_pokemon_name' => 'Какой покемон появился?',
 			'shiny_hunt_save_phase_to_dex' => 'Также войдите в фазу Shiny в dex.',
+			'shiny_hunt_phase_select_pokemon_for_dex' => 'Выберите покемона из подсказок, чтобы синхронизировать с Дексом',
 			'shiny_hunt_badge_tooltip' => 'Активные Shiny охоты',
 			'shiny_hunt_start_from_guide' => '🎯 Начать охоту',
 			'start' => 'Старт',
@@ -5503,9 +5505,9 @@ extension on TranslationsRu {
 			'tutorial_scanner_desk_zone_b_text' => 'Дополнительная вторая зона для информационных панелей противников (вверху слева/справа): сразу распознаёт Покемонов и проверяет недостающие эволюции.',
 			'tutorial_scanner_desk_multi_title' => 'Множественные экземпляры (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => 'Добавьте параллельные окна эмулятора или зоны, чтобы сканировать несколько игр одновременно на Encounters и Shinys.',
-			'tutorial_scanner_desk_feed_title' => 'Прямые события и варианты OCR',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_scanner_desk_feed_title' => 'Прямые события и варианты OCR',
 			'tutorial_scanner_desk_feed_text' => 'Здесь отображаются все результаты вместе с записью в 1 клик. Через шестерёнку вверху вы можете настроить 9 языков игры, интервал сканирования и собственные шаблоны.',
 			'scanner_home_desktop_webcam' => 'Выбрать трекер и вебкамеру',
 			'scanner_home_desktop_only' => 'Десктоп-трекер и оверлей',
@@ -6017,9 +6019,9 @@ extension on TranslationsRu {
 			'shiny_auto_reason_sparkle_delay' => 'Обнаружена задержка Sparkle ({details})',
 			'shiny_auto_reason_color_dev' => 'Обнаружено отклонение цвета ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => 'Мульти-охота · Авто-счётчик · Скан-слоты',
-			'tutorial_demo_shiny_auto_badge_subtitle' => 'Параллельные охоты, правила на каждую охоту и защита Shiny',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_demo_shiny_auto_badge_subtitle' => 'Параллельные охоты, правила на каждую охоту и защита Shiny',
 			'scanner_enlarged_waiting_text' => 'Жду текст...',
 			'scanner_enlarged_close' => 'Закрыть',
 			'scanner_self_scan_overlap_title' => 'PKScope находится в активной области сканирования',
@@ -6531,9 +6533,9 @@ extension on TranslationsRu {
 			'event_region_na' => 'Северная Америка (NA)',
 			'event_region_jp' => 'Япония (JP)',
 			'event_region_kr' => 'Корейа (KR)',
-			'event_region_tw_hk' => 'Тайвань / Гонконг',
 			_ => null,
 		} ?? switch (path) {
+			'event_region_tw_hk' => 'Тайвань / Гонконг',
 			'event_region_in_life' => 'На месте (вживую)',
 			'event_cat_home' => 'Покемон HOME',
 			'event_cat_spinoff' => 'Спин-оффы',
