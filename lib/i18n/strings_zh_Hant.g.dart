@@ -1737,6 +1737,7 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get shiny_hunt_phase_dialog_title => '記錄階段閃亮';
 	@override String get shiny_hunt_phase_pokemon_name => '哪隻寶可夢出現了？';
 	@override String get shiny_hunt_save_phase_to_dex => '在圖鑑中也要登錄分階段閃光';
+	@override String get shiny_hunt_phase_select_pokemon_for_dex => '請從建議列表中選擇寶可夢以同步到圖鑑';
 	@override String get shiny_hunt_badge_tooltip => '活躍閃亮狩獵';
 	@override String get shiny_hunt_start_from_guide => '🎯 開始狩獵';
 	@override String get start => '開始';
@@ -5154,6 +5155,7 @@ extension on TranslationsZhHant {
 			'shiny_hunt_phase_dialog_title' => '記錄階段閃亮',
 			'shiny_hunt_phase_pokemon_name' => '哪隻寶可夢出現了？',
 			'shiny_hunt_save_phase_to_dex' => '在圖鑑中也要登錄分階段閃光',
+			'shiny_hunt_phase_select_pokemon_for_dex' => '請從建議列表中選擇寶可夢以同步到圖鑑',
 			'shiny_hunt_badge_tooltip' => '活躍閃亮狩獵',
 			'shiny_hunt_start_from_guide' => '🎯 開始狩獵',
 			'start' => '開始',
@@ -5503,9 +5505,9 @@ extension on TranslationsZhHant {
 			'tutorial_scanner_desk_zone_b_text' => '選擇性的第二區域用於敵方資訊條（左上/右上）：立即識別寶可夢並檢查缺失的進化階段。',
 			'tutorial_scanner_desk_multi_title' => '多重實例 (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => '添加平行的模擬器窗口或區域，以同時掃描多個遊戲中的遭遇和閃光寶可夢。',
-			'tutorial_scanner_desk_feed_title' => '實時事件與 OCR 選項',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_scanner_desk_feed_title' => '實時事件與 OCR 選項',
 			'tutorial_scanner_desk_feed_text' => '這裡會顯示所有命中結果以及一鍵點擊條目。通過上方的齒輪，你可以設置9種遊戲語言、掃描間隔和自定義樣式。',
 			'scanner_home_desktop_webcam' => '選擇追蹤器與網路攝影機',
 			'scanner_home_desktop_only' => '桌面追蹤器與覆蓋層',
@@ -6017,9 +6019,9 @@ extension on TranslationsZhHant {
 			'shiny_auto_reason_sparkle_delay' => '已偵測到 Sparkle-Delay ({details})',
 			'shiny_auto_reason_color_dev' => '檢測到顏色偏差 ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => '多重狩獵 · 自動計數器 · 掃描插槽',
-			'tutorial_demo_shiny_auto_badge_subtitle' => '平行獵捕、每次獵捕規則與閃光保護',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_demo_shiny_auto_badge_subtitle' => '平行獵捕、每次獵捕規則與閃光保護',
 			'scanner_enlarged_waiting_text' => '等待文本...',
 			'scanner_enlarged_close' => '關閉',
 			'scanner_self_scan_overlap_title' => 'PKScope 位於活躍掃描區域',
@@ -6531,9 +6533,9 @@ extension on TranslationsZhHant {
 			'event_region_na' => '北美洲（NA）',
 			'event_region_jp' => '日本 (JP)',
 			'event_region_kr' => '韓國 (KR)',
-			'event_region_tw_hk' => '台灣 / 香港',
 			_ => null,
 		} ?? switch (path) {
+			'event_region_tw_hk' => '台灣 / 香港',
 			'event_region_in_life' => '現場（實況中）',
 			'event_cat_home' => '寶可夢 HOME',
 			'event_cat_spinoff' => '衍生企業',

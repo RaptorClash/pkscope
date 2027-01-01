@@ -1703,6 +1703,7 @@
   "shiny_hunt_phase_dialog_title": "ログフェーズ光沢あり",
   "shiny_hunt_phase_pokemon_name": "どのポケモンが登場する？",
   "shiny_hunt_save_phase_to_dex": "デックスでシャイニーフェーズにも入る",
+  "shiny_hunt_phase_select_pokemon_for_dex": "図鑑に同期するには候補からポケモンを選択してください",
   "shiny_hunt_badge_tooltip": "アクティブな色違いハント",
   "shiny_hunt_start_from_guide": "🎯 狩りを開始する",
   "start": "スタート",

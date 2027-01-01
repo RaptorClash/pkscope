@@ -160,7 +160,7 @@ class _ShinyHuntCounterScreenState extends State<ShinyHuntCounterScreen> {
   @override
   void dispose() {
     _keyboardFocusNode.dispose();
-    _huntProvider?.setActiveCounterHunt(null);
+    _huntProvider?.clearActiveCounterHunt(widget.huntId);
     _huntProvider?.flushPendingWrites();
     if (_wakelockEnabled) {
       try {
@@ -207,19 +207,21 @@ class _ShinyHuntCounterScreenState extends State<ShinyHuntCounterScreen> {
         _triggerHaptic();
       }
     } else if (key == LogicalKeyboardKey.keyP) {
-      final hunt = huntProvider.getHuntById(widget.huntId);
-      if (hunt != null) {
-        if (hunt.isActive) {
-          huntProvider.pauseHunt(widget.huntId);
-        } else if (hunt.isPaused) {
-          huntProvider.resumeHunt(widget.huntId);
+      if (!_isLockMode) {
+        final hunt = huntProvider.getHuntById(widget.huntId);
+        if (hunt != null) {
+          if (hunt.isActive) {
+            huntProvider.pauseHunt(widget.huntId);
+          } else if (hunt.isPaused) {
+            huntProvider.resumeHunt(widget.huntId);
+          }
         }
       }
     }
   }
 
   double _calculatePacePerHour(int encounters, int totalSeconds) {
-    if (totalSeconds <= 0 || encounters <= 0) return 0.0;
+    if (totalSeconds < 10 || encounters <= 0) return 0.0;
     return (encounters / totalSeconds) * 3600.0;
   }
 

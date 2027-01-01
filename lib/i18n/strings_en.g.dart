@@ -1737,6 +1737,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_phase_dialog_title => 'Log Phase Shiny';
 	@override String get shiny_hunt_phase_pokemon_name => 'Which Pokémon appeared?';
 	@override String get shiny_hunt_save_phase_to_dex => 'Also mark phase shiny in Dex';
+	@override String get shiny_hunt_phase_select_pokemon_for_dex => 'Select a Pokémon from the suggestions to sync to Dex';
 	@override String get shiny_hunt_badge_tooltip => 'Active Shiny Hunts';
 	@override String get shiny_hunt_start_from_guide => '🎯 Start Hunt';
 	@override String get start => 'Start';
@@ -5154,6 +5155,7 @@ extension on TranslationsEn {
 			'shiny_hunt_phase_dialog_title' => 'Log Phase Shiny',
 			'shiny_hunt_phase_pokemon_name' => 'Which Pokémon appeared?',
 			'shiny_hunt_save_phase_to_dex' => 'Also mark phase shiny in Dex',
+			'shiny_hunt_phase_select_pokemon_for_dex' => 'Select a Pokémon from the suggestions to sync to Dex',
 			'shiny_hunt_badge_tooltip' => 'Active Shiny Hunts',
 			'shiny_hunt_start_from_guide' => '🎯 Start Hunt',
 			'start' => 'Start',
@@ -5503,9 +5505,9 @@ extension on TranslationsEn {
 			'tutorial_scanner_desk_zone_b_text' => 'Optional second zone for opponent info bars (top left/right): detects Pokémon instantly and checks missing evolutions.',
 			'tutorial_scanner_desk_multi_title' => 'Multi-Instances (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => 'Add parallel emulator windows or zones to scan multiple games simultaneously for encounters and shinies.',
-			'tutorial_scanner_desk_feed_title' => 'Live Events & OCR Options',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_scanner_desk_feed_title' => 'Live Events & OCR Options',
 			'tutorial_scanner_desk_feed_text' => 'All matches appear here with 1-click dex entry. Use the gear icon at the top to configure 9 game languages, scan interval, and custom patterns.',
 			'scanner_home_desktop_webcam' => 'Select tracker & webcam',
 			'scanner_home_desktop_only' => 'Desktop Tracker & Overlay',
@@ -6017,9 +6019,9 @@ extension on TranslationsEn {
 			'shiny_auto_reason_sparkle_delay' => 'Sparkle delay detected ({details})',
 			'shiny_auto_reason_color_dev' => 'Color deviation detected ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => 'Multi-Hunt · Auto-Counter · Scan Slots',
-			'tutorial_demo_shiny_auto_badge_subtitle' => 'Parallel hunts, per-hunt rules & shiny protection',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_demo_shiny_auto_badge_subtitle' => 'Parallel hunts, per-hunt rules & shiny protection',
 			'scanner_enlarged_waiting_text' => 'Waiting for text...',
 			'scanner_enlarged_close' => 'Close',
 			'scanner_self_scan_overlap_title' => 'PKScope overlaps the active scan area',
@@ -6531,9 +6533,9 @@ extension on TranslationsEn {
 			'event_region_na' => 'North America (NA)',
 			'event_region_jp' => 'Japan (JP)',
 			'event_region_kr' => 'Korea (KR)',
-			'event_region_tw_hk' => 'Taiwan / HK',
 			_ => null,
 		} ?? switch (path) {
+			'event_region_tw_hk' => 'Taiwan / HK',
 			'event_region_in_life' => 'In-Life',
 			'event_cat_home' => 'Pokémon HOME',
 			'event_cat_spinoff' => 'Spin-offs',

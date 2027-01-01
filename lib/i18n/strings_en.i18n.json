@@ -1703,6 +1703,7 @@
   "shiny_hunt_phase_dialog_title": "Log Phase Shiny",
   "shiny_hunt_phase_pokemon_name": "Which Pokémon appeared?",
   "shiny_hunt_save_phase_to_dex": "Also mark phase shiny in Dex",
+  "shiny_hunt_phase_select_pokemon_for_dex": "Select a Pokémon from the suggestions to sync to Dex",
   "shiny_hunt_badge_tooltip": "Active Shiny Hunts",
   "shiny_hunt_start_from_guide": "🎯 Start Hunt",
   "start": "Start",

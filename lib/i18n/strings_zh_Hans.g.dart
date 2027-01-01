@@ -1737,6 +1737,7 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get shiny_hunt_phase_dialog_title => '对数相闪亮';
 	@override String get shiny_hunt_phase_pokemon_name => '出现了哪些神奇宝贝？';
 	@override String get shiny_hunt_save_phase_to_dex => '也进入dex闪亮阶段';
+	@override String get shiny_hunt_phase_select_pokemon_for_dex => '请从建议列表中选择宝可梦以同步到图鉴';
 	@override String get shiny_hunt_badge_tooltip => '活跃闪光狩猎';
 	@override String get shiny_hunt_start_from_guide => '🎯 开始狩猎';
 	@override String get start => '开始';
@@ -5154,6 +5155,7 @@ extension on TranslationsZhHans {
 			'shiny_hunt_phase_dialog_title' => '对数相闪亮',
 			'shiny_hunt_phase_pokemon_name' => '出现了哪些神奇宝贝？',
 			'shiny_hunt_save_phase_to_dex' => '也进入dex闪亮阶段',
+			'shiny_hunt_phase_select_pokemon_for_dex' => '请从建议列表中选择宝可梦以同步到图鉴',
 			'shiny_hunt_badge_tooltip' => '活跃闪光狩猎',
 			'shiny_hunt_start_from_guide' => '🎯 开始狩猎',
 			'start' => '开始',
@@ -5503,9 +5505,9 @@ extension on TranslationsZhHans {
 			'tutorial_scanner_desk_zone_b_text' => '用于对手信息条的可选第二区域（左上/右上）：可以立即识别宝可梦并检查缺失的进化。',
 			'tutorial_scanner_desk_multi_title' => '多实例 (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => '添加平行的模拟器窗口或区域，以同时扫描多个游戏的遭遇和闪光宝可梦。',
-			'tutorial_scanner_desk_feed_title' => '实时事件与 OCR 选项',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_scanner_desk_feed_title' => '实时事件与 OCR 选项',
 			'tutorial_scanner_desk_feed_text' => '这里显示所有匹配项及一键条目。点击上方的齿轮可以设置9种游戏语言、扫描间隔和自定义模式。',
 			'scanner_home_desktop_webcam' => '选择追踪器和网络摄像头',
 			'scanner_home_desktop_only' => '桌面追踪器与覆盖层',
@@ -6017,9 +6019,9 @@ extension on TranslationsZhHans {
 			'shiny_auto_reason_sparkle_delay' => '检测到 Sparkle-Delay ({details})',
 			'shiny_auto_reason_color_dev' => '检测到颜色偏差 ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => '多重狩猎 · 自动反击 · 扫描插槽',
-			'tutorial_demo_shiny_auto_badge_subtitle' => '平行狩猎、每次狩猎规则与闪光保护',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_demo_shiny_auto_badge_subtitle' => '平行狩猎、每次狩猎规则与闪光保护',
 			'scanner_enlarged_waiting_text' => '等待文本...',
 			'scanner_enlarged_close' => '关闭',
 			'scanner_self_scan_overlap_title' => 'PKScope 位于主动扫描区域',
@@ -6531,9 +6533,9 @@ extension on TranslationsZhHans {
 			'event_region_na' => '北美 (NA)',
 			'event_region_jp' => '日本 (JP)',
 			'event_region_kr' => '韩国 (KR)',
-			'event_region_tw_hk' => '台湾 / 香港',
 			_ => null,
 		} ?? switch (path) {
+			'event_region_tw_hk' => '台湾 / 香港',
 			'event_region_in_life' => '现场（在生活中）',
 			'event_cat_home' => '宝可梦HOME',
 			'event_cat_spinoff' => '衍生产品',

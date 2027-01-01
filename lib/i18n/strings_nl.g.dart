@@ -1737,6 +1737,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_phase_dialog_title => 'Logfase glanzend';
 	@override String get shiny_hunt_phase_pokemon_name => 'Welke Pokémon zijn verschenen?';
 	@override String get shiny_hunt_save_phase_to_dex => 'Voer ook fase glanzend in de dex in';
+	@override String get shiny_hunt_phase_select_pokemon_for_dex => 'Selecteer een Pokémon uit de suggesties om te synchroniseren met de Dex';
 	@override String get shiny_hunt_badge_tooltip => 'Actieve Shiny Hunts';
 	@override String get shiny_hunt_start_from_guide => '🎯 Begin met jagen';
 	@override String get start => 'Begin';
@@ -5154,6 +5155,7 @@ extension on TranslationsNl {
 			'shiny_hunt_phase_dialog_title' => 'Logfase glanzend',
 			'shiny_hunt_phase_pokemon_name' => 'Welke Pokémon zijn verschenen?',
 			'shiny_hunt_save_phase_to_dex' => 'Voer ook fase glanzend in de dex in',
+			'shiny_hunt_phase_select_pokemon_for_dex' => 'Selecteer een Pokémon uit de suggesties om te synchroniseren met de Dex',
 			'shiny_hunt_badge_tooltip' => 'Actieve Shiny Hunts',
 			'shiny_hunt_start_from_guide' => '🎯 Begin met jagen',
 			'start' => 'Begin',
@@ -5503,9 +5505,9 @@ extension on TranslationsNl {
 			'tutorial_scanner_desk_zone_b_text' => 'Optionele tweede zone voor tegenstander-informatiebalken (links/rechts boven): herkent Pokémon onmiddellijk en controleert ontbrekende evoluties.',
 			'tutorial_scanner_desk_multi_title' => 'Multi-instanties (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => 'Voeg parallelle emulatorvensters of zones toe om meerdere spellen tegelijk te scannen op Encounters en Shinys.',
-			'tutorial_scanner_desk_feed_title' => 'Live-evenementen & OCR-opties',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_scanner_desk_feed_title' => 'Live-evenementen & OCR-opties',
 			'tutorial_scanner_desk_feed_text' => 'Hier verschijnen alle treffers inclusief 1-klik-invoer. Bovenaan met het tandwiel stel je 9 spelletjestalen, scanafinterval en eigen patronen in.',
 			'scanner_home_desktop_webcam' => 'Tracker & Webcam kiezen',
 			'scanner_home_desktop_only' => 'Desktop-tracker & overlay',
@@ -6017,9 +6019,9 @@ extension on TranslationsNl {
 			'shiny_auto_reason_sparkle_delay' => 'Sparkle-Delay gedetecteerd ({details})',
 			'shiny_auto_reason_color_dev' => 'Kleurafwijking gedetecteerd ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => 'Multi-Jacht · Auto-Teller · Scan-Sloten',
-			'tutorial_demo_shiny_auto_badge_subtitle' => 'Parallelle Hunts, Per-Hunt-regels & Shiny-bescherming',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_demo_shiny_auto_badge_subtitle' => 'Parallelle Hunts, Per-Hunt-regels & Shiny-bescherming',
 			'scanner_enlarged_waiting_text' => 'Wacht op tekst...',
 			'scanner_enlarged_close' => 'Sluiten',
 			'scanner_self_scan_overlap_title' => 'PKScope ligt in het actieve scangebied',
@@ -6531,9 +6533,9 @@ extension on TranslationsNl {
 			'event_region_na' => 'Noord-Amerika (NA)',
 			'event_region_jp' => 'Japan (JP)',
 			'event_region_kr' => 'Korea (KR)',
-			'event_region_tw_hk' => 'Taiwan / HK',
 			_ => null,
 		} ?? switch (path) {
+			'event_region_tw_hk' => 'Taiwan / HK',
 			'event_region_in_life' => 'Ter plaatse (In-Life)',
 			'event_cat_home' => 'Pokémon HOME',
 			'event_cat_spinoff' => 'Spin-offs',

@@ -1665,6 +1665,111 @@ void main() {
       expect(parsed.colorDeviationThreshold, equals(0.38));
       expect(parsed.customResetPatterns, equals(['Title Screen', '42']));
     });
+
+    test('updateHuntSettings before ensureSettingsLoaded preserves latest edit over loaded prefs', () async {
+      // Seed existing persisted settings with an older override for hunt-old and hunt-a
+      const persisted = ShinyAutoCounterSettings(
+        huntSettingsOverrides: {
+          'hunt-old': ShinyAutoCounterSettings(
+            detectionMode: ShinyHuntDetectionMode.eggHatch,
+            minResetCooldownMs: 2500,
+          ),
+          'hunt-a': ShinyAutoCounterSettings(
+            detectionMode: ShinyHuntDetectionMode.wildEncounter,
+            minResetCooldownMs: 900,
+          ),
+        },
+      );
+      await ShinyAutoCounterSettings.saveToPrefs(persisted);
+
+      final service = ShinyAutoCounterService.forTesting();
+      // Rapid edit BEFORE ensureSettingsLoaded finishes, followed by a newer direct updateSettings call
+      service.updateHuntSettings(
+        'hunt-a',
+        const ShinyAutoCounterSettings(
+          detectionMode: ShinyHuntDetectionMode.softReset,
+          minResetCooldownMs: 1111,
+        ),
+      );
+      service.updateHuntSettings(
+        'hunt-a',
+        const ShinyAutoCounterSettings(
+          detectionMode: ShinyHuntDetectionMode.screenTransitionOnly,
+          minResetCooldownMs: 2222,
+        ),
+      );
+
+      // Simulate a newer user edit happening as soon as persisted settings load,
+      // BEFORE any stale pre-load queued async callbacks could resume.
+      var firedOnce = false;
+      void onSettingsLoaded() {
+        if (firedOnce) return;
+        if (!service.settings.huntSettingsOverrides.containsKey('hunt-old')) {
+          return;
+        }
+        firedOnce = true;
+        service.updateHuntSettings(
+          'hunt-a',
+          const ShinyAutoCounterSettings(
+            detectionMode: ShinyHuntDetectionMode.eggHatch,
+            minResetCooldownMs: 3333,
+          ),
+        );
+      }
+      service.settingsNotifier.addListener(onSettingsLoaded);
+      await service.ensureSettingsLoaded();
+      service.settingsNotifier.removeListener(onSettingsLoaded);
+      // Wait for async saveToPrefs / any stale queued callbacks to settle
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(
+        service.settings.huntSettingsOverrides['hunt-old']?.minResetCooldownMs,
+        equals(2500),
+      );
+      expect(
+        service.settings.huntSettingsOverrides['hunt-a']?.detectionMode,
+        equals(ShinyHuntDetectionMode.eggHatch),
+      );
+      expect(
+        service.settings.huntSettingsOverrides['hunt-a']?.minResetCooldownMs,
+        equals(3333),
+      );
+
+      final reloaded = await ShinyAutoCounterSettings.loadFromPrefs();
+      expect(
+        reloaded?.huntSettingsOverrides['hunt-old']?.minResetCooldownMs,
+        equals(2500),
+      );
+      expect(
+        reloaded?.huntSettingsOverrides['hunt-a']?.minResetCooldownMs,
+        equals(3333),
+      );
+    });
+
+    test('assignSlotToHunt before ensureSettingsLoaded preserves latest edits and clears', () async {
+      const persisted = ShinyAutoCounterSettings(
+        slotToHuntOverrides: {
+          1: 'hunt-persisted-1',
+          2: 'hunt-persisted-2',
+        },
+      );
+      await ShinyAutoCounterSettings.saveToPrefs(persisted);
+
+      final service = ShinyAutoCounterService.forTesting();
+      service.assignSlotToHunt(1, 'hunt-intermediate');
+      service.assignSlotToHunt(1, 'hunt-final');
+      service.assignSlotToHunt(2, null);
+
+      await service.ensureSettingsLoaded();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(service.settings.slotToHuntOverrides[1], equals('hunt-final'));
+      expect(service.settings.slotToHuntOverrides.containsKey(2), isFalse);
+
+      final reloaded = await ShinyAutoCounterSettings.loadFromPrefs();
+      expect(reloaded?.slotToHuntOverrides[1], equals('hunt-final'));
+      expect(reloaded?.slotToHuntOverrides.containsKey(2), isFalse);
+    });
   });
 }
 

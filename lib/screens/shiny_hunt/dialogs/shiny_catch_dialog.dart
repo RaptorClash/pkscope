@@ -30,7 +30,38 @@ class _ShinyCatchDialogState extends State<ShinyCatchDialog> {
 
   bool _saveToDex = true;
   String? _selectedDexId;
+  bool _isSubmitting = false;
   final TextEditingController _notesController = TextEditingController();
+
+  Future<void> _handleConfirm(
+    DexProvider dexProvider,
+    String? effectiveDexId,
+  ) async {
+    if (_isSubmitting) return;
+    setState(() => _isSubmitting = true);
+    try {
+      final huntProvider = Provider.of<ShinyHuntProvider>(context, listen: false);
+      await huntProvider.completeHunt(
+        widget.hunt.id,
+        ballUsed: _selectedBall,
+        targetDexId: _saveToDex ? effectiveDexId : null,
+        targetUniqueId: widget.hunt.targetUniqueId,
+        dexProvider: dexProvider,
+        notes: _notesController.text.trim().isNotEmpty
+            ? _notesController.text.trim()
+            : null,
+      );
+      if (mounted) {
+        Navigator.of(context).pop(true);
+      }
+    } catch (e) {
+      debugPrint('ShinyCatchDialog confirm error: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -113,7 +144,9 @@ class _ShinyCatchDialogState extends State<ShinyCatchDialog> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    return Dialog(
+    return PopScope(
+      canPop: !_isSubmitting,
+      child: Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480, maxHeight: 680),
@@ -309,7 +342,9 @@ class _ShinyCatchDialogState extends State<ShinyCatchDialog> {
                   runSpacing: 8,
                   children: [
                     TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
                       child: Text(t.cancel),
                     ),
                     ElevatedButton.icon(
@@ -318,23 +353,19 @@ class _ShinyCatchDialogState extends State<ShinyCatchDialog> {
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       ),
-                      onPressed: () async {
-                        final huntProvider = Provider.of<ShinyHuntProvider>(context, listen: false);
-                        await huntProvider.completeHunt(
-                          widget.hunt.id,
-                          ballUsed: _selectedBall,
-                          targetDexId: _saveToDex ? effectiveDexId : null,
-                          targetUniqueId: widget.hunt.targetUniqueId,
-                          dexProvider: dexProvider,
-                          notes: _notesController.text.trim().isNotEmpty
-                              ? _notesController.text.trim()
-                              : null,
-                        );
-                        if (context.mounted) {
-                          Navigator.of(context).pop(true);
-                        }
-                      },
-                      icon: const Icon(Icons.check_circle),
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => _handleConfirm(dexProvider, effectiveDexId),
+                      icon: _isSubmitting
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.check_circle),
                       label: Text(t.confirm),
                     ),
                   ],
@@ -343,6 +374,7 @@ class _ShinyCatchDialogState extends State<ShinyCatchDialog> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

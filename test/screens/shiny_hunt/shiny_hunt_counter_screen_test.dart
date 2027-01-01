@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -197,6 +197,8 @@ void main() {
     String status = 'active',
     String? ballUsed,
     DateTime? completedAt,
+    int totalTimeSeconds = 0,
+    DateTime? timerStartedAt,
   }) async {
     final now = DateTime.now();
     final hunt = ShinyHunt(
@@ -219,6 +221,8 @@ void main() {
       status: status,
       ballUsed: ballUsed,
       completedAt: completedAt,
+      totalTimeSeconds: totalTimeSeconds,
+      timerStartedAt: timerStartedAt,
       createdAt: now,
       updatedAt: now,
     );
@@ -507,6 +511,11 @@ void main() {
     await pumpView(tester);
 
     expect(find.byType(RecordPhaseDialog), findsOneWidget);
+    // Select Pokémon from autocomplete first so Dex Sync checkbox is enabled
+    await tester.enterText(find.byType(TextField), 'Glurak');
+    await pumpView(tester);
+    await tester.tap(find.text('Glurak').last);
+    await pumpView(tester);
     // Tap Dex Sync checkbox
     await tester.tap(find.text(t.shiny_hunt_save_phase_to_dex));
     await pumpView(tester);
@@ -858,5 +867,63 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Key P does not pause or resume hunt while lock mode is enabled', (tester) async {
+    final hunt = await createTestHunt(id: 'hunt-lock-keyp');
+    await tester.pumpWidget(buildTestWidget(hunt.id));
+    await pumpView(tester);
+
+    // Enable Tap-Only lock mode
+    await tester.tap(find.byIcon(Icons.lock_open_rounded));
+    await pumpView(tester);
+    expect(find.byIcon(Icons.lock_rounded), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
+    await pumpView(tester);
+    expect(huntProvider.getHuntById(hunt.id)!.isActive, isTrue);
+
+    // Disable lock mode -> Key P pauses and resumes
+    await tester.tap(find.byIcon(Icons.lock_rounded));
+    await pumpView(tester);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
+    await pumpView(tester);
+    expect(huntProvider.getHuntById(hunt.id)!.isPaused, isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
+    await pumpView(tester);
+    expect(huntProvider.getHuntById(hunt.id)!.isActive, isTrue);
+  });
+
+  testWidgets('Displays 0 / h pace when total hunt duration is under 10 seconds', (tester) async {
+    final hunt = await createTestHunt(
+      id: 'hunt-pace-guard',
+      currentEncounters: 1,
+      totalTimeSeconds: 1,
+      status: 'paused',
+    );
+    await tester.pumpWidget(buildTestWidget(hunt.id));
+    await pumpView(tester);
+
+    expect(find.text('0 / h'), findsOneWidget);
+    expect(find.text('3600 / h'), findsNothing);
+  });
+
+  testWidgets('Disposing old counter screen does not clear another active counter hunt', (tester) async {
+    final huntA = await createTestHunt(id: 'hunt-dispose-a', title: 'Hunt A');
+    final huntB = await createTestHunt(id: 'hunt-dispose-b', title: 'Hunt B');
+
+    await tester.pumpWidget(buildTestWidget(huntA.id));
+    await pumpView(tester);
+    expect(huntProvider.activeCounterHuntId, huntA.id);
+
+    // Simulate another screen having taken over activeCounterHuntId before dispose
+    huntProvider.setActiveCounterHunt(huntB.id);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+
+    expect(huntProvider.activeCounterHuntId, huntB.id);
   });
 }

@@ -1737,6 +1737,7 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get shiny_hunt_phase_dialog_title => '빛나는 로그 단계';
 	@override String get shiny_hunt_phase_pokemon_name => '어떤 포켓몬이 나타났나요?';
 	@override String get shiny_hunt_save_phase_to_dex => '또한 dex에 빛나는 단계를 입력하세요.';
+	@override String get shiny_hunt_phase_select_pokemon_for_dex => '도감에 동기화하려면 제안 목록에서 포켓몬을 선택하세요';
 	@override String get shiny_hunt_badge_tooltip => '활발한 빛나는 사냥';
 	@override String get shiny_hunt_start_from_guide => '🎯 사냥 시작';
 	@override String get start => '시작';
@@ -5154,6 +5155,7 @@ extension on TranslationsKo {
 			'shiny_hunt_phase_dialog_title' => '빛나는 로그 단계',
 			'shiny_hunt_phase_pokemon_name' => '어떤 포켓몬이 나타났나요?',
 			'shiny_hunt_save_phase_to_dex' => '또한 dex에 빛나는 단계를 입력하세요.',
+			'shiny_hunt_phase_select_pokemon_for_dex' => '도감에 동기화하려면 제안 목록에서 포켓몬을 선택하세요',
 			'shiny_hunt_badge_tooltip' => '활발한 빛나는 사냥',
 			'shiny_hunt_start_from_guide' => '🎯 사냥 시작',
 			'start' => '시작',
@@ -5503,9 +5505,9 @@ extension on TranslationsKo {
 			'tutorial_scanner_desk_zone_b_text' => '상대 정보 바(왼쪽/오른쪽 상단)를 위한 선택적 두 번째 존: 포켓몬을 즉시 인식하고 진화 누락을 확인합니다.',
 			'tutorial_scanner_desk_multi_title' => '멀티 인스턴스 (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => '여러 게임을 동시에 Encounters와 Shinys에서 스캔할 수 있도록 병렬 에뮬레이터 창이나 영역을 추가하세요.',
-			'tutorial_scanner_desk_feed_title' => '라이브 이벤트 & OCR 옵션',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_scanner_desk_feed_title' => '라이브 이벤트 & OCR 옵션',
 			'tutorial_scanner_desk_feed_text' => '여기에는 모든 결과와 1클릭 항목이 표시됩니다. 위의 톱니바퀴를 통해 9개의 게임 언어, 스캔 간격 및 사용자 정의 패턴을 설정할 수 있습니다.',
 			'scanner_home_desktop_webcam' => '트래커 & 웹캠 선택',
 			'scanner_home_desktop_only' => '데스크탑 추적기 및 오버레이',
@@ -6017,9 +6019,9 @@ extension on TranslationsKo {
 			'shiny_auto_reason_sparkle_delay' => '반짝임 지연 감지됨 ({details})',
 			'shiny_auto_reason_color_dev' => '색상 편차 감지됨 ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => '멀티 헌트 · 자동 카운터 · 스캔 슬롯',
-			'tutorial_demo_shiny_auto_badge_subtitle' => '병렬 헌트, 헌트별 규칙 및 샤이니 보호',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_demo_shiny_auto_badge_subtitle' => '병렬 헌트, 헌트별 규칙 및 샤이니 보호',
 			'scanner_enlarged_waiting_text' => '텍스트를 기다리는 중...',
 			'scanner_enlarged_close' => '닫기',
 			'scanner_self_scan_overlap_title' => '포케볼트는 활성 스캔 영역에 있습니다',
@@ -6531,9 +6533,9 @@ extension on TranslationsKo {
 			'event_region_na' => '북아메리카 (NA)',
 			'event_region_jp' => '일본 (JP)',
 			'event_region_kr' => '한국 (KR)',
-			'event_region_tw_hk' => '대만 / 홍콩',
 			_ => null,
 		} ?? switch (path) {
+			'event_region_tw_hk' => '대만 / 홍콩',
 			'event_region_in_life' => '현장 (실시간)',
 			'event_cat_home' => '포켓몬 홈',
 			'event_cat_spinoff' => '스핀오프',
