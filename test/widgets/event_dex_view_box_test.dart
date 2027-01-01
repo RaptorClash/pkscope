@@ -6,6 +6,7 @@ import 'package:pkscope/models/user_dex.dart';
 import 'package:pkscope/providers/dex_provider.dart';
 import 'package:pkscope/providers/settings_provider.dart';
 import 'package:pkscope/screens/dex/dex_box_view.dart';
+import 'package:pkscope/screens/dex/dex_screen.dart';
 import 'package:pkscope/widgets/event_dex/event_dex_view.dart';
 import 'package:pkscope_core/models.dart' show EventDistribution;
 import 'package:provider/provider.dart';
@@ -13,16 +14,20 @@ import 'package:provider/provider.dart';
 class _FakeDexProvider extends DexProvider {
   _FakeDexProvider() : super();
 
+  final List<UserDex> _fakeDexes = [];
   final List<UserDex> savedDexes = [];
+
+  @override
+  List<UserDex> get userDexes => _fakeDexes;
 
   @override
   Future<void> saveUserDexAndSync(UserDex dex) async {
     savedDexes.add(dex);
-    final idx = userDexes.indexWhere((d) => d.id == dex.id);
+    final idx = _fakeDexes.indexWhere((d) => d.id == dex.id);
     if (idx >= 0) {
-      userDexes[idx] = dex;
+      _fakeDexes[idx] = dex;
     } else {
-      userDexes.add(dex);
+      _fakeDexes.add(dex);
     }
     notifyListeners();
   }
@@ -395,6 +400,179 @@ void main() {
 
       expect(find.byType(DexBoxView), findsOneWidget);
       expect(find.byType(PageView), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    test('appends newly added unplaced events when customBoxes is non-empty', () {
+      final ev1 = _makeEvent(1, pokemonId: 25);
+      final ev2 = _makeEvent(2, pokemonId: 151);
+      final ev3 = _makeEvent(3, pokemonId: 25);
+      final pokemonById = {for (final p in samplePokemon) p.id: p};
+      final dex = UserDex.fallback('ev-unplaced').copyWith(
+        region: 'event_dex',
+        customBoxes: [
+          CustomBoxState(
+            title: 'My Event Vault',
+            regionKey: 'event_custom',
+            columns: 6,
+            rows: 5,
+            pokemonIds: [ev2.dexUniqueId, '', ev1.dexUniqueId],
+          ),
+        ],
+      );
+
+      final boxes = EventDexView.buildEventBoxes(
+        events: [ev1, ev2, ev3],
+        pokemonById: pokemonById,
+        dex: dex,
+        languageCode: 'en',
+        hasActiveAdHocFilters: false,
+      );
+
+      expect(boxes.length, 2);
+      expect(boxes[0].title, 'My Event Vault');
+      expect(boxes[0].entries[0].uniqueId, ev2.dexUniqueId);
+      expect(boxes[0].entries[1].uniqueId, isEmpty);
+      expect(boxes[0].entries[2].uniqueId, ev1.dexUniqueId);
+      expect(boxes[1].entries.map((e) => e.uniqueId), [ev3.dexUniqueId]);
+    });
+
+    testWidgets('disables edit mode and guards move/swap when ad-hoc filter is active', (tester) async {
+      await LocaleSettings.setLocale(AppLocale.en);
+      final provider = _FakeDexProvider();
+      addTearDown(provider.dispose);
+      final ev1 = _makeEvent(1, pokemonId: 25);
+      final ev2 = _makeEvent(2, pokemonId: 151);
+      final dex = UserDex.fallback('ev-filter-guard').copyWith(
+        region: 'event_dex',
+        viewMode: 'box',
+      );
+      final savedBoxesCalls = <List<CustomBoxState>>[];
+
+      await tester.pumpWidget(
+        wrap(
+          EventDexView(
+            dex: dex,
+            events: [ev1, ev2],
+            allPokemon: samplePokemon,
+            instances: const [],
+            showEventsGalleryLinks: false,
+            languageCode: 'en',
+            provider: provider,
+            isEditMode: true,
+            onSaveCustomBoxes: savedBoxesCalls.add,
+            onToggleCaught: (_) {},
+            onToggleShiny: (_) {},
+            onToggleLanguage: (_, _) {},
+            onChangeViewMode: (_) {},
+            onUpdateFilters: ({regions, categories, types}) {},
+            onRefreshFeed: () async {},
+            onOpenInstances: (_) {},
+          ),
+          provider: provider,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      // Out-of-bounds sourceSlotIndex with no ad-hoc filter must not throw RangeError
+      final unfilteredBoxView = tester.widget<DexBoxView>(find.byType(DexBoxView));
+      expect(unfilteredBoxView.isEditMode, isTrue);
+      expect(unfilteredBoxView.isSearchActive, isFalse);
+      expect(
+        () => unfilteredBoxView.actionDelegate.onMovePokemonWithSource(
+          ev1.dexUniqueId,
+          0,
+          1,
+          0,
+          999,
+        ),
+        returnsNormally,
+      );
+      expect(
+        () => unfilteredBoxView.actionDelegate.onSwapPokemonWithSource(
+          ev1.dexUniqueId,
+          0,
+          1,
+          0,
+          999,
+        ),
+        returnsNormally,
+      );
+      expect(savedBoxesCalls, isEmpty);
+
+      // Enter an ad-hoc search query so only Event 1 matches
+      await tester.enterText(find.byKey(const Key('event_filter_search')), 'Event 1');
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final filteredBoxView = tester.widget<DexBoxView>(find.byType(DexBoxView));
+      expect(filteredBoxView.isEditMode, isFalse);
+      expect(filteredBoxView.isSearchActive, isTrue);
+
+      filteredBoxView.actionDelegate.onMovePokemonWithSource(
+        ev1.dexUniqueId,
+        0,
+        1,
+        0,
+        0,
+      );
+      filteredBoxView.actionDelegate.onSwapPokemonWithSource(
+        ev1.dexUniqueId,
+        0,
+        1,
+        0,
+        0,
+      );
+      expect(savedBoxesCalls, isEmpty);
+      expect(provider.savedDexes, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('DexScreen persists event_dex viewMode when toggling layout chips', (tester) async {
+      await LocaleSettings.setLocale(AppLocale.en);
+      final provider = _FakeDexProvider();
+      addTearDown(provider.dispose);
+      final settings = SettingsProvider();
+      addTearDown(settings.dispose);
+
+      final ev1 = _makeEvent(1, pokemonId: 25);
+      final dex = UserDex.fallback('ev-persist-view').copyWith(
+        region: 'event_dex',
+        title: 'Event Dex Persist',
+        viewMode: 'list',
+      );
+      provider.userDexes.add(dex);
+      provider.eventDistributions.add(ev1);
+      provider.allPokemon.addAll(samplePokemon);
+
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MultiProvider(
+            providers: [
+              ChangeNotifierProvider<SettingsProvider>.value(value: settings),
+              ChangeNotifierProvider<DexProvider>.value(value: provider),
+            ],
+            child: MaterialApp(
+              home: DexScreen(
+                initialDex: dex,
+                pokemonList: samplePokemon,
+              ),
+            ),
+          ),
+        ),
+      );
+      // Let DexScreen._initializeDataAsync settle cleanly (no real DB in this test)
+      for (int i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      await tester.tap(find.byKey(const Key('event_layout_box_btn')));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(provider.savedDexes, isNotEmpty);
+      expect(provider.savedDexes.last.viewMode, 'box');
+
+      await tester.tap(find.byKey(const Key('event_layout_grid_btn')));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(provider.savedDexes.last.viewMode, 'list');
       expect(tester.takeException(), isNull);
     });
   });

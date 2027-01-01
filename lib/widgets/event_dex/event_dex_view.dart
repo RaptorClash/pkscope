@@ -128,8 +128,10 @@ class EventDexView extends StatefulWidget {
   /// Packs filtered [events] into 30-slot [BoxData] boxes (`crossAxisCount: 6`).
   ///
   /// When `!hasActiveAdHocFilters && dex.customBoxes.isNotEmpty`, resolves saved
-  /// custom box slots against [events]; otherwise dynamically groups by
-  /// `dex.eventViewMode` (`by_event` = category label, `by_pokemon` = `#id Name`).
+  /// custom box slots against [events] and appends any unplaced events (e.g.
+  /// newly synced distributions) in dynamically grouped overflow boxes; otherwise
+  /// dynamically groups all [events] by `dex.eventViewMode` (`by_event` = category
+  /// label, `by_pokemon` = `#id Name`).
   static List<BoxData> buildEventBoxes({
     required List<EventDistribution> events,
     required Map<int, Pokemon> pokemonById,
@@ -144,19 +146,56 @@ class EventDexView extends StatefulWidget {
     };
 
     if (!hasActiveAdHocFilters && dex.customBoxes.isNotEmpty) {
-      return dex.customBoxes.map((cb) {
+      final placedUids = <String>{};
+      final customResult = dex.customBoxes.map((cb) {
         final cols = cb.columns > 0 ? cb.columns : 6;
         final mapped = cb.pokemonIds.map((uid) {
           if (uid.isEmpty) return DexDisplayEntry.emptyEntry;
           if (uid.startsWith('placeholder') || uid.startsWith('empty_placeholder')) {
             return DexDisplayEntry.placeholderEntry(uid);
           }
+          placedUids.add(uid);
           return entriesByUid[uid] ?? DexDisplayEntry.emptyEntry;
         }).toList();
         return BoxData(cb.title, cb.regionKey, mapped, cols);
       }).toList();
+
+      final unplaced = events
+          .where((ev) => !placedUids.contains(ev.dexUniqueId))
+          .toList();
+      if (unplaced.isNotEmpty) {
+        customResult.addAll(
+          _packGroupedEvents(
+            events: unplaced,
+            pokemonById: pokemonById,
+            dex: dex,
+            languageCode: languageCode,
+            entriesByUid: entriesByUid,
+            capacity: capacity,
+          ),
+        );
+      }
+      return customResult;
     }
 
+    return _packGroupedEvents(
+      events: events,
+      pokemonById: pokemonById,
+      dex: dex,
+      languageCode: languageCode,
+      entriesByUid: entriesByUid,
+      capacity: capacity,
+    );
+  }
+
+  static List<BoxData> _packGroupedEvents({
+    required List<EventDistribution> events,
+    required Map<int, Pokemon> pokemonById,
+    required UserDex dex,
+    required String languageCode,
+    required Map<String, DexDisplayEntry> entriesByUid,
+    required int capacity,
+  }) {
     final isByPokemon = dex.eventViewMode == 'by_pokemon';
     final grouped = <String, List<EventDistribution>>{};
     for (final ev in events) {
@@ -267,6 +306,7 @@ class _EventDexViewState extends State<EventDexView> {
     int? sourceBoxIndex,
     int? sourceSlotIndex,
   ) {
+    if (_hasActiveAdHocFilters) return;
     final custom = _materializeCustomBoxes(boxes);
     if (targetBoxIndex < 0 || targetBoxIndex >= custom.length) return;
     if (targetIndex < 0 || targetIndex >= custom[targetBoxIndex].pokemonIds.length) return;
@@ -283,7 +323,12 @@ class _EventDexViewState extends State<EventDexView> {
         }
       }
     }
-    if (srcBox < 0 || srcBox >= custom.length || srcSlot < 0) return;
+    if (srcBox < 0 ||
+        srcBox >= custom.length ||
+        srcSlot < 0 ||
+        srcSlot >= custom[srcBox].pokemonIds.length) {
+      return;
+    }
 
     final targetId = custom[targetBoxIndex].pokemonIds[targetIndex];
     custom[targetBoxIndex].pokemonIds[targetIndex] = sourceUniqueId;
@@ -299,6 +344,7 @@ class _EventDexViewState extends State<EventDexView> {
     int? sourceBoxIndex,
     int? sourceSlotIndex,
   ) {
+    if (_hasActiveAdHocFilters) return;
     final custom = _materializeCustomBoxes(boxes);
     if (targetBoxIndex < 0 || targetBoxIndex >= custom.length) return;
     if (targetIndex < 0 || targetIndex >= custom[targetBoxIndex].pokemonIds.length) return;
@@ -315,7 +361,12 @@ class _EventDexViewState extends State<EventDexView> {
         }
       }
     }
-    if (srcBox < 0 || srcBox >= custom.length || srcSlot < 0) return;
+    if (srcBox < 0 ||
+        srcBox >= custom.length ||
+        srcSlot < 0 ||
+        srcSlot >= custom[srcBox].pokemonIds.length) {
+      return;
+    }
 
     custom[srcBox].pokemonIds[srcSlot] = '';
     custom[targetBoxIndex].pokemonIds[targetIndex] = sourceUniqueId;
@@ -633,8 +684,8 @@ class _EventDexViewState extends State<EventDexView> {
         pageController: _boxPageController,
         separateForms: true,
         highlightedIds: const {},
-        isSearchActive: false,
-        isEditMode: widget.isEditMode,
+        isSearchActive: _hasActiveAdHocFilters,
+        isEditMode: widget.isEditMode && !_hasActiveAdHocFilters,
         selectedForEdit: widget.selectedForEdit,
         actionDelegate: DefaultBoxActionDelegate(
           onSelectionChangedHandler: widget.onSelectionChanged,

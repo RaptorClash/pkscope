@@ -1412,6 +1412,10 @@ class _DexScreenState extends State<DexScreen> {
                 }
               });
             }
+            final nextViewMode = isBox ? 'box' : 'list';
+            if (liveDex.viewMode != nextViewMode) {
+              provider.saveUserDexAndSync(liveDex.copyWith(viewMode: nextViewMode));
+            }
           },
           onSaveCustomBoxes: (customBoxes) {
             final updated = liveDex.copyWith(customBoxes: customBoxes);
