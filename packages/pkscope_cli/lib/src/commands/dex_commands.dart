@@ -168,7 +168,11 @@ class _DexCreateCommand extends BaseCliCommand {
       ..addFlag('mega', defaultsTo: false, help: 'Include Mega Evolutions.')
       ..addFlag('gmax', defaultsTo: false, help: 'Include Gigantamax forms.')
       ..addFlag('other', defaultsTo: false, help: 'Include other forms.')
+      ..addFlag('trades', defaultsTo: false, help: 'Include in-game trade Pokémon.')
+      ..addFlag('gifts', defaultsTo: false, help: 'Include gift Pokémon.')
+      ..addFlag('glitch', defaultsTo: false, help: 'Include glitch Pokémon.')
       ..addFlag('include-events', defaultsTo: false, help: 'Include Event Pokémon.')
+      ..addOption('folder', defaultsTo: 'root', help: 'Target folder ID (defaults to root).')
       ..addOption('event-regions', help: 'Comma-separated event regions (e.g. EU,GLOBAL).')
       ..addOption('event-categories', help: 'Comma-separated event categories (e.g. MAIN_GEN9,HOME).')
       ..addOption('event-types', help: 'Comma-separated event types (e.g. WIFI,SERIAL_CODE).')
@@ -193,12 +197,16 @@ class _DexCreateCommand extends BaseCliCommand {
       includeMega: argResults!['mega'] as bool,
       includeGMax: argResults!['gmax'] as bool,
       includeOther: argResults!['other'] as bool,
+      includeTrades: argResults!['trades'] as bool,
+      includeGifts: argResults!['gifts'] as bool,
+      includeGlitch: argResults!['glitch'] as bool,
       includeEvents: (argResults!['include-events'] as bool) ||
           argResults!['region'] == 'event_dex',
       eventRegions: splitCsv(argResults!['event-regions']?.toString()),
       eventCategories: splitCsv(argResults!['event-categories']?.toString()),
       eventTypes: splitCsv(argResults!['event-types']?.toString()),
       specialGames: splitCsv(argResults!['special-games']?.toString()),
+      folderId: argResults!['folder'] as String,
     );
     if (ctx.isJson() || (argResults?['json'] == true)) {
       ctx.writeJson(created);

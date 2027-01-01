@@ -194,6 +194,48 @@ void main() {
       expect(jsonDecode(out4)['dexes'], isEmpty);
     });
 
+    test('dex create supports --trades, --gifts, --glitch, --folder and rejects unknown folder', () async {
+      final (cf, outF, _) = await runCli(['folder', 'create', 'Special Folder', '--json']);
+      expect(cf, 0);
+      final folderId = jsonDecode(outF)['id'] as String;
+
+      final (c1, out1, err1) = await runCli([
+        'dex',
+        'create',
+        '--name',
+        'Full Dex',
+        '--region',
+        'kanto_regional',
+        '--trades',
+        '--gifts',
+        '--glitch',
+        '--folder',
+        folderId,
+        '--json',
+      ]);
+      expect(c1, 0, reason: 'stderr: $err1');
+      final created = jsonDecode(out1) as Map<String, dynamic>;
+      expect(created['includeTrades'], isTrue);
+      expect(created['includeGifts'], isTrue);
+      expect(created['includeGlitch'], isTrue);
+
+      final (fl, outList, _) = await runCli(['folder', 'list', '--json']);
+      expect(fl, 0);
+      final structure = (jsonDecode(outList)['structure'] as Map<String, dynamic>);
+      expect(structure[folderId], contains(created['id']));
+
+      final (cBad, _, errBad) = await runCli([
+        'dex',
+        'create',
+        '--name',
+        'Invalid Folder Dex',
+        '--folder',
+        'missing_folder_id',
+      ]);
+      expect(cBad, isNonZero);
+      expect(errBad, contains('missing_folder_id'));
+    });
+
     test('searches Pokemon across languages and marks caught/shiny status', () async {
       final (_, outDex, _) = await runCli([
         'dex',

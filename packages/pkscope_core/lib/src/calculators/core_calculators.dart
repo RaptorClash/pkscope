@@ -220,11 +220,25 @@ class CoreCalculators {
           'Pass the shiny DV gene via Red Gyarados (Egg Groups Monster/Dragon) or Shiny Ditto to achieve 1:64 egg odds.',
     },
     {
+      'id': 'gen3',
+      'title': 'Gen 3 (RSE/FRLG) — Full Odds Soft Resets, Run Aways & RNG',
+      'odds': '1:8192 (No Shiny Charm)',
+      'summary':
+          'No Shiny Charm exists in Gen 3. Standard hunting uses 1:8192 random encounters or soft resets in RS/FRLG; in Emerald, use Run Aways for legendaries because the PRNG always starts on seed 0.',
+    },
+    {
       'id': 'gen4',
       'title': 'Gen 4 (DPPt/HGSS) — Poké Radar & Masuda',
       'odds': '1:200 at Chain 40 | 1:1638 Masuda',
       'summary':
           'Chain 40 encounters with Poké Radar in DPPt, always pick patches 4 steps away with matching grass shake.',
+    },
+    {
+      'id': 'gen5',
+      'title': 'Gen 5 (BW/B2W2) — Shiny Charm Debut, Masuda & Double Grass',
+      'odds': '1:2731 Wild w/ Charm | 1:1024 Masuda w/ Charm | 1:8192 Base',
+      'summary':
+          'B2W2 introduces the Shiny Charm (+2 extra rolls). Combine with Double Grass for faster encounters or Masuda Method breeding (+5 rolls, 1:1365 without Charm, 1:1024 with Charm).',
     },
     {
       'id': 'gen6',
@@ -239,6 +253,13 @@ class CoreCalculators {
       'odds': '1:273 (Charm + Chain 31+)',
       'summary':
           'Use Adrenaline Orb and False Swipe; at 31+ SOS calls, 13 extra shiny rolls trigger (1:315 without Charm, 1:273 with Charm).',
+    },
+    {
+      'id': 'gen8',
+      'title': 'Gen 8 (SwSh/BDSP) — Dynamax Adventures, Masuda & Poké Radar',
+      'odds': '1:100 Dynamax Adventures (Charm) | 1:512 Masuda (Charm) | 1:99 BDSP Radar Chain 40',
+      'summary':
+          'SwSh Dynamax Adventures offer 1:300 base (1:100 with Charm) for legendaries and rental Pokémon. Brilliant Aura KOs boost odds for that species, while BDSP Poké Radar reaches 1:99 at Chain 40.',
     },
     {
       'id': 'gen8_5',

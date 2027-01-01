@@ -298,6 +298,19 @@ void main() {
       expect(gen6['odds'], isNot(contains('1:512 Friend Safari')));
     });
 
+    test('shinyGuides includes gen1..gen9 (incl. gen3, gen5, gen8) in order with complete fields', () {
+      final ids = CoreCalculators.shinyGuides.map((g) => g['id']).toList();
+      expect(
+        ids,
+        ['gen1', 'gen2', 'gen3', 'gen4', 'gen5', 'gen6', 'gen7', 'gen8', 'gen8_5', 'gen9'],
+      );
+      for (final guide in CoreCalculators.shinyGuides) {
+        expect(guide['title']?.trim(), isNotEmpty, reason: 'title missing for ${guide['id']}');
+        expect(guide['odds']?.trim(), isNotEmpty, reason: 'odds missing for ${guide['id']}');
+        expect(guide['summary']?.trim(), isNotEmpty, reason: 'summary missing for ${guide['id']}');
+      }
+    });
+
     test('provides centralized ball and status catch multipliers', () {
       expect(CoreCalculators.ballMultiplierFor('master'), 255.0);
       expect(CoreCalculators.ballMultiplierFor('ULTRA'), 2.0);

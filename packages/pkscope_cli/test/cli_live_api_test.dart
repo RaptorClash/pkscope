@@ -148,7 +148,15 @@ void main() {
             ]
           }));
         case 'POST /api/dexes':
-          req.response.write(jsonEncode({'id': 'dex_live_2', 'title': body['title'], 'region': body['region']}));
+          req.response.write(jsonEncode({
+            'id': 'dex_live_2',
+            'title': body['title'],
+            'region': body['region'],
+            'includeTrades': body['includeTrades'] ?? false,
+            'includeGifts': body['includeGifts'] ?? false,
+            'includeGlitch': body['includeGlitch'] ?? false,
+            'folderId': body['folderId'] ?? 'root',
+          }));
         case 'GET /api/dexes/dex_live_1/entries':
           req.response.write(jsonEncode({
             'dex': {'id': 'dex_live_1', 'title': 'Live Kanto', 'region': 'kanto_regional'},
@@ -323,6 +331,35 @@ void main() {
     expect((await runLive(['dex', 'list', '--json'])).$1, 0);
     expect((await runLive(['dex', 'show', 'dex_live_1', '--json'])).$1, 0);
     expect((await runLive(['dex', 'create', '--name', 'Live2', '--json'])).$1, 0);
+    final liveCreateSpecial = await runLive([
+      'dex',
+      'create',
+      '--name',
+      'LiveSpecial',
+      '--trades',
+      '--gifts',
+      '--glitch',
+      '--folder',
+      'f_live_1',
+      '--json',
+    ]);
+    expect(liveCreateSpecial.$1, 0, reason: 'stderr: ${liveCreateSpecial.$3}');
+    final liveSpecialJson = jsonDecode(liveCreateSpecial.$2) as Map<String, dynamic>;
+    expect(liveSpecialJson['includeTrades'], isTrue);
+    expect(liveSpecialJson['includeGifts'], isTrue);
+    expect(liveSpecialJson['includeGlitch'], isTrue);
+    expect(liveSpecialJson['folderId'], 'f_live_1');
+
+    final liveBadFolder = await runLive([
+      'dex',
+      'create',
+      '--name',
+      'LiveBadFolder',
+      '--folder',
+      'nonexistent_folder',
+    ]);
+    expect(liveBadFolder.$1, isNonZero);
+    expect(liveBadFolder.$3, contains('nonexistent_folder'));
     expect((await runLive(['dex', 'rename', 'dex_live_1', 'LiveRenamed', '--json'])).$1, 0);
     expect((await runLive(['dex', 'delete', 'dex_live_1', '--json'])).$1, 0);
 

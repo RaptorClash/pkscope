@@ -623,8 +623,8 @@ extension _TuiAppInput on TuiApp {
           cyclePokemonLanguage();
         case 5:
           if (ev.key == TuiKey.enter || ev.char == ' ') {
-            if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
-              _trackWrite(_liveSync.apiClient!.triggerSync());
+            if (_gateway.isLive) {
+              _trackWrite(_gateway.triggerSync().then((_) {}));
               _setStatus('✓ Sync triggered');
             } else {
               _setStatus('Cloud sync requires running GUI');

@@ -175,6 +175,15 @@ class ProviderLocalApiBackend implements LocalApiBackend {
   @override
   Future<Map<String, dynamic>> createDex(Map<String, dynamic> body) async {
     await dexProvider.initialized;
+    final rawFolderId = body['folderId']?.toString().trim() ?? '';
+    final folderId = rawFolderId.isEmpty ? 'root' : rawFolderId;
+    if (folderId != 'root' &&
+        !dexProvider.folders.any((f) => f.id == folderId)) {
+      throw ApiHttpException(
+        HttpStatus.badRequest,
+        'Folder "$folderId" not found.',
+      );
+    }
     return _runSuppressedDex(() async {
       final title = body['title']?.toString().trim();
       final region = body['region']?.toString().trim();
@@ -187,10 +196,14 @@ class ProviderLocalApiBackend implements LocalApiBackend {
         (body['includeGMax'] as bool?) ?? false,
         (body['includeOther'] as bool?) ?? false,
         (body['isShinyDex'] as bool?) ?? false,
-        body['folderId']?.toString() ?? 'root',
+        folderId,
         includeTrades: (body['includeTrades'] as bool?) ?? false,
         includeGifts: (body['includeGifts'] as bool?) ?? false,
         includeGlitch: (body['includeGlitch'] as bool?) ?? false,
+        includeEvents: (body['includeEvents'] as bool?) ?? false,
+        eventRegions: _parseStringList(body['eventRegions']) ?? const [],
+        eventCategories: _parseStringList(body['eventCategories']) ?? const [],
+        eventTypes: _parseStringList(body['eventTypes']) ?? const [],
         specialGames: _parseStringList(body['specialGames']) ?? const [],
       );
       return created.toJson();
