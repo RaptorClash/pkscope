@@ -1065,13 +1065,7 @@ class ShinyAutoCounterService {
           _resetSlotForHuntChange(slot);
           slotsChanged = true;
         } else if (stepChanged) {
-          slot.updateTarget(
-            pokemonId: resolvedTarget.pokemonId,
-            pokemonName: resolvedTarget.pokemonName,
-            huntId: assigned,
-            incrementStep: resolvedTarget.incrementStep,
-            localizedNames: resolvedTarget.localizedNames,
-          );
+          slot.setIncrementStep(resolvedTarget.incrementStep);
           slotsChanged = true;
         }
         final hasOverride =

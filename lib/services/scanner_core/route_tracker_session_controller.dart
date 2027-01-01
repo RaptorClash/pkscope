@@ -302,18 +302,19 @@ class RouteTrackerSessionController {
 
     final persistFuture = _persistChain.then((_) => onPersistGames(next));
     _persistChain = persistFuture.catchError((_) {});
-    await persistFuture;
 
-    if (_disposed || token != _loadToken) return;
-    final service = _encounterService;
-    if (service == null) return;
-
-    final resolvedDisplayName = _matcher?.resolveDisplayName(
-          current.canonicalLocation,
-          languageCode: LocaleSettings.currentLocale.languageCode,
-        ) ??
-        current.displayName;
     try {
+      await persistFuture;
+
+      if (_disposed || token != _loadToken) return;
+      final service = _encounterService;
+      if (service == null) return;
+
+      final resolvedDisplayName = _matcher?.resolveDisplayName(
+            current.canonicalLocation,
+            languageCode: LocaleSettings.currentLocale.languageCode,
+          ) ??
+          current.displayName;
       final reloaded = await service.loadRouteState(
         canonicalLocation: current.canonicalLocation,
         displayName: resolvedDisplayName,

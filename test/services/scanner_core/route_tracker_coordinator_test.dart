@@ -908,5 +908,52 @@ void main() {
       controller.dispose();
       await coordinator.dispose();
     });
+
+    test('toggleGameVersion clears isLoadingRoute when onPersistGames throws', () async {
+      final coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.fromPokemonData(const []),
+        settings: ScannerSettings.defaults().copyWith(
+          routeTrackerEnabled: true,
+          routeSelectedGamesByDex: const {
+            'd_kanto': ['red', 'blue'],
+          },
+        ),
+      );
+      final controller = RouteTrackerSessionController(
+        coordinator: coordinator,
+        onStateChanged: () {},
+        locationNamesLoader: () async => {
+          'Route 1': {'en': 'Route 1', 'de': 'Route 1'},
+        },
+        encounterLoader: (_, {versions}) async => const [],
+        locationsForVersionsLoader: (_) async => {'Route 1'},
+      );
+
+      final kantoDex =
+          UserDex.fallback('d_kanto').copyWith(title: 'Kanto', region: 'Kanto');
+
+      await controller.initialize(activeDex: kantoDex, pokemonById: const {});
+      coordinator.processRouteText('Route 1');
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.activeRoute?.selectedVersions, ['red', 'blue']);
+
+      await expectLater(
+        controller.toggleGameVersion(
+          'red',
+          activeDex: kantoDex,
+          pokemonById: const {},
+          onPersistGames: (_) async {
+            throw StateError('persist failed');
+          },
+        ),
+        throwsA(isA<StateError>()),
+      );
+
+      expect(controller.isLoadingRoute, isFalse);
+
+      controller.dispose();
+      await coordinator.dispose();
+    });
   });
 }

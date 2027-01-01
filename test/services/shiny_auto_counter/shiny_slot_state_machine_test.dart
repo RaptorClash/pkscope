@@ -948,8 +948,46 @@ void main() {
       );
       expect(clampedMachine.onScannerEvent(_encounter(pokemonId: 1, name: 'Bisasam')).delta, equals(1));
       clampedMachine.forceRearm();
-      clampedMachine.updateTarget(incrementStep: -3);
+      clampedMachine.setIncrementStep(-3);
       expect(clampedMachine.onScannerEvent(_encounter(pokemonId: 1, name: 'Bisasam')).delta, equals(1));
+    });
+
+    test('setIncrementStep preserves target while updateTarget with nulls clears target', () {
+      final machine = ShinySlotStateMachine(
+        slotId: 1,
+        colorHex: 0xFFA855F7,
+        targetPokemonId: 25,
+        targetPokemonName: 'Pikachu',
+        assignedHuntId: 'hunt-1',
+        incrementStep: 1,
+        settings: const ShinyAutoCounterSettings(
+          detectionMode: ShinyHuntDetectionMode.wildEncounter,
+          matchFilter: ShinyMatchFilter.targetPokemonOnly,
+        ),
+      );
+
+      machine.setIncrementStep(4);
+      expect(machine.incrementStep, equals(4));
+      expect(machine.targetPokemonId, equals(25));
+      expect(machine.targetPokemonName, equals('Pikachu'));
+      expect(machine.assignedHuntId, equals('hunt-1'));
+
+      machine.setIncrementStep(0);
+      expect(machine.incrementStep, equals(1));
+
+      machine.updateTarget(
+        pokemonId: null,
+        pokemonName: null,
+        huntId: null,
+        incrementStep: 1,
+      );
+      expect(machine.targetPokemonId, isNull);
+      expect(machine.targetPokemonName, isNull);
+      expect(machine.assignedHuntId, isNull);
+      expect(
+        machine.onScannerEvent(_encounter(pokemonId: 1, name: 'Bisasam')).shouldIncrement,
+        isTrue,
+      );
     });
 
     test('Issue #138: cross-locale target matching accepts localized aliases with diacritics folded', () {

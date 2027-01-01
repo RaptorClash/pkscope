@@ -177,6 +177,10 @@ class ShinySlotStateMachine {
     );
   }
 
+  void setIncrementStep(int step) {
+    incrementStep = step < 1 ? 1 : step;
+  }
+
   void updateTarget({
     int? pokemonId,
     String? pokemonName,
@@ -184,14 +188,6 @@ class ShinySlotStateMachine {
     int? incrementStep,
     Iterable<String>? localizedNames,
   }) {
-    if (pokemonId == null &&
-        pokemonName == null &&
-        huntId == null &&
-        incrementStep != null &&
-        localizedNames == null) {
-      this.incrementStep = incrementStep < 1 ? 1 : incrementStep;
-      return;
-    }
     targetPokemonId = pokemonId;
     targetPokemonName = pokemonName;
     assignedHuntId = huntId;
