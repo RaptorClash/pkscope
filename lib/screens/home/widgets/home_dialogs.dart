@@ -86,14 +86,14 @@ class HomeDialogs {
 
     if (commonAllowed == null || commonAllowed.isEmpty) {
       NotificationHelper.showInfo(
-        'Kein gemeinsames gültiges Ziel zum Verschieben verfügbar.',
+        t.move_no_common_target,
       );
       return;
     }
 
     List<MapEntry<String, String>> targets = [];
     if (commonAllowed.contains('root')) {
-      targets.add(const MapEntry('root', 'Hauptverzeichnis'));
+      targets.add(MapEntry('root', t.root_folder_name));
     }
     for (var folder in provider.folders) {
       if (commonAllowed.contains(folder.id)) {
@@ -105,7 +105,7 @@ class HomeDialogs {
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          title: const Text('Verschieben nach...'),
+          title: Text(t.move_to_title),
           content: SizedBox(
             width: double.maxFinite,
             child: ListView.builder(
@@ -219,7 +219,7 @@ class HomeDialogs {
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
                   title: Text(
-                    'Inhalt rekursiv löschen',
+                    t.delete_folder_recursive,
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.error,
                       fontWeight: FontWeight.bold,
@@ -292,7 +292,7 @@ class HomeDialogs {
                     contentPadding: EdgeInsets.zero,
                     controlAffinity: ListTileControlAffinity.leading,
                     title: Text(
-                      'Ordnerinhalte rekursiv löschen',
+                      t.delete_folders_recursive,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.error,
                         fontWeight: FontWeight.bold,
@@ -492,10 +492,10 @@ class _CreateFolderDialogState extends State<_CreateFolderDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Neuer Ordner'),
+      title: Text(t.new_folder_title),
       content: TextField(
         controller: _controller,
-        decoration: const InputDecoration(hintText: 'Ordnername'),
+        decoration: InputDecoration(hintText: t.folder_name_hint),
         autofocus: true,
       ),
       actions: [
@@ -557,7 +557,7 @@ class _RenameFolderDialogState extends State<_RenameFolderDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Ordner umbenennen'),
+      title: Text(t.rename_folder_title),
       content: TextField(controller: _controller, autofocus: true),
       actions: [
         TextButton(

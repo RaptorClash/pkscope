@@ -259,9 +259,11 @@ class _TemplateMetaChips extends StatelessWidget {
         if (zoneCount > 0)
           _chip(tr.scanner_tpl_zones_count.replaceAll('{count}', '$zoneCount')),
         _chip(
-          LocaleSettings.currentLocale == AppLocale.de
-              ? template.settings.preprocessProfile.labelDe
-              : template.settings.preprocessProfile.labelEn,
+          switch (template.settings.preprocessProfile) {
+            OcrPreprocessProfile.standard => tr.ocr_profile_standard,
+            OcrPreprocessProfile.pixelArtDs => tr.ocr_profile_pixel_art_ds,
+            OcrPreprocessProfile.cameraDisplay => tr.ocr_profile_camera_display,
+          },
         ),
         _chip('${intervalMs}ms · $lang'),
       ],

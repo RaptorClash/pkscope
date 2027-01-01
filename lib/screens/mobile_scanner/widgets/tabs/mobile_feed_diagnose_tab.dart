@@ -38,7 +38,7 @@ class MobileFeedDiagnoseTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final lang = LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en';
+    final lang = LocaleSettings.currentLocale.languageCode;
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [

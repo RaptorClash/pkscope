@@ -48,8 +48,7 @@ class DexBoxPacker {
     DexStatusIndex? statusIndex,
   }) {
     final resolvedStatusIndex = statusIndex ?? DexStatusIndex.fromDex(liveDex);
-    final lang = language ??
-        (LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en');
+    final lang = language ?? LocaleSettings.currentLocale.languageCode;
     final translator = IsolateTranslator(lang);
     if (liveDex.customBoxes.isNotEmpty) {
       final entriesByUniqueId = <String, DexDisplayEntry>{};

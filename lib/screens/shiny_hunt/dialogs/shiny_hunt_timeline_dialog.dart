@@ -22,13 +22,19 @@ class ShinyHuntTimelineDialog extends StatelessWidget {
     );
   }
 
+  static String _formatTime(DateTime dt) {
+    final hour = dt.hour.toString().padLeft(2, '0');
+    final minute = dt.minute.toString().padLeft(2, '0');
+    return t.shiny_hunt_time_format
+        .replaceAll('{hour}', hour)
+        .replaceAll('{minute}', minute);
+  }
+
   static String _formatDateTime(DateTime dt) {
     final day = dt.day.toString().padLeft(2, '0');
     final month = dt.month.toString().padLeft(2, '0');
     final year = dt.year.toString();
-    final hour = dt.hour.toString().padLeft(2, '0');
-    final minute = dt.minute.toString().padLeft(2, '0');
-    return '$day.$month.$year, $hour:$minute Uhr';
+    return '$day.$month.$year, ${_formatTime(dt)}';
   }
 
   static String _formatDuration(Duration d) {
@@ -39,11 +45,14 @@ class ShinyHuntTimelineDialog extends StatelessWidget {
     final minutes = d.inMinutes % 60;
     if (hours > 0) {
       if (minutes > 0) {
-        return '$hours Std. $minutes Min.';
+        return t.shiny_hunt_duration_hours_minutes_short
+            .replaceAll('{hours}', '$hours')
+            .replaceAll('{minutes}', '$minutes');
       }
-      return '$hours Std.';
+      return t.shiny_hunt_duration_hours_short.replaceAll('{hours}', '$hours');
     }
-    return '$minutes Min.';
+    return t.shiny_hunt_duration_minutes_short
+        .replaceAll('{minutes}', '$minutes');
   }
 
   static String _formatSeconds(int totalSeconds) {
@@ -73,13 +82,15 @@ class ShinyHuntTimelineDialog extends StatelessWidget {
   /// Shows date on resume timestamp if interval spans across different calendar days.
   static String formatPauseIntervalRange(ShinyPauseInterval interval) {
     if (interval.resumedAt == null) {
-      return 'Seit ${_formatDateTime(interval.pausedAt)} (${t.shiny_hunt_pause_ongoing})';
+      return t.shiny_hunt_pause_since
+          .replaceAll('{time}', _formatDateTime(interval.pausedAt))
+          .replaceAll('{status}', t.shiny_hunt_pause_ongoing);
     }
     final p = interval.pausedAt;
     final r = interval.resumedAt!;
     final pDateStr = '${p.day.toString().padLeft(2, '0')}.${p.month.toString().padLeft(2, '0')}.';
     final pTimeStr = '${p.hour.toString().padLeft(2, '0')}:${p.minute.toString().padLeft(2, '0')}';
-    final rTimeStr = '${r.hour.toString().padLeft(2, '0')}:${r.minute.toString().padLeft(2, '0')} Uhr';
+    final rTimeStr = _formatTime(r);
 
     final isSameDay = p.year == r.year && p.month == r.month && p.day == r.day;
     if (isSameDay) {

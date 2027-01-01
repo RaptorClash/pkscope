@@ -255,7 +255,7 @@ class MobileFocusDexTab extends StatelessWidget {
 
     final pid = ev.pokemonId;
     final poke = pid != null ? pokemonById[pid] : null;
-    final lang = LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en';
+    final lang = LocaleSettings.currentLocale.languageCode;
     final formLabel = ScannerFormSpriteHelper.resolveFormDisplayLabel(
       ev,
       languageCode: lang,

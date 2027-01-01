@@ -373,7 +373,10 @@ class _ShinyHuntCounterScreenState extends State<ShinyHuntCounterScreen> {
               ),
               const Spacer(),
               Text(
-                '${hunt.phaseHistory.length} ${hunt.phaseHistory.length == 1 ? "Phase" : "Phasen"}',
+                (hunt.phaseHistory.length == 1
+                        ? t.shiny_hunt_phase_count_singular
+                        : t.shiny_hunt_phase_count_plural)
+                    .replaceAll('{count}', '${hunt.phaseHistory.length}'),
                 style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
               ),
             ],

@@ -191,7 +191,7 @@ class DesktopEventFeedCard extends StatelessWidget {
         ScannerPokemonNavigationHelper.resolveOpenInfoTooltip(context);
     final id = ev.pokemonId;
     final isShiny = ev.isShiny;
-    final lang = LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en';
+    final lang = LocaleSettings.currentLocale.languageCode;
     final formLabel = ScannerFormSpriteHelper.resolveFormDisplayLabel(
       ev,
       languageCode: lang,

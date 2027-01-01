@@ -173,7 +173,7 @@ class ScannerPokemonNavigationHelper {
       return;
     }
 
-    final lang = LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en';
+    final lang = LocaleSettings.currentLocale.languageCode;
     final regionPokemon =
         activeDex != null ? dexProvider.getPokemonListForDex(activeDex) : null;
     final target = resolveNavigationTarget(

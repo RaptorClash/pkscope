@@ -47,7 +47,17 @@ class _EventInstancesSheetState extends State<EventInstancesSheet> {
   }
 
   Future<void> _addOrEditInstance([EventInstance? existing]) async {
-    final defaultLang = LocaleSettings.currentLocale == AppLocale.de ? 'GER' : 'ENG';
+    final defaultLang = const <String, String>{
+          'de': 'GER',
+          'en': 'ENG',
+          'fr': 'FRE',
+          'es': 'SPA',
+          'it': 'ITA',
+          'ja': 'JPN',
+          'ko': 'KOR',
+          'zh': 'CHS',
+        }[LocaleSettings.currentLocale.languageCode] ??
+        'ENG';
     final saved = await showDialog<EventInstance>(
       context: context,
       builder: (_) => _EventInstanceEditorDialog(

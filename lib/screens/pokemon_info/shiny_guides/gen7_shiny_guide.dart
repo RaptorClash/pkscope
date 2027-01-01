@@ -148,10 +148,8 @@ class Gen7ShinyGuide extends StatelessWidget {
           if (isOtherCap) {
             content.add(buildInfoBox(
               Icons.lock,
-              LocaleSettings.currentLocale == AppLocale.de ? 'Shiny-Lock' : 'Shiny Lock',
-              LocaleSettings.currentLocale == AppLocale.de
-                  ? 'Pikachu mit Kappe kann in dieser Generation nicht schillernd erhalten werden (außer Partner-Kappe in USUM).'
-                  : 'Cap Pikachu cannot be obtained shiny in this generation (except Partner Cap in USUM).',
+              'shiny_gen7_cap_locked_title',
+              'shiny_gen7_cap_locked_desc',
               Colors.red,
             ));
           } else {
@@ -169,19 +167,13 @@ class Gen7ShinyGuide extends StatelessWidget {
           if (isPartnerCap) {
             content.add(buildInfoBox(
               Icons.stars,
-              LocaleSettings.currentLocale == AppLocale.de
-                  ? 'Pikachu-Tal (QR-Code Event) - Soft Reset'
-                  : 'Pikachu Valley (QR Code Event) - Soft Reset',
-              LocaleSettings.currentLocale == AppLocale.de
-                  ? 'In Pokémon Ultra Sonne & Ultra Mond kann das Partner-Kappe Pikachu am Pikachu-Tal per QR-Code Event erhalten und per Soft Reset schillernd gejagt werden (Basis-Chance 1:4096).'
-                  : 'In Pokémon Ultra Sun & Ultra Moon, Partner Cap Pikachu can be obtained at Pikachu Valley via QR Code event and soft reset for shiny (base odds 1:4096).',
+              'shiny_gen7_partner_cap_title',
+              'shiny_gen7_partner_cap_desc',
               Colors.teal,
             ));
             content.add(buildInfoBox(
               Icons.visibility,
-              LocaleSettings.currentLocale == AppLocale.de
-                  ? 'Wichtiger optischer Hinweis'
-                  : 'Important Visual Note',
+              'shiny_gen7_visual_note_title',
               ShinyLogicHelper.getPartnerCapShinyNote(lang: LocaleSettings.currentLocale.languageCode),
               Colors.amber,
             ));

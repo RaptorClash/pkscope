@@ -45,31 +45,31 @@ class _PokemonSearchSelectionScreenState
   late bool _isShinyMode;
   late List<DexDisplayEntry> _filteredEntries;
 
-  static const List<Map<String, String>> _regions = [
-    {'key': 'kanto', 'labelDe': 'Kanto', 'labelEn': 'Kanto'},
-    {'key': 'johto', 'labelDe': 'Johto', 'labelEn': 'Johto'},
-    {'key': 'hoenn', 'labelDe': 'Hoenn', 'labelEn': 'Hoenn'},
-    {'key': 'sinnoh', 'labelDe': 'Sinnoh', 'labelEn': 'Sinnoh'},
-    {'key': 'einall', 'labelDe': 'Einall', 'labelEn': 'Unova'},
-    {'key': 'kalos', 'labelDe': 'Kalos', 'labelEn': 'Kalos'},
-    {'key': 'alola', 'labelDe': 'Alola', 'labelEn': 'Alola'},
-    {'key': 'galar', 'labelDe': 'Galar', 'labelEn': 'Galar'},
-    {'key': 'hisui', 'labelDe': 'Hisui', 'labelEn': 'Hisui'},
-    {'key': 'paldea', 'labelDe': 'Paldea', 'labelEn': 'Paldea'},
+  static const List<String> _regionKeys = [
+    'kanto',
+    'johto',
+    'hoenn',
+    'sinnoh',
+    'einall',
+    'kalos',
+    'alola',
+    'galar',
+    'hisui',
+    'paldea',
   ];
 
-  static const List<Map<String, String>> _forms = [
-    {'key': 'normal', 'labelDe': 'Normal', 'labelEn': 'Normal'},
-    {'key': 'mega', 'labelDe': 'Mega', 'labelEn': 'Mega'},
-    {'key': 'gmax', 'labelDe': 'Gigadynamax', 'labelEn': 'Gigantamax'},
-    {'key': 'regional', 'labelDe': 'Regionalformen', 'labelEn': 'Regional'},
+  static const List<String> _formKeys = [
+    'normal',
+    'mega',
+    'gmax',
+    'regional',
   ];
 
-  static const List<Map<String, String>> _genders = [
-    {'key': 'male', 'labelDe': 'Männlich (♂)', 'labelEn': 'Male (♂)'},
-    {'key': 'female', 'labelDe': 'Weiblich (♀)', 'labelEn': 'Female (♀)'},
-    {'key': 'genderless', 'labelDe': 'Geschlechtslos', 'labelEn': 'Genderless'},
-    {'key': 'differences', 'labelDe': 'Unterschiede', 'labelEn': 'Differences'},
+  static const List<String> _genderKeys = [
+    'male',
+    'female',
+    'genderless',
+    'differences',
   ];
 
   @override
@@ -681,9 +681,20 @@ class _PokemonSearchSelectionScreenState
                           ),
                         ),
                       ),
-                      ..._regions.map((reg) {
-                        final key = reg['key']!;
-                        final label = isEn ? reg['labelEn']! : reg['labelDe']!;
+                      ..._regionKeys.map((key) {
+                        final label = switch (key) {
+                          'kanto' => t.region_name_kanto,
+                          'johto' => t.region_name_johto,
+                          'hoenn' => t.region_name_hoenn,
+                          'sinnoh' => t.region_name_sinnoh,
+                          'einall' => t.region_name_unova,
+                          'kalos' => t.region_name_kalos,
+                          'alola' => t.region_name_alola,
+                          'galar' => t.region_name_galar,
+                          'hisui' => t.region_name_hisui,
+                          'paldea' => t.region_name_paldea,
+                          _ => key,
+                        };
                         final isSelected = _selectedRegions.contains(key);
                         return Padding(
                           padding: const EdgeInsets.only(right: 6),
@@ -734,14 +745,13 @@ class _PokemonSearchSelectionScreenState
                           ),
                         ),
                       ),
-                      ..._forms.map((form) {
-                        final key = form['key']!;
+                      ..._formKeys.map((key) {
                         final label = switch (key) {
                           'normal' => t.form_normal,
                           'mega' => t.form_mega,
                           'gmax' => t.form_gmax,
                           'regional' => t.form_regional,
-                          _ => isEn ? form['labelEn']! : form['labelDe']!,
+                          _ => key,
                         };
                         final isSelected = _selectedForms.contains(key);
                         return Padding(
@@ -793,14 +803,13 @@ class _PokemonSearchSelectionScreenState
                           ),
                         ),
                       ),
-                      ..._genders.map((gen) {
-                        final key = gen['key']!;
+                      ..._genderKeys.map((key) {
                         final label = switch (key) {
                           'male' => t.gender_male,
                           'female' => t.gender_female,
                           'genderless' => t.gender_genderless,
                           'differences' => t.gender_differences,
-                          _ => isEn ? gen['labelEn']! : gen['labelDe']!,
+                          _ => key,
                         };
                         final isSelected = _selectedGenders.contains(key);
                         return Padding(

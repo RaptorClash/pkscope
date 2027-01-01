@@ -3,84 +3,115 @@ import '../i18n/strings.g.dart';
 /// Translation helper for Pokémon encounter locations and API strings.
 /// Preserves German translations for encounter location names across generations.
 class LocationTranslator {
+  static const Map<String, String> _tokenReplacementsDe = {
+    '(Starter)': '(Starter)',
+    '(Gift)': '(Geschenk)',
+    '(Trade)': '(Tausch)',
+    '(Fly)': '(Fliegen)',
+    '(Surf)': '(Surfer)',
+    '(Old Rod)': '(Angel)',
+    '(Good Rod)': '(Profiangel)',
+    '(Super Rod)': '(Superangel)',
+    '(Fossil)': '(Fossil)',
+    '(Egg)': '(Ei)',
+    'Water Stone': 'Wasserstein',
+    'Fire Stone': 'Feuerstein',
+    'Thunder Stone': 'Donnerstein',
+    'Leaf Stone': 'Blattstein',
+    'Moon Stone': 'Mondstein',
+    'Sun Stone': 'Sonnenstein',
+    'Trade': 'Tausch',
+    'Friendship': 'Zuneigung',
+    'Day': 'Tag',
+    'Night': 'Nacht',
+    'Atk': 'Angriff',
+    'Def': 'Vert.',
+    'w/': 'mit',
+    'Max Den': 'Dyna-Nest',
+    '1f': 'EG',
+    '2f': '1. OG',
+    '3f': '2. OG',
+    '4f': '3. OG',
+    '5f': '4. OG',
+    '6f': '5. OG',
+    '7f': '6. OG',
+    'B1f': 'U1',
+    'B2f': 'U2',
+    'B3f': 'U3',
+    'B4f': 'U4',
+  };
+
+  static const Map<String, String> _friendSafariTypesDe = {
+    'Grass': 'Pflanze',
+    'Fire': 'Feuer',
+    'Water': 'Wasser',
+    'Bug': 'Käfer',
+    'Poison': 'Gift',
+    'Flying': 'Flug',
+    'Ground': 'Boden',
+    'Fairy': 'Fee',
+    'Electric': 'Elektro',
+    'Fighting': 'Kampf',
+    'Rock': 'Gestein',
+    'Ice': 'Eis',
+    'Psychic': 'Psycho',
+    'Steel': 'Stahl',
+    'Dragon': 'Drache',
+    'Normal': 'Normal',
+    'Ghost': 'Geist',
+    'Dark': 'Unlicht',
+  };
+
+  static final RegExp _startsWithWordChar = RegExp(r'^\w');
+  static final RegExp _endsWithWordChar = RegExp(r'\w$');
+
+  static RegExp _buildBoundaryRegex(Iterable<String> keys) {
+    final sorted = keys.toList()..sort((a, b) => b.length.compareTo(a.length));
+    final pattern = sorted.map((k) {
+      final escaped = RegExp.escape(k);
+      final prefix = _startsWithWordChar.hasMatch(k) ? r'(?<!\w)' : '';
+      final suffix = _endsWithWordChar.hasMatch(k) ? r'(?!\w)' : '';
+      return '$prefix$escaped$suffix';
+    }).join('|');
+    return RegExp(pattern);
+  }
+
+  static final RegExp _tokenRegex = _buildBoundaryRegex(
+    _tokenReplacementsDe.keys,
+  );
+  static final RegExp _friendSafariTypesRegex = _buildBoundaryRegex(
+    _friendSafariTypesDe.keys,
+  );
+  static final RegExp _locationRegex = _buildBoundaryRegex(
+    baseLocationTranslationsDe.keys,
+  );
+
   /// Translates an encounter location or method string into German if [language] is 'de'.
   static String translate(String key, {String? language}) {
-    final lang = language ?? (LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en');
+    final lang = language ?? LocaleSettings.currentLocale.languageCode;
     if (lang == 'de') {
       String translated = key;
       if (translated.startsWith('loc_')) {
         translated = translated.substring(4);
       }
 
-      translated = translated.replaceAll('(Starter)', '(Starter)');
-      translated = translated.replaceAll('(Gift)', '(Geschenk)');
-      translated = translated.replaceAll('(Trade)', '(Tausch)');
-      translated = translated.replaceAll('(Fly)', '(Fliegen)');
-      translated = translated.replaceAll('(Surf)', '(Surfer)');
-      translated = translated.replaceAll('(Old Rod)', '(Angel)');
-      translated = translated.replaceAll('(Good Rod)', '(Profiangel)');
-      translated = translated.replaceAll('(Super Rod)', '(Superangel)');
-      translated = translated.replaceAll('(Fossil)', '(Fossil)');
-      translated = translated.replaceAll('(Egg)', '(Ei)');
-
-      translated = translated.replaceAll('Water Stone', 'Wasserstein');
-      translated = translated.replaceAll('Fire Stone', 'Feuerstein');
-      translated = translated.replaceAll('Thunder Stone', 'Donnerstein');
-      translated = translated.replaceAll('Leaf Stone', 'Blattstein');
-      translated = translated.replaceAll('Moon Stone', 'Mondstein');
-      translated = translated.replaceAll('Sun Stone', 'Sonnenstein');
-
-      translated = translated.replaceAll('Trade', 'Tausch');
-      translated = translated.replaceAll('Friendship', 'Zuneigung');
-      translated = translated.replaceAll('Day', 'Tag');
-      translated = translated.replaceAll('Night', 'Nacht');
-      translated = translated.replaceAll('Atk', 'Angriff');
-      translated = translated.replaceAll('Def', 'Vert.');
-      translated = translated.replaceAll('w/', 'mit');
-
-      if (translated.contains('Max Den')) {
-        translated = translated.replaceAll('Max Den', 'Dyna-Nest');
-      }
+      translated = translated.replaceAllMapped(
+        _tokenRegex,
+        (m) => _tokenReplacementsDe[m[0]!] ?? m[0]!,
+      );
 
       if (translated.startsWith('Friend Safari')) {
         translated = translated.replaceFirst('Friend Safari', 'Kontaktsafari');
-        translated = translated.replaceAll('Grass', 'Pflanze');
-        translated = translated.replaceAll('Fire', 'Feuer');
-        translated = translated.replaceAll('Water', 'Wasser');
-        translated = translated.replaceAll('Bug', 'Käfer');
-        translated = translated.replaceAll('Poison', 'Gift');
-        translated = translated.replaceAll('Flying', 'Flug');
-        translated = translated.replaceAll('Ground', 'Boden');
-        translated = translated.replaceAll('Fairy', 'Fee');
-        translated = translated.replaceAll('Electric', 'Elektro');
-        translated = translated.replaceAll('Fighting', 'Kampf');
-        translated = translated.replaceAll('Rock', 'Gestein');
-        translated = translated.replaceAll('Ice', 'Eis');
-        translated = translated.replaceAll('Psychic', 'Psycho');
-        translated = translated.replaceAll('Steel', 'Stahl');
-        translated = translated.replaceAll('Dragon', 'Drache');
-        translated = translated.replaceAll('Normal', 'Normal');
-        translated = translated.replaceAll('Ghost', 'Geist');
-        translated = translated.replaceAll('Dark', 'Unlicht');
+        translated = translated.replaceAllMapped(
+          _friendSafariTypesRegex,
+          (m) => _friendSafariTypesDe[m[0]!] ?? m[0]!,
+        );
       }
 
-      translated = translated.replaceAll(RegExp(r'\b1f\b'), 'EG');
-      translated = translated.replaceAll(RegExp(r'\b2f\b'), '1. OG');
-      translated = translated.replaceAll(RegExp(r'\b3f\b'), '2. OG');
-      translated = translated.replaceAll(RegExp(r'\b4f\b'), '3. OG');
-      translated = translated.replaceAll(RegExp(r'\b5f\b'), '4. OG');
-      translated = translated.replaceAll(RegExp(r'\b6f\b'), '5. OG');
-      translated = translated.replaceAll(RegExp(r'\b7f\b'), '6. OG');
-      translated = translated.replaceAll(RegExp(r'\bB1f\b'), 'U1');
-      translated = translated.replaceAll(RegExp(r'\bB2f\b'), 'U2');
-      translated = translated.replaceAll(RegExp(r'\bB3f\b'), 'U3');
-      translated = translated.replaceAll(RegExp(r'\bB4f\b'), 'U4');
-
-      baseLocationTranslationsDe.forEach((eng, ger) {
-        if (translated.contains(eng)) {
-          translated = translated.replaceAll(eng, ger);
-        }
-      });
+      translated = translated.replaceAllMapped(
+        _locationRegex,
+        (m) => baseLocationTranslationsDe[m[0]!] ?? m[0]!,
+      );
 
       return translated;
     }

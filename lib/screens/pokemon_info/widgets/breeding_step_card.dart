@@ -61,9 +61,7 @@ class BreedingStepCard extends StatelessWidget {
         isCarrier: isCarrier,
       );
     }
-    String oneOfText = LocaleSettings.currentLocale == AppLocale.de
-        ? 'Eines davon:'
-        : 'One of these:';
+    String oneOfText = t.shiny_breed_one_of_these;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
@@ -219,7 +217,7 @@ class BreedingStepCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<DexProvider>();
-    String stepText = LocaleSettings.currentLocale == AppLocale.de ? 'Schritt' : 'Step';
+    String stepText = t.shiny_breed_step_label;
     int baseChildId = ShinyLogicHelper.getBaseForm(childId, preEvolutions);
     bool needsEvolution =
         baseChildId != childId &&
@@ -475,7 +473,7 @@ class BreedingStepCard extends StatelessWidget {
                 ),
                 child: Text(
                   isFinal && !cCarrier
-                      ? '${t.shiny_breed_chance}: $realOdds (${LocaleSettings.currentLocale == AppLocale.de ? 'Ziel erreicht!' : 'Goal reached!'})'
+                      ? '${t.shiny_breed_chance}: $realOdds (${t.shiny_breed_goal_reached})'
                       : (cCarrier
                             ? realOdds
                             : (realOdds.contains('1:')

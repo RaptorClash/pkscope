@@ -282,13 +282,26 @@ class DexProgressHelper {
     }
 
     // --- Build Generation Items (only those present in dex) ---
+    final translator = IsolateTranslator(language);
+    const genRegionKeys = <int, String>{
+      1: 'kanto',
+      2: 'johto',
+      3: 'hoenn',
+      4: 'sinnoh',
+      5: 'unova',
+      6: 'kalos',
+      7: 'alola',
+      8: 'galar',
+      9: 'paldea',
+    };
     final generationStats = <ProgressItem>[];
     for (int g = 1; g <= 9; g++) {
       final total = genTotals[g] ?? 0;
       if (total > 0) {
         final caught = genCaughts[g] ?? 0;
         final info = generations[g]!;
-        final name = language == 'de' ? info.nameDe : info.nameEn;
+        final regionKey = genRegionKeys[g]!;
+        final name = 'Gen $g: ${translator.getRegionName(regionKey)}';
         generationStats.add(
           ProgressItem.create(
             key: info.key,
@@ -308,9 +321,10 @@ class DexProgressHelper {
       final total = typeTotals[type] ?? 0;
       if (total > 0) {
         final caught = typeCaughts[type] ?? 0;
-        final name = language == 'de'
-            ? (typeNamesDe[type] ?? type)
-            : (typeNamesEn[type] ?? type);
+        final name = translator.get(
+          'type_$type',
+          fallback: typeNamesEn[type] ?? type,
+        );
         typeStats.add(
           ProgressItem.create(
             key: type,
