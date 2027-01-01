@@ -115,6 +115,7 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get include_trades => 'Troca no Jogo';
 	@override String get include_gifts => 'Pokémon recebidos como presente';
 	@override String get include_glitch => 'Pokémon Glitch (Game Boy)';
+	@override String get include_underleveled => 'Pokémon de nível baixo';
 	@override String get shiny_status => 'Status brilhante';
 	@override String get shiny_lock_badge => 'Fechadura Brilhante';
 	@override String get shiny_lock_banner => 'Bloqueio brilhante ativo';
@@ -380,6 +381,7 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get region_event_dex => 'Evento Dex';
 	@override String get region_trades_dex => 'Dex de Trocas';
 	@override String get region_gifts_dex => 'Dex de Presentes';
+	@override String get region_underleveled_dex => 'Dex Nível Baixo';
 	@override String get form_name_vc_glitch => 'Game Boy (Glitch VC)';
 	@override String get form_vc_glitch => 'Game Boy (Glitch VC)';
 	@override String get appearance => 'Aparência';
@@ -1596,6 +1598,10 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get languages_title => 'Idiomas';
 	@override String get cat_gifts => 'Presentes';
 	@override String get cat_trades => 'Trocar';
+	@override String get cat_underleveled => 'Nível baixo';
+	@override String get underleveled_pokemon => 'Pokémon de nível baixo';
+	@override String get underleveled_regular_evo_level => 'Evolução normal: Nv. {level}';
+	@override String get underleveled_method_label => 'Método';
 	@override String get cat_orre => 'Coliseu e XD';
 	@override String get advanced_sort_title => 'Classificação avançada';
 	@override String get sort_mega_title => 'Mega Evoluções';
@@ -3588,6 +3594,7 @@ extension on TranslationsPt {
 			'include_trades' => 'Troca no Jogo',
 			'include_gifts' => 'Pokémon recebidos como presente',
 			'include_glitch' => 'Pokémon Glitch (Game Boy)',
+			'include_underleveled' => 'Pokémon de nível baixo',
 			'shiny_status' => 'Status brilhante',
 			'shiny_lock_badge' => 'Fechadura Brilhante',
 			'shiny_lock_banner' => 'Bloqueio brilhante ativo',
@@ -3853,6 +3860,7 @@ extension on TranslationsPt {
 			'region_event_dex' => 'Evento Dex',
 			'region_trades_dex' => 'Dex de Trocas',
 			'region_gifts_dex' => 'Dex de Presentes',
+			'region_underleveled_dex' => 'Dex Nível Baixo',
 			'form_name_vc_glitch' => 'Game Boy (Glitch VC)',
 			'form_vc_glitch' => 'Game Boy (Glitch VC)',
 			'appearance' => 'Aparência',
@@ -4022,10 +4030,10 @@ extension on TranslationsPt {
 			'ball_moon_ball' => 'Bola da Lua',
 			'ball_friend_ball' => 'Bola amiga',
 			'ball_love_ball' => 'Pokébola Amizade',
-			'ball_heavy_ball' => 'Pokébola Pesada',
-			'ball_fast_ball' => 'Turbobola',
 			_ => null,
 		} ?? switch (path) {
+			'ball_heavy_ball' => 'Pokébola Pesada',
+			'ball_fast_ball' => 'Turbobola',
 			'ball_sport_ball' => 'Bola de torneio',
 			'ball_premier_ball' => 'Primeira bola',
 			'ball_repeat_ball' => 'Rebola',
@@ -4536,10 +4544,10 @@ extension on TranslationsPt {
 			'tutorial_chapter_stats_share_title' => '6. Mapa de estatísticas e conquistas (v1.6)',
 			'tutorial_chapter_stats_share_desc' => 'Verificar progresso detalhado de captura e exportar/compartilhar como gráfico de alta qualidade.',
 			'tutorial_stats_intro_title' => 'Progresso e estatísticas',
-			'tutorial_stats_intro_text' => 'Abra o ícone do gráfico no cabeçalho do Dex para analisar detalhadamente sua taxa geral de captura.',
-			'tutorial_stats_breakdown_title' => 'Gerações, tipos e variantes',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_stats_intro_text' => 'Abra o ícone do gráfico no cabeçalho do Dex para analisar detalhadamente sua taxa geral de captura.',
+			'tutorial_stats_breakdown_title' => 'Gerações, tipos e variantes',
 			'tutorial_stats_breakdown_text' => 'Descubra exatamente de quais gerações ou tipos você ainda sente falta de Pokémon.',
 			'tutorial_share_card_title' => 'Cartão de sucesso (cartão de compartilhamento)',
 			'tutorial_share_card_text' => 'Gere um diploma oficial ou infográfico com o nome do seu treinador.',
@@ -5050,10 +5058,10 @@ extension on TranslationsPt {
 			'collector_metadata_title' => 'Metadados do Colecionador',
 			'collector_metadata_empty_hint' => 'Adicionar Pokébola, data de captura, jogo de origem & nota',
 			'collector_metadata_ball' => 'Pokébola',
-			'collector_metadata_ball_none' => 'Nenhuma Pokébola',
-			'collector_metadata_ball_select' => 'Escolher Pokébola',
 			_ => null,
 		} ?? switch (path) {
+			'collector_metadata_ball_none' => 'Nenhuma Pokébola',
+			'collector_metadata_ball_select' => 'Escolher Pokébola',
 			'collector_metadata_ball_search' => 'Procurar Pokéball...',
 			'collector_metadata_origin_game' => 'Jogo de origem',
 			'collector_metadata_origin_game_none' => 'Nenhum jogo',
@@ -5075,6 +5083,10 @@ extension on TranslationsPt {
 			'languages_title' => 'Idiomas',
 			'cat_gifts' => 'Presentes',
 			'cat_trades' => 'Trocar',
+			'cat_underleveled' => 'Nível baixo',
+			'underleveled_pokemon' => 'Pokémon de nível baixo',
+			'underleveled_regular_evo_level' => 'Evolução normal: Nv. {level}',
+			'underleveled_method_label' => 'Método',
 			'cat_orre' => 'Coliseu e XD',
 			'advanced_sort_title' => 'Classificação avançada',
 			'sort_mega_title' => 'Mega Evoluções',
@@ -5560,14 +5572,14 @@ extension on TranslationsPt {
 			'tutorial_scanner_desk_dex_text' => 'Defina aqui em qual Pokédex os Pokémon reconhecidos e capturados serão registrados automaticamente.',
 			'tutorial_scanner_desk_borders_title' => 'Molduras de escaneamento coloridas',
 			'tutorial_scanner_desk_borders_text' => 'Mostra as zonas de varredura marcadas como molduras de sobreposição coloridas diretamente sobre sua área de trabalho ou jogo.',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_scanner_desk_zone_a_title' => 'Área de escaneamento (Zona A)',
 			'tutorial_scanner_desk_zone_a_text' => 'Define a caixa de texto para mensagens de captura e encontro – por preset (por exemplo, embaixo) ou desenhada livremente.',
 			'tutorial_scanner_desk_zone_b_title' => 'Zona de Foco Ao Vivo (Zona B)',
 			'tutorial_scanner_desk_zone_b_text' => 'Zona opcional secundária para barras de informações dos oponentes (canto superior esquerdo/direito): reconhece Pokémon imediatamente e verifica evoluções faltantes.',
 			'tutorial_scanner_desk_multi_title' => 'Múltiplas instâncias (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => 'Adicione janelas ou zonas de emulador paralelas para escanear vários jogos simultaneamente em encontros e shinies.',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_scanner_desk_feed_title' => 'Eventos ao vivo & opções de OCR',
 			'tutorial_scanner_desk_feed_text' => 'Aqui aparecem todos os acertos junto com entrada de 1 clique. Pelo engrenagem no topo você ajusta 9 idiomas do jogo, intervalo de escaneamento e padrões próprios.',
 			'scanner_home_desktop_webcam' => 'Escolher rastreador & webcam',
@@ -6074,14 +6086,14 @@ extension on TranslationsPt {
 			'shiny_auto_rearm_all_tooltip' => 'Rearmar slots contados (Re-Arm)',
 			'shiny_auto_rearm_single_tooltip' => 'Ativar novamente o slot #{slot}',
 			'shiny_auto_shiny_mark_caught' => 'Capturado',
+			_ => null,
+		} ?? switch (path) {
 			'shiny_auto_source_ocr' => 'OCR',
 			'shiny_auto_source_sparkle_delay' => 'Atraso de Brilho',
 			'shiny_auto_source_color_dev' => 'Variação de cor',
 			'shiny_auto_reason_sparkle_delay' => 'Atraso de Brilho detectado ({details})',
 			'shiny_auto_reason_color_dev' => 'Desvio de cor detectado ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => 'Caça Múltipla · Auto-Contador · Slots de Escaneamento',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_demo_shiny_auto_badge_subtitle' => 'Caças Paralelas, Regras por Caça e Proteção Shiny',
 			'scanner_enlarged_waiting_text' => 'Aguardando texto...',
 			'scanner_enlarged_close' => 'Fechar',
@@ -6588,14 +6600,14 @@ extension on TranslationsPt {
 			'event_proof_traded' => 'Trocado',
 			'event_layout_grid' => 'Grade de blocos',
 			'event_layout_box' => 'Visualização em caixa',
+			_ => null,
+		} ?? switch (path) {
 			'event_filter_shiny' => 'Brilhante',
 			'event_region_global' => 'Global',
 			'event_region_eu' => 'Europa (UE)',
 			'event_region_na' => 'América do Norte (NA)',
 			'event_region_jp' => 'Japão (JP)',
 			'event_region_kr' => 'Coreia (KR)',
-			_ => null,
-		} ?? switch (path) {
 			'event_region_tw_hk' => 'Taiwan / HK',
 			'event_region_in_life' => 'No local (Em vida)',
 			'event_cat_home' => 'Pokémon HOME',

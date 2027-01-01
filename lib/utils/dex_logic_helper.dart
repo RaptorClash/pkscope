@@ -801,7 +801,8 @@ class DexLogicHelper {
         r == 'custom_empty' ||
         r == 'event_dex' ||
         r == 'trades_dex' ||
-        r == 'gifts_dex') {
+        r == 'gifts_dex' ||
+        r == 'underleveled_dex') {
       return null;
     }
     if (r.contains('lgpe') || r.contains('lets_go')) return {'lgpe'};
@@ -849,7 +850,8 @@ class DexLogicHelper {
         r == 'custom_empty' ||
         r == 'event_dex' ||
         r == 'trades_dex' ||
-        r == 'gifts_dex') {
+        r == 'gifts_dex' ||
+        r == 'underleveled_dex') {
       return null;
     }
     if (r.contains('kanto')) return 1;
@@ -975,6 +977,7 @@ class DexLogicHelper {
     }
 
     if (uniqueId.contains('_special_')) {
+      if (uniqueId.contains('_underleveled_')) return 'underleveled';
       if (uniqueId.contains('_n_')) return 'n_pokemon';
       if (uniqueId.contains('_trade_')) return 'trades';
       if (uniqueId.contains('_colosseum_') || uniqueId.contains('_xd_')) {
@@ -1097,7 +1100,9 @@ class DexLogicHelper {
         lower.contains("n's pokemon") ||
         lower.contains('forme') ||
         lower.contains('form') ||
-        lower.contains('orre');
+        lower.contains('orre') ||
+        lower.contains('unterlevel') ||
+        lower.contains('underlevel');
   }
 
   /// Extracts the base ID from a potentially composite instance ID.

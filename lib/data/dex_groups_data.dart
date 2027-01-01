@@ -104,6 +104,7 @@ class DexGroupsData {
         'glitch_dex',
         'trades_dex',
         'gifts_dex',
+        'underleveled_dex',
       ],
       displayPokemonIds: [151, 3, 6, 201],
     ),

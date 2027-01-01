@@ -115,6 +115,7 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get include_trades => '遊戲內交換';
 	@override String get include_gifts => '贈送的寶可夢';
 	@override String get include_glitch => '故障寶可夢（Game Boy）';
+	@override String get include_underleveled => '低等級寶可夢';
 	@override String get shiny_status => '閃亮狀態';
 	@override String get shiny_lock_badge => '亮鎖';
 	@override String get shiny_lock_banner => '亮鎖已啟動';
@@ -380,6 +381,7 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get region_event_dex => '活動圖鑑';
 	@override String get region_trades_dex => '交換圖鑑';
 	@override String get region_gifts_dex => '贈送圖鑑';
+	@override String get region_underleveled_dex => '低等級圖鑑';
 	@override String get form_name_vc_glitch => 'Game Boy（VC 錯誤）';
 	@override String get form_vc_glitch => 'Game Boy（VC 錯誤）';
 	@override String get appearance => '外觀';
@@ -1596,6 +1598,10 @@ class TranslationsZhHant extends Translations with BaseTranslations<AppLocale, T
 	@override String get languages_title => '語言';
 	@override String get cat_gifts => '禮物';
 	@override String get cat_trades => '交換';
+	@override String get cat_underleveled => '低等級';
+	@override String get underleveled_pokemon => '低等級寶可夢';
+	@override String get underleveled_regular_evo_level => '通常進化：Lv. {level}';
+	@override String get underleveled_method_label => '獲取方式';
 	@override String get cat_orre => '羅馬競技場 & XD';
 	@override String get advanced_sort_title => '進階排序';
 	@override String get sort_mega_title => '巨型開發';
@@ -3588,6 +3594,7 @@ extension on TranslationsZhHant {
 			'include_trades' => '遊戲內交換',
 			'include_gifts' => '贈送的寶可夢',
 			'include_glitch' => '故障寶可夢（Game Boy）',
+			'include_underleveled' => '低等級寶可夢',
 			'shiny_status' => '閃亮狀態',
 			'shiny_lock_badge' => '亮鎖',
 			'shiny_lock_banner' => '亮鎖已啟動',
@@ -3853,6 +3860,7 @@ extension on TranslationsZhHant {
 			'region_event_dex' => '活動圖鑑',
 			'region_trades_dex' => '交換圖鑑',
 			'region_gifts_dex' => '贈送圖鑑',
+			'region_underleveled_dex' => '低等級圖鑑',
 			'form_name_vc_glitch' => 'Game Boy（VC 錯誤）',
 			'form_vc_glitch' => 'Game Boy（VC 錯誤）',
 			'appearance' => '外觀',
@@ -4022,10 +4030,10 @@ extension on TranslationsZhHant {
 			'ball_moon_ball' => '月亮球',
 			'ball_friend_ball' => '朋友舞會',
 			'ball_love_ball' => '好球',
-			'ball_heavy_ball' => '重球',
-			'ball_fast_ball' => '渦輪球',
 			_ => null,
 		} ?? switch (path) {
+			'ball_heavy_ball' => '重球',
+			'ball_fast_ball' => '渦輪球',
 			'ball_sport_ball' => '比賽用球',
 			'ball_premier_ball' => '首映舞會',
 			'ball_repeat_ball' => '反彈球',
@@ -4536,10 +4544,10 @@ extension on TranslationsZhHant {
 			'tutorial_chapter_stats_share_title' => '6. 統計與成功地圖 (v1.6)',
 			'tutorial_chapter_stats_share_desc' => '檢查詳細的捕捉進度並匯出/分享為高品質圖片。',
 			'tutorial_stats_intro_title' => '進度與統計',
-			'tutorial_stats_intro_text' => '在 Dex 標題中打開圖表圖示，以詳細分析你的總捕獲率。',
-			'tutorial_stats_breakdown_title' => '世代、型號與變種',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_stats_intro_text' => '在 Dex 標題中打開圖表圖示，以詳細分析你的總捕獲率。',
+			'tutorial_stats_breakdown_title' => '世代、型號與變種',
 			'tutorial_stats_breakdown_text' => '確切了解你還缺少哪些世代或類型的寶可夢。',
 			'tutorial_share_card_title' => '成功卡（分享卡）',
 			'tutorial_share_card_text' => '生成一個官方文憑或帶有你的教練名稱的信息圖。',
@@ -5050,10 +5058,10 @@ extension on TranslationsZhHant {
 			'collector_metadata_title' => '收藏者元資料',
 			'collector_metadata_empty_hint' => '新增寶貝球、捕捉日期、原始遊戲 & 註解',
 			'collector_metadata_ball' => '寶貝球',
-			'collector_metadata_ball_none' => '沒有球',
-			'collector_metadata_ball_select' => '選擇精靈球',
 			_ => null,
 		} ?? switch (path) {
+			'collector_metadata_ball_none' => '沒有球',
+			'collector_metadata_ball_select' => '選擇精靈球',
 			'collector_metadata_ball_search' => '尋找寶貝球...',
 			'collector_metadata_origin_game' => '來源遊戲',
 			'collector_metadata_origin_game_none' => '沒有遊戲',
@@ -5075,6 +5083,10 @@ extension on TranslationsZhHant {
 			'languages_title' => '語言',
 			'cat_gifts' => '禮物',
 			'cat_trades' => '交換',
+			'cat_underleveled' => '低等級',
+			'underleveled_pokemon' => '低等級寶可夢',
+			'underleveled_regular_evo_level' => '通常進化：Lv. {level}',
+			'underleveled_method_label' => '獲取方式',
 			'cat_orre' => '羅馬競技場 & XD',
 			'advanced_sort_title' => '進階排序',
 			'sort_mega_title' => '巨型開發',
@@ -5560,14 +5572,14 @@ extension on TranslationsZhHant {
 			'tutorial_scanner_desk_dex_text' => '在此設定已識別的寶可夢及捕獲將自動登錄到哪個圖鑑。',
 			'tutorial_scanner_desk_borders_title' => '彩色掃描框',
 			'tutorial_scanner_desk_borders_text' => '以彩色覆蓋框的形式直接在你的桌面或遊戲上顯示標記的掃描區域。',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_scanner_desk_zone_a_title' => '掃描範圍（區域 A）',
 			'tutorial_scanner_desk_zone_a_text' => '定義捕獲和遭遇訊息的文字框—可使用預設（例如：底部）或自由繪製。',
 			'tutorial_scanner_desk_zone_b_title' => '實時焦點區域 (區域 B)',
 			'tutorial_scanner_desk_zone_b_text' => '選擇性的第二區域用於敵方資訊條（左上/右上）：立即識別寶可夢並檢查缺失的進化階段。',
 			'tutorial_scanner_desk_multi_title' => '多重實例 (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => '添加平行的模擬器窗口或區域，以同時掃描多個遊戲中的遭遇和閃光寶可夢。',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_scanner_desk_feed_title' => '實時事件與 OCR 選項',
 			'tutorial_scanner_desk_feed_text' => '這裡會顯示所有命中結果以及一鍵點擊條目。通過上方的齒輪，你可以設置9種遊戲語言、掃描間隔和自定義樣式。',
 			'scanner_home_desktop_webcam' => '選擇追蹤器與網路攝影機',
@@ -6074,14 +6086,14 @@ extension on TranslationsZhHant {
 			'shiny_auto_rearm_all_tooltip' => '重新啟用計數插槽 (Re-Arm)',
 			'shiny_auto_rearm_single_tooltip' => '重新啟用插槽 #{slot}',
 			'shiny_auto_shiny_mark_caught' => '被困',
+			_ => null,
+		} ?? switch (path) {
 			'shiny_auto_source_ocr' => '光學字符識別',
 			'shiny_auto_source_sparkle_delay' => '閃爍延遲',
 			'shiny_auto_source_color_dev' => '顏色偏差',
 			'shiny_auto_reason_sparkle_delay' => '已偵測到 Sparkle-Delay ({details})',
 			'shiny_auto_reason_color_dev' => '檢測到顏色偏差 ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => '多重狩獵 · 自動計數器 · 掃描插槽',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_demo_shiny_auto_badge_subtitle' => '平行獵捕、每次獵捕規則與閃光保護',
 			'scanner_enlarged_waiting_text' => '等待文本...',
 			'scanner_enlarged_close' => '關閉',
@@ -6588,14 +6600,14 @@ extension on TranslationsZhHant {
 			'event_proof_traded' => '已交換',
 			'event_layout_grid' => '磁磚網格',
 			'event_layout_box' => '盒子視圖',
+			_ => null,
+		} ?? switch (path) {
 			'event_filter_shiny' => '閃亮',
 			'event_region_global' => '全球',
 			'event_region_eu' => '歐洲（歐盟）',
 			'event_region_na' => '北美洲（NA）',
 			'event_region_jp' => '日本 (JP)',
 			'event_region_kr' => '韓國 (KR)',
-			_ => null,
-		} ?? switch (path) {
 			'event_region_tw_hk' => '台灣 / 香港',
 			'event_region_in_life' => '現場（實況中）',
 			'event_cat_home' => '寶可夢 HOME',

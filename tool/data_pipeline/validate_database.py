@@ -302,6 +302,83 @@ def _validate_shiny_locks(conn: sqlite3.Connection) -> None:
         )
 
 
+def _validate_underleveled(
+    conn: sqlite3.Connection,
+    *,
+    skip_min_thresholds: bool = False,
+    min_rows: int = 30,
+) -> None:
+    """Validates `obtain_type = 'underleveled'` rows in `special_obtainable` when present."""
+    existing_tables = {
+        r[0]
+        for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        ).fetchall()
+    }
+    if "special_obtainable" not in existing_tables:
+        return
+
+    cols = {
+        r[1].lower()
+        for r in conn.execute('PRAGMA table_info("special_obtainable")').fetchall()
+    }
+    has_evo_col = "regular_evo_level" in cols
+    select_evo = "regular_evo_level" if has_evo_col else "0"
+    rows = conn.execute(
+        f"SELECT pokemon_id, game_version, location, notes, level, {select_evo} "
+        "FROM special_obtainable WHERE obtain_type = 'underleveled'"
+    ).fetchall()
+
+    if not rows:
+        if not skip_min_thresholds and has_evo_col:
+            raise ValidationError(
+                f"Expected at least {min_rows} underleveled entries in special_obtainable, found 0."
+            )
+        return
+
+    if not skip_min_thresholds and len(rows) < min_rows:
+        raise ValidationError(
+            f"Expected at least {min_rows} underleveled entries in special_obtainable, found {len(rows)}."
+        )
+
+    valid_pokemon_ids = {
+        int(r[0]) for r in conn.execute("SELECT id FROM pokemon").fetchall()
+    }
+
+    banned_tokens = (
+        "pokémon go",
+        "pokemon go",
+        "ranger",
+        "mystery dungeon",
+        "shuffle",
+        "masters ex",
+        "unite",
+    )
+
+    for pid, game_version, location, notes, level, evo_level in rows:
+        pid_int = int(pid or -1)
+        if pid_int not in valid_pokemon_ids:
+            raise ValidationError(
+                f"Underleveled entry references unknown pokemon_id={pid_int} ({game_version!r})."
+            )
+        lvl_int = int(level or 0)
+        evo_int = int(evo_level or 0)
+        if lvl_int <= 0:
+            raise ValidationError(
+                f"Underleveled entry for pokemon_id={pid_int} has invalid level={lvl_int}."
+            )
+        if evo_int > 0 and lvl_int >= evo_int:
+            raise ValidationError(
+                f"Underleveled entry for pokemon_id={pid_int} ({game_version!r}) has level={lvl_int} >= regular_evo_level={evo_int}."
+            )
+        haystack = f"{game_version or ''} {location or ''} {notes or ''}".lower()
+        for token in banned_tokens:
+            if token in haystack:
+                raise ValidationError(
+                    f"Underleveled entry for pokemon_id={pid_int} contains excluded source {token!r}: {game_version!r}."
+                )
+
+
 def validate_and_package(
     *,
     db_path: Path,
@@ -398,6 +475,7 @@ def validate_and_package(
 
         _validate_matching_balls(conn, skip_min_thresholds=skip_min_thresholds)
         _validate_shiny_locks(conn)
+        _validate_underleveled(conn, skip_min_thresholds=skip_min_thresholds)
 
         prev_manifest: dict[str, Any] | None = None
         if previous_manifest_path and previous_manifest_path.exists():

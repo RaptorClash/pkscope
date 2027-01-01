@@ -115,6 +115,7 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get include_trades => 'Обмен в игре';
 	@override String get include_gifts => 'Подаренные Покемоны';
 	@override String get include_glitch => 'Глючные покемоны (Game Boy)';
+	@override String get include_underleveled => 'Покемоны низкого ур.';
 	@override String get shiny_status => 'Блестящий статус';
 	@override String get shiny_lock_badge => 'Блестящий замок';
 	@override String get shiny_lock_banner => 'Блестящий замок активен';
@@ -380,6 +381,7 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get region_event_dex => 'Событие Dex';
 	@override String get region_trades_dex => 'Декс обменов';
 	@override String get region_gifts_dex => 'Декс подарков';
+	@override String get region_underleveled_dex => 'Декс низкого ур.';
 	@override String get form_name_vc_glitch => 'Game Boy (сбой VC)';
 	@override String get form_vc_glitch => 'Game Boy (сбой VC)';
 	@override String get appearance => 'Внешний вид';
@@ -1596,6 +1598,10 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get languages_title => 'Языки';
 	@override String get cat_gifts => 'Подарки';
 	@override String get cat_trades => 'Обменяться';
+	@override String get cat_underleveled => 'Низкий ур.';
+	@override String get underleveled_pokemon => 'Покемон низкого уровня';
+	@override String get underleveled_regular_evo_level => 'Обычная эв.: Ур. {level}';
+	@override String get underleveled_method_label => 'Метод';
 	@override String get cat_orre => 'Колизей и XD';
 	@override String get advanced_sort_title => 'Расширенная сортировка';
 	@override String get sort_mega_title => 'Мега Эволюции';
@@ -3588,6 +3594,7 @@ extension on TranslationsRu {
 			'include_trades' => 'Обмен в игре',
 			'include_gifts' => 'Подаренные Покемоны',
 			'include_glitch' => 'Глючные покемоны (Game Boy)',
+			'include_underleveled' => 'Покемоны низкого ур.',
 			'shiny_status' => 'Блестящий статус',
 			'shiny_lock_badge' => 'Блестящий замок',
 			'shiny_lock_banner' => 'Блестящий замок активен',
@@ -3853,6 +3860,7 @@ extension on TranslationsRu {
 			'region_event_dex' => 'Событие Dex',
 			'region_trades_dex' => 'Декс обменов',
 			'region_gifts_dex' => 'Декс подарков',
+			'region_underleveled_dex' => 'Декс низкого ур.',
 			'form_name_vc_glitch' => 'Game Boy (сбой VC)',
 			'form_vc_glitch' => 'Game Boy (сбой VC)',
 			'appearance' => 'Внешний вид',
@@ -4022,10 +4030,10 @@ extension on TranslationsRu {
 			'ball_moon_ball' => 'Лунный шар',
 			'ball_friend_ball' => 'Друг Бал',
 			'ball_love_ball' => 'Симпабол',
-			'ball_heavy_ball' => 'Тяжёлый шар',
-			'ball_fast_ball' => 'Турбошар',
 			_ => null,
 		} ?? switch (path) {
+			'ball_heavy_ball' => 'Тяжёлый шар',
+			'ball_fast_ball' => 'Турбошар',
 			'ball_sport_ball' => 'Турнирный мяч',
 			'ball_premier_ball' => 'Премьербол',
 			'ball_repeat_ball' => 'Реболл',
@@ -4536,10 +4544,10 @@ extension on TranslationsRu {
 			'tutorial_chapter_stats_share_title' => '6. Статистика и карта достижений (v1.6)',
 			'tutorial_chapter_stats_share_desc' => 'Проверяй подробный прогресс по поимке и экспортируй/делись им в виде качественной графики.',
 			'tutorial_stats_intro_title' => 'Прогресс и статистика',
-			'tutorial_stats_intro_text' => 'Откройте значок диаграммы в заголовке Dex, чтобы подробно проанализировать общий коэффициент вылова.',
-			'tutorial_stats_breakdown_title' => 'Поколения, типы и варианты',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_stats_intro_text' => 'Откройте значок диаграммы в заголовке Dex, чтобы подробно проанализировать общий коэффициент вылова.',
+			'tutorial_stats_breakdown_title' => 'Поколения, типы и варианты',
 			'tutorial_stats_breakdown_text' => 'Узнайте, покемонов каких именно поколений или типов вам все еще не хватает.',
 			'tutorial_share_card_title' => 'Карта успеха (карта обмена)',
 			'tutorial_share_card_text' => 'Создайте официальный диплом или инфографику с именем вашего тренера.',
@@ -5050,10 +5058,10 @@ extension on TranslationsRu {
 			'collector_metadata_title' => 'Метаданные коллекционера',
 			'collector_metadata_empty_hint' => 'Покеболл, дата ловли, игра происхождения и заметка добавить',
 			'collector_metadata_ball' => 'Покебол',
-			'collector_metadata_ball_none' => 'Нет мяча',
-			'collector_metadata_ball_select' => 'Выбрать покебол',
 			_ => null,
 		} ?? switch (path) {
+			'collector_metadata_ball_none' => 'Нет мяча',
+			'collector_metadata_ball_select' => 'Выбрать покебол',
 			'collector_metadata_ball_search' => 'Ищу Покебол...',
 			'collector_metadata_origin_game' => 'Игра происхождения',
 			'collector_metadata_origin_game_none' => 'Нет игры',
@@ -5075,6 +5083,10 @@ extension on TranslationsRu {
 			'languages_title' => 'Языки',
 			'cat_gifts' => 'Подарки',
 			'cat_trades' => 'Обменяться',
+			'cat_underleveled' => 'Низкий ур.',
+			'underleveled_pokemon' => 'Покемон низкого уровня',
+			'underleveled_regular_evo_level' => 'Обычная эв.: Ур. {level}',
+			'underleveled_method_label' => 'Метод',
 			'cat_orre' => 'Колизей и XD',
 			'advanced_sort_title' => 'Расширенная сортировка',
 			'sort_mega_title' => 'Мега Эволюции',
@@ -5560,14 +5572,14 @@ extension on TranslationsRu {
 			'tutorial_scanner_desk_dex_text' => 'Здесь установите, в каком Покедексе распознанные покемоны и пойманные автоматически будут заноситься.',
 			'tutorial_scanner_desk_borders_title' => 'Цветные рамки сканирования',
 			'tutorial_scanner_desk_borders_text' => 'Показывает выделенные зоны сканирования в виде цветных рамок поверх вашего рабочего стола или игры.',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_scanner_desk_zone_a_title' => 'Область сканирования (Зона А)',
 			'tutorial_scanner_desk_zone_a_text' => 'Определяет текстовое поле для сообщений о поимке и встречи – по предустановке (например, внизу) или произвольно нарисованное.',
 			'tutorial_scanner_desk_zone_b_title' => 'Зона живого фокуса (Зона B)',
 			'tutorial_scanner_desk_zone_b_text' => 'Дополнительная вторая зона для информационных панелей противников (вверху слева/справа): сразу распознаёт Покемонов и проверяет недостающие эволюции.',
 			'tutorial_scanner_desk_multi_title' => 'Множественные экземпляры (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => 'Добавьте параллельные окна эмулятора или зоны, чтобы сканировать несколько игр одновременно на Encounters и Shinys.',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_scanner_desk_feed_title' => 'Прямые события и варианты OCR',
 			'tutorial_scanner_desk_feed_text' => 'Здесь отображаются все результаты вместе с записью в 1 клик. Через шестерёнку вверху вы можете настроить 9 языков игры, интервал сканирования и собственные шаблоны.',
 			'scanner_home_desktop_webcam' => 'Выбрать трекер и вебкамеру',
@@ -6074,14 +6086,14 @@ extension on TranslationsRu {
 			'shiny_auto_rearm_all_tooltip' => 'Перезарядка засчитанных слотов (Re-Arm)',
 			'shiny_auto_rearm_single_tooltip' => 'Слот #{slot} снова включить',
 			'shiny_auto_shiny_mark_caught' => 'пойман',
+			_ => null,
+		} ?? switch (path) {
 			'shiny_auto_source_ocr' => 'OCR',
 			'shiny_auto_source_sparkle_delay' => 'Искристая задержка',
 			'shiny_auto_source_color_dev' => 'Отклонение цвета',
 			'shiny_auto_reason_sparkle_delay' => 'Обнаружена задержка Sparkle ({details})',
 			'shiny_auto_reason_color_dev' => 'Обнаружено отклонение цвета ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => 'Мульти-охота · Авто-счётчик · Скан-слоты',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_demo_shiny_auto_badge_subtitle' => 'Параллельные охоты, правила на каждую охоту и защита Shiny',
 			'scanner_enlarged_waiting_text' => 'Жду текст...',
 			'scanner_enlarged_close' => 'Закрыть',
@@ -6588,14 +6600,14 @@ extension on TranslationsRu {
 			'event_proof_traded' => 'Обменянный',
 			'event_layout_grid' => 'Сеточный вид плитки',
 			'event_layout_box' => 'В виде коробки',
+			_ => null,
+		} ?? switch (path) {
 			'event_filter_shiny' => 'Блестящий',
 			'event_region_global' => 'Глобальный',
 			'event_region_eu' => 'Европа (ЕС)',
 			'event_region_na' => 'Северная Америка (NA)',
 			'event_region_jp' => 'Япония (JP)',
 			'event_region_kr' => 'Корейа (KR)',
-			_ => null,
-		} ?? switch (path) {
 			'event_region_tw_hk' => 'Тайвань / Гонконг',
 			'event_region_in_life' => 'На месте (вживую)',
 			'event_cat_home' => 'Покемон HOME',

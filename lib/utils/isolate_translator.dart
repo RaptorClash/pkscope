@@ -32,6 +32,7 @@ class IsolateTranslator {
     if (key == 'box') return boxLabel;
     if (key == 'cat_gifts') return giftsLabel;
     if (key == 'cat_trades') return tradesLabel;
+    if (key == 'cat_underleveled') return underleveledLabel;
     if (key.startsWith('cat_')) {
       final catId = key.substring(4);
       final catName = getCategoryName(catId);
@@ -125,6 +126,17 @@ class IsolateTranslator {
     return isDe ? 'Geschenke' : 'Gifts';
   }
 
+  /// Returns localized label for underleveled Pokémon ('Unterlevelt' in de / 'Underleveled' in en).
+  String getUnderleveledLabel() => underleveledLabel;
+  String get underleveledLabel {
+    final val = _translations['cat_underleveled'];
+    if (val != null && val.toString().isNotEmpty) {
+      final s = val.toString();
+      return s[0].toUpperCase() + s.substring(1);
+    }
+    return isDe ? 'Unterlevelt' : 'Underleveled';
+  }
+
   /// Resolves category display name (e.g. 'trades' -> 'Tausche' / 'Trades').
   String getCategoryName(String catId) {
     switch (catId.toLowerCase()) {
@@ -132,6 +144,8 @@ class IsolateTranslator {
         return tradesLabel;
       case 'gifts':
         return giftsLabel;
+      case 'underleveled':
+        return underleveledLabel;
       case 'orre':
         return 'Colosseum & XD';
       case 'furfrou':
@@ -185,6 +199,8 @@ class IsolateTranslator {
       }
     } else if (catId == 'gifts') {
       baseTitle = '$localizedRegion $giftsLabel';
+    } else if (catId == 'underleveled') {
+      baseTitle = '$localizedRegion $underleveledLabel';
     } else if (catId == 'orre') {
       baseTitle = '$localizedRegion Colosseum & XD $tradesLabel';
     } else if (catId == 'furfrou') {

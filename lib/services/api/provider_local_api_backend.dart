@@ -201,6 +201,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
         includeGifts: (body['includeGifts'] as bool?) ?? false,
         includeGlitch: (body['includeGlitch'] as bool?) ?? false,
         includeEvents: (body['includeEvents'] as bool?) ?? false,
+        includeUnderleveled: (body['includeUnderleveled'] as bool?) ?? false,
         eventRegions: _parseStringList(body['eventRegions']) ?? const [],
         eventCategories: _parseStringList(body['eventCategories']) ?? const [],
         eventTypes: _parseStringList(body['eventTypes']) ?? const [],
@@ -231,6 +232,7 @@ class ProviderLocalApiBackend implements LocalApiBackend {
         includeTrades: (body['includeTrades'] as bool?) ?? existing.includeTrades,
         includeGifts: (body['includeGifts'] as bool?) ?? existing.includeGifts,
         includeGlitch: (body['includeGlitch'] as bool?) ?? existing.includeGlitch,
+        includeUnderleveled: (body['includeUnderleveled'] as bool?) ?? existing.includeUnderleveled,
         specialGames: body.containsKey('specialGames')
             ? (_parseStringList(body['specialGames']) ?? const [])
             : existing.specialGames,

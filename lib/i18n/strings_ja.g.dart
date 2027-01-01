@@ -115,6 +115,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get include_trades => 'ゲーム内交換';
 	@override String get include_gifts => '贈られたポケモン';
 	@override String get include_glitch => 'グリッチポケモン（ゲームボーイ）';
+	@override String get include_underleveled => '低レベルポケモン';
 	@override String get shiny_status => 'シャイニーステータス';
 	@override String get shiny_lock_badge => 'シャイニーロック';
 	@override String get shiny_lock_banner => 'シャイニーロックアクティブ';
@@ -380,6 +381,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get region_event_dex => 'イベントデックス';
 	@override String get region_trades_dex => '交換図鑑';
 	@override String get region_gifts_dex => 'プレゼント図鑑';
+	@override String get region_underleveled_dex => '低レベル図鑑';
 	@override String get form_name_vc_glitch => 'ゲームボーイ（VCグリッチ）';
 	@override String get form_vc_glitch => 'ゲームボーイ（VCグリッチ）';
 	@override String get appearance => '外観';
@@ -1596,6 +1598,10 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get languages_title => '言語';
 	@override String get cat_gifts => 'ギフト';
 	@override String get cat_trades => '交換';
+	@override String get cat_underleveled => '低レベル';
+	@override String get underleveled_pokemon => '低レベルポケモン';
+	@override String get underleveled_regular_evo_level => '通常の進化: Lv. {level}';
+	@override String get underleveled_method_label => '入手方法';
 	@override String get cat_orre => 'コロシアムとXD';
 	@override String get advanced_sort_title => '高度な並べ替え';
 	@override String get sort_mega_title => 'メガシンカ';
@@ -3588,6 +3594,7 @@ extension on TranslationsJa {
 			'include_trades' => 'ゲーム内交換',
 			'include_gifts' => '贈られたポケモン',
 			'include_glitch' => 'グリッチポケモン（ゲームボーイ）',
+			'include_underleveled' => '低レベルポケモン',
 			'shiny_status' => 'シャイニーステータス',
 			'shiny_lock_badge' => 'シャイニーロック',
 			'shiny_lock_banner' => 'シャイニーロックアクティブ',
@@ -3853,6 +3860,7 @@ extension on TranslationsJa {
 			'region_event_dex' => 'イベントデックス',
 			'region_trades_dex' => '交換図鑑',
 			'region_gifts_dex' => 'プレゼント図鑑',
+			'region_underleveled_dex' => '低レベル図鑑',
 			'form_name_vc_glitch' => 'ゲームボーイ（VCグリッチ）',
 			'form_vc_glitch' => 'ゲームボーイ（VCグリッチ）',
 			'appearance' => '外観',
@@ -4022,10 +4030,10 @@ extension on TranslationsJa {
 			'ball_moon_ball' => 'ムーンボール',
 			'ball_friend_ball' => 'フレンドボール',
 			'ball_love_ball' => 'シンパボール',
-			'ball_heavy_ball' => 'ハードボール',
-			'ball_fast_ball' => 'ターボボール',
 			_ => null,
 		} ?? switch (path) {
+			'ball_heavy_ball' => 'ハードボール',
+			'ball_fast_ball' => 'ターボボール',
 			'ball_sport_ball' => 'トーナメントボール',
 			'ball_premier_ball' => 'プレミアボール',
 			'ball_repeat_ball' => 'リボール',
@@ -4536,10 +4544,10 @@ extension on TranslationsJa {
 			'tutorial_chapter_stats_share_title' => '6. 統計と実績マップ (v1.6)',
 			'tutorial_chapter_stats_share_desc' => '詳細な捕獲進行状況を確認し、高品質な画像としてエクスポート/共有。',
 			'tutorial_stats_intro_title' => '進捗状況と統計',
-			'tutorial_stats_intro_text' => 'Dex ヘッダーのグラフ アイコンを開いて、全体的な捕獲率を詳細に分析します。',
-			'tutorial_stats_breakdown_title' => '世代、タイプ、バリアント',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_stats_intro_text' => 'Dex ヘッダーのグラフ アイコンを開いて、全体的な捕獲率を詳細に分析します。',
+			'tutorial_stats_breakdown_title' => '世代、タイプ、バリアント',
 			'tutorial_stats_breakdown_text' => 'どの世代またはタイプのポケモンがまだ不足しているかを正確に調べてください。',
 			'tutorial_share_card_title' => 'サクセスカード（シェアカード）',
 			'tutorial_share_card_text' => 'トレーナー名を使用して、公式の卒業証書またはインフォグラフィックを生成します。',
@@ -5050,10 +5058,10 @@ extension on TranslationsJa {
 			'collector_metadata_title' => 'コレクターのメタデータ',
 			'collector_metadata_empty_hint' => 'モンスターボール、捕獲日、元のゲーム & メモを追加',
 			'collector_metadata_ball' => 'モンスターボール',
-			'collector_metadata_ball_none' => 'ボールがない',
-			'collector_metadata_ball_select' => 'モンスターボールを選択',
 			_ => null,
 		} ?? switch (path) {
+			'collector_metadata_ball_none' => 'ボールがない',
+			'collector_metadata_ball_select' => 'モンスターボールを選択',
 			'collector_metadata_ball_search' => 'モンスターボールを探す...',
 			'collector_metadata_origin_game' => '元のゲーム',
 			'collector_metadata_origin_game_none' => 'ゲームなし',
@@ -5075,6 +5083,10 @@ extension on TranslationsJa {
 			'languages_title' => '言語',
 			'cat_gifts' => 'ギフト',
 			'cat_trades' => '交換',
+			'cat_underleveled' => '低レベル',
+			'underleveled_pokemon' => '低レベルポケモン',
+			'underleveled_regular_evo_level' => '通常の進化: Lv. {level}',
+			'underleveled_method_label' => '入手方法',
 			'cat_orre' => 'コロシアムとXD',
 			'advanced_sort_title' => '高度な並べ替え',
 			'sort_mega_title' => 'メガシンカ',
@@ -5560,14 +5572,14 @@ extension on TranslationsJa {
 			'tutorial_scanner_desk_dex_text' => 'ここで、どのポケモン図鑑に認識されたポケモンや捕獲が自動的に登録されるかを設定します。',
 			'tutorial_scanner_desk_borders_title' => 'カラースキャン枠',
 			'tutorial_scanner_desk_borders_text' => 'マークされたスキャンゾーンを、デスクトップやゲーム上に直接カラフルなオーバーレイ枠として表示します。',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_scanner_desk_zone_a_title' => 'スキャンエリア（ゾーンA）',
 			'tutorial_scanner_desk_zone_a_text' => '捕獲および遭遇メッセージ用のテキストボックスを定義します—プリセット（例：下）または自由に描画して設定できます。',
 			'tutorial_scanner_desk_zone_b_title' => 'ライブフォーカスゾーン（ゾーンB）',
 			'tutorial_scanner_desk_zone_b_text' => '敵の情報バー用のオプションの第2ゾーン（左上/右上）：ポケモンをすぐに認識し、進化が不足しているものを確認します。',
 			'tutorial_scanner_desk_multi_title' => 'マルチインスタンス（#2、#3 ...）',
 			'tutorial_scanner_desk_multi_text' => '複数のゲームを同時にエンカウンターや色違いの対象をスキャンするために、並列のエミュレーターウィンドウやゾーンを追加してください。',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_scanner_desk_feed_title' => 'ライブイベント＆OCRオプション',
 			'tutorial_scanner_desk_feed_text' => 'ここには、すべてのヒットとワンクリック登録が表示されます。上の歯車アイコンで、9つのゲーム言語、スキャン間隔、および独自のパターンを設定できます。',
 			'scanner_home_desktop_webcam' => 'トラッカーとウェブカメラを選択',
@@ -6074,14 +6086,14 @@ extension on TranslationsJa {
 			'shiny_auto_rearm_all_tooltip' => 'カウントされたスロットを再度有効化 (再装填)',
 			'shiny_auto_rearm_single_tooltip' => 'スロット #{slot} を再び有効にする',
 			'shiny_auto_shiny_mark_caught' => '捕まった',
+			_ => null,
+		} ?? switch (path) {
 			'shiny_auto_source_ocr' => '光学文字認識',
 			'shiny_auto_source_sparkle_delay' => 'スパークル遅延',
 			'shiny_auto_source_color_dev' => '色のズレ',
 			'shiny_auto_reason_sparkle_delay' => 'スパークル遅延検出 ({details})',
 			'shiny_auto_reason_color_dev' => '色のズレを検出 ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => 'マルチハント · オートカウンター · スキャンスロット',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_demo_shiny_auto_badge_subtitle' => 'パラレルハント、ハントごとのルール＆光るポケモン保護',
 			'scanner_enlarged_waiting_text' => 'テキストを待っています...',
 			'scanner_enlarged_close' => '閉じる',
@@ -6588,14 +6600,14 @@ extension on TranslationsJa {
 			'event_proof_traded' => '交換された',
 			'event_layout_grid' => 'タイルグリッド',
 			'event_layout_box' => 'ボックス表示',
+			_ => null,
+		} ?? switch (path) {
 			'event_filter_shiny' => 'キラ',
 			'event_region_global' => 'グローバル',
 			'event_region_eu' => 'ヨーロッパ（EU）',
 			'event_region_na' => '北アメリカ（NA）',
 			'event_region_jp' => '日本 (JP)',
 			'event_region_kr' => '韓国 (KR)',
-			_ => null,
-		} ?? switch (path) {
 			'event_region_tw_hk' => '台湾 / 香港',
 			'event_region_in_life' => '現地（インライフ）',
 			'event_cat_home' => 'ポケモンホーム',

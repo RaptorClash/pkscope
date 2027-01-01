@@ -115,6 +115,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get include_trades => 'In-Game Trades';
 	@override String get include_gifts => 'Gift Pokémon';
 	@override String get include_glitch => 'Glitch Pokémon (Game Boy)';
+	@override String get include_underleveled => 'Underleveled Pokémon';
 	@override String get shiny_status => 'Shiny Status';
 	@override String get shiny_lock_badge => 'Shiny-Lock';
 	@override String get shiny_lock_banner => 'Shiny-Lock Active';
@@ -380,6 +381,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get region_event_dex => 'Event Dex';
 	@override String get region_trades_dex => 'Trade Dex';
 	@override String get region_gifts_dex => 'Gift Dex';
+	@override String get region_underleveled_dex => 'Underleveled Dex';
 	@override String get form_name_vc_glitch => 'Game Boy (VC Glitch)';
 	@override String get form_vc_glitch => 'Game Boy (VC Glitch)';
 	@override String get appearance => 'Appearance';
@@ -1596,6 +1598,10 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get languages_title => 'Languages';
 	@override String get cat_gifts => 'Gifts';
 	@override String get cat_trades => 'Trades';
+	@override String get cat_underleveled => 'Underleveled';
+	@override String get underleveled_pokemon => 'Underleveled Pokémon';
+	@override String get underleveled_regular_evo_level => 'Regular evo: Lv. {level}';
+	@override String get underleveled_method_label => 'Method';
 	@override String get cat_orre => 'Colosseum & XD';
 	@override String get advanced_sort_title => 'Advanced Sorting';
 	@override String get sort_mega_title => 'Mega Evolutions';
@@ -3588,6 +3594,7 @@ extension on TranslationsEn {
 			'include_trades' => 'In-Game Trades',
 			'include_gifts' => 'Gift Pokémon',
 			'include_glitch' => 'Glitch Pokémon (Game Boy)',
+			'include_underleveled' => 'Underleveled Pokémon',
 			'shiny_status' => 'Shiny Status',
 			'shiny_lock_badge' => 'Shiny-Lock',
 			'shiny_lock_banner' => 'Shiny-Lock Active',
@@ -3853,6 +3860,7 @@ extension on TranslationsEn {
 			'region_event_dex' => 'Event Dex',
 			'region_trades_dex' => 'Trade Dex',
 			'region_gifts_dex' => 'Gift Dex',
+			'region_underleveled_dex' => 'Underleveled Dex',
 			'form_name_vc_glitch' => 'Game Boy (VC Glitch)',
 			'form_vc_glitch' => 'Game Boy (VC Glitch)',
 			'appearance' => 'Appearance',
@@ -4022,10 +4030,10 @@ extension on TranslationsEn {
 			'ball_moon_ball' => 'Moon Ball',
 			'ball_friend_ball' => 'Friend Ball',
 			'ball_love_ball' => 'Love Ball',
-			'ball_heavy_ball' => 'Heavy Ball',
-			'ball_fast_ball' => 'Fast Ball',
 			_ => null,
 		} ?? switch (path) {
+			'ball_heavy_ball' => 'Heavy Ball',
+			'ball_fast_ball' => 'Fast Ball',
 			'ball_sport_ball' => 'Sport Ball',
 			'ball_premier_ball' => 'Premier Ball',
 			'ball_repeat_ball' => 'Repeat Ball',
@@ -4536,10 +4544,10 @@ extension on TranslationsEn {
 			'tutorial_chapter_stats_share_title' => '6. Statistics & Share Card (v1.6)',
 			'tutorial_chapter_stats_share_desc' => 'Review collection progress diagrams and export/share completion cards.',
 			'tutorial_stats_intro_title' => 'Progress & Statistics',
-			'tutorial_stats_intro_text' => 'Tap the chart icon in the dex header to inspect your complete collection analytics.',
-			'tutorial_stats_breakdown_title' => 'Generations, Types & Variants',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_stats_intro_text' => 'Tap the chart icon in the dex header to inspect your complete collection analytics.',
+			'tutorial_stats_breakdown_title' => 'Generations, Types & Variants',
 			'tutorial_stats_breakdown_text' => 'Find out exactly which generations or elemental types still have missing entries.',
 			'tutorial_share_card_title' => 'Living Dex Completion Card',
 			'tutorial_share_card_text' => 'Generate an official diploma or infographic card featuring your trainer name.',
@@ -5050,10 +5058,10 @@ extension on TranslationsEn {
 			'collector_metadata_title' => 'Collector Metadata',
 			'collector_metadata_empty_hint' => 'Add Poké Ball, catch date, origin game & note',
 			'collector_metadata_ball' => 'Poké Ball',
-			'collector_metadata_ball_none' => 'No Ball',
-			'collector_metadata_ball_select' => 'Select Poké Ball',
 			_ => null,
 		} ?? switch (path) {
+			'collector_metadata_ball_none' => 'No Ball',
+			'collector_metadata_ball_select' => 'Select Poké Ball',
 			'collector_metadata_ball_search' => 'Search Poké Ball...',
 			'collector_metadata_origin_game' => 'Origin Game',
 			'collector_metadata_origin_game_none' => 'No Game',
@@ -5075,6 +5083,10 @@ extension on TranslationsEn {
 			'languages_title' => 'Languages',
 			'cat_gifts' => 'Gifts',
 			'cat_trades' => 'Trades',
+			'cat_underleveled' => 'Underleveled',
+			'underleveled_pokemon' => 'Underleveled Pokémon',
+			'underleveled_regular_evo_level' => 'Regular evo: Lv. {level}',
+			'underleveled_method_label' => 'Method',
 			'cat_orre' => 'Colosseum & XD',
 			'advanced_sort_title' => 'Advanced Sorting',
 			'sort_mega_title' => 'Mega Evolutions',
@@ -5560,14 +5572,14 @@ extension on TranslationsEn {
 			'tutorial_scanner_desk_dex_text' => 'Select which Pokédex detected Pokémon and catches are automatically recorded into.',
 			'tutorial_scanner_desk_borders_title' => 'Colored Scan Borders',
 			'tutorial_scanner_desk_borders_text' => 'Displays the marked scan zones as colored overlay frames directly over your desktop or game.',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_scanner_desk_zone_a_title' => 'Scan Area (Zone A)',
 			'tutorial_scanner_desk_zone_a_text' => 'Defines the text box for catch and encounter messages — via preset (e.g. Bottom) or custom drawn.',
 			'tutorial_scanner_desk_zone_b_title' => 'Live Focus Zone (Zone B)',
 			'tutorial_scanner_desk_zone_b_text' => 'Optional second zone for opponent info bars (top left/right): detects Pokémon instantly and checks missing evolutions.',
 			'tutorial_scanner_desk_multi_title' => 'Multi-Instances (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => 'Add parallel emulator windows or zones to scan multiple games simultaneously for encounters and shinies.',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_scanner_desk_feed_title' => 'Live Events & OCR Options',
 			'tutorial_scanner_desk_feed_text' => 'All matches appear here with 1-click dex entry. Use the gear icon at the top to configure 9 game languages, scan interval, and custom patterns.',
 			'scanner_home_desktop_webcam' => 'Select tracker & webcam',
@@ -6074,14 +6086,14 @@ extension on TranslationsEn {
 			'shiny_auto_rearm_all_tooltip' => 'Re-arm counted slots',
 			'shiny_auto_rearm_single_tooltip' => 'Reactivate slot #{slot}',
 			'shiny_auto_shiny_mark_caught' => 'Caught',
+			_ => null,
+		} ?? switch (path) {
 			'shiny_auto_source_ocr' => 'OCR',
 			'shiny_auto_source_sparkle_delay' => 'Sparkle Delay',
 			'shiny_auto_source_color_dev' => 'Color deviation',
 			'shiny_auto_reason_sparkle_delay' => 'Sparkle delay detected ({details})',
 			'shiny_auto_reason_color_dev' => 'Color deviation detected ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => 'Multi-Hunt · Auto-Counter · Scan Slots',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_demo_shiny_auto_badge_subtitle' => 'Parallel hunts, per-hunt rules & shiny protection',
 			'scanner_enlarged_waiting_text' => 'Waiting for text...',
 			'scanner_enlarged_close' => 'Close',
@@ -6588,14 +6600,14 @@ extension on TranslationsEn {
 			'event_proof_traded' => 'Traded',
 			'event_layout_grid' => 'Tile Grid',
 			'event_layout_box' => 'Box View',
+			_ => null,
+		} ?? switch (path) {
 			'event_filter_shiny' => 'Shiny',
 			'event_region_global' => 'Global',
 			'event_region_eu' => 'Europe (EU)',
 			'event_region_na' => 'North America (NA)',
 			'event_region_jp' => 'Japan (JP)',
 			'event_region_kr' => 'Korea (KR)',
-			_ => null,
-		} ?? switch (path) {
 			'event_region_tw_hk' => 'Taiwan / HK',
 			'event_region_in_life' => 'In-Life',
 			'event_cat_home' => 'Pokémon HOME',

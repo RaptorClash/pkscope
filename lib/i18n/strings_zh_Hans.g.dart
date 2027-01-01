@@ -115,6 +115,7 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get include_trades => '游戏内交换';
 	@override String get include_gifts => '赠送的宝可梦';
 	@override String get include_glitch => '故障神奇宝贝（Game Boy）';
+	@override String get include_underleveled => '低等级宝可梦';
 	@override String get shiny_status => '闪亮状态';
 	@override String get shiny_lock_badge => '闪亮锁';
 	@override String get shiny_lock_banner => '闪亮锁激活';
@@ -380,6 +381,7 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get region_event_dex => '活动指数';
 	@override String get region_trades_dex => '交换图鉴';
 	@override String get region_gifts_dex => '赠送图鉴';
+	@override String get region_underleveled_dex => '低等级图鉴';
 	@override String get form_name_vc_glitch => 'Game Boy（虚拟主机故障）';
 	@override String get form_vc_glitch => 'Game Boy（虚拟主机故障）';
 	@override String get appearance => '外观';
@@ -1596,6 +1598,10 @@ class TranslationsZhHans extends Translations with BaseTranslations<AppLocale, T
 	@override String get languages_title => '语言';
 	@override String get cat_gifts => '礼物';
 	@override String get cat_trades => '交换';
+	@override String get cat_underleveled => '低等级';
+	@override String get underleveled_pokemon => '低等级宝可梦';
+	@override String get underleveled_regular_evo_level => '通常进化：Lv. {level}';
+	@override String get underleveled_method_label => '获取方式';
 	@override String get cat_orre => '斗兽场和XD';
 	@override String get advanced_sort_title => '高级排序';
 	@override String get sort_mega_title => '超级进化';
@@ -3588,6 +3594,7 @@ extension on TranslationsZhHans {
 			'include_trades' => '游戏内交换',
 			'include_gifts' => '赠送的宝可梦',
 			'include_glitch' => '故障神奇宝贝（Game Boy）',
+			'include_underleveled' => '低等级宝可梦',
 			'shiny_status' => '闪亮状态',
 			'shiny_lock_badge' => '闪亮锁',
 			'shiny_lock_banner' => '闪亮锁激活',
@@ -3853,6 +3860,7 @@ extension on TranslationsZhHans {
 			'region_event_dex' => '活动指数',
 			'region_trades_dex' => '交换图鉴',
 			'region_gifts_dex' => '赠送图鉴',
+			'region_underleveled_dex' => '低等级图鉴',
 			'form_name_vc_glitch' => 'Game Boy（虚拟主机故障）',
 			'form_vc_glitch' => 'Game Boy（虚拟主机故障）',
 			'appearance' => '外观',
@@ -4022,10 +4030,10 @@ extension on TranslationsZhHans {
 			'ball_moon_ball' => '月球球',
 			'ball_friend_ball' => '朋友球',
 			'ball_love_ball' => '心球',
-			'ball_heavy_ball' => '重球',
-			'ball_fast_ball' => '涡轮球',
 			_ => null,
 		} ?? switch (path) {
+			'ball_heavy_ball' => '重球',
+			'ball_fast_ball' => '涡轮球',
 			'ball_sport_ball' => '比赛用球',
 			'ball_premier_ball' => '超级球',
 			'ball_repeat_ball' => '重球',
@@ -4536,10 +4544,10 @@ extension on TranslationsZhHans {
 			'tutorial_chapter_stats_share_title' => '6.统计和成就地图（v1.6）',
 			'tutorial_chapter_stats_share_desc' => '检查详细的捕捉进度，并以高质量图形导出/分享。',
 			'tutorial_stats_intro_title' => '进展与统计',
-			'tutorial_stats_intro_text' => '打开 Dex 标题中的图表图标，详细分析您的总体捕获率。',
-			'tutorial_stats_breakdown_title' => '世代、类型和变体',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_stats_intro_text' => '打开 Dex 标题中的图表图标，详细分析您的总体捕获率。',
+			'tutorial_stats_breakdown_title' => '世代、类型和变体',
 			'tutorial_stats_breakdown_text' => '找出您仍然缺少神奇宝贝的具体世代或类型。',
 			'tutorial_share_card_title' => '成功卡（共享卡）',
 			'tutorial_share_card_text' => '生成带有您的培训师姓名的官方文凭或信息图。',
@@ -5050,10 +5058,10 @@ extension on TranslationsZhHans {
 			'collector_metadata_title' => '收藏者元数据',
 			'collector_metadata_empty_hint' => '添加精灵球、捕捉日期、原游戏及备注',
 			'collector_metadata_ball' => '精灵球',
-			'collector_metadata_ball_none' => '没有球',
-			'collector_metadata_ball_select' => '选择精灵球',
 			_ => null,
 		} ?? switch (path) {
+			'collector_metadata_ball_none' => '没有球',
+			'collector_metadata_ball_select' => '选择精灵球',
 			'collector_metadata_ball_search' => '寻找精灵球...',
 			'collector_metadata_origin_game' => '起源游戏',
 			'collector_metadata_origin_game_none' => '没有游戏',
@@ -5075,6 +5083,10 @@ extension on TranslationsZhHans {
 			'languages_title' => '语言',
 			'cat_gifts' => '礼物',
 			'cat_trades' => '交换',
+			'cat_underleveled' => '低等级',
+			'underleveled_pokemon' => '低等级宝可梦',
+			'underleveled_regular_evo_level' => '通常进化：Lv. {level}',
+			'underleveled_method_label' => '获取方式',
 			'cat_orre' => '斗兽场和XD',
 			'advanced_sort_title' => '高级排序',
 			'sort_mega_title' => '超级进化',
@@ -5560,14 +5572,14 @@ extension on TranslationsZhHans {
 			'tutorial_scanner_desk_dex_text' => '在这里设定，在所选宝可梦图鉴中，已识别的宝可梦和捕获的宝可梦将自动登记。',
 			'tutorial_scanner_desk_borders_title' => '彩色扫描框',
 			'tutorial_scanner_desk_borders_text' => '在桌面或游戏上直接以彩色覆盖框显示标记的扫描区域。',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_scanner_desk_zone_a_title' => '扫描区域（区域 A）',
 			'tutorial_scanner_desk_zone_a_text' => '定义用于捕获和遭遇消息的文本框——通过预设（例如底部）或自由绘制。',
 			'tutorial_scanner_desk_zone_b_title' => '实时聚焦区（B区）',
 			'tutorial_scanner_desk_zone_b_text' => '用于对手信息条的可选第二区域（左上/右上）：可以立即识别宝可梦并检查缺失的进化。',
 			'tutorial_scanner_desk_multi_title' => '多实例 (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => '添加平行的模拟器窗口或区域，以同时扫描多个游戏的遭遇和闪光宝可梦。',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_scanner_desk_feed_title' => '实时事件与 OCR 选项',
 			'tutorial_scanner_desk_feed_text' => '这里显示所有匹配项及一键条目。点击上方的齿轮可以设置9种游戏语言、扫描间隔和自定义模式。',
 			'scanner_home_desktop_webcam' => '选择追踪器和网络摄像头',
@@ -6074,14 +6086,14 @@ extension on TranslationsZhHans {
 			'shiny_auto_rearm_all_tooltip' => '重新激活计数的槽（再装填）',
 			'shiny_auto_rearm_single_tooltip' => '重新激活插槽 #{slot}',
 			'shiny_auto_shiny_mark_caught' => '被抓住',
+			_ => null,
+		} ?? switch (path) {
 			'shiny_auto_source_ocr' => '光学字符识别',
 			'shiny_auto_source_sparkle_delay' => '闪光延迟',
 			'shiny_auto_source_color_dev' => '色差',
 			'shiny_auto_reason_sparkle_delay' => '检测到 Sparkle-Delay ({details})',
 			'shiny_auto_reason_color_dev' => '检测到颜色偏差 ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => '多重狩猎 · 自动反击 · 扫描插槽',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_demo_shiny_auto_badge_subtitle' => '平行狩猎、每次狩猎规则与闪光保护',
 			'scanner_enlarged_waiting_text' => '等待文本...',
 			'scanner_enlarged_close' => '关闭',
@@ -6588,14 +6600,14 @@ extension on TranslationsZhHans {
 			'event_proof_traded' => '已交换',
 			'event_layout_grid' => '瓷砖网格',
 			'event_layout_box' => '盒状视图',
+			_ => null,
+		} ?? switch (path) {
 			'event_filter_shiny' => '闪亮',
 			'event_region_global' => '全球',
 			'event_region_eu' => '欧洲（欧盟）',
 			'event_region_na' => '北美 (NA)',
 			'event_region_jp' => '日本 (JP)',
 			'event_region_kr' => '韩国 (KR)',
-			_ => null,
-		} ?? switch (path) {
 			'event_region_tw_hk' => '台湾 / 香港',
 			'event_region_in_life' => '现场（在生活中）',
 			'event_cat_home' => '宝可梦HOME',

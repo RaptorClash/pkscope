@@ -115,6 +115,7 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get include_trades => '게임 내 교환';
 	@override String get include_gifts => '선물 받은 포켓몬';
 	@override String get include_glitch => '글리치 포켓몬(게임보이)';
+	@override String get include_underleveled => '저레벨 포켓몬';
 	@override String get shiny_status => '빛나는 상태';
 	@override String get shiny_lock_badge => '빛나는 자물쇠';
 	@override String get shiny_lock_banner => '빛나는 잠금 활성화';
@@ -380,6 +381,7 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get region_event_dex => '이벤트 도감';
 	@override String get region_trades_dex => '교환 도감';
 	@override String get region_gifts_dex => '선물 도감';
+	@override String get region_underleveled_dex => '저레벨 도감';
 	@override String get form_name_vc_glitch => '게임보이 (VC 글리치)';
 	@override String get form_vc_glitch => '게임보이 (VC 글리치)';
 	@override String get appearance => '외관';
@@ -1596,6 +1598,10 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get languages_title => '언어';
 	@override String get cat_gifts => '선물';
 	@override String get cat_trades => '교환';
+	@override String get cat_underleveled => '저레벨';
+	@override String get underleveled_pokemon => '저레벨 포켓몬';
+	@override String get underleveled_regular_evo_level => '일반 진화: Lv. {level}';
+	@override String get underleveled_method_label => '방법';
 	@override String get cat_orre => '콜로세움 및 XD';
 	@override String get advanced_sort_title => '고급 정렬';
 	@override String get sort_mega_title => '메가 진화';
@@ -3588,6 +3594,7 @@ extension on TranslationsKo {
 			'include_trades' => '게임 내 교환',
 			'include_gifts' => '선물 받은 포켓몬',
 			'include_glitch' => '글리치 포켓몬(게임보이)',
+			'include_underleveled' => '저레벨 포켓몬',
 			'shiny_status' => '빛나는 상태',
 			'shiny_lock_badge' => '빛나는 자물쇠',
 			'shiny_lock_banner' => '빛나는 잠금 활성화',
@@ -3853,6 +3860,7 @@ extension on TranslationsKo {
 			'region_event_dex' => '이벤트 도감',
 			'region_trades_dex' => '교환 도감',
 			'region_gifts_dex' => '선물 도감',
+			'region_underleveled_dex' => '저레벨 도감',
 			'form_name_vc_glitch' => '게임보이 (VC 글리치)',
 			'form_vc_glitch' => '게임보이 (VC 글리치)',
 			'appearance' => '외관',
@@ -4022,10 +4030,10 @@ extension on TranslationsKo {
 			'ball_moon_ball' => '문드볼',
 			'ball_friend_ball' => '프렌드볼',
 			'ball_love_ball' => '심파볼',
-			'ball_heavy_ball' => '하드볼',
-			'ball_fast_ball' => '터보볼',
 			_ => null,
 		} ?? switch (path) {
+			'ball_heavy_ball' => '하드볼',
+			'ball_fast_ball' => '터보볼',
 			'ball_sport_ball' => '토너먼트 볼',
 			'ball_premier_ball' => '프리미어볼',
 			'ball_repeat_ball' => '리볼',
@@ -4536,10 +4544,10 @@ extension on TranslationsKo {
 			'tutorial_chapter_stats_share_title' => '6. 통계 및 업적 지도(v1.6)',
 			'tutorial_chapter_stats_share_desc' => '자세한 포획 진행 상황을 확인하고 고품질 그래픽으로 내보내기/공유하기.',
 			'tutorial_stats_intro_title' => '진행 상황 및 통계',
-			'tutorial_stats_intro_text' => 'Dex 헤더의 차트 아이콘을 열어 전반적인 포획률을 자세히 분석하세요.',
-			'tutorial_stats_breakdown_title' => '세대, 유형 및 변형',
 			_ => null,
 		} ?? switch (path) {
+			'tutorial_stats_intro_text' => 'Dex 헤더의 차트 아이콘을 열어 전반적인 포획률을 자세히 분석하세요.',
+			'tutorial_stats_breakdown_title' => '세대, 유형 및 변형',
 			'tutorial_stats_breakdown_text' => '아직 포켓몬이 누락된 세대나 유형이 무엇인지 정확히 알아보세요.',
 			'tutorial_share_card_title' => '성공카드(공유카드)',
 			'tutorial_share_card_text' => '트레이너 이름으로 공식 졸업장이나 인포그래픽을 생성하세요.',
@@ -5050,10 +5058,10 @@ extension on TranslationsKo {
 			'collector_metadata_title' => '수집가 메타데이터',
 			'collector_metadata_empty_hint' => '포켓볼, 잡은 날짜, 출신 게임 및 메모 추가',
 			'collector_metadata_ball' => '포켓볼',
-			'collector_metadata_ball_none' => '볼 없음',
-			'collector_metadata_ball_select' => '몬스터볼 선택',
 			_ => null,
 		} ?? switch (path) {
+			'collector_metadata_ball_none' => '볼 없음',
+			'collector_metadata_ball_select' => '몬스터볼 선택',
 			'collector_metadata_ball_search' => '포켓볼 검색 중...',
 			'collector_metadata_origin_game' => '출신 게임',
 			'collector_metadata_origin_game_none' => '게임 없음',
@@ -5075,6 +5083,10 @@ extension on TranslationsKo {
 			'languages_title' => '언어',
 			'cat_gifts' => '선물',
 			'cat_trades' => '교환',
+			'cat_underleveled' => '저레벨',
+			'underleveled_pokemon' => '저레벨 포켓몬',
+			'underleveled_regular_evo_level' => '일반 진화: Lv. {level}',
+			'underleveled_method_label' => '방법',
 			'cat_orre' => '콜로세움 및 XD',
 			'advanced_sort_title' => '고급 정렬',
 			'sort_mega_title' => '메가 진화',
@@ -5560,14 +5572,14 @@ extension on TranslationsKo {
 			'tutorial_scanner_desk_dex_text' => '여기에서 인식된 포켓몬과 포획한 포켓몬이 자동으로 기록될 포켓덱스를 설정합니다.',
 			'tutorial_scanner_desk_borders_title' => '컬러 스캔 프레임',
 			'tutorial_scanner_desk_borders_text' => '선택한 스캔 영역을 색상 오버레이 프레임으로 데스크탑이나 게임 화면 위에 직접 표시합니다.',
+			_ => null,
+		} ?? switch (path) {
 			'tutorial_scanner_desk_zone_a_title' => '스캔 영역 (구역 A)',
 			'tutorial_scanner_desk_zone_a_text' => '포획 및 조우 메시지를 위한 텍스트 박스를 정의합니다 – 프리셋(예: 아래) 또는 자유롭게 그리기 방식으로.',
 			'tutorial_scanner_desk_zone_b_title' => '라이브 포커스 존 (존 B)',
 			'tutorial_scanner_desk_zone_b_text' => '상대 정보 바(왼쪽/오른쪽 상단)를 위한 선택적 두 번째 존: 포켓몬을 즉시 인식하고 진화 누락을 확인합니다.',
 			'tutorial_scanner_desk_multi_title' => '멀티 인스턴스 (#2, #3 ...)',
 			'tutorial_scanner_desk_multi_text' => '여러 게임을 동시에 Encounters와 Shinys에서 스캔할 수 있도록 병렬 에뮬레이터 창이나 영역을 추가하세요.',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_scanner_desk_feed_title' => '라이브 이벤트 & OCR 옵션',
 			'tutorial_scanner_desk_feed_text' => '여기에는 모든 결과와 1클릭 항목이 표시됩니다. 위의 톱니바퀴를 통해 9개의 게임 언어, 스캔 간격 및 사용자 정의 패턴을 설정할 수 있습니다.',
 			'scanner_home_desktop_webcam' => '트래커 & 웹캠 선택',
@@ -6074,14 +6086,14 @@ extension on TranslationsKo {
 			'shiny_auto_rearm_all_tooltip' => '지정된 슬롯 재장전 (Re-Arm)',
 			'shiny_auto_rearm_single_tooltip' => '슬롯 #{slot} 다시 활성화',
 			'shiny_auto_shiny_mark_caught' => '붙잡힌',
+			_ => null,
+		} ?? switch (path) {
 			'shiny_auto_source_ocr' => '광학 문자 인식',
 			'shiny_auto_source_sparkle_delay' => '스파클-지연',
 			'shiny_auto_source_color_dev' => '색상 차이',
 			'shiny_auto_reason_sparkle_delay' => '반짝임 지연 감지됨 ({details})',
 			'shiny_auto_reason_color_dev' => '색상 편차 감지됨 ({details})',
 			'tutorial_demo_shiny_auto_badge_title' => '멀티 헌트 · 자동 카운터 · 스캔 슬롯',
-			_ => null,
-		} ?? switch (path) {
 			'tutorial_demo_shiny_auto_badge_subtitle' => '병렬 헌트, 헌트별 규칙 및 샤이니 보호',
 			'scanner_enlarged_waiting_text' => '텍스트를 기다리는 중...',
 			'scanner_enlarged_close' => '닫기',
@@ -6588,14 +6600,14 @@ extension on TranslationsKo {
 			'event_proof_traded' => '교환됨',
 			'event_layout_grid' => '타일 그리드',
 			'event_layout_box' => '박스 보기',
+			_ => null,
+		} ?? switch (path) {
 			'event_filter_shiny' => '반짝이는',
 			'event_region_global' => '글로벌',
 			'event_region_eu' => '유럽 (EU)',
 			'event_region_na' => '북아메리카 (NA)',
 			'event_region_jp' => '일본 (JP)',
 			'event_region_kr' => '한국 (KR)',
-			_ => null,
-		} ?? switch (path) {
 			'event_region_tw_hk' => '대만 / 홍콩',
 			'event_region_in_life' => '현장 (실시간)',
 			'event_cat_home' => '포켓몬 홈',

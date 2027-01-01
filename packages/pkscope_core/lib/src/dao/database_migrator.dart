@@ -28,6 +28,7 @@ class DatabaseMigrator {
           include_gifts INTEGER DEFAULT 0,
           include_glitch INTEGER DEFAULT 0,
           include_events INTEGER DEFAULT 0,
+          include_underleveled INTEGER DEFAULT 0,
           event_regions TEXT DEFAULT '[]',
           event_categories TEXT DEFAULT '[]',
           event_types TEXT DEFAULT '[]',
@@ -585,6 +586,19 @@ class DatabaseMigrator {
         _log("Datenbank erfolgreich auf Version 21 (Shiny Hunt Chain-Prepared Flag) migriert!");
       } catch (e) {
         _log("Migrations-Fehler V21: $e");
+      }
+    }
+    if (oldVersion < 22) {
+      try {
+        await addColumnIfNotExists(
+          db,
+          'user_dexes',
+          'include_underleveled',
+          'INTEGER DEFAULT 0',
+        );
+        _log("Datenbank erfolgreich auf Version 22 (Underleveled Pokémon) migriert!");
+      } catch (e) {
+        _log("Migrations-Fehler V22: $e");
       }
     }
   }

@@ -96,6 +96,7 @@ class UserDex {
   final bool includeGifts;
   final bool includeGlitch;
   final bool includeEvents;
+  final bool includeUnderleveled;
   List<String> eventRegions;
   List<String> eventCategories;
   List<String> eventTypes;
@@ -131,6 +132,7 @@ class UserDex {
     this.includeGifts = false,
     this.includeGlitch = false,
     this.includeEvents = false,
+    this.includeUnderleveled = false,
     List<String>? eventRegions,
     List<String>? eventCategories,
     List<String>? eventTypes,
@@ -197,6 +199,7 @@ class UserDex {
     bool? includeGifts,
     bool? includeGlitch,
     bool? includeEvents,
+    bool? includeUnderleveled,
     List<String>? eventRegions,
     List<String>? eventCategories,
     List<String>? eventTypes,
@@ -239,6 +242,7 @@ class UserDex {
       includeGifts: includeGifts ?? this.includeGifts,
       includeGlitch: includeGlitch ?? this.includeGlitch,
       includeEvents: includeEvents ?? this.includeEvents,
+      includeUnderleveled: includeUnderleveled ?? this.includeUnderleveled,
       eventRegions: eventRegions ?? List<String>.from(this.eventRegions),
       eventCategories: eventCategories ?? List<String>.from(this.eventCategories),
       eventTypes: eventTypes ?? List<String>.from(this.eventTypes),
@@ -277,6 +281,7 @@ class UserDex {
       includeGifts: (map['include_gifts'] as num?)?.toInt() == 1,
       includeGlitch: (map['include_glitch'] as num?)?.toInt() == 1,
       includeEvents: (map['include_events'] as num?)?.toInt() == 1,
+      includeUnderleveled: (map['include_underleveled'] as num?)?.toInt() == 1,
       eventRegions: _decodeStringList(map['event_regions']),
       eventCategories: _decodeStringList(map['event_categories']),
       eventTypes: _decodeStringList(map['event_types']),
@@ -317,6 +322,7 @@ class UserDex {
       'include_gifts': includeGifts ? 1 : 0,
       'include_glitch': includeGlitch ? 1 : 0,
       'include_events': includeEvents ? 1 : 0,
+      'include_underleveled': includeUnderleveled ? 1 : 0,
       'event_regions': jsonEncode(eventRegions),
       'event_categories': jsonEncode(eventCategories),
       'event_types': jsonEncode(eventTypes),
@@ -359,6 +365,7 @@ class UserDex {
       'includeGifts': includeGifts,
       'includeGlitch': includeGlitch,
       'includeEvents': includeEvents,
+      'includeUnderleveled': includeUnderleveled,
       'eventRegions': eventRegions,
       'eventCategories': eventCategories,
       'eventTypes': eventTypes,
@@ -400,6 +407,7 @@ class UserDex {
       includeGifts: json['includeGifts'] ?? false,
       includeGlitch: json['includeGlitch'] ?? false,
       includeEvents: json['includeEvents'] ?? false,
+      includeUnderleveled: json['includeUnderleveled'] ?? false,
       eventRegions: _decodeStringList(json['eventRegions']),
       eventCategories: _decodeStringList(json['eventCategories']),
       eventTypes: _decodeStringList(json['eventTypes']),

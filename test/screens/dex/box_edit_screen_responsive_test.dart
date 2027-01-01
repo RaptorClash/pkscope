@@ -522,6 +522,7 @@ void main() {
               include_gifts INTEGER,
               include_glitch INTEGER,
               include_events INTEGER,
+              include_underleveled INTEGER DEFAULT 0,
               event_regions TEXT,
               event_categories TEXT,
               event_types TEXT,

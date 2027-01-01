@@ -56,6 +56,7 @@ class CoreDexEntryBuilder {
     final isEventDex = dex.region == 'event_dex';
     final isTradesDex = dex.region == 'trades_dex';
     final isGiftsDex = dex.region == 'gifts_dex';
+    final isUnderleveledDex = dex.region == 'underleveled_dex';
 
     CoreDexEntry? toEventEntry(EventDistribution ev) {
       final p = baseList.where((poke) => poke.id == ev.pokemonId).firstOrNull;
@@ -104,8 +105,10 @@ class CoreDexEntryBuilder {
       return entries;
     }
 
-    if (isTradesDex || isGiftsDex) {
-      final targetType = isTradesDex ? 'trade' : 'gift';
+    if (isTradesDex || isGiftsDex || isUnderleveledDex) {
+      final targetType = isUnderleveledDex
+          ? 'underleveled'
+          : (isTradesDex ? 'trade' : 'gift');
       final pokemonById = {for (final p in baseList) p.id: p};
       final seenSpecial = <String>{};
       final tradesLabel = SpecialGameHelper.tradeLabel(language);
@@ -131,17 +134,20 @@ class CoreDexEntryBuilder {
         final isN = (spec['is_n_pokemon'] as num?)?.toInt() ?? 0;
         var specType = obtainType;
         var specForm = spec['form']?.toString() ?? 'normal';
+        final method = spec['method']?.toString().trim().toLowerCase() ?? '';
 
-        if (isN == 1) specType = 'n';
-        final gvLower = gameVer.toLowerCase().replaceAll('’', "'");
-        if (gvLower.contains("let's go") && obtainType == 'trade') {
-          specForm = 'alola';
-        }
-        if (gvLower.contains('colosseum')) {
-          specType = 'colosseum';
-        }
-        if (gvLower.contains('xd') || gvLower.contains('gale of darkness')) {
-          specType = 'xd';
+        if (!isUnderleveledDex) {
+          if (isN == 1) specType = 'n';
+          final gvLower = gameVer.toLowerCase().replaceAll('’', "'");
+          if (gvLower.contains("let's go") && obtainType == 'trade') {
+            specForm = 'alola';
+          }
+          if (gvLower.contains('colosseum')) {
+            specType = 'colosseum';
+          }
+          if (gvLower.contains('xd') || gvLower.contains('gale of darkness')) {
+            specType = 'xd';
+          }
         }
 
         final specGameKey = SpecialGameHelper.normalizeGameKey(gameVer);
@@ -152,6 +158,7 @@ class CoreDexEntryBuilder {
           form: specForm,
           specType: specType,
           gameKey: specGameKey,
+          method: isUnderleveledDex ? method : '',
         );
         if (!seenSpecial.add(dedupKey)) continue;
 
@@ -163,11 +170,24 @@ class CoreDexEntryBuilder {
                 matchedForm.name.toLowerCase() != 'normal')
             ? ' (${_formatFormLabel(matchedForm.name)})'
             : '';
-        final suffix = isN == 1
-            ? "$formPrefix (N's Pokémon)"
-            : (obtainType == 'trade'
-                ? '$formPrefix ($tradesLabel - $gameVer)'
-                : '$formPrefix ($giftsLabel - $gameVer)');
+        String suffix;
+        if (isUnderleveledDex) {
+          final lvl = (spec['level'] as num?)?.toInt() ?? 0;
+          final lvlMax = (spec['level_max'] as num?)?.toInt() ?? 0;
+          final lvlStr = SpecialGameHelper.formatLevelRange(lvl, lvlMax);
+          final methodPart = (method.isNotEmpty && method != 'wild')
+              ? ', ${SpecialGameHelper.underleveledMethodLabel(method, language)}'
+              : '';
+          suffix = lvlStr.isNotEmpty
+              ? '$formPrefix ($lvlStr – $gameVer$methodPart)'
+              : '$formPrefix ($gameVer$methodPart)';
+        } else {
+          suffix = isN == 1
+              ? "$formPrefix (N's Pokémon)"
+              : (obtainType == 'trade'
+                  ? '$formPrefix ($tradesLabel - $gameVer)'
+                  : '$formPrefix ($giftsLabel - $gameVer)');
+        }
         final spriteId =
             (matchedForm != null && matchedForm.imageId > 0)
                 ? matchedForm.imageId
@@ -328,7 +348,8 @@ class CoreDexEntryBuilder {
         region == 'abilities_dex' ||
         region == 'glitch_dex' ||
         region == 'trades_dex' ||
-        region == 'gifts_dex';
+        region == 'gifts_dex' ||
+        region == 'underleveled_dex';
   }
 
   /// Resolves the active types for [form] in [region], returning current types for cross-gen dexes

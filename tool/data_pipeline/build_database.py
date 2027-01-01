@@ -1335,6 +1335,10 @@ def main():
             nickname TEXT,
             ot_name TEXT,
             level INTEGER,
+            level_max INTEGER DEFAULT 0,
+            regular_evo_level INTEGER DEFAULT 0,
+            method TEXT DEFAULT '',
+            category TEXT DEFAULT '',
             nature TEXT,
             ability TEXT,
             item TEXT,
@@ -1774,11 +1778,56 @@ def main():
                 
         for entry in unique_entries.values():
             c.execute('''INSERT INTO special_obtainable 
-                        (pokemon_id, given_pokemon_id, obtain_type, game_version, location, npc_name, nickname, ot_name, level, nature, ability, item, is_n_pokemon, notes, form)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+                        (pokemon_id, given_pokemon_id, obtain_type, game_version, location, npc_name, nickname, ot_name, level, level_max, regular_evo_level, method, category, nature, ability, item, is_n_pokemon, notes, form)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
                     (entry['pokemon_id'], entry['given_pokemon_id'], entry['obtain_type'], entry['game_version'], 
                     entry['location'], entry['npc_name'], entry['nickname'], entry['ot_name'], 
-                    entry['level'], entry['nature'], entry['ability'], entry['item'], entry['is_n_pokemon'], entry['notes'], entry['form']))
+                    entry['level'], entry.get('level_max', 0), entry.get('regular_evo_level', 0),
+                    entry.get('method', ''), entry.get('category', ''), entry['nature'], entry['ability'],
+                    entry['item'], entry['is_n_pokemon'], entry['notes'], entry['form']))
+
+        print("\n6b. Verarbeite unterlevelte Pokémon (PokéWiki + Fallback)...")
+        try:
+            from parse_underleveled import (
+                build_name_lookup_from_cursor,
+                parse_pokewiki_underleveled,
+            )
+            name_lookup = build_name_lookup_from_cursor(c)
+            underleveled_entries = parse_pokewiki_underleveled(
+                resolve_cached_web_file('Unterlevelung – PokéWiki.html'),
+                name_lookup=name_lookup,
+            )
+            for entry in underleveled_entries:
+                c.execute(
+                    '''INSERT INTO special_obtainable
+                       (pokemon_id, given_pokemon_id, obtain_type, game_version, location, npc_name, nickname, ot_name,
+                        level, level_max, regular_evo_level, method, category, nature, ability, item, is_n_pokemon, notes, form)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+                    (
+                        entry['pokemon_id'],
+                        entry.get('given_pokemon_id', -1),
+                        'underleveled',
+                        entry['game_version'],
+                        entry.get('location', ''),
+                        entry.get('npc_name', ''),
+                        entry.get('nickname', ''),
+                        entry.get('ot_name', ''),
+                        entry['level'],
+                        entry.get('level_max', 0),
+                        entry.get('regular_evo_level', 0),
+                        entry.get('method', ''),
+                        entry.get('category', ''),
+                        entry.get('nature', ''),
+                        entry.get('ability', ''),
+                        entry.get('item', ''),
+                        entry.get('is_n_pokemon', 0),
+                        entry.get('notes', ''),
+                        entry.get('form', 'normal'),
+                    ),
+                )
+            print(f" -> {len(underleveled_entries)} unterlevelte Pokémon-Einträge eingefügt.")
+        except Exception as ul_err:
+            print(f"Fehler beim Verarbeiten unterlevelter Pokémon: {ul_err}")
     except Exception as e:
         print(f"Fehler beim verarbeiten der Spezialerhaltung: {e}")
 
@@ -1820,6 +1869,7 @@ def main():
         "CREATE INDEX IF NOT EXISTS idx_special_dexes_poke_dex ON special_dexes (pokemon_id, dex_name);",
         "CREATE INDEX IF NOT EXISTS idx_shiny_categories_poke_id ON shiny_categories (pokemon_id);",
         "CREATE INDEX IF NOT EXISTS idx_special_obtainable_poke_id ON special_obtainable (pokemon_id);",
+        "CREATE INDEX IF NOT EXISTS idx_special_obtainable_type_poke ON special_obtainable (obtain_type, pokemon_id);",
         "CREATE INDEX IF NOT EXISTS idx_gender_differences_pokemon_id ON gender_differences (pokemon_id);",
         "CREATE INDEX IF NOT EXISTS idx_shiny_locks_poke ON shiny_locks (pokemon_id);",
         "CREATE INDEX IF NOT EXISTS idx_shiny_locks_poke_ver ON shiny_locks (pokemon_id, game_version);",

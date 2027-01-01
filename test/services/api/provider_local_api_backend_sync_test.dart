@@ -311,6 +311,7 @@ void main() {
         includeTrades: any(named: 'includeTrades'),
         includeGifts: any(named: 'includeGifts'),
         includeGlitch: any(named: 'includeGlitch'),
+        includeUnderleveled: any(named: 'includeUnderleveled'),
         includeEvents: any(named: 'includeEvents'),
         eventRegions: any(named: 'eventRegions'),
         eventCategories: any(named: 'eventCategories'),
