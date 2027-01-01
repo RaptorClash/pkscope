@@ -1,6 +1,9 @@
+import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "tool"))
@@ -8,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "tool"))
 from close_release_issues import (  # noqa: E402
     DEFAULT_LABEL,
     GitHubApiError,
+    _write_step_summary,
     build_release_comment,
     close_release_issues,
     normalize_release_tag,
@@ -315,6 +319,58 @@ class TestCloseReleaseIssues(unittest.TestCase):
         self.assertEqual(write_calls, [])
         self.assertEqual(client.issues[0]["state"], "open")
         self.assertEqual(client.milestones[0]["state"], "open")
+
+    def test_write_step_summary_appends_to_existing_content(self):
+        summary = {
+            "tag": "v1.7.1",
+            "label": DEFAULT_LABEL,
+            "dry_run": False,
+            "milestone_found": True,
+            "closed_issues": [142],
+            "remaining_open_issues": 0,
+            "milestone_closed": True,
+            "errors": [],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            summary_file = Path(tmp) / "summary.md"
+            initial = "## Existing Summary\n\nPrevious step output.\n"
+            summary_file.write_text(initial, encoding="utf-8")
+
+            with mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary_file)}):
+                _write_step_summary(summary)
+                _write_step_summary({**summary, "tag": "v1.7.2", "closed_issues": [143]})
+
+            content = summary_file.read_text(encoding="utf-8")
+            self.assertTrue(content.startswith(initial))
+            self.assertIn("`v1.7.1`", content)
+            self.assertIn("#142", content)
+            self.assertIn("`v1.7.2`", content)
+            self.assertIn("#143", content)
+
+    def test_write_step_summary_creates_missing_file_and_ignores_blank_env(self):
+        summary = {
+            "tag": "v1.7.1",
+            "label": DEFAULT_LABEL,
+            "dry_run": True,
+            "milestone_found": False,
+            "closed_issues": [],
+            "remaining_open_issues": 0,
+            "milestone_closed": False,
+            "errors": [],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            summary_file = Path(tmp) / "new_summary.md"
+            with mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary_file)}):
+                _write_step_summary(summary)
+            self.assertTrue(summary_file.exists())
+            self.assertIn("## Release Issue & Milestone Cleanup (DRY-RUN)", summary_file.read_text(encoding="utf-8"))
+
+            with mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": "   "}):
+                _write_step_summary(summary)
+
+            with mock.patch.dict(os.environ, {}, clear=False):
+                os.environ.pop("GITHUB_STEP_SUMMARY", None)
+                _write_step_summary(summary)
 
 
 if __name__ == "__main__":

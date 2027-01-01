@@ -151,6 +151,9 @@ jobs:
           python -m unittest tool/data_pipeline/test_scrape_shiny_locks.py
           python -m unittest tool/data_pipeline/test_update_location_languages.py
           python -m unittest tool/data_pipeline/test_update_cap_locks_and_trades.py
+          python -m unittest tool/data_pipeline/test_pipeline_hygiene.py
+          python -m unittest tool/data_pipeline/test_run_pipeline.py
+          python -m unittest tool/data_pipeline/test_update_evolutions_db.py
 
       - name: Set up Flutter SDK
         if: inputs.dry_run == true || steps.validate_db.outputs.changed == 'true' || github.event.inputs.force_publish == 'true'
