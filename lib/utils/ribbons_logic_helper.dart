@@ -29,13 +29,31 @@ class RibbonLogicHelper {
     1025,
   ];
 
-  static const List<String> _partyMarks = [
-    'destiny-mark',
+  static const Set<String> _partyMarks = {
     'curry-mark',
     'itemfinder-mark',
     'partner-mark',
     'gourmand-mark',
-  ];
+    'jumbo-mark',
+    'mini-mark',
+  };
+
+  static const Set<String> _swShOnlyMarks = {
+    'curry-mark',
+    'fishing-mark',
+  };
+
+  static const Set<String> _svOnlyMarks = {
+    'itemfinder-mark',
+    'partner-mark',
+    'gourmand-mark',
+    'titan-mark',
+    'mightiest-mark',
+    'jumbo-mark',
+    'mini-mark',
+    'once-in-a-lifetime-mark',
+    'destiny-mark',
+  };
 
   static List<String> mapPokeApiToRibbonGames(List<String> pokeApiGroups) {
     Set<String> mapped = {};
@@ -176,7 +194,9 @@ class RibbonLogicHelper {
       }
 
       if (ribbon.isMark == 1 || ribbon.id.toLowerCase().contains('mark')) {
-        if (originGen != null && originGen > 8 && ribbon.id == 'curry-mark') {
+        if (originGen != null &&
+            originGen > 8 &&
+            _swShOnlyMarks.contains(ribbon.id)) {
           return false;
         }
         bool inSwSh = mappedGames.contains('sw') || mappedGames.contains('sh');
@@ -185,15 +205,9 @@ class RibbonLogicHelper {
 
         if (ribbon.id == 'alpha-mark') {
           if (!inPLA) return false;
-        } else if (ribbon.id == 'curry-mark') {
+        } else if (_swShOnlyMarks.contains(ribbon.id)) {
           if (!inSwSh) return false;
-        } else if ([
-          'itemfinder-mark',
-          'partner-mark',
-          'gourmand-mark',
-          'titan-mark',
-          'mightiest-mark',
-        ].contains(ribbon.id)) {
+        } else if (_svOnlyMarks.contains(ribbon.id)) {
           if (!inSV) return false;
         } else {
           if (!inSwSh && !inSV) return false;
