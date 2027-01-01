@@ -823,6 +823,73 @@ void main() {
       await service.togglePause();
       expect(cleanupCalls, ['cleanup']);
     });
+
+    test('Issue #138: startTracking runs and clears previous background cleanup on source switch', () async {
+      final coord1 = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries(const []),
+        settings: ScannerSettings.defaults(),
+      );
+      final coord2 = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.withEntries(const []),
+        settings: ScannerSettings.defaults(),
+      );
+      final cam1 = _StubScannerSource();
+      final cam2 = _StubScannerSource();
+      final winSource = DesktopWindowSource(
+        captureDriver: const DefaultDesktopCaptureDriver(),
+        ocrDriver: DefaultDesktopOcrDriver(),
+      );
+      addTearDown(() async {
+        await coord1.dispose();
+        await coord2.dispose();
+        await cam1.dispose();
+        await cam2.dispose();
+        await winSource.dispose();
+      });
+
+      // 1) Webcam -> Window switch
+      int cleanupCount = 0;
+      service.startTracking(coordinator: coord1, activeSource: cam1);
+      service.setBackgroundCleanup(() async {
+        cleanupCount++;
+      });
+
+      service.startTracking(coordinator: coord2, windowSource: winSource);
+      await Future<void>.delayed(Duration.zero);
+      expect(cleanupCount, 1);
+
+      // 2) Webcam A -> Webcam B switch (both have windowSource == null)
+      int cam1CleanupCount = 0;
+      service.startTracking(coordinator: coord1, activeSource: cam1);
+      service.setBackgroundCleanup(() async {
+        cam1CleanupCount++;
+      });
+
+      service.startTracking(coordinator: coord2, activeSource: cam2);
+      await Future<void>.delayed(Duration.zero);
+      expect(cam1CleanupCount, 1);
+
+      // 3) Same source restart preserves cleanup callback
+      int sameSourceCleanupCount = 0;
+      service.setBackgroundCleanup(() async {
+        sameSourceCleanupCount++;
+      });
+      service.startTracking(coordinator: coord2, activeSource: cam2);
+      await Future<void>.delayed(Duration.zero);
+      expect(sameSourceCleanupCount, 0);
+
+      // 4) Exception in previous cleanup does not crash startTracking
+      service.setBackgroundCleanup(() async {
+        throw StateError('camera release failed');
+      });
+      expect(
+        () => service.startTracking(coordinator: coord1, activeSource: cam1),
+        returnsNormally,
+      );
+      await Future<void>.delayed(Duration.zero);
+    });
   });
 }
 

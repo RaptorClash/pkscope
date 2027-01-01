@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../scanner_core/engine/ocr_detection_engine.dart';
 import '../scanner_core/media/frame_transition_detector.dart';
 import '../scanner_core/media/visual_shiny_detector.dart';
@@ -74,11 +76,33 @@ class ShinyCountDecision {
 /// Pure-Dart per-slot state machine preventing duplicate counts during idle/pause
 /// while reliably re-arming on genuine reset, battle-end, or screen-transition edges.
 class ShinySlotStateMachine {
+  static const Map<String, String> _diacritics = {
+    'à': 'a', 'á': 'a', 'â': 'a', 'ã': 'a', 'ä': 'ae', 'å': 'a',
+    'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e',
+    'ì': 'i', 'í': 'i', 'î': 'i', 'ï': 'i',
+    'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'oe',
+    'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'ue',
+    'ç': 'c', 'ñ': 'n', 'ß': 'ss',
+  };
+
+  static String _normalizeTargetName(String raw) {
+    final lower = raw.trim().toLowerCase();
+    if (lower.isEmpty) return '';
+    final buf = StringBuffer();
+    for (int i = 0; i < lower.length; i++) {
+      final ch = lower[i];
+      buf.write(_diacritics[ch] ?? ch);
+    }
+    return buf.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
   final int slotId;
   final int colorHex;
   int? targetPokemonId;
   String? targetPokemonName;
   String? assignedHuntId;
+  int incrementStep;
+  Set<String> _normalizedTargetAliases = const {};
   ShinyAutoCounterSettings settings;
   final Duration Function()? elapsedClock;
   final Stopwatch _monotonic = Stopwatch()..start();
@@ -102,9 +126,31 @@ class ShinySlotStateMachine {
     this.targetPokemonId,
     this.targetPokemonName,
     this.assignedHuntId,
+    int incrementStep = 1,
+    Iterable<String>? targetLocalizedNames,
     ShinyAutoCounterSettings? settings,
     this.elapsedClock,
-  }) : settings = settings ?? const ShinyAutoCounterSettings();
+  })  : incrementStep = incrementStep < 1 ? 1 : incrementStep,
+        settings = settings ?? const ShinyAutoCounterSettings() {
+    _rebuildTargetAliases(targetLocalizedNames);
+  }
+
+  int get _baseIncrementStep => incrementStep < 1 ? 1 : incrementStep;
+
+  void _rebuildTargetAliases(Iterable<String>? localizedNames) {
+    final next = <String>{};
+    if (targetPokemonName != null) {
+      final norm = _normalizeTargetName(targetPokemonName!);
+      if (norm.isNotEmpty) next.add(norm);
+    }
+    if (localizedNames != null) {
+      for (final name in localizedNames) {
+        final norm = _normalizeTargetName(name);
+        if (norm.isNotEmpty) next.add(norm);
+      }
+    }
+    _normalizedTargetAliases = next;
+  }
 
   ShinySlotPhase get phase => _phase;
   int get sessionCount => _sessionCount;
@@ -131,14 +177,24 @@ class ShinySlotStateMachine {
     );
   }
 
+  void setIncrementStep(int step) {
+    incrementStep = step < 1 ? 1 : step;
+  }
+
   void updateTarget({
     int? pokemonId,
     String? pokemonName,
     String? huntId,
+    int? incrementStep,
+    Iterable<String>? localizedNames,
   }) {
     targetPokemonId = pokemonId;
     targetPokemonName = pokemonName;
     assignedHuntId = huntId;
+    if (incrementStep != null) {
+      this.incrementStep = incrementStep < 1 ? 1 : incrementStep;
+    }
+    _rebuildTargetAliases(localizedNames);
   }
 
   void setHasExplicitHuntOverride(bool value) {
@@ -304,9 +360,10 @@ class ShinySlotStateMachine {
     if (targetPokemonId != null && event.pokemonId != null) {
       return event.pokemonId == targetPokemonId;
     }
-    final targetName = targetPokemonName?.trim().toLowerCase();
-    if (targetName != null && targetName.isNotEmpty) {
-      return event.matchedName.trim().toLowerCase() == targetName;
+    if (_normalizedTargetAliases.isNotEmpty) {
+      final normMatched = _normalizeTargetName(event.matchedName);
+      if (normMatched.isEmpty) return false;
+      return _normalizedTargetAliases.contains(normMatched);
     }
     return true;
   }
@@ -431,11 +488,12 @@ class ShinySlotStateMachine {
       return const ShinyCountDecision.none('target_filter_mismatch');
     }
 
+    final baseStep = _baseIncrementStep;
     final delta = (settings.detectionMode == ShinyHuntDetectionMode.wildEncounter &&
             settings.useEventEncounterCount &&
             event.encounterCount > 1)
-        ? event.encounterCount.clamp(1, 10)
-        : 1;
+        ? math.max(event.encounterCount.clamp(1, 10), baseStep)
+        : baseStep;
 
     _sessionCount += delta;
     _lastEventAt = DateTime.now();
@@ -482,15 +540,16 @@ class ShinySlotStateMachine {
       if (_phase != ShinySlotPhase.armed) {
         return const ShinyCountDecision.none('slot_not_armed');
       }
+      final delta = _baseIncrementStep;
       _eggOhPromptCounted = true;
       _eggOhPromptAt = _now;
       _shinyAlertedForCurrentEncounter = false;
-      _sessionCount += 1;
+      _sessionCount += delta;
       _lastEventAt = DateTime.now();
       _lastTriggerLabel = 'egg_oh_prompt';
       _phase = ShinySlotPhase.counted;
-      return const ShinyCountDecision.increment(
-        delta: 1,
+      return ShinyCountDecision.increment(
+        delta: delta,
         reason: 'egg_oh_prompt',
       );
     }
@@ -555,8 +614,9 @@ class ShinySlotStateMachine {
           now - _lastTransitionCountAt! < cooldown) {
         return const ShinyCountDecision.none('transition_cooldown');
       }
+      final delta = _baseIncrementStep;
       _lastTransitionCountAt = now;
-      _sessionCount += 1;
+      _sessionCount += delta;
       _lastEventAt = DateTime.now();
       _lastTriggerLabel = transition.type == FrameTransitionType.blackScreenEnded
           ? 'black_screen_reset'
@@ -565,7 +625,7 @@ class ShinySlotStateMachine {
       _shinyAlertedForCurrentEncounter = false;
       _visualObservationPending = true;
       return ShinyCountDecision.increment(
-        delta: 1,
+        delta: delta,
         reason: _lastTriggerLabel!,
       );
     }

@@ -652,9 +652,13 @@ class CameraFrameProcessor {
       );
     }
 
-    if (frame.pixelFormat != 'bgra8888') {
+    final fmt = frame.pixelFormat.toLowerCase();
+    final isRgba = fmt == 'rgba8888';
+    if (fmt != 'bgra8888' && !isRgba) {
       return frame;
     }
+    final rOff = isRgba ? 0 : 2;
+    final bOff = isRgba ? 2 : 0;
 
     final pixelCount = frame.width * frame.height;
     if (frame.bytes.length < pixelCount * 4) return frame;
@@ -667,7 +671,9 @@ class CameraFrameProcessor {
     for (int p = 0; p < pixelCount; p += step) {
       final off = p * 4;
       final luma =
-          (bytes[off + 2] * 299 + bytes[off + 1] * 587 + bytes[off] * 114) ~/
+          (bytes[off + rOff] * 299 +
+                  bytes[off + 1] * 587 +
+                  bytes[off + bOff] * 114) ~/
               1000;
       if (luma < minLuma) minLuma = luma;
       if (luma > maxLuma) maxLuma = luma;

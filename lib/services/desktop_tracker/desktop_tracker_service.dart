@@ -406,19 +406,33 @@ class DesktopTrackerService {
     _sessionGeneration++;
     final previousCoordinator = _coordinator;
     final previousSource = _windowSource;
+    final previousActiveSource = _activeSource;
     final previouslyOwned = _ownsWindowSource;
     if (previousCoordinator != null &&
         !identical(previousCoordinator, coordinator)) {
       ShinyAutoCounterService.instance.onSourceStopped(previousCoordinator);
     }
+    final nextActiveSource = activeSource ?? windowSource;
     _coordinator = coordinator;
     _windowSource = windowSource;
-    _activeSource = activeSource ?? windowSource;
+    _activeSource = nextActiveSource;
     _activeDexId = dexId;
     _ownsWindowSource = ownsWindowSource;
-    if (!identical(previousSource, windowSource)) {
+    final sourceChanged = !identical(previousSource, windowSource) ||
+        !identical(previousActiveSource, nextActiveSource);
+    if (sourceChanged) {
+      final previousCleanup = _backgroundCleanupCallback;
       _backgroundCleanupCallback = null;
       _backgroundPauseHandler = null;
+      if (previousCleanup != null) {
+        unawaited(
+          Future<void>.sync(previousCleanup).catchError((Object e) {
+            debugPrint(
+              'DesktopTrackerService previous background cleanup error: $e',
+            );
+          }),
+        );
+      }
     }
 
     if (previousSource != null &&

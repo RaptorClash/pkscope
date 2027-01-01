@@ -121,6 +121,26 @@ class PokemonFuzzyMatcher {
   /// Number of entries currently held across the LRU query caches.
   int get debugCacheSize => _topKCache.length + _matchAllCache.length;
 
+  /// Returns all known localized names indexed for [pokemonId].
+  Set<String> getAllNamesForPokemonId(int pokemonId) {
+    final names = <String>{};
+    for (final entry in _entries) {
+      if (entry.id == pokemonId && entry.name.trim().isNotEmpty) {
+        names.add(entry.name);
+      }
+    }
+    return names;
+  }
+
+  /// Resolves a Pokémon ID by exact normalized name across all loaded languages.
+  int? resolvePokemonIdByExactName(String rawName) {
+    final key = _normalizeKey(rawName);
+    if (key.isEmpty) return null;
+    final matches = _exactMap[key];
+    if (matches == null || matches.isEmpty) return null;
+    return matches.first.id;
+  }
+
   /// Clears all cached query results.
   void clearCache() {
     _topKCache.clear();
