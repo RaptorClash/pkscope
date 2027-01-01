@@ -10084,6 +10084,189 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// de: '$count Events'
 	String analytics_window_events_badge({required Object count}) => '${count} Events';
+
+	/// de: 'Neuer Ordner'
+	String get new_folder_title => 'Neuer Ordner';
+
+	/// de: 'Ordner umbenennen'
+	String get rename_folder_title => 'Ordner umbenennen';
+
+	/// de: 'Verschieben nach...'
+	String get move_to_title => 'Verschieben nach...';
+
+	/// de: 'Kein gemeinsames gültiges Ziel zum Verschieben verfügbar.'
+	String get move_no_common_target => 'Kein gemeinsames gültiges Ziel zum Verschieben verfügbar.';
+
+	/// de: 'Inhalt rekursiv löschen'
+	String get delete_folder_recursive => 'Inhalt rekursiv löschen';
+
+	/// de: 'Ordnerinhalte rekursiv löschen'
+	String get delete_folders_recursive => 'Ordnerinhalte rekursiv löschen';
+
+	/// de: 'Ansicht wechseln'
+	String get switch_view_tooltip => 'Ansicht wechseln';
+
+	/// de: 'Fehler beim Boxen-Generieren:'
+	String get error_generate_boxes => 'Fehler beim Boxen-Generieren:';
+
+	/// de: 'Diese Box ist leer. Klicke oben rechts auf das Bearbeiten-Icon (Checkliste), um Pokémon hinzuzufügen!'
+	String get dex_box_empty_hint => 'Diese Box ist leer.\nKlicke oben rechts auf das Bearbeiten-Icon (Checkliste), um Pokémon hinzuzufügen!';
+
+	/// de: 'DESIGN & STIL'
+	String get dex_card_section_style => 'DESIGN & STIL';
+
+	/// de: 'SEITENVERHÄLTNIS'
+	String get dex_card_section_ratio => 'SEITENVERHÄLTNIS';
+
+	/// de: 'MOSAIK-ANZEIGE'
+	String get dex_card_section_mosaic_mode => 'MOSAIK-ANZEIGE';
+
+	/// de: 'HINTERGRUND-WASSERZEICHEN'
+	String get dex_card_section_watermark => 'HINTERGRUND-WASSERZEICHEN';
+
+	/// de: '1. The Analyst 📊'
+	String get dex_card_style_tab_analyst => '1. The Analyst 📊';
+
+	/// de: '2. Zertifikat 🏆'
+	String get dex_card_style_tab_certificate => '2. Zertifikat 🏆';
+
+	/// de: '3. Mosaik 🧩'
+	String get dex_card_style_tab_mosaic => '3. Mosaik 🧩';
+
+	/// de: '4. Minimalist ✨'
+	String get dex_card_style_tab_minimalist => '4. Minimalist ✨';
+
+	/// de: 'Kachel pro Pokémon'
+	String get dex_card_mosaic_pokemon => 'Kachel pro Pokémon';
+
+	/// de: 'Kachel pro PC-Box'
+	String get dex_card_mosaic_boxes => 'Kachel pro PC-Box';
+
+	/// de: 'Karten-Inhalte anpassen'
+	String get dex_card_toggles_header => 'Karten-Inhalte anpassen';
+
+	/// de: 'Generationen-Abdeckung'
+	String get dex_card_toggle_generations => 'Generationen-Abdeckung';
+
+	/// de: 'Zeigt Fortschrittsbalken pro Region/Gen'
+	String get dex_card_toggle_generations_sub => 'Zeigt Fortschrittsbalken pro Region/Gen';
+
+	/// de: 'Formen & Varianten'
+	String get dex_card_toggle_variants => 'Formen & Varianten';
+
+	/// de: 'Megas, Gigadynamax, Regional-Formen'
+	String get dex_card_toggle_variants_sub => 'Megas, Gigadynamax, Regional-Formen';
+
+	/// de: 'Typen-Abdeckung'
+	String get dex_card_toggle_types => 'Typen-Abdeckung';
+
+	/// de: 'Zeigt Element-Typen Badges'
+	String get dex_card_toggle_types_sub => 'Zeigt Element-Typen Badges';
+
+	/// de: 'Spezial-Sammlungen'
+	String get dex_card_toggle_special => 'Spezial-Sammlungen';
+
+	/// de: 'Shinies, Alpha-Riesen, Bänder, Tera'
+	String get dex_card_toggle_special_sub => 'Shinies, Alpha-Riesen, Bänder, Tera';
+
+	/// de: 'PC-Boxen Statistik'
+	String get dex_card_toggle_box_stats => 'PC-Boxen Statistik';
+
+	/// de: 'Volle Boxen, verbleibende Lücken'
+	String get dex_card_toggle_box_stats_sub => 'Volle Boxen, verbleibende Lücken';
+
+	/// de: 'Datum & Zeitstempel'
+	String get dex_card_toggle_date => 'Datum & Zeitstempel';
+
+	/// de: 'Datum auf der Karte anzeigen'
+	String get dex_card_toggle_date_sub => 'Datum auf der Karte anzeigen';
+
+	/// de: 'PKScope-Wasserzeichen'
+	String get dex_card_toggle_branding => 'PKScope-Wasserzeichen';
+
+	/// de: 'PKScope Logo & Branding einblenden'
+	String get dex_card_toggle_branding_sub => 'PKScope Logo & Branding einblenden';
+
+	/// de: '{count} Phase'
+	String get shiny_hunt_phase_count_singular => '{count} Phase';
+
+	/// de: '{count} Phasen'
+	String get shiny_hunt_phase_count_plural => '{count} Phasen';
+
+	/// de: 'Phase {phase}: {encounters} Begegnungen werden in der Chronik gesichert und der Phasenzähler wird genullt.'
+	String get shiny_hunt_phase_summary_hint => 'Phase {phase}: {encounters} Begegnungen werden in der Chronik gesichert und der Phasenzähler wird genullt.';
+
+	/// de: 'Z. B. Taubsi, Zubat, Garados...'
+	String get shiny_hunt_phase_pokemon_hint => 'Z. B. Taubsi, Zubat, Garados...';
+
+	/// de: 'Pokémon #{id} wird im verknüpften Dex aktualisiert'
+	String get shiny_hunt_sync_dex_subtitle => 'Pokémon #{id} wird im verknüpften Dex aktualisiert';
+
+	/// de: 'Z. B. Mäßig, 5 DVs, Luxusball...'
+	String get shiny_hunt_notes_hint => 'Z. B. Mäßig, 5 DVs, Luxusball...';
+
+	/// de: '{hours} Std.'
+	String get shiny_hunt_duration_hours_short => '{hours} Std.';
+
+	/// de: '{minutes} Min.'
+	String get shiny_hunt_duration_minutes_short => '{minutes} Min.';
+
+	/// de: '{hours} Std. {minutes} Min.'
+	String get shiny_hunt_duration_hours_minutes_short => '{hours} Std. {minutes} Min.';
+
+	/// de: 'Seit {time} ({status})'
+	String get shiny_hunt_pause_since => 'Seit {time} ({status})';
+
+	/// de: '{hour}:{minute} Uhr'
+	String get shiny_hunt_time_format => '{hour}:{minute} Uhr';
+
+	/// de: 'Fehler bei der Pfadberechnung:'
+	String get shiny_breed_error_calc => 'Fehler bei der Pfadberechnung:';
+
+	/// de: 'Start- und Ziel-Pokémon sind identisch!'
+	String get shiny_breed_identical => 'Start- und Ziel-Pokémon sind identisch!';
+
+	/// de: 'Alternative Routen'
+	String get shiny_breed_alt_routes => 'Alternative Routen';
+
+	/// de: 'Direkt'
+	String get shiny_breed_route_direct => 'Direkt';
+
+	/// de: 'Eines davon:'
+	String get shiny_breed_one_of_these => 'Eines davon:';
+
+	/// de: 'Schritt'
+	String get shiny_breed_step_label => 'Schritt';
+
+	/// de: 'Ziel erreicht!'
+	String get shiny_breed_goal_reached => 'Ziel erreicht!';
+
+	/// de: 'Pokémon dieser Ei-Gruppe können keine Eier legen. Handelt es sich um ein Baby-Pokémon, muss es zur Zucht erst entwickelt werden.'
+	String get breeding_undiscovered_hint => 'Pokémon dieser Ei-Gruppe können keine Eier legen. Handelt es sich um ein Baby-Pokémon, muss es zur Zucht erst entwickelt werden.';
+
+	/// de: 'Shiny-Lock'
+	String get shiny_gen7_cap_locked_title => 'Shiny-Lock';
+
+	/// de: 'Pikachu mit Kappe kann in dieser Generation nicht schillernd erhalten werden (außer Partner-Kappe in USUM).'
+	String get shiny_gen7_cap_locked_desc => 'Pikachu mit Kappe kann in dieser Generation nicht schillernd erhalten werden (außer Partner-Kappe in USUM).';
+
+	/// de: 'Pikachu-Tal (QR-Code Event) - Soft Reset'
+	String get shiny_gen7_partner_cap_title => 'Pikachu-Tal (QR-Code Event) - Soft Reset';
+
+	/// de: 'In Pokémon Ultra Sonne & Ultra Mond kann das Partner-Kappe Pikachu am Pikachu-Tal per QR-Code Event erhalten und per Soft Reset schillernd gejagt werden (Basis-Chance 1:4096).'
+	String get shiny_gen7_partner_cap_desc => 'In Pokémon Ultra Sonne & Ultra Mond kann das Partner-Kappe Pikachu am Pikachu-Tal per QR-Code Event erhalten und per Soft Reset schillernd gejagt werden (Basis-Chance 1:4096).';
+
+	/// de: 'Wichtiger optischer Hinweis'
+	String get shiny_gen7_visual_note_title => 'Wichtiger optischer Hinweis';
+
+	/// de: 'Standard'
+	String get ocr_profile_standard => 'Standard';
+
+	/// de: 'Pixel-Art (DS)'
+	String get ocr_profile_pixel_art_ds => 'Pixel-Art (DS)';
+
+	/// de: 'Kamera / Display'
+	String get ocr_profile_camera_display => 'Kamera / Display';
 }
 
 // Path: cli_api
@@ -13642,6 +13825,67 @@ extension on Translations {
 			'analytics_all_time_growth_title' => 'All-Time Shiny-Wachstum',
 			'analytics_all_time_growth_subtitle' => 'Kumulative Shinys & Phasen über deine gesamte Historie',
 			'analytics_window_events_badge' => ({required Object count}) => '${count} Events',
+			'new_folder_title' => 'Neuer Ordner',
+			'rename_folder_title' => 'Ordner umbenennen',
+			'move_to_title' => 'Verschieben nach...',
+			'move_no_common_target' => 'Kein gemeinsames gültiges Ziel zum Verschieben verfügbar.',
+			'delete_folder_recursive' => 'Inhalt rekursiv löschen',
+			'delete_folders_recursive' => 'Ordnerinhalte rekursiv löschen',
+			'switch_view_tooltip' => 'Ansicht wechseln',
+			'error_generate_boxes' => 'Fehler beim Boxen-Generieren:',
+			'dex_box_empty_hint' => 'Diese Box ist leer.\nKlicke oben rechts auf das Bearbeiten-Icon (Checkliste), um Pokémon hinzuzufügen!',
+			'dex_card_section_style' => 'DESIGN & STIL',
+			'dex_card_section_ratio' => 'SEITENVERHÄLTNIS',
+			'dex_card_section_mosaic_mode' => 'MOSAIK-ANZEIGE',
+			'dex_card_section_watermark' => 'HINTERGRUND-WASSERZEICHEN',
+			'dex_card_style_tab_analyst' => '1. The Analyst 📊',
+			'dex_card_style_tab_certificate' => '2. Zertifikat 🏆',
+			'dex_card_style_tab_mosaic' => '3. Mosaik 🧩',
+			'dex_card_style_tab_minimalist' => '4. Minimalist ✨',
+			'dex_card_mosaic_pokemon' => 'Kachel pro Pokémon',
+			'dex_card_mosaic_boxes' => 'Kachel pro PC-Box',
+			'dex_card_toggles_header' => 'Karten-Inhalte anpassen',
+			'dex_card_toggle_generations' => 'Generationen-Abdeckung',
+			'dex_card_toggle_generations_sub' => 'Zeigt Fortschrittsbalken pro Region/Gen',
+			'dex_card_toggle_variants' => 'Formen & Varianten',
+			'dex_card_toggle_variants_sub' => 'Megas, Gigadynamax, Regional-Formen',
+			'dex_card_toggle_types' => 'Typen-Abdeckung',
+			'dex_card_toggle_types_sub' => 'Zeigt Element-Typen Badges',
+			'dex_card_toggle_special' => 'Spezial-Sammlungen',
+			'dex_card_toggle_special_sub' => 'Shinies, Alpha-Riesen, Bänder, Tera',
+			'dex_card_toggle_box_stats' => 'PC-Boxen Statistik',
+			'dex_card_toggle_box_stats_sub' => 'Volle Boxen, verbleibende Lücken',
+			'dex_card_toggle_date' => 'Datum & Zeitstempel',
+			'dex_card_toggle_date_sub' => 'Datum auf der Karte anzeigen',
+			'dex_card_toggle_branding' => 'PKScope-Wasserzeichen',
+			'dex_card_toggle_branding_sub' => 'PKScope Logo & Branding einblenden',
+			'shiny_hunt_phase_count_singular' => '{count} Phase',
+			'shiny_hunt_phase_count_plural' => '{count} Phasen',
+			'shiny_hunt_phase_summary_hint' => 'Phase {phase}: {encounters} Begegnungen werden in der Chronik gesichert und der Phasenzähler wird genullt.',
+			'shiny_hunt_phase_pokemon_hint' => 'Z. B. Taubsi, Zubat, Garados...',
+			'shiny_hunt_sync_dex_subtitle' => 'Pokémon #{id} wird im verknüpften Dex aktualisiert',
+			'shiny_hunt_notes_hint' => 'Z. B. Mäßig, 5 DVs, Luxusball...',
+			'shiny_hunt_duration_hours_short' => '{hours} Std.',
+			'shiny_hunt_duration_minutes_short' => '{minutes} Min.',
+			'shiny_hunt_duration_hours_minutes_short' => '{hours} Std. {minutes} Min.',
+			'shiny_hunt_pause_since' => 'Seit {time} ({status})',
+			'shiny_hunt_time_format' => '{hour}:{minute} Uhr',
+			'shiny_breed_error_calc' => 'Fehler bei der Pfadberechnung:',
+			'shiny_breed_identical' => 'Start- und Ziel-Pokémon sind identisch!',
+			'shiny_breed_alt_routes' => 'Alternative Routen',
+			'shiny_breed_route_direct' => 'Direkt',
+			'shiny_breed_one_of_these' => 'Eines davon:',
+			'shiny_breed_step_label' => 'Schritt',
+			'shiny_breed_goal_reached' => 'Ziel erreicht!',
+			'breeding_undiscovered_hint' => 'Pokémon dieser Ei-Gruppe können keine Eier legen. Handelt es sich um ein Baby-Pokémon, muss es zur Zucht erst entwickelt werden.',
+			'shiny_gen7_cap_locked_title' => 'Shiny-Lock',
+			'shiny_gen7_cap_locked_desc' => 'Pikachu mit Kappe kann in dieser Generation nicht schillernd erhalten werden (außer Partner-Kappe in USUM).',
+			'shiny_gen7_partner_cap_title' => 'Pikachu-Tal (QR-Code Event) - Soft Reset',
+			'shiny_gen7_partner_cap_desc' => 'In Pokémon Ultra Sonne & Ultra Mond kann das Partner-Kappe Pikachu am Pikachu-Tal per QR-Code Event erhalten und per Soft Reset schillernd gejagt werden (Basis-Chance 1:4096).',
+			'shiny_gen7_visual_note_title' => 'Wichtiger optischer Hinweis',
+			'ocr_profile_standard' => 'Standard',
+			'ocr_profile_pixel_art_ds' => 'Pixel-Art (DS)',
+			'ocr_profile_camera_display' => 'Kamera / Display',
 			_ => null,
 		};
 	}

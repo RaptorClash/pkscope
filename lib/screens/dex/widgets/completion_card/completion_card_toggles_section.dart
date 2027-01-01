@@ -12,7 +12,7 @@ class CompletionCardTogglesSection extends StatelessWidget {
   const CompletionCardTogglesSection({
     super.key,
     required this.config,
-    required this.isEn,
+    this.isEn = false,
     required this.onConfigChanged,
   });
 
@@ -26,7 +26,7 @@ class CompletionCardTogglesSection extends StatelessWidget {
             const Icon(Icons.checklist_rtl_outlined, size: 16, color: Color(0xFF818CF8)),
             const SizedBox(width: 6),
             Text(
-              isEn ? 'Living Dex Card Elements' : 'Karten-Inhalte anpassen',
+              t.dex_card_toggles_header,
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -40,10 +40,8 @@ class CompletionCardTogglesSection extends StatelessWidget {
         // 1. Generationen
         _buildToggleTile(
           key: const Key('toggle_generations'),
-          title: isEn ? 'Generation Breakdown' : 'Generationen-Abdeckung',
-          subtitle: isEn
-              ? 'Shows Gen 1-9 progression bars'
-              : 'Zeigt Fortschrittsbalken pro Region/Gen',
+          title: t.dex_card_toggle_generations,
+          subtitle: t.dex_card_toggle_generations_sub,
           icon: Icons.auto_graph,
           value: config.showGenerations,
           onChanged: (val) =>
@@ -66,10 +64,8 @@ class CompletionCardTogglesSection extends StatelessWidget {
         // 2. Varianten
         _buildToggleTile(
           key: const Key('toggle_variants'),
-          title: isEn ? 'Variants & Forms' : 'Formen & Varianten',
-          subtitle: isEn
-              ? 'Megas, Gigantamax, Regional forms'
-              : 'Megas, Gigadynamax, Regional-Formen',
+          title: t.dex_card_toggle_variants,
+          subtitle: t.dex_card_toggle_variants_sub,
           icon: Icons.category_outlined,
           value: config.showVariants,
           onChanged: (val) =>
@@ -79,10 +75,8 @@ class CompletionCardTogglesSection extends StatelessWidget {
         // 3. Typen
         _buildToggleTile(
           key: const Key('toggle_types'),
-          title: isEn ? 'Type Coverage' : 'Typen-Abdeckung',
-          subtitle: isEn
-              ? 'Shows element type badges'
-              : 'Zeigt Element-Typen Badges',
+          title: t.dex_card_toggle_types,
+          subtitle: t.dex_card_toggle_types_sub,
           icon: Icons.bubble_chart_outlined,
           value: config.showTypes,
           onChanged: (val) =>
@@ -91,16 +85,14 @@ class CompletionCardTogglesSection extends StatelessWidget {
         if (config.showTypes)
           Padding(
             padding: const EdgeInsets.only(left: 16.0, top: 4.0, bottom: 8.0),
-            child: _buildTypeDisplayLimitSelector(isEn),
+            child: _buildTypeDisplayLimitSelector(),
           ),
 
         // 4. Spezial-Sammlungen
         _buildToggleTile(
           key: const Key('toggle_special_collections'),
-          title: isEn ? 'Special Collections' : 'Spezial-Sammlungen',
-          subtitle: isEn
-              ? 'Shinies, Alphas, Ribbons, Tera'
-              : 'Shinies, Alpha-Riesen, Bänder, Tera',
+          title: t.dex_card_toggle_special,
+          subtitle: t.dex_card_toggle_special_sub,
           icon: Icons.stars_outlined,
           value: config.showSpecialCollections,
           onChanged: (val) =>
@@ -110,10 +102,8 @@ class CompletionCardTogglesSection extends StatelessWidget {
         // 5. Box-Statistiken
         _buildToggleTile(
           key: const Key('toggle_box_stats'),
-          title: isEn ? 'Box Statistics' : 'PC-Boxen Statistik',
-          subtitle: isEn
-              ? 'Full boxes, gaps remaining'
-              : 'Volle Boxen, verbleibende Lücken',
+          title: t.dex_card_toggle_box_stats,
+          subtitle: t.dex_card_toggle_box_stats_sub,
           icon: Icons.inventory_2_outlined,
           value: config.showBoxStats,
           onChanged: (val) =>
@@ -123,10 +113,8 @@ class CompletionCardTogglesSection extends StatelessWidget {
         // 6. Datum
         _buildToggleTile(
           key: const Key('toggle_date'),
-          title: isEn ? 'Completion Date' : 'Datum & Zeitstempel',
-          subtitle: isEn
-              ? 'Display date on card'
-              : 'Datum auf der Karte anzeigen',
+          title: t.dex_card_toggle_date,
+          subtitle: t.dex_card_toggle_date_sub,
           icon: Icons.calendar_today_outlined,
           value: config.showDate,
           onChanged: (val) =>
@@ -136,10 +124,8 @@ class CompletionCardTogglesSection extends StatelessWidget {
         // 7. PKScope-Logo Wasserzeichen
         _buildToggleTile(
           key: const Key('toggle_watermark_logo'),
-          title: isEn ? 'PKScope Branding' : 'PKScope-Wasserzeichen',
-          subtitle: isEn
-              ? 'Display PKScope logo watermark'
-              : 'PKScope Logo & Branding einblenden',
+          title: t.dex_card_toggle_branding,
+          subtitle: t.dex_card_toggle_branding_sub,
           icon: Icons.verified_outlined,
           value: config.showWatermarkLogo,
           onChanged: (val) =>
@@ -149,7 +135,7 @@ class CompletionCardTogglesSection extends StatelessWidget {
     );
   }
 
-  Widget _buildTypeDisplayLimitSelector(bool isEn) {
+  Widget _buildTypeDisplayLimitSelector() {
     return SegmentedButton<int>(
       key: const Key('segment_type_display_limit'),
       segments: [

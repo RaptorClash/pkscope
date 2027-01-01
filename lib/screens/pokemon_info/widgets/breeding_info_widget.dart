@@ -593,9 +593,7 @@ class BreedingInfoWidget extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            LocaleSettings.currentLocale == AppLocale.de
-                                ? 'Pokémon dieser Ei-Gruppe können keine Eier legen. Handelt es sich um ein Baby-Pokémon, muss es zur Zucht erst entwickelt werden.'
-                                : 'Pokémon in this egg group cannot produce eggs. If this is a Baby Pokémon, you must evolve it first.',
+                            t.breeding_undiscovered_hint,
                             style: const TextStyle(
                               fontSize: 12,
                               color: Colors.blue,

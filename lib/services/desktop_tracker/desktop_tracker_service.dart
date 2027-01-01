@@ -315,7 +315,7 @@ class DesktopTrackerService {
   }
 
   String _formatHudPokemonName(ScannerEvent ev) {
-    final lang = LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en';
+    final lang = LocaleSettings.currentLocale.languageCode;
     final formLabel = ScannerFormSpriteHelper.resolveFormDisplayLabel(
       ev,
       languageCode: lang,

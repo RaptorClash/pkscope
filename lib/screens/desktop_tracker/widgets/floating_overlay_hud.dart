@@ -384,11 +384,8 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                                           Flexible(
                                             child: Text(
                                               () {
-                                                final lang =
-                                                    LocaleSettings.currentLocale ==
-                                                            AppLocale.de
-                                                        ? 'de'
-                                                        : 'en';
+                                                final lang = LocaleSettings
+                                                    .currentLocale.languageCode;
                                                 final fLabel =
                                                     ScannerFormSpriteHelper
                                                         .resolveFormDisplayLabel(
@@ -677,11 +674,8 @@ class _FloatingOverlayHudState extends State<FloatingOverlayHud> {
                                 Flexible(
                                   child: Text(
                                     () {
-                                      final lang =
-                                          LocaleSettings.currentLocale ==
-                                                  AppLocale.de
-                                              ? 'de'
-                                              : 'en';
+                                      final lang = LocaleSettings
+                                          .currentLocale.languageCode;
                                       final fLabel = ScannerFormSpriteHelper
                                           .resolveFormDisplayLabel(
                                         event,

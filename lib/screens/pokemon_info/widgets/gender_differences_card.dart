@@ -115,7 +115,7 @@ class _GenderDifferencesCardState extends State<GenderDifferencesCard> {
 
     final currentLang = context.watch<SettingsProvider>().currentLanguage;
     final isDe = currentLang.toLowerCase().startsWith('de');
-    final trans = isDe ? AppLocale.de.translations : AppLocale.en.translations;
+    final trans = Translations.of(context);
 
     return FutureBuilder<Map<String, String>?>(
       future: _diffFuture,

@@ -17,7 +17,7 @@ class CompletionCardAppearanceSection extends StatelessWidget {
   const CompletionCardAppearanceSection({
     super.key,
     required this.config,
-    required this.isEn,
+    this.isEn = false,
     required this.onConfigChanged,
     required this.allPokemon,
     this.selectedWatermarkPokemon,
@@ -33,7 +33,7 @@ class CompletionCardAppearanceSection extends StatelessWidget {
         // Section Header: Stil & Design
         _buildSectionHeader(
           icon: Icons.style_outlined,
-          title: isEn ? 'DESIGN STYLE' : 'DESIGN & STIL',
+          title: t.dex_card_section_style,
         ),
         const SizedBox(height: 8),
 
@@ -44,7 +44,7 @@ class CompletionCardAppearanceSection extends StatelessWidget {
         // Ratio Selector
         _buildSectionHeader(
           icon: Icons.aspect_ratio_outlined,
-          title: isEn ? 'ASPECT RATIO' : 'SEITENVERHÄLTNIS',
+          title: t.dex_card_section_ratio,
         ),
         const SizedBox(height: 8),
         _buildRatioSelector(),
@@ -54,17 +54,17 @@ class CompletionCardAppearanceSection extends StatelessWidget {
           const SizedBox(height: 12),
           _buildSectionHeader(
             icon: Icons.view_comfy_alt_outlined,
-            title: isEn ? 'MOSAIC DISPLAY MODE' : 'MOSAIK-ANZEIGE',
+            title: t.dex_card_section_mosaic_mode,
           ),
           const SizedBox(height: 8),
-          _buildMosaicModeSelector(isEn),
+          _buildMosaicModeSelector(),
         ],
 
         const SizedBox(height: 12),
         // Watermark Selection Header
         _buildSectionHeader(
           icon: Icons.water_drop_outlined,
-          title: isEn ? 'BACKGROUND WATERMARK' : 'HINTERGRUND-WASSERZEICHEN',
+          title: t.dex_card_section_watermark,
         ),
         const SizedBox(height: 8),
         _buildWatermarkPicker(context),
@@ -104,22 +104,22 @@ class CompletionCardAppearanceSection extends StatelessWidget {
         _buildStyleChip(
           key: const Key('tab_analyst'),
           style: DexCardStyle.analyst,
-          label: '1. The Analyst 📊',
+          label: t.dex_card_style_tab_analyst,
         ),
         _buildStyleChip(
           key: const Key('tab_certificate'),
           style: DexCardStyle.certificate,
-          label: '2. Zertifikat 🏆',
+          label: t.dex_card_style_tab_certificate,
         ),
         _buildStyleChip(
           key: const Key('tab_mosaic'),
           style: DexCardStyle.mosaic,
-          label: '3. Mosaik 🧩',
+          label: t.dex_card_style_tab_mosaic,
         ),
         _buildStyleChip(
           key: const Key('tab_minimalist'),
           style: DexCardStyle.minimalist,
-          label: '4. Minimalist ✨',
+          label: t.dex_card_style_tab_minimalist,
         ),
       ],
     );
@@ -154,16 +154,14 @@ class CompletionCardAppearanceSection extends StatelessWidget {
     );
   }
 
-  Widget _buildMosaicModeSelector(bool isEn) {
+  Widget _buildMosaicModeSelector() {
     return SegmentedButton<DexMosaicMode>(
       key: const Key('segment_mosaic_mode'),
       segments: [
         ButtonSegment<DexMosaicMode>(
           value: DexMosaicMode.pokemon,
           label: Text(
-            isEn
-                ? DexMosaicMode.pokemon.labelEn
-                : DexMosaicMode.pokemon.labelDe,
+            t.dex_card_mosaic_pokemon,
             style: const TextStyle(fontSize: 11),
           ),
           icon: const Icon(Icons.catching_pokemon, size: 16),
@@ -171,9 +169,7 @@ class CompletionCardAppearanceSection extends StatelessWidget {
         ButtonSegment<DexMosaicMode>(
           value: DexMosaicMode.boxes,
           label: Text(
-            isEn
-                ? DexMosaicMode.boxes.labelEn
-                : DexMosaicMode.boxes.labelDe,
+            t.dex_card_mosaic_boxes,
             style: const TextStyle(fontSize: 11),
           ),
           icon: const Icon(Icons.inventory_2_outlined, size: 16),
@@ -199,7 +195,7 @@ class CompletionCardAppearanceSection extends StatelessWidget {
           ButtonSegment(
             value: DexCardRatio.landscape16_9,
             label: Text(
-              DexCardRatio.landscape16_9.labelDe,
+              t.dex_card_ratio_16_9,
               style: const TextStyle(fontSize: 11),
             ),
             icon: const Icon(Icons.crop_16_9, size: 16),
@@ -207,7 +203,7 @@ class CompletionCardAppearanceSection extends StatelessWidget {
           ButtonSegment(
             value: DexCardRatio.square1_1,
             label: Text(
-              DexCardRatio.square1_1.labelDe,
+              t.dex_card_ratio_1_1,
               style: const TextStyle(fontSize: 11),
             ),
             icon: const Icon(Icons.crop_square, size: 16),
@@ -215,7 +211,7 @@ class CompletionCardAppearanceSection extends StatelessWidget {
           ButtonSegment(
             value: DexCardRatio.portrait9_16,
             label: Text(
-              DexCardRatio.portrait9_16.labelDe,
+              t.dex_card_ratio_9_16,
               style: const TextStyle(fontSize: 11),
             ),
             icon: const Icon(Icons.crop_portrait, size: 16),
@@ -287,7 +283,7 @@ class CompletionCardAppearanceSection extends StatelessWidget {
             key: const Key('btn_pick_watermark'),
             icon: const Icon(Icons.search, size: 16),
             label: Text(
-              isEn ? 'Search' : 'Suchen',
+              t.search,
               style: const TextStyle(fontSize: 12),
             ),
             onPressed: onPickWatermarkPressed,

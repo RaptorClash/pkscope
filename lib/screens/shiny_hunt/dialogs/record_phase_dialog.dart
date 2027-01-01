@@ -140,7 +140,9 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Phase ${widget.hunt.phase}: ${widget.hunt.currentEncounters} Begegnungen werden in der Chronik gesichert und der Phasenzähler wird genullt.',
+                  tr.shiny_hunt_phase_summary_hint
+                      .replaceAll('{phase}', '${widget.hunt.phase}')
+                      .replaceAll('{encounters}', '${widget.hunt.currentEncounters}'),
                   style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey.shade600),
                 ),
                 const SizedBox(height: 16),
@@ -176,7 +178,7 @@ class _RecordPhaseDialogState extends State<RecordPhaseDialog> {
                       focusNode: focusNode,
                       decoration: InputDecoration(
                         labelText: tr.shiny_hunt_phase_pokemon_name,
-                        hintText: 'Z. B. Taubsi, Zubat, Garados...',
+                        hintText: tr.shiny_hunt_phase_pokemon_hint,
                         border: const OutlineInputBorder(),
                         prefixIcon: _selectedPokemonId != null
                             ? Padding(

@@ -614,7 +614,7 @@ class DexLogicHelper {
         GenerateBoxesArgs(entries, separateForms, liveDex, language),
       );
     } catch (e) {
-      NotificationHelper.showError("Fehler beim Boxen-Generieren: $e");
+      NotificationHelper.showError("${t.error_generate_boxes} $e");
       return [];
     }
   }
@@ -624,7 +624,7 @@ class DexLogicHelper {
 
   /// Translates or capitalizes a Pokémon form identifier for localized user display.
   static String getFormDisplayName(String form, {String? language}) {
-    final lang = language ?? (LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en');
+    final lang = language ?? LocaleSettings.currentLocale.languageCode;
     return IsolateTranslator(lang).getFormDisplayName(form);
   }
 

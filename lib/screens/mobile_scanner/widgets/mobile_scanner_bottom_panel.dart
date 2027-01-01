@@ -160,7 +160,7 @@ class MobileCompactFocusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pid = event.pokemonId;
-    final lang = LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en';
+    final lang = LocaleSettings.currentLocale.languageCode;
     final formLabel = ScannerFormSpriteHelper.resolveFormDisplayLabel(
       event,
       languageCode: lang,

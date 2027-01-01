@@ -399,9 +399,7 @@ class _DexBoxViewState extends State<DexBoxView> {
                         child: Padding(
                           padding: const EdgeInsets.all(32.0),
                           child: Text(
-                            LocaleSettings.currentLocale == AppLocale.de
-                                ? 'Diese Box ist leer.\nKlicke oben rechts auf das Bearbeiten-Icon (Checkliste), um Pokémon hinzuzufügen!'
-                                : 'This box is empty.\nClick the edit icon (checklist) in the top right to add Pokémon!',
+                            t.dex_box_empty_hint,
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: Theme.of(context).hintColor,

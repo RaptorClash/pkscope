@@ -288,7 +288,8 @@ class _ShinyCatchDialogState extends State<ShinyCatchDialog> {
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       subtitle: Text(
-                        'Pokémon #${widget.hunt.pokemonId} wird im verknüpften Dex aktualisiert',
+                        t.shiny_hunt_sync_dex_subtitle
+                            .replaceAll('{id}', '${widget.hunt.pokemonId}'),
                         style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                       ),
                       controlAffinity: ListTileControlAffinity.leading,
@@ -328,7 +329,7 @@ class _ShinyCatchDialogState extends State<ShinyCatchDialog> {
                   maxLines: 2,
                   decoration: InputDecoration(
                     labelText: t.shiny_hunt_notes,
-                    hintText: 'Z. B. Mäßig, 5 DVs, Luxusball...',
+                    hintText: t.shiny_hunt_notes_hint,
                     border: const OutlineInputBorder(),
                   ),
                 ),

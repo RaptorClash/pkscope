@@ -18,7 +18,7 @@ Future<void> showMobileEventCorrectionDialog({
   var selectedType = event.type;
   String? formDraft = event.formName;
   int? formImageIdDraft = event.formImageId;
-  final lang = LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en';
+  final lang = LocaleSettings.currentLocale.languageCode;
 
   await showDialog(
     context: context,

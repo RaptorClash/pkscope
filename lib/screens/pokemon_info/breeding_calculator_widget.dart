@@ -154,7 +154,7 @@ class _BreedingCalculatorWidgetState extends State<BreedingCalculatorWidget> {
         setState(() {
           _isCalculating = false;
         });
-        NotificationHelper.showError('Fehler bei der Pfadberechnung: $e');
+        NotificationHelper.showError('${t.shiny_breed_error_calc} $e');
       }
     }
   }
@@ -165,9 +165,7 @@ class _BreedingCalculatorWidgetState extends State<BreedingCalculatorWidget> {
         Padding(
           padding: const EdgeInsets.all(8.0),
           child: Text(
-            LocaleSettings.currentLocale == AppLocale.de
-                ? 'Start- und Ziel-Pokémon sind identisch!'
-                : 'Start and Target Pokémon are identical!',
+            t.shiny_breed_identical,
             style: const TextStyle(fontStyle: FontStyle.italic),
           ),
         ),
@@ -373,9 +371,7 @@ class _BreedingCalculatorWidgetState extends State<BreedingCalculatorWidget> {
               else ...[
                 if (_allPaths != null && _allPaths!.length > 1) ...[
                   Text(
-                    LocaleSettings.currentLocale == AppLocale.de
-                        ? 'Alternative Routen'
-                        : 'Alternative Routes',
+                    t.shiny_breed_alt_routes,
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
@@ -385,9 +381,7 @@ class _BreedingCalculatorWidgetState extends State<BreedingCalculatorWidget> {
                       children: List.generate(_allPaths!.length, (index) {
                         var p = _allPaths![index];
                         bool isSelected = index == _selectedPathIndex;
-                        String routeName = LocaleSettings.currentLocale == AppLocale.de
-                            ? 'Direkt'
-                            : 'Direct';
+                        String routeName = t.shiny_breed_route_direct;
                         if (p.length > 2) {
                           int intermediateBase = ShinyLogicHelper.getBaseForm(
                             p[1],

@@ -68,7 +68,7 @@ class DesktopTargetFocusCard extends StatelessWidget {
 
   String _effectiveLang() {
     if (languageCode != null && languageCode!.isNotEmpty) return languageCode!;
-    return LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en';
+    return LocaleSettings.currentLocale.languageCode;
   }
 
   Widget _buildFormSwitcherChip(

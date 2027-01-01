@@ -146,7 +146,7 @@ class _AbilitiesDexScreenState extends State<AbilitiesDexScreen> {
               IconButton(
                 icon: Icon(_isGridView ? Icons.view_list : Icons.grid_view),
                 onPressed: _toggleViewMode,
-                tooltip: 'Ansicht wechseln',
+                tooltip: t.switch_view_tooltip,
               ),
             ],
             bottom: PreferredSize(

@@ -75,8 +75,7 @@ class DexEntryBuilder {
     String? language,
     List<EventDistribution> eventDistributions = const [],
   }) {
-    final lang = language ??
-        (LocaleSettings.currentLocale == AppLocale.de ? 'de' : 'en');
+    final lang = language ?? LocaleSettings.currentLocale.languageCode;
     final translator = IsolateTranslator(lang);
     List<DexDisplayEntry> entries = [];
     int dexGen = DexLogicHelper.getMaxGenForDex(liveDex.region);
