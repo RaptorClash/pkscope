@@ -115,7 +115,7 @@ class SpecialObtainableCard extends StatelessWidget {
                   const Divider(),
                   if (gameVer.isNotEmpty)
                     _buildRow(
-                      currentLang == 'de' ? 'Spiel:' : 'Game:',
+                      '${t.shiny_hunt_game}:',
                       gameVer,
                     ),
                   _buildRow(
@@ -124,7 +124,7 @@ class SpecialObtainableCard extends StatelessWidget {
                   ),
                   if (lvlRange.isNotEmpty)
                     _buildRow(
-                      'Level:',
+                      '${t.level}:',
                       lvlRange,
                       isHighlight: true,
                     ),
@@ -136,7 +136,7 @@ class SpecialObtainableCard extends StatelessWidget {
                     ),
                   if (location.isNotEmpty)
                     _buildRow(
-                      currentLang == 'de' ? 'Ort:' : 'Location:',
+                      '${t.encounter_location}:',
                       location,
                     ),
                   if (notes.isNotEmpty) ...[

@@ -98,18 +98,98 @@ class SpecialGameHelper {
   static String underleveledLabel(String language) =>
       _underleveledLabels[normalizeLanguageTag(language)] ?? 'Underleveled';
 
+  static const Map<String, String> _sosMethodLabels = {
+    'de': 'SOS-Kampf',
+    'en': 'SOS Battle',
+    'fr': 'Combat SOS',
+    'es': 'Combate SOS',
+    'it': 'Lotta SOS',
+    'ja': '仲間呼び',
+    'ko': '동료 부르기',
+    'zh-Hans': '召唤伙伴',
+    'zh-Hant': '召喚夥伴',
+    'pt': 'Batalha SOS',
+    'nl': 'SOS-gevecht',
+    'pl': 'Walka SOS',
+    'ru': 'SOS-бой',
+  };
+
+  static const Map<String, String> _raidMethodLabels = {
+    'de': 'Raid',
+    'en': 'Raid',
+    'fr': 'Raid',
+    'es': 'Incursión',
+    'it': 'Raid',
+    'ja': 'レイド',
+    'ko': '레이드',
+    'zh-Hans': '团体战',
+    'zh-Hant': '團體戰',
+    'pt': 'Reide',
+    'nl': 'Raid',
+    'pl': 'Rajd',
+    'ru': 'Рейд',
+  };
+
+  static const Map<String, String> _eventMethodLabels = {
+    'de': 'Event',
+    'en': 'Event',
+    'fr': 'Événement',
+    'es': 'Evento',
+    'it': 'Evento',
+    'ja': 'イベント',
+    'ko': '이벤트',
+    'zh-Hans': '活动',
+    'zh-Hant': '活動',
+    'pt': 'Evento',
+    'nl': 'Evenement',
+    'pl': 'Wydarzenie',
+    'ru': 'Событие',
+  };
+
+  static const Map<String, String> _wildMethodLabels = {
+    'de': 'Wild',
+    'en': 'Wild',
+    'fr': 'Sauvage',
+    'es': 'Salvaje',
+    'it': 'Selvatico',
+    'ja': '野生',
+    'ko': '야생',
+    'zh-Hans': '野生',
+    'zh-Hant': '野生',
+    'pt': 'Selvagem',
+    'nl': 'Wild',
+    'pl': 'Dziki',
+    'ru': 'Дикий',
+  };
+
+  static const Map<String, String> _spinoffMethodLabels = {
+    'de': 'Spin-Off',
+    'en': 'Spin-Off',
+    'fr': 'Spin-off',
+    'es': 'Spin-off',
+    'it': 'Spin-off',
+    'ja': '外伝',
+    'ko': '외전',
+    'zh-Hans': '衍生作品',
+    'zh-Hant': '衍生作品',
+    'pt': 'Spin-off',
+    'nl': 'Spin-off',
+    'pl': 'Spin-off',
+    'ru': 'Спин-офф',
+  };
+
   /// Returns a localized display label for an underleveled acquisition [method].
   static String underleveledMethodLabel(String method, String language) {
     final m = method.trim().toLowerCase();
-    final isDe = normalizeLanguageTag(language) == 'de';
+    final lang = normalizeLanguageTag(language);
     return switch (m) {
-      'sos' => isDe ? 'SOS-Kampf' : 'SOS Battle',
-      'raid' => 'Raid',
+      'sos' => _sosMethodLabels[lang] ?? 'SOS Battle',
+      'raid' => _raidMethodLabels[lang] ?? 'Raid',
       'trade' => tradeLabel(language),
       'gift' => giftLabel(language),
-      'event' => 'Event',
-      'spinoff' => 'Spin-Off',
-      _ => 'Wild',
+      'event' => _eventMethodLabels[lang] ?? 'Event',
+      'spinoff' => _spinoffMethodLabels[lang] ?? 'Spin-Off',
+      _ => _wildMethodLabels[lang] ?? 'Wild',
     };
   }
 

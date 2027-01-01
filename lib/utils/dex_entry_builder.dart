@@ -451,18 +451,23 @@ class DexEntryBuilder {
                 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$shinyPath${form.imageId}.png';
           }
 
-          if (form.formType == 'normal' &&
+          if ((form.formType == 'normal' || form.name == 'vc_glitch') &&
               liveDex.includeGenders &&
               p.hasGenderDifferences &&
               !hasExplicitGenderForms) {
             String homeFemalePath = liveDex.isShinyDex
                 ? 'shiny/female'
                 : 'female';
+            final isGlitchForm = form.name == 'vc_glitch';
+            final idPrefix = isGlitchForm ? '${p.id}_vc_glitch' : '${p.id}';
+            final labelPrefix = isGlitchForm
+                ? ' (${translator.getFormDisplayName(form.name)})'
+                : '';
             entries.add(
               DexDisplayEntry(
                 pokemon: p,
-                uniqueId: '${p.id}_m',
-                displaySuffix: ' ♂',
+                uniqueId: '${idPrefix}_m',
+                displaySuffix: '$labelPrefix ♂',
                 imageUrl:
                     'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$shinyPath${p.id}.png',
                 form: form,
@@ -471,8 +476,8 @@ class DexEntryBuilder {
             entries.add(
               DexDisplayEntry(
                 pokemon: p,
-                uniqueId: '${p.id}_f',
-                displaySuffix: ' ♀',
+                uniqueId: '${idPrefix}_f',
+                displaySuffix: '$labelPrefix ♀',
                 imageUrl:
                     'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/$homeFemalePath/${p.id}.png',
                 form: form,

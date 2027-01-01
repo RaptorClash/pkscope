@@ -749,15 +749,21 @@ def scrape_bulbapedia_gifts(html_path):
         if tag.name in ['h2', 'h3', 'h4']:
             headline = tag.find('span', class_='mw-headline')
             if headline:
-                text = headline.text.strip()
-                if text in ["In animation", "In the manga", "Related articles", "In the anime", "In the TCG", "In Pokémon Stadium", "In Pokémon Stadium 2"]:
+                text = re.sub(r'\s+', ' ', headline.text).strip()
+                if text in ["In animation", "In the manga", "Related articles", "In the anime", "In the TCG"]:
                     break
-                
-                if "Generation I" in text and "II" not in text and "III" not in text: 
+
+                if text.startswith("In Pokémon Stadium"):
+                    current_game = "Unknown"
+                    continue
+
+                if "Generation I" in text and "II" not in text and "III" not in text:
                     current_game = "Rot/Blau/Gelb"
-                elif "Generation II" in text and "III" not in text: 
+                elif "Generation II" in text and "III" not in text:
                     current_game = "Gold/Silber/Kristall"
-                elif "Generation" not in text:
+                elif "Generation" in text:
+                    current_game = "Unknown"
+                else:
                     current_game = text
                     
         elif tag.name == 'table' and 'roundy' in tag.get('class', []):

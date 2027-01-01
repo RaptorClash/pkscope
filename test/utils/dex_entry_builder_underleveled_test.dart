@@ -353,4 +353,133 @@ void main() {
       expect(boxTitles.any((t) => t.contains('Events')), isTrue);
     });
   });
+
+  group('glitch_dex gender split and collision safety', () {
+    final glitchPokemon = <Pokemon>[
+      Pokemon(
+        id: 151,
+        nameDe: 'Mew',
+        nameEn: 'Mew',
+        hasGenderDifferences: false,
+        genderRate: -1,
+        captureRate: 45,
+        evolutionChainId: -1,
+        eggGroups: const [],
+        weight: 40,
+        speed: 100,
+        forms: [
+          PokemonForm(
+            name: 'normal',
+            formType: 'normal',
+            imageId: 151,
+            minGen: 1,
+            types: const ['psychic'],
+            exclusiveRegions: const [],
+          ),
+        ],
+      ),
+      for (final (id, nameDe, nameEn, hasGender) in const [
+        (252, 'Geckarbor', 'Treecko', false),
+        (253, 'Reptain', 'Grovyle', false),
+        (254, 'Gewaldro', 'Sceptile', false),
+        (255, 'Flemmli', 'Torchic', true),
+        (256, 'Jungglut', 'Combusken', true),
+        (257, 'Lohgock', 'Blaziken', true),
+      ])
+        Pokemon(
+          id: id,
+          nameDe: nameDe,
+          nameEn: nameEn,
+          hasGenderDifferences: hasGender,
+          genderRate: 1,
+          captureRate: 45,
+          evolutionChainId: -1,
+          eggGroups: const [],
+          weight: 25,
+          speed: 70,
+          forms: [
+            PokemonForm(
+              name: 'normal',
+              formType: 'normal',
+              imageId: id,
+              minGen: 3,
+              types: const ['grass'],
+              exclusiveRegions: const [],
+            ),
+            PokemonForm(
+              name: 'vc_glitch',
+              formType: 'other',
+              imageId: id,
+              minGen: 1,
+              types: const ['grass'],
+              exclusiveRegions: const [],
+            ),
+          ],
+        ),
+    ];
+
+    test('glitch_dex returns 7 entries without genders and 10 entries with genders', () {
+      final withoutGenders = DexEntryBuilder.buildDisplayEntries(
+        UserDex.fallback('glitch-0').copyWith(
+          region: 'glitch_dex',
+          includeGenders: false,
+        ),
+        glitchPokemon,
+        const [],
+        language: 'de',
+      );
+      expect(withoutGenders.map((e) => e.uniqueId).toList(), [
+        '151_normal',
+        '252_vc_glitch',
+        '253_vc_glitch',
+        '254_vc_glitch',
+        '255_vc_glitch',
+        '256_vc_glitch',
+        '257_vc_glitch',
+      ]);
+
+      final withGenders = DexEntryBuilder.buildDisplayEntries(
+        UserDex.fallback('glitch-1').copyWith(
+          region: 'glitch_dex',
+          includeGenders: true,
+        ),
+        glitchPokemon,
+        const [],
+        language: 'de',
+      );
+      expect(withGenders.map((e) => e.uniqueId).toList(), [
+        '151_normal',
+        '252_vc_glitch',
+        '253_vc_glitch',
+        '254_vc_glitch',
+        '255_vc_glitch_m',
+        '255_vc_glitch_f',
+        '256_vc_glitch_m',
+        '256_vc_glitch_f',
+        '257_vc_glitch_m',
+        '257_vc_glitch_f',
+      ]);
+      final torchicM = withGenders.firstWhere((e) => e.uniqueId == '255_vc_glitch_m');
+      final torchicF = withGenders.firstWhere((e) => e.uniqueId == '255_vc_glitch_f');
+      expect(torchicM.displaySuffix, contains('♂'));
+      expect(torchicF.displaySuffix, contains('♀'));
+      expect(torchicF.imageUrl, contains('female/255.png'));
+    });
+
+    test('national dex with includeGlitch and includeGenders has no duplicate uniqueIds', () {
+      final entries = DexEntryBuilder.buildDisplayEntries(
+        UserDex.fallback('nat-glitch').copyWith(
+          region: 'national_overall',
+          includeGlitch: true,
+          includeGenders: true,
+        ),
+        glitchPokemon,
+        const [],
+        language: 'en',
+      );
+      final ids = entries.map((e) => e.uniqueId).toList();
+      expect(ids.toSet().length, ids.length);
+      expect(ids, containsAll(['255_m', '255_f', '255_vc_glitch_m', '255_vc_glitch_f']));
+    });
+  });
 }

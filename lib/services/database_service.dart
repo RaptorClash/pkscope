@@ -345,7 +345,7 @@ class DatabaseService {
     }
   }
 
-  static const int currentAppDbVersion = 33;
+  static const int currentAppDbVersion = 34;
   static const int _currentAppDbVersion = currentAppDbVersion;
 
   Future<Database> _initAppDB(String fileName) async {

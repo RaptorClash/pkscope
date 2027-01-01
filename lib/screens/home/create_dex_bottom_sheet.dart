@@ -519,6 +519,7 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
         DropdownButtonFormField<String>(
           key: _dropdownKey,
           initialValue: selectedSubDex,
+          isExpanded: true,
           decoration: InputDecoration(
             labelText: t.exact_pokedex,
             filled: true,
@@ -537,6 +538,7 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
                 (t['region_$key'] ?? key) != key
                     ? (t['region_$key'] ?? key)
                     : key,
+                overflow: TextOverflow.ellipsis,
               ),
             );
           }).toList(),
@@ -602,6 +604,7 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
     bool isMoveOrAbility =
         selectedSubDex == 'moves_dex' || selectedSubDex == 'abilities_dex';
     bool isEventDex = selectedSubDex == 'event_dex';
+    bool isGlitchDex = selectedSubDex == 'glitch_dex';
     bool isSpecialObtainableDex = selectedSubDex == 'trades_dex' ||
         selectedSubDex == 'gifts_dex' ||
         selectedSubDex == 'underleveled_dex';
@@ -668,6 +671,40 @@ class _CreateDexBottomSheetState extends State<CreateDexBottomSheet> {
               onRegionsChanged: (v) => setState(() => eventRegions = v),
               onCategoriesChanged: (v) => setState(() => eventCategories = v),
               onTypesChanged: (v) => setState(() => eventTypes = v),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (isGlitchDex) {
+      return Material(
+        color: Theme.of(
+          context,
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            SwitchListTile(
+              key: _shinyKey,
+              title: Text(t.tutorial_create_step6_title),
+              secondary: Icon(
+                Icons.star,
+                color: PkScopeSemanticColors.of(context).shiny,
+              ),
+              value: isShinyDex,
+              activeThumbColor: PkScopeSemanticColors.of(context).shiny,
+              onChanged: (val) => setState(() => isShinyDex = val),
+            ),
+            const Divider(height: 1),
+            SwitchListTile(
+              key: _genderKey,
+              title: Text(t.tutorial_create_step7_title),
+              secondary: const Icon(Icons.wc),
+              value: includeGenders,
+              activeThumbColor: Theme.of(context).colorScheme.primary,
+              onChanged: (val) => setState(() => includeGenders = val),
             ),
           ],
         ),

@@ -53,6 +53,7 @@ class CoreDexEntryBuilder {
     final dexGen = getMaxGenForDex(dex.region);
     final isMegaDex = dex.region == 'mega_dex';
     final isNational = dex.region == 'national_overall';
+    final isGlitchDex = dex.region == 'glitch_dex';
     final isEventDex = dex.region == 'event_dex';
     final isTradesDex = dex.region == 'trades_dex';
     final isGiftsDex = dex.region == 'gifts_dex';
@@ -211,6 +212,9 @@ class CoreDexEntryBuilder {
     }
 
     for (final p in baseList) {
+      if (isGlitchDex && p.id != 151 && (p.id < 252 || p.id > 257)) {
+        continue;
+      }
       if (p.forms.isEmpty) {
         if (isMegaDex) continue;
         if (dex.includeGenders && p.hasGenderDifferences) {
@@ -253,7 +257,12 @@ class CoreDexEntryBuilder {
       );
 
       for (final form in sortedForms) {
-        if (form.name == 'vc_glitch' && !dex.includeGlitch) continue;
+        if (isGlitchDex) {
+          if (p.id == 151 && form.name != 'normal') continue;
+          if (p.id >= 252 && p.id <= 257 && form.name != 'vc_glitch') continue;
+        } else {
+          if (form.name == 'vc_glitch' && !dex.includeGlitch) continue;
+        }
         if (isMegaDex && form.formType != 'mega') continue;
 
         final isNativeRegional = _isNativeRegionalForm(form, dex.region);
@@ -269,7 +278,11 @@ class CoreDexEntryBuilder {
           continue;
         }
         if (form.formType == 'gmax' && !dex.includeGMax) continue;
-        if (form.formType == 'other' && !dex.includeOther) {
+        if (form.formType == 'other' &&
+            !dex.includeOther &&
+            !isGlitchDex &&
+            !(dex.includeGlitch &&
+                (form.name == 'vc_glitch' || form.name.contains('glitch')))) {
           final isBase = form.name == 'normal' || sortedForms.first.name == form.name;
           if (!isBase) continue;
         }
@@ -283,20 +296,25 @@ class CoreDexEntryBuilder {
             !isWhitelistedForThisDex &&
             form.minGen > dexGen &&
             !isMegaDex &&
+            !isGlitchDex &&
             !(dex.includeGlitch &&
                 (form.name == 'vc_glitch' || form.name.contains('glitch')))) {
           continue;
         }
 
-        if (form.formType == 'normal' &&
+        if ((form.formType == 'normal' || form.name == 'vc_glitch') &&
             dex.includeGenders &&
             p.hasGenderDifferences &&
             !hasExplicitGender) {
+          final isGlitchForm = form.name == 'vc_glitch';
+          final idPrefix = isGlitchForm ? '${p.id}_vc_glitch' : '${p.id}';
+          final labelPrefix =
+              isGlitchForm ? ' (${_formatFormLabel(form.name)})' : '';
           entries.add(
             CoreDexEntry(
               pokemon: p,
-              uniqueId: '${p.id}_m',
-              displaySuffix: ' ♂',
+              uniqueId: '${idPrefix}_m',
+              displaySuffix: '$labelPrefix ♂',
               spriteId: form.imageId > 0 ? form.imageId : p.id,
               types: getTypesForDex(form, dex.region),
             ),
@@ -304,8 +322,8 @@ class CoreDexEntryBuilder {
           entries.add(
             CoreDexEntry(
               pokemon: p,
-              uniqueId: '${p.id}_f',
-              displaySuffix: ' ♀',
+              uniqueId: '${idPrefix}_f',
+              displaySuffix: '$labelPrefix ♀',
               spriteId: form.imageId > 0 ? form.imageId : p.id,
               types: getTypesForDex(form, dex.region),
             ),

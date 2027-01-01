@@ -104,6 +104,7 @@ class _EditDexDialogState extends State<EditDexDialog> {
     final sem = PkScopeSemanticColors.of(context);
     bool isMegaDex = widget.dex.region == 'mega_dex';
     bool isEventDex = widget.dex.region == 'event_dex';
+    bool isGlitchDex = widget.dex.region == 'glitch_dex';
     bool isSpecialObtainableDex = widget.dex.region == 'trades_dex' ||
         widget.dex.region == 'gifts_dex' ||
         widget.dex.region == 'underleveled_dex';
@@ -218,6 +219,14 @@ class _EditDexDialogState extends State<EditDexDialog> {
                     onGamesChanged: (v) => setState(() => specialGames = v),
                   );
                 },
+              )
+            else if (isGlitchDex)
+              SwitchListTile(
+                title: Text(t.include_genders),
+                secondary: const Icon(Icons.wc),
+                value: includeGenders,
+                activeThumbColor: cs.primary,
+                onChanged: (val) => setState(() => includeGenders = val),
               )
             else ...[
             SwitchListTile(

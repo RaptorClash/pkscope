@@ -31,11 +31,12 @@ EXPECTED_ACTIVE_DOWNLOADS = {
     "Schillernde Pokémon – PokéWiki.html",
     "Liste aller Bänder – PokéWiki.html",
     "Zeichen – PokéWiki.html",
+    "Unterlevelung – PokéWiki.html",
 }
 
 
 class TestPipelineHygiene(unittest.TestCase):
-    def test_update_data_removes_unused_downloads_and_keeps_active_ten(self) -> None:
+    def test_update_data_removes_unused_downloads_and_keeps_active_eleven(self) -> None:
         urls = [item["url"] for item in update_data.DOWNLOADS]
         filenames = {item["filename"] for item in update_data.DOWNLOADS}
 
@@ -47,7 +48,7 @@ class TestPipelineHygiene(unittest.TestCase):
             any("List_of_Ribbons_in_the_games" in url for url in urls),
             "Unused Bulbapedia Ribbons HTML download should be removed from update_data.DOWNLOADS",
         )
-        self.assertEqual(len(update_data.DOWNLOADS), 10)
+        self.assertEqual(len(update_data.DOWNLOADS), 11)
         self.assertEqual(filenames, EXPECTED_ACTIVE_DOWNLOADS)
 
     def test_update_data_uses_web_cache_dir_and_honest_user_agent(self) -> None:
@@ -298,6 +299,65 @@ class TestPipelineHygiene(unittest.TestCase):
                 "",
                 "Fallback trade JSON must contain pure facts with empty notes (no wiki prose)",
             )
+
+
+    def test_scrape_bulbapedia_gifts_skips_stadium_and_reads_gen3_to_gen9(self) -> None:
+        html = """
+        <html><body>
+          <h3><span class="mw-headline">Generation II</span></h3>
+          <table class="roundy">
+            <tr><td><a>Togepi</a></td><td>x</td><td>Violet City</td><td>5</td><td>Egg</td></tr>
+          </table>
+          <h4><span class="mw-headline">In Pokémon Stadium 2</span></h4>
+          <table class="roundy">
+            <tr><td><a>Gligar</a></td><td>x</td><td>Stadium 2</td><td>5</td><td>Prize</td></tr>
+          </table>
+          <h3><span class="mw-headline">Generation III</span></h3>
+          <h4><span class="mw-headline">Ruby, Sapphire, and Emerald</span></h4>
+          <table class="roundy">
+            <tr><td><a>Castform</a></td><td>x</td><td>Weather Institute</td><td>25</td><td>Gift</td></tr>
+          </table>
+          <h3><span class="mw-headline">Generation V</span></h3>
+          <h4><span class="mw-headline">Black\xa02 and White\xa02</span></h4>
+          <table class="roundy">
+            <tr><td><a>Eevee</a></td><td>x</td><td>Castelia City</td><td>10</td><td>Gift</td></tr>
+          </table>
+          <h3><span class="mw-headline">Generation IX</span></h3>
+          <h4><span class="mw-headline">Pokémon Scarlet and Violet</span></h4>
+          <table class="roundy">
+            <tr><td><a>Charmander</a></td><td>x</td><td>Blueberry Academy</td><td>5</td><td>Gift</td></tr>
+          </table>
+          <h2><span class="mw-headline">In animation</span></h2>
+          <table class="roundy">
+            <tr><td><a>Pikachu</a></td><td>x</td><td>Anime</td><td>1</td><td>Should stop</td></tr>
+          </table>
+        </body></html>
+        """
+        name_map = {
+            "Togepi": 175,
+            "Gligar": 207,
+            "Castform": 351,
+            "Eevee": 133,
+            "Charmander": 4,
+            "Pikachu": 25,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "gifts.html"
+            p.write_text(html, encoding="utf-8")
+            with mock.patch.object(
+                build_database,
+                "get_id_by_name",
+                side_effect=lambda name: name_map.get(name, -1),
+            ):
+                gifts = build_database.scrape_bulbapedia_gifts(str(p))
+
+        games_by_pid = {g["pokemon_id"]: g["game_version"] for g in gifts}
+        self.assertEqual(games_by_pid.get(175), "Gold/Silber/Kristall")
+        self.assertNotIn(207, games_by_pid)
+        self.assertEqual(games_by_pid.get(351), "Ruby, Sapphire, and Emerald")
+        self.assertEqual(games_by_pid.get(133), "Black 2 and White 2")
+        self.assertEqual(games_by_pid.get(4), "Pokémon Scarlet and Violet")
+        self.assertNotIn(25, games_by_pid)
 
 
 if __name__ == "__main__":

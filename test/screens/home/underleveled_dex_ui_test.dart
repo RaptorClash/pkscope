@@ -336,4 +336,121 @@ void main() {
     expect(find.text('Hilferuf von Kindwurm (1 %)'), findsOneWidget);
     expect(find.text('Original Trainer (OT):'), findsNothing);
   });
+
+  testWidgets('SpecialObtainableCard localizes underleveled labels in FR without DE/EN literals', (tester) async {
+    LocaleSettings.setLocaleSync(AppLocale.fr);
+    fakeSettings.setLang('fr');
+
+    await tester.pumpWidget(
+      wrap(
+        SpecialObtainableCard(
+          uniqueId: '373_special_42_underleveled_alola_normal',
+          specialObtainablesOverride: sampleSpecials,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Spiel:'), findsNothing);
+    expect(find.text('Game:'), findsNothing);
+    expect(find.text('Ort:'), findsNothing);
+    expect(find.text('Location:'), findsNothing);
+    expect(find.text('SOS-Kampf'), findsNothing);
+    expect(find.text('SOS Battle'), findsNothing);
+    expect(find.text('Combat SOS'), findsOneWidget);
+    expect(find.text('${t.shiny_hunt_game}:'), findsOneWidget);
+    expect(find.text('${t.encounter_location}:'), findsOneWidget);
+    expect(find.text('${t.level}:'), findsOneWidget);
+  });
+
+  testWidgets('SpecialGamesFilterChipsSection spans full width and aligns left with few chips', (tester) async {
+    tester.view.physicalSize = const Size(600, 400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      wrap(
+        SizedBox(
+          width: 600,
+          child: Column(
+            children: [
+              SpecialGamesFilterChipsSection(
+                selectedGames: const [],
+                availableGameKeys: const {'rby'},
+                onGamesChanged: (_) {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final sectionBox = tester.getRect(find.byType(SpecialGamesFilterChipsSection));
+    final chipBox = tester.getRect(find.byKey(const Key('special_game_chip_rby')));
+    expect(sectionBox.width, closeTo(600, 1.0));
+    expect(chipBox.left, lessThan(40));
+  });
+
+  testWidgets('CreateDexBottomSheet shows only Shiny and Gender switches for glitch_dex on 320x480', (tester) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      wrap(
+        CreateDexBottomSheet(
+          provider: mockDexProvider,
+          currentFolderId: 'root',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final specialGroup = DexGroupsData.groups.firstWhere((g) => g.nameKey == 'group_special');
+    final specialFinder = find.text((t[specialGroup.nameKey] ?? specialGroup.nameKey).toString());
+    await tester.ensureVisible(specialFinder.first);
+    await tester.tap(specialFinder.first);
+    await tester.pumpAndSettle();
+
+    final dropdown = find.byType(DropdownButtonFormField<String>);
+    await tester.ensureVisible(dropdown.first);
+    await tester.tap(dropdown.first);
+    await tester.pumpAndSettle();
+
+    final glitchItem = find.text((t['region_glitch_dex'] ?? 'glitch_dex').toString()).last;
+    await tester.tap(glitchItem);
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.tutorial_create_step6_title), findsOneWidget);
+    expect(find.text(t.tutorial_create_step7_title), findsOneWidget);
+    expect(find.byKey(const Key('switch_include_trades')), findsNothing);
+    expect(find.byKey(const Key('switch_include_gifts')), findsNothing);
+    expect(find.byKey(const Key('switch_include_glitch')), findsNothing);
+    expect(find.byKey(const Key('switch_include_underleveled')), findsNothing);
+    expect(find.byKey(const Key('switch_include_events')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('EditDexDialog shows only Shiny and Gender switches for glitch_dex', (tester) async {
+    final dex = UserDex.fallback('glitch-1').copyWith(
+      title: 'Glitch Dex',
+      region: 'glitch_dex',
+      includeGenders: false,
+    );
+
+    await tester.pumpWidget(wrap(EditDexDialog(provider: mockDexProvider, dex: dex)));
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.shiny_dex), findsOneWidget);
+    expect(find.text(t.include_genders), findsOneWidget);
+    expect(find.byKey(const Key('edit_switch_include_trades')), findsNothing);
+    expect(find.byKey(const Key('edit_switch_include_gifts')), findsNothing);
+    expect(find.byKey(const Key('edit_switch_include_glitch')), findsNothing);
+    expect(find.byKey(const Key('edit_switch_include_underleveled')), findsNothing);
+    expect(find.byKey(const Key('edit_switch_include_events')), findsNothing);
+    expect(find.byType(SpecialGamesFilterChipsSection), findsNothing);
+  });
 }

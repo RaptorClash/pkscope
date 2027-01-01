@@ -30,35 +30,43 @@ void main() {
   });
 
   group('DatabaseMigrator V21 -> V22 (include_underleveled)', () {
-    test('adds include_underleveled idempotently and survives Up -> Down -> Up', () async {
-      final db = await factory.openDatabase(
-        inMemoryDatabasePath,
-        options: OpenDatabaseOptions(
-          version: 21,
-          singleInstance: false,
-          onCreate: DatabaseMigrator.createUserDataTables,
-          onUpgrade: DatabaseMigrator.upgradeUserDataTables,
-        ),
-      );
-      await db.insert('user_dexes', {
-        'id': 'u1',
-        'title': 'Kanto',
-        'region': 'kanto_regional',
-      });
-      await db.close();
-
-      // Reopen via real path in memory simulation using direct calls
+    test('adds include_underleveled via ALTER TABLE on legacy V21 schema and survives Up -> Down -> Up', () async {
       final mem = await factory.openDatabase(
         inMemoryDatabasePath,
         options: OpenDatabaseOptions(version: 21, singleInstance: false),
       );
-      await DatabaseMigrator.createUserDataTables(mem, 21);
-      await mem.rawQuery('SELECT 1');
-      // Remove column to simulate legacy V21 schema if present
+      await mem.execute('''
+        CREATE TABLE user_dexes (
+          id TEXT PRIMARY KEY,
+          title TEXT NOT NULL,
+          region TEXT NOT NULL,
+          include_genders INTEGER DEFAULT 0,
+          include_regional INTEGER DEFAULT 0,
+          include_mega INTEGER DEFAULT 0,
+          include_gmax INTEGER DEFAULT 0,
+          include_other INTEGER DEFAULT 0,
+          include_trades INTEGER DEFAULT 0,
+          include_gifts INTEGER DEFAULT 0,
+          include_glitch INTEGER DEFAULT 0,
+          include_events INTEGER DEFAULT 0,
+          is_shiny_dex INTEGER DEFAULT 0
+        )
+      ''');
+      await mem.insert('user_dexes', {
+        'id': 'legacy-v21',
+        'title': 'Legacy Kanto',
+        'region': 'kanto_regional',
+      });
+
       final colsBefore = await mem.rawQuery("PRAGMA table_info('user_dexes')");
-      expect(colsBefore.any((c) => c['name'] == 'include_underleveled'), isTrue);
+      expect(colsBefore.any((c) => c['name'] == 'include_underleveled'), isFalse);
+
       await DatabaseMigrator.upgradeUserDataTables(mem, 21, 22);
       await DatabaseMigrator.upgradeUserDataTables(mem, 21, 22); // idempotent repeat
+
+      final legacyRow = (await mem.query('user_dexes', where: 'id = ?', whereArgs: ['legacy-v21'])).single;
+      expect(legacyRow['include_underleveled'], 0);
+
       await DatabaseMigrator.downgradeUserDataTables(mem, 22, 21);
       await DatabaseMigrator.upgradeUserDataTables(mem, 21, 22);
 
@@ -126,21 +134,145 @@ void main() {
       expect(kWild, isNot(equals(kSos)));
     });
 
-    test('localized labels exist for underleveled and methods', () {
+    test('localized labels exist for underleveled and methods across 13 locales', () {
       expect(SpecialGameHelper.underleveledLabel('de'), 'Unterlevelt');
       expect(SpecialGameHelper.underleveledLabel('en'), 'Underleveled');
       expect(SpecialGameHelper.underleveledMethodLabel('sos', 'de'), 'SOS-Kampf');
       expect(SpecialGameHelper.underleveledMethodLabel('sos', 'en'), 'SOS Battle');
+      expect(SpecialGameHelper.underleveledMethodLabel('sos', 'fr'), 'Combat SOS');
+      expect(SpecialGameHelper.underleveledMethodLabel('sos', 'es'), 'Combate SOS');
+      expect(SpecialGameHelper.underleveledMethodLabel('sos', 'ja'), '仲間呼び');
+      expect(SpecialGameHelper.underleveledMethodLabel('sos', 'ko'), '동료 부르기');
       expect(SpecialGameHelper.underleveledMethodLabel('raid', 'en'), 'Raid');
       expect(SpecialGameHelper.underleveledMethodLabel('trade', 'de'), 'Tausch');
       expect(SpecialGameHelper.underleveledMethodLabel('gift', 'en'), 'Gift');
-      expect(SpecialGameHelper.underleveledMethodLabel('event', 'en'), 'Event');
+      expect(SpecialGameHelper.underleveledMethodLabel('event', 'de'), 'Event');
+      expect(SpecialGameHelper.underleveledMethodLabel('event', 'fr'), 'Événement');
       expect(SpecialGameHelper.underleveledMethodLabel('spinoff', 'en'), 'Spin-Off');
       expect(SpecialGameHelper.underleveledMethodLabel('wild', 'de'), 'Wild');
+      expect(SpecialGameHelper.underleveledMethodLabel('wild', 'fr'), 'Sauvage');
+    });
+
+    test('normalizes Bulbapedia gift game headings across Gen 1-9', () {
+      expect(SpecialGameHelper.normalizeGameKey('Ruby, Sapphire, and Emerald'), 'rse');
+      expect(SpecialGameHelper.normalizeGameKey('FireRed and LeafGreen'), 'frlg');
+      expect(SpecialGameHelper.normalizeGameKey('Diamond, Pearl, and Platinum'), 'dppt');
+      expect(SpecialGameHelper.normalizeGameKey('Black and White'), 'bw');
+      expect(SpecialGameHelper.normalizeGameKey('Black 2 and White 2'), 'b2w2');
+      expect(SpecialGameHelper.normalizeGameKey('X and Y'), 'xy');
+      expect(SpecialGameHelper.normalizeGameKey('Omega Ruby and Alpha Sapphire'), 'oras');
+      expect(SpecialGameHelper.normalizeGameKey('Sun and Moon'), 'sm');
+      expect(SpecialGameHelper.normalizeGameKey('Ultra Sun and Ultra Moon'), 'usum');
+      expect(SpecialGameHelper.normalizeGameKey("Let's Go, Pikachu! and Let's Go, Eevee!"), 'lgpe');
+      expect(SpecialGameHelper.normalizeGameKey('Pokémon Sword and Shield'), 'swsh');
+      expect(SpecialGameHelper.normalizeGameKey('Pokémon Brilliant Diamond and Shining Pearl'), 'bdsp');
+      expect(SpecialGameHelper.normalizeGameKey('Pokémon Legends: Arceus'), 'la');
+      expect(SpecialGameHelper.normalizeGameKey('Pokémon Scarlet and Violet'), 'sv');
+      expect(SpecialGameHelper.normalizeGameKey('Pokémon Legends: Z-A'), 'za');
     });
 
     test('expectedGameKeysForDexRegion returns null for underleveled_dex', () {
       expect(SpecialGameHelper.expectedGameKeysForDexRegion('underleveled_dex'), isNull);
+    });
+  });
+
+  group('CoreDexEntryBuilder glitch_dex gender split', () {
+    final glitchPokemon = <Pokemon>[
+      Pokemon(
+        id: 151,
+        nameDe: 'Mew',
+        nameEn: 'Mew',
+        hasGenderDifferences: false,
+        genderRate: -1,
+        captureRate: 45,
+        evolutionChainId: -1,
+        eggGroups: const [],
+        weight: 40,
+        speed: 100,
+        forms: [
+          PokemonForm(
+            name: 'normal',
+            formType: 'normal',
+            imageId: 151,
+            minGen: 1,
+            types: const ['psychic'],
+            exclusiveRegions: const [],
+          ),
+        ],
+      ),
+      for (final (id, name, hasGender) in const [
+        (252, 'Treecko', false),
+        (253, 'Grovyle', false),
+        (254, 'Sceptile', false),
+        (255, 'Torchic', true),
+        (256, 'Combusken', true),
+        (257, 'Blaziken', true),
+      ])
+        Pokemon(
+          id: id,
+          nameDe: name,
+          nameEn: name,
+          hasGenderDifferences: hasGender,
+          genderRate: 1,
+          captureRate: 45,
+          evolutionChainId: -1,
+          eggGroups: const [],
+          weight: 25,
+          speed: 70,
+          forms: [
+            PokemonForm(
+              name: 'normal',
+              formType: 'normal',
+              imageId: id,
+              minGen: 3,
+              types: const ['grass'],
+              exclusiveRegions: const [],
+            ),
+            PokemonForm(
+              name: 'vc_glitch',
+              formType: 'other',
+              imageId: id,
+              minGen: 1,
+              types: const ['grass'],
+              exclusiveRegions: const [],
+            ),
+          ],
+        ),
+    ];
+
+    test('returns 7 entries without gender split and 10 entries with gender split', () {
+      final noGender = CoreDexEntryBuilder.buildEntries(
+        UserDex.fallback('g0').copyWith(region: 'glitch_dex', includeGenders: false),
+        glitchPokemon,
+      );
+      expect(noGender.map((e) => e.uniqueId).toList(), [
+        '151',
+        '252_vc_glitch',
+        '253_vc_glitch',
+        '254_vc_glitch',
+        '255_vc_glitch',
+        '256_vc_glitch',
+        '257_vc_glitch',
+      ]);
+
+      final withGender = CoreDexEntryBuilder.buildEntries(
+        UserDex.fallback('g1').copyWith(region: 'glitch_dex', includeGenders: true),
+        glitchPokemon,
+      );
+      expect(withGender.map((e) => e.uniqueId).toList(), [
+        '151',
+        '252_vc_glitch',
+        '253_vc_glitch',
+        '254_vc_glitch',
+        '255_vc_glitch_m',
+        '255_vc_glitch_f',
+        '256_vc_glitch_m',
+        '256_vc_glitch_f',
+        '257_vc_glitch_m',
+        '257_vc_glitch_f',
+      ]);
+      expect(withGender.firstWhere((e) => e.uniqueId == '255_vc_glitch_m').displaySuffix, contains('♂'));
+      expect(withGender.firstWhere((e) => e.uniqueId == '255_vc_glitch_f').displaySuffix, contains('♀'));
     });
   });
 }
