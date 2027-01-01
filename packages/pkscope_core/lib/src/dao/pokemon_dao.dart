@@ -20,6 +20,7 @@ class PokemonDao {
   final Map<int, Map<String, Map<String, List<String>>>?> _encountersCache = {};
   final Map<int, int> _defaultLevelsCache = {};
   final Map<int, List<String>> _shinyCategoriesCache = {};
+  final Map<int, int> _basePokemonIdCache = {};
   List<Map<String, dynamic>>? _cachedShinyLocks;
   Map<String, Map<String, String>>? _cachedLocationNames;
   static final RegExp _floorSuffixRegex = RegExp(r'\s*\(.*\)');
@@ -35,6 +36,7 @@ class PokemonDao {
     _encountersCache.clear();
     _defaultLevelsCache.clear();
     _shinyCategoriesCache.clear();
+    _basePokemonIdCache.clear();
   }
 
   /// Returns all shiny locks defined for [pokemonId] from reference SQLite database.
@@ -355,6 +357,20 @@ class PokemonDao {
     return res;
   }
 
+  /// Returns the total number of moves stored in the `moves` table using `SELECT COUNT(*)`.
+  Future<int> getMovesCount() async {
+    final db = await _getDatabase();
+    final res = await db.rawQuery('SELECT COUNT(*) AS cnt FROM moves');
+    return (res.first['cnt'] as num?)?.toInt() ?? 0;
+  }
+
+  /// Returns the total number of abilities stored in the `abilities` table using `SELECT COUNT(*)`.
+  Future<int> getAbilitiesCount() async {
+    final db = await _getDatabase();
+    final res = await db.rawQuery('SELECT COUNT(*) AS cnt FROM abilities');
+    return (res.first['cnt'] as num?)?.toInt() ?? 0;
+  }
+
   Future<List<PokeAbility>> getAllAbilities() async {
     final db = await _getDatabase();
     final maps = await db.query('abilities', orderBy: 'id ASC');
@@ -460,19 +476,24 @@ class PokemonDao {
 
   Future<int> getBasePokemonId(int chainId) async {
     if (chainId == -1) return -1;
+    if (_basePokemonIdCache.containsKey(chainId)) {
+      return _basePokemonIdCache[chainId]!;
+    }
     final db = await _getDatabase();
     final maps = await db.query(
       'evolutions',
       where: 'chain_id = ?',
       whereArgs: [chainId],
     );
+    int baseId = -1;
     if (maps.isNotEmpty) {
       final data = jsonDecode(maps.first['chain_json']?.toString() ?? '{}');
       if (data['species_id'] != null) {
-        return (data['species_id'] as num).toInt();
+        baseId = (data['species_id'] as num).toInt();
       }
     }
-    return -1;
+    _basePokemonIdCache[chainId] = baseId;
+    return baseId;
   }
 
   Future<List<Map<String, dynamic>>> getSpecialObtainables() async {

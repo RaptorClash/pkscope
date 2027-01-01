@@ -700,6 +700,10 @@ class DatabaseService {
   Future<List<String>> getShinyCategories(int pokemonId) =>
       pokemonDao.getShinyCategories(pokemonId);
 
+  Future<int> getMovesCount() => pokemonDao.getMovesCount();
+
+  Future<int> getAbilitiesCount() => pokemonDao.getAbilitiesCount();
+
   Future<List<PokeAbility>> getAllAbilities() => pokemonDao.getAllAbilities();
 
   Future<List<PokeMove>> getAllMoves() => pokemonDao.getAllMoves();

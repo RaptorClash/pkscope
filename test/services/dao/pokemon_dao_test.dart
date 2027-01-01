@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:pkscope/services/dao/database_migrator.dart';
 import 'package:pkscope/services/dao/pokemon_dao.dart';
 
 void main() {
@@ -243,6 +244,89 @@ void main() {
 
       // Species without a normal row must return null after <id>_normal
       expect(await pokemonDao.getMatchingBalls('412'), isNull);
+    });
+
+    test('getBasePokemonId caches results, handles -1 and unknown ids, and clears on clearMemoryCache', () async {
+      await db.execute('''
+        CREATE TABLE evolutions (
+          chain_id INTEGER PRIMARY KEY,
+          chain_json TEXT
+        );
+      ''');
+      await db.insert('evolutions', {
+        'chain_id': 10,
+        'chain_json': '{"species_id": 25}',
+      });
+
+      expect(await pokemonDao.getBasePokemonId(-1), equals(-1));
+      expect(await pokemonDao.getBasePokemonId(10), equals(25));
+      expect(await pokemonDao.getBasePokemonId(999), equals(-1));
+
+      // Mutate DB after caching: cached values must still be returned
+      await db.delete('evolutions', where: 'chain_id = ?', whereArgs: [10]);
+      await db.insert('evolutions', {
+        'chain_id': 999,
+        'chain_json': '{"species_id": 150}',
+      });
+
+      expect(await pokemonDao.getBasePokemonId(10), equals(25));
+      expect(await pokemonDao.getBasePokemonId(999), equals(-1));
+
+      pokemonDao.clearMemoryCache();
+      expect(await pokemonDao.getBasePokemonId(10), equals(-1));
+      expect(await pokemonDao.getBasePokemonId(999), equals(150));
+    });
+
+    test('getMovesCount and getAbilitiesCount return exact counts via COUNT(*)', () async {
+      await db.execute('CREATE TABLE moves (id INTEGER PRIMARY KEY, name_en TEXT);');
+      await db.execute('CREATE TABLE abilities (id INTEGER PRIMARY KEY, name_en TEXT);');
+
+      expect(await pokemonDao.getMovesCount(), equals(0));
+      expect(await pokemonDao.getAbilitiesCount(), equals(0));
+
+      await db.insert('moves', {'id': 1, 'name_en': 'Pound'});
+      await db.insert('moves', {'id': 2, 'name_en': 'Karate Chop'});
+      await db.insert('moves', {'id': 3, 'name_en': 'Double Slap'});
+      await db.insert('abilities', {'id': 1, 'name_en': 'Stench'});
+      await db.insert('abilities', {'id': 2, 'name_en': 'Drizzle'});
+
+      expect(await pokemonDao.getMovesCount(), equals(3));
+      expect(await pokemonDao.getAbilitiesCount(), equals(2));
+    });
+
+    test('DatabaseMigrator.ensureAppDatabaseIndexes creates idx_encounters_version used by query planner', () async {
+      await db.execute('''
+        CREATE TABLE encounters (
+          id INTEGER PRIMARY KEY,
+          pokemon_id INTEGER,
+          version TEXT,
+          location_data TEXT
+        );
+      ''');
+      final versions = ['red', 'blue', 'yellow', 'gold', 'silver', 'crystal', 'ruby', 'sapphire'];
+      final batch = db.batch();
+      for (int i = 1; i <= 200; i++) {
+        batch.insert('encounters', {
+          'id': i,
+          'pokemon_id': (i % 151) + 1,
+          'version': versions[i % versions.length],
+          'location_data': 'route-${(i % 20) + 1}|||walk',
+        });
+      }
+      await batch.commit(noResult: true);
+
+      await DatabaseMigrator.ensureAppDatabaseIndexes(db);
+      await db.execute('ANALYZE;');
+
+      final indexes = await db.rawQuery("PRAGMA index_list('encounters')");
+      final indexNames = indexes.map((r) => r['name']?.toString()).toSet();
+      expect(indexNames, contains('idx_encounters_version'));
+
+      final plan = await db.rawQuery(
+        "EXPLAIN QUERY PLAN SELECT pokemon_id FROM encounters WHERE version IN ('red', 'blue')",
+      );
+      final planText = plan.map((r) => r.values.join(' ')).join('\n');
+      expect(planText, contains('idx_encounters_version'));
     });
   });
 }

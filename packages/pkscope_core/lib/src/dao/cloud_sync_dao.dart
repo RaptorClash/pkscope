@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:sqflite_common/sqlite_api.dart';
 import '../database/db_update_manifest.dart';
 
@@ -72,9 +73,26 @@ class CloudSyncDao {
         List<String> primaryKeys,
         List<dynamic>? remoteRows,
       ) async {
-        if (remoteRows == null) return;
+        if (remoteRows == null || remoteRows.isEmpty) return;
         final localCols = await getLocalColumns(tableName);
         if (localCols.isEmpty) return; // Table not present in local schema, skip safely
+
+        final hasUpdatedAt = localCols.contains('updated_at');
+        final existingRows = await txn.query(
+          tableName,
+          columns: [...primaryKeys, if (hasUpdatedAt) 'updated_at'],
+        );
+        final Map<String, int> localUpdatedByPk = {};
+        for (final r in existingRows) {
+          final key = jsonEncode(primaryKeys.map((k) => r[k]).toList());
+          localUpdatedByPk[key] = hasUpdatedAt
+              ? ((r['updated_at'] as num?)?.toInt() ?? 0)
+              : 0;
+        }
+
+        final whereClause = primaryKeys.map((k) => '$k = ?').join(' AND ');
+        final batch = txn.batch();
+        bool hasBatchOps = false;
 
         for (var row in remoteRows) {
           final remoteRow = Map<String, dynamic>.from(row as Map);
@@ -94,31 +112,32 @@ class CloudSyncDao {
           }
           if (!hasAllPks) continue;
 
-          final whereClause = primaryKeys.map((k) => '$k = ?').join(' AND ');
-          final whereArgs = primaryKeys.map((k) => filteredRow[k]).toList();
+          final pkValues = primaryKeys.map((k) => filteredRow[k]).toList();
+          final pkKey = jsonEncode(pkValues);
+          final remoteUpdated =
+              (filteredRow['updated_at'] as num?)?.toInt() ?? 0;
 
-          final localResult = await txn.query(
-            tableName,
-            where: whereClause,
-            whereArgs: whereArgs,
-          );
-
-          if (localResult.isEmpty) {
-            await txn.insert(tableName, filteredRow);
+          if (!localUpdatedByPk.containsKey(pkKey)) {
+            batch.insert(tableName, filteredRow);
+            localUpdatedByPk[pkKey] = remoteUpdated;
+            hasBatchOps = true;
           } else {
-            final localRow = localResult.first;
-            final localUpdated = (localRow['updated_at'] as num?)?.toInt() ?? 0;
-            final remoteUpdated =
-                (filteredRow['updated_at'] as num?)?.toInt() ?? 0;
+            final localUpdated = localUpdatedByPk[pkKey]!;
             if (remoteUpdated > localUpdated) {
-              await txn.update(
+              batch.update(
                 tableName,
                 filteredRow,
                 where: whereClause,
-                whereArgs: whereArgs,
+                whereArgs: pkValues,
               );
+              localUpdatedByPk[pkKey] = remoteUpdated;
+              hasBatchOps = true;
             }
           }
+        }
+
+        if (hasBatchOps) {
+          await batch.commit(noResult: true);
         }
       }
 

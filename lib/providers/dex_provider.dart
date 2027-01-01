@@ -378,7 +378,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       await db.saveUserDex(d);
     }
     triggerAutoUpload();
-    notifyListeners();
+    _notifyDexChanged(touchedDexes.map((d) => d.id));
   }
 
   /// Performs an additive one-time backfill from [sourceDexId] to its linked
@@ -407,7 +407,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     await Future.wait(futures);
     _lastSyncedDexIds = List.unmodifiable(synced);
     triggerAutoUpload();
-    notifyListeners();
+    _notifyDexChanged([sourceDexId, ...synced]);
     return mutations.length;
   }
 
@@ -474,11 +474,24 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  @visibleForTesting
+  Map<int, Pokemon>? get pokemonByIdCacheForTesting => _pokemonByIdCache;
+
+  /// Invalidates cached progress and status-index entries strictly for [dexIds]
+  /// before notifying listeners, leaving unrelated Dex caches and the static
+  /// `_pokemonByIdCache` intact.
+  void _notifyDexChanged(Iterable<String> dexIds) {
+    for (final id in dexIds) {
+      _progressCache.remove(id);
+      _statusIndexCache.remove(id);
+    }
+    super.notifyListeners();
+  }
+
   @override
   void notifyListeners() {
     _progressCache.clear();
     _statusIndexCache.clear();
-    _pokemonByIdCache = null;
     super.notifyListeners();
   }
 
@@ -745,12 +758,12 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
       await _loadEventData();
       try {
-        totalMovesCount = (await db.getAllMoves()).length;
+        totalMovesCount = await db.getMovesCount();
       } catch (_) {
         totalMovesCount = 0;
       }
       try {
-        totalAbilitiesCount = (await db.getAllAbilities()).length;
+        totalAbilitiesCount = await db.getAbilitiesCount();
       } catch (_) {
         totalAbilitiesCount = 0;
       }
@@ -1618,7 +1631,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       _lastSyncedDexIds = const [];
     }
 
-    notifyListeners();
+    _notifyDexChanged([dexId, ..._lastSyncedDexIds]);
   }
 
   void toggleShiny(
@@ -1792,7 +1805,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       _lastSyncedDexIds = const [];
     }
 
-    notifyListeners();
+    _notifyDexChanged([dexId, ..._lastSyncedDexIds]);
   }
 
   Future<void> markPokemonCaughtAndShiny(
@@ -1938,7 +1951,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     triggerAutoUpload();
-    notifyListeners();
+    _notifyDexChanged([dexId, ..._lastSyncedDexIds]);
   }
 
   void ignorePokemon(String dexId, String pokemonUniqueId) {
@@ -1949,7 +1962,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       dex.ignoredIds.add(pokemonUniqueId);
       db.savePokemonStatus(dexId, pokemonUniqueId, isIgnored: true);
       triggerAutoUpload();
-      notifyListeners();
+      _notifyDexChanged([dexId]);
     }
   }
 
@@ -1990,7 +2003,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
     triggerAutoUpload();
-    notifyListeners();
+    _notifyDexChanged([dexId]);
   }
 
   Future<void> importJsonData() async {
@@ -2336,12 +2349,12 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       eventInstances = [];
     }
     try {
-      totalMovesCount = (await db.getAllMoves()).length;
+      totalMovesCount = await db.getMovesCount();
     } catch (_) {
       totalMovesCount = 0;
     }
     try {
-      totalAbilitiesCount = (await db.getAllAbilities()).length;
+      totalAbilitiesCount = await db.getAbilitiesCount();
     } catch (_) {
       totalAbilitiesCount = 0;
     }
@@ -2646,7 +2659,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       dex.caughtIds.add(uniqueId);
       isNowCaught = true;
     }
-    notifyListeners();
+    _notifyDexChanged([dexId]);
     await db.savePokemonStatus(dexId, uniqueId, isCaught: isNowCaught);
     triggerAutoUpload();
   }
@@ -2656,7 +2669,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (dexIndex == -1) return;
     final dex = _userDexes[dexIndex];
     dex.viewMode = viewMode;
-    notifyListeners();
+    _notifyDexChanged([dexId]);
     await db.saveUserDex(dex);
     triggerAutoUpload();
   }
@@ -2678,7 +2691,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     dex.caughtRibbons[uniqueId] = currentRibbons;
-    notifyListeners();
+    _notifyDexChanged([dexId]);
     await db.savePokemonStatus(
       dexId,
       uniqueId,
@@ -2704,7 +2717,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     dex.caughtTeraTypes[uniqueId] = currentTeras;
-    notifyListeners();
+    _notifyDexChanged([dexId]);
     await db.savePokemonStatus(
       dexId,
       uniqueId,
@@ -2801,7 +2814,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       _lastSyncedDexIds = const [];
     }
 
-    notifyListeners();
+    _notifyDexChanged([dexId, ..._lastSyncedDexIds]);
     triggerAutoUpload();
   }
 
@@ -2813,7 +2826,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     final dexIndex = userDexes.indexWhere((d) => d.id == dexId);
     if (dexIndex != -1) {
       userDexes[dexIndex].caughtLanguages[uniqueId] = languages;
-      notifyListeners();
+      _notifyDexChanged([dexId]);
       await db.savePokemonStatus(
         dexId,
         uniqueId,
@@ -2840,7 +2853,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     } else {
       userDexes[dexIndex].entryMetadata[uniqueId] = metadata;
     }
-    notifyListeners();
+    _notifyDexChanged([dexId]);
     await db.savePokemonStatus(
       dexId,
       uniqueId,
@@ -3234,7 +3247,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
         _lastSyncedDexIds = const [];
       }
 
-      notifyListeners();
+      _notifyDexChanged([dexId, ..._lastSyncedDexIds]);
       triggerAutoUpload();
     }
 
@@ -3297,7 +3310,7 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     invalidateStatusIndex(dexId);
-    notifyListeners();
+    _notifyDexChanged([dexId]);
     triggerAutoUpload();
   }
 }

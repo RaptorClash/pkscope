@@ -6,6 +6,7 @@ import '../desktop_tracker/desktop_capture_driver.dart';
 import 'battle_focus_tracker.dart';
 import 'engine/form_detection_strategy.dart';
 import 'engine/location_fuzzy_matcher.dart';
+import 'engine/location_fuzzy_matcher_worker.dart';
 import 'engine/ocr_detection_engine.dart';
 import 'engine/pokemon_fuzzy_matcher.dart';
 import 'feedback/scanner_feedback.dart';
@@ -50,8 +51,10 @@ class ScannerCoordinator {
   StreamSubscription<MultiInstanceTextEmission>? _multiSourceSub;
 
   LocationFuzzyMatcher? _locationMatcher;
+  LocationFuzzyMatcherWorker? _locationWorker;
   Set<String>? _allowedRouteLocations;
   RouteMatchResult? _currentRoute;
+  bool _isDisposed = false;
 
   final StreamController<ScannerEvent> _eventsController =
       StreamController<ScannerEvent>.broadcast();
@@ -153,6 +156,8 @@ class ScannerCoordinator {
         _onDemandFrameIsPreCropped = onDemandFrameIsPreCropped,
         // ignore: prefer_initializing_formals
         _locationMatcher = locationMatcher {
+    _locationWorker =
+        locationMatcher == null ? null : LocationFuzzyMatcherWorker(locationMatcher);
     _focusTracker = BattleFocusTracker(
       battleTimeout: _battleTimeout,
       focusGracePeriod: focusGracePeriod,
@@ -181,7 +186,14 @@ class ScannerCoordinator {
 
   /// Attaches or replaces the [LocationFuzzyMatcher] used for route/city banner detection.
   void setLocationMatcher(LocationFuzzyMatcher? matcher) {
+    if (identical(_locationMatcher, matcher)) return;
+    final previousWorker = _locationWorker;
     _locationMatcher = matcher;
+    _locationWorker =
+        matcher == null ? null : LocationFuzzyMatcherWorker(matcher);
+    if (previousWorker != null) {
+      unawaited(previousWorker.dispose());
+    }
   }
 
   /// Restricts route matching/disambiguation to [canonicalKeys] (`null` allows all).
@@ -209,24 +221,7 @@ class ScannerCoordinator {
     }
   }
 
-  /// Runs route/city banner matching against [rawText] (used by Zone C and passive fallback).
-  RouteMatchResult? processRouteText(
-    String rawText, {
-    bool passiveMode = false,
-  }) {
-    if (!_settings.routeTrackerEnabled) return null;
-    final locMatcher = _locationMatcher;
-    if (locMatcher == null || locMatcher.isEmpty) return null;
-    if (rawText.trim().isEmpty) return null;
-
-    final match = locMatcher.match(
-      rawText,
-      activeLanguage: _resolvedOcrLanguage,
-      allowedCanonicalKeys: _allowedRouteLocations,
-      passiveMode: passiveMode,
-    );
-    if (match == null) return null;
-
+  RouteMatchResult? _emitRouteMatch(RouteMatchResult match) {
     if (_currentRoute?.canonicalLocation == match.canonicalLocation) {
       return null;
     }
@@ -252,6 +247,72 @@ class ScannerCoordinator {
       );
     }
     return match;
+  }
+
+  /// Runs route/city banner matching against [rawText] (used by Zone C and passive fallback).
+  RouteMatchResult? processRouteText(
+    String rawText, {
+    bool passiveMode = false,
+  }) {
+    if (!_settings.routeTrackerEnabled) return null;
+    final locMatcher = _locationMatcher;
+    if (locMatcher == null || locMatcher.isEmpty) return null;
+    if (rawText.trim().isEmpty) return null;
+
+    final match = locMatcher.match(
+      rawText,
+      activeLanguage: _resolvedOcrLanguage,
+      allowedCanonicalKeys: _allowedRouteLocations,
+      passiveMode: passiveMode,
+    );
+    if (match == null) return null;
+
+    return _emitRouteMatch(match);
+  }
+
+  /// Runs route/city banner matching asynchronously using the background
+  /// [LocationFuzzyMatcherWorker] for passive full-frame scans.
+  Future<RouteMatchResult?> processRouteTextAsync(
+    String rawText, {
+    bool passiveMode = false,
+  }) async {
+    if (_isDisposed || !_settings.routeTrackerEnabled) return null;
+    final locMatcher = _locationMatcher;
+    if (locMatcher == null || locMatcher.isEmpty) return null;
+    if (rawText.trim().isEmpty) return null;
+
+    final RouteMatchResult? match;
+    if (passiveMode) {
+      final worker = _locationWorker;
+      if (worker != null && !worker.isDisposed) {
+        match = await worker.matchAsync(
+          rawText,
+          activeLanguage: _resolvedOcrLanguage,
+          allowedCanonicalKeys: _allowedRouteLocations,
+          passiveMode: true,
+        );
+      } else {
+        match = locMatcher.match(
+          rawText,
+          activeLanguage: _resolvedOcrLanguage,
+          allowedCanonicalKeys: _allowedRouteLocations,
+          passiveMode: true,
+        );
+      }
+      if (_isDisposed || !identical(_locationMatcher, locMatcher)) {
+        return null;
+      }
+    } else {
+      match = locMatcher.match(
+        rawText,
+        activeLanguage: _resolvedOcrLanguage,
+        allowedCanonicalKeys: _allowedRouteLocations,
+        passiveMode: false,
+      );
+    }
+
+    if (match == null) return null;
+    return _emitRouteMatch(match);
   }
 
   /// Attaches or updates form resolution dependencies dynamically (e.g. once
@@ -604,7 +665,7 @@ class ScannerCoordinator {
       if (battleCue == BattleCue.none &&
           eggHatchCue == EggHatchCue.none &&
           resetCue == ResetCue.none) {
-        processRouteText(rawText, passiveMode: true);
+        await processRouteTextAsync(rawText, passiveMode: true);
       }
       if (encounterOnly) {
         _handleEmptyZoneBFrame(battleSlotKey, elapsed);
@@ -847,7 +908,7 @@ class ScannerCoordinator {
       if (battleCue == BattleCue.none &&
           eggHatchCue == EggHatchCue.none &&
           resetCue == ResetCue.none) {
-        processRouteText(rawText, passiveMode: true);
+        await processRouteTextAsync(rawText, passiveMode: true);
       }
       if (encounterOnly) {
         _handleEmptyZoneBFrame(battleSlotKey, elapsed);
@@ -1285,7 +1346,13 @@ class ScannerCoordinator {
 
   /// Disposes subscriptions and controllers.
   Future<void> dispose() async {
+    _isDisposed = true;
     _queue.clearPending();
+    final worker = _locationWorker;
+    _locationWorker = null;
+    if (worker != null) {
+      await worker.dispose();
+    }
     await _sourceSub?.cancel();
     await _focusSourceSub?.cancel();
     await _routeSourceSub?.cancel();

@@ -1812,6 +1812,7 @@ def main():
         "CREATE INDEX IF NOT EXISTS idx_pokemon_abilities_ability_id ON pokemon_abilities (ability_id);",
         "CREATE INDEX IF NOT EXISTS idx_pokemon_abilities_poke_id ON pokemon_abilities (pokemon_id);",
         "CREATE INDEX IF NOT EXISTS idx_encounters_poke_id ON encounters (pokemon_id);",
+        "CREATE INDEX IF NOT EXISTS idx_encounters_version ON encounters (version);",
         "CREATE INDEX IF NOT EXISTS idx_forms_poke_id ON forms (pokemon_id);",
         "CREATE INDEX IF NOT EXISTS idx_dex_orders_name_order ON dex_orders (dex_name, order_index);",
         "CREATE INDEX IF NOT EXISTS idx_dex_orders_poke_dex ON dex_orders (pokemon_id, dex_name, order_index);",

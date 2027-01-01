@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pkscope/models/pokemon.dart';
 import 'package:pkscope/services/scanner_core/engine/form_detection_strategy.dart';
+import 'package:pkscope/services/scanner_core/engine/location_fuzzy_matcher.dart';
 import 'package:pkscope/services/scanner_core/engine/ocr_detection_engine.dart';
 import 'package:pkscope/services/scanner_core/engine/pokemon_fuzzy_matcher.dart';
 import 'package:pkscope/services/scanner_core/feedback/scanner_feedback.dart';
@@ -96,6 +97,46 @@ void main() {
 
       // Duplicate filter must keep only 1 event
       expect(events.length, 1);
+
+      await sub.cancel();
+    });
+
+    test('processRouteTextAsync detects route off-main-thread and emits routeEntered (Issue #143)', () async {
+      final locMatcher = LocationFuzzyMatcher.fromLanguageMap({
+        'Viridian Forest': {
+          'en': 'Viridian Forest',
+          'de': 'Vertania-Wald',
+        },
+        'Route 1': {
+          'en': 'Route 1',
+          'de': 'Route 1',
+        },
+      });
+      coordinator.setLocationMatcher(locMatcher);
+      coordinator.updateSettings(
+        coordinator.settings.copyWith(routeTrackerEnabled: true),
+      );
+
+      final emitted = <ScannerEvent>[];
+      final sub = coordinator.events.listen(emitted.add);
+
+      final match = await coordinator.processRouteTextAsync(
+        'Vertania-WaId',
+        passiveMode: true,
+      );
+      await pumpEventQueue();
+
+      expect(match, isNotNull);
+      expect(match!.canonicalLocation, equals('Viridian Forest'));
+      expect(coordinator.currentRoute?.canonicalLocation, equals('Viridian Forest'));
+      expect(emitted.any((e) => e.type == ScannerEventType.routeEntered), isTrue);
+
+      // Duplicate route suppressed
+      final duplicate = await coordinator.processRouteTextAsync(
+        'Viridian Forest',
+        passiveMode: true,
+      );
+      expect(duplicate, isNull);
 
       await sub.cancel();
     });

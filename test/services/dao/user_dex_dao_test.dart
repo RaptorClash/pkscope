@@ -633,6 +633,79 @@ void main() {
       final activeRow = (await db.query('shiny_hunts', where: 'id = ?', whereArgs: ['hunt-active'])).first;
       expect(activeRow['target_dex_id'], equals('dex-active'));
     });
+
+    test('getAllUserDexes avoids N+1 queries and groups rows across active, empty, deleted and orphaned dexes', () async {
+      for (int i = 0; i < 25; i++) {
+        final dex = UserDex(
+          id: 'dex-$i',
+          title: 'Dex $i',
+          region: 'kanto',
+          includeGenders: false,
+          includeRegional: false,
+          includeMega: false,
+          includeGMax: false,
+          includeOther: false,
+          isShinyDex: false,
+        );
+        await userDexDao.saveUserDex(dex);
+        if (i.isEven) {
+          await userDexDao.savePokemonStatus(
+            'dex-$i',
+            '${i + 1}',
+            isCaught: true,
+            isShiny: i % 4 == 0,
+            isAlpha: i % 6 == 0,
+            ribbons: ['rib_$i'],
+            teraTypes: ['fire'],
+            languages: ['de', 'en'],
+          );
+        }
+      }
+
+      // Soft-deleted dex + orphaned user_pokemon row must be ignored
+      final deletedDex = UserDex(
+        id: 'dex-soft-deleted',
+        title: 'Deleted',
+        region: 'kanto',
+        includeGenders: false,
+        includeRegional: false,
+        includeMega: false,
+        includeGMax: false,
+        includeOther: false,
+        isShinyDex: false,
+      );
+      await userDexDao.saveUserDex(deletedDex);
+      await userDexDao.savePokemonStatus('dex-soft-deleted', '150', isCaught: true);
+      await userDexDao.deleteUserDex('dex-soft-deleted');
+
+      final countingDb = _QueryCountingDatabase(db);
+      final countingDao = UserDexDao(() async => countingDb);
+
+      final loaded = await countingDao.getAllUserDexes();
+      expect(loaded.length, equals(25));
+      expect(countingDb.queryCount, lessThanOrEqualTo(2));
+
+      final dex0 = loaded.firstWhere((d) => d.id == 'dex-0');
+      expect(dex0.caughtIds, contains('1'));
+      expect(dex0.shinyIds, contains('1'));
+      expect(dex0.alphaIds, contains('1'));
+      expect(dex0.caughtRibbons['1'], equals(['rib_0']));
+      expect(dex0.caughtTeraTypes['1'], equals(['fire']));
+      expect(dex0.caughtLanguages['1'], equals(['de', 'en']));
+
+      final dex1 = loaded.firstWhere((d) => d.id == 'dex-1');
+      expect(dex1.caughtIds, isEmpty);
+      expect(loaded.any((d) => d.id == 'dex-soft-deleted'), isFalse);
+    });
+
+    test('getAllUserDexes returns empty list in 1 query when no active dexes exist', () async {
+      final countingDb = _QueryCountingDatabase(db);
+      final countingDao = UserDexDao(() async => countingDb);
+
+      final loaded = await countingDao.getAllUserDexes();
+      expect(loaded, isEmpty);
+      expect(countingDb.queryCount, equals(1));
+    });
   });
 }
 

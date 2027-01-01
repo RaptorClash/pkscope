@@ -126,6 +126,9 @@ class _FakeEventRestoreDb extends Fake implements DatabaseService {
         name == #getSpecialObtainables) {
       return Future.value(const []);
     }
+    if (name == #getMovesCount || name == #getAbilitiesCount) {
+      return Future.value(0);
+    }
     if (name == #getAllDexOrders) return Future.value(<String, List<int>>{});
     if (name == #getBallUrls) return Future.value(<String, String>{});
     return Future<void>.value();

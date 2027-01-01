@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pkscope/services/scanner_core/engine/location_fuzzy_matcher.dart';
+import 'package:pkscope/services/scanner_core/engine/location_fuzzy_matcher_worker.dart';
 
 void main() {
   group('LocationFuzzyMatcher', () {
@@ -360,6 +361,80 @@ void main() {
         ocrMatcher.match('Viridian Forest')?.canonicalLocation,
         'Viridian Forest',
       );
+    });
+
+    test('Issue #143: pre-filtered auto-language matching stays fast and accurate across 500x10 entries', () {
+      final largeMap = <String, Map<String, String>>{};
+      for (int i = 1; i <= 500; i++) {
+        largeMap['Loc $i'] = {
+          'en': 'Amber Harbor Sector $i',
+          'de': 'Bernstein Hafen Sektor $i',
+          'fr': 'Port Ambre Secteur $i',
+          'es': 'Puerto Ambar Sector $i',
+          'es-419': 'Puerto Ambar Sector $i',
+          'it': 'Porto Ambra Settore $i',
+          'ja': 'コハクみなとエリア$i',
+          'ko': '호박항구구역$i',
+          'zh-Hans': '琥珀港区域$i',
+          'zh-Hant': '琥珀港區域$i',
+        };
+      }
+      largeMap['Viridian Forest'] = {
+        'en': 'Viridian Forest',
+        'de': 'Vertania-Wald',
+        'fr': 'Forêt de Jade',
+        'es': 'Bosque Verde',
+        'es-419': 'Bosque Verde',
+        'it': 'Bosco Smeraldo',
+        'ja': 'トキワのもり',
+        'ko': '상록숲',
+        'zh-Hans': '常青森林',
+        'zh-Hant': '常磐森林',
+      };
+
+      final bigMatcher = LocationFuzzyMatcher.fromLanguageMap(largeMap);
+      final sw = Stopwatch()..start();
+      final hit = bigMatcher.match(
+        'Vertania-WaId',
+        activeLanguage: 'auto',
+        passiveMode: true,
+      );
+      final miss = bigMatcher.match(
+        'Unrelated Menu Option Here',
+        activeLanguage: 'auto',
+        passiveMode: true,
+      );
+      final numHit = bigMatcher.match(
+        'Bernstein Hafen Sekt0r 347',
+        activeLanguage: 'auto',
+        passiveMode: true,
+      );
+      sw.stop();
+
+      expect(hit?.canonicalLocation, equals('Viridian Forest'));
+      expect(miss, isNull);
+      expect(numHit?.canonicalLocation, equals('Loc 347'));
+      expect(sw.elapsedMilliseconds, lessThan(200));
+    });
+
+    test('Issue #143: LocationFuzzyMatcherWorker matches off-main-thread, handles concurrency, and disposes cleanly', () async {
+      final worker = LocationFuzzyMatcherWorker(matcher);
+      addTearDown(worker.dispose);
+
+      final results = await Future.wait([
+        worker.matchAsync('Vertania-WaId', activeLanguage: 'auto', passiveMode: true),
+        worker.matchAsync('R0ute 10', activeLanguage: 'auto', passiveMode: false),
+        worker.matchAsync('Ein wildes Taubsi erscheint!', activeLanguage: 'auto', passiveMode: true),
+      ]);
+
+      expect(results[0]?.canonicalLocation, equals('Viridian Forest'));
+      expect(results[1]?.canonicalLocation, equals('Route 10'));
+      expect(results[2], isNull);
+
+      await worker.dispose();
+      // Safe fallback after dispose
+      final afterDispose = await worker.matchAsync('Viridian Forest');
+      expect(afterDispose, isNull);
     });
   });
 }
