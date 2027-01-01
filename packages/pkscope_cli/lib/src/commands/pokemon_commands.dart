@@ -168,9 +168,14 @@ class MarkCommand extends BaseCliCommand {
       return 64;
     }
 
-    final caught = results.wasParsed('caught') ? (results['caught'] as bool) : true;
-    final shiny = results.wasParsed('shiny') ? (results['shiny'] as bool) : null;
-    final alpha = results.wasParsed('alpha') ? (results['alpha'] as bool) : null;
+    final caughtParsed = results.wasParsed('caught');
+    final shinyParsed = results.wasParsed('shiny');
+    final alphaParsed = results.wasParsed('alpha');
+    final bool? caught = caughtParsed
+        ? (results['caught'] as bool)
+        : (!shinyParsed && !alphaParsed ? true : null);
+    final bool? shiny = shinyParsed ? (results['shiny'] as bool) : null;
+    final bool? alpha = alphaParsed ? (results['alpha'] as bool) : null;
     final form = results['form'] as String;
     final gender = results['gender'] as String?;
     final propagateSync = results['sync'] as bool;
@@ -201,25 +206,20 @@ class MarkCommand extends BaseCliCommand {
         return 0;
       }
 
-      final updated = <Map<String, dynamic>>[];
-      for (final token in expandedTokens) {
-        updated.add(
-          await gw.markPokemon(
-            dexId: dexId,
-            pokemonToken: token,
-            caught: caught,
-            shiny: shiny,
-            alpha: alpha,
-            form: form,
-            gender: gender,
-            propagateSync: propagateSync,
-          ),
-        );
-      }
+      final batchRes = await gw.markPokemonBatch(
+        dexId: dexId,
+        pokemonTokens: expandedTokens,
+        caught: caught,
+        shiny: shiny,
+        alpha: alpha,
+        form: form,
+        gender: gender,
+        propagateSync: propagateSync,
+      );
       if (ctx.isJson() || (results['json'] == true)) {
-        ctx.writeJson({'dexId': dexId, 'count': updated.length, 'updated': updated});
+        ctx.writeJson(batchRes);
       } else {
-        ctx.out.writeln('Updated ${updated.length} entries in $dexId.');
+        ctx.out.writeln('Updated ${batchRes['count']} entries in $dexId.');
       }
       return 0;
     });

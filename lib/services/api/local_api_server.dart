@@ -72,6 +72,7 @@ abstract class LocalApiBackend {
   Future<bool> deleteDex(String dexId);
   Future<Map<String, dynamic>?> getDexEntries(String dexId);
   Future<Map<String, dynamic>?> markPokemon(Map<String, dynamic> body);
+  Future<Map<String, dynamic>?> markPokemonBatch(Map<String, dynamic> body);
 
   Future<Map<String, dynamic>> listFolders();
   Future<Map<String, dynamic>> createFolder(String title);
@@ -175,7 +176,7 @@ class LocalApiServer {
   LocalApiServer({
     required this.backend,
     required this.databaseDirectory,
-    this.requestedPort = AppIdentity.defaultApiPort,
+    int requestedPort = AppIdentity.defaultApiPort,
     int? port,
     this.bindHost = '',
     this.allowLan = false,
@@ -191,16 +192,14 @@ class LocalApiServer {
     this.onOverlayProfilesChanged,
     this.onOverlayTokenRotated,
     DateTime Function()? clock,
-  }) : _requestedPort = port ?? requestedPort,
+  }) : requestedPort = port ?? requestedPort,
        _clock = clock ?? DateTime.now {
     _sessionStore = ServerSessionStore(databaseDirectory: databaseDirectory);
     _overlayStore = OverlayProfileStore(databaseDirectory: databaseDirectory);
   }
 
-  final int _requestedPort;
-
   bool get isRunning => _server != null;
-  int get port => _server?.port ?? _requestedPort;
+  int get port => _server?.port ?? requestedPort;
   String get activeToken => _activeToken;
   String get overlayToken => _overlayToken;
   OverlayProfileStore get overlayStore => _overlayStore;
@@ -300,7 +299,7 @@ class LocalApiServer {
     const maxAttempts = 3;
     for (var attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        bound = await HttpServer.bind(parsedAddr, _requestedPort);
+        bound = await HttpServer.bind(parsedAddr, requestedPort);
         break;
       } on SocketException {
         if (attempt == maxAttempts) rethrow;
@@ -729,6 +728,36 @@ class LocalApiServer {
       final res = await backend.markPokemon(body);
       if (res == null) return _sendJson(request, 404, {'error': 'Dex or Pokemon not found'});
       broadcastEvent(ApiEvent(type: ApiEventType.pokemonMarked, timestamp: DateTime.now().toUtc(), payload: res));
+      return _sendJson(request, 200, res);
+    }
+
+    if (method == 'POST' && request.uri.path == '/api/dex/mark-batch') {
+      final body = await _readJsonBody(request);
+      final dexId = body['dexId']?.toString().trim() ?? '';
+      final rawItems = body['items'];
+      if (dexId.isEmpty) {
+        return _sendJson(request, HttpStatus.badRequest, {
+          'error': 'dexId is required',
+        });
+      }
+      if (rawItems is! List || rawItems.isEmpty || rawItems.length > 2000) {
+        return _sendJson(request, HttpStatus.badRequest, {
+          'error': 'items must be a non-empty list with at most 2000 entries',
+        });
+      }
+      final res = await backend.markPokemonBatch(body);
+      if (res == null) {
+        return _sendJson(request, HttpStatus.notFound, {
+          'error': 'Dex not found',
+        });
+      }
+      broadcastEvent(
+        ApiEvent(
+          type: ApiEventType.dexUpdated,
+          timestamp: DateTime.now().toUtc(),
+          payload: {'dexId': dexId, 'count': res['count'] ?? 0},
+        ),
+      );
       return _sendJson(request, 200, res);
     }
 

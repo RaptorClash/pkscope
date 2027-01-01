@@ -370,6 +370,102 @@ class ProviderLocalApiBackend implements LocalApiBackend {
   }
 
   @override
+  Future<Map<String, dynamic>?> markPokemonBatch(
+    Map<String, dynamic> body,
+  ) async {
+    await dexProvider.initialized;
+    final dexId = body['dexId']?.toString().trim() ?? '';
+    final dex = dexProvider.userDexes.where((d) => d.id == dexId).firstOrNull;
+    if (dex == null) return null;
+
+    final rawItems = body['items'];
+    if (rawItems is! List || rawItems.isEmpty || rawItems.length > 2000) {
+      throw ArgumentError(
+        'items must be a non-empty list with at most 2000 entries',
+      );
+    }
+
+    final propagateSync = (body['sync'] as bool?) ?? true;
+    final updated = <Map<String, dynamic>>[];
+
+    await _runSuppressedDex(() async {
+      for (final raw in rawItems) {
+        if (raw is! Map) continue;
+        final item = Map<String, dynamic>.from(raw);
+        var uniqueId = item['uniqueId']?.toString().trim() ?? '';
+        final pokeId = (item['pokemonId'] as num?)?.toInt();
+        if (uniqueId.isEmpty && pokeId != null) {
+          uniqueId = buildPokemonUniqueId(
+            pokemonId: pokeId,
+            form: item['form']?.toString() ?? 'normal',
+            gender: item['gender']?.toString(),
+            omitNormalSuffix: true,
+          );
+        }
+        if (uniqueId.isEmpty) continue;
+
+        final wantCaught = item['caught'] as bool?;
+        final wantShiny = item['shiny'] as bool?;
+        final wantAlpha = item['alpha'] as bool?;
+        final itemSync = (item['sync'] as bool?) ?? propagateSync;
+        final syncedDexIds = <String>{};
+
+        final currentCaught = DexLogicHelper.isPokemonCaught(dex, uniqueId);
+        final currentShiny = DexLogicHelper.isPokemonShiny(dex, uniqueId);
+
+        if (wantCaught != null && wantCaught != currentCaught) {
+          dexProvider.togglePokemon(
+            dexId,
+            uniqueId,
+            targetState: wantCaught,
+            propagateSync: itemSync,
+          );
+          try {
+            syncedDexIds.addAll(dexProvider.lastSyncedDexIds);
+          } catch (_) {}
+        }
+        if (wantShiny != null && wantShiny != currentShiny) {
+          dexProvider.toggleShiny(
+            dexId,
+            uniqueId,
+            targetState: wantShiny,
+            propagateSync: itemSync,
+          );
+          try {
+            syncedDexIds.addAll(dexProvider.lastSyncedDexIds);
+          } catch (_) {}
+        }
+        if (wantAlpha != null && wantAlpha != dex.alphaIds.contains(uniqueId)) {
+          await dexProvider.toggleAlpha(
+            dexId,
+            uniqueId,
+            targetState: wantAlpha,
+            propagateSync: itemSync,
+          );
+          try {
+            syncedDexIds.addAll(dexProvider.lastSyncedDexIds);
+          } catch (_) {}
+        }
+
+        updated.add({
+          'dexId': dexId,
+          'uniqueId': uniqueId,
+          'isCaught': DexLogicHelper.isPokemonCaught(dex, uniqueId),
+          'isShiny': DexLogicHelper.isPokemonShiny(dex, uniqueId),
+          'isAlpha': dex.alphaIds.contains(uniqueId),
+          'syncedDexIds': syncedDexIds.toList(),
+        });
+      }
+    });
+
+    return {
+      'dexId': dexId,
+      'count': updated.length,
+      'updated': updated,
+    };
+  }
+
+  @override
   Future<Map<String, dynamic>> listFolders() async {
     await dexProvider.initialized;
     return {

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:universal_io/io.dart';
 
 enum TuiKey {
   none,
@@ -64,7 +65,11 @@ class TuiInputEvent {
 /// Parses raw terminal stdin byte streams into structured keyboard & SGR mouse events.
 /// Buffers incomplete escape/scan sequences cleanly across chunk boundaries.
 class InputParser {
+  final bool enableWindowsScanCodes;
   final List<int> _pending = [];
+
+  InputParser({bool? enableWindowsScanCodes})
+    : enableWindowsScanCodes = enableWindowsScanCodes ?? Platform.isWindows;
 
   bool get hasPending => _pending.isNotEmpty;
 
@@ -111,28 +116,32 @@ class InputParser {
       }
 
       // Windows console raw scan code prefix (0x00 or 0xE0 followed by scan code)
-      if (b == 0x00 || b == 0xE0) {
+      if (enableWindowsScanCodes && (b == 0x00 || b == 0xE0)) {
         if (i + 1 >= bytes.length) {
           _pending.add(b);
           break;
         }
         final scan = bytes[i + 1];
-        final mapped = switch (scan) {
-          72 => TuiKey.up,
-          80 => TuiKey.down,
-          75 => TuiKey.left,
-          77 => TuiKey.right,
-          73 => TuiKey.pageUp,
-          81 => TuiKey.pageDown,
-          71 => TuiKey.home,
-          79 => TuiKey.end,
-          83 => TuiKey.delete,
-          _ => TuiKey.none,
-        };
-        if (mapped != TuiKey.none) {
-          events.add(TuiInputEvent.key(mapped));
-          i += 2;
-          continue;
+        // A 0xE0 byte followed by 0xA0..0xBF is a valid 3-byte UTF-8 lead sequence.
+        final isUtf8LeadE0 = b == 0xE0 && scan >= 0xA0 && scan <= 0xBF;
+        if (!isUtf8LeadE0) {
+          final mapped = switch (scan) {
+            72 => TuiKey.up,
+            80 => TuiKey.down,
+            75 => TuiKey.left,
+            77 => TuiKey.right,
+            73 => TuiKey.pageUp,
+            81 => TuiKey.pageDown,
+            71 => TuiKey.home,
+            79 => TuiKey.end,
+            83 => TuiKey.delete,
+            _ => TuiKey.none,
+          };
+          if (mapped != TuiKey.none) {
+            events.add(TuiInputEvent.key(mapped));
+            i += 2;
+            continue;
+          }
         }
       }
 
@@ -228,8 +237,27 @@ class InputParser {
         continue;
       }
 
-      // Decode UTF-8 sequence cleanly
+      // Decode UTF-8 sequence cleanly (buffering incomplete multi-byte sequences)
       final utf8Len = _utf8CharLength(b);
+      if (utf8Len > 1 && i + utf8Len > bytes.length) {
+        var validContinuationPrefix = true;
+        for (var j = i + 1; j < bytes.length; j++) {
+          if ((bytes[j] & 0xC0) != 0x80) {
+            validContinuationPrefix = false;
+            break;
+          }
+        }
+        if (validContinuationPrefix) {
+          _pending.addAll(bytes.sublist(i));
+          break;
+        }
+        final ch = utf8.decode(bytes.sublist(i, i + 1), allowMalformed: true);
+        if (ch.isNotEmpty) {
+          events.add(TuiInputEvent.char(ch));
+        }
+        i += 1;
+        continue;
+      }
       final end = (i + utf8Len).clamp(i + 1, bytes.length);
       final ch = utf8.decode(bytes.sublist(i, end), allowMalformed: true);
       if (ch.isNotEmpty) {

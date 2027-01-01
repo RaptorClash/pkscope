@@ -96,6 +96,8 @@ class _EventsTestBackend implements LocalApiBackend {
   @override
   Future<Map<String, dynamic>?> markPokemon(Map<String, dynamic> body) async => null;
   @override
+  Future<Map<String, dynamic>?> markPokemonBatch(Map<String, dynamic> body) async => null;
+  @override
   Future<Map<String, dynamic>> listFolders() async => const {'folders': [], 'structure': {}};
   @override
   Future<Map<String, dynamic>> createFolder(String title) async => const {};

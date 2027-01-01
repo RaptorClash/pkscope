@@ -203,9 +203,28 @@ void main() {
             'dexId': body['dexId'],
             'pokemonId': body['pokemonId'],
             'uniqueId': body['uniqueId'],
-            'isCaught': body['caught'] ?? true,
+            'isCaught': body['caught'] ?? false,
             'isShiny': body['shiny'] ?? false,
             'isAlpha': body['alpha'] ?? false,
+          }));
+        case 'POST /api/dex/mark-batch':
+          final items = (body['items'] as List).cast<Map>();
+          final updated = items
+              .map((raw) {
+                final item = Map<String, dynamic>.from(raw);
+                return {
+                  'dexId': body['dexId'],
+                  'uniqueId': item['uniqueId'] ?? '${item['pokemonId']}',
+                  'isCaught': item['caught'] ?? false,
+                  'isShiny': item['shiny'] ?? false,
+                  'isAlpha': item['alpha'] ?? false,
+                };
+              })
+              .toList();
+          req.response.write(jsonEncode({
+            'dexId': body['dexId'],
+            'count': updated.length,
+            'updated': updated,
           }));
         case 'GET /api/shiny/hunts':
           req.response.write(jsonEncode({
@@ -351,5 +370,16 @@ void main() {
     expect(hits, contains('POST /api/sync'));
     expect(hits, contains('POST /api/dex/mark'));
     expect(hits, contains('POST /api/tracker/start'));
+
+    // Issue #139: Range mark 1-150 must use POST /api/dex/mark-batch in 1 request
+    final hitsBeforeBatch = hits.length;
+    final batchRes = await runLive(['mark', 'dex_live_1', '1-150', '--caught', '--json']);
+    expect(batchRes.$1, 0, reason: 'stderr: ${batchRes.$3}');
+    final batchJson = jsonDecode(batchRes.$2) as Map<String, dynamic>;
+    expect(batchJson['count'], 150);
+    final batchHits = hits.sublist(hitsBeforeBatch);
+    expect(batchHits, contains('POST /api/dex/mark-batch'));
+    expect(batchHits.where((h) => h == 'POST /api/dex/mark'), isEmpty);
+    expect(batchHits.where((h) => h == 'GET /api/pokemon/search'), isEmpty);
   });
 }

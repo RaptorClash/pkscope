@@ -618,6 +618,217 @@ class DataGateway {
     };
   }
 
+  /// Marks multiple Pokémon tokens in a single batch call (live `POST /api/dex/mark-batch`
+  /// with automatic 404/405 fallback, or one SQLite transaction in offline mode).
+  /// Purely numeric tokens bypass `searchPokemon` lookups to avoid HTTP rate limits.
+  Future<Map<String, dynamic>> markPokemonBatch({
+    required String dexId,
+    required List<String> pokemonTokens,
+    bool? caught,
+    bool? shiny,
+    bool? alpha,
+    String form = 'normal',
+    String? gender,
+    bool propagateSync = true,
+  }) async {
+    final resolved = <({int id, String uniqueId, String rawToken})>[];
+    for (final rawToken in pokemonTokens) {
+      final normalized = rawToken.replaceFirst('#', '').trim();
+      final numericId = int.tryParse(normalized);
+      final int pokeId;
+      if (numericId != null && numericId > 0) {
+        pokeId = numericId;
+      } else {
+        final poke = await resolveSinglePokemon(rawToken);
+        pokeId = poke.id;
+      }
+      final uniqueId = buildPokemonUniqueId(
+        pokemonId: pokeId,
+        form: form,
+        gender: gender,
+        omitNormalSuffix: true,
+      );
+      resolved.add((id: pokeId, uniqueId: uniqueId, rawToken: rawToken));
+    }
+
+    if (isLive) {
+      final items = resolved
+          .map(
+            (entry) => {
+              'pokemonId': entry.id,
+              'uniqueId': entry.uniqueId,
+              'form': form,
+              'gender': ?gender,
+              'caught': ?caught,
+              'shiny': ?shiny,
+              'alpha': ?alpha,
+              'sync': propagateSync,
+            },
+          )
+          .toList();
+      try {
+        return await apiClient!.markPokemonBatch({
+          'dexId': dexId,
+          'sync': propagateSync,
+          'items': items,
+        });
+      } on ApiClientException catch (e) {
+        if (e.statusCode != 404 && e.statusCode != 405) rethrow;
+        // Fallback for older GUI servers without /api/dex/mark-batch
+        final updated = <Map<String, dynamic>>[];
+        for (final entry in resolved) {
+          updated.add(
+            await apiClient!.markPokemon({
+              'dexId': dexId,
+              'pokemonId': entry.id,
+              'uniqueId': entry.uniqueId,
+              'form': form,
+              'gender': ?gender,
+              'caught': ?caught,
+              'shiny': ?shiny,
+              'alpha': ?alpha,
+              'sync': propagateSync,
+            }),
+          );
+        }
+        return {
+          'dexId': dexId,
+          'count': updated.length,
+          'updated': updated,
+        };
+      }
+    }
+
+    final dexes = await _db.userDexDao.getAllUserDexes();
+    if (!dexes.any((d) => d.id == dexId)) {
+      throw StateError('Dex "$dexId" not found.');
+    }
+
+    final orders = propagateSync
+        ? await _db.pokemonDao.getAllDexOrders()
+        : const <String, List<int>>{};
+    final allMutations = <({String sourceUid, List<DexSyncMutation> mutations})>[];
+    for (final entry in resolved) {
+      if (!propagateSync) {
+        allMutations.add((sourceUid: entry.uniqueId, mutations: const []));
+        continue;
+      }
+      final computed = DexSyncEngine.computePropagation(
+        sourceDexId: dexId,
+        sourceUniqueId: entry.uniqueId,
+        allDexes: dexes,
+        isCaught: caught,
+        isShiny: shiny,
+        isAlpha: alpha,
+        resolver: (targetDex, srcUid, {required matchBaseSpeciesForForms}) =>
+            CrossDexLookup.resolveUniqueIdInDex(
+              dex: targetDex,
+              sourceUniqueId: srcUid,
+              regionPokemonIds: orders[targetDex.region] ?? const <int>[],
+              matchBaseSpeciesForForms: matchBaseSpeciesForForms,
+            ),
+      );
+      allMutations.add((sourceUid: entry.uniqueId, mutations: computed));
+    }
+
+    final db = await _db.userDatabase;
+    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final syncedBySource = <String, Set<String>>{};
+
+    await db.transaction((txn) async {
+      final batch = txn.batch();
+      void queueUpsert(
+        String targetDexId,
+        String targetUid, {
+        bool? isCaught,
+        bool? isShiny,
+        bool? isAlpha,
+      }) {
+        final data = <String, Object?>{
+          'dex_id': targetDexId,
+          'unique_id': targetUid,
+          if (isCaught != null) 'is_caught': isCaught ? 1 : 0,
+          if (isShiny != null) 'is_shiny': isShiny ? 1 : 0,
+          if (isAlpha != null) 'is_alpha': isAlpha ? 1 : 0,
+          'updated_at': now,
+        };
+        final cols = data.keys.toList();
+        final placeholders = cols.map((_) => '?').join(', ');
+        final updateSets = cols
+            .where((c) => c != 'dex_id' && c != 'unique_id')
+            .map((c) => '$c = excluded.$c')
+            .join(', ');
+        batch.rawInsert(
+          '''
+          INSERT INTO user_pokemon (${cols.join(', ')})
+          VALUES ($placeholders)
+          ON CONFLICT(dex_id, unique_id) DO UPDATE SET $updateSets
+          ''',
+          cols.map((c) => data[c]).toList(),
+        );
+      }
+
+      for (final group in allMutations) {
+        queueUpsert(
+          dexId,
+          group.sourceUid,
+          isCaught: caught,
+          isShiny: shiny,
+          isAlpha: alpha,
+        );
+        final syncedSet = syncedBySource.putIfAbsent(group.sourceUid, () => {});
+        for (final m in group.mutations) {
+          final baseId = getPokemonBaseId(m.targetUniqueId);
+          final rawBase = baseId.split('_').first;
+          queueUpsert(
+            m.dexId,
+            m.targetUniqueId,
+            isCaught: m.isCaught,
+            isShiny: m.isShiny,
+            isAlpha: m.isAlpha,
+          );
+          if (!isSecondaryPokemonForm(baseId) &&
+              !CrossDexLookup.isGenderVariantId(baseId) &&
+              rawBase.isNotEmpty &&
+              rawBase != m.targetUniqueId) {
+            queueUpsert(
+              m.dexId,
+              rawBase,
+              isCaught: m.isCaught,
+              isShiny: m.isShiny,
+              isAlpha: m.isAlpha,
+            );
+          }
+          syncedSet.add(m.dexId);
+        }
+      }
+      await batch.commit(noResult: true);
+    });
+
+    final refreshed = (await _db.userDexDao.getAllUserDexes())
+        .where((d) => d.id == dexId)
+        .first;
+    final updated = resolved
+        .map(
+          (entry) => {
+            'dexId': dexId,
+            'pokemonId': entry.id,
+            'uniqueId': entry.uniqueId,
+            'isCaught': refreshed.caughtIds.contains(entry.uniqueId),
+            'isShiny': refreshed.shinyIds.contains(entry.uniqueId),
+            'isAlpha': refreshed.alphaIds.contains(entry.uniqueId),
+            'syncedDexIds':
+                (syncedBySource[entry.uniqueId] ?? const <String>{}).toList(),
+          },
+        )
+        .toList();
+    return {
+      'dexId': dexId,
+      'count': updated.length,
+      'updated': updated,
+    };
+  }
+
   Future<List<Map<String, dynamic>>> listShinyHunts() async {
     if (isLive) return apiClient!.listShinyHunts();
     final hunts = await _db.shinyHuntDao.getAllShinyHunts();
