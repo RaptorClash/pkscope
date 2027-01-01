@@ -1157,6 +1157,8 @@ class DataGateway {
 
   Future<Map<String, dynamic>> createShinyHunt({
     required String pokemonToken,
+    int? pokemonId,
+    String? pokemonName,
     String? title,
     String game = 'Scarlet',
     double generation = 9.0,
@@ -1169,13 +1171,35 @@ class DataGateway {
     List<String> targetForms = const [],
     double? customFormProbability,
   }) async {
-    final poke = await resolveSinglePokemon(pokemonToken);
     final cfg = await CliConfig.loadFromDirectory(databaseDirectory);
     final lang = CoreI18n.resolveEffectivePokemonLanguage(
       cfg.uiLanguage,
       cfg.pokemonLanguage,
     );
-    final name = poke.getName(lang);
+    ({int id, String name, int? genderRate}) resolved;
+    try {
+      final poke = await resolveSinglePokemon(pokemonToken);
+      resolved = (
+        id: poke.id,
+        name: poke.getName(lang),
+        genderRate: poke.genderRate,
+      );
+    } catch (_) {
+      if (pokemonId != null && pokemonId > 0) {
+        resolved = (
+          id: pokemonId,
+          name: (pokemonName != null && pokemonName.trim().isNotEmpty)
+              ? pokemonName.trim()
+              : 'Pokemon #$pokemonId',
+          genderRate: null,
+        );
+      } else {
+        rethrow;
+      }
+    }
+    final resolvedPokeId = resolved.id;
+    final name = resolved.name;
+    final resolvedGenderRate = resolved.genderRate;
     final finalTitle = (title != null && title.trim().isNotEmpty)
         ? title.trim()
         : '$name Hunt';
@@ -1192,7 +1216,7 @@ class DataGateway {
     return _executeWithFallback(
       live: (client) => client.createShinyHunt({
         'title': finalTitle,
-        'pokemonId': poke.id,
+        'pokemonId': resolvedPokeId,
         'pokemonName': name,
         'game': game,
         'generation': generation,
@@ -1210,7 +1234,7 @@ class DataGateway {
         final hunt = ShinyHunt(
           id: const Uuid().v4(),
           title: finalTitle,
-          pokemonId: poke.id,
+          pokemonId: resolvedPokeId,
           pokemonName: name,
           game: game,
           generation: generation,
@@ -1232,11 +1256,11 @@ class DataGateway {
           ...hunt.toJson(),
           'effective_target_odds': ShinyTargetOddsHelper.effectiveTargetOdds(
             hunt,
-            genderRate: poke.genderRate,
+            genderRate: resolvedGenderRate,
           ),
           'has_target_modifier': ShinyTargetOddsHelper.hasActiveTargetModifier(
             hunt,
-            genderRate: poke.genderRate,
+            genderRate: resolvedGenderRate,
           ),
         };
       },

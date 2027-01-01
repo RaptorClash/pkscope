@@ -340,5 +340,66 @@ void main() {
       expect(phased['current_encounters'], 0);
       expect(phased['prior_phase_encounters'], 10);
     });
+
+    test('createShinyHunt falls back to explicit pokemonId/pokemonName when catalog is absent', () async {
+      final noCatalogDir = await Directory.systemTemp.createTemp('pkscope_no_catalog_');
+      addTearDown(() async {
+        if (noCatalogDir.existsSync()) {
+          await noCatalogDir.delete(recursive: true);
+        }
+      });
+      // Seed an empty pokedex.sqlite so CoreDatabasePathHelper does not fall back to workspace assets/db/pokedex.sqlite
+      final emptyCatalog = await databaseFactoryFfi.openDatabase(
+        p.join(noCatalogDir.path, 'pokedex.sqlite'),
+        options: OpenDatabaseOptions(
+          singleInstance: false,
+          version: 1,
+          onCreate: (db, version) async {
+            await db.execute('''
+              CREATE TABLE pokemon (
+                id INTEGER PRIMARY KEY,
+                name_de TEXT, name_en TEXT, name_fr TEXT, name_es TEXT, name_it TEXT,
+                name_ja TEXT, name_ko TEXT, name_zh_hans TEXT, name_zh_hant TEXT,
+                has_gender_differences INTEGER, gender_rate INTEGER, capture_rate INTEGER,
+                evolution_chain_id INTEGER, egg_groups TEXT, weight REAL, speed INTEGER,
+                catch_rate_tags TEXT
+              );
+            ''');
+          },
+        ),
+      );
+      await emptyCatalog.close();
+
+      final db = CoreDatabaseService(databaseDirectory: noCatalogDir.path);
+      addTearDown(db.close);
+      final gw = DataGateway.managed(
+        databaseDirectory: noCatalogDir.path,
+        apiClientProvider: () => null,
+        dbService: db,
+      );
+      addTearDown(gw.close);
+
+      final withName = await gw.createShinyHunt(
+        pokemonToken: '25',
+        pokemonId: 25,
+        pokemonName: 'Pikachu',
+      );
+      expect(withName['pokemon_id'], 25);
+      expect(withName['pokemon_name'], 'Pikachu');
+      expect(withName['title'], 'Pikachu Hunt');
+
+      final withoutName = await gw.createShinyHunt(
+        pokemonToken: '25',
+        pokemonId: 25,
+      );
+      expect(withoutName['pokemon_id'], 25);
+      expect(withoutName['pokemon_name'], 'Pokemon #25');
+      expect(withoutName['title'], 'Pokemon #25 Hunt');
+
+      await expectLater(
+        () => gw.createShinyHunt(pokemonToken: 'nonexistent_mon'),
+        throwsA(isA<StateError>()),
+      );
+    });
   });
 }

@@ -4,6 +4,15 @@ import 'dex_logic_helper.dart';
 
 export 'box_sequence_calculator.dart';
 
+class _BatchTarget {
+  final int boxIndex;
+  final int slotIndex;
+  final CustomBoxState box;
+  final String pokemonId;
+
+  _BatchTarget(this.boxIndex, this.slotIndex, this.box, this.pokemonId);
+}
+
 /// Manages intelligent box sequencing, cascading item overflow, auto-shifting, and range title generation.
 class BoxSequenceManager {
   /// Packs entries sequentially in all special boxes (trades, gifts, forms, etc.)
@@ -744,7 +753,7 @@ class BoxSequenceManager {
     if (selectedKeys.isEmpty || dex.customBoxes.isEmpty) return;
 
     // Parse and deduplicate
-    final targets = <BatchTarget>[];
+    final targets = <_BatchTarget>[];
     for (final key in selectedKeys.toSet()) {
       final parts = key.split('_');
       if (parts.length == 2) {
@@ -756,7 +765,7 @@ class BoxSequenceManager {
             if (sIdx >= 0 &&
                 sIdx < box.pokemonIds.length &&
                 box.pokemonIds[sIdx].isNotEmpty) {
-              targets.add(BatchTarget(bIdx, sIdx, box, box.pokemonIds[sIdx]));
+              targets.add(_BatchTarget(bIdx, sIdx, box, box.pokemonIds[sIdx]));
             }
           }
         }

@@ -407,8 +407,12 @@ class TuiApp {
     String method = 'Wild',
     double baseOdds = 4096.0,
   }) async {
+    final poke = _catalog.where((p) => p.id == pokemonId).firstOrNull;
+    final fallbackName = poke?.getName(_effPokeLang) ?? 'Pokemon #$pokemonId';
     await _gateway.createShinyHunt(
       pokemonToken: '$pokemonId',
+      pokemonId: pokemonId,
+      pokemonName: fallbackName,
       game: game,
       generation: generation,
       method: method,

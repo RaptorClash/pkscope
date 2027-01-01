@@ -210,4 +210,50 @@ void main() {
     final dex = (await verifyDb.userDexDao.getAllUserDexes()).firstWhere((d) => d.id == 'dex_1');
     expect(dex.caughtIds, isNotEmpty);
   });
+
+  test('createQuickHunt succeeds offline without pokedex.sqlite using fallback name', () async {
+    final noCatalogDir = await Directory.systemTemp.createTemp('pkscope_tui_no_catalog_');
+    addTearDown(() async {
+      if (noCatalogDir.existsSync()) {
+        await noCatalogDir.delete(recursive: true);
+      }
+    });
+    // Seed an empty pokedex.sqlite so CoreDatabasePathHelper does not fall back to workspace assets/db/pokedex.sqlite
+    sqfliteFfiInit();
+    final emptyCatalog = await databaseFactoryFfi.openDatabase(
+      p.join(noCatalogDir.path, 'pokedex.sqlite'),
+      options: OpenDatabaseOptions(
+        singleInstance: false,
+        version: 1,
+        onCreate: (db, version) async {
+          await db.execute(
+            'CREATE TABLE pokemon (id INTEGER PRIMARY KEY, name_de TEXT, name_en TEXT, name_fr TEXT, name_es TEXT, name_it TEXT, name_ja TEXT, name_ko TEXT, name_zh_hans TEXT, name_zh_hant TEXT, has_gender_differences INTEGER, gender_rate INTEGER, capture_rate INTEGER, evolution_chain_id INTEGER, egg_groups TEXT, weight REAL, speed INTEGER, catch_rate_tags TEXT);',
+          );
+          await db.execute(
+            'CREATE TABLE forms (pokemon_id INTEGER, name TEXT, form_type TEXT, min_gen INTEGER, image_id INTEGER, types TEXT, exclusive_regions TEXT, forced_tera_type TEXT);',
+          );
+          await db.execute('CREATE TABLE dex_orders (dex_name TEXT, pokemon_id INTEGER, order_index INTEGER);');
+          await db.execute('CREATE TABLE special_dexes (dex_name TEXT, pokemon_id INTEGER);');
+        },
+      ),
+    );
+    await emptyCatalog.close();
+
+    final app = TuiApp(
+      databaseDirectory: noCatalogDir.path,
+      width: 100,
+      height: 30,
+    );
+    await app.initialize();
+    addTearDown(app.dispose);
+
+    await app.createQuickHunt(25);
+
+    final verifyDb = CoreDatabaseService(databaseDirectory: noCatalogDir.path);
+    addTearDown(verifyDb.close);
+    final hunts = await verifyDb.shinyHuntDao.getAllShinyHunts();
+    expect(hunts, hasLength(1));
+    expect(hunts.single.pokemonId, 25);
+    expect(hunts.single.pokemonName, 'Pokemon #25');
+  });
 }
