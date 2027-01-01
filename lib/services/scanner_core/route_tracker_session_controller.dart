@@ -35,6 +35,7 @@ class RouteTrackerSessionController {
   bool _disposed = false;
   int _loadToken = 0;
   int _dexSyncToken = 0;
+  Future<void> _persistChain = Future<void>.value();
   String? _lastDexId;
   bool _hasSyncedDex = false;
   bool _allowedLocationsSynced = false;
@@ -193,25 +194,33 @@ class RouteTrackerSessionController {
     // Refresh route encounters/versions when Target Dex changes, or just caught status otherwise
     final current = _activeRoute;
     if (current != null && service != null && !_disposed) {
+      final localeCode = LocaleSettings.currentLocale.languageCode;
+      final resolvedDisplayName = _matcher?.resolveDisplayName(
+            current.canonicalLocation,
+            languageCode: localeCode,
+          ) ??
+          current.displayName;
       if (dexChanged) {
         await _loadForMatch(
           RouteMatchResult(
             canonicalLocation: current.canonicalLocation,
-            displayName: current.displayName,
-            matchedLanguage: LocaleSettings.currentLocale.languageCode,
+            displayName: resolvedDisplayName,
+            matchedLanguage: localeCode,
             confidence: 1.0,
-            rawText: current.displayName,
+            rawText: resolvedDisplayName,
             isManualOverride: current.isManualOverride,
           ),
           activeDex: activeDex,
           pokemonById: pokemonById,
         );
       } else {
-        _activeRoute = service.recomputeDexStatus(
-          current,
-          activeDex,
-          pokemonById,
-        );
+        _activeRoute = service
+            .recomputeDexStatus(
+              current,
+              activeDex,
+              pokemonById,
+            )
+            .copyWith(displayName: resolvedDisplayName);
         onStateChanged();
       }
     }
@@ -284,17 +293,30 @@ class RouteTrackerSessionController {
     }
 
     final token = ++_loadToken;
-    await onPersistGames(next);
+    // Optimistically apply toggle immediately so rapid double-taps accumulate cleanly
+    _activeRoute = current.copyWith(
+      selectedVersions: List<String>.unmodifiable(next),
+    );
+    _isLoadingRoute = _encounterService != null;
+    onStateChanged();
+
+    final persistFuture = _persistChain.then((_) => onPersistGames(next));
+    _persistChain = persistFuture.catchError((_) {});
+    await persistFuture;
+
     if (_disposed || token != _loadToken) return;
     final service = _encounterService;
     if (service == null) return;
 
-    _isLoadingRoute = true;
-    onStateChanged();
+    final resolvedDisplayName = _matcher?.resolveDisplayName(
+          current.canonicalLocation,
+          languageCode: LocaleSettings.currentLocale.languageCode,
+        ) ??
+        current.displayName;
     try {
       final reloaded = await service.loadRouteState(
         canonicalLocation: current.canonicalLocation,
-        displayName: current.displayName,
+        displayName: resolvedDisplayName,
         availableVersions: current.availableVersions,
         selectedVersions: next,
         dex: activeDex,

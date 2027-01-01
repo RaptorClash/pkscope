@@ -322,12 +322,15 @@ class ShinyAutoCounterService {
         huntMethod: targetHunt?.method,
       );
 
+      final resolvedTarget = _resolveSlotTarget(targetHunt);
       _slots[sid] = ShinySlotStateMachine(
         slotId: sid,
         colorHex: colorHex,
-        targetPokemonId: targetHunt?.pokemonId,
-        targetPokemonName: targetHunt?.pokemonName,
+        targetPokemonId: resolvedTarget.pokemonId,
+        targetPokemonName: resolvedTarget.pokemonName,
         assignedHuntId: targetHuntId,
+        incrementStep: resolvedTarget.incrementStep,
+        targetLocalizedNames: resolvedTarget.localizedNames,
         settings: effectiveSettings,
         elapsedClock: _elapsedClock,
       )..setHasExplicitHuntOverride(
@@ -401,9 +404,10 @@ class ShinyAutoCounterService {
     for (final slot in _slots.values) {
       if (!_settings.slotToHuntOverrides.containsKey(slot.slotId)) {
         final h = _huntProvider?.getHuntById(huntId);
+        final resolvedTarget = _resolveSlotTarget(h);
         final changedHunt = prevDefault != huntId ||
             slot.assignedHuntId != huntId ||
-            slot.targetPokemonId != h?.pokemonId;
+            slot.targetPokemonId != resolvedTarget.pokemonId;
         slot.updateSettings(
           _settings.resolveForHunt(huntId: huntId, huntMethod: h?.method),
         );
@@ -411,9 +415,11 @@ class ShinyAutoCounterService {
           _settings.huntSettingsOverrides.containsKey(huntId),
         );
         slot.updateTarget(
-          pokemonId: h?.pokemonId,
-          pokemonName: h?.pokemonName,
+          pokemonId: resolvedTarget.pokemonId,
+          pokemonName: resolvedTarget.pokemonName,
           huntId: huntId,
+          incrementStep: resolvedTarget.incrementStep,
+          localizedNames: resolvedTarget.localizedNames,
         );
         if (changedHunt) {
           _resetSlotForHuntChange(slot);
@@ -436,6 +442,37 @@ class ShinyAutoCounterService {
     if (slot.phase != ShinySlotPhase.pausedManual) {
       slot.forceRearm();
     }
+  }
+
+  ({
+    int? pokemonId,
+    String? pokemonName,
+    int incrementStep,
+    Set<String> localizedNames,
+  }) _resolveSlotTarget(ShinyHunt? hunt) {
+    if (hunt == null) {
+      return (
+        pokemonId: null,
+        pokemonName: null,
+        incrementStep: 1,
+        localizedNames: const <String>{},
+      );
+    }
+    final matcher = _coordinator?.matcher;
+    final int? resolvedId = hunt.pokemonId > 0
+        ? hunt.pokemonId
+        : matcher?.resolvePokemonIdByExactName(hunt.pokemonName);
+    final localizedNames = <String>{
+      if (hunt.pokemonName.trim().isNotEmpty) hunt.pokemonName,
+      if (resolvedId != null && matcher != null)
+        ...matcher.getAllNamesForPokemonId(resolvedId),
+    };
+    return (
+      pokemonId: resolvedId ?? (hunt.pokemonId > 0 ? hunt.pokemonId : null),
+      pokemonName: hunt.pokemonName,
+      incrementStep: hunt.incrementStep < 1 ? 1 : hunt.incrementStep,
+      localizedNames: localizedNames,
+    );
   }
 
   /// Resolves the effective auto-counter settings for a specific [hunt].
@@ -472,9 +509,10 @@ class ShinyAutoCounterService {
     for (final slot in _slots.values) {
       final assigned = pruned.slotToHuntOverrides[slot.slotId] ?? _defaultHuntId;
       final h = assigned != null ? _huntProvider?.getHuntById(assigned) : null;
+      final resolvedTarget = _resolveSlotTarget(h);
       final changedTarget = slot.assignedHuntId != assigned ||
-          slot.targetPokemonId != h?.pokemonId ||
-          slot.targetPokemonName != h?.pokemonName;
+          slot.targetPokemonId != resolvedTarget.pokemonId ||
+          slot.targetPokemonName != resolvedTarget.pokemonName;
       slot.updateSettings(
         pruned.resolveForHunt(huntId: assigned, huntMethod: h?.method),
       );
@@ -482,9 +520,11 @@ class ShinyAutoCounterService {
         assigned != null && pruned.huntSettingsOverrides.containsKey(assigned),
       );
       slot.updateTarget(
-        pokemonId: h?.pokemonId,
-        pokemonName: h?.pokemonName,
+        pokemonId: resolvedTarget.pokemonId,
+        pokemonName: resolvedTarget.pokemonName,
         huntId: assigned,
+        incrementStep: resolvedTarget.incrementStep,
+        localizedNames: resolvedTarget.localizedNames,
       );
       if (changedTarget) {
         _resetSlotForHuntChange(slot);
@@ -553,12 +593,15 @@ class ShinyAutoCounterService {
             MultiInstanceGridHelper.colorForIndex(sid > 0 ? sid - 1 : 0);
         final huntId = _settings.slotToHuntOverrides[sid] ?? _defaultHuntId;
         final h = huntId != null ? _huntProvider?.getHuntById(huntId) : null;
+        final resolvedTarget = _resolveSlotTarget(h);
         _slots[sid] = ShinySlotStateMachine(
           slotId: sid,
           colorHex: colorHex,
-          targetPokemonId: h?.pokemonId,
-          targetPokemonName: h?.pokemonName,
+          targetPokemonId: resolvedTarget.pokemonId,
+          targetPokemonName: resolvedTarget.pokemonName,
           assignedHuntId: huntId,
+          incrementStep: resolvedTarget.incrementStep,
+          targetLocalizedNames: resolvedTarget.localizedNames,
           settings: _settings.resolveForHunt(
             huntId: huntId,
             huntMethod: h?.method,
@@ -1002,20 +1045,33 @@ class ShinyAutoCounterService {
             _settings.slotToHuntOverrides[slot.slotId] ?? _defaultHuntId;
         final h = assigned != null ? provider.getHuntById(assigned) : null;
         final huntGoneOrCompleted = h == null || h.isCompleted;
-        final targetChanged = slot.targetPokemonId != h?.pokemonId ||
-            slot.targetPokemonName != h?.pokemonName ||
+        final resolvedTarget = _resolveSlotTarget(h);
+        final targetChanged = slot.targetPokemonId != resolvedTarget.pokemonId ||
+            slot.targetPokemonName != resolvedTarget.pokemonName ||
             slot.assignedHuntId != assigned;
+        final stepChanged = slot.incrementStep != resolvedTarget.incrementStep;
         if (targetChanged ||
             (huntGoneOrCompleted &&
                 (slot.phase == ShinySlotPhase.pausedByShiny ||
                     slot.phase == ShinySlotPhase.counted ||
                     slot.phase == ShinySlotPhase.rearmPending))) {
           slot.updateTarget(
-            pokemonId: h?.pokemonId,
-            pokemonName: h?.pokemonName,
+            pokemonId: resolvedTarget.pokemonId,
+            pokemonName: resolvedTarget.pokemonName,
             huntId: assigned,
+            incrementStep: resolvedTarget.incrementStep,
+            localizedNames: resolvedTarget.localizedNames,
           );
           _resetSlotForHuntChange(slot);
+          slotsChanged = true;
+        } else if (stepChanged) {
+          slot.updateTarget(
+            pokemonId: resolvedTarget.pokemonId,
+            pokemonName: resolvedTarget.pokemonName,
+            huntId: assigned,
+            incrementStep: resolvedTarget.incrementStep,
+            localizedNames: resolvedTarget.localizedNames,
+          );
           slotsChanged = true;
         }
         final hasOverride =
@@ -1126,12 +1182,15 @@ class ShinyAutoCounterService {
       final huntId =
           _settings.slotToHuntOverrides[instanceIndex] ?? _defaultHuntId;
       final h = huntId != null ? _huntProvider?.getHuntById(huntId) : null;
+      final resolvedTarget = _resolveSlotTarget(h);
       final created = ShinySlotStateMachine(
         slotId: instanceIndex,
         colorHex: colorHex,
-        targetPokemonId: h?.pokemonId,
-        targetPokemonName: h?.pokemonName,
+        targetPokemonId: resolvedTarget.pokemonId,
+        targetPokemonName: resolvedTarget.pokemonName,
         assignedHuntId: huntId,
+        incrementStep: resolvedTarget.incrementStep,
+        targetLocalizedNames: resolvedTarget.localizedNames,
         settings: _settings.resolveForHunt(
           huntId: huntId,
           huntMethod: h?.method,

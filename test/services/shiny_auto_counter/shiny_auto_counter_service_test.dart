@@ -1770,6 +1770,85 @@ void main() {
       expect(reloaded?.slotToHuntOverrides[1], equals('hunt-final'));
       expect(reloaded?.slotToHuntOverrides.containsKey(2), isFalse);
     });
+
+    test('Issue #138: propagates hunt incrementStep and cross-locale names from coordinator matcher', () async {
+      final matcher = PokemonFuzzyMatcher.fromPokemonData([
+        {
+          'id': 4,
+          'names': {
+            'de': 'Glumanda',
+            'en': 'Charmander',
+            'fr': 'Salamèche',
+          },
+        },
+        {
+          'id': 25,
+          'names': {'de': 'Pikachu', 'en': 'Pikachu'},
+        },
+      ]);
+      expect(
+        matcher.getAllNamesForPokemonId(4),
+        containsAll(['Glumanda', 'Charmander', 'Salamèche']),
+      );
+      expect(matcher.resolvePokemonIdByExactName('charmander'), equals(4));
+      expect(matcher.resolvePokemonIdByExactName('NonExistent'), isNull);
+
+      final provider = ShinyHuntProvider(
+        databaseService: _FailingSaveDatabaseService(),
+        enableTimer: false,
+      );
+      await provider.initialized;
+      final hunt = ShinyHunt(
+        id: 'hunt-horde-4',
+        title: 'Glumanda Horde',
+        pokemonId: 4,
+        pokemonName: 'Glumanda',
+        game: 'X/Y',
+        generation: 6,
+        method: 'Horde',
+        baseOdds: 4096,
+        incrementStep: 5,
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      );
+      await provider.createHunt(hunt);
+
+      final source = _FakeVisualSource();
+      final coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: matcher,
+        settings: ScannerSettings.defaults(),
+      );
+      coordinator.bindSource(source);
+      addTearDown(() async {
+        await coordinator.dispose();
+        await source.dispose();
+      });
+
+      final service = ShinyAutoCounterService.forTesting();
+      service.startSession(
+        huntProvider: provider,
+        coordinator: coordinator,
+        source: source,
+        defaultHuntId: hunt.id,
+        settings: const ShinyAutoCounterSettings(
+          detectionMode: ShinyHuntDetectionMode.wildEncounter,
+          matchFilter: ShinyMatchFilter.targetPokemonOnly,
+          useEventEncounterCount: true,
+        ),
+        slotIds: const [1],
+      );
+      addTearDown(service.stopSession);
+
+      // Process a cross-locale OCR frame (English name against German target hunt)
+      await coordinator.processFrameText(
+        'Wild Charmander appeared!',
+        instanceIndex: 1,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+
+      expect(provider.getHuntById(hunt.id)?.currentEncounters, equals(5));
+    });
   });
 }
 

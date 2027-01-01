@@ -1,5 +1,6 @@
 import '../../models/pokemon.dart';
 import '../../models/user_dex.dart';
+import '../../utils/dex_logic_helper.dart';
 import 'models/route_detection_event.dart';
 
 typedef RouteEncounterLoader = Future<List<Map<String, dynamic>>> Function(
@@ -46,10 +47,15 @@ class RouteEncounterService {
   static bool isPokemonCaughtInDex(UserDex? dex, int pokemonId) {
     if (dex == null) return false;
     final baseKey = pokemonId.toString();
-    if (dex.caughtIds.contains(baseKey)) return true;
-    final prefix = '${baseKey}_';
-    for (final id in dex.caughtIds) {
-      if (id.startsWith(prefix)) return true;
+    final isCaught = dex.isShinyDex
+        ? (String key) => DexLogicHelper.isPokemonShiny(dex, key)
+        : (String key) => DexLogicHelper.isPokemonCaught(dex, key);
+
+    if (isCaught(baseKey)) return true;
+    if (dex.includeGenders &&
+        isCaught('${baseKey}_m') &&
+        isCaught('${baseKey}_f')) {
+      return true;
     }
     return false;
   }

@@ -8,6 +8,7 @@ import 'package:pkscope/services/camera_ocr/platform_camera_ocr_driver_web.dart'
 import 'package:pkscope/services/desktop_tracker/desktop_capture_driver.dart';
 import 'package:pkscope/services/desktop_tracker/desktop_ocr_driver.dart';
 import 'package:pkscope/services/desktop_tracker/windows_desktop_bridge.dart';
+import 'package:pkscope/services/mobile_scanner/camera_frame_processor.dart';
 import 'package:pkscope/services/mobile_scanner/mobile_camera_source.dart';
 import 'package:pkscope/services/mobile_scanner/mobile_ocr_driver.dart';
 import 'package:pkscope/services/scanner_core/models/scanner_settings.dart';
@@ -216,6 +217,81 @@ void main() {
       final lines = await driver.recognizeText(_sampleBgraFrame());
       expect(lines, isEmpty);
       expect(driver.lastDiagnosticHint, contains('tesseract-ocr'));
+    });
+
+    test('encodeAsPpm preserves RGB order for bgra8888, rgba8888, and rgb888 frames', () {
+      final bgra = CapturedFrame(
+        width: 1,
+        height: 1,
+        bytes: Uint8List.fromList([10, 20, 30, 255]),
+        pixelFormat: 'bgra8888',
+      );
+      final rgba = CapturedFrame(
+        width: 1,
+        height: 1,
+        bytes: Uint8List.fromList([30, 20, 10, 255]),
+        pixelFormat: 'rgba8888',
+      );
+      final rgb = CapturedFrame(
+        width: 1,
+        height: 1,
+        bytes: Uint8List.fromList([30, 20, 10]),
+        pixelFormat: 'rgb888',
+      );
+
+      final bgraPpm = LinuxTesseractOcrDriver.encodeAsPpm(bgra);
+      final rgbaPpm = LinuxTesseractOcrDriver.encodeAsPpm(rgba);
+      final rgbPpm = LinuxTesseractOcrDriver.encodeAsPpm(rgb);
+      final compatPpm = LinuxTesseractOcrDriver.encodeBgraAsPpm(rgba);
+
+      expect(bgraPpm.sublist(11), [30, 20, 10]);
+      expect(rgbaPpm.sublist(11), [30, 20, 10]);
+      expect(rgbPpm.sublist(11), [30, 20, 10]);
+      expect(compatPpm.sublist(11), [30, 20, 10]);
+    });
+
+    test('times out cleanly when tesseract subprocess hangs', () async {
+      final driver = LinuxTesseractOcrDriver(
+        initialLanguageTag: 'de-DE',
+        timeout: const Duration(milliseconds: 50),
+        processRunner: (_, _, {required Uint8List stdinBytes}) async {
+          await Future<void>.delayed(const Duration(seconds: 2));
+          return const LinuxOcrProcessResult(
+            exitCode: 0,
+            stdout: 'too late',
+            stderr: '',
+          );
+        },
+      );
+
+      final sw = Stopwatch()..start();
+      final lines = await driver.recognizeText(_sampleBgraFrame());
+      sw.stop();
+
+      expect(lines, isEmpty);
+      expect(sw.elapsedMilliseconds, lessThan(1000));
+      expect(driver.lastDiagnosticHint?.toLowerCase(), contains('timeout'));
+    });
+
+    test('CameraFrameProcessor.applyPreprocessProfile supports rgba8888 without swapping R/B', () {
+      // 2 pixels: dark background + red-dominant foreground
+      final frame = CapturedFrame(
+        width: 2,
+        height: 1,
+        bytes: Uint8List.fromList([
+          20, 20, 20, 255, // dark pixel
+          200, 10, 10, 255, // bright red pixel (R=200, G=10, B=10)
+        ]),
+        pixelFormat: 'rgba8888',
+      );
+      final processed = CameraFrameProcessor.applyPreprocessProfile(
+        frame,
+        OcrPreprocessProfile.cameraDisplay,
+      );
+      expect(processed.pixelFormat, 'rgba8888');
+      // Red channel (index 4) must remain dominant over Blue channel (index 6)
+      expect(processed.bytes[4], greaterThan(processed.bytes[6]));
+      expect(processed.bytes[4], greaterThan(200));
     });
   });
 

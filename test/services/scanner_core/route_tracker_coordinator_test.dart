@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pkscope/i18n/strings.g.dart';
 import 'package:pkscope/models/pokemon.dart';
 import 'package:pkscope/models/user_dex.dart';
 import 'package:pkscope/services/desktop_tracker/screen_region.dart';
@@ -237,6 +238,98 @@ void main() {
       final refreshed = service.recomputeDexStatus(state, updatedDex, pokemonById);
       expect(refreshed.caughtCount, 2);
       expect(refreshed.missingCount, 1);
+    });
+
+    test('isPokemonCaughtInDex handles normal, shiny dex, form safety, and gender dex', () {
+      // Normal dex: base ID, canonical _normal form, custom-box instance ID
+      expect(
+        RouteEncounterService.isPokemonCaughtInDex(
+          UserDex.fallback('d1').copyWith(caughtIds: ['37']),
+          37,
+        ),
+        isTrue,
+      );
+      expect(
+        RouteEncounterService.isPokemonCaughtInDex(
+          UserDex.fallback('d1').copyWith(caughtIds: ['37_normal']),
+          37,
+        ),
+        isTrue,
+      );
+      expect(
+        RouteEncounterService.isPokemonCaughtInDex(
+          UserDex.fallback('d1').copyWith(caughtIds: ['37_normal__12345_0']),
+          37,
+        ),
+        isTrue,
+      );
+
+      // Form safety: Alola Vulpix must NOT mark base Vulpix as caught
+      expect(
+        RouteEncounterService.isPokemonCaughtInDex(
+          UserDex.fallback('d1').copyWith(caughtIds: ['37_alola']),
+          37,
+        ),
+        isFalse,
+      );
+
+      // Shiny dex checks shinyIds, NOT caughtIds
+      final shinyDexOnlyCaught = UserDex.fallback('s1').copyWith(
+        isShinyDex: true,
+        caughtIds: ['37'],
+        shinyIds: const [],
+      );
+      expect(RouteEncounterService.isPokemonCaughtInDex(shinyDexOnlyCaught, 37), isFalse);
+
+      expect(
+        RouteEncounterService.isPokemonCaughtInDex(
+          shinyDexOnlyCaught.copyWith(caughtIds: const [], shinyIds: ['37']),
+          37,
+        ),
+        isTrue,
+      );
+      expect(
+        RouteEncounterService.isPokemonCaughtInDex(
+          shinyDexOnlyCaught.copyWith(caughtIds: const [], shinyIds: ['37_normal']),
+          37,
+        ),
+        isTrue,
+      );
+      expect(
+        RouteEncounterService.isPokemonCaughtInDex(
+          shinyDexOnlyCaught.copyWith(caughtIds: const [], shinyIds: ['37_alola']),
+          37,
+        ),
+        isFalse,
+      );
+
+      // Gender dex: requires BOTH _m and _f unless base ID is caught
+      final genderDexOne = UserDex.fallback('g1').copyWith(
+        includeGenders: true,
+        caughtIds: ['25_m'],
+      );
+      expect(RouteEncounterService.isPokemonCaughtInDex(genderDexOne, 25), isFalse);
+      expect(
+        RouteEncounterService.isPokemonCaughtInDex(
+          genderDexOne.copyWith(caughtIds: ['25_m', '25_f']),
+          25,
+        ),
+        isTrue,
+      );
+
+      final shinyGenderDex = UserDex.fallback('sg1').copyWith(
+        isShinyDex: true,
+        includeGenders: true,
+        shinyIds: ['25_m'],
+      );
+      expect(RouteEncounterService.isPokemonCaughtInDex(shinyGenderDex, 25), isFalse);
+      expect(
+        RouteEncounterService.isPokemonCaughtInDex(
+          shinyGenderDex.copyWith(shinyIds: ['25_m', '25_f']),
+          25,
+        ),
+        isTrue,
+      );
     });
   });
 
@@ -674,6 +767,143 @@ void main() {
         controller.searchLocations('Goldenrod').map((e) => e.canonicalLocation),
         ['Goldenrod City'],
       );
+
+      controller.dispose();
+      await coordinator.dispose();
+    });
+
+    test('rapid consecutive toggleGameVersion calls preserve both toggles optimistically and serialize persistence', () async {
+      final persistedHistory = <List<String>>[];
+      final persistGates = <Completer<void>>[];
+      final loadedVersions = <List<String>>[];
+      final coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.fromPokemonData(const []),
+        settings: ScannerSettings.defaults().copyWith(
+          routeTrackerEnabled: true,
+          routeSelectedGamesByDex: const {
+            'd_kanto': ['red', 'blue', 'yellow'],
+          },
+        ),
+      );
+      final controller = RouteTrackerSessionController(
+        coordinator: coordinator,
+        onStateChanged: () {},
+        locationNamesLoader: () async => {
+          'Route 1': {'en': 'Route 1', 'de': 'Route 1'},
+        },
+        encounterLoader: (_, {versions}) async {
+          loadedVersions.add(List<String>.from(versions ?? const []));
+          return [
+            {
+              'pokemon_id': 16,
+              'version': 'yellow',
+              'gen': 'gen_1',
+              'location': 'Route 1',
+              'method': 'walk',
+              'level': '2-5',
+              'chance': '50',
+            },
+          ];
+        },
+        locationsForVersionsLoader: (_) async => {'Route 1'},
+      );
+
+      final kantoDex =
+          UserDex.fallback('d_kanto').copyWith(title: 'Kanto', region: 'Kanto');
+
+      await controller.initialize(activeDex: kantoDex, pokemonById: const {});
+      coordinator.processRouteText('Route 1');
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.activeRoute?.selectedVersions, ['red', 'blue', 'yellow']);
+
+      final f1 = controller.toggleGameVersion(
+        'red',
+        activeDex: kantoDex,
+        pokemonById: const {},
+        onPersistGames: (games) async {
+          final gate = Completer<void>();
+          persistGates.add(gate);
+          await gate.future;
+          persistedHistory.add(List<String>.from(games));
+        },
+      );
+      final f2 = controller.toggleGameVersion(
+        'blue',
+        activeDex: kantoDex,
+        pokemonById: const {},
+        onPersistGames: (games) async {
+          final gate = Completer<void>();
+          persistGates.add(gate);
+          await gate.future;
+          persistedHistory.add(List<String>.from(games));
+        },
+      );
+
+      // Optimistic state MUST already contain only ['yellow']
+      expect(controller.activeRoute?.selectedVersions, ['yellow']);
+
+      // Complete serialized persistence gates in order
+      while (persistGates.isEmpty) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      persistGates[0].complete();
+      await Future<void>.delayed(Duration.zero);
+      while (persistGates.length < 2) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      persistGates[1].complete();
+
+      await Future.wait([f1, f2]);
+      expect(persistedHistory.first, ['blue', 'yellow']);
+      expect(persistedHistory.last, ['yellow']);
+      expect(controller.activeRoute?.selectedVersions, ['yellow']);
+      expect(loadedVersions.last, ['yellow']);
+
+      controller.dispose();
+      await coordinator.dispose();
+    });
+
+    test('syncTargetDex refreshes activeRoute displayName when locale changes', () async {
+      final previousLocale = LocaleSettings.currentLocale;
+      addTearDown(() => LocaleSettings.setLocale(previousLocale));
+      await LocaleSettings.setLocale(AppLocale.en);
+
+      final coordinator = ScannerCoordinator(
+        engine: OcrDetectionEngine(),
+        matcher: PokemonFuzzyMatcher.fromPokemonData(const []),
+        settings: ScannerSettings.defaults().copyWith(routeTrackerEnabled: true),
+      );
+      final controller = RouteTrackerSessionController(
+        coordinator: coordinator,
+        onStateChanged: () {},
+        locationNamesLoader: () async => {
+          'Viridian Forest': {
+            'en': 'Viridian Forest',
+            'de': 'Vertania-Wald',
+          },
+        },
+        encounterLoader: (_, {versions}) async => const [],
+        locationsForVersionsLoader: (_) async => {'Viridian Forest'},
+      );
+
+      final dex1 = UserDex.fallback('d1').copyWith(title: 'Kanto', region: 'Kanto');
+      final dex2 = UserDex.fallback('d2').copyWith(title: 'Kanto 2', region: 'Kanto');
+
+      await controller.initialize(activeDex: dex1, pokemonById: const {});
+      coordinator.processRouteText('Viridian Forest');
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.activeRoute?.displayName, 'Viridian Forest');
+
+      // Same dex (dexChanged == false)
+      await LocaleSettings.setLocale(AppLocale.de);
+      await controller.syncTargetDex(activeDex: dex1, pokemonById: const {});
+      expect(controller.activeRoute?.displayName, 'Vertania-Wald');
+
+      // Different dex (dexChanged == true)
+      await LocaleSettings.setLocale(AppLocale.en);
+      await controller.syncTargetDex(activeDex: dex2, pokemonById: const {});
+      expect(controller.activeRoute?.displayName, 'Viridian Forest');
 
       controller.dispose();
       await coordinator.dispose();

@@ -33,6 +33,17 @@ class LinuxOcrExecutableMissingException implements Exception {
   String toString() => message;
 }
 
+/// Exception thrown when the Linux `tesseract` subprocess exceeds its timeout.
+class LinuxOcrTimeoutException implements Exception {
+  final Duration timeout;
+
+  const LinuxOcrTimeoutException(this.timeout);
+
+  @override
+  String toString() =>
+      'tesseract timed out after ${timeout.inMilliseconds}ms';
+}
+
 typedef LinuxProcessRunner = Future<LinuxOcrProcessResult> Function(
   String executable,
   List<String> arguments, {
@@ -190,6 +201,7 @@ class LinuxTesseractOcrDriver
         PreprocessAwareOcrDriver,
         DiagnosticOcrDriver {
   final LinuxProcessRunner _processRunner;
+  final Duration timeout;
   String? _languageTag;
   OcrPreprocessProfile _preprocessProfile;
   @override
@@ -200,9 +212,17 @@ class LinuxTesseractOcrDriver
     OcrPreprocessProfile initialPreprocessProfile =
         OcrPreprocessProfile.cameraDisplay,
     LinuxProcessRunner? processRunner,
+    this.timeout = const Duration(seconds: 5),
   })  : _languageTag = initialLanguageTag,
         _preprocessProfile = initialPreprocessProfile,
-        _processRunner = processRunner ?? _defaultProcessRunner;
+        _processRunner = processRunner ??
+            ((executable, arguments, {required stdinBytes}) =>
+                _defaultProcessRunner(
+                  executable,
+                  arguments,
+                  stdinBytes: stdinBytes,
+                  timeout: timeout,
+                ));
 
   @override
   String? get languageTag => _languageTag;
@@ -240,41 +260,83 @@ class LinuxTesseractOcrDriver
     return 'eng';
   }
 
-  /// Encodes BGRA8888 raw pixels into an uncompressed binary PPM (`P6`) buffer for `tesseract stdin`.
-  static Uint8List encodeBgraAsPpm(CapturedFrame frame) {
+  /// Encodes raw pixels (`bgra8888`, `rgba8888`, or `rgb888`) into an uncompressed
+  /// binary PPM (`P6`) buffer for `tesseract stdin`.
+  static Uint8List encodeAsPpm(CapturedFrame frame) {
     final header = ascii.encode('P6\n${frame.width} ${frame.height}\n255\n');
     final pixelCount = frame.width * frame.height;
     final out = Uint8List(header.length + pixelCount * 3);
     out.setAll(0, header);
     final src = frame.bytes;
+    final fmt = frame.pixelFormat.trim().toLowerCase();
     int dstIdx = header.length;
+
+    if (fmt == 'rgb888') {
+      final copyLen =
+          src.length < pixelCount * 3 ? src.length : pixelCount * 3;
+      out.setRange(dstIdx, dstIdx + copyLen, src, 0);
+      return out;
+    }
+
+    final isRgba = fmt == 'rgba8888';
     for (int i = 0; i < pixelCount; i++) {
       final srcIdx = i * 4;
       if (srcIdx + 2 >= src.length) break;
-      out[dstIdx++] = src[srcIdx + 2]; // R
-      out[dstIdx++] = src[srcIdx + 1]; // G
-      out[dstIdx++] = src[srcIdx]; // B
+      if (isRgba) {
+        out[dstIdx++] = src[srcIdx]; // R
+        out[dstIdx++] = src[srcIdx + 1]; // G
+        out[dstIdx++] = src[srcIdx + 2]; // B
+      } else {
+        out[dstIdx++] = src[srcIdx + 2]; // R
+        out[dstIdx++] = src[srcIdx + 1]; // G
+        out[dstIdx++] = src[srcIdx]; // B
+      }
     }
     return out;
   }
+
+  /// Backwards-compatible wrapper for [encodeAsPpm].
+  static Uint8List encodeBgraAsPpm(CapturedFrame frame) => encodeAsPpm(frame);
 
   static Future<LinuxOcrProcessResult> _defaultProcessRunner(
     String executable,
     List<String> arguments, {
     required Uint8List stdinBytes,
+    Duration timeout = const Duration(seconds: 5),
   }) async {
     try {
       final process = await Process.start(executable, arguments);
-      process.stdin.add(stdinBytes);
-      await process.stdin.close();
+      // Attach stdout/stderr listeners BEFORE writing stdin to avoid pipe buffer deadlocks.
       final stdoutFuture = utf8.decodeStream(process.stdout);
       final stderrFuture = utf8.decodeStream(process.stderr);
-      final exitCode = await process.exitCode;
-      return LinuxOcrProcessResult(
-        exitCode: exitCode,
-        stdout: await stdoutFuture,
-        stderr: await stderrFuture,
-      );
+
+      Future<void> writeStdin() async {
+        try {
+          process.stdin.add(stdinBytes);
+          await process.stdin.close();
+        } catch (_) {
+          // Process may exit early (broken pipe); exitCode/stderr will report why.
+        }
+      }
+
+      try {
+        final (_, exitCode, stdoutStr, stderrStr) = await (
+          writeStdin(),
+          process.exitCode,
+          stdoutFuture,
+          stderrFuture,
+        ).wait.timeout(timeout);
+        return LinuxOcrProcessResult(
+          exitCode: exitCode,
+          stdout: stdoutStr,
+          stderr: stderrStr,
+        );
+      } on TimeoutException {
+        process.kill(ProcessSignal.sigkill);
+        unawaited(stdoutFuture.catchError((_) => ''));
+        unawaited(stderrFuture.catchError((_) => ''));
+        throw LinuxOcrTimeoutException(timeout);
+      }
     } on ProcessException catch (e) {
       throw LinuxOcrExecutableMissingException(e.message);
     }
@@ -289,7 +351,7 @@ class LinuxTesseractOcrDriver
       frame,
       _preprocessProfile,
     );
-    final ppm = encodeBgraAsPpm(processed);
+    final ppm = encodeAsPpm(processed);
     final lang = mapLanguageToTesseract(_languageTag);
 
     try {
@@ -297,6 +359,9 @@ class LinuxTesseractOcrDriver
         'tesseract',
         ['stdin', 'stdout', '-l', lang, '--psm', '6'],
         stdinBytes: ppm,
+      ).timeout(
+        timeout,
+        onTimeout: () => throw LinuxOcrTimeoutException(timeout),
       );
       if (result.exitCode != 0) {
         lastDiagnosticHint =
@@ -309,6 +374,10 @@ class LinuxTesseractOcrDriver
           .map((l) => l.trim())
           .where((l) => l.isNotEmpty)
           .toList(growable: false);
+    } on LinuxOcrTimeoutException {
+      lastDiagnosticHint =
+          'tesseract ($lang) Timeout nach ${timeout.inMilliseconds}ms';
+      return const [];
     } on LinuxOcrExecutableMissingException {
       lastDiagnosticHint =
           'Systempaket "tesseract-ocr" nicht gefunden. Installieren z. B. mit: sudo apt install tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng';

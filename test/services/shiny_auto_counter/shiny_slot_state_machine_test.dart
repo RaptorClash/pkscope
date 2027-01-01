@@ -829,5 +829,184 @@ void main() {
       expect(eggAlert.isShinyAlertOnly, isTrue);
       expect(eggMachine.phase, equals(ShinySlotPhase.pausedByShiny));
     });
+
+    test('Issue #138: applies hunt incrementStep across all modes and respects max with encounterCount', () {
+      var clock = Duration.zero;
+
+      // Wild encounter: horde hunt with incrementStep 5
+      final hordeMachine = ShinySlotStateMachine(
+        slotId: 1,
+        colorHex: 0xFFA855F7,
+        targetPokemonId: 41,
+        targetPokemonName: 'Zubat',
+        incrementStep: 5,
+        settings: const ShinyAutoCounterSettings(
+          detectionMode: ShinyHuntDetectionMode.wildEncounter,
+          matchFilter: ShinyMatchFilter.allPokemon,
+          useEventEncounterCount: true,
+        ),
+        elapsedClock: () => clock,
+      );
+      final singleOcr = hordeMachine.onScannerEvent(_encounter(pokemonId: 41, name: 'Zubat', encounterCount: 1));
+      expect(singleOcr.delta, equals(5));
+      hordeMachine.forceRearm();
+      final doubleOcr = hordeMachine.onScannerEvent(_encounter(pokemonId: 41, name: 'Zubat', encounterCount: 2));
+      expect(doubleOcr.delta, equals(5));
+
+      // Double grass hunt (incrementStep 2) sees horde of 5 -> takes max(5, 2) = 5
+      final doubleGrass = ShinySlotStateMachine(
+        slotId: 2,
+        colorHex: 0xFF10B981,
+        targetPokemonId: 41,
+        targetPokemonName: 'Zubat',
+        incrementStep: 2,
+        settings: const ShinyAutoCounterSettings(
+          detectionMode: ShinyHuntDetectionMode.wildEncounter,
+          matchFilter: ShinyMatchFilter.allPokemon,
+          useEventEncounterCount: true,
+        ),
+        elapsedClock: () => clock,
+      );
+      expect(
+        doubleGrass.onScannerEvent(_encounter(pokemonId: 41, name: 'Zubat', encounterCount: 5)).delta,
+        equals(5),
+      );
+
+      // With useEventEncounterCount disabled -> uses incrementStep (2)
+      doubleGrass.forceRearm();
+      doubleGrass.updateSettings(const ShinyAutoCounterSettings(
+        detectionMode: ShinyHuntDetectionMode.wildEncounter,
+        matchFilter: ShinyMatchFilter.allPokemon,
+        useEventEncounterCount: false,
+      ));
+      expect(
+        doubleGrass.onScannerEvent(_encounter(pokemonId: 41, name: 'Zubat', encounterCount: 5)).delta,
+        equals(2),
+      );
+
+      // Soft reset with incrementStep 3
+      final resetMachine = ShinySlotStateMachine(
+        slotId: 3,
+        colorHex: 0xFF3B82F6,
+        targetPokemonId: 150,
+        targetPokemonName: 'Mewtu',
+        incrementStep: 3,
+        settings: const ShinyAutoCounterSettings(
+          detectionMode: ShinyHuntDetectionMode.softReset,
+          matchFilter: ShinyMatchFilter.targetPokemonOnly,
+        ),
+        elapsedClock: () => clock,
+      );
+      expect(resetMachine.onScannerEvent(_encounter(pokemonId: 150, name: 'Mewtu')).delta, equals(3));
+
+      // Egg Oh? prompt with incrementStep 5
+      final eggMachine = ShinySlotStateMachine(
+        slotId: 4,
+        colorHex: 0xFFEC4899,
+        incrementStep: 5,
+        settings: const ShinyAutoCounterSettings(
+          detectionMode: ShinyHuntDetectionMode.eggHatch,
+          matchFilter: ShinyMatchFilter.allPokemon,
+        ),
+        elapsedClock: () => clock,
+      );
+      expect(eggMachine.onEggHatchCue(EggHatchCue.ohPrompt).delta, equals(5));
+
+      // Screen transition only with incrementStep 5
+      final transMachine = ShinySlotStateMachine(
+        slotId: 5,
+        colorHex: 0xFFF59E0B,
+        incrementStep: 5,
+        settings: const ShinyAutoCounterSettings(
+          detectionMode: ShinyHuntDetectionMode.screenTransitionOnly,
+        ),
+        elapsedClock: () => clock,
+      );
+      expect(
+        transMachine.onFrameTransition(
+          FrameTransitionEvent(
+            slotId: 5,
+            type: FrameTransitionType.blackScreenEnded,
+            durationMs: 400,
+            averageLuma: 5,
+            timestamp: DateTime(2026),
+          ),
+        ).delta,
+        equals(5),
+      );
+
+      // Invalid incrementStep clamps safely to 1
+      final clampedMachine = ShinySlotStateMachine(
+        slotId: 6,
+        colorHex: 0xFF6366F1,
+        incrementStep: 0,
+        settings: const ShinyAutoCounterSettings(
+          detectionMode: ShinyHuntDetectionMode.wildEncounter,
+          matchFilter: ShinyMatchFilter.allPokemon,
+        ),
+        elapsedClock: () => clock,
+      );
+      expect(clampedMachine.onScannerEvent(_encounter(pokemonId: 1, name: 'Bisasam')).delta, equals(1));
+      clampedMachine.forceRearm();
+      clampedMachine.updateTarget(incrementStep: -3);
+      expect(clampedMachine.onScannerEvent(_encounter(pokemonId: 1, name: 'Bisasam')).delta, equals(1));
+    });
+
+    test('Issue #138: cross-locale target matching accepts localized aliases with diacritics folded', () {
+      final machine = ShinySlotStateMachine(
+        slotId: 1,
+        colorHex: 0xFFA855F7,
+        targetPokemonId: 4,
+        targetPokemonName: 'Glumanda',
+        targetLocalizedNames: const {'Glumanda', 'Charmander', 'Salamèche', 'ヒトカゲ'},
+        settings: const ShinyAutoCounterSettings(
+          detectionMode: ShinyHuntDetectionMode.softReset,
+          matchFilter: ShinyMatchFilter.targetPokemonOnly,
+        ),
+      );
+
+      // Unrelated Pokémon rejected
+      expect(
+        machine.onScannerEvent(
+          ScannerEvent(
+            type: ScannerEventType.encounter,
+            pokemonId: null,
+            rawText: 'Wild Pikachu appeared!',
+            matchedName: 'Pikachu',
+            timestamp: DateTime(2026),
+          ),
+        ).shouldIncrement,
+        isFalse,
+      );
+
+      // English name matches German target when event.pokemonId is null
+      expect(
+        machine.onScannerEvent(
+          ScannerEvent(
+            type: ScannerEventType.encounter,
+            pokemonId: null,
+            rawText: 'Wild Charmander appeared!',
+            matchedName: 'Charmander',
+            timestamp: DateTime(2026),
+          ),
+        ).shouldIncrement,
+        isTrue,
+      );
+
+      machine.forceRearm();
+      // French name without accent matches Salamèche
+      expect(
+        machine.onScannerEvent(
+          ScannerEvent(
+            type: ScannerEventType.encounter,
+            pokemonId: null,
+            rawText: 'Salameche',
+            matchedName: 'Salameche',
+            timestamp: DateTime(2026),
+          ),
+        ).shouldIncrement,
+        isTrue,
+      );
+    });
   });
 }
