@@ -9,6 +9,7 @@ class TuiLiveSync {
   final String databaseDirectory;
   final bool forceOffline;
   final Duration pollInterval;
+  final int maxReconnectAttempts;
   final Uri? overrideApiUri;
   final String? overrideToken;
 
@@ -28,6 +29,7 @@ class TuiLiveSync {
     required this.databaseDirectory,
     this.forceOffline = false,
     this.pollInterval = const Duration(milliseconds: 300),
+    this.maxReconnectAttempts = 3,
     this.overrideApiUri,
     this.overrideToken,
   });
@@ -73,6 +75,7 @@ class TuiLiveSync {
           databaseDirectory: databaseDirectory,
           initialBackoff: const Duration(milliseconds: 100),
           maxBackoff: const Duration(seconds: 2),
+          maxReconnectAttempts: maxReconnectAttempts,
           onReconnected: (uri, tok) {
             if (_disposed) return;
             if (_apiClient?.baseUri != uri || _apiClient?.token != tok) {

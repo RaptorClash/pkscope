@@ -815,11 +815,13 @@ class TuiApp {
     final pokeName = caughtPokemon?.getName(_effPokeLang) ?? 'Phase Shiny';
 
     if (_liveSync.isLiveGuiConnected && _liveSync.apiClient != null) {
-      await _liveSync.apiClient!.addShinyPhase(
+      final res = await _liveSync.apiClient!.addShinyPhase(
         huntId: hunt.id,
         caughtPokemonId: pokeId,
         caughtPokemonName: pokeName,
       );
+      final nextPhase = (res['phase'] as num?)?.toInt() ?? (hunt.phase + 1);
+      _setStatus('★ Phase $nextPhase: $pokeName');
     } else {
       hunt.phaseHistory.add(
         ShinyPhaseEntry(
@@ -835,8 +837,8 @@ class TuiApp {
       hunt.phase += 1;
       hunt.updatedAt = DateTime.now().toUtc();
       await _liveSync.dbService.shinyHuntDao.saveShinyHunt(hunt);
+      _setStatus('★ Phase ${hunt.phase}: $pokeName');
     }
-    _setStatus('★ Phase ${hunt.phase}: $pokeName');
     await reloadData(redraw: true);
   }
 

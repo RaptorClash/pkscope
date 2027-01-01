@@ -94,6 +94,26 @@ class _LuaTestApiBackend implements LocalApiBackend {
   }
 
   @override
+  Future<Map<String, dynamic>?> markPokemonBatch(
+    Map<String, dynamic> body,
+  ) async {
+    final dexId = body['dexId']?.toString() ?? '';
+    final dex = dexes.where((d) => d.id == dexId).firstOrNull;
+    if (dex == null) return null;
+    final rawItems = body['items'] as List? ?? const [];
+    final updated = <Map<String, dynamic>>[];
+    for (final raw in rawItems) {
+      if (raw is! Map) continue;
+      final res = await markPokemon({
+        ...Map<String, dynamic>.from(raw),
+        'dexId': dexId,
+      });
+      if (res != null) updated.add(res);
+    }
+    return {'dexId': dexId, 'count': updated.length, 'updated': updated};
+  }
+
+  @override
   Future<Map<String, dynamic>> listFolders() async => {
     'folders': [],
     'structure': {},

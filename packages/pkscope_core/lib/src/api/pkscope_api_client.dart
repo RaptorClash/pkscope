@@ -22,12 +22,18 @@ class ApiClientException implements Exception {
 class PKScopeApiClient {
   final Uri baseUri;
   final String token;
+  final Duration requestTimeout;
+  final int maxRateLimitRetries;
+  final Duration Function(int attempt, int? retryAfterSeconds)? retryDelay;
   final http.Client _http;
   final bool _ownsHttpClient;
 
   PKScopeApiClient({
     required this.baseUri,
     required this.token,
+    this.requestTimeout = const Duration(seconds: 10),
+    this.maxRateLimitRetries = 3,
+    this.retryDelay,
     http.Client? httpClient,
   }) : _http = httpClient ?? http.Client(),
        _ownsHttpClient = httpClient == null;
@@ -36,19 +42,26 @@ class PKScopeApiClient {
   static Future<PKScopeApiClient?> discover({
     required String databaseDirectory,
     Duration pingTimeout = const Duration(milliseconds: 500),
+    Map<String, String>? environmentOverride,
   }) async {
-    final envUrl = Platform.environment[AppIdentity.apiUrlEnvVar];
-    final envToken = Platform.environment[AppIdentity.tokenEnvVar];
-    if (envUrl != null && envUrl.isNotEmpty && envToken != null && envToken.isNotEmpty) {
-      final client = PKScopeApiClient(baseUri: Uri.parse(envUrl), token: envToken);
-      var returned = false;
-      try {
-        if (await client.ping(timeout: pingTimeout)) {
-          returned = true;
-          return client;
+    final env = environmentOverride ?? Platform.environment;
+    final envUrl = env[AppIdentity.apiUrlEnvVar];
+    final envToken = env[AppIdentity.tokenEnvVar];
+    if (envUrl != null && envUrl.trim().isNotEmpty && envToken != null && envToken.isNotEmpty) {
+      final parsedEnvUri = Uri.tryParse(envUrl.trim());
+      if (parsedEnvUri != null &&
+          (parsedEnvUri.scheme == 'http' || parsedEnvUri.scheme == 'https') &&
+          parsedEnvUri.host.isNotEmpty) {
+        final client = PKScopeApiClient(baseUri: parsedEnvUri, token: envToken);
+        var returned = false;
+        try {
+          if (await client.ping(timeout: pingTimeout)) {
+            returned = true;
+            return client;
+          }
+        } finally {
+          if (!returned) client.close();
         }
-      } finally {
-        if (!returned) client.close();
       }
     }
 
@@ -116,6 +129,9 @@ class PKScopeApiClient {
 
   Future<Map<String, dynamic>> markPokemon(Map<String, dynamic> body) =>
       _postJson('/api/dex/mark', body);
+
+  Future<Map<String, dynamic>> markPokemonBatch(Map<String, dynamic> body) =>
+      _postJson('/api/dex/mark-batch', body);
 
   Future<Map<String, dynamic>> listFolders() => _getJson('/api/folders');
 
@@ -233,6 +249,7 @@ class PKScopeApiClient {
     required String databaseDirectory,
     Duration initialBackoff = const Duration(milliseconds: 500),
     Duration maxBackoff = const Duration(seconds: 5),
+    int? maxReconnectAttempts,
     void Function(Uri baseUri, String token)? onReconnected,
   }) {
     late final StreamController<ApiEvent> controller;
@@ -243,63 +260,75 @@ class PKScopeApiClient {
     Future<void> runLoop() async {
       var backoff = initialBackoff;
       var firstAttempt = true;
+      var consecutiveFailures = 0;
       final store = ServerSessionStore(databaseDirectory: databaseDirectory);
 
-      while (!cancelled) {
-        var targetUri = baseUri;
-        var targetToken = token;
-        final isReconnect = !firstAttempt;
-        if (isReconnect) {
-          final session = await store.readSession();
-          if (session != null) {
-            targetUri = session.baseUri;
-            targetToken = session.token;
-          }
-        }
-        firstAttempt = false;
-
-        try {
-          final ws = await _openSocket(baseUri: targetUri, token: targetToken);
-          if (cancelled) {
-            await ws.close();
-            return;
-          }
+      try {
+        while (!cancelled) {
+          var targetUri = baseUri;
+          var targetToken = token;
+          final isReconnect = !firstAttempt;
           if (isReconnect) {
-            onReconnected?.call(targetUri, targetToken);
+            final session = await store.readSession();
+            if (session != null) {
+              targetUri = session.baseUri;
+              targetToken = session.token;
+            }
           }
-          activeSocket = ws;
-          backoff = initialBackoff;
-          final closed = Completer<void>();
-          socketSub = ws.listen(
-            (raw) {
-              if (cancelled) return;
-              try {
-                controller.add(ApiEvent.fromJsonString(raw.toString()));
-              } catch (_) {}
-            },
-            onError: (_) {
-              if (!closed.isCompleted) closed.complete();
-            },
-            onDone: () {
-              if (!closed.isCompleted) closed.complete();
-            },
-            cancelOnError: true,
-          );
-          await closed.future;
-          await socketSub?.cancel();
-          socketSub = null;
-          activeSocket = null;
-        } catch (_) {
-          // Server unavailable or restarting; wait and retry.
-        }
+          firstAttempt = false;
 
-        if (cancelled) break;
-        await Future<void>.delayed(backoff);
-        final nextMs = (backoff.inMilliseconds * 2).clamp(
-          initialBackoff.inMilliseconds,
-          maxBackoff.inMilliseconds,
-        );
-        backoff = Duration(milliseconds: nextMs);
+          try {
+            final ws = await _openSocket(baseUri: targetUri, token: targetToken);
+            if (cancelled) {
+              await ws.close();
+              return;
+            }
+            if (isReconnect) {
+              onReconnected?.call(targetUri, targetToken);
+            }
+            activeSocket = ws;
+            backoff = initialBackoff;
+            consecutiveFailures = 0;
+            final closed = Completer<void>();
+            socketSub = ws.listen(
+              (raw) {
+                if (cancelled) return;
+                try {
+                  controller.add(ApiEvent.fromJsonString(raw.toString()));
+                } catch (_) {}
+              },
+              onError: (_) {
+                if (!closed.isCompleted) closed.complete();
+              },
+              onDone: () {
+                if (!closed.isCompleted) closed.complete();
+              },
+              cancelOnError: true,
+            );
+            await closed.future;
+            await socketSub?.cancel();
+            socketSub = null;
+            activeSocket = null;
+          } catch (_) {
+            consecutiveFailures += 1;
+            if (maxReconnectAttempts != null &&
+                consecutiveFailures >= maxReconnectAttempts) {
+              break;
+            }
+          }
+
+          if (cancelled) break;
+          await Future<void>.delayed(backoff);
+          final nextMs = (backoff.inMilliseconds * 2).clamp(
+            initialBackoff.inMilliseconds,
+            maxBackoff.inMilliseconds,
+          );
+          backoff = Duration(milliseconds: nextMs);
+        }
+      } finally {
+        if (!controller.isClosed) {
+          await controller.close();
+        }
       }
     }
 
@@ -365,11 +394,36 @@ class PKScopeApiClient {
     '/api/dexes/${Uri.encodeComponent(dexId)}/event-instances/${Uri.encodeComponent(instanceId)}',
   );
 
+  Future<http.Response> _executeWithRetry(
+    Future<http.Response> Function() send,
+  ) async {
+    for (var attempt = 0; ; attempt++) {
+      final res = await send().timeout(requestTimeout);
+      if (res.statusCode == 429 && attempt < maxRateLimitRetries) {
+        final retryAfterSeconds = int.tryParse(
+          res.headers['retry-after'] ?? '',
+        );
+        final delay = retryDelay != null
+            ? retryDelay!(attempt, retryAfterSeconds)
+            : (retryAfterSeconds != null
+                  ? Duration(seconds: retryAfterSeconds.clamp(1, 5))
+                  : Duration(
+                      milliseconds: (1000 * (attempt + 1)).clamp(100, 5000),
+                    ));
+        await Future<void>.delayed(delay);
+        continue;
+      }
+      return res;
+    }
+  }
+
   Future<Map<String, dynamic>> _getJson(
     String path, {
     Map<String, String>? query,
   }) async {
-    final res = await _http.get(_endpoint(path, query), headers: _headers);
+    final res = await _executeWithRetry(
+      () => _http.get(_endpoint(path, query), headers: _headers),
+    );
     return _decodeResponse(res);
   }
 
@@ -377,10 +431,9 @@ class PKScopeApiClient {
     String path,
     Map<String, dynamic> body,
   ) async {
-    final res = await _http.post(
-      _endpoint(path),
-      headers: _headers,
-      body: jsonEncode(body),
+    final encoded = jsonEncode(body);
+    final res = await _executeWithRetry(
+      () => _http.post(_endpoint(path), headers: _headers, body: encoded),
     );
     return _decodeResponse(res);
   }
@@ -389,16 +442,17 @@ class PKScopeApiClient {
     String path,
     Map<String, dynamic> body,
   ) async {
-    final res = await _http.patch(
-      _endpoint(path),
-      headers: _headers,
-      body: jsonEncode(body),
+    final encoded = jsonEncode(body);
+    final res = await _executeWithRetry(
+      () => _http.patch(_endpoint(path), headers: _headers, body: encoded),
     );
     return _decodeResponse(res);
   }
 
   Future<void> _delete(String path, {Map<String, String>? query}) async {
-    final res = await _http.delete(_endpoint(path, query), headers: _headers);
+    final res = await _executeWithRetry(
+      () => _http.delete(_endpoint(path, query), headers: _headers),
+    );
     _decodeResponse(res);
   }
 

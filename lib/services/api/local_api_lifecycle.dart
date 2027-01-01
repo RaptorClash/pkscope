@@ -421,7 +421,7 @@ class LocalApiLifecycle extends ChangeNotifier {
         final srv = LocalApiServer(
           backend: _backend!,
           databaseDirectory: dbDir,
-          port: _port,
+          requestedPort: _port,
           bindHost: effectiveHost,
           allowLan: _allowLan,
           customToken: _customToken,

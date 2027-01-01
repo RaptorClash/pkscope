@@ -13,7 +13,7 @@ void main() {
 
   group('InputParser (Keyboard & SGR Mouse)', () {
     test('parses arrow keys, vim keys, Enter, Tab, Space, Ctrl+C, and SGR mouse events', () {
-      final parser = InputParser();
+      final parser = InputParser(enableWindowsScanCodes: true);
 
       expect(parser.parseBytes([27, 91, 65]), [const TuiInputEvent.key(TuiKey.up)]);
       expect(parser.parseBytes([27, 91, 66]), [const TuiInputEvent.key(TuiKey.down)]);
@@ -83,6 +83,40 @@ void main() {
       expect(parser.parseBytes([27]), isEmpty);
       expect(parser.hasPending, isTrue);
       expect(parser.flushPending(), [const TuiInputEvent.key(TuiKey.escape)]);
+    });
+
+    test('buffers chunk-split 2/3/4-byte UTF-8 and guards 0xE0 scan codes (#139)', () {
+      final posix = InputParser(enableWindowsScanCodes: false);
+      final win = InputParser(enableWindowsScanCodes: true);
+
+      // 2-byte UTF-8: 'ä' = [0xC3, 0xA4], 'é' = [0xC3, 0xA9]
+      expect(posix.parseBytes([0xC3]), isEmpty);
+      expect(posix.parseBytes([0xA4]), [const TuiInputEvent.char('ä')]);
+      expect(win.parseBytes([0xC3]), isEmpty);
+      expect(win.parseBytes([0xA9]), [const TuiInputEvent.char('é')]);
+
+      // 3-byte UTF-8: '★' = [0xE2, 0x98, 0x85]
+      expect(posix.parseBytes([0xE2]), isEmpty);
+      expect(posix.parseBytes([0x98]), isEmpty);
+      expect(posix.parseBytes([0x85]), [const TuiInputEvent.char('★')]);
+
+      // 3-byte UTF-8 starting with 0xE0: 'अ' = [0xE0, 0xA4, 0x85]
+      expect(posix.parseBytes([0xE0]), isEmpty);
+      expect(posix.parseBytes([0xA4]), isEmpty);
+      expect(posix.parseBytes([0x85]), [const TuiInputEvent.char('अ')]);
+
+      expect(win.parseBytes([0xE0]), isEmpty);
+      expect(win.parseBytes([0xA4]), isEmpty);
+      expect(win.parseBytes([0x85]), [const TuiInputEvent.char('अ')]);
+
+      // 4-byte UTF-8: '🎮' = [0xF0, 0x9F, 0x8E, 0xAE]
+      expect(posix.parseBytes([0xF0, 0x9F]), isEmpty);
+      expect(posix.parseBytes([0x8E]), isEmpty);
+      expect(posix.parseBytes([0xAE]), [const TuiInputEvent.char('🎮')]);
+
+      // Windows scan code [0xE0, 72] only maps to Up when enableWindowsScanCodes is true
+      expect(win.parseBytes([0xE0, 72]), [const TuiInputEvent.key(TuiKey.up)]);
+      expect(posix.parseBytes([0xE0, 72]), isNot([const TuiInputEvent.key(TuiKey.up)]));
     });
   });
 
@@ -647,6 +681,151 @@ void main() {
       await reconnected.future.timeout(const Duration(seconds: 4));
       await Future<void>.delayed(const Duration(milliseconds: 60));
       expect(received.any((e) => e.payload['dexId'] == 'second_dex'), isTrue);
+    });
+
+    test('TuiLiveSync falls back to SQLite WAL after GUI server shutdown and detects writes (#139)', () async {
+      final store = ServerSessionStore(databaseDirectory: tempDir.path);
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      server.listen((req) async {
+        if (req.uri.path == '/api/status') {
+          req.response
+            ..statusCode = 200
+            ..write('{"ok":true}');
+          await req.response.close();
+          return;
+        }
+        if (req.uri.path == '/ws' && WebSocketTransformer.isUpgradeRequest(req)) {
+          final ws = await WebSocketTransformer.upgrade(req);
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          await ws.close();
+          return;
+        }
+        req.response.statusCode = 404;
+        await req.response.close();
+      });
+
+      await store.writeSession(
+        ServerSessionInfo(
+          host: '127.0.0.1',
+          port: server.port,
+          token: 'fallback_tok',
+          pid: pid,
+          startedAt: DateTime.now().toUtc(),
+        ),
+      );
+
+      final sync = TuiLiveSync(
+        databaseDirectory: tempDir.path,
+        pollInterval: const Duration(milliseconds: 50),
+        maxReconnectAttempts: 2,
+      );
+      addTearDown(sync.dispose);
+
+      await sync.start();
+      expect(sync.isLiveGuiConnected, isTrue);
+
+      // Simulate GUI exit: close server and keep it down.
+      await server.close(force: true);
+
+      // Wait for fallback to Direct SQLite WAL (Windows refused loopback takes ~2s per attempt).
+      final deadline = DateTime.now().add(const Duration(seconds: 10));
+      while (sync.isLiveGuiConnected && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(sync.isLiveGuiConnected, isFalse);
+
+      // Give unawaited(_startSqliteWatcher()) a moment to open user_data.sqlite and capture baseline data_version.
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+
+      // Verify SQLite WAL polling is active and picks up external writes from a separate connection.
+      final changeSeen = Completer<void>();
+      final sub = sync.changes.listen((_) {
+        if (!changeSeen.isCompleted) changeSeen.complete();
+      });
+      addTearDown(sub.cancel);
+
+      final dbExt = await databaseFactoryFfi.openDatabase(
+        p.join(tempDir.path, 'user_data.sqlite'),
+        options: OpenDatabaseOptions(singleInstance: false),
+      );
+      await dbExt.rawQuery('PRAGMA busy_timeout = 5000;');
+      await dbExt.insert('folders', {
+        'id': 'folder_wal_fb',
+        'title': 'WAL Fallback',
+        'updated_at': DateTime.now().toUtc().millisecondsSinceEpoch,
+        'deleted_at': 0,
+      });
+      await dbExt.close();
+      await changeSeen.future.timeout(const Duration(seconds: 3));
+      expect(changeSeen.isCompleted, isTrue);
+    });
+
+    test('TuiApp._recordPhase shows incremented phase returned by live API (#139)', () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((req) async {
+        final key = '${req.method} ${req.uri.path}';
+        req.response.headers.contentType = ContentType.json;
+        if (key == 'GET /api/status') {
+          req.response.write('{"ok":true}');
+        } else if (key == 'GET /api/dexes') {
+          req.response.write('{"dexes":[]}');
+        } else if (key == 'GET /api/folders') {
+          req.response.write('{"folders":[],"structure":{"root":[]}}');
+        } else if (key == 'GET /api/shiny/hunts') {
+          req.response.write(jsonEncode({
+            'hunts': [
+              {
+                'id': 'hunt_live_phase',
+                'title': 'Live Pikachu',
+                'pokemon_id': 25,
+                'pokemon_name': 'Pikachu',
+                'game': 'Emerald',
+                'generation': 3.0,
+                'method': 'Soft Reset',
+                'base_odds': 8192.0,
+                'current_encounters': 42,
+                'increment_step': 1,
+                'phase': 1,
+                'status': 'active',
+                'created_at': DateTime.utc(2026, 1, 1).millisecondsSinceEpoch,
+                'updated_at': DateTime.utc(2026, 1, 1).millisecondsSinceEpoch,
+              },
+            ],
+          }));
+        } else if (key == 'POST /api/shiny/phase') {
+          req.response.write(jsonEncode({
+            'id': 'hunt_live_phase',
+            'phase': 2,
+            'current_encounters': 0,
+          }));
+        } else if (req.uri.path == '/ws' && WebSocketTransformer.isUpgradeRequest(req)) {
+          await WebSocketTransformer.upgrade(req);
+          return;
+        } else {
+          req.response.statusCode = 404;
+          req.response.write('{}');
+        }
+        await req.response.close();
+      });
+
+      final app = TuiApp(
+        databaseDirectory: tempDir.path,
+        overrideApiUri: Uri.parse('http://127.0.0.1:${server.port}'),
+        overrideToken: 'phase_tok',
+        width: 100,
+        height: 30,
+      );
+      await app.initialize();
+      addTearDown(app.dispose);
+
+      expect(app.isLiveConnected, isTrue);
+      app.handleInput(const TuiInputEvent.char('3')); // Shiny tab
+      app.handleInput(const TuiInputEvent.char('p')); // Open logPhaseShiny modal
+      app.handleInput(const TuiInputEvent.key(TuiKey.enter)); // Confirm phase
+      await app.flushPendingWrites();
+
+      expect(app.statusMessage, contains('Phase 2'));
     });
 
     test('Settings Pokédex-DB action reports staged/locked when reloadAppDatabase defers swap', () async {

@@ -86,6 +86,13 @@ class _FakeOverlayBackend implements LocalApiBackend {
   Future<Map<String, dynamic>?> markPokemon(Map<String, dynamic> body) async => body;
 
   @override
+  Future<Map<String, dynamic>?> markPokemonBatch(Map<String, dynamic> body) async => {
+    'dexId': body['dexId'],
+    'count': (body['items'] as List?)?.length ?? 0,
+    'updated': const <Map<String, dynamic>>[],
+  };
+
+  @override
   Future<Map<String, dynamic>> listFolders() async => {'folders': [], 'structure': {}};
 
   @override

@@ -543,6 +543,44 @@ void main() {
         (await runCli(['mark', '--dex', 'no-such-dex', '--pokemon', '25'])).$1,
         1,
       );
+
+      // Issue #139: --no-shiny / --alpha must NOT implicitly force caught=true
+      final (_, outFlagDex, _) = await runCli(['dex', 'create', '--name', 'FlagDex', '--json']);
+      final flagDexId = jsonDecode(outFlagDex)['id'] as String;
+
+      final (cNoShiny, outNoShiny, _) = await runCli([
+        'mark',
+        flagDexId,
+        '25',
+        '--no-shiny',
+        '--json',
+      ]);
+      expect(cNoShiny, 0);
+      final noShinyJson = jsonDecode(outNoShiny) as Map<String, dynamic>;
+      expect(noShinyJson['isCaught'], isFalse);
+      expect(noShinyJson['isShiny'], isFalse);
+
+      final (cAlphaOnly, outAlphaOnly, _) = await runCli([
+        'mark',
+        flagDexId,
+        '132',
+        '--alpha',
+        '--json',
+      ]);
+      expect(cAlphaOnly, 0);
+      final alphaOnlyJson = jsonDecode(outAlphaOnly) as Map<String, dynamic>;
+      expect(alphaOnlyJson['isAlpha'], isTrue);
+      expect(alphaOnlyJson['isCaught'], isFalse);
+
+      // Default with no status flags still sets caught=true
+      final (cDefault, outDefault, _) = await runCli([
+        'mark',
+        flagDexId,
+        '25',
+        '--json',
+      ]);
+      expect(cDefault, 0);
+      expect(jsonDecode(outDefault)['isCaught'], isTrue);
     });
 
     test('shiny list, inc negative/default, complete, and delete', () async {
