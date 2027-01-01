@@ -41,45 +41,62 @@ class UserDexDao {
       where: 'deleted_at = ?',
       whereArgs: [0],
     );
+    if (dexMaps.isEmpty) return [];
 
-    List<UserDex> dexes = [];
+    final List<UserDex> dexes = [];
+    final Map<String, UserDex> dexById = {};
     for (var map in dexMaps) {
-      UserDex dex = UserDex.fromMap(map);
-      final pMaps = await db.query(
-        'user_pokemon',
-        where: 'dex_id = ?',
-        whereArgs: [dex.id],
-      );
-
-      for (var p in pMaps) {
-        String uId = p['unique_id']?.toString() ?? '';
-        if ((p['is_caught'] as num?)?.toInt() == 1) dex.caughtIds.add(uId);
-        if ((p['is_shiny'] as num?)?.toInt() == 1) dex.shinyIds.add(uId);
-        if ((p['is_ignored'] as num?)?.toInt() == 1) dex.ignoredIds.add(uId);
-        if ((p['is_alpha'] as num?)?.toInt() == 1) dex.alphaIds.add(uId);
-
-        String rStr = p['caught_ribbons']?.toString() ?? '';
-        if (rStr.isNotEmpty) dex.caughtRibbons[uId] = rStr.split(',');
-
-        String tStr = p['caught_tera_types']?.toString() ?? '';
-        if (tStr.isNotEmpty) dex.caughtTeraTypes[uId] = tStr.split(',');
-
-        String lStr = p['caught_languages']?.toString() ?? '';
-        if (lStr.isNotEmpty) {
-          dex.caughtLanguages[uId] = lStr.split(',');
-        }
-
-        final meta = PokemonEntryMetadata(
-          ball: p['caught_ball']?.toString(),
-          caughtDate: p['caught_date']?.toString(),
-          originGame: p['origin_game']?.toString(),
-          notes: p['notes']?.toString(),
-        );
-        if (meta.isNotEmpty) {
-          dex.entryMetadata[uId] = meta;
-        }
-      }
+      final dex = UserDex.fromMap(map);
       dexes.add(dex);
+      dexById[dex.id] = dex;
+    }
+
+    // Load all user_pokemon rows for active dexes in a single query to avoid N+1 roundtrips.
+    // Guard against SQLITE_MAX_VARIABLE_NUMBER when there are > 500 active dexes.
+    final List<Map<String, Object?>> pMaps;
+    if (dexById.length <= 500) {
+      final placeholders = List.filled(dexById.length, '?').join(',');
+      pMaps = await db.query(
+        'user_pokemon',
+        where: 'dex_id IN ($placeholders)',
+        whereArgs: dexById.keys.toList(),
+      );
+    } else {
+      pMaps = await db.query('user_pokemon');
+    }
+
+    for (var p in pMaps) {
+      final dexId = p['dex_id']?.toString();
+      if (dexId == null) continue;
+      final dex = dexById[dexId];
+      if (dex == null) continue;
+
+      String uId = p['unique_id']?.toString() ?? '';
+      if ((p['is_caught'] as num?)?.toInt() == 1) dex.caughtIds.add(uId);
+      if ((p['is_shiny'] as num?)?.toInt() == 1) dex.shinyIds.add(uId);
+      if ((p['is_ignored'] as num?)?.toInt() == 1) dex.ignoredIds.add(uId);
+      if ((p['is_alpha'] as num?)?.toInt() == 1) dex.alphaIds.add(uId);
+
+      String rStr = p['caught_ribbons']?.toString() ?? '';
+      if (rStr.isNotEmpty) dex.caughtRibbons[uId] = rStr.split(',');
+
+      String tStr = p['caught_tera_types']?.toString() ?? '';
+      if (tStr.isNotEmpty) dex.caughtTeraTypes[uId] = tStr.split(',');
+
+      String lStr = p['caught_languages']?.toString() ?? '';
+      if (lStr.isNotEmpty) {
+        dex.caughtLanguages[uId] = lStr.split(',');
+      }
+
+      final meta = PokemonEntryMetadata(
+        ball: p['caught_ball']?.toString(),
+        caughtDate: p['caught_date']?.toString(),
+        originGame: p['origin_game']?.toString(),
+        notes: p['notes']?.toString(),
+      );
+      if (meta.isNotEmpty) {
+        dex.entryMetadata[uId] = meta;
+      }
     }
     return dexes;
   }

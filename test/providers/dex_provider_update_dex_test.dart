@@ -60,8 +60,8 @@ void main() {
       when(() => mockDb.getSpecialObtainables()).thenAnswer((_) async => []);
       when(() => mockDb.getAllEventDistributions()).thenAnswer((_) async => []);
       when(() => mockDb.getAllEventInstances()).thenAnswer((_) async => []);
-      when(() => mockDb.getAllMoves()).thenAnswer((_) async => []);
-      when(() => mockDb.getAllAbilities()).thenAnswer((_) async => []);
+      when(() => mockDb.getMovesCount()).thenAnswer((_) async => 0);
+      when(() => mockDb.getAbilitiesCount()).thenAnswer((_) async => 0);
       when(() => mockDb.saveUserDex(any())).thenAnswer((_) async {});
       when(() => mockSyncCoordinator.triggerAutoUpload()).thenReturn(null);
       when(() => mockSyncCoordinator.dispose()).thenReturn(null);

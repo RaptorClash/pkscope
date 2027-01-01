@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:pkscope_core/models.dart' as core;
 import '../models/pokemon.dart';
@@ -6,6 +7,7 @@ import '../models/dex_view_models.dart';
 import '../i18n/strings.g.dart';
 import 'isolate_translator.dart';
 import 'notification_helper.dart';
+import '../services/dao/user_dex_dao.dart';
 import '../services/database_service.dart';
 import '../services/shiny_lock_service.dart';
 import 'box_sequence_manager.dart';
@@ -349,77 +351,101 @@ class DexLogicHelper {
 
   /// Initializes a list of [CustomBoxState] boxes from the given [entries],
   /// assigning unique instance IDs (`__<timestamp>_<index>`) to each item.
+  ///
+  /// Any inherited caught/shiny/alpha statuses are merged per instance and
+  /// persisted in a single SQLite batch transaction.
   static List<CustomBoxState> initializeCustomBoxesFromEntries(
     UserDex dex,
     List<DexDisplayEntry> entries, {
     int boxCapacity = 30,
     List<BoxData>? boxes,
+    Future<void> Function(String dexId, List<PokemonStatusBatchItem> items)?
+        saveStatusBatch,
   }) {
     int c = 0;
-    if (boxes != null && boxes.isNotEmpty) {
-      return boxes.map((b) => CustomBoxState(
-        title: b.title,
-        pokemonIds: b.entries.map((e) {
-          if (e.uniqueId.isEmpty) return '';
-          if (e.uniqueId.contains('__')) return e.uniqueId;
-          final instanceId = '${e.uniqueId}__${DateTime.now().millisecondsSinceEpoch}_${c++}';
-          if (dex.caughtIds.contains(e.uniqueId) && !dex.caughtIds.contains(instanceId)) {
-            dex.caughtIds.add(instanceId);
-            DatabaseService.instance.savePokemonStatus(dex.id, instanceId, isCaught: true);
-          }
-          if (dex.shinyIds.contains(e.uniqueId) && !dex.shinyIds.contains(instanceId)) {
-            dex.shinyIds.add(instanceId);
-            DatabaseService.instance.savePokemonStatus(dex.id, instanceId, isShiny: true);
-          }
-          if (dex.alphaIds.contains(e.uniqueId) && !dex.alphaIds.contains(instanceId)) {
-            dex.alphaIds.add(instanceId);
-            DatabaseService.instance.savePokemonStatus(dex.id, instanceId, isAlpha: true);
-          }
-          return instanceId;
-        }).toList(),
-        regionKey: b.regionKey,
-        columns: b.crossAxisCount,
-        rows: (b.entries.isNotEmpty &&
-                b.entries.length % b.crossAxisCount == 0 &&
-                b.entries.length ~/ b.crossAxisCount > 0)
-            ? b.entries.length ~/ b.crossAxisCount
-            : 5,
-      )).toList();
+    final batchItems = <PokemonStatusBatchItem>[];
+    final caughtSet = dex.caughtIds.toSet();
+    final shinySet = dex.shinyIds.toSet();
+    final alphaSet = dex.alphaIds.toSet();
+
+    String mapEntryToInstanceId(DexDisplayEntry e) {
+      if (e.uniqueId.isEmpty) return '';
+      if (e.uniqueId.contains('__')) return e.uniqueId;
+      final instanceId =
+          '${e.uniqueId}__${DateTime.now().millisecondsSinceEpoch}_${c++}';
+      bool? markCaught;
+      bool? markShiny;
+      bool? markAlpha;
+      if (caughtSet.contains(e.uniqueId) && !caughtSet.contains(instanceId)) {
+        dex.caughtIds.add(instanceId);
+        caughtSet.add(instanceId);
+        markCaught = true;
+      }
+      if (shinySet.contains(e.uniqueId) && !shinySet.contains(instanceId)) {
+        dex.shinyIds.add(instanceId);
+        shinySet.add(instanceId);
+        markShiny = true;
+      }
+      if (alphaSet.contains(e.uniqueId) && !alphaSet.contains(instanceId)) {
+        dex.alphaIds.add(instanceId);
+        alphaSet.add(instanceId);
+        markAlpha = true;
+      }
+      if (markCaught != null || markShiny != null || markAlpha != null) {
+        batchItems.add(
+          PokemonStatusBatchItem(
+            uniqueId: instanceId,
+            isCaught: markCaught,
+            isShiny: markShiny,
+            isAlpha: markAlpha,
+          ),
+        );
+      }
+      return instanceId;
     }
 
-    List<CustomBoxState> result = [];
-    int boxNumber = 1;
-    for (int i = 0; i < entries.length; i += boxCapacity) {
-      final chunk = entries.sublist(
-        i,
-        (i + boxCapacity > entries.length) ? entries.length : i + boxCapacity,
-      );
-      final pIds = chunk.map((e) {
-        if (e.uniqueId.isEmpty) return '';
-        if (e.uniqueId.contains('__')) return e.uniqueId;
-        final instanceId = '${e.uniqueId}__${DateTime.now().millisecondsSinceEpoch}_${c++}';
-        if (dex.caughtIds.contains(e.uniqueId) && !dex.caughtIds.contains(instanceId)) {
-          dex.caughtIds.add(instanceId);
-          DatabaseService.instance.savePokemonStatus(dex.id, instanceId, isCaught: true);
-        }
-        if (dex.shinyIds.contains(e.uniqueId) && !dex.shinyIds.contains(instanceId)) {
-          dex.shinyIds.add(instanceId);
-          DatabaseService.instance.savePokemonStatus(dex.id, instanceId, isShiny: true);
-        }
-        if (dex.alphaIds.contains(e.uniqueId) && !dex.alphaIds.contains(instanceId)) {
-          dex.alphaIds.add(instanceId);
-          DatabaseService.instance.savePokemonStatus(dex.id, instanceId, isAlpha: true);
-        }
-        return instanceId;
-      }).toList();
-      result.add(CustomBoxState(
-        title: 'Box $boxNumber',
-        pokemonIds: pIds,
-        regionKey: dex.region,
-        columns: (boxCapacity == 20) ? 4 : 6,
-        rows: 5,
-      ));
-      boxNumber++;
+    final List<CustomBoxState> result;
+    if (boxes != null && boxes.isNotEmpty) {
+      result = boxes
+          .map(
+            (b) => CustomBoxState(
+              title: b.title,
+              pokemonIds: b.entries.map(mapEntryToInstanceId).toList(),
+              regionKey: b.regionKey,
+              columns: b.crossAxisCount,
+              rows: (b.entries.isNotEmpty &&
+                      b.entries.length % b.crossAxisCount == 0 &&
+                      b.entries.length ~/ b.crossAxisCount > 0)
+                  ? b.entries.length ~/ b.crossAxisCount
+                  : 5,
+            ),
+          )
+          .toList();
+    } else {
+      result = [];
+      int boxNumber = 1;
+      for (int i = 0; i < entries.length; i += boxCapacity) {
+        final chunk = entries.sublist(
+          i,
+          (i + boxCapacity > entries.length) ? entries.length : i + boxCapacity,
+        );
+        result.add(
+          CustomBoxState(
+            title: 'Box $boxNumber',
+            pokemonIds: chunk.map(mapEntryToInstanceId).toList(),
+            regionKey: dex.region,
+            columns: (boxCapacity == 20) ? 4 : 6,
+            rows: 5,
+          ),
+        );
+        boxNumber++;
+      }
+    }
+
+    if (batchItems.isNotEmpty) {
+      final writer = saveStatusBatch ??
+          DatabaseService.instance.saveMultiplePokemonStatuses;
+      unawaited(writer(dex.id, batchItems).catchError((_) {}));
     }
     return result;
   }
@@ -439,43 +465,91 @@ class DexLogicHelper {
   }
 
   /// Migrates legacy custom box items to unique composite instance IDs (`__<ts>_<hash>_<idx>`),
-  /// preserving existing caught, shiny, and alpha statuses in SQLite.
-  static bool migrateCustomBoxInstances(UserDex dex) {
+  /// preserving existing caught, shiny, and alpha statuses in a single batched SQLite write.
+  static bool migrateCustomBoxInstances(
+    UserDex dex, {
+    Future<void> Function(String dexId, List<PokemonStatusBatchItem> items)?
+        saveStatusBatch,
+  }) {
     if (dex.customBoxes.isEmpty) return false;
     bool migrated = migrateCustomBoxesDefaultDimensions(dex);
+    final batchItems = <PokemonStatusBatchItem>[];
+
+    final caughtSet = dex.caughtIds.toSet();
+    final shinySet = dex.shinyIds.toSet();
+    final alphaSet = dex.alphaIds.toSet();
+    final caughtInstanceBases = <String>{
+      for (final id in dex.caughtIds)
+        if (id.contains('__')) DexLogicHelper.getBaseId(id),
+    };
+    final shinyInstanceBases = <String>{
+      for (final id in dex.shinyIds)
+        if (id.contains('__')) DexLogicHelper.getBaseId(id),
+    };
+    final alphaInstanceBases = <String>{
+      for (final id in dex.alphaIds)
+        if (id.contains('__')) DexLogicHelper.getBaseId(id),
+    };
+
     for (var box in dex.customBoxes) {
       for (int i = 0; i < box.pokemonIds.length; i++) {
         String id = box.pokemonIds[i];
         if (id.isNotEmpty && !DexLogicHelper.isPlaceholder(id)) {
           String newId = id;
           if (!id.contains('__')) {
-            newId = '${id}__${DateTime.now().millisecondsSinceEpoch}_${UniqueKey().hashCode}_$i';
+            newId =
+                '${id}__${DateTime.now().millisecondsSinceEpoch}_${UniqueKey().hashCode}_$i';
             box.pokemonIds[i] = newId;
             migrated = true;
           }
           final baseId = DexLogicHelper.getBaseId(newId);
-          final prefix = '${baseId}__';
-          if (dex.caughtIds.contains(baseId) &&
-              !dex.caughtIds.any((cid) => cid.startsWith(prefix))) {
+          bool? markCaught;
+          bool? markShiny;
+          bool? markAlpha;
+          if (caughtSet.contains(baseId) &&
+              !caughtInstanceBases.contains(baseId)) {
             dex.caughtIds.add(newId);
-            DatabaseService.instance.savePokemonStatus(dex.id, newId, isCaught: true);
+            caughtSet.add(newId);
+            caughtInstanceBases.add(baseId);
+            markCaught = true;
             migrated = true;
           }
-          if (dex.shinyIds.contains(baseId) &&
-              !dex.shinyIds.any((sid) => sid.startsWith(prefix))) {
+          if (shinySet.contains(baseId) &&
+              !shinyInstanceBases.contains(baseId)) {
             dex.shinyIds.add(newId);
-            DatabaseService.instance.savePokemonStatus(dex.id, newId, isShiny: true);
+            shinySet.add(newId);
+            shinyInstanceBases.add(baseId);
+            markShiny = true;
             migrated = true;
           }
-          if (dex.alphaIds.contains(baseId) &&
-              !dex.alphaIds.any((aid) => aid.startsWith(prefix))) {
+          if (alphaSet.contains(baseId) &&
+              !alphaInstanceBases.contains(baseId)) {
             dex.alphaIds.add(newId);
-            DatabaseService.instance.savePokemonStatus(dex.id, newId, isAlpha: true);
+            alphaSet.add(newId);
+            alphaInstanceBases.add(baseId);
+            markAlpha = true;
             migrated = true;
+          }
+          if (markCaught != null || markShiny != null || markAlpha != null) {
+            batchItems.add(
+              PokemonStatusBatchItem(
+                uniqueId: newId,
+                isCaught: markCaught,
+                isShiny: markShiny,
+                isAlpha: markAlpha,
+              ),
+            );
           }
         }
       }
     }
+
+    if (batchItems.isNotEmpty) {
+      final writer = saveStatusBatch ??
+          DatabaseService.instance.saveMultiplePokemonStatuses;
+      unawaited(writer(dex.id, batchItems).catchError((_) {}));
+    }
+
     final packed = BoxSequenceManager.packSpecialBoxes(dex);
     if (packed) migrated = true;
     return migrated;

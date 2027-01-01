@@ -1032,6 +1032,93 @@ void main() {
         expect(restored, isTrue);
         expect(previousClient.closeCalls, equals(1));
       });
+
+      test('uploadBackup executes exactly one files.list call for update and create (Issue #143)', () async {
+        AppEnvironment.debugOverrideIsDebugMode = false;
+        AppEnvironment.debugUseFlavorOverride = true;
+        AppEnvironment.debugOverrideAppFlavor = 'prod';
+
+        int listCalls = 0;
+        int updateCalls = 0;
+        int createCalls = 0;
+        bool remoteExists = true;
+        String? updatedFileId;
+
+        syncService.setAuthClientForTesting(
+          buildMockAuthClient((request) async {
+            if (request.method == 'GET' &&
+                request.url.path.endsWith('/files')) {
+              listCalls++;
+              return http.Response(
+                jsonEncode({
+                  'files': remoteExists
+                      ? [
+                          {
+                            'id': 'existing_backup_id',
+                            'name': 'pokevault_sync.json',
+                          },
+                        ]
+                      : [],
+                }),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            if (request.method == 'GET' &&
+                request.url.path.endsWith('/files/existing_backup_id')) {
+              return http.Response(
+                jsonEncode({'format_version': 2}),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            if (request.method == 'PATCH' &&
+                request.url.path.contains('/files/')) {
+              updateCalls++;
+              updatedFileId = request.url.pathSegments.last;
+              return http.Response(
+                jsonEncode({
+                  'id': 'existing_backup_id',
+                  'modifiedTime': '2026-01-01T12:00:00Z',
+                }),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            if (request.method == 'POST' &&
+                request.url.path.contains('/files')) {
+              createCalls++;
+              return http.Response(
+                jsonEncode({
+                  'id': 'created_backup_id',
+                  'modifiedTime': '2026-01-01T12:00:00Z',
+                }),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            return http.Response('unexpected ${request.method} ${request.url}', 500);
+          }),
+        );
+
+        final updatedOk = await syncService.uploadBackup({'format_version': 2});
+        expect(updatedOk, isTrue);
+        expect(listCalls, equals(1));
+        expect(updateCalls, equals(1));
+        expect(createCalls, equals(0));
+        expect(updatedFileId, equals('existing_backup_id'));
+
+        listCalls = 0;
+        updateCalls = 0;
+        createCalls = 0;
+        remoteExists = false;
+
+        final createdOk = await syncService.uploadBackup({'format_version': 2});
+        expect(createdOk, isTrue);
+        expect(listCalls, equals(1));
+        expect(updateCalls, equals(0));
+        expect(createCalls, equals(1));
+      });
     });
   });
 }

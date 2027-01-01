@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pkscope_core/pkscope_core.dart' as core;
 import 'package:pkscope/models/dex_view_models.dart';
 import 'package:pkscope/models/pokemon.dart';
 import 'package:pkscope/models/user_dex.dart';
@@ -370,6 +371,189 @@ void main() {
         expect(dex.customBoxes[0].title, equals('Kanto 1 (1-30)'));
         expect(dex.customBoxes[1].title, equals('Kanto 2 (31-60)'));
         expect(dex.customBoxes[2].title, equals('Kanto 3 (61-90)'));
+      });
+    });
+
+    group('Issue #143: Batched custom-box init & migration status writes', () {
+      DexDisplayEntry makeEntry(String uniqueId, int id) => DexDisplayEntry(
+            pokemon: Pokemon(
+              id: id,
+              nameDe: 'P$id',
+              nameEn: 'P$id',
+              hasGenderDifferences: false,
+              genderRate: -1,
+              captureRate: 45,
+              evolutionChainId: -1,
+              eggGroups: const [],
+              weight: 1.0,
+              speed: 50,
+              forms: const [],
+            ),
+            uniqueId: uniqueId,
+            displaySuffix: '',
+            imageUrl: '',
+          );
+
+      test('initializeCustomBoxesFromEntries emits single merged batch write (flat list)', () async {
+        final dex = UserDex(
+          id: 'batch-dex-1',
+          title: 'Batch 1',
+          region: 'kanto',
+          includeGenders: false,
+          includeRegional: false,
+          includeMega: false,
+          includeGMax: false,
+          includeOther: false,
+          isShinyDex: false,
+          caughtIds: ['1_normal', '4_normal'],
+          shinyIds: ['1_normal'],
+          alphaIds: ['1_normal', '7_normal'],
+        );
+        final entries = [
+          makeEntry('1_normal', 1),
+          makeEntry('4_normal', 4),
+          makeEntry('7_normal', 7),
+          makeEntry('10_normal', 10),
+        ];
+
+        final calls = <(String, List<core.PokemonStatusBatchItem>)>[];
+        final boxes = DexLogicHelper.initializeCustomBoxesFromEntries(
+          dex,
+          entries,
+          saveStatusBatch: (dexId, items) async {
+            calls.add((dexId, items));
+          },
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        expect(boxes, hasLength(1));
+        expect(calls, hasLength(1));
+        expect(calls.first.$1, equals('batch-dex-1'));
+        expect(calls.first.$2, hasLength(3));
+
+        final item1 = calls.first.$2.firstWhere((e) => e.uniqueId.startsWith('1_normal__'));
+        expect(item1.isCaught, isTrue);
+        expect(item1.isShiny, isTrue);
+        expect(item1.isAlpha, isTrue);
+
+        final item4 = calls.first.$2.firstWhere((e) => e.uniqueId.startsWith('4_normal__'));
+        expect(item4.isCaught, isTrue);
+        expect(item4.isShiny, isNull);
+        expect(item4.isAlpha, isNull);
+
+        final item7 = calls.first.$2.firstWhere((e) => e.uniqueId.startsWith('7_normal__'));
+        expect(item7.isCaught, isNull);
+        expect(item7.isShiny, isNull);
+        expect(item7.isAlpha, isTrue);
+      });
+
+      test('initializeCustomBoxesFromEntries emits single merged batch write (explicit boxes) and 0 calls when clean', () async {
+        final dex = UserDex(
+          id: 'batch-dex-2',
+          title: 'Batch 2',
+          region: 'kanto',
+          includeGenders: false,
+          includeRegional: false,
+          includeMega: false,
+          includeGMax: false,
+          includeOther: false,
+          isShinyDex: false,
+          caughtIds: ['25_normal'],
+          shinyIds: ['25_normal'],
+        );
+        final boxesInput = [
+          BoxData('Box 1', 'kanto', [makeEntry('25_normal', 25)], 6),
+        ];
+
+        final calls = <(String, List<core.PokemonStatusBatchItem>)>[];
+        DexLogicHelper.initializeCustomBoxesFromEntries(
+          dex,
+          const [],
+          boxes: boxesInput,
+          saveStatusBatch: (dexId, items) async {
+            calls.add((dexId, items));
+          },
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        expect(calls, hasLength(1));
+        expect(calls.first.$2, hasLength(1));
+        expect(calls.first.$2.first.isCaught, isTrue);
+        expect(calls.first.$2.first.isShiny, isTrue);
+        expect(calls.first.$2.first.isAlpha, isNull);
+
+        // No status matches -> 0 batch calls
+        final emptyCalls = <(String, List<core.PokemonStatusBatchItem>)>[];
+        final cleanDex = UserDex(
+          id: 'batch-dex-clean',
+          title: 'Clean',
+          region: 'kanto',
+          includeGenders: false,
+          includeRegional: false,
+          includeMega: false,
+          includeGMax: false,
+          includeOther: false,
+          isShinyDex: false,
+        );
+        DexLogicHelper.initializeCustomBoxesFromEntries(
+          cleanDex,
+          [makeEntry('1_normal', 1)],
+          saveStatusBatch: (dexId, items) async {
+            emptyCalls.add((dexId, items));
+          },
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(emptyCalls, isEmpty);
+      });
+
+      test('migrateCustomBoxInstances emits single merged batch write and 0 calls when no statuses migrate', () async {
+        final dex = UserDex(
+          id: 'batch-mig-1',
+          title: 'Mig 1',
+          region: 'kanto',
+          includeGenders: false,
+          includeRegional: false,
+          includeMega: false,
+          includeGMax: false,
+          includeOther: false,
+          isShinyDex: false,
+          caughtIds: ['1_normal', '4_normal'],
+          shinyIds: ['1_normal'],
+          alphaIds: ['1_normal'],
+          customBoxes: [
+            CustomBoxState(title: 'Box 1', pokemonIds: ['1_normal', '4_normal', '7_normal']),
+          ],
+        );
+
+        final calls = <(String, List<core.PokemonStatusBatchItem>)>[];
+        final migrated = DexLogicHelper.migrateCustomBoxInstances(
+          dex,
+          saveStatusBatch: (dexId, items) async {
+            calls.add((dexId, items));
+          },
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        expect(migrated, isTrue);
+        expect(calls, hasLength(1));
+        expect(calls.first.$1, equals('batch-mig-1'));
+        expect(calls.first.$2, hasLength(2));
+
+        final item1 = calls.first.$2.firstWhere((e) => e.uniqueId.startsWith('1_normal__'));
+        expect(item1.isCaught, isTrue);
+        expect(item1.isShiny, isTrue);
+        expect(item1.isAlpha, isTrue);
+
+        // Second run: already migrated -> 0 batch writes
+        final secondCalls = <(String, List<core.PokemonStatusBatchItem>)>[];
+        DexLogicHelper.migrateCustomBoxInstances(
+          dex,
+          saveStatusBatch: (dexId, items) async {
+            secondCalls.add((dexId, items));
+          },
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(secondCalls, isEmpty);
       });
     });
   });

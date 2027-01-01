@@ -4,7 +4,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:pkscope/i18n/strings.g.dart';
 import 'package:pkscope/models/dex_view_models.dart';
 import 'package:pkscope/models/pokemon.dart';
-import 'package:pkscope/models/special_dex_models.dart';
 import 'package:pkscope/models/user_dex.dart';
 import 'package:pkscope/providers/dex_provider.dart';
 import 'package:pkscope/providers/settings_provider.dart';
@@ -371,35 +370,8 @@ void main() {
       when(() => mockDbWithTotals.getAllFolders()).thenAnswer((_) async => []);
       when(() => mockDbWithTotals.getStructure()).thenAnswer((_) async => {'root': []});
       when(() => mockDbWithTotals.saveUserDex(any())).thenAnswer((_) async {});
-      when(() => mockDbWithTotals.getAllMoves()).thenAnswer(
-        (_) async => List.generate(
-          10,
-          (i) => PokeMove(
-            id: i + 1,
-            nameDe: 'Attacke ${i + 1}',
-            nameEn: 'Move ${i + 1}',
-            type: 'normal',
-            power: 40,
-            accuracy: 100,
-            pp: 35,
-            damageClass: 'physical',
-            descDe: '',
-            descEn: '',
-          ),
-        ),
-      );
-      when(() => mockDbWithTotals.getAllAbilities()).thenAnswer(
-        (_) async => List.generate(
-          8,
-          (i) => PokeAbility(
-            id: i + 1,
-            nameDe: 'Fähigkeit ${i + 1}',
-            nameEn: 'Ability ${i + 1}',
-            descDe: '',
-            descEn: '',
-          ),
-        ),
-      );
+      when(() => mockDbWithTotals.getMovesCount()).thenAnswer((_) async => 10);
+      when(() => mockDbWithTotals.getAbilitiesCount()).thenAnswer((_) async => 8);
 
       final providerWithTotals = DexProvider(databaseService: mockDbWithTotals);
       addTearDown(providerWithTotals.dispose);

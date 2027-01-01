@@ -9,6 +9,7 @@ class _IndexedLocationEntry {
   final String displayName;
   final String normalized;
   final String? routeNumberToken;
+  final Map<int, int> charFreq;
 
   const _IndexedLocationEntry({
     required this.canonicalKey,
@@ -16,6 +17,7 @@ class _IndexedLocationEntry {
     required this.displayName,
     required this.normalized,
     required this.routeNumberToken,
+    required this.charFreq,
   });
 }
 
@@ -50,6 +52,7 @@ class LocationFuzzyMatcher {
   final Map<String, Map<String, String>> _languageMap;
   final List<_IndexedLocationEntry> _entries = [];
   final Map<String, List<_IndexedLocationEntry>> _exactByNormalized = {};
+  final Map<String?, List<_IndexedLocationEntry>> _entriesByRouteNumber = {};
 
   LocationFuzzyMatcher._(this._languageMap) {
     _languageMap.forEach((canonicalKey, langMap) {
@@ -63,11 +66,47 @@ class LocationFuzzyMatcher {
           displayName: displayName,
           normalized: normalized,
           routeNumberToken: routeNum,
+          charFreq: _buildCharFreq(normalized),
         );
         _entries.add(entry);
         _exactByNormalized.putIfAbsent(normalized, () => []).add(entry);
+        _entriesByRouteNumber.putIfAbsent(routeNum, () => []).add(entry);
       });
     });
+  }
+
+  /// Returns a deep-copied snapshot of the indexed language map suitable for isolate transfer.
+  Map<String, Map<String, String>> get languageMapSnapshot => {
+        for (final e in _languageMap.entries)
+          e.key: Map<String, String>.from(e.value),
+      };
+
+  static Map<int, int> _buildCharFreq(String s) {
+    final freq = <int, int>{};
+    for (int i = 0; i < s.length; i++) {
+      final cu = s.codeUnitAt(i);
+      freq[cu] = (freq[cu] ?? 0) + 1;
+    }
+    return freq;
+  }
+
+  /// Lossless multiset lower bound on Levenshtein edit distance.
+  ///
+  /// Every excess character in `a` requires at least a deletion or substitution,
+  /// and every excess character in `b` requires at least an insertion or
+  /// substitution, so `levenshtein(a, b) >= max(excessA, excessB)` always holds.
+  static int _charBagMinEdits(Map<int, int> a, Map<int, int> b) {
+    int excessA = 0;
+    a.forEach((ch, countA) {
+      final diff = countA - (b[ch] ?? 0);
+      if (diff > 0) excessA += diff;
+    });
+    int excessB = 0;
+    b.forEach((ch, countB) {
+      final diff = countB - (a[ch] ?? 0);
+      if (diff > 0) excessB += diff;
+    });
+    return excessA > excessB ? excessA : excessB;
   }
 
   /// Builds a matcher from `canonicalKey -> {langCode: displayName}`.
@@ -223,11 +262,13 @@ class LocationFuzzyMatcher {
         }
       }
 
-      // 2. Fuzzy similarity pass with strict numeric-token guard
-      for (final entry in _entries) {
-        // Strict numeric guard: "Route 1" MUST NEVER match "Route 10", "Route 2", etc.
-        if (lineNumSig != entry.routeNumberToken) continue;
+      // 2. Indexed fuzzy similarity pass with strict numeric-token guard + lossless char-bag pre-filter
+      final candidates = _entriesByRouteNumber[lineNumSig];
+      if (candidates == null || candidates.isEmpty) continue;
+      final lineFreq = _buildCharFreq(normLine);
+      final minLenRatio = passiveMode ? 0.72 : 0.62;
 
+      for (final entry in candidates) {
         if (allowedCanonicalKeys != null &&
             allowedCanonicalKeys.isNotEmpty &&
             !allowedCanonicalKeys.contains(entry.canonicalKey)) {
@@ -242,11 +283,25 @@ class LocationFuzzyMatcher {
 
         final maxLen = math.max(normLine.length, entry.normalized.length);
         final minLen = math.min(normLine.length, entry.normalized.length);
-        if (maxLen == 0 || minLen / maxLen < (passiveMode ? 0.72 : 0.62)) {
+        if (maxLen == 0 || minLen / maxLen < minLenRatio) {
           continue;
         }
 
-        final dist = _levenshtein(normLine, entry.normalized);
+        final maxAllowedEdits = ((1.0 - threshold) * maxLen + 1e-9).floor();
+        if ((normLine.length - entry.normalized.length).abs() >
+            maxAllowedEdits) {
+          continue;
+        }
+        if (_charBagMinEdits(lineFreq, entry.charFreq) > maxAllowedEdits) {
+          continue;
+        }
+
+        final dist = _levenshteinBounded(
+          normLine,
+          entry.normalized,
+          maxAllowedEdits,
+        );
+        if (dist > maxAllowedEdits) continue;
         final similarity = 1.0 - (dist / maxLen);
         if (similarity < threshold) continue;
 
@@ -426,6 +481,37 @@ class LocationFuzzyMatcher {
         isManualOverride: true,
       );
     }).toList();
+  }
+
+  static int _levenshteinBounded(String a, String b, int maxDist) {
+    final lenA = a.length;
+    final lenB = b.length;
+    if (lenA == 0) return lenB;
+    if (lenB == 0) return lenA;
+    if ((lenA - lenB).abs() > maxDist) return maxDist + 1;
+
+    var prev = List<int>.generate(lenB + 1, (i) => i);
+    var curr = List<int>.filled(lenB + 1, 0);
+
+    for (int i = 1; i <= lenA; i++) {
+      curr[0] = i;
+      int rowMin = i;
+      final ca = a.codeUnitAt(i - 1);
+      for (int j = 1; j <= lenB; j++) {
+        final cost = ca == b.codeUnitAt(j - 1) ? 0 : 1;
+        final del = prev[j] + 1;
+        final ins = curr[j - 1] + 1;
+        final sub = prev[j - 1] + cost;
+        final cell = math.min(math.min(del, ins), sub);
+        curr[j] = cell;
+        if (cell < rowMin) rowMin = cell;
+      }
+      if (rowMin > maxDist) return maxDist + 1;
+      final tmp = prev;
+      prev = curr;
+      curr = tmp;
+    }
+    return prev[lenB];
   }
 
   static int _levenshtein(String a, String b) {

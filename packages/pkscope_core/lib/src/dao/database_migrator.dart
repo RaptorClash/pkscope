@@ -243,6 +243,7 @@ class DatabaseMigrator {
     await _createIndexIfTableExists(db, 'pokemon_abilities', 'idx_pokemon_abilities_ability_id', 'ability_id');
     await _createIndexIfTableExists(db, 'pokemon_abilities', 'idx_pokemon_abilities_poke_id', 'pokemon_id');
     await _createIndexIfTableExists(db, 'encounters', 'idx_encounters_poke_id', 'pokemon_id');
+    await _createIndexIfTableExists(db, 'encounters', 'idx_encounters_version', 'version');
     await _createIndexIfTableExists(db, 'forms', 'idx_forms_poke_id', 'pokemon_id');
     await _createIndexIfTableExists(db, 'dex_orders', 'idx_dex_orders_name_order', 'dex_name, order_index');
     await _createIndexIfTableExists(db, 'dex_orders', 'idx_dex_orders_poke_dex', 'pokemon_id, dex_name, order_index');
