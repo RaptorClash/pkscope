@@ -21,11 +21,11 @@ PKScope includes a language-independent Lua RAM tracker (`tool/pkscope_tracker.l
 
 | Generation | Platform | Supported Titles / ROM Codes | Detection Method |
 | :--- | :--- | :--- | :--- |
-| **Gen 1** | GB | Red, Blue, Yellow (`POKEMON RED/BLUE/YELLOW`) | Header title + DV Shiny check |
-| **Gen 2** | GBC | Gold, Silver, Crystal (`POKEMON_GLD/SLV`, `PM_CRYSTAL`) | Header title + DV Shiny check |
-| **Gen 3** | GBA | FireRed (`BPR*`), LeafGreen (`BPG*`), Emerald (`BPE*`), Ruby (`AXV*`), Sapphire (`AXP*`) | 4-byte ROM code + PID/OTID XOR decryption |
-| **Gen 4** | NDS | Diamond (`ADA*`), Pearl (`APA*`), Platinum (`CPU*`), HeartGold (`IPK*`), SoulSilver (`IPG*`) | Pointer-chain + PID/TID/SID Shiny check |
-| **Gen 5** | NDS | Black (`IRB*`), White (`IRA*`), Black 2 (`IRE*`), White 2 (`IRD*`) | RAM addresses (up to 3 slots via stride `0xDC` for Rotation/Triple battles) + HP/PID/TID/SID Shiny check |
+| **Gen 1** | GB | Red, Blue, Yellow (`POKEMON RED/BLUE/YELLOW`) | Header title + `wIsInBattle` (wild vs. trainer) + DV Shiny check + `wPokedexOwned` / `wBoxCount` catch detection |
+| **Gen 2** | GBC | Gold, Silver, Crystal (`POKEMON_GLD`, `POKEMON_SLV`, `PM_CRYSTAL` — all regions/languages) | Region-agnostic header prefix + `wBattleMode` (wild vs. trainer) + DV Shiny check + `wPokedexOwned` catch detection |
+| **Gen 3** | GBA | FireRed (`BPR*`), LeafGreen (`BPG*`), Emerald (`BPE*`), Ruby (`AXV*` IWRAM), Sapphire (`AXP*` IWRAM) | 4-byte ROM code + PID/OTID XOR decryption |
+| **Gen 4** | NDS | Diamond (`ADA*`), Pearl (`APA*`), Platinum (`CPU*`), HeartGold (`IPK*`), SoulSilver (`IPG*`) | Pointer-chain + PRNG decryption & block unshuffle + strict 16-bit checksum + Block-A OTID Shiny check |
+| **Gen 5** | NDS | Black (`IRB*`), White (`IRA*`), Black 2 (`IRE*`), White 2 (`IRD*`) | PRNG decryption & block unshuffle + strict 16-bit checksum + encrypted HP (`0x8E`) across up to 3 Rotation/Triple slots (`0xDC` stride) + Block-A OTID Shiny check (with `tidAddr` fallback) |
 
 ---
 
@@ -69,6 +69,12 @@ Edit the top of `tool/pkscope_tracker.lua`:
 - `DEX_ID`: Target Dex ID (e.g. `"dex_kanto"`) to sync caught Pokémon automatically via `POST /api/dex/mark`.
 - `TARGET_SPECIES_ID` & `AUTO_LOG_PHASE`: If a Shiny appears whose National Dex ID differs from `TARGET_SPECIES_ID`, logs a phase automatically via `POST /api/shiny/phase`.
 - `PUSH_FOCUS`: When `true` (default), pushes all enemy slots (up to 3 in Gen 5 Rotation/Triple battles, deduplicated by PID so rotating never double-counts encounters; `inactive` marks fainted slots with `HP == 0`) directly into PKScope's Live-Fokus & Floating HUD via `POST /api/tracker/focus`.
+- **Gen 1/2 Battle & Catch Semantics**:
+  - `battleMode == 1` (wild): tracks encounters, Shiny phases, catches, and Live-Fokus.
+  - `battleMode == 2` (trainer): displays enemies in Live-Fokus HUD only (never increments encounter/phase or marks catches).
+  - `battleMode == 0` / `0xFF`: clears stale `enemySpeciesAddr` values and empties Live-Fokus.
+  - Catch detection (`AUTO_MARK_CAUGHT`) fires at most once per wild battle when `wPokedexOwned` flips `0 -> 1` (handles full 6-mon parties going to PC Box), `partyCount` increases, or Gen 1 WRAM `wBoxCount` (`0xDA80`/`0xDA7F`) increases (handles duplicate/Shiny catches with a full party). In Gen 2, box counts reside in disabled SRAM and are intentionally not read.
+- **Emulator-Core Guards**: `detectGameProfile()` checks the active core (`emu:platform()` in mGBA, `emu.getsystemid()` in BizHawk, NDS on DeSmuME) before probing `0x080000AC` (GBA), `0x023FFE0C` (NDS), or `0x0134` (GB/GBC) so foreign RAM buses are never read.
 
 ### Extending for ROM Hacks & Custom Revisions (`CUSTOM_PROFILE`)
 
@@ -92,3 +98,17 @@ CUSTOM_PROFILE = {
 - **`404 No matching hunt`:** You either have no active Shiny Hunt or multiple active hunts; set `CONFIG.HUNT_ID` explicitly.
 - **File-spool errors in BizHawk / DeSmuME (`Spool write failed`):** Ensure PKScope Desktop is running (which creates `database/.runtime/lua_spool/` automatically) or set `CONFIG.SPOOL_DIR` to the exact `.runtime/lua_spool` directory. Only the 4 tracker endpoints (`/api/shiny/inc`, `/api/shiny/phase`, `/api/dex/mark`, `/api/tracker/focus`) are accepted via spool; files must be ≤ 64 KB and carry the active session token.
 - **Socket errors or timeouts in mGBA:** mGBA uses non-blocking sockets (`sock:add("received", ...)`). The tracker reads responses asynchronously and closes stalled sockets after ~180 frames (~3s). Confirm firewall rules allow loopback TCP on port `59123` and `API_HOST` matches Desktop Settings.
+
+---
+
+## 6. Running Unit Tests
+
+The Lua tracker ships with a standalone unit test suite (`tool/test_pkscope_tracker.lua`) covering Gen 4/5 PRNG decryption & block unshuffle test vectors, strict checksum rejection, Gen 3 Ruby/Sapphire IWRAM addresses, language-independent Gen 2 detection, emulator-core header guards, and Gen 1/2 battle/6-mon catch state transitions:
+
+```bash
+# With native Lua 5.4 (used in CI)
+lua5.4 tool/test_pkscope_tracker.lua
+
+# Cross-platform runner (prefers native lua/luajit, falls back to Python lupa)
+python tool/run_lua_tests.py
+```

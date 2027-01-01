@@ -62,7 +62,7 @@ local CONFIG = {
 local bitlib = bit32 or bit
 
 local function bxor(a, b)
-  if bitlib and bitlib.bxor then return bitlib.bxor(a, b) end
+  if bitlib and bitlib.bxor then return bitlib.bxor(a, b) % 0x100000000 end
   local res, p = 0, 1
   a, b = math.floor(a) % 0x100000000, math.floor(b) % 0x100000000
   while a > 0 or b > 0 do
@@ -74,7 +74,7 @@ local function bxor(a, b)
 end
 
 local function band(a, b)
-  if bitlib and bitlib.band then return bitlib.band(a, b) end
+  if bitlib and bitlib.band then return bitlib.band(a, b) % 0x100000000 end
   local res, p = 0, 1
   a, b = math.floor(a) % 0x100000000, math.floor(b) % 0x100000000
   while a > 0 and b > 0 do
@@ -85,8 +85,25 @@ local function band(a, b)
 end
 
 local function rshift(a, n)
-  if bitlib and bitlib.rshift then return bitlib.rshift(a, n) end
+  if bitlib and bitlib.rshift then return bitlib.rshift(a, n) % 0x100000000 end
   return math.floor((math.floor(a) % 0x100000000) / (2 ^ n))
+end
+
+-- 16-bit split multiplication so 32-bit LCRNG stays exact in Lua 5.1 / LuaJIT IEEE-754 doubles
+local function mul32(a, b)
+  a = math.floor(a) % 0x100000000
+  b = math.floor(b) % 0x100000000
+  local aLo = a % 65536
+  local aHi = math.floor(a / 65536)
+  local bLo = b % 65536
+  local bHi = math.floor(b / 65536)
+  local lo = aLo * bLo
+  local mid = ((aHi * bLo) + (aLo * bHi)) % 65536
+  return (lo + mid * 65536) % 0x100000000
+end
+
+local function nextGen45Prng(seed)
+  return (mul32(seed, 0x41C64E6D) + 0x6073) % 0x100000000
 end
 
 -- =============================================================================
@@ -239,6 +256,37 @@ function EmuAdapter.read32(addr)
   return 0
 end
 
+function EmuAdapter.getSystem()
+  if EmuAdapter.kind == "desmume" then
+    return "nds"
+  elseif EmuAdapter.kind == "bizhawk" then
+    if emu and emu.getsystemid then
+      local ok, sysId = pcall(function() return emu.getsystemid() end)
+      if ok and sysId ~= nil then
+        local upper = tostring(sysId):upper()
+        if upper == "NDS" then return "nds" end
+        if upper == "GBA" then return "gba" end
+        if upper == "GB" or upper == "GBC" or upper == "SGB" or upper == "GBL" then
+          return "gb"
+        end
+      end
+    end
+    return "unknown"
+  elseif EmuAdapter.kind == "mgba" then
+    if emu and emu.platform then
+      local ok, plat = pcall(function() return emu:platform() end)
+      if ok and plat ~= nil then
+        if plat == 0 or tostring(plat):upper() == "GBA" then return "gba" end
+        if plat == 1 or tostring(plat):upper() == "GB" or tostring(plat):upper() == "GBC" then
+          return "gb"
+        end
+      end
+    end
+    return "gba_or_gb"
+  end
+  return "unknown"
+end
+
 function EmuAdapter.readString(addr, len)
   local chars = {}
   for i = 0, len - 1 do
@@ -250,6 +298,16 @@ function EmuAdapter.readString(addr, len)
     end
   end
   return table.concat(chars)
+end
+
+function EmuAdapter.safeReadString(addr, len)
+  local ok, result = pcall(function()
+    return EmuAdapter.readString(addr, len)
+  end)
+  if ok and type(result) == "string" then
+    return result
+  end
+  return ""
 end
 
 -- =============================================================================
@@ -720,22 +778,22 @@ local function gbaSpeciesToNationalDex(rawId)
 end
 
 local GAME_PROFILES = {
-  -- Gen 1 (GB)
-  ["POKEMON RED"]    = { gen = 1, name = "Pokémon Red", partyCountAddr = 0xD163, enemySpeciesAddr = 0xCFE5, enemyDvAddr = 0xCFF1 },
-  ["POKEMON BLUE"]   = { gen = 1, name = "Pokémon Blue", partyCountAddr = 0xD163, enemySpeciesAddr = 0xCFE5, enemyDvAddr = 0xCFF1 },
-  ["POKEMON YELLOW"] = { gen = 1, name = "Pokémon Yellow", partyCountAddr = 0xD162, enemySpeciesAddr = 0xCFE4, enemyDvAddr = 0xCFF0 },
+  -- Gen 1 (GB) - wIsInBattle: 0=none, 1=wild, 2=trainer, 0xFF=lost; wBoxCount lives in WRAM
+  ["POKEMON RED"]    = { gen = 1, name = "Pokémon Red", partyCountAddr = 0xD163, enemySpeciesAddr = 0xCFE5, enemyDvAddr = 0xCFF1, battleModeAddr = 0xD057, pokedexOwnedAddr = 0xD2F7, pokedexOwnedBytes = 19, boxCountAddr = 0xDA80 },
+  ["POKEMON BLUE"]   = { gen = 1, name = "Pokémon Blue", partyCountAddr = 0xD163, enemySpeciesAddr = 0xCFE5, enemyDvAddr = 0xCFF1, battleModeAddr = 0xD057, pokedexOwnedAddr = 0xD2F7, pokedexOwnedBytes = 19, boxCountAddr = 0xDA80 },
+  ["POKEMON YELLOW"] = { gen = 1, name = "Pokémon Yellow", partyCountAddr = 0xD162, enemySpeciesAddr = 0xCFE4, enemyDvAddr = 0xCFF0, battleModeAddr = 0xD056, pokedexOwnedAddr = 0xD2F6, pokedexOwnedBytes = 19, boxCountAddr = 0xDA7F },
 
-  -- Gen 2 (GBC)
-  ["POKEMON_GLDAAUE"] = { gen = 2, name = "Pokémon Gold", partyCountAddr = 0xDA22, enemySpeciesAddr = 0xD206, enemyDvAddr = 0xD20C },
-  ["POKEMON_SLVAAXE"] = { gen = 2, name = "Pokémon Silver", partyCountAddr = 0xDA22, enemySpeciesAddr = 0xD206, enemyDvAddr = 0xD20C },
-  ["PM_CRYSTAL"]      = { gen = 2, name = "Pokémon Crystal", partyCountAddr = 0xDCD7, enemySpeciesAddr = 0xD206, enemyDvAddr = 0xD20C },
+  -- Gen 2 (GBC) - region-agnostic prefixes cover EN/DE/FR/ES/IT/JP ROM headers; box count is in disabled SRAM
+  ["POKEMON_GLD"]    = { gen = 2, name = "Pokémon Gold", partyCountAddr = 0xDA22, enemySpeciesAddr = 0xD206, enemyDvAddr = 0xD20C, battleModeAddr = 0xD116, pokedexOwnedAddr = 0xDBE4, pokedexOwnedBytes = 32 },
+  ["POKEMON_SLV"]    = { gen = 2, name = "Pokémon Silver", partyCountAddr = 0xDA22, enemySpeciesAddr = 0xD206, enemyDvAddr = 0xD20C, battleModeAddr = 0xD116, pokedexOwnedAddr = 0xDBE4, pokedexOwnedBytes = 32 },
+  ["PM_CRYSTAL"]     = { gen = 2, name = "Pokémon Crystal", partyCountAddr = 0xDCD7, enemySpeciesAddr = 0xD206, enemyDvAddr = 0xD20C, battleModeAddr = 0xD22D, pokedexOwnedAddr = 0xDE99, pokedexOwnedBytes = 32 },
 
   -- Gen 3 (GBA - 4-byte game codes at 0x080000AC; region-agnostic 3-char prefix match supported)
   ["BPR"] = { gen = 3, name = "Pokémon FireRed (BPR*)", partyCountAddr = 0x02024029, partyAddr = 0x02024284, enemyAddr = 0x0202402C },
   ["BPG"] = { gen = 3, name = "Pokémon LeafGreen (BPG*)", partyCountAddr = 0x02024029, partyAddr = 0x02024284, enemyAddr = 0x0202402C },
   ["BPE"] = { gen = 3, name = "Pokémon Emerald (BPE*)", partyCountAddr = 0x020244E9, partyAddr = 0x020244EC, enemyAddr = 0x02024744 },
-  ["AXV"] = { gen = 3, name = "Pokémon Ruby (AXV*)", partyCountAddr = 0x020244E9, partyAddr = 0x020244EC, enemyAddr = 0x02024744 },
-  ["AXP"] = { gen = 3, name = "Pokémon Sapphire (AXP*)", partyCountAddr = 0x020244E9, partyAddr = 0x020244EC, enemyAddr = 0x02024744 },
+  ["AXV"] = { gen = 3, name = "Pokémon Ruby (AXV*)", partyCountAddr = 0x03004350, partyAddr = 0x03004360, enemyAddr = 0x030045C0 },
+  ["AXP"] = { gen = 3, name = "Pokémon Sapphire (AXP*)", partyCountAddr = 0x03004350, partyAddr = 0x03004360, enemyAddr = 0x030045C0 },
 
   -- Gen 4 (NDS - Pointer-chain profiles)
   ["ADA"] = { gen = 4, name = "Pokémon Diamond (ADA*)", basePtr = 0x02106FAC, partyOffset = 0xD094, enemyOffset = 0x36690 },
@@ -756,23 +814,31 @@ local function detectGameProfile()
     return CONFIG.CUSTOM_PROFILE
   end
 
-  -- Check GBA ROM header code at 0x080000AC
-  local gbaCode = EmuAdapter.readString(0x080000AC, 4):gsub("%z", "")
-  if #gbaCode >= 3 and GAME_PROFILES[gbaCode:sub(1, 3)] then
-    return GAME_PROFILES[gbaCode:sub(1, 3)]
+  local sys = EmuAdapter.getSystem()
+
+  -- Check GBA ROM header code at 0x080000AC only on GBA cores
+  if sys == "gba" or sys == "gba_or_gb" then
+    local gbaCode = EmuAdapter.safeReadString(0x080000AC, 4):gsub("%z", "")
+    if #gbaCode >= 3 and GAME_PROFILES[gbaCode:sub(1, 3)] then
+      return GAME_PROFILES[gbaCode:sub(1, 3)]
+    end
   end
 
-  -- Check NDS header game code at 0x023FFE0C
-  local ndsCode = EmuAdapter.readString(0x023FFE0C, 4):gsub("%z", "")
-  if #ndsCode >= 3 and GAME_PROFILES[ndsCode:sub(1, 3)] then
-    return GAME_PROFILES[ndsCode:sub(1, 3)]
+  -- Check NDS header game code at 0x023FFE0C only on NDS cores
+  if sys == "nds" then
+    local ndsCode = EmuAdapter.safeReadString(0x023FFE0C, 4):gsub("%z", "")
+    if #ndsCode >= 3 and GAME_PROFILES[ndsCode:sub(1, 3)] then
+      return GAME_PROFILES[ndsCode:sub(1, 3)]
+    end
   end
 
-  -- Check GB/GBC header title at 0x0134
-  local gbTitle = EmuAdapter.readString(0x0134, 15):gsub("%z.*$", ""):gsub("%s+$", "")
-  for key, prof in pairs(GAME_PROFILES) do
-    if (prof.gen == 1 or prof.gen == 2) and gbTitle:find(key, 1, true) then
-      return prof
+  -- Check GB/GBC header title at 0x0134 only on GB/GBC cores
+  if sys == "gb" or sys == "gba_or_gb" then
+    local gbTitle = EmuAdapter.safeReadString(0x0134, 15):gsub("%z.*$", ""):gsub("%s+$", "")
+    for key, prof in pairs(GAME_PROFILES) do
+      if (prof.gen == 1 or prof.gen == 2) and gbTitle:find(key, 1, true) then
+        return prof
+      end
     end
   end
 
@@ -820,24 +886,116 @@ local function isGen12DvShiny(dv1, dv2)
   return def == 10 and spd == 10 and spc == 10 and (band(atk, 2) == 2)
 end
 
+local GEN45_BLOCK_A_POS = GEN3_GROWTH_SUBSTRUCTURE_POS
+
+-- Decrypts and unshuffles a Gen 4 (136-byte) or Gen 5 (220-byte) Pokémon structure.
+-- Enforces strict 16-bit checksum validation and extracts Block-A OTID (with optional fallback).
+local function decryptGen45Mon(baseAddr, maxSpecies, decryptHpOffset, fallbackTidAddr)
+  local pid = EmuAdapter.read32(baseAddr)
+  if pid == 0 or pid == 0xFFFFFFFF then
+    return nil
+  end
+  local checksum = band(EmuAdapter.read16(baseAddr + 6), 0xFFFF)
+
+  local words = {}
+  local seed = checksum
+  local sum = 0
+  for i = 0, 63 do
+    seed = nextGen45Prng(seed)
+    local enc = band(EmuAdapter.read16(baseAddr + 8 + i * 2), 0xFFFF)
+    local word = bxor(enc, rshift(seed, 16))
+    words[i] = word
+    sum = (sum + word) % 0x10000
+  end
+
+  if sum ~= checksum then
+    return nil
+  end
+
+  local shift = band(rshift(pid, 13), 31) % 24
+  local blockASlot = GEN45_BLOCK_A_POS[shift] or 0
+  local blockAStart = blockASlot * 16
+
+  local species = words[blockAStart]
+  if not species or species < 1 or species > maxSpecies then
+    return nil
+  end
+
+  local otidLow = words[blockAStart + 2] or 0
+  local otidHigh = words[blockAStart + 3] or 0
+  local otid = otidLow + otidHigh * 65536
+  if otid == 0 and fallbackTidAddr then
+    otid = EmuAdapter.read32(fallbackTidAddr)
+  end
+
+  local tid = band(otid, 0xFFFF)
+  local sid = rshift(otid, 16)
+  local shinyVal = bxor(bxor(tid, sid), bxor(band(pid, 0xFFFF), rshift(pid, 16)))
+
+  local hp = nil
+  if decryptHpOffset and decryptHpOffset >= 0x88 then
+    local bSeed = pid
+    local hpWordIdx = math.floor((decryptHpOffset - 0x88) / 2)
+    for _ = 0, hpWordIdx do
+      bSeed = nextGen45Prng(bSeed)
+    end
+    hp = bxor(band(EmuAdapter.read16(baseAddr + decryptHpOffset), 0xFFFF), rshift(bSeed, 16))
+  end
+
+  return {
+    species = species,
+    pid = pid,
+    otid = otid,
+    shiny = (shinyVal < 8),
+    hp = hp,
+  }
+end
+
+local function readPokedexOwned(addr, byteCount)
+  if not addr or not byteCount or byteCount <= 0 then
+    return nil
+  end
+  local bytes = {}
+  for i = 1, byteCount do
+    bytes[i] = band(EmuAdapter.read8(addr + i - 1), 0xFF)
+  end
+  return bytes
+end
+
+local function findNewlyOwnedSpecies(prevBytes, currBytes)
+  if not prevBytes or not currBytes then
+    return nil
+  end
+  local limit = math.min(#prevBytes, #currBytes)
+  for i = 1, limit do
+    local prev = prevBytes[i] or 0
+    local curr = currBytes[i] or 0
+    local newlySet = band(bxor(curr, prev), curr)
+    if newlySet ~= 0 then
+      for b = 0, 7 do
+        if band(rshift(newlySet, b), 1) == 1 then
+          return (i - 1) * 8 + b + 1
+        end
+      end
+    end
+  end
+  return nil
+end
+
 local function readGen5Enemies(profile)
   local stride = profile.enemyStride or 0xDC
   local hpOffset = profile.hpOffset or 0x8E
-  local otid = EmuAdapter.read32(profile.tidAddr)
   local enemies = {}
   for slot = 0, 2 do
     local addr = profile.enemyAddr + slot * stride
-    local pid = EmuAdapter.read32(addr)
-    local species = band(EmuAdapter.read16(addr + 8), 0xFFFF)
-    if species >= 1 and species <= 649 and pid ~= 0 and pid ~= 0xFFFFFFFF then
-      local hp = band(EmuAdapter.read16(addr + hpOffset), 0xFFFF)
-      local shinyVal = bxor(bxor(band(otid, 0xFFFF), rshift(otid, 16)), bxor(band(pid, 0xFFFF), rshift(pid, 16)))
+    local mon = decryptGen45Mon(addr, 649, hpOffset, profile.tidAddr)
+    if mon then
       table.insert(enemies, {
         slot = slot,
-        species = species,
-        pid = pid,
-        shiny = (shinyVal < 8),
-        inactive = (hp == 0),
+        species = mon.species,
+        pid = mon.pid,
+        shiny = mon.shiny,
+        inactive = (mon.hp == 0),
       })
     end
   end
@@ -845,45 +1003,68 @@ local function readGen5Enemies(profile)
 end
 
 local function readSnapshot(profile)
-  if profile.gen == 1 then
+  if profile.gen == 1 or profile.gen == 2 then
     local raw = EmuAdapter.read8(profile.enemySpeciesAddr)
-    local species = GEN1_INTERNAL_TO_DEX[raw] or 0
+    local species = 0
+    if profile.gen == 1 then
+      species = GEN1_INTERNAL_TO_DEX[raw] or 0
+    else
+      species = (raw <= 251) and raw or 0
+    end
+    local battleMode = 1
+    if profile.battleModeAddr then
+      battleMode = band(EmuAdapter.read8(profile.battleModeAddr), 0xFF)
+    end
+    local inBattle = (battleMode == 1 or battleMode == 2)
+    local isWild = (battleMode == 1)
+    if not inBattle then
+      species = 0
+    end
     local dv1 = EmuAdapter.read8(profile.enemyDvAddr)
     local dv2 = EmuAdapter.read8(profile.enemyDvAddr + 1)
     local partyCount = EmuAdapter.read8(profile.partyCountAddr)
+    if partyCount > 6 then partyCount = 0 end
+    local boxCount = nil
+    if profile.boxCountAddr then
+      local rawBox = EmuAdapter.read8(profile.boxCountAddr)
+      if rawBox <= 20 then boxCount = rawBox end
+    end
+    local pokedexOwned = readPokedexOwned(profile.pokedexOwnedAddr, profile.pokedexOwnedBytes)
     local shiny = (species > 0) and isGen12DvShiny(dv1, dv2)
-    local enemies = species > 0 and { { slot = 0, species = species, pid = species * 65536 + dv1 * 256 + dv2, shiny = shiny, inactive = false } } or {}
-    return { species = species, pid = species * 65536 + dv1 * 256 + dv2, shiny = shiny, partyCount = partyCount, enemies = enemies }
-  elseif profile.gen == 2 then
-    local species = EmuAdapter.read8(profile.enemySpeciesAddr)
-    if species > 251 then species = 0 end
-    local dv1 = EmuAdapter.read8(profile.enemyDvAddr)
-    local dv2 = EmuAdapter.read8(profile.enemyDvAddr + 1)
-    local partyCount = EmuAdapter.read8(profile.partyCountAddr)
-    local shiny = (species > 0) and isGen12DvShiny(dv1, dv2)
-    local enemies = species > 0 and { { slot = 0, species = species, pid = species * 65536 + dv1 * 256 + dv2, shiny = shiny, inactive = false } } or {}
-    return { species = species, pid = species * 65536 + dv1 * 256 + dv2, shiny = shiny, partyCount = partyCount, enemies = enemies }
+    local pid = species * 65536 + dv1 * 256 + dv2
+    local enemies = species > 0 and { { slot = 0, species = species, pid = pid, shiny = shiny, inactive = false } } or {}
+    return {
+      species = species,
+      pid = pid,
+      shiny = shiny,
+      partyCount = partyCount,
+      boxCount = boxCount,
+      pokedexOwned = pokedexOwned,
+      enemies = enemies,
+      battleMode = battleMode,
+      isWild = isWild,
+    }
   elseif profile.gen == 3 then
     local species, pid, shiny = readGen3Mon(profile.enemyAddr)
     local partyCount = EmuAdapter.read8(profile.partyCountAddr)
     if partyCount > 6 then partyCount = 0 end
     local enemies = species > 0 and { { slot = 0, species = species, pid = pid, shiny = shiny, inactive = false } } or {}
-    return { species = species, pid = pid, shiny = shiny, partyCount = partyCount, enemies = enemies }
+    return { species = species, pid = pid, shiny = shiny, partyCount = partyCount, enemies = enemies, isWild = true }
   elseif profile.gen == 4 then
     local base = EmuAdapter.read32(profile.basePtr)
-    if base == 0 then return { species = 0, pid = 0, shiny = false, partyCount = 0, enemies = {} } end
-    local pid = EmuAdapter.read32(base + profile.enemyOffset)
-    local otid = EmuAdapter.read32(base + profile.enemyOffset + 12)
+    if base == 0 then return { species = 0, pid = 0, shiny = false, partyCount = 0, enemies = {}, isWild = true } end
     local partyCount = EmuAdapter.read8(base + profile.partyOffset)
-    local species = band(EmuAdapter.read16(base + profile.enemyOffset + 8), 0xFFFF)
-    if species > 493 then species = 0 end
-    local shinyVal = bxor(bxor(band(otid, 0xFFFF), rshift(otid, 16)), bxor(band(pid, 0xFFFF), rshift(pid, 16)))
-    local shiny = (species > 0) and (shinyVal < 8)
-    local enemies = species > 0 and { { slot = 0, species = species, pid = pid, shiny = shiny, inactive = false } } or {}
-    return { species = species, pid = pid, shiny = shiny, partyCount = partyCount, enemies = enemies }
+    if partyCount > 6 then partyCount = 0 end
+    local mon = decryptGen45Mon(base + profile.enemyOffset, 493, nil, nil)
+    if mon then
+      local enemies = { { slot = 0, species = mon.species, pid = mon.pid, shiny = mon.shiny, inactive = false } }
+      return { species = mon.species, pid = mon.pid, shiny = mon.shiny, partyCount = partyCount, enemies = enemies, isWild = true }
+    end
+    return { species = 0, pid = 0, shiny = false, partyCount = partyCount, enemies = {}, isWild = true }
   elseif profile.gen == 5 then
     local enemies = readGen5Enemies(profile)
     local partyCount = EmuAdapter.read8(profile.partyCountAddr)
+    if partyCount > 6 then partyCount = 0 end
     local primary = enemies[1]
     if primary then
       for _, e in ipairs(enemies) do
@@ -892,11 +1073,11 @@ local function readSnapshot(profile)
           break
         end
       end
-      return { species = primary.species, pid = primary.pid, shiny = primary.shiny, partyCount = partyCount, enemies = enemies }
+      return { species = primary.species, pid = primary.pid, shiny = primary.shiny, partyCount = partyCount, enemies = enemies, isWild = true }
     end
-    return { species = 0, pid = 0, shiny = false, partyCount = partyCount, enemies = {} }
+    return { species = 0, pid = 0, shiny = false, partyCount = partyCount, enemies = {}, isWild = true }
   end
-  return { species = 0, pid = 0, shiny = false, partyCount = 0, enemies = {} }
+  return { species = 0, pid = 0, shiny = false, partyCount = 0, enemies = {}, isWild = true }
 end
 
 -- =============================================================================
@@ -907,10 +1088,14 @@ local state = {
   lastSpecies = 0,
   lastPid = 0,
   lastPartyCount = -1,
+  lastBoxCount = nil,
+  lastPokedexOwned = nil,
   lastEncounterFrame = -999,
   lastBanner = "Waiting for encounter...",
   activeBattleShiny = false,
   activeBattleSpecies = 0,
+  activeWildBattle = false,
+  caughtThisBattle = false,
   seenBattlePids = {},
   lastFocusSignature = "",
 }
@@ -939,20 +1124,25 @@ local function onFrame()
 
   local snap = readSnapshot(state.profile)
   local enemies = snap.enemies or {}
-  if state.lastPartyCount < 0 then
+  local isFirstFrame = (state.lastPartyCount < 0)
+  if isFirstFrame then
     state.lastPartyCount = snap.partyCount
+    state.lastBoxCount = snap.boxCount
+    state.lastPokedexOwned = snap.pokedexOwned
   end
 
-  -- Clear battle PID tracking when battle ends (no enemy slots active)
-  if #enemies == 0 then
-    state.seenBattlePids = {}
+  local isWild = (snap.isWild ~= false)
+  if snap.battleMode == 2 then
+    state.activeWildBattle = false
   end
 
-  -- 1) Encounter detection (per-PID deduplication so Rotation/Triple swaps never double-count)
+  -- 1) Encounter detection (wild battles only for Gen 1/2; per-PID dedup for Rotation/Triple swaps)
   local newlySeen = {}
-  for _, e in ipairs(enemies) do
-    if e.species > 0 and e.pid ~= 0 and not state.seenBattlePids[e.pid] then
-      table.insert(newlySeen, e)
+  if isWild then
+    for _, e in ipairs(enemies) do
+      if e.species > 0 and e.pid ~= 0 and not state.seenBattlePids[e.pid] then
+        table.insert(newlySeen, e)
+      end
     end
   end
 
@@ -960,6 +1150,8 @@ local function onFrame()
     state.lastEncounterFrame = EmuAdapter.frameCount
     state.activeBattleSpecies = snap.species
     state.activeBattleShiny = snap.shiny
+    state.activeWildBattle = true
+    state.caughtThisBattle = false
 
     local bannerIds = {}
     local anyShiny = false
@@ -1000,7 +1192,7 @@ local function onFrame()
     end
   end
 
-  -- 1b) Live-Fokus HUD push (POST /api/tracker/focus) whenever active/inactive enemies change
+  -- 1b) Live-Fokus HUD push (wild & trainer battles; cleared with empty array on battle end)
   if CONFIG.PUSH_FOCUS then
     local focusSig = buildFocusSignature(enemies)
     if focusSig ~= state.lastFocusSignature then
@@ -1021,29 +1213,67 @@ local function onFrame()
     end
   end
 
-  -- 2) Catch detection (party count incremented during/after active encounter)
-  if CONFIG.AUTO_MARK_CAUGHT and CONFIG.DEX_ID ~= "" and snap.partyCount > state.lastPartyCount then
-    local caughtSpecies = snap.species > 0 and snap.species or state.activeBattleSpecies
-    if caughtSpecies > 0 then
-      EmuAdapter.httpPost("/api/dex/mark", {
-        dexId = CONFIG.DEX_ID,
-        pokemonId = caughtSpecies,
-        shiny = state.activeBattleShiny or snap.shiny,
-        caught = true,
-      })
-      state.lastBanner = string.format("Caught #%d synced to %s", caughtSpecies, CONFIG.DEX_ID)
-      EmuAdapter.banner(state.lastBanner)
+  -- 2) Catch detection (evaluated BEFORE clearing battle state so same-frame battle-end catches sync)
+  local canCheckCatch = CONFIG.AUTO_MARK_CAUGHT and CONFIG.DEX_ID ~= "" and not isFirstFrame
+    and not state.caughtThisBattle and (isWild or (snap.battleMode ~= 2 and state.activeWildBattle))
+  if canCheckCatch then
+    local newlyOwnedSpecies = findNewlyOwnedSpecies(state.lastPokedexOwned, snap.pokedexOwned)
+    local partyIncreased = (snap.partyCount > state.lastPartyCount)
+    local boxIncreased = (snap.boxCount ~= nil and state.lastBoxCount ~= nil and snap.boxCount > state.lastBoxCount)
+    if newlyOwnedSpecies or partyIncreased or boxIncreased then
+      local caughtSpecies = newlyOwnedSpecies or (snap.species > 0 and snap.species or state.activeBattleSpecies)
+      if caughtSpecies > 0 then
+        state.caughtThisBattle = true
+        EmuAdapter.httpPost("/api/dex/mark", {
+          dexId = CONFIG.DEX_ID,
+          pokemonId = caughtSpecies,
+          shiny = state.activeBattleShiny or snap.shiny,
+          caught = true,
+        })
+        state.lastBanner = string.format("Caught #%d synced to %s", caughtSpecies, CONFIG.DEX_ID)
+        EmuAdapter.banner(state.lastBanner)
+      end
     end
+  end
+
+  -- Clear battle tracking after catch detection once battle ends (no enemy slots active)
+  if #enemies == 0 then
+    state.seenBattlePids = {}
+    state.activeWildBattle = false
+    state.activeBattleSpecies = 0
+    state.activeBattleShiny = false
+    state.caughtThisBattle = false
   end
 
   state.lastSpecies = snap.species
   state.lastPid = snap.pid
   state.lastPartyCount = snap.partyCount
+  state.lastBoxCount = snap.boxCount
+  state.lastPokedexOwned = snap.pokedexOwned
 end
 
 -- =============================================================================
--- Startup & Frame Hook Registration
+-- Startup & Frame Hook Registration (skipped in headless unit test mode)
 -- =============================================================================
+if _G and _G._PKSCOPE_TEST_MODE then
+  return {
+    CONFIG = CONFIG,
+    EmuAdapter = EmuAdapter,
+    GAME_PROFILES = GAME_PROFILES,
+    state = state,
+    mul32 = mul32,
+    nextGen45Prng = nextGen45Prng,
+    decryptGen45Mon = decryptGen45Mon,
+    readGen3Mon = readGen3Mon,
+    readGen5Enemies = readGen5Enemies,
+    readSnapshot = readSnapshot,
+    detectGameProfile = detectGameProfile,
+    onFrame = onFrame,
+    readPokedexOwned = readPokedexOwned,
+    findNewlyOwnedSpecies = findNewlyOwnedSpecies,
+  }
+end
+
 local detectedKind = EmuAdapter.detect()
 EmuAdapter.log("Initialized PKScope Lua Tracker (emulator=" .. detectedKind .. ")")
 
