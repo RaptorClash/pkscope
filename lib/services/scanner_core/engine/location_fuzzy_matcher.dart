@@ -287,7 +287,7 @@ class LocationFuzzyMatcher {
           continue;
         }
 
-        final maxAllowedEdits = ((1.0 - threshold) * maxLen).floor();
+        final maxAllowedEdits = ((1.0 - threshold) * maxLen + 1e-9).floor();
         if ((normLine.length - entry.normalized.length).abs() >
             maxAllowedEdits) {
           continue;

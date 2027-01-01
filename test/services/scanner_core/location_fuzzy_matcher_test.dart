@@ -436,5 +436,34 @@ void main() {
       final afterDispose = await worker.matchAsync('Viridian Forest');
       expect(afterDispose, isNull);
     });
+
+    test('matches exact 0.80 similarity boundary for lengths divisible by 5 (IEEE-754 floor)', () {
+      final boundaryMatcher = LocationFuzzyMatcher.fromLanguageMap({
+        'PalletTown': {'en': 'PalletTown'},
+        'Kanto': {'en': 'Kanto'},
+      });
+
+      // maxLen = 10, dist = 2 -> 1 - 2/10 = 0.80 exactly
+      final hit10 = boundaryMatcher.match('PallefTowx', passiveMode: false);
+      expect(hit10?.canonicalLocation, equals('PalletTown'));
+      expect(hit10?.confidence, closeTo(0.80, 1e-9));
+
+      // maxLen = 5, dist = 1 -> 1 - 1/5 = 0.80 exactly
+      final hit5 = boundaryMatcher.match('Kantx', passiveMode: false);
+      expect(hit5?.canonicalLocation, equals('Kanto'));
+      expect(hit5?.confidence, closeTo(0.80, 1e-9));
+    });
+
+    test('LocationFuzzyMatcherWorker resolves promptly without hanging when disposed during startup', () async {
+      final worker = LocationFuzzyMatcherWorker(matcher);
+      final sw = Stopwatch()..start();
+      final pending = worker.matchAsync('Viridian Forest', passiveMode: true);
+      await worker.dispose();
+      final result = await pending;
+      sw.stop();
+
+      expect(result, isNull);
+      expect(sw.elapsedMilliseconds, lessThan(1000));
+    });
   });
 }

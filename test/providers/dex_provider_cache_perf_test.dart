@@ -147,5 +147,17 @@ void main() {
       expect(identical(indexBBefore, provider.getStatusIndex(dexB)), isFalse);
       expect(identical(mapBefore, provider.pokemonByIdCacheForTesting), isTrue);
     });
+
+    test('assigning allPokemon invalidates pokemonByIdCache immediately', () {
+      provider.getPokemonListForDex(dexA);
+      expect(provider.pokemonByIdCacheForTesting, isNotNull);
+
+      provider.allPokemon = [
+        _buildPokemon(1, 'Bulbasaur'),
+        _buildPokemon(4, 'Charmander'),
+      ];
+
+      expect(provider.pokemonByIdCacheForTesting, isNull);
+    });
   });
 }

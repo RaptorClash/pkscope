@@ -71,7 +71,12 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
   Map<String, List<String>> structure = {'root': []};
 
   /// Cached master list of all Pokémon entities from the reference database.
-  List<Pokemon> allPokemon = [];
+  List<Pokemon> _allPokemon = [];
+  List<Pokemon> get allPokemon => _allPokemon;
+  set allPokemon(List<Pokemon> value) {
+    _allPokemon = value;
+    _pokemonByIdCache = null;
+  }
 
   /// Mapping of regional Dex keys to ordered lists of national Pokémon IDs.
   Map<String, List<int>> allAvailableDexes = {};
@@ -741,7 +746,6 @@ class DexProvider extends ChangeNotifier with WidgetsBindingObserver {
       isMigrating = false;
 
       allPokemon = await db.getAllPokemon();
-      _pokemonByIdCache = null;
       allAvailableDexes = await db.getAllDexOrders();
       ballUrls = await db.getBallUrls();
 

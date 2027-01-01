@@ -18,6 +18,7 @@ class LocationFuzzyMatcherWorker {
   ReceivePort? _receivePort;
   SendPort? _workerSendPort;
   Future<void>? _initFuture;
+  Completer<SendPort?>? _readyCompleter;
   bool _disposed = false;
   bool _spawnFailed = false;
   int _nextRequestId = 1;
@@ -36,7 +37,8 @@ class LocationFuzzyMatcherWorker {
   }
 
   Future<void> _spawnWorker() async {
-    final readyCompleter = Completer<SendPort>();
+    final readyCompleter = Completer<SendPort?>();
+    _readyCompleter = readyCompleter;
     final port = ReceivePort();
     _receivePort = port;
 
@@ -85,16 +87,30 @@ class LocationFuzzyMatcherWorker {
         return;
       }
       _isolate = isolate;
-      _workerSendPort = await readyCompleter.future.timeout(
+      final sendPort = await readyCompleter.future.timeout(
         const Duration(seconds: 5),
       );
+      if (_disposed || sendPort == null) {
+        isolate.kill(priority: Isolate.immediate);
+        _isolate = null;
+        port.close();
+        _receivePort = null;
+        return;
+      }
+      _workerSendPort = sendPort;
     } catch (_) {
-      _spawnFailed = true;
+      if (!_disposed) {
+        _spawnFailed = true;
+      }
       _isolate?.kill(priority: Isolate.immediate);
       _isolate = null;
       _receivePort?.close();
       _receivePort = null;
       _workerSendPort = null;
+    } finally {
+      if (identical(_readyCompleter, readyCompleter)) {
+        _readyCompleter = null;
+      }
     }
   }
 
@@ -151,6 +167,11 @@ class LocationFuzzyMatcherWorker {
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    final readyCompleter = _readyCompleter;
+    _readyCompleter = null;
+    if (readyCompleter != null && !readyCompleter.isCompleted) {
+      readyCompleter.complete(null);
+    }
     for (final completer in _pending.values) {
       if (!completer.isCompleted) {
         completer.complete(null);
